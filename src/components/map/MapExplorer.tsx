@@ -1,0 +1,279 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { Segmented } from "@/components/ui/Segmented";
+import { ALPS_VIEW } from "@/content/massifs";
+import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
+import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
+import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
+import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
+import { buildProfile } from "@/domain/track/profile";
+import { computeStats, trackBounds } from "@/domain/track/stats";
+import { fr } from "@/i18n/fr";
+import { useStoredValue } from "@/lib/browser-store";
+import { parsePreferences } from "@/lib/preferences";
+import { providers } from "@/providers";
+import { useEffectiveTheme } from "@/components/ThemeToggle";
+import { GpxPanel, type LoadedTrack } from "./GpxPanel";
+import { LayersPanel } from "./LayersPanel";
+import { MassifsPanel } from "./MassifsPanel";
+import type { MapApi, MapStatus, MapView } from "./MapCanvas";
+
+// La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
+const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
+
+type Tab = "trace" | "couches" | "massifs";
+type SheetSize = "peek" | "half" | "full";
+const TABS: Array<{ id: Tab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "couches", label: "Couches" }, { id: "massifs", label: "Massifs" }];
+const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
+const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
+const NO_WAYPOINTS: LoadedTrack["gpx"]["waypoints"] = [];
+const subscribeNothing = () => () => {};
+
+/** Santé d'un service de tuiles : la référence évite de perdre des événements entre deux rendus. */
+function useTileHealth(enabled: boolean) {
+  const [health, setHealth] = useState<TileHealth>(() => initialTileHealth(enabled));
+  const latest = useRef(health);
+  const send = useCallback((event: "tile-ok" | "tile-error" | "retry") => {
+    const before = latest.current;
+    const after = tileHealthReducer(before, event);
+    if (after === before) return null;
+    latest.current = after;
+    setHealth(after);
+    return before.status !== after.status ? after.status : null;
+  }, []);
+  return [health, send] as const;
+}
+
+export function MapExplorer({ intro }: { intro: ReactNode }) {
+  const [prefs, setPrefs] = useStoredValue("alpisafe:carte", parsePreferences);
+  const theme = useEffectiveTheme();
+  const [ign, sendIgn] = useTileHealth(providers.ign.enabled);
+  const [terrain, sendTerrain] = useTileHealth(providers.terrain.enabled);
+  const [last3d, setLast3d] = useState<Orientation | null>(null);
+  const [mapStatus, setMapStatus] = useState<MapStatus | "loading">("loading");
+  const [mapView, setMapView] = useState<MapView>({ lng: ALPS_VIEW.center[0], lat: ALPS_VIEW.center[1], zoom: ALPS_VIEW.zoom });
+  const [dataError, setDataError] = useState(false);
+  const [track, setTrack] = useState<LoadedTrack | null>(null);
+  const [gpxError, setGpxError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [cursor, setCursor] = useState<number | null>(null);
+  const [tab, setTab] = useState<Tab>("trace");
+  const [sheet, setSheet] = useState<SheetSize>("half");
+  const [panelOpen, setPanelOpen] = useState(true);
+  const api = useRef<MapApi | null>(null);
+  // La carte n’est créée qu’après l’hydratation : ses réglages mémorisés (3D, thème) sont alors connus.
+  const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
+
+  const terrainStatus = terrain.status === "ok" ? "ok" : "unavailable";
+  const view: ViewState = { mode: terrainStatus === "ok" ? prefs.mode : "2d", last3d, terrainStatus };
+  const basemap = resolveBasemap({ preference: prefs.basemap, center: mapView, ignStatus: ign.status });
+  const palette = getDirection(ACTIVE_DIRECTION)[theme];
+  const segments = track?.gpx.segments ?? NO_SEGMENTS;
+  const waypoints = track?.gpx.waypoints ?? NO_WAYPOINTS;
+
+  const styleInput = useMemo(
+    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints }),
+    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints],
+  );
+
+  const applyView = (change: ViewChange) => {
+    setLast3d(change.state.last3d);
+    if (change.state.mode !== prefs.mode) setPrefs({ ...prefs, mode: change.state.mode });
+    api.current?.ease(change.camera);
+  };
+  const chooseMode = (mode: ViewMode) => applyView(switchMode(view, mode, api.current?.camera() ?? { pitch: 0, bearing: 0 }));
+
+  const onTile = (service: "ign" | "terrain", ok: boolean) => {
+    const event = ok ? "tile-ok" : "tile-error";
+    if (service === "ign") {
+      sendIgn(event);
+      return;
+    }
+    if (sendTerrain(event) === "unavailable") applyView(setTerrainStatus(view, "unavailable", api.current?.camera()));
+  };
+  const retry = (service: "ign" | "terrain") => {
+    if (service === "ign") {
+      sendIgn("retry");
+      api.current?.reload(["ign"]);
+    } else {
+      sendTerrain("retry");
+      api.current?.reload(["terrain-dem", "hillshade-dem"]);
+    }
+  };
+
+  const loadGpx = (text: string, fileName: string, demo: boolean) => {
+    const gpx = parseGpx(text);
+    setTrack({ gpx, samples: buildProfile(gpx.segments), stats: computeStats(gpx.segments), fileName, demo });
+    setCursor(null);
+    setGpxError(null);
+    setTab("trace");
+    setSheet("half");
+    const bounds = trackBounds(gpx.segments);
+    if (bounds) api.current?.fit(bounds);
+  };
+  const readTrack = async (read: () => Promise<string>, fileName: string, demo = false) => {
+    setBusy(true);
+    try {
+      loadGpx(await read(), fileName, demo);
+    } catch (error) {
+      // La trace déjà affichée est conservée quand le nouveau fichier est refusé.
+      setGpxError(error instanceof GpxError ? fr.gpxErrors[error.code] : fr.gpxUnreadable);
+      setTab("trace");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const onFile = (file: File) => {
+    if (file.size > GPX_LIMITS.maxBytes) setGpxError(fr.gpxErrors["too-large"]);
+    else void readTrack(() => file.text(), file.name);
+  };
+  const onDemo = () =>
+    void readTrack(async () => {
+      const response = await fetch("/demo/boucle-fictive.gpx");
+      if (!response.ok) throw new Error("démo indisponible");
+      return response.text();
+    }, "boucle-fictive.gpx", true);
+
+  const recenter = () => {
+    const bounds = track && trackBounds(track.gpx.segments);
+    if (bounds) api.current?.fit(bounds);
+  };
+  const onMapReady = (next: MapApi | null) => {
+    api.current = next;
+  };
+  const onStatus = (status: MapStatus) => {
+    setMapStatus(status);
+    const bounds = track && trackBounds(track.gpx.segments);
+    if (status === "ready" && bounds) api.current?.fit(bounds);
+  };
+  const onTrackPoint = ({ lng, lat }: { lng: number; lat: number }) => {
+    if (!track) return;
+    let best = -1;
+    let score = Number.POSITIVE_INFINITY;
+    const k = Math.cos((lat * Math.PI) / 180);
+    track.samples.forEach((sample, i) => {
+      const value = ((sample.lon - lng) * k) ** 2 + (sample.lat - lat) ** 2;
+      if (value < score) [best, score] = [i, value];
+    });
+    if (best >= 0) setCursor(best);
+  };
+  const onDrop = (event: DragEvent) => {
+    event.preventDefault();
+    const file = event.dataTransfer.files[0];
+    if (file) onFile(file);
+  };
+
+  const step = (direction: 1 | -1) => setSheet(SHEET_ORDER[Math.max(0, Math.min(2, SHEET_ORDER.indexOf(sheet) + direction))]);
+  const selected = cursor === null || !track ? null : track.samples[cursor];
+  const ready = mapStatus === "ready";
+
+  return (
+    <div
+      className="explorer" data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-panel={panelOpen ? "open" : "closed"}
+      onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
+      onDrop={onDrop}
+    >
+      <section className="panel" aria-label="Panneau de la carte" hidden={!panelOpen}>
+        <div className="sheet-handle">
+          <button type="button" onClick={() => step(1)} disabled={sheet === "full"} aria-label="Agrandir le panneau"><Icon name="up" /></button>
+          <span aria-hidden="true" />
+          <button type="button" onClick={() => step(-1)} disabled={sheet === "peek"} aria-label="Réduire le panneau"><Icon name="down" /></button>
+        </div>
+        {intro}
+        <div role="tablist" aria-label="Contenu du panneau" className="tabs">
+          {TABS.map((item) => (
+            <button
+              key={item.id} type="button" role="tab" id={`tab-${item.id}`} aria-selected={tab === item.id} aria-controls="panel-content" tabIndex={tab === item.id ? 0 : -1}
+              onClick={() => { setTab(item.id); if (sheet === "peek") setSheet("half"); }}
+              onKeyDown={(event) => {
+                const move = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+                if (!move) return;
+                const next = TABS[(TABS.findIndex((t) => t.id === tab) + move + TABS.length) % TABS.length].id;
+                setTab(next);
+                document.getElementById(`tab-${next}`)?.focus();
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content">
+          {tab === "trace" && (
+            <GpxPanel track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter}
+              onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); }} />
+          )}
+          {tab === "couches" && (
+            <LayersPanel layers={prefs.layers} ignActive={basemap.active === "ign"} onToggle={(id, visible) => setPrefs({ ...prefs, layers: { ...prefs.layers, [id]: visible } })} />
+          )}
+          {tab === "massifs" && (
+            <MassifsPanel
+              onSelect={(massif) => { api.current?.flyTo(massif.center, massif.zoom); setSheet("peek"); }}
+              onAll={() => { api.current?.flyTo(ALPS_VIEW.center, ALPS_VIEW.zoom); setSheet("peek"); }}
+            />
+          )}
+        </div>
+      </section>
+
+      <div className="map-area">
+        {hydrated && (
+          <MapCanvas
+            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected}
+            onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onTrackPoint={onTrackPoint}
+          />
+        )}
+        {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
+        <div className="overlay overlay-top">
+          <Segmented<BasemapId>
+            legend="Fond de carte" value={prefs.basemap} onChange={(value) => { if (value === "ign" && ign.status === "unavailable") retry("ign"); setPrefs({ ...prefs, basemap: value }); }}
+            options={[{ value: "topo-alpes", label: fr.basemaps["topo-alpes"] }, { value: "ign", label: fr.basemaps.ign }]}
+          />
+          <Segmented<ViewMode>
+            legend="Vue en deux ou trois dimensions" value={view.mode} onChange={chooseMode}
+            options={[{ value: "2d", label: "2D" }, { value: "3d", label: "3D", disabled: terrainStatus === "unavailable", title: terrainStatus === "unavailable" ? "Relief indisponible" : "Relief réel, non exagéré" }]}
+          />
+        </div>
+        <div className="overlay overlay-status" role="status">
+          <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>
+          {basemap.reason && (
+            <p className="banner">
+              {fr.fallback[basemap.reason]}
+              {basemap.reason === "unavailable" && <button type="button" onClick={() => retry("ign")}>Réessayer l’IGN</button>}
+            </p>
+          )}
+          {terrainStatus === "unavailable" && (
+            <p className="banner">
+              {providers.terrain.enabled ? fr.terrainDown : "Le relief n’est pas configuré : la carte reste en 2D."}
+              {providers.terrain.enabled && <button type="button" onClick={() => retry("terrain")}>Réessayer le relief</button>}
+            </p>
+          )}
+          {dataError && (
+            <p className="banner">{fr.mapDataSlow}<button type="button" onClick={() => { setDataError(false); api.current?.reload(["openmaptiles"]); }}>Réessayer</button></p>
+          )}
+        </div>
+        {mapStatus !== "no-webgl" && (
+          <div className="overlay overlay-camera" role="group" aria-label="Commandes de la carte">
+            <button type="button" disabled={!ready} onClick={() => api.current?.zoomBy(1)} aria-label="Zoomer"><Icon name="plus" /></button>
+            <button type="button" disabled={!ready} onClick={() => api.current?.zoomBy(-1)} aria-label="Dézoomer"><Icon name="minus" /></button>
+            {view.mode === "3d" && (
+              <>
+                <button type="button" onClick={() => api.current?.ease({ bearing: (api.current?.camera().bearing ?? 0) - 30 })} aria-label="Tourner vers la gauche"><Icon name="rotateLeft" /></button>
+                <button type="button" onClick={() => api.current?.ease({ bearing: (api.current?.camera().bearing ?? 0) + 30 })} aria-label="Tourner vers la droite"><Icon name="rotateRight" /></button>
+                <button type="button" onClick={() => api.current?.ease({ pitch: Math.min(78, (api.current?.camera().pitch ?? 0) + 10) })} aria-label="Incliner davantage"><Icon name="tiltDown" /></button>
+                <button type="button" onClick={() => api.current?.ease({ pitch: Math.max(0, (api.current?.camera().pitch ?? 0) - 10) })} aria-label="Redresser la vue"><Icon name="tiltUp" /></button>
+                <button type="button" onClick={() => api.current?.ease({ bearing: 0 })} aria-label="Remettre le nord en haut"><Icon name="north" /></button>
+              </>
+            )}
+            {track && <button type="button" disabled={!ready} onClick={recenter} aria-label="Recentrer la carte sur la trace"><Icon name="target" /></button>}
+          </div>
+        )}
+        <button type="button" className="overlay overlay-panel-toggle" onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen} aria-label={panelOpen ? "Masquer le panneau" : "Afficher le panneau"}><Icon name="panel" /></button>
+        <p className="overlay overlay-center" data-testid="map-center">
+          Centre {mapView.lat.toFixed(4)}, {mapView.lng.toFixed(4)} · zoom {mapView.zoom.toFixed(1)}
+        </p>
+      </div>
+    </div>
+  );
+}

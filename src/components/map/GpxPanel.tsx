@@ -1,0 +1,88 @@
+"use client";
+
+import { Icon } from "@/components/ui/Icon";
+import type { ParsedGpx } from "@/domain/gpx/types";
+import { formatDistance, formatElevation } from "@/domain/track/format";
+import type { ProfileSample } from "@/domain/track/profile";
+import type { TrackStats } from "@/domain/track/stats";
+import { fr } from "@/i18n/fr";
+import { ElevationProfile } from "./ElevationProfile";
+
+export type LoadedTrack = { gpx: ParsedGpx; samples: ProfileSample[]; stats: TrackStats; fileName: string; demo: boolean };
+
+type Props = {
+  track: LoadedTrack | null;
+  error: string | null;
+  busy: boolean;
+  cursor: number | null;
+  onCursor: (index: number | null) => void;
+  onFile: (file: File) => void;
+  onDemo: () => void;
+  onRecenter: () => void;
+  onRemove: () => void;
+};
+
+export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo, onRecenter, onRemove }: Props) {
+  const picker = (label: string, primary: boolean) => (
+    <label className={primary ? "button button-primary" : "button"}>
+      <Icon name="upload" />
+      <span>{busy ? "Lecture…" : label}</span>
+      <input
+        type="file" accept=".gpx,application/gpx+xml" className="sr-only" disabled={busy}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) onFile(file);
+          event.target.value = "";
+        }}
+      />
+    </label>
+  );
+
+  return (
+    <div className="stack">
+      {error && <p role="alert" className="notice notice-warn">{error}</p>}
+      {!track && (
+        <>
+          <p>Importe ta trace pour la voir sur la carte, en 2D comme en 3D, avec son profil.</p>
+          <div className="dropzone">
+            {picker("Importer une trace GPX", true)}
+            <p className="hint">ou dépose le fichier sur la page</p>
+          </div>
+          <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>
+          <p className="hint">{fr.privacy}</p>
+        </>
+      )}
+      {track && (
+        <>
+          <header>
+            <h2 className="track-name">{track.gpx.name}</h2>
+            <p className="hint">{track.fileName}</p>
+          </header>
+          {track.demo ? <p className="notice notice-warn">{fr.demoNotice}</p> : <p role="status" className="notice">{fr.imported}</p>}
+          <dl className="stats">
+            <div><dt>Distance <small>calculée</small></dt><dd data-testid="stat-distance">{formatDistance(track.stats.distanceM)}</dd></div>
+            <div><dt>Montée <small>calculée</small></dt><dd data-testid="stat-ascent">{track.stats.ascentM === null ? "Inconnue" : `+ ${formatElevation(track.stats.ascentM)}`}</dd></div>
+            <div><dt>Descente <small>calculée</small></dt><dd data-testid="stat-descent">{track.stats.descentM === null ? "Inconnue" : `− ${formatElevation(track.stats.descentM)}`}</dd></div>
+            <div><dt>Altitudes <small>du fichier</small></dt><dd>{track.stats.minEleM === null ? "Absentes" : `${formatElevation(track.stats.minEleM)} à ${formatElevation(track.stats.maxEleM)}`}</dd></div>
+          </dl>
+          <p className="hint">
+            {track.stats.pointCount.toLocaleString("fr-FR")} points, {track.stats.segmentCount} segment{track.stats.segmentCount > 1 ? "s" : ""}. Dénivelé compté à partir de {track.stats.ascentThresholdM} m de variation. Pas d’horaire estimé pour l’instant.
+          </p>
+          {track.gpx.warnings.length > 0 && (
+            <ul className="warnings" aria-label="À savoir sur ce fichier">
+              {track.gpx.warnings.map((warning) => (
+                <li key={warning.code}>{fr.gpxWarnings[warning.code]}{warning.count ? ` (${warning.count})` : ""}</li>
+              ))}
+            </ul>
+          )}
+          {track.stats.elevation !== "absent" && <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} />}
+          <div className="row">
+            <button type="button" className="button" onClick={onRecenter}><Icon name="target" /><span>Recentrer sur la trace</span></button>
+            {picker("Autre fichier", false)}
+            <button type="button" className="button button-quiet" onClick={onRemove}>Retirer la trace</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

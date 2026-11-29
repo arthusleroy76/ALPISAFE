@@ -1,0 +1,36 @@
+import type { GpxErrorCode } from "@/domain/gpx/parse";
+import type { GpxWarningCode } from "@/domain/gpx/types";
+import type { FallbackReason } from "@/domain/map/basemap";
+
+/** Textes de l'interface. Ton « partenaire de cordée » : voir `docs/tone-of-voice.md`. */
+export const fr = {
+  brand: "AlpiSafe",
+  basemaps: { ign: "IGN topo", "topo-alpes": "Topo Alpes" } as const,
+  fallback: {
+    "outside-coverage": "L'IGN ne couvre pas cette zone : Topo Alpes prend le relais, l'IGN revient en France.",
+    unavailable: "Le service IGN ne répond pas : Topo Alpes prend le relais.",
+    disabled: "L'IGN n'est pas configuré sur cette installation : Topo Alpes est affiché.",
+  } satisfies Record<FallbackReason, string>,
+  terrainDown: "Le relief ne se charge pas : la carte reste en 2D. Ta trace et son profil sont conservés.",
+  noWebgl: "Ce navigateur ne peut pas dessiner la carte (WebGL 2 indisponible). Tu peux quand même importer ta trace et lire son profil.",
+  mapDataSlow: "Une partie des données de la carte ne répond pas. Vérifie ta connexion.",
+  privacy: "Ton fichier reste sur ton appareil : AlpiSafe ne l'envoie nulle part. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
+  imported: "Ta trace est sur la carte. Regarde le profil et repère les endroits où tu veux vérifier les conditions.",
+  demoNotice: "Trace fictive de démonstration : une boucle géométrique qui ne suit aucun chemin. Ne l'utilise pas pour une sortie.",
+  gpxErrors: {
+    "too-large": "Ce fichier dépasse 10 Mo. Exporte une trace allégée, puis réessaie.",
+    "unsafe-xml": "Ce fichier contient une déclaration DTD, refusée par sécurité. Réexporte-le depuis ton application.",
+    "not-xml": "Ce fichier n'est pas un GPX lisible. Vérifie qu'il s'agit bien d'un export .gpx complet.",
+    "not-gpx": "Ce fichier XML n'est pas un GPX.",
+    "no-track": "Aucune trace ni route d'au moins deux points dans ce fichier.",
+    "too-many-points": "Cette trace dépasse 200 000 points. Simplifie-la, puis réessaie.",
+  } satisfies Record<GpxErrorCode, string>,
+  gpxUnreadable: "Impossible de lire ce fichier. Réessaie avec un export .gpx.",
+  gpxWarnings: {
+    "invalid-points-skipped": "Des points aux coordonnées invalides ont été écartés.",
+    "route-straight-lines": "Route GPX : les points sont reliés en ligne droite (pointillés). Ce n'est pas un chemin vérifié.",
+    "sparse-points": "Points très espacés : les segments droits ne suivent pas forcément le terrain.",
+    "no-elevation": "Pas d'altitude dans ce fichier : ni profil ni dénivelé.",
+    "partial-elevation": "Altitude manquante sur une partie des points : le dénivelé est incomplet.",
+  } satisfies Record<GpxWarningCode, string>,
+} as const;

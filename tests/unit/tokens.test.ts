@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@/design/contrast";
-import { ACTIVE_DIRECTION, directions, themeCss } from "@/design/tokens";
+import { ACTIVE_DIRECTION, directions, styleVars, themeCss } from "@/design/tokens";
 
 const themes = directions.flatMap((d) => (["light", "dark"] as const).map((mode) => [`${d.id} ${mode}`, d[mode]] as const));
 
@@ -39,5 +39,11 @@ describe("directions visuelles", () => {
     expect(css).toContain("--as-bg:");
     expect(css).toContain("prefers-color-scheme: dark");
     expect(css).toContain('[data-theme="dark"]');
+  });
+
+  it("expose les mêmes variables en style en ligne", () => {
+    const vars = styleVars(directions[1], "dark");
+    expect(vars["--as-bg"]).toBe(directions[1].dark.bg);
+    expect(vars["--as-font-display"]).toContain("Barlow Condensed");
   });
 });

@@ -75,7 +75,8 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     base({ id: "landcover-rock", type: "fill", ...omt, "source-layer": "landcover", filter: classIn("rock", "sand"), paint: { "fill-color": c.rock } }),
     base({ id: "landcover-glacier", type: "fill", ...omt, "source-layer": "landcover", filter: classIn("ice"), paint: { "fill-color": c.glacier } }, "glaciers"),
     base({ id: "landcover-glacier-line", type: "line", ...omt, "source-layer": "landcover", filter: classIn("ice"), paint: { "line-color": c.glacierLine, "line-width": 1, "line-dasharray": [3, 2] } }, "glaciers"),
-    base({ id: "park-line", type: "line", ...omt, "source-layer": "park", paint: { "line-color": c.park, "line-width": width([[7, 0.6], [14, 2]]), "line-opacity": 0.7 } }),
+    // Limite de parc : large bande translucide, pour ne pas la confondre avec un sentier.
+    base({ id: "park-line", type: "line", ...omt, "source-layer": "park", paint: { "line-color": c.park, "line-width": width([[7, 1.5], [14, 9]]), "line-opacity": 0.22 } }),
   ];
 
   if (demTiles) {
@@ -113,7 +114,9 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     base({ id: "saddle", type: "symbol", ...omt, "source-layer": "mountain_peak", filter: classIn("saddle"), minzoom: 11, layout: { "text-field": ["case", ["has", "ele"], ["concat", ")( ", NAME, "\n", ["to-string", ["get", "ele"]], " m"], ["concat", ")( ", NAME]], "text-font": REGULAR, "text-size": 11 }, paint: label }, "peaks"),
     base({ id: "peak", type: "symbol", ...omt, "source-layer": "mountain_peak", filter: classIn("peak", "volcano"), minzoom: 9, layout: { "text-field": ["case", ["has", "ele"], ["concat", "▲ ", NAME, "\n", ["to-string", ["get", "ele"]], " m"], ["concat", "▲ ", NAME]], "text-font": BOLD, "text-size": width([[9, 10], [14, 13]]), "symbol-sort-key": ["-", 9000, ["coalesce", ["get", "ele"], 0]] }, paint: label }, "peaks"),
     base({ id: "hut", type: "symbol", ...omt, "source-layer": "poi", filter: ["match", ["get", "subclass"], ["alpine_hut", "wilderness_hut"], true, false], minzoom: 11, layout: { "text-field": ["concat", "⌂ ", NAME], "text-font": BOLD, "text-size": 12 }, paint: { ...label, "text-color": c.label } }, "huts"),
-    base({ id: "place", type: "symbol", ...omt, "source-layer": "place", filter: classIn("city", "town", "village"), layout: { "text-field": NAME, "text-font": REGULAR, "text-size": width([[7, 11], [14, 15]]), "text-max-width": 8 }, paint: label }),
+    ...([["city", 5], ["town", 8.5], ["village", 11]] as const).map(([place, minzoom]) =>
+      base({ id: `place-${place}`, type: "symbol", ...omt, "source-layer": "place", filter: classIn(place), minzoom, layout: { "text-field": NAME, "text-font": REGULAR, "text-size": width([[7, 11], [14, 15]]), "text-max-width": 8 }, paint: label }),
+    ),
     { id: "ign", type: "raster", source: "ign", layout: { visibility: topo ? "none" : "visible" }, paint: { "raster-fade-duration": 150 } },
   );
 

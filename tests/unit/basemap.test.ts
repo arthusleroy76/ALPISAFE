@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ignHealthReducer, initialIgnHealth, isInIgnCoverage, resolveBasemap } from "@/domain/map/basemap";
+import { tileHealthReducer, initialTileHealth, isInIgnCoverage, resolveBasemap } from "@/domain/map/basemap";
 
 const inside: Array<[string, number, number]> = [
   ["Chamonix", 6.8694, 45.9237], ["Annecy", 6.129, 45.899], ["Grenoble", 5.724, 45.188], ["Briançon", 6.643, 44.898],
@@ -34,21 +34,24 @@ describe("resolveBasemap", () => {
   });
 });
 
-describe("ignHealthReducer", () => {
-  const fail = (n: number, start = initialIgnHealth(true)) =>
-    Array.from({ length: n }).reduce<ReturnType<typeof initialIgnHealth>>((s) => ignHealthReducer(s, "tile-error"), start);
+describe("tileHealthReducer", () => {
+  const fail = (n: number, start = initialTileHealth(true)) =>
+    Array.from({ length: n }).reduce<ReturnType<typeof initialTileHealth>>((s) => tileHealthReducer(s, "tile-error"), start);
   it("tolère quelques erreurs isolées", () => {
     expect(fail(3).status).toBe("ok");
-    expect(ignHealthReducer(fail(3), "tile-ok").consecutiveErrors).toBe(0);
+    expect(tileHealthReducer(fail(3), "tile-ok").consecutiveErrors).toBe(0);
   });
   it("déclare le service indisponible après quatre erreurs sans réussite", () => {
     expect(fail(4).status).toBe("unavailable");
   });
+  it("reste indisponible malgré une tuile arrivée en retard, pour ne pas clignoter", () => {
+    expect(tileHealthReducer(fail(4), "tile-ok")).toEqual(fail(4));
+  });
   it("permet de réessayer", () => {
-    expect(ignHealthReducer(fail(4), "retry")).toEqual(initialIgnHealth(true));
+    expect(tileHealthReducer(fail(4), "retry")).toEqual(initialTileHealth(true));
   });
   it("reste désactivé quand l'IGN n'est pas configuré", () => {
-    expect(ignHealthReducer(initialIgnHealth(false), "retry").status).toBe("disabled");
-    expect(ignHealthReducer(initialIgnHealth(false), "tile-ok").status).toBe("disabled");
+    expect(tileHealthReducer(initialTileHealth(false), "retry").status).toBe("disabled");
+    expect(tileHealthReducer(initialTileHealth(false), "tile-ok").status).toBe("disabled");
   });
 });

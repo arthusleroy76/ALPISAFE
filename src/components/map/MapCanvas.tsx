@@ -1,0 +1,189 @@
+"use client";
+
+import { addProtocol, AttributionControl, Map as MapLibreMap, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import mlcontour from "maplibre-contour";
+import { useEffect, useEffectEvent, useRef } from "react";
+import { DEFAULT_3D_PITCH, type Orientation } from "@/domain/map/view-mode";
+import type { Bounds } from "@/domain/track/stats";
+import { cursorData } from "@/map/gpx-data";
+import { buildStyle, type StyleInput } from "@/map/style";
+
+setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
+
+export type MapApi = {
+  camera: () => Orientation;
+  ease: (camera: Partial<Orientation>) => void;
+  zoomBy: (delta: number) => void;
+  fit: (bounds: Bounds) => void;
+  flyTo: (center: [number, number], zoom: number) => void;
+  reload: (sources: string[]) => void;
+};
+
+export type MapStatus = "ready" | "no-webgl";
+export type MapView = { lng: number; lat: number; zoom: number };
+
+type Props = {
+  styleInput: Omit<StyleInput, "contourTiles" | "demTiles">;
+  initialView: { center: [number, number]; zoom: number };
+  /** Rotation et inclinaison à la souris ou au doigt, seulement en 3D. */
+  rotation: boolean;
+  cursor: { lon: number; lat: number } | null;
+  onApi: (api: MapApi | null) => void;
+  onStatus: (status: MapStatus) => void;
+  onView: (view: MapView) => void;
+  onTile: (service: "ign" | "terrain", ok: boolean) => void;
+  onDataError: () => void;
+  onTrackPoint: (position: { lng: number; lat: number }) => void;
+};
+
+let dem: { demTiles: string; contourTiles: string } | null = null;
+
+/** Un seul cache de relief pour la 3D, l'ombrage et les courbes de niveau calculées dans le navigateur. */
+function demProtocols(tiles: string, maxzoom: number) {
+  if (!dem) {
+    const source = new mlcontour.DemSource({ url: tiles, encoding: "terrarium", maxzoom, sparse: true, worker: true });
+    source.setupMaplibre({ addProtocol: addProtocol as Parameters<typeof source.setupMaplibre>[0]["addProtocol"] });
+    dem = {
+      demTiles: source.sharedDemProtocolUrl,
+      contourTiles: source.contourProtocolUrl({
+        thresholds: { 11: [100, 500], 12: [100, 500], 13: [50, 250], 14: [20, 100], 15: [20, 100] },
+        elevationKey: "ele",
+        levelKey: "level",
+        contourLayer: "contours",
+        overzoom: 1,
+      }),
+    };
+  }
+  return dem;
+}
+
+function fullStyle(input: Props["styleInput"]) {
+  const { terrain } = input.providers;
+  const urls = terrain.enabled ? demProtocols(terrain.tiles, terrain.maxzoom) : { demTiles: null, contourTiles: null };
+  return buildStyle({ ...input, ...urls });
+}
+
+function applyRotation(map: MapLibreMap, enabled: boolean) {
+  const action = enabled ? "enable" : "disable";
+  map.dragRotate[action]();
+  map.touchPitch[action]();
+  if (enabled) {
+    map.touchZoomRotate.enableRotation();
+    map.keyboard.enableRotation();
+  } else {
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+  }
+}
+
+export default function MapCanvas(props: Props) {
+  const container = useRef<HTMLDivElement>(null);
+  const map = useRef<MapLibreMap | null>(null);
+  const loaded = useRef(false);
+  const { styleInput, rotation, cursor } = props;
+
+  const onLoad = useEffectEvent((instance: MapLibreMap) => {
+    instance.setStyle(fullStyle(styleInput), { diff: true });
+    applyRotation(instance, rotation);
+    props.onStatus("ready");
+  });
+  const onMoveEnd = useEffectEvent((instance: MapLibreMap) => {
+    const center = instance.getCenter();
+    props.onView({ lng: center.lng, lat: center.lat, zoom: instance.getZoom() });
+  });
+  const onTile = useEffectEvent(props.onTile);
+  const onDataError = useEffectEvent(props.onDataError);
+  const onTrackPoint = useEffectEvent(props.onTrackPoint);
+  const onStatus = useEffectEvent(props.onStatus);
+  const onApi = useEffectEvent(props.onApi);
+  const initial = useEffectEvent(() => ({ ...props.initialView, style: fullStyle(styleInput), pitch: styleInput.terrain ? DEFAULT_3D_PITCH : 0 }));
+
+  useEffect(() => {
+    let instance: MapLibreMap;
+    try {
+      instance = new MapLibreMap({
+        container: container.current!,
+        ...initial(),
+        maxPitch: 78,
+        attributionControl: false,
+        locale: {
+          "AttributionControl.ToggleAttribution": "Afficher les sources",
+          "Map.Title": "Carte des Alpes. Flèches pour se déplacer, plus et moins pour zoomer.",
+        },
+      });
+    } catch (error) {
+      console.warn("Carte indisponible", error);
+      onStatus("no-webgl");
+      return;
+    }
+    map.current = instance;
+    // Sans option, l’attribution se replie d’elle-même sur les petites cartes.
+    instance.addControl(new AttributionControl(), "bottom-right");
+    instance.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
+
+    // Dès que le style est lu, la carte accepte les commandes : inutile d'attendre toutes les tuiles.
+    instance.once("style.load", () => {
+      loaded.current = true;
+      onLoad(instance);
+      onMoveEnd(instance);
+    });
+    instance.on("moveend", () => onMoveEnd(instance));
+    instance.on("error", (event) => {
+      const sourceId = (event as { sourceId?: string }).sourceId;
+      if (sourceId === "ign") onTile("ign", false);
+      else if (sourceId === "terrain-dem" || sourceId === "hillshade-dem") onTile("terrain", false);
+      else if (sourceId === "openmaptiles") onDataError();
+      else console.warn(event.error);
+    });
+    instance.on("sourcedata", (event) => {
+      if (!event.tile) return;
+      if (event.sourceId === "ign") onTile("ign", true);
+      else if (event.sourceId === "terrain-dem" || event.sourceId === "hillshade-dem") onTile("terrain", true);
+    });
+    const report = (event: MapMouseEvent) => onTrackPoint(event.lngLat);
+    instance.on("mousemove", "gpx-hit", report);
+    instance.on("click", "gpx-hit", report);
+    instance.on("mouseenter", "gpx-hit", () => (instance.getCanvas().style.cursor = "crosshair"));
+    instance.on("mouseleave", "gpx-hit", () => (instance.getCanvas().style.cursor = ""));
+
+    onApi({
+      camera: () => ({ pitch: instance.getPitch(), bearing: instance.getBearing() }),
+      // MapLibre supprime de lui-même l'animation quand « réduire les animations » est actif.
+      ease: (camera) => instance.easeTo({ ...camera, duration: 700 }),
+      zoomBy: (delta) => instance.easeTo({ zoom: instance.getZoom() + delta, duration: 250 }),
+      fit: (bounds) => instance.fitBounds(bounds, { padding: 56, maxZoom: 14, pitch: instance.getPitch(), bearing: instance.getBearing(), duration: 900 }),
+      flyTo: (center, zoom) => instance.flyTo({ center, zoom, speed: 1.4 }),
+      reload: (sources) => sources.forEach((id) => instance.getSource(id) && instance.refreshTiles(id)),
+    });
+
+    return () => {
+      onApi(null);
+      loaded.current = false;
+      map.current = null;
+      instance.remove();
+    };
+  }, []);
+
+  const { palette, providers, basemap, terrain, layers, segments, waypoints } = styleInput;
+  useEffect(() => {
+    if (!map.current || !loaded.current) return;
+    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints }), { diff: true });
+  }, [palette, providers, basemap, terrain, layers, segments, waypoints]);
+
+  useEffect(() => {
+    if (map.current) applyRotation(map.current, rotation);
+  }, [rotation]);
+
+  // Après le style (qui remet la source à vide), on repose le curseur.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance) return;
+    const draw = () => (instance.getSource("gpx-cursor") as GeoJSONSource | undefined)?.setData(cursorData(cursor));
+    draw();
+    instance.once("styledata", draw);
+    return () => void instance.off("styledata", draw);
+  }, [cursor, palette, basemap, terrain, layers, segments, waypoints]);
+
+  return <div ref={container} className="map-canvas" />;
+}

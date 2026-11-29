@@ -78,6 +78,12 @@ describe("buildStyle", () => {
     expect(data.features.map((f) => [f.properties?.kind, f.properties?.label])).toEqual([["start", "D"], ["end", "A"], ["waypoint", "Col"]]);
   });
 
+  it("n'affiche qu'un repère quand la boucle revient à son départ", () => {
+    const loop: TrackSegment[] = [{ source: "track", name: null, points: [{ lat: 45, lon: 6, ele: null, time: null }, { lat: 45.01, lon: 6.01, ele: null, time: null }, { lat: 45.00005, lon: 6, ele: null, time: null }] }];
+    const data = (buildStyle(input({ segments: loop })).sources["gpx-marks"] as { data: GeoJSON.FeatureCollection }).data;
+    expect(data.features.map((f) => [f.properties?.kind, f.properties?.label])).toEqual([["start", "DA"]]);
+  });
+
   it("garde la trace au-dessus des fonds et déclare les attributions", () => {
     const style = buildStyle(input({ basemap: "ign", segments }));
     const ids = style.layers.map((l) => l.id);

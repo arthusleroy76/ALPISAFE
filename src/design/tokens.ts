@@ -142,23 +142,33 @@ export const directions: Direction[] = [releve, membrane, cairn];
 
 export const getDirection = (id: DirectionId): Direction => directions.find((d) => d.id === id) ?? releve;
 
-function paletteVars(p: Palette): string {
-  const entries: Array<[string, string]> = [
+function paletteEntries(p: Palette): Array<[string, string]> {
+  return [
     ["bg", p.bg], ["surface", p.surface], ["surface-alt", p.surfaceAlt], ["ink", p.ink], ["ink-muted", p.inkMuted], ["line", p.line],
     ["accent", p.accent], ["accent-ink", p.accentInk], ["accent-soft", p.accentSoft], ["info", p.info], ["warn", p.warn], ["danger", p.danger],
     ["trace", p.trace], ["trace-casing", p.traceCasing], ["map-land", p.map.land], ["map-contour", p.map.contour], ["map-contour-strong", p.map.contourStrong], ["map-glacier", p.map.glacier],
   ];
-  return entries.map(([key, value]) => `--as-${key}:${value};`).join("");
+}
+
+const paletteVars = (p: Palette) => paletteEntries(p).map(([key, value]) => `--as-${key}:${value};`).join("");
+
+const fontEntries = (d: Direction): Array<[string, string]> => [
+  ["font-display", d.fonts.display], ["font-text", d.fonts.text], ["font-data", d.fonts.data], ["radius", d.radius], ["heading-transform", d.headingTransform],
+];
+
+/** Les mêmes variables sous forme de style en ligne, pour afficher une direction précise (page de comparaison). */
+export function styleVars(d: Direction, mode: "light" | "dark"): Record<string, string> {
+  return Object.fromEntries([...fontEntries(d), ...paletteEntries(d[mode])].map(([key, value]) => [`--as-${key}`, value]));
 }
 
 /** Variables CSS d'une direction : thème clair par défaut, sombre selon le système ou forcé par `data-theme`. */
 export function themeCss(id: DirectionId, scope = ":root"): string {
   const d = getDirection(id);
-  const shared = `--as-font-display:${d.fonts.display};--as-font-text:${d.fonts.text};--as-font-data:${d.fonts.data};--as-radius:${d.radius};--as-heading-transform:${d.headingTransform};`;
+  const shared = fontEntries(d).map(([key, value]) => `--as-${key}:${value};`).join("");
   const root = scope === ":root";
   return [
     `${scope}{${shared}${paletteVars(d.light)}color-scheme:light}`,
-    `@media (prefers-color-scheme: dark){${root ? ':root:not([data-theme="light"])' : scope}{${paletteVars(d.dark)}color-scheme:dark}}`,
-    `${root ? ':root[data-theme="dark"]' : `[data-theme="dark"] ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}`,
+    `@media (prefers-color-scheme: dark){:root:not([data-theme="light"])${root ? "" : ` ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}}`,
+    `:root[data-theme="dark"]${root ? "" : ` ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}`,
   ].join("\n");
 }

@@ -1,10 +1,10 @@
 export type BasemapId = "ign" | "topo-alpes";
 export type IgnStatus = "ok" | "unavailable" | "disabled";
 export type FallbackReason = "outside-coverage" | "unavailable" | "disabled";
-export type IgnHealth = { status: IgnStatus; consecutiveErrors: number };
+export type TileHealth = { status: IgnStatus; consecutiveErrors: number };
 
-/** Nombre d'échecs de tuiles consécutifs avant de considérer le service IGN comme injoignable. */
-export const IGN_MAX_CONSECUTIVE_ERRORS = 4;
+/** Échecs de tuiles consécutifs avant de considérer un service (IGN ou relief) comme injoignable. */
+export const MAX_CONSECUTIVE_TILE_ERRORS = 4;
 
 type Ring = ReadonlyArray<readonly [number, number]>;
 
@@ -58,16 +58,18 @@ export function resolveBasemap({ preference, center, ignStatus }: {
   return { active: "ign", reason: null };
 }
 
-export function initialIgnHealth(enabled: boolean): IgnHealth {
+export function initialTileHealth(enabled: boolean): TileHealth {
   return { status: enabled ? "ok" : "disabled", consecutiveErrors: 0 };
 }
 
-export function ignHealthReducer(state: IgnHealth, event: "tile-ok" | "tile-error" | "retry"): IgnHealth {
+export function tileHealthReducer(state: TileHealth, event: "tile-ok" | "tile-error" | "retry"): TileHealth {
   if (state.status === "disabled") return state;
-  if (event === "retry") return initialIgnHealth(true);
+  if (event === "retry") return initialTileHealth(true);
+  // Un service déclaré injoignable le reste jusqu'au nouvel essai : sinon le fond clignote sur un réseau instable.
+  if (state.status === "unavailable") return state;
   if (event === "tile-ok") {
     return state.status === "ok" && state.consecutiveErrors === 0 ? state : { status: "ok", consecutiveErrors: 0 };
   }
   const consecutiveErrors = state.consecutiveErrors + 1;
-  return { status: consecutiveErrors >= IGN_MAX_CONSECUTIVE_ERRORS ? "unavailable" : state.status, consecutiveErrors };
+  return { status: consecutiveErrors >= MAX_CONSECUTIVE_TILE_ERRORS ? "unavailable" : state.status, consecutiveErrors };
 }

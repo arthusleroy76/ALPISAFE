@@ -1,0 +1,53 @@
+import type { Metadata, MetadataRoute } from "next";
+
+export type SiteConfig = { url: string; indexable: boolean };
+
+/** L'indexation reste fermée tant qu'elle n'est pas explicitement autorisée (préversions, développement). */
+export const siteConfig: SiteConfig = {
+  url: (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, ""),
+  indexable: process.env.NEXT_PUBLIC_ALLOW_INDEXING === "true",
+};
+
+export const SITE_NAME = "AlpiSafe";
+
+/** Seules les pages publiques, utiles et réellement indexables : c'est la liste du sitemap. */
+export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/sources", "/fr/securite"] as const;
+
+export function pageMetadata(page: { path: string; title: string; description: string }, config: SiteConfig = siteConfig): Metadata {
+  const url = `${config.url}${page.path}`;
+  // Déclarée explicitement : un objet `openGraph` de page remplace l'image héritée du segment de langue.
+  const image = { url: `${config.url}/fr/opengraph-image`, width: 1200, height: 630, alt: "AlpiSafe : carte des Alpes en 2D et 3D" };
+  return {
+    title: page.title,
+    description: page.description,
+    alternates: { canonical: url },
+    openGraph: { type: "website", url, siteName: SITE_NAME, locale: "fr_FR", title: page.title, description: page.description, images: [image] },
+    twitter: { card: "summary_large_image", title: page.title, description: page.description, images: [image] },
+    robots: { index: config.indexable, follow: config.indexable },
+  };
+}
+
+export function sitemapFor(config: SiteConfig = siteConfig): MetadataRoute.Sitemap {
+  return config.indexable ? PUBLIC_PATHS.map((path) => ({ url: `${config.url}${path}` })) : [];
+}
+
+export function robotsFor(config: SiteConfig = siteConfig): MetadataRoute.Robots {
+  if (!config.indexable) return { rules: { userAgent: "*", disallow: "/" } };
+  return { rules: { userAgent: "*", allow: "/", disallow: ["/fr/design"] }, sitemap: `${config.url}/sitemap.xml` };
+}
+
+export function breadcrumbJsonLd(items: Array<{ name: string; path: string }>, config: SiteConfig = siteConfig) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, i) => ({ "@type": "ListItem", position: i + 1, name: item.name, item: `${config.url}${item.path}` })),
+  };
+}
+
+export function websiteJsonLd(description: string, config: SiteConfig = siteConfig) {
+  return { "@context": "https://schema.org", "@type": "WebSite", name: SITE_NAME, url: `${config.url}/fr`, inLanguage: "fr", description };
+}
+
+export function jsonLdScript(data: unknown): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
