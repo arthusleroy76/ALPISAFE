@@ -3,36 +3,10 @@
 // Usage : node scripts/make-visuals.mjs
 import { writeFile } from "node:fs/promises";
 import { contours } from "d3-contour";
-import sharp from "sharp";
+import { terrariumSampler } from "./lib/terrarium.mjs";
 
-const TILE = 512;
-const URL_TILE = (z, x, y) => `https://tiles.mapterhorn.com/${z}/${x}/${y}.webp`;
 const today = new Date().toISOString().slice(0, 10);
-const cache = new Map();
-
-async function tile(z, x, y) {
-  const key = `${z}/${x}/${y}`;
-  if (!cache.has(key)) {
-    const response = await fetch(URL_TILE(z, x, y), { headers: { "User-Agent": "generic-dev-client" } });
-    if (!response.ok) throw new Error(`${key}: ${response.status}`);
-    const { data, info } = await sharp(Buffer.from(await response.arrayBuffer())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-    if (info.width !== TILE || info.channels !== 3) throw new Error(`tuile inattendue ${info.width}x${info.channels}`);
-    cache.set(key, data);
-  }
-  return cache.get(key);
-}
-
-const world = (lon, lat, z) => {
-  const n = 2 ** z * TILE;
-  return [((lon + 180) / 360) * n, ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n];
-};
-async function elevationAt(px, py, z) {
-  const tx = Math.floor(px / TILE);
-  const ty = Math.floor(py / TILE);
-  const data = await tile(z, tx, ty);
-  const i = (Math.floor(py - ty * TILE) * TILE + Math.floor(px - tx * TILE)) * 3;
-  return data[i] * 256 + data[i + 1] + data[i + 2] / 256 - 32768;
-}
+const { world, elevationAt } = terrariumSampler();
 
 // 1. Courbes de niveau autour de la Barre des Écrins (illustration, pas une carte de navigation).
 {

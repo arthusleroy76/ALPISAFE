@@ -15,6 +15,8 @@ export type Palette = {
   info: string; warn: string; danger: string;
   /** Trace GPX : volontairement hors de l'échelle avalanche (vert, jaune, orange, rouge). */
   trace: string; traceCasing: string;
+  /** Fil rouge décoratif de l'accueil, et lui seul : jamais sur la carte ni les données, où le rouge signale un danger. */
+  thread: string;
   map: MapColors;
 };
 
@@ -48,6 +50,7 @@ const releve: Direction = {
     bg: "#f2f1ec", surface: "#fbfbf8", surfaceAlt: "#e8e7df", ink: "#12171a", inkMuted: "#454f53", line: "#c6c5ba",
     accent: "#12503a", accentInk: "#ffffff", accentSoft: "#d6e5db",
     info: "#1b4a86", warn: "#7a4f00", danger: "#94161a",
+    thread: "#c8102e",
     trace: "#86176f", traceCasing: "#ffffff",
     map: {
       land: "#eeede6", wood: "#cddcc4", scrub: "#dde4ce", rock: "#d9d6cd", glacier: "#e6f2f7", glacierLine: "#7fb2cc", water: "#aed3e6", waterLine: "#4d93b8",
@@ -59,6 +62,7 @@ const releve: Direction = {
     bg: "#0f1213", surface: "#171b1c", surfaceAlt: "#222829", ink: "#eef0ea", inkMuted: "#aab4b1", line: "#364041",
     accent: "#82d4ab", accentInk: "#05251a", accentSoft: "#1d392d",
     info: "#93bff2", warn: "#f1c266", danger: "#ffa59d",
+    thread: "#ff4d5a",
     trace: "#ff8fe6", traceCasing: "#12171a",
     map: {
       land: "#1b2021", wood: "#1c2a22", scrub: "#222b22", rock: "#2a2c2c", glacier: "#26383f", glacierLine: "#5b93ab", water: "#17384a", waterLine: "#3f7f9f",
@@ -83,6 +87,7 @@ const membrane: Direction = {
     bg: "#f3f4f6", surface: "#ffffff", surfaceAlt: "#e7eaee", ink: "#0b0d10", inkMuted: "#414750", line: "#c3c9d1",
     accent: "#1c37bd", accentInk: "#ffffff", accentSoft: "#dce2fb",
     info: "#17498c", warn: "#764b00", danger: "#93141c",
+    thread: "#d3121f",
     trace: "#a80c53", traceCasing: "#ffffff",
     map: {
       land: "#eef0f2", wood: "#d3dfd6", scrub: "#e0e6df", rock: "#d8dadd", glacier: "#e8f1fa", glacierLine: "#7ea6d0", water: "#b3d0ee", waterLine: "#4579b0",
@@ -94,6 +99,7 @@ const membrane: Direction = {
     bg: "#090a0c", surface: "#121418", surfaceAlt: "#1d2026", ink: "#f4f5f7", inkMuted: "#a9b0bb", line: "#333945",
     accent: "#a3b5ff", accentInk: "#0a1135", accentSoft: "#1b2553",
     info: "#93bcf5", warn: "#f2c266", danger: "#ffa4a0",
+    thread: "#ff4a52",
     trace: "#ff7fb2", traceCasing: "#0b0d10",
     map: {
       land: "#16181c", wood: "#18241f", scrub: "#1c2420", rock: "#25272c", glacier: "#202e42", glacierLine: "#5782b4", water: "#142c4a", waterLine: "#3a6ea8",
@@ -118,6 +124,7 @@ const cairn: Direction = {
     bg: "#eee6d8", surface: "#f8f3e9", surfaceAlt: "#e5dac7", ink: "#1e1a14", inkMuted: "#4f463a", line: "#c8bba4",
     accent: "#27455a", accentInk: "#ffffff", accentSoft: "#d3dde4",
     info: "#1e4a78", warn: "#6f4700", danger: "#8c1717",
+    thread: "#c4141c",
     trace: "#74228a", traceCasing: "#ffffff",
     map: {
       land: "#f0e8d8", wood: "#cfd6b2", scrub: "#e0dfc0", rock: "#ddd1bd", glacier: "#e4eff0", glacierLine: "#86afb6", water: "#b4d2d6", waterLine: "#4f8a95",
@@ -129,6 +136,7 @@ const cairn: Direction = {
     bg: "#14110d", surface: "#1d1914", surfaceAlt: "#29231c", ink: "#f2ebdd", inkMuted: "#b8ac98", line: "#41392e",
     accent: "#a9c8dc", accentInk: "#0e2230", accentSoft: "#213441",
     info: "#9cc4ea", warn: "#efc471", danger: "#ffa89c",
+    thread: "#ff5148",
     trace: "#e59bf5", traceCasing: "#1e1a14",
     map: {
       land: "#1f1b15", wood: "#222819", scrub: "#28291c", rock: "#2f2a22", glacier: "#243336", glacierLine: "#548088", water: "#16343a", waterLine: "#3c737e",
@@ -146,7 +154,7 @@ function paletteEntries(p: Palette): Array<[string, string]> {
   return [
     ["bg", p.bg], ["surface", p.surface], ["surface-alt", p.surfaceAlt], ["ink", p.ink], ["ink-muted", p.inkMuted], ["line", p.line],
     ["accent", p.accent], ["accent-ink", p.accentInk], ["accent-soft", p.accentSoft], ["info", p.info], ["warn", p.warn], ["danger", p.danger],
-    ["trace", p.trace], ["trace-casing", p.traceCasing], ["map-land", p.map.land], ["map-contour", p.map.contour], ["map-contour-strong", p.map.contourStrong], ["map-glacier", p.map.glacier],
+    ["trace", p.trace], ["trace-casing", p.traceCasing], ["thread", p.thread], ["map-land", p.map.land], ["map-contour", p.map.contour], ["map-contour-strong", p.map.contourStrong], ["map-glacier", p.map.glacier],
   ];
 }
 

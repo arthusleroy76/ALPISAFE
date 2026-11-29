@@ -34,9 +34,20 @@ describe("directions visuelles", () => {
     expect(contrastRatio(p.trace, p.traceCasing)).toBeGreaterThanOrEqual(3);
   });
 
+  it.each(themes)("%s : le fil rouge de l'accueil se voit et reste distinct de la trace et du danger", (_name, p) => {
+    for (const ground of [p.bg, p.surface, p.map.land, p.map.horizon]) {
+      expect(contrastRatio(p.thread, ground)).toBeGreaterThanOrEqual(3);
+    }
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(p.thread.slice(i, i + 2), 16));
+    expect(r).toBeGreaterThan(g + 80);
+    expect(r).toBeGreaterThan(b + 60);
+    expect([p.trace, p.danger, p.accent]).not.toContain(p.thread);
+  });
+
   it("génère les variables CSS claires, sombres et forcées", () => {
     const css = themeCss(ACTIVE_DIRECTION);
     expect(css).toContain("--as-bg:");
+    expect(css).toContain("--as-thread:");
     expect(css).toContain("prefers-color-scheme: dark");
     expect(css).toContain('[data-theme="dark"]');
   });

@@ -1,6 +1,6 @@
 import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
-import { getDirection } from "@/design/tokens";
+import { directions, getDirection } from "@/design/tokens";
 import type { TrackSegment } from "@/domain/gpx/types";
 import { buildStyle, DEFAULT_LAYERS, type StyleInput } from "@/map/style";
 import { createProviders } from "@/providers";
@@ -37,6 +37,17 @@ describe("buildStyle", () => {
     ["thème sombre d'une autre direction", input({ palette: getDirection("cairn").dark })],
   ])("produit un style valide : %s", (_name, value) => {
     expect(validateStyleMin(buildStyle(value)).map((e) => e.message)).toEqual([]);
+  });
+
+  it("ne prend jamais le rouge du fil de l'accueil, ni sur la carte ni sur les traces", () => {
+    for (const direction of directions) {
+      for (const palette of [direction.light, direction.dark]) {
+        for (const basemap of ["topo-alpes", "ign"] as const) {
+          const style = JSON.stringify(buildStyle(input({ palette, basemap, terrain: true, segments })));
+          expect(style.toLowerCase()).not.toContain(palette.thread.toLowerCase());
+        }
+      }
+    }
   });
 
   it("n'affiche que le fond IGN quand il est actif", () => {

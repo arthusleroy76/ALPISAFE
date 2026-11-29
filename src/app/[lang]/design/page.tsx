@@ -75,7 +75,7 @@ function SheetMock() {
   );
 }
 
-const SWATCHES = (d: Direction) => (["bg", "surface", "ink", "accent", "trace", "warn", "danger"] as const).map((key) => [key, d.light[key], d.dark[key]] as const);
+const SWATCHES = (d: Direction) => (["bg", "surface", "ink", "accent", "trace", "thread", "warn", "danger"] as const).map((key) => [key, d.light[key], d.dark[key]] as const);
 
 export default function DesignPage() {
   return (
