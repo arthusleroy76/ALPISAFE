@@ -60,6 +60,9 @@ function around(points: ThreadPoint[], key: "y" | "s", value: number): ThreadPoi
 /** Longueur dessinée quand la lecture atteint la hauteur `y`. */
 export const lengthAtY = (path: ThreadPath, y: number) => (path.points.length ? around(path.points, "y", y).s : 0);
 
+/** Le fil de page part du bout du fil sur le relief : il ne commence qu'une fois le vol terminé. */
+export const pageThreadLength = (path: ThreadPath, progress: number, y: number) => (progress < 1 ? 0 : lengthAtY(path, y));
+
 export const pointAtLength = (path: ThreadPath, s: number): Point => (path.points.length ? around(path.points, "s", s) : { x: 0, y: 0 });
 
 /** Hauteur lue dans le document : 62 % de l'écran, puis jusqu'au bas quand la page ne défile plus. */

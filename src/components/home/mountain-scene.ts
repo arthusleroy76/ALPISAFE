@@ -227,7 +227,7 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, i
     // Grand écran : le massif se place à droite, le texte garde la gauche. Écran en hauteur : il remonte
     // dans la fenêtre sous l'accroche, puis reprend le centre pendant le vol.
     const shiftX = aspect > 1.15 ? -width * 0.16 : 0;
-    const shiftY = aspect < 0.8 ? height * 0.12 * (1 - progress) : 0;
+    const shiftY = aspect < 0.8 ? height * (0.12 - 0.19 * progress) : 0;
     target.setViewOffset(width, height, shiftX, shiftY, width, height);
     target.updateProjectionMatrix();
     target.updateMatrixWorld();

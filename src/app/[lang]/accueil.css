@@ -6,7 +6,8 @@
 .hero > * { grid-area: 1 / 1; min-width: 0; }
 .hero-stage { position: relative; z-index: 0; overflow: hidden; background: linear-gradient(180deg, var(--as-map-sky), var(--as-map-horizon) 48%, var(--as-map-land)); }
 .hero-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--as-map-horizon) 62%, transparent), transparent 48%); }
-.accueil:is([data-scene="loading"], [data-scene="ready"]) .hero-stage { position: sticky; top: 0; height: 100svh; align-self: start; }
+/* `lvh` : la scène couvre l'écran même quand la barre d'adresse du téléphone se replie. */
+.accueil:is([data-scene="loading"], [data-scene="ready"]) .hero-stage { position: sticky; top: 0; height: 100lvh; align-self: start; }
 .accueil[data-scene="static"] .hero-stage { height: calc(100svh - var(--header-h)); align-self: start; }
 .hero-art, .hero-thread, .scene-3d, .scene-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero-art, .hero-thread, .scene-3d canvas { transition: opacity .7s ease; }
@@ -60,6 +61,7 @@
 /* Fil rouge : sur les courbes de niveau (fixe) puis le long de la page (dessiné au fil de la lecture). */
 .fil { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 :is(.fil, .hero-thread) path { fill: none; stroke: var(--as-thread); stroke-linecap: round; stroke-linejoin: round; }
+.hero-thread path { vector-effect: non-scaling-stroke; }
 .fil-halo { stroke-width: 16; stroke-opacity: .13; }
 .fil-lueur { stroke-width: 7; stroke-opacity: .32; }
 .fil-coeur { stroke-width: 2.75; }

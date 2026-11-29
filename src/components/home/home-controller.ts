@@ -4,7 +4,7 @@
  */
 import { clampTurn } from "@/domain/home/camera";
 import { decodeRelief, type ReliefData } from "@/domain/home/relief";
-import { buildThreadPath, flightProgress, lengthAtY, pointAtLength, readingLine, sceneThread, type Point, type ThreadPath } from "@/domain/home/thread";
+import { buildThreadPath, flightProgress, pageThreadLength, pointAtLength, readingLine, sceneThread, type Point, type ThreadPath } from "@/domain/home/thread";
 import { createFrameQueue } from "./frame-queue";
 import type { MountainScene } from "./mountain-scene";
 import type { SceneColors } from "./scene-colors";
@@ -30,6 +30,7 @@ export function mountHome(root: HTMLElement, options: { colors: SceneColors; onS
   const svg = find<SVGSVGElement>(".fil");
   const strokes = [...svg.querySelectorAll("path")];
   const head = find<SVGCircleElement>(".fil-tete");
+  const stillThread = find<SVGPathElement>(".hero-thread .fil-coeur");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const listeners = new AbortController();
   const queue = createFrameQueue({ request: (run) => requestAnimationFrame(run), cancel: (id) => cancelAnimationFrame(id) });
@@ -45,6 +46,8 @@ export function mountHome(root: HTMLElement, options: { colors: SceneColors; onS
   let lastTick = 0;
   let lastDraw = 0;
   let drag: { id: number; x: number; y: number; turn: number } | null = null;
+  /** Le fil de page a pris le relais : la tête sur le relief s'efface. */
+  let handedOver = false;
   const goal = { progress: 0, turn: 0, parallax: 0, tilt: 0 };
   const now = { ...goal };
 
@@ -64,7 +67,7 @@ export function mountHome(root: HTMLElement, options: { colors: SceneColors; onS
       tilt: fixed ? 0 : now.tilt,
       drawn: fixed ? 1 : sceneThread(now.progress),
       time: time / 1000,
-      head: !fixed && now.progress < 0.995,
+      head: !fixed && !handedOver,
     });
   }
 
@@ -104,7 +107,10 @@ export function mountHome(root: HTMLElement, options: { colors: SceneColors; onS
     const box = root.getBoundingClientRect();
     const width = root.clientWidth;
     svg.setAttribute("viewBox", `0 0 ${width} ${root.offsetHeight}`);
-    let start: Point = { x: width >= WIDE ? width * 0.62 : 20, y: hero.offsetHeight - 60 };
+    // Sans scène, le fil de page reprend au bout du fil fixe des courbes de niveau.
+    const matrix = stillThread.getScreenCTM()!;
+    const tail = stillThread.getPointAtLength(stillThread.getTotalLength()).matrixTransform(matrix);
+    let start: Point = { x: tail.x - box.left, y: tail.y - box.top };
     if (scene) {
       const fixed = status === "static";
       const end = scene.threadEnd(fixed ? 0 : 1);
@@ -137,9 +143,10 @@ export function mountHome(root: HTMLElement, options: { colors: SceneColors; onS
     let drawn = path.length;
     if (!still()) {
       const line = readingLine({ scrollY: window.scrollY, viewport: window.innerHeight, documentHeight: document.documentElement.scrollHeight });
-      drawn = lengthAtY(path, line - (root.getBoundingClientRect().top + window.scrollY));
+      drawn = pageThreadLength(path, goal.progress, line - (root.getBoundingClientRect().top + window.scrollY));
     }
     const visible = drawn > 0.5;
+    handedOver = visible;
     for (const stroke of strokes) {
       stroke.style.strokeDasharray = `${drawn} ${path.length + 20}`;
       stroke.style.visibility = visible ? "visible" : "hidden";

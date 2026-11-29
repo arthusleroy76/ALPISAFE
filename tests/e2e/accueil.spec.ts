@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { drawCalls, openHome, scene, threadDrawn, turn, watchDraws, withoutWebgl } from "./home-support";
+import { drawCalls, openHome, scene, threadDrawn, threadGap, turn, watchDraws, withoutWebgl } from "./home-support";
 import { expect, openMap, test } from "./support";
 
 const ENTRIES = ["Explorer les Alpes", "Préparer une sortie", "Acheter ou vendre du matériel"];
@@ -121,6 +121,8 @@ test("sans WebGL : courbes de niveau, fil fixe et tout le contenu", async ({ pag
   await expect.poll(() => threadDrawn(page)).toBe(1);
   await expect(page.getByRole("button", { name: /Tourner le relief/ })).toHaveCount(0);
   for (const name of ENTRIES) await expect(page.getByRole("heading", { name })).toBeInViewport();
+  // Un seul fil : celui de la page reprend là où s'arrête celui des courbes de niveau.
+  await expect.poll(() => threadGap(page)).toBeLessThan(3);
 });
 
 test("si le contexte graphique est perdu, les courbes de niveau reviennent", async ({ page }) => {

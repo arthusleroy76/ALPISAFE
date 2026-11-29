@@ -5,6 +5,18 @@ export const scene = (page: Page) => page.locator(".accueil");
 export const turn = async (page: Page) => Number(await scene(page).getAttribute("data-turn"));
 export const threadDrawn = async (page: Page) => Number((await page.locator(".fil").getAttribute("data-drawn")) ?? Number.NaN);
 
+/** Écart à l'écran, en pixels, entre la fin du fil fixe du héros et le début du fil de page. */
+export const threadGap = (page: Page) =>
+  page.evaluate(() => {
+    const still = document.querySelector<SVGPathElement>(".hero-thread .fil-coeur")!;
+    const line = document.querySelector<SVGPathElement>(".fil .fil-coeur")!;
+    if (!line.getAttribute("d")) return Number.POSITIVE_INFINITY;
+    const onScreen = (path: SVGPathElement, at: number) => path.getPointAtLength(at).matrixTransform(path.getScreenCTM()!);
+    const end = onScreen(still, still.getTotalLength());
+    const start = onScreen(line, 0);
+    return Math.hypot(end.x - start.x, end.y - start.y);
+  });
+
 export async function openHome(page: Page) {
   await page.goto("/fr");
   await expect(scene(page)).toHaveAttribute("data-scene", "ready", { timeout: 30_000 });

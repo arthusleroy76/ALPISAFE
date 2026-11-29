@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildThreadPath, flightProgress, lengthAtY, pointAtLength, readingLine, sceneThread, THREAD_START } from "@/domain/home/thread";
+import { buildThreadPath, flightProgress, lengthAtY, pageThreadLength, pointAtLength, readingLine, sceneThread, THREAD_START } from "@/domain/home/thread";
 
 describe("flightProgress : position de défilement du héros", () => {
   // En-tête de 56 px, héros de 1 600 px, scène de 800 px : le vol dure 856 px.
@@ -74,6 +74,15 @@ describe("lengthAtY et pointAtLength", () => {
     for (const y of [150, 420, 760]) expect(pointAtLength(path, lengthAtY(path, y)).y).toBeCloseTo(y, 0);
     expect(pointAtLength(path, -5)).toMatchObject({ x: 600, y: 100 });
     expect(pointAtLength(path, 1e9)).toMatchObject({ x: 700, y: 900 });
+  });
+});
+
+describe("pageThreadLength : relais entre le relief et la page", () => {
+  const path = buildThreadPath(nodes);
+  it("attend la fin du vol avant de tracer sur la page", () => {
+    expect(pageThreadLength(path, 0.99, 600)).toBe(0);
+    expect(pageThreadLength(path, 1, 600)).toBe(lengthAtY(path, 600));
+    expect(pageThreadLength(path, 1, 50)).toBe(0);
   });
 });
 
