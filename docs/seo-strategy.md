@@ -1,0 +1,20 @@
+# Stratégie SEO
+
+Objectif : visibilité utile et mesurable, sans promesse de position ni pages creuses.
+
+| Intention | Requêtes à étudier (volumes à vérifier) | Page | Valeur propre | État |
+|---|---|---|---|---|
+| Outil | « carte 3D Alpes IGN », « importer GPX carte montagne » | `/fr/carte` | Outil sans compte, GPX local | En ligne dans le prototype |
+| Informationnelle | « lire bulletin avalanche » | `/fr/guides/lire-bulletin-avalanche` | Guide visuel sourcé et relu | À écrire |
+| Locale | « refuge Vanoise accès » | `/fr/refuges/[slug]` | Accès daté et sourcé | Quand les données existent |
+| Préparation | « bulletin avalanche Écrins » | `/fr/massifs/ecrins` | Liens officiels, changements datés | Quand le contenu est réel |
+| Transaction | « skis de randonnée occasion » | `/fr/marketplace/[categorie]` | Offre réelle et autorisée | Après ouverture |
+
+## En place
+URL sous `/fr` (racine redirigée en 308), titres et descriptions distincts, canoniques, Open Graph, JSON-LD `WebSite` et `BreadcrumbList`, sitemap, robots, 404, contenu lisible sans JavaScript, carte chargée après coup. **Indexation fermée** tant que `NEXT_PUBLIC_ALLOW_INDEXING` ne vaut pas `true`. `/fr/design` en `noindex`. Contrôles automatisés dans `tests/e2e/pages.spec.ts`.
+
+## Avant d'ouvrir
+Domaine et `NEXT_PUBLIC_SITE_URL`, pages À propos, Contact, mentions, confidentialité et conditions relues (aucune identité juridique inventée), auteur et dates sur les contenus sensibles, budget de performance mobile mesuré (cible : LCP < 2,5 s, INP < 200 ms, CLS < 0,1 ; mesures de laboratoire distinctes des données d'usage), Search Console avec accord. `hreflang` seulement avec de vraies traductions.
+
+## Maillage et mesure
+Accueil → carte, guides, massifs ; chaque guide renvoie à l'outil concerné et à ses sources. Suivre pages indexées, impressions, clics, parcours « carte → GPX ». Aucun lien de partage GPS ni donnée privée dans les outils.

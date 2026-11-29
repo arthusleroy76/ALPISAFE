@@ -1,0 +1,30 @@
+# AlpiSafe
+
+Préparer une sortie en montagne : carte des Alpes en 2D et 3D, trace GPX et profil. Prototype en développement : il aide à préparer, il ne dit jamais qu'une course est sûre.
+
+## Lancer
+Node 26 (`.nvmrc`).
+```bash
+npm ci
+npm run dev
+```
+Puis http://localhost:3000 (ajouter `-- --port 3123` si le port est pris). Aucune clé n'est nécessaire ; voir `.env.example`.
+
+## Vérifier
+```bash
+npm run check   # lint, types, tests unitaires, build
+npm run e2e     # parcours Playwright (npx playwright install chromium la première fois)
+```
+
+## Ce qui fonctionne (29/11/2026)
+- `/fr/carte` : Topo Alpes ou Plan IGN (repli annoncé hors France ou en panne), 2D/3D sur modèle de terrain réel, couches, massifs, import GPX local, distance et dénivelé, profil relié à la carte (souris, doigt, clavier), panneau latéral ou inférieur, thèmes clair et sombre.
+- `/fr`, `/fr/sources`, `/fr/securite`, `/fr/design` (directions visuelles, non indexée).
+
+## Fictif ou absent
+- La seule donnée fictive est la trace de démonstration, annoncée comme telle, et les maquettes de `/fr/design`.
+- Pas encore : recherche, cotations, variantes, sorties enregistrées, météo, avalanches, refuges, suivi GPS, marketplace, comptes.
+
+## Organisation
+`src/domain` (logique pure testée) · `src/providers` (fournisseurs) · `src/map` (style de carte) · `src/components` (interface) · `src/design` (tokens) · `src/seo` · `tests` · `docs`.
+
+Reprendre le travail : [docs/reprise.md](docs/reprise.md).

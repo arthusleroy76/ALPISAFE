@@ -1,0 +1,18 @@
+# Architecture
+
+Next.js 16 (App Router, Cache Components), TypeScript strict, Tailwind 4, MapLibre GL JS 6.
+
+| Couche | Dossier | Règle |
+|---|---|---|
+| Domaines | `src/domain` | Fonctions pures, sans React ni réseau, tests écrits d'abord (GPX, statistiques, profil, fonds, bascule 2D/3D) |
+| Fournisseurs | `src/providers` | Seul endroit qui connaît les URL, attributions et variables publiques |
+| Carte | `src/map` | `buildStyle(état)` produit tout le style ; MapLibre applique les différences |
+| Interface | `src/components`, `src/app/[lang]` | La carte est chargée après l'hydratation ; les textes sont rendus côté serveur |
+| Persistance | `src/lib` | Préférences d'affichage en `localStorage` ; jamais de trace ni de position |
+| Design | `src/design/tokens.ts` | Source unique des couleurs et polices (CSS et carte) |
+
+Flux d'un import : fichier → `parseGpx` → `buildProfile` et `computeStats` → sources GeoJSON du style → profil SVG. Rien n'est envoyé à un serveur.
+
+Santé des services : quatre échecs de tuiles consécutifs déclarent l'IGN ou le relief injoignable jusqu'au nouvel essai.
+
+Modules à venir (un dossier de domaine chacun) : itinéraires, météo, avalanches, refuges, climat, sorties, GPS, matériel, marketplace, communauté, analytics. Backend envisagé : Supabase avec contrôles d'accès côté serveur, à partir des sorties enregistrées. La marketplace avancera sur `feat/marketplace`.
