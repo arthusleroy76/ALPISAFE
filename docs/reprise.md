@@ -19,12 +19,10 @@ Pièges rencontrés : dans les shaders, jamais de `pow()` sur un nombre qui peut
 
 ## État au passage de relais
 Vérifié le 29/11/2026 : lint et types sans erreur, 150 tests unitaires, 51 parcours Playwright (fournisseurs simulés). Accueil vu avec la vraie puce graphique du Mac, dans le navigateur intégré et en captures (ordinateur et format téléphone) ; 60 images/s mesurées sur ce Mac. Poids ajouté à l'accueil (compressé) : 138 Ko (Three.js et effets), 73 Ko (relief), 6 Ko (page).
-Pas vérifié : appareils physiques (surtout téléphones modestes : halo et anticrénelage coûtent), Safari et Firefox, Lighthouse, CI sur GitHub (pas encore poussée).
+Pas vérifié : appareils physiques (surtout téléphones modestes : halo et anticrénelage coûtent), Safari et Firefox, Lighthouse, résultat de la CI sur GitHub.
 
 ## En attente de la personne
-1. Connexion GitHub, à lancer par elle :
-   `~/.local/bin/gh auth login --hostname github.com --git-protocol https --web`
-   puis : `gh repo create alpisafe --private --source=. --remote=origin --push` (accord donné ; aucun remote au 29/11). Vérifier d'abord `git remote -v`.
+1. GitHub : la personne a publié le dépôt privé (`origin` = `ALPISAFE` sur son compte, `main` poussé jusqu'à `cc1fb19` le 29/11). Le terminal n'a pas d'identifiants : pousser avec GitHub Desktop (« Push origin ») ou connecter une fois `~/.local/bin/gh auth login --hostname github.com --git-protocol https --web` puis `~/.local/bin/gh auth setup-git`, et `git push`. Jamais de force push.
 2. Retours sur l'accueil de nuit : intensité des animations, aspect du relief, éclat du fil. Étendre le noir aux autres pages ?
 3. Choisir la direction visuelle (A Relevé, appliquée provisoirement ; B Membrane ; C Cairn) sur `/fr/design`, puis la palette.
 
