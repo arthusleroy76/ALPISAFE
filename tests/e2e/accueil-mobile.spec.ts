@@ -8,6 +8,8 @@ test("sur téléphone : trois entrées, aucune barre horizontale, commandes asse
   }
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
   await expect(page.locator(".hero-credit")).toBeInViewport();
+  // Un décor qui dépasse élargirait toute la page sur téléphone et pousserait la source hors de l'écran.
+  expect(await page.evaluate(() => window.innerWidth)).toBe(page.viewportSize()!.width);
   for (const button of await page.getByRole("button", { name: /Tourner le relief/ }).all()) {
     const size = (await button.boundingBox())!;
     expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);

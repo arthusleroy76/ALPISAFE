@@ -20,20 +20,23 @@ export function HomeExperience({ backdrop, children }: { backdrop: ReactNode; ch
   }, []);
 
   return (
-    <div ref={root} className="accueil" data-scene="pending">
-      <div className="scene" aria-hidden="true">
-        {backdrop}
-        <svg className="hero-thread" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
-          <path className="fil-halo" d={STILL_THREAD} />
-          <path className="fil-lueur" d={STILL_THREAD} />
-          <path className="fil-coeur" d={STILL_THREAD} />
-        </svg>
-        <div className="scene-3d" />
+    <>
+      <div ref={root} className="accueil" data-scene="pending">
+        <div className="scene" aria-hidden="true">
+          {backdrop}
+          <svg className="hero-thread" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+            <path className="fil-halo" d={STILL_THREAD} />
+            <path className="fil-lueur" d={STILL_THREAD} />
+            <path className="fil-coeur" d={STILL_THREAD} />
+          </svg>
+          <div className="scene-3d" />
+        </div>
+        {children}
       </div>
-      {children}
+      {/* Hors de l'accueil : la source reste visible au-dessus du pied de page. */}
       <p className="hero-credit">
-        Relief accentué des Écrins d’après <a href="https://mapterhorn.com/attribution">© Mapterhorn et ses sources</a>. Le fil rouge est une illustration, pas un itinéraire.
+        Relief accentué © <a href="https://mapterhorn.com/attribution">Mapterhorn</a> · Fil rouge illustratif, pas un itinéraire
       </p>
-    </div>
+    </>
   );
 }

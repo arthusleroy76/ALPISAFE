@@ -7,7 +7,8 @@
 :root:has([data-nuit]) .site-header nav a:is(:hover, :focus-visible) { background-size: calc(100% - 1rem) 2px; }
 :root:has([data-nuit]) .site-footer { position: relative; z-index: 2; padding-bottom: 5rem; background: #000; }
 
-.accueil { position: relative; isolation: isolate; touch-action: pan-y pinch-zoom; }
+/* `clip` : les voiles et les cartes inclinées ne peuvent pas élargir la page. */
+.accueil { position: relative; isolation: isolate; overflow-x: clip; touch-action: pan-y pinch-zoom; }
 
 /* La scène reste derrière toute la page ; le contenu défile devant elle. */
 .scene { position: fixed; inset: 0; z-index: -1; height: 100lvh; overflow: hidden; background: #000; }
@@ -28,7 +29,11 @@
 .etage { position: relative; width: 100%; max-width: 76rem; min-height: 100svh; margin: 0 auto; padding: 5rem 1rem 6rem; display: flex; align-items: center; }
 .hero.etage { min-height: calc(100svh - var(--header-h)); flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 1.5rem; padding: clamp(1.25rem, 5vh, 3.5rem) 1rem 4.25rem; }
 .hero h1 { max-width: 16ch; font-size: clamp(2.9rem, 6.2vw, 5.8rem); font-weight: 800; line-height: .98; letter-spacing: -.025em; text-shadow: 0 2px 30px rgb(0 0 0 / .8); }
-.lead { max-width: 31rem; margin-top: 1.1rem; font-size: 1.12rem; color: var(--as-ink-muted); text-shadow: 0 1px 14px #000; }
+.hero-intro { position: relative; }
+/* Un voile sombre sous l'accroche : le texte reste lisible même sur la neige. */
+.hero-intro::before { content: ""; position: absolute; inset: -3rem -4rem -2rem -4rem; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgb(0 0 0 / .72), transparent); }
+.hero h1, .etape h2, .limites h2 { text-wrap: balance; }
+.lead { max-width: 31rem; margin-top: 1.1rem; font-size: 1.12rem; color: #d5dcda; text-shadow: 0 1px 14px #000; }
 
 /* Cartes de verre sombre, inclinées vers la souris. */
 .carte { position: relative; background: rgb(10 12 15 / .64); border: 1px solid rgb(255 255 255 / .1); border-radius: 16px; box-shadow: 0 24px 70px rgb(0 0 0 / .55); backdrop-filter: blur(14px) saturate(1.3); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out, border-color .3s ease; }
@@ -57,17 +62,18 @@
 .statut-ok { border-color: var(--as-accent); color: var(--as-accent); }
 .statut-partiel { border-color: var(--as-info); color: var(--as-info); }
 .statut-bientot { border-style: dashed; color: var(--as-ink-muted); }
-.limites.etage { justify-content: center; align-items: flex-end; }
+/* Dernière vue : tout le fil à droite, le texte à gauche. */
+.limites.etage { align-items: flex-end; }
 .limites .carte { width: min(44rem, 100%); }
 .limites h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); font-weight: 800; }
 
 /* Commandes de rotation (seulement avec la 3D en mouvement) et source du relief. */
-.tourner { position: fixed; right: .9rem; bottom: 4rem; z-index: 4; display: flex; align-items: center; gap: .4rem; }
+.tourner { display: flex; align-items: center; gap: .4rem; margin-top: 1.25rem; }
 .accueil:not([data-scene="ready"]) .tourner { display: none; }
 .tourner span { padding: .25rem .7rem; border-radius: 999px; background: rgb(0 0 0 / .6); font-size: .75rem; color: var(--as-ink-muted); }
 .tourner button { width: 46px; height: 46px; display: grid; place-content: center; border: 1px solid rgb(255 255 255 / .22); border-radius: 999px; background: rgb(10 12 15 / .72); color: var(--as-ink); backdrop-filter: blur(8px); }
 .tourner button:hover { border-color: var(--as-thread); box-shadow: 0 0 18px color-mix(in srgb, var(--as-thread) 55%, transparent); }
-.hero-credit { position: fixed; right: .6rem; bottom: .6rem; z-index: 4; max-width: min(40rem, calc(100vw - 1.2rem)); padding: .35rem .65rem; border-radius: 8px; background: rgb(0 0 0 / .66); font-size: .68rem; line-height: 1.4; text-align: right; color: var(--as-ink-muted); }
+.hero-credit { position: fixed; right: .5rem; bottom: .5rem; z-index: 4; max-width: calc(100vw - 1rem); padding: .25rem .6rem; border-radius: 8px; background: rgb(0 0 0 / .72); font-size: .66rem; line-height: 1.4; color: var(--as-ink-muted); }
 .accueil[data-scene="ready"] .etage { cursor: grab; }
 .accueil[data-scene="ready"] :is(.carte, h1, .lead) { cursor: auto; }
 .accueil[data-drag] .etage { cursor: grabbing; user-select: none; }
@@ -99,10 +105,9 @@
   .hero.etage { padding-bottom: 5rem; justify-content: flex-start; }
   .hero h1 { font-size: clamp(2.6rem, 12vw, 3.9rem); }
   /* Une fenêtre sur le massif entre l'accroche et les entrées, avec ses commandes en bas. */
-  .tourner { position: static; align-self: flex-end; margin-top: 24svh; }
+  .tourner { justify-content: flex-end; margin-top: 23svh; }
   .accueil:not([data-scene="ready"]) .entries { margin-top: 28svh; }
   .entries { grid-template-columns: minmax(0, 1fr); }
   .etape:nth-child(even) { justify-content: flex-start; }
-  .limites.etage { justify-content: flex-start; }
-  .hero-credit { left: .6rem; text-align: center; }
+  .hero-intro::before { inset: -2rem -2rem 40% -2rem; }
 }

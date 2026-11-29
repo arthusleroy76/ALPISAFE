@@ -29,11 +29,11 @@ function Hero() {
       <div className="hero-intro">
         <KineticText as="h1" id="accroche" text="Lis la montagne avant d’y aller." />
         <p className="lead revele">Une carte des Alpes en 2D et en 3D, ta trace GPX et son profil, côte à côte. Sans compte, et ton fichier reste sur ton appareil.</p>
-      </div>
-      <div className="tourner" role="group" aria-label="Rotation du relief">
-        <span aria-hidden="true">Glisse pour tourner</span>
-        <button type="button" data-tourner="-15" aria-label="Tourner le relief vers la gauche"><Icon name="rotateLeft" /></button>
-        <button type="button" data-tourner="15" aria-label="Tourner le relief vers la droite"><Icon name="rotateRight" /></button>
+        <div className="tourner" role="group" aria-label="Rotation du relief">
+          <span aria-hidden="true">Glisse pour tourner</span>
+          <button type="button" data-tourner="-15" aria-label="Tourner le relief vers la gauche"><Icon name="rotateLeft" /></button>
+          <button type="button" data-tourner="15" aria-label="Tourner le relief vers la droite"><Icon name="rotateRight" /></button>
+        </div>
       </div>
       <ul className="entries">
         <li className="entry entry-primary carte revele" style={delay(0)}>

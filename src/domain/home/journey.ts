@@ -19,7 +19,7 @@ export const HOME_JOURNEY: Stop[] = [
   { along: 0.42, follow: 0.9, azimuth: 75, elevation: 30, distance: 10, shift: -0.22 },
   { along: 0.62, follow: 0.9, azimuth: 100, elevation: 30, distance: 10, shift: 0.22 },
   { along: 0.82, follow: 0.86, azimuth: 125, elevation: 30, distance: 11, shift: -0.22 },
-  { along: 1, follow: 0.15, azimuth: 92, elevation: 50, distance: 33, shift: 0 },
+  { along: 1, follow: 0.12, azimuth: 92, elevation: 52, distance: 34, shift: 0.2 },
 ];
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;

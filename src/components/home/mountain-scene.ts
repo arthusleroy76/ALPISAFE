@@ -346,8 +346,10 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       camera.aspect = aspect;
       camera.position.set(...posePosition({ azimuth: stop.azimuth - turn, elevation: stop.elevation + tilt, distance, target: [look.x, look.y, look.z] }));
       camera.lookAt(look);
-      // Grand écran : la scène s'écarte du texte. Écran en hauteur : elle remonte au-dessus des cartes.
-      camera.setViewOffset(width, height, aspect > 1.1 ? -width * stop.shift : 0, aspect < 0.85 ? height * 0.14 : 0, width, height);
+      // Grand écran : la scène s'écarte du texte. Écran en hauteur : elle remonte au-dessus des cartes, sauf
+      // en haut de page où le massif se montre sous l'accroche.
+      const lift = 0.14 - 0.18 * Math.max(0, 1 - along / 0.2);
+      camera.setViewOffset(width, height, aspect > 1.1 ? -width * stop.shift : 0, aspect < 0.85 ? height * lift : 0, width, height);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
 
