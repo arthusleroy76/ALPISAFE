@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture de test : données fictives -->
+<gpx version="1.1" creator="tests" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Fixture fictive sans altitude</name><trkseg><trkpt lat="45.9200" lon="6.8700"/><trkpt lat="45.9230" lon="6.8720"/><trkpt lat="45.9260" lon="6.8745"/></trkseg></trk></gpx>

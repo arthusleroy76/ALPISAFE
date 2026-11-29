@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture de test : données fictives -->
+<gpx version="1.1" creator="tests" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>Fixture fictive à deux segments</name></metadata><wpt lat="45.9205" lon="6.8705"><name>Repère fictif</name></wpt><trk><trkseg><trkpt lat="45.9200" lon="6.8700"><ele>1040</ele></trkpt><trkpt lat="45.9230" lon="6.8720"><ele>1085</ele></trkpt><trkpt lat="45.9260" lon="6.8745"><ele>1150</ele></trkpt><trkpt lat="45.9290" lon="6.8760"><ele>1120</ele></trkpt></trkseg><trkseg><trkpt lat="45.9320" lon="6.8790"><ele>1130</ele></trkpt><trkpt lat="45.9350" lon="6.8815"><ele>1210</ele></trkpt></trkseg></trk></gpx>
