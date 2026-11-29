@@ -6,7 +6,7 @@ Relais du 29/11 au soir (contexte d'environ 620 k) : travail committé, rien en 
 
 ## Demandes de la personne (à respecter)
 - Parler français. Ton « partenaires de cordée » (`docs/tone-of-voice.md`).
-- Enregistrer sur GitHub au fil de l'eau : dépôt **privé** `alpisafe`, branche `main`, push après chaque lot, **jamais** de force push, ni PR ni déploiement sans accord.
+- Enregistrer sur GitHub au fil de l'eau : dépôt **privé** `ALPISAFE`, branche `main`, push après chaque lot, **jamais** de force push, ni PR ni déploiement sans accord.
 - Passer à une nouvelle session vers **500 k** de contexte (mettre ce fichier à jour, committer, pousser, démarrer une session neuve).
 - Valider les décisions visuelles par jalon, 1 à 3 questions ciblées, sans bloquer.
 
@@ -24,9 +24,9 @@ Vérifié le 29/11/2026 : lint et types sans erreur, 150 tests unitaires, 51 par
 Pas vérifié : appareils physiques (surtout téléphones modestes : halo et anticrénelage coûtent), Safari et Firefox, Lighthouse, résultat de la CI sur GitHub.
 
 ## En attente de la personne
-1. GitHub : la personne a publié le dépôt privé (`origin` = `ALPISAFE` sur son compte, `main` poussé jusqu'à `cc1fb19` le 29/11). Le terminal n'a pas d'identifiants : pousser avec GitHub Desktop (« Push origin ») ou connecter une fois `~/.local/bin/gh auth login --hostname github.com --git-protocol https --web` puis `~/.local/bin/gh auth setup-git`, et `git push`. Jamais de force push.
+1. GitHub : dépôt privé publié par la personne, `origin` = `https://github.com/arthusleroy76/ALPISAFE.git`. Le terminal n'a pas d'identifiants (`gh` non connecté) : pousser avec GitHub Desktop, déjà connecté (« Push origin »). Jamais de force push, ni PR ni déploiement sans accord. Résultat de la CI GitHub Actions : à lire sur le site (connexion requise).
 2. Retours sur l'accueil de nuit : intensité des animations, aspect du relief, éclat du fil. Étendre le noir aux autres pages ?
-3. Choisir la direction visuelle (A Relevé, appliquée provisoirement ; B Membrane ; C Cairn) sur `/fr/design`, puis la palette.
+3. Direction visuelle réglée : **A, « Relevé »**, choisie par la personne le 29/11/2026 (ne pas reposer la question). Restent à valider plus tard : palette détaillée, couleurs des cotations, icônes, logo.
 
 ## Ensuite (sprint 2)
 Recherche, cotations et codes couleur à valider, variantes et plan B, points de passage, horaire estimé avec méthode, première sortie enregistrable. Dettes : analyse GPX dans un worker, altitude manquante complétée par le modèle (étiquetée), en-tête CSP, budget de performance, textes légaux.

@@ -1,6 +1,6 @@
 /**
- * Source unique des choix visuels. PROVISOIRE : trois directions en attente de validation
- * (voir `docs/design-system.md`). Changer `ACTIVE_DIRECTION` suffit à rhabiller le site et la carte.
+ * Source unique des choix visuels. Direction A « Relevé » validée le 29/11/2026, palette détaillée encore à
+ * valider (voir `docs/design-system.md`). Changer `ACTIVE_DIRECTION` suffit à rhabiller le site et la carte.
  */
 export type MapColors = {
   land: string; wood: string; scrub: string; rock: string; glacier: string; glacierLine: string; water: string; waterLine: string;

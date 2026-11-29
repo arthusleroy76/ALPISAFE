@@ -1,6 +1,7 @@
 # Système visuel
 
 ## Décisions validées
+- 29/11/2026, choix de la personne (après les captures de A et B) : **direction visuelle A, « Relevé »**, appliquée (`ACTIVE_DIRECTION = "releve"`).
 - 29/11/2026, demandé par la personne : **accueil 3D** avec chaîne de montagnes interactive et **fil rouge lumineux** qui suit le défilement.
 - 29/11/2026, second message de la personne : **accueil entièrement noir**, **3D soignée**, **lettres animées qui réagissent à la souris**, **point rouge qui avance avec la molette**, trait **lumineux et plus fin**. Réalisé ; réglages à confirmer (intensité des animations, aspect du relief, éclat du fil).
 
@@ -10,8 +11,8 @@
 - Relief : roche presque noire, neige et arêtes à la lune, courbes de niveau claires, vallées fondues dans le noir, neige en suspension, étoiles, onde qui remonte les altitudes ; le point rouge éclaire les pentes, la souris révèle les courbes.
 - Mouvement : lettres soulevées, basculées et rougeoyantes près de la souris ; apparitions à la lecture ; cartes inclinées vers le pointeur ; boutons aimantés. Tout s'arrête avec « réduire les animations » (scène fixe, fil complet) ; sans JavaScript tout est visible.
 
-## Provisoire (en attente de choix)
-Direction appliquée : **A. Relevé**. Comparer sur `/fr/design`.
+## Directions comparées (A retenue)
+B et C restent visibles sur `/fr/design` pour mémoire.
 
 | | A. Relevé | B. Membrane | C. Cairn |
 |---|---|---|---|
@@ -21,9 +22,10 @@ Direction appliquée : **A. Relevé**. Comparer sur `/fr/design`.
 | Trace | violet `#86176f` | framboise `#a80c53` | prune `#74228a` |
 | Angles | 6 px | 2 px, titres en capitales | 14 px |
 
-Préférence proposée : A, pour le contraste en plein soleil, une carte calme qui laisse ressortir la trace et des chiffres alignés.
+Atouts de A : contraste en plein soleil, carte calme qui laisse ressortir la trace, chiffres alignés.
 
-À valider ensuite : palette complète, couleurs des cotations (maquette : formes et motifs, pas la couleur seule), icônes, photos ou illustrations, densité, intensité des animations, logo (l'icône actuelle est provisoire).
+## Encore à valider
+Palette détaillée, couleurs des cotations (maquette : formes et motifs, pas la couleur seule), icônes, logo (l'icône actuelle est provisoire), photos ou illustrations, densité, intensité des animations.
 
 ## Règles
 - Tokens dans `src/design/tokens.ts` ; contrastes vérifiés par `tests/unit/tokens.test.ts` (texte ≥ 7:1, trace ≥ 3:1 sur la carte).

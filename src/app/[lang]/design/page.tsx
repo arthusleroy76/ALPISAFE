@@ -87,7 +87,7 @@ export default function DesignPage() {
       </div>
       {directions.map((d, i) => (
         <section key={d.id} className={`direction dir-${d.id}`} aria-labelledby={`dir-${d.id}`} data-direction={d.id}>
-          <h2 id={`dir-${d.id}`}>{LETTERS[i]}. {d.name}{d.id === ACTIVE_DIRECTION && <small> appliquée provisoirement</small>}</h2>
+          <h2 id={`dir-${d.id}`}>{LETTERS[i]}. {d.name}{d.id === ACTIVE_DIRECTION && <small> retenue</small>}</h2>
           <p>{d.summary}</p>
           <div className="mocks"><HomeMock /><MapMock /><SheetMock /></div>
           <ul className="swatches">
