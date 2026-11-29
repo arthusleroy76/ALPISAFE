@@ -2,11 +2,11 @@ import { heightAt, toWorld, type Relief } from "./relief";
 
 /**
  * Fil rouge de l'accueil : une courbe dessinée à la main qui plane au-dessus du relief, de la Barre des Écrins
- * vers le lecteur. ILLUSTRATION : elle ne suit volontairement aucun chemin ni aucune voie.
+ * à la Meije. ILLUSTRATION : elle ne suit volontairement aucun chemin ni aucune voie.
  */
 export const THREAD_CONTROLS: Array<[number, number]> = [
-  [0.497, 0.578], [0.53, 0.618], [0.578, 0.636], [0.628, 0.622], [0.678, 0.628],
-  [0.718, 0.656], [0.742, 0.7], [0.748, 0.745], [0.77, 0.772],
+  [0.497, 0.578], [0.545, 0.628], [0.622, 0.624], [0.692, 0.612], [0.716, 0.545], [0.668, 0.484],
+  [0.592, 0.452], [0.545, 0.386], [0.47, 0.35], [0.404, 0.286], [0.348, 0.206],
 ];
 
 export type RoutePoint = { u: number; v: number; elevation: number; position: [number, number, number] };

@@ -1,34 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampTurn, flightPose, MAX_TURN, portraitDistance, posePosition, verticalFov, type CameraRig } from "@/domain/home/camera";
-
-const rig: CameraRig = {
-  start: { azimuth: 10, elevation: 20, distance: 30, target: [0, 1, 0] },
-  end: { azimuth: -30, elevation: 40, distance: 14, target: [2, 0.5, 3] },
-};
-
-describe("flightPose", () => {
-  it("part de la vue large et finit sur la vue rapprochée", () => {
-    expect(flightPose(rig, 0)).toEqual(rig.start);
-    expect(flightPose(rig, 1)).toEqual(rig.end);
-    expect(flightPose(rig, -2)).toEqual(rig.start);
-    expect(flightPose(rig, 5)).toEqual(rig.end);
-  });
-  it("s'approche sans jamais reculer", () => {
-    let previous = flightPose(rig, 0).distance;
-    for (let p = 0.05; p <= 1; p += 0.05) {
-      const { distance } = flightPose(rig, p);
-      expect(distance).toBeLessThanOrEqual(previous);
-      previous = distance;
-    }
-  });
-  it("ajoute la rotation choisie au début puis la ramène à zéro pour le raccord du fil", () => {
-    const offset = { azimuth: 25, elevation: 3 };
-    expect(flightPose(rig, 0, offset).azimuth).toBe(35);
-    expect(flightPose(rig, 0, offset).elevation).toBe(23);
-    expect(flightPose(rig, 0.4, offset).azimuth - flightPose(rig, 0.4).azimuth).toBeCloseTo(25, 5);
-    expect(flightPose(rig, 1, offset)).toEqual(rig.end);
-  });
-});
+import { clampTurn, MAX_TURN, portraitDistance, posePosition, verticalFov } from "@/domain/home/camera";
 
 describe("posePosition", () => {
   it("place la caméra autour de sa cible, à la bonne distance", () => {

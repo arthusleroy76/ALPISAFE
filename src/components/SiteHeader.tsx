@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NavLink } from "./NavLink";
+import { NightMarker } from "./NightMarker";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function SiteHeader() {
@@ -14,6 +15,7 @@ export function SiteHeader() {
         </ul>
       </nav>
       <ThemeToggle />
+      <NightMarker />
     </header>
   );
 }

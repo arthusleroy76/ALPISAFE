@@ -1,15 +1,32 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
-import { drawCalls, openHome, scene, threadDrawn, threadGap, turn, watchDraws, withoutWebgl } from "./home-support";
+import { chromium, type Page } from "@playwright/test";
+import { background, drawCalls, openHome, pixels, progress, scene, scrollTo, turn, watchDraws, withoutWebgl } from "./home-support";
 import { expect, openMap, test } from "./support";
 
 const ENTRIES = ["Explorer les Alpes", "Préparer une sortie", "Acheter ou vendre du matériel"];
-const progress = async (page: Page) => Number(await scene(page).getAttribute("data-progress"));
+const STEPS = ["Explorer en 2D et en 3D", "Préparer avec ta trace", "Partager avec tes proches", "Vendre et acheter entre pratiquants"];
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
+const dot = async (page: Page) => ((await scene(page).getAttribute("data-dot")) ?? "").split(",").map(Number);
+const force = (page: Page, nth: number) => page.locator("h1 .lettre").nth(nth).evaluate((el) => Number(getComputedStyle(el).getPropertyValue("--f") || 0));
 
-test("le relief 3D s'affiche avec sa source, sa mise en garde et les trois entrées", async ({ page }) => {
+test.describe("fond noir", () => {
+  test.use({ colorScheme: "light" });
+  test("l'accueil est noir même en thème clair, sans bouton de thème ; la carte garde le sien", async ({ page }) => {
+    await page.goto("/fr");
+    expect(await background(page, "body")).toBe("rgb(0, 0, 0)");
+    await expect(page.locator(".theme-toggle")).toBeHidden();
+    await page.getByRole("link", { name: "Carte", exact: true }).click();
+    await expect(page).toHaveURL(/\/fr\/carte$/);
+    await expect(page.locator(".theme-toggle")).toBeVisible();
+    expect(await background(page, "body")).not.toBe("rgb(0, 0, 0)");
+  });
+});
+
+test("le relief 3D s'affiche en plein écran avec sa source, sa mise en garde et les trois entrées", async ({ page }) => {
   await openHome(page);
-  await expect(page.locator(".scene-3d canvas")).toBeVisible();
+  const canvas = page.locator(".scene-3d canvas");
+  await expect(canvas).toBeVisible();
+  expect((await canvas.boundingBox())!.height).toBeGreaterThanOrEqual(799);
   const credit = page.locator(".hero-credit");
   await expect(credit).toBeInViewport();
   await expect(credit).toContainText("pas un itinéraire");
@@ -17,34 +34,79 @@ test("le relief 3D s'affiche avec sa source, sa mise en garde et les trois entr�
   for (const name of ENTRIES) await expect(page.getByRole("heading", { name })).toBeInViewport();
 });
 
-test("la molette fait défiler la page, la caméra avance et le fil suit la lecture", async ({ page }) => {
+test("le point rouge avance à chaque cran de molette, du sommet au bout du fil, et reste à l'écran", async ({ page }) => {
   await openHome(page);
-  expect(await progress(page)).toBe(0);
-  expect(await threadDrawn(page)).toBe(0);
-  await page.mouse.move(640, 400);
-  await page.mouse.wheel(0, 400);
-  await expect.poll(() => scrollTop(page)).toBeGreaterThan(300);
-  await expect.poll(() => progress(page)).toBeGreaterThan(0.2);
-
-  await page.getByRole("heading", { name: "Partager avec tes proches" }).scrollIntoViewIfNeeded();
-  await expect.poll(() => threadDrawn(page)).toBeGreaterThan(0.3);
-  const halfway = await threadDrawn(page);
-  expect(halfway).toBeLessThan(1);
-
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect.poll(() => threadDrawn(page)).toBe(1);
-  expect(await progress(page)).toBe(1);
-
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect.poll(() => threadDrawn(page)).toBe(0);
-  await expect.poll(() => progress(page)).toBe(0);
+  expect(await progress(page)).toBeLessThanOrEqual(0.05);
+  await page.mouse.move(900, 400);
+  let previous = await progress(page);
+  for (let i = 0; i < 6; i += 1) {
+    const before = await scrollTop(page);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => scrollTop(page)).toBeGreaterThan(before);
+    await expect.poll(() => progress(page)).toBeGreaterThan(previous);
+    previous = await progress(page);
+  }
+  for (const name of STEPS) {
+    await page.getByRole("heading", { name }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await expect.poll(async () => {
+      const [x, y] = await dot(page);
+      return x > 0 && x < 1 && y > 0 && y < 1;
+    }, { message: `point visible sur « ${name} »` }).toBe(true);
+  }
+  await scrollTo(page, "bottom");
+  await expect.poll(() => progress(page)).toBe(1);
+  await scrollTo(page, "top");
+  await expect.poll(() => progress(page)).toBeLessThanOrEqual(0.05);
 });
 
-test("la tête du fil reste à l'écran pendant la lecture", async ({ page }) => {
+async function expectDrawn(page: Page) {
   await openHome(page);
-  await page.getByRole("heading", { name: "Préparer avec ta trace" }).scrollIntoViewIfNeeded();
-  await expect.poll(() => threadDrawn(page)).toBeGreaterThan(0.05);
-  await expect(page.locator(".fil-tete")).toBeInViewport();
+  await page.waitForTimeout(1500);
+  const [x, y] = await dot(page);
+  const around = await pixels(page, { x: x * 1280 - 14, y: y * 800 - 14, width: 28, height: 28 });
+  expect(around.some(([r, g, b]) => r > 200 && r > g + 30 && r > b + 30)).toBe(true);
+  // Une bande du relief, à droite du titre : des pentes éclairées et des courbes, pas un aplat noir.
+  const slopes = await pixels(page, { x: 760, y: 260, width: 480, height: 260 });
+  const lit = slopes.filter(([r, g, b]) => r + g + b > 45).length / slopes.length;
+  expect(lit).toBeGreaterThan(0.15);
+  expect(lit).toBeLessThan(0.98);
+}
+
+test("le relief et le point rouge sont réellement dessinés", async ({ page }) => {
+  await expectDrawn(page);
+});
+
+test("sur la puce graphique d'un Mac, le relief se dessine aussi", async ({ baseURL }) => {
+  // Le rendu logiciel tolère des calculs qu'une vraie puce refuse (écran entièrement noir).
+  test.skip(process.platform !== "darwin", "puce graphique réelle : vérifiée sur Mac");
+  const browser = await chromium.launch({ args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+  try {
+    await expectDrawn(await browser.newPage({ baseURL, viewport: { width: 1280, height: 800 }, locale: "fr-FR" }));
+  } finally {
+    await browser.close();
+  }
+});
+
+test("les lettres du titre répondent à la souris, puis se reposent", async ({ page }) => {
+  await openHome(page);
+  const letter = page.locator("h1 .lettre").nth(1);
+  await expect(page.locator("h1 .kinetic-mot").first()).toBeVisible();
+  await page.waitForTimeout(1500);
+  const box = (await letter.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+  await expect.poll(() => force(page, 1)).toBeGreaterThan(0.5);
+  expect(await force(page, 25)).toBeLessThan(0.05);
+  await page.mouse.move(1200, 780, { steps: 4 });
+  await expect.poll(() => force(page, 1)).toBeLessThan(0.05);
+});
+
+test("les étapes apparaissent quand on les lit", async ({ page }) => {
+  await openHome(page);
+  const card = page.locator(".etape").nth(2).locator(".carte");
+  await expect(card).not.toHaveAttribute("data-vu");
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toHaveAttribute("data-vu", "");
+  await expect(card).toHaveCSS("opacity", "1");
 });
 
 test("le relief se tourne au clavier et en glissant, sans faire défiler", async ({ page }) => {
@@ -59,29 +121,20 @@ test("le relief se tourne au clavier et en glissant, sans faire défiler", async
   await expect.poll(() => turn(page)).toBeLessThan(0);
 
   const before = await turn(page);
-  await page.mouse.move(1150, 160);
+  await page.mouse.move(1150, 170);
   await page.mouse.down();
-  await page.mouse.move(850, 170, { steps: 8 });
+  await page.mouse.move(850, 180, { steps: 8 });
   await page.mouse.up();
   await expect.poll(() => turn(page)).not.toBe(before);
   expect(await scrollTop(page)).toBe(0);
 });
 
-test("le rendu s'arrête hors écran et dans un onglet masqué", async ({ page }) => {
+test("le rendu s'arrête dans un onglet masqué", async ({ page }) => {
   await watchDraws(page);
   await openHome(page);
   await expect(scene(page)).toHaveAttribute("data-rendering", "active");
   const start = await drawCalls(page);
   await expect.poll(() => drawCalls(page)).toBeGreaterThan(start);
-
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(scene(page)).toHaveAttribute("data-rendering", "paused");
-  const offscreen = await drawCalls(page);
-  await page.waitForTimeout(600);
-  expect(await drawCalls(page)).toBe(offscreen);
-
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(scene(page)).toHaveAttribute("data-rendering", "active");
   await page.evaluate(() => {
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
     document.dispatchEvent(new Event("visibilitychange"));
@@ -92,23 +145,26 @@ test("le rendu s'arrête hors écran et dans un onglet masqué", async ({ page }
   expect(await drawCalls(page)).toBe(hidden);
 });
 
-test("« réduire les animations » : scène fixe et fil complet", async ({ page }) => {
+test("« réduire les animations » : scène fixe, fil complet, aucune lettre animée", async ({ page }) => {
   await watchDraws(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/fr");
   await expect(scene(page)).toHaveAttribute("data-scene", "static", { timeout: 30_000 });
-  await expect.poll(() => threadDrawn(page)).toBe(1);
+  await expect.poll(() => progress(page)).toBe(1);
+  await expect(scene(page)).not.toHaveAttribute("data-anime");
   await expect(page.getByRole("button", { name: /Tourner le relief/ })).toHaveCount(0);
   await expect.poll(() => drawCalls(page)).toBeGreaterThan(0);
   await page.waitForTimeout(300);
   const drawn = await drawCalls(page);
 
-  await page.mouse.move(640, 400);
-  await page.mouse.wheel(0, 500);
-  await expect.poll(() => scrollTop(page)).toBeGreaterThan(300);
+  const box = (await page.locator("h1 .lettre").nth(1).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.wheel(0, 900);
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(600);
   await page.waitForTimeout(600);
-  expect(await progress(page)).toBe(0);
+  expect(await force(page, 1)).toBe(0);
   expect(await drawCalls(page)).toBe(drawn);
+  await expect(page.locator(".etape").nth(1).locator(".carte")).toHaveCSS("opacity", "1");
 });
 
 test("sans WebGL : courbes de niveau, fil fixe et tout le contenu", async ({ page }) => {
@@ -118,11 +174,8 @@ test("sans WebGL : courbes de niveau, fil fixe et tout le contenu", async ({ pag
   await expect(page.locator(".hero-art")).toBeVisible();
   await expect(page.locator(".hero-thread")).toBeVisible();
   await expect(page.locator(".scene-3d canvas")).toHaveCount(0);
-  await expect.poll(() => threadDrawn(page)).toBe(1);
   await expect(page.getByRole("button", { name: /Tourner le relief/ })).toHaveCount(0);
   for (const name of ENTRIES) await expect(page.getByRole("heading", { name })).toBeInViewport();
-  // Un seul fil : celui de la page reprend là où s'arrête celui des courbes de niveau.
-  await expect.poll(() => threadGap(page)).toBeLessThan(3);
 });
 
 test("si le contexte graphique est perdu, les courbes de niveau reviennent", async ({ page }) => {
@@ -137,21 +190,22 @@ test("si le contexte graphique est perdu, les courbes de niveau reviennent", asy
 
 test.describe("sans JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("texte, étapes, trois entrées et fil fixe", async ({ page }) => {
+  test("texte, étapes, trois entrées et fil fixe, tout visible", async ({ page }) => {
     await page.goto("/fr");
-    for (const name of [...ENTRIES, "Explorer en 2D et en 3D", "Préparer avec ta trace", "Partager avec tes proches", "Vendre et acheter entre pratiquants", "Ce qu’AlpiSafe ne fait pas"]) {
+    for (const name of [...ENTRIES, ...STEPS, "Ce qu’AlpiSafe ne fait pas"]) {
       await expect(page.getByRole("heading", { name })).toBeVisible();
     }
     await expect(page.locator(".hero-thread")).toBeVisible();
     await expect(page.locator(".hero-credit")).toContainText("pas un itinéraire");
-    expect(await page.locator(".recit").evaluate((el) => getComputedStyle(el, "::before").content)).not.toBe("none");
+    await expect(page.locator(".etape .carte").first()).toHaveCSS("opacity", "1");
+    expect(await background(page, "body")).toBe("rgb(0, 0, 0)");
   });
 });
 
 test("les étapes disent ce qui existe, sans faux bouton", async ({ page }) => {
   await page.goto("/fr");
-  for (const [name, status] of [["Explorer en 2D et en 3D", "Disponible"], ["Préparer avec ta trace", "En partie disponible"], ["Partager avec tes proches", "En préparation"], ["Vendre et acheter entre pratiquants", "En préparation"]]) {
-    const step = page.locator(".etape", { has: page.getByRole("heading", { name }) });
+  for (const [i, status] of ["Disponible", "En partie disponible", "En préparation", "En préparation"].entries()) {
+    const step = page.locator(".etape", { has: page.getByRole("heading", { name: STEPS[i] }) });
     await expect(step.locator(".statut")).toHaveText(status);
     await expect(step.getByRole("button")).toHaveCount(0);
     await expect(step.getByRole("link")).toHaveCount(status === "En préparation" ? 0 : 1);
@@ -184,8 +238,9 @@ for (const colorScheme of ["light", "dark"] as const) {
     test.use({ colorScheme });
     test("en haut et en bas de page", async ({ page }) => {
       await openHome(page);
-      for (const position of ["top", "bottom"]) {
-        if (position === "bottom") await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      for (const where of ["top", "bottom"] as const) {
+        await scrollTo(page, where);
+        await page.waitForTimeout(1800);
         const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
         expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
       }

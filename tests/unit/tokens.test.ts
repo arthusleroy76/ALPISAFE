@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@/design/contrast";
-import { ACTIVE_DIRECTION, directions, styleVars, themeCss } from "@/design/tokens";
+import { ACTIVE_DIRECTION, directions, nightCss, nightPalette, styleVars, themeCss } from "@/design/tokens";
 
 const themes = directions.flatMap((d) => (["light", "dark"] as const).map((mode) => [`${d.id} ${mode}`, d[mode]] as const));
 
@@ -42,6 +42,19 @@ describe("directions visuelles", () => {
     expect(r).toBeGreaterThan(g + 80);
     expect(r).toBeGreaterThan(b + 60);
     expect([p.trace, p.danger, p.accent]).not.toContain(p.thread);
+  });
+
+  it.each(directions.map((d) => d.id))("%s de nuit : accueil sur fond noir, texte et fil bien visibles", (id) => {
+    const night = nightPalette(id);
+    expect(night.bg).toBe("#000000");
+    for (const ground of [night.bg, night.surface]) {
+      expect(contrastRatio(night.ink, ground)).toBeGreaterThanOrEqual(15);
+      expect(contrastRatio(night.inkMuted, ground)).toBeGreaterThanOrEqual(7);
+      for (const color of [night.accent, night.info, night.thread]) expect(contrastRatio(color, ground)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(nightCss(id)).toContain(":root:root:has([data-nuit]){");
+    expect(nightCss(id)).toContain("--as-bg:#000000;");
+    expect(nightCss(id)).toContain("color-scheme:dark");
   });
 
   it("génère les variables CSS claires, sombres et forcées", () => {

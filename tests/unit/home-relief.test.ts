@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "@/design/relief-ecrins.json";
-import { decodeRelief, encodeHeights, heightAt, toWorld, type ReliefData } from "@/domain/home/relief";
+import { decodeRelief, encodeHeights, groundHit, heightAt, toWorld, type ReliefData } from "@/domain/home/relief";
 import { drapedRoute, sampleSpline, THREAD_CONTROLS } from "@/domain/home/route";
 
 const meta = { bounds: [6, 45, 6.1, 45.1] as ReliefData["bounds"], place: "essai", source: "essai", generated: "2026-11-29" };
@@ -40,6 +40,21 @@ describe("heightAt et toWorld", () => {
   });
 });
 
+describe("groundHit : le sol visé par la souris", () => {
+  const relief = decodeRelief({ ...meta, cols: 3, rows: 3, ...encodeHeights([1000, 1000, 1000, 1000, 3000, 1000, 1000, 1000, 1000], 3) });
+  it("trouve le premier point du terrain sur le rayon", () => {
+    const top = groundHit(relief, [0, 10, 0], [0, -1, 0], 1)!;
+    expect(top[0]).toBeCloseTo(0, 1);
+    expect(top[1]).toBeCloseTo(2, 1);
+    const side = groundHit(relief, [0, 1, 20], [0, 0, -1], 1)!;
+    expect(side[2]).toBeGreaterThan(0);
+  });
+  it("ne trouve rien vers le ciel ou hors de la grille", () => {
+    expect(groundHit(relief, [0, 10, 0], [0, 1, 0], 1)).toBeNull();
+    expect(groundHit(relief, [100, 10, 100], [0, -1, 0], 1)).toBeNull();
+  });
+});
+
 describe("relief cuit des Écrins", () => {
   const relief = decodeRelief(data as ReliefData);
   it("couvre le massif avec un nombre de points raisonnable", () => {
@@ -76,10 +91,11 @@ describe("tracé du fil sur le relief", () => {
       expect(Math.hypot(samples[i][0] - samples[i - 1][0], samples[i][1] - samples[i - 1][1])).toBeLessThan(0.03);
     }
   });
-  it("part d'en haut, descend vers le lecteur et ne passe jamais sous le terrain", () => {
+  it("va de la Barre des Écrins à la Meije sans jamais passer sous le terrain", () => {
     const route = drapedRoute(relief, THREAD_CONTROLS, 400, 0.04, 1);
     expect(route).toHaveLength(400);
-    expect(route[0].elevation).toBeGreaterThan(route.at(-1)!.elevation + 800);
+    expect(route[0].elevation).toBeGreaterThan(3900);
+    expect(route.at(-1)!.elevation).toBeGreaterThan(3500);
     for (const point of route) {
       expect(point.position[1]).toBeGreaterThanOrEqual((point.elevation - relief.min) / 1000);
       for (const value of [point.u, point.v]) {

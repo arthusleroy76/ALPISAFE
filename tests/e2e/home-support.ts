@@ -1,21 +1,21 @@
 import type { Page } from "@playwright/test";
+import sharp from "sharp";
 import { expect } from "./support";
 
 export const scene = (page: Page) => page.locator(".accueil");
 export const turn = async (page: Page) => Number(await scene(page).getAttribute("data-turn"));
-export const threadDrawn = async (page: Page) => Number((await page.locator(".fil").getAttribute("data-drawn")) ?? Number.NaN);
+/** Avancée du point rouge le long du fil, de 0 (sommet) à 1 (bout du fil). */
+export const progress = async (page: Page) => Number(await scene(page).getAttribute("data-progress"));
+export const background = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+export const scrollTo = (page: Page, where: "top" | "bottom") =>
+  page.evaluate((to) => window.scrollTo(0, to === "top" ? 0 : document.documentElement.scrollHeight), where);
 
-/** Écart à l'écran, en pixels, entre la fin du fil fixe du héros et le début du fil de page. */
-export const threadGap = (page: Page) =>
-  page.evaluate(() => {
-    const still = document.querySelector<SVGPathElement>(".hero-thread .fil-coeur")!;
-    const line = document.querySelector<SVGPathElement>(".fil .fil-coeur")!;
-    if (!line.getAttribute("d")) return Number.POSITIVE_INFINITY;
-    const onScreen = (path: SVGPathElement, at: number) => path.getPointAtLength(at).matrixTransform(path.getScreenCTM()!);
-    const end = onScreen(still, still.getTotalLength());
-    const start = onScreen(line, 0);
-    return Math.hypot(end.x - start.x, end.y - start.y);
-  });
+/** Couleurs réellement affichées dans un rectangle de la fenêtre. */
+export async function pixels(page: Page, clip: { x: number; y: number; width: number; height: number }) {
+  const image = await page.screenshot({ clip });
+  const { data, info } = await sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  return Array.from({ length: info.width * info.height }, (_, i) => [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]]);
+}
 
 export async function openHome(page: Page) {
   await page.goto("/fr");

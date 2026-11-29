@@ -164,6 +164,17 @@ const fontEntries = (d: Direction): Array<[string, string]> => [
   ["font-display", d.fonts.display], ["font-text", d.fonts.text], ["font-data", d.fonts.data], ["radius", d.radius], ["heading-transform", d.headingTransform],
 ];
 
+/** Accueil « de nuit » : fond noir imposé, quel que soit le thème choisi ailleurs. */
+export function nightPalette(id: DirectionId): Palette {
+  const { dark } = getDirection(id);
+  return { ...dark, bg: "#000000", surface: "#0a0c0e", surfaceAlt: "#14171a", ink: "#f5f7f4", inkMuted: "#b7c1be", line: "#252b2e" };
+}
+
+/** Appliqué à tout le document tant qu'un élément porte `data-nuit` (l'en-tête, sur l'accueil seulement). */
+export function nightCss(id: DirectionId): string {
+  return `:root:root:has([data-nuit]){${paletteVars(nightPalette(id))}color-scheme:dark}`;
+}
+
 /** Les mêmes variables sous forme de style en ligne, pour afficher une direction précise (page de comparaison). */
 export function styleVars(d: Direction, mode: "light" | "dark"): Record<string, string> {
   return Object.fromEntries([...fontEntries(d), ...paletteEntries(d[mode])].map(([key, value]) => [`--as-${key}`, value]));

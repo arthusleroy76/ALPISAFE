@@ -1,21 +1,18 @@
-import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
+import { ACTIVE_DIRECTION, nightPalette } from "@/design/tokens";
 
-/** Couleurs de la scène 3D : celles de la carte, plus le fil rouge réservé à l'accueil. */
-export function sceneColors(theme: "light" | "dark") {
-  const { map, thread } = getDirection(ACTIVE_DIRECTION)[theme];
+/** Couleurs de la scène de nuit : encre et rouge des tokens, lumières froides propres à l'illustration. */
+export function sceneColors() {
+  const { thread, bg } = nightPalette(ACTIVE_DIRECTION);
   return {
-    dark: theme === "dark",
-    land: map.land,
-    wood: map.wood,
-    forest: map.park,
-    rock: map.rock,
-    snow: map.glacier,
-    contour: map.contour,
-    contourStrong: map.contourStrong,
-    shadow: map.shadow,
-    highlight: map.highlight,
-    haze: map.horizon,
     thread,
+    void: bg,
+    /** Roche à l'ombre, roche éclairée par la lune, neige, arêtes et courbes de niveau. */
+    rock: "#05080c",
+    moon: "#253446",
+    snow: "#7f95ad",
+    rim: "#5f86b4",
+    contour: "#8fb6dc",
+    dust: "#c9d9ee",
   };
 }
 

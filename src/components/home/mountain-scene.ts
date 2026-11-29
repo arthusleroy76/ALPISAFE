@@ -1,26 +1,47 @@
-/** Scène Three.js de l'accueil. Chargée à la demande : ce module est le seul à importer `three`. */
+/** Scène Three.js de l'accueil, de nuit sur fond noir. Chargée à la demande : seul ce fichier importe `three`. */
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, LinearSRGBColorSpace, Mesh, NormalBlending,
-  PerspectiveCamera, Scene, ShaderMaterial, Sprite, SpriteMaterial, SRGBColorSpace, TubeGeometry, Vector2, Vector3, WebGLRenderer,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, HalfFloatType, Mesh, MeshBasicMaterial,
+  PerspectiveCamera, Points, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial, SRGBColorSpace, TubeGeometry, Vector2, Vector3,
+  WebGLRenderer, WebGLRenderTarget,
 } from "three";
-import { flightPose, HOME_RIG, portraitDistance, posePosition, verticalFov, type Pose } from "@/domain/home/camera";
-import { toWorld, type Relief } from "@/domain/home/relief";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { portraitDistance, posePosition, verticalFov } from "@/domain/home/camera";
+import type { Stop } from "@/domain/home/journey";
+import { groundHit, toWorld, type Relief } from "@/domain/home/relief";
 import { drapedRoute, THREAD_CONTROLS } from "@/domain/home/route";
 import type { SceneColors } from "./scene-colors";
 
 /** Hauteurs accentuées pour l'illustration (la légende de l'accueil le dit). */
-const EXAGGERATION = 1.3;
-const THREAD = { lift: 0.4, core: 0.055, glow: 0.28, head: 1.25 };
+const EXAGGERATION = 1.35;
+const THREAD = { lift: 0.32, core: 0.017, glow: 0.075 };
 
-export type SceneView = { progress: number; turn: number; tilt: number; drawn: number; time: number; head: boolean };
+export type SceneView = {
+  stop: Stop;
+  /** Rotation choisie à la main et parallaxe de la souris, en degrés. */
+  turn: number;
+  tilt: number;
+  /** Position du pointeur à l'écran (-1 à 1), ou rien : la souris éclaire le relief. */
+  pointer: { x: number; y: number } | null;
+  time: number;
+  animate: boolean;
+};
 
 export type MountainScene = {
   resize: (width: number, height: number, pixelRatio: number) => void;
-  setColors: (colors: SceneColors) => void;
   render: (view: SceneView) => void;
-  /** Position à l'écran (en pixels CSS de la scène) du bout du fil pour une progression donnée. */
-  threadEnd: (progress: number) => { x: number; y: number };
+  /** Position à l'écran du point rouge (0 à 1) à la dernière image. */
+  dot: () => { x: number; y: number };
   dispose: () => void;
+};
+
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+/** Pseudo-aléatoire reproductible : la scène est la même à chaque visite. */
+const random = (seed: number) => {
+  const value = Math.sin(seed * 12.9898) * 43758.5453;
+  return value - Math.floor(value);
 };
 
 function terrainGeometry(relief: Relief) {
@@ -59,11 +80,12 @@ const TERRAIN_VERTEX = /* glsl */ `
   }
 `;
 
-// Même vocabulaire que la carte : teintes par altitude et pente, soleil rasant, courbes tous les 100 m.
+// Nuit : la neige accroche la lune, les arêtes se détachent, les vallées se fondent dans le noir.
+// Le point rouge éclaire les pentes qu'il frôle ; la souris révèle les courbes de niveau.
 const TERRAIN_FRAGMENT = /* glsl */ `
-  uniform vec3 uLand, uWood, uForest, uRock, uSnow, uContour, uContourStrong, uShadow, uHighlight, uHaze;
+  uniform vec3 uRock, uMoon, uSnow, uRim, uContour, uRed, uHead, uCursor;
   uniform vec2 uHalf, uFog;
-  uniform float uSnowLift;
+  uniform float uCursorPower, uScan, uScanPower;
   varying float vElevation;
   varying vec3 vNormal;
   varying vec3 vWorld;
@@ -78,30 +100,43 @@ const TERRAIN_FRAGMENT = /* glsl */ `
   float contourLine(float value, float width) {
     float spread = max(fwidth(value), 1e-4);
     float line = 1.0 - smoothstep(0.0, width, abs(fract(value - 0.5) - 0.5) / spread);
-    return line * (1.0 - smoothstep(0.22, 0.55, spread));
+    return line * (1.0 - smoothstep(0.2, 0.5, spread));
   }
 
   void main() {
     vec3 n = normalize(vNormal);
     float steep = 1.0 - n.y;
-    float grain = (noise(vWorld.xz * 2.6) - 0.5) * 320.0 + (noise(vWorld.xz * 9.0) - 0.5) * 120.0;
-    vec3 color = uLand;
-    // Alpages et forêts en bas, rocher dans les pentes, neige sur les replats d'altitude.
-    float low = 1.0 - smoothstep(1500.0, 2500.0, vElevation + grain);
-    color = mix(color, mix(uWood, uForest, low * 0.7), low * (1.0 - smoothstep(0.36, 0.6, steep)));
-    color = mix(color, mix(uRock, uContourStrong, 0.32), smoothstep(0.14, 0.44, steep + smoothstep(2400.0, 3100.0, vElevation) * 0.16));
-    float snow = smoothstep(2800.0, 3150.0, vElevation + grain) * (1.0 - smoothstep(0.3, 0.52, steep + grain * 0.0002));
-    color = mix(color, mix(uSnow, uHighlight, uSnowLift), snow);
-    // Soleil rasant venu du sud : les versants se détachent les uns des autres.
-    float light = dot(n, normalize(vec3(0.05, 0.46, 0.86)));
-    color = mix(color, uShadow, clamp((0.7 - light) * 0.72, 0.0, 0.68));
-    color = mix(color, uHighlight, clamp((light - 0.72) * 1.4, 0.0, 0.55));
-    color = mix(color, uContour, contourLine(vElevation / 100.0, 1.1) * 0.6);
-    color = mix(color, uContourStrong, contourLine(vElevation / 500.0, 1.5) * 0.85);
-    color = mix(color, uHaze, smoothstep(uFog.x, uFog.y, distance(vWorld, cameraPosition)) * 0.86);
+    float grain = (noise(vWorld.xz * 2.4) - 0.5) * 300.0 + (noise(vWorld.xz * 11.0) - 0.5) * 140.0;
+    vec3 toEye = normalize(cameraPosition - vWorld);
+    float moon = max(dot(n, normalize(vec3(-0.35, 0.55, 0.76))), 0.0);
+    float height = smoothstep(1300.0, 3300.0, vElevation);
+
+    vec3 color = mix(uRock, uMoon, pow(moon, 1.7) * (0.35 + 0.65 * height));
+    float snow = smoothstep(2750.0, 3200.0, vElevation + grain) * (1.0 - smoothstep(0.32, 0.6, steep + grain * 0.0003));
+    color = mix(color, uSnow * (0.12 + 0.88 * pow(moon, 1.4)), snow * 0.85);
+    float rim = pow(1.0 - clamp(dot(n, toEye), 0.0, 1.0), 3.0);
+    color += uRim * rim * height * 0.42;
+
+    float minor = contourLine(vElevation / 100.0, 1.1);
+    float major = contourLine(vElevation / 500.0, 1.4);
+    float lines = minor * 0.07 + major * 0.22;
+    float cursor = exp(-pow(distance(vWorld.xz, uCursor.xz) / 1.5, 2.0)) * uCursorPower;
+    color += uContour * lines * (0.35 + 0.65 * height) * (1.0 + cursor * 7.0);
+    color += uRim * cursor * 0.055;
+    // Pas de pow() sur un nombre négatif : indéfini en GLSL, écran noir sur une vraie puce graphique.
+    float band = (vElevation - uScan) / 26.0;
+    float scan = exp(-band * band) * uScanPower;
+    color += uContour * scan * 0.16;
+
+    vec3 toHead = uHead - vWorld;
+    float reach = exp(-pow(length(toHead) / 1.15, 2.0));
+    color += uRed * reach * (0.06 + 0.5 * max(dot(n, normalize(toHead)), 0.0) + minor * 0.5);
+
+    color *= mix(0.3, 1.0, smoothstep(1150.0, 2300.0, vElevation));
+    color *= 1.0 - smoothstep(uFog.x, uFog.y, distance(vWorld, cameraPosition));
     vec2 edge = abs(vWorld.xz) / uHalf;
-    float rim = pow(pow(edge.x, 4.0) + pow(edge.y, 4.0), 0.25);
-    gl_FragColor = vec4(color, 1.0 - smoothstep(0.74, 1.0, rim));
+    color *= 1.0 - smoothstep(0.72, 0.99, pow(pow(edge.x, 4.0) + pow(edge.y, 4.0), 0.25));
+    gl_FragColor = vec4(color, 1.0);
   }
 `;
 
@@ -117,6 +152,7 @@ const THREAD_VERTEX = /* glsl */ `
   }
 `;
 
+// Fil très fin : l'éclat vient de valeurs au-dessus de 1, que le halo (« bloom ») étale.
 const CORE_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uDrawn;
@@ -124,149 +160,246 @@ const CORE_FRAGMENT = /* glsl */ `
   varying float vFacing;
   void main() {
     if (vAlong > uDrawn) discard;
-    float head = smoothstep(uDrawn - 0.07, uDrawn, vAlong);
-    gl_FragColor = vec4(mix(uColor, vec3(1.0), head * 0.5 + pow(vFacing, 8.0) * 0.28), 1.0);
+    float trail = smoothstep(uDrawn - 0.09, uDrawn, vAlong);
+    gl_FragColor = vec4(uColor * (2.1 + 3.2 * trail) + vec3(1.0, 0.55, 0.5) * pow(trail, 3.0) * 1.8, 1.0);
   }
 `;
 
 const GLOW_FRAGMENT = /* glsl */ `
   uniform vec3 uColor;
   uniform float uDrawn;
-  uniform float uStrength;
   varying float vAlong;
   varying float vFacing;
   void main() {
     if (vAlong > uDrawn) discard;
-    float head = smoothstep(uDrawn - 0.18, uDrawn, vAlong);
-    float fadeIn = smoothstep(0.0, 0.025, vAlong);
-    gl_FragColor = vec4(uColor, pow(vFacing, 2.4) * uStrength * fadeIn * (0.7 + 0.6 * head));
+    float trail = smoothstep(uDrawn - 0.16, uDrawn, vAlong);
+    // Avec l'anticrénelage, la valeur est parfois extrapolée sous zéro : pow() donnerait un pixel indéfini,
+    // que le halo étale sur toute l'image.
+    gl_FragColor = vec4(uColor * 1.4, pow(clamp(vFacing, 0.0, 1.0), 2.2) * (0.16 + 0.34 * trail));
   }
 `;
 
-/** Les couleurs restent celles des tokens : aucun passage en espace linéaire dans nos shaders. */
-const raw = (hex: string) => new Color().setStyle(hex, LinearSRGBColorSpace);
+// La poussière de neige dérive et se replie autour de la cible : un volume sans bord.
+const DUST_VERTEX = /* glsl */ `
+  attribute float seed;
+  uniform float uTime, uScale;
+  uniform vec3 uCenter;
+  varying float vAlpha;
+  void main() {
+    vec3 p = position;
+    p.x += uTime * 0.12 + sin(uTime * 0.4 + seed * 30.0) * 0.25;
+    p.y += sin(uTime * 0.23 + seed * 17.0) * 0.35;
+    p = uCenter + mod(p - uCenter + vec3(9.0, 4.0, 9.0), vec3(18.0, 8.0, 18.0)) - vec3(9.0, 4.0, 9.0);
+    vec4 seen = modelViewMatrix * vec4(p, 1.0);
+    vAlpha = (0.25 + 0.75 * seed) * smoothstep(0.8, 3.5, -seen.z) * (1.0 - smoothstep(14.0, 24.0, -seen.z));
+    gl_PointSize = (1.0 + 2.6 * seed) * uScale * (9.0 / -seen.z);
+    gl_Position = projectionMatrix * seen;
+  }
+`;
 
-function glowTexture(color: string) {
+const STAR_VERTEX = /* glsl */ `
+  attribute float seed;
+  uniform float uTime, uScale;
+  varying float vAlpha;
+  void main() {
+    vAlpha = (0.18 + 0.82 * seed * seed) * (0.75 + 0.25 * sin(uTime * (0.6 + seed) + seed * 40.0));
+    gl_PointSize = (0.8 + 1.5 * seed) * uScale;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const POINT_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying float vAlpha;
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    gl_FragColor = vec4(uColor, vAlpha * uOpacity * smoothstep(0.5, 0.1, d));
+  }
+`;
+
+function points(count: number, place: (i: number) => [number, number, number], material: ShaderMaterial) {
+  const positions = new Float32Array(count * 3);
+  const seeds = new Float32Array(count);
+  for (let i = 0; i < count; i += 1) {
+    positions.set(place(i), i * 3);
+    seeds[i] = random(i + 7);
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new BufferAttribute(positions, 3));
+  geometry.setAttribute("seed", new BufferAttribute(seeds, 1));
+  const cloud = new Points(geometry, material);
+  cloud.frustumCulled = false;
+  return cloud;
+}
+
+/** Disque lumineux ou anneau, dessiné une fois sur une toile. */
+function sprite(color: string, ring: boolean) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const context = canvas.getContext("2d")!;
-  const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gradient.addColorStop(0, "#ffffff");
-  gradient.addColorStop(0.14, "#ffffff");
-  gradient.addColorStop(0.24, color);
-  gradient.addColorStop(0.5, `${color}55`);
-  gradient.addColorStop(1, `${color}00`);
-  context.fillStyle = gradient;
-  context.fillRect(0, 0, 128, 128);
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  return texture;
+  if (ring) {
+    context.strokeStyle = color;
+    context.lineWidth = 3;
+    context.arc(64, 64, 58, 0, Math.PI * 2);
+    context.stroke();
+  } else {
+    const gradient = context.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gradient.addColorStop(0, "#ffffff");
+    gradient.addColorStop(0.1, color);
+    gradient.addColorStop(0.4, `${color}40`);
+    gradient.addColorStop(1, `${color}00`);
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, 128, 128);
+  }
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  return new Sprite(new SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, blending: AdditiveBlending }));
 }
 
-export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, initial: SceneColors): MountainScene {
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setClearColor(0x000000, 0);
+export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, colors: SceneColors): MountainScene {
+  // L'anticrénelage se fait dans la cible de rendu du « bloom ».
+  const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
+  renderer.setClearColor(new Color(colors.void), 1);
   const scene = new Scene();
-  const camera = new PerspectiveCamera(34, 1, 0.5, 200);
-  const probe = new PerspectiveCamera(34, 1, 0.5, 200);
-  const size = { width: 1, height: 1 };
+  const camera = new PerspectiveCamera(34, 1, 0.1, 220);
+  const size = { width: 1, height: 1, ratio: 1 };
 
   const terrain = new ShaderMaterial({
     vertexShader: TERRAIN_VERTEX,
     fragmentShader: TERRAIN_FRAGMENT,
-    transparent: true,
     uniforms: {
-      uLand: { value: new Color() }, uWood: { value: new Color() }, uForest: { value: new Color() }, uRock: { value: new Color() }, uSnow: { value: new Color() },
-      uContour: { value: new Color() }, uContourStrong: { value: new Color() }, uShadow: { value: new Color() }, uHighlight: { value: new Color() },
-      uHaze: { value: new Color() }, uHalf: { value: new Vector2(relief.width / 2, relief.depth / 2) }, uFog: { value: new Vector2(20, 55) }, uSnowLift: { value: 0.5 },
+      uRock: { value: new Color(colors.rock) }, uMoon: { value: new Color(colors.moon) }, uSnow: { value: new Color(colors.snow) },
+      uRim: { value: new Color(colors.rim) }, uContour: { value: new Color(colors.contour) }, uRed: { value: new Color(colors.thread) },
+      uHead: { value: new Vector3(0, -50, 0) }, uCursor: { value: new Vector3(0, -50, 0) }, uCursorPower: { value: 0 },
+      uHalf: { value: new Vector2(relief.width / 2, relief.depth / 2) }, uFog: { value: new Vector2(20, 55) },
+      uScan: { value: 0 }, uScanPower: { value: 0 },
     },
   });
   const ground = new Mesh(terrainGeometry(relief), terrain);
 
-  const route = drapedRoute(relief, THREAD_CONTROLS, 220, THREAD.lift, EXAGGERATION);
+  const route = drapedRoute(relief, THREAD_CONTROLS, 420, THREAD.lift, EXAGGERATION);
   const curve = new CatmullRomCurve3(route.map(({ position }) => new Vector3(...position)), false, "centripetal");
-  const shared = { uColor: { value: new Color() }, uDrawn: { value: 0 } };
+  const shared = { uColor: { value: new Color(colors.thread) }, uDrawn: { value: 0 } };
   const core = new ShaderMaterial({ vertexShader: THREAD_VERTEX, fragmentShader: CORE_FRAGMENT, uniforms: { ...shared, uGrow: { value: 0 } } });
-  const halo = new ShaderMaterial({
-    vertexShader: THREAD_VERTEX, fragmentShader: GLOW_FRAGMENT, transparent: true, depthWrite: false,
-    uniforms: { ...shared, uGrow: { value: 0 }, uStrength: { value: 0.6 } },
+  const glow = new ShaderMaterial({
+    vertexShader: THREAD_VERTEX, fragmentShader: GLOW_FRAGMENT, transparent: true, depthWrite: false, blending: AdditiveBlending,
+    uniforms: { ...shared, uGrow: { value: 0 } },
   });
-  const coreMesh = new Mesh(new TubeGeometry(curve, 640, THREAD.core, 8), core);
-  const haloMesh = new Mesh(new TubeGeometry(curve, 640, THREAD.glow, 12), halo);
-  const headMaterial = new SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false });
-  const head = new Sprite(headMaterial);
-  // Ordre fixe : relief, halo, tête.
-  haloMesh.renderOrder = 2;
-  head.renderOrder = 3;
-  ground.renderOrder = 1;
-  scene.add(ground, coreMesh, haloMesh, head);
+  const coreMesh = new Mesh(new TubeGeometry(curve, 1600, THREAD.core, 6), core);
+  const glowMesh = new Mesh(new TubeGeometry(curve, 1600, THREAD.glow, 10), glow);
 
-  function setColors(colors: SceneColors) {
-    const u = terrain.uniforms;
-    for (const [uniform, hex] of [
-      [u.uLand, colors.land], [u.uWood, colors.wood], [u.uForest, colors.forest], [u.uRock, colors.rock], [u.uSnow, colors.snow], [u.uContour, colors.contour],
-      [u.uContourStrong, colors.contourStrong], [u.uShadow, colors.shadow], [u.uHighlight, colors.highlight], [u.uHaze, colors.haze],
-    ] as const) uniform.value.copy(raw(hex));
-    u.uSnowLift.value = colors.dark ? 0.45 : 0.62;
-    shared.uColor.value.copy(raw(colors.thread));
-    // Sur fond sombre la lueur s'additionne ; sur fond clair elle se superpose, sinon elle blanchit.
-    halo.blending = headMaterial.blending = colors.dark ? AdditiveBlending : NormalBlending;
-    halo.uniforms.uStrength.value = colors.dark ? 0.85 : 0.72;
-    headMaterial.map?.dispose();
-    headMaterial.map = glowTexture(colors.thread);
-    headMaterial.needsUpdate = true;
-  }
+  // Le point rouge : une perle incandescente, son halo et une onde qui s'en échappe.
+  const bead = new Mesh(new SphereGeometry(1, 20, 12), new MeshBasicMaterial({ color: new Color(1, 0.72, 0.68).multiplyScalar(4) }));
+  const halo = sprite(colors.thread, false);
+  const ping = sprite(colors.thread, true);
 
-  function frame(target: PerspectiveCamera, pose: Pose, progress: number) {
-    const { width, height } = size;
-    const aspect = width / height;
-    target.fov = verticalFov(aspect);
-    target.aspect = aspect;
-    target.position.set(...posePosition({ ...pose, distance: pose.distance * portraitDistance(aspect) }));
-    target.lookAt(...pose.target);
-    // Grand écran : le massif se place à droite, le texte garde la gauche. Écran en hauteur : il remonte
-    // dans la fenêtre sous l'accroche, puis reprend le centre pendant le vol.
-    const shiftX = aspect > 1.15 ? -width * 0.16 : 0;
-    const shiftY = aspect < 0.8 ? height * (0.12 - 0.19 * progress) : 0;
-    target.setViewOffset(width, height, shiftX, shiftY, width, height);
-    target.updateProjectionMatrix();
-    target.updateMatrixWorld();
-  }
+  const pointMaterial = (vertexShader: string, opacity: number) =>
+    new ShaderMaterial({
+      vertexShader, fragmentShader: POINT_FRAGMENT, transparent: true, depthWrite: false, blending: AdditiveBlending,
+      uniforms: { uTime: { value: 0 }, uScale: { value: 1 }, uCenter: { value: new Vector3() }, uColor: { value: new Color(colors.dust) }, uOpacity: { value: opacity } },
+    });
+  const dustMaterial = pointMaterial(DUST_VERTEX, 0.38);
+  const starMaterial = pointMaterial(STAR_VERTEX, 0.75);
+  const dust = points(900, (i) => [(random(i) - 0.5) * 18, random(i + 1000) * 8 + 1, (random(i + 2000) - 0.5) * 18], dustMaterial);
+  const stars = points(1100, (i) => {
+    const around = random(i + 11) * Math.PI * 2;
+    const up = 0.03 + random(i + 5000) ** 1.6 * 1.2;
+    return [Math.cos(up) * Math.sin(around) * 110, Math.sin(up) * 110 - 6, Math.cos(up) * Math.cos(around) * 110];
+  }, starMaterial);
 
-  setColors(initial);
+  scene.add(stars, ground, coreMesh, glowMesh, dust, ping, halo, bead);
+
+  const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(renderer, target);
+  // Seuil au-dessus de 0,9 : seul le fil rayonne, le relief reste net.
+  const passes = [new RenderPass(scene, camera), new UnrealBloomPass(new Vector2(1, 1), 0.95, 0.55, 0.9), new OutputPass()];
+  for (const pass of passes) composer.addPass(pass);
+
+  const head = new Vector3();
+  const centre = new Vector3(0.4, 2.3, -0.6);
+  const look = new Vector3();
+  const ray = new Vector3();
+  const cursor = new Vector3(0, -50, 0);
+  let cursorPower = 0;
+  const screen = { x: 0.5, y: 0.5 };
 
   return {
-    setColors,
     resize(width, height, pixelRatio) {
       size.width = Math.max(1, width);
       size.height = Math.max(1, height);
-      renderer.setPixelRatio(Math.min(pixelRatio, 2));
+      size.ratio = Math.min(pixelRatio, size.width < 800 ? 1.5 : 1.75);
+      renderer.setPixelRatio(size.ratio);
       renderer.setSize(size.width, size.height, false);
+      composer.setPixelRatio(size.ratio);
+      composer.setSize(size.width, size.height);
+      dustMaterial.uniforms.uScale.value = starMaterial.uniforms.uScale.value = size.ratio;
     },
-    render({ progress, turn, tilt, drawn, time, head: showHead }) {
-      const pose = flightPose(HOME_RIG, progress, { azimuth: -turn, elevation: tilt });
-      frame(camera, pose, progress);
-      const distance = camera.position.distanceTo(new Vector3(...pose.target));
-      terrain.uniforms.uFog.value.set(distance * 1.08, distance * 2.4);
-      // Largeur à peu près constante à l'écran pendant l'approche.
-      const scale = Math.min(1.2, Math.max(0.55, distance / HOME_RIG.start.distance));
+    render({ stop, turn, tilt, pointer, time, animate }) {
+      const { width, height } = size;
+      const aspect = width / height;
+      const along = clamp01(stop.along);
+      curve.getPointAt(along, head);
+      look.copy(centre).lerp(head, stop.follow);
+      const distance = stop.distance * portraitDistance(aspect);
+      camera.fov = verticalFov(aspect);
+      camera.aspect = aspect;
+      camera.position.set(...posePosition({ azimuth: stop.azimuth - turn, elevation: stop.elevation + tilt, distance, target: [look.x, look.y, look.z] }));
+      camera.lookAt(look);
+      // Grand écran : la scène s'écarte du texte. Écran en hauteur : elle remonte au-dessus des cartes.
+      camera.setViewOffset(width, height, aspect > 1.1 ? -width * stop.shift : 0, aspect < 0.85 ? height * 0.14 : 0, width, height);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+
+      const u = terrain.uniforms;
+      u.uFog.value.set(distance * 1.05, distance * 2.3 + 6);
+      u.uHead.value.copy(head);
+      u.uScan.value = 900 + ((time * 330) % 4800);
+      u.uScanPower.value = animate ? 1 : 0;
+      if (pointer) {
+        ray.set(pointer.x, -pointer.y, 0.5).unproject(camera).sub(camera.position);
+        const hit = groundHit(relief, [camera.position.x, camera.position.y, camera.position.z], [ray.x, ray.y, ray.z], EXAGGERATION);
+        if (hit) cursor.lerp(ray.set(...hit), cursorPower < 0.05 ? 1 : 0.18);
+        cursorPower += ((hit ? 1 : 0) - cursorPower) * 0.12;
+      } else cursorPower *= 0.9;
+      u.uCursor.value.copy(cursor);
+      u.uCursorPower.value = cursorPower;
+
+      // Largeur à peu près constante à l'écran, que la caméra soit près ou loin.
+      const scale = Math.min(2.2, Math.max(0.7, camera.position.distanceTo(head) / 13));
       core.uniforms.uGrow.value = THREAD.core * (scale - 1);
-      halo.uniforms.uGrow.value = THREAD.glow * (scale - 1);
-      shared.uDrawn.value = drawn;
-      head.visible = showHead;
-      head.position.copy(curve.getPointAt(Math.min(1, Math.max(0, drawn))));
-      head.scale.setScalar(THREAD.head * scale * (1 + 0.16 * Math.sin(time * 3.2)));
-      renderer.render(scene, camera);
+      glow.uniforms.uGrow.value = THREAD.glow * (scale - 1);
+      shared.uDrawn.value = along;
+      const beat = animate ? Math.sin(time * 3.4) : 0;
+      bead.position.copy(head);
+      bead.scale.setScalar(0.052 * scale * (1 + 0.18 * beat));
+      halo.position.copy(head);
+      halo.scale.setScalar(0.95 * scale * (1 + 0.12 * beat));
+      const wave = (time % 1.9) / 1.9;
+      ping.position.copy(head);
+      ping.scale.setScalar(scale * (0.3 + wave * 1.5));
+      ping.material.opacity = animate ? (1 - wave) * 0.55 : 0;
+
+      dustMaterial.uniforms.uTime.value = starMaterial.uniforms.uTime.value = animate ? time : 0;
+      dustMaterial.uniforms.uCenter.value.copy(look);
+      stars.position.set(camera.position.x, 0, camera.position.z);
+      composer.render();
+
+      ray.copy(head).project(camera);
+      screen.x = (ray.x + 1) / 2;
+      screen.y = (1 - ray.y) / 2;
     },
-    threadEnd(progress) {
-      frame(probe, flightPose(HOME_RIG, progress), progress);
-      const end = curve.getPointAt(1).project(probe);
-      return { x: ((end.x + 1) / 2) * size.width, y: ((1 - end.y) / 2) * size.height };
-    },
+    dot: () => ({ ...screen }),
     dispose() {
-      for (const mesh of [ground, coreMesh, haloMesh]) mesh.geometry.dispose();
-      for (const material of [terrain, core, halo, headMaterial]) material.dispose();
-      headMaterial.map?.dispose();
+      for (const object of [ground, coreMesh, glowMesh, bead, dust, stars]) object.geometry.dispose();
+      for (const material of [terrain, core, glow, dustMaterial, starMaterial, bead.material]) material.dispose();
+      for (const { material } of [halo, ping]) {
+        material.map?.dispose();
+        material.dispose();
+      }
+      for (const pass of passes) pass.dispose();
+      composer.dispose();
+      target.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
     },

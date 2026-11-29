@@ -65,6 +65,22 @@ export function heightAt({ cols, rows, heights }: Relief, u: number, v: number):
   return (at(col, row) * (1 - fx) + at(col + 1, row) * fx) * (1 - fy) + (at(col, row + 1) * (1 - fx) + at(col + 1, row + 1) * fx) * fy;
 }
 
+/** Premier point du terrain traversé par un rayon (coordonnées de la scène), ou rien : sert à la souris. */
+export function groundHit(relief: Relief, origin: [number, number, number], direction: [number, number, number], exaggeration: number): [number, number, number] | null {
+  const norm = Math.hypot(...direction) || 1;
+  for (let s = 0; s < 90; s += 0.12) {
+    const x = origin[0] + (direction[0] / norm) * s;
+    const y = origin[1] + (direction[1] / norm) * s;
+    const z = origin[2] + (direction[2] / norm) * s;
+    const u = x / relief.width + 0.5;
+    const v = z / relief.depth + 0.5;
+    if (u < 0 || u > 1 || v < 0 || v > 1) continue;
+    const ground = ((heightAt(relief, u, v) - relief.min) / 1000) * exaggeration;
+    if (y <= ground) return [x, ground, z];
+  }
+  return null;
+}
+
 /** Position dans la scène, en kilomètres : x vers l'est, y vers le haut, z vers le sud. */
 export function toWorld(relief: Relief, u: number, v: number, exaggeration: number): [number, number, number] {
   return [(u - 0.5) * relief.width, ((heightAt(relief, u, v) - relief.min) / 1000) * exaggeration, (v - 0.5) * relief.depth];
