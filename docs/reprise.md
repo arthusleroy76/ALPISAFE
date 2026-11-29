@@ -1,4 +1,4 @@
-# Note de reprise (29 novembre 2026)
+# Note de reprise (29 novembre 2026, soir)
 
 À lire en premier par la session suivante. Cahier des charges complet : « ALPISAFE, prompt maître » (fourni dans la première session ; les points utiles sont repris ici et dans `docs/`).
 
@@ -8,30 +8,25 @@
 - Passer à une nouvelle session vers **500 k** de contexte (mettre ce fichier à jour, committer, pousser, démarrer une session neuve).
 - Valider les décisions visuelles par jalon, 1 à 3 questions ciblées, sans bloquer.
 
-## Prochaine tâche : accueil 3D avec fil rouge (demandé le 29/11/2026)
-Mots de la personne : « je veux que l'on face une interface d'accueil 3d avec une chaine de montagne interactive et plus on descend puis on suis une trace (fil rouge glow qui suit le fil de descente de la page) ».
+## Accueil de nuit (fait le 29/11/2026)
+Deux demandes successives de la personne : un accueil 3D avec chaîne interactive et fil rouge au défilement, puis (mot pour mot) « met tout ca en noir et amime tout avec du motion design interactif de lettre de la souris, fait avancer le poiunt rouge glow au fur et a mesure de la descente de la molette, le trait dois etre lumineux et plus fin, tout dois etre sur fond noir et dans un 3d ultra buen fait et pro ».
 
-Cadre proposé (à ajuster si la personne le souhaite) :
-- Three.js chargé à la demande sur l'accueil seulement (besoin désormais réel). Pas de tuiles tierces : cuire une petite grille d'altitudes avec un script (comme `scripts/make-visuals.mjs`, Mapterhorn, secteur Barre des Écrins), attribution visible.
-- Chaîne de montagnes interactive (orientation à la souris, glisser horizontal au doigt, `touch-action: pan-y`, alternative clavier).
-- Le défilement reste **natif** (aucun détournement) : sa position pilote la caméra et la longueur dessinée du fil.
-- Fil rouge lumineux : parcourt le relief puis se prolonge en tracé SVG le long de la page entre les sections, avec une tête lumineuse à la position de lecture. Sections : explorer, préparer, partager, acheter/vendre, avec leur état réel (disponible ou en préparation).
-- Rouge réservé à ce fil décoratif de l'accueil (nouveau token `thread`) : jamais sur la carte ni les données, où le rouge signale un danger. Mention « illustration, pas un itinéraire ».
-- « Réduire les animations » : scène fixe, fil complet, aucune caméra mobile. Sans WebGL : l'accueil actuel (courbes SVG) avec un fil statique.
-- Garder : trois entrées visibles dès le haut, aucun faux bouton, texte rendu côté serveur, lisible sans JavaScript.
-- Performance : rendu en pause hors écran et onglet masqué, ratio de pixels plafonné à 2, mesurer le poids ajouté.
-- Tests d'abord : fonction pure défilement → progression et tracé ; parcours Playwright (mouvement réduit, sans WebGL, molette qui fait bien défiler, fil qui progresse, axe, mobile).
+En place sur `/fr` (détail : `design-system.md`, conception : `superpowers/specs/2026-11-29-accueil-3d-design.md`) : fond noir, relief des Écrins en 3D plein écran, fil fin lumineux dont le point avance à la molette de la Barre des Écrins à la Meije, caméra qui se pose à chaque étape, titres animés sous la souris, cartes inclinées, rotation à la souris, au doigt et au clavier. Replis : sans JavaScript, sans WebGL, « réduire les animations ».
+
+Code : `src/components/home/` (contrôleur, scène, mouvement), `src/domain/home/` (parcours, caméra, relief, tracé, lettres), `src/app/[lang]/accueil.css`, relief cuit par `scripts/make-relief.mjs`. Réglages faciles : vues dans `journey.ts` (`HOME_JOURNEY`), éclat dans `mountain-scene.ts` (`UnrealBloomPass`, `THREAD`, `EXAGGERATION`), force des lettres dans `motion.ts` (`RADIUS`) et `accueil.css` (`.lettre`).
+
+Pièges rencontrés : dans les shaders, jamais de `pow()` sur un nombre qui peut être négatif (écran noir sur puce Apple ; le test « sur la puce graphique d'un Mac » le vérifie, il ne tourne que sur macOS). Un décor qui déborde élargit la page sur téléphone (`overflow-x: clip` et test mobile).
 
 ## État au passage de relais
-Fonctionne : carte 2D/3D (Topo Alpes, Plan IGN, relief réel), replis, import GPX, profil synchronisé, couches, massifs, panneau mobile, accueil, pages Sources et Sécurité, `/fr/design`, SEO de base, CI.
-Vérifié le 29/11/2026 : lint et types sans erreur, 113 tests unitaires, 31 parcours Playwright (fournisseurs simulés). Carte, IGN, 3D et mobile vus avec les vrais services dans le navigateur intégré.
-Pas vérifié : appareils physiques, performances mesurées (Lighthouse), CI sur GitHub (pas encore poussée).
+Vérifié le 29/11/2026 : lint et types sans erreur, 150 tests unitaires, 51 parcours Playwright (fournisseurs simulés). Accueil vu avec la vraie puce graphique du Mac, dans le navigateur intégré et en captures (ordinateur et format téléphone) ; 60 images/s mesurées sur ce Mac. Poids ajouté à l'accueil (compressé) : 138 Ko (Three.js et effets), 73 Ko (relief), 6 Ko (page).
+Pas vérifié : appareils physiques (surtout téléphones modestes : halo et anticrénelage coûtent), Safari et Firefox, Lighthouse, CI sur GitHub (pas encore poussée).
 
 ## En attente de la personne
 1. Connexion GitHub, à lancer par elle :
    `~/.local/bin/gh auth login --hostname github.com --git-protocol https --web`
-   puis : `gh repo create alpisafe --private --source=. --remote=origin --push` (accord donné ; dépôt local déjà créé par elle avec GitHub Desktop, aucun remote au 29/11). Vérifier d'abord `git remote -v` : elle a pu le publier elle-même.
-2. Choisir la direction visuelle (A Relevé, appliquée provisoirement ; B Membrane ; C Cairn) sur `/fr/design`, puis la palette.
+   puis : `gh repo create alpisafe --private --source=. --remote=origin --push` (accord donné ; aucun remote au 29/11). Vérifier d'abord `git remote -v`.
+2. Retours sur l'accueil de nuit : intensité des animations, aspect du relief, éclat du fil. Étendre le noir aux autres pages ?
+3. Choisir la direction visuelle (A Relevé, appliquée provisoirement ; B Membrane ; C Cairn) sur `/fr/design`, puis la palette.
 
 ## Ensuite (sprint 2)
 Recherche, cotations et codes couleur à valider, variantes et plan B, points de passage, horaire estimé avec méthode, première sortie enregistrable. Dettes : analyse GPX dans un worker, altitude manquante complétée par le modèle (étiquetée), en-tête CSP, budget de performance, textes légaux.

@@ -4,12 +4,14 @@ Next.js 16 (App Router, Cache Components), TypeScript strict, Tailwind 4, MapLib
 
 | Couche | Dossier | Règle |
 |---|---|---|
-| Domaines | `src/domain` | Fonctions pures, sans React ni réseau, tests écrits d'abord (GPX, statistiques, profil, fonds, bascule 2D/3D) |
+| Domaines | `src/domain` | Fonctions pures, sans React ni réseau, tests écrits d'abord (GPX, statistiques, profil, fonds, bascule 2D/3D, parcours et relief de l'accueil) |
 | Fournisseurs | `src/providers` | Seul endroit qui connaît les URL, attributions et variables publiques |
 | Carte | `src/map` | `buildStyle(état)` produit tout le style ; MapLibre applique les différences |
 | Interface | `src/components`, `src/app/[lang]` | La carte est chargée après l'hydratation ; les textes sont rendus côté serveur |
 | Persistance | `src/lib` | Préférences d'affichage en `localStorage` ; jamais de trace ni de position |
 | Design | `src/design/tokens.ts` | Source unique des couleurs et polices (CSS et carte) |
+
+Accueil : `src/components/home` relie le défilement natif (`home-controller.ts`, parcours pur dans `src/domain/home/journey.ts`) à la scène Three.js (`mountain-scene.ts`, seul fichier qui importe `three`, chargé à la demande) ; `motion.ts` anime lettres, cartes et boutons. Le relief est cuit par `node scripts/make-relief.mjs` (aucune tuile demandée par le visiteur). Fond noir : `NightMarker` dans l'en-tête et `nightCss` dans les tokens.
 
 Flux d'un import : fichier → `parseGpx` → `buildProfile` et `computeStats` → sources GeoJSON du style → profil SVG. Rien n'est envoyé à un serveur.
 

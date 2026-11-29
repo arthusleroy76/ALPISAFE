@@ -33,3 +33,13 @@ Ratio de pixels plafonné à 2, rendu seulement quand quelque chose change, plus
 
 ## Vérification
 Tests unitaires des fonctions pures (relief, caméra, progression, tracé), parcours Playwright (3D, mouvement réduit, sans WebGL, sans JavaScript, molette et doigt, fil qui progresse, pause, chargement à la demande, axe, mobile), puis navigateur intégré sur ordinateur et mobile.
+
+## Révision du 29/11/2026 : version nuit
+Message de la personne : « met tout ca en noir et amime tout avec du motion design interactif de lettre de la souris, fait avancer le poiunt rouge glow au fur et a mesure de la descente de la molette, le trait dois etre lumineux et plus fin, tout dois etre sur fond noir et dans un 3d ultra buen fait et pro ».
+
+Remplace la conception ci-dessus sur ces points :
+- Approche B finalement retenue : la scène occupe tout l'écran derrière toute la page (« tout dans la 3D »). Le prolongement SVG disparaît ; un seul fil en 3D, de la Barre des Écrins à la Meije.
+- Six vues (`HOME_JOURNEY`) : la molette avance le point au même rythme, la caméra se pose à chaque étape, finit sur une vue de tout le fil.
+- Rendu : relief de nuit, fil très fin (0,017 km de rayon à l’échelle de la scène) avec halo (`UnrealBloomPass`), poussière et étoiles. Piège corrigé : aucune puissance d'un nombre négatif dans les shaders (écran noir sur puce Apple, test dédié).
+- Lettres (`motion.ts`) : transformations seules, aucun reflux du texte ; texte complet pour les lecteurs d'écran.
+- Poids sur l'accueil (compressé) : Three.js et effets 138 Ko, relief 73 Ko, page 6 Ko. Rendu à 30 images/s au repos, 60 en mouvement, en pause si l'onglet est masqué.
