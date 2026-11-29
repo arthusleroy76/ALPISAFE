@@ -5,8 +5,8 @@ import { heightAt, toWorld, type Relief } from "./relief";
  * vers le lecteur. ILLUSTRATION : elle ne suit volontairement aucun chemin ni aucune voie.
  */
 export const THREAD_CONTROLS: Array<[number, number]> = [
-  [0.497, 0.578], [0.555, 0.6], [0.612, 0.572], [0.668, 0.612], [0.69, 0.672],
-  [0.662, 0.732], [0.692, 0.79], [0.758, 0.796], [0.8, 0.852], [0.846, 0.9],
+  [0.497, 0.578], [0.53, 0.618], [0.578, 0.636], [0.628, 0.622], [0.678, 0.628],
+  [0.718, 0.656], [0.742, 0.7], [0.748, 0.745], [0.77, 0.772],
 ];
 
 export type RoutePoint = { u: number; v: number; elevation: number; position: [number, number, number] };
@@ -40,12 +40,14 @@ export function drapedRoute(relief: Relief, controls: Array<[number, number]>, c
   const samples = sampleSpline(controls, count);
   const ground = samples.map(([u, v]) => heightAt(relief, u, v));
   let flight = ground;
-  for (let pass = 0; pass < 3; pass += 1) {
-    flight = movingAverage(flight, Math.ceil(count / 40)).map((value, i) => Math.max(value, ground[i]));
+  for (let pass = 0; pass < 4; pass += 1) {
+    flight = movingAverage(flight, Math.ceil(count / 18)).map((value, i) => Math.max(value, ground[i]));
   }
-  flight = movingAverage(flight, Math.ceil(count / 80)).map((value, i) => Math.max(value, ground[i]));
+  flight = movingAverage(flight, Math.ceil(count / 36));
   return samples.map(([u, v], i) => {
     const [x, , z] = toWorld(relief, u, v, exaggeration);
-    return { u, v, elevation: ground[i], position: [x, ((flight[i] - relief.min) / 1000) * exaggeration + lift, z] };
+    // Le dernier lissage peut mordre sur la portance, jamais au-delà de 40 % : le fil reste au-dessus du sol.
+    const height = Math.max(flight[i], ground[i] - lift * 400);
+    return { u, v, elevation: ground[i], position: [x, ((height - relief.min) / 1000) * exaggeration + lift, z] };
   });
 }

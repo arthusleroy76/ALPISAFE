@@ -154,7 +154,7 @@ function paletteEntries(p: Palette): Array<[string, string]> {
   return [
     ["bg", p.bg], ["surface", p.surface], ["surface-alt", p.surfaceAlt], ["ink", p.ink], ["ink-muted", p.inkMuted], ["line", p.line],
     ["accent", p.accent], ["accent-ink", p.accentInk], ["accent-soft", p.accentSoft], ["info", p.info], ["warn", p.warn], ["danger", p.danger],
-    ["trace", p.trace], ["trace-casing", p.traceCasing], ["thread", p.thread], ["map-land", p.map.land], ["map-contour", p.map.contour], ["map-contour-strong", p.map.contourStrong], ["map-glacier", p.map.glacier],
+    ["trace", p.trace], ["trace-casing", p.traceCasing], ["thread", p.thread], ["map-land", p.map.land], ["map-contour", p.map.contour], ["map-contour-strong", p.map.contourStrong], ["map-glacier", p.map.glacier], ["map-sky", p.map.sky], ["map-horizon", p.map.horizon],
   ];
 }
 

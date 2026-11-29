@@ -1,0 +1,85 @@
+/* Accueil : relief 3D, trois entrées, fil rouge. Le rouge `--as-thread` ne s'emploie que dans cette feuille. */
+.accueil { position: relative; isolation: isolate; }
+
+/* Héros : la scène et le texte partagent la même case ; en vol, la scène colle à l'écran et le texte défile. */
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); touch-action: pan-y pinch-zoom; }
+.hero > * { grid-area: 1 / 1; min-width: 0; }
+.hero-stage { position: relative; z-index: 0; overflow: hidden; background: linear-gradient(180deg, var(--as-map-sky), var(--as-map-horizon) 48%, var(--as-map-land)); }
+.hero-stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--as-map-horizon) 62%, transparent), transparent 48%); }
+.accueil:is([data-scene="loading"], [data-scene="ready"]) .hero-stage { position: sticky; top: 0; height: 100svh; align-self: start; }
+.accueil[data-scene="static"] .hero-stage { height: calc(100svh - var(--header-h)); align-self: start; }
+.hero-art, .hero-thread, .scene-3d, .scene-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero-art, .hero-thread, .scene-3d canvas { transition: opacity .7s ease; }
+.scene-3d canvas { display: block; opacity: 0; }
+.accueil:is([data-scene="ready"], [data-scene="static"]) .scene-3d canvas { opacity: 1; }
+.accueil:is([data-scene="ready"], [data-scene="static"]) :is(.hero-art, .hero-thread) { opacity: 0; visibility: hidden; transition: opacity .7s ease, visibility 0s .7s; }
+
+.hero-body { position: relative; z-index: 2; display: flex; flex-direction: column; width: 100%; max-width: 72rem; margin: 0 auto; padding: clamp(1.25rem, 5vh, 3rem) 1rem .6rem; }
+.hero h1 { max-width: 13ch; font-size: clamp(2.2rem, 3.9vw, 3.15rem); text-shadow: 0 0 22px var(--as-map-horizon), 0 0 10px var(--as-map-horizon); }
+.lead { max-width: 26rem; margin-top: .75rem; font-size: 1.06rem; text-shadow: 0 0 10px var(--as-map-horizon), 0 0 6px var(--as-map-horizon); }
+.entries { display: grid; gap: .55rem; width: min(26rem, 100%); margin-top: 1.1rem; padding: 0; list-style: none; }
+.entry { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; padding: .75rem 1rem; background: var(--as-surface); border: 1px solid var(--as-line); border-radius: calc(var(--as-radius) * 1.5); box-shadow: 0 8px 24px rgb(0 0 0 / .1); }
+.entry h2 { font-size: 1.1rem; }
+.entry p { font-size: .86rem; color: var(--as-ink-muted); }
+.entry .button { min-height: 44px; margin-top: .15rem; }
+.entry-primary { border: 2px solid var(--as-accent); }
+.entry-soon { border-style: dashed; }
+.entry .status { padding: .2rem .6rem; border: 1px dashed var(--as-ink-muted); border-radius: var(--as-radius); font-weight: 700; font-size: .8rem; }
+/* Réserve de vol : on ne lit plus, on suit le fil. */
+.hero-vol { height: 0; }
+.accueil:is([data-scene="loading"], [data-scene="ready"]) .hero-vol { height: 85svh; }
+
+.entries { order: 1; }
+.hero-vol { order: 2; }
+.hero-outils { order: 3; position: sticky; bottom: .5rem; z-index: 3; display: flex; flex-direction: column; align-items: flex-end; gap: .45rem; margin-top: auto; padding-top: .75rem; pointer-events: none; }
+.hero-outils > * { pointer-events: auto; }
+.hero-credit { max-width: 24rem; padding: .3rem .55rem; border-radius: var(--as-radius); background: var(--as-surface); font-size: .7rem; line-height: 1.35; text-align: right; color: var(--as-ink); }
+.tourner { display: flex; align-items: center; gap: .35rem; }
+.tourner span { padding: .25rem .6rem; border-radius: 999px; background: var(--as-surface); font-size: .75rem; }
+.tourner button { width: 46px; height: 46px; display: grid; place-content: center; border: 1px solid var(--as-line); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); box-shadow: 0 2px 8px rgb(0 0 0 / .18); }
+.accueil[data-scene="ready"] .hero { cursor: grab; }
+.accueil[data-scene="ready"] .hero :is(.entry, h1, .lead, .hero-credit) { cursor: auto; }
+.accueil .hero[data-drag] { cursor: grabbing; user-select: none; }
+
+/* Récit : les étapes que le fil accompagne. */
+.recit { position: relative; max-width: 72rem; margin: 0 auto; padding: clamp(3.5rem, 12vh, 7rem) 1rem 3rem; }
+.recit::before { content: ""; position: absolute; top: 0; bottom: 8rem; left: 50%; width: 3px; margin-left: -1.5px; border-radius: 2px; background: linear-gradient(180deg, var(--as-thread) 80%, transparent); box-shadow: 0 0 12px var(--as-thread); }
+.accueil[data-fil="trace"] .recit::before { display: none; }
+.etapes { display: grid; gap: clamp(3.5rem, 18vh, 10rem); margin: 0; padding: 0; list-style: none; }
+.etape, .limites { position: relative; z-index: 2; padding: 1.4rem; background: var(--as-surface); border: 1px solid var(--as-line); border-radius: calc(var(--as-radius) * 2); box-shadow: 0 14px 36px rgb(0 0 0 / .08); }
+.etape { display: flex; flex-direction: column; align-items: flex-start; gap: .7rem; width: 100%; }
+.etape h2 { font-size: clamp(1.4rem, 3vw, 1.8rem); }
+.etape ul { display: grid; gap: .45rem; padding-left: 1.1rem; list-style: disc; }
+.statut { padding: .15rem .7rem; border: 1px solid var(--as-ink-muted); border-radius: 999px; font-size: .8rem; font-weight: 700; }
+.statut-ok { border-color: var(--as-accent); color: var(--as-accent); }
+.statut-partiel { border-color: var(--as-info); color: var(--as-info); }
+.statut-bientot { border-style: dashed; color: var(--as-ink-muted); }
+.limites { max-width: 40rem; margin: clamp(4rem, 14vh, 8rem) auto 0; }
+.limites h2 { font-size: 1.35rem; margin-bottom: .6rem; }
+
+/* Fil rouge : sur les courbes de niveau (fixe) puis le long de la page (dessiné au fil de la lecture). */
+.fil { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+:is(.fil, .hero-thread) path { fill: none; stroke: var(--as-thread); stroke-linecap: round; stroke-linejoin: round; }
+.fil-halo { stroke-width: 16; stroke-opacity: .13; }
+.fil-lueur { stroke-width: 7; stroke-opacity: .32; }
+.fil-coeur { stroke-width: 2.75; }
+.fil-tete { visibility: hidden; fill: var(--as-thread); stroke: #fff; stroke-width: 2; filter: drop-shadow(0 0 6px var(--as-thread)) drop-shadow(0 0 14px var(--as-thread)); transform-box: fill-box; transform-origin: center; animation: battement 1.9s ease-in-out infinite; }
+@keyframes battement { 50% { transform: scale(1.35); } }
+
+@media (min-width: 800px) {
+  .etape { width: min(28rem, 44%); }
+  .etape:nth-child(even) { justify-self: end; }
+}
+
+@media (max-width: 899px) {
+  .hero-stage::after { background: linear-gradient(180deg, color-mix(in srgb, var(--as-map-horizon) 58%, transparent), transparent 42%); }
+  /* Une fenêtre sur le massif entre l'accroche et les entrées, avec ses commandes en bas. */
+  .hero-outils { order: 0; position: static; margin-top: 22svh; }
+  .entries { order: 0; width: 100%; margin-top: .75rem; }
+  .hero-vol { order: 0; }
+}
+
+@media (max-width: 799px) {
+  .recit { padding-left: 2.75rem; }
+  .recit::before { left: 1.15rem; margin-left: 0; }
+}

@@ -5,10 +5,13 @@ export type CameraRig = { start: Pose; end: Pose };
 /** Rotation maximale du relief à la main, en degrés. */
 export const MAX_TURN = 40;
 
-/** Distances en kilomètres, angles en degrés ; azimut 0 = caméra au sud, 90 = à l'est. */
+/**
+ * Distances en kilomètres, angles en degrés ; azimut 0 = caméra au sud, 90 = à l'est.
+ * Vue depuis l'est, vers la Barre des Écrins : le fil reste visible de bout en bout et finit en bas du cadre.
+ */
 export const HOME_RIG: CameraRig = {
-  start: { azimuth: 38, elevation: 17, distance: 25, target: [0.6, 2.3, 1.2] },
-  end: { azimuth: 24, elevation: 27, distance: 13, target: [4.4, 1.3, 5.2] },
+  start: { azimuth: 67, elevation: 19, distance: 23, target: [3.2, 2.5, 3.8] },
+  end: { azimuth: 74, elevation: 29, distance: 13, target: [5.4, 2.4, 5.5] },
 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));

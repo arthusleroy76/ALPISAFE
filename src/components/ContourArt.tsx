@@ -10,5 +10,3 @@ export function ContourArt({ className }: { className?: string }) {
     </svg>
   );
 }
-
-export const CONTOUR_CAPTION = `Courbes de niveau tous les ${data.interval} m ${data.place}. ${data.source}.`;
