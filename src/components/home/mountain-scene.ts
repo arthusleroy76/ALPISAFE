@@ -8,15 +8,14 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
-import { portraitDistance, posePosition, verticalFov } from "@/domain/home/camera";
+import { stopCamera, verticalFov } from "@/domain/home/camera";
 import type { Stop } from "@/domain/home/journey";
 import { groundHit, toWorld, type Relief } from "@/domain/home/relief";
-import { drapedRoute, THREAD_CONTROLS } from "@/domain/home/route";
+import { bakedTrail, drapedRoute, EXAGGERATION, THREAD_LIFT } from "@/domain/home/route";
 import type { SceneColors } from "./scene-colors";
 
-/** Hauteurs accentuées pour l'illustration (la légende de l'accueil le dit). */
-const EXAGGERATION = 1.35;
-const THREAD = { lift: 0.32, core: 0.017, glow: 0.075 };
+/** Rayons du fil en km ; `ahead` le rapproche de l'œil (même point à l'écran) pour que le sol qu'il touche ne le mange pas. */
+const THREAD = { core: 0.014, glow: 0.05, ahead: 0.12 };
 
 export type SceneView = {
   stop: Stop;
@@ -148,6 +147,7 @@ const THREAD_VERTEX = /* glsl */ `
     vAlong = uv.x;
     vec4 seen = modelViewMatrix * vec4(position + normal * uGrow, 1.0);
     vFacing = abs(dot(normalize(normalMatrix * normal), normalize(-seen.xyz)));
+    seen.xyz -= normalize(seen.xyz) * ${THREAD.ahead.toFixed(3)};
     gl_Position = projectionMatrix * seen;
   }
 `;
@@ -278,16 +278,18 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
   });
   const ground = new Mesh(terrainGeometry(relief), terrain);
 
-  const route = drapedRoute(relief, THREAD_CONTROLS, 420, THREAD.lift, EXAGGERATION);
+  const route = drapedRoute(relief, bakedTrail(relief), THREAD_LIFT, EXAGGERATION);
   const curve = new CatmullRomCurve3(route.map(({ position }) => new Vector3(...position)), false, "centripetal");
+  curve.arcLengthDivisions = route.length;
+  const segments = Math.min(4000, route.length * 2);
   const shared = { uColor: { value: new Color(colors.thread) }, uDrawn: { value: 0 } };
   const core = new ShaderMaterial({ vertexShader: THREAD_VERTEX, fragmentShader: CORE_FRAGMENT, uniforms: { ...shared, uGrow: { value: 0 } } });
   const glow = new ShaderMaterial({
     vertexShader: THREAD_VERTEX, fragmentShader: GLOW_FRAGMENT, transparent: true, depthWrite: false, blending: AdditiveBlending,
     uniforms: { ...shared, uGrow: { value: 0 } },
   });
-  const coreMesh = new Mesh(new TubeGeometry(curve, 1600, THREAD.core, 6), core);
-  const glowMesh = new Mesh(new TubeGeometry(curve, 1600, THREAD.glow, 10), glow);
+  const coreMesh = new Mesh(new TubeGeometry(curve, segments, THREAD.core, 6), core);
+  const glowMesh = new Mesh(new TubeGeometry(curve, segments, THREAD.glow, 10), glow);
 
   // Le point rouge : une perle incandescente, son halo et une onde qui s'en échappe.
   const bead = new Mesh(new SphereGeometry(1, 20, 12), new MeshBasicMaterial({ color: new Color(1, 0.72, 0.68).multiplyScalar(4) }));
@@ -317,7 +319,6 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
   for (const pass of passes) composer.addPass(pass);
 
   const head = new Vector3();
-  const centre = new Vector3(0.4, 2.3, -0.6);
   const look = new Vector3();
   const ray = new Vector3();
   const cursor = new Vector3(0, -50, 0);
@@ -340,11 +341,11 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       const aspect = width / height;
       const along = clamp01(stop.along);
       curve.getPointAt(along, head);
-      look.copy(centre).lerp(head, stop.follow);
-      const distance = stop.distance * portraitDistance(aspect);
+      const { target: aim, distance, position } = stopCamera(stop, [head.x, head.y, head.z], aspect, turn, tilt);
+      look.set(...aim);
       camera.fov = verticalFov(aspect);
       camera.aspect = aspect;
-      camera.position.set(...posePosition({ azimuth: stop.azimuth - turn, elevation: stop.elevation + tilt, distance, target: [look.x, look.y, look.z] }));
+      camera.position.set(...position);
       camera.lookAt(look);
       // Grand écran : la scène s'écarte du texte. Écran en hauteur : elle remonte au-dessus des cartes, sauf
       // en haut de page où le massif se montre sous l'accroche.
@@ -373,7 +374,7 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       glow.uniforms.uGrow.value = THREAD.glow * (scale - 1);
       shared.uDrawn.value = along;
       const beat = animate ? Math.sin(time * 3.4) : 0;
-      bead.position.copy(head);
+      bead.position.copy(camera.position).sub(head).setLength(THREAD.ahead).add(head);
       bead.scale.setScalar(0.052 * scale * (1 + 0.18 * beat));
       halo.position.copy(head);
       halo.scale.setScalar(0.95 * scale * (1 + 0.12 * beat));

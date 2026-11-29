@@ -16,9 +16,9 @@ export type Stop = {
 export const HOME_JOURNEY: Stop[] = [
   { along: 0.02, follow: 0.2, azimuth: 70, elevation: 17, distance: 22, shift: 0.17 },
   { along: 0.22, follow: 0.86, azimuth: 90, elevation: 28, distance: 10, shift: 0.22 },
-  { along: 0.42, follow: 0.9, azimuth: 75, elevation: 30, distance: 10, shift: -0.22 },
+  { along: 0.42, follow: 0.9, azimuth: 120, elevation: 50, distance: 10, shift: -0.22 },
   { along: 0.62, follow: 0.9, azimuth: 100, elevation: 30, distance: 10, shift: 0.22 },
-  { along: 0.82, follow: 0.86, azimuth: 125, elevation: 30, distance: 11, shift: -0.22 },
+  { along: 0.82, follow: 0.86, azimuth: 80, elevation: 30, distance: 11, shift: -0.22 },
   { along: 1, follow: 0.12, azimuth: 92, elevation: 52, distance: 34, shift: 0.2 },
 ];
 

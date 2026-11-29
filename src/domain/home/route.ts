@@ -1,53 +1,59 @@
-import { heightAt, toWorld, type Relief } from "./relief";
+import trace from "@/design/trace-ecrins.json";
+import { surfaceHeightAt, type Relief } from "./relief";
+import type { Waypoint } from "./trail";
 
-/**
- * Fil rouge de l'accueil : une courbe dessinée à la main qui plane au-dessus du relief, de la Barre des Écrins
- * à la Meije. ILLUSTRATION : elle ne suit volontairement aucun chemin ni aucune voie.
- */
-export const THREAD_CONTROLS: Array<[number, number]> = [
-  [0.497, 0.578], [0.545, 0.628], [0.622, 0.624], [0.692, 0.612], [0.716, 0.545], [0.668, 0.484],
-  [0.592, 0.452], [0.545, 0.386], [0.47, 0.35], [0.404, 0.286], [0.348, 0.206],
-];
+/** Fil rouge de l'accueil : la trace calculée (`trail.ts`), posée sur le relief affiché. ILLUSTRATION, pas un itinéraire. */
+/* Hauteurs accentuées pour le dessin (la légende de l’accueil le dit). */
+export const EXAGGERATION = 1.35;
+/** Hauteur du fil au-dessus du sol affiché, en kilomètres : de quoi ne pas s'y enfoncer entre deux points. */
+export const THREAD_LIFT = 0.014;
+const SPACING = 0.02;
 
 export type RoutePoint = { u: number; v: number; elevation: number; position: [number, number, number] };
 
-/** Courbe de Catmull-Rom passant par les points de contrôle. */
-export function sampleSpline(controls: Array<[number, number]>, count: number): Array<[number, number]> {
-  const last = controls.length - 1;
-  return Array.from({ length: count }, (_, i) => {
-    const t = (i / (count - 1)) * last;
-    const k = Math.min(last - 1, Math.floor(t));
-    const f = t - k;
-    const [p0, p1, p2, p3] = [controls[Math.max(0, k - 1)], controls[k], controls[k + 1], controls[Math.min(last, k + 2)]];
-    const axis = (a: 0 | 1) =>
-      0.5 * (2 * p1[a] + (p2[a] - p0[a]) * f + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * f ** 2 + (3 * p1[a] - p0[a] - 3 * p2[a] + p3[a]) * f ** 3);
-    return [axis(0), axis(1)] as [number, number];
-  });
+/** Trace cuite par `scripts/make-trace.mjs` : les cases traversées, dans l'ordre. */
+export function bakedTrail({ cols, rows }: Relief): Waypoint[] {
+  if (trace.cols !== cols || trace.rows !== rows) throw new Error("trace : cuite pour un autre relief");
+  return trace.cells.map((cell) => [(cell % cols) / (cols - 1), Math.floor(cell / cols) / (rows - 1)]);
 }
 
-function movingAverage(values: number[], radius: number): number[] {
-  return values.map((_, i) => {
-    const from = Math.max(0, i - radius);
-    const to = Math.min(values.length, i + radius + 1);
-    let sum = 0;
-    for (let j = from; j < to; j += 1) sum += values[j];
-    return sum / (to - from);
-  });
-}
-
-/** Le fil épouse de loin le relief : lissé, jamais sous le sol, soulevé de `lift` kilomètres. */
-export function drapedRoute(relief: Relief, controls: Array<[number, number]>, count: number, lift: number, exaggeration: number): RoutePoint[] {
-  const samples = sampleSpline(controls, count);
-  const ground = samples.map(([u, v]) => heightAt(relief, u, v));
-  let flight = ground;
-  for (let pass = 0; pass < 4; pass += 1) {
-    flight = movingAverage(flight, Math.ceil(count / 18)).map((value, i) => Math.max(value, ground[i]));
+/** Arrondit les angles de la grille (méthode de Chaikin) sans déplacer les extrémités. */
+export function smoothTrail(points: Waypoint[], passes = 2): Waypoint[] {
+  let line = points;
+  for (let pass = 0; pass < passes; pass += 1) {
+    const mix = (a: Waypoint, b: Waypoint, t: number): Waypoint => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    const inner = line.slice(1).flatMap((point, i) => [mix(line[i], point, 0.25), mix(line[i], point, 0.75)]);
+    line = [line[0], ...inner, line[line.length - 1]];
   }
-  flight = movingAverage(flight, Math.ceil(count / 36));
-  return samples.map(([u, v], i) => {
-    const [x, , z] = toWorld(relief, u, v, exaggeration);
-    // Le dernier lissage peut mordre sur la portance, jamais au-delà de 40 % : le fil reste au-dessus du sol.
-    const height = Math.max(flight[i], ground[i] - lift * 400);
-    return { u, v, elevation: ground[i], position: [x, ((height - relief.min) / 1000) * exaggeration + lift, z] };
+  return line;
+}
+
+/** Le fil suit exactement le relief : un point tous les 25 m au plus, à `lift` km de la surface dessinée. */
+export function drapedRoute(relief: Relief, trail: Waypoint[], lift: number, exaggeration: number): RoutePoint[] {
+  const line = smoothTrail(trail);
+  const dense: Waypoint[] = line.slice(1).flatMap(([u, v], i) => {
+    const [fromU, fromV] = line[i];
+    const steps = Math.max(1, Math.ceil(Math.hypot((u - fromU) * relief.width, (v - fromV) * relief.depth) / SPACING));
+    return Array.from({ length: steps }, (_, k): Waypoint => [fromU + ((u - fromU) * k) / steps, fromV + ((v - fromV) * k) / steps]);
   });
+  dense.push(line[line.length - 1]);
+  return dense.map(([u, v]) => {
+    const elevation = surfaceHeightAt(relief, u, v);
+    const height = ((elevation - relief.min) / 1000) * exaggeration + lift;
+    return { u, v, elevation, position: [(u - 0.5) * relief.width, height, (v - 0.5) * relief.depth] };
+  });
+}
+
+/** Point situé à la part `along` (0 à 1) de la longueur du fil. */
+export function pointAlong(route: RoutePoint[], along: number): [number, number, number] {
+  const lengths = [0];
+  for (let i = 1; i < route.length; i += 1) {
+    const [a, b] = [route[i - 1].position, route[i].position];
+    lengths.push(lengths[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+  }
+  const wanted = Math.min(1, Math.max(0, along)) * lengths[lengths.length - 1];
+  const next = Math.max(1, lengths.findIndex((length) => length >= wanted));
+  const [a, b] = [route[next - 1].position, route[next].position];
+  const t = (wanted - lengths[next - 1]) / (lengths[next] - lengths[next - 1] || 1);
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }

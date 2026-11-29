@@ -65,6 +65,19 @@ export function heightAt({ cols, rows, heights }: Relief, u: number, v: number):
   return (at(col, row) * (1 - fx) + at(col + 1, row) * fx) * (1 - fy) + (at(col, row + 1) * (1 - fx) + at(col + 1, row + 1) * fx) * fy;
 }
 
+/** Altitude sur la surface réellement dessinée : chaque maille est coupée en deux triangles (voir `terrainGeometry`). */
+export function surfaceHeightAt({ cols, rows, heights }: Relief, u: number, v: number): number {
+  const x = clamp(u) * (cols - 1);
+  const y = clamp(v) * (rows - 1);
+  const col = Math.min(cols - 2, Math.floor(x));
+  const row = Math.min(rows - 2, Math.floor(y));
+  const fx = x - col;
+  const fy = y - row;
+  const i = row * cols + col;
+  const [nw, ne, sw, se] = [heights[i], heights[i + 1], heights[i + cols], heights[i + cols + 1]];
+  return fx + fy <= 1 ? nw + (ne - nw) * fx + (sw - nw) * fy : se + (sw - se) * (1 - fx) + (ne - se) * (1 - fy);
+}
+
 /** Premier point du terrain traversé par un rayon (coordonnées de la scène), ou rien : sert à la souris. */
 export function groundHit(relief: Relief, origin: [number, number, number], direction: [number, number, number], exaggeration: number): [number, number, number] | null {
   const norm = Math.hypot(...direction) || 1;

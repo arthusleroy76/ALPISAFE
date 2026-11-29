@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import data from "@/design/relief-ecrins.json";
 import { decodeRelief, encodeHeights, groundHit, heightAt, toWorld, type ReliefData } from "@/domain/home/relief";
-import { drapedRoute, sampleSpline, THREAD_CONTROLS } from "@/domain/home/route";
 
 const meta = { bounds: [6, 45, 6.1, 45.1] as ReliefData["bounds"], place: "essai", source: "essai", generated: "2026-11-29" };
 
@@ -77,31 +76,5 @@ describe("relief cuit des Écrins", () => {
   });
   it("cite sa source", () => {
     expect((data as ReliefData).source).toMatch(/Mapterhorn/);
-  });
-});
-
-describe("tracé du fil sur le relief", () => {
-  const relief = decodeRelief(data as ReliefData);
-  it("la courbe passe par ses points de contrôle, sans saut", () => {
-    const samples = sampleSpline([[0.1, 0.1], [0.5, 0.2], [0.6, 0.8], [0.9, 0.9]], 200);
-    expect(samples).toHaveLength(200);
-    expect(samples[0]).toEqual([0.1, 0.1]);
-    expect(samples.at(-1)![0]).toBeCloseTo(0.9, 5);
-    for (let i = 1; i < samples.length; i += 1) {
-      expect(Math.hypot(samples[i][0] - samples[i - 1][0], samples[i][1] - samples[i - 1][1])).toBeLessThan(0.03);
-    }
-  });
-  it("va de la Barre des Écrins à la Meije sans jamais passer sous le terrain", () => {
-    const route = drapedRoute(relief, THREAD_CONTROLS, 400, 0.04, 1);
-    expect(route).toHaveLength(400);
-    expect(route[0].elevation).toBeGreaterThan(3900);
-    expect(route.at(-1)!.elevation).toBeGreaterThan(3500);
-    for (const point of route) {
-      expect(point.position[1]).toBeGreaterThanOrEqual((point.elevation - relief.min) / 1000);
-      for (const value of [point.u, point.v]) {
-        expect(value).toBeGreaterThan(0.02);
-        expect(value).toBeLessThan(0.98);
-      }
-    }
   });
 });
