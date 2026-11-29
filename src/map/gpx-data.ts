@@ -1,0 +1,33 @@
+import type { TrackSegment, Waypoint } from "@/domain/gpx/types";
+
+const point = (lon: number, lat: number, properties: Record<string, string>): GeoJSON.Feature => ({
+  type: "Feature", properties, geometry: { type: "Point", coordinates: [lon, lat] },
+});
+
+export const emptyCollection = (): GeoJSON.FeatureCollection => ({ type: "FeatureCollection", features: [] });
+
+/** Un trait par segment : une coupure dans le fichier reste une coupure sur la carte. */
+export function trackLines(segments: TrackSegment[]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: segments.map((segment) => ({
+      type: "Feature",
+      properties: { source: segment.source },
+      geometry: { type: "LineString", coordinates: segment.points.map((p) => [p.lon, p.lat]) },
+    })),
+  };
+}
+
+export function trackMarks(segments: TrackSegment[], waypoints: Waypoint[]): GeoJSON.FeatureCollection {
+  const features: GeoJSON.Feature[] = [];
+  const first = segments[0]?.points[0];
+  const last = segments.at(-1)?.points.at(-1);
+  if (first) features.push(point(first.lon, first.lat, { kind: "start", label: "D" }));
+  if (last) features.push(point(last.lon, last.lat, { kind: "end", label: "A" }));
+  for (const w of waypoints) features.push(point(w.lon, w.lat, { kind: "waypoint", label: w.name ?? "" }));
+  return { type: "FeatureCollection", features };
+}
+
+export function cursorData(position: { lon: number; lat: number } | null): GeoJSON.FeatureCollection {
+  return { type: "FeatureCollection", features: position ? [point(position.lon, position.lat, {})] : [] };
+}

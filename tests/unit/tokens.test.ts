@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { contrastRatio } from "@/design/contrast";
+import { ACTIVE_DIRECTION, directions, themeCss } from "@/design/tokens";
+
+const themes = directions.flatMap((d) => (["light", "dark"] as const).map((mode) => [`${d.id} ${mode}`, d[mode]] as const));
+
+describe("contrastRatio", () => {
+  it("mesure le contraste WCAG entre deux couleurs", () => {
+    expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 1);
+    expect(contrastRatio("#ffffff", "#ffffff")).toBeCloseTo(1, 5);
+  });
+});
+
+describe("directions visuelles", () => {
+  it("en propose trois, dont une active", () => {
+    expect(directions).toHaveLength(3);
+    expect(directions.map((d) => d.id)).toContain(ACTIVE_DIRECTION);
+  });
+
+  it.each(themes)("%s : texte lisible en plein soleil", (_name, p) => {
+    for (const background of [p.bg, p.surface]) expect(contrastRatio(p.ink, background)).toBeGreaterThanOrEqual(7);
+    for (const background of [p.bg, p.surface, p.surfaceAlt]) {
+      for (const color of [p.inkMuted, p.accent, p.info, p.warn, p.danger]) expect(contrastRatio(color, background)).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(contrastRatio(p.accentInk, p.accent)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(p.ink, p.accentSoft)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(themes)("%s : la trace et les noms ressortent sur la carte", (_name, p) => {
+    for (const ground of [p.map.land, p.map.wood, p.map.rock, p.map.glacier, p.map.water]) {
+      expect(contrastRatio(p.trace, ground)).toBeGreaterThanOrEqual(3);
+    }
+    expect(contrastRatio(p.map.label, p.map.labelHalo)).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(p.trace, p.traceCasing)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("génère les variables CSS claires, sombres et forcées", () => {
+    const css = themeCss(ACTIVE_DIRECTION);
+    expect(css).toContain("--as-bg:");
+    expect(css).toContain("prefers-color-scheme: dark");
+    expect(css).toContain('[data-theme="dark"]');
+  });
+});

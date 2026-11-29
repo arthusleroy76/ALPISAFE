@@ -1,0 +1,88 @@
+import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
+import { describe, expect, it } from "vitest";
+import { getDirection } from "@/design/tokens";
+import type { TrackSegment } from "@/domain/gpx/types";
+import { buildStyle, DEFAULT_LAYERS, type StyleInput } from "@/map/style";
+import { createProviders } from "@/providers";
+
+const segments: TrackSegment[] = [
+  { source: "track", name: null, points: [{ lat: 45, lon: 6, ele: 1, time: null }, { lat: 45.01, lon: 6.01, ele: 2, time: null }] },
+  { source: "route", name: null, points: [{ lat: 45.2, lon: 6.2, ele: null, time: null }, { lat: 45.21, lon: 6.21, ele: null, time: null }] },
+];
+
+const input = (over: Partial<StyleInput> = {}): StyleInput => ({
+  palette: getDirection("releve").light,
+  providers: createProviders({}),
+  basemap: "topo-alpes",
+  terrain: false,
+  layers: DEFAULT_LAYERS,
+  contourTiles: "contours://{z}/{x}/{y}",
+  demTiles: "dem://{z}/{x}/{y}",
+  segments: [],
+  waypoints: [],
+  ...over,
+});
+
+type Layer = ReturnType<typeof buildStyle>["layers"][number];
+const meta = (l: Layer) => (l.metadata ?? {}) as { basemap?: string; group?: string };
+const visible = (l: Layer) => (l.layout as { visibility?: string } | undefined)?.visibility !== "none";
+const layer = (style: ReturnType<typeof buildStyle>, id: string) => style.layers.find((l) => l.id === id)!;
+
+describe("buildStyle", () => {
+  it.each([
+    ["Topo Alpes en 2D", input()],
+    ["Topo Alpes en 3D avec une trace", input({ terrain: true, segments })],
+    ["IGN en 3D", input({ basemap: "ign", terrain: true, segments })],
+    ["sans relief", input({ demTiles: null, contourTiles: null, terrain: true })],
+    ["thème sombre d'une autre direction", input({ palette: getDirection("cairn").dark })],
+  ])("produit un style valide : %s", (_name, value) => {
+    expect(validateStyleMin(buildStyle(value)).map((e) => e.message)).toEqual([]);
+  });
+
+  it("n'affiche que le fond IGN quand il est actif", () => {
+    const style = buildStyle(input({ basemap: "ign" }));
+    expect(visible(layer(style, "ign"))).toBe(true);
+    expect(style.layers.filter((l) => meta(l).basemap === "topo-alpes" && visible(l))).toEqual([]);
+  });
+
+  it("masque l'IGN et respecte les couches choisies sur Topo Alpes", () => {
+    const style = buildStyle(input({ layers: { ...DEFAULT_LAYERS, peaks: false } }));
+    expect(visible(layer(style, "ign"))).toBe(false);
+    expect(style.layers.filter((l) => meta(l).group === "peaks").every((l) => !visible(l))).toBe(true);
+    expect(style.layers.filter((l) => meta(l).group === "paths").every(visible)).toBe(true);
+  });
+
+  it("drape la carte sur un relief réel, sans exagération, seulement en 3D", () => {
+    expect(buildStyle(input({ terrain: true })).terrain).toEqual({ source: "terrain-dem", exaggeration: 1 });
+    expect(buildStyle(input({ terrain: false })).terrain).toBeUndefined();
+  });
+
+  it("retire relief, ombrage et courbes quand le modèle de terrain n'est pas configuré", () => {
+    const style = buildStyle(input({ demTiles: null, contourTiles: null, terrain: true }));
+    expect(style.terrain).toBeUndefined();
+    expect(Object.keys(style.sources)).not.toContain("terrain-dem");
+    expect(style.layers.map((l) => l.id)).not.toContain("hillshade");
+    expect(style.layers.map((l) => l.id).filter((id) => id.startsWith("contour"))).toEqual([]);
+  });
+
+  it("dessine un trait par segment, sans raccorder les coupures", () => {
+    const data = (buildStyle(input({ segments })).sources["gpx-track"] as { data: GeoJSON.FeatureCollection }).data;
+    expect(data.features).toHaveLength(2);
+    expect(data.features.map((f) => f.properties?.source)).toEqual(["track", "route"]);
+    expect((data.features[0].geometry as GeoJSON.LineString).coordinates).toEqual([[6, 45], [6.01, 45.01]]);
+  });
+
+  it("marque le départ, l'arrivée et les points de passage", () => {
+    const style = buildStyle(input({ segments, waypoints: [{ lat: 45.1, lon: 6.1, ele: null, name: "Col" }] }));
+    const data = (style.sources["gpx-marks"] as { data: GeoJSON.FeatureCollection }).data;
+    expect(data.features.map((f) => [f.properties?.kind, f.properties?.label])).toEqual([["start", "D"], ["end", "A"], ["waypoint", "Col"]]);
+  });
+
+  it("garde la trace au-dessus des fonds et déclare les attributions", () => {
+    const style = buildStyle(input({ basemap: "ign", segments }));
+    const ids = style.layers.map((l) => l.id);
+    expect(ids.indexOf("gpx-line")).toBeGreaterThan(ids.indexOf("ign"));
+    expect((style.sources.ign as { attribution?: string }).attribution).toContain("IGN");
+    expect((style.sources["terrain-dem"] as { attribution?: string }).attribution).toContain("Mapterhorn");
+  });
+});

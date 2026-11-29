@@ -1,0 +1,164 @@
+/**
+ * Source unique des choix visuels. PROVISOIRE : trois directions en attente de validation
+ * (voir `docs/design-system.md`). Changer `ACTIVE_DIRECTION` suffit à rhabiller le site et la carte.
+ */
+export type MapColors = {
+  land: string; wood: string; scrub: string; rock: string; glacier: string; glacierLine: string; water: string; waterLine: string;
+  park: string; building: string; road: string; roadCasing: string; path: string; aerialway: string; boundary: string;
+  contour: string; contourStrong: string; label: string; labelHalo: string; shadow: string; highlight: string; sky: string; horizon: string;
+};
+
+export type Palette = {
+  bg: string; surface: string; surfaceAlt: string; ink: string; inkMuted: string; line: string;
+  accent: string; accentInk: string; accentSoft: string;
+  /** Couleurs réservées aux messages de vigilance, jamais aux traces. */
+  info: string; warn: string; danger: string;
+  /** Trace GPX : volontairement hors de l'échelle avalanche (vert, jaune, orange, rouge). */
+  trace: string; traceCasing: string;
+  map: MapColors;
+};
+
+export type DirectionId = "releve" | "membrane" | "cairn";
+
+export type Direction = {
+  id: DirectionId;
+  name: string;
+  summary: string;
+  fonts: { display: string; text: string; data: string };
+  radius: string;
+  headingTransform: "none" | "uppercase";
+  light: Palette;
+  dark: Palette;
+};
+
+export const ACTIVE_DIRECTION: DirectionId = "releve";
+
+const releve: Direction = {
+  id: "releve",
+  name: "Relevé",
+  summary: "Carnet de terrain : calcaire clair, sapin profond, chiffres en monospace.",
+  fonts: {
+    display: '"Archivo Variable", "Helvetica Neue", Arial, sans-serif',
+    text: '"Archivo Variable", "Helvetica Neue", Arial, sans-serif',
+    data: '"IBM Plex Mono", ui-monospace, Menlo, monospace',
+  },
+  radius: "6px",
+  headingTransform: "none",
+  light: {
+    bg: "#f2f1ec", surface: "#fbfbf8", surfaceAlt: "#e8e7df", ink: "#12171a", inkMuted: "#454f53", line: "#c6c5ba",
+    accent: "#12503a", accentInk: "#ffffff", accentSoft: "#d6e5db",
+    info: "#1b4a86", warn: "#7a4f00", danger: "#94161a",
+    trace: "#86176f", traceCasing: "#ffffff",
+    map: {
+      land: "#eeede6", wood: "#cddcc4", scrub: "#dde4ce", rock: "#d9d6cd", glacier: "#e6f2f7", glacierLine: "#7fb2cc", water: "#aed3e6", waterLine: "#4d93b8",
+      park: "#6f9c78", building: "#c9c3b6", road: "#ffffff", roadCasing: "#8f8a7d", path: "#4a3b2a", aerialway: "#3d4448", boundary: "#8a7f8f",
+      contour: "#b8a68c", contourStrong: "#8f7a5c", label: "#1b2023", labelHalo: "#fbfbf8", shadow: "#4a5560", highlight: "#ffffff", sky: "#bcd7ea", horizon: "#eef1ee",
+    },
+  },
+  dark: {
+    bg: "#0f1213", surface: "#171b1c", surfaceAlt: "#222829", ink: "#eef0ea", inkMuted: "#aab4b1", line: "#364041",
+    accent: "#82d4ab", accentInk: "#05251a", accentSoft: "#1d392d",
+    info: "#93bff2", warn: "#f1c266", danger: "#ffa59d",
+    trace: "#ff8fe6", traceCasing: "#12171a",
+    map: {
+      land: "#1b2021", wood: "#1c2a22", scrub: "#222b22", rock: "#2a2c2c", glacier: "#26383f", glacierLine: "#5b93ab", water: "#17384a", waterLine: "#3f7f9f",
+      park: "#4f7d5a", building: "#33383a", road: "#59625f", roadCasing: "#0f1213", path: "#d9c8a8", aerialway: "#c3cccf", boundary: "#8c7f96",
+      contour: "#4d4638", contourStrong: "#76694f", label: "#eef0ea", labelHalo: "#12171a", shadow: "#000000", highlight: "#5c6a70", sky: "#0b1622", horizon: "#1c2a33",
+    },
+  },
+};
+
+const membrane: Direction = {
+  id: "membrane",
+  name: "Membrane",
+  summary: "Équipement technique : graphite, bleu signal, titres condensés.",
+  fonts: {
+    display: '"Barlow Condensed", "Arial Narrow", sans-serif',
+    text: '"Barlow", "Helvetica Neue", Arial, sans-serif',
+    data: '"Barlow", "Helvetica Neue", Arial, sans-serif',
+  },
+  radius: "2px",
+  headingTransform: "uppercase",
+  light: {
+    bg: "#f3f4f6", surface: "#ffffff", surfaceAlt: "#e7eaee", ink: "#0b0d10", inkMuted: "#414750", line: "#c3c9d1",
+    accent: "#1c37bd", accentInk: "#ffffff", accentSoft: "#dce2fb",
+    info: "#17498c", warn: "#764b00", danger: "#93141c",
+    trace: "#a80c53", traceCasing: "#ffffff",
+    map: {
+      land: "#eef0f2", wood: "#d3dfd6", scrub: "#e0e6df", rock: "#d8dadd", glacier: "#e8f1fa", glacierLine: "#7ea6d0", water: "#b3d0ee", waterLine: "#4579b0",
+      park: "#6d927c", building: "#c6cad0", road: "#ffffff", roadCasing: "#80868f", path: "#23282f", aerialway: "#1c37bd", boundary: "#7d7a96",
+      contour: "#abb1ba", contourStrong: "#757d89", label: "#0b0d10", labelHalo: "#ffffff", shadow: "#3d4654", highlight: "#ffffff", sky: "#b9cfee", horizon: "#eef1f6",
+    },
+  },
+  dark: {
+    bg: "#090a0c", surface: "#121418", surfaceAlt: "#1d2026", ink: "#f4f5f7", inkMuted: "#a9b0bb", line: "#333945",
+    accent: "#a3b5ff", accentInk: "#0a1135", accentSoft: "#1b2553",
+    info: "#93bcf5", warn: "#f2c266", danger: "#ffa4a0",
+    trace: "#ff7fb2", traceCasing: "#0b0d10",
+    map: {
+      land: "#16181c", wood: "#18241f", scrub: "#1c2420", rock: "#25272c", glacier: "#202e42", glacierLine: "#5782b4", water: "#142c4a", waterLine: "#3a6ea8",
+      park: "#47705a", building: "#2f333a", road: "#555c68", roadCasing: "#090a0c", path: "#e2e6ec", aerialway: "#a3b5ff", boundary: "#827d9e",
+      contour: "#3a404a", contourStrong: "#5a6271", label: "#f4f5f7", labelHalo: "#0b0d10", shadow: "#000000", highlight: "#4e5870", sky: "#070d1c", horizon: "#16203a",
+    },
+  },
+};
+
+const cairn: Direction = {
+  id: "cairn",
+  name: "Cairn",
+  summary: "Carte papier : sable, encre brune, ardoise, caractères très lisibles.",
+  fonts: {
+    display: '"Bricolage Grotesque Variable", Georgia, sans-serif',
+    text: '"Atkinson Hyperlegible Next Variable", "Helvetica Neue", Arial, sans-serif',
+    data: '"Atkinson Hyperlegible Next Variable", "Helvetica Neue", Arial, sans-serif',
+  },
+  radius: "14px",
+  headingTransform: "none",
+  light: {
+    bg: "#eee6d8", surface: "#f8f3e9", surfaceAlt: "#e5dac7", ink: "#1e1a14", inkMuted: "#4f463a", line: "#c8bba4",
+    accent: "#27455a", accentInk: "#ffffff", accentSoft: "#d3dde4",
+    info: "#1e4a78", warn: "#6f4700", danger: "#8c1717",
+    trace: "#74228a", traceCasing: "#ffffff",
+    map: {
+      land: "#f0e8d8", wood: "#cfd6b2", scrub: "#e0dfc0", rock: "#ddd1bd", glacier: "#e4eff0", glacierLine: "#86afb6", water: "#b4d2d6", waterLine: "#4f8a95",
+      park: "#768a57", building: "#cbbba3", road: "#fffaf0", roadCasing: "#8f7d63", path: "#5a3d22", aerialway: "#453c30", boundary: "#8d7590",
+      contour: "#c0a37e", contourStrong: "#93744c", label: "#231e17", labelHalo: "#f8f3e9", shadow: "#5a4a36", highlight: "#fffdf6", sky: "#c4d8dc", horizon: "#f1ead9",
+    },
+  },
+  dark: {
+    bg: "#14110d", surface: "#1d1914", surfaceAlt: "#29231c", ink: "#f2ebdd", inkMuted: "#b8ac98", line: "#41392e",
+    accent: "#a9c8dc", accentInk: "#0e2230", accentSoft: "#213441",
+    info: "#9cc4ea", warn: "#efc471", danger: "#ffa89c",
+    trace: "#e59bf5", traceCasing: "#1e1a14",
+    map: {
+      land: "#1f1b15", wood: "#222819", scrub: "#28291c", rock: "#2f2a22", glacier: "#243336", glacierLine: "#548088", water: "#16343a", waterLine: "#3c737e",
+      park: "#5f7345", building: "#3a3228", road: "#675b48", roadCasing: "#14110d", path: "#e3caa4", aerialway: "#d3c8b4", boundary: "#8f7a94",
+      contour: "#55462f", contourStrong: "#80694a", label: "#f2ebdd", labelHalo: "#1e1a14", shadow: "#000000", highlight: "#6a604c", sky: "#0d1719", horizon: "#232a26",
+    },
+  },
+};
+
+export const directions: Direction[] = [releve, membrane, cairn];
+
+export const getDirection = (id: DirectionId): Direction => directions.find((d) => d.id === id) ?? releve;
+
+function paletteVars(p: Palette): string {
+  const entries: Array<[string, string]> = [
+    ["bg", p.bg], ["surface", p.surface], ["surface-alt", p.surfaceAlt], ["ink", p.ink], ["ink-muted", p.inkMuted], ["line", p.line],
+    ["accent", p.accent], ["accent-ink", p.accentInk], ["accent-soft", p.accentSoft], ["info", p.info], ["warn", p.warn], ["danger", p.danger],
+    ["trace", p.trace], ["trace-casing", p.traceCasing], ["map-land", p.map.land], ["map-contour", p.map.contour], ["map-contour-strong", p.map.contourStrong], ["map-glacier", p.map.glacier],
+  ];
+  return entries.map(([key, value]) => `--as-${key}:${value};`).join("");
+}
+
+/** Variables CSS d'une direction : thème clair par défaut, sombre selon le système ou forcé par `data-theme`. */
+export function themeCss(id: DirectionId, scope = ":root"): string {
+  const d = getDirection(id);
+  const shared = `--as-font-display:${d.fonts.display};--as-font-text:${d.fonts.text};--as-font-data:${d.fonts.data};--as-radius:${d.radius};--as-heading-transform:${d.headingTransform};`;
+  const root = scope === ":root";
+  return [
+    `${scope}{${shared}${paletteVars(d.light)}color-scheme:light}`,
+    `@media (prefers-color-scheme: dark){${root ? ':root:not([data-theme="light"])' : scope}{${paletteVars(d.dark)}color-scheme:dark}}`,
+    `${root ? ':root[data-theme="dark"]' : `[data-theme="dark"] ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}`,
+  ].join("\n");
+}
