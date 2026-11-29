@@ -1,0 +1,35 @@
+# Accueil 3D avec fil rouge (conception, 29/11/2026)
+
+Demande de la personne : « je veux que l'on face une interface d'accueil 3d avec une chaine de montagne interactive et plus on descend puis on suis une trace (fil rouge glow qui suit le fil de descente de la page) ».
+Cadre : `docs/reprise.md`. Approbation directe non demandée en amont (la session a été lancée avec ce cadre) : réglages à confirmer sur captures.
+
+## But
+Donner envie de lire la page jusqu'au bout et dire en un coup d'œil ce qu'AlpiSafe fait, sans jamais faire croire à un itinéraire vérifié.
+
+Non-buts : carte interactive sur l'accueil, itinéraire réel, effets qui détournent le défilement, photos.
+
+## Approches
+- **A (retenue) : scène 3D collante dans le héros, puis fil prolongé en SVG le long de la page.** Défilement natif, texte rendu côté serveur, WebGL utilisé seulement en haut de page.
+- B : toile 3D fixe derrière toute la page. Rendu permanent (batterie), lecture gênée, le fil SVG demandé disparaît.
+- C : séquence d'images ou vidéo calculée à l'avance. Pas de chaîne interactive, lourd en données mobiles.
+
+## Conception
+- **Héros** : la scène (`position: sticky`, hauteur de l'écran) reste en place pendant que titre, trois entrées, puis une réserve de « vol » défilent par-dessus. Progression p = position de défilement dans le héros, de 0 à 1.
+- **Relief** : grille 256 × 232 (secteur de la Barre des Écrins, ~105 m par point) cuite par `scripts/make-relief.mjs` depuis Mapterhorn (zoom 11), stockée en différences entières, chargée à la demande. Rendu stylisé comme la carte : teintes par altitude et pente, courbes de niveau tous les 100 m, ombrage, brume, bords fondus. Couleurs des directions visuelles (clair et sombre).
+- **Caméra** : deux positions clés (vue large, puis vue rapprochée vers le bas du fil), interpolées par p. Souris : léger parallaxe. Glisser horizontal (doigt ou souris) et boutons « Tourner » : rotation bornée, qui revient à zéro en fin de vol pour que le raccord du fil soit exact.
+- **Fil rouge** : tracé lissé, courbe choisie à la main sur le relief (illustration, pas un itinéraire), dessiné selon p, halo additif et tête lumineuse. À la fin du vol, un tracé SVG part du même point et serpente entre les sections ; sa tête suit la ligne de lecture (62 % de la hauteur d'écran). Sur téléphone, il longe la marge gauche.
+- **Sections** : explorer (disponible), préparer (en partie), partager (en préparation), acheter ou vendre (en préparation), puis les limites. Aucun faux bouton.
+- **Rouge** : token `thread`, réservé à l'accueil (`accueil.css`), jamais sur la carte ni les données.
+
+## Replis
+| Cas | Rendu |
+|---|---|
+| Sans JavaScript | Courbes de niveau SVG, fil fixe, tout le texte |
+| Sans WebGL 2, ou contexte perdu | Idem, `data-scene="fallback"` |
+| « Réduire les animations » | Scène 3D fixe (une image), fil complet, ni caméra mobile ni rotation |
+| Hors écran ou onglet masqué | Rendu en pause |
+
+Ratio de pixels plafonné à 2, rendu seulement quand quelque chose change, plus une pulsation lente de la tête.
+
+## Vérification
+Tests unitaires des fonctions pures (relief, caméra, progression, tracé), parcours Playwright (3D, mouvement réduit, sans WebGL, sans JavaScript, molette et doigt, fil qui progresse, pause, chargement à la demande, axe, mobile), puis navigateur intégré sur ordinateur et mobile.
