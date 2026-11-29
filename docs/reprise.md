@@ -2,6 +2,8 @@
 
 À lire en premier par la session suivante. Cahier des charges complet : « ALPISAFE, prompt maître » (fourni dans la première session ; les points utiles sont repris ici et dans `docs/`).
 
+Relais du 29/11 au soir (contexte d'environ 620 k) : travail committé, rien en cours. La session suivante **attend les retours de la personne** sur l'accueil de nuit avant de modifier quoi que ce soit. Quota hebdomadaire Claude à 96 % (remise à zéro le 30/11 vers 07:00 UTC) : aller au plus court.
+
 ## Demandes de la personne (à respecter)
 - Parler français. Ton « partenaires de cordée » (`docs/tone-of-voice.md`).
 - Enregistrer sur GitHub au fil de l'eau : dépôt **privé** `alpisafe`, branche `main`, push après chaque lot, **jamais** de force push, ni PR ni déploiement sans accord.
