@@ -33,14 +33,16 @@ import { LayersPanel } from "./LayersPanel";
 import { PlacesPanel } from "./PlacesPanel";
 import { SlopesKey } from "./SlopesLegend";
 import { usePlaceSearch } from "./usePlaceSearch";
+import { useWeather } from "./useWeather";
+import { WeatherPanel } from "./WeatherPanel";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
-type Tab = "trace" | "sortie" | "couches" | "lieux";
+type Tab = "trace" | "sortie" | "couches" | "lieux" | "meteo";
 type SheetSize = "peek" | "half" | "full";
-const TABS: Array<{ id: Tab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Sortie" }, { id: "couches", label: "Couches" }, { id: "lieux", label: "Lieux" }];
+const TABS: Array<{ id: Tab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Sortie" }, { id: "couches", label: "Couches" }, { id: "lieux", label: "Lieux" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Météo" }] : [])];
 const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
 const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
 const NO_WAYPOINTS: LoadedTrack["gpx"]["waypoints"] = [];
@@ -79,6 +81,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const [tab, setTab] = useState<Tab>("trace");
   const outing = useOuting();
   const places = usePlaceSearch();
+  const weather = useWeather();
   const [openError, setOpenError] = useState<string | null>(null);
   /** Points du tracé à la main en cours, ou `null` hors saisie. */
   const [draft, setDraft] = useState<DraftPoint[] | null>(null);
@@ -206,6 +209,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   };
   const pick = ({ lng, lat }: { lng: number; lat: number }) => {
     if (drawing) setDraft((now) => now && addDraftPoint(now, { lat, lon: lng }));
+    else if (tab === "meteo") weather.choose({ lat, lng });
   };
   const finishDrawing = () => {
     if (draft && draft.length > 1) loadGpx(draftToGpx(draft), DRAWN_FILE, false);
@@ -361,6 +365,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
               }}
             />
           )}
+          {tab === "meteo" && <WeatherPanel weather={weather} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />}
           {tab === "lieux" && (
             <PlacesPanel
               search={places} onPick={showPlace}
@@ -374,7 +379,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
       <div ref={mapArea} className="map-area">
         {hydrated && (
           <MapCanvas
-            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked}
+            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} weatherPoint={tab === "meteo" ? weather.point : null}
             onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onSlopesError={() => setSlopesFailed(true)} onTrackPoint={onTrackPoint}
             drawing={drawing} onPick={pick}
           />

@@ -196,6 +196,26 @@
 .places button:hover { border-color: var(--as-accent); background: var(--as-accent-soft); }
 .places strong { overflow-wrap: anywhere; }
 .places span { font-size: .78rem; color: var(--as-ink-muted); }
+/* Météo : cinq colonnes qui tiennent dans le panneau, sans défilement horizontal, sur téléphone aussi. */
+.forecast-facts { display: grid; gap: .3rem; font-size: .85rem; }
+.forecast-facts div { display: grid; grid-template-columns: 7rem 1fr; gap: .5rem; }
+.forecast-facts dt { color: var(--as-ink-muted); }
+.forecast-facts dd { margin: 0; overflow-wrap: anywhere; }
+.forecast { width: 100%; table-layout: fixed; border-collapse: collapse; font-family: var(--as-font-data); font-size: .78rem; }
+.forecast caption { text-align: left; font: 700 .9rem var(--as-font-text); padding-bottom: .35rem; }
+.forecast th, .forecast td { padding: .3rem .2rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--as-line); overflow-wrap: break-word; }
+.forecast thead th { font-size: .7rem; color: var(--as-ink-muted); }
+.forecast thead th:first-child { width: 14%; }
+.forecast thead th:nth-child(2) { width: 23%; }
+.forecast thead th:nth-child(3) { width: 27%; }
+.forecast small { display: block; font-size: .7rem; color: var(--as-ink-muted); }
+/* Un nombre ne se sépare pas de son unité. */
+.forecast small span { white-space: nowrap; }
+.forecast-models { display: grid; gap: .5rem; list-style: none; padding: 0; font-size: .82rem; }
+.forecast-models li { display: grid; border-top: 1px solid var(--as-line); padding-top: .4rem; }
+.forecast-models span { color: var(--as-ink-muted); }
+.stack h3 { font-size: .9rem; font-weight: 700; }
+
 /* Repère d'un lieu cherché : le nom au-dessus d'un losange, jamais la couleur seule. */
 .place-marker { display: grid; justify-items: center; padding-bottom: 9px; }
 .place-marker span { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .15rem .55rem; border: 2px solid var(--as-ink); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font-size: .8rem; font-weight: 700; }
@@ -256,6 +276,8 @@
   .sheet-handle button:disabled { opacity: .3; }
   .sheet-handle span { width: 2.5rem; height: 4px; border-radius: 2px; background: var(--as-line); }
   .tabs { position: sticky; top: 44px; z-index: 3; background: var(--as-surface); }
+  /* Cinq onglets sur une ligne, chacun assez large pour le doigt. */
+  .tabs button { flex: 1 0 auto; min-width: 44px; padding: 0 .3rem; }
   .explorer[data-sheet="peek"] .panel-intro { display: none; }
   .panel-intro { padding-block: .25rem .5rem; }
   .panel-intro h1 { font-size: 1.05rem; }

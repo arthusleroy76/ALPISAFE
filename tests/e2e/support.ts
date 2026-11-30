@@ -9,7 +9,28 @@ const ignTile = readFileSync(fixture("network/tuile-ign.png"));
 /** Même longueur que la mention réelle du fournisseur : les sources doivent tenir sur un petit écran. */
 const OPENFREEMAP_CREDIT = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy">; unexpected: string[] };
+/**
+ * Prévision inventée, à la forme d'Open-Meteo : 168 heures à partir de trois heures avant maintenant, valeurs
+ * constantes. L'isotherme 0 °C s'arrête après 30 heures, pour vérifier qu'un vide reste un vide.
+ */
+function forecastBody() {
+  const start = Math.floor(Date.now() / 3_600_000) * 3600 - 3 * 3600;
+  const time = Array.from({ length: 168 }, (_, i) => start + i * 3600);
+  const column = (value: number, until = 168) => time.map((_, i) => (i < until ? value : null));
+  return {
+    latitude: 45.0014, longitude: 6.2978, elevation: 3135, timezone: "Europe/Paris",
+    hourly_units: {
+      time: "unixtime", temperature_2m: "°C", wind_speed_10m: "km/h", wind_gusts_10m: "km/h", wind_direction_10m: "°",
+      precipitation: "mm", snowfall: "cm", cloud_cover: "%", freezing_level_height: "m", weather_code: "wmo code",
+    },
+    hourly: {
+      time, temperature_2m: column(-5.4), wind_speed_10m: column(15.2), wind_gusts_10m: column(41.8), wind_direction_10m: column(315),
+      precipitation: column(0.4), snowfall: column(0.28), cloud_cover: column(80), freezing_level_height: column(2730, 30), weather_code: column(73),
+    },
+  };
+}
+
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -44,6 +65,15 @@ export const test = base.extend<{ network: Network }>({
           if (network.down.has("search-busy")) return route.fulfill({ headers, status: 429, json: {} });
           const found = url.searchParams.get("q")?.startsWith("rien") ? [] : geocoding ? IGN_PLACES : OSM_PLACES;
           return route.fulfill({ headers, json: { type: "FeatureCollection", features: found } });
+        }
+        if (url.hostname === "api.open-meteo.com") {
+          if (network.down.has("weather")) return route.abort();
+          if (network.down.has("weather-busy")) return route.fulfill({ headers, status: 429, json: { error: true, reason: "Fictif" } });
+          if (url.pathname.endsWith("/meta.json")) {
+            const run = Math.floor(Date.now() / 3_600_000) * 3600 - 3 * 3600;
+            return route.fulfill({ headers, json: { last_run_initialisation_time: run, last_run_availability_time: run + 5400 } });
+          }
+          return route.fulfill({ headers, json: forecastBody() });
         }
         if (url.hostname === "data.geopf.fr" && url.searchParams.get("LAYER")?.includes("SLOPES")) {
           return network.down.has("slopes") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });

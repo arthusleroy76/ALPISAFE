@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
+import { providers } from "@/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -23,7 +24,11 @@ export default function SafetyPage() {
           <li>Aucun itinéraire n’est vérifié, noté ou certifié.</li>
           <li>L’horaire de l’onglet Sortie est une estimation tirée d’une règle de marche : il ignore les conditions et la technique. L’absence d’alerte ne veut rien dire.</li>
           <li>La 3D et le profil viennent de modèles et de fichiers : ils peuvent être faux, surtout dans le raide.</li>
-          <li>Aucune information de météo, de neige ou d’avalanche n’est fournie pour l’instant. Consulte les services officiels du pays concerné.</li>
+          {providers.weather.enabled ? (
+            <li>La météo se limite à la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Aucune information de neige ou d’avalanche n’est fournie : lis le bulletin d’avalanche et les services officiels du pays concerné.</li>
+          ) : (
+            <li>La météo n’est pas disponible sur cette installation, et aucune information de neige ou d’avalanche n’est fournie : lis le bulletin d’avalanche et les services officiels du pays concerné.</li>
+          )}
           <li>AlpiSafe n’est ni un SOS, ni un système de localisation, ni un détecteur de victimes. En cas d’urgence en Europe, appelle le 112.</li>
         </ul>
         <h2>Ta trace GPX</h2>

@@ -166,3 +166,27 @@ test("sur téléphone, la clé des pentes tient sur la carte sans recouvrir les 
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test("sur téléphone, choisir un point au doigt et lire la prévision sans défilement horizontal", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await openMap(page);
+  await page.getByRole("tab", { name: "Météo" }).tap();
+  const { x, y } = await visibleCenter(page);
+  await page.touchscreen.tap(x, y);
+  await expect(page.getByTestId("weather-point")).toBeVisible();
+  await page.getByRole("button", { name: "Demander la prévision" }).tap();
+  const table = page.getByRole("table", { name: /Prévision heure par heure/ });
+  await expect(table).toBeVisible();
+  const fits = await page.evaluate(() => {
+    const panel = document.querySelector(".panel")!;
+    const table = panel.querySelector(".forecast")!;
+    return { page: document.documentElement.scrollWidth - window.innerWidth, panel: panel.scrollWidth - panel.clientWidth, table: table.getBoundingClientRect().right - panel.getBoundingClientRect().right };
+  });
+  expect(fits.page).toBeLessThanOrEqual(0);
+  expect(fits.panel).toBeLessThanOrEqual(0);
+  expect(fits.table).toBeLessThanOrEqual(0);
+  for (const tab of await page.locator(".tabs button").all()) {
+    const size = (await tab.boundingBox())!;
+    expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
+  }
+});

@@ -8,6 +8,8 @@ export type Providers = {
   ign: { enabled: boolean; tiles: string; maxzoom: number; bounds: [number, number, number, number]; attribution: string };
   /** Pentes de 30° et plus, en transparence par-dessus l'un ou l'autre fond. France seulement. */
   slopes: Providers["ign"];
+  /** Prévision météo d'un point : ses coordonnées sont envoyées, seulement à la demande. */
+  weather: { enabled: boolean; url: string };
   /** Recherche de lieux : le texte tapé est envoyé au service choisi, seulement à la demande. */
   search: Record<"ign" | "osm", { enabled: boolean; url: string }>;
 };
@@ -16,6 +18,8 @@ const DEFAULT_OPENFREEMAP = "https://tiles.openfreemap.org";
 const DEFAULT_TERRAIN = "https://tiles.mapterhorn.com/{z}/{x}/{y}.webp";
 const DEFAULT_IGN_SEARCH = "https://data.geopf.fr/geocodage";
 const DEFAULT_PHOTON = "https://photon.komoot.io";
+/** Offre gratuite, réservée au non commercial : l'offre payante a un autre hôte et une clé, qui exigera un serveur. */
+const DEFAULT_OPEN_METEO = "https://api.open-meteo.com";
 
 const service = (value: string) => ({ enabled: value !== "off", url: value.replace(/\/+$/, "") });
 
@@ -55,6 +59,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
       // Courte, pour que les sources tiennent en deux lignes sur téléphone ; le détail est sur la page Sources.
       attribution: `Pentes : ${IGN_LINK("© IGN")}`,
     },
+    weather: service(env.NEXT_PUBLIC_OPEN_METEO_URL || DEFAULT_OPEN_METEO),
     search: {
       ign: service(env.NEXT_PUBLIC_IGN_SEARCH_URL || DEFAULT_IGN_SEARCH),
       osm: service(env.NEXT_PUBLIC_PHOTON_URL || DEFAULT_PHOTON),
@@ -71,4 +76,5 @@ export const providers = createProviders({
   NEXT_PUBLIC_IGN_SLOPES_ENABLED: process.env.NEXT_PUBLIC_IGN_SLOPES_ENABLED,
   NEXT_PUBLIC_IGN_SEARCH_URL: process.env.NEXT_PUBLIC_IGN_SEARCH_URL,
   NEXT_PUBLIC_PHOTON_URL: process.env.NEXT_PUBLIC_PHOTON_URL,
+  NEXT_PUBLIC_OPEN_METEO_URL: process.env.NEXT_PUBLIC_OPEN_METEO_URL,
 });

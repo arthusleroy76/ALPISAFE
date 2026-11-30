@@ -7,7 +7,7 @@ import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 export const metadata: Metadata = pageMetadata({
   path: "/fr/sources",
   title: "Sources et données de la carte",
-  description: "D’où viennent le fond IGN, la carte des pentes, Topo Alpes et le relief 3D d’AlpiSafe, sous quelles licences, et ce qui n’est pas encore branché.",
+  description: "D’où viennent les fonds, les pentes, le relief 3D et la météo d’AlpiSafe, sous quelles licences, et ce qui n’est pas encore branché.",
 });
 
 const SOURCES = [
@@ -16,6 +16,7 @@ const SOURCES = [
   { name: "OpenStreetMap via OpenFreeMap", use: "Fond « Topo Alpes » : chemins, sommets, crêtes, glaciers, refuges, abris, points d’eau, transports", provider: "Contributeurs OpenStreetMap, schéma OpenMapTiles", licence: "ODbL pour les données OpenStreetMap", href: "https://www.openstreetmap.org/copyright" },
   { name: "Géocodage de la Géoplateforme", use: "Recherche de lieux, départements alpins français", provider: "IGN (points d’intérêt de la BD TOPO®)", licence: "Licence Ouverte 2.0, 50 requêtes par seconde et par adresse", href: "https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/" },
   { name: "Photon", use: "Recherche de lieux dans tout l’arc alpin", provider: "komoot, données des contributeurs OpenStreetMap", licence: "Données ODbL ; service gratuit à usage raisonnable, sans garantie", href: "https://photon.komoot.io" },
+  { name: "Open-Meteo", use: "Prévision heure par heure d’un point, à la demande : température, vent, rafales, précipitations, neige, nuages, isotherme 0 °C", provider: "Open-Meteo (Suisse), modèles ICON du Deutscher Wetterdienst", licence: "CC BY 4.0 ; offre gratuite réservée à un usage non commercial", href: "https://open-meteo.com/" },
   { name: "Mapterhorn", use: "Relief 3D, ombrage, courbes de niveau, relief illustré de l’accueil", provider: "Modèles de terrain publics (Copernicus et services nationaux)", licence: "Licences des sources d’origine", href: "https://mapterhorn.com/attribution" },
 ];
 
@@ -51,16 +52,19 @@ export default function SourcesPage() {
         </ul>
         <h2>Ce qui part quand tu cherches un lieu</h2>
         <p>Rien ne part pendant que tu tapes. Au lancement de la recherche, le texte tapé est envoyé au seul service choisi, l’IGN ou Photon, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas tes recherches.</p>
+        <h2>Ce qui part quand tu demandes la météo</h2>
+        <p>Poser un point n’envoie rien. À la demande de la prévision, ses coordonnées (arrondies à une dizaine de mètres) partent chez Open-Meteo, avec l’adresse de connexion comme toute requête web. Selon ses <a href="https://open-meteo.com/en/terms" rel="noopener">conditions</a> (lues le 30 novembre 2026), les journaux de son service gratuit peuvent contenir les coordonnées et l’adresse IP, et sont effacés après 90 jours. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas le point.</p>
         <h2>Ce que ces données ne garantissent pas</h2>
         <ul>
           <li>Un sentier dessiné n’est pas forcément praticable, ouvert ou entretenu.</li>
           <li>Un lieu trouvé par la recherche n’est ni un itinéraire ni un accès vérifié, et un lieu absent des résultats peut exister.</li>
           <li>La finesse du relief change d’un pays à l’autre. Il ne dit rien de l’état de la neige ou d’un passage.</li>
           <li>Une pente n’est ni l’état de la neige ni un danger d’avalanche. La carte des pentes ignore les corniches et les petites ruptures, et une zone sans couleur n’est pas sans risque.</li>
+          <li>Une prévision est un calcul sur une maille de quelques kilomètres, fourni sans garantie : ce n’est ni une mesure, ni le temps qu’il fera sur une arête, ni un feu vert.</li>
           <li>Les glaciers affichés peuvent dater de plusieurs années et surestimer ou sous-estimer leur étendue actuelle.</li>
         </ul>
         <h2>Pas encore branché</h2>
-        <p>Orientations des versants, pentes hors de France, météo, bulletins d’avalanche, neige, webcams, refuges détaillés, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
+        <p>Orientations des versants, pentes hors de France, mesures de stations, cartes météo animées, radar, bulletins d’avalanche, neige, webcams, refuges détaillés, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
       </article>
       <SiteFooter />
     </>

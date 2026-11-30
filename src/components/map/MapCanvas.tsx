@@ -34,6 +34,8 @@ type Props = {
   cursor: { lon: number; lat: number } | null;
   /** Lieu choisi dans la recherche, signalé par un repère. */
   place: { lng: number; lat: number; name: string } | null;
+  /** Point choisi pour la prévision météo. */
+  weatherPoint: { lng: number; lat: number } | null;
   onApi: (api: MapApi | null) => void;
   onStatus: (status: MapStatus) => void;
   onView: (view: MapView) => void;
@@ -74,7 +76,7 @@ function fullStyle(input: Props["styleInput"]) {
   return buildStyle({ ...input, ...urls });
 }
 
-/** Repère d'un lieu cherché : une forme distincte des traces, avec son nom écrit. */
+/** Repère d'un lieu cherché ou du point météo : une forme distincte des traces, avec son nom écrit. */
 function placeMarker(name: string) {
   const element = document.createElement("div");
   element.className = "place-marker";
@@ -103,7 +105,7 @@ export default function MapCanvas(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const loaded = useRef(false);
-  const { styleInput, rotation, cursor, place, drawing } = props;
+  const { styleInput, rotation, cursor, place, weatherPoint, drawing } = props;
 
   const onLoad = useEffectEvent((instance: MapLibreMap) => {
     instance.setStyle(fullStyle(styleInput), { diff: true });
@@ -221,6 +223,12 @@ export default function MapCanvas(props: Props) {
     const marker = new Marker({ element: placeMarker(place.name), anchor: "bottom" }).setLngLat([place.lng, place.lat]).addTo(map.current);
     return () => void marker.remove();
   }, [place]);
+
+  useEffect(() => {
+    if (!map.current || !weatherPoint) return;
+    const marker = new Marker({ element: placeMarker("Point météo"), anchor: "bottom" }).setLngLat([weatherPoint.lng, weatherPoint.lat]).addTo(map.current);
+    return () => void marker.remove();
+  }, [weatherPoint]);
 
   // Après le style (qui remet la source à vide), on repose le curseur.
   useEffect(() => {

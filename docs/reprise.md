@@ -1,6 +1,6 @@
-# Note de reprise (30 novembre 2026, 20 h 35)
+# Note de reprise (1er décembre 2026, après le premier lot météo)
 
-**Fait : la couche IGN des pentes** (accord du 30/11, « Oui, ajoute-la »). **À faire maintenant : le premier lot météo (début du sprint 3).**
+**Fait : le premier lot météo** (début du sprint 3). **À faire maintenant** : demande de la personne, mot pour mot, reçue pendant la fin de ce lot : « fait en sorte d'avoir les onglets important en haut genre meteo market place etc et continu la base du prompt dans un nouvel onglet et ferme les autres inutiles ». Rien n'en a été commencé dans ce lot ; la session « onglets-suite » le reprend. Puis, mot pour mot, le 1er/12 : « continue sans que je te demande » et « mais continu le prompt de base » : enchaîner les lots dans l'ordre de `reste-a-faire.md` sans attendre de relance (envoi, déploiement, achat et autres actions sensibles restent soumis à accord).
 
 **Décision Open-Meteo (30/11/2026), à ne pas redemander** : « Oui, gratuit privé », en réponse à « Open-Meteo : gratuit tant que le prototype reste privé ? ». Sens annoncé : offre gratuite pour le prototype privé, sans publicité ni abonnement, puis offre payante avant toute ouverture publique. Cela n’autorise ni déploiement, ni achat, ni envoi sur GitHub.
 
@@ -56,12 +56,19 @@ Conception : `superpowers/specs/2026-11-30-carte-a-meme-la-page-et-preparation-d
 « Pentes de plus de 30° (IGN) » dans l’onglet « Couches », éteinte par défaut, sur les deux fonds, dès le zoom 10,5, France seulement. Clé écrite sur la carte, légende et limites dans l’onglet, messages hors de France, en vue large et en cas d’images en échec (à part de la santé du fond IGN). Code et constats : `etude-pentes-orientations.md`, `sources-et-licences.md`. **Licence** : aucune fiche propre à la couche ; usage fondé sur la clause des CGU (Licence Ouverte par défaut), à faire confirmer par l’IGN avant ouverture publique.
 Pièges : les tuiles en 404 sont silencieuses dans MapLibre (il montre la tuile parente) ; la mention des sources doit rester courte, sinon elle recouvre l’échelle sur téléphone ; la simulation des tests porte maintenant la mention OpenFreeMap à sa longueur réelle ; changer la hauteur du panneau pendant un vol de la carte l’arrête en route.
 
+## Météo d'un point (faite dans la nuit du 30/11 au 1er/12)
+Onglet « Météo » : toucher la carte (ou « Prendre le centre de la carte »), puis « Demander la prévision ». Rien ne part avant ce bouton ; l'écran dit que les coordonnées partent chez Open-Meteo. Tableau heure par heure sur 7 jours (temps, nuages, température, isotherme 0 °C, vent, rafales, précipitations, neige), altitude retenue, période, heure de la demande, heures de calcul des quatre modèles ICON, attribution CC BY 4.0. Prévision signalée après 3 h ; panne et quota dits ; « n. f. » pour une valeur non fournie. Rien n'est gardé après la page. Variable `NEXT_PUBLIC_OPEN_METEO_URL`, « off » retire l'onglet.
+Code : `src/domain/weather/forecast.ts`, `src/lib/weather.ts`, `useWeather`, `WeatherPanel`. Lectures à la source : `sources-et-licences.md`.
+Pièges : Open-Meteo est passé aux grilles ICON natives le 30/11, les fiches `meta.json` des anciens noms sont figées ; Next.js garde une alerte vide (`next-route-announcer`), limiter `getByRole("alert")` au panneau.
+Pas fait : météo aux heures de passage d'une trace, cartes animées, radar, comparaison de modèles, visibilité (retirée par le fournisseur), limite pluie/neige, vent en altitude.
+
 ## Plan principal et plan B (fait le 30/11 au soir)
 « En faire le plan principal » (`src/domain/outing/swap.ts`) : chaque trace garde ses points de passage et son demi-tour.
 
 ## État
-CI n°13 (`b7fb701`, jusqu’aux couches) vue **verte** le 30/11 (10 min 49 s). `88dda76`, `3abe523` et la suite sont à pousser : leur CI reste à lire.
-Vérifié le 30/11/2026 sur le lot des pentes : `npm run check` (327 tests unitaires) et 97 parcours Playwright en local, aussi avec `CI=1`. Vu sur le build dans le navigateur intégré, avec les vraies tuiles : Topo Alpes et Plan IGN, 2D et 3D avec une trace, clair et sombre, hors de France, format téléphone.
+La personne a poussé jusqu’à `4d5d952` dans la nuit du 30/11 (`origin/main` constaté) ; CI n°14 vue **en cours** à 00 h 09 le 1er/12 : résultat à lire. Le commit de la météo est **à pousser après la fin de la CI n°14** (un nouvel envoi l’annulerait). Dernière CI vue verte : n°13 (`b7fb701`).
+Vérifié sur le lot météo : `npm run check` (350 tests unitaires) et 105 parcours Playwright en local, aussi avec `CI=1`. Vu sur le build (port 3201) avec le vrai service : prévision réelle sur ordinateur, rien d’envoyé avant le bouton (une demande de prévision et quatre `meta.json`), format téléphone en thème sombre sans débordement, pages Sources et Sécurité, aucune erreur en console.
+Vérifié le 30/11/2026 sur le lot des pentes : vu sur le build dans le navigateur intégré, avec les vraies tuiles : Topo Alpes et Plan IGN, 2D et 3D avec une trace, clair et sombre, hors de France, format téléphone.
 Pas vérifié : appareils physiques, Safari et Firefox, partage natif sur un vrai appareil (simulé dans un parcours), impression de la fiche, Lighthouse.
 Pièges rencontrés plus tôt : « Aucune sortie enregistrée sur cet appareil » contient la phrase de confirmation (attendre le rôle `status` avant de recharger) ; un marqueur MapLibre en `pointer-events: none` passe pour recouvert dans les tests ; relancer l’aperçu après un `npm run build` ou des parcours (le serveur ne suit plus les fichiers) ; sur la CI, `synthesizeScrollGesture` se réduit à un appui (balayage envoyé pas à pas) ; attendre que la caméra soit posée avant d’appuyer sur la carte dans un test ; un élément `sr-only` dans une zone qui défile exige `position: relative` sur elle ; viser une liste par son rôle `combobox` quand un groupe porte un nom voisin ; les fixtures GPX ont des points très espacés, donc des valeurs « à vérifier ».
 

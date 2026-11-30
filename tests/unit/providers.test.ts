@@ -35,6 +35,11 @@ describe("createProviders", () => {
     expect(cut.ign.enabled).toBe(true);
     expect(createProviders({ NEXT_PUBLIC_IGN_ENABLED: "false" }).slopes.enabled).toBe(true);
   });
+  it("demande la météo à l'offre gratuite d'Open-Meteo, coupable ou remplaçable", () => {
+    expect(createProviders({}).weather).toEqual({ enabled: true, url: "https://api.open-meteo.com" });
+    expect(createProviders({ NEXT_PUBLIC_OPEN_METEO_URL: "off" }).weather.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_OPEN_METEO_URL: "https://meteo.exemple.test/" }).weather).toEqual({ enabled: true, url: "https://meteo.exemple.test" });
+  });
   it("permet de couper l'IGN ou le relief, ou de changer de fournisseur", () => {
     const p = createProviders({ NEXT_PUBLIC_IGN_ENABLED: "false", NEXT_PUBLIC_TERRAIN_TILES: "off", NEXT_PUBLIC_OPENFREEMAP_URL: "https://tuiles.exemple.test/" });
     expect(p.ign.enabled).toBe(false);

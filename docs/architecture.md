@@ -17,6 +17,8 @@ Tracé à la main : points et GPX dans `src/domain/outing/draw.ts`, saisie dans 
 
 Recherche de lieux : requêtes et lecture des réponses dans `src/domain/search/places.ts`, envoi dans `src/lib/place-search.ts`, état dans `usePlaceSearch`, onglet « Lieux » dans `PlacesPanel` ; le repère est un marqueur MapLibre, hors du style.
 
+Météo : demande, lecture de la réponse et écriture des valeurs dans `src/domain/weather/forecast.ts` (fonctions pures), envoi dans `src/lib/weather.ts`, état dans `useWeather`, onglet « Météo » dans `WeatherPanel` ; le point est un marqueur MapLibre. L’appel part du navigateur ; l’offre payante d’Open-Meteo a une clé, qui exigera de passer par un serveur.
+
 Préparation de sortie : calculs purs dans `src/domain/outing` (horaire, points de passage, variante, demi-tour, cotation saisie, référentiels publiés dans `scales.ts`, comparaison dans `compare.ts` avec la pente de `domain/track/slope.ts`, forme enregistrée), onglet « Sortie » dans `src/components/outing`, état regroupé dans `useOuting`. Export : `export-gpx.ts` et `sheet.ts` (HTML autonome, tout texte échappé), remis par `src/lib/files.ts`.
 
 Carte : elle occupe la page ; `visiblePadding` indique à MapLibre ce que recouvrent l'en-tête et le panneau.
@@ -25,4 +27,4 @@ Flux d'un import : fichier → `parseGpx` → `buildProfile` et `computeStats` �
 
 Santé des services : quatre échecs de tuiles consécutifs déclarent l'IGN ou le relief injoignable jusqu'au nouvel essai.
 
-Modules à venir (un dossier de domaine chacun) : itinéraires, météo, avalanches, refuges, climat, sorties, GPS, matériel, marketplace, communauté, analytics. Backend envisagé : Supabase avec contrôles d'accès côté serveur, à partir des sorties enregistrées. La marketplace avancera sur `feat/marketplace`.
+Modules à venir (un dossier de domaine chacun) : itinéraires, avalanches, refuges, climat, sorties, GPS, matériel, marketplace, communauté, analytics. Backend envisagé : Supabase avec contrôles d'accès côté serveur, à partir des sorties enregistrées. La marketplace avancera sur `feat/marketplace`.

@@ -57,7 +57,7 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, onToggle }: {
         </ul>
         <p className="hint">La couleur d’une trace n’indique ni une difficulté ni un niveau de danger.</p>
       </section>
-      <p className="hint">Pas encore disponibles : {slopesAvailable ? "orientations des versants, pentes hors de France" : "pentes et orientations"}, météo, neige, bulletins d’avalanche, webcams, fermetures.</p>
+      <p className="hint">Pas encore disponibles : {slopesAvailable ? "orientations des versants, pentes hors de France" : "pentes et orientations"}, cartes météo, neige, bulletins d’avalanche, webcams, fermetures.</p>
     </div>
   );
 }

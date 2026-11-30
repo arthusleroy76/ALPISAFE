@@ -20,5 +20,6 @@
 - Le premier déploiement d'un projet est un déploiement de **production** ; ensuite, chaque push sur `main` redéploie automatiquement.
 - Offre Hobby : usage **personnel et non commercial** seulement ([règles](https://vercel.com/docs/limits/fair-use-guidelines)). AlpiSafe vise une marketplace : prévoir l'offre Pro avant tout usage commercial (tarif à vérifier).
 - Protection : sur Hobby, la protection standard couvre les préversions mais pas forcément le domaine de production ; la protection de tous les déploiements est à vérifier dans le tableau de bord ([documentation](https://vercel.com/docs/deployment-protection)).
-- Une fois en ligne, les services tiers (IGN, OpenFreeMap, Mapterhorn, Photon) sont appelés depuis le navigateur des visiteurs, sans garantie de service : voir `sources-et-licences.md`.
+- Une fois en ligne, les services tiers (IGN, OpenFreeMap, Mapterhorn, Photon, Open-Meteo) sont appelés depuis le navigateur des visiteurs, sans garantie de service : voir `sources-et-licences.md`.
+- **Open-Meteo** : l’offre gratuite n’est acceptée que pour le prototype privé (décision du 30/11/2026). Avant toute ouverture publique, prendre l’offre payante, ou couper avec `NEXT_PUBLIC_OPEN_METEO_URL=off`.
 - Les textes de sécurité sont provisoires et les mentions légales ne sont pas écrites : pas d'ouverture au public en l'état.

@@ -7,6 +7,7 @@ import { KineticText } from "@/components/home/KineticText";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Icon } from "@/components/ui/Icon";
+import { providers } from "@/providers";
 import { pageMetadata, websiteJsonLd } from "@/seo/site";
 import "./accueil.css";
 
@@ -43,7 +44,7 @@ function Hero() {
         </li>
         <li className="entry carte revele" style={delay(1)}>
           <KineticText as="h2" text="Préparer une sortie" />
-          <p>Importe ta trace : profil, horaire estimé, points de passage et plan B. Météo et bulletins ne sont pas encore là.</p>
+          <p>Importe ta trace : profil, horaire estimé, points de passage et plan B. {providers.weather.enabled ? "Prévision météo d’un point sur la carte ; les bulletins ne sont pas encore là." : "Météo et bulletins ne sont pas encore là."}</p>
           <Link href="/fr/carte" className="button">Commencer par ma trace</Link>
         </li>
         <li className="entry entry-soon carte revele" style={delay(2)}>
@@ -81,7 +82,7 @@ function Story() {
               <li>Le profil et la carte répondent ensemble, à la souris, au doigt ou au clavier.</li>
               <li>Horaire estimé, étapes, variante et plan B ; la sortie se garde sur ton appareil si tu le demandes.</li>
             </ul>
-            <p className="hint">Pas encore là : météo, bulletins d’avalanche, fiche de sortie.</p>
+            <p className="hint">Pas encore là : {providers.weather.enabled ? "météo le long de ta trace" : "météo"}, bulletins d’avalanche.</p>
             <Link href="/fr/carte" className="button">Importer ma trace</Link>
           </div>
         </li>
@@ -103,7 +104,7 @@ function Story() {
       <section className="limites etage" data-etage="" aria-labelledby="limites">
         <div className="carte revele">
           <KineticText as="h2" id="limites" text="Ce qu’AlpiSafe ne fait pas" />
-          <p>Il n’y a ni météo, ni bulletin d’avalanche, ni suivi GPS pour l’instant. Aucune trace n’est vérifiée sur le terrain et aucune couleur ne signifie « sûr ». <Link href="/fr/securite">Lire les limites en détail</Link>.</p>
+          <p>{providers.weather.enabled ? "La météo se limite à la prévision d’un point ; il n’y a ni bulletin d’avalanche, ni suivi GPS pour l’instant." : "Il n’y a ni météo, ni bulletin d’avalanche, ni suivi GPS pour l’instant."} Aucune trace n’est vérifiée sur le terrain et aucune couleur ne signifie « sûr ». <Link href="/fr/securite">Lire les limites en détail</Link>.</p>
         </div>
       </section>
     </>
