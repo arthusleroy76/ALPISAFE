@@ -178,11 +178,11 @@ export default function MapCanvas(props: Props) {
     };
   }, []);
 
-  const { palette, providers, basemap, terrain, layers, segments, waypoints } = styleInput;
+  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant } = styleInput;
   useEffect(() => {
     if (!map.current || !loaded.current) return;
-    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints }), { diff: true });
-  }, [palette, providers, basemap, terrain, layers, segments, waypoints]);
+    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant }), { diff: true });
+  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant]);
 
   useEffect(() => {
     if (map.current) applyRotation(map.current, rotation);
@@ -196,7 +196,7 @@ export default function MapCanvas(props: Props) {
     draw();
     instance.once("styledata", draw);
     return () => void instance.off("styledata", draw);
-  }, [cursor, palette, basemap, terrain, layers, segments, waypoints]);
+  }, [cursor, palette, basemap, terrain, layers, segments, waypoints, variant]);
 
   return <div ref={container} className="map-canvas" />;
 }

@@ -25,6 +25,7 @@ export function LayersPanel({ layers, ignActive, onToggle }: {
         <ul className="legend">
           <li><span className="swatch swatch-track" aria-hidden="true" />Trace enregistrée (trait plein)</li>
           <li><span className="swatch swatch-route" aria-hidden="true" />Route planifiée, en ligne droite (pointillés)</li>
+          <li><span className="swatch swatch-variant" aria-hidden="true" />Variante comparée (trait mixte)</li>
           <li><span className="swatch-letter" aria-hidden="true">D</span>Départ</li>
           <li><span className="swatch-letter swatch-letter-full" aria-hidden="true">A</span>Arrivée (« DA » quand la boucle revient au départ)</li>
         </ul>

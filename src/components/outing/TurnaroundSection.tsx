@@ -1,0 +1,50 @@
+"use client";
+
+import type { RoadbookRow } from "@/domain/outing/checkpoints";
+import { passageTime } from "@/domain/outing/schedule";
+import { checkTurnaround, PLAN_B_NOTE_MAX, type PlanB } from "@/domain/outing/turnaround";
+import { fr } from "@/i18n/fr";
+
+export function TurnaroundSection({ rows, start, planB, onChange }: {
+  rows: RoadbookRow[];
+  start: string;
+  planB: PlanB;
+  onChange: (planB: PlanB) => void;
+}) {
+  const point = rows.slice(1).find((row) => row.key === planB.checkpoint) ?? null;
+  const at = point && point.minutes !== null ? passageTime(start, point.minutes) : null;
+  const { status } = checkTurnaround(planB.limit, start, point?.minutes ?? null);
+  return (
+    <section aria-labelledby="planb-title" className="stack">
+      <h2 id="planb-title">Plan B</h2>
+      <div className="fields">
+        <div className="field">
+          <label>
+            <span>Point de demi-tour</span>
+            <select value={point?.key ?? ""} onChange={(event) => onChange({ ...planB, checkpoint: event.target.value })}>
+              <option value="">Choisis un point</option>
+              {rows.slice(1).map((row) => <option key={row.key} value={row.key}>{row.name}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="field">
+          <label>
+            <span>Heure limite à ce point</span>
+            <input type="time" value={planB.limit} onChange={(event) => onChange({ ...planB, limit: event.target.value })} />
+          </label>
+        </div>
+      </div>
+      <div data-testid="turnaround" role="status" className="stack">
+        {at && <p>Passage estimé vers <strong>{at.clock}</strong>{at.nextDays > 0 ? " (jour suivant)" : ""}.</p>}
+        {status === "late" && <p className="notice notice-warn">{fr.turnaround.late}</p>}
+        {status === "before-start" && <p className="notice notice-warn">{fr.turnaround.beforeStart}</p>}
+      </div>
+      <div className="field">
+        <label>
+          <span>Ton plan B</span>
+          <textarea value={planB.note} maxLength={PLAN_B_NOTE_MAX} placeholder="Ce que tu fais si le temps, la neige ou la fatigue en décident autrement" onChange={(event) => onChange({ ...planB, note: event.target.value })} />
+        </label>
+      </div>
+    </section>
+  );
+}

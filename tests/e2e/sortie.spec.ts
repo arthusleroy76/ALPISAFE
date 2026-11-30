@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, importTrack, openMap, test } from "./support";
+import { expect, fixture, importTrack, openMap, test } from "./support";
 
 const openOuting = async (page: import("@playwright/test").Page, file = "montee-fictive.gpx") => {
   await openMap(page);
@@ -111,4 +111,42 @@ test("un kilomètre hors de la trace est refusé, et une nouvelle trace repart d
   await page.getByRole("tab", { name: "Sortie" }).click();
   await expect(rows(page).filter({ hasText: "Col fictif" })).toHaveCount(0);
   await expect(rows(page).filter({ hasText: "Repère fictif" })).toHaveCount(1);
+});
+
+const addVariant = (page: import("@playwright/test").Page, name: string) => page.getByLabel("Comparer avec une variante").setInputFiles(fixture(name));
+
+test("variante : comparée côte à côte, refus expliqué, puis retirée", async ({ page, network }) => {
+  await openOuting(page);
+  await addVariant(page, "ligne-fictive.gpx");
+  const table = page.getByRole("table", { name: "Trace principale et variante" });
+  await expect(table.getByRole("row", { name: /Distance/ })).toContainText("4,0 km");
+  await expect(table.getByRole("row", { name: /Distance/ })).toContainText("1,7 km");
+  await expect(table.getByRole("row", { name: /Durée estimée/ })).toContainText("55 min");
+  await expect(page.getByText("Fixture fictive en ligne droite")).toBeVisible();
+
+  await addVariant(page, "invalide.gpx");
+  await expect(page.getByRole("alert").filter({ hasText: "n'est pas un GPX lisible" })).toBeVisible();
+  await expect(table).toBeVisible();
+
+  await page.getByRole("button", { name: "Retirer la variante" }).click();
+  await expect(table).toHaveCount(0);
+  expect(network.requests.filter((r) => r.method !== "GET")).toEqual([]);
+});
+
+test("plan B : l'heure limite dépassée est signalée, sans jamais donner de feu vert", async ({ page }) => {
+  await openOuting(page);
+  await page.getByLabel("Heure de départ").fill("07:00");
+  await page.getByLabel("Point de demi-tour").selectOption({ label: "Col fictif" });
+  await page.getByLabel("Heure limite à ce point").fill("09:00");
+  const verdict = page.getByTestId("turnaround");
+  await expect(verdict).toContainText("Passage estimé vers 9 h 15");
+  await expect(verdict).toContainText("atteint ou dépasse ta limite");
+  await page.getByLabel("Heure limite à ce point").fill("10:00");
+  await expect(verdict).toContainText("Passage estimé vers 9 h 15");
+  await expect(verdict).not.toContainText("limite :");
+  await expect(verdict).not.toContainText(/dépasse|à temps|dans les temps|OK/i);
+  await page.getByLabel("Ton plan B").fill("Retour par le même chemin");
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await expect(page.getByLabel("Ton plan B")).toHaveValue("Retour par le même chemin");
 });

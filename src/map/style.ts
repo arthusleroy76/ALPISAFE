@@ -20,6 +20,8 @@ export type StyleInput = {
   demTiles: string | null;
   segments: TrackSegment[];
   waypoints: Waypoint[];
+  /** Seconde trace comparée à la principale. */
+  variant: TrackSegment[];
 };
 
 const REGULAR = ["Noto Sans Regular"];
@@ -55,6 +57,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     },
     "gpx-track": { type: "geojson", data: trackLines(input.segments) },
     "gpx-marks": { type: "geojson", data: trackMarks(input.segments, input.waypoints) },
+    "gpx-variant": { type: "geojson", data: trackLines(input.variant) },
     "gpx-cursor": { type: "geojson", data: emptyCollection() },
   };
   if (demTiles) {
@@ -124,6 +127,9 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   const isTrack: FilterSpecification = ["==", ["get", "source"], "track"];
   const round = { "line-cap": "round", "line-join": "round" } as const;
   list.push(
+    // Variante : trait mixte à l'encre, sous la trace principale. Aucune couleur qui ressemblerait à une cotation.
+    { id: "gpx-variant-casing", type: "line", source: "gpx-variant", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 4.5], [14, 7]]) } },
+    { id: "gpx-variant-line", type: "line", source: "gpx-variant", paint: { "line-color": palette.ink, "line-width": width([[8, 2], [14, 3]]), "line-dasharray": [4, 2, 1, 2] } },
     { id: "gpx-casing", type: "line", source: "gpx-track", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 5], [14, 8]]) } },
     { id: "gpx-line", type: "line", source: "gpx-track", filter: isTrack, layout: round, paint: { "line-color": palette.trace, "line-width": width([[8, 2.5], [14, 4]]) } },
     // Pointillés : points planifiés reliés en ligne droite, pas un chemin vérifié.

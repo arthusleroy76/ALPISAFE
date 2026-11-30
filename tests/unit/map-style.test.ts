@@ -20,6 +20,7 @@ const input = (over: Partial<StyleInput> = {}): StyleInput => ({
   demTiles: "dem://{z}/{x}/{y}",
   segments: [],
   waypoints: [],
+  variant: [],
   ...over,
 });
 
@@ -101,5 +102,18 @@ describe("buildStyle", () => {
     expect(ids.indexOf("gpx-line")).toBeGreaterThan(ids.indexOf("ign"));
     expect((style.sources.ign as { attribution?: string }).attribution).toContain("IGN");
     expect((style.sources["terrain-dem"] as { attribution?: string }).attribution).toContain("Mapterhorn");
+  });
+
+  it("dessine la variante en trait mixte, sous la trace principale, sans nouvelle couleur de difficulté", () => {
+    const style = buildStyle(input({ segments, variant: segments.slice(0, 1) }));
+    const data = (style.sources["gpx-variant"] as { data: GeoJSON.FeatureCollection }).data;
+    expect(data.features).toHaveLength(1);
+    const ids = style.layers.map((l) => l.id);
+    expect(ids.indexOf("gpx-variant-line")).toBeLessThan(ids.indexOf("gpx-casing"));
+    expect(ids.indexOf("gpx-variant-line")).toBeGreaterThan(ids.indexOf("ign"));
+    const paint = layer(style, "gpx-variant-line").paint as { "line-dasharray": number[]; "line-color": string };
+    expect(paint["line-dasharray"]).toHaveLength(4);
+    expect(paint["line-color"]).toBe(getDirection("releve").light.ink);
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
   });
 });

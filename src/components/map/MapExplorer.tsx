@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { OutingPanel } from "@/components/outing/OutingPanel";
+import type { LoadedVariant } from "@/components/outing/VariantSection";
 import { Segmented } from "@/components/ui/Segmented";
 import { ALPS_VIEW } from "@/content/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
@@ -14,6 +15,7 @@ import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, t
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
 import { addCheckpoint, checkpointsFromFile, type Checkpoint } from "@/domain/outing/checkpoints";
 import { DEFAULT_TIMING } from "@/domain/outing/schedule";
+import { EMPTY_PLAN_B } from "@/domain/outing/turnaround";
 import { buildProfile } from "@/domain/track/profile";
 import { computeStats, trackBounds } from "@/domain/track/stats";
 import { fr } from "@/i18n/fr";
@@ -69,6 +71,15 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const [timing, setTiming] = useState(DEFAULT_TIMING);
   const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
   const [tooFar, setTooFar] = useState(0);
+  const [variant, setVariant] = useState<LoadedVariant | null>(null);
+  const [variantError, setVariantError] = useState<string | null>(null);
+  const [planB, setPlanB] = useState(EMPTY_PLAN_B);
+  /** Ce qui ne vaut que pour la trace affichée repart de zéro avec elle. */
+  const forgetOuting = () => {
+    setVariant(null);
+    setVariantError(null);
+    setPlanB(EMPTY_PLAN_B);
+  };
   const [sheet, setSheet] = useState<SheetSize>("half");
   const [panelOpen, setPanelOpen] = useState(true);
   const api = useRef<MapApi | null>(null);
@@ -100,9 +111,10 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
     return added.length ? [...track.gpx.waypoints, ...added] : track.gpx.waypoints;
   }, [track, checkpoints]);
 
+  const variantSegments = variant?.gpx.segments ?? NO_SEGMENTS;
   const styleInput = useMemo(
-    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints }),
-    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints],
+    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments }),
+    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments],
   );
 
   const applyView = (change: ViewChange) => {
@@ -139,6 +151,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
       setTrack({ gpx, samples, stats: computeStats(gpx.segments), fileName, demo });
       setCheckpoints(fromFile.checkpoints);
       setTooFar(fromFile.tooFar);
+      forgetOuting();
       setCursor(null);
       setGpxError(null);
       setTab("trace");
@@ -168,6 +181,23 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const onFile = (file: File) => {
     if (file.size > GPX_LIMITS.maxBytes) setGpxError(fr.gpxErrors["too-large"]);
     else void readTrack(() => file.text(), file.name);
+  };
+  const onVariant = async (file: File) => {
+    if (!track) return;
+    if (file.size > GPX_LIMITS.maxBytes) {
+      setVariantError(fr.gpxErrors["too-large"]);
+      return;
+    }
+    try {
+      const gpx = parseGpx(await file.text());
+      setVariant({ gpx, fileName: file.name });
+      setVariantError(null);
+      // Les deux traces dans la partie visible.
+      const bounds = trackBounds([...track.gpx.segments, ...gpx.segments]);
+      if (bounds) api.current?.fit(bounds);
+    } catch (error) {
+      setVariantError(error instanceof GpxError ? fr.gpxErrors[error.code] : fr.gpxUnreadable);
+    }
   };
   const onDemo = () =>
     void readTrack(async () => {
@@ -243,13 +273,15 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
         <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content">
           {tab === "trace" && (
             <GpxPanel track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => setTab("sortie")}
-              onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); setCheckpoints([]); setTooFar(0); }} />
+              onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); setCheckpoints([]); setTooFar(0); forgetOuting(); }} />
           )}
           {tab === "sortie" && (
             <OutingPanel
               track={track} timing={timing} checkpoints={checkpoints} tooFar={tooFar} cursor={cursor} onTiming={setTiming} onCursor={setCursor} onImport={() => setTab("trace")}
               onAddCheckpoint={(index, name) => track && setCheckpoints((list) => addCheckpoint(list, track.samples, index, name))}
               onRemoveCheckpoint={(id) => setCheckpoints((list) => list.filter((c) => c.id !== id))}
+              variant={variant} variantError={variantError} onVariant={(file) => void onVariant(file)} onRemoveVariant={() => { setVariant(null); setVariantError(null); }}
+              planB={planB} onPlanB={setPlanB}
             />
           )}
           {tab === "couches" && (

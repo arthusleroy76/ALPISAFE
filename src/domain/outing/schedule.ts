@@ -46,7 +46,7 @@ export function buildSchedule(segments: TrackSegment[], pace: Pace, pauseMinutes
   };
 }
 
-const roundToStep = (minutes: number) => Math.round(minutes / STEP_MIN) * STEP_MIN;
+export const roundToStep = (minutes: number) => Math.round(minutes / STEP_MIN) * STEP_MIN;
 const two = (value: number) => String(value).padStart(2, "0");
 
 /** Durée arrondie à 5 minutes : un horaire estimé n'est pas précis à la minute. */
