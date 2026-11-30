@@ -2,7 +2,7 @@
  * Mouvement de l'accueil : apparitions à la lecture, lettres qui répondent à la souris, cartes inclinées et
  * boutons aimantés. Rien de tout cela avec « réduire les animations » ; sans JavaScript, tout est visible.
  */
-import { letterForce } from "@/domain/home/letters";
+import { letterEase, letterForce } from "@/domain/home/letters";
 
 const RADIUS = 160;
 type Glyph = { element: HTMLElement; x: number; y: number; force: number };
@@ -27,6 +27,7 @@ function animate(root: HTMLElement): () => void {
   const glyphs: Glyph[] = [...root.querySelectorAll<HTMLElement>(".lettre")].map((element) => ({ element, x: 0, y: 0, force: 0 }));
   let mouse: { x: number; y: number } | null = null;
   let loop = 0;
+  let last = 0;
 
   /** Centres en coordonnées de page, d'après la mise en page seule : les transformations ne comptent pas. */
   function measure() {
@@ -41,8 +42,9 @@ function animate(root: HTMLElement): () => void {
     }
   }
 
-  function tick() {
+  function tick(time: number) {
     loop = 0;
+    const ease = letterEase(last ? time - last : 16);
     let moving = false;
     const at = mouse && { x: mouse.x + window.scrollX, y: mouse.y + window.scrollY };
     for (const glyph of glyphs) {
@@ -50,7 +52,7 @@ function animate(root: HTMLElement): () => void {
       const dy = at ? at.y - glyph.y : 0;
       const wanted = at ? letterForce(dx, dy, RADIUS) : 0;
       if (glyph.force === 0 && wanted === 0) continue;
-      glyph.force += (wanted - glyph.force) * 0.2;
+      glyph.force += (wanted - glyph.force) * ease;
       if (Math.abs(wanted - glyph.force) < 0.004) glyph.force = wanted;
       else moving = true;
       const { style } = glyph.element;
@@ -58,6 +60,7 @@ function animate(root: HTMLElement): () => void {
       style.setProperty("--dx", (dx / RADIUS).toFixed(2));
       style.setProperty("--dy", (dy / RADIUS).toFixed(2));
     }
+    last = moving ? time : 0;
     if (moving) wake();
   }
   const wake = () => {

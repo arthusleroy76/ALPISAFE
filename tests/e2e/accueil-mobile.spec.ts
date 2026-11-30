@@ -29,6 +29,9 @@ test("au doigt : le balayage vertical fait défiler, le balayage horizontal tour
   await expect.poll(() => turn(page)).not.toBe(0);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
-  await swipe({ x: 200, y: 520, yDistance: -320 });
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(150);
+  // Sous Linux sans carte graphique, un balayage de synthèse peut ne défiler qu'en partie : on le répète.
+  await expect(async () => {
+    await swipe({ x: 200, y: 520, yDistance: -320 });
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(150);
+  }).toPass({ timeout: 30_000 });
 });

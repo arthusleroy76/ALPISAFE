@@ -81,8 +81,8 @@ export function mountHome(root: HTMLElement): () => void {
     const ease = 1 - Math.exp(-Math.min(100, time - lastTick) / 140);
     lastTick = time;
     const moving = [approach(now, goal, ease), approach(eased, hand, ease)].some(Boolean);
-    // Au repos, trente images par seconde suffisent à la neige, aux étoiles et à l'onde du point.
-    if (moving || time - lastDraw >= 32) {
+    // Au repos, trente images par seconde suffisent à la neige, aux étoiles et à l'onde du point (quatre sans carte graphique).
+    if (moving || time - lastDraw >= (scene?.light ? 250 : 32)) {
       draw(time);
       lastDraw = time;
     }

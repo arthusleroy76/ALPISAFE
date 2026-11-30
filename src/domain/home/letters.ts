@@ -7,6 +7,9 @@ export function letterForce(dx: number, dy: number, radius: number): number {
   return distance >= radius ? 0 : (1 - distance / radius) ** 2;
 }
 
+/** Part du chemin qu'une lettre parcourt en `elapsed` millisecondes : la même allure à toute cadence d'images. */
+export const letterEase = (elapsed: number) => 1 - Math.exp(-Math.min(250, elapsed) / 75);
+
 /** Mots puis lettres, numérotées d'un bout à l'autre pour décaler les apparitions. */
 export function splitLetters(text: string): Letter[][] {
   let index = 0;

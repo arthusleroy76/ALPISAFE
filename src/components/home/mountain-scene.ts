@@ -10,6 +10,7 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { stopCamera, verticalFov } from "@/domain/home/camera";
 import type { Stop } from "@/domain/home/journey";
+import { isSoftwareRenderer } from "@/domain/home/quality";
 import { groundHit, toWorld, type Relief } from "@/domain/home/relief";
 import { bakedTrail, drapedRoute, EXAGGERATION, THREAD_LIFT } from "@/domain/home/route";
 import type { SceneColors } from "./scene-colors";
@@ -33,6 +34,8 @@ export type MountainScene = {
   render: (view: SceneView) => void;
   /** Position à l'écran du point rouge (0 à 1) à la dernière image. */
   dot: () => { x: number; y: number };
+  /** Sans carte graphique : image allégée, à redessiner moins souvent. */
+  light: boolean;
   dispose: () => void;
 };
 
@@ -261,6 +264,10 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
   // L'anticrénelage se fait dans la cible de rendu du « bloom ».
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
   renderer.setClearColor(new Color(colors.void), 1);
+  // Dessin par le processeur : image moins fine, sans halo ni lissage, pour que la page reste réactive.
+  const context = renderer.getContext();
+  const named = context.getExtension("WEBGL_debug_renderer_info");
+  const light = isSoftwareRenderer(String(context.getParameter(named ? named.UNMASKED_RENDERER_WEBGL : context.RENDERER)));
   const scene = new Scene();
   const camera = new PerspectiveCamera(34, 1, 0.1, 220);
   const size = { width: 1, height: 1, ratio: 1 };
@@ -312,10 +319,11 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
 
   scene.add(stars, ground, coreMesh, glowMesh, dust, ping, halo, bead);
 
-  const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
+  const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: light ? 0 : 4 });
   const composer = new EffectComposer(renderer, target);
   // Seuil au-dessus de 0,9 : seul le fil rayonne, le relief reste net.
-  const passes = [new RenderPass(scene, camera), new UnrealBloomPass(new Vector2(1, 1), 0.95, 0.55, 0.9), new OutputPass()];
+  const bloom = light ? [] : [new UnrealBloomPass(new Vector2(1, 1), 0.95, 0.55, 0.9)];
+  const passes = [new RenderPass(scene, camera), ...bloom, new OutputPass()];
   for (const pass of passes) composer.addPass(pass);
 
   const head = new Vector3();
@@ -329,7 +337,7 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
     resize(width, height, pixelRatio) {
       size.width = Math.max(1, width);
       size.height = Math.max(1, height);
-      size.ratio = Math.min(pixelRatio, size.width < 800 ? 1.5 : 1.75);
+      size.ratio = light ? 0.6 : Math.min(pixelRatio, size.width < 800 ? 1.5 : 1.75);
       renderer.setPixelRatio(size.ratio);
       renderer.setSize(size.width, size.height, false);
       composer.setPixelRatio(size.ratio);
@@ -349,7 +357,7 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       camera.lookAt(look);
       // Grand écran : la scène s'écarte du texte. Écran en hauteur : elle remonte au-dessus des cartes, sauf
       // en haut de page où le massif se montre sous l'accroche.
-      const lift = 0.14 - 0.18 * Math.max(0, 1 - along / 0.2);
+      const lift = 0.2 - 0.24 * Math.max(0, 1 - along / 0.2);
       camera.setViewOffset(width, height, aspect > 1.1 ? -width * stop.shift : 0, aspect < 0.85 ? height * lift : 0, width, height);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
@@ -393,6 +401,7 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       screen.y = (1 - ray.y) / 2;
     },
     dot: () => ({ ...screen }),
+    light,
     dispose() {
       for (const object of [ground, coreMesh, glowMesh, bead, dust, stars]) object.geometry.dispose();
       for (const material of [terrain, core, glow, dustMaterial, starMaterial, bead.material]) material.dispose();

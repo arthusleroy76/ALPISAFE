@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { letterForce, splitLetters } from "@/domain/home/letters";
+import { letterEase, letterForce, splitLetters } from "@/domain/home/letters";
 
 describe("letterForce : attraction de la souris sur une lettre", () => {
   it("est totale sous le pointeur et nulle au-delà du rayon", () => {
@@ -20,5 +20,20 @@ describe("splitLetters", () => {
       [{ char: "L", index: 0 }, { char: "à", index: 1 }],
       [{ char: "d", index: 2 }, { char: "’", index: 3 }, { char: "y", index: 4 }],
     ]);
+  });
+});
+
+describe("letterEase : la même allure à toute cadence d'images", () => {
+  const left = (frame: number) => {
+    let force = 1;
+    for (let time = 0; time < 1000; time += frame) force -= force * letterEase(frame);
+    return force;
+  };
+  it("avance d'un cinquième par image à 60 images par seconde", () => {
+    expect(letterEase(1000 / 60)).toBeCloseTo(0.2, 2);
+  });
+  it("revient au repos en une seconde, même à cinq images par seconde", () => {
+    expect(left(1000 / 60)).toBeLessThan(0.004);
+    expect(left(200)).toBeLessThan(0.004);
   });
 });
