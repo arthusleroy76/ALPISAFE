@@ -5,13 +5,15 @@ import { compareRoutes, STATUS_LABELS, variantSide, type Cell, type Side } from 
 import { describeRating, type Rating, type TrackRating } from "@/domain/outing/rating";
 import type { Timing } from "@/domain/outing/schedule";
 import { fr } from "@/i18n/fr";
+import { GradeGauges } from "./GradeGauges";
 import { RatingFields } from "./RatingFields";
 import type { LoadedVariant } from "./useOuting";
 
-function Compared({ value, status, why }: Cell) {
+function Compared({ value, status, why, gauges }: Cell) {
   return (
     <td>
-      <span className="comparison-value">{value}</span>
+      <span className="comparison-value">{gauges ? <span className="grade" data-state={gauges.length ? "plein" : "vide"}>{value}</span> : value}</span>
+      {gauges && <GradeGauges gauges={gauges} />}
       {status !== "non-cote" && <span className="status" data-status={status}>{STATUS_LABELS[status]}</span>}
       {why && <span className="why">{why}</span>}
     </td>

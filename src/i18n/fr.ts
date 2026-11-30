@@ -43,7 +43,7 @@ export const fr = {
     allDegrees: "Tous les degrés",
     read: "Lire l’échelle publiée",
     summarised: "Explications résumées par AlpiSafe : le texte publié fait foi. Une cotation ne dit rien des conditions du jour.",
-    unchecked: "AlpiSafe ne vérifie pas les cotations et ne leur donne aucune couleur.",
+    unchecked: "AlpiSafe ne vérifie pas les cotations. Les crans bleus disent seulement la place du degré dans son échelle : ni les conditions du jour, ni un danger, et deux échelles ne se comparent pas.",
     badYear: "Une année à quatre chiffres, pas dans le futur.",
     age: "Une source de cinq ans ou plus est signalée ancienne (seuil provisoire).",
   },

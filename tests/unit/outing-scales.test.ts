@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITIES, describeRating, EMPTY_RATING, GRADE_MAX, withActivity } from "@/domain/outing/rating";
-import { readGrade, SCALES, scalesFor, type ScaleId } from "@/domain/outing/scales";
+import { readGrade, SCALES, scalesFor, shadeOf, type ScaleId } from "@/domain/outing/scales";
 
 const ids = (activity: Parameters<typeof scalesFor>[0]) => scalesFor(activity).map((scale) => scale.id);
 const code = (id: ScaleId, grade: string) => readGrade(id, grade)?.code ?? null;
@@ -93,6 +93,45 @@ describe("référentiels de cotation", () => {
     expect(meaning("ffrando", "E2")).toBe("Effort 2 sur 5 : assez facile. Technicité : non cotée. Risque : non coté.");
     expect(meaning("ffrando", "R5")).toContain("danger de mort");
     for (const wrong of ["E6", "T0", "4", "E1 E2", "R3 E1", "E1x"]) expect(code("ffrando", wrong)).toBeNull();
+  });
+});
+
+describe("crans : la place du degré dans sa propre échelle", () => {
+  const places = (id: ScaleId, grade: string) => readGrade(id, grade)?.gauges.map((g) => g.label);
+
+  it("compte la place dans l'échelle choisie, sans que – ou + la change", () => {
+    expect(places("cas-rando", "T3+")).toEqual(["3 sur 6"]);
+    expect(places("cas-montagne", "AD-")).toEqual(["3 sur 7"]);
+    expect(places("cas-ski", "EX")).toEqual(["7 sur 7"]);
+    expect(places("ffme-global", "F")).toEqual(["1 sur 7"]);
+    expect(places("cas-ferrata", "K6")).toEqual(["6 sur 6"]);
+    expect(places("ffme-falaise", "6b+")).toEqual(["4 sur 7"]);
+    expect(places("ffme-bloc", "8a")).toEqual(["8 sur 8"]);
+    expect(places("ffme-artif", "A0")).toEqual(["1 sur 6"]);
+  });
+
+  it("garde les trois critères FFRandonnée séparés, un critère absent restant vide", () => {
+    expect(readGrade("ffrando", "E4 R3")?.gauges).toEqual([
+      { at: 4, of: 5, label: "Effort 4 sur 5" },
+      { at: null, of: 5, label: "Technicité : non cotée" },
+      { at: 3, of: 5, label: "Risque 3 sur 5" },
+    ]);
+  });
+
+  it("étale les sept teintes du début à la fin de chaque échelle", () => {
+    for (const of of [5, 6, 7, 8]) {
+      const shades = Array.from({ length: of }, (_, i) => shadeOf(i + 1, of));
+      expect([shades[0], shades.at(-1)]).toEqual([1, 7]);
+      expect(shades).toEqual([...shades].sort((a, b) => a - b));
+    }
+  });
+
+  it("aucun cran sans degré reconnu", () => {
+    const rating = { activity: "randonnee", scale: "cas-rando", grade: "", source: "", year: "" } as const;
+    expect(describeRating(rating).gauges).toBeUndefined();
+    expect(describeRating({ ...rating, grade: "PD" }).gauges).toBeUndefined();
+    expect(describeRating({ ...rating, scale: "", grade: "T3" }).gauges).toBeUndefined();
+    expect(describeRating({ ...rating, grade: "T3" }).gauges).toHaveLength(1);
   });
 });
 

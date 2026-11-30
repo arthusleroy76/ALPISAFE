@@ -1,5 +1,5 @@
 /** Cotation recopiée par la personne depuis sa source. AlpiSafe n'en déduit ni couleur ni niveau. */
-import { findScale, scalesFor, type Scale, type ScaleId } from "./scales";
+import { findScale, scalesFor, type Gauge, type Scale, type ScaleId } from "./scales";
 
 export const ACTIVITIES = [
   { id: "randonnee", label: "Randonnée" },
@@ -39,6 +39,8 @@ export type RatingView = {
   scale?: Scale;
   /** Explication du degré, quand il s'écrit comme ceux du référentiel. */
   meaning?: string;
+  /** Place du degré dans son échelle, pour les crans : absente tant que rien n'est reconnu. */
+  gauges?: Gauge[];
   warning?: string;
   /** La source date : dit seulement quand l'année en cours est connue. */
   old?: string;
@@ -57,7 +59,7 @@ export function describeRating({ activity, scale: id, grade, source, year }: Rat
     title: [degree?.code ?? value, label].filter(Boolean).join(" · "),
     note: source.trim() ? `Saisie par toi, d’après : ${source.trim()}${dated}.` : "Source non renseignée : note d’où vient cette cotation.",
     ...shown,
-    ...(degree && { meaning: degree.meaning }),
+    ...(degree && { meaning: degree.meaning, gauges: degree.gauges }),
     ...(scale && !degree && { warning: `À vérifier : « ${value} » ne s’écrit pas comme les degrés de ce référentiel (${scale.writing})` }),
     ...(age !== null && age >= OLD_AFTER_YEARS && { old: `Information ancienne : source de ${year.trim()} (${age} ans). Vérifie ce qui a changé depuis.` }),
   };

@@ -105,6 +105,15 @@ describe("fiche de préparation", () => {
     const odd = read(buildSheet({ ...input, rating: { activity: "ski", scale: "cas-ski", grade: "5.3", source: "", year: "" } }));
     expect(odd).toContain("À vérifier");
   });
+  it("montre les crans bleus du degré avec leur place écrite, imprimables", () => {
+    const html = buildSheet({ ...input, rating: { activity: "ski", scale: "cas-ski", grade: "AD", source: "Topo fictif", year: "2025" } });
+    expect(read(html)).toContain("3 sur 7");
+    expect(html.match(/<i class="g3"><\/i>/g)).toHaveLength(3);
+    expect(html.match(/<i><\/i>/g)).toHaveLength(4);
+    // Le bord remplit le cran : il s'imprime même sans les fonds.
+    expect(html).toContain(".crans .g3{border:6px solid #3c608d}");
+    expect(buildSheet(input)).not.toContain('<span class="crans"');
+  });
   it("ne reprend les prénoms que sur demande", () => {
     expect(buildSheet(input)).not.toContain("Sam Fictif");
     expect(read(buildSheet(input))).toContain("2 personnes (prénoms non repris)");

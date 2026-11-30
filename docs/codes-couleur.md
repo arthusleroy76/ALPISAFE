@@ -1,6 +1,8 @@
-# Codes couleur des cotations (à valider)
+# Codes couleur des cotations
 
-30/11/2026. **Rien n'est appliqué.** Maquette avec exemples, clair et sombre : [maquettes/codes-couleur.html](maquettes/codes-couleur.html).
+30/11/2026. **Option B validée par la personne (« B, bleu ardoise ») et appliquée** : onglet « Sortie », comparaison et fiche. La teinte la plus pâle du thème clair a été légèrement foncée (`#5f80aa`) pour garder un contraste d'au moins 3:1 dans les trois directions (`tests/unit/tokens.test.ts`). Les crans apparaissent dès qu'un degré est reconnu, même si sa source reste « à vérifier » ; ils restent absents pour « non coté » ou un degré non reconnu. La FFRandonnée suit le même code (proposition non contredite) ; ses couleurs ne sont pas reprises.
+
+Maquette avec exemples, clair et sombre : [maquettes/codes-couleur.html](maquettes/codes-couleur.html).
 
 ## Commun aux trois options
 - Le degré reste écrit ; la couleur ne porte jamais seule l'information.
@@ -15,9 +17,3 @@
 | A | Crans neutres, sans couleur | Aucune confusion avec le bulletin d'avalanche ; noir et blanc | Moins repérable ; pas vraiment un « code couleur » |
 | **B (recommandée)** | Mêmes crans, bleu ardoise qui se renforce avec la place | Repérable, lisible sans distinguer les couleurs, hors des couleurs d'avalanche | Les nuances voisines se ressemblent : ce sont les crans qui comptent |
 | C (déconseillée) | Quatre paliers façon pistes, forme et couleur | Familier | Vert et rouge se lisent comme un état des conditions ; paliers inventés par AlpiSafe |
-
-Les contrastes des crans sur le fond du panneau dépassent 3:1 (mesurés sur les teintes extrêmes de la maquette) ; à passer dans `tests/unit/tokens.test.ts` à l'application.
-
-## Questions
-1. Quelle option : A, B ou C ?
-2. FFRandonnée colore elle-même ses trois pictogrammes : garder notre code pour toutes les échelles (proposé), ou reprendre leurs couleurs après leur accord ?

@@ -8,6 +8,8 @@
 - 30/11/2026 : « fait aussi en sorte que quand on descend ca soit pas desagreable a l'oeil, plus smooth ». Réalisé (caméra qui glisse, mouvement amorti) ; adouci encore le 30/11 à sa demande (« Encore plus doux ») et **validé** par la personne (« Oui, parfait »).
 - 30/11/2026 : « le plan integre le direct a la page je veux pas un plan encadré ». Réalisé (carte à même la page) ; à valider.
 
+- 30/11/2026 : code couleur des cotations, **option B** (« B, bleu ardoise »). Appliqué : voir `codes-couleur.md`.
+
 ## Accueil de nuit
 - Toujours sombre, quel que soit le thème : `data-nuit` dans l'en-tête de `/fr` applique `nightPalette` (fond `#000`), sans bouton de thème. Les autres pages gardent clair et sombre.
 - Rouge `thread` réservé à l'accueil (`accueil.css` et la scène) : jamais sur la carte ni les données, où le rouge signale un danger. Mention « illustratif, pas un itinéraire » toujours visible.
@@ -33,7 +35,7 @@ B et C restent visibles sur `/fr/design` pour mémoire.
 Atouts de A : contraste en plein soleil, carte calme qui laisse ressortir la trace, chiffres alignés.
 
 ## Encore à valider
-Couleurs des cotations : trois options proposées le 30/11/2026 (`codes-couleur.md`, B recommandée), rien d'appliqué. Palette détaillée, icônes, logo (l'icône actuelle est provisoire), photos ou illustrations, densité, intensité des animations.
+Palette détaillée, icônes, logo (l'icône actuelle est provisoire), photos ou illustrations, densité, intensité des animations.
 
 ## Règles
 - Tokens dans `src/design/tokens.ts` ; contrastes vérifiés par `tests/unit/tokens.test.ts` (texte ≥ 7:1, trace ≥ 3:1 sur la carte).

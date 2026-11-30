@@ -2,6 +2,7 @@
 
 import { describeRating, type Rating } from "@/domain/outing/rating";
 import { fr } from "@/i18n/fr";
+import { GradeGauges } from "./GradeGauges";
 import { RatingFields } from "./RatingFields";
 
 export function RatingSection({ rating, onChange }: { rating: Rating; onChange: (rating: Rating) => void }) {
@@ -12,7 +13,9 @@ export function RatingSection({ rating, onChange }: { rating: Rating; onChange: 
     <section aria-labelledby="rating-title" className="stack">
       <h2 id="rating-title">Cotation</h2>
       <div className="result" data-testid="rating">
-        <p><strong>{shown.title}</strong></p>
+        {/* Bord en tirets tant qu'aucun degré n'est reconnu : « non coté » ou « à vérifier ». */}
+        <p><strong className="grade" data-state={shown.gauges ? "plein" : "vide"}>{shown.title}</strong></p>
+        {shown.gauges && <div><GradeGauges gauges={shown.gauges} /></div>}
         {shown.meaning && <p>{shown.meaning}</p>}
         <p className="hint">{shown.note}</p>
       </div>

@@ -166,6 +166,8 @@ test("comparaison : critères visibles, ce qui manque, cotation de chaque trace,
   await expect(main.getByText("Information ancienne", { exact: false })).toBeVisible();
   await expect(rating.first()).toContainText("AD");
   await expect(rating.first()).toContainText("information ancienne");
+  await expect(rating.first()).toContainText("3 sur 7");
+  await expect(rating.nth(1).locator(".steps")).toHaveCount(0);
 
   await section.getByRole("combobox", { name: "Référentiel de la variante" }).selectOption("ffme-global");
   await section.getByLabel("Cotation de la variante", { exact: true }).fill("PD+");
@@ -210,7 +212,7 @@ test("plan B : l'heure limite dépassée est signalée, sans jamais donner de fe
 
 const saved = (page: import("@playwright/test").Page) => page.getByRole("list", { name: "Sorties enregistrées" }).getByRole("listitem");
 
-test("cotation : « non coté » par défaut, puis la saisie et sa source, sans couleur de difficulté", async ({ page }) => {
+test("cotation : « non coté » par défaut, puis la saisie et sa source", async ({ page }) => {
   await openOuting(page);
   const shown = page.getByTestId("rating");
   await expect(shown).toContainText("Non coté");
@@ -241,9 +243,15 @@ test("cotation : le référentiel de l'activité, sa date, ses limites et le deg
   await section.getByLabel("Cotation de ta source").fill("t4-");
   await expect(shown).toContainText("T4- · Randonnée");
   await expect(shown).toContainText("souvent sans chemin");
+  // Code couleur : des crans, et la place écrite en toutes lettres.
+  await expect(shown).toContainText("4 sur 6");
+  await expect(shown.locator(".steps i")).toHaveCount(6);
+  await expect(shown.locator(".steps i[data-on]")).toHaveCount(4);
   await section.getByLabel("Cotation de ta source").fill("PD");
   await expect(section.getByRole("status")).toContainText("À vérifier");
   await expect(shown).not.toContainText("souvent sans chemin");
+  await expect(shown.locator(".steps")).toHaveCount(0);
+  await expect(shown.locator("strong")).toHaveAttribute("data-state", "vide");
   await scale.getByText("Tous les degrés").click();
   await expect(scale.getByText("T6", { exact: true })).toBeVisible();
 

@@ -124,7 +124,14 @@ describe("cotations comparées", () => {
   });
 
   it("montre le degré, son référentiel et sa source datée", () => {
-    expect(cell(rated)).toEqual({ value: "AD+", status: "saisi", why: "CAS, haute montagne (F à EX) · Topo fictif, 2025" });
+    expect(cell(rated)).toEqual({ value: "AD+", status: "saisi", why: "CAS, haute montagne (F à EX) · Topo fictif, 2025", gauges: [{ at: 3, of: 7, label: "3 sur 7" }] });
+  });
+
+  it("garde les crans d'un degré reconnu, et les laisse vides sinon", () => {
+    expect(cell({ ...rated, year: "2019" }).gauges).toHaveLength(1);
+    expect(cell({ ...rated, source: "" }).gauges).toHaveLength(1);
+    for (const empty of [EMPTY_RATING, { ...rated, scale: "" as const }, { ...rated, grade: "T3" }]) expect(cell(empty).gauges).toEqual([]);
+    expect(row(compare(side(climb, rated), side(short)), "Distance")!.main.gauges).toBeUndefined();
   });
 
   it("signale une source ancienne, sans date, sans référentiel ou mal écrite", () => {

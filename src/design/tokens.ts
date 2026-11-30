@@ -15,10 +15,19 @@ export type Palette = {
   info: string; warn: string; danger: string;
   /** Trace GPX : volontairement hors de l'échelle avalanche (vert, jaune, orange, rouge). */
   trace: string; traceCasing: string;
+  /**
+   * Cotations (code B, validé le 30/11/2026) : un seul bleu ardoise qui se renforce avec la place du degré dans
+   * son échelle. Jamais sur la carte ni sur la trace.
+   */
+  grades: readonly string[];
   /** Fil rouge décoratif de l'accueil, et lui seul : jamais sur la carte ni les données, où le rouge signale un danger. */
   thread: string;
   map: MapColors;
 };
+
+/** Le même dégradé dans toutes les directions : c'est une donnée, pas un habillage. */
+export const GRADES_LIGHT = ["#5f80aa", "#4c709d", "#3c608d", "#2f507b", "#234169", "#173257", "#0c2243"] as const;
+const GRADES_DARK = ["#5b7da8", "#6e91bd", "#83a5d0", "#98b9e0", "#aecbee", "#c6dcf8", "#e2eefe"] as const;
 
 export type DirectionId = "releve" | "membrane" | "cairn";
 
@@ -52,6 +61,7 @@ const releve: Direction = {
     info: "#1b4a86", warn: "#7a4f00", danger: "#94161a",
     thread: "#c8102e",
     trace: "#86176f", traceCasing: "#ffffff",
+    grades: GRADES_LIGHT,
     map: {
       land: "#eeede6", wood: "#cddcc4", scrub: "#dde4ce", rock: "#d9d6cd", glacier: "#e6f2f7", glacierLine: "#7fb2cc", water: "#aed3e6", waterLine: "#4d93b8",
       park: "#6f9c78", building: "#c9c3b6", road: "#ffffff", roadCasing: "#8f8a7d", path: "#4a3b2a", aerialway: "#3d4448", boundary: "#8a7f8f",
@@ -64,6 +74,7 @@ const releve: Direction = {
     info: "#93bff2", warn: "#f1c266", danger: "#ffa59d",
     thread: "#ff4d5a",
     trace: "#ff8fe6", traceCasing: "#12171a",
+    grades: GRADES_DARK,
     map: {
       land: "#1b2021", wood: "#1c2a22", scrub: "#222b22", rock: "#2a2c2c", glacier: "#26383f", glacierLine: "#5b93ab", water: "#17384a", waterLine: "#3f7f9f",
       park: "#4f7d5a", building: "#33383a", road: "#59625f", roadCasing: "#0f1213", path: "#d9c8a8", aerialway: "#c3cccf", boundary: "#8c7f96",
@@ -89,6 +100,7 @@ const membrane: Direction = {
     info: "#17498c", warn: "#764b00", danger: "#93141c",
     thread: "#d3121f",
     trace: "#a80c53", traceCasing: "#ffffff",
+    grades: GRADES_LIGHT,
     map: {
       land: "#eef0f2", wood: "#d3dfd6", scrub: "#e0e6df", rock: "#d8dadd", glacier: "#e8f1fa", glacierLine: "#7ea6d0", water: "#b3d0ee", waterLine: "#4579b0",
       park: "#6d927c", building: "#c6cad0", road: "#ffffff", roadCasing: "#80868f", path: "#23282f", aerialway: "#1c37bd", boundary: "#7d7a96",
@@ -101,6 +113,7 @@ const membrane: Direction = {
     info: "#93bcf5", warn: "#f2c266", danger: "#ffa4a0",
     thread: "#ff4a52",
     trace: "#ff7fb2", traceCasing: "#0b0d10",
+    grades: GRADES_DARK,
     map: {
       land: "#16181c", wood: "#18241f", scrub: "#1c2420", rock: "#25272c", glacier: "#202e42", glacierLine: "#5782b4", water: "#142c4a", waterLine: "#3a6ea8",
       park: "#47705a", building: "#2f333a", road: "#555c68", roadCasing: "#090a0c", path: "#e2e6ec", aerialway: "#a3b5ff", boundary: "#827d9e",
@@ -126,6 +139,7 @@ const cairn: Direction = {
     info: "#1e4a78", warn: "#6f4700", danger: "#8c1717",
     thread: "#c4141c",
     trace: "#74228a", traceCasing: "#ffffff",
+    grades: GRADES_LIGHT,
     map: {
       land: "#f0e8d8", wood: "#cfd6b2", scrub: "#e0dfc0", rock: "#ddd1bd", glacier: "#e4eff0", glacierLine: "#86afb6", water: "#b4d2d6", waterLine: "#4f8a95",
       park: "#768a57", building: "#cbbba3", road: "#fffaf0", roadCasing: "#8f7d63", path: "#5a3d22", aerialway: "#453c30", boundary: "#8d7590",
@@ -138,6 +152,7 @@ const cairn: Direction = {
     info: "#9cc4ea", warn: "#efc471", danger: "#ffa89c",
     thread: "#ff5148",
     trace: "#e59bf5", traceCasing: "#1e1a14",
+    grades: GRADES_DARK,
     map: {
       land: "#1f1b15", wood: "#222819", scrub: "#28291c", rock: "#2f2a22", glacier: "#243336", glacierLine: "#548088", water: "#16343a", waterLine: "#3c737e",
       park: "#5f7345", building: "#3a3228", road: "#675b48", roadCasing: "#14110d", path: "#e3caa4", aerialway: "#d3c8b4", boundary: "#8f7a94",
@@ -154,7 +169,7 @@ function paletteEntries(p: Palette): Array<[string, string]> {
   return [
     ["bg", p.bg], ["surface", p.surface], ["surface-alt", p.surfaceAlt], ["ink", p.ink], ["ink-muted", p.inkMuted], ["line", p.line],
     ["accent", p.accent], ["accent-ink", p.accentInk], ["accent-soft", p.accentSoft], ["info", p.info], ["warn", p.warn], ["danger", p.danger],
-    ["trace", p.trace], ["trace-casing", p.traceCasing], ["thread", p.thread], ["map-land", p.map.land], ["map-contour", p.map.contour], ["map-contour-strong", p.map.contourStrong], ["map-glacier", p.map.glacier], ["map-sky", p.map.sky], ["map-horizon", p.map.horizon],
+    ["trace", p.trace], ["trace-casing", p.traceCasing], ["thread", p.thread], ...p.grades.map((color, i): [string, string] => [`grade-${i + 1}`, color]), ["map-land", p.map.land], ["map-contour", p.map.contour], ["map-contour-strong", p.map.contourStrong], ["map-glacier", p.map.glacier], ["map-sky", p.map.sky], ["map-horizon", p.map.horizon],
   ];
 }
 

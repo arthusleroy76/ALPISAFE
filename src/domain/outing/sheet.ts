@@ -1,3 +1,4 @@
+import { GRADES_LIGHT } from "@/design/tokens";
 import { fr } from "@/i18n/fr";
 import type { ParsedGpx } from "../gpx/types";
 import { formatDistance, formatElevation } from "../track/format";
@@ -8,6 +9,7 @@ import { compareRoutes, STATUS_LABELS, variantSide, type Cell, type VariantInput
 import { describeDate, parseDays, type Details } from "./details";
 import { escapeMarkup as esc } from "./markup";
 import { ACTIVITIES, describeRating, type Rating } from "./rating";
+import { shadeOf, type Gauge } from "./scales";
 import { DEFAULT_PACE, estimate, formatDuration, passageTime, type Timing } from "./schedule";
 import { checkTurnaround, type PlanB } from "./turnaround";
 
@@ -31,7 +33,10 @@ const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 
 h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0}h3{font-size:.95rem;margin:1rem 0 .3rem}h2{font-size:1.1rem;border-top:2px solid #14181a;padding-top:.6rem;margin-top:1.6rem}
 table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;vertical-align:top;padding:.35rem .4rem;border-bottom:1px solid #c9ced1}
 .note{border-left:4px solid #14181a;padding:.4rem .7rem;background:#f1f3f4}.warn{border-left:4px solid #9a4d00;padding:.4rem .7rem;background:#fdf1e3}
-.small{font-size:.85rem;color:#444c50}p,li,td{overflow-wrap:anywhere}.note,tr{break-inside:avoid}@media print{body{max-width:none;padding:0;font-size:12px}}`;
+.small{font-size:.85rem;color:#444c50}p,li,td{overflow-wrap:anywhere}.note,tr{break-inside:avoid}@media print{body{max-width:none;padding:0;font-size:12px}}
+.line,.jauge{display:block}.jauge{margin:.2rem 0;font-size:.8rem}.crans{display:inline-flex;gap:2px;margin-right:.4rem;vertical-align:middle}
+.crans i{width:12px;height:12px;box-sizing:border-box;border:1px solid #444c50;border-radius:2px}
+${GRADES_LIGHT.map((color, i) => `.crans .g${i + 1}{border:6px solid ${color}}`).join("")}`;
 
 const p = (text: string, kind = "") => `<p${kind && ` class="${kind}"`}>${esc(text)}</p>`;
 const list = (items: string[]) => (items.length ? `<ul>${items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : "");
@@ -45,9 +50,20 @@ const table = (head: string[] | null, rows: string[][]) =>
     "</table>",
   ].join("");
 
+/** Les crans d'un degré et sa place écrite : la couleur ne porte jamais seule l'information. */
+const gauges = (list: Gauge[] = []) =>
+  list
+    .map(({ at, of, label }) => {
+      const cells = Array.from({ length: of }, (_, i) => (at !== null && i < at ? `<i class="g${shadeOf(at, of)}"></i>` : "<i></i>")).join("");
+      return `<span class="jauge"><span class="crans" aria-hidden="true">${cells}</span>${esc(label)}</span>`;
+    })
+    .join("");
+
 /** La valeur, d'où elle vient, puis pourquoi il faut s'en méfier. « Non coté » se dit lui-même. */
-const compareCell = ({ value, status, why }: Cell) =>
-  `<td>${[esc(value), status === "non-cote" ? "" : `<span class="small">${esc(STATUS_LABELS[status])}</span>`, why ? `<span class="small">${esc(why)}</span>` : ""].filter(Boolean).join("<br>")}</td>`;
+const compareCell = ({ value, status, why, gauges: steps }: Cell) => {
+  const line = (text: string) => `<span class="small line">${esc(text)}</span>`;
+  return `<td>${esc(value)}${gauges(steps)}${status === "non-cote" ? "" : line(STATUS_LABELS[status])}${why ? line(why) : ""}</td>`;
+};
 
 /** La fiche de préparation en un fichier HTML autonome : lisible sur téléphone, imprimable, sans script ni lien. */
 export function buildSheet(input: SheetInput): string {
@@ -174,6 +190,7 @@ export function buildSheet(input: SheetInput): string {
     section(
       "Cotation",
       p(shown.title),
+      gauges(shown.gauges),
       shown.meaning ? p(shown.meaning) : "",
       shown.warning ? p(shown.warning, "warn") : "",
       shown.old ? p(shown.old, "warn") : "",

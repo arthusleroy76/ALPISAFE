@@ -26,6 +26,21 @@ describe("directions visuelles", () => {
     expect(contrastRatio(p.ink, p.accentSoft)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(themes)("%s : les crans de cotation, un seul bleu qui se renforce, hors des couleurs d'avalanche", (_name, p) => {
+    expect(p.grades).toHaveLength(7);
+    for (const background of [p.bg, p.surface]) {
+      const contrasts = p.grades.map((color) => contrastRatio(color, background));
+      for (const contrast of contrasts) expect(contrast).toBeGreaterThanOrEqual(3);
+      expect(contrasts).toEqual([...contrasts].sort((a, b) => a - b));
+    }
+    for (const color of p.grades) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+      expect(b).toBeGreaterThan(r + 20);
+      expect(b).toBeGreaterThan(g);
+      expect([p.trace, p.danger, p.warn]).not.toContain(color);
+    }
+  });
+
   it.each(themes)("%s : la trace et les noms ressortent sur la carte", (_name, p) => {
     for (const ground of [p.map.land, p.map.wood, p.map.rock, p.map.glacier, p.map.water]) {
       expect(contrastRatio(p.trace, ground)).toBeGreaterThanOrEqual(3);

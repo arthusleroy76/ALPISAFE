@@ -1,8 +1,8 @@
-# Note de reprise (30 novembre 2026, 19 h 30)
+# Note de reprise (30 novembre 2026, 20 h 05)
 
 À lire en premier par la session suivante, avec `docs/reste-a-faire.md`. Cahier des charges complet : « ALPISAFE, prompt maître », copie locale hors dépôt `../ALPISAFE-prompt-maitre.md`.
 
-30/11/2026 : « continue dans l’ordre alors », après la liste des manques par rapport au prompt maître. Points 1.1 à 1.8 faits (voir ci-dessous). Le point 1.9 (fiches topo) reste bloqué faute de source autorisée. **Suite : sprint 3** (`reste-a-faire.md`, § 2), après la décision sur Open-Meteo. Trois réponses attendues : code couleur (A, B ou C), couche IGN des pentes, Open-Meteo.
+30/11/2026 : « continue dans l’ordre alors », après la liste des manques par rapport au prompt maître. Points 1.1 à 1.8 faits (voir ci-dessous). Le point 1.9 (fiches topo) reste bloqué faute de source autorisée. **Suite : sprint 3** (`reste-a-faire.md`, § 2), après la décision sur Open-Meteo. Code couleur : **B validé et appliqué**. Deux réponses attendues : couche IGN des pentes, Open-Meteo.
 
 **Envoi sur GitHub : c’est la personne qui clique « Push origin »** (contrôle de GitHub Desktop refusé le 30/11, elle a choisi de pousser elle-même). Vérifier avec `git status -sb`. Un nouvel envoi annule la CI en cours : attendre sa fin.
 
@@ -44,7 +44,7 @@ Conception : `superpowers/specs/2026-11-30-carte-a-meme-la-page-et-preparation-d
 `src/domain/outing/draw.ts`, `DrawPanel`, couche `gpx-draft`. Lignes droites, sans altitude. Détail dans la conception de la préparation.
 
 ## Cotations, comparaison et couches (points 1.6 à 1.8, faits le 30/11 au soir)
-- Cotations : `src/domain/outing/scales.ts` (CAS, FFME, FFRandonnée, chacun lu dans le document de l’éditeur ; registre dans `sources-et-licences.md`). Référentiel choisi, degré recopié et expliqué, « à vérifier » sinon. Aucune couleur : propositions dans `codes-couleur.md` et `maquettes/codes-couleur.html` (B recommandée).
+- Cotations : `src/domain/outing/scales.ts` (CAS, FFME, FFRandonnée, chacun lu dans le document de l’éditeur ; registre dans `sources-et-licences.md`). Référentiel choisi, degré recopié et expliqué, « à vérifier » sinon. Code couleur B (bleu ardoise) appliqué : tokens `grades`, `GradeGauges`, places calculées dans `scales.ts` (`codes-couleur.md`).
 - Comparaison : `compare.ts`, trois groupes, statut et raison par valeur, cotation par trace (`RatingFields`), aucun classement. Seuil « information ancienne » à 5 ans, **provisoire**. Pente le long de la trace : `domain/track/slope.ts`.
 - Couches : points d’eau, abris, crêtes et arêtes, gares et arrêts (éteintes par défaut), stations de remontées avec les remontées. Pentes : `etude-pentes-orientations.md`.
 
@@ -52,8 +52,8 @@ Conception : `superpowers/specs/2026-11-30-carte-a-meme-la-page-et-preparation-d
 « En faire le plan principal » (`src/domain/outing/swap.ts`) : chaque trace garde ses points de passage et son demi-tour.
 
 ## État au passage de relais
-CI n°12 (`9ca79f3`, cotations et propositions de couleurs) vue **verte** (16 min 9 s) ; n°11 aussi. La comparaison, les couches et les notes qui suivent sont committées, à pousser : leur CI reste à lire.
-Vérifié le 30/11/2026 sur le dernier lot : `npm run check` (lint, types, 299 tests unitaires, build) et 90 parcours Playwright en local, aussi avec `CI=1`. Vus sur le build dans le navigateur intégré : cotation et comparaison (ordinateur et format téléphone), couches avec les vraies tuiles à Chamonix et à l’aiguille du Midi.
+CI n°13 (`b7fb701`, jusqu’aux couches) vue **verte** le 30/11 (10 min 49 s). Le code couleur B est committé ensuite, à pousser : sa CI reste à lire.
+Vérifié le 30/11/2026 sur le dernier lot : `npm run check` (lint, types, 311 tests unitaires, build) et 90 parcours Playwright en local, aussi avec `CI=1`. Vus sur le build dans le navigateur intégré : cotation et comparaison (ordinateur et format téléphone), couches avec les vraies tuiles à Chamonix et à l’aiguille du Midi, crans bleus en clair et en sombre, fiche à l’écran.
 Pas vérifié : appareils physiques, Safari et Firefox, partage natif sur un vrai appareil (simulé dans un parcours), impression de la fiche, Lighthouse.
 Pièges rencontrés : « Aucune sortie enregistrée sur cet appareil » contient la phrase de confirmation (attendre le rôle `status` avant de recharger) ; un marqueur MapLibre en `pointer-events: none` passe pour recouvert dans les tests ; relancer l’aperçu après un `npm run build` ou des parcours (le serveur ne suit plus les fichiers) ; sur la CI, `synthesizeScrollGesture` se réduit à un appui (balayage envoyé pas à pas) ; attendre que la caméra soit posée avant d’appuyer sur la carte dans un test ; un élément `sr-only` dans une zone qui défile exige `position: relative` sur elle ; viser une liste par son rôle `combobox` quand un groupe porte un nom voisin ; les fixtures GPX ont des points très espacés, donc des valeurs « à vérifier ».
 
@@ -61,7 +61,7 @@ Pièges rencontrés : « Aucune sortie enregistrée sur cet appareil » contient
 0. Recherche : nom d’onglet « Lieux » et forme du repère à valider. Photon public (usage raisonnable, sans garantie) gardé pour le prototype : héberger une instance avant l’ouverture publique ?
 1. « Le plan » : compris comme la carte de `/fr/carte`. À confirmer, ainsi que l’aspect du voile.
 2. Sortie enregistrée dans le navigateur seulement, sur demande : à confirmer (l’export GPX et la fiche existent maintenant).
-3. Codes couleur des cotations : proposés (`codes-couleur.md`), aucun appliqué : A, B ou C ? Et pour les pictogrammes FFRandonnée ?
+3. Code couleur des cotations : B validé le 30/11, appliqué ; FFRandonnée avec le même code.
 3 bis. Couche IGN des pentes (France) : l’ajouter ? Seuil « information ancienne » de 5 ans : le garder ?
 3 ter. Licences de réutilisation des échelles (CAS, FFME, FFRandonnée) : rien d’écrit dans les documents, à demander avant l’ouverture publique.
 4. Retours encore ouverts sur l’accueil : trace sur le relief, intensité des animations, aspect du relief, éclat du fil, noir sur les autres pages.

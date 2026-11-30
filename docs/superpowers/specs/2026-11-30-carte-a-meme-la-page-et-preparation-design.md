@@ -58,7 +58,7 @@ Règle courante de randonnée (DIN 33466) : temps à plat à 4 km/h ; temps vert
 - La personne choisit le référentiel de sa source, puis recopie le degré. Écriture reconnue : degré expliqué. Sinon « à vérifier », la saisie reste telle quelle.
 - Affiché avec le degré : éditeur, date du document, date de consultation, ce que l'échelle mesure, ses limites, lien. La fiche reprend les mêmes éléments, adresse en toutes lettres.
 - Changer d'activité retire un référentiel qui ne vaut plus ; la saisie reste. Les sorties plus anciennes s'ouvrent sans référentiel.
-- Aucune couleur tant que la personne n'en a pas validé.
+- Code couleur **B**, validé le 30/11/2026 (« B, bleu ardoise ») : crans d'un seul bleu qui se renforce avec la place du degré dans son échelle, place écrite à côté (« 3 sur 7 »). « – » et « + » ne changent pas la place. Bord en tirets et aucun cran tant qu'aucun degré n'est reconnu. Même code pour la FFRandonnée (ses couleurs ne sont pas reprises). Onglet « Sortie », comparaison et fiche ; jamais sur la carte. Teintes dans les tokens (`grades`).
 
 ## Comparaison (§5, 30/11)
 - Trois groupes séparés : difficulté publiée, terrain d'après les fichiers, horaire et demi-tour. Puis ce qui n'est vérifié pour aucune des deux : fermetures, passages signalés par un topo, abris, météo, avalanche et neige, eau.

@@ -98,6 +98,13 @@
 .field-error { margin-top: .2rem; font-size: .8rem; font-weight: 600; color: var(--as-warn); }
 .result p { font-size: .95rem; }
 .result strong { font-family: var(--as-font-data); font-size: 1.15rem; }
+/* Cotations (code B) : degré encadré, crans pleins puis vides, et la place écrite à côté. */
+.grade { display: inline-block; padding: .1rem .45rem; border: 2px solid var(--as-ink); border-radius: var(--as-radius); }
+.grade[data-state="vide"] { border-style: dashed; }
+.gauge { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .5rem; margin-top: .3rem; font: 400 .78rem var(--as-font-text); color: var(--as-ink-muted); }
+.steps { display: flex; flex: none; gap: 2px; }
+.steps i { width: 11px; height: 11px; border: 1px solid var(--as-ink-muted); border-radius: 2px; }
+@media (forced-colors: active) { .steps i[data-on] { background: CanvasText !important; } }
 .scale { display: grid; gap: .45rem; justify-items: start; font-size: .88rem; }
 .scale summary { display: list-item; min-height: 44px; padding-block: .65rem; cursor: pointer; font-weight: 600; font-size: .9rem; }
 .scale dl > div { display: grid; grid-template-columns: minmax(2.4rem, max-content) 1fr; gap: .6rem; padding-block: .35rem; border-top: 1px solid var(--as-line); }

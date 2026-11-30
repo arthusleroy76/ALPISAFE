@@ -9,6 +9,13 @@ export type ScaleId =
   | "ffme-falaise" | "ffme-bloc" | "ffme-artif" | "cas-ferrata";
 
 export type Degree = { code: string; meaning: string };
+/** Place d'un degré dans sa propre échelle (`at` sur `of`) ; `at` vaut `null` pour un critère non coté. */
+export type Gauge = { at: number | null; of: number; label: string };
+export type Reading = Degree & { gauges: Gauge[] };
+
+const gauge = (at: number, of: number): Gauge => ({ at, of, label: `${at} sur ${of}` });
+/** Teinte (1 à 7) du dégradé pour une place : le premier degré d'une échelle prend la 1, le dernier la 7. */
+export const shadeOf = (at: number, of: number): number => Math.round(((at - 1) * 6) / (of - 1)) + 1;
 
 export type Scale = {
   id: ScaleId;
@@ -28,7 +35,7 @@ export type Scale = {
   writing: string;
   /** Degrés décrits un à un ; vide quand le document ne les décrit pas. */
   degrees: Degree[];
-  read: (grade: string) => Degree | null;
+  read: (grade: string) => Reading | null;
 };
 
 const CHECKED_ON = "30 novembre 2026";
@@ -53,18 +60,22 @@ const split = (grade: string) => {
 };
 
 /** Lecture d'une échelle à degrés nommés, avec les signes que son document autorise. */
-const listed = (degrees: Degree[], signs: (base: string) => string, aliases: Record<string, string> = {}) => (grade: string): Degree | null => {
+const listed = (degrees: Degree[], signs: (base: string) => string, aliases: Record<string, string> = {}) => (grade: string): Reading | null => {
   const { base, sign } = split(grade);
-  const found = degrees.find((degree) => degree.code === (aliases[base] ?? base));
+  const index = degrees.findIndex((degree) => degree.code === (aliases[base] ?? base));
+  const found = degrees[index];
   if (!found || (sign && !signs(found.code).includes(sign))) return null;
-  return { code: found.code + sign, meaning: found.meaning };
+  // « – » et « + » affinent un degré sans changer sa place.
+  return { code: found.code + sign, meaning: found.meaning, gauges: [gauge(index + 1, degrees.length)] };
 };
 
 /** Lecture d'une échelle à motif, quand le document ne décrit pas chaque degré. */
-const patterned = (pattern: RegExp, shape: (grade: string) => string, meaning: string) => (grade: string): Degree | null => {
+const patterned = (pattern: RegExp, shape: (grade: string) => string, place: (code: string) => Gauge, meaning: string) => (grade: string): Reading | null => {
   const code = shape(compact(grade));
-  return pattern.test(code) ? { code, meaning } : null;
+  return pattern.test(code) ? { code, meaning, gauges: [place(code)] } : null;
 };
+/** Premier chiffre d'un degré, pour les échelles que leur document ne liste pas. */
+const digit = (code: string) => Number(/\d/.exec(code)?.[0]);
 
 const degrees = (entries: Array<[string, string]>): Degree[] => entries.map(([code, meaning]) => ({ code, meaning }));
 
@@ -123,7 +134,7 @@ const FFRANDO = [
 /** Ce que le guide dit des deux niveaux de risque les plus hauts : à ne pas taire. */
 const FFRANDO_RISK: Record<number, string> = { 4: " Le danger de mort est possible.", 5: " En cas de chute, le danger de mort est certain." };
 
-function readFFRando(grade: string): Degree | null {
+function readFFRando(grade: string): Reading | null {
   const match = /^(?:E([1-5]))?(?:T([1-5]))?(?:R([1-5]))?$/.exec(compact(grade).replace(/[/,;]/g, "").toUpperCase());
   const values = match?.slice(1).map((value) => (value ? Number(value) : null));
   if (!values || values.every((value) => value === null)) return null;
@@ -134,6 +145,10 @@ function readFFRando(grade: string): Degree | null {
   return {
     code: FFRANDO.flatMap(({ letter }, i) => (values[i] === null ? [] : [`${letter}${values[i]}`])).join(" "),
     meaning: parts.join(" ") + (FFRANDO_RISK[values[2] ?? 0] ?? ""),
+    gauges: FFRANDO.map(({ name, missing }, i) => {
+      const at = values[i];
+      return { at, of: 5, label: at === null ? `${name} : ${missing}` : `${name} ${at} sur 5` };
+    }),
   };
 }
 
@@ -207,7 +222,7 @@ export const SCALES: Scale[] = [
     limits: "Un indice de difficulté seulement : l’équipement en place et le type de site (sportif ou terrain d’aventure) se lisent dans le topo.",
     writing: "3 à 9, avec a, b ou c et parfois + (par exemple 6c+).",
     degrees: [],
-    read: patterned(/^[3-9][abc]?\+?$/, (grade) => grade.toLowerCase(), "Voie en escalade libre ; la norme ne décrit pas chaque degré."),
+    read: patterned(/^[3-9][abc]?\+?$/, (grade) => grade.toLowerCase(), (code) => gauge(digit(code) - 2, 7), "Voie en escalade libre ; la norme ne décrit pas chaque degré."),
   },
   {
     id: "ffme-bloc",
@@ -218,7 +233,7 @@ export const SCALES: Scale[] = [
     limits: "Un indice de difficulté seulement : il ne dit rien de la réception ni de l’état du rocher.",
     writing: "1b à 8c (par exemple 6a+).",
     degrees: [],
-    read: patterned(/^(1[bc]\+?|[2-7][abc]\+?|8[ab]\+?|8c)$/, (grade) => grade.toLowerCase(), "Bloc ; la norme ne décrit pas chaque degré."),
+    read: patterned(/^(1[bc]\+?|[2-7][abc]\+?|8[ab]\+?|8c)$/, (grade) => grade.toLowerCase(), (code) => gauge(digit(code), 8), "Bloc ; la norme ne décrit pas chaque degré."),
   },
   {
     id: "ffme-artif",
@@ -229,7 +244,7 @@ export const SCALES: Scale[] = [
     limits: "Elle ne cote pas les passages en escalade libre de la même voie.",
     writing: "A0 à A5, avec – ou +.",
     degrees: [],
-    read: patterned(/^A[0-5][+-]?$/, (grade) => grade.toUpperCase(), "Escalade artificielle : le degré monte avec la difficulté à bien se protéger."),
+    read: patterned(/^A[0-5][+-]?$/, (grade) => grade.toUpperCase(), (code) => gauge(digit(code) + 1, 6), "Escalade artificielle : le degré monte avec la difficulté à bien se protéger."),
   },
   {
     id: "ffme-global",
@@ -264,4 +279,4 @@ export const scalesFor = (activity: ActivityId | ""): Scale[] => SCALES.filter((
 
 export const findScale = (id: string): Scale | undefined => SCALES.find((scale) => scale.id === id);
 
-export const readGrade = (id: ScaleId, grade: string): Degree | null => findScale(id)?.read(grade) ?? null;
+export const readGrade = (id: ScaleId, grade: string): Reading | null => findScale(id)?.read(grade) ?? null;

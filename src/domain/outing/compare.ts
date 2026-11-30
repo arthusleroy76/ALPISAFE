@@ -6,6 +6,7 @@ import { computeStats } from "../track/stats";
 import { roadbook, type Checkpoint } from "./checkpoints";
 import { describeRating, EMPTY_TRACK_RATING, OLD_AFTER_YEARS, sourceAge, type ActivityId, type Rating, type TrackRating } from "./rating";
 import { estimate, formatDuration, passageTime, type Timing } from "./schedule";
+import type { Gauge } from "./scales";
 import type { TrackPrep } from "./swap";
 
 /** D'où vient une valeur, et ce qu'on peut en faire. Jamais un jugement sur la course. */
@@ -15,7 +16,8 @@ export const STATUS_LABELS: Record<CellStatus, string> = {
   calcule: "calculé", estime: "estimé", saisi: "saisi par toi", "non-cote": "non coté", "a-verifier": "à vérifier", ancienne: "information ancienne", indisponible: "donnée indisponible",
 };
 
-export type Cell = { value: string; status: CellStatus; why?: string };
+/** `gauges` : propre à la cotation. Vide, elle dit qu'aucun degré n'est reconnu. */
+export type Cell = { value: string; status: CellStatus; why?: string; gauges?: Gauge[] };
 export type ComparisonRow = { label: string; main: Cell; variant: Cell };
 export type ComparisonGroup = { title: string; rows: ComparisonRow[]; warnings: string[] };
 export type Comparison = { groups: ComparisonGroup[]; unchecked: readonly string[] };
@@ -39,14 +41,14 @@ const measured = (value: string, doubts: string[], status: CellStatus = "calcule
 
 function ratingCell(rating: Rating, thisYear: number): { cell: Cell; scale: string | null } {
   const value = rating.grade.trim();
-  if (!value) return { cell: { value: "Non coté", status: "non-cote", why: "Cela ne veut pas dire facile." }, scale: null };
+  if (!value) return { cell: { value: "Non coté", status: "non-cote", why: "Cela ne veut pas dire facile.", gauges: [] }, scale: null };
   const { scale, meaning } = describeRating(rating, thisYear);
-  if (!scale) return { cell: { value, status: "a-verifier", why: "référentiel non précisé" }, scale: null };
+  if (!scale) return { cell: { value, status: "a-verifier", why: "référentiel non précisé", gauges: [] }, scale: null };
   const degree = meaning ? scale.read(value) : null;
-  if (!degree) return { cell: { value, status: "a-verifier", why: "pas un degré de ce référentiel" }, scale: null };
+  if (!degree) return { cell: { value, status: "a-verifier", why: "pas un degré de ce référentiel", gauges: [] }, scale: null };
   const source = rating.source.trim();
   const age = sourceAge(rating.year, thisYear);
-  const cell = (status: CellStatus, detail: string): Cell => ({ value: degree.code, status, why: `${scale.label} · ${detail}` });
+  const cell = (status: CellStatus, detail: string): Cell => ({ value: degree.code, status, why: `${scale.label} · ${detail}`, gauges: degree.gauges });
   const dated = `${source || "source non précisée"}, ${rating.year.trim()}`;
   const shown =
     age !== null && age >= OLD_AFTER_YEARS ? cell("ancienne", `${dated} : ${age} ans`)
