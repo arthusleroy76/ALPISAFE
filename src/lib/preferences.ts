@@ -1,4 +1,4 @@
-import { DEFAULT_LAYERS, LAYER_GROUPS, type LayerVisibility } from "@/map/layers";
+import { DEFAULT_LAYERS, type LayerVisibility } from "@/map/layers";
 import type { BasemapId } from "@/domain/map/basemap";
 import type { ViewMode } from "@/domain/map/view-mode";
 
@@ -17,7 +17,7 @@ export function parsePreferences(raw: string | null): Preferences {
   if (!data || typeof data !== "object") return DEFAULT_PREFERENCES;
   const value = data as { basemap?: unknown; mode?: unknown; layers?: Record<string, unknown> };
   const layers: LayerVisibility = { ...DEFAULT_LAYERS };
-  for (const { id } of LAYER_GROUPS) {
+  for (const id of Object.keys(DEFAULT_LAYERS) as Array<keyof LayerVisibility>) {
     const stored = value.layers?.[id];
     if (typeof stored === "boolean") layers[id] = stored;
   }

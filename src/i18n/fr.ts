@@ -13,6 +13,11 @@ export const fr = {
     unavailable: "Le service IGN ne répond pas : Topo Alpes prend le relais.",
     disabled: "L'IGN n'est pas configuré sur cette installation : Topo Alpes est affiché.",
   } satisfies Record<FallbackReason, string>,
+  slopes: {
+    zoom: "Les pentes s’affichent à partir du zoom 10,5 : zoome pour les lire.",
+    "outside-coverage": "Pentes : France seulement. Ici, l’absence de couleur ne veut rien dire.",
+    incomplete: "Des images des pentes n’ont pas chargé : un vide ne veut rien dire. Vérifie ta connexion.",
+  },
   terrainDown: "Le relief ne se charge pas : la carte reste en 2D. Ta trace et son profil sont conservés.",
   noWebgl: "Ce navigateur ne peut pas dessiner la carte (WebGL 2 indisponible). Tu peux quand même importer ta trace et lire son profil.",
   mapDataSlow: "Une partie des données de la carte ne répond pas. Vérifie ta connexion.",

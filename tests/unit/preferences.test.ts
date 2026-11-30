@@ -12,6 +12,11 @@ describe("parsePreferences", () => {
     const prefs = parsePreferences(JSON.stringify({ basemap: "ign", mode: "3d", layers: { peaks: false, inconnue: true, huts: "oui" }, gpx: "secret" }));
     expect(prefs).toEqual({ basemap: "ign", mode: "3d", layers: { ...DEFAULT_LAYERS, peaks: false } });
   });
+  it("laisse les pentes éteintes tant qu'on ne les demande pas, puis s'en souvient", () => {
+    expect(DEFAULT_PREFERENCES.layers.slopes).toBe(false);
+    expect(parsePreferences(JSON.stringify({ layers: { slopes: true } })).layers.slopes).toBe(true);
+    expect(parsePreferences(JSON.stringify({ layers: { slopes: "oui" } })).layers.slopes).toBe(false);
+  });
 });
 
 describe("stepTheme", () => {

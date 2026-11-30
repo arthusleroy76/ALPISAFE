@@ -6,7 +6,10 @@ export const fixture = (name: string) => path.join(__dirname, "..", "fixtures", 
 const demTile = readFileSync(fixture("network/dem-1500m.webp"));
 const ignTile = readFileSync(fixture("network/tuile-ign.png"));
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "terrain" | "search" | "search-busy">; unexpected: string[] };
+/** Même longueur que la mention réelle du fournisseur : les sources doivent tenir sur un petit écran. */
+const OPENFREEMAP_CREDIT = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
+
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -31,7 +34,7 @@ export const test = base.extend<{ network: Network }>({
         const headers = { "access-control-allow-origin": "*" };
         if (url.hostname === "tiles.openfreemap.org") {
           if (url.pathname === "/planet") {
-            return route.fulfill({ headers, json: { tilejson: "3.0.0", tiles: ["https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf"], maxzoom: 14, attribution: "OpenFreeMap © OpenStreetMap" } });
+            return route.fulfill({ headers, json: { tilejson: "3.0.0", tiles: ["https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf"], maxzoom: 14, attribution: OPENFREEMAP_CREDIT } });
           }
           return route.fulfill({ headers, body: Buffer.alloc(0), contentType: "application/x-protobuf" });
         }
@@ -41,6 +44,9 @@ export const test = base.extend<{ network: Network }>({
           if (network.down.has("search-busy")) return route.fulfill({ headers, status: 429, json: {} });
           const found = url.searchParams.get("q")?.startsWith("rien") ? [] : geocoding ? IGN_PLACES : OSM_PLACES;
           return route.fulfill({ headers, json: { type: "FeatureCollection", features: found } });
+        }
+        if (url.hostname === "data.geopf.fr" && url.searchParams.get("LAYER")?.includes("SLOPES")) {
+          return network.down.has("slopes") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
         if (url.hostname === "data.geopf.fr") {
           return network.down.has("ign") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });

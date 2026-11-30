@@ -12,6 +12,7 @@ import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
 import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
 import { visiblePadding, type Padding } from "@/domain/map/frame";
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
+import { SLOPES_MIN_ZOOM, slopesNotice } from "@/domain/map/slopes";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
 import { addDraftPoint, draftFromGpx, draftToGpx, DRAWN_FILE, type DraftPoint } from "@/domain/outing/draw";
@@ -30,6 +31,7 @@ import { DrawPanel } from "./DrawPanel";
 import { GpxPanel, type LoadedTrack } from "./GpxPanel";
 import { LayersPanel } from "./LayersPanel";
 import { PlacesPanel } from "./PlacesPanel";
+import { SlopesKey } from "./SlopesLegend";
 import { usePlaceSearch } from "./usePlaceSearch";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 
@@ -69,6 +71,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const [mapStatus, setMapStatus] = useState<MapStatus | "loading">("loading");
   const [mapView, setMapView] = useState<MapView>({ lng: ALPS_VIEW.center[0], lat: ALPS_VIEW.center[1], zoom: ALPS_VIEW.zoom });
   const [dataError, setDataError] = useState(false);
+  const [slopesFailed, setSlopesFailed] = useState(false);
   const [track, setTrack] = useState<LoadedTrack | null>(null);
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -104,6 +107,8 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const terrainStatus = terrain.status === "ok" ? "ok" : "unavailable";
   const view: ViewState = { mode: terrainStatus === "ok" ? prefs.mode : "2d", last3d, terrainStatus };
   const basemap = resolveBasemap({ preference: prefs.basemap, center: mapView, ignStatus: ign.status });
+  const slopesOn = providers.slopes.enabled && prefs.layers.slopes;
+  const slopes = slopesNotice({ on: slopesOn, center: mapView, zoom: mapView.zoom, failed: slopesFailed });
   const palette = getDirection(ACTIVE_DIRECTION)[theme];
   const segments = track?.gpx.segments ?? NO_SEGMENTS;
   // Sur la carte : les repères du fichier, puis les points ajoutés par la personne.
@@ -347,7 +352,14 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
             />
           )}
           {tab === "couches" && (
-            <LayersPanel layers={prefs.layers} ignActive={basemap.active === "ign"} onToggle={(id, visible) => setPrefs({ ...prefs, layers: { ...prefs.layers, [id]: visible } })} />
+            <LayersPanel
+              layers={prefs.layers} ignActive={basemap.active === "ign"} slopesAvailable={providers.slopes.enabled}
+              onToggle={(id, visible) => {
+                // Les images des pentes sont redemandées à chaque allumage : un ancien échec ne vaut plus.
+                if (id === "slopes") setSlopesFailed(false);
+                setPrefs({ ...prefs, layers: { ...prefs.layers, [id]: visible } });
+              }}
+            />
           )}
           {tab === "lieux" && (
             <PlacesPanel
@@ -363,7 +375,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
         {hydrated && (
           <MapCanvas
             styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked}
-            onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onTrackPoint={onTrackPoint}
+            onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onSlopesError={() => setSlopesFailed(true)} onTrackPoint={onTrackPoint}
             drawing={drawing} onPick={pick}
           />
         )}
@@ -399,6 +411,14 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
           {dataError && (
             <p className="banner">{fr.mapDataSlow}<button type="button" onClick={() => { setDataError(false); api.current?.reload(["openmaptiles"]); }}>Réessayer</button></p>
           )}
+          {slopes && (
+            <p className="banner" data-testid="slopes-notice">
+              {fr.slopes[slopes]}
+              {slopes === "incomplete" && <button type="button" onClick={() => { setSlopesFailed(false); api.current?.reload(["slopes"]); }}>Recharger les pentes</button>}
+            </p>
+          )}
+          {/* Dès que des couleurs peuvent être à l'écran, y compris près de la frontière. */}
+          {slopesOn && mapView.zoom >= SLOPES_MIN_ZOOM && mapStatus !== "no-webgl" && <SlopesKey />}
         </div>
         {mapStatus !== "no-webgl" && (
           <div className="overlay overlay-camera" role="group" aria-label="Commandes de la carte">

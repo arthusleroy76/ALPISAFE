@@ -12,11 +12,11 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 5. **Fait (30/11)** : échange du plan principal et de la variante.
 6. **Fait (30/11)** : cotations par activité, référentiels publiés (CAS, FFME, FFRandonnée) avec source, date et explication. Code couleur B validé et appliqué (`codes-couleur.md`). Reste : licences de réutilisation à confirmer avant ouverture publique.
 7. **Fait (30/11)** : comparaison par groupes avec statuts et raisons, cotation par trace, ce qui n'est pas vérifié, aucun classement. Reste : fermetures documentées (aucune source), seuil « information ancienne » (5 ans) à confirmer.
-8. **Fait (30/11)** : points d'eau, abris, crêtes et arêtes, gares, arrêts et stations de remontées (contenu des tuiles relevé). Pentes et orientations étudiées (`etude-pentes-orientations.md`) : **couche IGN des pentes acceptée le 30/11, à faire**. Reste : domaines skiables (absents des tuiles relevées), orientations.
+8. **Fait (30/11)** : points d'eau, abris, crêtes et arêtes, gares, arrêts et stations de remontées (contenu des tuiles relevé). **Couche IGN des pentes faite (30/11)**, France seulement, éteinte par défaut (`etude-pentes-orientations.md`). Reste : confirmation de sa licence par l'IGN avant ouverture publique, domaines skiables (absents des tuiles relevées), orientations, pentes hors de France.
 9. Fiches topo et filtres : bloqués tant qu'aucune source de topos autorisée n'existe.
 
 ## 2. Sprint 3 (données montagne)
-Météo (Open-Meteo gratuit seulement en non commercial : décision de la personne avant branchement), bulletins d'avalanche (SLF vérifié, autres à vérifier ; jamais comblés), refuges, webcams, checklist, matériel et poids du sac, contrôle DVA déclaré, fiche imprimable (§5, §6, §8).
+Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste privé, sans publicité ni abonnement ; **offre payante avant toute ouverture publique** ; premier lot à faire), bulletins d'avalanche (SLF vérifié, autres à vérifier ; jamais comblés), refuges, webcams, checklist, matériel et poids du sac, contrôle DVA déclaré, fiche imprimable (§5, §6, §8).
 
 ## 3. Sprints suivants
 4 : suivi GPS solo puis groupe, révocation, liens Garmin (§9, comptes nécessaires) · 5 : marketplace sans paiement (§10, `feat/marketplace`) · 6 : climat (§7) · 7 : SEO éditorial, netlinking, bêta · 8+ : §11.

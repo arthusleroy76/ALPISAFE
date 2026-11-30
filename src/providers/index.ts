@@ -6,6 +6,8 @@ export type Providers = {
   vector: { tilejson: string; glyphs: string };
   terrain: { enabled: boolean; tiles: string; maxzoom: number; tileSize: number; attribution: string };
   ign: { enabled: boolean; tiles: string; maxzoom: number; bounds: [number, number, number, number]; attribution: string };
+  /** Pentes de 30° et plus, en transparence par-dessus l'un ou l'autre fond. France seulement. */
+  slopes: Providers["ign"];
   /** Recherche de lieux : le texte tapé est envoyé au service choisi, seulement à la demande. */
   search: Record<"ign" | "osm", { enabled: boolean; url: string }>;
 };
@@ -17,10 +19,13 @@ const DEFAULT_PHOTON = "https://photon.komoot.io";
 
 const service = (value: string) => ({ enabled: value !== "off", url: value.replace(/\/+$/, "") });
 
-/** WMTS public de la Géoplateforme : fond « Plan IGN », sans clé. Le SCAN 25 (clé et licence) n'est pas branché. */
-const IGN_PLAN =
-  "https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2" +
+/** WMTS public de la Géoplateforme, sans clé. Le SCAN 25 (clé et licence) n'est pas branché. */
+const ignTiles = (layer: string) =>
+  `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}` +
   "&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png";
+/** Emprise de la France métropolitaine : au-delà, aucune image n'est demandée. */
+const FRANCE_BOUNDS: [number, number, number, number] = [-5.6, 41.2, 9.8, 51.2];
+const IGN_LINK = (text: string) => `<a href="https://www.ign.fr" target="_blank" rel="noopener">${text}</a>`;
 
 export function createProviders(env: Record<string, string | undefined>): Providers {
   const openFreeMap = (env.NEXT_PUBLIC_OPENFREEMAP_URL || DEFAULT_OPENFREEMAP).replace(/\/+$/, "");
@@ -37,10 +42,18 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     },
     ign: {
       enabled: env.NEXT_PUBLIC_IGN_ENABLED !== "false",
-      tiles: IGN_PLAN,
+      tiles: ignTiles("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2"),
       maxzoom: 19,
-      bounds: [-5.6, 41.2, 9.8, 51.2],
-      attribution: 'Fond : <a href="https://www.ign.fr" target="_blank" rel="noopener">© IGN – Plan IGN</a>',
+      bounds: FRANCE_BOUNDS,
+      attribution: `Fond : ${IGN_LINK("© IGN – Plan IGN")}`,
+    },
+    slopes: {
+      enabled: env.NEXT_PUBLIC_IGN_SLOPES_ENABLED !== "false",
+      tiles: ignTiles("GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN"),
+      maxzoom: 16,
+      bounds: FRANCE_BOUNDS,
+      // Courte, pour que les sources tiennent en deux lignes sur téléphone ; le détail est sur la page Sources.
+      attribution: `Pentes : ${IGN_LINK("© IGN")}`,
     },
     search: {
       ign: service(env.NEXT_PUBLIC_IGN_SEARCH_URL || DEFAULT_IGN_SEARCH),
@@ -55,6 +68,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_TERRAIN_TILES: process.env.NEXT_PUBLIC_TERRAIN_TILES,
   NEXT_PUBLIC_TERRAIN_ATTRIBUTION: process.env.NEXT_PUBLIC_TERRAIN_ATTRIBUTION,
   NEXT_PUBLIC_IGN_ENABLED: process.env.NEXT_PUBLIC_IGN_ENABLED,
+  NEXT_PUBLIC_IGN_SLOPES_ENABLED: process.env.NEXT_PUBLIC_IGN_SLOPES_ENABLED,
   NEXT_PUBLIC_IGN_SEARCH_URL: process.env.NEXT_PUBLIC_IGN_SEARCH_URL,
   NEXT_PUBLIC_PHOTON_URL: process.env.NEXT_PUBLIC_PHOTON_URL,
 });

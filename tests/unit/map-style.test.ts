@@ -2,6 +2,7 @@ import { featureFilter, validateStyleMin } from "@maplibre/maplibre-gl-style-spe
 import { describe, expect, it } from "vitest";
 import { directions, getDirection } from "@/design/tokens";
 import type { TrackSegment } from "@/domain/gpx/types";
+import { SLOPES_MIN_ZOOM } from "@/domain/map/slopes";
 import { LAYER_GROUPS } from "@/map/layers";
 import { buildStyle, DEFAULT_LAYERS, type StyleInput } from "@/map/style";
 import { createProviders } from "@/providers";
@@ -154,5 +155,52 @@ describe("couches tirées des tuiles : eau, abris, crêtes, transports", () => {
   it("dit à partir de quel zoom chaque nouvelle couche apparaît", () => {
     const zoom = Object.fromEntries(LAYER_GROUPS.map((g) => [g.id, "from" in g ? g.from : undefined]));
     expect(zoom).toMatchObject({ "water-points": 14, shelters: 14, ridges: 13, transit: 12 });
+  });
+});
+
+describe("carte des pentes de l'IGN, par-dessus le fond", () => {
+  const on = { ...DEFAULT_LAYERS, slopes: true };
+  type Raster = { tiles: string[]; tileSize: number; maxzoom: number; bounds: number[]; attribution: string };
+
+  it("n'existe pas tant qu'on ne la demande pas : aucune image n'est chargée", () => {
+    const style = buildStyle(input());
+    expect(style.sources.slopes).toBeUndefined();
+    expect(style.layers.map((l) => l.id)).not.toContain("slopes");
+  });
+
+  it("disparaît quand l'installation la coupe, même si le choix était mémorisé", () => {
+    const style = buildStyle(input({ layers: on, providers: createProviders({ NEXT_PUBLIC_IGN_SLOPES_ENABLED: "false" }) }));
+    expect(style.sources.slopes).toBeUndefined();
+    expect(style.layers.map((l) => l.id)).not.toContain("slopes");
+  });
+
+  it.each(["topo-alpes", "ign"] as const)("se superpose au fond %s, en transparence, à partir du zoom lisible", (basemap) => {
+    const style = buildStyle(input({ basemap, layers: on, segments, terrain: true }));
+    const source = style.sources.slopes as Raster;
+    expect(source.tiles).toEqual([createProviders({}).slopes.tiles]);
+    expect([source.tileSize, source.maxzoom]).toEqual([256, 16]);
+    expect(source.bounds).toEqual(createProviders({}).slopes.bounds);
+    expect(source.attribution).toContain("Pentes : ");
+    const slopes = layer(style, "slopes") as unknown as { minzoom: number; paint: { "raster-opacity": number } };
+    expect(visible(layer(style, "slopes"))).toBe(true);
+    expect(slopes.minzoom).toBe(SLOPES_MIN_ZOOM);
+    expect(slopes.paint["raster-opacity"]).toBeGreaterThanOrEqual(0.4);
+    expect(slopes.paint["raster-opacity"]).toBeLessThanOrEqual(0.7);
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+  });
+
+  it("couvre les fonds et le relief ombré, mais laisse chemins, noms et traces au-dessus", () => {
+    const ids = buildStyle(input({ layers: on, segments })).layers.map((l) => l.id);
+    const at = (id: string) => {
+      expect(ids, id).toContain(id);
+      return ids.indexOf(id);
+    };
+    for (const under of ["ign", "landcover-glacier", "hillshade", "contour-line"]) expect(at(under), under).toBeLessThan(at("slopes"));
+    for (const over of ["ridge-line", "road", "path", "peak", "hut", "gpx-variant-line", "gpx-line", "gpx-cursor-dot"]) expect(at(over), over).toBeGreaterThan(at("slopes"));
+  });
+
+  it("ne dépend d'aucun groupe du fond Topo Alpes", () => {
+    const style = buildStyle(input({ layers: on }));
+    expect(meta(layer(style, "slopes")).basemap).toBeUndefined();
   });
 });

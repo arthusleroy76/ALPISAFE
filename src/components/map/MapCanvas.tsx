@@ -39,6 +39,8 @@ type Props = {
   onView: (view: MapView) => void;
   onTile: (service: "ign" | "terrain", ok: boolean) => void;
   onDataError: () => void;
+  /** Image des pentes en échec (hors 404, silencieux hors couverture) : sans effet sur la santé du fond IGN. */
+  onSlopesError: () => void;
   onTrackPoint: (position: { lng: number; lat: number }) => void;
   /** Saisie d'un tracé : les appuis posent des points, le double appui ne zoome plus. */
   drawing: boolean;
@@ -114,6 +116,7 @@ export default function MapCanvas(props: Props) {
   });
   const onTile = useEffectEvent(props.onTile);
   const onDataError = useEffectEvent(props.onDataError);
+  const onSlopesError = useEffectEvent(props.onSlopesError);
   const onTrackPoint = useEffectEvent(props.onTrackPoint);
   const onStatus = useEffectEvent(props.onStatus);
   const onPick = useEffectEvent(props.onPick);
@@ -155,6 +158,7 @@ export default function MapCanvas(props: Props) {
       if (sourceId === "ign") onTile("ign", false);
       else if (sourceId === "terrain-dem" || sourceId === "hillshade-dem") onTile("terrain", false);
       else if (sourceId === "openmaptiles") onDataError();
+      else if (sourceId === "slopes") onSlopesError();
       else console.warn(event.error);
     });
     instance.on("sourcedata", (event) => {

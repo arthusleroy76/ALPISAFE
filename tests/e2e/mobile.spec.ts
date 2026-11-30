@@ -1,4 +1,17 @@
-import { fixture, choose, expect, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
+import type { Page } from "@playwright/test";
+import { center, fixture, choose, expect, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
+
+/** Paires d'éléments dont les cadres se chevauchent de plus d'un pixel. */
+const overlaps = (page: Page, selectors: string[]) =>
+  page.evaluate((list) => {
+    const boxes = list.map((selector) => {
+      const { left, top, right, bottom } = document.querySelector(selector)!.getBoundingClientRect();
+      return { selector, left, top, right, bottom };
+    });
+    return boxes.flatMap((a, i) =>
+      boxes.slice(i + 1).filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map((b) => `${a.selector} × ${b.selector}`),
+    );
+  }, selectors);
 
 test("sur téléphone, le panneau inférieur change de hauteur en laissant la carte visible", async ({ page }) => {
   await openMap(page);
@@ -55,16 +68,7 @@ test("sur un petit téléphone, sources, échelle et repère de centre ne se che
   await openMap(page);
   await importTrack(page, "ligne-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeAttached();
-  const boxes = await page.evaluate(() =>
-    [".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', ".sheet-handle"].map((selector) => {
-      const { left, top, right, bottom } = document.querySelector(selector)!.getBoundingClientRect();
-      return { selector, left, top, right, bottom };
-    }),
-  );
-  const overlaps = boxes.flatMap((a, i) =>
-    boxes.slice(i + 1).filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map((b) => `${a.selector} × ${b.selector}`),
-  );
-  expect(overlaps).toEqual([]);
+  expect(await overlaps(page, [".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', ".sheet-handle"])).toEqual([]);
 });
 
 test("sur téléphone, parcourir l'onglet Sortie ne décale jamais la page", async ({ page }) => {
@@ -128,3 +132,37 @@ test("sur téléphone, tracer au doigt au-dessus du panneau", async ({ page }) =
   expect(await shift(page)).toEqual({ explorer: 0, extra: 0, window: 0 });
 });
 
+
+test("sur téléphone, la clé des pentes tient sur la carte sans recouvrir les commandes", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await openMap(page);
+  await page.getByRole("tab", { name: "Lieux" }).tap();
+  await page.getByRole("button", { name: /Écrins/ }).tap();
+  // Un panneau redimensionné pendant le vol l'arrêterait en route.
+  await expect(center(page)).toContainText("44.9200, 6.3300");
+  await page.getByRole("button", { name: "Agrandir le panneau" }).tap();
+  await page.getByRole("tab", { name: "Couches" }).tap();
+  await page.getByRole("checkbox", { name: /^Pentes de plus de 30°/ }).check();
+  for (const size of ["half", "peek"] as const) {
+    if (size === "half") await expect(explorer(page)).toHaveAttribute("data-sheet", "half");
+    else {
+      await page.getByRole("button", { name: "Réduire le panneau" }).tap();
+      await expect(explorer(page)).toHaveAttribute("data-sheet", "peek");
+    }
+    const key = page.getByTestId("slopes-key");
+    await expect(key).toBeVisible();
+    for (const selector of ['[data-testid="slopes-key"]', '[aria-label="Zoomer"]', ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]']) {
+      expect(await isUncovered(page.locator(selector)), `${size} ${selector}`).toBe(true);
+    }
+    // Sur les deux fonds : la mention des pentes allonge les sources, qui ne doivent rien recouvrir.
+    for (const basemap of ["IGN topo", "Topo Alpes"]) {
+      await choose(page, "Fond de carte", basemap);
+      await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("Pentes : © IGN");
+      if (basemap === "Topo Alpes") await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("OpenMapTiles");
+      await expect
+        .poll(() => overlaps(page, ['[data-testid="slopes-key"]', ".overlay-camera", ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', ".sheet-handle"]), { message: `${size} ${basemap}` })
+        .toEqual([]);
+    }
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});

@@ -1,6 +1,15 @@
 # Pentes et orientations : étude (30/11/2026)
 
-Demande du cahier des charges (§4) : couches de pentes et d'orientation des versants, avec leurs limites. **Rien n'est branché.**
+**État : la voie A est branchée** (accord du 30/11, « Oui, ajoute-la »). Licence, légende et observations : `sources-et-licences.md`. Les orientations et les pentes hors de France ne sont pas faites.
+
+## Ce qui est en place
+- Onglet « Couches », « Par-dessus la carte » : « Pentes de plus de 30° (IGN) », éteinte par défaut, mémorisée sur l'appareil. Aucune image n'est demandée tant qu'elle est éteinte.
+- Superposée **aux deux fonds** (Topo Alpes et Plan IGN), à 55 % d'opacité, au-dessus des surfaces, du relief ombré et des courbes, sous les chemins, les noms et les traces ; drapée sur le relief en 3D.
+- Légende écrite (degrés et nom de la couleur) dans l'onglet et en petit sur la carte, avec « une pente, pas un danger d'avalanche » ; limites dans l'onglet.
+- La carte dit pourquoi rien ou pas tout ne s'affiche : hors de France, vue trop large (sous le zoom 10,5), images en échec (nouvel essai). Les échecs des pentes ne comptent pas dans la santé du fond IGN.
+- Code : `src/domain/map/slopes.ts`, `src/map/style.ts`, `src/components/map/SlopesLegend.tsx`, `src/providers/index.ts`.
+
+Demande du cahier des charges (§4) : couches de pentes et d'orientation des versants, avec leurs limites. La suite est l'étude d'origine, avant le branchement.
 
 ## Ce qui a été vérifié
 - La Géoplateforme publie une couche **« Carte des pentes »**, `GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN`, dans le WMTS public sans clé (`GetCapabilities` lu le 30/11/2026). Description publiée : zones de pente supérieure à 30°, 35°, 40° et 45°, calculées à partir du MNT LiDAR HD 5 m lissé à 2 m. PNG, grille PM, zooms 0 à 16.
@@ -8,8 +17,8 @@ Demande du cahier des charges (§4) : couches de pentes et d'orientation des ver
 - Aucune couche d'orientation des versants n'a été repérée en cherchant « slopes » et « pente » dans ce même fichier ; il n'a pas été parcouru pour d'autres noms.
 - Le relief déjà branché (Mapterhorn) couvre l'arc alpin avec une finesse variable (voir `sources-et-licences.md`).
 
-## À vérifier avant tout branchement
-Licence et attribution sur la fiche de la couche, couverture réelle massif par massif, date des levés, couleurs de la légende publiée.
+## Encore inconnu
+Date des levés et de mise à jour, fiche propre à la couche (aucune trouvée), couverture exacte au-delà des échantillons relevés.
 
 ## Deux voies
 | | A. Couche IGN des pentes | B. Calcul dans le navigateur sur Mapterhorn |
@@ -23,5 +32,5 @@ Licence et attribution sur la fiche de la couche, couverture réelle massif par 
 ## Limites à afficher dans les deux cas
 Une pente calculée sur un modèle de terrain n'est ni un état de la neige ni un danger d'avalanche. Elle ignore les corniches, les accumulations et tout ce qui est plus petit que la maille. Une zone sans couleur n'est pas une zone sans risque. Les pentes au-dessus d'un itinéraire comptent autant que celles qu'il traverse.
 
-## Proposition
-Ajouter d'abord la couche IGN (France seulement, annoncée comme telle), éteinte par défaut, avec sa légende et ces limites ; étudier ensuite les orientations et le reste des Alpes. **Décision attendue** : ajouter la couche IGN ?
+## Suite possible
+Étudier les orientations et le reste des Alpes (voie B), en comparant à la couche IGN sur un secteur témoin. Non demandé à ce jour.

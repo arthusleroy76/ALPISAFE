@@ -184,6 +184,9 @@
 .swatch-letter { width: 2.25rem; display: grid; place-content: center; font: 700 .75rem var(--as-font-data); color: var(--as-trace); }
 .swatch-letter::before { content: none; }
 .swatch-letter-full { color: var(--as-ink); }
+/* Pentes : un aplat, à la couleur des images de l'IGN, toujours accompagné de ses degrés écrits. */
+.swatch-area { flex: none; width: 1rem; height: 1rem; border: 1px solid var(--as-ink-muted); border-radius: 3px; }
+@media (forced-colors: active) { .swatch-area { forced-color-adjust: none; } }
 .search .segmented { box-shadow: none; }
 .search .segmented span { min-height: 44px; }
 .search-line { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
@@ -220,6 +223,10 @@
 .overlay-status { top: calc(var(--header-h) + 4.2rem); left: calc(var(--panel-w) + .6rem); display: grid; justify-items: start; gap: .4rem; max-width: min(26rem, calc(100% - var(--panel-w) - 5rem)); pointer-events: none; }
 .overlay-status > * { pointer-events: auto; }
 .chip { padding: .25rem .65rem; border: 1px solid var(--as-line); border-radius: 999px; background: var(--as-surface); font-size: .8rem; }
+.slopes-key { padding: .4rem .6rem; border: 1px solid var(--as-line); border-radius: var(--as-radius); background: var(--as-surface); font-size: .76rem; line-height: 1.35; box-shadow: 0 2px 8px rgb(0 0 0 / .15); }
+.slopes-key ul { display: grid; grid-template-columns: repeat(2, auto); justify-content: start; gap: .15rem .75rem; margin-block: .2rem; }
+.slopes-key li { display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.slopes-key .swatch-area { width: .8rem; height: .8rem; }
 .banner { padding: .5rem .7rem; border: 1px solid var(--as-line); border-left: 4px solid var(--as-warn); border-radius: var(--as-radius); background: var(--as-surface); font-size: .84rem; box-shadow: 0 2px 8px rgb(0 0 0 / .15); }
 .banner button { display: block; min-height: 40px; margin-top: .35rem; padding: 0 .75rem; border: 1px solid var(--as-ink-muted); border-radius: var(--as-radius); font-weight: 700; }
 .overlay-camera { top: calc(var(--header-h) + 4.2rem); right: .6rem; display: grid; gap: .35rem; }

@@ -1,6 +1,7 @@
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import type { Palette } from "@/design/tokens";
 import type { BasemapId } from "@/domain/map/basemap";
+import { SLOPES_MIN_ZOOM } from "@/domain/map/slopes";
 import type { TrackSegment, Waypoint } from "@/domain/gpx/types";
 import type { Providers } from "@/providers";
 import { draftData, emptyCollection, trackLines, trackMarks } from "./gpx-data";
@@ -73,9 +74,17 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     sources["hillshade-dem"] = { ...dem, tiles: [demTiles] };
   }
   if (contourTiles) sources.contours = { type: "vector", tiles: [contourTiles], maxzoom: 15 };
+  // Ajoutée seulement sur demande : sans elle, aucune image des pentes n'est chargée.
+  const slopes = on.slopes && providers.slopes.enabled;
+  if (slopes) {
+    const { tiles, maxzoom, bounds, attribution } = providers.slopes;
+    sources.slopes = { type: "raster", tiles: [tiles], tileSize: 256, maxzoom, bounds, attribution };
+  }
 
   const list: LayerSpecification[] = [
     { id: "background", type: "background", paint: { "background-color": c.land } },
+    // Image opaque tout en bas : les pentes et les traces passent au-dessus d'elle comme au-dessus de Topo Alpes.
+    { id: "ign", type: "raster", source: "ign", layout: { visibility: topo ? "none" : "visible" }, paint: { "raster-fade-duration": 150 } },
     base({ id: "landcover-scrub", type: "fill", ...omt, "source-layer": "landcover", filter: classIn("grass", "wetland", "farmland"), paint: { "fill-color": c.scrub, "fill-opacity": 0.75 } }, "forest"),
     base({ id: "landcover-wood", type: "fill", ...omt, "source-layer": "landcover", filter: classIn("wood"), paint: { "fill-color": c.wood } }, "forest"),
     base({ id: "landcover-rock", type: "fill", ...omt, "source-layer": "landcover", filter: classIn("rock", "sand"), paint: { "fill-color": c.rock } }),
@@ -95,6 +104,9 @@ export function buildStyle(input: StyleInput): StyleSpecification {
       base({ id: "contour-label", type: "symbol", ...contour, minzoom: 12, filter: [">", ["get", "level"], 0], layout: { "symbol-placement": "line", "text-field": ["concat", ["number-format", ["get", "ele"], { locale: "fr-FR" }], " m"], "text-font": REGULAR, "text-size": 10 }, paint: { "text-color": c.contourStrong, "text-halo-color": c.labelHalo, "text-halo-width": 1.4 } }, "contours"),
     );
   }
+
+  // Pentes en transparence : au-dessus des surfaces et du relief, sous les chemins, les noms et les traces.
+  if (slopes) list.push({ id: "slopes", type: "raster", source: "slopes", minzoom: SLOPES_MIN_ZOOM, paint: { "raster-opacity": 0.55, "raster-fade-duration": 150 } });
 
   // Crêtes et arêtes : pointillés fins à l'encre, distincts des sentiers.
   list.push(base({ id: "ridge-line", type: "line", ...omt, "source-layer": "mountain_peak", filter: classIn("ridge", "arete"), minzoom: 13, layout: { "line-cap": "round" }, paint: { "line-color": c.label, "line-width": width([[13, 3], [16, 4.5]]), "line-opacity": 0.85, "line-dasharray": [0.1, 1.8] } }, "ridges"));
@@ -140,7 +152,6 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     ...([["city", 5], ["town", 8.5], ["village", 11]] as const).map(([place, minzoom]) =>
       base({ id: `place-${place}`, type: "symbol", ...omt, "source-layer": "place", filter: classIn(place), minzoom, layout: { "text-field": NAME, "text-font": REGULAR, "text-size": width([[7, 11], [14, 15]]), "text-max-width": 8 }, paint: label }),
     ),
-    { id: "ign", type: "raster", source: "ign", layout: { visibility: topo ? "none" : "visible" }, paint: { "raster-fade-duration": 150 } },
   );
 
   const isRoute: FilterSpecification = ["==", ["get", "source"], "route"];

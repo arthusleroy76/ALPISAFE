@@ -1,14 +1,31 @@
 "use client";
 
 import { LAYER_GROUPS, type LayerGroupId, type LayerVisibility } from "@/map/layers";
+import { SlopesLegend } from "./SlopesLegend";
 
-export function LayersPanel({ layers, ignActive, onToggle }: {
+export function LayersPanel({ layers, ignActive, slopesAvailable, onToggle }: {
   layers: LayerVisibility;
   ignActive: boolean;
+  slopesAvailable: boolean;
   onToggle: (id: LayerGroupId, visible: boolean) => void;
 }) {
   return (
     <div className="stack">
+      {slopesAvailable && (
+        <>
+          <fieldset className="checks">
+            <legend>Par-dessus la carte</legend>
+            <label>
+              <input type="checkbox" checked={layers.slopes} onChange={(event) => onToggle("slopes", event.target.checked)} />
+              <span>
+                Pentes de plus de 30° (IGN)
+                <small>France seulement, sur les deux fonds, à partir du zoom 10,5</small>
+              </span>
+            </label>
+          </fieldset>
+          {layers.slopes && <SlopesLegend />}
+        </>
+      )}
       {ignActive && <p className="notice">Le fond IGN est une image : ces couches concernent Topo Alpes. Change de fond pour les voir.</p>}
       <fieldset className="checks">
         <legend>Couches de Topo Alpes</legend>
@@ -40,7 +57,7 @@ export function LayersPanel({ layers, ignActive, onToggle }: {
         </ul>
         <p className="hint">La couleur d’une trace n’indique ni une difficulté ni un niveau de danger.</p>
       </section>
-      <p className="hint">Pas encore disponibles : pentes et orientations, météo, neige, bulletins d’avalanche, webcams, fermetures.</p>
+      <p className="hint">Pas encore disponibles : {slopesAvailable ? "orientations des versants, pentes hors de France" : "pentes et orientations"}, météo, neige, bulletins d’avalanche, webcams, fermetures.</p>
     </div>
   );
 }

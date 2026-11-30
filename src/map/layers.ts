@@ -20,10 +20,12 @@ export const LAYER_GROUPS = [
   { id: "lifts", label: "Remontées mécaniques et leurs stations" },
 ] as const;
 
-export type LayerGroupId = (typeof LAYER_GROUPS)[number]["id"];
+export type LayerGroupId = (typeof LAYER_GROUPS)[number]["id"] | "slopes";
 export type LayerVisibility = Record<LayerGroupId, boolean>;
 
 export const DEFAULT_LAYERS: LayerVisibility = {
   paths: true, peaks: true, huts: true, contours: true, hillshade: true, glaciers: true, water: true, forest: true, roads: true, parking: false, lifts: true,
   "water-points": false, shelters: false, ridges: false, transit: false,
+  // Carte des pentes de l'IGN : par-dessus les deux fonds, hors des groupes de Topo Alpes.
+  slopes: false,
 };

@@ -20,6 +20,21 @@ describe("createProviders", () => {
     expect(p.search.ign.enabled).toBe(false);
     expect(p.search.osm).toEqual({ enabled: true, url: "https://lieux.exemple.test" });
   });
+  it("propose la carte des pentes de l'IGN, coupable sans toucher au fond", () => {
+    const { slopes } = createProviders({});
+    expect(slopes.enabled).toBe(true);
+    expect(slopes.tiles).toContain("data.geopf.fr/wmts");
+    expect(slopes.tiles).toContain("LAYER=GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN&STYLE=normal&TILEMATRIXSET=PM");
+    expect(slopes.tiles).toContain("TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png");
+    expect(slopes.maxzoom).toBe(16);
+    expect(slopes.bounds).toEqual(createProviders({}).ign.bounds);
+    // Courte : sur téléphone, les sources doivent tenir en deux lignes.
+    expect(slopes.attribution.replace(/<[^>]+>/g, "")).toBe("Pentes : © IGN");
+    const cut = createProviders({ NEXT_PUBLIC_IGN_SLOPES_ENABLED: "false" });
+    expect(cut.slopes.enabled).toBe(false);
+    expect(cut.ign.enabled).toBe(true);
+    expect(createProviders({ NEXT_PUBLIC_IGN_ENABLED: "false" }).slopes.enabled).toBe(true);
+  });
   it("permet de couper l'IGN ou le relief, ou de changer de fournisseur", () => {
     const p = createProviders({ NEXT_PUBLIC_IGN_ENABLED: "false", NEXT_PUBLIC_TERRAIN_TILES: "off", NEXT_PUBLIC_OPENFREEMAP_URL: "https://tuiles.exemple.test/" });
     expect(p.ign.enabled).toBe(false);
