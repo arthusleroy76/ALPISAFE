@@ -96,6 +96,9 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     );
   }
 
+  // Crêtes et arêtes : pointillés fins à l'encre, distincts des sentiers.
+  list.push(base({ id: "ridge-line", type: "line", ...omt, "source-layer": "mountain_peak", filter: classIn("ridge", "arete"), minzoom: 13, layout: { "line-cap": "round" }, paint: { "line-color": c.label, "line-width": width([[13, 3], [16, 4.5]]), "line-opacity": 0.85, "line-dasharray": [0.1, 1.8] } }, "ridges"));
+
   const road = { ...omt, "source-layer": "transportation" } as const;
   const roadClasses = classIn("motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service");
   const roadWidth: Array<[number, number]> = [[7, 0.6], [12, 2.2], [16, 7]];
@@ -114,12 +117,26 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   );
 
   const label = { "text-color": c.label, "text-halo-color": c.labelHalo, "text-halo-width": 1.6 };
+  /** Lieu utile écrit en toutes lettres, suivi de son nom quand il en a un : lisible sans icône ni couleur. */
+  const spot = (id: string, kind: string, subclasses: string[], word: string, minzoom: number, group: LayerGroupId) =>
+    base({
+      id, type: "symbol", ...omt, "source-layer": "poi", minzoom,
+      filter: ["all", ["==", ["get", "class"], kind], ["match", ["get", "subclass"], subclasses, true, false]],
+      layout: { "text-field": ["case", ["has", "name"], ["concat", `${word} · `, NAME], word], "text-font": BOLD, "text-size": 11, "text-max-width": 9 },
+      paint: label,
+    }, group);
   list.push(
     base({ id: "water-name", type: "symbol", ...omt, "source-layer": "water_name", minzoom: 11, layout: { "text-field": NAME, "text-font": ITALIC, "text-size": 12 }, paint: label }, "water"),
     base({ id: "parking", type: "symbol", ...omt, "source-layer": "poi", filter: classIn("parking"), minzoom: 13, layout: { "text-field": "P", "text-font": BOLD, "text-size": 13 }, paint: label }, "parking"),
     base({ id: "saddle", type: "symbol", ...omt, "source-layer": "mountain_peak", filter: classIn("saddle"), minzoom: 11, layout: { "text-field": ["case", ["has", "ele"], ["concat", ")( ", NAME, "\n", ["to-string", ["get", "ele"]], " m"], ["concat", ")( ", NAME]], "text-font": REGULAR, "text-size": 11 }, paint: label }, "peaks"),
     base({ id: "peak", type: "symbol", ...omt, "source-layer": "mountain_peak", filter: classIn("peak", "volcano"), minzoom: 9, layout: { "text-field": ["case", ["has", "ele"], ["concat", "▲ ", NAME, "\n", ["to-string", ["get", "ele"]], " m"], ["concat", "▲ ", NAME]], "text-font": BOLD, "text-size": width([[9, 10], [14, 13]]), "symbol-sort-key": ["-", 9000, ["coalesce", ["get", "ele"], 0]] }, paint: label }, "peaks"),
     base({ id: "hut", type: "symbol", ...omt, "source-layer": "poi", filter: ["match", ["get", "subclass"], ["alpine_hut", "wilderness_hut"], true, false], minzoom: 11, layout: { "text-field": ["concat", "⌂ ", NAME], "text-font": BOLD, "text-size": 12 }, paint: { ...label, "text-color": c.label } }, "huts"),
+    base({ id: "ridge-name", type: "symbol", ...omt, "source-layer": "mountain_peak", filter: classIn("ridge", "arete"), minzoom: 13, layout: { "symbol-placement": "line-center", "text-field": NAME, "text-font": ITALIC, "text-size": 12, "text-max-angle": 80, "text-offset": [0, 0.9] }, paint: label }, "ridges"),
+    spot("bus-stop", "bus", ["bus_stop", "bus_station"], "Bus", 14, "transit"),
+    spot("station", "railway", ["station", "halt"], "Gare", 12, "transit"),
+    spot("lift-station", "aerialway", ["station"], "Station", 14, "lifts"),
+    spot("shelter", "shelter", ["shelter"], "Abri", 14, "shelters"),
+    spot("water-point", "drinking_water", ["drinking_water"], "Eau", 14, "water-points"),
     ...([["city", 5], ["town", 8.5], ["village", 11]] as const).map(([place, minzoom]) =>
       base({ id: `place-${place}`, type: "symbol", ...omt, "source-layer": "place", filter: classIn(place), minzoom, layout: { "text-field": NAME, "text-font": REGULAR, "text-size": width([[7, 11], [14, 15]]), "text-max-width": 8 }, paint: label }),
     ),

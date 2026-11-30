@@ -18,6 +18,17 @@ Fichiers dérivés versionnés (lecture partagée dans `scripts/lib/terrarium.mj
 - `scripts/make-relief.mjs` : `src/design/relief-ecrins.json`, relief 3D de l'accueil (secteur de la Barre des Écrins, 6,19 à 6,53 E et 44,83 à 45,05 N, grille 256 × 234 d'environ 105 m, tuiles Mapterhorn au zoom 11, 29/11/2026). Illustration : hauteurs accentuées (× 1,35), annoncées sur la page.
 - `scripts/make-trace.mjs` : `src/design/trace-ecrins.json`, fil rouge de l'accueil, calculé au moindre coût sur ce relief (`src/domain/home/trail.ts`). **Illustratif, annoncé sur la page** : ni itinéraire ni voie vérifiée, le modèle ignore crevasses, séracs et chutes de pierres.
 
+### Ce que les tuiles OpenFreeMap contiennent pour les couches (relevé du 30/11/2026)
+Jeu daté du 22/11/2026, lu en mémoire sur sept secteurs (Chamonix, aiguille du Midi, Lautaret, Ailefroide, Zermatt, Cortina, Triglav), zooms 12 à 14. La présence dépend des contributions à OpenStreetMap : **une absence ne prouve rien**.
+
+| Couche affichée | Dans les tuiles | À partir du zoom | Limites |
+|---|---|---|---|
+| Points d'eau | `poi`, classe `drinking_water` | 14 | Ni potabilité, ni débit, ni gel vérifiés ; sources naturelles absentes des classes relevées |
+| Abris | `poi`, classe `shelter` | 14 | Abribus non distingués ; état inconnu |
+| Crêtes et arêtes | `mountain_peak`, lignes `ridge` et `arete` | 13 | Incomplètes ; les barres rocheuses (`cliff`) existent aussi mais ne sont pas affichées |
+| Gares, arrêts | `poi`, `railway` (`station`, `halt`), `bus` (`bus_stop`, `bus_station`) | 12 (gares), 14 (bus) | Ni horaires ni service |
+| Stations de remontées | `poi`, `aerialway` `station` | 14 | Ouverture inconnue ; aucun domaine skiable en surface relevé |
+
 ## Échelles de cotation (lues le 30/11/2026 dans le document de l'éditeur)
 Code : `src/domain/outing/scales.ts`. AlpiSafe résume avec ses mots, reprend les noms de degrés et renvoie au document ; aucun document n'est redistribué. **Aucune licence de réutilisation n'est écrite dans ces documents : à confirmer auprès des éditeurs avant l'ouverture publique.**
 
@@ -38,6 +49,7 @@ Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planificat
 |---|---|---|
 | Nominatim public (OpenStreetMap) | Politique lue le 30/11/2026 : pas d'autocomplétion, 1 requête/s au total pour l'application, identification obligatoire, retrait possible à tout moment (https://operations.osmfoundation.org/policies/nominatim/) | Écarté au profit de Photon |
 | swisstopo `SearchServer` | Suisse seulement ; usage raisonnable annoncé à 20 requêtes/min en moyenne (FAQ, lu dans un résultat de recherche, **à vérifier** sur la page) | Non branché |
+| IGN « Carte des pentes » (`GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN`) | Présente dans le WMTS public, 30° à 45°, d'après le MNT LiDAR HD (`GetCapabilities` et une tuile testés le 30/11/2026) ; licence de la fiche à confirmer | Étude : `etude-pentes-orientations.md`, décision attendue |
 | IGN SCAN 25 | Couche absente du WMTS public (testé) ; accès privé avec clé, licence propre à l'IGN, payante pour certains usages | À vérifier auprès de l'IGN avant tout branchement |
 | Open-Meteo | API gratuite **réservée au non commercial**, < 10 000 appels/jour, 5 000/h, 600/min, CC BY 4.0 (vérifié) | AlpiSafe avec marketplace = commercial : prévoir l'offre payante (tarif à vérifier) |
 | SLF (Suisse) | Bulletin et mesures sous CC BY 4.0 avec lien www.slf.ch (vérifié) | Candidat sprint 3 |

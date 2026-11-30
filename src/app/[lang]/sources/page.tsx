@@ -12,7 +12,7 @@ export const metadata: Metadata = pageMetadata({
 
 const SOURCES = [
   { name: "Plan IGN", use: "Fond « IGN topo », France", provider: "IGN, Géoplateforme (WMTS public)", licence: "Données ouvertes, conditions de la Géoplateforme", href: "https://cartes.gouv.fr/cgu" },
-  { name: "OpenStreetMap via OpenFreeMap", use: "Fond « Topo Alpes » : chemins, sommets, glaciers, refuges", provider: "Contributeurs OpenStreetMap, schéma OpenMapTiles", licence: "ODbL pour les données OpenStreetMap", href: "https://www.openstreetmap.org/copyright" },
+  { name: "OpenStreetMap via OpenFreeMap", use: "Fond « Topo Alpes » : chemins, sommets, crêtes, glaciers, refuges, abris, points d’eau, transports", provider: "Contributeurs OpenStreetMap, schéma OpenMapTiles", licence: "ODbL pour les données OpenStreetMap", href: "https://www.openstreetmap.org/copyright" },
   { name: "Géocodage de la Géoplateforme", use: "Recherche de lieux, départements alpins français", provider: "IGN (points d’intérêt de la BD TOPO®)", licence: "Licence Ouverte 2.0, 50 requêtes par seconde et par adresse", href: "https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/" },
   { name: "Photon", use: "Recherche de lieux dans tout l’arc alpin", provider: "komoot, données des contributeurs OpenStreetMap", licence: "Données ODbL ; service gratuit à usage raisonnable, sans garantie", href: "https://photon.komoot.io" },
   { name: "Mapterhorn", use: "Relief 3D, ombrage, courbes de niveau, relief illustré de l’accueil", provider: "Modèles de terrain publics (Copernicus et services nationaux)", licence: "Licences des sources d’origine", href: "https://mapterhorn.com/attribution" },
@@ -58,7 +58,7 @@ export default function SourcesPage() {
           <li>Les glaciers affichés peuvent dater de plusieurs années et surestimer ou sous-estimer leur étendue actuelle.</li>
         </ul>
         <h2>Pas encore branché</h2>
-        <p>Météo, bulletins d’avalanche, neige, webcams, refuges détaillés, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
+        <p>Pentes et orientations, météo, bulletins d’avalanche, neige, webcams, refuges détaillés, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
       </article>
       <SiteFooter />
     </>

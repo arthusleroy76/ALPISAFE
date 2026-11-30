@@ -183,6 +183,20 @@ test("clavier : les onglets, le fond et le panneau se pilotent sans souris", asy
   await expect(page.getByRole("button", { name: "Afficher le panneau" })).toBeVisible();
 });
 
+test("couches : eau, abris, crêtes et transports s'activent, avec leur zoom et leurs limites", async ({ page }) => {
+  await openMap(page);
+  await page.getByRole("tab", { name: "Couches" }).click();
+  const water = page.getByRole("checkbox", { name: /^Points d’eau/ });
+  await expect(water).not.toBeChecked();
+  await expect(page.getByText("à partir du zoom 14").first()).toBeVisible();
+  await expect(page.getByRole("list", { name: "Ce que ces couches ne disent pas" })).toContainText("ne sont pas vérifiés");
+  for (const name of [/^Points d’eau/, /^Abris/, /^Crêtes et arêtes/, /^Gares et arrêts/]) await page.getByRole("checkbox", { name }).check();
+  await page.reload();
+  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+  await page.getByRole("tab", { name: "Couches" }).click();
+  await expect(water).toBeChecked();
+});
+
 test.describe("préférences du système", () => {
   test.use({ reducedMotion: "reduce" });
   test("réduire les animations : le déplacement est immédiat", async ({ page }) => {

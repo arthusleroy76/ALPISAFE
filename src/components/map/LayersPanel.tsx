@@ -15,11 +15,20 @@ export function LayersPanel({ layers, ignActive, onToggle }: {
         {LAYER_GROUPS.map((group) => (
           <label key={group.id}>
             <input type="checkbox" checked={layers[group.id]} onChange={(event) => onToggle(group.id, event.target.checked)} />
-            <span>{group.label}</span>
+            <span>
+              {group.label}
+              {"from" in group && <small>{"detail" in group ? group.detail : `à partir du zoom ${group.from}`}</small>}
+            </span>
           </label>
         ))}
       </fieldset>
-      <p className="hint">Données OpenStreetMap : leur présence et leur détail varient selon le zoom et le secteur. Un refuge affiché n’est pas annoncé ouvert.</p>
+      <p className="hint">Données OpenStreetMap : leur présence et leur détail varient selon le zoom et le secteur. L’absence d’un objet sur la carte ne veut pas dire qu’il n’existe pas.</p>
+      <ul className="limits" aria-label="Ce que ces couches ne disent pas">
+        <li>Un refuge ou un abri affiché n’est ni annoncé ouvert ni vérifié ; les abribus comptent parmi les abris.</li>
+        <li>Un point d’eau est noté « eau potable » par des contributeurs : débit, potabilité et gel ne sont pas vérifiés. Les sources naturelles n’y sont pas.</li>
+        <li>Les crêtes dessinées sont incomplètes et ne disent pas si elles sont praticables.</li>
+        <li>Gares, arrêts et remontées : ni horaires ni service vérifiés. Les domaines skiables ne figurent pas dans ces données.</li>
+      </ul>
       <section aria-labelledby="legend-title">
         <h2 id="legend-title">Légende des traces</h2>
         <ul className="legend">
@@ -31,7 +40,7 @@ export function LayersPanel({ layers, ignActive, onToggle }: {
         </ul>
         <p className="hint">La couleur d’une trace n’indique ni une difficulté ni un niveau de danger.</p>
       </section>
-      <p className="hint">Pas encore disponibles : pentes et orientations, points d’eau, météo, neige, bulletins d’avalanche, webcams, fermetures.</p>
+      <p className="hint">Pas encore disponibles : pentes et orientations, météo, neige, bulletins d’avalanche, webcams, fermetures.</p>
     </div>
   );
 }

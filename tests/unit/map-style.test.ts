@@ -1,7 +1,8 @@
-import { validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
+import { featureFilter, validateStyleMin } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
 import { directions, getDirection } from "@/design/tokens";
 import type { TrackSegment } from "@/domain/gpx/types";
+import { LAYER_GROUPS } from "@/map/layers";
 import { buildStyle, DEFAULT_LAYERS, type StyleInput } from "@/map/style";
 import { createProviders } from "@/providers";
 
@@ -115,5 +116,43 @@ describe("buildStyle", () => {
     expect(paint["line-dasharray"]).toHaveLength(4);
     expect(paint["line-color"]).toBe(getDirection("releve").light.ink);
     expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+  });
+});
+
+// Classes relevées dans les tuiles OpenFreeMap (jeu du 22/11/2026) sur sept secteurs alpins.
+describe("couches tirées des tuiles : eau, abris, crêtes, transports", () => {
+  const all = Object.fromEntries(LAYER_GROUPS.map((g) => [g.id, true])) as typeof DEFAULT_LAYERS;
+  const style = buildStyle(input({ layers: all }));
+  type Spec = { "source-layer"?: string; minzoom?: number; filter?: Parameters<typeof featureFilter>[0] };
+  const spec = (id: string) => layer(style, id) as unknown as Spec;
+  const keeps = (id: string, properties: Record<string, string>) =>
+    featureFilter(spec(id).filter!, id).filter({ zoom: 14 }, { properties, type: 1 });
+
+  it.each([
+    ["water-point", "water-points", "poi", 14, { class: "drinking_water", subclass: "drinking_water" }, { class: "park", subclass: "bbq" }],
+    ["shelter", "shelters", "poi", 14, { class: "shelter", subclass: "shelter" }, { class: "lodging", subclass: "alpine_hut" }],
+    ["ridge-line", "ridges", "mountain_peak", 13, { class: "arete" }, { class: "cliff" }],
+    ["ridge-name", "ridges", "mountain_peak", 13, { class: "ridge" }, { class: "peak" }],
+    ["station", "transit", "poi", 12, { class: "railway", subclass: "halt" }, { class: "aerialway", subclass: "station" }],
+    ["bus-stop", "transit", "poi", 14, { class: "bus", subclass: "bus_stop" }, { class: "parking", subclass: "parking" }],
+    ["lift-station", "lifts", "poi", 14, { class: "aerialway", subclass: "station" }, { class: "railway", subclass: "station" }],
+  ] as const)("%s : couche du groupe %s, lue dans %s dès le zoom %i", (id, group, sourceLayer, minzoom, wanted, other) => {
+    expect(meta(layer(style, id)).group).toBe(group);
+    expect(spec(id)["source-layer"]).toBe(sourceLayer);
+    expect(spec(id).minzoom).toBe(minzoom);
+    expect(keeps(id, wanted)).toBe(true);
+    expect(keeps(id, other)).toBe(false);
+  });
+
+  it("reste éteinte tant qu'on ne la demande pas, et le style reste valide", () => {
+    const fresh = buildStyle(input());
+    for (const id of ["water-point", "shelter", "ridge-line", "ridge-name", "station", "bus-stop"]) expect(visible(layer(fresh, id))).toBe(false);
+    expect(visible(layer(fresh, "lift-station"))).toBe(true);
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+  });
+
+  it("dit à partir de quel zoom chaque nouvelle couche apparaît", () => {
+    const zoom = Object.fromEntries(LAYER_GROUPS.map((g) => [g.id, "from" in g ? g.from : undefined]));
+    expect(zoom).toMatchObject({ "water-points": 14, shelters: 14, ridges: 13, transit: 12 });
   });
 });

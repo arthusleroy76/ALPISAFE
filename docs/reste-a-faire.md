@@ -12,7 +12,7 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 5. **Fait (30/11)** : échange du plan principal et de la variante.
 6. **Fait (30/11)** : cotations par activité, référentiels publiés (CAS, FFME, FFRandonnée) avec source, date et explication. Reste : **codes couleur à valider** (propositions dans `docs/codes-couleur.md`), puis les appliquer ; licences de réutilisation à confirmer avant ouverture publique.
 7. **Fait (30/11)** : comparaison par groupes avec statuts et raisons, cotation par trace, ce qui n'est pas vérifié, aucun classement. Reste : fermetures documentées (aucune source), seuil « information ancienne » (5 ans) à confirmer.
-8. Couches (§4) : points d'eau, abris, crêtes, transports et stations, selon ce que contiennent vraiment les tuiles ; pentes et orientations à étudier (calcul sur le modèle de terrain, avec limites).
+8. **Fait (30/11)** : points d'eau, abris, crêtes et arêtes, gares, arrêts et stations de remontées (contenu des tuiles relevé). Pentes et orientations étudiées (`etude-pentes-orientations.md`) : **décision attendue sur la couche IGN des pentes**. Reste : domaines skiables (absents des tuiles relevées), orientations.
 9. Fiches topo et filtres : bloqués tant qu'aucune source de topos autorisée n'existe.
 
 ## 2. Sprint 3 (données montagne)
