@@ -3,7 +3,7 @@ import data from "@/design/relief-ecrins.json";
 import { inSight, stopCamera } from "@/domain/home/camera";
 import { HOME_JOURNEY, stopAt } from "@/domain/home/journey";
 import { decodeRelief, encodeHeights, heightAt, surfaceHeightAt, toWorld, type Relief, type ReliefData } from "@/domain/home/relief";
-import { bakedTrail, drapedRoute, EXAGGERATION, pointAlong, THREAD_LIFT } from "@/domain/home/route";
+import { bakedTrail, cameraTrack, drapedRoute, EXAGGERATION, pointAlong, THREAD_LIFT } from "@/domain/home/route";
 import { findTrail, TRAIL_WAYPOINTS, type Waypoint } from "@/domain/home/trail";
 
 /** Terrain d'essai : une maille de 100 m. */
@@ -105,10 +105,11 @@ describe("la trace des Écrins", () => {
 
   it("garde le point rouge en vue à chaque étape, sur grand écran comme sur téléphone", () => {
     const scene = drapedRoute(relief, bakedTrail(relief), THREAD_LIFT, EXAGGERATION);
+    const track = cameraTrack(scene);
     const visible = (index: number, t: number, aspect: number) => {
       const stop = stopAt(HOME_JOURNEY, index, t);
       const head = pointAlong(scene, stop.along);
-      return inSight(relief, stopCamera(stop, head, aspect).position, head, EXAGGERATION);
+      return inSight(relief, stopCamera(stop, track(stop.along), aspect).position, head, EXAGGERATION);
     };
     const hidden: string[] = [];
     let between = 0;
@@ -125,6 +126,24 @@ describe("la trace des Écrins", () => {
     }
     expect(hidden).toEqual([]);
     expect(seen / between).toBeGreaterThan(0.85); // et presque tout le long du trajet
+  });
+});
+
+describe("trajet de la caméra", () => {
+  const relief = decodeRelief(data as ReliefData);
+  const route = drapedRoute(relief, bakedTrail(relief), THREAD_LIFT, EXAGGERATION);
+  const gap = (a: number[], b: number[]) => Math.hypot(...a.map((value, i) => value - b[i]));
+  /** Secousses : variations de vitesse additionnées sur tout le trajet. */
+  const shake = (at: (along: number) => number[]) =>
+    Array.from({ length: 499 }, (_, i) => {
+      const [a, b, c] = [at(i / 500), at((i + 1) / 500), at((i + 2) / 500)];
+      return Math.hypot(...b.map((value, k) => a[k] - 2 * value + c[k]));
+    }).reduce((sum, value) => sum + value, 0);
+
+  it("ne tremble pas dans les lacets, tout en restant près du point rouge", () => {
+    const track = cameraTrack(route);
+    expect(shake(track)).toBeLessThan(0.1 * shake((along) => pointAlong(route, along)));
+    for (let i = 0; i <= 100; i += 1) expect(gap(track(i / 100), pointAlong(route, i / 100))).toBeLessThan(1.5);
   });
 });
 

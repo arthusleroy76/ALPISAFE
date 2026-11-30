@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { HOME_JOURNEY, journeyAt, stopAnchors, stopAt, type Stop } from "@/domain/home/journey";
+import { HOME_JOURNEY, journeyAt, stopAnchors, stopAt, type Stop, glide } from "@/domain/home/journey";
 
 const sections = [{ top: 56, height: 800 }, { top: 856, height: 900 }, { top: 1756, height: 900 }, { top: 2656, height: 500 }];
 
@@ -48,5 +48,37 @@ describe("parcours de l'accueil", () => {
   it("laisse la place au texte : la scène alterne de côté d'une étape à l'autre", () => {
     const sides = HOME_JOURNEY.slice(1, 5).map((stop) => Math.sign(stop.shift));
     expect(sides).toEqual([1, -1, 1, -1]);
+  });
+});
+
+describe("glide : un mouvement amorti, sans à-coup", () => {
+  const run = (frame: number, seconds: number) => {
+    const path = [0];
+    let [value, speed] = [0, 0];
+    for (let i = 0; i < Math.round(seconds / frame); i += 1) {
+      [value, speed] = glide(value, speed, 1, frame);
+      path.push(value);
+    }
+    return path;
+  };
+  it("démarre en douceur, puis arrive en un peu plus d'une seconde sans dépasser", () => {
+    const path = run(1 / 60, 1.2);
+    expect(path[1]).toBeLessThan(0.02);
+    expect(Math.max(...path)).toBeLessThanOrEqual(1);
+    expect(path.at(-1)!).toBeGreaterThan(0.99);
+  });
+  it("donne le même mouvement à 10 comme à 60 images par seconde", () => {
+    expect(run(1 / 10, 0.5).at(-1)!).toBeCloseTo(run(1 / 60, 0.5).at(-1)!, 6);
+  });
+});
+
+describe("HOME_JOURNEY : la caméra ne balance pas", () => {
+  it("change peu de hauteur et d'angle d'une étape de lecture à la suivante", () => {
+    for (let i = 1; i < HOME_JOURNEY.length - 1; i += 1) {
+      const [a, b] = [HOME_JOURNEY[i - 1], HOME_JOURNEY[i]];
+      expect(Math.abs(b.elevation - a.elevation), `hauteur, étape ${i + 1}`).toBeLessThanOrEqual(12);
+      expect(Math.abs(b.azimuth - a.azimuth), `angle, étape ${i + 1}`).toBeLessThanOrEqual(30);
+    }
+    for (const { shift } of HOME_JOURNEY) expect(Math.abs(shift)).toBeLessThanOrEqual(0.16);
   });
 });

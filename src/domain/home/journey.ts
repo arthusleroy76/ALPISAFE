@@ -14,15 +14,26 @@ export type Stop = {
 
 /** Accroche, explorer, préparer, partager, vendre, puis une vue d'ensemble de tout le fil. */
 export const HOME_JOURNEY: Stop[] = [
-  { along: 0.02, follow: 0.2, azimuth: 70, elevation: 17, distance: 22, shift: 0.17 },
-  { along: 0.22, follow: 0.86, azimuth: 90, elevation: 28, distance: 10, shift: 0.22 },
-  { along: 0.42, follow: 0.9, azimuth: 120, elevation: 50, distance: 10, shift: -0.22 },
-  { along: 0.62, follow: 0.9, azimuth: 100, elevation: 30, distance: 10, shift: 0.22 },
-  { along: 0.82, follow: 0.86, azimuth: 80, elevation: 30, distance: 11, shift: -0.22 },
-  { along: 1, follow: 0.12, azimuth: 92, elevation: 52, distance: 34, shift: 0.2 },
+  { along: 0.02, follow: 0.2, azimuth: 70, elevation: 17, distance: 22, shift: 0.16 },
+  { along: 0.19, follow: 0.86, azimuth: 100, elevation: 28, distance: 10, shift: 0.16 },
+  { along: 0.36, follow: 0.9, azimuth: 110, elevation: 40, distance: 10, shift: -0.16 },
+  { along: 0.59, follow: 0.9, azimuth: 130, elevation: 43, distance: 10, shift: 0.16 },
+  { along: 0.76, follow: 0.86, azimuth: 100, elevation: 43, distance: 11, shift: -0.16 },
+  { along: 1, follow: 0.12, azimuth: 92, elevation: 52, distance: 34, shift: 0.16 },
 ];
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/**
+ * Ressort amorti sans rebond : la valeur rejoint son but en partant en douceur, même après un cran de molette,
+ * et le mouvement est le même à toute cadence d'images. Rend la nouvelle valeur et sa vitesse.
+ */
+export function glide(value: number, speed: number, goal: number, seconds: number, rate = 6.5): [number, number] {
+  const decay = Math.exp(-rate * seconds);
+  const gap = value - goal;
+  const push = (speed + rate * gap) * seconds;
+  return [goal + (gap + push) * decay, (speed - rate * push) * decay];
+}
 
 export function stopAnchors(sections: Array<{ top: number; height: number }>, viewport: number, documentHeight: number): number[] {
   const max = Math.max(0, documentHeight - viewport);

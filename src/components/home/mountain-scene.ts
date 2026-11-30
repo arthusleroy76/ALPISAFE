@@ -12,7 +12,7 @@ import { stopCamera, verticalFov } from "@/domain/home/camera";
 import type { Stop } from "@/domain/home/journey";
 import { isSoftwareRenderer } from "@/domain/home/quality";
 import { groundHit, toWorld, type Relief } from "@/domain/home/relief";
-import { bakedTrail, drapedRoute, EXAGGERATION, THREAD_LIFT } from "@/domain/home/route";
+import { bakedTrail, cameraTrack, drapedRoute, EXAGGERATION, THREAD_LIFT } from "@/domain/home/route";
 import type { SceneColors } from "./scene-colors";
 
 /** Rayons du fil en km ; `ahead` le rapproche de l'œil (même point à l'écran) pour que le sol qu'il touche ne le mange pas. */
@@ -289,6 +289,7 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
   const curve = new CatmullRomCurve3(route.map(({ position }) => new Vector3(...position)), false, "centripetal");
   curve.arcLengthDivisions = route.length;
   const segments = Math.min(4000, route.length * 2);
+  const track = cameraTrack(route);
   const shared = { uColor: { value: new Color(colors.thread) }, uDrawn: { value: 0 } };
   const core = new ShaderMaterial({ vertexShader: THREAD_VERTEX, fragmentShader: CORE_FRAGMENT, uniforms: { ...shared, uGrow: { value: 0 } } });
   const glow = new ShaderMaterial({
@@ -349,7 +350,7 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       const aspect = width / height;
       const along = clamp01(stop.along);
       curve.getPointAt(along, head);
-      const { target: aim, distance, position } = stopCamera(stop, [head.x, head.y, head.z], aspect, turn, tilt);
+      const { target: aim, distance, position } = stopCamera(stop, track(along), aspect, turn, tilt);
       look.set(...aim);
       camera.fov = verticalFov(aspect);
       camera.aspect = aspect;

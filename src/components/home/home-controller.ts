@@ -3,7 +3,7 @@
  * caméra, la souris éclaire le relief, les gestes le tournent, et le rendu s'arrête quand l'onglet est masqué.
  */
 import { clampTurn } from "@/domain/home/camera";
-import { HOME_JOURNEY, journeyAt, stopAnchors, stopAt, type Stop } from "@/domain/home/journey";
+import { glide, HOME_JOURNEY, journeyAt, stopAnchors, stopAt, type Stop } from "@/domain/home/journey";
 import { decodeRelief, type ReliefData } from "@/domain/home/relief";
 import { createFrameQueue } from "./frame-queue";
 import type { MountainScene } from "./mountain-scene";
@@ -39,6 +39,7 @@ export function mountHome(root: HTMLElement): () => void {
   const now: Stop = { ...goal };
   const hand = { turn: 0, parallax: 0, tilt: 0 };
   const eased = { ...hand };
+  const speeds = new Map<string, number>();
   let pointer: { x: number; y: number } | null = null;
   let drag: { id: number; x: number; y: number; turn: number } | null = null;
 
@@ -62,25 +63,24 @@ export function mountHome(root: HTMLElement): () => void {
     root.dataset.dot = `${x.toFixed(3)},${y.toFixed(3)}`;
   }
 
-  /** Rapproche une valeur de son but ; dit si elle bouge encore. */
-  function approach<K extends string>(current: Record<K, number>, wanted: Record<K, number>, ease: number) {
+  /** Fait glisser chaque valeur vers son but, sans à-coup ; dit si elle bouge encore. */
+  function approach<K extends string>(current: Record<K, number>, wanted: Record<K, number>, seconds: number) {
     let moving = false;
     for (const key of Object.keys(wanted) as K[]) {
-      const gap = wanted[key] - current[key];
-      if (Math.abs(gap) < 0.0004) current[key] = wanted[key];
-      else {
-        current[key] += gap * ease;
-        moving = true;
-      }
+      const [value, speed] = glide(current[key], speeds.get(key) ?? 0, wanted[key], seconds);
+      const rest = Math.abs(wanted[key] - value) < 0.0004 && Math.abs(speed) < 0.004;
+      current[key] = rest ? wanted[key] : value;
+      speeds.set(key, rest ? 0 : speed);
+      moving ||= !rest;
     }
     return moving;
   }
 
   function tick(time: number) {
     loop = 0;
-    const ease = 1 - Math.exp(-Math.min(100, time - lastTick) / 140);
+    const seconds = Math.min(100, Math.max(0, time - lastTick)) / 1000;
     lastTick = time;
-    const moving = [approach(now, goal, ease), approach(eased, hand, ease)].some(Boolean);
+    const moving = [approach(now, goal, seconds), approach(eased, hand, seconds)].some(Boolean);
     // Au repos, trente images par seconde suffisent à la neige, aux étoiles et à l'onde du point (quatre sans carte graphique).
     if (moving || time - lastDraw >= (scene?.light ? 250 : 32)) {
       draw(time);
@@ -155,6 +155,7 @@ export function mountHome(root: HTMLElement): () => void {
       // Arrivée en cours de page : la caméra part directement du bon endroit.
       measure();
       Object.assign(now, goal);
+      speeds.clear();
       applyMotion();
     } catch (error) {
       console.warn("Relief 3D indisponible", error);

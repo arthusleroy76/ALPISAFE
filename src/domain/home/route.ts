@@ -57,3 +57,26 @@ export function pointAlong(route: RoutePoint[], along: number): [number, number,
   const t = (wanted - lengths[next - 1]) / (lengths[next] - lengths[next - 1] || 1);
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
+
+/** Trajet que suit la caméra : le fil moyenné sur environ 2 km, pour glisser sans suivre chaque lacet. */
+export function cameraTrack(route: RoutePoint[]) {
+  const steps = 200;
+  let track = Array.from({ length: steps + 1 }, (_, i) => pointAlong(route, i / steps));
+  for (let pass = 0; pass < 3; pass += 1) {
+    const columns = [0, 1, 2].map((k) => movingAverage(track.map((point) => point[k]), 7));
+    track = track.map((_, i): [number, number, number] => [columns[0][i], columns[1][i], columns[2][i]]);
+  }
+  return (along: number): [number, number, number] => {
+    const x = Math.min(1, Math.max(0, along)) * steps;
+    const i = Math.min(steps - 1, Math.floor(x));
+    const mix = (k: number) => track[i][k] + (track[i + 1][k] - track[i][k]) * (x - i);
+    return [mix(0), mix(1), mix(2)];
+  };
+}
+
+function movingAverage(values: number[], radius: number): number[] {
+  return values.map((_, i) => {
+    const window = values.slice(Math.max(0, i - radius), i + radius + 1);
+    return window.reduce((sum, value) => sum + value, 0) / window.length;
+  });
+}
