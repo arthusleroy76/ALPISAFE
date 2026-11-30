@@ -4,6 +4,7 @@
 - 29/11/2026, choix de la personne (après les captures de A et B) : **direction visuelle A, « Relevé »**, appliquée (`ACTIVE_DIRECTION = "releve"`).
 - 29/11/2026, demandé par la personne : **accueil 3D** avec chaîne de montagnes interactive et **fil rouge lumineux** qui suit le défilement.
 - 29/11/2026, second message de la personne : **accueil entièrement noir**, **3D soignée**, **lettres animées qui réagissent à la souris**, **point rouge qui avance avec la molette**, trait **lumineux et plus fin**. Réalisé ; réglages à confirmer (intensité des animations, aspect du relief, éclat du fil).
+- 29/11/2026, troisième message : « met les trace encire plus realiste sur le relief et fait en sorte que ca suive exactementn le relief ». Réalisé le 30/11 (fil collé au relief, trace calculée) ; à valider.
 
 ## Accueil de nuit
 - Toujours sombre, quel que soit le thème : `data-nuit` dans l'en-tête de `/fr` applique `nightPalette` (fond `#000`), sans bouton de thème. Les autres pages gardent clair et sombre.
