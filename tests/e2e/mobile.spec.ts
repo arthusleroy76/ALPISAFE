@@ -1,4 +1,4 @@
-import { choose, expect, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, test } from "./support";
+import { choose, expect, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, shift, test } from "./support";
 
 test("sur téléphone, le panneau inférieur change de hauteur en laissant la carte visible", async ({ page }) => {
   await openMap(page);
@@ -65,4 +65,27 @@ test("sur un petit téléphone, sources, échelle et repère de centre ne se che
     boxes.slice(i + 1).filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map((b) => `${a.selector} × ${b.selector}`),
   );
   expect(overlaps).toEqual([]);
+});
+
+test("sur téléphone, parcourir l'onglet Sortie ne décale jamais la page", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Sortie" }).tap();
+  await page.getByLabel("Comparer avec une variante").focus();
+  await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  expect(await shift(page)).toEqual({ explorer: 0, extra: 0, window: 0 });
+});
+
+test("sur un petit téléphone, panneau en grand : les sources de la carte restent dégagées", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await openMap(page);
+  await page.getByRole("button", { name: "Agrandir le panneau" }).tap();
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
+  const boxes = await page.evaluate(() =>
+    [".maplibregl-ctrl-attrib", ".overlay-top", ".site-header"].map((selector) => document.querySelector(selector)!.getBoundingClientRect().toJSON()),
+  );
+  const [attrib, controls, header] = boxes;
+  expect(attrib.top).toBeGreaterThanOrEqual(header.bottom - 1);
+  expect(controls.height === 0 || controls.bottom <= attrib.top + 1).toBe(true);
+  expect(await isUncovered(page.locator(".maplibregl-ctrl-attrib"))).toBe(true);
 });

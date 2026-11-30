@@ -8,7 +8,7 @@ import type { TrackStats } from "@/domain/track/stats";
 import { fr } from "@/i18n/fr";
 import { ElevationProfile } from "./ElevationProfile";
 
-export type LoadedTrack = { gpx: ParsedGpx; samples: ProfileSample[]; stats: TrackStats; fileName: string; demo: boolean };
+export type LoadedTrack = { gpx: ParsedGpx; samples: ProfileSample[]; stats: TrackStats; fileName: string; demo: boolean; text: string };
 
 type Props = {
   track: LoadedTrack | null;

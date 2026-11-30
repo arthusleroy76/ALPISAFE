@@ -93,8 +93,12 @@ export const visibleCenter = (page: Page) =>
     return { x: (left + map.right) / 2, y: (header.bottom + bottom) / 2 };
   });
 
-/** Passe la souris (ou le doigt) au milieu de la partie visible jusqu'à ce que la trace réponde. */
+/**
+ * Passe la souris (ou le doigt) au milieu de la partie visible jusqu'à ce que la trace de `ligne-fictive.gpx`
+ * réponde. On attend d'abord que la caméra soit posée : un appui pendant son déplacement l'arrêterait en route.
+ */
 export async function pointAtVisibleCenter(page: Page, touch = false) {
+  await expect(center(page)).toContainText("45.9275, 6.8750", { timeout: 30_000 });
   await expect(async () => {
     const { x, y } = await visibleCenter(page);
     if (touch) await page.touchscreen.tap(x, y);
@@ -105,3 +109,10 @@ export async function pointAtVisibleCenter(page: Page, touch = false) {
     await expect(page.getByTestId("profile-readout")).toContainText("altitude", { timeout: 800 });
   }).toPass({ timeout: 15_000 });
 }
+
+/** Décalage de la page : la carte doit rester en place, seul le panneau défile. */
+export const shift = (page: Page) =>
+  page.evaluate(() => {
+    const explorer = document.querySelector(".explorer")!;
+    return { explorer: explorer.scrollTop, extra: explorer.scrollHeight - explorer.clientHeight, window: window.scrollY };
+  });

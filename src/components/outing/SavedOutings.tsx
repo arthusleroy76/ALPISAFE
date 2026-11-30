@@ -1,0 +1,54 @@
+"use client";
+
+import { useState } from "react";
+import type { SavedOuting } from "@/domain/outing/saved";
+import { fr } from "@/i18n/fr";
+import { deleteOuting, useSavedOutings } from "@/lib/outing-store";
+
+const when = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+
+export function SavedOutings({ onOpen, onDeleted }: { onOpen: (outing: SavedOuting) => void; onDeleted: (id: string) => void }) {
+  const { status, outings } = useSavedOutings();
+  // La suppression se confirme : il n'y a pas de retour en arrière.
+  const [doomed, setDoomed] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const remove = async (id: string) => {
+    try {
+      await deleteOuting(id);
+      onDeleted(id);
+      setDoomed(null);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <section aria-labelledby="saved-title" className="stack">
+      <h2 id="saved-title">Sorties enregistrées</h2>
+      {status === "error" && <p className="notice notice-warn">{fr.saved.unreadable}</p>}
+      {failed && <p role="alert" className="notice notice-warn">{fr.saved.notDeleted}</p>}
+      {status === "ready" && outings.length === 0 && <p className="hint">Aucune sortie enregistrée sur cet appareil.</p>}
+      {outings.length > 0 && (
+        <ul className="saved" aria-label="Sorties enregistrées">
+          {outings.map((outing) => (
+            <li key={outing.id}>
+              <p><strong>{outing.title}</strong></p>
+              <p className="hint">Enregistrée le {when.format(new Date(outing.savedAt))}{outing.main.demo ? " · trace fictive" : ""}</p>
+              <div className="row">
+                <button type="button" className="button" onClick={() => onOpen(outing)} aria-label={`Ouvrir ${outing.title}`}>Ouvrir</button>
+                {doomed === outing.id ? (
+                  <>
+                    <button type="button" className="button" onClick={() => void remove(outing.id)}>Confirmer la suppression</button>
+                    <button type="button" className="button button-quiet" onClick={() => setDoomed(null)}>Annuler</button>
+                  </>
+                ) : (
+                  <button type="button" className="button button-quiet" onClick={() => setDoomed(outing.id)} aria-label={`Supprimer ${outing.title}`}>Supprimer</button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

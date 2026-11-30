@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { describeRating, EMPTY_RATING } from "@/domain/outing/rating";
+import { readSavedOuting, type SavedOuting } from "@/domain/outing/saved";
+import { DEFAULT_TIMING } from "@/domain/outing/schedule";
+import { EMPTY_PLAN_B } from "@/domain/outing/turnaround";
+
+const outing: SavedOuting = {
+  version: 1,
+  id: "sortie-1",
+  savedAt: "2026-11-30T14:00:00.000Z",
+  title: "Boucle fictive",
+  main: { fileName: "fictive.gpx", text: "<gpx/>", demo: false },
+  variant: { fileName: "repli.gpx", text: "<gpx/>" },
+  timing: { ...DEFAULT_TIMING, start: "07:00" },
+  checkpoints: [{ id: "ajout-1", index: 3, name: "Lac", origin: "ajout" }],
+  tooFar: 1,
+  planB: { ...EMPTY_PLAN_B, note: "Repli" },
+  rating: { activity: "randonnee", grade: "T3", source: "Topo fictif" },
+};
+
+describe("sortie enregistrée", () => {
+  it("se relit à l'identique après un aller-retour", () => {
+    expect(readSavedOuting(JSON.parse(JSON.stringify(outing)))).toEqual(outing);
+  });
+
+  it("refuse ce qui n'est pas une sortie connue", () => {
+    for (const value of [null, 3, "x", {}, { ...outing, version: 2 }, { ...outing, main: { fileName: "a" } }, { ...outing, id: "" }]) {
+      expect(readSavedOuting(value)).toBeNull();
+    }
+  });
+
+  it("écarte les morceaux abîmés sans perdre la trace", () => {
+    const read = readSavedOuting({
+      ...outing,
+      variant: { fileName: 4 },
+      timing: { start: 7 },
+      checkpoints: [{ id: "a", index: -1, name: "x", origin: "ajout" }, { id: "b", index: 2, name: "Col", origin: "fichier" }, "?"],
+      planB: null,
+      rating: { activity: "inconnue", grade: "x".repeat(99), source: 12 },
+    })!;
+    expect(read.variant).toBeNull();
+    expect(read.timing).toEqual(DEFAULT_TIMING);
+    expect(read.checkpoints.map((c) => c.id)).toEqual(["b"]);
+    expect(read.planB).toEqual(EMPTY_PLAN_B);
+    expect(read.rating).toEqual({ activity: "", grade: "x".repeat(20), source: "" });
+  });
+});
+
+describe("cotation déclarée", () => {
+  it("« non coté » ne veut jamais dire facile", () => {
+    const shown = describeRating(EMPTY_RATING);
+    expect(shown.title).toBe("Non coté");
+    expect(shown.note).toContain("ne veut pas dire facile");
+  });
+
+  it("présente la saisie comme telle, avec sa source ou son absence", () => {
+    expect(describeRating({ activity: "randonnee", grade: " T3 ", source: "Topo fictif" })).toEqual({ title: "T3 · Randonnée", note: "Saisie par toi, d’après : Topo fictif." });
+    expect(describeRating({ activity: "", grade: "PD", source: "" })).toEqual({ title: "PD", note: "Source non renseignée : note d’où vient cette cotation." });
+  });
+});

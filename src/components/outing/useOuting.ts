@@ -1,0 +1,43 @@
+"use client";
+
+import { useState } from "react";
+import type { ParsedGpx } from "@/domain/gpx/types";
+import type { Checkpoint } from "@/domain/outing/checkpoints";
+import { EMPTY_RATING, type Rating } from "@/domain/outing/rating";
+import { DEFAULT_TIMING, type Timing } from "@/domain/outing/schedule";
+import { EMPTY_PLAN_B, type PlanB } from "@/domain/outing/turnaround";
+
+export type LoadedVariant = { gpx: ParsedGpx; fileName: string; text: string };
+
+export type OutingState = {
+  title: string;
+  /** Identifiant de la sortie enregistrée dont vient l'écran, ou `null` tant qu'elle n'est gardée nulle part. */
+  savedId: string | null;
+  timing: Timing;
+  checkpoints: Checkpoint[];
+  /** Repères du fichier trop éloignés de la trace pour avoir une heure de passage. */
+  tooFar: number;
+  variant: LoadedVariant | null;
+  variantError: string | null;
+  planB: PlanB;
+  rating: Rating;
+};
+
+const EMPTY: OutingState = {
+  title: "", savedId: null, timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
+};
+
+/** Tout ce que la personne prépare autour de la trace affichée. */
+export function useOuting() {
+  const [state, setState] = useState<OutingState>(EMPTY);
+  const update = (patch: Partial<OutingState> | ((now: OutingState) => Partial<OutingState>)) =>
+    setState((now) => ({ ...now, ...(typeof patch === "function" ? patch(now) : patch) }));
+  /** Nouvelle trace : seules les vitesses de marche, propres à la personne, sont gardées. */
+  const startFrom = (title: string, checkpoints: Checkpoint[], tooFar: number) =>
+    setState((now) => ({ ...EMPTY, timing: { ...DEFAULT_TIMING, pace: now.timing.pace }, title, checkpoints, tooFar }));
+  const restore = (next: Omit<OutingState, "variantError">) => setState({ ...next, variantError: null });
+  const clear = () => setState((now) => ({ ...EMPTY, timing: { ...DEFAULT_TIMING, pace: now.timing.pace } }));
+  return { ...state, update, startFrom, restore, clear };
+}
+
+export type Outing = ReturnType<typeof useOuting>;

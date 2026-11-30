@@ -1,0 +1,67 @@
+import { CHECKPOINT_NAME_MAX, type Checkpoint } from "./checkpoints";
+import { ACTIVITIES, EMPTY_RATING, GRADE_MAX, SOURCE_MAX, type Rating } from "./rating";
+import { DEFAULT_TIMING, type Timing } from "./schedule";
+import { EMPTY_PLAN_B, PLAN_B_NOTE_MAX, type PlanB } from "./turnaround";
+
+export const SAVED_VERSION = 1;
+export const TITLE_MAX = 120;
+
+/** Une sortie gardée sur l'appareil à la demande de la personne : ses fichiers GPX et ce qu'elle a saisi. */
+export type SavedOuting = {
+  version: typeof SAVED_VERSION;
+  id: string;
+  savedAt: string;
+  title: string;
+  main: { fileName: string; text: string; demo: boolean };
+  variant: { fileName: string; text: string } | null;
+  timing: Timing;
+  checkpoints: Checkpoint[];
+  tooFar: number;
+  planB: PlanB;
+  rating: Rating;
+};
+
+type Node = Record<string, unknown>;
+const node = (value: unknown): Node => (value && typeof value === "object" ? (value as Node) : {});
+const isText = (value: unknown): value is string => typeof value === "string";
+const text = (value: unknown, max: number) => (isText(value) ? value.slice(0, max) : "");
+
+function readTiming(value: unknown): Timing {
+  const timing = node(value);
+  const pace = node(timing.pace);
+  const { start, pause } = timing;
+  const { flatKmH, ascentMH, descentMH } = pace;
+  if (!isText(start) || !isText(pause) || !isText(flatKmH) || !isText(ascentMH) || !isText(descentMH)) return DEFAULT_TIMING;
+  return { start, pause, pace: { flatKmH, ascentMH, descentMH } };
+}
+
+function readCheckpoint(value: unknown): Checkpoint[] {
+  const { id, index, name, origin } = node(value);
+  const valid = isText(id) && isText(name) && Number.isInteger(index) && (index as number) >= 0 && (origin === "fichier" || origin === "ajout");
+  return valid ? [{ id, index: index as number, name: name.slice(0, CHECKPOINT_NAME_MAX), origin }] : [];
+}
+
+/** Relit une sortie venue du stockage : ce qui est abîmé est écarté, une sortie sans trace est refusée. */
+export function readSavedOuting(value: unknown): SavedOuting | null {
+  const data = node(value);
+  const main = node(data.main);
+  if (data.version !== SAVED_VERSION || !isText(data.id) || !data.id || !isText(data.savedAt) || !isText(main.fileName) || !isText(main.text)) return null;
+  const variant = node(data.variant);
+  const planB = data.planB && typeof data.planB === "object" ? node(data.planB) : null;
+  const rating = node(data.rating);
+  return {
+    version: SAVED_VERSION,
+    id: data.id,
+    savedAt: data.savedAt,
+    title: text(data.title, TITLE_MAX) || "Sortie sans nom",
+    main: { fileName: main.fileName, text: main.text, demo: main.demo === true },
+    variant: isText(variant.fileName) && isText(variant.text) ? { fileName: variant.fileName, text: variant.text } : null,
+    timing: readTiming(data.timing),
+    checkpoints: Array.isArray(data.checkpoints) ? data.checkpoints.flatMap(readCheckpoint) : [],
+    tooFar: Number.isInteger(data.tooFar) && (data.tooFar as number) >= 0 ? (data.tooFar as number) : 0,
+    planB: planB ? { checkpoint: text(planB.checkpoint, 40), limit: text(planB.limit, 5), note: text(planB.note, PLAN_B_NOTE_MAX) } : EMPTY_PLAN_B,
+    rating: data.rating
+      ? { activity: ACTIVITIES.find((a) => a.id === rating.activity)?.id ?? "", grade: text(rating.grade, GRADE_MAX), source: text(rating.source, SOURCE_MAX) }
+      : EMPTY_RATING,
+  };
+}

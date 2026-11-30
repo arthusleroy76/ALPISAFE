@@ -43,7 +43,7 @@ function Hero() {
         </li>
         <li className="entry carte revele" style={delay(1)}>
           <KineticText as="h2" text="Préparer une sortie" />
-          <p>Importe ta trace et lis distance, dénivelé et profil. Météo et bulletins ne sont pas encore là.</p>
+          <p>Importe ta trace : profil, horaire estimé, points de passage et plan B. Météo et bulletins ne sont pas encore là.</p>
           <Link href="/fr/carte" className="button">Commencer par ma trace</Link>
         </li>
         <li className="entry entry-soon carte revele" style={delay(2)}>
@@ -79,8 +79,9 @@ function Story() {
             <ul>
               <li>Ton fichier GPX est lu dans ton navigateur : distance, montée, descente, profil, coupures et altitudes manquantes signalées.</li>
               <li>Le profil et la carte répondent ensemble, à la souris, au doigt ou au clavier.</li>
+              <li>Horaire estimé, étapes, variante et plan B ; la sortie se garde sur ton appareil si tu le demandes.</li>
             </ul>
-            <p className="hint">Pas encore là : étapes, météo, bulletins d’avalanche, fiche de sortie.</p>
+            <p className="hint">Pas encore là : météo, bulletins d’avalanche, fiche de sortie.</p>
             <Link href="/fr/carte" className="button">Importer ma trace</Link>
           </div>
         </li>

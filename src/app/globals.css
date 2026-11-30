@@ -60,11 +60,13 @@
 :root:has(.explorer[data-basemap="ign"]) { --veil: color-mix(in srgb, var(--as-surface) 90%, transparent); }
 :root:has(.explorer) .site-header { position: absolute; inset: 0 0 auto; z-index: 5; border-bottom: 0; background: transparent; }
 :root:has(.explorer) .site-header::before { content: ""; position: absolute; inset: 0 0 -2.5rem; z-index: -1; background: var(--veil); backdrop-filter: blur(5px); mask-image: linear-gradient(#000 var(--header-h), transparent); pointer-events: none; }
-.explorer { --panel-w: 25rem; --fade: 8rem; position: relative; height: 100dvh; overflow: hidden; }
+/* `clip` et non `hidden` : même un focus ou un défilement automatique ne peut pas décaler la carte. */
+.explorer { --panel-w: 25rem; --fade: 8rem; position: relative; height: 100dvh; overflow: clip; }
 .explorer[data-panel="closed"] { --panel-w: 0px; }
 .explorer[data-panel="open"]::before { content: ""; position: absolute; z-index: 2; top: var(--header-h); bottom: 0; left: 0; width: calc(var(--panel-w) + var(--fade)); background: var(--veil); backdrop-filter: blur(5px); mask-image: linear-gradient(to right, #000 var(--panel-w), rgb(0 0 0 / .45) calc(var(--panel-w) + var(--fade) / 3), transparent); pointer-events: none; }
 .panel { position: absolute; z-index: 3; top: var(--header-h); bottom: 0; left: 0; width: var(--panel-w); display: flex; flex-direction: column; overscroll-behavior: contain; }
-.panel-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+/* `relative` : les éléments hors écran (`sr-only`) restent dans la zone qui défile. */
+.panel-content { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .panel[hidden] { display: none; }
 .panel-intro { padding: 1rem 1rem .75rem; }
 .panel-intro h1 { font-size: 1.35rem; margin-bottom: .3rem; }
@@ -88,13 +90,16 @@
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; align-items: end; }
 .fields-3 { grid-template-columns: 1fr 1fr 1fr; margin-block: .75rem; }
 .field label { display: grid; gap: .25rem; font-size: .82rem; font-weight: 600; }
-.field input, .field select, .field textarea { width: 100%; min-height: 46px; padding: .4rem .6rem; border: 1px solid var(--as-ink-muted); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font: 600 .95rem var(--as-font-data); }
-.field textarea { min-height: 5rem; font-family: var(--as-font-text); font-weight: 400; }
+.field input, .field select, .field textarea { width: 100%; min-height: 46px; padding: .4rem .6rem; border: 1px solid var(--as-ink-muted); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font: 400 .95rem var(--as-font-text); }
+/* Les chiffres gardent la police des données ; le texte et les listes, plus étroits, celle du texte. */
+.field input[type="time"], .field input[inputmode="decimal"] { font-family: var(--as-font-data); font-weight: 600; }
+.field textarea { min-height: 5rem; }
 .field input[aria-invalid="true"] { border-color: var(--as-warn); border-width: 2px; }
 .field-error { margin-top: .2rem; font-size: .8rem; font-weight: 600; color: var(--as-warn); }
 .result p { font-size: .95rem; }
 .result strong { font-family: var(--as-font-data); font-size: 1.15rem; }
-.method summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; font-size: .9rem; }
+/* `list-item` garde le triangle qui dit que le bloc se déplie. */
+.method summary { display: list-item; min-height: 44px; padding-block: .65rem; cursor: pointer; font-weight: 600; font-size: .9rem; }
 .method p { font-size: .85rem; }
 
 .roadbook { list-style: none; padding: 0; border-left: 2px solid var(--as-trace); }
@@ -110,6 +115,11 @@
 .comparison th, .comparison td { padding: .35rem .4rem; text-align: left; border-bottom: 1px solid var(--as-line); }
 .comparison td { font-family: var(--as-font-data); font-weight: 600; }
 .comparison thead th { font-size: .76rem; color: var(--as-ink-muted); }
+
+.saved { list-style: none; padding: 0; }
+.saved li { padding-block: .7rem; border-top: 1px solid var(--as-line); }
+.saved .row { margin-top: .4rem; }
+.outing > section + section, .outing > section + p, .outing > .stack > section { border-top: 1px solid var(--as-line); padding-top: .9rem; }
 
 /* Profil */
 .profile figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; margin-bottom: .35rem; font-weight: 700; }
@@ -204,7 +214,8 @@
   .map-area .maplibregl-ctrl-bottom-left { bottom: calc(var(--sheet-h) + 3.5rem); }
   .overlay-center { bottom: calc(var(--sheet-h) + 5.6rem); left: .5rem; }
   .explorer[data-sheet="full"] .maplibregl-ctrl-bottom-left { display: none; }
-  .explorer[data-sheet="full"] .overlay-camera, .explorer[data-sheet="full"] .overlay-status, .explorer[data-sheet="full"] .overlay-center { display: none; }
+  /* Panneau en grand : il ne reste qu'une bande de carte, réservée à ses sources. */
+  .explorer[data-sheet="full"] .overlay-top, .explorer[data-sheet="full"] .overlay-camera, .explorer[data-sheet="full"] .overlay-status, .explorer[data-sheet="full"] .overlay-center { display: none; }
   .explorer:not([data-sheet="peek"]) .overlay-status .banner { font-size: .76rem; }
   .site-header nav a { padding: 0 .35rem; font-size: .85rem; }
 }

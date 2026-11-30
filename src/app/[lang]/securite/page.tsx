@@ -21,13 +21,14 @@ export default function SafetyPage() {
         <h2>Ce que la carte ne dit pas</h2>
         <ul>
           <li>Aucun itinéraire n’est vérifié, noté ou certifié.</li>
+          <li>L’horaire de l’onglet Sortie est une estimation tirée d’une règle de marche : il ignore les conditions et la technique. L’absence d’alerte ne veut rien dire.</li>
           <li>La 3D et le profil viennent de modèles et de fichiers : ils peuvent être faux, surtout dans le raide.</li>
           <li>Aucune information de météo, de neige ou d’avalanche n’est fournie pour l’instant. Consulte les services officiels du pays concerné.</li>
           <li>AlpiSafe n’est ni un SOS, ni un système de localisation, ni un détecteur de victimes. En cas d’urgence en Europe, appelle le 112.</li>
         </ul>
         <h2>Ta trace GPX</h2>
-        <p>Elle est lue dans ton navigateur et n’est envoyée à aucun serveur d’AlpiSafe. Elle disparaît quand tu fermes ou recharges la page. Les fournisseurs de cartes reçoivent les demandes d’images de la zone affichée, avec les informations techniques habituelles d’une connexion (adresse IP, navigateur).</p>
-        <p>Seuls tes choix d’affichage (fond, 2D ou 3D, couches, thème) sont mémorisés sur ton appareil. Il n’y a ni compte, ni mesure d’audience.</p>
+        <p>Elle est lue dans ton navigateur et n’est envoyée à aucun serveur d’AlpiSafe. Sauf si tu choisis d’enregistrer la sortie, elle disparaît quand tu fermes ou recharges la page. Les fournisseurs de cartes reçoivent les demandes d’images de la zone affichée, avec les informations techniques habituelles d’une connexion (adresse IP, navigateur).</p>
+        <p>Seuls tes choix d’affichage (fond, 2D ou 3D, couches, thème) sont mémorisés sur ton appareil, ainsi que les sorties que tu choisis d’enregistrer (trace comprise), que tu peux supprimer. Il n’y a ni compte, ni mesure d’audience.</p>
       </article>
       <SiteFooter />
     </>

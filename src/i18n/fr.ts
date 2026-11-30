@@ -29,6 +29,14 @@ export const fr = {
     late: "L’horaire estimé atteint ou dépasse ta limite à ce point : pars plus tôt, raccourcis, ou prévois de faire demi-tour avant.",
     beforeStart: "Ta limite tombe avant l’heure de départ : vérifie les deux heures.",
   },
+  saved: {
+    done: "Sortie enregistrée sur cet appareil. Pense à enregistrer de nouveau après tes changements.",
+    failed: "Impossible d’enregistrer sur cet appareil (navigation privée, stockage plein ou refusé). Ta sortie reste à l’écran.",
+    unreadable: "Les sorties gardées sur cet appareil ne peuvent pas être lues dans ce navigateur.",
+    notDeleted: "La sortie n’a pas pu être supprimée. Réessaie, ou efface les données du site dans ton navigateur.",
+    unopenable: "Cette sortie enregistrée ne peut plus être ouverte : son fichier est illisible.",
+    where: "Rien n’est gardé sans ce bouton. La sortie, trace comprise, reste dans ce navigateur : ni compte ni envoi. Un nettoyage du navigateur peut l’effacer, garde aussi ton fichier GPX.",
+  },
   gpxErrors: {
     "too-large": "Ce fichier dépasse 10 Mo. Exporte une trace allégée, puis réessaie.",
     "unsafe-xml": "Ce fichier contient une déclaration DTD, refusée par sécurité. Réexporte-le depuis ton application.",

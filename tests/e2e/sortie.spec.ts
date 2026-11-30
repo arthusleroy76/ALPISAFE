@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, fixture, importTrack, openMap, test } from "./support";
+import { expect, explorer, fixture, importTrack, openMap, shift, test } from "./support";
 
 const openOuting = async (page: import("@playwright/test").Page, file = "montee-fictive.gpx") => {
   await openMap(page);
@@ -149,4 +149,90 @@ test("plan B : l'heure limite dépassée est signalée, sans jamais donner de fe
   await page.getByRole("tab", { name: "Trace" }).click();
   await page.getByRole("tab", { name: "Sortie" }).click();
   await expect(page.getByLabel("Ton plan B")).toHaveValue("Retour par le même chemin");
+});
+
+const saved = (page: import("@playwright/test").Page) => page.getByRole("list", { name: "Sorties enregistrées" }).getByRole("listitem");
+
+test("cotation : « non coté » par défaut, puis la saisie et sa source, sans couleur de difficulté", async ({ page }) => {
+  await openOuting(page);
+  const shown = page.getByTestId("rating");
+  await expect(shown).toContainText("Non coté");
+  await expect(shown).toContainText("ne veut pas dire facile");
+  await page.getByLabel("Activité").selectOption({ label: "Randonnée" });
+  await page.getByLabel("Cotation de ta source").fill("T3");
+  await page.getByLabel("D’où elle vient").fill("Topo fictif");
+  await expect(shown).toContainText("T3 · Randonnée");
+  await expect(shown).toContainText("d’après : Topo fictif");
+  await expect(page.getByText("AlpiSafe ne vérifie pas les cotations", { exact: false })).toBeVisible();
+});
+
+test("enregistrer une sortie sur demande, la rouvrir après rechargement, puis la supprimer", async ({ page, network }) => {
+  await openOuting(page);
+  await page.getByLabel("Heure de départ").fill("07:00");
+  await page.getByLabel("Nom du point").fill("Lac fictif");
+  await page.getByLabel("Au kilomètre").fill("3");
+  await page.getByRole("button", { name: "Ajouter ce point" }).click();
+  await page.getByLabel("Ton plan B").fill("Retour par le même chemin");
+  await addVariant(page, "ligne-fictive.gpx");
+  await page.getByLabel("Cotation de ta source").fill("T3");
+  await page.getByLabel("Nom de la sortie").fill("Sortie d’essai");
+  const done = page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ });
+  await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
+  await expect(done).toBeVisible();
+  await expect(saved(page)).toHaveCount(1);
+
+  // Un nouvel enregistrement met à jour la même sortie.
+  await page.getByLabel("Pauses en tout (minutes)").fill("30");
+  await page.getByRole("button", { name: "Enregistrer les changements" }).click();
+  await expect(done).toBeVisible();
+  await expect(saved(page)).toHaveCount(1);
+
+  await page.reload();
+  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await expect(saved(page)).toContainText("Sortie d’essai");
+  await page.getByRole("button", { name: "Ouvrir Sortie d’essai" }).click();
+  await expect(page.getByLabel("Heure de départ")).toHaveValue("07:00");
+  await expect(page.getByTestId("schedule-duration")).toHaveText("3 h 30");
+  await expect(rows(page).filter({ hasText: "Lac fictif" })).toHaveCount(1);
+  await expect(rows(page).filter({ hasText: "Col fictif" })).toHaveCount(1);
+  await expect(page.getByLabel("Ton plan B")).toHaveValue("Retour par le même chemin");
+  await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
+  await expect(page.getByTestId("rating")).toContainText("T3");
+
+  await page.getByRole("button", { name: "Supprimer Sortie d’essai" }).click();
+  await expect(saved(page)).toHaveCount(1);
+  await page.getByRole("button", { name: "Confirmer la suppression" }).click();
+  await expect(page.getByText("Aucune sortie enregistrée", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enregistrer sur cet appareil" })).toBeVisible();
+  expect(network.requests.filter((r) => r.method !== "GET")).toEqual([]);
+});
+
+test("sans demande, aucune trace n'est gardée", async ({ page }) => {
+  await openOuting(page);
+  await page.getByLabel("Heure de départ").fill("07:00");
+  await page.reload();
+  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await expect(page.getByText("Aucune sortie enregistrée", { exact: false })).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/45\.0|Fixture/);
+});
+
+test("stockage refusé par le navigateur : la sortie reste à l'écran et l'échec est dit", async ({ page }) => {
+  await page.addInitScript(() => {
+    indexedDB.open = () => {
+      throw new DOMException("refusé", "SecurityError");
+    };
+  });
+  await openOuting(page);
+  await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Impossible d’enregistrer" })).toBeVisible();
+  await expect(page.getByTestId("schedule-duration")).toBeVisible();
+});
+
+test("la page ne se décale jamais, même tout en bas de l'onglet Sortie", async ({ page }) => {
+  await openOuting(page);
+  await page.getByLabel("Comparer avec une variante").focus();
+  await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  expect(await shift(page)).toEqual({ explorer: 0, extra: 0, window: 0 });
 });

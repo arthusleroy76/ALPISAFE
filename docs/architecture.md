@@ -8,10 +8,14 @@ Next.js 16 (App Router, Cache Components), TypeScript strict, Tailwind 4, MapLib
 | Fournisseurs | `src/providers` | Seul endroit qui connaît les URL, attributions et variables publiques |
 | Carte | `src/map` | `buildStyle(état)` produit tout le style ; MapLibre applique les différences |
 | Interface | `src/components`, `src/app/[lang]` | La carte est chargée après l'hydratation ; les textes sont rendus côté serveur |
-| Persistance | `src/lib` | Préférences d'affichage en `localStorage` ; jamais de trace ni de position |
+| Persistance | `src/lib` | Préférences d'affichage en `localStorage`, sans trace ni position. Une sortie (trace comprise) n'est écrite en IndexedDB que sur demande (`outing-store.ts`) et se supprime |
 | Design | `src/design/tokens.ts` | Source unique des couleurs et polices (CSS et carte) |
 
 Accueil : `src/components/home` relie le défilement natif (`home-controller.ts`, parcours pur dans `src/domain/home/journey.ts`) à la scène Three.js (`mountain-scene.ts`, seul fichier qui importe `three`, chargé à la demande) ; `motion.ts` anime lettres, cartes et boutons. Le relief est cuit par `node scripts/make-relief.mjs` (aucune tuile demandée par le visiteur). Fond noir : `NightMarker` dans l'en-tête et `nightCss` dans les tokens.
+
+Préparation de sortie : calculs purs dans `src/domain/outing` (horaire, points de passage, variante, demi-tour, cotation saisie, forme enregistrée), onglet « Sortie » dans `src/components/outing`, état regroupé dans `useOuting`.
+
+Carte : elle occupe la page ; `visiblePadding` indique à MapLibre ce que recouvrent l'en-tête et le panneau.
 
 Flux d'un import : fichier → `parseGpx` → `buildProfile` et `computeStats` → sources GeoJSON du style → profil SVG. Rien n'est envoyé à un serveur.
 

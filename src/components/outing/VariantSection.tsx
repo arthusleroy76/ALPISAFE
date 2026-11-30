@@ -5,8 +5,7 @@ import type { ParsedGpx } from "@/domain/gpx/types";
 import { compareRoutes } from "@/domain/outing/compare";
 import type { Timing } from "@/domain/outing/schedule";
 import { fr } from "@/i18n/fr";
-
-export type LoadedVariant = { gpx: ParsedGpx; fileName: string };
+import type { LoadedVariant } from "./useOuting";
 
 export function VariantSection({ main, variant, error, timing, onFile, onRemove }: {
   main: ParsedGpx;
