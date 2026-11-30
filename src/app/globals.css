@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root { --header-h: 3.5rem; }
+/* Petit écran : les onglets du haut prennent une seconde ligne. */
+@media (max-width: 767px) { :root { --header-h: 5.75rem; } }
 
 @layer base {
   html, body { background: var(--as-bg); color: var(--as-ink); font-family: var(--as-font-text); }
@@ -25,7 +27,10 @@
 .site-header ul { display: flex; list-style: none; margin: 0; padding: 0; }
 .site-header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .55rem; color: var(--as-ink); text-decoration: none; font-size: .92rem; font-weight: 600; }
 .site-header nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--as-accent); }
-.theme-toggle { margin-left: auto; width: 44px; height: 44px; display: grid; place-content: center; flex: none; border: 1px solid var(--as-line); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); }
+/* « Sources » et « Sécurité » restent à portée, à droite et en retrait. */
+.nav-info { margin-left: auto; }
+.site-header .nav-info a { font-weight: 500; color: var(--as-ink-muted); }
+.theme-toggle { width: 44px; height: 44px; display: grid; place-content: center; flex: none; border: 1px solid var(--as-line); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); }
 .site-footer { border-top: 1px solid var(--as-line); padding: 1.5rem 1rem 2.5rem; color: var(--as-ink-muted); font-size: .88rem; }
 .site-footer > * { max-width: 70rem; margin-inline: auto; }
 .site-footer ul { display: flex; flex-wrap: wrap; gap: 1.25rem; list-style: none; margin-top: .75rem; padding: 0; }
@@ -263,7 +268,8 @@
 @media (max-width: 767px) {
   .explorer, .explorer[data-panel="closed"] { --panel-w: 0px; --sheet-h: 48%; }
   .explorer[data-sheet="peek"] { --sheet-h: 6.5rem; }
-  .explorer[data-sheet="full"] { --sheet-h: 82%; }
+  /* En grand, il reste sous l'en-tête une bande de carte assez haute pour ses sources. */
+  .explorer[data-sheet="full"] { --sheet-h: calc(100% - var(--header-h) - 4.4rem); }
   /* Sur téléphone, le panneau défile d'un bloc : sa poignée et ses onglets restent en vue, sur un voile plus dense. */
   :root:has(.explorer) { --veil: color-mix(in srgb, var(--as-surface) 88%, transparent); }
   :root:has(.explorer[data-basemap="ign"]) { --veil: color-mix(in srgb, var(--as-surface) 94%, transparent); }
@@ -294,5 +300,13 @@
   /* Panneau en grand : il ne reste qu'une bande de carte, réservée à ses sources. */
   .explorer[data-sheet="full"] .overlay-top, .explorer[data-sheet="full"] .overlay-camera, .explorer[data-sheet="full"] .overlay-status, .explorer[data-sheet="full"] .overlay-center { display: none; }
   .explorer:not([data-sheet="peek"]) .overlay-status .banner { font-size: .76rem; }
-  .site-header nav a { padding: 0 .35rem; font-size: .85rem; }
+  /* Sous l'en-tête à deux lignes, la clé des pentes prend la place du rappel du fond (le choix reste visible au-dessus). */
+  .overlay-status:has(.slopes-key) > .chip { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .site-header { flex-wrap: wrap; align-content: center; gap: 0 .25rem; }
+  .site-header nav a { min-width: 44px; justify-content: center; padding: 0 .35rem; font-size: .85rem; }
+  .nav-main { order: 1; flex-basis: 100%; }
+  .nav-main ul { justify-content: space-between; }
+  .nav-main li { flex: 1 0 auto; }
+  .nav-main li a { width: 100%; }
+  .nav-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }

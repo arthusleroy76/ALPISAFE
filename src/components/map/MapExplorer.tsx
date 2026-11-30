@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { OutingPanel } from "@/components/outing/OutingPanel";
@@ -11,6 +11,7 @@ import { ALPS_VIEW } from "@/content/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
 import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
 import { visiblePadding, type Padding } from "@/domain/map/frame";
+import { PANEL_SHOW_EVENT, panelHref, type PanelTab } from "@/domain/map/panel-tab";
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
 import { SLOPES_MIN_ZOOM, slopesNotice } from "@/domain/map/slopes";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
@@ -30,6 +31,7 @@ import { useEffectiveTheme } from "@/components/ThemeToggle";
 import { DrawPanel } from "./DrawPanel";
 import { GpxPanel, type LoadedTrack } from "./GpxPanel";
 import { LayersPanel } from "./LayersPanel";
+import { PanelUrl } from "./PanelUrl";
 import { PlacesPanel } from "./PlacesPanel";
 import { SlopesKey } from "./SlopesLegend";
 import { usePlaceSearch } from "./usePlaceSearch";
@@ -40,9 +42,8 @@ import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
-type Tab = "trace" | "sortie" | "couches" | "lieux" | "meteo";
 type SheetSize = "peek" | "half" | "full";
-const TABS: Array<{ id: Tab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Sortie" }, { id: "couches", label: "Couches" }, { id: "lieux", label: "Lieux" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Météo" }] : [])];
+const TABS: Array<{ id: PanelTab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Sortie" }, { id: "couches", label: "Couches" }, { id: "lieux", label: "Lieux" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Météo" }] : [])];
 const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
 const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
 const NO_WAYPOINTS: LoadedTrack["gpx"]["waypoints"] = [];
@@ -78,7 +79,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cursor, setCursor] = useState<number | null>(null);
-  const [tab, setTab] = useState<Tab>("trace");
+  const [tab, setTab] = useState<PanelTab>("trace");
   const outing = useOuting();
   const places = usePlaceSearch();
   const weather = useWeather();
@@ -155,11 +156,36 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
     }
   };
 
+  /** L'adresse suit le panneau, sans ajouter d'étape au retour en arrière. */
+  const writeUrl = (next: PanelTab) => {
+    const href = panelHref(next);
+    if (`${location.pathname}${location.search}` !== href) history.replaceState(null, "", href);
+  };
+  const openTab = (next: PanelTab) => {
+    setTab(next);
+    writeUrl(next);
+  };
+  const showPanel = () => {
+    setPanelOpen(true);
+    setSheet((now) => (now === "peek" ? "half" : now));
+  };
+  /** L'inverse : un onglet du haut ou une adresse demande un onglet ; le panneau se montre pour y répondre. */
+  const onAsked = (next: PanelTab) => {
+    if (next === tab) return;
+    setTab(next);
+    showPanel();
+  };
+  useEffect(() => {
+    const show = () => showPanel();
+    window.addEventListener(PANEL_SHOW_EVENT, show);
+    return () => window.removeEventListener(PANEL_SHOW_EVENT, show);
+  }, []);
+
   const readGpx = (text: string, fileName: string, demo: boolean): LoadedTrack => {
     const gpx = parseGpx(text);
     return { gpx, samples: buildProfile(gpx.segments), stats: computeStats(gpx.segments), fileName, demo, text };
   };
-  const showTrack = (next: LoadedTrack, tabAfter: Tab, prepare: () => void) => {
+  const showTrack = (next: LoadedTrack, tabAfter: PanelTab, prepare: () => void) => {
     // Le panneau prend sa taille avant le cadrage.
     flushSync(() => {
       setTrack(next);
@@ -171,6 +197,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
       setTab(tabAfter);
       setSheet("half");
     });
+    writeUrl(tabAfter);
     reframe();
     const bounds = trackBounds([...next.gpx.segments]);
     if (bounds) api.current?.fit(bounds);
@@ -204,7 +231,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
     setDraft(from);
     setCursor(null);
     setGpxError(null);
-    setTab("trace");
+    openTab("trace");
     setSheet("half");
   };
   const pick = ({ lng, lat }: { lng: number; lat: number }) => {
@@ -226,7 +253,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
     } catch (error) {
       // La trace déjà affichée est conservée quand le nouveau fichier est refusé.
       setGpxError(error instanceof GpxError ? fr.gpxErrors[error.code] : fr.gpxUnreadable);
-      setTab("trace");
+      openTab("trace");
     } finally {
       setBusy(false);
     }
@@ -320,16 +347,17 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
           <button type="button" onClick={() => step(-1)} disabled={sheet === "peek"} aria-label="Réduire le panneau"><Icon name="down" /></button>
         </div>
         {intro}
+        <Suspense fallback={null}><PanelUrl onAsk={onAsked} /></Suspense>
         <div role="tablist" aria-label="Contenu du panneau" className="tabs">
           {TABS.map((item) => (
             <button
               key={item.id} type="button" role="tab" id={`tab-${item.id}`} aria-selected={tab === item.id} aria-controls="panel-content" tabIndex={tab === item.id ? 0 : -1}
-              onClick={() => { setTab(item.id); if (sheet === "peek") setSheet("half"); }}
+              onClick={() => { openTab(item.id); if (sheet === "peek") setSheet("half"); }}
               onKeyDown={(event) => {
                 const move = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
                 if (!move) return;
                 const next = TABS[(TABS.findIndex((t) => t.id === tab) + move + TABS.length) % TABS.length].id;
-                setTab(next);
+                openTab(next);
                 document.getElementById(`tab-${next}`)?.focus();
               }}
             >
@@ -346,12 +374,12 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
           )}
           {tab === "trace" && !draft && (
             <GpxPanel
-              onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => setTab("sortie")}
+              onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => openTab("sortie")}
               onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); outing.clear(); }} />
           )}
           {tab === "sortie" && (
             <OutingPanel
-              track={track} outing={outing} cursor={cursor} openError={openError} onCursor={setCursor} onImport={() => setTab("trace")}
+              track={track} outing={outing} cursor={cursor} openError={openError} onCursor={setCursor} onImport={() => openTab("trace")}
               onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={openSaved}
             />
           )}

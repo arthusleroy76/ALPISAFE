@@ -6,6 +6,7 @@ const PAGES = [
   { path: "/fr/carte", title: "Carte des Alpes 2D et 3D avec import GPX · AlpiSafe", heading: "Carte des Alpes en 2D et 3D" },
   { path: "/fr/sources", title: "Sources et données de la carte · AlpiSafe", heading: "Sources et données" },
   { path: "/fr/securite", title: "Sécurité, limites et confidentialité · AlpiSafe", heading: "Sécurité et limites" },
+  { path: "/fr/marketplace", title: "Marketplace montagne : pas encore ouverte · AlpiSafe", heading: "Marketplace : pas encore ouverte" },
 ];
 
 test("l'accueil propose trois entrées sans faux bouton", async ({ page }) => {
@@ -27,7 +28,8 @@ test.describe("sans JavaScript", () => {
     test(`${path} reste lisible`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link")).toHaveCount(3);
+      await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link")).toHaveCount(4);
+      await expect(page.getByRole("navigation", { name: "Informations" }).getByRole("link")).toHaveCount(2);
     });
   }
 });

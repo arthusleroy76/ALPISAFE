@@ -19,6 +19,8 @@ Recherche de lieux : requêtes et lecture des réponses dans `src/domain/search/
 
 Météo : demande, lecture de la réponse et écriture des valeurs dans `src/domain/weather/forecast.ts` (fonctions pures), envoi dans `src/lib/weather.ts`, état dans `useWeather`, onglet « Météo » dans `WeatherPanel` ; le point est un marqueur MapLibre. L’appel part du navigateur ; l’offre payante d’Open-Meteo a une clé, qui exigera de passer par un serveur.
 
+Navigation : entrées dans `src/domain/nav.ts` (`NavLinks`, qui lit l'adresse sous `Suspense`) ; l'onglet du panneau de la carte s'écrit dans l'adresse (`domain/map/panel-tab.ts`, `PanelUrl`).
+
 Préparation de sortie : calculs purs dans `src/domain/outing` (horaire, points de passage, variante, demi-tour, cotation saisie, référentiels publiés dans `scales.ts`, comparaison dans `compare.ts` avec la pente de `domain/track/slope.ts`, forme enregistrée), onglet « Sortie » dans `src/components/outing`, état regroupé dans `useOuting`. Export : `export-gpx.ts` et `sheet.ts` (HTML autonome, tout texte échappé), remis par `src/lib/files.ts`.
 
 Carte : elle occupe la page ; `visiblePadding` indique à MapLibre ce que recouvrent l'en-tête et le panneau.

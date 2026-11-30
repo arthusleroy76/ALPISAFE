@@ -190,3 +190,23 @@ test("sur téléphone, choisir un point au doigt et lire la prévision sans déf
     expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
   }
 });
+
+for (const width of [320, 375, 412]) {
+  test(`sur téléphone de ${width} px, tous les onglets du haut se touchent sans débordement`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    for (const path of ["/fr", "/fr/carte", "/fr/marketplace"]) {
+      await page.goto(path);
+      const links = page.locator(".site-header nav a");
+      await expect(links).toHaveCount(6);
+      for (const link of await links.all()) {
+        const box = (await link.boundingBox())!;
+        expect(Math.min(box.width, box.height), `${path} ${await link.textContent()}`).toBeGreaterThanOrEqual(44);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(await isUncovered(link), `${path} ${await link.textContent()}`).toBe(true);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
+      await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Préparer une sortie" })).toBeVisible();
+    }
+  });
+}

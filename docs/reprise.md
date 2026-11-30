@@ -1,6 +1,6 @@
-# Note de reprise (1er décembre 2026, après le premier lot météo)
+# Note de reprise (1er décembre 2026, après les onglets du haut)
 
-**Fait : le premier lot météo** (début du sprint 3). **À faire maintenant** : demande de la personne, mot pour mot, reçue pendant la fin de ce lot : « fait en sorte d'avoir les onglets important en haut genre meteo market place etc et continu la base du prompt dans un nouvel onglet et ferme les autres inutiles ». Rien n'en a été commencé dans ce lot ; la session « onglets-suite » le reprend. Puis, mot pour mot, le 1er/12 : « continue sans que je te demande » et « mais continu le prompt de base » : enchaîner les lots dans l'ordre de `reste-a-faire.md` sans attendre de relance (envoi, déploiement, achat et autres actions sensibles restent soumis à accord).
+**Fait : les onglets importants en haut du site** (vérifiés : `npm run check`, 356 tests unitaires, 123 parcours en local et avec `CI=1` ; à pousser) (demande du 30/11 : « fait en sorte d'avoir les onglets important en haut genre meteo market place etc et continu la base du prompt dans un nouvel onglet et ferme les autres inutiles »), après le premier lot météo. **Puis**, mots pour mots le 1er/12 : « continue sans que je te demande » et « mais continu le prompt de base » : enchaîner les lots dans l'ordre de `reste-a-faire.md` sans attendre de relance (envoi, déploiement, achat et autres actions sensibles restent soumis à accord).
 
 **Décision Open-Meteo (30/11/2026), à ne pas redemander** : « Oui, gratuit privé », en réponse à « Open-Meteo : gratuit tant que le prototype reste privé ? ». Sens annoncé : offre gratuite pour le prototype privé, sans publicité ni abonnement, puis offre payante avant toute ouverture publique. Cela n’autorise ni déploiement, ni achat, ni envoi sur GitHub.
 
@@ -13,6 +13,12 @@
 Une autre session travaille parfois dans ce dossier (commit `ecf82f8`, préparation Vercel, `docs/deploiement.md`) et peut laisser un serveur de développement sur le port 3123 : ne pas l’arrêter ; vérifier alors sur le build (`alpisafe-prod`, port 3201, dans `.claude/launch.json` du dossier parent).
 
 30/11/2026 (après-midi) : demande mot pour mot « continu la prepa de sorties, et le plan integre le direct a la page je veux pas un plan encadré ». Fait : carte à même la page et préparation de sortie (voir ci-dessous). Défilement doux de l’accueil **validé** (« Oui, parfait ») : ne pas le retoucher sans demande. Les retours sur l’aspect restent attendus : ne pas le changer sans demande.
+
+## Onglets du haut et Marketplace (faits le 1er/12)
+- En-tête : Carte, Préparer une sortie (« Préparer » sur petit écran), Météo, Marketplace ; « Sources » et « Sécurité » en retrait à droite. Sous 768 px, les quatre onglets passent sur une seconde ligne (`--header-h` : 5,75 rem). Entrées dans `src/domain/nav.ts` ; un onglet n'est proposé que s'il mène à quelque chose.
+- Adresse du panneau : `/fr/carte?onglet=sortie|couches|lieux|meteo` (`domain/map/panel-tab.ts`, `PanelUrl`), « Trace » sans paramètre. L'adresse suit le panneau (`replaceState`), la trace reste en passant d'un onglet à l'autre.
+- `/fr/marketplace` : page « pas encore ouverte » et ce qui est prévu (§10), sans annonce ni formulaire, `noindex`, hors sitemap. La carte « Acheter ou vendre » de l'accueil n'a pas été touchée.
+- Sur téléphone, la clé des pentes prend la place du rappel « Fond affiché » ; panneau en grand : bande de carte de 4,4 rem sous l'en-tête.
 
 ## Demandes de la personne (à respecter)
 - Parler français. Ton « partenaires de cordée » (`docs/tone-of-voice.md`).

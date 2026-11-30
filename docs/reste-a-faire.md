@@ -7,6 +7,8 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 ## 0. À traiter en premier (demande du 30/11 au soir, mot pour mot)
 « fait en sorte d’avoir les onglets important en haut genre meteo market place etc et continu la base du prompt dans un nouvel onglet et ferme les autres inutiles ». La marketplace n’est pas ouverte : ne construire aucun bouton factice.
 
+**Fait (1er/12)** : onglets du haut (Carte, Préparer, Météo, Marketplace, Sources, Sécurité) avec adresse par onglet du panneau, et page `/fr/marketplace` qui dit qu'elle n'est pas ouverte.
+
 ## 1. Finir le sprint 2 (carte et préparation)
 1. **Fait (30/11)** : recherche de lieux, IGN et Photon. Reste avant ouverture publique : décider d'une instance Photon à soi.
 2. **Fait (30/11)** : activité, date, participants, nombre de jours. Reste : étapes par jour.
@@ -22,7 +24,7 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste privé, sans publicité ni abonnement ; **offre payante avant toute ouverture publique** ; **premier lot fait**, prévision d’un point heure par heure ; reste météo aux heures de passage, puis cartes animées, radar et comparaison de modèles), bulletins d'avalanche (SLF vérifié, autres à vérifier ; jamais comblés), refuges, webcams, checklist, matériel et poids du sac, contrôle DVA déclaré, fiche imprimable (§5, §6, §8).
 
 ## 3. Sprints suivants
-4 : suivi GPS solo puis groupe, révocation, liens Garmin (§9, comptes nécessaires) · 5 : marketplace sans paiement (§10, `feat/marketplace`) · 6 : climat (§7) · 7 : SEO éditorial, netlinking, bêta · 8+ : §11.
+4 : suivi GPS solo puis groupe, révocation, liens Garmin (§9, comptes nécessaires) · 5 : marketplace sans paiement (§10, `feat/marketplace` ; comptes, base de données, hébergement, politiques et modération à décider avant) · 6 : climat (§7) · 7 : SEO éditorial, netlinking, bêta · 8+ : §11.
 
 ## Documents jamais écrits (à créer au fil des lots, jamais vides)
 `seo-netlinking.md`, `business-model.md`, `safety-policy.md`, `moderation-policy.md`, `responsibility.md`, brouillons de confidentialité et conditions, `analytics-plan.md`, `launch-plan.md`, `content-plan.md` (§13 à §17).

@@ -1,0 +1,28 @@
+import { panelHref } from "./map/panel-tab";
+
+export type NavId = "carte" | "preparer" | "meteo" | "marketplace" | "sources" | "securite";
+/** `short` : début du libellé, seul visible sur un petit écran ; le reste reste lu par les lecteurs d'écran. */
+export type NavItem = { id: NavId; label: string; href: string; short?: string };
+
+/** Les entrées mises en avant. Un onglet n'est proposé que s'il mène à quelque chose. */
+export function mainNav(weatherEnabled: boolean): NavItem[] {
+  return [
+    { id: "carte", label: "Carte", href: panelHref("trace") },
+    { id: "preparer", label: "Préparer une sortie", short: "Préparer", href: panelHref("sortie") },
+    ...(weatherEnabled ? [{ id: "meteo" as const, label: "Météo", href: panelHref("meteo") }] : []),
+    { id: "marketplace", label: "Marketplace", href: "/fr/marketplace" },
+  ];
+}
+
+export const INFO_NAV: NavItem[] = [
+  { id: "sources", label: "Sources", href: "/fr/sources" },
+  { id: "securite", label: "Sécurité", href: "/fr/securite" },
+];
+
+const PAGES: Record<string, NavId> = { "/fr/marketplace": "marketplace", "/fr/sources": "sources", "/fr/securite": "securite" };
+
+/** Entrée à signaler comme courante. Sur la carte, elle dépend de l'onglet du panneau. */
+export function currentNavId(pathname: string, panel: string | null): NavId | null {
+  if (pathname !== "/fr/carte") return PAGES[pathname] ?? null;
+  return panel === "sortie" ? "preparer" : panel === "meteo" ? "meteo" : "carte";
+}
