@@ -1,0 +1,28 @@
+# Reste à faire, dans l'ordre du cahier des charges (30/11/2026)
+
+Source : « ALPISAFE, prompt maître », copie locale hors dépôt : `../ALPISAFE-prompt-maitre.md` (le lire en entier). Les numéros § y renvoient. Demande de la personne, 30/11 : « continue dans l'ordre alors ».
+
+Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO technique, CI). Sprint 2 en partie : horaire, points de passage, variante comparée, plan B noté, cotation saisie, sortie gardée sur l'appareil.
+
+## 1. Finir le sprint 2 (carte et préparation)
+1. Recherche de lieux (§4). Source à vérifier dans sa documentation (géocodage de la Géoplateforme IGN : France seulement ; hors France à trouver). Dire ce qui n'est pas couvert ; une recherche envoie le texte au fournisseur : l'annoncer.
+2. Sortie (§5) : activité, date, participants, nombre de jours.
+3. Export GPX (parcours et points de passage), partage de la fiche en fichier.
+4. Tracé à la main avec points de passage, annoncé comme lignes droites.
+5. Choix explicite du plan principal et du plan B (échanger les deux traces).
+6. Cotations par activité : référentiel publié, source, date, courte explication (vérifier chaque échelle, ne rien inventer). **Codes couleur : proposer deux ou trois options avec exemples (texte et formes, pas la couleur seule) et attendre la validation.**
+7. Comparaison (§5) : critères visibles disponibles et ce qui n'a pas pu être vérifié ; jamais de score global. Statuts « donnée indisponible », « à vérifier ».
+8. Couches (§4) : points d'eau, abris, crêtes, transports et stations, selon ce que contiennent vraiment les tuiles ; pentes et orientations à étudier (calcul sur le modèle de terrain, avec limites).
+9. Fiches topo et filtres : bloqués tant qu'aucune source de topos autorisée n'existe.
+
+## 2. Sprint 3 (données montagne)
+Météo (Open-Meteo gratuit seulement en non commercial : décision de la personne avant branchement), bulletins d'avalanche (SLF vérifié, autres à vérifier ; jamais comblés), refuges, webcams, checklist, matériel et poids du sac, contrôle DVA déclaré, fiche imprimable (§5, §6, §8).
+
+## 3. Sprints suivants
+4 : suivi GPS solo puis groupe, révocation, liens Garmin (§9, comptes nécessaires) · 5 : marketplace sans paiement (§10, `feat/marketplace`) · 6 : climat (§7) · 7 : SEO éditorial, netlinking, bêta · 8+ : §11.
+
+## Documents jamais écrits (à créer au fil des lots, jamais vides)
+`seo-netlinking.md`, `business-model.md`, `safety-policy.md`, `moderation-policy.md`, `responsibility.md`, brouillons de confidentialité et conditions, `analytics-plan.md`, `launch-plan.md`, `content-plan.md` (§13 à §17).
+
+## Aussi en attente
+Étude des produits de référence (§2). Validation : palette, polices, icônes, logo, photos, animations (§3, 1 à 3 questions par jalon). Pages massifs, À propos, contact, mentions (§12). Performance mobile mesurée. Essais sur de vrais appareils (§19). Dettes : voir `reprise.md`.
