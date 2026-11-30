@@ -170,6 +170,8 @@ test("clavier : les onglets, le fond et le panneau se pilotent sans souris", asy
   await openMap(page);
   await page.getByRole("tab", { name: "Trace" }).focus();
   await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Sortie" })).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Couches" })).toHaveAttribute("aria-selected", "true");
   await page.getByRole("checkbox", { name: "Sommets et cols" }).press("Space");
   await expect(page.getByRole("checkbox", { name: "Sommets et cols" })).not.toBeChecked();

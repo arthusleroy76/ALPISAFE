@@ -19,10 +19,11 @@ type Props = {
   onFile: (file: File) => void;
   onDemo: () => void;
   onRecenter: () => void;
+  onPrepare: () => void;
   onRemove: () => void;
 };
 
-export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo, onRecenter, onRemove }: Props) {
+export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo, onRecenter, onPrepare, onRemove }: Props) {
   const picker = (label: string, primary: boolean) => (
     <label className={primary ? "button button-primary" : "button"}>
       <Icon name="upload" />
@@ -66,7 +67,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
             <div><dt>Altitudes <small>du fichier</small></dt><dd>{track.stats.minEleM === null ? "Absentes" : `${formatElevation(track.stats.minEleM)} à ${formatElevation(track.stats.maxEleM)}`}</dd></div>
           </dl>
           <p className="hint">
-            {track.stats.pointCount.toLocaleString("fr-FR")} points, {track.stats.segmentCount} segment{track.stats.segmentCount > 1 ? "s" : ""}. Dénivelé compté à partir de {track.stats.ascentThresholdM} m de variation. Pas d’horaire estimé pour l’instant.
+            {track.stats.pointCount.toLocaleString("fr-FR")} points, {track.stats.segmentCount} segment{track.stats.segmentCount > 1 ? "s" : ""}. Dénivelé compté à partir de {track.stats.ascentThresholdM} m de variation.
           </p>
           {track.gpx.warnings.length > 0 && (
             <ul className="warnings" aria-label="À savoir sur ce fichier">
@@ -76,6 +77,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
             </ul>
           )}
           {track.stats.elevation !== "absent" && <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} />}
+          <button type="button" className="button button-primary" onClick={onPrepare}><span>Préparer la sortie</span><Icon name="arrow" /></button>
           <div className="row">
             <button type="button" className="button" onClick={onRecenter}><Icon name="target" /><span>Recentrer sur la trace</span></button>
             {picker("Autre fichier", false)}

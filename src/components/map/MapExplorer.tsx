@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
+import { OutingPanel } from "@/components/outing/OutingPanel";
 import { Segmented } from "@/components/ui/Segmented";
 import { ALPS_VIEW } from "@/content/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
@@ -11,6 +12,7 @@ import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
 import { visiblePadding } from "@/domain/map/frame";
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
+import { DEFAULT_TIMING } from "@/domain/outing/schedule";
 import { buildProfile } from "@/domain/track/profile";
 import { computeStats, trackBounds } from "@/domain/track/stats";
 import { fr } from "@/i18n/fr";
@@ -26,9 +28,9 @@ import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
-type Tab = "trace" | "couches" | "massifs";
+type Tab = "trace" | "sortie" | "couches" | "massifs";
 type SheetSize = "peek" | "half" | "full";
-const TABS: Array<{ id: Tab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "couches", label: "Couches" }, { id: "massifs", label: "Massifs" }];
+const TABS: Array<{ id: Tab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Sortie" }, { id: "couches", label: "Couches" }, { id: "massifs", label: "Massifs" }];
 const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
 const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
 const NO_WAYPOINTS: LoadedTrack["gpx"]["waypoints"] = [];
@@ -63,6 +65,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [cursor, setCursor] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("trace");
+  const [timing, setTiming] = useState(DEFAULT_TIMING);
   const [sheet, setSheet] = useState<SheetSize>("half");
   const [panelOpen, setPanelOpen] = useState(true);
   const api = useRef<MapApi | null>(null);
@@ -227,9 +230,10 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
         </div>
         <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content">
           {tab === "trace" && (
-            <GpxPanel track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter}
+            <GpxPanel track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => setTab("sortie")}
               onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); }} />
           )}
+          {tab === "sortie" && <OutingPanel track={track} timing={timing} onTiming={setTiming} onImport={() => setTab("trace")} />}
           {tab === "couches" && (
             <LayersPanel layers={prefs.layers} ignActive={basemap.active === "ign"} onToggle={(id, visible) => setPrefs({ ...prefs, layers: { ...prefs.layers, [id]: visible } })} />
           )}

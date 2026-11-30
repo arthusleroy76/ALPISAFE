@@ -17,6 +17,14 @@ export const fr = {
   privacy: "Ton fichier reste sur ton appareil : AlpiSafe ne l'envoie nulle part. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
   imported: "Ta trace est sur la carte. Regarde le profil et repère les endroits où tu veux vérifier les conditions.",
   demoNotice: "Trace fictive de démonstration : une boucle géométrique qui ne suit aucun chemin. Ne l'utilise pas pour une sortie.",
+  outing: {
+    empty: "Importe d’abord une trace : l’horaire et la préparation de la sortie partent d’elle.",
+  },
+  schedule: {
+    noElevation: "Pas d’horaire estimé : ce fichier n’a pas d’altitude. La distance seule donnerait une durée trompeuse.",
+    caution: "Estimation, pas une promesse : elle ne compte ni la technique, ni la neige, ni l’altitude, ni la fatigue, ni la taille du groupe. Garde de la marge.",
+    method: "Règle de randonnée tirée de la norme DIN 33466, reprise par les clubs alpins : on calcule le temps à plat et le temps vertical (montée et descente additionnées), puis on prend le plus long des deux et la moitié de l’autre. Les pauses s’ajoutent, réparties au prorata de la marche. En ski, en alpinisme ou sur la neige, ajuste les vitesses à ton rythme.",
+  },
   gpxErrors: {
     "too-large": "Ce fichier dépasse 10 Mo. Exporte une trace allégée, puis réessaie.",
     "unsafe-xml": "Ce fichier contient une déclaration DTD, refusée par sécurité. Réexporte-le depuis ton application.",

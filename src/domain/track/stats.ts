@@ -28,47 +28,57 @@ export function haversineM(a: Pick<TrackPoint, "lat" | "lon">, b: Pick<TrackPoin
   return 2 * EARTH_RADIUS_M * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+export type Climb = { ascentM: number; descentM: number };
+
+/**
+ * Dénivelé cumulé à chaque point, dans l'ordre du profil. La référence repart à chaque segment et après
+ * chaque trou d'altitude ; une variation sous le seuil est tenue pour du bruit.
+ */
+export function climbAlong(segments: TrackSegment[], threshold = 5): Climb[] {
+  const along: Climb[] = [];
+  let ascentM = 0;
+  let descentM = 0;
+  for (const segment of segments) {
+    let reference: number | null = null;
+    for (const { ele } of segment.points) {
+      if (ele === null) reference = null;
+      else if (reference === null) reference = ele;
+      else if (Math.abs(ele - reference) >= threshold) {
+        if (ele > reference) ascentM += ele - reference;
+        else descentM += reference - ele;
+        reference = ele;
+      }
+      along.push({ ascentM, descentM });
+    }
+  }
+  return along;
+}
+
 export function computeStats(segments: TrackSegment[], threshold = 5): TrackStats {
   let distanceM = 0;
-  let ascent = 0;
-  let descent = 0;
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
   let pointCount = 0;
   let withElevation = 0;
 
   for (const segment of segments) {
-    // Référence de dénivelé réinitialisée à chaque segment et à chaque trou d'altitude.
-    let reference: number | null = null;
     segment.points.forEach((point, i) => {
       pointCount += 1;
       if (i > 0) distanceM += haversineM(segment.points[i - 1], point);
-      if (point.ele === null) {
-        reference = null;
-        return;
-      }
+      if (point.ele === null) return;
       withElevation += 1;
       min = Math.min(min, point.ele);
       max = Math.max(max, point.ele);
-      if (reference === null) {
-        reference = point.ele;
-        return;
-      }
-      const delta = point.ele - reference;
-      if (Math.abs(delta) >= threshold) {
-        if (delta > 0) ascent += delta;
-        else descent -= delta;
-        reference = point.ele;
-      }
     });
   }
+  const climb = climbAlong(segments, threshold).at(-1) ?? { ascentM: 0, descentM: 0 };
 
   const elevation: ElevationCoverage = withElevation === 0 ? "absent" : withElevation === pointCount ? "complete" : "partial";
   const known = elevation !== "absent";
   return {
     distanceM,
-    ascentM: known ? ascent : null,
-    descentM: known ? descent : null,
+    ascentM: known ? climb.ascentM : null,
+    descentM: known ? climb.descentM : null,
     minEleM: known ? min : null,
     maxEleM: known ? max : null,
     elevation,
