@@ -10,8 +10,9 @@
 
 - 30/11/2026 : code couleur des cotations, **option B** (« B, bleu ardoise »). Appliqué : voir `codes-couleur.md`.
 
-## En-tête et onglets (1er/12, à valider)
+## En-tête et onglets (1er/12, deux lignes sur téléphone validées)
 Demande : « fait en sorte d'avoir les onglets important en haut genre meteo market place etc ». Quatre entrées mises en avant (Carte, Préparer une sortie, Météo, Marketplace), soulignées quand elles sont courantes ; « Sources » et « Sécurité » à droite, en gris et en plus léger. Sur téléphone : deux lignes, les quatre entrées sur la seconde. Cibles de 44 px au moins. Une entrée sans fonction n'est pas ajoutée sans demande.
+- 1er/12 : les onglets sur une seconde ligne au téléphone sont **validés** (« Oui, garde »). Ne pas reposer la question.
 
 ## Accueil de nuit
 - Toujours sombre, quel que soit le thème : `data-nuit` dans l'en-tête de `/fr` applique `nightPalette` (fond `#000`), sans bouton de thème. Les autres pages gardent clair et sombre.
