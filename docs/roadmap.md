@@ -5,7 +5,7 @@
 |---|---|---|---|
 | 1 (fait) | Carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO, CI | fournisseurs ouverts | Parcours testés ; reste : palette détaillée |
 | 1 bis (fait) | Accueil 3D de nuit, fil rouge à la molette, titres animés | demandes du 29/11 | Mouvement réduit, sans WebGL et sans JavaScript testés ; reste : réglages, téléphone réel |
-| 2 | Recherche, cotations, couleurs validées, variantes, première sortie enregistrable | source de topos autorisée, Supabase | Comparer deux variantes ; « non coté » jamais « facile » |
+| 2 (en partie fait) | Fait : horaire, points de passage, variante, plan B, cotation saisie, sortie gardée sur l'appareil. Reste : recherche, cotations sourcées, couleurs validées | source de topos autorisée ; Supabase pour partager entre appareils | Comparer deux variantes ; « non coté » jamais « facile » |
 | 3 | Météo, bulletins, refuges, webcams, checklist, fiche | licences (Open-Meteo payant si commercial) | Bulletin expiré ou absent jamais comblé |
 | 4 | Suivi GPS solo puis groupe, révocation, liens Garmin | comptes, temps réel | Coupure réseau testée sur appareils physiques |
 | 5 | Marketplace sans paiement (`feat/marketplace`) | politiques d'annonces et de modération | Droits testés côté serveur |

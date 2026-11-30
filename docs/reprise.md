@@ -1,8 +1,8 @@
-# Note de reprise (30 novembre 2026)
+# Note de reprise (30 novembre 2026, fin d’après-midi)
 
 À lire en premier par la session suivante. Cahier des charges complet : « ALPISAFE, prompt maître » (fourni dans la première session ; les points utiles sont repris ici et dans `docs/`).
 
-30/11/2026 : trace réaliste sur le relief faite et committée, parcours de la CI corrigés. Défilement doux **validé** par la personne (« Oui, parfait », 30/11) : ne pas le retoucher sans demande. La session suivante **attend les retours** sur la trace et le reste de l’accueil avant de modifier quoi que ce soit.
+30/11/2026 (après-midi) : demande mot pour mot « continu la prepa de sorties, et le plan integre le direct a la page je veux pas un plan encadré ». Fait : carte à même la page et préparation de sortie (voir ci-dessous). Défilement doux de l’accueil **validé** (« Oui, parfait ») : ne pas le retoucher sans demande. La session suivante **attend les retours** avant de changer l’aspect.
 
 ## Demandes de la personne (à respecter)
 - Parler français. Ton « partenaires de cordée » (`docs/tone-of-voice.md`).
@@ -23,17 +23,27 @@ Code : `src/components/home/` (contrôleur, scène, mouvement), `src/domain/home
 
 Pièges rencontrés : dans les shaders, jamais de `pow()` sur un nombre qui peut être négatif (écran noir sur puce Apple ; le test « sur la puce graphique d'un Mac » le vérifie, il ne tourne que sur macOS). La CI n’a pas de carte graphique : la 3D complète saturait la machine, le rendu s’y allège (`quality.ts`). Un décor qui déborde élargit la page sur téléphone (`overflow-x: clip` et test mobile).
 
+## Carte et préparation de sortie (faites le 30/11)
+Conception : `superpowers/specs/2026-11-30-carte-a-meme-la-page-et-preparation-design.md`.
+- Carte : toute la fenêtre, en-tête et panneau posés sur un voile (`--veil`, `--fade` dans `globals.css`, voir `design-system.md`) ; cadrage sur la partie dégagée (`src/domain/map/frame.ts`).
+- Onglet « Sortie » : horaire estimé (DIN 33466, `schedule.ts`), points de passage (`checkpoints.ts`), plan B (`turnaround.ts`, des alertes seulement), variante (`compare.ts`, trait mixte), cotation saisie (`rating.ts`, sans couleur), sortie enregistrée en IndexedDB sur demande (`saved.ts`, `src/lib/outing-store.ts`). Interface : `src/components/outing`, état dans `useOuting`.
+- Textes de l’accueil et de la page Sécurité ajustés pour dire ce qui existe (le défilement n’a pas été touché).
+
 ## État au passage de relais
-Vérifié le 30/11/2026 : lint et types sans erreur, 166 tests unitaires, 51 parcours Playwright en local (build et puce Mac compris, fournisseurs simulés). Accueil vu avec la vraie puce graphique du Mac, dans le navigateur intégré et en captures (ordinateur et format téléphone) ; 60 images/s mesurées sur ce Mac. Poids ajouté à l'accueil (compressé) : 138 Ko (Three.js et effets), 73 Ko (relief), 6 Ko (page).
-Pas vérifié : appareils physiques (surtout téléphones modestes : halo et anticrénelage coûtent), Safari et Firefox, Lighthouse, résultat de la CI sur GitHub.
+Vérifié le 30/11/2026 : `npm run check` (lint, types, 205 tests unitaires, build) et 74 parcours Playwright en local, aussi avec `CI=1`. Carte et onglet « Sortie » vus dans le navigateur intégré (ordinateur et format téléphone).
+Pas vérifié : appareils physiques, Safari (qui peut effacer les sorties enregistrées après une longue absence) et Firefox, Lighthouse. Résultat de la CI du dernier envoi : à lire sur le site.
+Pièges rencontrés : relancer l’aperçu après un `npm run build` (le serveur de dev ne suit plus les fichiers) ; sur la CI, `synthesizeScrollGesture` se réduit à un appui (balayage envoyé pas à pas) ; attendre que la caméra soit posée avant d’appuyer sur la carte dans un test ; un élément `sr-only` dans une zone qui défile exige `position: relative` sur elle.
 
 ## En attente de la personne
-1. GitHub : dépôt privé publié par la personne, `origin` = `https://github.com/arthusleroy76/ALPISAFE.git`. Le terminal n'a pas d'identifiants (`gh` non connecté) : pousser avec GitHub Desktop, déjà connecté (« Push origin »). Jamais de force push, ni PR ni déploiement sans accord. Résultat de la CI GitHub Actions : à lire sur le site (connexion requise).
-2. Retours : la trace sur le relief (30/11), l’intensité des animations, l’aspect du relief, l’éclat du fil. Étendre le noir aux autres pages ?
-3. Direction visuelle réglée : **A, « Relevé »**, choisie par la personne le 29/11/2026 (ne pas reposer la question). Restent à valider plus tard : palette détaillée, couleurs des cotations, icônes, logo.
+1. « Le plan » : compris comme la carte de `/fr/carte`. À confirmer, ainsi que l’aspect du voile.
+2. Sortie enregistrée dans le navigateur seulement, sur demande : à confirmer. Ajouter un export en fichier ?
+3. Codes couleur des cotations : aucun n’est appliqué, à proposer et à faire valider. Échelles par activité aussi.
+4. Retours encore ouverts sur l’accueil : trace sur le relief, intensité des animations, aspect du relief, éclat du fil, noir sur les autres pages.
+5. Direction visuelle réglée : **A, « Relevé »** (ne pas reposer la question).
+6. GitHub : dépôt privé `arthusleroy76/ALPISAFE`. Le terminal n’a pas d’identifiants : pousser avec GitHub Desktop (« Fetch origin » puis « Push origin », vérifier avec `git status -sb`). Jamais de force push, ni PR ni déploiement sans accord. Résultat de la CI : onglet Actions du site.
 
-## Ensuite (sprint 2)
-Recherche, cotations et codes couleur à valider, variantes et plan B, points de passage, horaire estimé avec méthode, première sortie enregistrable. Dettes : analyse GPX dans un worker, altitude manquante complétée par le modèle (étiquetée), en-tête CSP, budget de performance, textes légaux.
+## Ensuite
+Recherche de lieux (vérifier la source : géocodage de la Géoplateforme IGN, France seulement), export et import d’une sortie en fichier, fiche de sortie imprimable, puis sprint 3 (météo, bulletins, refuges). Dettes : analyse GPX dans un worker, altitude manquante complétée par le modèle (étiquetée), en-tête CSP, budget de performance, textes légaux.
 
 ## Environnement
 - Dépôt : `ALPISAFE/ALPISAFE`. Node 26.13.1 (`/usr/local/bin/node`, installé par la personne ; copie identique dans `~/.local/node`). `gh` : `~/.local/bin/gh`.
