@@ -90,6 +90,13 @@ export const fr = {
     failed: "La recherche n’a pas répondu. Vérifie ta connexion et relance-la. La carte et les massifs restent disponibles.",
     marked: (name: string) => `Repère posé : ${name}. Un lieu trouvé n’est ni un itinéraire ni un accès vérifié.`,
   },
+  draw: {
+    straight: "Tes points sont reliés en ligne droite : ce n’est pas un chemin. Vérifie sur la carte et dans ta source ce qu’il y a entre eux.",
+    how: "Touche la carte pour poser un point. Au clavier : déplace la carte avec les flèches, puis ajoute son centre, marqué par la croix.",
+    full: (max: number) => `${max} points au plus : termine ce tracé.`,
+    replaces: "En terminant, ce tracé remplacera la trace affichée et ce que tu n’as pas enregistré de sa préparation.",
+    done: "Ton tracé est sur la carte, en lignes droites entre tes points : ce n’est pas un chemin vérifié. Sans altitude, pas de profil ni d’horaire.",
+  },
   gpxErrors: {
     "too-large": "Ce fichier dépasse 10 Mo. Exporte une trace allégée, puis réessaie.",
     "unsafe-xml": "Ce fichier contient une déclaration DTD, refusée par sécurité. Réexporte-le depuis ton application.",

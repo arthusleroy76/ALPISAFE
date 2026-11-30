@@ -3,7 +3,7 @@ import type { Palette } from "@/design/tokens";
 import type { BasemapId } from "@/domain/map/basemap";
 import type { TrackSegment, Waypoint } from "@/domain/gpx/types";
 import type { Providers } from "@/providers";
-import { emptyCollection, trackLines, trackMarks } from "./gpx-data";
+import { draftData, emptyCollection, trackLines, trackMarks } from "./gpx-data";
 import { DEFAULT_LAYERS, type LayerGroupId, type LayerVisibility } from "./layers";
 
 export { DEFAULT_LAYERS };
@@ -22,6 +22,8 @@ export type StyleInput = {
   waypoints: Waypoint[];
   /** Seconde trace comparée à la principale. */
   variant: TrackSegment[];
+  /** Points du tracé à la main en cours de saisie. */
+  draft?: Array<{ lat: number; lon: number }>;
 };
 
 const REGULAR = ["Noto Sans Regular"];
@@ -59,6 +61,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     "gpx-marks": { type: "geojson", data: trackMarks(input.segments, input.waypoints) },
     "gpx-variant": { type: "geojson", data: trackLines(input.variant) },
     "gpx-cursor": { type: "geojson", data: emptyCollection() },
+    "gpx-draft": { type: "geojson", data: draftData(input.draft ?? []) },
   };
   if (demTiles) {
     const dem = {
@@ -138,6 +141,11 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     { id: "gpx-mark", type: "circle", source: "gpx-marks", paint: { "circle-radius": ["match", ["get", "kind"], "waypoint", 6, 11], "circle-color": ["match", ["get", "kind"], "start", palette.traceCasing, palette.trace], "circle-stroke-color": ["match", ["get", "kind"], "start", palette.trace, palette.traceCasing], "circle-stroke-width": 3 } },
     { id: "gpx-mark-letter", type: "symbol", source: "gpx-marks", filter: ["!=", ["get", "kind"], "waypoint"], layout: { "text-field": ["get", "label"], "text-font": BOLD, "text-size": 12, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": ["match", ["get", "kind"], "start", palette.trace, palette.traceCasing] } },
     { id: "gpx-waypoint-name", type: "symbol", source: "gpx-marks", filter: ["==", ["get", "kind"], "waypoint"], layout: { "text-field": ["get", "label"], "text-font": BOLD, "text-size": 12, "text-offset": [0, 1.3], "text-anchor": "top" }, paint: label },
+    // Tracé en cours : pointillés à l'encre et points numérotés, distincts de la trace affichée.
+    { id: "gpx-draft-casing", type: "line", source: "gpx-draft", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": palette.traceCasing, "line-width": 6 } },
+    { id: "gpx-draft-line", type: "line", source: "gpx-draft", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": palette.ink, "line-width": 3, "line-dasharray": [1.5, 1.5] } },
+    { id: "gpx-draft-point", type: "circle", source: "gpx-draft", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 11, "circle-color": palette.traceCasing, "circle-stroke-color": palette.ink, "circle-stroke-width": 3 } },
+    { id: "gpx-draft-number", type: "symbol", source: "gpx-draft", filter: ["==", ["geometry-type"], "Point"], layout: { "text-field": ["get", "label"], "text-font": BOLD, "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": palette.ink } },
     { id: "gpx-cursor-halo", type: "circle", source: "gpx-cursor", paint: { "circle-radius": 13, "circle-color": palette.traceCasing, "circle-opacity": 0.9, "circle-stroke-color": palette.ink, "circle-stroke-width": 3 } },
     { id: "gpx-cursor-dot", type: "circle", source: "gpx-cursor", paint: { "circle-radius": 5, "circle-color": palette.trace } },
   );

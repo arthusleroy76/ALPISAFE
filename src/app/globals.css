@@ -118,6 +118,11 @@
 
 .party { list-style: none; padding: 0; }
 .party li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; border-top: 1px solid var(--as-line); overflow-wrap: anywhere; }
+.draw-points { display: grid; gap: .4rem; list-style: none; padding: 0; }
+.draw-points li { display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: center; gap: .5rem; }
+.draw-points li > span { font-family: var(--as-font-data); font-weight: 700; text-align: right; }
+.draw-aim { position: absolute; z-index: 1; width: 28px; height: 28px; margin: -14px 0 0 -14px; pointer-events: none; background: linear-gradient(var(--as-ink), var(--as-ink)) center / 100% 2px no-repeat, linear-gradient(var(--as-ink), var(--as-ink)) center / 2px 100% no-repeat; filter: drop-shadow(0 0 2px var(--as-surface)); }
+.explorer[data-drawing] .map-canvas canvas { cursor: crosshair; }
 .saved { list-style: none; padding: 0; }
 .saved li { padding-block: .7rem; border-top: 1px solid var(--as-line); }
 .saved .row { margin-top: .4rem; }

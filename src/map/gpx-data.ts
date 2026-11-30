@@ -33,6 +33,14 @@ export function trackMarks(segments: TrackSegment[], waypoints: Waypoint[]): Geo
   return { type: "FeatureCollection", features };
 }
 
+/** Tracé en cours de saisie : des lignes droites et des points numérotés. */
+export function draftData(points: Array<{ lat: number; lon: number }>): GeoJSON.FeatureCollection {
+  const line: GeoJSON.Feature[] = points.length > 1
+    ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: points.map((p) => [p.lon, p.lat]) } }]
+    : [];
+  return { type: "FeatureCollection", features: [...line, ...points.map((p, i) => point(p.lon, p.lat, { label: String(i + 1) }))] };
+}
+
 export function cursorData(position: { lon: number; lat: number } | null): GeoJSON.FeatureCollection {
   return { type: "FeatureCollection", features: position ? [point(position.lon, position.lat, {})] : [] };
 }

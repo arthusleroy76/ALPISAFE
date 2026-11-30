@@ -13,6 +13,8 @@ Next.js 16 (App Router, Cache Components), TypeScript strict, Tailwind 4, MapLib
 
 Accueil : `src/components/home` relie le défilement natif (`home-controller.ts`, parcours pur dans `src/domain/home/journey.ts`) à la scène Three.js (`mountain-scene.ts`, seul fichier qui importe `three`, chargé à la demande) ; `motion.ts` anime lettres, cartes et boutons. Le relief est cuit par `node scripts/make-relief.mjs` (aucune tuile demandée par le visiteur). Fond noir : `NightMarker` dans l'en-tête et `nightCss` dans les tokens.
 
+Tracé à la main : points et GPX dans `src/domain/outing/draw.ts`, saisie dans `DrawPanel` ; le résultat est lu comme n'importe quel GPX (route, sans altitude).
+
 Recherche de lieux : requêtes et lecture des réponses dans `src/domain/search/places.ts`, envoi dans `src/lib/place-search.ts`, état dans `usePlaceSearch`, onglet « Lieux » dans `PlacesPanel` ; le repère est un marqueur MapLibre, hors du style.
 
 Préparation de sortie : calculs purs dans `src/domain/outing` (horaire, points de passage, variante, demi-tour, cotation saisie, forme enregistrée), onglet « Sortie » dans `src/components/outing`, état regroupé dans `useOuting`. Export : `export-gpx.ts` et `sheet.ts` (HTML autonome, tout texte échappé), remis par `src/lib/files.ts`.

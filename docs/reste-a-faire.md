@@ -2,13 +2,13 @@
 
 Source : « ALPISAFE, prompt maître », copie locale hors dépôt : `../ALPISAFE-prompt-maitre.md` (le lire en entier). Les numéros § y renvoient. Demande de la personne, 30/11 : « continue dans l'ordre alors ».
 
-Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO technique, CI). Sprint 2 en partie : recherche de lieux, activité, date, jours et participants, horaire, points de passage, variante comparée, plan B noté, cotation saisie, export GPX et fiche en fichier, sortie gardée sur l'appareil.
+Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO technique, CI). Sprint 2 en partie : recherche de lieux, activité, date, jours et participants, horaire, points de passage, variante comparée, plan B noté, cotation saisie, export GPX et fiche en fichier, tracé à la main, sortie gardée sur l'appareil.
 
 ## 1. Finir le sprint 2 (carte et préparation)
 1. **Fait (30/11)** : recherche de lieux, IGN et Photon. Reste avant ouverture publique : décider d'une instance Photon à soi.
 2. **Fait (30/11)** : activité, date, participants, nombre de jours. Reste : étapes par jour.
 3. **Fait (30/11)** : export GPX et fiche en fichier.
-4. Tracé à la main avec points de passage, annoncé comme lignes droites.
+4. **Fait (30/11)** : tracé à la main. Reste : altitudes tirées du modèle de terrain (étiquetées) pour retrouver profil et horaire.
 5. Choix explicite du plan principal et du plan B (échanger les deux traces).
 6. Cotations par activité : référentiel publié, source, date, courte explication (vérifier chaque échelle, ne rien inventer). **Codes couleur : proposer deux ou trois options avec exemples (texte et formes, pas la couleur seule) et attendre la validation.**
 7. Comparaison (§5) : critères visibles disponibles et ce qui n'a pas pu être vérifié ; jamais de score global. Statuts « donnée indisponible », « à vérifier ».

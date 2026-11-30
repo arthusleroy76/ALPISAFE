@@ -41,5 +41,11 @@ Activité, date, nombre de jours (1 à 30) et prénoms des participants, en têt
 - Fiche : un fichier HTML autonome (sans script ni lien, politique de sécurité fermée), lisible sur téléphone et imprimable ; elle redit ce qui est calculé, estimé, saisi et non vérifié. Prénoms seulement sur case cochée.
 - Partage par le menu de l'appareil quand le navigateur sait partager un fichier ; sinon téléchargement seul. Aucun lien en ligne.
 
+## Tracé à la main (30/11, soir)
+- Onglet « Trace » : appui sur la carte, ou bouton « Ajouter le centre de la carte » (croix) pour le clavier. 300 points au plus, noms facultatifs qui deviennent des points de passage.
+- Annoncé avant, pendant et après : lignes droites, pas un chemin. Aucun cheminement calculé, aucune altitude tirée du modèle de terrain : donc ni profil ni horaire.
+- Le résultat est une route GPX : exportable, enregistrable, reprise par « Reprendre ce tracé ». Terminer remplace la trace affichée et sa préparation.
+- Hors de l'onglet « Trace », toucher la carte n'ajoute rien.
+
 ## Méthode d'horaire (lot B)
 Règle courante de randonnée (DIN 33466) : temps à plat à 4 km/h ; temps vertical à 300 m/h en montée et 500 m/h en descente ; durée = le plus grand des deux + la moitié du plus petit. Les trois vitesses sont réglables. Pauses ajoutées à part. Elle ne compte ni la technique, ni la neige, ni l'altitude, ni la taille du groupe.

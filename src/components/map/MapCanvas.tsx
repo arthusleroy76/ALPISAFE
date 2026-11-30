@@ -40,6 +40,9 @@ type Props = {
   onTile: (service: "ign" | "terrain", ok: boolean) => void;
   onDataError: () => void;
   onTrackPoint: (position: { lng: number; lat: number }) => void;
+  /** Saisie d'un tracé : les appuis posent des points, le double appui ne zoome plus. */
+  drawing: boolean;
+  onPick: (position: { lng: number; lat: number }) => void;
 };
 
 let dem: { demTiles: string; contourTiles: string } | null = null;
@@ -98,7 +101,7 @@ export default function MapCanvas(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const loaded = useRef(false);
-  const { styleInput, rotation, cursor, place } = props;
+  const { styleInput, rotation, cursor, place, drawing } = props;
 
   const onLoad = useEffectEvent((instance: MapLibreMap) => {
     instance.setStyle(fullStyle(styleInput), { diff: true });
@@ -113,6 +116,7 @@ export default function MapCanvas(props: Props) {
   const onDataError = useEffectEvent(props.onDataError);
   const onTrackPoint = useEffectEvent(props.onTrackPoint);
   const onStatus = useEffectEvent(props.onStatus);
+  const onPick = useEffectEvent(props.onPick);
   const onApi = useEffectEvent(props.onApi);
   const initial = useEffectEvent(() => ({ ...props.initialView, style: fullStyle(styleInput), pitch: styleInput.terrain ? DEFAULT_3D_PITCH : 0 }));
 
@@ -161,6 +165,7 @@ export default function MapCanvas(props: Props) {
     const report = (event: MapMouseEvent) => onTrackPoint(event.lngLat);
     instance.on("mousemove", "gpx-hit", report);
     instance.on("click", "gpx-hit", report);
+    instance.on("click", (event: MapMouseEvent) => onPick(event.lngLat));
     instance.on("mouseenter", "gpx-hit", () => (instance.getCanvas().style.cursor = "crosshair"));
     instance.on("mouseleave", "gpx-hit", () => (instance.getCanvas().style.cursor = ""));
 
@@ -192,11 +197,15 @@ export default function MapCanvas(props: Props) {
     };
   }, []);
 
-  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant } = styleInput;
+  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, draft } = styleInput;
   useEffect(() => {
     if (!map.current || !loaded.current) return;
-    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant }), { diff: true });
-  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant]);
+    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, draft }), { diff: true });
+  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, draft]);
+
+  useEffect(() => {
+    map.current?.doubleClickZoom[drawing ? "disable" : "enable"]();
+  }, [drawing]);
 
   useEffect(() => {
     if (map.current) applyRotation(map.current, rotation);
@@ -217,7 +226,7 @@ export default function MapCanvas(props: Props) {
     draw();
     instance.once("styledata", draw);
     return () => void instance.off("styledata", draw);
-  }, [cursor, palette, basemap, terrain, layers, segments, waypoints, variant]);
+  }, [cursor, palette, basemap, terrain, layers, segments, waypoints, variant, draft]);
 
   return <div ref={container} className="map-canvas" />;
 }

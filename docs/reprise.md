@@ -1,10 +1,12 @@
-# Note de reprise (30 novembre 2026, 17 h 45)
+# Note de reprise (30 novembre 2026, 19 h)
 
 À lire en premier par la session suivante, avec `docs/reste-a-faire.md`. Cahier des charges complet : « ALPISAFE, prompt maître », copie locale hors dépôt `../ALPISAFE-prompt-maitre.md`.
 
-30/11/2026 : « continue dans l’ordre alors », après la liste des manques par rapport au prompt maître. Points 1.1 à 1.3 faits (voir ci-dessous). **Reprendre au point 1.4 de `reste-a-faire.md`** (tracé à la main).
+30/11/2026 : « continue dans l’ordre alors », après la liste des manques par rapport au prompt maître. Points 1.1 à 1.4 faits (voir ci-dessous). **Reprendre au point 1.5 de `reste-a-faire.md`** (plan principal et plan B).
 
-**À faire d’abord : pousser.** Les commits depuis `a9a86bc` sont locaux : le contrôle de GitHub Desktop a été refusé le 30/11 vers 17 h 10. La personne peut cliquer « Fetch origin » puis « Push origin » ; sinon redemander l’accès. Vérifier avec `git status -sb`, puis lire la CI : aucun de ces commits n’y est encore passé.
+**Envoi sur GitHub : c’est la personne qui clique « Push origin »** (contrôle de GitHub Desktop refusé le 30/11, elle a choisi de pousser elle-même). Vérifier avec `git status -sb`. Un nouvel envoi annule la CI en cours : attendre sa fin.
+
+Une autre session travaille parfois dans ce dossier (commit `ecf82f8`, préparation Vercel, `docs/deploiement.md`) et peut laisser un serveur de développement sur le port 3123 : ne pas l’arrêter ; vérifier alors sur le build (`alpisafe-prod`, port 3201, dans `.claude/launch.json` du dossier parent).
 
 30/11/2026 (après-midi) : demande mot pour mot « continu la prepa de sorties, et le plan integre le direct a la page je veux pas un plan encadré ». Fait : carte à même la page et préparation de sortie (voir ci-dessous). Défilement doux de l’accueil **validé** (« Oui, parfait ») : ne pas le retoucher sans demande. Les retours sur l’aspect restent attendus : ne pas le changer sans demande.
 
@@ -38,8 +40,11 @@ Conception : `superpowers/specs/2026-11-30-carte-a-meme-la-page-et-preparation-d
 - « Ta sortie » : activité (sortie de la section Cotation), date, nombre de jours, prénoms. Plus d’un jour : aucune heure de passage.
 - « Emporter la sortie » : GPX (trace, repères, points ajoutés) et fiche HTML autonome (`export-gpx.ts`, `sheet.ts`, `src/lib/files.ts`).
 
+## Tracé à la main (fait le 30/11 au soir)
+`src/domain/outing/draw.ts`, `DrawPanel`, couche `gpx-draft`. Lignes droites, sans altitude. Détail dans la conception de la préparation.
+
 ## État au passage de relais
-CI n°8 (`12e0042`) **verte**, vue le 30/11 à 17 h 10 (12 min 51 s).
+CI n°10 (`ecf82f8`, tout jusqu’à l’export) **verte**, vue le 30/11 à 18 h 41 (13 min 5 s). Le tracé à la main n’y est pas encore passé.
 Vérifié le 30/11/2026 sur le dernier lot : `npm run check` (lint, types, 240 tests unitaires, build) et 82 parcours Playwright en local, aussi avec `CI=1`. Vus dans le navigateur intégré : recherche réelle IGN et Photon (ordinateur ; IGN aussi au format téléphone), « Ta sortie » (ordinateur et téléphone), export et fiche (format téléphone).
 Pas vérifié : appareils physiques, Safari (qui peut effacer les sorties enregistrées après une longue absence) et Firefox, partage natif sur un vrai appareil (simulé dans un parcours), impression de la fiche, Lighthouse.
 Pièges rencontrés : « Aucune sortie enregistrée sur cet appareil » contient la phrase de confirmation (attendre le rôle `status` avant de recharger) ; un marqueur MapLibre en `pointer-events: none` passe pour recouvert dans les tests ; relancer l’aperçu après un `npm run build` (le serveur de dev ne suit plus les fichiers) ; sur la CI, `synthesizeScrollGesture` se réduit à un appui (balayage envoyé pas à pas) ; attendre que la caméra soit posée avant d’appuyer sur la carte dans un test ; un élément `sr-only` dans une zone qui défile exige `position: relative` sur elle.
@@ -54,7 +59,7 @@ Pièges rencontrés : « Aucune sortie enregistrée sur cet appareil » contient
 6. GitHub : dépôt privé `arthusleroy76/ALPISAFE`. Le terminal n’a pas d’identifiants : pousser avec GitHub Desktop (« Fetch origin » puis « Push origin », vérifier avec `git status -sb`). Jamais de force push, ni PR ni déploiement sans accord. Résultat de la CI : onglet Actions du site.
 
 ## Ensuite
-Ordre et détail : `reste-a-faire.md`. Dettes : analyse GPX dans un worker, altitude manquante complétée par le modèle (étiquetée), en-tête CSP (inclure `data.geopf.fr` et `photon.komoot.io`), budget de performance, textes légaux, découpage par jour d’une sortie de plusieurs jours.
+Ordre et détail : `reste-a-faire.md`. Dettes : analyse GPX dans un worker, altitude manquante complétée par le modèle (étiquetée), en-tête CSP (inclure `data.geopf.fr` et `photon.komoot.io`), budget de performance, textes légaux, découpage par jour d’une sortie de plusieurs jours, sur petit téléphone le départ d’une trace cadrée peut passer sous l’échelle et les sources de la carte.
 
 ## Environnement
 - Dépôt : `ALPISAFE/ALPISAFE`. Node 26.13.1 (`/usr/local/bin/node`, installé par la personne ; copie identique dans `~/.local/node`). `gh` : `~/.local/bin/gh`.

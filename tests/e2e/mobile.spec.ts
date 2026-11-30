@@ -1,4 +1,4 @@
-import { choose, expect, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, shift, test } from "./support";
+import { choose, expect, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
 
 test("sur téléphone, le panneau inférieur change de hauteur en laissant la carte visible", async ({ page }) => {
   await openMap(page);
@@ -107,3 +107,21 @@ test("sur téléphone, un lieu trouvé reste visible au-dessus du panneau repli�
   await expect.poll(() => isUncovered(marker)).toBe(true);
   expect(await shift(page)).toEqual({ explorer: 0, extra: 0, window: 0 });
 });
+
+test("sur téléphone, tracer au doigt au-dessus du panneau", async ({ page }) => {
+  await openMap(page);
+  await page.getByRole("button", { name: "Tracer à la main" }).tap();
+  for (const dx of [-70, 70]) {
+    const { x, y } = await visibleCenter(page);
+    await page.touchscreen.tap(x + dx, y);
+  }
+  const points = page.getByRole("list", { name: "Points du tracé" }).getByRole("listitem");
+  await expect(points).toHaveCount(2);
+  for (const name of ["Ajouter le centre de la carte", "Terminer le tracé", "Retirer le point 1"]) {
+    expect((await page.getByRole("button", { name }).boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
+  }
+  await page.getByRole("button", { name: "Terminer le tracé" }).tap();
+  await expect(page.getByTestId("stat-distance")).toBeAttached();
+  expect(await shift(page)).toEqual({ explorer: 0, extra: 0, window: 0 });
+});
+

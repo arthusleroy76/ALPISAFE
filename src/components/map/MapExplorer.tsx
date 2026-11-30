@@ -10,10 +10,11 @@ import { Segmented } from "@/components/ui/Segmented";
 import { ALPS_VIEW } from "@/content/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
 import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
-import { visiblePadding } from "@/domain/map/frame";
+import { visiblePadding, type Padding } from "@/domain/map/frame";
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
+import { addDraftPoint, draftFromGpx, draftToGpx, DRAWN_FILE, type DraftPoint } from "@/domain/outing/draw";
 import type { SavedOuting } from "@/domain/outing/saved";
 import type { Place } from "@/domain/search/places";
 import { buildProfile } from "@/domain/track/profile";
@@ -23,6 +24,7 @@ import { useStoredValue } from "@/lib/browser-store";
 import { parsePreferences } from "@/lib/preferences";
 import { providers } from "@/providers";
 import { useEffectiveTheme } from "@/components/ThemeToggle";
+import { DrawPanel } from "./DrawPanel";
 import { GpxPanel, type LoadedTrack } from "./GpxPanel";
 import { LayersPanel } from "./LayersPanel";
 import { PlacesPanel } from "./PlacesPanel";
@@ -38,6 +40,7 @@ const TABS: Array<{ id: Tab; label: string }> = [{ id: "trace", label: "Trace" }
 const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
 const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
 const NO_WAYPOINTS: LoadedTrack["gpx"]["waypoints"] = [];
+const NO_DRAFT: DraftPoint[] = [];
 const subscribeNothing = () => () => {};
 
 /** Santé d'un service de tuiles : la référence évite de perdre des événements entre deux rendus. */
@@ -72,6 +75,9 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const outing = useOuting();
   const places = usePlaceSearch();
   const [openError, setOpenError] = useState<string | null>(null);
+  /** Points du tracé à la main en cours, ou `null` hors saisie. */
+  const [draft, setDraft] = useState<DraftPoint[] | null>(null);
+  const [covered, setCovered] = useState<Padding>({ top: 0, right: 0, bottom: 0, left: 0 });
   const [sheet, setSheet] = useState<SheetSize>("half");
   const [panelOpen, setPanelOpen] = useState(true);
   const api = useRef<MapApi | null>(null);
@@ -81,7 +87,9 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const reframe = useCallback(() => {
     if (!mapArea.current) return;
     const box = (element: Element | null) => element?.getBoundingClientRect() ?? null;
-    api.current?.pad(visiblePadding(box(mapArea.current)!, box(document.querySelector(".site-header")), box(panel.current)));
+    const padding = visiblePadding(box(mapArea.current)!, box(document.querySelector(".site-header")), box(panel.current));
+    api.current?.pad(padding);
+    setCovered(padding);
   }, []);
   useEffect(() => {
     const observer = new ResizeObserver(reframe);
@@ -104,9 +112,12 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   }, [track, outing.checkpoints]);
 
   const variantSegments = outing.variant?.gpx.segments ?? NO_SEGMENTS;
+  // On ne pose des points que sur l'onglet Trace : ailleurs, toucher la carte ne change rien au tracé.
+  const drawing = draft !== null && tab === "trace";
+  const draftPoints = draft ?? NO_DRAFT;
   const styleInput = useMemo(
-    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments }),
-    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments],
+    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, draft: draftPoints }),
+    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments, draftPoints],
   );
 
   const applyView = (change: ViewChange) => {
@@ -142,6 +153,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
     // Le panneau prend sa taille avant le cadrage.
     flushSync(() => {
       setTrack(next);
+      setDraft(null);
       prepare();
       setCursor(null);
       setGpxError(null);
@@ -178,6 +190,20 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
     reframe();
     api.current?.flyTo(center, zoom);
   };
+  const startDrawing = (from: DraftPoint[]) => {
+    setDraft(from);
+    setCursor(null);
+    setGpxError(null);
+    setTab("trace");
+    setSheet("half");
+  };
+  const pick = ({ lng, lat }: { lng: number; lat: number }) => {
+    if (drawing) setDraft((now) => now && addDraftPoint(now, { lat, lon: lng }));
+  };
+  const finishDrawing = () => {
+    if (draft && draft.length > 1) loadGpx(draftToGpx(draft), DRAWN_FILE, false);
+  };
+  const resumable = track?.fileName === DRAWN_FILE ? draftFromGpx(track.gpx) : null;
   const showPlace = (place: Place) => {
     places.mark(place);
     flyFromPanel([place.lng, place.lat], place.zoom);
@@ -258,7 +284,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
 
   return (
     <div
-      className="explorer" data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-panel={panelOpen ? "open" : "closed"}
+      className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-panel={panelOpen ? "open" : "closed"}
       onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
       onDrop={onDrop}
     >
@@ -287,8 +313,15 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
           ))}
         </div>
         <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content">
-          {tab === "trace" && (
-            <GpxPanel track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => setTab("sortie")}
+          {tab === "trace" && draft && (
+            <DrawPanel
+              points={draft} replaces={!!track} error={gpxError} onChange={setDraft} onFinish={finishDrawing} onCancel={() => setDraft(null)}
+              onAddCenter={() => setDraft((now) => now && addDraftPoint(now, { lat: mapView.lat, lon: mapView.lng }))}
+            />
+          )}
+          {tab === "trace" && !draft && (
+            <GpxPanel
+              onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => setTab("sortie")}
               onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); outing.clear(); }} />
           )}
           {tab === "sortie" && (
@@ -315,9 +348,14 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
           <MapCanvas
             styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked}
             onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onTrackPoint={onTrackPoint}
+            drawing={drawing} onPick={pick}
           />
         )}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
+        {drawing && mapStatus !== "no-webgl" && (
+          // La croix marque le centre de la partie visible : c'est là qu'« Ajouter le centre » pose un point.
+          <span className="draw-aim" aria-hidden="true" style={{ left: `calc(50% + ${(covered.left - covered.right) / 2}px)`, top: `calc(50% + ${(covered.top - covered.bottom) / 2}px)` }} />
+        )}
         <div className="overlay overlay-top">
           <Segmented<BasemapId>
             legend="Fond de carte" value={prefs.basemap} onChange={(value) => { if (value === "ign" && ign.status === "unavailable") retry("ign"); setPrefs({ ...prefs, basemap: value }); }}

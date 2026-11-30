@@ -21,9 +21,12 @@ type Props = {
   onRecenter: () => void;
   onPrepare: () => void;
   onRemove: () => void;
+  onDraw: () => void;
+  /** Présent quand la trace affichée a été dessinée ici et peut être reprise. */
+  onResume?: () => void;
 };
 
-export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo, onRecenter, onPrepare, onRemove }: Props) {
+export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo, onRecenter, onPrepare, onRemove, onDraw, onResume }: Props) {
   const picker = (label: string, primary: boolean) => (
     <label className={primary ? "button button-primary" : "button"}>
       <Icon name="upload" />
@@ -49,6 +52,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
             {picker("Importer une trace GPX", true)}
             <p className="hint">ou dépose le fichier sur la page</p>
           </div>
+          <button type="button" className="button" onClick={onDraw}>Tracer à la main</button>
           <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>
           <p className="hint">{fr.privacy}</p>
         </>
@@ -59,7 +63,8 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
             <h2 className="track-name">{track.gpx.name}</h2>
             <p className="hint">{track.fileName}</p>
           </header>
-          {track.demo ? <p className="notice notice-warn">{fr.demoNotice}</p> : <p role="status" className="notice">{fr.imported}</p>}
+          {track.demo ? <p className="notice notice-warn">{fr.demoNotice}</p> : <p role="status" className="notice">{onResume ? fr.draw.done : fr.imported}</p>}
+          {onResume && <button type="button" className="button" onClick={onResume}>Reprendre ce tracé</button>}
           <dl className="stats">
             <div><dt>Distance <small>calculée</small></dt><dd data-testid="stat-distance">{formatDistance(track.stats.distanceM)}</dd></div>
             <div><dt>Montée <small>calculée</small></dt><dd data-testid="stat-ascent">{track.stats.ascentM === null ? "Inconnue" : `+ ${formatElevation(track.stats.ascentM)}`}</dd></div>
@@ -81,6 +86,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
           <div className="row">
             <button type="button" className="button" onClick={onRecenter}><Icon name="target" /><span>Recentrer sur la trace</span></button>
             {picker("Autre fichier", false)}
+            <button type="button" className="button" onClick={onDraw}>Tracer à la main</button>
             <button type="button" className="button button-quiet" onClick={onRemove}>Retirer la trace</button>
           </div>
         </>
