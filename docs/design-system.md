@@ -33,7 +33,7 @@ B et C restent visibles sur `/fr/design` pour mémoire.
 Atouts de A : contraste en plein soleil, carte calme qui laisse ressortir la trace, chiffres alignés.
 
 ## Encore à valider
-Palette détaillée, couleurs des cotations (maquette : formes et motifs, pas la couleur seule), icônes, logo (l'icône actuelle est provisoire), photos ou illustrations, densité, intensité des animations.
+Couleurs des cotations : trois options proposées le 30/11/2026 (`codes-couleur.md`, B recommandée), rien d'appliqué. Palette détaillée, icônes, logo (l'icône actuelle est provisoire), photos ou illustrations, densité, intensité des animations.
 
 ## Règles
 - Tokens dans `src/design/tokens.ts` ; contrastes vérifiés par `tests/unit/tokens.test.ts` (texte ≥ 7:1, trace ≥ 3:1 sur la carte).
