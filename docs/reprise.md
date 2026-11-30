@@ -28,7 +28,7 @@ Une autre session travaille parfois dans ce dossier (commit `ecf82f8`, préparat
 ## Demandes de la personne (à respecter)
 - Parler français. Ton « partenaires de cordée » (`docs/tone-of-voice.md`).
 - Enregistrer sur GitHub au fil de l'eau : dépôt **privé** `ALPISAFE`, branche `main`, push après chaque lot, **jamais** de force push, ni PR ni déploiement sans accord.
-- Passer à une nouvelle session vers **500 k** de contexte (mettre ce fichier à jour, committer, pousser, démarrer une session neuve).
+- Passer à une nouvelle session vers **400 k** de contexte (« change de discussions a 400k contexte », 1er/12 ; remplace 500 k) : mettre ce fichier à jour, committer, démarrer une session neuve ; l’envoi sur GitHub reste son clic.
 - Valider les décisions visuelles par jalon, 1 à 3 questions ciblées, sans bloquer.
 
 ## Accueil de nuit (fait le 29/11/2026)
