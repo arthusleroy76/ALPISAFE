@@ -1,6 +1,11 @@
-# Note de reprise (1er décembre 2026, après les onglets du haut)
+# Note de reprise (1er décembre 2026, après le bulletin d’avalanche suisse)
 
-**Fait : les onglets importants en haut du site** (vérifiés : `npm run check`, 356 tests unitaires, 123 parcours en local et avec `CI=1` ; à pousser) (demande du 30/11 : « fait en sorte d'avoir les onglets important en haut genre meteo market place etc et continu la base du prompt dans un nouvel onglet et ferme les autres inutiles »), après le premier lot météo. **Puis**, mots pour mots le 1er/12 : « continue sans que je te demande » et « mais continu le prompt de base » : enchaîner les lots dans l'ordre de `reste-a-faire.md` sans attendre de relance (envoi, déploiement, achat et autres actions sensibles restent soumis à accord).
+**Dernier lot : le bulletin d'avalanche suisse (SLF)**, vérifié (`npm run check`, 368 tests unitaires, 130 parcours en local et avec `CI=1` ; vu sur le build avec le bulletin réel du jour, Zermatt 2+). **Prochain lot** (sprint 3, dans l'ordre) : refuges, puis webcams, checklist, matériel et poids du sac, contrôle DVA déclaré, fiche ; autres bulletins quand leur licence sera confirmée.
+
+## Bulletin d'avalanche (fait le 1er/12)
+Onglet « Météo », section « Bulletin d'avalanche », à la demande. Relais `/api/avalanche/ch` (dix minutes de cache, une minute après un échec), zone cherchée sur l'appareil (le point ne part pas). Degré sans couleur d'échelle. Expiré, hors zone, zone sans bulletin ou panne : aucun degré, lien officiel. Les parcours simulent le relais, jamais le SLF. Premier lot qui exige un serveur Next.js. Détail et conditions : `sources-et-licences.md`.
+
+**Avant (1er/12) : les onglets importants en haut du site** (vérifiés : `npm run check`, 356 tests unitaires, 123 parcours en local et avec `CI=1` ; à pousser) (demande du 30/11 : « fait en sorte d'avoir les onglets important en haut genre meteo market place etc et continu la base du prompt dans un nouvel onglet et ferme les autres inutiles »), après le premier lot météo. **Puis**, mots pour mots le 1er/12 : « continue sans que je te demande » et « mais continu le prompt de base » : enchaîner les lots dans l'ordre de `reste-a-faire.md` sans attendre de relance (envoi, déploiement, achat et autres actions sensibles restent soumis à accord).
 
 **Décision Open-Meteo (30/11/2026), à ne pas redemander** : « Oui, gratuit privé », en réponse à « Open-Meteo : gratuit tant que le prototype reste privé ? ». Sens annoncé : offre gratuite pour le prototype privé, sans publicité ni abonnement, puis offre payante avant toute ouverture publique. Cela n’autorise ni déploiement, ni achat, ni envoi sur GitHub.
 
@@ -85,6 +90,7 @@ Pièges rencontrés plus tôt : « Aucune sortie enregistrée sur cet appareil �
 3. Code couleur des cotations : B validé le 30/11, appliqué ; FFRandonnée avec le même code.
 3 bis. Seuil « information ancienne » de 5 ans : le garder ?
 3 quater. Carte des pentes : faire confirmer sa licence par l’IGN avant l’ouverture publique (rien d’écrit propre à la couche).
+3 quinquies. Bulletins hors de Suisse : licence d’avalanche.report non trouvée, Météo-France et autres à vérifier (peut demander de leur écrire).
 3 ter. Licences de réutilisation des échelles (CAS, FFME, FFRandonnée) : rien d’écrit dans les documents, à demander avant l’ouverture publique.
 4. Retours encore ouverts sur l’accueil : trace sur le relief, intensité des animations, aspect du relief, éclat du fil, noir sur les autres pages.
 5. Direction visuelle réglée : **A, « Relevé »** (ne pas reposer la question).

@@ -67,7 +67,7 @@ test("heure par heure, avec sa source, sa mise à jour, sa validité et sa réso
   for (const words of ["Neige modérée", "nuages 80 %", "−5", "0 °C à 2 730 m", "NO 15", "raf. 42", "0,4 mm", "0,3 cm"]) await expect(row).toContainText(words);
 
   await expect(panel.getByRole("link", { name: "Weather data by Open-Meteo.com" })).toHaveAttribute("href", "https://open-meteo.com/");
-  await expect(panel.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
+  await expect(panel.getByRole("region", { name: "Prévision, pas une mesure" }).getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
   await expect(panel).not.toContainText(/\bsûre?s?\b|conditions idéales|beau temps/i);
 
   const days = page.getByRole("combobox", { name: "Jour" });

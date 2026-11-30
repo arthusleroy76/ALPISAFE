@@ -30,7 +30,7 @@ function forecastBody() {
   };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -42,6 +42,25 @@ const OSM_PLACES = [
   place([7.0436, 45.9996], { name: "Cabane Fictive", osm_key: "tourism", osm_value: "alpine_hut", city: "Orsières", county: "Entremont", state: "Valais", country: "Suisse" }),
 ];
 
+/**
+ * Bulletin inventé, à la forme relayée par AlpiSafe : la zone entoure la vue d'ouverture de la carte (46 N, 9,6 E).
+ * Données fictives, réservées aux parcours.
+ */
+function bulletinBody(expired: boolean) {
+  const hour = 3_600_000;
+  const now = Date.now() - (expired ? 48 * hour : 0);
+  return {
+    status: "ok", receivedAt: Date.now(),
+    bulletins: [{
+      id: "fictif", publishedAt: now - 2 * hour, validFrom: now - 2 * hour, validTo: now + 22 * hour, nextUpdate: now + 10 * hour,
+      regions: ["Région Fictive"],
+      ratings: [{ level: 3, word: "marqué", subdivision: "−", period: "all_day" }],
+      problems: [{ label: "Neige ancienne (couches fragiles persistantes)", period: "all_day", elevation: "au-dessus de 2600 m", aspects: ["N", "NE"], text: "Commentaire fictif du bulletin." }],
+      rings: [[[[8.6, 45.0], [10.6, 45.0], [10.6, 47.0], [8.6, 47.0], [8.6, 45.0]]]],
+    }],
+  };
+}
+
 /** Tous les fournisseurs sont simulés : les tests ne dépendent d'aucun service ni de la connexion. */
 export const test = base.extend<{ network: Network }>({
   network: [
@@ -51,7 +70,11 @@ export const test = base.extend<{ network: Network }>({
         const request = route.request();
         const url = new URL(request.url());
         network.requests.push({ method: request.method(), url: request.url() });
-        if (url.origin === new URL(baseURL!).origin) return route.continue();
+        if (url.origin === new URL(baseURL!).origin) {
+          // Le relais du serveur est simulé ici : les parcours ne sollicitent jamais le SLF.
+          if (url.pathname !== "/api/avalanche/ch") return route.continue();
+          return network.down.has("avalanche") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: bulletinBody(network.down.has("avalanche-expired")) });
+        }
         const headers = { "access-control-allow-origin": "*" };
         if (url.hostname === "tiles.openfreemap.org") {
           if (url.pathname === "/planet") {

@@ -35,6 +35,7 @@ import { PanelUrl } from "./PanelUrl";
 import { PlacesPanel } from "./PlacesPanel";
 import { SlopesKey } from "./SlopesLegend";
 import { usePlaceSearch } from "./usePlaceSearch";
+import { useAvalanche } from "./useAvalanche";
 import { useWeather } from "./useWeather";
 import { WeatherPanel } from "./WeatherPanel";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
@@ -83,6 +84,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const outing = useOuting();
   const places = usePlaceSearch();
   const weather = useWeather();
+  const avalanche = useAvalanche();
   const [openError, setOpenError] = useState<string | null>(null);
   /** Points du tracé à la main en cours, ou `null` hors saisie. */
   const [draft, setDraft] = useState<DraftPoint[] | null>(null);
@@ -393,7 +395,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
               }}
             />
           )}
-          {tab === "meteo" && <WeatherPanel weather={weather} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />}
+          {tab === "meteo" && <WeatherPanel weather={weather} avalanche={avalanche} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />}
           {tab === "lieux" && (
             <PlacesPanel
               search={places} onPick={showPlace}

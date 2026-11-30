@@ -1,21 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   compass, formatAmount, formatHour, formatMoment, formatWhole, groupByDay, isStale, MODELS, roundPoint, upcoming, weatherLabel, type Hour, type Point,
 } from "@/domain/weather/forecast";
 import { fr } from "@/i18n/fr";
+import { providers } from "@/providers";
+import { AvalancheSection } from "./AvalancheSection";
+import type { Avalanche } from "./useAvalanche";
+import { useNow } from "./useNow";
 import { samePoint, type ShownForecast, type Weather } from "./useWeather";
-
-/** L'heure de l'appareil, relue chaque minute : une prévision vieillit pendant qu'on la regarde. */
-function useNow() {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  return now;
-}
 
 const written = (point: Point) => {
   const { lat, lng } = roundPoint(point);
@@ -108,7 +102,7 @@ function Report({ shown, now }: { shown: ShownForecast; now: number }) {
   );
 }
 
-export function WeatherPanel({ weather, onCenter }: { weather: Weather; onCenter: () => void }) {
+export function WeatherPanel({ weather, avalanche, onCenter }: { weather: Weather; avalanche: Avalanche; onCenter: () => void }) {
   const { point, step, shown, ask } = weather;
   const now = useNow();
   const current = shown && point && samePoint(shown.point, point);
@@ -135,6 +129,7 @@ export function WeatherPanel({ weather, onCenter }: { weather: Weather; onCenter
         <p role="status" className="hint">{step === "asking" ? fr.weather.asking : ""}</p>
       </section>
       {shown && <Report key={shown.askedAt} shown={shown} now={now} />}
+      {point && providers.avalanche.enabled && <AvalancheSection avalanche={avalanche} point={point} />}
     </div>
   );
 }

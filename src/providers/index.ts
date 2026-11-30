@@ -10,6 +10,8 @@ export type Providers = {
   slopes: Providers["ign"];
   /** Prévision météo d'un point : ses coordonnées sont envoyées, seulement à la demande. */
   weather: { enabled: boolean; url: string };
+  /** Bulletin d'avalanche suisse (SLF), lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
+  avalanche: { enabled: boolean; url: string };
   /** Recherche de lieux : le texte tapé est envoyé au service choisi, seulement à la demande. */
   search: Record<"ign" | "osm", { enabled: boolean; url: string }>;
 };
@@ -22,6 +24,8 @@ const DEFAULT_PHOTON = "https://photon.komoot.io";
 const DEFAULT_OPEN_METEO = "https://api.open-meteo.com";
 
 const service = (value: string) => ({ enabled: value !== "off", url: value.replace(/\/+$/, "") });
+
+const DEFAULT_SLF_BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson";
 
 /** WMTS public de la Géoplateforme, sans clé. Le SCAN 25 (clé et licence) n'est pas branché. */
 const ignTiles = (layer: string) =>
@@ -60,6 +64,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
       attribution: `Pentes : ${IGN_LINK("© IGN")}`,
     },
     weather: service(env.NEXT_PUBLIC_OPEN_METEO_URL || DEFAULT_OPEN_METEO),
+    avalanche: service(env.NEXT_PUBLIC_SLF_BULLETIN_URL || DEFAULT_SLF_BULLETIN),
     search: {
       ign: service(env.NEXT_PUBLIC_IGN_SEARCH_URL || DEFAULT_IGN_SEARCH),
       osm: service(env.NEXT_PUBLIC_PHOTON_URL || DEFAULT_PHOTON),
@@ -77,4 +82,8 @@ export const providers = createProviders({
   NEXT_PUBLIC_IGN_SEARCH_URL: process.env.NEXT_PUBLIC_IGN_SEARCH_URL,
   NEXT_PUBLIC_PHOTON_URL: process.env.NEXT_PUBLIC_PHOTON_URL,
   NEXT_PUBLIC_OPEN_METEO_URL: process.env.NEXT_PUBLIC_OPEN_METEO_URL,
+  NEXT_PUBLIC_SLF_BULLETIN_URL: process.env.NEXT_PUBLIC_SLF_BULLETIN_URL,
 });
+
+/** Le bulletin se lit dans l'onglet Météo : sans lui, rien ne l'affiche. */
+export const bulletinAvailable = providers.weather.enabled && providers.avalanche.enabled;

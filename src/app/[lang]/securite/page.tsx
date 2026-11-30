@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
-import { providers } from "@/providers";
+import { bulletinAvailable, providers } from "@/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -24,7 +24,9 @@ export default function SafetyPage() {
           <li>Aucun itinéraire n’est vérifié, noté ou certifié.</li>
           <li>L’horaire de l’onglet Sortie est une estimation tirée d’une règle de marche : il ignore les conditions et la technique. L’absence d’alerte ne veut rien dire.</li>
           <li>La 3D et le profil viennent de modèles et de fichiers : ils peuvent être faux, surtout dans le raide.</li>
-          {providers.weather.enabled ? (
+          {bulletinAvailable ? (
+            <li>La météo se limite à la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Le bulletin d’avalanche suisse (SLF) s’affiche pour la Suisse et le Liechtenstein, tel que publié, sans la carte ni la tendance : son degré vaut pour une région, pas pour une pente, et le site du SLF fait foi. Ailleurs, rien n’est fourni : lis le bulletin du service officiel du pays concerné.</li>
+          ) : providers.weather.enabled ? (
             <li>La météo se limite à la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Aucune information de neige ou d’avalanche n’est fournie : lis le bulletin d’avalanche et les services officiels du pays concerné.</li>
           ) : (
             <li>La météo n’est pas disponible sur cette installation, et aucune information de neige ou d’avalanche n’est fournie : lis le bulletin d’avalanche et les services officiels du pays concerné.</li>

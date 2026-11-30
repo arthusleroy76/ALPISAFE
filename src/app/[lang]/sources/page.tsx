@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SCALES } from "@/domain/outing/scales";
+import { bulletinAvailable } from "@/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/sources",
   title: "Sources et données de la carte",
-  description: "D’où viennent les fonds, les pentes, le relief 3D et la météo d’AlpiSafe, sous quelles licences, et ce qui n’est pas encore branché.",
+  description: "D’où viennent les fonds, les pentes, le relief 3D, la météo et le bulletin d’avalanche d’AlpiSafe, sous quelles licences, et ce qui n’est pas encore branché.",
 });
 
 const SOURCES = [
@@ -17,6 +18,7 @@ const SOURCES = [
   { name: "Géocodage de la Géoplateforme", use: "Recherche de lieux, départements alpins français", provider: "IGN (points d’intérêt de la BD TOPO®)", licence: "Licence Ouverte 2.0, 50 requêtes par seconde et par adresse", href: "https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/" },
   { name: "Photon", use: "Recherche de lieux dans tout l’arc alpin", provider: "komoot, données des contributeurs OpenStreetMap", licence: "Données ODbL ; service gratuit à usage raisonnable, sans garantie", href: "https://photon.komoot.io" },
   { name: "Open-Meteo", use: "Prévision heure par heure d’un point, à la demande : température, vent, rafales, précipitations, neige, nuages, isotherme 0 °C", provider: "Open-Meteo (Suisse), modèles ICON du Deutscher Wetterdienst", licence: "CC BY 4.0 ; offre gratuite réservée à un usage non commercial", href: "https://open-meteo.com/" },
+  ...(bulletinAvailable ? [{ name: "SLF", use: "Bulletin d’avalanche officiel, Suisse et Liechtenstein : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch)", licence: "CC BY 4.0", href: "https://www.slf.ch" }] : []),
   { name: "Mapterhorn", use: "Relief 3D, ombrage, courbes de niveau, relief illustré de l’accueil", provider: "Modèles de terrain publics (Copernicus et services nationaux)", licence: "Licences des sources d’origine", href: "https://mapterhorn.com/attribution" },
 ];
 
@@ -29,7 +31,7 @@ export default function SourcesPage() {
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Sources", path: "/fr/sources" }])} />
       <article className="prose">
         <h1>Sources et données</h1>
-        <p>Chaque information affichée doit avoir une origine. Voici celles qui alimentent la carte, vérifiées les 29 et 30 novembre 2026.</p>
+        <p>Chaque information affichée doit avoir une origine. Voici celles qui alimentent la carte, vérifiées du 29 novembre au 1er décembre 2026.</p>
         <div className="table-scroll">
           <table>
             <thead><tr><th scope="col">Source</th><th scope="col">Ce qu’elle affiche</th><th scope="col">Producteur</th><th scope="col">Licence</th></tr></thead>
@@ -54,6 +56,12 @@ export default function SourcesPage() {
         <p>Rien ne part pendant que tu tapes. Au lancement de la recherche, le texte tapé est envoyé au seul service choisi, l’IGN ou Photon, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas tes recherches.</p>
         <h2>Ce qui part quand tu demandes la météo</h2>
         <p>Poser un point n’envoie rien. À la demande de la prévision, ses coordonnées (arrondies à une dizaine de mètres) partent chez Open-Meteo, avec l’adresse de connexion comme toute requête web. Selon ses <a href="https://open-meteo.com/en/terms" rel="noopener">conditions</a> (lues le 30 novembre 2026), les journaux de son service gratuit peuvent contenir les coordonnées et l’adresse IP, et sont effacés après 90 jours. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas le point.</p>
+        {bulletinAvailable && (
+          <>
+            <h2>Comment le bulletin d’avalanche arrive</h2>
+            <p>Le serveur d’AlpiSafe lit le bulletin chez le SLF, au plus une fois toutes les dix minutes, et le transmet à ta demande. Le point que tu choisis ne part nulle part : sa zone est cherchée sur ton appareil. AlpiSafe retire le balisage du texte et ne reprend ni la carte, ni la tendance, ni le détail du manteau neigeux : le <a href="https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/" rel="noopener">bulletin officiel</a> fait foi. Un bulletin expiré n’est pas affiché.</p>
+          </>
+        )}
         <h2>Ce que ces données ne garantissent pas</h2>
         <ul>
           <li>Un sentier dessiné n’est pas forcément praticable, ouvert ou entretenu.</li>
@@ -64,7 +72,7 @@ export default function SourcesPage() {
           <li>Les glaciers affichés peuvent dater de plusieurs années et surestimer ou sous-estimer leur étendue actuelle.</li>
         </ul>
         <h2>Pas encore branché</h2>
-        <p>Orientations des versants, pentes hors de France, mesures de stations, cartes météo animées, radar, bulletins d’avalanche, neige, webcams, refuges détaillés, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
+        <p>Orientations des versants, pentes hors de France, mesures de stations, cartes météo animées, radar, {bulletinAvailable ? "bulletins d’avalanche hors de Suisse" : "bulletins d’avalanche"}, neige, webcams, refuges détaillés, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
       </article>
       <SiteFooter />
     </>

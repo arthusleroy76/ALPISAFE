@@ -210,3 +210,20 @@ for (const width of [320, 375, 412]) {
     }
   });
 }
+
+test("sur téléphone, le bulletin d'avalanche se lit sans défilement horizontal", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await openMap(page);
+  await page.getByRole("tab", { name: "Météo" }).tap();
+  await page.getByRole("button", { name: "Prendre le centre de la carte" }).tap();
+  const button = page.getByRole("button", { name: "Voir le bulletin pour ce point" });
+  expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await button.tap();
+  await expect(page.getByRole("region", { name: "Bulletin d’avalanche" })).toContainText("Degré 3−");
+  const fits = await page.evaluate(() => {
+    const panel = document.querySelector(".panel")!;
+    return { page: document.documentElement.scrollWidth - window.innerWidth, panel: panel.scrollWidth - panel.clientWidth };
+  });
+  expect(fits.page).toBeLessThanOrEqual(0);
+  expect(fits.panel).toBeLessThanOrEqual(0);
+});

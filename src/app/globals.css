@@ -265,6 +265,12 @@
 .map-area .maplibregl-ctrl.maplibregl-ctrl-attrib a { color: var(--as-ink); text-decoration: underline; }
 .map-area .maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { background-color: var(--as-surface-alt); }
 
+/* Bulletin d'avalanche : le degré s'écrit en toutes lettres, sans couleur d'échelle. */
+.danger-level strong { font-size: 1.15rem; }
+.danger-level small { display: block; color: var(--as-ink-muted); }
+.avalanche-problems { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.avalanche-problems li { display: grid; gap: .1rem; padding-top: .6rem; border-top: 1px solid var(--as-line); font-size: .9rem; }
+
 @media (max-width: 767px) {
   .explorer, .explorer[data-panel="closed"] { --panel-w: 0px; --sheet-h: 48%; }
   .explorer[data-sheet="peek"] { --sheet-h: 6.5rem; }

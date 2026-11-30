@@ -71,12 +71,19 @@ Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planificat
 | Nominatim public (OpenStreetMap) | Politique lue le 30/11/2026 : pas d'autocomplétion, 1 requête/s au total pour l'application, identification obligatoire, retrait possible à tout moment (https://operations.osmfoundation.org/policies/nominatim/) | Écarté au profit de Photon |
 | swisstopo `SearchServer` | Suisse seulement ; usage raisonnable annoncé à 20 requêtes/min en moyenne (FAQ, lu dans un résultat de recherche, **à vérifier** sur la page) | Non branché |
 | IGN SCAN 25 | Couche absente du WMTS public (testé) ; accès privé avec clé, licence propre à l'IGN, payante pour certains usages | À vérifier auprès de l'IGN avant tout branchement |
-| SLF (Suisse) | Bulletin et mesures sous CC BY 4.0 avec lien www.slf.ch (vérifié) | Candidat sprint 3 |
+| SLF (Suisse), mesures de stations | CC BY 4.0 avec lien www.slf.ch ; le bulletin est branché (voir plus bas) | Mesures non branchées |
 | Météo-France (bulletins avalanche, API) | à vérifier | Sprint 3 |
 | EAWS et services autrichiens, italiens, allemands, slovènes (CAAML) | à vérifier | Sprint 3 |
 | Garmin LiveTrack, MapShare, Portal Connect | à vérifier ; MVP : liens externes fournis par l'utilisateur | Sprint 4 |
 | Copernicus / Sentinel | à vérifier | Sprint 6 |
 | Refuges, parcs, transports, offices de tourisme | aucun accord, aucune donnée | À étudier |
+
+## Bulletin d’avalanche du SLF (branché le 1er/12/2026)
+- Source : `https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson` (zones et contenu), sans clé, gratuit.
+- Conditions lues le 1er/12/2026 sur [la page du service de données](https://www.slf.ch/en/services-and-products/slf-data-service/) : licence CC BY 4.0 ; référence visible à la source avec lien www.slf.ch ; ne pas surcharger l’infrastructure ; les interfaces ne sont pas faites pour servir directement chaque utilisateur d’un système tiers ; avertissement de sécurité à tenir exact et à jour ; aucune responsabilité ni service d’astreinte. La spécification de l’API affiche aussi « CC BY 4.0 » (version 5).
+- Usage : relais serveur `/api/avalanche/ch`, une demande au plus par dix minutes et par instance (une minute après un échec) ; aucune coordonnée envoyée. Affichés : zone, validité, degré et subdivision, problèmes, altitudes, orientations, commentaire sans balisage. Non repris : carte, tendance, manteau neigeux, météo. Expiré ou absent : rien n’est comblé.
+- À faire avant ouverture publique : lire les conditions générales et les horaires de publication (non lus), proposer le lien de retour demandé par le SLF (`pro.slf.ch/reply/public/#/`), cache partagé.
+- Autriche et Italie (avalanche.report) : bulletins publiés en CAAML, **aucune licence trouvée** dans les pages lisibles : non branchés. France, Allemagne, Slovénie : à vérifier.
 
 ## Hébergement (séparé des données terrain)
 Vercel (hébergement) et Supabase (base, comptes, stockage, temps réel) sont envisagés. Offres, quotas, coûts et région des données : à vérifier. Rien n'est branché.

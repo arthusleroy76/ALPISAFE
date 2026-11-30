@@ -18,6 +18,18 @@ export const fr = {
     "outside-coverage": "Pentes : France seulement. Ici, l’absence de couleur ne veut rien dire.",
     incomplete: "Des images des pentes n’ont pas chargé : un vide ne veut rien dire. Vérifie ta connexion.",
   },
+  avalanche: {
+    title: "Bulletin d’avalanche",
+    scope: "Suisse et Liechtenstein seulement, bulletin officiel du SLF. La demande ne contient pas le point : la zone est cherchée sur ton appareil.",
+    asking: "Demande du bulletin…",
+    failed: "Bulletin indisponible : le service ne répond pas, ou sa réponse est illisible. Lis-le directement sur le site du SLF.",
+    none: "Aucun bulletin en cours n’a été reçu du SLF. Cela ne dit rien du danger : vérifie sur son site.",
+    outside: "Aucun bulletin du SLF ne couvre ce point. Cela ne dit rien du danger : lis le bulletin du service officiel du pays concerné.",
+    expired: "Le dernier bulletin reçu pour cette zone n’est plus valable : AlpiSafe n’affiche pas son contenu.",
+    upcoming: "Ce bulletin n’est pas encore en vigueur : regarde ses dates.",
+    noRating: "Aucun degré de danger publié pour cette zone.",
+    regional: "Le degré vaut pour toute la zone, pas d’une pente en particulier. Un degré faible n’est pas un feu vert.",
+  },
   weather: {
     title: "Météo d’un point",
     choose: "Touche la carte pour poser le point, ou prends le centre de la partie visible.",

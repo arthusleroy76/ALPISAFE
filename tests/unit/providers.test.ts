@@ -40,6 +40,10 @@ describe("createProviders", () => {
     expect(createProviders({ NEXT_PUBLIC_OPEN_METEO_URL: "off" }).weather.enabled).toBe(false);
     expect(createProviders({ NEXT_PUBLIC_OPEN_METEO_URL: "https://meteo.exemple.test/" }).weather).toEqual({ enabled: true, url: "https://meteo.exemple.test" });
   });
+  it("relaie le bulletin d'avalanche du SLF, qu'on peut couper", () => {
+    expect(createProviders({}).avalanche).toEqual({ enabled: true, url: "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson" });
+    expect(createProviders({ NEXT_PUBLIC_SLF_BULLETIN_URL: "off" }).avalanche.enabled).toBe(false);
+  });
   it("permet de couper l'IGN ou le relief, ou de changer de fournisseur", () => {
     const p = createProviders({ NEXT_PUBLIC_IGN_ENABLED: "false", NEXT_PUBLIC_TERRAIN_TILES: "off", NEXT_PUBLIC_OPENFREEMAP_URL: "https://tuiles.exemple.test/" });
     expect(p.ign.enabled).toBe(false);

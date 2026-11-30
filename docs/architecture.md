@@ -21,6 +21,8 @@ Météo : demande, lecture de la réponse et écriture des valeurs dans `src/dom
 
 Navigation : entrées dans `src/domain/nav.ts` (`NavLinks`, qui lit l'adresse sous `Suspense`) ; l'onglet du panneau de la carte s'écrit dans l'adresse (`domain/map/panel-tab.ts`, `PanelUrl`).
 
+Bulletin d’avalanche : lecture et zone dans `src/domain/avalanche/slf.ts`, relais serveur avec cache dans `src/lib/avalanche-server.ts` et `app/api/avalanche/ch`, section `AvalancheSection` de l’onglet Météo.
+
 Préparation de sortie : calculs purs dans `src/domain/outing` (horaire, points de passage, variante, demi-tour, cotation saisie, référentiels publiés dans `scales.ts`, comparaison dans `compare.ts` avec la pente de `domain/track/slope.ts`, forme enregistrée), onglet « Sortie » dans `src/components/outing`, état regroupé dans `useOuting`. Export : `export-gpx.ts` et `sheet.ts` (HTML autonome, tout texte échappé), remis par `src/lib/files.ts`.
 
 Carte : elle occupe la page ; `visiblePadding` indique à MapLibre ce que recouvrent l'en-tête et le panneau.
