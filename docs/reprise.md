@@ -1,8 +1,10 @@
-# Note de reprise (30 novembre 2026, 20 h 05)
+# Note de reprise (30 novembre 2026, 20 h 15)
+
+**À faire maintenant : la couche IGN des pentes.** Accord donné le 30/11 (« Oui, ajoute-la »), en réponse à « J’ajoute la couche IGN des pentes (France seulement) ? ». Rien n’est encore codé. Étude et constats : `etude-pentes-orientations.md`. D’abord la licence de la fiche et la légende publiée, puis la couche, éteinte par défaut, avec légende en texte, limites et « France seulement ». Attention : les échecs de tuiles des pentes ne doivent pas faire passer le fond IGN pour injoignable.
 
 À lire en premier par la session suivante, avec `docs/reste-a-faire.md`. Cahier des charges complet : « ALPISAFE, prompt maître », copie locale hors dépôt `../ALPISAFE-prompt-maitre.md`.
 
-30/11/2026 : « continue dans l’ordre alors », après la liste des manques par rapport au prompt maître. Points 1.1 à 1.8 faits (voir ci-dessous). Le point 1.9 (fiches topo) reste bloqué faute de source autorisée. **Suite : sprint 3** (`reste-a-faire.md`, § 2), après la décision sur Open-Meteo. Code couleur : **B validé et appliqué**. Deux réponses attendues : couche IGN des pentes, Open-Meteo.
+30/11/2026 : « continue dans l’ordre alors », après la liste des manques par rapport au prompt maître. Points 1.1 à 1.8 faits (voir ci-dessous). Le point 1.9 (fiches topo) reste bloqué faute de source autorisée. **Suite : sprint 3** (`reste-a-faire.md`, § 2), après la décision sur Open-Meteo. Code couleur : **B validé et appliqué**. Réponse encore attendue avant le sprint 3 : Open-Meteo (proposé : gratuit pour le prototype privé sans publicité ni abonnement, abonnement avant toute ouverture publique).
 
 **Envoi sur GitHub : c’est la personne qui clique « Push origin »** (contrôle de GitHub Desktop refusé le 30/11, elle a choisi de pousser elle-même). Vérifier avec `git status -sb`. Un nouvel envoi annule la CI en cours : attendre sa fin.
 
@@ -62,7 +64,7 @@ Pièges rencontrés : « Aucune sortie enregistrée sur cet appareil » contient
 1. « Le plan » : compris comme la carte de `/fr/carte`. À confirmer, ainsi que l’aspect du voile.
 2. Sortie enregistrée dans le navigateur seulement, sur demande : à confirmer (l’export GPX et la fiche existent maintenant).
 3. Code couleur des cotations : B validé le 30/11, appliqué ; FFRandonnée avec le même code.
-3 bis. Couche IGN des pentes (France) : l’ajouter ? Seuil « information ancienne » de 5 ans : le garder ?
+3 bis. Couche IGN des pentes : **oui** (30/11), à faire. Seuil « information ancienne » de 5 ans : le garder ?
 3 ter. Licences de réutilisation des échelles (CAS, FFME, FFRandonnée) : rien d’écrit dans les documents, à demander avant l’ouverture publique.
 4. Retours encore ouverts sur l’accueil : trace sur le relief, intensité des animations, aspect du relief, éclat du fil, noir sur les autres pages.
 5. Direction visuelle réglée : **A, « Relevé »** (ne pas reposer la question).
