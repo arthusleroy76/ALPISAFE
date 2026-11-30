@@ -59,3 +59,13 @@ Règle courante de randonnée (DIN 33466) : temps à plat à 4 km/h ; temps vert
 - Affiché avec le degré : éditeur, date du document, date de consultation, ce que l'échelle mesure, ses limites, lien. La fiche reprend les mêmes éléments, adresse en toutes lettres.
 - Changer d'activité retire un référentiel qui ne vaut plus ; la saisie reste. Les sorties plus anciennes s'ouvrent sans référentiel.
 - Aucune couleur tant que la personne n'en a pas validé.
+
+## Comparaison (§5, 30/11)
+- Trois groupes séparés : difficulté publiée, terrain d'après les fichiers, horaire et demi-tour. Puis ce qui n'est vérifié pour aucune des deux : fermetures, passages signalés par un topo, abris, météo, avalanche et neige, eau.
+- Chaque valeur porte son statut en toutes lettres : calculé, estimé, saisi par toi, non coté, à vérifier, information ancienne, donnée indisponible, avec la raison.
+- Aucun score, aucun classement. Deux degrés ne se comparent que dans le même référentiel.
+- Chaque trace a sa cotation (référentiel, degré, source, année) ; elle suit sa trace quand les plans s'échangent.
+- « Information ancienne » : source de 5 ans ou plus (**seuil provisoire, à confirmer**).
+- Pente la plus forte : le long de la trace, entre deux points distants d'au moins 100 m ; ce n'est pas la pente du terrain.
+- « Fermeture documentée » : pas de statut tant qu'aucune source de fermetures n'est branchée.
+- Corrigé au passage : sur plusieurs jours, la comparaison n'affiche plus d'heure d'arrivée.

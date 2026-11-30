@@ -97,7 +97,7 @@ describe("référentiels de cotation", () => {
 });
 
 describe("cotation dans son référentiel", () => {
-  const rating = { activity: "randonnee", scale: "cas-rando", grade: "t3", source: "Topo fictif" } as const;
+  const rating = { activity: "randonnee", scale: "cas-rando", grade: "t3", source: "Topo fictif", year: "" } as const;
 
   it("explique le degré reconnu et dit d'où vient le référentiel", () => {
     const shown = describeRating(rating);

@@ -4,12 +4,12 @@ import { useState } from "react";
 import type { ParsedGpx } from "@/domain/gpx/types";
 import type { Checkpoint } from "@/domain/outing/checkpoints";
 import { EMPTY_DETAILS, type Details } from "@/domain/outing/details";
-import { EMPTY_RATING, type Rating } from "@/domain/outing/rating";
+import { EMPTY_RATING, type Rating, type TrackRating } from "@/domain/outing/rating";
 import { DEFAULT_TIMING, type Timing } from "@/domain/outing/schedule";
 import type { TrackPrep } from "@/domain/outing/swap";
 import { EMPTY_PLAN_B, type PlanB } from "@/domain/outing/turnaround";
 
-export type LoadedVariant = { gpx: ParsedGpx; fileName: string; text: string; demo?: boolean; prep?: TrackPrep };
+export type LoadedVariant = { gpx: ParsedGpx; fileName: string; text: string; demo?: boolean; prep?: TrackPrep; rating?: TrackRating };
 
 export type OutingState = {
   title: string;

@@ -1,22 +1,40 @@
 "use client";
 
 import { Icon } from "@/components/ui/Icon";
-import type { ParsedGpx } from "@/domain/gpx/types";
-import { compareRoutes } from "@/domain/outing/compare";
+import { compareRoutes, STATUS_LABELS, variantSide, type Cell, type Side } from "@/domain/outing/compare";
+import { describeRating, type Rating, type TrackRating } from "@/domain/outing/rating";
 import type { Timing } from "@/domain/outing/schedule";
 import { fr } from "@/i18n/fr";
+import { RatingFields } from "./RatingFields";
 import type { LoadedVariant } from "./useOuting";
 
-export function VariantSection({ main, variant, error, timing, onFile, onSwap, onRemove }: {
-  main: ParsedGpx;
+function Compared({ value, status, why }: Cell) {
+  return (
+    <td>
+      <span className="comparison-value">{value}</span>
+      {status !== "non-cote" && <span className="status" data-status={status}>{STATUS_LABELS[status]}</span>}
+      {why && <span className="why">{why}</span>}
+    </td>
+  );
+}
+
+export function VariantSection({ main, variant, error, timing, severalDays, onFile, onRating, onSwap, onRemove }: {
+  main: Side;
   variant: LoadedVariant | null;
   error: string | null;
+  /** Heure de départ vidée sur plusieurs jours : aucune heure d'arrivée. */
   timing: Timing;
+  severalDays: boolean;
   onFile: (file: File) => void;
+  onRating: (rating: TrackRating) => void;
   /** La variante devient le plan principal, et inversement. */
   onSwap: () => void;
   onRemove: () => void;
 }) {
+  const thisYear = new Date().getFullYear();
+  const side = variant && variantSide(variant, main.rating.activity);
+  const compared = side && compareRoutes(main, side, { timing, severalDays, thisYear });
+  const rate = ({ scale, grade, source, year }: Rating) => onRating({ scale, grade, source, year });
   return (
     <section aria-labelledby="variant-title" className="stack">
       <h2 id="variant-title">Variante</h2>
@@ -34,7 +52,7 @@ export function VariantSection({ main, variant, error, timing, onFile, onSwap, o
           }}
         />
       </label>
-      {variant && (
+      {variant && side && compared && (
         <>
           <p><strong>{variant.gpx.name}</strong> <span className="hint">{variant.fileName}</span></p>
           <table className="comparison">
@@ -42,19 +60,35 @@ export function VariantSection({ main, variant, error, timing, onFile, onSwap, o
             <thead>
               <tr><td /><th scope="col">Principale</th><th scope="col">Variante</th></tr>
             </thead>
-            <tbody>
-              {compareRoutes(main, variant.gpx, timing).map((row) => (
-                <tr key={row.label}><th scope="row">{row.label}</th><td>{row.main}</td><td>{row.variant}</td></tr>
-              ))}
-            </tbody>
+            {compared.groups.map((group) => (
+              <tbody key={group.title}>
+                <tr><th colSpan={3} scope="colgroup" className="comparison-group">{group.title}</th></tr>
+                {group.rows.map((row) => (
+                  <tr key={row.label}><th scope="row">{row.label}</th><Compared {...row.main} /><Compared {...row.variant} /></tr>
+                ))}
+                {group.warnings.map((warning) => (
+                  <tr key={warning}><td colSpan={3} className="comparison-warning">{warning}</td></tr>
+                ))}
+              </tbody>
+            ))}
           </table>
           {variant.gpx.warnings.length > 0 && (
             <ul className="warnings" aria-label="À savoir sur la variante">
               {variant.gpx.warnings.map((warning) => <li key={warning.code}>{fr.gpxWarnings[warning.code]}</li>)}
             </ul>
           )}
+          <div className="stack" role="group" aria-labelledby="unchecked-title">
+            <h3 id="unchecked-title">{fr.compare.uncheckedTitle}</h3>
+            <ul className="unchecked">
+              {compared.unchecked.map((item) => (
+                <li key={item}><span>{item}</span><span className="status" data-status="indisponible">{STATUS_LABELS.indisponible}</span></li>
+              ))}
+            </ul>
+            <p className="notice">{fr.compare.noRanking}</p>
+          </div>
+          <RatingFields of="variant" rating={side.rating} view={describeRating(side.rating, thisYear)} thisYear={thisYear} onChange={rate} />
           <button type="button" className="button" onClick={onSwap}>En faire le plan principal</button>
-          <p className="hint">Les deux traces échangent leurs rôles. Chacune garde ses points de passage et son point de demi-tour ; la note du plan B reste.</p>
+          <p className="hint">Les deux traces échangent leurs rôles. Chacune garde sa cotation, ses points de passage et son point de demi-tour ; la note du plan B reste.</p>
           <button type="button" className="button button-quiet" onClick={onRemove}>Retirer la variante</button>
         </>
       )}

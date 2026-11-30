@@ -120,6 +120,20 @@
 .comparison th, .comparison td { padding: .35rem .4rem; text-align: left; border-bottom: 1px solid var(--as-line); }
 .comparison td { font-family: var(--as-font-data); font-weight: 600; }
 .comparison thead th { font-size: .76rem; color: var(--as-ink-muted); }
+.comparison { table-layout: fixed; overflow-wrap: anywhere; }
+.comparison th, .comparison td { vertical-align: top; }
+.comparison thead td, .comparison thead th:first-child { width: 30%; }
+.comparison .comparison-group { padding-top: .9rem; font-size: .9rem; border-bottom: 2px solid var(--as-ink-muted); }
+.comparison .comparison-warning { font: 400 .8rem var(--as-font-text); color: var(--as-ink-muted); }
+.comparison-value, .why { display: block; }
+.why { margin-top: .2rem; font: 400 .74rem/1.35 var(--as-font-text); color: var(--as-ink-muted); }
+/* Le statut se lit en toutes lettres ; le bord (plein, épais ou en tirets) le double, sans compter sur la couleur. */
+.status { display: inline-block; margin-top: .2rem; padding: 0 .35rem; border: 1px solid var(--as-line); border-radius: var(--as-radius); font: 600 .7rem/1.5 var(--as-font-text); color: var(--as-ink-muted); }
+.status[data-status="a-verifier"], .status[data-status="ancienne"] { border: 2px solid var(--as-warn); color: var(--as-warn); }
+.status[data-status="indisponible"] { border: 1px dashed var(--as-ink-muted); }
+.unchecked { list-style: none; padding: 0; font-size: .85rem; }
+.unchecked li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding-block: .3rem; border-top: 1px solid var(--as-line); }
+.unchecked .status { flex: none; margin: 0; }
 
 .party { list-style: none; padding: 0; }
 .party li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; border-top: 1px solid var(--as-line); overflow-wrap: anywhere; }

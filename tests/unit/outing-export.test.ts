@@ -91,17 +91,18 @@ describe("fiche de préparation", () => {
     expect(html).toContain("&lt;script&gt;");
   });
   it("explique la cotation et cite son référentiel, adresse en toutes lettres", () => {
-    const html = buildSheet({ ...input, rating: { activity: "ski", scale: "cas-ski", grade: "AD", source: "Topo fictif" } });
+    const html = buildSheet({ ...input, rating: { activity: "ski", scale: "cas-ski", grade: "AD", source: "Topo fictif", year: "2019" } });
     const text = read(html);
     expect(text).toContain("AD · Ski de randonnée");
     expect(text).toContain("35°");
     expect(text).toContain("Échelle CAS pour courses à ski");
     expect(text).toContain("5 septembre 2012");
     expect(text).toContain("consultée le 30 novembre 2026");
+    expect(text).toContain("Information ancienne : source de 2019 (7 ans)");
     expect(text).toContain("https://www.sac-cas.ch/");
     expect(html).not.toMatch(/src=|href=/);
     expect(text).not.toMatch(/\bsûr\b|sans danger|feu vert/i);
-    const odd = read(buildSheet({ ...input, rating: { activity: "ski", scale: "cas-ski", grade: "5.3", source: "" } }));
+    const odd = read(buildSheet({ ...input, rating: { activity: "ski", scale: "cas-ski", grade: "5.3", source: "", year: "" } }));
     expect(odd).toContain("À vérifier");
   });
   it("ne reprend les prénoms que sur demande", () => {
@@ -122,9 +123,18 @@ describe("fiche de préparation", () => {
     expect(read(buildSheet({ ...input, timing: { ...input.timing, pause: "-3" } }))).toContain("Horaire non calculé : une saisie est hors bornes");
   });
   it("signale la trace fictive et compare la variante", () => {
-    const text = read(buildSheet({ ...input, demo: true, variant: fixture("ligne-fictive.gpx") }));
+    const variant = { gpx: fixture("ligne-fictive.gpx") };
+    const text = read(buildSheet({ ...input, demo: true, variant }));
     expect(text).toContain("Trace fictive de démonstration");
     expect(text).toContain("Variante");
     expect(text).toContain("Principale");
+    expect(text).toContain("Difficulté publiée");
+    expect(text).toContain("Non coté Cela ne veut pas dire facile.");
+    expect(text).toContain("Pente la plus forte (sur 100 m)");
+    // Les points des fixtures sont très espacés : leurs valeurs se disent « à vérifier ».
+    expect(text).toContain("4,0 km à vérifier points très espacés");
+    expect(text).toContain("Fermetures officielles : donnée indisponible");
+    expect(text).toContain("AlpiSafe ne classe pas les deux traces");
+    expect(text).not.toMatch(/\bsûr\b|sans danger|feu vert/i);
   });
 });

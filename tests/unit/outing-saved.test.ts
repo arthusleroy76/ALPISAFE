@@ -15,7 +15,7 @@ const outing: SavedOuting = {
   checkpoints: [{ id: "ajout-1", index: 3, name: "Lac", origin: "ajout" }],
   tooFar: 1,
   planB: { ...EMPTY_PLAN_B, note: "Repli" },
-  rating: { activity: "randonnee", scale: "cas-rando", grade: "T3", source: "Topo fictif" },
+  rating: { activity: "randonnee", scale: "cas-rando", grade: "T3", source: "Topo fictif", year: "2024" },
   details: { date: "2026-12-05", days: "2", participants: ["Sam"] },
 };
 
@@ -39,6 +39,13 @@ describe("sortie enregistrée", () => {
     });
   });
 
+  it("garde la cotation de la variante, relue pour l'activité de la sortie", () => {
+    const rating = { scale: "cas-rando", grade: "T2", source: "Topo B", year: "2023" };
+    const variant = { fileName: "repli.gpx", text: "<gpx/>", rating };
+    expect(readSavedOuting({ ...outing, variant })?.variant).toEqual(variant);
+    expect(readSavedOuting({ ...outing, variant: { ...variant, rating: { ...rating, scale: "cas-ski", year: 2023 } } })?.variant?.rating).toEqual({ ...rating, scale: "", year: "" });
+  });
+
   it("refuse ce qui n'est pas une sortie connue", () => {
     for (const value of [null, 3, "x", {}, { ...outing, version: 2 }, { ...outing, main: { fileName: "a" } }, { ...outing, id: "" }]) {
       expect(readSavedOuting(value)).toBeNull();
@@ -58,12 +65,12 @@ describe("sortie enregistrée", () => {
     expect(read.timing).toEqual(DEFAULT_TIMING);
     expect(read.checkpoints.map((c) => c.id)).toEqual(["b"]);
     expect(read.planB).toEqual(EMPTY_PLAN_B);
-    expect(read.rating).toEqual({ activity: "", scale: "", grade: "x".repeat(20), source: "" });
+    expect(read.rating).toEqual({ activity: "", scale: "", grade: "x".repeat(20), source: "", year: "" });
   });
 
   it("ouvre une sortie cotée avant les référentiels, et écarte un référentiel d'une autre activité", () => {
     const older = { activity: "randonnee", grade: "T3", source: "Topo fictif" };
-    expect(readSavedOuting({ ...outing, rating: older })?.rating).toEqual({ ...older, scale: "" });
+    expect(readSavedOuting({ ...outing, rating: older })?.rating).toEqual({ ...older, scale: "", year: "" });
     expect(readSavedOuting({ ...outing, rating: { ...outing.rating, scale: "cas-ski" } })?.rating.scale).toBe("");
   });
 });
@@ -76,7 +83,7 @@ describe("cotation déclarée", () => {
   });
 
   it("présente la saisie comme telle, avec sa source ou son absence", () => {
-    expect(describeRating({ activity: "randonnee", scale: "", grade: " T3 ", source: "Topo fictif" })).toEqual({ title: "T3 · Randonnée", note: "Saisie par toi, d’après : Topo fictif." });
-    expect(describeRating({ activity: "", scale: "", grade: "PD", source: "" })).toEqual({ title: "PD", note: "Source non renseignée : note d’où vient cette cotation." });
+    expect(describeRating({ activity: "randonnee", scale: "", grade: " T3 ", source: "Topo fictif", year: "" })).toEqual({ title: "T3 · Randonnée", note: "Saisie par toi, d’après : Topo fictif." });
+    expect(describeRating({ activity: "", scale: "", grade: "PD", source: "", year: "" })).toEqual({ title: "PD", note: "Source non renseignée : note d’où vient cette cotation." });
   });
 });

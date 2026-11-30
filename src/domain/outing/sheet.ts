@@ -4,7 +4,7 @@ import { formatDistance, formatElevation } from "../track/format";
 import { computeStats } from "../track/stats";
 import { scheduleCautions } from "./cautions";
 import { roadbook, type Checkpoint } from "./checkpoints";
-import { compareRoutes } from "./compare";
+import { compareRoutes, STATUS_LABELS, variantSide, type Cell, type VariantInput } from "./compare";
 import { describeDate, parseDays, type Details } from "./details";
 import { escapeMarkup as esc } from "./markup";
 import { ACTIVITIES, describeRating, type Rating } from "./rating";
@@ -22,13 +22,13 @@ export type SheetInput = {
   planB: PlanB;
   rating: Rating;
   details: Details;
-  variant: ParsedGpx | null;
+  variant: VariantInput | null;
   /** Les prénoms ne sont repris que si la personne le demande : la fiche se transmet. */
   includeNames: boolean;
 };
 
 const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 system-ui,sans-serif;color:#14181a;background:#fff}
-h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0}h2{font-size:1.1rem;border-top:2px solid #14181a;padding-top:.6rem;margin-top:1.6rem}
+h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0}h3{font-size:.95rem;margin:1rem 0 .3rem}h2{font-size:1.1rem;border-top:2px solid #14181a;padding-top:.6rem;margin-top:1.6rem}
 table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;vertical-align:top;padding:.35rem .4rem;border-bottom:1px solid #c9ced1}
 .note{border-left:4px solid #14181a;padding:.4rem .7rem;background:#f1f3f4}.warn{border-left:4px solid #9a4d00;padding:.4rem .7rem;background:#fdf1e3}
 .small{font-size:.85rem;color:#444c50}p,li,td{overflow-wrap:anywhere}.note,tr{break-inside:avoid}@media print{body{max-width:none;padding:0;font-size:12px}}`;
@@ -44,6 +44,10 @@ const table = (head: string[] | null, rows: string[][]) =>
     `<tbody>${rows.map((row) => `<tr>${row.map((cell, i) => (i === 0 ? `<th scope="row">${esc(cell)}</th>` : `<td>${esc(cell)}</td>`)).join("")}</tr>`).join("")}</tbody>`,
     "</table>",
   ].join("");
+
+/** La valeur, d'où elle vient, puis pourquoi il faut s'en méfier. « Non coté » se dit lui-même. */
+const compareCell = ({ value, status, why }: Cell) =>
+  `<td>${[esc(value), status === "non-cote" ? "" : `<span class="small">${esc(STATUS_LABELS[status])}</span>`, why ? `<span class="small">${esc(why)}</span>` : ""].filter(Boolean).join("<br>")}</td>`;
 
 /** La fiche de préparation en un fichier HTML autonome : lisible sur téléphone, imprimable, sans script ni lien. */
 export function buildSheet(input: SheetInput): string {
@@ -125,17 +129,32 @@ export function buildSheet(input: SheetInput): string {
     planB.note.trim() ? p(planB.note.trim(), "note") : "",
   );
 
-  const compared = variant
-    ? section(
-        "Variante",
-        p(variant.name),
-        table(["", "Principale", "Variante"], compareRoutes(gpx, variant, { ...timing, start }).map((row) => [row.label, row.main, row.variant])),
-        list(variant.warnings.map((warning) => fr.gpxWarnings[warning.code])),
-        p(fr.sheet.variantNotIncluded, "small"),
-      )
-    : "";
+  const thisYear = Number(input.madeOn.slice(0, 4));
+  let compared = "";
+  if (variant) {
+    const main = { gpx, rating, checkpoints: input.checkpoints, turn: { checkpoint: planB.checkpoint, limit: planB.limit } };
+    const { groups, unchecked } = compareRoutes(main, variantSide(variant, rating.activity), { timing, severalDays, thisYear });
+    compared = section(
+      "Variante",
+      p(variant.gpx.name),
+      ...groups.map((group) =>
+        [
+          `<h3>${esc(group.title)}</h3>`,
+          "<table><thead><tr><td></td><th scope=\"col\">Principale</th><th scope=\"col\">Variante</th></tr></thead><tbody>",
+          group.rows.map((row) => `<tr><th scope="row">${esc(row.label)}</th>${compareCell(row.main)}${compareCell(row.variant)}</tr>`).join(""),
+          "</tbody></table>",
+          list(group.warnings),
+        ].join(""),
+      ),
+      list(variant.gpx.warnings.map((warning) => fr.gpxWarnings[warning.code])),
+      `<h3>${esc(fr.compare.uncheckedTitle)}</h3>`,
+      list(unchecked.map((item) => `${item} : ${STATUS_LABELS.indisponible}`)),
+      p(fr.compare.noRanking, "note"),
+      p(fr.sheet.variantNotIncluded, "small"),
+    );
+  }
 
-  const shown = describeRating(rating);
+  const shown = describeRating(rating, thisYear);
   return [
     "<!doctype html>",
     '<html lang="fr"><head><meta charset="utf-8">',
@@ -157,6 +176,7 @@ export function buildSheet(input: SheetInput): string {
       p(shown.title),
       shown.meaning ? p(shown.meaning) : "",
       shown.warning ? p(shown.warning, "warn") : "",
+      shown.old ? p(shown.old, "warn") : "",
       p(shown.note, "small"),
       shown.scale
         ? [

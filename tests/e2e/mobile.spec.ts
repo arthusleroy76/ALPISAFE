@@ -1,4 +1,4 @@
-import { choose, expect, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
+import { fixture, choose, expect, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
 
 test("sur téléphone, le panneau inférieur change de hauteur en laissant la carte visible", async ({ page }) => {
   await openMap(page);
@@ -71,7 +71,10 @@ test("sur téléphone, parcourir l'onglet Sortie ne décale jamais la page", asy
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Sortie" }).tap();
-  await page.getByLabel("Comparer avec une variante").focus();
+  await page.getByLabel("Comparer avec une variante").setInputFiles(fixture("ligne-fictive.gpx"));
+  await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
+  // La comparaison tient dans la largeur du panneau.
+  expect(await page.locator(".panel-content").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
   expect(await shift(page)).toEqual({ explorer: 0, extra: 0, window: 0 });
 });

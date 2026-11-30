@@ -29,7 +29,7 @@ function toSave(track: LoadedTrack, outing: Outing): SavedOuting {
     savedAt: new Date().toISOString(),
     title: outing.title.trim() || track.gpx.name,
     main: { fileName: track.fileName, text: track.text, demo: track.demo },
-    variant: variant ? { fileName: variant.fileName, text: variant.text, demo: variant.demo, prep: variant.prep } : null,
+    variant: variant ? { fileName: variant.fileName, text: variant.text, demo: variant.demo, prep: variant.prep, rating: variant.rating } : null,
     timing: outing.timing,
     checkpoints: outing.checkpoints,
     tooFar: outing.tooFar,
@@ -89,7 +89,12 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
         onRemove={(id) => outing.update((now) => ({ checkpoints: now.checkpoints.filter((c) => c.id !== id) }))}
       />
       <TurnaroundSection rows={rows} start={clockStart} planB={outing.planB} onChange={(planB) => outing.update({ planB })} />
-      <VariantSection main={track.gpx} variant={outing.variant} error={outing.variantError} timing={timing} onFile={onVariant} onSwap={onSwap} onRemove={() => outing.update({ variant: null, variantError: null })} />
+      <VariantSection
+        main={{ gpx: track.gpx, rating, checkpoints, turn: outing.planB }} variant={outing.variant} error={outing.variantError}
+        timing={{ ...timing, start: clockStart }} severalDays={severalDays} onFile={onVariant} onSwap={onSwap}
+        onRating={(next) => outing.update((now) => ({ variant: now.variant && { ...now.variant, rating: next } }))}
+        onRemove={() => outing.update({ variant: null, variantError: null })}
+      />
       <RatingSection rating={rating} onChange={(next) => outing.update({ rating: next })} />
       <ExportSection track={track} outing={outing} />
       <SaveSection title={outing.title} savedId={outing.savedId} onTitle={(title) => outing.update({ title })} build={() => toSave(track, outing)} onSaved={(savedId) => outing.update({ savedId })} />

@@ -16,6 +16,7 @@ import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type V
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
 import { addDraftPoint, draftFromGpx, draftToGpx, DRAWN_FILE, type DraftPoint } from "@/domain/outing/draw";
 import type { SavedOuting } from "@/domain/outing/saved";
+import { swapRatings } from "@/domain/outing/rating";
 import { swapPlans } from "@/domain/outing/swap";
 import type { Place } from "@/domain/search/places";
 import { buildProfile } from "@/domain/track/profile";
@@ -247,10 +248,11 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
     if (!track || !variant) return;
     const next = readGpx(variant.text, variant.fileName, variant.demo ?? false);
     const plans = swapPlans(outing, variant.prep, next.gpx);
+    const ratings = swapRatings(outing.rating, variant.rating);
     flushSync(() => {
       setTrack(next);
       setCursor(null);
-      outing.update({ ...plans.next, variant: { gpx: track.gpx, fileName: track.fileName, text: track.text, demo: track.demo, prep: plans.kept }, variantError: null });
+      outing.update({ ...plans.next, rating: ratings.main, variant: { gpx: track.gpx, fileName: track.fileName, text: track.text, demo: track.demo, prep: plans.kept, rating: ratings.variant }, variantError: null });
     });
     const bounds = trackBounds([...next.gpx.segments, ...track.gpx.segments]);
     if (bounds) api.current?.fit(bounds);

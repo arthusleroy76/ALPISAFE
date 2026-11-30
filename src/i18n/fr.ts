@@ -44,6 +44,18 @@ export const fr = {
     read: "Lire l’échelle publiée",
     summarised: "Explications résumées par AlpiSafe : le texte publié fait foi. Une cotation ne dit rien des conditions du jour.",
     unchecked: "AlpiSafe ne vérifie pas les cotations et ne leur donne aucune couleur.",
+    badYear: "Une année à quatre chiffres, pas dans le futur.",
+    age: "Une source de cinq ans ou plus est signalée ancienne (seuil provisoire).",
+  },
+  compare: {
+    notRated: "Une des deux traces n’a pas de cotation reconnue : la difficulté ne se compare pas.",
+    otherScale: "Référentiels différents : ces deux degrés ne se comparent pas.",
+    noElevation: (which: "main" | "variant" | "both") =>
+      `${{ main: "La trace principale n’a", variant: "La variante n’a", both: "Aucune des deux traces n’a" }[which]} pas d’altitude : montée, descente, pente et durée ne se comparent pas.`,
+    slope: "La pente est celle de la trace, d’après ses altitudes : elle ne dit rien du terrain autour ni des passages délicats.",
+    uncheckedTitle: "Ce qu’AlpiSafe n’a vérifié pour aucune des deux",
+    unchecked: ["Fermetures officielles", "Passages raides ou délicats signalés par un topo", "Abris et refuges, et leur accès", "Météo", "Bulletin d’avalanche et neige", "Points d’eau"],
+    noRanking: "AlpiSafe ne classe pas les deux traces : plus courte ou moins raide sur ces données ne veut pas dire moins dangereuse.",
   },
   details: {
     pastDate: "Cette date est passée : vérifie-la.",

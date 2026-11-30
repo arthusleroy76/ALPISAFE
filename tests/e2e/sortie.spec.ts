@@ -61,6 +61,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("combobox", { name: "Référentiel" }).selectOption("cas-rando");
       await page.getByLabel("Cotation de ta source").fill("PD");
       await page.getByText("Tous les degrés").click();
+      await page.getByLabel("Comparer avec une variante").setInputFiles(fixture("ligne-fictive.gpx"));
+      await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
       const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
     });
@@ -135,6 +137,57 @@ test("variante : comparée côte à côte, refus expliqué, puis retirée", asyn
   await page.getByRole("button", { name: "Retirer la variante" }).click();
   await expect(table).toHaveCount(0);
   expect(network.requests.filter((r) => r.method !== "GET")).toEqual([]);
+});
+
+test("comparaison : critères visibles, ce qui manque, cotation de chaque trace, aucun classement", async ({ page }) => {
+  await openOuting(page);
+  await page.getByLabel("Activité").selectOption("alpinisme");
+  await addVariant(page, "sans-altitude-fictif.gpx");
+  const section = page.getByRole("region", { name: "Variante" });
+  const table = page.getByRole("table", { name: "Trace principale et variante" });
+  for (const group of ["Difficulté publiée", "Terrain, d’après les fichiers", "Horaire et demi-tour"]) {
+    await expect(table.getByRole("columnheader", { name: group })).toBeVisible();
+  }
+  const rating = table.getByRole("row", { name: /^Cotation publiée/ }).getByRole("cell");
+  await expect(rating.first()).toContainText("Non coté");
+  await expect(table.getByRole("row", { name: /^Montée/ }).getByRole("cell").nth(1)).toContainText("donnée indisponible");
+  await expect(table).toContainText("La variante n’a pas d’altitude");
+  await expect(table.getByRole("row", { name: /^Pente la plus forte/ })).toBeVisible();
+  await expect(table).toContainText("ne vaut pas pour l’alpinisme");
+  const unchecked = section.getByRole("group", { name: "Ce qu’AlpiSafe n’a vérifié pour aucune des deux" });
+  await expect(unchecked.getByRole("listitem").filter({ hasText: "Fermetures officielles" })).toContainText("donnée indisponible");
+  await expect(unchecked).toContainText("ne classe pas les deux traces");
+
+  const main = page.getByRole("region", { name: "Cotation" });
+  await main.getByRole("combobox", { name: "Référentiel" }).selectOption("cas-montagne");
+  await main.getByLabel("Cotation de ta source").fill("AD");
+  await main.getByLabel("D’où elle vient").fill("Topo fictif");
+  await main.getByLabel("Année de la source").fill("2019");
+  await expect(main.getByText("Information ancienne", { exact: false })).toBeVisible();
+  await expect(rating.first()).toContainText("AD");
+  await expect(rating.first()).toContainText("information ancienne");
+
+  await section.getByRole("combobox", { name: "Référentiel de la variante" }).selectOption("ffme-global");
+  await section.getByLabel("Cotation de la variante", { exact: true }).fill("PD+");
+  await expect(rating.nth(1)).toContainText("PD+");
+  await expect(rating.nth(1)).toContainText("à vérifier");
+  await expect(table).toContainText("Référentiels différents : ces deux degrés ne se comparent pas.");
+  await section.getByLabel("Année de la source de la variante").fill("20");
+  await expect(section.getByText("Une année à quatre chiffres", { exact: false })).toBeVisible();
+
+  // La cotation suit sa trace.
+  await page.getByRole("button", { name: "En faire le plan principal" }).click();
+  await expect(main.getByLabel("Cotation de ta source")).toHaveValue("PD+");
+  await expect(section.getByLabel("Cotation de la variante", { exact: true })).toHaveValue("AD");
+  await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
+  await page.reload();
+  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("button", { name: /^Ouvrir / }).click();
+  await expect(section.getByLabel("Cotation de la variante", { exact: true })).toHaveValue("AD");
+  await expect(rating.nth(1)).toContainText("information ancienne");
+  await expect(section).not.toContainText(/score|meilleur|recommandé|feu vert/i);
 });
 
 test("plan B : l'heure limite dépassée est signalée, sans jamais donner de feu vert", async ({ page }) => {
