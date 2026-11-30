@@ -1,0 +1,54 @@
+import type { ParsedGpx, TrackPoint, TrackSegment } from "../gpx/types";
+import { buildProfile } from "../track/profile";
+import { escapeMarkup } from "./markup";
+import type { Checkpoint } from "./checkpoints";
+
+const ROUTE_NOTE = "Points d’une route, reliés en ligne droite : ce n’est pas un chemin vérifié.";
+
+/** Nom de fichier sans accents ni signes, que tous les appareils acceptent. */
+export function fileSlug(title: string): string {
+  const slug = title.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60).replace(/^-+|-+$/g, "");
+  return slug || "sortie";
+}
+
+const tag = (name: string, value: string | null) => (value ? `<${name}>${escapeMarkup(value)}</${name}>` : "");
+
+function point(name: string, at: { lat: number; lon: number; ele: number | null }, inner = "") {
+  const ele = at.ele === null ? "" : `<ele>${at.ele}</ele>`;
+  return `<${name} lat="${at.lat}" lon="${at.lon}">${ele}${inner}</${name}>`;
+}
+
+const trackPoints = (name: string, points: TrackPoint[]) => points.map((p) => point(name, p, tag("time", p.time))).join("\n");
+
+/** Les segments de même nom qui se suivent restent dans la même trace, coupures comprises. */
+function tracks(segments: TrackSegment[]) {
+  const groups: Array<{ name: string | null; segments: TrackSegment[] }> = [];
+  for (const segment of segments) {
+    const last = groups.at(-1);
+    if (last && last.name === segment.name) last.segments.push(segment);
+    else groups.push({ name: segment.name, segments: [segment] });
+  }
+  return groups.map((group) => `<trk>${tag("name", group.name)}\n${group.segments.map((s) => `<trkseg>\n${trackPoints("trkpt", s.points)}\n</trkseg>`).join("\n")}\n</trk>`);
+}
+
+/**
+ * La trace affichée, ses repères d'origine et les points ajoutés, au format GPX 1.1. Rien n'est inventé :
+ * pas d'altitude ni d'heure que le fichier n'avait pas.
+ */
+export function buildGpx({ name, gpx, checkpoints }: { name: string; gpx: ParsedGpx; checkpoints: Checkpoint[] }): string {
+  const samples = buildProfile(gpx.segments);
+  const added = checkpoints
+    .filter((c) => c.origin === "ajout" && samples[c.index])
+    .map((c) => ({ lat: samples[c.index].lat, lon: samples[c.index].lon, ele: samples[c.index].ele, name: c.name }));
+  const routes = gpx.segments.filter((s) => s.source === "route");
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<gpx version="1.1" creator="AlpiSafe" xmlns="http://www.topografix.com/GPX/1/1">',
+    `<metadata>${tag("name", name)}</metadata>`,
+    ...[...gpx.waypoints, ...added].map((w) => point("wpt", w, tag("name", w.name))),
+    ...routes.map((s) => `<rte>${tag("name", s.name)}${tag("desc", ROUTE_NOTE)}\n${trackPoints("rtept", s.points)}\n</rte>`),
+    ...tracks(gpx.segments.filter((s) => s.source === "track")),
+    "</gpx>",
+    "",
+  ].join("\n");
+}

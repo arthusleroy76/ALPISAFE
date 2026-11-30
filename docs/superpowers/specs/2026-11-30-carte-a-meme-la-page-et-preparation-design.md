@@ -36,5 +36,10 @@ Activité, date, nombre de jours (1 à 30) et prénoms des participants, en têt
 - Plus d'un jour (ou saisie hors bornes) : aucune heure de passage ni d'arrivée, faute de connaître les arrêts ; durées cumulées seulement.
 - Date passée : signalée. Les participants ne changent pas l'horaire.
 
+## Emporter la sortie (lot suivant, 30/11)
+- GPX 1.1 : trace affichée (coupures et routes en lignes droites conservées), repères du fichier et points ajoutés. Ni horaire, ni plan B, ni variante, ni prénoms.
+- Fiche : un fichier HTML autonome (sans script ni lien, politique de sécurité fermée), lisible sur téléphone et imprimable ; elle redit ce qui est calculé, estimé, saisi et non vérifié. Prénoms seulement sur case cochée.
+- Partage par le menu de l'appareil quand le navigateur sait partager un fichier ; sinon téléchargement seul. Aucun lien en ligne.
+
 ## Méthode d'horaire (lot B)
 Règle courante de randonnée (DIN 33466) : temps à plat à 4 km/h ; temps vertical à 300 m/h en montée et 500 m/h en descente ; durée = le plus grand des deux + la moitié du plus petit. Les trois vitesses sont réglables. Pauses ajoutées à part. Elle ne compte ni la technique, ni la neige, ni l'altitude, ni la taille du groupe.

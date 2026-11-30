@@ -291,3 +291,52 @@ test("sur plusieurs jours, aucune heure de passage n'est donnée", async ({ page
   await expect(page.getByTestId("schedule-arrival")).toContainText("10 h 00");
 });
 
+
+const downloaded = async (page: import("@playwright/test").Page, button: string) => {
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button }).click()]);
+  const chunks: Buffer[] = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
+  return { name: download.suggestedFilename(), text: Buffer.concat(chunks).toString("utf8") };
+};
+
+test("emporter la sortie : GPX avec les points ajoutés et fiche en fichier, sans envoi", async ({ page, network }) => {
+  await openOuting(page);
+  await page.getByLabel("Heure de départ").fill("07:00");
+  await page.getByLabel("Nom du point").fill("Lac fictif");
+  await page.getByLabel("Au kilomètre").fill("3");
+  await page.getByRole("button", { name: "Ajouter ce point" }).click();
+  await page.getByLabel("Ajouter une personne").fill("Sam Fictif");
+  await page.getByLabel("Ajouter une personne").press("Enter");
+  await page.getByLabel("Nom de la sortie").fill("Col d’été fictif");
+
+  const gpx = await downloaded(page, "Télécharger le GPX");
+  expect(gpx.name).toBe("alpisafe-col-d-ete-fictif.gpx");
+  expect(gpx.text).toContain("<name>Lac fictif</name>");
+  expect(gpx.text).not.toContain("Sam Fictif");
+
+  const sheet = await downloaded(page, "Télécharger la fiche");
+  expect(sheet.name).toBe("alpisafe-fiche-col-d-ete-fictif.html");
+  expect(sheet.text).toContain("Lac fictif");
+  expect(sheet.text).not.toContain("Sam Fictif");
+  await page.getByRole("checkbox", { name: "Mettre les prénoms dans la fiche" }).check();
+  expect((await downloaded(page, "Télécharger la fiche")).text).toContain("Sam Fictif");
+  expect(network.requests.filter((r) => r.method !== "GET")).toEqual([]);
+
+  // Le fichier exporté se réimporte avec ses points de passage.
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.locator('input[type="file"]').first().setInputFiles({ name: gpx.name, mimeType: "application/gpx+xml", buffer: Buffer.from(gpx.text) });
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await expect(rows(page)).toContainText(["Départ", "Col fictif", "Lac fictif", "Arrivée"]);
+});
+
+test("partager la fiche passe par le menu de l’appareil, seulement quand il sait le faire", async ({ page }) => {
+  await page.addInitScript(() => {
+    const shared: string[] = [];
+    Object.assign(window, { shared });
+    navigator.canShare = () => true;
+    navigator.share = async (data) => void shared.push(data!.files![0].name);
+  });
+  await openOuting(page);
+  await page.getByRole("button", { name: "Partager la fiche" }).click();
+  expect(await page.evaluate(() => (window as unknown as { shared: string[] }).shared)).toEqual(["alpisafe-fiche-fixture-fictive-montee-et-descente.html"]);
+});

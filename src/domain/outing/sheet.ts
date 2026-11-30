@@ -1,0 +1,159 @@
+import { fr } from "@/i18n/fr";
+import type { ParsedGpx } from "../gpx/types";
+import { formatDistance, formatElevation } from "../track/format";
+import { computeStats } from "../track/stats";
+import { scheduleCautions } from "./cautions";
+import { roadbook, type Checkpoint } from "./checkpoints";
+import { compareRoutes } from "./compare";
+import { describeDate, parseDays, type Details } from "./details";
+import { escapeMarkup as esc } from "./markup";
+import { ACTIVITIES, describeRating, type Rating } from "./rating";
+import { DEFAULT_PACE, estimate, formatDuration, passageTime, type Timing } from "./schedule";
+import { checkTurnaround, type PlanB } from "./turnaround";
+
+export type SheetInput = {
+  title: string;
+  demo: boolean;
+  /** Jour de fabrication, « AAAA-MM-JJ ». */
+  madeOn: string;
+  gpx: ParsedGpx;
+  checkpoints: Checkpoint[];
+  timing: Timing;
+  planB: PlanB;
+  rating: Rating;
+  details: Details;
+  variant: ParsedGpx | null;
+  /** Les prénoms ne sont repris que si la personne le demande : la fiche se transmet. */
+  includeNames: boolean;
+};
+
+const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 system-ui,sans-serif;color:#14181a;background:#fff}
+h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0}h2{font-size:1.1rem;border-top:2px solid #14181a;padding-top:.6rem;margin-top:1.6rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;vertical-align:top;padding:.35rem .4rem;border-bottom:1px solid #c9ced1}
+.note{border-left:4px solid #14181a;padding:.4rem .7rem;background:#f1f3f4}.warn{border-left:4px solid #9a4d00;padding:.4rem .7rem;background:#fdf1e3}
+.small{font-size:.85rem;color:#444c50}p,li,td{overflow-wrap:anywhere}.note,tr{break-inside:avoid}@media print{body{max-width:none;padding:0;font-size:12px}}`;
+
+const p = (text: string, kind = "") => `<p${kind && ` class="${kind}"`}>${esc(text)}</p>`;
+const list = (items: string[]) => (items.length ? `<ul>${items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : "");
+const section = (title: string, ...body: string[]) => `<section><h2>${esc(title)}</h2>${body.join("")}</section>`;
+/** Sans en-tête, la première colonne nomme chaque ligne. */
+const table = (head: string[] | null, rows: string[][]) =>
+  [
+    "<table>",
+    head ? `<thead><tr>${head.map((h) => (h ? `<th scope="col">${esc(h)}</th>` : "<td></td>")).join("")}</tr></thead>` : "",
+    `<tbody>${rows.map((row) => `<tr>${row.map((cell, i) => (i === 0 ? `<th scope="row">${esc(cell)}</th>` : `<td>${esc(cell)}</td>`)).join("")}</tr>`).join("")}</tbody>`,
+    "</table>",
+  ].join("");
+
+/** La fiche de préparation en un fichier HTML autonome : lisible sur téléphone, imprimable, sans script ni lien. */
+export function buildSheet(input: SheetInput): string {
+  const { gpx, timing, details, rating, planB, variant } = input;
+  const stats = computeStats(gpx.segments);
+  const result = estimate(gpx.segments, timing);
+  const severalDays = parseDays(details.days) !== 1;
+  const start = severalDays ? "" : timing.start;
+  const rows = roadbook(gpx.segments, input.checkpoints, result.status === "ok" ? result.schedule : null);
+  const clock = (minutes: number) => {
+    const at = passageTime(start, minutes);
+    return at ? `vers ${at.clock}${at.nextDays > 0 ? " (jour suivant)" : ""}` : minutes > 0 ? `après ${formatDuration(minutes)}` : "départ";
+  };
+  const climb = (value: number | null) => (value === null ? "inconnue" : formatElevation(value));
+
+  const activity = ACTIVITIES.find((a) => a.id === rating.activity)?.label;
+  const date = describeDate(details.date, input.madeOn);
+  const count = details.participants.length;
+  const party = !count
+    ? null
+    : input.includeNames
+      ? details.participants.join(", ")
+      : `${count} ${count > 1 ? "personnes (prénoms non repris)" : "personne (prénom non repris)"}`;
+  const outing = section(
+    "Ta sortie",
+    table(null, [
+      ["Activité", activity ?? "non précisée"],
+      ["Date de départ", date ? date.label : "non précisée"],
+      ["Nombre de jours", String(parseDays(details.days) ?? "à vérifier")],
+      ["Participants", party ?? "non précisés"],
+    ]),
+  );
+
+  const route = section(
+    "Parcours",
+    p("Calculé depuis le fichier de la trace.", "small"),
+    table(null, [
+      ["Distance", formatDistance(stats.distanceM)],
+      ["Montée", climb(stats.ascentM)],
+      ["Descente", climb(stats.descentM)],
+      ["Point haut", climb(stats.maxEleM)],
+      ["Point bas", climb(stats.minEleM)],
+    ]),
+    list(gpx.warnings.map((warning) => fr.gpxWarnings[warning.code])),
+  );
+
+  let schedule: string;
+  if (result.status === "ok") {
+    const { totalMinutes, pauseMinutes } = result.schedule;
+    const arrival = severalDays ? null : passageTime(timing.start, totalMinutes);
+    const departure = start ? passageTime(start, 0) : null;
+    schedule = [
+      p(`Durée estimée ${formatDuration(totalMinutes)}${pauseMinutes > 0 ? `, dont ${formatDuration(pauseMinutes)} de pauses` : ""}.`),
+      departure ? p(`Départ prévu à ${departure.clock}.`) : "",
+      arrival ? p(`Arrivée estimée vers ${arrival.clock}${arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}.`) : "",
+      list(scheduleCautions(gpx, stats, rating.activity, severalDays)),
+      p(fr.schedule.caution, "note"),
+      p(`${fr.schedule.method} Vitesses utilisées : ${timing.pace.flatKmH} km/h à plat, ${timing.pace.ascentMH} m/h en montée, ${timing.pace.descentMH} m/h en descente (départ de la règle : ${DEFAULT_PACE.flatKmH}, ${DEFAULT_PACE.ascentMH} et ${DEFAULT_PACE.descentMH}).`, "small"),
+    ].join("");
+  } else {
+    schedule = p(result.status === "no-elevation" ? fr.schedule.noElevation : fr.sheet.invalidTiming, "warn");
+  }
+
+  const stops = section(
+    "Points de passage",
+    table(
+      ["Point", "Kilomètre", "Altitude", "Passage estimé"],
+      rows.map((row) => [row.name, (row.distanceM / 1000).toFixed(1).replace(".", ","), row.ele === null ? "absente" : formatElevation(row.ele), row.minutes === null ? "non estimé" : clock(row.minutes)]),
+    ),
+  );
+
+  const turn = rows.slice(1).find((row) => row.key === planB.checkpoint) ?? null;
+  const { status } = checkTurnaround(planB.limit, start, turn?.minutes ?? null);
+  const fallback = section(
+    "Plan B",
+    turn ? p(`Point de demi-tour : ${turn.name}.`) : p("Aucun point de demi-tour choisi."),
+    planB.limit ? p(`Heure limite à ce point : ${planB.limit.replace(":", " h ")}.`) : "",
+    status === "late" ? p(fr.turnaround.late, "warn") : status === "before-start" ? p(fr.turnaround.beforeStart, "warn") : "",
+    planB.note.trim() ? p(planB.note.trim(), "note") : "",
+  );
+
+  const compared = variant
+    ? section(
+        "Variante",
+        p(variant.name),
+        table(["", "Principale", "Variante"], compareRoutes(gpx, variant, { ...timing, start }).map((row) => [row.label, row.main, row.variant])),
+        list(variant.warnings.map((warning) => fr.gpxWarnings[warning.code])),
+        p(fr.sheet.variantNotIncluded, "small"),
+      )
+    : "";
+
+  const shown = describeRating(rating);
+  return [
+    "<!doctype html>",
+    '<html lang="fr"><head><meta charset="utf-8">',
+    "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">",
+    '<meta name="viewport" content="width=device-width, initial-scale=1">',
+    `<title>${esc(input.title)} · fiche AlpiSafe</title><style>${STYLE}</style></head><body>`,
+    `<p class="small">AlpiSafe · fiche de préparation faite le ${esc(describeDate(input.madeOn, input.madeOn)?.label ?? input.madeOn)}</p>`,
+    `<h1>${esc(input.title)}</h1>`,
+    input.demo ? p(fr.demoNotice, "warn") : "",
+    p(fr.sheet.unchecked, "warn"),
+    outing,
+    route,
+    section("Horaire estimé", schedule),
+    stops,
+    fallback,
+    compared,
+    section("Cotation", p(shown.title), p(shown.note, "small")),
+    p(fr.sheet.footer, "small"),
+    "</body></html>",
+  ].join("\n");
+}

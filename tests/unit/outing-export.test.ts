@@ -1,0 +1,116 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parseGpx } from "@/domain/gpx/parse";
+import { checkpointsFromFile } from "@/domain/outing/checkpoints";
+import { EMPTY_DETAILS } from "@/domain/outing/details";
+import { buildGpx, fileSlug } from "@/domain/outing/export-gpx";
+import { EMPTY_RATING } from "@/domain/outing/rating";
+import { DEFAULT_TIMING } from "@/domain/outing/schedule";
+import { buildSheet, type SheetInput } from "@/domain/outing/sheet";
+import { EMPTY_PLAN_B } from "@/domain/outing/turnaround";
+import { buildProfile } from "@/domain/track/profile";
+
+const fixture = (name: string) => parseGpx(readFileSync(`tests/fixtures/${name}`, "utf8"));
+const climb = fixture("montee-fictive.gpx");
+const samples = buildProfile(climb.segments);
+const fromFile = checkpointsFromFile(samples, climb.waypoints).checkpoints;
+const added = { id: "ajout-1", index: 3, name: "Lac <fictif> & \"vue\"", origin: "ajout" as const };
+
+describe("export GPX", () => {
+  it("se relit avec la même trace, les repères du fichier et les points ajoutés", () => {
+    const read = parseGpx(buildGpx({ name: "Boucle <fictive> & co", gpx: climb, checkpoints: [...fromFile, added] }));
+    expect(read.name).toBe("Boucle <fictive> & co");
+    expect(read.segments.map((s) => [s.source, s.points])).toEqual(climb.segments.map((s) => [s.source, s.points]));
+    // Les repères du fichier, même lointains, une seule fois chacun, puis le point ajouté.
+    expect(read.waypoints.map((w) => w.name)).toEqual(["Col fictif", "Repère lointain", added.name]);
+    expect(read.waypoints[2]).toMatchObject({ lat: samples[3].lat, lon: samples[3].lon, ele: samples[3].ele });
+  });
+  it("garde les coupures, et laisse en route les lignes droites", () => {
+    for (const name of ["deux-segments-fictif.gpx", "ligne-fictive.gpx", "sans-altitude-fictif.gpx"]) {
+      const gpx = fixture(name);
+      const read = parseGpx(buildGpx({ name: "x", gpx, checkpoints: [] }));
+      expect(read.segments.map((s) => ({ source: s.source, points: s.points })), name).toEqual(gpx.segments.map((s) => ({ source: s.source, points: s.points })));
+    }
+    const route = parseGpx('<gpx><rte><rtept lat="45" lon="6"/><rtept lat="45.1" lon="6.1"/></rte></gpx>');
+    const text = buildGpx({ name: "r", gpx: route, checkpoints: [] });
+    expect(text).toContain("<rte>");
+    expect(text).not.toContain("<trk>");
+    expect(text).toContain("pas un chemin vérifié");
+  });
+  it("écarte les caractères que XML refuse et n'invente ni altitude ni heure", () => {
+    const text = buildGpx({ name: "a\u0001b", gpx: fixture("sans-altitude-fictif.gpx"), checkpoints: [] });
+    expect(text).toContain("<name>ab</name>");
+    expect(text).not.toContain("<ele>");
+    expect(text).not.toContain("<time>");
+  });
+  it("donne un nom de fichier simple", () => {
+    expect(fileSlug("  Pointe d’Été / n°2 : l'été !  ")).toBe("pointe-d-ete-n-2-l-ete");
+    expect(fileSlug("***")).toBe("sortie");
+    expect(fileSlug("a".repeat(90))).toHaveLength(60);
+  });
+});
+
+const input: SheetInput = {
+  title: "Montée fictive",
+  demo: false,
+  madeOn: "2026-11-30",
+  gpx: climb,
+  checkpoints: fromFile,
+  timing: { ...DEFAULT_TIMING, start: "07:00" },
+  planB: { checkpoint: fromFile[0].id, limit: "08:00", note: "Retour <b>par</b> le même chemin" },
+  rating: EMPTY_RATING,
+  details: { date: "2026-12-05", days: "", participants: ["Sam Fictif", "Alix Fictif"] },
+  variant: null,
+  includeNames: false,
+};
+/** Le texte tel qu'il se lit, sans les balises. */
+const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+describe("fiche de préparation", () => {
+  it("rassemble la sortie en disant ce qui est calculé, estimé et saisi", () => {
+    const text = read(buildSheet(input));
+    expect(text).toContain("Montée fictive");
+    expect(text).toContain("samedi 5 décembre 2026");
+    expect(text).toContain("Calculé depuis le fichier");
+    expect(text).toContain("Durée estimée 3 h");
+    expect(text).toContain("Arrivée estimée vers 10 h 00");
+    expect(text).toContain("Col fictif");
+    expect(text).toContain("vers 9 h 15");
+    expect(text).toContain("L’horaire estimé atteint ou dépasse ta limite");
+    expect(text).toContain("Non coté");
+    expect(text).toContain("Estimation, pas une promesse");
+    expect(text).toContain("AlpiSafe n’a vérifié ni la météo, ni le bulletin d’avalanche");
+    expect(text).not.toMatch(/\bsûr\b|sans danger|feu vert/i);
+  });
+  it("est un fichier autonome, sans script, où la saisie reste du texte", () => {
+    const html = buildSheet({ ...input, title: "<script>alert(1)</script>" });
+    expect(html.startsWith("<!doctype html>")).toBe(true);
+    expect(html).toContain("default-src 'none'");
+    expect(html).not.toContain("<script>");
+    expect(html).not.toMatch(/<b>par<\/b>|src=|href=/);
+    expect(html).toContain("&lt;script&gt;");
+  });
+  it("ne reprend les prénoms que sur demande", () => {
+    expect(buildSheet(input)).not.toContain("Sam Fictif");
+    expect(read(buildSheet(input))).toContain("2 personnes (prénoms non repris)");
+    expect(read(buildSheet({ ...input, includeNames: true }))).toContain("Sam Fictif, Alix Fictif");
+  });
+  it("sur plusieurs jours, ne donne aucune heure de passage", () => {
+    const text = read(buildSheet({ ...input, details: { ...EMPTY_DETAILS, days: "2" } }));
+    expect(text).toContain("pas d’heures de passage");
+    expect(text).not.toContain("vers 9 h 15");
+    expect(text).not.toContain("Arrivée estimée");
+    expect(text).not.toContain("atteint ou dépasse ta limite");
+  });
+  it("sans altitude ou avec une saisie fausse, dit pourquoi il n'y a pas d'horaire", () => {
+    const flat = fixture("sans-altitude-fictif.gpx");
+    expect(read(buildSheet({ ...input, gpx: flat, checkpoints: [], planB: EMPTY_PLAN_B }))).toContain("Pas d’horaire estimé : ce fichier n’a pas d’altitude");
+    expect(read(buildSheet({ ...input, timing: { ...input.timing, pause: "-3" } }))).toContain("Horaire non calculé : une saisie est hors bornes");
+  });
+  it("signale la trace fictive et compare la variante", () => {
+    const text = read(buildSheet({ ...input, demo: true, variant: fixture("ligne-fictive.gpx") }));
+    expect(text).toContain("Trace fictive de démonstration");
+    expect(text).toContain("Variante");
+    expect(text).toContain("Principale");
+  });
+});

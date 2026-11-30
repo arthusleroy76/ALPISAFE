@@ -1,6 +1,7 @@
 "use client";
 
 import type { ParsedGpx } from "@/domain/gpx/types";
+import { scheduleCautions } from "@/domain/outing/cautions";
 import type { ActivityId } from "@/domain/outing/rating";
 import { DEFAULT_TIMING, formatDuration, PACE_LIMITS, parseAmount, passageTime, PAUSE_LIMITS, type Estimate, type Pace, type Timing } from "@/domain/outing/schedule";
 import type { TrackStats } from "@/domain/track/stats";
@@ -37,13 +38,7 @@ export function ScheduleSection({ gpx, stats, timing, estimate, activity, severa
   onChange: (timing: Timing) => void;
 }) {
   const arrival = estimate.status === "ok" && !severalDays ? passageTime(timing.start, estimate.schedule.totalMinutes) : null;
-  const cautions = [
-    activity && activity !== "randonnee" && fr.schedule.otherActivity[activity],
-    severalDays && fr.schedule.severalDays,
-    stats.elevation === "partial" && "Altitude incomplète : la durée est probablement sous-estimée.",
-    stats.segmentCount > 1 && "La coupure de la trace n’est pas comptée : ajoute le temps pour la franchir.",
-    gpx.segments.some((s) => s.source === "route") && "Route en lignes droites : la distance et la durée réelles sont probablement plus grandes.",
-  ].filter((text): text is string => !!text);
+  const cautions = scheduleCautions(gpx, stats, activity, severalDays);
 
   if (estimate.status === "no-elevation") return <p className="notice notice-warn">{fr.schedule.noElevation}</p>;
   return (

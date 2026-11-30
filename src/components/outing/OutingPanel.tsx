@@ -8,6 +8,7 @@ import { estimate } from "@/domain/outing/schedule";
 import { fr } from "@/i18n/fr";
 import { CheckpointsSection } from "./CheckpointsSection";
 import { DetailsSection } from "./DetailsSection";
+import { ExportSection } from "./ExportSection";
 import { RatingSection } from "./RatingSection";
 import { SavedOutings } from "./SavedOutings";
 import { SaveSection } from "./SaveSection";
@@ -88,6 +89,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
       <TurnaroundSection rows={rows} start={clockStart} planB={outing.planB} onChange={(planB) => outing.update({ planB })} />
       <VariantSection main={track.gpx} variant={outing.variant} error={outing.variantError} timing={timing} onFile={onVariant} onRemove={() => outing.update({ variant: null, variantError: null })} />
       <RatingSection rating={rating} onChange={(next) => outing.update({ rating: next })} />
+      <ExportSection track={track} outing={outing} />
       <SaveSection title={outing.title} savedId={outing.savedId} onTitle={(title) => outing.update({ title })} build={() => toSave(track, outing)} onSaved={(savedId) => outing.update({ savedId })} />
       {saved}
     </div>
