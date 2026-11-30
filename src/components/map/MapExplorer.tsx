@@ -164,7 +164,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
       const variant = saved.variant ? { ...saved.variant, gpx: parseGpx(saved.variant.text) } : null;
       showTrack(next, "sortie", () =>
         outing.restore({
-          title: saved.title, savedId: saved.id, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, variant,
+          title: saved.title, savedId: saved.id, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, variant,
           checkpoints: saved.checkpoints.filter((c) => c.index < next.samples.length),
         }),
       );

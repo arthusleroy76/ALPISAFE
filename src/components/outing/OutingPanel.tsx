@@ -2,10 +2,12 @@
 
 import type { LoadedTrack } from "@/components/map/GpxPanel";
 import { addCheckpoint, roadbook } from "@/domain/outing/checkpoints";
+import { parseDays } from "@/domain/outing/details";
 import { SAVED_VERSION, type SavedOuting } from "@/domain/outing/saved";
 import { estimate } from "@/domain/outing/schedule";
 import { fr } from "@/i18n/fr";
 import { CheckpointsSection } from "./CheckpointsSection";
+import { DetailsSection } from "./DetailsSection";
 import { RatingSection } from "./RatingSection";
 import { SavedOutings } from "./SavedOutings";
 import { SaveSection } from "./SaveSection";
@@ -31,6 +33,7 @@ function toSave(track: LoadedTrack, outing: Outing): SavedOuting {
     tooFar: outing.tooFar,
     planB: outing.planB,
     rating: outing.rating,
+    details: outing.details,
   };
 }
 
@@ -62,18 +65,29 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
   const { timing, checkpoints } = outing;
   const result = estimate(track.gpx.segments, timing);
   const rows = roadbook(track.gpx.segments, checkpoints, result.status === "ok" ? result.schedule : null);
+  const { rating } = outing;
+  // Sur plusieurs jours, on ignore où la personne s'arrête : aucune heure de passage, seulement des durées cumulées.
+  const severalDays = parseDays(outing.details.days) !== 1;
+  const clockStart = severalDays ? "" : timing.start;
   return (
     <div className="stack outing">
       {track.demo && <p className="notice notice-warn">{fr.demoNotice}</p>}
-      <ScheduleSection gpx={track.gpx} stats={track.stats} timing={timing} estimate={result} onChange={(next) => outing.update({ timing: next })} />
+      <DetailsSection
+        details={outing.details} activity={rating.activity} onChange={(details) => outing.update({ details })}
+        onActivity={(activity) => outing.update((now) => ({ rating: { ...now.rating, activity } }))}
+      />
+      <ScheduleSection
+        gpx={track.gpx} stats={track.stats} timing={timing} estimate={result} activity={rating.activity} severalDays={severalDays}
+        onChange={(next) => outing.update({ timing: next })}
+      />
       <CheckpointsSection
-        samples={track.samples} rows={rows} tooFar={outing.tooFar} start={timing.start} cursor={cursor} onCursor={onCursor}
+        samples={track.samples} rows={rows} tooFar={outing.tooFar} start={clockStart} cursor={cursor} onCursor={onCursor}
         onAdd={(index, name) => outing.update((now) => ({ checkpoints: addCheckpoint(now.checkpoints, track.samples, index, name) }))}
         onRemove={(id) => outing.update((now) => ({ checkpoints: now.checkpoints.filter((c) => c.id !== id) }))}
       />
-      <TurnaroundSection rows={rows} start={timing.start} planB={outing.planB} onChange={(planB) => outing.update({ planB })} />
+      <TurnaroundSection rows={rows} start={clockStart} planB={outing.planB} onChange={(planB) => outing.update({ planB })} />
       <VariantSection main={track.gpx} variant={outing.variant} error={outing.variantError} timing={timing} onFile={onVariant} onRemove={() => outing.update({ variant: null, variantError: null })} />
-      <RatingSection rating={outing.rating} onChange={(rating) => outing.update({ rating })} />
+      <RatingSection rating={rating} onChange={(next) => outing.update({ rating: next })} />
       <SaveSection title={outing.title} savedId={outing.savedId} onTitle={(title) => outing.update({ title })} build={() => toSave(track, outing)} onSaved={(savedId) => outing.update({ savedId })} />
       {saved}
     </div>

@@ -18,7 +18,7 @@ npm run e2e     # parcours Playwright (npx playwright install chromium la premi�
 
 ## Ce qui fonctionne (30/11/2026)
 - `/fr/carte` : Topo Alpes ou Plan IGN (repli annoncé hors France ou en panne), 2D/3D sur modèle de terrain réel, couches, recherche de lieux (IGN en France, OpenStreetMap par Photon dans l'arc alpin, envoi au lancement seulement), massifs, import GPX local, distance et dénivelé, profil relié à la carte (souris, doigt, clavier), thèmes clair et sombre. La carte fait la page ; le panneau (à gauche, en bas sur téléphone) est posé dessus.
-- Onglet « Sortie » : horaire estimé (méthode affichée, vitesses réglables), points de passage et étapes, variante comparée, heure de demi-tour et plan B, cotation saisie par la personne, sortie enregistrée sur l'appareil à la demande.
+- Onglet « Sortie » : activité, date, nombre de jours et participants ; horaire estimé (méthode affichée, vitesses réglables), points de passage et étapes, variante comparée, heure de demi-tour et plan B, cotation saisie par la personne, sortie enregistrée sur l'appareil à la demande.
 - `/fr` : accueil de nuit sur fond noir. Chaîne des Écrins en 3D (Three.js, chargé là seulement), fil rouge lumineux dont le point avance avec la molette d'une étape à l'autre, relief que l'on tourne et éclaire à la souris, titres animés. Replis sans JavaScript, sans WebGL et « réduire les animations ».
 - `/fr/sources`, `/fr/securite`, `/fr/design` (directions visuelles, non indexée).
 

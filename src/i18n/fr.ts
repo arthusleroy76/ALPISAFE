@@ -1,6 +1,7 @@
 import type { GpxErrorCode } from "@/domain/gpx/parse";
 import type { GpxWarningCode } from "@/domain/gpx/types";
 import type { FallbackReason } from "@/domain/map/basemap";
+import type { ActivityId } from "@/domain/outing/rating";
 import type { QueryProblem, SearchSource } from "@/domain/search/places";
 
 /** Textes de l'interface. Ton « partenaire de cordée » : voir `docs/tone-of-voice.md`. */
@@ -24,7 +25,18 @@ export const fr = {
   schedule: {
     noElevation: "Pas d’horaire estimé : ce fichier n’a pas d’altitude. La distance seule donnerait une durée trompeuse.",
     caution: "Estimation, pas une promesse : elle ne compte ni la technique, ni la neige, ni l’altitude, ni la fatigue, ni la taille du groupe. Garde de la marge.",
+    otherActivity: {
+      alpinisme: "Cet horaire suit une règle de randonnée : elle ne vaut pas pour l’alpinisme. Règle les vitesses sur les temps de ta source.",
+      ski: "Cet horaire suit une règle de randonnée : elle ne vaut pas pour le ski de randonnée. Règle les vitesses sur ton rythme à la montée et à la descente.",
+      escalade: "Cet horaire suit une règle de randonnée : elle ne vaut pas pour l’escalade, les longueurs n’y sont pas comptées.",
+      "via-ferrata": "Cet horaire suit une règle de randonnée : elle ne vaut pas pour la via ferrata. Reprends les temps de ta source.",
+    } satisfies Record<Exclude<ActivityId, "randonnee">, string>,
+    severalDays: "Sur plusieurs jours, pas d’heures de passage : AlpiSafe ne sait pas où tu t’arrêtes. Les durées s’additionnent sur toute la trace.",
     method: "Règle de randonnée tirée de la norme DIN 33466, reprise par les clubs alpins : on calcule le temps à plat et le temps vertical (montée et descente additionnées), puis on prend le plus long des deux et la moitié de l’autre. Les pauses s’ajoutent, réparties au prorata de la marche. En ski, en alpinisme ou sur la neige, ajuste les vitesses à ton rythme.",
+  },
+  details: {
+    pastDate: "Cette date est passée : vérifie-la.",
+    party: "Un prénom suffit. La liste reste dans ce navigateur, avec la sortie si tu l’enregistres. Le groupe ne change pas l’horaire estimé.",
   },
   turnaround: {
     late: "L’horaire estimé atteint ou dépasse ta limite à ce point : pars plus tôt, raccourcis, ou prévois de faire demi-tour avant.",

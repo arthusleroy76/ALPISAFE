@@ -16,11 +16,18 @@ const outing: SavedOuting = {
   tooFar: 1,
   planB: { ...EMPTY_PLAN_B, note: "Repli" },
   rating: { activity: "randonnee", grade: "T3", source: "Topo fictif" },
+  details: { date: "2026-12-05", days: "2", participants: ["Sam"] },
 };
 
 describe("sortie enregistrée", () => {
   it("se relit à l'identique après un aller-retour", () => {
     expect(readSavedOuting(JSON.parse(JSON.stringify(outing)))).toEqual(outing);
+  });
+
+  it("ouvre une sortie enregistrée avant l'ajout de la date et des participants", () => {
+    const { details, ...older } = outing;
+    expect(details.days).toBe("2");
+    expect(readSavedOuting(older)?.details).toEqual({ date: "", days: "", participants: [] });
   });
 
   it("refuse ce qui n'est pas une sortie connue", () => {

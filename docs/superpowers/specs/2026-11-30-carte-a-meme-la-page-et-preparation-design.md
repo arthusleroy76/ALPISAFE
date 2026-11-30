@@ -30,5 +30,11 @@ Ordre : A, puis B, C, D, E. F ensuite.
 - Cotation : saisie par la personne depuis sa source ; « non coté » ne vaut jamais « facile ». Aucun code couleur sans sa validation.
 - Rien n'est envoyé à un serveur. Une trace n'est gardée sur l'appareil que si la personne le demande, et elle peut la supprimer.
 
+## Ta sortie (lot ajouté le 30/11, après la recherche)
+Activité, date, nombre de jours (1 à 30) et prénoms des participants, en tête de l'onglet, gardés avec la sortie enregistrée (les sorties plus anciennes s'ouvrent sans ces champs). L'activité reste stockée avec la cotation.
+- Hors randonnée : l'horaire prévient que la règle ne vaut pas pour l'activité.
+- Plus d'un jour (ou saisie hors bornes) : aucune heure de passage ni d'arrivée, faute de connaître les arrêts ; durées cumulées seulement.
+- Date passée : signalée. Les participants ne changent pas l'horaire.
+
 ## Méthode d'horaire (lot B)
 Règle courante de randonnée (DIN 33466) : temps à plat à 4 km/h ; temps vertical à 300 m/h en montée et 500 m/h en descente ; durée = le plus grand des deux + la moitié du plus petit. Les trois vitesses sont réglables. Pauses ajoutées à part. Elle ne compte ni la technique, ni la neige, ni l'altitude, ni la taille du groupe.

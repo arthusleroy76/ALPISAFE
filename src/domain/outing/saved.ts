@@ -1,4 +1,5 @@
 import { CHECKPOINT_NAME_MAX, type Checkpoint } from "./checkpoints";
+import { readDetails, type Details } from "./details";
 import { ACTIVITIES, EMPTY_RATING, GRADE_MAX, SOURCE_MAX, type Rating } from "./rating";
 import { DEFAULT_TIMING, type Timing } from "./schedule";
 import { EMPTY_PLAN_B, PLAN_B_NOTE_MAX, type PlanB } from "./turnaround";
@@ -19,6 +20,7 @@ export type SavedOuting = {
   tooFar: number;
   planB: PlanB;
   rating: Rating;
+  details: Details;
 };
 
 type Node = Record<string, unknown>;
@@ -63,5 +65,7 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     rating: data.rating
       ? { activity: ACTIVITIES.find((a) => a.id === rating.activity)?.id ?? "", grade: text(rating.grade, GRADE_MAX), source: text(rating.source, SOURCE_MAX) }
       : EMPTY_RATING,
+    // Absents des sorties enregistrées avant leur ajout : la sortie s'ouvre quand même.
+    details: readDetails(data.details),
   };
 }

@@ -1,11 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { describeDate } from "@/domain/outing/details";
+import { ACTIVITIES } from "@/domain/outing/rating";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { fr } from "@/i18n/fr";
 import { deleteOuting, useSavedOutings } from "@/lib/outing-store";
 
 const when = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+
+/** « samedi 6 juillet 2030 · Ski de randonnée » : seulement ce qui a été saisi. */
+const planned = ({ details, rating }: SavedOuting) =>
+  [describeDate(details.date, "")?.label, ACTIVITIES.find((a) => a.id === rating.activity)?.label].filter(Boolean).join(" · ");
 
 export function SavedOutings({ onOpen, onDeleted }: { onOpen: (outing: SavedOuting) => void; onDeleted: (id: string) => void }) {
   const { status, outings } = useSavedOutings();
@@ -33,6 +39,7 @@ export function SavedOutings({ onOpen, onDeleted }: { onOpen: (outing: SavedOuti
           {outings.map((outing) => (
             <li key={outing.id}>
               <p><strong>{outing.title}</strong></p>
+              {planned(outing) && <p className="hint">{planned(outing)}</p>}
               <p className="hint">Enregistrée le {when.format(new Date(outing.savedAt))}{outing.main.demo ? " · trace fictive" : ""}</p>
               <div className="row">
                 <button type="button" className="button" onClick={() => onOpen(outing)} aria-label={`Ouvrir ${outing.title}`}>Ouvrir</button>

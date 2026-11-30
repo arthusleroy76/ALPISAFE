@@ -116,6 +116,8 @@
 .comparison td { font-family: var(--as-font-data); font-weight: 600; }
 .comparison thead th { font-size: .76rem; color: var(--as-ink-muted); }
 
+.party { list-style: none; padding: 0; }
+.party li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; border-top: 1px solid var(--as-line); overflow-wrap: anywhere; }
 .saved { list-style: none; padding: 0; }
 .saved li { padding-block: .7rem; border-top: 1px solid var(--as-line); }
 .saved .row { margin-top: .4rem; }

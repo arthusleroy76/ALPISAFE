@@ -236,3 +236,58 @@ test("la page ne se décale jamais, même tout en bas de l'onglet Sortie", async
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
   expect(await shift(page)).toEqual({ explorer: 0, extra: 0, window: 0 });
 });
+
+test("ta sortie : activité, date, jours et participants, gardés avec elle", async ({ page }) => {
+  await openOuting(page);
+  const details = page.getByRole("region", { name: "Ta sortie" });
+  await details.getByLabel("Date de départ").fill("2030-07-06");
+  await expect(details.getByText("samedi 6 juillet 2030")).toBeVisible();
+  await details.getByLabel("Date de départ").fill("2020-07-06");
+  await expect(details.getByText("Cette date est passée", { exact: false })).toBeVisible();
+  await details.getByLabel("Date de départ").fill("2030-07-06");
+
+  // La règle d'horaire est celle de la randonnée : les autres activités sont prévenues.
+  await expect(page.getByText("ne vaut pas pour", { exact: false })).toHaveCount(0);
+  await details.getByLabel("Activité").selectOption("ski");
+  await expect(page.getByText("elle ne vaut pas pour le ski de randonnée", { exact: false })).toBeVisible();
+  await expect(page.getByTestId("rating")).toContainText("Non coté");
+
+  const name = details.getByLabel("Ajouter une personne");
+  await name.fill("Sam Fictif");
+  await name.press("Enter");
+  await name.fill("Alix Fictif");
+  await details.getByRole("button", { name: "Ajouter", exact: true }).click();
+  const party = details.getByRole("list", { name: "Participants" }).getByRole("listitem");
+  await expect(party).toHaveCount(2);
+  await details.getByRole("button", { name: "Retirer Alix Fictif" }).click();
+  await expect(party).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
+  // « Aucune sortie enregistrée sur cet appareil » contient presque la même phrase : on attend la confirmation.
+  await expect(page.getByRole("status").filter({ hasText: "Pense à enregistrer de nouveau" })).toBeVisible();
+  await page.reload();
+  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await expect(page.getByRole("list", { name: "Sorties enregistrées" })).toContainText("6 juillet 2030 · Ski de randonnée");
+  await page.getByRole("button", { name: /^Ouvrir/ }).click();
+  await expect(details.getByLabel("Date de départ")).toHaveValue("2030-07-06");
+  await expect(details.getByLabel("Activité")).toHaveValue("ski");
+  await expect(party).toHaveText([/Sam Fictif/]);
+});
+
+test("sur plusieurs jours, aucune heure de passage n'est donnée", async ({ page }) => {
+  await openOuting(page);
+  await page.getByLabel("Heure de départ").fill("07:00");
+  await expect(page.getByTestId("schedule-arrival")).toBeVisible();
+  const days = page.getByLabel("Nombre de jours");
+  await days.fill("2");
+  await expect(page.getByTestId("schedule-arrival")).toHaveCount(0);
+  await expect(page.getByTestId("schedule-duration")).toHaveText("3 h");
+  await expect(page.getByText("pas d’heures de passage : AlpiSafe ne sait pas où tu t’arrêtes", { exact: false })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Points de passage" })).not.toContainText("vers ");
+  await days.fill("0");
+  await expect(page.getByText("Un nombre entier de 1 à 30", { exact: false })).toBeVisible();
+  await days.fill("1");
+  await expect(page.getByTestId("schedule-arrival")).toContainText("10 h 00");
+});
+

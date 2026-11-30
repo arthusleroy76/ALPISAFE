@@ -1,6 +1,6 @@
 "use client";
 
-import { ACTIVITIES, describeRating, GRADE_MAX, SOURCE_MAX, type ActivityId, type Rating } from "@/domain/outing/rating";
+import { describeRating, GRADE_MAX, SOURCE_MAX, type Rating } from "@/domain/outing/rating";
 
 export function RatingSection({ rating, onChange }: { rating: Rating; onChange: (rating: Rating) => void }) {
   const shown = describeRating(rating);
@@ -11,22 +11,11 @@ export function RatingSection({ rating, onChange }: { rating: Rating; onChange: 
         <p><strong>{shown.title}</strong></p>
         <p className="hint">{shown.note}</p>
       </div>
-      <div className="fields">
-        <div className="field">
-          <label>
-            <span>Activité</span>
-            <select value={rating.activity} onChange={(event) => onChange({ ...rating, activity: event.target.value as ActivityId | "" })}>
-              <option value="">Non précisée</option>
-              {ACTIVITIES.map((activity) => <option key={activity.id} value={activity.id}>{activity.label}</option>)}
-            </select>
-          </label>
-        </div>
-        <div className="field">
-          <label>
-            <span>Cotation de ta source</span>
-            <input type="text" value={rating.grade} maxLength={GRADE_MAX} autoComplete="off" onChange={(event) => onChange({ ...rating, grade: event.target.value })} />
-          </label>
-        </div>
+      <div className="field">
+        <label>
+          <span>Cotation de ta source</span>
+          <input type="text" value={rating.grade} maxLength={GRADE_MAX} autoComplete="off" onChange={(event) => onChange({ ...rating, grade: event.target.value })} />
+        </label>
       </div>
       <div className="field">
         <label>
