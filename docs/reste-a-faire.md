@@ -2,12 +2,12 @@
 
 Source : « ALPISAFE, prompt maître », copie locale hors dépôt : `../ALPISAFE-prompt-maitre.md` (le lire en entier). Les numéros § y renvoient. Demande de la personne, 30/11 : « continue dans l'ordre alors ».
 
-Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO technique, CI). Sprint 2 en partie : horaire, points de passage, variante comparée, plan B noté, cotation saisie, sortie gardée sur l'appareil.
+Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO technique, CI). Sprint 2 en partie : recherche de lieux, activité, date, jours et participants, horaire, points de passage, variante comparée, plan B noté, cotation saisie, export GPX et fiche en fichier, sortie gardée sur l'appareil.
 
 ## 1. Finir le sprint 2 (carte et préparation)
-1. Recherche de lieux (§4). Source à vérifier dans sa documentation (géocodage de la Géoplateforme IGN : France seulement ; hors France à trouver). Dire ce qui n'est pas couvert ; une recherche envoie le texte au fournisseur : l'annoncer.
-2. Sortie (§5) : activité, date, participants, nombre de jours.
-3. Export GPX (parcours et points de passage), partage de la fiche en fichier.
+1. **Fait (30/11)** : recherche de lieux, IGN et Photon. Reste avant ouverture publique : décider d'une instance Photon à soi.
+2. **Fait (30/11)** : activité, date, participants, nombre de jours. Reste : étapes par jour.
+3. **Fait (30/11)** : export GPX et fiche en fichier.
 4. Tracé à la main avec points de passage, annoncé comme lignes droites.
 5. Choix explicite du plan principal et du plan B (échanger les deux traces).
 6. Cotations par activité : référentiel publié, source, date, courte explication (vérifier chaque échelle, ne rien inventer). **Codes couleur : proposer deux ou trois options avec exemples (texte et formes, pas la couleur seule) et attendre la validation.**

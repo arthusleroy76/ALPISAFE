@@ -1,8 +1,10 @@
-# Note de reprise (30 novembre 2026, fin d’après-midi)
+# Note de reprise (30 novembre 2026, 17 h 45)
 
 À lire en premier par la session suivante, avec `docs/reste-a-faire.md`. Cahier des charges complet : « ALPISAFE, prompt maître », copie locale hors dépôt `../ALPISAFE-prompt-maitre.md`.
 
-30/11/2026, dernier message de la personne : « continue dans l’ordre alors », après la liste des manques par rapport au prompt maître. **Reprendre au point 1.1 de `reste-a-faire.md`** (recherche de lieux).
+30/11/2026 : « continue dans l’ordre alors », après la liste des manques par rapport au prompt maître. Points 1.1 à 1.3 faits (voir ci-dessous). **Reprendre au point 1.4 de `reste-a-faire.md`** (tracé à la main).
+
+**À faire d’abord : pousser.** Les commits depuis `a9a86bc` sont locaux : le contrôle de GitHub Desktop a été refusé le 30/11 vers 17 h 10. La personne peut cliquer « Fetch origin » puis « Push origin » ; sinon redemander l’accès. Vérifier avec `git status -sb`, puis lire la CI : aucun de ces commits n’y est encore passé.
 
 30/11/2026 (après-midi) : demande mot pour mot « continu la prepa de sorties, et le plan integre le direct a la page je veux pas un plan encadré ». Fait : carte à même la page et préparation de sortie (voir ci-dessous). Défilement doux de l’accueil **validé** (« Oui, parfait ») : ne pas le retoucher sans demande. Les retours sur l’aspect restent attendus : ne pas le changer sans demande.
 
@@ -31,21 +33,28 @@ Conception : `superpowers/specs/2026-11-30-carte-a-meme-la-page-et-preparation-d
 - Onglet « Sortie » : horaire estimé (DIN 33466, `schedule.ts`), points de passage (`checkpoints.ts`), plan B (`turnaround.ts`, des alertes seulement), variante (`compare.ts`, trait mixte), cotation saisie (`rating.ts`, sans couleur), sortie enregistrée en IndexedDB sur demande (`saved.ts`, `src/lib/outing-store.ts`). Interface : `src/components/outing`, état dans `useOuting`.
 - Textes de l’accueil et de la page Sécurité ajustés pour dire ce qui existe (le défilement n’a pas été touché).
 
+## Recherche, détails et export (faits le 30/11 en fin de journée)
+- Onglet « Lieux » (ex « Massifs ») : géocodage IGN pour les départements alpins français, Photon (OpenStreetMap, komoot) pour tout l’arc. Envoi au lancement seulement. Code : `src/domain/search`, `src/lib/place-search.ts`, `PlacesPanel`, `usePlaceSearch`. Conception : `superpowers/specs/2026-11-30-recherche-de-lieux-design.md`.
+- « Ta sortie » : activité (sortie de la section Cotation), date, nombre de jours, prénoms. Plus d’un jour : aucune heure de passage.
+- « Emporter la sortie » : GPX (trace, repères, points ajoutés) et fiche HTML autonome (`export-gpx.ts`, `sheet.ts`, `src/lib/files.ts`).
+
 ## État au passage de relais
-Vérifié le 30/11/2026 : `npm run check` (lint, types, 205 tests unitaires, build) et 74 parcours Playwright en local, aussi avec `CI=1`. Carte et onglet « Sortie » vus dans le navigateur intégré (ordinateur et format téléphone).
-Pas vérifié : appareils physiques, Safari (qui peut effacer les sorties enregistrées après une longue absence) et Firefox, Lighthouse. Résultat de la CI du dernier envoi : à lire sur le site.
-Pièges rencontrés : relancer l’aperçu après un `npm run build` (le serveur de dev ne suit plus les fichiers) ; sur la CI, `synthesizeScrollGesture` se réduit à un appui (balayage envoyé pas à pas) ; attendre que la caméra soit posée avant d’appuyer sur la carte dans un test ; un élément `sr-only` dans une zone qui défile exige `position: relative` sur elle.
+CI n°8 (`12e0042`) **verte**, vue le 30/11 à 17 h 10 (12 min 51 s).
+Vérifié le 30/11/2026 sur le dernier lot : `npm run check` (lint, types, 240 tests unitaires, build) et 82 parcours Playwright en local, aussi avec `CI=1`. Vus dans le navigateur intégré : recherche réelle IGN et Photon (ordinateur ; IGN aussi au format téléphone), « Ta sortie » (ordinateur et téléphone), export et fiche (format téléphone).
+Pas vérifié : appareils physiques, Safari (qui peut effacer les sorties enregistrées après une longue absence) et Firefox, partage natif sur un vrai appareil (simulé dans un parcours), impression de la fiche, Lighthouse.
+Pièges rencontrés : « Aucune sortie enregistrée sur cet appareil » contient la phrase de confirmation (attendre le rôle `status` avant de recharger) ; un marqueur MapLibre en `pointer-events: none` passe pour recouvert dans les tests ; relancer l’aperçu après un `npm run build` (le serveur de dev ne suit plus les fichiers) ; sur la CI, `synthesizeScrollGesture` se réduit à un appui (balayage envoyé pas à pas) ; attendre que la caméra soit posée avant d’appuyer sur la carte dans un test ; un élément `sr-only` dans une zone qui défile exige `position: relative` sur elle.
 
 ## En attente de la personne
+0. Recherche : nom d’onglet « Lieux » et forme du repère à valider. Photon public (usage raisonnable, sans garantie) gardé pour le prototype : héberger une instance avant l’ouverture publique ?
 1. « Le plan » : compris comme la carte de `/fr/carte`. À confirmer, ainsi que l’aspect du voile.
-2. Sortie enregistrée dans le navigateur seulement, sur demande : à confirmer. Ajouter un export en fichier ?
+2. Sortie enregistrée dans le navigateur seulement, sur demande : à confirmer (l’export GPX et la fiche existent maintenant).
 3. Codes couleur des cotations : aucun n’est appliqué, à proposer et à faire valider. Échelles par activité aussi.
 4. Retours encore ouverts sur l’accueil : trace sur le relief, intensité des animations, aspect du relief, éclat du fil, noir sur les autres pages.
 5. Direction visuelle réglée : **A, « Relevé »** (ne pas reposer la question).
 6. GitHub : dépôt privé `arthusleroy76/ALPISAFE`. Le terminal n’a pas d’identifiants : pousser avec GitHub Desktop (« Fetch origin » puis « Push origin », vérifier avec `git status -sb`). Jamais de force push, ni PR ni déploiement sans accord. Résultat de la CI : onglet Actions du site.
 
 ## Ensuite
-Ordre et détail : `reste-a-faire.md`. Dettes : analyse GPX dans un worker, altitude manquante complétée par le modèle (étiquetée), en-tête CSP, budget de performance, textes légaux, export des sorties en fichier.
+Ordre et détail : `reste-a-faire.md`. Dettes : analyse GPX dans un worker, altitude manquante complétée par le modèle (étiquetée), en-tête CSP (inclure `data.geopf.fr` et `photon.komoot.io`), budget de performance, textes légaux, découpage par jour d’une sortie de plusieurs jours.
 
 ## Environnement
 - Dépôt : `ALPISAFE/ALPISAFE`. Node 26.13.1 (`/usr/local/bin/node`, installé par la personne ; copie identique dans `~/.local/node`). `gh` : `~/.local/bin/gh`.
