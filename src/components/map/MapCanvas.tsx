@@ -4,6 +4,7 @@ import { addProtocol, AttributionControl, Map as MapLibreMap, ScaleControl, setW
 import "maplibre-gl/dist/maplibre-gl.css";
 import mlcontour from "maplibre-contour";
 import { useEffect, useEffectEvent, useRef } from "react";
+import { fitMargin, type Padding } from "@/domain/map/frame";
 import { DEFAULT_3D_PITCH, type Orientation } from "@/domain/map/view-mode";
 import type { Bounds } from "@/domain/track/stats";
 import { cursorData } from "@/map/gpx-data";
@@ -17,6 +18,8 @@ export type MapApi = {
   zoomBy: (delta: number) => void;
   fit: (bounds: Bounds) => void;
   flyTo: (center: [number, number], zoom: number) => void;
+  /** Marges recouvertes par l'en-tête et le panneau : le centre de la carte devient celui de la partie visible. */
+  pad: (padding: Padding) => void;
   reload: (sources: string[]) => void;
 };
 
@@ -152,8 +155,18 @@ export default function MapCanvas(props: Props) {
       // MapLibre supprime de lui-même l'animation quand « réduire les animations » est actif.
       ease: (camera) => instance.easeTo({ ...camera, duration: 700 }),
       zoomBy: (delta) => instance.easeTo({ zoom: instance.getZoom() + delta, duration: 250 }),
-      fit: (bounds) => instance.fitBounds(bounds, { padding: 56, maxZoom: 14, pitch: instance.getPitch(), bearing: instance.getBearing(), duration: 900 }),
+      // La marge de cadrage s'ajoute à ce que recouvrent déjà l'en-tête et le panneau.
+      fit: (bounds) => {
+        const { clientWidth: width, clientHeight: height } = instance.getContainer();
+        const covered = { top: 0, right: 0, bottom: 0, left: 0, ...instance.getPadding() };
+        instance.fitBounds(bounds, { padding: fitMargin({ width, height }, covered), maxZoom: 14, pitch: instance.getPitch(), bearing: instance.getBearing(), duration: 900 });
+      },
       flyTo: (center, zoom) => instance.flyTo({ center, zoom, speed: 1.4 }),
+      pad: (padding) => {
+        const now = instance.getPadding();
+        // Sans changement, on n'interrompt pas un déplacement en cours.
+        if ((["top", "right", "bottom", "left"] as const).some((side) => (now[side] ?? 0) !== padding[side])) instance.setPadding(padding);
+      },
       reload: (sources) => sources.forEach((id) => instance.getSource(id) && instance.refreshTiles(id)),
     });
 

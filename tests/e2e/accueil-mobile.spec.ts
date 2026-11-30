@@ -29,9 +29,30 @@ test("au doigt : le balayage vertical fait défiler, le balayage horizontal tour
   await expect.poll(() => turn(page)).not.toBe(0);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
+  // Relevé joint à l'échec : sur la machine de la CI, le défilement n'a pas lieu et il faut en voir la raison.
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { gestes: seen });
+    for (const type of ["touchstart", "touchmove", "touchend", "touchcancel", "pointercancel", "scroll"]) {
+      window.addEventListener(type, (event) => seen.push(`${type}${event.defaultPrevented ? " (bloqué)" : ""}`), { passive: true });
+    }
+  });
+  const report = () =>
+    page.evaluate(() => {
+      const seen = (window as unknown as { gestes: string[] }).gestes;
+      const hit = document.elementFromPoint(200, 520);
+      return {
+        y: window.scrollY,
+        aDefiler: document.documentElement.scrollHeight - window.innerHeight,
+        cible: `${hit?.tagName} ${hit?.getAttribute("class")}`,
+        gestes: Object.entries(seen.reduce<Record<string, number>>((count, type) => ({ ...count, [type]: (count[type] ?? 0) + 1 }), {})),
+      };
+    });
+
   // Sous Linux sans carte graphique, un balayage de synthèse peut ne défiler qu'en partie : on le répète.
   await expect(async () => {
     await swipe({ x: 200, y: 520, yDistance: -320 });
-    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(150);
+    const state = await report();
+    expect(state.y, JSON.stringify(state)).toBeGreaterThan(150);
   }).toPass({ timeout: 30_000 });
 });

@@ -2,7 +2,7 @@
 
 À lire en premier par la session suivante. Cahier des charges complet : « ALPISAFE, prompt maître » (fourni dans la première session ; les points utiles sont repris ici et dans `docs/`).
 
-30/11/2026 : trace réaliste sur le relief faite et committée, parcours de la CI corrigés. La session suivante **attend les retours de la personne** sur la trace et l’accueil avant de modifier quoi que ce soit.
+30/11/2026 : trace réaliste sur le relief faite et committée, parcours de la CI corrigés. Défilement doux **validé** par la personne (« Oui, parfait », 30/11) : ne pas le retoucher sans demande. La session suivante **attend les retours** sur la trace et le reste de l’accueil avant de modifier quoi que ce soit.
 
 ## Demandes de la personne (à respecter)
 - Parler français. Ton « partenaires de cordée » (`docs/tone-of-voice.md`).
@@ -29,7 +29,7 @@ Pas vérifié : appareils physiques (surtout téléphones modestes : halo et ant
 
 ## En attente de la personne
 1. GitHub : dépôt privé publié par la personne, `origin` = `https://github.com/arthusleroy76/ALPISAFE.git`. Le terminal n'a pas d'identifiants (`gh` non connecté) : pousser avec GitHub Desktop, déjà connecté (« Push origin »). Jamais de force push, ni PR ni déploiement sans accord. Résultat de la CI GitHub Actions : à lire sur le site (connexion requise).
-2. Retours : la trace sur le relief et le défilement (30/11), l’intensité des animations, l’aspect du relief, l’éclat du fil. Étendre le noir aux autres pages ?
+2. Retours : la trace sur le relief (30/11), l’intensité des animations, l’aspect du relief, l’éclat du fil. Étendre le noir aux autres pages ?
 3. Direction visuelle réglée : **A, « Relevé »**, choisie par la personne le 29/11/2026 (ne pas reposer la question). Restent à valider plus tard : palette détaillée, couleurs des cotations, icônes, logo.
 
 ## Ensuite (sprint 2)

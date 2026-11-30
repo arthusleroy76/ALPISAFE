@@ -5,13 +5,19 @@
 - 29/11/2026, demandé par la personne : **accueil 3D** avec chaîne de montagnes interactive et **fil rouge lumineux** qui suit le défilement.
 - 29/11/2026, second message de la personne : **accueil entièrement noir**, **3D soignée**, **lettres animées qui réagissent à la souris**, **point rouge qui avance avec la molette**, trait **lumineux et plus fin**. Réalisé ; réglages à confirmer (intensité des animations, aspect du relief, éclat du fil).
 - 29/11/2026, troisième message : « met les trace encire plus realiste sur le relief et fait en sorte que ca suive exactementn le relief ». Réalisé le 30/11 (fil collé au relief, trace calculée) ; à valider.
-- 30/11/2026 : « fait aussi en sorte que quand on descend ca soit pas desagreable a l'oeil, plus smooth ». Réalisé (caméra qui glisse, mouvement amorti) ; adouci encore le 30/11 à sa demande (« Encore plus doux ») ; à valider.
+- 30/11/2026 : « fait aussi en sorte que quand on descend ca soit pas desagreable a l'oeil, plus smooth ». Réalisé (caméra qui glisse, mouvement amorti) ; adouci encore le 30/11 à sa demande (« Encore plus doux ») et **validé** par la personne (« Oui, parfait »).
+- 30/11/2026 : « le plan integre le direct a la page je veux pas un plan encadré ». Réalisé (carte à même la page) ; à valider.
 
 ## Accueil de nuit
 - Toujours sombre, quel que soit le thème : `data-nuit` dans l'en-tête de `/fr` applique `nightPalette` (fond `#000`), sans bouton de thème. Les autres pages gardent clair et sombre.
 - Rouge `thread` réservé à l'accueil (`accueil.css` et la scène) : jamais sur la carte ni les données, où le rouge signale un danger. Mention « illustratif, pas un itinéraire » toujours visible.
 - Relief : roche presque noire, neige et arêtes à la lune, courbes de niveau claires, vallées fondues dans le noir, neige en suspension, étoiles, onde qui remonte les altitudes ; le point rouge éclaire les pentes, la souris révèle les courbes.
 - Mouvement : lettres soulevées, basculées et rougeoyantes près de la souris ; apparitions à la lecture ; cartes inclinées vers le pointeur ; boutons aimantés. Tout s'arrête avec « réduire les animations » (scène fixe, fil complet) ; sans JavaScript tout est visible.
+
+## Carte à même la page (`/fr/carte`)
+- La carte fait toute la fenêtre, en-tête compris : ni colonne, ni trait, ni ombre de bloc. L'en-tête et le panneau (à gauche ; en bas sur téléphone) sont posés dessus, sur un voile qui se fond dans la carte.
+- Densité du voile (`--veil` dans `globals.css`) : 72 % avec Topo Alpes, qui suit le thème ; 90 % avec le Plan IGN, toujours clair. Sur téléphone, 88 % et 94 %. Le dégradé se règle avec `--fade`.
+- Le cadrage vise la partie dégagée (`visiblePadding` dans `src/domain/map/frame.ts`). Les sources de la carte restent visibles.
 
 ## Directions comparées (A retenue)
 B et C restent visibles sur `/fr/design` pour mémoire.

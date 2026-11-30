@@ -1,0 +1,34 @@
+# Carte à même la page et préparation de sortie (30/11/2026)
+
+## Demande
+Mot pour mot : « continu la prepa de sorties, et le plan integre le direct a la page je veux pas un plan encadré ».
+Compris ainsi : « le plan » est la carte de `/fr/carte` (à confirmer par la personne, sans bloquer).
+
+## Carte à même la page
+- La carte occupe toute la fenêtre, y compris sous l'en-tête. Plus de colonne à côté ni de trait de séparation.
+- L'en-tête et le panneau sont posés sur la carte avec un voile qui se fond dans elle (bureau : à gauche ; téléphone : en bas). Aucun bord, aucune ombre de bloc.
+- Le cadrage (trace, massif) tient compte de ce que recouvrent le voile et l'en-tête : calcul pur `visiblePadding`.
+- Les sources et l'échelle restent visibles (obligation de licence).
+
+Approches écartées : carte en pleine largeur dans une page qui défile (la carte redevient un bloc, et la molette se partage entre page et carte) ; panneau flottant en carte arrondie (c'est un cadre de plus).
+
+## Préparation de sortie, par lots utilisables
+| Lot | Contenu | Dépendance |
+|---|---|---|
+| A | Carte à même la page | aucune |
+| B | Horaire estimé, méthode affichée, vitesses et pauses réglables, heure de départ | trace avec altitude |
+| C | Points de passage : repères du fichier et points ajoutés depuis le profil, étapes avec heure estimée | lot B |
+| D | Variantes et plan B : seconde trace comparée, heure de demi-tour et repli notés par la personne | lots B et C |
+| E | Sortie enregistrée sur l'appareil, sur demande seulement, et cotation déclarée | lots B à D |
+| F | Recherche de lieux | source autorisée à vérifier |
+
+Ordre : A, puis B, C, D, E. F ensuite.
+
+## Règles
+- Tout horaire est « estimé » ; jamais « sûr », « vérifié » ni feu vert. Heures arrondies à 5 minutes.
+- Sans altitude, pas d'horaire. Altitude incomplète, coupures et lignes droites : signalées à côté du résultat.
+- Cotation : saisie par la personne depuis sa source ; « non coté » ne vaut jamais « facile ». Aucun code couleur sans sa validation.
+- Rien n'est envoyé à un serveur. Une trace n'est gardée sur l'appareil que si la personne le demande, et elle peut la supprimer.
+
+## Méthode d'horaire (lot B)
+Règle courante de randonnée (DIN 33466) : temps à plat à 4 km/h ; temps vertical à 300 m/h en montée et 500 m/h en descente ; durée = le plus grand des deux + la moitié du plus petit. Les trois vitesses sont réglables. Pauses ajoutées à part. Elle ne compte ni la technique, ni la neige, ni l'altitude, ni la taille du groupe.

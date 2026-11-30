@@ -1,12 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { Segmented } from "@/components/ui/Segmented";
 import { ALPS_VIEW } from "@/content/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
 import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
+import { visiblePadding } from "@/domain/map/frame";
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
 import { buildProfile } from "@/domain/track/profile";
@@ -64,6 +66,19 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const [sheet, setSheet] = useState<SheetSize>("half");
   const [panelOpen, setPanelOpen] = useState(true);
   const api = useRef<MapApi | null>(null);
+  const mapArea = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  /** La carte passe sous l'en-tête et le panneau : on lui indique la partie qui reste visible. */
+  const reframe = useCallback(() => {
+    if (!mapArea.current) return;
+    const box = (element: Element | null) => element?.getBoundingClientRect() ?? null;
+    api.current?.pad(visiblePadding(box(mapArea.current)!, box(document.querySelector(".site-header")), box(panel.current)));
+  }, []);
+  useEffect(() => {
+    const observer = new ResizeObserver(reframe);
+    for (const element of [mapArea.current, panel.current]) if (element) observer.observe(element);
+    return () => observer.disconnect();
+  }, [reframe]);
   // La carte n’est créée qu’après l’hydratation : ses réglages mémorisés (3D, thème) sont alors connus.
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
@@ -106,13 +121,22 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
 
   const loadGpx = (text: string, fileName: string, demo: boolean) => {
     const gpx = parseGpx(text);
-    setTrack({ gpx, samples: buildProfile(gpx.segments), stats: computeStats(gpx.segments), fileName, demo });
-    setCursor(null);
-    setGpxError(null);
-    setTab("trace");
-    setSheet("half");
+    // Le panneau prend sa taille avant le cadrage.
+    flushSync(() => {
+      setTrack({ gpx, samples: buildProfile(gpx.segments), stats: computeStats(gpx.segments), fileName, demo });
+      setCursor(null);
+      setGpxError(null);
+      setTab("trace");
+      setSheet("half");
+    });
+    reframe();
     const bounds = trackBounds(gpx.segments);
     if (bounds) api.current?.fit(bounds);
+  };
+  const flyFromPanel = (center: [number, number], zoom: number) => {
+    flushSync(() => setSheet("peek"));
+    reframe();
+    api.current?.flyTo(center, zoom);
   };
   const readTrack = async (read: () => Promise<string>, fileName: string, demo = false) => {
     setBusy(true);
@@ -143,6 +167,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   };
   const onMapReady = (next: MapApi | null) => {
     api.current = next;
+    reframe();
   };
   const onStatus = (status: MapStatus) => {
     setMapStatus(status);
@@ -176,7 +201,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
       onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
       onDrop={onDrop}
     >
-      <section className="panel" aria-label="Panneau de la carte" hidden={!panelOpen}>
+      <section ref={panel} className="panel" aria-label="Panneau de la carte" hidden={!panelOpen}>
         <div className="sheet-handle">
           <button type="button" onClick={() => step(1)} disabled={sheet === "full"} aria-label="Agrandir le panneau"><Icon name="up" /></button>
           <span aria-hidden="true" />
@@ -210,14 +235,14 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
           )}
           {tab === "massifs" && (
             <MassifsPanel
-              onSelect={(massif) => { api.current?.flyTo(massif.center, massif.zoom); setSheet("peek"); }}
-              onAll={() => { api.current?.flyTo(ALPS_VIEW.center, ALPS_VIEW.zoom); setSheet("peek"); }}
+              onSelect={(massif) => flyFromPanel(massif.center, massif.zoom)}
+              onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
             />
           )}
         </div>
       </section>
 
-      <div className="map-area">
+      <div ref={mapArea} className="map-area">
         {hydrated && (
           <MapCanvas
             styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected}

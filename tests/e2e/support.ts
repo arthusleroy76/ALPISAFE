@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { test as base, expect, type Page } from "@playwright/test";
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
 
 export const fixture = (name: string) => path.join(__dirname, "..", "fixtures", name);
 const demTile = readFileSync(fixture("network/dem-1500m.webp"));
@@ -70,4 +70,38 @@ export async function importTrack(page: Page, name: string) {
 /** Les boutons radio recouvrent leur libellé : cocher le bouton revient à toucher l'option à l'écran. */
 export async function choose(page: Page, group: string, label: string) {
   await page.getByRole("group", { name: group }).getByRole("radio", { name: label }).check();
+}
+
+/** Vrai si le centre de l'élément n'est recouvert par rien d'autre. */
+export const isUncovered = (locator: Locator) =>
+  locator.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return !!hit && (element === hit || element.contains(hit));
+  });
+
+/** Milieu de la partie de carte que ni l'en-tête ni le panneau ne recouvrent. */
+export const visibleCenter = (page: Page) =>
+  page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+    const map = box(".map-area");
+    const header = box(".site-header");
+    const panel = box(".panel");
+    const sheet = panel.width >= map.width * 0.9;
+    const left = sheet ? map.left : Math.max(map.left, panel.right);
+    const bottom = sheet ? panel.top : map.bottom;
+    return { x: (left + map.right) / 2, y: (header.bottom + bottom) / 2 };
+  });
+
+/** Passe la souris (ou le doigt) au milieu de la partie visible jusqu'à ce que la trace réponde. */
+export async function pointAtVisibleCenter(page: Page, touch = false) {
+  await expect(async () => {
+    const { x, y } = await visibleCenter(page);
+    if (touch) await page.touchscreen.tap(x, y);
+    else {
+      await page.mouse.move(x, y - 40);
+      await page.mouse.move(x, y, { steps: 4 });
+    }
+    await expect(page.getByTestId("profile-readout")).toContainText("altitude", { timeout: 800 });
+  }).toPass({ timeout: 15_000 });
 }

@@ -1,10 +1,13 @@
-import { choose, expect, explorer, importTrack, openMap, test } from "./support";
+import { choose, expect, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, test } from "./support";
 
 test("sur téléphone, le panneau inférieur change de hauteur en laissant la carte visible", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "deux-segments-fictif.gpx");
   await expect(explorer(page)).toHaveAttribute("data-sheet", "half");
-  const mapHeight = async () => (await page.locator(".map-area").boundingBox())!.height;
+  // La carte fait toute la page ; la partie dégagée va de l'en-tête au haut du panneau.
+  expect(await page.locator(".map-area").boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize()! });
+  const mapHeight = async () =>
+    (await page.locator(".panel").boundingBox())!.y - (await page.locator(".site-header").boundingBox())!.height;
   const half = await mapHeight();
   expect(half).toBeGreaterThan(250);
 
@@ -34,4 +37,32 @@ test("au doigt : bascule 3D, point du profil et cibles assez grandes", async ({ 
   }
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("sur téléphone, la trace est cadrée au-dessus du panneau et les sources restent lisibles", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "ligne-fictive.gpx");
+  await expect(page.getByTestId("stat-distance")).toBeAttached();
+  await pointAtVisibleCenter(page, true);
+  await expect(page.getByTestId("profile-readout")).toContainText(/altitude 1\s100\sm/);
+  for (const selector of [".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', '[aria-label="Zoomer"]']) {
+    expect(await isUncovered(page.locator(selector)), selector).toBe(true);
+  }
+});
+
+test("sur un petit téléphone, sources, échelle et repère de centre ne se chevauchent pas", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await openMap(page);
+  await importTrack(page, "ligne-fictive.gpx");
+  await expect(page.getByTestId("stat-distance")).toBeAttached();
+  const boxes = await page.evaluate(() =>
+    [".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', ".sheet-handle"].map((selector) => {
+      const { left, top, right, bottom } = document.querySelector(selector)!.getBoundingClientRect();
+      return { selector, left, top, right, bottom };
+    }),
+  );
+  const overlaps = boxes.flatMap((a, i) =>
+    boxes.slice(i + 1).filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1).map((b) => `${a.selector} × ${b.selector}`),
+  );
+  expect(overlaps).toEqual([]);
 });

@@ -1,4 +1,4 @@
-import { center, choose, expect, expectSameFraming, explorer, importTrack, openMap, readCenter, test } from "./support";
+import { center, choose, expect, expectSameFraming, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, readCenter, test } from "./support";
 
 const BASEMAP = "Fond de carte";
 const MODE = "Vue en deux ou trois dimensions";
@@ -33,6 +33,43 @@ test("importer une trace puis alterner IGN 2D, IGN 3D et Topo Alpes sans rien pe
   }
   expect(network.requests.some((r) => r.url.includes("data.geopf.fr"))).toBe(true);
   expect(network.requests.some((r) => r.url.includes("tiles.mapterhorn.com"))).toBe(true);
+});
+
+test("la carte fait la page : plein écran, sans cadre, en-tête et panneau posés dessus", async ({ page }) => {
+  await openMap(page);
+  expect(await page.locator(".map-area").boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 800 });
+  const edges = await page.evaluate(() => {
+    const css = (selector: string) => getComputedStyle(document.querySelector(selector)!);
+    return {
+      header: css(".site-header").borderBottomWidth,
+      panel: css(".panel").borderRightWidth,
+      shadow: css(".panel").boxShadow,
+      overflow: document.documentElement.scrollHeight - window.innerHeight,
+    };
+  });
+  expect(edges).toEqual({ header: "0px", panel: "0px", shadow: "none", overflow: 0 });
+});
+
+test("rien n'est caché sous le panneau ou l'en-tête : commandes, échelle et sources", async ({ page }) => {
+  await openMap(page);
+  for (const selector of [".overlay-top .segmented >> nth=0", '[aria-label="Zoomer"]', '[data-testid="map-center"]', ".maplibregl-ctrl-scale", ".maplibregl-ctrl-attrib", ".overlay-panel-toggle", ".tabs", ".theme-toggle"]) {
+    expect(await isUncovered(page.locator(selector)), selector).toBe(true);
+  }
+});
+
+test("la trace importée est cadrée au milieu de la partie visible, panneau ouvert ou masqué", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "ligne-fictive.gpx");
+  await expect(page.getByTestId("stat-distance")).toBeVisible();
+  await pointAtVisibleCenter(page);
+  await expect(page.getByTestId("profile-readout")).toContainText(/altitude 1\s100\sm/);
+
+  await page.getByRole("button", { name: "Masquer le panneau" }).click();
+  await expect(page.getByRole("tab", { name: "Trace" })).toBeHidden();
+  expect((await page.locator(".overlay-panel-toggle").boundingBox())!.x).toBeLessThan(20);
+  await page.getByRole("button", { name: "Recentrer la carte sur la trace" }).click();
+  await page.getByRole("button", { name: "Afficher le panneau" }).click();
+  await expect(page.getByRole("tab", { name: "Trace" })).toBeVisible();
 });
 
 test("la trace reste sur l'appareil : aucun envoi, aucun hôte inattendu", async ({ page, network, baseURL }) => {
