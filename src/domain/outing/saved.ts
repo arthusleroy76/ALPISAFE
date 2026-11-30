@@ -1,6 +1,6 @@
 import { CHECKPOINT_NAME_MAX, type Checkpoint } from "./checkpoints";
 import { readDetails, type Details } from "./details";
-import { ACTIVITIES, EMPTY_RATING, GRADE_MAX, SOURCE_MAX, type Rating } from "./rating";
+import { ACTIVITIES, EMPTY_RATING, GRADE_MAX, scaleOf, SOURCE_MAX, type Rating } from "./rating";
 import { DEFAULT_TIMING, type Timing } from "./schedule";
 import type { TrackPrep } from "./swap";
 import { EMPTY_PLAN_B, PLAN_B_NOTE_MAX, type PlanB } from "./turnaround";
@@ -48,6 +48,14 @@ function readCheckpoint(value: unknown): Checkpoint[] {
 const readCount = (value: unknown) => (Number.isInteger(value) && (value as number) >= 0 ? (value as number) : 0);
 const readCheckpoints = (value: unknown) => (Array.isArray(value) ? value.flatMap(readCheckpoint) : []);
 
+/** Les sorties enregistrées avant les référentiels s'ouvrent sans en avoir un. */
+function readRating(value: unknown): Rating {
+  if (!value) return EMPTY_RATING;
+  const rating = node(value);
+  const activity = ACTIVITIES.find((a) => a.id === rating.activity)?.id ?? "";
+  return { activity, scale: scaleOf(activity, rating.scale), grade: text(rating.grade, GRADE_MAX), source: text(rating.source, SOURCE_MAX) };
+}
+
 function readVariant(value: unknown): SavedOuting["variant"] {
   const { fileName, text: content, demo, prep } = node(value);
   if (!isText(fileName) || !isText(content)) return null;
@@ -67,7 +75,6 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
   const main = node(data.main);
   if (data.version !== SAVED_VERSION || !isText(data.id) || !data.id || !isText(data.savedAt) || !isText(main.fileName) || !isText(main.text)) return null;
   const planB = data.planB && typeof data.planB === "object" ? node(data.planB) : null;
-  const rating = node(data.rating);
   return {
     version: SAVED_VERSION,
     id: data.id,
@@ -79,9 +86,7 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     checkpoints: readCheckpoints(data.checkpoints),
     tooFar: readCount(data.tooFar),
     planB: planB ? { checkpoint: text(planB.checkpoint, 40), limit: text(planB.limit, 5), note: text(planB.note, PLAN_B_NOTE_MAX) } : EMPTY_PLAN_B,
-    rating: data.rating
-      ? { activity: ACTIVITIES.find((a) => a.id === rating.activity)?.id ?? "", grade: text(rating.grade, GRADE_MAX), source: text(rating.source, SOURCE_MAX) }
-      : EMPTY_RATING,
+    rating: readRating(data.rating),
     // Absents des sorties enregistrées avant leur ajout : la sortie s'ouvre quand même.
     details: readDetails(data.details),
   };

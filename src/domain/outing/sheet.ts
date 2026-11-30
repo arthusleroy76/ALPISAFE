@@ -152,7 +152,20 @@ export function buildSheet(input: SheetInput): string {
     stops,
     fallback,
     compared,
-    section("Cotation", p(shown.title), p(shown.note, "small")),
+    section(
+      "Cotation",
+      p(shown.title),
+      shown.meaning ? p(shown.meaning) : "",
+      shown.warning ? p(shown.warning, "warn") : "",
+      p(shown.note, "small"),
+      shown.scale
+        ? [
+            p(`Référentiel : ${shown.scale.name}, ${shown.scale.publisher}, ${shown.scale.dated}.`, "small"),
+            p(`${shown.scale.summary} ${shown.scale.limits}`, "small"),
+            p(`Explication résumée par AlpiSafe, le texte publié fait foi : ${shown.scale.url} (adresse consultée le ${shown.scale.checkedOn}).`, "small"),
+          ].join("")
+        : "",
+    ),
     p(fr.sheet.footer, "small"),
     "</body></html>",
   ].join("\n");

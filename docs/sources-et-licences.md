@@ -1,6 +1,6 @@
 # Registre des sources, licences et coûts
 
-Dernier contrôle : **29 novembre 2026** ; recherche de lieux : **30 novembre 2026**. « Vérifié » = lu sur la page ou testé sur le service ce jour-là. Le reste est **à vérifier** avant usage.
+Dernier contrôle : **29 novembre 2026** ; recherche de lieux et échelles de cotation : **30 novembre 2026**. « Vérifié » = lu sur la page ou testé sur le service ce jour-là. Le reste est **à vérifier** avant usage.
 
 ## Branchées
 
@@ -17,6 +17,20 @@ Fichiers dérivés versionnés (lecture partagée dans `scripts/lib/terrarium.mj
 - `scripts/make-visuals.mjs` : `src/design/hero-contours.json` (illustration) et `public/demo/boucle-fictive.gpx` (**fictif**, altitudes du modèle Mapterhorn).
 - `scripts/make-relief.mjs` : `src/design/relief-ecrins.json`, relief 3D de l'accueil (secteur de la Barre des Écrins, 6,19 à 6,53 E et 44,83 à 45,05 N, grille 256 × 234 d'environ 105 m, tuiles Mapterhorn au zoom 11, 29/11/2026). Illustration : hauteurs accentuées (× 1,35), annoncées sur la page.
 - `scripts/make-trace.mjs` : `src/design/trace-ecrins.json`, fil rouge de l'accueil, calculé au moindre coût sur ce relief (`src/domain/home/trail.ts`). **Illustratif, annoncé sur la page** : ni itinéraire ni voie vérifiée, le modèle ignore crevasses, séracs et chutes de pierres.
+
+## Échelles de cotation (lues le 30/11/2026 dans le document de l'éditeur)
+Code : `src/domain/outing/scales.ts`. AlpiSafe résume avec ses mots, reprend les noms de degrés et renvoie au document ; aucun document n'est redistribué. **Aucune licence de réutilisation n'est écrite dans ces documents : à confirmer auprès des éditeurs avant l'ouverture publique.**
+
+| Échelle | Document, date imprimée | Adresse | Points vérifiés |
+|---|---|---|---|
+| CAS randonnée T1 à T6 | « Échelle CAS pour la cotation des randonnées : définitions », 8 août 2023 | https://www.sac-cas.ch/fileadmin/Ausbildung_und_Sicherheit/Tourenplanung/Alpinmerkbl%C3%A4tter/20230808_CAS_echelle_cotation_randonnee_final.pdf | – et + ; conditions favorables, sans neige |
+| CAS haute montagne F à EX (ABO) | « Échelle CAS pour la montagne et la haute montagne », modifiée le 5/09/2012 | https://www.sac-cas.ch/fileadmin/Ausbildung_und_Sicherheit/Tourenplanung/Schwierigkeitsskala/Cotations-CAS-haute-montagne.pdf | – et + à partir de PD ; critère principal le plus haut |
+| CAS courses à ski F à EX | « Échelle CAS pour courses à ski », modifiée le 5/09/2012 | https://www.sac-cas.ch/fileadmin/Ausbildung_und_Sicherheit/Tourenplanung/Schwierigkeitsskala/echelle-pour-courses-a-ski.pdf | pentes dès 30° à 55° ; partie à ski seulement ; bonnes conditions |
+| CAS via ferrata K1 à K6 (Hüsler) | « Cotation des via ferrata », juin 2015 | https://www.sac-cas.ch/fileadmin/Ausbildung_und_Sicherheit/Tourenplanung/Schwierigkeitsskala/Cotation-des-via-ferrata.pdf | noms K1 à K6 ; autres échelles régionales |
+| FFME falaise, bloc, artificielle, global | « Norme de classement des voies et des sites naturels d'escalade », CA du 2/12/2023, § 5 | https://www.ffme.fr/wp-content/uploads/2024/05/231202-Norme-de-classement.pdf | falaise 3 à 9 (a, b, c, +) ; bloc 1b à 8c ; A0 à A5 ; F à ABO |
+| FFRandonnée effort, technicité, risque | « Guide pratique de cotation des randonnées pédestres », non daté (fichier « 2020 ») ; page publiée le 3/02/2025 | https://www.ffrandonnee.fr/Media/Default/Documents/randonner/Guide-cotation-ffrandonnee-2020.pdf | trois critères de 1 à 5 ; effort par indice IBP (non calculé ici) ; l'écriture « E4 T2 R3 » est la nôtre |
+
+Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planification-de-la-course/echelles-de-difficulte/. Non repris : échelle UIAA (le tableau de comparaison proposé par le CAS n'est pas daté et présente des doublons), échelles de ski Toponeige et Labande, échelle autrichienne des via ferrata, raquettes : non vérifiées ou hors activités, la saisie libre reste possible.
 
 ## Non branchées
 

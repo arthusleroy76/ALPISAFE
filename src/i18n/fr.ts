@@ -37,6 +37,14 @@ export const fr = {
     severalDays: "Sur plusieurs jours, pas d’heures de passage : AlpiSafe ne sait pas où tu t’arrêtes. Les durées s’additionnent sur toute la trace.",
     method: "Règle de randonnée tirée de la norme DIN 33466, reprise par les clubs alpins : on calcule le temps à plat et le temps vertical (montée et descente additionnées), puis on prend le plus long des deux et la moitié de l’autre. Les pauses s’ajoutent, réparties au prorata de la marche. En ski, en alpinisme ou sur la neige, ajuste les vitesses à ton rythme.",
   },
+  rating: {
+    pickActivity: "Choisis l’activité dans « Ta sortie » pour voir ses échelles publiées.",
+    noScale: "Non précisé ou autre échelle",
+    allDegrees: "Tous les degrés",
+    read: "Lire l’échelle publiée",
+    summarised: "Explications résumées par AlpiSafe : le texte publié fait foi. Une cotation ne dit rien des conditions du jour.",
+    unchecked: "AlpiSafe ne vérifie pas les cotations et ne leur donne aucune couleur.",
+  },
   details: {
     pastDate: "Cette date est passée : vérifie-la.",
     party: "Un prénom suffit. La liste reste dans ce navigateur, avec la sortie si tu l’enregistres. Le groupe ne change pas l’horaire estimé.",

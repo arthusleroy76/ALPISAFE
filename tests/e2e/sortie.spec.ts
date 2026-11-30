@@ -57,6 +57,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await openOuting(page);
       await page.getByLabel("Heure de départ").fill("07:00");
       await page.getByText("Méthode et vitesses").click();
+      await page.getByLabel("Activité").selectOption("randonnee");
+      await page.getByRole("combobox", { name: "Référentiel" }).selectOption("cas-rando");
+      await page.getByLabel("Cotation de ta source").fill("PD");
+      await page.getByText("Tous les degrés").click();
       const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
     });
@@ -164,6 +168,48 @@ test("cotation : « non coté » par défaut, puis la saisie et sa source, sans 
   await expect(shown).toContainText("T3 · Randonnée");
   await expect(shown).toContainText("d’après : Topo fictif");
   await expect(page.getByText("AlpiSafe ne vérifie pas les cotations", { exact: false })).toBeVisible();
+});
+
+test("cotation : le référentiel de l'activité, sa date, ses limites et le degré expliqué", async ({ page }) => {
+  await openOuting(page);
+  const section = page.getByRole("region", { name: "Cotation" });
+  const shown = page.getByTestId("rating");
+  await expect(section.getByText("Choisis l’activité dans « Ta sortie »", { exact: false })).toBeVisible();
+  await expect(section.getByRole("combobox", { name: "Référentiel" })).toHaveCount(0);
+
+  await page.getByLabel("Activité").selectOption("randonnee");
+  await section.getByRole("combobox", { name: "Référentiel" }).selectOption({ label: "CAS, randonnée (T1 à T6)" });
+  const scale = section.getByRole("group", { name: "Le référentiel" });
+  await expect(scale).toContainText("Club Alpin Suisse (CAS), édition du 8 août 2023. Consulté le 30 novembre 2026.");
+  await expect(scale).toContainText("sans neige");
+  await expect(scale.getByRole("link", { name: "Lire l’échelle publiée" })).toHaveAttribute("href", /^https:\/\/www\.sac-cas\.ch\//);
+  await expect(shown).toContainText("Non coté");
+
+  await section.getByLabel("Cotation de ta source").fill("t4-");
+  await expect(shown).toContainText("T4- · Randonnée");
+  await expect(shown).toContainText("souvent sans chemin");
+  await section.getByLabel("Cotation de ta source").fill("PD");
+  await expect(section.getByRole("status")).toContainText("À vérifier");
+  await expect(shown).not.toContainText("souvent sans chemin");
+  await scale.getByText("Tous les degrés").click();
+  await expect(scale.getByText("T6", { exact: true })).toBeVisible();
+
+  // Une autre activité ne garde pas le référentiel de randonnée.
+  await page.getByLabel("Activité").selectOption("ski");
+  await expect(section.getByRole("group", { name: "Le référentiel" })).toHaveCount(0);
+  await section.getByRole("combobox", { name: "Référentiel" }).selectOption({ label: "CAS, courses à ski (F à EX)" });
+  await expect(shown).toContainText("PD · Ski de randonnée");
+  await expect(shown).toContainText("Dès 30°");
+  await expect(section.getByRole("status")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
+  await page.reload();
+  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("button", { name: /^Ouvrir / }).click();
+  await expect(page.getByTestId("rating")).toContainText("Dès 30°");
+  await expect(section.getByRole("combobox", { name: "Référentiel" })).toHaveValue("cas-ski");
 });
 
 test("enregistrer une sortie sur demande, la rouvrir après rechargement, puis la supprimer", async ({ page, network }) => {

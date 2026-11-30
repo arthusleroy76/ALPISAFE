@@ -90,6 +90,20 @@ describe("fiche de préparation", () => {
     expect(html).not.toMatch(/<b>par<\/b>|src=|href=/);
     expect(html).toContain("&lt;script&gt;");
   });
+  it("explique la cotation et cite son référentiel, adresse en toutes lettres", () => {
+    const html = buildSheet({ ...input, rating: { activity: "ski", scale: "cas-ski", grade: "AD", source: "Topo fictif" } });
+    const text = read(html);
+    expect(text).toContain("AD · Ski de randonnée");
+    expect(text).toContain("35°");
+    expect(text).toContain("Échelle CAS pour courses à ski");
+    expect(text).toContain("5 septembre 2012");
+    expect(text).toContain("consultée le 30 novembre 2026");
+    expect(text).toContain("https://www.sac-cas.ch/");
+    expect(html).not.toMatch(/src=|href=/);
+    expect(text).not.toMatch(/\bsûr\b|sans danger|feu vert/i);
+    const odd = read(buildSheet({ ...input, rating: { activity: "ski", scale: "cas-ski", grade: "5.3", source: "" } }));
+    expect(odd).toContain("À vérifier");
+  });
   it("ne reprend les prénoms que sur demande", () => {
     expect(buildSheet(input)).not.toContain("Sam Fictif");
     expect(read(buildSheet(input))).toContain("2 personnes (prénoms non repris)");

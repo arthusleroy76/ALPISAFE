@@ -10,7 +10,7 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 3. **Fait (30/11)** : export GPX et fiche en fichier.
 4. **Fait (30/11)** : tracé à la main. Reste : altitudes tirées du modèle de terrain (étiquetées) pour retrouver profil et horaire.
 5. **Fait (30/11)** : échange du plan principal et de la variante.
-6. Cotations par activité : référentiel publié, source, date, courte explication (vérifier chaque échelle, ne rien inventer). **Codes couleur : proposer deux ou trois options avec exemples (texte et formes, pas la couleur seule) et attendre la validation.**
+6. **Fait (30/11)** : cotations par activité, référentiels publiés (CAS, FFME, FFRandonnée) avec source, date et explication. Reste : **codes couleur à valider** (propositions dans `docs/codes-couleur.md`), puis les appliquer ; licences de réutilisation à confirmer avant ouverture publique.
 7. Comparaison (§5) : critères visibles disponibles et ce qui n'a pas pu être vérifié ; jamais de score global. Statuts « donnée indisponible », « à vérifier ».
 8. Couches (§4) : points d'eau, abris, crêtes, transports et stations, selon ce que contiennent vraiment les tuiles ; pentes et orientations à étudier (calcul sur le modèle de terrain, avec limites).
 9. Fiches topo et filtres : bloqués tant qu'aucune source de topos autorisée n'existe.

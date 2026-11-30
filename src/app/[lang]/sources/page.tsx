@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
+import { SCALES } from "@/domain/outing/scales";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -16,6 +17,9 @@ const SOURCES = [
   { name: "Photon", use: "Recherche de lieux dans tout l’arc alpin", provider: "komoot, données des contributeurs OpenStreetMap", licence: "Données ODbL ; service gratuit à usage raisonnable, sans garantie", href: "https://photon.komoot.io" },
   { name: "Mapterhorn", use: "Relief 3D, ombrage, courbes de niveau, relief illustré de l’accueil", provider: "Modèles de terrain publics (Copernicus et services nationaux)", licence: "Licences des sources d’origine", href: "https://mapterhorn.com/attribution" },
 ];
+
+/** Un document peut porter plusieurs échelles : il n'est cité qu'une fois. */
+const GRADING = [...new Map(SCALES.map((scale) => [scale.url, scale])).values()];
 
 export default function SourcesPage() {
   return (
@@ -37,6 +41,13 @@ export default function SourcesPage() {
             </tbody>
           </table>
         </div>
+        <h2>Échelles de cotation</h2>
+        <p>Lues le 30 novembre 2026 dans le document de leur éditeur. AlpiSafe résume les degrés avec ses mots et renvoie au texte publié ; il ne cote aucun itinéraire lui-même.</p>
+        <ul>
+          {GRADING.map((scale) => (
+            <li key={scale.url}><a href={scale.url} rel="noopener">{scale.name}</a>, {scale.publisher}, {scale.dated}.</li>
+          ))}
+        </ul>
         <h2>Ce qui part quand tu cherches un lieu</h2>
         <p>Rien ne part pendant que tu tapes. Au lancement de la recherche, le texte tapé est envoyé au seul service choisi, l’IGN ou Photon, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas tes recherches.</p>
         <h2>Ce que ces données ne garantissent pas</h2>

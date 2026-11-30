@@ -15,7 +15,7 @@ const outing: SavedOuting = {
   checkpoints: [{ id: "ajout-1", index: 3, name: "Lac", origin: "ajout" }],
   tooFar: 1,
   planB: { ...EMPTY_PLAN_B, note: "Repli" },
-  rating: { activity: "randonnee", grade: "T3", source: "Topo fictif" },
+  rating: { activity: "randonnee", scale: "cas-rando", grade: "T3", source: "Topo fictif" },
   details: { date: "2026-12-05", days: "2", participants: ["Sam"] },
 };
 
@@ -58,7 +58,13 @@ describe("sortie enregistrée", () => {
     expect(read.timing).toEqual(DEFAULT_TIMING);
     expect(read.checkpoints.map((c) => c.id)).toEqual(["b"]);
     expect(read.planB).toEqual(EMPTY_PLAN_B);
-    expect(read.rating).toEqual({ activity: "", grade: "x".repeat(20), source: "" });
+    expect(read.rating).toEqual({ activity: "", scale: "", grade: "x".repeat(20), source: "" });
+  });
+
+  it("ouvre une sortie cotée avant les référentiels, et écarte un référentiel d'une autre activité", () => {
+    const older = { activity: "randonnee", grade: "T3", source: "Topo fictif" };
+    expect(readSavedOuting({ ...outing, rating: older })?.rating).toEqual({ ...older, scale: "" });
+    expect(readSavedOuting({ ...outing, rating: { ...outing.rating, scale: "cas-ski" } })?.rating.scale).toBe("");
   });
 });
 
@@ -70,7 +76,7 @@ describe("cotation déclarée", () => {
   });
 
   it("présente la saisie comme telle, avec sa source ou son absence", () => {
-    expect(describeRating({ activity: "randonnee", grade: " T3 ", source: "Topo fictif" })).toEqual({ title: "T3 · Randonnée", note: "Saisie par toi, d’après : Topo fictif." });
-    expect(describeRating({ activity: "", grade: "PD", source: "" })).toEqual({ title: "PD", note: "Source non renseignée : note d’où vient cette cotation." });
+    expect(describeRating({ activity: "randonnee", scale: "", grade: " T3 ", source: "Topo fictif" })).toEqual({ title: "T3 · Randonnée", note: "Saisie par toi, d’après : Topo fictif." });
+    expect(describeRating({ activity: "", scale: "", grade: "PD", source: "" })).toEqual({ title: "PD", note: "Source non renseignée : note d’où vient cette cotation." });
   });
 });

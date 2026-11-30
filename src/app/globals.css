@@ -98,6 +98,11 @@
 .field-error { margin-top: .2rem; font-size: .8rem; font-weight: 600; color: var(--as-warn); }
 .result p { font-size: .95rem; }
 .result strong { font-family: var(--as-font-data); font-size: 1.15rem; }
+.scale { display: grid; gap: .45rem; justify-items: start; font-size: .88rem; }
+.scale summary { display: list-item; min-height: 44px; padding-block: .65rem; cursor: pointer; font-weight: 600; font-size: .9rem; }
+.scale dl > div { display: grid; grid-template-columns: minmax(2.4rem, max-content) 1fr; gap: .6rem; padding-block: .35rem; border-top: 1px solid var(--as-line); }
+.scale dt { font-family: var(--as-font-data); font-weight: 700; }
+.scale a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 /* `list-item` garde le triangle qui dit que le bloc se déplie. */
 .method summary { display: list-item; min-height: 44px; padding-block: .65rem; cursor: pointer; font-weight: 600; font-size: .9rem; }
 .method p { font-size: .85rem; }

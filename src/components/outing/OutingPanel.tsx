@@ -3,6 +3,7 @@
 import type { LoadedTrack } from "@/components/map/GpxPanel";
 import { addCheckpoint, roadbook } from "@/domain/outing/checkpoints";
 import { parseDays } from "@/domain/outing/details";
+import { withActivity } from "@/domain/outing/rating";
 import { SAVED_VERSION, type SavedOuting } from "@/domain/outing/saved";
 import { estimate } from "@/domain/outing/schedule";
 import { fr } from "@/i18n/fr";
@@ -76,7 +77,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
       {track.demo && <p className="notice notice-warn">{fr.demoNotice}</p>}
       <DetailsSection
         details={outing.details} activity={rating.activity} onChange={(details) => outing.update({ details })}
-        onActivity={(activity) => outing.update((now) => ({ rating: { ...now.rating, activity } }))}
+        onActivity={(activity) => outing.update((now) => ({ rating: withActivity(now.rating, activity) }))}
       />
       <ScheduleSection
         gpx={track.gpx} stats={track.stats} timing={timing} estimate={result} activity={rating.activity} severalDays={severalDays}

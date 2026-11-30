@@ -52,3 +52,10 @@ La trace principale est le plan ; la variante est l'autre option. « En faire le
 
 ## Méthode d'horaire (lot B)
 Règle courante de randonnée (DIN 33466) : temps à plat à 4 km/h ; temps vertical à 300 m/h en montée et 500 m/h en descente ; durée = le plus grand des deux + la moitié du plus petit. Les trois vitesses sont réglables. Pauses ajoutées à part. Elle ne compte ni la technique, ni la neige, ni l'altitude, ni la taille du groupe.
+
+## Cotations dans leur référentiel (30/11, soir)
+- Chaque activité propose ses échelles publiées (`scales.ts`, registre dans `sources-et-licences.md`) ; jamais de note commune.
+- La personne choisit le référentiel de sa source, puis recopie le degré. Écriture reconnue : degré expliqué. Sinon « à vérifier », la saisie reste telle quelle.
+- Affiché avec le degré : éditeur, date du document, date de consultation, ce que l'échelle mesure, ses limites, lien. La fiche reprend les mêmes éléments, adresse en toutes lettres.
+- Changer d'activité retire un référentiel qui ne vaut plus ; la saisie reste. Les sorties plus anciennes s'ouvrent sans référentiel.
+- Aucune couleur tant que la personne n'en a pas validé.
