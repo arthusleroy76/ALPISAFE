@@ -36,6 +36,13 @@ describe("stopAt", () => {
     expect(quarter.azimuth).toBeLessThan(25);
     expect(stopAt([a, b], 0, 0.5)).toMatchObject({ along: 0.5, azimuth: 50, distance: 15 });
   });
+  it("ralentit la caméra aux étapes, sans jamais dépasser 1,3 fois sa vitesse moyenne entre deux", () => {
+    const azimuth = (t: number) => stopAt([a, b], 0, t).azimuth;
+    const speeds = Array.from({ length: 100 }, (_, i) => azimuth((i + 1) / 100) - azimuth(i / 100)); // moyenne : 1
+    expect(Math.max(...speeds)).toBeLessThanOrEqual(1.3);
+    expect(speeds[0]).toBeLessThan(0.8);
+    expect(speeds.at(-1)!).toBeLessThan(0.8);
+  });
 });
 
 describe("parcours de l'accueil", () => {
@@ -61,11 +68,12 @@ describe("glide : un mouvement amorti, sans à-coup", () => {
     }
     return path;
   };
-  it("démarre en douceur, puis arrive en un peu plus d'une seconde sans dépasser", () => {
-    const path = run(1 / 60, 1.2);
+  it("démarre en douceur, prend son temps, puis arrive sans dépasser", () => {
+    const path = run(1 / 60, 1.8);
     expect(path[1]).toBeLessThan(0.02);
+    expect(path[30]).toBeLessThan(0.65); // une demi-seconde après un cran, le mouvement est encore ample et lent
     expect(Math.max(...path)).toBeLessThanOrEqual(1);
-    expect(path.at(-1)!).toBeGreaterThan(0.99);
+    expect(path.at(-1)!).toBeGreaterThan(0.98);
   });
   it("donne le même mouvement à 10 comme à 60 images par seconde", () => {
     expect(run(1 / 10, 0.5).at(-1)!).toBeCloseTo(run(1 / 60, 0.5).at(-1)!, 6);
@@ -77,8 +85,10 @@ describe("HOME_JOURNEY : la caméra ne balance pas", () => {
     for (let i = 1; i < HOME_JOURNEY.length - 1; i += 1) {
       const [a, b] = [HOME_JOURNEY[i - 1], HOME_JOURNEY[i]];
       expect(Math.abs(b.elevation - a.elevation), `hauteur, étape ${i + 1}`).toBeLessThanOrEqual(12);
-      expect(Math.abs(b.azimuth - a.azimuth), `angle, étape ${i + 1}`).toBeLessThanOrEqual(30);
+      expect(Math.abs(b.azimuth - a.azimuth), `angle, étape ${i + 1}`).toBeLessThanOrEqual(20);
     }
-    for (const { shift } of HOME_JOURNEY) expect(Math.abs(shift)).toBeLessThanOrEqual(0.16);
+    for (const { shift } of HOME_JOURNEY) expect(Math.abs(shift)).toBeLessThanOrEqual(0.11);
+    // Assez loin pour que le relief défile lentement à l'écran.
+    for (const { distance } of HOME_JOURNEY.slice(1, 5)) expect(distance).toBeGreaterThanOrEqual(13);
   });
 });

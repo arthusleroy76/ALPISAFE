@@ -14,12 +14,12 @@ export type Stop = {
 
 /** Accroche, explorer, préparer, partager, vendre, puis une vue d'ensemble de tout le fil. */
 export const HOME_JOURNEY: Stop[] = [
-  { along: 0.02, follow: 0.2, azimuth: 70, elevation: 17, distance: 22, shift: 0.16 },
-  { along: 0.19, follow: 0.86, azimuth: 100, elevation: 28, distance: 10, shift: 0.16 },
-  { along: 0.36, follow: 0.9, azimuth: 110, elevation: 40, distance: 10, shift: -0.16 },
-  { along: 0.59, follow: 0.9, azimuth: 130, elevation: 43, distance: 10, shift: 0.16 },
-  { along: 0.76, follow: 0.86, azimuth: 100, elevation: 43, distance: 11, shift: -0.16 },
-  { along: 1, follow: 0.12, azimuth: 92, elevation: 52, distance: 34, shift: 0.16 },
+  { along: 0.02, follow: 0.2, azimuth: 70, elevation: 17, distance: 22, shift: 0.11 },
+  { along: 0.19, follow: 0.86, azimuth: 75, elevation: 28, distance: 13, shift: 0.11 },
+  { along: 0.36, follow: 0.9, azimuth: 95, elevation: 40, distance: 13, shift: -0.11 },
+  { along: 0.55, follow: 0.9, azimuth: 95, elevation: 46, distance: 13, shift: 0.11 },
+  { along: 0.76, follow: 0.86, azimuth: 95, elevation: 46, distance: 13, shift: -0.11 },
+  { along: 1, follow: 0.12, azimuth: 92, elevation: 52, distance: 34, shift: 0.11 },
 ];
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -28,7 +28,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
  * Ressort amorti sans rebond : la valeur rejoint son but en partant en douceur, même après un cran de molette,
  * et le mouvement est le même à toute cadence d'images. Rend la nouvelle valeur et sa vitesse.
  */
-export function glide(value: number, speed: number, goal: number, seconds: number, rate = 6.5): [number, number] {
+export function glide(value: number, speed: number, goal: number, seconds: number, rate = 4): [number, number] {
   const decay = Math.exp(-rate * seconds);
   const gap = value - goal;
   const push = (speed + rate * gap) * seconds;
@@ -56,11 +56,12 @@ export function journeyAt(scrollY: number, anchors: number[]): { index: number; 
   return { index, t: span > 0 ? (scrollY - anchors[index]) / span : 1 };
 }
 
-/** Le point avance au rythme de la molette ; la caméra, elle, se pose en douceur à chaque étape. */
+/** Le point avance au rythme de la molette ; la caméra ralentit à chaque étape, à vitesse presque régulière entre deux. */
 export function stopAt(stops: Stop[], index: number, t: number): Stop {
   const a = stops[index];
   const b = stops[index + 1] ?? a;
-  const s = t * t * (3 - 2 * t);
+  // Moitié régulière, moitié adoucie : au plus 1,25 fois la vitesse moyenne, contre 1,5 pour une courbe tout adoucie.
+  const s = (t + t * t * (3 - 2 * t)) / 2;
   return {
     along: mix(a.along, b.along, t),
     follow: mix(a.follow, b.follow, s),

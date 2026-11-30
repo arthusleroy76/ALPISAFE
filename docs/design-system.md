@@ -5,7 +5,7 @@
 - 29/11/2026, demandé par la personne : **accueil 3D** avec chaîne de montagnes interactive et **fil rouge lumineux** qui suit le défilement.
 - 29/11/2026, second message de la personne : **accueil entièrement noir**, **3D soignée**, **lettres animées qui réagissent à la souris**, **point rouge qui avance avec la molette**, trait **lumineux et plus fin**. Réalisé ; réglages à confirmer (intensité des animations, aspect du relief, éclat du fil).
 - 29/11/2026, troisième message : « met les trace encire plus realiste sur le relief et fait en sorte que ca suive exactementn le relief ». Réalisé le 30/11 (fil collé au relief, trace calculée) ; à valider.
-- 30/11/2026 : « fait aussi en sorte que quand on descend ca soit pas desagreable a l'oeil, plus smooth ». Réalisé (caméra qui glisse, mouvement amorti) ; à valider.
+- 30/11/2026 : « fait aussi en sorte que quand on descend ca soit pas desagreable a l'oeil, plus smooth ». Réalisé (caméra qui glisse, mouvement amorti) ; adouci encore le 30/11 à sa demande (« Encore plus doux ») ; à valider.
 
 ## Accueil de nuit
 - Toujours sombre, quel que soit le thème : `data-nuit` dans l'en-tête de `/fr` applique `nightPalette` (fond `#000`), sans bouton de thème. Les autres pages gardent clair et sombre.

@@ -17,14 +17,14 @@ En place sur `/fr` (détail : `design-system.md`, conception : `superpowers/spec
 
 Trace (30/11, demande mot pour mot : « met les trace encire plus realiste sur le relief et fait en sorte que ca suive exactementn le relief ») : cheminement au moindre coût (`src/domain/home/trail.ts`), cuit par `node scripts/make-trace.mjs` (à relancer si les points de passage ou les coûts changent, un test le vérifie), posé à 14 m de la surface triangulée. **Illustratif, pas un itinéraire** : réaliste, il peut être pris pour un vrai chemin, garder la mention.
 
-Défilement (30/11, « quand on descend ca soit pas desagreable a l'oeil, plus smooth ») : caméra sur un trajet moyenné (`cameraTrack`), ressort amorti (`glide`, réglage `rate`), vues resserrées.
+Défilement (30/11, « quand on descend ca soit pas desagreable a l'oeil, plus smooth ») : caméra sur un trajet moyenné (`cameraTrack`), ressort amorti (`glide`, réglage `rate`, 4), vues calmes à 13 km. Adouci une seconde fois à sa demande (« Encore plus doux ») : apparitions des textes dans `accueil.css` (`.revele`, `.kinetic`).
 
 Code : `src/components/home/` (contrôleur, scène, mouvement), `src/domain/home/` (parcours, caméra, relief, tracé, lettres), `src/app/[lang]/accueil.css`, relief cuit par `scripts/make-relief.mjs`. Réglages faciles : vues dans `journey.ts` (`HOME_JOURNEY`), éclat dans `mountain-scene.ts` (`UnrealBloomPass`, `THREAD`), exagération et hauteur du fil dans `route.ts` (`EXAGGERATION`, `THREAD_LIFT`), trace dans `trail.ts` (`TRAIL_WAYPOINTS`, `GRADE`, `TURN`), force des lettres dans `motion.ts` (`RADIUS`) et `accueil.css` (`.lettre`).
 
 Pièges rencontrés : dans les shaders, jamais de `pow()` sur un nombre qui peut être négatif (écran noir sur puce Apple ; le test « sur la puce graphique d'un Mac » le vérifie, il ne tourne que sur macOS). La CI n’a pas de carte graphique : la 3D complète saturait la machine, le rendu s’y allège (`quality.ts`). Un décor qui déborde élargit la page sur téléphone (`overflow-x: clip` et test mobile).
 
 ## État au passage de relais
-Vérifié le 30/11/2026 : lint et types sans erreur, 165 tests unitaires, 51 parcours Playwright en local (build et puce Mac compris, fournisseurs simulés). Accueil vu avec la vraie puce graphique du Mac, dans le navigateur intégré et en captures (ordinateur et format téléphone) ; 60 images/s mesurées sur ce Mac. Poids ajouté à l'accueil (compressé) : 138 Ko (Three.js et effets), 73 Ko (relief), 6 Ko (page).
+Vérifié le 30/11/2026 : lint et types sans erreur, 166 tests unitaires, 51 parcours Playwright en local (build et puce Mac compris, fournisseurs simulés). Accueil vu avec la vraie puce graphique du Mac, dans le navigateur intégré et en captures (ordinateur et format téléphone) ; 60 images/s mesurées sur ce Mac. Poids ajouté à l'accueil (compressé) : 138 Ko (Three.js et effets), 73 Ko (relief), 6 Ko (page).
 Pas vérifié : appareils physiques (surtout téléphones modestes : halo et anticrénelage coûtent), Safari et Firefox, Lighthouse, résultat de la CI sur GitHub.
 
 ## En attente de la personne

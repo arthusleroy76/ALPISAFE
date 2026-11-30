@@ -90,14 +90,14 @@
 }
 
 /* Apparitions : uniquement quand le mouvement est permis (`data-anime`). */
-.accueil[data-anime] .revele { opacity: 0; translate: 0 38px; }
-.accueil[data-anime] .revele[data-vu] { opacity: 1; translate: 0 0; transition: opacity .8s ease var(--d, 0ms), translate .9s cubic-bezier(.2, .75, .2, 1) var(--d, 0ms), transform .25s ease-out, border-color .3s ease; }
-.accueil[data-anime] .kinetic .lettre { opacity: 0; translate: 0 .6em; rotate: x -80deg; }
+.accueil[data-anime] .revele { opacity: 0; translate: 0 16px; }
+.accueil[data-anime] .revele[data-vu] { opacity: 1; translate: 0 0; transition: opacity 1.2s ease var(--d, 0ms), translate 1.4s cubic-bezier(.22, .61, .36, 1) var(--d, 0ms), transform .25s ease-out, border-color .3s ease; }
+.accueil[data-anime] .kinetic .lettre { opacity: 0; translate: 0 .22em; rotate: x -24deg; }
 .accueil[data-anime] .kinetic[data-vu] .lettre {
   opacity: 1;
   translate: 0 0;
   rotate: x 0deg;
-  transition: opacity .5s ease calc(var(--i) * 26ms), translate .8s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 26ms), rotate .9s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 26ms);
+  transition: opacity 1s ease calc(var(--i) * 20ms), translate 1.2s cubic-bezier(.22, .61, .36, 1) calc(var(--i) * 20ms), rotate 1.2s cubic-bezier(.22, .61, .36, 1) calc(var(--i) * 20ms);
 }
 
 @media (max-width: 899px) {
