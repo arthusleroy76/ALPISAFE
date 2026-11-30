@@ -12,6 +12,7 @@ import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
 import { visiblePadding } from "@/domain/map/frame";
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
+import { addCheckpoint, checkpointsFromFile, type Checkpoint } from "@/domain/outing/checkpoints";
 import { DEFAULT_TIMING } from "@/domain/outing/schedule";
 import { buildProfile } from "@/domain/track/profile";
 import { computeStats, trackBounds } from "@/domain/track/stats";
@@ -66,6 +67,8 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const [cursor, setCursor] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("trace");
   const [timing, setTiming] = useState(DEFAULT_TIMING);
+  const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
+  const [tooFar, setTooFar] = useState(0);
   const [sheet, setSheet] = useState<SheetSize>("half");
   const [panelOpen, setPanelOpen] = useState(true);
   const api = useRef<MapApi | null>(null);
@@ -90,7 +93,12 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const basemap = resolveBasemap({ preference: prefs.basemap, center: mapView, ignStatus: ign.status });
   const palette = getDirection(ACTIVE_DIRECTION)[theme];
   const segments = track?.gpx.segments ?? NO_SEGMENTS;
-  const waypoints = track?.gpx.waypoints ?? NO_WAYPOINTS;
+  // Sur la carte : les repères du fichier, puis les points ajoutés par la personne.
+  const waypoints = useMemo(() => {
+    if (!track) return NO_WAYPOINTS;
+    const added = checkpoints.filter((c) => c.origin === "ajout").map(({ index, name }) => ({ lat: track.samples[index].lat, lon: track.samples[index].lon, ele: track.samples[index].ele, name }));
+    return added.length ? [...track.gpx.waypoints, ...added] : track.gpx.waypoints;
+  }, [track, checkpoints]);
 
   const styleInput = useMemo(
     () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints }),
@@ -124,9 +132,13 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
 
   const loadGpx = (text: string, fileName: string, demo: boolean) => {
     const gpx = parseGpx(text);
+    const samples = buildProfile(gpx.segments);
+    const fromFile = checkpointsFromFile(samples, gpx.waypoints);
     // Le panneau prend sa taille avant le cadrage.
     flushSync(() => {
-      setTrack({ gpx, samples: buildProfile(gpx.segments), stats: computeStats(gpx.segments), fileName, demo });
+      setTrack({ gpx, samples, stats: computeStats(gpx.segments), fileName, demo });
+      setCheckpoints(fromFile.checkpoints);
+      setTooFar(fromFile.tooFar);
       setCursor(null);
       setGpxError(null);
       setTab("trace");
@@ -231,9 +243,15 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
         <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content">
           {tab === "trace" && (
             <GpxPanel track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => setTab("sortie")}
-              onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); }} />
+              onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); setCheckpoints([]); setTooFar(0); }} />
           )}
-          {tab === "sortie" && <OutingPanel track={track} timing={timing} onTiming={setTiming} onImport={() => setTab("trace")} />}
+          {tab === "sortie" && (
+            <OutingPanel
+              track={track} timing={timing} checkpoints={checkpoints} tooFar={tooFar} cursor={cursor} onTiming={setTiming} onCursor={setCursor} onImport={() => setTab("trace")}
+              onAddCheckpoint={(index, name) => track && setCheckpoints((list) => addCheckpoint(list, track.samples, index, name))}
+              onRemoveCheckpoint={(id) => setCheckpoints((list) => list.filter((c) => c.id !== id))}
+            />
+          )}
           {tab === "couches" && (
             <LayersPanel layers={prefs.layers} ignActive={basemap.active === "ign"} onToggle={(id, visible) => setPrefs({ ...prefs, layers: { ...prefs.layers, [id]: visible } })} />
           )}

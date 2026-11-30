@@ -62,3 +62,53 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+const rows = (page: import("@playwright/test").Page) => page.getByRole("list", { name: "Points de passage" }).getByRole("listitem");
+
+test("points de passage : repères du fichier, étapes et heures estimées", async ({ page }) => {
+  await openOuting(page);
+  await page.getByLabel("Heure de départ").fill("07:00");
+  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page).nth(0)).toContainText("Départ");
+  await expect(rows(page).nth(1)).toContainText("Col fictif");
+  await expect(rows(page).nth(1)).toContainText(/km 2,0[\s\S]*1\s600\sm/);
+  await expect(rows(page).nth(1)).toContainText("vers 9 h 15");
+  await expect(rows(page).nth(2)).toContainText("vers 10 h 00");
+  await expect(page.getByText("1 repère du fichier à plus de 200 m de la trace", { exact: false })).toBeVisible();
+});
+
+test("ajouter un point depuis un kilomètre ou le profil, le retrouver sur la trace, le retirer", async ({ page }) => {
+  await openOuting(page);
+  await page.getByLabel("Heure de départ").fill("07:00");
+  await page.getByLabel("Nom du point").fill("Lac fictif");
+  await page.getByLabel("Au kilomètre").fill("3");
+  await page.getByRole("button", { name: "Ajouter ce point" }).click();
+  await expect(rows(page)).toHaveCount(4);
+  await expect(rows(page).nth(2)).toContainText("Lac fictif");
+  await expect(rows(page).nth(2)).toContainText("vers 9 h 55");
+  await expect(page.getByLabel("Nom du point")).toHaveValue("");
+
+  await page.getByRole("button", { name: "Col fictif", exact: true }).click();
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await expect(page.getByTestId("profile-readout")).toContainText(/altitude 1\s600\sm/);
+
+  await page.getByRole("slider").focus();
+  await page.keyboard.press("End");
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await expect(page.getByLabel("Au kilomètre")).toHaveValue("4,0");
+
+  await page.getByRole("button", { name: "Retirer Lac fictif" }).click();
+  await expect(rows(page)).toHaveCount(3);
+});
+
+test("un kilomètre hors de la trace est refusé, et une nouvelle trace repart de ses repères", async ({ page }) => {
+  await openOuting(page);
+  await page.getByLabel("Au kilomètre").fill("40");
+  await expect(page.getByText("Entre 0 et 4,0", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ajouter ce point" })).toBeDisabled();
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await importTrack(page, "deux-segments-fictif.gpx");
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await expect(rows(page).filter({ hasText: "Col fictif" })).toHaveCount(0);
+  await expect(rows(page).filter({ hasText: "Repère fictif" })).toHaveCount(1);
+});
