@@ -47,5 +47,8 @@ Activité, date, nombre de jours (1 à 30) et prénoms des participants, en têt
 - Le résultat est une route GPX : exportable, enregistrable, reprise par « Reprendre ce tracé ». Terminer remplace la trace affichée et sa préparation.
 - Hors de l'onglet « Trace », toucher la carte n'ajoute rien.
 
+## Plan principal et plan B (30/11, soir)
+La trace principale est le plan ; la variante est l'autre option. « En faire le plan principal » les échange : chacune garde ses points de passage, ses repères trop lointains et son point de demi-tour avec son heure ; la note du plan B reste, comme le nom de la sortie. Gardé avec la sortie enregistrée.
+
 ## Méthode d'horaire (lot B)
 Règle courante de randonnée (DIN 33466) : temps à plat à 4 km/h ; temps vertical à 300 m/h en montée et 500 m/h en descente ; durée = le plus grand des deux + la moitié du plus petit. Les trois vitesses sont réglables. Pauses ajoutées à part. Elle ne compte ni la technique, ni la neige, ni l'altitude, ni la taille du groupe.

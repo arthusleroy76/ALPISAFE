@@ -1,8 +1,8 @@
-# Note de reprise (30 novembre 2026, 19 h)
+# Note de reprise (30 novembre 2026, 19 h 05)
 
 À lire en premier par la session suivante, avec `docs/reste-a-faire.md`. Cahier des charges complet : « ALPISAFE, prompt maître », copie locale hors dépôt `../ALPISAFE-prompt-maitre.md`.
 
-30/11/2026 : « continue dans l’ordre alors », après la liste des manques par rapport au prompt maître. Points 1.1 à 1.4 faits (voir ci-dessous). **Reprendre au point 1.5 de `reste-a-faire.md`** (plan principal et plan B).
+30/11/2026 : « continue dans l’ordre alors », après la liste des manques par rapport au prompt maître. Points 1.1 à 1.5 faits (voir ci-dessous). **Reprendre au point 1.6 de `reste-a-faire.md`** (cotations par activité) : vérifier chaque échelle à sa source publiée avant d’écrire quoi que ce soit, puis proposer deux ou trois codes couleur avec exemples (texte et formes, pas la couleur seule) et attendre la validation ; avancer sur le reste en attendant.
 
 **Envoi sur GitHub : c’est la personne qui clique « Push origin »** (contrôle de GitHub Desktop refusé le 30/11, elle a choisi de pousser elle-même). Vérifier avec `git status -sb`. Un nouvel envoi annule la CI en cours : attendre sa fin.
 
@@ -43,9 +43,12 @@ Conception : `superpowers/specs/2026-11-30-carte-a-meme-la-page-et-preparation-d
 ## Tracé à la main (fait le 30/11 au soir)
 `src/domain/outing/draw.ts`, `DrawPanel`, couche `gpx-draft`. Lignes droites, sans altitude. Détail dans la conception de la préparation.
 
+## Plan principal et plan B (fait le 30/11 au soir)
+« En faire le plan principal » (`src/domain/outing/swap.ts`) : chaque trace garde ses points de passage et son demi-tour.
+
 ## État au passage de relais
 CI n°10 (`ecf82f8`, tout jusqu’à l’export) **verte**, vue le 30/11 à 18 h 41 (13 min 5 s). Le tracé à la main n’y est pas encore passé.
-Vérifié le 30/11/2026 sur le dernier lot : `npm run check` (lint, types, 240 tests unitaires, build) et 82 parcours Playwright en local, aussi avec `CI=1`. Vus dans le navigateur intégré : recherche réelle IGN et Photon (ordinateur ; IGN aussi au format téléphone), « Ta sortie » (ordinateur et téléphone), export et fiche (format téléphone).
+Vérifié le 30/11/2026 sur le dernier lot : `npm run check` (lint, types, 256 tests unitaires, build) et 87 parcours Playwright en local, aussi avec `CI=1`. Tracé à la main et échange des plans vus sur le build dans le navigateur intégré (tracé : ordinateur et téléphone ; échange : téléphone). Vus dans le navigateur intégré : recherche réelle IGN et Photon (ordinateur ; IGN aussi au format téléphone), « Ta sortie » (ordinateur et téléphone), export et fiche (format téléphone).
 Pas vérifié : appareils physiques, Safari (qui peut effacer les sorties enregistrées après une longue absence) et Firefox, partage natif sur un vrai appareil (simulé dans un parcours), impression de la fiche, Lighthouse.
 Pièges rencontrés : « Aucune sortie enregistrée sur cet appareil » contient la phrase de confirmation (attendre le rôle `status` avant de recharger) ; un marqueur MapLibre en `pointer-events: none` passe pour recouvert dans les tests ; relancer l’aperçu après un `npm run build` (le serveur de dev ne suit plus les fichiers) ; sur la CI, `synthesizeScrollGesture` se réduit à un appui (balayage envoyé pas à pas) ; attendre que la caméra soit posée avant d’appuyer sur la carte dans un test ; un élément `sr-only` dans une zone qui défile exige `position: relative` sur elle.
 

@@ -340,3 +340,35 @@ test("partager la fiche passe par le menu de l’appareil, seulement quand il sa
   await page.getByRole("button", { name: "Partager la fiche" }).click();
   expect(await page.evaluate(() => (window as unknown as { shared: string[] }).shared)).toEqual(["alpisafe-fiche-fixture-fictive-montee-et-descente.html"]);
 });
+
+test("choisir le plan principal : échanger les deux traces sans perdre ce qui est préparé", async ({ page }) => {
+  await openOuting(page);
+  await page.getByLabel("Nom du point").fill("Lac fictif");
+  await page.getByLabel("Au kilomètre").fill("3");
+  await page.getByRole("button", { name: "Ajouter ce point" }).click();
+  await page.getByLabel("Ton plan B").fill("Retour par le même chemin");
+  await expect(page.getByRole("button", { name: "En faire le plan principal" })).toHaveCount(0);
+  await page.getByLabel("Comparer avec une variante").setInputFiles(fixture("ligne-fictive.gpx"));
+  const table = page.getByRole("table", { name: "Trace principale et variante" });
+  const distance = table.getByRole("row", { name: /Distance/ }).getByRole("cell");
+  await expect(distance).toHaveCount(2);
+  const [first, second] = await distance.allTextContents();
+  expect(first).not.toBe(second);
+
+  await page.getByRole("button", { name: "En faire le plan principal" }).click();
+  await expect(distance).toHaveText([second, first]);
+  await expect(page.getByRole("list", { name: "Points de passage" })).not.toContainText("Lac fictif");
+  await expect(page.getByLabel("Ton plan B")).toHaveValue("Retour par le même chemin");
+
+  // La préparation de l'autre trace est gardée avec la sortie.
+  await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Pense à enregistrer de nouveau" })).toBeVisible();
+  await page.reload();
+  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("button", { name: /^Ouvrir/ }).click();
+  await page.getByRole("button", { name: "En faire le plan principal" }).click();
+  await expect(distance).toHaveText([first, second]);
+  await expect(page.getByRole("list", { name: "Points de passage" })).toContainText("Lac fictif");
+});
+

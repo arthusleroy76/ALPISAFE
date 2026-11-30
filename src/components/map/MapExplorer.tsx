@@ -16,6 +16,7 @@ import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type V
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
 import { addDraftPoint, draftFromGpx, draftToGpx, DRAWN_FILE, type DraftPoint } from "@/domain/outing/draw";
 import type { SavedOuting } from "@/domain/outing/saved";
+import { swapPlans } from "@/domain/outing/swap";
 import type { Place } from "@/domain/search/places";
 import { buildProfile } from "@/domain/track/profile";
 import { computeStats, trackBounds } from "@/domain/track/stats";
@@ -241,6 +242,19 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
       outing.update({ variantError: error instanceof GpxError ? fr.gpxErrors[error.code] : fr.gpxUnreadable });
     }
   };
+  const swapWithVariant = () => {
+    const { variant } = outing;
+    if (!track || !variant) return;
+    const next = readGpx(variant.text, variant.fileName, variant.demo ?? false);
+    const plans = swapPlans(outing, variant.prep, next.gpx);
+    flushSync(() => {
+      setTrack(next);
+      setCursor(null);
+      outing.update({ ...plans.next, variant: { gpx: track.gpx, fileName: track.fileName, text: track.text, demo: track.demo, prep: plans.kept }, variantError: null });
+    });
+    const bounds = trackBounds([...next.gpx.segments, ...track.gpx.segments]);
+    if (bounds) api.current?.fit(bounds);
+  };
   const onDemo = () =>
     void readTrack(async () => {
       const response = await fetch("/demo/boucle-fictive.gpx");
@@ -327,7 +341,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
           {tab === "sortie" && (
             <OutingPanel
               track={track} outing={outing} cursor={cursor} openError={openError} onCursor={setCursor} onImport={() => setTab("trace")}
-              onVariant={(file) => void onVariant(file)} onOpen={openSaved}
+              onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={openSaved}
             />
           )}
           {tab === "couches" && (

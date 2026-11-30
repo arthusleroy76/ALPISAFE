@@ -30,6 +30,15 @@ describe("sortie enregistrée", () => {
     expect(readSavedOuting(older)?.details).toEqual({ date: "", days: "", participants: [] });
   });
 
+  it("garde ce qui était préparé pour la variante, et écarte ce qui est abîmé", () => {
+    const prep = { checkpoints: [{ id: "ajout-1", index: 2, name: "Col", origin: "ajout" }], tooFar: 1, turn: { checkpoint: "ajout-1", limit: "11:00" } };
+    const variant = { fileName: "repli.gpx", text: "<gpx/>", demo: true as const, prep };
+    expect(readSavedOuting({ ...outing, variant })?.variant).toEqual(variant);
+    expect(readSavedOuting({ ...outing, variant: { ...variant, demo: "oui", prep: { checkpoints: "?", turn: 4 } } })?.variant).toEqual({
+      fileName: "repli.gpx", text: "<gpx/>", prep: { checkpoints: [], tooFar: 0, turn: { checkpoint: "", limit: "" } },
+    });
+  });
+
   it("refuse ce qui n'est pas une sortie connue", () => {
     for (const value of [null, 3, "x", {}, { ...outing, version: 2 }, { ...outing, main: { fileName: "a" } }, { ...outing, id: "" }]) {
       expect(readSavedOuting(value)).toBeNull();
