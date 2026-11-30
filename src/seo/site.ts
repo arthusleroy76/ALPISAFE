@@ -2,9 +2,18 @@ import type { Metadata, MetadataRoute } from "next";
 
 export type SiteConfig = { url: string; indexable: boolean };
 
+/** Adresse publique : celle choisie, sinon le domaine de production donné par l'hébergeur, sinon le poste local. */
+export function resolveSiteUrl(env: { NEXT_PUBLIC_SITE_URL?: string; VERCEL_PROJECT_PRODUCTION_URL?: string }): string {
+  const hosted = env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : "";
+  return (env.NEXT_PUBLIC_SITE_URL || hosted || "http://localhost:3000").replace(/\/+$/, "");
+}
+
 /** L'indexation reste fermée tant qu'elle n'est pas explicitement autorisée (préversions, développement). */
 export const siteConfig: SiteConfig = {
-  url: (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, ""),
+  url: resolveSiteUrl({
+    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+    VERCEL_PROJECT_PRODUCTION_URL: process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  }),
   indexable: process.env.NEXT_PUBLIC_ALLOW_INDEXING === "true",
 };
 

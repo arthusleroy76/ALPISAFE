@@ -1,0 +1,24 @@
+# Déploiement d'essai sur Vercel
+
+État au 30/11/2026 : **rien n'est déployé**, aucun compte ni projet Vercel relié. Aucun déploiement sans accord explicite.
+
+## Réglages du projet
+| Réglage | Valeur |
+|---|---|
+| Dépôt | `arthusleroy76/ALPISAFE` (privé), branche `main` |
+| Préréglage | Next.js (détecté), racine du dépôt, commandes par défaut |
+| Node | 26.x (`engines` de `package.json`) |
+| Variables | **Aucune obligatoire, aucun secret.** `NEXT_PUBLIC_SITE_URL` : à renseigner avec un domaine propre ; sinon le domaine Vercel est repris |
+| Indexation | Fermée tant que `NEXT_PUBLIC_ALLOW_INDEXING` ne vaut pas `true` : la laisser fermée |
+
+## Étapes (la connexion est faite par la personne)
+1. Sur https://vercel.com/new : se connecter avec GitHub, autoriser l'application Vercel sur le seul dépôt `ALPISAFE`.
+2. Importer le dépôt avec les réglages ci-dessus, puis « Deploy ».
+3. Dans Settings → Deployment Protection : activer « Vercel Authentication » pour **tous les déploiements** si l'option est proposée.
+
+## À savoir avant de valider
+- Le premier déploiement d'un projet est un déploiement de **production** ; ensuite, chaque push sur `main` redéploie automatiquement.
+- Offre Hobby : usage **personnel et non commercial** seulement ([règles](https://vercel.com/docs/limits/fair-use-guidelines)). AlpiSafe vise une marketplace : prévoir l'offre Pro avant tout usage commercial (tarif à vérifier).
+- Protection : sur Hobby, la protection standard couvre les préversions mais pas forcément le domaine de production ; la protection de tous les déploiements est à vérifier dans le tableau de bord ([documentation](https://vercel.com/docs/deployment-protection)).
+- Une fois en ligne, les services tiers (IGN, OpenFreeMap, Mapterhorn, Photon) sont appelés depuis le navigateur des visiteurs, sans garantie de service : voir `sources-et-licences.md`.
+- Les textes de sécurité sont provisoires et les mentions légales ne sont pas écrites : pas d'ouverture au public en l'état.
