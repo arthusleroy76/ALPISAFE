@@ -1,6 +1,7 @@
 import type { GpxErrorCode } from "@/domain/gpx/parse";
 import type { GpxWarningCode } from "@/domain/gpx/types";
 import type { FallbackReason } from "@/domain/map/basemap";
+import type { QueryProblem, SearchSource } from "@/domain/search/places";
 
 /** Textes de l'interface. Ton « partenaire de cordée » : voir `docs/tone-of-voice.md`. */
 export const fr = {
@@ -36,6 +37,32 @@ export const fr = {
     notDeleted: "La sortie n’a pas pu être supprimée. Réessaie, ou efface les données du site dans ton navigateur.",
     unopenable: "Cette sortie enregistrée ne peut plus être ouverte : son fichier est illisible.",
     where: "Rien n’est gardé sans ce bouton. La sortie, trace comprise, reste dans ce navigateur : ni compte ni envoi. Un nettoyage du navigateur peut l’effacer, garde aussi ton fichier GPX.",
+  },
+  search: {
+    sources: { ign: "France (IGN)", osm: "Alpes (OpenStreetMap)" } satisfies Record<SearchSource, string>,
+    /** Ce qui est couvert et ce qui part, dit avant l'envoi. */
+    sent: {
+      ign: "Départements alpins français seulement. Quand tu lances la recherche, le texte tapé est envoyé à l’IGN. Rien ne part pendant que tu tapes.",
+      osm: "Tout l’arc alpin, avec les données OpenStreetMap, plus ou moins complètes selon les secteurs. Quand tu lances la recherche, le texte tapé est envoyé à Photon, un service public de komoot. Rien ne part pendant que tu tapes.",
+    } satisfies Record<SearchSource, string>,
+    credit: {
+      ign: "Résultats : © IGN, Géoplateforme.",
+      osm: "Résultats : © contributeurs OpenStreetMap (ODbL), recherche Photon par komoot.",
+    } satisfies Record<SearchSource, string>,
+    searching: "Recherche en cours…",
+    found: (count: number) => `${count} ${count > 1 ? "lieux trouvés" : "lieu trouvé"}. Vérifie la commune avant de te fier au résultat.`,
+    nothing: {
+      ign: (query: string) => `Rien trouvé pour « ${query} » en France. Essaie « Alpes (OpenStreetMap) » ou un nom plus court.`,
+      osm: (query: string) => `Rien trouvé pour « ${query} » dans OpenStreetMap. Essaie un autre nom, par exemple dans la langue du pays.`,
+    } satisfies Record<SearchSource, (query: string) => string>,
+    refused: {
+      "too-short": "Tape au moins trois caractères.",
+      "too-long": "Raccourcis ta recherche : 200 caractères au plus.",
+      "bad-start": "Commence par une lettre ou un chiffre.",
+    } satisfies Record<QueryProblem, string>,
+    busy: "Le service reçoit trop de demandes : patiente quelques secondes, puis relance la recherche.",
+    failed: "La recherche n’a pas répondu. Vérifie ta connexion et relance-la. La carte et les massifs restent disponibles.",
+    marked: (name: string) => `Repère posé : ${name}. Un lieu trouvé n’est ni un itinéraire ni un accès vérifié.`,
   },
   gpxErrors: {
     "too-large": "Ce fichier dépasse 10 Mo. Exporte une trace allégée, puis réessaie.",

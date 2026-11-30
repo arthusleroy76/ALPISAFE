@@ -11,6 +11,15 @@ describe("createProviders", () => {
     expect(p.terrain.tiles).toBe("https://tiles.mapterhorn.com/{z}/{x}/{y}.webp");
     expect(p.vector.tilejson).toBe("https://tiles.openfreemap.org/planet");
   });
+  it("cherche les lieux à l'IGN et dans OpenStreetMap, chaque service pouvant être coupé ou remplacé", () => {
+    expect(createProviders({}).search).toEqual({
+      ign: { enabled: true, url: "https://data.geopf.fr/geocodage" },
+      osm: { enabled: true, url: "https://photon.komoot.io" },
+    });
+    const p = createProviders({ NEXT_PUBLIC_IGN_SEARCH_URL: "off", NEXT_PUBLIC_PHOTON_URL: "https://lieux.exemple.test/" });
+    expect(p.search.ign.enabled).toBe(false);
+    expect(p.search.osm).toEqual({ enabled: true, url: "https://lieux.exemple.test" });
+  });
   it("permet de couper l'IGN ou le relief, ou de changer de fournisseur", () => {
     const p = createProviders({ NEXT_PUBLIC_IGN_ENABLED: "false", NEXT_PUBLIC_TERRAIN_TILES: "off", NEXT_PUBLIC_OPENFREEMAP_URL: "https://tuiles.exemple.test/" });
     expect(p.ign.enabled).toBe(false);

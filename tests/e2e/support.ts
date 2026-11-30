@@ -6,7 +6,17 @@ export const fixture = (name: string) => path.join(__dirname, "..", "fixtures", 
 const demTile = readFileSync(fixture("network/dem-1500m.webp"));
 const ignTile = readFileSync(fixture("network/tuile-ign.png"));
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "terrain">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "terrain" | "search" | "search-busy">; unexpected: string[] };
+
+const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
+/** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
+const IGN_PLACES = [
+  place([6.4079, 45.0641], { toponym: "Col Fictif", category: ["col", "détail orographique"], city: ["La Grave"], depcode: ["05"] }),
+  place([6.36, 44.92], { toponym: "Refuge Fictif", category: ["refuge"], city: ["Vallouise-Pelvoux"], depcode: ["05"] }),
+];
+const OSM_PLACES = [
+  place([7.0436, 45.9996], { name: "Cabane Fictive", osm_key: "tourism", osm_value: "alpine_hut", city: "Orsières", county: "Entremont", state: "Valais", country: "Suisse" }),
+];
 
 /** Tous les fournisseurs sont simulés : les tests ne dépendent d'aucun service ni de la connexion. */
 export const test = base.extend<{ network: Network }>({
@@ -24,6 +34,13 @@ export const test = base.extend<{ network: Network }>({
             return route.fulfill({ headers, json: { tilejson: "3.0.0", tiles: ["https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf"], maxzoom: 14, attribution: "OpenFreeMap © OpenStreetMap" } });
           }
           return route.fulfill({ headers, body: Buffer.alloc(0), contentType: "application/x-protobuf" });
+        }
+        const geocoding = url.hostname === "data.geopf.fr" && url.pathname.startsWith("/geocodage");
+        if (geocoding || url.hostname === "photon.komoot.io") {
+          if (network.down.has("search")) return route.abort();
+          if (network.down.has("search-busy")) return route.fulfill({ headers, status: 429, json: {} });
+          const found = url.searchParams.get("q")?.startsWith("rien") ? [] : geocoding ? IGN_PLACES : OSM_PLACES;
+          return route.fulfill({ headers, json: { type: "FeatureCollection", features: found } });
         }
         if (url.hostname === "data.geopf.fr") {
           return network.down.has("ign") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });

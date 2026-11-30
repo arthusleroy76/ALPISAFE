@@ -12,6 +12,8 @@ export const metadata: Metadata = pageMetadata({
 const SOURCES = [
   { name: "Plan IGN", use: "Fond « IGN topo », France", provider: "IGN, Géoplateforme (WMTS public)", licence: "Données ouvertes, conditions de la Géoplateforme", href: "https://cartes.gouv.fr/cgu" },
   { name: "OpenStreetMap via OpenFreeMap", use: "Fond « Topo Alpes » : chemins, sommets, glaciers, refuges", provider: "Contributeurs OpenStreetMap, schéma OpenMapTiles", licence: "ODbL pour les données OpenStreetMap", href: "https://www.openstreetmap.org/copyright" },
+  { name: "Géocodage de la Géoplateforme", use: "Recherche de lieux, départements alpins français", provider: "IGN (points d’intérêt de la BD TOPO®)", licence: "Licence Ouverte 2.0, 50 requêtes par seconde et par adresse", href: "https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/" },
+  { name: "Photon", use: "Recherche de lieux dans tout l’arc alpin", provider: "komoot, données des contributeurs OpenStreetMap", licence: "Données ODbL ; service gratuit à usage raisonnable, sans garantie", href: "https://photon.komoot.io" },
   { name: "Mapterhorn", use: "Relief 3D, ombrage, courbes de niveau, relief illustré de l’accueil", provider: "Modèles de terrain publics (Copernicus et services nationaux)", licence: "Licences des sources d’origine", href: "https://mapterhorn.com/attribution" },
 ];
 
@@ -21,7 +23,7 @@ export default function SourcesPage() {
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Sources", path: "/fr/sources" }])} />
       <article className="prose">
         <h1>Sources et données</h1>
-        <p>Chaque information affichée doit avoir une origine. Voici celles qui alimentent la carte, vérifiées le 29 novembre 2026.</p>
+        <p>Chaque information affichée doit avoir une origine. Voici celles qui alimentent la carte, vérifiées les 29 et 30 novembre 2026.</p>
         <div className="table-scroll">
           <table>
             <thead><tr><th scope="col">Source</th><th scope="col">Ce qu’elle affiche</th><th scope="col">Producteur</th><th scope="col">Licence</th></tr></thead>
@@ -35,9 +37,12 @@ export default function SourcesPage() {
             </tbody>
           </table>
         </div>
+        <h2>Ce qui part quand tu cherches un lieu</h2>
+        <p>Rien ne part pendant que tu tapes. Au lancement de la recherche, le texte tapé est envoyé au seul service choisi, l’IGN ou Photon, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas tes recherches.</p>
         <h2>Ce que ces données ne garantissent pas</h2>
         <ul>
           <li>Un sentier dessiné n’est pas forcément praticable, ouvert ou entretenu.</li>
+          <li>Un lieu trouvé par la recherche n’est ni un itinéraire ni un accès vérifié, et un lieu absent des résultats peut exister.</li>
           <li>La finesse du relief change d’un pays à l’autre. Il ne dit rien de l’état de la neige ou d’un passage.</li>
           <li>Les glaciers affichés peuvent dater de plusieurs années et surestimer ou sous-estimer leur étendue actuelle.</li>
         </ul>

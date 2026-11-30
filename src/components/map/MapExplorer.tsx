@@ -15,6 +15,7 @@ import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, t
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
 import type { SavedOuting } from "@/domain/outing/saved";
+import type { Place } from "@/domain/search/places";
 import { buildProfile } from "@/domain/track/profile";
 import { computeStats, trackBounds } from "@/domain/track/stats";
 import { fr } from "@/i18n/fr";
@@ -24,15 +25,16 @@ import { providers } from "@/providers";
 import { useEffectiveTheme } from "@/components/ThemeToggle";
 import { GpxPanel, type LoadedTrack } from "./GpxPanel";
 import { LayersPanel } from "./LayersPanel";
-import { MassifsPanel } from "./MassifsPanel";
+import { PlacesPanel } from "./PlacesPanel";
+import { usePlaceSearch } from "./usePlaceSearch";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
-type Tab = "trace" | "sortie" | "couches" | "massifs";
+type Tab = "trace" | "sortie" | "couches" | "lieux";
 type SheetSize = "peek" | "half" | "full";
-const TABS: Array<{ id: Tab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Sortie" }, { id: "couches", label: "Couches" }, { id: "massifs", label: "Massifs" }];
+const TABS: Array<{ id: Tab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Sortie" }, { id: "couches", label: "Couches" }, { id: "lieux", label: "Lieux" }];
 const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
 const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
 const NO_WAYPOINTS: LoadedTrack["gpx"]["waypoints"] = [];
@@ -68,6 +70,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const [cursor, setCursor] = useState<number | null>(null);
   const [tab, setTab] = useState<Tab>("trace");
   const outing = useOuting();
+  const places = usePlaceSearch();
   const [openError, setOpenError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetSize>("half");
   const [panelOpen, setPanelOpen] = useState(true);
@@ -174,6 +177,10 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
     flushSync(() => setSheet("peek"));
     reframe();
     api.current?.flyTo(center, zoom);
+  };
+  const showPlace = (place: Place) => {
+    places.mark(place);
+    flyFromPanel([place.lng, place.lat], place.zoom);
   };
   const readTrack = async (read: () => Promise<string>, fileName: string, demo = false) => {
     setBusy(true);
@@ -293,9 +300,10 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
           {tab === "couches" && (
             <LayersPanel layers={prefs.layers} ignActive={basemap.active === "ign"} onToggle={(id, visible) => setPrefs({ ...prefs, layers: { ...prefs.layers, [id]: visible } })} />
           )}
-          {tab === "massifs" && (
-            <MassifsPanel
-              onSelect={(massif) => flyFromPanel(massif.center, massif.zoom)}
+          {tab === "lieux" && (
+            <PlacesPanel
+              search={places} onPick={showPlace}
+              onMassif={(massif) => flyFromPanel(massif.center, massif.zoom)}
               onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
             />
           )}
@@ -305,7 +313,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
       <div ref={mapArea} className="map-area">
         {hydrated && (
           <MapCanvas
-            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected}
+            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked}
             onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onTrackPoint={onTrackPoint}
           />
         )}

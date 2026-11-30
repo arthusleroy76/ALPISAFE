@@ -89,3 +89,21 @@ test("sur un petit téléphone, panneau en grand : les sources de la carte reste
   expect(controls.height === 0 || controls.bottom <= attrib.top + 1).toBe(true);
   expect(await isUncovered(page.locator(".maplibregl-ctrl-attrib"))).toBe(true);
 });
+
+test("sur téléphone, un lieu trouvé reste visible au-dessus du panneau replié", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await openMap(page);
+  await page.getByRole("tab", { name: "Lieux" }).tap();
+  const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
+  await field.fill("col fictif");
+  await field.press("Enter");
+  for (const target of [field, page.getByRole("button", { name: "Chercher", exact: true }), page.locator(".search .segmented span").first()]) {
+    expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.getByRole("button", { name: /Col Fictif/ }).tap();
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "peek");
+  const marker = page.getByRole("img", { name: "Repère : Col Fictif" });
+  await expect(marker).toBeVisible();
+  await expect.poll(() => isUncovered(marker)).toBe(true);
+  expect(await shift(page)).toEqual({ explorer: 0, extra: 0, window: 0 });
+});

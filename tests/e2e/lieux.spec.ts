@@ -1,0 +1,88 @@
+import { choose, expect, isUncovered, openMap, readCenter, test, type Network } from "./support";
+
+const WHERE = "Où chercher ?";
+const sent = (network: Network, host: string, path = "") => network.requests.filter((r) => r.url.startsWith(`https://${host}${path}`)).map((r) => new URL(r.url));
+
+test("chercher un lieu : rien ne part pendant la frappe, puis un seul envoi au service choisi", async ({ page, network }) => {
+  await openMap(page);
+  await page.getByRole("tab", { name: "Lieux" }).click();
+  await expect(page.getByText("le texte tapé est envoyé à l’IGN", { exact: false })).toBeVisible();
+  const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
+  await field.pressSequentially("col fictif", { delay: 30 });
+  await page.waitForTimeout(600);
+  expect(sent(network, "data.geopf.fr", "/geocodage")).toEqual([]);
+
+  await field.press("Enter");
+  const result = page.getByRole("button", { name: /Col Fictif/ });
+  await expect(result).toContainText("Col · La Grave, Hautes-Alpes");
+  await expect(page.getByRole("status").filter({ hasText: "Vérifie la commune" })).toContainText("2 lieux trouvés");
+  await expect(page.getByText("© IGN, Géoplateforme", { exact: false })).toBeVisible();
+  // La même recherche relancée ne repart pas sur le réseau.
+  await page.getByRole("button", { name: "Chercher", exact: true }).click();
+  await expect(result).toBeVisible();
+  expect(sent(network, "data.geopf.fr", "/geocodage").map((url) => url.searchParams.get("q"))).toEqual(["col fictif"]);
+  expect(sent(network, "photon.komoot.io")).toEqual([]);
+
+  await result.click();
+  await expect.poll(async () => {
+    const { lat, lng, zoom } = await readCenter(page);
+    return Math.abs(lat - 45.0641) < 0.002 && Math.abs(lng - 6.4079) < 0.002 && Math.round(zoom) === 14;
+  }).toBe(true);
+  const marker = page.getByRole("img", { name: "Repère : Col Fictif" });
+  await expect(marker).toBeVisible();
+  expect(await isUncovered(marker)).toBe(true);
+  await expect(page.getByText("ni un itinéraire ni un accès vérifié", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Retirer le repère" }).click();
+  await expect(marker).toBeHidden();
+});
+
+test("hors de France, OpenStreetMap prend la recherche, et c’est annoncé", async ({ page, network }) => {
+  await openMap(page);
+  await page.getByRole("tab", { name: "Lieux" }).click();
+  const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
+  await field.fill("col fictif");
+  await field.press("Enter");
+  await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeVisible();
+
+  await choose(page, WHERE, "Alpes (OpenStreetMap)");
+  // Les résultats d'un service ne restent pas sous le nom de l'autre.
+  await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeHidden();
+  await expect(page.getByText("envoyé à Photon", { exact: false })).toBeVisible();
+  expect(sent(network, "photon.komoot.io")).toEqual([]);
+  await field.fill("cabane fictive");
+  await field.press("Enter");
+  await expect(page.getByRole("button", { name: /Cabane Fictive/ })).toContainText("Refuge · Orsières, Entremont, Suisse");
+  await expect(page.getByText("recherche Photon par komoot", { exact: false })).toBeVisible();
+  expect(sent(network, "photon.komoot.io").map((url) => url.searchParams.get("bbox"))).toEqual(["4.8,43.4,16.8,48.4"]);
+  expect(sent(network, "data.geopf.fr", "/geocodage")).toHaveLength(1);
+  expect(network.unexpected).toEqual([]);
+});
+
+test("saisie trop courte, rien trouvé, service saturé ou en panne : la recherche le dit", async ({ page, network }) => {
+  await openMap(page);
+  await page.getByRole("tab", { name: "Lieux" }).click();
+  const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
+  const search = async (query: string) => {
+    await field.fill(query);
+    await field.press("Enter");
+  };
+  await search("ab");
+  await expect(page.getByRole("alert").filter({ hasText: "au moins trois caractères" })).toBeVisible();
+  expect(sent(network, "data.geopf.fr", "/geocodage")).toEqual([]);
+
+  await search("rien ici");
+  await expect(page.getByRole("status").filter({ hasText: "Rien trouvé pour « rien ici » en France" })).toBeVisible();
+
+  network.down.add("search");
+  await search("col fictif");
+  await expect(page.getByRole("alert").filter({ hasText: "n’a pas répondu" })).toBeVisible();
+  // Les massifs restent à portée.
+  await expect(page.getByRole("button", { name: /Écrins/ })).toBeVisible();
+  network.down.delete("search");
+  network.down.add("search-busy");
+  await search("col fictif");
+  await expect(page.getByRole("alert").filter({ hasText: "trop de demandes" })).toBeVisible();
+  network.down.delete("search-busy");
+  await search("col fictif");
+  await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeVisible();
+});

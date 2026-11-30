@@ -85,7 +85,7 @@ test("la trace reste sur l'appareil : aucun envoi, aucun hôte inattendu", async
 test("hors couverture IGN, Topo Alpes prend le relais et l'IGN revient en France", async ({ page }) => {
   await openMap(page);
   await choose(page, BASEMAP, "IGN topo");
-  await page.getByRole("tab", { name: "Massifs" }).click();
+  await page.getByRole("tab", { name: "Lieux" }).click();
   await page.getByRole("button", { name: /Alpes valaisannes/ }).click();
   await expect(explorer(page)).toHaveAttribute("data-basemap", "topo-alpes");
   await expect(page.getByText("L'IGN ne couvre pas cette zone", { exact: false })).toBeVisible();
@@ -121,7 +121,7 @@ test("relief perdu pendant la 3D : retour en 2D, puis nouvel essai", async ({ pa
   await choose(page, MODE, "3D");
   await expect(explorer(page)).toHaveAttribute("data-mode", "3d");
   network.down.add("terrain");
-  await page.getByRole("tab", { name: "Massifs" }).click();
+  await page.getByRole("tab", { name: "Lieux" }).click();
   await page.getByRole("button", { name: /Dolomites/ }).click();
   await expect(page.getByText("Le relief ne se charge pas", { exact: false })).toBeVisible();
   await expect(explorer(page)).toHaveAttribute("data-mode", "2d");
@@ -187,7 +187,7 @@ test.describe("préférences du système", () => {
   test.use({ reducedMotion: "reduce" });
   test("réduire les animations : le déplacement est immédiat", async ({ page }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Massifs" }).click();
+    await page.getByRole("tab", { name: "Lieux" }).click();
     await page.getByRole("button", { name: /Dolomites/ }).click();
     await expect(center(page)).toContainText("46.4400, 11.8500", { timeout: 600 });
   });

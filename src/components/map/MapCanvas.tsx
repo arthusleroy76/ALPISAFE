@@ -1,6 +1,6 @@
 "use client";
 
-import { addProtocol, AttributionControl, Map as MapLibreMap, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
+import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import mlcontour from "maplibre-contour";
 import { useEffect, useEffectEvent, useRef } from "react";
@@ -32,6 +32,8 @@ type Props = {
   /** Rotation et inclinaison à la souris ou au doigt, seulement en 3D. */
   rotation: boolean;
   cursor: { lon: number; lat: number } | null;
+  /** Lieu choisi dans la recherche, signalé par un repère. */
+  place: { lng: number; lat: number; name: string } | null;
   onApi: (api: MapApi | null) => void;
   onStatus: (status: MapStatus) => void;
   onView: (view: MapView) => void;
@@ -67,6 +69,18 @@ function fullStyle(input: Props["styleInput"]) {
   return buildStyle({ ...input, ...urls });
 }
 
+/** Repère d'un lieu cherché : une forme distincte des traces, avec son nom écrit. */
+function placeMarker(name: string) {
+  const element = document.createElement("div");
+  element.className = "place-marker";
+  element.setAttribute("role", "img");
+  element.setAttribute("aria-label", `Repère : ${name}`);
+  const label = document.createElement("span");
+  label.textContent = name;
+  element.append(label);
+  return element;
+}
+
 function applyRotation(map: MapLibreMap, enabled: boolean) {
   const action = enabled ? "enable" : "disable";
   map.dragRotate[action]();
@@ -84,7 +98,7 @@ export default function MapCanvas(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const loaded = useRef(false);
-  const { styleInput, rotation, cursor } = props;
+  const { styleInput, rotation, cursor, place } = props;
 
   const onLoad = useEffectEvent((instance: MapLibreMap) => {
     instance.setStyle(fullStyle(styleInput), { diff: true });
@@ -187,6 +201,13 @@ export default function MapCanvas(props: Props) {
   useEffect(() => {
     if (map.current) applyRotation(map.current, rotation);
   }, [rotation]);
+
+  useEffect(() => {
+    if (!map.current || !place) return;
+    // Le bas de la pointe est posé sur le lieu.
+    const marker = new Marker({ element: placeMarker(place.name), anchor: "bottom" }).setLngLat([place.lng, place.lat]).addTo(map.current);
+    return () => void marker.remove();
+  }, [place]);
 
   // Après le style (qui remet la source à vide), on repose le curseur.
   useEffect(() => {
