@@ -1,0 +1,107 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { TrackSegment } from "@/domain/gpx/types";
+import { areaAlongTrack, areaAroundCenter, type NearHut } from "@/domain/refuges/refuges";
+import { formatDistance, formatElevation } from "@/domain/track/format";
+import { fr } from "@/i18n/fr";
+import type { OpenHut, Refuges } from "./useRefuges";
+
+const HOME = "https://www.refuges.info/";
+const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+const facts = (hut: NearHut) => [hut.kind, hut.altitude === null ? fr.refuges.noAltitude : formatElevation(hut.altitude)].join(" · ");
+
+/** L'état est recopié tel quel ; son absence ne vaut ni « ouvert » ni « fermé ». */
+function State({ hut }: { hut: NearHut }) {
+  return hut.state ? <strong className="hut-state">{fr.refuges.state(hut.state)}</strong> : <span>{fr.refuges.noState}</span>;
+}
+
+function Sheet({ open, onBack, onShow }: { open: OpenHut; onBack: () => void; onShow: (hut: NearHut) => void }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  // La fiche prend la place de la liste : le clavier et la lecture d'écran la suivent.
+  useEffect(() => title.current?.focus(), [open.hut.id]);
+  const hut = open.step === "found" ? { ...open.answer.hut, distanceM: open.hut.distanceM } : open.hut;
+  return (
+    <article className="hut stack" aria-labelledby="hut-title">
+      <button type="button" className="button button-quiet" onClick={onBack}>{fr.refuges.back}</button>
+      <h3 id="hut-title" ref={title} tabIndex={-1}>{hut.name}</h3>
+      <p>{facts(hut)}<br />{fr.refuges.places(hut.places)}<br /><State hut={hut} /></p>
+      <button type="button" className="button" onClick={() => onShow(hut)}>{fr.refuges.show}</button>
+      {open.step === "asking" && <p role="status" className="hint">{fr.refuges.sheetAsking}</p>}
+      {open.step === "failed" && <p role="alert" className="notice">{fr.refuges.sheetFailed}</p>}
+      {open.step === "found" && (
+        <>
+          {open.answer.hut.texts.map((block) => (
+            <section key={block.title}>
+              <h4>{block.title}</h4>
+              <p className="hut-text">{block.text}</p>
+            </section>
+          ))}
+          {open.answer.hut.features.length > 0 && (
+            <dl className="forecast-facts">
+              {open.answer.hut.features.map((feature) => (
+                <div key={feature.label}><dt>{feature.label}</dt><dd>{feature.value}</dd></div>
+              ))}
+            </dl>
+          )}
+          <p className="hint">{open.answer.hut.modified ? fr.refuges.modified(day.format(new Date(`${open.answer.hut.modified}T00:00:00Z`))) : fr.refuges.noDate}</p>
+          <p className="hint">{fr.refuges.missing}</p>
+        </>
+      )}
+      {hut.link && <p><a href={hut.link} target="_blank" rel="noopener">{fr.refuges.link}</a></p>}
+    </article>
+  );
+}
+
+export function RefugesSection({ refuges, center, segments, onShow }: {
+  refuges: Refuges;
+  center: { lat: number; lng: number };
+  segments: ReadonlyArray<TrackSegment>;
+  onShow: (hut: NearHut) => void;
+}) {
+  const { search, open } = refuges;
+  const along = () => {
+    const area = areaAlongTrack(segments);
+    if (area) void refuges.find(area);
+  };
+  return (
+    <section aria-labelledby="refuges-title" className="stack">
+      <h2 id="refuges-title">{fr.refuges.title}</h2>
+      <p className="hint">{fr.refuges.sent}</p>
+      <div className="hut-actions">
+        <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void refuges.find(areaAroundCenter(center))}>{fr.refuges.around}</button>
+        {segments.length > 0 && <button type="button" className="button" disabled={search.step === "asking"} onClick={along}>{fr.refuges.along}</button>}
+      </div>
+      {search.step === "failed" && <p role="alert" className="notice">{fr.refuges.failed} <a href={HOME} target="_blank" rel="noopener">{fr.refuges.site}</a>.</p>}
+      <p role="status" className="hint">
+        {search.step === "asking" && fr.refuges.asking}
+        {search.step === "found" && !open && fr.refuges.found(search.answer.huts.length, search.area)}
+      </p>
+      {search.step === "found" && (
+        <>
+          {search.answer.truncated && <p className="notice">{fr.refuges.truncated}</p>}
+          {open && <Sheet open={open} onBack={refuges.close} onShow={onShow} />}
+          {!open && search.answer.huts.length > 0 && (
+            <ul className="places" aria-label={fr.refuges.list}>
+              {search.answer.huts.map((hut) => (
+                <li key={hut.id}>
+                  <button type="button" onClick={() => void refuges.show(hut)}>
+                    <strong>{hut.name}</strong>
+                    <span>{facts(hut)} · {fr.refuges.distance(formatDistance(hut.distanceM), search.area.kind)}</span>
+                    <span>{fr.refuges.places(hut.places)}</span>
+                    <State hut={hut} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="hint">{fr.refuges.access}</p>
+          <p className="hint">
+            {fr.refuges.credit} <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 2.0</a>.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}

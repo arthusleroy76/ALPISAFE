@@ -51,3 +51,10 @@ describe("createProviders", () => {
     expect(p.vector.tilejson).toBe("https://tuiles.exemple.test/planet");
   });
 });
+
+describe("refuges.info", () => {
+  it("est branché par défaut et se coupe avec « off »", () => {
+    expect(createProviders({}).refuges).toEqual({ enabled: true, url: "https://www.refuges.info" });
+    expect(createProviders({ NEXT_PUBLIC_REFUGES_URL: "off" }).refuges.enabled).toBe(false);
+  });
+});

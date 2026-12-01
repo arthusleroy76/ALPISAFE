@@ -20,6 +20,7 @@ import { addDraftPoint, draftFromGpx, draftToGpx, DRAWN_FILE, type DraftPoint } 
 import type { SavedOuting } from "@/domain/outing/saved";
 import { swapRatings } from "@/domain/outing/rating";
 import { swapPlans } from "@/domain/outing/swap";
+import type { NearHut } from "@/domain/refuges/refuges";
 import type { Place } from "@/domain/search/places";
 import { buildProfile } from "@/domain/track/profile";
 import { computeStats, trackBounds } from "@/domain/track/stats";
@@ -34,6 +35,8 @@ import { LayersPanel } from "./LayersPanel";
 import { PanelUrl } from "./PanelUrl";
 import { PlacesPanel } from "./PlacesPanel";
 import { SlopesKey } from "./SlopesLegend";
+import { RefugesSection } from "./RefugesSection";
+import { useRefuges } from "./useRefuges";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { useAvalanche } from "./useAvalanche";
 import { useWeather } from "./useWeather";
@@ -83,6 +86,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const [tab, setTab] = useState<PanelTab>("trace");
   const outing = useOuting();
   const places = usePlaceSearch();
+  const refuges = useRefuges();
   const weather = useWeather();
   const avalanche = useAvalanche();
   const [openError, setOpenError] = useState<string | null>(null);
@@ -248,6 +252,8 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
     places.mark(place);
     flyFromPanel([place.lng, place.lat], place.zoom);
   };
+  /** Même repère que la recherche de lieux. */
+  const showHut = (hut: NearHut) => showPlace({ id: `refuge-${hut.id}`, name: hut.name, kind: hut.kind, where: "", lng: hut.lng, lat: hut.lat, zoom: 14 });
   const readTrack = async (read: () => Promise<string>, fileName: string, demo = false) => {
     setBusy(true);
     try {
@@ -401,6 +407,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
               search={places} onPick={showPlace}
               onMassif={(massif) => flyFromPanel(massif.center, massif.zoom)}
               onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
+              refuges={providers.refuges.enabled && <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} />}
             />
           )}
         </div>

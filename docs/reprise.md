@@ -1,6 +1,10 @@
-# Note de reprise (1er décembre 2026, après le bulletin d’avalanche suisse)
+# Note de reprise (1er décembre 2026, après les refuges)
 
-**Dernier lot : le bulletin d'avalanche suisse (SLF)**, vérifié (`npm run check`, 368 tests unitaires, 130 parcours en local et avec `CI=1` ; vu sur le build avec le bulletin réel du jour, Zermatt 2+). **Prochain lot** (sprint 3, dans l'ordre) : refuges, puis webcams, checklist, matériel et poids du sac, contrôle DVA déclaré, fiche ; autres bulletins quand leur licence sera confirmée.
+**Dernier lot : les refuges, premier lot** (refuges.info), vérifié (`npm run check`, 390 tests unitaires, 134 parcours en local et avec `CI=1` ; vu sur le build avec le service réel : 37 hébergements autour du Mont-Blanc, une fiche, le repère, format téléphone en thème sombre, page Sources, aucune erreur en console). **Prochain lot** (sprint 3, dans l'ordre) : webcams (sources et licences à vérifier avant tout branchement), puis checklist, matériel et poids du sac, contrôle DVA déclaré, fiche ; autres bulletins quand leur licence sera confirmée.
+
+## Refuges et cabanes (premier lot, 1er/12)
+Choix de la personne : **A, à la demande depuis le navigateur** (à ne pas redemander). Onglet « Lieux » : recherche autour du centre (8 km) ou le long de la trace (3 km), liste puis fiche, repère sur la carte. Conception : `superpowers/specs/2026-12-01-refuges-design.md` ; conditions : `sources-et-licences.md`. Code : `src/domain/refuges`, `src/lib/refuges.ts`, `useRefuges`, `RefugesSection`. Variable `NEXT_PUBLIC_REFUGES_URL`, « off » retire la section. Les parcours simulent le service.
+Reste : couche sur la carte, ajout d'un refuge à la sortie et à la fiche, autres sources (camptocamp, DATAtourisme avec une clé à demander par la personne). Avant ouverture publique : prévenir refuges.info.
 
 ## Bulletin d'avalanche (fait le 1er/12)
 Onglet « Météo », section « Bulletin d'avalanche », à la demande. Relais `/api/avalanche/ch` (dix minutes de cache, une minute après un échec), zone cherchée sur l'appareil (le point ne part pas). Degré sans couleur d'échelle. Expiré, hors zone, zone sans bulletin ou panne : aucun degré, lien officiel. Les parcours simulent le relais, jamais le SLF. Premier lot qui exige un serveur Next.js. Détail et conditions : `sources-et-licences.md`.
@@ -77,7 +81,7 @@ Pas fait : météo aux heures de passage d'une trace, cartes animées, radar, co
 « En faire le plan principal » (`src/domain/outing/swap.ts`) : chaque trace garde ses points de passage et son demi-tour.
 
 ## État
-1er/12, 00 h 40 : CI n°14 (`4d5d952`, couche des pentes) vue **verte** (11 min 21 s). `5aaae58` (météo), `7aff08f` (onglets), `c7a2b03` (bulletin SLF) et la note de reprise sont **à pousser** : leur CI reste à lire.
+1er/12, 00 h 40 : CI n°14 (`4d5d952`, couche des pentes) vue **verte** (11 min 21 s). La personne a poussé jusqu'à `3079034` à 00 h 50 : CI n°16 vue **verte** (16 min 35 s). Le lot refuges est **à pousser**.
 Vérifié sur le lot météo : `npm run check` (350 tests unitaires) et 105 parcours Playwright en local, aussi avec `CI=1`. Vu sur le build (port 3201) avec le vrai service : prévision réelle sur ordinateur, rien d’envoyé avant le bouton (une demande de prévision et quatre `meta.json`), format téléphone en thème sombre sans débordement, pages Sources et Sécurité, aucune erreur en console.
 Vérifié le 30/11/2026 sur le lot des pentes : vu sur le build dans le navigateur intégré, avec les vraies tuiles : Topo Alpes et Plan IGN, 2D et 3D avec une trace, clair et sombre, hors de France, format téléphone.
 Pas vérifié : appareils physiques, Safari et Firefox, partage natif sur un vrai appareil (simulé dans un parcours), impression de la fiche, Lighthouse.

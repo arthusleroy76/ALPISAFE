@@ -2,6 +2,7 @@ import type { GpxErrorCode } from "@/domain/gpx/parse";
 import type { GpxWarningCode } from "@/domain/gpx/types";
 import type { FallbackReason } from "@/domain/map/basemap";
 import type { ActivityId } from "@/domain/outing/rating";
+import type { HutArea } from "@/domain/refuges/refuges";
 import type { QueryProblem, SearchSource } from "@/domain/search/places";
 
 /** Textes de l'interface. Ton « partenaire de cordée » : voir `docs/tone-of-voice.md`. */
@@ -116,6 +117,41 @@ export const fr = {
     notDeleted: "La sortie n’a pas pu être supprimée. Réessaie, ou efface les données du site dans ton navigateur.",
     unopenable: "Cette sortie enregistrée ne peut plus être ouverte : son fichier est illisible.",
     where: "Rien n’est gardé sans ce bouton. La sortie, trace comprise, reste dans ce navigateur : ni compte ni envoi. Un nettoyage du navigateur peut l’effacer, garde aussi ton fichier GPX.",
+  },
+  refuges: {
+    title: "Refuges et cabanes",
+    sent: "Refuges gardés, gîtes d’étape, cabanes et abris de refuges.info, un service collaboratif surtout fourni dans les Alpes françaises. Quand tu lances la recherche, un rectangle autour de la zone part chez refuges.info, jamais ta trace ; ouvrir une fiche lui envoie son numéro.",
+    around: "Autour du centre de la carte",
+    along: "Le long de ma trace",
+    asking: "Demande à refuges.info…",
+    failed: "refuges.info n’a pas répondu, ou sa réponse est illisible. Réessaie, ou cherche sur",
+    site: "refuges.info",
+    list: "Hébergements trouvés",
+    found: (count: number, area: HutArea) => {
+      const where =
+        area.kind === "track"
+          ? `à ${area.radiusM / 1000} km ou moins de ta trace`
+          : `à ${area.radiusM / 1000} km ou moins du centre ${[area.center.lat, area.center.lng].map((v) => v.toFixed(4).replace(".", ",")).join(", ")}`;
+      return count
+        ? `${count} ${count > 1 ? "hébergements" : "hébergement"} ${where}, à vol d’oiseau.`
+        : `Aucun hébergement renvoyé par refuges.info ${where}. Ça ne prouve pas qu’il n’y en a pas, surtout hors de France.`;
+    },
+    truncated: "La zone est trop grande : refuges.info a arrêté sa liste, des hébergements peuvent manquer. Cherche autour d’un point plus précis.",
+    distance: (value: string, kind: HutArea["kind"]) => `à ${value} ${kind === "track" ? "de la trace" : "du centre"}`,
+    noAltitude: "altitude inconnue",
+    places: (count: number | null) => (count === null ? "Places : non renseignées" : count === 0 ? "0 place indiquée, à vérifier" : `${count} ${count > 1 ? "places indiquées" : "place indiquée"}`),
+    state: (value: string) => `État indiqué : ${value}`,
+    noState: "État inconnu : ni ouvert ni fermé",
+    access: "Vérifie l’ouverture auprès du refuge. Un refuge ouvert ne rend pas son accès praticable.",
+    credit: "Contenu : © Les contributeurs de Refuges.info, licence",
+    back: "Revenir à la liste",
+    show: "Voir sur la carte",
+    sheetAsking: "Demande de la fiche…",
+    sheetFailed: "La fiche n’a pas pu être lue. Reviens à la liste et réessaie, ou ouvre-la sur refuges.info.",
+    modified: (date: string) => `Fiche modifiée le ${date}. Ce n’est pas la date d’une vérification sur place.`,
+    noDate: "Date de modification inconnue.",
+    missing: "La période d’ouverture, les tarifs et la réservation n’ont pas de champ dans ces données : cherche-les dans le texte, ou demande au refuge.",
+    link: "Voir la fiche sur refuges.info (nouvel onglet)",
   },
   search: {
     sources: { ign: "France (IGN)", osm: "Alpes (OpenStreetMap)" } satisfies Record<SearchSource, string>,

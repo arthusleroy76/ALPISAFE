@@ -30,7 +30,7 @@ function forecastBody() {
   };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "refuges" | "refuges-empty">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -61,6 +61,34 @@ function bulletinBody(expired: boolean) {
   };
 }
 
+/**
+ * Hébergements inventés, à la forme de refuges.info, posés près du milieu du rectangle demandé : une cabane
+ * fermée, un gîte, et un troisième hors de portée. Aucun ne correspond à un lieu réel.
+ */
+function hutsBody(url: URL) {
+  const hut = (id: number, nom: string, type: string, lng: number, lat: number, properties: Record<string, unknown>) => ({
+    ...place([lng, lat], { id, nom, type: { valeur: type }, lien: `https://www.refuges.info/point/${id}/fictif/`, ...properties }),
+  });
+  if (url.pathname === "/api/point") {
+    return {
+      features: [hut(1, "Gîte Imaginaire", "gîte d'étape", 9.6, 46.005, {
+        coord: { alt: 2100 }, places: { valeur: 12 }, etat: { valeur: "" }, date: { derniere_modif: "2025-06-11 10:39:16+02" },
+        proprio: { nom: "Propriétaires", valeur: "Commune fictive" }, acces: { nom: "Accès", valeur: "Par le sentier fictif <b>sans balisage</b>." },
+        info_comp: { eau: { nom: "Eau à moins de 100m", valeur: "Non" } },
+      })],
+    };
+  }
+  const [west, south, east, north] = url.searchParams.get("bbox")!.split(",").map(Number);
+  const [x, y] = [(west + east) / 2, (south + north) / 2];
+  return {
+    features: [
+      hut(1, "Gîte Imaginaire", "gîte d'étape", x, y + 0.005, { coord: { alt: 2100 }, places: { valeur: 12 }, etat: { valeur: "" } }),
+      hut(2, "Cabane Inventée", "cabane non gardée", x + 0.003, y, { coord: {}, places: { valeur: 0 }, etat: { valeur: "Fermée" } }),
+      hut(3, "Abri Trop Loin", "abri naturel", x + 1, y, {}),
+    ],
+  };
+}
+
 /** Tous les fournisseurs sont simulés : les tests ne dépendent d'aucun service ni de la connexion. */
 export const test = base.extend<{ network: Network }>({
   network: [
@@ -88,6 +116,10 @@ export const test = base.extend<{ network: Network }>({
           if (network.down.has("search-busy")) return route.fulfill({ headers, status: 429, json: {} });
           const found = url.searchParams.get("q")?.startsWith("rien") ? [] : geocoding ? IGN_PLACES : OSM_PLACES;
           return route.fulfill({ headers, json: { type: "FeatureCollection", features: found } });
+        }
+        if (url.hostname === "www.refuges.info") {
+          if (network.down.has("refuges")) return route.abort();
+          return route.fulfill({ headers, json: network.down.has("refuges-empty") ? { features: [] } : hutsBody(url) });
         }
         if (url.hostname === "api.open-meteo.com") {
           if (network.down.has("weather")) return route.abort();

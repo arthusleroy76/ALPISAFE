@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Segmented } from "@/components/ui/Segmented";
 import type { Massif } from "@/content/massifs";
 import type { Place, SearchSource } from "@/domain/search/places";
@@ -36,11 +37,13 @@ function Outcome({ search, onPick }: { search: PlaceSearch; onPick: (place: Plac
   );
 }
 
-export function PlacesPanel({ search, onPick, onMassif, onAll }: {
+export function PlacesPanel({ search, onPick, onMassif, onAll, refuges }: {
   search: PlaceSearch;
   onPick: (place: Place) => void;
   onMassif: (massif: Massif) => void;
   onAll: () => void;
+  /** Section des refuges, absente quand la source est coupée. */
+  refuges?: ReactNode;
 }) {
   return (
     <div className="stack">
@@ -72,6 +75,7 @@ export function PlacesPanel({ search, onPick, onMassif, onAll }: {
           )}
         </form>
       )}
+      {refuges}
       <section aria-labelledby="massifs-title" className="stack">
         <h2 id="massifs-title">Massifs</h2>
         <MassifsPanel onSelect={onMassif} onAll={onAll} />
