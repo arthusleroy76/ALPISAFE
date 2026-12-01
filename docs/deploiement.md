@@ -1,6 +1,8 @@
 # Déploiement d'essai sur Vercel
 
-État au 30/11/2026 : **rien n'est déployé**, aucun compte ni projet Vercel relié. Aucun déploiement sans accord explicite.
+État au 01/12/2026, 16 h 23 (constaté dans le tableau de bord) : le projet Vercel `alpisafe` (offre Hobby) est relié au dépôt ; **chaque envoi sur `main` met la production à jour** : https://alpisafe.vercel.app, version `958145e` « Ready ». Le 01/12, la personne a demandé : « met a jour github et vercel pour voir les progrès ».
+
+**À régler** : le domaine de production répond **sans connexion** (vérifié par une demande anonyme). L’indexation est fermée (`noindex`, `robots.txt`), mais toute personne ayant l’adresse peut ouvrir le site, relais SLF compris. La météo gratuite n’a été acceptée que pour un prototype privé.
 
 ## Réglages du projet
 | Réglage | Valeur |
