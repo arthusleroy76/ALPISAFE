@@ -17,6 +17,7 @@ const outing: SavedOuting = {
   planB: { ...EMPTY_PLAN_B, note: "Repli" },
   rating: { activity: "randonnee", scale: "cas-rando", grade: "T3", source: "Topo fictif", year: "2024" },
   details: { date: "2026-12-05", days: "2", participants: ["Sam"] },
+  checklist: [{ label: "Frontale", done: true }, { label: "Eau", done: false }],
 };
 
 describe("sortie enregistrée", () => {
@@ -28,6 +29,13 @@ describe("sortie enregistrée", () => {
     const { details, ...older } = outing;
     expect(details.days).toBe("2");
     expect(readSavedOuting(older)?.details).toEqual({ date: "", days: "", participants: [] });
+  });
+
+  it("ouvre une sortie enregistrée avant la checklist, et écarte les lignes abîmées", () => {
+    const { checklist, ...older } = outing;
+    expect(checklist).toHaveLength(2);
+    expect(readSavedOuting(older)?.checklist).toEqual([]);
+    expect(readSavedOuting({ ...outing, checklist: [{ label: 4 }, { label: "Eau", done: 1 }] })?.checklist).toEqual([{ label: "Eau", done: false }]);
   });
 
   it("garde ce qui était préparé pour la variante, et écarte ce qui est abîmé", () => {

@@ -62,11 +62,26 @@ const input: SheetInput = {
   details: { date: "2026-12-05", days: "", participants: ["Sam Fictif", "Alix Fictif"] },
   variant: null,
   includeNames: false,
+  checklist: [],
 };
 /** Le texte tel qu'il se lit, sans les balises. */
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("fiche de préparation", () => {
+  it("reprend la checklist avec l'état de chaque ligne, sans jamais la dire complète", () => {
+    const html = buildSheet({ ...input, checklist: [{ label: "Frontale <b>", done: true }, { label: "Eau", done: true }, { label: "Carte", done: false }] });
+    const text = read(html);
+    expect(html).toContain("<h2>Checklist</h2>");
+    expect(html).toContain("Frontale &lt;b&gt;");
+    expect(text).toMatch(/☒ Frontale[^☒☐]*cochée/);
+    expect(text).toMatch(/☐ Carte · à cocher/);
+    expect(text).toContain("2 sur 3 cochées");
+    expect(text).toContain("AlpiSafe ne sait pas ce qu’il faut emporter");
+    expect(text).not.toMatch(/sac (est )?complet|tu es prêt/i);
+  });
+  it("n'ajoute aucune section quand la checklist est vide", () => {
+    expect(buildSheet(input)).not.toContain("Checklist");
+  });
   it("rassemble la sortie en disant ce qui est calculé, estimé et saisi", () => {
     const text = read(buildSheet(input));
     expect(text).toContain("Montée fictive");

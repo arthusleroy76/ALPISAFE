@@ -103,5 +103,13 @@ Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planificat
 - Avant ouverture publique : faire confirmer que ce relais n’est pas un « accès donné à des tiers », et relire la politique de confidentialité de Windy (non lue).
 - Écartés le même jour : OpenStreetMap (`contact:webcam`, liens seuls ; serveur Overpass saturé, nombre dans les Alpes non mesuré), foto-webcam.eu (droits par webcam, non lus).
 
+## Listes de matériel (liens seulement, checklist du 1er/12/2026)
+Code : `src/domain/outing/checklist.ts`. **Rien n’est recopié** : AlpiSafe n’affiche que l’éditeur, le titre, la date et le lien, ouverts à la demande de la personne.
+- CAS, [mentions du site](https://www.sac-cas.ch/fr/meta/impressum/impressum/) lues le 1er/12/2026 : copie admise avec la mention de www.sac-cas.ch, reproduction ou usage « à des fins commerciales ou de diffusion » interdits sans autorisation écrite.
+- FFRandonnée, [mentions légales](https://www.ffrandonnee.fr/mentions-legales) lues le 1er/12/2026 : toute reproduction, même partielle, exige une autorisation préalable ; liens autorisés, même profonds, retrait possible à sa demande.
+- Liés : [CAS, « Équipement de base, courses à ski », mars 2021](https://www.sac-cas.ch/fileadmin/Ausbildung_und_Sicherheit/Sicher_unterwegs/Sicher_unterwegs_Skitour/2021_Ausr%C3%BCstungsliste_Skitouren_FR.pdf) et [FFRandonnée, « Préparer son sac à dos », juin 2024](https://www.ffrandonnee.fr/randonner/conseils/preparer-son-sac-a-dos).
+- Non trouvé (recherche partielle) : liste pour l’alpinisme, l’escalade, la via ferrata ; les fiches CAS de 2018 répondent 404.
+- Reprendre leurs lignes : seulement après leur accord écrit, demandé par la personne.
+
 ## Hébergement (séparé des données terrain)
 Vercel (hébergement) et Supabase (base, comptes, stockage, temps réel) sont envisagés. Offres, quotas, coûts et région des données : à vérifier. Rien n'est branché.

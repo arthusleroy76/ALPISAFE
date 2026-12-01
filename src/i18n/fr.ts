@@ -106,6 +106,17 @@ export const fr = {
     gpxContent: "Le GPX contient la trace affichée, les repères de ton fichier et tes points ajoutés. L’horaire, le plan B et la variante n’y sont pas.",
     shareFailed: "Le partage n’a pas abouti. Télécharge la fiche, puis envoie-la toi-même.",
   },
+  checklist: {
+    count: (done: number, total: number) => `${done} sur ${total} ${done > 1 ? "cochées" : "cochée"}.`,
+    unknown: "Liste écrite à la main : AlpiSafe ne sait pas ce qu’il faut emporter et ne juge pas ta liste.",
+    full: "La liste est pleine : retire une ligne pour en ajouter une autre.",
+    models: "Un modèle garde tes lignes, sans les cases, dans ce navigateur : ni compte ni envoi. Reprendre un modèle ajoute les lignes qui manquent, sans rien retirer.",
+    noModel: "Aucun modèle gardé sur cet appareil.",
+    modelsFull: "Plus de place pour un nouveau modèle : supprimes-en un, ou reprends un nom existant pour le remplacer.",
+    notKept: "Ce modèle n’a pas pu être gardé sur cet appareil (navigation privée, stockage plein ou refusé). Il ne vaudra que pour cette visite.",
+    published: "Listes publiées ailleurs, à lire chez leur éditeur. AlpiSafe n’en recopie rien.",
+    noPublished: "Aucune liste publiée relevée pour cette activité.",
+  },
   turnaround: {
     late: "L’horaire estimé atteint ou dépasse ta limite à ce point : pars plus tôt, raccourcis, ou prévois de faire demi-tour avant.",
     beforeStart: "Ta limite tombe avant l’heure de départ : vérifie les deux heures.",

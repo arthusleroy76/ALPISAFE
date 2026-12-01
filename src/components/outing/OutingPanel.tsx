@@ -7,6 +7,7 @@ import { withActivity } from "@/domain/outing/rating";
 import { SAVED_VERSION, type SavedOuting } from "@/domain/outing/saved";
 import { estimate } from "@/domain/outing/schedule";
 import { fr } from "@/i18n/fr";
+import { ChecklistSection } from "./ChecklistSection";
 import { CheckpointsSection } from "./CheckpointsSection";
 import { DetailsSection } from "./DetailsSection";
 import { ExportSection } from "./ExportSection";
@@ -36,6 +37,7 @@ function toSave(track: LoadedTrack, outing: Outing): SavedOuting {
     planB: outing.planB,
     rating: outing.rating,
     details: outing.details,
+    checklist: outing.checklist,
   };
 }
 
@@ -96,6 +98,10 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
         onRemove={() => outing.update({ variant: null, variantError: null })}
       />
       <RatingSection rating={rating} onChange={(next) => outing.update({ rating: next })} />
+      <ChecklistSection
+        items={outing.checklist} activity={rating.activity} days={outing.details.days}
+        onChange={(checklist) => outing.update({ checklist })}
+      />
       <ExportSection track={track} outing={outing} />
       <SaveSection title={outing.title} savedId={outing.savedId} onTitle={(title) => outing.update({ title })} build={() => toSave(track, outing)} onSaved={(savedId) => outing.update({ savedId })} />
       {saved}

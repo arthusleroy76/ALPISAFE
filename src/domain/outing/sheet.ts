@@ -4,6 +4,7 @@ import type { ParsedGpx } from "../gpx/types";
 import { formatDistance, formatElevation } from "../track/format";
 import { computeStats } from "../track/stats";
 import { scheduleCautions } from "./cautions";
+import { countDone, type Item } from "./checklist";
 import { roadbook, type Checkpoint } from "./checkpoints";
 import { compareRoutes, STATUS_LABELS, variantSide, type Cell, type VariantInput } from "./compare";
 import { describeDate, parseDays, type Details } from "./details";
@@ -27,6 +28,7 @@ export type SheetInput = {
   variant: VariantInput | null;
   /** Les prénoms ne sont repris que si la personne le demande : la fiche se transmet. */
   includeNames: boolean;
+  checklist: Item[];
 };
 
 const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 system-ui,sans-serif;color:#14181a;background:#fff}
@@ -35,7 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;
 .note{border-left:4px solid #14181a;padding:.4rem .7rem;background:#f1f3f4}.warn{border-left:4px solid #9a4d00;padding:.4rem .7rem;background:#fdf1e3}
 .small{font-size:.85rem;color:#444c50}p,li,td{overflow-wrap:anywhere}.note,tr{break-inside:avoid}@media print{body{max-width:none;padding:0;font-size:12px}}
 .line,.jauge{display:block}.jauge{margin:.2rem 0;font-size:.8rem}.crans{display:inline-flex;gap:2px;margin-right:.4rem;vertical-align:middle}
-.crans i{width:12px;height:12px;box-sizing:border-box;border:1px solid #444c50;border-radius:2px}
+.liste{list-style:none;padding:0}.liste li{break-inside:avoid}.crans i{width:12px;height:12px;box-sizing:border-box;border:1px solid #444c50;border-radius:2px}
 ${GRADES_LIGHT.map((color, i) => `.crans .g${i + 1}{border:6px solid ${color}}`).join("")}`;
 
 const p = (text: string, kind = "") => `<p${kind && ` class="${kind}"`}>${esc(text)}</p>`;
@@ -171,6 +173,16 @@ export function buildSheet(input: SheetInput): string {
   }
 
   const shown = describeRating(rating, thisYear);
+  // La case est dessinée et son état écrit : lisible imprimée, et sans le dessin.
+  const done = countDone(input.checklist);
+  const checklist = input.checklist.length
+    ? section(
+        "Checklist",
+        `<ul class="liste">${input.checklist.map((item) => `<li><span aria-hidden="true">${item.done ? "☒" : "☐"}</span> ${esc(item.label)} · ${item.done ? "cochée" : "à cocher"}</li>`).join("")}</ul>`,
+        p(fr.checklist.count(done, input.checklist.length)),
+        p(fr.checklist.unknown, "note"),
+      )
+    : "";
   return [
     "<!doctype html>",
     '<html lang="fr"><head><meta charset="utf-8">',
@@ -203,6 +215,7 @@ export function buildSheet(input: SheetInput): string {
           ].join("")
         : "",
     ),
+    checklist,
     p(fr.sheet.footer, "small"),
     "</body></html>",
   ].join("\n");

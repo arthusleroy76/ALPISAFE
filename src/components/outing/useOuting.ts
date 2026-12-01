@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ParsedGpx } from "@/domain/gpx/types";
 import type { Checkpoint } from "@/domain/outing/checkpoints";
+import type { Item } from "@/domain/outing/checklist";
 import { EMPTY_DETAILS, type Details } from "@/domain/outing/details";
 import { EMPTY_RATING, type Rating, type TrackRating } from "@/domain/outing/rating";
 import { DEFAULT_TIMING, type Timing } from "@/domain/outing/schedule";
@@ -24,11 +25,12 @@ export type OutingState = {
   planB: PlanB;
   rating: Rating;
   details: Details;
+  checklist: Item[];
 };
 
 const EMPTY: OutingState = {
   title: "", savedId: null, timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
-  details: EMPTY_DETAILS,
+  details: EMPTY_DETAILS, checklist: [],
 };
 
 /** Tout ce que la personne prépare autour de la trace affichée. */

@@ -22,8 +22,8 @@ export function ExportSection({ track, outing }: { track: LoadedTrack; outing: O
 
   const gpxFile = () => new File([buildGpx({ name: title, gpx: track.gpx, checkpoints: outing.checkpoints })], `alpisafe-${slug}.gpx`, { type: "application/gpx+xml" });
   const sheetFile = () => {
-    const { checkpoints, timing, planB, rating, details, variant } = outing;
-    const html = buildSheet({ title, demo: track.demo, madeOn: today(), gpx: track.gpx, checkpoints, timing, planB, rating, details, variant, includeNames });
+    const { checkpoints, timing, planB, rating, details, variant, checklist } = outing;
+    const html = buildSheet({ title, demo: track.demo, madeOn: today(), gpx: track.gpx, checkpoints, timing, planB, rating, details, variant, includeNames, checklist });
     return new File([html], `alpisafe-fiche-${slug}.html`, { type: "text/html" });
   };
   const canShare = canShareFile();

@@ -180,6 +180,12 @@
 .checks label { display: flex; align-items: center; gap: .75rem; min-height: 46px; border-bottom: 1px solid var(--as-line); }
 .checks input { flex: none; width: 1.3rem; height: 1.3rem; accent-color: var(--as-accent); }
 .checks small { display: block; font-size: .76rem; color: var(--as-ink-muted); }
+.checklist { list-style: none; padding: 0; }
+.checklist li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .75rem; border-bottom: 1px solid var(--as-line); }
+.checklist label { border-bottom: 0; overflow-wrap: anywhere; }
+.checklist label span { min-width: 0; }
+.published { display: grid; gap: .35rem; list-style: none; padding: 0; font-size: .85rem; }
+.published a { display: block; min-height: 44px; align-content: center; text-decoration: underline; overflow-wrap: anywhere; }
 .limits { display: grid; gap: .35rem; padding-left: 1.1rem; list-style: square; font-size: .82rem; color: var(--as-ink-muted); }
 .legend { display: grid; gap: .5rem; font-size: .88rem; }
 .legend li { display: flex; align-items: center; gap: .75rem; }
