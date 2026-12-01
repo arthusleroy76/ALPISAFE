@@ -1,6 +1,9 @@
-# Note de reprise (1er décembre 2026, après les refuges)
+# Note de reprise (1er décembre 2026, après les webcams)
 
-**Dernier lot : les refuges, premier lot** (refuges.info), vérifié (`npm run check`, 390 tests unitaires, 134 parcours en local et avec `CI=1` ; vu sur le build avec le service réel : 37 hébergements autour du Mont-Blanc, une fiche, le repère, format téléphone en thème sombre, page Sources, aucune erreur en console). **Prochain lot** (sprint 3, dans l'ordre) : webcams (sources et licences à vérifier avant tout branchement), puis checklist, matériel et poids du sac, contrôle DVA déclaré, fiche ; autres bulletins quand leur licence sera confirmée.
+**Dernier lot : les webcams** (Windy), vérifié avec des réponses simulées seulement (`npm run check`, 404 tests unitaires, 137 parcours en local et avec `CI=1` ; sur le build : mise en page sur téléphone avec une réponse factice, et sans clé, section absente) : **jamais essayé avec le vrai service, faute de clé**. **Prochain lot** (sprint 3, dans l'ordre) : checklist, puis matériel et poids du sac, contrôle DVA déclaré, fiche ; autres bulletins quand leur licence sera confirmée.
+
+## Webcams (1er/12)
+Choix de la personne : **B, images de Windy** (à ne pas redemander). Section « Webcams » de l'onglet « Lieux », **présente seulement si `WINDY_WEBCAMS_API_KEY` est dans `.env.local` au moment du build**. La personne crée la clé elle-même (https://api.windy.com/webcams) et ne la colle pas dans la discussion ; ne jamais lire ni afficher sa valeur. Ensuite : `npm run build`, essayer sur le build, comparer le format réel des réponses à `src/domain/webcams/webcams.ts` (écrit d'après la documentation), vérifier les images et la publicité éventuelle. Code : `src/domain/webcams`, `src/lib/webcams-server.ts`, `src/lib/webcams.ts`, `/api/webcams`. Les parcours utilisent une clé factice et un relais simulé. Conception et conditions : `superpowers/specs/2026-12-01-webcams-design.md`, `sources-et-licences.md`.
 
 ## Refuges et cabanes (premier lot, 1er/12)
 Choix de la personne : **A, à la demande depuis le navigateur** (à ne pas redemander). Onglet « Lieux » : recherche autour du centre (8 km) ou le long de la trace (3 km), liste puis fiche, repère sur la carte. Conception : `superpowers/specs/2026-12-01-refuges-design.md` ; conditions : `sources-et-licences.md`. Code : `src/domain/refuges`, `src/lib/refuges.ts`, `useRefuges`, `RefugesSection`. Variable `NEXT_PUBLIC_REFUGES_URL`, « off » retire la section. Les parcours simulent le service.
@@ -81,7 +84,7 @@ Pas fait : météo aux heures de passage d'une trace, cartes animées, radar, co
 « En faire le plan principal » (`src/domain/outing/swap.ts`) : chaque trace garde ses points de passage et son demi-tour.
 
 ## État
-1er/12, 00 h 40 : CI n°14 (`4d5d952`, couche des pentes) vue **verte** (11 min 21 s). La personne a poussé jusqu'à `3079034` à 00 h 50 : CI n°16 vue **verte** (16 min 35 s). Le lot refuges est **à pousser**.
+1er/12, 00 h 40 : CI n°14 (`4d5d952`, couche des pentes) vue **verte** (11 min 21 s). La personne a poussé jusqu'à `3079034` à 00 h 50 : CI n°16 vue **verte** (16 min 35 s). Les lots refuges et webcams sont **à pousser** (vérifier avec `git status -sb`).
 Vérifié sur le lot météo : `npm run check` (350 tests unitaires) et 105 parcours Playwright en local, aussi avec `CI=1`. Vu sur le build (port 3201) avec le vrai service : prévision réelle sur ordinateur, rien d’envoyé avant le bouton (une demande de prévision et quatre `meta.json`), format téléphone en thème sombre sans débordement, pages Sources et Sécurité, aucune erreur en console.
 Vérifié le 30/11/2026 sur le lot des pentes : vu sur le build dans le navigateur intégré, avec les vraies tuiles : Topo Alpes et Plan IGN, 2D et 3D avec une trace, clair et sombre, hors de France, format téléphone.
 Pas vérifié : appareils physiques, Safari et Firefox, partage natif sur un vrai appareil (simulé dans un parcours), impression de la fiche, Lighthouse.

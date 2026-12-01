@@ -37,6 +37,8 @@ import { PlacesPanel } from "./PlacesPanel";
 import { SlopesKey } from "./SlopesLegend";
 import { RefugesSection } from "./RefugesSection";
 import { useRefuges } from "./useRefuges";
+import { useWebcams } from "./useWebcams";
+import { WebcamsSection } from "./WebcamsSection";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { useAvalanche } from "./useAvalanche";
 import { useWeather } from "./useWeather";
@@ -69,7 +71,8 @@ function useTileHealth(enabled: boolean) {
   return [health, send] as const;
 }
 
-export function MapExplorer({ intro }: { intro: ReactNode }) {
+/** `webcamsAvailable` : le serveur détient une clé Windy. Sans elle, la section n'existe pas. */
+export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactNode; webcamsAvailable?: boolean }) {
   const [prefs, setPrefs] = useStoredValue("alpisafe:carte", parsePreferences);
   const theme = useEffectiveTheme();
   const [ign, sendIgn] = useTileHealth(providers.ign.enabled);
@@ -87,6 +90,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
   const outing = useOuting();
   const places = usePlaceSearch();
   const refuges = useRefuges();
+  const webcams = useWebcams();
   const weather = useWeather();
   const avalanche = useAvalanche();
   const [openError, setOpenError] = useState<string | null>(null);
@@ -408,6 +412,7 @@ export function MapExplorer({ intro }: { intro: ReactNode }) {
               onMassif={(massif) => flyFromPanel(massif.center, massif.zoom)}
               onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
               refuges={providers.refuges.enabled && <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} />}
+              webcams={webcamsAvailable && <WebcamsSection webcams={webcams} center={mapView} />}
             />
           )}
         </div>

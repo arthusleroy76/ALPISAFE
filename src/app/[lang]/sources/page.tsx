@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SCALES } from "@/domain/outing/scales";
+import { webcamsConfigured } from "@/lib/webcams-server";
 import { bulletinAvailable, providers } from "@/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 
@@ -20,6 +21,7 @@ const SOURCES = [
   { name: "Open-Meteo", use: "Prévision heure par heure d’un point, à la demande : température, vent, rafales, précipitations, neige, nuages, isotherme 0 °C", provider: "Open-Meteo (Suisse), modèles ICON du Deutscher Wetterdienst", licence: "CC BY 4.0 ; offre gratuite réservée à un usage non commercial", href: "https://open-meteo.com/" },
   ...(bulletinAvailable ? [{ name: "SLF", use: "Bulletin d’avalanche officiel, Suisse et Liechtenstein : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch)", licence: "CC BY 4.0", href: "https://www.slf.ch" }] : []),
   ...(providers.refuges.enabled ? [{ name: "Refuges.info", use: "Refuges, gîtes d’étape, cabanes et abris, à la demande : altitude, places, état, contacts, accès, remarques, date de modification", provider: "© Les contributeurs de Refuges.info", licence: "CC BY-SA 2.0 ; service bénévole, sans garantie", href: "https://www.refuges.info/wiki/licence" }] : []),
+  ...(webcamsConfigured ? [{ name: "Windy Webcams", use: "Images d’aperçu de webcams autour d’un point, à la demande, avec leur date", provider: "Webcams provided by windy.com (Windyty, SE), images des propriétaires de webcams", licence: "Conditions de l’API Webcams, offre gratuite : mention imposée, publicité possible, aucune redistribution", href: "https://api.windy.com/webcams/terms" }] : []),
   { name: "Mapterhorn", use: "Relief 3D, ombrage, courbes de niveau, relief illustré de l’accueil", provider: "Modèles de terrain publics (Copernicus et services nationaux)", licence: "Licences des sources d’origine", href: "https://mapterhorn.com/attribution" },
 ];
 
@@ -63,6 +65,12 @@ export default function SourcesPage() {
             <p>Rien ne part sans que tu lances la recherche. Un rectangle autour du centre de la carte, ou autour de ta trace avec 3 km de marge, est envoyé à refuges.info, puis le numéro de chaque fiche que tu ouvres, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes. Les textes viennent de contributeurs : AlpiSafe ne les a pas vérifiés, et un refuge ouvert ne rend pas son accès praticable.</p>
           </>
         )}
+        {webcamsConfigured && (
+          <>
+            <h2>Ce qui part quand tu demandes des webcams</h2>
+            <p>Rien ne part sans que tu lances la recherche. Le centre de la carte, arrondi à environ 1 km, est transmis à Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit alors ton adresse de connexion. AlpiSafe ne garde pas les images ; une webcam n’est ni une observation du terrain ni un feu vert.</p>
+          </>
+        )}
         {bulletinAvailable && (
           <>
             <h2>Comment le bulletin d’avalanche arrive</h2>
@@ -79,7 +87,7 @@ export default function SourcesPage() {
           <li>Les glaciers affichés peuvent dater de plusieurs années et surestimer ou sous-estimer leur étendue actuelle.</li>
         </ul>
         <h2>Pas encore branché</h2>
-        <p>Orientations des versants, pentes hors de France, mesures de stations, cartes météo animées, radar, {bulletinAvailable ? "bulletins d’avalanche hors de Suisse" : "bulletins d’avalanche"}, neige, webcams, périodes d’ouverture et tarifs des refuges, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
+        <p>Orientations des versants, pentes hors de France, mesures de stations, cartes météo animées, radar, {bulletinAvailable ? "bulletins d’avalanche hors de Suisse" : "bulletins d’avalanche"}, neige, {webcamsConfigured ? "" : "webcams, "}périodes d’ouverture et tarifs des refuges, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
       </article>
       <SiteFooter />
     </>

@@ -153,6 +153,29 @@ export const fr = {
     missing: "La période d’ouverture, les tarifs et la réservation n’ont pas de champ dans ces données : cherche-les dans le texte, ou demande au refuge.",
     link: "Voir la fiche sur refuges.info (nouvel onglet)",
   },
+  webcams: {
+    title: "Webcams",
+    sent: "Webcams recensées par Windy, dans l’arc alpin. Quand tu lances la recherche, le centre de la carte, arrondi à environ 1 km, part chez Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit ton adresse de connexion.",
+    around: "Voir les webcams autour du centre",
+    asking: "Demande des webcams…",
+    failed: "Webcams indisponibles : Windy ne répond pas, ou sa réponse est illisible.",
+    busy: "Trop de demandes de webcams à la fois : patiente une minute, puis relance.",
+    outside: "Ce centre de carte est hors de l’arc alpin : déplace la carte, puis relance.",
+    list: "Webcams trouvées",
+    found: (shown: number, total: number, point: { lat: number; lng: number }, at: string) => {
+      const where = `à 15 km autour de ${[point.lat, point.lng].map((v) => v.toFixed(2).replace(".", ",")).join(", ")}, demande du ${at}`;
+      if (!shown) return `Aucune webcam active renvoyée par Windy ${where}. Cela ne prouve pas qu’il n’y en a pas.`;
+      const some = total > shown ? ` (sur ${total} annoncées)` : "";
+      return `${shown} ${shown > 1 ? "webcams" : "webcam"}${some} ${where}.`;
+    },
+    alt: (title: string) => `Dernière image de la webcam ${title}`,
+    distance: (value: string) => `à ${value} du centre`,
+    dated: (at: string) => `Image du ${at} (heure de ton appareil)`,
+    noDate: "Date de l’image inconnue",
+    old: "Image ancienne : elle ne dit rien des conditions actuelles",
+    expired: "Image indisponible ou adresse expirée : relance la recherche.",
+    limit: "Une webcam montre un seul angle à un instant donné : ce n’est ni une observation du terrain ni un feu vert.",
+  },
   search: {
     sources: { ign: "France (IGN)", osm: "Alpes (OpenStreetMap)" } satisfies Record<SearchSource, string>,
     /** Ce qui est couvert et ce qui part, dit avant l'envoi. */

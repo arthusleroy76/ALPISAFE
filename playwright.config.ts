@@ -22,5 +22,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/fr`,
     timeout: 240_000,
     reuseExistingServer: !process.env.CI,
+    // Clé factice : elle fait apparaître la section des webcams ; le relais est simulé dans les parcours.
+    env: { WINDY_WEBCAMS_API_KEY: "cle-factice-des-parcours" },
   },
 });

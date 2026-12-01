@@ -30,7 +30,7 @@ function forecastBody() {
   };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "refuges" | "refuges-empty">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "refuges" | "refuges-empty" | "webcams" | "webcams-empty">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -89,6 +89,15 @@ function hutsBody(url: URL) {
   };
 }
 
+/** Webcams inventées, à la forme relayée par AlpiSafe : une image récente, une vieille de deux jours. */
+function webcamsBody(empty: boolean) {
+  const cam = (id: number, title: string, lat: number, age: number) => ({
+    id, title, place: "Ville Fictive", lat, lng: 9.6, image: `https://imgproxy.windy.com/fictive/${id}.png`, page: `https://www.windy.com/webcams/${id}`, updatedAt: Date.now() - age,
+  });
+  const webcams = empty ? [] : [cam(2, "Webcam Ancienne Fictive", 46.05, 48 * 3_600_000), cam(1, "Webcam Fictive", 46.01, 10 * 60_000)];
+  return { status: "ok", webcams, total: webcams.length, receivedAt: Date.now() };
+}
+
 /** Tous les fournisseurs sont simulés : les tests ne dépendent d'aucun service ni de la connexion. */
 export const test = base.extend<{ network: Network }>({
   network: [
@@ -99,7 +108,10 @@ export const test = base.extend<{ network: Network }>({
         const url = new URL(request.url());
         network.requests.push({ method: request.method(), url: request.url() });
         if (url.origin === new URL(baseURL!).origin) {
-          // Le relais du serveur est simulé ici : les parcours ne sollicitent jamais le SLF.
+          // Les relais du serveur sont simulés ici : les parcours ne sollicitent jamais le SLF ni Windy.
+          if (url.pathname === "/api/webcams") {
+            return network.down.has("webcams") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: webcamsBody(network.down.has("webcams-empty")) });
+          }
           if (url.pathname !== "/api/avalanche/ch") return route.continue();
           return network.down.has("avalanche") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: bulletinBody(network.down.has("avalanche-expired")) });
         }
@@ -117,6 +129,7 @@ export const test = base.extend<{ network: Network }>({
           const found = url.searchParams.get("q")?.startsWith("rien") ? [] : geocoding ? IGN_PLACES : OSM_PLACES;
           return route.fulfill({ headers, json: { type: "FeatureCollection", features: found } });
         }
+        if (url.hostname === "imgproxy.windy.com") return route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         if (url.hostname === "www.refuges.info") {
           if (network.down.has("refuges")) return route.abort();
           return route.fulfill({ headers, json: network.down.has("refuges-empty") ? { features: [] } : hutsBody(url) });

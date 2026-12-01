@@ -204,6 +204,13 @@
 /* Refuges : l'état écrit par les contributeurs ressort par sa graisse et son libellé, pas par une couleur seule. */
 .places .hut-state, .hut .hut-state { font-size: .82rem; color: var(--as-ink); }
 .hut-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+/* Webcams : image jamais agrandie (condition de Windy), ni déformée. */
+.webcams { display: grid; gap: .8rem; list-style: none; padding: 0; }
+.webcam { display: grid; gap: .15rem; justify-items: start; }
+.webcam a { display: grid; gap: .3rem; justify-items: start; min-width: 0; max-width: 100%; }
+.webcam img { max-width: 100%; height: auto; border-radius: var(--as-radius); }
+.webcam span { font-size: .78rem; color: var(--as-ink-muted); }
+.webcam strong { font-size: .86rem; overflow-wrap: anywhere; }
 .hut h4 { font-size: .85rem; }
 .hut-text { white-space: pre-line; overflow-wrap: anywhere; font-size: .88rem; }
 /* Météo : cinq colonnes qui tiennent dans le panneau, sans défilement horizontal, sur téléphone aussi. */

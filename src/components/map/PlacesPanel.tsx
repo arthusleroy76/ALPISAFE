@@ -37,13 +37,15 @@ function Outcome({ search, onPick }: { search: PlaceSearch; onPick: (place: Plac
   );
 }
 
-export function PlacesPanel({ search, onPick, onMassif, onAll, refuges }: {
+export function PlacesPanel({ search, onPick, onMassif, onAll, refuges, webcams }: {
   search: PlaceSearch;
   onPick: (place: Place) => void;
   onMassif: (massif: Massif) => void;
   onAll: () => void;
   /** Section des refuges, absente quand la source est coupée. */
   refuges?: ReactNode;
+  /** Section des webcams, absente sans clé Windy. */
+  webcams?: ReactNode;
 }) {
   return (
     <div className="stack">
@@ -76,6 +78,7 @@ export function PlacesPanel({ search, onPick, onMassif, onAll, refuges }: {
         </form>
       )}
       {refuges}
+      {webcams}
       <section aria-labelledby="massifs-title" className="stack">
         <h2 id="massifs-title">Massifs</h2>
         <MassifsPanel onSelect={onMassif} onAll={onAll} />

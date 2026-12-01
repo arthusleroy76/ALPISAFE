@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { MapExplorer } from "@/components/map/MapExplorer";
+import { webcamsConfigured } from "@/lib/webcams-server";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 
 export const metadata: Metadata = pageMetadata({
@@ -14,6 +15,7 @@ export default function MapPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Carte", path: "/fr/carte" }])} />
       <MapExplorer
+        webcamsAvailable={webcamsConfigured}
         intro={
           <div className="panel-intro">
             <h1>Carte des Alpes en 2D et 3D</h1>
