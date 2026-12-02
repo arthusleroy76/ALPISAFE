@@ -376,3 +376,47 @@
 .step-nav { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: space-between; gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--as-line); background: var(--as-surface); }
 @media (prefers-reduced-motion: no-preference) { .step { transition: color .15s, border-color .15s; } }
 @media (max-width: 767px) { .stepbar { top: 92px; } }
+
+/* Mouvement (2/12) : tout part de l'apparition douce d'un bloc, des ressorts courts sur les choix, et rien ne bouge sans la permission du système. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+  @keyframes lift { from { translate: 0 6px; } to { translate: 0 0; } }
+  @keyframes pop { 0% { scale: 1; } 45% { scale: 1.07; } 100% { scale: 1; } }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 var(--as-accent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+  @keyframes drop { from { opacity: 0; scale: .2; } 60% { scale: 1.25; } to { opacity: 1; scale: 1; } }
+  @keyframes slide-in { from { opacity: 0; translate: 14px 0; } to { opacity: 1; translate: 0 0; } }
+
+  /* Une étape qui s'ouvre : ses blocs montent l'un après l'autre. */
+  .outing > section, .outing > div:not(.stepbar):not(.step-nav):not(.step-gaps), .outing > .step-gaps { animation: rise .42s cubic-bezier(.22,.8,.3,1) both; }
+  .outing > :nth-child(3) { animation-delay: .04s; }
+  .outing > :nth-child(4) { animation-delay: .09s; }
+  .outing > :nth-child(5) { animation-delay: .14s; }
+  .outing > :nth-child(6) { animation-delay: .19s; }
+  .outing > :nth-child(n+7) { animation-delay: .24s; }
+
+  .tabs button, .site-header nav a { transition: color .18s, border-color .25s, background-color .18s; }
+  .step { transition: color .18s, border-color .25s, background-color .18s; }
+  .step-num { transition: background-color .25s, border-color .25s, color .25s, scale .25s cubic-bezier(.34,1.56,.64,1); }
+  .step[aria-current="step"] .step-num { scale: 1.12; animation: ring .7s ease-out 1; }
+  .step-open { animation: pop .35s ease-out 1; }
+
+  .button { transition: background-color .16s, border-color .16s, translate .16s, scale .16s; }
+  .button:hover { translate: 0 -1px; }
+  .button:active { scale: .97; translate: 0 0; }
+  .step-nav .button-primary:hover { translate: 2px 0; }
+
+  .party li { animation: rise .4s cubic-bezier(.22,.8,.3,1) both; }
+  .party-choices label { transition: background-color .18s, border-color .18s, scale .2s cubic-bezier(.34,1.56,.64,1); }
+  .party-choices label:active { scale: .94; }
+  .party-choices label[data-on="true"] { animation: pop .32s ease-out 1; }
+
+  .places > li, .checklist > li, .forecast tbody tr { animation: slide-in .35s cubic-bezier(.22,.8,.3,1) both; }
+  .places > li:nth-child(2), .checklist > li:nth-child(2), .forecast tbody tr:nth-child(2) { animation-delay: .04s; }
+  .places > li:nth-child(3), .checklist > li:nth-child(3), .forecast tbody tr:nth-child(3) { animation-delay: .08s; }
+  .places > li:nth-child(4), .checklist > li:nth-child(4), .forecast tbody tr:nth-child(4) { animation-delay: .12s; }
+  .places > li:nth-child(n+5), .checklist > li:nth-child(n+5), .forecast tbody tr:nth-child(n+5) { animation-delay: .16s; }
+
+  .hut-marker, .place-marker { animation: drop .45s cubic-bezier(.34,1.56,.64,1) both; }
+  /* Sans fondu : un message d'alerte garde son contraste dès la première image. */
+  .notice, .step-gaps { animation: lift .35s ease-out both; }
+}

@@ -1,6 +1,6 @@
 /**
- * Source unique des choix visuels. Direction A « Relevé » validée le 29/11/2026, palette détaillée encore à
- * valider (voir `docs/design-system.md`). Changer `ACTIVE_DIRECTION` suffit à rhabiller le site et la carte.
+ * Source unique des choix visuels. Direction A (identifiant `releve`) validée le 29/11/2026, rhabillée le 2/12/2026 en
+ * « Crépuscule » (palette chaude choisie par la personne) ; palette détaillée encore à valider (voir `docs/design-system.md`). Changer `ACTIVE_DIRECTION` suffit à rhabiller le site et la carte.
  */
 export type MapColors = {
   land: string; wood: string; scrub: string; rock: string; glacier: string; glacierLine: string; water: string; waterLine: string;
@@ -46,19 +46,19 @@ export const ACTIVE_DIRECTION: DirectionId = "releve";
 
 const releve: Direction = {
   id: "releve",
-  name: "Relevé",
-  summary: "Carnet de terrain : calcaire clair, sapin profond, chiffres en monospace.",
+  name: "Crépuscule",
+  summary: "Brun chaud et lueur dorée la nuit, crème miel le jour ; chiffres en monospace. Choisie le 2/12/2026 (ex-« Relevé »).",
   fonts: {
     display: '"Archivo Variable", "Helvetica Neue", Arial, sans-serif',
     text: '"Archivo Variable", "Helvetica Neue", Arial, sans-serif',
     data: '"IBM Plex Mono", ui-monospace, Menlo, monospace',
   },
-  radius: "6px",
+  radius: "10px",
   headingTransform: "none",
   light: {
-    bg: "#f2f1ec", surface: "#fbfbf8", surfaceAlt: "#e8e7df", ink: "#12171a", inkMuted: "#454f53", line: "#c6c5ba",
-    accent: "#12503a", accentInk: "#ffffff", accentSoft: "#d6e5db",
-    info: "#1b4a86", warn: "#7a4f00", danger: "#94161a",
+    bg: "#f8efdc", surface: "#fffaf0", surfaceAlt: "#efe3c8", ink: "#2b1d14", inkMuted: "#5b4630", line: "#dcc9a4",
+    accent: "#8a4b00", accentInk: "#fff8ea", accentSoft: "#f6d99a",
+    info: "#1b4a86", warn: "#a63a00", danger: "#94161a",
     thread: "#c8102e",
     trace: "#86176f", traceCasing: "#ffffff",
     grades: GRADES_LIGHT,
@@ -69,16 +69,16 @@ const releve: Direction = {
     },
   },
   dark: {
-    bg: "#0f1213", surface: "#171b1c", surfaceAlt: "#222829", ink: "#eef0ea", inkMuted: "#aab4b1", line: "#364041",
-    accent: "#82d4ab", accentInk: "#05251a", accentSoft: "#1d392d",
-    info: "#93bff2", warn: "#f1c266", danger: "#ffa59d",
+    bg: "#1f1712", surface: "#2c211a", surfaceAlt: "#382b22", ink: "#f4e6d2", inkMuted: "#cdb79c", line: "#4a382a",
+    accent: "#f0b45a", accentInk: "#2b1a05", accentSoft: "#5a4020",
+    info: "#93bff2", warn: "#ff9f5a", danger: "#ff8f8a",
     thread: "#ff4d5a",
     trace: "#ff8fe6", traceCasing: "#12171a",
     grades: GRADES_DARK,
     map: {
-      land: "#1b2021", wood: "#1c2a22", scrub: "#222b22", rock: "#2a2c2c", glacier: "#26383f", glacierLine: "#5b93ab", water: "#17384a", waterLine: "#3f7f9f",
-      park: "#4f7d5a", building: "#33383a", road: "#59625f", roadCasing: "#0f1213", path: "#d9c8a8", aerialway: "#c3cccf", boundary: "#8c7f96",
-      contour: "#4d4638", contourStrong: "#76694f", label: "#eef0ea", labelHalo: "#12171a", shadow: "#000000", highlight: "#5c6a70", sky: "#0b1622", horizon: "#1c2a33",
+      land: "#241b15", wood: "#1f2a22", scrub: "#26291e", rock: "#2f2a25", glacier: "#26383f", glacierLine: "#5b93ab", water: "#17384a", waterLine: "#3f7f9f",
+      park: "#4f7d5a", building: "#3a312a", road: "#6a6059", roadCasing: "#1f1712", path: "#e0c9a0", aerialway: "#c3cccf", boundary: "#8c7f96",
+      contour: "#54432f", contourStrong: "#7d6847", label: "#f4e6d2", labelHalo: "#1f1712", shadow: "#000000", highlight: "#6a5a4a", sky: "#0b1622", horizon: "#1c2a33",
     },
   },
 };

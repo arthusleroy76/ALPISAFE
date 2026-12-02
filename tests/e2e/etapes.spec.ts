@@ -153,3 +153,35 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+test.describe("mouvement", () => {
+  const animationOf = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).animationName);
+
+  test.describe("avec les animations permises", () => {
+    test.use({ reducedMotion: "no-preference" });
+    test("les blocs d'une étape montent, les choix font un petit ressort", async ({ page }) => {
+      await openOuting(page);
+      expect(await animationOf(page, ".outing > section")).toBe("rise");
+      await goToStep(page, "Équipe");
+      await page.getByLabel("Ajouter une personne").fill("Sam Fictif");
+      await page.getByLabel("Ajouter une personne").press("Enter");
+      const group = page.getByRole("group", { name: "Contrôle du DVA effectué : Sam Fictif" });
+      await group.getByLabel("Déclaré").check();
+      await expect(group.locator("label[data-on='true']")).toHaveCount(1);
+      expect(await animationOf(page, ".party-choices label[data-on='true']")).toBe("pop");
+    });
+  });
+
+  test.describe("avec « réduire les animations »", () => {
+    test.use({ reducedMotion: "reduce" });
+    test("rien ne bouge : aucune animation sur les blocs ni sur les choix", async ({ page }) => {
+      await openOuting(page);
+      expect(await animationOf(page, ".outing > section")).toBe("none");
+      await goToStep(page, "Équipe");
+      await page.getByLabel("Ajouter une personne").fill("Sam Fictif");
+      await page.getByLabel("Ajouter une personne").press("Enter");
+      await page.getByRole("group", { name: "Contrôle du DVA effectué : Sam Fictif" }).getByLabel("Déclaré").check();
+      expect(await animationOf(page, ".party-choices label[data-on='true']")).toBe("none");
+    });
+  });
+});
