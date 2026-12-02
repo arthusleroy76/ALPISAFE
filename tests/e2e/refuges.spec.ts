@@ -8,7 +8,7 @@ const results = (page: Page) => section(page).getByRole("list", { name: "Héberg
 
 async function openPlaces(page: Page) {
   await openMap(page);
-  await page.getByRole("tab", { name: "Lieux" }).click();
+  await page.getByRole("tab", { name: "Explorer" }).click();
 }
 
 test("autour du centre : rien ne part avant le bouton, et l'inconnu reste inconnu", async ({ page, network }) => {
@@ -64,7 +64,7 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
 test("le long de la trace : un rectangle part, jamais ses points", async ({ page, network }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Lieux" }).click();
+  await page.getByRole("tab", { name: "Explorer" }).click();
   expect(asked(network)).toEqual([]);
   await section(page).getByRole("button", { name: "Le long de ma trace" }).click();
   await expect(results(page)).toHaveCount(2);

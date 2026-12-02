@@ -102,7 +102,7 @@ test("sur un petit téléphone, panneau en grand : les sources de la carte reste
 test("sur téléphone, un lieu trouvé reste visible au-dessus du panneau replié", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);
-  await page.getByRole("tab", { name: "Lieux" }).tap();
+  await page.getByRole("tab", { name: "Explorer" }).tap();
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.fill("col fictif");
   await field.press("Enter");
@@ -138,12 +138,12 @@ test("sur téléphone, tracer au doigt au-dessus du panneau", async ({ page }) =
 test("sur téléphone, la clé des pentes tient sur la carte sans recouvrir les commandes", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);
-  await page.getByRole("tab", { name: "Lieux" }).tap();
+  await page.getByRole("tab", { name: "Explorer" }).tap();
   await page.getByRole("button", { name: /Écrins/ }).tap();
   // Un panneau redimensionné pendant le vol l'arrêterait en route.
   await expect(center(page)).toContainText("44.9200, 6.3300");
   await page.getByRole("button", { name: "Agrandir le panneau" }).tap();
-  await page.getByRole("tab", { name: "Couches" }).tap();
+  await page.getByRole("tab", { name: "Explorer" }).tap();
   await page.getByRole("checkbox", { name: /^Pentes de plus de 30°/ }).check();
   for (const size of ["half", "peek"] as const) {
     if (size === "half") await expect(explorer(page)).toHaveAttribute("data-sheet", "half");

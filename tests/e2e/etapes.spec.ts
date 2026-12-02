@@ -45,7 +45,7 @@ test("suivant et précédent parcourent les étapes, et les manques se mettent �
 test("l'étape reste la même quand on change d'onglet, et après un rechargement de l'adresse", async ({ page }) => {
   await openOuting(page);
   await goToStep(page, "Itinéraire");
-  await page.getByRole("tab", { name: "Couches" }).click();
+  await page.getByRole("tab", { name: "Explorer" }).click();
   await page.getByRole("tab", { name: "Préparer" }).click();
   await expect(bar(page).getByRole("button", { name: /^Itinéraire/ })).toHaveAttribute("aria-current", "step");
   await expect(page).toHaveURL(/onglet=sortie.*etape=itineraire|etape=itineraire.*onglet=sortie/);

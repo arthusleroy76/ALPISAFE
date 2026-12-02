@@ -54,7 +54,7 @@ test("hors de l'onglet Trace, toucher la carte n'ajoute aucun point", async ({ p
   await page.getByRole("button", { name: "Tracer à la main" }).click();
   await tapMap(page, -60, 0);
   await expect(points(page)).toHaveCount(1);
-  await page.getByRole("tab", { name: "Lieux" }).click();
+  await page.getByRole("tab", { name: "Explorer" }).click();
   await tapMap(page, 80, 20);
   await page.getByRole("tab", { name: "Trace" }).click();
   await expect(points(page)).toHaveCount(1);

@@ -49,7 +49,7 @@ import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
 type SheetSize = "peek" | "half" | "full";
-const TABS: Array<{ id: PanelTab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Préparer" }, { id: "couches", label: "Couches" }, { id: "lieux", label: "Lieux" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Météo" }] : [])];
+const TABS: Array<{ id: PanelTab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Préparer" }, { id: "explorer", label: "Explorer" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Météo" }] : [])];
 const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
 const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
 const NO_WAYPOINTS: LoadedTrack["gpx"]["waypoints"] = [];
@@ -398,25 +398,28 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
               onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={openSaved} conditions={providers.weather.enabled ? weatherPanel : undefined}
             />
           )}
-          {tab === "couches" && (
-            <LayersPanel
-              layers={prefs.layers} ignActive={basemap.active === "ign"} slopesAvailable={providers.slopes.enabled}
-              onToggle={(id, visible) => {
-                // Les images des pentes sont redemandées à chaque allumage : un ancien échec ne vaut plus.
-                if (id === "slopes") setSlopesFailed(false);
-                setPrefs({ ...prefs, layers: { ...prefs.layers, [id]: visible } });
-              }}
-            />
-          )}
           {tab === "meteo" && weatherPanel}
-          {tab === "lieux" && (
-            <PlacesPanel
-              search={places} onPick={showPlace}
-              onMassif={(massif) => flyFromPanel(massif.center, massif.zoom)}
-              onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
-              refuges={providers.refuges.enabled && <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} />}
-              webcams={webcamsAvailable && <WebcamsSection webcams={webcams} center={mapView} />}
-            />
+          {tab === "explorer" && (
+            <div className="stack">
+              <PlacesPanel
+                search={places} onPick={showPlace}
+                onMassif={(massif) => flyFromPanel(massif.center, massif.zoom)}
+                onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
+                refuges={providers.refuges.enabled && <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} />}
+                webcams={webcamsAvailable && <WebcamsSection webcams={webcams} center={mapView} />}
+              />
+              <section aria-labelledby="layers-title" className="stack">
+                <h2 id="layers-title">Couches de la carte</h2>
+                <LayersPanel
+                  layers={prefs.layers} ignActive={basemap.active === "ign"} slopesAvailable={providers.slopes.enabled}
+                  onToggle={(id, visible) => {
+                    // Les images des pentes sont redemandées à chaque allumage : un ancien échec ne vaut plus.
+                    if (id === "slopes") setSlopesFailed(false);
+                    setPrefs({ ...prefs, layers: { ...prefs.layers, [id]: visible } });
+                  }}
+                />
+              </section>
+            </div>
           )}
         </div>
       </section>

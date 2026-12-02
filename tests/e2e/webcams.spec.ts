@@ -8,7 +8,7 @@ const items = (page: Page) => section(page).getByRole("list", { name: "Webcams t
 
 async function openPlaces(page: Page) {
   await openMap(page);
-  await page.getByRole("tab", { name: "Lieux" }).click();
+  await page.getByRole("tab", { name: "Explorer" }).click();
 }
 
 test("rien ne part avant le bouton ; chaque image est datée, liée à Windy et mentionnée", async ({ page, network }) => {

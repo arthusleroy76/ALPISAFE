@@ -35,7 +35,7 @@ test("un point hors des zones du bulletin le dit, sans degré", async ({ page })
   await openAtCenter(page);
   await button(page).click();
   await expect(section(page)).toContainText("Région Fictive");
-  await page.getByRole("tab", { name: "Lieux" }).click();
+  await page.getByRole("tab", { name: "Explorer" }).click();
   await page.getByRole("button", { name: /Écrins/ }).click();
   await expect(page.getByTestId("map-center")).toContainText("44.9200, 6.3300");
   await page.getByRole("tab", { name: "Météo" }).click();

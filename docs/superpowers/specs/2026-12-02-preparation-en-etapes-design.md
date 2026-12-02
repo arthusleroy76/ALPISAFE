@@ -65,3 +65,6 @@ Participants en cartes (`PartySection`) : nom, « N sur 3 renseigné(s) » (un c
 
 ## Réalisé le 2/12 (lot 3)
 L'étape Conditions montre le même panneau « Météo d'un point » et le bulletin d'avalanche que l'onglet Météo (un seul `WeatherPanel`, donné à `OutingPanel` par `MapExplorer`). Le point choisi est le même dans les deux endroits. Le repère du point et le choix en touchant la carte ne valent que dans l'onglet Météo ou dans l'étape Conditions (`weatherShown`). Rien ne part sans un geste : parcours dédié. Sans météo branchée, l'étape ne montre que le texte.
+
+## Réalisé le 2/12 (lot 4)
+Quatre onglets au lieu de cinq : Trace, Préparer, Explorer, Météo. « Explorer » réunit « Lieux » (recherche, refuges, webcams, massifs) puis « Couches de la carte » (pentes et légende), sur un seul défilement. Les anciennes adresses `?onglet=couches` et `?onglet=lieux` ouvrent Explorer (`OLD_ADDRESSES` dans `panel-tab.ts`) ; l'adresse écrite est `?onglet=explorer`. La recherche reste en haut : c'est le premier geste sur téléphone. Les couches viennent après, car elles ne servent qu'une fois la carte lue.

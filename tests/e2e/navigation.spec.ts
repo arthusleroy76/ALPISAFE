@@ -41,8 +41,8 @@ test("passer d'un onglet à l'autre garde la trace, et l'adresse suit le panneau
   await expect(tab(page, "Préparer")).toHaveAttribute("aria-selected", "true");
   await goToStep(page, "Itinéraire");
   await expect(page.getByLabel("Comparer avec une variante")).toBeAttached();
-  await tab(page, "Couches").click();
-  await expect(page).toHaveURL(/\?onglet=couches$/);
+  await tab(page, "Explorer").click();
+  await expect(page).toHaveURL(/\?onglet=explorer$/);
   await expect(current(page)).toHaveText("Carte");
   await main(page).getByRole("link", { name: "Carte" }).click();
   await expect(page).toHaveURL(/\/fr\/carte$/);
@@ -99,3 +99,15 @@ for (const width of [768, 900, 1280]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+test("un seul onglet Explorer pour les lieux et les couches, et les anciennes adresses l'ouvrent", async ({ page }) => {
+  await openMap(page);
+  await expect(page.getByRole("tab")).toHaveText(["Trace", "Préparer", "Explorer", "Météo"]);
+  await tab(page, "Explorer").click();
+  await expect(page.getByRole("heading", { name: "Chercher un lieu" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Couches de la carte" })).toBeVisible();
+  for (const old of ["couches", "lieux"]) {
+    await page.goto(`/fr/carte?onglet=${old}`);
+    await expect(tab(page, "Explorer")).toHaveAttribute("aria-selected", "true");
+  }
+});

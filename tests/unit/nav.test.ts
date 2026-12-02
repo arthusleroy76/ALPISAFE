@@ -7,10 +7,15 @@ describe("onglet du panneau dans l'adresse", () => {
     expect(panelHref("trace")).toBe("/fr/carte");
     expect(panelHref("sortie")).toBe("/fr/carte?onglet=sortie");
     expect(panelHref("meteo")).toBe("/fr/carte?onglet=meteo");
+    expect(panelHref("explorer")).toBe("/fr/carte?onglet=explorer");
   });
   it("relit chaque onglet et retombe sur Trace pour le reste", () => {
-    for (const tab of ["sortie", "couches", "lieux", "meteo"] as const) expect(parsePanelTab(tab, true)).toBe(tab);
+    for (const tab of ["sortie", "explorer", "meteo"] as const) expect(parsePanelTab(tab, true)).toBe(tab);
     for (const value of [null, "", "METEO", "inconnu"]) expect(parsePanelTab(value, true)).toBe("trace");
+  });
+  it("garde les anciennes adresses : « couches » et « lieux » ouvrent Explorer", () => {
+    expect(parsePanelTab("couches", true)).toBe("explorer");
+    expect(parsePanelTab("lieux", true)).toBe("explorer");
   });
   it("n'ouvre pas la météo quand elle n'est pas branchée", () => {
     expect(parsePanelTab("meteo", false)).toBe("trace");

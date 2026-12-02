@@ -5,7 +5,7 @@ const sent = (network: Network, host: string, path = "") => network.requests.fil
 
 test("chercher un lieu : rien ne part pendant la frappe, puis un seul envoi au service choisi", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Lieux" }).click();
+  await page.getByRole("tab", { name: "Explorer" }).click();
   await expect(page.getByText("le texte tapé est envoyé à l’IGN", { exact: false })).toBeVisible();
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.pressSequentially("col fictif", { delay: 30 });
@@ -38,7 +38,7 @@ test("chercher un lieu : rien ne part pendant la frappe, puis un seul envoi au s
 
 test("hors de France, OpenStreetMap prend la recherche, et c’est annoncé", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Lieux" }).click();
+  await page.getByRole("tab", { name: "Explorer" }).click();
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.fill("col fictif");
   await field.press("Enter");
@@ -60,7 +60,7 @@ test("hors de France, OpenStreetMap prend la recherche, et c’est annoncé", as
 
 test("saisie trop courte, rien trouvé, service saturé ou en panne : la recherche le dit", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Lieux" }).click();
+  await page.getByRole("tab", { name: "Explorer" }).click();
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   const search = async (query: string) => {
     await field.fill(query);
