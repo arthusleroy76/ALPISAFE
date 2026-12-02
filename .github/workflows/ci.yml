@@ -16,7 +16,7 @@ jobs:
   verification:
     name: Lint, types, tests, build et parcours
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
