@@ -32,9 +32,13 @@ export default function SourcesPage() {
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Sources", path: "/fr/sources" }])} />
-      <article className="prose">
-        <h1>Sources et données</h1>
-        <p>Chaque information affichée doit avoir une origine. Voici celles qui alimentent la carte, vérifiées du 29 novembre au 1er décembre 2026.</p>
+      <article className="page">
+        <header className="page-head">
+          <p className="eyebrow">Sources</p>
+          <h1>Sources et données</h1>
+          <p className="lede">Chaque information affichée doit avoir une origine. Voici celles qui alimentent la carte, vérifiées du 29 novembre au 1er décembre 2026.</p>
+        </header>
+        <section className="paper" aria-label="Tableau des sources">
         <div className="table-scroll">
           <table>
             <thead><tr><th scope="col">Source</th><th scope="col">Ce qu’elle affiche</th><th scope="col">Producteur</th><th scope="col">Licence</th></tr></thead>
@@ -48,14 +52,18 @@ export default function SourcesPage() {
             </tbody>
           </table>
         </div>
-        <h2>Échelles de cotation</h2>
+        </section>
+        <section className="paper" aria-labelledby="cotation">
+        <h2 id="cotation">Échelles de cotation</h2>
         <p>Lues le 30 novembre 2026 dans le document de leur éditeur. AlpiSafe résume les degrés avec ses mots et renvoie au texte publié ; il ne cote aucun itinéraire lui-même.</p>
         <ul>
           {GRADING.map((scale) => (
             <li key={scale.url}><a href={scale.url} rel="noopener">{scale.name}</a>, {scale.publisher}, {scale.dated}.</li>
           ))}
         </ul>
-        <h2>Ce qui part quand tu cherches un lieu</h2>
+        </section>
+        <section className="paper" aria-labelledby="part">
+        <h2 id="part">Ce qui part quand tu cherches un lieu</h2>
         <p>Rien ne part pendant que tu tapes. Au lancement de la recherche, le texte tapé est envoyé au seul service choisi, l’IGN ou Photon, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas tes recherches.</p>
         <h2>Ce qui part quand tu demandes la météo</h2>
         <p>Poser un point n’envoie rien. À la demande de la prévision, ses coordonnées (arrondies à une dizaine de mètres) partent chez Open-Meteo, avec l’adresse de connexion comme toute requête web. Selon ses <a href="https://open-meteo.com/en/terms" rel="noopener">conditions</a> (lues le 30 novembre 2026), les journaux de son service gratuit peuvent contenir les coordonnées et l’adresse IP, et sont effacés après 90 jours. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas le point.</p>
@@ -77,7 +85,9 @@ export default function SourcesPage() {
             <p>Le serveur d’AlpiSafe lit le bulletin chez le SLF, au plus une fois toutes les dix minutes, et le transmet à ta demande. Le point que tu choisis ne part nulle part : sa zone est cherchée sur ton appareil. AlpiSafe retire le balisage du texte et ne reprend ni la carte, ni la tendance, ni le détail du manteau neigeux : le <a href="https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/" rel="noopener">bulletin officiel</a> fait foi. Un bulletin expiré n’est pas affiché.</p>
           </>
         )}
-        <h2>Ce que ces données ne garantissent pas</h2>
+        </section>
+        <section className="paper" aria-labelledby="garanties">
+        <h2 id="garanties">Ce que ces données ne garantissent pas</h2>
         <ul>
           <li>Un sentier dessiné n’est pas forcément praticable, ouvert ou entretenu.</li>
           <li>Un lieu trouvé par la recherche n’est ni un itinéraire ni un accès vérifié, et un lieu absent des résultats peut exister.</li>
@@ -86,8 +96,11 @@ export default function SourcesPage() {
           <li>Une prévision est un calcul sur une maille de quelques kilomètres, fourni sans garantie : ce n’est ni une mesure, ni le temps qu’il fera sur une arête, ni un feu vert.</li>
           <li>Les glaciers affichés peuvent dater de plusieurs années et surestimer ou sous-estimer leur étendue actuelle.</li>
         </ul>
-        <h2>Pas encore branché</h2>
+        </section>
+        <section className="paper" aria-labelledby="branche">
+        <h2 id="branche">Pas encore branché</h2>
         <p>Orientations des versants, pentes hors de France, mesures de stations, cartes météo animées, radar, {bulletinAvailable ? "bulletins d’avalanche hors de Suisse" : "bulletins d’avalanche"}, neige, {webcamsConfigured ? "" : "webcams, "}périodes d’ouverture et tarifs des refuges, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
+        </section>
       </article>
       <SiteFooter />
     </>

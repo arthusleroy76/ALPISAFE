@@ -4,7 +4,7 @@ import "@fontsource/ibm-plex-mono/600.css";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/SiteHeader";
-import { ACTIVE_DIRECTION, getDirection, nightCss, themeCss } from "@/design/tokens";
+import { ACTIVE_DIRECTION, getDirection, nightCss, pageCss, themeCss } from "@/design/tokens";
 import { themeScript } from "@/lib/theme-script";
 import { siteConfig } from "@/seo/site";
 import "../globals.css";
@@ -34,7 +34,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang="fr" suppressHydrationWarning>
       <head>
-        <style dangerouslySetInnerHTML={{ __html: `${themeCss(ACTIVE_DIRECTION)}\n${nightCss(ACTIVE_DIRECTION)}` }} />
+        <style dangerouslySetInnerHTML={{ __html: `${themeCss(ACTIVE_DIRECTION)}\n${nightCss(ACTIVE_DIRECTION)}\n${pageCss(ACTIVE_DIRECTION)}` }} />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>

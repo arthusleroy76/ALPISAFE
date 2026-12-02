@@ -80,6 +80,27 @@ describe("directions visuelles", () => {
     expect(css).toContain('[data-theme="dark"]');
   });
 
+  it("pose une carte « papier » claire sur le fond sombre, avec la palette du jour", () => {
+    const css = themeCss(ACTIVE_DIRECTION);
+    const paper = css.split("\n").find((line) => line.startsWith(".paper{"));
+    expect(paper).toContain("--as-bg:");
+    expect(paper).toContain(`--as-ink:${directions.find((d) => d.id === ACTIVE_DIRECTION)!.light.ink};`);
+    const { dark, light } = directions.find((d) => d.id === ACTIVE_DIRECTION)!;
+    // Le papier sert à lire : texte et accent y restent lisibles même quand le thème du site est sombre.
+    expect(contrastRatio(light.ink, light.surface)).toBeGreaterThanOrEqual(7);
+    expect(contrastRatio(dark.ink, dark.bg)).toBeGreaterThanOrEqual(7);
+  });
+
+  it("la sauge n'est qu'un signal : l'accent reste vert, ni du danger, ni de l'alerte, ni de la trace", () => {
+    const { dark, light } = directions.find((d) => d.id === ACTIVE_DIRECTION)!;
+    for (const p of [light, dark]) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(p.accent.slice(i, i + 2), 16));
+      expect(g).toBeGreaterThan(r - 5);
+      expect(g).toBeGreaterThan(b);
+      expect([p.warn, p.danger, p.trace, p.thread]).not.toContain(p.accent);
+    }
+  });
+
   it("expose les mêmes variables en style en ligne", () => {
     const vars = styleVars(directions[1], "dark");
     expect(vars["--as-bg"]).toBe(directions[1].dark.bg);

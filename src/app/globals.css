@@ -7,7 +7,7 @@
 @layer base {
   html, body { background: var(--as-bg); color: var(--as-ink); font-family: var(--as-font-text); }
   body { line-height: 1.5; }
-  h1, h2, h3 { font-family: var(--as-font-display); text-transform: var(--as-heading-transform); font-weight: 750; line-height: 1.12; letter-spacing: -0.01em; }
+  h1, h2, h3 { font-family: var(--as-font-display); text-transform: var(--as-heading-transform); font-weight: 600; line-height: 1.12; letter-spacing: -0.025em; }
   a { color: var(--as-accent); text-decoration: underline; text-underline-offset: 2px; }
   :focus-visible { outline: 3px solid var(--as-accent); outline-offset: 2px; }
   button { cursor: pointer; }
@@ -29,17 +29,27 @@
 .site-header nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--as-accent); }
 /* « Sources » et « Sécurité » restent à portée, à droite et en retrait. */
 .nav-info { margin-left: auto; }
+:root:has(.page) .site-header { background: transparent; }
+:root:has(.page) .site-footer { margin-top: 2rem; }
+/* Voix « instrument » (libellés en monospace majuscules) sur toutes les pages sauf l'accueil, qui garde la sienne. */
+:root:not(:has([data-nuit])) .wordmark { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--as-font-data); font-weight: 600; font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; }
+:root:not(:has([data-nuit])) .site-header nav a { font-family: var(--as-font-data); font-size: .74rem; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
+:root:not(:has([data-nuit])) .site-header nav a[aria-current="page"] { font-weight: 600; box-shadow: inset 0 -2px 0 var(--as-accent); }
+.eyebrow { margin: 0; font-family: var(--as-font-data); font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--as-ink-muted); }
+.eyebrow::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: .5rem; border-radius: 50%; background: var(--as-accent); vertical-align: .12em; }
 .site-header .nav-info a { font-weight: 500; color: var(--as-ink-muted); }
 .theme-toggle { width: 44px; height: 44px; display: grid; place-content: center; flex: none; border: 1px solid var(--as-line); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); }
-.site-footer { border-top: 1px solid var(--as-line); padding: 1.5rem 1rem 2.5rem; color: var(--as-ink-muted); font-size: .88rem; }
+.site-footer { border-top: 1px solid var(--as-line); padding: 2rem 1rem 3rem; color: var(--as-ink-muted); font-size: .88rem; }
+.site-footer li a { font-family: var(--as-font-data); font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; }
 .site-footer > * { max-width: 70rem; margin-inline: auto; }
 .site-footer ul { display: flex; flex-wrap: wrap; gap: 1.25rem; list-style: none; margin-top: .75rem; padding: 0; }
 .site-footer li a { display: inline-flex; min-height: 44px; align-items: center; }
 
 /* Boutons et messages */
-.button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .5rem 1rem; border: 1px solid var(--as-ink-muted); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font-weight: 650; text-decoration: none; cursor: pointer; }
+.button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .5rem 1rem; border: 1px solid var(--as-ink-muted); border-radius: 3px; background: var(--as-surface); color: var(--as-ink); font-weight: 650; text-decoration: none; cursor: pointer; }
 .button:hover { border-color: var(--as-ink); }
-.button-primary { background: var(--as-accent); border-color: var(--as-accent); color: var(--as-accent-ink); }
+/* Le bouton principal est neutre : la sauge ne remplit jamais une commande, elle ne marque que de petits signaux. */
+.button-primary { background: var(--as-ink); border-color: var(--as-ink); color: var(--as-surface); }
 .button-quiet { background: transparent; border-color: transparent; text-decoration: underline; }
 .button:has(input:focus-visible) { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .button:disabled, .button:has(input:disabled) { opacity: .6; cursor: progress; }
@@ -47,7 +57,26 @@
 .notice-warn { border-left-color: var(--as-warn); background: var(--as-surface-alt); }
 .hint { font-size: .82rem; color: var(--as-ink-muted); }
 
-/* Pages de texte */
+/* Pages de texte : un en-tête sur le fond, puis une carte « papier » par sujet (le fond reste sombre la nuit, les cartes restent lisibles). */
+.page { max-width: 62rem; margin: 0 auto; padding: 4rem 1rem 5rem; display: grid; gap: 1.5rem; }
+.page-head { display: grid; gap: 1rem; padding-bottom: 1.5rem; }
+.page-head h1 { font-size: clamp(2.1rem, 7vw, 4.5rem); font-weight: 500; line-height: 1; letter-spacing: -.04em; }
+.page-head .lede { max-width: 40rem; color: var(--as-ink-muted); font-size: 1.05rem; }
+.page .paper { padding: 1.5rem; border-radius: 10px; }
+.page .paper > :first-child { margin-top: 0; }
+.page .paper > :last-child { margin-bottom: 0; }
+.page .paper h2 { margin: 0 0 .6rem; font-size: 1.35rem; font-weight: 500; letter-spacing: -.03em; }
+.page .paper * + h2 { margin-top: 1.6rem; }
+.page .paper p { margin-bottom: .8rem; }
+.page .paper ul { list-style: disc; padding-left: 1.25rem; }
+.page .paper li { margin-bottom: .35rem; }
+.page .paper .notice { margin-bottom: 0; }
+.page .paper table { width: 100%; min-width: 36rem; border-collapse: collapse; font-size: .9rem; }
+.page .paper th, .page .paper td { padding: .55rem .6rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--as-line); }
+.page .paper thead th { font-family: var(--as-font-data); font-size: .72rem; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; color: var(--as-ink-muted); }
+.page .paper tbody th { font-weight: 600; }
+.page-more { display: flex; flex-wrap: wrap; gap: .5rem; }
+
 .prose { max-width: 48rem; margin: 0 auto; padding: 2.5rem 1rem 3rem; }
 .prose h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); margin-bottom: 1rem; }
 .prose h2 { font-size: 1.35rem; margin: 2rem 0 .6rem; }
@@ -78,8 +107,8 @@
 .panel-intro p { font-size: .88rem; color: var(--as-ink-muted); }
 .sheet-handle { display: none; }
 .tabs { display: flex; flex: none; padding: 0 .5rem; }
-.tabs button { min-height: 48px; padding: 0 .85rem; border-bottom: 3px solid transparent; color: var(--as-ink-muted); font-weight: 700; }
-.tabs button[aria-selected="true"] { color: var(--as-ink); border-color: var(--as-accent); }
+.tabs button { min-height: 48px; padding: 0 .85rem; border-bottom: 3px solid transparent; color: var(--as-ink-muted); font-family: var(--as-font-data); font-size: .74rem; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
+.tabs button[aria-selected="true"] { color: var(--as-ink); font-weight: 600; border-color: var(--as-accent); }
 .panel-content { padding: 1rem; }
 .stack > * + * { margin-top: .9rem; }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -90,6 +119,15 @@
 .stats dt { font-size: .76rem; color: var(--as-ink-muted); }
 .stats dd { font-family: var(--as-font-data); font-size: 1rem; font-weight: 600; }
 .warnings { list-style: square; padding-left: 1.1rem; color: var(--as-warn); font-size: .88rem; }
+
+/* Carte pour ordinateur : un bloc par carte à trait fin, libellés de section en monospace. Le panneau lui-même reste sans cadre : un voile le fond dans la carte. */
+@media (min-width: 768px) {
+  .panel-content .stack > section, .outing > section, .outing > .stack > section { padding: .9rem 1rem 1rem; border: 1px solid var(--as-line); border-radius: 10px; background: color-mix(in srgb, var(--as-surface) 82%, transparent); }
+  .outing > section + section, .outing > section + p, .outing > .stack > section { border-top-width: 1px; padding-top: .9rem; }
+  .stack > * + * { margin-top: .75rem; }
+  .panel-content .stack > section > h2:first-child, .outing > section > h2:first-child { font-family: var(--as-font-data); font-size: .74rem; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; color: var(--as-ink-muted); }
+  .panel-intro h1 { font-size: 1.6rem; font-weight: 500; letter-spacing: -.035em; }
+}
 
 /* Préparation de sortie */
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; align-items: end; }
@@ -315,24 +353,26 @@
 .avalanche-problems li { display: grid; gap: .1rem; padding-top: .6rem; border-top: 1px solid var(--as-line); font-size: .9rem; }
 
 @media (max-width: 767px) {
-  .explorer, .explorer[data-panel="closed"] { --panel-w: 0px; --sheet-h: 48%; }
-  .explorer[data-sheet="peek"] { --sheet-h: 6.5rem; }
+  /* Barre d'onglets en bas, sous le pouce : le panneau se pose juste au-dessus d'elle. */
+  .explorer, .explorer[data-panel="closed"] { --panel-w: 0px; --tabs-h: 3.5rem; --sheet-h: calc(48% - var(--tabs-h)); }
+  .explorer[data-sheet="peek"] { --sheet-h: 2.75rem; }
   /* En grand, il reste sous l'en-tête une bande de carte assez haute pour ses sources. */
-  .explorer[data-sheet="full"] { --sheet-h: calc(100% - var(--header-h) - 4.4rem); }
+  .explorer[data-sheet="full"] { --sheet-h: calc(100% - var(--header-h) - 4.4rem - var(--tabs-h)); }
   /* Sur téléphone, le panneau défile d'un bloc : sa poignée et ses onglets restent en vue, sur un voile plus dense. */
   :root:has(.explorer) { --veil: color-mix(in srgb, var(--as-surface) 88%, transparent); }
   :root:has(.explorer[data-basemap="ign"]) { --veil: color-mix(in srgb, var(--as-surface) 94%, transparent); }
   .explorer { --fade: 3rem; }
-  .explorer[data-panel="open"]::before { top: auto; right: 0; width: auto; height: calc(var(--sheet-h) + var(--fade)); mask-image: linear-gradient(to top, #000 calc(100% - var(--fade)), transparent); }
-  .panel { top: auto; width: 100%; height: var(--sheet-h); display: block; overflow-y: auto; }
+  .explorer[data-panel="open"]::before { top: auto; bottom: var(--tabs-h); right: 0; width: auto; height: calc(var(--sheet-h) + var(--fade)); mask-image: linear-gradient(to top, #000 calc(100% - var(--fade)), transparent); }
+  .panel { top: auto; bottom: var(--tabs-h); width: 100%; height: var(--sheet-h); display: block; overflow-y: auto; }
   .panel-content { overflow: visible; }
   .sheet-handle { position: sticky; top: 0; z-index: 4; display: flex; justify-content: center; align-items: center; gap: 1rem; height: 44px; background: var(--as-surface); }
   .sheet-handle button { width: 64px; height: 44px; display: grid; place-content: center; }
   .sheet-handle button:disabled { opacity: .3; }
   .sheet-handle span { width: 2.5rem; height: 4px; border-radius: 2px; background: var(--as-line); }
-  .tabs { position: sticky; top: 44px; z-index: 3; background: var(--as-surface); }
-  /* Cinq onglets sur une ligne, chacun assez large pour le doigt. */
-  .tabs button { flex: 1 0 auto; min-width: 44px; padding: 0 .3rem; }
+  .tabs { position: fixed; inset: auto 0 0 0; z-index: 6; height: var(--tabs-h); padding: 0 .25rem; border-top: 1px solid var(--as-line); background: var(--as-surface); }
+  /* Quatre onglets sur une ligne, chacun assez large pour le doigt ; le trait marque l'onglet ouvert, en haut. */
+  .tabs button { flex: 1 1 0; min-width: 44px; height: 100%; padding: 0 .2rem; border-bottom: 0; border-top: 3px solid transparent; font-size: .7rem; }
+  .tabs button[aria-selected="true"] { border-top-color: var(--as-accent); }
   .explorer[data-sheet="peek"] .panel-intro { display: none; }
   .panel-intro { padding-block: .25rem .5rem; }
   .panel-intro h1 { font-size: 1.05rem; }
@@ -342,9 +382,9 @@
   .overlay-panel-toggle { display: none; }
   .overlay-status { max-width: calc(100% - 7.5rem); }
   /* Au-dessus du panneau, de bas en haut : les sources (deux lignes sur un petit écran), l'échelle, le repère de centre. */
-  .map-area .maplibregl-ctrl-bottom-right { bottom: var(--sheet-h); }
-  .map-area .maplibregl-ctrl-bottom-left { bottom: calc(var(--sheet-h) + 3.5rem); }
-  .overlay-center { bottom: calc(var(--sheet-h) + 5.6rem); left: .5rem; }
+  .map-area .maplibregl-ctrl-bottom-right { bottom: calc(var(--sheet-h) + var(--tabs-h)); }
+  .map-area .maplibregl-ctrl-bottom-left { bottom: calc(var(--sheet-h) + var(--tabs-h) + 3.5rem); }
+  .overlay-center { bottom: calc(var(--sheet-h) + var(--tabs-h) + 5.6rem); left: .5rem; }
   .explorer[data-sheet="full"] .maplibregl-ctrl-bottom-left { display: none; }
   /* Panneau en grand : il ne reste qu'une bande de carte, réservée à ses sources. */
   .explorer[data-sheet="full"] .overlay-top, .explorer[data-sheet="full"] .overlay-camera, .explorer[data-sheet="full"] .overlay-status, .explorer[data-sheet="full"] .overlay-center { display: none; }
@@ -375,7 +415,7 @@
 .step-gaps ul { margin: 0 0 .4rem; padding-left: 1.1rem; }
 .step-nav { position: sticky; bottom: 0; z-index: 2; display: flex; justify-content: space-between; gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--as-line); background: var(--as-surface); }
 @media (prefers-reduced-motion: no-preference) { .step { transition: color .15s, border-color .15s; } }
-@media (max-width: 767px) { .stepbar { top: 92px; } }
+@media (max-width: 767px) { .stepbar { top: 44px; } }
 
 /* Mouvement (2/12) : tout part de l'apparition douce d'un bloc, des ressorts courts sur les choix, et rien ne bouge sans la permission du système. */
 @media (prefers-reduced-motion: no-preference) {

@@ -251,3 +251,19 @@ test("sur téléphone, le sac se remplit sans défilement horizontal, avec des c
   expect(fits.page).toBeLessThanOrEqual(0);
   expect(fits.panel).toBeLessThanOrEqual(0);
 });
+
+test("sur téléphone, les quatre onglets forment une barre en bas, sous le pouce, et le panneau se pose au-dessus", async ({ page }) => {
+  await openMap(page);
+  const height = page.viewportSize()!.height;
+  const tabs = (await page.locator(".tabs").boundingBox())!;
+  expect(Math.round(tabs.y + tabs.height)).toBe(height);
+  expect(tabs.width).toBe(page.viewportSize()!.width);
+  const panel = (await page.locator(".panel").boundingBox())!;
+  expect(panel.y + panel.height).toBeLessThanOrEqual(tabs.y + 1);
+  const buttons = await page.locator(".tabs button").evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()));
+  expect(buttons).toHaveLength(4);
+  for (const box of buttons) expect(box.y).toBeGreaterThanOrEqual(tabs.y - 1);
+  // Un onglet ouvre son contenu sans que la barre bouge.
+  await page.getByRole("tab", { name: "Météo" }).tap();
+  expect(Math.round((await page.locator(".tabs").boundingBox())!.y)).toBe(Math.round(tabs.y));
+});

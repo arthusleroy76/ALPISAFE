@@ -46,18 +46,18 @@ export const ACTIVE_DIRECTION: DirectionId = "releve";
 
 const releve: Direction = {
   id: "releve",
-  name: "Crépuscule",
-  summary: "Brun chaud et lueur dorée la nuit, crème miel le jour ; chiffres en monospace. Choisie le 2/12/2026 (ex-« Relevé »).",
+  name: "Brun et sauge",
+  summary: "Fond sombre chaud (#101010, #1d1a18), cartes claires « papier » posées dessus, sauge #a0ca92 pour les petits signaux (jamais un verdict), orange #ee6018 pour l'alerte ; libellés et chiffres en monospace. Suit la référence « Factory » de la personne (3/12/2026, ex-« Relevé », puis « Crépuscule »).",
   fonts: {
     display: '"Archivo Variable", "Helvetica Neue", Arial, sans-serif',
     text: '"Archivo Variable", "Helvetica Neue", Arial, sans-serif',
     data: '"IBM Plex Mono", ui-monospace, Menlo, monospace',
   },
-  radius: "10px",
+  radius: "6px",
   headingTransform: "none",
   light: {
-    bg: "#f8efdc", surface: "#fffaf0", surfaceAlt: "#efe3c8", ink: "#2b1d14", inkMuted: "#5b4630", line: "#dcc9a4",
-    accent: "#8a4b00", accentInk: "#fff8ea", accentSoft: "#f6d99a",
+    bg: "#e6e0d5", surface: "#f1ede6", surfaceAlt: "#e8e2d7", ink: "#1d1a18", inkMuted: "#4d4947", line: "#c9c1b3",
+    accent: "#3d6b3a", accentInk: "#f6f3ee", accentSoft: "#dde5d3",
     info: "#1b4a86", warn: "#a63a00", danger: "#94161a",
     thread: "#c8102e",
     trace: "#86176f", traceCasing: "#ffffff",
@@ -69,9 +69,9 @@ const releve: Direction = {
     },
   },
   dark: {
-    bg: "#1f1712", surface: "#2c211a", surfaceAlt: "#382b22", ink: "#f4e6d2", inkMuted: "#cdb79c", line: "#4a382a",
-    accent: "#f0b45a", accentInk: "#2b1a05", accentSoft: "#5a4020",
-    info: "#93bff2", warn: "#ff9f5a", danger: "#ff8f8a",
+    bg: "#101010", surface: "#1d1a18", surfaceAlt: "#2a2523", ink: "#eeeeee", inkMuted: "#b8b3b0", line: "#3d3a39",
+    accent: "#a0ca92", accentInk: "#101010", accentSoft: "#2a3326",
+    info: "#93bff2", warn: "#ee6018", danger: "#ff8f8a",
     thread: "#ff4d5a",
     trace: "#ff8fe6", traceCasing: "#12171a",
     grades: GRADES_DARK,
@@ -190,6 +190,11 @@ export function nightCss(id: DirectionId): string {
   return `:root:root:has([data-nuit]){${paletteVars(nightPalette(id))}color-scheme:dark}`;
 }
 
+/** Pages de texte (Sécurité, Sources, Marketplace, 404) : toujours le fond sombre, quel que soit le thème ; seules les cartes `.paper` sont claires. */
+export function pageCss(id: DirectionId): string {
+  return `:root:root:has(.page){${paletteVars(getDirection(id).dark)}color-scheme:dark}`;
+}
+
 /** Les mêmes variables sous forme de style en ligne, pour afficher une direction précise (page de comparaison). */
 export function styleVars(d: Direction, mode: "light" | "dark"): Record<string, string> {
   return Object.fromEntries([...fontEntries(d), ...paletteEntries(d[mode])].map(([key, value]) => [`--as-${key}`, value]));
@@ -202,6 +207,8 @@ export function themeCss(id: DirectionId, scope = ":root"): string {
   const root = scope === ":root";
   return [
     `${scope}{${shared}${paletteVars(d.light)}color-scheme:light}`,
+    // « Papier » : une carte claire posée sur le fond sombre, avec la palette du jour (voir `docs/design-system.md`).
+    `.paper{${paletteVars(d.light)}color-scheme:light;background:var(--as-surface);color:var(--as-ink)}`,
     `@media (prefers-color-scheme: dark){:root:not([data-theme="light"])${root ? "" : ` ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}}`,
     `:root[data-theme="dark"]${root ? "" : ` ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}`,
   ].join("\n");

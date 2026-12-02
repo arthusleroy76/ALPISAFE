@@ -18,10 +18,14 @@ export default function MarketplacePage() {
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Marketplace", path: "/fr/marketplace" }])} />
-      <article className="prose">
-        <h1>Marketplace : pas encore ouverte</h1>
-        <p className="notice">Il n’y a ici ni annonce, ni compte, ni paiement, et rien à remplir. Aucune date d’ouverture n’est annoncée.</p>
-        <h2>Ce qui est prévu</h2>
+      <article className="page">
+        <header className="page-head">
+          <p className="eyebrow">Marketplace</p>
+          <h1>Marketplace : pas encore ouverte</h1>
+          <p className="notice">Il n’y a ici ni annonce, ni compte, ni paiement, et rien à remplir. Aucune date d’ouverture n’est annoncée.</p>
+        </header>
+        <section className="paper" aria-labelledby="prevu">
+        <h2 id="prevu">Ce qui est prévu</h2>
         <p>Acheter et vendre du matériel d’occasion entre pratiquants, avec une mise en relation, sans paiement sur AlpiSafe dans un premier temps.</p>
         <ul>
           <li>Des annonces que tu publies, modifies et retires : photos, description, prix, marque, modèle, taille et état que tu déclares.</li>
@@ -30,14 +34,19 @@ export default function MarketplacePage() {
           <li>Signalement, blocage et modération.</li>
           <li>La commune ou la vallée sur la carte, jamais l’adresse. La position enregistrée dans les photos sera retirée avant leur publication.</li>
         </ul>
-        <h2>Le matériel qui protège</h2>
+        </section>
+        <section className="paper" aria-labelledby="protege">
+        <h2 id="protege">Le matériel qui protège</h2>
         <ul>
           <li>Les catégories autorisées, restreintes et interdites seront écrites avant l’ouverture.</li>
           <li>Les équipements de protection et de secours sensibles dont l’état ou la provenance ne peuvent pas être établis seront refusés par défaut.</li>
           <li>Une photo, un âge déclaré ou une facture ne certifient ni un état ni une compatibilité : AlpiSafe n’en tirera aucune garantie.</li>
         </ul>
-        <h2>En attendant</h2>
+        </section>
+        <section className="paper" aria-labelledby="attendant">
+        <h2 id="attendant">En attendant</h2>
         <p><Link href="/fr/carte?onglet=sortie">Prépare ta prochaine sortie</Link> ou <Link href="/fr/carte">explore la carte</Link>.</p>
+        </section>
       </article>
       <SiteFooter />
     </>

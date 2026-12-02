@@ -9,8 +9,8 @@ const tab = (page: Page, name: string) => page.getByRole("tab", { name });
 test("les onglets du haut ouvrent la carte sur le bon onglet et signalent la page courante", async ({ page }) => {
   await page.goto("/fr/sources");
   await expect(main(page).getByRole("link")).toHaveText(["Carte", "Préparer une sortie", "Météo", "Marketplace"]);
-  // Ce qui se lit à l'écran, espace comprise.
-  expect(await main(page).getByRole("link").nth(1).evaluate((link: HTMLElement) => link.innerText)).toBe("Préparer une sortie");
+  // Ce qui se lit à l'écran, espace comprise (les libellés s'affichent en majuscules : on compare sans la casse).
+  expect((await main(page).getByRole("link").nth(1).evaluate((link: HTMLElement) => link.innerText)).toLowerCase()).toBe("préparer une sortie");
   await expect(info(page).getByRole("link")).toHaveText(["Sources", "Sécurité"]);
   await expect(current(page)).toHaveText("Sources");
 
