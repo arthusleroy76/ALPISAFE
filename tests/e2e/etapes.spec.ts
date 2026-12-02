@@ -1,0 +1,92 @@
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+import { expect, explorer, goToStep, importTrack, openMap, test } from "./support";
+
+const openOuting = async (page: Page) => {
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Sortie" }).click();
+};
+const bar = (page: Page) => page.getByRole("navigation", { name: "Étapes de la préparation" });
+
+test("cinq étapes dans l'ordre d'un guide, la première ouverte, avec ce qu'il reste à renseigner", async ({ page }) => {
+  await openOuting(page);
+  await expect(bar(page).getByRole("button")).toHaveText([/^1Objectif/, /^2Conditions/, /^3Itinéraire/, /^4Équipe/, /^5Fiche/]);
+  await expect(bar(page).getByRole("button", { name: /^Objectif/ })).toHaveAttribute("aria-current", "step");
+  const gaps = page.getByTestId("step-gaps");
+  await expect(gaps).toContainText("Activité non précisée");
+  await expect(gaps).toContainText("Date de départ non précisée");
+  await expect(page.getByRole("region", { name: "Ta sortie" })).toBeVisible();
+  // Le reste n'est pas à l'écran : une étape à la fois.
+  await expect(page.getByRole("region", { name: "Checklist" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Enregistrer sur cet appareil" })).toHaveCount(0);
+  await expect(page).toHaveURL(/etape=objectif/);
+});
+
+test("suivant et précédent parcourent les étapes, et les manques se mettent à jour", async ({ page }) => {
+  await openOuting(page);
+  await page.getByRole("button", { name: "Suivant : Conditions →" }).click();
+  await expect(page.getByRole("heading", { name: "Conditions" })).toBeVisible();
+  await page.getByRole("button", { name: "Suivant : Itinéraire →" }).click();
+  await page.getByRole("button", { name: "Suivant : Équipe →" }).click();
+  await expect(page.getByTestId("step-gaps")).toContainText("Aucun participant noté");
+  await expect(bar(page).getByRole("button", { name: /^Équipe/ })).toContainText("à renseigner");
+  await page.getByLabel("Ajouter une personne").fill("Sam Fictif");
+  await page.getByLabel("Ajouter une personne").press("Enter");
+  await expect(page.getByTestId("step-gaps")).not.toContainText("Aucun participant noté");
+  await expect(page.getByTestId("step-gaps")).toContainText("DVA non renseigné pour 1 personne");
+  await page.getByRole("button", { name: "Suivant : Fiche →" }).click();
+  await expect(page.getByRole("button", { name: /Suivant/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Télécharger la fiche" })).toBeVisible();
+  await page.getByRole("button", { name: "← Équipe" }).click();
+  await expect(page.getByRole("region", { name: "Checklist" })).toBeVisible();
+});
+
+test("l'étape reste la même quand on change d'onglet, et après un rechargement de l'adresse", async ({ page }) => {
+  await openOuting(page);
+  await goToStep(page, "Itinéraire");
+  await page.getByRole("tab", { name: "Couches" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await expect(bar(page).getByRole("button", { name: /^Itinéraire/ })).toHaveAttribute("aria-current", "step");
+  await expect(page).toHaveURL(/onglet=sortie.*etape=itineraire|etape=itineraire.*onglet=sortie/);
+  const url = page.url();
+  await page.goto(url);
+  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await expect(bar(page).getByRole("button")).toHaveCount(5);
+});
+
+test("jamais de verdict : ni « prêt », ni « sûr », ni « complet », et une étape sans manque le dit", async ({ page }) => {
+  await openOuting(page);
+  for (const step of ["Objectif", "Conditions", "Itinéraire", "Équipe", "Fiche"]) {
+    await goToStep(page, step);
+    await expect(page.locator(".outing")).not.toContainText(/\bprêt|sûre?\b|complet|\bOK\b|tout est bon|feu vert/i);
+  }
+  await goToStep(page, "Fiche");
+  await expect(page.getByTestId("step-gaps")).toHaveCount(0);
+  await goToStep(page, "Conditions");
+  await expect(page.getByText("AlpiSafe ne sait pas si tu as lu la météo", { exact: false })).toBeVisible();
+});
+
+test("la météo s'ouvre depuis l'étape Conditions", async ({ page }) => {
+  await openOuting(page);
+  await goToStep(page, "Conditions");
+  await page.getByRole("button", { name: "Voir la météo et le bulletin" }).click();
+  await expect(page.getByRole("tab", { name: "Météo" })).toHaveAttribute("aria-selected", "true");
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`accessibilité des étapes (${colorScheme === "light" ? "clair" : "sombre"})`, () => {
+    test.use({ colorScheme });
+    test("chaque étape", async ({ page }) => {
+      await openOuting(page);
+      for (const step of ["Objectif", "Conditions", "Itinéraire", "Équipe", "Fiche"]) {
+        await goToStep(page, step);
+        const result = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        expect(result.violations.map((v) => `${step} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
+      }
+    });
+  });
+}

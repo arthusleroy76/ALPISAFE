@@ -1,11 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, explorer, importTrack, openMap, shift, test } from "./support";
+import { expect, explorer, goToStep, importTrack, openMap, shift, test } from "./support";
 
 const openOuting = async (page: Page) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Sortie" }).click();
+  await goToStep(page, "Équipe");
 };
 const section = (page: Page) => page.getByRole("region", { name: "Sac et poids" });
 const lines = (page: Page) => page.getByRole("list", { name: "Lignes du sac" }).getByRole("listitem");
@@ -68,6 +69,7 @@ test("mon matériel : gardé sur demande, retrouvé après rechargement, ajouté
   await page.getByRole("tab", { name: "Trace" }).click();
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Sortie" }).click();
+  await goToStep(page, "Équipe");
   await expect(lines(page)).toHaveCount(0);
   const gear = section(page).getByLabel("Objet de mon matériel");
   await expect(gear.locator("option")).toHaveText(["Choisir", "Piolet · 450 g pesé"]);
@@ -87,16 +89,20 @@ test("le sac suit la sortie enregistrée et figure dans la fiche", async ({ page
   await add(page, "Corde", "3100");
   await add(page, "Gourde", "500", "estimé");
   await add(page, "Gants");
+  await goToStep(page, "Fiche");
   await page.getByLabel("Nom de la sortie").fill("Sortie au sac");
+  await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
 
   await reopen(page);
   await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: "Ouvrir Sortie au sac" }).click();
+  await goToStep(page, "Équipe");
   await expect(lines(page)).toHaveCount(3);
   await expect(totals(page)).toHaveText("Pesé : 3,1 kg · estimé : 500 g · 1 ligne sans poids, non comptée");
 
+  await goToStep(page, "Fiche");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger la fiche" }).click()]);
   const chunks: Buffer[] = [];
   for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);

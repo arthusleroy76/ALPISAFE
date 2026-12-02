@@ -9,6 +9,7 @@ import { EMPTY_DETAILS, type Details } from "@/domain/outing/details";
 import { EMPTY_RATING, type Rating, type TrackRating } from "@/domain/outing/rating";
 import { DEFAULT_TIMING, type Timing } from "@/domain/outing/schedule";
 import type { TrackPrep } from "@/domain/outing/swap";
+import { parseStep, STEP_PARAM, type StepId } from "@/domain/outing/steps";
 import { EMPTY_PLAN_B, type PlanB } from "@/domain/outing/turnaround";
 
 export type LoadedVariant = { gpx: ParsedGpx; fileName: string; text: string; demo?: boolean; prep?: TrackPrep; rating?: TrackRating };
@@ -28,23 +29,25 @@ export type OutingState = {
   details: Details;
   checklist: Item[];
   pack: Line[];
+  /** L'étape de « Préparer » ouverte : elle reste la même quand on change d'onglet. */
+  step: StepId;
 };
 
 const EMPTY: OutingState = {
   title: "", savedId: null, timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
-  details: EMPTY_DETAILS, checklist: [], pack: [],
+  details: EMPTY_DETAILS, checklist: [], pack: [], step: "objectif",
 };
 
 /** Tout ce que la personne prépare autour de la trace affichée. */
 export function useOuting() {
-  const [state, setState] = useState<OutingState>(EMPTY);
+  const [state, setState] = useState<OutingState>(() => ({ ...EMPTY, step: typeof window === "undefined" ? "objectif" : parseStep(new URLSearchParams(location.search).get(STEP_PARAM)) }));
   const update = (patch: Partial<OutingState> | ((now: OutingState) => Partial<OutingState>)) =>
     setState((now) => ({ ...now, ...(typeof patch === "function" ? patch(now) : patch) }));
   /** Nouvelle trace : seules les vitesses de marche, propres à la personne, sont gardées. */
   const startFrom = (title: string, checkpoints: Checkpoint[], tooFar: number) =>
-    setState((now) => ({ ...EMPTY, timing: { ...DEFAULT_TIMING, pace: now.timing.pace }, title, checkpoints, tooFar }));
-  const restore = (next: Omit<OutingState, "variantError">) => setState({ ...next, variantError: null });
-  const clear = () => setState((now) => ({ ...EMPTY, timing: { ...DEFAULT_TIMING, pace: now.timing.pace } }));
+    setState((now) => ({ ...EMPTY, step: now.step, timing: { ...DEFAULT_TIMING, pace: now.timing.pace }, title, checkpoints, tooFar }));
+  const restore = (next: Omit<OutingState, "variantError" | "step">) => setState((now) => ({ ...next, variantError: null, step: now.step }));
+  const clear = () => setState((now) => ({ ...EMPTY, step: now.step, timing: { ...DEFAULT_TIMING, pace: now.timing.pace } }));
   return { ...state, update, startFrom, restore, clear };
 }
 

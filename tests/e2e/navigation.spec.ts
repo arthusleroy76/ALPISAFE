@@ -1,4 +1,4 @@
-import { expect, explorer, importTrack, openMap, test } from "./support";
+import { expect, explorer, goToStep, importTrack, openMap, test } from "./support";
 import type { Page } from "@playwright/test";
 
 const main = (page: Page) => page.getByRole("navigation", { name: "Navigation principale" });
@@ -39,6 +39,7 @@ test("passer d'un onglet à l'autre garde la trace, et l'adresse suit le panneau
   await expect(page.getByTestId("stat-distance")).toBeVisible();
   await main(page).getByRole("link", { name: "Préparer une sortie" }).click();
   await expect(tab(page, "Sortie")).toHaveAttribute("aria-selected", "true");
+  await goToStep(page, "Itinéraire");
   await expect(page.getByLabel("Comparer avec une variante")).toBeAttached();
   await tab(page, "Couches").click();
   await expect(page).toHaveURL(/\?onglet=couches$/);

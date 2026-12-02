@@ -237,3 +237,7 @@ export const shift = (page: Page) =>
     const explorer = document.querySelector(".explorer")!;
     return { explorer: explorer.scrollTop, extra: explorer.scrollHeight - explorer.clientHeight, window: window.scrollY };
   });
+
+/** Ouvre une étape de « Préparer » : Objectif, Conditions, Itinéraire, Équipe ou Fiche. */
+export const goToStep = (page: Page, label: string) =>
+  page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("button", { name: new RegExp(`^${label}`) }).click();

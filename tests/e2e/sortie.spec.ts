@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, explorer, fixture, importTrack, openMap, shift, test } from "./support";
+import { expect, explorer, fixture, goToStep, importTrack, openMap, shift, test } from "./support";
 
-const openOuting = async (page: import("@playwright/test").Page, file = "montee-fictive.gpx") => {
+const openOuting = async (page: import("@playwright/test").Page, file = "montee-fictive.gpx", step = "Itinéraire") => {
   await openMap(page);
   await importTrack(page, file);
   await page.getByRole("tab", { name: "Sortie" }).click();
+  await goToStep(page, step);
 };
 
 test("sans trace, l'onglet Sortie explique quoi faire", async ({ page }) => {
@@ -57,10 +58,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       await openOuting(page);
       await page.getByLabel("Heure de départ").fill("07:00");
       await page.getByText("Méthode et vitesses").click();
+      await goToStep(page, "Objectif");
       await page.getByLabel("Activité").selectOption("randonnee");
       await page.getByRole("combobox", { name: "Référentiel" }).selectOption("cas-rando");
       await page.getByLabel("Cotation de ta source").fill("PD");
       await page.getByText("Tous les degrés").click();
+      await goToStep(page, "Itinéraire");
       await page.getByLabel("Comparer avec une variante").setInputFiles(fixture("ligne-fictive.gpx"));
       await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
       const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -140,8 +143,9 @@ test("variante : comparée côte à côte, refus expliqué, puis retirée", asyn
 });
 
 test("comparaison : critères visibles, ce qui manque, cotation de chaque trace, aucun classement", async ({ page }) => {
-  await openOuting(page);
+  await openOuting(page, "montee-fictive.gpx", "Objectif");
   await page.getByLabel("Activité").selectOption("alpinisme");
+  await goToStep(page, "Itinéraire");
   await addVariant(page, "sans-altitude-fictif.gpx");
   const section = page.getByRole("region", { name: "Variante" });
   const table = page.getByRole("table", { name: "Trace principale et variante" });
@@ -159,11 +163,13 @@ test("comparaison : critères visibles, ce qui manque, cotation de chaque trace,
   await expect(unchecked).toContainText("ne classe pas les deux traces");
 
   const main = page.getByRole("region", { name: "Cotation" });
+  await goToStep(page, "Objectif");
   await main.getByRole("combobox", { name: "Référentiel" }).selectOption("cas-montagne");
   await main.getByLabel("Cotation de ta source").fill("AD");
   await main.getByLabel("D’où elle vient").fill("Topo fictif");
   await main.getByLabel("Année de la source").fill("2019");
   await expect(main.getByText("Information ancienne", { exact: false })).toBeVisible();
+  await goToStep(page, "Itinéraire");
   await expect(rating.first()).toContainText("AD");
   await expect(rating.first()).toContainText("information ancienne");
   await expect(rating.first()).toContainText("3 sur 7");
@@ -179,14 +185,17 @@ test("comparaison : critères visibles, ce qui manque, cotation de chaque trace,
 
   // La cotation suit sa trace.
   await page.getByRole("button", { name: "En faire le plan principal" }).click();
-  await expect(main.getByLabel("Cotation de ta source")).toHaveValue("PD+");
   await expect(section.getByLabel("Cotation de la variante", { exact: true })).toHaveValue("AD");
+  await goToStep(page, "Objectif");
+  await expect(main.getByLabel("Cotation de ta source")).toHaveValue("PD+");
+  await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: /^Ouvrir / }).click();
+  await goToStep(page, "Itinéraire");
   await expect(section.getByLabel("Cotation de la variante", { exact: true })).toHaveValue("AD");
   await expect(rating.nth(1)).toContainText("information ancienne");
   await expect(section).not.toContainText(/score|meilleur|recommandé|feu vert/i);
@@ -213,7 +222,7 @@ test("plan B : l'heure limite dépassée est signalée, sans jamais donner de fe
 const saved = (page: import("@playwright/test").Page) => page.getByRole("list", { name: "Sorties enregistrées" }).getByRole("listitem");
 
 test("cotation : « non coté » par défaut, puis la saisie et sa source", async ({ page }) => {
-  await openOuting(page);
+  await openOuting(page, "montee-fictive.gpx", "Objectif");
   const shown = page.getByTestId("rating");
   await expect(shown).toContainText("Non coté");
   await expect(shown).toContainText("ne veut pas dire facile");
@@ -226,7 +235,7 @@ test("cotation : « non coté » par défaut, puis la saisie et sa source", asyn
 });
 
 test("cotation : le référentiel de l'activité, sa date, ses limites et le degré expliqué", async ({ page }) => {
-  await openOuting(page);
+  await openOuting(page, "montee-fictive.gpx", "Objectif");
   const section = page.getByRole("region", { name: "Cotation" });
   const shown = page.getByTestId("rating");
   await expect(section.getByText("Choisis l’activité dans « Ta sortie »", { exact: false })).toBeVisible();
@@ -263,12 +272,14 @@ test("cotation : le référentiel de l'activité, sa date, ses limites et le deg
   await expect(shown).toContainText("Dès 30°");
   await expect(section.getByRole("status")).toHaveCount(0);
 
+  await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: /^Ouvrir / }).click();
+  await goToStep(page, "Objectif");
   await expect(page.getByTestId("rating")).toContainText("Dès 30°");
   await expect(section.getByRole("combobox", { name: "Référentiel" })).toHaveValue("cas-ski");
 });
@@ -281,7 +292,9 @@ test("enregistrer une sortie sur demande, la rouvrir après rechargement, puis l
   await page.getByRole("button", { name: "Ajouter ce point" }).click();
   await page.getByLabel("Ton plan B").fill("Retour par le même chemin");
   await addVariant(page, "ligne-fictive.gpx");
+  await goToStep(page, "Objectif");
   await page.getByLabel("Cotation de ta source").fill("T3");
+  await goToStep(page, "Fiche");
   await page.getByLabel("Nom de la sortie").fill("Sortie d’essai");
   const done = page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ });
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
@@ -289,7 +302,9 @@ test("enregistrer une sortie sur demande, la rouvrir après rechargement, puis l
   await expect(saved(page)).toHaveCount(1);
 
   // Un nouvel enregistrement met à jour la même sortie.
+  await goToStep(page, "Itinéraire");
   await page.getByLabel("Pauses en tout (minutes)").fill("30");
+  await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Enregistrer les changements" }).click();
   await expect(done).toBeVisible();
   await expect(saved(page)).toHaveCount(1);
@@ -299,14 +314,17 @@ test("enregistrer une sortie sur demande, la rouvrir après rechargement, puis l
   await page.getByRole("tab", { name: "Sortie" }).click();
   await expect(saved(page)).toContainText("Sortie d’essai");
   await page.getByRole("button", { name: "Ouvrir Sortie d’essai" }).click();
+  await goToStep(page, "Itinéraire");
   await expect(page.getByLabel("Heure de départ")).toHaveValue("07:00");
   await expect(page.getByTestId("schedule-duration")).toHaveText("3 h 30");
   await expect(rows(page).filter({ hasText: "Lac fictif" })).toHaveCount(1);
   await expect(rows(page).filter({ hasText: "Col fictif" })).toHaveCount(1);
   await expect(page.getByLabel("Ton plan B")).toHaveValue("Retour par le même chemin");
   await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
+  await goToStep(page, "Objectif");
   await expect(page.getByTestId("rating")).toContainText("T3");
 
+  await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Supprimer Sortie d’essai" }).click();
   await expect(saved(page)).toHaveCount(1);
   await page.getByRole("button", { name: "Confirmer la suppression" }).click();
@@ -331,21 +349,21 @@ test("stockage refusé par le navigateur : la sortie reste à l'écran et l'éch
       throw new DOMException("refusé", "SecurityError");
     };
   });
-  await openOuting(page);
+  await openOuting(page, "montee-fictive.gpx", "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Impossible d’enregistrer" })).toBeVisible();
+  await goToStep(page, "Itinéraire");
   await expect(page.getByTestId("schedule-duration")).toBeVisible();
 });
 
 test("la page ne se décale jamais, même tout en bas de l'onglet Sortie", async ({ page }) => {
-  await openOuting(page);
-  await page.getByLabel("Comparer avec une variante").focus();
+  await openOuting(page, "montee-fictive.gpx", "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
   expect(await shift(page)).toEqual({ explorer: 0, extra: 0, window: 0 });
 });
 
 test("ta sortie : activité, date, jours et participants, gardés avec elle", async ({ page }) => {
-  await openOuting(page);
+  await openOuting(page, "montee-fictive.gpx", "Objectif");
   const details = page.getByRole("region", { name: "Ta sortie" });
   await details.getByLabel("Date de départ").fill("2030-07-06");
   await expect(details.getByText("samedi 6 juillet 2030")).toBeVisible();
@@ -354,21 +372,27 @@ test("ta sortie : activité, date, jours et participants, gardés avec elle", as
   await details.getByLabel("Date de départ").fill("2030-07-06");
 
   // La règle d'horaire est celle de la randonnée : les autres activités sont prévenues.
+  await goToStep(page, "Itinéraire");
   await expect(page.getByText("ne vaut pas pour", { exact: false })).toHaveCount(0);
+  await goToStep(page, "Objectif");
   await details.getByLabel("Activité").selectOption("ski");
-  await expect(page.getByText("elle ne vaut pas pour le ski de randonnée", { exact: false })).toBeVisible();
   await expect(page.getByTestId("rating")).toContainText("Non coté");
+  await goToStep(page, "Itinéraire");
+  await expect(page.getByText("elle ne vaut pas pour le ski de randonnée", { exact: false })).toBeVisible();
 
-  const name = details.getByLabel("Ajouter une personne");
+  await goToStep(page, "Équipe");
+  const group = page.getByRole("region", { name: "Participants" });
+  const name = group.getByLabel("Ajouter une personne");
   await name.fill("Sam Fictif");
   await name.press("Enter");
   await name.fill("Alix Fictif");
-  await details.getByRole("button", { name: "Ajouter", exact: true }).click();
-  const party = details.getByRole("list", { name: "Participants" }).getByRole("listitem");
+  await group.getByRole("button", { name: "Ajouter", exact: true }).click();
+  const party = group.getByRole("list", { name: "Participants" }).getByRole("listitem");
   await expect(party).toHaveCount(2);
-  await details.getByRole("button", { name: "Retirer Alix Fictif" }).click();
+  await group.getByRole("button", { name: "Retirer Alix Fictif" }).click();
   await expect(party).toHaveCount(1);
 
+  await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
   // « Aucune sortie enregistrée sur cet appareil » contient presque la même phrase : on attend la confirmation.
   await expect(page.getByRole("status").filter({ hasText: "Pense à enregistrer de nouveau" })).toBeVisible();
@@ -377,8 +401,10 @@ test("ta sortie : activité, date, jours et participants, gardés avec elle", as
   await page.getByRole("tab", { name: "Sortie" }).click();
   await expect(page.getByRole("list", { name: "Sorties enregistrées" })).toContainText("6 juillet 2030 · Ski de randonnée");
   await page.getByRole("button", { name: /^Ouvrir/ }).click();
+  await goToStep(page, "Objectif");
   await expect(details.getByLabel("Date de départ")).toHaveValue("2030-07-06");
   await expect(details.getByLabel("Activité")).toHaveValue("ski");
+  await goToStep(page, "Équipe");
   await expect(party).toHaveText([/Sam Fictif/]);
 });
 
@@ -387,14 +413,18 @@ test("sur plusieurs jours, aucune heure de passage n'est donnée", async ({ page
   await page.getByLabel("Heure de départ").fill("07:00");
   await expect(page.getByTestId("schedule-arrival")).toBeVisible();
   const days = page.getByLabel("Nombre de jours");
+  await goToStep(page, "Objectif");
   await days.fill("2");
+  await goToStep(page, "Itinéraire");
   await expect(page.getByTestId("schedule-arrival")).toHaveCount(0);
   await expect(page.getByTestId("schedule-duration")).toHaveText("3 h");
   await expect(page.getByText("pas d’heures de passage : AlpiSafe ne sait pas où tu t’arrêtes", { exact: false })).toBeVisible();
   await expect(page.getByRole("list", { name: "Points de passage" })).not.toContainText("vers ");
+  await goToStep(page, "Objectif");
   await days.fill("0");
   await expect(page.getByText("Un nombre entier de 1 à 30", { exact: false })).toBeVisible();
   await days.fill("1");
+  await goToStep(page, "Itinéraire");
   await expect(page.getByTestId("schedule-arrival")).toContainText("10 h 00");
 });
 
@@ -412,8 +442,10 @@ test("emporter la sortie : GPX avec les points ajoutés et fiche en fichier, san
   await page.getByLabel("Nom du point").fill("Lac fictif");
   await page.getByLabel("Au kilomètre").fill("3");
   await page.getByRole("button", { name: "Ajouter ce point" }).click();
+  await goToStep(page, "Équipe");
   await page.getByLabel("Ajouter une personne").fill("Sam Fictif");
   await page.getByLabel("Ajouter une personne").press("Enter");
+  await goToStep(page, "Fiche");
   await page.getByLabel("Nom de la sortie").fill("Col d’été fictif");
 
   const gpx = await downloaded(page, "Télécharger le GPX");
@@ -433,6 +465,7 @@ test("emporter la sortie : GPX avec les points ajoutés et fiche en fichier, san
   await page.getByRole("tab", { name: "Trace" }).click();
   await page.locator('input[type="file"]').first().setInputFiles({ name: gpx.name, mimeType: "application/gpx+xml", buffer: Buffer.from(gpx.text) });
   await page.getByRole("tab", { name: "Sortie" }).click();
+  await goToStep(page, "Itinéraire");
   await expect(rows(page)).toContainText(["Départ", "Col fictif", "Lac fictif", "Arrivée"]);
 });
 
@@ -443,7 +476,7 @@ test("partager la fiche passe par le menu de l’appareil, seulement quand il sa
     navigator.canShare = () => true;
     navigator.share = async (data) => void shared.push(data!.files![0].name);
   });
-  await openOuting(page);
+  await openOuting(page, "montee-fictive.gpx", "Fiche");
   await page.getByRole("button", { name: "Partager la fiche" }).click();
   expect(await page.evaluate(() => (window as unknown as { shared: string[] }).shared)).toEqual(["alpisafe-fiche-fixture-fictive-montee-et-descente.html"]);
 });
@@ -468,12 +501,14 @@ test("choisir le plan principal : échanger les deux traces sans perdre ce qui e
   await expect(page.getByLabel("Ton plan B")).toHaveValue("Retour par le même chemin");
 
   // La préparation de l'autre trace est gardée avec la sortie.
+  await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Pense à enregistrer de nouveau" })).toBeVisible();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: /^Ouvrir/ }).click();
+  await goToStep(page, "Itinéraire");
   await page.getByRole("button", { name: "En faire le plan principal" }).click();
   await expect(distance).toHaveText([first, second]);
   await expect(page.getByRole("list", { name: "Points de passage" })).toContainText("Lac fictif");

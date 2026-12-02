@@ -1,21 +1,25 @@
 "use client";
 
+import { useEffect } from "react";
 import type { LoadedTrack } from "@/components/map/GpxPanel";
 import { addCheckpoint, roadbook } from "@/domain/outing/checkpoints";
 import { parseDays } from "@/domain/outing/details";
 import { withActivity } from "@/domain/outing/rating";
+import { nextStep, previousStep, STEP_PARAM, stepGaps, STEPS, type StepId } from "@/domain/outing/steps";
 import { SAVED_VERSION, type SavedOuting } from "@/domain/outing/saved";
 import { estimate } from "@/domain/outing/schedule";
 import { fr } from "@/i18n/fr";
 import { ChecklistSection } from "./ChecklistSection";
 import { CheckpointsSection } from "./CheckpointsSection";
 import { DetailsSection } from "./DetailsSection";
+import { PartySection } from "./PartySection";
 import { PackSection } from "./PackSection";
 import { ExportSection } from "./ExportSection";
 import { RatingSection } from "./RatingSection";
 import { SavedOutings } from "./SavedOutings";
 import { SaveSection } from "./SaveSection";
 import { ScheduleSection } from "./ScheduleSection";
+import { StepBar } from "./StepBar";
 import { TurnaroundSection } from "./TurnaroundSection";
 import type { Outing } from "./useOuting";
 import { VariantSection } from "./VariantSection";
@@ -43,7 +47,7 @@ function toSave(track: LoadedTrack, outing: Outing): SavedOuting {
   };
 }
 
-export function OutingPanel({ track, outing, cursor, openError, onCursor, onImport, onVariant, onSwap, onOpen }: {
+export function OutingPanel({ track, outing, cursor, openError, onCursor, onImport, onVariant, onSwap, onOpen, onWeather }: {
   track: LoadedTrack | null;
   outing: Outing;
   cursor: number | null;
@@ -53,7 +57,19 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
   onVariant: (file: File) => void;
   onSwap: () => void;
   onOpen: (saved: SavedOuting) => void;
+  /** Ouvre l'onglet météo ; absent quand la météo n'est pas branchée. */
+  onWeather?: () => void;
 }) {
+  const { step } = outing;
+  const goTo = (next: StepId) => outing.update({ step: next });
+  // L'étape s'écrit dans l'adresse, avec l'onglet : on la retrouve après un rechargement.
+  useEffect(() => {
+    if (!track) return;
+    const url = new URL(location.href);
+    if (url.searchParams.get(STEP_PARAM) === step) return;
+    url.searchParams.set(STEP_PARAM, step);
+    history.replaceState(null, "", `${url.pathname}${url.search}`);
+  }, [step, track]);
   const saved = (
     <>
       {openError && <p role="alert" className="notice notice-warn">{openError}</p>}
@@ -76,38 +92,80 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
   // Sur plusieurs jours, on ignore où la personne s'arrête : aucune heure de passage, seulement des durées cumulées.
   const severalDays = parseDays(outing.details.days) !== 1;
   const clockStart = severalDays ? "" : timing.start;
+  const gaps = stepGaps(outing);
+  const here = gaps[step];
+  const before = previousStep(step);
+  const after = nextStep(step);
+  const label = (id: StepId) => STEPS.find((item) => item.id === id)!.label;
   return (
     <div className="stack outing">
       {track.demo && <p className="notice notice-warn">{fr.demoNotice}</p>}
-      <DetailsSection
-        details={outing.details} activity={rating.activity} onChange={(details) => outing.update({ details })}
-        onActivity={(activity) => outing.update((now) => ({ rating: withActivity(now.rating, activity) }))}
-      />
-      <ScheduleSection
-        gpx={track.gpx} stats={track.stats} timing={timing} estimate={result} activity={rating.activity} severalDays={severalDays}
-        onChange={(next) => outing.update({ timing: next })}
-      />
-      <CheckpointsSection
-        samples={track.samples} rows={rows} tooFar={outing.tooFar} start={clockStart} cursor={cursor} onCursor={onCursor}
-        onAdd={(index, name) => outing.update((now) => ({ checkpoints: addCheckpoint(now.checkpoints, track.samples, index, name) }))}
-        onRemove={(id) => outing.update((now) => ({ checkpoints: now.checkpoints.filter((c) => c.id !== id) }))}
-      />
-      <TurnaroundSection rows={rows} start={clockStart} planB={outing.planB} onChange={(planB) => outing.update({ planB })} />
-      <VariantSection
-        main={{ gpx: track.gpx, rating, checkpoints, turn: outing.planB }} variant={outing.variant} error={outing.variantError}
-        timing={{ ...timing, start: clockStart }} severalDays={severalDays} onFile={onVariant} onSwap={onSwap}
-        onRating={(next) => outing.update((now) => ({ variant: now.variant && { ...now.variant, rating: next } }))}
-        onRemove={() => outing.update({ variant: null, variantError: null })}
-      />
-      <RatingSection rating={rating} onChange={(next) => outing.update({ rating: next })} />
-      <ChecklistSection
-        items={outing.checklist} activity={rating.activity} days={outing.details.days}
-        onChange={(checklist) => outing.update({ checklist })}
-      />
-      <PackSection lines={outing.pack} onChange={(pack) => outing.update({ pack })} />
-      <ExportSection track={track} outing={outing} />
-      <SaveSection title={outing.title} savedId={outing.savedId} onTitle={(title) => outing.update({ title })} build={() => toSave(track, outing)} onSaved={(savedId) => outing.update({ savedId })} />
-      {saved}
+      <StepBar step={step} gaps={gaps} onStep={goTo} />
+      {here.length > 0 && (
+        <div className="step-gaps" data-testid="step-gaps">
+          <h2>{fr.steps.gapsTitle}</h2>
+          <ul>{here.map((gap) => <li key={gap}>{gap}</li>)}</ul>
+          <p className="hint">{fr.steps.gapsNote}</p>
+        </div>
+      )}
+      {here.length === 0 && step !== "conditions" && step !== "fiche" && <p className="hint" data-testid="step-gaps">{fr.steps.nothingToAsk}</p>}
+      {step === "objectif" && (
+        <>
+          <DetailsSection
+            details={outing.details} activity={rating.activity} onChange={(details) => outing.update({ details })}
+            onActivity={(activity) => outing.update((now) => ({ rating: withActivity(now.rating, activity) }))}
+          />
+          <RatingSection rating={rating} onChange={(next) => outing.update({ rating: next })} />
+        </>
+      )}
+      {step === "conditions" && (
+        <section aria-labelledby="conditions-title" className="stack">
+          <h2 id="conditions-title">Conditions</h2>
+          <p>{fr.steps.conditions}</p>
+          {onWeather && <button type="button" className="button" onClick={onWeather}>{fr.steps.conditionsButton}</button>}
+        </section>
+      )}
+      {step === "itineraire" && (
+        <>
+          <ScheduleSection
+            gpx={track.gpx} stats={track.stats} timing={timing} estimate={result} activity={rating.activity} severalDays={severalDays}
+            onChange={(next) => outing.update({ timing: next })}
+          />
+          <CheckpointsSection
+            samples={track.samples} rows={rows} tooFar={outing.tooFar} start={clockStart} cursor={cursor} onCursor={onCursor}
+            onAdd={(index, name) => outing.update((now) => ({ checkpoints: addCheckpoint(now.checkpoints, track.samples, index, name) }))}
+            onRemove={(id) => outing.update((now) => ({ checkpoints: now.checkpoints.filter((c) => c.id !== id) }))}
+          />
+          <TurnaroundSection rows={rows} start={clockStart} planB={outing.planB} onChange={(planB) => outing.update({ planB })} />
+          <VariantSection
+            main={{ gpx: track.gpx, rating, checkpoints, turn: outing.planB }} variant={outing.variant} error={outing.variantError}
+            timing={{ ...timing, start: clockStart }} severalDays={severalDays} onFile={onVariant} onSwap={onSwap}
+            onRating={(next) => outing.update((now) => ({ variant: now.variant && { ...now.variant, rating: next } }))}
+            onRemove={() => outing.update({ variant: null, variantError: null })}
+          />
+        </>
+      )}
+      {step === "equipe" && (
+        <>
+          <PartySection details={outing.details} onChange={(details) => outing.update({ details })} />
+          <ChecklistSection
+            items={outing.checklist} activity={rating.activity} days={outing.details.days}
+            onChange={(checklist) => outing.update({ checklist })}
+          />
+          <PackSection lines={outing.pack} onChange={(pack) => outing.update({ pack })} />
+        </>
+      )}
+      {step === "fiche" && (
+        <>
+          <ExportSection track={track} outing={outing} />
+          <SaveSection title={outing.title} savedId={outing.savedId} onTitle={(title) => outing.update({ title })} build={() => toSave(track, outing)} onSaved={(savedId) => outing.update({ savedId })} />
+          {saved}
+        </>
+      )}
+      <div className="step-nav">
+        {before ? <button type="button" className="button" onClick={() => goTo(before)}>{fr.steps.previous(label(before))}</button> : <span />}
+        {after && <button type="button" className="button button-primary" onClick={() => goTo(after)}>{fr.steps.next(label(after))}</button>}
+      </div>
     </div>
   );
 }

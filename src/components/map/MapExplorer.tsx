@@ -392,7 +392,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
           {tab === "sortie" && (
             <OutingPanel
               track={track} outing={outing} cursor={cursor} openError={openError} onCursor={setCursor} onImport={() => openTab("trace")}
-              onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={openSaved}
+              onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={openSaved} onWeather={providers.weather.enabled ? () => openTab("meteo") : undefined}
             />
           )}
           {tab === "couches" && (

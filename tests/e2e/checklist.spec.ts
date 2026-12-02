@@ -1,11 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, explorer, importTrack, openMap, shift, test } from "./support";
+import { expect, explorer, goToStep, importTrack, openMap, shift, test } from "./support";
 
 const openOuting = async (page: Page) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Sortie" }).click();
+  await goToStep(page, "Équipe");
 };
 const section = (page: Page) => page.getByRole("region", { name: "Checklist" });
 const lines = (page: Page) => page.getByRole("list", { name: "Lignes de la checklist" }).getByRole("listitem");
@@ -44,7 +45,9 @@ test("modèle gardé sur demande, proposé pour la même activité, repris sans 
   await openOuting(page);
   await expect(section(page).getByText("Aucun modèle gardé")).toBeVisible();
   await expect(section(page).getByRole("button", { name: "Garder comme modèle" })).toBeDisabled();
+  await goToStep(page, "Objectif");
   await page.getByLabel("Activité").selectOption("alpinisme");
+  await goToStep(page, "Équipe");
   await add(page, "Casque");
   await section(page).getByRole("checkbox", { name: "Casque" }).check();
   await section(page).getByLabel("Saison du modèle").selectOption("ete");
@@ -55,8 +58,11 @@ test("modèle gardé sur demande, proposé pour la même activité, repris sans 
   await page.getByRole("tab", { name: "Trace" }).click();
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Sortie" }).click();
+  await goToStep(page, "Équipe");
   await expect(lines(page)).toHaveCount(0);
+  await goToStep(page, "Objectif");
   await page.getByLabel("Activité").selectOption("alpinisme");
+  await goToStep(page, "Équipe");
   await add(page, "Eau");
   const models = section(page).getByLabel("Modèle à reprendre");
   await expect(models.locator('optgroup[label="Pour cette activité et cette durée"] option')).toHaveText(["Alpi d’été (alpinisme, été, 1 jour)"]);
@@ -66,7 +72,9 @@ test("modèle gardé sur demande, proposé pour la même activité, repris sans 
   await expect(section(page).getByRole("checkbox", { name: "Casque" })).not.toBeChecked();
 
   // Sur plusieurs jours, il n'est plus annoncé comme correspondant.
+  await goToStep(page, "Objectif");
   await page.getByLabel("Nombre de jours").fill("3");
+  await goToStep(page, "Équipe");
   await expect(models.locator('optgroup[label="Autres modèles"] option')).toHaveCount(1);
 
   // Le même nom remplace, et le bouton le dit avant.
@@ -85,17 +93,21 @@ test("la checklist suit la sortie enregistrée et figure dans la fiche", async (
   await add(page, "Frontale");
   await add(page, "Eau");
   await section(page).getByRole("checkbox", { name: "Frontale" }).check();
+  await goToStep(page, "Fiche");
   await page.getByLabel("Nom de la sortie").fill("Sortie à liste");
+  await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
 
   await reopen(page);
   await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: "Ouvrir Sortie à liste" }).click();
+  await goToStep(page, "Équipe");
   await expect(lines(page)).toHaveCount(2);
   await expect(section(page).getByRole("checkbox", { name: "Frontale" })).toBeChecked();
   await expect(section(page).getByRole("checkbox", { name: "Eau" })).not.toBeChecked();
 
+  await goToStep(page, "Fiche");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger la fiche" }).click()]);
   const chunks: Buffer[] = [];
   for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
@@ -108,11 +120,15 @@ test("listes publiées : des liens selon l'activité, rien de recopié", async (
   await openOuting(page);
   const links = section(page).getByRole("link");
   await expect(links).toHaveCount(2);
+  await goToStep(page, "Objectif");
   await page.getByLabel("Activité").selectOption("ski");
+  await goToStep(page, "Équipe");
   await expect(links).toHaveText([/Club Alpin Suisse.*mars 2021/]);
   await expect(links).toHaveAttribute("target", "_blank");
   await expect(links).toHaveAttribute("rel", /noopener/);
+  await goToStep(page, "Objectif");
   await page.getByLabel("Activité").selectOption("escalade");
+  await goToStep(page, "Équipe");
   await expect(links).toHaveCount(0);
   await expect(section(page).getByText("Aucune liste publiée relevée")).toBeVisible();
   expect(network.requests.filter((r) => /sac-cas|ffrandonnee/.test(r.url))).toEqual([]);

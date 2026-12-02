@@ -56,6 +56,15 @@ export const fr = {
   outing: {
     empty: "Importe d’abord une trace : l’horaire et la préparation de la sortie partent d’elle.",
   },
+  steps: {
+    gapsTitle: "À renseigner ici",
+    gapsNote: "Une étape sans manque ne dit rien du danger de ta sortie : AlpiSafe ne le connaît pas.",
+    nothingToAsk: "Rien à renseigner ici. Cela ne dit rien du danger de ta sortie.",
+    conditions: "AlpiSafe ne sait pas si tu as lu la météo et le bulletin d’avalanche : consulte-les à la source, le jour du départ et la veille.",
+    conditionsButton: "Voir la météo et le bulletin",
+    previous: (label: string) => `← ${label}`,
+    next: (label: string) => `Suivant : ${label} →`,
+  },
   schedule: {
     noElevation: "Pas d’horaire estimé : ce fichier n’a pas d’altitude. La distance seule donnerait une durée trompeuse.",
     caution: "Estimation, pas une promesse : elle ne compte ni la technique, ni la neige, ni l’altitude, ni la fatigue, ni la taille du groupe. Garde de la marge.",

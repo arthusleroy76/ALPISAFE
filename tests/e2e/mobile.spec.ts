@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { center, fixture, choose, expect, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
+import { center, choose, expect, explorer, fixture, goToStep, importTrack, isUncovered, openMap, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
 
 /** Paires d'éléments dont les cadres se chevauchent de plus d'un pixel. */
 const overlaps = (page: Page, selectors: string[]) =>
@@ -75,10 +75,12 @@ test("sur téléphone, parcourir l'onglet Sortie ne décale jamais la page", asy
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Sortie" }).tap();
+  await goToStep(page, "Itinéraire");
   await page.getByLabel("Comparer avec une variante").setInputFiles(fixture("ligne-fictive.gpx"));
   await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
   // La comparaison tient dans la largeur du panneau.
   expect(await page.locator(".panel-content").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
   expect(await shift(page)).toEqual({ explorer: 0, extra: 0, window: 0 });
 });
@@ -233,6 +235,7 @@ test("sur téléphone, le sac se remplit sans défilement horizontal, avec des c
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Sortie" }).tap();
+  await goToStep(page, "Équipe");
   const section = page.getByRole("region", { name: "Sac et poids" });
   await section.getByLabel("Objet", { exact: true }).fill("Une longue ligne sans coupure possible ".repeat(2));
   await section.getByLabel("Poids d’un objet, en grammes").fill("450");
