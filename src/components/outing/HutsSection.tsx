@@ -15,7 +15,7 @@ export function HutsSection({ huts, onRemove }: { huts: KeptHut[]; onRemove: (id
         <p className="hint">{fr.refuges.keptNone}</p>
       ) : (
         <>
-          <ul className="places" aria-label={fr.refuges.keptTitle}>
+          <ul className="places kept" aria-label={fr.refuges.keptTitle}>
             {huts.map((hut) => (
               <li key={hut.id}>
                 <strong>{hut.name}</strong>
