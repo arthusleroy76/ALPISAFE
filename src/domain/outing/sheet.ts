@@ -13,6 +13,7 @@ import { BASES, formatMass, lineWeight, packTotals, totalsText, type Line } from
 import { escapeMarkup as esc } from "./markup";
 import { ACTIVITIES, describeRating, type Rating } from "./rating";
 import { shadeOf, type Gauge } from "./scales";
+import { describeHut, type KeptHut } from "./huts";
 import { DEFAULT_PACE, estimate, formatDuration, passageTime, type Timing } from "./schedule";
 import { checkTurnaround, type PlanB } from "./turnaround";
 
@@ -32,6 +33,7 @@ export type SheetInput = {
   includeNames: boolean;
   checklist: Item[];
   pack: Line[];
+  huts: KeptHut[];
 };
 
 const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 system-ui,sans-serif;color:#14181a;background:#fff}
@@ -200,6 +202,14 @@ export function buildSheet(input: SheetInput): string {
         p(fr.pack.unknown, "note"),
       )
     : "";
+  const huts = input.huts.length
+    ? section(
+        fr.refuges.keptTitle,
+        list(input.huts.map((hut) => `${hut.name} : ${describeHut(hut)} (${fr.refuges.keptDay(describeDate(hut.keptOn, hut.keptOn)?.label ?? hut.keptOn)})`)),
+        p(fr.refuges.keptCheck, "note"),
+        p(fr.refuges.sheetCredit, "small"),
+      )
+    : "";
   // Sans prénoms repris, les déclarations restent, sous « Personne 1 », « Personne 2 ».
   const declared = count
     ? section(
@@ -240,6 +250,7 @@ export function buildSheet(input: SheetInput): string {
           ].join("")
         : "",
     ),
+    huts,
     declared,
     checklist,
     pack,

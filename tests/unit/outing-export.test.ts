@@ -17,6 +17,16 @@ const fromFile = checkpointsFromFile(samples, climb.waypoints).checkpoints;
 const added = { id: "ajout-1", index: 3, name: "Lac <fictif> & \"vue\"", origin: "ajout" as const };
 
 describe("export GPX", () => {
+  it("reprend les refuges notés avec le jour de la copie, sans lien, avec l'attribution, et sans dire « ouvert »", () => {
+    const html = buildSheet({ ...input, huts: [{ id: 7, name: "Refuge <fictif>", kind: "refuge gardé", altitude: 2450, places: 40, state: null, link: "https://www.refuges.info/point/7/", keptOn: "2026-12-01" }] });
+    expect(html).toContain("<h2>Refuges et abris notés</h2>");
+    expect(html).toContain("Refuge &lt;fictif&gt; : refuge gardé");
+    expect(html).toMatch(/copié le [^)]*1(er)? décembre 2026/);
+    expect(html).toContain("© Les contributeurs de Refuges.info, licence CC BY-SA 2.0");
+    expect(html).not.toContain("refuges.info/point");
+    expect(html).not.toContain("<a ");
+    expect(buildSheet(input)).not.toContain("Refuges et abris notés");
+  });
   it("se relit avec la même trace, les repères du fichier et les points ajoutés", () => {
     const read = parseGpx(buildGpx({ name: "Boucle <fictive> & co", gpx: climb, checkpoints: [...fromFile, added] }));
     expect(read.name).toBe("Boucle <fictive> & co");
@@ -64,6 +74,7 @@ const input: SheetInput = {
   includeNames: false,
   checklist: [],
   pack: [],
+  huts: [],
 };
 /** Le texte tel qu'il se lit, sans les balises. */
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");

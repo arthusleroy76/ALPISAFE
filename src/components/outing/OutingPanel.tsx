@@ -22,6 +22,8 @@ import { ScheduleSection } from "./ScheduleSection";
 import { StepBar } from "./StepBar";
 import { TurnaroundSection } from "./TurnaroundSection";
 import type { Outing } from "./useOuting";
+import { removeHut } from "@/domain/outing/huts";
+import { HutsSection } from "./HutsSection";
 import { VariantSection } from "./VariantSection";
 
 /** `randomUUID` n'existe que sur une page sécurisée (https ou localhost). */
@@ -44,6 +46,7 @@ function toSave(track: LoadedTrack, outing: Outing): SavedOuting {
     details: outing.details,
     checklist: outing.checklist,
     pack: outing.pack,
+    huts: outing.huts,
   };
 }
 
@@ -136,6 +139,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
             onAdd={(index, name) => outing.update((now) => ({ checkpoints: addCheckpoint(now.checkpoints, track.samples, index, name) }))}
             onRemove={(id) => outing.update((now) => ({ checkpoints: now.checkpoints.filter((c) => c.id !== id) }))}
           />
+          <HutsSection huts={outing.huts} onRemove={(id) => outing.update((now) => ({ huts: removeHut(now.huts, id) }))} />
           <TurnaroundSection rows={rows} start={clockStart} planB={outing.planB} onChange={(planB) => outing.update({ planB })} />
           <VariantSection
             main={{ gpx: track.gpx, rating, checkpoints, turn: outing.planB }} variant={outing.variant} error={outing.variantError}

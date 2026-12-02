@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { TrackSegment } from "@/domain/gpx/types";
+import { HUTS_MAX, type KeptHut } from "@/domain/outing/huts";
 import { areaAlongTrack, areaAroundCenter, type NearHut } from "@/domain/refuges/refuges";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
@@ -17,7 +18,7 @@ function State({ hut }: { hut: NearHut }) {
   return hut.state ? <strong className="hut-state">{fr.refuges.state(hut.state)}</strong> : <span>{fr.refuges.noState}</span>;
 }
 
-function Sheet({ open, onBack, onShow }: { open: OpenHut; onBack: () => void; onShow: (hut: NearHut) => void }) {
+function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: () => void; onShow: (hut: NearHut) => void; kept: KeptHut[] | null; onKeep: (hut: NearHut) => void }) {
   const title = useRef<HTMLHeadingElement>(null);
   // La fiche prend la place de la liste : le clavier et la lecture d'écran la suivent.
   useEffect(() => title.current?.focus(), [open.hut.id]);
@@ -28,6 +29,11 @@ function Sheet({ open, onBack, onShow }: { open: OpenHut; onBack: () => void; on
       <h3 id="hut-title" ref={title} tabIndex={-1}>{hut.name}</h3>
       <p>{facts(hut)}<br />{fr.refuges.places(hut.places)}<br /><State hut={hut} /></p>
       <button type="button" className="button" onClick={() => onShow(hut)}>{fr.refuges.show}</button>
+      {kept && (kept.some((k) => k.id === hut.id)
+        ? <p role="status" className="hint">{fr.refuges.kept}</p>
+        : kept.length >= HUTS_MAX
+          ? <p role="alert" className="notice">{fr.refuges.keepFull}</p>
+          : <button type="button" className="button button-primary" onClick={() => onKeep(hut)}>{fr.refuges.keep}</button>)}
       {open.step === "asking" && <p role="status" className="hint">{fr.refuges.sheetAsking}</p>}
       {open.step === "failed" && <p role="alert" className="notice">{fr.refuges.sheetFailed}</p>}
       {open.step === "found" && (
@@ -54,11 +60,14 @@ function Sheet({ open, onBack, onShow }: { open: OpenHut; onBack: () => void; on
   );
 }
 
-export function RefugesSection({ refuges, center, segments, onShow }: {
+export function RefugesSection({ refuges, center, segments, onShow, kept = null, onKeep = () => {} }: {
   refuges: Refuges;
   center: { lat: number; lng: number };
   segments: ReadonlyArray<TrackSegment>;
   onShow: (hut: NearHut) => void;
+  /** Les refuges déjà notés dans la sortie, ou `null` quand il n'y a pas de sortie à laquelle les noter. */
+  kept?: KeptHut[] | null;
+  onKeep?: (hut: NearHut) => void;
 }) {
   const { search, open } = refuges;
   const along = () => {
@@ -81,7 +90,7 @@ export function RefugesSection({ refuges, center, segments, onShow }: {
       {search.step === "found" && (
         <>
           {search.answer.truncated && <p className="notice">{fr.refuges.truncated}</p>}
-          {open && <Sheet open={open} onBack={refuges.close} onShow={onShow} />}
+          {open && <Sheet open={open} onBack={refuges.close} onShow={onShow} kept={kept} onKeep={onKeep} />}
           {!open && search.answer.huts.length > 0 && (
             <ul className="places" aria-label={fr.refuges.list}>
               {search.answer.huts.map((hut) => (

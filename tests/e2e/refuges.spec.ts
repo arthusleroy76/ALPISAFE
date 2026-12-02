@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, importTrack, openMap, readCenter, test, type Network } from "./support";
+import { expect, goToStep, importTrack, openMap, readCenter, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.startsWith("https://www.refuges.info")).map((r) => new URL(r.url));
 const section = (page: Page) => page.getByRole("region", { name: "Refuges et cabanes" });
@@ -88,4 +88,41 @@ test("zone vide ou service en panne : la page le dit, sans rien inventer", async
   await around(page).click();
   await expect(section(page).getByRole("status")).toContainText("Ça ne prouve pas qu’il n’y en a pas");
   await expect(results(page)).toHaveCount(0);
+});
+
+test("noter un refuge dans la sortie : sans trace rien à noter, avec une trace il suit la sortie jusqu'à la fiche", async ({ page }) => {
+  await openPlaces(page);
+  await around(page).click();
+  await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
+  const sheet = section(page).getByRole("article", { name: "Gîte Imaginaire" });
+  await expect(sheet.getByRole("button", { name: "Noter dans ma sortie" })).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await around(page).click();
+  await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
+  await sheet.getByRole("button", { name: "Noter dans ma sortie" }).click();
+  await expect(sheet.getByText("Noté dans ma sortie")).toBeVisible();
+
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await goToStep(page, "Itinéraire");
+  const kept = page.getByRole("region", { name: "Refuges et abris notés" });
+  await expect(kept.getByRole("listitem")).toHaveCount(1);
+  await expect(kept.getByRole("listitem")).toContainText("Gîte Imaginaire");
+  await expect(kept.getByRole("listitem")).toContainText("copié le");
+  await expect(kept).toContainText("n’est pas un refuge ouvert");
+
+  await goToStep(page, "Fiche");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger la fiche" }).click()]);
+  const chunks: Buffer[] = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
+  const html = Buffer.concat(chunks).toString("utf8");
+  expect(html).toContain("<h2>Refuges et abris notés</h2>");
+  expect(html).toContain("Gîte Imaginaire");
+
+  await goToStep(page, "Itinéraire");
+  await kept.getByRole("button", { name: "Retirer Gîte Imaginaire" }).click();
+  await expect(kept.getByRole("listitem")).toHaveCount(0);
+  await expect(kept).toContainText("Aucun refuge noté");
 });

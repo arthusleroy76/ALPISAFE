@@ -16,6 +16,7 @@ import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, t
 import { SLOPES_MIN_ZOOM, slopesNotice } from "@/domain/map/slopes";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
+import { keepHut } from "@/domain/outing/huts";
 import { passageOf } from "@/domain/outing/passage-input";
 import { addDraftPoint, draftFromGpx, draftToGpx, DRAWN_FILE, type DraftPoint } from "@/domain/outing/draw";
 import type { SavedOuting } from "@/domain/outing/saved";
@@ -224,7 +225,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
       const variant = saved.variant ? { ...saved.variant, gpx: parseGpx(saved.variant.text) } : null;
       showTrack(next, "sortie", () =>
         outing.restore({
-          title: saved.title, savedId: saved.id, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, variant,
+          title: saved.title, savedId: saved.id, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, huts: saved.huts, variant,
           checkpoints: saved.checkpoints.filter((c) => c.index < next.samples.length),
         }),
       );
@@ -408,7 +409,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
                 search={places} onPick={showPlace}
                 onMassif={(massif) => flyFromPanel(massif.center, massif.zoom)}
                 onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
-                refuges={providers.refuges.enabled && <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} />}
+                refuges={providers.refuges.enabled && <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} kept={track ? outing.huts : null} onKeep={(hut) => outing.update((now) => ({ huts: keepHut(now.huts, hut, new Date().toISOString().slice(0, 10)) }))} />}
                 webcams={webcamsAvailable && <WebcamsSection webcams={webcams} center={mapView} />}
               />
               <section aria-labelledby="layers-title" className="stack">

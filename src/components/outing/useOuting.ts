@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ParsedGpx } from "@/domain/gpx/types";
 import type { Checkpoint } from "@/domain/outing/checkpoints";
 import type { Item } from "@/domain/outing/checklist";
+import type { KeptHut } from "@/domain/outing/huts";
 import type { Line } from "@/domain/outing/pack";
 import { EMPTY_DETAILS, type Details } from "@/domain/outing/details";
 import { EMPTY_RATING, type Rating, type TrackRating } from "@/domain/outing/rating";
@@ -29,13 +30,15 @@ export type OutingState = {
   details: Details;
   checklist: Item[];
   pack: Line[];
+  /** Refuges notés depuis la recherche, avec leurs faits copiés ce jour-là. */
+  huts: KeptHut[];
   /** L'étape de « Préparer » ouverte : elle reste la même quand on change d'onglet. */
   step: StepId;
 };
 
 const EMPTY: OutingState = {
   title: "", savedId: null, timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
-  details: EMPTY_DETAILS, checklist: [], pack: [], step: "objectif",
+  details: EMPTY_DETAILS, checklist: [], pack: [], huts: [], step: "objectif",
 };
 
 /** Tout ce que la personne prépare autour de la trace affichée. */
