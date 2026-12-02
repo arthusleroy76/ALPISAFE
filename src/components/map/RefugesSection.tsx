@@ -87,6 +87,14 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
         {search.step === "asking" && fr.refuges.asking}
         {search.step === "found" && !open && fr.refuges.found(search.answer.huts.length, search.area)}
       </p>
+      {search.step === "found" && search.answer.huts.length > 0 && (
+        <div className="checks">
+          <label>
+            <input type="checkbox" checked={refuges.mapped} onChange={(event) => refuges.setMapped(event.target.checked)} />
+            {fr.refuges.onMap}
+          </label>
+        </div>
+      )}
       {search.step === "found" && (
         <>
           {search.answer.truncated && <p className="notice">{fr.refuges.truncated}</p>}

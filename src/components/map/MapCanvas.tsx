@@ -36,6 +36,9 @@ type Props = {
   place: { lng: number; lat: number; name: string } | null;
   /** Point choisi pour la prévision météo. */
   weatherPoint: { lng: number; lat: number } | null;
+  /** Hébergements trouvés par la recherche de refuges, posés tant que la personne les montre. */
+  huts: Array<{ id: number; lng: number; lat: number; name: string }>;
+  onHut: (id: number) => void;
   onApi: (api: MapApi | null) => void;
   onStatus: (status: MapStatus) => void;
   onView: (view: MapView) => void;
@@ -105,7 +108,7 @@ export default function MapCanvas(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const loaded = useRef(false);
-  const { styleInput, rotation, cursor, place, weatherPoint, drawing } = props;
+  const { styleInput, rotation, cursor, place, weatherPoint, huts, onHut, drawing } = props;
 
   const onLoad = useEffectEvent((instance: MapLibreMap) => {
     instance.setStyle(fullStyle(styleInput), { diff: true });
@@ -229,6 +232,25 @@ export default function MapCanvas(props: Props) {
     const marker = new Marker({ element: placeMarker("Point météo"), anchor: "bottom" }).setLngLat([weatherPoint.lng, weatherPoint.lat]).addTo(map.current);
     return () => void marker.remove();
   }, [weatherPoint]);
+
+  // Les repères de refuges sont décoratifs pour la lecture d'écran et le clavier : la liste de la recherche dit la même chose.
+  const onHutRef = useRef(onHut);
+  useEffect(() => {
+    onHutRef.current = onHut;
+  });
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || huts.length === 0) return;
+    const markers = huts.map((hut) => {
+      const element = document.createElement("div");
+      element.className = "hut-marker";
+      element.setAttribute("aria-hidden", "true");
+      element.title = hut.name;
+      element.addEventListener("click", () => onHutRef.current(hut.id));
+      return new Marker({ element, anchor: "center" }).setLngLat([hut.lng, hut.lat]).addTo(instance);
+    });
+    return () => markers.forEach((marker) => marker.remove());
+  }, [huts]);
 
   // Après le style (qui remet la source à vide), on repose le curseur.
   useEffect(() => {

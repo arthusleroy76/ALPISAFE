@@ -264,6 +264,17 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
     flyFromPanel([place.lng, place.lat], place.zoom);
   };
   /** Même repère que la recherche de lieux. */
+  const mappedHuts = useMemo(
+    () => (refuges.mapped && refuges.search.step === "found" ? refuges.search.answer.huts.map(({ id, lng, lat, name }) => ({ id, lng, lat, name })) : []),
+    [refuges.mapped, refuges.search],
+  );
+  /** Toucher un repère ouvre la fiche du refuge, dans l'onglet Explorer. */
+  const onHutMarker = (id: number) => {
+    const found = refuges.search.step === "found" ? refuges.search.answer.huts.find((hut) => hut.id === id) : undefined;
+    if (!found) return;
+    openTab("explorer");
+    void refuges.show(found);
+  };
   const showHut = (hut: NearHut) => showPlace({ id: `refuge-${hut.id}`, name: hut.name, kind: hut.kind, where: "", lng: hut.lng, lat: hut.lat, zoom: 14 });
   const readTrack = async (read: () => Promise<string>, fileName: string, demo = false) => {
     setBusy(true);
@@ -432,6 +443,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
         {hydrated && (
           <MapCanvas
             styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} weatherPoint={weatherShown ? weather.point : null}
+            huts={mappedHuts} onHut={onHutMarker}
             onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onSlopesError={() => setSlopesFailed(true)} onTrackPoint={onTrackPoint}
             drawing={drawing} onPick={pick}
           />

@@ -126,3 +126,19 @@ test("noter un refuge dans la sortie : sans trace rien à noter, avec une trace 
   await expect(kept.getByRole("listitem")).toHaveCount(0);
   await expect(kept).toContainText("Aucun refuge noté");
 });
+
+test("les hébergements trouvés se posent sur la carte, se retirent d'une case, et un repère ouvre la fiche", async ({ page }) => {
+  await openPlaces(page);
+  const markers = page.locator(".hut-marker");
+  await expect(markers).toHaveCount(0);
+  await around(page).click();
+  await expect(markers).toHaveCount(2);
+  // Décoratifs pour la lecture d'écran : la liste dit la même chose.
+  await expect(markers.first()).toHaveAttribute("aria-hidden", "true");
+  await section(page).getByRole("checkbox", { name: "Montrer les hébergements trouvés sur la carte" }).uncheck();
+  await expect(markers).toHaveCount(0);
+  await section(page).getByRole("checkbox", { name: "Montrer les hébergements trouvés sur la carte" }).check();
+  await expect(markers).toHaveCount(2);
+  await markers.first().dispatchEvent("click");
+  await expect(section(page).getByRole("article")).toBeVisible();
+});

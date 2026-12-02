@@ -10,6 +10,8 @@ export function useRefuges() {
   const [client] = useState(() => createRefuges());
   const [search, setSearch] = useState<HutSearch>({ step: "idle" });
   const [open, setOpen] = useState<OpenHut | null>(null);
+  /** Les hébergements trouvés se posent sur la carte tant que la personne le veut. */
+  const [mapped, setMapped] = useState(true);
   /** Seule la dernière demande a le droit de s'afficher. */
   const latest = useRef({ search: 0, sheet: 0 });
 
@@ -34,7 +36,7 @@ export function useRefuges() {
     setOpen(null);
   };
 
-  return { search, open, find, show, close };
+  return { search, open, mapped, setMapped, find, show, close };
 }
 
 export type Refuges = ReturnType<typeof useRefuges>;

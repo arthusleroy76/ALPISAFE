@@ -188,6 +188,7 @@ export const fr = {
     noState: "État inconnu : ni ouvert ni fermé",
     access: "Vérifie l’ouverture auprès du refuge. Un refuge ouvert ne rend pas son accès praticable.",
     credit: "Contenu : © Les contributeurs de Refuges.info, licence",
+    onMap: "Montrer les hébergements trouvés sur la carte",
     keep: "Noter dans ma sortie",
     kept: "Noté dans ma sortie",
     keepFull: "Ta sortie compte déjà 20 refuges notés : retires-en un avant d’en ajouter.",

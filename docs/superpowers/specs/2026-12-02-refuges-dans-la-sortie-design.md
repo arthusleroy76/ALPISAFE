@@ -7,4 +7,5 @@ Date : 2 décembre 2026. Suite des refuges (`2026-12-01-refuges-design.md`, « p
 **Fiche exportée** : section « Refuges et abris notés » : faits, jour de la copie, rappel que ce n'est pas un refuge ouvert, attribution CC BY-SA 2.0.
 **Contre-objectifs** : jamais « ouvert » ni « praticable » ; un état absent reste « inconnu ». Aucun texte des contributeurs, aucune coordonnée, aucun lien dans le fichier (la fiche n'en porte pas).
 **Mes appels** : copier seulement des faits courts (pas les textes) pour limiter la reprise de contenu sous licence à partage à l'identique ; plafond de 20.
-**Pas fait** : couche des refuges sur la carte, autres sources.
+**Repères sur la carte (même jour)** : les hébergements d'une recherche se posent sur la carte (au plus 200), une case les retire ; un toucher ouvre la fiche. Pas de couche chargée à toute la vue : rien ne part sans une recherche demandée. Repères décoratifs (`aria-hidden`), la liste porte l'accès au clavier.
+**Pas fait** : autres sources.

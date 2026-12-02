@@ -266,6 +266,8 @@
 .place-marker { display: grid; justify-items: center; padding-bottom: 9px; }
 .place-marker span { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .15rem .55rem; border: 2px solid var(--as-ink); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font-size: .8rem; font-weight: 700; }
 .place-marker::after { content: ""; position: absolute; bottom: 0; width: 12px; height: 12px; transform: rotate(45deg); background: var(--as-accent); border: 2px solid var(--as-ink); }
+/* Hébergements trouvés : un carré plein, loin de la pointe des lieux et des traces. */
+.hut-marker { width: 16px; height: 16px; border: 2px solid var(--as-ink); border-radius: 3px; background: var(--as-surface); box-shadow: inset 0 0 0 3px var(--as-accent); cursor: pointer; }
 .massifs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .massifs button { width: 100%; height: 100%; display: grid; align-content: center; min-height: 56px; padding: .5rem .65rem; text-align: left; border: 1px solid var(--as-line); border-radius: var(--as-radius); }
 .massifs button:hover { border-color: var(--as-accent); background: var(--as-accent-soft); }
