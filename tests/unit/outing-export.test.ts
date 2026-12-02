@@ -59,7 +59,7 @@ const input: SheetInput = {
   timing: { ...DEFAULT_TIMING, start: "07:00" },
   planB: { checkpoint: fromFile[0].id, limit: "08:00", note: "Retour <b>par</b> le même chemin" },
   rating: EMPTY_RATING,
-  details: { date: "2026-12-05", days: "", participants: ["Sam Fictif", "Alix Fictif"] },
+  details: { date: "2026-12-05", days: "", participants: ["Sam Fictif", "Alix Fictif"], checks: { "Sam Fictif": { dva: "declare", sonde: "non-fait" } } },
   variant: null,
   includeNames: false,
   checklist: [],
@@ -154,6 +154,12 @@ describe("fiche de préparation", () => {
     expect(buildSheet(input)).not.toContain("Sam Fictif");
     expect(read(buildSheet(input))).toContain("2 personnes (prénoms non repris)");
     expect(read(buildSheet({ ...input, includeNames: true }))).toContain("Sam Fictif, Alix Fictif");
+    // Sans prénoms, les déclarations restent, rattachées à « Personne 1 », « Personne 2 ».
+    const anonymous = read(buildSheet(input));
+    expect(anonymous).toContain("Personne 1 : DVA : déclaré, pelle : non renseignée, sonde : non faite");
+    expect(anonymous).toContain("Personne 2 : DVA : non renseigné, pelle : non renseignée, sonde : non renseignée");
+    expect(anonymous).toContain("Déclaré par les participants, non vérifié par AlpiSafe");
+    expect(read(buildSheet({ ...input, includeNames: true }))).toContain("Sam Fictif : DVA : déclaré");
   });
   it("sur plusieurs jours, ne donne aucune heure de passage", () => {
     const text = read(buildSheet({ ...input, details: { ...EMPTY_DETAILS, days: "2" } }));

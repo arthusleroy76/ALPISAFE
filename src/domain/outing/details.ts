@@ -1,6 +1,8 @@
+import { readChecks, type Checks } from "./party-check";
+
 /** Quand et avec qui : ce que la personne saisit sur sa sortie. L'activité est portée par la cotation. */
-export type Details = { date: string; days: string; participants: string[] };
-export const EMPTY_DETAILS: Details = { date: "", days: "", participants: [] };
+export type Details = { date: string; days: string; participants: string[]; checks: Checks };
+export const EMPTY_DETAILS: Details = { date: "", days: "", participants: [], checks: {} };
 
 export const DAYS_MAX = 30;
 export const PARTICIPANTS_MAX = 20;
@@ -31,12 +33,14 @@ export function describeDate(date: string, today: string): { label: string; past
 }
 
 export function readDetails(value: unknown): Details {
-  const { date, days, participants } = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const { date, days, participants, checks } = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const names = Array.isArray(participants)
+    ? participants.reduce<string[]>((list, name) => (typeof name === "string" ? addParticipant(list, name) : list), [])
+    : [];
   return {
     date: typeof date === "string" ? date.slice(0, 10) : "",
     days: typeof days === "string" ? days.slice(0, 4) : "",
-    participants: Array.isArray(participants)
-      ? participants.reduce<string[]>((list, name) => (typeof name === "string" ? addParticipant(list, name) : list), [])
-      : [],
+    participants: names,
+    checks: readChecks(checks, names),
   };
 }

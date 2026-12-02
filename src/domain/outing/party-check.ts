@@ -1,0 +1,52 @@
+/**
+ * Ce que chaque participant déclare de son matériel d'avalanche. AlpiSafe ne contrôle rien : c'est une déclaration,
+ * jamais un feu vert. Un état absent veut dire « non renseigné ».
+ */
+export const PIECES = [
+  { id: "dva", label: "Contrôle du DVA effectué", short: "DVA", feminine: false },
+  { id: "pelle", label: "Pelle emportée", short: "pelle", feminine: true },
+  { id: "sonde", label: "Sonde emportée", short: "sonde", feminine: true },
+] as const;
+export type Piece = (typeof PIECES)[number]["id"];
+export type State = "declare" | "non-fait";
+export type Checks = Record<string, Partial<Record<Piece, State>>>;
+
+const STATES: State[] = ["declare", "non-fait"];
+const record = (value: unknown) => (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+
+/** `null` efface. Rend le même objet quand rien ne change. */
+export function setState(checks: Checks, name: string, piece: Piece, state: State | null): Checks {
+  if ((checks[name]?.[piece] ?? null) === state) return checks;
+  const others = Object.fromEntries(Object.entries(checks).filter(([other]) => other !== name));
+  const kept = Object.entries(checks[name] ?? {}).filter(([other]) => other !== piece);
+  const next = Object.fromEntries(state ? [...kept, [piece, state]] : kept);
+  return Object.keys(next).length ? { ...others, [name]: next } : others;
+}
+
+/** Retire les personnes qui ne sont plus dans la liste. */
+export function keepChecks(checks: Checks, participants: string[]): Checks {
+  const names = Object.keys(checks);
+  const kept = names.filter((name) => participants.includes(name));
+  return kept.length === names.length ? checks : Object.fromEntries(kept.map((name) => [name, checks[name]]));
+}
+
+export function readChecks(value: unknown, participants: string[]): Checks {
+  const checks: Checks = {};
+  for (const name of participants) {
+    const entry = record(record(value)[name]);
+    const states = PIECES.flatMap((piece) => {
+      const state = STATES.find((s) => s === entry[piece.id]);
+      return state ? [[piece.id, state] as const] : [];
+    });
+    if (states.length) checks[name] = Object.fromEntries(states);
+  }
+  return checks;
+}
+
+export function describeState(piece: (typeof PIECES)[number], state: State | undefined): string {
+  const e = piece.feminine ? "e" : "";
+  return state === "declare" ? `déclaré${e}` : state === "non-fait" ? `non fait${e}` : `non renseigné${e}`;
+}
+
+export const describeChecks = (checks: Checks[string] | undefined) =>
+  PIECES.map((piece) => `${piece.short} : ${describeState(piece, checks?.[piece.id])}`).join(", ");

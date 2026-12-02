@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { describeChecks, keepChecks, PIECES, readChecks, setState, type Checks } from "@/domain/outing/party-check";
+
+const checks: Checks = { Sam: { dva: "declare", sonde: "non-fait" } };
+
+describe("déclarations par participant", () => {
+  it("propose le DVA, la pelle et la sonde", () => {
+    expect(PIECES.map((piece) => piece.id)).toEqual(["dva", "pelle", "sonde"]);
+  });
+
+  it("note un état sans toucher aux autres, et efface avec null", () => {
+    expect(setState(checks, "Sam", "pelle", "declare")).toEqual({ Sam: { dva: "declare", sonde: "non-fait", pelle: "declare" } });
+    expect(setState(checks, "Alix", "dva", "non-fait")).toEqual({ ...checks, Alix: { dva: "non-fait" } });
+    expect(setState(checks, "Sam", "dva", null)).toEqual({ Sam: { sonde: "non-fait" } });
+    expect(setState({ Sam: { dva: "declare" } }, "Sam", "dva", null)).toEqual({});
+  });
+
+  it("rend le même objet quand rien ne change", () => {
+    expect(setState(checks, "Sam", "dva", "declare")).toBe(checks);
+    expect(setState(checks, "Alix", "pelle", null)).toBe(checks);
+  });
+
+  it("garde seulement les personnes encore présentes", () => {
+    expect(keepChecks({ ...checks, Alix: { dva: "declare" } }, ["Sam"])).toEqual(checks);
+    expect(keepChecks(checks, ["Sam"])).toBe(checks);
+  });
+
+  it("relit des données abîmées : un état faux redevient non renseigné, un inconnu disparaît", () => {
+    expect(readChecks("?", ["Sam"])).toEqual({});
+    expect(readChecks(null, ["Sam"])).toEqual({});
+    expect(readChecks({ Sam: { dva: "declare", pelle: "oui", sonde: 3, radio: "declare" }, Inconnu: { dva: "declare" }, Alix: "x" }, ["Sam", "Alix"])).toEqual({ Sam: { dva: "declare" } });
+  });
+
+  it("écrit chaque pièce, l'absence valant non renseigné", () => {
+    expect(describeChecks(checks.Sam)).toBe("DVA : déclaré, pelle : non renseignée, sonde : non faite");
+    expect(describeChecks(undefined)).toBe("DVA : non renseigné, pelle : non renseignée, sonde : non renseignée");
+  });
+});

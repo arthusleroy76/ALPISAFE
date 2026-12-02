@@ -95,6 +95,13 @@ export const fr = {
     pastDate: "Cette date est passée : vérifie-la.",
     party: "Un prénom suffit. La liste reste dans ce navigateur, avec la sortie si tu l’enregistres. Le groupe ne change pas l’horaire estimé.",
   },
+  party: {
+    declaration: "C’est ta déclaration : AlpiSafe ne contrôle ni les DVA ni le matériel, et ne juge pas ton équipe.",
+    sheetNote: "Déclaré par les participants, non vérifié par AlpiSafe. Un contrôle se fait sur place, DVA allumés, avant de partir.",
+    notSet: "Non renseigné",
+    declared: "Déclaré",
+    notDone: "Non fait",
+  },
   sheet: {
     unchecked: "AlpiSafe n’a vérifié ni la météo, ni le bulletin d’avalanche, ni la neige, ni les fermetures, ni les refuges, ni l’eau : fais-le à la source avant de partir.",
     footer: "Cette fiche aide à préparer. Elle ne remplace ni l’expérience, ni un guide, ni les bulletins officiels, ni les décisions sur le terrain, et elle ne suit personne.",

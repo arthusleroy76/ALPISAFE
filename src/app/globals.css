@@ -148,7 +148,11 @@
 .unchecked .status { flex: none; margin: 0; }
 
 .party { list-style: none; padding: 0; }
-.party li { display: flex; justify-content: space-between; align-items: center; gap: .75rem; border-top: 1px solid var(--as-line); overflow-wrap: anywhere; }
+.party li { display: flex; flex-direction: column; gap: .5rem; padding-block: .5rem; border-top: 1px solid var(--as-line); overflow-wrap: anywhere; }
+.party-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.party-check { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+.party-check legend { padding: 0; font-weight: 600; margin-bottom: .15rem; }
+.party-check label { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; margin-right: 1rem; }
 .draw-points { display: grid; gap: .4rem; list-style: none; padding: 0; }
 .draw-points li { display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: center; gap: .5rem; }
 .draw-points li > span { font-family: var(--as-font-data); font-weight: 700; text-align: right; }

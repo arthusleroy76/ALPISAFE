@@ -8,6 +8,7 @@ import { countDone, type Item } from "./checklist";
 import { roadbook, type Checkpoint } from "./checkpoints";
 import { compareRoutes, STATUS_LABELS, variantSide, type Cell, type VariantInput } from "./compare";
 import { describeDate, parseDays, type Details } from "./details";
+import { describeChecks } from "./party-check";
 import { BASES, formatMass, lineWeight, packTotals, totalsText, type Line } from "./pack";
 import { escapeMarkup as esc } from "./markup";
 import { ACTIVITIES, describeRating, type Rating } from "./rating";
@@ -199,6 +200,14 @@ export function buildSheet(input: SheetInput): string {
         p(fr.pack.unknown, "note"),
       )
     : "";
+  // Sans prénoms repris, les déclarations restent, sous « Personne 1 », « Personne 2 ».
+  const declared = count
+    ? section(
+        "Matériel d’avalanche déclaré",
+        list(details.participants.map((name, index) => `${input.includeNames ? name : `Personne ${index + 1}`} : ${describeChecks(details.checks[name])}`)),
+        p(fr.party.sheetNote, "note"),
+      )
+    : "";
   return [
     "<!doctype html>",
     '<html lang="fr"><head><meta charset="utf-8">',
@@ -231,6 +240,7 @@ export function buildSheet(input: SheetInput): string {
           ].join("")
         : "",
     ),
+    declared,
     checklist,
     pack,
     p(fr.sheet.footer, "small"),

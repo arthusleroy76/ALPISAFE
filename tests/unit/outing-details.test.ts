@@ -39,7 +39,7 @@ describe("date de la sortie", () => {
 
 describe("détails relus depuis le stockage", () => {
   it("garde ce qui est valable et écarte le reste", () => {
-    expect(readDetails({ date: "2026-12-05", days: "2", participants: ["Sam", 4, "", "Sam", "Alix"] })).toEqual({ date: "2026-12-05", days: "2", participants: ["Sam", "Alix"] });
+    expect(readDetails({ date: "2026-12-05", days: "2", participants: ["Sam", 4, "", "Sam", "Alix"], checks: { Sam: { dva: "declare" }, Inconnu: { dva: "declare" } } })).toEqual({ date: "2026-12-05", days: "2", participants: ["Sam", "Alix"], checks: { Sam: { dva: "declare" } } });
     expect(readDetails({ date: 4, days: null, participants: "Sam" })).toEqual(EMPTY_DETAILS);
     expect(readDetails(undefined)).toEqual(EMPTY_DETAILS);
   });

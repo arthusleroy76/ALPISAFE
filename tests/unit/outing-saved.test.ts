@@ -16,7 +16,7 @@ const outing: SavedOuting = {
   tooFar: 1,
   planB: { ...EMPTY_PLAN_B, note: "Repli" },
   rating: { activity: "randonnee", scale: "cas-rando", grade: "T3", source: "Topo fictif", year: "2024" },
-  details: { date: "2026-12-05", days: "2", participants: ["Sam"] },
+  details: { date: "2026-12-05", days: "2", participants: ["Sam"], checks: { Sam: { dva: "declare", sonde: "non-fait" } } },
   checklist: [{ label: "Frontale", done: true }, { label: "Eau", done: false }],
   pack: [{ name: "Corde", weight: { grams: 3100, basis: "pese" }, count: 1 }, { name: "Gants", weight: null, count: 2 }],
 };
@@ -29,7 +29,7 @@ describe("sortie enregistrée", () => {
   it("ouvre une sortie enregistrée avant l'ajout de la date et des participants", () => {
     const { details, ...older } = outing;
     expect(details.days).toBe("2");
-    expect(readSavedOuting(older)?.details).toEqual({ date: "", days: "", participants: [] });
+    expect(readSavedOuting(older)?.details).toEqual({ date: "", days: "", participants: [], checks: {} });
   });
 
   it("ouvre une sortie enregistrée avant la checklist, et écarte les lignes abîmées", () => {
