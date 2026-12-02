@@ -117,6 +117,15 @@ export const fr = {
     published: "Listes publiées ailleurs, à lire chez leur éditeur. AlpiSafe n’en recopie rien.",
     noPublished: "Aucune liste publiée relevée pour cette activité.",
   },
+  pack: {
+    unknown: "Poids saisis par toi : AlpiSafe n’estime aucun poids, ne dit pas si ton sac est trop lourd ou bien réglé, et n’additionne jamais l’estimé au pesé.",
+    full: "Le sac est plein : retire une ligne pour en ajouter une autre.",
+    badGrams: "Écris des grammes entiers, de 1 à 50 000, ou laisse vide.",
+    gear: "Mon matériel garde les objets et leur poids, sans la quantité, dans ce navigateur : ni compte ni envoi. Rien n’y est mis sans ton geste.",
+    noGear: "Aucun objet gardé sur cet appareil.",
+    gearFull: "Plus de place dans ton matériel : oublie un objet, ou reprends un nom existant pour le remplacer.",
+    notKept: "Cet objet n’a pas pu être gardé sur cet appareil (navigation privée, stockage plein ou refusé). Il ne vaudra que pour cette visite.",
+  },
   turnaround: {
     late: "L’horaire estimé atteint ou dépasse ta limite à ce point : pars plus tôt, raccourcis, ou prévois de faire demi-tour avant.",
     beforeStart: "Ta limite tombe avant l’heure de départ : vérifie les deux heures.",

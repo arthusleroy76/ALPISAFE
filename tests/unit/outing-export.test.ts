@@ -63,6 +63,7 @@ const input: SheetInput = {
   variant: null,
   includeNames: false,
   checklist: [],
+  pack: [],
 };
 /** Le texte tel qu'il se lit, sans les balises. */
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -78,6 +79,26 @@ describe("fiche de préparation", () => {
     expect(text).toContain("2 sur 3 cochées");
     expect(text).toContain("AlpiSafe ne sait pas ce qu’il faut emporter");
     expect(text).not.toMatch(/sac (est )?complet|tu es prêt/i);
+  });
+  it("reprend le sac avec ce qui est pesé, estimé ou sans poids, sans jamais le juger", () => {
+    const pack = [
+      { name: "Corde <60 m>", weight: { grams: 3100, basis: "pese" as const }, count: 1 },
+      { name: "Gourde", weight: { grams: 500, basis: "estime" as const }, count: 2 },
+      { name: "Gants", weight: null, count: 1 },
+    ];
+    const html = buildSheet({ ...input, pack });
+    const text = read(html);
+    expect(html).toContain("<h2>Sac et poids</h2>");
+    expect(html).toContain("Corde &lt;60 m&gt;");
+    expect(text).toMatch(/Corde &lt;60 m&gt; 1 3,1 kg pesé/);
+    expect(text).toMatch(/Gourde 2 1,0 kg estimé/);
+    expect(text).toMatch(/Gants 1 poids non renseigné/);
+    expect(text).toContain("Pesé : 3,1 kg · estimé : 1,0 kg · 1 ligne sans poids, non comptée");
+    expect(text).toContain("Poids saisis par toi");
+    expect(text).not.toMatch(/sac (est )?(complet|léger|prêt)|tu es prêt/i);
+  });
+  it("n'ajoute aucune section quand le sac est vide", () => {
+    expect(buildSheet(input)).not.toContain("Sac et poids");
   });
   it("n'ajoute aucune section quand la checklist est vide", () => {
     expect(buildSheet(input)).not.toContain("Checklist");

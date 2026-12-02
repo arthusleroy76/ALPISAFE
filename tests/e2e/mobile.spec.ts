@@ -227,3 +227,24 @@ test("sur téléphone, le bulletin d'avalanche se lit sans défilement horizonta
   expect(fits.page).toBeLessThanOrEqual(0);
   expect(fits.panel).toBeLessThanOrEqual(0);
 });
+
+test("sur téléphone, le sac se remplit sans défilement horizontal, avec des cibles assez grandes", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Sortie" }).tap();
+  const section = page.getByRole("region", { name: "Sac et poids" });
+  await section.getByLabel("Objet", { exact: true }).fill("Une longue ligne sans coupure possible ".repeat(2));
+  await section.getByLabel("Poids d’un objet, en grammes").fill("450");
+  await section.getByRole("button", { name: "Ajouter au sac", exact: true }).tap();
+  await expect(section.getByTestId("pack-totals")).toHaveText("Pesé : 450 g");
+  for (const target of [section.getByLabel("Objet", { exact: true }), section.getByLabel(/^Quantité de/), section.getByRole("button", { name: /^Retirer/ }), section.getByRole("button", { name: /^Garder/ })]) {
+    expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  const fits = await page.evaluate(() => {
+    const panel = document.querySelector(".panel")!;
+    return { page: document.documentElement.scrollWidth - window.innerWidth, panel: panel.scrollWidth - panel.clientWidth };
+  });
+  expect(fits.page).toBeLessThanOrEqual(0);
+  expect(fits.panel).toBeLessThanOrEqual(0);
+});

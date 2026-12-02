@@ -10,6 +10,7 @@ import { fr } from "@/i18n/fr";
 import { ChecklistSection } from "./ChecklistSection";
 import { CheckpointsSection } from "./CheckpointsSection";
 import { DetailsSection } from "./DetailsSection";
+import { PackSection } from "./PackSection";
 import { ExportSection } from "./ExportSection";
 import { RatingSection } from "./RatingSection";
 import { SavedOutings } from "./SavedOutings";
@@ -38,6 +39,7 @@ function toSave(track: LoadedTrack, outing: Outing): SavedOuting {
     rating: outing.rating,
     details: outing.details,
     checklist: outing.checklist,
+    pack: outing.pack,
   };
 }
 
@@ -102,6 +104,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
         items={outing.checklist} activity={rating.activity} days={outing.details.days}
         onChange={(checklist) => outing.update({ checklist })}
       />
+      <PackSection lines={outing.pack} onChange={(pack) => outing.update({ pack })} />
       <ExportSection track={track} outing={outing} />
       <SaveSection title={outing.title} savedId={outing.savedId} onTitle={(title) => outing.update({ title })} build={() => toSave(track, outing)} onSaved={(savedId) => outing.update({ savedId })} />
       {saved}

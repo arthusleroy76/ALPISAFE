@@ -1,6 +1,7 @@
 import { CHECKPOINT_NAME_MAX, type Checkpoint } from "./checkpoints";
 import { readItems, type Item } from "./checklist";
 import { readDetails, type Details } from "./details";
+import { readLines, type Line } from "./pack";
 import { ACTIVITIES, EMPTY_RATING, GRADE_MAX, scaleOf, SOURCE_MAX, YEAR_MAX, type ActivityId, type Rating, type TrackRating } from "./rating";
 import { DEFAULT_TIMING, type Timing } from "./schedule";
 import type { TrackPrep } from "./swap";
@@ -25,6 +26,7 @@ export type SavedOuting = {
   rating: Rating;
   details: Details;
   checklist: Item[];
+  pack: Line[];
 };
 
 type Node = Record<string, unknown>;
@@ -98,5 +100,6 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     // Absents des sorties enregistrées avant leur ajout : la sortie s'ouvre quand même.
     details: readDetails(data.details),
     checklist: readItems(data.checklist),
+    pack: readLines(data.pack),
   };
 }

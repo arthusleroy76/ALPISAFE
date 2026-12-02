@@ -18,6 +18,7 @@ const outing: SavedOuting = {
   rating: { activity: "randonnee", scale: "cas-rando", grade: "T3", source: "Topo fictif", year: "2024" },
   details: { date: "2026-12-05", days: "2", participants: ["Sam"] },
   checklist: [{ label: "Frontale", done: true }, { label: "Eau", done: false }],
+  pack: [{ name: "Corde", weight: { grams: 3100, basis: "pese" }, count: 1 }, { name: "Gants", weight: null, count: 2 }],
 };
 
 describe("sortie enregistrée", () => {
@@ -36,6 +37,15 @@ describe("sortie enregistrée", () => {
     expect(checklist).toHaveLength(2);
     expect(readSavedOuting(older)?.checklist).toEqual([]);
     expect(readSavedOuting({ ...outing, checklist: [{ label: 4 }, { label: "Eau", done: 1 }] })?.checklist).toEqual([{ label: "Eau", done: false }]);
+  });
+
+  it("ouvre une sortie enregistrée avant le sac, et écarte les lignes abîmées", () => {
+    const { pack, ...older } = outing;
+    expect(pack).toHaveLength(2);
+    expect(readSavedOuting(older)?.pack).toEqual([]);
+    expect(readSavedOuting({ ...outing, pack: [{ name: 3 }, { name: "Eau", weight: { grams: 1000, basis: "estime" }, count: 2 }] })?.pack).toEqual([
+      { name: "Eau", weight: { grams: 1000, basis: "estime" }, count: 2 },
+    ]);
   });
 
   it("garde ce qui était préparé pour la variante, et écarte ce qui est abîmé", () => {

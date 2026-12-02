@@ -8,6 +8,7 @@ import { countDone, type Item } from "./checklist";
 import { roadbook, type Checkpoint } from "./checkpoints";
 import { compareRoutes, STATUS_LABELS, variantSide, type Cell, type VariantInput } from "./compare";
 import { describeDate, parseDays, type Details } from "./details";
+import { BASES, formatMass, lineWeight, packTotals, totalsText, type Line } from "./pack";
 import { escapeMarkup as esc } from "./markup";
 import { ACTIVITIES, describeRating, type Rating } from "./rating";
 import { shadeOf, type Gauge } from "./scales";
@@ -29,6 +30,7 @@ export type SheetInput = {
   /** Les prénoms ne sont repris que si la personne le demande : la fiche se transmet. */
   includeNames: boolean;
   checklist: Item[];
+  pack: Line[];
 };
 
 const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 system-ui,sans-serif;color:#14181a;background:#fff}
@@ -183,6 +185,20 @@ export function buildSheet(input: SheetInput): string {
         p(fr.checklist.unknown, "note"),
       )
     : "";
+  const pack = input.pack.length
+    ? section(
+        "Sac et poids",
+        `<table><thead><tr><th scope="col">Objet</th><th scope="col">Quantité</th><th scope="col">Poids de la ligne</th></tr></thead><tbody>${input.pack
+          .map((line) => {
+            const weight = lineWeight(line);
+            const shown = weight ? `${formatMass(weight.grams)} ${BASES.find((basis) => basis.id === weight.basis)!.label}` : "poids non renseigné";
+            return `<tr><td>${esc(line.name)}</td><td>${line.count}</td><td>${shown}</td></tr>`;
+          })
+          .join("")}</tbody></table>`,
+        p(totalsText(packTotals(input.pack))),
+        p(fr.pack.unknown, "note"),
+      )
+    : "";
   return [
     "<!doctype html>",
     '<html lang="fr"><head><meta charset="utf-8">',
@@ -216,6 +232,7 @@ export function buildSheet(input: SheetInput): string {
         : "",
     ),
     checklist,
+    pack,
     p(fr.sheet.footer, "small"),
     "</body></html>",
   ].join("\n");
