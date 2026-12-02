@@ -1,6 +1,29 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "alpisafe-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "--port", "3123"], "port": 3123 }
+    {
+      "name": "alpisafe-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port",
+        "3123"
+      ],
+      "port": 3123
+    },
+    {
+      "name": "alpisafe-prod",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "start",
+        "--",
+        "--port",
+        "3201"
+      ],
+      "port": 3201
+    }
   ]
 }
