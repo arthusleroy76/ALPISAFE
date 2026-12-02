@@ -22,7 +22,7 @@ export default function SafetyPage() {
         <h2>Ce que la carte ne dit pas</h2>
         <ul>
           <li>Aucun itinéraire n’est vérifié, noté ou certifié.</li>
-          <li>L’horaire de l’onglet Sortie est une estimation tirée d’une règle de marche : il ignore les conditions et la technique. L’absence d’alerte ne veut rien dire.</li>
+          <li>L’horaire de l’onglet Préparer est une estimation tirée d’une règle de marche : il ignore les conditions et la technique. L’absence d’alerte ne veut rien dire.</li>
           <li>La 3D et le profil viennent de modèles et de fichiers : ils peuvent être faux, surtout dans le raide.</li>
           {bulletinAvailable ? (
             <li>La météo se limite à la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Le bulletin d’avalanche suisse (SLF) s’affiche pour la Suisse et le Liechtenstein, tel que publié, sans la carte ni la tendance : son degré vaut pour une région, pas pour une pente, et le site du SLF fait foi. Ailleurs, rien n’est fourni : lis le bulletin du service officiel du pays concerné.</li>

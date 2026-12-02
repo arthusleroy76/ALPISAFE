@@ -32,7 +32,7 @@ test("tracer à la main : des lignes droites annoncées, des points nommés, pui
   await expect(page.getByText("Pas d'altitude dans ce fichier", { exact: false })).toBeVisible();
   await expect(page.getByRole("slider")).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
   await goToStep(page, "Itinéraire");
   await expect(page.getByText("Pas d’horaire estimé", { exact: false })).toBeVisible();
   await expect(page.getByRole("list", { name: "Points de passage" })).toContainText("Col fictif");

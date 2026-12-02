@@ -49,7 +49,7 @@ import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
 type SheetSize = "peek" | "half" | "full";
-const TABS: Array<{ id: PanelTab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Sortie" }, { id: "couches", label: "Couches" }, { id: "lieux", label: "Lieux" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Météo" }] : [])];
+const TABS: Array<{ id: PanelTab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Préparer" }, { id: "couches", label: "Couches" }, { id: "lieux", label: "Lieux" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Météo" }] : [])];
 const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
 const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
 const NO_WAYPOINTS: LoadedTrack["gpx"]["waypoints"] = [];

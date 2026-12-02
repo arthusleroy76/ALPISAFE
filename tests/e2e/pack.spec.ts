@@ -5,7 +5,7 @@ import { expect, explorer, goToStep, importTrack, openMap, shift, test } from ".
 const openOuting = async (page: Page) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
   await goToStep(page, "Équipe");
 };
 const section = (page: Page) => page.getByRole("region", { name: "Sac et poids" });
@@ -68,7 +68,7 @@ test("mon matériel : gardé sur demande, retrouvé après rechargement, ajouté
   await reopen(page);
   await page.getByRole("tab", { name: "Trace" }).click();
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
   await goToStep(page, "Équipe");
   await expect(lines(page)).toHaveCount(0);
   const gear = section(page).getByLabel("Objet de mon matériel");
@@ -96,7 +96,7 @@ test("le sac suit la sortie enregistrée et figure dans la fiche", async ({ page
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
 
   await reopen(page);
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
   await page.getByRole("button", { name: "Ouvrir Sortie au sac" }).click();
   await goToStep(page, "Équipe");
   await expect(lines(page)).toHaveCount(3);

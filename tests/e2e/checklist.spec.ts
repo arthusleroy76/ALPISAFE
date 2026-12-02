@@ -5,7 +5,7 @@ import { expect, explorer, goToStep, importTrack, openMap, shift, test } from ".
 const openOuting = async (page: Page) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
   await goToStep(page, "Équipe");
 };
 const section = (page: Page) => page.getByRole("region", { name: "Checklist" });
@@ -57,7 +57,7 @@ test("modèle gardé sur demande, proposé pour la même activité, repris sans 
   // L’adresse a gardé l’onglet « Sortie » : l’import est dans « Trace ».
   await page.getByRole("tab", { name: "Trace" }).click();
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
   await goToStep(page, "Équipe");
   await expect(lines(page)).toHaveCount(0);
   await goToStep(page, "Objectif");
@@ -100,7 +100,7 @@ test("la checklist suit la sortie enregistrée et figure dans la fiche", async (
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
 
   await reopen(page);
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
   await page.getByRole("button", { name: "Ouvrir Sortie à liste" }).click();
   await goToStep(page, "Équipe");
   await expect(lines(page)).toHaveCount(2);

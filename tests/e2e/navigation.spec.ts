@@ -22,7 +22,7 @@ test("les onglets du haut ouvrent la carte sur le bon onglet et signalent la pag
 
 for (const [address, panel, nav] of [
   ["/fr/carte", "Trace", "Carte"],
-  ["/fr/carte?onglet=sortie", "Sortie", "Préparer une sortie"],
+  ["/fr/carte?onglet=sortie", "Préparer", "Préparer une sortie"],
   ["/fr/carte?onglet=meteo", "Météo", "Météo"],
   ["/fr/carte?onglet=inconnu", "Trace", "Carte"],
 ]) {
@@ -38,7 +38,7 @@ test("passer d'un onglet à l'autre garde la trace, et l'adresse suit le panneau
   await importTrack(page, "ligne-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeVisible();
   await main(page).getByRole("link", { name: "Préparer une sortie" }).click();
-  await expect(tab(page, "Sortie")).toHaveAttribute("aria-selected", "true");
+  await expect(tab(page, "Préparer")).toHaveAttribute("aria-selected", "true");
   await goToStep(page, "Itinéraire");
   await expect(page.getByLabel("Comparer avec une variante")).toBeAttached();
   await tab(page, "Couches").click();

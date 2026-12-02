@@ -59,3 +59,6 @@ Le découpage des cinq étapes et la place de chaque section ; garder l'onglet M
 ## Réalisé le 2/12 (lot 1)
 Cadre en cinq étapes, barre d'étapes collée sous les onglets, pied « Précédent / Suivant » collé en bas, liste « À renseigner ici » par étape, adresse `?etape=`. `DetailsSection` est coupée en deux : « Ta sortie » (étape Objectif) et « Participants » (étape Équipe, `PartySection`). L'étape Conditions renvoie vers l'onglet Météo (l'intégration viendra au lot 3). L'onglet garde son nom « Sortie » jusqu'au lot 2 : renommer en « Préparer » casserait inutilement les parcours.
 Écarts avec la note : pas d'« Objectif » renommé dans la section (elle reste « Ta sortie »).
+
+## Réalisé le 2/12 (lot 2)
+Participants en cartes (`PartySection`) : nom, « N sur 3 renseigné(s) » (un compte de saisie, jamais un verdict, `describeProgress`), puis DVA, pelle et sonde en trois gros boutons (`?` non renseigné, `✔` déclaré, `✖` non fait), 52 px de haut, choix marqué par la bordure, le gras et le symbole, pas par une couleur de feu vert. Les boutons sont de vrais boutons radio (clavier et lecteur d'écran inchangés). L'onglet « Sortie » devient « Préparer » (l'adresse garde `onglet=sortie`). Pas de pictos par étape : les pastilles numérotées suffisent ; à reprendre seulement si la personne le demande.

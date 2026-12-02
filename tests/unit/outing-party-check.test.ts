@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeChecks, keepChecks, PIECES, readChecks, setState, type Checks } from "@/domain/outing/party-check";
+import { describeChecks, describeProgress, keepChecks, PIECES, readChecks, setState, type Checks } from "@/domain/outing/party-check";
 
 const checks: Checks = { Sam: { dva: "declare", sonde: "non-fait" } };
 
@@ -34,5 +34,12 @@ describe("déclarations par participant", () => {
   it("écrit chaque pièce, l'absence valant non renseigné", () => {
     expect(describeChecks(checks.Sam)).toBe("DVA : déclaré, pelle : non renseignée, sonde : non faite");
     expect(describeChecks(undefined)).toBe("DVA : non renseigné, pelle : non renseignée, sonde : non renseignée");
+  });
+
+  it("compte ce qui est renseigné pour une personne, sans conclure", () => {
+    expect(describeProgress(undefined)).toBe("0 sur 3 renseigné");
+    expect(describeProgress(checks.Sam)).toBe("2 sur 3 renseignés");
+    expect(describeProgress({ dva: "non-fait" })).toBe("1 sur 3 renseigné");
+    expect(describeProgress({ dva: "declare", pelle: "declare", sonde: "declare" })).not.toMatch(/prêt|sûr|complet|ok/i);
   });
 });

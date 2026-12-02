@@ -148,11 +148,18 @@
 .unchecked .status { flex: none; margin: 0; }
 
 .party { list-style: none; padding: 0; }
-.party li { display: flex; flex-direction: column; gap: .5rem; padding-block: .5rem; border-top: 1px solid var(--as-line); overflow-wrap: anywhere; }
-.party-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+.party li { display: flex; flex-direction: column; gap: .6rem; padding: .75rem; border: 1px solid var(--as-line); border-radius: var(--as-radius); overflow-wrap: anywhere; }
+.party li + li { margin-top: .6rem; }
+.party-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
+.party-head p { margin: 0; }
 .party-check { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
-.party-check legend { padding: 0; font-weight: 600; margin-bottom: .15rem; }
-.party-check label { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.75rem; margin-right: 1rem; }
+.party-check legend { padding: 0; margin-bottom: .3rem; font-weight: 650; }
+.party-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
+.party-choices label { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-height: 52px; padding: .3rem .2rem; border: 2px solid var(--as-line); border-radius: var(--as-radius); font-size: .82rem; text-align: center; cursor: pointer; }
+.party-choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.party-choices .mark { font-size: 1.1rem; line-height: 1; }
+.party-choices label[data-on="true"] { border-color: var(--as-ink); background: var(--as-surface-alt); font-weight: 700; }
+.party-choices label:focus-within { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .draw-points { display: grid; gap: .4rem; list-style: none; padding: 0; }
 .draw-points li { display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: center; gap: .5rem; }
 .draw-points li > span { font-family: var(--as-font-data); font-weight: 700; text-align: right; }

@@ -5,7 +5,7 @@ import { expect, explorer, goToStep, importTrack, openMap, test } from "./suppor
 const openOuting = async (page: Page) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
   await goToStep(page, "Équipe");
 };
 const details = (page: Page) => page.getByRole("region", { name: "Participants" });
@@ -32,7 +32,7 @@ test("DVA, pelle et sonde se déclarent par personne, sans verdict, et partent a
   await expect(page.getByRole("status").filter({ hasText: "Pense à enregistrer de nouveau" })).toBeVisible();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
   await page.getByRole("button", { name: /^Ouvrir/ }).click();
   await goToStep(page, "Équipe");
   await expect(piece(page, "Contrôle du DVA effectué", "Sam Fictif").getByLabel("Déclaré")).toBeChecked();
@@ -50,4 +50,20 @@ test("la section reste accessible avec des participants", async ({ page }) => {
   await addPerson(page, "Sam Fictif");
   const results = await new AxeBuilder({ page }).include("main").analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("chaque participant a sa carte : résumé neutre, gros boutons à toucher, sans couleur de feu vert", async ({ page }) => {
+  await openOuting(page);
+  await addPerson(page, "Sam Fictif");
+  const card = details(page).getByTestId("person-card").filter({ hasText: "Sam Fictif" });
+  await expect(card).toContainText("0 sur 3 renseigné");
+  await piece(page, "Contrôle du DVA effectué", "Sam Fictif").getByLabel("Déclaré").check();
+  await expect(card).toContainText("1 sur 3 renseigné");
+  // Chaque choix est un bouton d'au moins 44 px, et le choix fait se voit autrement que par la couleur.
+  for (const choice of ["Non renseigné", "Déclaré", "Non fait"]) {
+    const label = piece(page, "Pelle emportée", "Sam Fictif").locator("label").filter({ hasText: choice });
+    expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(piece(page, "Contrôle du DVA effectué", "Sam Fictif").locator("label").filter({ hasText: "Déclaré" })).toHaveAttribute("data-on", "true");
+  await expect(card).not.toContainText(/prêt|sûr|complet|tout est bon/i);
 });

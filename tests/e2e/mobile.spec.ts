@@ -74,7 +74,7 @@ test("sur un petit téléphone, sources, échelle et repère de centre ne se che
 test("sur téléphone, parcourir l'onglet Sortie ne décale jamais la page", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Sortie" }).tap();
+  await page.getByRole("tab", { name: "Préparer" }).tap();
   await goToStep(page, "Itinéraire");
   await page.getByLabel("Comparer avec une variante").setInputFiles(fixture("ligne-fictive.gpx"));
   await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
@@ -234,7 +234,7 @@ test("sur téléphone, le sac se remplit sans défilement horizontal, avec des c
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Sortie" }).tap();
+  await page.getByRole("tab", { name: "Préparer" }).tap();
   await goToStep(page, "Équipe");
   const section = page.getByRole("region", { name: "Sac et poids" });
   await section.getByLabel("Objet", { exact: true }).fill("Une longue ligne sans coupure possible ".repeat(2));

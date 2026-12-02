@@ -5,7 +5,7 @@ import { expect, explorer, goToStep, importTrack, openMap, test } from "./suppor
 const openOuting = async (page: Page) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
 };
 const bar = (page: Page) => page.getByRole("navigation", { name: "Étapes de la préparation" });
 
@@ -46,7 +46,7 @@ test("l'étape reste la même quand on change d'onglet, et après un rechargemen
   await openOuting(page);
   await goToStep(page, "Itinéraire");
   await page.getByRole("tab", { name: "Couches" }).click();
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
   await expect(bar(page).getByRole("button", { name: /^Itinéraire/ })).toHaveAttribute("aria-current", "step");
   await expect(page).toHaveURL(/onglet=sortie.*etape=itineraire|etape=itineraire.*onglet=sortie/);
   const url = page.url();
@@ -54,7 +54,7 @@ test("l'étape reste la même quand on change d'onglet, et après un rechargemen
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   await page.getByRole("tab", { name: "Trace" }).click();
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Préparer" }).click();
   await expect(bar(page).getByRole("button")).toHaveCount(5);
 });
 

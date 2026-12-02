@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { addParticipant, PARTICIPANT_NAME_MAX, PARTICIPANTS_MAX, type Details } from "@/domain/outing/details";
-import { keepChecks, PIECES, setState, type State } from "@/domain/outing/party-check";
+import { describeProgress, keepChecks, PIECES, setState, type State } from "@/domain/outing/party-check";
 import { fr } from "@/i18n/fr";
 
 export function PartySection({ details, onChange }: { details: Details; onChange: (details: Details) => void }) {
@@ -28,27 +28,33 @@ export function PartySection({ details, onChange }: { details: Details; onChange
       {details.participants.length > 0 && (
         <ul className="party" aria-label="Participants">
           {details.participants.map((person) => (
-            <li key={person}>
+            <li key={person} className="person" data-testid="person-card">
               <div className="party-head">
-                <span>{person}</span>
+                <div>
+                  <strong>{person}</strong>
+                  <p className="hint">{describeProgress(details.checks[person])}</p>
+                </div>
                 <button type="button" className="roadbook-remove" onClick={() => { const participants = details.participants.filter((other) => other !== person); onChange({ ...details, participants, checks: keepChecks(details.checks, participants) }); }} aria-label={`Retirer ${person}`}>Retirer</button>
               </div>
               {PIECES.map((piece) => {
                 const state = details.checks[person]?.[piece.id] ?? null;
-                const choices: { value: State | null; label: string }[] = [
-                  { value: null, label: fr.party.notSet },
-                  { value: "declare", label: fr.party.declared },
-                  { value: "non-fait", label: fr.party.notDone },
+                const choices: { value: State | null; label: string; mark: string }[] = [
+                  { value: null, label: fr.party.notSet, mark: "?" },
+                  { value: "declare", label: fr.party.declared, mark: "✔" },
+                  { value: "non-fait", label: fr.party.notDone, mark: "✖" },
                 ];
                 return (
                   <fieldset key={piece.id} className="party-check">
-                    <legend>{`${piece.label} : ${person}`}</legend>
-                    {choices.map((choice) => (
-                      <label key={choice.label}>
-                        <input type="radio" name={`${person}-${piece.id}`} checked={state === choice.value} onChange={() => onChange({ ...details, checks: setState(details.checks, person, piece.id, choice.value) })} />
-                        <span>{choice.label}</span>
-                      </label>
-                    ))}
+                    <legend>{piece.label}<span className="sr-only"> : {person}</span></legend>
+                    <div className="party-choices">
+                      {choices.map((choice) => (
+                        <label key={choice.label} data-on={state === choice.value}>
+                          <input type="radio" name={`${person}-${piece.id}`} checked={state === choice.value} onChange={() => onChange({ ...details, checks: setState(details.checks, person, piece.id, choice.value) })} />
+                          <span aria-hidden="true" className="mark">{choice.mark}</span>
+                          <span>{choice.label}</span>
+                        </label>
+                      ))}
+                    </div>
                   </fieldset>
                 );
               })}

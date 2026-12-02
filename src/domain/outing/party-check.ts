@@ -50,3 +50,9 @@ export function describeState(piece: (typeof PIECES)[number], state: State | und
 
 export const describeChecks = (checks: Checks[string] | undefined) =>
   PIECES.map((piece) => `${piece.short} : ${describeState(piece, checks?.[piece.id])}`).join(", ");
+
+/** Combien de pièces la personne a renseignées : un compte de saisie, jamais un verdict. */
+export function describeProgress(entry: Checks[string] | undefined): string {
+  const set = PIECES.filter((piece) => entry?.[piece.id]).length;
+  return `${set} sur ${PIECES.length} renseigné${set > 1 ? "s" : ""}`;
+}
