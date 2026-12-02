@@ -16,6 +16,7 @@ import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, t
 import { SLOPES_MIN_ZOOM, slopesNotice } from "@/domain/map/slopes";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
+import { passageOf } from "@/domain/outing/passage-input";
 import { addDraftPoint, draftFromGpx, draftToGpx, DRAWN_FILE, type DraftPoint } from "@/domain/outing/draw";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { swapRatings } from "@/domain/outing/rating";
@@ -246,7 +247,9 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
   };
   // Le point météo se choisit dans l'onglet Météo, ou dans l'étape Conditions de « Préparer » : nulle part ailleurs.
   const weatherShown = providers.weather.enabled && (tab === "meteo" || (tab === "sortie" && !!track && outing.step === "conditions"));
-  const weatherPanel = <WeatherPanel weather={weather} avalanche={avalanche} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />;
+  const { timing, checkpoints, details } = outing;
+  const passage = useMemo(() => (track ? passageOf(track.gpx.segments, { timing, checkpoints, details }) : null), [track, timing, checkpoints, details]);
+  const weatherPanel = <WeatherPanel weather={weather} avalanche={avalanche} passage={passage} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />;
   const pick = ({ lng, lat }: { lng: number; lat: number }) => {
     if (drawing) setDraft((now) => now && addDraftPoint(now, { lat, lon: lng }));
     else if (weatherShown) weather.choose({ lat, lng });

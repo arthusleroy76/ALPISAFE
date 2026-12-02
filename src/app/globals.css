@@ -247,6 +247,10 @@
 .forecast thead th:first-child { width: 14%; }
 .forecast thead th:nth-child(2) { width: 23%; }
 .forecast thead th:nth-child(3) { width: 27%; }
+/* Aux heures de passage : la première colonne porte un nom de point et une heure, il lui faut de la place. */
+.forecast.passage thead th:first-child { width: 31%; }
+.forecast.passage thead th:nth-child(2) { width: 21%; }
+.forecast.passage thead th:nth-child(3) { width: 21%; }
 .forecast small { display: block; font-size: .7rem; color: var(--as-ink-muted); }
 /* Un nombre ne se sépare pas de son unité. */
 .forecast small span { white-space: nowrap; }

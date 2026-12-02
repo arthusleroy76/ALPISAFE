@@ -88,6 +88,26 @@ test("la météo et le bulletin se demandent dans l'étape Conditions, et rien n
   await expect(page.getByTestId("weather-point")).toHaveText(/^\d+\.\d{4}, \d+\.\d{4}$/);
 });
 
+test("la prévision se lit aux heures de passage : sans date elle le dit, avec date elle montre chaque point", async ({ page }) => {
+  await openOuting(page);
+  await goToStep(page, "Conditions");
+  await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  await page.getByRole("button", { name: "Demander la prévision" }).click();
+  const passage = page.getByTestId("passage-weather");
+  await expect(passage).toContainText("Pas de date de départ");
+  await expect(passage).toContainText("Une seule prévision, celle du point choisi");
+  await goToStep(page, "Objectif");
+  const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  await page.getByLabel("Date de départ").fill(tomorrow);
+  await goToStep(page, "Itinéraire");
+  await page.getByLabel("Heure de départ").fill("07:00");
+  await goToStep(page, "Conditions");
+  const table = passage.getByRole("table", { name: /Prévision du point choisi, à l’heure estimée/ });
+  await expect(table).toBeVisible();
+  await expect(table.getByRole("row", { name: /^Départ/ })).toContainText("vers");
+  await expect(passage).not.toContainText(/\bprêt|sûre?\b|complet|\bOK\b|tout est bon|feu vert/i);
+});
+
 test("hors de l'étape Conditions, toucher la carte ne choisit aucun point météo", async ({ page }) => {
   await openOuting(page);
   await goToStep(page, "Itinéraire");

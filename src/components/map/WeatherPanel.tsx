@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   compass, formatAmount, formatHour, formatMoment, formatWhole, groupByDay, isStale, MODELS, roundPoint, upcoming, weatherLabel, type Hour, type Point,
 } from "@/domain/weather/forecast";
+import { passageForecast, type PassageInput, type PassageRow } from "@/domain/weather/passage";
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
 import { AvalancheSection } from "./AvalancheSection";
@@ -16,11 +17,10 @@ const written = (point: Point) => {
   return `${lat}, ${lng}`;
 };
 
-function Row({ hour, timezone }: { hour: Hour; timezone: string }) {
+function Cells({ hour }: { hour: Hour }) {
   const direction = compass(hour.direction);
   return (
-    <tr>
-      <th scope="row">{formatHour(hour.time, timezone)}</th>
+    <>
       <td>
         {weatherLabel(hour.code) ?? "n. f."}
         <small>nuages {hour.cloud === null ? "n. f." : `${formatWhole(hour.cloud)} %`}</small>
@@ -37,11 +37,55 @@ function Row({ hour, timezone }: { hour: Hour; timezone: string }) {
         {formatAmount(hour.precipitation, "mm")}
         <small>neige <span>{formatAmount(hour.snowfall, "cm")}</span></small>
       </td>
+    </>
+  );
+}
+
+function Row({ hour, timezone }: { hour: Hour; timezone: string }) {
+  return (
+    <tr>
+      <th scope="row">{formatHour(hour.time, timezone)}</th>
+      <Cells hour={hour} />
     </tr>
   );
 }
 
-function Report({ shown, now }: { shown: ShownForecast; now: number }) {
+/** Ce que la sortie préparée sait du passage : jour, départ et heures estimées de chaque point. */
+export type Passage = { input: PassageInput; rows: PassageRow[] };
+
+function Passages({ shown, passage }: { shown: ShownForecast; passage: Passage }) {
+  const { timezone } = shown.forecast;
+  const answer = passageForecast(shown.forecast, passage.input, passage.rows);
+  return (
+    <section className="stack" aria-labelledby="passage-title" data-testid="passage-weather">
+      <h3 id="passage-title">{fr.weather.passage.title}</h3>
+      <p className="hint">{fr.weather.passage.note}</p>
+      {answer.status !== "ok" ? (
+        <p className="notice notice-warn">{fr.weather.passage[answer.status]}</p>
+      ) : (
+        <table className="forecast passage">
+          <caption>Prévision du point choisi, à l’heure estimée de chaque passage</caption>
+          <thead>
+            <tr><th scope="col">Passage</th><th scope="col">Temps</th><th scope="col">Air</th><th scope="col">Vent km/h</th><th scope="col">Précip.</th></tr>
+          </thead>
+          <tbody>
+            {answer.stops.map((stop) => (
+              <tr key={stop.name}>
+                <th scope="row">
+                  {stop.name}
+                  <small>{stop.time === null ? "" : `vers ${formatMoment(stop.time, timezone)}`}</small>
+                </th>
+                {stop.hour ? <Cells hour={stop.hour} /> : <td colSpan={4}>{fr.weather.passage[stop.missing ?? "hors-prevision"]}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+function Report({ shown, now, passage }: { shown: ShownForecast; now: number; passage: Passage | null }) {
   const { forecast, runs, askedAt, point } = shown;
   const { timezone } = forecast;
   const hours = upcoming(forecast.hours, now);
@@ -60,6 +104,7 @@ function Report({ shown, now }: { shown: ShownForecast; now: number }) {
         <div><dt>Réception</dt><dd>Demandée le {moment(askedAt / 1000)}</dd></div>
       </dl>
       <p className="notice notice-warn">{fr.weather.limits}</p>
+      {passage && <Passages shown={shown} passage={passage} />}
       {!day && <p className="notice notice-warn">{fr.weather.over}</p>}
       {day && (
         <>
@@ -102,7 +147,7 @@ function Report({ shown, now }: { shown: ShownForecast; now: number }) {
   );
 }
 
-export function WeatherPanel({ weather, avalanche, onCenter }: { weather: Weather; avalanche: Avalanche; onCenter: () => void }) {
+export function WeatherPanel({ weather, avalanche, onCenter, passage = null }: { weather: Weather; avalanche: Avalanche; onCenter: () => void; passage?: Passage | null }) {
   const { point, step, shown, ask } = weather;
   const now = useNow();
   const current = shown && point && samePoint(shown.point, point);
@@ -128,7 +173,7 @@ export function WeatherPanel({ weather, avalanche, onCenter }: { weather: Weathe
         )}
         <p role="status" className="hint">{step === "asking" ? fr.weather.asking : ""}</p>
       </section>
-      {shown && <Report key={shown.askedAt} shown={shown} now={now} />}
+      {shown && <Report key={shown.askedAt} shown={shown} now={now} passage={passage} />}
       {point && providers.avalanche.enabled && <AvalancheSection avalanche={avalanche} point={point} />}
     </div>
   );
