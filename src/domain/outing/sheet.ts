@@ -38,7 +38,7 @@ const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 
 h1{font-size:1.6rem;line-height:1.2;margin:.2rem 0}h3{font-size:.95rem;margin:1rem 0 .3rem}h2{font-size:1.1rem;border-top:2px solid #14181a;padding-top:.6rem;margin-top:1.6rem}
 table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;vertical-align:top;padding:.35rem .4rem;border-bottom:1px solid #c9ced1}
 .note{border-left:4px solid #14181a;padding:.4rem .7rem;background:#f1f3f4}.warn{border-left:4px solid #9a4d00;padding:.4rem .7rem;background:#fdf1e3}
-.small{font-size:.85rem;color:#444c50}p,li,td{overflow-wrap:anywhere}.note,tr{break-inside:avoid}@media print{body{max-width:none;padding:0;font-size:12px}}
+.small{font-size:.85rem;color:#444c50}p,li,td{overflow-wrap:anywhere}.note,tr{break-inside:avoid}@page{size:A4;margin:14mm}h2,h3{break-after:avoid}thead{display:table-header-group}@media print{body{max-width:none;padding:0;font-size:12px}h2{margin-top:1.2rem}}
 .line,.jauge{display:block}.jauge{margin:.2rem 0;font-size:.8rem}.crans{display:inline-flex;gap:2px;margin-right:.4rem;vertical-align:middle}
 .liste{list-style:none;padding:0}.liste li{break-inside:avoid}.crans i{width:12px;height:12px;box-sizing:border-box;border:1px solid #444c50;border-radius:2px}
 ${GRADES_LIGHT.map((color, i) => `.crans .g${i + 1}{border:6px solid ${color}}`).join("")}`;

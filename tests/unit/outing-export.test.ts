@@ -97,6 +97,12 @@ describe("fiche de préparation", () => {
     expect(text).toContain("Poids saisis par toi");
     expect(text).not.toMatch(/sac (est )?(complet|léger|prêt)|tu es prêt/i);
   });
+  it("se met en page pour l'impression : marges A4, titres jamais seuls en bas de page", () => {
+    const html = buildSheet(input);
+    expect(html).toContain("@page{size:A4;margin:14mm}");
+    expect(html).toContain("h2,h3{break-after:avoid}");
+    expect(html).toContain("thead{display:table-header-group}");
+  });
   it("n'ajoute aucune section quand le sac est vide", () => {
     expect(buildSheet(input)).not.toContain("Sac et poids");
   });
