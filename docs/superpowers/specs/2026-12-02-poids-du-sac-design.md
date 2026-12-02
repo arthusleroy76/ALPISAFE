@@ -1,6 +1,6 @@
 # Matériel possédé et poids du sac : conception
 
-**État : approuvée le 2/12 (« Oui, construis »).**
+**État : abandonnée le 2/12, jamais réalisée.** Une autre session avait déjà construit ce lot (`5aa46df`, voir `2026-12-02-sac-et-poids-design.md`) : sac séparé de la checklist, pesé et estimé jamais additionnés. Cette note est gardée pour mémoire ; mon code (poids sur les lignes de la checklist) est sauvegardé hors du dépôt et n'a pas été committé.
 
 ## Intention
 Cahier des charges §8 : « matériel possédé et poids total du sac », en distinguant « connu », « estimé » et « à vérifier ». Le poids vient de la personne, jamais d'AlpiSafe : aucun catalogue, aucun poids « typique ».
