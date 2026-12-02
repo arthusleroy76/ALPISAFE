@@ -70,11 +70,28 @@ test("jamais de verdict : ni « prêt », ni « sûr », ni « complet », et un
   await expect(page.getByText("AlpiSafe ne sait pas si tu as lu la météo", { exact: false })).toBeVisible();
 });
 
-test("la météo s'ouvre depuis l'étape Conditions", async ({ page }) => {
+test("la météo et le bulletin se demandent dans l'étape Conditions, et rien ne part sans un geste", async ({ page, network }) => {
   await openOuting(page);
   await goToStep(page, "Conditions");
-  await page.getByRole("button", { name: "Voir la météo et le bulletin" }).click();
-  await expect(page.getByRole("tab", { name: "Météo" })).toHaveAttribute("aria-selected", "true");
+  const asked = () => network.requests.filter((r) => r.url.includes("api.open-meteo.com") || r.url.includes("/api/avalanche"));
+  await expect(page.getByText("AlpiSafe ne sait pas si tu as lu la météo", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  await expect(page.getByText("ces coordonnées partent chez Open-Meteo", { exact: false })).toBeVisible();
+  await page.waitForTimeout(800);
+  expect(asked()).toEqual([]);
+  // Le repère du point est sur la carte tant qu'on est dans cette étape.
+  await expect(page.getByRole("img", { name: "Repère : Point météo" })).toBeVisible();
+  await page.getByRole("button", { name: "Demander la prévision" }).click();
+  await expect(page.getByRole("table", { name: /Prévision heure par heure/ })).toBeVisible();
+  // Le point choisi ici est aussi celui de l'onglet Météo.
+  await page.getByRole("tab", { name: "Météo" }).click();
+  await expect(page.getByTestId("weather-point")).toHaveText(/^\d+\.\d{4}, \d+\.\d{4}$/);
+});
+
+test("hors de l'étape Conditions, toucher la carte ne choisit aucun point météo", async ({ page }) => {
+  await openOuting(page);
+  await goToStep(page, "Itinéraire");
+  await expect(page.getByRole("img", { name: "Repère : Point météo" })).toHaveCount(0);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

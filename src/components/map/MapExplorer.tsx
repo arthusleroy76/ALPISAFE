@@ -244,9 +244,12 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
     openTab("trace");
     setSheet("half");
   };
+  // Le point météo se choisit dans l'onglet Météo, ou dans l'étape Conditions de « Préparer » : nulle part ailleurs.
+  const weatherShown = providers.weather.enabled && (tab === "meteo" || (tab === "sortie" && !!track && outing.step === "conditions"));
+  const weatherPanel = <WeatherPanel weather={weather} avalanche={avalanche} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />;
   const pick = ({ lng, lat }: { lng: number; lat: number }) => {
     if (drawing) setDraft((now) => now && addDraftPoint(now, { lat, lon: lng }));
-    else if (tab === "meteo") weather.choose({ lat, lng });
+    else if (weatherShown) weather.choose({ lat, lng });
   };
   const finishDrawing = () => {
     if (draft && draft.length > 1) loadGpx(draftToGpx(draft), DRAWN_FILE, false);
@@ -392,7 +395,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
           {tab === "sortie" && (
             <OutingPanel
               track={track} outing={outing} cursor={cursor} openError={openError} onCursor={setCursor} onImport={() => openTab("trace")}
-              onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={openSaved} onWeather={providers.weather.enabled ? () => openTab("meteo") : undefined}
+              onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={openSaved} conditions={providers.weather.enabled ? weatherPanel : undefined}
             />
           )}
           {tab === "couches" && (
@@ -405,7 +408,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
               }}
             />
           )}
-          {tab === "meteo" && <WeatherPanel weather={weather} avalanche={avalanche} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />}
+          {tab === "meteo" && weatherPanel}
           {tab === "lieux" && (
             <PlacesPanel
               search={places} onPick={showPlace}
@@ -421,7 +424,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
       <div ref={mapArea} className="map-area">
         {hydrated && (
           <MapCanvas
-            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} weatherPoint={tab === "meteo" ? weather.point : null}
+            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} weatherPoint={weatherShown ? weather.point : null}
             onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onSlopesError={() => setSlopesFailed(true)} onTrackPoint={onTrackPoint}
             drawing={drawing} onPick={pick}
           />

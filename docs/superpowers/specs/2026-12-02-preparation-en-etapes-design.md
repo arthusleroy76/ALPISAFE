@@ -62,3 +62,6 @@ Cadre en cinq étapes, barre d'étapes collée sous les onglets, pied « Précé
 
 ## Réalisé le 2/12 (lot 2)
 Participants en cartes (`PartySection`) : nom, « N sur 3 renseigné(s) » (un compte de saisie, jamais un verdict, `describeProgress`), puis DVA, pelle et sonde en trois gros boutons (`?` non renseigné, `✔` déclaré, `✖` non fait), 52 px de haut, choix marqué par la bordure, le gras et le symbole, pas par une couleur de feu vert. Les boutons sont de vrais boutons radio (clavier et lecteur d'écran inchangés). L'onglet « Sortie » devient « Préparer » (l'adresse garde `onglet=sortie`). Pas de pictos par étape : les pastilles numérotées suffisent ; à reprendre seulement si la personne le demande.
+
+## Réalisé le 2/12 (lot 3)
+L'étape Conditions montre le même panneau « Météo d'un point » et le bulletin d'avalanche que l'onglet Météo (un seul `WeatherPanel`, donné à `OutingPanel` par `MapExplorer`). Le point choisi est le même dans les deux endroits. Le repère du point et le choix en touchant la carte ne valent que dans l'onglet Météo ou dans l'étape Conditions (`weatherShown`). Rien ne part sans un geste : parcours dédié. Sans météo branchée, l'étape ne montre que le texte.

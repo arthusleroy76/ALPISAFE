@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { LoadedTrack } from "@/components/map/GpxPanel";
 import { addCheckpoint, roadbook } from "@/domain/outing/checkpoints";
 import { parseDays } from "@/domain/outing/details";
@@ -47,7 +47,7 @@ function toSave(track: LoadedTrack, outing: Outing): SavedOuting {
   };
 }
 
-export function OutingPanel({ track, outing, cursor, openError, onCursor, onImport, onVariant, onSwap, onOpen, onWeather }: {
+export function OutingPanel({ track, outing, cursor, openError, onCursor, onImport, onVariant, onSwap, onOpen, conditions }: {
   track: LoadedTrack | null;
   outing: Outing;
   cursor: number | null;
@@ -57,8 +57,8 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
   onVariant: (file: File) => void;
   onSwap: () => void;
   onOpen: (saved: SavedOuting) => void;
-  /** Ouvre l'onglet météo ; absent quand la météo n'est pas branchée. */
-  onWeather?: () => void;
+  /** La météo et le bulletin, montrés dans l'étape Conditions ; absents quand la météo n'est pas branchée. */
+  conditions?: ReactNode;
 }) {
   const { step } = outing;
   const goTo = (next: StepId) => outing.update({ step: next });
@@ -122,7 +122,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
         <section aria-labelledby="conditions-title" className="stack">
           <h2 id="conditions-title">Conditions</h2>
           <p>{fr.steps.conditions}</p>
-          {onWeather && <button type="button" className="button" onClick={onWeather}>{fr.steps.conditionsButton}</button>}
+          {conditions}
         </section>
       )}
       {step === "itineraire" && (

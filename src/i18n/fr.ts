@@ -61,7 +61,6 @@ export const fr = {
     gapsNote: "Une étape sans manque ne dit rien du danger de ta sortie : AlpiSafe ne le connaît pas.",
     nothingToAsk: "Rien à renseigner ici. Cela ne dit rien du danger de ta sortie.",
     conditions: "AlpiSafe ne sait pas si tu as lu la météo et le bulletin d’avalanche : consulte-les à la source, le jour du départ et la veille.",
-    conditionsButton: "Voir la météo et le bulletin",
     previous: (label: string) => `← ${label}`,
     next: (label: string) => `Suivant : ${label} →`,
   },
