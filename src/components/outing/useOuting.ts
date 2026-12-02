@@ -32,13 +32,15 @@ export type OutingState = {
   pack: Line[];
   /** Refuges notés depuis la recherche, avec leurs faits copiés ce jour-là. */
   huts: KeptHut[];
+  /** Identifiants des points de passage où la personne dort : une étape se termine à chacun. */
+  nights: string[];
   /** L'étape de « Préparer » ouverte : elle reste la même quand on change d'onglet. */
   step: StepId;
 };
 
 const EMPTY: OutingState = {
   title: "", savedId: null, timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
-  details: EMPTY_DETAILS, checklist: [], pack: [], huts: [], step: "objectif",
+  details: EMPTY_DETAILS, checklist: [], pack: [], huts: [], nights: [], step: "objectif",
 };
 
 /** Tout ce que la personne prépare autour de la trace affichée. */

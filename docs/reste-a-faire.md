@@ -11,7 +11,7 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 
 ## 1. Finir le sprint 2 (carte et préparation)
 1. **Fait (30/11)** : recherche de lieux, IGN et Photon. Reste avant ouverture publique : décider d'une instance Photon à soi.
-2. **Fait (30/11)** : activité, date, participants, nombre de jours. Reste : étapes par jour.
+2. **Fait (30/11)** : activité, date, participants, nombre de jours. **Fait (2/12) : étapes par jour** (nuits choisies parmi les points de passage, journées calculées, dans la fiche). Reste : heure de départ de chaque jour.
 3. **Fait (30/11)** : export GPX et fiche en fichier.
 4. **Fait (30/11)** : tracé à la main. Reste : altitudes tirées du modèle de terrain (étiquetées) pour retrouver profil et horaire.
 5. **Fait (30/11)** : échange du plan principal et de la variante.

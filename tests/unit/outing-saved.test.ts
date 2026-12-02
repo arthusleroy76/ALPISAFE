@@ -19,12 +19,20 @@ const outing: SavedOuting = {
   details: { date: "2026-12-05", days: "2", participants: ["Sam"], checks: { Sam: { dva: "declare", sonde: "non-fait" } } },
   checklist: [{ label: "Frontale", done: true }, { label: "Eau", done: false }],
   pack: [{ name: "Corde", weight: { grams: 3100, basis: "pese" }, count: 1 }, { name: "Gants", weight: null, count: 2 }],
+  nights: ["ajout-1"],
   huts: [{ id: 7, name: "Refuge <fictif>", kind: "refuge gardé", altitude: 2450, places: 40, state: null, link: "https://www.refuges.info/point/7/", keptOn: "2026-12-01" }],
 };
 
 describe("sortie enregistrée", () => {
   it("se relit à l'identique après un aller-retour", () => {
     expect(readSavedOuting(JSON.parse(JSON.stringify(outing)))).toEqual(outing);
+  });
+
+  it("ouvre une sortie enregistrée avant l'ajout des nuits, et écarte celles dont le point n'existe plus", () => {
+    const { nights, ...older } = outing;
+    expect(nights).toEqual(["ajout-1"]);
+    expect(readSavedOuting(older)?.nights).toEqual([]);
+    expect(readSavedOuting({ ...outing, nights: ["ajout-1", "disparu"] })?.nights).toEqual(["ajout-1"]);
   });
 
   it("ouvre une sortie enregistrée avant l'ajout des refuges notés, et écarte ceux qui sont abîmés", () => {

@@ -17,6 +17,14 @@ const fromFile = checkpointsFromFile(samples, climb.waypoints).checkpoints;
 const added = { id: "ajout-1", index: 3, name: "Lac <fictif> & \"vue\"", origin: "ajout" as const };
 
 describe("export GPX", () => {
+  it("sur plusieurs jours, ajoute les étapes par jour avec leurs durées, sans rien dire du repos", () => {
+    const html = buildSheet({ ...input, details: { ...input.details, days: "2" }, nights: [fromFile[0].id] });
+    expect(html).toContain("<h2>Étapes par jour</h2>");
+    expect(html).toContain("Col fictif");
+    expect(html).toContain("Durée estimée");
+    expect(buildSheet({ ...input, details: { ...input.details, days: "2" } })).toContain("sont calculées");
+    expect(buildSheet(input)).not.toContain("Étapes par jour");
+  });
   it("reprend les refuges notés avec le jour de la copie, sans lien, avec l'attribution, et sans dire « ouvert »", () => {
     const html = buildSheet({ ...input, huts: [{ id: 7, name: "Refuge <fictif>", kind: "refuge gardé", altitude: 2450, places: 40, state: null, link: "https://www.refuges.info/point/7/", keptOn: "2026-12-01" }] });
     expect(html).toContain("<h2>Refuges et abris notés</h2>");
@@ -75,6 +83,7 @@ const input: SheetInput = {
   checklist: [],
   pack: [],
   huts: [],
+  nights: [],
 };
 /** Le texte tel qu'il se lit, sans les balises. */
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");

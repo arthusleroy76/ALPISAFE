@@ -23,7 +23,9 @@ import { StepBar } from "./StepBar";
 import { TurnaroundSection } from "./TurnaroundSection";
 import type { Outing } from "./useOuting";
 import { removeHut } from "@/domain/outing/huts";
+import { toggleNight } from "@/domain/outing/stages";
 import { HutsSection } from "./HutsSection";
+import { StagesSection } from "./StagesSection";
 import { VariantSection } from "./VariantSection";
 
 /** `randomUUID` n'existe que sur une page sécurisée (https ou localhost). */
@@ -47,6 +49,7 @@ function toSave(track: LoadedTrack, outing: Outing): SavedOuting {
     checklist: outing.checklist,
     pack: outing.pack,
     huts: outing.huts,
+    nights: outing.nights,
   };
 }
 
@@ -93,7 +96,8 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
   const rows = roadbook(track.gpx.segments, checkpoints, result.status === "ok" ? result.schedule : null);
   const { rating } = outing;
   // Sur plusieurs jours, on ignore où la personne s'arrête : aucune heure de passage, seulement des durées cumulées.
-  const severalDays = parseDays(outing.details.days) !== 1;
+  const days = parseDays(outing.details.days) ?? 1;
+  const severalDays = days !== 1;
   const clockStart = severalDays ? "" : timing.start;
   const gaps = stepGaps(outing);
   const here = gaps[step];
@@ -137,9 +141,15 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
           <CheckpointsSection
             samples={track.samples} rows={rows} tooFar={outing.tooFar} start={clockStart} cursor={cursor} onCursor={onCursor}
             onAdd={(index, name) => outing.update((now) => ({ checkpoints: addCheckpoint(now.checkpoints, track.samples, index, name) }))}
-            onRemove={(id) => outing.update((now) => ({ checkpoints: now.checkpoints.filter((c) => c.id !== id) }))}
+            onRemove={(id) => outing.update((now) => ({ checkpoints: now.checkpoints.filter((c) => c.id !== id), nights: now.nights.filter((night) => night !== id) }))}
           />
           <HutsSection huts={outing.huts} onRemove={(id) => outing.update((now) => ({ huts: removeHut(now.huts, id) }))} />
+          {days > 1 && (
+            <StagesSection
+              rows={rows} days={days} nights={outing.nights}
+              onToggle={(id) => outing.update((now) => ({ nights: toggleNight(now.nights, id, days) }))}
+            />
+          )}
           <TurnaroundSection rows={rows} start={clockStart} planB={outing.planB} onChange={(planB) => outing.update({ planB })} />
           <VariantSection
             main={{ gpx: track.gpx, rating, checkpoints, turn: outing.planB }} variant={outing.variant} error={outing.variantError}

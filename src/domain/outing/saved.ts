@@ -2,6 +2,7 @@ import { CHECKPOINT_NAME_MAX, type Checkpoint } from "./checkpoints";
 import { readItems, type Item } from "./checklist";
 import { readDetails, type Details } from "./details";
 import { readHuts, type KeptHut } from "./huts";
+import { readNights } from "./stages";
 import { readLines, type Line } from "./pack";
 import { ACTIVITIES, EMPTY_RATING, GRADE_MAX, scaleOf, SOURCE_MAX, YEAR_MAX, type ActivityId, type Rating, type TrackRating } from "./rating";
 import { DEFAULT_TIMING, type Timing } from "./schedule";
@@ -30,6 +31,8 @@ export type SavedOuting = {
   pack: Line[];
   /** Absents des sorties enregistrées avant leur ajout. */
   huts: KeptHut[];
+  /** Absentes des sorties enregistrées avant leur ajout. */
+  nights: string[];
 };
 
 type Node = Record<string, unknown>;
@@ -87,6 +90,7 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
   const main = node(data.main);
   if (data.version !== SAVED_VERSION || !isText(data.id) || !data.id || !isText(data.savedAt) || !isText(main.fileName) || !isText(main.text)) return null;
   const rating = readRating(data.rating);
+  const checkpoints = readCheckpoints(data.checkpoints);
   const planB = data.planB && typeof data.planB === "object" ? node(data.planB) : null;
   return {
     version: SAVED_VERSION,
@@ -96,7 +100,7 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     main: { fileName: main.fileName, text: main.text, demo: main.demo === true },
     variant: readVariant(data.variant, rating.activity),
     timing: readTiming(data.timing),
-    checkpoints: readCheckpoints(data.checkpoints),
+    checkpoints,
     tooFar: readCount(data.tooFar),
     planB: planB ? { checkpoint: text(planB.checkpoint, 40), limit: text(planB.limit, 5), note: text(planB.note, PLAN_B_NOTE_MAX) } : EMPTY_PLAN_B,
     rating,
@@ -105,5 +109,6 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     checklist: readItems(data.checklist),
     pack: readLines(data.pack),
     huts: readHuts(data.huts),
+    nights: readNights(data.nights, checkpoints),
   };
 }

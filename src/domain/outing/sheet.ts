@@ -14,6 +14,7 @@ import { escapeMarkup as esc } from "./markup";
 import { ACTIVITIES, describeRating, type Rating } from "./rating";
 import { shadeOf, type Gauge } from "./scales";
 import { describeHut, type KeptHut } from "./huts";
+import { buildStages } from "./stages";
 import { DEFAULT_PACE, estimate, formatDuration, passageTime, type Timing } from "./schedule";
 import { checkTurnaround, type PlanB } from "./turnaround";
 
@@ -34,6 +35,7 @@ export type SheetInput = {
   checklist: Item[];
   pack: Line[];
   huts: KeptHut[];
+  nights: string[];
 };
 
 const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 system-ui,sans-serif;color:#14181a;background:#fff}
@@ -202,6 +204,21 @@ export function buildSheet(input: SheetInput): string {
         p(fr.pack.unknown, "note"),
       )
     : "";
+  const days = parseDays(details.days) ?? 1;
+  const stages =
+    days > 1 && rows.length > 1
+      ? buildStages(rows, input.nights)
+      : [];
+  const stagesSection = stages.length
+    ? section(
+        fr.stages.title,
+        `<table><thead><tr><th scope="col">Jour</th><th scope="col">De</th><th scope="col">À</th><th scope="col">Distance</th><th scope="col">Montée</th><th scope="col">Descente</th><th scope="col">Durée estimée</th></tr></thead><tbody>${stages
+          .map((s) => `<tr><td>${s.day}</td><td>${esc(s.from)}</td><td>${esc(s.to)}</td><td>${formatDistance(s.distanceM)}</td><td>${climb(s.ascentM)}</td><td>${climb(s.descentM)}</td><td>${s.minutes === null ? "non estimée" : formatDuration(s.minutes)}</td></tr>`)
+          .join("")}</tbody></table>`,
+        stages.length !== days ? p(fr.stages.mismatch(stages.length, days), "warn") : "",
+        p(fr.stages.note, "note"),
+      )
+    : "";
   const huts = input.huts.length
     ? section(
         fr.refuges.keptTitle,
@@ -250,6 +267,7 @@ export function buildSheet(input: SheetInput): string {
           ].join("")
         : "",
     ),
+    stagesSection,
     huts,
     declared,
     checklist,

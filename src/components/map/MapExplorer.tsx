@@ -225,7 +225,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
       const variant = saved.variant ? { ...saved.variant, gpx: parseGpx(saved.variant.text) } : null;
       showTrack(next, "sortie", () =>
         outing.restore({
-          title: saved.title, savedId: saved.id, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, huts: saved.huts, variant,
+          title: saved.title, savedId: saved.id, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, huts: saved.huts, nights: saved.nights, variant,
           checkpoints: saved.checkpoints.filter((c) => c.index < next.samples.length),
         }),
       );

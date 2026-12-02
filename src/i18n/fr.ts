@@ -162,6 +162,16 @@ export const fr = {
     unopenable: "Cette sortie enregistrée ne peut plus être ouverte : son fichier est illisible.",
     where: "Rien n’est gardé sans ce bouton. La sortie, trace comprise, reste dans ce navigateur : ni compte ni envoi. Un nettoyage du navigateur peut l’effacer, garde aussi ton fichier GPX.",
   },
+  stages: {
+    title: "Étapes par jour",
+    intro: "Choisis où tu dors : AlpiSafe coupe la trace à ces points de passage et calcule chaque journée d’après tes vitesses. Ajoute d’abord les points de passage dans « Points de passage ».",
+    nightsLegend: (max: number) => `Nuits (${max} au plus, une par fin de journée)`,
+    noPoints: "Aucun point de passage où dormir : ajoute-en d’abord.",
+    full: (max: number) => `${max} nuits choisies : décoches-en une pour en choisir une autre.`,
+    caption: "Une journée après l’autre, d’après tes vitesses",
+    mismatch: (stages: number, days: number) => `Tu as noté ${days} jours et choisi ${stages - 1} nuit${stages - 1 > 1 ? "s" : ""} : ${stages} étape${stages > 1 ? "s" : ""} sont calculées.`,
+    note: "Chaque journée est comptée à part, pauses comprises au prorata de la marche. Ni le repos, ni le retard d’une journée sur la suivante, ni la neige, ni l’altitude ne sont comptés : garde de la marge.",
+  },
   refuges: {
     title: "Refuges et cabanes",
     sent: "Refuges gardés, gîtes d’étape, cabanes et abris de refuges.info, un service collaboratif surtout fourni dans les Alpes françaises. Quand tu lances la recherche, un rectangle autour de la zone part chez refuges.info, jamais ta trace ; ouvrir une fiche lui envoie son numéro.",

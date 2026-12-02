@@ -108,6 +108,32 @@ test("la prévision se lit aux heures de passage : sans date elle le dit, avec d
   await expect(passage).not.toContainText(/\bprêt|sûre?\b|complet|\bOK\b|tout est bon|feu vert/i);
 });
 
+test("sur plusieurs jours, on choisit où dormir et la trace se coupe en journées, jusque dans la fiche", async ({ page }) => {
+  await openOuting(page);
+  await goToStep(page, "Itinéraire");
+  await expect(page.getByRole("region", { name: "Étapes par jour" })).toHaveCount(0);
+  await goToStep(page, "Objectif");
+  await page.getByLabel("Nombre de jours").fill("2");
+  await goToStep(page, "Itinéraire");
+  const stages = page.getByRole("region", { name: "Étapes par jour" });
+  const table = stages.getByRole("table", { name: /Une journée après l’autre/ });
+  await expect(table.getByRole("row")).toHaveCount(2); // en-tête + une étape : aucune nuit choisie
+  await expect(stages).toContainText("Tu as noté 2 jours et choisi 0 nuit : 1 étape sont calculées");
+  await stages.getByRole("checkbox", { name: /Col fictif/ }).check();
+  await expect(table.getByRole("row")).toHaveCount(3);
+  await expect(table.getByRole("row").nth(1)).toContainText("Départ → Col fictif");
+  await expect(table.getByRole("row").nth(2)).toContainText("Col fictif → Arrivée");
+  await expect(stages).not.toContainText("Tu as noté");
+  await expect(stages).not.toContainText(/\bprêt|sûre?\b|complet|\bOK\b|tout est bon|feu vert/i);
+  await goToStep(page, "Fiche");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger la fiche" }).click()]);
+  const chunks: Buffer[] = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
+  const html = Buffer.concat(chunks).toString("utf8");
+  expect(html).toContain("<h2>Étapes par jour</h2>");
+  expect(html).toContain("Col fictif");
+});
+
 test("hors de l'étape Conditions, toucher la carte ne choisit aucun point météo", async ({ page }) => {
   await openOuting(page);
   await goToStep(page, "Itinéraire");
