@@ -27,7 +27,7 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 4 : suivi GPS solo puis groupe, révocation, liens Garmin (§9, comptes nécessaires) · 5 : marketplace sans paiement (§10, `feat/marketplace` ; comptes, base de données, hébergement, politiques et modération à décider avant) · 6 : climat (§7) · 7 : SEO éditorial, netlinking, bêta · 8+ : §11.
 
 ## Documents jamais écrits (à créer au fil des lots, jamais vides)
-**Brouillons écrits le 4/12** : `safety-policy.md`, `responsibility.md`, `analytics-plan.md`, `launch-plan.md` (à faire relire). **Restent à écrire** : `seo-netlinking.md`, `business-model.md` (décisions de monétisation à demander), `moderation-policy.md`, brouillons de confidentialité et conditions, `content-plan.md` (§13 à §17).
+**Brouillons écrits le 4/12** : `safety-policy.md`, `responsibility.md`, `analytics-plan.md`, `launch-plan.md` (à faire relire). **Aussi écrit le 4/12** : `business-model.md` (marketplace à commission, hypothèses) et la section Supabase de `sources-et-licences.md`. **Restent à écrire** : `seo-netlinking.md`, `moderation-policy.md`, brouillons de confidentialité et conditions, `content-plan.md` (§13 à §17).
 
 ## Aussi en attente
 Étude des produits de référence (§2). Validation : palette, polices, icônes, logo, photos, animations (§3, 1 à 3 questions par jalon). Pages massifs, À propos, contact, mentions (§12). Performance mobile mesurée. Essais sur de vrais appareils (§19). Dettes : voir `reprise.md`.
