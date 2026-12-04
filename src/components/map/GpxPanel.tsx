@@ -24,9 +24,16 @@ type Props = {
   onDraw: () => void;
   /** Présent quand la trace affichée a été dessinée ici et peut être reprise. */
   onResume?: () => void;
+  /** Présent quand un tracé fait ici peut recevoir les altitudes du relief. */
+  onElevate?: () => void;
+  elevating?: boolean;
+  /** Message d'échec de la lecture du relief. */
+  elevateError?: string | null;
+  /** Les altitudes viennent du modèle de relief, pas du fichier. */
+  elevated?: boolean;
 };
 
-export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo, onRecenter, onPrepare, onRemove, onDraw, onResume }: Props) {
+export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo, onRecenter, onPrepare, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated }: Props) {
   const picker = (label: string, primary: boolean) => (
     <label className={primary ? "button button-primary" : "button"}>
       <Icon name="upload" />
@@ -63,13 +70,20 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
             <h2 className="track-name">{track.gpx.name}</h2>
             <p className="hint">{track.fileName}</p>
           </header>
-          {track.demo ? <p className="notice notice-warn">{fr.demoNotice}</p> : <p role="status" className="notice">{onResume ? fr.draw.done : fr.imported}</p>}
+          {track.demo ? <p className="notice notice-warn">{fr.demoNotice}</p> : <p role="status" className="notice">{elevated ? fr.draw.elevated : onResume ? fr.draw.done : fr.imported}</p>}
           {onResume && <button type="button" className="button" onClick={onResume}>Reprendre ce tracé</button>}
+          {onElevate && (
+            <>
+              {elevateError && <p role="alert" className="notice notice-warn">{elevateError}</p>}
+              <button type="button" className="button" onClick={onElevate} disabled={elevating}>{elevating ? fr.draw.elevating : fr.draw.elevate}</button>
+              <p className="hint">{fr.draw.elevateHint}</p>
+            </>
+          )}
           <dl className="stats">
             <div><dt>Distance <small>calculée</small></dt><dd data-testid="stat-distance">{formatDistance(track.stats.distanceM)}</dd></div>
             <div><dt>Montée <small>calculée</small></dt><dd data-testid="stat-ascent">{track.stats.ascentM === null ? "Inconnue" : `+ ${formatElevation(track.stats.ascentM)}`}</dd></div>
             <div><dt>Descente <small>calculée</small></dt><dd data-testid="stat-descent">{track.stats.descentM === null ? "Inconnue" : `− ${formatElevation(track.stats.descentM)}`}</dd></div>
-            <div><dt>Altitudes <small>du fichier</small></dt><dd>{track.stats.minEleM === null ? "Absentes" : `${formatElevation(track.stats.minEleM)} à ${formatElevation(track.stats.maxEleM)}`}</dd></div>
+            <div><dt>Altitudes <small>{elevated ? "du relief" : "du fichier"}</small></dt><dd>{track.stats.minEleM === null ? "Absentes" : `${formatElevation(track.stats.minEleM)} à ${formatElevation(track.stats.maxEleM)}`}</dd></div>
           </dl>
           <p className="hint">
             {track.stats.pointCount.toLocaleString("fr-FR")} points, {track.stats.segmentCount} segment{track.stats.segmentCount > 1 ? "s" : ""}. Dénivelé compté à partir de {track.stats.ascentThresholdM} m de variation.

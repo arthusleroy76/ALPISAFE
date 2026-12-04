@@ -18,7 +18,7 @@ import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type V
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
 import { keepHut } from "@/domain/outing/huts";
 import { passageOf } from "@/domain/outing/passage-input";
-import { addDraftPoint, draftFromGpx, draftToGpx, DRAWN_FILE, type DraftPoint } from "@/domain/outing/draw";
+import { addDraftPoint, draftFromGpx, draftToGpx, DRAWN_FILE, ELEVATED_NAME, type DraftPoint } from "@/domain/outing/draw";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { swapRatings } from "@/domain/outing/rating";
 import { swapPlans } from "@/domain/outing/swap";
@@ -29,6 +29,7 @@ import { computeStats, trackBounds } from "@/domain/track/stats";
 import { fr } from "@/i18n/fr";
 import { useStoredValue } from "@/lib/browser-store";
 import { parsePreferences } from "@/lib/preferences";
+import { elevateFromRelief } from "@/lib/terrain-sampler";
 import { providers } from "@/providers";
 import { useEffectiveTheme } from "@/components/ThemeToggle";
 import { DrawPanel } from "./DrawPanel";
@@ -259,6 +260,17 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
     if (draft && draft.length > 1) loadGpx(draftToGpx(draft), DRAWN_FILE, false);
   };
   const resumable = track?.fileName === DRAWN_FILE ? draftFromGpx(track.gpx) : null;
+  const [elevating, setElevating] = useState(false);
+  const [elevateError, setElevateError] = useState<string | null>(null);
+  const addElevations = async () => {
+    if (!resumable) return;
+    setElevating(true);
+    setElevateError(null);
+    const result = await elevateFromRelief(resumable, providers.terrain);
+    setElevating(false);
+    if (result.status === "ok") loadGpx(draftToGpx(resumable, result.elevated), DRAWN_FILE, false);
+    else setElevateError(result.status === "incomplete" ? fr.draw.incomplete(result.missing) : result.status === "too-wide" ? fr.draw.tooWide : fr.draw.reliefOff);
+  };
   const showPlace = (place: Place) => {
     places.mark(place);
     flyFromPanel([place.lng, place.lat], place.zoom);
@@ -404,7 +416,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
           )}
           {tab === "trace" && !draft && (
             <GpxPanel
-              onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => openTab("sortie")}
+              onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => openTab("sortie")}
               onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); outing.clear(); }} />
           )}
           {tab === "sortie" && (

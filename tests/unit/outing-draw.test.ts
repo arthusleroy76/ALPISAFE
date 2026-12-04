@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseGpx } from "@/domain/gpx/parse";
-import { addDraftPoint, DRAFT_MAX, draftDistanceM, draftFromGpx, draftToGpx, nameDraftPoint, removeDraftPoint, type DraftPoint } from "@/domain/outing/draw";
+import { addDraftPoint, DRAFT_MAX, draftDistanceM, draftFromGpx, draftToGpx, ELEVATED_NAME, elevateDraft, nameDraftPoint, removeDraftPoint, type DraftPoint } from "@/domain/outing/draw";
 import { draftData } from "@/map/gpx-data";
 
 const two: DraftPoint[] = [{ lat: 45, lon: 6, name: "" }, { lat: 45.009, lon: 6, name: "Col <fictif>" }];
@@ -55,3 +55,29 @@ describe("tracé à la main", () => {
     expect(features[2].properties).toEqual({ label: "2" });
   });
 });
+
+describe("altitudes du relief sur un tracé à la main", () => {
+  it("lit une altitude à chaque point posé et tous les cent mètres entre eux, arrondie au mètre", () => {
+    const result = elevateDraft(two, () => 1500.4);
+    expect(result.missing).toBe(0);
+    expect(result.points.length).toBe(12);
+    expect(result.points.every((p) => p.ele === 1500 && p.time === null)).toBe(true);
+    expect(result.waypoints).toEqual([{ lat: 45.009, lon: 6, ele: 1500, name: "Col <fictif>" }]);
+  });
+  it("compte les altitudes introuvables et ne complète rien", () => {
+    const result = elevateDraft(two, (p) => (p.lat > 45.004 ? null : 1200));
+    expect(result.missing).toBeGreaterThan(0);
+    expect(result.points.some((p) => p.ele === null)).toBe(true);
+  });
+  it("écrit un GPX avec ses altitudes et son nom, qu'on ne peut plus reprendre à la main", () => {
+    const gpx = parseGpx(draftToGpx(two, elevateDraft(two, () => 1500)));
+    expect(gpx.segments[0].name).toBe(ELEVATED_NAME);
+    expect(gpx.segments[0].points.every((p) => p.ele === 1500)).toBe(true);
+    expect(gpx.waypoints[0].ele).toBe(1500);
+    expect(draftFromGpx(gpx)).toBeNull();
+  });
+  it("garde le tracé sans altitude tel qu'il était, repris point par point", () => {
+    expect(draftFromGpx(parseGpx(draftToGpx(two)))).toEqual(two);
+  });
+});
+

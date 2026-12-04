@@ -272,6 +272,13 @@ export const fr = {
     full: (max: number) => `${max} points au plus : termine ce tracé.`,
     replaces: "En terminant, ce tracé remplacera la trace affichée et ce que tu n’as pas enregistré de sa préparation.",
     done: "Ton tracé est sur la carte, en lignes droites entre tes points : ce n’est pas un chemin vérifié. Sans altitude, pas de profil ni d’horaire.",
+    elevate: "Ajouter les altitudes du relief",
+    elevateHint: "Lit l’altitude du modèle de relief (Mapterhorn) à chaque point et tous les 100 m entre eux. Seules des coordonnées de tuiles de relief partent chez Mapterhorn, jamais ton tracé. Les repères de ta préparation sont recalculés : ajoute les altitudes avant de préparer.",
+    elevating: "Lecture du relief…",
+    elevated: "Altitudes du modèle de relief ajoutées, tous les 100 m sur tes lignes droites : ce ne sont pas des mesures GPS, et le vrai chemin peut monter et descendre entre deux points. Montée, descente et horaire sont donc des minima approximatifs.",
+    incomplete: (missing: number) => `Altitude introuvable pour ${missing} point${missing > 1 ? "s" : ""} : rien n’est complété et le tracé reste tel quel. Réessaie, ou garde-le sans altitude.`,
+    tooWide: "Ce tracé couvre trop de tuiles de relief (plus de 24) : raccourcis-le, ou garde-le sans altitude.",
+    reliefOff: "Le relief n’est pas disponible sur cette installation : le tracé reste sans altitude.",
   },
   gpxErrors: {
     "too-large": "Ce fichier dépasse 10 Mo. Exporte une trace allégée, puis réessaie.",
