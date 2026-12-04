@@ -1,0 +1,31 @@
+# Confidentialité : brouillon du 5/12/2026
+
+**Statut : brouillon d'ingénierie, à faire relire par un juriste avant l'ouverture publique. Ce n'est pas la politique publiée.** Il décrit ce que fait le site **aujourd'hui**, tel que vérifié dans le code ; la mise à jour s'impose à chaque nouvelle fonction.
+
+## Qui traite quoi
+Éditeur : à renseigner (nom, adresse, contact : **non écrits, à compléter par la personne**). Hébergeur : Vercel (offre Hobby, voir `deploiement.md`).
+
+## Données et finalités, aujourd'hui
+| Donnée | Où elle reste | Envoyée à | Pourquoi |
+|---|---|---|---|
+| Trace GPX importée | ton navigateur, en mémoire ; sur ton appareil seulement si tu enregistres la sortie | **personne** (aucun serveur d'AlpiSafe) | lire profil, horaire, fiche |
+| Sorties, modèles de checklist, matériel, préférences d'affichage | stockage de ton navigateur (`localStorage`, IndexedDB), seulement sur ton geste | personne | te les rendre à la prochaine visite |
+| Images de carte (fond, relief, pentes) | — | fournisseurs de tuiles (OpenFreeMap, Mapterhorn, IGN Géoplateforme) : zone affichée, adresse IP et informations techniques habituelles | afficher la carte |
+| Recherche de lieux | — | IGN ou Photon (komoot), seulement au lancement de la recherche : texte tapé | trouver un lieu |
+| Prévision météo | — | Open-Meteo (Suisse), à la demande : coordonnées arrondies à ~10 m ; leurs journaux peuvent les garder (90 jours selon leurs conditions lues le 30/11/2026) | prévision d'un point |
+| Bulletin d'avalanche | — | **ton navigateur demande à AlpiSafe**, qui lit le SLF au plus toutes les dix minutes ; le point n'est pas envoyé | bulletin de la zone |
+| Refuges | — | refuges.info, à la demande : un rectangle autour de la zone ; ouvrir une fiche envoie son numéro | hébergements trouvés |
+| Webcams (si activées) | — | AlpiSafe puis Windy : un rectangle autour du centre de la carte, jamais ta trace | images de webcams |
+| Journaux techniques de l'hébergeur | Vercel | — | exploitation, sécurité (durée à vérifier chez Vercel) |
+
+## Ce qui n'existe pas
+Aucun compte, aucun cookie de suivi, aucune mesure d'audience (`analytics-plan.md`), aucune publicité, aucune vente de données.
+
+## Tes droits
+Ce que tu as enregistré est sur ton appareil : tu le supprimes toi-même (boutons de suppression, ou vider les données du site). Pour les journaux d'hébergement : contact à indiquer.
+
+## Ce qui changera avec les comptes (marketplace, suivi GPS)
+Base de données Supabase en région UE (décision du 4/12/2026) : données de compte, annonces, photos, messages, positions partagées. Il faudra : contrat de traitement signé (DPA, à demander à Supabase), durées de conservation écrites, base légale pour chaque finalité, information claire au moment de la collecte, suppression sur demande, consentement explicite pour tout partage de position. Voir `moderation-policy.md` et `sources-et-licences.md`.
+
+## À faire avant l'ouverture publique
+1. Identifier l'éditeur et le contact. 2. Vérifier la durée de conservation des journaux Vercel. 3. Relecture juridique. 4. Page publique `/fr/confidentialite` (non créée) et lien dans le pied de page. 5. Confirmer si une bannière de consentement est nécessaire (aucun témoin de suivi aujourd'hui).
