@@ -1,17 +1,19 @@
 "use client";
 
 import type { RoadbookRow } from "@/domain/outing/checkpoints";
-import { buildStages } from "@/domain/outing/stages";
+import { buildStages, stageClock } from "@/domain/outing/stages";
 import { formatDuration } from "@/domain/outing/schedule";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
 
 /** Où dormir, quand la sortie dure plusieurs jours : la trace est coupée à ces points et chaque journée est calculée. */
-export function StagesSection({ rows, days, nights, onToggle }: {
+export function StagesSection({ rows, days, nights, starts, onToggle, onStart }: {
   rows: RoadbookRow[];
   days: number;
   nights: string[];
+  starts: string[];
   onToggle: (id: string) => void;
+  onStart: (dayIndex: number, value: string) => void;
 }) {
   const max = days - 1;
   const choices = rows.slice(1, -1);
@@ -58,6 +60,22 @@ export function StagesSection({ rows, days, nights, onToggle }: {
           ))}
         </tbody>
       </table>
+      <ul className="day-starts" aria-label="Heure de départ de chaque jour">
+        {stages.map((stage) => {
+          const start = starts[stage.day - 1] ?? "";
+          const clock = stageClock(stage, start);
+          const arrival = clock.arrival === null ? (clock.start === null ? "départ non noté" : "non estimée") : `${clock.arrival}${clock.nextDay ? " (après minuit)" : ""}`;
+          return (
+            <li key={stage.day}>
+              <label className="field">
+                <span>Jour {stage.day}, départ</span>
+                <input type="time" className="stage-start" value={start} aria-label={`Heure de départ du jour ${stage.day}`} onChange={(event) => onStart(stage.day - 1, event.target.value)} />
+              </label>
+              <p><span className="hint">Arrivée estimée</span> <strong>{arrival}</strong></p>
+            </li>
+          );
+        })}
+      </ul>
       {stages.length !== days && <p className="notice notice-warn">{fr.stages.mismatch(stages.length, days)}</p>}
       <p className="hint">{fr.stages.note}</p>
     </section>

@@ -23,7 +23,7 @@ import { StepBar } from "./StepBar";
 import { TurnaroundSection } from "./TurnaroundSection";
 import type { Outing } from "./useOuting";
 import { removeHut } from "@/domain/outing/huts";
-import { toggleNight } from "@/domain/outing/stages";
+import { setStart, toggleNight } from "@/domain/outing/stages";
 import { HutsSection } from "./HutsSection";
 import { StagesSection } from "./StagesSection";
 import { VariantSection } from "./VariantSection";
@@ -50,6 +50,7 @@ function toSave(track: LoadedTrack, outing: Outing): SavedOuting {
     pack: outing.pack,
     huts: outing.huts,
     nights: outing.nights,
+    dayStarts: outing.dayStarts,
   };
 }
 
@@ -146,7 +147,8 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
           <HutsSection huts={outing.huts} onRemove={(id) => outing.update((now) => ({ huts: removeHut(now.huts, id) }))} />
           {days > 1 && (
             <StagesSection
-              rows={rows} days={days} nights={outing.nights}
+              rows={rows} days={days} nights={outing.nights} starts={outing.dayStarts}
+              onStart={(dayIndex, value) => outing.update((now) => ({ dayStarts: setStart(now.dayStarts, dayIndex, value) }))}
               onToggle={(id) => outing.update((now) => ({ nights: toggleNight(now.nights, id, days) }))}
             />
           )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Checkpoint, RoadbookRow } from "@/domain/outing/checkpoints";
-import { buildStages, readNights, toggleNight } from "@/domain/outing/stages";
+import { buildStages, readNights, readStarts, setStart, stageClock, toggleNight } from "@/domain/outing/stages";
 
 const row = (key: string, name: string, index: number, distanceM: number, ascentM: number | null, descentM: number | null, minutes: number | null): RoadbookRow => ({
   key, name, index, distanceM, ascentM, descentM, minutes, checkpoints: [], ele: null, leg: null,
@@ -41,3 +41,31 @@ describe("étapes par jour", () => {
     expect(readNights("nope", checkpoints)).toEqual([]);
   });
 });
+
+describe("heure de départ de chaque jour", () => {
+  const stage = (minutes: number | null) => ({ day: 1, from: "A", to: "B", distanceM: 1000, ascentM: 0, descentM: 0, minutes });
+  it("calcule l'arrivée depuis le départ noté, arrondie à cinq minutes", () => {
+    expect(stageClock(stage(245), "07:30")).toEqual({ start: "7 h 30", arrival: "11 h 35", nextDay: false });
+  });
+  it("ne devine rien : sans départ ou sans durée, pas d'arrivée", () => {
+    expect(stageClock(stage(245), "")).toEqual({ start: null, arrival: null, nextDay: false });
+    expect(stageClock(stage(null), "07:30")).toEqual({ start: "7 h 30", arrival: null, nextDay: false });
+    expect(stageClock(stage(245), "7h30")).toEqual({ start: null, arrival: null, nextDay: false });
+  });
+  it("dit quand l'arrivée passe minuit, sans la présenter comme une heure du jour", () => {
+    expect(stageClock(stage(600), "20:00")).toEqual({ start: "20 h 00", arrival: "6 h 00", nextDay: true });
+  });
+  it("note une heure par jour, efface avec une saisie vide et refuse une heure qui n'existe pas", () => {
+    const one = setStart([], 1, "06:45");
+    expect(one).toEqual(["", "06:45"]);
+    expect(setStart(one, 0, "25:00")).toBe(one);
+    expect(setStart(one, 1, "")).toEqual(["", ""]);
+    expect(setStart(one, 40, "06:00")).toBe(one);
+  });
+  it("relit les heures d'une sortie enregistrée : seules les heures valides restent, à leur place", () => {
+    expect(readStarts(["07:30", "x", 4, "24:00", "18:05"])).toEqual(["07:30", "", "", "", "18:05"]);
+    expect(readStarts("nope")).toEqual([]);
+    expect(readStarts(Array.from({ length: 50 }, () => "07:00"))).toHaveLength(30);
+  });
+});
+

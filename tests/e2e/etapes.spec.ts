@@ -185,3 +185,43 @@ test.describe("mouvement", () => {
     });
   });
 });
+
+test("une heure de départ par jour donne l'arrivée du jour, sans rien deviner, et se retrouve dans la fiche", async ({ page }) => {
+  await openOuting(page);
+  await goToStep(page, "Objectif");
+  await page.getByLabel("Nombre de jours").fill("2");
+  await goToStep(page, "Itinéraire");
+  const stages = page.getByRole("region", { name: "Étapes par jour" });
+  await stages.getByRole("checkbox", { name: /Col fictif/ }).check();
+  const rows = stages.getByRole("list", { name: "Heure de départ de chaque jour" }).getByRole("listitem");
+  await expect(rows.nth(0)).toContainText("départ non noté");
+  await stages.getByLabel("Heure de départ du jour 1").fill("07:30");
+  await expect(rows.nth(0)).toContainText(/\d{1,2} h \d{2}/);
+  await expect(rows.nth(0)).not.toContainText("départ non noté");
+  await expect(rows.nth(1)).toContainText("départ non noté");
+  await stages.getByLabel("Heure de départ du jour 2").fill("06:00");
+  await expect(rows.nth(1)).not.toContainText("départ non noté");
+  await expect(stages).toContainText("ce n’est pas une heure à tenir");
+  await expect(stages).not.toContainText(/\bprêt|sûre?\b|complet|\bOK\b|tout est bon|feu vert/i);
+
+  await goToStep(page, "Fiche");
+  await page.getByLabel("Nom de la sortie").fill("Deux jours à heures");
+  await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
+  await page.reload();
+  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("button", { name: "Ouvrir Deux jours à heures" }).click();
+  await goToStep(page, "Itinéraire");
+  await expect(stages.getByLabel("Heure de départ du jour 1")).toHaveValue("07:30");
+  await expect(stages.getByLabel("Heure de départ du jour 2")).toHaveValue("06:00");
+
+  await goToStep(page, "Fiche");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger la fiche" }).click()]);
+  const chunks: Buffer[] = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk as Buffer);
+  const html = Buffer.concat(chunks).toString("utf8");
+  expect(html).toContain("Départ noté");
+  expect(html).toMatch(/7 h 30/);
+  expect(html).toMatch(/6 h 00/);
+});

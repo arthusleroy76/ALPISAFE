@@ -1,4 +1,6 @@
 import type { Checkpoint, RoadbookRow } from "./checkpoints";
+import { DAYS_MAX } from "./details";
+import { passageTime } from "./schedule";
 
 /** Une journée entre deux points : cumul de la feuille de route, jamais deviné quand une donnée manque. */
 export type Stage = {
@@ -43,4 +45,27 @@ export function readNights(value: unknown, checkpoints: Checkpoint[]): string[] 
   if (!Array.isArray(value)) return [];
   const ids = new Set(checkpoints.map((c) => c.id));
   return value.filter((id, i): id is string => typeof id === "string" && ids.has(id) && value.indexOf(id) === i);
+}
+
+const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Heure de départ de chaque journée, « HH:MM » à la place du jour (la première est le jour 1), vide si non notée. */
+export function readStarts(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, DAYS_MAX).map((start) => (typeof start === "string" && CLOCK.test(start) ? start : ""));
+}
+
+/** Rend la même liste pour une heure qui n'existe pas ou un jour hors bornes : rien n'est corrigé en silence. */
+export function setStart(starts: string[], dayIndex: number, value: string): string[] {
+  if (!Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex >= DAYS_MAX || (value !== "" && !CLOCK.test(value))) return starts;
+  const next = Array.from({ length: Math.max(starts.length, dayIndex + 1) }, (_, i) => starts[i] ?? "");
+  next[dayIndex] = value;
+  return next;
+}
+
+/** Départ noté et arrivée qui en découle (à 5 minutes près) ; sans départ ou sans durée, rien n'est deviné. */
+export function stageClock(stage: Stage, start: string): { start: string | null; arrival: string | null; nextDay: boolean } {
+  const from = CLOCK.test(start) ? passageTime(start, 0) : null;
+  const to = from && stage.minutes !== null ? passageTime(start, stage.minutes) : null;
+  return { start: from?.clock ?? null, arrival: to?.clock ?? null, nextDay: (to?.nextDays ?? 0) > 0 };
 }

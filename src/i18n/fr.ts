@@ -170,7 +170,7 @@ export const fr = {
     full: (max: number) => `${max} nuits choisies : décoches-en une pour en choisir une autre.`,
     caption: "Une journée après l’autre, d’après tes vitesses",
     mismatch: (stages: number, days: number) => `Tu as noté ${days} jours et choisi ${stages - 1} nuit${stages - 1 > 1 ? "s" : ""} : ${stages} étape${stages > 1 ? "s" : ""} sont calculées.`,
-    note: "Chaque journée est comptée à part, pauses comprises au prorata de la marche. Ni le repos, ni le retard d’une journée sur la suivante, ni la neige, ni l’altitude ne sont comptés : garde de la marge.",
+    note: "Chaque journée est comptée à part, pauses comprises au prorata de la marche. Ni le repos, ni le retard d’une journée sur la suivante, ni la neige, ni l’altitude ne sont comptés : garde de la marge. L’arrivée se calcule depuis l’heure de départ que tu notes pour chaque jour, à cinq minutes près : ce n’est pas une heure à tenir.",
   },
   refuges: {
     title: "Refuges et cabanes",

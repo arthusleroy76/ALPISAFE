@@ -1,0 +1,33 @@
+# Politique de sécurité du produit (brouillon du 4/12/2026)
+
+**Statut : brouillon d'ingénierie, non relu par un juriste ni validé par la personne.** Il décrit ce que le produit fait aujourd'hui et les règles à tenir pour chaque ajout. Les choix réglementaires sont à confirmer avant toute mise en public (cahier des charges §16).
+
+## Principe
+AlpiSafe aide à **préparer** une sortie. Il ne remplace ni l'expérience, ni la formation, ni un guide, ni les bulletins officiels, ni les décisions prises sur le terrain. Ce n'est ni un SOS, ni un système de localisation, ni un détecteur de victimes ; en urgence en Europe : 112.
+
+## Règles tenues dans le produit (vérifiées par des tests)
+1. **Jamais de verdict.** Aucun écran, aucune fiche ne dit « sûr », « prêt », « complet », « OK », « feu vert », « sac trop lourd ». Des tests e2e cherchent ces mots dans les écrans de préparation, de météo, de sac et d'étapes.
+2. **Quatre états, jamais mélangés** : *du fichier* (saisi par la personne), *calculé* (par AlpiSafe, avec sa méthode), *estimé* (règle de marche, à 5 minutes près), *à vérifier* (donnée absente ou ancienne). Une donnée absente reste absente.
+3. **Rien n'est comblé.** Un bulletin d'avalanche expiré, absent ou hors zone n'affiche aucun degré ; une altitude manquante n'est pas inventée ; une ligne de sac sans poids ne compte pour rien.
+4. **Le degré d'un bulletin vaut pour une zone, pas pour une pente.** Il est affiché sans couleur d'échelle, avec le lien du service officiel ; la pente calculée n'est jamais présentée comme un danger d'avalanche.
+5. **Les couleurs ne disent pas « sûr »** : vert, jaune, orange et rouge ne colorent jamais une trace ; la sauge du site ne marque jamais un état.
+6. **Aucun conseil de sécurité écrit par l'application.** La checklist est écrite par la personne ; les listes d'éditeurs ne sont que des liens. Pas de recommandation influencée par un intérêt commercial.
+7. **Le contrôle DVA, pelle et sonde est une déclaration manuelle** par participant, jamais un contrôle électronique.
+8. **Source visible** pour chaque donnée externe (licence, date, lien), et mention « illustratif, pas un itinéraire » sur le fil rouge de l'accueil.
+
+## À tenir pour chaque nouvelle fonction
+- Écrire d'abord ce que la fonction ne dit pas, et le tester.
+- Distinguer source officielle, contribution (refuges.info, OpenStreetMap), calcul et annonce.
+- Panne ou donnée périmée : dire l'indisponibilité ou proposer le repli, jamais une valeur par défaut.
+- Aucune fixture fictive présentée comme réelle ; les données de test sont marquées « fictives ».
+
+## Marketplace (non ouverte)
+Catégories autorisées, restreintes et interdites à écrire avant l'ouverture (voir `moderation-policy.md` à créer). Les équipements de protection et de secours sensibles dont l'état ou la provenance ne peuvent pas être établis sont bloqués par défaut ; aucune certification ni compatibilité n'est attribuée d'après une photo, un âge déclaré ou une facture.
+
+## Suivi GPS (non construit)
+À définir avant le sprint 4 : ce que voient les proches, révocation d'un lien, message quand les positions s'arrêtent (« heure de la dernière position reçue »), jamais « tout va bien ».
+
+## Décisions à prendre par la personne
+- Qui relit ce texte (juriste, guide, club) avant l'ouverture publique.
+- Texte exact des limites affichées sur Sécurité (aujourd'hui provisoire).
+- Procédure de signalement d'une erreur de données (adresse de contact, délai de réponse).

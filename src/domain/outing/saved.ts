@@ -2,7 +2,7 @@ import { CHECKPOINT_NAME_MAX, type Checkpoint } from "./checkpoints";
 import { readItems, type Item } from "./checklist";
 import { readDetails, type Details } from "./details";
 import { readHuts, type KeptHut } from "./huts";
-import { readNights } from "./stages";
+import { readNights, readStarts } from "./stages";
 import { readLines, type Line } from "./pack";
 import { ACTIVITIES, EMPTY_RATING, GRADE_MAX, scaleOf, SOURCE_MAX, YEAR_MAX, type ActivityId, type Rating, type TrackRating } from "./rating";
 import { DEFAULT_TIMING, type Timing } from "./schedule";
@@ -33,6 +33,8 @@ export type SavedOuting = {
   huts: KeptHut[];
   /** Absentes des sorties enregistrées avant leur ajout. */
   nights: string[];
+  /** Heure de départ de chaque jour (vide : non notée). */
+  dayStarts: string[];
 };
 
 type Node = Record<string, unknown>;
@@ -110,5 +112,6 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     pack: readLines(data.pack),
     huts: readHuts(data.huts),
     nights: readNights(data.nights, checkpoints),
+    dayStarts: readStarts(data.dayStarts),
   };
 }

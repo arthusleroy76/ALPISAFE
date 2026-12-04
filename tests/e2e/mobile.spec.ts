@@ -267,3 +267,24 @@ test("sur téléphone, les quatre onglets forment une barre en bas, sous le pouc
   await page.getByRole("tab", { name: "Météo" }).tap();
   expect(Math.round((await page.locator(".tabs").boundingBox())!.y)).toBe(Math.round(tabs.y));
 });
+
+test("sur téléphone, le tableau des étapes avec les heures de départ tient dans le panneau", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Préparer" }).tap();
+  await goToStep(page, "Objectif");
+  await page.getByLabel("Nombre de jours").fill("2");
+  await goToStep(page, "Itinéraire");
+  const stages = page.getByRole("region", { name: "Étapes par jour" });
+  await stages.getByRole("checkbox", { name: /Col fictif/ }).check();
+  const field = stages.getByLabel("Heure de départ du jour 1");
+  await field.scrollIntoViewIfNeeded();
+  expect((await field.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const fits = await page.evaluate(() => {
+    const panel = document.querySelector(".panel")!;
+    return { page: document.documentElement.scrollWidth - window.innerWidth, panel: panel.scrollWidth - panel.clientWidth };
+  });
+  expect(fits.page).toBeLessThanOrEqual(0);
+  expect(fits.panel).toBeLessThanOrEqual(0);
+});

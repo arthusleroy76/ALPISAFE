@@ -11,7 +11,7 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 
 ## 1. Finir le sprint 2 (carte et préparation)
 1. **Fait (30/11)** : recherche de lieux, IGN et Photon. Reste avant ouverture publique : décider d'une instance Photon à soi.
-2. **Fait (30/11)** : activité, date, participants, nombre de jours. **Fait (2/12) : étapes par jour** (nuits choisies parmi les points de passage, journées calculées, dans la fiche). Reste : heure de départ de chaque jour.
+2. **Fait (30/11)** : activité, date, participants, nombre de jours. **Fait (2/12) : étapes par jour** (nuits choisies parmi les points de passage, journées calculées, dans la fiche). **Fait (4/12) : heure de départ de chaque jour** (arrivée estimée du jour).
 3. **Fait (30/11)** : export GPX et fiche en fichier.
 4. **Fait (30/11)** : tracé à la main. Reste : altitudes tirées du modèle de terrain (étiquetées) pour retrouver profil et horaire.
 5. **Fait (30/11)** : échange du plan principal et de la variante.
@@ -27,7 +27,7 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 4 : suivi GPS solo puis groupe, révocation, liens Garmin (§9, comptes nécessaires) · 5 : marketplace sans paiement (§10, `feat/marketplace` ; comptes, base de données, hébergement, politiques et modération à décider avant) · 6 : climat (§7) · 7 : SEO éditorial, netlinking, bêta · 8+ : §11.
 
 ## Documents jamais écrits (à créer au fil des lots, jamais vides)
-`seo-netlinking.md`, `business-model.md`, `safety-policy.md`, `moderation-policy.md`, `responsibility.md`, brouillons de confidentialité et conditions, `analytics-plan.md`, `launch-plan.md`, `content-plan.md` (§13 à §17).
+**Brouillons écrits le 4/12** : `safety-policy.md`, `responsibility.md`, `analytics-plan.md`, `launch-plan.md` (à faire relire). **Restent à écrire** : `seo-netlinking.md`, `business-model.md` (décisions de monétisation à demander), `moderation-policy.md`, brouillons de confidentialité et conditions, `content-plan.md` (§13 à §17).
 
 ## Aussi en attente
 Étude des produits de référence (§2). Validation : palette, polices, icônes, logo, photos, animations (§3, 1 à 3 questions par jalon). Pages massifs, À propos, contact, mentions (§12). Performance mobile mesurée. Essais sur de vrais appareils (§19). Dettes : voir `reprise.md`.

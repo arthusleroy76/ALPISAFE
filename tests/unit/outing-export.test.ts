@@ -22,8 +22,21 @@ describe("export GPX", () => {
     expect(html).toContain("<h2>Étapes par jour</h2>");
     expect(html).toContain("Col fictif");
     expect(html).toContain("Durée estimée");
+    expect(html).toContain("Départ noté");
+    expect(html).toContain("Arrivée estimée");
     expect(buildSheet({ ...input, details: { ...input.details, days: "2" } })).toContain("sont calculées");
     expect(buildSheet(input)).not.toContain("Étapes par jour");
+  });
+  it("écrit l'heure de départ de chaque jour et l'arrivée qui en découle, ou dit qu'elles manquent", () => {
+    const two = { ...input, details: { ...input.details, days: "2" }, nights: [fromFile[0].id] };
+    const without = read(buildSheet(two));
+    expect(without).toMatch(/non noté/);
+    expect(without).toMatch(/non estimée/);
+    const text = read(buildSheet({ ...two, dayStarts: ["07:30", "06:00"] }));
+    expect(text).toMatch(/7 h 30/);
+    expect(text).toMatch(/6 h 00/);
+    expect(text).toMatch(/Arrivée estimée/);
+    expect(text).not.toMatch(/arrivée garantie|à l'heure|sûr/i);
   });
   it("reprend les refuges notés avec le jour de la copie, sans lien, avec l'attribution, et sans dire « ouvert »", () => {
     const html = buildSheet({ ...input, huts: [{ id: 7, name: "Refuge <fictif>", kind: "refuge gardé", altitude: 2450, places: 40, state: null, link: "https://www.refuges.info/point/7/", keptOn: "2026-12-01" }] });
@@ -84,6 +97,7 @@ const input: SheetInput = {
   pack: [],
   huts: [],
   nights: [],
+  dayStarts: [],
 };
 /** Le texte tel qu'il se lit, sans les balises. */
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -191,7 +205,9 @@ describe("fiche de préparation", () => {
     const text = read(buildSheet({ ...input, details: { ...EMPTY_DETAILS, days: "2" } }));
     expect(text).toContain("pas d’heures de passage");
     expect(text).not.toContain("vers 9 h 15");
-    expect(text).not.toContain("Arrivée estimée");
+    // Une arrivée n'existe que depuis l'heure de départ notée pour le jour : sans elle, aucune heure.
+    expect(text).toContain("non noté");
+    expect(text).not.toMatch(/Arrivée estimée.*\d+ h \d\d/);
     expect(text).not.toContain("atteint ou dépasse ta limite");
   });
   it("sans altitude ou avec une saisie fausse, dit pourquoi il n'y a pas d'horaire", () => {

@@ -460,3 +460,9 @@
   /* Sans fondu : un message d'alerte garde son contraste dès la première image. */
   .notice, .step-gaps { animation: lift .35s ease-out both; }
 }
+
+/* Heure de départ d'un jour, sous le tableau des étapes. */
+.day-starts { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.day-starts li { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem 1rem; }
+.day-starts .stage-start { width: 8rem; min-height: 46px; padding: .3rem .5rem; border: 1px solid var(--as-ink-muted); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font: 600 .95rem var(--as-font-data); }
+.day-starts p { margin: 0 0 .7rem; }
