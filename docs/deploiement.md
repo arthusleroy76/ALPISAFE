@@ -2,7 +2,7 @@
 
 État au 01/12/2026, 16 h 23 (constaté dans le tableau de bord) : le projet Vercel `alpisafe` (offre Hobby) est relié au dépôt ; **chaque envoi sur `main` met la production à jour** : https://alpisafe.vercel.app, version `958145e` « Ready ». Le 01/12, la personne a demandé : « met a jour github et vercel pour voir les progrès ».
 
-**À régler** : le domaine de production répond **sans connexion** (vérifié par une demande anonyme). L’indexation est fermée (`noindex`, `robots.txt`), mais toute personne ayant l’adresse peut ouvrir le site, relais SLF compris. La météo gratuite n’a été acceptée que pour un prototype privé.
+**Fermé le 4/12/2026 à 23 h 58** : sur demande de la personne, « Vercel Authentication » est réglé sur **All Deployments** (Settings → Deployment Protection) ; une demande sans connexion est redirigée (302) vers la connexion Vercel, pages, relais et `robots.txt` compris. Le niveau précédent, « Standard Protection », laissait le domaine de production ouvert. Il faut être connecté à Vercel avec le compte propriétaire pour voir le site. La double authentification du compte reste proposée par Vercel (non activée, c'est le compte de la personne). Avant la fermeture : le domaine de production répondait **sans connexion** (vérifié par une demande anonyme). L’indexation est fermée (`noindex`, `robots.txt`), mais toute personne ayant l’adresse peut ouvrir le site, relais SLF compris. La météo gratuite n’a été acceptée que pour un prototype privé.
 
 ## Réglages du projet
 | Réglage | Valeur |
