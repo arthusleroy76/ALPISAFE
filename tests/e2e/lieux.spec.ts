@@ -86,3 +86,21 @@ test("saisie trop courte, rien trouvé, service saturé ou en panne : la recherc
   await search("col fictif");
   await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeVisible();
 });
+
+test("sur ordinateur, la recherche de lieux est un bloc comme les refuges, les massifs et les couches", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/fr/carte?onglet=explorer");
+  await expect(page.getByRole("tab", { name: "Explorer" })).toHaveAttribute("aria-selected", "true");
+  const blocks = await page.evaluate(() =>
+    [...document.querySelectorAll(".panel-content .stack > :is(section:not(.plain), form.search)")].map((el) => {
+      const style = getComputedStyle(el);
+      const title = el.querySelector("h2")!;
+      return { name: title.textContent, border: style.borderTopWidth, radius: style.borderTopLeftRadius, left: Math.round(el.getBoundingClientRect().left), label: getComputedStyle(title).textTransform };
+    }),
+  );
+  expect(blocks.map((b) => b.name)).toContain("Chercher un lieu");
+  expect(new Set(blocks.map((b) => b.border))).toEqual(new Set(["1px"]));
+  expect(new Set(blocks.map((b) => b.radius))).toEqual(new Set(["10px"]));
+  expect(new Set(blocks.map((b) => b.left)).size).toBe(1);
+  expect(new Set(blocks.map((b) => b.label))).toEqual(new Set(["uppercase"]));
+});

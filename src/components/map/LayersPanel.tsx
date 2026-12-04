@@ -47,7 +47,7 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, onToggle }: {
         <li>Les crêtes dessinées sont incomplètes et ne disent pas si elles sont praticables.</li>
         <li>Gares, arrêts et remontées : ni horaires ni service vérifiés. Les domaines skiables ne figurent pas dans ces données.</li>
       </ul>
-      <section aria-labelledby="legend-title">
+      <section aria-labelledby="legend-title" className="plain">
         <h2 id="legend-title">Légende des traces</h2>
         <ul className="legend">
           <li><span className="swatch swatch-track" aria-hidden="true" />Trace enregistrée (trait plein)</li>
