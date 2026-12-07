@@ -1,4 +1,10 @@
-# Note de reprise (3 décembre 2026, après l'ergonomie « Brun et sauge »)
+# Note de reprise (8 décembre 2026, refonte « Glacier » en cours)
+
+**Le projet a déménagé (8/12)** : il est maintenant dans `~/Projets/ALPISAFE/ALPISAFE` (copie faite hors d'iCloud, historique Git vérifié). La copie dans iCloud Drive (`Documents/PERSO/IA/ALPISAFE`) ne sert plus : iCloud y retire `node_modules` du disque et le serveur ne démarre pas. Aperçu du nouveau dossier : configuration `alpisafe-projets`, port 3125 (`.claude/launch.json` du dossier parent). Un ancien serveur tourne peut-être encore sur 3123 depuis la copie iCloud : ne pas l'arrêter sans savoir à qui il est. La personne doit ouvrir le nouveau dossier dans GitHub Desktop (« Add local repository ») avant de pousser.
+
+**Refonte « Glacier » (7-8/12)** : conception dans `superpowers/specs/2026-12-08-refonte-glacier-design.md` (**à faire valider par la personne avant de construire**), maquette `maquettes/2026-12-07-refonte-glacier.html`. Choix à ne pas redemander : tout refaire sauf la scène 3D ; ludique par mouvement, composition et couleur, sans air « IA » ; nappe **Glacier** ; météo illustrative sur la scène (éclairs, pluie, nuages, neige ; validée sur la vraie scène). **Non committé** à l'écriture de cette note : la météo (`src/domain/home/weather.ts`, son test, `mountain-scene.ts`, `scene-colors.ts`, `HomeExperience.tsx` ; 506 tests unitaires verts, e2e pas lancés) et l'essai jetable de l'accueil (bloc « ESSAI JETABLE » de `accueil.css`, badge dans `page.tsx`).
+
+Avant : Note de reprise (3 décembre 2026, après l'ergonomie « Brun et sauge »)
 
 **5/12 (suite)** : consigne de la personne, mot pour mot : « vasy continue ca et arrete de me demander a chaque fois » : enchaîner sans demander, ne poser que ce qui bloque vraiment. Écrits : `seo-netlinking.md` et `content-plan.md` (brouillons, rien envoyé ni publié). Prochains lots sans blocage : aucun lot de code ouvert (autres bulletins : licences ; marketplace et GPS : comptes Supabase UE à créer par la personne, politiques) ; `moderation-policy.md`, `confidentialite-brouillon.md` et `conditions-brouillon.md` sont écrits (brouillons).
 
