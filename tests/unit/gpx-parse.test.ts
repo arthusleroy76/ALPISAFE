@@ -100,3 +100,41 @@ describe("parseGpx", () => {
     expect(errorCode(text, { maxPoints: 2 })).toBe("too-many-points");
   });
 });
+
+describe("provenance d'un itinéraire en ligne", () => {
+  const ORIGIN = (extra = "") =>
+    `<alpisafe:origin source="c2c" id="1" name="Col fictif" pageUrl="https://www.camptocamp.org/routes/1" licenceName="CC-BY-SA-3.0" licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/" attributionUrl="https://www.camptocamp.org/routes/history/1/fr" modified="2024-05-01" copied="2026-12-08" cut="false" gaps="true">${extra}<alpisafe:grade scale="T (CAS)" value="T2"/></alpisafe:origin>`;
+  const file = (creator: string, href: string, origin = ORIGIN()) =>
+    `<?xml version="1.0"?><gpx version="1.1" creator="${creator}" xmlns="http://www.topografix.com/GPX/1/1" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><name>Col fictif</name><link href="${href}"/>${origin ? `<extensions>${origin}</extensions>` : ""}</metadata><trk><trkseg>${pt(45, 6)}${pt(45.1, 6.1)}</trkseg></trk></gpx>`;
+
+  it("relit la provenance d'un fichier écrit par AlpiSafe", () => {
+    const origin = parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1")).origin;
+    expect(origin).toEqual({
+      source: "c2c", id: 1, name: "Col fictif", pageUrl: "https://www.camptocamp.org/routes/1",
+      licence: { name: "CC-BY-SA-3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/", attributionUrl: "https://www.camptocamp.org/routes/history/1/fr" },
+      modified: "2024-05-01", copied: "2026-12-08", grades: [{ scale: "T (CAS)", value: "T2" }], cut: false, gaps: true,
+    });
+  });
+
+  it("ignore un fichier d'un autre créateur, même avec un lien camptocamp", () => {
+    expect(parseGpx(file("camptocamp", "https://www.camptocamp.org/routes/1")).origin).toBeUndefined();
+  });
+
+  it("ignore un fichier AlpiSafe sans extension", () => {
+    expect(parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1", "")).origin).toBeUndefined();
+  });
+
+  it("ignore un lien hors camptocamp et OpenStreetMap, y compris un faux hôte", () => {
+    expect(parseGpx(file("AlpiSafe", "https://exemple.org")).origin).toBeUndefined();
+    expect(parseGpx(file("AlpiSafe", "https://www.camptocamp.org.exemple.org/routes/1")).origin).toBeUndefined();
+  });
+
+  it("ignore une extension incomplète ou mal formée sans casser la lecture", () => {
+    const bad = ORIGIN().replace('id="1"', 'id="abc"');
+    const gpx = parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1", bad));
+    expect(gpx.origin).toBeUndefined();
+    expect(gpx.segments).toHaveLength(1);
+    expect(parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1", ORIGIN().replace(' copied="2026-12-08"', ""))).origin).toBeUndefined();
+    expect(parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1", "<alpisafe:origin/>")).origin).toBeUndefined();
+  });
+});

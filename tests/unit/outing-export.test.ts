@@ -230,4 +230,17 @@ describe("fiche de préparation", () => {
     expect(text).toContain("AlpiSafe ne classe pas les deux traces");
     expect(text).not.toMatch(/\bsûr\b|sans danger|feu vert/i);
   });
+  it("garde la provenance d'un itinéraire en ligne à l'export", () => {
+    const origin = {
+      source: "osm" as const, id: 42, name: "Sentier <fictif>", pageUrl: "https://www.openstreetmap.org/relation/42",
+      licence: { name: "ODbL", url: "https://opendatacommons.org/licenses/odbl/", attributionUrl: "https://www.openstreetmap.org/relation/42" },
+      modified: null, copied: "2026-12-08", grades: [{ scale: "T (CAS)", value: "T2" }], cut: true, gaps: false,
+    };
+    const withOrigin = { ...climb, origin };
+    expect(parseGpx(buildGpx({ name: "Sentier", gpx: withOrigin, checkpoints: [] })).origin).toEqual(origin);
+  });
+  it("écrit une sortie sans origine octet pour octet comme avant", () => {
+    const expected = readFileSync("tests/fixtures/montee-fictive.export.gpx", "utf8");
+    expect(buildGpx({ name: "Montée fictive", gpx: climb, checkpoints: [] })).toBe(expected);
+  });
 });

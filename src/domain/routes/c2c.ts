@@ -3,6 +3,7 @@
  * Contenu collaboratif sous CC BY-SA. On ne garde que des faits courts, la géométrie et des liens :
  * ni description, ni remarques, ni matériel, ni sorties ni récits (licence NC-ND).
  */
+import type { GradeEntry } from "../gpx/types";
 import type { ActivityId } from "../outing/rating";
 import { toMercatorBbox, toWgs84, type Bbox } from "./geo";
 import { boxOf, number, object, text, type Position, type Raw } from "./read";
@@ -16,7 +17,7 @@ export const C2C_ACTIVITIES: Record<ActivityId, string[]> = {
   "via-ferrata": ["via_ferrata"],
 };
 
-export type RouteGrade = { scale: string; value: string };
+export type RouteGrade = GradeEntry;
 export type RouteSummary = {
   source: "c2c" | "osm"; id: number; name: string; activities: string[]; grades: RouteGrade[];
   /** `null` : non renseigné. */

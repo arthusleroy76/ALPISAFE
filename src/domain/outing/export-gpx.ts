@@ -1,4 +1,5 @@
-import type { ParsedGpx, TrackPoint, TrackSegment } from "../gpx/types";
+import { ROUTES_WARNING } from "../routes/warning";
+import type { ParsedGpx, RouteOrigin, TrackPoint, TrackSegment } from "../gpx/types";
 import { buildProfile } from "../track/profile";
 import { escapeMarkup } from "./markup";
 import type { Checkpoint } from "./checkpoints";
@@ -31,6 +32,33 @@ function tracks(segments: TrackSegment[]) {
   return groups.map((group) => `<trk>${tag("name", group.name)}\n${group.segments.map((s) => `<trkseg>\n${trackPoints("trkpt", s.points)}\n</trkseg>`).join("\n")}\n</trk>`);
 }
 
+export const ORIGIN_NAMESPACE = "https://alpisafe.fr/gpx/1";
+const CONTRIBUTORS = { c2c: "contributeurs de camptocamp.org", osm: "contributeurs OpenStreetMap" } as const;
+
+/** Chaque valeur est du texte de contributeur : elle est protégée comme tout le reste. */
+const attribute = (name: string, value: string | number | boolean) => `${name}="${escapeMarkup(String(value))}"`;
+
+function originMetadata(name: string, origin: RouteOrigin): string {
+  const attributes = [
+    attribute("source", origin.source), attribute("id", origin.id), attribute("name", origin.name),
+    attribute("pageUrl", origin.pageUrl), attribute("licenceName", origin.licence.name),
+    attribute("licenceUrl", origin.licence.url), attribute("attributionUrl", origin.licence.attributionUrl),
+    ...(origin.modified ? [attribute("modified", origin.modified)] : []),
+    attribute("copied", origin.copied), attribute("cut", origin.cut), attribute("gaps", origin.gaps),
+  ].join(" ");
+  const grades = origin.grades.map((g) => `<alpisafe:grade ${attribute("scale", g.scale)} ${attribute("value", g.value)}/>`).join("");
+  return [
+    "<metadata>",
+    tag("name", name),
+    tag("desc", ROUTES_WARNING),
+    `<link ${attribute("href", origin.pageUrl)}/>`,
+    `<copyright ${attribute("author", CONTRIBUTORS[origin.source])}><license>${escapeMarkup(origin.licence.url)}</license></copyright>`,
+    tag("time", `${origin.copied}T00:00:00Z`),
+    `<extensions><alpisafe:origin ${attributes}>${grades}</alpisafe:origin></extensions>`,
+    "</metadata>",
+  ].join("");
+}
+
 /**
  * La trace affichée, ses repères d'origine et les points ajoutés, au format GPX 1.1. Rien n'est inventé :
  * pas d'altitude ni d'heure que le fichier n'avait pas.
@@ -43,8 +71,8 @@ export function buildGpx({ name, gpx, checkpoints }: { name: string; gpx: Parsed
   const routes = gpx.segments.filter((s) => s.source === "route");
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="AlpiSafe" xmlns="http://www.topografix.com/GPX/1/1">',
-    `<metadata>${tag("name", name)}</metadata>`,
+    `<gpx version="1.1" creator="AlpiSafe" xmlns="http://www.topografix.com/GPX/1/1"${gpx.origin ? ` xmlns:alpisafe="${ORIGIN_NAMESPACE}"` : ""}>`,
+    gpx.origin ? originMetadata(name, gpx.origin) : `<metadata>${tag("name", name)}</metadata>`,
     ...[...gpx.waypoints, ...added].map((w) => point("wpt", w, tag("name", w.name))),
     ...routes.map((s) => `<rte>${tag("name", s.name)}${tag("desc", ROUTE_NOTE)}\n${trackPoints("rtept", s.points)}\n</rte>`),
     ...tracks(gpx.segments.filter((s) => s.source === "track")),

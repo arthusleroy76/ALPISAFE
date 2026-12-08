@@ -15,9 +15,32 @@ export type GpxWarningCode =
 
 export type GpxWarning = { code: GpxWarningCode; count?: number };
 
+/** Une cotation recopiée avec le nom de son échelle. */
+export type GradeEntry = { scale: string; value: string };
+
+/** D'où vient un tracé copié depuis un site d'itinéraires, et ce qu'il faut garder pour le citer. */
+export type RouteOrigin = {
+  source: "c2c" | "osm";
+  id: number;
+  name: string;
+  pageUrl: string;
+  licence: { name: string; url: string; attributionUrl: string };
+  /** Jour de la dernière modification de la fiche, « AAAA-MM-JJ », ou `null`. */
+  modified: string | null;
+  /** Jour de la copie, « AAAA-MM-JJ ». */
+  copied: string;
+  grades: GradeEntry[];
+  /** Le tracé a été découpé sur la zone cherchée. */
+  cut: boolean;
+  /** Le tracé a des trous : les segments ne sont pas reliés. */
+  gaps: boolean;
+};
+
 export type ParsedGpx = {
   name: string;
   segments: TrackSegment[];
   waypoints: Waypoint[];
   warnings: GpxWarning[];
+  /** Présent seulement pour un fichier écrit par AlpiSafe à partir d'un itinéraire en ligne. */
+  origin?: RouteOrigin;
 };

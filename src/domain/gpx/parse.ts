@@ -1,6 +1,6 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { haversineM } from "../track/stats";
-import type { GpxWarning, ParsedGpx, TrackPoint, TrackSegment, Waypoint } from "./types";
+import type { GpxWarning, ParsedGpx, RouteOrigin, TrackPoint, TrackSegment, Waypoint } from "./types";
 
 export type GpxErrorCode = "too-large" | "unsafe-xml" | "not-xml" | "not-gpx" | "no-track" | "too-many-points";
 
@@ -15,7 +15,7 @@ export const GPX_LIMITS = { maxBytes: 10 * 1024 * 1024, maxPoints: 200_000 } as 
 /** Au-delà de cette distance moyenne entre deux points, les segments droits ne suivent plus le terrain. */
 const SPARSE_AVERAGE_SPACING_M = 500;
 const NAME_MAX_LENGTH = 120;
-const REPEATED = new Set(["trk", "trkseg", "trkpt", "rte", "rtept", "wpt"]);
+const REPEATED = new Set(["trk", "trkseg", "trkpt", "rte", "rtept", "wpt", "grade", "link"]);
 
 type Node = Record<string, unknown>;
 
@@ -55,6 +55,68 @@ function readPoint(value: unknown): TrackPoint | null {
   const lon = toNumber(node["@lon"]);
   if (lat === null || lon === null || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
   return { lat, lon, ele: toNumber(node.ele), time: toTime(node.time) };
+}
+
+/** Les seuls sites dont AlpiSafe recopie des itinéraires. */
+const ORIGIN_HOSTS = new Set(["www.camptocamp.org", "www.openstreetmap.org"]);
+
+const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const attr = (node: Node, key: string): string | null => {
+  const value = node[`@${key}`];
+  const clean = typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim() : "";
+  return clean ? clean.slice(0, 500) : null;
+};
+
+function httpsUrl(value: string | null, hosts?: Set<string>): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && (!hosts || hosts.has(url.hostname)) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Relit la provenance d'un itinéraire en ligne. Elle n'est reconnue que pour un fichier écrit par AlpiSafe,
+ * avec une extension complète et un lien vers l'un des deux sites : tout le reste est ignoré sans erreur.
+ */
+function readOrigin(root: Node): RouteOrigin | undefined {
+  if (root["@creator"] !== "AlpiSafe") return undefined;
+  const metadata = asNode(root.metadata);
+  const node = asNode(asNode(metadata?.extensions)?.origin);
+  if (!metadata || !node) return undefined;
+  const linked = asList(metadata.link).some((link) => httpsUrl(attr(asNode(link) ?? {}, "href"), ORIGIN_HOSTS) !== null);
+  if (!linked) return undefined;
+
+  const source = attr(node, "source");
+  const id = toNumber(attr(node, "id"));
+  const name = attr(node, "name");
+  const pageUrl = httpsUrl(attr(node, "pageUrl"), ORIGIN_HOSTS);
+  const licenceName = attr(node, "licenceName");
+  const licenceUrl = httpsUrl(attr(node, "licenceUrl"));
+  const attributionUrl = httpsUrl(attr(node, "attributionUrl"));
+  const modified = attr(node, "modified");
+  const copied = attr(node, "copied");
+  const cut = attr(node, "cut");
+  const gaps = attr(node, "gaps");
+  if ((source !== "c2c" && source !== "osm") || id === null || !Number.isInteger(id) || id <= 0) return undefined;
+  if (!name || !pageUrl || !licenceName || !licenceUrl || !attributionUrl) return undefined;
+  if (!isDay(copied) || (modified !== null && !isDay(modified))) return undefined;
+  if ((cut !== "true" && cut !== "false") || (gaps !== "true" && gaps !== "false")) return undefined;
+
+  const grades = [];
+  for (const item of asList(node.grade)) {
+    const grade = asNode(item);
+    const scale = grade && attr(grade, "scale");
+    const value = grade && attr(grade, "value");
+    if (!scale || !value) return undefined;
+    grades.push({ scale, value });
+  }
+  return {
+    source, id, name, pageUrl, licence: { name: licenceName, url: licenceUrl, attributionUrl },
+    modified, copied, grades, cut: cut === "true", gaps: gaps === "true",
+  };
 }
 
 /** Lit un fichier GPX 1.0 ou 1.1 dans le navigateur : le contenu n'est envoyé nulle part. */
@@ -113,7 +175,8 @@ export function parseGpx(text: string, options: { maxBytes?: number; maxPoints?:
   }
 
   const name = toText(asNode(root.metadata)?.name) ?? toText(root.name) ?? trackNames.find(Boolean) ?? "Trace sans nom";
-  return { name, segments, waypoints, warnings: collectWarnings(segments, skipped) };
+  const origin = readOrigin(root);
+  return { name, segments, waypoints, warnings: collectWarnings(segments, skipped), ...(origin && { origin }) };
 }
 
 function collectWarnings(segments: TrackSegment[], skipped: number): GpxWarning[] {

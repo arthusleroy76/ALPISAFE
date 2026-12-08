@@ -1,0 +1,55 @@
+/**
+ * Liste commune des itinéraires en ligne, et GPX qui garde leur provenance.
+ * Le tri ne dit rien de la qualité d'un tracé : seule la distance compte.
+ */
+import type { ParsedGpx, RouteOrigin, TrackSegment } from "../gpx/types";
+import { buildGpx } from "../outing/export-gpx";
+import { OLD_AFTER_YEARS } from "../outing/rating";
+import { haversineM } from "../track/stats";
+import type { RouteDetails, RouteSummary } from "./c2c";
+import { distanceToBboxM } from "./geo";
+
+export { ROUTES_WARNING } from "./warning";
+
+/** Itinéraires gardés par source et par recherche. */
+export const MAX_PER_SOURCE = 50;
+
+export type NearRoute = RouteSummary & { distanceM: number };
+
+function distance(route: RouteSummary, center: { lat: number; lng: number }): number {
+  if (route.source === "osm") return route.bbox ? distanceToBboxM(center, route.bbox) : Number.POSITIVE_INFINITY;
+  return route.at ? haversineM({ lat: center.lat, lon: center.lng }, route.at) : Number.POSITIVE_INFINITY;
+}
+
+/** Les listes des sources, plafonnées chacune puis triées par distance au centre ; sans position en dernier. */
+export function routesNear(lists: RouteSummary[][], center: { lat: number; lng: number }): NearRoute[] {
+  return lists
+    .flatMap((list) => list.slice(0, MAX_PER_SOURCE))
+    .map((route) => ({ ...route, distanceM: distance(route, center) }))
+    .sort((a, b) => a.distanceM - b.distanceM);
+}
+
+/** Vrai quand la dernière modification date de `OLD_AFTER_YEARS` ans ou plus. */
+export function isOld(modified: string | null, thisYear: number): boolean {
+  const year = Number(modified?.slice(0, 4));
+  return Number.isInteger(year) && year > 1900 && thisYear - year >= OLD_AFTER_YEARS;
+}
+
+/** Un `trkseg` par segment, jamais reliés ; la provenance reste dans le fichier. */
+export function routeToGpx(
+  details: RouteDetails & { cut?: boolean; gaps?: boolean },
+  copied: string,
+  elevations: Array<Array<number | null>> = [],
+): string {
+  const segments: TrackSegment[] = details.segments.map((points, s) => ({
+    source: "track",
+    name: details.name,
+    points: points.map((p, i) => ({ lat: p.lat, lon: p.lon, ele: elevations[s]?.[i] ?? null, time: null })),
+  }));
+  const origin: RouteOrigin = {
+    source: details.source, id: details.id, name: details.name, pageUrl: details.pageUrl, licence: details.licence,
+    modified: details.modified, copied, grades: details.grades, cut: details.cut ?? false, gaps: details.gaps ?? false,
+  };
+  const gpx: ParsedGpx = { name: details.name, segments, waypoints: [], warnings: [], origin };
+  return buildGpx({ name: details.name, gpx, checkpoints: [] });
+}
