@@ -1,11 +1,17 @@
 "use client";
 
+import type { RouteOrigin } from "@/domain/gpx/types";
 import { describeRating, type Rating } from "@/domain/outing/rating";
 import { fr } from "@/i18n/fr";
 import { GradeGauges } from "./GradeGauges";
 import { RatingFields } from "./RatingFields";
 
-export function RatingSection({ rating, onChange }: { rating: Rating; onChange: (rating: Rating) => void }) {
+export function RatingSection({ rating, origin, onChange }: {
+  rating: Rating;
+  /** Provenance de la trace : les cotations de camptocamp sont rappelées, jamais recopiées dans les champs. */
+  origin?: RouteOrigin;
+  onChange: (rating: Rating) => void;
+}) {
   const thisYear = new Date().getFullYear();
   const shown = describeRating(rating, thisYear);
   const { scale } = shown;
@@ -21,6 +27,9 @@ export function RatingSection({ rating, onChange }: { rating: Rating; onChange: 
       </div>
       {shown.warning && <p role="status" className="notice notice-warn">{shown.warning}</p>}
       {shown.old && <p className="notice notice-warn">{shown.old}</p>}
+      {origin?.source === "c2c" && origin.grades.length > 0 && (
+        <p className="notice">{fr.routes.gradesReminder(origin.grades.map((g) => fr.routes.grade(g.value, g.scale)).join(" ; "))}</p>
+      )}
       <RatingFields of="main" rating={rating} view={shown} thisYear={thisYear} onChange={onChange} />
       <p className="hint">{fr.rating.age}</p>
       {scale && (

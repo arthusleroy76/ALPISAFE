@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { ROUTES_WARNING } from "../../src/domain/routes/routes";
 import { expect, goToStep, importTrack, openMap, readCenter, settled, test, type Network } from "./support";
 
@@ -26,10 +26,11 @@ async function expectNoAxeViolation(page: Page) {
 }
 
 /** Aucun mot qui vaudrait un feu vert, où que ce soit dans la section. */
-async function expectNoGreenLight(page: Page) {
-  const text = (await section(page).innerText()).toLowerCase();
+async function expectNoGreenLightIn(where: Locator) {
+  const text = (await where.innerText()).toLowerCase();
   for (const word of ["sûr", "recommandé", "praticable", "ouvert"]) expect(text, word).not.toContain(word);
 }
+const expectNoGreenLight = (page: Page) => expectNoGreenLightIn(section(page));
 
 test("rien ne part avant le bouton, puis une liste des deux sources, triée par distance", async ({ page, network }) => {
   await openPlaces(page);
@@ -169,7 +170,15 @@ test("« Préparer cette sortie » ouvre l'onglet Trace avec l'itinéraire et se
   await expect(panel.locator(".stats-wide")).toContainText("du relief");
   await expect(panel.locator(".stats-wide")).toContainText("1 500 m à 1 500 m");
   await expect(panel).not.toContainText("Pas d'altitude dans ce fichier");
-  // L'avertissement de l'onglet Trace arrive avec l'étape suivante (Task 10).
+  // L'avertissement suit la trace : toujours visible, rien pour le refermer.
+  const origin = panel.getByRole("group", { name: "Provenance du tracé" });
+  await expect(origin.getByText(ROUTES_WARNING)).toBeVisible();
+  await expect(origin.getByRole("button")).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: /fermer|masquer|compris/i })).toHaveCount(0);
+  await expect(origin).toContainText("Fiche modifiée le 6 novembre 2020");
+  await expect(origin).toContainText("ancienne");
+  await expect(origin.getByRole("link", { name: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA" })).toHaveAttribute("href", "https://www.camptocamp.org/routes/history/845733/fr");
+  await expectNoGreenLightIn(panel);
   expect(network.requests.filter((r) => r.method !== "GET")).toEqual([]);
 });
 
@@ -205,6 +214,9 @@ test("« En variante » garde la préparation ; « Remplacer ma trace » repart 
   await sheet(page).getByRole("button", { name: "En variante" }).click();
   await expect(page.getByRole("tab", { name: "Préparer" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
+  const variant = page.getByRole("region", { name: "Variante" });
+  await expect(variant.getByRole("group", { name: "Provenance du tracé" })).toContainText(ROUTES_WARNING);
+  await expect(variant.getByRole("link", { name: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA" })).toBeVisible();
   await goToStep(page, "Équipe");
   await expect(checklist.getByRole("checkbox", { name: "Frontale" })).toBeVisible();
   await goToStep(page, "Fiche");
@@ -263,4 +275,60 @@ test("une source saturée ou en panne : la page le dit, et la liste partielle re
   await expect(section(page).getByRole("alert").filter({ hasText: "OpenStreetMap n’a pas répondu" })).toBeVisible();
   await expect(results(page)).toHaveCount(0);
   await expectNoGreenLight(page);
+});
+
+test("à l'étape Objectif, un rappel de la cotation camptocamp, sans rien remplir", async ({ page }) => {
+  await openPlaces(page);
+  await search(page).click();
+  await row(page, LAUTARET).click();
+  await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
+  await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await goToStep(page, "Objectif");
+  const rating = page.getByRole("region", { name: "Cotation" });
+  await expect(rating.getByText("camptocamp indique : T3", { exact: false })).toBeVisible();
+  await expect(rating).toContainText("PD+ · ski, Labande globale");
+  await expect(page.getByLabel("Cotation de ta source")).toHaveValue("");
+  await expect(page.getByLabel("D’où elle vient")).toHaveValue("");
+  await expect(page.getByLabel("Année de la source")).toHaveValue("");
+  await expect(page.getByTestId("rating")).toContainText("Non coté");
+});
+
+test("une sortie enregistrée puis rouverte remontre l'avertissement et l'attribution", async ({ page }) => {
+  await openPlaces(page);
+  await search(page).click();
+  await row(page, LAUTARET).click();
+  await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
+  await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await goToStep(page, "Fiche");
+  await page.getByLabel("Nom de la sortie").fill("Sortie camptocamp");
+  await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
+  await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("button", { name: "Ouvrir Sortie camptocamp" }).click();
+  await page.getByRole("tab", { name: "Trace" }).click();
+  const origin = page.getByRole("tabpanel").getByRole("group", { name: "Provenance du tracé" });
+  await expect(origin.getByText(ROUTES_WARNING)).toBeVisible();
+  await expect(origin.getByRole("link", { name: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA" })).toHaveAttribute("href", "https://www.camptocamp.org/routes/history/845733/fr");
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await goToStep(page, "Objectif");
+  await expect(page.getByText("camptocamp indique : T3", { exact: false })).toBeVisible();
+});
+
+test("un GPX ordinaire n'affiche aucun avertissement d'itinéraire", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "ligne-fictive.gpx");
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("heading", { level: 2 }).first()).toBeVisible();
+  await expect(panel).toContainText("ligne-fictive.gpx");
+  await expect(page.getByText(ROUTES_WARNING)).toHaveCount(0);
+  await expect(page.getByRole("group", { name: "Provenance du tracé" })).toHaveCount(0);
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await goToStep(page, "Objectif");
+  await expect(page.getByText("camptocamp indique", { exact: false })).toHaveCount(0);
+  await expect(page.getByText(ROUTES_WARNING)).toHaveCount(0);
 });

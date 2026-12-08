@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseGpx } from "@/domain/gpx/parse";
+import type { RouteOrigin } from "@/domain/gpx/types";
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
 import { EMPTY_DETAILS } from "@/domain/outing/details";
 import { buildGpx, fileSlug } from "@/domain/outing/export-gpx";
@@ -8,6 +9,7 @@ import { EMPTY_RATING } from "@/domain/outing/rating";
 import { DEFAULT_TIMING } from "@/domain/outing/schedule";
 import { buildSheet, type SheetInput } from "@/domain/outing/sheet";
 import { EMPTY_PLAN_B } from "@/domain/outing/turnaround";
+import { ROUTES_WARNING } from "@/domain/routes/warning";
 import { buildProfile } from "@/domain/track/profile";
 
 const fixture = (name: string) => parseGpx(readFileSync(`tests/fixtures/${name}`, "utf8"));
@@ -200,6 +202,35 @@ describe("fiche de préparation", () => {
     expect(anonymous).toContain("Personne 2 : DVA : non renseigné, pelle : non renseignée, sonde : non renseignée");
     expect(anonymous).toContain("Déclaré par les participants, non vérifié par AlpiSafe");
     expect(read(buildSheet({ ...input, includeNames: true }))).toContain("Sam Fictif : DVA : déclaré");
+  });
+  it("dit d'où vient un tracé d'itinéraire en ligne, avec l'avertissement, la date, la licence et le lien", () => {
+    const origin: RouteOrigin = {
+      source: "c2c", id: 845733, name: "Refuge <fictif>", pageUrl: "https://www.camptocamp.org/routes/845733",
+      licence: { name: "CC BY-SA", url: "https://creativecommons.org/licenses/by-sa/3.0/", attributionUrl: "https://www.camptocamp.org/routes/history/845733/fr" },
+      modified: "2020-11-06", copied: "2026-12-08", grades: [{ scale: "T (CAS)", value: "T3" }], cut: false, gaps: true,
+    };
+    const html = buildSheet({ ...input, gpx: { ...climb, origin } });
+    const text = read(html);
+    expect(text).toContain("Provenance du tracé");
+    expect(text).toContain(ROUTES_WARNING);
+    expect(text).toContain("Itinéraire © contributeurs de camptocamp.org, CC BY-SA");
+    expect(text).toContain("https://www.camptocamp.org/routes/history/845733/fr");
+    expect(text).toContain("https://www.camptocamp.org/routes/845733");
+    expect(text).toContain("Fiche modifiée le vendredi 6 novembre 2020 (ancienne)");
+    expect(text).toContain("T3 · T (CAS)");
+    expect(text).toContain("Tracé discontinu : vérifie sur la carte");
+    expect(text).not.toContain("seule la partie autour de la zone cherchée est chargée");
+    expect(html).toContain("Refuge &lt;fictif&gt;");
+    expect(html).not.toContain("<a ");
+
+    const osm = read(buildSheet({ ...input, variant: { gpx: { ...climb, origin: { ...origin, source: "osm", modified: null, grades: [], cut: true, gaps: false } } } }));
+    expect(osm).toContain("© contributeurs OpenStreetMap, ODbL");
+    expect(osm).toContain("Date de modification inconnue");
+    expect(osm).toContain("seule la partie autour de la zone cherchée est chargée");
+  });
+  it("sans origine, la fiche reste exactement celle d'avant", () => {
+    const expected = readFileSync("tests/fixtures/montee-fictive.sheet.html", "utf8");
+    expect(buildSheet({ ...input, variant: { gpx: fixture("ligne-fictive.gpx") } })).toBe(expected);
   });
   it("sur plusieurs jours, ne donne aucune heure de passage", () => {
     const text = read(buildSheet({ ...input, details: { ...EMPTY_DETAILS, days: "2" } }));

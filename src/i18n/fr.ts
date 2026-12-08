@@ -269,6 +269,8 @@ export const fr = {
     replaceNote: "la préparation en cours repart de zéro ; « En variante » la garde",
     variant: "En variante",
     loading: "Lecture des altitudes du relief pour ce tracé…",
+    originTitle: "Provenance du tracé",
+    gradesReminder: (grades: string) => `camptocamp indique : ${grades}. Rien n’est rempli à ta place : vérifie, puis recopie ce que tu retiens.`,
   },
   webcams: {
     title: "Webcams",

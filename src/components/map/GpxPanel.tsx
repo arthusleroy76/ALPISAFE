@@ -1,12 +1,39 @@
 "use client";
 
 import { Icon } from "@/components/ui/Icon";
-import type { ParsedGpx } from "@/domain/gpx/types";
+import type { ParsedGpx, RouteOrigin } from "@/domain/gpx/types";
+import { isOld, ROUTES_WARNING } from "@/domain/routes/routes";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import type { ProfileSample } from "@/domain/track/profile";
 import type { TrackStats } from "@/domain/track/stats";
 import { fr } from "@/i18n/fr";
 import { ElevationProfile } from "./ElevationProfile";
+
+const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const t = fr.routes;
+
+/**
+ * D'où vient un tracé d'itinéraire en ligne : l'avertissement, toujours là et jamais refermable,
+ * la date de la source, ce qui manque au tracé, puis l'attribution et la page d'origine.
+ */
+export function RouteOriginNotice({ origin }: { origin: RouteOrigin }) {
+  const thisYear = new Date().getFullYear();
+  return (
+    <div className="stack" role="group" aria-label={t.originTitle}>
+      <p className="notice notice-warn">{ROUTES_WARNING}</p>
+      <p className="hint">
+        {origin.modified ? t.modified[origin.source](day.format(new Date(`${origin.modified}T00:00:00Z`))) : t.noDate}
+        {isOld(origin.modified, thisYear) && <> <strong className="pill">{t.old}</strong></>}
+      </p>
+      {origin.cut && <p className="notice">{t.cut}</p>}
+      {origin.gaps && <p className="notice">{t.gaps}</p>}
+      <ul className="route-links">
+        <li><a href={origin.source === "c2c" ? origin.licence.attributionUrl : origin.pageUrl} target="_blank" rel="noopener">{t.attribution[origin.source]}</a></li>
+        <li><a href={origin.pageUrl} target="_blank" rel="noopener">{t.page[origin.source]}</a></li>
+      </ul>
+    </div>
+  );
+}
 
 export type LoadedTrack = { gpx: ParsedGpx; samples: ProfileSample[]; stats: TrackStats; fileName: string; demo: boolean; text: string };
 
@@ -73,6 +100,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
             <p className="hint">{track.fileName}</p>
           </header>
           {track.demo ? <p className="notice notice-warn">{fr.demoNotice}</p> : <p role="status" className="notice">{elevated ? fr.draw.elevated : onResume ? fr.draw.done : fr.imported}</p>}
+          {track.gpx.origin && <RouteOriginNotice origin={track.gpx.origin} />}
           {onResume && <button type="button" className="button" onClick={onResume}>Reprendre ce tracé</button>}
           {onElevate && (
             <>
