@@ -1,7 +1,7 @@
 import type { ActivityId } from "@/domain/outing/rating";
 import type { RouteDetails, RouteSummary } from "@/domain/routes/c2c";
 import { areaAround, type Bbox } from "@/domain/routes/geo";
-import { overpassListQuery, overpassRouteQuery, overpassUrl, parseOverpassList, parseOverpassRoute } from "@/domain/routes/osm";
+import { overpassListQuery, overpassRouteQuery, overpassTimedOut, overpassUrl, parseOverpassList, parseOverpassRoute } from "@/domain/routes/osm";
 import { routesNear, type NearRoute } from "@/domain/routes/routes";
 import { providers as configured, type Providers } from "@/providers";
 
@@ -52,10 +52,14 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
       const value = body?.status === "ok" ? pick(body) : null;
       return value === null ? { status: "failed" } : { status: "ok", value };
     });
-  const overpass = <T>(url: string, parse: (json: unknown) => T | null) =>
+  /** Hors délai, Overpass répond 200 avec une `remark` : occupé, comme un 429, et jamais gardé. */
+  const overpass = <T>(url: string, wanted: "relation" | "way", parse: (json: unknown) => T | null) =>
     ask<T>(url, 30_000, "Overpass", async (response) => {
       if (OVERLOADED.has(response.status)) return { status: "busy" };
-      const value = response.ok ? parse(await response.json().catch(() => null)) : null;
+      if (!response.ok) return { status: "failed" };
+      const json = await response.json().catch(() => null);
+      if (overpassTimedOut(json, wanted)) return { status: "busy" };
+      const value = parse(json);
       return value === null ? { status: "failed" } : { status: "ok", value };
     });
   const relayUrl = (params: Record<string, string>) => `${RELAY}?${new URLSearchParams(params)}`;
@@ -70,7 +74,7 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
         wanted.map((source) =>
           source === "c2c"
             ? relay(relayUrl({ bbox: bbox.join(","), activity }), (body) => (Array.isArray(body.routes) ? (body.routes as RouteSummary[]) : null))
-            : overpass(overpassUrl(provider.osm.url, overpassListQuery(bbox)), parseOverpassList),
+            : overpass(overpassUrl(provider.osm.url, overpassListQuery(bbox)), "relation", parseOverpassList),
         ),
       );
       const lists: RouteSummary[][] = [];
@@ -89,7 +93,7 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
           ? await relay(relayUrl({ id: String(summary.id) }), (body) => (body.route ? (body.route as RouteDetails) : null))
           : await (() => {
               const bbox = thousandth(area.bbox);
-              return overpass(overpassUrl(provider.osm.url, overpassRouteQuery(summary.id, bbox)), (json) => parseOverpassRoute(json, bbox));
+              return overpass(overpassUrl(provider.osm.url, overpassRouteQuery(summary.id, bbox)), "way", (json) => parseOverpassRoute(json, bbox));
             })();
       return answer.status === "ok" ? { status: "ok", route: answer.value } : { status: answer.status };
     },

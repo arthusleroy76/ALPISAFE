@@ -166,6 +166,15 @@ describe("provenance d'un itinéraire en ligne", () => {
     expect(read(withAttr("attributionUrl", "https://www.openstreetmap.org/relation/1", osm))).toBeUndefined();
   });
 
+  it("rejette toute la provenance pour un jour qui n'existe pas, et accepte un 29 février bissextile", () => {
+    expect(read(withAttr("modified", "2020-13-01"))).toBeUndefined();
+    expect(read(withAttr("modified", "2023-02-29"))).toBeUndefined();
+    expect(read(withAttr("modified", "2024-04-31"))).toBeUndefined();
+    expect(read(withAttr("copied", "2026-00-10"))).toBeUndefined();
+    expect(read(withAttr("copied", "2026-12-32"))).toBeUndefined();
+    expect(read(withAttr("modified", "2024-02-29"))?.modified).toBe("2024-02-29");
+  });
+
   it("relit une provenance OpenStreetMap qui mène à sa relation", () => {
     const relation = "https://www.openstreetmap.org/relation/1";
     const osm = withAttr("attributionUrl", relation, withAttr("pageUrl", relation, withAttr("source", "osm", withAttr("licenceUrl", "https://opendatacommons.org/licenses/odbl/1-0/"))));

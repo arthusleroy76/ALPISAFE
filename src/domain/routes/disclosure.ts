@@ -1,0 +1,44 @@
+/**
+ * Ce que la page Sources dit des itinéraires en ligne : seulement ce qui part vraiment, et seulement
+ * pour les sources branchées. Les deux coupées, la fonction n'existe pas et la page n'en parle pas.
+ */
+import { CLIP_MARGIN_M, ROUTES_RADIUS_M } from "./geo";
+
+const km = (m: number) => `${Math.round(m / 1000)} km`;
+const SIDE = km(2 * ROUTES_RADIUS_M);
+const MARGIN = km(CLIP_MARGIN_M);
+const WIDE_SIDE = km(2 * (ROUTES_RADIUS_M + CLIP_MARGIN_M));
+
+export type RoutesDisclosure = {
+  /** Fragment de la description de la page. */
+  description: string;
+  /** Paragraphe « Ce qui part quand tu cherches un itinéraire ». */
+  sent: string;
+  /** Ce qu'AlpiSafe garde, et ce qu'il laisse chez la source. */
+  kept: string;
+  /** Puce « Ce que ces données ne garantissent pas ». */
+  guarantee: string;
+};
+
+export function routesDisclosure({ c2c, osm }: { c2c: boolean; osm: boolean }): RoutesDisclosure | null {
+  if (!c2c && !osm) return null;
+  const sent = [
+    "Rien ne part sans que tu lances la recherche.",
+    c2c
+      ? `camptocamp reçoit, par le serveur d’AlpiSafe, un rectangle d’environ ${SIDE} de côté autour du centre de la carte, puis le numéro de chaque fiche que tu ouvres. Le serveur s’annonce comme tel, envoie 30 demandes par minute au plus et garde les réponses une heure.`
+      : "",
+    osm
+      ? `OpenStreetMap reçoit par Overpass, directement depuis ton appareil et avec l’adresse de connexion comme toute requête web, ${c2c ? "le même rectangle" : `un rectangle d’environ ${SIDE} de côté autour du centre de la carte`} quand l’activité est la randonnée ou n’est pas choisie ; pour chaque fiche de sentier que tu ouvres, son numéro et ce rectangle élargi de ${MARGIN} de chaque côté, soit environ ${WIDE_SIDE} de côté.`
+      : "",
+    "Ni ta trace ni ta position ne sont jointes.",
+  ].filter(Boolean).join(" ");
+  const kept = c2c
+    ? "AlpiSafe ne garde que le tracé et des faits courts (nom, cotations, dates) ; les descriptions, sorties et récits de camptocamp restent chez lui, en liens."
+    : "AlpiSafe ne garde que le tracé et des faits courts (nom, numéro, date de la liste des chemins).";
+  return {
+    description: "les itinéraires en ligne",
+    sent,
+    kept,
+    guarantee: "Un itinéraire en ligne est un tracé de contributeurs, approximatif et non vérifié par AlpiSafe : il peut être ancien, faux, ou passer sur un terrain qui a changé.",
+  };
+}

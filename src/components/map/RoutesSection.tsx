@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ACTIVITIES, type ActivityId } from "@/domain/outing/rating";
 import type { RouteDetails, RouteSummary } from "@/domain/routes/c2c";
-import { isOld, ROUTES_WARNING } from "@/domain/routes/routes";
+import { isOld, ROUTES_WARNING, sourceDay } from "@/domain/routes/routes";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
@@ -12,7 +12,6 @@ import type { OpenRoute, Routes } from "./useRoutes";
 type Loaded = RouteDetails & { cut?: boolean; gaps?: boolean };
 type Segments = RouteDetails["segments"];
 
-const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const t = fr.routes;
 
 /** Adresse de la page d'origine, connue avant même la fiche. */
@@ -73,6 +72,7 @@ function Sheet({ open, thisYear, onBack, onRetry, ...actions }: {
   useEffect(() => title.current?.focus(), [open.route.source, open.route.id]);
   const { route } = open;
   const details = open.step === "found" ? open.answer.route : null;
+  const modified = sourceDay(details?.modified ?? null);
   return (
     <article className="hut stack" aria-labelledby="route-title">
       <button type="button" className="button button-quiet" onClick={onBack}>{t.back}</button>
@@ -90,7 +90,7 @@ function Sheet({ open, thisYear, onBack, onRetry, ...actions }: {
       {details && (
         <>
           <p className="hint">
-            {details.modified ? t.modified[details.source](day.format(new Date(`${details.modified}T00:00:00Z`))) : t.noDate}
+            {modified ? t.modified[details.source](modified) : t.noDate}
             {isOld(details.modified, thisYear) && <> <strong className="pill">{t.old}</strong></>}
           </p>
           {details.segments.length > 0 ? (

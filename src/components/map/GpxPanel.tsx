@@ -2,14 +2,13 @@
 
 import { Icon } from "@/components/ui/Icon";
 import type { ParsedGpx, RouteOrigin } from "@/domain/gpx/types";
-import { isOld, ROUTES_WARNING } from "@/domain/routes/routes";
+import { isOld, ROUTES_WARNING, sourceDay } from "@/domain/routes/routes";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import type { ProfileSample } from "@/domain/track/profile";
 import type { TrackStats } from "@/domain/track/stats";
 import { fr } from "@/i18n/fr";
 import { ElevationProfile } from "./ElevationProfile";
 
-const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const t = fr.routes;
 
 /**
@@ -18,11 +17,12 @@ const t = fr.routes;
  */
 export function RouteOriginNotice({ origin }: { origin: RouteOrigin }) {
   const thisYear = new Date().getFullYear();
+  const modified = sourceDay(origin.modified);
   return (
     <div className="stack" role="group" aria-label={t.originTitle}>
       <p className="notice notice-warn">{ROUTES_WARNING}</p>
       <p className="hint">
-        {origin.modified ? t.modified[origin.source](day.format(new Date(`${origin.modified}T00:00:00Z`))) : t.noDate}
+        {modified ? t.modified[origin.source](modified) : t.noDate}
         {isOld(origin.modified, thisYear) && <> <strong className="pill">{t.old}</strong></>}
       </p>
       {origin.cut && <p className="notice">{t.cut}</p>}
@@ -125,7 +125,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
               ))}
             </ul>
           )}
-          {track.stats.elevation !== "absent" && <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} />}
+          {track.stats.elevation !== "absent" && <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={elevated || reliefAltitudes} />}
           <button type="button" className="button button-primary" onClick={onPrepare}><span>Préparer la sortie</span><Icon name="arrow" /></button>
           <div className="row">
             <button type="button" className="button" onClick={onRecenter}><Icon name="target" /><span>Recentrer sur la trace</span></button>

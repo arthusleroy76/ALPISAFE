@@ -127,6 +127,17 @@ describe("client des itinéraires en ligne", () => {
     expect(failing.calls).toHaveLength(4);
   });
 
+  it("Overpass hors délai (200, remark, rien) : osm « occupé », et la réponse n'est pas gardée", async () => {
+    const { calls, fetcher } = network(() => relay("ok", 200), () => Response.json(fixture("overpass-liste-delai.json")));
+    const routes = createRoutes({ provider, fetcher });
+    const list = await routes.list(center, "");
+    expect(list.busy).toEqual(["osm"]);
+    expect(list.missing).toEqual([]);
+    expect(list.routes.map((route) => route.source)).toEqual(["c2c"]);
+    await routes.list(center, "");
+    expect(osmCalls(calls)).toHaveLength(2);
+  });
+
   describe("fiche", () => {
     const sheet = fixture("overpass-relation.json");
     it("camptocamp passe par le relais, par identifiant", async () => {
@@ -153,6 +164,16 @@ describe("client des itinéraires en ligne", () => {
       expect(result.status).toBe("ok");
       expect(decodeURIComponent(calls[0].url.split("?data=")[1].replaceAll("+", " "))).toContain(`relation(${id})`);
       if (result.status === "ok") expect(result.route.source).toBe("osm");
+    });
+
+    it("OSM hors délai (relation sans ses chemins, remark) : occupé, et pas gardé", async () => {
+      const delai = fixture("overpass-relation-delai.json");
+      const { calls, fetcher } = network(() => relay("ok", 200), () => Response.json(delai));
+      const routes = createRoutes({ provider, fetcher });
+      const osm = { ...c2cRoute, source: "osm", id: delai.elements[0].id } as never;
+      expect(await routes.details(osm, area)).toEqual({ status: "busy" });
+      await routes.details(osm, area);
+      expect(osmCalls(calls)).toHaveLength(2);
     });
 
     it("OSM : surcharge, panne et réponse illisible", async () => {

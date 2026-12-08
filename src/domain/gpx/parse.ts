@@ -1,5 +1,6 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { isAttributionUrl, isLicenceUrl, isPageUrl } from "../routes/links";
+import { isDay } from "../routes/read";
 import { haversineM } from "../track/stats";
 import type { GpxWarning, ParsedGpx, RouteOrigin, TrackPoint, TrackSegment, Waypoint } from "./types";
 
@@ -63,7 +64,6 @@ function readPoint(value: unknown): TrackPoint | null {
 /** Les seuls sites dont AlpiSafe recopie des itinéraires. */
 const ORIGIN_HOSTS = new Set(["www.camptocamp.org", "www.openstreetmap.org"]);
 
-const isDay = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const attr = (node: Node, key: string): string | null => {
   const value = node[`@${key}`];
   const clean = typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim() : "";

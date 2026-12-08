@@ -4,7 +4,7 @@ import { parseGpx } from "@/domain/gpx/parse";
 import { buildGpx } from "@/domain/outing/export-gpx";
 import { parseC2cRoute, type RouteDetails, type RouteSummary } from "@/domain/routes/c2c";
 import { parseOverpassRoute } from "@/domain/routes/osm";
-import { ROUTES_WARNING, isOld, routeToGpx, routesNear } from "@/domain/routes/routes";
+import { ROUTES_WARNING, isOld, routeToGpx, routesNear, sourceDay } from "@/domain/routes/routes";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/routes/${name}.json`, "utf8"));
 const details = parseC2cRoute(fixture("c2c-itineraire"), fixture("c2c-historique")) as RouteDetails;
@@ -139,5 +139,30 @@ describe("GPX d'un itinéraire en ligne", () => {
     expect(parsed.origin?.name).toBe("Col d'Arsine");
     expect(parsed.origin?.grades).toEqual([{ scale: "échelle d'essai", value: "T'2" }]);
     expect(parsed.origin?.licence.name).toBe("licence d'essai");
+  });
+});
+
+describe("date de la source à l'écran", () => {
+  it("écrit un vrai jour en toutes lettres", () => {
+    expect(sourceDay("2020-11-06")).toBe("6 novembre 2020");
+    expect(sourceDay("2024-02-29")).toBe("29 février 2024");
+  });
+
+  it("ne lève jamais pour un jour impossible ou absent : rien à afficher", () => {
+    for (const day of ["2020-13-01", "2023-02-29", "2020-00-10", "x", "", null]) expect(sourceDay(day)).toBeNull();
+  });
+});
+
+describe("ordre des métadonnées GPX 1.1", () => {
+  it("écrit name, desc, copyright, link puis time, et la relecture garde la provenance", () => {
+    const gpx = routeToGpx(details, "2026-12-08");
+    const metadata = gpx.slice(gpx.indexOf("<metadata>"), gpx.indexOf("</metadata>"));
+    const at = (tag: string) => metadata.indexOf(`<${tag}`);
+    for (const tag of ["name", "desc", "copyright", "link", "time"]) expect(at(tag)).toBeGreaterThan(-1);
+    expect(at("name")).toBeLessThan(at("desc"));
+    expect(at("desc")).toBeLessThan(at("copyright"));
+    expect(at("copyright")).toBeLessThan(at("link"));
+    expect(at("link")).toBeLessThan(at("time"));
+    expect(parseGpx(gpx).origin?.pageUrl).toBe(details.pageUrl);
   });
 });

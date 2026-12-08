@@ -8,8 +8,10 @@ import { indexAtDistance, type ProfileSample } from "@/domain/track/profile";
 const HEIGHT = 168;
 const MARGIN = { left: 46, right: 10, top: 12, bottom: 22 };
 
-export function ElevationProfile({ samples, cursor, onCursor }: {
+export function ElevationProfile({ samples, cursor, onCursor, relief = false }: {
   samples: ProfileSample[];
+  /** Les altitudes viennent du modèle de relief : la légende le dit, comme la pastille au-dessus. */
+  relief?: boolean;
   cursor: number | null;
   onCursor: (index: number | null) => void;
 }) {
@@ -50,7 +52,7 @@ export function ElevationProfile({ samples, cursor, onCursor }: {
 
   return (
     <figure className="profile">
-      <figcaption>Profil altimétrique <span>altitudes du fichier</span></figcaption>
+      <figcaption>Profil altimétrique <span>{relief ? "altitudes du relief" : "altitudes du fichier"}</span></figcaption>
       <div ref={frame}>
         {chart ? (
           <svg

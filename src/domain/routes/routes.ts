@@ -8,6 +8,7 @@ import { OLD_AFTER_YEARS } from "../outing/rating";
 import { haversineM } from "../track/stats";
 import type { RouteDetails, RouteSummary } from "./c2c";
 import { distanceToBboxM } from "./geo";
+import { isDay } from "./read";
 
 export { ROUTES_WARNING } from "./warning";
 
@@ -33,6 +34,13 @@ export function routesNear(lists: RouteSummary[][], center: { lat: number; lng: 
 export function isOld(modified: string | null, thisYear: number): boolean {
   const year = Number(modified?.slice(0, 4));
   return Number.isInteger(year) && year > 1900 && thisYear - year >= OLD_AFTER_YEARS;
+}
+
+const DAY = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+/** « 6 novembre 2020 » ; `null` pour un jour absent ou impossible, qui ne doit jamais faire tomber l'écran. */
+export function sourceDay(day: string | null): string | null {
+  return isDay(day) ? DAY.format(new Date(`${day}T00:00:00Z`)) : null;
 }
 
 /** Un `trkseg` par segment, jamais reliés ; la provenance reste dans le fichier. */

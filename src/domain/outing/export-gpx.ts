@@ -51,8 +51,9 @@ function originMetadata(name: string, origin: RouteOrigin): string {
     "<metadata>",
     tag("name", name),
     tag("desc", ROUTES_WARNING),
-    `<link ${attribute("href", origin.pageUrl)}/>`,
+    // Ordre imposé par GPX 1.1 : name, desc, author, copyright, link, time.
     `<copyright ${attribute("author", CONTRIBUTORS[origin.source])}><license>${escapeMarkup(origin.licence.url)}</license></copyright>`,
+    `<link ${attribute("href", origin.pageUrl)}/>`,
     tag("time", `${origin.copied}T00:00:00Z`),
     `<extensions><alpisafe:origin ${attributes}>${grades}</alpisafe:origin></extensions>`,
     "</metadata>",

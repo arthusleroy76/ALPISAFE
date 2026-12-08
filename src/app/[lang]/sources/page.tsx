@@ -3,14 +3,18 @@ import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { TextPage } from "@/components/TextPage";
 import { SCALES } from "@/domain/outing/scales";
+import { routesDisclosure } from "@/domain/routes/disclosure";
 import { webcamsConfigured } from "@/lib/webcams-server";
 import { bulletinAvailable, providers } from "@/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 
+/** `null` quand camptocamp et OpenStreetMap sont coupés : la page ne parle pas d’une fonction absente. */
+const routes = routesDisclosure({ c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled });
+
 export const metadata: Metadata = pageMetadata({
   path: "/fr/sources",
   title: "Sources et données de la carte",
-  description: "D’où viennent les fonds, les pentes, le relief 3D, la météo, le bulletin d’avalanche et les itinéraires en ligne d’AlpiSafe, sous quelles licences, et ce qui n’est pas encore branché.",
+  description: `D’où viennent les fonds, les pentes, le relief 3D, la météo${routes ? `, le bulletin d’avalanche et ${routes.description}` : " et le bulletin d’avalanche"} d’AlpiSafe, sous quelles licences, et ce qui n’est pas encore branché.`,
 });
 
 const SOURCES = [
@@ -82,10 +86,10 @@ export default function SourcesPage() {
             <p>Rien ne part sans que tu lances la recherche. Un rectangle autour du centre de la carte, ou autour de ta trace avec 3 km de marge, est envoyé à refuges.info, puis le numéro de chaque fiche que tu ouvres, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes. Les textes viennent de contributeurs : AlpiSafe ne les a pas vérifiés, et un refuge ouvert ne rend pas son accès praticable.</p>
           </>
         )}
-        {(providers.routes.c2c.enabled || providers.routes.osm.enabled) && (
+        {routes && (
           <>
             <h2>Ce qui part quand tu cherches un itinéraire</h2>
-            <p>Rien ne part sans que tu lances la recherche. Un rectangle de 10 km de côté autour du centre de la carte est envoyé, puis le numéro de chaque fiche que tu consultes. camptocamp le reçoit du serveur d’AlpiSafe, qui s’annonce comme tel, envoie 30 demandes par minute au plus et garde les réponses une heure. OpenStreetMap le reçoit par Overpass, directement depuis ton appareil, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes. AlpiSafe ne garde que le tracé et des faits courts (nom, cotations, dates) ; les descriptions, sorties et récits de camptocamp restent chez lui, en liens.</p>
+            <p>{routes.sent} {routes.kept}</p>
           </>
         )}
         {webcamsConfigured && (
@@ -109,7 +113,7 @@ export default function SourcesPage() {
           <li>La finesse du relief change d’un pays à l’autre. Il ne dit rien de l’état de la neige ou d’un passage.</li>
           <li>Une pente n’est ni l’état de la neige ni un danger d’avalanche. La carte des pentes ignore les corniches et les petites ruptures, et une zone sans couleur n’est pas sans risque.</li>
           <li>Une prévision est un calcul sur une maille de quelques kilomètres, fourni sans garantie : ce n’est ni une mesure, ni le temps qu’il fera sur une arête, ni un feu vert.</li>
-          <li>Un itinéraire en ligne est un tracé de contributeurs, approximatif et non vérifié par AlpiSafe : il peut être ancien, faux, ou passer sur un terrain qui a changé.</li>
+          {routes && <li>{routes.guarantee}</li>}
           <li>Les glaciers affichés peuvent dater de plusieurs années et surestimer ou sous-estimer leur étendue actuelle.</li>
         </ul>
         </section>

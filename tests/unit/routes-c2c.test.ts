@@ -136,6 +136,12 @@ describe("itinéraire", () => {
     expect(details.modified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
+  it("ignore un jour qui n'existe pas dans l'historique", () => {
+    const history = { versions: [{ written_at: "2099-13-01T10:00:00+00:00" }, { written_at: "2021-02-29T10:00:00+00:00" }, { written_at: "2020-05-01T10:00:00+00:00" }] };
+    expect(parseC2cRoute(itineraire, history)!.modified).toBe("2020-05-01");
+    expect(parseC2cRoute(itineraire, { versions: [{ written_at: "2020-13-01T00:00:00Z" }] })!.modified).toBeNull();
+  });
+
   it("donne la page, la licence et les liens", () => {
     expect(details.pageUrl).toBe("https://www.camptocamp.org/routes/845733");
     expect(details.licence.attributionUrl).toBe("https://www.camptocamp.org/routes/history/845733/fr");
@@ -170,6 +176,20 @@ describe("itinéraire", () => {
     const geom_detail = JSON.stringify({ type: "MultiLineString", coordinates: [[[700000, 5600000], [700100, 5600100]], [[701000, 5601000], [701100, 5601100]]] });
     const route = { document_id: 2, locales: [{ lang: "fr", title: "Deux morceaux" }], geometry: { geom_detail } };
     expect(parseC2cRoute(route, null)!.segments.map((s) => s.length)).toEqual([2, 2]);
+  });
+
+  it("signale un trou entre deux lignes éloignées de plus de 20 m, sans les relier", () => {
+    const route = (coordinates: number[][][]) => ({
+      document_id: 3, locales: [{ lang: "fr", title: "Morceaux" }],
+      geometry: { geom_detail: JSON.stringify({ type: "MultiLineString", coordinates }) },
+    });
+    // En EPSG:3857, vers 45° de latitude, 1 m au sol vaut environ 1,41 unité.
+    const far = parseC2cRoute(route([[[700000, 5600000], [700100, 5600100]], [[700100, 5600200], [700200, 5600300]]]), null)!;
+    expect(far.gaps).toBe(true);
+    expect(far.segments).toHaveLength(2);
+    const near = parseC2cRoute(route([[[700000, 5600000], [700100, 5600100]], [[700105, 5600105], [700200, 5600300]]]), null)!;
+    expect(near.gaps).toBe(false);
+    expect(details.gaps).toBe(false);
   });
 
   it("rend null pour une réponse illisible", () => {

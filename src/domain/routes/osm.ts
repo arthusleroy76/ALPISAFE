@@ -5,7 +5,7 @@
 import { haversineM } from "../track/stats";
 import { CLIP_MARGIN_M, widen, type Bbox } from "./geo";
 import type { RouteDetails, RouteSummary } from "./c2c";
-import { boxOf, number, object, text, type Position } from "./read";
+import { boxOf, isDay, number, object, text, type Position } from "./read";
 
 /** Un trou plus grand ouvre un nouveau segment. */
 export const GAP_M = 20;
@@ -35,6 +35,18 @@ function readBounds(value: unknown): Bbox | null {
   const b = object(value);
   const [south, west, north, east] = [number(b.minlat), number(b.minlon), number(b.maxlat), number(b.maxlon)];
   return south === null || west === null || north === null || east === null ? null : [west, south, east, north];
+}
+
+/**
+ * Overpass qui dépasse son délai répond quand même 200, avec une `remark` et une réponse vide ou tronquée.
+ * Ce n'est pas une zone sans sentier : c'est un service occupé. `wanted` : ce que la demande devait rapporter.
+ */
+export function overpassTimedOut(json: unknown, wanted: "relation" | "way"): boolean {
+  const { remark, elements } = object(json);
+  const said = text(remark);
+  if (!said) return false;
+  if (said.startsWith("runtime error")) return true;
+  return !Array.isArray(elements) || !elements.some((element) => object(element).type === wanted);
 }
 
 /** `null` : réponse illisible, à ne pas confondre avec une zone sans sentier. */
@@ -144,7 +156,7 @@ export function parseOverpassRoute(json: unknown, area: Bbox): (RouteDetails & {
   return {
     ...summaryOf(id, name, boxOf(clipped.segments)),
     hasGeometry: clipped.segments.length > 0,
-    modified: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null,
+    modified: isDay(day) ? day : null,
     pageUrl,
     licence: { name: "ODbL", url: "https://opendatacommons.org/licenses/odbl/1-0/", attributionUrl: pageUrl },
     links: [{ label: "Waymarked Trails", url: `https://hiking.waymarkedtrails.org/#route?id=${id}` }],

@@ -169,6 +169,9 @@ test("« Préparer cette sortie » ouvre l'onglet Trace avec l'itinéraire et se
   await expect(panel).toContainText("camptocamp-845733.gpx");
   await expect(panel.locator(".stats-wide")).toContainText("du relief");
   await expect(panel.locator(".stats-wide")).toContainText("1 500 m à 1 500 m");
+  // La légende du profil dit la même chose que la pastille.
+  await expect(panel.locator("figure.profile figcaption")).toContainText("altitudes du relief");
+  await expect(panel.locator("figure.profile figcaption")).not.toContainText("du fichier");
   await expect(panel).not.toContainText("Pas d'altitude dans ce fichier");
   // L'avertissement suit la trace : toujours visible, rien pour le refermer.
   const origin = panel.getByRole("group", { name: "Provenance du tracé" });
@@ -344,5 +347,12 @@ test("la page Sources nomme les deux sources, leurs licences et ce qui part", as
   await expect(osm).toContainText("ODbL");
   await expect(page.getByRole("heading", { name: "Ce qui part quand tu cherches un itinéraire" })).toBeVisible();
   await expect(article).toContainText("30 demandes par minute");
-  await expectNoGreenLightIn(article.locator("h2:has-text('Ce qui part quand tu cherches un itinéraire') + p"));
+  // Ce qui part vraiment : le rectangle de la liste, puis pour une fiche OSM ce rectangle élargi de 2 km.
+  const sent = article.locator("h2:has-text('Ce qui part quand tu cherches un itinéraire') + p");
+  await expect(sent).toContainText("rectangle d’environ 10 km de côté");
+  await expect(sent).toContainText("élargi de 2 km de chaque côté, soit environ 14 km de côté");
+  await expect(sent).not.toContainText("Un rectangle de 10 km de côté autour du centre de la carte est envoyé");
+  await expect(page.getByRole("listitem").filter({ hasText: "Un itinéraire en ligne est un tracé de contributeurs" })).toBeVisible();
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /itinéraires en ligne/);
+  await expectNoGreenLightIn(sent);
 });

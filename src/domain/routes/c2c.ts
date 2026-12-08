@@ -7,7 +7,9 @@ import type { GradeEntry } from "../gpx/types";
 import type { ActivityId } from "../outing/rating";
 import { toMercatorBbox, toWgs84, type Bbox } from "./geo";
 import { isAttributionUrl, isLicenceUrl } from "./links";
-import { boxOf, number, object, text, type Position, type Raw } from "./read";
+import { haversineM } from "../track/stats";
+import { GAP_M } from "./osm";
+import { boxOf, isDay, number, object, text, type Position, type Raw } from "./read";
 
 /** Activités camptocamp cherchées pour chaque activité AlpiSafe. */
 export const C2C_ACTIVITIES: Record<ActivityId, string[]> = {
@@ -132,7 +134,7 @@ function lastModified(history: unknown): string | null {
   const versions = object(history).versions;
   const days = (Array.isArray(versions) ? versions : [])
     .map((version) => text(object(version).written_at).slice(0, 10))
-    .filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day))
+    .filter(isDay)
     .sort();
   return days.at(-1) ?? null;
 }
@@ -146,12 +148,16 @@ function incidentLinks(associations: unknown): Array<{ label: string; url: strin
     const id = number(document_id);
     if (id === null) return [];
     const day = text(date).slice(0, 10);
-    const label = /^\d{4}-\d{2}-\d{2}$/.test(day) ? `Récit d'incident du ${day}` : `Récit d'incident n° ${id}`;
+    const label = isDay(day) ? `Récit d'incident du ${day}` : `Récit d'incident n° ${id}`;
     return [{ label, url: `${SITE}/xreports/${id}` }];
   });
 }
 
-export function parseC2cRoute(route: unknown, history: unknown): RouteDetails | null {
+/** Un trou : plus de `GAP_M` entre la fin d'une ligne et le début de la suivante. Les lignes ne sont jamais reliées. */
+const hasGaps = (segments: Position[][]) =>
+  segments.some((segment, index) => index > 0 && haversineM(segments[index - 1][segments[index - 1].length - 1], segment[0]) > GAP_M);
+
+export function parseC2cRoute(route: unknown, history: unknown): (RouteDetails & { gaps: boolean }) | null {
   const document = object(route);
   const segments = readSegments(object(document.geometry).geom_detail);
   const summary = readSummary(route, () => segments.length > 0);
@@ -172,5 +178,6 @@ export function parseC2cRoute(route: unknown, history: unknown): RouteDetails | 
     },
     links: [{ label: "Sorties récentes", url: `${SITE}/outings?r=${id}` }, ...incidentLinks(document.associations)],
     segments,
+    gaps: hasGaps(segments),
   };
 }

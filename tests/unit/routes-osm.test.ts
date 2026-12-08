@@ -2,12 +2,15 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { haversineM } from "@/domain/track/stats";
 import { CLIP_MARGIN_M, widen, type Bbox } from "@/domain/routes/geo";
-import { GAP_M, clip, overpassListQuery, overpassRouteQuery, overpassUrl, parseOverpassList, parseOverpassRoute, stitch } from "@/domain/routes/osm";
+import { GAP_M, clip, overpassListQuery, overpassRouteQuery, overpassTimedOut, overpassUrl, parseOverpassList, parseOverpassRoute, stitch } from "@/domain/routes/osm";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/routes/${name}.json`, "utf8"));
 /** Réponses réelles d'Overpass, enregistrées le 8 décembre 2026 : la liste (36 relations, 14 nommées) et le GR 54 (relation 2909096). */
 const liste = fixture("overpass-liste");
 const relation = fixture("overpass-relation");
+/** Overpass a dépassé son délai : code 200, mais `remark` et rien (liste) ou la relation sans ses chemins (fiche). Bâties sur les réponses réelles. */
+const listeDelai = fixture("overpass-liste-delai");
+const relationDelai = fixture("overpass-relation-delai");
 
 const AREA: Bbox = [6.35, 45.0, 6.45, 45.1];
 const at = (lat: number, lon: number) => ({ lat, lon });
@@ -136,8 +139,34 @@ describe("parseOverpassRoute", () => {
     expect(route.cut).toBe(true);
   });
 
+  it("un horodatage de relation impossible ne donne aucune date", () => {
+    const [first, ...rest] = (relation as { elements: Array<Record<string, unknown>> }).elements;
+    const odd = { elements: [{ ...first, timestamp: "2026-13-08T11:24:06Z" }, ...rest] };
+    expect(parseOverpassRoute(odd, AREA)!.modified).toBeNull();
+  });
+
   it("n'accepte pas une réponse sans relation", () => {
     expect(parseOverpassRoute({ elements: [] }, AREA)).toBeNull();
     expect(parseOverpassRoute("x", AREA)).toBeNull();
+  });
+});
+
+describe("délai dépassé chez Overpass", () => {
+  it("une liste vide avec une erreur d'exécution n'est pas une zone sans sentier", () => {
+    expect(overpassTimedOut(listeDelai, "relation")).toBe(true);
+    expect(overpassTimedOut(liste, "relation")).toBe(false);
+    expect(overpassTimedOut({ elements: [] }, "relation")).toBe(false);
+  });
+
+  it("une relation sans ses chemins, avec une erreur d'exécution, n'est pas une relation hors zone", () => {
+    expect(overpassTimedOut(relationDelai, "way")).toBe(true);
+    expect(overpassTimedOut(relation, "way")).toBe(false);
+    expect(overpassTimedOut({ elements: [(relation as { elements: unknown[] }).elements[0]] }, "way")).toBe(false);
+  });
+
+  it("toute remarque sans rien de demandé compte comme un dépassement ; une remarque avec des résultats non", () => {
+    expect(overpassTimedOut({ elements: [], remark: "Query ran out of memory" }, "relation")).toBe(true);
+    expect(overpassTimedOut({ ...(liste as object), remark: "runtime remark: rien de grave" }, "relation")).toBe(false);
+    expect(overpassTimedOut({ ...(liste as object), remark: "runtime error: Query timed out" }, "relation")).toBe(true);
   });
 });
