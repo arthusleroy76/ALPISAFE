@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, explorer, fixture, goToStep, importTrack, openMap, shift, test } from "./support";
+import { expect, explorer, fixture, goToStep, importTrack, openMap, settled, shift, test } from "./support";
 
 const openOuting = async (page: import("@playwright/test").Page, file = "montee-fictive.gpx", step = "Itinéraire") => {
   await openMap(page);
@@ -66,6 +66,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await goToStep(page, "Itinéraire");
       await page.getByLabel("Comparer avec une variante").setInputFiles(fixture("ligne-fictive.gpx"));
       await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
+      await settled(page);
       const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
     });

@@ -241,3 +241,10 @@ export const shift = (page: Page) =>
 /** Ouvre une étape de « Préparer » : Objectif, Conditions, Itinéraire, Équipe ou Fiche. */
 export const goToStep = (page: Page, label: string) =>
   page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("button", { name: new RegExp(`^${label}`) }).click();
+
+/**
+ * Attend que les transitions et animations finies soient terminées : le contraste se mesure sur l'état posé,
+ * pas sur une couleur en cours de fondu. Les animations sans fin sont ignorées.
+ */
+export const settled = (page: Page) =>
+  page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity));

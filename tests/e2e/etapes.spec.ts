@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, explorer, goToStep, importTrack, openMap, test } from "./support";
+import { expect, explorer, goToStep, importTrack, openMap, settled, test } from "./support";
 
 const openOuting = async (page: Page) => {
   await openMap(page);
@@ -11,7 +11,7 @@ const bar = (page: Page) => page.getByRole("navigation", { name: "Étapes de la 
 
 test("cinq étapes dans l'ordre d'un guide, la première ouverte, avec ce qu'il reste à renseigner", async ({ page }) => {
   await openOuting(page);
-  await expect(bar(page).getByRole("button")).toHaveText([/^1Objectif/, /^2Conditions/, /^3Itinéraire/, /^4Équipe/, /^5Fiche/]);
+  await expect(bar(page).getByRole("button")).toHaveText([/^01Objectif/, /^02Conditions/, /^03Itinéraire/, /^04Équipe/, /^05Fiche/]);
   await expect(bar(page).getByRole("button", { name: /^Objectif/ })).toHaveAttribute("aria-current", "step");
   const gaps = page.getByTestId("step-gaps");
   await expect(gaps).toContainText("Activité non précisée");
@@ -147,6 +147,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await openOuting(page);
       for (const step of ["Objectif", "Conditions", "Itinéraire", "Équipe", "Fiche"]) {
         await goToStep(page, step);
+        await settled(page);
         const result = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
         expect(result.violations.map((v) => `${step} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(" | ")}`)).toEqual([]);
       }

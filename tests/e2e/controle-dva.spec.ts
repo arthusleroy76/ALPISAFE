@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, explorer, goToStep, importTrack, openMap, test } from "./support";
+import { expect, explorer, goToStep, importTrack, openMap, settled, test } from "./support";
 
 const openOuting = async (page: Page) => {
   await openMap(page);
@@ -48,6 +48,7 @@ test("DVA, pelle et sonde se déclarent par personne, sans verdict, et partent a
 test("la section reste accessible avec des participants", async ({ page }) => {
   await openOuting(page);
   await addPerson(page, "Sam Fictif");
+  await settled(page);
   const results = await new AxeBuilder({ page }).include("main").analyze();
   expect(results.violations).toEqual([]);
 });

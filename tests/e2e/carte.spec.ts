@@ -35,7 +35,7 @@ test("importer une trace puis alterner IGN 2D, IGN 3D et Topo Alpes sans rien pe
   expect(network.requests.some((r) => r.url.includes("tiles.mapterhorn.com"))).toBe(true);
 });
 
-test("la carte fait la page : plein écran, sans cadre, en-tête et panneau posés dessus", async ({ page }) => {
+test("la carte fait la page : plein écran, en-tête et panneau posés dessus, un trait fin les sépare d'elle", async ({ page }) => {
   await openMap(page);
   expect(await page.locator(".map-area").boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 800 });
   const edges = await page.evaluate(() => {
@@ -47,7 +47,7 @@ test("la carte fait la page : plein écran, sans cadre, en-tête et panneau pos�
       overflow: document.documentElement.scrollHeight - window.innerHeight,
     };
   });
-  expect(edges).toEqual({ header: "0px", panel: "0px", shadow: "none", overflow: 0 });
+  expect(edges).toEqual({ header: "1px", panel: "1px", shadow: "none", overflow: 0 });
 });
 
 test("rien n'est caché sous le panneau ou l'en-tête : commandes, échelle et sources", async ({ page }) => {

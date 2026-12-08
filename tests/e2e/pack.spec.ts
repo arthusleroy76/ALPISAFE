@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, explorer, goToStep, importTrack, openMap, shift, test } from "./support";
+import { expect, explorer, goToStep, importTrack, openMap, settled, shift, test } from "./support";
 
 const openOuting = async (page: Page) => {
   await openMap(page);
@@ -133,6 +133,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await add(page, "Un objet au nom très long sans aucune coupure ".repeat(2), "250", "estimé", "4");
       await add(page, "Gants");
       await section(page).getByRole("button", { name: /^Garder Gants/ }).click();
+      await settled(page);
       const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
       expect(await shift(page)).toEqual({ explorer: 0, extra: 0, window: 0 });

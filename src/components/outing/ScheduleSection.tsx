@@ -55,7 +55,8 @@ export function ScheduleSection({ gpx, stats, timing, estimate, activity, severa
       </div>
       {estimate.status === "ok" ? (
         <div className="result">
-          <p>Durée estimée <strong data-testid="schedule-duration">{formatDuration(estimate.schedule.totalMinutes)}</strong></p>
+          <p className="figure-label">Durée de la sortie <span className="pill">estimé</span></p>
+          <p className="figure"><strong data-testid="schedule-duration">{formatDuration(estimate.schedule.totalMinutes)}</strong></p>
           {estimate.schedule.pauseMinutes > 0 && (
             <p className="hint">{formatDuration(estimate.schedule.walkMinutes)} de marche et {formatDuration(estimate.schedule.pauseMinutes)} de pauses.</p>
           )}

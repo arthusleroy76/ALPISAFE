@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { openHome } from "./home-support";
-import { expect, test } from "./support";
+import { expect, goToStep, importTrack, openMap, test } from "./support";
 
 /** Refonte « Glacier », lot 1 : couleurs, police, formes, en-tête, pied de page et pages de texte. */
 const TEXT_PAGES = ["/fr/sources", "/fr/securite", "/fr/marketplace"];
@@ -168,5 +168,105 @@ test.describe("accueil Glacier", () => {
     expect(await band.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(0, 0, 0)");
     await expect(band.getByRole("heading", { name: "Une carte ne dit pas si tu peux y aller." })).toBeVisible();
     await expect(band.getByRole("link", { name: "Lire la page Sécurité" })).toHaveAttribute("href", "/fr/securite");
+  });
+});
+
+/** Lot 3 : la carte et la préparation. Panneau blanc à angles vifs, étapes en gros chiffres, chiffres légers et statuts en pilule. */
+test.describe("carte Glacier", () => {
+  const style = (page: Page, selector: string, pseudo?: string) =>
+    page.locator(selector).first().evaluate((el, p) => {
+      const css = getComputedStyle(el, p);
+      return { bg: css.backgroundColor, color: css.color, top: css.borderTopWidth, right: css.borderRightWidth, bottom: css.borderBottomWidth, left: css.borderLeftWidth, borderColor: css.borderRightColor, bottomColor: css.borderBottomColor, radius: css.borderTopLeftRadius, shadow: css.boxShadow, size: parseFloat(css.fontSize), weight: css.fontWeight, transform: css.textTransform, content: css.content, family: css.fontFamily };
+    }, pseudo);
+  const openOuting = async (page: Page) => {
+    await openMap(page);
+    await importTrack(page, "montee-fictive.gpx");
+    await page.getByRole("tab", { name: "Préparer" }).click();
+  };
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    const [surface, ink] = colorScheme === "light" ? ["rgb(255, 255, 255)", "rgb(0, 0, 0)"] : ["rgb(0, 0, 0)", "rgb(255, 255, 255)"];
+    test.describe(`thème ${colorScheme === "light" ? "clair" : "sombre"}`, () => {
+      test.use({ colorScheme });
+      test("en-tête et panneau pleins, à angles vifs, séparés de la carte par un trait fin ; plus de voile", async ({ page }) => {
+        await openMap(page);
+        const header = await style(page, ".site-header");
+        expect([header.bg, header.bottom, header.bottomColor]).toEqual([surface, "1px", ink]);
+        const panel = await style(page, ".panel");
+        expect([panel.bg, panel.right, panel.borderColor, panel.radius, panel.shadow]).toEqual([surface, "1px", ink, "0px", "none"]);
+        expect((await style(page, ".explorer", "::before")).content, "plus de voile flou entre le panneau et la carte").toBe("none");
+        expect((await style(page, ".site-header", "::before")).content).toBe("none");
+        // L'onglet ouvert en noir plein (blanc en thème sombre), les autres sans fond.
+        const open = await style(page, '.tabs [aria-selected="true"]');
+        expect([open.bg, open.color]).toEqual([ink, surface]);
+        expect((await style(page, '.tabs [aria-selected="false"]')).bg).toBe("rgba(0, 0, 0, 0)");
+        for (const font of await fontsUsed(page, ".panel")) expect(font).toMatch(/^"Inter Variable"/);
+      });
+
+      test("les étapes de la préparation en gros chiffres 01 à 05, l'étape ouverte en noir plein", async ({ page }) => {
+        await openOuting(page);
+        const bar = page.getByRole("navigation", { name: "Étapes de la préparation" });
+        await expect(bar.getByRole("button")).toHaveText([/^01Objectif/, /^02Conditions/, /^03Itinéraire/, /^04Équipe/, /^05Fiche/]);
+        const current = await style(page, '.step[aria-current="step"]');
+        expect([current.bg, current.color, current.radius]).toEqual([ink, surface, "0px"]);
+        expect((await style(page, ".step:not([aria-current])")).bg).toBe("rgba(0, 0, 0, 0)");
+        const number = await style(page, ".step-num");
+        expect(number.size).toBeGreaterThanOrEqual(20);
+        expect(number.weight).toBe("300");
+        expect(number.radius, "un chiffre, plus une pastille ronde").toBe("0px");
+        const label = await style(page, ".step-label");
+        expect(label.size).toBeLessThanOrEqual(12);
+        expect(label.transform).toBe("uppercase");
+        for (const box of await bar.getByRole("button").evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
+      });
+    });
+  }
+
+  test("la trace : grands chiffres légers, chacun avec son statut en pilule", async ({ page }) => {
+    await openMap(page);
+    await importTrack(page, "montee-fictive.gpx");
+    for (const id of ["stat-distance", "stat-ascent", "stat-descent"]) {
+      const figure = await style(page, `[data-testid="${id}"]`);
+      expect(figure.size, id).toBeGreaterThanOrEqual(30);
+      expect(figure.weight, id).toBe("300");
+    }
+    const pills = page.locator(".stats .pill");
+    await expect(pills.first()).toHaveText("calculée");
+    expect((await style(page, ".stats .pill")).radius).toBe("75px");
+    const block = await style(page, ".stats");
+    expect([block.radius, block.top, block.bottom]).toEqual(["0px", "1px", "1px"]);
+  });
+
+  test("l'horaire : la durée en très grand, poids léger, avec « estimé » en pilule", async ({ page }) => {
+    await openOuting(page);
+    await goToStep(page, "Itinéraire");
+    const duration = await style(page, '[data-testid="schedule-duration"]');
+    expect(duration.size).toBeGreaterThanOrEqual(56);
+    expect(duration.weight).toBe("300");
+    const label = page.locator(".figure-label").filter({ hasText: "Durée de la sortie" });
+    await expect(label.locator(".pill")).toHaveText("estimé");
+    expect((await style(page, ".figure-label .pill")).radius).toBe("75px");
+  });
+
+  test("blocs du panneau : un trait fin au-dessus, une étiquette en capitales, ni cadre ni coin", async ({ page }) => {
+    await openOuting(page);
+    await goToStep(page, "Équipe");
+    const blocks = await page.locator(".outing > section").evaluateAll((nodes) => nodes.map((el) => {
+      const css = getComputedStyle(el);
+      return { top: css.borderTopWidth, left: css.borderLeftWidth, radius: css.borderTopLeftRadius, bg: css.backgroundColor, label: getComputedStyle(el.querySelector("h2")!).textTransform };
+    }));
+    expect(blocks.length).toBeGreaterThanOrEqual(3);
+    for (const block of blocks) expect(block).toEqual({ top: "1px", left: "0px", radius: "0px", bg: "rgba(0, 0, 0, 0)", label: "uppercase" });
+  });
+
+  test("commandes posées sur la carte : rondes ou en pilule, trait fin, sans ombre portée", async ({ page }) => {
+    await openMap(page);
+    for (const selector of [".overlay-camera button", ".overlay-panel-toggle", ".overlay-top .segmented", ".overlay-top .segmented span", '[data-testid="active-basemap"]']) {
+      const css = await style(page, selector);
+      expect(css.radius, selector).toBe("75px");
+      expect(css.shadow, selector).toBe("none");
+    }
+    const zoom = await style(page, ".overlay-camera button");
+    expect([zoom.right, zoom.borderColor]).toEqual(["1px", "rgb(0, 0, 0)"]);
   });
 });

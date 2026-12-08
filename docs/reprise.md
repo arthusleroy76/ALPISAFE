@@ -1,4 +1,4 @@
-# Note de reprise (8 décembre 2026, refonte « Glacier » : lots 1 et 2 faits)
+# Note de reprise (8 décembre 2026, refonte « Glacier » : lots 1, 2 et 3 faits)
 
 **Le projet a déménagé (8/12)** : il est maintenant dans `~/Projets/ALPISAFE/ALPISAFE` (copie faite hors d'iCloud, historique Git vérifié). La copie dans iCloud Drive (`Documents/PERSO/IA/ALPISAFE`) ne sert plus : iCloud y retire `node_modules` du disque et le serveur ne démarre pas. Aperçu du nouveau dossier : configuration `alpisafe-projets`, port 3125 (`.claude/launch.json` du dossier parent). Un ancien serveur tourne peut-être encore sur 3123 depuis la copie iCloud : ne pas l'arrêter sans savoir à qui il est. La personne doit ouvrir le nouveau dossier dans GitHub Desktop (« Add local repository ») avant de pousser.
 
@@ -8,7 +8,9 @@
 - **Lot 2 fait (8/12), l'accueil** : réécrit d'après la maquette (détail : `design-system.md`). Structure : premier écran (titre géant, phrase d'appui, badge), quatre étapes du fil, manifeste sur la dernière vue (6 vues de caméra, une par `data-etage`, inchangées), bande claire de quatre lignes numérotées, bande noire, pied de page clair. Les parcours qui attendaient trois entrées au premier écran ont été réécrits (l'accroche et « Ouvrir la carte » y sont ; les quatre lignes plus bas) ; le glissement du test de rotation part maintenant du milieu du relief. L'ancien essai jetable reste dans `git stash` (remplacé, peut être supprimé sur demande).
 - Pièges vus au lot 1 : un build de Playwright a servi une feuille de style périmée une fois (règle mobile absente du CSS construit alors que la source était juste) ; en cas de doute, `npm run build` puis chercher la règle dans `.next/static/chunks/*.css`. Le pied de page répète « Carte » : dans les parcours, viser la navigation principale.
 - Piège vu au lot 2 : un aperçu (port 3201) relancé avant un `npm run build` sert l'ancien build ; le relancer après chaque build.
-- Ensuite : lots 3 (carte : panneau, étapes, préparation), 4 (Météo, Explorer, téléphone), 5 (mouvement fin, documentation). Chaque lot : tests d'abord, check, Playwright aussi avec `CI=1`, captures, un commit.
+- **Lot 3 fait (8/12), la carte et la préparation** : détail dans `design-system.md`. 7 parcours neufs (« carte Glacier » dans `glacier.spec.ts`) ; `carte.spec`, `etapes.spec` et `lieux.spec` adaptés (traits fins, coins à 0, étapes 01 à 05). Les contrôles d'accessibilité (axe) de la préparation attendent maintenant la fin des animations (`settled` dans `support.ts`) : ils mesuraient des couleurs en plein fondu. Vu sur le build : ordinateur clair et sombre, téléphone 375 et 320 px, sans erreur de console.
+- Piège vu au lot 3 : le cache de Turbopack (`.next/cache/turbopack`) a servi l'ancienne feuille de style malgré un build neuf. Remède : `rm -rf .next/cache && npm run build`, puis chercher une règle neuve (par exemple `figure-label`) dans `.next/static/chunks/*.css`.
+- Ensuite : lots 4 (Météo, Explorer, téléphone), 5 (mouvement fin, documentation). Chaque lot : tests d'abord, check, Playwright aussi avec `CI=1`, captures, un commit.
 
 Avant : Note de reprise (3 décembre 2026, après l'ergonomie « Brun et sauge »)
 

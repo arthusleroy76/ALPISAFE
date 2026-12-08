@@ -100,7 +100,7 @@ test("sur ordinateur, la recherche de lieux est un bloc comme les refuges, les m
   );
   expect(blocks.map((b) => b.name)).toContain("Chercher un lieu");
   expect(new Set(blocks.map((b) => b.border))).toEqual(new Set(["1px"]));
-  expect(new Set(blocks.map((b) => b.radius))).toEqual(new Set(["10px"]));
+  expect(new Set(blocks.map((b) => b.radius))).toEqual(new Set(["0px"]));
   expect(new Set(blocks.map((b) => b.left)).size).toBe(1);
   expect(new Set(blocks.map((b) => b.label))).toEqual(new Set(["uppercase"]));
 });
