@@ -127,6 +127,10 @@ describe("itinéraire", () => {
     expect(details.bbox).not.toBeNull();
   });
 
+  it("porte le nom complet, préfixe compris", () => {
+    expect(details.name).toBe("Refuge Adèle Planchard : depuis le Col du Lautaret");
+  });
+
   it("prend le jour de la dernière version", () => {
     expect(details.modified! >= "2017-01-30").toBe(true);
     expect(details.modified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
