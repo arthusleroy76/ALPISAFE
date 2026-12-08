@@ -5,8 +5,7 @@
  */
 import type { ActivityId } from "../outing/rating";
 import { toMercatorBbox, toWgs84, type Bbox } from "./geo";
-
-type Position = { lat: number; lon: number };
+import { boxOf, number, object, text, type Position, type Raw } from "./read";
 
 /** Activités camptocamp cherchées pour chaque activité AlpiSafe. */
 export const C2C_ACTIVITIES: Record<ActivityId, string[]> = {
@@ -62,11 +61,6 @@ export function c2cListUrl(base: string, area: Bbox, activity: ActivityId | ""):
 export const c2cRouteUrl = (base: string, id: number) => `${base}/routes/${id}?l=fr`;
 export const c2cHistoryUrl = (base: string, id: number) => `${base}/document/${id}/history/fr`;
 
-type Raw = Record<string, unknown>;
-const object = (value: unknown): Raw => (value && typeof value === "object" ? (value as Raw) : {});
-const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
-
 /** Les géométries arrivent en texte JSON. */
 function geometry(value: unknown): Raw | null {
   if (typeof value !== "string") return null;
@@ -90,14 +84,6 @@ function readSegments(value: unknown): Position[][] {
   return (lines as unknown[])
     .map((line) => (Array.isArray(line) ? line.map(position).filter((p): p is Position => p !== null) : []))
     .filter((line) => line.length > 0);
-}
-
-function boxOf(segments: Position[][]): Bbox | null {
-  const points = segments.flat();
-  if (!points.length) return null;
-  const lons = points.map((p) => p.lon);
-  const lats = points.map((p) => p.lat);
-  return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
 }
 
 function readSummary(raw: unknown, hasGeometry: (document: Raw) => boolean): RouteSummary | null {

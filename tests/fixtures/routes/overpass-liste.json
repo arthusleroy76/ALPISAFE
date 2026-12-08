@@ -1,0 +1,548 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18 (construit à la main)",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-08T21:27:34Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "relation",
+   "id": 2909096,
+   "bounds": {
+    "minlat": 44.6504,
+    "minlon": 5.9842,
+    "maxlat": 45.2791,
+    "maxlon": 6.7655
+   },
+   "tags": {
+    "name": "Tour de l'Oisans et Écrins",
+    "ref": "GR 54",
+    "network": "nwn",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100000,
+   "bounds": {
+    "minlat": 45,
+    "minlon": 6.36,
+    "maxlat": 45.02,
+    "maxlon": 6.39
+   },
+   "tags": {
+    "route": "foot",
+    "type": "route",
+    "ref": "GR 543",
+    "name": "Chemin de Saint-Christophe"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100001,
+   "bounds": {
+    "minlat": 45.004,
+    "minlon": 6.365,
+    "maxlat": 45.024,
+    "maxlon": 6.395
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "ref": "GR 50",
+    "name": "Tour du Haut-Dauphiné"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100002,
+   "bounds": {
+    "minlat": 45.008,
+    "minlon": 6.37,
+    "maxlat": 45.028000000000006,
+    "maxlon": 6.3999999999999995
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "ref": "GR 58",
+    "name": "Tour du Queyras"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100003,
+   "bounds": {
+    "minlat": 45.012,
+    "minlon": 6.375,
+    "maxlat": 45.032000000000004,
+    "maxlon": 6.404999999999999
+   },
+   "tags": {
+    "route": "foot",
+    "type": "route",
+    "name": "Sentier du lac du Lauvitel"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100004,
+   "bounds": {
+    "minlat": 45.016,
+    "minlon": 6.38,
+    "maxlat": 45.036,
+    "maxlon": 6.409999999999999
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "ref": "GR 549",
+    "name": "Liaison du Valbonnais"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100005,
+   "bounds": {
+    "minlat": 45.02,
+    "minlon": 6.385000000000001,
+    "maxlat": 45.040000000000006,
+    "maxlon": 6.415
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "name": "Boucle des lacs de Lérié"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100006,
+   "bounds": {
+    "minlat": 45.024,
+    "minlon": 6.390000000000001,
+    "maxlat": 45.044000000000004,
+    "maxlon": 6.42
+   },
+   "tags": {
+    "route": "foot",
+    "type": "route",
+    "ref": "GRP",
+    "name": "Tour du Plateau d’Emparis"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100007,
+   "bounds": {
+    "minlat": 45.028,
+    "minlon": 6.3950000000000005,
+    "maxlat": 45.048,
+    "maxlon": 6.425
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "name": "Chemin des Vachers"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100008,
+   "bounds": {
+    "minlat": 45.032,
+    "minlon": 6.4,
+    "maxlat": 45.052,
+    "maxlon": 6.43
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "ref": "GR 5",
+    "name": "Traversée des Alpes"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100009,
+   "bounds": {
+    "minlat": 45.036,
+    "minlon": 6.405,
+    "maxlat": 45.056000000000004,
+    "maxlon": 6.435
+   },
+   "tags": {
+    "route": "foot",
+    "type": "route",
+    "name": "Sentier des Balcons du Pelvoux"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100010,
+   "bounds": {
+    "minlat": 45.04,
+    "minlon": 6.41,
+    "maxlat": 45.06,
+    "maxlon": 6.4399999999999995
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "ref": "GR 653",
+    "name": "Via Alpina"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100011,
+   "bounds": {
+    "minlat": 45.044,
+    "minlon": 6.415,
+    "maxlat": 45.064,
+    "maxlon": 6.444999999999999
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "name": "Sentier de la Meije"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 100012,
+   "bounds": {
+    "minlat": 45.048,
+    "minlon": 6.42,
+    "maxlat": 45.068000000000005,
+    "maxlon": 6.449999999999999
+   },
+   "tags": {
+    "route": "foot",
+    "type": "route",
+    "ref": "PR 12"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200000,
+   "bounds": {
+    "minlat": 45.01,
+    "minlon": 6.37,
+    "maxlat": 45.03,
+    "maxlon": 6.4
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200001,
+   "bounds": {
+    "minlat": 45.013,
+    "minlon": 6.373,
+    "maxlat": 45.033,
+    "maxlon": 6.4030000000000005
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "network": "lwn"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200002,
+   "bounds": {
+    "minlat": 45.016,
+    "minlon": 6.376,
+    "maxlat": 45.036,
+    "maxlon": 6.406000000000001
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200003,
+   "bounds": {
+    "minlat": 45.019,
+    "minlon": 6.3790000000000004,
+    "maxlat": 45.039,
+    "maxlon": 6.409000000000001
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "network": "lwn"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200004,
+   "bounds": {
+    "minlat": 45.022,
+    "minlon": 6.382,
+    "maxlat": 45.042,
+    "maxlon": 6.412
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200005,
+   "bounds": {
+    "minlat": 45.025,
+    "minlon": 6.385,
+    "maxlat": 45.045,
+    "maxlon": 6.415
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "network": "lwn"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200006,
+   "bounds": {
+    "minlat": 45.028,
+    "minlon": 6.388,
+    "maxlat": 45.048,
+    "maxlon": 6.418
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200007,
+   "bounds": {
+    "minlat": 45.031,
+    "minlon": 6.391,
+    "maxlat": 45.051,
+    "maxlon": 6.421
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "network": "lwn"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200008,
+   "bounds": {
+    "minlat": 45.034,
+    "minlon": 6.394,
+    "maxlat": 45.054,
+    "maxlon": 6.424
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200009,
+   "bounds": {
+    "minlat": 45.037,
+    "minlon": 6.397,
+    "maxlat": 45.057,
+    "maxlon": 6.4270000000000005
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "network": "lwn"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200010,
+   "bounds": {
+    "minlat": 45.04,
+    "minlon": 6.4,
+    "maxlat": 45.06,
+    "maxlon": 6.430000000000001
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200011,
+   "bounds": {
+    "minlat": 45.043,
+    "minlon": 6.4030000000000005,
+    "maxlat": 45.063,
+    "maxlon": 6.433000000000001
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "network": "lwn"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200012,
+   "bounds": {
+    "minlat": 45.046,
+    "minlon": 6.406,
+    "maxlat": 45.066,
+    "maxlon": 6.436
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200013,
+   "bounds": {
+    "minlat": 45.049,
+    "minlon": 6.409,
+    "maxlat": 45.069,
+    "maxlon": 6.439
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "network": "lwn"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200014,
+   "bounds": {
+    "minlat": 45.052,
+    "minlon": 6.412,
+    "maxlat": 45.072,
+    "maxlon": 6.442
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200015,
+   "bounds": {
+    "minlat": 45.055,
+    "minlon": 6.415,
+    "maxlat": 45.075,
+    "maxlon": 6.445
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "network": "lwn"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200016,
+   "bounds": {
+    "minlat": 45.058,
+    "minlon": 6.418,
+    "maxlat": 45.078,
+    "maxlon": 6.448
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200017,
+   "bounds": {
+    "minlat": 45.061,
+    "minlon": 6.421,
+    "maxlat": 45.081,
+    "maxlon": 6.4510000000000005
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "network": "lwn"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200018,
+   "bounds": {
+    "minlat": 45.064,
+    "minlon": 6.424,
+    "maxlat": 45.084,
+    "maxlon": 6.454000000000001
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200019,
+   "bounds": {
+    "minlat": 45.067,
+    "minlon": 6.4270000000000005,
+    "maxlat": 45.087,
+    "maxlon": 6.457000000000001
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "network": "lwn"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200020,
+   "bounds": {
+    "minlat": 45.07,
+    "minlon": 6.43,
+    "maxlat": 45.09,
+    "maxlon": 6.46
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 200021,
+   "bounds": {
+    "minlat": 45.073,
+    "minlon": 6.433,
+    "maxlat": 45.093,
+    "maxlon": 6.463
+   },
+   "tags": {
+    "route": "hiking",
+    "type": "route",
+    "network": "lwn"
+   }
+  }
+ ]
+}
