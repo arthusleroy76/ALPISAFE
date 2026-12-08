@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DraftPoint } from "@/domain/outing/draw";
-import { elevateFromRelief, type TileReader } from "@/lib/terrain-sampler";
+import { elevateFromRelief, elevateLines, type TileReader } from "@/lib/terrain-sampler";
 
 const terrain = { enabled: true, tiles: "https://relief.exemple.test/{z}/{x}/{y}.webp", maxzoom: 14, tileSize: 512, attribution: "" };
 const draft: DraftPoint[] = [{ lat: 45, lon: 6, name: "" }, { lat: 45.009, lon: 6, name: "Col" }];
@@ -31,6 +31,37 @@ describe("altitudes lues dans le relief", () => {
   it("ne demande rien quand le relief est coupé", async () => {
     const fetchTile = vi.fn<TileReader>(async () => flat());
     expect((await elevateFromRelief(draft, { ...terrain, enabled: false }, fetchTile)).status).toBe("failed");
+    expect(fetchTile).not.toHaveBeenCalled();
+  });
+});
+
+describe("altitudes du relief sur des lignes existantes", () => {
+  const lines = [
+    [{ lat: 45, lon: 6 }, { lat: 45.001, lon: 6 }, { lat: 45.002, lon: 6 }],
+    [{ lat: 45.003, lon: 6.001 }, { lat: 45.004, lon: 6.001 }],
+  ];
+  it("lit une altitude à chaque point d'origine, sans en ajouter", async () => {
+    const result = await elevateLines(lines, terrain, async () => flat());
+    expect(result.status).toBe("ok");
+    if (result.status !== "ok") return;
+    expect(result.elevations.map((l) => l.length)).toEqual([3, 2]);
+    expect(result.elevations.flat().every((e) => e === 1500)).toBe(true);
+  });
+  it("laisse null les points d'une tuile illisible", async () => {
+    const result = await elevateLines(lines, terrain, async () => null);
+    expect(result.status).toBe("incomplete");
+    if (result.status !== "incomplete") return;
+    expect(result.elevations.flat().every((e) => e === null)).toBe(true);
+  });
+  it("refuse des lignes qui couvrent trop de tuiles, sans rien demander", async () => {
+    const wide = [Array.from({ length: 40 }, (_, i) => ({ lat: 44 + i * 0.075, lon: 5 + i * 0.175 }))];
+    const fetchTile = vi.fn<TileReader>(async () => flat());
+    expect((await elevateLines(wide, terrain, fetchTile)).status).toBe("too-wide");
+    expect(fetchTile).not.toHaveBeenCalled();
+  });
+  it("ne demande rien quand le relief est coupé", async () => {
+    const fetchTile = vi.fn<TileReader>(async () => flat());
+    expect((await elevateLines(lines, { ...terrain, enabled: false }, fetchTile)).status).toBe("failed");
     expect(fetchTile).not.toHaveBeenCalled();
   });
 });
