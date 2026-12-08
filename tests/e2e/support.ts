@@ -1,10 +1,13 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import type { ActivityId } from "../../src/domain/outing/rating";
+import { parseC2cList, parseC2cRoute } from "../../src/domain/routes/c2c";
 
 export const fixture = (name: string) => path.join(__dirname, "..", "fixtures", name);
 const demTile = readFileSync(fixture("network/dem-1500m.webp"));
 const ignTile = readFileSync(fixture("network/tuile-ign.png"));
+const routeFixture = (name: string): unknown => JSON.parse(readFileSync(fixture(`routes/${name}.json`), "utf8"));
 
 /** Même longueur que la mention réelle du fournisseur : les sources doivent tenir sur un petit écran. */
 const OPENFREEMAP_CREDIT = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
@@ -30,7 +33,7 @@ function forecastBody() {
   };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "refuges" | "refuges-empty" | "webcams" | "webcams-empty">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "refuges" | "refuges-empty" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -98,6 +101,27 @@ function webcamsBody(empty: boolean) {
   return { status: "ok", webcams, total: webcams.length, receivedAt: Date.now() };
 }
 
+/**
+ * Réponses enregistrées de camptocamp (autour du Col du Lautaret), lues par les vrais lecteurs du domaine comme le
+ * ferait le relais du serveur. Un itinéraire sans fiche enregistrée reprend sa ligne de la liste : il n'a pas de tracé
+ * et sa date reste inconnue.
+ */
+function c2cBody(url: URL) {
+  const id = url.searchParams.get("id");
+  if (id === null) return { status: "ok", routes: parseC2cList(routeFixture("c2c-liste"), (url.searchParams.get("activity") ?? "") as ActivityId | "") };
+  const route = routeFixture("c2c-itineraire") as { document_id: number };
+  if (route.document_id === Number(id)) return { status: "ok", route: parseC2cRoute(route, routeFixture("c2c-historique")) };
+  const listed = (routeFixture("c2c-liste") as { documents: Array<{ document_id: number }> }).documents.find((d) => d.document_id === Number(id));
+  return listed ? { status: "ok", route: parseC2cRoute(listed, null) } : { status: "failed" };
+}
+
+/** Réponses enregistrées d'Overpass : la liste, ou la relation du GR 54 ; toute autre relation est introuvable. */
+function overpassBody(url: URL) {
+  const query = url.searchParams.get("data") ?? "";
+  if (!query.includes("relation(")) return routeFixture("overpass-liste");
+  return query.includes("relation(2909096)") ? routeFixture("overpass-relation") : { elements: [] };
+}
+
 /** Tous les fournisseurs sont simulés : les tests ne dépendent d'aucun service ni de la connexion. */
 export const test = base.extend<{ network: Network }>({
   network: [
@@ -108,9 +132,12 @@ export const test = base.extend<{ network: Network }>({
         const url = new URL(request.url());
         network.requests.push({ method: request.method(), url: request.url() });
         if (url.origin === new URL(baseURL!).origin) {
-          // Les relais du serveur sont simulés ici : les parcours ne sollicitent jamais le SLF ni Windy.
+          // Les relais du serveur sont simulés ici : les parcours ne sollicitent jamais le SLF, Windy ni camptocamp.
           if (url.pathname === "/api/webcams") {
             return network.down.has("webcams") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: webcamsBody(network.down.has("webcams-empty")) });
+          }
+          if (url.pathname === "/api/itineraires/c2c") {
+            return network.down.has("c2c") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: c2cBody(url) });
           }
           if (url.pathname !== "/api/avalanche/ch") return route.continue();
           return network.down.has("avalanche") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: bulletinBody(network.down.has("avalanche-expired")) });
@@ -133,6 +160,11 @@ export const test = base.extend<{ network: Network }>({
         if (url.hostname === "www.refuges.info") {
           if (network.down.has("refuges")) return route.abort();
           return route.fulfill({ headers, json: network.down.has("refuges-empty") ? { features: [] } : hutsBody(url) });
+        }
+        if (url.hostname === "overpass-api.de") {
+          if (network.down.has("osm")) return route.abort();
+          if (network.down.has("osm-busy")) return route.fulfill({ headers, status: 429, body: "rate_limited", contentType: "text/plain" });
+          return route.fulfill({ headers, json: overpassBody(url) });
         }
         if (url.hostname === "api.open-meteo.com") {
           if (network.down.has("weather")) return route.abort();

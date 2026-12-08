@@ -100,3 +100,93 @@ describe("parseGpx", () => {
     expect(errorCode(text, { maxPoints: 2 })).toBe("too-many-points");
   });
 });
+
+describe("provenance d'un itinéraire en ligne", () => {
+  const ORIGIN = (extra = "") =>
+    `<alpisafe:origin source="c2c" id="1" name="Col fictif" pageUrl="https://www.camptocamp.org/routes/1" licenceName="CC-BY-SA-3.0" licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/" attributionUrl="https://www.camptocamp.org/routes/history/1/fr" modified="2024-05-01" copied="2026-12-08" cut="false" gaps="true">${extra}<alpisafe:grade scale="T (CAS)" value="T2"/></alpisafe:origin>`;
+  const file = (creator: string, href: string, origin = ORIGIN()) =>
+    `<?xml version="1.0"?><gpx version="1.1" creator="${creator}" xmlns="http://www.topografix.com/GPX/1/1" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><name>Col fictif</name><link href="${href}"/>${origin ? `<extensions>${origin}</extensions>` : ""}</metadata><trk><trkseg>${pt(45, 6)}${pt(45.1, 6.1)}</trkseg></trk></gpx>`;
+
+  it("relit la provenance d'un fichier écrit par AlpiSafe", () => {
+    const origin = parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1")).origin;
+    expect(origin).toEqual({
+      source: "c2c", id: 1, name: "Col fictif", pageUrl: "https://www.camptocamp.org/routes/1",
+      licence: { name: "CC-BY-SA-3.0", url: "https://creativecommons.org/licenses/by-sa/3.0/", attributionUrl: "https://www.camptocamp.org/routes/history/1/fr" },
+      modified: "2024-05-01", copied: "2026-12-08", grades: [{ scale: "T (CAS)", value: "T2" }], cut: false, gaps: true,
+    });
+  });
+
+  it("ignore un fichier d'un autre créateur, même avec un lien camptocamp", () => {
+    expect(parseGpx(file("camptocamp", "https://www.camptocamp.org/routes/1")).origin).toBeUndefined();
+  });
+
+  it("ignore un fichier AlpiSafe sans extension", () => {
+    expect(parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1", "")).origin).toBeUndefined();
+  });
+
+  it("ignore un lien hors camptocamp et OpenStreetMap, y compris un faux hôte", () => {
+    expect(parseGpx(file("AlpiSafe", "https://exemple.org")).origin).toBeUndefined();
+    expect(parseGpx(file("AlpiSafe", "https://www.camptocamp.org.exemple.org/routes/1")).origin).toBeUndefined();
+  });
+
+  it("ignore une extension incomplète ou mal formée sans casser la lecture", () => {
+    const bad = ORIGIN().replace('id="1"', 'id="abc"');
+    const gpx = parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1", bad));
+    expect(gpx.origin).toBeUndefined();
+    expect(gpx.segments).toHaveLength(1);
+    expect(parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1", ORIGIN().replace(' copied="2026-12-08"', ""))).origin).toBeUndefined();
+    expect(parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1", "<alpisafe:origin/>")).origin).toBeUndefined();
+  });
+
+  /** Chaque adresse affichée doit mener à la page de l'itinéraire chez sa source, ou au texte de sa licence. */
+  const withAttr = (key: string, value: string, base = ORIGIN()) => base.replace(new RegExp(`${key}="[^"]*"`), `${key}="${value}"`);
+  const read = (origin: string, href = "https://www.camptocamp.org/routes/1") => parseGpx(file("AlpiSafe", href, origin)).origin;
+
+  it("rejette toute la provenance si l'historique n'est pas celui de l'itinéraire chez camptocamp", () => {
+    expect(read(withAttr("attributionUrl", "https://evil.example/x"))).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.camptocamp.org.evil.example/routes/history/1/fr"))).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.camptocamp.org/routes/history/2/fr"))).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.camptocamp.org/outings/history/1/fr"))).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.camptocamp.org/routes/history/1/fr?x=1"))).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "http://www.camptocamp.org/routes/history/1/fr"))).toBeUndefined();
+  });
+
+  it("rejette toute la provenance si la licence pointe ailleurs que chez Creative Commons ou Open Data Commons", () => {
+    expect(read(withAttr("licenceUrl", "https://exemple.org/licenses/by-sa/3.0/"))).toBeUndefined();
+    expect(read(withAttr("licenceUrl", "https://creativecommons.org.exemple.org/licenses/by-sa/3.0/"))).toBeUndefined();
+    expect(read(withAttr("licenceUrl", "https://opendatacommons.org/licenses/odbl/1-0/"))?.licence.url).toBe("https://opendatacommons.org/licenses/odbl/1-0/");
+  });
+
+  it("rejette une page qui n'est pas celle de l'itinéraire chez sa source déclarée", () => {
+    expect(read(withAttr("pageUrl", "https://www.camptocamp.org/outings/1"))).toBeUndefined();
+    expect(read(withAttr("pageUrl", "https://www.camptocamp.org/routes/2"))).toBeUndefined();
+    expect(read(withAttr("pageUrl", "https://www.openstreetmap.org/relation/1"))).toBeUndefined();
+    const osm = withAttr("source", "osm", withAttr("licenceUrl", "https://opendatacommons.org/licenses/odbl/1-0/"));
+    expect(read(osm)).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.openstreetmap.org/relation/1", osm))).toBeUndefined();
+  });
+
+  it("rejette toute la provenance pour un jour qui n'existe pas, et accepte un 29 février bissextile", () => {
+    expect(read(withAttr("modified", "2020-13-01"))).toBeUndefined();
+    expect(read(withAttr("modified", "2023-02-29"))).toBeUndefined();
+    expect(read(withAttr("modified", "2024-04-31"))).toBeUndefined();
+    expect(read(withAttr("copied", "2026-00-10"))).toBeUndefined();
+    expect(read(withAttr("copied", "2026-12-32"))).toBeUndefined();
+    expect(read(withAttr("modified", "2024-02-29"))?.modified).toBe("2024-02-29");
+  });
+
+  it("relit une provenance OpenStreetMap qui mène à sa relation", () => {
+    const relation = "https://www.openstreetmap.org/relation/1";
+    const osm = withAttr("attributionUrl", relation, withAttr("pageUrl", relation, withAttr("source", "osm", withAttr("licenceUrl", "https://opendatacommons.org/licenses/odbl/1-0/"))));
+    expect(read(osm, relation)).toMatchObject({ source: "osm", id: 1, pageUrl: relation, licence: { attributionUrl: relation } });
+    expect(read(withAttr("attributionUrl", "https://www.openstreetmap.org/relation/2", osm), relation)).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.openstreetmap.org/user/x", osm), relation)).toBeUndefined();
+  });
+});
+
+describe("apostrophes et références numériques", () => {
+  it("relit &#39; et &#x27; dans un nom", () => {
+    const gpx = parseGpx(wrap(`<metadata><name>Col d&#39;Arsine &#x27;x&#x27;</name></metadata><trk><trkseg>${pt(45, 6)}${pt(45.1, 6.1)}</trkseg></trk>`));
+    expect(gpx.name).toBe("Col d'Arsine 'x'");
+  });
+});

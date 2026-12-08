@@ -123,7 +123,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
             details={outing.details} activity={rating.activity} onChange={(details) => outing.update({ details })}
             onActivity={(activity) => outing.update((now) => ({ rating: withActivity(now.rating, activity) }))}
           />
-          <RatingSection rating={rating} onChange={(next) => outing.update({ rating: next })} />
+          <RatingSection rating={rating} origin={track.gpx.origin} onChange={(next) => outing.update({ rating: next })} />
         </>
       )}
       {step === "conditions" && (

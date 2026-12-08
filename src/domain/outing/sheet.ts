@@ -1,6 +1,8 @@
 import { GRADES_LIGHT } from "@/design/tokens";
 import { fr } from "@/i18n/fr";
-import type { ParsedGpx } from "../gpx/types";
+import type { ParsedGpx, RouteOrigin } from "../gpx/types";
+import { isOld } from "../routes/routes";
+import { ROUTES_WARNING } from "../routes/warning";
 import { formatDistance, formatElevation } from "../track/format";
 import { computeStats } from "../track/stats";
 import { scheduleCautions } from "./cautions";
@@ -73,6 +75,29 @@ const gauges = (list: Gauge[] = []) =>
 const compareCell = ({ value, status, why, gauges: steps }: Cell) => {
   const line = (text: string) => `<span class="small line">${esc(text)}</span>`;
   return `<td>${esc(value)}${gauges(steps)}${status === "non-cote" ? "" : line(STATUS_LABELS[status])}${why ? line(why) : ""}</td>`;
+};
+
+/** D'où vient un tracé d'itinéraire en ligne : l'avertissement, la date, la licence, les adresses en toutes lettres. */
+const provenance = (origin: RouteOrigin, thisYear: number) => {
+  const t = fr.routes;
+  const day = (date: string) => describeDate(date, date)?.label ?? date;
+  const modified = origin.modified ? t.modified[origin.source](day(origin.modified)) : t.noDate;
+  return [
+    p(ROUTES_WARNING, "warn"),
+    table(null, [
+      ["Source", t.sources[origin.source]],
+      ["Itinéraire", origin.name],
+      ["Date de la source", `${modified}${isOld(origin.modified, thisYear) ? ` (${t.old})` : ""}`],
+      ["Copié dans AlpiSafe le", day(origin.copied)],
+      ["Cotations de la source", origin.grades.length ? origin.grades.map((g) => t.grade(g.value, g.scale)).join(" ; ") : t.ungraded],
+      ["Attribution", t.attribution[origin.source]],
+      ...(origin.source === "c2c" ? [["Historique et auteurs", origin.licence.attributionUrl]] : []),
+      ["Licence", origin.licence.url],
+      ["Page d’origine", origin.pageUrl],
+    ]),
+    origin.cut ? p(t.cut, "warn") : "",
+    origin.gaps ? p(t.gaps, "warn") : "",
+  ].join("");
 };
 
 /** La fiche de préparation en un fichier HTML autonome : lisible sur téléphone, imprimable, sans script ni lien. */
@@ -163,6 +188,7 @@ export function buildSheet(input: SheetInput): string {
     compared = section(
       "Variante",
       p(variant.gpx.name),
+      variant.gpx.origin ? `<h3>${esc(fr.routes.originTitle)}</h3>${provenance(variant.gpx.origin, thisYear)}` : "",
       ...groups.map((group) =>
         [
           `<h3>${esc(group.title)}</h3>`,
@@ -252,6 +278,8 @@ export function buildSheet(input: SheetInput): string {
     p(fr.sheet.unchecked, "warn"),
     outing,
     route,
+    // Absente sans itinéraire en ligne : la fiche d'un GPX ordinaire ne change pas d'un octet.
+    ...(gpx.origin ? [section(fr.routes.originTitle, provenance(gpx.origin, thisYear))] : []),
     section("Horaire estimé", schedule),
     stops,
     fallback,

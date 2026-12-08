@@ -1,6 +1,6 @@
 # Registre des sources, licences et coûts
 
-Dernier contrôle : **29 novembre 2026** ; recherche de lieux, échelles de cotation, carte des pentes et météo : **30 novembre 2026**. « Vérifié » = lu sur la page ou testé sur le service ce jour-là. Le reste est **à vérifier** avant usage.
+Dernier contrôle : **29 novembre 2026** ; recherche de lieux, échelles de cotation, carte des pentes et météo : **30 novembre 2026** ; itinéraires en ligne (camptocamp, Overpass) : **8 décembre 2026**. « Vérifié » = lu sur la page ou testé sur le service ce jour-là. Le reste est **à vérifier** avant usage.
 
 ## Branchées
 
@@ -15,6 +15,8 @@ Dernier contrôle : **29 novembre 2026** ; recherche de lieux, échelles de cota
 | Open-Meteo (`api.open-meteo.com`) | Prévision heure par heure d'un point, 7 jours, modèles ICON du Deutscher Wetterdienst (détail ci-dessous). À la demande seulement | Heure du dernier calcul lue par modèle et affichée | Offre gratuite **réservée au non commercial** : < 10 000 appels/jour, 5 000/h, 600/min, 300 000/mois (ce dernier annoncé non appliqué pour l'instant), sans garantie de disponibilité. **Offre payante avant toute ouverture publique** (décision du 30/11/2026) | « Weather data by Open-Meteo.com » avec lien, à côté des données, lien vers CC BY 4.0, modifications signalées (valeurs arrondies) | Rien n'est gardé après la page ; CC BY 4.0 permet la redistribution avec attribution | Message à l'écran, rien d'affiché à la place ; `NEXT_PUBLIC_OPEN_METEO_URL` (`off` coupe l'onglet) |
 | refuges.info (`www.refuges.info/api`) | Refuges gardés, gîtes d’étape, cabanes et abris naturels, GeoJSON, à la demande (détail ci-dessous) | Date de dernière modification de chaque fiche | Gratuit sans clé ; aucun quota publié ; service bénévole, « personnel et non commercial », sans garantie | « © Les contributeurs de Refuges.info », CC BY-SA 2.0, lien vers la fiche | Rien n’est gardé après la page. Copie et diffusion permises avec attribution et partage à l’identique | Message et lien vers le site ; `NEXT_PUBLIC_REFUGES_URL` (`off` retire la section) |
 | Windy Webcams API (`api.windy.com/webcams/api/v3`) | Webcams actives à 15 km d’un point de l’arc alpin, 20 au plus : aperçu, titre, commune, date (détail ci-dessous). Seulement avec une clé | Date de la dernière image, affichée | Offre gratuite avec clé ; version sans publicité à 9 990 €/an (page des tarifs) ; aucun quota chiffré | « Webcams provided by windy.com — add a webcam » avec les deux liens ; chaque image renvoie à sa page Windy | Redistribution interdite ; images ni recopiées ni gardées ; adresses expirant en quelques minutes | Message ; sans `WINDY_WEBCAMS_API_KEY`, la section n’existe pas |
+| camptocamp (`api.camptocamp.org/routes`), par le relais `/api/itineraires/c2c` | Itinéraires de l’arc alpin, à la demande, dans un rectangle de 10 km autour du centre de la carte, 50 au plus : nom, cotations avec leur échelle, dates, géométrie 2D (détail plus bas) | Date de dernière modification de l’itinéraire, affichée, « ancienne » au-delà de 5 ans | Gratuit sans clé ; **aucune condition d’usage de l’API trouvée** (8/12/2026). Relais : 30 demandes/min et par serveur, User-Agent `AlpiSafe (+<adresse du site>)` | « Itinéraire © contributeurs de camptocamp.org, CC BY-SA », lien vers la page d’historique de l’itinéraire | Réponses gardées 1 h en mémoire du serveur. GPX créé sous CC BY-SA (`<copyright>`, lien, date de copie). Sorties et récits (CC BY-NC-ND) : **liens seulement, jamais recopiés** ; descriptions, remarques et matériel non repris | `NEXT_PUBLIC_C2C_URL=off` retire la source ; panne ou saturation dite à l’écran, la liste de l’autre source reste |
+| Overpass, instance publique `overpass-api.de` (données OpenStreetMap) | Relations `route=hiking` et `route=foot`, à la demande, depuis le navigateur, même rectangle, 50 au plus : nom, `ref`, réseau, géométrie des chemins (découpée sur la zone élargie de 2 km) | Date de la liste des chemins (la relation), affichée : les chemins eux-mêmes peuvent avoir changé depuis | Gratuit ; environ 10 000 requêtes/jour et 1 Go/jour par adresse IP. **Le manuel range parmi les usages problématiques une appli grand public qui s’appuie sur les instances publiques.** Répond souvent 502 (8/12/2026) | « © contributeurs OpenStreetMap, ODbL », lien vers la relation | Réponses gardées le temps de la page. GPX créé sous ODbL | `NEXT_PUBLIC_OVERPASS_URL=off` retire la source ; 502 ou 429 dits à l’écran |
 | Fontsource (polices OFL-1.1) | Archivo, IBM Plex Mono, Barlow, Atkinson Hyperlegible Next, Bricolage Grotesque, hébergées avec le site | n/a | Gratuit | Licence OFL | Redistribution permise | Polices système |
 
 Fichiers dérivés versionnés (lecture partagée dans `scripts/lib/terrarium.mjs`) :
@@ -78,7 +80,7 @@ Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planificat
 | EAWS et services autrichiens, italiens, allemands, slovènes (CAAML) | à vérifier | Sprint 3 |
 | Garmin LiveTrack, MapShare, Portal Connect | à vérifier ; MVP : liens externes fournis par l'utilisateur | Sprint 4 |
 | Copernicus / Sentinel | à vérifier | Sprint 6 |
-| camptocamp (`api.camptocamp.org`), points de passage dont les refuges | Contenu collaboratif sous CC BY-SA, coordonnées aussi sous ODbL (page « Licence des contenus », article 106728, lue le 1er/12/2026) ; conditions d’usage de l’API non lues | Non branché |
+| camptocamp (`api.camptocamp.org`), points de passage dont les refuges | Contenu collaboratif sous CC BY-SA, coordonnées aussi sous ODbL (page « Licence des contenus », article 106728, lue le 1er/12/2026) | Points de passage non branchés ; les **itinéraires sont branchés** (8/12/2026, voir plus haut) |
 | DATAtourisme | Licence Ouverte et conditions « diffuseur » v2.0, gratuit, France ; attribution du producteur et date de mise à jour ; clé d’API à demander par formulaire (page « Utiliser les données », lue le 1er/12/2026) | Non branché, clé à demander par la personne |
 | Parcs, transports, offices de tourisme | aucun accord, aucune donnée | À étudier |
 
@@ -95,6 +97,18 @@ Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planificat
 - Couverture : fournie en Vanoise (81 points demandés) et au Mont-Blanc ; très mince sur trois petits rectangles essayés dans les Grisons (3), les Dolomites (1) et les Alpes juliennes (8). Une absence ne prouve rien.
 - Envois : un rectangle (jamais la trace), puis le numéro des fiches ouvertes. Une demande par zone et par fiche pendant la page, 200 points au plus.
 - Avant ouverture publique : prévenir l’équipe (forum du site), envisager un relais avec cache pour ménager le serveur.
+
+## Itinéraires en ligne : camptocamp et Overpass (branchés le 8/12/2026)
+- Lu et observé le 8/12/2026 :
+  - l’API camptocamp **refuse une en-tête `Origin` étrangère** (essai : `localhost:3201 not allowed`) : elle passe donc par un relais du serveur d’AlpiSafe, qui ne transmet ni l’adresse ni la trace de la personne ;
+  - licences camptocamp : itinéraires sous **CC BY-SA** ; sorties et récits d’incident sous **CC BY-NC-ND**, donc **liens seulement**. AlpiSafe ne copie que la géométrie et des faits courts (nom, cotations avec le nom de leur échelle, dates) ;
+  - aucune page de conditions d’usage de l’API camptocamp (ni dans la documentation `c2corg.github.io/v6_api`, ni par recherche) ; le `robots.txt` ne vise que des robots d’indexation ;
+  - l’instance publique `overpass-api.de` **répond souvent 502** et n’est pas prévue pour une application grand public (manuel d’Overpass).
+- Envois : rien avant le bouton « Chercher les itinéraires autour du centre de la carte ». Un rectangle de 10 km de côté, puis le numéro des fiches consultées. Jamais la trace ni la position.
+- **Avant l’ouverture publique** :
+  - Overpass : une instance à nous, ou un fournisseur payant dont la licence et le coût sont vérifiés. **Ne brancher aucun service non vérifié** ;
+  - camptocamp : envoyer la lettre préparée (`demandes-autorisation.md`, section 3) et attendre la réponse sur les limites d’usage acceptables pour une app publique ;
+  - lire les conditions d’usage de l’API camptocamp si l’association en indique.
 
 ## Webcams de Windy (code du 1er/12/2026, **jamais essayé avec une vraie clé**)
 - Lu le 1er/12/2026 : [résumé des conditions](https://api.windy.com/webcams/terms), [conditions complètes](https://account.windy.com/agreements/windy-webcams-api-terms-of-use) (en vigueur depuis le 2/06/2020, mises à jour le 1/09/2023), [tarifs](https://api.windy.com/webcams/pricing), [documentation](https://api.windy.com/webcams/docs).

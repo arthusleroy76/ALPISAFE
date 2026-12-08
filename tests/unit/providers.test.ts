@@ -58,3 +58,15 @@ describe("refuges.info", () => {
     expect(createProviders({ NEXT_PUBLIC_REFUGES_URL: "off" }).refuges.enabled).toBe(false);
   });
 });
+
+describe("itinéraires en ligne", () => {
+  it("passent par camptocamp et Overpass, chacun coupable ou remplaçable", () => {
+    expect(createProviders({}).routes).toEqual({
+      c2c: { enabled: true, url: "https://api.camptocamp.org" },
+      osm: { enabled: true, url: "https://overpass-api.de/api/interpreter" },
+    });
+    const p = createProviders({ NEXT_PUBLIC_C2C_URL: "off", NEXT_PUBLIC_OVERPASS_URL: "https://overpass.exemple.test/api/" });
+    expect(p.routes.c2c.enabled).toBe(false);
+    expect(p.routes.osm).toEqual({ enabled: true, url: "https://overpass.exemple.test/api" });
+  });
+});

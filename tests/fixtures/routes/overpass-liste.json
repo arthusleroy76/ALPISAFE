@@ -1,0 +1,760 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API 0.7.62.11 87bfad18",
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-08T21:13:31Z",
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "elements": [
+  {
+   "type": "relation",
+   "id": 2909096,
+   "bounds": {
+    "minlat": 44.7600933,
+    "minlon": 6.0277606,
+    "maxlat": 45.0928975,
+    "maxlon": 6.5091205
+   },
+   "tags": {
+    "distance": "186",
+    "fixme": "découpage en 13 étapes à faire",
+    "name": "Tour de l'Oisans et Écrins",
+    "network": "nwn",
+    "network:wikidata": "Q137041221",
+    "operator": "FFRP",
+    "operator:wikidata": "Q1479389",
+    "osmc:symbol": "red::white_upper:red_lower:54:black",
+    "ref": "GR 54",
+    "route": "hiking",
+    "type": "route",
+    "website": "https://www.grand-tour-ecrins.fr/trek/937571-GR%C2%AE54---Tour-de-l-Oisans-et-des-Ecrins",
+    "wikidata": "Q16009876"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 11097196,
+   "bounds": {
+    "minlat": 44.5599756,
+    "minlon": 5.8557326,
+    "maxlat": 45.0656242,
+    "maxlon": 6.6195731
+   },
+   "tags": {
+    "distance": "369",
+    "name": "Tour du Parc National des Écrins",
+    "network": "nwn",
+    "network:wikidata": "Q137041221",
+    "operator": "FFRP",
+    "operator:wikidata": "Q1479389",
+    "osmc:symbol": "red::white_upper:red_lower:50:black",
+    "ref": "GR 50",
+    "route": "hiking",
+    "type": "route",
+    "wikidata": "Q3478730"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12230082,
+   "bounds": {
+    "minlat": 45.0857023,
+    "minlon": 6.4237833,
+    "maxlat": 45.1076992,
+    "maxlon": 6.436972
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12230130,
+   "bounds": {
+    "minlat": 45.0926462,
+    "minlon": 6.4363222,
+    "maxlat": 45.107317,
+    "maxlon": 6.4547065
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12230232,
+   "bounds": {
+    "minlat": 45.0854372,
+    "minlon": 6.436972,
+    "maxlat": 45.0857023,
+    "maxlon": 6.4371774
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12249841,
+   "bounds": {
+    "minlat": 45.0899056,
+    "minlon": 6.4353454,
+    "maxlat": 45.0903131,
+    "maxlon": 6.4362139
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12249842,
+   "bounds": {
+    "minlat": 45.0868283,
+    "minlon": 6.4362139,
+    "maxlat": 45.0899056,
+    "maxlon": 6.4422473
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12249843,
+   "bounds": {
+    "minlat": 45.0857023,
+    "minlon": 6.436972,
+    "maxlat": 45.0868283,
+    "maxlon": 6.4422473
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12249865,
+   "bounds": {
+    "minlat": 45.086488,
+    "minlon": 6.4422473,
+    "maxlat": 45.0868283,
+    "maxlon": 6.4447441
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12249898,
+   "bounds": {
+    "minlat": 45.086017,
+    "minlon": 6.4447441,
+    "maxlat": 45.0880291,
+    "maxlon": 6.4632931
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12250051,
+   "bounds": {
+    "minlat": 45.0903131,
+    "minlon": 6.4242279,
+    "maxlat": 45.1126848,
+    "maxlon": 6.4353454
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12250878,
+   "bounds": {
+    "minlat": 45.0791005,
+    "minlon": 6.4002681,
+    "maxlat": 45.0859558,
+    "maxlon": 6.4067392
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12250879,
+   "bounds": {
+    "minlat": 45.093975,
+    "minlon": 6.4013242,
+    "maxlat": 45.1076992,
+    "maxlon": 6.4239222
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12250896,
+   "bounds": {
+    "minlat": 45.0751882,
+    "minlon": 6.4067392,
+    "maxlat": 45.0795797,
+    "maxlon": 6.4115725
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12254962,
+   "bounds": {
+    "minlat": 45.0616012,
+    "minlon": 6.3838498,
+    "maxlat": 45.0641561,
+    "maxlon": 6.3943528
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12254963,
+   "bounds": {
+    "minlat": 45.0616012,
+    "minlon": 6.3943528,
+    "maxlat": 45.0631358,
+    "maxlon": 6.398364
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12254964,
+   "bounds": {
+    "minlat": 45.0618712,
+    "minlon": 6.398364,
+    "maxlat": 45.0633461,
+    "maxlon": 6.4055375
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12256564,
+   "bounds": {
+    "minlat": 45.0781145,
+    "minlon": 6.4224042,
+    "maxlat": 45.0791991,
+    "maxlon": 6.4246089
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12256565,
+   "bounds": {
+    "minlat": 45.0781024,
+    "minlon": 6.4246089,
+    "maxlat": 45.0861879,
+    "maxlon": 6.4439003
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 12256632,
+   "bounds": {
+    "minlat": 45.0758064,
+    "minlon": 6.4115725,
+    "maxlat": 45.0792251,
+    "maxlon": 6.4224042
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 14945334,
+   "bounds": {
+    "minlat": 45.0839064,
+    "minlon": 6.4447441,
+    "maxlat": 45.0865232,
+    "maxlon": 6.4523193
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 16106419,
+   "bounds": {
+    "minlat": 45.0886591,
+    "minlon": 6.4001467,
+    "maxlat": 45.093975,
+    "maxlon": 6.4015196
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 16528061,
+   "bounds": {
+    "minlat": 45.0591322,
+    "minlon": 6.2600425,
+    "maxlat": 45.086694,
+    "maxlon": 6.3566081
+   },
+   "tags": {
+    "colour": "yellow",
+    "from": "Refuge du Pic du Mas de la Grave",
+    "name": "Tour des Aiguilles d'Arves (étape 4)",
+    "network": "rwn",
+    "operator": "Syndicat Intercommunal des Vallées de l’Arvan et des Villards",
+    "osmc:symbol": "yellow:green:yellow_bar",
+    "ref": "TAA",
+    "route": "hiking",
+    "stage": "TAA4",
+    "to": "Refuge du Goléon",
+    "type": "route",
+    "website": "https://www.tourdupaysdesaiguillesdarves.fr"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 16528099,
+   "bounds": {
+    "minlat": 45.0807121,
+    "minlon": 6.3566081,
+    "maxlat": 45.1203424,
+    "maxlon": 6.4225005
+   },
+   "tags": {
+    "colour": "yellow",
+    "from": "Refuge du Goléon",
+    "name": "Tour des Aiguilles d'Arves (étape 5)",
+    "network": "rwn",
+    "operator": "Syndicat Intercommunal des Vallées de l’Arvan et des Villards",
+    "osmc:symbol": "yellow:green:yellow_bar",
+    "ref": "TAA",
+    "route": "hiking",
+    "stage": "TAA5",
+    "to": "Refuge des Aiguilles d'Arves",
+    "type": "route",
+    "website": "https://www.tourdupaysdesaiguillesdarves.fr"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 16537752,
+   "bounds": {
+    "minlat": 45.0880935,
+    "minlon": 6.3671377,
+    "maxlat": 45.0973964,
+    "maxlon": 6.4001467
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 16537753,
+   "bounds": {
+    "minlat": 45.0859558,
+    "minlon": 6.3995723,
+    "maxlat": 45.0886591,
+    "maxlon": 6.4003247
+   },
+   "tags": {
+    "colour": "yellow",
+    "network": "lwn",
+    "network:type": "node_network",
+    "network:wikidata": "Q137260809",
+    "osmc:symbol": "yellow:gray:yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17926590,
+   "bounds": {
+    "minlat": 45.0545472,
+    "minlon": 6.3920687,
+    "maxlat": 45.1688094,
+    "maxlon": 6.4846542
+   },
+   "tags": {
+    "ascent": "2920",
+    "colour": "orange",
+    "descent": "2920",
+    "description": "Itinéraire du trail du Galibier qui s'est déroulé le dimanche 18 août 2024.",
+    "distance": "50.5",
+    "educational": "no",
+    "name": "Trail du Galibier de repli 2024",
+    "network": "lwn",
+    "note": "Ne pas effacer. Balisage à demeure.",
+    "operator": "Association Trail du Galibier",
+    "osmc:symbol": "orange:orange_round",
+    "ref": "TDG",
+    "roundtrip": "yes",
+    "route": "hiking",
+    "signed_direction": "yes",
+    "type": "route",
+    "website": "https://www.trailgalibierthabor.com/fr/trail-du-galibier"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 19467193,
+   "bounds": {
+    "minlat": 45.0545472,
+    "minlon": 6.3920687,
+    "maxlat": 45.1688094,
+    "maxlon": 6.4846542
+   },
+   "tags": {
+    "ascent": "3250",
+    "colour": "orange",
+    "descent": "3250",
+    "description": "Itinéraire du trail du Galibier.",
+    "distance": "53.3",
+    "educational": "no",
+    "name": "Trail du Galibier",
+    "network": "lwn",
+    "note": "Ne pas effacer. Balisage à demeure.",
+    "operator": "Association Trail du Galibier",
+    "osmc:symbol": "orange:orange_round",
+    "ref": "TDG",
+    "roundtrip": "yes",
+    "route": "hiking",
+    "signed_direction": "yes",
+    "survey:date": "2025-08-17",
+    "type": "route",
+    "website": "https://www.trailgalibierthabor.com/fr/trail-du-galibier"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 19505857,
+   "bounds": {
+    "minlat": 45.041866,
+    "minlon": 6.3252906,
+    "maxlat": 45.0563597,
+    "maxlon": 6.3513142
+   },
+   "tags": {
+    "ascent": "500",
+    "colour": "#3070B6",
+    "distance": "8",
+    "name": "La Boucle de l'Aiguillon",
+    "network": "lwn",
+    "operator": "Chemins d'Avant",
+    "osmc:symbol": "blue:blue::6:white",
+    "ref": "CA6",
+    "roundtrip": "yes",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 19515239,
+   "bounds": {
+    "minlat": 45.0654406,
+    "minlon": 6.3230369,
+    "maxlat": 45.0866703,
+    "maxlon": 6.3568179
+   },
+   "tags": {
+    "ascent": "900",
+    "colour": "#DA3832",
+    "distance": "13",
+    "name": "Le Lac du Goléon par le Cruq des Aiguilles",
+    "network": "lwn",
+    "operator": "Chemins d'Avant",
+    "osmc:symbol": "red:red::13:white",
+    "ref": "CA13",
+    "roundtrip": "yes",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 19526979,
+   "bounds": {
+    "minlat": 45.0319082,
+    "minlon": 6.2830667,
+    "maxlat": 45.0666385,
+    "maxlon": 6.3601181
+   },
+   "tags": {
+    "ascent": "850",
+    "colour": "white",
+    "distance": "20",
+    "name": "Sentier Paul Louis Rousset",
+    "network": "lwn",
+    "operator": "Chemins d'Avant",
+    "osmc:symbol": "white:white::16:black",
+    "ref": "PLR",
+    "roundtrip": "yes",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 19530253,
+   "bounds": {
+    "minlat": 45.035799,
+    "minlon": 6.4060128,
+    "maxlat": 45.0397784,
+    "maxlon": 6.41651
+   },
+   "tags": {
+    "colour": "yellow",
+    "name": "Col du Lautaret - Naillaud",
+    "network": "lwn",
+    "network:type": "node_network",
+    "osmc:symbol": "yellow::yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 19533053,
+   "bounds": {
+    "minlat": 45.015521,
+    "minlon": 6.41651,
+    "maxlat": 45.0395232,
+    "maxlon": 6.4618106
+   },
+   "tags": {
+    "colour": "yellow",
+    "name": "Le Lauzet - Naillaud",
+    "network": "lwn",
+    "network:type": "node_network",
+    "osmc:symbol": "yellow::yellow_bar",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 19533722,
+   "bounds": {
+    "minlat": 45.0812718,
+    "minlon": 6.3211419,
+    "maxlat": 45.1108263,
+    "maxlon": 6.3597858
+   },
+   "tags": {
+    "ascent": "600",
+    "colour": "#3070B6",
+    "distance": "9",
+    "name": "Le glacier Lombard depuis le lac du Goléon",
+    "network": "lwn",
+    "operator": "Chemins d'Avant",
+    "osmc:symbol": "blue:blue::18:white",
+    "ref": "CA18",
+    "roundtrip": "no",
+    "route": "hiking",
+    "type": "route",
+    "website": "https://provence-alpes-cotedazur.com/que-faire/itineraires-randonnee/montee-au-glacier-lombard-depuis-le-lac-du-goleon-la-grave-fr-4347491/"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 19556819,
+   "bounds": {
+    "minlat": 45.041866,
+    "minlon": 6.3346106,
+    "maxlat": 45.0518263,
+    "maxlon": 6.3534571
+   },
+   "tags": {
+    "ascent": "350",
+    "colour": "#3B864F",
+    "distance": "4",
+    "name": "Le lac du Pontet",
+    "network": "lwn",
+    "operator": "Chemins d'Avant",
+    "osmc:symbol": "green:green::19:white",
+    "ref": "CA19",
+    "roundtrip": "yes",
+    "route": "hiking",
+    "type": "route"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 19556979,
+   "bounds": {
+    "minlat": 44.9960904,
+    "minlon": 6.2051826,
+    "maxlat": 45.1205061,
+    "maxlon": 6.4053331
+   },
+   "tags": {
+    "ascent": "5500",
+    "colour": "white",
+    "distance": "90",
+    "name": "Le tour du pays de la Meije",
+    "network": "lwn",
+    "operator": "Chemins d'Avant",
+    "osmc:symbol": "white:white::20:black",
+    "ref": "TPM",
+    "roundtrip": "yes",
+    "route": "hiking",
+    "type": "route"
+   }
+  }
+ ]
+}

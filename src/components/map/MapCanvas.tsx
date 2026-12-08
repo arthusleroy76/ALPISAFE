@@ -206,11 +206,11 @@ export default function MapCanvas(props: Props) {
     };
   }, []);
 
-  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, draft } = styleInput;
+  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft } = styleInput;
   useEffect(() => {
     if (!map.current || !loaded.current) return;
-    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, draft }), { diff: true });
-  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, draft]);
+    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft }), { diff: true });
+  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft]);
 
   useEffect(() => {
     map.current?.doubleClickZoom[drawing ? "disable" : "enable"]();

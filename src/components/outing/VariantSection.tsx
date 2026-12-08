@@ -5,6 +5,7 @@ import { compareRoutes, STATUS_LABELS, variantSide, type Cell, type Side } from 
 import { describeRating, type Rating, type TrackRating } from "@/domain/outing/rating";
 import type { Timing } from "@/domain/outing/schedule";
 import { fr } from "@/i18n/fr";
+import { RouteOriginNotice } from "@/components/map/GpxPanel";
 import { GradeGauges } from "./GradeGauges";
 import { RatingFields } from "./RatingFields";
 import type { LoadedVariant } from "./useOuting";
@@ -57,6 +58,7 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
       {variant && side && compared && (
         <>
           <p><strong>{variant.gpx.name}</strong> <span className="hint">{variant.fileName}</span></p>
+          {variant.gpx.origin && <RouteOriginNotice origin={variant.gpx.origin} />}
           <table className="comparison">
             <caption className="sr-only">Trace principale et variante</caption>
             <thead>

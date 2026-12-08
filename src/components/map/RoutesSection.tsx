@@ -1,0 +1,207 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ACTIVITIES, type ActivityId } from "@/domain/outing/rating";
+import type { RouteDetails, RouteSummary } from "@/domain/routes/c2c";
+import { isOld, ROUTES_WARNING, sourceDay } from "@/domain/routes/routes";
+import { formatDistance, formatElevation } from "@/domain/track/format";
+import { fr } from "@/i18n/fr";
+import { providers } from "@/providers";
+import type { OpenRoute, Routes } from "./useRoutes";
+
+type Loaded = RouteDetails & { cut?: boolean; gaps?: boolean };
+type Segments = RouteDetails["segments"];
+
+const t = fr.routes;
+
+/** Adresse de la page d'origine, connue avant même la fiche. */
+const pageOf = (route: RouteSummary) =>
+  route.source === "c2c" ? `https://www.camptocamp.org/routes/${route.id}` : `https://www.openstreetmap.org/relation/${route.id}`;
+const activitiesOf = (route: RouteSummary) => route.activities.map((a) => t.activities[a] ?? a.replaceAll("_", " ")).join(", ");
+/** Chaque cotation avec son échelle, telle que la source l'écrit ; jamais de note déduite. */
+const gradesOf = (route: RouteSummary) => (route.grades.length ? route.grades.map((g) => t.grade(g.value, g.scale)).join(" ; ") : t.ungraded);
+const heightsOf = (route: RouteSummary) =>
+  [route.heightDiffUp !== null && t.heightDiff(formatElevation(route.heightDiffUp)), route.elevationMax !== null && t.elevationMax(formatElevation(route.elevationMax))]
+    .filter(Boolean)
+    .join(" · ");
+
+function Source({ route }: { route: RouteSummary }) {
+  return <span className="pill">{t.sources[route.source]}</span>;
+}
+
+function Facts({ route }: { route: RouteSummary }) {
+  const heights = heightsOf(route);
+  return (
+    <p className="route-facts">
+      <span><Source route={route} /> {activitiesOf(route)}</span>
+      <span>{gradesOf(route)}</span>
+      {heights && <span>{heights}</span>}
+    </p>
+  );
+}
+
+function Actions({ details, hasTrack, busy, onPreview, onLoad, onVariant }: {
+  details: Loaded; hasTrack: boolean; busy: boolean; onPreview: (segments: Segments) => void; onLoad: (details: Loaded) => void; onVariant?: (details: Loaded) => void;
+}) {
+  return (
+    <>
+      <div className="hut-actions">
+        <button type="button" className="button" onClick={() => onPreview(details.segments)}>{t.preview}</button>
+        {!hasTrack && <button type="button" className="button button-primary" disabled={busy} onClick={() => onLoad(details)}>{t.load}</button>}
+      </div>
+      {hasTrack && (
+        <>
+          <div className="hut-actions">
+            <button type="button" className="button" aria-describedby="route-replace" disabled={busy} onClick={() => onLoad(details)}>{t.replace}</button>
+            {onVariant && <button type="button" className="button" disabled={busy} onClick={() => onVariant(details)}>{t.variant}</button>}
+          </div>
+          <p id="route-replace" className="hint">{t.replaceNote}</p>
+        </>
+      )}
+      <p role="status" className="hint">{busy && t.loading}</p>
+    </>
+  );
+}
+
+function Sheet({ open, thisYear, onBack, onRetry, ...actions }: {
+  open: OpenRoute; thisYear: number; onBack: () => void; onRetry: () => void; hasTrack: boolean; busy: boolean;
+  onPreview: (segments: Segments) => void; onLoad: (details: Loaded) => void; onVariant?: (details: Loaded) => void;
+}) {
+  const title = useRef<HTMLHeadingElement>(null);
+  // La fiche prend la place de la liste : le clavier et la lecture d'écran la suivent.
+  useEffect(() => title.current?.focus(), [open.route.source, open.route.id]);
+  const { route } = open;
+  const details = open.step === "found" ? open.answer.route : null;
+  const modified = sourceDay(details?.modified ?? null);
+  return (
+    <article className="hut stack" aria-labelledby="route-title">
+      <button type="button" className="button button-quiet" onClick={onBack}>{t.back}</button>
+      <h3 id="route-title" ref={title} tabIndex={-1}>{route.name}</h3>
+      <p className="notice notice-warn">{ROUTES_WARNING}</p>
+      <Facts route={details ?? route} />
+      {open.step === "asking" && <p role="status" className="hint">{t.sheetAsking}</p>}
+      {open.step === "failed" && <p role="alert" className="notice">{t.sheetFailed}</p>}
+      {open.step === "busy" && (
+        <div role="alert" className="notice">
+          <p>{t.sheetBusy[route.source]}</p>
+          <button type="button" className="button button-quiet" onClick={onRetry}>{t.retry}</button>
+        </div>
+      )}
+      {details && (
+        <>
+          <p className="hint">
+            {modified ? t.modified[details.source](modified) : t.noDate}
+            {isOld(details.modified, thisYear) && <> <strong className="pill">{t.old}</strong></>}
+          </p>
+          {details.segments.length > 0 ? (
+            <>
+              {details.cut && <p className="notice">{t.cut}</p>}
+              {details.gaps && <p className="notice">{t.gaps}</p>}
+              <Actions details={details} {...actions} />
+            </>
+          ) : (
+            <p className="notice">{t.noTraceSheet[details.source]}</p>
+          )}
+        </>
+      )}
+      <ul className="route-links">
+        <li><a href={details?.pageUrl ?? pageOf(route)} target="_blank" rel="noopener">{t.page[route.source]}</a></li>
+        {details?.links.map((link) => <li key={link.url}><a href={link.url} target="_blank" rel="noopener">{t.newTab(link.label)}</a></li>)}
+      </ul>
+      {details && (
+        <p className="hint">
+          <a href={details.source === "c2c" ? details.licence.attributionUrl : details.pageUrl} target="_blank" rel="noopener">{t.attribution[details.source]}</a>
+        </p>
+      )}
+    </article>
+  );
+}
+
+export function RoutesSection({ routes, center, activity, onPreview, onLoad, onVariant, hasTrack, busy = false }: {
+  routes: Routes;
+  center: { lat: number; lng: number };
+  /** Activité de la sortie : le filtre part d'elle, et « Toutes » quand elle n'est pas choisie. */
+  activity: ActivityId | "";
+  onPreview: (segments: Segments) => void;
+  onLoad: (details: Loaded) => void;
+  onVariant?: (details: Loaded) => void;
+  hasTrack: boolean;
+  /** Une trace est en cours de lecture (altitudes du relief comprises) : les boutons de chargement attendent. */
+  busy?: boolean;
+}) {
+  const { search, open } = routes;
+  const [chosen, setChosen] = useState(activity);
+  const [followed, setFollowed] = useState(activity);
+  if (followed !== activity) {
+    setFollowed(activity);
+    setChosen(activity);
+  }
+  const enabled = (["c2c", "osm"] as const).filter((source) => providers.routes[source].enabled);
+  /** Même zone et même activité : la source qui a déjà répondu est reprise de la page, sans repartir. */
+  const retry = () => {
+    if (search.step === "found") void routes.find(search.area.center, search.activity);
+  };
+  return (
+    <section aria-labelledby="routes-title" className="stack">
+      <h2 id="routes-title">{t.title}</h2>
+      <p className="hint">{t.sent(enabled.map((source) => t.sources[source]).join(" et "))}</p>
+      <div className="field">
+        <label>
+          <span>{t.activity}</span>
+          <select value={chosen} onChange={(event) => setChosen(event.target.value as ActivityId | "")}>
+            <option value="">{t.all}</option>
+            {ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+        </label>
+      </div>
+      {providers.routes.osm.enabled && chosen !== "" && chosen !== "randonnee" && <p className="hint">{t.osmHikingOnly}</p>}
+      <div className="hut-actions">
+        <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void routes.find(center, chosen)}>{t.around}</button>
+      </div>
+      {search.step === "found" && (
+        <>
+          {search.answer.missing.map((source) => <p key={source} role="alert" className="notice">{t.missing[source]}</p>)}
+          {search.answer.busy.map((source) => <p key={source} role="alert" className="notice">{t.busy[source]}</p>)}
+          {search.answer.busy.length > 0 && (
+            <div className="hut-actions">
+              <button type="button" className="button" onClick={retry}>{t.retry}</button>
+            </div>
+          )}
+        </>
+      )}
+      <p role="status" className="hint">
+        {search.step === "asking" && t.asking}
+        {search.step === "found" && !open && t.found(search.answer.routes.length, search.area.center)}
+      </p>
+      {search.step === "found" && (
+        <>
+          {open && (
+            <Sheet
+              open={open} thisYear={new Date(search.answer.askedAt).getUTCFullYear()} onBack={routes.close} onRetry={() => void routes.show(open.route)}
+              hasTrack={hasTrack} busy={busy} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant}
+            />
+          )}
+          {!open && search.answer.routes.length > 0 && (
+            <ul className="places" aria-label={t.list}>
+              {search.answer.routes.map((route) => {
+                const heights = heightsOf(route);
+                return (
+                  <li key={`${route.source}-${route.id}`}>
+                    <button type="button" onClick={() => void routes.show(route)}>
+                      <strong>{route.name}</strong>
+                      <span><Source route={route} /> {activitiesOf(route)} · {Number.isFinite(route.distanceM) ? t.distance(formatDistance(route.distanceM)) : t.noPosition}</span>
+                      <span>{gradesOf(route)}</span>
+                      {heights && <span>{heights}</span>}
+                      {!route.hasGeometry && <span>{t.noTrace}</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <p className="hint">{t.credit}</p>
+        </>
+      )}
+    </section>
+  );
+}

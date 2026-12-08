@@ -4,12 +4,12 @@ import { useEffect, useRef } from "react";
 import type { TrackSegment } from "@/domain/gpx/types";
 import { HUTS_MAX, type KeptHut } from "@/domain/outing/huts";
 import { areaAlongTrack, areaAroundCenter, type NearHut } from "@/domain/refuges/refuges";
+import { sourceDay } from "@/domain/routes/routes";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
 import type { OpenHut, Refuges } from "./useRefuges";
 
 const HOME = "https://www.refuges.info/";
-const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 const facts = (hut: NearHut) => [hut.kind, hut.altitude === null ? fr.refuges.noAltitude : formatElevation(hut.altitude)].join(" · ");
 
@@ -23,6 +23,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
   // La fiche prend la place de la liste : le clavier et la lecture d'écran la suivent.
   useEffect(() => title.current?.focus(), [open.hut.id]);
   const hut = open.step === "found" ? { ...open.answer.hut, distanceM: open.hut.distanceM } : open.hut;
+  const modified = open.step === "found" ? sourceDay(open.answer.hut.modified) : null;
   return (
     <article className="hut stack" aria-labelledby="hut-title">
       <button type="button" className="button button-quiet" onClick={onBack}>{fr.refuges.back}</button>
@@ -51,7 +52,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
               ))}
             </dl>
           )}
-          <p className="hint">{open.answer.hut.modified ? fr.refuges.modified(day.format(new Date(`${open.answer.hut.modified}T00:00:00Z`))) : fr.refuges.noDate}</p>
+          <p className="hint">{modified ? fr.refuges.modified(modified) : fr.refuges.noDate}</p>
           <p className="hint">{fr.refuges.missing}</p>
         </>
       )}
