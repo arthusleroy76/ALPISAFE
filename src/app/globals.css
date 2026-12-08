@@ -222,17 +222,18 @@
 .unchecked .status { flex: none; margin: 0; }
 
 .party { list-style: none; padding: 0; }
-.party li { display: flex; flex-direction: column; gap: .6rem; padding: .75rem; border: 1px solid var(--as-line); border-radius: var(--as-radius); overflow-wrap: anywhere; }
-.party li + li { margin-top: .6rem; }
+/* Une personne par ligne, un trait fin au-dessus ; ses choix en pilule, le choix fait en noir plein. */
+.party { border-bottom: 1px solid var(--as-line); }
+.party li { display: flex; flex-direction: column; gap: .6rem; padding: .9rem 0; border-top: 1px solid var(--as-line); overflow-wrap: anywhere; }
 .party-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
 .party-head p { margin: 0; }
 .party-check { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .party-check legend { padding: 0; margin-bottom: .3rem; font-weight: 650; }
 .party-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
-.party-choices label { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-height: 52px; padding: .3rem .2rem; border: 2px solid var(--as-line); border-radius: var(--as-radius); font-size: .82rem; text-align: center; cursor: pointer; }
+.party-choices label { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; min-height: 52px; padding: .3rem .4rem; border: 1px solid color-mix(in srgb, var(--as-ink) 45%, transparent); border-radius: 75px; font-size: .82rem; text-align: center; cursor: pointer; }
 .party-choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .party-choices .mark { font-size: 1.1rem; line-height: 1; }
-.party-choices label[data-on="true"] { border-color: var(--as-ink); background: var(--as-surface-alt); font-weight: 700; }
+.party-choices label[data-on="true"] { border-color: var(--as-ink); background: var(--as-ink); color: var(--as-bg); font-weight: 500; }
 .party-choices label:focus-within { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .draw-points { display: grid; gap: .4rem; list-style: none; padding: 0; }
 .draw-points li { display: grid; grid-template-columns: 1.6rem 1fr auto; align-items: center; gap: .5rem; }
@@ -291,12 +292,13 @@
 .search .segmented span { min-height: 44px; }
 .search-line { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
 .search-line .field { flex: 1 1 12rem; }
-.places { display: grid; gap: .4rem; list-style: none; padding: 0; }
-.places button { width: 100%; display: grid; min-height: 52px; align-content: center; padding: .4rem .65rem; text-align: left; border: 1px solid var(--as-line); border-radius: var(--as-radius); }
-.places button:hover { border-color: var(--as-accent); background: var(--as-accent-soft); }
+/* Listes du panneau (Glacier) : une ligne par élément, pleine largeur, un trait fin dessous ; plus de cartes. */
+.places { display: grid; list-style: none; padding: 0; border-top: 1px solid var(--as-ink); }
+.places button { width: 100%; display: grid; min-height: 52px; align-content: center; padding: .55rem 0; text-align: left; border: 0; border-bottom: 1px solid var(--as-line); background: transparent; color: var(--as-ink); }
+@media (hover: hover) { .places button:hover, .massifs button:hover { background: var(--as-surface-alt); } }
 .places strong { overflow-wrap: anywhere; }
 /* Refuges notés : une carte par refuge, le bouton « Retirer » dessous. */
-.places.kept li { display: grid; gap: .15rem; padding: .5rem .65rem; border: 1px solid var(--as-line); border-radius: var(--as-radius); }
+.places.kept li { display: grid; gap: .15rem; padding: .6rem 0; border-bottom: 1px solid var(--as-line); }
 .places.kept .button { width: auto; justify-self: start; margin-top: .3rem; }
 .places span { font-size: .78rem; color: var(--as-ink-muted); }
 /* Refuges : l'état écrit par les contributeurs ressort par sa graisse et son libellé, pas par une couleur seule. */
@@ -317,9 +319,10 @@
 .forecast-facts dt { color: var(--as-ink-muted); }
 .forecast-facts dd { margin: 0; overflow-wrap: anywhere; }
 .forecast { width: 100%; table-layout: fixed; border-collapse: collapse; font-family: var(--as-font-data); font-size: .78rem; }
-.forecast caption { text-align: left; font: 700 .9rem var(--as-font-text); padding-bottom: .35rem; }
+.forecast caption { text-align: left; font: 500 .95rem var(--as-font-text); padding-bottom: .5rem; }
 .forecast th, .forecast td { padding: .3rem .2rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--as-line); overflow-wrap: break-word; }
-.forecast thead th { font-size: .7rem; color: var(--as-ink-muted); }
+/* En-têtes en petites capitales sur un trait à l'encre, comme les tableaux des pages de texte. */
+.forecast thead th { font-family: var(--as-font-text); font-size: .6875rem; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; color: var(--as-ink-muted); border-bottom-color: var(--as-ink); }
 .forecast thead th:first-child { width: 14%; }
 .forecast thead th:nth-child(2) { width: 23%; }
 .forecast thead th:nth-child(3) { width: 27%; }
@@ -341,10 +344,12 @@
 .place-marker::after { content: ""; position: absolute; bottom: 0; width: 12px; height: 12px; transform: rotate(45deg); background: var(--as-accent); border: 2px solid var(--as-ink); }
 /* Hébergements trouvés : un carré plein, loin de la pointe des lieux et des traces. */
 .hut-marker { width: 16px; height: 16px; border: 2px solid var(--as-ink); border-radius: 3px; background: var(--as-surface); box-shadow: inset 0 0 0 3px var(--as-accent); cursor: pointer; }
-.massifs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-.massifs button { width: 100%; height: 100%; display: grid; align-content: center; min-height: 56px; padding: .5rem .65rem; text-align: left; border: 1px solid var(--as-line); border-radius: var(--as-radius); }
-.massifs button:hover { border-color: var(--as-accent); background: var(--as-accent-soft); }
+/* Massifs : liste numérotée 01, 02… pleine largeur ; le numéro est décoratif, le nom reste le nom du bouton. */
+.massifs { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--as-ink); }
+.massifs button { width: 100%; display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; align-items: baseline; gap: .5rem; min-height: 52px; padding: .75rem 0; text-align: left; border: 0; border-bottom: 1px solid var(--as-line); background: transparent; color: var(--as-ink); }
+.massifs strong { font-weight: 500; }
 .massifs span { font-size: .75rem; color: var(--as-ink-muted); }
+.massifs span:not(.num) { text-align: right; }
 
 /* Carte et commandes */
 .map-area { position: absolute; inset: 0; background: var(--as-map-land); }
@@ -382,7 +387,7 @@
 .map-area .maplibregl-ctrl.maplibregl-ctrl-attrib .maplibregl-ctrl-attrib-button { background-color: var(--as-surface-alt); }
 
 /* Bulletin d'avalanche : le degré s'écrit en toutes lettres, sans couleur d'échelle. */
-.danger-level strong { font-size: 1.15rem; }
+.danger-level strong { display: block; font-size: 1.85rem; font-weight: 300; line-height: 1.1; letter-spacing: -.03em; }
 .danger-level small { display: block; color: var(--as-ink-muted); }
 .avalanche-problems { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
 .avalanche-problems li { display: grid; gap: .1rem; padding-top: .6rem; border-top: 1px solid var(--as-line); font-size: .9rem; }
@@ -390,16 +395,16 @@
 @media (max-width: 767px) {
   /* Barre d'onglets en bas, sous le pouce : le panneau se pose juste au-dessus d'elle. */
   .explorer, .explorer[data-panel="closed"] { --panel-w: 0px; --tabs-h: 3.5rem; --sheet-h: calc(48% - var(--tabs-h)); }
-  .explorer[data-sheet="peek"] { --sheet-h: 2.75rem; }
+  .explorer[data-sheet="peek"] { --sheet-h: 3.5rem; }
   /* En grand, il reste sous l'en-tête une bande de carte assez haute pour ses sources. */
   .explorer[data-sheet="full"] { --sheet-h: calc(100% - var(--header-h) - 4.4rem - var(--tabs-h)); }
   /* Sur téléphone, le panneau défile d'un bloc ; sa poignée et ses onglets restent en vue. Un trait fin le sépare de la carte. */
   .panel { top: auto; bottom: var(--tabs-h); width: 100%; height: var(--sheet-h); display: block; overflow-y: auto; border-right: 0; border-top: 1px solid var(--as-ink); }
   .panel-content { overflow: visible; }
-  .sheet-handle { position: sticky; top: 0; z-index: 4; display: flex; justify-content: center; align-items: center; gap: 1rem; height: 44px; background: var(--as-bg); }
-  .sheet-handle button { width: 64px; height: 44px; display: grid; place-content: center; }
+  .sheet-handle { position: sticky; top: 0; z-index: 4; display: flex; justify-content: center; align-items: center; gap: 1rem; height: 3.5rem; background: var(--as-bg); }
+  .sheet-handle button { width: 64px; height: 44px; display: grid; place-content: center; border: 1px solid var(--as-ink); border-radius: 75px; color: var(--as-ink); }
   .sheet-handle button:disabled { opacity: .3; }
-  .sheet-handle span { width: 2.5rem; height: 4px; border-radius: 2px; background: var(--as-line); }
+  .sheet-handle span { width: 2.5rem; height: 1px; background: var(--as-ink); }
   .tabs { position: fixed; inset: auto 0 0 0; z-index: 6; height: var(--tabs-h); border-bottom: 0; background: var(--as-bg); }
   /* Quatre onglets sur une ligne, chacun assez large pour le doigt ; le trait marque l'onglet ouvert, en haut. */
   .tabs button { min-width: 44px; height: 100%; padding: 0 .2rem; }
@@ -452,7 +457,7 @@
 /* Sur ordinateur, le contenu défile dans sa marge : les deux barres collent au bord du panneau, pas à la marge, pour que rien ne passe dessous. */
 @media (min-width: 768px) { .stepbar { top: -1.25rem; } .step-nav { bottom: -1.25rem; } }
 /* Sur téléphone, une case fait 64 à 75 px : le libellé passe en bas de casse pour tenir sur une ligne (« Conditions »). */
-@media (max-width: 767px) { .stepbar { top: 44px; } .step-label { text-transform: none; letter-spacing: 0; overflow-wrap: normal; } }
+@media (max-width: 767px) { .stepbar { top: 3.5rem; } .step-label { text-transform: none; letter-spacing: 0; overflow-wrap: normal; } }
 
 /* Mouvement (2/12) : tout part de l'apparition douce d'un bloc, des ressorts courts sur les choix, et rien ne bouge sans la permission du système. */
 @media (prefers-reduced-motion: no-preference) {

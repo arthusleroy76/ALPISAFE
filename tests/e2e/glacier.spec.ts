@@ -270,3 +270,83 @@ test.describe("carte Glacier", () => {
     expect([zoom.right, zoom.borderColor]).toEqual(["1px", "rgb(0, 0, 0)"]);
   });
 });
+
+/** Lot 4 : Météo, Explorer et panneaux dans la même grammaire. Listes numérotées pleine largeur, traits fins, tableaux sans fond. */
+test.describe("panneaux Glacier", () => {
+  const box = (page: Page, selector: string) =>
+    page.locator(selector).evaluateAll((nodes) => nodes.map((el) => {
+      const css = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      return { x: Math.round(r.x), width: Math.round(r.width), radius: css.borderTopLeftRadius, left: css.borderLeftWidth, bottom: css.borderBottomWidth, bg: css.backgroundColor };
+    }));
+
+  test("Explorer : les massifs en liste numérotée pleine largeur, plus en grille de cartes", async ({ page }) => {
+    await page.goto("/fr/carte?onglet=explorer");
+    // L'onglet s'affiche après le chargement de la page : on attend la liste avant de la mesurer.
+    await expect(page.getByRole("button", { name: /^Écrins/ })).toBeVisible();
+    const rows = await box(page, ".massifs button");
+    expect(rows.length).toBeGreaterThanOrEqual(10);
+    expect(new Set(rows.map((r) => r.x)).size, "une seule colonne").toBe(1);
+    for (const row of rows) expect([row.radius, row.left, row.bottom, row.bg]).toEqual(["0px", "0px", "1px", "rgba(0, 0, 0, 0)"]);
+    const width = (await page.locator(".massifs").boundingBox())!.width;
+    expect(rows[0].width).toBeGreaterThanOrEqual(width - 1);
+    await expect(page.locator(".massifs .num").first()).toHaveText("01");
+    await expect(page.locator(".massifs .num").first()).toHaveAttribute("aria-hidden", "true");
+    // Le nom reste le nom accessible du bouton.
+    await expect(page.getByRole("button", { name: /^Écrins/ })).toHaveCount(1);
+  });
+
+  test("Explorer : les lieux trouvés en lignes à trait fin, sans cadre", async ({ page }) => {
+    await page.goto("/fr/carte?onglet=explorer");
+    await expect(page.getByRole("searchbox", { name: /Nom d’un sommet/ })).toBeVisible();
+    await page.getByRole("searchbox", { name: /Nom d’un sommet/ }).fill("col fictif");
+    await page.getByRole("searchbox", { name: /Nom d’un sommet/ }).press("Enter");
+    await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeVisible();
+    for (const row of await box(page, ".places button")) expect([row.radius, row.left, row.bottom]).toEqual(["0px", "0px", "1px"]);
+  });
+
+  test("Météo : tableau sans fond, en-têtes en petites capitales sur un trait à l'encre", async ({ page }) => {
+    await openMap(page);
+    await page.getByRole("tab", { name: "Météo" }).click();
+    await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+    await page.getByRole("button", { name: "Demander la prévision" }).click();
+    const table = page.getByRole("table", { name: /Prévision heure par heure/ });
+    await expect(table).toBeVisible();
+    const head = await table.locator("thead th").first().evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { transform: css.textTransform, size: parseFloat(css.fontSize), bottom: css.borderBottomWidth, color: css.borderBottomColor };
+    });
+    expect(head.transform).toBe("uppercase");
+    expect(head.size).toBeLessThanOrEqual(12);
+    expect([head.bottom, head.color]).toEqual(["1px", "rgb(0, 0, 0)"]);
+    for (const bg of await table.locator("tr, td, th").evaluateAll((nodes) => [...new Set(nodes.map((n) => getComputedStyle(n).backgroundColor))])) expect(bg).toBe("rgba(0, 0, 0, 0)");
+  });
+
+  test("bulletin d'avalanche : le degré en grand et léger", async ({ page }) => {
+    await openMap(page);
+    await page.getByRole("tab", { name: "Météo" }).click();
+    await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+    await page.getByRole("button", { name: "Voir le bulletin pour ce point" }).click();
+    const degree = page.locator(".danger-level strong").first();
+    await expect(degree).toContainText("Degré 3−");
+    const css = await degree.evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), weight: getComputedStyle(el).fontWeight }));
+    expect(css.size).toBeGreaterThanOrEqual(29);
+    expect(css.weight).toBe("300");
+  });
+
+  test("Équipe : chaque personne sur une ligne à trait fin, ses choix en pilule, le choix fait en noir plein", async ({ page }) => {
+    await openMap(page);
+    await importTrack(page, "montee-fictive.gpx");
+    await page.getByRole("tab", { name: "Préparer" }).click();
+    await goToStep(page, "Équipe");
+    await page.getByLabel("Ajouter une personne").fill("Sam Fictif");
+    await page.getByLabel("Ajouter une personne").press("Enter");
+    const [person] = await box(page, ".party li");
+    expect([person.radius, person.left, person.bg]).toEqual(["0px", "0px", "rgba(0, 0, 0, 0)"]);
+    const group = page.getByRole("group", { name: "Contrôle du DVA effectué : Sam Fictif" });
+    await group.getByLabel("Déclaré").check();
+    // La couleur se pose par une transition : on lit l'état final.
+    await expect.poll(() => group.locator("label[data-on='true']").evaluate((el) => ({ radius: getComputedStyle(el).borderTopLeftRadius, bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color })))
+      .toEqual({ radius: "75px", bg: "rgb(0, 0, 0)", color: "rgb(255, 255, 255)" });
+  });
+});

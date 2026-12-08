@@ -1,4 +1,4 @@
-# Note de reprise (8 décembre 2026, refonte « Glacier » : lots 1, 2 et 3 faits)
+# Note de reprise (8 décembre 2026, refonte « Glacier » : lots 1 à 4 faits)
 
 **Le projet a déménagé (8/12)** : il est maintenant dans `~/Projets/ALPISAFE/ALPISAFE` (copie faite hors d'iCloud, historique Git vérifié). La copie dans iCloud Drive (`Documents/PERSO/IA/ALPISAFE`) ne sert plus : iCloud y retire `node_modules` du disque et le serveur ne démarre pas. Aperçu du nouveau dossier : configuration `alpisafe-projets`, port 3125 (`.claude/launch.json` du dossier parent). Un ancien serveur tourne peut-être encore sur 3123 depuis la copie iCloud : ne pas l'arrêter sans savoir à qui il est. La personne doit ouvrir le nouveau dossier dans GitHub Desktop (« Add local repository ») avant de pousser.
 
@@ -10,7 +10,10 @@
 - Piège vu au lot 2 : un aperçu (port 3201) relancé avant un `npm run build` sert l'ancien build ; le relancer après chaque build.
 - **Lot 3 fait (8/12), la carte et la préparation** : détail dans `design-system.md`. 7 parcours neufs (« carte Glacier » dans `glacier.spec.ts`) ; `carte.spec`, `etapes.spec` et `lieux.spec` adaptés (traits fins, coins à 0, étapes 01 à 05). Les contrôles d'accessibilité (axe) de la préparation attendent maintenant la fin des animations (`settled` dans `support.ts`) : ils mesuraient des couleurs en plein fondu. Vu sur le build : ordinateur clair et sombre, téléphone 375 et 320 px, sans erreur de console.
 - Piège vu au lot 3 : le cache de Turbopack (`.next/cache/turbopack`) a servi l'ancienne feuille de style malgré un build neuf. Remède : `rm -rf .next/cache && npm run build`, puis chercher une règle neuve (par exemple `figure-label`) dans `.next/static/chunks/*.css`.
-- Ensuite : lots 4 (Météo, Explorer, téléphone), 5 (mouvement fin, documentation). Chaque lot : tests d'abord, check, Playwright aussi avec `CI=1`, captures, un commit.
+- **Lot 4 fait (8/12), Météo, Explorer, téléphone** : détail dans `design-system.md`. 6 parcours neufs (« panneaux Glacier » dans `glacier.spec.ts`, barre d'onglets dans `mobile.spec.ts`). Le lint ignore maintenant `playwright-report/` et `test-results/` (rapports minifiés écrits par Playwright après un échec, qui faisaient échouer `npm run check`). Vu sur le build : Explorer, Météo (prévision réelle d'Open-Meteo), téléphone 375 px.
+- **Pousser** : ce terminal n'a pas d'accès à GitHub (ni `gh` connecté, ni mot de passe pour git) ; la personne pousse avec « Push origin » dans GitHub Desktop.
+- **Demande du 8/12, en conception, rien de construit** : « ajouter toutes les traces trouvables sur internet de rando et alpinisme en prenant le soin de toujours garder la sécurité en tête » ; but donné : « les charger sur la carte et les préparer comme ma trace ». Constat : la plupart des sites interdisent la reprise (Visorando, AllTrails, Wikiloc, komoot, GR® de la FFRandonnée) ; sources réutilisables : camptocamp (CC BY-SA, conditions de l'API à lire), sentiers balisés OpenStreetMap (ODbL), swisstopo. Proposé : camptocamp d'abord, avec « tracé de contributeurs, approximatif, non vérifié par AlpiSafe », source et date, cotation reprise telle quelle sinon « non coté » ; **réponse de la personne attendue** sur ce choix.
+- Ensuite : lot 5 (mouvement fin, documentation). Chaque lot : tests d'abord, check, Playwright aussi avec `CI=1`, captures, un commit.
 
 Avant : Note de reprise (3 décembre 2026, après l'ergonomie « Brun et sauge »)
 
