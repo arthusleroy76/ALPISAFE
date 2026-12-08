@@ -1,0 +1,86 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it, vi } from "vitest";
+import { createC2cSource } from "@/lib/routes-server";
+import { createProviders } from "@/providers";
+import { askedRoutesArea, type Bbox } from "@/domain/routes/geo";
+
+const fixture = (name: string) => readFileSync(`tests/fixtures/routes/${name}.json`, "utf8");
+const json = (body: string, status = 200) => new Response(body, { status });
+const area: Bbox = [6.4, 45.0, 6.5, 45.1];
+const base = "https://c2c.exemple.test";
+const userAgent = "AlpiSafe (+https://alpisafe.exemple.test)";
+
+describe("relais camptocamp", () => {
+  it("ne demande qu'une fois la même zone en moins d'une heure, puis de nouveau après", async () => {
+    let time = 1_000_000;
+    const fetcher = vi.fn(async () => json(fixture("c2c-liste")));
+    const source = createC2cSource({ url: base, fetcher, now: () => time, userAgent });
+    const [first] = await Promise.all([source.list(area, ""), source.list(area, "")]);
+    expect(first.status).toBe("ok");
+    time += 59 * 60_000;
+    await source.list(area, "");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    time += 2 * 60_000;
+    await source.list(area, "");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+  it("répond « occupé » à la 31e demande en une minute, sans appel", async () => {
+    const fetcher = vi.fn(async () => json(fixture("c2c-liste")));
+    const source = createC2cSource({ url: base, fetcher, now: () => 5_000, userAgent });
+    for (let i = 0; i < 30; i++) await source.list([6 + i / 100, 45, 6.1 + i / 100, 45.1], "");
+    expect(await source.list([7, 45, 7.1, 45.1], "")).toEqual({ status: "busy" });
+    expect(fetcher).toHaveBeenCalledTimes(30);
+  });
+  it("se présente par un User-Agent AlpiSafe et n'envoie aucun Origin", async () => {
+    const fetcher = vi.fn((...call: [string, RequestInit?]) => Promise.resolve(json(fixture("c2c-liste"), call.length ? 200 : 500)));
+    await createC2cSource({ url: base, fetcher, userAgent }).list(area, "");
+    const headers = new Headers(fetcher.mock.calls[0][1]?.headers);
+    expect(headers.get("user-agent")).toMatch(/^AlpiSafe/);
+    expect(headers.has("origin")).toBe(false);
+  });
+  it("lit l'itinéraire et son historique, sans aucun texte de contributeur", async () => {
+    const fetcher = vi.fn(async (url: string) => json(url.includes("/history/") ? fixture("c2c-historique") : fixture("c2c-itineraire")));
+    const answer = await createC2cSource({ url: base, fetcher, userAgent }).route(845733);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls.map((call) => call[0])).toEqual([`${base}/routes/845733?l=fr`, `${base}/document/845733/history/fr`]);
+    expect(answer.status).toBe("ok");
+    const text = JSON.stringify(answer);
+    expect(text).not.toContain("Dénivelé de montée");
+    expect(text).not.toContain("description");
+    expect(text).not.toContain("remarks");
+  });
+  it("ne garde pas un échec", async () => {
+    let status = 503;
+    const fetcher = vi.fn(async () => json(fixture("c2c-liste"), status));
+    const source = createC2cSource({ url: base, fetcher, now: () => 0, userAgent });
+    expect(await source.list(area, "")).toEqual({ status: "failed" });
+    status = 200;
+    expect((await source.list(area, "")).status).toBe("ok");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+  it("échoue sur une réponse illisible ou un réseau coupé", async () => {
+    expect(await createC2cSource({ url: base, fetcher: async () => json("{}"), userAgent }).list(area, "")).toEqual({ status: "failed" });
+    expect(await createC2cSource({ url: base, fetcher: async () => { throw new Error("réseau"); }, userAgent }).route(1)).toEqual({ status: "failed" });
+  });
+});
+
+describe("zone demandée", () => {
+  it("lit W,S,E,N", () => {
+    expect(askedRoutesArea("6.4,45,6.5,45.1")).toEqual([6.4, 45, 6.5, 45.1]);
+  });
+  it("refuse une zone plus large que 0,5° ou non numérique", () => {
+    for (const bad of ["6,45,7,46", "a,b,c,d", "6.4,45,6.5", "", null, "6.5,45,6.4,45.1", "NaN,45,6.5,45.1"]) expect(askedRoutesArea(bad)).toBeNull();
+  });
+});
+
+describe("variables des fournisseurs d'itinéraires", () => {
+  it("sont branchées par défaut et se coupent avec « off »", () => {
+    expect(createProviders({}).routes).toEqual({
+      c2c: { enabled: true, url: "https://api.camptocamp.org" },
+      osm: { enabled: true, url: "https://overpass-api.de/api/interpreter" },
+    });
+    const off = createProviders({ NEXT_PUBLIC_C2C_URL: "off", NEXT_PUBLIC_OVERPASS_URL: "off" }).routes;
+    expect(off.c2c.enabled).toBe(false);
+    expect(off.osm.enabled).toBe(false);
+  });
+});

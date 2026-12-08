@@ -54,3 +54,17 @@ export function distanceToBboxM(center: { lat: number; lng: number }, bbox: Bbox
   const dx = (center.lng - lng) * shrink(center.lat) * METRES_PER_DEGREE;
   return Math.hypot(dx, dy);
 }
+
+/** Plus grande largeur ou hauteur acceptée pour une zone demandée au relais, en degrés. */
+const MAX_SPAN_DEGREES = 0.5;
+
+/** Zone « O,S,E,N » reçue en paramètre : `null` si elle n'est pas numérique, à l'envers ou trop large. */
+export function askedRoutesArea(value: string | null): Bbox | null {
+  const parts = (value ?? "").split(",");
+  if (parts.length !== 4 || parts.some((part) => part.trim() === "")) return null;
+  const [west, south, east, north] = parts.map(Number);
+  if (![west, south, east, north].every(Number.isFinite)) return null;
+  if (east <= west || north <= south || east - west > MAX_SPAN_DEGREES || north - south > MAX_SPAN_DEGREES) return null;
+  if (south < -90 || north > 90 || west < -180 || east > 180) return null;
+  return [west, south, east, north];
+}
