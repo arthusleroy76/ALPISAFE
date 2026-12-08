@@ -6,6 +6,7 @@
 import type { GradeEntry } from "../gpx/types";
 import type { ActivityId } from "../outing/rating";
 import { toMercatorBbox, toWgs84, type Bbox } from "./geo";
+import { isAttributionUrl, isLicenceUrl } from "./links";
 import { boxOf, number, object, text, type Position, type Raw } from "./read";
 
 /** Activités camptocamp cherchées pour chaque activité AlpiSafe. */
@@ -157,15 +158,17 @@ export function parseC2cRoute(route: unknown, history: unknown): RouteDetails | 
   if (!summary) return null;
   const licence = object(document.license);
   const id = summary.id;
+  const known = isLicenceUrl(text(licence.url));
   return {
     ...summary,
     bbox: boxOf(segments),
     modified: lastModified(history),
     pageUrl: `${SITE}/routes/${id}`,
     licence: {
-      name: text(licence.id) || "CC-BY-SA-3.0",
-      url: text(licence.url) || "https://creativecommons.org/licenses/by-sa/3.0/",
-      attributionUrl: text(licence.attribution_url) || `${SITE}/routes/history/${id}/fr`,
+      // Une adresse inattendue serait refusée à la relecture du GPX : on garde alors la licence qu'on connaît.
+      name: (known && text(licence.id)) || "CC-BY-SA-3.0",
+      url: known ? text(licence.url) : "https://creativecommons.org/licenses/by-sa/3.0/",
+      attributionUrl: isAttributionUrl(text(licence.attribution_url), "c2c", id) ? text(licence.attribution_url) : `${SITE}/routes/history/${id}/fr`,
     },
     links: [{ label: "Sorties récentes", url: `${SITE}/outings?r=${id}` }, ...incidentLinks(document.associations)],
     segments,

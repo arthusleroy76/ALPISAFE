@@ -137,6 +137,42 @@ describe("provenance d'un itinéraire en ligne", () => {
     expect(parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1", ORIGIN().replace(' copied="2026-12-08"', ""))).origin).toBeUndefined();
     expect(parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1", "<alpisafe:origin/>")).origin).toBeUndefined();
   });
+
+  /** Chaque adresse affichée doit mener à la page de l'itinéraire chez sa source, ou au texte de sa licence. */
+  const withAttr = (key: string, value: string, base = ORIGIN()) => base.replace(new RegExp(`${key}="[^"]*"`), `${key}="${value}"`);
+  const read = (origin: string, href = "https://www.camptocamp.org/routes/1") => parseGpx(file("AlpiSafe", href, origin)).origin;
+
+  it("rejette toute la provenance si l'historique n'est pas celui de l'itinéraire chez camptocamp", () => {
+    expect(read(withAttr("attributionUrl", "https://evil.example/x"))).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.camptocamp.org.evil.example/routes/history/1/fr"))).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.camptocamp.org/routes/history/2/fr"))).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.camptocamp.org/outings/history/1/fr"))).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.camptocamp.org/routes/history/1/fr?x=1"))).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "http://www.camptocamp.org/routes/history/1/fr"))).toBeUndefined();
+  });
+
+  it("rejette toute la provenance si la licence pointe ailleurs que chez Creative Commons ou Open Data Commons", () => {
+    expect(read(withAttr("licenceUrl", "https://exemple.org/licenses/by-sa/3.0/"))).toBeUndefined();
+    expect(read(withAttr("licenceUrl", "https://creativecommons.org.exemple.org/licenses/by-sa/3.0/"))).toBeUndefined();
+    expect(read(withAttr("licenceUrl", "https://opendatacommons.org/licenses/odbl/1-0/"))?.licence.url).toBe("https://opendatacommons.org/licenses/odbl/1-0/");
+  });
+
+  it("rejette une page qui n'est pas celle de l'itinéraire chez sa source déclarée", () => {
+    expect(read(withAttr("pageUrl", "https://www.camptocamp.org/outings/1"))).toBeUndefined();
+    expect(read(withAttr("pageUrl", "https://www.camptocamp.org/routes/2"))).toBeUndefined();
+    expect(read(withAttr("pageUrl", "https://www.openstreetmap.org/relation/1"))).toBeUndefined();
+    const osm = withAttr("source", "osm", withAttr("licenceUrl", "https://opendatacommons.org/licenses/odbl/1-0/"));
+    expect(read(osm)).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.openstreetmap.org/relation/1", osm))).toBeUndefined();
+  });
+
+  it("relit une provenance OpenStreetMap qui mène à sa relation", () => {
+    const relation = "https://www.openstreetmap.org/relation/1";
+    const osm = withAttr("attributionUrl", relation, withAttr("pageUrl", relation, withAttr("source", "osm", withAttr("licenceUrl", "https://opendatacommons.org/licenses/odbl/1-0/"))));
+    expect(read(osm, relation)).toMatchObject({ source: "osm", id: 1, pageUrl: relation, licence: { attributionUrl: relation } });
+    expect(read(withAttr("attributionUrl", "https://www.openstreetmap.org/relation/2", osm), relation)).toBeUndefined();
+    expect(read(withAttr("attributionUrl", "https://www.openstreetmap.org/user/x", osm), relation)).toBeUndefined();
+  });
 });
 
 describe("apostrophes et références numériques", () => {

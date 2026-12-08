@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseGpx } from "@/domain/gpx/parse";
 import { buildGpx } from "@/domain/outing/export-gpx";
 import { parseC2cRoute, type RouteDetails, type RouteSummary } from "@/domain/routes/c2c";
+import { parseOverpassRoute } from "@/domain/routes/osm";
 import { ROUTES_WARNING, isOld, routeToGpx, routesNear } from "@/domain/routes/routes";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/routes/${name}.json`, "utf8"));
@@ -67,6 +68,25 @@ describe("GPX d'un itinéraire en ligne", () => {
       source: "c2c", id: details.id, name: details.name, pageUrl: details.pageUrl, licence: details.licence,
       modified: details.modified, copied: "2026-12-08", grades: details.grades, cut: false, gaps: false,
     });
+  });
+
+  it("se relit aussi pour un sentier OpenStreetMap, provenance entière", () => {
+    const osm = parseOverpassRoute(fixture("overpass-relation"), [6.35, 45.0, 6.45, 45.1])!;
+    const parsed = parseGpx(routeToGpx(osm, "2026-12-08"));
+    expect(parsed.origin).toEqual({
+      source: "osm", id: osm.id, name: osm.name, pageUrl: osm.pageUrl, licence: osm.licence,
+      modified: osm.modified, copied: "2026-12-08", grades: osm.grades, cut: osm.cut, gaps: osm.gaps,
+    });
+  });
+
+  it("garde une provenance relisible quand camptocamp renvoie une adresse inattendue", () => {
+    const odd = parseC2cRoute(
+      { ...(fixture("c2c-itineraire") as object), license: { id: "CC-BY-SA-3.0", url: "https://exemple.org/licence", attribution_url: "https://exemple.org/histoire" } },
+      fixture("c2c-historique"),
+    ) as RouteDetails;
+    expect(odd.licence.url).toBe("https://creativecommons.org/licenses/by-sa/3.0/");
+    expect(odd.licence.attributionUrl).toBe(`https://www.camptocamp.org/routes/history/${odd.id}/fr`);
+    expect(parseGpx(routeToGpx(odd, "2026-12-08")).origin?.licence).toEqual(odd.licence);
   });
 
   it("porte l'avertissement, la licence et la date de copie", () => {

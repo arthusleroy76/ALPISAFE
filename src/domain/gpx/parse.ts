@@ -1,4 +1,5 @@
 import { XMLParser, XMLValidator } from "fast-xml-parser";
+import { isAttributionUrl, isLicenceUrl, isPageUrl } from "../routes/links";
 import { haversineM } from "../track/stats";
 import type { GpxWarning, ParsedGpx, RouteOrigin, TrackPoint, TrackSegment, Waypoint } from "./types";
 
@@ -94,16 +95,18 @@ function readOrigin(root: Node): RouteOrigin | undefined {
   const source = attr(node, "source");
   const id = toNumber(attr(node, "id"));
   const name = attr(node, "name");
-  const pageUrl = httpsUrl(attr(node, "pageUrl"), ORIGIN_HOSTS);
+  const pageUrl = attr(node, "pageUrl");
   const licenceName = attr(node, "licenceName");
-  const licenceUrl = httpsUrl(attr(node, "licenceUrl"));
-  const attributionUrl = httpsUrl(attr(node, "attributionUrl"));
+  const licenceUrl = attr(node, "licenceUrl");
+  const attributionUrl = attr(node, "attributionUrl");
   const modified = attr(node, "modified");
   const copied = attr(node, "copied");
   const cut = attr(node, "cut");
   const gaps = attr(node, "gaps");
   if ((source !== "c2c" && source !== "osm") || id === null || !Number.isInteger(id) || id <= 0) return undefined;
   if (!name || !pageUrl || !licenceName || !licenceUrl || !attributionUrl) return undefined;
+  // Chaque adresse montrée mène à cet itinéraire chez sa source, ou au texte de sa licence : sinon, aucune provenance.
+  if (!isPageUrl(pageUrl, source, id) || !isAttributionUrl(attributionUrl, source, id) || !isLicenceUrl(licenceUrl)) return undefined;
   if (!isDay(copied) || (modified !== null && !isDay(modified))) return undefined;
   if ((cut !== "true" && cut !== "false") || (gaps !== "true" && gaps !== "false")) return undefined;
 
