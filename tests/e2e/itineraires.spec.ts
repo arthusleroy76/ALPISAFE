@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { ROUTES_WARNING } from "../../src/domain/routes/routes";
-import { expect, importTrack, openMap, readCenter, settled, test, type Network } from "./support";
+import { expect, goToStep, importTrack, openMap, readCenter, settled, test, type Network } from "./support";
 
 const asked = (network: Network) =>
   network.requests.filter((r) => new URL(r.url).pathname.startsWith("/api/itineraires") || r.url.startsWith("https://overpass-api.de")).map((r) => new URL(r.url));
@@ -142,6 +142,84 @@ test("avec une trace ouverte : remplacer, en le disant, ou garder en variante", 
   await expect(card).toContainText("la préparation en cours repart de zéro ; « En variante » la garde");
   await expect(card.getByRole("button", { name: "En variante" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Préparer cette sortie" })).toHaveCount(0);
+});
+
+test("« Voir sur la carte » cadre l'itinéraire sans changer d'onglet ni de trace", async ({ page }) => {
+  await openPlaces(page);
+  await search(page).click();
+  await row(page, LAUTARET).click();
+  const before = await readCenter(page);
+  await sheet(page).getByRole("button", { name: "Voir sur la carte" }).click();
+  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 2);
+  await expect(page.getByRole("tab", { name: "Explorer" })).toHaveAttribute("aria-selected", "true");
+  await expect(sheet(page).getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await expect(page.getByText("Importe ta trace pour la voir sur la carte")).toBeVisible();
+});
+
+test("« Préparer cette sortie » ouvre l'onglet Trace avec l'itinéraire et ses altitudes du relief", async ({ page, network }) => {
+  await openPlaces(page);
+  await search(page).click();
+  await row(page, LAUTARET).click();
+  await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
+  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await expect(panel).toContainText("camptocamp-845733.gpx");
+  await expect(panel.locator(".stats-wide")).toContainText("du relief");
+  await expect(panel.locator(".stats-wide")).toContainText("1 500 m à 1 500 m");
+  await expect(panel).not.toContainText("Pas d'altitude dans ce fichier");
+  // L'avertissement de l'onglet Trace arrive avec l'étape suivante (Task 10).
+  expect(network.requests.filter((r) => r.method !== "GET")).toEqual([]);
+});
+
+test("relief injoignable : l'itinéraire se charge quand même, sans altitude, et c'est dit", async ({ page, network }) => {
+  await openPlaces(page);
+  await search(page).click();
+  await row(page, LAUTARET).click();
+  network.down.add("terrain");
+  await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
+  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  const panel = page.getByRole("tabpanel");
+  await expect(panel.getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await expect(panel).toContainText("Pas d'altitude dans ce fichier : ni profil ni dénivelé.");
+  await expect(panel.locator(".stats-wide")).toContainText("Absentes");
+  await expect(panel.locator(".stats-wide")).not.toContainText("du relief");
+});
+
+test("« En variante » garde la préparation ; « Remplacer ma trace » repart de zéro", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await goToStep(page, "Fiche");
+  await page.getByLabel("Nom de la sortie").fill("Sortie d’essai");
+  await goToStep(page, "Équipe");
+  const checklist = page.getByRole("region", { name: "Checklist" });
+  await checklist.getByLabel("Ajouter une ligne").fill("Frontale");
+  await checklist.getByLabel("Ajouter une ligne").press("Enter");
+  await expect(checklist.getByRole("checkbox", { name: "Frontale" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await search(page).click();
+  await row(page, LAUTARET).click();
+  await sheet(page).getByRole("button", { name: "En variante" }).click();
+  await expect(page.getByRole("tab", { name: "Préparer" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
+  await goToStep(page, "Équipe");
+  await expect(checklist.getByRole("checkbox", { name: "Frontale" })).toBeVisible();
+  await goToStep(page, "Fiche");
+  await expect(page.getByLabel("Nom de la sortie")).toHaveValue("Sortie d’essai");
+
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await sheet(page).getByRole("button", { name: "Remplacer ma trace" }).click();
+  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await expect(page.getByRole("table", { name: "Trace principale et variante" })).toHaveCount(0);
+  await goToStep(page, "Équipe");
+  await expect(checklist.getByRole("checkbox", { name: "Frontale" })).toHaveCount(0);
+  await goToStep(page, "Fiche");
+  await expect(page.getByLabel("Nom de la sortie")).not.toHaveValue("Sortie d’essai");
 });
 
 test("le filtre suit l'activité choisie, et OpenStreetMap n'est demandé que pour la randonnée", async ({ page, network }) => {

@@ -23,6 +23,7 @@ const input = (over: Partial<StyleInput> = {}): StyleInput => ({
   segments: [],
   waypoints: [],
   variant: [],
+  preview: [],
   ...over,
 });
 
@@ -117,6 +118,28 @@ describe("buildStyle", () => {
     expect(paint["line-dasharray"]).toHaveLength(4);
     expect(paint["line-color"]).toBe(getDirection("releve").light.ink);
     expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+  });
+
+  it("montre l'aperçu d'un itinéraire en ligne en pointillés neutres, sous la variante", () => {
+    const palette = getDirection("releve").light;
+    const style = buildStyle(input({ segments, variant: segments.slice(0, 1), preview: segments.slice(0, 1) }));
+    const data = (style.sources["route-preview"] as { data: GeoJSON.FeatureCollection }).data;
+    expect(data.features).toHaveLength(1);
+    const ids = style.layers.map((l) => l.id);
+    expect(ids).toContain("route-preview-casing");
+    expect(ids.indexOf("route-preview-casing")).toBeLessThan(ids.indexOf("route-preview-line"));
+    expect(ids.indexOf("route-preview-line")).toBeLessThan(ids.indexOf("gpx-variant-casing"));
+    const paint = layer(style, "route-preview-line").paint as { "line-dasharray": number[]; "line-color": string };
+    expect(paint["line-dasharray"]).toEqual([2, 2]);
+    // Ni la couleur de la trace, ni celle de la variante : un gris de la palette, qui ne vaut aucun verdict.
+    expect(paint["line-color"]).toBe(palette.inkMuted);
+    expect(paint["line-color"]).not.toBe(palette.trace);
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+  });
+
+  it("sans aperçu, la source de l'aperçu est vide", () => {
+    const data = (buildStyle(input({ segments })).sources["route-preview"] as { data: GeoJSON.FeatureCollection }).data;
+    expect(data).toEqual({ type: "FeatureCollection", features: [] });
   });
 });
 

@@ -41,30 +41,31 @@ function Facts({ route }: { route: RouteSummary }) {
   );
 }
 
-function Actions({ details, hasTrack, onPreview, onLoad, onVariant }: {
-  details: Loaded; hasTrack: boolean; onPreview: (segments: Segments) => void; onLoad: (details: Loaded) => void; onVariant?: (details: Loaded) => void;
+function Actions({ details, hasTrack, busy, onPreview, onLoad, onVariant }: {
+  details: Loaded; hasTrack: boolean; busy: boolean; onPreview: (segments: Segments) => void; onLoad: (details: Loaded) => void; onVariant?: (details: Loaded) => void;
 }) {
   return (
     <>
       <div className="hut-actions">
         <button type="button" className="button" onClick={() => onPreview(details.segments)}>{t.preview}</button>
-        {!hasTrack && <button type="button" className="button button-primary" onClick={() => onLoad(details)}>{t.load}</button>}
+        {!hasTrack && <button type="button" className="button button-primary" disabled={busy} onClick={() => onLoad(details)}>{t.load}</button>}
       </div>
       {hasTrack && (
         <>
           <div className="hut-actions">
-            <button type="button" className="button" aria-describedby="route-replace" onClick={() => onLoad(details)}>{t.replace}</button>
-            {onVariant && <button type="button" className="button" onClick={() => onVariant(details)}>{t.variant}</button>}
+            <button type="button" className="button" aria-describedby="route-replace" disabled={busy} onClick={() => onLoad(details)}>{t.replace}</button>
+            {onVariant && <button type="button" className="button" disabled={busy} onClick={() => onVariant(details)}>{t.variant}</button>}
           </div>
           <p id="route-replace" className="hint">{t.replaceNote}</p>
         </>
       )}
+      <p role="status" className="hint">{busy && t.loading}</p>
     </>
   );
 }
 
 function Sheet({ open, thisYear, onBack, onRetry, ...actions }: {
-  open: OpenRoute; thisYear: number; onBack: () => void; onRetry: () => void; hasTrack: boolean;
+  open: OpenRoute; thisYear: number; onBack: () => void; onRetry: () => void; hasTrack: boolean; busy: boolean;
   onPreview: (segments: Segments) => void; onLoad: (details: Loaded) => void; onVariant?: (details: Loaded) => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -116,7 +117,7 @@ function Sheet({ open, thisYear, onBack, onRetry, ...actions }: {
   );
 }
 
-export function RoutesSection({ routes, center, activity, onPreview, onLoad, onVariant, hasTrack }: {
+export function RoutesSection({ routes, center, activity, onPreview, onLoad, onVariant, hasTrack, busy = false }: {
   routes: Routes;
   center: { lat: number; lng: number };
   /** Activité de la sortie : le filtre part d'elle, et « Toutes » quand elle n'est pas choisie. */
@@ -125,6 +126,8 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
   onLoad: (details: Loaded) => void;
   onVariant?: (details: Loaded) => void;
   hasTrack: boolean;
+  /** Une trace est en cours de lecture (altitudes du relief comprises) : les boutons de chargement attendent. */
+  busy?: boolean;
 }) {
   const { search, open } = routes;
   const [chosen, setChosen] = useState(activity);
@@ -175,7 +178,7 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
           {open && (
             <Sheet
               open={open} thisYear={new Date(search.answer.askedAt).getUTCFullYear()} onBack={routes.close} onRetry={() => void routes.show(open.route)}
-              hasTrack={hasTrack} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant}
+              hasTrack={hasTrack} busy={busy} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant}
             />
           )}
           {!open && search.answer.routes.length > 0 && (

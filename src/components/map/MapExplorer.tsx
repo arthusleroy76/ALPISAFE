@@ -24,13 +24,14 @@ import { swapRatings } from "@/domain/outing/rating";
 import { swapPlans } from "@/domain/outing/swap";
 import type { NearHut } from "@/domain/refuges/refuges";
 import type { RouteDetails } from "@/domain/routes/c2c";
+import { routeToGpx } from "@/domain/routes/routes";
 import type { Place } from "@/domain/search/places";
 import { buildProfile } from "@/domain/track/profile";
 import { computeStats, trackBounds } from "@/domain/track/stats";
 import { fr } from "@/i18n/fr";
 import { useStoredValue } from "@/lib/browser-store";
 import { parsePreferences } from "@/lib/preferences";
-import { elevateFromRelief } from "@/lib/terrain-sampler";
+import { elevateFromRelief, elevateLines } from "@/lib/terrain-sampler";
 import { providers } from "@/providers";
 import { useEffectiveTheme } from "@/components/ThemeToggle";
 import { DrawPanel } from "./DrawPanel";
@@ -42,7 +43,7 @@ import { SlopesKey } from "./SlopesLegend";
 import { RefugesSection } from "./RefugesSection";
 import { RoutesSection } from "./RoutesSection";
 import { useRefuges } from "./useRefuges";
-import { useRoutes } from "./useRoutes";
+import { useRoutes, type OpenRoute } from "./useRoutes";
 import { useWebcams } from "./useWebcams";
 import { WebcamsSection } from "./WebcamsSection";
 import { usePlaceSearch } from "./usePlaceSearch";
@@ -61,6 +62,22 @@ const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
 const NO_WAYPOINTS: LoadedTrack["gpx"]["waypoints"] = [];
 const NO_DRAFT: DraftPoint[] = [];
 const subscribeNothing = () => () => {};
+
+type LoadedRoute = RouteDetails & { cut?: boolean; gaps?: boolean };
+/** Les lignes d'un itinéraire en ligne, sous la forme d'une trace : rien n'est ajouté entre deux segments. */
+const routeSegments = (lines: RouteDetails["segments"]): LoadedTrack["gpx"]["segments"] =>
+  lines.map((points) => ({ source: "track", name: null, points: points.map(({ lat, lon }) => ({ lat, lon, ele: null, time: null })) }));
+/** Le jour de la copie, à l'heure de l'appareil : AAAA-MM-JJ. */
+const today = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+};
+const routeFileName = (details: LoadedRoute) => `${details.source === "c2c" ? "camptocamp" : "openstreetmap"}-${details.id}.gpx`;
+/** Le GPX d'un itinéraire, avec les altitudes du relief quand elles se lisent ; sans altitude sinon. */
+async function routeGpx(details: LoadedRoute) {
+  const relief = await elevateLines(details.segments, providers.terrain);
+  return routeToGpx(details, today(), relief.status === "ok" || relief.status === "incomplete" ? relief.elevations : undefined);
+}
 
 /** Santé d'un service de tuiles : la référence évite de perdre des événements entre deux rendus. */
 function useTileHealth(enabled: boolean) {
@@ -97,8 +114,8 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
   const places = usePlaceSearch();
   const refuges = useRefuges();
   const routes = useRoutes();
-  /** Tracé d'un itinéraire en ligne à montrer en aperçu, à part de la trace ouverte. */
-  const [, setRoutePreview] = useState<RouteDetails["segments"] | null>(null);
+  /** Tracé d'un itinéraire en ligne montré en aperçu, lié à la fiche ouverte : il part avec elle. */
+  const [routePreview, setRoutePreview] = useState<{ open: OpenRoute; segments: LoadedTrack["gpx"]["segments"] } | null>(null);
   const webcams = useWebcams();
   const weather = useWeather();
   const avalanche = useAvalanche();
@@ -142,12 +159,14 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
   }, [track, outing.checkpoints]);
 
   const variantSegments = outing.variant?.gpx.segments ?? NO_SEGMENTS;
+  // L'aperçu ne reste que tant que sa fiche est ouverte, à l'écran, dans l'onglet Explorer.
+  const previewSegments = routePreview && tab === "explorer" && routePreview.open === routes.open ? routePreview.segments : NO_SEGMENTS;
   // On ne pose des points que sur l'onglet Trace : ailleurs, toucher la carte ne change rien au tracé.
   const drawing = draft !== null && tab === "trace";
   const draftPoints = draft ?? NO_DRAFT;
   const styleInput = useMemo(
-    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, draft: draftPoints }),
-    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments, draftPoints],
+    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, preview: previewSegments, draft: draftPoints }),
+    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments, previewSegments, draftPoints],
   );
 
   const applyView = (change: ViewChange) => {
@@ -293,9 +312,6 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
     openTab("explorer");
     void refuges.show(found);
   };
-  // Le chargement d'un itinéraire en ligne, comme trace ou en variante, arrive avec l'étape suivante.
-  const loadRoute = (details: RouteDetails) => void details;
-  const loadRouteAsVariant = (details: RouteDetails) => void details;
   const showHut = (hut: NearHut) => showPlace({ id: `refuge-${hut.id}`, name: hut.name, kind: hut.kind, where: "", lng: hut.lng, lat: hut.lat, zoom: 14 });
   const readTrack = async (read: () => Promise<string>, fileName: string, demo = false) => {
     setBusy(true);
@@ -313,22 +329,61 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
     if (file.size > GPX_LIMITS.maxBytes) setGpxError(fr.gpxErrors["too-large"]);
     else void readTrack(() => file.text(), file.name);
   };
-  const onVariant = async (file: File) => {
+  /** Pose une variante à côté de la trace ouverte ; la préparation en cours est gardée. */
+  const setVariantFromText = (text: string, fileName: string) => {
     if (!track) return;
-    if (file.size > GPX_LIMITS.maxBytes) {
-      outing.update({ variantError: fr.gpxErrors["too-large"] });
-      return;
-    }
     try {
-      const text = await file.text();
       const gpx = parseGpx(text);
-      outing.update({ variant: { gpx, fileName: file.name, text }, variantError: null });
+      outing.update({ variant: { gpx, fileName, text }, variantError: null });
       // Les deux traces dans la partie visible.
       const bounds = trackBounds([...track.gpx.segments, ...gpx.segments]);
       if (bounds) api.current?.fit(bounds);
     } catch (error) {
       outing.update({ variantError: error instanceof GpxError ? fr.gpxErrors[error.code] : fr.gpxUnreadable });
     }
+  };
+  const onVariant = async (file: File) => {
+    if (!track) return;
+    if (file.size > GPX_LIMITS.maxBytes) {
+      outing.update({ variantError: fr.gpxErrors["too-large"] });
+      return;
+    }
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      outing.update({ variantError: fr.gpxUnreadable });
+      return;
+    }
+    setVariantFromText(text, file.name);
+  };
+  /** Aperçu d'un itinéraire en ligne : la carte le cadre, l'onglet et la trace ouverte ne changent pas. */
+  const previewRoute = (lines: RouteDetails["segments"]) => {
+    if (!routes.open) return;
+    const segments = routeSegments(lines);
+    setRoutePreview({ open: routes.open, segments });
+    const bounds = trackBounds(segments);
+    if (bounds) api.current?.fit(bounds);
+  };
+  /** Comme l'import d'un fichier : la préparation repart de zéro. */
+  const loadRoute = (details: LoadedRoute) => {
+    setRoutePreview(null);
+    void readTrack(() => routeGpx(details), routeFileName(details));
+  };
+  /** Même GPX, posé en variante : la préparation en cours est gardée. */
+  const addRouteVariant = async (details: LoadedRoute) => {
+    setRoutePreview(null);
+    setBusy(true);
+    try {
+      setVariantFromText(await routeGpx(details), routeFileName(details));
+    } catch {
+      outing.update({ variantError: fr.gpxUnreadable });
+    } finally {
+      setBusy(false);
+    }
+    // La variante se compare dans « Préparer », à l'étape Itinéraire.
+    outing.update({ step: "itineraire" });
+    openTab("sortie");
   };
   const swapWithVariant = () => {
     const { variant } = outing;
@@ -425,7 +480,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
           )}
           {tab === "trace" && !draft && (
             <GpxPanel
-              onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => openTab("sortie")}
+              onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} reliefAltitudes={!!track?.gpx.origin && track.stats.elevation !== "absent"} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => openTab("sortie")}
               onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); outing.clear(); }} />
           )}
           {tab === "sortie" && (
@@ -443,7 +498,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
                 onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
                 refuges={providers.refuges.enabled && <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} kept={track ? outing.huts : null} onKeep={(hut) => outing.update((now) => ({ huts: keepHut(now.huts, hut, new Date().toISOString().slice(0, 10)) }))} />}
                 routes={(providers.routes.c2c.enabled || providers.routes.osm.enabled) && (
-                  <RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={setRoutePreview} onLoad={loadRoute} onVariant={loadRouteAsVariant} hasTrack={!!track} />
+                  <RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={previewRoute} onLoad={loadRoute} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} />
                 )}
                 webcams={webcamsAvailable && <WebcamsSection webcams={webcams} center={mapView} />}
               />

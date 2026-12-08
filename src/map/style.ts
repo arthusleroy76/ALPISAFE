@@ -23,6 +23,8 @@ export type StyleInput = {
   waypoints: Waypoint[];
   /** Seconde trace comparée à la principale. */
   variant: TrackSegment[];
+  /** Tracé d'un itinéraire en ligne montré en aperçu, à part de la trace ouverte. */
+  preview: TrackSegment[];
   /** Points du tracé à la main en cours de saisie. */
   draft?: Array<{ lat: number; lon: number }>;
 };
@@ -61,6 +63,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     "gpx-track": { type: "geojson", data: trackLines(input.segments) },
     "gpx-marks": { type: "geojson", data: trackMarks(input.segments, input.waypoints) },
     "gpx-variant": { type: "geojson", data: trackLines(input.variant) },
+    "route-preview": { type: "geojson", data: trackLines(input.preview) },
     "gpx-cursor": { type: "geojson", data: emptyCollection() },
     "gpx-draft": { type: "geojson", data: draftData(input.draft ?? []) },
   };
@@ -158,6 +161,9 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   const isTrack: FilterSpecification = ["==", ["get", "source"], "track"];
   const round = { "line-cap": "round", "line-join": "round" } as const;
   list.push(
+    // Aperçu d'un itinéraire en ligne : pointillés gris, sous la variante. Un tracé à regarder, pas un chemin vérifié.
+    { id: "route-preview-casing", type: "line", source: "route-preview", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 4.5], [14, 7]]) } },
+    { id: "route-preview-line", type: "line", source: "route-preview", paint: { "line-color": palette.inkMuted, "line-width": width([[8, 2], [14, 3]]), "line-dasharray": [2, 2] } },
     // Variante : trait mixte à l'encre, sous la trace principale. Aucune couleur qui ressemblerait à une cotation.
     { id: "gpx-variant-casing", type: "line", source: "gpx-variant", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 4.5], [14, 7]]) } },
     { id: "gpx-variant-line", type: "line", source: "gpx-variant", paint: { "line-color": palette.ink, "line-width": width([[8, 2], [14, 3]]), "line-dasharray": [4, 2, 1, 2] } },

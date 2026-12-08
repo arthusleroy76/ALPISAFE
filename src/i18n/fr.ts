@@ -268,6 +268,7 @@ export const fr = {
     replace: "Remplacer ma trace",
     replaceNote: "la préparation en cours repart de zéro ; « En variante » la garde",
     variant: "En variante",
+    loading: "Lecture des altitudes du relief pour ce tracé…",
   },
   webcams: {
     title: "Webcams",
