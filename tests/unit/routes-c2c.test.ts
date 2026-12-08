@@ -1,0 +1,174 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { ACTIVITIES } from "@/domain/outing/rating";
+import { areaAround, distanceToBboxM, toMercatorBbox, toWgs84, widen } from "@/domain/routes/geo";
+import { C2C_ACTIVITIES, c2cHistoryUrl, c2cListUrl, c2cRouteUrl, parseC2cList, parseC2cRoute } from "@/domain/routes/c2c";
+
+/** Réponses réelles de l'API camptocamp, enregistrées le 8 décembre 2026. */
+const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/routes/${name}.json`, "utf8"));
+const liste = fixture("c2c-liste");
+const escalade = fixture("c2c-escalade");
+const itineraire = fixture("c2c-itineraire");
+const historique = fixture("c2c-historique");
+const BASE = "https://api.camptocamp.org";
+
+describe("passage entre degrés et mètres", () => {
+  it("lit un point EPSG:3857", () => {
+    const p = toWgs84(712751.4, 5626744.03);
+    expect(p.lat).toBeCloseTo(45.0329, 3);
+    expect(p.lon).toBeCloseTo(6.4027, 3);
+  });
+
+  it("fait l'aller-retour à 1 m près", () => {
+    const [x, y] = toMercatorBbox([6.4027, 45.0329, 6.4027, 45.0329]);
+    const back = toWgs84(x, y);
+    const [x2, y2] = toMercatorBbox([back.lon, back.lat, back.lon, back.lat]);
+    expect(Math.abs(x - x2)).toBeLessThan(1);
+    expect(Math.abs(y - y2)).toBeLessThan(1);
+  });
+});
+
+describe("zones", () => {
+  it("entoure le centre d'environ 5 km dans chaque direction", () => {
+    const { bbox } = areaAround({ lat: 45, lng: 6.4 });
+    expect((bbox[3] - 45) * 111.195).toBeCloseTo(5, 1);
+    expect((6.4 - bbox[0]) * 111.195 * Math.cos((45 * Math.PI) / 180)).toBeGreaterThan(4.9);
+  });
+
+  it("élargit d'une marge", () => {
+    const [w, s, e, n] = widen([6, 45, 6.1, 45.1], 2000);
+    expect(s).toBeLessThan(45 - 0.017);
+    expect(n).toBeGreaterThan(45.1 + 0.017);
+    expect(w).toBeLessThan(6);
+    expect(e).toBeGreaterThan(6.1);
+  });
+
+  it("donne 0 quand le centre est dans le rectangle, sinon la distance", () => {
+    expect(distanceToBboxM({ lat: 45.05, lng: 6.05 }, [6, 45, 6.1, 45.1])).toBe(0);
+    expect(distanceToBboxM({ lat: 45.2, lng: 6.05 }, [6, 45, 6.1, 45.1])).toBeCloseTo(11_120, -2);
+  });
+});
+
+describe("demandes", () => {
+  const area = areaAround({ lat: 45.0, lng: 6.4 }).bbox;
+
+  it("demande les activités d'alpinisme", () => {
+    const url = c2cListUrl(BASE, area, "alpinisme");
+    expect(url).toContain("act=mountain_climbing%2Csnow_ice_mixed%2Cice_climbing");
+    expect(url).toContain("limit=50");
+    expect(url).toContain("pl=fr");
+  });
+
+  it("sans activité, réunit les cinq listes et jamais VTT ni parapente", () => {
+    const act = new URL(c2cListUrl(BASE, area, "")).searchParams.get("act")!.split(",");
+    expect(new Set(act)).toEqual(new Set(Object.values(C2C_ACTIVITIES).flat()));
+    expect(Object.keys(C2C_ACTIVITIES).sort()).toEqual(ACTIVITIES.map((a) => a.id).sort());
+    expect(act).not.toContain("mountain_biking");
+    expect(act).not.toContain("paragliding");
+  });
+
+  it("envoie la zone en mètres EPSG:3857", () => {
+    const [x] = new URL(c2cListUrl(BASE, area, "")).searchParams.get("bbox")!.split(",").map(Number);
+    expect(x).toBeGreaterThan(700_000);
+  });
+
+  it("construit les adresses d'un itinéraire et de son historique", () => {
+    expect(c2cRouteUrl(BASE, 845733)).toBe(`${BASE}/routes/845733?l=fr`);
+    expect(c2cHistoryUrl(BASE, 845733)).toBe(`${BASE}/document/845733/history/fr`);
+  });
+});
+
+describe("liste", () => {
+  it("lit les faits courts de l'itinéraire 845733", () => {
+    const route = parseC2cList(liste, "")!.find((r) => r.id === 845733)!;
+    expect(route.source).toBe("c2c");
+    expect(route.grades).toContainEqual({ scale: "T (CAS)", value: "T3" });
+    expect(route.heightDiffUp).toBe(1450);
+    expect(route.elevationMax).toBe(3169);
+    expect(route.hasGeometry).toBe(true);
+    expect(route.at!.lat).toBeGreaterThan(44.9);
+    expect(route.at!.lon).toBeGreaterThan(6);
+  });
+
+  it("préfixe le titre quand camptocamp en donne un", () => {
+    const route = parseC2cList(liste, "")!.find((r) => r.id === 845733)!;
+    expect(route.name).toBe("Refuge Adèle Planchard : depuis le Col du Lautaret");
+  });
+
+  it("signale un itinéraire sans géométrie détaillée", () => {
+    const routes = parseC2cList(liste, "")!;
+    expect(routes.some((r) => !r.hasGeometry)).toBe(true);
+    const doc = { document_id: 1, locales: [{ lang: "fr", title: "Sans tracé" }], activities: ["hiking"], geometry: { has_geom_detail: false, geom: null } };
+    expect(parseC2cList({ documents: [doc] }, "")![0].hasGeometry).toBe(false);
+  });
+
+  it("ne garde en escalade que les voies de plusieurs longueurs", () => {
+    const raw = (escalade as { documents: Array<{ climbing_outdoor_type: string | null }> }).documents;
+    expect(raw.some((d) => d.climbing_outdoor_type !== "multi")).toBe(true);
+    const kept = parseC2cList(escalade, "escalade")!;
+    const multi = raw.filter((d) => d.climbing_outdoor_type === "multi").length;
+    expect(kept.length).toBe(multi);
+    expect(kept.length).toBeLessThan(raw.length);
+  });
+
+  it("rend null sans documents", () => {
+    expect(parseC2cList({}, "")).toBeNull();
+    expect(parseC2cList(null, "")).toBeNull();
+  });
+});
+
+describe("itinéraire", () => {
+  const details = parseC2cRoute(itineraire, historique)!;
+
+  it("lit le tracé détaillé", () => {
+    expect(details.segments).toHaveLength(1);
+    expect(details.segments[0]).toHaveLength(65);
+    expect(details.hasGeometry).toBe(true);
+    expect(details.bbox).not.toBeNull();
+  });
+
+  it("prend le jour de la dernière version", () => {
+    expect(details.modified! >= "2017-01-30").toBe(true);
+    expect(details.modified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("donne la page, la licence et les liens", () => {
+    expect(details.pageUrl).toBe("https://www.camptocamp.org/routes/845733");
+    expect(details.licence.attributionUrl).toBe("https://www.camptocamp.org/routes/history/845733/fr");
+    expect(details.links).toContainEqual({ label: "Sorties récentes", url: "https://www.camptocamp.org/outings?r=845733" });
+  });
+
+  it("n'ajoute aucun lien de récit quand l'itinéraire n'en a pas", () => {
+    expect((itineraire as { associations: { xreports: unknown[] } }).associations.xreports).toEqual([]);
+    expect(details.links).toEqual([{ label: "Sorties récentes", url: "https://www.camptocamp.org/outings?r=845733" }]);
+  });
+
+  it("ajoute un lien par récit, sans en copier le contenu", () => {
+    const route = {
+      ...(itineraire as object),
+      associations: { xreports: [
+        { document_id: 111, date: "2024-03-02T00:00:00+00:00", locales: [{ title: "Titre secret" }] },
+        { document_id: 222 },
+      ] },
+    };
+    const links = parseC2cRoute(route, historique)!.links;
+    expect(links).toContainEqual({ label: "Récit d'incident du 2024-03-02", url: "https://www.camptocamp.org/xreports/111" });
+    expect(links).toContainEqual({ label: "Récit d'incident n° 222", url: "https://www.camptocamp.org/xreports/222" });
+    expect(JSON.stringify(links)).not.toContain("Titre secret");
+  });
+
+  it("ne recopie ni description, ni remarques, ni matériel", () => {
+    expect(Object.keys(details).filter((key) => /description|remarks|gear/i.test(key))).toEqual([]);
+    expect(JSON.stringify(details)).not.toContain("Du parking, suivre le GR54");
+  });
+
+  it("lit un MultiLineString comme plusieurs segments", () => {
+    const geom_detail = JSON.stringify({ type: "MultiLineString", coordinates: [[[700000, 5600000], [700100, 5600100]], [[701000, 5601000], [701100, 5601100]]] });
+    const route = { document_id: 2, locales: [{ lang: "fr", title: "Deux morceaux" }], geometry: { geom_detail } };
+    expect(parseC2cRoute(route, null)!.segments.map((s) => s.length)).toEqual([2, 2]);
+  });
+
+  it("rend null pour une réponse illisible", () => {
+    expect(parseC2cRoute(null, historique)).toBeNull();
+  });
+});

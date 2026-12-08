@@ -1,0 +1,186 @@
+/**
+ * Itinéraires de camptocamp : demandes et lecture des réponses.
+ * Contenu collaboratif sous CC BY-SA. On ne garde que des faits courts, la géométrie et des liens :
+ * ni description, ni remarques, ni matériel, ni sorties ni récits (licence NC-ND).
+ */
+import type { ActivityId } from "../outing/rating";
+import { toMercatorBbox, toWgs84, type Bbox } from "./geo";
+
+type Position = { lat: number; lon: number };
+
+/** Activités camptocamp cherchées pour chaque activité AlpiSafe. */
+export const C2C_ACTIVITIES: Record<ActivityId, string[]> = {
+  randonnee: ["hiking", "snowshoeing"],
+  alpinisme: ["mountain_climbing", "snow_ice_mixed", "ice_climbing"],
+  ski: ["skitouring"],
+  escalade: ["rock_climbing"],
+  "via-ferrata": ["via_ferrata"],
+};
+
+export type RouteGrade = { scale: string; value: string };
+export type RouteSummary = {
+  source: "c2c" | "osm"; id: number; name: string; activities: string[]; grades: RouteGrade[];
+  /** `null` : non renseigné. */
+  heightDiffUp: number | null; elevationMax: number | null;
+  hasGeometry: boolean; bbox: Bbox | null; at: Position | null;
+};
+export type RouteDetails = RouteSummary & {
+  /** Jour de la dernière modification de la fiche, « AAAA-MM-JJ ». */
+  modified: string | null;
+  pageUrl: string;
+  licence: { name: string; url: string; attributionUrl: string };
+  links: Array<{ label: string; url: string }>;
+  segments: Position[][];
+};
+
+const LIMIT = 50;
+const SITE = "https://www.camptocamp.org";
+
+/** Champ camptocamp, puis nom de l'échelle tel qu'il est affiché. */
+const GRADE_FIELDS: Array<[field: string, scale: string]> = [
+  ["global_rating", "cotation globale"],
+  ["rock_free_rating", "libre"],
+  ["engagement_rating", "engagement"],
+  ["hiking_rating", "T (CAS)"],
+  ["labande_global_rating", "ski, Labande globale"],
+  ["labande_ski_rating", "ski, Labande"],
+  ["ski_rating", "ski, Toponeige"],
+  ["ice_rating", "glace"],
+  ["mixed_rating", "mixte"],
+  ["via_ferrata_rating", "via ferrata"],
+  ["snowshoe_rating", "raquette"],
+];
+
+const activitiesFor = (activity: ActivityId | ""): string[] =>
+  activity ? C2C_ACTIVITIES[activity] : [...new Set(Object.values(C2C_ACTIVITIES).flat())];
+
+export function c2cListUrl(base: string, area: Bbox, activity: ActivityId | ""): string {
+  const bbox = toMercatorBbox(area).map(Math.round).join(",");
+  return `${base}/routes?${new URLSearchParams({ bbox, act: activitiesFor(activity).join(","), limit: String(LIMIT), pl: "fr" })}`;
+}
+
+export const c2cRouteUrl = (base: string, id: number) => `${base}/routes/${id}?l=fr`;
+export const c2cHistoryUrl = (base: string, id: number) => `${base}/document/${id}/history/fr`;
+
+type Raw = Record<string, unknown>;
+const object = (value: unknown): Raw => (value && typeof value === "object" ? (value as Raw) : {});
+const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+
+/** Les géométries arrivent en texte JSON. */
+function geometry(value: unknown): Raw | null {
+  if (typeof value !== "string") return null;
+  try {
+    return object(JSON.parse(value));
+  } catch {
+    return null;
+  }
+}
+
+function position(coordinate: unknown): Position | null {
+  if (!Array.isArray(coordinate)) return null;
+  const [x, y] = [number(coordinate[0]), number(coordinate[1])];
+  return x === null || y === null ? null : toWgs84(x, y);
+}
+
+function readSegments(value: unknown): Position[][] {
+  const geom = geometry(value);
+  if (!geom || !Array.isArray(geom.coordinates)) return [];
+  const lines = geom.type === "LineString" ? [geom.coordinates] : geom.type === "MultiLineString" ? geom.coordinates : [];
+  return (lines as unknown[])
+    .map((line) => (Array.isArray(line) ? line.map(position).filter((p): p is Position => p !== null) : []))
+    .filter((line) => line.length > 0);
+}
+
+function boxOf(segments: Position[][]): Bbox | null {
+  const points = segments.flat();
+  if (!points.length) return null;
+  const lons = points.map((p) => p.lon);
+  const lats = points.map((p) => p.lat);
+  return [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
+}
+
+function readSummary(raw: unknown, hasGeometry: (document: Raw) => boolean): RouteSummary | null {
+  const document = object(raw);
+  const id = number(document.document_id);
+  const locales = Array.isArray(document.locales) ? document.locales : [];
+  const locale = object(locales.find((l) => object(l).lang === "fr") ?? locales[0]);
+  const title = text(locale.title);
+  if (id === null || !title) return null;
+  const prefix = text(locale.title_prefix);
+  const grades = GRADE_FIELDS.flatMap(([field, scale]) => {
+    const value = text(document[field]);
+    return value ? [{ scale, value }] : [];
+  });
+  const point = object(geometry(object(document.geometry).geom));
+  const at = point.type === "Point" ? position(point.coordinates) : null;
+  return {
+    source: "c2c", id, name: prefix ? `${prefix} : ${title}` : title,
+    activities: Array.isArray(document.activities) ? document.activities.filter((a): a is string => typeof a === "string") : [],
+    grades, heightDiffUp: number(document.height_diff_up), elevationMax: number(document.elevation_max),
+    hasGeometry: hasGeometry(document), bbox: null, at,
+  };
+}
+
+/** Les voies d'une longueur en falaise ne sont pas gardées : seules les « multi » le sont. */
+function wanted(document: Raw, searched: string[]): boolean {
+  const activities = Array.isArray(document.activities) ? document.activities : [];
+  return activities.some((a) => typeof a === "string" && searched.includes(a) && (a !== "rock_climbing" || document.climbing_outdoor_type === "multi"));
+}
+
+/** `null` : réponse illisible, à ne pas confondre avec une zone sans itinéraire. */
+export function parseC2cList(json: unknown, activity: ActivityId | ""): RouteSummary[] | null {
+  const documents = object(json).documents;
+  if (!Array.isArray(documents)) return null;
+  const searched = activitiesFor(activity);
+  return documents
+    .filter((document) => wanted(object(document), searched))
+    .map((document) => readSummary(document, (d) => object(d.geometry).has_geom_detail === true))
+    .filter((route): route is RouteSummary => route !== null);
+}
+
+/** Jour de la version la plus récente de l'historique. */
+function lastModified(history: unknown): string | null {
+  const versions = object(history).versions;
+  const days = (Array.isArray(versions) ? versions : [])
+    .map((version) => text(object(version).written_at).slice(0, 10))
+    .filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day))
+    .sort();
+  return days.at(-1) ?? null;
+}
+
+/** Un lien par récit d'incident de l'itinéraire. Rien du récit n'est copié : ni titre ni texte. */
+function incidentLinks(associations: unknown): Array<{ label: string; url: string }> {
+  const reports = object(associations).xreports;
+  if (!Array.isArray(reports)) return [];
+  return reports.flatMap((report) => {
+    const { document_id, date } = object(report);
+    const id = number(document_id);
+    if (id === null) return [];
+    const day = text(date).slice(0, 10);
+    const label = /^\d{4}-\d{2}-\d{2}$/.test(day) ? `Récit d'incident du ${day}` : `Récit d'incident n° ${id}`;
+    return [{ label, url: `${SITE}/xreports/${id}` }];
+  });
+}
+
+export function parseC2cRoute(route: unknown, history: unknown): RouteDetails | null {
+  const document = object(route);
+  const segments = readSegments(object(document.geometry).geom_detail);
+  const summary = readSummary(route, () => segments.length > 0);
+  if (!summary) return null;
+  const licence = object(document.license);
+  const id = summary.id;
+  return {
+    ...summary,
+    bbox: boxOf(segments),
+    modified: lastModified(history),
+    pageUrl: `${SITE}/routes/${id}`,
+    licence: {
+      name: text(licence.id) || "CC-BY-SA-3.0",
+      url: text(licence.url) || "https://creativecommons.org/licenses/by-sa/3.0/",
+      attributionUrl: text(licence.attribution_url) || `${SITE}/routes/history/${id}/fr`,
+    },
+    links: [{ label: "Sorties récentes", url: `${SITE}/outings?r=${id}` }, ...incidentLinks(document.associations)],
+    segments,
+  };
+}
