@@ -13,6 +13,11 @@ export function sceneColors() {
     rim: "#5f86b4",
     contour: "#8fb6dc",
     dust: "#c9d9ee",
+    /** Météo illustrative : éclair, nuages (ombre et bord éclairé), pluie. */
+    flash: "#d8e8ff",
+    cloud: "#0d1420",
+    cloudLit: "#3a4d68",
+    rain: "#a9c3e4",
   };
 }
 

@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { boltPath, CYCLE_S, flashAt, MIN_STRIKE_GAP_S, strikeAt, strikeTimes, weatherAt } from "@/domain/home/weather";
+
+const KEYS = ["clouds", "storm", "rain", "snow", "stars"] as const;
+const samples = (from: number, to: number, step: number) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+
+describe("météo de l'accueil, au fil du temps", () => {
+  it("change sans à-coup : aucune valeur ne saute d'une demi-seconde à l'autre", () => {
+    let previous = weatherAt(0);
+    for (const t of samples(0.5, CYCLE_S * 2, 0.5)) {
+      const now = weatherAt(t);
+      for (const key of KEYS) expect(Math.abs(now[key] - previous[key]), `${key} à ${t} s`).toBeLessThan(0.05);
+      previous = now;
+    }
+  });
+
+  it("passe par le ciel dégagé, l'orage et la neige, puis recommence", () => {
+    const cycle = samples(0, CYCLE_S, 0.5).map(weatherAt);
+    expect(cycle.some((w) => w.clouds < 0.02 && w.stars > 0.98)).toBe(true);
+    expect(cycle.some((w) => w.storm > 0.98 && w.rain > 0.98)).toBe(true);
+    expect(cycle.some((w) => w.snow > 0.98 && w.rain < 0.02)).toBe(true);
+    for (const w of cycle) expect(Math.min(w.storm, w.snow)).toBeLessThan(0.5);
+    for (const key of KEYS) expect(weatherAt(37 + CYCLE_S)[key]).toBeCloseTo(weatherAt(37)[key], 6);
+  });
+
+  it("montre l'orage dans la première minute, pour qu'une visite courte le voie", () => {
+    expect(samples(0, 60, 0.5).some((t) => weatherAt(t).storm > 0.9)).toBe(true);
+  });
+
+  it("des étoiles seulement sous un ciel sans nuages", () => {
+    for (const t of samples(0, CYCLE_S, 1)) {
+      const w = weatherAt(t);
+      expect(w.stars).toBeLessThanOrEqual(1 - w.clouds * 0.9 + 1e-9);
+    }
+  });
+});
+
+describe("éclairs", () => {
+  const strikes = strikeTimes(0, 2000);
+
+  it("ne tombent que pendant l'orage", () => {
+    expect(strikes.length).toBeGreaterThan(20);
+    for (const t of strikes) expect(weatherAt(t).storm, `éclair à ${t} s`).toBeGreaterThan(0.6);
+  });
+
+  it("restent espacés : jamais deux en moins de 2,5 s", () => {
+    expect(MIN_STRIKE_GAP_S).toBeGreaterThanOrEqual(2.5);
+    for (let i = 1; i < strikes.length; i += 1) expect(strikes[i] - strikes[i - 1]).toBeGreaterThanOrEqual(MIN_STRIKE_GAP_S);
+  });
+
+  it("jamais plus de trois flashs par seconde (règle d'accessibilité), éclat plafonné", () => {
+    const step = 0.005;
+    const values = samples(0, 600, step).map(flashAt);
+    for (const value of values) {
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThanOrEqual(1);
+    }
+    // Un flash : la lueur dépasse la moitié de son plafond puis retombe.
+    const rises = values.flatMap((value, i) => (i > 0 && value >= 0.5 && values[i - 1] < 0.5 ? [i * step] : []));
+    expect(rises.length).toBeGreaterThan(5);
+    for (const t of rises) expect(rises.filter((other) => other >= t && other < t + 1).length).toBeLessThanOrEqual(3);
+  });
+
+  it("le ciel reste noir hors des éclairs", () => {
+    const quiet = samples(0, CYCLE_S, 0.25).filter((t) => strikeTimes(t - 1.5, t + 0.1).length === 0);
+    expect(quiet.length).toBeGreaterThan(100);
+    for (const t of quiet) expect(flashAt(t)).toBeLessThan(0.01);
+  });
+
+  it("donne l'éclair visible à un instant, avec son âge", () => {
+    const first = strikes[0];
+    expect(strikeAt(first + 0.1)).toMatchObject({ time: first });
+    expect(strikeAt(first + 0.1)!.age).toBeCloseTo(0.1, 6);
+    expect(strikeAt(first - 0.01)?.time ?? -1).not.toBe(first);
+  });
+});
+
+describe("forme d'un éclair", () => {
+  const from: [number, number, number] = [0, 8, 0];
+  const to: [number, number, number] = [1.5, 0.5, -1];
+
+  it("est la même pour la même graine, différente pour une autre", () => {
+    expect(boltPath(7, from, to)).toEqual(boltPath(7, from, to));
+    expect(boltPath(8, from, to)).not.toEqual(boltPath(7, from, to));
+  });
+
+  it("descend du ciel jusqu'au sol en un trait continu", () => {
+    const segments = boltPath(3, from, to);
+    const main = segments.filter((s) => s.width === 1);
+    expect(main[0].a).toEqual(from);
+    expect(main.at(-1)!.b).toEqual(to);
+    for (let i = 1; i < main.length; i += 1) expect(main[i].a).toEqual(main[i - 1].b);
+    const starts = new Set(segments.map((s) => s.b.join()).concat(from.join()));
+    for (const s of segments) expect(starts.has(s.a.join())).toBe(true);
+  });
+
+  it("se ramifie, avec des branches plus fines qui ne remontent pas au-dessus du départ", () => {
+    const branched = [1, 2, 3, 4, 5].map((seed) => boltPath(seed, from, to).filter((s) => s.width < 1));
+    expect(branched.some((branches) => branches.length > 0)).toBe(true);
+    for (const branches of branched) {
+      for (const s of branches) {
+        expect(s.width).toBeGreaterThan(0);
+        expect(s.b[1]).toBeLessThanOrEqual(from[1]);
+      }
+    }
+  });
+});

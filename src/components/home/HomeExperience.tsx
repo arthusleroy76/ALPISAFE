@@ -35,7 +35,7 @@ export function HomeExperience({ backdrop, children }: { backdrop: ReactNode; ch
       </div>
       {/* Hors de l'accueil : la source reste visible au-dessus du pied de page. */}
       <p className="hero-credit">
-        Relief accentué © <a href="https://mapterhorn.com/attribution">Mapterhorn</a> · Fil rouge illustratif, pas un itinéraire
+        Relief accentué © <a href="https://mapterhorn.com/attribution">Mapterhorn</a> · Fil rouge illustratif, pas un itinéraire · Météo illustrative, pas la météo réelle
       </p>
     </>
   );
