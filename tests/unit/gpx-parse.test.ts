@@ -138,3 +138,10 @@ describe("provenance d'un itinéraire en ligne", () => {
     expect(parseGpx(file("AlpiSafe", "https://www.camptocamp.org/routes/1", "<alpisafe:origin/>")).origin).toBeUndefined();
   });
 });
+
+describe("apostrophes et références numériques", () => {
+  it("relit &#39; et &#x27; dans un nom", () => {
+    const gpx = parseGpx(wrap(`<metadata><name>Col d&#39;Arsine &#x27;x&#x27;</name></metadata><trk><trkseg>${pt(45, 6)}${pt(45.1, 6.1)}</trkseg></trk>`));
+    expect(gpx.name).toBe("Col d'Arsine 'x'");
+  });
+});

@@ -24,6 +24,8 @@ const parser = new XMLParser({
   attributeNamePrefix: "@",
   removeNSPrefix: true,
   parseTagValue: false,
+  // Décode aussi les références numériques (&#39;) que escapeMarkup écrit pour l'apostrophe.
+  htmlEntities: true,
   parseAttributeValue: false,
   isArray: (tagName) => REPEATED.has(tagName),
 });

@@ -243,4 +243,10 @@ describe("fiche de préparation", () => {
     const expected = readFileSync("tests/fixtures/montee-fictive.export.gpx", "utf8");
     expect(buildGpx({ name: "Montée fictive", gpx: climb, checkpoints: [] })).toBe(expected);
   });
+  it("relit une apostrophe dans le nom d'un repère et d'une trace", () => {
+    const gpx = { ...climb, name: "Col d'Arsine", waypoints: [{ lat: 45, lon: 6, ele: null, name: "Refuge d'Arsine" }] };
+    const back = parseGpx(buildGpx({ name: "Col d'Arsine", gpx, checkpoints: [] }));
+    expect(back.name).toBe("Col d'Arsine");
+    expect(back.waypoints[0].name).toBe("Refuge d'Arsine");
+  });
 });

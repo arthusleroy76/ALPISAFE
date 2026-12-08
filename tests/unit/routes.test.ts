@@ -111,4 +111,13 @@ describe("GPX d'un itinéraire en ligne", () => {
     expect(again.origin).toEqual(parsed.origin);
     expect(again.origin).toBeDefined();
   });
+
+  it("relit les apostrophes de la provenance", () => {
+    const route = { ...details, name: "Col d'Arsine", grades: [{ scale: "échelle d'essai", value: "T'2" }], licence: { ...details.licence, name: "licence d'essai" } };
+    const parsed = parseGpx(routeToGpx(route, "2026-12-08"));
+    expect(parsed.name).toBe("Col d'Arsine");
+    expect(parsed.origin?.name).toBe("Col d'Arsine");
+    expect(parsed.origin?.grades).toEqual([{ scale: "échelle d'essai", value: "T'2" }]);
+    expect(parsed.origin?.licence.name).toBe("licence d'essai");
+  });
 });
