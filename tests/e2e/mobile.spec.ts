@@ -307,3 +307,25 @@ test("sur téléphone, la barre d'onglets Glacier : quatre cases à trait fin, l
   const handle = await page.locator(".sheet-handle button").first().evaluate((el) => ({ radius: getComputedStyle(el).borderTopLeftRadius, border: getComputedStyle(el).borderTopWidth }));
   expect(handle).toEqual({ radius: "75px", border: "1px" });
 });
+
+test("sur un petit téléphone, la liste et la fiche des itinéraires en ligne tiennent sans défilement horizontal", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openMap(page);
+  await page.getByRole("tab", { name: "Explorer" }).tap();
+  const section = page.getByRole("region", { name: "Itinéraires en ligne" });
+  await section.getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" }).tap();
+  const fits = () =>
+    page.evaluate(() => {
+      const panel = document.querySelector(".panel")!;
+      return { page: document.documentElement.scrollWidth - window.innerWidth, panel: panel.scrollWidth - panel.clientWidth };
+    });
+  await expect(section.getByRole("list", { name: "Itinéraires trouvés" }).getByRole("button").first()).toBeVisible();
+  expect(await fits()).toEqual({ page: 0, panel: 0 });
+  await section.getByRole("button", { name: /depuis le Col du Lautaret/ }).tap();
+  const sheet = section.getByRole("article");
+  const prepare = sheet.getByRole("button", { name: "Préparer cette sortie" });
+  await expect(prepare).toBeVisible();
+  expect((await prepare.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await sheet.getByRole("button", { name: "Voir sur la carte" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await fits()).toEqual({ page: 0, panel: 0 });
+});

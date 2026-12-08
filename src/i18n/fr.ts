@@ -217,6 +217,58 @@ export const fr = {
     missing: "La période d’ouverture, les tarifs et la réservation n’ont pas de champ dans ces données : cherche-les dans le texte, ou demande au refuge.",
     link: "Voir la fiche sur refuges.info (nouvel onglet)",
   },
+  routes: {
+    title: "Itinéraires en ligne",
+    sent: (sources: string) =>
+      `Itinéraires écrits par des contributeurs, sans vérification par AlpiSafe. Quand tu lances la recherche, un rectangle autour du centre part chez ${sources}, jamais ta trace ; ouvrir une fiche leur envoie son numéro. camptocamp passe par le serveur d’AlpiSafe.`,
+    sources: { c2c: "camptocamp", osm: "OpenStreetMap" },
+    activity: "Activité cherchée",
+    all: "Toutes",
+    osmHikingOnly: "OpenStreetMap n’est demandé que pour la randonnée, ou pour toutes les activités.",
+    around: "Chercher les itinéraires autour du centre de la carte",
+    asking: "Demande des itinéraires…",
+    list: "Itinéraires trouvés",
+    found: (count: number, center: { lat: number; lng: number }) => {
+      const where = `dans un rectangle de 10 km autour du centre ${[center.lat, center.lng].map((v) => v.toFixed(4).replace(".", ",")).join(", ")}`;
+      return count
+        ? `${count} ${count > 1 ? "itinéraires" : "itinéraire"} ${where}, triés par distance seulement : l’ordre ne dit rien de leur qualité.`
+        : `Aucun itinéraire renvoyé ${where}. Ça ne prouve pas qu’il n’y en a pas.`;
+    },
+    missing: { c2c: "camptocamp n’a pas répondu, ou sa réponse est illisible : ses itinéraires manquent à la liste.", osm: "OpenStreetMap n’a pas répondu, ou sa réponse est illisible : ses sentiers manquent à la liste." },
+    busy: { c2c: "Trop de demandes vers camptocamp à la fois : ses itinéraires manquent à la liste. Patiente une minute, puis réessaie.", osm: "Le serveur OpenStreetMap est saturé, réessaie dans un moment. Ses sentiers manquent à la liste." },
+    retry: "Réessayer",
+    distance: (value: string) => `à ${value} du centre`,
+    noPosition: "position inconnue",
+    ungraded: "non coté",
+    grade: (value: string, scale: string) => `${value} · ${scale}`,
+    heightDiff: (value: string) => `dénivelé positif ${value}`,
+    elevationMax: (value: string) => `altitude la plus haute ${value}`,
+    noTrace: "sans tracé",
+    /** Activités de camptocamp, dans ses mots. */
+    activities: {
+      hiking: "randonnée", snowshoeing: "raquettes", mountain_climbing: "rocher haute montagne", snow_ice_mixed: "neige, glace, mixte",
+      ice_climbing: "cascade de glace", skitouring: "ski de randonnée", rock_climbing: "escalade", via_ferrata: "via ferrata",
+    } as Record<string, string>,
+    credit: "Listes : © contributeurs de camptocamp.org (CC BY-SA) et © contributeurs OpenStreetMap (ODbL).",
+    back: "Revenir à la liste",
+    sheetAsking: "Demande de la fiche…",
+    sheetFailed: "La fiche n’a pas pu être lue. Reviens à la liste et réessaie, ou ouvre-la chez sa source.",
+    sheetBusy: { c2c: "Trop de demandes vers camptocamp à la fois : patiente une minute, puis réessaie.", osm: "Le serveur OpenStreetMap est saturé, réessaie dans un moment." },
+    modified: { c2c: (date: string) => `Fiche modifiée le ${date}`, osm: (date: string) => `liste des chemins modifiée le ${date} (les chemins eux-mêmes peuvent l'avoir été depuis)` },
+    noDate: "Date de modification inconnue",
+    old: "ancienne",
+    cut: "seule la partie autour de la zone cherchée est chargée",
+    gaps: "Tracé discontinu : vérifie sur la carte",
+    noTraceSheet: { c2c: "Sans tracé : camptocamp n’a pas de tracé détaillé pour cet itinéraire. Seul le lien vers sa fiche est proposé.", osm: "Sans tracé dans la zone cherchée : aucun chemin de ce sentier n’y passe. Seul le lien vers sa relation est proposé." },
+    page: { c2c: "Voir la fiche sur camptocamp.org (nouvel onglet)", osm: "Voir la relation sur OpenStreetMap (nouvel onglet)" },
+    newTab: (label: string) => `${label} (nouvel onglet)`,
+    attribution: { c2c: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA", osm: "© contributeurs OpenStreetMap, ODbL" },
+    preview: "Voir sur la carte",
+    load: "Préparer cette sortie",
+    replace: "Remplacer ma trace",
+    replaceNote: "la préparation en cours repart de zéro ; « En variante » la garde",
+    variant: "En variante",
+  },
   webcams: {
     title: "Webcams",
     sent: "Webcams recensées par Windy, dans l’arc alpin. Quand tu lances la recherche, le centre de la carte, arrondi à environ 1 km, part chez Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit ton adresse de connexion.",

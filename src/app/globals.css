@@ -313,6 +313,10 @@
 .webcam strong { font-size: .86rem; overflow-wrap: anywhere; }
 .hut h4 { font-size: .85rem; }
 .hut-text { white-space: pre-line; overflow-wrap: anywhere; font-size: .88rem; }
+/* Itinéraires en ligne : la source en pilule neutre, les faits ligne à ligne, aucune couleur de verdict. */
+.places .pill, .route-facts .pill { font-size: .6875rem; vertical-align: .1em; }
+.route-facts { display: grid; gap: .15rem; font-size: .88rem; overflow-wrap: anywhere; }
+.route-links { display: grid; gap: .3rem; list-style: none; padding: 0; font-size: .88rem; overflow-wrap: anywhere; }
 /* Météo : cinq colonnes qui tiennent dans le panneau, sans défilement horizontal, sur téléphone aussi. */
 .forecast-facts { display: grid; gap: .3rem; font-size: .85rem; }
 .forecast-facts div { display: grid; grid-template-columns: 7rem 1fr; gap: .5rem; }

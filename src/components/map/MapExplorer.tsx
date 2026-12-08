@@ -23,6 +23,7 @@ import type { SavedOuting } from "@/domain/outing/saved";
 import { swapRatings } from "@/domain/outing/rating";
 import { swapPlans } from "@/domain/outing/swap";
 import type { NearHut } from "@/domain/refuges/refuges";
+import type { RouteDetails } from "@/domain/routes/c2c";
 import type { Place } from "@/domain/search/places";
 import { buildProfile } from "@/domain/track/profile";
 import { computeStats, trackBounds } from "@/domain/track/stats";
@@ -39,7 +40,9 @@ import { PanelUrl } from "./PanelUrl";
 import { PlacesPanel } from "./PlacesPanel";
 import { SlopesKey } from "./SlopesLegend";
 import { RefugesSection } from "./RefugesSection";
+import { RoutesSection } from "./RoutesSection";
 import { useRefuges } from "./useRefuges";
+import { useRoutes } from "./useRoutes";
 import { useWebcams } from "./useWebcams";
 import { WebcamsSection } from "./WebcamsSection";
 import { usePlaceSearch } from "./usePlaceSearch";
@@ -93,6 +96,9 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
   const outing = useOuting();
   const places = usePlaceSearch();
   const refuges = useRefuges();
+  const routes = useRoutes();
+  /** Tracé d'un itinéraire en ligne à montrer en aperçu, à part de la trace ouverte. */
+  const [, setRoutePreview] = useState<RouteDetails["segments"] | null>(null);
   const webcams = useWebcams();
   const weather = useWeather();
   const avalanche = useAvalanche();
@@ -287,6 +293,9 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
     openTab("explorer");
     void refuges.show(found);
   };
+  // Le chargement d'un itinéraire en ligne, comme trace ou en variante, arrive avec l'étape suivante.
+  const loadRoute = (details: RouteDetails) => void details;
+  const loadRouteAsVariant = (details: RouteDetails) => void details;
   const showHut = (hut: NearHut) => showPlace({ id: `refuge-${hut.id}`, name: hut.name, kind: hut.kind, where: "", lng: hut.lng, lat: hut.lat, zoom: 14 });
   const readTrack = async (read: () => Promise<string>, fileName: string, demo = false) => {
     setBusy(true);
@@ -433,6 +442,9 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
                 onMassif={(massif) => flyFromPanel(massif.center, massif.zoom)}
                 onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
                 refuges={providers.refuges.enabled && <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} kept={track ? outing.huts : null} onKeep={(hut) => outing.update((now) => ({ huts: keepHut(now.huts, hut, new Date().toISOString().slice(0, 10)) }))} />}
+                routes={(providers.routes.c2c.enabled || providers.routes.osm.enabled) && (
+                  <RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={setRoutePreview} onLoad={loadRoute} onVariant={loadRouteAsVariant} hasTrack={!!track} />
+                )}
                 webcams={webcamsAvailable && <WebcamsSection webcams={webcams} center={mapView} />}
               />
               <section aria-labelledby="layers-title" className="stack">
