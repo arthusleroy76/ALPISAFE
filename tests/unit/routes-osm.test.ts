@@ -5,11 +5,7 @@ import { CLIP_MARGIN_M, widen, type Bbox } from "@/domain/routes/geo";
 import { GAP_M, clip, overpassListQuery, overpassRouteQuery, overpassUrl, parseOverpassList, parseOverpassRoute, stitch } from "@/domain/routes/osm";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/routes/${name}.json`, "utf8"));
-/**
- * `overpass-relation` est une vraie réponse d'Overpass (GR 54, relation 2909096), enregistrée le 8 décembre 2026.
- * `overpass-liste` est construite à la main : le serveur public répondait 502 (deux essais). Elle suit la forme
- * `out tags bb` : 36 relations, dont 14 avec un nom ou une réf, chacune avec `bounds` et `tags`.
- */
+/** Réponses réelles d'Overpass, enregistrées le 8 décembre 2026 : la liste (36 relations, 14 nommées) et le GR 54 (relation 2909096). */
 const liste = fixture("overpass-liste");
 const relation = fixture("overpass-relation");
 
@@ -51,7 +47,7 @@ describe("parseOverpassList", () => {
     const gr54 = routes.find((r) => r.id === 2909096)!;
     expect(gr54.name).toBe("GR 54 · Tour de l'Oisans et Écrins");
     expect(gr54).toMatchObject({ source: "osm", grades: [], hasGeometry: true, at: null, heightDiffUp: null, elevationMax: null });
-    expect(gr54.bbox).toEqual([5.9842, 44.6504, 6.7655, 45.2791]);
+    expect(gr54.bbox).toEqual([6.0277606, 44.7600933, 6.5091205, 45.0928975]);
   });
 
   it("n'accepte pas une réponse illisible", () => {
