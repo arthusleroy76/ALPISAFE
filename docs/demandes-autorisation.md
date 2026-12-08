@@ -1,4 +1,4 @@
-# Demandes d'autorisation au CAS et à la FFRandonnée
+# Demandes d'autorisation au CAS et à la FFRandonnée, lettre à camptocamp
 
 Brouillons préparés le 1er/12/2026. **Rien n'est envoyé** : à relire, compléter (entre crochets) et envoyer toi-même. Une réponse écrite est nécessaire avant de reprendre quoi que ce soit.
 
@@ -59,3 +59,32 @@ Merci d'avance, et bien à vous,
 
 [Prénom Nom]
 [Courriel]
+
+---
+
+## 3. Association Camptocamp
+
+Brouillon préparé le 8/12/2026, **non envoyé**. Ce n'est pas une demande d'autorisation (les itinéraires sont sous CC BY-SA) : c'est une présentation de l'usage et une question sur les limites de l'API. À envoyer **avant l'ouverture publique**. Adresse à relever toi-même sur camptocamp.org (contact de l'association ou forum) : elle n'est pas notée ici. Avant d'envoyer, vérifie que l'essai en ligne est bien accessible au moment de l'envoi, ou retire la phrase qui le cite.
+
+**À :** [contact de l'association Camptocamp, à relever sur camptocamp.org]
+**Objet :** AlpiSafe : usage des itinéraires de camptocamp et limites de l'API
+
+Bonjour,
+
+Je développe AlpiSafe, un prototype d'application web qui aide à préparer une sortie en montagne (carte des Alpes, trace GPX, horaire estimé, checklist). Un essai existe : https://alpisafe.vercel.app. Il n'y a aujourd'hui ni publicité ni paiement ; des offres payantes sont envisagées plus tard, et je préfère le dire dès maintenant.
+
+AlpiSafe propose maintenant de chercher des itinéraires autour d'un point de la carte, dont ceux de camptocamp. Avant de l'ouvrir au public, je voulais vous dire précisément ce qu'il en fait :
+
+- il ne copie que la géométrie et des faits courts : le nom, les cotations avec le nom de leur échelle, les dates. Ni description, ni remarques, ni matériel, ni images ;
+- les sorties et les récits d'incident ne sont jamais recopiés (CC BY-NC-ND) : AlpiSafe fait seulement des liens vers vos pages ;
+- chaque itinéraire affiché ou chargé porte « Itinéraire © contributeurs de camptocamp.org, CC BY-SA », avec un lien vers sa page d'historique ; le GPX créé garde ce lien, la licence et la date de copie ;
+- l'itinéraire est présenté comme un tracé de contributeurs, approximatif et non vérifié par AlpiSafe, avec sa date ;
+- rien ne part sans que la personne lance la recherche. Les demandes passent par un relais sur notre serveur (votre API refuse les appels venant d'un autre site, ce que nous respectons) : 30 demandes par minute au plus, réponses gardées une heure, User-Agent qui identifie AlpiSafe et son adresse.
+
+Je n'ai pas trouvé de conditions d'usage de l'API. Quelles limites d'usage seraient acceptables pour vous dans une application ouverte au public (débit, cache, volume, autre) ? Et souhaitez-vous autre chose : une mention différente, un lien en plus, un contact technique, ou que l'on évite certains usages ?
+
+Merci pour le travail des contributeurs et de l'association. Je reste disponible pour toute question, et j'adapterai l'application à vos réponses.
+
+Bien à vous,
+
+[signature]

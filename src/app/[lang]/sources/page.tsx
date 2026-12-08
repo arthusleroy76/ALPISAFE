@@ -10,7 +10,7 @@ import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 export const metadata: Metadata = pageMetadata({
   path: "/fr/sources",
   title: "Sources et données de la carte",
-  description: "D’où viennent les fonds, les pentes, le relief 3D, la météo et le bulletin d’avalanche d’AlpiSafe, sous quelles licences, et ce qui n’est pas encore branché.",
+  description: "D’où viennent les fonds, les pentes, le relief 3D, la météo, le bulletin d’avalanche et les itinéraires en ligne d’AlpiSafe, sous quelles licences, et ce qui n’est pas encore branché.",
 });
 
 const SOURCES = [
@@ -22,6 +22,8 @@ const SOURCES = [
   { name: "Open-Meteo", use: "Prévision heure par heure d’un point, à la demande : température, vent, rafales, précipitations, neige, nuages, isotherme 0 °C", provider: "Open-Meteo (Suisse), modèles ICON du Deutscher Wetterdienst", licence: "CC BY 4.0 ; offre gratuite réservée à un usage non commercial", href: "https://open-meteo.com/" },
   ...(bulletinAvailable ? [{ name: "SLF", use: "Bulletin d’avalanche officiel, Suisse et Liechtenstein : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch)", licence: "CC BY 4.0", href: "https://www.slf.ch" }] : []),
   ...(providers.refuges.enabled ? [{ name: "Refuges.info", use: "Refuges, gîtes d’étape, cabanes et abris, à la demande : altitude, places, état, contacts, accès, remarques, date de modification", provider: "© Les contributeurs de Refuges.info", licence: "CC BY-SA 2.0 ; service bénévole, sans garantie", href: "https://www.refuges.info/wiki/licence" }] : []),
+  ...(providers.routes.c2c.enabled ? [{ name: "camptocamp", use: "Itinéraires de montagne, à la demande : nom, cotations avec le nom de leur échelle, dates et tracé, que tu peux charger ; sorties récentes et récits d’incident en liens seulement", provider: "© Contributeurs de camptocamp.org, relayé par le serveur d’AlpiSafe", licence: "CC BY-SA pour les itinéraires ; sorties et récits en CC BY-NC-ND, liens seulement, jamais recopiés", href: "https://www.camptocamp.org/articles/106728" }] : []),
+  ...(providers.routes.osm.enabled ? [{ name: "OpenStreetMap via Overpass", use: "Sentiers balisés de randonnée, à la demande : nom, numéro, réseau, tracé des chemins et date de la liste des chemins", provider: "Contributeurs OpenStreetMap, interrogés depuis ton appareil sur l’instance publique d’Overpass", licence: "ODbL ; instance publique gratuite, sans garantie", href: "https://www.openstreetmap.org/copyright" }] : []),
   ...(webcamsConfigured ? [{ name: "Windy Webcams", use: "Images d’aperçu de webcams autour d’un point, à la demande, avec leur date", provider: "Webcams provided by windy.com (Windyty, SE), images des propriétaires de webcams", licence: "Conditions de l’API Webcams, offre gratuite : mention imposée, publicité possible, aucune redistribution", href: "https://api.windy.com/webcams/terms" }] : []),
   { name: "Mapterhorn", use: "Relief 3D, ombrage, courbes de niveau, relief illustré de l’accueil", provider: "Modèles de terrain publics (Copernicus et services nationaux)", licence: "Licences des sources d’origine", href: "https://mapterhorn.com/attribution" },
 ];
@@ -36,7 +38,7 @@ export default function SourcesPage() {
       <TextPage
         eyebrow="Sources"
         title="Sources et données"
-        lede="Chaque information affichée doit avoir une origine. Voici celles qui alimentent la carte, vérifiées du 29 novembre au 1er décembre 2026."
+        lede="Chaque information affichée doit avoir une origine. Voici celles qui alimentent la carte, vérifiées du 29 novembre au 8 décembre 2026."
         summary={[
           { id: "tableau", label: "Les sources" },
           { id: "cotation", label: "Échelles de cotation" },
@@ -80,6 +82,12 @@ export default function SourcesPage() {
             <p>Rien ne part sans que tu lances la recherche. Un rectangle autour du centre de la carte, ou autour de ta trace avec 3 km de marge, est envoyé à refuges.info, puis le numéro de chaque fiche que tu ouvres, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes. Les textes viennent de contributeurs : AlpiSafe ne les a pas vérifiés, et un refuge ouvert ne rend pas son accès praticable.</p>
           </>
         )}
+        {(providers.routes.c2c.enabled || providers.routes.osm.enabled) && (
+          <>
+            <h2>Ce qui part quand tu cherches un itinéraire</h2>
+            <p>Rien ne part sans que tu lances la recherche. Un rectangle de 10 km de côté autour du centre de la carte est envoyé, puis le numéro de chaque fiche que tu consultes. camptocamp le reçoit du serveur d’AlpiSafe, qui s’annonce comme tel, envoie 30 demandes par minute au plus et garde les réponses une heure. OpenStreetMap le reçoit par Overpass, directement depuis ton appareil, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes. AlpiSafe ne garde que le tracé et des faits courts (nom, cotations, dates) ; les descriptions, sorties et récits de camptocamp restent chez lui, en liens.</p>
+          </>
+        )}
         {webcamsConfigured && (
           <>
             <h2>Ce qui part quand tu demandes des webcams</h2>
@@ -101,6 +109,7 @@ export default function SourcesPage() {
           <li>La finesse du relief change d’un pays à l’autre. Il ne dit rien de l’état de la neige ou d’un passage.</li>
           <li>Une pente n’est ni l’état de la neige ni un danger d’avalanche. La carte des pentes ignore les corniches et les petites ruptures, et une zone sans couleur n’est pas sans risque.</li>
           <li>Une prévision est un calcul sur une maille de quelques kilomètres, fourni sans garantie : ce n’est ni une mesure, ni le temps qu’il fera sur une arête, ni un feu vert.</li>
+          <li>Un itinéraire en ligne est un tracé de contributeurs, approximatif et non vérifié par AlpiSafe : il peut être ancien, faux, ou passer sur un terrain qui a changé.</li>
           <li>Les glaciers affichés peuvent dater de plusieurs années et surestimer ou sous-estimer leur étendue actuelle.</li>
         </ul>
         </section>

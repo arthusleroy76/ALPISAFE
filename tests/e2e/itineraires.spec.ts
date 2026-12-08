@@ -332,3 +332,17 @@ test("un GPX ordinaire n'affiche aucun avertissement d'itinéraire", async ({ pa
   await expect(page.getByText("camptocamp indique", { exact: false })).toHaveCount(0);
   await expect(page.getByText(ROUTES_WARNING)).toHaveCount(0);
 });
+
+test("la page Sources nomme les deux sources, leurs licences et ce qui part", async ({ page }) => {
+  await page.goto("/fr/sources");
+  const article = page.getByRole("article");
+  const c2c = page.getByRole("row", { name: /camptocamp/ });
+  await expect(c2c.getByRole("link", { name: "camptocamp", exact: true })).toHaveAttribute("href", /camptocamp\.org/);
+  for (const words of ["CC BY-SA", "CC BY-NC-ND", "liens seulement"]) await expect(c2c).toContainText(words);
+  const osm = page.getByRole("row", { name: /Overpass/ });
+  await expect(osm.getByRole("link", { name: "OpenStreetMap via Overpass", exact: true })).toHaveAttribute("href", /openstreetmap\.org/);
+  await expect(osm).toContainText("ODbL");
+  await expect(page.getByRole("heading", { name: "Ce qui part quand tu cherches un itinéraire" })).toBeVisible();
+  await expect(article).toContainText("30 demandes par minute");
+  await expectNoGreenLightIn(article.locator("h2:has-text('Ce qui part quand tu cherches un itinéraire') + p"));
+});
