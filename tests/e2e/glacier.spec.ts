@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { openHome } from "./home-support";
 import { expect, test } from "./support";
 
 /** Refonte « Glacier », lot 1 : couleurs, police, formes, en-tête, pied de page et pages de texte. */
@@ -90,4 +91,82 @@ test("la nappe dérive doucement, et s'arrête avec « réduire les animations �
   expect(await page.locator(".nappe i").first().evaluate((el) => getComputedStyle(el).animationName)).not.toBe("none");
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await page.locator(".nappe i").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+});
+
+/** Lot 2 : l'accueil. La scène 3D et sa météo ne changent pas ; tout ce qui est posé dessus, si. */
+test.describe("accueil Glacier", () => {
+  const LINES = ["Explorer les Alpes", "Préparer une sortie", "Météo et avalanche", "Matériel"];
+
+  test("titre géant en poids léger ; ses lettres prennent du poids sous la souris, sans rougeoyer", async ({ page }) => {
+    await openHome(page);
+    const title = page.locator("h1");
+    const style = await title.evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), weight: getComputedStyle(el).fontWeight, shadow: getComputedStyle(el).textShadow }));
+    expect(style.size).toBeGreaterThanOrEqual(94);
+    expect(style.weight).toBe("400");
+    expect(style.shadow, "ombre légère teintée glacier").toContain("rgba(72, 96, 178");
+    const letter = page.locator("h1 .lettre").nth(2);
+    const box = (await letter.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 6 });
+    await expect.poll(() => letter.evaluate((el) => Number(/"wght" ([\d.]+)/.exec(getComputedStyle(el).fontVariationSettings)?.[1] ?? 400))).toBeGreaterThan(450);
+    expect(await letter.evaluate((el) => getComputedStyle(el).color)).toBe(await title.evaluate((el) => getComputedStyle(el).color));
+  });
+
+  test("le premier écran : l'accroche, l'accès à la carte et le badge « défile », qui s'arrête avec « réduire les animations »", async ({ page }) => {
+    await openHome(page);
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+    await expect(page.getByRole("link", { name: "Ouvrir la carte" })).toBeInViewport();
+    const badge = page.locator(".badge-defile");
+    await expect(badge).toHaveAttribute("aria-hidden", "true");
+    await expect(badge).toBeInViewport();
+    expect(await badge.evaluate((el) => getComputedStyle(el).animationName)).not.toBe("none");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await badge.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  });
+
+  test("les étapes du fil sont posées sur la scène, sans cartes de verre", async ({ page }) => {
+    await page.goto("/fr");
+    for (const card of await page.locator(".etape .carte").all()) {
+      const look = await card.evaluate((el) => {
+        const css = getComputedStyle(el);
+        return { background: css.backgroundColor, blur: css.backdropFilter, radius: css.borderTopLeftRadius, shadow: css.boxShadow };
+      });
+      expect(look).toEqual({ background: "rgba(0, 0, 0, 0)", blur: "none", radius: "0px", shadow: "none" });
+    }
+  });
+
+  test("la dernière vue porte le manifeste, en poids léger", async ({ page }) => {
+    await page.goto("/fr");
+    const manifesto = page.getByRole("heading", { name: /Tout ce qu’on regarde avant de partir/ });
+    expect(await manifesto.evaluate((el) => getComputedStyle(el).fontWeight)).toBe("300");
+    expect(await manifesto.evaluate((el) => el.closest("[data-etage]") === [...document.querySelectorAll("[data-etage]")].at(-1))).toBe(true);
+  });
+
+  test("quatre lignes numérotées sur fond blanc, qui se remplissent de la nappe au survol", async ({ page }) => {
+    await page.goto("/fr");
+    const doors = page.getByRole("region", { name: "Par où commencer" });
+    expect(await doors.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+    const rows = doors.getByRole("listitem");
+    await expect(rows).toHaveCount(4);
+    for (const [i, name] of LINES.entries()) {
+      await expect(rows.nth(i)).toContainText(`0${i + 1}`);
+      await expect(rows.nth(i).getByRole("heading", { name })).toBeVisible();
+    }
+    await expect(rows.nth(0).getByRole("link")).toHaveAttribute("href", "/fr/carte");
+    await expect(rows.nth(1).getByRole("link")).toHaveAttribute("href", "/fr/carte?onglet=sortie");
+    await expect(rows.nth(2).getByRole("link")).toHaveAttribute("href", "/fr/carte?onglet=meteo");
+    await expect(rows.nth(3)).toContainText("Pas encore ouvert");
+    await expect(rows.nth(3).getByRole("link")).toHaveCount(0);
+    const fill = (i: number) => rows.nth(i).locator(".porte").evaluate((el) => getComputedStyle(el, "::before").clipPath);
+    expect(await fill(0)).not.toBe("inset(0px)");
+    await rows.nth(0).hover();
+    await expect.poll(() => fill(0)).toBe("inset(0px)");
+  });
+
+  test("une bande noire dit la limite en grand et mène à la page Sécurité", async ({ page }) => {
+    await page.goto("/fr");
+    const band = page.locator(".bande");
+    expect(await band.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(0, 0, 0)");
+    await expect(band.getByRole("heading", { name: "Une carte ne dit pas si tu peux y aller." })).toBeVisible();
+    await expect(band.getByRole("link", { name: "Lire la page Sécurité" })).toHaveAttribute("href", "/fr/securite");
+  });
 });

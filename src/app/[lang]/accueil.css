@@ -2,8 +2,10 @@
 
 /* Fond noir pour tout le document tant que l'en-tête porte `data-nuit` (voir `nightCss`). */
 :root:has([data-nuit]) .theme-toggle { display: none; }
-:root:has([data-nuit]) .site-header { position: relative; z-index: 3; background: rgb(0 0 0 / .55); border-color: rgb(255 255 255 / .08); backdrop-filter: blur(12px); }
-:root:has([data-nuit]) .site-footer { position: relative; z-index: 2; padding-bottom: 5rem; background: #000; }
+:root:has([data-nuit]) .site-header { position: relative; z-index: 3; }
+:root:has([data-nuit]) .site-header .nav-info a { color: rgb(255 255 255 / .66); }
+/* La source fixe en bas à droite ne doit cacher ni le pied de page ni sa dernière ligne. */
+:root:has([data-nuit]) .site-footer { position: relative; z-index: 2; padding-bottom: 3rem; border-top: 0; }
 
 /* `clip` : les voiles et les cartes inclinées ne peuvent pas élargir la page. */
 .accueil { position: relative; isolation: isolate; overflow-x: clip; touch-action: pan-y pinch-zoom; }
@@ -23,90 +25,119 @@
 .fil-lueur { stroke-width: 4.5; stroke-opacity: .35; }
 .fil-coeur { stroke-width: 1.25; }
 
+/* Ombre légère teintée glacier (demandée le 8/12) : les textes posés sur la scène se détachent du relief, des nuages et des éclairs. */
+.accueil { --ombre: 0 0 22px rgb(var(--as-nappe-3) / .55), 0 0 2px rgb(0 0 0 / .6); }
+
 /* Étapes : une vue par écran. */
-.etage { position: relative; width: 100%; max-width: 76rem; min-height: 100svh; margin: 0 auto; padding: 5rem 1rem 6rem; display: flex; align-items: center; }
-.hero.etage { min-height: calc(100svh - var(--header-h)); flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 1.5rem; padding: clamp(1.25rem, 5vh, 3.5rem) 1rem 4.25rem; }
-/* En em et non en ch : la largeur suit la police (Inter, plus large), et le voile du texte ne déborde pas sur le point rouge. */
-.hero h1 { max-width: 7.8em; font-size: clamp(2.9rem, 6.2vw, 5.8rem); font-weight: 800; line-height: .98; letter-spacing: -.025em; text-shadow: 0 2px 30px rgb(0 0 0 / .8); }
-.hero-intro { position: relative; }
-/* Un voile sombre sous l'accroche : le texte reste lisible même sur la neige. */
-.hero-intro::before { content: ""; position: absolute; inset: -3rem -4rem -2rem -4rem; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgb(0 0 0 / .72), transparent); }
-.hero h1, .etape h2, .limites h2 { text-wrap: balance; }
-.lead { max-width: 31rem; margin-top: 1.1rem; font-size: 1.12rem; color: #d5dcda; text-shadow: 0 1px 14px #000; }
+.etage { position: relative; width: 100%; max-width: calc(1078px + 2 * var(--gutter)); min-height: 100svh; margin: 0 auto; padding: 5rem var(--gutter) 6rem; display: flex; align-items: center; }
+.etage :is(h1, h2, p, li, .eyebrow) { text-shadow: var(--ombre); }
 
-/* Cartes de verre sombre, inclinées vers la souris. */
-.carte { position: relative; background: rgb(10 12 15 / .64); border: 1px solid rgb(255 255 255 / .1); border-radius: 16px; box-shadow: 0 24px 70px rgb(0 0 0 / .55); backdrop-filter: blur(14px) saturate(1.3); transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out, border-color .3s ease; }
-.carte::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / .09), transparent 70%); opacity: 0; transition: opacity .3s ease; }
-.carte:hover { border-color: color-mix(in srgb, var(--as-thread) 55%, transparent); }
-.carte:hover::after { opacity: 1; }
+/* Premier écran : la phrase d'appui en haut à droite, le titre géant en bas, le badge dans le coin. */
+.hero.etage { min-height: calc(100svh - var(--header-h)); display: grid; grid-template: "appui" auto "." 1fr "titre" auto / minmax(0, 1fr); align-items: end; padding-block: clamp(1rem, 4vh, 2.5rem) max(8.5rem, 17vh); }
+.hero h1 { grid-area: titre; max-width: none; font-size: clamp(4rem, 11vw, 12.5rem); font-weight: 400; line-height: .8; letter-spacing: -.05em; padding-bottom: .06em; text-wrap: balance; }
+.hero-appui { grid-area: appui; justify-self: end; display: grid; justify-items: start; gap: 1.5rem; width: min(20rem, 100%); }
+.lead { font-size: 1rem; font-weight: 300; line-height: 1.5; color: rgb(255 255 255 / .86); }
+.badge-defile { position: absolute; left: calc(var(--gutter) - .5rem); bottom: 1.5rem; width: 6.5rem; height: 6.5rem; color: #fff; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .badge-defile { animation: badge-tourne 16s linear infinite; } }
+@keyframes badge-tourne { to { rotate: 360deg; } }
 
-.entries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; width: 100%; padding: 0; list-style: none; }
-.entry { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; padding: 1rem 1.15rem; }
-.entry h2 { font-size: 1.18rem; }
-.entry p { flex: 1; font-size: .88rem; color: var(--as-ink-muted); }
-.entry-primary { border-color: color-mix(in srgb, var(--as-accent) 70%, transparent); }
-.entry-soon { border-style: dashed; }
-.entry .status { flex: none; padding: .2rem .65rem; border: 1px dashed var(--as-ink-muted); border-radius: 999px; font-weight: 700; font-size: .8rem; color: var(--as-ink); }
-.accueil .button { min-height: 46px; border-radius: 999px; padding-inline: 1.15rem; background: rgb(255 255 255 / .04); border-color: rgb(255 255 255 / .3); translate: var(--bx, 0px) var(--by, 0px); transition: translate .2s ease-out, border-color .2s, box-shadow .3s; }
-.accueil .button-primary { background: var(--as-accent); border-color: var(--as-accent); }
-.accueil .button:hover { border-color: #fff; box-shadow: 0 0 26px color-mix(in srgb, var(--as-thread) 45%, transparent); }
-
+/* Étapes du fil : du texte posé sur la scène, un trait fin au-dessus, angles vifs. Plus de verre. */
 .etapes { margin: 0; padding: 0; list-style: none; }
-.etape .carte, .limites .carte { display: flex; flex-direction: column; align-items: flex-start; gap: .85rem; width: min(31rem, 100%); padding: clamp(1.25rem, 3vw, 2rem); }
+.carte { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; width: min(34rem, 100%); padding-top: 1.4rem; border-top: 1px solid rgb(255 255 255 / .55); }
 .etape:nth-child(even) { justify-content: flex-end; }
-.etape h2 { font-size: clamp(2rem, 3.8vw, 3.2rem); font-weight: 800; line-height: 1.02; letter-spacing: -.02em; }
-.etape ul { display: grid; gap: .5rem; padding-left: 1.1rem; list-style: disc; color: var(--as-ink-muted); }
-.etape p:not(.statut) { color: var(--as-ink-muted); }
-.statut { padding: .18rem .75rem; border: 1px solid var(--as-ink-muted); border-radius: 999px; font-size: .8rem; font-weight: 700; }
-.statut-ok { border-color: var(--as-accent); color: var(--as-accent); }
-.statut-partiel { border-color: var(--as-info); color: var(--as-info); }
-.statut-bientot { border-style: dashed; color: var(--as-ink-muted); }
-/* Dernière vue : tout le fil à droite, le texte à gauche. */
-.limites.etage { align-items: flex-end; }
-.limites .carte { width: min(44rem, 100%); }
-.limites h2 { font-size: clamp(1.7rem, 3vw, 2.4rem); font-weight: 800; }
+.etape .num { font-size: .75rem; letter-spacing: .08em; color: rgb(255 255 255 / .7); }
+.etape h2 { font-size: clamp(2.6rem, 5.4vw, 5rem); font-weight: 300; line-height: .95; letter-spacing: -.05em; text-wrap: balance; }
+.etape ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.etape li { position: relative; padding-left: 1.6rem; }
+.etape li::before { content: "—"; position: absolute; left: 0; }
+.etape :is(li, p:not(.statut)) { font-weight: 300; line-height: 1.55; color: rgb(255 255 255 / .84); }
+.statut { padding: .3rem .8rem; border: 1px solid rgb(255 255 255 / .45); border-radius: 75px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+.statut-bientot { border-style: dashed; }
+
+/* Dernière vue : le fil entier, et le manifeste en grand. */
+.manifeste.etage { align-items: flex-end; }
+.manifeste > div { display: grid; gap: 1.5rem; max-width: 52rem; }
+.manifeste .eyebrow { color: rgb(255 255 255 / .75); }
+.manifeste h2 { font-size: clamp(2.5rem, 5.2vw, 4.9rem); font-weight: 300; line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
+.manifeste em { position: relative; font-style: normal; white-space: nowrap; }
+.manifeste em::after { content: ""; position: absolute; inset: auto 0 .04em; height: .12em; background: linear-gradient(90deg, rgb(var(--as-nappe-1)), rgb(var(--as-nappe-2)), rgb(var(--as-nappe-3))); transform-origin: left; }
+.accueil[data-anime] .manifeste em::after { transform: scaleX(0); transition: transform 1.25s var(--ease) .4s; }
+.accueil[data-anime] .manifeste [data-vu] em::after { transform: scaleX(1); }
+
+/* Pilules : bord fin translucide sur la scène ; l'interlettrage s'ouvre au survol. */
+.accueil .button { min-height: 48px; padding: .7rem 2rem; background: transparent; border: 1px solid rgb(255 255 255 / .4); color: #fff; font-weight: 400; translate: var(--bx, 0px) var(--by, 0px); }
+.accueil .button-primary { background: #fff; border-color: #fff; color: #000; }
+.accueil .button:hover { border-color: #fff; letter-spacing: .05em; }
+@media (prefers-reduced-motion: no-preference) { .accueil .button { transition: translate .8s var(--ease), letter-spacing .8s var(--ease), border-color .4s; } }
+
+/* Quatre lignes numérotées sur une bande claire : chacune se remplit de la nappe au survol. */
+.portes { position: relative; padding: clamp(5rem, 11vw, 9.5rem) var(--gutter); }
+.portes ol { max-width: 1078px; margin: 0 auto; padding: 0; list-style: none; border-bottom: 1px solid var(--as-ink); }
+.porte { position: relative; isolation: isolate; display: grid; grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 21rem); gap: 1.75rem; align-items: baseline; padding: 2.1rem 0; border-top: 1px solid var(--as-ink); color: var(--as-ink); text-decoration: none; }
+.porte .num { font-size: .75rem; color: var(--as-ink-muted); }
+.porte h3 { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 400; line-height: 1; letter-spacing: -.03em; }
+.porte p { font-size: 1rem; line-height: 1.45; color: var(--as-ink-muted); }
+.porte .bientot { grid-column: 3; justify-self: start; padding: .25rem .75rem; border: 1px dashed var(--as-ink); border-radius: 75px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+a.porte::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(var(--as-nappe-1)), rgb(var(--as-nappe-2)) 55%, rgb(var(--as-nappe-1))); clip-path: inset(0 100% 0 0); }
+/* Au doigt, un survol resterait collé après le toucher : la nappe ne vient qu'à la souris, ou au clavier. */
+a.porte:focus-visible::before { clip-path: inset(0); }
+a.porte:focus-visible :is(h3, p, .num) { color: #000; }
+@media (hover: hover) {
+  a.porte:hover::before { clip-path: inset(0); }
+  a.porte:hover :is(h3, p, .num) { color: #000; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  a.porte::before { transition: clip-path 1.25s var(--ease); }
+  .porte h3 { transition: translate 1.25s var(--ease); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) { a.porte:hover h3 { translate: 1.5rem 0; } }
+
+/* Bande noire : la limite en très grand, puis le détail et la page Sécurité. */
+.bande { position: relative; overflow: hidden; padding: clamp(5rem, 11vw, 9.5rem) var(--gutter); background: #000; color: #fff; }
+.bande h2 { max-width: 1078px; margin: 0 auto; font-size: clamp(3.5rem, 9vw, 8rem); font-weight: 400; line-height: .8; letter-spacing: -.05em; padding-bottom: .08em; text-wrap: balance; }
+.bande h2 span { color: rgb(var(--as-nappe-1)); }
+.bande-bas { max-width: 1078px; margin: 4rem auto 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 2rem 2.5rem; }
+.bande-bas p { max-width: 28rem; font-weight: 300; line-height: 1.5; color: rgb(255 255 255 / .78); }
 
 /* Commandes de rotation (seulement avec la 3D en mouvement) et source du relief. */
-.tourner { display: flex; align-items: center; gap: .4rem; margin-top: 1.25rem; }
+.tourner { display: flex; align-items: center; gap: .4rem; }
 .accueil:not([data-scene="ready"]) .tourner { display: none; }
-.tourner span { padding: .25rem .7rem; border-radius: 999px; background: rgb(0 0 0 / .6); font-size: .75rem; color: var(--as-ink-muted); }
-.tourner button { width: 46px; height: 46px; display: grid; place-content: center; border: 1px solid rgb(255 255 255 / .22); border-radius: 999px; background: rgb(10 12 15 / .72); color: var(--as-ink); backdrop-filter: blur(8px); }
-.tourner button:hover { border-color: var(--as-thread); box-shadow: 0 0 18px color-mix(in srgb, var(--as-thread) 55%, transparent); }
-.hero-credit { position: fixed; right: .5rem; bottom: .5rem; z-index: 4; max-width: calc(100vw - 1rem); padding: .25rem .6rem; border-radius: 8px; background: rgb(0 0 0 / .72); font-size: .66rem; line-height: 1.4; color: var(--as-ink-muted); }
+.tourner span { padding-right: .6rem; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: rgb(255 255 255 / .75); text-shadow: var(--ombre); }
+.tourner button { width: 46px; height: 46px; display: grid; place-content: center; border: 1px solid rgb(255 255 255 / .35); border-radius: 75px; background: transparent; color: #fff; }
+.tourner button:hover { border-color: #fff; }
+.hero-credit { position: fixed; right: .5rem; bottom: .5rem; z-index: 4; max-width: calc(100vw - 1rem); padding: .25rem .6rem; border-radius: 75px; background: rgb(0 0 0 / .72); font-size: .66rem; line-height: 1.4; color: rgb(255 255 255 / .75); }
 .accueil[data-scene="ready"] .etage { cursor: grab; }
-.accueil[data-scene="ready"] :is(.carte, h1, .lead) { cursor: auto; }
+.accueil[data-scene="ready"] :is(.carte, h1, .lead, .hero-appui) { cursor: auto; }
 .accueil[data-drag] .etage { cursor: grabbing; user-select: none; }
 
-/* Lettres : elles se soulèvent, basculent et rougeoient à l'approche de la souris, sans bouger le texte. */
+/* Lettres : elles se soulèvent un peu et prennent du poids à l'approche de la souris, sans changer de couleur. */
 .kinetic-mot { display: inline-block; white-space: nowrap; }
 .lettre {
   --f: 0;
   display: inline-block;
-  transform: perspective(500px) translateY(calc(var(--f) * -.16em)) rotateX(calc(var(--f) * var(--dy, 0) * 38deg)) rotateY(calc(var(--f) * var(--dx, 0) * -38deg)) scale(calc(1 + var(--f) * .16));
-  color: color-mix(in srgb, currentColor, var(--as-thread) calc(var(--f) * 92%));
-  -webkit-text-stroke: calc(var(--f) * .014em) currentColor;
-  text-shadow: 0 0 calc(var(--f) * 28px) color-mix(in srgb, var(--as-thread) calc(var(--f) * 100%), transparent);
+  transform: translateY(calc(var(--f) * -.08em));
+  font-variation-settings: "wght" calc(400 - var(--f) * 120 + var(--f) * var(--f) * 420);
 }
+.etape .lettre, .manifeste .lettre { font-variation-settings: "wght" calc(300 - var(--f) * 80 + var(--f) * var(--f) * 420); }
 
 /* Apparitions : uniquement quand le mouvement est permis (`data-anime`). */
-.accueil[data-anime] .revele { opacity: 0; translate: 0 16px; }
-.accueil[data-anime] .revele[data-vu] { opacity: 1; translate: 0 0; transition: opacity 1.2s ease var(--d, 0ms), translate 1.4s cubic-bezier(.22, .61, .36, 1) var(--d, 0ms), transform .25s ease-out, border-color .3s ease; }
-.accueil[data-anime] .kinetic .lettre { opacity: 0; translate: 0 .22em; rotate: x -24deg; }
+.accueil[data-anime] .revele { opacity: 0; translate: 0 40px; }
+.accueil[data-anime] .revele[data-vu] { opacity: 1; translate: 0 0; transition: opacity 1.25s var(--ease) var(--d, 0ms), translate 1.25s var(--ease) var(--d, 0ms); }
+.accueil[data-anime] .kinetic .lettre { opacity: 0; translate: 0 .22em; }
 .accueil[data-anime] .kinetic[data-vu] .lettre {
   opacity: 1;
   translate: 0 0;
-  rotate: x 0deg;
-  transition: opacity 1s ease calc(var(--i) * 20ms), translate 1.2s cubic-bezier(.22, .61, .36, 1) calc(var(--i) * 20ms), rotate 1.2s cubic-bezier(.22, .61, .36, 1) calc(var(--i) * 20ms);
+  transition: opacity 1s ease calc(var(--i) * 20ms), translate 1.25s var(--ease) calc(var(--i) * 20ms);
 }
 
 @media (max-width: 899px) {
-  .etage { align-items: flex-end; padding: 4rem .85rem 6.5rem; }
-  .hero.etage { padding-bottom: 5rem; justify-content: flex-start; }
-  .hero h1 { font-size: clamp(2.6rem, 12vw, 3.9rem); }
-  /* Une fenêtre sur le massif entre l'accroche et les entrées, avec ses commandes en bas. */
-  .tourner { justify-content: flex-end; margin-top: 23svh; }
-  .accueil:not([data-scene="ready"]) .entries { margin-top: 28svh; }
-  .entries { grid-template-columns: minmax(0, 1fr); }
+  .etage { align-items: flex-end; padding: 4rem var(--gutter) 6.5rem; }
+  /* Le badge se pose au-dessus de la source du relief, qui prend deux lignes en bas de l'écran. */
+  .hero.etage { padding-bottom: 10.5rem; }
+  .hero h1 { font-size: clamp(3.4rem, 15vw, 5.5rem); line-height: .86; }
+  .hero-appui { justify-self: start; }
+  .badge-defile { width: 4.75rem; height: 4.75rem; bottom: 4.75rem; }
   .etape:nth-child(even) { justify-content: flex-start; }
-  .hero-intro::before { inset: -2rem -2rem 40% -2rem; }
+  .porte { grid-template-columns: 2.5rem minmax(0, 1fr); gap: .5rem 1rem; padding: 1.6rem 0; }
+  .porte p, .porte .bientot { grid-column: 2; }
 }

@@ -211,6 +211,8 @@ export function themeCss(id: DirectionId, scope = ":root"): string {
   const root = scope === ":root";
   return [
     `${scope}{${shared}${paletteVars(d.light)}color-scheme:light}`,
+    // Bande claire posée sur l'accueil de nuit (les quatre lignes numérotées) : palette claire, quel que soit le thème.
+    `.clair{${paletteVars(d.light)}color-scheme:light;background:var(--as-bg);color:var(--as-ink)}`,
     `@media (prefers-color-scheme: dark){:root:not([data-theme="light"])${root ? "" : ` ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}}`,
     `:root[data-theme="dark"]${root ? "" : ` ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}`,
   ].join("\n");

@@ -86,6 +86,14 @@ describe("directions visuelles", () => {
     expect(tokens).not.toHaveProperty("pageCss");
   });
 
+  it("une bande claire (`.clair`) peut se poser sur l'accueil de nuit, avec la palette claire", () => {
+    const { light } = directions.find((d) => d.id === ACTIVE_DIRECTION)!;
+    const band = themeCss(ACTIVE_DIRECTION).split("\n").find((line) => line.startsWith(".clair{"));
+    expect(band).toContain(`--as-bg:${light.bg};`);
+    expect(band).toContain(`--as-ink:${light.ink};`);
+    expect(band).toContain("background:var(--as-bg)");
+  });
+
   it("Glacier : fond blanc et encre noire, l'inverse en sombre, gris des aides lisibles", () => {
     const { dark, light } = directions.find((d) => d.id === ACTIVE_DIRECTION)!;
     expect([light.bg, light.surface, light.ink, light.inkMuted]).toEqual(["#ffffff", "#ffffff", "#000000", "#6d6d6d"]);

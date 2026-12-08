@@ -9,13 +9,13 @@ const PAGES = [
   { path: "/fr/marketplace", title: "Marketplace montagne : pas encore ouverte · AlpiSafe", heading: "Marketplace : pas encore ouverte" },
 ];
 
-test("l'accueil propose trois entrées sans faux bouton", async ({ page }) => {
+test("l'accueil propose quatre portes, sans faux bouton pour le matériel", async ({ page }) => {
   await page.goto("/fr");
-  for (const name of ["Explorer les Alpes", "Préparer une sortie", "Acheter ou vendre du matériel"]) {
-    await expect(page.getByRole("heading", { name })).toBeVisible();
+  for (const name of ["Explorer les Alpes", "Préparer une sortie", "Météo et avalanche", "Matériel"]) {
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   }
-  const market = page.locator(".entry", { hasText: "Acheter ou vendre du matériel" });
-  await expect(market).toContainText("En préparation");
+  const market = page.locator(".porte", { hasText: "Matériel" });
+  await expect(market).toContainText("Pas encore ouvert");
   await expect(market.getByRole("link")).toHaveCount(0);
   await expect(market.getByRole("button")).toHaveCount(0);
   await page.getByRole("link", { name: "Ouvrir la carte" }).click();

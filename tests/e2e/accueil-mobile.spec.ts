@@ -1,10 +1,10 @@
 import { openHome, turn } from "./home-support";
 import { expect, test } from "./support";
 
-test("sur téléphone : trois entrées, aucune barre horizontale, commandes assez grandes", async ({ page }) => {
+test("sur téléphone : quatre lignes, aucune barre horizontale, commandes assez grandes", async ({ page }) => {
   await openHome(page);
-  for (const name of ["Explorer les Alpes", "Préparer une sortie", "Acheter ou vendre du matériel"]) {
-    await expect(page.getByRole("heading", { name })).toBeVisible();
+  for (const name of ["Explorer les Alpes", "Préparer une sortie", "Météo et avalanche", "Matériel"]) {
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   }
   await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
   await expect(page.locator(".hero-credit")).toBeInViewport();

@@ -3,7 +3,8 @@ import { chromium, type Page } from "@playwright/test";
 import { background, drawCalls, openHome, pixels, progress, scene, scrollTo, turn, watchDraws, withoutWebgl } from "./home-support";
 import { expect, openMap, test } from "./support";
 
-const ENTRIES = ["Explorer les Alpes", "Préparer une sortie", "Acheter ou vendre du matériel"];
+/** Les quatre lignes numérotées, sous le fil. */
+const LINES = ["Explorer les Alpes", "Préparer une sortie", "Météo et avalanche", "Matériel"];
 const STEPS = ["Explorer en 2D et en 3D", "Préparer avec ta trace", "Partager avec tes proches", "Vendre et acheter entre pratiquants"];
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
 const dot = async (page: Page) => ((await scene(page).getAttribute("data-dot")) ?? "").split(",").map(Number);
@@ -22,7 +23,7 @@ test.describe("fond noir", () => {
   });
 });
 
-test("le relief 3D s'affiche en plein écran avec sa source, sa mise en garde et les trois entrées", async ({ page }) => {
+test("le relief 3D s'affiche en plein écran avec sa source, sa mise en garde, l'accroche et l'accès à la carte", async ({ page }) => {
   await openHome(page);
   const canvas = page.locator(".scene-3d canvas");
   await expect(canvas).toBeVisible();
@@ -31,7 +32,8 @@ test("le relief 3D s'affiche en plein écran avec sa source, sa mise en garde et
   await expect(credit).toBeInViewport();
   await expect(credit).toContainText("pas un itinéraire");
   await expect(credit.getByRole("link", { name: /Mapterhorn/ })).toHaveAttribute("href", "https://mapterhorn.com/attribution");
-  for (const name of ENTRIES) await expect(page.getByRole("heading", { name })).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "Ouvrir la carte" })).toBeInViewport();
 });
 
 test("le point rouge avance à chaque cran de molette, du sommet au bout du fil, et reste à l'écran", async ({ page }) => {
@@ -121,9 +123,10 @@ test("le relief se tourne au clavier et en glissant, sans faire défiler", async
   await expect.poll(() => turn(page)).toBeLessThan(0);
 
   const before = await turn(page);
-  await page.mouse.move(1150, 170);
+  // Au milieu du relief, entre la phrase d'appui (en haut à droite) et le titre (en bas).
+  await page.mouse.move(820, 330);
   await page.mouse.down();
-  await page.mouse.move(850, 180, { steps: 8 });
+  await page.mouse.move(520, 340, { steps: 8 });
   await page.mouse.up();
   await expect.poll(() => turn(page)).not.toBe(before);
   expect(await scrollTop(page)).toBe(0);
@@ -175,7 +178,9 @@ test("sans WebGL : courbes de niveau, fil fixe et tout le contenu", async ({ pag
   await expect(page.locator(".hero-thread")).toBeVisible();
   await expect(page.locator(".scene-3d canvas")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Tourner le relief/ })).toHaveCount(0);
-  for (const name of ENTRIES) await expect(page.getByRole("heading", { name })).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "Ouvrir la carte" })).toBeInViewport();
+  for (const name of LINES) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
 });
 
 test("si le contexte graphique est perdu, les courbes de niveau reviennent", async ({ page }) => {
@@ -190,10 +195,10 @@ test("si le contexte graphique est perdu, les courbes de niveau reviennent", asy
 
 test.describe("sans JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("texte, étapes, trois entrées et fil fixe, tout visible", async ({ page }) => {
+  test("texte, étapes, quatre lignes et fil fixe, tout visible", async ({ page }) => {
     await page.goto("/fr");
-    for (const name of [...ENTRIES, ...STEPS, "Ce qu’AlpiSafe ne fait pas"]) {
-      await expect(page.getByRole("heading", { name })).toBeVisible();
+    for (const name of [...LINES, ...STEPS, "Une carte ne dit pas si tu peux y aller."]) {
+      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     }
     await expect(page.locator(".hero-thread")).toBeVisible();
     await expect(page.locator(".hero-credit")).toContainText("pas un itinéraire");

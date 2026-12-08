@@ -3,10 +3,10 @@ import { mainNav } from "@/domain/nav";
 import { providers } from "@/providers";
 
 /** Pied de page en petits blocs : ce qu'est AlpiSafe, ses pages, ses sources. */
-export function SiteFooter() {
+export function SiteFooter({ className }: { className?: string } = {}) {
   const about = [{ href: "/fr/sources", label: "Sources et données" }, { href: "/fr/securite", label: "Sécurité et limites" }];
   return (
-    <footer className="site-footer">
+    <footer className={className ? `site-footer ${className}` : "site-footer"}>
       <div>
         <p>
           <b>AlpiSafe</b>
