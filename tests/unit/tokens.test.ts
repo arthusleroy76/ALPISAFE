@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contrastRatio } from "@/design/contrast";
-import { ACTIVE_DIRECTION, directions, nightCss, nightPalette, styleVars, themeCss } from "@/design/tokens";
+import * as tokens from "@/design/tokens";
+import { ACTIVE_DIRECTION, NAPPE, directions, nightCss, nightPalette, styleVars, themeCss } from "@/design/tokens";
 
 const themes = directions.flatMap((d) => (["light", "dark"] as const).map((mode) => [`${d.id} ${mode}`, d[mode]] as const));
 
@@ -80,25 +81,43 @@ describe("directions visuelles", () => {
     expect(css).toContain('[data-theme="dark"]');
   });
 
-  it("pose une carte « papier » claire sur le fond sombre, avec la palette du jour", () => {
-    const css = themeCss(ACTIVE_DIRECTION);
-    const paper = css.split("\n").find((line) => line.startsWith(".paper{"));
-    expect(paper).toContain("--as-bg:");
-    expect(paper).toContain(`--as-ink:${directions.find((d) => d.id === ACTIVE_DIRECTION)!.light.ink};`);
-    const { dark, light } = directions.find((d) => d.id === ACTIVE_DIRECTION)!;
-    // Le papier sert à lire : texte et accent y restent lisibles même quand le thème du site est sombre.
-    expect(contrastRatio(light.ink, light.surface)).toBeGreaterThanOrEqual(7);
-    expect(contrastRatio(dark.ink, dark.bg)).toBeGreaterThanOrEqual(7);
+  it("les pages de texte suivent le thème : plus de feuille sombre imposée ni de carte « papier »", () => {
+    expect(themeCss(ACTIVE_DIRECTION)).not.toContain(".paper{");
+    expect(tokens).not.toHaveProperty("pageCss");
   });
 
-  it("la sauge n'est qu'un signal : l'accent reste vert, ni du danger, ni de l'alerte, ni de la trace", () => {
+  it("Glacier : fond blanc et encre noire, l'inverse en sombre, gris des aides lisibles", () => {
+    const { dark, light } = directions.find((d) => d.id === ACTIVE_DIRECTION)!;
+    expect([light.bg, light.surface, light.ink, light.inkMuted]).toEqual(["#ffffff", "#ffffff", "#000000", "#6d6d6d"]);
+    expect([dark.bg, dark.ink, dark.inkMuted]).toEqual(["#000000", "#ffffff", "#9a9a9a"]);
+  });
+
+  it("l'accent est neutre : c'est l'encre, jamais une couleur qui dirait « ça va » ou « danger »", () => {
     const { dark, light } = directions.find((d) => d.id === ACTIVE_DIRECTION)!;
     for (const p of [light, dark]) {
-      const [r, g, b] = [1, 3, 5].map((i) => parseInt(p.accent.slice(i, i + 2), 16));
-      expect(g).toBeGreaterThan(r - 5);
-      expect(g).toBeGreaterThan(b);
+      expect(p.accent).toBe(p.ink);
+      expect(p.accentInk).toBe(p.bg);
       expect([p.warn, p.danger, p.trace, p.thread]).not.toContain(p.accent);
     }
+  });
+
+  it("Inter partout, sans monospace, angles vifs", () => {
+    const active = directions.find((d) => d.id === ACTIVE_DIRECTION)!;
+    for (const font of Object.values(active.fonts)) {
+      expect(font).toMatch(/^"Inter Variable"/);
+      expect(font).not.toMatch(/mono/i);
+    }
+    expect(active.radius).toBe("0px");
+  });
+
+  it("la nappe Glacier : trois teintes froides, ni vert, ni jaune, ni orange, ni rouge de l'échelle d'avalanche", () => {
+    expect(NAPPE).toEqual({ glacier: "150 206 236", lilas: "196 182 242", profond: "72 96 178" });
+    for (const color of Object.values(NAPPE)) {
+      const [r, g, b] = color.split(" ").map(Number);
+      expect(b).toBeGreaterThan(r);
+      expect(b).toBeGreaterThan(g);
+    }
+    expect(themeCss(ACTIVE_DIRECTION)).toContain("--as-nappe-1:150 206 236;");
   });
 
   it("expose les mêmes variables en style en ligne", () => {

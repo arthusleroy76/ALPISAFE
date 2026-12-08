@@ -3,8 +3,6 @@
 /* Fond noir pour tout le document tant que l'en-tête porte `data-nuit` (voir `nightCss`). */
 :root:has([data-nuit]) .theme-toggle { display: none; }
 :root:has([data-nuit]) .site-header { position: relative; z-index: 3; background: rgb(0 0 0 / .55); border-color: rgb(255 255 255 / .08); backdrop-filter: blur(12px); }
-:root:has([data-nuit]) .site-header nav a { background: linear-gradient(var(--as-thread), var(--as-thread)) 50% calc(100% - 7px) / 0 2px no-repeat; transition: background-size .35s ease; }
-:root:has([data-nuit]) .site-header nav a:is(:hover, :focus-visible) { background-size: calc(100% - 1rem) 2px; }
 :root:has([data-nuit]) .site-footer { position: relative; z-index: 2; padding-bottom: 5rem; background: #000; }
 
 /* `clip` : les voiles et les cartes inclinées ne peuvent pas élargir la page. */
@@ -28,7 +26,8 @@
 /* Étapes : une vue par écran. */
 .etage { position: relative; width: 100%; max-width: 76rem; min-height: 100svh; margin: 0 auto; padding: 5rem 1rem 6rem; display: flex; align-items: center; }
 .hero.etage { min-height: calc(100svh - var(--header-h)); flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 1.5rem; padding: clamp(1.25rem, 5vh, 3.5rem) 1rem 4.25rem; }
-.hero h1 { max-width: 16ch; font-size: clamp(2.9rem, 6.2vw, 5.8rem); font-weight: 800; line-height: .98; letter-spacing: -.025em; text-shadow: 0 2px 30px rgb(0 0 0 / .8); }
+/* En em et non en ch : la largeur suit la police (Inter, plus large), et le voile du texte ne déborde pas sur le point rouge. */
+.hero h1 { max-width: 7.8em; font-size: clamp(2.9rem, 6.2vw, 5.8rem); font-weight: 800; line-height: .98; letter-spacing: -.025em; text-shadow: 0 2px 30px rgb(0 0 0 / .8); }
 .hero-intro { position: relative; }
 /* Un voile sombre sous l'accroche : le texte reste lisible même sur la neige. */
 .hero-intro::before { content: ""; position: absolute; inset: -3rem -4rem -2rem -4rem; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgb(0 0 0 / .72), transparent); }

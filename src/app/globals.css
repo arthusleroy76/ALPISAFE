@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
-:root { --header-h: 3.5rem; }
+:root { --header-h: 4.125rem; --gutter: clamp(1rem, 2.8vw, 2.5rem); --ease: cubic-bezier(.19, 1, .22, 1); }
 /* Petit écran : les onglets du haut prennent une seconde ligne. */
 @media (max-width: 767px) { :root { --header-h: 5.75rem; } }
 
 @layer base {
-  html, body { background: var(--as-bg); color: var(--as-ink); font-family: var(--as-font-text); }
+  html, body { background: var(--as-bg); color: var(--as-ink); font-family: var(--as-font-text); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
   body { line-height: 1.5; }
-  h1, h2, h3 { font-family: var(--as-font-display); text-transform: var(--as-heading-transform); font-weight: 600; line-height: 1.12; letter-spacing: -0.025em; }
+  h1, h2, h3 { font-family: var(--as-font-display); text-transform: var(--as-heading-transform); font-weight: 500; line-height: 1.12; letter-spacing: -0.025em; }
   a { color: var(--as-accent); text-decoration: underline; text-underline-offset: 2px; }
   :focus-visible { outline: 3px solid var(--as-accent); outline-offset: 2px; }
   button { cursor: pointer; }
@@ -21,61 +21,91 @@
 .skip-link { position: absolute; left: .5rem; top: -4rem; z-index: 20; padding: .6rem 1rem; background: var(--as-surface); border: 2px solid var(--as-accent); }
 .skip-link:focus { top: .5rem; }
 
-/* En-tête et pied de page */
-.site-header { height: var(--header-h); display: flex; align-items: center; gap: .5rem; padding: 0 .75rem; border-bottom: 1px solid var(--as-line); background: var(--as-surface); }
-.wordmark { margin-right: .5rem; font-family: var(--as-font-display); font-weight: 850; font-size: 1.15rem; color: var(--as-ink); text-decoration: none; }
+/* En-tête (Glacier) : transparent, logo en minuscules à gauche, menu en petites capitales à droite. */
+.site-header { height: var(--header-h); display: flex; align-items: center; gap: .25rem; padding: 0 var(--gutter); background: transparent; }
+.wordmark { display: inline-flex; align-items: center; min-height: 44px; margin-right: auto; padding-right: .5rem; font-family: var(--as-font-display); font-size: 1rem; font-weight: 500; letter-spacing: -.01em; text-transform: lowercase; color: var(--as-ink); text-decoration: none; }
 .site-header ul { display: flex; list-style: none; margin: 0; padding: 0; }
-.site-header nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .55rem; color: var(--as-ink); text-decoration: none; font-size: .92rem; font-weight: 600; }
-.site-header nav a[aria-current="page"] { box-shadow: inset 0 -3px 0 var(--as-accent); }
-/* « Sources » et « Sécurité » restent à portée, à droite et en retrait. */
-.nav-info { margin-left: auto; }
-:root:has(.page) .site-header { background: transparent; }
-:root:has(.page) .site-footer { margin-top: 2rem; }
-/* Voix « instrument » (libellés en monospace majuscules) sur toutes les pages sauf l'accueil, qui garde la sienne. */
-:root:not(:has([data-nuit])) .wordmark { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--as-font-data); font-weight: 600; font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; }
-:root:not(:has([data-nuit])) .site-header nav a { font-family: var(--as-font-data); font-size: .74rem; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
-:root:not(:has([data-nuit])) .site-header nav a[aria-current="page"] { font-weight: 600; box-shadow: inset 0 -2px 0 var(--as-accent); }
-.eyebrow { margin: 0; font-family: var(--as-font-data); font-size: .74rem; letter-spacing: .06em; text-transform: uppercase; color: var(--as-ink-muted); }
-.eyebrow::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: .5rem; border-radius: 50%; background: var(--as-accent); vertical-align: .12em; }
-.site-header .nav-info a { font-weight: 500; color: var(--as-ink-muted); }
-.theme-toggle { width: 44px; height: 44px; display: grid; place-content: center; flex: none; border: 1px solid var(--as-line); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); }
-.site-footer { border-top: 1px solid var(--as-line); padding: 2rem 1rem 3rem; color: var(--as-ink-muted); font-size: .88rem; }
-.site-footer li a { font-family: var(--as-font-data); font-size: .74rem; letter-spacing: .04em; text-transform: uppercase; }
-.site-footer > * { max-width: 70rem; margin-inline: auto; }
-.site-footer ul { display: flex; flex-wrap: wrap; gap: 1.25rem; list-style: none; margin-top: .75rem; padding: 0; }
-.site-footer li a { display: inline-flex; min-height: 44px; align-items: center; }
+.site-header nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 .65rem; color: var(--as-ink); text-decoration: none; font-size: .75rem; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
+/* Un trait fin qui se tire sous l'entrée survolée, et reste sous l'entrée courante. */
+.site-header nav a::after { content: ""; position: absolute; left: .65rem; right: .65rem; bottom: 10px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; }
+.site-header nav a:is(:hover, :focus-visible, [aria-current="page"])::after { transform: scaleX(1); transform-origin: left; }
+@media (prefers-reduced-motion: no-preference) { .site-header nav a::after { transition: transform .8s var(--ease); } }
+.site-header .nav-info a { color: var(--as-ink-muted); }
+.site-header .nav-info a:hover { color: var(--as-ink); }
+.eyebrow { margin: 0; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--as-ink-muted); }
+.theme-toggle { width: 44px; height: 44px; display: grid; place-content: center; flex: none; margin-left: .35rem; border: 1px solid color-mix(in srgb, var(--as-ink) 30%, transparent); border-radius: 75px; background: transparent; color: var(--as-ink); }
+.theme-toggle:hover { border-color: var(--as-ink); }
+
+/* Pied de page : petits blocs gris côte à côte. */
+.site-footer { border-top: 1px solid var(--as-line); color: var(--as-ink-muted); font-size: .75rem; line-height: 1.45; }
+.site-footer > div { max-width: calc(1078px + 2 * var(--gutter)); margin: 0 auto; padding: 4rem var(--gutter); display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 1.75rem; align-items: start; }
+.site-footer > div > * { margin: 0; }
+.site-footer b { display: block; margin-bottom: .5rem; color: var(--as-ink); font-size: 1rem; font-weight: 500; text-transform: lowercase; }
+/* Les liens gardent 44 px de haut ; la liste remonte d'autant pour que leur texte s'aligne sur celui des autres blocs. */
+.site-footer nav { display: flow-root; }
+.site-footer ul { list-style: none; margin: -13px 0 0; padding: 0; }
+.site-footer li a { display: flex; align-items: center; min-height: 44px; color: var(--as-ink-muted); text-decoration: none; }
+.site-footer li a:hover { color: var(--as-ink); }
+@media (max-width: 767px) { .site-footer > div { grid-template-columns: 1fr 1fr; padding-block: 3rem; } .site-footer > div > :first-child, .site-footer > div > :last-child { grid-column: 1 / -1; } }
 
 /* Boutons et messages */
-.button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .5rem 1rem; border: 1px solid var(--as-ink-muted); border-radius: 3px; background: var(--as-surface); color: var(--as-ink); font-weight: 650; text-decoration: none; cursor: pointer; }
+/* Boutons en pilule (Glacier) : trait fin, angles ronds de 75 px ; le principal est plein, à l'encre. Aucune couleur d'interface. */
+.button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .5rem 1.4rem; border: 1px solid color-mix(in srgb, var(--as-ink) 45%, transparent); border-radius: 75px; background: var(--as-surface); color: var(--as-ink); font-weight: 500; text-decoration: none; cursor: pointer; }
 .button:hover { border-color: var(--as-ink); }
-/* Le bouton principal est neutre : la sauge ne remplit jamais une commande, elle ne marque que de petits signaux. */
 .button-primary { background: var(--as-ink); border-color: var(--as-ink); color: var(--as-surface); }
 .button-quiet { background: transparent; border-color: transparent; text-decoration: underline; }
 .button:has(input:focus-visible) { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .button:disabled, .button:has(input:disabled) { opacity: .6; cursor: progress; }
-.notice { padding: .6rem .75rem; border-left: 4px solid var(--as-accent); border-radius: var(--as-radius); background: var(--as-accent-soft); font-size: .92rem; }
-.notice-warn { border-left-color: var(--as-warn); background: var(--as-surface-alt); }
+.notice { padding: .5rem .75rem .5rem .9rem; border-left: 2px solid var(--as-ink); background: var(--as-surface-alt); font-size: .92rem; }
+.notice-warn { border-left-color: var(--as-warn); }
 .hint { font-size: .82rem; color: var(--as-ink-muted); }
 
-/* Pages de texte : un en-tête sur le fond, puis une carte « papier » par sujet (le fond reste sombre la nuit, les cartes restent lisibles). */
-.page { max-width: 62rem; margin: 0 auto; padding: 4rem 1rem 5rem; display: grid; gap: 1.5rem; }
-.page-head { display: grid; gap: 1rem; padding-bottom: 1.5rem; }
-.page-head h1 { font-size: clamp(2.1rem, 7vw, 4.5rem); font-weight: 500; line-height: 1; letter-spacing: -.04em; }
-.page-head .lede { max-width: 40rem; color: var(--as-ink-muted); font-size: 1.05rem; }
-.page .paper { padding: 1.5rem; border-radius: 10px; }
-.page .paper > :first-child { margin-top: 0; }
-.page .paper > :last-child { margin-bottom: 0; }
-.page .paper h2 { margin: 0 0 .6rem; font-size: 1.35rem; font-weight: 500; letter-spacing: -.03em; }
-.page .paper * + h2 { margin-top: 1.6rem; }
-.page .paper p { margin-bottom: .8rem; }
-.page .paper ul { list-style: disc; padding-left: 1.25rem; }
-.page .paper li { margin-bottom: .35rem; }
-.page .paper .notice { margin-bottom: 0; }
-.page .paper table { width: 100%; min-width: 36rem; border-collapse: collapse; font-size: .9rem; }
-.page .paper th, .page .paper td { padding: .55rem .6rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--as-line); }
-.page .paper thead th { font-family: var(--as-font-data); font-size: .72rem; font-weight: 400; letter-spacing: .04em; text-transform: uppercase; color: var(--as-ink-muted); }
-.page .paper tbody th { font-weight: 600; }
-.page-more { display: flex; flex-wrap: wrap; gap: .5rem; }
+/* Pages de texte (Glacier) : titre géant, la nappe sous lui, sommaire collant à gauche, texte large à droite. */
+.page { padding-bottom: clamp(5rem, 10vw, 9.5rem); }
+.page-head { max-width: calc(1078px + 2 * var(--gutter)); margin: 0 auto; padding: clamp(2.5rem, 7vw, 5.5rem) var(--gutter) clamp(1.75rem, 3vw, 2.5rem); display: grid; gap: 1.25rem; }
+.page-head h1 { max-width: 12ch; font-size: clamp(2.6rem, 11vw, 9.5rem); font-weight: 400; line-height: .8; letter-spacing: -.05em; padding-bottom: .06em; }
+.page-body { max-width: calc(1078px + 2 * var(--gutter)); margin: 0 auto; padding: clamp(3rem, 7vw, 6rem) var(--gutter) 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(2rem, 5vw, 4rem); }
+.page-summary { position: sticky; top: 1.75rem; align-self: start; }
+.page-summary ul { list-style: none; margin: 0; padding: 0; }
+.page-summary a { display: flex; align-items: center; min-height: 44px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--as-ink-muted); text-decoration: none; }
+.page-summary a:hover { color: var(--as-ink); }
+.page-text > * { max-width: 40rem; }
+.page-text > section + section { margin-top: clamp(3.5rem, 7vw, 5rem); }
+.page-text h2 { margin: 0 0 1.75rem; font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 300; line-height: 1.15; letter-spacing: -.03em; scroll-margin-top: 1.5rem; }
+.page-text * + h2 { margin-top: 2.75rem; }
+.page-text p, .page-text li { font-size: 1.125rem; line-height: 1.58; }
+.page-text p { margin-bottom: 1.4rem; }
+.page-text ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 1.4rem; }
+.page-text li { margin-bottom: .5rem; }
+/* La phrase d'ouverture, entre deux traits. Poids léger seulement en grand. */
+.page-text .lede { margin: 0 0 2.5rem; padding: 2.1rem 0; border-block: 1px solid var(--as-ink); font-size: clamp(1.85rem, 2.6vw, 2.2rem); font-weight: 300; line-height: 1.25; letter-spacing: -.02em; }
+.page-text .notice { margin-bottom: 2.5rem; }
+.page-text section:has(table) { max-width: none; }
+.page-text table { width: 100%; min-width: 36rem; border-collapse: collapse; font-size: .9rem; }
+.page-text th, .page-text td { padding: .7rem .6rem .7rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--as-line); }
+.page-text thead th { border-bottom-color: var(--as-ink); font-size: .75rem; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--as-ink-muted); }
+.page-text tbody th { font-weight: 500; }
+@media (max-width: 767px) {
+  .page-head h1 { line-height: .92; }
+  .page-body { grid-template-columns: minmax(0, 1fr); }
+  .page-summary { position: static; padding-bottom: 1rem; border-bottom: 1px solid var(--as-line); }
+}
+
+/* Nappe irisée « Glacier » : trois taches floues qui dérivent lentement, une fois par page, jamais derrière un texte. */
+.nappe { position: relative; height: clamp(7rem, 24vh, 16rem); overflow: hidden; background: rgb(var(--as-nappe-3)); isolation: isolate; }
+.nappe i { position: absolute; border-radius: 50%; filter: blur(48px); mix-blend-mode: screen; }
+.nappe i:nth-child(1) { width: 70%; height: 180%; left: -10%; top: -50%; background: radial-gradient(closest-side, rgb(var(--as-nappe-1)), transparent); }
+.nappe i:nth-child(2) { width: 60%; height: 170%; left: 30%; top: -20%; background: radial-gradient(closest-side, rgb(var(--as-nappe-2)), transparent); }
+.nappe i:nth-child(3) { width: 55%; height: 160%; left: 62%; top: -70%; background: radial-gradient(closest-side, rgb(var(--as-nappe-1) / .8), transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .nappe i:nth-child(1) { animation: nappe-1 18s var(--ease) infinite alternate; }
+  .nappe i:nth-child(2) { animation: nappe-2 22s var(--ease) infinite alternate; }
+  .nappe i:nth-child(3) { animation: nappe-3 26s var(--ease) infinite alternate; }
+}
+@keyframes nappe-1 { to { transform: translate(25%, 12%) scale(1.2) rotate(30deg); } }
+@keyframes nappe-2 { to { transform: translate(-30%, -8%) scale(.85) rotate(-40deg); } }
+@keyframes nappe-3 { to { transform: translate(-18%, 20%) scale(1.15); } }
+@media (forced-colors: active) { .nappe { display: none; } }
 
 .prose { max-width: 48rem; margin: 0 auto; padding: 2.5rem 1rem 3rem; }
 .prose h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); margin-bottom: 1rem; }
@@ -392,7 +422,9 @@
   /* Sous l'en-tête à deux lignes, la clé des pentes prend la place du rappel du fond (le choix reste visible au-dessus). */
   .overlay-status:has(.slopes-key) > .chip { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .site-header { flex-wrap: wrap; align-content: center; gap: 0 .25rem; }
-  .site-header nav a { min-width: 44px; justify-content: center; padding: 0 .35rem; font-size: .85rem; }
+  .site-header { padding: 0 .5rem; }
+  .site-header nav a { min-width: 44px; justify-content: center; padding: 0 .3rem; font-size: .6875rem; letter-spacing: .02em; }
+  .site-header nav a::after { left: .3rem; right: .3rem; }
   .nav-main { order: 1; flex-basis: 100%; }
   .nav-main ul { justify-content: space-between; }
   .nav-main li { flex: 1 0 auto; }

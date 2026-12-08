@@ -15,7 +15,7 @@ test.describe("fond noir", () => {
     await page.goto("/fr");
     expect(await background(page, "body")).toBe("rgb(0, 0, 0)");
     await expect(page.locator(".theme-toggle")).toBeHidden();
-    await page.getByRole("link", { name: "Carte", exact: true }).click();
+    await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Carte", exact: true }).click();
     await expect(page).toHaveURL(/\/fr\/carte$/);
     await expect(page.locator(".theme-toggle")).toBeVisible();
     expect(await background(page, "body")).not.toBe("rgb(0, 0, 0)");

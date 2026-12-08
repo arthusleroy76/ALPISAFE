@@ -1,6 +1,7 @@
 /**
- * Source unique des choix visuels. Direction A (identifiant `releve`) validée le 29/11/2026, rhabillée le 2/12/2026 en
- * « Crépuscule » (palette chaude choisie par la personne) ; palette détaillée encore à valider (voir `docs/design-system.md`). Changer `ACTIVE_DIRECTION` suffit à rhabiller le site et la carte.
+ * Source unique des choix visuels. Direction A (identifiant `releve`) validée le 29/11/2026, rhabillée plusieurs fois à la
+ * demande de la personne, en dernier « Glacier » (7-8/12/2026, voir `docs/design-system.md`). Changer `ACTIVE_DIRECTION`
+ * suffit à rhabiller le site et la carte.
  */
 export type MapColors = {
   land: string; wood: string; scrub: string; rock: string; glacier: string; glacierLine: string; water: string; waterLine: string;
@@ -29,6 +30,13 @@ export type Palette = {
 export const GRADES_LIGHT = ["#5f80aa", "#4c709d", "#3c608d", "#2f507b", "#234169", "#173257", "#0c2243"] as const;
 const GRADES_DARK = ["#5b7da8", "#6e91bd", "#83a5d0", "#98b9e0", "#aecbee", "#c6dcf8", "#e2eefe"] as const;
 
+/**
+ * Nappe irisée « Glacier » (choisie le 7/12/2026) : un fond décoratif, une fois par page, jamais derrière une donnée
+ * ni dans une commande. Trois teintes froides, loin de l'échelle d'avalanche. Canaux RVB séparés par des espaces,
+ * pour `rgb(var(--as-nappe-1) / .5)`.
+ */
+export const NAPPE = { glacier: "150 206 236", lilas: "196 182 242", profond: "72 96 178" } as const;
+
 export type DirectionId = "releve" | "membrane" | "cairn";
 
 export type Direction = {
@@ -46,18 +54,18 @@ export const ACTIVE_DIRECTION: DirectionId = "releve";
 
 const releve: Direction = {
   id: "releve",
-  name: "Brun et sauge",
-  summary: "Fond sombre chaud (#101010, #1d1a18), cartes claires « papier » posées dessus, sauge #a0ca92 pour les petits signaux (jamais un verdict), orange #ee6018 pour l'alerte ; libellés et chiffres en monospace. Suit la référence « Factory » de la personne (3/12/2026, ex-« Relevé », puis « Crépuscule »).",
+  name: "Glacier",
+  summary: "Fond blanc, encre noire (l'inverse en sombre), aucune couleur d'interface : l'accent est l'encre. Inter partout, angles vifs, pilules pour les commandes ; nappe irisée Glacier en décor, une fois par page. Refonte du 7-8/12/2026 d'après la référence de la personne (ex-« Relevé », « Crépuscule », « Brun et sauge »).",
   fonts: {
-    display: '"Archivo Variable", "Helvetica Neue", Arial, sans-serif',
-    text: '"Archivo Variable", "Helvetica Neue", Arial, sans-serif',
-    data: '"IBM Plex Mono", ui-monospace, Menlo, monospace',
+    display: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
+    text: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
+    data: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
   },
-  radius: "6px",
+  radius: "0px",
   headingTransform: "none",
   light: {
-    bg: "#e6e0d5", surface: "#f1ede6", surfaceAlt: "#e8e2d7", ink: "#1d1a18", inkMuted: "#4d4947", line: "#c9c1b3",
-    accent: "#3d6b3a", accentInk: "#f6f3ee", accentSoft: "#dde5d3",
+    bg: "#ffffff", surface: "#ffffff", surfaceAlt: "#f4f4f2", ink: "#000000", inkMuted: "#6d6d6d", line: "#d4d4d4",
+    accent: "#000000", accentInk: "#ffffff", accentSoft: "#efefef",
     info: "#1b4a86", warn: "#a63a00", danger: "#94161a",
     thread: "#c8102e",
     trace: "#86176f", traceCasing: "#ffffff",
@@ -69,8 +77,8 @@ const releve: Direction = {
     },
   },
   dark: {
-    bg: "#101010", surface: "#1d1a18", surfaceAlt: "#2a2523", ink: "#eeeeee", inkMuted: "#b8b3b0", line: "#3d3a39",
-    accent: "#a0ca92", accentInk: "#101010", accentSoft: "#2a3326",
+    bg: "#000000", surface: "#0a0a0a", surfaceAlt: "#161616", ink: "#ffffff", inkMuted: "#9a9a9a", line: "#333333",
+    accent: "#ffffff", accentInk: "#000000", accentSoft: "#1f1f1f",
     info: "#93bff2", warn: "#ee6018", danger: "#ff8f8a",
     thread: "#ff4d5a",
     trace: "#ff8fe6", traceCasing: "#12171a",
@@ -177,6 +185,7 @@ const paletteVars = (p: Palette) => paletteEntries(p).map(([key, value]) => `--a
 
 const fontEntries = (d: Direction): Array<[string, string]> => [
   ["font-display", d.fonts.display], ["font-text", d.fonts.text], ["font-data", d.fonts.data], ["radius", d.radius], ["heading-transform", d.headingTransform],
+  ["nappe-1", NAPPE.glacier], ["nappe-2", NAPPE.lilas], ["nappe-3", NAPPE.profond],
 ];
 
 /** Accueil « de nuit » : fond noir imposé, quel que soit le thème choisi ailleurs. */
@@ -188,11 +197,6 @@ export function nightPalette(id: DirectionId): Palette {
 /** Appliqué à tout le document tant qu'un élément porte `data-nuit` (l'en-tête, sur l'accueil seulement). */
 export function nightCss(id: DirectionId): string {
   return `:root:root:has([data-nuit]){${paletteVars(nightPalette(id))}color-scheme:dark}`;
-}
-
-/** Pages de texte (Sécurité, Sources, Marketplace, 404) : toujours le fond sombre, quel que soit le thème ; seules les cartes `.paper` sont claires. */
-export function pageCss(id: DirectionId): string {
-  return `:root:root:has(.page){${paletteVars(getDirection(id).dark)}color-scheme:dark}`;
 }
 
 /** Les mêmes variables sous forme de style en ligne, pour afficher une direction précise (page de comparaison). */
@@ -207,8 +211,6 @@ export function themeCss(id: DirectionId, scope = ":root"): string {
   const root = scope === ":root";
   return [
     `${scope}{${shared}${paletteVars(d.light)}color-scheme:light}`,
-    // « Papier » : une carte claire posée sur le fond sombre, avec la palette du jour (voir `docs/design-system.md`).
-    `.paper{${paletteVars(d.light)}color-scheme:light;background:var(--as-surface);color:var(--as-ink)}`,
     `@media (prefers-color-scheme: dark){:root:not([data-theme="light"])${root ? "" : ` ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}}`,
     `:root[data-theme="dark"]${root ? "" : ` ${scope}`}{${paletteVars(d.dark)}color-scheme:dark}`,
   ].join("\n");

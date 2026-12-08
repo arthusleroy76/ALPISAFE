@@ -88,23 +88,3 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
   });
 }
-
-for (const colorScheme of ["light", "dark"] as const) {
-  test.describe(`pages de texte, thème ${colorScheme === "light" ? "clair" : "sombre"}`, () => {
-    test.use({ colorScheme });
-    test("fond sombre et cartes claires, quel que soit le thème, et la sauge ne remplit aucun bouton", async ({ page }) => {
-      for (const path of ["/fr/sources", "/fr/securite", "/fr/marketplace"]) {
-        await page.goto(path);
-        const luminance = (rgb: string) => {
-          const [r, g, b] = (rgb.match(/\d+/g) ?? ["0", "0", "0"]).map(Number);
-          return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-        };
-        const body = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-        const card = await page.locator(".paper").first().evaluate((el) => getComputedStyle(el).backgroundColor);
-        expect(luminance(body), `${path} fond`).toBeLessThan(0.15);
-        expect(luminance(card), `${path} carte`).toBeGreaterThan(0.8);
-        await expect(page.locator(".page .button-primary")).toHaveCount(0);
-      }
-    });
-  });
-}

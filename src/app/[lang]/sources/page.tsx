@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
+import { TextPage } from "@/components/TextPage";
 import { SCALES } from "@/domain/outing/scales";
 import { webcamsConfigured } from "@/lib/webcams-server";
 import { bulletinAvailable, providers } from "@/providers";
@@ -32,13 +33,19 @@ export default function SourcesPage() {
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Sources", path: "/fr/sources" }])} />
-      <article className="page">
-        <header className="page-head">
-          <p className="eyebrow">Sources</p>
-          <h1>Sources et données</h1>
-          <p className="lede">Chaque information affichée doit avoir une origine. Voici celles qui alimentent la carte, vérifiées du 29 novembre au 1er décembre 2026.</p>
-        </header>
-        <section className="paper" aria-label="Tableau des sources">
+      <TextPage
+        eyebrow="Sources"
+        title="Sources et données"
+        lede="Chaque information affichée doit avoir une origine. Voici celles qui alimentent la carte, vérifiées du 29 novembre au 1er décembre 2026."
+        summary={[
+          { id: "tableau", label: "Les sources" },
+          { id: "cotation", label: "Échelles de cotation" },
+          { id: "part", label: "Ce qui part, et quand" },
+          { id: "garanties", label: "Ce qu’elles ne garantissent pas" },
+          { id: "branche", label: "Pas encore branché" },
+        ]}
+      >
+        <section id="tableau" aria-label="Tableau des sources">
         <div className="table-scroll">
           <table>
             <thead><tr><th scope="col">Source</th><th scope="col">Ce qu’elle affiche</th><th scope="col">Producteur</th><th scope="col">Licence</th></tr></thead>
@@ -53,7 +60,7 @@ export default function SourcesPage() {
           </table>
         </div>
         </section>
-        <section className="paper" aria-labelledby="cotation">
+        <section aria-labelledby="cotation">
         <h2 id="cotation">Échelles de cotation</h2>
         <p>Lues le 30 novembre 2026 dans le document de leur éditeur. AlpiSafe résume les degrés avec ses mots et renvoie au texte publié ; il ne cote aucun itinéraire lui-même.</p>
         <ul>
@@ -62,7 +69,7 @@ export default function SourcesPage() {
           ))}
         </ul>
         </section>
-        <section className="paper" aria-labelledby="part">
+        <section aria-labelledby="part">
         <h2 id="part">Ce qui part quand tu cherches un lieu</h2>
         <p>Rien ne part pendant que tu tapes. Au lancement de la recherche, le texte tapé est envoyé au seul service choisi, l’IGN ou Photon, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas tes recherches.</p>
         <h2>Ce qui part quand tu demandes la météo</h2>
@@ -86,7 +93,7 @@ export default function SourcesPage() {
           </>
         )}
         </section>
-        <section className="paper" aria-labelledby="garanties">
+        <section aria-labelledby="garanties">
         <h2 id="garanties">Ce que ces données ne garantissent pas</h2>
         <ul>
           <li>Un sentier dessiné n’est pas forcément praticable, ouvert ou entretenu.</li>
@@ -97,11 +104,11 @@ export default function SourcesPage() {
           <li>Les glaciers affichés peuvent dater de plusieurs années et surestimer ou sous-estimer leur étendue actuelle.</li>
         </ul>
         </section>
-        <section className="paper" aria-labelledby="branche">
+        <section aria-labelledby="branche">
         <h2 id="branche">Pas encore branché</h2>
         <p>Orientations des versants, pentes hors de France, mesures de stations, cartes météo animées, radar, {bulletinAvailable ? "bulletins d’avalanche hors de Suisse" : "bulletins d’avalanche"}, neige, {webcamsConfigured ? "" : "webcams, "}périodes d’ouverture et tarifs des refuges, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
         </section>
-      </article>
+      </TextPage>
       <SiteFooter />
     </>
   );
