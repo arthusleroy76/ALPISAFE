@@ -1,5 +1,6 @@
 "use client";
 
+import { More } from "@/components/ui/More";
 import type { ReactNode } from "react";
 import { Segmented } from "@/components/ui/Segmented";
 import type { Massif } from "@/content/massifs";
@@ -69,7 +70,8 @@ export function PlacesPanel({ search, onPick, onMassif, onAll, refuges, routes, 
             </div>
             <button type="submit" className="button" disabled={search.state.step === "searching"}>Chercher</button>
           </div>
-          <p className="hint">{fr.search.sent[search.source]}</p>
+          <p className="hint">{fr.search.lead[search.source]}</p>
+          <More>{fr.search.sent[search.source]}</More>
           <Outcome search={search} onPick={onPick} />
           {search.marked && (
             <div className="notice">

@@ -35,6 +35,7 @@ const expectNoGreenLight = (page: Page) => expectNoGreenLightIn(section(page));
 
 test("rien ne part avant le bouton, puis une liste des deux sources, triée par distance", async ({ page, network }) => {
   await openPlaces(page);
+  await section(page).getByText("Ce qui part", { exact: true }).click();
   await expect(section(page).getByText("un rectangle autour du centre part chez camptocamp et OpenStreetMap", { exact: false })).toBeVisible();
   // Sans activité choisie pour la sortie, le filtre cherche toutes les activités.
   await expect(section(page).getByRole("combobox", { name: "Activité cherchée" })).toHaveValue("");
@@ -45,11 +46,11 @@ test("rien ne part avant le bouton, puis une liste des deux sources, triée par 
   await expect(row(page, LAUTARET)).toBeVisible();
   await expect(row(page, LAUTARET).locator(".pill")).toHaveText("camptocamp");
   await expect(row(page, LAUTARET)).toContainText("T3 · T (CAS)");
-  await expect(row(page, LAUTARET)).toContainText("dénivelé positif 1 450 m");
+  await expect(row(page, LAUTARET)).toContainText("D+ 1 450 m");
   await expect(row(page, SANS_TRACE)).toContainText("sans tracé");
   await expect(row(page, GR54).locator(".pill")).toHaveText("OpenStreetMap");
   await expect(row(page, GR54)).toContainText("non coté");
-  await expect(section(page).getByRole("status")).toContainText("triés par distance");
+  await expect(section(page).getByRole("status")).toContainText("du plus proche au plus loin : l’ordre ne dit rien de leur qualité");
   await expectNoGreenLight(page);
   await expectNoAxeViolation(page);
 
@@ -158,7 +159,7 @@ test("« Voir sur la carte » cadre l'itinéraire sans changer d'onglet ni de tr
   await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 2);
   await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
   await expect(sheet(page).getByRole("heading", { name: LAUTARET })).toBeVisible();
-  await expect(page.getByText("Importe ta trace pour la voir sur la carte")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tracer à la main" })).toBeVisible();
 });
 
 test("« Préparer cette sortie » ouvre l'onglet Trace avec l'itinéraire et ses altitudes du relief", async ({ page, network }) => {

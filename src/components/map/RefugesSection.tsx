@@ -1,5 +1,6 @@
 "use client";
 
+import { More } from "@/components/ui/More";
 import { useEffect, useRef } from "react";
 import type { TrackSegment } from "@/domain/gpx/types";
 import { HUTS_MAX, type KeptHut } from "@/domain/outing/huts";
@@ -78,7 +79,8 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
   return (
     <section aria-labelledby="refuges-title" className="stack">
       <h2 id="refuges-title">{fr.refuges.title}</h2>
-      <p className="hint">{fr.refuges.sent}</p>
+      <p className="hint">{fr.refuges.lead}</p>
+      <More>{fr.refuges.sent}</More>
       <div className="hut-actions">
         <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void refuges.find(areaAroundCenter(center))}>{fr.refuges.around}</button>
         {segments.length > 0 && <button type="button" className="button" disabled={search.step === "asking"} onClick={along}>{fr.refuges.along}</button>}

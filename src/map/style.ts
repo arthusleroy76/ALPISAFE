@@ -1,3 +1,4 @@
+import { ARROW_ID } from "./arrow";
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import type { Palette } from "@/design/tokens";
 import type { BasemapId } from "@/domain/map/basemap";
@@ -162,15 +163,21 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   const round = { "line-cap": "round", "line-join": "round" } as const;
   list.push(
     // Aperçu d'un itinéraire en ligne : pointillés gris, sous la variante. Un tracé à regarder, pas un chemin vérifié.
-    { id: "route-preview-casing", type: "line", source: "route-preview", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 4.5], [14, 7]]) } },
-    { id: "route-preview-line", type: "line", source: "route-preview", paint: { "line-color": palette.inkMuted, "line-width": width([[8, 2], [14, 3]]), "line-dasharray": [2, 2] } },
+    { id: "route-preview-casing", type: "line", source: "route-preview", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 6], [14, 8], [17, 11]]) } },
+    { id: "route-preview-line", type: "line", source: "route-preview", paint: { "line-color": palette.inkMuted, "line-width": width([[8, 3], [14, 4.5], [17, 6]]), "line-dasharray": [2, 2] } },
     // Variante : trait mixte à l'encre, sous la trace principale. Aucune couleur qui ressemblerait à une cotation.
     { id: "gpx-variant-casing", type: "line", source: "gpx-variant", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 4.5], [14, 7]]) } },
     { id: "gpx-variant-line", type: "line", source: "gpx-variant", paint: { "line-color": palette.ink, "line-width": width([[8, 2], [14, 3]]), "line-dasharray": [4, 2, 1, 2] } },
-    { id: "gpx-casing", type: "line", source: "gpx-track", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 5], [14, 8]]) } },
-    { id: "gpx-line", type: "line", source: "gpx-track", filter: isTrack, layout: round, paint: { "line-color": palette.trace, "line-width": width([[8, 2.5], [14, 4]]) } },
+    // Trace épaisse au zoom de rando, sur un liseré clair qui la détache du relief et des noms.
+    { id: "gpx-casing", type: "line", source: "gpx-track", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 6.5], [14, 9.5], [17, 13]]) } },
+    { id: "gpx-line", type: "line", source: "gpx-track", filter: isTrack, layout: round, paint: { "line-color": palette.trace, "line-width": width([[8, 3.5], [14, 5.5], [17, 8]]) } },
     // Pointillés : points planifiés reliés en ligne droite, pas un chemin vérifié.
-    { id: "gpx-route", type: "line", source: "gpx-track", filter: isRoute, paint: { "line-color": palette.trace, "line-width": width([[8, 2.5], [14, 4]]), "line-dasharray": [1.5, 1.5] } },
+    { id: "gpx-route", type: "line", source: "gpx-track", filter: isRoute, paint: { "line-color": palette.trace, "line-width": width([[8, 3.5], [14, 5.5], [17, 8]]), "line-dasharray": [1.5, 1.5] } },
+    // Sens de la marche : chevrons blancs dessinés par AlpiSafe (`map/arrow.ts`), tournés avec la ligne, du départ vers l'arrivée.
+    {
+      id: "gpx-arrow", type: "symbol", source: "gpx-track", minzoom: 11,
+      layout: { "symbol-placement": "line", "symbol-spacing": 80, "icon-image": ARROW_ID, "icon-size": width([[11, 0.75], [17, 1.15]]), "icon-rotation-alignment": "map", "icon-allow-overlap": true, "icon-ignore-placement": true },
+    },
     { id: "gpx-hit", type: "line", source: "gpx-track", layout: round, paint: { "line-color": palette.trace, "line-width": 28, "line-opacity": 0 } },
     { id: "gpx-mark", type: "circle", source: "gpx-marks", paint: { "circle-radius": ["match", ["get", "kind"], "waypoint", 6, 11], "circle-color": ["match", ["get", "kind"], "start", palette.traceCasing, palette.trace], "circle-stroke-color": ["match", ["get", "kind"], "start", palette.trace, palette.traceCasing], "circle-stroke-width": 3 } },
     { id: "gpx-mark-letter", type: "symbol", source: "gpx-marks", filter: ["!=", ["get", "kind"], "waypoint"], layout: { "text-field": ["get", "label"], "text-font": BOLD, "text-size": 12, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": ["match", ["get", "kind"], "start", palette.trace, palette.traceCasing] } },

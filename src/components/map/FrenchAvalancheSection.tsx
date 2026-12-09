@@ -1,5 +1,6 @@
 "use client";
 
+import { More } from "@/components/ui/More";
 import { BRA_WORDS, braState, MASSIFS, OFFICIAL_BRA, type Bra, type BraLevel } from "@/domain/avalanche/bra";
 import { fr } from "@/i18n/fr";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
@@ -57,6 +58,7 @@ export function FrenchAvalancheSection({ french }: { french: FrenchAvalanche }) 
     <section className="stack" aria-labelledby="avalanche-fr-title">
       <h2 id="avalanche-fr-title">{fr.avalancheFr.title}</h2>
       <p className="hint">{fr.avalancheFr.scope}</p>
+      <More>{fr.avalancheFr.sent}</More>
       <div className="field">
         <label>
           <span>Massif</span>

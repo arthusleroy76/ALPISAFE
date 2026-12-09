@@ -1,5 +1,6 @@
 "use client";
 
+import { More } from "@/components/ui/More";
 import { useEffect, useRef, useState } from "react";
 import type { ActivityId } from "@/domain/outing/rating";
 import { ROUTE_ACTIVITIES, type RouteActivity, type RouteDetails, type RouteSummary } from "@/domain/routes/c2c";
@@ -21,8 +22,11 @@ const pageOf = (route: RouteSummary) =>
 const activitiesOf = (route: RouteSummary) => route.activities.map((a) => t.activities[a] ?? a.replaceAll("_", " ")).join(", ");
 /** Chaque cotation avec son échelle, telle que la source l'écrit ; jamais de note déduite. */
 const gradesOf = (route: RouteSummary) => (route.grades.length ? route.grades.map((g) => t.grade(g.value, g.scale)).join(" ; ") : t.ungraded);
-const heightsOf = (route: RouteSummary) =>
-  [route.heightDiffUp !== null && t.heightDiff(formatElevation(route.heightDiffUp)), route.elevationMax !== null && t.elevationMax(formatElevation(route.elevationMax))]
+const heightsOf = (route: RouteSummary, short = false) =>
+  [
+    route.heightDiffUp !== null && (short ? t.heightDiffShort : t.heightDiff)(formatElevation(route.heightDiffUp)),
+    route.elevationMax !== null && (short ? t.elevationMaxShort : t.elevationMax)(formatElevation(route.elevationMax)),
+  ]
     .filter(Boolean)
     .join(" · ");
 
@@ -145,7 +149,8 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
   return (
     <section aria-labelledby="routes-title" className="stack">
       <h2 id="routes-title">{t.title}</h2>
-      <p className="hint">{t.sent(enabled.map((source) => t.sources[source]).join(" et "))}</p>
+      <p className="hint">{t.lead}</p>
+      <More>{t.sent(enabled.map((source) => t.sources[source]).join(" et "))}</More>
       <div className="field">
         <label>
           <span>{t.activity}</span>
@@ -185,15 +190,17 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
           {!open && search.answer.routes.length > 0 && (
             <ul className="places" aria-label={t.list}>
               {search.answer.routes.map((route) => {
-                const heights = heightsOf(route);
+                // Trois lignes au plus : le nom, d'où et quoi, puis cotation et chiffres. Les mots entiers sont dans la fiche.
+                const heights = heightsOf(route, true);
                 return (
                   <li key={`${route.source}-${route.id}`}>
-                    <button type="button" onClick={() => void routes.show(route)}>
+                    <button type="button" className="route-row" onClick={() => void routes.show(route)}>
                       <strong>{route.name}</strong>
-                      <span><Source route={route} /> {activitiesOf(route)} · {Number.isFinite(route.distanceM) ? t.distance(formatDistance(route.distanceM)) : t.noPosition}</span>
-                      <span>{gradesOf(route)}</span>
-                      {heights && <span>{heights}</span>}
-                      {!route.hasGeometry && <span>{t.noTrace}</span>}
+                      <span>
+                        <Source route={route} /> {activitiesOf(route)} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : t.noPosition}
+                        {!route.hasGeometry && <> <span className="pill">{t.noTrace}</span></>}
+                      </span>
+                      <span>{[gradesOf(route), heights].filter(Boolean).join(" · ")}</span>
                     </button>
                   </li>
                 );

@@ -1,5 +1,6 @@
 "use client";
 
+import { More } from "@/components/ui/More";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import type { ParsedGpx, RouteOrigin } from "@/domain/gpx/types";
@@ -86,7 +87,6 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
       {error && <p role="alert" className="notice notice-warn">{error}</p>}
       {!track && (
         <>
-          <p>Importe ta trace pour la voir sur la carte, en 2D comme en 3D, avec son profil.</p>
           <div className="dropzone">
             {picker("Importer une trace GPX", true)}
             <p className="hint">ou dépose le fichier sur la page</p>
@@ -95,6 +95,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
           <button type="button" className="button" onClick={onDraw}>Tracer à la main</button>
           <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>
           <p className="hint">{fr.privacy}</p>
+          <More label="Ce qui part, et ce qui reste">{fr.privacyMore}</More>
         </>
       )}
       {track && (

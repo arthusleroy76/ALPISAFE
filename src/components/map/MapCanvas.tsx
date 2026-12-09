@@ -1,5 +1,6 @@
 "use client";
 
+import { ARROW_ID, arrowImage } from "@/map/arrow";
 import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import mlcontour from "maplibre-contour";
@@ -156,6 +157,10 @@ export default function MapCanvas(props: Props) {
       loaded.current = true;
       onLoad(instance);
       onMoveEnd(instance);
+    });
+    // Le chevron du sens de la trace n'est pas dans le style : on le donne à la carte dès qu'elle le demande.
+    instance.on("styleimagemissing", (event) => {
+      if (event.id === ARROW_ID && !instance.hasImage(ARROW_ID)) instance.addImage(ARROW_ID, arrowImage(), { pixelRatio: 2 });
     });
     instance.on("moveend", () => onMoveEnd(instance));
     instance.on("error", (event) => {

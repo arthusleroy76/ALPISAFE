@@ -137,6 +137,33 @@ describe("buildStyle", () => {
     expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
   });
 
+  it("trace lisible : trait épais au zoom de rando, flèches de sens qui ne se retournent pas", () => {
+    const style = buildStyle(input({ segments }));
+    const at = (id: string, zoom: number) => {
+      const stops = ((layer(style, id).paint as Record<string, unknown>)["line-width"] as unknown[]).slice(3) as number[];
+      for (let i = 0; i + 2 < stops.length; i += 2) {
+        const [z0, w0, z1, w1] = stops.slice(i, i + 4);
+        if (zoom <= z1) return w0 + ((w1 - w0) * (Math.max(zoom, z0) - z0)) / (z1 - z0);
+      }
+      return stops[stops.length - 1];
+    };
+    expect(at("gpx-line", 14)).toBeGreaterThanOrEqual(5);
+    expect(at("gpx-casing", 14) - at("gpx-line", 14)).toBeGreaterThanOrEqual(3);
+    expect(at("route-preview-line", 14)).toBeGreaterThanOrEqual(4);
+    const ids = style.layers.map((l) => l.id);
+    expect(ids.indexOf("gpx-arrow")).toBeGreaterThan(ids.indexOf("gpx-line"));
+    expect(ids.indexOf("gpx-arrow")).toBeLessThan(ids.indexOf("gpx-mark"));
+    const arrow = layer(style, "gpx-arrow");
+    expect(arrow.type).toBe("symbol");
+    const layout = arrow.layout as Record<string, unknown>;
+    expect(layout["symbol-placement"]).toBe("line");
+    // Une image dessinée par AlpiSafe, centrée sur la ligne et tournée avec elle (un caractère se décale et se retourne).
+    expect(layout["icon-image"]).toBe("trace-arrow");
+    expect(layout["icon-rotation-alignment"]).toBe("map");
+    expect(layout["text-field"]).toBeUndefined();
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+  });
+
   it("sans aperçu, la source de l'aperçu est vide", () => {
     const data = (buildStyle(input({ segments })).sources["route-preview"] as { data: GeoJSON.FeatureCollection }).data;
     expect(data).toEqual({ type: "FeatureCollection", features: [] });

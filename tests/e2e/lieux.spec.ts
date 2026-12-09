@@ -6,6 +6,7 @@ const sent = (network: Network, host: string, path = "") => network.requests.fil
 test("chercher un lieu : rien ne part pendant la frappe, puis un seul envoi au service choisi", async ({ page, network }) => {
   await openMap(page);
   await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("search").getByText("Ce qui part", { exact: true }).click();
   await expect(page.getByText("le texte tapé est envoyé à l’IGN", { exact: false })).toBeVisible();
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.pressSequentially("col fictif", { delay: 30 });
@@ -47,6 +48,8 @@ test("hors de France, OpenStreetMap prend la recherche, et c’est annoncé", as
   await choose(page, WHERE, "Alpes (OpenStreetMap)");
   // Les résultats d'un service ne restent pas sous le nom de l'autre.
   await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeHidden();
+  await expect(page.getByText("Tout l’arc alpin, données OpenStreetMap plus ou moins complètes.", { exact: true })).toBeVisible();
+  await page.getByRole("search").getByText("Ce qui part", { exact: true }).click();
   await expect(page.getByText("envoyé à Photon", { exact: false })).toBeVisible();
   expect(sent(network, "photon.komoot.io")).toEqual([]);
   await field.fill("cabane fictive");

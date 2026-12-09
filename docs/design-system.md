@@ -59,6 +59,6 @@ Palette détaillée, icônes, logo (l'icône actuelle est provisoire), photos ou
 
 ## Règles
 - Tokens dans `src/design/tokens.ts` ; contrastes vérifiés par `tests/unit/tokens.test.ts` (texte ≥ 7:1, trace ≥ 3:1 sur la carte).
-- Vert, jaune, orange et rouge ne colorent jamais une trace (échelle avalanche). Pointillés : route planifiée ; trait plein : trace enregistrée.
+- Vert, jaune, orange et rouge ne colorent jamais une trace (échelle avalanche). Pointillés : route planifiée ; trait plein : trace enregistrée. Chevrons blancs posés sur la trace : sens de la marche, du départ vers l’arrivée (9/12).
 - Carte des pentes : ses couleurs (jaune, orange, rouge, mauve) sont celles des images de l'IGN, pas les nôtres. Elles ne s'affichent que sur demande, toujours avec les degrés écrits, sur la carte et dans la légende, et la mention « une pente, pas un danger d'avalanche ».
 - Cibles tactiles ≥ 44 px, clavier pour chaque action, « réduire les animations » respecté, aucun détournement du défilement.

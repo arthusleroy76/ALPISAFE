@@ -12,6 +12,7 @@ async function openWeather(page: Page) {
 
 test("rien ne part avant le choix du massif ; le bulletin est daté, nuancé, lié et sourcé", async ({ page, network }) => {
   await openWeather(page);
+  await section(page).getByText("Ce qui part", { exact: true }).click();
   await expect(section(page).getByText("seul le numéro du massif part", { exact: false })).toBeVisible();
   await expect(show(page)).toBeDisabled();
   await page.waitForTimeout(400);

@@ -59,6 +59,13 @@
 .notice { padding: .5rem .75rem .5rem .9rem; border-left: 2px solid var(--as-ink); background: var(--as-surface-alt); font-size: .92rem; }
 .notice-warn { border-left-color: var(--as-warn); }
 .hint { font-size: .82rem; color: var(--as-ink-muted); }
+/* Explication repliée (« Ce qui part ») : un lien discret, cible de 44 px, sans cadre. */
+.more > summary { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; cursor: pointer; font-size: .82rem; color: var(--as-ink-muted); text-decoration: underline; text-underline-offset: .2em; list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: "+"; text-decoration: none; }
+.more[open] > summary::after { content: "−"; }
+.more > summary:hover { color: var(--as-ink); }
+.more > p { margin-top: 0; }
 
 /* Pages de texte (Glacier) : titre géant, la nappe sous lui, sommaire collant à gauche, texte large à droite. */
 .page { padding-bottom: clamp(5rem, 10vw, 9.5rem); }

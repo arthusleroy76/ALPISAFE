@@ -33,7 +33,8 @@ export const fr = {
   },
   avalancheFr: {
     title: "Bulletin d’avalanche de Météo-France",
-    scope: "France (Alpes, Pyrénées, Corse) et Andorre, bulletin officiel par massif, publié de début novembre à fin mai. Tu choisis le massif : seul le numéro du massif part, par le serveur d’AlpiSafe.",
+    scope: "Bulletin officiel par massif, de novembre à fin mai.",
+    sent: "France (Alpes, Pyrénées, Corse) et Andorre. Tu choisis le massif : seul le numéro du massif part, par le serveur d’AlpiSafe.",
     asking: "Demande du bulletin…",
     failed: "Bulletin indisponible : le service ne répond pas, ou sa réponse est illisible. Lis-le directement sur meteofrance.com.",
     none: "Météo-France n’a pas de bulletin pour ce massif en ce moment. Cela ne dit rien du danger : vérifie sur meteofrance.com.",
@@ -68,7 +69,8 @@ export const fr = {
   terrainDown: "Le relief ne se charge pas : la carte reste en 2D. Ta trace et son profil sont conservés.",
   noWebgl: "Ce navigateur ne peut pas dessiner la carte (WebGL 2 indisponible). Tu peux quand même importer ta trace et lire son profil.",
   mapDataSlow: "Une partie des données de la carte ne répond pas. Vérifie ta connexion.",
-  privacy: "Ton fichier reste sur ton appareil : AlpiSafe ne l'envoie nulle part. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
+  privacy: "Ton fichier reste sur ton appareil.",
+  privacyMore: "AlpiSafe ne l'envoie nulle part. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
   imported: "Ta trace est sur la carte. Regarde le profil et repère les endroits où tu veux vérifier les conditions.",
   demoNotice: "Trace fictive de démonstration : une boucle géométrique qui ne suit aucun chemin. Ne l'utilise pas pour une sortie.",
   outing: {
@@ -183,7 +185,8 @@ export const fr = {
   },
   refuges: {
     title: "Refuges et cabanes",
-    sent: "Refuges gardés, gîtes d’étape, cabanes et abris de refuges.info, un service collaboratif surtout fourni dans les Alpes françaises. Quand tu lances la recherche, un rectangle autour de la zone part chez refuges.info, jamais ta trace ; ouvrir une fiche lui envoie son numéro.",
+    lead: "Refuges, gîtes, cabanes et abris de refuges.info, surtout dans les Alpes françaises.",
+    sent: "refuges.info est un service collaboratif. Quand tu lances la recherche, un rectangle autour de la zone part chez refuges.info, jamais ta trace ; ouvrir une fiche lui envoie son numéro.",
     around: "Autour du centre de la carte",
     along: "Le long de ma trace",
     asking: "Demande à refuges.info…",
@@ -228,8 +231,9 @@ export const fr = {
   },
   routes: {
     title: "Itinéraires en ligne",
+    lead: "Écrits par des contributeurs, non vérifiés par AlpiSafe.",
     sent: (sources: string) =>
-      `Itinéraires écrits par des contributeurs, sans vérification par AlpiSafe. Quand tu lances la recherche, un rectangle autour du centre part chez ${sources}, jamais ta trace ; ouvrir une fiche leur envoie son numéro. camptocamp passe par le serveur d’AlpiSafe.`,
+      `Quand tu lances la recherche, un rectangle autour du centre part chez ${sources}, jamais ta trace ; ouvrir une fiche leur envoie son numéro. camptocamp passe par le serveur d’AlpiSafe.`,
     sources: { c2c: "camptocamp", osm: "OpenStreetMap" },
     activity: "Activité cherchée",
     all: "Toutes",
@@ -240,7 +244,7 @@ export const fr = {
     found: (count: number, center: { lat: number; lng: number }) => {
       const where = `dans un rectangle de 10 km autour du centre ${[center.lat, center.lng].map((v) => v.toFixed(4).replace(".", ",")).join(", ")}`;
       return count
-        ? `${count} ${count > 1 ? "itinéraires" : "itinéraire"} ${where}, triés par distance seulement : l’ordre ne dit rien de leur qualité.`
+        ? `${count} ${count > 1 ? "itinéraires" : "itinéraire"} dans un carré de 10 km autour du centre, du plus proche au plus loin : l’ordre ne dit rien de leur qualité.`
         : `Aucun itinéraire renvoyé ${where}. Ça ne prouve pas qu’il n’y en a pas.`;
     },
     missing: { c2c: "camptocamp n’a pas répondu, ou sa réponse est illisible : ses itinéraires manquent à la liste.", osm: "OpenStreetMap n’a pas répondu, ou sa réponse est illisible : ses sentiers manquent à la liste." },
@@ -252,6 +256,10 @@ export const fr = {
     grade: (value: string, scale: string) => `${value} · ${scale}`,
     heightDiff: (value: string) => `dénivelé positif ${value}`,
     elevationMax: (value: string) => `altitude la plus haute ${value}`,
+    /** Formes courtes de la liste ; la fiche garde les mots entiers. */
+    heightDiffShort: (value: string) => `D+ ${value}`,
+    elevationMaxShort: (value: string) => `point haut ${value}`,
+    distanceShort: (value: string) => `à ${value}`,
     noTrace: "sans tracé",
     /** Activités de camptocamp, dans ses mots. */
     activities: {
@@ -307,9 +315,13 @@ export const fr = {
   search: {
     sources: { ign: "France (IGN)", osm: "Alpes (OpenStreetMap)" } satisfies Record<SearchSource, string>,
     /** Ce qui est couvert et ce qui part, dit avant l'envoi. */
+    lead: {
+      ign: "Départements alpins français seulement.",
+      osm: "Tout l’arc alpin, données OpenStreetMap plus ou moins complètes.",
+    } satisfies Record<SearchSource, string>,
     sent: {
-      ign: "Départements alpins français seulement. Quand tu lances la recherche, le texte tapé est envoyé à l’IGN. Rien ne part pendant que tu tapes.",
-      osm: "Tout l’arc alpin, avec les données OpenStreetMap, plus ou moins complètes selon les secteurs. Quand tu lances la recherche, le texte tapé est envoyé à Photon, un service public de komoot. Rien ne part pendant que tu tapes.",
+      ign: "Quand tu lances la recherche, le texte tapé est envoyé à l’IGN. Rien ne part pendant que tu tapes.",
+      osm: "Quand tu lances la recherche, le texte tapé est envoyé à Photon, un service public de komoot. Rien ne part pendant que tu tapes.",
     } satisfies Record<SearchSource, string>,
     credit: {
       ign: "Résultats : © IGN, Géoplateforme.",
