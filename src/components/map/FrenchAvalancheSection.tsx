@@ -16,7 +16,7 @@ const levelLine = ({ level, where, evolution }: BraLevel) =>
   [`Risque ${level} sur 5 : ${BRA_WORDS[level]}`, where, evolution !== null && `évoluant vers ${evolution} (${BRA_WORDS[evolution]})`].filter(Boolean).join(", ");
 
 function Lines({ text }: { text: string }) {
-  return <>{text.split("\n").map((line, i) => <p key={i}>{line}</p>)}</>;
+  return <>{text.split("\n").filter((line) => line.trim()).map((line, i) => <p key={i}>{line}</p>)}</>;
 }
 
 function Valid({ bulletin }: { bulletin: Bra }) {

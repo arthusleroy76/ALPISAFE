@@ -38,6 +38,12 @@ describe("bulletin de Météo-France (BRA)", () => {
       trend: { level: 2, word: "risque limité", text: "Tendance à la baisse.", day: parisTime("2026-12-11T00:00:00") },
     });
   });
+  it("lit les textes publiés en CDATA, comme dans l'exemple de la documentation de Météo-France", () => {
+    const read = parseBra(bra().replace("<RisqueJ2>risque limité</RisqueJ2>", "<RisqueJ2><![CDATA[Indice de risque limité]]></RisqueJ2>")
+      .replace(/<RESUME>[\s\S]*?<\/RESUME>/, "<RESUME><![CDATA[Départs spontanés : coulées.\n\nDéclenchements skieurs : plaques. ]]></RESUME>"));
+    expect(read?.trend?.word).toBe("Indice de risque limité");
+    expect(read?.text).toBe("Départs spontanés : coulées.\n\nDéclenchements skieurs : plaques.");
+  });
   it("garde un seul niveau quand le bulletin ne distingue rien", () => {
     const read = parseBra(bra({ risk: `RISQUE1="1" EVOLURISQUE1="" LOC1="" ALTITUDE="" RISQUE2="" EVOLURISQUE2="" LOC2="" RISQUEMAXI="1"` }));
     expect(read?.levels).toEqual([{ level: 1, where: null, evolution: null }]);
