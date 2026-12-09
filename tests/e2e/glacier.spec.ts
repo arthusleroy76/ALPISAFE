@@ -350,3 +350,69 @@ test.describe("panneaux Glacier", () => {
       .toEqual({ radius: "75px", bg: "rgb(0, 0, 0)", color: "rgb(255, 255, 255)" });
   });
 });
+
+/** Lot 5 : le mouvement fin. Une seule courbe, des cases en pilule qui s'étirent, des pilules dont l'interlettrage s'ouvre ; tout s'arrête avec « réduire les animations ». */
+test.describe("mouvement Glacier", () => {
+  const GLACIER_EASE = "cubic-bezier(0.19, 1, 0.22, 1)";
+  const box = (page: Page) =>
+    page.getByRole("group", { name: "Couches de Topo Alpes" }).getByRole("checkbox").first();
+  const openLayers = async (page: Page) => {
+    await openMap(page);
+    await page.getByRole("tab", { name: "Explorer" }).click();
+  };
+  const shape = (page: Page) =>
+    box(page).evaluate((el) => {
+      const css = getComputedStyle(el);
+      return { appearance: css.appearance, radius: css.borderTopLeftRadius, width: el.getBoundingClientRect().width, bg: css.backgroundColor, ease: css.transitionTimingFunction, duration: css.transitionDuration };
+    });
+
+  test("les cases à cocher sont des pilules qui s'étirent et se remplissent d'encre quand on les coche", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openLayers(page);
+    const before = await shape(page);
+    expect(before.appearance).toBe("none");
+    expect(before.radius).toBe("75px");
+    const wasChecked = await box(page).isChecked();
+    await box(page).click();
+    await expect(box(page)).toBeChecked({ checked: !wasChecked });
+    await expect.poll(async () => (await shape(page)).width).not.toBe(before.width);
+    const after = await shape(page);
+    const [off, on] = wasChecked ? [after, before] : [before, after];
+    expect(on.width).toBeGreaterThan(off.width * 1.5);
+    expect(on.bg).toBe("rgb(0, 0, 0)");
+    expect(off.bg).not.toBe("rgb(0, 0, 0)");
+  });
+
+  test("l'étirement des cases suit la courbe Glacier, et s'arrête avec « réduire les animations »", async ({ page }) => {
+    await openLayers(page);
+    const moving = await shape(page);
+    expect(moving.ease).toContain(GLACIER_EASE);
+    expect(parseFloat(moving.duration)).toBeGreaterThanOrEqual(0.8);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(parseFloat((await shape(page)).duration)).toBeLessThan(0.01);
+  });
+
+  test("les pilules ouvrent leur interlettrage au survol, sur la courbe Glacier, sans saut ni rebond", async ({ page }) => {
+    await page.goto("/fr/carte");
+    const button = page.locator(".button").first();
+    const css = () => button.evaluate((el) => { const s = getComputedStyle(el); return { spacing: parseFloat(s.letterSpacing) || 0, ease: s.transitionTimingFunction, translate: s.translate, scale: s.scale }; });
+    const rest = await css();
+    expect(rest.ease).toContain(GLACIER_EASE);
+    await button.hover();
+    await expect.poll(async () => (await css()).spacing).toBeGreaterThan(rest.spacing);
+    const hovered = await css();
+    expect([hovered.translate, hovered.scale]).toEqual(["none", "none"]);
+  });
+
+  test("plus de ressort ni de rebond : aucune courbe des feuilles de style ne déborde de sa cible", async ({ page }) => {
+    await page.goto("/fr/carte");
+    const curves = await page.evaluate(() => {
+      const texts: string[] = [];
+      const walk = (rules: CSSRuleList) => { for (const rule of [...rules]) { if ("cssRules" in rule && (rule as CSSGroupingRule).cssRules) walk((rule as CSSGroupingRule).cssRules); texts.push(rule.cssText); } };
+      for (const sheet of [...document.styleSheets]) { try { walk(sheet.cssRules); } catch { /* feuille d'une autre origine */ } }
+      return [...new Set(texts.join(" ").match(/cubic-bezier\([^)]*\)/g) ?? [])];
+    });
+    const overshoot = curves.filter((c) => c.slice(13, -1).split(",").map(Number).some((v, i) => i % 2 === 1 && (v > 1 || v < 0)));
+    expect(overshoot).toEqual([]);
+  });
+});

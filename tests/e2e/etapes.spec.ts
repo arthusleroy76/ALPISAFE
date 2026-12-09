@@ -160,7 +160,7 @@ test.describe("mouvement", () => {
 
   test.describe("avec les animations permises", () => {
     test.use({ reducedMotion: "no-preference" });
-    test("les blocs d'une étape montent, les choix font un petit ressort", async ({ page }) => {
+    test("les blocs d'une étape montent, les choix se remplissent sur la courbe Glacier, sans ressort", async ({ page }) => {
       await openOuting(page);
       expect(await animationOf(page, ".outing > section")).toBe("rise");
       await goToStep(page, "Équipe");
@@ -169,7 +169,9 @@ test.describe("mouvement", () => {
       const group = page.getByRole("group", { name: "Contrôle du DVA effectué : Sam Fictif" });
       await group.getByLabel("Déclaré").check();
       await expect(group.locator("label[data-on='true']")).toHaveCount(1);
-      expect(await animationOf(page, ".party-choices label[data-on='true']")).toBe("pop");
+      const choice = await page.locator(".party-choices label[data-on='true']").first().evaluate((el) => { const css = getComputedStyle(el); return { animation: css.animationName, ease: css.transitionTimingFunction }; });
+      expect(choice.animation).toBe("none");
+      expect(choice.ease).toContain("cubic-bezier(0.19, 1, 0.22, 1)");
     });
   });
 
