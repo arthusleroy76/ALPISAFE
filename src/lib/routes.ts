@@ -33,7 +33,9 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
     const kept = known.get(url);
     if (kept !== undefined) return { status: "ok", value: kept as T };
     try {
-      const response = await fetcher(url, { credentials: "omit", signal: AbortSignal.timeout(timeoutMs ?? limitMs) });
+      // Le relais est sur le même site : ses cookies seulement (la protection d'accès de Vercel en dépend). Overpass : aucun.
+      const credentials: RequestCredentials = url.startsWith("/") ? "same-origin" : "omit";
+      const response = await fetcher(url, { credentials, signal: AbortSignal.timeout(timeoutMs ?? limitMs) });
       const answer = await read(response);
       if (answer.status === "ok") known.set(url, answer.value);
       else console.warn(`Réponse de ${label} inutilisable`, answer.status, response.status);

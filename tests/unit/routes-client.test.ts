@@ -22,8 +22,8 @@ const network = (c2c: () => Response | Promise<Response>, osm: () => Response | 
   };
   return { calls, fetcher };
 };
-const c2cCalls = (calls: Array<{ url: string }>) => calls.filter((call) => call.url.startsWith("/api/"));
-const osmCalls = (calls: Array<{ url: string }>) => calls.filter((call) => call.url.startsWith("https://overpass"));
+const c2cCalls = <T extends { url: string }>(calls: T[]) => calls.filter((call) => call.url.startsWith("/api/"));
+const osmCalls = <T extends { url: string }>(calls: T[]) => calls.filter((call) => call.url.startsWith("https://overpass"));
 
 describe("client des itinéraires en ligne", () => {
   it("n'appelle pas Overpass pour l'alpinisme", async () => {
@@ -55,7 +55,9 @@ describe("client des itinéraires en ligne", () => {
     expect(list.askedAt).toBe(42);
     expect(list.routes.some((route) => route.source === "osm")).toBe(true);
     expect(list.routes.some((route) => route.source === "c2c")).toBe(true);
-    for (const call of calls) expect(call.init).toMatchObject({ credentials: "omit" });
+    // Le relais est sur le même site : ses cookies seulement (la protection d'accès de Vercel en dépend). Overpass : aucun.
+    for (const call of c2cCalls(calls)) expect(call.init).toMatchObject({ credentials: "same-origin" });
+    for (const call of osmCalls(calls)) expect(call.init).toMatchObject({ credentials: "omit" });
   });
 
   it("arrondit la zone vers l'extérieur au millième de degré, pour les deux sources", async () => {
