@@ -1,7 +1,7 @@
 import { GRADES_LIGHT } from "@/design/tokens";
 import { fr } from "@/i18n/fr";
 import type { ParsedGpx, RouteOrigin } from "../gpx/types";
-import { isOld } from "../routes/routes";
+import { isOld, sourceDay } from "../routes/routes";
 import { ROUTES_WARNING } from "../routes/warning";
 import { formatDistance, formatElevation } from "../track/format";
 import { computeStats } from "../track/stats";
@@ -80,7 +80,8 @@ const compareCell = ({ value, status, why, gauges: steps }: Cell) => {
 /** D'où vient un tracé d'itinéraire en ligne : l'avertissement, la date, la licence, les adresses en toutes lettres. */
 const provenance = (origin: RouteOrigin, thisYear: number) => {
   const t = fr.routes;
-  const day = (date: string) => describeDate(date, date)?.label ?? date;
+  // Comme dans l'application : « 6 novembre 2020 », sans jour de la semaine (ce n'est pas le jour de la sortie).
+  const day = (date: string) => sourceDay(date) ?? date;
   const modified = origin.modified ? t.modified[origin.source](day(origin.modified)) : t.noDate;
   return [
     p(ROUTES_WARNING, "warn"),

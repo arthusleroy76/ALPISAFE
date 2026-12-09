@@ -216,7 +216,10 @@ describe("fiche de préparation", () => {
     expect(text).toContain("Itinéraire © contributeurs de camptocamp.org, CC BY-SA");
     expect(text).toContain("https://www.camptocamp.org/routes/history/845733/fr");
     expect(text).toContain("https://www.camptocamp.org/routes/845733");
-    expect(text).toContain("Fiche modifiée le vendredi 6 novembre 2020 (ancienne)");
+    // Les dates de la source s'écrivent comme dans l'application : sans jour de la semaine.
+    expect(text).toContain("Fiche modifiée le 6 novembre 2020 (ancienne)");
+    expect(text).toMatch(/Copié dans AlpiSafe le\s*8 décembre 2026/);
+    expect(text).not.toContain("vendredi 6 novembre 2020");
     expect(text).toContain("T3 · T (CAS)");
     expect(text).toContain("Tracé discontinu : vérifie sur la carte");
     expect(text).not.toContain("seule la partie autour de la zone cherchée est chargée");

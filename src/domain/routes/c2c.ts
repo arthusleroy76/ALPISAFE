@@ -173,6 +173,11 @@ function incidentLinks(associations: unknown): Array<{ label: string; url: strin
 const hasGaps = (segments: Position[][]) =>
   segments.some((segment, index) => index > 0 && haversineM(segments[index - 1][segments[index - 1].length - 1], segment[0]) > GAP_M);
 
+/** Vrai quand camptocamp annonce une licence à une adresse que l'on connaît ; sinon AlpiSafe garde CC BY-SA 3.0, et le serveur le note. */
+export function c2cLicenceKnown(route: unknown): boolean {
+  return isLicenceUrl(text(object(object(route).license).url));
+}
+
 export function parseC2cRoute(route: unknown, history: unknown): (RouteDetails & { gaps: boolean }) | null {
   const document = object(route);
   const segments = readSegments(object(document.geometry).geom_detail);

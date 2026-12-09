@@ -151,6 +151,19 @@ describe("client des itinéraires en ligne", () => {
     expect(osmCalls(calls)).toHaveLength(2);
   });
 
+  it("une source qui ne répond pas dans le délai est manquante, l'autre reste", async () => {
+    const silent = (init?: RequestInit) =>
+      new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal!.reason)));
+    const calls: string[] = [];
+    const fetcher = async (url: string, init?: RequestInit) => {
+      calls.push(url);
+      return url.startsWith("/api/") ? silent(init) : overpassList();
+    };
+    const answer = await createRoutes({ provider, fetcher, timeoutMs: 20 }).list(center, "");
+    expect(answer.missing).toEqual(["c2c"]);
+    expect(answer.routes.length).toBeGreaterThan(0);
+    expect(answer.routes.every((route) => route.source === "osm")).toBe(true);
+  });
   describe("fiche", () => {
     const sheet = fixture("overpass-relation.json");
     it("camptocamp passe par le relais, par identifiant", async () => {

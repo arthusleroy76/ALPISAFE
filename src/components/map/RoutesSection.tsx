@@ -1,7 +1,7 @@
 "use client";
 
 import { More } from "@/components/ui/More";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { ActivityId } from "@/domain/outing/rating";
 import { ROUTE_ACTIVITIES, type RouteActivity, type RouteDetails, type RouteSummary } from "@/domain/routes/c2c";
 import { osmSearches } from "@/domain/routes/osm";
@@ -135,26 +135,31 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
   busy?: boolean;
 }) {
   const { search, open } = routes;
-  const [chosen, setChosen] = useState<RouteActivity | "">(activity);
-  const [followed, setFollowed] = useState(activity);
-  if (followed !== activity) {
-    setFollowed(activity);
-    setChosen(activity);
-  }
+  // Le filtre part de l'activité de la sortie ; un choix fait ici tient tant qu'elle ne change pas.
+  const chosen = routes.choice && routes.choice.from === activity ? routes.choice.value : activity;
   const enabled = (["c2c", "osm"] as const).filter((source) => providers.routes[source].enabled);
-  /** Même zone et même activité : la source qui a déjà répondu est reprise de la page, sans repartir. */
-  const retry = () => {
-    if (search.step === "found") void routes.find(search.area.center, search.activity);
+  const refreshing = search.step === "found" && !!search.refreshing;
+  /** Itinéraire dont on vient de fermer la fiche : le clavier y revient. */
+  const returnTo = useRef<string | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (open || !returnTo.current) return;
+    list.current?.querySelector<HTMLButtonElement>(`[data-route="${returnTo.current}"]`)?.focus();
+    returnTo.current = null;
+  }, [open]);
+  const back = () => {
+    if (open) returnTo.current = `${open.route.source}-${open.route.id}`;
+    routes.close();
   };
   return (
     <section aria-labelledby="routes-title" className="stack">
       <h2 id="routes-title">{t.title}</h2>
       <p className="hint">{t.lead}</p>
-      <More>{t.sent(enabled.map((source) => t.sources[source]).join(" et "))}</More>
+      <More>{t.sent(enabled.map((source) => t.sources[source]).join(" et "), enabled.includes("c2c"))}</More>
       <div className="field">
         <label>
           <span>{t.activity}</span>
-          <select value={chosen} onChange={(event) => setChosen(event.target.value as RouteActivity | "")}>
+          <select value={chosen} onChange={(event) => routes.choose({ value: event.target.value as RouteActivity | "", from: activity })}>
             <option value="">{t.all}</option>
             {ROUTE_ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
@@ -170,31 +175,31 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
           {search.answer.busy.map((source) => <p key={source} role="alert" className="notice">{t.busy[source]}</p>)}
           {search.answer.busy.length > 0 && (
             <div className="hut-actions">
-              <button type="button" className="button" onClick={retry}>{t.retry}</button>
+              <button type="button" className="button" disabled={refreshing} onClick={() => void routes.refresh()}>{t.retry}</button>
             </div>
           )}
         </>
       )}
       <p role="status" className="hint">
-        {search.step === "asking" && t.asking}
-        {search.step === "found" && !open && t.found(search.answer.routes.length, search.area.center)}
+        {(search.step === "asking" || refreshing) && t.asking}
+        {search.step === "found" && !open && !refreshing && t.found(search.answer.routes.length, search.area.center)}
       </p>
       {search.step === "found" && (
         <>
           {open && (
             <Sheet
-              open={open} thisYear={new Date(search.answer.askedAt).getUTCFullYear()} onBack={routes.close} onRetry={() => void routes.show(open.route)}
+              open={open} thisYear={new Date(search.answer.askedAt).getUTCFullYear()} onBack={back} onRetry={() => void routes.show(open.route)}
               hasTrack={hasTrack} busy={busy} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant}
             />
           )}
           {!open && search.answer.routes.length > 0 && (
-            <ul className="places" aria-label={t.list}>
+            <ul className="places" aria-label={t.list} ref={list}>
               {search.answer.routes.map((route) => {
                 // Trois lignes au plus : le nom, d'où et quoi, puis cotation et chiffres. Les mots entiers sont dans la fiche.
                 const heights = heightsOf(route, true);
                 return (
                   <li key={`${route.source}-${route.id}`}>
-                    <button type="button" className="route-row" onClick={() => void routes.show(route)}>
+                    <button type="button" className="route-row" data-route={`${route.source}-${route.id}`} onClick={() => void routes.show(route)}>
                       <strong>{route.name}</strong>
                       <span>
                         <Source route={route} /> {activitiesOf(route)} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : t.noPosition}

@@ -4,7 +4,7 @@
  * Une réponse est gardée une heure, et 30 demandes au plus partent par minute.
  */
 import {
-  c2cHistoryUrl, c2cListUrl, historyLang, c2cRouteUrl, parseC2cList, parseC2cRoute, type RouteDetails, type RouteSummary,
+  c2cHistoryUrl, c2cLicenceKnown, c2cListUrl, historyLang, c2cRouteUrl, parseC2cList, parseC2cRoute, type RouteDetails, type RouteSummary,
 } from "@/domain/routes/c2c";
 import type { Bbox } from "@/domain/routes/geo";
 import type { RouteActivity } from "@/domain/routes/c2c";
@@ -73,6 +73,8 @@ export function createC2cSource({ url, userAgent, fetcher = fetch, now = Date.no
           // Sans historique, la fiche reste lisible : elle dit alors « Date de modification inconnue ».
           const history = await get(c2cHistoryUrl(url, id, historyLang(document))).catch(() => null);
           const route = parseC2cRoute(document, history);
+          // Jamais en silence : une adresse de licence inconnue veut dire que l'API a changé, et qu'il faut relire ses conditions.
+          if (route && !c2cLicenceKnown(document)) console.warn(`camptocamp : licence inattendue pour l'itinéraire ${id}, AlpiSafe garde CC BY-SA 3.0`);
           if (route) return { status: "ok", route };
           console.warn("Itinéraire camptocamp illisible");
         } catch (error) {

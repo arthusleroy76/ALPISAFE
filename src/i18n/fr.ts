@@ -232,8 +232,8 @@ export const fr = {
   routes: {
     title: "Itinéraires en ligne",
     lead: "Écrits par des contributeurs, non vérifiés par AlpiSafe.",
-    sent: (sources: string) =>
-      `Quand tu lances la recherche, un rectangle autour du centre part chez ${sources}, jamais ta trace ; ouvrir une fiche leur envoie son numéro. camptocamp passe par le serveur d’AlpiSafe.`,
+    sent: (sources: string, viaServer: boolean) =>
+      `Quand tu lances la recherche, un rectangle autour du centre part chez ${sources}, jamais ta trace ; ouvrir une fiche leur envoie son numéro.${viaServer ? " camptocamp passe par le serveur d’AlpiSafe." : ""}`,
     sources: { c2c: "camptocamp", osm: "OpenStreetMap" },
     activity: "Activité cherchée",
     all: "Toutes",

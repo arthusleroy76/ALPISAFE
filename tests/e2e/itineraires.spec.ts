@@ -84,7 +84,8 @@ test("la fiche camptocamp : avertissement, date ancienne, cotations, liens et at
   await expectNoAxeViolation(page);
 
   await card.getByRole("button", { name: "Revenir à la liste" }).click();
-  await expect(row(page, LAUTARET)).toBeVisible();
+  // Le clavier reprend là où il était : sur l'itinéraire qu'on vient de fermer.
+  await expect(row(page, LAUTARET)).toBeFocused();
 });
 
 test("un itinéraire sans tracé n'offre que ses liens", async ({ page }) => {
@@ -222,6 +223,8 @@ test("« En variante » garde la préparation ; « Remplacer ma trace » repart 
   await expect(page.getByRole("tab", { name: "Préparer" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
   const variant = page.getByRole("region", { name: "Variante" });
+  // Les cotations de la source sont rappelées pour la variante aussi, sans rien remplir.
+  await expect(variant.getByText("camptocamp indique : T3", { exact: false })).toBeVisible();
   await expect(variant.getByRole("group", { name: "Provenance du tracé" })).toContainText(ROUTES_WARNING);
   await expect(variant.getByRole("link", { name: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA" })).toBeVisible();
   await goToStep(page, "Équipe");
@@ -260,9 +263,14 @@ test("une source saturée ou en panne : la page le dit, et la liste partielle re
   await expect(row(page, LAUTARET)).toBeVisible();
   await expect(row(page, GR54)).toHaveCount(0);
   network.down.delete("osm-busy");
+  // Une fiche ouverte reste ouverte pendant qu'on redemande la source saturée.
+  await row(page, LAUTARET).click();
+  await expect(sheet(page).getByRole("heading", { name: LAUTARET })).toBeVisible();
   await section(page).getByRole("button", { name: "Réessayer" }).click();
-  await expect(row(page, GR54)).toBeVisible();
   await expect(section(page).getByRole("alert")).toHaveCount(0);
+  await expect(sheet(page).getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await sheet(page).getByRole("button", { name: "Revenir à la liste" }).click();
+  await expect(row(page, GR54)).toBeVisible();
 
   network.down.add("c2c");
   await page.reload();
@@ -384,4 +392,13 @@ test("le VTT se cherche chez camptocamp et dans les circuits VTT d'OpenStreetMap
   expect(relay?.searchParams.get("activity")).toBe("vtt");
   const overpass = asked(network).find((url) => url.hostname === "overpass-api.de");
   expect(overpass?.searchParams.get("data")).toContain("^(mtb)$");
+});
+
+test("l'activité choisie reste choisie quand on change d'onglet", async ({ page }) => {
+  await openPlaces(page);
+  const select = section(page).getByRole("combobox", { name: "Activité cherchée" });
+  await select.selectOption("alpinisme");
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await expect(section(page).getByRole("combobox", { name: "Activité cherchée" })).toHaveValue("alpinisme");
 });

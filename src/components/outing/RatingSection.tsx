@@ -6,6 +6,12 @@ import { fr } from "@/i18n/fr";
 import { GradeGauges } from "./GradeGauges";
 import { RatingFields } from "./RatingFields";
 
+/** Les cotations que la source indique : rappelées, jamais recopiées dans les champs. */
+export function GradesReminder({ origin }: { origin?: RouteOrigin }) {
+  if (origin?.source !== "c2c" || origin.grades.length === 0) return null;
+  return <p className="notice">{fr.routes.gradesReminder(origin.grades.map((g) => fr.routes.grade(g.value, g.scale)).join(" ; "))}</p>;
+}
+
 export function RatingSection({ rating, origin, onChange }: {
   rating: Rating;
   /** Provenance de la trace : les cotations de camptocamp sont rappelées, jamais recopiées dans les champs. */
@@ -27,9 +33,7 @@ export function RatingSection({ rating, origin, onChange }: {
       </div>
       {shown.warning && <p role="status" className="notice notice-warn">{shown.warning}</p>}
       {shown.old && <p className="notice notice-warn">{shown.old}</p>}
-      {origin?.source === "c2c" && origin.grades.length > 0 && (
-        <p className="notice">{fr.routes.gradesReminder(origin.grades.map((g) => fr.routes.grade(g.value, g.scale)).join(" ; "))}</p>
-      )}
+      <GradesReminder origin={origin} />
       <RatingFields of="main" rating={rating} view={shown} thisYear={thisYear} onChange={onChange} />
       <p className="hint">{fr.rating.age}</p>
       {scale && (

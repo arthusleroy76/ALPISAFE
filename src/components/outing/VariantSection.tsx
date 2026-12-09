@@ -8,6 +8,7 @@ import { fr } from "@/i18n/fr";
 import { RouteOriginNotice } from "@/components/map/GpxPanel";
 import { GradeGauges } from "./GradeGauges";
 import { RatingFields } from "./RatingFields";
+import { GradesReminder } from "./RatingSection";
 import type { LoadedVariant } from "./useOuting";
 
 function Compared({ value, status, why, gauges }: Cell) {
@@ -90,6 +91,7 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
             </ul>
             <p className="notice">{fr.compare.noRanking}</p>
           </div>
+          <GradesReminder origin={variant.gpx.origin} />
           <RatingFields of="variant" rating={side.rating} view={describeRating(side.rating, thisYear)} thisYear={thisYear} onChange={rate} />
           <button type="button" className="button" onClick={onSwap}>En faire le plan principal</button>
           <p className="hint">Les deux traces échangent leurs rôles. Chacune garde sa cotation, ses points de passage et son point de demi-tour ; la note du plan B reste.</p>

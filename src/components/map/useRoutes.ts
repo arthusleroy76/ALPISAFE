@@ -5,7 +5,10 @@ import type { NearRoute } from "@/domain/routes/routes";
 import { createRoutes, type RouteSheet, type RoutesList } from "@/lib/routes";
 
 type Area = ReturnType<typeof areaAround>;
-export type RouteSearch = { step: "idle" } | { step: "asking" } | { step: "found"; area: Area; activity: RouteActivity | ""; answer: RoutesList };
+/** `refreshing` : on redemande les sources qui ont manqué, la liste et la fiche ouverte restent à l'écran. */
+export type RouteSearch = { step: "idle" } | { step: "asking" } | { step: "found"; area: Area; activity: RouteActivity | ""; answer: RoutesList; refreshing?: boolean };
+/** Activité choisie dans le filtre, et l'activité de la sortie d'alors : si celle-ci change, le filtre la suit. */
+export type RouteChoice = { value: RouteActivity | ""; from: string };
 export type OpenRoute = { route: NearRoute } & ({ step: "asking" } | { step: "failed" } | { step: "busy" } | { step: "found"; answer: Extract<RouteSheet, { status: "ok" }> });
 
 /** Rien ne part sans un geste, et rien n'est gardé après la page. */
@@ -13,6 +16,8 @@ export function useRoutes() {
   const [client] = useState(() => createRoutes());
   const [search, setSearch] = useState<RouteSearch>({ step: "idle" });
   const [open, setOpen] = useState<OpenRoute | null>(null);
+  // Gardé ici et non dans la section : changer d'onglet ne remet pas le filtre à « Toutes ».
+  const [choice, choose] = useState<RouteChoice | null>(null);
   /** Seule la dernière demande a le droit de s'afficher. */
   const latest = useRef({ search: 0, sheet: 0 });
 
@@ -22,6 +27,16 @@ export function useRoutes() {
     setOpen(null);
     setSearch({ step: "asking" });
     const area = areaAround(center);
+    const answer = await client.list(area.center, activity);
+    if (request !== latest.current.search) return;
+    setSearch({ step: "found", area, activity, answer });
+  };
+  /** Même zone, même activité : seules les sources qui ont manqué repartent (les autres sont gardées), la fiche ouverte reste. */
+  const refresh = async () => {
+    if (search.step !== "found" || search.refreshing) return;
+    const request = (latest.current.search += 1);
+    const { area, activity } = search;
+    setSearch({ ...search, refreshing: true });
     const answer = await client.list(area.center, activity);
     if (request !== latest.current.search) return;
     setSearch({ step: "found", area, activity, answer });
@@ -39,7 +54,7 @@ export function useRoutes() {
     setOpen(null);
   };
 
-  return { search, open, find, show, close };
+  return { search, open, find, refresh, show, close, choice, choose };
 }
 
 export type Routes = ReturnType<typeof useRoutes>;

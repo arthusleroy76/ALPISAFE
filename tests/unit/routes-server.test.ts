@@ -72,6 +72,18 @@ describe("relais camptocamp", () => {
     expect((await source.list(area, "")).status).toBe("ok");
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+  it("dit au journal du serveur quand camptocamp annonce une licence inattendue, et garde la sienne", async () => {
+    const odd = JSON.stringify({ ...JSON.parse(fixture("c2c-itineraire")), license: { id: "X", url: "https://licence.exemple.test/x", attribution_url: "" } });
+    const fetcher = vi.fn(async (url: string) => json(url.includes("/history/") ? fixture("c2c-historique") : odd));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const answer = await createC2cSource({ url: base, fetcher, userAgent }).route(845733);
+    expect(answer.status === "ok" && answer.route.licence.url).toBe("https://creativecommons.org/licenses/by-sa/3.0/");
+    expect(warn.mock.calls.flat().join(" ")).toContain("licence");
+    warn.mockClear();
+    await createC2cSource({ url: base, fetcher: async (url: string) => json(url.includes("/history/") ? fixture("c2c-historique") : fixture("c2c-itineraire")), userAgent }).route(845733);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
   it("échoue sur une réponse illisible ou un réseau coupé", async () => {
     expect(await createC2cSource({ url: base, fetcher: async () => json("{}"), userAgent }).list(area, "")).toEqual({ status: "failed" });
     expect(await createC2cSource({ url: base, fetcher: async () => { throw new Error("réseau"); }, userAgent }).route(1)).toEqual({ status: "failed" });

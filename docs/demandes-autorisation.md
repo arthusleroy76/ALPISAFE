@@ -1,4 +1,4 @@
-# Demandes d'autorisation au CAS et à la FFRandonnée, lettre à camptocamp
+# Demandes d'autorisation et lettres aux sources (CAS, FFRandonnée, camptocamp, IGN, FFME, refuges.info, avalanche.report)
 
 Brouillons préparés le 1er/12/2026. **Rien n'est envoyé** : à relire, compléter (entre crochets) et envoyer toi-même. Une réponse écrite est nécessaire avant de reprendre quoi que ce soit.
 
@@ -88,3 +88,80 @@ Merci pour le travail des contributeurs et de l'association. Je reste disponible
 Bien à vous,
 
 [signature]
+
+---
+
+## 4. IGN : licence de la carte des pentes
+
+Brouillon préparé le 10/12/2026, **non envoyé**. À envoyer **avant l'ouverture publique**. Contexte : aucune fiche ni licence propre à la couche « Carte des pentes » (`GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN`) ; l'usage repose sur la clause des CGU de cartes.gouv.fr (Licence Ouverte par défaut). Adresse : formulaire de contact de cartes.gouv.fr ou de geoservices.ign.fr, à choisir toi-même.
+
+**À :** [contact Géoplateforme / cartes.gouv.fr]
+**Objet :** Licence applicable à la couche WMTS « Carte des pentes » (GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN)
+
+Bonjour,
+
+Je développe AlpiSafe, un prototype d'application web qui aide à préparer une sortie en montagne. Il affiche, sur demande et éteinte par défaut, la couche WMTS publique « Carte des pentes » de la Géoplateforme, avec la mention « © IGN » et un renvoi vers sa présentation. Il n'y a aujourd'hui ni publicité ni paiement ; des offres payantes sont envisagées plus tard.
+
+Je n'ai trouvé ni fiche au catalogue ni licence propre à cette couche. Les CGU indiquent qu'à défaut de licence renseignée, la Licence Ouverte / Etalab s'applique : pouvez-vous me confirmer que c'est bien le cas pour cette couche, y compris dans une application ouverte au public et éventuellement payante ? Pouvez-vous aussi m'indiquer la date de mise à jour de ces données, ou où la trouver, et la mention d'attribution que vous souhaitez ?
+
+Merci d'avance,
+
+[signature]
+
+---
+
+## 5. FFME : usage de ses échelles de cotation
+
+Brouillon préparé le 10/12/2026, **non envoyé**. À envoyer **avant l'ouverture publique**. Même question que le dernier paragraphe des lettres au CAS et à la FFRandonnée. Adresse générale à relever toi-même sur ffme.fr.
+
+**À :** [contact de la FFME]
+**Objet :** AlpiSafe : usage des échelles de cotation de la FFME
+
+Bonjour,
+
+Je développe AlpiSafe, un prototype d'application web qui aide à préparer une sortie en montagne. Il n'y a aujourd'hui ni publicité ni paiement ; des offres payantes sont envisagées plus tard.
+
+Quand une personne choisit une de vos échelles pour coter sa sortie, AlpiSafe résume la cotation avec ses propres mots, reprend les noms des degrés, cite votre document avec sa date et y renvoie par un lien, sans le redistribuer. Aucune cotation n'est attribuée à la place de la personne. Pouvez-vous confirmer que cet usage vous convient, ou me dire ce qu'il faut changer (mention, lien, formulation) ?
+
+Merci d'avance,
+
+[signature]
+
+---
+
+## 6. refuges.info : prévenir avant l'ouverture, et la question du non-commercial
+
+Brouillon préparé le 10/12/2026, **non envoyé**. À envoyer **avant l'ouverture publique**, et avant toute offre payante. Point à régler : le service se présente comme « personnel et non commercial » ; les données sont sous CC BY-SA 2.0, mais l'usage de l'API par une application qui deviendrait payante mérite leur avis. Adresse : contact ou forum de refuges.info, à relever toi-même.
+
+**À :** [contact de refuges.info]
+**Objet :** AlpiSafe : usage de l'API de refuges.info
+
+Bonjour,
+
+Je développe AlpiSafe, un prototype d'application web qui aide à préparer une sortie en montagne. Il interroge votre API, seulement quand la personne lance la recherche, autour du centre de la carte ou le long de sa trace. Il affiche « © Les contributeurs de Refuges.info », CC BY-SA 2.0, et un lien vers chaque fiche ; il ne garde rien après la page, sauf, sur demande de la personne, quelques faits (nom, type, altitude, places) recopiés avec leur date dans sa propre sortie. Il ne dit jamais qu'un refuge est ouvert.
+
+Il n'y a aujourd'hui ni publicité ni paiement, mais des offres payantes sont envisagées plus tard. Cet usage vous convient-il ? Y a-t-il un débit à ne pas dépasser, une mention ou un lien que vous souhaitez, ou des usages à éviter ?
+
+Merci pour ce travail bénévole,
+
+[signature]
+
+---
+
+## 7. avalanche.report (Tyrol, Haut-Adige, Trentin) : licence des bulletins
+
+Brouillon préparé le 10/12/2026, **non envoyé**. Aucune licence trouvée dans les pages lisibles : **rien n'est branché** tant qu'une réponse écrite ne le permet pas. Adresse : contact du site avalanche.report (Euregio), à relever toi-même. Peut s'écrire en anglais ou en allemand ; la version française est à traduire.
+
+**À :** [contact d'avalanche.report]
+**Objet :** Réutilisation des bulletins d'avalanche (CAAML) dans AlpiSafe
+
+Bonjour,
+
+Je développe AlpiSafe, un prototype d'application web qui aide à préparer une sortie en montagne dans les Alpes. Il affiche déjà, à la demande, le bulletin du SLF pour la Suisse et celui de Météo-France pour la France : le degré tel qu'il est publié, la validité, et toujours un lien vers le bulletin officiel ; jamais de degré déduit ni comblé. Il n'y a aujourd'hui ni publicité ni paiement ; des offres payantes sont envisagées plus tard.
+
+Je souhaiterais faire de même pour l'Euregio à partir de vos bulletins CAAML. Je n'ai pas trouvé sous quelle licence ils sont publiés : pouvez-vous me dire si cette réutilisation est permise, à quelles conditions (attribution, lien, cache, débit), et si une application payante change la réponse ?
+
+Merci d'avance,
+
+[signature]
+

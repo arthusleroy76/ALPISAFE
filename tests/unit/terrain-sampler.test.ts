@@ -53,6 +53,14 @@ describe("altitudes du relief sur des lignes existantes", () => {
     if (result.status !== "incomplete") return;
     expect(result.elevations.flat().every((e) => e === null)).toBe(true);
   });
+  it("une tuile manque sur deux : ses points restent null, les autres gardent leur altitude", async () => {
+    // Au zoom 12, la limite entre les colonnes 2116 et 2117 passe vers 6,064° E.
+    const across = [[{ lat: 45, lon: 6.0 }, { lat: 45, lon: 6.1 }]];
+    const result = await elevateLines(across, terrain, async (url) => (url.includes("/12/2117/") ? null : flat()));
+    expect(result.status).toBe("incomplete");
+    if (result.status !== "incomplete") return;
+    expect(result.elevations).toEqual([[1500, null]]);
+  });
   it("refuse des lignes qui couvrent trop de tuiles, sans rien demander", async () => {
     const wide = [Array.from({ length: 40 }, (_, i) => ({ lat: 44 + i * 0.075, lon: 5 + i * 0.175 }))];
     const fetchTile = vi.fn<TileReader>(async () => flat());

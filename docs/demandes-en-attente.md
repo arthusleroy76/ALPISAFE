@@ -1,0 +1,52 @@
+# Ce qui attend une demande (10/12/2026)
+
+Tout ce que le code ne peut pas faire seul : un clic, un compte, une clé, une lettre, un achat ou un choix. Le reste avance sans demander. Détails : `reste-a-faire.md`, `sources-et-licences.md` ; lettres prêtes : `demandes-autorisation.md`.
+
+## 1. À faire toi-même (compte, clé, clic)
+
+| # | Quoi | Pourquoi | Débloque |
+|---|---|---|---|
+| 1.1 | Pousser avec « Push origin » dans GitHub Desktop | Le terminal n'a pas d'accès à GitHub. **Chaque envoi sur `main` met à jour le site en ligne** (alpisafe.vercel.app, derrière la protection d'accès) | Les commits locaux en ligne, la CI |
+| 1.2 | Créer la clé Windy Webcams (https://api.windy.com/webcams), la mettre dans `.env.local` et dans Vercel, sans la coller dans la discussion | La section Webcams n'apparaît qu'avec la clé | Essai réel des webcams, vérification du format des réponses et d'une éventuelle publicité |
+| 1.3 | Créer le projet Supabase en **région UE**, confirmer l'offre (Pro au moins), son coût et signer le DPA | Aucune donnée d'utilisateur sans base sauvegardée et contrat de traitement | Sprint 4 (suivi GPS) et sprint 5 (marketplace) |
+| 1.4 | Demander une clé DATAtourisme (formulaire « Utiliser les données ») | Clé personnelle | Hébergements en plus de refuges.info |
+| 1.5 | Fournir l'éditeur du site (nom ou structure, adresse, contact) | Obligatoire pour les mentions légales | Pages mentions, confidentialité et conditions |
+| 1.6 | Faire relire par un juriste : `confidentialite-brouillon.md`, `conditions-brouillon.md`, `moderation-policy.md`, `safety-policy.md`, `responsibility.md` | Brouillons jamais relus | Publication de ces pages |
+| 1.7 | Lire et accepter les conditions particulières du portail Météo-France (`/web/cpu`, derrière ta connexion) | Je ne peux pas les accepter à ta place | Ouverture publique du bulletin Météo-France |
+
+## 2. Lettres à envoyer (brouillons prêts, rien n'est parti)
+
+Toutes dans `demandes-autorisation.md`. À relire, compléter entre crochets, envoyer de ton adresse. Rien n'est repris avant une réponse écrite.
+
+| # | À qui | Question | Section |
+|---|---|---|---|
+| 2.1 | Club Alpin Suisse | Reprise de ses listes de matériel ; usage de ses échelles de cotation | 1 |
+| 2.2 | FFRandonnée | Reprise de « Préparer son sac à dos » ; usage de sa cotation | 2 |
+| 2.3 | camptocamp | Usage de ses itinéraires, limites acceptables de l'API | 3 |
+| 2.4 | IGN | Licence de la carte des pentes, date de mise à jour | 4 (neuf) |
+| 2.5 | FFME | Usage de ses échelles de cotation | 5 (neuf) |
+| 2.6 | refuges.info | Usage de l'API, question du « non commercial » | 6 (neuf) |
+| 2.7 | avalanche.report (Euregio) | Licence des bulletins CAAML : rien n'est branché sans réponse | 7 (neuf) |
+| 2.8 | SLF | Lien de retour demandé (`pro.slf.ch/reply/public/#/`), conditions générales à lire | pas encore de brouillon |
+
+## 3. Achats ou services à choisir avant l'ouverture publique
+
+Aucun achat ne se fait sans ton accord, montant compris.
+
+| # | Quoi | Pourquoi |
+|---|---|---|
+| 3.1 | Offre payante d'Open-Meteo | Décision du 30/11 : gratuit tant que le prototype reste privé |
+| 3.2 | Instance Overpass à nous, ou fournisseur payant dont la licence et le coût sont vérifiés | L'instance publique répond souvent 502 et n'est pas faite pour une app grand public |
+| 3.3 | Instance Photon à nous (recherche de lieux) | Le service public est « sans garantie », limité en cas d'usage intensif |
+| 3.4 | Protection du relais camptocamp (limite par adresse IP ou anti-robot, par exemple le pare-feu de Vercel) | N'importe qui peut épuiser le quota de 30 demandes par minute, et camptocamp devient « occupé » pour tous. Le code est simple ; le choix du service et son coût éventuel sont à toi |
+
+## 4. Choix ou retours qui n'attendent que toi
+
+| # | Question |
+|---|---|
+| 4.1 | Refonte « Glacier » : intensité du mouvement et aspect des cases en pilule, à valider |
+| 4.2 | Tracés plus épais, chevrons du sens de la marche, panneau allégé : tu n'en as vu aucune capture |
+| 4.3 | Seuil « information ancienne » à 5 ans : le garder ? |
+| 4.4 | Nom de l'onglet de recherche de lieux et forme du repère |
+| 4.5 | Sortie enregistrée seulement dans le navigateur, sur demande : à confirmer |
+| 4.6 | Accueil : trace sur le relief, intensité des animations, aspect du relief, éclat du fil |

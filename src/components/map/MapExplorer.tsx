@@ -112,6 +112,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [track, setTrack] = useState<LoadedTrack | null>(null);
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** La trace à l'écran, lue après une attente : une lecture lancée sur une autre trace ne doit rien poser. */
+  const shownTrack = useRef(track);
+  useEffect(() => {
+    shownTrack.current = track;
+  }, [track]);
   const [cursor, setCursor] = useState<number | null>(null);
   const [tab, setTab] = useState<PanelTab>("trace");
   const outing = useOuting();
@@ -318,14 +323,17 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     void refuges.show(found);
   };
   const showHut = (hut: NearHut) => showPlace({ id: `refuge-${hut.id}`, name: hut.name, kind: hut.kind, where: "", lng: hut.lng, lat: hut.lat, zoom: 14 });
-  const readTrack = async (read: () => Promise<string>, fileName: string, demo = false) => {
+  /** Vrai quand la trace est chargée ; faux quand elle est refusée (l'erreur est alors dite dans l'onglet Trace). */
+  const readTrack = async (read: () => Promise<string>, fileName: string, demo = false): Promise<boolean> => {
     setBusy(true);
     try {
       loadGpx(await read(), fileName, demo);
+      return true;
     } catch (error) {
       // La trace déjà affichée est conservée quand le nouveau fichier est refusé.
       setGpxError(error instanceof GpxError ? fr.gpxErrors[error.code] : fr.gpxUnreadable);
       openTab("trace");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -335,16 +343,19 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     else void readTrack(() => file.text(), file.name);
   };
   /** Pose une variante à côté de la trace ouverte ; la préparation en cours est gardée. */
-  const setVariantFromText = (text: string, fileName: string) => {
-    if (!track) return;
+  /** Vrai quand la variante est posée. */
+  const setVariantFromText = (text: string, fileName: string): boolean => {
+    if (!track) return false;
     try {
       const gpx = parseGpx(text);
       outing.update({ variant: { gpx, fileName, text }, variantError: null });
       // Les deux traces dans la partie visible.
       const bounds = trackBounds([...track.gpx.segments, ...gpx.segments]);
       if (bounds) api.current?.fit(bounds);
+      return true;
     } catch (error) {
       outing.update({ variantError: error instanceof GpxError ? fr.gpxErrors[error.code] : fr.gpxUnreadable });
+      return false;
     }
   };
   const onVariant = async (file: File) => {
@@ -370,23 +381,27 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     const bounds = trackBounds(segments);
     if (bounds) api.current?.fit(bounds);
   };
-  /** Comme l'import d'un fichier : la préparation repart de zéro. */
-  const loadRoute = (details: LoadedRoute) => {
-    setRoutePreview(null);
-    void readTrack(() => routeGpx(details), routeFileName(details));
+  /** Comme l'import d'un fichier : la préparation repart de zéro. L'aperçu ne part qu'une fois la trace chargée. */
+  const loadRoute = async (details: LoadedRoute) => {
+    if (await readTrack(() => routeGpx(details), routeFileName(details))) setRoutePreview(null);
   };
   /** Même GPX, posé en variante : la préparation en cours est gardée. */
   const addRouteVariant = async (details: LoadedRoute) => {
-    setRoutePreview(null);
+    const base = track;
     setBusy(true);
+    let posed = false;
     try {
-      setVariantFromText(await routeGpx(details), routeFileName(details));
+      const text = await routeGpx(details);
+      // La trace a été retirée ou remplacée pendant la lecture du relief : il n'y a plus rien à côté de quoi la poser.
+      if (!base || shownTrack.current !== base) return;
+      posed = setVariantFromText(text, routeFileName(details));
     } catch {
       outing.update({ variantError: fr.gpxUnreadable });
     } finally {
       setBusy(false);
     }
-    // La variante se compare dans « Préparer », à l'étape Itinéraire.
+    if (posed) setRoutePreview(null);
+    // La variante, ou ce qui l'a empêchée, se lit dans « Préparer », à l'étape Itinéraire.
     outing.update({ step: "itineraire" });
     openTab("sortie");
   };
@@ -488,7 +503,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
               onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} reliefAltitudes={!!track?.gpx.origin && track.stats.elevation !== "absent"} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => openTab("sortie")}
               onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); outing.clear(); }}
               routes={(providers.routes.c2c.enabled || providers.routes.osm.enabled) && (
-                <RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={previewRoute} onLoad={loadRoute} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} />
+                <RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} />
               )} />
           )}
           {tab === "sortie" && (
