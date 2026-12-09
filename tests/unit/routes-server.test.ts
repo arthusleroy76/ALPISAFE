@@ -42,12 +42,26 @@ describe("relais camptocamp", () => {
     const fetcher = vi.fn(async (url: string) => json(url.includes("/history/") ? fixture("c2c-historique") : fixture("c2c-itineraire")));
     const answer = await createC2cSource({ url: base, fetcher, userAgent }).route(845733);
     expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(fetcher.mock.calls.map((call) => call[0])).toEqual([`${base}/routes/845733?l=fr`, `${base}/document/845733/history/fr`]);
+    expect(fetcher.mock.calls.map((call) => call[0])).toEqual([`${base}/routes/845733?pl=fr`, `${base}/document/845733/history/fr`]);
     expect(answer.status).toBe("ok");
     const text = JSON.stringify(answer);
     expect(text).not.toContain("Dénivelé de montée");
     expect(text).not.toContain("description");
     expect(text).not.toContain("remarks");
+  });
+  it("demande l'historique dans la langue de la fiche quand elle n'existe pas en français", async () => {
+    const italian = JSON.stringify({ ...JSON.parse(fixture("c2c-itineraire")), available_langs: ["it"] });
+    const fetcher = vi.fn(async (url: string) => (url.includes("/history/") ? (url.endsWith("/it") ? json(fixture("c2c-historique")) : json("{}", 404)) : json(italian)));
+    const answer = await createC2cSource({ url: base, fetcher, userAgent }).route(717384);
+    expect(fetcher.mock.calls.map((call) => call[0])).toEqual([`${base}/routes/717384?pl=fr`, `${base}/document/717384/history/it`]);
+    expect(answer.status).toBe("ok");
+    expect(answer.status === "ok" && answer.route.modified).not.toBeNull();
+  });
+  it("garde la fiche sans date quand l'historique manque", async () => {
+    const fetcher = vi.fn(async (url: string) => (url.includes("/history/") ? json("{}", 404) : json(fixture("c2c-itineraire"))));
+    const answer = await createC2cSource({ url: base, fetcher, userAgent }).route(845733);
+    expect(answer.status).toBe("ok");
+    expect(answer.status === "ok" && answer.route.modified).toBeNull();
   });
   it("ne garde pas un échec", async () => {
     let status = 503;

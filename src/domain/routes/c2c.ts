@@ -70,8 +70,16 @@ export function c2cListUrl(base: string, area: Bbox, activity: RouteActivity | "
   return `${base}/routes?${new URLSearchParams({ bbox, act: activitiesFor(activity).join(","), limit: String(LIMIT), pl: "fr" })}`;
 }
 
-export const c2cRouteUrl = (base: string, id: number) => `${base}/routes/${id}?l=fr`;
-export const c2cHistoryUrl = (base: string, id: number) => `${base}/document/${id}/history/fr`;
+export const c2cRouteUrl = (base: string, id: number) => `${base}/routes/${id}?pl=fr`;
+export const c2cHistoryUrl = (base: string, id: number, lang = "fr") => `${base}/document/${id}/history/${lang}`;
+
+/** L'historique existe par langue : le français s'il y est, sinon la première langue de la fiche. */
+export function historyLang(route: unknown): string {
+  const langs = object(route).available_langs;
+  if (!Array.isArray(langs) || langs.includes("fr")) return "fr";
+  const first = langs[0];
+  return typeof first === "string" && /^[a-z]{2}$/.test(first) ? first : "fr";
+}
 
 /** Les géométries arrivent en texte JSON. */
 function geometry(value: unknown): Raw | null {

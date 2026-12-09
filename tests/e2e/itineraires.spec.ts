@@ -231,7 +231,7 @@ test("« En variante » garde la préparation ; « Remplacer ma trace » repart 
   await page.getByRole("tab", { name: "Trace" }).click();
   await sheet(page).getByRole("button", { name: "Remplacer ma trace" }).click();
   await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET, level: 2 })).toBeVisible();
   await page.getByRole("tab", { name: "Préparer" }).click();
   await expect(page.getByRole("table", { name: "Trace principale et variante" })).toHaveCount(0);
   await goToStep(page, "Équipe");
@@ -288,7 +288,7 @@ test("à l'étape Objectif, un rappel de la cotation camptocamp, sans rien rempl
   await search(page).click();
   await row(page, LAUTARET).click();
   await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
-  await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET, level: 2 })).toBeVisible();
   await page.getByRole("tab", { name: "Préparer" }).click();
   await goToStep(page, "Objectif");
   const rating = page.getByRole("region", { name: "Cotation" });
@@ -305,7 +305,7 @@ test("une sortie enregistrée puis rouverte remontre l'avertissement et l'attrib
   await search(page).click();
   await row(page, LAUTARET).click();
   await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
-  await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET, level: 2 })).toBeVisible();
   await page.getByRole("tab", { name: "Préparer" }).click();
   await goToStep(page, "Fiche");
   await page.getByLabel("Nom de la sortie").fill("Sortie camptocamp");

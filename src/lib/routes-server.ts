@@ -4,7 +4,7 @@
  * Une réponse est gardée une heure, et 30 demandes au plus partent par minute.
  */
 import {
-  c2cHistoryUrl, c2cListUrl, c2cRouteUrl, parseC2cList, parseC2cRoute, type RouteDetails, type RouteSummary,
+  c2cHistoryUrl, c2cListUrl, historyLang, c2cRouteUrl, parseC2cList, parseC2cRoute, type RouteDetails, type RouteSummary,
 } from "@/domain/routes/c2c";
 import type { Bbox } from "@/domain/routes/geo";
 import type { RouteActivity } from "@/domain/routes/c2c";
@@ -69,7 +69,9 @@ export function createC2cSource({ url, userAgent, fetcher = fetch, now = Date.no
       if (url === "off") return Promise.resolve({ status: "failed" });
       return keep<C2cRoute>(c2cRouteUrl(url, id), 2, async () => {
         try {
-          const [document, history] = await Promise.all([get(c2cRouteUrl(url, id)), get(c2cHistoryUrl(url, id))]);
+          const document = await get(c2cRouteUrl(url, id));
+          // Sans historique, la fiche reste lisible : elle dit alors « Date de modification inconnue ».
+          const history = await get(c2cHistoryUrl(url, id, historyLang(document))).catch(() => null);
           const route = parseC2cRoute(document, history);
           if (route) return { status: "ok", route };
           console.warn("Itinéraire camptocamp illisible");

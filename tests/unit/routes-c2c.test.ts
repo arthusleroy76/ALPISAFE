@@ -83,7 +83,8 @@ describe("demandes", () => {
   });
 
   it("construit les adresses d'un itinéraire et de son historique", () => {
-    expect(c2cRouteUrl(BASE, 845733)).toBe(`${BASE}/routes/845733?l=fr`);
+    // pl : le français s'il existe, sinon la meilleure langue de la fiche (l=fr renverrait une fiche sans titre).
+    expect(c2cRouteUrl(BASE, 845733)).toBe(`${BASE}/routes/845733?pl=fr`);
     expect(c2cHistoryUrl(BASE, 845733)).toBe(`${BASE}/document/845733/history/fr`);
   });
 });
