@@ -36,6 +36,17 @@ describe("client des itinéraires en ligne", () => {
     expect(list.routes.map((route) => route.id)).toEqual([11]);
   });
 
+  it("demande les circuits VTT à Overpass pour le VTT, et rien pour le ski", async () => {
+    const vtt = network(() => relay("ok", 200), overpassList);
+    await createRoutes({ provider, fetcher: vtt.fetcher }).list(center, "vtt");
+    expect(osmCalls(vtt.calls)).toHaveLength(1);
+    expect(decodeURIComponent(osmCalls(vtt.calls)[0].url.split("?data=")[1].replaceAll("+", " "))).toContain("^(mtb)$");
+    expect(new URL(c2cCalls(vtt.calls)[0].url, "https://alpisafe.test").searchParams.get("activity")).toBe("vtt");
+    const ski = network(() => relay("ok", 200), overpassList);
+    await createRoutes({ provider, fetcher: ski.fetcher }).list(center, "ski");
+    expect(osmCalls(ski.calls)).toHaveLength(0);
+  });
+
   it("appelle les deux sources sans activité, et mêle les listes par distance", async () => {
     const { calls, fetcher } = network(() => relay("ok", 200), overpassList);
     const list = await createRoutes({ provider, fetcher, now: () => 42 }).list(center, "");

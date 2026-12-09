@@ -4,7 +4,7 @@
  */
 import { haversineM } from "../track/stats";
 import { CLIP_MARGIN_M, widen, type Bbox } from "./geo";
-import type { RouteDetails, RouteSummary } from "./c2c";
+import type { RouteActivity, RouteDetails, RouteSummary } from "./c2c";
 import { boxOf, isDay, number, object, text, type Position } from "./read";
 
 /** Un trou plus grand ouvre un nouveau segment. */
@@ -15,8 +15,14 @@ const round = (degrees: number) => Number(degrees.toFixed(5));
 /** Overpass attend (sud, ouest, nord, est). */
 const overpassBox = ([west, south, east, north]: Bbox) => [south, west, north, east].map(round).join(",");
 
-export const overpassListQuery = (area: Bbox) =>
-  `[out:json][timeout:25];relation["type"="route"]["route"~"^(hiking|foot)$"](${overpassBox(area)});out tags bb 50;`;
+/** Sentiers balisés pour la randonnée, circuits VTT pour le VTT, les deux pour « toutes ». */
+const OSM_ROUTES: Partial<Record<RouteActivity | "", string>> = { "": "hiking|foot|mtb", randonnee: "hiking|foot", vtt: "mtb" };
+export const osmSearches = (activity: RouteActivity | "") => activity in OSM_ROUTES;
+
+export const overpassListQuery = (area: Bbox, activity: RouteActivity | "") =>
+  `[out:json][timeout:25];relation["type"="route"]["route"~"^(${OSM_ROUTES[activity] ?? OSM_ROUTES.randonnee})$"](${overpassBox(area)});out tags bb 50;`;
+
+const isMtb = (tags: Record<string, unknown>) => text(tags.route) === "mtb";
 
 /** La relation (ordre des chemins), puis seulement ses chemins dans la zone élargie : le GR 54 en compte 462. */
 export const overpassRouteQuery = (id: number, area: Bbox) =>
@@ -27,8 +33,8 @@ export const overpassUrl = (base: string, query: string) => `${base}?${new URLSe
 /** « GR 54 · Tour de l'Oisans et Écrins » : la réf, puis le nom. */
 const nameOf = (tags: Record<string, unknown>) => [text(tags.ref), text(tags.name)].filter(Boolean).join(" · ");
 
-function summaryOf(id: number, name: string, bbox: Bbox | null): RouteSummary {
-  return { source: "osm", id, name, activities: ["hiking"], grades: [], heightDiffUp: null, elevationMax: null, hasGeometry: true, bbox, at: null };
+function summaryOf(id: number, name: string, bbox: Bbox | null, mtb: boolean): RouteSummary {
+  return { source: "osm", id, name, activities: [mtb ? "mountain_biking" : "hiking"], grades: [], heightDiffUp: null, elevationMax: null, hasGeometry: true, bbox, at: null };
 }
 
 function readBounds(value: unknown): Bbox | null {
@@ -56,9 +62,10 @@ export function parseOverpassList(json: unknown): RouteSummary[] | null {
   return elements.flatMap((raw) => {
     const element = object(raw);
     const id = number(element.id);
-    const name = nameOf(object(element.tags));
+    const tags = object(element.tags);
+    const name = nameOf(tags);
     if (element.type !== "relation" || id === null || !name) return [];
-    return [summaryOf(id, name, readBounds(element.bounds))];
+    return [summaryOf(id, name, readBounds(element.bounds), isMtb(tags))];
   });
 }
 
@@ -152,14 +159,15 @@ export function parseOverpassRoute(json: unknown, area: Bbox): (RouteDetails & {
   const missing = order.some((wayId) => !ways.has(wayId));
   const pageUrl = `${SITE}/relation/${id}`;
   const day = text(relation.timestamp).slice(0, 10);
-  const name = nameOf(object(relation.tags)) || `Relation OpenStreetMap n° ${id}`;
+  const tags = object(relation.tags);
+  const name = nameOf(tags) || `Relation OpenStreetMap n° ${id}`;
   return {
-    ...summaryOf(id, name, boxOf(clipped.segments)),
+    ...summaryOf(id, name, boxOf(clipped.segments), isMtb(tags)),
     hasGeometry: clipped.segments.length > 0,
     modified: isDay(day) ? day : null,
     pageUrl,
     licence: { name: "ODbL", url: "https://opendatacommons.org/licenses/odbl/1-0/", attributionUrl: pageUrl },
-    links: [{ label: "Waymarked Trails", url: `https://hiking.waymarkedtrails.org/#route?id=${id}` }],
+    links: [{ label: "Waymarked Trails", url: `https://${isMtb(tags) ? "mtb" : "hiking"}.waymarkedtrails.org/#route?id=${id}` }],
     segments: clipped.segments,
     cut: clipped.cut || missing,
     gaps: stitched.gaps,

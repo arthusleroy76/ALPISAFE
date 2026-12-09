@@ -1,11 +1,11 @@
 import { useRef, useState } from "react";
-import type { ActivityId } from "@/domain/outing/rating";
+import type { RouteActivity } from "@/domain/routes/c2c";
 import { areaAround } from "@/domain/routes/geo";
 import type { NearRoute } from "@/domain/routes/routes";
 import { createRoutes, type RouteSheet, type RoutesList } from "@/lib/routes";
 
 type Area = ReturnType<typeof areaAround>;
-export type RouteSearch = { step: "idle" } | { step: "asking" } | { step: "found"; area: Area; activity: ActivityId | ""; answer: RoutesList };
+export type RouteSearch = { step: "idle" } | { step: "asking" } | { step: "found"; area: Area; activity: RouteActivity | ""; answer: RoutesList };
 export type OpenRoute = { route: NearRoute } & ({ step: "asking" } | { step: "failed" } | { step: "busy" } | { step: "found"; answer: Extract<RouteSheet, { status: "ok" }> });
 
 /** Rien ne part sans un geste, et rien n'est gardé après la page. */
@@ -16,7 +16,7 @@ export function useRoutes() {
   /** Seule la dernière demande a le droit de s'afficher. */
   const latest = useRef({ search: 0, sheet: 0 });
 
-  const find = async (center: { lat: number; lng: number }, activity: ActivityId | "") => {
+  const find = async (center: { lat: number; lng: number }, activity: RouteActivity | "") => {
     const request = (latest.current.search += 1);
     latest.current.sheet += 1;
     setOpen(null);

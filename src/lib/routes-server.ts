@@ -7,7 +7,7 @@ import {
   c2cHistoryUrl, c2cListUrl, c2cRouteUrl, parseC2cList, parseC2cRoute, type RouteDetails, type RouteSummary,
 } from "@/domain/routes/c2c";
 import type { Bbox } from "@/domain/routes/geo";
-import type { ActivityId } from "@/domain/outing/rating";
+import type { RouteActivity } from "@/domain/routes/c2c";
 import { providers } from "@/providers";
 import { siteConfig } from "@/seo/site";
 
@@ -51,7 +51,7 @@ export function createC2cSource({ url, userAgent, fetcher = fetch, now = Date.no
   };
 
   return {
-    list(area: Bbox, activity: ActivityId | ""): Promise<C2cList> {
+    list(area: Bbox, activity: RouteActivity | ""): Promise<C2cList> {
       if (url === "off") return Promise.resolve({ status: "failed" });
       const address = c2cListUrl(url, area, activity);
       return keep<C2cList>(address, 1, async () => {

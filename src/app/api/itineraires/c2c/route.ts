@@ -1,4 +1,4 @@
-import { ACTIVITIES, type ActivityId } from "@/domain/outing/rating";
+import { isRouteActivity } from "@/domain/routes/c2c";
 import { askedRoutesArea } from "@/domain/routes/geo";
 import { c2cSource } from "@/lib/routes-server";
 import { providers } from "@/providers";
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   }
   const area = askedRoutesArea(asked.get("bbox"));
   const activity = asked.get("activity") ?? "";
-  if (!area || (activity !== "" && !ACTIVITIES.some((known) => known.id === activity))) return invalid();
-  const answer = await c2cSource.list(area, activity as ActivityId | "");
+  if (!area || (activity !== "" && !isRouteActivity(activity))) return invalid();
+  const answer = await c2cSource.list(area, activity);
   return Response.json(answer, { status: STATUS[answer.status], headers });
 }

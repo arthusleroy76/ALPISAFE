@@ -164,8 +164,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   }, [track, outing.checkpoints]);
 
   const variantSegments = outing.variant?.gpx.segments ?? NO_SEGMENTS;
-  // L'aperçu ne reste que tant que sa fiche est ouverte, à l'écran, dans l'onglet Explorer.
-  const previewSegments = routePreview && tab === "explorer" && routePreview.open === routes.open ? routePreview.segments : NO_SEGMENTS;
+  // L'aperçu ne reste que tant que sa fiche est ouverte, à l'écran, dans l'onglet Trace (hors tracé à la main).
+  const previewSegments = routePreview && tab === "trace" && draft === null && routePreview.open === routes.open ? routePreview.segments : NO_SEGMENTS;
   // On ne pose des points que sur l'onglet Trace : ailleurs, toucher la carte ne change rien au tracé.
   const drawing = draft !== null && tab === "trace";
   const draftPoints = draft ?? NO_DRAFT;
@@ -486,7 +486,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {tab === "trace" && !draft && (
             <GpxPanel
               onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} reliefAltitudes={!!track?.gpx.origin && track.stats.elevation !== "absent"} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => openTab("sortie")}
-              onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); outing.clear(); }} />
+              onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); outing.clear(); }}
+              routes={(providers.routes.c2c.enabled || providers.routes.osm.enabled) && (
+                <RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={previewRoute} onLoad={loadRoute} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} />
+              )} />
           )}
           {tab === "sortie" && (
             <OutingPanel
@@ -502,9 +505,6 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                 onMassif={(massif) => flyFromPanel(massif.center, massif.zoom)}
                 onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
                 refuges={providers.refuges.enabled && <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} kept={track ? outing.huts : null} onKeep={(hut) => outing.update((now) => ({ huts: keepHut(now.huts, hut, new Date().toISOString().slice(0, 10)) }))} />}
-                routes={(providers.routes.c2c.enabled || providers.routes.osm.enabled) && (
-                  <RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={previewRoute} onLoad={loadRoute} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} />
-                )}
                 webcams={webcamsAvailable && <WebcamsSection webcams={webcams} center={mapView} />}
               />
               <section aria-labelledby="layers-title" className="stack">

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ACTIVITIES } from "@/domain/outing/rating";
 import { areaAround, distanceToBboxM, toMercatorBbox, toWgs84, widen } from "@/domain/routes/geo";
-import { C2C_ACTIVITIES, c2cHistoryUrl, c2cListUrl, c2cRouteUrl, parseC2cList, parseC2cRoute } from "@/domain/routes/c2c";
+import { C2C_ACTIVITIES, ROUTE_ACTIVITIES, c2cHistoryUrl, c2cListUrl, c2cRouteUrl, parseC2cList, parseC2cRoute } from "@/domain/routes/c2c";
 
 /** Réponses réelles de l'API camptocamp, enregistrées le 8 décembre 2026. */
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/routes/${name}.json`, "utf8"));
@@ -59,12 +59,22 @@ describe("demandes", () => {
     expect(url).toContain("pl=fr");
   });
 
-  it("sans activité, réunit les cinq listes et jamais VTT ni parapente", () => {
+  it("sans activité, réunit toutes les listes, VTT compris, et jamais le parapente", () => {
     const act = new URL(c2cListUrl(BASE, area, "")).searchParams.get("act")!.split(",");
     expect(new Set(act)).toEqual(new Set(Object.values(C2C_ACTIVITIES).flat()));
-    expect(Object.keys(C2C_ACTIVITIES).sort()).toEqual(ACTIVITIES.map((a) => a.id).sort());
-    expect(act).not.toContain("mountain_biking");
+    expect(Object.keys(C2C_ACTIVITIES).sort()).toEqual(ROUTE_ACTIVITIES.map((a) => a.id).sort());
+    expect(ROUTE_ACTIVITIES.map((a) => a.id)).toEqual([...ACTIVITIES.map((a) => a.id), "vtt"]);
+    expect(act).toContain("mountain_biking");
     expect(act).not.toContain("paragliding");
+  });
+
+  it("demande le VTT, et garde ses cotations de montée et de descente avec leur échelle", () => {
+    expect(new URL(c2cListUrl(BASE, area, "vtt")).searchParams.get("act")).toBe("mountain_biking");
+    const doc = { document_id: 7, locales: [{ lang: "fr", title: "Boucle fictive" }], activities: ["mountain_biking"], mtb_up_rating: "M2", mtb_down_rating: "V3", geometry: { has_geom_detail: true, geom: null } };
+    const [route] = parseC2cList({ documents: [doc, { ...doc, document_id: 8, activities: ["paragliding"] }] }, "vtt")!;
+    expect(route.id).toBe(7);
+    expect(route.grades).toEqual([{ scale: "VTT, montée", value: "M2" }, { scale: "VTT, descente", value: "V3" }]);
+    expect(parseC2cList({ documents: [doc] }, "ski")).toEqual([]);
   });
 
   it("envoie la zone en mètres EPSG:3857", () => {

@@ -18,10 +18,22 @@ const at = (lat: number, lon: number) => ({ lat, lon });
 const north = (m: number) => at(45 + m / 111_195, 6);
 
 describe("demandes Overpass", () => {
-  it("écrit la requête de liste", () => {
-    expect(overpassListQuery(AREA)).toBe(
+  it("écrit la requête de liste, selon l'activité", () => {
+    expect(overpassListQuery(AREA, "randonnee")).toBe(
       '[out:json][timeout:25];relation["type"="route"]["route"~"^(hiking|foot)$"](45,6.35,45.1,6.45);out tags bb 50;',
     );
+    expect(overpassListQuery(AREA, "vtt")).toContain('["route"~"^(mtb)$"]');
+    expect(overpassListQuery(AREA, "")).toContain('["route"~"^(hiking|foot|mtb)$"]');
+  });
+
+  it("reconnaît un circuit VTT, et le lie à sa carte Waymarked Trails", () => {
+    const vtt = { elements: [{ type: "relation", id: 5, tags: { route: "mtb", name: "Circuit fictif" }, bounds: { minlat: 45, minlon: 6.35, maxlat: 45.1, maxlon: 6.45 } }] };
+    expect(parseOverpassList(vtt)![0].activities).toEqual(["mountain_biking"]);
+    const sheet = parseOverpassRoute({ elements: [{ type: "relation", id: 5, tags: { route: "mtb", name: "Circuit fictif" }, members: [] }] }, AREA)!;
+    expect(sheet.activities).toEqual(["mountain_biking"]);
+    expect(sheet.links).toEqual([{ label: "Waymarked Trails", url: "https://mtb.waymarkedtrails.org/#route?id=5" }]);
+    const hiking = parseOverpassRoute({ elements: [{ type: "relation", id: 6, tags: { route: "hiking", name: "Sentier fictif" }, members: [] }] }, AREA)!;
+    expect(hiking.links[0].url).toBe("https://hiking.waymarkedtrails.org/#route?id=6");
   });
 
   it("demande la relation puis ses chemins dans la zone élargie", () => {

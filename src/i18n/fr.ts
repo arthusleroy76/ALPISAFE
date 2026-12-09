@@ -233,7 +233,7 @@ export const fr = {
     sources: { c2c: "camptocamp", osm: "OpenStreetMap" },
     activity: "Activité cherchée",
     all: "Toutes",
-    osmHikingOnly: "OpenStreetMap n’est demandé que pour la randonnée, ou pour toutes les activités.",
+    osmHikingOnly: "OpenStreetMap n’est demandé que pour la randonnée, le VTT, ou toutes les activités.",
     around: "Chercher les itinéraires autour du centre de la carte",
     asking: "Demande des itinéraires…",
     list: "Itinéraires trouvés",
@@ -256,7 +256,7 @@ export const fr = {
     /** Activités de camptocamp, dans ses mots. */
     activities: {
       hiking: "randonnée", snowshoeing: "raquettes", mountain_climbing: "rocher haute montagne", snow_ice_mixed: "neige, glace, mixte",
-      ice_climbing: "cascade de glace", skitouring: "ski de randonnée", rock_climbing: "escalade", via_ferrata: "via ferrata",
+      ice_climbing: "cascade de glace", skitouring: "ski de randonnée", rock_climbing: "escalade", via_ferrata: "via ferrata", mountain_biking: "VTT",
     } as Record<string, string>,
     credit: "Listes : © contributeurs de camptocamp.org (CC BY-SA) et © contributeurs OpenStreetMap (ODbL).",
     back: "Revenir à la liste",

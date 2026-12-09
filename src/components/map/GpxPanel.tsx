@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
 import type { ParsedGpx, RouteOrigin } from "@/domain/gpx/types";
 import { isOld, ROUTES_WARNING, sourceDay } from "@/domain/routes/routes";
@@ -60,9 +61,11 @@ type Props = {
   elevated?: boolean;
   /** Altitudes lues sur le relief au chargement d'un itinéraire en ligne : seule la pastille le dit. */
   reliefAltitudes?: boolean;
+  /** Section des itinéraires en ligne : entre l'import et le tracé à la main, ou sous la trace ouverte. */
+  routes?: ReactNode;
 };
 
-export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo, onRecenter, onPrepare, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes }: Props) {
+export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo, onRecenter, onPrepare, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, routes }: Props) {
   const picker = (label: string, primary: boolean) => (
     <label className={primary ? "button button-primary" : "button"}>
       <Icon name="upload" />
@@ -88,6 +91,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
             {picker("Importer une trace GPX", true)}
             <p className="hint">ou dépose le fichier sur la page</p>
           </div>
+          {routes}
           <button type="button" className="button" onClick={onDraw}>Tracer à la main</button>
           <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>
           <p className="hint">{fr.privacy}</p>
@@ -133,6 +137,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
             <button type="button" className="button" onClick={onDraw}>Tracer à la main</button>
             <button type="button" className="button button-quiet" onClick={onRemove}>Retirer la trace</button>
           </div>
+          {routes}
         </>
       )}
     </div>

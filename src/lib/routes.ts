@@ -1,7 +1,6 @@
-import type { ActivityId } from "@/domain/outing/rating";
-import type { RouteDetails, RouteSummary } from "@/domain/routes/c2c";
+import type { RouteActivity, RouteDetails, RouteSummary } from "@/domain/routes/c2c";
 import { areaAround, type Bbox } from "@/domain/routes/geo";
-import { overpassListQuery, overpassRouteQuery, overpassTimedOut, overpassUrl, parseOverpassList, parseOverpassRoute } from "@/domain/routes/osm";
+import { osmSearches, overpassListQuery, overpassRouteQuery, overpassTimedOut, overpassUrl, parseOverpassList, parseOverpassRoute } from "@/domain/routes/osm";
 import { routesNear, type NearRoute } from "@/domain/routes/routes";
 import { providers as configured, type Providers } from "@/providers";
 
@@ -65,16 +64,16 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
   const relayUrl = (params: Record<string, string>) => `${RELAY}?${new URLSearchParams(params)}`;
 
   return {
-    async list(center: { lat: number; lng: number }, activity: ActivityId | ""): Promise<RoutesList> {
+    async list(center: { lat: number; lng: number }, activity: RouteActivity | ""): Promise<RoutesList> {
       const bbox = thousandth(areaAround(center).bbox);
       const wanted: Source[] = [];
       if (provider.c2c.enabled) wanted.push("c2c");
-      if (provider.osm.enabled && (activity === "randonnee" || activity === "")) wanted.push("osm");
+      if (provider.osm.enabled && osmSearches(activity)) wanted.push("osm");
       const answers = await Promise.all(
         wanted.map((source) =>
           source === "c2c"
             ? relay(relayUrl({ bbox: bbox.join(","), activity }), (body) => (Array.isArray(body.routes) ? (body.routes as RouteSummary[]) : null))
-            : overpass(overpassUrl(provider.osm.url, overpassListQuery(bbox)), "relation", parseOverpassList),
+            : overpass(overpassUrl(provider.osm.url, overpassListQuery(bbox, activity)), "relation", parseOverpassList),
         ),
       );
       const lists: RouteSummary[][] = [];

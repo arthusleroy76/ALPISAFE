@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ACTIVITIES, type ActivityId } from "@/domain/outing/rating";
-import type { RouteDetails, RouteSummary } from "@/domain/routes/c2c";
+import type { ActivityId } from "@/domain/outing/rating";
+import { ROUTE_ACTIVITIES, type RouteActivity, type RouteDetails, type RouteSummary } from "@/domain/routes/c2c";
+import { osmSearches } from "@/domain/routes/osm";
 import { isOld, ROUTES_WARNING, sourceDay } from "@/domain/routes/routes";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
@@ -130,7 +131,7 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
   busy?: boolean;
 }) {
   const { search, open } = routes;
-  const [chosen, setChosen] = useState(activity);
+  const [chosen, setChosen] = useState<RouteActivity | "">(activity);
   const [followed, setFollowed] = useState(activity);
   if (followed !== activity) {
     setFollowed(activity);
@@ -148,13 +149,13 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
       <div className="field">
         <label>
           <span>{t.activity}</span>
-          <select value={chosen} onChange={(event) => setChosen(event.target.value as ActivityId | "")}>
+          <select value={chosen} onChange={(event) => setChosen(event.target.value as RouteActivity | "")}>
             <option value="">{t.all}</option>
-            {ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            {ROUTE_ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
       </div>
-      {providers.routes.osm.enabled && chosen !== "" && chosen !== "randonnee" && <p className="hint">{t.osmHikingOnly}</p>}
+      {providers.routes.osm.enabled && !osmSearches(chosen) && <p className="hint">{t.osmHikingOnly}</p>}
       <div className="hut-actions">
         <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void routes.find(center, chosen)}>{t.around}</button>
       </div>

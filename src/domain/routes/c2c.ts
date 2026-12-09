@@ -4,20 +4,26 @@
  * ni description, ni remarques, ni matériel, ni sorties ni récits (licence NC-ND).
  */
 import type { GradeEntry } from "../gpx/types";
-import type { ActivityId } from "../outing/rating";
+import { ACTIVITIES, type ActivityId } from "../outing/rating";
 import { toMercatorBbox, toWgs84, type Bbox } from "./geo";
 import { isAttributionUrl, isLicenceUrl } from "./links";
 import { haversineM } from "../track/stats";
 import { GAP_M } from "./osm";
 import { boxOf, isDay, number, object, text, type Position, type Raw } from "./read";
 
-/** Activités camptocamp cherchées pour chaque activité AlpiSafe. */
-export const C2C_ACTIVITIES: Record<ActivityId, string[]> = {
+/** Activités qu'on peut chercher : celles d'une sortie AlpiSafe, plus le VTT (recherche seulement, sans cotation de sortie). */
+export const ROUTE_ACTIVITIES = [...ACTIVITIES.map(({ id, label }) => ({ id, label })), { id: "vtt", label: "VTT" }] as const satisfies ReadonlyArray<{ id: string; label: string }>;
+export type RouteActivity = ActivityId | "vtt";
+export const isRouteActivity = (value: string): value is RouteActivity => ROUTE_ACTIVITIES.some((known) => known.id === value);
+
+/** Activités camptocamp cherchées pour chaque activité. Jamais le parapente. */
+export const C2C_ACTIVITIES: Record<RouteActivity, string[]> = {
   randonnee: ["hiking", "snowshoeing"],
   alpinisme: ["mountain_climbing", "snow_ice_mixed", "ice_climbing"],
   ski: ["skitouring"],
   escalade: ["rock_climbing"],
   "via-ferrata": ["via_ferrata"],
+  vtt: ["mountain_biking"],
 };
 
 export type RouteGrade = GradeEntry;
@@ -52,12 +58,14 @@ const GRADE_FIELDS: Array<[field: string, scale: string]> = [
   ["mixed_rating", "mixte"],
   ["via_ferrata_rating", "via ferrata"],
   ["snowshoe_rating", "raquette"],
+  ["mtb_up_rating", "VTT, montée"],
+  ["mtb_down_rating", "VTT, descente"],
 ];
 
-const activitiesFor = (activity: ActivityId | ""): string[] =>
+const activitiesFor = (activity: RouteActivity | ""): string[] =>
   activity ? C2C_ACTIVITIES[activity] : [...new Set(Object.values(C2C_ACTIVITIES).flat())];
 
-export function c2cListUrl(base: string, area: Bbox, activity: ActivityId | ""): string {
+export function c2cListUrl(base: string, area: Bbox, activity: RouteActivity | ""): string {
   const bbox = toMercatorBbox(area).map(Math.round).join(",");
   return `${base}/routes?${new URLSearchParams({ bbox, act: activitiesFor(activity).join(","), limit: String(LIMIT), pl: "fr" })}`;
 }
@@ -119,7 +127,7 @@ function wanted(document: Raw, searched: string[]): boolean {
 }
 
 /** `null` : réponse illisible, à ne pas confondre avec une zone sans itinéraire. */
-export function parseC2cList(json: unknown, activity: ActivityId | ""): RouteSummary[] | null {
+export function parseC2cList(json: unknown, activity: RouteActivity | ""): RouteSummary[] | null {
   const documents = object(json).documents;
   if (!Array.isArray(documents)) return null;
   const searched = activitiesFor(activity);

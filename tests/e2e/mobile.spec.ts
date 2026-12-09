@@ -311,7 +311,6 @@ test("sur téléphone, la barre d'onglets Glacier : quatre cases à trait fin, l
 test("sur un petit téléphone, la liste et la fiche des itinéraires en ligne tiennent sans défilement horizontal", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).tap();
   const section = page.getByRole("region", { name: "Itinéraires en ligne" });
   await section.getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" }).tap();
   const fits = () =>

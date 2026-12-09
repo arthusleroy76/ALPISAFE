@@ -14,9 +14,10 @@ const LAUTARET = "Refuge Adèle Planchard : depuis le Col du Lautaret";
 const GR54 = "GR 54 · Tour de l'Oisans et Écrins";
 const SANS_TRACE = "Pic de Neige Cordier : Itinéraire bis";
 
+/** Les itinéraires sont dans l'onglet Trace, ouvert par défaut. */
 async function openPlaces(page: Page) {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
 }
 
 async function expectNoAxeViolation(page: Page) {
@@ -115,6 +116,8 @@ test("la fiche OpenStreetMap : date de la liste des chemins, attribution ODbL, r
 
 test("la carte posée sur le GR 54 : seule la partie autour de la zone est proposée, et c'est dit", async ({ page }) => {
   await openPlaces(page);
+  // Le lieu se cherche dans Explorer ; les itinéraires, dans Trace.
+  await page.getByRole("tab", { name: "Explorer" }).click();
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.fill("col fictif");
   await field.press("Enter");
@@ -123,6 +126,7 @@ test("la carte posée sur le GR 54 : seule la partie autour de la zone est propo
     const { lat, lng } = await readCenter(page);
     return Math.abs(lat - 45.0641) < 0.002 && Math.abs(lng - 6.4079) < 0.002;
   }).toBe(true);
+  await page.getByRole("tab", { name: "Trace" }).click();
   await search(page).click();
   await row(page, GR54).click();
   const card = sheet(page);
@@ -135,7 +139,7 @@ test("la carte posée sur le GR 54 : seule la partie autour de la zone est propo
 test("avec une trace ouverte : remplacer, en le disant, ou garder en variante", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("tab", { name: "Trace" }).click();
   await search(page).click();
   await row(page, LAUTARET).click();
   const card = sheet(page);
@@ -152,9 +156,8 @@ test("« Voir sur la carte » cadre l'itinéraire sans changer d'onglet ni de tr
   const before = await readCenter(page);
   await sheet(page).getByRole("button", { name: "Voir sur la carte" }).click();
   await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 2);
-  await expect(page.getByRole("tab", { name: "Explorer" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
   await expect(sheet(page).getByRole("heading", { name: LAUTARET })).toBeVisible();
-  await page.getByRole("tab", { name: "Trace" }).click();
   await expect(page.getByText("Importe ta trace pour la voir sur la carte")).toBeVisible();
 });
 
@@ -211,7 +214,7 @@ test("« En variante » garde la préparation ; « Remplacer ma trace » repart 
   await checklist.getByLabel("Ajouter une ligne").press("Enter");
   await expect(checklist.getByRole("checkbox", { name: "Frontale" })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("tab", { name: "Trace" }).click();
   await search(page).click();
   await row(page, LAUTARET).click();
   await sheet(page).getByRole("button", { name: "En variante" }).click();
@@ -225,7 +228,7 @@ test("« En variante » garde la préparation ; « Remplacer ma trace » repart 
   await goToStep(page, "Fiche");
   await expect(page.getByLabel("Nom de la sortie")).toHaveValue("Sortie d’essai");
 
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("tab", { name: "Trace" }).click();
   await sheet(page).getByRole("button", { name: "Remplacer ma trace" }).click();
   await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET })).toBeVisible();
@@ -263,7 +266,7 @@ test("une source saturée ou en panne : la page le dit, et la liste partielle re
   network.down.add("c2c");
   await page.reload();
   await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("tab", { name: "Trace" }).click();
   await search(page).click();
   await expect(section(page).getByRole("alert")).toContainText("camptocamp n’a pas répondu");
   await expect(row(page, GR54)).toBeVisible();
@@ -272,7 +275,7 @@ test("une source saturée ou en panne : la page le dit, et la liste partielle re
   network.down.add("osm");
   await page.reload();
   await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("tab", { name: "Trace" }).click();
   await search(page).click();
   await expect(section(page).getByRole("alert").filter({ hasText: "camptocamp n’a pas répondu" })).toBeVisible();
   await expect(section(page).getByRole("alert").filter({ hasText: "OpenStreetMap n’a pas répondu" })).toBeVisible();
@@ -355,4 +358,29 @@ test("la page Sources nomme les deux sources, leurs licences et ce qui part", as
   await expect(page.getByRole("listitem").filter({ hasText: "Un itinéraire en ligne est un tracé de contributeurs" })).toBeVisible();
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /itinéraires en ligne/);
   await expectNoGreenLightIn(sent);
+});
+
+test("dans l'onglet Trace, entre l'import et le tracé à la main ; plus dans Explorer", async ({ page }) => {
+  await openPlaces(page);
+  const panel = page.getByRole("tabpanel");
+  const top = async (locator: Locator) => (await locator.boundingBox())!.y;
+  const importY = await top(panel.getByText("Importer une trace GPX").first());
+  const routesY = await top(section(page));
+  const drawY = await top(panel.getByRole("button", { name: "Tracer à la main" }));
+  expect(importY).toBeLessThan(routesY);
+  expect(routesY).toBeLessThan(drawY);
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await expect(page.getByRole("region", { name: "Itinéraires en ligne" })).toHaveCount(0);
+});
+
+test("le VTT se cherche chez camptocamp et dans les circuits VTT d'OpenStreetMap", async ({ page, network }) => {
+  await openPlaces(page);
+  await section(page).getByLabel("Activité cherchée").selectOption({ label: "VTT" });
+  await expect(section(page).getByText("OpenStreetMap n’est demandé que", { exact: false })).toHaveCount(0);
+  await search(page).click();
+  await expect(results(page).first()).toBeVisible();
+  const relay = asked(network).find((url) => url.pathname === "/api/itineraires/c2c");
+  expect(relay?.searchParams.get("activity")).toBe("vtt");
+  const overpass = asked(network).find((url) => url.hostname === "overpass-api.de");
+  expect(overpass?.searchParams.get("data")).toContain("^(mtb)$");
 });
