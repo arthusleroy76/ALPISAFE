@@ -3,7 +3,7 @@ import { expect, openMap, test, visibleCenter, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche"));
 const button = (page: Page) => page.getByRole("button", { name: "Voir le bulletin pour ce point" });
-const section = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche" });
+const section = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche du SLF" });
 
 async function openAtCenter(page: Page) {
   await openMap(page);

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<?xml-stylesheet type="text/xsl" href="../web/bra.xslt"?>
+<!-- Bulletin FICTIF pour les tests, à la forme de la notice technique de Météo-France (26/10/2023). -->
+<BULLETINS_NEIGE_AVALANCHE TYPEBULLETIN="BRA" ID="8" MASSIF="Belledonne" DATEBULLETIN="2026-12-09T16:00:00" DATEECHEANCE="2026-12-10T18:00:00" DATEVALIDITE="2026-12-10T18:00:00" DATEDIFFUSION="2026-12-09T16:12:00" AMENDEMENT="false">
+<DateValidite>2026-12-10T18:00:00</DateValidite>
+<CARTOUCHERISQUE>
+<RISQUE RISQUE1="2" EVOLURISQUE1="" LOC1="&lt;2100" ALTITUDE="2100" RISQUE2="3" EVOLURISQUE2="2" LOC2="&gt;2100" RISQUEMAXI="3" COMMENTAIRE="Texte fictif : au-dessus de 2100 m risque marqué évoluant en risque limité, plus bas risque limité." RISQUEMAXIJ2="2" DATE_RISQUE_J2="2026-12-11T00:00:00"/>
+<PENTE NE="true" E="false" SE="false" S="false" SW="false" W="false" NW="true" N="true" COMMENTAIRE=""/>
+<ACCIDENTEL>Texte fictif de déclenchements skieurs.</ACCIDENTEL>
+<NATUREL>Texte fictif de départs spontanés.</NATUREL>
+<RESUME>Départs spontanés : texte fictif.
+Déclenchements skieurs : texte fictif.</RESUME>
+<RisqueJ2>risque limité</RisqueJ2>
+<CommentaireRisqueJ2>Tendance fictive.</CommentaireRisqueJ2>
+<AVIS/>
+<VIGILANCE/>
+</CARTOUCHERISQUE>
+<STABILITE><SitAvalTyp SAT1="1" SAT2=""/><TEXTE>Stabilité fictive.</TEXTE></STABILITE>
+</BULLETINS_NEIGE_AVALANCHE>

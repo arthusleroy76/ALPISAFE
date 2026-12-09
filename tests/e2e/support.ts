@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import type { ActivityId } from "../../src/domain/outing/rating";
+import { massifById, parseBra } from "../../src/domain/avalanche/bra";
 import { parseC2cList, parseC2cRoute } from "../../src/domain/routes/c2c";
 
 export const fixture = (name: string) => path.join(__dirname, "..", "fixtures", name);
@@ -33,7 +34,7 @@ function forecastBody() {
   };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "refuges" | "refuges-empty" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "refuges" | "refuges-empty" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -49,6 +50,18 @@ const OSM_PLACES = [
  * Bulletin inventé, à la forme relayée par AlpiSafe : la zone entoure la vue d'ouverture de la carte (46 N, 9,6 E).
  * Données fictives, réservées aux parcours.
  */
+/** Bulletin fictif de Météo-France, lu comme le ferait le relais, recalé sur maintenant (ou sur avant-hier). */
+function braBody(url: URL, down: Set<string>) {
+  if (down.has("bra-none")) return { status: "none" };
+  const massif = massifById(Number(url.searchParams.get("massif")))!;
+  const read = parseBra(readFileSync(fixture("bra-belledonne.xml"), "utf8"))!;
+  const now = Date.now() - (down.has("bra-expired") ? 48 * 3_600_000 : 0);
+  return {
+    status: "ok", receivedAt: Date.now(),
+    bulletin: { ...read, massifId: massif.id, massif: massif.name, publishedAt: now - 3_600_000, writtenAt: now - 3_600_000, validTo: now + 20 * 3_600_000 },
+  };
+}
+
 function bulletinBody(expired: boolean) {
   const hour = 3_600_000;
   const now = Date.now() - (expired ? 48 * hour : 0);
@@ -138,6 +151,9 @@ export const test = base.extend<{ network: Network }>({
           }
           if (url.pathname === "/api/itineraires/c2c") {
             return network.down.has("c2c") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: c2cBody(url) });
+          }
+          if (url.pathname === "/api/avalanche/fr") {
+            return network.down.has("bra") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: braBody(url, network.down) });
           }
           if (url.pathname !== "/api/avalanche/ch") return route.continue();
           return network.down.has("avalanche") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: bulletinBody(network.down.has("avalanche-expired")) });

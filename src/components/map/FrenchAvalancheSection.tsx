@@ -1,0 +1,88 @@
+"use client";
+
+import { BRA_WORDS, braState, MASSIFS, OFFICIAL_BRA, type Bra, type BraLevel } from "@/domain/avalanche/bra";
+import { fr } from "@/i18n/fr";
+import type { FrenchAvalanche } from "./useFrenchAvalanche";
+import { useNow } from "./useNow";
+
+/** Heure de Paris : celle dans laquelle le bulletin est écrit. */
+const moment = (value: number) =>
+  new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(value);
+const day = (value: number) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long" }).format(value);
+
+const ZONES = [...new Set(MASSIFS.map((m) => m.zone))];
+
+const levelLine = ({ level, where, evolution }: BraLevel) =>
+  [`Risque ${level} sur 5 : ${BRA_WORDS[level]}`, where, evolution !== null && `évoluant vers ${evolution} (${BRA_WORDS[evolution]})`].filter(Boolean).join(", ");
+
+function Lines({ text }: { text: string }) {
+  return <>{text.split("\n").map((line, i) => <p key={i}>{line}</p>)}</>;
+}
+
+function Valid({ bulletin }: { bulletin: Bra }) {
+  // Le niveau le plus haut d'abord.
+  const levels = [...bulletin.levels].sort((a, b) => b.level - a.level);
+  return (
+    <>
+      <dl className="forecast-facts">
+        <div><dt>Massif</dt><dd>{bulletin.massif}</dd></div>
+        {bulletin.publishedAt !== null && <div><dt>Diffusion</dt><dd>le {moment(bulletin.publishedAt)}, heure de Paris{bulletin.amended ? " (bulletin modifié)" : ""}</dd></div>}
+        <div><dt>Validité</dt><dd>jusqu’au {moment(bulletin.validTo)}, heure de Paris</dd></div>
+      </dl>
+      {bulletin.warning && <p role="alert" className="notice notice-warn"><strong>Avis de Météo-France : {bulletin.warning}</strong></p>}
+      {levels.map((level, i) => <p key={i} className="danger-level"><strong>{levelLine(level)}</strong></p>)}
+      {bulletin.summary && <p>{bulletin.summary}</p>}
+      <p className="notice notice-warn">{fr.avalancheFr.regional}</p>
+      <p>Pentes les plus dangereuses : {bulletin.aspects.join(", ") || "non précisées"}{bulletin.aspectsNote && ` (${bulletin.aspectsNote})`}</p>
+      {bulletin.text && <div className="stack"><h3>Départs spontanés et déclenchements</h3><Lines text={bulletin.text} /></div>}
+      {bulletin.stability && <div className="stack"><h3>Stabilité du manteau neigeux</h3><Lines text={bulletin.stability} /></div>}
+      {bulletin.trend && (
+        <div className="stack">
+          <h3>Tendance{bulletin.trend.day !== null && ` pour le ${day(bulletin.trend.day)}`}</h3>
+          {bulletin.trend.level !== null && <p>Risque maximal annoncé : {bulletin.trend.level} sur 5 ({BRA_WORDS[bulletin.trend.level]})</p>}
+          {bulletin.trend.text && <Lines text={bulletin.trend.text} />}
+        </div>
+      )}
+    </>
+  );
+}
+
+export function FrenchAvalancheSection({ french }: { french: FrenchAvalanche }) {
+  const { massif, choose, step, answer, ask } = french;
+  const now = useNow();
+  const bulletin = answer?.status === "ok" ? answer.bulletin : null;
+  const state = answer?.status === "ok" && bulletin ? braState(bulletin, Math.max(now, answer.receivedAt)) : null;
+
+  return (
+    <section className="stack" aria-labelledby="avalanche-fr-title">
+      <h2 id="avalanche-fr-title">{fr.avalancheFr.title}</h2>
+      <p className="hint">{fr.avalancheFr.scope}</p>
+      <div className="field">
+        <label>
+          <span>Massif</span>
+          <select value={massif ?? ""} onChange={(event) => choose(event.target.value ? Number(event.target.value) : null)}>
+          <option value="">Choisir un massif</option>
+          {ZONES.map((zone) => (
+            <optgroup key={zone} label={zone}>
+              {MASSIFS.filter((m) => m.zone === zone).map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+            </optgroup>
+          ))}
+          </select>
+        </label>
+      </div>
+      {(!answer || state === "expire" || answer.status === "failed") && (
+        <button type="button" className="button" disabled={massif === null || step === "asking"} onClick={() => void ask()}>Voir le bulletin du massif</button>
+      )}
+      <p role="status" className="hint">{step === "asking" ? fr.avalancheFr.asking : ""}</p>
+      {answer?.status === "failed" && <p role="alert" className="notice notice-warn">{fr.avalancheFr.failed}</p>}
+      {answer?.status === "none" && <p role="status" className="notice notice-warn">{fr.avalancheFr.none}</p>}
+      {state === "expire" && <p role="status" className="notice notice-warn">{fr.avalancheFr.expired} Sa validité a pris fin le {moment(bulletin!.validTo)}.</p>}
+      {bulletin && state === "valable" && <Valid bulletin={bulletin} />}
+      <p><a href={OFFICIAL_BRA} rel="noopener">Lire le bulletin officiel sur meteofrance.com</a></p>
+      <p className="hint">
+        Source : <a href="https://meteofrance.com" rel="noopener">Météo-France</a>, bulletin d’estimation du risque d’avalanche, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence" rel="license noopener">Licence Ouverte 2.0</a>.
+        Présenté par AlpiSafe : texte seul, sans les images, l’enneigement ni les sept derniers jours.
+      </p>
+    </section>
+  );
+}

@@ -221,7 +221,7 @@ test("sur téléphone, le bulletin d'avalanche se lit sans défilement horizonta
   const button = page.getByRole("button", { name: "Voir le bulletin pour ce point" });
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await button.tap();
-  await expect(page.getByRole("region", { name: "Bulletin d’avalanche" })).toContainText("Degré 3−");
+  await expect(page.getByRole("region", { name: "Bulletin d’avalanche du SLF" })).toContainText("Degré 3−");
   const fits = await page.evaluate(() => {
     const panel = document.querySelector(".panel")!;
     return { page: document.documentElement.scrollWidth - window.innerWidth, panel: panel.scrollWidth - panel.clientWidth };

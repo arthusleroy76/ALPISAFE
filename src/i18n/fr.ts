@@ -20,7 +20,7 @@ export const fr = {
     incomplete: "Des images des pentes n’ont pas chargé : un vide ne veut rien dire. Vérifie ta connexion.",
   },
   avalanche: {
-    title: "Bulletin d’avalanche",
+    title: "Bulletin d’avalanche du SLF",
     scope: "Suisse et Liechtenstein seulement, bulletin officiel du SLF. La demande ne contient pas le point : la zone est cherchée sur ton appareil.",
     asking: "Demande du bulletin…",
     failed: "Bulletin indisponible : le service ne répond pas, ou sa réponse est illisible. Lis-le directement sur le site du SLF.",
@@ -30,6 +30,15 @@ export const fr = {
     upcoming: "Ce bulletin n’est pas encore en vigueur : regarde ses dates.",
     noRating: "Aucun degré de danger publié pour cette zone.",
     regional: "Le degré vaut pour toute la zone, pas d’une pente en particulier. Un degré faible n’est pas un feu vert.",
+  },
+  avalancheFr: {
+    title: "Bulletin d’avalanche de Météo-France",
+    scope: "France (Alpes, Pyrénées, Corse) et Andorre, bulletin officiel par massif, publié de début novembre à fin mai. Tu choisis le massif : seul le numéro du massif part, par le serveur d’AlpiSafe.",
+    asking: "Demande du bulletin…",
+    failed: "Bulletin indisponible : le service ne répond pas, ou sa réponse est illisible. Lis-le directement sur meteofrance.com.",
+    none: "Météo-France n’a pas de bulletin pour ce massif en ce moment. Cela ne dit rien du danger : vérifie sur meteofrance.com.",
+    expired: "Le bulletin reçu pour ce massif n’est plus valable : AlpiSafe n’affiche pas son contenu.",
+    regional: "Le niveau vaut pour tout le massif, pas d’une pente en particulier. Un niveau faible n’est pas un feu vert.",
   },
   weather: {
     title: "Météo d’un point",

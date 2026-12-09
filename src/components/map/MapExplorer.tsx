@@ -48,6 +48,7 @@ import { useWebcams } from "./useWebcams";
 import { WebcamsSection } from "./WebcamsSection";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { useAvalanche } from "./useAvalanche";
+import { useFrenchAvalanche } from "./useFrenchAvalanche";
 import { useWeather } from "./useWeather";
 import { WeatherPanel } from "./WeatherPanel";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
@@ -94,8 +95,11 @@ function useTileHealth(enabled: boolean) {
   return [health, send] as const;
 }
 
-/** `webcamsAvailable` : le serveur détient une clé Windy. Sans elle, la section n'existe pas. */
-export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactNode; webcamsAvailable?: boolean }) {
+/**
+ * `webcamsAvailable` : le serveur détient une clé Windy ; `braAvailable` : une clé Météo-France.
+ * Sans clé, la section correspondante n'existe pas.
+ */
+export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = false }: { intro: ReactNode; webcamsAvailable?: boolean; braAvailable?: boolean }) {
   const [prefs, setPrefs] = useStoredValue("alpisafe:carte", parsePreferences);
   const theme = useEffectiveTheme();
   const [ign, sendIgn] = useTileHealth(providers.ign.enabled);
@@ -119,6 +123,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
   const webcams = useWebcams();
   const weather = useWeather();
   const avalanche = useAvalanche();
+  const french = useFrenchAvalanche();
   const [openError, setOpenError] = useState<string | null>(null);
   /** Points du tracé à la main en cours, ou `null` hors saisie. */
   const [draft, setDraft] = useState<DraftPoint[] | null>(null);
@@ -276,7 +281,7 @@ export function MapExplorer({ intro, webcamsAvailable = false }: { intro: ReactN
   const weatherShown = providers.weather.enabled && (tab === "meteo" || (tab === "sortie" && !!track && outing.step === "conditions"));
   const { timing, checkpoints, details } = outing;
   const passage = useMemo(() => (track ? passageOf(track.gpx.segments, { timing, checkpoints, details }) : null), [track, timing, checkpoints, details]);
-  const weatherPanel = <WeatherPanel weather={weather} avalanche={avalanche} passage={passage} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />;
+  const weatherPanel = <WeatherPanel weather={weather} avalanche={avalanche} french={braAvailable ? french : null} passage={passage} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />;
   const pick = ({ lng, lat }: { lng: number; lat: number }) => {
     if (drawing) setDraft((now) => now && addDraftPoint(now, { lat, lon: lng }));
     else if (weatherShown) weather.choose({ lat, lng });

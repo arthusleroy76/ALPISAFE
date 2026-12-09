@@ -8,6 +8,8 @@ import { passageForecast, type PassageInput, type PassageRow } from "@/domain/we
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
 import { AvalancheSection } from "./AvalancheSection";
+import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
+import type { FrenchAvalanche } from "./useFrenchAvalanche";
 import type { Avalanche } from "./useAvalanche";
 import { useNow } from "./useNow";
 import { samePoint, type ShownForecast, type Weather } from "./useWeather";
@@ -147,7 +149,8 @@ function Report({ shown, now, passage }: { shown: ShownForecast; now: number; pa
   );
 }
 
-export function WeatherPanel({ weather, avalanche, onCenter, passage = null }: { weather: Weather; avalanche: Avalanche; onCenter: () => void; passage?: Passage | null }) {
+/** `french` : absent quand le serveur n'a pas de clé Météo-France ; la section n'existe alors pas. */
+export function WeatherPanel({ weather, avalanche, french = null, onCenter, passage = null }: { weather: Weather; avalanche: Avalanche; french?: FrenchAvalanche | null; onCenter: () => void; passage?: Passage | null }) {
   const { point, step, shown, ask } = weather;
   const now = useNow();
   const current = shown && point && samePoint(shown.point, point);
@@ -175,6 +178,7 @@ export function WeatherPanel({ weather, avalanche, onCenter, passage = null }: {
       </section>
       {shown && <Report key={shown.askedAt} shown={shown} now={now} passage={passage} />}
       {point && providers.avalanche.enabled && <AvalancheSection avalanche={avalanche} point={point} />}
+      {french && <FrenchAvalancheSection french={french} />}
     </div>
   );
 }

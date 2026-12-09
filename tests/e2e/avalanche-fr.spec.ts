@@ -1,0 +1,66 @@
+import type { Page } from "@playwright/test";
+import { expect, openMap, test, type Network } from "./support";
+
+const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche/fr") || r.url.includes("meteofrance"));
+const section = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche de Météo-France" });
+const show = (page: Page) => section(page).getByRole("button", { name: "Voir le bulletin du massif" });
+
+async function openWeather(page: Page) {
+  await openMap(page);
+  await page.getByRole("tab", { name: "Météo" }).click();
+}
+
+test("rien ne part avant le choix du massif ; le bulletin est daté, nuancé, lié et sourcé", async ({ page, network }) => {
+  await openWeather(page);
+  await expect(section(page).getByText("seul le numéro du massif part", { exact: false })).toBeVisible();
+  await expect(show(page)).toBeDisabled();
+  await page.waitForTimeout(400);
+  expect(asked(network)).toEqual([]);
+
+  await section(page).getByLabel("Massif").selectOption({ label: "Belledonne" });
+  await show(page).click();
+  await expect(section(page).getByText("Risque 3 sur 5 : marqué, au-dessus de 2100 m, évoluant vers 2 (limité)")).toBeVisible();
+  await expect(section(page).getByText("Risque 2 sur 5 : limité, en dessous de 2100 m")).toBeVisible();
+  await expect(section(page).getByText("Pentes les plus dangereuses : N, NE, NO")).toBeVisible();
+  await expect(section(page).getByText("heure de Paris", { exact: false }).first()).toBeVisible();
+  await expect(section(page).getByText("pas d’une pente en particulier", { exact: false })).toBeVisible();
+  await expect(section(page).getByText("Tendance fictive.")).toBeVisible();
+  await expect(section(page).getByRole("link", { name: "Lire le bulletin officiel sur meteofrance.com" })).toHaveAttribute("href", "https://meteofrance.com/meteo-montagne");
+  await expect(section(page).getByRole("link", { name: "Licence Ouverte 2.0" })).toHaveAttribute("href", "https://www.etalab.gouv.fr/licence-ouverte-open-licence");
+
+  const relay = asked(network).map((r) => new URL(r.url));
+  expect(relay).toHaveLength(1);
+  expect(Object.fromEntries(relay[0].searchParams)).toEqual({ massif: "8" });
+  expect(network.requests.some((r) => r.url.includes("cle-factice"))).toBe(false);
+
+  // Un autre massif : l'ancien bulletin disparaît, rien ne part sans le bouton.
+  await section(page).getByLabel("Massif").selectOption({ label: "Mont-Blanc" });
+  await expect(section(page).getByText("Risque 3 sur 5", { exact: false })).toHaveCount(0);
+  expect(asked(network)).toHaveLength(1);
+  expect(network.unexpected).toEqual([]);
+});
+
+test("un bulletin expiré n'est pas montré", async ({ page, network }) => {
+  network.down.add("bra-expired");
+  await openWeather(page);
+  await section(page).getByLabel("Massif").selectOption({ label: "Belledonne" });
+  await show(page).click();
+  await expect(section(page).getByText("n’est plus valable", { exact: false })).toBeVisible();
+  await expect(section(page).getByText("Risque 3 sur 5", { exact: false })).toHaveCount(0);
+});
+
+test("sans bulletin ou sans réponse, AlpiSafe le dit sans rien combler", async ({ page, network }) => {
+  network.down.add("bra-none");
+  await openWeather(page);
+  await section(page).getByLabel("Massif").selectOption({ label: "Belledonne" });
+  await show(page).click();
+  await expect(section(page).getByRole("status").filter({ hasText: "pas de bulletin pour ce massif" })).toBeVisible();
+  await expect(section(page).getByText("Cela ne dit rien du danger", { exact: false })).toBeVisible();
+
+  network.down.delete("bra-none");
+  network.down.add("bra");
+  await section(page).getByLabel("Massif").selectOption({ label: "Vanoise" });
+  await show(page).click();
+  await expect(section(page).getByRole("alert")).toContainText("Bulletin indisponible");
+  await expect(section(page).getByText(/Risque \d sur 5/)).toHaveCount(0);
+});

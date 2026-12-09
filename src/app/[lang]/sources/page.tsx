@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { TextPage } from "@/components/TextPage";
 import { SCALES } from "@/domain/outing/scales";
 import { routesDisclosure } from "@/domain/routes/disclosure";
+import { braConfigured } from "@/lib/bra-server";
 import { webcamsConfigured } from "@/lib/webcams-server";
 import { bulletinAvailable, providers } from "@/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
@@ -25,6 +26,7 @@ const SOURCES = [
   { name: "Photon", use: "Recherche de lieux dans tout l’arc alpin", provider: "komoot, données des contributeurs OpenStreetMap", licence: "Données ODbL ; service gratuit à usage raisonnable, sans garantie", href: "https://photon.komoot.io" },
   { name: "Open-Meteo", use: "Prévision heure par heure d’un point, à la demande : température, vent, rafales, précipitations, neige, nuages, isotherme 0 °C", provider: "Open-Meteo (Suisse), modèles ICON du Deutscher Wetterdienst", licence: "CC BY 4.0 ; offre gratuite réservée à un usage non commercial", href: "https://open-meteo.com/" },
   ...(bulletinAvailable ? [{ name: "SLF", use: "Bulletin d’avalanche officiel, Suisse et Liechtenstein : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch)", licence: "CC BY 4.0", href: "https://www.slf.ch" }] : []),
+  ...(braConfigured ? [{ name: "Météo-France", use: "Bulletin d’estimation du risque d’avalanche par massif, France et Andorre : validité, niveaux par altitude, évolution, pentes les plus dangereuses, texte, tendance", provider: "Météo-France, portail des API (API DonneesPubliquesBRA), relayé par le serveur d’AlpiSafe", licence: "Licence Ouverte 2.0 (Etalab)", href: "https://www.data.gouv.fr/datasets/bulletin-destimation-du-risque-davalanche" }] : []),
   ...(providers.refuges.enabled ? [{ name: "Refuges.info", use: "Refuges, gîtes d’étape, cabanes et abris, à la demande : altitude, places, état, contacts, accès, remarques, date de modification", provider: "© Les contributeurs de Refuges.info", licence: "CC BY-SA 2.0 ; service bénévole, sans garantie", href: "https://www.refuges.info/wiki/licence" }] : []),
   ...(providers.routes.c2c.enabled ? [{ name: "camptocamp", use: "Itinéraires de montagne, à la demande : nom, cotations avec le nom de leur échelle, dates et tracé, que tu peux charger ; sorties récentes et récits d’incident en liens seulement", provider: "© Contributeurs de camptocamp.org, relayé par le serveur d’AlpiSafe", licence: "CC BY-SA pour les itinéraires ; sorties et récits en CC BY-NC-ND, liens seulement, jamais recopiés", href: "https://www.camptocamp.org/articles/106728" }] : []),
   ...(providers.routes.osm.enabled ? [{ name: "OpenStreetMap via Overpass", use: "Sentiers balisés de randonnée, à la demande : nom, numéro, réseau, tracé des chemins et date de la liste des chemins", provider: "Contributeurs OpenStreetMap, interrogés depuis ton appareil sur l’instance publique d’Overpass", licence: "ODbL ; instance publique gratuite, sans garantie", href: "https://www.openstreetmap.org/copyright" }] : []),
@@ -98,6 +100,12 @@ export default function SourcesPage() {
             <p>Rien ne part sans que tu lances la recherche. Le centre de la carte, arrondi à environ 1 km, est transmis à Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit alors ton adresse de connexion. AlpiSafe ne garde pas les images ; une webcam n’est ni une observation du terrain ni un feu vert.</p>
           </>
         )}
+        {braConfigured && (
+          <>
+            <h2>Comment le bulletin de Météo-France arrive</h2>
+            <p>Tu choisis un massif : seul son numéro part, vers le serveur d’AlpiSafe, qui lit le bulletin chez Météo-France avec la clé d’AlpiSafe, au plus une fois toutes les dix minutes par massif. AlpiSafe garde le texte et ne reprend ni les images, ni l’enneigement, ni la neige fraîche, ni les sept derniers jours : le <a href="https://meteofrance.com/meteo-montagne" rel="noopener">bulletin officiel</a> fait foi. Un bulletin expiré n’est pas affiché.</p>
+          </>
+        )}
         {bulletinAvailable && (
           <>
             <h2>Comment le bulletin d’avalanche arrive</h2>
@@ -119,7 +127,7 @@ export default function SourcesPage() {
         </section>
         <section aria-labelledby="branche">
         <h2 id="branche">Pas encore branché</h2>
-        <p>Orientations des versants, pentes hors de France, mesures de stations, cartes météo animées, radar, {bulletinAvailable ? "bulletins d’avalanche hors de Suisse" : "bulletins d’avalanche"}, neige, {webcamsConfigured ? "" : "webcams, "}périodes d’ouverture et tarifs des refuges, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
+        <p>Orientations des versants, pentes hors de France, mesures de stations, cartes météo animées, radar, {bulletinAvailable || braConfigured ? `bulletins d’avalanche hors de ${[bulletinAvailable && "Suisse", braConfigured && "France et d’Andorre"].filter(Boolean).join(", de ")}` : "bulletins d’avalanche"}, neige, {webcamsConfigured ? "" : "webcams, "}périodes d’ouverture et tarifs des refuges, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
         </section>
       </TextPage>
       <SiteFooter />
