@@ -169,7 +169,7 @@ test("« Préparer cette sortie » ouvre l'onglet Trace avec l'itinéraire et se
   await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
   await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
   const panel = page.getByRole("tabpanel");
-  await expect(panel.getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: LAUTARET, level: 2 })).toBeVisible();
   await expect(panel).toContainText("camptocamp-845733.gpx");
   await expect(panel.locator(".stats-wide")).toContainText("du relief");
   await expect(panel.locator(".stats-wide")).toContainText("1 500 m à 1 500 m");
@@ -197,7 +197,7 @@ test("relief injoignable : l'itinéraire se charge quand même, sans altitude, e
   await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
   await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
   const panel = page.getByRole("tabpanel");
-  await expect(panel.getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await expect(panel.getByRole("heading", { name: LAUTARET, level: 2 })).toBeVisible();
   await expect(panel).toContainText("Pas d'altitude dans ce fichier : ni profil ni dénivelé.");
   await expect(panel.locator(".stats-wide")).toContainText("Absentes");
   await expect(panel.locator(".stats-wide")).not.toContainText("du relief");
