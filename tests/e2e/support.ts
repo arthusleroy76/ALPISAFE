@@ -280,13 +280,46 @@ export const visibleCenter = (page: Page) =>
   });
 
 /**
- * Passe la souris (ou le doigt) au milieu de la partie visible jusqu'à ce que la trace de `ligne-fictive.gpx`
+ * Milieu de la bande libre où une trace est cadrée : la partie visible, moins ce qui est posé sur la carte
+ * (commandes, échelle, sources, centre). Mesuré ici sans reprendre le code de l'application.
+ */
+export const freeCenter = (page: Page) =>
+  page.evaluate(() => {
+    const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+    const map = box(".map-area");
+    const header = box(".site-header");
+    const panel = box(".panel");
+    const sheet = panel.width >= map.width * 0.9;
+    const area = { left: sheet ? map.left : Math.max(map.left, panel.right), top: header.bottom, right: map.right, bottom: sheet ? panel.top : map.bottom };
+    const chrome = [...document.querySelectorAll(".overlay-top > *, .overlay-status > *, .overlay-camera, .overlay-center, .overlay-panel-toggle, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right")]
+      .map((element) => element.getBoundingClientRect())
+      .filter((b) => b.width > 0 && b.height > 0 && b.left < area.right && b.right > area.left && b.top < area.bottom && b.bottom > area.top);
+    const free = { ...area };
+    for (const b of chrome) {
+      if (b.height > b.width * 1.5) {
+        if (b.left + b.width / 2 > (area.left + area.right) / 2) free.right = Math.min(free.right, b.left);
+        else free.left = Math.max(free.left, b.right);
+      } else if (b.top + b.height / 2 < (area.top + area.bottom) / 2) free.top = Math.max(free.top, b.bottom);
+      else free.bottom = Math.min(free.bottom, b.top);
+    }
+    return { x: (free.left + free.right) / 2, y: (free.top + free.bottom) / 2, free };
+  });
+
+/**
+ * Passe la souris (ou le doigt) au milieu de la bande libre jusqu'à ce que la trace de `ligne-fictive.gpx`
  * réponde. On attend d'abord que la caméra soit posée : un appui pendant son déplacement l'arrêterait en route.
  */
 export async function pointAtVisibleCenter(page: Page, touch = false) {
-  await expect(center(page)).toContainText("45.9275, 6.8750", { timeout: 30_000 });
+  await expect(center(page)).not.toContainText("46.0000, 9.6000", { timeout: 30_000 });
+  let last = "";
+  await expect.poll(async () => {
+    const now = (await center(page).textContent()) ?? "";
+    const settled = now === last;
+    last = now;
+    return settled;
+  }, { intervals: [600], timeout: 30_000 }).toBe(true);
   await expect(async () => {
-    const { x, y } = await visibleCenter(page);
+    const { x, y } = await freeCenter(page);
     if (touch) await page.touchscreen.tap(x, y);
     else {
       await page.mouse.move(x, y - 40);

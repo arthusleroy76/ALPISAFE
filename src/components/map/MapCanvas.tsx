@@ -5,11 +5,14 @@ import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, ScaleContr
 import "maplibre-gl/dist/maplibre-gl.css";
 import mlcontour from "maplibre-contour";
 import { useEffect, useEffectEvent, useRef } from "react";
-import { fitMargin, type Padding } from "@/domain/map/frame";
+import { fitPadding, type Padding } from "@/domain/map/frame";
 import { DEFAULT_3D_PITCH, type Orientation } from "@/domain/map/view-mode";
 import type { Bounds } from "@/domain/track/stats";
 import { cursorData } from "@/map/gpx-data";
 import { buildStyle, type StyleInput } from "@/map/style";
+
+/** Ce qui est posé sur la carte : commandes, état du fond, coordonnées du centre, échelle et sources. */
+const MAP_CHROME = ".overlay-top > *, .overlay-status > *, .overlay-camera, .overlay-center, .overlay-panel-toggle, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
 
@@ -188,11 +191,13 @@ export default function MapCanvas(props: Props) {
       // MapLibre supprime de lui-même l'animation quand « réduire les animations » est actif.
       ease: (camera) => instance.easeTo({ ...camera, duration: 700 }),
       zoomBy: (delta) => instance.easeTo({ zoom: instance.getZoom() + delta, duration: 250 }),
-      // La marge de cadrage s'ajoute à ce que recouvrent déjà l'en-tête et le panneau.
+      // La marge de cadrage s'ajoute à ce que recouvrent déjà l'en-tête et le panneau, et évite ce qui est posé sur la carte.
       fit: (bounds) => {
-        const { clientWidth: width, clientHeight: height } = instance.getContainer();
+        const element = instance.getContainer();
         const covered = { top: 0, right: 0, bottom: 0, left: 0, ...instance.getPadding() };
-        instance.fitBounds(bounds, { padding: fitMargin({ width, height }, covered), maxZoom: 14, pitch: instance.getPitch(), bearing: instance.getBearing(), duration: 900 });
+        const area = element.closest(".map-area") ?? element;
+        const chrome = [...area.querySelectorAll(MAP_CHROME)].map((item) => item.getBoundingClientRect());
+        instance.fitBounds(bounds, { padding: fitPadding(element.getBoundingClientRect(), covered, chrome), maxZoom: 14, pitch: instance.getPitch(), bearing: instance.getBearing(), duration: 900 });
       },
       flyTo: (center, zoom) => instance.flyTo({ center, zoom, speed: 1.4 }),
       pad: (padding) => {
