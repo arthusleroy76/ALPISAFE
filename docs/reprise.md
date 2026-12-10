@@ -9,6 +9,8 @@
 
 10/12 (suite) : cadrage sur petit téléphone. Une trace cadrée évite maintenant ce qui est posé sur la carte (commandes, état du fond, centre, échelle, sources) : `fitPadding` dans `src/domain/map/frame.ts`, branché dans `fit` de `MapCanvas`. Le décalage de la carte ne change pas, donc la ligne « Centre » non plus. Les parcours visent le milieu de la bande libre (`freeCenter` dans `tests/e2e/support.ts`). Vérifié : 667 tests unitaires, 236 parcours avec `CI=1`, sur le build en 320 × 568 et 375 × 667 la trace fictive tient entre les commandes et les sources.
 
+10/12 (suite) : analyse GPX dans un worker. Au-dessus de 200 Ko, l'import d'un fichier, d'un itinéraire en ligne, d'une variante ou d'une sortie enregistrée lit le GPX dans `src/workers/gpx.worker.ts` (`readGpxOffThread` dans `src/domain/gpx/off-thread.ts`) ; si le worker ne démarre pas ou tombe, la lecture se fait dans la page. L'échange avec la variante ne relit plus le fichier. Les traces dessinées, petites, restent lues tout de suite. Mesuré : à 10 Mo, l'analyse prenait environ 530 ms d'un bloc sur ce Mac ; sur le build, un fichier de 9,3 Mo s'affiche avec un seul blocage de 88 ms. Vérifié : 672 tests unitaires, 237 parcours avec `CI=1` (le nouveau vu échouer sans le branchement).
+
 ## Avant : note du 9 décembre 2026 (bulletin de Météo-France branché et essayé ; refonte « Glacier » : lots 1 à 5 faits)
 
 **Le projet a déménagé (8/12)** : il est maintenant dans `~/Projets/ALPISAFE/ALPISAFE` (copie faite hors d'iCloud, historique Git vérifié). La copie dans iCloud Drive (`Documents/PERSO/IA/ALPISAFE`) ne sert plus : iCloud y retire `node_modules` du disque et le serveur ne démarre pas. Aperçu du nouveau dossier : configuration `alpisafe-projets`, port 3125 (`.claude/launch.json` du dossier parent). Un ancien serveur tourne peut-être encore sur 3123 depuis la copie iCloud : ne pas l'arrêter sans savoir à qui il est. La personne doit ouvrir le nouveau dossier dans GitHub Desktop (« Add local repository ») avant de pousser.
@@ -165,7 +167,7 @@ Pièges rencontrés plus tôt : « Aucune sortie enregistrée sur cet appareil �
 6. GitHub : dépôt privé `arthusleroy76/ALPISAFE`. Le terminal n’a pas d’identifiants : pousser avec GitHub Desktop (« Fetch origin » puis « Push origin », vérifier avec `git status -sb`). Jamais de force push, ni PR ni déploiement sans accord. Résultat de la CI : onglet Actions du site.
 
 ## Ensuite
-Ordre et détail : `reste-a-faire.md`. Dettes : analyse GPX dans un worker, altitude manquante complétée par le modèle (étiquetée), budget de performance, textes légaux, découpage par jour d’une sortie de plusieurs jours.
+Ordre et détail : `reste-a-faire.md`. Dettes : altitude manquante complétée par le modèle (étiquetée), budget de performance, textes légaux, découpage par jour d’une sortie de plusieurs jours.
 
 ## Environnement
 - Dépôt : `ALPISAFE/ALPISAFE`. Node 26.13.1 (`/usr/local/bin/node`, installé par la personne ; copie identique dans `~/.local/node`). `gh` : `~/.local/bin/gh`.

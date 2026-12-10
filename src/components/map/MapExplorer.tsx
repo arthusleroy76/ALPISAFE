@@ -9,7 +9,9 @@ import { useOuting } from "@/components/outing/useOuting";
 import { Segmented } from "@/components/ui/Segmented";
 import { ALPS_VIEW } from "@/content/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
+import { readGpxOffThread } from "@/domain/gpx/off-thread";
 import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
+import type { ParsedGpx } from "@/domain/gpx/types";
 import { visiblePadding, type Padding } from "@/domain/map/frame";
 import { PANEL_SHOW_EVENT, panelHref, type PanelTab } from "@/domain/map/panel-tab";
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
@@ -51,6 +53,7 @@ import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
 import { useWeather } from "./useWeather";
 import { WeatherPanel } from "./WeatherPanel";
+import { makeGpxWorker } from "./gpx-worker";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
@@ -229,10 +232,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     return () => window.removeEventListener(PANEL_SHOW_EVENT, show);
   }, []);
 
-  const readGpx = (text: string, fileName: string, demo: boolean): LoadedTrack => {
-    const gpx = parseGpx(text);
-    return { gpx, samples: buildProfile(gpx.segments), stats: computeStats(gpx.segments), fileName, demo, text };
-  };
+  const fromParsed = (gpx: ParsedGpx, text: string, fileName: string, demo: boolean): LoadedTrack =>
+    ({ gpx, samples: buildProfile(gpx.segments), stats: computeStats(gpx.segments), fileName, demo, text });
+  /** Un gros fichier se lit dans un worker : la page ne se fige pas pendant l'analyse. */
+  const readGpx = async (text: string, fileName: string, demo: boolean) => fromParsed(await readGpxOffThread(text, makeGpxWorker), text, fileName, demo);
   const showTrack = (next: LoadedTrack, tabAfter: PanelTab, prepare: () => void) => {
     // Le panneau prend sa taille avant le cadrage.
     flushSync(() => {
@@ -250,15 +253,16 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     const bounds = trackBounds([...next.gpx.segments]);
     if (bounds) api.current?.fit(bounds);
   };
-  const loadGpx = (text: string, fileName: string, demo: boolean) => {
-    const next = readGpx(text, fileName, demo);
+  /** Trace dessinée ici : petite, lue tout de suite. */
+  const loadDrawn = (text: string) => showLoaded(fromParsed(parseGpx(text), text, DRAWN_FILE, false));
+  const showLoaded = (next: LoadedTrack) => {
     const fromFile = checkpointsFromFile(next.samples, next.gpx.waypoints);
     showTrack(next, "trace", () => outing.startFrom(next.gpx.name, fromFile.checkpoints, fromFile.tooFar));
   };
-  const openSaved = (saved: SavedOuting) => {
+  const openSaved = async (saved: SavedOuting) => {
     try {
-      const next = readGpx(saved.main.text, saved.main.fileName, saved.main.demo);
-      const variant = saved.variant ? { ...saved.variant, gpx: parseGpx(saved.variant.text) } : null;
+      const next = await readGpx(saved.main.text, saved.main.fileName, saved.main.demo);
+      const variant = saved.variant ? { ...saved.variant, gpx: await readGpxOffThread(saved.variant.text, makeGpxWorker) } : null;
       showTrack(next, "sortie", () =>
         outing.restore({
           title: saved.title, savedId: saved.id, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, huts: saved.huts, nights: saved.nights, dayStarts: saved.dayStarts, variant,
@@ -292,7 +296,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     else if (weatherShown) weather.choose({ lat, lng });
   };
   const finishDrawing = () => {
-    if (draft && draft.length > 1) loadGpx(draftToGpx(draft), DRAWN_FILE, false);
+    if (draft && draft.length > 1) loadDrawn(draftToGpx(draft));
   };
   const resumable = track?.fileName === DRAWN_FILE ? draftFromGpx(track.gpx) : null;
   const [elevating, setElevating] = useState(false);
@@ -303,7 +307,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     setElevateError(null);
     const result = await elevateFromRelief(resumable, providers.terrain);
     setElevating(false);
-    if (result.status === "ok") loadGpx(draftToGpx(resumable, result.elevated), DRAWN_FILE, false);
+    if (result.status === "ok") loadDrawn(draftToGpx(resumable, result.elevated));
     else setElevateError(result.status === "incomplete" ? fr.draw.incomplete(result.missing) : result.status === "too-wide" ? fr.draw.tooWide : fr.draw.reliefOff);
   };
   const showPlace = (place: Place) => {
@@ -327,7 +331,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const readTrack = async (read: () => Promise<string>, fileName: string, demo = false): Promise<boolean> => {
     setBusy(true);
     try {
-      loadGpx(await read(), fileName, demo);
+      showLoaded(await readGpx(await read(), fileName, demo));
       return true;
     } catch (error) {
       // La trace déjà affichée est conservée quand le nouveau fichier est refusé.
@@ -344,13 +348,16 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   };
   /** Pose une variante à côté de la trace ouverte ; la préparation en cours est gardée. */
   /** Vrai quand la variante est posée. */
-  const setVariantFromText = (text: string, fileName: string): boolean => {
-    if (!track) return false;
+  const setVariantFromText = async (text: string, fileName: string): Promise<boolean> => {
+    const base = track;
+    if (!base) return false;
     try {
-      const gpx = parseGpx(text);
+      const gpx = await readGpxOffThread(text, makeGpxWorker);
+      // La trace a changé pendant l'analyse : la variante n'a plus de trace à côté de laquelle se poser.
+      if (shownTrack.current !== base) return false;
       outing.update({ variant: { gpx, fileName, text }, variantError: null });
       // Les deux traces dans la partie visible.
-      const bounds = trackBounds([...track.gpx.segments, ...gpx.segments]);
+      const bounds = trackBounds([...base.gpx.segments, ...gpx.segments]);
       if (bounds) api.current?.fit(bounds);
       return true;
     } catch (error) {
@@ -371,7 +378,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       outing.update({ variantError: fr.gpxUnreadable });
       return;
     }
-    setVariantFromText(text, file.name);
+    await setVariantFromText(text, file.name);
   };
   /** Aperçu d'un itinéraire en ligne : la carte le cadre, l'onglet et la trace ouverte ne changent pas. */
   const previewRoute = (lines: RouteDetails["segments"]) => {
@@ -394,7 +401,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       const text = await routeGpx(details);
       // La trace a été retirée ou remplacée pendant la lecture du relief : il n'y a plus rien à côté de quoi la poser.
       if (!base || shownTrack.current !== base) return;
-      posed = setVariantFromText(text, routeFileName(details));
+      posed = await setVariantFromText(text, routeFileName(details));
     } catch {
       outing.update({ variantError: fr.gpxUnreadable });
     } finally {
@@ -408,7 +415,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const swapWithVariant = () => {
     const { variant } = outing;
     if (!track || !variant) return;
-    const next = readGpx(variant.text, variant.fileName, variant.demo ?? false);
+    // Déjà lue quand elle a été posée : pas de nouvelle analyse.
+    const next = fromParsed(variant.gpx, variant.text, variant.fileName, variant.demo ?? false);
     const plans = swapPlans(outing, variant.prep, next.gpx);
     const ratings = swapRatings(outing.rating, variant.rating);
     flushSync(() => {
@@ -509,7 +517,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {tab === "sortie" && (
             <OutingPanel
               track={track} outing={outing} cursor={cursor} openError={openError} onCursor={setCursor} onImport={() => openTab("trace")}
-              onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={openSaved} conditions={providers.weather.enabled ? weatherPanel : undefined}
+              onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={(saved) => void openSaved(saved)} conditions={providers.weather.enabled ? weatherPanel : undefined}
             />
           )}
           {tab === "meteo" && weatherPanel}

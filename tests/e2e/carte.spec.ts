@@ -72,6 +72,19 @@ test("la trace importée est cadrée au milieu de la partie visible, panneau ouv
   await expect(page.getByRole("tab", { name: "Trace" })).toBeVisible();
 });
 
+test("un gros fichier GPX se lit dans un worker, puis s'affiche comme les autres", async ({ page }) => {
+  await openMap(page);
+  const workers: string[] = [];
+  page.on("worker", (worker) => workers.push(worker.url()));
+  const points = Array.from({ length: 6000 }, (_, i) => `<trkpt lat="${(45.9 + i * 2e-5).toFixed(6)}" lon="${(6.87 + i * 2e-5).toFixed(6)}"><ele>${1000 + (i % 400)}</ele></trkpt>`).join("");
+  const gpx = `<?xml version="1.0"?><gpx version="1.1" creator="essai"><trk><name>Grosse trace fictive</name><trkseg>${points}</trkseg></trk></gpx>`;
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "grosse-fictive.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(gpx) });
+  await expect(page.getByTestId("stat-distance")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Grosse trace fictive" })).toBeVisible();
+  // La carte a lancé les siens avant l'écoute : le seul worker vu ici est celui de l'analyse.
+  expect(workers, "worker de l'analyse GPX").toHaveLength(1);
+});
+
 test("la trace reste sur l'appareil : aucun envoi, aucun hôte inattendu", async ({ page, network, baseURL }) => {
   await openMap(page);
   await importTrack(page, "deux-segments-fictif.gpx");
