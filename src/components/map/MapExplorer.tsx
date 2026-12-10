@@ -39,6 +39,7 @@ import { useEffectiveTheme } from "@/components/ThemeToggle";
 import { DrawPanel } from "./DrawPanel";
 import { GpxPanel, type LoadedTrack } from "./GpxPanel";
 import { LayersPanel } from "./LayersPanel";
+import { MassifUrl } from "./MassifUrl";
 import { PanelUrl } from "./PanelUrl";
 import { PlacesPanel } from "./PlacesPanel";
 import { SlopesKey } from "./SlopesLegend";
@@ -482,6 +483,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         </div>
         {intro}
         <Suspense fallback={null}><PanelUrl onAsk={onAsked} /></Suspense>
+        <Suspense fallback={null}><MassifUrl ready={ready} onMassif={(massif) => api.current?.flyTo(massif.center, massif.zoom)} /></Suspense>
         <div role="tablist" aria-label="Contenu du panneau" className="tabs">
           {TABS.map((item) => (
             <button

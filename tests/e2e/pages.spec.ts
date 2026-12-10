@@ -7,6 +7,8 @@ const PAGES = [
   { path: "/fr/sources", title: "Sources et données de la carte · AlpiSafe", heading: "Sources et données" },
   { path: "/fr/securite", title: "Sécurité, limites et confidentialité · AlpiSafe", heading: "Sécurité et limites" },
   { path: "/fr/marketplace", title: "Marketplace montagne : pas encore ouverte · AlpiSafe", heading: "Marketplace : pas encore ouverte" },
+  { path: "/fr/massifs", title: "Massifs des Alpes : carte et bulletins officiels · AlpiSafe", heading: "Massifs des Alpes" },
+  { path: "/fr/massifs/mont-blanc", title: "Mont-Blanc : carte et bulletins d’avalanche officiels · AlpiSafe", heading: "Mont-Blanc" },
 ];
 
 test("l'accueil propose quatre portes, sans faux bouton pour le matériel", async ({ page }) => {

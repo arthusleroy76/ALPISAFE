@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { MASSIFS, type Massif } from "@/content/massifs";
 
 export function MassifsPanel({ onSelect, onAll }: { onSelect: (massif: Massif) => void; onAll: () => void }) {
@@ -17,6 +18,7 @@ export function MassifsPanel({ onSelect, onAll }: { onSelect: (massif: Massif) =
           </li>
         ))}
       </ul>
+      <p className="hint"><Link href="/fr/massifs">Une page par massif</Link>, avec les bulletins d’avalanche officiels.</p>
     </div>
   );
 }

@@ -1,0 +1,84 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
+import { SiteFooter } from "@/components/SiteFooter";
+import { TextPage } from "@/components/TextPage";
+import { MASSIFS } from "@/content/massifs";
+import { massifBySlug, massifCoverage, massifMapHref, massifPagePath, type Bulletin } from "@/domain/massifs/page";
+import { braConfigured } from "@/lib/bra-server";
+import { bulletinAvailable, providers } from "@/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+
+/**
+ * La page entière est statique : pour une adresse inconnue, la première demande attend le rendu complet,
+ * et `notFound()` répond un vrai 404 au lieu d'une page vide en 200.
+ */
+export const ensureStatic = "navigation";
+export function generateStaticParams() {
+  return MASSIFS.map((massif) => ({ slug: massif.slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/massifs/[slug]">): Promise<Metadata> {
+  const massif = massifBySlug((await params).slug);
+  if (!massif) return {};
+  return {
+    ...pageMetadata({
+      path: massifPagePath(massif),
+      title: `${massif.name} : carte et bulletins d’avalanche officiels`,
+      description: `${massif.name} (${massif.countries}) : ouvrir la carte AlpiSafe sur le massif, ce qu’elle y montre, et où lire le bulletin d’avalanche officiel.`,
+    }),
+    // Page mince pour l'instant : jamais indexée, même quand le site le sera.
+    robots: { index: false, follow: false },
+  };
+}
+
+function bulletinText(bulletin: Bulletin) {
+  if (bulletin.service === "Météo-France") return { label: "Bulletin de Météo-France (BRA), par massif", where: bulletin.inApp ? "aussi lisible dans AlpiSafe, onglet Météo : tu choisis le massif de Météo-France." : null };
+  if (bulletin.service === "SLF") return { label: "Bulletin du SLF, Suisse", where: bulletin.inApp ? "aussi lisible dans AlpiSafe, onglet Météo : la zone du point choisi est cherchée sur ton appareil." : null };
+  return { label: `Liste des services officiels (EAWS), pour ${bulletin.countries.join(" et ")}`, where: "AlpiSafe n’affiche pas ces bulletins. Choisis sur la liste le service de la région où tu vas." };
+}
+
+export default async function MassifPage({ params }: PageProps<"/[lang]/massifs/[slug]">) {
+  const massif = massifBySlug((await params).slug);
+  if (!massif) notFound();
+  const coverage = massifCoverage(massif, { ign: providers.ign.enabled, slopes: providers.slopes.enabled, braAvailable: braConfigured, slfAvailable: bulletinAvailable });
+  return (
+    <>
+      <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Massifs", path: "/fr/massifs" }, { name: massif.name, path: massifPagePath(massif) }])} />
+      <TextPage
+        eyebrow={`Massif · ${massif.countries}`}
+        title={massif.name}
+        lede={`${massif.countries}. La carte s’ouvre sur un point de vue approximatif : il ne délimite pas le massif.`}
+        summary={[{ id: "carte", label: "La carte" }, { id: "bulletins", label: "Bulletins d’avalanche" }]}
+      >
+        <section aria-labelledby="carte">
+          <h2 id="carte">La carte</h2>
+          <p><Link className="button button-primary" href={massifMapHref(massif)}>Ouvrir la carte sur ce massif</Link></p>
+          <ul>
+            <li>{coverage.ign ? "Plan IGN côté français, Topo Alpes (OpenStreetMap) ailleurs." : "Topo Alpes (OpenStreetMap) : le Plan IGN ne couvre que la France."}</li>
+            {coverage.slopes && <li>Carte des pentes de 30° et plus, côté français seulement.</li>}
+            <li>Relief 3D, profil de ta trace, prévision météo d’un point, refuges et itinéraires en ligne à la demande : voir <Link href="/fr/sources">Sources et données</Link>.</li>
+          </ul>
+        </section>
+        <section aria-labelledby="bulletins">
+          <h2 id="bulletins">Bulletins d’avalanche</h2>
+          <p>Le bulletin officiel fait foi. Un massif à cheval sur plusieurs pays relève de plusieurs services : lis celui du versant où tu vas.</p>
+          <ul>
+            {coverage.bulletins.map((bulletin) => {
+              const text = bulletinText(bulletin);
+              return (
+                <li key={bulletin.href}>
+                  <a href={bulletin.href} target="_blank" rel="noopener">{text.label}</a>
+                  {text.where && <> : {text.where}</>}
+                </li>
+              );
+            })}
+          </ul>
+          <p className="hint">Liens vérifiés le 10 décembre 2026.</p>
+        </section>
+      </TextPage>
+      <SiteFooter />
+    </>
+  );
+}

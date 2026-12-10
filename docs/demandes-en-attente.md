@@ -48,3 +48,4 @@ Aucun achat ne se fait sans ton accord, montant compris.
 | 4.4 | Nom de l'onglet de recherche de lieux et forme du repère |
 | 4.5 | Sortie enregistrée seulement dans le navigateur, sur demande : à confirmer |
 | 4.6 | Accueil : trace sur le relief, intensité des animations, aspect du relief, éclat du fil |
+| 4.7 | Pages massifs (`/fr/massifs`, faites le 10/12) : elles restent hors index et hors sitemap tant qu'elles sont minces. Les ouvrir à l'indexation, et avec quel contenu en plus ? (textes sourcés, changements datés, pas de description inventée) |
