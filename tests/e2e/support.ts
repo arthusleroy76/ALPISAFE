@@ -136,7 +136,24 @@ function overpassBody(url: URL) {
 }
 
 /** Tous les fournisseurs sont simulés : les tests ne dépendent d'aucun service ni de la connexion. */
-export const test = base.extend<{ network: Network }>({
+export const test = base.extend<{ network: Network; csp: string[] }>({
+  /** Une demande ou un script refusé par la politique de sécurité (CSP) fait échouer le parcours, où qu'il soit. */
+  csp: [
+    async ({ context }, use) => {
+      const refused: string[] = [];
+      context.on("console", (message) => {
+        if (/Content Security Policy|Content-Security-Policy/i.test(message.text())) refused.push(message.text());
+      });
+      await context.exposeBinding("__cspRefused", (_source, text: string) => void refused.push(text));
+      await context.addInitScript(() => {
+        document.addEventListener("securitypolicyviolation", (event) =>
+          (window as unknown as { __cspRefused: (text: string) => void }).__cspRefused(`${event.violatedDirective} ${event.blockedURI}`));
+      });
+      await use(refused);
+      expect(refused, "refus de la politique de sécurité").toEqual([]);
+    },
+    { auto: true },
+  ],
   network: [
     async ({ context, baseURL }, use) => {
       const network: Network = { requests: [], down: new Set(), unexpected: [] };

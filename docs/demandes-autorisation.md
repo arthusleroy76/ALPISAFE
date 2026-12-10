@@ -165,3 +165,26 @@ Merci d'avance,
 
 [signature]
 
+
+---
+
+## 8. SLF : usage du bulletin d'avalanche et lien de retour
+
+Brouillon préparé le 10/12/2026, **non envoyé**. À envoyer **avant l'ouverture publique**. Les conditions lues (CC BY 4.0, page du service de données) disent que les interfaces ne sont pas faites pour servir directement chaque utilisateur d'un système tiers : AlpiSafe passe par un relais qui garde la réponse dix minutes, et c'est à leur dire. Le SLF propose aussi un formulaire de retour (`pro.slf.ch/reply/public/#/`) : il peut remplacer le courriel. Peut s'écrire en français ; adresse du service de données à relever toi-même sur slf.ch.
+
+**À :** [service de données du SLF]
+**Objet :** AlpiSafe : usage de l'API du bulletin d'avalanche (CAAML v5)
+
+Bonjour,
+
+Je développe AlpiSafe, un prototype d'application web qui aide à préparer une sortie en montagne dans les Alpes. Il n'y a aujourd'hui ni publicité ni paiement ; des offres payantes sont envisagées plus tard, et je préfère le dire dès maintenant.
+
+AlpiSafe affiche, quand la personne le demande, le bulletin du SLF pour la zone qu'elle a choisie : zone, validité, degré et subdivision, problèmes, altitudes, orientations et commentaire, avec la mention « SLF, CC BY 4.0 » et un lien vers www.slf.ch et vers le bulletin officiel. Un bulletin expiré ou absent n'est jamais comblé ; aucun degré n'est déduit. La carte, la tendance, le manteau neigeux et la météo ne sont pas repris.
+
+Les demandes passent par un relais sur notre serveur : une demande au plus toutes les dix minutes par instance (une minute après un échec), sans aucune coordonnée de la personne. Vos conditions indiquent que les interfaces ne sont pas faites pour servir directement chaque utilisateur d'un système tiers : ce fonctionnement vous convient-il pour une application ouverte au public ? Souhaitez-vous une autre fréquence, une mention différente, ou un contact technique ? Et l'avertissement de sécurité que nous affichons doit-il reprendre un texte précis de votre part ?
+
+Merci pour ce service. J'adapterai l'application à vos réponses.
+
+Bien à vous,
+
+[signature]

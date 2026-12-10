@@ -27,7 +27,7 @@ Toutes dans `demandes-autorisation.md`. À relire, compléter entre crochets, en
 | 2.5 | FFME | Usage de ses échelles de cotation | 5 (neuf) |
 | 2.6 | refuges.info | Usage de l'API, question du « non commercial » | 6 (neuf) |
 | 2.7 | avalanche.report (Euregio) | Licence des bulletins CAAML : rien n'est branché sans réponse | 7 (neuf) |
-| 2.8 | SLF | Lien de retour demandé (`pro.slf.ch/reply/public/#/`), conditions générales à lire | pas encore de brouillon |
+| 2.8 | SLF | Usage de l’API par un relais, mention, avertissement ; lien de retour (`pro.slf.ch/reply/public/#/`) | 8 (neuf) |
 
 ## 3. Achats ou services à choisir avant l'ouverture publique
 

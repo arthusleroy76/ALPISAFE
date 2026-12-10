@@ -1,0 +1,61 @@
+/**
+ * Politique de sécurité du contenu (CSP), posée sur toutes les pages par `next.config.ts`.
+ * Sans nonce : les pages sont rendues à l'avance, et deux petits scripts en ligne (thème, données structurées)
+ * exigent `'unsafe-inline'`. Ce qui protège vraiment ici : le navigateur ne peut parler qu'aux fournisseurs
+ * déclarés dans `providers`, aucun objet ni cadre, et la page ne peut pas être encadrée ailleurs.
+ */
+import type { Providers } from "@/providers";
+
+/** Images des webcams, servies par Windy (le relais ne renvoie que leurs adresses). */
+const WEBCAM_IMAGES = "https://imgproxy.windy.com";
+
+const originOf = (address: string): string | null => {
+  try {
+    // Les gabarits de tuiles portent des accolades : l'origine se lit avant elles.
+    return new URL(address.replace(/\{[^}]*\}/g, "0")).origin;
+  } catch {
+    return null;
+  }
+};
+
+/** Origines que le navigateur appelle directement. camptocamp, le SLF, Météo-France et Windy passent par le serveur. */
+export function browserOrigins(providers: Providers): string[] {
+  const addresses = [
+    providers.vector.tilejson,
+    providers.vector.glyphs,
+    providers.terrain.enabled && providers.terrain.tiles,
+    providers.ign.enabled && providers.ign.tiles,
+    providers.slopes.enabled && providers.slopes.tiles,
+    providers.weather.enabled && providers.weather.url,
+    providers.refuges.enabled && providers.refuges.url,
+    providers.routes.osm.enabled && providers.routes.osm.url,
+    providers.search.ign.enabled && providers.search.ign.url,
+    providers.search.osm.enabled && providers.search.osm.url,
+  ];
+  const origins = addresses.flatMap((address) => (address ? [originOf(address)] : [])).filter((origin): origin is string => !!origin && origin !== "null");
+  return [...new Set(origins)];
+}
+
+export function contentSecurityPolicy(providers: Providers, { dev }: { dev: boolean }): string {
+  const connect = browserOrigins(providers);
+  const directives: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    // React n'utilise eval qu'en développement.
+    "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : [])],
+    "style-src": ["'self'", "'unsafe-inline'"],
+    // La carte dessine ses tuiles en blob: ; les fonds raster et les webcams sont des images distantes.
+    "img-src": ["'self'", "data:", "blob:", ...connect, WEBCAM_IMAGES],
+    "font-src": ["'self'", "data:"],
+    "connect-src": ["'self'", ...connect, ...(dev ? ["ws:"] : [])],
+    // MapLibre et le calcul des courbes de niveau tournent dans des workers.
+    "worker-src": ["'self'", "blob:"],
+    "child-src": ["'self'", "blob:"],
+    "object-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+    "frame-ancestors": ["'none'"],
+    "frame-src": ["'none'"],
+    "manifest-src": ["'self'"],
+  };
+  return Object.entries(directives).map(([name, values]) => `${name} ${values.join(" ")}`).join("; ");
+}
