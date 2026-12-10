@@ -61,7 +61,7 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailab
         <li>Un refuge ou un abri affiché n’est ni annoncé ouvert ni vérifié ; les abribus comptent parmi les abris.</li>
         <li>Un point d’eau est noté « eau potable » par des contributeurs : débit, potabilité et gel ne sont pas vérifiés. Les sources naturelles n’y sont pas.</li>
         <li>Les crêtes dessinées sont incomplètes et ne disent pas si elles sont praticables.</li>
-        <li>Gares, arrêts et remontées : ni horaires ni service vérifiés. Les domaines skiables ne figurent pas dans ces données.</li>
+        <li>Gares, arrêts et remontées : ni horaires ni service vérifiés. Les domaines skiables ne figurent pas dans ces données : cherche-les dans la section « Domaines skiables ».</li>
       </ul>
       <section aria-labelledby="legend-title" className="plain">
         <h2 id="legend-title">Légende des traces</h2>

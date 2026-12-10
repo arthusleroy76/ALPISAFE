@@ -286,3 +286,23 @@ describe("orientation des versants, calculée sur le relief", () => {
     expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
   });
 });
+
+describe("pistes de ski trouvées à la demande", () => {
+  const pistes: Array<Array<[number, number]>> = [[[6.41, 45.06], [6.412, 45.061]]];
+
+  it("rien tant qu'aucune recherche n'a été faite", () => {
+    const style = buildStyle(input());
+    expect((style.sources["ski-pistes"] as { data: { features: unknown[] } }).data.features).toEqual([]);
+  });
+
+  it("des lignes d'un seul ton, sous les traces : aucune couleur de difficulté", () => {
+    const style = buildStyle(input({ pistes, segments }));
+    const data = (style.sources["ski-pistes"] as { data: { features: Array<{ geometry: { coordinates: unknown } }> } }).data;
+    expect(data.features.map((f) => f.geometry.coordinates)).toEqual(pistes);
+    const piste = layer(style, "ski-pistes") as unknown as { paint: Record<string, unknown> };
+    expect(typeof piste.paint["line-color"]).toBe("string");
+    const ids = style.layers.map((l) => l.id);
+    expect(ids.indexOf("ski-pistes")).toBeLessThan(ids.indexOf("gpx-line"));
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+  });
+});

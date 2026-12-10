@@ -38,7 +38,7 @@ function Outcome({ search, onPick }: { search: PlaceSearch; onPick: (place: Plac
   );
 }
 
-export function PlacesPanel({ search, onPick, onMassif, onAll, refuges, routes, webcams }: {
+export function PlacesPanel({ search, onPick, onMassif, onAll, refuges, routes, webcams, ski }: {
   search: PlaceSearch;
   onPick: (place: Place) => void;
   onMassif: (massif: Massif) => void;
@@ -49,6 +49,8 @@ export function PlacesPanel({ search, onPick, onMassif, onAll, refuges, routes, 
   routes?: ReactNode;
   /** Section des webcams, absente sans clé Windy. */
   webcams?: ReactNode;
+  /** Domaines skiables d'OpenStreetMap, absents quand Overpass est coupé. */
+  ski?: ReactNode;
 }) {
   return (
     <div className="stack">
@@ -84,6 +86,7 @@ export function PlacesPanel({ search, onPick, onMassif, onAll, refuges, routes, 
       {refuges}
       {routes}
       {webcams}
+      {ski}
       <section aria-labelledby="massifs-title" className="stack">
         <h2 id="massifs-title">Massifs</h2>
         <MassifsPanel onSelect={onMassif} onAll={onAll} />

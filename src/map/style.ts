@@ -32,6 +32,8 @@ export type StyleInput = {
   preview: TrackSegment[];
   /** Points du tracé à la main en cours de saisie. */
   draft?: Array<{ lat: number; lon: number }>;
+  /** Pistes de ski alpin trouvées à la demande (OpenStreetMap), [longitude, latitude]. */
+  pistes?: Array<Array<[number, number]>>;
 };
 
 const REGULAR = ["Noto Sans Regular"];
@@ -71,6 +73,10 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     "route-preview": { type: "geojson", data: trackLines(input.preview) },
     "gpx-cursor": { type: "geojson", data: emptyCollection() },
     "gpx-draft": { type: "geojson", data: draftData(input.draft ?? []) },
+    "ski-pistes": {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: (input.pistes ?? []).map((coordinates) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } })) },
+    },
   };
   if (demTiles) {
     const dem = {
@@ -119,6 +125,8 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   // Pentes en transparence : au-dessus des surfaces et du relief, sous les chemins, les noms et les traces.
   if (slopes) list.push({ id: "slopes", type: "raster", source: "slopes", minzoom: SLOPES_MIN_ZOOM, paint: { "raster-opacity": 0.55, "raster-fade-duration": 150 } });
   if (aspects) list.push({ id: "aspects", type: "raster", source: "aspects", minzoom: ASPECT_MIN_ZOOM, paint: { "raster-opacity": 0.5, "raster-fade-duration": 150 } });
+  // Pistes d'un seul ton, en tirets : leur difficulté n'est pas reprise (ses couleurs se liraient comme un état des conditions).
+  list.push({ id: "ski-pistes", type: "line", source: "ski-pistes", layout: { "line-cap": "round" }, paint: { "line-color": palette.ink, "line-width": width([[11, 1], [15, 2.2]]), "line-opacity": 0.6, "line-dasharray": [2, 1.5] } });
 
   // Crêtes et arêtes : pointillés fins à l'encre, distincts des sentiers.
   list.push(base({ id: "ridge-line", type: "line", ...omt, "source-layer": "mountain_peak", filter: classIn("ridge", "arete"), minzoom: 13, layout: { "line-cap": "round" }, paint: { "line-color": c.label, "line-width": width([[13, 3], [16, 4.5]]), "line-opacity": 0.85, "line-dasharray": [0.1, 1.8] } }, "ridges"));

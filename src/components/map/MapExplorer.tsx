@@ -39,6 +39,8 @@ import { providers } from "@/providers";
 import { useEffectiveTheme } from "@/components/ThemeToggle";
 import { AspectsKey } from "./AspectsLegend";
 import { DrawPanel } from "./DrawPanel";
+import { SkiSection } from "./SkiSection";
+import { useSki } from "./useSki";
 import { GpxPanel, type LoadedTrack } from "./GpxPanel";
 import { LayersPanel } from "./LayersPanel";
 import { MassifUrl } from "./MassifUrl";
@@ -132,6 +134,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   /** Tracé d'un itinéraire en ligne montré en aperçu, lié à la fiche ouverte : il part avec elle. */
   const [routePreview, setRoutePreview] = useState<{ open: OpenRoute; segments: LoadedTrack["gpx"]["segments"] } | null>(null);
   const webcams = useWebcams();
+  const ski = useSki();
   const weather = useWeather();
   const avalanche = useAvalanche();
   const french = useFrenchAvalanche();
@@ -182,8 +185,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const drawing = draft !== null && tab === "trace";
   const draftPoints = draft ?? NO_DRAFT;
   const styleInput = useMemo(
-    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, preview: previewSegments, draft: draftPoints }),
-    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments, previewSegments, draftPoints],
+    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, preview: previewSegments, draft: draftPoints, pistes: ski.pistes }),
+    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments, previewSegments, draftPoints, ski.pistes],
   );
 
   const applyView = (change: ViewChange) => {
@@ -534,6 +537,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                 onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
                 refuges={providers.refuges.enabled && <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} kept={track ? outing.huts : null} onKeep={(hut) => outing.update((now) => ({ huts: keepHut(now.huts, hut, new Date().toISOString().slice(0, 10)) }))} />}
                 webcams={webcamsAvailable && <WebcamsSection webcams={webcams} center={mapView} />}
+                ski={providers.routes.osm.enabled && <SkiSection ski={ski} center={mapView} onShow={(area) => api.current?.flyTo([area.center.lng, area.center.lat], 13)} />}
               />
               <section aria-labelledby="layers-title" className="stack">
                 <h2 id="layers-title">Couches de la carte</h2>

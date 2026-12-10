@@ -131,6 +131,7 @@ function c2cBody(url: URL) {
 /** Réponses enregistrées d'Overpass : la liste, ou la relation du GR 54 ; toute autre relation est introuvable. */
 function overpassBody(url: URL) {
   const query = url.searchParams.get("data") ?? "";
+  if (query.includes("winter_sports")) return JSON.parse(readFileSync(fixture("ski/overpass-domaines.json"), "utf8"));
   if (!query.includes("relation(")) return routeFixture("overpass-liste");
   return query.includes("relation(2909096)") ? routeFixture("overpass-relation") : { elements: [] };
 }

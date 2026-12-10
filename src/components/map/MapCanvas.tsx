@@ -218,11 +218,11 @@ export default function MapCanvas(props: Props) {
     };
   }, []);
 
-  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft } = styleInput;
+  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes } = styleInput;
   useEffect(() => {
     if (!map.current || !loaded.current) return;
-    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft }), { diff: true });
-  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft]);
+    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes }), { diff: true });
+  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes]);
 
   useEffect(() => {
     map.current?.doubleClickZoom[drawing ? "disable" : "enable"]();
