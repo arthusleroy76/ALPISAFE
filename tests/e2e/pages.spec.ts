@@ -82,6 +82,9 @@ for (const colorScheme of ["light", "dark"] as const) {
       test(path, async ({ page }) => {
         await page.goto(path);
         if (path === "/fr/carte") await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+        // Les apparitions (fondu, glissement) se terminent avant l'analyse : un contraste mesuré en plein mouvement
+        // a fait échouer ce parcours une fois sur l'accueil. Les animations sans fin (relief 3D) ne sont pas attendues.
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
         const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
         expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
       });
