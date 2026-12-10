@@ -328,3 +328,20 @@ test("sur un petit téléphone, la liste et la fiche des itinéraires en ligne t
   expect((await sheet.getByRole("button", { name: "Voir sur la carte" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await fits()).toEqual({ page: 0, panel: 0 });
 });
+
+test("sur téléphone, l'accueil et la carte ne se décalent pas pendant le chargement", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __cls: number };
+    w.__cls = 0;
+    new PerformanceObserver((list) => list.getEntries().forEach((e) => {
+      const shift = e as PerformanceEntry & { value: number; hadRecentInput: boolean };
+      if (!shift.hadRecentInput) w.__cls += shift.value;
+    })).observe({ type: "layout-shift", buffered: true });
+  });
+  for (const path of ["/fr", "/fr/carte"]) {
+    await page.goto(path, { waitUntil: "load" });
+    await page.waitForTimeout(2500);
+    // Seuil « bon » des Core Web Vitals.
+    expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls), path).toBeLessThan(0.1);
+  }
+});

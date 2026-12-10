@@ -33,4 +33,4 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 
 ## Aussi en attente
-Étude des produits de référence (§2). Validation : palette, polices, icônes, logo, photos, animations (§3, 1 à 3 questions par jalon). Pages massifs, À propos, contact, mentions (§12). Performance mobile mesurée. Essais sur de vrais appareils (§19). Dettes : voir `reprise.md`.
+Étude des produits de référence (§2). Validation : palette, polices, icônes, logo, photos, animations (§3, 1 à 3 questions par jalon). Pages massifs, À propos, contact, mentions (§12). Performance mobile mesurée en laboratoire (`performance.md`) ; reste à mesurer sur de vrais appareils et en ligne. Essais sur de vrais appareils (§19). Dettes : voir `reprise.md`.

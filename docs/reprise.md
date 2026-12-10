@@ -11,6 +11,8 @@
 
 10/12 (suite) : analyse GPX dans un worker. Au-dessus de 200 Ko, l'import d'un fichier, d'un itinéraire en ligne, d'une variante ou d'une sortie enregistrée lit le GPX dans `src/workers/gpx.worker.ts` (`readGpxOffThread` dans `src/domain/gpx/off-thread.ts`) ; si le worker ne démarre pas ou tombe, la lecture se fait dans la page. L'échange avec la variante ne relit plus le fichier. Les traces dessinées, petites, restent lues tout de suite. Mesuré : à 10 Mo, l'analyse prenait environ 530 ms d'un bloc sur ce Mac ; sur le build, un fichier de 9,3 Mo s'affiche avec un seul blocage de 88 ms. Vérifié : 672 tests unitaires, 237 parcours avec `CI=1` (le nouveau vu échouer sans le branchement).
 
+10/12 (suite) : budget de performance. `tests/e2e/performance.spec.ts` bloque si le JavaScript, les styles ou les polices d'une page dépassent leur budget, ou si le CLS dépasse 0,1 ; `mobile.spec.ts` vérifie le CLS sur téléphone. Mesure en conditions de téléphone simulées : `scripts/mesure-performance.mjs`, relevé et limites dans `docs/performance.md` (accueil : LCP 2,04 s, la page la plus proche de la limite).
+
 ## Avant : note du 9 décembre 2026 (bulletin de Météo-France branché et essayé ; refonte « Glacier » : lots 1 à 5 faits)
 
 **Le projet a déménagé (8/12)** : il est maintenant dans `~/Projets/ALPISAFE/ALPISAFE` (copie faite hors d'iCloud, historique Git vérifié). La copie dans iCloud Drive (`Documents/PERSO/IA/ALPISAFE`) ne sert plus : iCloud y retire `node_modules` du disque et le serveur ne démarre pas. Aperçu du nouveau dossier : configuration `alpisafe-projets`, port 3125 (`.claude/launch.json` du dossier parent). Un ancien serveur tourne peut-être encore sur 3123 depuis la copie iCloud : ne pas l'arrêter sans savoir à qui il est. La personne doit ouvrir le nouveau dossier dans GitHub Desktop (« Add local repository ») avant de pousser.
@@ -167,7 +169,7 @@ Pièges rencontrés plus tôt : « Aucune sortie enregistrée sur cet appareil �
 6. GitHub : dépôt privé `arthusleroy76/ALPISAFE`. Le terminal n’a pas d’identifiants : pousser avec GitHub Desktop (« Fetch origin » puis « Push origin », vérifier avec `git status -sb`). Jamais de force push, ni PR ni déploiement sans accord. Résultat de la CI : onglet Actions du site.
 
 ## Ensuite
-Ordre et détail : `reste-a-faire.md`. Dettes : altitude manquante complétée par le modèle (étiquetée), budget de performance, textes légaux, découpage par jour d’une sortie de plusieurs jours.
+Ordre et détail : `reste-a-faire.md`. Dettes : altitude manquante complétée par le modèle (étiquetée), textes légaux, découpage par jour d’une sortie de plusieurs jours.
 
 ## Environnement
 - Dépôt : `ALPISAFE/ALPISAFE`. Node 26.13.1 (`/usr/local/bin/node`, installé par la personne ; copie identique dans `~/.local/node`). `gh` : `~/.local/bin/gh`.

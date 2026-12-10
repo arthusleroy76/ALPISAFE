@@ -1,0 +1,42 @@
+# Performance : budget et mesures
+
+Cible (Core Web Vitals, seuil « bon ») : LCP < 2,5 s, INP < 200 ms, CLS < 0,1.
+Ce sont ici des **mesures de laboratoire**. Les données d'usage réelles (Search Console, Vercel Speed Insights) ne sont pas branchées : il faut un accord pour ça.
+
+## Ce qui est vérifié à chaque passage des parcours
+
+`tests/e2e/performance.spec.ts`, sur ordinateur :
+
+| Page | JavaScript max | Styles max | Polices max | CLS max |
+|---|---|---|---|---|
+| `/fr` | 540 Ko | 24 Ko | 64 Ko | 0,1 |
+| `/fr/carte` | 640 Ko | 36 Ko | 64 Ko | 0,1 |
+| `/fr/sources` | 300 Ko | 24 Ko | 64 Ko | 0,1 |
+| `/fr/securite` | 300 Ko | 24 Ko | 64 Ko | 0,1 |
+
+Poids compressés, servis par AlpiSafe seulement (tuiles, relief et services à part). Sur téléphone simulé, `mobile.spec.ts` vérifie aussi le CLS de l'accueil et de la carte.
+Relever un budget se fait dans `performance.spec.ts`, en le disant dans le commit.
+
+## Mesure en conditions de téléphone
+
+`node scripts/mesure-performance.mjs [adresse] [mobile|ordinateur]`, sur un build lancé à part. Par défaut, les conditions sont celles d'un téléphone simulé : Pixel 7, réseau à 150 ms d'aller-retour et 1,6 Mb/s, processeur 4 fois plus lent.
+
+Relevé du 10 décembre 2026 (build local, Mac ; « appui » = la plus longue réponse à un appui, ce qui approche l'INP) :
+
+| Page | FCP | LCP | CLS | Appui | JS servi |
+|---|---|---|---|---|---|
+| `/fr` | 1,19 s | 2,04 s | 0,008 | 88 ms | 483 Ko |
+| `/fr/carte` | 0,79 s | 0,79 s | 0,022 | 48 ms | 570 Ko |
+| `/fr/sources` | 1,12 s | 1,12 s | 0 | 48 ms | 264 Ko |
+| `/fr/securite` | 0,49 s | 0,49 s | 0,035 | 32 ms | 264 Ko |
+
+À retenir :
+- L'accueil 3D est le plus proche de la limite : 2,04 s pour 2,5 s. C'est la page à surveiller.
+- Les pages ne pèsent que leur propre code : la carte (MapLibre) n'est chargée que sur `/fr/carte`.
+- Un gros GPX (10 Mo) est lu dans un worker : un seul blocage de 88 ms au lieu d'environ 530 ms.
+
+Limites :
+- Un Mac ralenti 4 fois reste plus rapide qu'un téléphone d'entrée de gamme.
+- WebGL est rendu par le logiciel (SwiftShader).
+- Le build est local, sans le réseau de Vercel.
+- Il faut encore mesurer sur de vrais appareils (§19 de `reste-a-faire.md`) et sur le site en ligne.
