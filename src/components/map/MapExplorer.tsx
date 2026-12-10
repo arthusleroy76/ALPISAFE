@@ -16,6 +16,7 @@ import { visiblePadding, type Padding } from "@/domain/map/frame";
 import { PANEL_SHOW_EVENT, panelHref, type PanelTab } from "@/domain/map/panel-tab";
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
 import { SLOPES_MIN_ZOOM, slopesNotice } from "@/domain/map/slopes";
+import { ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
 import { keepHut } from "@/domain/outing/huts";
@@ -36,6 +37,7 @@ import { parsePreferences } from "@/lib/preferences";
 import { elevateFromRelief, elevateLines } from "@/lib/terrain-sampler";
 import { providers } from "@/providers";
 import { useEffectiveTheme } from "@/components/ThemeToggle";
+import { AspectsKey } from "./AspectsLegend";
 import { DrawPanel } from "./DrawPanel";
 import { GpxPanel, type LoadedTrack } from "./GpxPanel";
 import { LayersPanel } from "./LayersPanel";
@@ -162,6 +164,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const view: ViewState = { mode: terrainStatus === "ok" ? prefs.mode : "2d", last3d, terrainStatus };
   const basemap = resolveBasemap({ preference: prefs.basemap, center: mapView, ignStatus: ign.status });
   const slopesOn = providers.slopes.enabled && prefs.layers.slopes;
+  const aspectsOn = providers.terrain.enabled && prefs.layers.aspects;
   const slopes = slopesNotice({ on: slopesOn, center: mapView, zoom: mapView.zoom, failed: slopesFailed });
   const palette = getDirection(ACTIVE_DIRECTION)[theme];
   const segments = track?.gpx.segments ?? NO_SEGMENTS;
@@ -535,7 +538,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
               <section aria-labelledby="layers-title" className="stack">
                 <h2 id="layers-title">Couches de la carte</h2>
                 <LayersPanel
-                  layers={prefs.layers} ignActive={basemap.active === "ign"} slopesAvailable={providers.slopes.enabled}
+                  layers={prefs.layers} ignActive={basemap.active === "ign"} slopesAvailable={providers.slopes.enabled} aspectsAvailable={providers.terrain.enabled}
                   onToggle={(id, visible) => {
                     // Les images des pentes sont redemandées à chaque allumage : un ancien échec ne vaut plus.
                     if (id === "slopes") setSlopesFailed(false);
@@ -597,6 +600,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           )}
           {/* Dès que des couleurs peuvent être à l'écran, y compris près de la frontière. */}
           {slopesOn && mapView.zoom >= SLOPES_MIN_ZOOM && mapStatus !== "no-webgl" && <SlopesKey />}
+          {aspectsOn && mapStatus !== "no-webgl" && (mapView.zoom >= ASPECT_MIN_ZOOM
+            ? <AspectsKey />
+            : <p className="banner" data-testid="aspects-notice">Orientations des versants : visibles à partir du zoom {ASPECT_MIN_ZOOM}. Zoome pour les lire.</p>)}
         </div>
         {mapStatus !== "no-webgl" && (
           <div className="overlay overlay-camera" role="group" aria-label="Commandes de la carte">

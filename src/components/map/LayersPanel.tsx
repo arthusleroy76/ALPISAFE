@@ -1,30 +1,46 @@
 "use client";
 
 import { LAYER_GROUPS, type LayerGroupId, type LayerVisibility } from "@/map/layers";
+import { ASPECT_MIN_SLOPE, ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
+import { AspectsLegend } from "./AspectsLegend";
 import { SlopesLegend } from "./SlopesLegend";
 import { bulletinAvailable } from "@/providers";
 
-export function LayersPanel({ layers, ignActive, slopesAvailable, onToggle }: {
+export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailable, onToggle }: {
   layers: LayerVisibility;
   ignActive: boolean;
   slopesAvailable: boolean;
+  /** Orientations calculées sur le relief : seulement si un relief est branché. */
+  aspectsAvailable: boolean;
   onToggle: (id: LayerGroupId, visible: boolean) => void;
 }) {
   return (
     <div className="stack">
-      {slopesAvailable && (
+      {(slopesAvailable || aspectsAvailable) && (
         <>
           <fieldset className="checks">
             <legend>Par-dessus la carte</legend>
-            <label>
-              <input type="checkbox" checked={layers.slopes} onChange={(event) => onToggle("slopes", event.target.checked)} />
-              <span>
-                Pentes de plus de 30° (IGN)
-                <small>France seulement, sur les deux fonds, à partir du zoom 10,5</small>
-              </span>
-            </label>
+            {slopesAvailable && (
+              <label>
+                <input type="checkbox" checked={layers.slopes} onChange={(event) => onToggle("slopes", event.target.checked)} />
+                <span>
+                  Pentes de plus de 30° (IGN)
+                  <small>France seulement, sur les deux fonds, à partir du zoom 10,5</small>
+                </span>
+              </label>
+            )}
+            {aspectsAvailable && (
+              <label>
+                <input type="checkbox" checked={layers.aspects} onChange={(event) => onToggle("aspects", event.target.checked)} />
+                <span>
+                  Orientation des versants (calculée)
+                  <small>Tout l’arc alpin, pentes de {ASPECT_MIN_SLOPE}° et plus, à partir du zoom {ASPECT_MIN_ZOOM}</small>
+                </span>
+              </label>
+            )}
           </fieldset>
-          {layers.slopes && <SlopesLegend />}
+          {slopesAvailable && layers.slopes && <SlopesLegend />}
+          {aspectsAvailable && layers.aspects && <AspectsLegend />}
         </>
       )}
       {ignActive && <p className="notice">Le fond IGN est une image : ces couches concernent Topo Alpes. Change de fond pour les voir.</p>}
@@ -58,7 +74,7 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, onToggle }: {
         </ul>
         <p className="hint">La couleur d’une trace n’indique ni une difficulté ni un niveau de danger.</p>
       </section>
-      <p className="hint">Pas encore disponibles : {slopesAvailable ? "orientations des versants, pentes hors de France" : "pentes et orientations"}, cartes météo, neige, {bulletinAvailable ? "carte des bulletins d’avalanche" : "bulletins d’avalanche"}, webcams, fermetures.</p>
+      <p className="hint">Pas encore disponibles : {slopesAvailable ? "pentes hors de France" : "pentes de l’IGN"}, cartes météo, neige, {bulletinAvailable ? "carte des bulletins d’avalanche" : "bulletins d’avalanche"}, webcams, fermetures.</p>
     </div>
   );
 }

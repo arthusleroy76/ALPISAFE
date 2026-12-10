@@ -9,6 +9,7 @@ import { fitPadding, type Padding } from "@/domain/map/frame";
 import { DEFAULT_3D_PITCH, type Orientation } from "@/domain/map/view-mode";
 import type { Bounds } from "@/domain/track/stats";
 import { cursorData } from "@/map/gpx-data";
+import { registerAspectProtocol } from "@/map/aspect-protocol";
 import { buildStyle, type StyleInput } from "@/map/style";
 
 /** Ce qui est posé sur la carte : commandes, état du fond, coordonnées du centre, échelle et sources. */
@@ -80,6 +81,7 @@ function demProtocols(tiles: string, maxzoom: number) {
 function fullStyle(input: Props["styleInput"]) {
   const { terrain } = input.providers;
   const urls = terrain.enabled ? demProtocols(terrain.tiles, terrain.maxzoom) : { demTiles: null, contourTiles: null };
+  if (terrain.enabled && input.layers.aspects) registerAspectProtocol(terrain.tiles);
   return buildStyle({ ...input, ...urls });
 }
 

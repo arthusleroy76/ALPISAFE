@@ -20,7 +20,7 @@ export const LAYER_GROUPS = [
   { id: "lifts", label: "Remontées mécaniques et leurs stations" },
 ] as const;
 
-export type LayerGroupId = (typeof LAYER_GROUPS)[number]["id"] | "slopes";
+export type LayerGroupId = (typeof LAYER_GROUPS)[number]["id"] | "slopes" | "aspects";
 export type LayerVisibility = Record<LayerGroupId, boolean>;
 
 export const DEFAULT_LAYERS: LayerVisibility = {
@@ -28,4 +28,6 @@ export const DEFAULT_LAYERS: LayerVisibility = {
   "water-points": false, shelters: false, ridges: false, transit: false,
   // Carte des pentes de l'IGN : par-dessus les deux fonds, hors des groupes de Topo Alpes.
   slopes: false,
+  // Orientation des versants calculée sur le relief : par-dessus les deux fonds, tout l'arc alpin.
+  aspects: false,
 };

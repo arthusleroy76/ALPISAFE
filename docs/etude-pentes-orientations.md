@@ -1,6 +1,6 @@
 # Pentes et orientations : étude (30/11/2026)
 
-**État : la voie A est branchée** (accord du 30/11, « Oui, ajoute-la »). Licence, légende et observations : `sources-et-licences.md`. Les orientations et les pentes hors de France ne sont pas faites.
+**État : la voie A est branchée** (accord du 30/11, « Oui, ajoute-la »). Licence, légende et observations : `sources-et-licences.md`. **Orientations : voie B branchée le 10/12** (voir plus bas). Les pentes hors de France ne sont pas faites.
 
 ## Ce qui est en place
 - Onglet « Couches », « Par-dessus la carte » : « Pentes de plus de 30° (IGN) », éteinte par défaut, mémorisée sur l'appareil. Aucune image n'est demandée tant qu'elle est éteinte.
@@ -34,3 +34,10 @@ Une pente calculée sur un modèle de terrain n'est ni un état de la neige ni u
 
 ## Suite possible
 Étudier les orientations et le reste des Alpes (voie B), en comparant à la couche IGN sur un secteur témoin. Non demandé à ce jour.
+
+## Orientations branchées (10/12/2026, voie B)
+- Case « Orientation des versants (calculée) » dans Explorer, « Par-dessus la carte », éteinte par défaut, mémorisée sur l'appareil ; tout l'arc alpin, sur les deux fonds, à partir du zoom 11.
+- Calcul dans un worker (`src/workers/aspect.worker.ts`) à partir de la tuile de relief Mapterhorn au même emplacement : pente et orientation par la méthode de Horn (`src/domain/terrain/aspect.ts`), huit secteurs de 45°, couleur seulement à partir de 25° de pente. Environ 44 ms par tuile de 512 px sur un Mac : d'où le worker.
+- Couleurs : bleus et verts d'eau, nord sombre, sud pâle ; aucun jaune, orange ni rouge (bulletin d'avalanche, pentes IGN). **À valider** (`demandes-en-attente.md`, 4.8), comme le seuil de 25°.
+- Légende écrite (huit directions), clé sur la carte avec « une orientation, pas un danger d'avalanche », limites dans l'onglet.
+- Non fait : comparaison avec la couche IGN sur un secteur témoin (pour juger la finesse du relief selon les pays) ; léger écart possible aux raccords de tuiles (les bords reprennent leurs voisins intérieurs).

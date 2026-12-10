@@ -3,12 +3,16 @@ import type { ExpressionSpecification, FilterSpecification, LayerSpecification, 
 import type { Palette } from "@/design/tokens";
 import type { BasemapId } from "@/domain/map/basemap";
 import { SLOPES_MIN_ZOOM } from "@/domain/map/slopes";
+import { ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
 import type { TrackSegment, Waypoint } from "@/domain/gpx/types";
 import type { Providers } from "@/providers";
 import { draftData, emptyCollection, trackLines, trackMarks } from "./gpx-data";
 import { DEFAULT_LAYERS, type LayerGroupId, type LayerVisibility } from "./layers";
 
 export { DEFAULT_LAYERS };
+
+/** Tuiles d'orientation, calculées par le protocole enregistré dans `map/aspect-protocol.ts`. */
+export const ASPECT_TILES = "aspect://{z}/{x}/{y}";
 
 export type StyleInput = {
   palette: Palette;
@@ -84,6 +88,9 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     const { tiles, maxzoom, bounds, attribution } = providers.slopes;
     sources.slopes = { type: "raster", tiles: [tiles], tileSize: 256, maxzoom, bounds, attribution };
   }
+  // Orientations calculées dans le navigateur à partir du relief (protocole `aspect`, voir map/aspect-protocol.ts).
+  const aspects = on.aspects && providers.terrain.enabled;
+  if (aspects) sources.aspects = { type: "raster", tiles: [ASPECT_TILES], tileSize: providers.terrain.tileSize, maxzoom: providers.terrain.maxzoom };
 
   const list: LayerSpecification[] = [
     { id: "background", type: "background", paint: { "background-color": c.land } },
@@ -111,6 +118,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
 
   // Pentes en transparence : au-dessus des surfaces et du relief, sous les chemins, les noms et les traces.
   if (slopes) list.push({ id: "slopes", type: "raster", source: "slopes", minzoom: SLOPES_MIN_ZOOM, paint: { "raster-opacity": 0.55, "raster-fade-duration": 150 } });
+  if (aspects) list.push({ id: "aspects", type: "raster", source: "aspects", minzoom: ASPECT_MIN_ZOOM, paint: { "raster-opacity": 0.5, "raster-fade-duration": 150 } });
 
   // Crêtes et arêtes : pointillés fins à l'encre, distincts des sentiers.
   list.push(base({ id: "ridge-line", type: "line", ...omt, "source-layer": "mountain_peak", filter: classIn("ridge", "arete"), minzoom: 13, layout: { "line-cap": "round" }, paint: { "line-color": c.label, "line-width": width([[13, 3], [16, 4.5]]), "line-opacity": 0.85, "line-dasharray": [0.1, 1.8] } }, "ridges"));

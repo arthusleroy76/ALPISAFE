@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { directions, getDirection } from "@/design/tokens";
 import type { TrackSegment } from "@/domain/gpx/types";
 import { SLOPES_MIN_ZOOM } from "@/domain/map/slopes";
+import { ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
 import { LAYER_GROUPS } from "@/map/layers";
 import { buildStyle, DEFAULT_LAYERS, type StyleInput } from "@/map/style";
 import { createProviders } from "@/providers";
@@ -252,5 +253,36 @@ describe("carte des pentes de l'IGN, par-dessus le fond", () => {
   it("ne dépend d'aucun groupe du fond Topo Alpes", () => {
     const style = buildStyle(input({ layers: on }));
     expect(meta(layer(style, "slopes")).basemap).toBeUndefined();
+  });
+});
+
+describe("orientation des versants, calculée sur le relief", () => {
+  const on = { ...DEFAULT_LAYERS, aspects: true };
+  type Raster = { tiles: string[]; tileSize: number; maxzoom: number };
+
+  it("n'existe pas tant qu'on ne la demande pas", () => {
+    const style = buildStyle(input({ terrain: true }));
+    expect(style.sources.aspects).toBeUndefined();
+    expect(style.layers.map((l) => l.id)).not.toContain("aspects");
+  });
+
+  it("absente sans relief branché, même si le choix était mémorisé", () => {
+    const style = buildStyle(input({ layers: on, providers: createProviders({ NEXT_PUBLIC_TERRAIN_TILES: "off" }) }));
+    expect(style.sources.aspects).toBeUndefined();
+  });
+
+  it.each(["topo-alpes", "ign"] as const)("se superpose au fond %s, calculée par le protocole aspect, à partir du zoom 11", (basemap) => {
+    const style = buildStyle(input({ basemap, layers: on, segments, terrain: true }));
+    const source = style.sources.aspects as Raster;
+    const terrain = createProviders({}).terrain;
+    expect(source.tiles).toEqual(["aspect://{z}/{x}/{y}"]);
+    expect([source.tileSize, source.maxzoom]).toEqual([terrain.tileSize, terrain.maxzoom]);
+    const aspects = layer(style, "aspects") as unknown as { minzoom: number; paint: { "raster-opacity": number } };
+    expect(aspects.minzoom).toBe(ASPECT_MIN_ZOOM);
+    expect(aspects.paint["raster-opacity"]).toBeLessThanOrEqual(0.7);
+    // Sous les chemins, les noms et les traces.
+    const ids = style.layers.map((l) => l.id);
+    expect(ids.indexOf("aspects")).toBeLessThan(ids.indexOf("gpx-line"));
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
   });
 });
