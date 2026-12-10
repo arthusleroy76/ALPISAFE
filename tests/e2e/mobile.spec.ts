@@ -144,7 +144,7 @@ test("sur téléphone, la clé des pentes tient sur la carte sans recouvrir les 
   await expect(center(page)).toContainText("44.9200, 6.3300");
   await page.getByRole("button", { name: "Agrandir le panneau" }).tap();
   await page.getByRole("tab", { name: "Explorer" }).tap();
-  await page.getByRole("checkbox", { name: /^Pentes de plus de 30°/ }).check();
+  await page.getByRole("checkbox", { name: /^Pentes de plus de 30° \(IGN\)/ }).check();
   for (const size of ["half", "peek"] as const) {
     if (size === "half") await expect(explorer(page)).toHaveAttribute("data-sheet", "half");
     else {

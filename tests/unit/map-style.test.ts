@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { directions, getDirection } from "@/design/tokens";
 import type { TrackSegment } from "@/domain/gpx/types";
 import { SLOPES_MIN_ZOOM } from "@/domain/map/slopes";
+import { COMPUTED_SLOPES_MIN_ZOOM } from "@/domain/terrain/slope";
 import { ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
 import { LAYER_GROUPS } from "@/map/layers";
 import { buildStyle, DEFAULT_LAYERS, type StyleInput } from "@/map/style";
@@ -283,6 +284,29 @@ describe("orientation des versants, calculée sur le relief", () => {
     // Sous les chemins, les noms et les traces.
     const ids = style.layers.map((l) => l.id);
     expect(ids.indexOf("aspects")).toBeLessThan(ids.indexOf("gpx-line"));
+    expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
+  });
+});
+
+describe("pentes calculées sur le relief, pour tout l'arc alpin", () => {
+  const on = { ...DEFAULT_LAYERS, computedSlopes: true };
+  type Raster = { tiles: string[]; tileSize: number; maxzoom: number };
+
+  it("n'existe pas tant qu'on ne la demande pas, ni sans relief branché", () => {
+    expect(buildStyle(input({ terrain: true })).sources["slopes-computed"]).toBeUndefined();
+    expect(buildStyle(input({ layers: on, providers: createProviders({ NEXT_PUBLIC_TERRAIN_TILES: "off" }) })).sources["slopes-computed"]).toBeUndefined();
+  });
+
+  it("calculée par le protocole slope, à partir du zoom 12, sous la carte de l'IGN quand les deux sont allumées", () => {
+    const style = buildStyle(input({ layers: { ...on, slopes: true }, segments }));
+    const source = style.sources["slopes-computed"] as Raster;
+    expect(source.tiles).toEqual(["slope://{z}/{x}/{y}"]);
+    const computed = layer(style, "slopes-computed") as unknown as { minzoom: number; paint: { "raster-opacity": number } };
+    expect(computed.minzoom).toBe(COMPUTED_SLOPES_MIN_ZOOM);
+    expect(computed.paint["raster-opacity"]).toBeLessThanOrEqual(0.7);
+    const ids = style.layers.map((l) => l.id);
+    expect(ids.indexOf("slopes-computed")).toBeLessThan(ids.indexOf("slopes"));
+    expect(ids.indexOf("slopes-computed")).toBeLessThan(ids.indexOf("gpx-line"));
     expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
   });
 });

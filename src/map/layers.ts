@@ -20,7 +20,7 @@ export const LAYER_GROUPS = [
   { id: "lifts", label: "Remontées mécaniques et leurs stations" },
 ] as const;
 
-export type LayerGroupId = (typeof LAYER_GROUPS)[number]["id"] | "slopes" | "aspects";
+export type LayerGroupId = (typeof LAYER_GROUPS)[number]["id"] | "slopes" | "aspects" | "computedSlopes";
 export type LayerVisibility = Record<LayerGroupId, boolean>;
 
 export const DEFAULT_LAYERS: LayerVisibility = {
@@ -30,4 +30,5 @@ export const DEFAULT_LAYERS: LayerVisibility = {
   slopes: false,
   // Orientation des versants calculée sur le relief : par-dessus les deux fonds, tout l'arc alpin.
   aspects: false,
+  computedSlopes: false,
 };

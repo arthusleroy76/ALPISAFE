@@ -2,7 +2,7 @@ import { center, choose, expect, explorer, importTrack, openMap, readCenter, tes
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("SLOPES.MOUNTAIN"));
 const BASEMAP = "Fond de carte";
-const SLOPES = /^Pentes de plus de 30°/;
+const SLOPES = /^Pentes de plus de 30° \(IGN\)/;
 
 test("éteinte par défaut : aucune image des pentes n'est demandée", async ({ page, network }) => {
   await openMap(page);
@@ -116,7 +116,7 @@ test("la page Sources dit d'où viennent les pentes, sous quelle licence, et ce 
   const row = page.getByRole("row", { name: /Carte des pentes/ });
   for (const words of ["France seulement", "IGN", "Licence Ouverte", "date de mise à jour non publiée"]) await expect(row).toContainText(words);
   await expect(page.getByRole("article")).toContainText("Une pente n’est ni l’état de la neige ni un danger d’avalanche");
-  await expect(page.getByRole("article")).toContainText("Pentes hors de France");
+  await expect(page.getByRole("article")).toContainText("Pentes publiées par un institut hors de France");
   // Les orientations sont branchées : calculées par AlpiSafe sur le relief de Mapterhorn.
   await expect(page.getByRole("row", { name: /Mapterhorn/ })).toContainText("orientation des versants (calculée par AlpiSafe");
 });

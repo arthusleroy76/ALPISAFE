@@ -17,6 +17,7 @@ import { PANEL_SHOW_EVENT, panelHref, type PanelTab } from "@/domain/map/panel-t
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
 import { SLOPES_MIN_ZOOM, slopesNotice } from "@/domain/map/slopes";
 import { ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
+import { COMPUTED_SLOPES_MIN_ZOOM } from "@/domain/terrain/slope";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
 import { keepHut } from "@/domain/outing/huts";
@@ -167,6 +168,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const view: ViewState = { mode: terrainStatus === "ok" ? prefs.mode : "2d", last3d, terrainStatus };
   const basemap = resolveBasemap({ preference: prefs.basemap, center: mapView, ignStatus: ign.status });
   const slopesOn = providers.slopes.enabled && prefs.layers.slopes;
+  const computedSlopesOn = providers.terrain.enabled && prefs.layers.computedSlopes;
   const aspectsOn = providers.terrain.enabled && prefs.layers.aspects;
   const slopes = slopesNotice({ on: slopesOn, center: mapView, zoom: mapView.zoom, failed: slopesFailed });
   const palette = getDirection(ACTIVE_DIRECTION)[theme];
@@ -603,7 +605,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             </p>
           )}
           {/* Dès que des couleurs peuvent être à l'écran, y compris près de la frontière. */}
-          {slopesOn && mapView.zoom >= SLOPES_MIN_ZOOM && mapStatus !== "no-webgl" && <SlopesKey />}
+          {mapStatus !== "no-webgl" && ((slopesOn && mapView.zoom >= SLOPES_MIN_ZOOM) || (computedSlopesOn && mapView.zoom >= COMPUTED_SLOPES_MIN_ZOOM)) && (
+            <SlopesKey computed={computedSlopesOn && mapView.zoom >= COMPUTED_SLOPES_MIN_ZOOM} />
+          )}
+          {computedSlopesOn && mapStatus !== "no-webgl" && mapView.zoom < COMPUTED_SLOPES_MIN_ZOOM && (
+            <p className="banner" data-testid="computed-slopes-notice">Pentes calculées : visibles à partir du zoom {COMPUTED_SLOPES_MIN_ZOOM}. Zoome pour les lire.</p>
+          )}
           {aspectsOn && mapStatus !== "no-webgl" && (mapView.zoom >= ASPECT_MIN_ZOOM
             ? <AspectsKey />
             : <p className="banner" data-testid="aspects-notice">Orientations des versants : visibles à partir du zoom {ASPECT_MIN_ZOOM}. Zoome pour les lire.</p>)}

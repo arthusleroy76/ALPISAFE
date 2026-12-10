@@ -2,8 +2,9 @@
 
 import { LAYER_GROUPS, type LayerGroupId, type LayerVisibility } from "@/map/layers";
 import { ASPECT_MIN_SLOPE, ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
+import { COMPUTED_SLOPES_MIN_ZOOM } from "@/domain/terrain/slope";
 import { AspectsLegend } from "./AspectsLegend";
-import { SlopesLegend } from "./SlopesLegend";
+import { ComputedSlopesLegend, SlopesLegend } from "./SlopesLegend";
 import { bulletinAvailable } from "@/providers";
 
 export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailable, onToggle }: {
@@ -31,6 +32,15 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailab
             )}
             {aspectsAvailable && (
               <label>
+                <input type="checkbox" checked={layers.computedSlopes} onChange={(event) => onToggle("computedSlopes", event.target.checked)} />
+                <span>
+                  Pentes de plus de 30° (calculées)
+                  <small>Tout l’arc alpin, moins fines que celles de l’IGN, à partir du zoom {COMPUTED_SLOPES_MIN_ZOOM}</small>
+                </span>
+              </label>
+            )}
+            {aspectsAvailable && (
+              <label>
                 <input type="checkbox" checked={layers.aspects} onChange={(event) => onToggle("aspects", event.target.checked)} />
                 <span>
                   Orientation des versants (calculée)
@@ -40,6 +50,7 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailab
             )}
           </fieldset>
           {slopesAvailable && layers.slopes && <SlopesLegend />}
+          {aspectsAvailable && layers.computedSlopes && <ComputedSlopesLegend />}
           {aspectsAvailable && layers.aspects && <AspectsLegend />}
         </>
       )}
@@ -74,7 +85,7 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailab
         </ul>
         <p className="hint">La couleur d’une trace n’indique ni une difficulté ni un niveau de danger.</p>
       </section>
-      <p className="hint">Pas encore disponibles : {slopesAvailable ? "pentes hors de France" : "pentes de l’IGN"}, cartes météo, neige, {bulletinAvailable ? "carte des bulletins d’avalanche" : "bulletins d’avalanche"}, webcams, fermetures.</p>
+      <p className="hint">Pas encore disponibles : {slopesAvailable ? "pentes de l’IGN hors de France" : "pentes de l’IGN"}, cartes météo, neige, {bulletinAvailable ? "carte des bulletins d’avalanche" : "bulletins d’avalanche"}, webcams, fermetures.</p>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import type { Palette } from "@/design/tokens";
 import type { BasemapId } from "@/domain/map/basemap";
 import { SLOPES_MIN_ZOOM } from "@/domain/map/slopes";
 import { ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
+import { COMPUTED_SLOPES_MIN_ZOOM } from "@/domain/terrain/slope";
 import type { TrackSegment, Waypoint } from "@/domain/gpx/types";
 import type { Providers } from "@/providers";
 import { draftData, emptyCollection, trackLines, trackMarks } from "./gpx-data";
@@ -11,8 +12,9 @@ import { DEFAULT_LAYERS, type LayerGroupId, type LayerVisibility } from "./layer
 
 export { DEFAULT_LAYERS };
 
-/** Tuiles d'orientation, calculées par le protocole enregistré dans `map/aspect-protocol.ts`. */
+/** Tuiles d'orientation, calculées par le protocole enregistré dans `map/terrain-protocols.ts`. */
 export const ASPECT_TILES = "aspect://{z}/{x}/{y}";
+export const COMPUTED_SLOPES_TILES = "slope://{z}/{x}/{y}";
 
 export type StyleInput = {
   palette: Palette;
@@ -89,12 +91,15 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   }
   if (contourTiles) sources.contours = { type: "vector", tiles: [contourTiles], maxzoom: 15 };
   // Ajoutée seulement sur demande : sans elle, aucune image des pentes n'est chargée.
+  // Pentes calculées dans le navigateur à partir du relief (protocole `slope`), pour tout l'arc alpin.
+  const computedSlopes = on.computedSlopes && providers.terrain.enabled;
+  if (computedSlopes) sources["slopes-computed"] = { type: "raster", tiles: [COMPUTED_SLOPES_TILES], tileSize: providers.terrain.tileSize, maxzoom: providers.terrain.maxzoom };
   const slopes = on.slopes && providers.slopes.enabled;
   if (slopes) {
     const { tiles, maxzoom, bounds, attribution } = providers.slopes;
     sources.slopes = { type: "raster", tiles: [tiles], tileSize: 256, maxzoom, bounds, attribution };
   }
-  // Orientations calculées dans le navigateur à partir du relief (protocole `aspect`, voir map/aspect-protocol.ts).
+  // Orientations calculées dans le navigateur à partir du relief (protocole `aspect`, voir map/terrain-protocols.ts).
   const aspects = on.aspects && providers.terrain.enabled;
   if (aspects) sources.aspects = { type: "raster", tiles: [ASPECT_TILES], tileSize: providers.terrain.tileSize, maxzoom: providers.terrain.maxzoom };
 
@@ -123,6 +128,8 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   }
 
   // Pentes en transparence : au-dessus des surfaces et du relief, sous les chemins, les noms et les traces.
+  // Sous la carte de l'IGN : en France, quand les deux sont allumées, c'est la plus fine qui se voit.
+  if (computedSlopes) list.push({ id: "slopes-computed", type: "raster", source: "slopes-computed", minzoom: COMPUTED_SLOPES_MIN_ZOOM, paint: { "raster-opacity": 0.55, "raster-fade-duration": 150 } });
   if (slopes) list.push({ id: "slopes", type: "raster", source: "slopes", minzoom: SLOPES_MIN_ZOOM, paint: { "raster-opacity": 0.55, "raster-fade-duration": 150 } });
   if (aspects) list.push({ id: "aspects", type: "raster", source: "aspects", minzoom: ASPECT_MIN_ZOOM, paint: { "raster-opacity": 0.5, "raster-fade-duration": 150 } });
   // Pistes d'un seul ton, en tirets : leur difficulté n'est pas reprise (ses couleurs se liraient comme un état des conditions).

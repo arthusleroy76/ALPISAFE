@@ -3,7 +3,7 @@
  * Pente et orientation par la méthode de Horn (3 × 3 pixels). C'est une géométrie du modèle de terrain :
  * ni l'état de la neige, ni un danger d'avalanche. La finesse dépend du modèle de chaque pays.
  */
-import { terrariumMeters } from "./dem";
+import { eachGradient } from "./horn";
 
 export const ASPECTS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 export type Aspect = (typeof ASPECTS)[number];
@@ -45,30 +45,14 @@ export function metersPerPixel(lat: number, zoom: number, tileSize: number): num
  * les autres restent transparents. Les bords reprennent leurs voisins intérieurs (léger écart possible au raccord).
  */
 export function aspectRaster(rgba: ArrayLike<number>, size: number, resolution: number, minSlope = ASPECT_MIN_SLOPE): Uint8ClampedArray {
-  const height = new Float32Array(size * size);
-  for (let i = 0; i < size * size; i += 1) height[i] = terrariumMeters(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]);
-  const at = (x: number, y: number) => height[Math.min(size - 1, Math.max(0, y)) * size + Math.min(size - 1, Math.max(0, x))];
   const minTan = Math.tan((minSlope * Math.PI) / 180);
   const colors = ASPECTS.map((a) => ASPECT_COLORS[a]);
   const out = new Uint8ClampedArray(size * size * 4);
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const [a, b, c] = [at(x - 1, y - 1), at(x, y - 1), at(x + 1, y - 1)];
-      const [d, f] = [at(x - 1, y), at(x + 1, y)];
-      const [g, h, i] = [at(x - 1, y + 1), at(x, y + 1), at(x + 1, y + 1)];
-      // Dénivelé par mètre vers l'est, et vers le sud (les lignes de l'image descendent vers le sud).
-      const east = (c + 2 * f + i - (a + 2 * d + g)) / (8 * resolution);
-      const south = (g + 2 * h + i - (a + 2 * b + c)) / (8 * resolution);
-      if (Math.hypot(east, south) < minTan) continue;
-      // Le versant regarde vers où il descend : composantes est et nord de la descente.
-      const bearing = (Math.atan2(-east, south) * 180) / Math.PI;
-      const [r, gr, bl] = colors[ASPECTS.indexOf(sectorOf(bearing))];
-      const o = (y * size + x) * 4;
-      out[o] = r;
-      out[o + 1] = gr;
-      out[o + 2] = bl;
-      out[o + 3] = 255;
-    }
-  }
+  eachGradient(rgba, size, resolution, (pixel, east, south) => {
+    if (Math.hypot(east, south) < minTan) return;
+    // Le versant regarde vers où il descend : composantes est et nord de la descente.
+    const bearing = (Math.atan2(-east, south) * 180) / Math.PI;
+    out.set([...colors[ASPECTS.indexOf(sectorOf(bearing))], 255], pixel * 4);
+  });
   return out;
 }
