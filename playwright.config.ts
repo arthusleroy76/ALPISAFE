@@ -1,6 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3200;
+/** Second serveur, construit avec camptocamp coupé : les variables `NEXT_PUBLIC_*` sont figées au build. */
+const PORT_SANS_C2C = 3202;
 // Rendu logiciel de WebGL 2 : la carte se dessine aussi sur une machine sans carte graphique.
 const webgl = { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] };
 
@@ -14,15 +16,26 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: { baseURL: `http://localhost:${PORT}`, locale: "fr-FR", trace: "retain-on-failure" },
   projects: [
-    { name: "ordinateur", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, launchOptions: webgl }, testIgnore: /mobile\.spec\.ts/ },
+    { name: "ordinateur", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, launchOptions: webgl }, testIgnore: /(mobile|sans-camptocamp)\.spec\.ts/ },
     { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: webgl }, testMatch: /mobile\.spec\.ts/ },
+    { name: "sans-camptocamp", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, launchOptions: webgl, baseURL: `http://localhost:${PORT_SANS_C2C}` }, testMatch: /sans-camptocamp\.spec\.ts/ },
   ],
-  webServer: {
-    command: `npm run build && npm run start -- --port ${PORT}`,
-    url: `http://localhost:${PORT}/fr`,
-    timeout: 240_000,
-    reuseExistingServer: !process.env.CI,
-    // Clé factice : elle fait apparaître la section des webcams ; le relais est simulé dans les parcours.
-    env: { WINDY_WEBCAMS_API_KEY: "cle-factice-des-parcours", METEOFRANCE_API_KEY: "cle-factice-meteo-france" },
-  },
+  webServer: [
+    {
+      command: `npm run build && npm run start -- --port ${PORT}`,
+      url: `http://localhost:${PORT}/fr`,
+      timeout: 240_000,
+      reuseExistingServer: !process.env.CI,
+      // Clé factice : elle fait apparaître la section des webcams ; le relais est simulé dans les parcours.
+      env: { WINDY_WEBCAMS_API_KEY: "cle-factice-des-parcours", METEOFRANCE_API_KEY: "cle-factice-meteo-france" },
+    },
+    {
+      // Construit à part (build/parcours-sans-c2c), pour ne pas toucher au build principal.
+      command: `npm run build && npm run start -- --port ${PORT_SANS_C2C}`,
+      url: `http://localhost:${PORT_SANS_C2C}/fr`,
+      timeout: 240_000,
+      reuseExistingServer: !process.env.CI,
+      env: { ALPISAFE_DIST_DIR: "build/parcours-sans-c2c", NEXT_PUBLIC_C2C_URL: "off", WINDY_WEBCAMS_API_KEY: "cle-factice-des-parcours", METEOFRANCE_API_KEY: "cle-factice-meteo-france" },
+    },
+  ],
 });

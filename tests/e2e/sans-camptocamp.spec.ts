@@ -1,0 +1,31 @@
+import type { Page } from "@playwright/test";
+import { expect, openMap, test, type Network } from "./support";
+
+/**
+ * Serveur de parcours construit avec `NEXT_PUBLIC_C2C_URL=off` (projet « sans-camptocamp »,
+ * voir playwright.config.ts) : les variables `NEXT_PUBLIC_*` sont figées au build.
+ */
+const asked = (network: Network) =>
+  network.requests.filter((r) => new URL(r.url).pathname.startsWith("/api/itineraires") || r.url.startsWith("https://overpass-api.de")).map((r) => new URL(r.url));
+const section = (page: Page) => page.getByRole("region", { name: "Itinéraires en ligne" });
+const results = (page: Page) => section(page).getByRole("list", { name: "Itinéraires trouvés" }).getByRole("button");
+
+test("camptocamp coupé : seule OpenStreetMap est cherchée et annoncée, rien ne part au relais", async ({ page, network }) => {
+  await openMap(page);
+  await section(page).getByText("Ce qui part", { exact: true }).click();
+  const told = section(page).getByText("OpenStreetMap", { exact: false }).first();
+  await expect(told).toBeVisible();
+  await expect(section(page)).not.toContainText("camptocamp");
+  await expect(section(page)).not.toContainText("par le serveur");
+
+  await section(page).getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" }).click();
+  await expect(results(page).first()).toBeVisible();
+  for (const pill of await results(page).locator(".pill").allTextContents()) expect(pill).toBe("OpenStreetMap");
+  expect(asked(network).map((url) => url.hostname)).toEqual(["overpass-api.de"]);
+});
+
+test("camptocamp coupé : la page Sources ne le cite plus, OpenStreetMap reste", async ({ page }) => {
+  await page.goto("/fr/sources");
+  await expect(page.getByRole("main")).toContainText("OpenStreetMap via Overpass");
+  await expect(page.getByRole("main")).not.toContainText("camptocamp");
+});

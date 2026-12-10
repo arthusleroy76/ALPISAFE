@@ -16,6 +16,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Un second build des parcours (fournisseurs coupés) se range à part, sans toucher à `.next`.
+  // Son propre fichier TypeScript, que Next complète à sa guise : celui du projet ne bouge pas.
+  ...(process.env.ALPISAFE_DIST_DIR && { distDir: process.env.ALPISAFE_DIST_DIR, typescript: { tsconfigPath: "tsconfig.parcours.json" } }),
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
