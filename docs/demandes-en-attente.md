@@ -44,8 +44,6 @@ Aucun achat ne se fait sans ton accord, montant compris.
 
 | # | Question |
 |---|---|
-| 4.1 | Refonte « Glacier » : intensité du mouvement et aspect des cases en pilule, à valider |
-| 4.2 | Tracés plus épais, chevrons du sens de la marche, panneau allégé : tu n'en as vu aucune capture |
 | 4.3 | Seuil « information ancienne » à 5 ans : le garder ? |
 | 4.4 | Nom de l'onglet de recherche de lieux et forme du repère |
 | 4.5 | Sortie enregistrée seulement dans le navigateur, sur demande : à confirmer |
