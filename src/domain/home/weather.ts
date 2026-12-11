@@ -4,10 +4,8 @@
  */
 type Point = [number, number, number];
 
-/** Durée d'un tour complet : ciel dégagé, nuages, orage, neige, éclaircie. */
+/** Un tour complet : lever du soleil, orage, mer de nuages au couchant, nuit et neige. */
 export const CYCLE_S = 240;
-/** Le cycle commence quand les nuages arrivent : l'orage se voit dans la première minute. */
-const START = 0.22;
 /** Deux éclairs sont toujours séparés d'au moins ce temps (au plus deux flashs par seconde, règle d'accessibilité : trois). */
 export const MIN_STRIKE_GAP_S = 2.5;
 const SLOT_S = 4;
@@ -15,10 +13,18 @@ const JITTER_S = SLOT_S - MIN_STRIKE_GAP_S;
 /** Un éclair reste visible ce temps-là. */
 const BOLT_LIFE_S = 0.45;
 
-export type Weather = { clouds: number; storm: number; rain: number; snow: number; stars: number };
+export type Weather = {
+  clouds: number; storm: number; rain: number; snow: number; stars: number; sea: number;
+  /** Lumière du soleil (0 à 1), voilée par les nuages. */
+  sun: number;
+  /** Hauteur du soleil, de -1 (milieu de la nuit) à 1 (midi). */
+  sunHeight: number;
+  /** Sa place d'est (0) en ouest (1) ; la nuit il revient, sous l'horizon. */
+  sunAlong: number;
+};
 
-/** Ciel des pages fixes (« réduire les animations ») : dégagé, sans éclair. */
-export const CALM: Weather = { clouds: 0, storm: 0, rain: 0, snow: 0, stars: 1 };
+/** Ciel des pages fixes (« réduire les animations ») : nuit dégagée, sans éclair. */
+export const CALM: Weather = { clouds: 0, storm: 0, rain: 0, snow: 0, stars: 1, sea: 0, sun: 0, sunHeight: -1, sunAlong: 0 };
 
 const smooth = (from: number, to: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
@@ -27,12 +33,24 @@ const smooth = (from: number, to: number, x: number) => {
 /** Monte entre `a` et `b`, redescend entre `c` et `d`. */
 const plateau = (x: number, a: number, b: number, c: number, d: number) => smooth(a, b, x) * (1 - smooth(c, d, x));
 
+const DAY_S = 170;
+const NIGHT_S = CYCLE_S - DAY_S;
+/** La visite commence peu après le lever. */
+const SINCE_SUNRISE_S = 22;
+
 export function weatherAt(seconds: number): Weather {
-  const p = (((seconds / CYCLE_S + START) % 1) + 1) % 1;
-  const clouds = plateau(p, 0.18, 0.3, 0.84, 0.96);
-  const storm = plateau(p, 0.3, 0.38, 0.53, 0.61);
-  const snow = plateau(p, 0.59, 0.67, 0.8, 0.88);
-  return { clouds, storm, rain: storm, snow, stars: 1 - clouds * 0.9 };
+  const s = ((seconds % CYCLE_S) + CYCLE_S) % CYCLE_S;
+  const since = (s + SINCE_SUNRISE_S) % CYCLE_S;
+  const isDay = since < DAY_S;
+  const sunHeight = isDay ? Math.sin((Math.PI * since) / DAY_S) : -Math.sin((Math.PI * (since - DAY_S)) / NIGHT_S);
+  const sunAlong = isDay ? since / DAY_S : 1 - (since - DAY_S) / NIGHT_S;
+  const clouds = Math.max(plateau(s, 28, 46, 76, 98), plateau(s, 180, 200, 208, 228));
+  const storm = plateau(s, 38, 56, 68, 86);
+  const sea = plateau(s, 82, 126, 158, 192);
+  const snow = plateau(s, 184, 202, 206, 224);
+  const daylight = smooth(-0.45, 0.65, sunHeight);
+  const sun = daylight * (1 - clouds);
+  return { clouds, storm, rain: storm, snow, stars: (1 - clouds * 0.9) * (1 - daylight * 0.85), sea, sun, sunHeight, sunAlong };
 }
 
 /** Pseudo-aléatoire reproductible dans [0, 1[. */

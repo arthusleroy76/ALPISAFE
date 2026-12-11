@@ -18,6 +18,16 @@ export function sceneColors() {
     cloud: "#0d1420",
     cloudLit: "#3a4d68",
     rain: "#a9c3e4",
+    /** Soleil : horizon et ciel rosé quand il est bas, disque doré puis blanc, bleu discret en journée. */
+    dawnHorizon: "#ff9a5c",
+    dawnSky: "#8a456e",
+    sun: "#ffd29a",
+    noon: "#fff1da",
+    day: "#4a6f9e",
+    dawnLight: "#c9743f",
+    /** Mer de nuages à l'ombre et dorée par le soleil. */
+    sea: "#56698a",
+    seaLit: "#efb596",
   };
 }
 

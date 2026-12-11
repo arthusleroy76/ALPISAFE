@@ -1,8 +1,8 @@
-/** Scène Three.js de l'accueil, de nuit sur fond noir. Chargée à la demande : seul ce fichier importe `three`. */
+/** Scène Three.js de l'accueil, sur fond noir, de la nuit à l'aube. Chargée à la demande : seul ce fichier importe `three`. */
 import {
-  AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, HalfFloatType, LineBasicMaterial,
-  LineSegments, Mesh, MeshBasicMaterial, PerspectiveCamera, Points, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial,
-  SRGBColorSpace, TubeGeometry, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
+  AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, DataTexture, HalfFloatType, LinearFilter,
+  LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Points, RedFormat, Scene, ShaderMaterial, SphereGeometry, Sprite, SpriteMaterial,
+  SRGBColorSpace, TubeGeometry, UnsignedByteType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget,
 } from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
@@ -90,6 +90,9 @@ const TERRAIN_FRAGMENT = /* glsl */ `
   uniform vec2 uHalf, uFog;
   uniform float uCursorPower, uScan, uScanPower, uDim, uFlash;
   uniform vec3 uFlashColor, uFlashAt;
+  uniform vec3 uSunColor, uSunDir;
+  uniform float uSun, uShadows, uRange;
+  uniform sampler2D uGround;
   varying float vElevation;
   varying vec3 vNormal;
   varying vec3 vWorld;
@@ -105,6 +108,24 @@ const TERRAIN_FRAGMENT = /* glsl */ `
     float spread = max(fwidth(value), 1e-4);
     float line = 1.0 - smoothstep(0.0, width, abs(fract(value - 0.5) - 0.5) / spread);
     return line * (1.0 - smoothstep(0.2, 0.5, spread));
+  }
+
+  // Ombre portée : on remonte vers le soleil en lisant la hauteur du relief ; un sommet sur le chemin cache la lumière.
+  float sunReach(vec3 from) {
+    float lit = 1.0;
+    float t = 0.16;
+    vec2 size = uHalf * 2.0;
+    vec2 texels = vec2(textureSize(uGround, 0));
+    for (int i = 0; i < 28; i++) {
+      vec3 p = from + uSunDir * t;
+      vec2 uv = (p.xz / size + 0.5) * (texels - 1.0) / texels + 0.5 / texels;
+      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) break;
+      float clearance = p.y - texture2D(uGround, uv).r * uRange;
+      lit = min(lit, clamp(0.6 + clearance * 7.0 / t, 0.0, 1.0));
+      if (lit <= 0.0) break;
+      t += 0.1 + t * 0.09;
+    }
+    return lit;
   }
 
   void main() {
@@ -137,6 +158,17 @@ const TERRAIN_FRAGMENT = /* glsl */ `
     color += uRed * reach * (0.06 + 0.5 * max(dot(n, normalize(toHead)), 0.0) + minor * 0.5);
 
     color *= mix(0.3, 1.0, smoothstep(1150.0, 2300.0, vElevation));
+    // Soleil : les versants qui lui font face s'éclairent, les sommets et la neige davantage ; les autres et les
+    // vallées cachées par une crête restent dans une ombre bleutée. Tôt et tard, les cimes rougeoient.
+    if (uSun > 0.005) {
+      float facing = max(dot(n, uSunDir), 0.0);
+      float reach = facing > 0.0 && uShadows > 0.5 ? sunReach(vWorld + vec3(0.0, 0.03, 0.0)) : 1.0;
+      float direct = pow(facing, 2.2) * reach;
+      // Contre-jour : les versants à l'ombre s'assombrissent franchement, les arêtes vues de biais accrochent un liseré.
+      color *= 1.0 - uSun * 0.62 * (1.0 - smoothstep(0.0, 0.45, direct));
+      color += uSunColor * uSun * direct * (0.05 + 0.68 * height) * (0.75 + 0.6 * snow);
+      color += uSunColor * uSun * pow(rim, 0.8) * reach * height * 0.16;
+    }
     // Sous les nuages la lune pâlit ; l'éclair allume un instant les pentes tournées vers le ciel, surtout près de lui.
     color *= 1.0 - uDim * 0.45;
     float strikeNear = exp(-pow(distance(vWorld.xz, uFlashAt.xz) / 7.0, 2.0));
@@ -271,6 +303,93 @@ const CLOUD_FRAGMENT = /* glsl */ `
   }
 `;
 
+// Soleil : un disque doux et son halo ; près de l'horizon le ciel s'embrase, plus haut il bleuit à peine
+// (les textes blancs restent lisibles). Pas de bruit : peu coûteux.
+const SUN_FRAGMENT = /* glsl */ `
+  uniform float uSun, uWarm;
+  uniform vec3 uHorizon, uHigh, uDay, uDisc, uNoon, uSunDir;
+  varying vec3 vDir;
+  void main() {
+    vec3 d = normalize(vDir);
+    float away = distance(d, uSunDir);
+    float rise = max(d.y + 0.12, 0.0);
+    float band = exp(-pow(rise / 0.2, 2.0)) * exp(-pow(away / 0.6, 2.0));
+    float veil = exp(-pow(away / 0.42, 1.5));
+    float halo = exp(-pow(away / 0.085, 1.3));
+    float disc = 1.0 - smoothstep(0.012, 0.024, away);
+    vec3 light = mix(uNoon, uHorizon, uWarm);
+    vec3 color = uHorizon * band * 0.2 * uWarm + uHigh * veil * 0.1 * uWarm + light * halo * 0.42 + mix(uNoon, uDisc, uWarm) * disc * 1.25;
+    color += uDay * (1.0 - uWarm) * 0.18 * smoothstep(-0.45, 0.15, d.y);
+    gl_FragColor = vec4(color * uSun, 1.0);
+  }
+`;
+
+// Mer de nuages : des nappes superposées qui montent des vallées. Chacune lit la hauteur du sol sous elle
+// pour s'effilocher contre les pentes au lieu de les couper net.
+const SEA_VERTEX = /* glsl */ `
+  varying vec3 vWorld;
+  void main() {
+    vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+    gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+  }
+`;
+
+const SEA_FRAGMENT = /* glsl */ `
+  uniform float uTime, uSea, uSun, uWarm, uRange, uLayer;
+  uniform sampler2D uGround;
+  uniform vec2 uSize, uHalf, uFog;
+  uniform vec3 uShade, uLit, uNoon, uSunDir;
+  varying vec3 vWorld;
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+  }
+  float fbm(vec2 p) {
+    float sum = 0.0;
+    float amp = 0.5;
+    for (int i = 0; i < 5; i++) { sum += amp * noise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.7; amp *= 0.5; }
+    return sum;
+  }
+  void main() {
+    vec2 drift = vec2(uTime * 0.035, uTime * 0.012) * (1.0 + uLayer * 0.4);
+    vec2 p = vWorld.xz * (0.5 + uLayer * 0.22) + drift + uLayer * 11.0;
+    // Les volutes se déforment elles-mêmes : des bords moins réguliers qu'un bruit simple.
+    vec2 curl = vec2(fbm(p * 0.7 + uTime * 0.015), fbm(p * 0.7 + 5.2 - uTime * 0.012)) - 0.5;
+    float billow = fbm(p + curl * 1.8);
+    float wisp = fbm(vWorld.xz * 2.6 + curl * 2.5 + drift * 3.0);
+    vec2 uv = (vWorld.xz / uSize + 0.5) * (vec2(textureSize(uGround, 0)) - 1.0) / vec2(textureSize(uGround, 0)) + 0.5 / vec2(textureSize(uGround, 0));
+    float above = vWorld.y - texture2D(uGround, uv).r * uRange;
+    // Contre la pente : le nuage s'amincit en lambeaux et s'éclaire sur son liseré.
+    float shore = smoothstep(0.0, 0.34, above + (wisp - 0.55) * 0.34);
+    float rim = (1.0 - smoothstep(0.05, 0.5, above)) * shore;
+    float side = clamp((billow - fbm(p + curl * 1.8 + uSunDir.xz * 0.3)) * 3.5 + 0.5, 0.0, 1.0);
+    vec3 light = mix(uNoon, uLit, uWarm);
+    vec3 color = mix(uShade * (0.5 + 0.7 * billow), light, side * uSun * 0.8) + (light * uSun * 0.22 + uShade * 0.3) * rim * wisp;
+    float body = smoothstep(0.24 + uLayer * 0.07, 0.62 + uLayer * 0.05, billow + (wisp - 0.5) * 0.2);
+    float alpha = body * shore * (0.78 - uLayer * 0.16) * smoothstep(0.0, 0.5, uSea);
+    alpha *= 1.0 - smoothstep(uFog.x, uFog.y, distance(vWorld, cameraPosition));
+    vec2 edge = abs(vWorld.xz) / uHalf;
+    alpha *= 1.0 - smoothstep(0.65, 0.98, pow(pow(edge.x, 4.0) + pow(edge.y, 4.0), 0.25));
+    gl_FragColor = vec4(color, alpha);
+  }
+`;
+
+/** La nappe monte du fond des vallées jusqu'à cette altitude, en mètres. */
+const SEA_FLOOR_M = 1450;
+const SEA_TOP_M = 2200;
+
+/** Hauteurs du relief en image, de 0 (point bas) à 1 (point haut). */
+function groundTexture({ cols, rows, heights, min, max }: Relief) {
+  const data = Uint8Array.from(heights, (height) => Math.round(((height - min) / (max - min)) * 255));
+  const texture = new DataTexture(data, cols, rows, RedFormat, UnsignedByteType);
+  texture.magFilter = texture.minFilter = LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 const STAR_VERTEX = /* glsl */ `
   attribute float seed;
   uniform float uTime, uScale;
@@ -343,6 +462,7 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
   const camera = new PerspectiveCamera(34, 1, 0.1, 220);
   const size = { width: 1, height: 1, ratio: 1 };
 
+  const heightMap = groundTexture(relief);
   const terrain = new ShaderMaterial({
     vertexShader: TERRAIN_VERTEX,
     fragmentShader: TERRAIN_FRAGMENT,
@@ -353,6 +473,8 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       uHalf: { value: new Vector2(relief.width / 2, relief.depth / 2) }, uFog: { value: new Vector2(20, 55) },
       uScan: { value: 0 }, uScanPower: { value: 0 },
       uDim: { value: 0 }, uFlash: { value: 0 }, uFlashColor: { value: new Color(colors.flash) }, uFlashAt: { value: new Vector3(0, -50, 0) },
+      uSun: { value: 0 }, uSunColor: { value: new Color(colors.dawnLight) }, uSunDir: { value: new Vector3(0, 0.2, -1).normalize() },
+      uShadows: { value: light ? 0 : 1 }, uRange: { value: ((relief.max - relief.min) / 1000) * EXAGGERATION }, uGround: { value: heightMap },
     },
   });
   const ground = new Mesh(terrainGeometry(relief), terrain);
@@ -425,6 +547,33 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
   sky.frustumCulled = false;
   sky.visible = !light;
 
+  // Soleil et mer de nuages.
+  const sunMaterial = new ShaderMaterial({
+    vertexShader: CLOUD_VERTEX, fragmentShader: SUN_FRAGMENT, transparent: true, depthWrite: false, side: BackSide, blending: AdditiveBlending,
+    uniforms: {
+      uSun: { value: 0 }, uWarm: { value: 1 }, uHorizon: { value: new Color(colors.dawnHorizon) }, uHigh: { value: new Color(colors.dawnSky) },
+      uDay: { value: new Color(colors.day) }, uDisc: { value: new Color(colors.sun) }, uNoon: { value: new Color(colors.noon) },
+      uSunDir: { value: new Vector3(0, 0.1, -1).normalize() },
+    },
+  });
+  const sunSky = new Mesh(new SphereGeometry(105, 48, 24), sunMaterial);
+  sunSky.frustumCulled = false;
+  const seaGeometry = new PlaneGeometry(relief.width, relief.depth).rotateX(-Math.PI / 2);
+  const seaShared = {
+    uTime: { value: 0 }, uSea: { value: 0 }, uSun: { value: 0 }, uWarm: { value: 1 }, uRange: { value: ((relief.max - relief.min) / 1000) * EXAGGERATION },
+    uGround: { value: heightMap }, uSize: { value: new Vector2(relief.width, relief.depth) },
+    uShade: { value: new Color(colors.sea) }, uLit: { value: new Color(colors.seaLit) }, uNoon: { value: new Color(colors.noon) },
+    uSunDir: { value: new Vector3(0, 0.3, -1).normalize() }, uHalf: terrain.uniforms.uHalf, uFog: terrain.uniforms.uFog,
+  };
+  const seaLayers = [0, 1, 2].map((layer) => {
+    const material = new ShaderMaterial({ vertexShader: SEA_VERTEX, fragmentShader: SEA_FRAGMENT, transparent: true, depthWrite: false, uniforms: { ...seaShared, uLayer: { value: layer } } });
+    const mesh = new Mesh(seaGeometry, material);
+    mesh.renderOrder = layer;
+    return mesh;
+  });
+  const sunDir = new Vector3();
+  const right = new Vector3();
+
   // Éclair : un tronc éclatant et des branches plus pâles ; des valeurs au-dessus de 1 pour que le halo les étale.
   const boltMaterial = new LineBasicMaterial({ color: new Color(colors.flash).multiplyScalar(5), transparent: true, depthWrite: false, blending: AdditiveBlending });
   const branchMaterial = new LineBasicMaterial({ color: new Color(colors.flash).multiplyScalar(2.2), transparent: true, depthWrite: false, blending: AdditiveBlending });
@@ -434,6 +583,7 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
     line.frustumCulled = false;
     line.visible = false;
   }
+  const dawnLight = new Color(colors.dawnLight);
   const flashAtGround = new Vector3(0, -50, 0);
   const flashDir = new Vector3(0, 1, 0);
   const forward = new Vector3();
@@ -467,7 +617,7 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
     flashDir.set(top[0], top[1] * 0.6, top[2]).sub(camera.position).normalize();
   }
 
-  scene.add(stars, sky, ground, coreMesh, glowMesh, dust, rain, bolt, branches, ping, halo, bead);
+  scene.add(stars, sunSky, sky, ground, ...seaLayers, coreMesh, glowMesh, dust, rain, bolt, branches, ping, halo, bead);
 
   const target = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: light ? 0 : 4 });
   const composer = new EffectComposer(renderer, target);
@@ -576,6 +726,33 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       u.uFlash.value = flash;
       u.uFlashAt.value.copy(flashAtGround);
       u.uDim.value = weather.clouds;
+      // Le soleil suit un arc : il sort de derrière les crêtes, culmine, puis redescend, sans passer sur les textes.
+      // Grand écran : à gauche du texte. Écran étroit : le texte prend la largeur, l'arc se serre dans la marge de droite.
+      const [east, west, base, rise] = aspect > 1.1 ? [-0.95, 0.12, 0.3, 0.52] : [0.76, 0.98, 0.22, 0.46];
+      sunDir.set(east + (west - east) * weather.sunAlong, base + rise * weather.sunHeight, 0.5).unproject(camera).sub(camera.position).normalize();
+      const warm = 1 - clamp01((weather.sunHeight - 0.2) / 0.65);
+      // Sa lumière tourne avec lui : d'abord les versants de gauche, enfin ceux de droite.
+      right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
+      forward.copy(look).sub(camera.position).setY(0).normalize();
+      u.uSunDir.value.copy(right).multiplyScalar((weather.sunAlong - 0.5) * 2.4).addScaledVector(forward, 0.45).setY(0.16 + 0.42 * Math.max(0, weather.sunHeight)).normalize();
+      u.uSun.value = weather.sun * (0.55 + 0.45 * warm);
+      u.uSunColor.value.set(colors.noon).lerp(dawnLight, warm);
+      sunSky.visible = weather.sun > 0.005;
+      sunSky.position.copy(camera.position);
+      sunMaterial.uniforms.uSun.value = weather.sun;
+      sunMaterial.uniforms.uWarm.value = warm;
+      sunMaterial.uniforms.uSunDir.value.copy(sunDir);
+      // Comme la voûte, la mer de nuages est retirée sans carte graphique : son bruit coûte cher au processeur.
+      seaShared.uTime.value = animate ? time : 0;
+      seaShared.uSea.value = weather.sea;
+      seaShared.uSun.value = weather.sun;
+      seaShared.uWarm.value = warm;
+      seaShared.uSunDir.value.copy(u.uSunDir.value);
+      const level = SEA_FLOOR_M + (SEA_TOP_M - SEA_FLOOR_M) * weather.sea;
+      seaLayers.forEach((mesh, layer) => {
+        mesh.visible = !light && weather.sea > 0.005;
+        mesh.position.y = ((level + layer * 90 - relief.min) / 1000) * EXAGGERATION;
+      });
       composer.render();
 
       ray.copy(head).project(camera);
@@ -585,8 +762,10 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
     dot: () => ({ ...screen }),
     light,
     dispose() {
-      for (const object of [ground, coreMesh, glowMesh, bead, dust, stars, rain, sky, bolt, branches]) object.geometry.dispose();
-      for (const material of [terrain, core, glow, dustMaterial, starMaterial, bead.material, rainMaterial, cloudMaterial, boltMaterial, branchMaterial]) material.dispose();
+      for (const object of [ground, coreMesh, glowMesh, bead, dust, stars, rain, sky, bolt, branches, sunSky]) object.geometry.dispose();
+      for (const material of [terrain, core, glow, dustMaterial, starMaterial, bead.material, rainMaterial, cloudMaterial, boltMaterial, branchMaterial, sunMaterial, ...seaLayers.map((mesh) => mesh.material)]) material.dispose();
+      seaGeometry.dispose();
+      heightMap.dispose();
       for (const { material } of [halo, ping]) {
         material.map?.dispose();
         material.dispose();
