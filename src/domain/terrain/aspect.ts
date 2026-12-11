@@ -15,7 +15,7 @@ export const ASPECT_MIN_ZOOM = 11;
 
 /**
  * Bleus et verts d'eau, du nord sombre au sud pâle : aucun jaune, orange ni rouge, pour ne pas évoquer
- * les degrés du bulletin d'avalanche ni la carte des pentes de l'IGN. À valider (demandes-en-attente, 4.8).
+ * les degrés du bulletin d'avalanche ni la carte des pentes de l'IGN. Validées par la personne le 11/12/2026.
  */
 export const ASPECT_COLORS: Record<Aspect, [number, number, number]> = {
   N: [8, 48, 107],

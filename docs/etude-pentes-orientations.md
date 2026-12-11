@@ -38,13 +38,13 @@ Une pente calculée sur un modèle de terrain n'est ni un état de la neige ni u
 ## Orientations branchées (10/12/2026, voie B)
 - Case « Orientation des versants (calculée) » dans Explorer, « Par-dessus la carte », éteinte par défaut, mémorisée sur l'appareil ; tout l'arc alpin, sur les deux fonds, à partir du zoom 11.
 - Calcul dans un worker (`src/workers/terrain.worker.ts`) à partir de la tuile de relief Mapterhorn au même emplacement : pente et orientation par la méthode de Horn (`src/domain/terrain/aspect.ts`), huit secteurs de 45°, couleur seulement à partir de 25° de pente. Environ 44 ms par tuile de 512 px sur un Mac : d'où le worker.
-- Couleurs : bleus et verts d'eau, nord sombre, sud pâle ; aucun jaune, orange ni rouge (bulletin d'avalanche, pentes IGN). **À valider** (`demandes-en-attente.md`, 4.8), comme le seuil de 25°.
+- Couleurs : bleus et verts d'eau, nord sombre, sud pâle ; aucun jaune, orange ni rouge (bulletin d'avalanche, pentes IGN). **Validées le 11/12** ; le seuil de 25° reste à confirmer (`demandes-en-attente.md`, 4.8).
 - Légende écrite (huit directions), clé sur la carte avec « une orientation, pas un danger d'avalanche », limites dans l'onglet.
 - Non fait : comparaison avec la couche IGN sur un secteur témoin (pour juger la finesse du relief selon les pays) ; léger écart possible aux raccords de tuiles (les bords reprennent leurs voisins intérieurs).
 
 ## Pentes calculées pour tout l'arc alpin (11/12/2026, voie B)
 - Case « Pentes de plus de 30° (calculées) », éteinte par défaut, mémorisée ; tout l'arc alpin, à partir du zoom 12 (en dessous, un pixel de relief dépasse 13 m et les pentes courtes s'adoucissent).
 - Même worker que les orientations (`src/workers/terrain.worker.ts`, protocole `slope://`), gradient de Horn partagé (`src/domain/terrain/horn.ts`), classes dans `src/domain/terrain/slope.ts`.
-- Classes et couleurs de l'IGN (30, 35, 40, 45°) : une même couleur dit la même pente des deux côtés de la frontière. **À valider** (4.9). Sous la couche IGN quand les deux sont allumées : en France, c'est la plus fine qui se voit.
+- Classes et couleurs de l'IGN (30, 35, 40, 45°) : une même couleur dit la même pente des deux côtés de la frontière. **Validé le 11/12** (zoom 12 minimum encore à confirmer, 4.8). Sous la couche IGN quand les deux sont allumées : en France, c'est la plus fine qui se voit.
 - Clé sur la carte (« calculée sur le relief, moins fine »), légende et limites dans l'onglet.
 - Secteur témoin regardé à l'œil le 11/12 (Écrins, zoom 12,8, même cadrage) : les deux couches se recouvrent de près, mêmes barres et mêmes couloirs ; la couche calculée est un peu plus morcelée. Rendu aussi vu en Valais (zoom 12,4). Non fait : comparaison chiffrée, ni secteurs témoins en Italie, Autriche ou Slovénie, où le relief peut être moins fin.

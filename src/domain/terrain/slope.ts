@@ -1,7 +1,7 @@
 /**
  * Pentes calculées sur le relief (Mapterhorn), pour tout l'arc alpin, avec les classes et les couleurs
  * de la carte des pentes de l'IGN : une même couleur dit la même pente des deux côtés de la frontière.
- * Choix à valider (demandes-en-attente, 4.9). Moins fin que la carte de l'IGN : la maille dépend du pays.
+ * Choix validé par la personne le 11/12/2026. Moins fin que la carte de l'IGN : la maille dépend du pays.
  */
 import { SLOPE_CLASSES } from "../map/slopes";
 import { eachGradient } from "./horn";

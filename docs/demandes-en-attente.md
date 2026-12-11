@@ -49,5 +49,6 @@ Aucun achat ne se fait sans ton accord, montant compris.
 | 4.5 | Sortie enregistrée seulement dans le navigateur, sur demande : à confirmer |
 | 4.6 | Accueil : trace sur le relief, intensité des animations, aspect du relief, éclat du fil |
 | 4.7 | Pages massifs (`/fr/massifs`, faites le 10/12) : elles restent hors index et hors sitemap tant qu'elles sont minces. Les ouvrir à l'indexation, et avec quel contenu en plus ? (textes sourcés, changements datés, pas de description inventée) |
-| 4.8 | Orientation des versants (faite le 10/12) : couleurs (bleus et verts d'eau, nord sombre, sud pâle) et seuil de 25° à valider |
-| 4.9 | Pentes calculées pour tout l'arc alpin (faites le 11/12) : reprise des classes et couleurs de l'IGN (jaune, orange, rouge, mauve) pour qu'une couleur dise la même pente des deux côtés de la frontière ; zoom 12 minimum. À valider |
+| 4.8 | Seuils des couches calculées : couleur des orientations à partir de 25° de pente, pentes calculées à partir du zoom 12. Les garder ? (Couleurs validées le 11/12, voir ci-dessous) |
+
+Réglé le 11/12/2026, à la question « Tu valides les couleurs des orientations et des pentes calculées (4.8, 4.9) ? », réponse « Oui, je valide » : orientations en bleus et verts d'eau (nord sombre, sud pâle) ; pentes calculées avec les classes et couleurs de l'IGN.
