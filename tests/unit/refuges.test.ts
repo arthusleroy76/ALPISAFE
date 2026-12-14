@@ -139,6 +139,17 @@ describe("lecture d'une fiche", () => {
   });
 });
 
+describe("balises des fiches", () => {
+  it("retire les balises BBCode des textes et des équipements, sans toucher au reste", () => {
+    const hut = parseHut(answer(feature(1, 6.9, 45.9, {
+      acces: { nom: "Accès", valeur: "[color=red]Passage interdit[/color] [voir l'arrêté]" },
+      info_comp: { eau: { nom: "Eau", valeur: "[b]Source[/b]" } },
+    })));
+    expect(hut?.texts).toEqual([{ title: "Accès", text: "Passage interdit [voir l'arrêté]" }]);
+    expect(hut?.features).toEqual([{ label: "Eau", value: "Source" }]);
+  });
+});
+
 describe("lecture des commentaires", () => {
   const withComments = (commentaires: unknown[]) => answer(feature(1, 6.9, 45.9, { commentaires }));
 

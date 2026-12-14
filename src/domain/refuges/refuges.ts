@@ -82,6 +82,8 @@ export function hutCommentsUrl(base: string, id: number): string {
 type Raw = Record<string, unknown>;
 const object = (value: unknown): Raw => (value && typeof value === "object" ? (value as Raw) : {});
 const text = (value: unknown) => (typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "");
+/** Texte d'un contributeur : les balises telles que `[color=red]` ou `[/b]` sont retirées, jamais interprétées. */
+const prose = (value: unknown) => text(text(value).replace(/\[\/?[a-z][a-z0-9]*(?:=[^[\]]*)?\]/gi, ""));
 const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 const capital = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -133,22 +135,17 @@ export function parseHut(json: unknown): HutDetails | null {
     modified: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null,
     texts: ["proprio", "acces", "remarque"].flatMap((key) => {
       const block = object(p[key]);
-      const body = text(block.valeur);
+      const body = prose(block.valeur);
       return body ? [{ title: text(block.nom) || capital(key), text: body }] : [];
     }),
     // Les places sont déjà dites à part.
     features: Object.entries(object(p.info_comp)).flatMap(([key, raw]) => {
       const block = object(raw);
       const label = text(block.nom);
-      const value = text(block.valeur) || String(number(block.valeur) ?? "");
+      const value = prose(block.valeur) || String(number(block.valeur) ?? "");
       return key !== "places" && label && value ? [{ label, value }] : [];
     }),
   };
-}
-
-/** Balises telles que `[color=red]` ou `[/b]` : jamais interprétées, seulement retirées. */
-function withoutBbcode(value: string): string {
-  return value.replace(/\[\/?[a-z][a-z0-9]*(?:=[^[\]]*)?\]/gi, "");
 }
 
 /**
@@ -163,7 +160,7 @@ export function parseHutComments(json: unknown): { comments: HutComment[]; trunc
   const comments = list.flatMap((raw): HutComment[] => {
     const c = object(raw);
     const id = number(c.id);
-    const body = text(withoutBbcode(text(c.texte)));
+    const body = prose(c.texte);
     if (id === null || !body) return [];
     const author = text(c.auteur);
     return [{ id, text: body, author: author || null }];
