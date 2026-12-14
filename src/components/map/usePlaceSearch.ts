@@ -1,17 +1,18 @@
 import { useRef, useState } from "react";
 import { checkQuery, type Place, type QueryProblem, type SearchSource } from "@/domain/search/places";
-import { searchPlaces } from "@/lib/place-search";
+import { searchPlaces, type SearchAnswer } from "@/lib/place-search";
+import { createRoutes, type RouteNameSearch } from "@/lib/routes";
 import { providers } from "@/providers";
 
 export type SearchState =
   | { step: "idle" }
   | { step: "refused"; problem: QueryProblem }
   | { step: "searching" }
-  | { step: "found"; query: string; places: Place[] }
-  | { step: "busy" }
-  | { step: "failed" };
+  /** `routes` : `null` seulement quand camptocamp est coupé, auquel cas rien ne lui est demandé. */
+  | { step: "found"; query: string; places: SearchAnswer; routes: RouteNameSearch | null };
 
 export const SEARCH_SOURCES = (["ign", "osm"] as const).filter((source) => providers.search[source].enabled);
+const C2C_ENABLED = providers.routes.c2c.enabled;
 
 /** Rien n'est gardé après la page : ni les recherches ni le repère. */
 export function usePlaceSearch() {
@@ -19,7 +20,8 @@ export function usePlaceSearch() {
   const [input, setInput] = useState("");
   const [state, setState] = useState<SearchState>({ step: "idle" });
   const [marked, setMarked] = useState<Place | null>(null);
-  /** Réponses déjà reçues : la même recherche n'est pas renvoyée au fournisseur. */
+  const [routesClient] = useState(() => createRoutes());
+  /** Réponses déjà reçues : la même recherche n'est pas renvoyée au fournisseur de lieux. */
   const known = useRef(new Map<string, Place[]>());
   /** Seule la dernière demande a le droit de s'afficher. */
   const latest = useRef(0);
@@ -38,16 +40,16 @@ export function usePlaceSearch() {
     }
     const { query } = checked;
     const key = `${source}|${query.toLowerCase()}`;
-    const cached = known.current.get(key);
-    if (cached) {
-      setState({ step: "found", query, places: cached });
-      return;
-    }
+    const cachedPlaces = known.current.get(key);
     setState({ step: "searching" });
-    const answer = await searchPlaces(source, query);
-    if (answer.status === "ok") known.current.set(key, answer.places);
+    // Les deux parts au clic sur « Chercher », jamais pendant la frappe : jamais l'une sans l'autre.
+    const [places, routes] = await Promise.all([
+      cachedPlaces ? Promise.resolve<SearchAnswer>({ status: "ok", places: cachedPlaces }) : searchPlaces(source, query),
+      C2C_ENABLED ? routesClient.search(query, "") : Promise.resolve(null),
+    ]);
+    if (places.status === "ok") known.current.set(key, places.places);
     if (request !== latest.current) return;
-    setState(answer.status === "ok" ? { step: "found", query, places: answer.places } : { step: answer.status });
+    setState({ step: "found", query, places, routes });
   };
 
   return { source, chooseSource, input, setInput, state, search, marked, mark: setMarked };

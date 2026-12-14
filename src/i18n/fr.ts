@@ -293,6 +293,7 @@ export const fr = {
     around: "Chercher les itinéraires autour du centre de la carte",
     asking: "Demande des itinéraires…",
     list: "Itinéraires trouvés",
+    close: "Fermer la fiche",
     found: (count: number, center: { lat: number; lng: number }) => {
       const where = `dans un rectangle de 10 km autour du centre ${[center.lat, center.lng].map((v) => v.toFixed(4).replace(".", ",")).join(", ")}`;
       return count
@@ -371,10 +372,13 @@ export const fr = {
       ign: "Départements alpins français seulement.",
       osm: "Tout l’arc alpin, données OpenStreetMap plus ou moins complètes.",
     } satisfies Record<SearchSource, string>,
+    /** `viaC2c` : camptocamp est aussi cherché, par le serveur d'AlpiSafe (recherche d'itinéraires par nom). */
     sent: {
-      ign: "Quand tu lances la recherche, le texte tapé est envoyé à l’IGN. Rien ne part pendant que tu tapes.",
-      osm: "Quand tu lances la recherche, le texte tapé est envoyé à Photon, un service public de komoot. Rien ne part pendant que tu tapes.",
-    } satisfies Record<SearchSource, string>,
+      ign: (viaC2c: boolean) =>
+        `Quand tu lances la recherche, le texte tapé est envoyé à l’IGN${viaC2c ? ", et à camptocamp par le serveur d’AlpiSafe pour ses itinéraires" : ""}. Rien ne part pendant que tu tapes.`,
+      osm: (viaC2c: boolean) =>
+        `Quand tu lances la recherche, le texte tapé est envoyé à Photon, un service public de komoot${viaC2c ? ", et à camptocamp par le serveur d’AlpiSafe pour ses itinéraires" : ""}. Rien ne part pendant que tu tapes.`,
+    } satisfies Record<SearchSource, (viaC2c: boolean) => string>,
     credit: {
       ign: "Résultats : © IGN, Géoplateforme.",
       osm: "Résultats : © contributeurs OpenStreetMap (ODbL), recherche Photon par komoot.",
@@ -393,6 +397,15 @@ export const fr = {
     busy: "Le service reçoit trop de demandes : patiente quelques secondes, puis relance la recherche.",
     failed: "La recherche n’a pas répondu. Vérifie ta connexion et relance-la. La carte et les massifs restent disponibles.",
     marked: (name: string) => `Repère posé : ${name}. Un lieu trouvé n’est ni un itinéraire ni un accès vérifié.`,
+    /** Itinéraires camptocamp dont le nom correspond : un second groupe de résultats, indépendant des lieux. */
+    routes: {
+      list: "Itinéraires camptocamp trouvés",
+      found: (count: number) => `${count} ${count > 1 ? "itinéraires camptocamp trouvés" : "itinéraire camptocamp trouvé"} pour ce nom.`,
+      nothing: (query: string) => `Rien trouvé chez camptocamp pour « ${query} ».`,
+      busy: "camptocamp reçoit trop de demandes à la fois : ses itinéraires manquent à la liste. Patiente une minute, puis relance.",
+      failed: "camptocamp n’a pas répondu, ou sa réponse est illisible : les lieux restent disponibles.",
+      credit: "Itinéraires : © contributeurs de camptocamp.org (CC BY-SA).",
+    },
   },
   draw: {
     straight: "Tes points sont reliés en ligne droite : ce n’est pas un chemin. Vérifie sur la carte et dans ta source ce qu’il y a entre eux.",

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ACTIVITIES } from "@/domain/outing/rating";
 import { areaAround, distanceToBboxM, toMercatorBbox, toWgs84, widen } from "@/domain/routes/geo";
-import { C2C_ACTIVITIES, ROUTE_ACTIVITIES, c2cHistoryUrl, c2cListUrl, c2cRouteUrl, parseC2cList, parseC2cRoute } from "@/domain/routes/c2c";
+import { C2C_ACTIVITIES, ROUTE_ACTIVITIES, c2cHistoryUrl, c2cListUrl, c2cRouteUrl, c2cSearchUrl, parseC2cList, parseC2cRoute } from "@/domain/routes/c2c";
 
 /** Réponses réelles de l'API camptocamp, enregistrées le 8 décembre 2026. */
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/routes/${name}.json`, "utf8"));
@@ -75,6 +75,18 @@ describe("demandes", () => {
     expect(route.id).toBe(7);
     expect(route.grades).toEqual([{ scale: "VTT, montée", value: "M2" }, { scale: "VTT, descente", value: "V3" }]);
     expect(parseC2cList({ documents: [doc] }, "ski")).toEqual([]);
+  });
+
+  it("cherche un itinéraire par son nom, dix au plus, jamais le parapente", () => {
+    const url = new URL(c2cSearchUrl(BASE, "couloir Whymper", ""));
+    expect(url.searchParams.get("q")).toBe("couloir Whymper");
+    expect(url.searchParams.get("limit")).toBe("10");
+    expect(url.searchParams.get("pl")).toBe("fr");
+    expect(url.searchParams.get("act")!.split(",")).not.toContain("paragliding");
+  });
+
+  it("la recherche par nom respecte l'activité demandée", () => {
+    expect(new URL(c2cSearchUrl(BASE, "lautaret", "alpinisme")).searchParams.get("act")).toBe("mountain_climbing,snow_ice_mixed,ice_climbing");
   });
 
   it("envoie la zone en mètres EPSG:3857", () => {

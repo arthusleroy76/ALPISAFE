@@ -70,6 +70,13 @@ export function c2cListUrl(base: string, area: Bbox, activity: RouteActivity | "
   return `${base}/routes?${new URLSearchParams({ bbox, act: activitiesFor(activity).join(","), limit: String(LIMIT), pl: "fr" })}`;
 }
 
+/** Itinéraires cherchés par leur nom, depuis la recherche de lieux : une dizaine au plus. */
+export const C2C_SEARCH_LIMIT = 10;
+
+export function c2cSearchUrl(base: string, query: string, activity: RouteActivity | ""): string {
+  return `${base}/routes?${new URLSearchParams({ q: query, act: activitiesFor(activity).join(","), limit: String(C2C_SEARCH_LIMIT), pl: "fr" })}`;
+}
+
 export const c2cRouteUrl = (base: string, id: number) => `${base}/routes/${id}?pl=fr`;
 export const c2cHistoryUrl = (base: string, id: number, lang = "fr") => `${base}/document/${id}/history/${lang}`;
 

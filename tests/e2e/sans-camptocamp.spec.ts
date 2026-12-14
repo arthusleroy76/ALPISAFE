@@ -29,3 +29,18 @@ test("camptocamp coupé : la page Sources ne le cite plus, OpenStreetMap reste",
   await expect(page.getByRole("main")).toContainText("OpenStreetMap via Overpass");
   await expect(page.getByRole("main")).not.toContainText("camptocamp");
 });
+
+test("camptocamp coupé : la recherche de lieux ne le cherche pas, ni ne le cite", async ({ page, network }) => {
+  await openMap(page);
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  const search = page.getByRole("search");
+  await search.getByText("Ce qui part", { exact: true }).click();
+  await expect(search).not.toContainText("camptocamp");
+
+  const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
+  await field.fill("lautaret");
+  await field.press("Enter");
+  await expect(search.getByRole("button", { name: /Col Fictif|Refuge Fictif/ }).first()).toBeVisible();
+  await expect(search).not.toContainText("camptocamp");
+  expect(network.requests.some((r) => new URL(r.url).pathname === "/api/itineraires/c2c")).toBe(false);
+});

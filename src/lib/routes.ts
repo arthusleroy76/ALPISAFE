@@ -7,6 +7,8 @@ import { providers as configured, type Providers } from "@/providers";
 type Source = "c2c" | "osm";
 export type RoutesList = { routes: NearRoute[]; missing: Source[]; busy: Source[]; askedAt: number };
 export type RouteSheet = { status: "ok"; route: RouteDetails & { cut?: boolean; gaps?: boolean } } | { status: "failed" | "busy" };
+/** Itinéraires camptocamp cherchés par leur nom. */
+export type RouteNameSearch = { status: "ok"; routes: RouteSummary[] } | { status: "failed" | "busy" };
 
 type Options = {
   provider?: Providers["routes"];
@@ -87,6 +89,12 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
         else (answer.status === "busy" ? busy : missing).push(source);
       });
       return { routes: routesNear(lists, center), missing, busy, askedAt: now() };
+    },
+    /** Itinéraires camptocamp dont le nom correspond au texte, par le relais : jamais OpenStreetMap, jamais sans que la personne l'ait demandé. */
+    async search(query: string, activity: RouteActivity | ""): Promise<RouteNameSearch> {
+      if (!provider.c2c.enabled) return { status: "failed" };
+      const answer = await relay(relayUrl({ q: query, activity }), (body) => (Array.isArray(body.routes) ? (body.routes as RouteSummary[]) : null));
+      return answer.status === "ok" ? { status: "ok", routes: answer.value } : { status: answer.status };
     },
     async details(summary: RouteSummary, area: { bbox: Bbox }): Promise<RouteSheet> {
       const answer =

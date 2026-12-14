@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { RouteActivity } from "@/domain/routes/c2c";
+import type { RouteActivity, RouteSummary } from "@/domain/routes/c2c";
 import { areaAround } from "@/domain/routes/geo";
 import type { NearRoute } from "@/domain/routes/routes";
 import { createRoutes, type RouteSheet, type RoutesList } from "@/lib/routes";
@@ -9,7 +9,7 @@ type Area = ReturnType<typeof areaAround>;
 export type RouteSearch = { step: "idle" } | { step: "asking" } | { step: "found"; area: Area; activity: RouteActivity | ""; answer: RoutesList; refreshing?: boolean };
 /** Activité choisie dans le filtre, et l'activité de la sortie d'alors : si celle-ci change, le filtre la suit. */
 export type RouteChoice = { value: RouteActivity | ""; from: string };
-export type OpenRoute = { route: NearRoute } & ({ step: "asking" } | { step: "failed" } | { step: "busy" } | { step: "found"; answer: Extract<RouteSheet, { status: "ok" }> });
+export type OpenRoute = { route: RouteSummary; area: Area; askedAt: number } & ({ step: "asking" } | { step: "failed" } | { step: "busy" } | { step: "found"; answer: Extract<RouteSheet, { status: "ok" }> });
 
 /** Rien ne part sans un geste, et rien n'est gardé après la page. */
 export function useRoutes() {
@@ -41,20 +41,30 @@ export function useRoutes() {
     if (request !== latest.current.search) return;
     setSearch({ step: "found", area, activity, answer });
   };
-  const show = async (route: NearRoute) => {
-    if (search.step !== "found") return;
+  /** `null` : une autre fiche a été demandée ou celle-ci fermée entre-temps. */
+  const openInArea = async (route: RouteSummary, area: Area): Promise<RouteSheet | null> => {
     const request = (latest.current.sheet += 1);
-    setOpen({ route, step: "asking" });
-    const answer = await client.details(route, search.area);
-    if (request !== latest.current.sheet) return;
-    setOpen(answer.status === "ok" ? { route, step: "found", answer } : { route, step: answer.status });
+    const base = { route, area, askedAt: Date.now() };
+    setOpen({ ...base, step: "asking" });
+    const answer = await client.details(route, area);
+    if (request !== latest.current.sheet) return null;
+    setOpen(answer.status === "ok" ? { ...base, step: "found", answer } : { ...base, step: answer.status });
+    return answer;
+  };
+  const show = async (route: NearRoute) => {
+    if (search.step === "found") await openInArea(route, search.area);
+  };
+  /** Itinéraire trouvé par son nom : sa fiche s'ouvre sans qu'une liste « autour du centre » existe. */
+  const openRoute = (route: RouteSummary, center: { lat: number; lng: number }) => openInArea(route, areaAround(center));
+  const retry = async () => {
+    if (open) await openInArea(open.route, open.area);
   };
   const close = () => {
     latest.current.sheet += 1;
     setOpen(null);
   };
 
-  return { search, open, find, refresh, show, close, choice, choose };
+  return { search, open, find, refresh, show, openRoute, retry, close, choice, choose };
 }
 
 export type Routes = ReturnType<typeof useRoutes>;

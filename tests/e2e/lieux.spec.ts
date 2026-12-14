@@ -107,3 +107,56 @@ test("sur ordinateur, la recherche de lieux est un bloc comme les refuges, les m
   expect(new Set(blocks.map((b) => b.left)).size).toBe(1);
   expect(new Set(blocks.map((b) => b.label))).toEqual(new Set(["uppercase"]));
 });
+
+const LAUTARET = "Refuge Adèle Planchard : depuis le Col du Lautaret";
+
+test("la recherche de lieux trouve aussi des itinéraires camptocamp, qui ouvrent la même fiche qu'« autour du centre »", async ({ page, network }) => {
+  await openMap(page);
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("search").getByText("Ce qui part", { exact: true }).click();
+  await expect(page.getByText("et à camptocamp par le serveur d’AlpiSafe pour ses itinéraires", { exact: false })).toBeVisible();
+
+  const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
+  await field.fill("lautaret");
+  await field.press("Enter");
+  const result = page.getByRole("search").getByRole("button", { name: LAUTARET });
+  await expect(result).toBeVisible();
+  await expect(page.getByText("© contributeurs de camptocamp.org (CC BY-SA)", { exact: false })).toBeVisible();
+  expect(sent(network, "api.camptocamp.org")).toEqual([]);
+  const relayed = network.requests.filter((r) => new URL(r.url).pathname === "/api/itineraires/c2c" && new URL(r.url).searchParams.get("q") === "lautaret");
+  expect(relayed).toHaveLength(1);
+
+  const before = await readCenter(page);
+  await result.click();
+  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  const card = page.getByRole("region", { name: "Itinéraires en ligne" }).getByRole("article");
+  await expect(card.getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 2);
+
+  // Aucune recherche « autour du centre » n'a eu lieu : la page n'en annonce pas le résultat.
+  await expect(page.getByRole("region", { name: "Itinéraires en ligne" })).not.toContainText("carré de 10 km");
+  await card.getByRole("button", { name: "Fermer la fiche" }).click();
+  await expect(card).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Itinéraires trouvés" })).toHaveCount(0);
+  await page.getByRole("region", { name: "Itinéraires en ligne" }).getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" }).click();
+  await expect(page.getByRole("list", { name: "Itinéraires trouvés" }).getByRole("button", { name: LAUTARET })).toBeVisible();
+});
+
+test("une panne ou une saturation de camptocamp n'empêche pas de trouver des lieux, et inversement", async ({ page, network }) => {
+  await openMap(page);
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
+
+  network.down.add("c2c");
+  await field.fill("col fictif");
+  await field.press("Enter");
+  await expect(page.getByRole("search").getByRole("button", { name: /Col Fictif/ })).toBeVisible();
+  await expect(page.getByText("camptocamp n’a pas répondu", { exact: false })).toBeVisible();
+  network.down.delete("c2c");
+
+  network.down.add("search");
+  await field.fill("lautaret");
+  await field.press("Enter");
+  await expect(page.getByRole("alert").filter({ hasText: "n’a pas répondu" })).toBeVisible();
+  await expect(page.getByRole("search").getByRole("button", { name: LAUTARET })).toBeVisible();
+});

@@ -88,6 +88,25 @@ describe("relais camptocamp", () => {
     expect(await createC2cSource({ url: base, fetcher: async () => json("{}"), userAgent }).list(area, "")).toEqual({ status: "failed" });
     expect(await createC2cSource({ url: base, fetcher: async () => { throw new Error("réseau"); }, userAgent }).route(1)).toEqual({ status: "failed" });
   });
+
+  it("cherche un itinéraire par son nom, par le même relais, le même cache et la même limite de débit que la liste", async () => {
+    const fetcher = vi.fn((...call: [string, RequestInit?]) => Promise.resolve(json(fixture("c2c-liste"), call.length ? 200 : 500)));
+    const source = createC2cSource({ url: base, fetcher, now: () => 1000, userAgent });
+    const [first] = await Promise.all([source.search("col fictif", ""), source.search("col fictif", "")]);
+    expect(first.status).toBe("ok");
+    expect(first.status === "ok" && first.routes.length).toBeGreaterThan(0);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0][0]).toContain("q=col+fictif");
+    const headers = new Headers(fetcher.mock.calls[0][1]?.headers);
+    expect(headers.get("user-agent")).toMatch(/^AlpiSafe/);
+  });
+
+  it("une recherche par nom occupée compte dans la même limite de débit que la liste", async () => {
+    const fetcher = vi.fn(async () => json(fixture("c2c-liste")));
+    const source = createC2cSource({ url: base, fetcher, now: () => 5_000, userAgent });
+    for (let i = 0; i < 30; i++) await source.list([6 + i / 100, 45, 6.1 + i / 100, 45.1], "");
+    expect(await source.search("un nom de plus", "")).toEqual({ status: "busy" });
+  });
 });
 
 describe("zone demandée", () => {

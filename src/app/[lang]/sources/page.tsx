@@ -85,7 +85,11 @@ export default function SourcesPage() {
         </section>
         <section aria-labelledby="part">
         <h2 id="part">Ce qui part quand tu cherches un lieu</h2>
-        <p>Rien ne part pendant que tu tapes. Au lancement de la recherche, le texte tapé est envoyé au seul service choisi, l’IGN ou Photon, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas tes recherches.</p>
+        <p>
+          Rien ne part pendant que tu tapes. Au lancement de la recherche, le texte tapé est envoyé au seul service choisi, l’IGN ou Photon, avec l’adresse de connexion comme toute requête web.
+          {providers.routes.c2c.enabled && " Le même texte part aussi chez camptocamp, par le serveur d’AlpiSafe, pour chercher jusqu’à dix itinéraires dont le nom correspond. Ce texte figure dans l’adresse demandée à ce serveur, que son hébergeur peut journaliser, et la réponse y reste une heure en mémoire."}
+          {" "}Ni ta trace ni ta position ne sont jointes, et AlpiSafe n’enregistre pas tes recherches.
+        </p>
         <h2>Ce qui part quand tu demandes la météo</h2>
         <p>Poser un point n’envoie rien. À la demande de la prévision, ses coordonnées (arrondies à une dizaine de mètres) partent chez Open-Meteo, avec l’adresse de connexion comme toute requête web. Selon ses <a href="https://open-meteo.com/en/terms" rel="noopener">conditions</a> (lues le 30 novembre 2026), les journaux de son service gratuit peuvent contenir les coordonnées et l’adresse IP, et sont effacés après 90 jours. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas le point.</p>
         {providers.refuges.enabled && (

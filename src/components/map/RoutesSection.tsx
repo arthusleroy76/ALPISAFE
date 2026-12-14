@@ -68,19 +68,20 @@ function Actions({ details, hasTrack, busy, onPreview, onLoad, onVariant }: {
   );
 }
 
-function Sheet({ open, thisYear, onBack, onRetry, ...actions }: {
-  open: OpenRoute; thisYear: number; onBack: () => void; onRetry: () => void; hasTrack: boolean; busy: boolean;
+function Sheet({ open, backLabel, onBack, onRetry, ...actions }: {
+  open: OpenRoute; backLabel: string; onBack: () => void; onRetry: () => void; hasTrack: boolean; busy: boolean;
   onPreview: (segments: Segments) => void; onLoad: (details: Loaded) => void; onVariant?: (details: Loaded) => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   // La fiche prend la place de la liste : le clavier et la lecture d'écran la suivent.
   useEffect(() => title.current?.focus(), [open.route.source, open.route.id]);
   const { route } = open;
+  const thisYear = new Date(open.askedAt).getUTCFullYear();
   const details = open.step === "found" ? open.answer.route : null;
   const modified = sourceDay(details?.modified ?? null);
   return (
     <article className="hut stack" aria-labelledby="route-title">
-      <button type="button" className="button button-quiet" onClick={onBack}>{t.back}</button>
+      <button type="button" className="button button-quiet" onClick={onBack}>{backLabel}</button>
       <h3 id="route-title" ref={title} tabIndex={-1}>{route.name}</h3>
       <p className="notice notice-warn">{ROUTES_WARNING}</p>
       <Facts route={details ?? route} />
@@ -184,14 +185,15 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
         {(search.step === "asking" || refreshing) && t.asking}
         {search.step === "found" && !open && !refreshing && t.found(search.answer.routes.length, search.area.center)}
       </p>
+      {open && (
+        <Sheet
+          open={open} backLabel={search.step === "found" ? t.back : t.close} onBack={back} onRetry={() => void routes.retry()}
+          hasTrack={hasTrack} busy={busy} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant}
+        />
+      )}
+      {(open || search.step === "found") && <p className="hint">{t.credit}</p>}
       {search.step === "found" && (
         <>
-          {open && (
-            <Sheet
-              open={open} thisYear={new Date(search.answer.askedAt).getUTCFullYear()} onBack={back} onRetry={() => void routes.show(open.route)}
-              hasTrack={hasTrack} busy={busy} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant}
-            />
-          )}
           {!open && search.answer.routes.length > 0 && (
             <ul className="places" aria-label={t.list} ref={list}>
               {search.answer.routes.map((route) => {
@@ -212,7 +214,6 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
               })}
             </ul>
           )}
-          <p className="hint">{t.credit}</p>
         </>
       )}
     </section>

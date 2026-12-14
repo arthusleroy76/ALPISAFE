@@ -4,7 +4,7 @@
  * Une réponse est gardée une heure, et 30 demandes au plus partent par minute.
  */
 import {
-  c2cHistoryUrl, c2cLicenceKnown, c2cListUrl, historyLang, c2cRouteUrl, parseC2cList, parseC2cRoute, type RouteDetails, type RouteSummary,
+  c2cHistoryUrl, c2cLicenceKnown, c2cListUrl, c2cSearchUrl, historyLang, c2cRouteUrl, parseC2cList, parseC2cRoute, type RouteDetails, type RouteSummary,
 } from "@/domain/routes/c2c";
 import type { Bbox } from "@/domain/routes/geo";
 import type { RouteActivity } from "@/domain/routes/c2c";
@@ -59,6 +59,21 @@ export function createC2cSource({ url, userAgent, fetcher = fetch, now = Date.no
           const routes = parseC2cList(await get(address), activity);
           if (routes) return { status: "ok", routes };
           console.warn("Liste camptocamp illisible");
+        } catch (error) {
+          console.warn("camptocamp injoignable", error);
+        }
+        return { status: "failed" };
+      });
+    },
+    /** Itinéraires cherchés par leur nom, depuis la recherche de lieux. */
+    search(query: string, activity: RouteActivity | ""): Promise<C2cList> {
+      if (url === "off") return Promise.resolve({ status: "failed" });
+      const address = c2cSearchUrl(url, query, activity);
+      return keep<C2cList>(address, 1, async () => {
+        try {
+          const routes = parseC2cList(await get(address), activity);
+          if (routes) return { status: "ok", routes };
+          console.warn("Recherche camptocamp illisible");
         } catch (error) {
           console.warn("camptocamp injoignable", error);
         }

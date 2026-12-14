@@ -8,10 +8,14 @@ const ask = (query: string) => GET(new Request(`https://alpisafe.exemple.test/ap
 describe("relais /api/itineraires/c2c", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("refuse un numéro, une zone ou une activité invalides, sans rien demander à camptocamp", async () => {
+  it("refuse un numéro, une zone, une activité ou un texte invalides, sans rien demander à camptocamp", async () => {
     const route = vi.spyOn(c2cSource, "route");
     const list = vi.spyOn(c2cSource, "list");
-    for (const query of ["id=0", "id=12a", "id=-3", "id=12345678901", "bbox=6,45,7", "bbox=6,45,7,46", "bbox=6.4,45,6.5,45.1&activity=parapente", ""]) {
+    const search = vi.spyOn(c2cSource, "search");
+    for (const query of [
+      "id=0", "id=12a", "id=-3", "id=12345678901", "bbox=6,45,7", "bbox=6,45,7,46", "bbox=6.4,45,6.5,45.1&activity=parapente", "",
+      "q=ab", "q=col+fictif&activity=parapente",
+    ]) {
       const response = await ask(query);
       expect(response.status, query).toBe(400);
       expect(await response.json()).toEqual({ status: "failed" });
@@ -19,6 +23,7 @@ describe("relais /api/itineraires/c2c", () => {
     }
     expect(route).not.toHaveBeenCalled();
     expect(list).not.toHaveBeenCalled();
+    expect(search).not.toHaveBeenCalled();
   });
 
   it("transmet l'état de camptocamp par le code HTTP : 200, 429 occupé, 502 en échec", async () => {
@@ -30,6 +35,16 @@ describe("relais /api/itineraires/c2c", () => {
     expect(listed.status).toBe(200);
     expect(await listed.json()).toEqual({ status: "ok", routes: [] });
     expect(c2cSource.list).toHaveBeenCalledWith([6.4, 45, 6.5, 45.1], "vtt");
+  });
+
+  it("recherche par nom : texte et activité validés, transmis tels quels à camptocamp", async () => {
+    const search = vi.spyOn(c2cSource, "search").mockResolvedValueOnce({ status: "ok", routes: [] }).mockResolvedValueOnce({ status: "busy" });
+    const found = await ask("q=col+fictif&activity=alpinisme");
+    expect(found.status).toBe(200);
+    expect(await found.json()).toEqual({ status: "ok", routes: [] });
+    expect(search).toHaveBeenCalledWith("col fictif", "alpinisme");
+    expect((await ask("q=col+fictif")).status).toBe(429);
+    expect(search).toHaveBeenLastCalledWith("col fictif", "");
   });
 });
 

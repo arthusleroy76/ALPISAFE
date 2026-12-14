@@ -1,5 +1,6 @@
 import { isRouteActivity } from "@/domain/routes/c2c";
 import { askedRoutesArea } from "@/domain/routes/geo";
+import { checkQuery } from "@/domain/search/places";
 import { c2cSource } from "@/lib/routes-server";
 import { providers } from "@/providers";
 
@@ -9,7 +10,8 @@ const invalid = () => Response.json({ status: "failed" }, { status: 400, headers
 
 /**
  * Itinéraires de camptocamp, relayés par le serveur (l'API refuse les demandes d'un navigateur).
- * `?bbox=O,S,E,N&activity=<activité ou vide>` pour une zone, `?id=<n>` pour un itinéraire.
+ * `?bbox=O,S,E,N&activity=<activité ou vide>` pour une zone, `?id=<n>` pour un itinéraire,
+ * `?q=<texte>&activity=<activité ou vide>` pour une recherche par nom (depuis « Chercher un lieu »).
  */
 export async function GET(request: Request) {
   if (!providers.routes.c2c.enabled) return Response.json({ status: "failed" }, { status: 404, headers });
@@ -20,9 +22,17 @@ export async function GET(request: Request) {
     const answer = await c2cSource.route(Number(id));
     return Response.json(answer, { status: STATUS[answer.status], headers });
   }
-  const area = askedRoutesArea(asked.get("bbox"));
   const activity = asked.get("activity") ?? "";
-  if (!area || (activity !== "" && !isRouteActivity(activity))) return invalid();
+  if (activity !== "" && !isRouteActivity(activity)) return invalid();
+  const q = asked.get("q");
+  if (q !== null) {
+    const checked = checkQuery(q);
+    if (checked.query === undefined) return invalid();
+    const answer = await c2cSource.search(checked.query, activity);
+    return Response.json(answer, { status: STATUS[answer.status], headers });
+  }
+  const area = askedRoutesArea(asked.get("bbox"));
+  if (!area) return invalid();
   const answer = await c2cSource.list(area, activity);
   return Response.json(answer, { status: STATUS[answer.status], headers });
 }

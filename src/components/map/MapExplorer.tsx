@@ -27,7 +27,7 @@ import type { SavedOuting } from "@/domain/outing/saved";
 import { swapRatings } from "@/domain/outing/rating";
 import { swapPlans } from "@/domain/outing/swap";
 import type { NearHut } from "@/domain/refuges/refuges";
-import type { RouteDetails } from "@/domain/routes/c2c";
+import type { RouteDetails, RouteSummary } from "@/domain/routes/c2c";
 import { routeToGpx } from "@/domain/routes/routes";
 import type { Place } from "@/domain/search/places";
 import { buildProfile } from "@/domain/track/profile";
@@ -375,6 +375,15 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     places.mark(place);
     flyFromPanel([place.lng, place.lat], place.zoom);
   };
+  /** Itinéraire camptocamp trouvé par son nom : même fiche que la liste « autour du centre », et la carte vient dessus. */
+  const showSearchedRoute = async (route: RouteSummary) => {
+    openTab("trace");
+    const answer = await routes.openRoute(route, mapView);
+    if (answer?.status === "ok") {
+      const bounds = trackBounds(routeSegments(answer.route.segments));
+      if (bounds) api.current?.fit(bounds);
+    }
+  };
   /** Même repère que la recherche de lieux. */
   const mappedHuts = useMemo(
     () => (refuges.mapped && refuges.search.step === "found" ? refuges.search.answer.huts.map(({ id, lng, lat, name }) => ({ id, lng, lat, name })) : []),
@@ -586,7 +595,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {tab === "explorer" && (
             <div className="stack">
               <PlacesPanel
-                search={places} onPick={showPlace}
+                search={places} onPick={showPlace} onPickRoute={(route) => void showSearchedRoute(route)}
                 onMassif={(massif) => flyFromPanel(massif.center, massif.zoom)}
                 onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)}
                 refuges={providers.refuges.enabled && <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} kept={track ? outing.huts : null} onKeep={(hut) => outing.update((now) => ({ huts: keepHut(now.huts, hut, new Date().toISOString().slice(0, 10)) }))} />}
