@@ -68,7 +68,7 @@ Merci d'avance, et bien à vous,
 
 ## 3. Association Camptocamp
 
-Brouillon préparé le 8/12/2026, **non envoyé**. Ce n'est pas une demande d'autorisation (les itinéraires sont sous CC BY-SA) : c'est une présentation de l'usage et une question sur les limites de l'API. À envoyer **avant l'ouverture publique**. Adresse à relever toi-même sur camptocamp.org (contact de l'association ou forum) : elle n'est pas notée ici. Avant d'envoyer, vérifie que l'essai en ligne est bien accessible au moment de l'envoi, ou retire la phrase qui le cite.
+Brouillon préparé le 8/12/2026, **envoyé par la personne le 14/12/2026**, réponse attendue. Ce n'est pas une demande d'autorisation (les itinéraires sont sous CC BY-SA) : c'est une présentation de l'usage et une question sur les limites de l'API. À envoyer **avant l'ouverture publique**. Adresse à relever toi-même sur camptocamp.org (contact de l'association ou forum) : elle n'est pas notée ici. Avant d'envoyer, vérifie que l'essai en ligne est bien accessible au moment de l'envoi, ou retire la phrase qui le cite.
 
 **À :** [contact de l'association Camptocamp, à relever sur camptocamp.org]
 **Objet :** AlpiSafe : usage des itinéraires de camptocamp et limites de l'API
