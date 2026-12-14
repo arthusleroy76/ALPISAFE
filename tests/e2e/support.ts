@@ -34,6 +34,27 @@ function forecastBody() {
   };
 }
 
+/**
+ * Comparaison inventée, à la forme d'Open-Meteo : quatre modèles, valeurs constantes. Météo-France et MétéoSuisse
+ * s'arrêtent avant la fin (104 et 128 heures), comme observé le 14/12/2026 : le reste doit rester « n. f. ».
+ */
+function compareBody() {
+  const start = Math.floor(Date.now() / 3_600_000) * 3600 - 3 * 3600;
+  const time = Array.from({ length: 168 }, (_, i) => start + i * 3600);
+  const column = (value: number, until = 168) => time.map((_, i) => (i < until ? value : null));
+  const models: Record<string, number> = { dwd_icon_seamless: 168, meteoswiss_icon_seamless: 128, meteofrance_seamless: 104, ecmwf_ifs: 168 };
+  const units: Record<string, string> = {};
+  const hourly: Record<string, unknown> = { time };
+  for (const [model, until] of Object.entries(models)) {
+    units[`temperature_2m_${model}`] = "°C"; units[`wind_gusts_10m_${model}`] = "km/h"; units[`precipitation_${model}`] = "mm"; units[`snowfall_${model}`] = "cm";
+    hourly[`temperature_2m_${model}`] = column(-5.4, until);
+    hourly[`wind_gusts_10m_${model}`] = column(41.8, until);
+    hourly[`precipitation_${model}`] = column(0.4, until);
+    hourly[`snowfall_${model}`] = column(0.28, until);
+  }
+  return { latitude: 45.0014, longitude: 6.2978, timezone: "Europe/Paris", hourly_units: units, hourly };
+}
+
 export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "refuges" | "refuges-empty" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
@@ -207,6 +228,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             const run = Math.floor(Date.now() / 3_600_000) * 3600 - 3 * 3600;
             return route.fulfill({ headers, json: { last_run_initialisation_time: run, last_run_availability_time: run + 5400 } });
           }
+          // Comparaison de modèles : plusieurs identifiants séparés par une virgule, jamais pour la prévision d'un point.
+          if (url.searchParams.get("models")?.includes(",")) return route.fulfill({ headers, json: compareBody() });
           return route.fulfill({ headers, json: forecastBody() });
         }
         if (url.hostname === "data.geopf.fr" && url.searchParams.get("LAYER")?.includes("SLOPES")) {

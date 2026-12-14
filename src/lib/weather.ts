@@ -1,8 +1,12 @@
+import { compareMetaUrl, compareUrl, COMPARE_MODELS, parseComparison, type CompareModelId, type Comparison } from "@/domain/weather/compare";
 import { forecastUrl, metaUrl, MODELS, parseForecast, parseRun, type Forecast, type ModelId, type Point, type Run } from "@/domain/weather/forecast";
 import { providers as configured, type Providers } from "@/providers";
 
 export type Runs = Record<ModelId, Run | null>;
 export type ForecastAnswer = { status: "ok"; forecast: Forecast; runs: Runs; askedAt: number } | { status: "busy" } | { status: "failed" };
+
+export type CompareRuns = Record<CompareModelId, Run | null>;
+export type ComparisonAnswer = { status: "ok"; comparison: Comparison; runs: CompareRuns; askedAt: number } | { status: "busy" } | { status: "failed" };
 
 type Options = {
   provider?: Providers["weather"];
@@ -11,20 +15,25 @@ type Options = {
   now?: () => number;
 };
 
+/** Même garde (témoin, référent) sur chaque appel : la prévision d'un point et la comparaison de modèles. */
+const guarded = (fetcher: NonNullable<Options["fetcher"]>, timeoutMs: number) => (url: string) =>
+  fetcher(url, { credentials: "omit", referrerPolicy: "origin", signal: AbortSignal.timeout(timeoutMs) });
+
+async function fetchRun(get: (url: string) => Promise<Response>, url: string): Promise<Run | null> {
+  try {
+    const response = await get(url);
+    return response.ok ? parseRun(await response.json()) : null;
+  } catch (error) {
+    console.warn("Heure du calcul météo inconnue", error);
+    return null;
+  }
+}
+
 /** La prévision d'abord ; l'heure des calculs ensuite, sans coordonnées. Aucun témoin ni adresse de page détaillée. */
 export async function fetchForecast(point: Point, options: Options = {}): Promise<ForecastAnswer> {
   const { provider = configured.weather, fetcher = fetch, timeoutMs = 10_000, now = Date.now } = options;
   if (!provider.enabled) return { status: "failed" };
-  const get = (url: string) => fetcher(url, { credentials: "omit", referrerPolicy: "origin", signal: AbortSignal.timeout(timeoutMs) });
-  const run = async (model: ModelId): Promise<Run | null> => {
-    try {
-      const response = await get(metaUrl(provider.url, model));
-      return response.ok ? parseRun(await response.json()) : null;
-    } catch (error) {
-      console.warn("Heure du calcul météo inconnue", error);
-      return null;
-    }
-  };
+  const get = guarded(fetcher, timeoutMs);
   try {
     const response = await get(forecastUrl(provider.url, point));
     if (response.status === 429) return { status: "busy" };
@@ -32,10 +41,32 @@ export async function fetchForecast(point: Point, options: Options = {}): Promis
     const forecast = parseForecast(await response.json());
     if (!forecast) return { status: "failed" };
     const askedAt = now();
-    const runs = Object.fromEntries(await Promise.all(MODELS.map(async (m) => [m.id, await run(m.id)] as const))) as Runs;
+    const runs = Object.fromEntries(await Promise.all(MODELS.map(async (m) => [m.id, await fetchRun(get, metaUrl(provider.url, m.id))] as const))) as Runs;
     return { status: "ok", forecast, runs, askedAt };
   } catch (error) {
     console.warn("Prévision météo impossible", error);
+    return { status: "failed" };
+  }
+}
+
+/** Quatre modèles demandés ensemble, sur le même point arrondi : rien n'est envoyé avant l'appel. */
+export async function fetchComparison(point: Point, options: Options = {}): Promise<ComparisonAnswer> {
+  const { provider = configured.weather, fetcher = fetch, timeoutMs = 10_000, now = Date.now } = options;
+  if (!provider.enabled) return { status: "failed" };
+  const get = guarded(fetcher, timeoutMs);
+  try {
+    const response = await get(compareUrl(provider.url, point));
+    if (response.status === 429) return { status: "busy" };
+    if (!response.ok) return { status: "failed" };
+    const comparison = parseComparison(await response.json());
+    if (!comparison) return { status: "failed" };
+    const askedAt = now();
+    const runs = Object.fromEntries(
+      await Promise.all(COMPARE_MODELS.map(async (m) => [m.id, await fetchRun(get, compareMetaUrl(provider.url, m.metaId))] as const)),
+    ) as CompareRuns;
+    return { status: "ok", comparison, runs, askedAt };
+  } catch (error) {
+    console.warn("Comparaison météo impossible", error);
     return { status: "failed" };
   }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchForecast } from "@/lib/weather";
+import { COMPARE_MODELS } from "@/domain/weather/compare";
+import { fetchComparison, fetchForecast } from "@/lib/weather";
 
 const provider = { enabled: true, url: "https://meteo.exemple.test" };
 const point = { lat: 45, lng: 6.3 };
@@ -7,6 +8,10 @@ const T0 = Date.UTC(2026, 10, 30, 21, 0) / 1000;
 const forecast = {
   latitude: 45, longitude: 6.3, elevation: 3000, timezone: "Europe/Paris",
   hourly_units: { temperature_2m: "°C" }, hourly: { time: [T0], temperature_2m: [-5] },
+};
+const comparison = {
+  latitude: 45, longitude: 6.3, timezone: "Europe/Paris",
+  hourly_units: { temperature_2m_dwd_icon_seamless: "°C" }, hourly: { time: [T0], temperature_2m_dwd_icon_seamless: [-5] },
 };
 const meta = { last_run_initialisation_time: T0, last_run_availability_time: T0 + 60 };
 
@@ -52,5 +57,33 @@ describe("fetchForecast", () => {
   it("abandonne après le délai", async () => {
     const fetcher = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((_, reject) => init!.signal!.addEventListener("abort", () => reject(new Error("abandon")))));
     expect(await fetchForecast(point, { provider, fetcher, timeoutMs: 20 })).toEqual({ status: "failed" });
+  });
+});
+
+describe("fetchComparison", () => {
+  it("rend la comparaison et l'heure des calculs des quatre modèles, sans témoin ni référent détaillé", async () => {
+    const fetcher = service(200, comparison);
+    const answer = await fetchComparison(point, { provider, fetcher, now: () => 123 });
+    expect(answer).toMatchObject({ status: "ok", askedAt: 123, comparison: { timezone: "Europe/Paris" } });
+    const run = { initialised: T0, available: T0 + 60 };
+    expect(answer.status === "ok" && answer.runs).toEqual(Object.fromEntries(COMPARE_MODELS.map((m) => [m.id, run])));
+    expect(fetcher).toHaveBeenCalledTimes(5);
+    for (const [url, init] of fetcher.mock.calls) {
+      expect(url.startsWith(provider.url)).toBe(true);
+      expect(init).toMatchObject({ credentials: "omit", referrerPolicy: "origin" });
+      if (url.includes("meta.json")) expect(url).not.toMatch(/latitude|45/);
+    }
+  });
+
+  it("distingue le quota atteint de la panne", async () => {
+    expect(await fetchComparison(point, { provider, fetcher: service(429, {}) })).toEqual({ status: "busy" });
+    expect(await fetchComparison(point, { provider, fetcher: service(503, {}) })).toEqual({ status: "failed" });
+    expect(await fetchComparison(point, { provider, fetcher: service(200, { error: true }) })).toEqual({ status: "failed" });
+  });
+
+  it("n'envoie rien quand le service est coupé", async () => {
+    const fetcher = service(200, comparison);
+    expect(await fetchComparison(point, { provider: { ...provider, enabled: false }, fetcher })).toEqual({ status: "failed" });
+    expect(fetcher).not.toHaveBeenCalled();
   });
 });

@@ -343,6 +343,10 @@
 .forecast small { display: block; font-size: .7rem; color: var(--as-ink-muted); }
 /* Un nombre ne se sépare pas de son unité. */
 .forecast small span { white-space: nowrap; }
+/* Comparaison de modèles : une colonne par modèle, aussi étroite les unes que les autres. */
+.forecast.compare thead th:first-child { width: 16%; }
+.forecast.compare thead th:not(:first-child) { width: 21%; }
+.forecast.compare thead th small { text-transform: none; }
 .forecast-models { display: grid; gap: .5rem; list-style: none; padding: 0; font-size: .82rem; }
 .forecast-models li { display: grid; border-top: 1px solid var(--as-line); padding-top: .4rem; }
 .forecast-models span { color: var(--as-ink-muted); }

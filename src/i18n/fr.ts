@@ -4,6 +4,7 @@ import type { FallbackReason } from "@/domain/map/basemap";
 import type { ActivityId } from "@/domain/outing/rating";
 import type { HutArea } from "@/domain/refuges/refuges";
 import type { QueryProblem, SearchSource } from "@/domain/search/places";
+import type { CompareValueId } from "@/domain/weather/compare";
 
 /** Textes de l'interface. Ton « partenaire de cordée » : voir `docs/tone-of-voice.md`. */
 export const fr = {
@@ -65,6 +66,19 @@ export const fr = {
     },
     modelsTitle: "Modèles et mise à jour",
     models: "Modèles du service météo allemand (Deutscher Wetterdienst), assemblés par Open-Meteo : le plus fin disponible sert en premier, sans que le service dise lequel pour chaque heure. Pour ICON-EU et ICON mondial, au-delà de 78 heures, des valeurs calculées toutes les trois heures sont interpolées heure par heure.",
+    compare: {
+      title: "Comparer les modèles",
+      note: "Ces quatre modèles ne calculent pas la même chose : l’écart entre eux montre une incertitude, pas une meilleure réponse. Aucun n’est désigné comme le bon, rien n’est moyenné ni classé. Une fenêtre météo n’est pas un feu vert.",
+      button: "Comparer les modèles",
+      asking: "Demande en cours…",
+      busy: "Trop de demandes pour le service météo gratuit. Attends un moment avant de recommencer.",
+      failed: "La comparaison ne répond pas, ou sa réponse est illisible.",
+      valueLabel: "Valeur",
+      values: { temperature_2m: "Température", wind_gusts_10m: "Rafales", precipitation: "Précipitations", snowfall: "Neige" } satisfies Record<CompareValueId, string>,
+      unknownRun: "heure inconnue",
+      until: (moment: string) => `Valeurs jusqu’au ${moment}`,
+      none: "Aucune valeur à ce point",
+    },
   },
   terrainDown: "Le relief ne se charge pas : la carte reste en 2D. Ta trace et son profil sont conservés.",
   noWebgl: "Ce navigateur ne peut pas dessiner la carte (WebGL 2 indisponible). Tu peux quand même importer ta trace et lire son profil.",

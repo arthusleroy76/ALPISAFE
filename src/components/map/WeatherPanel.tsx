@@ -9,6 +9,7 @@ import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
 import { AvalancheSection } from "./AvalancheSection";
 import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
+import { ModelComparison } from "./ModelComparison";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
 import type { Avalanche } from "./useAvalanche";
 import { useNow } from "./useNow";
@@ -126,6 +127,7 @@ function Report({ shown, now, passage }: { shown: ShownForecast; now: number; pa
             <tbody>{day.hours.map((hour) => <Row key={hour.time} hour={hour} timezone={timezone} />)}</tbody>
           </table>
           <p className="hint">{fr.weather.legend}</p>
+          <ModelComparison point={point} day={day} timezone={timezone} />
         </>
       )}
       <h3>{fr.weather.modelsTitle}</h3>

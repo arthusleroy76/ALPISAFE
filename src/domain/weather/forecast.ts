@@ -71,10 +71,10 @@ const FIELDS: Record<Variable, [Exclude<keyof Hour, "time">, string]> = {
   weather_code: ["code", "wmo code"],
 };
 
-const record = (value: unknown): Record<string, unknown> | null => (value && typeof value === "object" ? (value as Record<string, unknown>) : null);
-const number = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
+export const record = (value: unknown): Record<string, unknown> | null => (value && typeof value === "object" ? (value as Record<string, unknown>) : null);
+export const number = (value: unknown): number | null => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
-function isTimezone(value: unknown): value is string {
+export function isTimezone(value: unknown): value is string {
   if (typeof value !== "string") return false;
   try {
     new Intl.DateTimeFormat("fr-FR", { timeZone: value });

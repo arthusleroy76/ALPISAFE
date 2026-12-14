@@ -3,8 +3,11 @@ import { center, expect, openMap, test, visibleCenter, type Network } from "./su
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("api.open-meteo.com"));
 const forecasts = (network: Network) => asked(network).filter((r) => r.url.includes("/v1/forecast"));
+const compares = (network: Network) => forecasts(network).filter((r) => new URL(r.url).searchParams.get("models")?.includes(","));
 const marker = (page: Page) => page.getByRole("img", { name: "Repère : Point météo" });
 const request = (page: Page) => page.getByRole("button", { name: "Demander la prévision" });
+const compare = (page: Page) => page.getByRole("button", { name: "Comparer les modèles" });
+const comparisonTable = (page: Page) => page.getByRole("table", { name: /Comparaison heure par heure/ });
 
 async function openWeather(page: Page) {
   await openMap(page);
@@ -34,6 +37,43 @@ test("rien ne part sans un geste, et l'écran dit ce qui partira", async ({ page
   expect([sent.searchParams.get("latitude"), sent.searchParams.get("longitude")]).toEqual(["46.0000", "9.6000"]);
   expect(asked(network).filter((r) => r.url.includes("meta.json"))).toHaveLength(4);
   expect(asked(network).every((r) => r.method === "GET")).toBe(true);
+  expect(compares(network)).toEqual([]);
+  await expect(comparisonTable(page)).toHaveCount(0);
+});
+
+test("comparer les modèles : rien avant le clic, une colonne par modèle, « n. f. » pour un modèle sans valeur", async ({ page, network }) => {
+  await openWeather(page);
+  await askAtCenter(page);
+  await expect(page.getByRole("heading", { name: "Comparer les modèles" })).toBeVisible();
+  await expect(page.getByText("Aucun n’est désigné comme le bon", { exact: false })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(compares(network)).toEqual([]);
+
+  await compare(page).click();
+  await expect(comparisonTable(page)).toBeVisible();
+  expect(compares(network)).toHaveLength(1);
+  expect(new URL(compares(network)[0].url).searchParams.get("models")).toBe("dwd_icon_seamless,meteofrance_seamless,meteoswiss_icon_seamless,ecmwf_ifs");
+  await expect(page.getByRole("button", { name: "Comparer les modèles" })).toHaveCount(0);
+
+  const headerRow = comparisonTable(page).locator("thead tr");
+  for (const words of ["Deutscher Wetterdienst", "Météo-France", "MétéoSuisse", "ECMWF"]) await expect(headerRow).toContainText(words);
+
+  // Dernier jour couvert : toujours assez loin pour que Météo-France (104 h) et MétéoSuisse (128 h) soient taris.
+  const days = page.getByRole("combobox", { name: "Jour" });
+  const last = (await days.locator("option").count()) - 1;
+  await days.selectOption({ index: last });
+  const row = comparisonTable(page).locator("tbody tr").first();
+  const cells = row.locator("td");
+  await expect(cells.nth(0)).toContainText("−5 °C");
+  await expect(cells.nth(1)).toHaveText("n. f.");
+  await expect(cells.nth(2)).toHaveText("n. f.");
+  await expect(cells.nth(3)).toContainText("−5 °C");
+
+  await page.getByRole("combobox", { name: "Valeur" }).selectOption({ label: "Rafales" });
+  await expect(cells.nth(0)).toContainText("42 km/h");
+
+  await expect(page.getByText("Valeurs jusqu’au", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText("maximum des trois heures précédentes", { exact: false })).toBeVisible();
 });
 
 test("toucher la carte choisit le point, seulement dans l'onglet Météo", async ({ page, network }) => {
