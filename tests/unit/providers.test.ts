@@ -59,6 +59,18 @@ describe("refuges.info", () => {
   });
 });
 
+describe("couches météo animées", () => {
+  it("demande au WMS du DWD par défaut, coupable ou remplaçable", () => {
+    expect(createProviders({}).dwdWms).toEqual({ enabled: true, url: "https://maps.dwd.de/geoserver/dwd/wms" });
+    expect(createProviders({ NEXT_PUBLIC_DWD_WMS_URL: "off" }).dwdWms.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_DWD_WMS_URL: "https://wms.exemple.test/" }).dwdWms).toEqual({ enabled: true, url: "https://wms.exemple.test" });
+  });
+  it("lit le radar de RainViewer par défaut, coupable ou remplaçable", () => {
+    expect(createProviders({}).rainviewer).toEqual({ enabled: true, url: "https://api.rainviewer.com/public/weather-maps.json" });
+    expect(createProviders({ NEXT_PUBLIC_RAINVIEWER_URL: "off" }).rainviewer.enabled).toBe(false);
+  });
+});
+
 describe("itinéraires en ligne", () => {
   it("passent par camptocamp et Overpass, chacun coupable ou remplaçable", () => {
     expect(createProviders({}).routes).toEqual({

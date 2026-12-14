@@ -36,6 +36,8 @@ export type StyleInput = {
   draft?: Array<{ lat: number; lon: number }>;
   /** Pistes de ski alpin trouvées à la demande (OpenStreetMap), [longitude, latitude]. */
   pistes?: Array<Array<[number, number]>>;
+  /** Couche météo animée choisie, ou `null` sans couche choisie. `id` ne sert qu'à repérer un changement de couche. */
+  weatherLayer?: { id: string; tiles: string; tileSize: number; maxzoom?: number; attribution: string } | null;
 };
 
 const REGULAR = ["Noto Sans Regular"];
@@ -102,6 +104,9 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   // Orientations calculées dans le navigateur à partir du relief (protocole `aspect`, voir map/terrain-protocols.ts).
   const aspects = on.aspects && providers.terrain.enabled;
   if (aspects) sources.aspects = { type: "raster", tiles: [ASPECT_TILES], tileSize: providers.terrain.tileSize, maxzoom: providers.terrain.maxzoom };
+  // Couche météo animée (DWD ou RainViewer) : rien n'est demandé avant son choix dans le panneau des couches.
+  const weather = input.weatherLayer;
+  if (weather) sources.weather = { type: "raster", tiles: [weather.tiles], tileSize: weather.tileSize, ...(weather.maxzoom ? { maxzoom: weather.maxzoom } : {}), attribution: weather.attribution };
 
   const list: LayerSpecification[] = [
     { id: "background", type: "background", paint: { "background-color": c.land } },
@@ -132,6 +137,9 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   if (computedSlopes) list.push({ id: "slopes-computed", type: "raster", source: "slopes-computed", minzoom: COMPUTED_SLOPES_MIN_ZOOM, paint: { "raster-opacity": 0.55, "raster-fade-duration": 150 } });
   if (slopes) list.push({ id: "slopes", type: "raster", source: "slopes", minzoom: SLOPES_MIN_ZOOM, paint: { "raster-opacity": 0.55, "raster-fade-duration": 150 } });
   if (aspects) list.push({ id: "aspects", type: "raster", source: "aspects", minzoom: ASPECT_MIN_ZOOM, paint: { "raster-opacity": 0.5, "raster-fade-duration": 150 } });
+  // Météo animée : au-dessus des surfaces et du relief, sous les chemins, les noms et les traces. Sans fondu : chaque
+  // image remplace la précédente d'un coup, pour rester lisible pendant la lecture.
+  if (weather) list.push({ id: "weather", type: "raster", source: "weather", paint: { "raster-fade-duration": 0 } });
   // Pistes d'un seul ton, en tirets : leur difficulté n'est pas reprise (ses couleurs se liraient comme un état des conditions).
   list.push({ id: "ski-pistes", type: "line", source: "ski-pistes", layout: { "line-cap": "round" }, paint: { "line-color": palette.ink, "line-width": width([[11, 1], [15, 2.2]]), "line-opacity": 0.6, "line-dasharray": [2, 1.5] } });
 

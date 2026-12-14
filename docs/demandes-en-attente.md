@@ -39,6 +39,7 @@ Aucun achat ne se fait sans ton accord, montant compris.
 | 3.2 | Instance Overpass à nous, ou fournisseur payant dont la licence et le coût sont vérifiés | L'instance publique répond souvent 502 et n'est pas faite pour une app grand public |
 | 3.3 | Instance Photon à nous (recherche de lieux) | Le service public est « sans garantie », limité en cas d'usage intensif |
 | 3.4 | Protection du relais camptocamp (limite par adresse IP ou anti-robot, par exemple le pare-feu de Vercel) | N'importe qui peut épuiser le quota de 30 demandes par minute, et camptocamp devient « occupé » pour tous. Le code est simple ; le choix du service et son coût éventuel sont à toi |
+| 3.5 | Radar des précipitations : accord commercial avec RainViewer, ou autre radar couvrant tout l'arc alpin (OPERA en CC BY 4.0, à traiter nous-mêmes) | Page API de RainViewer (lue le 14/12) : « personal and educational use only », aucune garantie. Branché le 14/12 pour le prototype privé, sur ton choix « avec tout » |
 
 ## 4. Choix ou retours qui n'attendent que toi
 

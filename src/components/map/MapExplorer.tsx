@@ -59,6 +59,9 @@ import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
 import { useWeather } from "./useWeather";
 import { WeatherPanel } from "./WeatherPanel";
+import { WeatherTimeBar } from "./WeatherTimeBar";
+import { dwdFrames, dwdLegendUrl, dwdTileUrl, RAINVIEWER_MAXZOOM, rainviewerTileUrl, weatherLayerById, type WeatherLayerId } from "@/domain/weather/layers";
+import { fetchRainviewer, type RainviewerAnswer } from "@/lib/rainviewer";
 import { makeGpxWorker } from "./gpx-worker";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 
@@ -118,6 +121,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [mapView, setMapView] = useState<MapView>({ lng: ALPS_VIEW.center[0], lat: ALPS_VIEW.center[1], zoom: ALPS_VIEW.zoom });
   const [dataError, setDataError] = useState(false);
   const [slopesFailed, setSlopesFailed] = useState(false);
+  // Météo animée : éteinte par défaut, une couche à la fois. Rien ne part vers le DWD ni RainViewer avant ce choix.
+  const [weatherLayerId, setWeatherLayerId] = useState<WeatherLayerId | "none">("none");
+  const [weatherFrame, setWeatherFrame] = useState(0);
+  const [weatherPlaying, setWeatherPlaying] = useState(false);
+  const [weatherImageFailed, setWeatherImageFailed] = useState(false);
+  const [radar, setRadar] = useState<RainviewerAnswer | null>(null);
   const [track, setTrack] = useState<LoadedTrack | null>(null);
   const [gpxError, setGpxError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -186,9 +195,50 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   // On ne pose des points que sur l'onglet Trace : ailleurs, toucher la carte ne change rien au tracé.
   const drawing = draft !== null && tab === "trace";
   const draftPoints = draft ?? NO_DRAFT;
+
+  // Météo animée : rien ne part vers le DWD ni RainViewer avant le choix d'une couche.
+  const weatherLayerDef = weatherLayerId === "none" ? null : weatherLayerById(weatherLayerId);
+  // Les 24 heures du DWD partent de l'heure en cours au moment du choix de la couche (jamais au rendu du serveur).
+  const [dwdTimes, setDwdTimes] = useState<string[]>([]);
+  const chooseWeatherLayer = (id: WeatherLayerId | "none") => {
+    setWeatherLayerId(id);
+    setWeatherFrame(0);
+    setWeatherPlaying(false);
+    setWeatherImageFailed(false);
+    if (id !== "none" && weatherLayerById(id).source === "dwd") setDwdTimes(dwdFrames(new Date()));
+  };
+  useEffect(() => {
+    if (weatherLayerId !== "radar" || radar) return;
+    let cancelled = false;
+    void fetchRainviewer().then((answer) => {
+      if (!cancelled) setRadar(answer);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [weatherLayerId, radar]);
+  const weatherTimes: number[] =
+    weatherLayerDef?.source === "dwd" ? dwdTimes.map((iso) => new Date(iso).getTime())
+    : weatherLayerDef?.source === "rainviewer" && radar?.status === "ok" ? radar.frames.map((frame) => frame.time * 1000)
+    : [];
+  const weatherFrameIndex = Math.min(weatherFrame, Math.max(0, weatherTimes.length - 1));
+  const weatherTileUrl =
+    weatherLayerDef?.source === "dwd" ? dwdTileUrl(providers.dwdWms.url, weatherLayerDef.layer!, dwdTimes[weatherFrameIndex])
+    : weatherLayerDef?.source === "rainviewer" && radar?.status === "ok" && radar.frames[weatherFrameIndex]
+      ? rainviewerTileUrl(radar.host, radar.frames[weatherFrameIndex].path)
+      : null;
+  const weatherLegendUrl = weatherLayerDef?.source === "dwd" ? dwdLegendUrl(providers.dwdWms.url, weatherLayerDef.layer!) : null;
+  const weatherLayer = useMemo(
+    () => (weatherLayerDef && weatherTileUrl
+      ? { id: weatherLayerDef.id, tiles: weatherTileUrl, tileSize: 256, maxzoom: weatherLayerDef.source === "rainviewer" ? RAINVIEWER_MAXZOOM : undefined, attribution: weatherLayerDef.attributionText }
+      : null),
+    [weatherLayerDef, weatherTileUrl],
+  );
+  useEffect(() => setWeatherImageFailed(false), [weatherTileUrl]);
+
   const styleInput = useMemo(
-    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, preview: previewSegments, draft: draftPoints, pistes: ski.pistes }),
-    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments, previewSegments, draftPoints, ski.pistes],
+    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, preview: previewSegments, draft: draftPoints, pistes: ski.pistes, weatherLayer }),
+    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments, previewSegments, draftPoints, ski.pistes, weatherLayer],
   );
 
   const applyView = (change: ViewChange) => {
@@ -545,6 +595,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                 <h2 id="layers-title">Couches de la carte</h2>
                 <LayersPanel
                   layers={prefs.layers} ignActive={basemap.active === "ign"} slopesAvailable={providers.slopes.enabled} aspectsAvailable={providers.terrain.enabled}
+                  weatherLayer={weatherLayerId} onWeatherLayer={chooseWeatherLayer}
                   onToggle={(id, visible) => {
                     // Les images des pentes sont redemandées à chaque allumage : un ancien échec ne vaut plus.
                     if (id === "slopes") setSlopesFailed(false);
@@ -562,11 +613,19 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           <MapCanvas
             styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} weatherPoint={weatherShown ? weather.point : null}
             huts={mappedHuts} onHut={onHutMarker}
-            onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onSlopesError={() => setSlopesFailed(true)} onTrackPoint={onTrackPoint}
+            onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onSlopesError={() => setSlopesFailed(true)}
+            onWeatherError={() => setWeatherImageFailed(true)} onTrackPoint={onTrackPoint}
             drawing={drawing} onPick={pick}
           />
         )}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
+        {weatherLayerDef && mapStatus !== "no-webgl" && (
+          <WeatherTimeBar
+            layer={weatherLayerDef} times={weatherTimes} index={weatherFrameIndex} playing={weatherPlaying} imageFailed={weatherImageFailed}
+            serviceFailed={weatherLayerDef.source === "rainviewer" && radar?.status === "failed"} legend={weatherLegendUrl}
+            onIndex={setWeatherFrame} onTogglePlay={() => setWeatherPlaying((now) => !now)}
+          />
+        )}
         {drawing && mapStatus !== "no-webgl" && (
           // La croix marque le centre de la partie visible : c'est là qu'« Ajouter le centre » pose un point.
           <span className="draw-aim" aria-hidden="true" style={{ left: `calc(50% + ${(covered.left - covered.right) / 2}px)`, top: `calc(50% + ${(covered.top - covered.bottom) / 2}px)` }} />

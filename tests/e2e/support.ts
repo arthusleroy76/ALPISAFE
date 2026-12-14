@@ -55,7 +55,7 @@ function compareBody() {
   return { latitude: 45.0014, longitude: 6.2978, timezone: "Europe/Paris", hourly_units: units, hourly };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "refuges" | "refuges-empty" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "refuges" | "refuges-empty" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -124,6 +124,12 @@ function hutsBody(url: URL) {
       hut(3, "Abri Trop Loin", "abri naturel", x + 1, y, {}),
     ],
   };
+}
+
+/** Deux images passées, à la forme de RainViewer : hôte vérifié le 14/12/2026, seul accepté par `parseRainviewer`. */
+function rainviewerBody() {
+  const now = Math.floor(Date.now() / 600_000) * 600;
+  return { host: "https://tilecache.rainviewer.com", radar: { past: [{ time: now - 600, path: "/v2/radar/1" }, { time: now, path: "/v2/radar/2" }], nowcast: [] } };
 }
 
 /** Webcams inventées, à la forme relayée par AlpiSafe : une image récente, une vieille de deux jours. */
@@ -240,6 +246,15 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         }
         if (url.hostname === "tiles.mapterhorn.com") {
           return network.down.has("terrain") ? route.abort() : route.fulfill({ headers, body: demTile, contentType: "image/webp" });
+        }
+        if (url.hostname === "maps.dwd.de") {
+          return network.down.has("dwd") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
+        }
+        if (url.hostname === "api.rainviewer.com") {
+          return network.down.has("rainviewer") ? route.abort() : route.fulfill({ headers, json: rainviewerBody() });
+        }
+        if (url.hostname === "tilecache.rainviewer.com") {
+          return network.down.has("rainviewer") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
         network.unexpected.push(request.url());
         return route.abort();

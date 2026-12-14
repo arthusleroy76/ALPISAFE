@@ -3,17 +3,22 @@
 import { LAYER_GROUPS, type LayerGroupId, type LayerVisibility } from "@/map/layers";
 import { ASPECT_MIN_SLOPE, ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/domain/terrain/slope";
+import { WEATHER_LAYERS, type WeatherLayerId } from "@/domain/weather/layers";
+import { fr } from "@/i18n/fr";
 import { AspectsLegend } from "./AspectsLegend";
 import { ComputedSlopesLegend, SlopesLegend } from "./SlopesLegend";
 import { bulletinAvailable } from "@/providers";
 
-export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailable, onToggle }: {
+export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailable, weatherLayer, onToggle, onWeatherLayer }: {
   layers: LayerVisibility;
   ignActive: boolean;
   slopesAvailable: boolean;
   /** Orientations calculées sur le relief : seulement si un relief est branché. */
   aspectsAvailable: boolean;
+  /** Couche météo animée choisie, une à la fois, ou « aucune ». */
+  weatherLayer: WeatherLayerId | "none";
   onToggle: (id: LayerGroupId, visible: boolean) => void;
+  onWeatherLayer: (id: WeatherLayerId | "none") => void;
 }) {
   return (
     <div className="stack">
@@ -54,6 +59,19 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailab
           {aspectsAvailable && layers.aspects && <AspectsLegend />}
         </>
       )}
+      <fieldset className="checks">
+        <legend>{fr.weatherLayers.legend}</legend>
+        <label>
+          <input type="radio" name="weather-layer" checked={weatherLayer === "none"} onChange={() => onWeatherLayer("none")} />
+          <span>{fr.weatherLayers.none}</span>
+        </label>
+        {WEATHER_LAYERS.map((layer) => (
+          <label key={layer.id}>
+            <input type="radio" name="weather-layer" checked={weatherLayer === layer.id} onChange={() => onWeatherLayer(layer.id)} />
+            <span>{layer.label}</span>
+          </label>
+        ))}
+      </fieldset>
       {ignActive && <p className="notice">Le fond IGN est une image : ces couches concernent Topo Alpes. Change de fond pour les voir.</p>}
       <fieldset className="checks">
         <legend>Couches de Topo Alpes</legend>
@@ -85,7 +103,7 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailab
         </ul>
         <p className="hint">La couleur d’une trace n’indique ni une difficulté ni un niveau de danger.</p>
       </section>
-      <p className="hint">Pas encore disponibles : {slopesAvailable ? "pentes de l’IGN hors de France" : "pentes de l’IGN"}, cartes météo, neige, {bulletinAvailable ? "carte des bulletins d’avalanche" : "bulletins d’avalanche"}, webcams, fermetures.</p>
+      <p className="hint">Pas encore disponibles : {slopesAvailable ? "pentes de l’IGN hors de France" : "pentes de l’IGN"}, nuages, {bulletinAvailable ? "carte des bulletins d’avalanche" : "bulletins d’avalanche"}, webcams, fermetures.</p>
     </div>
   );
 }

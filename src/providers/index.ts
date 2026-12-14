@@ -22,6 +22,10 @@ export type Providers = {
   };
   /** Recherche de lieux : le texte tapé est envoyé au service choisi, seulement à la demande. */
   search: Record<"ign" | "osm", { enabled: boolean; url: string }>;
+  /** Couches météo animées du DWD (WMS) : éteintes par défaut, demandées seulement au choix d'une couche. */
+  dwdWms: { enabled: boolean; url: string };
+  /** Radar des précipitations de RainViewer : éteint par défaut, demandé seulement au choix de la couche. */
+  rainviewer: { enabled: boolean; url: string };
 };
 
 const DEFAULT_OPENFREEMAP = "https://tiles.openfreemap.org";
@@ -40,6 +44,9 @@ const DEFAULT_C2C = "https://api.camptocamp.org";
 const DEFAULT_OVERPASS = "https://overpass-api.de/api/interpreter";
 
 const DEFAULT_SLF_BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson";
+
+const DEFAULT_DWD_WMS = "https://maps.dwd.de/geoserver/dwd/wms";
+const DEFAULT_RAINVIEWER = "https://api.rainviewer.com/public/weather-maps.json";
 
 /** WMTS public de la Géoplateforme, sans clé. Le SCAN 25 (clé et licence) n'est pas branché. */
 const ignTiles = (layer: string) =>
@@ -88,6 +95,8 @@ export function createProviders(env: Record<string, string | undefined>): Provid
       ign: service(env.NEXT_PUBLIC_IGN_SEARCH_URL || DEFAULT_IGN_SEARCH),
       osm: service(env.NEXT_PUBLIC_PHOTON_URL || DEFAULT_PHOTON),
     },
+    dwdWms: service(env.NEXT_PUBLIC_DWD_WMS_URL || DEFAULT_DWD_WMS),
+    rainviewer: service(env.NEXT_PUBLIC_RAINVIEWER_URL || DEFAULT_RAINVIEWER),
   };
 }
 
@@ -105,6 +114,8 @@ export const providers = createProviders({
   NEXT_PUBLIC_REFUGES_URL: process.env.NEXT_PUBLIC_REFUGES_URL,
   NEXT_PUBLIC_C2C_URL: process.env.NEXT_PUBLIC_C2C_URL,
   NEXT_PUBLIC_OVERPASS_URL: process.env.NEXT_PUBLIC_OVERPASS_URL,
+  NEXT_PUBLIC_DWD_WMS_URL: process.env.NEXT_PUBLIC_DWD_WMS_URL,
+  NEXT_PUBLIC_RAINVIEWER_URL: process.env.NEXT_PUBLIC_RAINVIEWER_URL,
 });
 
 /** Le bulletin se lit dans l'onglet Météo : sans lui, rien ne l'affiche. */

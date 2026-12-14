@@ -394,6 +394,14 @@
 .overlay-camera button:disabled { opacity: .5; }
 .overlay-panel-toggle { left: calc(var(--panel-w) + .6rem); bottom: 4.2rem; }
 .overlay-center { left: calc(var(--panel-w) + .6rem); bottom: 2.1rem; padding: .1rem .6rem; border-radius: 75px; background: var(--as-surface); font-family: var(--as-font-data); font-size: .7rem; white-space: nowrap; }
+.weather-time-bar { left: calc(var(--panel-w) + .6rem); right: .6rem; bottom: 2.1rem; display: grid; gap: .35rem; padding: .6rem .7rem; border: 1px solid var(--as-ink); background: var(--as-surface); font-size: .82rem; }
+.weather-time-bar-controls { display: flex; align-items: center; gap: .5rem; }
+.weather-time-bar-controls button { min-width: 44px; min-height: 44px; padding: 0 .9rem; border: 1px solid var(--as-ink); border-radius: 75px; background: var(--as-surface); color: var(--as-ink); font-weight: 500; }
+.weather-time-bar-controls button:disabled { opacity: .5; }
+.weather-time-bar-controls input[type="range"] { flex: 1; min-height: 44px; }
+.weather-legend-image { max-width: 100%; height: auto; }
+.weather-time-bar { max-width: 34rem; max-height: 60%; overflow-y: auto; }
+.weather-time-bar-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 /* Sélecteurs renforcés : la feuille de MapLibre est chargée après celle-ci. */
 .map-area .maplibregl-ctrl-bottom-left { left: var(--panel-w); }
 .map-area .maplibregl-ctrl.maplibregl-ctrl-attrib { background-color: var(--as-surface); color: var(--as-ink); font-size: 10.5px; }
@@ -434,9 +442,10 @@
   .map-area .maplibregl-ctrl-bottom-right { bottom: calc(var(--sheet-h) + var(--tabs-h)); }
   .map-area .maplibregl-ctrl-bottom-left { bottom: calc(var(--sheet-h) + var(--tabs-h) + 3.5rem); }
   .overlay-center { bottom: calc(var(--sheet-h) + var(--tabs-h) + 5.6rem); left: .5rem; }
+  .weather-time-bar { left: .5rem; right: .5rem; bottom: calc(var(--sheet-h) + var(--tabs-h) + .6rem); }
   .explorer[data-sheet="full"] .maplibregl-ctrl-bottom-left { display: none; }
   /* Panneau en grand : il ne reste qu'une bande de carte, réservée à ses sources. */
-  .explorer[data-sheet="full"] .overlay-top, .explorer[data-sheet="full"] .overlay-camera, .explorer[data-sheet="full"] .overlay-status, .explorer[data-sheet="full"] .overlay-center { display: none; }
+  .explorer[data-sheet="full"] .overlay-top, .explorer[data-sheet="full"] .overlay-camera, .explorer[data-sheet="full"] .overlay-status, .explorer[data-sheet="full"] .overlay-center, .explorer[data-sheet="full"] .weather-time-bar { display: none; }
   .explorer:not([data-sheet="peek"]) .overlay-status .banner { font-size: .76rem; }
   /* Sous l'en-tête à deux lignes, la clé des pentes prend la place du rappel du fond (le choix reste visible au-dessus). */
   .overlay-status:has(.slopes-key) > .chip { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

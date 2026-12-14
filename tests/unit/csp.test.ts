@@ -30,6 +30,7 @@ describe("politique de sécurité du contenu (CSP)", () => {
     for (const origin of [
       "https://tiles.openfreemap.org", "https://tiles.mapterhorn.com", "https://data.geopf.fr", "https://photon.komoot.io",
       "https://api.open-meteo.com", "https://www.refuges.info", "https://overpass-api.de",
+      "https://maps.dwd.de", "https://api.rainviewer.com", "https://tilecache.rainviewer.com",
     ]) expect(connect, origin).toContain(origin);
     // camptocamp, le SLF, Météo-France et Windy passent par le serveur : le navigateur ne les appelle jamais.
     for (const relayed of ["https://api.camptocamp.org", "https://aws.slf.ch", "https://public-api.meteofrance.fr", "https://api.windy.com"]) {
@@ -43,6 +44,12 @@ describe("politique de sécurité du contenu (CSP)", () => {
     const changed = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_OVERPASS_URL: "off", NEXT_PUBLIC_OPEN_METEO_URL: "https://meteo.exemple.test/v1" }), { dev: false }));
     expect(changed["connect-src"]).not.toContain("https://overpass-api.de");
     expect(changed["connect-src"]).toContain("https://meteo.exemple.test");
+  });
+
+  it("coupe l'hôte des tuiles du radar avec RainViewer", () => {
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_RAINVIEWER_URL: "off" }), { dev: false }));
+    expect(off["connect-src"]).not.toContain("https://tilecache.rainviewer.com");
+    expect(off["connect-src"]).not.toContain("https://api.rainviewer.com");
   });
 
   it("accepte les images des webcams de Windy, et les cartes dessinées par la page", () => {

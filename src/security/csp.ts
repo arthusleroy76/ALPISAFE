@@ -9,6 +9,9 @@ import type { Providers } from "@/providers";
 /** Images des webcams, servies par Windy (le relais ne renvoie que leurs adresses). */
 const WEBCAM_IMAGES = "https://imgproxy.windy.com";
 
+/** Tuiles du radar RainViewer : l'hôte vient de sa réponse JSON, jamais un autre (`domain/weather/layers.ts`). */
+const RAINVIEWER_TILES = "https://tilecache.rainviewer.com";
+
 const originOf = (address: string): string | null => {
   try {
     // Les gabarits de tuiles portent des accolades : l'origine se lit avant elles.
@@ -31,6 +34,8 @@ export function browserOrigins(providers: Providers): string[] {
     providers.routes.osm.enabled && providers.routes.osm.url,
     providers.search.ign.enabled && providers.search.ign.url,
     providers.search.osm.enabled && providers.search.osm.url,
+    providers.dwdWms.enabled && providers.dwdWms.url,
+    providers.rainviewer.enabled && providers.rainviewer.url,
   ];
   const origins = addresses.flatMap((address) => (address ? [originOf(address)] : [])).filter((origin): origin is string => !!origin && origin !== "null");
   return [...new Set(origins)];
@@ -44,9 +49,9 @@ export function contentSecurityPolicy(providers: Providers, { dev }: { dev: bool
     "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : [])],
     "style-src": ["'self'", "'unsafe-inline'"],
     // La carte dessine ses tuiles en blob: ; les fonds raster et les webcams sont des images distantes.
-    "img-src": ["'self'", "data:", "blob:", ...connect, WEBCAM_IMAGES],
+    "img-src": ["'self'", "data:", "blob:", ...connect, WEBCAM_IMAGES, ...(providers.rainviewer.enabled ? [RAINVIEWER_TILES] : [])],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", ...connect, ...(dev ? ["ws:"] : [])],
+    "connect-src": ["'self'", ...connect, ...(providers.rainviewer.enabled ? [RAINVIEWER_TILES] : []), ...(dev ? ["ws:"] : [])],
     // MapLibre et le calcul des courbes de niveau tournent dans des workers.
     "worker-src": ["'self'", "blob:"],
     "child-src": ["'self'", "blob:"],

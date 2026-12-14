@@ -1,7 +1,7 @@
 "use client";
 
 import { ARROW_ID, arrowImage } from "@/map/arrow";
-import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent } from "maplibre-gl";
+import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent, type RasterTileSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import mlcontour from "maplibre-contour";
 import { useEffect, useEffectEvent, useRef } from "react";
@@ -13,7 +13,7 @@ import { registerTerrainProtocol } from "@/map/terrain-protocols";
 import { buildStyle, type StyleInput } from "@/map/style";
 
 /** Ce qui est posé sur la carte : commandes, état du fond, coordonnées du centre, échelle et sources. */
-const MAP_CHROME = ".overlay-top > *, .overlay-status > *, .overlay-camera, .overlay-center, .overlay-panel-toggle, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right";
+const MAP_CHROME = ".overlay-top > *, .overlay-status > *, .overlay-camera, .overlay-center, .overlay-panel-toggle, .weather-time-bar, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right";
 
 setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
 
@@ -51,6 +51,8 @@ type Props = {
   onDataError: () => void;
   /** Image des pentes en échec (hors 404, silencieux hors couverture) : sans effet sur la santé du fond IGN. */
   onSlopesError: () => void;
+  /** Image météo en échec pour l'heure affichée : sans effet sur la santé du fond. */
+  onWeatherError: () => void;
   onTrackPoint: (position: { lng: number; lat: number }) => void;
   /** Saisie d'un tracé : les appuis posent des points, le double appui ne zoome plus. */
   drawing: boolean;
@@ -129,6 +131,7 @@ export default function MapCanvas(props: Props) {
   const onTile = useEffectEvent(props.onTile);
   const onDataError = useEffectEvent(props.onDataError);
   const onSlopesError = useEffectEvent(props.onSlopesError);
+  const onWeatherError = useEffectEvent(props.onWeatherError);
   const onTrackPoint = useEffectEvent(props.onTrackPoint);
   const onStatus = useEffectEvent(props.onStatus);
   const onPick = useEffectEvent(props.onPick);
@@ -175,6 +178,7 @@ export default function MapCanvas(props: Props) {
       else if (sourceId === "terrain-dem" || sourceId === "hillshade-dem") onTile("terrain", false);
       else if (sourceId === "openmaptiles") onDataError();
       else if (sourceId === "slopes") onSlopesError();
+      else if (sourceId === "weather") onWeatherError();
       else console.warn(event.error);
     });
     instance.on("sourcedata", (event) => {
@@ -219,11 +223,20 @@ export default function MapCanvas(props: Props) {
     };
   }, []);
 
-  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes } = styleInput;
+  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, weatherLayer } = styleInput;
+  // L'heure affichée (weatherLayer.tiles) change seule, sans dépendre de ceci : voir l'effet `setTiles` plus bas.
   useEffect(() => {
     if (!map.current || !loaded.current) return;
-    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes }), { diff: true });
-  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes]);
+    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, weatherLayer }), { diff: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, weatherLayer?.id]);
+
+  // Une nouvelle heure ne change que l'adresse des tuiles : `setTiles` évite de reconstruire toute la carte.
+  const weatherTiles = weatherLayer?.tiles ?? null;
+  useEffect(() => {
+    if (!map.current || !loaded.current || !weatherTiles) return;
+    map.current.getSource<RasterTileSource>("weather")?.setTiles([weatherTiles]);
+  }, [weatherTiles]);
 
   useEffect(() => {
     map.current?.doubleClickZoom[drawing ? "disable" : "enable"]();
