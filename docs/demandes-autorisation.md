@@ -39,6 +39,8 @@ Merci d'avance, et bien à vous,
 
 ## 2. Fédération Française de la Randonnée Pédestre
 
+**Envoyée par la personne le 14/12/2026** (brouillon Gmail), réponse attendue. Rien n'est repris sans accord écrit.
+
 **À :** info@ffrandonnee.fr (FFRandonnée, 23 rue Raspail, 94200 Ivry-sur-Seine)
 **Objet :** Demande d'autorisation : reprise de la liste de matériel « Préparer son sac à dos » dans AlpiSafe
 
