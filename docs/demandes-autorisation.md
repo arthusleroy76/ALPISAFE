@@ -10,6 +10,8 @@ Adresses relevées le 1er/12/2026 dans les mentions de chaque site. Ce sont des 
 
 ## 1. Club Alpin Suisse
 
+**Envoyée par la personne le 14/12/2026** (brouillon Gmail), réponse attendue. Rien n'est repris sans accord écrit.
+
 **À :** info@sac-cas.ch (Club Alpin Suisse CAS, Monbijoustrasse 61, case postale, 3000 Berne 14)
 **Objet :** Demande d'autorisation : reprise de listes de matériel du CAS dans AlpiSafe
 
