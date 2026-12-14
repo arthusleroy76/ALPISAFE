@@ -7,7 +7,6 @@ Tout ce que le code ne peut pas faire seul : un clic, un compte, une clé, une l
 | # | Quoi | Pourquoi | Débloque |
 |---|---|---|---|
 | 1.1 | Pousser avec « Push origin » dans GitHub Desktop | Le terminal n'a pas d'accès à GitHub. **Chaque envoi sur `main` met à jour le site en ligne** (alpisafe.vercel.app, derrière la protection d'accès) | Les commits locaux en ligne, la CI |
-| 1.2 | Créer la clé Windy Webcams (https://api.windy.com/webcams), la mettre dans `.env.local` et dans Vercel, sans la coller dans la discussion | La section Webcams n'apparaît qu'avec la clé | Essai réel des webcams, vérification du format des réponses et d'une éventuelle publicité |
 | 1.3 | Créer le projet Supabase en **région UE**, confirmer l'offre (Pro au moins), son coût et signer le DPA | Aucune donnée d'utilisateur sans base sauvegardée et contrat de traitement | Sprint 4 (suivi GPS) et sprint 5 (marketplace) |
 | 1.4 | Demander une clé DATAtourisme (formulaire « Utiliser les données ») | Clé personnelle | Hébergements en plus de refuges.info |
 | 1.5 | Fournir l'éditeur du site (nom ou structure, adresse, contact) | Obligatoire pour les mentions légales | Pages mentions, confidentialité et conditions |
@@ -52,3 +51,5 @@ Aucun achat ne se fait sans ton accord, montant compris.
 | 4.7 | Pages massifs (`/fr/massifs`, faites le 10/12) : elles restent hors index et hors sitemap tant qu'elles sont minces. Les ouvrir à l'indexation, et avec quel contenu en plus ? (textes sourcés, changements datés, pas de description inventée) |
 
 Réglé le 11/12/2026, à la question « Tu valides les couleurs des orientations et des pentes calculées (4.8, 4.9) ? », réponse « Oui, je valide » : orientations en bleus et verts d'eau (nord sombre, sud pâle) ; pentes calculées avec les classes et couleurs de l'IGN. Le 14/12, à la question « Tu gardes 25° pour les orientations et le zoom 12 pour les pentes calculées ? », réponse « Oui, garde-les » : seuils gardés.
+
+Réglé le 14/12/2026 (1.2) : clé Windy Webcams créée par la personne, posée dans `.env.local` et dans Vercel (Production). Vérifié en local et en ligne autour de 46,00, 9,60 : 13 webcams, images chargées, aucune erreur dans la console. La publicité éventuelle du lecteur timelapse n'a pas été vérifiée (le site n'affiche que des images).

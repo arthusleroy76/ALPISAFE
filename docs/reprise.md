@@ -80,6 +80,7 @@ Choix de la personne, à ne pas redemander : « B : CAS, FFRandonnée », puis, 
 **Chaque envoi sur `main` met à jour la production Vercel** : https://alpisafe.vercel.app, accessible sans connexion (`deploiement.md`). Un « Push origin » publie donc le site : le dire à la personne, et traiter les points « avant ouverture publique » (licences, services) avec cela en tête.
 
 ## Webcams (1er/12)
+**14/12 : la clé est posée (`.env.local` et Vercel Production) et les webcams marchent en ligne.** La suite de ce paragraphe est l'historique.
 Choix de la personne : **B, images de Windy** (à ne pas redemander). Section « Webcams » de l'onglet « Lieux », **présente seulement si `WINDY_WEBCAMS_API_KEY` est dans `.env.local` au moment du build**. La personne crée la clé elle-même (https://api.windy.com/webcams) et ne la colle pas dans la discussion ; ne jamais lire ni afficher sa valeur. Ensuite : `npm run build`, essayer sur le build, comparer le format réel des réponses à `src/domain/webcams/webcams.ts` (écrit d'après la documentation), vérifier les images et la publicité éventuelle. Code : `src/domain/webcams`, `src/lib/webcams-server.ts`, `src/lib/webcams.ts`, `/api/webcams`. Les parcours utilisent une clé factice et un relais simulé. Conception et conditions : `superpowers/specs/2026-12-01-webcams-design.md`, `sources-et-licences.md`.
 
 ## Refuges et cabanes (premier lot, 1er/12)
