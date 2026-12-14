@@ -42,4 +42,13 @@ describe("relais du bulletin du SLF", () => {
     expect(await createBulletinSource({ url: "off", fetcher })()).toEqual({ status: "failed" });
     expect(fetcher).not.toHaveBeenCalled();
   });
+  it("envoie le User-Agent fourni, et lit avec le parseur propre à la source", async () => {
+    const fetcher = vi.fn(async () => reply());
+    const parse = vi.fn(() => [{ id: "fictif" }] as unknown as ReturnType<typeof import("@/domain/avalanche/slf").parseBulletins>);
+    const read = createBulletinSource({ url: "https://exemple.test/euregio", userAgent: "AlpiSafe (+https://exemple.test)", parse, fetcher });
+    const answer = await read();
+    expect(fetcher).toHaveBeenCalledWith("https://exemple.test/euregio", expect.objectContaining({ headers: { "user-agent": "AlpiSafe (+https://exemple.test)" } }));
+    expect(parse).toHaveBeenCalled();
+    expect(answer).toMatchObject({ status: "ok", bulletins: [{ id: "fictif" }] });
+  });
 });

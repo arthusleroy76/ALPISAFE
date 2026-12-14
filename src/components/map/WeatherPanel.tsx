@@ -7,7 +7,7 @@ import {
 import { passageForecast, type PassageInput, type PassageRow } from "@/domain/weather/passage";
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
-import { AvalancheSection } from "./AvalancheSection";
+import { AvalancheSection, EUREGIO_SOURCE } from "./AvalancheSection";
 import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
 import { ModelComparison } from "./ModelComparison";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
@@ -152,7 +152,9 @@ function Report({ shown, now, passage }: { shown: ShownForecast; now: number; pa
 }
 
 /** `french` : absent quand le serveur n'a pas de clé Météo-France ; la section n'existe alors pas. */
-export function WeatherPanel({ weather, avalanche, french = null, onCenter, passage = null }: { weather: Weather; avalanche: Avalanche; french?: FrenchAvalanche | null; onCenter: () => void; passage?: Passage | null }) {
+export function WeatherPanel({
+  weather, avalanche, euregio, french = null, onCenter, passage = null,
+}: { weather: Weather; avalanche: Avalanche; euregio: Avalanche; french?: FrenchAvalanche | null; onCenter: () => void; passage?: Passage | null }) {
   const { point, step, shown, ask } = weather;
   const now = useNow();
   const current = shown && point && samePoint(shown.point, point);
@@ -180,6 +182,7 @@ export function WeatherPanel({ weather, avalanche, french = null, onCenter, pass
       </section>
       {shown && <Report key={shown.askedAt} shown={shown} now={now} passage={passage} />}
       {point && providers.avalanche.enabled && <AvalancheSection avalanche={avalanche} point={point} />}
+      {point && providers.euregio.enabled && <AvalancheSection avalanche={euregio} point={point} source={EUREGIO_SOURCE} />}
       {french && <FrenchAvalancheSection french={french} />}
     </div>
   );

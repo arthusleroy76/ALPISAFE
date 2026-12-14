@@ -44,6 +44,10 @@ describe("createProviders", () => {
     expect(createProviders({}).avalanche).toEqual({ enabled: true, url: "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson" });
     expect(createProviders({ NEXT_PUBLIC_SLF_BULLETIN_URL: "off" }).avalanche.enabled).toBe(false);
   });
+  it("relaie le bulletin d'avalanche de l'Euregio, qu'on peut couper", () => {
+    expect(createProviders({}).euregio).toEqual({ enabled: true, url: "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json" });
+    expect(createProviders({ NEXT_PUBLIC_EUREGIO_BULLETIN_URL: "off" }).euregio.enabled).toBe(false);
+  });
   it("permet de couper l'IGN ou le relief, ou de changer de fournisseur", () => {
     const p = createProviders({ NEXT_PUBLIC_IGN_ENABLED: "false", NEXT_PUBLIC_TERRAIN_TILES: "off", NEXT_PUBLIC_OPENFREEMAP_URL: "https://tuiles.exemple.test/" });
     expect(p.ign.enabled).toBe(false);

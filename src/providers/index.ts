@@ -12,6 +12,8 @@ export type Providers = {
   weather: { enabled: boolean; url: string };
   /** Bulletin d'avalanche suisse (SLF), lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   avalanche: { enabled: boolean; url: string };
+  /** Bulletin d'avalanche de l'Euregio et de Carinthie, lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
+  euregio: { enabled: boolean; url: string };
   /** Refuges et cabanes de refuges.info : le rectangle cherché lui est envoyé, seulement à la demande. */
   refuges: { enabled: boolean; url: string };
   /** Itinéraires en ligne. camptocamp est relayé par le serveur d'AlpiSafe : le rectangle cherché lui est envoyé, seulement à la demande. */
@@ -44,6 +46,7 @@ const DEFAULT_C2C = "https://api.camptocamp.org";
 const DEFAULT_OVERPASS = "https://overpass-api.de/api/interpreter";
 
 const DEFAULT_SLF_BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson";
+const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json";
 
 const DEFAULT_DWD_WMS = "https://maps.dwd.de/geoserver/dwd/wms";
 const DEFAULT_RAINVIEWER = "https://api.rainviewer.com/public/weather-maps.json";
@@ -86,6 +89,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     },
     weather: service(env.NEXT_PUBLIC_OPEN_METEO_URL || DEFAULT_OPEN_METEO),
     avalanche: service(env.NEXT_PUBLIC_SLF_BULLETIN_URL || DEFAULT_SLF_BULLETIN),
+    euregio: service(env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL || DEFAULT_EUREGIO_BULLETIN),
     refuges: service(env.NEXT_PUBLIC_REFUGES_URL || DEFAULT_REFUGES),
     routes: {
       c2c: service(env.NEXT_PUBLIC_C2C_URL || DEFAULT_C2C),
@@ -111,6 +115,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_PHOTON_URL: process.env.NEXT_PUBLIC_PHOTON_URL,
   NEXT_PUBLIC_OPEN_METEO_URL: process.env.NEXT_PUBLIC_OPEN_METEO_URL,
   NEXT_PUBLIC_SLF_BULLETIN_URL: process.env.NEXT_PUBLIC_SLF_BULLETIN_URL,
+  NEXT_PUBLIC_EUREGIO_BULLETIN_URL: process.env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL,
   NEXT_PUBLIC_REFUGES_URL: process.env.NEXT_PUBLIC_REFUGES_URL,
   NEXT_PUBLIC_C2C_URL: process.env.NEXT_PUBLIC_C2C_URL,
   NEXT_PUBLIC_OVERPASS_URL: process.env.NEXT_PUBLIC_OVERPASS_URL,
@@ -120,3 +125,4 @@ export const providers = createProviders({
 
 /** Le bulletin se lit dans l'onglet Météo : sans lui, rien ne l'affiche. */
 export const bulletinAvailable = providers.weather.enabled && providers.avalanche.enabled;
+export const euregioAvailable = providers.weather.enabled && providers.euregio.enabled;

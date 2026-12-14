@@ -54,6 +54,7 @@ import { useRefuges } from "./useRefuges";
 import { useRoutes, type OpenRoute } from "./useRoutes";
 import { useWebcams } from "./useWebcams";
 import { WebcamsSection } from "./WebcamsSection";
+import { fetchEuregioBulletin } from "@/lib/avalanche";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
@@ -147,6 +148,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const ski = useSki();
   const weather = useWeather();
   const avalanche = useAvalanche();
+  const euregio = useAvalanche(fetchEuregioBulletin);
   const french = useFrenchAvalanche();
   const [openError, setOpenError] = useState<string | null>(null);
   /** Points du tracé à la main en cours, ou `null` hors saisie. */
@@ -349,7 +351,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const weatherShown = providers.weather.enabled && (tab === "meteo" || (tab === "sortie" && !!track && outing.step === "conditions"));
   const { timing, checkpoints, details } = outing;
   const passage = useMemo(() => (track ? passageOf(track.gpx.segments, { timing, checkpoints, details }) : null), [track, timing, checkpoints, details]);
-  const weatherPanel = <WeatherPanel weather={weather} avalanche={avalanche} french={braAvailable ? french : null} passage={passage} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />;
+  const weatherPanel = <WeatherPanel weather={weather} avalanche={avalanche} euregio={euregio} french={braAvailable ? french : null} passage={passage} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />;
   const pick = ({ lng, lat }: { lng: number; lat: number }) => {
     if (drawing) setDraft((now) => now && addDraftPoint(now, { lat, lon: lng }));
     else if (weatherShown) weather.choose({ lat, lng });

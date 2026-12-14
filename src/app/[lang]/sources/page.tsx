@@ -6,7 +6,7 @@ import { SCALES } from "@/domain/outing/scales";
 import { routesDisclosure } from "@/domain/routes/disclosure";
 import { braConfigured } from "@/lib/bra-server";
 import { webcamsConfigured } from "@/lib/webcams-server";
-import { bulletinAvailable, providers } from "@/providers";
+import { bulletinAvailable, euregioAvailable, providers } from "@/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 
 /** `null` quand camptocamp et OpenStreetMap sont coupés : la page ne parle pas d’une fonction absente. */
@@ -26,6 +26,7 @@ const SOURCES = [
   { name: "Photon", use: "Recherche de lieux dans tout l’arc alpin", provider: "komoot, données des contributeurs OpenStreetMap", licence: "Données ODbL ; service gratuit à usage raisonnable, sans garantie", href: "https://photon.komoot.io" },
   { name: "Open-Meteo", use: "Prévision heure par heure d’un point, à la demande : température, vent, rafales, précipitations, neige, nuages, isotherme 0 °C", provider: "Open-Meteo (Suisse), modèles ICON du Deutscher Wetterdienst", licence: "CC BY 4.0 ; offre gratuite réservée à un usage non commercial", href: "https://open-meteo.com/" },
   ...(bulletinAvailable ? [{ name: "SLF", use: "Bulletin d’avalanche officiel, Suisse et Liechtenstein : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch)", licence: "CC BY 4.0", href: "https://www.slf.ch" }] : []),
+  ...(euregioAvailable ? [{ name: "avalanche.report", use: "Bulletins d’avalanche officiels du Tyrol, du Haut-Adige, du Trentin et de Carinthie : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "Services d’alerte avalanches des provinces du Tyrol, de Bolzano, de Trente et de Carinthie", licence: "CC BY 4.0", href: "https://avalanche.report" }] : []),
   ...(braConfigured ? [{ name: "Météo-France", use: "Bulletin d’estimation du risque d’avalanche par massif, France et Andorre : validité, niveaux par altitude, évolution, pentes les plus dangereuses, texte, tendance", provider: "Météo-France, portail des API (API DonneesPubliquesBRA), relayé par le serveur d’AlpiSafe", licence: "Licence Ouverte 2.0 (Etalab)", href: "https://www.data.gouv.fr/datasets/bulletin-destimation-du-risque-davalanche" }] : []),
   ...(providers.refuges.enabled ? [{ name: "Refuges.info", use: "Refuges, gîtes d’étape, cabanes et abris, à la demande : altitude, places, état, contacts, accès, remarques, date de modification", provider: "© Les contributeurs de Refuges.info", licence: "CC BY-SA 2.0 ; service bénévole, sans garantie", href: "https://www.refuges.info/wiki/licence" }] : []),
   ...(providers.routes.c2c.enabled ? [{ name: "camptocamp", use: "Itinéraires de montagne, à la demande : nom, cotations avec le nom de leur échelle, dates et tracé, que tu peux charger ; sorties récentes et récits d’incident en liens seulement", provider: "© Contributeurs de camptocamp.org, relayé par le serveur d’AlpiSafe", licence: "CC BY-SA pour les itinéraires ; sorties et récits en CC BY-NC-ND, liens seulement, jamais recopiés", href: "https://www.camptocamp.org/articles/106728" }] : []),
@@ -36,6 +37,11 @@ const SOURCES = [
 
 /** Un document peut porter plusieurs échelles : il n'est cité qu'une fois. */
 const GRADING = [...new Map(SCALES.map((scale) => [scale.url, scale])).values()];
+
+/** Pays et régions déjà couverts par un bulletin d'avalanche officiel : les autres restent « pas encore branché ». */
+const COVERED_AVALANCHE = [
+  bulletinAvailable && "de Suisse", braConfigured && "de France et d’Andorre", euregioAvailable && "du Tyrol, du Haut-Adige, du Trentin et de Carinthie",
+].filter(Boolean);
 
 export default function SourcesPage() {
   return (
@@ -112,6 +118,12 @@ export default function SourcesPage() {
             <p>Le serveur d’AlpiSafe lit le bulletin chez le SLF, au plus une fois toutes les dix minutes, et le transmet à ta demande. Le point que tu choisis ne part nulle part : sa zone est cherchée sur ton appareil. AlpiSafe retire le balisage du texte et ne reprend ni la carte, ni la tendance, ni le détail du manteau neigeux : le <a href="https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/" rel="noopener">bulletin officiel</a> fait foi. Un bulletin expiré n’est pas affiché.</p>
           </>
         )}
+        {euregioAvailable && (
+          <>
+            <h2>Comment le bulletin de l’Euregio et de Carinthie arrive</h2>
+            <p>Le serveur d’AlpiSafe lit les bulletins chez avalanche.report, au plus une fois toutes les dix minutes, et les transmet à ta demande, avec un User-Agent qui l’identifie. Le point que tu choisis ne part nulle part : sa zone est cherchée sur ton appareil, parmi les contours des micro-régions (licence CC0, <a href="https://gitlab.com/eaws/eaws-regions" rel="noopener">EAWS</a>, copiés et simplifiés dans le code d’AlpiSafe). AlpiSafe retire le balisage du texte : le <a href="https://avalanche.report" rel="noopener">bulletin officiel</a> fait foi, avec son texte inchangé. Un bulletin expiré n’est pas affiché.</p>
+          </>
+        )}
         </section>
         <section aria-labelledby="garanties">
         <h2 id="garanties">Ce que ces données ne garantissent pas</h2>
@@ -127,7 +139,7 @@ export default function SourcesPage() {
         </section>
         <section aria-labelledby="branche">
         <h2 id="branche">Pas encore branché</h2>
-        <p>Pentes publiées par un institut hors de France, mesures de stations, cartes météo animées, radar, {bulletinAvailable || braConfigured ? `bulletins d’avalanche hors de ${[bulletinAvailable && "Suisse", braConfigured && "France et d’Andorre"].filter(Boolean).join(", de ")}` : "bulletins d’avalanche"}, neige, {webcamsConfigured ? "" : "webcams, "}périodes d’ouverture et tarifs des refuges, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
+        <p>Pentes publiées par un institut hors de France, mesures de stations, cartes météo animées, radar, {COVERED_AVALANCHE.length ? `bulletins d’avalanche hors ${COVERED_AVALANCHE.join(", ")}` : "bulletins d’avalanche"}, neige, {webcamsConfigured ? "" : "webcams, "}périodes d’ouverture et tarifs des refuges, fermetures et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
         </section>
       </TextPage>
       <SiteFooter />

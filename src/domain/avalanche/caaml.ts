@@ -1,0 +1,83 @@
+/**
+ * Bulletin d'avalanche de l'Euregio (Tyrol, Haut-Adige, Trentin) et de Carinthie : lecture du CAAML v6
+ * d'avalanche.report. Contours des micro-régions joints par `regionID` (CC0, `src/design/eaws-regions.json`).
+ * Rien n'est complété ni déduit. Type `Bulletin` et logique communes à tous les bulletins EAWS : `./common.ts`.
+ */
+import { ASPECTS, describeElevation, LEVELS, list, object, plainText, PROBLEMS, text, time, type Bulletin, type Ring, type Section, type Service } from "./common";
+
+export { bulletinAt, bulletinState } from "./common";
+export type { Bulletin, Problem, Rating } from "./common";
+
+export const OFFICIAL_BULLETIN = "https://avalanche.report";
+
+/** Contours des micro-régions EAWS, par `regionID` (`src/design/eaws-regions.json`, licence CC0). */
+export type Contours = Record<string, Ring[][]>;
+
+/** Lit le fichier copié par `scripts/eaws-regions.mjs`. */
+export function parseContours(file: unknown): Contours {
+  const contours: Contours = {};
+  for (const region of list(object(file).regions)) {
+    const id = text(region.id);
+    if (id && Array.isArray(region.rings)) contours[id] = region.rings as Ring[][];
+  }
+  return contours;
+}
+
+const SERVICES: Array<{ prefix: string; name: string }> = [
+  { prefix: "AT-07", name: "Service d’alerte avalanches de la province du Tyrol" },
+  { prefix: "IT-32-BZ", name: "Service d’alerte avalanches de la province autonome de Bolzano" },
+  { prefix: "IT-32-TN", name: "Service d’alerte avalanches de la province autonome de Trente" },
+  { prefix: "AT-02", name: "Service d’alerte avalanches de Carinthie (Office du gouvernement provincial de Carinthie)" },
+];
+
+/** Un bulletin peut joindre des régions de plusieurs services (zones frontalières) : tous sont cités. */
+function servicesFor(regionIds: string[]): Service[] {
+  const names = new Set<string>();
+  for (const id of regionIds) {
+    const known = SERVICES.find((service) => id.startsWith(service.prefix));
+    if (known) names.add(known.name);
+  }
+  return [...names].map((name) => ({ name, url: OFFICIAL_BULLETIN }));
+}
+
+/** `null` : la réponse n'a pas la forme attendue. Un bulletin sans validité ou sans zone connue est écarté. */
+export function parseCaaml(raw: unknown, contours: Contours): Bulletin[] | null {
+  const { bulletins } = object(raw);
+  if (!Array.isArray(bulletins)) return null;
+  return list(bulletins).flatMap((bulletin) => {
+    const valid = object(bulletin.validTime);
+    const [validFrom, validTo] = [time(valid.startTime), time(valid.endTime)];
+    const regionIds = list(bulletin.regions).map((region) => text(region.regionID)).filter(Boolean);
+    const rings = regionIds.flatMap((id) => contours[id] ?? []);
+    if (validFrom === null || validTo === null || !rings.length) return [];
+
+    const activity = object(bulletin.avalancheActivity);
+    const snowpack = object(bulletin.snowpackStructure);
+    const tendency = list(bulletin.tendency)[0];
+    const sections = [
+      plainText(activity.comment) ? { heading: "Activité avalancheuse", text: plainText(activity.comment) } : null,
+      plainText(snowpack.comment) ? { heading: "Manteau neigeux", text: plainText(snowpack.comment) } : null,
+      tendency && plainText(tendency.highlights) ? { heading: "Tendance", text: plainText(tendency.highlights) } : null,
+    ].filter((section): section is Section => section !== null);
+
+    return [{
+      id: text(bulletin.bulletinID), publishedAt: time(bulletin.publicationTime), validFrom, validTo, nextUpdate: time(bulletin.nextUpdate),
+      regions: list(bulletin.regions).map((region) => text(region.name)).filter(Boolean),
+      summary: plainText(activity.highlights) || undefined,
+      attribution: servicesFor(regionIds),
+      ratings: list(bulletin.dangerRatings).map((rating) => {
+        const known = LEVELS[text(rating.mainValue)] ?? { level: null, word: "degré non reconnu" };
+        return { ...known, subdivision: "", period: text(rating.validTimePeriod) || "all_day", elevation: describeElevation(rating.elevation) };
+      }),
+      problems: list(bulletin.avalancheProblems).map((problem) => ({
+        label: PROBLEMS[text(problem.problemType)] ?? "Problème non reconnu",
+        period: text(problem.validTimePeriod) || "all_day",
+        elevation: describeElevation(problem.elevation),
+        aspects: (Array.isArray(problem.aspects) ? problem.aspects : []).flatMap((aspect) => ASPECTS[text(aspect)] ?? []),
+        text: plainText(problem.comment),
+      })),
+      sections,
+      rings,
+    }];
+  });
+}

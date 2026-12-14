@@ -1,27 +1,40 @@
 /**
- * Relais du bulletin du SLF, côté serveur : ses interfaces ne sont pas dimensionnées pour servir chaque
- * visiteur d'un site, AlpiSafe les sollicite donc au plus une fois toutes les dix minutes par serveur.
+ * Relais des bulletins d'avalanche EAWS, côté serveur : leurs interfaces ne sont pas dimensionnées pour
+ * servir chaque visiteur d'un site, AlpiSafe les sollicite donc au plus une fois toutes les dix minutes
+ * par serveur. `parse` : lecture propre à chaque source (SLF, Euregio…).
  */
+import { parseCaaml, parseContours } from "@/domain/avalanche/caaml";
+import eawsRegions from "@/design/eaws-regions.json";
 import { parseBulletins, type Bulletin } from "@/domain/avalanche/slf";
 import { providers } from "@/providers";
+import { siteConfig } from "@/seo/site";
 
 export type BulletinAnswer = { status: "ok"; bulletins: Bulletin[]; receivedAt: number } | { status: "failed" };
 
 const KEEP_MS = 10 * 60_000;
 const RETRY_MS = 60_000;
 
-type Options = { url: string; fetcher?: (url: string, init?: RequestInit) => Promise<Response>; now?: () => number };
+type Options = {
+  url: string;
+  label?: string;
+  parse?: (body: unknown) => Bulletin[] | null;
+  userAgent?: string;
+  fetcher?: (url: string, init?: RequestInit) => Promise<Response>;
+  now?: () => number;
+};
 
-export function createBulletinSource({ url, fetcher = fetch, now = Date.now }: Options) {
+export function createBulletinSource({ url, label = "du SLF", parse = parseBulletins, userAgent, fetcher = fetch, now = Date.now }: Options) {
   let kept: { answer: Promise<BulletinAnswer>; until: number } | null = null;
   const ask = async (): Promise<BulletinAnswer> => {
     try {
-      const response = await fetcher(url, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
-      const bulletins = response.ok ? parseBulletins(await response.json()) : null;
+      const response = await fetcher(url, {
+        cache: "no-store", signal: AbortSignal.timeout(15_000), headers: userAgent ? { "user-agent": userAgent } : undefined,
+      });
+      const bulletins = response.ok ? parse(await response.json()) : null;
       if (bulletins) return { status: "ok", bulletins, receivedAt: now() };
-      console.warn("Bulletin du SLF illisible", response.status);
+      console.warn(`Bulletin ${label} illisible`, response.status);
     } catch (error) {
-      console.warn("Bulletin du SLF injoignable", error);
+      console.warn(`Bulletin ${label} injoignable`, error);
     }
     return { status: "failed" };
   };
@@ -37,3 +50,11 @@ export function createBulletinSource({ url, fetcher = fetch, now = Date.now }: O
 }
 
 export const readSwissBulletin = createBulletinSource({ url: providers.avalanche.enabled ? providers.avalanche.url : "off" });
+
+const eawsContours = parseContours(eawsRegions);
+export const readEuregioBulletin = createBulletinSource({
+  url: providers.euregio.enabled ? providers.euregio.url : "off",
+  label: "de l’Euregio",
+  parse: (body) => parseCaaml(body, eawsContours),
+  userAgent: `AlpiSafe (+${siteConfig.url})`,
+});

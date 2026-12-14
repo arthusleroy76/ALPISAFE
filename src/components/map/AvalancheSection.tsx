@@ -1,31 +1,87 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { OFFICIAL_BULLETIN as OFFICIAL_EUREGIO_BULLETIN } from "@/domain/avalanche/caaml";
 import { bulletinAt, bulletinState, OFFICIAL_BULLETIN, type Bulletin, type Rating } from "@/domain/avalanche/slf";
 import type { Point } from "@/domain/weather/forecast";
 import { fr } from "@/i18n/fr";
 import type { Avalanche } from "./useAvalanche";
 import { useNow } from "./useNow";
 
-/** Heure suisse : celle dans laquelle le bulletin est écrit. */
+/** Heure d'Europe centrale (Suisse, Autriche, Italie du Nord) : celle dans laquelle ces bulletins sont écrits. */
 const moment = (value: number) =>
   new Intl.DateTimeFormat("fr-CH", { timeZone: "Europe/Zurich", weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(value);
 const period = (value: string) => (value === "earlier" ? "Début de période" : value === "later" ? "Plus tard dans la période" : null);
 
 const degree = ({ level, word, subdivision }: Rating) => (level === null ? word : `Degré ${level}${subdivision} sur 5 : ${word}`);
 
-function Valid({ bulletin }: { bulletin: Bulletin }) {
+/** Textes propres à une source de bulletin EAWS (SLF, Euregio…), pour partager le rendu sans le dupliquer. */
+export type AvalancheSource = {
+  id: string;
+  title: string;
+  scope: string;
+  button: string;
+  timezoneLabel: string;
+  texts: { asking: string; failed: string; none: string; outside: string; expired: string; upcoming: string; noRating: string; regional: string };
+  official: { href: string; label: string };
+  /** Pied de section : attribution, licence et mention AlpiSafe. `bulletin` : celui affiché, ou `null`. */
+  footer: (bulletin: Bulletin | null) => ReactNode;
+};
+
+export const SLF_SOURCE: AvalancheSource = {
+  id: "avalanche",
+  title: fr.avalanche.title,
+  scope: fr.avalanche.scope,
+  button: "Voir le bulletin pour ce point",
+  timezoneLabel: "heure suisse",
+  texts: fr.avalanche,
+  official: { href: OFFICIAL_BULLETIN, label: "Lire le bulletin officiel" },
+  footer: () => (
+    <>
+      Source : <a href="https://www.slf.ch" rel="noopener">WSL Institut pour l’étude de la neige et des avalanches SLF</a>, licence{" "}
+      <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>.
+      Présenté par AlpiSafe : balisage retiré, sans la carte ni la tendance.
+    </>
+  ),
+};
+
+const EUREGIO_SERVICES = "Services d’alerte avalanches du Tyrol, de la province de Bolzano, de la province de Trente et de Carinthie";
+
+export const EUREGIO_SOURCE: AvalancheSource = {
+  id: "avalanche-euregio",
+  title: fr.avalancheEuregio.title,
+  scope: fr.avalancheEuregio.scope,
+  button: "Voir le bulletin de l’Euregio pour ce point",
+  timezoneLabel: "heure d’Europe centrale",
+  texts: fr.avalancheEuregio,
+  official: { href: OFFICIAL_EUREGIO_BULLETIN, label: "Lire le bulletin officiel" },
+  footer: (bulletin) => (
+    <>
+      Source : {bulletin?.attribution?.length ? bulletin.attribution.map((service) => service.name).join(" et ") : EUREGIO_SERVICES},{" "}
+      <a href={OFFICIAL_EUREGIO_BULLETIN} rel="noopener">avalanche.report</a>, licence{" "}
+      <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>.{" "}
+      {fr.avalancheEuregio.layout}
+    </>
+  ),
+};
+
+function Valid({ bulletin, source }: { bulletin: Bulletin; source: AvalancheSource }) {
   return (
     <>
       <dl className="forecast-facts">
+        {bulletin.attribution && bulletin.attribution.length > 0 && (
+          <div><dt>Service</dt><dd>{bulletin.attribution.map((service) => service.name).join(" et ")}</dd></div>
+        )}
         <div><dt>Zone</dt><dd>{bulletin.regions.join(", ") || "non nommée"}</dd></div>
-        <div><dt>Validité</dt><dd>Valable du {moment(bulletin.validFrom)} au {moment(bulletin.validTo)}, heure suisse</dd></div>
+        <div><dt>Validité</dt><dd>Valable du {moment(bulletin.validFrom)} au {moment(bulletin.validTo)}, {source.timezoneLabel}</dd></div>
         {bulletin.nextUpdate !== null && <div><dt>Prochaine édition</dt><dd>annoncée le {moment(bulletin.nextUpdate)}</dd></div>}
       </dl>
-      {bulletin.ratings.length === 0 && <p><strong>{fr.avalanche.noRating}</strong></p>}
+      {bulletin.summary && <p>{bulletin.summary}</p>}
+      {bulletin.ratings.length === 0 && <p><strong>{source.texts.noRating}</strong></p>}
       {bulletin.ratings.map((rating, i) => (
-        <p key={i} className="danger-level"><strong>{degree(rating)}</strong>{period(rating.period) && <small>{period(rating.period)}</small>}</p>
+        <p key={i} className="danger-level"><strong>{degree(rating)}</strong>{rating.elevation && <small>{rating.elevation}</small>}{period(rating.period) && <small>{period(rating.period)}</small>}</p>
       ))}
-      <p className="notice notice-warn">{fr.avalanche.regional}</p>
+      <p className="notice notice-warn">{source.texts.regional}</p>
       {bulletin.problems.length > 0 && (
         <ul className="avalanche-problems">
           {bulletin.problems.map((problem, i) => (
@@ -39,35 +95,36 @@ function Valid({ bulletin }: { bulletin: Bulletin }) {
           ))}
         </ul>
       )}
+      {bulletin.sections?.map((section, i) => (
+        <div key={i} className="stack"><h3>{section.heading}</h3><p>{section.text}</p></div>
+      ))}
     </>
   );
 }
 
-export function AvalancheSection({ avalanche, point }: { avalanche: Avalanche; point: Point }) {
+export function AvalancheSection({ avalanche, point, source = SLF_SOURCE }: { avalanche: Avalanche; point: Point; source?: AvalancheSource }) {
   const { step, shown, ask } = avalanche;
   const now = useNow();
   const bulletin = shown && bulletinAt(shown.bulletins, point);
   const state = bulletin && bulletinState(bulletin, Math.max(now, shown.receivedAt));
+  const titleId = `${source.id}-title`;
 
   return (
-    <section className="stack" aria-labelledby="avalanche-title">
-      <h2 id="avalanche-title">{fr.avalanche.title}</h2>
-      <p className="hint">{fr.avalanche.scope}</p>
-      {step === "failed" && <p role="alert" className="notice notice-warn">{fr.avalanche.failed}</p>}
+    <section className="stack" aria-labelledby={titleId}>
+      <h2 id={titleId}>{source.title}</h2>
+      <p className="hint">{source.scope}</p>
+      {step === "failed" && <p role="alert" className="notice notice-warn">{source.texts.failed}</p>}
       {(!shown || state === "expire") && (
-        <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>Voir le bulletin pour ce point</button>
+        <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{source.button}</button>
       )}
-      <p role="status" className="hint">{step === "asking" ? fr.avalanche.asking : ""}</p>
-      {shown && shown.bulletins.length === 0 && <p role="status" className="notice notice-warn">{fr.avalanche.none}</p>}
-      {shown && shown.bulletins.length > 0 && !bulletin && <p role="status" className="notice notice-warn">{fr.avalanche.outside}</p>}
-      {state === "expire" && <p role="status" className="notice notice-warn">{fr.avalanche.expired} Sa validité a pris fin le {moment(bulletin!.validTo)}.</p>}
-      {state === "a-venir" && <p role="status" className="notice notice-warn">{fr.avalanche.upcoming}</p>}
-      {bulletin && state !== "expire" && <Valid bulletin={bulletin} />}
-      <p><a href={OFFICIAL_BULLETIN} rel="noopener">Lire le bulletin officiel</a></p>
-      <p className="hint">
-        Source : <a href="https://www.slf.ch" rel="noopener">WSL Institut pour l’étude de la neige et des avalanches SLF</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>.
-        Présenté par AlpiSafe : balisage retiré, sans la carte ni la tendance.
-      </p>
+      <p role="status" className="hint">{step === "asking" ? source.texts.asking : ""}</p>
+      {shown && shown.bulletins.length === 0 && <p role="status" className="notice notice-warn">{source.texts.none}</p>}
+      {shown && shown.bulletins.length > 0 && !bulletin && <p role="status" className="notice notice-warn">{source.texts.outside}</p>}
+      {state === "expire" && <p role="status" className="notice notice-warn">{source.texts.expired} Sa validité a pris fin le {moment(bulletin!.validTo)}.</p>}
+      {state === "a-venir" && <p role="status" className="notice notice-warn">{source.texts.upcoming}</p>}
+      {bulletin && state !== "expire" && <Valid bulletin={bulletin} source={source} />}
+      <p><a href={source.official.href} rel="noopener">{source.official.label}</a></p>
+      <p className="hint">{source.footer(bulletin)}</p>
     </section>
   );
 }

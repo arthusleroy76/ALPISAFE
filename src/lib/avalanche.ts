@@ -1,9 +1,8 @@
 import type { BulletinAnswer } from "@/lib/avalanche-server";
 
-/** Demande au relais d'AlpiSafe : le point choisi reste sur l'appareil. */
-export async function fetchBulletin(): Promise<BulletinAnswer> {
+async function askRelay(path: string): Promise<BulletinAnswer> {
   try {
-    const response = await fetch("/api/avalanche/ch", { credentials: "same-origin", signal: AbortSignal.timeout(20_000) });
+    const response = await fetch(path, { credentials: "same-origin", signal: AbortSignal.timeout(20_000) });
     const body = (await response.json()) as BulletinAnswer;
     return response.ok && body.status === "ok" ? body : { status: "failed" };
   } catch (error) {
@@ -11,3 +10,8 @@ export async function fetchBulletin(): Promise<BulletinAnswer> {
     return { status: "failed" };
   }
 }
+
+/** Demande au relais d'AlpiSafe : le point choisi reste sur l'appareil. */
+export const fetchBulletin = () => askRelay("/api/avalanche/ch");
+/** Bulletin de l'Euregio et de Carinthie : même relais, même garde côté serveur. */
+export const fetchEuregioBulletin = () => askRelay("/api/avalanche/euregio");
