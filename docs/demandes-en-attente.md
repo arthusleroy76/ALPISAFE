@@ -8,7 +8,7 @@ Tout ce que le code ne peut pas faire seul : un clic, un compte, une clé, une l
 |---|---|---|---|
 | 1.1 | Pousser avec « Push origin » dans GitHub Desktop | Le terminal n'a pas d'accès à GitHub. **Chaque envoi sur `main` met à jour le site en ligne** (alpisafe.vercel.app, derrière la protection d'accès) | Les commits locaux en ligne, la CI |
 | 1.3 | Créer le projet Supabase en **région UE**, confirmer l'offre (Pro au moins), son coût et signer le DPA | Aucune donnée d'utilisateur sans base sauvegardée et contrat de traitement | Sprint 4 (suivi GPS) et sprint 5 (marketplace) |
-| 1.4 | Demander une clé DATAtourisme (formulaire « Utiliser les données ») | Clé personnelle | Hébergements en plus de refuges.info |
+| 1.4 | Demander une clé DATAtourisme (formulaire « Utiliser les données ») | Formulaire envoyé par la personne le 14/12/2026, clé attendue ; à poser dans `.env.local` sous `DATATOURISME_API_KEY` | Hébergements en plus de refuges.info |
 | 1.5 | Fournir l'éditeur du site (nom ou structure, adresse, contact) | Obligatoire pour les mentions légales | Pages mentions, confidentialité et conditions |
 | 1.6 | Faire relire par un juriste : `confidentialite-brouillon.md`, `conditions-brouillon.md`, `moderation-policy.md`, `safety-policy.md`, `responsibility.md` | Brouillons jamais relus | Publication de ces pages |
 | 1.7 | Lire et accepter les conditions particulières du portail Météo-France (`/web/cpu`, derrière ta connexion) | Je ne peux pas les accepter à ta place | Ouverture publique du bulletin Météo-France |
