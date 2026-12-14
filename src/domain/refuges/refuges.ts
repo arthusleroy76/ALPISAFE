@@ -26,10 +26,15 @@ export type HutDetails = Hut & {
   features: Array<{ label: string; value: string }>;
 };
 
+/** Pas de date : le service n'en garde aucune pour les commentaires. */
+export type HutComment = { id: number; text: string; author: string | null };
+
 export const CENTER_RADIUS_M = 8_000;
 export const TRACK_MARGIN_M = 3_000;
 /** Plafond demandé : au-delà, le service choisit, la liste est annoncée incomplète. */
 export const LIST_LIMIT = 200;
+/** Plafond affiché ; le service n'en propose pas pour les commentaires. */
+export const HUT_COMMENTS_MAX = 10;
 /** Refuge gardé, gîte d'étape, cabane non gardée, abri naturel. */
 const HUT_TYPES = [7, 9, 10, 29];
 
@@ -67,6 +72,11 @@ export function listUrl(base: string, bbox: Bbox): string {
 
 export function hutUrl(base: string, id: number): string {
   return `${base}/api/point?${new URLSearchParams({ id: String(id), detail: "complet", format_texte: "texte" })}`;
+}
+
+/** Seule cette variante porte les commentaires ; elle n'a ni lien ni date de modification. */
+export function hutCommentsUrl(base: string, id: number): string {
+  return `${base}/api/point?${new URLSearchParams({ id: String(id), detail: "fiche", format_texte: "texte" })}`;
 }
 
 type Raw = Record<string, unknown>;
@@ -134,6 +144,31 @@ export function parseHut(json: unknown): HutDetails | null {
       return key !== "places" && label && value ? [{ label, value }] : [];
     }),
   };
+}
+
+/** Balises telles que `[color=red]` ou `[/b]` : jamais interprétées, seulement retirées. */
+function withoutBbcode(value: string): string {
+  return value.replace(/\[\/?[a-z][a-z0-9]*(?:=[^[\]]*)?\]/gi, "");
+}
+
+/**
+ * `null` : réponse illisible, à ne pas confondre avec une fiche sans commentaire (liste vide).
+ * Les commentaires au texte vide sont écartés avant le plafond : ils ne comptent pas pour le dépassement.
+ */
+export function parseHutComments(json: unknown): { comments: HutComment[]; truncated: boolean } | null {
+  const feature = features(json)?.[0];
+  if (feature === undefined) return null;
+  const list = object(object(feature).properties).commentaires;
+  if (!Array.isArray(list)) return null;
+  const comments = list.flatMap((raw): HutComment[] => {
+    const c = object(raw);
+    const id = number(c.id);
+    const body = text(withoutBbcode(text(c.texte)));
+    if (id === null || !body) return [];
+    const author = text(c.auteur);
+    return [{ id, text: body, author: author || null }];
+  });
+  return { comments: comments.slice(0, HUT_COMMENTS_MAX), truncated: comments.length > HUT_COMMENTS_MAX };
 }
 
 /** Distance à vol d'oiseau d'un hébergement à un trait, dans un plan centré sur lui. */

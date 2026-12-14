@@ -4,19 +4,70 @@ import { More } from "@/components/ui/More";
 import { useEffect, useRef } from "react";
 import type { TrackSegment } from "@/domain/gpx/types";
 import { HUTS_MAX, type KeptHut } from "@/domain/outing/huts";
-import { areaAlongTrack, areaAroundCenter, type NearHut } from "@/domain/refuges/refuges";
+import { areaAlongTrack, areaAroundCenter, type HutComment, type NearHut } from "@/domain/refuges/refuges";
 import { sourceDay } from "@/domain/routes/routes";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
-import type { OpenHut, Refuges } from "./useRefuges";
+import type { OpenComments, OpenHut, Refuges } from "./useRefuges";
 
 const HOME = "https://www.refuges.info/";
+/** Au-delà, le commentaire se replie : la fiche reste courte à l'ouverture. */
+const COMMENT_FOLD_AT = 280;
 
 const facts = (hut: NearHut) => [hut.kind, hut.altitude === null ? fr.refuges.noAltitude : formatElevation(hut.altitude)].join(" · ");
 
 /** L'état est recopié tel quel ; son absence ne vaut ni « ouvert » ni « fermé ». */
 function State({ hut }: { hut: NearHut }) {
   return hut.state ? <strong className="hut-state">{fr.refuges.state(hut.state)}</strong> : <span>{fr.refuges.noState}</span>;
+}
+
+/** Décorative : la carte porte déjà le nom en texte, lu par les lecteurs d'écran. */
+function initial(author: string | null): string {
+  return author?.trim().charAt(0).toUpperCase() || "?";
+}
+
+function CommentCard({ comment, link }: { comment: HutComment; link: string | null }) {
+  const long = comment.text.length > COMMENT_FOLD_AT;
+  return (
+    <li className="hut-comment">
+      <span className="hut-comment-avatar" aria-hidden="true">{initial(comment.author)}</span>
+      <div className="hut-comment-body">
+        <p className="hut-comment-author">{fr.refuges.commentsBy(comment.author)}</p>
+        {long ? (
+          <details className="more hut-comment-text">
+            <summary>{fr.refuges.commentsMore}</summary>
+            <p className="hut-text">{comment.text}</p>
+          </details>
+        ) : (
+          <p className="hut-text">{comment.text}</p>
+        )}
+        {link && <a className="button button-quiet hut-comment-link" href={link} target="_blank" rel="noopener">{fr.refuges.commentsLink}</a>}
+      </div>
+    </li>
+  );
+}
+
+function Comments({ comments, link }: { comments: OpenComments; link: string | null }) {
+  return (
+    <section className="hut-comments-block stack">
+      <h4>{fr.refuges.commentsTitle}</h4>
+      <p className="hint">{fr.refuges.commentsCredit}</p>
+      {comments.step === "asking" && <p role="status" className="hint">{fr.refuges.commentsAsking}</p>}
+      {comments.step === "failed" && <p role="alert" className="notice">{fr.refuges.commentsFailed}</p>}
+      {comments.step === "found" && (
+        comments.answer.comments.length > 0 ? (
+          <>
+            <ul className="hut-comments" aria-label={fr.refuges.commentsTitle}>
+              {comments.answer.comments.map((comment) => (
+                <CommentCard key={comment.id} comment={comment} link={link ? `${link}#C${comment.id}` : null} />
+              ))}
+            </ul>
+            {comments.answer.truncated && <p className="hint">{fr.refuges.commentsTruncated}</p>}
+          </>
+        ) : <p className="hint">{fr.refuges.commentsNone}</p>
+      )}
+    </section>
+  );
 }
 
 function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: () => void; onShow: (hut: NearHut) => void; kept: KeptHut[] | null; onKeep: (hut: NearHut) => void }) {
@@ -57,6 +108,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
           <p className="hint">{fr.refuges.missing}</p>
         </>
       )}
+      <Comments comments={open.comments} link={hut.link} />
       {hut.link && <p><a href={hut.link} target="_blank" rel="noopener">{fr.refuges.link}</a></p>}
     </article>
   );

@@ -104,10 +104,10 @@ Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planificat
 - À faire : voir la licence et les quotas sur la page de l’API DPBRA du portail ; mettre la clé dans Vercel pour la production ; plus tard (le portail publie les contours des massifs par `/liste-massifs`), si le portail publie les contours des massifs sous la même licence, proposer le massif du point choisi.
 
 ## Refuges.info (branché le 1er/12/2026)
-- Lu le 1er/12/2026 : [licence](https://www.refuges.info/wiki/licence) (CC BY-SA 2.0 pour les fiches ; citer « © Les contributeurs de Refuges.info » ; auteurs à citer pour les commentaires et photos, **non repris** ; contenu modifié sous la même licence), [documentation de l’API](https://www.refuges.info/api/doc/) (lecture seule, sans clé ; prudence demandée sur les grandes exportations), mentions légales (site édité à titre non professionnel), `robots.txt`.
+- Lu le 1er/12/2026 : [licence](https://www.refuges.info/wiki/licence) (CC BY-SA 2.0 pour les fiches ; citer « © Les contributeurs de Refuges.info » ; commentaires repris avec leur auteur, sans date ; photos **non reprises** ; contenu modifié sous la même licence), [documentation de l’API](https://www.refuges.info/api/doc/) (lecture seule, sans clé ; prudence demandée sur les grandes exportations), mentions légales (site édité à titre non professionnel), `robots.txt`.
 - Observé : réponses ouvertes au navigateur (`access-control-allow-origin: *`, `cache-control: max-age=60`). Type 7 cabane non gardée, 9 gîte d’étape, 10 refuge gardé, 29 abri naturel. État le plus souvent vide ; valeurs écrites vues : « Détruite », « Fermée », « Inutilisable », « Ouverture sur contact préalable ». « 0 place » fréquent, sens non garanti.
 - Couverture : fournie en Vanoise (81 points demandés) et au Mont-Blanc ; très mince sur trois petits rectangles essayés dans les Grisons (3), les Dolomites (1) et les Alpes juliennes (8). Une absence ne prouve rien.
-- Envois : un rectangle (jamais la trace), puis le numéro des fiches ouvertes. Une demande par zone et par fiche pendant la page, 200 points au plus.
+- Envois : un rectangle (jamais la trace), puis le numéro des fiches ouvertes : une demande `detail=complet` pour la fiche, une seconde `detail=fiche` pour ses commentaires (dix au plus, sans date). Une demande par zone et par fiche pendant la page, 200 points au plus.
 - Avant ouverture publique : prévenir l’équipe (forum du site), envisager un relais avec cache pour ménager le serveur.
 
 ## Itinéraires en ligne : camptocamp et Overpass (branchés le 8/12/2026)

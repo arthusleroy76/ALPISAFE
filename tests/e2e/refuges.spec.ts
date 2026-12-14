@@ -50,7 +50,20 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   await expect(sheet).toContainText("Fiche modifiée le 11 juin 2025");
   await expect(sheet).toContainText("période d’ouverture, les tarifs et la réservation");
   await expect(sheet.getByRole("link", { name: /Voir la fiche sur refuges.info/ })).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/");
-  expect(asked(network).map((url) => url.searchParams.get("id"))).toEqual([null, "1"]);
+  expect(asked(network).map((url) => url.searchParams.get("id"))).toEqual([null, "1", "1"]);
+
+  // Commentaires de refuges.info : auteur toujours visible, BBCode retiré sans être interprété, long texte replié.
+  const comments = sheet.getByRole("list", { name: "Commentaires de refuges.info" });
+  await expect(comments.getByRole("listitem")).toHaveCount(3);
+  await expect(comments.locator(".hut-comment-avatar").first()).toHaveAttribute("aria-hidden", "true");
+  await expect(comments).toContainText("Par Pseudo Inventé");
+  await expect(comments).toContainText("Auteur non indiqué");
+  await expect(comments).not.toContainText("[color=red]");
+  await expect(comments.getByRole("link", { name: "Voir le message sur refuges.info" }).first()).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/#C48086");
+  const longComment = comments.getByRole("listitem").nth(2);
+  await expect(longComment.getByText("Texte long inventé.", { exact: false })).not.toBeVisible();
+  await longComment.getByText("Lire ce long commentaire").click();
+  await expect(longComment.getByText("Texte long inventé.", { exact: false })).toBeVisible();
 
   await sheet.getByRole("button", { name: "Voir sur la carte" }).click();
   await expect(page.getByRole("img", { name: "Repère : Gîte Imaginaire" })).toBeVisible();
@@ -60,6 +73,17 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   }).toBe(true);
   await sheet.getByRole("button", { name: "Revenir à la liste" }).click();
   await expect(results(page)).toHaveCount(2);
+});
+
+test("les commentaires en panne ne cachent pas la fiche", async ({ page, network }) => {
+  await openPlaces(page);
+  network.down.add("refuges-comments");
+  await around(page).click();
+  await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
+  const sheet = section(page).getByRole("article", { name: "Gîte Imaginaire" });
+  await expect(sheet).toContainText("Commune fictive");
+  await expect(sheet.getByRole("alert")).toContainText("Les commentaires n’ont pas pu être lus.");
+  await expect(sheet.getByRole("list", { name: "Commentaires de refuges.info" })).toHaveCount(0);
 });
 
 test("le long de la trace : un rectangle part, jamais ses points", async ({ page, network }) => {

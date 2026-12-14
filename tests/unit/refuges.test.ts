@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaAroundCenter, areaAlongTrack, hutUrl, hutsNear, listUrl, parseHut, parseHuts, LIST_LIMIT } from "@/domain/refuges/refuges";
+import { areaAroundCenter, areaAlongTrack, hutCommentsUrl, hutUrl, hutsNear, listUrl, parseHut, parseHutComments, parseHuts, HUT_COMMENTS_MAX, LIST_LIMIT } from "@/domain/refuges/refuges";
 
 /** Données inventées, à la forme de l'API de refuges.info : aucune ne correspond à un lieu réel. */
 const feature = (id: number, lng: number, lat: number, properties: Record<string, unknown> = {}) => ({
@@ -48,6 +48,12 @@ describe("demandes envoyées", () => {
     const url = new URL(hutUrl("https://www.refuges.info", 42));
     expect(url.pathname).toBe("/api/point");
     expect(Object.fromEntries(url.searchParams)).toEqual({ id: "42", detail: "complet", format_texte: "texte" });
+  });
+
+  it("demande les commentaires dans une variante différente, sans lien ni date de modification", () => {
+    const url = new URL(hutCommentsUrl("https://www.refuges.info", 42));
+    expect(url.pathname).toBe("/api/point");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ id: "42", detail: "fiche", format_texte: "texte" });
   });
 });
 
@@ -130,5 +136,41 @@ describe("lecture d'une fiche", () => {
 
   it("une fiche absente n'est pas inventée", () => {
     expect(parseHut(answer())).toBeNull();
+  });
+});
+
+describe("lecture des commentaires", () => {
+  const withComments = (commentaires: unknown[]) => answer(feature(1, 6.9, 45.9, { commentaires }));
+
+  it("lit le texte et l'auteur, et retire le BBCode sans l'interpréter", () => {
+    const parsed = parseHutComments(withComments([
+      { id: 48086, id_point: 1, texte: "Bon accueil, [color=red]à refaire[/color] !", auteur: "Pseudo" },
+    ]));
+    expect(parsed?.comments).toEqual([{ id: 48086, text: "Bon accueil, à refaire !", author: "Pseudo" }]);
+  });
+
+  it("dit l'auteur non indiqué pour un auteur vide, et écarte un texte vide", () => {
+    const parsed = parseHutComments(withComments([
+      { id: 1, texte: "Présent", auteur: "" },
+      { id: 2, texte: "   ", auteur: "Quelqu'un" },
+    ]));
+    expect(parsed?.comments).toEqual([{ id: 1, text: "Présent", author: null }]);
+  });
+
+  it("garde dix commentaires au plus, dans l'ordre reçu, et le dit", () => {
+    const many = Array.from({ length: HUT_COMMENTS_MAX + 3 }, (_, i) => ({ id: i + 1, texte: `Message ${i + 1}`, auteur: "Quelqu'un" }));
+    const parsed = parseHutComments(withComments(many));
+    expect(parsed?.comments).toHaveLength(HUT_COMMENTS_MAX);
+    expect(parsed?.comments[0].text).toBe("Message 1");
+    expect(parsed?.truncated).toBe(true);
+  });
+
+  it("une fiche sans commentaire n'est pas une panne", () => {
+    expect(parseHutComments(withComments([]))).toEqual({ comments: [], truncated: false });
+  });
+
+  it("une réponse sans la liste des commentaires est illisible, pas vide", () => {
+    expect(parseHutComments(answer(feature(1, 6.9, 45.9)))).toBeNull();
+    expect(parseHutComments(answer())).toBeNull();
   });
 });

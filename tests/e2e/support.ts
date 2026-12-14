@@ -55,7 +55,7 @@ function compareBody() {
   return { latitude: 45.0014, longitude: 6.2978, timezone: "Europe/Paris", hourly_units: units, hourly };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -128,6 +128,17 @@ function hutsBody(url: URL) {
   const hut = (id: number, nom: string, type: string, lng: number, lat: number, properties: Record<string, unknown>) => ({
     ...place([lng, lat], { id, nom, type: { valeur: type }, lien: `https://www.refuges.info/point/${id}/fictif/`, ...properties }),
   });
+  if (url.pathname === "/api/point" && url.searchParams.get("detail") === "fiche") {
+    return {
+      features: [hut(1, "Gîte Imaginaire", "gîte d'étape", 9.6, 46.005, {
+        commentaires: [
+          { id: 48086, id_point: 1, texte: "Bon accueil, [color=red]à refaire[/color] un jour.", auteur: "Pseudo Inventé" },
+          { id: 48087, id_point: 1, texte: "Message sans auteur indiqué.", auteur: "" },
+          { id: 48088, id_point: 1, texte: "Texte long inventé. ".repeat(20).trim(), auteur: "Quelqu'un" },
+        ],
+      })],
+    };
+  }
   if (url.pathname === "/api/point") {
     return {
       features: [hut(1, "Gîte Imaginaire", "gîte d'étape", 9.6, 46.005, {
@@ -245,6 +256,7 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         if (url.hostname === "imgproxy.windy.com") return route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         if (url.hostname === "www.refuges.info") {
           if (network.down.has("refuges")) return route.abort();
+          if (network.down.has("refuges-comments") && url.searchParams.get("detail") === "fiche") return route.abort();
           return route.fulfill({ headers, json: network.down.has("refuges-empty") ? { features: [] } : hutsBody(url) });
         }
         if (url.hostname === "overpass-api.de") {

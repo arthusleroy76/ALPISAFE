@@ -57,6 +57,22 @@ describe("demandes à refuges.info", () => {
     const refuges = createRefuges({ provider: { enabled: false, url: "off" }, fetcher });
     expect(await refuges.list(area)).toEqual({ status: "failed" });
     expect(await refuges.details(1)).toEqual({ status: "failed" });
+    expect(await refuges.comments(1)).toEqual({ status: "failed" });
     expect(calls).toHaveLength(0);
+  });
+
+  it("lit les commentaires dans une demande séparée de la fiche", async () => {
+    const commented = {
+      features: [{ geometry: { coordinates: [6.9, 45.9] }, properties: { id: 1, nom: "Refuge Fictif", commentaires: [{ id: 7, texte: "Bon accueil", auteur: "Quelqu'un" }] } }],
+    };
+    const { calls, fetcher } = replies(() => Response.json(commented));
+    const refuges = createRefuges({ provider, fetcher });
+    expect(await refuges.comments(1)).toMatchObject({ status: "ok", truncated: false, comments: [{ id: 7, text: "Bon accueil", author: "Quelqu'un" }] });
+    expect(new URL(calls[0].url).searchParams.get("detail")).toBe("fiche");
+  });
+
+  it("une panne des commentaires ne dit rien de la fiche", async () => {
+    const refuges = createRefuges({ provider, fetcher: async () => new Response("", { status: 500 }) });
+    expect(await refuges.comments(1)).toEqual({ status: "failed" });
   });
 });

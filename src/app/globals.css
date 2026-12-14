@@ -319,6 +319,14 @@
 .webcam strong { font-size: .86rem; overflow-wrap: anywhere; }
 .hut h4 { font-size: .85rem; }
 .hut-text { white-space: pre-line; overflow-wrap: anywhere; font-size: .88rem; }
+/* Commentaires de refuges.info : une carte par commentaire, l'auteur toujours visible (licence CC BY-SA 2.0). */
+.hut-comments { display: grid; gap: .6rem; list-style: none; padding: 0; }
+.hut-comment { display: flex; gap: .6rem; padding: .75rem; border: 1px solid var(--as-line); border-radius: var(--as-radius); background: var(--as-surface-alt); }
+.hut-comment-avatar { flex: none; width: 2.1rem; height: 2.1rem; display: grid; place-content: center; border-radius: 50%; background: color-mix(in srgb, var(--as-ink) 12%, var(--as-surface-alt)); font: 500 .85rem var(--as-font-text); }
+.hut-comment-body { min-width: 0; }
+.hut-comment-author { margin: 0 0 .3rem; font-size: .8rem; font-weight: 500; }
+.hut-comment-text summary { margin-top: .2rem; }
+.hut-comment-link { margin-top: .5rem; min-height: 44px; padding: 0 .9rem; font-size: .8rem; }
 /* Itinéraires en ligne : la source en pilule neutre, les faits ligne à ligne, aucune couleur de verdict. */
 .places .pill, .route-facts .pill { font-size: .6875rem; vertical-align: .1em; }
 .route-facts { display: grid; gap: .15rem; font-size: .88rem; overflow-wrap: anywhere; }

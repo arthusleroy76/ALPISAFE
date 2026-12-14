@@ -1,8 +1,9 @@
-import { hutsNear, hutUrl, listUrl, parseHut, parseHuts, type HutArea, type HutDetails, type NearHut } from "@/domain/refuges/refuges";
+import { hutCommentsUrl, hutsNear, hutUrl, listUrl, parseHut, parseHutComments, parseHuts, type HutArea, type HutComment, type HutDetails, type NearHut } from "@/domain/refuges/refuges";
 import { providers as configured, type Providers } from "@/providers";
 
 export type HutList = { status: "ok"; huts: NearHut[]; truncated: boolean; askedAt: number } | { status: "failed" };
 export type HutSheet = { status: "ok"; hut: HutDetails; askedAt: number } | { status: "failed" };
+export type HutComments = { status: "ok"; comments: HutComment[]; truncated: boolean; askedAt: number } | { status: "failed" };
 
 type Options = {
   provider?: Providers["refuges"];
@@ -41,6 +42,11 @@ export function createRefuges({ provider = configured.refuges, fetcher = fetch, 
     async details(id: number): Promise<HutSheet> {
       const answer = await read(hutUrl(provider.url, id), parseHut);
       return answer ? { status: "ok", hut: answer.value, askedAt: answer.askedAt } : { status: "failed" };
+    },
+    /** Demande distincte de la fiche : son échec ne doit pas cacher la fiche. */
+    async comments(id: number): Promise<HutComments> {
+      const answer = await read(hutCommentsUrl(provider.url, id), parseHutComments);
+      return answer ? { status: "ok", comments: answer.value.comments, truncated: answer.value.truncated, askedAt: answer.askedAt } : { status: "failed" };
     },
   };
 }
