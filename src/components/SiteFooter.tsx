@@ -4,7 +4,7 @@ import { providers } from "@/providers";
 
 /** Pied de page en petits blocs : ce qu'est AlpiSafe, ses pages, ses sources. */
 export function SiteFooter({ className }: { className?: string } = {}) {
-  const about = [{ href: "/fr/sources", label: "Sources et données" }, { href: "/fr/securite", label: "Sécurité et limites" }];
+  const about = [{ href: "/fr/sources", label: "Sources et données" }, { href: "/fr/securite", label: "Sécurité et limites" }, { href: "/fr/mentions-legales", label: "Mentions légales" }];
   return (
     <footer className={className ? `site-footer ${className}` : "site-footer"}>
       <div>

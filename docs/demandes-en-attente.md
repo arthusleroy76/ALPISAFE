@@ -9,7 +9,6 @@ Tout ce que le code ne peut pas faire seul : un clic, un compte, une clé, une l
 | 1.1 | Pousser avec « Push origin » dans GitHub Desktop | Le terminal n'a pas d'accès à GitHub. **Chaque envoi sur `main` met à jour le site en ligne** (alpisafe.vercel.app, derrière la protection d'accès) | Les commits locaux en ligne, la CI |
 | 1.3 | Projet Supabase créé par la personne le 14/12/2026, région Paris, offre Free. Reste : passer en Pro avant la première donnée d'utilisateur (coût à confirmer) et signer le DPA | Aucune donnée d'utilisateur sans base sauvegardée et contrat de traitement | Sprint 4 (suivi GPS) et sprint 5 (marketplace) |
 | 1.4 | Demander une clé DATAtourisme (formulaire « Utiliser les données ») | Formulaire envoyé par la personne le 14/12/2026, clé attendue ; à poser dans `.env.local` sous `DATATOURISME_API_KEY` | Hébergements en plus de refuges.info |
-| 1.5 | Fournir l'éditeur du site (nom ou structure, adresse, contact) | Obligatoire pour les mentions légales | Pages mentions, confidentialité et conditions |
 | 1.6 | Faire relire par un juriste : `confidentialite-brouillon.md`, `conditions-brouillon.md`, `moderation-policy.md`, `safety-policy.md`, `responsibility.md` | Brouillons jamais relus | Publication de ces pages |
 | 1.7 | Lire et accepter les conditions particulières du portail Météo-France (`/web/cpu`, derrière ta connexion) | Je ne peux pas les accepter à ta place | Ouverture publique du bulletin Météo-France |
 
@@ -53,3 +52,5 @@ Aucun achat ne se fait sans ton accord, montant compris.
 Réglé le 11/12/2026, à la question « Tu valides les couleurs des orientations et des pentes calculées (4.8, 4.9) ? », réponse « Oui, je valide » : orientations en bleus et verts d'eau (nord sombre, sud pâle) ; pentes calculées avec les classes et couleurs de l'IGN. Le 14/12, à la question « Tu gardes 25° pour les orientations et le zoom 12 pour les pentes calculées ? », réponse « Oui, garde-les » : seuils gardés.
 
 Réglé le 14/12/2026 (1.2) : clé Windy Webcams créée par la personne, posée dans `.env.local` et dans Vercel (Production). Vérifié en local et en ligne autour de 46,00, 9,60 : 13 webcams, images chargées, aucune erreur dans la console. La publicité éventuelle du lecteur timelapse n'a pas été vérifiée (le site n'affiche que des images).
+
+Réglé le 14/12/2026 (1.5) : éditeur particulier non professionnel, anonyme (choix de la personne). Page `/fr/mentions-legales` faite : contact par e-mail (adresse provisoire, à remplacer par une adresse dédiée) et hébergeur Vercel Inc. (adresse relevée le 14/12 par recherche web dans les textes de Vercel). Aucune adresse personnelle sur le site ni dans le dépôt. À faire relire (1.6) ; l'anonymat ne tiendra plus avec la marketplace à commission.
