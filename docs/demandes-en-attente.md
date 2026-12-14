@@ -21,7 +21,7 @@ Toutes dans `demandes-autorisation.md`. À relire, compléter entre crochets, en
 | 2.2 | FFRandonnée (**envoyée par la personne le 14/12/2026**, réponse attendue) | Reprise de « Préparer son sac à dos » ; usage de sa cotation | 2 |
 | 2.3 | camptocamp (**envoyée par la personne le 14/12/2026**, réponse attendue) | Usage de ses itinéraires, limites acceptables de l'API | 3 |
 | 2.4 | IGN (**envoyée par la personne le 14/12/2026**, réponse attendue) | Licence de la carte des pentes, date de mise à jour | 4 (neuf) |
-| 2.5 | FFME | Usage de ses échelles de cotation | 5 (neuf) |
+| 2.5 | FFME (**envoyée par la personne le 14/12/2026**, réponse attendue) | Usage de ses échelles de cotation | 5 (neuf) |
 | 2.6 | refuges.info | Usage de l'API, question du « non commercial » | 6 (neuf) |
 | 2.7 | avalanche.report (Euregio) | Licence des bulletins CAAML : rien n'est branché sans réponse | 7 (neuf) |
 | 2.8 | SLF | Usage de l’API par un relais, mention, avertissement ; lien de retour (`pro.slf.ch/reply/public/#/`) | 8 (neuf) |

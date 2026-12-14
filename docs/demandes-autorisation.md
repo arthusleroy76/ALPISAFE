@@ -116,7 +116,7 @@ Merci d'avance,
 
 ## 5. FFME : usage de ses échelles de cotation
 
-Brouillon préparé le 10/12/2026, **non envoyé**. À envoyer **avant l'ouverture publique**. Même question que le dernier paragraphe des lettres au CAS et à la FFRandonnée. Adresse générale à relever toi-même sur ffme.fr.
+Brouillon préparé le 10/12/2026, **envoyé par la personne le 14/12/2026**, réponse attendue. Même question que le dernier paragraphe des lettres au CAS et à la FFRandonnée. Adresse générale à relever toi-même sur ffme.fr.
 
 **À :** [contact de la FFME]
 **Objet :** AlpiSafe : usage des échelles de cotation de la FFME
