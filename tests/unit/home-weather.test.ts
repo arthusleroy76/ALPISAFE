@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { boltPath, CYCLE_S, flashAt, MIN_STRIKE_GAP_S, strikeAt, strikeTimes, weatherAt } from "@/domain/home/weather";
 
-const KEYS = ["clouds", "storm", "rain", "snow", "stars"] as const;
+const KEYS = ["clouds", "storm", "rain", "snow", "stars", "sun", "sea", "sunHeight", "sunAlong"] as const;
 const samples = (from: number, to: number, step: number) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
 
 describe("météo de l'accueil, au fil du temps", () => {
@@ -14,17 +14,52 @@ describe("météo de l'accueil, au fil du temps", () => {
     }
   });
 
-  it("passe par le ciel dégagé, l'orage et la neige, puis recommence", () => {
+  it("passe par le soleil, l'orage, la mer de nuages et la neige, puis recommence", () => {
     const cycle = samples(0, CYCLE_S, 0.5).map(weatherAt);
-    expect(cycle.some((w) => w.clouds < 0.02 && w.stars > 0.98)).toBe(true);
+    expect(cycle.some((w) => w.sun > 0.98 && w.clouds < 0.02 && w.sea < 0.02)).toBe(true);
     expect(cycle.some((w) => w.storm > 0.98 && w.rain > 0.98)).toBe(true);
+    expect(cycle.some((w) => w.sea > 0.98 && w.sun > 0.8 && w.rain < 0.02)).toBe(true);
     expect(cycle.some((w) => w.snow > 0.98 && w.rain < 0.02)).toBe(true);
-    for (const w of cycle) expect(Math.min(w.storm, w.snow)).toBeLessThan(0.5);
+    for (const w of cycle) {
+      expect(Math.min(w.storm, w.snow)).toBeLessThan(0.5);
+      expect(Math.min(w.storm, w.sun)).toBeLessThan(0.5);
+    }
     for (const key of KEYS) expect(weatherAt(37 + CYCLE_S)[key]).toBeCloseTo(weatherAt(37)[key], 6);
   });
 
-  it("montre l'orage dans la première minute, pour qu'une visite courte le voie", () => {
-    expect(samples(0, 60, 0.5).some((t) => weatherAt(t).storm > 0.9)).toBe(true);
+  it("dure 4 min : lever de soleil à l'arrivée, orage dans la première minute, puis la mer de nuages", () => {
+    expect(CYCLE_S).toBe(240);
+    expect(weatherAt(0).sun).toBeGreaterThan(0.85);
+    expect(weatherAt(0).sunHeight).toBeGreaterThan(0);
+    expect(weatherAt(0).sunHeight).toBeLessThan(0.5);
+    const first = (test: (w: ReturnType<typeof weatherAt>) => boolean) => samples(0, CYCLE_S, 0.5).find((t) => test(weatherAt(t))) ?? Infinity;
+    expect(first((w) => w.storm > 0.9)).toBeLessThan(60);
+    expect(first((w) => w.sea > 0.9)).toBeGreaterThan(first((w) => w.storm > 0.9));
+    expect(first((w) => w.sea > 0.9) - first((w) => w.sea > 0.1)).toBeGreaterThan(20);
+  });
+
+  it("fait suivre au soleil un arc : il monte, culmine, descend toujours dans le même sens, puis c'est la nuit", () => {
+    const day = samples(0, 140, 1).map(weatherAt);
+    const top = day.reduce((best, w, i) => (w.sunHeight > day[best].sunHeight ? i : best), 0);
+    expect(top).toBeGreaterThan(40);
+    expect(top).toBeLessThan(90);
+    for (let i = 1; i < day.length; i += 1) {
+      expect(day[i].sunAlong).toBeGreaterThan(day[i - 1].sunAlong);
+      expect(Math.sign(day[i].sunHeight - day[i - 1].sunHeight)).toBe(i <= top ? 1 : -1);
+    }
+    const night = samples(165, 200, 1).map(weatherAt);
+    for (const w of night) {
+      expect(w.sunHeight).toBeLessThan(0);
+      expect(w.sun).toBeLessThan(0.05);
+    }
+  });
+
+  it("passe lentement de la nuit au jour : plus de 25 s", () => {
+    // Le lever suivant, juste avant la fin du tour.
+    const times = samples(190, CYCLE_S + 30, 0.5);
+    const dawn = times.find((t) => weatherAt(t).sun > 0.05)!;
+    const day = times.find((t) => weatherAt(t).sun > 0.9)!;
+    expect(day - dawn).toBeGreaterThan(25);
   });
 
   it("des étoiles seulement sous un ciel sans nuages", () => {

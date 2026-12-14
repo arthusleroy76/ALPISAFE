@@ -67,11 +67,14 @@ async function expectDrawn(page: Page) {
   const [x, y] = await dot(page);
   const around = await pixels(page, { x: x * 1280 - 14, y: y * 800 - 14, width: 28, height: 28 });
   expect(around.some(([r, g, b]) => r > 200 && r > g + 30 && r > b + 30)).toBe(true);
-  // Une bande du relief, à droite du titre : des pentes éclairées et des courbes, pas un aplat noir.
+  // Une bande du relief, à droite du titre : des pentes éclairées et des courbes, ni aplat noir ni voile uni
+  // (en plein jour presque tout est éclairé : c'est l'écart entre ombres et sommets qui prouve le relief).
   const slopes = await pixels(page, { x: 760, y: 260, width: 480, height: 260 });
   const lit = slopes.filter(([r, g, b]) => r + g + b > 45).length / slopes.length;
   expect(lit).toBeGreaterThan(0.15);
-  expect(lit).toBeLessThan(0.98);
+  const tones = slopes.map(([r, g, b]) => r + g + b).sort((one, other) => one - other);
+  const tone = (share: number) => tones[Math.floor(share * (tones.length - 1))];
+  expect(tone(0.95) - tone(0.05)).toBeGreaterThan(100);
 }
 
 test("le relief et le point rouge sont réellement dessinés", async ({ page }) => {
