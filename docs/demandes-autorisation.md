@@ -97,7 +97,7 @@ Bien à vous,
 
 ## 4. IGN : licence de la carte des pentes
 
-Brouillon préparé le 10/12/2026, **non envoyé**. À envoyer **avant l'ouverture publique**. Contexte : aucune fiche ni licence propre à la couche « Carte des pentes » (`GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN`) ; l'usage repose sur la clause des CGU de cartes.gouv.fr (Licence Ouverte par défaut). Adresse : formulaire de contact de cartes.gouv.fr ou de geoservices.ign.fr, à choisir toi-même.
+Brouillon préparé le 10/12/2026, **envoyé par la personne le 14/12/2026**, réponse attendue. Contexte : aucune fiche ni licence propre à la couche « Carte des pentes » (`GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN`) ; l'usage repose sur la clause des CGU de cartes.gouv.fr (Licence Ouverte par défaut). Adresse : formulaire de contact de cartes.gouv.fr ou de geoservices.ign.fr, à choisir toi-même.
 
 **À :** [contact Géoplateforme / cartes.gouv.fr]
 **Objet :** Licence applicable à la couche WMTS « Carte des pentes » (GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN)
