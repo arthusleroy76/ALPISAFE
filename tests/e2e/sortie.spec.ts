@@ -515,3 +515,24 @@ test("choisir le plan principal : échanger les deux traces sans perdre ce qui e
   await expect(page.getByRole("list", { name: "Points de passage" })).toContainText("Lac fictif");
 });
 
+test("fiche près d'un glacier du Valais : « Ce qui a changé » reprend les contours GLAMOS", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "glacier-zinal-fictif.gpx");
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  const loaded = Promise.all([
+    page.waitForResponse((response) => response.url().includes("valais-1973.geojson")),
+    page.waitForResponse((response) => response.url().includes("valais-2023.geojson")),
+  ]);
+  await goToStep(page, "Fiche");
+  await loaded;
+  const sheet = await downloaded(page, "Télécharger la fiche");
+  expect(sheet.text).toContain("Ce qui a changé");
+  expect(sheet.text).toContain("Un contour ne dit rien du passage praticable aujourd’hui");
+});
+
+test("fiche hors du Valais : aucune donnée de glacier n'est branchée", async ({ page }) => {
+  await openOuting(page, "montee-fictive.gpx", "Fiche");
+  const sheet = await downloaded(page, "Télécharger la fiche");
+  expect(sheet.text).toContain("AlpiSafe ne lit que les contours des glaciers du Valais");
+});
+

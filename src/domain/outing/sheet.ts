@@ -1,5 +1,6 @@
 import { GRADES_LIGHT } from "@/design/tokens";
 import { fr } from "@/i18n/fr";
+import { describeGlacierChanges, type GlacierData } from "../climat/glacier-changes";
 import type { ParsedGpx, RouteOrigin } from "../gpx/types";
 import { isOld, sourceDay } from "../routes/routes";
 import { ROUTES_WARNING } from "../routes/warning";
@@ -39,6 +40,8 @@ export type SheetInput = {
   huts: KeptHut[];
   nights: string[];
   dayStarts: string[];
+  /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors du Valais : la fiche le dit, sans en inventer un. */
+  glaciers?: GlacierData | null;
 };
 
 const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 system-ui,sans-serif;color:#14181a;background:#fff}
@@ -146,6 +149,39 @@ export function buildSheet(input: SheetInput): string {
     list(gpx.warnings.map((warning) => fr.gpxWarnings[warning.code])),
   );
 
+  const thisYear = Number(input.madeOn.slice(0, 4));
+  const shown = describeRating(rating, thisYear);
+
+  const changes = describeGlacierChanges(gpx, input.glaciers ?? null);
+  const changed = section(
+    fr.sheet.glaciers.title,
+    changes.kind === "comparisons"
+      ? [list(changes.lines), p(fr.sheet.glaciers.source, "small"), p(fr.sheet.glaciers.caution, "note")].join("")
+      : p(changes.kind === "outside" ? fr.sheet.glaciers.outside : changes.kind === "unread" ? fr.sheet.glaciers.unread : fr.sheet.glaciers.noneNearby),
+  );
+
+  const toVerify: string[] = [];
+  if (!rating.grade.trim()) toVerify.push(fr.sheet.verify.noRating);
+  else if (!rating.source.trim()) toVerify.push(fr.sheet.verify.noSource);
+  if (shown.old) toVerify.push(shown.old);
+  if (shown.warning) toVerify.push(shown.warning);
+  if (gpx.warnings.some((warning) => warning.code === "no-elevation")) toVerify.push(fr.gpxWarnings["no-elevation"]);
+  if (gpx.warnings.some((warning) => warning.code === "partial-elevation")) toVerify.push(fr.gpxWarnings["partial-elevation"]);
+  if (gpx.origin) {
+    const day = (value: string) => sourceDay(value) ?? value;
+    toVerify.push(
+      !gpx.origin.modified
+        ? fr.sheet.verify.originNoDate
+        : isOld(gpx.origin.modified, thisYear)
+          ? fr.sheet.verify.originModifiedOld(day(gpx.origin.modified))
+          : fr.sheet.verify.originModified(day(gpx.origin.modified)),
+    );
+  }
+  if (parseDays(details.days) === null) toVerify.push(fr.sheet.verify.unreadableDays);
+  if (!details.date.trim()) toVerify.push(fr.sheet.verify.noDate);
+  if (!planB.checkpoint) toVerify.push(fr.sheet.verify.noTurnaround);
+  const verify = section(fr.sheet.verify.title, list(toVerify), p(fr.sheet.verify.footer, "small"));
+
   let schedule: string;
   if (result.status === "ok") {
     const { totalMinutes, pauseMinutes } = result.schedule;
@@ -181,7 +217,6 @@ export function buildSheet(input: SheetInput): string {
     planB.note.trim() ? p(planB.note.trim(), "note") : "",
   );
 
-  const thisYear = Number(input.madeOn.slice(0, 4));
   let compared = "";
   if (variant) {
     const main = { gpx, rating, checkpoints: input.checkpoints, turn: { checkpoint: planB.checkpoint, limit: planB.limit } };
@@ -207,7 +242,6 @@ export function buildSheet(input: SheetInput): string {
     );
   }
 
-  const shown = describeRating(rating, thisYear);
   // La case est dessinée et son état écrit : lisible imprimée, et sans le dessin.
   const done = countDone(input.checklist);
   const checklist = input.checklist.length
@@ -279,6 +313,8 @@ export function buildSheet(input: SheetInput): string {
     p(fr.sheet.unchecked, "warn"),
     outing,
     route,
+    changed,
+    verify,
     // Absente sans itinéraire en ligne : la fiche d'un GPX ordinaire ne change pas d'un octet.
     ...(gpx.origin ? [section(fr.routes.originTitle, provenance(gpx.origin, thisYear))] : []),
     section("Horaire estimé", schedule),

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture de test : données fictives. Deux points sur le Glacier de Zinal (Valais), pour tester « Ce qui a changé ». -->
+<gpx version="1.1" creator="tests" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>Fixture fictive près du glacier de Zinal</name></metadata><trk><trkseg><trkpt lat="46.0800" lon="7.6340"><ele>2800</ele></trkpt><trkpt lat="46.0790" lon="7.6345"><ele>2820</ele></trkpt></trkseg></trk></gpx>

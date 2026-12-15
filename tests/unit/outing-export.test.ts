@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import type { GlacierData } from "@/domain/climat/glacier-changes";
 import { parseGpx } from "@/domain/gpx/parse";
 import type { RouteOrigin } from "@/domain/gpx/types";
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
@@ -11,6 +12,7 @@ import { buildSheet, type SheetInput } from "@/domain/outing/sheet";
 import { EMPTY_PLAN_B } from "@/domain/outing/turnaround";
 import { ROUTES_WARNING } from "@/domain/routes/warning";
 import { buildProfile } from "@/domain/track/profile";
+import { fr } from "@/i18n/fr";
 
 const fixture = (name: string) => parseGpx(readFileSync(`tests/fixtures/${name}`, "utf8"));
 const climb = fixture("montee-fictive.gpx");
@@ -282,5 +284,83 @@ describe("fiche de préparation", () => {
     const back = parseGpx(buildGpx({ name: "Col d'Arsine", gpx, checkpoints: [] }));
     expect(back.name).toBe("Col d'Arsine");
     expect(back.waypoints[0].name).toBe("Refuge d'Arsine");
+  });
+});
+
+describe("« Ce qui a changé »", () => {
+  // La trace de montée fictive est hors du Valais ; ces points y entrent, autour de (46,0 ; 7,6).
+  const inValais = { ...climb, segments: [{ source: "track" as const, name: null, points: [
+    { lat: 46.0, lon: 7.6, ele: 1000, time: null },
+    { lat: 46.001, lon: 7.601, ele: 1050, time: null },
+  ] }] };
+  const base = { ...input, gpx: inValais, checkpoints: [], planB: EMPTY_PLAN_B };
+  const nearby = { type: "Polygon" as const, coordinates: [[[7.59, 45.999], [7.61, 45.999], [7.61, 46.002], [7.59, 46.002], [7.59, 45.999]]] };
+  const faraway = { type: "Polygon" as const, coordinates: [[[8.3, 46.5], [8.32, 46.5], [8.32, 46.52], [8.3, 46.52], [8.3, 46.5]]] };
+
+  it("hors du cadre du Valais, dit qu'aucune donnée n'est branchée", () => {
+    const text = read(buildSheet(input));
+    expect(text).toContain("Ce qui a changé");
+    expect(text).toContain("AlpiSafe ne lit que les contours des glaciers du Valais");
+  });
+  it("dans le Valais sans fichiers lus, dit que les contours n'ont pas pu être lus", () => {
+    const text = read(buildSheet({ ...base, glaciers: null }));
+    expect(text).toContain("Les contours n’ont pas pu être lus");
+  });
+  it("dans le Valais sans glacier à 2 km, le dit sans rien d'autre", () => {
+    const glaciers: GlacierData = { old: [{ id: "Z9", geometry: faraway }], new: [] };
+    const text = read(buildSheet({ ...base, glaciers }));
+    expect(text).toContain("Aucun glacier du Valais à 2 km ou moins");
+  });
+  it("donne la ligne d'un glacier apparié à 2 km ou moins, avec les phrases de source et de prudence", () => {
+    const glaciers: GlacierData = { old: [{ id: "Z9", geometry: nearby }], new: [{ id: "Z9", name: "Glacier Fictif", areaKm2: 0.5, geometry: nearby }] };
+    const text = read(buildSheet({ ...base, glaciers }));
+    expect(text).toMatch(/Glacier Fictif : 1973 \d,\d km², 2023 0,5 km²/);
+    expect(text).toContain("GLAMOS");
+    expect(text).toContain("Un contour ne dit rien du passage praticable aujourd’hui");
+    expect(text).not.toMatch(/\bsûr\b|sans danger|feu vert/i);
+  });
+});
+
+describe("« À vérifier »", () => {
+  it("dit que la cotation n'est pas précisée", () => {
+    expect(read(buildSheet(input))).toContain("Cotation non précisée");
+  });
+  it("dit que la cotation est saisie sans source", () => {
+    const rating = { activity: "ski" as const, scale: "cas-ski" as const, grade: "AD", source: "", year: "" };
+    expect(read(buildSheet({ ...input, rating }))).toContain("Cotation saisie sans indiquer sa source");
+  });
+  it("dit que la source de la cotation est ancienne", () => {
+    const rating = { activity: "ski" as const, scale: "cas-ski" as const, grade: "AD", source: "Topo fictif", year: "2019" };
+    expect(read(buildSheet({ ...input, rating }))).toContain("Information ancienne");
+  });
+  it("dit qu'un degré ne s'écrit pas comme ceux du référentiel", () => {
+    const rating = { activity: "ski" as const, scale: "cas-ski" as const, grade: "5.3", source: "Topo fictif", year: "2025" };
+    expect(read(buildSheet({ ...input, rating }))).toContain("ne s’écrit pas comme les degrés de ce référentiel");
+  });
+  it("dit que l'altitude manque ou est partielle", () => {
+    const entities = (text: string) => text.replace(/'/g, "&#39;");
+    expect(read(buildSheet({ ...input, gpx: { ...climb, warnings: [{ code: "no-elevation" as const }] } }))).toContain(entities(fr.gpxWarnings["no-elevation"]));
+    expect(read(buildSheet({ ...input, gpx: { ...climb, warnings: [{ code: "partial-elevation" as const }] } }))).toContain(entities(fr.gpxWarnings["partial-elevation"]));
+  });
+  it("dit la date de modification d'un itinéraire en ligne, ancienne ou non, ou son absence", () => {
+    const licence = { name: "CC BY-SA", url: "https://creativecommons.org/licenses/by-sa/3.0/", attributionUrl: "https://www.camptocamp.org/routes/history/1/fr" };
+    const origin: RouteOrigin = { source: "c2c", id: 1, name: "X", pageUrl: "https://www.camptocamp.org/routes/1", licence, modified: "2024-01-01", copied: "2026-01-01", grades: [], cut: false, gaps: false };
+    expect(read(buildSheet({ ...input, gpx: { ...climb, origin } }))).toMatch(/Itinéraire en ligne : fiche d’origine modifiée le.*1 janvier 2024(?!.*ancienne)/);
+    expect(read(buildSheet({ ...input, gpx: { ...climb, origin: { ...origin, modified: "2018-01-01" } } }))).toContain("ancienne");
+    expect(read(buildSheet({ ...input, gpx: { ...climb, origin: { ...origin, modified: null } } }))).toContain("Itinéraire en ligne : date de la dernière modification de la fiche d’origine inconnue.");
+  });
+  it("dit que le nombre de jours est illisible, la date de départ ou le point de demi-tour manquent", () => {
+    expect(read(buildSheet(input))).not.toContain("Nombre de jours illisible");
+    expect(read(buildSheet({ ...input, details: { ...input.details, days: "trois" } }))).toContain("Nombre de jours illisible");
+    expect(read(buildSheet({ ...input, details: { ...input.details, date: "" } }))).toContain("Date de départ non précisée");
+    expect(read(buildSheet({ ...input, planB: { ...input.planB, checkpoint: "" } }))).toContain("Aucun point de demi-tour choisi");
+  });
+  it("sans rien à vérifier, ne liste aucune ligne mais garde la phrase finale", () => {
+    const rating = { activity: "ski" as const, scale: "cas-ski" as const, grade: "AD", source: "Topo fictif", year: "2025" };
+    const filled = { ...input, rating, details: { ...input.details, days: "1" } };
+    const html = buildSheet(filled);
+    const section = html.match(/<section><h2>À vérifier<\/h2>([\s\S]*?)<\/section>/)?.[1] ?? "";
+    expect(section).not.toContain("<li>");
+    expect(read(html)).toContain("Cette fiche ne remplace ni un bulletin, ni une observation récente.");
   });
 });
