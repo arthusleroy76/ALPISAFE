@@ -20,5 +20,7 @@ La fiche imprimable porte déjà ces deux rubriques (`2026-12-15-fiche-ce-qui-a-
 - Les glaciers sont triés du plus proche au plus éloigné du tracé (avant : ordre des fichiers GLAMOS, le glacier traversé pouvait arriver en dernier). Vaut aussi pour la fiche imprimable.
 - Pendant la lecture des contours, l'écran dit « Lecture des contours des glaciers… » au lieu d'annoncer un échec.
 
+- À l'écran, seuls les 3 glaciers les plus proches sont listés ; les autres sont repliés sous « Voir les N autres glaciers » (jamais supprimés). La fiche imprimable garde toute la liste.
+
 ## Hors champ
 Autres massifs, rayon de 2 km (toujours à faire valider), tri ou priorité des manques.

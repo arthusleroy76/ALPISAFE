@@ -7,6 +7,9 @@ import { fr } from "@/i18n/fr";
 import { today } from "./useGlaciers";
 import type { Outing } from "./useOuting";
 
+/** À l'écran, les plus proches du tracé d'abord ; la fiche imprimable garde toute la liste. */
+const SHOWN_GLACIERS = 3;
+
 /** La relecture finale, à l'écran : les mêmes rubriques et le même texte que la fiche imprimable. */
 export function BriefingSection({ track, outing, glaciers, loading }: { track: LoadedTrack; outing: Outing; glaciers: GlacierData | null; loading: boolean }) {
   const { changes, toVerify } = buildBriefing({ gpx: track.gpx, rating: outing.rating, details: outing.details, planB: outing.planB, madeOn: today(), glaciers });
@@ -14,12 +17,18 @@ export function BriefingSection({ track, outing, glaciers, loading }: { track: L
   return (
     <section aria-labelledby="briefing-title" className="stack" data-testid="briefing">
       <h2 id="briefing-title">Briefing</h2>
-      <h3>{fr.sheet.glaciers.title}</h3>
+      <h3 id="briefing-changes">{fr.sheet.glaciers.title}</h3>
       {loading && changes.kind === "unread" ? (
         <p className="hint">{fr.sheet.glaciers.loading}</p>
       ) : changes.kind === "comparisons" ? (
         <>
-          <ul>{changes.lines.map((line) => <li key={line}>{line}</li>)}</ul>
+          <ul aria-labelledby="briefing-changes">{changes.lines.slice(0, SHOWN_GLACIERS).map((line) => <li key={line}>{line}</li>)}</ul>
+          {changes.lines.length > SHOWN_GLACIERS && (
+            <details className="more">
+              <summary>{fr.sheet.glaciers.more(changes.lines.length - SHOWN_GLACIERS)}</summary>
+              <ul aria-label={fr.sheet.glaciers.moreList}>{changes.lines.slice(SHOWN_GLACIERS).map((line) => <li key={line}>{line}</li>)}</ul>
+            </details>
+          )}
           <p className="hint">{fr.sheet.glaciers.source}</p>
           <p className="notice">{fr.sheet.glaciers.caution}</p>
         </>

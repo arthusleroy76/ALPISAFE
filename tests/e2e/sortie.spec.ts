@@ -528,8 +528,17 @@ test("fiche près d'un glacier du Valais : « Ce qui a changé » reprend les co
   const briefing = page.getByTestId("briefing");
   await expect(briefing).toContainText("Zinal");
   await expect(briefing).toContainText("À vérifier");
+  // À l'écran, les 3 plus proches d'abord ; les autres restent à un geste, jamais supprimés.
+  const changes = briefing.getByRole("list", { name: "Ce qui a changé" });
+  await expect(changes.getByRole("listitem")).toHaveCount(3);
+  await expect(changes.getByRole("listitem").first()).toContainText("Glacier de Zinal");
+  const more = briefing.getByText(/Voir les \d+ autres glaciers/);
+  await expect(more).toBeVisible();
+  await more.click();
+  await expect(briefing.getByRole("list", { name: "Autres glaciers" }).getByRole("listitem").first()).toBeVisible();
   const sheet = await downloaded(page, "Télécharger la fiche");
   expect(sheet.text).toContain("Ce qui a changé");
+  expect(sheet.text).not.toContain("Voir les");
   expect(sheet.text).toContain("Un contour ne dit rien du passage praticable aujourd’hui");
 });
 
