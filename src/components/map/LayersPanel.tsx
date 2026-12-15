@@ -60,6 +60,21 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailab
         </>
       )}
       <fieldset className="checks">
+        <legend>Contours des glaciers (Valais)</legend>
+        <label>
+          <input type="checkbox" checked={layers.glacierOutlines1973} onChange={(event) => onToggle("glacierOutlines1973", event.target.checked)} />
+          <span>Contours des glaciers en 1973 (Valais)</span>
+        </label>
+        <label>
+          <input type="checkbox" checked={layers.glacierOutlines2023} onChange={(event) => onToggle("glacierOutlines2023", event.target.checked)} />
+          <span>Contours des glaciers en 2023 (Valais)</span>
+        </label>
+      </fieldset>
+      <p className="hint">
+        Source : GLAMOS, inventaires suisses des glaciers 1973 et 2023, CC BY 4.0. Contours simplifiés à 25 m ; 1973 : photographies aériennes, 2023 : prises de vue de 2021 à 2024.
+        Un contour ne dit rien du passage praticable aujourd’hui ; vérifie une observation récente.
+      </p>
+      <fieldset className="checks">
         <legend>{fr.weatherLayers.legend}</legend>
         <label>
           <input type="radio" name="weather-layer" checked={weatherLayer === "none"} onChange={() => onWeatherLayer("none")} />

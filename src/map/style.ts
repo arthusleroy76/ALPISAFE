@@ -111,6 +111,11 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   // Couche météo animée (DWD ou RainViewer) : rien n'est demandé avant son choix dans le panneau des couches.
   const weather = input.weatherLayer;
   if (weather) sources.weather = { type: "raster", tiles: [weather.tiles], tileSize: weather.tileSize, ...(weather.maxzoom ? { maxzoom: weather.maxzoom } : {}), attribution: weather.attribution };
+  // Contours des glaciers du Valais (GLAMOS) : fichiers préparés à l'avance, rien n'est chargé tant que la case n'est pas cochée.
+  const glacierOutlines1973 = on.glacierOutlines1973;
+  if (glacierOutlines1973) sources["glacier-outlines-1973"] = { type: "geojson", data: "/data/climat/valais-1973.geojson" };
+  const glacierOutlines2023 = on.glacierOutlines2023;
+  if (glacierOutlines2023) sources["glacier-outlines-2023"] = { type: "geojson", data: "/data/climat/valais-2023.geojson" };
 
   const list: LayerSpecification[] = [
     { id: "background", type: "background", paint: { "background-color": c.land } },
@@ -144,6 +149,15 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   // Météo animée : au-dessus des surfaces et du relief, sous les chemins, les noms et les traces. Sans fondu : chaque
   // image remplace la précédente d'un coup, pour rester lisible pendant la lecture.
   if (weather) list.push({ id: "weather", type: "raster", source: "weather", paint: { "raster-fade-duration": 0 } });
+  // Contours des glaciers du Valais : 2023 par-dessus 1973, couleurs distinctes de celles des pentes (1973 vert tireté, 2023 cyan), un léger remplissage pour rester lisibles sur les deux fonds.
+  if (glacierOutlines1973) list.push(
+    { id: "glacier-outlines-1973-fill", type: "fill", source: "glacier-outlines-1973", paint: { "fill-color": "#40c057", "fill-opacity": 0.12 } },
+    { id: "glacier-outlines-1973-line", type: "line", source: "glacier-outlines-1973", paint: { "line-color": "#40c057", "line-width": 1.4, "line-dasharray": [3, 2] } },
+  );
+  if (glacierOutlines2023) list.push(
+    { id: "glacier-outlines-2023-fill", type: "fill", source: "glacier-outlines-2023", paint: { "fill-color": "#22b8cf", "fill-opacity": 0.12 } },
+    { id: "glacier-outlines-2023-line", type: "line", source: "glacier-outlines-2023", paint: { "line-color": "#22b8cf", "line-width": 1.4 } },
+  );
   // Pistes d'un seul ton, en tirets : leur difficulté n'est pas reprise (ses couleurs se liraient comme un état des conditions).
   list.push({ id: "ski-pistes", type: "line", source: "ski-pistes", layout: { "line-cap": "round" }, paint: { "line-color": palette.ink, "line-width": width([[11, 1], [15, 2.2]]), "line-opacity": 0.6, "line-dasharray": [2, 1.5] } });
 
