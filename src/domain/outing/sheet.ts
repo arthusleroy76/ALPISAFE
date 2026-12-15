@@ -1,11 +1,12 @@
 import { GRADES_LIGHT } from "@/design/tokens";
 import { fr } from "@/i18n/fr";
-import { describeGlacierChanges, type GlacierData } from "../climat/glacier-changes";
+import type { GlacierData } from "../climat/glacier-changes";
 import type { ParsedGpx, RouteOrigin } from "../gpx/types";
 import { isOld, sourceDay } from "../routes/routes";
 import { ROUTES_WARNING } from "../routes/warning";
 import { formatDistance, formatElevation } from "../track/format";
 import { computeStats } from "../track/stats";
+import { buildBriefing } from "./briefing";
 import { scheduleCautions } from "./cautions";
 import { countDone, type Item } from "./checklist";
 import { roadbook, type Checkpoint } from "./checkpoints";
@@ -152,7 +153,7 @@ export function buildSheet(input: SheetInput): string {
   const thisYear = Number(input.madeOn.slice(0, 4));
   const shown = describeRating(rating, thisYear);
 
-  const changes = describeGlacierChanges(gpx, input.glaciers ?? null);
+  const { changes, toVerify } = buildBriefing({ gpx, rating, details, planB, madeOn: input.madeOn, glaciers: input.glaciers ?? null });
   const changed = section(
     fr.sheet.glaciers.title,
     changes.kind === "comparisons"
@@ -160,26 +161,6 @@ export function buildSheet(input: SheetInput): string {
       : p(changes.kind === "outside" ? fr.sheet.glaciers.outside : changes.kind === "unread" ? fr.sheet.glaciers.unread : fr.sheet.glaciers.noneNearby),
   );
 
-  const toVerify: string[] = [];
-  if (!rating.grade.trim()) toVerify.push(fr.sheet.verify.noRating);
-  else if (!rating.source.trim()) toVerify.push(fr.sheet.verify.noSource);
-  if (shown.old) toVerify.push(shown.old);
-  if (shown.warning) toVerify.push(shown.warning);
-  if (gpx.warnings.some((warning) => warning.code === "no-elevation")) toVerify.push(fr.gpxWarnings["no-elevation"]);
-  if (gpx.warnings.some((warning) => warning.code === "partial-elevation")) toVerify.push(fr.gpxWarnings["partial-elevation"]);
-  if (gpx.origin) {
-    const day = (value: string) => sourceDay(value) ?? value;
-    toVerify.push(
-      !gpx.origin.modified
-        ? fr.sheet.verify.originNoDate
-        : isOld(gpx.origin.modified, thisYear)
-          ? fr.sheet.verify.originModifiedOld(day(gpx.origin.modified))
-          : fr.sheet.verify.originModified(day(gpx.origin.modified)),
-    );
-  }
-  if (parseDays(details.days) === null) toVerify.push(fr.sheet.verify.unreadableDays);
-  if (!details.date.trim()) toVerify.push(fr.sheet.verify.noDate);
-  if (!planB.checkpoint) toVerify.push(fr.sheet.verify.noTurnaround);
   const verify = section(fr.sheet.verify.title, list(toVerify), p(fr.sheet.verify.footer, "small"));
 
   let schedule: string;

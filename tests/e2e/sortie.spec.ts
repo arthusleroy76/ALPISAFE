@@ -525,6 +525,9 @@ test("fiche près d'un glacier du Valais : « Ce qui a changé » reprend les co
   ]);
   await goToStep(page, "Fiche");
   await loaded;
+  const briefing = page.getByTestId("briefing");
+  await expect(briefing).toContainText("Zinal");
+  await expect(briefing).toContainText("À vérifier");
   const sheet = await downloaded(page, "Télécharger la fiche");
   expect(sheet.text).toContain("Ce qui a changé");
   expect(sheet.text).toContain("Un contour ne dit rien du passage praticable aujourd’hui");
@@ -532,6 +535,9 @@ test("fiche près d'un glacier du Valais : « Ce qui a changé » reprend les co
 
 test("fiche hors du Valais : aucune donnée de glacier n'est branchée", async ({ page }) => {
   await openOuting(page, "montee-fictive.gpx", "Fiche");
+  const briefing = page.getByTestId("briefing");
+  await expect(briefing).toContainText("AlpiSafe ne lit que les contours des glaciers du Valais");
+  await expect(briefing).toContainText("À vérifier");
   const sheet = await downloaded(page, "Télécharger la fiche");
   expect(sheet.text).toContain("AlpiSafe ne lit que les contours des glaciers du Valais");
 });

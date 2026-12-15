@@ -130,4 +130,19 @@ describe("description pour la fiche", () => {
     expect(result.kind).toBe("comparisons");
     expect(result.kind === "comparisons" && result.lines).toEqual(["Glacier fictif : 1973 1,0 km², 2023 0,8 km² (−20 %)"]);
   });
+  it("met en premier le glacier le plus proche de la trace, quel que soit l'ordre des fichiers", () => {
+    const nearby = valaisSquare(46.012, 7.6);
+    const ordered: GlacierData = {
+      old: [
+        { id: "VOISIN", geometry: nearby },
+        { id: "A1", geometry: zoneA },
+      ],
+      new: [
+        { id: "VOISIN", name: "Glacier voisin", areaKm2: 0.9, geometry: nearby },
+        { id: "A1", name: "Glacier fictif", areaKm2: 0.8, geometry: zoneA },
+      ],
+    };
+    const result = describeGlacierChanges(track([[46.001, 7.601]]), ordered);
+    expect(result.kind === "comparisons" && result.lines.map((line) => line.split(" :")[0])).toEqual(["Glacier fictif", "Glacier voisin"]);
+  });
 });

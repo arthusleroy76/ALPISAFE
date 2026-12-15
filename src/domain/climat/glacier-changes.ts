@@ -247,12 +247,13 @@ export type GlacierChanges =
 export function describeGlacierChanges(gpx: ParsedGpx, glaciers: GlacierData | null): GlacierChanges {
   if (!trackTouchesValais(gpx)) return { kind: "outside" };
   if (!glaciers) return { kind: "unread" };
+  const distance = (geometry: GlacierGeometry | undefined) => (geometry ? trackDistanceToGeometryM(gpx, geometry) : Infinity);
+  // Le glacier que la trace touche d'abord, puis les plus éloignés : l'ordre des fichiers ne dit rien.
   const lines = matchGlaciers(glaciers)
-    .filter((match) => {
-      const near = (geometry: GlacierGeometry | undefined) => !!geometry && trackDistanceToGeometryM(gpx, geometry) <= NEAR_GLACIER_M;
-      return near(match.old?.geometry) || near(match.new?.geometry);
-    })
-    .map(describeGlacierLine)
+    .map((match) => ({ match, distanceM: Math.min(distance(match.old?.geometry), distance(match.new?.geometry)) }))
+    .filter(({ distanceM }) => distanceM <= NEAR_GLACIER_M)
+    .sort((a, b) => a.distanceM - b.distanceM)
+    .map(({ match }) => describeGlacierLine(match))
     .filter((line): line is string => line !== null);
   return lines.length ? { kind: "comparisons", lines } : { kind: "no-glacier-nearby" };
 }

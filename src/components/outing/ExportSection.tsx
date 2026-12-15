@@ -1,46 +1,20 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { LoadedTrack } from "@/components/map/GpxPanel";
-import { parseGlacierData, trackTouchesValais, type GlacierData } from "@/domain/climat/glacier-changes";
+import type { GlacierData } from "@/domain/climat/glacier-changes";
 import { buildGpx, fileSlug } from "@/domain/outing/export-gpx";
 import { buildSheet } from "@/domain/outing/sheet";
 import { fr } from "@/i18n/fr";
 import { canShareFile, downloadFile } from "@/lib/files";
+import { today } from "./useGlaciers";
 import type { Outing } from "./useOuting";
 
-/** Date du jour sur l'appareil. */
-const today = () => {
-  const now = new Date();
-  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-};
-
-export function ExportSection({ track, outing }: { track: LoadedTrack; outing: Outing }) {
+export function ExportSection({ track, outing, glaciers }: { track: LoadedTrack; outing: Outing; glaciers: GlacierData | null }) {
   const [includeNames, setIncludeNames] = useState(false);
   const [shareFailed, setShareFailed] = useState(false);
-  const [glaciers, setGlaciers] = useState<GlacierData | null>(null);
   const title = outing.title.trim() || track.gpx.name;
   const slug = fileSlug(title);
-
-  // Lus une seule fois, et seulement si la trace entre dans le rectangle du Valais : rien n'est demandé sinon.
-  useEffect(() => {
-    if (!trackTouchesValais(track.gpx)) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const [oldGlaciers, newGlaciers] = await Promise.all([
-          fetch("/data/climat/valais-1973.geojson").then((response) => response.json()),
-          fetch("/data/climat/valais-2023.geojson").then((response) => response.json()),
-        ]);
-        if (!cancelled) setGlaciers(parseGlacierData(oldGlaciers, newGlaciers));
-      } catch {
-        // Les contours restent absents : la fiche le dit elle-même, sans rien inventer.
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [track.gpx]);
 
   const gpxFile = () => new File([buildGpx({ name: title, gpx: track.gpx, checkpoints: outing.checkpoints })], `alpisafe-${slug}.gpx`, { type: "application/gpx+xml" });
   const sheetFile = () => {

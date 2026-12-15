@@ -188,6 +188,7 @@ export const fr = {
       outside: "AlpiSafe ne lit que les contours des glaciers du Valais. Pour ce tracé, aucune donnée de changement n’est branchée. Cela ne veut pas dire que rien n’a changé.",
       noneNearby: "Aucun glacier du Valais à 2 km ou moins de ce tracé dans les inventaires de 1973 et 2023. Cela ne dit rien d’autres changements (éboulements, eau, accès).",
       unread: "Les contours n’ont pas pu être lus : ce point reste à vérifier.",
+      loading: "Lecture des contours des glaciers…",
       source: "Source : GLAMOS, inventaires suisses des glaciers de 1973 et 2023, CC BY 4.0. Contours simplifiés à 25 m, surfaces approximatives.",
       caution: "Un contour ne dit rien du passage praticable aujourd’hui : cherche une observation récente (guide, gardien, rapport de course) avant de partir.",
     },

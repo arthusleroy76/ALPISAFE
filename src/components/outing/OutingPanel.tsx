@@ -9,6 +9,7 @@ import { nextStep, previousStep, STEP_PARAM, stepGaps, STEPS, type StepId } from
 import { SAVED_VERSION, type SavedOuting } from "@/domain/outing/saved";
 import { estimate } from "@/domain/outing/schedule";
 import { fr } from "@/i18n/fr";
+import { BriefingSection } from "./BriefingSection";
 import { ChecklistSection } from "./ChecklistSection";
 import { CheckpointsSection } from "./CheckpointsSection";
 import { DetailsSection } from "./DetailsSection";
@@ -21,6 +22,7 @@ import { SaveSection } from "./SaveSection";
 import { ScheduleSection } from "./ScheduleSection";
 import { StepBar } from "./StepBar";
 import { TurnaroundSection } from "./TurnaroundSection";
+import { useGlaciers } from "./useGlaciers";
 import type { Outing } from "./useOuting";
 import { removeHut } from "@/domain/outing/huts";
 import { setStart, toggleNight } from "@/domain/outing/stages";
@@ -68,6 +70,8 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
   conditions?: ReactNode;
 }) {
   const { step } = outing;
+  // Seulement à l'étape Fiche : ailleurs, rien n'est demandé.
+  const { glaciers, loading: glaciersLoading } = useGlaciers(step === "fiche" && track ? track.gpx : null);
   const goTo = (next: StepId) => outing.update({ step: next });
   // L'étape s'écrit dans l'adresse, avec l'onglet : on la retrouve après un rechargement.
   useEffect(() => {
@@ -173,7 +177,8 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
       )}
       {step === "fiche" && (
         <>
-          <ExportSection track={track} outing={outing} />
+          <BriefingSection track={track} outing={outing} glaciers={glaciers} loading={glaciersLoading} />
+          <ExportSection track={track} outing={outing} glaciers={glaciers} />
           <SaveSection title={outing.title} savedId={outing.savedId} onTitle={(title) => outing.update({ title })} build={() => toSave(track, outing)} onSaved={(savedId) => outing.update({ savedId })} />
           {saved}
         </>
