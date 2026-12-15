@@ -15,7 +15,13 @@ async function folded(section: Locator, text: string) {
 
 test("onglet Trace : l'essentiel en quelques lignes, les explications repliées", async ({ page }) => {
   await openMap(page);
-  expect(await words(page)).toBeLessThanOrEqual(70);
+  // Le suivi GPS ajoute un bouton essentiel (« Enregistrer ma trace ») : ses limites restent repliées.
+  expect(await words(page)).toBeLessThanOrEqual(80);
+  const gps = region(page, "Suivi GPS");
+  const limits = gps.getByText("ton navigateur peut arrêter la mesure sans te prévenir", { exact: false });
+  await expect(limits).toBeHidden();
+  await gps.getByText("Limites du suivi", { exact: true }).click();
+  await expect(limits).toBeVisible();
   const routes = region(page, "Itinéraires en ligne");
   await expect(routes.getByText("Écrits par des contributeurs, non vérifiés par AlpiSafe.")).toBeVisible();
   await folded(routes, "un rectangle autour du centre part chez camptocamp et OpenStreetMap");

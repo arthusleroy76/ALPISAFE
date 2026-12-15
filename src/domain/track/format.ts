@@ -9,3 +9,11 @@ export function formatDistance(meters: number): string {
 export function formatElevation(meters: number | null): string {
   return meters === null ? "—" : `${whole.format(meters)}${UNIT_SPACE}m`;
 }
+
+/** Durée écoulée, à la minute près : pas arrondie à un pas de 5 minutes, ce n'est pas une estimation. */
+export function formatElapsed(ms: number): string {
+  const totalMinutes = Math.floor(ms / 60_000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours === 0 ? `${minutes} min` : `${hours} h ${String(minutes).padStart(2, "0")}`;
+}

@@ -10,8 +10,8 @@ const securityHeaders = [
   // Les fournisseurs de cartes ne reçoivent que l'origine du site, jamais l'adresse complète d'une page.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "DENY" },
-  // La géolocalisation sera ouverte avec le partage de position, sur action explicite.
-  { key: "Permissions-Policy", value: "geolocation=(), camera=(), microphone=()" },
+  // Géolocalisation ouverte pour ce site seulement, et seulement après le bouton « Enregistrer ma trace ».
+  { key: "Permissions-Policy", value: "geolocation=(self), camera=(), microphone=()" },
   { key: "Content-Security-Policy", value: csp },
 ];
 

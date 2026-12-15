@@ -7,7 +7,7 @@ import { ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/domain/terrain/slope";
 import type { TrackSegment, Waypoint } from "@/domain/gpx/types";
 import type { Providers } from "@/providers";
-import { draftData, emptyCollection, trackLines, trackMarks } from "./gpx-data";
+import { cursorData, draftData, emptyCollection, trackLines, trackMarks } from "./gpx-data";
 import { DEFAULT_LAYERS, type LayerGroupId, type LayerVisibility } from "./layers";
 
 export { DEFAULT_LAYERS };
@@ -38,6 +38,8 @@ export type StyleInput = {
   pistes?: Array<Array<[number, number]>>;
   /** Couche météo animée choisie, ou `null` sans couche choisie. `id` ne sert qu'à repérer un changement de couche. */
   weatherLayer?: { id: string; tiles: string; tileSize: number; maxzoom?: number; attribution: string } | null;
+  /** Trace du suivi GPS en cours (onglet Trace) : ses segments, coupures comprises, et la dernière position acceptée. */
+  live?: { segments: TrackSegment[]; position: { lon: number; lat: number } | null };
 };
 
 const REGULAR = ["Noto Sans Regular"];
@@ -77,6 +79,8 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     "route-preview": { type: "geojson", data: trackLines(input.preview) },
     "gpx-cursor": { type: "geojson", data: emptyCollection() },
     "gpx-draft": { type: "geojson", data: draftData(input.draft ?? []) },
+    "live-track": { type: "geojson", data: trackLines(input.live?.segments ?? []) },
+    "live-position": { type: "geojson", data: cursorData(input.live?.position ?? null) },
     "ski-pistes": {
       type: "geojson",
       data: { type: "FeatureCollection", features: (input.pistes ?? []).map((coordinates) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } })) },
@@ -220,6 +224,11 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     { id: "gpx-draft-number", type: "symbol", source: "gpx-draft", filter: ["==", ["geometry-type"], "Point"], layout: { "text-field": ["get", "label"], "text-font": BOLD, "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": palette.ink } },
     { id: "gpx-cursor-halo", type: "circle", source: "gpx-cursor", paint: { "circle-radius": 13, "circle-color": palette.traceCasing, "circle-opacity": 0.9, "circle-stroke-color": palette.ink, "circle-stroke-width": 3 } },
     { id: "gpx-cursor-dot", type: "circle", source: "gpx-cursor", paint: { "circle-radius": 5, "circle-color": palette.trace } },
+    // Suivi GPS en cours : trace parcourue en trait plein, coupures non reliées, et la position acceptée la plus récente.
+    { id: "live-track-casing", type: "line", source: "live-track", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 6.5], [14, 9.5], [17, 13]]) } },
+    { id: "live-track-line", type: "line", source: "live-track", layout: round, paint: { "line-color": palette.trace, "line-width": width([[8, 3.5], [14, 5.5], [17, 8]]) } },
+    { id: "live-position-halo", type: "circle", source: "live-position", paint: { "circle-radius": 13, "circle-color": palette.trace, "circle-opacity": 0.35, "circle-stroke-color": palette.trace, "circle-stroke-width": 2 } },
+    { id: "live-position-dot", type: "circle", source: "live-position", paint: { "circle-radius": 6, "circle-color": palette.trace, "circle-stroke-color": palette.traceCasing, "circle-stroke-width": 2 } },
   );
 
   const style: StyleSpecification = {

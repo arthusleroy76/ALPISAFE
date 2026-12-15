@@ -1,4 +1,4 @@
-# Confidentialité : brouillon du 5/12/2026
+# Confidentialité : brouillon du 5/12/2026, mis à jour le 15/12/2026 (suivi GPS solo)
 
 **Statut : brouillon d'ingénierie, à faire relire par un juriste avant l'ouverture publique. Ce n'est pas la politique publiée.** Il décrit ce que fait le site **aujourd'hui**, tel que vérifié dans le code ; la mise à jour s'impose à chaque nouvelle fonction.
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | Trace GPX importée | ton navigateur, en mémoire ; sur ton appareil seulement si tu enregistres la sortie | **personne** (aucun serveur d'AlpiSafe) | lire profil, horaire, fiche |
 | Sorties, modèles de checklist, matériel, préférences d'affichage | stockage de ton navigateur (`localStorage`, IndexedDB), seulement sur ton geste | personne | te les rendre à la prochaine visite |
+| Trace GPS enregistrée (onglet Trace, bouton « Enregistrer ma trace ») | ta position, demandée au navigateur seulement après ce bouton ; les points gardés dans IndexedDB sur ton appareil, tant que tu ne la supprimes pas | **personne** (aucun serveur d'AlpiSafe, aucun partage) | mesurer ta trace, la reprendre après un rechargement, l'exporter ou l'ouvrir comme une trace importée |
 | Images de carte (fond, relief, pentes) | — | fournisseurs de tuiles (OpenFreeMap, Mapterhorn, IGN Géoplateforme) : zone affichée, adresse IP et informations techniques habituelles | afficher la carte |
 | Recherche de lieux | — | IGN ou Photon (komoot), seulement au lancement de la recherche : texte tapé | trouver un lieu |
 | Prévision météo | — | Open-Meteo (Suisse), à la demande : coordonnées arrondies à ~10 m ; leurs journaux peuvent les garder (90 jours selon leurs conditions lues le 30/11/2026) | prévision d'un point |

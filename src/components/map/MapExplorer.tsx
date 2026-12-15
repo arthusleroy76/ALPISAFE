@@ -44,6 +44,8 @@ import { SkiSection } from "./SkiSection";
 import { useSki } from "./useSki";
 import { GpxPanel, type LoadedTrack } from "./GpxPanel";
 import { LayersPanel } from "./LayersPanel";
+import { LiveTrackPanel } from "./LiveTrackPanel";
+import { useLiveTrack } from "./useLiveTrack";
 import { MassifUrl } from "./MassifUrl";
 import { PanelUrl } from "./PanelUrl";
 import { PlacesPanel } from "./PlacesPanel";
@@ -139,6 +141,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [cursor, setCursor] = useState<number | null>(null);
   const [tab, setTab] = useState<PanelTab>("trace");
   const outing = useOuting();
+  const live = useLiveTrack();
   const places = usePlaceSearch();
   const refuges = useRefuges();
   const routes = useRoutes();
@@ -239,8 +242,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   useEffect(() => setWeatherImageFailed(false), [weatherTileUrl]);
 
   const styleInput = useMemo(
-    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, preview: previewSegments, draft: draftPoints, pistes: ski.pistes, weatherLayer }),
-    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments, previewSegments, draftPoints, ski.pistes, weatherLayer],
+    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, preview: previewSegments, draft: draftPoints, pistes: ski.pistes, weatherLayer, live: { segments: live.segments, position: live.position } }),
+    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments, previewSegments, draftPoints, ski.pistes, weatherLayer, live.segments, live.position],
   );
 
   const applyView = (change: ViewChange) => {
@@ -576,6 +579,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
               points={draft} replaces={!!track} error={gpxError} onChange={setDraft} onFinish={finishDrawing} onCancel={() => setDraft(null)}
               onAddCenter={() => setDraft((now) => now && addDraftPoint(now, { lat: mapView.lat, lon: mapView.lng }))}
             />
+          )}
+          {tab === "trace" && !draft && (
+            <LiveTrackPanel live={live} hasOpenTrack={!!track} onOpenAsTrack={(text, fileName) => void readTrack(() => Promise.resolve(text), fileName)} />
           )}
           {tab === "trace" && !draft && (
             <GpxPanel

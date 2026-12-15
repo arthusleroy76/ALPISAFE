@@ -65,7 +65,9 @@ test("redirection de la racine, page introuvable, robots, sitemap et en-têtes",
   const headers = (await request.get("/fr/carte")).headers();
   expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
   expect(headers["x-content-type-options"]).toBe("nosniff");
-  expect(headers["permissions-policy"]).toContain("geolocation=()");
+  // Ouverte à ce site seulement, depuis le suivi GPS local (onglet Trace) : jamais à un cadre étranger.
+  expect(headers["permissions-policy"]).toContain("geolocation=(self)");
+  expect(headers["permissions-policy"]).toContain("camera=()");
 });
 
 test("tous les liens internes répondent", async ({ page, request }) => {
