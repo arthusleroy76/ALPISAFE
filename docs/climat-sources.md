@@ -18,6 +18,12 @@
 - **Photos d'archives** : aucun fonds avec droits clairs n'a été examiné.
 - **Enneigement, décalage des saisons** : non étudié.
 
+### RGI 7.0, lu le 16/12/2026
+- Page du jeu (NSIDC-0770, version 7, https://nsidc.org/data/nsidc-0770/versions/7) : aucune licence nommée, seulement l'obligation de citer : « RGI Consortium (2023). Randolph Glacier Inventory - A Dataset of Global Glacier Outlines. NSIDC-0770, Version 7. doi:10.5067/F6JMOVY5NAVZ ».
+- rgidata.org affiche « © RGI Consortium – CC BY 4.0 » en pied de page, et le dépôt du guide utilisateur est sous CC BY 4.0 : cela couvre le site et le guide, pas explicitement les contours.
+- Téléchargement : le dossier NSIDC renvoie vers une connexion NASA Earthdata, donc un compte est requis. Contours datés « vers 2000 » à l'échelle du monde ; l'année des contours des Alpes françaises et italiennes n'est pas donnée sur les pages lues.
+- Conclusion : usage commercial et redistribution d'une version simplifiée non confirmés. Rien n'est branché (demande 4.11 de `demandes-en-attente.md`).
+
 ## Proposition de massif pilote
 
 Un massif suisse, parce que c'est le seul cas où l'on trouve ensemble plusieurs dates de contours sous CC BY 4.0 (GLAMOS), des éboulements documentés (PERMOS) et des refuges déjà branchés (refuges.info, Valais compris). Le Valais (Mont-Rose, Saas, Zermatt) ou l'Oberland bernois conviennent ; le choix reste à faire.

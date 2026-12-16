@@ -48,6 +48,7 @@ Aucun achat ne se fait sans ton accord, montant compris.
 | 4.6 | Accueil : trace sur le relief, intensité des animations, aspect du relief, éclat du fil |
 | 4.7 | Pages massifs (`/fr/massifs`, faites le 10/12) : elles restent hors index et hors sitemap tant qu'elles sont minces. Les ouvrir à l'indexation, et avec quel contenu en plus ? (textes sourcés, changements datés, pas de description inventée) |
 | 4.10 | Confirmer auprès de GLAMOS la licence des variations de longueur (CC BY 4.0 sur la page DOI, non commercial dans le CSV) |
+| 4.11 | Glaciers français et italiens (RGI 7.0, région 11) : la page NSIDC ne nomme aucune licence pour les données, elle demande seulement de citer le jeu ; le « CC BY 4.0 » de rgidata.org couvre le site et le guide, pas explicitement les contours. Le téléchargement demande un compte NASA Earthdata (à créer par toi). Écrire au RGI Consortium ou à NSIDC User Services pour confirmer usage commercial et redistribution simplifiée ? Rien n'est branché d'ici là. |
 
 Réglé le 11/12/2026, à la question « Tu valides les couleurs des orientations et des pentes calculées (4.8, 4.9) ? », réponse « Oui, je valide » : orientations en bleus et verts d'eau (nord sombre, sud pâle) ; pentes calculées avec les classes et couleurs de l'IGN. Le 14/12, à la question « Tu gardes 25° pour les orientations et le zoom 12 pour les pentes calculées ? », réponse « Oui, garde-les » : seuils gardés.
 
