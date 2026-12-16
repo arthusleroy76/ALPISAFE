@@ -288,28 +288,28 @@ describe("fiche de préparation", () => {
 });
 
 describe("« Ce qui a changé »", () => {
-  // La trace de montée fictive est hors du Valais ; ces points y entrent, autour de (46,0 ; 7,6).
-  const inValais = { ...climb, segments: [{ source: "track" as const, name: null, points: [
+  // La trace de montée fictive est hors de la zone suisse des glaciers ; ces points y entrent, autour de (46,0 ; 7,6).
+  const inSwissGlacierArea = { ...climb, segments: [{ source: "track" as const, name: null, points: [
     { lat: 46.0, lon: 7.6, ele: 1000, time: null },
     { lat: 46.001, lon: 7.601, ele: 1050, time: null },
   ] }] };
-  const base = { ...input, gpx: inValais, checkpoints: [], planB: EMPTY_PLAN_B };
+  const base = { ...input, gpx: inSwissGlacierArea, checkpoints: [], planB: EMPTY_PLAN_B };
   const nearby = { type: "Polygon" as const, coordinates: [[[7.59, 45.999], [7.61, 45.999], [7.61, 46.002], [7.59, 46.002], [7.59, 45.999]]] };
   const faraway = { type: "Polygon" as const, coordinates: [[[8.3, 46.5], [8.32, 46.5], [8.32, 46.52], [8.3, 46.52], [8.3, 46.5]]] };
 
-  it("hors du cadre du Valais, dit qu'aucune donnée n'est branchée", () => {
+  it("hors du cadre suisse des glaciers, dit qu'aucune donnée n'est branchée", () => {
     const text = read(buildSheet(input));
     expect(text).toContain("Ce qui a changé");
-    expect(text).toContain("AlpiSafe ne lit que les contours des glaciers du Valais");
+    expect(text).toContain("AlpiSafe ne lit que les contours des glaciers suisses");
   });
-  it("dans le Valais sans fichiers lus, dit que les contours n'ont pas pu être lus", () => {
+  it("dans le cadre suisse des glaciers sans fichiers lus, dit que les contours n'ont pas pu être lus", () => {
     const text = read(buildSheet({ ...base, glaciers: null }));
     expect(text).toContain("Les contours n’ont pas pu être lus");
   });
-  it("dans le Valais sans glacier à 2 km, le dit sans rien d'autre", () => {
+  it("dans le cadre suisse des glaciers sans glacier à 2 km, le dit sans rien d'autre", () => {
     const glaciers: GlacierData = { old: [{ id: "Z9", geometry: faraway }], new: [] };
     const text = read(buildSheet({ ...base, glaciers }));
-    expect(text).toContain("Aucun glacier du Valais à 2 km ou moins");
+    expect(text).toContain("Aucun glacier suisse à 2 km ou moins");
   });
   it("donne la ligne d'un glacier apparié à 2 km ou moins, avec les phrases de source et de prudence", () => {
     const glaciers: GlacierData = { old: [{ id: "Z9", geometry: nearby }], new: [{ id: "Z9", name: "Glacier Fictif", areaKm2: 0.5, geometry: nearby }] };

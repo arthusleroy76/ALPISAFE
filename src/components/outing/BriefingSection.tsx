@@ -30,6 +30,7 @@ export function BriefingSection({ track, outing, glaciers, loading }: { track: L
             </details>
           )}
           <p className="hint">{fr.sheet.glaciers.source}</p>
+          <p className="hint">{fr.sheet.glaciers.swissOnly}</p>
           <p className="notice">{fr.sheet.glaciers.caution}</p>
         </>
       ) : (

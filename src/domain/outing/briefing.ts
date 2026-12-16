@@ -27,7 +27,7 @@ export function buildBriefing({
   planB: PlanB;
   /** Jour de fabrication, « AAAA-MM-JJ ». */
   madeOn: string;
-  /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors du Valais : le Briefing le dit, sans en inventer un. */
+  /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors de la zone suisse des glaciers : le Briefing le dit, sans en inventer un. */
   glaciers: GlacierData | null;
 }): Briefing {
   const thisYear = Number(madeOn.slice(0, 4));

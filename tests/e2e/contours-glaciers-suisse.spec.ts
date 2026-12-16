@@ -1,7 +1,7 @@
 import { expect, openMap, test } from "./support";
 
-const OUTLINE_1973 = "Contours des glaciers en 1973 (Valais)";
-const OUTLINE_2023 = "Contours des glaciers en 2023 (Valais)";
+const OUTLINE_1973 = "Contours des glaciers en 1973 (Suisse)";
+const OUTLINE_2023 = "Contours des glaciers en 2023 (Suisse)";
 
 const minimalGeojson = {
   type: "FeatureCollection",
@@ -21,7 +21,7 @@ test("éteintes par défaut : aucune requête vers les contours tant qu'on ne le
 
 test("cocher 1973 charge le fichier ; décocher puis recocher le recharge (la source a été enlevée)", async ({ page }) => {
   const asked: string[] = [];
-  await page.route("**/data/climat/valais-1973.geojson", async (route) => {
+  await page.route("**/data/climat/suisse-1973.geojson", async (route) => {
     asked.push(route.request().url());
     await route.fulfill({ json: minimalGeojson, headers: { "cache-control": "no-store" } });
   });
@@ -31,7 +31,7 @@ test("cocher 1973 charge le fichier ; décocher puis recocher le recharge (la so
 
   await box1973.check();
   await expect.poll(() => asked.length).toBe(1);
-  expect(asked[0]).toContain("/data/climat/valais-1973.geojson");
+  expect(asked[0]).toContain("/data/climat/suisse-1973.geojson");
   expect(asked.some((url) => url.includes("2023"))).toBe(false);
 
   await box1973.uncheck();
@@ -41,7 +41,7 @@ test("cocher 1973 charge le fichier ; décocher puis recocher le recharge (la so
 
 test("cocher 2023 charge le fichier, sans toucher à 1973 ; le texte de la carte nomme GLAMOS et ses limites", async ({ page }) => {
   const asked: string[] = [];
-  await page.route("**/data/climat/valais-2023.geojson", async (route) => {
+  await page.route("**/data/climat/suisse-2023.geojson", async (route) => {
     asked.push(route.request().url());
     await route.fulfill({ json: minimalGeojson, headers: { "cache-control": "no-store" } });
   });

@@ -31,7 +31,7 @@ export const DEFAULT_LAYERS: LayerVisibility = {
   // Orientation des versants calculée sur le relief : par-dessus les deux fonds, tout l'arc alpin.
   aspects: false,
   computedSlopes: false,
-  // Contours des glaciers du Valais (GLAMOS) : fichiers préparés à l'avance, chargés au premier clic seulement.
+  // Contours des glaciers de Suisse (GLAMOS) : fichiers préparés à l'avance, chargés au premier clic seulement.
   glacierOutlines1973: false,
   glacierOutlines2023: false,
 };

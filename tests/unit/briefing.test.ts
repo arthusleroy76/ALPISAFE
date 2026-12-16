@@ -35,16 +35,16 @@ describe("buildBriefing", () => {
     });
     expect(complete.toVerify).toEqual([]);
   });
-  it("hors Valais, dit que rien n'est branché, sans glaciers à proximité", () => {
+  it("hors de la zone suisse des glaciers, dit que rien n'est branché, sans glaciers à proximité", () => {
     const { changes } = buildBriefing(base);
     expect(changes).toEqual({ kind: "outside" });
   });
-  it("dans le Valais sans contours lus, dit qu'ils n'ont pas pu être lus", () => {
+  it("dans la zone suisse des glaciers sans contours lus, dit qu'ils n'ont pas pu être lus", () => {
     const zinal = fixture("glacier-zinal-fictif.gpx");
     const { changes } = buildBriefing({ ...base, gpx: zinal, glaciers: null });
     expect(changes).toEqual({ kind: "unread" });
   });
-  it("dans le Valais avec des contours, compare les glaciers proches", () => {
+  it("dans la zone suisse des glaciers avec des contours, compare les glaciers proches", () => {
     const zinal = fixture("glacier-zinal-fictif.gpx");
     const point = zinal.segments[0].points[0];
     const square = [[point.lon - 0.001, point.lat - 0.001], [point.lon + 0.001, point.lat - 0.001], [point.lon + 0.001, point.lat + 0.001], [point.lon - 0.001, point.lat + 0.001], [point.lon - 0.001, point.lat - 0.001]];

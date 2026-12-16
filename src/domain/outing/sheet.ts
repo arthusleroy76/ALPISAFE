@@ -41,7 +41,7 @@ export type SheetInput = {
   huts: KeptHut[];
   nights: string[];
   dayStarts: string[];
-  /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors du Valais : la fiche le dit, sans en inventer un. */
+  /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors de la zone suisse des glaciers : la fiche le dit, sans en inventer un. */
   glaciers?: GlacierData | null;
 };
 
@@ -157,7 +157,7 @@ export function buildSheet(input: SheetInput): string {
   const changed = section(
     fr.sheet.glaciers.title,
     changes.kind === "comparisons"
-      ? [list(changes.lines), p(fr.sheet.glaciers.source, "small"), p(fr.sheet.glaciers.caution, "note")].join("")
+      ? [list(changes.lines), p(fr.sheet.glaciers.source, "small"), p(fr.sheet.glaciers.swissOnly, "small"), p(fr.sheet.glaciers.caution, "note")].join("")
       : p(changes.kind === "outside" ? fr.sheet.glaciers.outside : changes.kind === "unread" ? fr.sheet.glaciers.unread : fr.sheet.glaciers.noneNearby),
   );
 

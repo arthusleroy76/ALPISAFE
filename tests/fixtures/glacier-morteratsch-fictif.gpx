@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture de test : données fictives. Deux points sur le glacier de Morteratsch (Grisons), pour tester « Ce qui a changé ». -->
+<gpx version="1.1" creator="tests" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>Fixture fictive près du glacier de Morteratsch</name></metadata><trk><trkseg><trkpt lat="46.4100" lon="9.9300"><ele>2200</ele></trkpt><trkpt lat="46.4050" lon="9.9250"><ele>2250</ele></trkpt></trkseg></trk></gpx>

@@ -8,7 +8,7 @@ import {
   parseGlacierData,
   pointInPolygon,
   polygonAreaKm2,
-  trackTouchesValais,
+  trackTouchesSwissGlacierArea,
   type GlacierData,
 } from "@/domain/climat/glacier-changes";
 
@@ -51,15 +51,22 @@ describe("surface depuis la géométrie", () => {
   });
 });
 
-// Carré de 1 km au Valais (46°) : la longitude est élargie par cos(46°) pour rester un carré au sol.
-const valaisSquare = (baseLat: number, baseLon: number) => {
+// Carré de 1 km en Suisse (46°) : la longitude est élargie par cos(46°) pour rester un carré au sol.
+const swissSquare = (baseLat: number, baseLon: number) => {
   const lonDelta = 1 / (111.32 * Math.cos((baseLat * Math.PI) / 180));
   const latDelta = 1 / 110.574;
   return { type: "Polygon" as const, coordinates: [[[baseLon, baseLat], [baseLon + lonDelta, baseLat], [baseLon + lonDelta, baseLat + latDelta], [baseLon, baseLat + latDelta], [baseLon, baseLat]]] };
 };
-const zoneA = valaisSquare(46.0, 7.6);
-const zoneB = valaisSquare(46.5, 8.4);
-const zoneC = valaisSquare(45.9, 6.9);
+const zoneA = swissSquare(46.0, 7.6);
+const zoneB = swissSquare(46.5, 8.4);
+const zoneC = swissSquare(45.9, 6.9);
+
+// Carré de taille quelconque (en km) en Suisse, pour construire des contours imbriqués ou adjacents.
+const squareAt = (baseLat: number, baseLon: number, sizeKm: number) => {
+  const lonDelta = sizeKm / (111.32 * Math.cos((baseLat * Math.PI) / 180));
+  const latDelta = sizeKm / 110.574;
+  return { type: "Polygon" as const, coordinates: [[[baseLon, baseLat], [baseLon + lonDelta, baseLat], [baseLon + lonDelta, baseLat + latDelta], [baseLon, baseLat + latDelta], [baseLon, baseLat]]] };
+};
 
 const data: GlacierData = {
   old: [
@@ -103,19 +110,53 @@ describe("lecture des fichiers GLAMOS", () => {
     expect(parsed.old.map((g) => g.id)).toEqual(["X1"]);
     expect(parsed.new).toEqual([{ id: "X1", name: "G", areaKm2: 1.2, geometry: squareKm }]);
   });
+  it("réunit plusieurs morceaux 1973 du même identifiant, surfaces additionnées", () => {
+    const pieceA = swissSquare(46.0, 7.6);
+    const pieceB = swissSquare(46.5, 8.4);
+    const parsed = parseGlacierData(
+      { features: [{ properties: { SGI: "E22-06" }, geometry: pieceA }, { properties: { SGI: "E22-06" }, geometry: pieceB }] },
+      { features: [] },
+    );
+    expect(parsed.old).toHaveLength(1);
+    expect(parsed.old[0]).toEqual({ id: "E22-06", geometry: { type: "MultiPolygon", coordinates: [pieceA.coordinates, pieceB.coordinates] } });
+    const areaA = polygonAreaKm2(pieceA);
+    const areaB = polygonAreaKm2(pieceB);
+    expect(polygonAreaKm2(parsed.old[0].geometry)).toBeCloseTo(areaA + areaB, 2);
+  });
+  it("réunit plusieurs morceaux 2023 du même identifiant, garde le premier nom, additionne les surfaces", () => {
+    const pieceA = swissSquare(46.0, 7.6);
+    const pieceB = swissSquare(46.5, 8.4);
+    const parsed = parseGlacierData(
+      { features: [] },
+      {
+        features: [
+          { properties: { name: "Vadret Prievlus", "sgi-id": "E22-06", area_km2: 0.126 }, geometry: pieceA },
+          { properties: { name: "Vadret Prievlus (second morceau)", "sgi-id": "E22-06", area_km2: 0.096 }, geometry: pieceB },
+        ],
+      },
+    );
+    expect(parsed.new).toHaveLength(1);
+    expect(parsed.new[0].id).toBe("E22-06");
+    expect(parsed.new[0].name).toBe("Vadret Prievlus");
+    expect(parsed.new[0].areaKm2).toBeCloseTo(0.222, 6);
+    expect(parsed.new[0].geometry).toEqual({ type: "MultiPolygon", coordinates: [pieceA.coordinates, pieceB.coordinates] });
+  });
 });
 
-describe("cadre du Valais", () => {
+describe("cadre suisse des glaciers", () => {
   it("touche le rectangle quand un point de la trace y est", () => {
-    expect(trackTouchesValais(track([[46.0, 7.6]]))).toBe(true);
+    expect(trackTouchesSwissGlacierArea(track([[46.0, 7.6]]))).toBe(true);
+  });
+  it("touche le rectangle pour un point à Pontresina", () => {
+    expect(trackTouchesSwissGlacierArea(track([[46.49, 9.90]]))).toBe(true);
   });
   it("ne touche pas le rectangle pour une trace entièrement ailleurs", () => {
-    expect(trackTouchesValais(track([[45.0, 6.0], [45.2, 6.3]]))).toBe(false);
+    expect(trackTouchesSwissGlacierArea(track([[45.0, 6.0], [45.2, 6.3]]))).toBe(false);
   });
 });
 
 describe("description pour la fiche", () => {
-  it("dit que seul le Valais est lu, hors du cadre", () => {
+  it("dit que seule la Suisse est lue, hors du cadre", () => {
     expect(describeGlacierChanges(track([[45.0, 6.0]]), data)).toEqual({ kind: "outside" });
   });
   it("dit que les contours n'ont pas pu être lus, dans le cadre sans données", () => {
@@ -131,7 +172,7 @@ describe("description pour la fiche", () => {
     expect(result.kind === "comparisons" && result.lines).toEqual(["Glacier fictif : 1973 1,0 km², 2023 0,8 km² (−20 %)"]);
   });
   it("met en premier le glacier le plus proche de la trace, quel que soit l'ordre des fichiers", () => {
-    const nearby = valaisSquare(46.012, 7.6);
+    const nearby = swissSquare(46.012, 7.6);
     const ordered: GlacierData = {
       old: [
         { id: "VOISIN", geometry: nearby },
@@ -144,5 +185,42 @@ describe("description pour la fiche", () => {
     };
     const result = describeGlacierChanges(track([[46.001, 7.601]]), ordered);
     expect(result.kind === "comparisons" && result.lines.map((line) => line.split(" :")[0])).toEqual(["Glacier fictif", "Glacier voisin"]);
+  });
+});
+
+describe("glaciers redécoupés entre 1973 et 2023", () => {
+  const trace = track([[46.001, 7.601]]);
+
+  it("un contour 2023 entièrement dans le contour 1973 d'un autre identifiant : les deux sont dits redécoupés, sans surface comparée", () => {
+    const outer = squareAt(46.0, 7.6, 1);
+    const inner = squareAt(46.003, 7.604, 0.3);
+    const reshuffled: GlacierData = {
+      old: [{ id: "A", geometry: outer }],
+      new: [{ id: "B", name: "B fictif", areaKm2: 0.09, geometry: inner }],
+    };
+    const result = describeGlacierChanges(trace, reshuffled);
+    expect(result.kind).toBe("comparisons");
+    const lines = result.kind === "comparisons" ? result.lines : [];
+    expect(lines).toContain("A : contour redécoupé depuis 1973 (fusionné avec un voisin ou séparé de lui), surfaces non comparables : à vérifier");
+    expect(lines).toContain("B fictif : contour redécoupé depuis 1973 (fusionné avec un voisin ou séparé de lui), surfaces non comparables : à vérifier");
+  });
+
+  it("deux voisins qui se touchent à peine (moins de 25 % de sommets dedans) gardent leur comparaison chiffrée", () => {
+    const left = squareAt(46.0, 7.6, 0.5);
+    const lonDelta = 0.5 / (111.32 * Math.cos((46.0 * Math.PI) / 180));
+    const right = squareAt(46.0, 7.6 + lonDelta + 1e-6, 0.5); // à peine séparés, aucun sommet de l'un dans l'autre
+    const touching: GlacierData = {
+      old: [{ id: "G1", geometry: left }, { id: "G2", geometry: right }],
+      new: [
+        { id: "G1", name: "Glacier gauche", areaKm2: 0.2, geometry: left },
+        { id: "G2", name: "Glacier droit", areaKm2: 0.2, geometry: right },
+      ],
+    };
+    const result = describeGlacierChanges(trace, touching);
+    expect(result.kind).toBe("comparisons");
+    const lines = result.kind === "comparisons" ? result.lines : [];
+    expect(lines.some((line) => line.includes("redécoupé"))).toBe(false);
+    const gauche = lines.find((line) => line.startsWith("Glacier gauche"));
+    expect(gauche).toMatch(/^Glacier gauche : 1973 0,2 km², 2023 0,2 km² \(−20 %\)$/);
   });
 });

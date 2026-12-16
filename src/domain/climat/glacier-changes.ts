@@ -13,8 +13,8 @@ export type OldGlacier = { id: string; geometry: GlacierGeometry };
 export type NewGlacier = { id: string; name: string; areaKm2: number; geometry: GlacierGeometry };
 export type GlacierData = { old: OldGlacier[]; new: NewGlacier[] };
 
-/** Rectangle couvert par les deux fichiers GLAMOS du Valais, en degrés WGS84. */
-export const VALAIS_BBOX = { minLon: 6.75, maxLon: 8.5, minLat: 45.85, maxLat: 46.6 };
+/** Rectangle couvert par les deux fichiers GLAMOS de Suisse, en degrés WGS84. */
+export const SWISS_GLACIER_BBOX = { minLon: 6.78, maxLon: 10.48, minLat: 45.83, maxLat: 47.28 };
 /** Rayon de recherche autour de la trace : choix provisoire d'ingénierie, non validé par un guide. */
 export const NEAR_GLACIER_M = 2000;
 
@@ -26,24 +26,47 @@ const isGeometry = (value: unknown): value is GlacierGeometry => {
   return !!geometry && (geometry.type === "Polygon" || geometry.type === "MultiPolygon") && Array.isArray(geometry.coordinates);
 };
 
+/** Plusieurs morceaux du même identifiant (un glacier scindé en plusieurs entités dans le fichier) deviennent un seul contour. */
+function mergeGeometries(geometries: GlacierGeometry[]): GlacierGeometry {
+  if (geometries.length === 1) return geometries[0];
+  return { type: "MultiPolygon", coordinates: geometries.flatMap(polygonsOf) };
+}
+
 /** Une entrée sans identifiant ou géométrie reconnue est ignorée plutôt que de faire tomber la fiche. */
 export function parseGlacierData(oldGeojson: unknown, newGeojson: unknown): GlacierData {
   const oldFeatures = (oldGeojson as GeojsonCollection | null)?.features;
   const newFeatures = (newGeojson as GeojsonCollection | null)?.features;
-  const old: OldGlacier[] = [];
+  const oldGroups = new Map<string, GlacierGeometry[]>();
   for (const feature of Array.isArray(oldFeatures) ? oldFeatures : []) {
     const id = feature.properties?.SGI;
-    if (typeof id === "string" && isGeometry(feature.geometry)) old.push({ id, geometry: feature.geometry });
+    if (typeof id === "string" && isGeometry(feature.geometry)) {
+      const group = oldGroups.get(id);
+      if (group) group.push(feature.geometry);
+      else oldGroups.set(id, [feature.geometry]);
+    }
   }
-  const current: NewGlacier[] = [];
+  const old: OldGlacier[] = [...oldGroups.entries()].map(([id, geometries]) => ({ id, geometry: mergeGeometries(geometries) }));
+  const newGroups = new Map<string, { name: string; areaKm2: number; geometries: GlacierGeometry[] }>();
   for (const feature of Array.isArray(newFeatures) ? newFeatures : []) {
     const id = feature.properties?.["sgi-id"];
     const name = feature.properties?.name;
     const areaKm2 = feature.properties?.area_km2;
     if (typeof id === "string" && typeof name === "string" && typeof areaKm2 === "number" && isGeometry(feature.geometry)) {
-      current.push({ id, name, areaKm2, geometry: feature.geometry });
+      const existing = newGroups.get(id);
+      if (existing) {
+        existing.areaKm2 += areaKm2;
+        existing.geometries.push(feature.geometry);
+      } else {
+        newGroups.set(id, { name, areaKm2, geometries: [feature.geometry] });
+      }
     }
   }
+  const current: NewGlacier[] = [...newGroups.entries()].map(([id, { name, areaKm2, geometries }]) => ({
+    id,
+    name,
+    areaKm2,
+    geometry: mergeGeometries(geometries),
+  }));
   return { old, new: current };
 }
 
@@ -67,10 +90,10 @@ function trackBbox(gpx: ParsedGpx): Bbox | null {
 
 const bboxesOverlap = (a: Bbox, b: Bbox) => a.minLon <= b.maxLon && a.maxLon >= b.minLon && a.minLat <= b.maxLat && a.maxLat >= b.minLat;
 
-/** Vrai quand l'emprise de la trace touche le rectangle du Valais : condition posée avant de lire les fichiers. */
-export function trackTouchesValais(gpx: ParsedGpx): boolean {
+/** Vrai quand l'emprise de la trace touche le rectangle suisse des glaciers GLAMOS : condition posée avant de lire les fichiers. */
+export function trackTouchesSwissGlacierArea(gpx: ParsedGpx): boolean {
   const bbox = trackBbox(gpx);
-  return !!bbox && bboxesOverlap(bbox, VALAIS_BBOX);
+  return !!bbox && bboxesOverlap(bbox, SWISS_GLACIER_BBOX);
 }
 
 function geometryBbox(geometry: GlacierGeometry): Bbox {
@@ -131,6 +154,11 @@ function pointInRing(point: { lat: number; lon: number }, ring: number[][]): boo
 export function pointInPolygon(point: { lat: number; lon: number }, rings: number[][][]): boolean {
   if (!rings.length || !pointInRing(point, rings[0])) return false;
   return !rings.slice(1).some((hole) => pointInRing(point, hole));
+}
+
+/** Vrai quand le point tombe dans l'un des polygones de la géométrie, trous exclus. */
+function pointInGeometry(point: { lat: number; lon: number }, geometry: GlacierGeometry): boolean {
+  return polygonsOf(geometry).some((rings) => pointInPolygon(point, rings));
 }
 
 /** Distance au contour en mètres ; 0 quand le point est dans le glacier. */
@@ -226,8 +254,43 @@ export function matchGlaciers(data: GlacierData): MatchedGlacier[] {
   return [...ids].map((id) => ({ id, old: oldById.get(id) ?? null, new: newById.get(id) ?? null }));
 }
 
+/** Part (0 à 1) des sommets de `subject` qui tombent dans `container`, trous exclus ; préfiltrée par boîte englobante. */
+function vertexShareInside(subject: GlacierGeometry, container: GlacierGeometry): number {
+  const containerBbox = geometryBbox(container);
+  const subjectBbox = geometryBbox(subject);
+  if (!bboxesOverlap(subjectBbox, containerBbox)) return 0;
+  let total = 0;
+  let inside = 0;
+  for (const rings of polygonsOf(subject)) {
+    for (const ring of rings) {
+      for (let i = 0; i < ring.length - 1; i++) {
+        const [lon, lat] = ring[i];
+        total += 1;
+        if (lon < containerBbox.minLon || lon > containerBbox.maxLon || lat < containerBbox.minLat || lat > containerBbox.maxLat) continue;
+        if (pointInGeometry({ lat, lon }, container)) inside += 1;
+      }
+    }
+  }
+  return total ? inside / total : 0;
+}
+
+/** Part minimale de sommets partagés avec le contour d'un autre identifiant, à l'autre date, pour parler d'un redécoupage plutôt que d'un voisin qui touche. */
+export const RESHUFFLE_VERTEX_SHARE = 0.25;
+
+/** Vrai quand le contour de `match`, à une date, chevauche notablement le contour d'un AUTRE identifiant à l'autre date : fusion ou scission, pas un simple recul. */
+function isReshuffled(match: MatchedGlacier, allMatches: MatchedGlacier[]): boolean {
+  for (const other of allMatches) {
+    if (other.id === match.id) continue;
+    if (match.new && other.old && vertexShareInside(match.new.geometry, other.old.geometry) >= RESHUFFLE_VERTEX_SHARE) return true;
+    if (match.old && other.new && vertexShareInside(other.new.geometry, match.old.geometry) >= RESHUFFLE_VERTEX_SHARE) return true;
+  }
+  return false;
+}
+
 /** Une ligne de « Ce qui a changé » pour un glacier apparié, ou `null` pour une entrée sans aucun contour. */
-export function describeGlacierLine(match: MatchedGlacier): string | null {
+export function describeGlacierLine(match: MatchedGlacier, reshuffled = false): string | null {
+  const name = match.new?.name ?? match.old?.id ?? null;
+  if (reshuffled && name) return `${name} : contour redécoupé depuis 1973 (fusionné avec un voisin ou séparé de lui), surfaces non comparables : à vérifier`;
   if (match.old && match.new) {
     const oldKm2 = polygonAreaKm2(match.old.geometry);
     return `${match.new.name} : 1973 ${formatArea(oldKm2)} km², 2023 ${formatArea(match.new.areaKm2)} km² (${formatAreaChangePercent(oldKm2, match.new.areaKm2)})`;
@@ -245,15 +308,16 @@ export type GlacierChanges =
 
 /** Ce que la fiche doit dire de « Ce qui a changé », sans texte d'interface : `sheet.ts` choisit les mots. */
 export function describeGlacierChanges(gpx: ParsedGpx, glaciers: GlacierData | null): GlacierChanges {
-  if (!trackTouchesValais(gpx)) return { kind: "outside" };
+  if (!trackTouchesSwissGlacierArea(gpx)) return { kind: "outside" };
   if (!glaciers) return { kind: "unread" };
   const distance = (geometry: GlacierGeometry | undefined) => (geometry ? trackDistanceToGeometryM(gpx, geometry) : Infinity);
+  const allMatches = matchGlaciers(glaciers);
   // Le glacier que la trace touche d'abord, puis les plus éloignés : l'ordre des fichiers ne dit rien.
-  const lines = matchGlaciers(glaciers)
+  const lines = allMatches
     .map((match) => ({ match, distanceM: Math.min(distance(match.old?.geometry), distance(match.new?.geometry)) }))
     .filter(({ distanceM }) => distanceM <= NEAR_GLACIER_M)
     .sort((a, b) => a.distanceM - b.distanceM)
-    .map(({ match }) => describeGlacierLine(match))
+    .map(({ match }) => describeGlacierLine(match, isReshuffled(match, allMatches)))
     .filter((line): line is string => line !== null);
   return lines.length ? { kind: "comparisons", lines } : { kind: "no-glacier-nearby" };
 }

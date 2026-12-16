@@ -60,14 +60,14 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailab
         </>
       )}
       <fieldset className="checks">
-        <legend>Contours des glaciers (Valais)</legend>
+        <legend>Contours des glaciers (Suisse)</legend>
         <label>
           <input type="checkbox" checked={layers.glacierOutlines1973} onChange={(event) => onToggle("glacierOutlines1973", event.target.checked)} />
-          <span>Contours des glaciers en 1973 (Valais)</span>
+          <span>Contours des glaciers en 1973 (Suisse)</span>
         </label>
         <label>
           <input type="checkbox" checked={layers.glacierOutlines2023} onChange={(event) => onToggle("glacierOutlines2023", event.target.checked)} />
-          <span>Contours des glaciers en 2023 (Valais)</span>
+          <span>Contours des glaciers en 2023 (Suisse)</span>
         </label>
       </fieldset>
       <p className="hint">

@@ -185,13 +185,14 @@ export const fr = {
     shareFailed: "Le partage n’a pas abouti. Télécharge la fiche, puis envoie-la toi-même.",
     glaciers: {
       title: "Ce qui a changé",
-      outside: "AlpiSafe ne lit que les contours des glaciers du Valais. Pour ce tracé, aucune donnée de changement n’est branchée. Cela ne veut pas dire que rien n’a changé.",
-      noneNearby: "Aucun glacier du Valais à 2 km ou moins de ce tracé dans les inventaires de 1973 et 2023. Cela ne dit rien d’autres changements (éboulements, eau, accès).",
+      outside: "AlpiSafe ne lit que les contours des glaciers suisses (inventaires GLAMOS). Pour ce tracé, aucune donnée de changement n’est branchée. Cela ne veut pas dire que rien n’a changé.",
+      noneNearby: "Aucun glacier suisse à 2 km ou moins de ce tracé dans les inventaires de 1973 et 2023. Les glaciers français et italiens ne sont pas lus, et cela ne dit rien d’autres changements (éboulements, eau, accès).",
       unread: "Les contours n’ont pas pu être lus : ce point reste à vérifier.",
       loading: "Lecture des contours des glaciers…",
       more: (count: number) => (count === 1 ? "Voir l’autre glacier" : `Voir les ${count} autres glaciers`),
       moreList: "Autres glaciers",
       source: "Source : GLAMOS, inventaires suisses des glaciers de 1973 et 2023, CC BY 4.0. Contours simplifiés à 25 m, surfaces approximatives.",
+      swissOnly: "Glaciers suisses seulement : près de la frontière, les glaciers français et italiens ne figurent pas dans cette liste.",
       caution: "Un contour ne dit rien du passage praticable aujourd’hui : cherche une observation récente (guide, gardien, rapport de course) avant de partir.",
     },
     verify: {

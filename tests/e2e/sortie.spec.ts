@@ -515,19 +515,20 @@ test("choisir le plan principal : échanger les deux traces sans perdre ce qui e
   await expect(page.getByRole("list", { name: "Points de passage" })).toContainText("Lac fictif");
 });
 
-test("fiche près d'un glacier du Valais : « Ce qui a changé » reprend les contours GLAMOS", async ({ page }) => {
+test("fiche près d'un glacier suisse : « Ce qui a changé » reprend les contours GLAMOS", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "glacier-zinal-fictif.gpx");
   await page.getByRole("tab", { name: "Préparer" }).click();
   const loaded = Promise.all([
-    page.waitForResponse((response) => response.url().includes("valais-1973.geojson")),
-    page.waitForResponse((response) => response.url().includes("valais-2023.geojson")),
+    page.waitForResponse((response) => response.url().includes("suisse-1973.geojson")),
+    page.waitForResponse((response) => response.url().includes("suisse-2023.geojson")),
   ]);
   await goToStep(page, "Fiche");
   await loaded;
   const briefing = page.getByTestId("briefing");
   await expect(briefing).toContainText("Zinal");
   await expect(briefing).toContainText("À vérifier");
+  await expect(briefing).toContainText("Glaciers suisses seulement");
   // À l'écran, les 3 plus proches d'abord ; les autres restent à un geste, jamais supprimés.
   const changes = briefing.getByRole("list", { name: "Ce qui a changé" });
   await expect(changes.getByRole("listitem")).toHaveCount(3);
@@ -542,12 +543,21 @@ test("fiche près d'un glacier du Valais : « Ce qui a changé » reprend les co
   expect(sheet.text).toContain("Un contour ne dit rien du passage praticable aujourd’hui");
 });
 
-test("fiche hors du Valais : aucune donnée de glacier n'est branchée", async ({ page }) => {
+test("fiche près du glacier de Morteratsch, dans les Grisons : « Ce qui a changé » le nomme", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "glacier-morteratsch-fictif.gpx");
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await goToStep(page, "Fiche");
+  const briefing = page.getByTestId("briefing");
+  await expect(briefing).toContainText("Morteratsch");
+});
+
+test("fiche hors de la zone suisse des glaciers : aucune donnée n'est branchée", async ({ page }) => {
   await openOuting(page, "montee-fictive.gpx", "Fiche");
   const briefing = page.getByTestId("briefing");
-  await expect(briefing).toContainText("AlpiSafe ne lit que les contours des glaciers du Valais");
+  await expect(briefing).toContainText("AlpiSafe ne lit que les contours des glaciers suisses");
   await expect(briefing).toContainText("À vérifier");
   const sheet = await downloaded(page, "Télécharger la fiche");
-  expect(sheet.text).toContain("AlpiSafe ne lit que les contours des glaciers du Valais");
+  expect(sheet.text).toContain("AlpiSafe ne lit que les contours des glaciers suisses");
 });
 

@@ -311,7 +311,7 @@ describe("pentes calculées sur le relief, pour tout l'arc alpin", () => {
   });
 });
 
-describe("contours des glaciers du Valais (GLAMOS)", () => {
+describe("contours des glaciers de Suisse (GLAMOS)", () => {
   it("n'existent pas tant qu'on ne les demande pas", () => {
     const style = buildStyle(input());
     expect(style.sources["glacier-outlines-1973"]).toBeUndefined();
@@ -323,7 +323,7 @@ describe("contours des glaciers du Valais (GLAMOS)", () => {
 
   it("1973 seul : source et couches de 1973 seulement", () => {
     const style = buildStyle(input({ layers: { ...DEFAULT_LAYERS, glacierOutlines1973: true } }));
-    expect(style.sources["glacier-outlines-1973"]).toEqual({ type: "geojson", data: "/data/climat/valais-1973.geojson" });
+    expect(style.sources["glacier-outlines-1973"]).toEqual({ type: "geojson", data: "/data/climat/suisse-1973.geojson" });
     expect(style.sources["glacier-outlines-2023"]).toBeUndefined();
     expect(layer(style, "glacier-outlines-1973-line").paint).toMatchObject({ "line-color": "#40c057", "line-dasharray": [3, 2] });
     expect(style.layers.map((l) => l.id)).not.toContain("glacier-outlines-2023-line");
@@ -332,7 +332,7 @@ describe("contours des glaciers du Valais (GLAMOS)", () => {
 
   it("2023 au-dessus de 1973 quand les deux sont cochés, couleurs distinctes", () => {
     const style = buildStyle(input({ layers: { ...DEFAULT_LAYERS, glacierOutlines1973: true, glacierOutlines2023: true } }));
-    expect(style.sources["glacier-outlines-2023"]).toEqual({ type: "geojson", data: "/data/climat/valais-2023.geojson" });
+    expect(style.sources["glacier-outlines-2023"]).toEqual({ type: "geojson", data: "/data/climat/suisse-2023.geojson" });
     expect(layer(style, "glacier-outlines-2023-line").paint).toMatchObject({ "line-color": "#22b8cf" });
     const ids = style.layers.map((l) => l.id);
     expect(ids.indexOf("glacier-outlines-1973-line")).toBeLessThan(ids.indexOf("glacier-outlines-2023-line"));
