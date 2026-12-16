@@ -4,6 +4,7 @@ import {
   describeGlacierChanges,
   describeGlacierLine,
   distanceToGeometryM,
+  glacierTable,
   matchGlaciers,
   parseGlacierData,
   pointInPolygon,
@@ -283,5 +284,45 @@ describe("recul du front, GLAMOS", () => {
       { OK: morteratschFront, MAL_FORME: { firstYear: "1990" } },
     );
     expect(parsed.fronts).toEqual({ OK: morteratschFront });
+  });
+});
+
+describe("table de la page « Glaciers suisses »", () => {
+  const outer = squareAt(46.0, 7.6, 1);
+  const inner = squareAt(46.003, 7.604, 0.3); // entièrement dans `outer` : redécoupage détecté dans les deux sens
+  const weakFront: GlacierFront = { ...morteratschFront, totalM: -100 };
+  const strongFront: GlacierFront = { ...morteratschFront, totalM: -500 };
+  const tinyFront: GlacierFront = { ...morteratschFront, totalM: -50 };
+
+  const table: GlacierData = {
+    old: [{ id: "A1", geometry: zoneB }, { id: "REDECOUPE", geometry: outer }],
+    new: [
+      { id: "A1", name: "Glacier fictif", areaKm2: 0.8, geometry: zoneB },
+      { id: "VOISIN", name: "Voisin fictif", areaKm2: 0.09, geometry: inner },
+      { id: "SANS_FRONT", name: "Sans série", areaKm2: 0.2, geometry: zoneC },
+    ],
+    fronts: { A1: weakFront, REDECOUPE: strongFront, VOISIN: strongFront, MISSING: tinyFront },
+  };
+  const rows = glacierTable(table);
+
+  it("trie par recul total, le plus fort en premier", () => {
+    expect(rows.map((row) => row.id)).toEqual(["REDECOUPE", "VOISIN", "A1", "MISSING"]);
+  });
+  it("exclut un glacier apparié sans série de fronts", () => {
+    expect(rows.some((row) => row.id === "SANS_FRONT")).toBe(false);
+  });
+  it("donne un état comparable quand les deux contours existent sans redécoupage", () => {
+    const row = rows.find((row) => row.id === "A1")!;
+    expect(row.name).toBe("Glacier fictif");
+    expect(row.surface).toEqual({ kind: "comparable", oldKm2: expect.closeTo(1, 1), newKm2: 0.8 });
+  });
+  it("donne un état redécoupé des deux côtés d'une fusion ou scission", () => {
+    expect(rows.find((row) => row.id === "REDECOUPE")!.surface).toEqual({ kind: "reshuffled" });
+    expect(rows.find((row) => row.id === "VOISIN")!.surface).toEqual({ kind: "reshuffled" });
+  });
+  it("donne un état sans contour pour un identifiant de front sans géométrie 1973 ni 2023", () => {
+    const row = rows.find((row) => row.id === "MISSING")!;
+    expect(row.name).toBe("MISSING");
+    expect(row.surface).toEqual({ kind: "missing" });
   });
 });

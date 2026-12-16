@@ -260,20 +260,20 @@ export function polygonAreaKm2(geometry: GlacierGeometry): number {
 }
 
 export const round1 = (value: number) => Math.round(value * 10) / 10;
-const formatArea = (km2: number) => round1(km2).toFixed(1).replace(".", ",");
+export const formatArea = (km2: number) => round1(km2).toFixed(1).replace(".", ",");
 
 const wholeMeters = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 const UNIT_SPACE = " ";
 
 /** Mètres entiers, signe + ou − toujours affiché (sauf à zéro), séparateur de milliers comme ailleurs dans la fiche. */
-function formatSignedMeters(value: number): string {
+export function formatSignedMeters(value: number): string {
   const rounded = Math.round(value);
   if (rounded === 0) return `0${UNIT_SPACE}m`;
   const sign = rounded < 0 ? "−" : "+";
   return `${sign}${wholeMeters.format(Math.abs(rounded))}${UNIT_SPACE}m`;
 }
 
-const yearOf = (isoDate: string) => isoDate.slice(0, 4);
+export const yearOf = (isoDate: string) => isoDate.slice(0, 4);
 
 /** La phrase du recul du front, GLAMOS : ajoutée à la ligne existante quand une série de mesures existe pour ce glacier. */
 function describeFrontSentence(front: GlacierFront): string {
@@ -336,6 +336,52 @@ function isReshuffled(match: MatchedGlacier, allMatches: MatchedGlacier[]): bool
     if (match.old && other.new && vertexShareInside(other.new.geometry, match.old.geometry) >= RESHUFFLE_VERTEX_SHARE) return true;
   }
   return false;
+}
+
+/** Surface comparable (1973 et 2023 présents, sans redécoupage), redécoupée (fusion ou scission détectée) ou sans contour d'un côté au moins. */
+export type GlacierSurface = { kind: "comparable"; oldKm2: number; newKm2: number } | { kind: "reshuffled" } | { kind: "missing" };
+
+/** Une ligne de la page « Glaciers suisses » par glacier qui a une série de fronts GLAMOS. */
+export type GlacierRow = {
+  id: string;
+  name: string;
+  totalM: number;
+  firstYear: number;
+  lastYear: string;
+  lastM: number;
+  lastStart: string;
+  lastEnd: string;
+  gaps: boolean;
+  surface: GlacierSurface;
+};
+
+/** Une ligne par glacier à série de fronts, triée par recul total (le plus fort en premier) : table de la page « Glaciers suisses ». */
+export function glacierTable(data: GlacierData): GlacierRow[] {
+  const allMatches = matchGlaciers(data);
+  const matchById = new Map(allMatches.map((match) => [match.id, match]));
+  const rows: GlacierRow[] = [];
+  for (const [id, front] of Object.entries(data.fronts)) {
+    // Un identifiant de front sans aucun contour (1973 ni 2023) reste une ligne, sans surface.
+    const match = matchById.get(id) ?? { id, old: null, new: null };
+    const surface: GlacierSurface = isReshuffled(match, allMatches)
+      ? { kind: "reshuffled" }
+      : match.old && match.new
+        ? { kind: "comparable", oldKm2: polygonAreaKm2(match.old.geometry), newKm2: match.new.areaKm2 }
+        : { kind: "missing" };
+    rows.push({
+      id,
+      name: match.new?.name ?? match.old?.id ?? id,
+      totalM: front.totalM,
+      firstYear: front.firstYear,
+      lastYear: yearOf(front.lastDate),
+      lastM: front.lastM,
+      lastStart: front.lastStart,
+      lastEnd: front.lastEnd,
+      gaps: front.gaps,
+      surface,
+    });
+  }
+  return rows.sort((a, b) => a.totalM - b.totalM);
 }
 
 /** Une ligne de « Ce qui a changé » pour un glacier apparié, ou `null` pour une entrée sans aucun contour. Le recul du front, GLAMOS, s'ajoute à la fin quand une série existe pour cet identifiant. */

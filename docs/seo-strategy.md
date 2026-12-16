@@ -5,6 +5,7 @@ Objectif : visibilité utile et mesurable, sans promesse de position ni pages cr
 | Intention | Requêtes à étudier (volumes à vérifier) | Page | Valeur propre | État |
 |---|---|---|---|---|
 | Outil | « carte 3D Alpes IGN », « importer GPX carte montagne » | `/fr/carte` | Outil sans compte, GPX local | En ligne dans le prototype |
+| Informationnelle, ressource citable | « recul glaciers suisses », « recul glacier Morteratsch » | `/fr/climat/glaciers-suisses` | Tableau sourcé des 156 glaciers suivis par GLAMOS (fronts et surfaces), méthode et limites, page statique | Faite le 16/12, hors index tant que l'indexation est fermée |
 | Informationnelle | « lire bulletin avalanche » | `/fr/guides/lire-bulletin-avalanche` | Guide visuel sourcé et relu | À écrire |
 | Locale | « refuge Vanoise accès » | `/fr/refuges/[slug]` | Accès daté et sourcé | Quand les données existent |
 | Préparation | « bulletin avalanche Écrins » | `/fr/massifs/ecrins` | Liens officiels, changements datés | Quand le contenu est réel |

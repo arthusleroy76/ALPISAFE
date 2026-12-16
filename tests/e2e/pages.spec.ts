@@ -9,6 +9,7 @@ const PAGES = [
   { path: "/fr/marketplace", title: "Marketplace montagne : pas encore ouverte · AlpiSafe", heading: "Marketplace : pas encore ouverte" },
   { path: "/fr/massifs", title: "Massifs des Alpes : carte et bulletins officiels · AlpiSafe", heading: "Massifs des Alpes" },
   { path: "/fr/massifs/mont-blanc", title: "Mont-Blanc : carte et bulletins d’avalanche officiels · AlpiSafe", heading: "Mont-Blanc" },
+  { path: "/fr/climat/glaciers-suisses", title: "Recul des glaciers suisses, mesuré par GLAMOS · AlpiSafe", heading: "Recul des glaciers suisses" },
 ];
 
 test("l'accueil propose quatre portes, sans faux bouton pour le matériel", async ({ page }) => {

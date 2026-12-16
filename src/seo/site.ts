@@ -20,7 +20,7 @@ export const siteConfig: SiteConfig = {
 export const SITE_NAME = "AlpiSafe";
 
 /** Seules les pages publiques, utiles et réellement indexables : c'est la liste du sitemap. */
-export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/sources", "/fr/securite"] as const;
+export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses"] as const;
 
 export function pageMetadata(page: { path: string; title: string; description: string }, config: SiteConfig = siteConfig): Metadata {
   const url = `${config.url}${page.path}`;

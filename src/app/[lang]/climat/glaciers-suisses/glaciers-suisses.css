@@ -1,0 +1,5 @@
+/* Tableau des 156 glaciers : colonnes chiffrées alignées à droite (le reste de `.page-text table` vient de globals.css). */
+.num { text-align: right; }
+
+/* Les DOI GLAMOS sont un seul mot sans espace : sans ce retrait, ils poussent la page en largeur sur téléphone. */
+.citations { overflow-wrap: anywhere; }
