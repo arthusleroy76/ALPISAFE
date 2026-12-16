@@ -19,11 +19,12 @@ export function useGlaciers(gpx: ParsedGpx | null): { glaciers: GlacierData | nu
     let cancelled = false;
     void (async () => {
       try {
-        const [oldGlaciers, newGlaciers] = await Promise.all([
+        const [oldGlaciers, newGlaciers, fronts] = await Promise.all([
           fetch("/data/climat/suisse-1973.geojson").then((response) => response.json()),
           fetch("/data/climat/suisse-2023.geojson").then((response) => response.json()),
+          fetch("/data/climat/suisse-fronts.json").then((response) => response.json()),
         ]);
-        if (!cancelled) setGlaciers(parseGlacierData(oldGlaciers, newGlaciers));
+        if (!cancelled) setGlaciers(parseGlacierData(oldGlaciers, newGlaciers, fronts));
       } catch {
         // Les contours restent absents : la fiche et le Briefing le disent eux-mêmes, sans rien inventer.
         if (!cancelled) setFailed(true);

@@ -11,7 +11,17 @@ export type GlacierGeometry = { type: "Polygon"; coordinates: number[][][] } | {
 export type OldGlacier = { id: string; geometry: GlacierGeometry };
 /** Contour de 2023 : identifiant, nom et surface publiés par GLAMOS. */
 export type NewGlacier = { id: string; name: string; areaKm2: number; geometry: GlacierGeometry };
-export type GlacierData = { old: OldGlacier[]; new: NewGlacier[] };
+/** Série GLAMOS du recul du front d'un glacier (mesures annuelles de longueur), indexée par identifiant SGI. */
+export type GlacierFront = {
+  firstYear: number;
+  lastDate: string;
+  totalM: number;
+  lastM: number;
+  lastStart: string;
+  lastEnd: string;
+  gaps: boolean;
+};
+export type GlacierData = { old: OldGlacier[]; new: NewGlacier[]; fronts: Record<string, GlacierFront> };
 
 /** Rectangle couvert par les deux fichiers GLAMOS de Suisse, en degrés WGS84. */
 export const SWISS_GLACIER_BBOX = { minLon: 6.78, maxLon: 10.48, minLat: 45.83, maxLat: 47.28 };
@@ -32,8 +42,23 @@ function mergeGeometries(geometries: GlacierGeometry[]): GlacierGeometry {
   return { type: "MultiPolygon", coordinates: geometries.flatMap(polygonsOf) };
 }
 
+/** Une entrée mal formée (champ manquant ou mal typé) est ignorée plutôt que de faire tomber la fiche. */
+function isGlacierFront(value: unknown): value is GlacierFront {
+  const front = value as Partial<GlacierFront> | null;
+  return (
+    !!front &&
+    typeof front.firstYear === "number" &&
+    typeof front.lastDate === "string" &&
+    typeof front.totalM === "number" &&
+    typeof front.lastM === "number" &&
+    typeof front.lastStart === "string" &&
+    typeof front.lastEnd === "string" &&
+    typeof front.gaps === "boolean"
+  );
+}
+
 /** Une entrée sans identifiant ou géométrie reconnue est ignorée plutôt que de faire tomber la fiche. */
-export function parseGlacierData(oldGeojson: unknown, newGeojson: unknown): GlacierData {
+export function parseGlacierData(oldGeojson: unknown, newGeojson: unknown, frontsJson: unknown): GlacierData {
   const oldFeatures = (oldGeojson as GeojsonCollection | null)?.features;
   const newFeatures = (newGeojson as GeojsonCollection | null)?.features;
   const oldGroups = new Map<string, GlacierGeometry[]>();
@@ -67,7 +92,10 @@ export function parseGlacierData(oldGeojson: unknown, newGeojson: unknown): Glac
     areaKm2,
     geometry: mergeGeometries(geometries),
   }));
-  return { old, new: current };
+  const frontsEntries = Object.entries((frontsJson as Record<string, unknown> | null) ?? {});
+  const fronts: Record<string, GlacierFront> = {};
+  for (const [id, value] of frontsEntries) if (isGlacierFront(value)) fronts[id] = value;
+  return { old, new: current, fronts };
 }
 
 type Bbox = { minLon: number; maxLon: number; minLat: number; maxLat: number };
@@ -234,6 +262,29 @@ export function polygonAreaKm2(geometry: GlacierGeometry): number {
 export const round1 = (value: number) => Math.round(value * 10) / 10;
 const formatArea = (km2: number) => round1(km2).toFixed(1).replace(".", ",");
 
+const wholeMeters = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+const UNIT_SPACE = " ";
+
+/** Mètres entiers, signe + ou − toujours affiché (sauf à zéro), séparateur de milliers comme ailleurs dans la fiche. */
+function formatSignedMeters(value: number): string {
+  const rounded = Math.round(value);
+  if (rounded === 0) return `0${UNIT_SPACE}m`;
+  const sign = rounded < 0 ? "−" : "+";
+  return `${sign}${wholeMeters.format(Math.abs(rounded))}${UNIT_SPACE}m`;
+}
+
+const yearOf = (isoDate: string) => isoDate.slice(0, 4);
+
+/** La phrase du recul du front, GLAMOS : ajoutée à la ligne existante quand une série de mesures existe pour ce glacier. */
+function describeFrontSentence(front: GlacierFront): string {
+  const lastYear = yearOf(front.lastDate);
+  const startYear = yearOf(front.lastStart);
+  const endYear = yearOf(front.lastEnd);
+  const years = startYear === endYear ? startYear : `${startYear}-${endYear}`;
+  const gapsNote = front.gaps ? " (années sans mesure : total incomplet)" : "";
+  return ` ; front : ${formatSignedMeters(front.totalM)} mesurés de ${front.firstYear} à ${lastYear}, dont ${formatSignedMeters(front.lastM)} la dernière année mesurée (${years})${gapsNote}`;
+}
+
 /** Écart arrondi au point de pourcentage, signé avec un vrai signe moins. */
 export function formatAreaChangePercent(oldKm2: number, newKm2: number): string {
   if (oldKm2 === 0) return "0 %";
@@ -287,16 +338,18 @@ function isReshuffled(match: MatchedGlacier, allMatches: MatchedGlacier[]): bool
   return false;
 }
 
-/** Une ligne de « Ce qui a changé » pour un glacier apparié, ou `null` pour une entrée sans aucun contour. */
-export function describeGlacierLine(match: MatchedGlacier, reshuffled = false): string | null {
+/** Une ligne de « Ce qui a changé » pour un glacier apparié, ou `null` pour une entrée sans aucun contour. Le recul du front, GLAMOS, s'ajoute à la fin quand une série existe pour cet identifiant. */
+export function describeGlacierLine(match: MatchedGlacier, reshuffled = false, fronts: Record<string, GlacierFront> = {}): string | null {
   const name = match.new?.name ?? match.old?.id ?? null;
-  if (reshuffled && name) return `${name} : contour redécoupé depuis 1973 (fusionné avec un voisin ou séparé de lui), surfaces non comparables : à vérifier`;
+  const front = fronts[match.id];
+  const frontSentence = front ? describeFrontSentence(front) : "";
+  if (reshuffled && name) return `${name} : contour redécoupé depuis 1973 (fusionné avec un voisin ou séparé de lui), surfaces non comparables : à vérifier${frontSentence}`;
   if (match.old && match.new) {
     const oldKm2 = polygonAreaKm2(match.old.geometry);
-    return `${match.new.name} : 1973 ${formatArea(oldKm2)} km², 2023 ${formatArea(match.new.areaKm2)} km² (${formatAreaChangePercent(oldKm2, match.new.areaKm2)})`;
+    return `${match.new.name} : 1973 ${formatArea(oldKm2)} km², 2023 ${formatArea(match.new.areaKm2)} km² (${formatAreaChangePercent(oldKm2, match.new.areaKm2)})${frontSentence}`;
   }
-  if (match.old) return `${match.old.id} : contour de 1973 sans équivalent en 2023 (disparu, fusionné ou renommé : à vérifier)`;
-  if (match.new) return `${match.new.name} : pas de contour de 1973 avec cet identifiant (nouveau, séparé ou renommé : à vérifier)`;
+  if (match.old) return `${match.old.id} : contour de 1973 sans équivalent en 2023 (disparu, fusionné ou renommé : à vérifier)${frontSentence}`;
+  if (match.new) return `${match.new.name} : pas de contour de 1973 avec cet identifiant (nouveau, séparé ou renommé : à vérifier)${frontSentence}`;
   return null;
 }
 
@@ -317,7 +370,7 @@ export function describeGlacierChanges(gpx: ParsedGpx, glaciers: GlacierData | n
     .map((match) => ({ match, distanceM: Math.min(distance(match.old?.geometry), distance(match.new?.geometry)) }))
     .filter(({ distanceM }) => distanceM <= NEAR_GLACIER_M)
     .sort((a, b) => a.distanceM - b.distanceM)
-    .map(({ match }) => describeGlacierLine(match, isReshuffled(match, allMatches)))
+    .map(({ match }) => describeGlacierLine(match, isReshuffled(match, allMatches), glaciers.fronts))
     .filter((line): line is string => line !== null);
   return lines.length ? { kind: "comparisons", lines } : { kind: "no-glacier-nearby" };
 }

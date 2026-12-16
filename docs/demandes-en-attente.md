@@ -47,6 +47,7 @@ Aucun achat ne se fait sans ton accord, montant compris.
 | 4.5 | Sortie enregistrée seulement dans le navigateur, sur demande : à confirmer |
 | 4.6 | Accueil : trace sur le relief, intensité des animations, aspect du relief, éclat du fil |
 | 4.7 | Pages massifs (`/fr/massifs`, faites le 10/12) : elles restent hors index et hors sitemap tant qu'elles sont minces. Les ouvrir à l'indexation, et avec quel contenu en plus ? (textes sourcés, changements datés, pas de description inventée) |
+| 4.10 | Confirmer auprès de GLAMOS la licence des variations de longueur (CC BY 4.0 sur la page DOI, non commercial dans le CSV) |
 
 Réglé le 11/12/2026, à la question « Tu valides les couleurs des orientations et des pentes calculées (4.8, 4.9) ? », réponse « Oui, je valide » : orientations en bleus et verts d'eau (nord sombre, sud pâle) ; pentes calculées avec les classes et couleurs de l'IGN. Le 14/12, à la question « Tu gardes 25° pour les orientations et le zoom 12 pour les pentes calculées ? », réponse « Oui, garde-les » : seuils gardés.
 

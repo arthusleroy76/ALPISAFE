@@ -51,6 +51,7 @@ describe("buildBriefing", () => {
     const glaciers: GlacierData = {
       old: [{ id: "A55f-19", geometry: { type: "Polygon", coordinates: [square] } }],
       new: [{ id: "A55f-19", name: "Glacier fictif", areaKm2: 1, geometry: { type: "Polygon", coordinates: [square] } }],
+      fronts: {},
     };
     const { changes } = buildBriefing({ ...base, gpx: zinal, glaciers });
     expect(changes.kind).toBe("comparisons");

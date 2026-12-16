@@ -34,6 +34,7 @@ const SOURCES = [
   ...(webcamsConfigured ? [{ name: "Windy Webcams", use: "Images d’aperçu de webcams autour d’un point, à la demande, avec leur date", provider: "Webcams provided by windy.com (Windyty, SE), images des propriétaires de webcams", licence: "Conditions de l’API Webcams, offre gratuite : mention imposée, publicité possible, aucune redistribution", href: "https://api.windy.com/webcams/terms" }] : []),
   { name: "Mapterhorn", use: "Relief 3D, ombrage, courbes de niveau, orientation des versants (calculée par AlpiSafe sur ce relief, pentes de 25° et plus), pentes de plus de 30° pour tout l’arc alpin (calculées de même, moins fines que celles de l’IGN), relief illustré de l’accueil", provider: "Modèles de terrain publics (Copernicus et services nationaux)", licence: "Licences des sources d’origine", href: "https://mapterhorn.com/attribution" },
   { name: "GLAMOS", use: "Contours des glaciers de Suisse en 1973 et 2023, simplifiés à 25 m, par-dessus la carte, au clic seulement", provider: "GLAMOS (2026). Swiss Glacier Inventory 2023, release 2026, doi:10.18750/inventory.2023.r2026 ; inventaire 1973 : Müller, Caflisch & Müller (1976), repris par GLAMOS", licence: "CC BY 4.0", href: "https://doi.glamos.ch" },
+  { name: "GLAMOS", use: "Recul mesuré du front de 156 glaciers suisses, dans le Briefing et la fiche de sortie, pour les glaciers proches de la trace", provider: "GLAMOS (2025). Swiss Glacier Length Change, release 2025, doi:10.18750/lengthchange.2025.r2025", licence: "Contradiction : page DOI CC BY 4.0, en-tête du CSV « scientific and non-commercial use » ; prototype privé sans revenu ; à faire confirmer par GLAMOS avant toute ouverture publique", href: "https://doi.glamos.ch" },
 ];
 
 /** Un document peut porter plusieurs échelles : il n'est cité qu'une fois. */
@@ -66,7 +67,7 @@ export default function SourcesPage() {
             <thead><tr><th scope="col">Source</th><th scope="col">Ce qu’elle affiche</th><th scope="col">Producteur</th><th scope="col">Licence</th></tr></thead>
             <tbody>
               {SOURCES.map((source) => (
-                <tr key={source.name}>
+                <tr key={source.href + source.use}>
                   <th scope="row"><a href={source.href} rel="noopener">{source.name}</a></th>
                   <td>{source.use}</td><td>{source.provider}</td><td>{source.licence}</td>
                 </tr>

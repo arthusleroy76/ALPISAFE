@@ -10,6 +10,8 @@ import {
   polygonAreaKm2,
   trackTouchesSwissGlacierArea,
   type GlacierData,
+  type GlacierFront,
+  type MatchedGlacier,
 } from "@/domain/climat/glacier-changes";
 
 const track = (points: Array<[number, number]>): ParsedGpx => ({
@@ -77,6 +79,18 @@ const data: GlacierData = {
     { id: "A1", name: "Glacier fictif", areaKm2: 0.8, geometry: zoneA },
     { id: "NOUVEAU", name: "Glacier apparu", areaKm2: 0.2, geometry: zoneC },
   ],
+  fronts: {},
+};
+
+// Série réelle de Vadret da Morteratsch (E22-03) telle que préparée dans suisse-fronts.json.
+const morteratschFront: GlacierFront = {
+  firstYear: 1878,
+  lastDate: "2024-10-17",
+  totalM: -3058.8,
+  lastM: -53.4,
+  lastStart: "2023-10-03",
+  lastEnd: "2024-10-17",
+  gaps: true,
 };
 
 describe("appariement par identifiant SGI", () => {
@@ -106,6 +120,7 @@ describe("lecture des fichiers GLAMOS", () => {
     const parsed = parseGlacierData(
       { features: [{ properties: { SGI: "X1" }, geometry: squareKm }, { properties: {}, geometry: squareKm }, { properties: { SGI: "X2" } }] },
       { features: [{ properties: { name: "G", "sgi-id": "X1", area_km2: 1.2 }, geometry: squareKm }, { properties: { "sgi-id": "X3" }, geometry: squareKm }] },
+      {},
     );
     expect(parsed.old.map((g) => g.id)).toEqual(["X1"]);
     expect(parsed.new).toEqual([{ id: "X1", name: "G", areaKm2: 1.2, geometry: squareKm }]);
@@ -116,6 +131,7 @@ describe("lecture des fichiers GLAMOS", () => {
     const parsed = parseGlacierData(
       { features: [{ properties: { SGI: "E22-06" }, geometry: pieceA }, { properties: { SGI: "E22-06" }, geometry: pieceB }] },
       { features: [] },
+      {},
     );
     expect(parsed.old).toHaveLength(1);
     expect(parsed.old[0]).toEqual({ id: "E22-06", geometry: { type: "MultiPolygon", coordinates: [pieceA.coordinates, pieceB.coordinates] } });
@@ -134,6 +150,7 @@ describe("lecture des fichiers GLAMOS", () => {
           { properties: { name: "Vadret Prievlus (second morceau)", "sgi-id": "E22-06", area_km2: 0.096 }, geometry: pieceB },
         ],
       },
+      {},
     );
     expect(parsed.new).toHaveLength(1);
     expect(parsed.new[0].id).toBe("E22-06");
@@ -182,6 +199,7 @@ describe("description pour la fiche", () => {
         { id: "VOISIN", name: "Glacier voisin", areaKm2: 0.9, geometry: nearby },
         { id: "A1", name: "Glacier fictif", areaKm2: 0.8, geometry: zoneA },
       ],
+      fronts: {},
     };
     const result = describeGlacierChanges(track([[46.001, 7.601]]), ordered);
     expect(result.kind === "comparisons" && result.lines.map((line) => line.split(" :")[0])).toEqual(["Glacier fictif", "Glacier voisin"]);
@@ -197,11 +215,14 @@ describe("glaciers redécoupés entre 1973 et 2023", () => {
     const reshuffled: GlacierData = {
       old: [{ id: "A", geometry: outer }],
       new: [{ id: "B", name: "B fictif", areaKm2: 0.09, geometry: inner }],
+      fronts: { A: morteratschFront },
     };
     const result = describeGlacierChanges(trace, reshuffled);
     expect(result.kind).toBe("comparisons");
     const lines = result.kind === "comparisons" ? result.lines : [];
-    expect(lines).toContain("A : contour redécoupé depuis 1973 (fusionné avec un voisin ou séparé de lui), surfaces non comparables : à vérifier");
+    expect(lines).toContain(
+      "A : contour redécoupé depuis 1973 (fusionné avec un voisin ou séparé de lui), surfaces non comparables : à vérifier ; front : −3 059 m mesurés de 1878 à 2024, dont −53 m la dernière année mesurée (2023-2024) (années sans mesure : total incomplet)",
+    );
     expect(lines).toContain("B fictif : contour redécoupé depuis 1973 (fusionné avec un voisin ou séparé de lui), surfaces non comparables : à vérifier");
   });
 
@@ -215,6 +236,7 @@ describe("glaciers redécoupés entre 1973 et 2023", () => {
         { id: "G1", name: "Glacier gauche", areaKm2: 0.2, geometry: left },
         { id: "G2", name: "Glacier droit", areaKm2: 0.2, geometry: right },
       ],
+      fronts: {},
     };
     const result = describeGlacierChanges(trace, touching);
     expect(result.kind).toBe("comparisons");
@@ -222,5 +244,44 @@ describe("glaciers redécoupés entre 1973 et 2023", () => {
     expect(lines.some((line) => line.includes("redécoupé"))).toBe(false);
     const gauche = lines.find((line) => line.startsWith("Glacier gauche"));
     expect(gauche).toMatch(/^Glacier gauche : 1973 0,2 km², 2023 0,2 km² \(−20 %\)$/);
+  });
+});
+
+describe("recul du front, GLAMOS", () => {
+  const matches = matchGlaciers(data);
+  const a1 = matches.find((m) => m.id === "A1")!;
+
+  it("ajoute le total et la dernière mesure, deux années, trous signalés", () => {
+    expect(describeGlacierLine(a1, false, { A1: morteratschFront })).toBe(
+      "Glacier fictif : 1973 1,0 km², 2023 0,8 km² (−20 %) ; front : −3 059 m mesurés de 1878 à 2024, dont −53 m la dernière année mesurée (2023-2024) (années sans mesure : total incomplet)",
+    );
+  });
+
+  it("une seule année quand la dernière mesure tient dans une année civile, sans trou", () => {
+    const front: GlacierFront = { firstYear: 1990, lastDate: "2023-12-01", totalM: -100, lastM: -5, lastStart: "2023-09-01", lastEnd: "2023-12-01", gaps: false };
+    expect(describeGlacierLine(a1, false, { A1: front })).toBe(
+      "Glacier fictif : 1973 1,0 km², 2023 0,8 km² (−20 %) ; front : −100 m mesurés de 1990 à 2023, dont −5 m la dernière année mesurée (2023)",
+    );
+  });
+
+  it("un glacier sans série ne reçoit aucune phrase de front", () => {
+    expect(describeGlacierLine(a1, false, {})).toBe("Glacier fictif : 1973 1,0 km², 2023 0,8 km² (−20 %)");
+    expect(describeGlacierLine(a1)).toBe("Glacier fictif : 1973 1,0 km², 2023 0,8 km² (−20 %)");
+  });
+
+  it("un glacier redécoupé garde sa phrase de front", () => {
+    const reshuffledMatch: MatchedGlacier = { id: "A", old: { id: "A", geometry: zoneA }, new: null };
+    expect(describeGlacierLine(reshuffledMatch, true, { A: morteratschFront })).toBe(
+      "A : contour redécoupé depuis 1973 (fusionné avec un voisin ou séparé de lui), surfaces non comparables : à vérifier ; front : −3 059 m mesurés de 1878 à 2024, dont −53 m la dernière année mesurée (2023-2024) (années sans mesure : total incomplet)",
+    );
+  });
+
+  it("ignore une entrée de front mal formée au lieu de faire tomber la fiche", () => {
+    const parsed = parseGlacierData(
+      { features: [] },
+      { features: [] },
+      { OK: morteratschFront, MAL_FORME: { firstYear: "1990" } },
+    );
+    expect(parsed.fronts).toEqual({ OK: morteratschFront });
   });
 });

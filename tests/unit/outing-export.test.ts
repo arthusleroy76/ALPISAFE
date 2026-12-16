@@ -307,12 +307,12 @@ describe("« Ce qui a changé »", () => {
     expect(text).toContain("Les contours n’ont pas pu être lus");
   });
   it("dans le cadre suisse des glaciers sans glacier à 2 km, le dit sans rien d'autre", () => {
-    const glaciers: GlacierData = { old: [{ id: "Z9", geometry: faraway }], new: [] };
+    const glaciers: GlacierData = { old: [{ id: "Z9", geometry: faraway }], new: [], fronts: {} };
     const text = read(buildSheet({ ...base, glaciers }));
     expect(text).toContain("Aucun glacier suisse à 2 km ou moins");
   });
   it("donne la ligne d'un glacier apparié à 2 km ou moins, avec les phrases de source et de prudence", () => {
-    const glaciers: GlacierData = { old: [{ id: "Z9", geometry: nearby }], new: [{ id: "Z9", name: "Glacier Fictif", areaKm2: 0.5, geometry: nearby }] };
+    const glaciers: GlacierData = { old: [{ id: "Z9", geometry: nearby }], new: [{ id: "Z9", name: "Glacier Fictif", areaKm2: 0.5, geometry: nearby }], fronts: {} };
     const text = read(buildSheet({ ...base, glaciers }));
     expect(text).toMatch(/Glacier Fictif : 1973 \d,\d km², 2023 0,5 km²/);
     expect(text).toContain("GLAMOS");

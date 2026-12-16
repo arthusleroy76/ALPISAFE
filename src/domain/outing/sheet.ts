@@ -157,7 +157,7 @@ export function buildSheet(input: SheetInput): string {
   const changed = section(
     fr.sheet.glaciers.title,
     changes.kind === "comparisons"
-      ? [list(changes.lines), p(fr.sheet.glaciers.source, "small"), p(fr.sheet.glaciers.swissOnly, "small"), p(fr.sheet.glaciers.caution, "note")].join("")
+      ? [list(changes.lines), p(fr.sheet.glaciers.source, "small"), p(fr.sheet.glaciers.frontsSource, "small"), p(fr.sheet.glaciers.swissOnly, "small"), p(fr.sheet.glaciers.caution, "note")].join("")
       : p(changes.kind === "outside" ? fr.sheet.glaciers.outside : changes.kind === "unread" ? fr.sheet.glaciers.unread : fr.sheet.glaciers.noneNearby),
   );
 

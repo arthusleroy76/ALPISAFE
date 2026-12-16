@@ -550,6 +550,9 @@ test("fiche près du glacier de Morteratsch, dans les Grisons : « Ce qui a chan
   await goToStep(page, "Fiche");
   const briefing = page.getByTestId("briefing");
   await expect(briefing).toContainText("Morteratsch");
+  await expect(briefing).toContainText(/[Ff]ront\s*:/);
+  await expect(briefing).toContainText("1878");
+  await expect(briefing).toContainText("Swiss Glacier Length Change");
 });
 
 test("fiche hors de la zone suisse des glaciers : aucune donnée n'est branchée", async ({ page }) => {
