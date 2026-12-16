@@ -1,0 +1,71 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
+import { SiteFooter } from "@/components/SiteFooter";
+import { TextPage } from "@/components/TextPage";
+import { panelHref } from "@/domain/map/panel-tab";
+import { fr } from "@/i18n/fr";
+import { providers } from "@/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+
+const t = fr.outilGpxPage;
+
+export const metadata: Metadata = pageMetadata({
+  path: "/fr/outils/gpx",
+  title: "Lire une trace GPX en montagne",
+  description: "Ce que lit l’import GPX d’AlpiSafe : profil synchronisé, distance et dénivelés, horaire estimé, météo aux heures de passage, formats et limites.",
+});
+
+export default function OutilGpxPage() {
+  const lecture = [...t.lecture.slice(0, 4), ...(providers.weather.enabled ? [t.lectureWeather] : []), ...t.lecture.slice(4)];
+  const confidentialite = [fr.privacy, fr.privacyMore, ...t.confidentialite, ...(providers.weather.enabled ? [fr.weather.sent] : [])];
+  return (
+    <>
+      <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Lire une trace GPX", path: "/fr/outils/gpx" }])} />
+      <TextPage
+        eyebrow={t.eyebrow}
+        title={t.title}
+        lede={t.lede}
+        summary={[{ id: "lecture", label: "Ce qu’il lit" }, { id: "confidentialite", label: "Ce qui part, ce qui reste" }, { id: "limites", label: "Formats et limites" }]}
+      >
+        <p>
+          <Link href={panelHref("trace")} className="button button-primary">{t.cta}</Link>
+        </p>
+        <section aria-labelledby="lecture">
+          <h2 id="lecture">{t.lectureTitle}</h2>
+          <ul>
+            {lecture.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="confidentialite">
+          <h2 id="confidentialite">{t.confidentialiteTitle}</h2>
+          <ul>
+            {confidentialite.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="limites">
+          <h2 id="limites">{t.limitesTitle}</h2>
+          <ul>
+            {t.limites.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <p>
+            <Link href={panelHref("trace")}>{t.carteLink}</Link>
+            {" · "}
+            <Link href="/fr/sources">{t.sourcesLink}</Link>
+            {" · "}
+            <Link href="/fr/securite">{t.securiteLink}</Link>
+            {" · "}
+            <Link href="/fr/climat/glaciers-suisses">{t.glaciersLink}</Link>
+          </p>
+        </section>
+      </TextPage>
+      <SiteFooter />
+    </>
+  );
+}
