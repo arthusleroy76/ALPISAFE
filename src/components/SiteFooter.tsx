@@ -8,6 +8,7 @@ export function SiteFooter({ className }: { className?: string } = {}) {
     { href: "/fr/sources", label: "Sources et données" },
     { href: "/fr/securite", label: "Sécurité et limites" },
     { href: "/fr/outils/gpx", label: "Lire une trace GPX" },
+    ...(providers.weather.enabled ? [{ href: "/fr/outils/meteo-montagne", label: "Préparer la météo d’une sortie" }] : []),
     { href: "/fr/mentions-legales", label: "Mentions légales" },
   ];
   return (

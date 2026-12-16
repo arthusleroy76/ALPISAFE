@@ -1,0 +1,116 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/JsonLd";
+import { SiteFooter } from "@/components/SiteFooter";
+import { TextPage } from "@/components/TextPage";
+import { panelHref } from "@/domain/map/panel-tab";
+import { COMPARE_MODELS } from "@/domain/weather/compare";
+import { WEATHER_LIMITS } from "@/domain/weather/layers";
+import { fr } from "@/i18n/fr";
+import { providers } from "@/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+
+const t = fr.outilMeteoPage;
+
+export const metadata: Metadata = pageMetadata({
+  path: "/fr/outils/meteo-montagne",
+  title: "Préparer la météo d’une sortie en montagne",
+  description: "Ce que lit l’onglet Météo d’AlpiSafe : prévision d’un point, comparaison de quatre modèles, météo aux heures de passage, ce qu’une prévision ne dit pas.",
+});
+
+export default function OutilMeteoPage() {
+  if (!providers.weather.enabled) notFound();
+  const fait = [...t.fait, ...(providers.dwdWms.enabled ? [t.faitDwd] : []), ...(providers.rainviewer.enabled ? [t.faitRadar] : [])];
+  const limites = [fr.weather.limits, ...(providers.rainviewer.enabled ? [WEATHER_LIMITS.observation] : [])];
+  return (
+    <>
+      <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Préparer la météo d’une sortie", path: "/fr/outils/meteo-montagne" }])} />
+      <TextPage
+        eyebrow={t.eyebrow}
+        title={t.title}
+        lede={t.lede}
+        summary={[
+          { id: "fait", label: "Ce que fait l’onglet Météo" },
+          { id: "comparer", label: "Comparer les modèles" },
+          { id: "limites", label: "Ce qu’une prévision ne dit pas" },
+          { id: "confidentialite", label: "Ce qui part de ton appareil" },
+          { id: "sources", label: "Sources et licences" },
+        ]}
+      >
+        <p>
+          <Link href={panelHref("meteo")} className="button button-primary">{t.cta}</Link>
+        </p>
+        <section aria-labelledby="fait">
+          <h2 id="fait">{t.faitTitle}</h2>
+          <ul>
+            {fait.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="comparer">
+          <h2 id="comparer">{t.comparerTitle}</h2>
+          <ul>
+            {t.comparer.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{t.modeleHeader}</th>
+                  <th scope="col">{t.producteurHeader}</th>
+                  <th scope="col">{t.mailleHeader}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARE_MODELS.map((model) => (
+                  <tr key={model.id}>
+                    <th scope="row">{model.name}</th>
+                    <td>{model.producer}</td>
+                    <td>{model.mesh}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section aria-labelledby="limites">
+          <h2 id="limites">{t.limitesTitle}</h2>
+          <ul>
+            {limites.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="confidentialite">
+          <h2 id="confidentialite">{t.confidentialiteTitle}</h2>
+          <ul>
+            <li>{fr.weather.sent}</li>
+            <li>{fr.privacy} {fr.privacyMore}</li>
+          </ul>
+        </section>
+        <section aria-labelledby="sources">
+          <h2 id="sources">{t.sourcesTitle}</h2>
+          <ul>
+            <li>Open-Meteo (Suisse), CC BY 4.0 : prévision du point et comparaison des modèles.</li>
+            {providers.dwdWms.enabled && <li>Deutscher Wetterdienst (DWD), CC BY 4.0 : cartes animées de pluie, de neige, de vent et de température.</li>}
+            {providers.rainviewer.enabled && <li>RainViewer : radar des précipitations.</li>}
+          </ul>
+          <p>
+            <Link href={panelHref("meteo")}>{t.carteLink}</Link>
+            {" · "}
+            <Link href="/fr/sources">{t.sourcesLink}</Link>
+            {" · "}
+            <Link href="/fr/securite">{t.securiteLink}</Link>
+            {" · "}
+            <Link href="/fr/outils/gpx">{t.gpxLink}</Link>
+          </p>
+        </section>
+      </TextPage>
+      <SiteFooter />
+    </>
+  );
+}

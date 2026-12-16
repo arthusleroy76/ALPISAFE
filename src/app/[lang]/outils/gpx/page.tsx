@@ -62,6 +62,12 @@ export default function OutilGpxPage() {
             <Link href="/fr/securite">{t.securiteLink}</Link>
             {" · "}
             <Link href="/fr/climat/glaciers-suisses">{t.glaciersLink}</Link>
+            {providers.weather.enabled && (
+              <>
+                {" · "}
+                <Link href="/fr/outils/meteo-montagne">{t.meteoLink}</Link>
+              </>
+            )}
           </p>
         </section>
       </TextPage>

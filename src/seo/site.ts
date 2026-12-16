@@ -1,4 +1,5 @@
 import type { Metadata, MetadataRoute } from "next";
+import { providers } from "@/providers";
 
 export type SiteConfig = { url: string; indexable: boolean };
 
@@ -20,7 +21,9 @@ export const siteConfig: SiteConfig = {
 export const SITE_NAME = "AlpiSafe";
 
 /** Seules les pages publiques, utiles et réellement indexables : c'est la liste du sitemap. */
-export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils/gpx"] as const;
+export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils/gpx", "/fr/outils/meteo-montagne"] as const;
+/** Chemin du sitemap qui n'existe que si la météo est branchée (`providers.weather.enabled`) : exclu sinon. */
+const WEATHER_PATH = "/fr/outils/meteo-montagne";
 
 export function pageMetadata(page: { path: string; title: string; description: string }, config: SiteConfig = siteConfig): Metadata {
   const url = `${config.url}${page.path}`;
@@ -36,8 +39,10 @@ export function pageMetadata(page: { path: string; title: string; description: s
   };
 }
 
-export function sitemapFor(config: SiteConfig = siteConfig): MetadataRoute.Sitemap {
-  return config.indexable ? PUBLIC_PATHS.map((path) => ({ url: `${config.url}${path}` })) : [];
+export function sitemapFor(config: SiteConfig = siteConfig, weatherEnabled: boolean = providers.weather.enabled): MetadataRoute.Sitemap {
+  if (!config.indexable) return [];
+  const paths = weatherEnabled ? PUBLIC_PATHS : PUBLIC_PATHS.filter((path) => path !== WEATHER_PATH);
+  return paths.map((path) => ({ url: `${config.url}${path}` }));
 }
 
 export function robotsFor(config: SiteConfig = siteConfig): MetadataRoute.Robots {

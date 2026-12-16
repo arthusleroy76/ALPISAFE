@@ -19,8 +19,11 @@ describe("sitemap et robots", () => {
   it("ne liste que les pages publiques et utiles", () => {
     expect(sitemapFor(site).map((e) => e.url)).toEqual([
       "https://exemple.test/fr", "https://exemple.test/fr/carte", "https://exemple.test/fr/sources", "https://exemple.test/fr/securite", "https://exemple.test/fr/climat/glaciers-suisses",
-      "https://exemple.test/fr/outils/gpx",
+      "https://exemple.test/fr/outils/gpx", "https://exemple.test/fr/outils/meteo-montagne",
     ]);
+  });
+  it("exclut la page météo quand la météo est éteinte", () => {
+    expect(sitemapFor(site, false).map((e) => e.url)).not.toContain("https://exemple.test/fr/outils/meteo-montagne");
   });
   it("reste vide et ferme l'exploration hors production", () => {
     const closed = { ...site, indexable: false };
