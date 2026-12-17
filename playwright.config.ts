@@ -31,11 +31,16 @@ export default defineConfig({
     },
     {
       // Construit à part (build/parcours-sans-c2c), pour ne pas toucher au build principal.
+      // Sert aussi à tester les comptes allumés (interrupteur + Supabase factice) sans un troisième build.
       command: `npm run build && npm run start -- --port ${PORT_SANS_C2C}`,
       url: `http://localhost:${PORT_SANS_C2C}/fr`,
       timeout: 240_000,
       reuseExistingServer: !process.env.CI,
-      env: { ALPISAFE_DIST_DIR: "build/parcours-sans-c2c", NEXT_PUBLIC_C2C_URL: "off", WINDY_WEBCAMS_API_KEY: "cle-factice-des-parcours", METEOFRANCE_API_KEY: "cle-factice-meteo-france" },
+      env: {
+        ALPISAFE_DIST_DIR: "build/parcours-sans-c2c", NEXT_PUBLIC_C2C_URL: "off",
+        WINDY_WEBCAMS_API_KEY: "cle-factice-des-parcours", METEOFRANCE_API_KEY: "cle-factice-meteo-france",
+        NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle-factice-supabase",
+      },
     },
   ],
 });

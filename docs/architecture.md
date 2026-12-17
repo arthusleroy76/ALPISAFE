@@ -32,3 +32,5 @@ Flux d'un import : fichier → `parseGpx` → `buildProfile` et `computeStats` �
 Santé des services : quatre échecs de tuiles consécutifs déclarent l'IGN ou le relief injoignable jusqu'au nouvel essai.
 
 Modules à venir (un dossier de domaine chacun) : itinéraires, avalanches, refuges, climat, sorties, GPS, matériel, marketplace, communauté, analytics. Backend envisagé : Supabase avec contrôles d'accès côté serveur, à partir des sorties enregistrées. La marketplace avancera sur `feat/marketplace`.
+
+Comptes : Supabase Auth via `@supabase/ssr`, derrière `providers.accounts` (interrupteur `NEXT_PUBLIC_ACCOUNTS_ENABLED`, éteint en ligne). Logique pure dans `src/domain/accounts/accounts.ts` (validation du mot de passe, classement des erreurs sans énumération de comptes) ; clients dans `src/lib/supabase-browser.ts` et `src/lib/supabase-server.ts`, jamais créés si éteint ; `src/proxy.ts` rafraîchit la session à chaque requête ; page `/fr/compte` (onglets créer/se connecter), retour des e-mails en `compte/retour/route.ts`, nouveau mot de passe en `compte/nouveau-mot-de-passe`. Conception : `superpowers/specs/2026-12-17-comptes-design.md`.

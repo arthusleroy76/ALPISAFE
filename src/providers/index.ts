@@ -28,6 +28,12 @@ export type Providers = {
   dwdWms: { enabled: boolean; url: string };
   /** Radar des précipitations de RainViewer : éteint par défaut, demandé seulement au choix de la couche. */
   rainviewer: { enabled: boolean; url: string };
+  /**
+   * Comptes d'utilisateur (Supabase Auth). Allumé seulement si le drapeau, l'URL du projet et la clé publique
+   * sont tous les trois présents : éteint en ligne tant que l'offre Pro, le DPA et la confidentialité ne sont
+   * pas en place (`docs/superpowers/specs/2026-12-17-comptes-design.md`).
+   */
+  accounts: { enabled: boolean; url: string; publicKey: string };
 };
 
 const DEFAULT_OPENFREEMAP = "https://tiles.openfreemap.org";
@@ -101,7 +107,14 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     },
     dwdWms: service(env.NEXT_PUBLIC_DWD_WMS_URL || DEFAULT_DWD_WMS),
     rainviewer: service(env.NEXT_PUBLIC_RAINVIEWER_URL || DEFAULT_RAINVIEWER),
+    accounts: accounts(env),
   };
+}
+
+/** Allumé seulement si les trois valeurs sont là : sinon, ni l'URL ni la clé ne sortent d'ici. */
+function accounts(env: Record<string, string | undefined>): Providers["accounts"] {
+  const enabled = env.NEXT_PUBLIC_ACCOUNTS_ENABLED === "true" && !!env.NEXT_PUBLIC_SUPABASE_URL && !!env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  return enabled ? { enabled, url: env.NEXT_PUBLIC_SUPABASE_URL!, publicKey: env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY! } : { enabled, url: "", publicKey: "" };
 }
 
 /** Configuration lue au moment du build (les variables `NEXT_PUBLIC_*` sont recopiées une à une par Next.js). */
@@ -121,6 +134,9 @@ export const providers = createProviders({
   NEXT_PUBLIC_OVERPASS_URL: process.env.NEXT_PUBLIC_OVERPASS_URL,
   NEXT_PUBLIC_DWD_WMS_URL: process.env.NEXT_PUBLIC_DWD_WMS_URL,
   NEXT_PUBLIC_RAINVIEWER_URL: process.env.NEXT_PUBLIC_RAINVIEWER_URL,
+  NEXT_PUBLIC_ACCOUNTS_ENABLED: process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED,
+  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
 });
 
 /** Le bulletin se lit dans l'onglet Météo : sans lui, rien ne l'affiche. */

@@ -56,4 +56,13 @@ describe("politique de sécurité du contenu (CSP)", () => {
     expect(policy["img-src"]).toEqual(expect.arrayContaining(["'self'", "data:", "blob:", "https://imgproxy.windy.com"]));
     expect(policy["worker-src"]).toEqual(expect.arrayContaining(["'self'", "blob:"]));
   });
+
+  it("n'ouvre à Supabase que connect-src, jamais img-src, et seulement si les comptes sont allumés", () => {
+    expect(policy["connect-src"]).not.toContain("http://127.0.0.1:54321");
+    expect(policy["img-src"]).not.toContain("http://127.0.0.1:54321");
+    const allumes = createProviders({ NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle" });
+    const avec = directives(contentSecurityPolicy(allumes, { dev: false }));
+    expect(avec["connect-src"]).toContain("http://127.0.0.1:54321");
+    expect(avec["img-src"]).not.toContain("http://127.0.0.1:54321");
+  });
 });

@@ -75,6 +75,24 @@ describe("couches météo animées", () => {
   });
 });
 
+describe("comptes d'utilisateur", () => {
+  it("reste éteint par défaut", () => {
+    expect(createProviders({}).accounts.enabled).toBe(false);
+  });
+  it("reste éteint si le drapeau est à « true » sans URL ou sans clé, et ne laisse rien sortir", () => {
+    expect(createProviders({ NEXT_PUBLIC_ACCOUNTS_ENABLED: "true" }).accounts).toEqual({ enabled: false, url: "", publicKey: "" });
+    expect(createProviders({ NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co" }).accounts).toEqual({ enabled: false, url: "", publicKey: "" });
+    expect(createProviders({ NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle" }).accounts).toEqual({ enabled: false, url: "", publicKey: "" });
+  });
+  it("reste éteint et sans URL ni clé même si les deux sont posées sans le drapeau", () => {
+    expect(createProviders({ NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle" }).accounts).toEqual({ enabled: false, url: "", publicKey: "" });
+  });
+  it("s'allume seulement avec les trois valeurs", () => {
+    const p = createProviders({ NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle" });
+    expect(p.accounts).toEqual({ enabled: true, url: "https://x.supabase.co", publicKey: "cle" });
+  });
+});
+
 describe("itinéraires en ligne", () => {
   it("passent par camptocamp et Overpass, chacun coupable ou remplaçable", () => {
     expect(createProviders({}).routes).toEqual({

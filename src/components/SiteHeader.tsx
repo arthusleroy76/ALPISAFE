@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { INFO_NAV, mainNav } from "@/domain/nav";
+import { infoNav, mainNav } from "@/domain/nav";
 import { providers } from "@/providers";
 import { NavLinks } from "./NavLinks";
 import { NightMarker } from "./NightMarker";
@@ -13,7 +13,7 @@ export function SiteHeader() {
         <NavLinks items={mainNav(providers.weather.enabled)} />
       </nav>
       <nav aria-label="Informations" className="nav-info">
-        <NavLinks items={INFO_NAV} />
+        <NavLinks items={infoNav(providers.accounts.enabled)} />
       </nav>
       <ThemeToggle />
       <NightMarker />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentNavId, mainNav } from "@/domain/nav";
+import { currentNavId, infoNav, mainNav } from "@/domain/nav";
 import { panelHref, parsePanelTab } from "@/domain/map/panel-tab";
 
 describe("onglet du panneau dans l'adresse", () => {
@@ -42,5 +42,12 @@ describe("onglets du haut", () => {
     expect(currentNavId("/fr/marketplace", null)).toBe("marketplace");
     expect(currentNavId("/fr/sources", "meteo")).toBe("sources");
     expect(currentNavId("/fr", null)).toBeNull();
+  });
+});
+
+describe("navigation « Informations »", () => {
+  it("ne propose « Compte » que si les comptes sont allumés", () => {
+    expect(infoNav(false).map((item) => item.label)).toEqual(["Sources", "Sécurité"]);
+    expect(infoNav(true).map((item) => item.label)).toEqual(["Sources", "Sécurité", "Compte"]);
   });
 });

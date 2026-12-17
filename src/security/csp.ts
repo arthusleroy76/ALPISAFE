@@ -43,6 +43,9 @@ export function browserOrigins(providers: Providers): string[] {
 
 export function contentSecurityPolicy(providers: Providers, { dev }: { dev: boolean }): string {
   const connect = browserOrigins(providers);
+  // Supabase ne sert aucune image : son origine n'ouvre que connect-src, jamais img-src.
+  const accountsOrigin = providers.accounts.enabled ? originOf(providers.accounts.url) : null;
+  const accounts = accountsOrigin ? [accountsOrigin] : [];
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
     // React n'utilise eval qu'en développement.
@@ -51,7 +54,7 @@ export function contentSecurityPolicy(providers: Providers, { dev }: { dev: bool
     // La carte dessine ses tuiles en blob: ; les fonds raster et les webcams sont des images distantes.
     "img-src": ["'self'", "data:", "blob:", ...connect, WEBCAM_IMAGES, ...(providers.rainviewer.enabled ? [RAINVIEWER_TILES] : [])],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", ...connect, ...(providers.rainviewer.enabled ? [RAINVIEWER_TILES] : []), ...(dev ? ["ws:"] : [])],
+    "connect-src": ["'self'", ...connect, ...accounts, ...(providers.rainviewer.enabled ? [RAINVIEWER_TILES] : []), ...(dev ? ["ws:"] : [])],
     // MapLibre et le calcul des courbes de niveau tournent dans des workers.
     "worker-src": ["'self'", "blob:"],
     "child-src": ["'self'", "blob:"],

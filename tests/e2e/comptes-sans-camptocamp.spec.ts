@@ -1,0 +1,123 @@
+import type { Page, Route } from "@playwright/test";
+import { expect, test } from "./support";
+
+/**
+ * Serveur de parcours « sans-camptocamp » (voir playwright.config.ts), construit avec les comptes allumés
+ * et une URL Supabase factice (`http://127.0.0.1:54321`) : aucun appel ne part vers un vrai projet Supabase,
+ * tout est intercepté ici avec `page.route`.
+ */
+const SUPABASE = "http://127.0.0.1:54321";
+const SESSION_USER = { id: "11111111-1111-1111-1111-111111111111", aud: "authenticated", role: "authenticated", email: "fixe@exemple.test" };
+
+async function fulfillJson(route: Route, status: number, body: unknown) {
+  // Un petit délai, pour que le bouton d'envoi ait le temps de se montrer désactivé pendant la requête.
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+}
+
+/** Routes de l'API d'authentification de Supabase (GoTrue), simulées pour ce test seulement. */
+async function mockSupabaseAuth(page: Page, { signInFails = false } = {}) {
+  await page.route(`${SUPABASE}/auth/v1/signup*`, (route) => fulfillJson(route, 200, { ...SESSION_USER, confirmation_sent_at: new Date().toISOString() }));
+  await page.route(`${SUPABASE}/auth/v1/recover*`, (route) => fulfillJson(route, 200, {}));
+  await page.route(`${SUPABASE}/auth/v1/logout*`, (route) => route.fulfill({ status: 204, body: "" }));
+  await page.route(`${SUPABASE}/auth/v1/token*`, (route) => {
+    if (signInFails) return fulfillJson(route, 400, { error: "invalid_grant", error_description: "Invalid login credentials", msg: "Invalid login credentials" });
+    return fulfillJson(route, 200, {
+      access_token: "jeton-factice", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: "rafraichissement-factice", user: SESSION_USER,
+    });
+  });
+}
+
+test("comptes allumés : le lien « Compte » apparaît dans l'en-tête et ouvre la page", async ({ page }) => {
+  await mockSupabaseAuth(page);
+  await page.goto("/fr/sources");
+  await expect(page.getByRole("navigation", { name: "Informations" }).getByRole("link")).toHaveText(["Sources", "Sécurité", "Compte"]);
+  await page.getByRole("link", { name: "Compte" }).click();
+  await expect(page).toHaveURL(/\/fr\/compte$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Compte" })).toBeVisible();
+});
+
+test("créer un compte : le même message part, bouton désactivé pendant l'envoi", async ({ page }) => {
+  await mockSupabaseAuth(page);
+  await page.goto("/fr/compte");
+  const tab = page.getByRole("tab", { name: "Créer un compte" });
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  const panel = page.getByRole("tabpanel");
+  await panel.getByLabel("Adresse e-mail").fill("nouveau@exemple.test");
+  await panel.getByLabel("Mot de passe").fill("un-mot-de-passe-solide");
+  const submit = panel.locator('button[type="submit"]');
+  await submit.click();
+  await expect(submit).toBeDisabled();
+  await expect(panel).toContainText("Regarde ta boîte mail");
+  await expect(submit).toBeEnabled();
+});
+
+test("créer un compte : le mot de passe est vérifié avant tout envoi", async ({ page }) => {
+  await mockSupabaseAuth(page);
+  await page.goto("/fr/compte");
+  const panel = page.getByRole("tabpanel");
+  await panel.getByLabel("Adresse e-mail").fill("nouveau@exemple.test");
+  await panel.getByLabel("Mot de passe").fill("court");
+  await panel.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(panel).toContainText("10 caractères au moins");
+});
+
+test("se connecter : succès affiche l'adresse, puis la déconnexion revient aux onglets", async ({ page }) => {
+  await mockSupabaseAuth(page);
+  await page.goto("/fr/compte");
+  await page.getByRole("tab", { name: "Se connecter" }).click();
+  const panel = page.getByRole("tabpanel");
+  await panel.getByLabel("Adresse e-mail").fill(SESSION_USER.email);
+  await panel.getByLabel("Mot de passe").fill("un-mot-de-passe-solide");
+  await panel.getByRole("button", { name: "Se connecter", exact: true }).click();
+  await expect(page.getByText(`Connecté avec ${SESSION_USER.email}`)).toBeVisible();
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page.getByRole("tab", { name: "Créer un compte" })).toBeVisible();
+});
+
+test("se connecter : erreur générique, sans préciser si l'adresse existe", async ({ page }) => {
+  await mockSupabaseAuth(page, { signInFails: true });
+  await page.goto("/fr/compte");
+  await page.getByRole("tab", { name: "Se connecter" }).click();
+  const panel = page.getByRole("tabpanel");
+  await panel.getByLabel("Adresse e-mail").fill("inconnu@exemple.test");
+  await panel.getByLabel("Mot de passe").fill("un-mot-de-passe-solide");
+  await panel.getByRole("button", { name: "Se connecter", exact: true }).click();
+  await expect(panel).toContainText("E-mail ou mot de passe incorrect, ou adresse pas encore confirmée.");
+});
+
+test("mot de passe oublié : même message, quelle que soit l'adresse", async ({ page }) => {
+  await mockSupabaseAuth(page);
+  await page.goto("/fr/compte");
+  await page.getByRole("tab", { name: "Se connecter" }).click();
+  await page.getByRole("button", { name: "Mot de passe oublié ?" }).click();
+  await page.getByLabel("Adresse e-mail").last().fill("qui-sait@exemple.test");
+  await page.getByRole("button", { name: "Recevoir un lien" }).click();
+  await expect(page.getByText(/lien pour choisir un nouveau mot de passe/)).toBeVisible();
+});
+
+/**
+ * `exchangeCodeForSession` part du serveur Next (processus Node de la route), pas du navigateur : `page.route`
+ * ne peut pas l'intercepter. Contre l'URL Supabase factice (rien n'écoute sur ce port en CI), l'échange échoue
+ * toujours ; le succès complet d'un vrai code PKCE n'est donc pas simulable ici sans un vrai projet Supabase.
+ */
+test("retour sans code : message de lien mort", async ({ page }) => {
+  await page.goto("/fr/compte/retour");
+  await expect(page).toHaveURL(/\/fr\/compte\?erreur=lien$/);
+  await expect(page.getByText(/Ce lien ne marche plus/)).toBeVisible();
+});
+
+test("retour avec un code que Supabase refuse : message de lien mort", async ({ page }) => {
+  await page.goto("/fr/compte/retour?code=code-invalide");
+  await expect(page).toHaveURL(/\/fr\/compte\?erreur=lien$/);
+  await expect(page.getByText(/Ce lien ne marche plus/)).toBeVisible();
+});
+
+test("nouveau mot de passe sans session : pas de formulaire, message de lien mort", async ({ page }) => {
+  await page.goto("/fr/compte/nouveau-mot-de-passe");
+  await expect(page.getByText(/Ce lien ne marche plus/)).toBeVisible();
+  await expect(page.locator("form")).toHaveCount(0);
+  await page.getByRole("link", { name: "Revenir au compte" }).click();
+  await expect(page).toHaveURL(/\/fr\/compte$/);
+});
