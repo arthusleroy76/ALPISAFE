@@ -21,7 +21,7 @@ export const siteConfig: SiteConfig = {
 export const SITE_NAME = "AlpiSafe";
 
 /** Seules les pages publiques, utiles et réellement indexables : c'est la liste du sitemap. */
-export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges"] as const;
+export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges", "/fr/outils/sac-et-checklist"] as const;
 /** Chemin du sitemap qui n'existe que si la météo est branchée (`providers.weather.enabled`) : exclu sinon. */
 const WEATHER_PATH = "/fr/outils/meteo-montagne";
 /** Chemin du sitemap qui n'existe que si les refuges sont branchés (`providers.refuges.enabled`) : exclu sinon. */

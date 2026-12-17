@@ -20,6 +20,7 @@ describe("sitemap et robots", () => {
     expect(sitemapFor(site).map((e) => e.url)).toEqual([
       "https://exemple.test/fr", "https://exemple.test/fr/carte", "https://exemple.test/fr/sources", "https://exemple.test/fr/securite", "https://exemple.test/fr/climat/glaciers-suisses",
       "https://exemple.test/fr/outils/gpx", "https://exemple.test/fr/outils/meteo-montagne", "https://exemple.test/fr/outils/refuges",
+      "https://exemple.test/fr/outils/sac-et-checklist",
     ]);
   });
   it("exclut la page météo quand la météo est éteinte", () => {

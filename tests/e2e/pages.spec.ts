@@ -13,6 +13,7 @@ const PAGES = [
   { path: "/fr/outils/gpx", title: "Lire une trace GPX en montagne · AlpiSafe", heading: "Lire une trace GPX en montagne" },
   { path: "/fr/outils/meteo-montagne", title: "Préparer la météo d’une sortie en montagne · AlpiSafe", heading: "Préparer la météo d’une sortie en montagne" },
   { path: "/fr/outils/refuges", title: "Trouver un refuge pour une sortie en montagne · AlpiSafe", heading: "Trouver un refuge pour une sortie en montagne" },
+  { path: "/fr/outils/sac-et-checklist", title: "Préparer son sac et sa checklist de montagne · AlpiSafe", heading: "Préparer son sac et sa checklist de montagne" },
 ];
 
 test("l'accueil propose quatre portes, sans faux bouton pour le matériel", async ({ page }) => {

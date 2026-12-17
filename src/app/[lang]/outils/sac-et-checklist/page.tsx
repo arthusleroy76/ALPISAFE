@@ -1,0 +1,132 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
+import { SiteFooter } from "@/components/SiteFooter";
+import { TextPage } from "@/components/TextPage";
+import { panelHref } from "@/domain/map/panel-tab";
+import { ITEMS_MAX, MODELS_MAX, publishedListsFor } from "@/domain/outing/checklist";
+import { COUNT_MAX, GEAR_MAX, GRAMS_MAX, LINES_MAX } from "@/domain/outing/pack";
+import { PIECES } from "@/domain/outing/party-check";
+import { fr } from "@/i18n/fr";
+import { providers } from "@/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+
+const t = fr.outilSacPage;
+
+export const metadata: Metadata = pageMetadata({
+  path: "/fr/outils/sac-et-checklist",
+  title: "Préparer son sac et sa checklist de montagne",
+  description: "Ce que l’étape Équipe d’AlpiSafe fait déjà : peser son sac, cocher sa checklist, déclarer DVA, pelle et sonde par participant, sans liste imposée.",
+});
+
+/** « A, B et C » : jamais une simple virgule avant le dernier élément. */
+const listLabel = (labels: readonly string[]) =>
+  labels.length > 1 ? `${labels.slice(0, -1).join(", ")} et ${labels[labels.length - 1]}` : labels[0];
+
+export default function OutilSacPage() {
+  const sac = [...t.sac(COUNT_MAX, GRAMS_MAX, LINES_MAX, GEAR_MAX), fr.pack.gear];
+  const checklist = [...t.checklist(ITEMS_MAX, MODELS_MAX), fr.checklist.models];
+  const published = publishedListsFor("");
+  const avalanche = [t.avalanche(listLabel(PIECES.map((piece) => piece.label.charAt(0).toLowerCase() + piece.label.slice(1)))), fr.party.declaration, fr.party.sheetNote, t.avalancheSheet];
+  const limites = [fr.pack.unknown, fr.checklist.unknown, t.limitesNoList];
+  return (
+    <>
+      <JsonLd
+        data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Préparer son sac et sa checklist", path: "/fr/outils/sac-et-checklist" }])}
+      />
+      <TextPage
+        eyebrow={t.eyebrow}
+        title={t.title}
+        lede={t.lede}
+        summary={[
+          { id: "sac", label: t.sacTitle },
+          { id: "checklist", label: t.checklistTitle },
+          { id: "avalanche", label: t.avalancheTitle },
+          { id: "limites", label: t.limitesTitle },
+          { id: "confidentialite", label: t.confidentialiteTitle },
+          { id: "sources", label: t.sourcesTitle },
+        ]}
+      >
+        <p>
+          <Link href={panelHref("sortie")} className="button button-primary">{t.cta}</Link>
+        </p>
+        <section aria-labelledby="sac">
+          <h2 id="sac">{t.sacTitle}</h2>
+          <ul>
+            {sac.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="checklist">
+          <h2 id="checklist">{t.checklistTitle}</h2>
+          <ul>
+            {checklist.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+          <p>{fr.checklist.published}</p>
+          <ul>
+            {published.map((list) => (
+              <li key={list.url}>
+                <a href={list.url} rel="noopener">{list.publisher} : {list.title} ({list.dated})</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="avalanche">
+          <h2 id="avalanche">{t.avalancheTitle}</h2>
+          <ul>
+            {avalanche.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="limites">
+          <h2 id="limites">{t.limitesTitle}</h2>
+          <ul>
+            {limites.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="confidentialite">
+          <h2 id="confidentialite">{t.confidentialiteTitle}</h2>
+          <ul>
+            <li>{t.confidentialiteNothing}</li>
+            <li>{t.confidentialiteCleanup}</li>
+            <li>{fr.privacy} {fr.privacyMore}</li>
+          </ul>
+        </section>
+        <section aria-labelledby="sources">
+          <h2 id="sources">{t.sourcesTitle}</h2>
+          <ul>
+            <li>{t.sources}</li>
+          </ul>
+          <p>
+            <Link href={panelHref("sortie")}>{t.carteLink}</Link>
+            {" · "}
+            <Link href="/fr/sources">{t.sourcesLink}</Link>
+            {" · "}
+            <Link href="/fr/securite">{t.securiteLink}</Link>
+            {" · "}
+            <Link href="/fr/outils/gpx">{t.gpxLink}</Link>
+            {providers.weather.enabled && (
+              <>
+                {" · "}
+                <Link href="/fr/outils/meteo-montagne">{t.meteoLink}</Link>
+              </>
+            )}
+            {providers.refuges.enabled && (
+              <>
+                {" · "}
+                <Link href="/fr/outils/refuges">{t.refugesLink}</Link>
+              </>
+            )}
+          </p>
+        </section>
+      </TextPage>
+      <SiteFooter />
+    </>
+  );
+}

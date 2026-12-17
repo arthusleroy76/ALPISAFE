@@ -113,6 +113,8 @@ export default function OutilMeteoPage() {
                 <Link href="/fr/outils/refuges">{t.refugesLink}</Link>
               </>
             )}
+            {" · "}
+            <Link href="/fr/outils/sac-et-checklist">{t.sacLink}</Link>
           </p>
         </section>
       </TextPage>
