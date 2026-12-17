@@ -166,6 +166,9 @@ test("les pages disent d'où vient la météo et ce qu'elle ne remplace pas", as
   await page.goto("/fr/sources");
   const row = page.getByRole("row", { name: /Open-Meteo/ });
   for (const words of ["à la demande", "Deutscher Wetterdienst", "CC BY 4.0", "non commercial"]) await expect(row).toContainText(words);
+  for (const words of ["comparaison de quatre modèles", "Météo-France", "MétéoSuisse", "ECMWF", "Licence Ouverte 2.0"]) await expect(row).toContainText(words);
+  await expect(page.getByRole("row", { name: /Cartes animées/ })).toContainText("Deutscher Wetterdienst");
+  await expect(page.getByRole("row", { name: /Radar/ })).toContainText("RainViewer");
   await expect(page.getByRole("heading", { name: "Ce qui part quand tu demandes la météo" })).toBeVisible();
   await expect(page.getByRole("article")).toContainText("90 jours");
   await page.goto("/fr/securite");
