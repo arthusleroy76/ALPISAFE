@@ -52,14 +52,17 @@ export function emailMatches(typed: string, email: string): boolean {
 /** Code posé par `public.supprimer_mon_compte()` (et par PostgREST pour une session expirée) quand personne n'est connecté. */
 const DELETE_ACCOUNT_SESSION_CODES = ["42501", "PGRST301", "PGRST302"];
 
-export type DeleteAccountOutcome = "ok" | "reconnecte" | "refuse" | "panne";
+export type DeleteAccountOutcome = "ok" | "reconnecte" | "mot-de-passe" | "refuse" | "panne";
 
 /**
  * Suppression de compte : une panne réseau ou un service trop sollicité (429) ou en panne (5xx) ne veut pas dire
- * la même chose qu'une session expirée (42501, 401) ; toute autre erreur reste un refus, sans détail technique.
+ * la même chose qu'une session expirée (42501, 401) ni qu'une authentification par mot de passe trop vieille ou
+ * absente (`mot_de_passe_requis`, posé par `20261217020000_suppression_mot_de_passe_recent.sql`) ; toute autre
+ * erreur reste un refus, sans détail technique.
  */
 export function deleteAccountOutcome(error: AuthErrorLike): DeleteAccountOutcome {
   if (!error) return "ok";
+  if (error.message === "mot_de_passe_requis") return "mot-de-passe";
   const status = error.status;
   if (status === 401 || (error.code && DELETE_ACCOUNT_SESSION_CODES.includes(error.code))) return "reconnecte";
   if (status === undefined || status === 0 || status === 429 || (status >= 500 && status < 600)) return "panne";

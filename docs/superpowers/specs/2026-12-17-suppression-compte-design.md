@@ -26,3 +26,14 @@ La suppression du compte en libre-service est notée comme manquante avant toute
 ## Laissé au constructeur
 
 Découpage et textes, dans le ton du site.
+
+## Mot de passe redemandé (17/12)
+
+Une session volée (jeton d'accès pris par XSS, poste partagé) suffisait à vider le compte sans jamais connaître
+le mot de passe. `supabase/migrations/20261217020000_suppression_mot_de_passe_recent.sql` ajoute un contrôle lu
+dans la session elle-même, que l'appelant ne peut pas truquer : `auth.jwt() -> 'amr'` doit porter une entrée
+`{method: 'password', timestamp}` de moins de 5 minutes (forme confirmée dans `@supabase/auth-js`), sinon la
+fonction refuse (`42501`, `mot_de_passe_requis`) avant de toucher `auth.users`. Sur `/fr/compte`, le formulaire
+« Supprimer mon compte » demande en plus le mot de passe (vidé après chaque envoi) : une mauvaise saisie
+réauthentifie en échec et n'appelle jamais la fonction ; une bonne saisie réauthentifie puis appelle la fonction
+comme avant.

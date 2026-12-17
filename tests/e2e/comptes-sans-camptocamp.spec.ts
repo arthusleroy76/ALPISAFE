@@ -8,6 +8,7 @@ import { expect, test } from "./support";
  */
 const SUPABASE = "http://127.0.0.1:54321";
 const SESSION_USER = { id: "11111111-1111-1111-1111-111111111111", aud: "authenticated", role: "authenticated", email: "fixe@exemple.test" };
+const MOT_DE_PASSE = "un-mot-de-passe-solide";
 
 async function fulfillJson(route: Route, status: number, body: unknown) {
   // Un petit délai, pour que le bouton d'envoi ait le temps de se montrer désactivé pendant la requête.
@@ -21,7 +22,9 @@ async function mockSupabaseAuth(page: Page, { signInFails = false } = {}) {
   await page.route(`${SUPABASE}/auth/v1/recover*`, (route) => fulfillJson(route, 200, {}));
   await page.route(`${SUPABASE}/auth/v1/logout*`, (route) => route.fulfill({ status: 204, body: "" }));
   await page.route(`${SUPABASE}/auth/v1/token*`, (route) => {
-    if (signInFails) return fulfillJson(route, 400, { error: "invalid_grant", error_description: "Invalid login credentials", msg: "Invalid login credentials" });
+    const identifiantsRefuses =
+      signInFails || (route.request().postDataJSON()?.password !== undefined && route.request().postDataJSON()?.password !== MOT_DE_PASSE);
+    if (identifiantsRefuses) return fulfillJson(route, 400, { error: "invalid_grant", error_description: "Invalid login credentials", msg: "Invalid login credentials" });
     return fulfillJson(route, 200, {
       access_token: "jeton-factice", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
       refresh_token: "rafraichissement-factice", user: SESSION_USER,
@@ -145,24 +148,69 @@ test("supprimer mon compte : bouton désactivé avec une mauvaise adresse, aucun
   const submit = form.getByRole("button", { name: "Supprimer définitivement mon compte" });
   await expect(submit).toBeDisabled();
   await form.getByLabel("Tape ton adresse e-mail pour confirmer").fill("mauvaise@exemple.test");
+  await form.getByLabel("Mot de passe").fill(MOT_DE_PASSE);
   await expect(submit).toBeDisabled();
   expect(rpcCalls).toHaveLength(0);
 });
 
-test("supprimer mon compte : adresse exacte envoie une seule requête, puis déconnexion et message de succès", async ({ page }) => {
+test("supprimer mon compte : bouton désactivé avec le mot de passe vide, aucune requête vers l'API de suppression", async ({ page }) => {
   await mockSupabaseAuth(page);
-  const rpcCalls: Array<{ url: string; auth: string | undefined }> = [];
+  const rpcCalls: string[] = [];
   await page.route(`${SUPABASE}/rest/v1/rpc/supprimer_mon_compte*`, (route) => {
-    rpcCalls.push({ url: route.request().url(), auth: route.request().headers().authorization });
+    rpcCalls.push(route.request().url());
+    return fulfillJson(route, 200, null);
+  });
+  await connecter(page);
+  const form = page.getByRole("form", { name: "Supprimer mon compte" });
+  const submit = form.getByRole("button", { name: "Supprimer définitivement mon compte" });
+  await form.getByLabel("Tape ton adresse e-mail pour confirmer").fill(SESSION_USER.email);
+  await expect(submit).toBeDisabled();
+  expect(rpcCalls).toHaveLength(0);
+});
+
+test("supprimer mon compte : mauvais mot de passe, message dédié, aucune requête vers l'API de suppression", async ({ page }) => {
+  await mockSupabaseAuth(page);
+  const rpcCalls: string[] = [];
+  await page.route(`${SUPABASE}/rest/v1/rpc/supprimer_mon_compte*`, (route) => {
+    rpcCalls.push(route.request().url());
     return fulfillJson(route, 200, null);
   });
   await connecter(page);
   const form = page.getByRole("form", { name: "Supprimer mon compte" });
   await form.getByLabel("Tape ton adresse e-mail pour confirmer").fill(SESSION_USER.email);
+  await form.getByLabel("Mot de passe").fill("mauvais-mot-de-passe");
+  await form.getByRole("button", { name: "Supprimer définitivement mon compte" }).click();
+  await expect(form).toContainText("Mot de passe incorrect.");
+  await expect(page.getByText(`Connecté avec ${SESSION_USER.email}`)).toBeVisible();
+  expect(rpcCalls).toHaveLength(0);
+});
+
+test("supprimer mon compte : adresse et mot de passe exacts réauthentifient puis envoient une seule requête, puis déconnexion et message de succès", async ({ page }) => {
+  await mockSupabaseAuth(page);
+  const appels: string[] = [];
+  await page.route(`${SUPABASE}/auth/v1/token*`, (route) => {
+    appels.push("token");
+    return fulfillJson(route, 200, {
+      access_token: "jeton-factice", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
+      refresh_token: "rafraichissement-factice", user: SESSION_USER,
+    });
+  });
+  const rpcCalls: Array<{ url: string; auth: string | undefined }> = [];
+  await page.route(`${SUPABASE}/rest/v1/rpc/supprimer_mon_compte*`, (route) => {
+    appels.push("rpc");
+    rpcCalls.push({ url: route.request().url(), auth: route.request().headers().authorization });
+    return fulfillJson(route, 200, null);
+  });
+  await connecter(page);
+  appels.length = 0;
+  const form = page.getByRole("form", { name: "Supprimer mon compte" });
+  await form.getByLabel("Tape ton adresse e-mail pour confirmer").fill(SESSION_USER.email);
+  await form.getByLabel("Mot de passe").fill(MOT_DE_PASSE);
   const submit = form.getByRole("button", { name: "Supprimer définitivement mon compte" });
   await submit.click();
   await expect(page.getByText("Ton compte et ses sorties sont supprimés.")).toBeVisible();
   await expect(page.getByText(`Connecté avec ${SESSION_USER.email}`)).toHaveCount(0);
+  expect(appels).toEqual(["token", "rpc"]);
   expect(rpcCalls).toHaveLength(1);
   expect(rpcCalls[0]!.url).toContain("/rest/v1/rpc/supprimer_mon_compte");
   expect(rpcCalls[0]!.auth).toMatch(/^Bearer /);
@@ -174,6 +222,7 @@ test("supprimer mon compte : panne du service, message de panne, toujours connec
   await connecter(page);
   const form = page.getByRole("form", { name: "Supprimer mon compte" });
   await form.getByLabel("Tape ton adresse e-mail pour confirmer").fill(SESSION_USER.email);
+  await form.getByLabel("Mot de passe").fill(MOT_DE_PASSE);
   await form.getByRole("button", { name: "Supprimer définitivement mon compte" }).click();
   await expect(form).toContainText("Impossible de joindre ton compte. Réessaie dans un instant.");
   await expect(page.getByText(`Connecté avec ${SESSION_USER.email}`)).toBeVisible();

@@ -146,6 +146,7 @@ function SignInForm({ supabase }: { supabase: Supabase }) {
 /** Section « Supprimer mon compte », connecté seulement : confirmation par l'adresse e-mail tapée. */
 function DeleteAccountSection({ supabase, email, onDeleted }: { supabase: Supabase; email: string; onDeleted: () => void }) {
   const [typed, setTyped] = useState("");
+  const [password, setPassword] = useState("");
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const confirmed = emailMatches(typed, email);
@@ -155,6 +156,12 @@ function DeleteAccountSection({ supabase, email, onDeleted }: { supabase: Supaba
     setSending(true);
     setMessage(null);
     try {
+      // Le mot de passe, redemandé ici, bloque une session volée : une base à jour le vérifie aussi (`amr` récent).
+      const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+      if (authError) {
+        setMessage(t.deletePasswordIncorrect);
+        return;
+      }
       const { error } = await supabase.rpc("supprimer_mon_compte");
       const outcome = deleteAccountOutcome(error);
       if (outcome === "ok") {
@@ -162,10 +169,16 @@ function DeleteAccountSection({ supabase, email, onDeleted }: { supabase: Supaba
         onDeleted();
         return;
       }
-      setMessage(outcome === "reconnecte" ? t.deleteReconnect : outcome === "panne" ? t.deleteFailure : t.deleteRefused);
+      setMessage(
+        outcome === "reconnecte" ? t.deleteReconnect
+        : outcome === "mot-de-passe" ? t.deletePasswordRequired
+        : outcome === "panne" ? t.deleteFailure
+        : t.deleteRefused,
+      );
     } catch {
       setMessage(t.deleteFailure);
     } finally {
+      setPassword("");
       setSending(false);
     }
   }
@@ -180,7 +193,13 @@ function DeleteAccountSection({ supabase, email, onDeleted }: { supabase: Supaba
           <input type="email" autoComplete="off" required value={typed} onChange={(e) => setTyped(e.target.value)} />
         </label>
       </p>
-      <button type="submit" disabled={!confirmed || sending}>{sending ? t.deleteSending : t.deleteSubmit}</button>
+      <p>
+        <label>
+          {t.deletePasswordLabel}<br />
+          <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        </label>
+      </p>
+      <button type="submit" disabled={!confirmed || password === "" || sending}>{sending ? t.deleteSending : t.deleteSubmit}</button>
       <p aria-live="polite">{message}</p>
     </form>
   );

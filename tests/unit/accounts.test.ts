@@ -82,4 +82,7 @@ describe("deleteAccountOutcome", () => {
   it("répond « refuse » pour toute autre erreur", () => {
     expect(deleteAccountOutcome({ message: "Bad Request", code: "autre", status: 400 })).toBe("refuse");
   });
+  it("répond « mot-de-passe » quand l'authentification par mot de passe est trop vieille ou absente", () => {
+    expect(deleteAccountOutcome({ message: "mot_de_passe_requis", code: "42501", status: 403 })).toBe("mot-de-passe");
+  });
 });
