@@ -10,6 +10,13 @@ export function formatElevation(meters: number | null): string {
   return meters === null ? "—" : `${whole.format(meters)}${UNIT_SPACE}m`;
 }
 
+/** Raideur signée du chemin (%), ex. « montée de 18 % » : c'est la raideur du chemin, pas la pente du terrain. */
+export function formatGradient(percent: number): string {
+  const rounded = Math.round(Math.abs(percent));
+  if (rounded === 0) return `plat${UNIT_SPACE}(0${UNIT_SPACE}%)`;
+  return `${percent > 0 ? "montée" : "descente"} de ${rounded}${UNIT_SPACE}%`;
+}
+
 /** Durée écoulée, à la minute près : pas arrondie à un pas de 5 minutes, ce n'est pas une estimation. */
 export function formatElapsed(ms: number): string {
   const totalMinutes = Math.floor(ms / 60_000);

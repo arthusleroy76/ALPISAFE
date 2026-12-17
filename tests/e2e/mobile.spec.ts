@@ -69,6 +69,10 @@ test("sur un petit téléphone, sources, échelle et repère de centre ne se che
   await importTrack(page, "ligne-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeAttached();
   expect(await overlaps(page, [".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', ".sheet-handle"])).toEqual([]);
+  // La légende de raideur du chemin ne fait pas déborder le panneau à 375 px.
+  await expect(page.getByTestId("gradient-legend")).toBeVisible();
+  expect(await page.getByTestId("gradient-legend").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await page.locator(".panel-content").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test("sur téléphone, parcourir l'onglet Sortie ne décale jamais la page", async ({ page }) => {

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { buildChart } from "@/domain/track/chart";
-import { formatDistance, formatElevation } from "@/domain/track/format";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { buildChart, buildGradientRuns } from "@/domain/track/chart";
+import { formatDistance, formatElevation, formatGradient } from "@/domain/track/format";
+import { GRADIENT_CLASSES, trackSteepness } from "@/domain/track/gradient";
 import { indexAtDistance, type ProfileSample } from "@/domain/track/profile";
 
 const HEIGHT = 168;
@@ -24,8 +25,12 @@ export function ElevationProfile({ samples, cursor, onCursor, relief = false }: 
   }, []);
 
   const chart = buildChart(samples, { width, height: HEIGHT, ...MARGIN });
+  const steepness = useMemo(() => trackSteepness(samples), [samples]);
+  const hasSteepness = steepness.some((point) => point !== null);
+  const gradientRuns = chart && hasSteepness ? buildGradientRuns(samples, chart, steepness) : null;
   const total = samples.at(-1)?.d ?? 0;
   const selected = cursor === null ? null : samples[cursor];
+  const steepAtCursor = cursor === null ? null : steepness[cursor];
 
   const moveTo = (distance: number) => onCursor(indexAtDistance(samples, Math.max(0, Math.min(total, distance))));
   const onPointer = (event: PointerEvent<SVGSVGElement>) => {
@@ -46,7 +51,7 @@ export function ElevationProfile({ samples, cursor, onCursor, relief = false }: 
     }
   };
   const readout = selected
-    ? `${formatDistance(selected.d)} · ${selected.ele === null ? "altitude absente" : `altitude ${formatElevation(selected.ele)}`}`
+    ? `${formatDistance(selected.d)} · ${selected.ele === null ? "altitude absente" : `altitude ${formatElevation(selected.ele)}`}${steepAtCursor ? ` · ${formatGradient(steepAtCursor.percent)}` : ""}`
     : "Survole, touche ou utilise les flèches pour situer un point sur la carte.";
   const rows = Array.from({ length: 13 }, (_, i) => samples[indexAtDistance(samples, (total * i) / 12)]);
 
@@ -75,9 +80,10 @@ export function ElevationProfile({ samples, cursor, onCursor, relief = false }: 
             {chart.runs.map((run) => (
               <g key={run.line.slice(0, 24)}>
                 <path className="area" d={run.area} />
-                <path className="line" d={run.line} />
+                {!gradientRuns && <path className="line" d={run.line} />}
               </g>
             ))}
+            {gradientRuns?.map((run, i) => <path key={i} className={`line gradient-${run.key}`} d={run.d} />)}
             {chart.breaks.map((position) => (
               <line key={position} className="gap-line" x1={position} x2={position} y1={MARGIN.top} y2={HEIGHT - MARGIN.bottom}>
                 <title>Coupure dans la trace</title>
@@ -94,6 +100,20 @@ export function ElevationProfile({ samples, cursor, onCursor, relief = false }: 
       </div>
       <p className="readout" data-testid="profile-readout">{readout}</p>
       {chart && chart.breaks.length > 0 && <p className="hint">Les traits verticaux en tirets marquent une coupure : elle n’est ni dessinée ni comptée.</p>}
+      {hasSteepness && (
+        <div className="gradient-legend" data-testid="gradient-legend">
+          <p className="gradient-legend-title">Raideur du chemin</p>
+          <ul>
+            {GRADIENT_CLASSES.map((gradientClass) => (
+              <li key={gradientClass.key}>
+                <span className={`gradient-swatch gradient-${gradientClass.key}`} aria-hidden="true" />
+                {gradientClass.label}
+              </li>
+            ))}
+          </ul>
+          <p className="hint">C’est la raideur du chemin le long de la trace, pas la pente du terrain autour.</p>
+        </div>
+      )}
       <details>
         <summary>Voir les altitudes en tableau</summary>
         <table>

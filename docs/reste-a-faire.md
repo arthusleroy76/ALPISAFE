@@ -13,7 +13,7 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 1. **Fait (30/11)** : recherche de lieux, IGN et Photon. Reste avant ouverture publique : décider d'une instance Photon à soi.
 2. **Fait (30/11)** : activité, date, participants, nombre de jours. **Fait (2/12) : étapes par jour** (nuits choisies parmi les points de passage, journées calculées, dans la fiche). **Fait (4/12) : heure de départ de chaque jour** (arrivée estimée du jour).
 3. **Fait (30/11)** : export GPX et fiche en fichier.
-4. **Fait (30/11)** : tracé à la main. **Fait (5/12) : altitudes tirées du modèle de relief** (bouton « Ajouter les altitudes du relief » sur un tracé à la main, étiquetées « du relief », tous les 100 m).
+4. **Fait (30/11)** : tracé à la main. **Fait (5/12) : altitudes tirées du modèle de relief** (bouton « Ajouter les altitudes du relief » sur un tracé à la main, étiquetées « du relief », tous les 100 m). **Profil coloré par raideur du chemin, fait le 17/12** (conception `superpowers/specs/2026-12-17-profil-raideur-design.md`).
 5. **Fait (30/11)** : échange du plan principal et de la variante.
 6. **Fait (30/11)** : cotations par activité, référentiels publiés (CAS, FFME, FFRandonnée) avec source, date et explication. Code couleur B validé et appliqué (`codes-couleur.md`). Reste : licences de réutilisation à confirmer avant ouverture publique.
 7. **Fait (30/11)** : comparaison par groupes avec statuts et raisons, cotation par trace, ce qui n'est pas vérifié, aucun classement. Reste : fermetures documentées (aucune source), seuil « information ancienne » (5 ans) à confirmer.

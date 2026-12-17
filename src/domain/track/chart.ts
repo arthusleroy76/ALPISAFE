@@ -1,3 +1,4 @@
+import type { GradientPoint } from "./gradient";
 import { decimate, type ProfileSample } from "./profile";
 
 export type ChartBox = { width: number; height: number; left: number; right: number; top: number; bottom: number };
@@ -67,4 +68,55 @@ export function buildChart(samples: ProfileSample[], box: ChartBox): Chart | nul
   }
   flush();
   return { x, y, domain: [low, high], total, runs, breaks };
+}
+
+export type GradientRun = { d: string; key: string };
+
+/**
+ * Même géométrie que `buildChart`, mais un tracé par tronçon de raideur constante : coupe en plus aux changements
+ * de classe. `steepness` est aligné sur `samples` (voir `trackSteepness`). Les points sans classe ne sont pas
+ * dessinés (profil trop court ou sans altitude).
+ */
+export function buildGradientRuns(
+  samples: ProfileSample[],
+  chart: Chart,
+  steepness: Array<GradientPoint | null>,
+  maxPoints = MAX_DRAWN_POINTS,
+): GradientRun[] {
+  const runs: GradientRun[] = [];
+  let current: Array<[number, number]> = [];
+  let currentKey: string | null = null;
+  let previousIndex = -1;
+  const flush = () => {
+    if (current.length > 1 && currentKey) runs.push({ d: toPath(current), key: currentKey });
+    current = [];
+  };
+  for (const index of decimate(samples, maxPoints)) {
+    const sample = samples[index];
+    if (sample.ele === null) {
+      flush();
+      currentKey = null;
+      previousIndex = index;
+      continue;
+    }
+    const point: [number, number] = [chart.x(sample.d), chart.y(sample.ele)];
+    const steep = steepness[index];
+    if (previousIndex >= 0 && samples[previousIndex].seg !== sample.seg) {
+      flush();
+      currentKey = null;
+    }
+    if (steep && steep.class.key !== currentKey) {
+      if (current.length > 0) current.push(point);
+      flush();
+      currentKey = steep.class.key;
+    }
+    current.push(point);
+    previousIndex = index;
+  }
+  flush();
+  return runs;
+}
+
+function toPath(points: Array<[number, number]>): string {
+  return points.map(([px, py], i) => `${i === 0 ? "M" : "L"}${px.toFixed(1)} ${py.toFixed(1)}`).join("");
 }

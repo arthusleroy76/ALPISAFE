@@ -16,6 +16,10 @@ test("importer une trace puis alterner IGN 2D, IGN 3D et Topo Alpes sans rien pe
   await slider.focus();
   await page.keyboard.press("End");
   await expect(page.getByTestId("profile-readout")).toContainText(/altitude 1\s210\sm/);
+  await expect(page.getByTestId("profile-readout")).toContainText("%");
+  await expect(slider).toHaveAttribute("aria-valuetext", /%/);
+  await expect(page.getByTestId("gradient-legend")).toContainText("Raideur du chemin");
+  await expect(page.getByTestId("gradient-legend")).toContainText("pas la pente du terrain");
   await expect(page.getByText("Les traits verticaux en tirets", { exact: false })).toBeVisible();
 
   await page.waitForTimeout(1200);

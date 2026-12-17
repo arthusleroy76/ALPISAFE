@@ -259,6 +259,20 @@
 .tick { fill: var(--as-ink-muted); font-family: var(--as-font-data); font-size: 10.5px; }
 .profile .area { fill: var(--as-trace); opacity: .14; }
 .profile .line { fill: none; stroke: var(--as-trace); stroke-width: 2; stroke-linejoin: round; }
+/* Raideur du chemin : une seule teinte (l'encre du thème), du clair au foncé ; jamais les couleurs des pentes de la carte. */
+.profile .line.gradient-mild { stroke: color-mix(in srgb, var(--as-ink) 35%, var(--as-surface)); stroke-width: 1.75; }
+.profile .line.gradient-moderate { stroke: color-mix(in srgb, var(--as-ink) 58%, var(--as-surface)); stroke-width: 2.25; }
+.profile .line.gradient-steep { stroke: color-mix(in srgb, var(--as-ink) 80%, var(--as-surface)); stroke-width: 2.75; }
+.profile .line.gradient-extreme { stroke: var(--as-ink); stroke-width: 3.25; }
+.gradient-legend { margin-top: .5rem; font-size: .82rem; }
+.gradient-legend-title { margin: 0 0 .3rem; font-weight: 600; }
+.gradient-legend ul { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: 0 0 .35rem; padding: 0; list-style: none; }
+.gradient-legend li { display: inline-flex; align-items: center; gap: .35rem; }
+.gradient-swatch { width: 14px; height: 4px; flex: none; border-radius: 2px; }
+.gradient-swatch.gradient-mild { background: color-mix(in srgb, var(--as-ink) 35%, var(--as-surface)); }
+.gradient-swatch.gradient-moderate { background: color-mix(in srgb, var(--as-ink) 58%, var(--as-surface)); }
+.gradient-swatch.gradient-steep { background: color-mix(in srgb, var(--as-ink) 80%, var(--as-surface)); }
+.gradient-swatch.gradient-extreme { background: var(--as-ink); }
 .gap-line { stroke: var(--as-ink-muted); stroke-dasharray: 3 3; }
 .cursor-line { stroke: var(--as-ink); stroke-width: 1.25; }
 .cursor-dot { fill: var(--as-trace); stroke: var(--as-surface); stroke-width: 2.5; }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildChart } from "@/domain/track/chart";
+import { buildChart, buildGradientRuns } from "@/domain/track/chart";
+import { trackSteepness } from "@/domain/track/gradient";
 import type { ProfileSample } from "@/domain/track/profile";
 
 const s = (d: number, ele: number | null, seg = 0): ProfileSample => ({ d, ele, seg, lat: 45, lon: 6 });
@@ -28,5 +29,17 @@ describe("buildChart", () => {
   });
   it("ne dessine rien sans aucune altitude", () => {
     expect(buildChart([s(0, null), s(100, null)], box)).toBeNull();
+  });
+});
+
+describe("buildGradientRuns", () => {
+  it("coupe un nouveau tracé à chaque changement de classe de raideur, et à chaque coupure de segment", () => {
+    const gentle = [s(0, 1000), s(50, 1002), s(100, 1004), s(150, 1006), s(200, 1008), s(250, 1010), s(300, 1012)];
+    const steep = [s(300, 2000, 1), s(350, 2050, 1), s(400, 2100, 1), s(450, 2150, 1), s(500, 2200, 1)];
+    const samples = [...gentle, ...steep];
+    const chart = buildChart(samples, box)!;
+    const runs = buildGradientRuns(samples, chart, trackSteepness(samples));
+    expect(runs.map((r) => r.key)).toEqual(["mild", "extreme"]);
+    expect(runs.every((r) => r.d.startsWith("M"))).toBe(true);
   });
 });
