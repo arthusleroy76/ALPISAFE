@@ -107,6 +107,12 @@ export default function OutilMeteoPage() {
             <Link href="/fr/securite">{t.securiteLink}</Link>
             {" · "}
             <Link href="/fr/outils/gpx">{t.gpxLink}</Link>
+            {providers.refuges.enabled && (
+              <>
+                {" · "}
+                <Link href="/fr/outils/refuges">{t.refugesLink}</Link>
+              </>
+            )}
           </p>
         </section>
       </TextPage>

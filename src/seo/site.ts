@@ -21,9 +21,11 @@ export const siteConfig: SiteConfig = {
 export const SITE_NAME = "AlpiSafe";
 
 /** Seules les pages publiques, utiles et réellement indexables : c'est la liste du sitemap. */
-export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils/gpx", "/fr/outils/meteo-montagne"] as const;
+export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges"] as const;
 /** Chemin du sitemap qui n'existe que si la météo est branchée (`providers.weather.enabled`) : exclu sinon. */
 const WEATHER_PATH = "/fr/outils/meteo-montagne";
+/** Chemin du sitemap qui n'existe que si les refuges sont branchés (`providers.refuges.enabled`) : exclu sinon. */
+const REFUGES_PATH = "/fr/outils/refuges";
 
 export function pageMetadata(page: { path: string; title: string; description: string }, config: SiteConfig = siteConfig): Metadata {
   const url = `${config.url}${page.path}`;
@@ -39,9 +41,13 @@ export function pageMetadata(page: { path: string; title: string; description: s
   };
 }
 
-export function sitemapFor(config: SiteConfig = siteConfig, weatherEnabled: boolean = providers.weather.enabled): MetadataRoute.Sitemap {
+export function sitemapFor(
+  config: SiteConfig = siteConfig,
+  weatherEnabled: boolean = providers.weather.enabled,
+  refugesEnabled: boolean = providers.refuges.enabled,
+): MetadataRoute.Sitemap {
   if (!config.indexable) return [];
-  const paths = weatherEnabled ? PUBLIC_PATHS : PUBLIC_PATHS.filter((path) => path !== WEATHER_PATH);
+  const paths = PUBLIC_PATHS.filter((path) => (path !== WEATHER_PATH || weatherEnabled) && (path !== REFUGES_PATH || refugesEnabled));
   return paths.map((path) => ({ url: `${config.url}${path}` }));
 }
 

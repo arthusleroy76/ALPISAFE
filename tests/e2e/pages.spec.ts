@@ -12,6 +12,7 @@ const PAGES = [
   { path: "/fr/climat/glaciers-suisses", title: "Recul des glaciers suisses, mesuré par GLAMOS · AlpiSafe", heading: "Recul des glaciers suisses" },
   { path: "/fr/outils/gpx", title: "Lire une trace GPX en montagne · AlpiSafe", heading: "Lire une trace GPX en montagne" },
   { path: "/fr/outils/meteo-montagne", title: "Préparer la météo d’une sortie en montagne · AlpiSafe", heading: "Préparer la météo d’une sortie en montagne" },
+  { path: "/fr/outils/refuges", title: "Trouver un refuge pour une sortie en montagne · AlpiSafe", heading: "Trouver un refuge pour une sortie en montagne" },
 ];
 
 test("l'accueil propose quatre portes, sans faux bouton pour le matériel", async ({ page }) => {
