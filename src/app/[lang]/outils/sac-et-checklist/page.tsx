@@ -32,7 +32,7 @@ export default function OutilSacPage() {
   return (
     <>
       <JsonLd
-        data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Préparer son sac et sa checklist", path: "/fr/outils/sac-et-checklist" }])}
+        data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Préparer son sac et sa checklist", path: "/fr/outils/sac-et-checklist" }])}
       />
       <TextPage
         eyebrow={t.eyebrow}

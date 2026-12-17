@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { JsonLd } from "@/components/JsonLd";
+import { SiteFooter } from "@/components/SiteFooter";
+import { TextPage } from "@/components/TextPage";
+import { toolPages } from "@/domain/outils";
+import { providers } from "@/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+
+const TITLE = "Outils pour préparer une sortie en montagne";
+
+export const metadata: Metadata = pageMetadata({
+  path: "/fr/outils",
+  title: TITLE,
+  description: "Les outils d’AlpiSafe pour préparer une sortie en montagne : ce que chacun lit, ce qu’il calcule, et ce qu’il ne dit pas.",
+});
+
+export default function OutilsPage() {
+  const outils = toolPages({ weather: providers.weather.enabled, refuges: providers.refuges.enabled });
+  return (
+    <>
+      <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }])} />
+      <TextPage
+        eyebrow="Outils"
+        title={TITLE}
+        lede="Ces outils t’aident à préparer une sortie : ils ne décident jamais à ta place sur le terrain."
+      >
+        <ul>
+          {outils.map((outil) => (
+            <li key={outil.path}>
+              <h2><Link href={outil.path}>{outil.title}</Link></h2>
+              <p>{outil.lede}</p>
+            </li>
+          ))}
+        </ul>
+        <p>
+          <Link href="/fr/sources">Sources et données</Link>
+          {" · "}
+          <Link href="/fr/securite">Sécurité et limites</Link>
+        </p>
+      </TextPage>
+      <SiteFooter />
+    </>
+  );
+}

@@ -21,7 +21,7 @@ export default function OutilGpxPage() {
   const confidentialite = [fr.privacy, fr.privacyMore, ...t.confidentialite, ...(providers.weather.enabled ? [fr.weather.sent] : [])];
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Lire une trace GPX", path: "/fr/outils/gpx" }])} />
+      <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Lire une trace GPX", path: "/fr/outils/gpx" }])} />
       <TextPage
         eyebrow={t.eyebrow}
         title={t.title}

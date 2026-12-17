@@ -4,6 +4,7 @@ Objectif : visibilité utile et mesurable, sans promesse de position ni pages cr
 
 | Intention | Requêtes à étudier (volumes à vérifier) | Page | Valeur propre | État |
 |---|---|---|---|---|
+| Outil | aucune recherche relevée | `/fr/outils` | Page de regroupement des quatre pages outils (GPX, météo, refuges, sac et checklist), titre et accroche de chacune, fil d'Ariane des quatre pages passant par elle | Faite le 17/12, hors index tant que l'indexation est fermée |
 | Outil | « carte 3D Alpes IGN », « importer GPX carte montagne » | `/fr/outils/gpx` | Page statique qui explique l'import GPX (profil synchronisé, horaire, formats et limites), outil sans compte, GPX local | Faite le 16/12, hors index tant que l'indexation est fermée |
 | Outil | aucune recherche relevée | `/fr/outils/meteo-montagne` | Page statique sur l'onglet Météo (prévision d'un point, comparaison de quatre modèles, heures de passage, cartes animées), ce qu'une prévision ne dit pas, sources ; 404 si la météo est éteinte | Faite le 17/12, hors index tant que l'indexation est fermée |
 | Outil | aucune recherche relevée | `/fr/outils/refuges` | Page statique sur l'onglet Explorer et refuges.info (recherche autour d'un point ou d'une trace, fiche de chaque refuge, refuges notés dans la sortie), ce que refuges.info ne dit pas, sources ; 404 si les refuges sont éteints | Faite le 17/12, hors index tant que l'indexation est fermée |

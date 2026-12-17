@@ -10,6 +10,7 @@ const PAGES = [
   { path: "/fr/massifs", title: "Massifs des Alpes : carte et bulletins officiels · AlpiSafe", heading: "Massifs des Alpes" },
   { path: "/fr/massifs/mont-blanc", title: "Mont-Blanc : carte et bulletins d’avalanche officiels · AlpiSafe", heading: "Mont-Blanc" },
   { path: "/fr/climat/glaciers-suisses", title: "Recul des glaciers suisses, mesuré par GLAMOS · AlpiSafe", heading: "Recul des glaciers suisses" },
+  { path: "/fr/outils", title: "Outils pour préparer une sortie en montagne · AlpiSafe", heading: "Outils pour préparer une sortie en montagne" },
   { path: "/fr/outils/gpx", title: "Lire une trace GPX en montagne · AlpiSafe", heading: "Lire une trace GPX en montagne" },
   { path: "/fr/outils/meteo-montagne", title: "Préparer la météo d’une sortie en montagne · AlpiSafe", heading: "Préparer la météo d’une sortie en montagne" },
   { path: "/fr/outils/refuges", title: "Trouver un refuge pour une sortie en montagne · AlpiSafe", heading: "Trouver un refuge pour une sortie en montagne" },

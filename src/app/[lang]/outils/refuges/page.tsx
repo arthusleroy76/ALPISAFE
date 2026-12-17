@@ -25,7 +25,7 @@ export default function OutilRefugesPage() {
   const limites = [fr.refuges.lead, t.limitesEmpty, fr.refuges.missing, t.limitesTexts, fr.refuges.access];
   return (
     <>
-      <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Trouver un refuge", path: "/fr/outils/refuges" }])} />
+      <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Trouver un refuge", path: "/fr/outils/refuges" }])} />
       <TextPage
         eyebrow={t.eyebrow}
         title={t.title}
