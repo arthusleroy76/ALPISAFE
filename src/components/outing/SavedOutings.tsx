@@ -1,19 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { describeDate } from "@/domain/outing/details";
 import { ACTIVITIES } from "@/domain/outing/rating";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { fr } from "@/i18n/fr";
 import { deleteOuting, useSavedOutings } from "@/lib/outing-store";
 
-const when = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+export const when = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
 
 /** « samedi 6 juillet 2030 · Ski de randonnée » : seulement ce qui a été saisi. */
 const planned = ({ details, rating }: SavedOuting) =>
   [describeDate(details.date, "")?.label, ACTIVITIES.find((a) => a.id === rating.activity)?.label].filter(Boolean).join(" · ");
 
-export function SavedOutings({ onOpen, onDeleted }: { onOpen: (outing: SavedOuting) => void; onDeleted: (id: string) => void }) {
+export function SavedOutings({ onOpen, onDeleted, accountAction }: {
+  onOpen: (outing: SavedOuting) => void;
+  onDeleted: (id: string) => void;
+  /** Bouton « Garder aussi dans mon compte », absent quand les comptes sont éteints ou qu'on n'est pas connecté. */
+  accountAction?: (outing: SavedOuting) => ReactNode;
+}) {
   const { status, outings } = useSavedOutings();
   // La suppression se confirme : il n'y a pas de retour en arrière.
   const [doomed, setDoomed] = useState<string | null>(null);
@@ -51,6 +56,7 @@ export function SavedOutings({ onOpen, onDeleted }: { onOpen: (outing: SavedOuti
                 ) : (
                   <button type="button" className="button button-quiet" onClick={() => setDoomed(outing.id)} aria-label={`Supprimer ${outing.title}`}>Supprimer</button>
                 )}
+                {accountAction?.(outing)}
               </div>
             </li>
           ))}
