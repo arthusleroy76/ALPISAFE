@@ -168,11 +168,13 @@ test("la trace de démonstration est annoncée comme fictive", async ({ page }) 
 });
 
 test("les choix d'affichage sont mémorisés, pas la trace", async ({ page }) => {
+  // Relief 3D rendu sans carte graphique sur la CI : le rechargement y a dépassé 60 s (runs #59 et #68).
+  test.slow();
   await openMap(page);
   await choose(page, BASEMAP, "IGN topo");
   await choose(page, MODE, "3D");
   await importTrack(page, "deux-segments-fictif.gpx");
-  await page.reload();
+  await page.reload({ waitUntil: "domcontentloaded" });
   await expect(explorer(page)).toHaveAttribute("data-mode", "3d");
   await expect(page.getByRole("radio", { name: "IGN topo" })).toBeChecked();
   await expect(page.getByTestId("stat-ascent")).toHaveCount(0);
