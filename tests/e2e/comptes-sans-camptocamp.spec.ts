@@ -29,6 +29,17 @@ async function mockSupabaseAuth(page: Page, { signInFails = false } = {}) {
   });
 }
 
+/** Connecte la page, prête pour les tests de la section « Supprimer mon compte ». */
+async function connecter(page: Page) {
+  await page.goto("/fr/compte");
+  await page.getByRole("tab", { name: "Se connecter" }).click();
+  const panel = page.getByRole("tabpanel");
+  await panel.getByLabel("Adresse e-mail").fill(SESSION_USER.email);
+  await panel.getByLabel("Mot de passe").fill("un-mot-de-passe-solide");
+  await panel.getByRole("button", { name: "Se connecter", exact: true }).click();
+  await expect(page.getByText(`Connecté avec ${SESSION_USER.email}`)).toBeVisible();
+}
+
 test("comptes allumés : le lien « Compte » apparaît dans l'en-tête et ouvre la page", async ({ page }) => {
   await mockSupabaseAuth(page);
   await page.goto("/fr/sources");
@@ -120,4 +131,50 @@ test("nouveau mot de passe sans session : pas de formulaire, message de lien mor
   await expect(page.locator("form")).toHaveCount(0);
   await page.getByRole("link", { name: "Revenir au compte" }).click();
   await expect(page).toHaveURL(/\/fr\/compte$/);
+});
+
+test("supprimer mon compte : bouton désactivé avec une mauvaise adresse, aucune requête vers l'API de suppression", async ({ page }) => {
+  await mockSupabaseAuth(page);
+  const rpcCalls: string[] = [];
+  await page.route(`${SUPABASE}/rest/v1/rpc/supprimer_mon_compte*`, (route) => {
+    rpcCalls.push(route.request().url());
+    return fulfillJson(route, 200, null);
+  });
+  await connecter(page);
+  const form = page.getByRole("form", { name: "Supprimer mon compte" });
+  const submit = form.getByRole("button", { name: "Supprimer définitivement mon compte" });
+  await expect(submit).toBeDisabled();
+  await form.getByLabel("Tape ton adresse e-mail pour confirmer").fill("mauvaise@exemple.test");
+  await expect(submit).toBeDisabled();
+  expect(rpcCalls).toHaveLength(0);
+});
+
+test("supprimer mon compte : adresse exacte envoie une seule requête, puis déconnexion et message de succès", async ({ page }) => {
+  await mockSupabaseAuth(page);
+  const rpcCalls: Array<{ url: string; auth: string | undefined }> = [];
+  await page.route(`${SUPABASE}/rest/v1/rpc/supprimer_mon_compte*`, (route) => {
+    rpcCalls.push({ url: route.request().url(), auth: route.request().headers().authorization });
+    return fulfillJson(route, 200, null);
+  });
+  await connecter(page);
+  const form = page.getByRole("form", { name: "Supprimer mon compte" });
+  await form.getByLabel("Tape ton adresse e-mail pour confirmer").fill(SESSION_USER.email);
+  const submit = form.getByRole("button", { name: "Supprimer définitivement mon compte" });
+  await submit.click();
+  await expect(page.getByText("Ton compte et ses sorties sont supprimés.")).toBeVisible();
+  await expect(page.getByText(`Connecté avec ${SESSION_USER.email}`)).toHaveCount(0);
+  expect(rpcCalls).toHaveLength(1);
+  expect(rpcCalls[0]!.url).toContain("/rest/v1/rpc/supprimer_mon_compte");
+  expect(rpcCalls[0]!.auth).toMatch(/^Bearer /);
+});
+
+test("supprimer mon compte : panne du service, message de panne, toujours connecté", async ({ page }) => {
+  await mockSupabaseAuth(page);
+  await page.route(`${SUPABASE}/rest/v1/rpc/supprimer_mon_compte*`, (route) => fulfillJson(route, 500, { message: "Internal Server Error" }));
+  await connecter(page);
+  const form = page.getByRole("form", { name: "Supprimer mon compte" });
+  await form.getByLabel("Tape ton adresse e-mail pour confirmer").fill(SESSION_USER.email);
+  await form.getByRole("button", { name: "Supprimer définitivement mon compte" }).click();
+  await expect(form).toContainText("Impossible de joindre ton compte. Réessaie dans un instant.");
+  await expect(page.getByText(`Connecté avec ${SESSION_USER.email}`)).toBeVisible();
 });

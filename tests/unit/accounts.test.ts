@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkPassword, resetPasswordOutcome, signInOutcome, signUpOutcome } from "@/domain/accounts/accounts";
+import { checkPassword, deleteAccountOutcome, emailMatches, resetPasswordOutcome, signInOutcome, signUpOutcome } from "@/domain/accounts/accounts";
 
 describe("checkPassword", () => {
   it("refuse moins de 10 caractères, accepte à partir de 10", () => {
@@ -48,5 +48,38 @@ describe("resetPasswordOutcome", () => {
   });
   it("répond « erreur » pour une vraie panne technique", () => {
     expect(resetPasswordOutcome({ message: "Request rate limit reached" })).toBe("erreur");
+  });
+});
+
+describe("emailMatches", () => {
+  it("accepte la même adresse, espaces et casse ignorés", () => {
+    expect(emailMatches("  Nom@Exemple.Test  ", "nom@exemple.test")).toBe(true);
+  });
+  it("refuse une adresse différente", () => {
+    expect(emailMatches("autre@exemple.test", "nom@exemple.test")).toBe(false);
+  });
+  it("refuse une saisie vide, même contre une adresse vide", () => {
+    expect(emailMatches("", "")).toBe(false);
+    expect(emailMatches("   ", "nom@exemple.test")).toBe(false);
+  });
+});
+
+describe("deleteAccountOutcome", () => {
+  it("répond « ok » sans erreur", () => {
+    expect(deleteAccountOutcome(null)).toBe("ok");
+  });
+  it("répond « panne » pour un service injoignable, trop sollicité ou en panne", () => {
+    expect(deleteAccountOutcome({ message: "Failed to fetch", status: 0 })).toBe("panne");
+    expect(deleteAccountOutcome({ message: "Failed to fetch" })).toBe("panne");
+    expect(deleteAccountOutcome({ message: "Request rate limit reached", status: 429 })).toBe("panne");
+    expect(deleteAccountOutcome({ message: "Internal Server Error", status: 500 })).toBe("panne");
+  });
+  it("répond « reconnecte » pour une session expirée (42501, 401 ou codes PostgREST)", () => {
+    expect(deleteAccountOutcome({ message: "non_connecte", code: "42501", status: 403 })).toBe("reconnecte");
+    expect(deleteAccountOutcome({ message: "Unauthorized", status: 401 })).toBe("reconnecte");
+    expect(deleteAccountOutcome({ message: "JWT expired", code: "PGRST301" })).toBe("reconnecte");
+  });
+  it("répond « refuse » pour toute autre erreur", () => {
+    expect(deleteAccountOutcome({ message: "Bad Request", code: "autre", status: 400 })).toBe("refuse");
   });
 });

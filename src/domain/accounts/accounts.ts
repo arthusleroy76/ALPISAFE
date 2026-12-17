@@ -42,3 +42,26 @@ export function signInOutcome(error: AuthErrorLike): SignInOutcome {
 export function resetPasswordOutcome(error: AuthErrorLike): "ok" | "erreur" {
   return error ? "erreur" : "ok";
 }
+
+/** Confirmation par l'adresse e-mail tapée : espaces et casse ignorés, une saisie vide ne correspond jamais. */
+export function emailMatches(typed: string, email: string): boolean {
+  const normalized = typed.trim().toLowerCase();
+  return normalized !== "" && normalized === email.trim().toLowerCase();
+}
+
+/** Code posé par `public.supprimer_mon_compte()` (et par PostgREST pour une session expirée) quand personne n'est connecté. */
+const DELETE_ACCOUNT_SESSION_CODES = ["42501", "PGRST301", "PGRST302"];
+
+export type DeleteAccountOutcome = "ok" | "reconnecte" | "refuse" | "panne";
+
+/**
+ * Suppression de compte : une panne réseau ou un service trop sollicité (429) ou en panne (5xx) ne veut pas dire
+ * la même chose qu'une session expirée (42501, 401) ; toute autre erreur reste un refus, sans détail technique.
+ */
+export function deleteAccountOutcome(error: AuthErrorLike): DeleteAccountOutcome {
+  if (!error) return "ok";
+  const status = error.status;
+  if (status === 401 || (error.code && DELETE_ACCOUNT_SESSION_CODES.includes(error.code))) return "reconnecte";
+  if (status === undefined || status === 0 || status === 429 || (status >= 500 && status < 600)) return "panne";
+  return "refuse";
+}

@@ -3,7 +3,7 @@
 import type { FormEvent } from "react";
 import { Suspense, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { PASSWORD_MIN_LENGTH, checkPassword, resetPasswordOutcome, signInOutcome, signUpOutcome } from "@/domain/accounts/accounts";
+import { PASSWORD_MIN_LENGTH, checkPassword, deleteAccountOutcome, emailMatches, resetPasswordOutcome, signInOutcome, signUpOutcome } from "@/domain/accounts/accounts";
 import { fr } from "@/i18n/fr";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 
@@ -143,6 +143,49 @@ function SignInForm({ supabase }: { supabase: Supabase }) {
   );
 }
 
+/** Section « Supprimer mon compte », connecté seulement : confirmation par l'adresse e-mail tapée. */
+function DeleteAccountSection({ supabase, email, onDeleted }: { supabase: Supabase; email: string; onDeleted: () => void }) {
+  const [typed, setTyped] = useState("");
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const confirmed = emailMatches(typed, email);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setSending(true);
+    setMessage(null);
+    try {
+      const { error } = await supabase.rpc("supprimer_mon_compte");
+      const outcome = deleteAccountOutcome(error);
+      if (outcome === "ok") {
+        await supabase.auth.signOut({ scope: "local" });
+        onDeleted();
+        return;
+      }
+      setMessage(outcome === "reconnecte" ? t.deleteReconnect : outcome === "panne" ? t.deleteFailure : t.deleteRefused);
+    } catch {
+      setMessage(t.deleteFailure);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} aria-label={t.deleteTitle}>
+      <h2>{t.deleteTitle}</h2>
+      <p>{t.deleteWarning}</p>
+      <p>
+        <label>
+          {t.deleteConfirmLabel}<br />
+          <input type="email" autoComplete="off" required value={typed} onChange={(e) => setTyped(e.target.value)} />
+        </label>
+      </p>
+      <button type="submit" disabled={!confirmed || sending}>{sending ? t.deleteSending : t.deleteSubmit}</button>
+      <p aria-live="polite">{message}</p>
+    </form>
+  );
+}
+
 export function CompteClient() {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [tab, setTab] = useState<TabId>("creer");
@@ -150,6 +193,7 @@ export function CompteClient() {
   const [connectedEmail, setConnectedEmail] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [deadLink, setDeadLink] = useState(false);
+  const [accountDeleted, setAccountDeleted] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -175,13 +219,18 @@ export function CompteClient() {
   return (
     <div className="compte">
       <Suspense fallback={null}><ErreurUrl onErreur={setDeadLink} /></Suspense>
-      {checking ? (
+      {accountDeleted ? (
+        <p aria-live="polite">{t.deleteSuccess}</p>
+      ) : checking ? (
         <p aria-live="polite">{t.checking}</p>
       ) : connectedEmail ? (
-        <div aria-live="polite">
-          <p>{t.connectedAs(connectedEmail)}</p>
-          <button type="button" onClick={onSignOut} disabled={signingOut}>{signingOut ? t.signingOut : t.signOut}</button>
-        </div>
+        <>
+          <div aria-live="polite">
+            <p>{t.connectedAs(connectedEmail)}</p>
+            <button type="button" onClick={onSignOut} disabled={signingOut}>{signingOut ? t.signingOut : t.signOut}</button>
+          </div>
+          <DeleteAccountSection supabase={supabase} email={connectedEmail} onDeleted={() => setAccountDeleted(true)} />
+        </>
       ) : (
         <>
           {deadLink && <p className="notice" aria-live="polite">{t.linkDead}</p>}

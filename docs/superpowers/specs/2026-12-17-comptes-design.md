@@ -15,7 +15,7 @@ La personne demande « une interface de connexion pour créer un compte en tant 
 ## Objectifs, non-objectifs
 
 - Objectifs : créer un compte (e-mail et mot de passe, e-mail de confirmation), se connecter, se déconnecter, mot de passe oublié et nouveau mot de passe, savoir dans l'en-tête si on est connecté.
-- Non-objectifs de ce lot : rattacher les sorties au compte, profil, suppression de compte en libre-service (à faire avant l'ouverture), connexion par Google ou Apple, CAPTCHA (à brancher avant l'ouverture : il demande un compte chez hCaptcha ou Cloudflare Turnstile).
+- Non-objectifs de ce lot : rattacher les sorties au compte, profil, connexion par Google ou Apple, CAPTCHA (à brancher avant l'ouverture : il demande un compte chez hCaptcha ou Cloudflare Turnstile). Suppression de compte en libre-service faite le 17/12 (`2026-12-17-suppression-compte-design.md`).
 - Anti-objectifs : un compte réel en ligne avant Pro, DPA et confidentialité ; un secret dans le navigateur ; une page de compte dans le sitemap.
 
 ## Approches
