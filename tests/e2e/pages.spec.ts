@@ -40,20 +40,29 @@ test.describe("sans JavaScript", () => {
   }
 });
 
-test("titres, descriptions, URL canoniques et données structurées", async ({ page }) => {
-  const descriptions = new Set<string>();
+test.describe("titres, URL canoniques et données structurées", () => {
   for (const { path, title } of PAGES) {
-    await page.goto(path);
-    await expect(page).toHaveTitle(title);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `http://localhost:3000${path}`);
-    descriptions.add((await page.locator('meta[name="description"]').getAttribute("content"))!);
-    // Indexation fermée tant qu'elle n'est pas explicitement autorisée.
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image/);
-    const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
-    expect(blocks.length).toBeGreaterThan(0);
-    for (const block of blocks) expect(JSON.parse(block)["@context"]).toBe("https://schema.org");
-    await expect(page.locator("h1")).toHaveCount(1);
+    test(path, async ({ page }) => {
+      await page.goto(path);
+      await expect(page).toHaveTitle(title);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `http://localhost:3000${path}`);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S/);
+      // Indexation fermée tant qu'elle n'est pas explicitement autorisée.
+      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
+      await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /opengraph-image/);
+      const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+      expect(blocks.length).toBeGreaterThan(0);
+      for (const block of blocks) expect(JSON.parse(block)["@context"]).toBe("https://schema.org");
+      await expect(page.locator("h1")).toHaveCount(1);
+    });
+  }
+});
+
+test("chaque page a sa propre description", async ({ request }) => {
+  const descriptions = new Set<string>();
+  for (const { path } of PAGES) {
+    const html = await (await request.get(path)).text();
+    descriptions.add(html.match(/<meta name="description" content="([^"]*)"/)![1]);
   }
   expect(descriptions.size).toBe(PAGES.length);
 });
