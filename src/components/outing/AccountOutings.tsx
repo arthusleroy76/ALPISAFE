@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   getAccountOuting,
   listAccountOutings,
@@ -8,7 +8,7 @@ import {
   saveAccountOuting,
   type AccountOutingSummary,
 } from "@/lib/account-outings";
-import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { loadSupabaseBrowserClient } from "@/lib/supabase-browser-lazy";
 import type { SavedOuting } from "@/domain/outing/saved";
 import type { SaveSortieOutcome, SortieOutcome } from "@/domain/accounts/outings";
 import { fr } from "@/i18n/fr";
@@ -33,7 +33,6 @@ type AccountApi = {
 const AccountContext = createContext<AccountApi | null>(null);
 
 export function AccountOutingsProvider({ children }: { children: ReactNode }) {
-  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [connected, setConnected] = useState(false);
   const [outings, setOutings] = useState<AccountOutingSummary[]>([]);
   const [listStatus, setListStatus] = useState<ListStatus>("loading");
@@ -42,18 +41,26 @@ export function AccountOutingsProvider({ children }: { children: ReactNode }) {
   const requestRef = useRef(0);
 
   useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setConnected(!!data.session));
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
-      setConnected(!!session);
-      // Déconnexion, ou changement de compte en cours : la liste du compte précédent ne doit plus s'afficher.
-      if (!session) {
-        setOutings([]);
-        setListStatus("loading");
-      }
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+    loadSupabaseBrowserClient().then((supabase) => {
+      if (!supabase || cancelled) return;
+      supabase.auth.getSession().then(({ data }) => setConnected(!!data.session));
+      const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+        setConnected(!!session);
+        // Déconnexion, ou changement de compte en cours : la liste du compte précédent ne doit plus s'afficher.
+        if (!session) {
+          setOutings([]);
+          setListStatus("loading");
+        }
+      });
+      unsubscribe = () => subscription.subscription.unsubscribe();
     });
-    return () => subscription.subscription.unsubscribe();
-  }, [supabase]);
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+    };
+  }, []);
 
   /** Pour les actions explicites (garder, supprimer, réessayer) : hors effet, peut être appelée directement. */
   const load = async () => {
