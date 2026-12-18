@@ -28,7 +28,7 @@ export function SaveSection({ track, outing }: { track: LoadedTrack; outing: Out
           <input type="text" value={outing.title} maxLength={TITLE_MAX} onChange={(event) => { outing.update({ title: event.target.value }); setResult(null); }} />
         </label>
       </div>
-      <button type="button" className="button button-primary" disabled={saving} onClick={() => void run()}>
+      <button type="button" className="button" disabled={saving} onClick={() => void run()}>
         {savedId ? "Enregistrer les changements" : "Enregistrer sur cet appareil"}
       </button>
       {shown && (result.ok

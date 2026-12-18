@@ -28,7 +28,7 @@ Déduit du code :
 | Fiche | Qu'est-ce qu'on emporte et partage ? | briefing, export | sorties enregistrées | Enregistrer | échec d'enregistrement | masquée par défaut |
 | Trace, Explorer | Où ? | import, recherche | couches | Importer, chercher | inchangés | la carte reste l'espace principal |
 
-Ce lot traite Conditions, Météo, l'en-tête de la sortie et la carte. Itinéraire, Équipe et Fiche profitent de la largeur et de l'en-tête ; leur contenu sera repris au lot suivant.
+Ce lot traite Conditions, Météo, l'en-tête de la sortie, la carte, puis Itinéraire, Équipe et Fiche.
 
 ## Décisions
 
@@ -72,11 +72,15 @@ Les écrans ont été regardés en 1440, 1024 et 375 pixels, en clair et en somb
 
 Reste à régler : à 375 pixels de large, la clé des pentes calculées passe en partie sous les boutons de vue (les mots « orange » et « mauve » sont cachés). Ce défaut existait avant ce lot.
 
-## Suite, branche par branche
-1. Itinéraire : mettre l'horaire estimé, les passages et le demi-tour en premier, replier la méthode et la variante.
-2. Équipe : partir de ce qui n'est pas noté, puis les modèles de liste et le poids.
-3. Fiche : briefing et export d'abord, sorties enregistrées ensuite.
-4. Trace et Explorer, puis les pages de texte et la page de suivi. L'accueil reste tel quel.
+### Itinéraire, Équipe et Fiche (18/12/2026)
+- Itinéraire : horaire, points de passage, puis plan B ; les refuges, les étapes et la variante viennent après. La durée se lit à côté de l'heure de départ quand la largeur le permet.
+- Équipe et Fiche : deux colonnes quand la carte est masquée, une seule sinon.
+- Les modèles de liste et le matériel gardé sont repliés, avec leur nombre dans le titre. Les alertes d'échec restent hors du repli.
+- Fiche : « À vérifier » passe avant « Ce qui a changé » à l'écran. La fiche imprimable garde son ordre.
+- Un seul bouton principal d'enregistrement, celui de l'en-tête. Celui de Fiche reste, en secondaire, avec le nom de la sortie.
+
+## Suite
+Trace et Explorer, puis les pages de texte et la page de suivi. L'accueil reste tel quel.
 
 ## Recherche : ce qui a changé une décision
 - Ryan, Rigby et Przybylski (2006), autonomie et compétence → étapes libres, état factuel de la préparation, report réversible → limite : étude sur le jeu, pas sur la montagne ; à observer avec de vraies personnes.

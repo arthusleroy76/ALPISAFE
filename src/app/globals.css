@@ -666,4 +666,8 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .outing-report .button { min-height: 44px; }
 /* Formulaires de la préparation : des champs de largeur lisible, même quand le panneau s'élargit. */
 .outing .field, .outing .fields { max-width: 36rem; }
+/* Deux colonnes dès que chacune a la place de se lire (carte masquée), une seule sinon. */
+.step-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr)); align-items: start; gap: 1.75rem 2.5rem; }
+.step-columns > .stack { min-width: 0; }
+.schedule-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: start; gap: 1rem 2rem; }
 @media (max-width: 767px) { .explorer[data-sheet="peek"] .outing-header { display: none; } }

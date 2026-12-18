@@ -251,7 +251,7 @@ test.describe("carte Glacier", () => {
   test("blocs du panneau : un trait fin au-dessus, une étiquette en capitales, ni cadre ni coin", async ({ page }) => {
     await openOuting(page);
     await goToStep(page, "Équipe");
-    const blocks = await page.locator(".outing > section").evaluateAll((nodes) => nodes.map((el) => {
+    const blocks = await page.locator(".outing > section, .step-columns > .stack > section").evaluateAll((nodes) => nodes.map((el) => {
       const css = getComputedStyle(el);
       return { top: css.borderTopWidth, left: css.borderLeftWidth, radius: css.borderTopLeftRadius, bg: css.backgroundColor, label: getComputedStyle(el.querySelector("h2")!).textTransform };
     }));

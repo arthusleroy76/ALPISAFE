@@ -44,29 +44,31 @@ export function ScheduleSection({ gpx, stats, timing, estimate, activity, severa
   return (
     <section aria-labelledby="schedule-title" className="stack">
       <h2 id="schedule-title">Horaire estimé</h2>
-      <div className="fields">
-        <div className="field">
-          <label>
-            <span>Heure de départ</span>
-            <input type="time" value={timing.start} onChange={(event) => onChange({ ...timing, start: event.target.value })} />
-          </label>
+      <div className="schedule-top">
+        <div className="fields">
+          <div className="field">
+            <label>
+              <span>Heure de départ</span>
+              <input type="time" value={timing.start} onChange={(event) => onChange({ ...timing, start: event.target.value })} />
+            </label>
+          </div>
+          <Amount label="Pauses en tout (minutes)" value={timing.pause} limits={PAUSE_LIMITS} onChange={(pause) => onChange({ ...timing, pause })} />
         </div>
-        <Amount label="Pauses en tout (minutes)" value={timing.pause} limits={PAUSE_LIMITS} onChange={(pause) => onChange({ ...timing, pause })} />
+        {estimate.status === "ok" ? (
+          <div className="result">
+            <p className="figure-label">Durée de la sortie <span className="pill">estimé</span></p>
+            <p className="figure"><strong data-testid="schedule-duration">{formatDuration(estimate.schedule.totalMinutes)}</strong></p>
+            {estimate.schedule.pauseMinutes > 0 && (
+              <p className="hint">{formatDuration(estimate.schedule.walkMinutes)} de marche et {formatDuration(estimate.schedule.pauseMinutes)} de pauses.</p>
+            )}
+            {arrival && (
+              <p data-testid="schedule-arrival">Arrivée estimée vers <strong>{arrival.clock}</strong>{arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}</p>
+            )}
+          </div>
+        ) : (
+          <p className="notice notice-warn">Corrige la saisie signalée pour revoir l’horaire.</p>
+        )}
       </div>
-      {estimate.status === "ok" ? (
-        <div className="result">
-          <p className="figure-label">Durée de la sortie <span className="pill">estimé</span></p>
-          <p className="figure"><strong data-testid="schedule-duration">{formatDuration(estimate.schedule.totalMinutes)}</strong></p>
-          {estimate.schedule.pauseMinutes > 0 && (
-            <p className="hint">{formatDuration(estimate.schedule.walkMinutes)} de marche et {formatDuration(estimate.schedule.pauseMinutes)} de pauses.</p>
-          )}
-          {arrival && (
-            <p data-testid="schedule-arrival">Arrivée estimée vers <strong>{arrival.clock}</strong>{arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}</p>
-          )}
-        </div>
-      ) : (
-        <p className="notice notice-warn">Corrige la saisie signalée pour revoir l’horaire.</p>
-      )}
       {cautions.length > 0 && <ul className="warnings" aria-label="Limites de cet horaire">{cautions.map((text) => <li key={text}>{text}</li>)}</ul>}
       <p className="notice">{fr.schedule.caution}</p>
       <details className="method">

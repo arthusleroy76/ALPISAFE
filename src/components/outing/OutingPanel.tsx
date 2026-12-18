@@ -132,6 +132,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
               onAdd={(index, name) => outing.update((now) => ({ checkpoints: addCheckpoint(now.checkpoints, track.samples, index, name) }))}
               onRemove={(id) => outing.update((now) => ({ checkpoints: now.checkpoints.filter((c) => c.id !== id), nights: now.nights.filter((night) => night !== id) }))}
             />
+            <TurnaroundSection rows={rows} start={clockStart} planB={outing.planB} onChange={(planB) => outing.update({ planB })} />
             <HutsSection huts={outing.huts} onRemove={(id) => outing.update((now) => ({ huts: removeHut(now.huts, id) }))} />
             {days > 1 && (
               <StagesSection
@@ -140,7 +141,6 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
                 onToggle={(id) => outing.update((now) => ({ nights: toggleNight(now.nights, id, days) }))}
               />
             )}
-            <TurnaroundSection rows={rows} start={clockStart} planB={outing.planB} onChange={(planB) => outing.update({ planB })} />
             <VariantSection
               main={{ gpx: track.gpx, rating, checkpoints, turn: outing.planB }} variant={outing.variant} error={outing.variantError}
               timing={{ ...timing, start: clockStart }} severalDays={severalDays} onFile={onVariant} onSwap={onSwap}
@@ -150,22 +150,30 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
           </>
         )}
         {step === "equipe" && (
-          <>
-            <PartySection details={outing.details} onChange={(details) => outing.update({ details })} />
-            <ChecklistSection
-              items={outing.checklist} activity={rating.activity} days={outing.details.days}
-              onChange={(checklist) => outing.update({ checklist })}
-            />
-            <PackSection lines={outing.pack} onChange={(pack) => outing.update({ pack })} />
-          </>
+          <div className="step-columns">
+            <div className="stack">
+              <PartySection details={outing.details} onChange={(details) => outing.update({ details })} />
+              <ChecklistSection
+                items={outing.checklist} activity={rating.activity} days={outing.details.days}
+                onChange={(checklist) => outing.update({ checklist })}
+              />
+            </div>
+            <div className="stack">
+              <PackSection lines={outing.pack} onChange={(pack) => outing.update({ pack })} />
+            </div>
+          </div>
         )}
         {step === "fiche" && (
-          <>
-            <BriefingSection track={track} outing={outing} glaciers={glaciers} loading={glaciersLoading} />
-            <ExportSection track={track} outing={outing} glaciers={glaciers} />
-            <SaveSection track={track} outing={outing} />
-            {saved}
-          </>
+          <div className="step-columns">
+            <div className="stack">
+              <BriefingSection track={track} outing={outing} glaciers={glaciers} loading={glaciersLoading} />
+            </div>
+            <div className="stack">
+              <ExportSection track={track} outing={outing} glaciers={glaciers} />
+              <SaveSection track={track} outing={outing} />
+              {saved}
+            </div>
+          </div>
         )}
         <div className="step-nav">
           {before ? <button type="button" className="button" onClick={() => goTo(before)}>{fr.steps.previous(label(before))}</button> : <span />}
