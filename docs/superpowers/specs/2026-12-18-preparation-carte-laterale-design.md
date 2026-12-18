@@ -62,6 +62,22 @@ Ce lot traite Conditions, Météo, l'en-tête de la sortie et la carte. Itinéra
 - Secteur et état (reportée, annulée) ajoutés à « Ta sortie » dans la fiche. Le briefing à l'écran n'en parle pas : il liste ce qui a changé et ce qui reste à vérifier, pas l'identité de la sortie.
 - Exemple de la demande corrigé : le 20 décembre 2026 est un dimanche.
 
+### Assemblage et contrôle du rendu (18/12/2026)
+Les écrans ont été regardés en 1440, 1024 et 375 pixels, en clair et en sombre, avec une prévision réelle sur la trace fictive. Cinq corrections en sont sorties :
+- l'alerte de la carte agrandie réunit tous les phénomènes des heures de la sortie ; avant, elle ne citait que le premier (« Neige faible »), alors que des averses fortes suivaient ;
+- les phénomènes et les extrêmes passent avant le lieu, l'altitude et la source ;
+- la bande horaire s'ouvre sur l'heure choisie, sinon sur le départ, et non sur 0 h ;
+- l'en-tête tient sur deux lignes dès 1100 pixels de large (116 pixels de haut au lieu de 144) ;
+- les boutons d'étape restent sur une ligne sur téléphone.
+
+Reste à régler : à 375 pixels de large, la clé des pentes calculées passe en partie sous les boutons de vue (les mots « orange » et « mauve » sont cachés). Ce défaut existait avant ce lot.
+
+## Suite, branche par branche
+1. Itinéraire : mettre l'horaire estimé, les passages et le demi-tour en premier, replier la méthode et la variante.
+2. Équipe : partir de ce qui n'est pas noté, puis les modèles de liste et le poids.
+3. Fiche : briefing et export d'abord, sorties enregistrées ensuite.
+4. Trace et Explorer, puis les pages de texte et la page de suivi. L'accueil reste tel quel.
+
 ## Recherche : ce qui a changé une décision
 - Ryan, Rigby et Przybylski (2006), autonomie et compétence → étapes libres, état factuel de la préparation, report réversible → limite : étude sur le jeu, pas sur la montagne ; à observer avec de vraies personnes.
 - Nielsen Norman Group, limites de 0,1, 1 et 10 secondes → l'appui répond tout de suite, « Enregistrement en cours » ne dit jamais « enregistré » → test : réponse lente simulée.

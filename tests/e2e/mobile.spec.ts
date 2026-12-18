@@ -396,3 +396,24 @@ test("sur téléphone, ouvrir la météo ouvre le panneau en grand et la bascule
   await page.getByRole("button", { name: "Revenir à la météo", exact: true }).tap();
   await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
 });
+
+test("sur téléphone, l'alerte de la sortie se lit sur la carte, et « Voir le détail » ramène à elle", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Préparer" }).tap();
+  await goToStep(page, "Objectif");
+  await page.getByLabel("Date de départ").fill("2031-01-12");
+  await goToStep(page, "Conditions");
+  await page.getByRole("button", { name: "Prendre le centre de la carte" }).tap();
+  await page.getByRole("button", { name: "Demander la prévision" }).tap();
+  await expect(page.getByTestId("weather-alerts")).toContainText("hors de la prévision");
+  await page.getByRole("button", { name: "Voir la carte", exact: true }).tap();
+  const strip = page.getByRole("group", { name: "Alertes de la sortie" });
+  await expect(strip).toContainText("hors de la prévision");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await strip.getByRole("button", { name: "Voir le détail" }).tap();
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
+  await expect(page.getByTestId("weather-alerts")).toBeFocused();
+  await expect(page.getByTestId("weather-alerts")).toBeInViewport();
+});

@@ -458,7 +458,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       else backToPanel();
       if (!weatherShown) openTab("meteo");
     });
-    const target = document.querySelector<HTMLElement>('.panel-content [data-testid="weather-alerts"], .panel-content [data-testid="weather-read"]');
+    // Deux recherches : l'alerte est dans la section, un seul sélecteur rendrait toujours la section.
+    const inPanel = (id: string) => document.querySelector<HTMLElement>(`.panel-content [data-testid="${id}"]`);
+    const target = inPanel("weather-alerts") ?? inPanel("weather-read");
     target?.scrollIntoView({ block: "start" });
     target?.focus({ preventScroll: true });
   };
