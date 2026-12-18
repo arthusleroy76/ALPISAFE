@@ -207,12 +207,12 @@ describe("alertes de la prévision", () => {
 });
 
 describe("couverture des heures de la sortie", () => {
-  const at = (time: number) => ({ time }) as Hour;
+  const bare = (h: number) => hour(h * 3600);
   const window = { from: 10 * 3600, to: 13 * 3600 };
   it("dit combien d'heures de la sortie la prévision ne donne pas", () => {
-    expect(uncoveredHours([10, 11, 12, 13].map((h) => at(h * 3600)), window)).toBe(0);
-    expect(uncoveredHours([12, 13, 14].map((h) => at(h * 3600)), window)).toBe(2);
-    expect(uncoveredHours([20, 21].map((h) => at(h * 3600)), window)).toBe(4);
+    expect(uncoveredHours([10, 11, 12, 13].map((h) => bare(h)), window)).toBe(0);
+    expect(uncoveredHours([12, 13, 14].map((h) => bare(h)), window)).toBe(2);
+    expect(uncoveredHours([20, 21].map((h) => bare(h)), window)).toBe(4);
   });
   it("le signale dans les alertes, et se tait quand tout est couvert", () => {
     const passage = { input: { date: "2030-07-06", start: "07:00", severalDays: false }, rows: [{ name: "Départ", minutes: 0 }, { name: "Arrivée", minutes: 240 }] };
