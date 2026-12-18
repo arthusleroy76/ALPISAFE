@@ -103,6 +103,7 @@ export const fr = {
     cursor: "Heure de l’image",
     nature: { observation: "observation radar", prevision: "prévision du modèle", satellite: "observation satellite" },
     approx: "vers",
+    cloudsShort: "images des 6 dernières heures, pas une prévision. Les limites sont dans la légende.",
     cloudsLegend: "Image Geo Colour de Meteosat : de jour, les couleurs naturelles ; de nuit, les lumières des villes en fond fixe et les nuages simulés en gris. Pour les heures à venir, regarde le tableau de l’onglet Météo : il donne la couverture nuageuse du point choisi.",
     noImage: "Pas d’image pour cette heure.",
     radarFailed: "RainViewer ne répond pas, ou sa réponse est illisible : aucune image de radar à afficher.",

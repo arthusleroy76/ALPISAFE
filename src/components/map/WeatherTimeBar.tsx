@@ -57,9 +57,12 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
       </p>
       {serviceFailed && <p className="banner" data-testid="weather-service-error">{fr.weatherLayers.radarFailed}</p>}
       {!serviceFailed && imageFailed && <p className="banner" data-testid="weather-image-error">{fr.weatherLayers.noImage}</p>}
-      <p className="hint">{layer.mesh} · {WEATHER_LIMITS[layer.nature]}</p>
+      {layer.source === "eumetsat"
+        ? <p className="hint">{layer.mesh} · {fr.weatherLayers.cloudsShort}</p>
+        : <p className="hint">{layer.mesh} · {WEATHER_LIMITS[layer.nature]}</p>}
       <details className="weather-time-bar-more">
         <summary>Légende</summary>
+      {layer.source === "eumetsat" && <p className="hint">{WEATHER_LIMITS.satellite}</p>}
       {layer.source === "dwd"
         ? legend && (
             // eslint-disable-next-line @next/next/no-img-element
