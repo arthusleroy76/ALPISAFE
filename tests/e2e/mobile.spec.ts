@@ -181,6 +181,7 @@ test("sur téléphone, choisir un point au doigt et lire la prévision sans déf
   await page.touchscreen.tap(x, y);
   await expect(page.getByTestId("weather-point")).toBeVisible();
   await page.getByRole("button", { name: "Demander la prévision" }).tap();
+  await page.locator("summary", { hasText: "Voir le détail heure par heure" }).tap();
   const table = page.getByRole("table", { name: /Prévision heure par heure/ });
   await expect(table).toBeVisible();
   const fits = await page.evaluate(() => {
