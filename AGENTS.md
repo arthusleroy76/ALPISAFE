@@ -7,3 +7,51 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Méthode de travail AlpiSafe (décidée le 18/12/2026)
+
+## Rôles
+
+- **Chef d'orchestre : la session principale, sur Opus 5.5.** Elle conçoit, découpe le travail, choisit l'agent et le modèle, vérifie le résultat, ouvre les PR et demande l'accord de la personne avant chaque fusion. Elle ne code elle-même que les petites retouches.
+- **Dix agents spécialistes**, dans `.claude/agents/`, un par domaine. Chacun code dans son domaine, sur sa branche :
+
+| Agent | Domaine |
+|---|---|
+| `meteo` | Météo, neige, avalanches, webcams |
+| `itineraires-refuges` | Itinéraires en ligne, refuges, onglet Explorer |
+| `carte-trace` | Carte 2D/3D, relief, pentes, GPX, tracé, profil |
+| `sortie` | Préparer une sortie : étapes, horaire, demi-tour, sac, checklist, briefing, fiche |
+| `climat-glaciers` | Climat, glaciers, transformation de la montagne |
+| `partage-comptes` | Comptes Supabase, sorties dans le compte, suivi et partage GPS, Garmin |
+| `marketplace` | Achat, vente, location de matériel |
+| `communaute` | Forum, heatmap, contributions |
+| `seo-contenu` | Pages, SEO, netlinking, données structurées |
+| `design` | Direction artistique, thème, accessibilité, accueil |
+
+- **Agents transversaux** (dans `~/.claude/agents/`) : `scout` pour localiser, `reviewer` pour relire un changement risqué, `debugger` pour un bug tenace, `implementer` pour ce qui ne relève d'aucun domaine.
+- **Nouvelle idée hors des dix domaines** : demander à la personne s'il faut créer un nouvel agent avant de le faire.
+
+## Modèles
+
+- Les agents tournent sur Sonnet par défaut. Le chef d'orchestre passe une tâche mécanique (renommage, texte, petite correction) sur Haiku pour économiser.
+- Opus dans un agent seulement si la personne le demande.
+
+## Branches et PR
+
+- `main` = le site en ligne : chaque fusion dans `main` publie alpisafe.vercel.app.
+- Une branche par lot : `<domaine>/<sujet-court>` (ex. `meteo/rafales-par-altitude`), partie de `main` à jour.
+- Jusqu'à 3 agents en parallèle, chacun dans son propre worktree git, sur des fichiers distincts autant que possible. Fichiers partagés (`src/i18n/fr.ts`, `src/app/globals.css`, `src/providers/index.ts`, `src/security/csp.ts`, `docs/reste-a-faire.md`) : chaque agent n'y touche que ses propres clés ou sections ; le chef d'orchestre règle les conflits avant de demander la fusion.
+- L'agent commite sur sa branche (un ou plusieurs commits). Il ne pousse pas, n'ouvre pas de PR et ne fusionne jamais.
+- Le chef d'orchestre vérifie, pousse la branche, ouvre la PR (CI et aperçu Vercel) et la présente à la personne. **Fusion seulement sur son accord explicite**, en squash (un commit par PR), puis suppression de la branche.
+- Jamais de force push, jamais d'auto-merge, jamais de déploiement direct.
+
+## Règles qui valent pour tous les agents
+
+- Ne jamais lire, afficher ni demander une clé : `.env.local` et tout vrai `.env` sont interdits de lecture. Clés Météo-France, Windy, DATAtourisme, mot de passe de base et `service_role` de Supabase : saisies par la personne seulement, jamais dans le code ni le chat.
+- Ne jamais écrire « sûr », ni donner un feu vert, un verdict de risque ou un classement de sécurité. Toujours dire les limites d'une donnée, sa source et sa date.
+- Aucune source branchée sans licence et coût vérifiés et notés dans `docs/sources-et-licences.md`. Aucune lettre, aucun achat, aucun compte créé, aucune action sur un service extérieur sans accord de la personne.
+- Tests d'abord, vus échouer. Vérifications : `npm run typecheck`, `npx eslint . --ignore-pattern '.claude/**'`, `npx vitest run --exclude '.claude/**' --exclude 'node_modules/**' --exclude 'tests/e2e/**'`, `npm run build`, puis les parcours e2e du domaine avec `rm -rf .next/cache && CI=1 npx playwright test <fichiers>`. Le budget de poids (`tests/e2e/performance.spec.ts`) doit rester vert.
+- Lire la doc Next.js dans `node_modules/next/dist/docs/` avant d'écrire du code Next (le middleware s'appelle `proxy.ts`).
+- Textes en français, tutoiement, ton « partenaires de cordée ». Docs et messages de commit en prose normale, terminés par la ligne `Co-Authored-By` demandée par la session.
+- Mettre à jour la doc du domaine (`docs/reste-a-faire.md`, la conception dans `docs/superpowers/specs/`) dans le même lot.
+- Rapport final court : statut, branche, commits, fichiers, vérifications réellement lancées avec leurs chiffres, points d'attention.
