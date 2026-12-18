@@ -33,7 +33,7 @@ describe("sitemap et robots", () => {
     const closed = { ...site, indexable: false };
     expect(sitemapFor(closed)).toEqual([]);
     expect(robotsFor(closed)).toEqual({ rules: { userAgent: "*", disallow: "/" } });
-    expect(robotsFor(site)).toEqual({ rules: { userAgent: "*", allow: "/", disallow: ["/fr/design", "/fr/compte"] }, sitemap: "https://exemple.test/sitemap.xml" });
+    expect(robotsFor(site)).toEqual({ rules: { userAgent: "*", allow: "/", disallow: ["/fr/design", "/fr/compte", "/fr/suivi"] }, sitemap: "https://exemple.test/sitemap.xml" });
   });
 });
 

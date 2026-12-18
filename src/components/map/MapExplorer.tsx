@@ -45,6 +45,7 @@ import { useSki } from "./useSki";
 import { GpxPanel, type LoadedTrack } from "./GpxPanel";
 import { LayersPanel } from "./LayersPanel";
 import { LiveTrackPanel } from "./LiveTrackPanel";
+import { ShareSection } from "./SharePanel";
 import { useLiveTrack } from "./useLiveTrack";
 import { MassifUrl } from "./MassifUrl";
 import { PanelUrl } from "./PanelUrl";
@@ -583,6 +584,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {tab === "trace" && !draft && (
             <LiveTrackPanel live={live} hasOpenTrack={!!track} onOpenAsTrack={(text, fileName) => void readTrack(() => Promise.resolve(text), fileName)} />
           )}
+          {providers.accounts.enabled && <ShareSection live={live} visible={tab === "trace" && !draft} />}
           {tab === "trace" && !draft && (
             <GpxPanel
               onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} reliefAltitudes={!!track?.gpx.origin && track.stats.elevation !== "absent"} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onDemo={onDemo} onRecenter={recenter} onPrepare={() => openTab("sortie")}

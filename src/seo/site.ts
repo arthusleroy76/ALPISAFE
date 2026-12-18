@@ -53,7 +53,7 @@ export function sitemapFor(
 
 export function robotsFor(config: SiteConfig = siteConfig): MetadataRoute.Robots {
   if (!config.indexable) return { rules: { userAgent: "*", disallow: "/" } };
-  return { rules: { userAgent: "*", allow: "/", disallow: ["/fr/design", "/fr/compte"] }, sitemap: `${config.url}/sitemap.xml` };
+  return { rules: { userAgent: "*", allow: "/", disallow: ["/fr/design", "/fr/compte", "/fr/suivi"] }, sitemap: `${config.url}/sitemap.xml` };
 }
 
 export function breadcrumbJsonLd(items: Array<{ name: string; path: string }>, config: SiteConfig = siteConfig) {
