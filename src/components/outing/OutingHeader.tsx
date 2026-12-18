@@ -15,13 +15,17 @@ const coordinates = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 3, m
 export const sectionLabel = (tab: string, step: string) => (tab === "meteo" ? fr.outingHeader.weather : STEPS.find((item) => item.id === step)?.label ?? "");
 
 type Note = { kind: "done" | "error"; text: string; undo: { status: OutingStatus; date: string } | null };
+type ShownNote = Note & { track: LoadedTrack };
 
 /** Nom, secteur, date, étape et état d'enregistrement de la sortie, avec le report et l'annulation comme issues normales. */
 export function OutingHeader({ track, outing, section }: { track: LoadedTrack; outing: Outing; section: string }) {
   const { save, saving, label, failed } = useSaveOuting(track, outing);
   const [open, setOpen] = useState(false);
   const [newDate, setNewDate] = useState("");
-  const [note, setNote] = useState<Note | null>(null);
+  const [lastNote, setLastNote] = useState<ShownNote | null>(null);
+  // Le message et son « Rétablir » ne valent que pour la sortie à l'écran au moment du geste.
+  const note = lastNote?.track === track ? lastNote : null;
+  const setNote = (next: Note) => setLastNote({ ...next, track });
   const toggle = useRef<HTMLButtonElement>(null);
   const name = outing.title.trim() || track.gpx.name;
   const area = outing.details.area.trim();

@@ -125,7 +125,7 @@ test("choisir une autre date repasse en préparation ; un refus garde l'état d'
   await expect(header(page).locator(".pill")).toHaveText("Reportée");
   await report(page).click();
   await expect(page.getByRole("button", { name: "Enregistrer la nouvelle date" })).toBeDisabled();
-  await page.getByLabel("Nouvelle date").fill("2026-12-20");
+  await page.getByLabel("Choisir une autre date").fill("2026-12-20");
   await refuse(page, true);
   await page.getByRole("button", { name: "Enregistrer la nouvelle date" }).click();
   await expect(header(page).getByRole("alert").filter({ hasText: "Rien n’a changé" })).toBeVisible();
@@ -156,7 +156,7 @@ test("au clavier : ouvrir, parcourir, Échap referme et le focus revient au bout
   await page.keyboard.press("Tab");
   await expect(header(page).getByRole("button", { name: "Enregistrer la préparation" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Nouvelle date")).toBeFocused();
+  await expect(page.getByLabel("Choisir une autre date")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(report(page)).toHaveAttribute("aria-expanded", "false");
   await expect(report(page)).toBeFocused();
