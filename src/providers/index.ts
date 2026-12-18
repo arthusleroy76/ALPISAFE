@@ -47,6 +47,18 @@ const DEFAULT_OPEN_METEO = "https://api.open-meteo.com";
 
 const service = (value: string) => ({ enabled: value !== "off", url: value.replace(/\/+$/, "") });
 
+/** Adresse d'un WMS lu par le navigateur : https obligatoire, sans « ? » ni « # » (ils casseraient les paramètres ajoutés) ; sinon la couche est coupée. */
+const wmsService = (value: string) => {
+  const checked = service(value);
+  if (!checked.enabled) return checked;
+  try {
+    const url = new URL(checked.url);
+    return url.protocol === "https:" && !value.includes("?") && !value.includes("#") ? checked : { enabled: false, url: "" };
+  } catch {
+    return { enabled: false, url: "" };
+  }
+};
+
 /** Service bénévole, contenus sous CC BY-SA 2.0. */
 const DEFAULT_REFUGES = "https://www.refuges.info";
 
@@ -110,7 +122,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     },
     dwdWms: service(env.NEXT_PUBLIC_DWD_WMS_URL || DEFAULT_DWD_WMS),
     rainviewer: service(env.NEXT_PUBLIC_RAINVIEWER_URL || DEFAULT_RAINVIEWER),
-    eumetview: service(env.NEXT_PUBLIC_EUMETVIEW_WMS_URL || DEFAULT_EUMETVIEW),
+    eumetview: wmsService(env.NEXT_PUBLIC_EUMETVIEW_WMS_URL || DEFAULT_EUMETVIEW),
     accounts: accounts(env),
   };
 }

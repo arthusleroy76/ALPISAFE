@@ -8,6 +8,8 @@ import { parseC2cList, parseC2cRoute } from "../../src/domain/routes/c2c";
 export const fixture = (name: string) => path.join(__dirname, "..", "fixtures", name);
 const demTile = readFileSync(fixture("network/dem-1500m.webp"));
 const ignTile = readFileSync(fixture("network/tuile-ign.png"));
+/** EUMETView sert du JPEG pour Geo Colour, même quand on demande du PNG : le faux serveur aussi. */
+const eumetviewTile = readFileSync(fixture("network/tuile-eumetview.jpg"));
 const routeFixture = (name: string): unknown => JSON.parse(readFileSync(fixture(`routes/${name}.json`), "utf8"));
 
 /** Même longueur que la mention réelle du fournisseur : les sources doivent tenir sur un petit écran. */
@@ -288,7 +290,7 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           return network.down.has("dwd") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
         if (url.hostname === "view.eumetsat.int") {
-          return network.down.has("eumetsat") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
+          return network.down.has("eumetsat") ? route.abort() : route.fulfill({ headers, body: eumetviewTile, contentType: "image/jpeg" });
         }
         if (url.hostname === "api.rainviewer.com") {
           return network.down.has("rainviewer") ? route.abort() : route.fulfill({ headers, json: rainviewerBody() });

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { OutingPanel } from "@/components/outing/OutingPanel";
@@ -64,7 +64,7 @@ import { useFrenchAvalanche } from "./useFrenchAvalanche";
 import { useWeather } from "./useWeather";
 import { WeatherPanel } from "./WeatherPanel";
 import { WeatherTimeBar } from "./WeatherTimeBar";
-import { dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, EUMETVIEW_FRAME_COUNT, eumetviewFrames, eumetviewTileUrl, RAINVIEWER_MAXZOOM, rainviewerTileUrl, weatherLayerById, type WeatherLayerId } from "@/domain/weather/layers";
+import { dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, EUMETVIEW_FRAME_COUNT, eumetviewFrames, eumetviewRefresh, eumetviewTileUrl, RAINVIEWER_MAXZOOM, rainviewerTileUrl, weatherLayerById, type WeatherLayerId } from "@/domain/weather/layers";
 import { fetchRainviewer, type RainviewerAnswer } from "@/lib/rainviewer";
 import { makeGpxWorker } from "./gpx-worker";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
@@ -73,6 +73,8 @@ import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
 type SheetSize = "peek" | "half" | "full";
+/** Les images satellite se renouvellent toutes les 30 min : un contrôle toutes les 10 min suffit. */
+const CLOUDS_REFRESH_MS = 10 * 60_000;
 const TABS: Array<{ id: PanelTab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Préparer" }, { id: "explorer", label: "Explorer" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Météo" }] : [])];
 const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
 const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
@@ -215,7 +217,30 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     setWeatherFrame(source === "eumetsat" ? EUMETVIEW_FRAME_COUNT - 1 : 0);
     setWeatherPlaying(false);
     setWeatherImageFailed(false);
+    // Sur téléphone, la barre de temps n'a de place que panneau replié : il se replie au choix d'une couche.
+    if (id !== "none") setSheet("peek");
   };
+  // Page laissée ouverte : les heures des nuages se recalculent toutes les 10 min et au retour sur l'onglet, jamais pendant la lecture.
+  const refreshClouds = useEffectEvent(() => {
+    if (weatherPlaying) return;
+    const next = eumetviewRefresh(frameTimes, weatherFrameIndex, new Date());
+    if (next.times === frameTimes) return;
+    setFrameTimes(next.times);
+    setWeatherFrame(next.index);
+  });
+  const cloudsActive = weatherLayerDef?.source === "eumetsat";
+  useEffect(() => {
+    if (!cloudsActive) return;
+    const timer = window.setInterval(() => refreshClouds(), CLOUDS_REFRESH_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshClouds();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [cloudsActive]);
   useEffect(() => {
     if (weatherLayerId !== "radar" || radar) return;
     let cancelled = false;
@@ -552,7 +577,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
 
   return (
     <div
-      className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-panel={panelOpen ? "open" : "closed"}
+      className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-panel={panelOpen ? "open" : "closed"}
       onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
       onDrop={onDrop}
     >

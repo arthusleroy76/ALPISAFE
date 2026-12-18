@@ -119,3 +119,15 @@ export function eumetviewAttributionText(time: string | undefined): string {
   const base = "Contient des données Meteosat modifiées d’EUMETSAT";
   return time ? `${base}, ${new Date(time).getUTCFullYear()}` : base;
 }
+
+/**
+ * Fenêtre recalculée pour une page restée ouverte : sur la dernière image, on reste sur la dernière ; sinon on garde
+ * l'heure regardée tant qu'elle est dans la nouvelle fenêtre, et on prend la plus ancienne image si elle en est sortie.
+ */
+export function eumetviewRefresh(times: string[], index: number, now: Date): { times: string[]; index: number } {
+  const next = eumetviewFrames(now);
+  if (times.length > 0 && next[0] === times[0]) return { times, index };
+  if (times.length === 0 || index >= times.length - 1) return { times: next, index: next.length - 1 };
+  const kept = next.indexOf(times[index]);
+  return { times: next, index: kept === -1 ? 0 : kept };
+}

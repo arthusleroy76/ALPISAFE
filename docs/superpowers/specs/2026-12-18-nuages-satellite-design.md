@@ -21,3 +21,13 @@ Observation passée, jamais une prévision de nuages. Prévision de nuages en tu
 ## Non vu
 
 Vue 3D (couche non essayée), Safari et Firefox, charge du service sous beaucoup de visiteurs (limites d'EUMETView vues seulement dans ses en-têtes), pas de garantie de service lue.
+
+## Corrections du 18/12/2026 (relecture)
+
+- **Ordre dans le style** (toutes les couches météo) : la couche passe juste après le remplissage de l'eau, avant le trait de rive, les cours d'eau, les routes, les noms et les traces ; les contours de glaciers et les pistes restent au-dessus. Avant, les lacs et l'Adriatique restaient bleu vif sous des nuages : ils paraissaient dégagés. Test de l'ordre en 2D et en 3D.
+- **Barre de temps compacte** (toutes les couches) : commandes, heure et nature, crédit ; le reste (maille, limites, légende, rappel « une fenêtre météo n'est pas un feu vert ») est dans « Légende », repliée. L'heure des nuages s'écrit « 18 décembre, vers 11:30 ». Le curseur porte l'heure affichée (`aria-valuetext`).
+- **Téléphone** : la barre n'a de place que panneau replié (360x640 : 148 px libres entre les boutons de zoom et les sources). Le choix d'une couche replie donc le panneau ; panneau à moitié ou en grand, la barre est masquée (la couche reste affichée, les sources de la carte aussi). Le repère de centre et l'échelle sont masqués tant qu'une couche météo est affichée. Hauteur de la barre plafonnée à l'espace libre, commandes collées en haut si elle défile. Si cela gêne : une autre disposition demanderait de retirer le rappel du fond ou de réduire les commandes du haut, à décider avec le design.
+- **Ordinateur** : la barre est posée au-dessus du bouton « panneau » et du repère de centre.
+- **Page laissée ouverte** : tant que les nuages sont affichés, les heures se recalculent toutes les 10 min et au retour sur l'onglet (jamais pendant la lecture, aucune minuterie couche éteinte). Sur la dernière image on y reste ; sinon on garde l'heure regardée tant qu'elle est dans la fenêtre, et on prend la plus ancienne image si elle en est sortie (`eumetviewRefresh`).
+- Adresse du fournisseur : https obligatoire, sans « ? » ni « # » ; sinon la couche est coupée.
+- Vu avec le vrai service : la 3D fonctionne ; les tuiles de l'extrême nord, hors du disque du satellite, reviennent en PNG (pas une erreur).

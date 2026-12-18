@@ -43,7 +43,7 @@ export function browserOrigins(providers: Providers): string[] {
 
 export function contentSecurityPolicy(providers: Providers, { dev }: { dev: boolean }): string {
   const connect = browserOrigins(providers);
-  // Les tuiles satellite d'EUMETView sont lues par la carte comme des données : connect-src seulement (à confirmer dans le navigateur).
+  // Les tuiles satellite d'EUMETView sont lues par la carte comme des données : connect-src seulement. Vu sans violation dans Chromium (18/12/2026) ; Safari et Firefox non vus.
   const eumetview = providers.eumetview.enabled ? [originOf(providers.eumetview.url)].filter((origin): origin is string => !!origin && origin !== "null") : [];
   // Supabase ne sert aucune image : son origine n'ouvre que connect-src, jamais img-src.
   const accountsOrigin = providers.accounts.enabled ? originOf(providers.accounts.url) : null;

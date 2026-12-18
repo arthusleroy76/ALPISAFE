@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, eumetviewFrames, eumetviewTileUrl, EUMETVIEW_FRAME_COUNT,
+  dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, eumetviewFrames, eumetviewRefresh, eumetviewTileUrl, EUMETVIEW_FRAME_COUNT,
   parseRainviewer, rainviewerTileUrl, RAINVIEWER_HOST, WEATHER_LAYERS, weatherLayerById,
 } from "@/domain/weather/layers";
 
@@ -93,11 +93,12 @@ describe("eumetviewFrames", () => {
     expect(crossing[0]).toBe("2026-12-31T18:30:00Z");
     expect(crossing.at(-1)).toBe("2027-01-01T00:30:00Z");
   });
-  it("ne propose jamais une image plus récente que 30 min avant maintenant", () => {
-    for (const now of ["2026-12-18T10:30:00Z", "2026-12-18T10:44:00Z", "2026-12-18T10:59:00Z"]) {
-      const last = new Date(eumetviewFrames(new Date(now)).at(-1)!).getTime();
-      expect(new Date(now).getTime() - last).toBeGreaterThanOrEqual(30 * 60_000);
-    }
+  it("recule d'exactement 30 min pile à la demi-heure, et de 30 à 59 min en dehors", () => {
+    const gap = (now: string) => new Date(now).getTime() - new Date(eumetviewFrames(new Date(now)).at(-1)!).getTime();
+    expect(gap("2026-12-18T10:30:00Z")).toBe(30 * 60_000);
+    expect(gap("2026-12-18T11:00:00Z")).toBe(30 * 60_000);
+    expect(gap("2026-12-18T10:44:00Z")).toBe(44 * 60_000);
+    expect(gap("2026-12-18T10:59:59Z")).toBe(59 * 60_000 + 59_000);
   });
 });
 
@@ -122,5 +123,36 @@ describe("eumetviewAttributionText", () => {
   });
   it("sans heure connue, reste sur le texte sans année inventée", () => {
     expect(eumetviewAttributionText(undefined)).toBe("Contient des données Meteosat modifiées d’EUMETSAT");
+  });
+});
+
+describe("eumetviewRefresh", () => {
+  const at = (iso: string) => eumetviewFrames(new Date(iso));
+  const first = at("2026-12-18T10:35:00Z"); // 04:00 à 10:00
+  const last = first.length - 1;
+
+  it("ne change rien tant que la fenêtre est la même", () => {
+    expect(eumetviewRefresh(first, 4, new Date("2026-12-18T10:50:00Z"))).toEqual({ times: first, index: 4 });
+  });
+  it("sur la dernière image, reste sur la dernière image de la nouvelle fenêtre", () => {
+    const next = eumetviewRefresh(first, last, new Date("2026-12-18T11:05:00Z"));
+    expect(next.times.at(-1)).toBe("2026-12-18T10:30:00Z");
+    expect(next.index).toBe(last);
+  });
+  it("sur une image plus ancienne, garde la même heure tant qu'elle est dans la fenêtre", () => {
+    const next = eumetviewRefresh(first, 5, new Date("2026-12-18T11:05:00Z"));
+    expect(first[5]).toBe("2026-12-18T06:30:00Z");
+    expect(next.times[next.index]).toBe("2026-12-18T06:30:00Z");
+    expect(next.index).toBe(4);
+  });
+  it("si l'heure regardée sort de la fenêtre, prend la plus ancienne image disponible", () => {
+    const next = eumetviewRefresh(first, 0, new Date("2026-12-18T11:05:00Z"));
+    expect(next.index).toBe(0);
+    expect(next.times[0]).toBe("2026-12-18T04:30:00Z");
+  });
+  it("sans heures encore calculées, calcule la fenêtre et prend la dernière image", () => {
+    const next = eumetviewRefresh([], 0, new Date("2026-12-18T10:35:00Z"));
+    expect(next.times).toEqual(first);
+    expect(next.index).toBe(last);
   });
 });

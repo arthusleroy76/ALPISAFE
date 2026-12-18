@@ -416,14 +416,19 @@
 .overlay-camera button:disabled { opacity: .5; }
 .overlay-panel-toggle { left: calc(var(--panel-w) + .6rem); bottom: 4.2rem; }
 .overlay-center { left: calc(var(--panel-w) + .6rem); bottom: 2.1rem; padding: .1rem .6rem; border-radius: 75px; background: var(--as-surface); font-family: var(--as-font-data); font-size: .7rem; white-space: nowrap; }
-.weather-time-bar { left: calc(var(--panel-w) + .6rem); right: .6rem; bottom: 2.1rem; display: grid; gap: .35rem; padding: .6rem .7rem; border: 1px solid var(--as-ink); background: var(--as-surface); font-size: .82rem; }
-.weather-time-bar-controls { display: flex; align-items: center; gap: .5rem; }
+/* Au-dessus du bouton « panneau » (bas 4,2 rem, 46 px) et du repère de centre : rien ne recouvre la barre ni son crédit. */
+.weather-time-bar { left: calc(var(--panel-w) + .6rem); right: .6rem; bottom: calc(4.2rem + 46px + .5rem); display: grid; gap: .3rem; padding: .5rem .7rem; border: 1px solid var(--as-ink); background: var(--as-surface); font-size: .82rem; }
+.weather-time-bar p { margin: 0; }
+.weather-time-bar-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.weather-time-bar-toggle { min-width: 44px; min-height: 36px; padding: 0 .7rem; border: 1px solid var(--as-ink); border-radius: 75px; background: var(--as-surface); color: var(--as-ink); font-weight: 500; }
+.weather-time-bar-more { display: grid; gap: .35rem; }
+.weather-time-bar-more[hidden] { display: none; }
+.weather-time-bar-controls { display: flex; align-items: center; gap: .5rem; position: sticky; top: -.5rem; z-index: 1; margin-top: -.5rem; padding-top: .5rem; background: var(--as-surface); }
 .weather-time-bar-controls button { min-width: 44px; min-height: 44px; padding: 0 .9rem; border: 1px solid var(--as-ink); border-radius: 75px; background: var(--as-surface); color: var(--as-ink); font-weight: 500; }
 .weather-time-bar-controls button:disabled { opacity: .5; }
 .weather-time-bar-controls input[type="range"] { flex: 1; min-height: 44px; }
 .weather-legend-image { max-width: 100%; height: auto; }
 .weather-time-bar { max-width: 34rem; max-height: 60%; overflow-y: auto; }
-.weather-time-bar-more > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 /* Sélecteurs renforcés : la feuille de MapLibre est chargée après celle-ci. */
 .map-area .maplibregl-ctrl-bottom-left { left: var(--panel-w); }
 .map-area .maplibregl-ctrl.maplibregl-ctrl-attrib { background-color: var(--as-surface); color: var(--as-ink); font-size: 10.5px; }
@@ -464,7 +469,11 @@
   .map-area .maplibregl-ctrl-bottom-right { bottom: calc(var(--sheet-h) + var(--tabs-h)); }
   .map-area .maplibregl-ctrl-bottom-left { bottom: calc(var(--sheet-h) + var(--tabs-h) + 3.5rem); }
   .overlay-center { bottom: calc(var(--sheet-h) + var(--tabs-h) + 5.6rem); left: .5rem; }
-  .weather-time-bar { left: .5rem; right: .5rem; bottom: calc(var(--sheet-h) + var(--tabs-h) + .6rem); }
+  /* Entre les commandes du haut (en-tête, fonds et 2D/3D, rappel du fond, zoom : 9,6 rem sous le rappel) et les sources, qui restent visibles. */
+  .weather-time-bar { left: .5rem; right: .5rem; bottom: calc(var(--sheet-h) + var(--tabs-h) + 4.2rem); max-height: calc(100% - var(--header-h) - 4.2rem - 9.6rem - var(--sheet-h) - var(--tabs-h) - 4.2rem); font-size: .78rem; }
+  /* Pas de place pour la barre quand le panneau est ouvert : elle revient avec le panneau replié. Le repère de centre et l'échelle lui cèdent la place. */
+  .explorer:not([data-sheet="peek"]) .weather-time-bar { display: none; }
+  .explorer[data-weather] .overlay-center, .explorer[data-weather] .maplibregl-ctrl-bottom-left { display: none; }
   .explorer[data-sheet="full"] .maplibregl-ctrl-bottom-left { display: none; }
   /* Panneau en grand : il ne reste qu'une bande de carte, réservée à ses sources. */
   .explorer[data-sheet="full"] .overlay-top, .explorer[data-sheet="full"] .overlay-camera, .explorer[data-sheet="full"] .overlay-status, .explorer[data-sheet="full"] .overlay-center, .explorer[data-sheet="full"] .weather-time-bar { display: none; }

@@ -118,7 +118,7 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailab
         </ul>
         <p className="hint">La couleur d’une trace n’indique ni une difficulté ni un niveau de danger.</p>
       </section>
-      <p className="hint">Pas encore disponibles : {slopesAvailable ? "pentes de l’IGN hors de France" : "pentes de l’IGN"}, nuages prévus (les images satellite passées sont dans « Météo animée »), {bulletinAvailable ? "carte des bulletins d’avalanche" : "bulletins d’avalanche"}, webcams, fermetures.</p>
+      <p className="hint">Pas encore disponibles : {slopesAvailable ? "pentes de l’IGN hors de France" : "pentes de l’IGN"}, nuages prévus{providers.eumetview.enabled ? " (les images satellite passées sont dans « Météo animée »)" : ""}, {bulletinAvailable ? "carte des bulletins d’avalanche" : "bulletins d’avalanche"}, webcams, fermetures.</p>
     </div>
   );
 }
