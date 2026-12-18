@@ -6,7 +6,7 @@ const sql = readFileSync("supabase/migrations/20261218000000_partage_en_direct.s
 const clean = sql.replace(/--.*$/gm, "");
 
 const fnBlock = (name: string) => clean.match(new RegExp(`create or replace function public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))?.[0] ?? "";
-const FUNCTIONS = ["creer_partage", "envoyer_positions", "changer_etat_partage", "voir_partage"];
+const FUNCTIONS = ["creer_partage", "envoyer_positions", "changer_etat_partage", "voir_partage", "purger_partages_expires"];
 
 describe("migration SQL du partage en direct", () => {
   it("active et force la sécurité ligne par ligne sur les deux tables", () => {
@@ -77,7 +77,7 @@ describe("migration SQL du partage en direct", () => {
 
   it("efface les positions à l'arrêt, à la révocation et après expiration", () => {
     expect(fnBlock("changer_etat_partage")).toContain("delete from public.positions_partagees");
-    expect(fnBlock("creer_partage")).toContain("expire_le < now()");
+    expect(fnBlock("purger_partages_expires")).toContain("delete from public.positions_partagees");
     expect(fnBlock("voir_partage")).toContain("delete from public.positions_partagees");
   });
 
@@ -88,6 +88,38 @@ describe("migration SQL du partage en direct", () => {
     expect(block).toContain("20000");
     expect(block).toContain("on conflict (partage_id, mesure_le) do nothing");
     expect(block).toMatch(/> 200/);
+  });
+
+  it("purge chaque heure avec pg_cron, après avoir désinscrit l'ancien job", () => {
+    expect(clean).toContain("create extension if not exists pg_cron");
+    expect(clean).toMatch(/cron\.unschedule\(jobid\)[\s\S]*?from cron\.job where jobname = 'purger-partages-expires'/);
+    expect(clean).toMatch(/cron\.schedule\(\s*'purger-partages-expires',\s*'0 \* \* \* \*',\s*\$cron\$select public\.purger_partages_expires\(\)\$cron\$/);
+    expect(clean.indexOf("cron.unschedule")).toBeLessThan(clean.indexOf("cron.schedule("));
+  });
+
+  it("purger_partages_expires : positions dès l'expiration, lignes un jour après, réservée au job", () => {
+    const block = fnBlock("purger_partages_expires");
+    expect(block).toContain("security definer");
+    expect(block).toContain("set search_path = ''");
+    expect(block).toContain("expire_le < now()");
+    expect(block).toContain("expire_le < now() - interval '1 day'");
+    expect(clean).toMatch(/revoke execute on function public\.purger_partages_expires\(\) from public, anon, authenticated/);
+    expect(clean).not.toMatch(/grant execute on function public\.purger_partages_expires/);
+    expect(fnBlock("creer_partage")).toContain("public.purger_partages_expires()");
+  });
+
+  it("creer_partage : au plus 10 créations par compte et par heure, en plus des 5 ouverts", () => {
+    const block = fnBlock("creer_partage");
+    expect(block).toContain("cree_le > now() - interval '1 hour'");
+    expect(block).toContain(">= 10");
+    expect(block).toContain("partages_frequence");
+  });
+
+  it("envoyer_positions : renvoie le nombre de points insérés et de points hors fenêtre", () => {
+    const block = fnBlock("envoyer_positions");
+    expect(block).toContain("returns jsonb");
+    expect(block).toContain("'inseres'");
+    expect(block).toContain("'hors_fenetre'");
   });
 
   it("peut être rejoué sans erreur", () => {

@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { garminLink, pendingSharePoints, shareDurationHours, SHARE_LIMITS, type ShareErrorKind } from "@/domain/sharing/share";
-import { changeShareState, createShare, readStoredShare, sendSharePoints, writeStoredShare, type StoredShare } from "@/lib/live-share";
+import { garminLink, pendingSharePoints, reconcileShareState, shareDurationHours, SHARE_LIMITS, type ShareErrorKind } from "@/domain/sharing/share";
+import { changeShareState, createShare, readShareState, readStoredShare, sendSharePoints, writeStoredShare, type StoredShare } from "@/lib/live-share";
 import { loadSupabaseBrowserClient } from "@/lib/supabase-browser-lazy";
 import { providers } from "@/providers";
 import type { LiveTrack } from "./useLiveTrack";
@@ -25,10 +25,16 @@ export function useLiveShare(live: LiveTrack) {
   const shareRef = useRef<StoredShare | null>(null);
   const tick = useNow(15_000);
 
+  const userRef = useRef<string | null>(null);
+  useEffect(() => {
+    userRef.current = connectedUser;
+  }, [connectedUser]);
+
   const keep = useCallback((next: StoredShare | null) => {
+    const userId = next?.userId ?? shareRef.current?.userId ?? userRef.current;
     shareRef.current = next;
     setStored(next);
-    void writeStoredShare(next);
+    if (userId) void writeStoredShare(userId, next);
   }, []);
 
   // Session : seulement si les comptes sont allumés, jamais un appel sinon.
@@ -49,12 +55,20 @@ export function useLiveShare(live: LiveTrack) {
   }, []);
 
   useEffect(() => {
-    if (!providers.accounts.enabled) return;
-    void readStoredShare().then((found) => {
+    if (!providers.accounts.enabled || !connectedUser) return;
+    let cancelled = false;
+    void readStoredShare(connectedUser).then((found) => {
+      if (cancelled) return;
       shareRef.current = found;
       setStored(found);
     });
-  }, []);
+    return () => {
+      cancelled = true;
+      // Un autre compte (ou la déconnexion) : rien du partage précédent ne reste à l'écran ni en mémoire.
+      shareRef.current = null;
+      setStored(null);
+    };
+  }, [connectedUser]);
 
   // Un partage gardé par un autre compte n'est jamais montré ni alimenté.
   const share = stored && connectedUser && stored.userId === connectedUser ? stored : null;
@@ -66,13 +80,25 @@ export function useLiveShare(live: LiveTrack) {
     const pending = pendingSharePoints(track, share.sentThroughMs, SHARE_LIMITS.batch);
     if (pending.length === 0) return;
     inFlight.current = true;
-    void sendSharePoints(share.id, pending).then((outcome) => {
-      inFlight.current = false;
-      setSendFailing(outcome !== "ok");
+    void sendSharePoints(share.id, pending).then(async ({ outcome }) => {
+      setSendFailing(outcome !== "ok" && outcome !== "inactif");
       const current = shareRef.current;
-      if (outcome === "ok" && current && current.id === share.id) keep({ ...current, sentThroughMs: Date.parse(pending[pending.length - 1].measuredAt) });
-      // Le partage n'existe plus côté serveur (révoqué ailleurs, expiré) : on ne réessaie pas indéfiniment.
-      if (outcome === "inactif" || outcome === "clos") keep(null);
+      if (outcome === "ok" && current && current.id === share.id) {
+        // Doublons de reconnexion ou points hors fenêtre : ils ne peuvent plus être acceptés, la file passe devant.
+        keep({ ...current, sentThroughMs: Date.parse(pending[pending.length - 1].measuredAt) });
+      } else if (outcome === "clos") {
+        // Terminé, révoqué ou expiré (ailleurs, ou à l'échéance) : plus rien à envoyer.
+        keep(null);
+      } else if (outcome === "inactif" && current && current.id === share.id) {
+        // Souvent une pause décidée pendant l'envoi : on relit l'état au lieu de supposer que le partage est fermé.
+        const server = await readShareState(share.id);
+        if (server.reachable) {
+          const next = reconcileShareState(server.state);
+          const latest = shareRef.current;
+          if (latest && latest.id === share.id) keep(next ? { ...latest, state: next } : null);
+        }
+      }
+      inFlight.current = false;
     });
   }, [share, expired, track, tick, keep]);
 

@@ -32,13 +32,15 @@ const noop = () => {};
 export function SuiviClient() {
   const hash = useSyncExternalStore(subscribeHash, readHash, () => "");
   const token = shareTokenFromHash(hash);
-  const [snapshot, setSnapshot] = useState<{ view: SharedView; fetchedAt: number } | null>(null);
+  const [received, setReceived] = useState<{ token: string; view: SharedView; fetchedAt: number } | null>(null);
   const [failedAt, setFailedAt] = useState<number | null>(null);
   const now = useNow(15_000);
   const theme = useEffectiveTheme();
   const api = useRef<MapApi | null>(null);
   const fitted = useRef(false);
 
+  // Un changement de jeton (hashchange) ne laisse jamais voir la vue du lien précédent.
+  const snapshot = received && received.token === token ? received : null;
   const view = snapshot?.view ?? null;
   const terminal = !!view && TERMINAL.includes(sharedViewState(view, 0));
 
@@ -49,7 +51,7 @@ export function SuiviClient() {
       const result = await fetchSharedView(token);
       if (cancelled) return;
       if (result) {
-        setSnapshot({ view: result, fetchedAt: Date.now() });
+        setReceived({ token, view: result, fetchedAt: Date.now() });
         setFailedAt(null);
       } else setFailedAt(Date.now());
     };

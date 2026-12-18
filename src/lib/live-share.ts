@@ -22,7 +22,8 @@ export type StoredShare = {
   mapshare: string | null;
 };
 
-const LOCAL_KEY = "partage";
+/** Une clé par compte : un autre compte sur le même appareil n'écrase ni ne lit le jeton du premier. */
+const localKey = (userId: string) => `partage:${userId}`;
 
 const isStored = (value: unknown): value is StoredShare => {
   const share = value as Partial<StoredShare> | null;
@@ -30,19 +31,19 @@ const isStored = (value: unknown): value is StoredShare => {
     && typeof share.expiresAt === "number" && (share.state === "actif" || share.state === "pause") && typeof share.sentThroughMs === "number";
 };
 
-export async function readStoredShare(): Promise<StoredShare | null> {
+export async function readStoredShare(userId: string): Promise<StoredShare | null> {
   try {
-    const stored = await readLocal(LOCAL_KEY);
-    return isStored(stored) ? stored : null;
+    const stored = await readLocal(localKey(userId));
+    return isStored(stored) && stored.userId === userId ? stored : null;
   } catch {
     return null;
   }
 }
 
-export async function writeStoredShare(share: StoredShare | null): Promise<void> {
+export async function writeStoredShare(userId: string, share: StoredShare | null): Promise<void> {
   try {
-    if (share) await writeLocal(LOCAL_KEY, share);
-    else await deleteLocal(LOCAL_KEY);
+    if (share) await writeLocal(localKey(userId), share);
+    else await deleteLocal(localKey(userId));
   } catch (error) {
     console.warn("Partage non gardé sur l'appareil", error);
   }
@@ -74,14 +75,27 @@ export async function createShare(options: { durationHours: number; livetrack: s
   };
 }
 
-export async function sendSharePoints(shareId: string, points: OutgoingPoint[]): Promise<ShareErrorKind> {
+export type SendResult = { outcome: ShareErrorKind; inserted: number };
+
+/** `inserted` : points réellement ajoutés ; les autres du lot étaient des doublons (reconnexion) ou hors de la fenêtre de dates de la base. */
+export async function sendSharePoints(shareId: string, points: OutgoingPoint[]): Promise<SendResult> {
   const supabase = await loadSupabaseBrowserClient();
-  if (!supabase) return "panne";
-  const { error } = await supabase.rpc("envoyer_positions", {
+  if (!supabase) return { outcome: "panne", inserted: 0 };
+  const { data, error } = await supabase.rpc("envoyer_positions", {
     p_partage: shareId,
     p_points: points.map((point) => ({ lat: point.lat, lon: point.lon, precision_m: point.accuracyM, mesure_le: point.measuredAt })),
   });
-  return shareErrorKind(error);
+  const inserted = (data as { inseres?: unknown } | null)?.inseres;
+  return { outcome: shareErrorKind(error), inserted: typeof inserted === "number" ? inserted : 0 };
+}
+
+/** État du partage lu par le propriétaire (RLS : seulement les siens), ou `null` s'il n'existe plus ou si la lecture échoue. */
+export async function readShareState(shareId: string): Promise<{ state: string | null; reachable: boolean }> {
+  const supabase = await loadSupabaseBrowserClient();
+  if (!supabase) return { state: null, reachable: false };
+  const { data, error } = await supabase.from("partages").select("etat").eq("id", shareId).maybeSingle();
+  if (error) return { state: null, reachable: false };
+  return { state: (data as { etat?: string } | null)?.etat ?? null, reachable: true };
 }
 
 export async function changeShareState(shareId: string, state: "actif" | "pause" | "termine" | "revoque"): Promise<ShareErrorKind> {

@@ -11,6 +11,7 @@ const t = fr.partage;
 const errorText = (result: Extract<ShareFormResult, { ok: false }>): string => {
   if (result.error === "invalid-link") return result.field === "livetrack" ? t.livetrackInvalid : t.mapshareInvalid;
   if (result.error === "limite") return t.limit;
+  if (result.error === "frequence") return t.frequency;
   if (result.error === "refuse" || result.error === "invalid-duration") return t.refused;
   if (result.error === "session") return t.sessionLost;
   return t.failure;

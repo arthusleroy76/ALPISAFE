@@ -14,10 +14,12 @@
 --   * Aucun droit direct pour `anon`. Les proches (sans compte) passent par la seule fonction voir_partage(jeton).
 --   * Les écritures du propriétaire passent par des fonctions `security definer` qui vérifient auth.uid() :
 --     le propriétaire n'a ni insertion ni modification directe sur ces tables.
---   * Les positions sont effacées à l'arrêt, à la révocation et après expiration. Pas de pg_cron : le nettoyage
---     des partages expirés se fait à la création d'un partage (tous comptes confondus) et, pour un partage donné,
---     quand quelqu'un le consulte. Une position expirée n'est jamais montrée, mais peut rester stockée jusqu'au
---     prochain de ces deux événements.
+--   * Les positions sont effacées à l'arrêt, à la révocation et après expiration. Un job pg_cron horaire
+--     (purger_partages_expires) efface les positions dès expire_le et les lignes de partage un jour après ; la
+--     purge opportuniste reste en plus : à la création d'un partage et, pour un partage donné, quand quelqu'un
+--     le consulte. Une position expirée n'est jamais montrée, même entre deux passages du job.
+--   * pg_cron : extension à activer dans le projet (create extension ci-dessous). Si elle n'est pas disponible
+--     sur ton offre, retirer le dernier bloc du fichier : la purge opportuniste continue de fonctionner seule.
 --   * Fonctions security definer : elles s'exécutent avec les droits du propriétaire de la fonction (postgres).
 --     Les tables étant en FORCE ROW LEVEL SECURITY, des politiques réservées au rôle postgres sont posées
 --     explicitement : elles ne servent que si ce rôle ne contourne pas déjà la sécurité ligne par ligne.
@@ -85,7 +87,23 @@ revoke all on public.partages from public, anon, authenticated;
 revoke all on public.positions_partagees from public, anon, authenticated;
 grant select, delete on public.partages to authenticated;
 
--- Création : jusqu'à 5 partages ouverts par compte ; nettoie au passage les partages expirés de tout le monde.
+-- Purge : positions des partages expirés, puis lignes de partage expirées depuis plus d'un jour.
+-- Appelée par le job pg_cron et par creer_partage ; jamais par un client (aucun droit d'exécution).
+create or replace function public.purger_partages_expires()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.positions_partagees as p
+    using public.partages as s
+    where s.id = p.partage_id and s.expire_le < now();
+  delete from public.partages where expire_le < now() - interval '1 day';
+end;
+$$;
+
+-- Création : jusqu'à 5 partages ouverts et 10 créations par heure et par compte ; nettoie au passage les partages expirés de tout le monde.
 create or replace function public.creer_partage(
   p_empreinte text,
   p_duree_heures integer,
@@ -108,16 +126,16 @@ begin
     raise exception using errcode = '22023', message = 'duree_invalide';
   end if;
 
-  -- Nettoyage opportuniste : positions des partages expirés, puis partages expirés depuis plus d'un jour.
-  delete from public.positions_partagees as p
-    using public.partages as s
-    where s.id = p.partage_id and s.expire_le < now();
-  delete from public.partages where expire_le < now() - interval '1 day';
+  -- Nettoyage opportuniste, en plus du job horaire.
+  perform public.purger_partages_expires();
 
   perform pg_advisory_xact_lock(hashtextextended(v_user::text, 1));
   if (select count(*) from public.partages as s
         where s.user_id = v_user and s.etat in ('actif', 'pause') and s.expire_le > now()) >= 5 then
     raise exception using errcode = 'P0001', message = 'partages_limite';
+  end if;
+  if (select count(*) from public.partages as s where s.user_id = v_user and s.cree_le > now() - interval '1 hour') >= 10 then
+    raise exception using errcode = 'P0001', message = 'partages_frequence';
   end if;
 
   insert into public.partages (user_id, jeton_empreinte, expire_le, livetrack_url, mapshare_url)
@@ -129,8 +147,9 @@ $$;
 
 -- Envoi d'un lot de points (200 au plus), seulement dans un partage actif et non expiré du compte connecté.
 -- Un point déjà reçu pour le même instant de mesure est ignoré : une reconnexion ne crée jamais de doublon.
+-- Renvoie le nombre de points insérés et celui des points refusés parce que hors de la fenêtre de dates.
 create or replace function public.envoyer_positions(p_partage uuid, p_points jsonb)
-returns integer
+returns jsonb
 language plpgsql
 security definer
 set search_path = ''
@@ -139,6 +158,7 @@ declare
   v_user uuid := auth.uid();
   v_existants integer;
   v_inseres integer;
+  v_hors integer;
 begin
   if v_user is null then
     raise exception using errcode = '42501', message = 'non_connecte';
@@ -168,7 +188,9 @@ begin
   limit greatest(0, 20000 - v_existants)
   on conflict (partage_id, mesure_le) do nothing;
   get diagnostics v_inseres = row_count;
-  return v_inseres;
+  select count(*) into v_hors from jsonb_array_elements(p_points) as e
+    where not ((e ->> 'mesure_le')::timestamptz between now() - interval '3 days' and now() + interval '5 minutes');
+  return jsonb_build_object('inseres', v_inseres, 'hors_fenetre', v_hors);
 end;
 $$;
 
@@ -264,8 +286,19 @@ revoke execute on function public.creer_partage(text, integer, text, text) from 
 revoke execute on function public.envoyer_positions(uuid, jsonb) from public, anon, authenticated;
 revoke execute on function public.changer_etat_partage(uuid, text) from public, anon, authenticated;
 revoke execute on function public.voir_partage(text) from public, anon, authenticated;
+revoke execute on function public.purger_partages_expires() from public, anon, authenticated;
 
 grant execute on function public.creer_partage(text, integer, text, text) to authenticated;
 grant execute on function public.envoyer_positions(uuid, jsonb) to authenticated;
 grant execute on function public.changer_etat_partage(uuid, text) to authenticated;
 grant execute on function public.voir_partage(text) to anon, authenticated;
+
+-- Purge horaire. Rejouable : le job du même nom est désinscrit avant d'être recréé.
+create extension if not exists pg_cron;
+
+select cron.unschedule(jobid) from cron.job where jobname = 'purger-partages-expires';
+select cron.schedule(
+  'purger-partages-expires',
+  '0 * * * *',
+  $cron$select public.purger_partages_expires()$cron$
+);

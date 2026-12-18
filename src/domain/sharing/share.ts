@@ -17,7 +17,7 @@ export const shareDurationHours = (id: string): number | null => SHARE_DURATIONS
  * `batch` : points par envoi (la base en accepte 200 au plus) ; `refreshMs` : relecture par les proches ;
  * `staleAfterMs` : au-delà, le dernier point est dit ancien ; `gapMs` : au-delà, aucun trait ne relie deux points.
  */
-export const SHARE_LIMITS = { batch: 100, refreshMs: 30_000, staleAfterMs: 15 * 60_000, gapMs: 10 * 60_000, linkMaxLength: 300 } as const;
+export const SHARE_LIMITS = { batch: 100, refreshMs: 30_000, staleAfterMs: 15 * 60_000, gapMs: 10 * 60_000, linkMaxLength: 300, futureToleranceMs: 5 * 60_000 } as const;
 
 const GARMIN_HOSTS = { livetrack: "livetrack.garmin.com", mapshare: "share.garmin.com" } as const;
 export type GarminLinkKind = keyof typeof GARMIN_HOSTS;
@@ -54,15 +54,31 @@ export type OutgoingPoint = { lat: number; lon: number; accuracyM: number | null
  * La file d'envoi se lit dans la trace locale : tout point mesuré après le dernier envoyé reste à envoyer,
  * dans l'ordre, un seul par instant de mesure (la base refuse aussi le doublon).
  */
-export function pendingSharePoints(track: LiveTrackState, sentThroughMs: number, limit: number): OutgoingPoint[] {
+export function pendingSharePoints(track: LiveTrackState, sentThroughMs: number, limit: number, nowMs: number = Date.now()): OutgoingPoint[] {
   const byTime = new Map<number, OutgoingPoint>();
   for (const segment of track.segments) {
     for (const point of segment.points) {
       const time = Date.parse(point.time);
-      if (time > sentThroughMs && !byTime.has(time)) byTime.set(time, { lat: point.lat, lon: point.lon, accuracyM: point.accuracyM, measuredAt: point.time });
+      if (time <= sentThroughMs || byTime.has(time) || !isSendable(point, time, nowMs)) continue;
+      byTime.set(time, { lat: point.lat, lon: point.lon, accuracyM: point.accuracyM, measuredAt: point.time });
     }
   }
   return [...byTime.entries()].sort((a, b) => a[0] - b[0]).slice(0, limit).map(([, point]) => point);
+}
+
+/** Mêmes bornes que la base : un point qu'elle refuserait ne doit jamais bloquer la file derrière lui. */
+function isSendable(point: { lat: number; lon: number; accuracyM: number | null }, timeMs: number, nowMs: number): boolean {
+  if (!Number.isFinite(timeMs) || timeMs > nowMs + SHARE_LIMITS.futureToleranceMs) return false;
+  if (!Number.isFinite(point.lat) || !Number.isFinite(point.lon) || Math.abs(point.lat) > 90 || Math.abs(point.lon) > 180) return false;
+  return point.accuracyM === null || (point.accuracyM >= 0 && point.accuracyM <= 100_000);
+}
+
+/**
+ * Après une réponse « partage inactif » à un envoi, l'état de l'appareil suit celui du serveur (une pause décidée
+ * pendant l'envoi, par exemple). Un partage terminé, révoqué ou absent ferme le partage local.
+ */
+export function reconcileShareState(serverState: string | null): "actif" | "pause" | null {
+  return serverState === "actif" || serverState === "pause" ? serverState : null;
 }
 
 export type SharedStatus = "actif" | "pause" | "termine" | "expire" | "revoque" | "inconnu";
@@ -140,7 +156,7 @@ export function sharedSegments(points: SharedPoint[]): TrackSegment[] {
 }
 
 export type ShareErrorLike = { message?: string; code?: string } | null | undefined;
-export type ShareErrorKind = "ok" | "limite" | "inactif" | "clos" | "session" | "refuse" | "panne";
+export type ShareErrorKind = "ok" | "limite" | "frequence" | "inactif" | "clos" | "session" | "refuse" | "panne";
 
 /** Traduit une erreur Postgrest ou réseau : une panne passagère ne se confond jamais avec un refus de la base. */
 export function shareErrorKind(error: ShareErrorLike): ShareErrorKind {
@@ -149,6 +165,7 @@ export function shareErrorKind(error: ShareErrorLike): ShareErrorKind {
   if (error.code === "42501" || error.code === "PGRST301" || error.code === "PGRST302") return "session";
   if (error.code === "P0001") {
     if (message.includes("partages_limite")) return "limite";
+    if (message.includes("partages_frequence")) return "frequence";
     if (message.includes("partage_inactif")) return "inactif";
     if (/partage_(clos|expire|introuvable)/.test(message)) return "clos";
     return "refuse";

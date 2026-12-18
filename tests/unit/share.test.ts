@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  garminLink, isShareToken, shareErrorKind, latestSharedPoint, pendingSharePoints, readSharedView, shareDurationHours, shareTokenFromHash,
+  garminLink, isShareToken, reconcileShareState, shareErrorKind, latestSharedPoint, pendingSharePoints, readSharedView, shareDurationHours, shareTokenFromHash,
   shareUrl, sharedAgeMs, sharedSegments, sharedViewNowMs, sharedViewState, SHARE_LIMITS, SHARE_DURATIONS, type SharedPoint,
 } from "@/domain/sharing/share";
 import type { LiveTrackState } from "@/domain/track/live";
@@ -161,6 +161,7 @@ describe("erreurs de la base", () => {
     expect(shareErrorKind(null)).toBe("ok");
     expect(shareErrorKind({ code: "P0001", message: "partages_limite" })).toBe("limite");
     expect(shareErrorKind({ code: "P0001", message: "partage_inactif" })).toBe("inactif");
+    expect(shareErrorKind({ code: "P0001", message: "partages_frequence" })).toBe("frequence");
     expect(shareErrorKind({ code: "P0001", message: "partage_clos" })).toBe("clos");
     expect(shareErrorKind({ code: "P0001", message: "partage_expire" })).toBe("clos");
     expect(shareErrorKind({ code: "P0001", message: "partage_introuvable" })).toBe("clos");
@@ -168,5 +169,41 @@ describe("erreurs de la base", () => {
     expect(shareErrorKind({ code: "PGRST301" })).toBe("session");
     expect(shareErrorKind({ message: "Failed to fetch" })).toBe("panne");
     expect(shareErrorKind({ code: "23514" })).toBe("refuse");
+  });
+});
+
+describe("file d'envoi : points invalides ou dans le futur", () => {
+  const state = (points: Array<{ lat: number; lon: number; accuracyM: number | null; time: string }>): LiveTrackState => ({
+    status: "recording", startedAt: at(0), segments: [{ points: points.map((p) => ({ ...p, ele: null })) }],
+  });
+  it("écarte un point à plus de 5 minutes dans le futur, sans bloquer les suivants", () => {
+    const track = state([
+      { lat: 45, lon: 6, accuracyM: 5, time: at(0) },
+      { lat: 45.1, lon: 6, accuracyM: 5, time: at(8 * MIN) },
+      { lat: 45.2, lon: 6, accuracyM: 5, time: at(MIN) },
+    ]);
+    expect(pendingSharePoints(track, T0 - 1, 100, T0 + 2 * MIN).map((p) => p.measuredAt)).toEqual([at(0), at(MIN)]);
+  });
+  it("écarte les coordonnées et les précisions hors des bornes de la base", () => {
+    const track = state([
+      { lat: 91, lon: 6, accuracyM: 5, time: at(0) },
+      { lat: 45, lon: 181, accuracyM: 5, time: at(1000) },
+      { lat: 45, lon: 6, accuracyM: -1, time: at(2000) },
+      { lat: 45, lon: 6, accuracyM: 200_000, time: at(3000) },
+      { lat: 45, lon: 6, accuracyM: null, time: at(4000) },
+    ]);
+    expect(pendingSharePoints(track, T0 - 1, 100, T0 + MIN).map((p) => p.measuredAt)).toEqual([at(4000)]);
+  });
+});
+
+describe("pause pendant un envoi", () => {
+  it("garde le partage local et suit l'état lu côté serveur quand l'envoi répond « inactif »", () => {
+    expect(reconcileShareState("pause")).toBe("pause");
+    expect(reconcileShareState("actif")).toBe("actif");
+  });
+  it("ne ferme le partage local que si le serveur le dit clos ou absent", () => {
+    expect(reconcileShareState("termine")).toBeNull();
+    expect(reconcileShareState("revoque")).toBeNull();
+    expect(reconcileShareState(null)).toBeNull();
   });
 });
