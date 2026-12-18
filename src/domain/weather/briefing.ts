@@ -93,6 +93,12 @@ export function outingHours(hours: Hour[], window: OutingWindow | null): Hour[] 
   return hours.filter((hour) => hour.time >= first && hour.time <= last);
 }
 
+/** Heures de la sortie que la prévision ne donne pas : déjà passées, ou au-delà de sa portée. */
+export function uncoveredHours(hours: Hour[], window: OutingWindow): number {
+  const expected = Math.round(window.to / HOUR_S) - Math.round(window.from / HOUR_S) + 1;
+  return Math.max(0, expected - outingHours(hours, window).length);
+}
+
 /* Extrêmes */
 
 /** `missing` : heures sans donnée parmi celles lues. Rien n'est complété. */
@@ -250,7 +256,9 @@ export function weatherNotices({ step, shown, point, now, outingDate, passage }:
   }
 
   const window = outingWindow(timezone, passage);
-  if (current && window) {
+  if (current && window && days.some((day) => day.key === outingDate)) {
+    const missing = uncoveredHours(hours, window);
+    if (missing) notices.push({ id: "partial", text: texts.partial(missing) });
     for (const found of phenomena(outingHours(hours, window))) {
       notices.push({ id: `phenomenon-${found.from}`, text: texts.phenomenon(found.label, rangeText(found.from, found.to, timezone)) });
     }
