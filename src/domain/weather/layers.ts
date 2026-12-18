@@ -1,17 +1,23 @@
 /**
- * Couches météo animées de la carte : prévisions du DWD (WMS) et radar RainViewer. Éteintes par défaut,
+ * Couches météo animées de la carte : prévisions du DWD (WMS), radar RainViewer et nuages vus du satellite (EUMETView). Éteintes par défaut,
  * une à la fois. Conception : `docs/superpowers/specs/2026-12-14-couches-meteo-animees-design.md`.
  */
 
-export type WeatherLayerId = "radar" | "rain" | "snow" | "wind" | "temp";
+export type WeatherLayerId = "clouds" | "radar" | "rain" | "snow" | "wind" | "temp";
 
 export type WeatherLayerDef = {
   id: WeatherLayerId;
   label: string;
-  source: "dwd" | "rainviewer";
-  nature: "observation" | "prevision";
-  /** Nom de la couche WMS du DWD ; absent pour RainViewer. */
+  source: "dwd" | "rainviewer" | "eumetsat";
+  nature: "observation" | "prevision" | "satellite";
+  /** Nom de la couche WMS du DWD ; absent pour RainViewer et EUMETView. */
   layer?: string;
+  /** Côté des tuiles demandées, 256 par défaut. */
+  tileSize?: number;
+  /** Opacité de la couche sur la carte, 1 par défaut : une image opaque laisse lire la carte dessous. */
+  opacity?: number;
+  /** Zoom au-delà duquel la tuile est agrandie plutôt que redemandée. */
+  maxzoom?: number;
   /** Maille du modèle, à afficher dans la barre de temps. */
   mesh: string;
   attributionText: string;
@@ -21,13 +27,17 @@ export type WeatherLayerDef = {
 /** Pourquoi une image ne dit pas tout, selon la nature de la couche : dit dans la barre de temps. */
 export const WEATHER_LIMITS: Record<WeatherLayerDef["nature"], string> = {
   prevision: "Calcul de modèle sur une maille de plusieurs kilomètres : pas une valeur sur une crête, et une valeur à la maille, pas au point.",
+  satellite: "Images satellite des 6 dernières heures, pas une prévision. De jour, la neige au sol peut ressembler à un nuage. L’image ne donne pas la hauteur des nuages, et sa maille va de quelques centaines de mètres à quelques kilomètres.",
   observation: "Observation passée, pas une prévision. Le relief masque le faisceau dans les vallées alpines, et le zoom est limité. Données radar : disponibilité non garantie par le service.",
 };
 
 const DWD_ATTRIBUTION = { attributionText: "Source : Deutscher Wetterdienst (DWD), CC BY 4.0", attributionUrl: "https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html" };
 const RAINVIEWER_ATTRIBUTION = { attributionText: "Weather data by RainViewer", attributionUrl: "https://www.rainviewer.com/api.html" };
 
+const EUMETSAT_ATTRIBUTION = { attributionText: "Contient des données Meteosat modifiées d’EUMETSAT", attributionUrl: "https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf" };
+
 export const WEATHER_LAYERS: WeatherLayerDef[] = [
+  { id: "clouds", label: "Nuages (satellite)", source: "eumetsat", nature: "satellite", tileSize: 512, opacity: 0.6, maxzoom: 7, mesh: "Satellite Meteosat MTG, image Geo Colour", ...EUMETSAT_ATTRIBUTION },
   { id: "radar", label: "Radar des précipitations, 2 dernières heures (RainViewer)", source: "rainviewer", nature: "observation", mesh: "Mailles du radar RainViewer", ...RAINVIEWER_ATTRIBUTION },
   { id: "rain", label: "Pluie sur 1 h, prévision ICON-EU (DWD)", source: "dwd", nature: "prevision", layer: "dwd:Icon-eu_reg00625_fd_sl_TOTPREC01H", mesh: "ICON-EU, maille 6,5 km", ...DWD_ATTRIBUTION },
   { id: "snow", label: "Neige cumulée depuis le dernier calcul, prévision ICON-EU (DWD)", source: "dwd", nature: "prevision", layer: "dwd:Icon-eu_reg00625_fd_sl_TOTSNOW", mesh: "ICON-EU, maille 6,5 km", ...DWD_ATTRIBUTION },
@@ -84,4 +94,28 @@ export function parseRainviewer(raw: unknown): RainviewerData | null {
 /** Palette 2 « Universal Blue », lissée, neige incluse. */
 export function rainviewerTileUrl(host: string, path: string): string {
   return `${host}${path}/256/{z}/{x}/{y}/2/1_1.png`;
+}
+
+/** 13 images, une toutes les 30 min sur 6 h. */
+export const EUMETVIEW_FRAME_COUNT = 13;
+const EUMETVIEW_STEP_MS = 30 * 60_000;
+/** Une image plus récente que cela n'est pas encore servie (constaté le 18/12/2026 : retard d'environ 18 min, 500 au-delà). */
+const EUMETVIEW_LAG_MS = 30 * 60_000;
+
+/** Heures des images, de la plus ancienne à la plus récente : la dernière est « maintenant moins 30 min », arrondie à la demi-heure en dessous. */
+export function eumetviewFrames(now: Date): string[] {
+  const last = Math.floor((now.getTime() - EUMETVIEW_LAG_MS) / EUMETVIEW_STEP_MS) * EUMETVIEW_STEP_MS;
+  return Array.from({ length: EUMETVIEW_FRAME_COUNT }, (_, i) =>
+    new Date(last - (EUMETVIEW_FRAME_COUNT - 1 - i) * EUMETVIEW_STEP_MS).toISOString().replace(/\.\d{3}Z$/, "Z"));
+}
+
+/** Tuile Geo Colour de 512 px en JPEG (le service ne sert pas de PNG pour cette couche), EPSG:3857, à l'heure demandée. */
+export function eumetviewTileUrl(base: string, time: string): string {
+  return `${base}?service=WMS&version=1.3.0&request=GetMap&layers=mtg_fd:rgb_geocolour&styles=&format=image/jpeg&crs=EPSG:3857&width=512&height=512&bbox={bbox-epsg-3857}&time=${time}`;
+}
+
+/** Mention imposée par l'article 6.3 de la Data Policy d'EUMETSAT, avec l'année de l'image ; « modifiées » car l'image est reprojetée et rendue à moitié transparente. */
+export function eumetviewAttributionText(time: string | undefined): string {
+  const base = "Contient des données Meteosat modifiées d’EUMETSAT";
+  return time ? `${base}, ${new Date(time).getUTCFullYear()}` : base;
 }

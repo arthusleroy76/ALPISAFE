@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  dwdFrames, dwdLegendUrl, dwdTileUrl, parseRainviewer, rainviewerTileUrl, RAINVIEWER_HOST, WEATHER_LAYERS, weatherLayerById,
+  dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, eumetviewFrames, eumetviewTileUrl, EUMETVIEW_FRAME_COUNT,
+  parseRainviewer, rainviewerTileUrl, RAINVIEWER_HOST, WEATHER_LAYERS, weatherLayerById,
 } from "@/domain/weather/layers";
 
 describe("couches météo animées", () => {
-  it("liste 5 couches, chacune avec sa nature et sa source", () => {
-    expect(WEATHER_LAYERS).toHaveLength(5);
-    expect(WEATHER_LAYERS.map((l) => l.id)).toEqual(["radar", "rain", "snow", "wind", "temp"]);
+  it("liste 6 couches, chacune avec sa nature et sa source", () => {
+    expect(WEATHER_LAYERS).toHaveLength(6);
+    expect(WEATHER_LAYERS.map((l) => l.id)).toEqual(["clouds", "radar", "rain", "snow", "wind", "temp"]);
+    expect(weatherLayerById("clouds")).toMatchObject({ source: "eumetsat", nature: "satellite", label: "Nuages (satellite)" });
     expect(weatherLayerById("radar").source).toBe("rainviewer");
     expect(weatherLayerById("radar").nature).toBe("observation");
     for (const layer of WEATHER_LAYERS.filter((l) => l.source === "dwd")) {
@@ -65,5 +67,60 @@ describe("parseRainviewer", () => {
 describe("rainviewerTileUrl", () => {
   it("construit la tuile à la palette Universal Blue, lissée, avec la neige", () => {
     expect(rainviewerTileUrl(RAINVIEWER_HOST, "/v2/radar/100")).toBe(`${RAINVIEWER_HOST}/v2/radar/100/256/{z}/{x}/{y}/2/1_1.png`);
+  });
+});
+
+describe("eumetviewFrames", () => {
+  it("donne 13 images, une toutes les 30 min sur 6 h, la plus récente à maintenant moins 30 min arrondi à la demi-heure", () => {
+    const frames = eumetviewFrames(new Date("2026-12-18T10:35:12.500Z"));
+    expect(frames).toHaveLength(EUMETVIEW_FRAME_COUNT);
+    expect(EUMETVIEW_FRAME_COUNT).toBe(13);
+    expect(frames[0]).toBe("2026-12-18T04:00:00Z");
+    expect(frames.at(-1)).toBe("2026-12-18T10:00:00Z");
+    expect(frames[1]).toBe("2026-12-18T04:30:00Z");
+  });
+  it("arrondit vers le bas, pile à la demi-heure comprise", () => {
+    expect(eumetviewFrames(new Date("2026-12-18T11:00:00Z")).at(-1)).toBe("2026-12-18T10:30:00Z");
+    expect(eumetviewFrames(new Date("2026-12-18T10:59:59Z")).at(-1)).toBe("2026-12-18T10:00:00Z");
+    expect(eumetviewFrames(new Date("2026-12-18T10:29:59Z")).at(-1)).toBe("2026-12-18T09:30:00Z");
+  });
+  it("passe l'heure et minuit UTC sans bavure", () => {
+    const frames = eumetviewFrames(new Date("2026-12-19T00:10:00Z"));
+    expect(frames.at(-1)).toBe("2026-12-18T23:30:00Z");
+    expect(frames[0]).toBe("2026-12-18T17:30:00Z");
+    expect(frames.every((time) => /^\d{4}-\d{2}-\d{2}T\d{2}:(00|30):00Z$/.test(time))).toBe(true);
+    const crossing = eumetviewFrames(new Date("2027-01-01T01:00:00Z"));
+    expect(crossing[0]).toBe("2026-12-31T18:30:00Z");
+    expect(crossing.at(-1)).toBe("2027-01-01T00:30:00Z");
+  });
+  it("ne propose jamais une image plus récente que 30 min avant maintenant", () => {
+    for (const now of ["2026-12-18T10:30:00Z", "2026-12-18T10:44:00Z", "2026-12-18T10:59:00Z"]) {
+      const last = new Date(eumetviewFrames(new Date(now)).at(-1)!).getTime();
+      expect(new Date(now).getTime() - last).toBeGreaterThanOrEqual(30 * 60_000);
+    }
+  });
+});
+
+describe("eumetviewTileUrl", () => {
+  const base = "https://view.eumetsat.int/geoserver/wms";
+  it("demande une tuile Geo Colour de 512 px en JPEG, EPSG:3857, à l'heure passée", () => {
+    const url = eumetviewTileUrl(base, "2026-12-18T10:00:00Z");
+    expect(url).toContain("layers=mtg_fd:rgb_geocolour");
+    expect(url).toContain("format=image/jpeg");
+    expect(url).toContain("crs=EPSG:3857");
+    expect(url).toContain("width=512&height=512");
+    expect(url).toContain("bbox={bbox-epsg-3857}");
+    expect(url).toContain("time=2026-12-18T10:00:00Z");
+    expect(url).not.toContain("transparent");
+  });
+});
+
+describe("eumetviewAttributionText", () => {
+  it("dit « modifiées » et l'année de l'image", () => {
+    expect(eumetviewAttributionText("2026-12-18T10:00:00Z")).toBe("Contient des données Meteosat modifiées d’EUMETSAT, 2026");
+    expect(eumetviewAttributionText("2027-01-01T00:30:00Z")).toBe("Contient des données Meteosat modifiées d’EUMETSAT, 2027");
+  });
+  it("sans heure connue, reste sur le texte sans année inventée", () => {
+    expect(eumetviewAttributionText(undefined)).toBe("Contient des données Meteosat modifiées d’EUMETSAT");
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { WEATHER_LIMITS, type WeatherLayerDef } from "@/domain/weather/layers";
+import { eumetviewAttributionText, WEATHER_LIMITS, type WeatherLayerDef } from "@/domain/weather/layers";
 import { fr } from "@/i18n/fr";
 
 const when = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
@@ -53,7 +53,7 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
         />
       </div>
       <p data-testid="weather-time-validity">
-        {current !== undefined ? when.format(current) : "heure inconnue"} (heure de ton appareil) · {fr.weatherLayers.nature[layer.nature]}
+        {current !== undefined ? `${layer.source === "eumetsat" ? `${fr.weatherLayers.approx} ` : ""}${when.format(current)}` : "heure inconnue"} (heure de ton appareil) · {fr.weatherLayers.nature[layer.nature]}
       </p>
       {serviceFailed && <p className="banner" data-testid="weather-service-error">{fr.weatherLayers.radarFailed}</p>}
       {!serviceFailed && imageFailed && <p className="banner" data-testid="weather-image-error">{fr.weatherLayers.noImage}</p>}
@@ -65,10 +65,10 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
             // eslint-disable-next-line @next/next/no-img-element
             <img src={legend} alt={fr.weatherLayers.legendAlt(layer.label)} className="weather-legend-image" />
           )
-        : <p className="hint">{fr.weatherLayers.rainviewerLegend}</p>}
+        : <p className="hint">{layer.source === "eumetsat" ? fr.weatherLayers.cloudsLegend : fr.weatherLayers.rainviewerLegend}</p>}
       </details>
       <p className="hint">
-        <a href={layer.attributionUrl} target="_blank" rel="noopener">{layer.attributionText}</a>
+        <a href={layer.attributionUrl} target="_blank" rel="noopener">{layer.source === "eumetsat" ? eumetviewAttributionText(current === undefined ? undefined : new Date(current).toISOString()) : layer.attributionText}</a>
       </p>
       <p className="hint">{fr.weatherLayers.caution}</p>
     </div>

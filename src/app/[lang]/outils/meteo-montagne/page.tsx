@@ -21,8 +21,8 @@ export const metadata: Metadata = pageMetadata({
 
 export default function OutilMeteoPage() {
   if (!providers.weather.enabled) notFound();
-  const fait = [...t.fait, ...(providers.dwdWms.enabled ? [t.faitDwd] : []), ...(providers.rainviewer.enabled ? [t.faitRadar] : [])];
-  const limites = [fr.weather.limits, ...(providers.rainviewer.enabled ? [WEATHER_LIMITS.observation] : [])];
+  const fait = [...t.fait, ...(providers.dwdWms.enabled ? [t.faitDwd] : []), ...(providers.rainviewer.enabled ? [t.faitRadar] : []), ...(providers.eumetview.enabled ? [t.faitClouds] : [])];
+  const limites = [fr.weather.limits, ...(providers.rainviewer.enabled ? [WEATHER_LIMITS.observation] : []), ...(providers.eumetview.enabled ? [WEATHER_LIMITS.satellite] : [])];
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Préparer la météo d’une sortie", path: "/fr/outils/meteo-montagne" }])} />
@@ -98,6 +98,7 @@ export default function OutilMeteoPage() {
             <li>Open-Meteo (Suisse), CC BY 4.0 : prévision du point et comparaison des modèles.</li>
             {providers.dwdWms.enabled && <li>Deutscher Wetterdienst (DWD), CC BY 4.0 : cartes animées de pluie, de neige, de vent et de température.</li>}
             {providers.rainviewer.enabled && <li>RainViewer : radar des précipitations.</li>}
+            {providers.eumetview.enabled && <li>EUMETSAT (Meteosat), CC BY 4.0 : images satellite des nuages.</li>}
           </ul>
           <p>
             <Link href={panelHref("meteo")}>{t.carteLink}</Link>
