@@ -291,6 +291,8 @@ for (const viewport of VIEWPORTS) {
     const next = bar.getByRole("button", { name: "Image suivante" });
     const legend = bar.getByRole("button", { name: "Légende" });
     for (const control of [previous, play, legend]) expect(await isUncovered(control), (await control.textContent()) ?? "").toBe(true);
+    // Le mot tient dans son bouton : un crédit long ne doit pas l'écraser.
+    expect(await legend.evaluate((button) => button.scrollWidth <= button.clientWidth), "« Légende » dépasse de son bouton").toBe(true);
     await previous.click();
     expect(await isUncovered(next)).toBe(true);
     await next.click();
