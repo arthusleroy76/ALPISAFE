@@ -61,18 +61,18 @@ test("rien n'est caché sous le panneau ou l'en-tête : commandes, échelle et s
   }
 });
 
-test("la trace importée est cadrée au milieu de la partie visible, panneau ouvert ou masqué", async ({ page }) => {
+test("la trace importée est cadrée au milieu de la partie visible, panneau ouvert ou carte agrandie", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "ligne-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeVisible();
   await pointAtVisibleCenter(page);
   await expect(page.getByTestId("profile-readout")).toContainText(/altitude 1\s100\sm/);
 
-  await page.getByRole("button", { name: "Masquer le panneau" }).click();
+  await page.getByRole("button", { name: "Agrandir la carte" }).click();
   await expect(page.getByRole("tab", { name: "Trace" })).toBeHidden();
   expect((await page.locator(".overlay-panel-toggle").boundingBox())!.x).toBeLessThan(20);
   await page.getByRole("button", { name: "Recentrer la carte sur la trace" }).click();
-  await page.getByRole("button", { name: "Afficher le panneau" }).click();
+  await page.getByRole("button", { name: "Revenir à la trace" }).click();
   await expect(page.getByRole("tab", { name: "Trace" })).toBeVisible();
 });
 
@@ -197,9 +197,9 @@ test("clavier : les onglets, le fond et le panneau se pilotent sans souris", asy
   await page.getByRole("radio", { name: "Topo Alpes" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "IGN topo" })).toBeChecked();
-  await page.getByRole("button", { name: "Masquer le panneau" }).press("Enter");
+  await page.getByRole("button", { name: "Agrandir la carte" }).press("Enter");
   await expect(page.getByRole("tab", { name: "Explorer" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Afficher le panneau" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Revenir à la recherche" })).toBeVisible();
 });
 
 test("couches : eau, abris, crêtes et transports s'activent, avec leur zoom et leurs limites", async ({ page }) => {

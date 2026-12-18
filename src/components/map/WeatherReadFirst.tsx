@@ -11,7 +11,7 @@ const texts = fr.weather.read;
 export function WeatherAlerts({ notices }: { notices: Notice[] }) {
   if (!notices.length) return null;
   return (
-    <div className="wx-alerts" data-testid="weather-alerts">
+    <div className="wx-alerts" tabIndex={-1} data-testid="weather-alerts">
       {notices.map((notice) => {
         const serious = notice.id === "busy" || notice.id === "failed";
         return <p key={notice.id} role={serious ? "alert" : "status"} className="notice notice-warn">{notice.text}</p>;
@@ -67,7 +67,7 @@ export function WeatherReadFirst({ shown, hours, days, view, passage, outingDate
   const numbers = scope ? extremes(scope.hours) : null;
 
   return (
-    <section className="wx-level stack" aria-labelledby="wx-read-title" data-testid="weather-read">
+    <section className="wx-level stack" aria-labelledby="wx-read-title" tabIndex={-1} data-testid="weather-read">
       <h3 id="wx-read-title" className="wx-eyebrow">{fr.weather.levels.read}</h3>
       <WeatherAlerts notices={alerts} />
       {days.length > 0 && (

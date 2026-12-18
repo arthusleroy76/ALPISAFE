@@ -50,13 +50,13 @@ test("passer d'un onglet à l'autre garde la trace, et l'adresse suit le panneau
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready");
 });
 
-test("un onglet du haut rouvre le panneau masqué, y compris sur l'onglet déjà courant", async ({ page }) => {
+test("un onglet du haut rend le panneau quand la carte est agrandie, y compris sur l'onglet déjà courant", async ({ page }) => {
   await page.goto("/fr/carte?onglet=meteo");
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("button", { name: "Masquer le panneau" }).click();
+  await page.getByRole("button", { name: "Agrandir la carte" }).click();
   await main(page).getByRole("link", { name: "Météo" }).click();
   await expect(explorer(page)).toHaveAttribute("data-panel", "open");
-  await page.getByRole("button", { name: "Masquer le panneau" }).click();
+  await page.getByRole("button", { name: "Agrandir la carte" }).click();
   await main(page).getByRole("link", { name: "Carte" }).click();
   await expect(explorer(page)).toHaveAttribute("data-panel", "open");
   await expect(tab(page, "Trace")).toHaveAttribute("aria-selected", "true");

@@ -177,8 +177,11 @@ test("sur téléphone, choisir un point au doigt et lire la prévision sans déf
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);
   await page.getByRole("tab", { name: "Météo" }).tap();
+  // La météo s'ouvre en grand : on passe à la carte pour choisir le point, puis on revient lire la prévision.
+  await page.getByRole("button", { name: "Voir la carte", exact: true }).tap();
   const { x, y } = await visibleCenter(page);
   await page.touchscreen.tap(x, y);
+  await page.getByRole("button", { name: "Revenir à la météo", exact: true }).tap();
   await expect(page.getByTestId("weather-point")).toBeVisible();
   await page.getByRole("button", { name: "Demander la prévision" }).tap();
   await page.locator("summary", { hasText: "Voir le détail heure par heure" }).tap();
@@ -349,4 +352,47 @@ test("sur téléphone, l'accueil et la carte ne se décalent pas pendant le char
     // Seuil « bon » des Core Web Vitals.
     expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls), path).toBeLessThan(0.1);
   }
+});
+
+test("sur téléphone, Préparer s'ouvre en grand ; « Voir la carte » et « Revenir à la préparation » rendent la lecture", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await expect(page.getByTestId("stat-distance")).toBeAttached();
+  await page.getByRole("tab", { name: "Préparer" }).tap();
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
+  await goToStep(page, "Itinéraire");
+  const panel = page.locator(".panel");
+  await panel.evaluate((element) => { element.scrollTop = 150; });
+  await expect.poll(() => panel.evaluate((element) => Math.round(element.scrollTop))).toBe(150);
+  // On attend la fin du cadrage de la trace avant de relever le centre.
+  await page.waitForTimeout(2000);
+  const before = await center(page).textContent();
+
+  await page.getByRole("button", { name: "Voir la carte", exact: true }).tap();
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "peek");
+  await expect(page.getByRole("button", { name: "Revenir à la préparation", exact: true })).toBeVisible();
+  for (const target of await page.locator(".sheet-handle button").all()) expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  expect(await page.locator(".sheet-handle").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  expect(await center(page).textContent()).toBe(before);
+
+  await page.getByRole("button", { name: "Revenir à la préparation", exact: true }).tap();
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
+  await expect.poll(() => panel.evaluate((element) => Math.round(element.scrollTop))).toBe(150);
+  expect(await center(page).textContent()).toBe(before);
+  // Les commandes d'ordinateur ne s'affichent pas sur téléphone.
+  await expect(page.getByRole("button", { name: "Agrandir la carte" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Masquer la carte" })).toBeHidden();
+});
+
+test("sur téléphone, ouvrir la météo ouvre le panneau en grand et la bascule dit « Revenir à la météo »", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openMap(page);
+  await page.getByRole("tab", { name: "Météo" }).tap();
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
+  await page.getByRole("button", { name: "Voir la carte", exact: true }).tap();
+  await expect(page.getByRole("button", { name: "Revenir à la météo", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Revenir à la météo", exact: true }).tap();
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
 });
