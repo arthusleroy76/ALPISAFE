@@ -356,7 +356,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const weatherShown = providers.weather.enabled && (tab === "meteo" || (tab === "sortie" && !!track && outing.step === "conditions"));
   const { timing, checkpoints, details } = outing;
   const passage = useMemo(() => (track ? passageOf(track.gpx.segments, { timing, checkpoints, details }) : null), [track, timing, checkpoints, details]);
-  const weatherPanel = <WeatherPanel weather={weather} avalanche={avalanche} euregio={euregio} french={braAvailable ? french : null} passage={passage} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />;
+  const weatherPanel = <WeatherPanel weather={weather} avalanche={avalanche} euregio={euregio} french={braAvailable ? french : null} passage={passage} highPoint={track ? track.samples.reduce((top, s) => (s.ele !== null && (top === null || s.ele > top.ele) ? { lat: s.lat, lng: s.lon, ele: s.ele } : top), null as { lat: number; lng: number; ele: number } | null) : null} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />;
   const pick = ({ lng, lat }: { lng: number; lat: number }) => {
     if (drawing) setDraft((now) => now && addDraftPoint(now, { lat, lon: lng }));
     else if (weatherShown) weather.choose({ lat, lng });

@@ -310,6 +310,7 @@ test.describe("panneaux Glacier", () => {
     await page.getByRole("tab", { name: "Météo" }).click();
     await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
     await page.getByRole("button", { name: "Demander la prévision" }).click();
+    await page.locator("summary", { hasText: "Voir le détail heure par heure" }).click();
     const table = page.getByRole("table", { name: /Prévision heure par heure/ });
     await expect(table).toBeVisible();
     const head = await table.locator("thead th").first().evaluate((el) => {

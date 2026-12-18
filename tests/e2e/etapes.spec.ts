@@ -82,6 +82,7 @@ test("la météo et le bulletin se demandent dans l'étape Conditions, et rien n
   // Le repère du point est sur la carte tant qu'on est dans cette étape.
   await expect(page.getByRole("img", { name: "Repère : Point météo" })).toBeVisible();
   await page.getByRole("button", { name: "Demander la prévision" }).click();
+  await page.locator("summary", { hasText: "Voir le détail heure par heure" }).click();
   await expect(page.getByRole("table", { name: /Prévision heure par heure/ })).toBeVisible();
   // Le point choisi ici est aussi celui de l'onglet Météo.
   await page.getByRole("tab", { name: "Météo" }).click();
