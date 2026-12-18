@@ -224,12 +224,14 @@ export default function MapCanvas(props: Props) {
   }, []);
 
   const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, weatherLayer } = styleInput;
+  const liveSegments = styleInput.live?.segments;
+  const livePosition = styleInput.live?.position;
   // L'heure affichée (weatherLayer.tiles) change seule, sans dépendre de ceci : voir l'effet `setTiles` plus bas.
   useEffect(() => {
     if (!map.current || !loaded.current) return;
-    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, weatherLayer }), { diff: true });
+    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, weatherLayer, live: liveSegments ? { segments: liveSegments, position: livePosition ?? null } : undefined }), { diff: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, weatherLayer?.id]);
+  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, weatherLayer?.id, liveSegments, livePosition]);
 
   // Une nouvelle heure ne change que l'adresse des tuiles : `setTiles` évite de reconstruire toute la carte.
   const weatherTiles = weatherLayer?.tiles ?? null;

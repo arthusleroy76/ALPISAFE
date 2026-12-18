@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   addLivePoint, hasLivePoints, isLastPointStale, lastPointAgeMs, lastPointTimeMs, liveTrackGpx, liveTrackSegments, liveTrackStats,
   pauseLiveTrack, resumeLiveTrack, startLiveTrack, stopLiveTrack, type LivePoint, type LiveTrackState,
@@ -10,6 +10,8 @@ import { useNow } from "./useNow";
 
 /** État de la géolocalisation elle-même, distinct de l'enregistrement : la trace peut rester en pause sans aucune erreur. */
 export type GeoStatus = "idle" | "requesting" | "watching" | "denied" | "unavailable" | "unsupported";
+
+const NO_SEGMENTS: ReturnType<typeof liveTrackSegments> = [];
 
 const geoErrorStatus = (error: GeolocationPositionError): GeoStatus => (error.code === error.PERMISSION_DENIED ? "denied" : "unavailable");
 
@@ -104,6 +106,8 @@ export function useLiveTrack() {
   }, [clearWatch]);
 
   const track = storage.track;
+  // Mémoïsés : MapCanvas relance son style dès que ce tableau change d'identité.
+  const segments = useMemo(() => (track ? liveTrackSegments(track) : NO_SEGMENTS), [track]);
   // Un point reçu depuis le dernier battement de l'horloge ne doit pas avoir un âge négatif.
   const now = Math.max(tick, (track && lastPointTimeMs(track)) || 0);
   return {
@@ -115,7 +119,7 @@ export function useLiveTrack() {
     lastPointAgeMs: track ? lastPointAgeMs(track, now) : null,
     stale: track ? isLastPointStale(track, now) : false,
     hasPoints: track ? hasLivePoints(track) : false,
-    segments: track ? liveTrackSegments(track) : [],
+    segments,
     gpxText: () => (track ? liveTrackGpx(track) : null),
     start, resume, pause, stop, discard,
   };

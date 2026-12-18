@@ -84,3 +84,16 @@ export async function clearLiveTrack(): Promise<void> {
   current = { status: "ready", track: null };
   notify();
 }
+
+/** Autres données locales de la même base (le partage en cours) : même transaction, même clé libre. */
+export async function readLocal(key: string): Promise<unknown> {
+  return run<unknown>("readonly", (store) => store.get(key));
+}
+
+export async function writeLocal(key: string, value: unknown): Promise<void> {
+  await run("readwrite", (store) => store.put(value, key));
+}
+
+export async function deleteLocal(key: string): Promise<void> {
+  await run("readwrite", (store) => store.delete(key));
+}

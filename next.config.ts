@@ -27,7 +27,11 @@ const nextConfig: NextConfig = {
     return [{ source: "/", destination: "/fr", permanent: true }];
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Page des proches d'un partage en direct : jamais gardée en cache, et aucune adresse transmise en quittant la page.
+      { source: "/fr/suivi", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "Referrer-Policy", value: "no-referrer" }] },
+    ];
   },
   turbopack: {
     rules: {
