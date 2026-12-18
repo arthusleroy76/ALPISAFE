@@ -130,6 +130,19 @@
 /* `clip` et non `hidden` : même un focus ou un défilement automatique ne peut pas décaler la carte. */
 .explorer { --panel-w: 25rem; position: relative; height: 100dvh; overflow: clip; }
 .explorer[data-panel="closed"] { --panel-w: 0px; }
+/* Carte : trois états. Latérale : le panneau lit large sur Préparer et Météo ; agrandie : il s'efface ; masquée : il prend tout. Aucune animation de largeur. */
+@media (min-width: 768px) {
+  .explorer[data-reading] { --panel-w: clamp(25rem, 60%, calc(100% - 23rem)); }
+  .explorer[data-map="hidden"] { --panel-w: 100%; }
+  .explorer[data-map="large"] { --panel-w: 0px; }
+  .explorer[data-reading] .panel-content p { max-width: 68ch; }
+}
+.map-control { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--as-ink); border-radius: 75px; background: var(--as-surface); color: var(--as-ink); font-size: .84rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.map-control:focus-visible { outline: 3px solid var(--as-accent); outline-offset: 2px; }
+.map-bar { flex: none; display: flex; padding: .6rem 1.25rem; border-bottom: 1px solid var(--as-ink); }
+.overlay-map-controls { left: calc(var(--panel-w) + .6rem); bottom: calc(4.2rem + var(--timebar-h, 0px)); display: flex; flex-wrap: wrap; gap: .4rem; max-width: calc(100% - var(--panel-w) - 4.5rem); }
+.map-notices p { font-size: .84rem; }
+.map-notices-more { color: var(--as-ink-muted); }
 .panel { position: absolute; z-index: 3; top: var(--header-h); bottom: 0; left: 0; width: var(--panel-w); display: flex; flex-direction: column; overscroll-behavior: contain; background: var(--as-bg); border-right: 1px solid var(--as-ink); }
 /* `relative` : les éléments hors écran (`sr-only`) restent dans la zone qui défile. */
 .panel-content { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -412,9 +425,8 @@
 .banner { padding: .5rem .7rem; border: 1px solid var(--as-ink); border-left: 4px solid var(--as-warn); background: var(--as-surface); font-size: .84rem; }
 .banner button { display: block; min-height: 40px; margin-top: .35rem; padding: 0 1rem; border: 1px solid var(--as-ink); border-radius: 75px; font-weight: 500; }
 .overlay-camera { top: calc(var(--header-h) + 4.2rem); right: .6rem; display: grid; gap: .35rem; }
-.overlay-camera button, .overlay-panel-toggle { width: 46px; height: 46px; display: grid; place-content: center; border: 1px solid var(--as-ink); border-radius: 75px; background: var(--as-surface); color: var(--as-ink); }
+.overlay-camera button { width: 46px; height: 46px; display: grid; place-content: center; border: 1px solid var(--as-ink); border-radius: 75px; background: var(--as-surface); color: var(--as-ink); }
 .overlay-camera button:disabled { opacity: .5; }
-.overlay-panel-toggle { left: calc(var(--panel-w) + .6rem); bottom: 4.2rem; }
 .overlay-center { left: calc(var(--panel-w) + .6rem); bottom: 2.1rem; padding: .1rem .6rem; border-radius: 75px; background: var(--as-surface); font-family: var(--as-font-data); font-size: .7rem; white-space: nowrap; }
 .weather-time-bar { left: calc(var(--panel-w) + .6rem); right: .6rem; bottom: 2.1rem; display: grid; gap: .35rem; padding: .6rem .7rem; border: 1px solid var(--as-ink); background: var(--as-surface); font-size: .82rem; }
 .weather-time-bar-controls { display: flex; align-items: center; gap: .5rem; }
@@ -458,7 +470,11 @@
   .panel-intro p { display: none; }
   .segmented span { padding: 0 .55rem; font-size: .82rem; }
   .overlay-camera { grid-auto-flow: column dense; grid-template-rows: repeat(3, 46px); direction: rtl; }
-  .overlay-panel-toggle { display: none; }
+  .overlay-map-controls, .map-bar { display: none; }
+  .panel[hidden] { display: block; }
+  .sheet-handle { gap: .5rem; padding-inline: .5rem; }
+  .sheet-handle > button:not(.map-control) { width: 48px; flex: none; }
+  .sheet-handle .sheet-handle-map { width: auto; flex: 1; min-width: 0; padding: 0 .75rem; font-size: .78rem; white-space: normal; line-height: 1.15; text-align: center; }
   .overlay-status { max-width: calc(100% - 7.5rem); }
   /* Au-dessus du panneau, de bas en haut : les sources (deux lignes sur un petit écran), l'échelle, le repère de centre. */
   .map-area .maplibregl-ctrl-bottom-right { bottom: calc(var(--sheet-h) + var(--tabs-h)); }

@@ -802,4 +802,15 @@ export const fr = {
     deleteFailure: "Impossible de joindre ton compte. Réessaie dans un instant.",
     deleteRefused: "La suppression a été refusée. Réessaie, ou reconnecte-toi.",
   },
+  mapSize: {
+    enlarge: "Agrandir la carte",
+    hide: "Masquer la carte",
+    reopen: "Rouvrir la carte",
+    seeMap: "Voir la carte",
+    backTo: { sortie: "Revenir à la préparation", meteo: "Revenir à la météo", trace: "Revenir à la trace", explorer: "Revenir à la recherche" },
+    controls: "Taille de la carte",
+    notices: "Alertes de la sortie",
+    seeDetail: "Voir le détail",
+    andOthers: (count: number) => (count === 1 ? "et 1 autre" : `et ${count} autres`),
+  },
 } as const;

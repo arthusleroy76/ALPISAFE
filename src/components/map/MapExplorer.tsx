@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { OutingPanel } from "@/components/outing/OutingPanel";
@@ -13,6 +13,7 @@ import { readGpxOffThread } from "@/domain/gpx/off-thread";
 import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
 import type { ParsedGpx } from "@/domain/gpx/types";
 import { visiblePadding, type Padding } from "@/domain/map/frame";
+import { isReadingTab, shownSize, viewKey, type MapSize } from "@/domain/map/layout";
 import { PANEL_SHOW_EVENT, panelHref, type PanelTab } from "@/domain/map/panel-tab";
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
 import { SLOPES_MIN_ZOOM, slopesNotice } from "@/domain/map/slopes";
@@ -47,6 +48,7 @@ import { LayersPanel } from "./LayersPanel";
 import { LiveTrackPanel } from "./LiveTrackPanel";
 import { ShareSection } from "./SharePanel";
 import { useLiveTrack } from "./useLiveTrack";
+import { MapNotices } from "./MapNotices";
 import { MassifUrl } from "./MassifUrl";
 import { PanelUrl } from "./PanelUrl";
 import { PlacesPanel } from "./PlacesPanel";
@@ -79,6 +81,13 @@ const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
 const NO_WAYPOINTS: LoadedTrack["gpx"]["waypoints"] = [];
 const NO_DRAFT: DraftPoint[] = [];
 const subscribeNothing = () => () => {};
+const DESKTOP = "(min-width: 768px)";
+const subscribeDesktop = (notify: () => void) => {
+  const query = window.matchMedia(DESKTOP);
+  query.addEventListener("change", notify);
+  return () => query.removeEventListener("change", notify);
+};
+const isDesktop = () => window.matchMedia(DESKTOP).matches;
 
 type LoadedRoute = RouteDetails & { cut?: boolean; gaps?: boolean };
 /** Les lignes d'un itinéraire en ligne, sous la forme d'une trace : rien n'est ajouté entre deux segments. */
@@ -159,13 +168,24 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [draft, setDraft] = useState<DraftPoint[] | null>(null);
   const [covered, setCovered] = useState<Padding>({ top: 0, right: 0, bottom: 0, left: 0 });
   const [sheet, setSheet] = useState<SheetSize>("half");
-  const [panelOpen, setPanelOpen] = useState(true);
+  /** Le choix de la personne pour la carte, et ce qu'il y avait avant « Agrandir » pour le rendre. */
+  const [mapChoice, setMapChoice] = useState<MapSize | null>(null);
+  const choiceBefore = useRef<MapSize | null>(null);
+  const sheetBefore = useRef<SheetSize>("full");
+  const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, () => true);
+  const size = shownSize({ choice: mapChoice, tab, step: outing.step, hasTrack: !!track });
+  const reading = isReadingTab(tab);
+  const frameLocked = useRef(false);
+  // Carte couverte en entier (panneau plein écran) : son cadrage ne bouge pas.
+  useLayoutEffect(() => {
+    frameLocked.current = desktop ? size === "hidden" : sheet === "full";
+  }, [desktop, size, sheet]);
   const api = useRef<MapApi | null>(null);
   const mapArea = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   /** La carte passe sous l'en-tête et le panneau : on lui indique la partie qui reste visible. */
   const reframe = useCallback(() => {
-    if (!mapArea.current) return;
+    if (!mapArea.current || frameLocked.current) return;
     const box = (element: Element | null) => element?.getBoundingClientRect() ?? null;
     const padding = visiblePadding(box(mapArea.current)!, box(document.querySelector(".site-header")), box(panel.current));
     api.current?.pad(padding);
@@ -176,6 +196,58 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     for (const element of [mapArea.current, panel.current]) if (element) observer.observe(element);
     return () => observer.disconnect();
   }, [reframe]);
+  // Position de lecture : une par vue (onglet, et étape dans Préparer), rendue quand le panneau redevient lisible.
+  const key = viewKey(tab, outing.step);
+  const scrolls = useRef<Record<string, number>>({});
+  const keyNow = useRef(key);
+  const readable = useRef(true);
+  const scroller = () => (desktop ? panel.current?.querySelector<HTMLElement>(".panel-content") : panel.current) ?? null;
+  const saveScroll = () => {
+    const element = scroller();
+    if (element && readable.current) scrolls.current[keyNow.current] = element.scrollTop;
+  };
+  const onPanelScroll = (event: { currentTarget: HTMLElement }) => {
+    if (readable.current && event.currentTarget === scroller()) scrolls.current[keyNow.current] = event.currentTarget.scrollTop;
+  };
+  const isReadable = size !== "large" && !(!desktop && sheet === "peek");
+  useLayoutEffect(() => {
+    keyNow.current = key;
+    readable.current = isReadable;
+    const element = scroller();
+    if (isReadable && element) element.scrollTop = scrolls.current[key] ?? 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, isReadable, desktop]);
+  // Le focus suit la commande qui prend la place de celle qu'on vient d'activer.
+  const focusNext = useRef<"hide" | "reopen" | null>(null);
+  useEffect(() => {
+    const target = focusNext.current;
+    focusNext.current = null;
+    if (target) document.querySelector<HTMLElement>(`[data-map-control="${target}"]`)?.focus();
+  }, [size]);
+  const enlarge = () => {
+    saveScroll();
+    choiceBefore.current = mapChoice;
+    setMapChoice("large");
+  };
+  const leaveLarge = () => setMapChoice((now) => (now === "large" ? choiceBefore.current : now));
+  const hideMap = () => {
+    saveScroll();
+    focusNext.current = "reopen";
+    setMapChoice("hidden");
+  };
+  const reopenMap = () => {
+    saveScroll();
+    focusNext.current = "hide";
+    setMapChoice("side");
+  };
+  const seeMapOnPhone = () => {
+    saveScroll();
+    sheetBefore.current = sheet;
+    setSheet("peek");
+  };
+  const backToPanel = () => setSheet(sheetBefore.current === "peek" ? "full" : sheetBefore.current);
+  const notices: { id: string; text: string }[] = [];
+  const noticesShown = notices.length > 0 && (desktop ? size === "large" : sheet === "peek" && reading);
   // La carte n’est créée qu’après l’hydratation : ses réglages mémorisés (3D, thème) sont alors connus.
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
@@ -204,6 +276,19 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
 
   // Météo animée : rien ne part vers le DWD ni RainViewer avant le choix d'une couche.
   const weatherLayerDef = weatherLayerId === "none" ? null : weatherLayerById(weatherLayerId);
+  // La barre de temps météo repousse les commandes de la carte vers le haut, sans les couvrir.
+  const timeBar = !!weatherLayerDef && mapStatus !== "no-webgl";
+  useEffect(() => {
+    const root = mapArea.current?.parentElement;
+    const bar = mapArea.current?.querySelector(".weather-time-bar");
+    if (!root || !bar) return;
+    const observer = new ResizeObserver(() => root.style.setProperty("--timebar-h", `${Math.ceil(bar.getBoundingClientRect().height)}px`));
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--timebar-h");
+    };
+  }, [timeBar]);
   // Les 24 heures du DWD partent de l'heure en cours au moment du choix de la couche (jamais au rendu du serveur).
   const [dwdTimes, setDwdTimes] = useState<string[]>([]);
   const chooseWeatherLayer = (id: WeatherLayerId | "none") => {
@@ -277,19 +362,25 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     const href = panelHref(next);
     if (`${location.pathname}${location.search}` !== href) history.replaceState(null, "", href);
   };
+  /** Sur téléphone, passer à un onglet de lecture ouvre le panneau en grand. */
+  const opensFull = (next: PanelTab) => !isDesktop() && isReadingTab(next) && !reading;
   const openTab = (next: PanelTab) => {
+    if (next !== tab) saveScroll();
+    if (opensFull(next)) setSheet("full");
     setTab(next);
     writeUrl(next);
   };
   const showPanel = () => {
-    setPanelOpen(true);
+    setMapChoice((now) => (now === "large" ? choiceBefore.current : now));
     setSheet((now) => (now === "peek" ? "half" : now));
   };
   /** L'inverse : un onglet du haut ou une adresse demande un onglet ; le panneau se montre pour y répondre. */
   const onAsked = (next: PanelTab) => {
     if (next === tab) return;
+    saveScroll();
     setTab(next);
     showPanel();
+    if (opensFull(next)) setSheet("full");
   };
   useEffect(() => {
     const show = () => showPanel();
@@ -312,6 +403,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       setOpenError(null);
       setTab(tabAfter);
       setSheet("half");
+      setMapChoice((now) => (now === "large" ? choiceBefore.current : now));
     });
     writeUrl(tabAfter);
     reframe();
@@ -544,14 +636,19 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
 
   return (
     <div
-      className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-panel={panelOpen ? "open" : "closed"}
+      className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-map={size} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
       onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
       onDrop={onDrop}
     >
-      <section ref={panel} className="panel" aria-label="Panneau de la carte" hidden={!panelOpen}>
+      <section ref={panel} className="panel" aria-label="Panneau de la carte" hidden={desktop && size === "large"} onScroll={onPanelScroll}>
+        {size === "hidden" && (
+          <div className="map-bar"><button type="button" className="map-control" data-map-control="reopen" onClick={reopenMap}>{fr.mapSize.reopen}</button></div>
+        )}
         <div className="sheet-handle">
           <button type="button" onClick={() => step(1)} disabled={sheet === "full"} aria-label="Agrandir le panneau"><Icon name="up" /></button>
-          <span aria-hidden="true" />
+          {reading
+            ? <button type="button" className="map-control sheet-handle-map" onClick={sheet === "peek" ? backToPanel : seeMapOnPhone}>{sheet === "peek" ? fr.mapSize.backTo[tab] : fr.mapSize.seeMap}</button>
+            : <span aria-hidden="true" />}
           <button type="button" onClick={() => step(-1)} disabled={sheet === "peek"} aria-label="Réduire le panneau"><Icon name="down" /></button>
         </div>
         {intro}
@@ -561,7 +658,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {TABS.map((item) => (
             <button
               key={item.id} type="button" role="tab" id={`tab-${item.id}`} aria-selected={tab === item.id} aria-controls="panel-content" tabIndex={tab === item.id ? 0 : -1}
-              onClick={() => { openTab(item.id); if (sheet === "peek") setSheet("half"); }}
+              onClick={() => { const full = opensFull(item.id); openTab(item.id); if (sheet === "peek" && !full) setSheet("half"); }}
               onKeyDown={(event) => {
                 const move = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
                 if (!move) return;
@@ -574,7 +671,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             </button>
           ))}
         </div>
-        <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content">
+        <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content" onScroll={onPanelScroll}>
           {tab === "trace" && draft && (
             <DrawPanel
               points={draft} replaces={!!track} error={gpxError} onChange={setDraft} onFinish={finishDrawing} onCancel={() => setDraft(null)}
@@ -627,7 +724,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         </div>
       </section>
 
-      <div ref={mapArea} className="map-area">
+      <div ref={mapArea} className="map-area" inert={desktop && size === "hidden"}>
         {hydrated && (
           <MapCanvas
             styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} weatherPoint={weatherShown ? weather.point : null}
@@ -660,6 +757,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           />
         </div>
         <div className="overlay overlay-status" role="status">
+          {noticesShown && <MapNotices notices={notices} onDetail={desktop ? leaveLarge : backToPanel} />}
           <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>
           {basemap.reason && (
             <p className="banner">
@@ -709,7 +807,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             {track && <button type="button" disabled={!ready} onClick={recenter} aria-label="Recentrer la carte sur la trace"><Icon name="target" /></button>}
           </div>
         )}
-        <button type="button" className="overlay overlay-panel-toggle" onClick={() => setPanelOpen(!panelOpen)} aria-expanded={panelOpen} aria-label={panelOpen ? "Masquer le panneau" : "Afficher le panneau"}><Icon name="panel" /></button>
+        <div className="overlay overlay-map-controls" role="group" aria-label={fr.mapSize.controls}>
+          <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" onClick={size === "large" ? leaveLarge : enlarge}>{size === "large" ? fr.mapSize.backTo[tab] : fr.mapSize.enlarge}</button>
+          {reading && size === "side" && <button type="button" className="map-control" data-map-control="hide" onClick={hideMap}>{fr.mapSize.hide}</button>}
+        </div>
         <p className="overlay overlay-center" data-testid="map-center">
           Centre {mapView.lat.toFixed(4)}, {mapView.lng.toFixed(4)} · zoom {mapView.zoom.toFixed(1)}
         </p>
