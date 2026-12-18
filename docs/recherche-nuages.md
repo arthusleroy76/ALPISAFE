@@ -102,3 +102,10 @@ La prévision de nébulosité en tuiles WMS libres : **rien trouvé** sur les pa
 - `src/security/csp.ts` : ajouter `https://view.eumetsat.int` à `img-src` (et `connect-src` si la capacité est lue) seulement quand la clé est active.
 - `docs/sources-et-licences.md` : une ligne EUMETSAT avant tout code.
 - Texte à écrire : « Observation satellite passée, pas une prévision », nuit, neige au sol, aucune hauteur de nuage.
+
+## Ajouts du 18/12/2026 (phase 2)
+
+- Data Policy EUMETSAT lue en entier sur les articles 4 à 6 et les définitions : les combinaisons RGB et les « visualisations of individual channels (e.g. used in Web Map Services) » de FCI sont « Core », donc CC BY 4.0 « regardless of when and how these are made available » (art. 5.1). La limite d'une heure ne vise que les données numériques de niveau 1.
+- https://user.eumetsat.int/data-access/eumetview (lue le 18/12/2026) : les API OGC permettent d'intégrer EUMETView à d'autres applications (WMS cité). Aucune limite de débit lue, aucune garantie de service trouvée.
+- Essais en 512x512 : `mtg_fd:rgb_geocolour` jour 0,25 s, nuit 1,1 s, renvoyé en JPEG même quand on demande `image/png` ; `mtg_fd:ir105_hrfi` 4,5 s et 9,3 s. Choix : `rgb_geocolour`, `image/jpeg`, 512 px.
+- Constaté à 10:35 UTC : une image demandée trop récente (10:30) répond 500 ou 502, celle de 10:00 répond 200. La plus récente demandée est donc « maintenant moins 30 min, arrondi à la demi-heure inférieure ».
