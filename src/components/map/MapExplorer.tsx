@@ -13,6 +13,7 @@ import { readGpxOffThread } from "@/domain/gpx/off-thread";
 import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
 import type { ParsedGpx } from "@/domain/gpx/types";
 import { visiblePadding, type Padding } from "@/domain/map/frame";
+import { OutingHeader, sectionLabel } from "@/components/outing/OutingHeader";
 import { PANEL_SHOW_EVENT, panelHref, type PanelTab } from "@/domain/map/panel-tab";
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
 import { SLOPES_MIN_ZOOM, slopesNotice } from "@/domain/map/slopes";
@@ -330,7 +331,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       const variant = saved.variant ? { ...saved.variant, gpx: await readGpxOffThread(saved.variant.text, makeGpxWorker) } : null;
       showTrack(next, "sortie", () =>
         outing.restore({
-          title: saved.title, savedId: saved.id, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, huts: saved.huts, nights: saved.nights, dayStarts: saved.dayStarts, variant,
+          title: saved.title, savedId: saved.id, status: saved.status, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, huts: saved.huts, nights: saved.nights, dayStarts: saved.dayStarts, variant,
           checkpoints: saved.checkpoints.filter((c) => c.index < next.samples.length),
         }),
       );
@@ -554,7 +555,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           <span aria-hidden="true" />
           <button type="button" onClick={() => step(-1)} disabled={sheet === "peek"} aria-label="Réduire le panneau"><Icon name="down" /></button>
         </div>
-        {intro}
+        {track && (tab === "sortie" || tab === "meteo") ? (
+          <>
+            <div className="sr-only">{intro}</div>
+            <OutingHeader track={track} outing={outing} section={sectionLabel(tab, outing.step)} />
+          </>
+        ) : intro}
         <Suspense fallback={null}><PanelUrl onAsk={onAsked} /></Suspense>
         <Suspense fallback={null}><MassifUrl ready={ready} onMassif={(massif) => api.current?.flyTo(massif.center, massif.zoom)} /></Suspense>
         <div role="tablist" aria-label="Contenu du panneau" className="tabs">

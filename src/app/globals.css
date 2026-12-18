@@ -570,3 +570,26 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .suivi-state { padding: .75rem 1rem; border-left: 3px solid var(--as-ink); background: var(--as-surface-alt); }
 .suivi-state[data-state="stale"], .suivi-state[data-state="paused"], .suivi-state[data-state="waiting"] { border-left-color: var(--as-warn); }
 .suivi-links { padding-left: 1.1rem; }
+
+/* En-tête de la sortie : nom, secteur, date, étape et état d'enregistrement, en deux ou trois lignes ; un trait fin sous lui, ni ombre ni couleur. */
+.outing-header { flex: none; display: grid; gap: .35rem; padding: .75rem 1.25rem .6rem; border-bottom: 1px solid var(--as-ink); }
+.outing-header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; }
+.outing-header-name { min-width: 0; font-size: 1.15rem; font-weight: 500; letter-spacing: -.02em; line-height: 1.25; overflow-wrap: anywhere; }
+.outing-header-meta { display: flex; flex-wrap: wrap; gap: 0 .35rem; font-size: .82rem; color: var(--as-ink-muted); overflow-wrap: anywhere; }
+.outing-header-meta span:not(:last-child)::after { content: "\00a0·"; }
+.outing-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; margin-top: .15rem; }
+.outing-header .button { min-height: 44px; padding: .25rem 1rem; font-size: .9rem; }
+.outing-header-top .button { flex: none; white-space: nowrap; padding-inline: .8rem; }
+.outing-header-state { flex: 1 1 8rem; font-size: .82rem; color: var(--as-ink-muted); }
+.outing-header-note { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.outing-header-note .notice { flex: 1 1 14rem; }
+.outing-header-note .button { min-height: 44px; }
+.outing-report { display: grid; gap: .6rem; margin-top: .4rem; padding-top: .75rem; border-top: 1px solid var(--as-line); }
+.outing-report h2 { font-size: .6875rem; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--as-ink-muted); }
+.outing-report-date { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; }
+.outing-report-date .field { flex: 1 1 11rem; }
+.outing-report-outcomes { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.outing-report .button { min-height: 44px; }
+/* Formulaires de la préparation : des champs de largeur lisible, même quand le panneau s'élargit. */
+.outing .field, .outing .fields { max-width: 36rem; }
+@media (max-width: 767px) { .explorer[data-sheet="peek"] .outing-header { display: none; } }

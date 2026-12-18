@@ -55,6 +55,13 @@ Ce lot traite Conditions, Météo, l'en-tête de la sortie et la carte. Itinéra
 - « Enregistrer la préparation » à toutes les étapes. États : jamais enregistrée, changements non enregistrés, enregistrement en cours, enregistrée à telle heure, échec.
 - « Reporter ou annuler » : choisir une autre date, reporter sans date, annuler, laisser en brouillon. L'état est gardé dans la sortie enregistrée (`status`, absent des anciennes). Aucune autre course n'est proposée.
 
+#### Réalisation (18/12/2026, branche `sortie/entete-et-report`)
+- `SavedOuting.status` (`preparation`, `reportee`, `annulee` ; absent ou inconnu : préparation) et `Details.area` (80 caractères) ; `SAVED_VERSION` reste 1. Logique dans `src/domain/outing/status.ts` (lecture, issues du report, empreinte pour « changements non enregistrés »).
+- `useSaveOuting` partage entre l'en-tête et « Garder la sortie » un seul envoi à la fois et une même version de référence (la dernière enregistrée ou ouverte). La comparaison ne relit pas les GPX : les textes sont comparés tels quels.
+- Les issues du report enregistrent d'abord sur l'appareil ; l'état à l'écran ne change qu'après la fin de la transaction, donc un refus laisse l'état d'avant. « Rétablir » remet l'état et la date d'avant, et enregistre.
+- Secteur et état (reportée, annulée) ajoutés à « Ta sortie » dans la fiche. Le briefing à l'écran n'en parle pas : il liste ce qui a changé et ce qui reste à vérifier, pas l'identité de la sortie.
+- Exemple de la demande corrigé : le 20 décembre 2026 est un dimanche.
+
 ## Recherche : ce qui a changé une décision
 - Ryan, Rigby et Przybylski (2006), autonomie et compétence → étapes libres, état factuel de la préparation, report réversible → limite : étude sur le jeu, pas sur la montagne ; à observer avec de vraies personnes.
 - Nielsen Norman Group, limites de 0,1, 1 et 10 secondes → l'appui répond tout de suite, « Enregistrement en cours » ne dit jamais « enregistré » → test : réponse lente simulée.

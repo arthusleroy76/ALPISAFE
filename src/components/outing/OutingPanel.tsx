@@ -6,7 +6,7 @@ import { addCheckpoint, roadbook } from "@/domain/outing/checkpoints";
 import { parseDays } from "@/domain/outing/details";
 import { withActivity } from "@/domain/outing/rating";
 import { nextStep, previousStep, STEP_PARAM, stepGaps, STEPS, type StepId } from "@/domain/outing/steps";
-import { SAVED_VERSION, type SavedOuting } from "@/domain/outing/saved";
+import type { SavedOuting } from "@/domain/outing/saved";
 import { estimate } from "@/domain/outing/schedule";
 import { fr } from "@/i18n/fr";
 import { AccountHint, AccountOutingsList, AccountOutingsProvider, KeepInAccountButton } from "./AccountOutings";
@@ -30,32 +30,6 @@ import { setStart, toggleNight } from "@/domain/outing/stages";
 import { HutsSection } from "./HutsSection";
 import { StagesSection } from "./StagesSection";
 import { VariantSection } from "./VariantSection";
-
-/** `randomUUID` n'existe que sur une page sécurisée (https ou localhost). */
-const newId = () => globalThis.crypto?.randomUUID?.() ?? `sortie-${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-
-function toSave(track: LoadedTrack, outing: Outing): SavedOuting {
-  const { variant } = outing;
-  return {
-    version: SAVED_VERSION,
-    id: outing.savedId ?? newId(),
-    savedAt: new Date().toISOString(),
-    title: outing.title.trim() || track.gpx.name,
-    main: { fileName: track.fileName, text: track.text, demo: track.demo },
-    variant: variant ? { fileName: variant.fileName, text: variant.text, demo: variant.demo, prep: variant.prep, rating: variant.rating } : null,
-    timing: outing.timing,
-    checkpoints: outing.checkpoints,
-    tooFar: outing.tooFar,
-    planB: outing.planB,
-    rating: outing.rating,
-    details: outing.details,
-    checklist: outing.checklist,
-    pack: outing.pack,
-    huts: outing.huts,
-    nights: outing.nights,
-    dayStarts: outing.dayStarts,
-  };
-}
 
 export function OutingPanel({ track, outing, cursor, openError, onCursor, onImport, onVariant, onSwap, onOpen, conditions }: {
   track: LoadedTrack | null;
@@ -189,7 +163,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
           <>
             <BriefingSection track={track} outing={outing} glaciers={glaciers} loading={glaciersLoading} />
             <ExportSection track={track} outing={outing} glaciers={glaciers} />
-            <SaveSection title={outing.title} savedId={outing.savedId} onTitle={(title) => outing.update({ title })} build={() => toSave(track, outing)} onSaved={(savedId) => outing.update({ savedId })} />
+            <SaveSection track={track} outing={outing} />
             {saved}
           </>
         )}
