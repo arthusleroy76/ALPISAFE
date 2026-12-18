@@ -359,6 +359,11 @@ test.describe("avec une trace et la date de la sortie", () => {
     const marked = page.locator('.wx-col[data-outing="true"]');
     expect(await marked.count()).toBeGreaterThan(0);
     await expect(page.locator(".wx-names", { hasText: "Départ" })).toHaveCount(1);
+    // La bande s'ouvre sur le départ, pas sur 0 h.
+    const start = (await page.locator(".wx-col", { has: page.locator(".wx-names", { hasText: "Départ" }) }).boundingBox())!;
+    const strip = (await page.locator(".wx-scroll").boundingBox())!;
+    expect(start.x).toBeGreaterThanOrEqual(strip.x);
+    expect(start.x + start.width).toBeLessThanOrEqual(strip.x + strip.width + 1);
     await expect(page.getByTestId("weather-phenomena")).toContainText("Heures de ta sortie, de 7 h à");
     await expect(page.getByTestId("weather-phenomena")).toContainText("Neige modérée, de 8 h à");
     await expect(page.getByTestId("passage-weather")).toBeVisible();

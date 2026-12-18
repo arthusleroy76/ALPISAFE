@@ -90,28 +90,6 @@ export function WeatherReadFirst({ shown, hours, days, view, passage, outingDate
         <p role="status" className="notice notice-warn" data-testid="weather-day-relation">{texts.outside(longDate(view.date), longDate(first.key), longDate(last.key))}</p>
       )}
       <div className="wx-read-grid">
-        <dl className="forecast-facts">
-          <div><dt>{texts.facts.place}</dt><dd>{texts.point(`${lat}, ${lng}`)}</dd></div>
-          <div>
-            <dt>{texts.facts.elevation}</dt>
-            <dd>{forecast.elevation === null ? texts.elevationMissing : texts.elevation(formatWhole(forecast.elevation))}</dd>
-          </div>
-          {highPoint && (
-            <div>
-              <dt>{texts.facts.highPoint}</dt>
-              <dd>{texts.highPoint(formatWhole(highPoint.ele))}<small className="wx-note">{texts.highPointNote}</small></dd>
-            </div>
-          )}
-          {hours.length > 0 && <div><dt>{texts.facts.period}</dt><dd>{texts.period(moment(hours[0].time), moment(hours[hours.length - 1].time), timezone)}</dd></div>}
-          <div><dt>{texts.facts.asked}</dt><dd>{moment(askedAt / 1000)}</dd></div>
-          <div>
-            <dt>{texts.facts.source}</dt>
-            <dd>
-              <a href="https://open-meteo.com/" rel="noopener">{texts.sourceName}</a>. {texts.sourceNote}{" "}
-              <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>. {texts.sourceRound}
-            </dd>
-          </div>
-        </dl>
         {scope && numbers && (
           <div className="stack">
             <section className="stack" aria-labelledby="wx-phenomena-title" data-testid="weather-phenomena">
@@ -135,6 +113,28 @@ export function WeatherReadFirst({ shown, hours, days, view, passage, outingDate
             </section>
           </div>
         )}
+        <dl className="forecast-facts">
+          <div><dt>{texts.facts.place}</dt><dd>{texts.point(`${lat}, ${lng}`)}</dd></div>
+          <div>
+            <dt>{texts.facts.elevation}</dt>
+            <dd>{forecast.elevation === null ? texts.elevationMissing : texts.elevation(formatWhole(forecast.elevation))}</dd>
+          </div>
+          {highPoint && (
+            <div>
+              <dt>{texts.facts.highPoint}</dt>
+              <dd>{texts.highPoint(formatWhole(highPoint.ele))}<small className="wx-note">{texts.highPointNote}</small></dd>
+            </div>
+          )}
+          {hours.length > 0 && <div><dt>{texts.facts.period}</dt><dd>{texts.period(moment(hours[0].time), moment(hours[hours.length - 1].time), timezone)}</dd></div>}
+          <div><dt>{texts.facts.asked}</dt><dd>{moment(askedAt / 1000)}</dd></div>
+          <div>
+            <dt>{texts.facts.source}</dt>
+            <dd>
+              <a href="https://open-meteo.com/" rel="noopener">{texts.sourceName}</a>. {texts.sourceNote}{" "}
+              <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>. {texts.sourceRound}
+            </dd>
+          </div>
+        </dl>
       </div>
       <p className="notice notice-warn">{fr.weather.limits}</p>
       {onBulletins && <p><button type="button" className="wx-link" onClick={onBulletins}>{texts.avalancheLink}</button></p>}

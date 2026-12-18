@@ -75,7 +75,7 @@ export const fr = {
       outside: (date: string, from: string, to: string) => `La date de ta sortie (${date}) est hors de la prévision, qui couvre du ${from} au ${to}.`,
       partial: (count: number) => `${count} h de ta sortie ne sont pas dans cette prévision (déjà passées, ou trop loin) : rien n’est dit sur elles.`,
       over: "Cette prévision est dépassée : plus aucune de ses heures n’est à venir.",
-      phenomenon: (label: string, range: string) => `${label} ${range} dans la prévision`,
+      phenomena: (range: string, labels: string) => `Dans la prévision, ${range} : ${labels}`,
     },
     range: {
       at: (hour: string) => `à ${hour}`,

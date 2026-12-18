@@ -78,7 +78,7 @@ export function WeatherPanel({
   const bulletins = useRef<HTMLDivElement>(null);
   const hasBulletins = (!!point && (providers.avalanche.enabled || providers.euregio.enabled)) || !!french;
   const notices = weatherNotices({ step, shown, point, now, outingDate: passage?.input.date ?? "", passage });
-  const alerts = notices.filter((notice) => !notice.id.startsWith("phenomenon"));
+  const alerts = notices.filter((notice) => notice.id !== "phenomenon");
   // L'ancien résultat n'est jamais présenté comme le nouveau : replié dès qu'un autre point ou une demande est en cours.
   const folded = !!shown && (!current || step === "asking");
   const goToBulletins = () => {

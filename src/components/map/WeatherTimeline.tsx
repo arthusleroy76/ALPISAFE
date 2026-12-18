@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { hourDeltas, outingHours, shortHour, writtenValue, type DeltaId, type OutingWindow, type Passage } from "@/domain/weather/briefing";
 import { formatAmount, formatWhole, weatherLabel, type Day, type Forecast, type Hour } from "@/domain/weather/forecast";
 import { passageForecast } from "@/domain/weather/passage";
@@ -31,6 +32,18 @@ export function WeatherTimeline({ day, forecast, window, passage, pick, onHour }
   }
 
   const chosen = day.hours.find((hour) => hour.time === pick?.time) ?? null;
+  const scroller = useRef<HTMLDivElement>(null);
+  const anchor = chosen?.time ?? day.hours.find((hour) => inOuting.has(hour.time))?.time ?? null;
+  // La bande montre l'heure choisie, sinon le départ : sans cela elle s'ouvre à 0 h. Seule la bande défile, jamais le panneau.
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    const column = box?.querySelector<HTMLElement>(`input[value="${anchor}"]`)?.parentElement;
+    if (!box || !column) return;
+    const keys = box.querySelector<HTMLElement>(".wx-keys")?.offsetWidth ?? 0;
+    const frame = box.getBoundingClientRect();
+    const cell = column.getBoundingClientRect();
+    if (!chosen || cell.left < frame.left + keys || cell.right > frame.right) box.scrollLeft += cell.left - frame.left - keys;
+  }, [anchor, chosen, day.key]);
   const before = chosen && pick?.before != null ? (day.hours.find((hour) => hour.time === pick.before) ?? null) : null;
   const deltas = chosen && before ? hourDeltas(chosen, before, timezone) : [];
   const label = (hour: Hour) => {
@@ -50,7 +63,7 @@ export function WeatherTimeline({ day, forecast, window, passage, pick, onHour }
       <p className="hint">{texts.hint}</p>
       <fieldset className="wx-frise">
         <legend>{texts.legend(day.label)}</legend>
-        <div className="wx-scroll">
+        <div ref={scroller} className="wx-scroll">
           <div className="wx-strip">
             <div className="wx-keys" aria-hidden="true">
               <span>{texts.outing}</span><span>Heure</span><span>Temps</span><span>Air</span><span>Rafales</span><span /><span>Précip.</span>

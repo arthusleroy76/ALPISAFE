@@ -259,8 +259,11 @@ export function weatherNotices({ step, shown, point, now, outingDate, passage }:
   if (current && window && days.some((day) => day.key === outingDate)) {
     const missing = uncoveredHours(hours, window);
     if (missing) notices.push({ id: "partial", text: texts.partial(missing) });
-    for (const found of phenomena(outingHours(hours, window))) {
-      notices.push({ id: `phenomenon-${found.from}`, text: texts.phenomenon(found.label, rangeText(found.from, found.to, timezone)) });
+    // Tous ensemble : en citer un seul, le premier, pourrait cacher un phénomène plus fort plus tard.
+    const found = phenomena(outingHours(hours, window));
+    if (found.length) {
+      const labels = [...new Set(found.map((phenomenon) => phenomenon.label.toLocaleLowerCase("fr-FR")))];
+      notices.push({ id: "phenomenon", text: texts.phenomena(rangeText(found[0].from, found[found.length - 1].to, timezone), labels.join(", ")) });
     }
   }
   return notices;

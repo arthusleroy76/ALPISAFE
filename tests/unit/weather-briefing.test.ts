@@ -193,8 +193,18 @@ describe("alertes de la prévision", () => {
   it("écrit les phénomènes des heures de la sortie", () => {
     const passage = { input: { date: "2030-07-06", start: "08:00", severalDays: false }, rows: [{ name: "Départ", minutes: 0 }, { name: "Arrivée", minutes: 300 }] };
     const found = weatherNotices({ ...input, outingDate: "2030-07-06", passage });
-    expect(found.map((n) => n.text)).toEqual(["Neige modérée de 8 h à 13 h dans la prévision"]);
-    expect(found[0].id).toMatch(/^phenomenon/);
+    expect(found.map((n) => n.text)).toEqual(["Dans la prévision, de 8 h à 13 h : neige modérée"]);
+    expect(found[0].id).toBe("phenomenon");
+  });
+  it("réunit tous les phénomènes en une alerte : le premier, souvent le plus faible, ne cache pas les suivants", () => {
+    const passage = { input: { date: "2030-07-06", start: "08:00", severalDays: false }, rows: [{ name: "Départ", minutes: 0 }, { name: "Arrivée", minutes: 300 }] };
+    const codes = [71, 73, 86, 73, 86];
+    const start = forecast.hours.findIndex((hour) => hour.time >= Date.parse("2030-07-06T06:00:00Z") / 1000);
+    const hours = forecast.hours.map((hour, index) => (codes[index - start] === undefined ? hour : { ...hour, code: codes[index - start] }));
+    const found = weatherNotices({ ...input, shown: { ...input.shown, forecast: { ...forecast, hours } }, outingDate: "2030-07-06", passage });
+    expect(ids(found)).toEqual(["phenomenon"]);
+    expect(found[0].text).toContain("neige faible, neige modérée, averses de neige fortes");
+    expect(found[0].text.match(/neige modérée/g)).toHaveLength(1);
   });
   it("n'écrit pas de phénomène sans horaire, ni pour une prévision d'un autre point", () => {
     expect(weatherNotices({ ...input, outingDate: "2030-07-06" })).toEqual([]);
