@@ -9,8 +9,12 @@ export const frOuverture = {
     failed: "La période d’ouverture n’a pas pu être lue chez OpenStreetMap (Overpass). Rouvre la fiche pour réessayer, ou demande au refuge.",
     noMatch: "Inconnue : aucun objet d’OpenStreetMap ne correspond à ce refuge sans doute possible.",
     unknown: "Inconnue",
-    reservation: (value: "required" | "recommended" | "no" | null) =>
-      `Réservation : ${value === "required" ? "obligatoire" : value === "recommended" ? "conseillée" : value === "no" ? "pas de réservation" : "inconnue"}`,
+    reservation: (value: string | null) => {
+      const known: Record<string, string> = { required: "obligatoire", recommended: "conseillée", no: "pas de réservation", yes: "possible", members_only: "réservée aux membres" };
+      // Une valeur inattendue est recopiée, jamais dite inconnue.
+      return `Réservation : ${value === null ? "inconnue" : Object.hasOwn(known, value) ? known[value] : value}`;
+    },
+    contradiction: (state: string) => `Attention : refuges.info indique « ${state} », ce qui contredit la période déclarée dans OpenStreetMap. Ne compte pas sur cette période, vérifie auprès du refuge.`,
     written: (raw: string) => `Écrit ainsi dans OpenStreetMap : ${raw}`,
     website: (host: string) => `Site du refuge : ${host} (nouvel onglet)`,
     booking: (host: string) => `Réserver sur ${host} (nouvel onglet)`,

@@ -43,11 +43,16 @@ export function createRefuges({ provider = configured.refuges, overpass = config
     opens: overpass.enabled,
     /** Les coordonnées du refuge partent chez Overpass. Délai large : la requête s'en accorde 25 s. */
     async opening(hut: { name: string; kind: string; lat: number; lng: number }): Promise<HutOpening> {
-      // Chargé à la première fiche ouverte : la carte n'en porte pas le poids avant.
-      const { matchOsmHut, openingQuery, parseOsmHuts } = await import("@/domain/refuges/opening");
-      const url = `${overpass.url}?${new URLSearchParams({ data: openingQuery(hut) })}`;
-      const answer = await read(url, parseOsmHuts, { service: overpass, label: "Overpass", limitMs: 30_000 });
-      return answer ? { status: "ok", match: matchOsmHut(hut, answer.value) } : { status: "failed" };
+      try {
+        // Chargé à la première fiche ouverte : la carte n'en porte pas le poids avant.
+        const { matchOsmHut, openingQuery, parseOsmHuts } = await import("@/domain/refuges/opening");
+        const url = `${overpass.url}?${new URLSearchParams({ data: openingQuery(hut) })}`;
+        const answer = await read(url, parseOsmHuts, { service: overpass, label: "Overpass", limitMs: 30_000 });
+        return answer ? { status: "ok", match: matchOsmHut(hut, answer.value) } : { status: "failed" };
+      } catch (error) {
+        console.warn("Lecture de la période d'ouverture impossible à charger", error);
+        return { status: "failed" };
+      }
     },
     async list(area: HutArea): Promise<HutList> {
       const answer = await read(listUrl(provider.url, area.bbox), parseHuts);

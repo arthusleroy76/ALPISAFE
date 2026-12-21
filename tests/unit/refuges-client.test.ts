@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { areaAroundCenter } from "@/domain/refuges/refuges";
 import { createRefuges } from "@/lib/refuges";
 
@@ -99,6 +99,19 @@ describe("période déclarée, lue chez Overpass", () => {
     expect(await refuges.opening(hut)).toEqual({ status: "failed" });
     expect(await refuges.opening(hut)).toMatchObject({ status: "ok" });
     expect(calls).toHaveLength(3);
+  });
+
+  it("un morceau de code qui ne se charge pas est une panne, pas une attente sans fin", async () => {
+    vi.resetModules();
+    vi.doMock("@/domain/refuges/opening", () => {
+      throw new Error("chunk");
+    });
+    const { createRefuges: create } = await import("@/lib/refuges");
+    const { calls, fetcher } = replies(found);
+    expect(await create({ provider, overpass, fetcher }).opening(hut)).toEqual({ status: "failed" });
+    expect(calls).toHaveLength(0);
+    vi.doUnmock("@/domain/refuges/opening");
+    vi.resetModules();
   });
 
   it("aucun objet n'est pas une panne ; Overpass coupé, rien ne part", async () => {

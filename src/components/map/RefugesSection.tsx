@@ -11,7 +11,9 @@ import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
 import type { OpenComments, OpenHut, Refuges } from "./useRefuges";
 
-const RefugeOpening = dynamic(() => import("./RefugeOpening"));
+/** Sans ce repli, un morceau de code introuvable ferait tomber toute la page. */
+const OpeningMissing = () => <p role="alert" className="notice">{fr.refuges.openingNotLoaded}</p>;
+const RefugeOpening = dynamic(() => import("./RefugeOpening").catch(() => ({ default: OpeningMissing })));
 const HOME = "https://www.refuges.info/";
 /** Au-delà, le commentaire se replie : la fiche reste courte à l'ouverture. */
 const COMMENT_FOLD_AT = 280;
@@ -89,7 +91,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
         : kept.length >= HUTS_MAX
           ? <p role="alert" className="notice">{fr.refuges.keepFull}</p>
           : <button type="button" className="button button-primary" onClick={() => onKeep(hut)}>{fr.refuges.keep}</button>)}
-      {open.opening && <RefugeOpening opening={open.opening} />}
+      {open.opening && <RefugeOpening opening={open.opening} state={hut.state} />}
       {open.step === "asking" && <p role="status" className="hint">{fr.refuges.sheetAsking}</p>}
       {open.step === "failed" && <p role="alert" className="notice">{fr.refuges.sheetFailed}</p>}
       {open.step === "found" && (

@@ -4,13 +4,13 @@
  */
 import { haversineM } from "../track/stats";
 
-export type Reservation = "required" | "recommended" | "no";
 export type OsmHut = {
   id: number; type: "node" | "way" | "relation"; tourism: "alpine_hut" | "wilderness_hut";
   name: string | null; lat: number; lng: number;
   /** Jour de la dernière modification de l'objet, pas de la période elle-même. */
   modified: string | null;
-  openingHours: string | null; reservation: Reservation | null;
+  /** `reservation` : la valeur OSM telle quelle (« required », « yes », « members_only »…). */
+  openingHours: string | null; reservation: string | null;
   website: string | null; reservationUrl: string | null;
 };
 
@@ -48,13 +48,12 @@ function readElement(raw: unknown): OsmHut[] {
   if ((type !== "node" && type !== "way" && type !== "relation") || typeof id !== "number") return [];
   if ((tourism !== "alpine_hut" && tourism !== "wilderness_hut") || typeof lat !== "number" || typeof lon !== "number") return [];
   const day = text(element.timestamp).slice(0, 10);
-  const reservation = text(tags.reservation);
   return [{
     id, type, tourism, lat, lng: lon,
     name: text(tags.name) || null,
     modified: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null,
     openingHours: text(tags.opening_hours) || null,
-    reservation: reservation === "required" || reservation === "recommended" || reservation === "no" ? reservation : null,
+    reservation: text(tags.reservation) || null,
     website: httpsLink(tags.website, tags["contact:website"]),
     reservationUrl: httpsLink(tags["reservation:website"], tags["website:reservation"]),
   }];
@@ -75,7 +74,7 @@ const COMMON_WORDS = new Set(["refuge", "cabane", "gite", "chalet", "rifugio", "
 const distinctive = (name: string) =>
   name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word && !COMMON_WORDS.has(word)).sort().join(" ");
 
-/** La proximité seule ne suffit pas entre deux natures différentes : un abri voisin d'un refuge gardé n'ouvre pas comme lui. */
+/** Ni le nom ni la proximité ne suffisent entre deux natures : une cabane n'ouvre pas comme le refuge gardé voisin. */
 function expectedTourism(kind: string): OsmHut["tourism"] | null {
   if (/non gardée/i.test(kind)) return "wilderness_hut";
   return /gardé|gîte/i.test(kind) ? "alpine_hut" : null;
@@ -88,10 +87,11 @@ export function matchOsmHut(hut: { name: string; kind: string; lat: number; lng:
     .map((osm) => ({ osm, distance: haversineM(at, { lat: osm.lat, lon: osm.lng }) }))
     .filter(({ distance }) => distance <= NAMED_M);
   const wanted = distinctive(hut.name);
-  const named = wanted ? around.filter(({ osm }) => osm.name && distinctive(osm.name) === wanted) : [];
+  const nature = expectedTourism(hut.kind);
+  const named = wanted ? around.filter(({ osm }) => osm.tourism === nature && osm.name && distinctive(osm.name) === wanted) : [];
   if (named.length) return named.length === 1 ? named[0].osm : null;
   const near = around.filter(({ distance }) => distance <= NEAR_M);
-  return near.length === 1 && near[0].osm.tourism === expectedTourism(hut.kind) ? near[0].osm : null;
+  return near.length === 1 && near[0].osm.tourism === nature ? near[0].osm : null;
 }
 
 const MONTHS: Record<string, { name: string; days: number }> = {
@@ -116,6 +116,8 @@ function readRange(part: string): string | null {
   const [a, b] = [MONTHS[from], MONTHS[to]];
   if (start === null || end === null) return `${/^[ao]/.test(a.name) ? "d’" : "de "}${a.name} à ${b.name}`;
   if (start < 1 || start > a.days || end < 1 || end > b.days) return null;
+  // « Jun 30-15 » : on ne devine pas ce que la personne a voulu écrire.
+  if (sameMonthDay && end < start) return null;
   return `du ${day(start)}${sameMonthDay ? "" : ` ${a.name}`} au ${day(end)} ${b.name}`;
 }
 

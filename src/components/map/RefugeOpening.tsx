@@ -8,12 +8,16 @@ import type { OpenOpening } from "./useRefuges";
 
 const hostOf = (url: string) => new URL(url).hostname;
 
-function Declared({ osm }: { osm: OsmHut }) {
+/** États de refuges.info qu'une période déclarée ne doit pas faire oublier. */
+const SHUT = /détruit|fermé|inutilisable/i;
+
+function Declared({ osm, state }: { osm: OsmHut; state: string | null }) {
   const t = frOuverture.opening;
   const read = osm.openingHours === null ? null : readOpeningHours(osm.openingHours);
   const modified = sourceDay(osm.modified);
   return (
     <>
+      {osm.openingHours !== null && state !== null && SHUT.test(state) && <p role="alert" className="notice">{t.contradiction(state)}</p>}
       <p>
         {osm.openingHours === null ? t.unknown : (read ?? <q>{osm.openingHours}</q>)}
         <br />
@@ -30,14 +34,14 @@ function Declared({ osm }: { osm: OsmHut }) {
   );
 }
 
-export default function RefugeOpening({ opening }: { opening: OpenOpening }) {
+export default function RefugeOpening({ opening, state }: { opening: OpenOpening; state: string | null }) {
   const t = frOuverture.opening;
   return (
     <section className="stack" aria-labelledby="hut-opening">
       <h4 id="hut-opening">{t.title}</h4>
       {opening.step === "asking" && <p role="status" className="hint">{t.asking}</p>}
       {opening.step === "failed" && <p role="alert" className="notice">{t.failed}</p>}
-      {opening.step === "found" && (opening.answer.match ? <Declared osm={opening.answer.match} /> : <p>{t.noMatch}</p>)}
+      {opening.step === "found" && (opening.answer.match ? <Declared osm={opening.answer.match} state={state} /> : <p>{t.noMatch}</p>)}
       <p className="hint">{t.caveat}</p>
       <p className="hint">{t.credit} <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>.</p>
     </section>

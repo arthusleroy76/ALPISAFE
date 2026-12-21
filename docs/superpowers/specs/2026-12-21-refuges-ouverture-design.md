@@ -16,13 +16,17 @@ Lire `opening_hours`, `reservation`, `website`, `contact:website`, `reservation:
 
 ## Rapprochement (`src/domain/refuges/opening.ts`)
 
+Dans les deux cas, la nature doit concorder (gardé ou gîte : `alpine_hut` ; non gardée : `wilderness_hut`). Un abri naturel n’est jamais rapproché.
+
 1. Nom concordant (accents et mots courants écartés, mêmes mots restants) à 300 m ou moins : un seul, il est retenu ; plusieurs, rien.
-2. Sinon, un seul objet à 150 m ou moins, et de même nature (gardé ou gîte : `alpine_hut` ; non gardée : `wilderness_hut`). Un abri naturel n'est jamais rapproché par la seule distance.
+2. Sinon, un seul objet à 150 m ou moins.
 3. Sinon rien : « Inconnue ».
 
-La condition de nature est plus stricte que la demande initiale (objet le plus proche à 150 m) : elle évite de prêter à un abri la période du refuge gardé voisin.
+La condition de nature est plus stricte que la demande initiale : elle évite de prêter à une cabane la période du refuge gardé voisin.
 
 ## Affichage
+
+Si refuges.info indique « Détruite », « Fermée » ou « Inutilisable » et qu’OpenStreetMap donne une période, la contradiction est signalée. `reservation` : valeurs courantes traduites, les autres recopiées. Un morceau de code qui ne se charge pas affiche un message et laisse la fiche refuges.info.
 
 « Ouverture déclarée » : mois et dates simples rendus en français (texte d'origine rappelé), toute autre écriture recopiée telle quelle. Source, nom et lien de l'objet rapproché, date de modification de l'objet (pas celle d'une vérification), liens https seulement, attribution ODbL, rappel que la période peut être ancienne. Aucun « ouvert aujourd'hui ».
 

@@ -36,7 +36,8 @@ describe("lecture de la réponse", () => {
     expect(read({ website: "http://refuge.example/", "contact:website": "https://contact.example/" }).website).toBe("https://contact.example/");
     expect(read({ "reservation:website": "www.sans-protocole.example" }).reservationUrl).toBeNull();
     expect(read({ "website:reservation": "https://resa.example/" }).reservationUrl).toBe("https://resa.example/");
-    expect(read({ reservation: "members_only" }).reservation).toBeNull();
+    expect(read({ reservation: "members_only" }).reservation).toBe("members_only");
+    expect(read({ reservation: "yes" }).reservation).toBe("yes");
   });
   it("distingue une réponse illisible ou un délai dépassé d'une zone sans objet", () => {
     expect(parseOsmHuts({ elements: [] })).toEqual([]);
@@ -69,6 +70,13 @@ describe("rapprochement prudent", () => {
     // Un nom fait de mots courants ne concorde avec rien.
     expect(matchOsmHut({ ...hut, name: "Le Refuge" }, [osm(1, 200, "Refuge")])).toBeNull();
   });
+  it("le nom ne suffit pas entre deux natures différentes", () => {
+    const cabin = { ...hut, name: "Cabane de la Balme", kind: "Cabane non gardée" };
+    expect(matchOsmHut(cabin, [osm(1, 280, "Refuge de la Balme")])).toBeNull();
+    expect(matchOsmHut(cabin, [osm(1, 280, "Chalet de la Balme")])).toBeNull();
+    expect(matchOsmHut(cabin, [osm(1, 280, "Refuge de la Balme"), osm(2, 200, "Balme", { tourism: "wilderness_hut" })])?.id).toBe(2);
+    expect(matchOsmHut({ ...hut, kind: "Abri naturel" }, [osm(1, 20, "Aiguille Fictive")])).toBeNull();
+  });
   it("sans nom concordant, la seule proximité demande un type compatible", () => {
     const near = [osm(1, 30, "Autre nom")];
     expect(matchOsmHut({ ...hut, kind: "Abri naturel" }, near)).toBeNull();
@@ -92,7 +100,7 @@ describe("période déclarée", () => {
   ])("rend « %s » en français", (raw, expected) => {
     expect(readOpeningHours(raw)).toBe(expected);
   });
-  it.each(["Jun-Sep; Aug off", "Mo-Su 08:00-19:00", "Jun-Sep 08:00-19:00", "Jun 31-Sep 15", "2026 Jun-Sep", "\"sur réservation\"", "mid Jun-Sep", "Jun-Sep || \"sur demande\"", ""])(
+  it.each(["Jun-Sep; Aug off", "Mo-Su 08:00-19:00", "Jun-Sep 08:00-19:00", "Jun 31-Sep 15", "Jun 30-15", "2026 Jun-Sep", "\"sur réservation\"", "mid Jun-Sep", "Jun-Sep || \"sur demande\"", ""])(
     "laisse « %s » au texte d'origine", (raw) => {
       expect(readOpeningHours(raw)).toBeNull();
     });

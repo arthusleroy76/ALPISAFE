@@ -433,6 +433,7 @@ export const fr = {
     modified: (date: string) => `Fiche modifiée le ${date}. Ce n’est pas la date d’une vérification sur place.`,
     noDate: "Date de modification inconnue.",
     missing: "La période d’ouverture, les tarifs et la réservation n’ont pas de champ dans ces données : cherche-les dans le texte, ou demande au refuge.",
+    openingNotLoaded: "La période d’ouverture déclarée n’a pas pu être chargée. Recharge la page pour réessayer, ou demande au refuge.",
     missingWithOsm: "Les tarifs n’ont pas de champ dans les données de refuges.info, ni la période d’ouverture ni la réservation : ces deux dernières sont cherchées à part dans OpenStreetMap, sous « Ouverture déclarée ». Pour le reste, lis le texte ou demande au refuge.",
     sentOpening: "Ouvrir une fiche envoie aussi la position du refuge à Overpass (le service qui lit OpenStreetMap), pour y chercher la période d’ouverture déclarée.",
     link: "Voir la fiche sur refuges.info (nouvel onglet)",
