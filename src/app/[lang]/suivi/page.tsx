@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
 import { pageMetadata } from "@/seo/site";
@@ -14,13 +13,24 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+/** Gabarit propre à la page : un proche inquiet lit l'état et l'âge de la dernière position avant tout décor. */
 export default function SuiviPage() {
   return (
     <>
-      <TextPage eyebrow={t.eyebrow} title={t.title} lede={t.lede}>
-        {providers.accounts.enabled ? <SuiviClient /> : <p className="notice notice-warn">{t.disabled}</p>}
-        <p className="notice">{t.reminder}</p>
-      </TextPage>
+      <article className="suivi-page">
+        <header className="suivi-head">
+          <p className="eyebrow">{t.eyebrow}</p>
+          <h1>{t.title}</h1>
+        </header>
+        {providers.accounts.enabled ? (
+          <SuiviClient />
+        ) : (
+          <>
+            <p className="notice notice-warn">{t.disabled}</p>
+            <p className="notice">{t.reminder}</p>
+          </>
+        )}
+      </article>
       <SiteFooter />
     </>
   );
