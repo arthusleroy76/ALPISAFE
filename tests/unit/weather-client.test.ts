@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { COMPARE_MODELS } from "@/domain/weather/compare";
-import { fetchComparison, fetchForecast } from "@/lib/weather";
+import { fetchComparison, fetchForecast, fetchLevels } from "@/lib/weather";
+import { groundLevels } from "@/domain/weather/levels";
 
 const provider = { enabled: true, url: "https://meteo.exemple.test" };
 const point = { lat: 45, lng: 6.3 };
@@ -85,5 +86,39 @@ describe("fetchComparison", () => {
     const fetcher = service(200, comparison);
     expect(await fetchComparison(point, { provider: { ...provider, enabled: false }, fetcher })).toEqual({ status: "failed" });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchLevels", () => {
+  const levels = groundLevels(point, 2000)!;
+  const at = (elevation: number) => ({
+    latitude: 45, longitude: 6.3, elevation, timezone: "Europe/Paris",
+    hourly_units: { temperature_2m: "°C" }, hourly: { time: [T0], temperature_2m: [-elevation / 500] },
+  });
+  const several = [at(2000), at(2500), at(3000)];
+
+  it("fait une seule demande groupée, sans heure de calcul ni témoin", async () => {
+    const fetcher = service(200, several);
+    const answer = await fetchLevels(levels, { provider, fetcher, now: () => 123 });
+    expect(answer).toMatchObject({ status: "ok", askedAt: 123, forecast: { timezone: "Europe/Paris" } });
+    expect(answer.status === "ok" && answer.forecast.levels.map((l) => l.hours[0].temperature)).toEqual([-4, -5, -6]);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0][1]).toMatchObject({ credentials: "omit", referrerPolicy: "origin" });
+    expect(new URL(fetcher.mock.calls[0][0]).searchParams.get("elevation")).toBe("2000,2500,3000");
+  });
+  it("distingue le quota atteint de la panne", async () => {
+    expect(await fetchLevels(levels, { provider, fetcher: service(429, {}) })).toEqual({ status: "busy" });
+    expect(await fetchLevels(levels, { provider, fetcher: service(503, {}) })).toEqual({ status: "failed" });
+    expect(await fetchLevels(levels, { provider, fetcher: service(200, [at(2000)]) })).toEqual({ status: "failed" });
+  });
+  it("n'envoie rien quand le service est coupé", async () => {
+    const fetcher = service(200, several);
+    expect(await fetchLevels(levels, { provider: { ...provider, enabled: false }, fetcher })).toEqual({ status: "failed" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("demande la comparaison à l'altitude d'un étage quand elle est donnée", async () => {
+    const fetcher = service(200, comparison);
+    await fetchComparison(point, { provider, fetcher, elevation: 3000 });
+    expect(new URL(fetcher.mock.calls[0][0]).searchParams.get("elevation")).toBe("3000");
   });
 });
