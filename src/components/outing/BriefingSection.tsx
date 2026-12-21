@@ -10,13 +10,16 @@ import type { Outing } from "./useOuting";
 /** À l'écran, les plus proches du tracé d'abord ; la fiche imprimable garde toute la liste. */
 const SHOWN_GLACIERS = 3;
 
-/** La relecture finale, à l'écran : les mêmes rubriques et le même texte que la fiche imprimable. */
+/** La relecture finale, à l'écran : les rubriques et le texte de la fiche imprimable, ce qui reste à vérifier en premier. */
 export function BriefingSection({ track, outing, glaciers, loading }: { track: LoadedTrack; outing: Outing; glaciers: GlacierData | null; loading: boolean }) {
   const { changes, toVerify } = buildBriefing({ gpx: track.gpx, rating: outing.rating, details: outing.details, planB: outing.planB, madeOn: today(), glaciers });
 
   return (
     <section aria-labelledby="briefing-title" className="stack" data-testid="briefing">
       <h2 id="briefing-title">Briefing</h2>
+      <h3>{fr.sheet.verify.title}</h3>
+      {toVerify.length > 0 && <ul>{toVerify.map((item) => <li key={item}>{item}</li>)}</ul>}
+      <p className="hint">{fr.sheet.verify.footer}</p>
       <h3 id="briefing-changes">{fr.sheet.glaciers.title}</h3>
       {loading && changes.kind === "unread" ? (
         <p className="hint">{fr.sheet.glaciers.loading}</p>
@@ -37,9 +40,6 @@ export function BriefingSection({ track, outing, glaciers, loading }: { track: L
       ) : (
         <p>{changes.kind === "outside" ? fr.sheet.glaciers.outside : changes.kind === "unread" ? fr.sheet.glaciers.unread : fr.sheet.glaciers.noneNearby}</p>
       )}
-      <h3>{fr.sheet.verify.title}</h3>
-      {toVerify.length > 0 && <ul>{toVerify.map((item) => <li key={item}>{item}</li>)}</ul>}
-      <p className="hint">{fr.sheet.verify.footer}</p>
     </section>
   );
 }

@@ -94,60 +94,62 @@ export function ChecklistSection({ items, activity, days, onChange }: {
       {items.length > 0 && <p className="hint">{fr.checklist.count(countDone(items), items.length)}</p>}
       <p className="hint">{fr.checklist.unknown}</p>
 
-      <h3>Mes modèles</h3>
-      {models.length === 0 ? (
-        <p className="hint">{fr.checklist.noModel}</p>
-      ) : (
-        <>
-          <div className="field">
-            <label>
-              <span>Modèle à reprendre</span>
-              <select value={model?.name ?? ""} onChange={(event) => { setChosen(event.target.value); setDoomed(false); }}>
-                <option value="">Choisir</option>
-                {options(matching, "Pour cette activité et cette durée")}
-                {options(others, "Autres modèles")}
-              </select>
-            </label>
-          </div>
-          {model && (
-            <div className="row">
-              <button type="button" className="button" onClick={() => onChange(applyModel(items, model))}>Reprendre ce modèle</button>
-              {doomed ? (
-                <>
-                  <button type="button" className="button" onClick={() => { store(removeModel(models, model.name)); setChosen(""); }}>Confirmer la suppression</button>
-                  <button type="button" className="button button-quiet" onClick={() => setDoomed(false)}>Annuler</button>
-                </>
-              ) : (
-                <button type="button" className="button button-quiet" onClick={() => setDoomed(true)}>Supprimer ce modèle</button>
-              )}
+      <details className="method">
+        <summary>{fr.checklist.modelsTitle(models.length)}</summary>
+        {models.length === 0 ? (
+          <p className="hint">{fr.checklist.noModel}</p>
+        ) : (
+          <>
+            <div className="field">
+              <label>
+                <span>Modèle à reprendre</span>
+                <select value={model?.name ?? ""} onChange={(event) => { setChosen(event.target.value); setDoomed(false); }}>
+                  <option value="">Choisir</option>
+                  {options(matching, "Pour cette activité et cette durée")}
+                  {options(others, "Autres modèles")}
+                </select>
+              </label>
             </div>
-          )}
-        </>
-      )}
-      <form className="stack" onSubmit={(event) => { event.preventDefault(); keep(); }}>
-        <div className="fields">
-          <div className="field">
-            <label>
-              <span>Nom du modèle</span>
-              <input type="text" value={name} maxLength={MODEL_NAME_MAX} autoComplete="off" onChange={(event) => setName(event.target.value)} />
-            </label>
+            {model && (
+              <div className="row">
+                <button type="button" className="button" onClick={() => onChange(applyModel(items, model))}>Reprendre ce modèle</button>
+                {doomed ? (
+                  <>
+                    <button type="button" className="button" onClick={() => { store(removeModel(models, model.name)); setChosen(""); }}>Confirmer la suppression</button>
+                    <button type="button" className="button button-quiet" onClick={() => setDoomed(false)}>Annuler</button>
+                  </>
+                ) : (
+                  <button type="button" className="button button-quiet" onClick={() => setDoomed(true)}>Supprimer ce modèle</button>
+                )}
+              </div>
+            )}
+          </>
+        )}
+        <form className="stack" onSubmit={(event) => { event.preventDefault(); keep(); }}>
+          <div className="fields">
+            <div className="field">
+              <label>
+                <span>Nom du modèle</span>
+                <input type="text" value={name} maxLength={MODEL_NAME_MAX} autoComplete="off" onChange={(event) => setName(event.target.value)} />
+              </label>
+            </div>
+            <div className="field">
+              <label>
+                <span>Saison du modèle</span>
+                <select value={season} onChange={(event) => setSeason(event.target.value as Season)}>
+                  {SEASONS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                </select>
+              </label>
+            </div>
           </div>
-          <div className="field">
-            <label>
-              <span>Saison du modèle</span>
-              <select value={season} onChange={(event) => setSeason(event.target.value as Season)}>
-                {SEASONS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-              </select>
-            </label>
+          <div className="row">
+            <button type="submit" className="button" disabled={!name.trim() || !items.length || noRoom}>{replaced ? "Remplacer le modèle" : "Garder comme modèle"}</button>
           </div>
-        </div>
-        <div className="row">
-          <button type="submit" className="button" disabled={!name.trim() || !items.length || noRoom}>{replaced ? "Remplacer le modèle" : "Garder comme modèle"}</button>
-        </div>
-      </form>
-      {noRoom && <p className="hint">{fr.checklist.modelsFull}</p>}
+        </form>
+        {noRoom && <p className="hint">{fr.checklist.modelsFull}</p>}
+        <p className="hint">{fr.checklist.models}</p>
+      </details>
       {notKept && <p role="alert" className="notice notice-warn">{fr.checklist.notKept}</p>}
-      <p className="hint">{fr.checklist.models}</p>
 
       {published.length ? (
         <>

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { ROUTES_WARNING } from "../../src/domain/routes/routes";
-import { expect, goToStep, importTrack, openMap, readCenter, settled, test, type Network } from "./support";
+import { expect, goToStep, importTrack, openFold, openMap, readCenter, settled, test, type Network } from "./support";
 
 const asked = (network: Network) =>
   network.requests.filter((r) => new URL(r.url).pathname.startsWith("/api/itineraires") || r.url.startsWith("https://overpass-api.de")).map((r) => new URL(r.url));
@@ -18,6 +18,7 @@ const SANS_TRACE = "Pic de Neige Cordier : Itinéraire bis";
 async function openPlaces(page: Page) {
   await openMap(page);
   await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await openFold(page, "Chercher un itinéraire");
 }
 
 async function expectNoAxeViolation(page: Page) {
@@ -142,6 +143,7 @@ test("avec une trace ouverte : remplacer, en le disant, ou garder en variante", 
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("button", { name: "Changer", exact: true }).click();
   await search(page).click();
   await row(page, LAUTARET).click();
   const card = sheet(page);
@@ -217,6 +219,7 @@ test("« En variante » garde la préparation ; « Remplacer ma trace » repart 
   await expect(checklist.getByRole("checkbox", { name: "Frontale" })).toBeVisible();
 
   await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("button", { name: "Changer", exact: true }).click();
   await search(page).click();
   await row(page, LAUTARET).click();
   await sheet(page).getByRole("button", { name: "En variante" }).click();
@@ -276,6 +279,7 @@ test("une source saturée ou en panne : la page le dit, et la liste partielle re
   await page.reload();
   await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   await page.getByRole("tab", { name: "Trace" }).click();
+  await openFold(page, "Chercher un itinéraire");
   await search(page).click();
   await expect(section(page).getByRole("alert")).toContainText("camptocamp n’a pas répondu");
   await expect(row(page, GR54)).toBeVisible();
@@ -285,6 +289,7 @@ test("une source saturée ou en panne : la page le dit, et la liste partielle re
   await page.reload();
   await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   await page.getByRole("tab", { name: "Trace" }).click();
+  await openFold(page, "Chercher un itinéraire");
   await search(page).click();
   await expect(section(page).getByRole("alert").filter({ hasText: "camptocamp n’a pas répondu" })).toBeVisible();
   await expect(section(page).getByRole("alert").filter({ hasText: "OpenStreetMap n’a pas répondu" })).toBeVisible();
@@ -373,7 +378,7 @@ test("dans l'onglet Trace, entre l'import et le tracé à la main ; plus dans Ex
   await openPlaces(page);
   const panel = page.getByRole("tabpanel");
   const top = async (locator: Locator) => (await locator.boundingBox())!.y;
-  const importY = await top(panel.getByText("Importer une trace GPX").first());
+  const importY = await top(panel.getByText("Importer un fichier GPX").first());
   const routesY = await top(section(page));
   const drawY = await top(panel.getByRole("button", { name: "Tracer à la main" }));
   expect(importY).toBeLessThan(routesY);

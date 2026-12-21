@@ -1,4 +1,4 @@
-import { expect, openMap, test } from "./support";
+import { expect, openLayers, openMap, test } from "./support";
 
 const OUTLINE_1973 = "Contours des glaciers en 1973 (Suisse)";
 const OUTLINE_2023 = "Contours des glaciers en 2023 (Suisse)";
@@ -12,7 +12,7 @@ test("éteintes par défaut : aucune requête vers les contours tant qu'on ne le
   const asked: string[] = [];
   page.on("request", (request) => { if (request.url().includes("/data/climat/")) asked.push(request.url()); });
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Glaciers");
   await expect(page.getByRole("checkbox", { name: OUTLINE_1973 })).not.toBeChecked();
   await expect(page.getByRole("checkbox", { name: OUTLINE_2023 })).not.toBeChecked();
   await page.waitForTimeout(500);
@@ -26,7 +26,7 @@ test("cocher 1973 charge le fichier ; décocher puis recocher le recharge (la so
     await route.fulfill({ json: minimalGeojson, headers: { "cache-control": "no-store" } });
   });
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Glaciers");
   const box1973 = page.getByRole("checkbox", { name: OUTLINE_1973 });
 
   await box1973.check();
@@ -46,7 +46,7 @@ test("cocher 2023 charge le fichier, sans toucher à 1973 ; le texte de la carte
     await route.fulfill({ json: minimalGeojson, headers: { "cache-control": "no-store" } });
   });
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Glaciers");
   await expect(page.getByText(/GLAMOS/)).toBeVisible();
   await expect(page.getByText(/ne dit rien du passage praticable/)).toBeVisible();
 

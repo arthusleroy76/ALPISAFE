@@ -1,4 +1,4 @@
-import { expect, openMap, test } from "./support";
+import { expect, openMap, openSearch, test } from "./support";
 
 const section = (page: import("@playwright/test").Page) => page.getByRole("region", { name: "Domaines skiables" });
 
@@ -6,7 +6,7 @@ test("rien ne part sans un geste ; la recherche dit ce qu'elle envoie et ce que 
   const asked: string[] = [];
   page.on("request", (request) => { if (request.url().includes("winter_sports") || decodeURIComponent(request.url()).includes("winter_sports")) asked.push(request.url()); });
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Domaines skiables");
   const ski = section(page);
   await expect(ski).toContainText("OpenStreetMap");
   expect(asked).toEqual([]);
@@ -25,7 +25,7 @@ test("rien ne part sans un geste ; la recherche dit ce qu'elle envoie et ce que 
 
 test("un domaine se montre sur la carte ; Overpass occupé se dit sans vider la carte", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Domaines skiables");
   const ski = section(page);
   await ski.getByRole("button", { name: "Chercher autour du centre de la carte" }).click();
   await ski.getByRole("button", { name: /Montrer Domaine fictif du Col/ }).click();
