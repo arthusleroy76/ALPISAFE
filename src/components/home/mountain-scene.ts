@@ -83,10 +83,32 @@ const TERRAIN_VERTEX = /* glsl */ `
   }
 `;
 
+// Couleur du ciel dans une direction : la voûte la dessine, et le relief s'y fond à son bord au lieu de virer au noir.
+const SKY_COLOR = /* glsl */ `
+  uniform vec3 uHorizon, uHigh, uDay, uDisc, uNoon;
+  vec3 skyColor(vec3 d, vec3 sunDir, float sun, float warm, float showDisc) {
+    float away = distance(d, sunDir);
+    float rise = max(d.y + 0.12, 0.0);
+    float band = exp(-pow(rise / 0.2, 2.0)) * exp(-pow(away / 0.6, 2.0));
+    float veil = exp(-pow(away / 0.42, 1.5));
+    float halo = exp(-pow(away / 0.085, 1.3));
+    // Bas sur l'horizon (warm élevé), le disque paraît un peu plus gros, comme à l'œil nu.
+    float discSize = mix(0.012, 0.02, warm);
+    float disc = 1.0 - smoothstep(discSize, discSize * 2.0, away);
+    vec3 light = mix(uNoon, uHorizon, warm);
+    vec3 color = uHorizon * band * 0.2 * warm + uHigh * veil * 0.1 * warm + light * halo * 0.42 + mix(uNoon, uDisc, warm) * disc * 1.25 * showDisc;
+    color += uDay * (1.0 - warm) * 0.18 * smoothstep(-0.45, 0.15, d.y);
+    return color * sun;
+  }
+`;
+
 // Nuit : la neige accroche la lune, les arêtes se détachent, les vallées se fondent dans le noir.
 // Le point rouge éclaire les pentes qu'il frôle ; la souris révèle les courbes de niveau.
 const TERRAIN_FRAGMENT = /* glsl */ `
   uniform vec3 uRock, uMoon, uSnow, uRim, uContour, uRed, uHead, uCursor;
+  uniform vec3 uSkyDir;
+  uniform float uSkySun, uSkyWarm;
+  ${SKY_COLOR}
   uniform vec2 uHalf, uFog;
   uniform float uCursorPower, uScan, uScanPower, uDim, uFlash;
   uniform vec3 uFlashColor, uFlashAt;
@@ -173,10 +195,12 @@ const TERRAIN_FRAGMENT = /* glsl */ `
     color *= 1.0 - uDim * 0.45;
     float strikeNear = exp(-pow(distance(vWorld.xz, uFlashAt.xz) / 7.0, 2.0));
     color += uFlashColor * uFlash * (0.07 + 0.3 * strikeNear) * (0.25 + 0.75 * max(n.y, 0.0)) * (0.35 + 0.65 * height);
-    color *= 1.0 - smoothstep(uFog.x, uFog.y, distance(vWorld, cameraPosition));
+    // Loin et sur les bords, le relief se fond dans le ciel derrière lui (noir la nuit, orangé à l'aube) : pas de coupure visible. Sans le disque : le soleil reste derrière les crêtes.
     vec2 edge = abs(vWorld.xz) / uHalf;
-    color *= 1.0 - smoothstep(0.72, 0.99, pow(pow(edge.x, 4.0) + pow(edge.y, 4.0), 0.25));
-    gl_FragColor = vec4(color, 1.0);
+    float keep = (1.0 - smoothstep(uFog.x, uFog.y, distance(vWorld, cameraPosition)))
+      * (1.0 - smoothstep(0.72, 0.99, pow(pow(edge.x, 4.0) + pow(edge.y, 4.0), 0.25)));
+    vec3 behind = skyColor(normalize(vWorld - cameraPosition), uSkyDir, uSkySun, uSkyWarm, 0.0);
+    gl_FragColor = vec4(mix(behind, color, keep), 1.0);
   }
 `;
 
@@ -307,20 +331,11 @@ const CLOUD_FRAGMENT = /* glsl */ `
 // (les textes blancs restent lisibles). Pas de bruit : peu coûteux.
 const SUN_FRAGMENT = /* glsl */ `
   uniform float uSun, uWarm;
-  uniform vec3 uHorizon, uHigh, uDay, uDisc, uNoon, uSunDir;
+  uniform vec3 uSunDir;
   varying vec3 vDir;
+  ${SKY_COLOR}
   void main() {
-    vec3 d = normalize(vDir);
-    float away = distance(d, uSunDir);
-    float rise = max(d.y + 0.12, 0.0);
-    float band = exp(-pow(rise / 0.2, 2.0)) * exp(-pow(away / 0.6, 2.0));
-    float veil = exp(-pow(away / 0.42, 1.5));
-    float halo = exp(-pow(away / 0.085, 1.3));
-    float disc = 1.0 - smoothstep(0.012, 0.024, away);
-    vec3 light = mix(uNoon, uHorizon, uWarm);
-    vec3 color = uHorizon * band * 0.2 * uWarm + uHigh * veil * 0.1 * uWarm + light * halo * 0.42 + mix(uNoon, uDisc, uWarm) * disc * 1.25;
-    color += uDay * (1.0 - uWarm) * 0.18 * smoothstep(-0.45, 0.15, d.y);
-    gl_FragColor = vec4(color * uSun, 1.0);
+    gl_FragColor = vec4(skyColor(normalize(vDir), uSunDir, uSun, uWarm, 1.0), 1.0);
   }
 `;
 
@@ -556,6 +571,12 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       uSunDir: { value: new Vector3(0, 0.1, -1).normalize() },
     },
   });
+  // Le relief lit le même ciel que la voûte pour s'y fondre.
+  Object.assign(terrain.uniforms, {
+    uHorizon: sunMaterial.uniforms.uHorizon, uHigh: sunMaterial.uniforms.uHigh, uDay: sunMaterial.uniforms.uDay,
+    uDisc: sunMaterial.uniforms.uDisc, uNoon: sunMaterial.uniforms.uNoon,
+    uSkySun: sunMaterial.uniforms.uSun, uSkyWarm: sunMaterial.uniforms.uWarm, uSkyDir: sunMaterial.uniforms.uSunDir,
+  });
   const sunSky = new Mesh(new SphereGeometry(105, 48, 24), sunMaterial);
   sunSky.frustumCulled = false;
   const seaGeometry = new PlaneGeometry(relief.width, relief.depth).rotateX(-Math.PI / 2);
@@ -729,12 +750,15 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       // Le soleil suit un arc : il sort de derrière les crêtes, culmine, puis redescend, sans passer sur les textes.
       // Grand écran : à gauche du texte. Écran étroit : le texte prend la largeur, l'arc se serre dans la marge de droite.
       const [east, west, base, rise] = aspect > 1.1 ? [-0.95, 0.12, 0.3, 0.52] : [0.76, 0.98, 0.22, 0.46];
-      sunDir.set(east + (west - east) * weather.sunAlong, base + rise * weather.sunHeight, 0.5).unproject(camera).sub(camera.position).normalize();
-      const warm = 1 - clamp01((weather.sunHeight - 0.2) / 0.65);
+      // Au défilement, la caméra descend dans le massif : le soleil s'enfonce derrière les crêtes (la voûte est cachée par le relief).
+      const dip = clamp01((along - 0.03) / 0.27);
+      const sunHeight = weather.sunHeight - 1.15 * dip * dip * (3 - 2 * dip);
+      sunDir.set(east + (west - east) * weather.sunAlong, base + rise * sunHeight, 0.5).unproject(camera).sub(camera.position).normalize();
+      const warm = 1 - clamp01((sunHeight - 0.2) / 0.65);
       // Sa lumière tourne avec lui : d'abord les versants de gauche, enfin ceux de droite.
       right.setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize();
       forward.copy(look).sub(camera.position).setY(0).normalize();
-      u.uSunDir.value.copy(right).multiplyScalar((weather.sunAlong - 0.5) * 2.4).addScaledVector(forward, 0.45).setY(0.16 + 0.42 * Math.max(0, weather.sunHeight)).normalize();
+      u.uSunDir.value.copy(right).multiplyScalar((weather.sunAlong - 0.5) * 2.4).addScaledVector(forward, 0.45).setY(0.16 + 0.42 * Math.max(0, sunHeight)).normalize();
       u.uSun.value = weather.sun * (0.55 + 0.45 * warm);
       u.uSunColor.value.set(colors.noon).lerp(dawnLight, warm);
       sunSky.visible = weather.sun > 0.005;
