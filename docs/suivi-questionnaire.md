@@ -9,7 +9,7 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | # | Fonctionnalité | Besoin (demande) | Prio | Agent | Branche | État | Dépend de / bloqué par |
 |---|---|---|---|---|---|---|---|
 | 1 | Synthèse de la sortie : météo, BERA rapporté au tracé, neige, refuges, webcams, liens vers les récits, « à vérifier par toi », chaque ligne sourcée et datée | Météo et conditions centralisées (84 %) | P0 | `sortie` | `sortie/synthese-de-la-sortie` | En cours | — |
-| 2 | Météo par étages d'altitude (vallée, mi-parcours, point haut), isotherme, écarts entre modèles | Météo et conditions centralisées (84 %), fiabilité de la météo en altitude (43 %) | P0 | `meteo` | `meteo/etages-d-altitude` | Prêt | Commit 32ee392 ; 980 tests unitaires et 39 parcours e2e verts ; pas de limite pluie-neige (le modèle n'en donne pas) |
+| 2 | Météo par étages d'altitude (vallée, mi-parcours, point haut), isotherme, écarts entre modèles | Météo et conditions centralisées (84 %), fiabilité de la météo en altitude (43 %) | P0 | `meteo` | `meteo/etages-d-altitude` | Prêt | PR #7 (aperçu Vercel prêt, CI non lancée : facturation GitHub) ; commit 32ee392 ; 980 tests unitaires et 39 parcours e2e verts ; pas de limite pluie-neige (le modèle n'en donne pas) |
 | 3 | Neige : hauteurs mesurées (stations SLF) et neige modélisée, jamais mélangées | Conditions de neige (75 %) | P0 | `meteo` | `meteo/hauteur-de-neige` | En cours | Empilé sur le lot 2 |
 | 4 | Alertes sur une sortie enregistrée (nouveau bulletin, forte variation de prévision) | Alertes avalanche et météo (71 %) | P1 | `partage-comptes` + `meteo` | — | À faire | Comptes ouverts en ligne (Supabase Pro, e-mails, CAPTCHA) ; envoi des notifications à choisir |
 | 5 | Application installable et hors ligne : sortie, fiche, synthèse et trace sans réseau, avec la date des données | Mode hors ligne (55 %) | P0 | `implementer` | `sortie/hors-ligne` | En cours | Cartes hors ligne : licences des tuiles à vérifier (plus tard) |
@@ -51,7 +51,8 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 
 | Action | Débloque | État |
 |---|---|---|
-| Donner ton accord pour pousser chaque branche (GitHub Desktop) et fusionner chaque PR | Mise en ligne de chaque lot | À chaque lot |
+| Donner ton accord pour pousser chaque branche et fusionner chaque PR | Mise en ligne de chaque lot | À chaque lot ; PR #6 (analyse) et #7 (lot 2) ouvertes le 21/12 |
+| Régler la facturation GitHub (« Billing & plans » : paiement échoué ou plafond de dépenses) | La CI ne démarre plus depuis le 21/12 : aucun job lancé | En attente |
 | Créer la clé Météo-France et la saisir dans `.env.local` et Vercel | Bulletin d'avalanche France | En attente |
 | Envoyer la lettre à camptocamp (`demandes-autorisation.md`, section 3) | Dates des retours (lot 6) | En attente |
 | Recontacter les 25 volontaires de la bêta | Tests utilisateurs | En attente |
