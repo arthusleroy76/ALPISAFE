@@ -600,6 +600,11 @@
   .explorer[data-sheet="full"] .overlay-top, .explorer[data-sheet="full"] .overlay-camera, .explorer[data-sheet="full"] .overlay-status, .explorer[data-sheet="full"] .overlay-center, .explorer[data-sheet="full"] .weather-time-bar { display: none; }
   .explorer:not([data-sheet="peek"]) .overlay-status .banner { font-size: .76rem; }
   /* Sous l'en-tête à deux lignes, la clé des pentes prend la place du rappel du fond (le choix reste visible au-dessus). */
+  /* Clé des pentes compacte : sur un écran bas, la phrase des pentes calculées ne doit pas descendre sur l'échelle et le repère de centre. */
+  .slopes-key { padding: .25rem .45rem; font-size: .68rem; line-height: 1.2; }
+  .slopes-key p { margin: 0; }
+  .slopes-key ul { gap: .05rem .6rem; margin-block: .1rem; }
+  .slopes-key .swatch-area { width: .65rem; height: .65rem; }
   .overlay-status:has(.slopes-key) > .chip { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .site-header { flex-wrap: wrap; align-content: center; gap: 0 .25rem; }
   .site-header { padding: 0 .5rem; }
