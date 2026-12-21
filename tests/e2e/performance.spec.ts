@@ -11,8 +11,8 @@ import { expect, test } from "./support";
 const BUDGET_KO: Record<string, { js: number; css: number; font: number }> = {
   "/fr": { js: 540, css: 24, font: 64 },
   "/fr/carte": { js: 640, css: 36, font: 64 },
-  "/fr/sources": { js: 305, css: 24, font: 64 },
-  "/fr/securite": { js: 305, css: 24, font: 64 },
+  "/fr/sources": { js: 300, css: 24, font: 64 },
+  "/fr/securite": { js: 300, css: 24, font: 64 },
 };
 /** Seuil « bon » des Core Web Vitals. */
 const CLS_MAX = 0.1;
