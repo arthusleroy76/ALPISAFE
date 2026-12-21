@@ -20,7 +20,7 @@ const errorText = (result: Extract<ShareFormResult, { ok: false }>): string => {
 const when = (time: number) => new Date(time).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 /** Partage de la trace en direct : visible seulement avec un compte connecté, jamais un bouton factice sans compte. */
-export function SharePanel({ live, sharing }: { live: LiveTrack; sharing: LiveShare }) {
+export function SharePanel({ live, sharing, hidden }: { live: LiveTrack; sharing: LiveShare; hidden?: boolean }) {
   const [open, setOpen] = useState(false);
   const [durationId, setDurationId] = useState("12h");
   const [livetrack, setLivetrack] = useState("");
@@ -56,7 +56,7 @@ export function SharePanel({ live, sharing }: { live: LiveTrack; sharing: LiveSh
   const failure = error && !error.ok ? error : null;
 
   return (
-    <section aria-labelledby="share-title" className="stack">
+    <section aria-labelledby="share-title" className="stack" hidden={hidden}>
       <h2 id="share-title">{t.title}</h2>
 
       {!share && !open && (
@@ -141,9 +141,9 @@ export function SharePanel({ live, sharing }: { live: LiveTrack; sharing: LiveSh
 
 /**
  * Toujours monté (quand les comptes sont allumés) : l'envoi des points continue même si l'onglet Trace est fermé.
- * Le panneau ne s'affiche que sur l'onglet Trace.
+ * Le panneau ne s'affiche que sur l'onglet Trace, avec le suivi GPS déplié ; un lien ouvert ne se replie jamais.
  */
-export function ShareSection({ live, visible }: { live: LiveTrack; visible: boolean }) {
+export function ShareSection({ live, visible, unfolded }: { live: LiveTrack; visible: boolean; unfolded: boolean }) {
   const sharing = useLiveShare(live);
-  return visible ? <SharePanel live={live} sharing={sharing} /> : null;
+  return visible ? <SharePanel live={live} sharing={sharing} hidden={!unfolded && !sharing.share} /> : null;
 }

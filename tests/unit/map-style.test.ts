@@ -359,3 +359,40 @@ describe("pistes de ski trouvées à la demande", () => {
     expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
   });
 });
+
+describe("couche météo : place dans la pile", () => {
+  const weatherLayer = { id: "clouds", tiles: "https://exemple.test/{bbox-epsg-3857}", tileSize: 512, opacity: 0.6, attribution: "x" };
+  const outlines = { ...DEFAULT_LAYERS, glacierOutlines1973: true, glacierOutlines2023: true };
+  const order = (style: ReturnType<typeof buildStyle>) => style.layers.map((l) => l.id);
+
+  it.each([
+    ["2D", input({ weatherLayer, layers: outlines })],
+    ["3D", input({ weatherLayer, layers: outlines, terrain: true, segments })],
+  ])("en %s : au-dessus de l'eau, sous le trait de rive, les cours d'eau, les routes, les noms et les traces", (_name, styleInput) => {
+    const ids = order(buildStyle(styleInput));
+    const at = (id: string) => ids.indexOf(id);
+    expect(at("weather")).toBeGreaterThan(at("water"));
+    expect(at("water")).toBeGreaterThan(at("landcover-glacier"));
+    for (const above of ["water-line", "waterway", "building", "road", "path", "boundary", "water-name", "peak", "place-city"]) {
+      expect(at(above), above).toBeGreaterThan(at("weather"));
+    }
+    expect(at("route-preview-casing")).toBeGreaterThan(at("weather"));
+  });
+
+  it("garde les contours de glaciers et les pistes au-dessus de la météo", () => {
+    const ids = order(buildStyle(input({ weatherLayer, layers: outlines })));
+    for (const above of ["glacier-outlines-1973-fill", "glacier-outlines-2023-line", "ski-pistes"]) {
+      expect(ids.indexOf(above), above).toBeGreaterThan(ids.indexOf("weather"));
+    }
+  });
+
+  it("applique l'opacité demandée à la couche, et aucune opacité si elle n'en demande pas", () => {
+    expect(layer(buildStyle(input({ weatherLayer })), "weather").paint).toMatchObject({ "raster-opacity": 0.6, "raster-fade-duration": 0 });
+    const plain = layer(buildStyle(input({ weatherLayer: { ...weatherLayer, opacity: undefined } })), "weather");
+    expect(plain.paint).not.toHaveProperty("raster-opacity");
+  });
+
+  it("ne met aucune couche météo sans demande", () => {
+    expect(order(buildStyle(input()))).not.toContain("weather");
+  });
+});

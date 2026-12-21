@@ -1,6 +1,6 @@
 "use client";
 
-import { DAYS_MAX, describeDate, parseDays, type Details } from "@/domain/outing/details";
+import { AREA_MAX, DAYS_MAX, describeDate, parseDays, type Details } from "@/domain/outing/details";
 import { ACTIVITIES, type ActivityId } from "@/domain/outing/rating";
 import { fr } from "@/i18n/fr";
 
@@ -29,6 +29,13 @@ export function DetailsSection({ details, activity, onChange, onActivity }: {
             {ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
+      </div>
+      <div className="field">
+        <label>
+          <span>{fr.details.area}</span>
+          <input type="text" autoComplete="off" maxLength={AREA_MAX} value={details.area} aria-describedby="area-help" onChange={(event) => onChange({ ...details, area: event.target.value })} />
+        </label>
+        <p id="area-help" className="hint">{fr.details.areaHelp}</p>
       </div>
       <div className="fields">
         <div className="field">

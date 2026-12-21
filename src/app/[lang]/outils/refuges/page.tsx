@@ -38,7 +38,7 @@ export default function OutilRefugesPage() {
         ]}
       >
         <p>
-          <Link href={panelHref("explorer")} className="button button-primary">{t.cta}</Link>
+          <Link href={`${panelHref("explorer")}&section=refuges`} className="button button-primary">{t.cta}</Link>
         </p>
         <section aria-labelledby="fait">
           <h2 id="fait">{t.faitTitle}</h2>
@@ -73,7 +73,7 @@ export default function OutilRefugesPage() {
             </li>
           </ul>
           <p>
-            <Link href={panelHref("explorer")}>{t.carteLink}</Link>
+            <Link href={`${panelHref("explorer")}&section=refuges`}>{t.carteLink}</Link>
             {" · "}
             <Link href="/fr/sources">{t.sourcesLink}</Link>
             {" · "}

@@ -94,7 +94,7 @@ const input: SheetInput = {
   timing: { ...DEFAULT_TIMING, start: "07:00" },
   planB: { checkpoint: fromFile[0].id, limit: "08:00", note: "Retour <b>par</b> le même chemin" },
   rating: EMPTY_RATING,
-  details: { date: "2026-12-05", days: "", participants: ["Sam Fictif", "Alix Fictif"], checks: { "Sam Fictif": { dva: "declare", sonde: "non-fait" } } },
+  details: { area: "", date: "2026-12-05", days: "", participants: ["Sam Fictif", "Alix Fictif"], checks: { "Sam Fictif": { dva: "declare", sonde: "non-fait" } } },
   variant: null,
   includeNames: false,
   checklist: [],
@@ -362,5 +362,19 @@ describe("« À vérifier »", () => {
     const section = html.match(/<section><h2>À vérifier<\/h2>([\s\S]*?)<\/section>/)?.[1] ?? "";
     expect(section).not.toContain("<li>");
     expect(read(html)).toContain("Cette fiche ne remplace ni un bulletin, ni une observation récente.");
+  });
+});
+
+describe("fiche : secteur et état", () => {
+  const read = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  it("ajoute le secteur écrit par la personne, échappé, et l'état seulement s'il est reporté ou annulé", () => {
+    const plain = read(buildSheet(input));
+    expect(plain).not.toContain("Secteur");
+    expect(plain).not.toContain("Reportée");
+    const html = buildSheet({ ...input, details: { ...input.details, area: "Beaufortain <b>" }, status: "reportee" });
+    expect(html).toContain("Beaufortain &lt;b&gt;");
+    expect(read(html)).toContain("État Reportée");
+    expect(read(buildSheet({ ...input, status: "annulee" }))).toContain("État Annulée");
+    expect(read(buildSheet({ ...input, status: "preparation" }))).not.toContain("État");
   });
 });

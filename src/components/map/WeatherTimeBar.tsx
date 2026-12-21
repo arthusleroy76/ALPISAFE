@@ -1,19 +1,27 @@
 "use client";
 
-import { useEffect } from "react";
-import { WEATHER_LIMITS, type WeatherLayerDef } from "@/domain/weather/layers";
+import { useEffect, useId, useState } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { eumetviewAttributionText, WEATHER_LIMITS, type WeatherLayerDef } from "@/domain/weather/layers";
 import { fr } from "@/i18n/fr";
 
-const when = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
+const hour = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+
+/** « 18 décembre à 11:00 », ou « 18 décembre, vers 11:00 » quand le service sert l'image la plus proche sans le dire. */
+export function timeLabel(time: number, approximate: boolean): string {
+  return approximate ? `${day.format(time)}, ${fr.weatherLayers.approx} ${hour.format(time)}` : `${day.format(time)} à ${hour.format(time)}`;
+}
 
 /** Entre deux images : un rythme qu'on peut suivre, pas une animation continue. */
 const PLAY_INTERVAL_MS = 1200;
 
 /**
  * Barre de temps posée sur la carte, au choix d'une couche météo animée. Jamais de lecture automatique :
- * la personne doit toucher « Lecture ». `legend` : image de légende (DWD) ; sans elle, un texte (RainViewer).
+ * la personne doit toucher « Lecture ». Compacte : commandes, heure et nature, crédit ; le reste est dans « Légende ».
+ * `legend` : image de légende (DWD) ; sans elle, un texte (RainViewer, EUMETSAT).
  */
-export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serviceFailed, legend, onIndex, onTogglePlay }: {
+export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serviceFailed, legend, onIndex, onTogglePlay, onChangeLayer }: {
   layer: WeatherLayerDef;
   /** Heure de validité de chaque image, triées, en millisecondes. */
   times: number[];
@@ -26,9 +34,14 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
   legend: string | null;
   onIndex: (index: number) => void;
   onTogglePlay: () => void;
+  /** Sur téléphone, le choix des couches est dans le panneau replié : ce bouton le rouvre. */
+  onChangeLayer: () => void;
 }) {
   const last = Math.max(0, times.length - 1);
   const current = times[index];
+  const [open, setOpen] = useState(false);
+  const moreId = useId();
+  const label = current !== undefined ? timeLabel(current, layer.source === "eumetsat") : "heure inconnue";
 
   // Avance d'une image à la fois, à un rythme fixe ; se met en pause à la dernière image.
   useEffect(() => {
@@ -47,30 +60,38 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
         <button type="button" onClick={() => onIndex(Math.max(0, index - 1))} disabled={index === 0} aria-label={fr.weatherLayers.previous}>«</button>
         <button type="button" onClick={onTogglePlay} aria-pressed={playing}>{playing ? fr.weatherLayers.pause : fr.weatherLayers.play}</button>
         <button type="button" onClick={() => onIndex(Math.min(last, index + 1))} disabled={index === last} aria-label={fr.weatherLayers.next}>»</button>
+        {/* Dans la rangée des commandes : une rangée de plus couperait le crédit sur un petit écran. */}
+        <button type="button" className="weather-time-bar-change" onClick={onChangeLayer} aria-label={fr.explore.changeLayer} title={fr.explore.changeLayer}><Icon name="layers" /></button>
         <input
-          type="range" min={0} max={last} step={1} value={index} aria-label={fr.weatherLayers.cursor}
+          type="range" min={0} max={last} step={1} value={index} aria-label={fr.weatherLayers.cursor} aria-valuetext={label}
           onChange={(event) => onIndex(Number(event.target.value))}
         />
       </div>
       <p data-testid="weather-time-validity">
-        {current !== undefined ? when.format(current) : "heure inconnue"} (heure de ton appareil) · {fr.weatherLayers.nature[layer.nature]}
+        {label} (heure de ton appareil) · {fr.weatherLayers.nature[layer.nature]}
       </p>
       {serviceFailed && <p className="banner" data-testid="weather-service-error">{fr.weatherLayers.radarFailed}</p>}
       {!serviceFailed && imageFailed && <p className="banner" data-testid="weather-image-error">{fr.weatherLayers.noImage}</p>}
-      <p className="hint">{layer.mesh} · {WEATHER_LIMITS[layer.nature]}</p>
-      <details className="weather-time-bar-more">
-        <summary>Légende</summary>
-      {layer.source === "dwd"
-        ? legend && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={legend} alt={fr.weatherLayers.legendAlt(layer.label)} className="weather-legend-image" />
-          )
-        : <p className="hint">{fr.weatherLayers.rainviewerLegend}</p>}
-      </details>
-      <p className="hint">
-        <a href={layer.attributionUrl} target="_blank" rel="noopener">{layer.attributionText}</a>
-      </p>
-      <p className="hint">{fr.weatherLayers.caution}</p>
+      <div className="weather-time-bar-foot">
+        <p className="hint">
+          <a href={layer.attributionUrl} target="_blank" rel="noopener">
+            {layer.source === "eumetsat" ? eumetviewAttributionText(current === undefined ? undefined : new Date(current).toISOString()) : layer.attributionText}
+          </a>
+        </p>
+        <button type="button" className="weather-time-bar-toggle" aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((now) => !now)}>Légende</button>
+      </div>
+      <div id={moreId} className="weather-time-bar-more" hidden={!open}>
+        {layer.source === "eumetsat"
+          ? <p className="hint">{layer.mesh} · {WEATHER_LIMITS.satellite}</p>
+          : <p className="hint">{layer.mesh} · {WEATHER_LIMITS[layer.nature]}</p>}
+        {layer.source === "dwd"
+          ? legend && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={legend} alt={fr.weatherLayers.legendAlt(layer.label)} className="weather-legend-image" />
+            )
+          : <p className="hint">{layer.source === "eumetsat" ? fr.weatherLayers.cloudsLegend : fr.weatherLayers.rainviewerLegend}</p>}
+        <p className="hint">{fr.weatherLayers.caution}</p>
+      </div>
     </div>
   );
 }

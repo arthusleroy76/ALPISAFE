@@ -1,4 +1,4 @@
-import { expect, openMap, test } from "./support";
+import { expect, openFold, openMap, test } from "./support";
 
 /**
  * Serveur de parcours par défaut : les comptes sont éteints, comme en ligne aujourd'hui. Les parcours avec les
@@ -6,7 +6,8 @@ import { expect, openMap, test } from "./support";
  */
 test("comptes éteints : aucun bouton de partage, aucune requête vers Supabase", async ({ page, network }) => {
   await openMap(page);
-  await expect(page.getByRole("heading", { name: "Suivi GPS" })).toBeVisible();
+  await openFold(page, "Enregistrer avec le GPS");
+  await expect(page.getByRole("button", { name: "Enregistrer ma trace" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Partager ma trace en direct" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Partage en direct" })).toHaveCount(0);
   expect(network.requests.some((r) => r.url.includes("rest/v1") || r.url.includes("supabase") || r.url.includes("54321"))).toBe(false);

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, goToStep, importTrack, openMap, readCenter, test, type Network } from "./support";
+import { expect, goToStep, importTrack, openMap, openSearch, readCenter, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.startsWith("https://www.refuges.info")).map((r) => new URL(r.url));
 const section = (page: Page) => page.getByRole("region", { name: "Refuges et cabanes" });
@@ -8,7 +8,7 @@ const results = (page: Page) => section(page).getByRole("list", { name: "Héberg
 
 async function openPlaces(page: Page) {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Refuges et cabanes");
 }
 
 test("autour du centre : rien ne part avant le bouton, et l'inconnu reste inconnu", async ({ page, network }) => {
@@ -89,7 +89,7 @@ test("les commentaires en panne ne cachent pas la fiche", async ({ page, network
 test("le long de la trace : un rectangle part, jamais ses points", async ({ page, network }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Refuges et cabanes");
   expect(asked(network)).toEqual([]);
   await section(page).getByRole("button", { name: "Le long de ma trace" }).click();
   await expect(results(page)).toHaveCount(2);
@@ -124,7 +124,7 @@ test("noter un refuge dans la sortie : sans trace rien à noter, avec une trace 
 
   await page.getByRole("tab", { name: "Trace" }).click();
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Refuges et cabanes");
   await around(page).click();
   await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
   await sheet.getByRole("button", { name: "Noter dans ma sortie" }).click();

@@ -1,21 +1,25 @@
 import { useRef, useState } from "react";
-import { roundPoint, type Point } from "@/domain/weather/forecast";
+import { samePoint, type PickedDay, type RequestStep } from "@/domain/weather/briefing";
+import type { Point } from "@/domain/weather/forecast";
 import { fetchForecast, type ForecastAnswer } from "@/lib/weather";
 
+export { samePoint };
 export type ShownForecast = Extract<ForecastAnswer, { status: "ok" }> & { point: Point };
-export type WeatherStep = "idle" | "asking" | "busy" | "failed";
+export type WeatherStep = RequestStep;
+/** L'heure choisie dans la frise et celle qui l'a précédée, pour écrire l'écart. */
+export type PickedHour = { time: number; before: number | null } | null;
 
-/** Le même point au sens de la demande envoyée : mêmes coordonnées arrondies. */
-export const samePoint = (a: Point, b: Point) => {
-  const [x, y] = [roundPoint(a), roundPoint(b)];
-  return x.lat === y.lat && x.lng === y.lng;
-};
-
-/** Rien ne part tant que la prévision n'est pas demandée, et rien n'est gardé après la page. */
+/**
+ * Rien ne part tant que la prévision n'est pas demandée, et rien n'est gardé après la page.
+ * Le jour et l'heure choisis vivent ici : ils survivent à un changement d'onglet et valent pour l'onglet Météo
+ * comme pour l'étape Conditions.
+ */
 export function useWeather() {
   const [point, setPoint] = useState<Point | null>(null);
   const [step, setStep] = useState<WeatherStep>("idle");
   const [shown, setShown] = useState<ShownForecast | null>(null);
+  const [dayPick, setDayPick] = useState<PickedDay>(null);
+  const [hourPick, setHourPick] = useState<PickedHour>(null);
   /** Seule la dernière demande a le droit de s'afficher. */
   const latest = useRef(0);
 
@@ -31,11 +35,20 @@ export function useWeather() {
     setStep("asking");
     const answer = await fetchForecast(at);
     if (request !== latest.current) return;
-    if (answer.status === "ok") setShown({ ...answer, point: at });
+    if (answer.status === "ok") {
+      setShown({ ...answer, point: at });
+      setHourPick(null);
+    }
     setStep(answer.status === "ok" ? "idle" : answer.status);
   };
+  /** `date` : la date de sortie avec laquelle le jour est choisi, vide sans date. */
+  const pickDay = (key: string, date: string) => {
+    setDayPick({ key, date });
+    setHourPick(null);
+  };
+  const pickHour = (time: number) => setHourPick((previous) => (previous?.time === time ? previous : { time, before: previous?.time ?? null }));
 
-  return { point, choose, step, shown, ask };
+  return { point, choose, step, shown, ask, dayPick, pickDay, hourPick, pickHour };
 }
 
 export type Weather = ReturnType<typeof useWeather>;
