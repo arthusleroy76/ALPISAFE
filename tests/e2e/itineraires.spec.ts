@@ -351,7 +351,7 @@ test("un GPX ordinaire n'affiche aucun avertissement d'itinéraire", async ({ pa
 test("la page Sources nomme les deux sources, leurs licences et ce qui part", async ({ page }) => {
   await page.goto("/fr/sources");
   const article = page.getByRole("article");
-  const c2c = page.getByRole("row", { name: /camptocamp/ });
+  const c2c = page.getByRole("row", { name: /^camptocamp/ });
   await expect(c2c.getByRole("link", { name: "camptocamp", exact: true })).toHaveAttribute("href", /camptocamp\.org/);
   for (const words of ["CC BY-SA", "CC BY-NC-ND", "liens seulement"]) await expect(c2c).toContainText(words);
   const osm = page.getByRole("row", { name: /Overpass/ });
