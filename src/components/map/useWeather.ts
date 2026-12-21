@@ -24,13 +24,14 @@ export function useWeather() {
     setPoint(next);
     setStep("idle");
   };
-  const ask = async () => {
-    if (!point) return;
+  /** `at` : un point choisi dans le même geste (l'état n'est pas encore à jour). */
+  const ask = async (at: Point | null = point) => {
+    if (!at) return;
     const request = (latest.current += 1);
     setStep("asking");
-    const answer = await fetchForecast(point);
+    const answer = await fetchForecast(at);
     if (request !== latest.current) return;
-    if (answer.status === "ok") setShown({ ...answer, point });
+    if (answer.status === "ok") setShown({ ...answer, point: at });
     setStep(answer.status === "ok" ? "idle" : answer.status);
   };
 

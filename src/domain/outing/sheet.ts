@@ -6,6 +6,7 @@ import { isOld, sourceDay } from "../routes/routes";
 import { ROUTES_WARNING } from "../routes/warning";
 import { formatDistance, formatElevation } from "../track/format";
 import { computeStats } from "../track/stats";
+import type { Synthesis } from "./synthesis";
 import { buildBriefing } from "./briefing";
 import { scheduleCautions } from "./cautions";
 import { countDone, type Item } from "./checklist";
@@ -43,6 +44,8 @@ export type SheetInput = {
   dayStarts: string[];
   /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors de la zone suisse des glaciers : la fiche le dit, sans en inventer un. */
   glaciers?: GlacierData | null;
+  /** La synthèse telle qu'elle était à l'écran ; absente, la fiche ne change pas d'un octet. */
+  synthesis?: Synthesis | null;
 };
 
 const STYLE = `body{margin:0 auto;max-width:44rem;padding:1.25rem;font:16px/1.5 system-ui,sans-serif;color:#14181a;background:#fff}
@@ -82,6 +85,16 @@ const compareCell = ({ value, status, why, gauges: steps }: Cell) => {
 };
 
 /** D'où vient un tracé d'itinéraire en ligne : l'avertissement, la date, la licence, les adresses en toutes lettres. */
+/** Chaque rubrique avec son état et sa source ; ce qui n'était pas chargé le dit, rien n'est complété. */
+const synthesisHtml = ({ lines, unknown }: Synthesis) =>
+  section(
+    fr.synthesis.title,
+    p(fr.synthesis.sheetNote, "small"),
+    ...lines.map((line) => `<h3>${esc(line.title)} · ${esc(fr.synthesis.state[line.state])}</h3>${list(line.state === "not-loaded" ? [fr.synthesis.sheetNotLoaded] : line.facts)}${p(`${fr.synthesis.sheetSource} : ${line.source}${line.link ? ` · ${line.link.href}` : ""}`, "small")}`),
+    `<h3>${esc(fr.synthesis.unknownTitle)}</h3>`,
+    list(unknown),
+  );
+
 const provenance = (origin: RouteOrigin, thisYear: number) => {
   const t = fr.routes;
   // Comme dans l'application : « 6 novembre 2020 », sans jour de la semaine (ce n'est pas le jour de la sortie).
@@ -161,6 +174,7 @@ export function buildSheet(input: SheetInput): string {
       : p(changes.kind === "outside" ? fr.sheet.glaciers.outside : changes.kind === "unread" ? fr.sheet.glaciers.unread : fr.sheet.glaciers.noneNearby),
   );
 
+  const synthesisSection = input.synthesis ? synthesisHtml(input.synthesis) : "";
   const verify = section(fr.sheet.verify.title, list(toVerify), p(fr.sheet.verify.footer, "small"));
 
   let schedule: string;
@@ -294,6 +308,7 @@ export function buildSheet(input: SheetInput): string {
     p(fr.sheet.unchecked, "warn"),
     outing,
     route,
+    ...(synthesisSection ? [synthesisSection] : []),
     changed,
     verify,
     // Absente sans itinéraire en ligne : la fiche d'un GPX ordinaire ne change pas d'un octet.
