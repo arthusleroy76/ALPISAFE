@@ -7,6 +7,7 @@ import type { MapApi } from "@/components/map/MapCanvas";
 import { useNow } from "@/components/map/useNow";
 import { ALPS_VIEW } from "@/content/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
+import { copyableCoordinates, formatCoordinate } from "@/domain/sharing/coordinates";
 import { latestSharedPoint, sharedAgeMs, sharedSegments, sharedViewNowMs, sharedViewState, shareTokenFromHash, SHARE_LIMITS, type SharedView } from "@/domain/sharing/share";
 import { formatElapsed } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
@@ -34,6 +35,7 @@ export function SuiviClient() {
   const token = shareTokenFromHash(hash);
   const [received, setReceived] = useState<{ token: string; view: SharedView; fetchedAt: number } | null>(null);
   const [failedAt, setFailedAt] = useState<number | null>(null);
+  const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
   const now = useNow(15_000);
   const theme = useEffectiveTheme();
   const api = useRef<MapApi | null>(null);
@@ -87,16 +89,55 @@ export function SuiviClient() {
   };
   useEffect(frame);
 
-  if (!token) return <p className="notice notice-warn">{t.noToken}</p>;
-  if (!view || !state) return <p role="status" className="hint">{failedAt ? fr.partage.failure : t.loading}</p>;
+  const reminder = <p className="notice suivi-reminder">{t.reminder}</p>;
+  if (!token) return <><p className="notice notice-warn">{t.noToken}</p>{reminder}</>;
+  if (!view || !state) return <><p role="status" className="hint">{failedAt ? fr.partage.failure : t.loading}</p>{reminder}</>;
 
+  const lost = failedAt !== null && !!snapshot;
+  const lostClock = snapshot ? clock(new Date(snapshot.fetchedAt).toISOString()) : "";
   const age = last ? sharedAgeMs(last, serverNow) : null;
+  const ageText = age === null ? null : age < 60_000 ? t.ageNow : t.age(formatElapsed(age));
+  const showPoint = !!last && !terminal;
+  const copyPoint = async () => {
+    if (!last) return;
+    try {
+      await navigator.clipboard.writeText(copyableCoordinates({ lat: last.lat, lon: last.lon, accuracyM: last.accuracyM, measuredClock: clock(last.measuredAt) }));
+      setCopy("done");
+    } catch {
+      setCopy("failed");
+    }
+  };
+
   return (
     <div className="stack suivi">
-      <p role="status" className="suivi-state" data-state={state}>
-        <strong>{t.states[state]}</strong> {t.details[state]}
-      </p>
-      {failedAt && snapshot && <p className="notice notice-warn">{t.connectionLost(clock(new Date(snapshot.fetchedAt).toISOString()))}</p>}
+      {/* Un seul message d'état, relu par les lecteurs d'écran seulement quand il change : l'âge qui vieillit est hors de cette zone. */}
+      <div role="status" className="suivi-state" data-state={lost ? "lost" : state}>
+        <p><strong>{lost ? t.lostTitle : t.states[state]}</strong></p>
+        <p>{lost ? t.lostDetail(lostClock, t.states[state]) : t.details[state]}</p>
+      </div>
+
+      {showPoint && last && ageText && (
+        <p className="suivi-age">
+          <strong>{lost ? t.lastAgeKnown(ageText) : t.lastAge(ageText)}</strong>
+          <span>{t.lastTimes(clock(last.measuredAt), clock(last.receivedAt))}</span>
+        </p>
+      )}
+
+      {showPoint && last && (
+        <section aria-labelledby="suivi-last" className="suivi-coords">
+          <h2 id="suivi-last">{t.lastPosition}</h2>
+          <dl>
+            <div><dt>{t.latitude}</dt><dd>{formatCoordinate(last.lat)}</dd></div>
+            <div><dt>{t.longitude}</dt><dd>{formatCoordinate(last.lon)}</dd></div>
+            {last.accuracyM !== null && <div><dt>{t.accuracyLabel}</dt><dd>± {Math.round(last.accuracyM)} m</dd></div>}
+            <div><dt>{t.measuredLabel}</dt><dd>{clock(last.measuredAt)}</dd></div>
+          </dl>
+          <button type="button" className="button" onClick={() => void copyPoint()}>{t.copy}</button>
+          {copy !== "idle" && <p role="status" className="hint">{copy === "done" ? t.copied : t.copyFailed}</p>}
+        </section>
+      )}
+
+      {reminder}
 
       {showMap && (
         <div className="suivi-map" role="region" aria-label={t.mapLabel}>
@@ -106,17 +147,6 @@ export function SuiviClient() {
             onTrackPoint={noop} drawing={false} onPick={noop}
           />
         </div>
-      )}
-
-      {last && state !== "ended" && (
-        <section aria-labelledby="suivi-last">
-          <h2 id="suivi-last">{t.lastPosition}</h2>
-          <p>
-            {t.measuredAt(clock(last.measuredAt))}, {t.receivedAt(clock(last.receivedAt))}
-            {age !== null && ` · ${age < 60_000 ? t.ageNow : t.age(formatElapsed(age))}`}
-            {last.accuracyM !== null && ` · ${t.accuracy(last.accuracyM)}`}
-          </p>
-        </section>
       )}
 
       {(view.livetrack || view.mapshare) && (

@@ -173,8 +173,9 @@ test("proches : partage actif, dernier point avec heures et précision, liens Ga
   await page.goto(`/fr/suivi#${TOKEN}`);
   await expect(page.getByRole("status").filter({ hasText: "Partage actif" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Carte de la trace partagée" })).toBeVisible();
-  await expect(page.getByText("Mesurée à", { exact: false })).toContainText("précision ± 8 m");
-  await expect(page.getByText("Mesurée à", { exact: false })).toContainText("il y a");
+  await expect(page.getByText("Dernière position il y a", { exact: false })).toBeVisible();
+  await expect(page.getByText("Mesurée à", { exact: false })).toContainText("reçue à");
+  await expect(page.getByText("± 8 m").first()).toBeVisible();
   const garmin = page.getByRole("link", { name: "Ouvrir LiveTrack (Garmin)" });
   await expect(garmin).toHaveAttribute("href", "https://livetrack.garmin.com/session/exemple-fictif");
   await expect(garmin).toHaveAttribute("rel", "noopener noreferrer");
@@ -205,3 +206,117 @@ test("proches : lien sans jeton, aucun appel", async ({ page, network }) => {
   await expect(page.getByText("Ce lien est incomplet.", { exact: false })).toBeVisible();
   expect(network.requests.some((r) => r.url.includes("rpc/voir_partage"))).toBe(false);
 });
+
+/** Réponse simulée qui tombe en panne après la première : le relais de lecture échoue. */
+async function mockViewThenFail(page: Page, points: Array<{ ageMin: number; lat: number; lon: number }>) {
+  let calls = 0;
+  await page.route(`${SUPABASE}/rest/v1/rpc/voir_partage`, async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    calls += 1;
+    if (calls > 1) return json(route, 500, { message: "panne simulée" });
+    const now = Date.now();
+    const iso = (ms: number) => new Date(ms).toISOString();
+    const rows = points.map((p) => [p.lat, p.lon, 8, iso(now - p.ageMin * 60_000), iso(now - p.ageMin * 60_000 + 4_000)]);
+    await json(route, 200, { etat: "actif", maintenant: iso(now), expire_le: iso(now + 3_600_000), livetrack: null, mapshare: null, points: rows });
+  });
+}
+
+for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+  test(`proches : état, âge, coordonnées, bouton et rappel dans le premier écran à ${size.width}×${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await mockView(page, { etat: "actif", points: RECENT });
+    await page.goto(`/fr/suivi#${TOKEN}`);
+    const parts = [
+      page.getByRole("status").filter({ hasText: "Partage actif" }),
+      page.getByText("Dernière position il y a", { exact: false }),
+      page.getByText("45.00200"),
+      page.getByRole("button", { name: "Copier les coordonnées" }),
+      page.getByText("appelle les secours (112)", { exact: false }),
+    ];
+    for (const part of parts) {
+      await expect(part).toBeVisible();
+      await expect(part).toBeInViewport({ ratio: 1 });
+    }
+    const tops = await Promise.all(parts.map(async (part) => (await part.boundingBox())!.y));
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+    const map = page.getByRole("region", { name: "Carte de la trace partagée" });
+    expect((await map.boundingBox())!.y).toBeGreaterThan(tops[4]);
+    await page.screenshot({ path: `test-results/suivi-actif-${size.width}.png` });
+  });
+}
+
+test("proches : coordonnées détaillées et copie, avec message de réussite", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await mockView(page, { etat: "actif", points: RECENT });
+  await page.goto(`/fr/suivi#${TOKEN}`);
+  await expect(page.getByText("Latitude")).toBeVisible();
+  await expect(page.getByText("45.00200")).toBeVisible();
+  await expect(page.getByText("6.00000")).toBeVisible();
+  await expect(page.getByText("± 8 m").first()).toBeVisible();
+  await page.getByRole("button", { name: "Copier les coordonnées" }).click();
+  await expect(page.getByText("Coordonnées copiées.")).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^45\.00200, 6\.00000 \(mesurée à \d\d:\d\d, précision ± 8 m\)$/);
+});
+
+test("proches : copie refusée, message d'échec avec les coordonnées toujours lisibles", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("refusé")) }, configurable: true });
+  });
+  await mockView(page, { etat: "actif", points: RECENT });
+  await page.goto(`/fr/suivi#${TOKEN}`);
+  await page.getByRole("button", { name: "Copier les coordonnées" }).click();
+  await expect(page.getByText("La copie n’a pas marché", { exact: false })).toBeVisible();
+  await expect(page.getByText("45.00200")).toBeVisible();
+});
+
+test("proches : le surtitre ne dit « en direct » qu'avec une position récente", async ({ page }) => {
+  await mockView(page, { etat: "actif", points: RECENT });
+  await page.goto(`/fr/suivi#${TOKEN}`);
+  await expect(page.locator(".eyebrow")).toHaveText("Position partagée");
+  await expect(page.getByRole("status").filter({ hasText: "Partage actif" })).toContainText("récente");
+});
+
+test("proches : point ancien, âge en clair, jamais « en direct »", async ({ page }) => {
+  await mockView(page, { etat: "actif", points: [{ ageMin: 40, lat: 45.0, lon: 6.0 }, { ageMin: 39, lat: 45.001, lon: 6.0 }] });
+  await page.goto(`/fr/suivi#${TOKEN}`);
+  await expect(page.getByText("Dernière position il y a 39 min")).toBeVisible();
+  await expect(page.getByText("45.00100")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText(/en direct/i);
+  await page.screenshot({ path: "test-results/suivi-ancien-1440.png" });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.screenshot({ path: "test-results/suivi-ancien-375.png" });
+});
+
+test("proches : connexion perdue, la vue datée garde le dernier point et l'âge continue de croître", async ({ page }) => {
+  await page.clock.install();
+  await mockViewThenFail(page, RECENT);
+  await page.goto(`/fr/suivi#${TOKEN}`);
+  await expect(page.getByText("Dernière position il y a 1 min")).toBeVisible();
+  await page.clock.fastForward(35_000);
+  const lost = page.getByRole("status").filter({ hasText: "Connexion perdue" });
+  await expect(lost).toBeVisible();
+  await expect(lost).toContainText("Cette vue date de");
+  await expect(lost).not.toContainText("Point ancien");
+  await expect(page.getByText("45.00200")).toBeVisible();
+  await expect(page.getByText("Dernière position connue", { exact: false })).toBeVisible();
+  await expect(page.getByText("Position partagée")).toBeVisible();
+  await page.screenshot({ path: "test-results/suivi-perdue-1440.png" });
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.screenshot({ path: "test-results/suivi-perdue-375.png" });
+  // L'horloge locale avance : l'âge affiché ne reste pas figé à celui de la dernière réponse.
+  await page.clock.fastForward(20 * 60_000);
+  await expect(page.getByText("Dernière position connue il y a 2", { exact: false })).toBeVisible();
+});
+
+for (const etat of ["termine", "expire", "revoque", "inconnu"]) {
+  test(`proches : état terminal « ${etat} », ni coordonnées ni carte ni bouton de copie`, async ({ page }) => {
+    await mockView(page, { etat, points: [] });
+    await page.goto(`/fr/suivi#${TOKEN}`);
+    await expect(page.getByRole("status")).toBeVisible();
+    await expect(page.getByText("Latitude")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Copier les coordonnées" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Carte de la trace partagée" })).toHaveCount(0);
+    await expect(page.getByText("appelle les secours (112)", { exact: false })).toBeVisible();
+  });
+}
