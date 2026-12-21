@@ -17,8 +17,14 @@ import { braEntry, buildSynthesis, eawsEntry, type AvalancheEntry, type Synthesi
 import { fr } from "@/i18n/fr";
 import { aspectsUnderTrack, type AspectsUnderTrack } from "@/lib/track-aspects";
 import { providers } from "@/providers";
+import { askedPoint } from "@/domain/webcams/webcams";
 import { today } from "./useGlaciers";
 import type { Outing } from "./useOuting";
+
+const sameCenter = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const [x, y] = [askedPoint(a.lat, a.lng), askedPoint(b.lat, b.lng)];
+  return !!x && !!y && x.lat === y.lat && x.lng === y.lng;
+};
 
 /** Les demandes déjà faites ailleurs dans l'application : la synthèse les lance ensemble, elle n'en invente aucune. */
 export type SynthesisSources = {
@@ -69,11 +75,13 @@ export function useSynthesis(track: LoadedTrack | null, outing: Outing, sources:
       else withoutBulletin.push("Météo-France");
     }
 
-    const search = webcams?.search;
+    // Une recherche faite ailleurs (Explorer) pour un autre centre ne vaut pas pour le départ de cette trace.
+    const asked = webcams?.search;
+    const search = asked && asked.step !== "idle" && here && askedPoint(here.lat, here.lng) && sameCenter(asked.from, here) ? asked : null;
     const webcamsInput: WebcamsInput =
       search?.step === "found"
         ? { step: "found", count: search.webcams.length, total: search.total, receivedAt: search.receivedAt, latestImage: search.webcams.reduce<number | null>((latest, cam) => (cam.updatedAt !== null && (latest === null || cam.updatedAt > latest) ? cam.updatedAt : latest), null) }
-        : search?.step === "failed" || search?.step === "busy" ? { step: "failed" } : search?.step === "outside" ? { step: "outside" } : { step: "not-loaded" };
+        : search?.step === "failed" ? { step: "failed" } : search?.step === "busy" ? { step: "busy" } : search?.step === "outside" ? { step: "outside" } : { step: "not-loaded" };
 
     const { toVerify } = buildBriefing({ gpx: track.gpx, rating: outing.rating, details: outing.details, planB: outing.planB, madeOn: today(), glaciers: null });
     return buildSynthesis({
@@ -102,20 +110,23 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
     if (!start) return;
     const at = { lat: start.lat, lng: start.lon };
     setGathering(true);
-    const asks: Array<Promise<unknown>> = [];
-    if (sources) {
-      if (providers.weather.enabled) {
-        if (!sources.weather.point || !samePoint(sources.weather.point, at)) sources.weather.choose(at);
-        asks.push(sources.weather.ask(at));
+    try {
+      const asks: Array<Promise<unknown>> = [];
+      if (sources) {
+        if (providers.weather.enabled) {
+          if (!sources.weather.point || !samePoint(sources.weather.point, at)) sources.weather.choose(at);
+          asks.push(sources.weather.ask(at));
+        }
+        if (providers.avalanche.enabled) asks.push(sources.avalanche.ask());
+        if (providers.euregio.enabled) asks.push(sources.euregio.ask());
+        if (sources.french && sources.french.massif !== null) asks.push(sources.french.ask());
+        if (sources.webcams) asks.push(sources.webcams.find(at));
       }
-      if (providers.avalanche.enabled) asks.push(sources.avalanche.ask());
-      if (providers.euregio.enabled) asks.push(sources.euregio.ask());
-      if (sources.french && sources.french.massif !== null) asks.push(sources.french.ask());
-      if (sources.webcams) asks.push(sources.webcams.find(at));
+      if (providers.terrain.enabled) asks.push(aspectsUnderTrack(track.gpx, track.stats.distanceM, providers.terrain).then(onAspects).catch(() => onAspects({ status: "failed" })));
+      await Promise.allSettled(asks);
+    } finally {
+      setGathering(false);
     }
-    if (providers.terrain.enabled) asks.push(aspectsUnderTrack(track.gpx, track.stats.distanceM, providers.terrain).then(onAspects));
-    await Promise.allSettled(asks);
-    setGathering(false);
   };
 
   return (
@@ -134,22 +145,23 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
         </div>
       )}
       <button type="button" className="button button-primary" disabled={gathering} onClick={() => void gather()}>{t.gather}</button>
+      {!start && <p role="status" className="hint">{t.noStart}</p>}
       <p className="hint">{t.gatherSent}</p>
       <p role="status" className="hint">{gathering ? t.gathering : ""}</p>
       <ul className="synthesis-lines">
         {synthesis.lines.map((line) => (
           <li key={line.id} data-testid={`synthesis-${line.id}`} className="stack">
             <h3>{line.title} <span className="pill">{t.state[line.state]}</span></h3>
-            <ul>{line.facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
+            <ul>{line.facts.map((fact, index) => <li key={`${index}-${fact}`}>{fact}</li>)}</ul>
             {line.link && <p><a href={line.link.href} target="_blank" rel="noopener noreferrer">{line.link.label}</a></p>}
             <p className="hint">{t.sheetSource} : {line.source}</p>
           </li>
         ))}
       </ul>
       <h3>{t.unknownTitle}</h3>
-      <ul>{synthesis.unknown.map((item) => <li key={item}>{item}</li>)}</ul>
+      <ul>{synthesis.unknown.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
       <h3>{t.verifyTitle}</h3>
-      {synthesis.toVerify.length > 0 ? <ul>{synthesis.toVerify.map((item) => <li key={item}>{item}</li>)}</ul> : <p>{t.verifyNone}</p>}
+      {synthesis.toVerify.length > 0 ? <ul>{synthesis.toVerify.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul> : <p>{t.verifyNone}</p>}
     </section>
   );
 }

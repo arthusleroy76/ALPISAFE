@@ -84,7 +84,6 @@ const compareCell = ({ value, status, why, gauges: steps }: Cell) => {
   return `<td>${esc(value)}${gauges(steps)}${status === "non-cote" ? "" : line(STATUS_LABELS[status])}${why ? line(why) : ""}</td>`;
 };
 
-/** D'où vient un tracé d'itinéraire en ligne : l'avertissement, la date, la licence, les adresses en toutes lettres. */
 /** Chaque rubrique avec son état et sa source ; ce qui n'était pas chargé le dit, rien n'est complété. */
 const synthesisHtml = ({ lines, unknown }: Synthesis) =>
   section(
@@ -95,6 +94,7 @@ const synthesisHtml = ({ lines, unknown }: Synthesis) =>
     list(unknown),
   );
 
+/** D'où vient un tracé d'itinéraire en ligne : l'avertissement, la date, la licence, les adresses en toutes lettres. */
 const provenance = (origin: RouteOrigin, thisYear: number) => {
   const t = fr.routes;
   // Comme dans l'application : « 6 novembre 2020 », sans jour de la semaine (ce n'est pas le jour de la sortie).

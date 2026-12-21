@@ -5,6 +5,7 @@ import { DEFAULT_TIMING } from "@/domain/outing/schedule";
 import { buildSheet, type SheetInput } from "@/domain/outing/sheet";
 import { EMPTY_PLAN_B } from "@/domain/outing/turnaround";
 import { fr } from "@/i18n/fr";
+import { ASPECT_MIN_SLOPE } from "@/domain/terrain/aspect";
 import type { ParsedGpx } from "@/domain/gpx/types";
 import { braEntry, buildSynthesis, eawsEntry, trackAltitudes, trackAspects, type SynthesisInput } from "@/domain/outing/synthesis";
 import type { Bra } from "@/domain/avalanche/bra";
@@ -40,9 +41,9 @@ describe("trackAspects", () => {
   // Pente 30° vers l'ouest : l'altitude monte vers l'est.
   const slopeWest = ({ lon }: { lat: number; lon: number }) => (lon - 6) * 111_320 * Math.cos((45 * Math.PI) / 180) * Math.tan((30 * Math.PI) / 180);
   const line5 = Array.from({ length: 6 }, (_, i) => ({ lat: 45, lon: 6 + i * 0.0003 }));
-  it("cite le versant d'une pente assez raide, sous trois points rien", () => {
+  it("cite le versant d'une pente assez raide, même traversée sur un seul point (couloir court)", () => {
     expect(trackAspects(line5, slopeWest).aspects).toEqual(["W"]);
-    expect(trackAspects(line5.slice(0, 2), slopeWest).aspects).toEqual([]);
+    expect(trackAspects(line5.slice(0, 1), slopeWest).aspects).toEqual(["W"]);
   });
   it("ignore les pentes douces", () => {
     expect(trackAspects(line5, () => 1500).aspects).toEqual([]);
@@ -130,6 +131,33 @@ describe("buildSynthesis", () => {
     const l = line({ ...base, avalanche: { entries: [], withoutBulletin: ["SLF"], unreachable: [], frenchMassifMissing: false } }, "avalanche");
     expect(l.state).toBe("none");
     expect(l.facts.join(" ")).toContain("aucun bulletin");
+  });
+
+  it("avalanche : aucun versant repéré n'est dit « non repéré », jamais « aucun versant », avec le seuil et ce qui n'est pas lu", () => {
+    const entry = eawsEntry(bulletin(), "SLF", NOW, "Europe/Zurich");
+    const text = line({ ...base, avalanche: { entries: [entry], withoutBulletin: [], unreachable: [], frenchMassifMissing: false }, aspects: { status: "ok", aspects: [], at: NOW } }, "avalanche").facts.join(" ");
+    expect(text).toContain("Non repéré par ce calcul");
+    expect(text).toContain("un couloir court");
+    expect(text).toContain(`${ASPECT_MIN_SLOPE}°`);
+    expect(text).not.toContain("Aucun versant");
+    expect(text).toContain("au-dessus de ta trace");
+    expect(text).toContain("point de départ seulement");
+  });
+
+  it("avalanche : le seuil cité vient de ASPECT_MIN_SLOPE", () => {
+    const text = line({ ...base, aspects: { status: "ok", aspects: ["W"], at: NOW } }, "avalanche").facts.join(" ");
+    expect(text).toContain(`${ASPECT_MIN_SLOPE}° ou plus`);
+  });
+
+  it("webcams : limite de débit dite comme telle, pas « Windy ne répond pas »", () => {
+    const l = line({ ...base, webcams: { step: "busy" } }, "webcams");
+    expect(l.facts.join(" ")).toContain("Trop de demandes");
+    expect(l.facts.join(" ")).not.toContain("ne répond pas");
+  });
+
+  it("météo de plus de trois heures : état périmé", () => {
+    expect(line({ ...base, weather: { askedAt: NOW, point: "p", timezone: "Europe/Paris", runs: [], passage: { status: "no-date" }, stale: true } }, "weather").state).toBe("expired");
+    expect(line({ ...base, weather: { askedAt: NOW, point: "p", timezone: "Europe/Paris", runs: [], passage: { status: "no-date" }, stale: false } }, "weather").state).toBe("known");
   });
 
   it("avalanche : bulletin illisible, dit sans conclure à l'absence", () => {

@@ -66,8 +66,8 @@ export function trackAltitudes(gpx: ParsedGpx): { min: number; max: number } | n
 }
 
 const SAMPLE_OFFSET_M = 15;
-/** Un versant n'est cité que s'il porte au moins ce nombre de points : un point isolé n'est pas un versant. */
-export const MIN_POINTS_PER_ASPECT = 3;
+/** Un versant est cité dès qu'un point le porte : un couloir court ne doit pas disparaître du calcul. */
+export const MIN_POINTS_PER_ASPECT = 1;
 
 /** Les versants à `ASPECT_MIN_SLOPE` degrés ou plus sous les points de la trace, par la pente de Horn simplifiée (4 voisins). */
 export function trackAspects(points: Array<{ lat: number; lon: number }>, sampleAt: (at: { lat: number; lon: number }) => number | null): { aspects: Aspect[]; unreadable: number } {
@@ -113,6 +113,7 @@ export type WebcamsInput =
   | { step: "not-loaded" }
   | { step: "failed" }
   | { step: "outside" }
+  | { step: "busy" }
   | { step: "found"; count: number; total: number; receivedAt: number; latestImage: number | null };
 
 export type SynthesisInput = {
@@ -151,7 +152,7 @@ function weatherLine(weather: WeatherInput | null): SynthesisLine {
   const runs = weather.runs.filter((run) => run.initialised !== null);
   return {
     ...base,
-    state: "known",
+    state: weather.stale ? "expired" : "known",
     facts: [
       t.point(weather.point, moment(weather.askedAt, weather.timezone)),
       runs.length ? t.runs(runs.map((run) => `${run.name} le ${moment(run.initialised! * 1000, weather.timezone)}`).join(" ; ")) : t.noRun,
@@ -164,6 +165,7 @@ function weatherLine(weather: WeatherInput | null): SynthesisLine {
 function avalancheLine(input: SynthesisInput): SynthesisLine {
   const t = fr.synthesis.avalanche;
   const { entries, withoutBulletin, unreachable, frenchMassifMissing } = input.avalanche;
+  const asked = withoutBulletin.length > 0 || unreachable.length > 0;
   const facts: string[] = [];
   for (const entry of entries) {
     facts.push(t.line(entry.source, entry.area));
@@ -186,13 +188,14 @@ function avalancheLine(input: SynthesisInput): SynthesisLine {
   const { aspects } = input;
   if (aspects.status === "ok") {
     const at = `calculé le ${deviceMoment(aspects.at)}`;
-    facts.push(aspects.aspects.length ? t.trackAspects(aspects.aspects.map(frenchAspect), at) : t.trackAspectsNone(at));
+    facts.push(aspects.aspects.length ? t.trackAspects(aspects.aspects.map(frenchAspect), at, ASPECT_MIN_SLOPE) : t.trackAspectsNone(at, ASPECT_MIN_SLOPE));
+    facts.push(t.aboveTrack);
   } else {
     facts.push(aspects.status === "failed" ? t.trackAspectsFailed : t.trackAspectsUnknown);
   }
+  if (entries.length > 0 || asked) facts.push(t.startOnly);
   if (entries.some((entry) => entry.state === "valable")) facts.push(t.cross);
 
-  const asked = withoutBulletin.length > 0 || unreachable.length > 0;
   const state: SynthesisState = entries.length === 0 ? (asked ? "none" : "not-loaded") : entries.every((entry) => entry.state === "expire") ? "expired" : "known";
   if (state === "not-loaded") facts.unshift(fr.synthesis.notLoaded);
   return { id: "avalanche", title: t.title, state, facts, source: t.source, link: null };
@@ -210,6 +213,7 @@ function webcamsLine(webcams: WebcamsInput): SynthesisLine {
   const base = { id: "webcams" as const, title: t.title, source: t.source };
   if (webcams.step === "not-loaded") return { ...base, state: "not-loaded", facts: [fr.synthesis.notLoaded], link: null };
   if (webcams.step === "failed") return { ...base, state: "none", facts: [t.failed], link: null };
+  if (webcams.step === "busy") return { ...base, state: "none", facts: [t.busy], link: null };
   if (webcams.step === "outside") return { ...base, state: "none", facts: [t.outside], link: null };
   if (webcams.count === 0) return { ...base, state: "none", facts: [t.zero(deviceMoment(webcams.receivedAt))], link: null };
   return {

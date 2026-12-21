@@ -79,6 +79,15 @@ test("récits : un lien de recherche camptocamp, aucun récit recopié ni date i
   await expect(stories).toContainText("Lien seulement");
 });
 
+test("une recherche de webcams faite ailleurs ne s'affiche pas comme celle du départ de la trace", async ({ page }) => {
+  await openPrepare(page);
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("region", { name: "Webcams" }).getByRole("button", { name: "Voir les webcams autour du centre" }).click();
+  await expect(page.getByRole("region", { name: "Webcams" }).getByText("demande du", { exact: false })).toBeVisible();
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await expect(line(page, "webcams")).toContainText("Non chargé");
+});
+
 test("la synthèse est accessible, boutons de 44 px au moins", async ({ page }) => {
   await openPrepare(page);
   const box = await gather(page).boundingBox();
