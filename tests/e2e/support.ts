@@ -57,6 +57,22 @@ function compareBody() {
   return { latitude: 45.0014, longitude: 6.2978, timezone: "Europe/Paris", hourly_units: units, hourly };
 }
 
+/**
+ * Prévision à plusieurs altitudes, à la forme d'Open-Meteo : une liste, un lieu par altitude demandée. La température vaut
+ * moins l'altitude divisée par 100 ; une autre isotherme par étage, comme l'a montré la réponse réelle du 21/12/2026.
+ */
+function levelsBody(url: URL) {
+  return (url.searchParams.get("elevation") ?? "").split(",").map((raw, index) => {
+    const elevation = Number(raw);
+    const body = forecastBody();
+    const time = body.hourly.time;
+    return {
+      ...body, elevation,
+      hourly: { ...body.hourly, temperature_2m: time.map(() => -elevation / 100), freezing_level_height: time.map(() => 2000 + index * 100) },
+    };
+  });
+}
+
 export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
@@ -273,6 +289,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             const run = Math.floor(Date.now() / 3_600_000) * 3600 - 3 * 3600;
             return route.fulfill({ headers, json: { last_run_initialisation_time: run, last_run_availability_time: run + 5400 } });
           }
+          // Étages d'altitude : plusieurs lieux, donc plusieurs latitudes séparées par une virgule.
+          if (url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: levelsBody(url) });
           // Comparaison de modèles : plusieurs identifiants séparés par une virgule, jamais pour la prévision d'un point.
           if (url.searchParams.get("models")?.includes(",")) return route.fulfill({ headers, json: compareBody() });
           return route.fulfill({ headers, json: forecastBody() });

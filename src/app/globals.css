@@ -723,6 +723,10 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .suivi-map > .map-canvas { position: absolute; inset: 0; }
 .suivi-map .map-loading { padding: 2rem; }
 .suivi-links { padding-left: 1.1rem; }
+/* Par étages d'altitude : une colonne par étage, aussi larges les unes que les autres. */
+.forecast.levels thead th:first-child { width: 13%; }
+.forecast.levels thead th:nth-child(n+2) { width: auto; }
+.forecast.levels thead th small { text-transform: none; }
 
 /* En-tête de la sortie : nom, secteur, date, étape et état d'enregistrement, en deux ou trois lignes ; un trait fin sous lui, ni ombre ni couleur. */
 /* Panneau étroit : un en-tête haut (report, alerte) défile au lieu de pousser les étapes hors de l'écran. */
