@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openMap, test, type Network } from "./support";
+import { expect, openMap, openSearch, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/webcams") || r.url.includes("windy.com"));
 const section = (page: Page) => page.getByRole("region", { name: "Webcams" });
@@ -8,7 +8,7 @@ const items = (page: Page) => section(page).getByRole("list", { name: "Webcams t
 
 async function openPlaces(page: Page) {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Webcams");
 }
 
 test("rien ne part avant le bouton ; chaque image est datée, liée à Windy et mentionnée", async ({ page, network }) => {

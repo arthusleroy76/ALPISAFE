@@ -1,4 +1,4 @@
-import { choose, expect, isUncovered, openMap, readCenter, test, type Network } from "./support";
+import { choose, expect, isUncovered, openMap, readCenter, openSearch, test, type Network } from "./support";
 
 const WHERE = "Où chercher ?";
 const sent = (network: Network, host: string, path = "") => network.requests.filter((r) => r.url.startsWith(`https://${host}${path}`)).map((r) => new URL(r.url));
@@ -19,7 +19,7 @@ test("chercher un lieu : rien ne part pendant la frappe, puis un seul envoi au s
   await expect(page.getByRole("status").filter({ hasText: "Vérifie la commune" })).toContainText("2 lieux trouvés");
   await expect(page.getByText("© IGN, Géoplateforme", { exact: false })).toBeVisible();
   // La même recherche relancée ne repart pas sur le réseau.
-  await page.getByRole("button", { name: "Chercher", exact: true }).click();
+  await page.getByRole("search").getByRole("button", { name: "Chercher", exact: true }).click();
   await expect(result).toBeVisible();
   expect(sent(network, "data.geopf.fr", "/geocodage").map((url) => url.searchParams.get("q"))).toEqual(["col fictif"]);
   expect(sent(network, "photon.komoot.io")).toEqual([]);
@@ -63,7 +63,7 @@ test("hors de France, OpenStreetMap prend la recherche, et c’est annoncé", as
 
 test("saisie trop courte, rien trouvé, service saturé ou en panne : la recherche le dit", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Massifs");
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   const search = async (query: string) => {
     await field.fill(query);
@@ -95,7 +95,7 @@ test("sur ordinateur, la recherche de lieux est un bloc comme les refuges, les m
   await page.goto("/fr/carte?onglet=explorer");
   await expect(page.getByRole("tab", { name: "Explorer" })).toHaveAttribute("aria-selected", "true");
   const blocks = await page.evaluate(() =>
-    [...document.querySelectorAll(".panel-content .stack > :is(section:not(.plain), form.search)")].map((el) => {
+    [...document.querySelectorAll(".panel-content .stack > :is(section:not(.plain), form.search)")].filter((el) => el.getClientRects().length > 0).map((el) => {
       const style = getComputedStyle(el);
       const title = el.querySelector("h2")!;
       return { name: title.textContent, border: style.borderTopWidth, radius: style.borderTopLeftRadius, left: Math.round(el.getBoundingClientRect().left), label: getComputedStyle(title).textTransform };

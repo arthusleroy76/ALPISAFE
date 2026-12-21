@@ -105,7 +105,8 @@ test("un seul onglet Explorer pour les lieux et les couches, et les anciennes ad
   await expect(page.getByRole("tab")).toHaveText(["Trace", "Préparer", "Explorer", "Météo"]);
   await tab(page, "Explorer").click();
   await expect(page.getByRole("heading", { name: "Chercher un lieu" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Couches de la carte" })).toBeVisible();
+  await page.getByRole("button", { name: /^Couches · \d+$/ }).click();
+  await expect(page.getByRole("heading", { name: "Affichées maintenant" })).toBeVisible();
   for (const old of ["couches", "lieux"]) {
     await page.goto(`/fr/carte?onglet=${old}`);
     await expect(tab(page, "Explorer")).toHaveAttribute("aria-selected", "true");

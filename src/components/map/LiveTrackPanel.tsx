@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { More } from "@/components/ui/More";
 import { LIVE_TRACK_FILE, LIVE_TRACK_NAME } from "@/domain/track/live";
 import { fileSlug } from "@/domain/outing/export-gpx";
 import { formatDistance, formatElapsed } from "@/domain/track/format";
@@ -62,16 +61,15 @@ export function LiveTrackPanel({ live, hasOpenTrack, onOpenAsTrack }: {
   );
 
   return (
-    <section aria-labelledby="live-track-title" className="stack">
-      <h2 id="live-track-title">{t.title}</h2>
+    <>
       <p role="status" className="hint">{statusText(live)}</p>
       {live.storageStatus === "error" && <p role="alert" className="notice notice-warn">{t.unreadable}</p>}
       {live.storageStatus === "full" && <p role="alert" className="notice notice-warn">{t.full}</p>}
 
       {!track && (
         <>
+          <p className="hint">{t.caution} {t.background}</p>
           <button type="button" className="button button-primary" disabled={live.storageStatus === "loading"} onClick={live.start}>{t.start}</button>
-          <More label={t.limitsLabel}>{t.caution} {t.background}</More>
         </>
       )}
 
@@ -121,6 +119,6 @@ export function LiveTrackPanel({ live, hasOpenTrack, onOpenAsTrack }: {
           )}
         </>
       )}
-    </section>
+    </>
   );
 }

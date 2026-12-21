@@ -427,3 +427,23 @@ export const goToStep = (page: Page, label: string) =>
  */
 export const settled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity));
+
+/** Ouvre une ligne repliée du panneau ; sans effet si elle l'est déjà. */
+export async function openFold(page: Page, name: string) {
+  const toggle = page.locator(".fold-toggle").filter({ has: page.getByText(name, { exact: true }) });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
+
+/** Onglet Explorer, vue « Couches », avec les groupes demandés dépliés. */
+export async function openLayers(page: Page, ...groups: string[]) {
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("button", { name: /^Couches · \d+$/ }).click();
+  for (const group of groups) await openFold(page, group);
+}
+
+/** Onglet Explorer, vue « Chercher », avec les lignes demandées dépliées. */
+export async function openSearch(page: Page, ...sections: string[]) {
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("button", { name: "Chercher", exact: true }).and(page.locator("[aria-pressed]")).click();
+  for (const section of sections) await openFold(page, section);
+}

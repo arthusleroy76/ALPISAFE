@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { Icon } from "@/components/ui/Icon";
 import { eumetviewAttributionText, WEATHER_LIMITS, type WeatherLayerDef } from "@/domain/weather/layers";
 import { fr } from "@/i18n/fr";
 
@@ -20,7 +21,7 @@ const PLAY_INTERVAL_MS = 1200;
  * la personne doit toucher « Lecture ». Compacte : commandes, heure et nature, crédit ; le reste est dans « Légende ».
  * `legend` : image de légende (DWD) ; sans elle, un texte (RainViewer, EUMETSAT).
  */
-export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serviceFailed, legend, onIndex, onTogglePlay }: {
+export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serviceFailed, legend, onIndex, onTogglePlay, onChangeLayer }: {
   layer: WeatherLayerDef;
   /** Heure de validité de chaque image, triées, en millisecondes. */
   times: number[];
@@ -33,6 +34,8 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
   legend: string | null;
   onIndex: (index: number) => void;
   onTogglePlay: () => void;
+  /** Sur téléphone, le choix des couches est dans le panneau replié : ce bouton le rouvre. */
+  onChangeLayer: () => void;
 }) {
   const last = Math.max(0, times.length - 1);
   const current = times[index];
@@ -57,6 +60,8 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
         <button type="button" onClick={() => onIndex(Math.max(0, index - 1))} disabled={index === 0} aria-label={fr.weatherLayers.previous}>«</button>
         <button type="button" onClick={onTogglePlay} aria-pressed={playing}>{playing ? fr.weatherLayers.pause : fr.weatherLayers.play}</button>
         <button type="button" onClick={() => onIndex(Math.min(last, index + 1))} disabled={index === last} aria-label={fr.weatherLayers.next}>»</button>
+        {/* Dans la rangée des commandes : une rangée de plus couperait le crédit sur un petit écran. */}
+        <button type="button" className="weather-time-bar-change" onClick={onChangeLayer} aria-label={fr.explore.changeLayer} title={fr.explore.changeLayer}><Icon name="layers" /></button>
         <input
           type="range" min={0} max={last} step={1} value={index} aria-label={fr.weatherLayers.cursor} aria-valuetext={label}
           onChange={(event) => onIndex(Number(event.target.value))}

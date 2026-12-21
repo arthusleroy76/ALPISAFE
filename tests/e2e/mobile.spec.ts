@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { center, choose, expect, explorer, fixture, goToStep, importTrack, isUncovered, openMap, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
+import { center, choose, expect, explorer, fixture, goToStep, importTrack, isUncovered, openFold, openLayers, openMap, openSearch, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
 
 /** Paires d'éléments dont les cadres se chevauchent de plus d'un pixel. */
 const overlaps = (page: Page, selectors: string[]) =>
@@ -70,6 +70,7 @@ test("sur un petit téléphone, sources, échelle et repère de centre ne se che
   await expect(page.getByTestId("stat-distance")).toBeAttached();
   expect(await overlaps(page, [".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', ".sheet-handle"])).toEqual([]);
   // La légende de raideur du chemin ne fait pas déborder le panneau à 375 px.
+  await openFold(page, "Raideur et altitudes");
   await expect(page.getByTestId("gradient-legend")).toBeVisible();
   expect(await page.getByTestId("gradient-legend").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
   expect(await page.locator(".panel-content").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
@@ -110,7 +111,7 @@ test("sur téléphone, un lieu trouvé reste visible au-dessus du panneau repli�
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.fill("col fictif");
   await field.press("Enter");
-  for (const target of [field, page.getByRole("button", { name: "Chercher", exact: true }), page.locator(".search .segmented span").first()]) {
+  for (const target of [field, page.getByRole("search").getByRole("button", { name: "Chercher", exact: true }), page.locator(".search .segmented span").first()]) {
     expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
   await page.getByRole("button", { name: /Col Fictif/ }).tap();
@@ -142,12 +143,12 @@ test("sur téléphone, tracer au doigt au-dessus du panneau", async ({ page }) =
 test("sur téléphone, la clé des pentes tient sur la carte sans recouvrir les commandes", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).tap();
+  await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Écrins/ }).tap();
   // Un panneau redimensionné pendant le vol l'arrêterait en route.
   await expect(center(page)).toContainText("44.9200, 6.3300");
   await page.getByRole("button", { name: "Agrandir le panneau" }).tap();
-  await page.getByRole("tab", { name: "Explorer" }).tap();
+  await openLayers(page, "Pentes et domaines skiables");
   await page.getByRole("checkbox", { name: /^Pentes de plus de 30° \(IGN\)/ }).check();
   for (const size of ["half", "peek"] as const) {
     if (size === "half") await expect(explorer(page)).toHaveAttribute("data-sheet", "half");
@@ -319,6 +320,7 @@ test("sur téléphone, la barre d'onglets Glacier : quatre cases à trait fin, l
 test("sur un petit téléphone, la liste et la fiche des itinéraires en ligne tiennent sans défilement horizontal", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await openMap(page);
+  await openFold(page, "Chercher un itinéraire");
   const section = page.getByRole("region", { name: "Itinéraires en ligne" });
   await section.getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" }).tap();
   const fits = () =>

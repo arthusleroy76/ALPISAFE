@@ -141,9 +141,9 @@ export function SharePanel({ live, sharing }: { live: LiveTrack; sharing: LiveSh
 
 /**
  * Toujours monté (quand les comptes sont allumés) : l'envoi des points continue même si l'onglet Trace est fermé.
- * Le panneau ne s'affiche que sur l'onglet Trace.
+ * Le panneau ne s'affiche que sur l'onglet Trace, avec le suivi GPS déplié ; un lien ouvert ne se replie jamais.
  */
-export function ShareSection({ live, visible }: { live: LiveTrack; visible: boolean }) {
+export function ShareSection({ live, visible, unfolded }: { live: LiveTrack; visible: boolean; unfolded: boolean }) {
   const sharing = useLiveShare(live);
-  return visible ? <SharePanel live={live} sharing={sharing} /> : null;
+  return visible ? <div hidden={!unfolded && !sharing.share}><SharePanel live={live} sharing={sharing} /></div> : null;
 }

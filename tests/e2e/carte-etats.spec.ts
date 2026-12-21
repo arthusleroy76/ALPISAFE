@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { choose, expect, expectSameFraming, explorer, goToStep, importTrack, openMap, readCenter, test } from "./support";
+import { choose, expect, expectSameFraming, explorer, goToStep, importTrack, openLayers, openMap, readCenter, test } from "./support";
 
 const panelWidth = async (page: Page) => (await page.locator(".panel").boundingBox())?.width ?? 0;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -141,7 +141,7 @@ for (const [width, height] of [[1280, 800], [1024, 768], [768, 1024]]) {
   test(`aucun chevauchement des commandes de la carte à ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Météo animée");
     await page.getByRole("radio", { name: /Pluie sur 1 h/ }).check();
     await page.getByRole("tab", { name: "Préparer" }).click();
     await expect(page.getByRole("group", { name: "Barre de temps" })).toBeVisible();

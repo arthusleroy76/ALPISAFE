@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { center, expect, openMap, readCenter, test, visibleCenter, type Network } from "./support";
+import { center, expect, openFold, openMap, openSearch, readCenter, test, visibleCenter, type Network } from "./support";
 
 const points = (page: Page) => page.getByRole("list", { name: "Points du tracé" }).getByRole("listitem");
 const reliefTiles = (network: Network) => network.requests.filter((r) => r.url.includes("tiles.mapterhorn.com") && /\/12\/\d+\/\d+\.webp/.test(r.url));
@@ -12,7 +12,7 @@ const tapMap = async (page: Page, dx: number, dy: number) => {
 /** Un tracé de quelques kilomètres : la carte est d'abord rapprochée. */
 async function drawNearby(page: Page) {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Écrins/ }).click();
   await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(9);
   await expect(center(page)).toContainText("44.9200, 6.3300");
@@ -30,6 +30,7 @@ test("les altitudes du relief s'ajoutent à la demande, sont dites du relief, et
   const add = page.getByRole("button", { name: "Ajouter les altitudes du relief" });
   await expect(add).toBeVisible();
   await expect(page.getByText("jamais ton tracé", { exact: false })).toBeVisible();
+  await openFold(page, "Raideur et altitudes");
   await expect(page.getByText("Absentes")).toBeVisible();
   const before = reliefTiles(network).length;
 
@@ -55,6 +56,7 @@ test("relief injoignable : c'est dit, le tracé reste tel quel et on peut réess
   network.down.add("terrain");
   await page.getByRole("button", { name: "Ajouter les altitudes du relief" }).click();
   await expect(page.getByRole("tabpanel").getByRole("alert")).toContainText("Altitude introuvable");
+  await openFold(page, "Raideur et altitudes");
   await expect(page.getByText("Absentes")).toBeVisible();
   await expect(page.getByRole("button", { name: "Reprendre ce tracé" })).toBeVisible();
   network.down.delete("terrain");

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, isUncovered, openMap, readCenter, test, type Network } from "./support";
+import { expect, isUncovered, openLayers, openMap, readCenter, test, type Network } from "./support";
 
 const dwdRequests = (network: Network) => network.requests.filter((r) => r.url.includes("maps.dwd.de") && r.url.includes("request=GetMap"));
 const eumetviewRequests = (network: Network) => network.requests.filter((r) => r.url.includes("view.eumetsat.int"));
@@ -8,7 +8,7 @@ const rainviewerTiles = (network: Network) => network.requests.filter((r) => r.u
 
 test("éteinte par défaut : rien ne part vers le DWD ni RainViewer avant un choix", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Météo animée");
   await expect(page.getByRole("radio", { name: "Aucune" })).toBeChecked();
   await expect(page.getByRole("group", { name: "Barre de temps" })).toHaveCount(0);
   await page.waitForTimeout(1000);
@@ -20,7 +20,7 @@ test("éteinte par défaut : rien ne part vers le DWD ni RainViewer avant un cho
 
 test("couche DWD choisie : tuiles demandées avec l'heure ; « Image suivante » change l'heure", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Météo animée");
   await page.getByRole("radio", { name: /Pluie sur 1 h/ }).check();
 
   await expect.poll(() => dwdRequests(network).length).toBeGreaterThan(0);
@@ -29,7 +29,7 @@ test("couche DWD choisie : tuiles demandées avec l'heure ; « Image suivante »
   expect(firstUrl.searchParams.get("crs")).toBe("EPSG:3857");
   const firstTime = firstUrl.searchParams.get("time");
   expect(firstTime).toBeTruthy();
-  await expect(page.getByText("prévision du modèle")).toBeVisible();
+  await expect(page.getByTestId("weather-time-validity").getByText("prévision du modèle")).toBeVisible();
   await page.getByRole("group", { name: "Barre de temps" }).getByRole("button", { name: "Légende" }).click();
   await expect(page.getByText("Une fenêtre météo n’est pas un feu vert.")).toBeVisible();
 
@@ -42,7 +42,7 @@ test("couche DWD choisie : tuiles demandées avec l'heure ; « Image suivante »
 
 test("neige choisie, puis aucune : la couche s'éteint, plus rien n'est demandé", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Météo animée");
   await page.getByRole("radio", { name: /Neige cumulée/ }).check();
   await expect.poll(() => dwdRequests(network).some((r) => r.url.includes("TOTSNOW"))).toBe(true);
 
@@ -52,19 +52,19 @@ test("neige choisie, puis aucune : la couche s'éteint, plus rien n'est demandé
 
 test("radar choisi : le JSON de RainViewer est lu, puis ses tuiles", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Météo animée");
   await page.getByRole("radio", { name: /Radar des précipitations/ }).check();
 
   await expect.poll(() => rainviewerJson(network).length).toBeGreaterThan(0);
   await expect.poll(() => rainviewerTiles(network).length).toBeGreaterThan(0);
   expect(rainviewerTiles(network).every((r) => r.url.includes("/256/"))).toBe(true);
-  await expect(page.getByText("observation radar")).toBeVisible();
+  await expect(page.getByTestId("weather-time-validity").getByText("observation radar")).toBeVisible();
 });
 
 test.describe("nuages (satellite)", () => {
   test("rien ne part vers EUMETSAT avant le choix ; ensuite des tuiles à une heure passée seulement, jamais « transparent »", async ({ page, network }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Météo animée");
     await page.waitForTimeout(800);
     expect(eumetviewRequests(network)).toEqual([]);
 
@@ -93,7 +93,7 @@ test.describe("nuages (satellite)", () => {
 
   test("la légende dit les limites et renvoie au tableau de l'onglet Météo, sans jamais un feu vert", async ({ page }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Météo animée");
     await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
     await page.getByRole("group", { name: "Barre de temps" }).getByRole("button", { name: "Légende" }).click();
     const bar = page.getByRole("group", { name: "Barre de temps" });
@@ -107,7 +107,7 @@ test.describe("nuages (satellite)", () => {
 
   test("« Image précédente » change l'heure demandée, un tour complet reste sur 13 heures différentes au plus", async ({ page, network }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Météo animée");
     await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
     await expect.poll(() => eumetviewRequests(network).length).toBeGreaterThan(0);
     const firstTime = new URL(eumetviewRequests(network)[0].url).searchParams.get("time");
@@ -121,7 +121,7 @@ test.describe("nuages (satellite)", () => {
 
   test("« Lecture » depuis la dernière image repart de la plus ancienne, et ne démarre jamais seule", async ({ page, network }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Météo animée");
     await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
     await expect.poll(() => eumetviewRequests(network).length).toBeGreaterThan(0);
     await page.waitForTimeout(1600);
@@ -133,7 +133,7 @@ test.describe("nuages (satellite)", () => {
 
   test("retour à « Aucune » : la couche et la barre disparaissent, plus rien n'est demandé", async ({ page, network }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Météo animée");
     await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
     await expect.poll(() => eumetviewRequests(network).length).toBeGreaterThan(0);
     await page.getByRole("radio", { name: "Aucune" }).check();
@@ -147,7 +147,7 @@ test.describe("nuages (satellite)", () => {
   test("service muet : message existant, la carte reste utilisable", async ({ page, network }) => {
     network.down.add("eumetsat");
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Météo animée");
     await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
     await expect(page.getByTestId("weather-image-error")).toHaveText("Pas d’image pour cette heure.");
     await page.getByRole("radio", { name: "Aucune" }).check();
@@ -157,7 +157,7 @@ test.describe("nuages (satellite)", () => {
 
   test("heure : « 18 décembre, vers 11:00 », jamais « à » ; le curseur porte l'heure affichée", async ({ page }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Météo animée");
     await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
     const validity = page.getByTestId("weather-time-validity");
     await expect(validity).toHaveText(/^\d{1,2} \p{L}+, vers \d{2}:\d{2} \(heure de ton appareil\)/u);
@@ -167,7 +167,7 @@ test.describe("nuages (satellite)", () => {
 
   test("une image JPEG servie par EUMETView se charge sans message d'erreur", async ({ page, network }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Météo animée");
     await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
     await expect.poll(() => eumetviewRequests(network).length).toBeGreaterThan(0);
     await page.waitForTimeout(1000);
@@ -176,7 +176,7 @@ test.describe("nuages (satellite)", () => {
 
   test("l'index suit la couche : nuages (dernière image) puis pluie (première), puis pluie avancée puis nuages (dernière)", async ({ page }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Météo animée");
     const slider = page.getByRole("slider", { name: "Heure de l’image" });
     await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
     await expect(slider).toHaveValue("12");
@@ -199,7 +199,7 @@ test.describe("nuages (satellite)", () => {
     test("toutes les 10 min les heures se recalculent ; sur la dernière image, on y reste", async ({ page, network }) => {
       await page.clock.install({ time: START });
       await openMap(page);
-      await page.getByRole("tab", { name: "Explorer" }).click();
+      await openLayers(page, "Météo animée");
       await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
       const slider = page.getByRole("slider", { name: "Heure de l’image" });
       await expect.poll(() => eumetviewRequests(network).length).toBeGreaterThan(0);
@@ -212,7 +212,7 @@ test.describe("nuages (satellite)", () => {
     test("sur une image plus ancienne, garde l'heure regardée tant qu'elle est dans la fenêtre", async ({ page, network }) => {
       await page.clock.install({ time: START });
       await openMap(page);
-      await page.getByRole("tab", { name: "Explorer" }).click();
+      await openLayers(page, "Météo animée");
       await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
       const slider = page.getByRole("slider", { name: "Heure de l’image" });
       await expect.poll(() => eumetviewRequests(network).length).toBeGreaterThan(0);
@@ -227,7 +227,7 @@ test.describe("nuages (satellite)", () => {
     test("aucun recalcul pendant la lecture", async ({ page, network }) => {
       await page.clock.install({ time: START });
       await openMap(page);
-      await page.getByRole("tab", { name: "Explorer" }).click();
+      await openLayers(page, "Météo animée");
       await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
       await expect.poll(() => eumetviewRequests(network).length).toBeGreaterThan(0);
       await page.getByRole("button", { name: "Lecture" }).click();
@@ -241,7 +241,7 @@ test.describe("nuages (satellite)", () => {
     test("couche éteinte : aucune minuterie de renouvellement, aucune requête vers EUMETSAT", async ({ page, network }) => {
       await page.clock.install({ time: START });
       await openMap(page);
-      await page.getByRole("tab", { name: "Explorer" }).click();
+      await openLayers(page, "Météo animée");
       await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
       await expect.poll(() => eumetviewRequests(network).length).toBeGreaterThan(0);
       await page.getByRole("radio", { name: "Aucune" }).check();
@@ -260,7 +260,7 @@ for (const viewport of VIEWPORTS) {
   test(`téléphone ${viewport.width}x${viewport.height} : la barre de temps est entière, rien ne la recouvre, la carte reste déplaçable`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Météo animée");
     await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
     const bar = page.getByRole("group", { name: "Barre de temps" });
     await expect(bar).toBeVisible();
@@ -333,7 +333,7 @@ for (const viewport of VIEWPORTS) {
 
 test("ordinateur 1280x800 : la barre ne recouvre ni le bouton « panneau » ni le repère de centre, et rien ne la recouvre", async ({ page }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Météo animée");
   await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
   const bar = page.getByRole("group", { name: "Barre de temps" });
   await expect(bar).toBeVisible();

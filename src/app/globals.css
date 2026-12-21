@@ -295,6 +295,37 @@
 .profile th, .profile td { padding: .25rem .4rem; text-align: left; border-bottom: 1px solid var(--as-line); }
 
 /* Couches, légende, massifs */
+/* Trace et Explorer : des lignes qui se déplient, une question par écran. */
+.trace-question { font-size: 1.25rem; font-weight: 500; letter-spacing: -.02em; }
+.entries { border-top: 1px solid var(--as-ink); }
+.entry, .fold-toggle { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 56px; padding: .6rem 0; text-align: left; background: transparent; border: 0; color: var(--as-ink); text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.entry { border-bottom: 1px solid var(--as-line); }
+.entry:has(input:focus-visible) { outline: 3px solid var(--as-accent); outline-offset: 2px; }
+.fold-text { display: grid; flex: 1; min-width: 0; gap: .15rem; }
+.fold-text small { font-size: .78rem; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--as-ink-muted); }
+.entry-title { font-size: .95rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--as-ink); }
+.fold-mark::after { content: "+"; font-size: 1.1rem; }
+.fold-toggle[aria-expanded="true"] .fold-mark::after { content: "−"; }
+.panel-content .stack > section.fold, .panel-content .folds > section.fold { margin-top: 0; padding-top: 0; border-top: 0; border-bottom: 1px solid var(--as-line); }
+.panel-content .fold > h2 { margin: 0; }
+.fold > h2 > .fold-title { display: block; padding-block: 1rem .5rem; }
+.fold-body:not([hidden]) { padding-bottom: .9rem; }
+.trace-head { display: flex; align-items: start; justify-content: space-between; gap: .75rem; }
+.trace-head > div { min-width: 0; }
+.trace-change[hidden] { display: none; }
+.explore-views { display: flex; gap: .5rem; }
+.explore-views .button { flex: 1; }
+.explore-views .button[aria-pressed="true"] { background: var(--as-ink); border-color: var(--as-ink); color: var(--as-surface); }
+.shown-layers { list-style: none; margin: 0; padding: 0; }
+.shown-layers > li { border-bottom: 1px solid var(--as-line); padding-block: .4rem; }
+.shown-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.shown-head small { display: block; font-size: .76rem; color: var(--as-ink-muted); }
+.weather-time-bar-controls .weather-time-bar-change { display: none; }
+@media (max-width: 767px) {
+  .weather-time-bar-controls .weather-time-bar-change { display: inline-flex; flex: none; align-items: center; justify-content: center; padding: 0; }
+  .weather-time-bar-controls:has(.weather-time-bar-change) { gap: .3rem; }
+  .weather-time-bar-controls input[type="range"] { width: 0; min-width: 2.5rem; }
+}
 .checks legend, .stack h2 { font-size: .95rem; font-weight: 700; margin-bottom: .35rem; }
 .checks label { display: flex; align-items: center; gap: .75rem; min-height: 46px; border-bottom: 1px solid var(--as-line); }
 .checks small { display: block; font-size: .76rem; color: var(--as-ink-muted); }
