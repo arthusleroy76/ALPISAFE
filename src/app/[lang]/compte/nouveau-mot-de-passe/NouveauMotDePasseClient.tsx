@@ -50,29 +50,24 @@ export function NouveauMotDePasseClient() {
     }
   }
 
-  if (checking) return <p aria-live="polite">{t.checking}</p>;
+  if (checking) return <p className="hint" aria-live="polite">{t.checking}</p>;
 
   if (!hasSession) {
     return (
       <>
-        <p className="notice" aria-live="polite">{t.linkDead}</p>
-        <p><Link href="/fr/compte">{t.backToAccount}</Link></p>
+        <p className="notice notice-warn" aria-live="polite">{t.linkDead}</p>
+        <p><Link href="/fr/compte" className="compte-back">{t.backToAccount}</Link></p>
       </>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} aria-label={t.newPasswordTitle}>
-      <p>
-        <label>
-          {t.newPasswordLabel}<br />
-          <input type="password" autoComplete="new-password" required minLength={PASSWORD_MIN_LENGTH} value={password} disabled={done} onChange={(e) => setPassword(e.target.value)} />
-        </label>
-      </p>
-      <p className="hint">{t.passwordHint}</p>
-      <button type="submit" disabled={sending || done}>{sending ? t.newPasswordSending : t.newPasswordSubmit}</button>
-      <p aria-live="polite">{message}</p>
-      {done && <p><Link href="/fr/compte">{t.backToAccount}</Link></p>}
+    <form className="compte-form" onSubmit={onSubmit} aria-label={t.newPasswordTitle}>
+      <label className="compte-field"><span>{t.newPasswordLabel}</span><input type="password" autoComplete="new-password" required minLength={PASSWORD_MIN_LENGTH} aria-describedby="compte-mdp-aide" value={password} disabled={done} onChange={(e) => setPassword(e.target.value)} /></label>
+      <p className="hint" id="compte-mdp-aide">{t.passwordHint}</p>
+      <button type="submit" className="button button-primary" disabled={sending || done}>{sending ? t.newPasswordSending : t.newPasswordSubmit}</button>
+      <div aria-live="polite">{message && <p className="notice compte-message">{message}</p>}</div>
+      {done && <p><Link href="/fr/compte" className="compte-back">{t.backToAccount}</Link></p>}
     </form>
   );
 }
