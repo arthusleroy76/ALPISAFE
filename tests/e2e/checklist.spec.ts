@@ -14,7 +14,13 @@ const add = async (page: Page, label: string) => {
   await section(page).getByLabel("Ajouter une ligne").fill(label);
   await section(page).getByLabel("Ajouter une ligne").press("Enter");
 };
+/** Le repli se referme quand on change d'étape : on l'ouvre s'il ne l'est pas. */
+const unfold = async (page: Page) => {
+  const fold = section(page).locator("details");
+  if (!(await fold.evaluate((element) => (element as HTMLDetailsElement).open))) await fold.locator("summary").click();
+};
 const keep = async (page: Page, name: string) => {
+  await unfold(page);
   await section(page).getByLabel("Nom du modèle").fill(name);
   await section(page).getByRole("button", { name: /^(Garder comme|Remplacer le) modèle/ }).click();
 };
@@ -43,6 +49,8 @@ test("checklist vide au départ : tu écris, coches et retires tes lignes, sans 
 
 test("modèle gardé sur demande, proposé pour la même activité, repris sans rien retirer, puis supprimé", async ({ page }) => {
   await openOuting(page);
+  await expect(section(page).getByText("Mes modèles (0)")).toBeVisible();
+  await unfold(page);
   await expect(section(page).getByText("Aucun modèle gardé")).toBeVisible();
   await expect(section(page).getByRole("button", { name: "Garder comme modèle" })).toBeDisabled();
   await goToStep(page, "Objectif");
@@ -50,6 +58,7 @@ test("modèle gardé sur demande, proposé pour la même activité, repris sans 
   await goToStep(page, "Équipe");
   await add(page, "Casque");
   await section(page).getByRole("checkbox", { name: "Casque" }).check();
+  await unfold(page);
   await section(page).getByLabel("Saison du modèle").selectOption("ete");
   await keep(page, "Alpi d’été");
 
@@ -64,6 +73,7 @@ test("modèle gardé sur demande, proposé pour la même activité, repris sans 
   await page.getByLabel("Activité").selectOption("alpinisme");
   await goToStep(page, "Équipe");
   await add(page, "Eau");
+  await unfold(page);
   const models = section(page).getByLabel("Modèle à reprendre");
   await expect(models.locator('optgroup[label="Pour cette activité et cette durée"] option')).toHaveText(["Alpi d’été (alpinisme, été, 1 jour)"]);
   await models.selectOption("Alpi d’été");
@@ -78,6 +88,7 @@ test("modèle gardé sur demande, proposé pour la même activité, repris sans 
   await expect(models.locator('optgroup[label="Autres modèles"] option')).toHaveCount(1);
 
   // Le même nom remplace, et le bouton le dit avant.
+  await unfold(page);
   await section(page).getByLabel("Nom du modèle").fill("alpi d’été");
   await expect(section(page).getByRole("button", { name: "Remplacer le modèle" })).toBeVisible();
 

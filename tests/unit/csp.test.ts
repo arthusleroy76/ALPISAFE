@@ -52,6 +52,13 @@ describe("politique de sécurité du contenu (CSP)", () => {
     expect(off["connect-src"]).not.toContain("https://api.rainviewer.com");
   });
 
+  it("ouvre l'hôte d'EUMETView à connect-src seulement, et le ferme avec « off »", () => {
+    expect(policy["connect-src"]).toContain("https://view.eumetsat.int");
+    expect(policy["img-src"]).not.toContain("https://view.eumetsat.int");
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_EUMETVIEW_WMS_URL: "off" }), { dev: false }));
+    for (const name of ["connect-src", "img-src"]) expect(off[name]).not.toContain("https://view.eumetsat.int");
+  });
+
   it("accepte les images des webcams de Windy, et les cartes dessinées par la page", () => {
     expect(policy["img-src"]).toEqual(expect.arrayContaining(["'self'", "data:", "blob:", "https://imgproxy.windy.com"]));
     expect(policy["worker-src"]).toEqual(expect.arrayContaining(["'self'", "blob:"]));

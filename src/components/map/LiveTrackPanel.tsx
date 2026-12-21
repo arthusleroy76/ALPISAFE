@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { More } from "@/components/ui/More";
 import { LIVE_TRACK_FILE, LIVE_TRACK_NAME } from "@/domain/track/live";
 import { fileSlug } from "@/domain/outing/export-gpx";
 import { formatDistance, formatElapsed } from "@/domain/track/format";
@@ -27,10 +26,12 @@ function statusText(live: LiveTrack): string {
 }
 
 /** Suivi GPS : la géolocalisation n'est demandée qu'après « Enregistrer ma trace ». */
-export function LiveTrackPanel({ live, hasOpenTrack, onOpenAsTrack }: {
+export function LiveTrackPanel({ live, hasOpenTrack, hasDraft, onOpenAsTrack }: {
   live: LiveTrack;
   /** Vrai quand une trace est déjà affichée dans l'onglet Trace : l'ouverture demande alors une confirmation. */
   hasOpenTrack: boolean;
+  /** Un tracé à la main a des points : l'ouverture l'effacerait, elle demande aussi une confirmation. */
+  hasDraft: boolean;
   onOpenAsTrack: (text: string, fileName: string) => void;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -62,16 +63,15 @@ export function LiveTrackPanel({ live, hasOpenTrack, onOpenAsTrack }: {
   );
 
   return (
-    <section aria-labelledby="live-track-title" className="stack">
-      <h2 id="live-track-title">{t.title}</h2>
+    <>
       <p role="status" className="hint">{statusText(live)}</p>
       {live.storageStatus === "error" && <p role="alert" className="notice notice-warn">{t.unreadable}</p>}
       {live.storageStatus === "full" && <p role="alert" className="notice notice-warn">{t.full}</p>}
 
       {!track && (
         <>
+          <p className="hint">{t.caution} {t.background}</p>
           <button type="button" className="button button-primary" disabled={live.storageStatus === "loading"} onClick={live.start}>{t.start}</button>
-          <More label={t.limitsLabel}>{t.caution} {t.background}</More>
         </>
       )}
 
@@ -107,10 +107,10 @@ export function LiveTrackPanel({ live, hasOpenTrack, onOpenAsTrack }: {
                 <button type="button" className="button button-quiet" onClick={() => setConfirmOpen(false)}>{t.cancel}</button>
               </>
             ) : (
-              <button type="button" className="button" onClick={() => (hasOpenTrack ? setConfirmOpen(true) : openAsTrack())} disabled={!live.hasPoints}>{t.openAsTrack}</button>
+              <button type="button" className="button" onClick={() => (hasOpenTrack || hasDraft ? setConfirmOpen(true) : openAsTrack())} disabled={!live.hasPoints}>{t.openAsTrack}</button>
             )}
           </div>
-          {confirmOpen && hasOpenTrack && <p className="notice notice-warn">{t.replaceWarning}</p>}
+          {confirmOpen && (hasOpenTrack || hasDraft) && <p className="notice notice-warn">{hasDraft ? t.draftWarning : t.replaceWarning}</p>}
           {confirmDelete ? (
             <div className="row">
               <button type="button" className="button button-primary" onClick={remove}>{t.confirmDelete}</button>
@@ -121,6 +121,6 @@ export function LiveTrackPanel({ live, hasOpenTrack, onOpenAsTrack }: {
           )}
         </>
       )}
-    </section>
+    </>
   );
 }

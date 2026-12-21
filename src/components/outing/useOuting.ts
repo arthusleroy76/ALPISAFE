@@ -10,6 +10,7 @@ import { EMPTY_DETAILS, type Details } from "@/domain/outing/details";
 import { EMPTY_RATING, type Rating, type TrackRating } from "@/domain/outing/rating";
 import { DEFAULT_TIMING, type Timing } from "@/domain/outing/schedule";
 import type { TrackPrep } from "@/domain/outing/swap";
+import type { OutingStatus } from "@/domain/outing/status";
 import { parseStep, STEP_PARAM, type StepId } from "@/domain/outing/steps";
 import { EMPTY_PLAN_B, type PlanB } from "@/domain/outing/turnaround";
 
@@ -19,6 +20,8 @@ export type OutingState = {
   title: string;
   /** Identifiant de la sortie enregistrée dont vient l'écran, ou `null` tant qu'elle n'est gardée nulle part. */
   savedId: string | null;
+  /** Où en est le projet : en préparation, reporté ou annulé. */
+  status: OutingStatus;
   timing: Timing;
   checkpoints: Checkpoint[];
   /** Repères du fichier trop éloignés de la trace pour avoir une heure de passage. */
@@ -41,7 +44,7 @@ export type OutingState = {
 };
 
 const EMPTY: OutingState = {
-  title: "", savedId: null, timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
+  title: "", savedId: null, status: "preparation", timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
   details: EMPTY_DETAILS, checklist: [], pack: [], huts: [], nights: [], dayStarts: [], step: "objectif",
 };
 

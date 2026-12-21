@@ -63,6 +63,19 @@ describe("refuges.info", () => {
   });
 });
 
+describe("EUMETView (nuages satellite)", () => {
+  it("est branché par défaut, coupable avec « off » et remplaçable", () => {
+    expect(createProviders({}).eumetview).toEqual({ enabled: true, url: "https://view.eumetsat.int/geoserver/wms" });
+    expect(createProviders({ NEXT_PUBLIC_EUMETVIEW_WMS_URL: "off" }).eumetview.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_EUMETVIEW_WMS_URL: "https://wms.exemple.test/" }).eumetview).toEqual({ enabled: true, url: "https://wms.exemple.test" });
+  });
+  it("désactive la couche si l'adresse n'est pas en https, ou porte un « ? » ou un « # »", () => {
+    for (const url of ["http://wms.exemple.test/wms", "ftp://wms.exemple.test", "wms.exemple.test/wms", "https://wms.exemple.test/wms?key=1", "https://wms.exemple.test/wms#x", "n'importe quoi"]) {
+      expect(createProviders({ NEXT_PUBLIC_EUMETVIEW_WMS_URL: url }).eumetview.enabled, url).toBe(false);
+    }
+  });
+});
+
 describe("couches météo animées", () => {
   it("demande au WMS du DWD par défaut, coupable ou remplaçable", () => {
     expect(createProviders({}).dwdWms).toEqual({ enabled: true, url: "https://maps.dwd.de/geoserver/dwd/wms" });

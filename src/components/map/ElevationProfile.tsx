@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { buildChart, buildGradientRuns } from "@/domain/track/chart";
 import { formatDistance, formatElevation, formatGradient } from "@/domain/track/format";
 import { GRADIENT_CLASSES, trackSteepness } from "@/domain/track/gradient";
 import { indexAtDistance, type ProfileSample } from "@/domain/track/profile";
+import { fr } from "@/i18n/fr";
 
 const HEIGHT = 168;
 const MARGIN = { left: 46, right: 10, top: 12, bottom: 22 };
 
-export function ElevationProfile({ samples, cursor, onCursor, relief = false }: {
+export function ElevationProfile({ samples, cursor, onCursor, relief = false, detail }: {
   samples: ProfileSample[];
   /** Les altitudes viennent du modèle de relief : la légende le dit, comme la pastille au-dessus. */
   relief?: boolean;
   cursor: number | null;
+  /** Range la légende de raideur et le tableau ailleurs (ligne repliée) ; la note sur la raideur reste sous le profil. */
+  detail?: (content: ReactNode) => ReactNode;
   onCursor: (index: number | null) => void;
 }) {
   const frame = useRef<HTMLDivElement>(null);
@@ -54,6 +57,36 @@ export function ElevationProfile({ samples, cursor, onCursor, relief = false }: 
     ? `${formatDistance(selected.d)} · ${selected.ele === null ? "altitude absente" : `altitude ${formatElevation(selected.ele)}`}${steepAtCursor ? ` · ${formatGradient(steepAtCursor.percent)}` : ""}`
     : "Survole, touche ou utilise les flèches pour situer un point sur la carte.";
   const rows = Array.from({ length: 13 }, (_, i) => samples[indexAtDistance(samples, (total * i) / 12)]);
+
+  const legendAndTable = (
+    <>
+      {hasSteepness && (
+        <div className="gradient-legend" data-testid="gradient-legend">
+          <p className="gradient-legend-title">Raideur du chemin</p>
+          <ul>
+            {GRADIENT_CLASSES.map((gradientClass) => (
+              <li key={gradientClass.key}>
+                <span className={`gradient-swatch gradient-${gradientClass.key}`} aria-hidden="true" />
+                {gradientClass.label}
+              </li>
+            ))}
+          </ul>
+          <p className="hint">C’est la raideur du chemin le long de la trace, pas la pente du terrain autour.</p>
+        </div>
+      )}
+      <details>
+        <summary>Voir les altitudes en tableau</summary>
+        <table>
+          <thead><tr><th scope="col">Distance</th><th scope="col">Altitude</th></tr></thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i}><td>{formatDistance(row.d)}</td><td>{formatElevation(row.ele)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </>
+  );
 
   return (
     <figure className="profile">
@@ -100,31 +133,8 @@ export function ElevationProfile({ samples, cursor, onCursor, relief = false }: 
       </div>
       <p className="readout" data-testid="profile-readout">{readout}</p>
       {chart && chart.breaks.length > 0 && <p className="hint">Les traits verticaux en tirets marquent une coupure : elle n’est ni dessinée ni comptée.</p>}
-      {hasSteepness && (
-        <div className="gradient-legend" data-testid="gradient-legend">
-          <p className="gradient-legend-title">Raideur du chemin</p>
-          <ul>
-            {GRADIENT_CLASSES.map((gradientClass) => (
-              <li key={gradientClass.key}>
-                <span className={`gradient-swatch gradient-${gradientClass.key}`} aria-hidden="true" />
-                {gradientClass.label}
-              </li>
-            ))}
-          </ul>
-          <p className="hint">C’est la raideur du chemin le long de la trace, pas la pente du terrain autour.</p>
-        </div>
-      )}
-      <details>
-        <summary>Voir les altitudes en tableau</summary>
-        <table>
-          <thead><tr><th scope="col">Distance</th><th scope="col">Altitude</th></tr></thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr key={i}><td>{formatDistance(row.d)}</td><td>{formatElevation(row.ele)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      {hasSteepness && detail && <p className="hint">{fr.traceStart.steepnessNote}</p>}
+      {detail ? detail(legendAndTable) : legendAndTable}
     </figure>
   );
 }

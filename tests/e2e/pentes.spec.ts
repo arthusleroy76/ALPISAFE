@@ -1,4 +1,4 @@
-import { center, choose, expect, explorer, importTrack, openMap, readCenter, test, type Network } from "./support";
+import { center, choose, expect, explorer, importTrack, openLayers, openMap, openSearch, readCenter, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("SLOPES.MOUNTAIN"));
 const BASEMAP = "Fond de carte";
@@ -6,9 +6,9 @@ const SLOPES = /^Pentes de plus de 30° \(IGN\)/;
 
 test("éteinte par défaut : aucune image des pentes n'est demandée", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Écrins/ }).click();
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Pentes et domaines skiables");
   await expect(page.getByRole("checkbox", { name: SLOPES })).not.toBeChecked();
   await expect(page.getByText("France seulement").first()).toBeVisible();
   await page.waitForTimeout(1500);
@@ -18,7 +18,7 @@ test("éteinte par défaut : aucune image des pentes n'est demandée", async ({ 
 
 test("allumée sur une vue large : rien n'est demandé et la carte le dit", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Pentes et domaines skiables");
   await page.getByRole("checkbox", { name: SLOPES }).check();
   // La vue de tout l'arc est centrée hors de France.
   await expect(page.getByTestId("slopes-notice")).toContainText("France seulement");
@@ -26,7 +26,7 @@ test("allumée sur une vue large : rien n'est demandé et la carte le dit", asyn
   expect(asked(network)).toEqual([]);
   await expect(page.getByTestId("slopes-key")).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Écrins/ }).click();
   await expect(center(page)).toContainText("44.9200, 6.3300 · zoom 10.8");
   await expect(page.getByTestId("slopes-notice")).toHaveCount(0);
@@ -39,7 +39,7 @@ test("allumée en France : légende écrite, limites, sur les deux fonds, choix 
   await openMap(page);
   await importTrack(page, "deux-segments-fictif.gpx");
   await expect(page.getByTestId("stat-distance")).toBeVisible();
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Pentes et domaines skiables");
   await page.getByRole("checkbox", { name: SLOPES }).check();
 
   const legend = page.getByRole("list", { name: "Classes de pente" });
@@ -64,7 +64,7 @@ test("allumée en France : légende écrite, limites, sur les deux fonds, choix 
 
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Pentes et domaines skiables");
   await expect(page.getByRole("checkbox", { name: SLOPES })).toBeChecked();
 
   await page.getByRole("checkbox", { name: SLOPES }).uncheck();
@@ -74,9 +74,9 @@ test("allumée en France : légende écrite, limites, sur les deux fonds, choix 
 
 test("hors de France, la carte dit que l'absence de couleur ne veut rien dire", async ({ page }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Pentes et domaines skiables");
   await page.getByRole("checkbox", { name: SLOPES }).check();
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Alpes valaisannes/ }).click();
   await expect(center(page)).toContainText("45.9900, 7.7200");
   await expect(page.getByTestId("slopes-notice")).toContainText("France seulement");
@@ -89,10 +89,10 @@ test("pentes en échec : annoncé à part, le fond IGN reste affiché, puis nouv
   network.down.add("slopes");
   await openMap(page);
   await choose(page, BASEMAP, "IGN topo");
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Écrins/ }).click();
   await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(10.5);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Pentes et domaines skiables");
   await page.getByRole("checkbox", { name: SLOPES }).check();
   const notice = page.getByTestId("slopes-notice");
   await expect(notice).toContainText("n’ont pas chargé");

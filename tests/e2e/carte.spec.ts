@@ -1,4 +1,4 @@
-import { center, choose, expect, expectSameFraming, explorer, importTrack, isUncovered, openMap, pointAtVisibleCenter, readCenter, test } from "./support";
+import { center, choose, expect, expectSameFraming, explorer, importTrack, isUncovered, openFold, openLayers, openMap, openSearch, pointAtVisibleCenter, readCenter, test } from "./support";
 
 const BASEMAP = "Fond de carte";
 const MODE = "Vue en deux ou trois dimensions";
@@ -18,6 +18,8 @@ test("importer une trace puis alterner IGN 2D, IGN 3D et Topo Alpes sans rien pe
   await expect(page.getByTestId("profile-readout")).toContainText(/altitude 1\s210\sm/);
   await expect(page.getByTestId("profile-readout")).toContainText("%");
   await expect(slider).toHaveAttribute("aria-valuetext", /%/);
+  await expect(page.getByText("Couleurs : raideur du chemin, pas la pente du terrain.")).toBeVisible();
+  await openFold(page, "Raideur et altitudes");
   await expect(page.getByTestId("gradient-legend")).toContainText("Raideur du chemin");
   await expect(page.getByTestId("gradient-legend")).toContainText("pas la pente du terrain");
   await expect(page.getByText("Les traits verticaux en tirets", { exact: false })).toBeVisible();
@@ -61,18 +63,18 @@ test("rien n'est caché sous le panneau ou l'en-tête : commandes, échelle et s
   }
 });
 
-test("la trace importée est cadrée au milieu de la partie visible, panneau ouvert ou masqué", async ({ page }) => {
+test("la trace importée est cadrée au milieu de la partie visible, panneau ouvert ou carte agrandie", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "ligne-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeVisible();
   await pointAtVisibleCenter(page);
   await expect(page.getByTestId("profile-readout")).toContainText(/altitude 1\s100\sm/);
 
-  await page.getByRole("button", { name: "Masquer le panneau" }).click();
+  await page.getByRole("button", { name: "Agrandir la carte" }).click();
   await expect(page.getByRole("tab", { name: "Trace" })).toBeHidden();
   expect((await page.locator(".overlay-panel-toggle").boundingBox())!.x).toBeLessThan(20);
   await page.getByRole("button", { name: "Recentrer la carte sur la trace" }).click();
-  await page.getByRole("button", { name: "Afficher le panneau" }).click();
+  await page.getByRole("button", { name: "Revenir à la trace" }).click();
   await expect(page.getByRole("tab", { name: "Trace" })).toBeVisible();
 });
 
@@ -102,7 +104,7 @@ test("la trace reste sur l'appareil : aucun envoi, aucun hôte inattendu", async
 test("hors couverture IGN, Topo Alpes prend le relais et l'IGN revient en France", async ({ page }) => {
   await openMap(page);
   await choose(page, BASEMAP, "IGN topo");
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Alpes valaisannes/ }).click();
   await expect(explorer(page)).toHaveAttribute("data-basemap", "topo-alpes");
   await expect(page.getByText("L'IGN ne couvre pas cette zone", { exact: false })).toBeVisible();
@@ -138,7 +140,7 @@ test("relief perdu pendant la 3D : retour en 2D, puis nouvel essai", async ({ pa
   await choose(page, MODE, "3D");
   await expect(explorer(page)).toHaveAttribute("data-mode", "3d");
   network.down.add("terrain");
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Dolomites/ }).click();
   await expect(page.getByText("Le relief ne se charge pas", { exact: false })).toBeVisible();
   await expect(explorer(page)).toHaveAttribute("data-mode", "2d");
@@ -192,19 +194,22 @@ test("clavier : les onglets, le fond et le panneau se pilotent sans souris", asy
   await expect(page.getByRole("tab", { name: "Préparer" })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Explorer" })).toHaveAttribute("aria-selected", "true");
+  // Sans souris : la vue « Couches », puis le groupe, puis la case.
+  await page.getByRole("button", { name: "Couches · 0" }).press("Enter");
+  await page.getByRole("button", { name: "Détails du fond Topo Alpes" }).press("Enter");
   await page.getByRole("checkbox", { name: "Sommets et cols" }).press("Space");
   await expect(page.getByRole("checkbox", { name: "Sommets et cols" })).not.toBeChecked();
   await page.getByRole("radio", { name: "Topo Alpes" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "IGN topo" })).toBeChecked();
-  await page.getByRole("button", { name: "Masquer le panneau" }).press("Enter");
+  await page.getByRole("button", { name: "Agrandir la carte" }).press("Enter");
   await expect(page.getByRole("tab", { name: "Explorer" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Afficher le panneau" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Revenir à la recherche" })).toBeVisible();
 });
 
 test("couches : eau, abris, crêtes et transports s'activent, avec leur zoom et leurs limites", async ({ page }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Détails du fond Topo Alpes");
   const water = page.getByRole("checkbox", { name: /^Points d’eau/ });
   await expect(water).not.toBeChecked();
   await expect(page.getByText("à partir du zoom 14").first()).toBeVisible();
@@ -212,7 +217,7 @@ test("couches : eau, abris, crêtes et transports s'activent, avec leur zoom et 
   for (const name of [/^Points d’eau/, /^Abris/, /^Crêtes et arêtes/, /^Gares et arrêts/]) await page.getByRole("checkbox", { name }).check();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Détails du fond Topo Alpes");
   await expect(water).toBeChecked();
 });
 
@@ -220,7 +225,7 @@ test.describe("préférences du système", () => {
   test.use({ reducedMotion: "reduce" });
   test("réduire les animations : le déplacement est immédiat", async ({ page }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openSearch(page, "Massifs");
     await page.getByRole("button", { name: /Dolomites/ }).click();
     await expect(center(page)).toContainText("46.4400, 11.8500", { timeout: 600 });
   });

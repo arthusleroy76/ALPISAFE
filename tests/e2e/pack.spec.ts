@@ -9,6 +9,11 @@ const openOuting = async (page: Page) => {
   await goToStep(page, "Équipe");
 };
 const section = (page: Page) => page.getByRole("region", { name: "Sac et poids" });
+/** Le repli se referme quand on change d'étape : on l'ouvre s'il ne l'est pas. */
+const unfold = async (page: Page) => {
+  const fold = section(page).locator("details");
+  if (!(await fold.evaluate((element) => (element as HTMLDetailsElement).open))) await fold.locator("summary").click();
+};
 const lines = (page: Page) => page.getByRole("list", { name: "Lignes du sac" }).getByRole("listitem");
 const totals = (page: Page) => section(page).getByTestId("pack-totals");
 const add = async (page: Page, name: string, grams = "", basis = "pesé", count = "1") => {
@@ -61,6 +66,7 @@ test("un poids refusé est expliqué et n'ajoute rien", async ({ page }) => {
 
 test("mon matériel : gardé sur demande, retrouvé après rechargement, ajouté au sac, puis oublié", async ({ page }) => {
   await openOuting(page);
+  await unfold(page);
   await expect(section(page).getByText("Aucun objet gardé")).toBeVisible();
   await add(page, "Piolet", "450", "pesé", "2");
   await section(page).getByRole("button", { name: "Garder Piolet dans mon matériel" }).click();
@@ -71,6 +77,8 @@ test("mon matériel : gardé sur demande, retrouvé après rechargement, ajouté
   await page.getByRole("tab", { name: "Préparer" }).click();
   await goToStep(page, "Équipe");
   await expect(lines(page)).toHaveCount(0);
+  await expect(section(page).getByText("Mon matériel (1)")).toBeVisible();
+  await unfold(page);
   const gear = section(page).getByLabel("Objet de mon matériel");
   await expect(gear.locator("option")).toHaveText(["Choisir", "Piolet · 450 g pesé"]);
   await gear.selectOption("Piolet");
