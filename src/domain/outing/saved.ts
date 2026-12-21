@@ -1,6 +1,7 @@
 import { CHECKPOINT_NAME_MAX, type Checkpoint } from "./checkpoints";
 import { readItems, type Item } from "./checklist";
 import { readDetails, type Details } from "./details";
+import { readStatus, type OutingStatus } from "./status";
 import { readHuts, type KeptHut } from "./huts";
 import { readNights, readStarts } from "./stages";
 import { readLines, type Line } from "./pack";
@@ -18,6 +19,8 @@ export type SavedOuting = {
   id: string;
   savedAt: string;
   title: string;
+  /** Absent des sorties enregistrées avant son ajout : elles sont en préparation. */
+  status: OutingStatus;
   main: { fileName: string; text: string; demo: boolean };
   /** `prep` et `demo` : présents quand la variante a déjà été le plan principal. `rating` : sa cotation. */
   variant: { fileName: string; text: string; demo?: boolean; prep?: TrackPrep; rating?: TrackRating } | null;
@@ -99,6 +102,7 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     id: data.id,
     savedAt: data.savedAt,
     title: text(data.title, TITLE_MAX) || "Sortie sans nom",
+    status: readStatus(data.status),
     main: { fileName: main.fileName, text: main.text, demo: main.demo === true },
     variant: readVariant(data.variant, rating.activity),
     timing: readTiming(data.timing),

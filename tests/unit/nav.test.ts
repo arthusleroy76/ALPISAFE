@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { currentNavId, infoNav, mainNav } from "@/domain/nav";
-import { panelHref, parsePanelTab } from "@/domain/map/panel-tab";
+import { panelHref, parsePanelSection, parsePanelTab } from "@/domain/map/panel-tab";
 
 describe("onglet du panneau dans l'adresse", () => {
   it("garde des adresses stables, et l'onglet Trace sans paramètre", () => {
@@ -49,5 +49,20 @@ describe("navigation « Informations »", () => {
   it("ne propose « Compte » que si les comptes sont allumés", () => {
     expect(infoNav(false).map((item) => item.label)).toEqual(["Sources", "Sécurité"]);
     expect(infoNav(true).map((item) => item.label)).toEqual(["Sources", "Sécurité", "Compte"]);
+  });
+});
+
+describe("section demandée par l'adresse de l'explorateur", () => {
+  it("ouvre la section nommée, dans la bonne vue", () => {
+    expect(parsePanelSection("explorer", "refuges")).toEqual({ view: "chercher", section: "refuges" });
+    expect(parsePanelSection("couches", "glaciers")).toEqual({ view: "couches", section: "glaciers" });
+    expect(parsePanelSection("explorer", "glaciers")).toEqual({ view: "couches", section: "glaciers" });
+  });
+  it("sans section, les anciennes adresses choisissent la vue ; l'onglet seul ne change rien", () => {
+    expect(parsePanelSection("couches", null)).toEqual({ view: "couches", section: null });
+    expect(parsePanelSection("lieux", null)).toEqual({ view: "chercher", section: null });
+    expect(parsePanelSection("explorer", null)).toBeNull();
+    expect(parsePanelSection("trace", "refuges")).toBeNull();
+    expect(parsePanelSection("explorer", "inconnue")).toBeNull();
   });
 });

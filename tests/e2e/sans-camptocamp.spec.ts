@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openMap, test, type Network } from "./support";
+import { expect, openFold, openMap, test, type Network } from "./support";
 
 /**
  * Serveur de parcours construit avec `NEXT_PUBLIC_C2C_URL=off` (projet « sans-camptocamp »,
@@ -12,6 +12,7 @@ const results = (page: Page) => section(page).getByRole("list", { name: "Itinér
 
 test("camptocamp coupé : seule OpenStreetMap est cherchée et annoncée, rien ne part au relais", async ({ page, network }) => {
   await openMap(page);
+  await openFold(page, "Chercher un itinéraire");
   await section(page).getByText("Ce qui part", { exact: true }).click();
   const told = section(page).getByText("OpenStreetMap", { exact: false }).first();
   await expect(told).toBeVisible();

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openMap, test, type Network } from "./support";
+import { expect, openMap, openSearch, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche/euregio"));
 const button = (page: Page) => page.getByRole("button", { name: "Voir le bulletin de l’Euregio pour ce point" });
@@ -8,7 +8,7 @@ const section = (page: Page) => page.getByRole("region", { name: "Bulletin d’a
 /** Déplace la carte sur un massif connu (bouton de l'onglet Explorer), puis revient sur Météo et prend le centre. */
 async function openAt(page: Page, massif: RegExp, centered: string) {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Massifs");
   await page.getByRole("button", { name: massif }).click();
   await expect(page.getByTestId("map-center")).toContainText(centered);
   await page.getByRole("tab", { name: "Météo" }).click();

@@ -43,6 +43,8 @@ export function browserOrigins(providers: Providers): string[] {
 
 export function contentSecurityPolicy(providers: Providers, { dev }: { dev: boolean }): string {
   const connect = browserOrigins(providers);
+  // Les tuiles satellite d'EUMETView sont lues par la carte comme des données : connect-src seulement. Vu sans violation dans Chromium (18/12/2026) ; Safari et Firefox non vus.
+  const eumetview = providers.eumetview.enabled ? [originOf(providers.eumetview.url)].filter((origin): origin is string => !!origin && origin !== "null") : [];
   // Supabase ne sert aucune image : son origine n'ouvre que connect-src, jamais img-src.
   const accountsOrigin = providers.accounts.enabled ? originOf(providers.accounts.url) : null;
   const accounts = accountsOrigin ? [accountsOrigin] : [];
@@ -54,7 +56,7 @@ export function contentSecurityPolicy(providers: Providers, { dev }: { dev: bool
     // La carte dessine ses tuiles en blob: ; les fonds raster et les webcams sont des images distantes.
     "img-src": ["'self'", "data:", "blob:", ...connect, WEBCAM_IMAGES, ...(providers.rainviewer.enabled ? [RAINVIEWER_TILES] : [])],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", ...connect, ...accounts, ...(providers.rainviewer.enabled ? [RAINVIEWER_TILES] : []), ...(dev ? ["ws:"] : [])],
+    "connect-src": ["'self'", ...connect, ...accounts, ...eumetview, ...(providers.rainviewer.enabled ? [RAINVIEWER_TILES] : []), ...(dev ? ["ws:"] : [])],
     // MapLibre et le calcul des courbes de niveau tournent dans des workers.
     "worker-src": ["'self'", "blob:"],
     "child-src": ["'self'", "blob:"],

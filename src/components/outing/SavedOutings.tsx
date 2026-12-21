@@ -43,7 +43,11 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
         <ul className="saved" aria-label="Sorties enregistrées">
           {outings.map((outing) => (
             <li key={outing.id}>
-              <p><strong>{outing.title}</strong></p>
+              <p>
+                <strong>{outing.title}</strong>
+                {outing.status !== "preparation" && <> <span className="pill">{outing.status === "annulee" ? fr.saved.statusCancelled : fr.saved.statusReported}</span></>}
+              </p>
+              {outing.details.area.trim() && <p className="hint">{outing.details.area.trim()}</p>}
               {planned(outing) && <p className="hint">{planned(outing)}</p>}
               <p className="hint">Enregistrée le {when.format(new Date(outing.savedAt))}{outing.main.demo ? " · trace fictive" : ""}</p>
               <div className="row">

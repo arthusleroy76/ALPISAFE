@@ -6,6 +6,7 @@ import type { TrackSegment } from "@/domain/gpx/types";
 import { formatAmount, formatHour, formatMoment, formatWhole, isStale, roundPoint, type Day, type Point } from "@/domain/weather/forecast";
 import { modelSpread, planLevels, type Level, type LevelHour, type LevelsPlan } from "@/domain/weather/levels";
 import { fetchComparison, fetchLevels, type ComparisonAnswer, type LevelsAnswer } from "@/lib/weather";
+import { altitudeTexts } from "@/i18n/fr-altitude";
 import { fr } from "@/i18n/fr";
 import type { CompareValueId } from "@/domain/weather/compare";
 
@@ -36,7 +37,7 @@ const spreadText = (value: CompareValueId, amount: number) => {
 };
 
 function Divergence({ high, day, timezone }: { high: Level; day: Day; timezone: string }) {
-  const texts = fr.weather.levels.compare;
+  const texts = altitudeTexts.compare;
   const [step, setStep] = useState<Step>("idle");
   const [answer, setAnswer] = useState<Comparison | null>(null);
   const latest = useRef(0);
@@ -74,7 +75,7 @@ function Divergence({ high, day, timezone }: { high: Level; day: Day; timezone: 
 export function AltitudeLevels({
   segments, point, groundElevation, day, timezone, now,
 }: { segments: TrackSegment[] | null; point: Point; groundElevation: number | null; day: Day; timezone: string; now: number }) {
-  const texts = fr.weather.levels;
+  const texts = altitudeTexts;
   const plan: LevelsPlan = useMemo(() => planLevels(segments, point, groundElevation), [segments, point, groundElevation]);
   const [step, setStep] = useState<Step>("idle");
   const [shown, setShown] = useState<Shown | null>(null);

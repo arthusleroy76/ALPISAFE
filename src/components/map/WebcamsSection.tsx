@@ -32,8 +32,7 @@ function Item({ webcam, receivedAt }: { webcam: NearWebcam; receivedAt: number }
 export function WebcamsSection({ webcams, center }: { webcams: Webcams; center: { lat: number; lng: number } }) {
   const { search } = webcams;
   return (
-    <section aria-labelledby="webcams-title" className="stack">
-      <h2 id="webcams-title">{fr.webcams.title}</h2>
+    <>
       <p className="hint">{fr.webcams.sent}</p>
       <div className="hut-actions">
         <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void webcams.find(center)}>{fr.webcams.around}</button>
@@ -57,6 +56,6 @@ export function WebcamsSection({ webcams, center }: { webcams: Webcams; center: 
           </p>
         </>
       )}
-    </section>
+    </>
   );
 }

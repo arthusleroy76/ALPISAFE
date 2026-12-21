@@ -1,8 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 3200;
+/** `E2E_PORT` : pour lancer les parcours de plusieurs worktrees en même temps. */
+const PORT = Number(process.env.E2E_PORT ?? 3200);
 /** Second serveur, construit avec camptocamp coupé : les variables `NEXT_PUBLIC_*` sont figées au build. */
-const PORT_SANS_C2C = 3202;
+const PORT_SANS_C2C = PORT + 2;
 // Rendu logiciel de WebGL 2 : la carte se dessine aussi sur une machine sans carte graphique.
 const webgl = { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] };
 

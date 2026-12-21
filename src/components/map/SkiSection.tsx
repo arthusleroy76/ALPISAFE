@@ -12,8 +12,7 @@ const pistesCount = (n: number) => (n === 0 ? "aucune piste de ski alpin dessin�
 export function SkiSection({ ski, center, onShow }: { ski: Ski; center: { lat: number; lng: number }; onShow: (area: SkiArea) => void }) {
   const { search } = ski;
   return (
-    <section aria-labelledby="ski-title" className="stack">
-      <h2 id="ski-title">Domaines skiables</h2>
+    <>
       <p className="hint">Domaines et pistes de ski alpin dessinés dans OpenStreetMap, dans un rectangle de 10 km autour du centre de la carte.</p>
       <More>Quand tu lances la recherche, ce rectangle part chez Overpass (le service qui lit OpenStreetMap), jamais ta trace. Rien n’est gardé après la page.</More>
       <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void ski.find({ lat: center.lat, lng: center.lng })}>
@@ -54,6 +53,6 @@ export function SkiSection({ ski, center, onShow }: { ski: Ski; center: { lat: n
         </>
       )}
       <p className="hint">© les contributeurs d’OpenStreetMap, ODbL.</p>
-    </section>
+    </>
   );
 }

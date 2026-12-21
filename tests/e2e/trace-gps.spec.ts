@@ -1,4 +1,4 @@
-import { expect, openMap, test } from "./support";
+import { expect, openFold, openMap, test } from "./support";
 
 const START = { latitude: 45.0, longitude: 6.0, accuracy: 5 };
 const MOVED = { latitude: 45.001, longitude: 6.0, accuracy: 5 };
@@ -10,7 +10,8 @@ const distance = (page: import("@playwright/test").Page) => page.getByTestId("li
 
 test("demande la position seulement après le bouton, mesure la trace, puis l'ouvre comme un fichier importé", async ({ page, context, baseURL }) => {
   await openMap(page);
-  await expect(page.getByRole("heading", { name: "Suivi GPS" })).toBeVisible();
+  await openFold(page, "Enregistrer avec le GPS");
+  await expect(page.getByRole("heading", { name: "Enregistrer avec le GPS" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "précision" })).toHaveCount(0);
 
   await context.grantPermissions(["geolocation"], { origin: baseURL });
@@ -50,12 +51,14 @@ test("demande la position seulement après le bouton, mesure la trace, puis l'ou
 
 test("la position refusée se dit en clair, et rien n'est enregistré sans elle", async ({ page }) => {
   await openMap(page);
+  await openFold(page, "Enregistrer avec le GPS");
   await page.getByRole("button", { name: "Enregistrer ma trace" }).click();
   await expect(page.getByRole("status").filter({ hasText: "refusée" })).toBeVisible();
 });
 
 test("une trace interrompue (page fermée) survit à un rechargement : rien ne reprend sans un geste", async ({ page, context, baseURL }) => {
   await openMap(page);
+  await openFold(page, "Enregistrer avec le GPS");
   await context.grantPermissions(["geolocation"], { origin: baseURL });
   await context.setGeolocation(START);
   await page.getByRole("button", { name: "Enregistrer ma trace" }).click();
@@ -78,6 +81,7 @@ test("une trace interrompue (page fermée) survit à un rechargement : rien ne r
 
 test("un point reçu entre deux battements de l'horloge n'a jamais un âge négatif", async ({ page, context, baseURL }) => {
   await openMap(page);
+  await openFold(page, "Enregistrer avec le GPS");
   await context.grantPermissions(["geolocation"], { origin: baseURL });
   await context.setGeolocation(START);
   await page.getByRole("button", { name: "Enregistrer ma trace" }).click();
@@ -97,6 +101,7 @@ test("position momentanément indisponible : la mesure continue, « Reprendre »
     };
   });
   await openMap(page);
+  await openFold(page, "Enregistrer avec le GPS");
   await page.getByRole("button", { name: "Enregistrer ma trace" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Position indisponible" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mettre en pause" })).toBeVisible();
@@ -105,6 +110,7 @@ test("position momentanément indisponible : la mesure continue, « Reprendre »
 
 test("une trace gardée mais illisible est signalée", async ({ page }) => {
   await openMap(page);
+  await openFold(page, "Enregistrer avec le GPS");
   await expect(page.getByRole("button", { name: "Enregistrer ma trace" })).toBeEnabled();
   await page.evaluate(
     () =>

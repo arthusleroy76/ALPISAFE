@@ -11,7 +11,9 @@ async function askAtCenter(page: Page) {
   await page.getByRole("tab", { name: "Météo" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
   await page.getByRole("button", { name: "Demander la prévision" }).click();
-  await expect(page.getByRole("table", { name: /Prévision heure par heure/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "À approfondir" })).toBeVisible();
+  // La vue par étages est dans « À approfondir », repliée : la personne l'ouvre avant de la demander.
+  await page.locator("summary", { hasText: "Par étages d’altitude" }).click();
 }
 
 test("sans trace : trois altitudes au-dessus du point, rien ne part avant le clic", async ({ page, network }) => {

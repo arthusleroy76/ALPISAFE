@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Page, Route } from "@playwright/test";
-import { expect, openMap, test } from "./support";
+import { expect, openFold, openMap, test } from "./support";
 
 /**
  * Serveur de parcours « sans-camptocamp » (voir playwright.config.ts) : comptes allumés, URL Supabase factice.
@@ -57,6 +57,7 @@ async function mockShareRpc(page: Page, { createFails = null as null | { code: s
 async function startTrack(page: Page, context: import("@playwright/test").BrowserContext, baseURL: string | undefined) {
   await context.grantPermissions(["geolocation"], { origin: baseURL });
   await context.setGeolocation(START);
+  await openFold(page, "Enregistrer avec le GPS");
   await page.getByRole("button", { name: "Enregistrer ma trace" }).click();
   await expect(page.getByRole("status").filter({ hasText: "précision ± 5 m" })).toBeVisible();
 }
@@ -64,7 +65,8 @@ async function startTrack(page: Page, context: import("@playwright/test").Browse
 test("comptes allumés mais déconnecté : aucun bouton de partage", async ({ page }) => {
   await mockAuth(page);
   await openMap(page);
-  await expect(page.getByRole("heading", { name: "Suivi GPS" })).toBeVisible();
+  await openFold(page, "Enregistrer avec le GPS");
+  await expect(page.getByRole("button", { name: "Enregistrer ma trace" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Partager ma trace en direct" })).toHaveCount(0);
 });
 
@@ -142,6 +144,7 @@ test("propriétaire : 5 partages ouverts, le refus est dit clairement", async ({
   await mockShareRpc(page, { createFails: { code: "P0001", message: "partages_limite" } });
   await signIn(page);
   await openMap(page);
+  await openFold(page, "Enregistrer avec le GPS");
   await page.getByRole("button", { name: "Partager ma trace en direct" }).click();
   await page.getByRole("button", { name: "Créer le lien" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "5 partages ouverts" })).toBeVisible();
