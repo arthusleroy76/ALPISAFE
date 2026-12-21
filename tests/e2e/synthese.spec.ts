@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, importTrack, openMap, test, type Network } from "./support";
+import { expect, importTrack, openMap, openSearch, test, type Network } from "./support";
 
 const synthesis = (page: Page) => page.getByTestId("synthesis");
 const line = (page: Page, id: string) => page.getByTestId(`synthesis-${id}`);
@@ -81,7 +81,7 @@ test("récits : un lien de recherche camptocamp, aucun récit recopié ni date i
 
 test("une recherche de webcams faite ailleurs ne s'affiche pas comme celle du départ de la trace", async ({ page }) => {
   await openPrepare(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Webcams");
   await page.getByRole("region", { name: "Webcams" }).getByRole("button", { name: "Voir les webcams autour du centre" }).click();
   await expect(page.getByRole("region", { name: "Webcams" }).getByText("demande du", { exact: false })).toBeVisible();
   await page.getByRole("tab", { name: "Préparer" }).click();

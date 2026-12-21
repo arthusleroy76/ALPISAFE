@@ -1,5 +1,6 @@
 import { GRADES_LIGHT } from "@/design/tokens";
 import { fr } from "@/i18n/fr";
+import { synthesisTexts } from "@/i18n/synthesis";
 import type { GlacierData } from "../climat/glacier-changes";
 import type { ParsedGpx, RouteOrigin } from "../gpx/types";
 import { isOld, sourceDay } from "../routes/routes";
@@ -90,10 +91,10 @@ const compareCell = ({ value, status, why, gauges: steps }: Cell) => {
 /** Chaque rubrique avec son état et sa source ; ce qui n'était pas chargé le dit, rien n'est complété. */
 const synthesisHtml = ({ lines, unknown }: Synthesis) =>
   section(
-    fr.synthesis.title,
-    p(fr.synthesis.sheetNote, "small"),
-    ...lines.map((line) => `<h3>${esc(line.title)} · ${esc(fr.synthesis.state[line.state])}</h3>${list(line.state === "not-loaded" ? [fr.synthesis.sheetNotLoaded] : line.facts)}${p(`${fr.synthesis.sheetSource} : ${line.source}${line.link ? ` · ${line.link.href}` : ""}`, "small")}`),
-    `<h3>${esc(fr.synthesis.unknownTitle)}</h3>`,
+    synthesisTexts.title,
+    p(synthesisTexts.sheetNote, "small"),
+    ...lines.map((line) => `<h3>${esc(line.title)} · ${esc(synthesisTexts.state[line.state])}</h3>${list(line.state === "not-loaded" ? [synthesisTexts.sheetNotLoaded] : line.facts)}${p(`${synthesisTexts.sheetSource} : ${line.source}${line.link ? ` · ${line.link.href}` : ""}`, "small")}`),
+    `<h3>${esc(synthesisTexts.unknownTitle)}</h3>`,
     list(unknown),
   );
 

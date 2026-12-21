@@ -4,7 +4,7 @@ import { EMPTY_RATING } from "@/domain/outing/rating";
 import { DEFAULT_TIMING } from "@/domain/outing/schedule";
 import { buildSheet, type SheetInput } from "@/domain/outing/sheet";
 import { EMPTY_PLAN_B } from "@/domain/outing/turnaround";
-import { fr } from "@/i18n/fr";
+import { synthesisTexts } from "@/i18n/synthesis";
 import { ASPECT_MIN_SLOPE } from "@/domain/terrain/aspect";
 import type { ParsedGpx } from "@/domain/gpx/types";
 import { braEntry, buildSynthesis, eawsEntry, trackAltitudes, trackAspects, type SynthesisInput } from "@/domain/outing/synthesis";
@@ -217,15 +217,15 @@ describe("synthèse dans la fiche imprimable", () => {
   };
   it("sans synthèse, la fiche ne change pas d'un octet", () => {
     expect(buildSheet({ ...sheetInput, synthesis: null })).toBe(buildSheet(sheetInput));
-    expect(buildSheet(sheetInput)).not.toContain(fr.synthesis.title);
+    expect(buildSheet(sheetInput)).not.toContain(synthesisTexts.title);
   });
   it("avec synthèse : chaque rubrique avec son état et sa source, le non chargé dit non chargé, tout est échappé", () => {
     const entry = { ...eawsEntry(bulletin(), "SLF", NOW, "Europe/Zurich"), area: "<b>Zone</b>" };
     const html = buildSheet({ ...sheetInput, synthesis: buildSynthesis({ ...base, avalanche: { entries: [entry], withoutBulletin: [], unreachable: [], frenchMassifMissing: false } }) });
-    expect(html).toContain(`<h2>${fr.synthesis.title}</h2>`);
+    expect(html).toContain(`<h2>${synthesisTexts.title}</h2>`);
     expect(html).toContain("&lt;b&gt;Zone&lt;/b&gt;");
     expect(html).not.toContain("<b>Zone</b>");
-    expect(html).toContain(fr.synthesis.sheetNotLoaded);
+    expect(html).toContain(synthesisTexts.sheetNotLoaded);
     expect(html).toContain("Source : refuges.info");
   });
 });

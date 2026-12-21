@@ -3,7 +3,7 @@
  * et ce qu'il ne sait pas. Calculs purs : les données arrivent déjà chargées (ou absentes), rien n'est demandé ici.
  * Jamais un verdict : le bulletin et la trace sont posés côte à côte, la personne les croise.
  */
-import { fr } from "@/i18n/fr";
+import { synthesisTexts } from "@/i18n/synthesis";
 import { BRA_WORDS, type Bra } from "../avalanche/bra";
 import { bulletinState, type Bulletin } from "../avalanche/common";
 import type { ParsedGpx } from "../gpx/types";
@@ -146,9 +146,9 @@ const deviceMoment = (value: number) => new Intl.DateTimeFormat("fr-FR", { day: 
 const dayOf = (value: string) => new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T00:00:00Z`));
 
 function weatherLine(weather: WeatherInput | null): SynthesisLine {
-  const t = fr.synthesis.weather;
+  const t = synthesisTexts.weather;
   const base = { id: "weather" as const, title: t.title, source: t.source, link: null };
-  if (!weather) return { ...base, state: "not-loaded", facts: [fr.synthesis.notLoaded] };
+  if (!weather) return { ...base, state: "not-loaded", facts: [synthesisTexts.notLoaded] };
   const runs = weather.runs.filter((run) => run.initialised !== null);
   return {
     ...base,
@@ -163,7 +163,7 @@ function weatherLine(weather: WeatherInput | null): SynthesisLine {
 }
 
 function avalancheLine(input: SynthesisInput): SynthesisLine {
-  const t = fr.synthesis.avalanche;
+  const t = synthesisTexts.avalanche;
   const { entries, withoutBulletin, unreachable, frenchMassifMissing } = input.avalanche;
   const asked = withoutBulletin.length > 0 || unreachable.length > 0;
   const facts: string[] = [];
@@ -197,21 +197,21 @@ function avalancheLine(input: SynthesisInput): SynthesisLine {
   if (entries.some((entry) => entry.state === "valable")) facts.push(t.cross);
 
   const state: SynthesisState = entries.length === 0 ? (asked ? "none" : "not-loaded") : entries.every((entry) => entry.state === "expire") ? "expired" : "known";
-  if (state === "not-loaded") facts.unshift(fr.synthesis.notLoaded);
+  if (state === "not-loaded") facts.unshift(synthesisTexts.notLoaded);
   return { id: "avalanche", title: t.title, state, facts, source: t.source, link: null };
 }
 
 function hutsLine(huts: KeptHut[]): SynthesisLine {
-  const t = fr.synthesis.huts;
+  const t = synthesisTexts.huts;
   const base = { id: "huts" as const, title: t.title, source: t.source, link: null };
   if (huts.length === 0) return { ...base, state: "none", facts: [t.none] };
   return { ...base, state: "known", facts: [t.count(huts.length), ...huts.map((hut) => t.one(hut.name, dayOf(hut.keptOn), hut.state)), t.check] };
 }
 
 function webcamsLine(webcams: WebcamsInput): SynthesisLine {
-  const t = fr.synthesis.webcams;
+  const t = synthesisTexts.webcams;
   const base = { id: "webcams" as const, title: t.title, source: t.source };
-  if (webcams.step === "not-loaded") return { ...base, state: "not-loaded", facts: [fr.synthesis.notLoaded], link: null };
+  if (webcams.step === "not-loaded") return { ...base, state: "not-loaded", facts: [synthesisTexts.notLoaded], link: null };
   if (webcams.step === "failed") return { ...base, state: "none", facts: [t.failed], link: null };
   if (webcams.step === "busy") return { ...base, state: "none", facts: [t.busy], link: null };
   if (webcams.step === "outside") return { ...base, state: "none", facts: [t.outside], link: null };
@@ -227,7 +227,7 @@ function webcamsLine(webcams: WebcamsInput): SynthesisLine {
 const C2C = "https://www.camptocamp.org";
 
 function storiesLine(gpx: ParsedGpx): SynthesisLine {
-  const t = fr.synthesis.stories;
+  const t = synthesisTexts.stories;
   const origin = gpx.origin;
   const base = { id: "stories" as const, title: t.title, state: "link" as const, source: t.source };
   if (origin?.source === "c2c") return { ...base, facts: [t.note], link: { href: `${C2C}/routes/${origin.id}`, label: t.linkC2c(origin.name) } };
@@ -242,5 +242,5 @@ export function buildSynthesis(input: SynthesisInput): Synthesis {
     ...(input.available.webcams ? [webcamsLine(input.webcams)] : []),
     storiesLine(input.gpx),
   ];
-  return { lines, unknown: [...fr.synthesis.unknown], toVerify: input.toVerify };
+  return { lines, unknown: [...synthesisTexts.unknown], toVerify: input.toVerify };
 }

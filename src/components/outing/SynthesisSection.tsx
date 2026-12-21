@@ -14,7 +14,7 @@ import { isStale, MODELS, roundPoint } from "@/domain/weather/forecast";
 import { passageForecast } from "@/domain/weather/passage";
 import { buildBriefing } from "@/domain/outing/briefing";
 import { braEntry, buildSynthesis, eawsEntry, type AvalancheEntry, type Synthesis, type SynthesisInput, type WebcamsInput } from "@/domain/outing/synthesis";
-import { fr } from "@/i18n/fr";
+import { synthesisTexts } from "@/i18n/synthesis";
 import { aspectsUnderTrack, type AspectsUnderTrack } from "@/lib/track-aspects";
 import { providers } from "@/providers";
 import { askedPoint } from "@/domain/webcams/webcams";
@@ -104,7 +104,7 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
 }) {
   const [gathering, setGathering] = useState(false);
   const start = track.gpx.segments[0]?.points[0];
-  const t = fr.synthesis;
+  const t = synthesisTexts;
 
   const gather = async () => {
     if (!start) return;
