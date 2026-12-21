@@ -8,6 +8,12 @@ import { useSavedOutings } from "@/lib/outing-store";
 const when = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
 const t = fr.offline;
 
+/** Une date d'enregistrement illisible (stockage abîmé) dit « date inconnue » plutôt que de faire planter la page. */
+export function formatSavedAt(savedAt: string, formatter: Intl.DateTimeFormat): string {
+  const at = new Date(savedAt);
+  return Number.isNaN(at.getTime()) ? t.dateUnknown : formatter.format(at);
+}
+
 /**
  * Liste les sorties déjà gardées sur cet appareil (IndexedDB, `outing-store.ts`) et rejoue leur fiche
  * (`sheet-from-saved.ts`) sans aucune requête réseau : c'est ce qui doit marcher en mode avion.
@@ -29,7 +35,7 @@ export function OfflineOutings() {
             return (
               <li key={outing.id}>
                 <p><strong>{outing.title}</strong></p>
-                <p className="hint">{t.savedOn(when.format(new Date(outing.savedAt)))}{outing.main.demo ? " · trace fictive" : ""}</p>
+                <p className="hint">{t.savedOn(formatSavedAt(outing.savedAt, when))}{outing.main.demo ? " · trace fictive" : ""}</p>
                 <div className="row">
                   <button type="button" className="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : outing.id)}>
                     {isOpen ? t.closeSheet : t.openSheet}

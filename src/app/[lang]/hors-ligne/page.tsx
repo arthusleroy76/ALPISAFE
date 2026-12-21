@@ -19,13 +19,13 @@ export default function OfflinePage() {
       <TextPage eyebrow={t.eyebrow} title={t.title} lede={t.lede}>
         <OfflineOutings />
         <section aria-labelledby="hors-ligne-limites">
-          <h2 id="hors-ligne-limites">Ce qui ne marche pas ici</h2>
+          <h2 id="hors-ligne-limites">{t.limitsTitle}</h2>
           <p>{t.notWorking}</p>
           <p className="notice notice-warn">{t.dataAge}</p>
         </section>
         <section aria-labelledby="hors-ligne-urgence">
-          <h2 id="hors-ligne-urgence">En cas d’urgence</h2>
-          <p className="notice">AlpiSafe n’est ni un SOS, ni un système de localisation, ni un détecteur de victimes. En cas d’urgence en Europe, appelle le 112.</p>
+          <h2 id="hors-ligne-urgence">{t.emergencyTitle}</h2>
+          <p className="notice">{fr.emergency112}</p>
         </section>
       </TextPage>
       <SiteFooter />

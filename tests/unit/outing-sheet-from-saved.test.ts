@@ -59,4 +59,19 @@ describe("fiche rejouée depuis une sortie gardée sur l'appareil (hors ligne)",
     const corrupted: SavedOuting = { ...saved, main: { ...saved.main, text: "<gpx><trk><trkseg>" } };
     expect(sheetFromSaved(corrupted, { includeNames: false })).toEqual({ status: "unreadable" });
   });
+  it("date la fiche selon le jour local de l'appareil, pas le jour UTC de l'enregistrement", () => {
+    const previousTz = process.env.TZ;
+    // UTC+14 : 23 h 30 UTC le 10 tombe déjà le 11 en heure locale, un jour que la version UTC ne verrait pas.
+    process.env.TZ = "Pacific/Kiritimati";
+    try {
+      const lateInUtc: SavedOuting = { ...saved, savedAt: "2026-12-10T23:30:00.000Z" };
+      const result = sheetFromSaved(lateInUtc, { includeNames: false });
+      expect(result.status).toBe("ok");
+      if (result.status !== "ok") throw new Error("inattendu");
+      expect(result.html).toContain("vendredi 11 décembre 2026");
+      expect(result.html).not.toContain("jeudi 10 décembre 2026");
+    } finally {
+      process.env.TZ = previousTz;
+    }
+  });
 });
