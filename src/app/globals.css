@@ -570,3 +570,7 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .suivi-state { padding: .75rem 1rem; border-left: 3px solid var(--as-ink); background: var(--as-surface-alt); }
 .suivi-state[data-state="stale"], .suivi-state[data-state="paused"], .suivi-state[data-state="waiting"] { border-left-color: var(--as-warn); }
 .suivi-links { padding-left: 1.1rem; }
+/* Par étages d'altitude : une colonne par étage, aussi larges les unes que les autres. */
+.forecast.levels thead th:first-child { width: 13%; }
+.forecast.levels thead th:nth-child(n+2) { width: auto; }
+.forecast.levels thead th small { text-transform: none; }

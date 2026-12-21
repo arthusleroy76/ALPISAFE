@@ -4,9 +4,11 @@ import { useState } from "react";
 import {
   compass, formatAmount, formatHour, formatMoment, formatWhole, groupByDay, isStale, MODELS, roundPoint, upcoming, weatherLabel, type Hour, type Point,
 } from "@/domain/weather/forecast";
+import type { TrackSegment } from "@/domain/gpx/types";
 import { passageForecast, type PassageInput, type PassageRow } from "@/domain/weather/passage";
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
+import { AltitudeLevels } from "./AltitudeLevels";
 import { AvalancheSection, EUREGIO_SOURCE } from "./AvalancheSection";
 import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
 import { ModelComparison } from "./ModelComparison";
@@ -88,7 +90,7 @@ function Passages({ shown, passage }: { shown: ShownForecast; passage: Passage }
   );
 }
 
-function Report({ shown, now, passage }: { shown: ShownForecast; now: number; passage: Passage | null }) {
+function Report({ shown, now, passage, segments }: { shown: ShownForecast; now: number; passage: Passage | null; segments: TrackSegment[] | null }) {
   const { forecast, runs, askedAt, point } = shown;
   const { timezone } = forecast;
   const hours = upcoming(forecast.hours, now);
@@ -127,6 +129,7 @@ function Report({ shown, now, passage }: { shown: ShownForecast; now: number; pa
             <tbody>{day.hours.map((hour) => <Row key={hour.time} hour={hour} timezone={timezone} />)}</tbody>
           </table>
           <p className="hint">{fr.weather.legend}</p>
+          <AltitudeLevels segments={segments} point={point} groundElevation={forecast.elevation} day={day} timezone={timezone} now={now} />
           <ModelComparison point={point} day={day} timezone={timezone} />
         </>
       )}
@@ -153,8 +156,8 @@ function Report({ shown, now, passage }: { shown: ShownForecast; now: number; pa
 
 /** `french` : absent quand le serveur n'a pas de clé Météo-France ; la section n'existe alors pas. */
 export function WeatherPanel({
-  weather, avalanche, euregio, french = null, onCenter, passage = null,
-}: { weather: Weather; avalanche: Avalanche; euregio: Avalanche; french?: FrenchAvalanche | null; onCenter: () => void; passage?: Passage | null }) {
+  weather, avalanche, euregio, french = null, onCenter, passage = null, segments = null,
+}: { weather: Weather; avalanche: Avalanche; euregio: Avalanche; french?: FrenchAvalanche | null; onCenter: () => void; passage?: Passage | null; segments?: TrackSegment[] | null }) {
   const { point, step, shown, ask } = weather;
   const now = useNow();
   const current = shown && point && samePoint(shown.point, point);
@@ -180,7 +183,7 @@ export function WeatherPanel({
         )}
         <p role="status" className="hint">{step === "asking" ? fr.weather.asking : ""}</p>
       </section>
-      {shown && <Report key={shown.askedAt} shown={shown} now={now} passage={passage} />}
+      {shown && <Report key={shown.askedAt} shown={shown} now={now} passage={passage} segments={segments} />}
       {point && providers.avalanche.enabled && <AvalancheSection avalanche={avalanche} point={point} />}
       {point && providers.euregio.enabled && <AvalancheSection avalanche={euregio} point={point} source={EUREGIO_SOURCE} />}
       {french && <FrenchAvalancheSection french={french} />}
