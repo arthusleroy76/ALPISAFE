@@ -24,3 +24,16 @@ Maquette approuvée le 21/12/2026. Aucune source, donnée ni requête nouvelle :
 ## Approches écartées
 
 `<details>` natifs (leur état se perd quand l’onglet est démonté) ; sous-onglets supplémentaires (une deuxième barre d’onglets sous la première).
+
+## Taille du panneau et de la carte (demande du 21/12)
+
+Remplace « pas de séparateur à faire glisser » (18/12).
+
+- Ordinateur : panneau à la moitié de l'écran par défaut, sur tous les onglets (les largeurs 25 rem et 60 % disparaissent). Séparateur à glisser (`role="separator"`), flèches par 32 px, Début et Fin pour les bornes, double-clic pour revenir au défaut. Bornes : panneau 360 px au moins, carte 368 px au moins.
+- Téléphone : la poignée se glisse ; hauteur gardée entre 10 rem et 55 % de l'écran, en dessous le panneau se replie, au-dessus il passe en grand. Les boutons restent.
+- La taille est gardée dans `localStorage` (`alpisafe:panneau`) et posée par un petit script avant le premier affichage, comme le thème : pas de saut au chargement. Les bornes sont aussi dans le CSS, pour une fenêtre redimensionnée.
+- La carte n'est jamais démontée : elle occupe tout l'écran sous le panneau, et son cadrage suit la partie visible pendant le glissé.
+- « Agrandir », « Masquer » et « Rouvrir la carte » sont inchangés.
+- Panneau étroit : l'en-tête de préparation défile s'il est plus haut que la place, les étapes restent à l'écran.
+
+Écarté : une bibliothèque de panneaux (une dépendance pour un seul séparateur).

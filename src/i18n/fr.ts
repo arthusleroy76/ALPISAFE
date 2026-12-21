@@ -951,6 +951,7 @@ export const fr = {
     deleteRefused: "La suppression a été refusée. Réessaie, ou reconnecte-toi.",
   },
   mapSize: {
+    panelWidth: "Largeur du panneau",
     enlarge: "Agrandir la carte",
     hide: "Masquer la carte",
     reopen: "Rouvrir la carte",

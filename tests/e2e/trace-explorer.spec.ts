@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, importTrack, openFold, openLayers, openMap, openSearch, test } from "./support";
 
 const START = { latitude: 45.0, longitude: 6.0, accuracy: 5 };
@@ -110,4 +111,19 @@ test("sur téléphone, « Changer de couche » depuis la barre de temps ouvre Ex
   await expect(page.getByRole("tab", { name: "Explorer" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("radio", { name: /Pluie sur 1 h/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("sans violation d'accessibilité : Trace, Changer et les deux vues d'Explorer", async ({ page }) => {
+  // Sans mouvement : le contraste se mesure une fois les couleurs posées, pas au milieu d'une transition.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openMap(page);
+  const check = async () => expect((await new AxeBuilder({ page }).include(".explorer").analyze()).violations.map((v) => v.id)).toEqual([]);
+  await check();
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("button", { name: "Changer", exact: true }).click();
+  await check();
+  await openSearch(page, "Massifs");
+  await check();
+  await openLayers(page, "Glaciers", "Détails du fond Topo Alpes");
+  await check();
 });

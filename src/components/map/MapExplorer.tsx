@@ -53,6 +53,7 @@ import { ShareSection } from "./SharePanel";
 import { useLiveTrack } from "./useLiveTrack";
 import { MapNotices } from "./MapNotices";
 import { MassifUrl } from "./MassifUrl";
+import { PanelResizer, useSheetDrag } from "./PanelResizer";
 import { PanelUrl } from "./PanelUrl";
 import { PlacesPanel } from "./PlacesPanel";
 import { SlopesKey } from "./SlopesLegend";
@@ -200,6 +201,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const api = useRef<MapApi | null>(null);
   const mapArea = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const sheetDrag = useSheetDrag(panel, setSheet);
   /** La carte passe sous l'en-tête et le panneau : on lui indique la partie qui reste visible. */
   const reframe = useCallback(() => {
     if (!mapArea.current || frameLocked.current) return;
@@ -304,6 +306,19 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       root.style.removeProperty("--timebar-h");
     };
   }, [timeBar]);
+  // Sur une carte étroite, les sources passent sur plusieurs lignes : ce qui est au-dessus d'elles monte d'autant.
+  useEffect(() => {
+    const root = mapArea.current?.parentElement;
+    const credit = mapArea.current?.querySelector(".maplibregl-ctrl-attrib");
+    if (!root || !credit) return;
+    // Une seule ligne : rien ne bouge. Au-delà, l'échelle passe au-dessus des sources.
+    const observer = new ResizeObserver(() => {
+      const height = Math.ceil(credit.getBoundingClientRect().height);
+      root.style.setProperty("--attrib-extra", `${height > 30 ? height : 0}px`);
+    });
+    observer.observe(credit);
+    return () => observer.disconnect();
+  }, [mapStatus]);
   // Les images du DWD (24 h à venir) et d'EUMETView (6 h passées) partent de l'heure du choix de la couche (jamais du rendu du serveur).
   const [frameTimes, setFrameTimes] = useState<string[]>([]);
   const chooseWeatherLayer = (id: WeatherLayerId | "none") => {
@@ -760,7 +775,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         {size === "hidden" && (
           <div className="map-bar"><button type="button" className="map-control" data-map-control="reopen" onClick={reopenMap}>{fr.mapSize.reopen}</button></div>
         )}
-        <div className="sheet-handle">
+        <div className="sheet-handle" {...sheetDrag}>
           <button type="button" onClick={() => step(1)} disabled={sheet === "full"} aria-label="Agrandir le panneau"><Icon name="up" /></button>
           {reading
             ? <button type="button" className="map-control sheet-handle-map" onClick={sheet === "peek" ? backToPanel : seeMapOnPhone}>{sheet === "peek" ? fr.mapSize.backTo[tab] : fr.mapSize.seeMap}</button>
@@ -860,6 +875,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           )}
         </div>
       </section>
+      {size === "side" && <PanelResizer panel={panel} />}
 
       <div ref={mapArea} className="map-area" inert={desktop && size === "hidden"}>
         {hydrated && (

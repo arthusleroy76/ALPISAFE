@@ -37,7 +37,7 @@ Ce lot traite Conditions, Météo, l'en-tête de la sortie, la carte, puis Itin�
 - Sans choix de la personne, la carte est latérale, sauf à Équipe et Fiche où elle est masquée. Un choix vaut ensuite pour toutes les étapes.
 - La carte n'est jamais démontée : trace, centre, zoom, couches et 2D/3D restent. Quand elle est couverte, on ne change pas son cadrage.
 - Commandes écrites, au clavier comme à la souris : « Agrandir la carte », « Masquer la carte », « Rouvrir la carte », « Revenir à la préparation » (ou « à la météo », « à la trace », « à la recherche »).
-- Pas de séparateur à faire glisser : il n'apporterait rien que les trois états ne donnent.
+- ~~Pas de séparateur à faire glisser~~ : remplacé le 21/12 par un séparateur réglable (voir `2026-12-21-trace-explorer-design.md`).
 - La position de lecture est gardée par vue (onglet et étape).
 - Téléphone : Préparer et Météo s'ouvrent en grand, avec une bascule « Voir la carte » / « Revenir à la préparation » dans la poignée.
 - Carte agrandie : un bandeau court garde les alertes de la sortie, avec « Voir le détail ».

@@ -66,20 +66,17 @@ test("trois états : même centre, zoom, mode et trace après agrandir, masquer 
   await expect(page.getByTestId("stat-distance")).toBeVisible();
 });
 
-test("largeur du panneau : 25 rem hors lecture, 60 % en lecture, jamais moins de 25 rem", async ({ page }) => {
+test("largeur du panneau : la moitié sur tous les onglets, la carte garde au moins 23 rem", async ({ page }) => {
   await openMap(page);
   await expect(explorer(page)).not.toHaveAttribute("data-reading", "");
-  expect(Math.round(await panelWidth(page))).toBe(400);
-  await page.getByRole("tab", { name: "Préparer" }).click();
-  expect(Math.round(await panelWidth(page))).toBe(768);
-  await page.getByRole("tab", { name: "Explorer" }).click();
-  expect(Math.round(await panelWidth(page))).toBe(400);
-  await page.getByRole("tab", { name: "Météo" }).click();
-  expect(Math.round(await panelWidth(page))).toBe(768);
+  for (const tab of ["Trace", "Préparer", "Explorer", "Météo"]) {
+    await page.getByRole("tab", { name: tab }).click();
+    expect(Math.round(await panelWidth(page)), tab).toBe(640);
+  }
   await page.setViewportSize({ width: 1024, height: 768 });
-  expect(Math.round(await panelWidth(page))).toBe(614);
+  expect(Math.round(await panelWidth(page))).toBe(512);
   await page.setViewportSize({ width: 768, height: 1024 });
-  expect(Math.round(await panelWidth(page))).toBe(400);
+  expect(Math.round(await panelWidth(page))).toBe(384);
   // La carte garde au moins 23 rem de large (368 px).
   expect(Math.round((await page.locator(".map-area").boundingBox())!.width - (await panelWidth(page)))).toBeGreaterThanOrEqual(368);
 });
@@ -161,7 +158,7 @@ test.describe("mouvement réduit", () => {
     await expect.poll(async () => Math.round(await panelWidth(page))).toBe(1280);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
     await button(page, "Rouvrir la carte").click();
-    await expect.poll(async () => Math.round(await panelWidth(page))).toBe(768);
+    await expect.poll(async () => Math.round(await panelWidth(page))).toBe(640);
     await button(page, "Agrandir la carte").click();
     await expect(page.locator(".panel")).toBeHidden();
     // La règle « réduire les animations » ramène toute transition à 0,01 ms : rien ne glisse ni ne s'élargit.
