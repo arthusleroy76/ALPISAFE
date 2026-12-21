@@ -256,7 +256,7 @@ test("proches : coordonnées détaillées et copie, avec message de réussite", 
   await page.getByRole("button", { name: "Copier les coordonnées" }).click();
   await expect(page.getByText("Coordonnées copiées.")).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toMatch(/^45\.00200, 6\.00000 \(mesurée à \d\d:\d\d, précision ± 8 m\)$/);
+  expect(copied).toMatch(/^45\.00200, 6\.00000 \(mesurée le \d\d\/\d\d à \d\d:\d\d, précision ± 8 m\)$/);
 });
 
 test("proches : copie refusée, message d'échec avec les coordonnées toujours lisibles", async ({ page }) => {
@@ -320,3 +320,15 @@ for (const etat of ["termine", "expire", "revoque", "inconnu"]) {
     await expect(page.getByText("appelle les secours (112)", { exact: false })).toBeVisible();
   });
 }
+
+test("proches : un dernier point d'hier est écrit avec son jour, à l'écran et dans le texte copié", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await mockView(page, { etat: "actif", points: [{ ageMin: 26 * 60, lat: 45.0, lon: 6.0 }, { ageMin: 25 * 60, lat: 45.001, lon: 6.0 }] });
+  await page.goto(`/fr/suivi#${TOKEN}`);
+  const day = await page.evaluate(() => new Date(Date.now() - 25 * 3_600_000).toLocaleDateString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit" }));
+  await expect(page.getByText("Mesurée à", { exact: false })).toContainText(day);
+  await expect(page.getByText("Heure de mesure").locator("xpath=following-sibling::dd")).toContainText(day);
+  await page.getByRole("button", { name: "Copier les coordonnées" }).click();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toMatch(/^45\.00100, 6\.00000 \(mesurée le \d\d\/\d\d à \d\d:\d\d, précision ± 8 m\)$/);
+});

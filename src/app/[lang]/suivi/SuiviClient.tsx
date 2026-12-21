@@ -7,7 +7,7 @@ import type { MapApi } from "@/components/map/MapCanvas";
 import { useNow } from "@/components/map/useNow";
 import { ALPS_VIEW } from "@/content/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
-import { copyableCoordinates, formatCoordinate } from "@/domain/sharing/coordinates";
+import { copyableCoordinates, formatCoordinate, formatInstant } from "@/domain/sharing/coordinates";
 import { latestSharedPoint, sharedAgeMs, sharedSegments, sharedViewNowMs, sharedViewState, shareTokenFromHash, SHARE_LIMITS, type SharedView } from "@/domain/sharing/share";
 import { formatElapsed } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
@@ -27,7 +27,6 @@ const subscribeHash = (listener: () => void) => {
 };
 const readHash = () => window.location.hash;
 
-const clock = (iso: string) => new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const noop = () => {};
 
 export function SuiviClient() {
@@ -94,14 +93,14 @@ export function SuiviClient() {
   if (!view || !state) return <><p role="status" className="hint">{failedAt ? fr.partage.failure : t.loading}</p>{reminder}</>;
 
   const lost = failedAt !== null && !!snapshot;
-  const lostClock = snapshot ? clock(new Date(snapshot.fetchedAt).toISOString()) : "";
+  const lostClock = snapshot ? formatInstant(new Date(snapshot.fetchedAt).toISOString(), Math.max(now, snapshot.fetchedAt)) : "";
   const age = last ? sharedAgeMs(last, serverNow) : null;
   const ageText = age === null ? null : age < 60_000 ? t.ageNow : t.age(formatElapsed(age));
   const showPoint = !!last && !terminal;
   const copyPoint = async () => {
     if (!last) return;
     try {
-      await navigator.clipboard.writeText(copyableCoordinates({ lat: last.lat, lon: last.lon, accuracyM: last.accuracyM, measuredClock: clock(last.measuredAt) }));
+      await navigator.clipboard.writeText(copyableCoordinates({ lat: last.lat, lon: last.lon, accuracyM: last.accuracyM, measuredAt: last.measuredAt }));
       setCopy("done");
     } catch {
       setCopy("failed");
@@ -119,7 +118,7 @@ export function SuiviClient() {
       {showPoint && last && ageText && (
         <p className="suivi-age">
           <strong>{lost ? t.lastAgeKnown(ageText) : t.lastAge(ageText)}</strong>
-          <span>{t.lastTimes(clock(last.measuredAt), clock(last.receivedAt))}</span>
+          <span>{t.lastTimes(formatInstant(last.measuredAt, serverNow), formatInstant(last.receivedAt, serverNow))}</span>
         </p>
       )}
 
@@ -130,7 +129,7 @@ export function SuiviClient() {
             <div><dt>{t.latitude}</dt><dd>{formatCoordinate(last.lat)}</dd></div>
             <div><dt>{t.longitude}</dt><dd>{formatCoordinate(last.lon)}</dd></div>
             {last.accuracyM !== null && <div><dt>{t.accuracyLabel}</dt><dd>± {Math.round(last.accuracyM)} m</dd></div>}
-            <div><dt>{t.measuredLabel}</dt><dd>{clock(last.measuredAt)}</dd></div>
+            <div><dt>{t.measuredLabel}</dt><dd>{formatInstant(last.measuredAt, serverNow)}</dd></div>
           </dl>
           <button type="button" className="button" onClick={() => void copyPoint()}>{t.copy}</button>
           {copy !== "idle" && <p role="status" className="hint">{copy === "done" ? t.copied : t.copyFailed}</p>}
