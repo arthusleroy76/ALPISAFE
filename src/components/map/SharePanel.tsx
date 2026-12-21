@@ -20,7 +20,7 @@ const errorText = (result: Extract<ShareFormResult, { ok: false }>): string => {
 const when = (time: number) => new Date(time).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 /** Partage de la trace en direct : visible seulement avec un compte connecté, jamais un bouton factice sans compte. */
-export function SharePanel({ live, sharing }: { live: LiveTrack; sharing: LiveShare }) {
+export function SharePanel({ live, sharing, hidden }: { live: LiveTrack; sharing: LiveShare; hidden?: boolean }) {
   const [open, setOpen] = useState(false);
   const [durationId, setDurationId] = useState("12h");
   const [livetrack, setLivetrack] = useState("");
@@ -56,7 +56,7 @@ export function SharePanel({ live, sharing }: { live: LiveTrack; sharing: LiveSh
   const failure = error && !error.ok ? error : null;
 
   return (
-    <section aria-labelledby="share-title" className="stack">
+    <section aria-labelledby="share-title" className="stack" hidden={hidden}>
       <h2 id="share-title">{t.title}</h2>
 
       {!share && !open && (
@@ -145,5 +145,5 @@ export function SharePanel({ live, sharing }: { live: LiveTrack; sharing: LiveSh
  */
 export function ShareSection({ live, visible, unfolded }: { live: LiveTrack; visible: boolean; unfolded: boolean }) {
   const sharing = useLiveShare(live);
-  return visible ? <div hidden={!unfolded && !sharing.share}><SharePanel live={live} sharing={sharing} /></div> : null;
+  return visible ? <SharePanel live={live} sharing={sharing} hidden={!unfolded && !sharing.share} /> : null;
 }

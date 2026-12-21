@@ -157,3 +157,23 @@ test.describe("téléphone", () => {
     expect(bad).toEqual([]);
   });
 });
+
+test("un simple clic sur la séparation garde le partage en proportion", async ({ page }) => {
+  await openMap(page);
+  await separator(page).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(() => panelWidth(page)).toBe(720);
+});
+
+test("sur téléphone, un appui qui tremble sur « Agrandir le panneau » reste un appui", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openMap(page);
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "half");
+  const box = (await page.getByRole("button", { name: "Agrandir le panneau" }).boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 8);
+  await page.mouse.up();
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
+});

@@ -127,3 +127,36 @@ test("sans violation d'accessibilité : Trace, Changer et les deux vues d'Explor
   await openLayers(page, "Glaciers", "Détails du fond Topo Alpes");
   await check();
 });
+
+test("un tracé à la main en cours n'est pas effacé sans confirmation par le suivi arrêté", async ({ page, context, baseURL }) => {
+  await openMap(page);
+  await context.grantPermissions(["geolocation"], { origin: baseURL });
+  await context.setGeolocation(START);
+  await openFold(page, "Enregistrer avec le GPS");
+  await page.getByRole("button", { name: "Enregistrer ma trace" }).click();
+  const distance = page.getByTestId("live-distance");
+  await expect(distance).toHaveText("0 m");
+  await context.setGeolocation({ ...START, latitude: 45.001 });
+  await expect(distance).not.toHaveText("0 m");
+  await page.getByRole("button", { name: "Arrêter l’enregistrement" }).click();
+  await page.getByRole("button", { name: "Tracer à la main" }).click();
+  await page.getByRole("button", { name: "Ajouter le centre de la carte" }).click();
+  const points = page.getByRole("list", { name: "Points du tracé" }).getByRole("listitem");
+  await expect(points).toHaveCount(1);
+  await page.getByRole("button", { name: "Ouvrir comme trace" }).click();
+  await expect(page.getByText("Un tracé à la main est en cours", { exact: false })).toBeVisible();
+  await expect(points).toHaveCount(1);
+});
+
+test("le titre de Trace garde sa taille de titre", async ({ page }) => {
+  await openMap(page);
+  await expect(page.getByRole("heading", { name: "D’où vient ta trace ?" })).toHaveCSS("font-size", "20px");
+});
+
+test("depuis les couches, chercher des domaines skiables déplie la ligne et y place le clavier", async ({ page }) => {
+  await openMap(page);
+  await openLayers(page);
+  await openFold(page, "Pentes et domaines skiables");
+  await page.getByRole("button", { name: "Chercher des domaines skiables" }).press("Enter");
+  await expect(page.getByRole("button", { name: /^Domaines skiables/ })).toBeFocused();
+});

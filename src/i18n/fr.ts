@@ -643,6 +643,7 @@ export const fr = {
     export: "Exporter en GPX",
     openAsTrack: "Ouvrir comme trace",
     replaceWarning: "Une trace est déjà ouverte dans l’onglet Trace : ouvrir celle-ci la remplacera, avec sa préparation en cours.",
+    draftWarning: "Un tracé à la main est en cours : ouvrir cette trace l’effacera.",
     delete: "Supprimer cette trace",
     cancel: "Annuler",
     confirmDelete: "Confirmer la suppression",

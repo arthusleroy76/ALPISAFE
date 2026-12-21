@@ -742,7 +742,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   );
   const liveBlock = tab === "trace" && (!draft || tracking) && (
     <Fold key="live" title={tracking || track ? fr.liveTrack.title : fr.traceStart.gps} hint={track ? undefined : fr.traceStart.gpsHint} open={isOpen("gps")} onToggle={() => toggleFold("gps")} pinned={tracking}>
-      <LiveTrackPanel live={live} hasOpenTrack={!!track} onOpenAsTrack={(text, fileName) => void readTrack(() => Promise.resolve(text), fileName)} />
+      <LiveTrackPanel live={live} hasOpenTrack={!!track} hasDraft={!!draft?.length} onOpenAsTrack={(text, fileName) => void readTrack(() => Promise.resolve(text), fileName)} />
     </Fold>
   );
   // Toujours monté : l'envoi des points continue hors de l'onglet Trace.
@@ -844,7 +844,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                     </Fold>
                   )}
                   {providers.routes.osm.enabled && (
-                    <Fold title="Domaines skiables" open={isOpen("ski")} onToggle={() => toggleFold("ski")}>
+                    <Fold id="ski" title="Domaines skiables" open={isOpen("ski")} onToggle={() => toggleFold("ski")}>
                       <SkiSection ski={ski} center={mapView} onShow={(area) => api.current?.flyTo([area.center.lng, area.center.lat], 13)} />
                     </Fold>
                   )}
@@ -863,7 +863,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                   layers={prefs.layers} shown={layersShown} ignActive={basemap.active === "ign"} slopesAvailable={providers.slopes.enabled} aspectsAvailable={providers.terrain.enabled}
                   weatherLayer={weatherLayerId} weatherValidity={weatherValidity} onWeatherLayer={chooseWeatherLayer} isOpen={isOpen} onFold={toggleFold}
                   onRemovePistes={ski.clear}
-                  onFindSki={providers.routes.osm.enabled ? () => { setExploreView("chercher"); openFold("ski"); } : undefined}
+                  onFindSki={providers.routes.osm.enabled ? () => {
+                    flushSync(() => { setExploreView("chercher"); openFold("ski"); });
+                    panel.current?.querySelector<HTMLElement>("[data-fold=ski] .fold-toggle")?.focus();
+                  } : undefined}
                   onToggle={(id, visible) => {
                     // Les images des pentes sont redemandées à chaque allumage : un ancien échec ne vaut plus.
                     if (id === "slopes") setSlopesFailed(false);

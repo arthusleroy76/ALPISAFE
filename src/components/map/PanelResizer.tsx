@@ -26,7 +26,7 @@ function save(axis: keyof PanelSize, value: number | undefined) {
 /** Séparation entre le panneau et la carte, sur ordinateur : souris, doigt ou flèches. */
 export function PanelResizer({ panel }: { panel: RefObject<HTMLElement | null> }) {
   const [box, setBox] = useState<{ width: number; total: number } | null>(null);
-  const dragging = useRef(false);
+  const drag = useRef<{ x: number; before: string; moved: boolean } | null>(null);
   useEffect(() => {
     const element = panel.current!;
     const observer = new ResizeObserver(() => setBox({ width: Math.round(element.getBoundingClientRect().width), total: element.parentElement!.clientWidth }));
@@ -54,12 +54,21 @@ export function PanelResizer({ panel }: { panel: RefObject<HTMLElement | null> }
     event.preventDefault();
     event.currentTarget.focus();
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragging.current = true;
+    drag.current = { x: event.clientX, before: document.documentElement.style.getPropertyValue(VARS.w), moved: false };
   };
-  const stop = (event: PointerEvent) => {
-    if (!dragging.current) return;
-    dragging.current = false;
-    save("w", widthAt(event.clientX));
+  const onPointerMove = (event: PointerEvent) => {
+    const current = drag.current;
+    // Un clic n'est pas un glissé : il ne fige pas en pixels le partage en proportion.
+    if (!current || (!current.moved && Math.abs(event.clientX - current.x) < 3)) return;
+    current.moved = true;
+    apply("w", `${widthAt(event.clientX)}px`);
+  };
+  const stop = (event: PointerEvent, cancelled: boolean) => {
+    const current = drag.current;
+    drag.current = null;
+    if (!current?.moved) return;
+    if (cancelled) apply("w", current.before);
+    else save("w", widthAt(event.clientX));
   };
 
   return (
@@ -67,8 +76,8 @@ export function PanelResizer({ panel }: { panel: RefObject<HTMLElement | null> }
       className="panel-resizer" role="separator" tabIndex={0} aria-label={fr.mapSize.panelWidth} aria-orientation="vertical" aria-controls="panel-content"
       aria-valuenow={box?.width} aria-valuemin={PANEL_MIN_WIDTH} aria-valuemax={box ? clampPanelWidth(box.total, box.total) : undefined}
       onKeyDown={onKeyDown} onPointerDown={onPointerDown}
-      onPointerMove={(event) => { if (dragging.current) apply("w", `${widthAt(event.clientX)}px`); }}
-      onPointerUp={stop} onPointerCancel={stop}
+      onPointerMove={onPointerMove}
+      onPointerUp={(event) => stop(event, false)} onPointerCancel={(event) => stop(event, true)}
       onDoubleClick={() => save("w", undefined)}
     />
   );
@@ -76,7 +85,8 @@ export function PanelResizer({ panel }: { panel: RefObject<HTMLElement | null> }
 
 /** Sous ce seuil, le panneau se replie ; au-delà de la plus grande demi-hauteur, il passe en grand. */
 const PEEK_BELOW = 128;
-const DRAG_THRESHOLD = 6;
+// Au doigt, un appui tremble de quelques pixels : il doit rester un appui.
+const DRAG_THRESHOLD = 10;
 
 /**
  * Poignée du panneau sur téléphone : la glisser règle la hauteur. Les boutons de la poignée restent ;
@@ -103,6 +113,11 @@ export function useSheetDrag(panel: RefObject<HTMLElement | null>, onSheet: (siz
     },
     onPointerMove: (event: PointerEvent<HTMLElement>) => {
       const current = drag.current;
+      // Bouton relâché hors de la poignée avant le seuil : le survol suivant ne doit rien redimensionner.
+      if (current && !current.moved && !event.buttons) {
+        drag.current = null;
+        return;
+      }
       if (!current || (!current.moved && Math.abs(event.clientY - current.y) < DRAG_THRESHOLD)) return;
       if (!current.moved) {
         current.moved = true;
