@@ -40,6 +40,10 @@ describe("createProviders", () => {
     expect(createProviders({ NEXT_PUBLIC_OPEN_METEO_URL: "off" }).weather.enabled).toBe(false);
     expect(createProviders({ NEXT_PUBLIC_OPEN_METEO_URL: "https://meteo.exemple.test/" }).weather).toEqual({ enabled: true, url: "https://meteo.exemple.test" });
   });
+  it("relaie les mesures de neige du SLF, qu'on peut couper", () => {
+    expect(createProviders({}).snowStations).toEqual({ enabled: true, url: "https://measurement-api.slf.ch/public/api/imis" });
+    expect(createProviders({ NEXT_PUBLIC_SLF_SNOW_URL: "off" }).snowStations.enabled).toBe(false);
+  });
   it("relaie le bulletin d'avalanche du SLF, qu'on peut couper", () => {
     expect(createProviders({}).avalanche).toEqual({ enabled: true, url: "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson" });
     expect(createProviders({ NEXT_PUBLIC_SLF_BULLETIN_URL: "off" }).avalanche.enabled).toBe(false);

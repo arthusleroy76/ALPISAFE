@@ -5,7 +5,7 @@ const forecasts = (network: Network) => network.requests.filter((r) => r.url.inc
 const grouped = (network: Network) => forecasts(network).filter((r) => new URL(r.url).searchParams.get("latitude")!.includes(","));
 const compares = (network: Network) => forecasts(network).filter((r) => new URL(r.url).searchParams.get("models")!.includes(","));
 const levelsButton = (page: Page) => page.getByRole("button", { name: "Voir par étage d’altitude" });
-const levelsTable = (page: Page) => page.getByRole("table", { name: /à trois altitudes/ });
+const levelsTable = (page: Page) => page.getByRole("table", { name: /Prévision heure par heure à trois altitudes/ });
 
 async function askAtCenter(page: Page) {
   await page.getByRole("tab", { name: "Météo" }).click();
@@ -98,4 +98,63 @@ test("la vue par étages tient sur un téléphone, cibles de 44 px au moins", as
   expect(table!.x + table!.width).toBeLessThanOrEqual(361);
   const compare = await page.getByRole("button", { name: "Comparer les modèles au point haut" }).boundingBox();
   expect(compare!.height).toBeGreaterThanOrEqual(44);
+});
+
+const snowRequests = (network: Network) => network.requests.filter((r) => r.url.includes("/api/neige/ch"));
+
+test("neige au sol : le modèle avec les étages, étiqueté modèle, sans rien envoyer de plus", async ({ page, network }) => {
+  await openMap(page);
+  await askAtCenter(page);
+  await levelsButton(page).click();
+  const model = page.getByTestId("snow-model");
+  await expect(model).toBeVisible();
+  await expect(model.getByRole("heading", { name: "Modèle" })).toBeVisible();
+  for (const words of ["modèles ICON", "ce n’est pas la neige d’une pente", "Calcul du modèle"]) await expect(model).toContainText(words);
+  const cells = model.locator("tbody tr").first().locator("td");
+  await expect(cells.nth(0)).toHaveText("50 cm");
+  await expect(cells.nth(1)).toHaveText("60 cm");
+  await expect(cells.nth(2)).toHaveText("70 cm");
+  expect(new URL(grouped(network)[0].url).searchParams.get("hourly")).toContain("snow_depth");
+  expect(snowRequests(network)).toEqual([]);
+  await expect(model).not.toContainText(/mesur/i);
+});
+
+test("neige au sol : mesures de stations au clic, avec distance, date, heure, et réserves quand la station est loin ou la mesure ancienne", async ({ page, network }) => {
+  await openMap(page);
+  await askAtCenter(page);
+  await levelsButton(page).click();
+  const measure = page.getByTestId("snow-measure");
+  await expect(measure).toContainText("AlpiSafe ne lit aucune mesure de hauteur de neige en France");
+  await expect(measure).toContainText("Le SLF ne reçoit aucune coordonnée");
+  await page.waitForTimeout(400);
+  expect(snowRequests(network)).toEqual([]);
+
+  await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
+  const items = measure.getByRole("listitem");
+  await expect(items).toHaveCount(2);
+  expect(snowRequests(network).map((r) => new URL(r.url).search)).toEqual(["", "?stations=FIC1,FIC2"]);
+  await expect(items.nth(0)).toContainText("Station fictive (FIC1)");
+  await expect(items.nth(0)).toContainText("85 cm, mesurés le");
+  await expect(items.nth(0)).toContainText("il y a 20 min");
+  await expect(items.nth(0)).toContainText("station à 2 300 m");
+  await expect(items.nth(0)).not.toContainText("loin");
+  await expect(items.nth(1)).toContainText("120 cm");
+  await expect(items.nth(1)).toContainText("Station loin du point");
+  await expect(items.nth(1)).toContainText("Mesure ancienne");
+  await expect(measure).toContainText("www.slf.ch");
+  await expect(measure).toContainText("CC BY 4.0");
+  // Mesure et modèle restent dans deux blocs : aucune valeur de l'un dans l'autre.
+  await expect(page.getByTestId("snow-model")).not.toContainText("85 cm");
+  await expect(measure).not.toContainText(/60 cm|modèle ICON/);
+  await expect(page.getByTestId("snow-depth")).not.toContainText(/skiable|\bsûre?s?\b|feu vert/i);
+});
+
+test("neige au sol : relais en panne, message et rien à la place", async ({ page, network }) => {
+  await openMap(page);
+  await askAtCenter(page);
+  await levelsButton(page).click();
+  network.down.add("snow");
+  await page.getByTestId("snow-measure").getByRole("button", { name: "Voir les mesures de stations proches" }).click();
+  await expect(page.getByTestId("snow-measure").getByRole("alert")).toContainText("ne répondent pas");
+  await expect(page.getByTestId("snow-measure").getByRole("listitem")).toHaveCount(0);
 });

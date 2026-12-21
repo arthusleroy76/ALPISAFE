@@ -7,6 +7,7 @@ import { formatAmount, formatHour, formatMoment, formatWhole, isStale, roundPoin
 import { modelSpread, planLevels, type Level, type LevelHour, type LevelsPlan } from "@/domain/weather/levels";
 import { fetchComparison, fetchLevels, type ComparisonAnswer, type LevelsAnswer } from "@/lib/weather";
 import { fr } from "@/i18n/fr";
+import { SnowDepth } from "./SnowDepth";
 import type { CompareValueId } from "@/domain/weather/compare";
 
 type Step = "idle" | "asking" | "busy" | "failed";
@@ -145,6 +146,11 @@ export function AltitudeLevels({
           <p className="hint">{texts.rainSnow}</p>
           <p className="hint">{texts.asked(formatMoment(shown.askedAt / 1000, timezone))}</p>
           <Divergence high={high} day={day} timezone={timezone} />
+          <SnowDepth
+            forecast={shown.forecast} askedAt={shown.askedAt} day={day} timezone={timezone}
+            point={{ lat: plan.levels[Math.floor(plan.levels.length / 2)].lat, lng: plan.levels[Math.floor(plan.levels.length / 2)].lng }}
+            label={(level) => texts.roles[level.role]}
+          />
         </>
       )}
     </section>
