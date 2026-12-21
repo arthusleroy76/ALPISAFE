@@ -18,7 +18,8 @@ describe("météo de l'accueil, au fil du temps", () => {
     const cycle = samples(0, CYCLE_S, 0.5).map(weatherAt);
     expect(cycle.some((w) => w.sun > 0.98 && w.clouds < 0.02 && w.sea < 0.02)).toBe(true);
     expect(cycle.some((w) => w.storm > 0.98 && w.rain > 0.98)).toBe(true);
-    expect(cycle.some((w) => w.sea > 0.98 && w.sun > 0.8 && w.rain < 0.02)).toBe(true);
+    // À cette latitude le soleil n'est déjà plus au zénith quand la mer de nuages s'installe : encore bien visible, pas éblouissant.
+    expect(cycle.some((w) => w.sea > 0.98 && w.sun > 0.5 && w.rain < 0.02)).toBe(true);
     expect(cycle.some((w) => w.snow > 0.98 && w.rain < 0.02)).toBe(true);
     for (const w of cycle) {
       expect(Math.min(w.storm, w.snow)).toBeLessThan(0.5);
@@ -39,7 +40,8 @@ describe("météo de l'accueil, au fil du temps", () => {
   });
 
   it("fait suivre au soleil un arc : il monte, culmine, descend toujours dans le même sens, puis c'est la nuit", () => {
-    const day = samples(0, 140, 1).map(weatherAt);
+    // Fenêtre tenue dans le jour réel (le soleil se couche avant la fin de la visite affichée ici).
+    const day = samples(0, 120, 1).map(weatherAt);
     const top = day.reduce((best, w, i) => (w.sunHeight > day[best].sunHeight ? i : best), 0);
     expect(top).toBeGreaterThan(40);
     expect(top).toBeLessThan(90);
@@ -52,6 +54,21 @@ describe("météo de l'accueil, au fil du temps", () => {
       expect(w.sunHeight).toBeLessThan(0);
       expect(w.sun).toBeLessThan(0.05);
     }
+  });
+
+  it("lève le soleil de biais, pas droit vers le zénith : il avance autant à l'horizontale qu'il ne monte", () => {
+    const start = weatherAt(0);
+    const later = weatherAt(10);
+    // Dix secondes après le début de la visite, encore loin de la culmination (vers 0,92) : la montée reste lente.
+    expect(later.sunHeight).toBeLessThan(0.6);
+    // L'azimut, lui, a déjà nettement avancé : la trajectoire est oblique, pas verticale.
+    expect(later.sunAlong - start.sunAlong).toBeGreaterThan(0.03);
+  });
+
+  it("culmine à une hauteur plausible pour une latitude alpine, jamais au zénith", () => {
+    const top = Math.max(...samples(0, CYCLE_S, 0.5).map((t) => weatherAt(t).sunHeight));
+    expect(top).toBeGreaterThan(0.85);
+    expect(top).toBeLessThan(0.95);
   });
 
   it("passe lentement de la nuit au jour : plus de 25 s", () => {

@@ -33,22 +33,41 @@ const smooth = (from: number, to: number, x: number) => {
 /** Monte entre `a` et `b`, redescend entre `c` et `d`. */
 const plateau = (x: number, a: number, b: number, c: number, d: number) => smooth(a, b, x) * (1 - smooth(c, d, x));
 
-const DAY_S = 170;
-const NIGHT_S = CYCLE_S - DAY_S;
 /** La visite commence peu après le lever. */
 const SINCE_SUNRISE_S = 22;
+
+// Vraie trajectoire solaire (latitude des Alpes, jour le plus long de l'année) : le ciel lève et couche le
+// soleil selon l'angle horaire et la déclinaison, pas selon une cloche inventée.
+const LATITUDE_RAD = (46 * Math.PI) / 180;
+const DECLINATION_RAD = (23.44 * Math.PI) / 180;
+const SIN_LAT = Math.sin(LATITUDE_RAD), COS_LAT = Math.cos(LATITUDE_RAD);
+const SIN_DECL = Math.sin(DECLINATION_RAD), COS_DECL = Math.cos(DECLINATION_RAD);
+/** Demi-arc diurne : l'angle horaire au lever (et, par symétrie, au coucher). */
+const SUNRISE_HOUR_ANGLE = Math.acos(-Math.tan(LATITUDE_RAD) * Math.tan(DECLINATION_RAD));
+/** Instant (sur l'échelle `since`) où le soleil se couche ; le lever est fixé à `since = 0`. */
+const SINCE_SUNSET_S = (SUNRISE_HOUR_ANGLE / Math.PI) * CYCLE_S;
+
+/** Hauteur du soleil (sinus de son élévation réelle) : lever et coucher obliques, culmination plate. */
+function sunHeightAt(since: number): number {
+  const hourAngle = -SUNRISE_HOUR_ANGLE + (2 * Math.PI * since) / CYCLE_S;
+  return SIN_LAT * SIN_DECL + COS_LAT * COS_DECL * Math.cos(hourAngle);
+}
+
+/** Sous ce seuil la nuit est noire, au-dessus le jour est plein ; large pour un lever/coucher lents. */
+const DAYLIGHT_LOW = -0.44, DAYLIGHT_HIGH = 0.56;
 
 export function weatherAt(seconds: number): Weather {
   const s = ((seconds % CYCLE_S) + CYCLE_S) % CYCLE_S;
   const since = (s + SINCE_SUNRISE_S) % CYCLE_S;
-  const isDay = since < DAY_S;
-  const sunHeight = isDay ? Math.sin((Math.PI * since) / DAY_S) : -Math.sin((Math.PI * (since - DAY_S)) / NIGHT_S);
-  const sunAlong = isDay ? since / DAY_S : 1 - (since - DAY_S) / NIGHT_S;
+  const sunHeight = sunHeightAt(since);
+  // D'est en ouest le jour, puis l'inverse la nuit (le soleil continue de tourner sous l'horizon) :
+  // un aller-retour, pas un saut, pour rester continu à l'écran.
+  const sunAlong = since < SINCE_SUNSET_S ? since / SINCE_SUNSET_S : 1 - (since - SINCE_SUNSET_S) / (CYCLE_S - SINCE_SUNSET_S);
   const clouds = Math.max(plateau(s, 28, 46, 76, 98), plateau(s, 180, 200, 208, 228));
   const storm = plateau(s, 38, 56, 68, 86);
   const sea = plateau(s, 82, 126, 158, 192);
   const snow = plateau(s, 184, 202, 206, 224);
-  const daylight = smooth(-0.45, 0.65, sunHeight);
+  const daylight = smooth(DAYLIGHT_LOW, DAYLIGHT_HIGH, sunHeight);
   const sun = daylight * (1 - clouds);
   return { clouds, storm, rain: storm, snow, stars: (1 - clouds * 0.9) * (1 - daylight * 0.85), sea, sun, sunHeight, sunAlong };
 }
