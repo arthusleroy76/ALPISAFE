@@ -33,6 +33,9 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 ## Documents jamais écrits (à créer au fil des lots, jamais vides)
 **Brouillons écrits le 4/12** : `safety-policy.md`, `responsibility.md`, `analytics-plan.md`, `launch-plan.md` (à faire relire). **Aussi écrit le 4/12** : `business-model.md` (marketplace à commission, hypothèses) et la section Supabase de `sources-et-licences.md`. **Aussi écrits le 5/12** : `seo-netlinking.md` (20 cibles publiques vérifiées, aucune prise de contact) et `content-plan.md` (20 idées, 5 scripts, calendrier, rien de publié). **Aussi écrits le 5/12 (brouillons à faire relire par un juriste)** : `moderation-policy.md`, `confidentialite-brouillon.md`, `conditions-brouillon.md`. Plus aucun document du cahier des charges (§13 à §17) n'est à créer ; restent à publier côté site : pages `/fr/confidentialite` et `/fr/conditions`, mentions légales (éditeur et contact à fournir).
 
+## Analyse du questionnaire pratiquants (21/12/2026)
+51 réponses analysées dans `analyse-questionnaire-2026-12.md` : besoins, personas, audit, sources citées, matrice besoins-fonctionnalités et lot P0 proposé (synthèse de la sortie, météo par étages d'altitude, neige mesurée et modélisée, filtres d'itinéraires et liens datés vers les retours, hors ligne). **En attente de validation de la personne** avant tout développement.
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 
