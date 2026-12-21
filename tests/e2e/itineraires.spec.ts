@@ -402,3 +402,83 @@ test("l'activité choisie reste choisie quand on change d'onglet", async ({ page
   await page.getByRole("tab", { name: "Trace" }).click();
   await expect(section(page).getByRole("combobox", { name: "Activité cherchée" })).toHaveValue("alpinisme");
 });
+
+const filters = (page: Page) => section(page).getByRole("group", { name: "Filtrer les résultats" });
+const NOT_LISTED = "Lacs du glacier d'Arsine : Depuis le Pont d'Arsine";
+const SKI_D = "Pic de Neige Cordier : Traversée Glacier Blanc";
+const D_PLUS_1560 = "Pic d'Arsine : Per il Glacier du Rif de la Planche";
+
+test("les filtres ne disent que ce que la source écrit : cotation dans son échelle, plage, sans-valeur à part, réinitialisation", async ({ page }) => {
+  await openPlaces(page);
+  await search(page).click();
+  await expect(row(page, LAUTARET)).toBeVisible();
+  const panel = filters(page);
+  await expect(panel).toContainText("Une cotation ne dit rien des conditions du jour");
+  // Les choix viennent des résultats : une échelle absente n'est pas proposée.
+  const scales = panel.getByRole("combobox", { name: "Échelle de cotation" });
+  await expect(scales.locator("option", { hasText: "ski, Labande globale" })).toHaveCount(1);
+  await expect(scales.locator("option", { hasText: "alpinisme IFAS" })).toHaveCount(0);
+
+  await scales.selectOption("ski, Labande globale");
+  await panel.getByRole("combobox", { name: "Cotation de" }).selectOption("D");
+  await expect(row(page, SKI_D)).toBeVisible();
+  await expect(row(page, LAUTARET)).toHaveCount(0);
+  await expect(row(page, NOT_LISTED)).toHaveCount(0);
+  await expect(section(page).getByRole("status")).toContainText(/\d+ affichés? sur \d+/);
+  // Sans la cotation de cette échelle : compté à part, jamais supposé, et montré seulement sur choix.
+  const missing = panel.getByRole("checkbox", { name: /sans cotation « ski, Labande globale » dans la source : \d+/ });
+  await expect(missing).not.toBeChecked();
+  await expect(row(page, GR54)).toHaveCount(0);
+  await missing.check();
+  await expect(row(page, GR54)).toBeVisible();
+  await missing.uncheck();
+
+  // Une plage de dénivelé : la valeur des itinéraires est celle de la source.
+  await panel.getByRole("button", { name: "Réinitialiser les filtres" }).click();
+  await expect(row(page, LAUTARET)).toBeVisible();
+  await panel.getByRole("spinbutton", { name: "Dénivelé positif minimum (m)" }).fill("1500");
+  await expect(row(page, D_PLUS_1560)).toBeVisible();
+  await expect(row(page, LAUTARET)).toHaveCount(0);
+  await expect(panel.getByRole("checkbox", { name: /sans dénivelé dans la source : \d+/ })).toBeVisible();
+  await expectNoGreenLightIn(section(page));
+  await expectNoAxeViolation(page);
+
+  await panel.getByRole("button", { name: "Réinitialiser les filtres" }).click();
+  await expect(row(page, LAUTARET)).toBeVisible();
+  await expect(panel.getByRole("spinbutton", { name: "Dénivelé positif minimum (m)" })).toHaveValue("");
+});
+
+test("les filtres restent d'un onglet à l'autre, et un filtre qui ne laisse rien le dit", async ({ page }) => {
+  await openPlaces(page);
+  await search(page).click();
+  await filters(page).getByRole("spinbutton", { name: "Dénivelé positif minimum (m)" }).fill("99999");
+  await expect(section(page).getByRole("status")).toContainText("Aucun des");
+  await expect(section(page).getByRole("status")).toContainText("ne correspond à tes filtres");
+  await expect(results(page)).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await expect(filters(page).getByRole("spinbutton", { name: "Dénivelé positif minimum (m)" })).toHaveValue("99999");
+});
+
+test("retours récents : lien vers les sorties de l'itinéraire, rien lu ni recopié, phrase claire", async ({ page, network }) => {
+  await openPlaces(page);
+  await search(page).click();
+  await row(page, LAUTARET).click();
+  const card = sheet(page);
+  const returns = card.getByRole("region", { name: "Retours récents" });
+  await expect(returns).toContainText("AlpiSafe ne lit pas les retours : regarde la date du dernier sur la source.");
+  await expect(returns.getByRole("link", { name: /Sorties récentes de cet itinéraire sur camptocamp/ })).toHaveAttribute("href", "https://www.camptocamp.org/outings?r=845733");
+  // Cet itinéraire se skie : la page des sorties de Skitour est proposée, sans recherche inventée.
+  await expect(returns.getByRole("link", { name: /Skitour/ })).toHaveAttribute("href", "https://skitour.fr/sorties");
+  await expect(returns).not.toContainText(/il y a|dernier retour : \d/);
+  await expectNoGreenLightIn(returns);
+  await expectNoAxeViolation(page);
+  expect(network.unexpected).toEqual([]);
+
+  await card.getByRole("button", { name: "Revenir à la liste" }).click();
+  await row(page, GR54).click();
+  const osm = sheet(page).getByRole("region", { name: "Retours récents" });
+  await expect(osm).toContainText("AlpiSafe ne lit pas les retours");
+  await expect(osm.getByRole("link")).toHaveCount(0);
+});
