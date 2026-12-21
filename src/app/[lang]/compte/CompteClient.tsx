@@ -1,6 +1,6 @@
 "use client";
 
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { Suspense, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PASSWORD_MIN_LENGTH, checkPassword, deleteAccountOutcome, emailMatches, resetPasswordOutcome, signInOutcome, signUpOutcome } from "@/domain/accounts/accounts";
@@ -15,6 +15,20 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: "creer", label: t.tabSignUp },
   { id: "connecter", label: t.tabSignIn },
 ];
+
+/** Message d'un formulaire : dit en mots, jamais par la couleur seule ; la zone vivante existe avant le texte. */
+function Message({ text }: { text: string | null }) {
+  return <div aria-live="polite">{text && <p className="notice compte-message">{text}</p>}</div>;
+}
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="compte-field">
+      <span>{label}</span>
+      {children}
+    </label>
+  );
+}
 
 function retourUrl(suite?: "nouveau-mot-de-passe"): string {
   const url = `${window.location.origin}/fr/compte/retour`;
@@ -52,22 +66,12 @@ function SignUpForm({ supabase }: { supabase: Supabase }) {
   }
 
   return (
-    <form onSubmit={onSubmit} aria-label={t.tabSignUp}>
-      <p>
-        <label>
-          {t.emailLabel}<br />
-          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-      </p>
-      <p>
-        <label>
-          {t.passwordLabel}<br />
-          <input type="password" autoComplete="new-password" required minLength={PASSWORD_MIN_LENGTH} value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
-      </p>
-      <p className="hint">{t.passwordHint}</p>
-      <button type="submit" disabled={sending}>{sending ? t.signUpSending : t.signUpSubmit}</button>
-      <p aria-live="polite">{message}</p>
+    <form className="compte-form" onSubmit={onSubmit} aria-label={t.tabSignUp}>
+      <Field label={t.emailLabel}><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+      <Field label={t.passwordLabel}><input type="password" autoComplete="new-password" required minLength={PASSWORD_MIN_LENGTH} aria-describedby="compte-mdp-aide" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+      <p className="hint" id="compte-mdp-aide">{t.passwordHint}</p>
+      <button type="submit" className="button button-primary" disabled={sending}>{sending ? t.signUpSending : t.signUpSubmit}</button>
+      <Message text={message} />
     </form>
   );
 }
@@ -109,37 +113,22 @@ function SignInForm({ supabase }: { supabase: Supabase }) {
   }
 
   return (
-    <>
-      <form onSubmit={onSubmit} aria-label={t.tabSignIn}>
-        <p>
-          <label>
-            {t.emailLabel}<br />
-            <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-        </p>
-        <p>
-          <label>
-            {t.passwordLabel}<br />
-            <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-          </label>
-        </p>
-        <button type="submit" disabled={sending}>{sending ? t.signInSending : t.signInSubmit}</button>
-        <p aria-live="polite">{message}</p>
+    <div className="compte-signin">
+      <form className="compte-form" onSubmit={onSubmit} aria-label={t.tabSignIn}>
+        <Field label={t.emailLabel}><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label={t.passwordLabel}><input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <button type="submit" className="button button-primary" disabled={sending}>{sending ? t.signInSending : t.signInSubmit}</button>
+        <Message text={message} />
       </form>
-      <button type="button" aria-expanded={forgot} onClick={() => setForgot((open) => !open)}>{t.forgotLink}</button>
+      <button type="button" className="button button-quiet compte-forgot" aria-expanded={forgot} onClick={() => setForgot((open) => !open)}>{t.forgotLink}</button>
       {forgot && (
-        <form onSubmit={onForgotSubmit} aria-label={t.forgotTitle}>
-          <p>
-            <label>
-              {t.emailLabel}<br />
-              <input type="email" autoComplete="email" required value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} />
-            </label>
-          </p>
-          <button type="submit" disabled={forgotSending}>{forgotSending ? t.forgotSending : t.forgotSubmit}</button>
-          <p aria-live="polite">{forgotMessage}</p>
+        <form className="compte-form" onSubmit={onForgotSubmit} aria-label={t.forgotTitle}>
+          <Field label={t.emailLabel}><input type="email" autoComplete="email" required value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} /></Field>
+          <button type="submit" className="button button-primary" disabled={forgotSending}>{forgotSending ? t.forgotSending : t.forgotSubmit}</button>
+          <Message text={forgotMessage} />
         </form>
       )}
-    </>
+    </div>
   );
 }
 
@@ -184,23 +173,13 @@ function DeleteAccountSection({ supabase, email, onDeleted }: { supabase: Supaba
   }
 
   return (
-    <form onSubmit={onSubmit} aria-label={t.deleteTitle}>
+    <form className="compte-form compte-danger" onSubmit={onSubmit} aria-label={t.deleteTitle}>
       <h2>{t.deleteTitle}</h2>
-      <p>{t.deleteWarning}</p>
-      <p>
-        <label>
-          {t.deleteConfirmLabel}<br />
-          <input type="email" autoComplete="off" required value={typed} onChange={(e) => setTyped(e.target.value)} />
-        </label>
-      </p>
-      <p>
-        <label>
-          {t.deletePasswordLabel}<br />
-          <input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
-      </p>
-      <button type="submit" disabled={!confirmed || password === "" || sending}>{sending ? t.deleteSending : t.deleteSubmit}</button>
-      <p aria-live="polite">{message}</p>
+      <p className="compte-warning">{t.deleteWarning}</p>
+      <Field label={t.deleteConfirmLabel}><input type="email" autoComplete="off" required value={typed} onChange={(e) => setTyped(e.target.value)} /></Field>
+      <Field label={t.deletePasswordLabel}><input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+      <button type="submit" className="button compte-delete" disabled={!confirmed || password === "" || sending}>{sending ? t.deleteSending : t.deleteSubmit}</button>
+      <Message text={message} />
     </form>
   );
 }
@@ -239,21 +218,21 @@ export function CompteClient() {
     <div className="compte">
       <Suspense fallback={null}><ErreurUrl onErreur={setDeadLink} /></Suspense>
       {accountDeleted ? (
-        <p aria-live="polite">{t.deleteSuccess}</p>
+        <p className="notice" aria-live="polite">{t.deleteSuccess}</p>
       ) : checking ? (
-        <p aria-live="polite">{t.checking}</p>
+        <p className="hint" aria-live="polite">{t.checking}</p>
       ) : connectedEmail ? (
         <>
-          <div aria-live="polite">
-            <p>{t.connectedAs(connectedEmail)}</p>
-            <button type="button" onClick={onSignOut} disabled={signingOut}>{signingOut ? t.signingOut : t.signOut}</button>
-          </div>
+          <section className="compte-session" aria-live="polite">
+            <p className="compte-identity">{t.connectedAs(connectedEmail)}</p>
+            <button type="button" className="button" onClick={onSignOut} disabled={signingOut}>{signingOut ? t.signingOut : t.signOut}</button>
+          </section>
           <DeleteAccountSection supabase={supabase} email={connectedEmail} onDeleted={() => setAccountDeleted(true)} />
         </>
       ) : (
         <>
-          {deadLink && <p className="notice" aria-live="polite">{t.linkDead}</p>}
-          <div role="tablist" aria-label={t.title} className="tabs">
+          {deadLink && <p className="notice notice-warn" aria-live="polite">{t.linkDead}</p>}
+          <div role="tablist" aria-label={t.title} className="compte-tabs">
             {TABS.map((item) => (
               <button
                 key={item.id} type="button" role="tab" id={`compte-tab-${item.id}`} aria-selected={tab === item.id} aria-controls="compte-panel" tabIndex={tab === item.id ? 0 : -1}

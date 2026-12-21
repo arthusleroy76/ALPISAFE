@@ -46,3 +46,7 @@ Dans le tableau de bord du projet (Authentication → Settings), en plus de Pro,
 - « Secure password change » activé (une session récente est exigée pour changer le mot de passe, pas seulement le lien reçu).
 - Un CAPTCHA (hCaptcha ou Cloudflare Turnstile) branché sur inscription, connexion et mot de passe oublié.
 - URL de redirection en liste blanche (Authentication → URL Configuration) : seules les adresses `/fr/compte/retour` du site (et `http://localhost:3000/fr/compte/retour` en local) y figurent.
+
+## Lisibilité de la page (21/12/2026)
+
+La page `/fr/compte` suit le système « Glacier » des autres pages : sélecteur Créer / Se connecter en pilules, placé dans le flux juste au-dessus du formulaire (classe `compte-tabs`, rôles `tablist` et `tab` inchangés ; l'ancienne classe `tabs` est celle de la barre de la carte, fixée en bas sur téléphone). Champs de 46 px de haut avec un trait de 1 px, aide « 10 caractères au moins » reliée par `aria-describedby`, bouton principal en pilule pleine, « Mot de passe oublié ? » en lien. Les messages sont des textes complets dans un bloc `notice`, jamais une couleur seule. Connecté, l'ordre reste : adresse, déconnexion, puis « Supprimer mon compte » séparé par un trait, avec la confirmation par adresse et mot de passe inchangée. Styles dans la section `.compte*` de `globals.css`. Parcours : `tests/e2e/comptes-sans-camptocamp.spec.ts` (position des onglets, cadres, hauteurs, pas de défilement horizontal, axe en clair et en sombre).

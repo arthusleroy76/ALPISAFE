@@ -39,13 +39,15 @@ export const COMPARE_VALUES = [
 ] as const;
 export type CompareValueId = (typeof COMPARE_VALUES)[number]["id"];
 
-export function compareUrl(base: string, point: Point): string {
+/** `elevation` : altitude pour la correction du service, seulement quand elle est demandée (étage d'altitude). */
+export function compareUrl(base: string, point: Point, elevation?: number): string {
   const { lat, lng } = roundPoint(point);
   const url = new URL(`${base}/v1/forecast`);
   url.search = new URLSearchParams({
     latitude: lat, longitude: lng, hourly: COMPARE_VALUES.map((value) => value.id).join(","),
     models: COMPARE_MODELS.map((model) => model.id).join(","),
     timeformat: "unixtime", timezone: "auto", forecast_days: String(FORECAST_DAYS),
+    ...(elevation === undefined ? {} : { elevation: String(Math.round(elevation)) }),
   }).toString();
   return url.toString();
 }
