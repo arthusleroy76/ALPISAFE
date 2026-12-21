@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/Icon";
 import { OutingPanel } from "@/components/outing/OutingPanel";
@@ -69,7 +69,7 @@ import { useWeather } from "./useWeather";
 import { WeatherPanel } from "./WeatherPanel";
 import { WeatherTimeBar } from "./WeatherTimeBar";
 import { weatherNotices } from "@/domain/weather/briefing";
-import { dwdFrames, dwdLegendUrl, dwdTileUrl, RAINVIEWER_MAXZOOM, rainviewerTileUrl, weatherLayerById, type WeatherLayerId } from "@/domain/weather/layers";
+import { dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, EUMETVIEW_FRAME_COUNT, eumetviewFrames, eumetviewRefresh, eumetviewTileUrl, RAINVIEWER_MAXZOOM, rainviewerTileUrl, weatherLayerById, type WeatherLayerId } from "@/domain/weather/layers";
 import { fetchRainviewer, type RainviewerAnswer } from "@/lib/rainviewer";
 import { makeGpxWorker } from "./gpx-worker";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
@@ -78,6 +78,8 @@ import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
 type SheetSize = "peek" | "half" | "full";
+/** Les images satellite se renouvellent toutes les 30 min : un contrôle toutes les 10 min suffit. */
+const CLOUDS_REFRESH_MS = 10 * 60_000;
 const TABS: Array<{ id: PanelTab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Préparer" }, { id: "explorer", label: "Explorer" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Météo" }] : [])];
 const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
 const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
@@ -290,15 +292,41 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       root.style.removeProperty("--timebar-h");
     };
   }, [timeBar]);
-  // Les 24 heures du DWD partent de l'heure en cours au moment du choix de la couche (jamais au rendu du serveur).
-  const [dwdTimes, setDwdTimes] = useState<string[]>([]);
+  // Les images du DWD (24 h à venir) et d'EUMETView (6 h passées) partent de l'heure du choix de la couche (jamais du rendu du serveur).
+  const [frameTimes, setFrameTimes] = useState<string[]>([]);
   const chooseWeatherLayer = (id: WeatherLayerId | "none") => {
     setWeatherLayerId(id);
-    setWeatherFrame(0);
+    const source = id === "none" ? null : weatherLayerById(id).source;
+    if (source === "dwd") setFrameTimes(dwdFrames(new Date()));
+    if (source === "eumetsat") setFrameTimes(eumetviewFrames(new Date()));
+    // Les nuages s'ouvrent sur l'image la plus récente, les autres couches sur la première heure.
+    setWeatherFrame(source === "eumetsat" ? EUMETVIEW_FRAME_COUNT - 1 : 0);
     setWeatherPlaying(false);
     setWeatherImageFailed(false);
-    if (id !== "none" && weatherLayerById(id).source === "dwd") setDwdTimes(dwdFrames(new Date()));
+    // Sur téléphone, la barre de temps n'a de place que panneau replié : il se replie au choix d'une couche.
+    if (id !== "none") setSheet("peek");
   };
+  // Page laissée ouverte : les heures des nuages se recalculent toutes les 10 min et au retour sur l'onglet, jamais pendant la lecture.
+  const refreshClouds = useEffectEvent(() => {
+    if (weatherPlaying) return;
+    const next = eumetviewRefresh(frameTimes, weatherFrameIndex, new Date());
+    if (next.times === frameTimes) return;
+    setFrameTimes(next.times);
+    setWeatherFrame(next.index);
+  });
+  const cloudsActive = weatherLayerDef?.source === "eumetsat";
+  useEffect(() => {
+    if (!cloudsActive) return;
+    const timer = window.setInterval(() => refreshClouds(), CLOUDS_REFRESH_MS);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshClouds();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [cloudsActive]);
   useEffect(() => {
     if (weatherLayerId !== "radar" || radar) return;
     let cancelled = false;
@@ -310,21 +338,26 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     };
   }, [weatherLayerId, radar]);
   const weatherTimes: number[] =
-    weatherLayerDef?.source === "dwd" ? dwdTimes.map((iso) => new Date(iso).getTime())
+    weatherLayerDef?.source === "dwd" || weatherLayerDef?.source === "eumetsat" ? frameTimes.map((iso) => new Date(iso).getTime())
     : weatherLayerDef?.source === "rainviewer" && radar?.status === "ok" ? radar.frames.map((frame) => frame.time * 1000)
     : [];
   const weatherFrameIndex = Math.min(weatherFrame, Math.max(0, weatherTimes.length - 1));
   const weatherTileUrl =
-    weatherLayerDef?.source === "dwd" ? dwdTileUrl(providers.dwdWms.url, weatherLayerDef.layer!, dwdTimes[weatherFrameIndex])
+    weatherLayerDef?.source === "dwd" ? dwdTileUrl(providers.dwdWms.url, weatherLayerDef.layer!, frameTimes[weatherFrameIndex])
+    : weatherLayerDef?.source === "eumetsat" && frameTimes[weatherFrameIndex] ? eumetviewTileUrl(providers.eumetview.url, frameTimes[weatherFrameIndex])
     : weatherLayerDef?.source === "rainviewer" && radar?.status === "ok" && radar.frames[weatherFrameIndex]
       ? rainviewerTileUrl(radar.host, radar.frames[weatherFrameIndex].path)
       : null;
   const weatherLegendUrl = weatherLayerDef?.source === "dwd" ? dwdLegendUrl(providers.dwdWms.url, weatherLayerDef.layer!) : null;
   const weatherLayer = useMemo(
     () => (weatherLayerDef && weatherTileUrl
-      ? { id: weatherLayerDef.id, tiles: weatherTileUrl, tileSize: 256, maxzoom: weatherLayerDef.source === "rainviewer" ? RAINVIEWER_MAXZOOM : undefined, attribution: weatherLayerDef.attributionText }
+      ? {
+        id: weatherLayerDef.id, tiles: weatherTileUrl, tileSize: weatherLayerDef.tileSize ?? 256, opacity: weatherLayerDef.opacity,
+        maxzoom: weatherLayerDef.source === "rainviewer" ? RAINVIEWER_MAXZOOM : weatherLayerDef.maxzoom,
+        attribution: weatherLayerDef.source === "eumetsat" ? eumetviewAttributionText(frameTimes.at(-1)) : weatherLayerDef.attributionText,
+      }
       : null),
-    [weatherLayerDef, weatherTileUrl],
+    [weatherLayerDef, weatherTileUrl, frameTimes],
   );
   useEffect(() => setWeatherImageFailed(false), [weatherTileUrl]);
 
@@ -653,7 +686,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
 
   return (
     <div
-      className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-map={size} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
+      className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-map={size} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
       onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
       onDrop={onDrop}
     >
@@ -761,7 +794,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           <WeatherTimeBar
             layer={weatherLayerDef} times={weatherTimes} index={weatherFrameIndex} playing={weatherPlaying} imageFailed={weatherImageFailed}
             serviceFailed={weatherLayerDef.source === "rainviewer" && radar?.status === "failed"} legend={weatherLegendUrl}
-            onIndex={setWeatherFrame} onTogglePlay={() => setWeatherPlaying((now) => !now)}
+            onIndex={setWeatherFrame}
+            onTogglePlay={() => {
+              // Depuis la dernière image, « Lecture » repart du début.
+              if (!weatherPlaying && weatherFrameIndex >= weatherTimes.length - 1) setWeatherFrame(0);
+              setWeatherPlaying((now) => !now);
+            }}
           />
         )}
         {drawing && mapStatus !== "no-webgl" && (

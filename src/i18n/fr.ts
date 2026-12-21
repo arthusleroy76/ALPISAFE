@@ -175,7 +175,9 @@ export const fr = {
     play: "Lecture",
     pause: "Pause",
     cursor: "Heure de l’image",
-    nature: { observation: "observation radar", prevision: "prévision du modèle" },
+    nature: { observation: "observation radar", prevision: "prévision du modèle", satellite: "observation satellite, pas une prévision" },
+    approx: "vers",
+    cloudsLegend: "Image Geo Colour de Meteosat : de jour, les couleurs naturelles ; de nuit, les lumières des villes en fond fixe et les nuages simulés en gris. Pour les heures à venir, regarde le tableau de l’onglet Météo : il donne la couverture nuageuse du point choisi.",
     noImage: "Pas d’image pour cette heure.",
     radarFailed: "RainViewer ne répond pas, ou sa réponse est illisible : aucune image de radar à afficher.",
     caution: "Une fenêtre météo n’est pas un feu vert.",
@@ -787,6 +789,7 @@ export const fr = {
     ],
     faitDwd: "Des cartes animées de pluie, de neige, de vent et de température, heure par heure sur les 24 prochaines heures.",
     faitRadar: "Le radar des précipitations des deux dernières heures.",
+    faitClouds: "Les nuages vus du satellite Meteosat sur les six dernières heures, une image toutes les 30 minutes : une observation passée, pas une prévision.",
     comparerTitle: "Comparer les modèles",
     comparer: [
       "Quatre modèles sur le même point, à la demande : rien ne part avant le clic.",

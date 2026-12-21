@@ -7,7 +7,7 @@ import { WEATHER_LAYERS, type WeatherLayerId } from "@/domain/weather/layers";
 import { fr } from "@/i18n/fr";
 import { AspectsLegend } from "./AspectsLegend";
 import { ComputedSlopesLegend, SlopesLegend } from "./SlopesLegend";
-import { bulletinAvailable } from "@/providers";
+import { bulletinAvailable, providers } from "@/providers";
 
 export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailable, weatherLayer, onToggle, onWeatherLayer }: {
   layers: LayerVisibility;
@@ -80,7 +80,7 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailab
           <input type="radio" name="weather-layer" checked={weatherLayer === "none"} onChange={() => onWeatherLayer("none")} />
           <span>{fr.weatherLayers.none}</span>
         </label>
-        {WEATHER_LAYERS.map((layer) => (
+        {WEATHER_LAYERS.filter((layer) => layer.source !== "eumetsat" || providers.eumetview.enabled).map((layer) => (
           <label key={layer.id}>
             <input type="radio" name="weather-layer" checked={weatherLayer === layer.id} onChange={() => onWeatherLayer(layer.id)} />
             <span>{layer.label}</span>
@@ -118,7 +118,7 @@ export function LayersPanel({ layers, ignActive, slopesAvailable, aspectsAvailab
         </ul>
         <p className="hint">La couleur d’une trace n’indique ni une difficulté ni un niveau de danger.</p>
       </section>
-      <p className="hint">Pas encore disponibles : {slopesAvailable ? "pentes de l’IGN hors de France" : "pentes de l’IGN"}, nuages, {bulletinAvailable ? "carte des bulletins d’avalanche" : "bulletins d’avalanche"}, webcams, fermetures.</p>
+      <p className="hint">Pas encore disponibles : {slopesAvailable ? "pentes de l’IGN hors de France" : "pentes de l’IGN"}, nuages prévus{providers.eumetview.enabled ? " (les images satellite passées sont dans « Météo animée »)" : ""}, {bulletinAvailable ? "carte des bulletins d’avalanche" : "bulletins d’avalanche"}, webcams, fermetures.</p>
     </div>
   );
 }
