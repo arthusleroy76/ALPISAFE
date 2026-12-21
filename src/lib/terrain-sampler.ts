@@ -35,7 +35,7 @@ const tileUrl = (template: string, z: number, x: number, y: number) => template.
 type LoadedTiles = { zoom: number; sampleAt: (at: { lat: number; lon: number }) => number | null };
 
 /** Charge les tuiles de ces points (une fois chacune) ; `null` si elles sont trop nombreuses, sans rien demander. */
-async function loadTiles(points: Array<{ lat: number; lon: number }>, terrain: Providers["terrain"], read: TileReader): Promise<LoadedTiles | null> {
+export async function loadTiles(points: Array<{ lat: number; lon: number }>, terrain: Providers["terrain"], read: TileReader): Promise<LoadedTiles | null> {
   const zoom = Math.min(SAMPLE_ZOOM, terrain.maxzoom);
   const keys = tileKeys(points, zoom);
   if (keys.size > MAX_TILES) return null;
