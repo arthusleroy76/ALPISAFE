@@ -56,7 +56,7 @@ export default function OutilMeteoPage() {
               <li key={item}>{item}</li>
             ))}
           </ul>
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0} aria-label="Tableau, défilement horizontal">
             <table>
               <thead>
                 <tr>
