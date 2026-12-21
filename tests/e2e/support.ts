@@ -161,6 +161,17 @@ function hutsBody(url: URL) {
   };
 }
 
+/** Objet OpenStreetMap inventé, posé sur le point demandé ; seul le « Gîte Imaginaire » en a un. */
+function osmHutBody(query: string) {
+  const [, lat, lon] = /around:\d+,([\d.]+),([\d.]+)\)/.exec(query)!.map(Number);
+  return {
+    elements: [{
+      type: "node", id: 4242, lat, lon, timestamp: "2024-05-03T08:00:00Z",
+      tags: { tourism: "alpine_hut", name: "Gîte Imaginaire", opening_hours: "Jun 15-Sep 20", reservation: "required", website: "https://gite.example/", "reservation:website": "https://reservation.example/gite" },
+    }],
+  };
+}
+
 /** Deux images passées, à la forme de RainViewer : hôte vérifié le 14/12/2026, seul accepté par `parseRainviewer`. */
 function rainviewerBody() {
   const now = Math.floor(Date.now() / 600_000) * 600;
@@ -193,6 +204,7 @@ function c2cBody(url: URL) {
 /** Réponses enregistrées d'Overpass : la liste, ou la relation du GR 54 ; toute autre relation est introuvable. */
 function overpassBody(url: URL) {
   const query = url.searchParams.get("data") ?? "";
+  if (query.includes("alpine_hut")) return osmHutBody(query);
   if (query.includes("winter_sports")) return JSON.parse(readFileSync(fixture("ski/overpass-domaines.json"), "utf8"));
   if (!query.includes("relation(")) return routeFixture("overpass-liste");
   return query.includes("relation(2909096)") ? routeFixture("overpass-relation") : { elements: [] };
