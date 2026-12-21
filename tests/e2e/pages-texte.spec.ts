@@ -43,3 +43,21 @@ test("le tableau des sources prend toute la largeur du corps et défile dans son
   await page.setViewportSize({ width: 375, height: 812 });
   expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
 });
+
+for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+  test(`${size.width} px : un lien du sommaire amène le titre visé sous le bandeau collant, pas dessous`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto("/fr/sources");
+    for (const id of ["cotation", "part", "garanties"]) {
+      await page.locator(`.page-summary a[href="#${id}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`#${id}$`));
+      await expect
+        .poll(async () => {
+          const band = (await page.locator(".page-summary").boundingBox())!;
+          const head = (await page.locator(`#${id}`).boundingBox())!;
+          return head.y - (band.y + band.height);
+        }, { message: id })
+        .toBeGreaterThanOrEqual(0);
+    }
+  });
+}

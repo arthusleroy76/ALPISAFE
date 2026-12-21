@@ -100,6 +100,8 @@
 .page-body:has(.page-text table) { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .page-body:has(.page-text table) .page-summary { top: 0; z-index: 2; background: var(--as-bg); }
 .page-body:has(.page-text table) .page-summary { border-bottom: 1px solid var(--as-line); }
+/* Le bandeau collant du sommaire ne doit pas masquer le titre atteint par un de ses liens. */
+.page-body:has(.page-text table) .page-text [id] { scroll-margin-top: 4.5rem; }
 @media (max-width: 767px) {
   .page-summary { border-bottom: 1px solid var(--as-line); }
   .page-summary ul { display: flex; gap: 1.25rem; overflow-x: auto; scrollbar-width: thin; }
