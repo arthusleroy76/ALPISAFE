@@ -533,7 +533,7 @@ export const fr = {
     },
     /** Ligne de la page Sources : Skitour est un lien, pas une source lue. */
     skitourSource: {
-      use: "Lien seulement, dans la fiche d’un itinéraire de ski de randonnée, vers la page publique des sorties de Skitour. AlpiSafe ne lit rien de ce site, ni de camptocamp, pour les retours : ni sorties, ni dates, ni textes",
+      use: "Lien seulement, dans la fiche d’un itinéraire de ski de randonnée, vers la page publique des sorties de Skitour. AlpiSafe ne lit rien de ce site pour les retours : ni sorties, ni dates, ni textes",
       provider: "Skitour",
       licence: "Rien n’est repris (topos CC BY-SA 4.0, sorties et photos CC BY-NC-ND 4.0) ; seul un lien vers une page publique",
     },
