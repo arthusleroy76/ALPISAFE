@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { outingWindow, samePoint, viewDay, weatherNotices, type Passage } from "@/domain/weather/briefing";
 import { groupByDay, isStale, roundPoint, upcoming, type Point } from "@/domain/weather/forecast";
+import type { TrackSegment } from "@/domain/gpx/types";
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
 import { AvalancheSection, EUREGIO_SOURCE } from "./AvalancheSection";
@@ -29,12 +30,13 @@ type ReportProps = {
   now: number;
   passage: Passage | null;
   highPoint: HighPoint | null;
+  segments: TrackSegment[] | null;
   alerts: ReturnType<typeof weatherNotices>;
   onBulletins: (() => void) | null;
 };
 
 /** La prévision affichée, en trois niveaux de lecture : à lire d'abord, à comparer, à approfondir. */
-function Report({ weather, shown, now, passage, highPoint, alerts, onBulletins }: ReportProps) {
+function Report({ weather, shown, now, passage, highPoint, segments, alerts, onBulletins }: ReportProps) {
   const { forecast } = shown;
   const hours = upcoming(forecast.hours, now);
   const days = groupByDay(hours, forecast.timezone);
@@ -56,7 +58,7 @@ function Report({ weather, shown, now, passage, highPoint, alerts, onBulletins }
           {passage && <WeatherPassages shown={shown} passage={passage} />}
         </>
       )}
-      <WeatherDeeper shown={shown} day={day} point={shown.point} />
+      <WeatherDeeper shown={shown} day={day} point={shown.point} now={now} segments={segments} />
     </section>
   );
 }
@@ -66,10 +68,10 @@ function Report({ weather, shown, now, passage, highPoint, alerts, onBulletins }
  * `highPoint` : le point le plus haut de la trace chargée, `null` sans trace ou sans altitudes.
  */
 export function WeatherPanel({
-  weather, avalanche, euregio, french = null, onCenter, passage = null, highPoint = null,
+  weather, avalanche, euregio, french = null, onCenter, passage = null, highPoint = null, segments = null,
 }: {
   weather: Weather; avalanche: Avalanche; euregio: Avalanche; french?: FrenchAvalanche | null; onCenter: () => void;
-  passage?: Passage | null; highPoint?: HighPoint | null;
+  passage?: Passage | null; highPoint?: HighPoint | null; segments?: TrackSegment[] | null;
 }) {
   const { point, step, shown, ask } = weather;
   const now = useNow();
@@ -109,10 +111,10 @@ export function WeatherPanel({
       {shown && (folded ? (
         <details className="more wx-details wx-previous">
           <summary>{current ? fr.weather.pendingReport(written(shown.point)) : fr.weather.previousReport(written(shown.point))}</summary>
-          <Report weather={weather} shown={shown} now={now} passage={passage} highPoint={highPoint} alerts={[]} onBulletins={null} />
+          <Report weather={weather} shown={shown} now={now} passage={passage} highPoint={highPoint} segments={segments} alerts={[]} onBulletins={null} />
         </details>
       ) : (
-        <Report key={shown.askedAt} weather={weather} shown={shown} now={now} passage={passage} highPoint={highPoint} alerts={alerts} onBulletins={hasBulletins ? goToBulletins : null} />
+        <Report key={shown.askedAt} weather={weather} shown={shown} now={now} passage={passage} highPoint={highPoint} segments={segments} alerts={alerts} onBulletins={hasBulletins ? goToBulletins : null} />
       ))}
       <div className="stack" ref={bulletins} tabIndex={-1} id="weather-bulletins">
         {point && providers.avalanche.enabled && <AvalancheSection avalanche={avalanche} point={point} />}

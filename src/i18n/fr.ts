@@ -919,7 +919,7 @@ export const fr = {
   compte: {
     eyebrow: "Compte",
     title: "Compte",
-    lede: "Pour l’instant, un compte ne sert qu’à exister : tes sorties restent sur cet appareil.",
+    lede: "Un compte te permet de garder une sortie à part et de partager ta position avec tes proches, quand tu le décides. Sans compte, tout reste sur cet appareil.",
     tabSignUp: "Créer un compte",
     tabSignIn: "Se connecter",
     emailLabel: "Adresse e-mail",

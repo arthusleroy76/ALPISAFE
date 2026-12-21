@@ -2,9 +2,11 @@ import { useRef, useState } from "react";
 import { askedPoint, webcamsNear, type NearWebcam, type WebcamPoint } from "@/domain/webcams/webcams";
 import { fetchWebcams } from "@/lib/webcams";
 
+/** `from` : le centre demandé, tel que reçu, pour savoir à quel endroit la réponse affichée se rapporte. */
 export type WebcamSearch =
-  | { step: "idle" | "asking" | "busy" | "failed" | "outside" }
-  | { step: "found"; point: WebcamPoint; webcams: NearWebcam[]; total: number; receivedAt: number };
+  | { step: "idle" }
+  | { step: "asking" | "busy" | "failed" | "outside"; from: WebcamPoint }
+  | { step: "found"; from: WebcamPoint; point: WebcamPoint; webcams: NearWebcam[]; total: number; receivedAt: number };
 
 /** Rien ne part sans un geste, et rien n'est gardé après la page. */
 export function useWebcams() {
@@ -16,13 +18,13 @@ export function useWebcams() {
     const request = (latest.current += 1);
     const point = askedPoint(center.lat, center.lng);
     if (!point) {
-      setSearch({ step: "outside" });
+      setSearch({ step: "outside", from: center });
       return;
     }
-    setSearch({ step: "asking" });
+    setSearch({ step: "asking", from: center });
     const answer = await fetchWebcams(point);
     if (request !== latest.current) return;
-    setSearch(answer.status === "ok" ? { step: "found", point, webcams: webcamsNear(answer.webcams, point), total: answer.total, receivedAt: answer.receivedAt } : { step: answer.status });
+    setSearch(answer.status === "ok" ? { step: "found", from: center, point, webcams: webcamsNear(answer.webcams, point), total: answer.total, receivedAt: answer.receivedAt } : { step: answer.status, from: center });
   };
 
   return { search, find };

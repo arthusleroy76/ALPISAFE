@@ -723,6 +723,10 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .suivi-map > .map-canvas { position: absolute; inset: 0; }
 .suivi-map .map-loading { padding: 2rem; }
 .suivi-links { padding-left: 1.1rem; }
+/* Par étages d'altitude : une colonne par étage, aussi larges les unes que les autres. */
+.forecast.levels thead th:first-child { width: 13%; }
+.forecast.levels thead th:nth-child(n+2) { width: auto; }
+.forecast.levels thead th small { text-transform: none; }
 
 /* En-tête de la sortie : nom, secteur, date, étape et état d'enregistrement, en deux ou trois lignes ; un trait fin sous lui, ni ombre ni couleur. */
 /* Panneau étroit : un en-tête haut (report, alerte) défile au lieu de pousser les étapes hors de l'écran. */
@@ -761,3 +765,27 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .step-columns > .stack { min-width: 0; }
 .schedule-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: start; gap: 1rem 2rem; }
 @media (max-width: 767px) { .explorer[data-sheet="peek"] .outing-header { display: none; } }
+
+/* Page de compte : un formulaire étroit dans le flux, champs cadrés d'un trait de 1 px, boutons en pilule. */
+.compte { display: grid; gap: 1.5rem; max-width: 30rem; }
+.compte-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.compte-tabs button { flex: 1 1 0; min-height: 44px; padding: 0 1.1rem; border: 1px solid var(--as-ink-muted); border-radius: 75px; background: transparent; color: var(--as-ink); font-size: .875rem; cursor: pointer; }
+.compte-tabs button[aria-selected="true"] { background: var(--as-ink); border-color: var(--as-ink); color: var(--as-bg); }
+@media (hover: hover) { .compte-tabs button:not([aria-selected="true"]):hover { border-color: var(--as-ink); background: var(--as-surface-alt); } }
+.compte-form { display: grid; gap: 1rem; }
+.compte-form > *, .compte-signin > * { margin: 0; }
+.compte-signin { display: grid; gap: 1rem; }
+.compte-field { display: grid; gap: .3rem; font-size: .875rem; font-weight: 500; }
+.compte-field input { width: 100%; min-height: 46px; padding: .4rem .8rem; border: 1px solid var(--as-ink-muted); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font: 400 1rem var(--as-font-text); }
+.compte-field input:focus-visible { outline: 3px solid var(--as-accent); outline-offset: 2px; border-color: var(--as-ink); }
+.compte .button, .compte-form .button { justify-self: start; }
+.compte-forgot { justify-self: start; min-height: 44px; padding-inline: 0; }
+.compte-message { padding-block: .6rem; }
+.compte-session { display: grid; gap: .75rem; justify-items: start; }
+.compte-identity { margin: 0; font-size: 1.05rem; font-weight: 500; overflow-wrap: anywhere; }
+.compte-danger { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--as-line); }
+.compte-danger h2 { margin: 0; font-size: 1.1rem; }
+.compte-warning { font-size: .9rem; color: var(--as-ink-muted); }
+.compte-delete { border-color: var(--as-warn); }
+.compte-delete:disabled { border-color: color-mix(in srgb, var(--as-ink) 45%, transparent); }
+.compte-back { display: inline-flex; align-items: center; min-height: 44px; }

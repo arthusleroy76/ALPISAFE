@@ -1,0 +1,36 @@
+/** Textes de la vue par étages d'altitude, hors de `fr.ts` : ils ne pèsent que sur la carte, pas sur les pages de texte. */
+export const altitudeTexts = {
+  title: "Par étages d’altitude",
+  intro: "Trois altitudes côte à côte, avec le même modèle que la prévision ci-dessus. Rien ne part avant ton clic.",
+  sendTrace: (coordinates: string) => `Quand tu demandes, des points de ta trace partent chez Open-Meteo (Suisse), avec l’adresse de connexion comme toute requête web : ${coordinates}. Le point choisi, lui, ne part pas dans cette demande.`,
+  sendPoint: (coordinates: string) => `Quand tu demandes, les coordonnées du point choisi (${coordinates}) repartent chez Open-Meteo (Suisse), avec trois altitudes et l’adresse de connexion comme toute requête web.`,
+  fallback: {
+    "no-elevation": "Ta trace n’a aucune altitude : les étages sont pris au point choisi.",
+    flat: "Ta trace varie de moins de 200 m : les étages sont pris au point choisi.",
+  },
+  noGround: "Le service n’a pas donné l’altitude du point : aucun étage à proposer.",
+  button: "Voir par étage d’altitude",
+  asking: "Demande en cours…",
+  busy: "Trop de demandes pour le service météo gratuit. Attends un moment avant de recommencer.",
+  failed: "La vue par étages ne répond pas, ou sa réponse est illisible : aucune valeur à afficher.",
+  roles: { low: "Point bas de la trace", mid: "Milieu de la trace", high: "Point haut de la trace", ground: "Point choisi", above: "Au-dessus du point" },
+  limit: "Open-Meteo ajuste ses valeurs à l’altitude demandée par une correction statistique ; sa documentation ne dit pas quelles variables elle touche. Dans nos essais, la température change avec l’altitude, mais le vent, les précipitations, la neige et l’isotherme restent ceux de la même maille. Le service peut aussi choisir une maille voisine, plus proche de l’altitude demandée. C’est un calcul sur quelques kilomètres, pas une mesure sur une crête ni dans un couloir.",
+  freezing: "L’isotherme 0 °C est celui de la maille choisie pour chaque étage : il peut différer d’un étage à l’autre sans que l’air ait changé de nature.",
+  rainSnow: "Le modèle ne donne pas de limite pluie-neige et AlpiSafe n’en déduit pas. La neige fraîche et l’isotherme sont des valeurs du modèle, pas la limite sur le terrain.",
+  stale: "Cette vue par étages a été demandée il y a plus de trois heures : redemande-la avant de t’y fier.",
+  asked: (moment: string) => `Demandée le ${moment}. Même modèle et mêmes heures de calcul que la prévision ci-dessus.`,
+  caption: (day: string) => `Prévision heure par heure à trois altitudes, ${day}`,
+  cell: (point: string) => `maille ${point}`,
+  compare: {
+    title: "Écarts entre modèles au point haut",
+    note: "Ces écarts montrent une incertitude : aucun modèle n’est désigné comme le bon, rien n’est moyenné ni classé. Les seuils sont fixés par AlpiSafe pour signaler un écart, ce ne sont pas des seuils météorologiques.",
+    button: "Comparer les modèles au point haut",
+    asking: "Demande en cours…",
+    busy: "Trop de demandes pour le service météo gratuit. Attends un moment avant de recommencer.",
+    failed: "La comparaison ne répond pas, ou sa réponse est illisible.",
+    none: "Moins de deux modèles ont une valeur sur ce jour.",
+    asked: (moment: string) => `Demandée le ${moment}, à l’altitude du point haut.`,
+    line: (label: string, spread: string, threshold: string, over: number, compared: number) =>
+      `${label} : écart jusqu’à ${spread} entre modèles ; au-dessus de ${threshold} sur ${over} h de ${compared} comparées.`,
+  },
+}
