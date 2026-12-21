@@ -1,5 +1,6 @@
 "use client";
 
+import { Fold } from "@/components/ui/Fold";
 import { More } from "@/components/ui/More";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/ui/Icon";
@@ -12,6 +13,7 @@ import { fr } from "@/i18n/fr";
 import { ElevationProfile } from "./ElevationProfile";
 
 const t = fr.routes;
+const t2 = fr.traceStart;
 
 /**
  * D'où vient un tracé d'itinéraire en ligne : l'avertissement, toujours là et jamais refermable,
@@ -46,7 +48,6 @@ type Props = {
   cursor: number | null;
   onCursor: (index: number | null) => void;
   onFile: (file: File) => void;
-  onDemo: () => void;
   onRecenter: () => void;
   onPrepare: () => void;
   onRemove: () => void;
@@ -62,24 +63,34 @@ type Props = {
   elevated?: boolean;
   /** Altitudes lues sur le relief au chargement d'un itinéraire en ligne : seule la pastille le dit. */
   reliefAltitudes?: boolean;
-  /** Section des itinéraires en ligne : entre l'import et le tracé à la main, ou sous la trace ouverte. */
+  /** Section des itinéraires en ligne : deuxième entrée sans trace, dans « Changer » avec une trace. */
   routes?: ReactNode;
+  /** Lignes dépliées du panneau, et leur bascule. */
+  isOpen: (key: string) => boolean;
+  onToggle: (key: string) => void;
 };
 
-export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo, onRecenter, onPrepare, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, routes }: Props) {
-  const picker = (label: string, primary: boolean) => (
-    <label className={primary ? "button button-primary" : "button"}>
-      <Icon name="upload" />
-      <span>{busy ? "Lecture…" : label}</span>
-      <input
-        type="file" accept=".gpx,application/gpx+xml" className="sr-only" disabled={busy}
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) onFile(file);
-          event.target.value = "";
-        }}
-      />
-    </label>
+export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecenter, onPrepare, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, routes, isOpen, onToggle }: Props) {
+  const fileInput = (
+    <input
+      type="file" accept=".gpx,application/gpx+xml" className="sr-only" disabled={busy}
+      onChange={(event) => {
+        const file = event.target.files?.[0];
+        if (file) onFile(file);
+        event.target.value = "";
+      }}
+    />
+  );
+
+  const source = elevated || reliefAltitudes ? "du relief" : "du fichier";
+  /** « Raideur et altitudes » : les altitudes en une ligne, puis la légende et le tableau du profil. */
+  const detail = (content: ReactNode) => track && (
+    <Fold title={t2.detail} open={isOpen("detail")} onToggle={() => onToggle("detail")}>
+      <dl className="stats">
+        <div className="stats-wide"><dt>Altitudes <small className="pill">{source}</small></dt><dd>{track.stats.minEleM === null ? "Absentes" : `${formatElevation(track.stats.minEleM)} à ${formatElevation(track.stats.maxEleM)}`}</dd></div>
+      </dl>
+      {content}
+    </Fold>
   );
 
   return (
@@ -87,39 +98,58 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
       {error && <p role="alert" className="notice notice-warn">{error}</p>}
       {!track && (
         <>
-          <div className="dropzone">
-            {picker("Importer une trace GPX", true)}
-            <p className="hint">ou dépose le fichier sur la page</p>
+          <h2 className="trace-question">{t2.title}</h2>
+          <div className="entries">
+            <label className="entry">
+              <Icon name="upload" />
+              <span className="fold-text">
+                <span className="entry-title">{busy ? "Lecture…" : t2.importFile}</span>
+                <small>{t2.drop}</small>
+              </span>
+              {fileInput}
+            </label>
+            {routes && <Fold title={t2.routes} hint={t2.routesHint} open={isOpen("routes")} onToggle={() => onToggle("routes")}>{routes}</Fold>}
+            <button type="button" className="entry" onClick={onDraw}>
+              <span className="fold-text">
+                <span className="entry-title">{t2.draw}</span>
+                <small>{t2.drawHint}</small>
+              </span>
+            </button>
           </div>
-          {routes}
-          <button type="button" className="button" onClick={onDraw}>Tracer à la main</button>
-          <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>
-          <p className="hint">{fr.privacy}</p>
-          <More label="Ce qui part, et ce qui reste">{fr.privacyMore}</More>
         </>
       )}
       {track && (
         <>
-          <header>
-            <h2 className="track-name">{track.gpx.name}</h2>
-            <p className="hint">{track.fileName}</p>
+          <header className="trace-head">
+            <div>
+              <h2 className="track-name">{track.gpx.name}</h2>
+              <p className="hint">{track.fileName}</p>
+            </div>
+            <button type="button" className="button" aria-expanded={isOpen("change")} aria-controls="trace-change" onClick={() => onToggle("change")}>{t2.change}</button>
           </header>
+          <div id="trace-change" className="stack trace-change" hidden={!isOpen("change")}>
+            <div className="row">
+              <label className="button">
+                <Icon name="upload" />
+                <span>{busy ? "Lecture…" : t2.otherFile}</span>
+                {fileInput}
+              </label>
+              <button type="button" className="button" onClick={onDraw}>{t2.draw}</button>
+              <button type="button" className="button button-quiet" onClick={onRemove}>{t2.remove}</button>
+            </div>
+            {routes}
+          </div>
           {track.demo ? <p className="notice notice-warn">{fr.demoNotice}</p> : <p role="status" className="notice">{elevated ? fr.draw.elevated : onResume ? fr.draw.done : fr.imported}</p>}
           {track.gpx.origin && <RouteOriginNotice origin={track.gpx.origin} />}
-          {onResume && <button type="button" className="button" onClick={onResume}>Reprendre ce tracé</button>}
-          {onElevate && (
-            <>
-              {elevateError && <p role="alert" className="notice notice-warn">{elevateError}</p>}
-              <button type="button" className="button" onClick={onElevate} disabled={elevating}>{elevating ? fr.draw.elevating : fr.draw.elevate}</button>
-              <p className="hint">{fr.draw.elevateHint}</p>
-            </>
-          )}
           <dl className="stats">
             <div><dt>Distance <small className="pill">calculée</small></dt><dd data-testid="stat-distance">{formatDistance(track.stats.distanceM)}</dd></div>
             <div><dt>Montée <small className="pill">calculée</small></dt><dd data-testid="stat-ascent">{track.stats.ascentM === null ? "Inconnue" : `+ ${formatElevation(track.stats.ascentM)}`}</dd></div>
             <div><dt>Descente <small className="pill">calculée</small></dt><dd data-testid="stat-descent">{track.stats.descentM === null ? "Inconnue" : `− ${formatElevation(track.stats.descentM)}`}</dd></div>
-            <div className="stats-wide"><dt>Altitudes <small className="pill">{elevated || reliefAltitudes ? "du relief" : "du fichier"}</small></dt><dd>{track.stats.minEleM === null ? "Absentes" : `${formatElevation(track.stats.minEleM)} à ${formatElevation(track.stats.maxEleM)}`}</dd></div>
+            <div><dt>Point haut <small className="pill">{source}</small></dt><dd data-testid="stat-high">{track.stats.maxEleM === null ? "Inconnu" : formatElevation(track.stats.maxEleM)}</dd></div>
           </dl>
+          {track.stats.elevation !== "absent"
+            ? <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={elevated || reliefAltitudes} detail={detail} />
+            : detail(null)}
           <p className="hint">
             {track.stats.pointCount.toLocaleString("fr-FR")} points, {track.stats.segmentCount} segment{track.stats.segmentCount > 1 ? "s" : ""}. Dénivelé compté à partir de {track.stats.ascentThresholdM} m de variation.
           </p>
@@ -130,17 +160,31 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onDemo,
               ))}
             </ul>
           )}
-          {track.stats.elevation !== "absent" && <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={elevated || reliefAltitudes} />}
-          <button type="button" className="button button-primary" onClick={onPrepare}><span>Préparer la sortie</span><Icon name="arrow" /></button>
+          {onResume && <button type="button" className="button" onClick={onResume}>Reprendre ce tracé</button>}
+          {onElevate && (
+            <>
+              {elevateError && <p role="alert" className="notice notice-warn">{elevateError}</p>}
+              <button type="button" className="button" onClick={onElevate} disabled={elevating}>{elevating ? fr.draw.elevating : fr.draw.elevate}</button>
+              <p className="hint">{fr.draw.elevateHint}</p>
+            </>
+          )}
           <div className="row">
+            <button type="button" className="button button-primary" onClick={onPrepare}><span>Préparer la sortie</span><Icon name="arrow" /></button>
             <button type="button" className="button" onClick={onRecenter}><Icon name="target" /><span>Recentrer sur la trace</span></button>
-            {picker("Autre fichier", false)}
-            <button type="button" className="button" onClick={onDraw}>Tracer à la main</button>
-            <button type="button" className="button button-quiet" onClick={onRemove}>Retirer la trace</button>
           </div>
-          {routes}
         </>
       )}
+    </div>
+  );
+}
+
+/** Sous les entrées, quand aucune trace n'est ouverte : la trace fictive et ce qui part. */
+export function TraceFooter({ busy, onDemo }: { busy: boolean; onDemo: () => void }) {
+  return (
+    <div className="stack">
+      <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>
+      <p className="hint">{fr.privacy}</p>
+      <More label="Ce qui part, et ce qui reste">{fr.privacyMore}</More>
     </div>
   );
 }

@@ -30,6 +30,8 @@ export type Providers = {
   dwdWms: { enabled: boolean; url: string };
   /** Radar des précipitations de RainViewer : éteint par défaut, demandé seulement au choix de la couche. */
   rainviewer: { enabled: boolean; url: string };
+  /** Images satellite Meteosat d'EUMETSAT (WMS EUMETView) : éteintes par défaut, demandées seulement au choix de la couche. */
+  eumetview: { enabled: boolean; url: string };
   /**
    * Comptes d'utilisateur (Supabase Auth). Allumé seulement si le drapeau, l'URL du projet et la clé publique
    * sont tous les trois présents : éteint en ligne tant que l'offre Pro, le DPA et la confidentialité ne sont
@@ -47,6 +49,18 @@ const DEFAULT_OPEN_METEO = "https://api.open-meteo.com";
 
 const service = (value: string) => ({ enabled: value !== "off", url: value.replace(/\/+$/, "") });
 
+/** Adresse d'un WMS lu par le navigateur : https obligatoire, sans « ? » ni « # » (ils casseraient les paramètres ajoutés) ; sinon la couche est coupée. */
+const wmsService = (value: string) => {
+  const checked = service(value);
+  if (!checked.enabled) return checked;
+  try {
+    const url = new URL(checked.url);
+    return url.protocol === "https:" && !value.includes("?") && !value.includes("#") ? checked : { enabled: false, url: "" };
+  } catch {
+    return { enabled: false, url: "" };
+  }
+};
+
 /** Service bénévole, contenus sous CC BY-SA 2.0. */
 const DEFAULT_REFUGES = "https://www.refuges.info";
 
@@ -58,6 +72,7 @@ const DEFAULT_SLF_SNOW = "https://measurement-api.slf.ch/public/api/imis";
 const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json";
 
 const DEFAULT_DWD_WMS = "https://maps.dwd.de/geoserver/dwd/wms";
+const DEFAULT_EUMETVIEW = "https://view.eumetsat.int/geoserver/wms";
 const DEFAULT_RAINVIEWER = "https://api.rainviewer.com/public/weather-maps.json";
 
 /** WMTS public de la Géoplateforme, sans clé. Le SCAN 25 (clé et licence) n'est pas branché. */
@@ -111,6 +126,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     },
     dwdWms: service(env.NEXT_PUBLIC_DWD_WMS_URL || DEFAULT_DWD_WMS),
     rainviewer: service(env.NEXT_PUBLIC_RAINVIEWER_URL || DEFAULT_RAINVIEWER),
+    eumetview: wmsService(env.NEXT_PUBLIC_EUMETVIEW_WMS_URL || DEFAULT_EUMETVIEW),
     accounts: accounts(env),
   };
 }
@@ -138,6 +154,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_OVERPASS_URL: process.env.NEXT_PUBLIC_OVERPASS_URL,
   NEXT_PUBLIC_DWD_WMS_URL: process.env.NEXT_PUBLIC_DWD_WMS_URL,
   NEXT_PUBLIC_RAINVIEWER_URL: process.env.NEXT_PUBLIC_RAINVIEWER_URL,
+  NEXT_PUBLIC_EUMETVIEW_WMS_URL: process.env.NEXT_PUBLIC_EUMETVIEW_WMS_URL,
   NEXT_PUBLIC_ACCOUNTS_ENABLED: process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED,
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,

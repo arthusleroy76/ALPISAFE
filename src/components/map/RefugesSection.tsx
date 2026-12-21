@@ -129,8 +129,7 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
     if (area) void refuges.find(area);
   };
   return (
-    <section aria-labelledby="refuges-title" className="stack">
-      <h2 id="refuges-title">{fr.refuges.title}</h2>
+    <>
       <p className="hint">{fr.refuges.lead}</p>
       <More>{fr.refuges.sent}</More>
       <div className="hut-actions">
@@ -174,6 +173,6 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
           </p>
         </>
       )}
-    </section>
+    </>
   );
 }

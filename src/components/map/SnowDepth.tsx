@@ -7,18 +7,18 @@ import type { LevelsForecast } from "@/domain/weather/levels";
 import type { SnowNote } from "@/domain/weather/snow";
 import { modelSnowDepth, SNOW_EXPIRED_SECONDS, SNOW_FAR_KM, SNOW_MAX_KM, SNOW_OLD_SECONDS } from "@/domain/weather/snow";
 import { fetchNearbySnow, type NearbySnow } from "@/lib/snow";
-import { fr } from "@/i18n/fr";
+import { snowTexts } from "@/i18n/fr-altitude";
 import { providers } from "@/providers";
 
 type Step = "idle" | "asking" | "failed";
 
 const ago = (seconds: number) => {
-  const texts = fr.weather.snow.measure.ago;
+  const texts = snowTexts.measure.ago;
   return seconds < 3600 ? texts.minutes(Math.max(1, Math.round(seconds / 60))) : texts.hours(Math.round(seconds / 3600));
 };
 
 function Model({ forecast, askedAt, day, timezone, label }: { forecast: LevelsForecast; askedAt: number; day: Day; timezone: string; label: (level: LevelsForecast["levels"][number]["level"]) => string }) {
-  const texts = fr.weather.snow.model;
+  const texts = snowTexts.model;
   const times = [day.hours[0]?.time, day.hours.at(-1)?.time].filter((t): t is number => t !== undefined);
   const unique = [...new Set(times)];
   const rows = unique.map((time) => ({ time, depths: modelSnowDepth(forecast, time) }));
@@ -32,7 +32,7 @@ function Model({ forecast, askedAt, day, timezone, label }: { forecast: LevelsFo
           <caption>{texts.caption(day.label)}</caption>
           <thead>
             <tr>
-              <th scope="col">{fr.weather.snow.hour}</th>
+              <th scope="col">{snowTexts.hour}</th>
               {forecast.levels.map(({ level }) => <th key={`${level.role}-${level.elevation}`} scope="col">{label(level)}<small>{formatWhole(level.elevation)} m</small></th>)}
             </tr>
           </thead>
@@ -40,7 +40,7 @@ function Model({ forecast, askedAt, day, timezone, label }: { forecast: LevelsFo
             {rows.map(({ time, depths }) => (
               <tr key={time}>
                 <th scope="row">{formatHour(time, timezone)}</th>
-                {depths.map(({ level, depth }) => <td key={`${level.role}-${level.elevation}`}>{depth === null ? fr.weather.snow.missing : `${formatWhole(depth)} cm`}</td>)}
+                {depths.map(({ level, depth }) => <td key={`${level.role}-${level.elevation}`}>{depth === null ? snowTexts.missing : `${formatWhole(depth)} cm`}</td>)}
               </tr>
             ))}
           </tbody>
@@ -52,7 +52,7 @@ function Model({ forecast, askedAt, day, timezone, label }: { forecast: LevelsFo
 }
 
 function Measures({ point, timezone }: { point: Point; timezone: string }) {
-  const texts = fr.weather.snow.measure;
+  const texts = snowTexts.measure;
   const [step, setStep] = useState<Step>("idle");
   const [answer, setAnswer] = useState<NearbySnow | null>(null);
   const latest = useRef(0);
@@ -115,7 +115,7 @@ function Measures({ point, timezone }: { point: Point; timezone: string }) {
 export function SnowDepth({ forecast, askedAt, point, day, timezone, label }: {
   forecast: LevelsForecast; askedAt: number; point: Point; day: Day; timezone: string; label: (level: LevelsForecast["levels"][number]["level"]) => string;
 }) {
-  const texts = fr.weather.snow;
+  const texts = snowTexts;
   return (
     <section className="stack" aria-labelledby="snow-title" data-testid="snow-depth">
       <h3 id="snow-title">{texts.title}</h3>

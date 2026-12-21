@@ -1,15 +1,12 @@
 "use client";
 
 import { More } from "@/components/ui/More";
-import type { ReactNode } from "react";
 import { Segmented } from "@/components/ui/Segmented";
-import type { Massif } from "@/content/massifs";
 import type { RouteSummary } from "@/domain/routes/c2c";
 import type { Place, SearchSource } from "@/domain/search/places";
 import { fr } from "@/i18n/fr";
 import type { RouteNameSearch } from "@/lib/routes";
 import { providers } from "@/providers";
-import { MassifsPanel } from "./MassifsPanel";
 import { SEARCH_SOURCES, type PlaceSearch } from "./usePlaceSearch";
 
 const C2C_ENABLED = providers.routes.c2c.enabled;
@@ -77,61 +74,40 @@ function Outcome({ search, onPick, onPickRoute }: { search: PlaceSearch; onPick:
   );
 }
 
-export function PlacesPanel({ search, onPick, onPickRoute, onMassif, onAll, refuges, routes, webcams, ski }: {
+export function PlacesPanel({ search, onPick, onPickRoute }: {
   search: PlaceSearch;
   onPick: (place: Place) => void;
   /** Un itinéraire camptocamp trouvé par son nom : ouvre la même fiche que la liste « autour du centre ». */
   onPickRoute: (route: RouteSummary) => void;
-  onMassif: (massif: Massif) => void;
-  onAll: () => void;
-  /** Section des refuges, absente quand la source est coupée. */
-  refuges?: ReactNode;
-  /** Section des itinéraires en ligne, absente quand les deux sources sont coupées. */
-  routes?: ReactNode;
-  /** Section des webcams, absente sans clé Windy. */
-  webcams?: ReactNode;
-  /** Domaines skiables d'OpenStreetMap, absents quand Overpass est coupé. */
-  ski?: ReactNode;
 }) {
+  if (SEARCH_SOURCES.length === 0) return null;
   return (
-    <div className="stack">
-      {SEARCH_SOURCES.length > 0 && (
-        <form className="search stack" role="search" onSubmit={(event) => { event.preventDefault(); void search.search(); }}>
-          <h2>Chercher un lieu</h2>
-          {SEARCH_SOURCES.length > 1 && (
-            <Segmented<SearchSource>
-              legend="Où chercher ?" value={search.source} onChange={search.chooseSource}
-              options={SEARCH_SOURCES.map((value) => ({ value, label: fr.search.sources[value] }))}
-            />
-          )}
-          <div className="search-line">
-            <div className="field">
-              <label>
-                Nom d’un sommet, col, refuge, village
-                <input type="search" enterKeyHint="search" autoComplete="off" maxLength={200} value={search.input} onChange={(event) => search.setInput(event.target.value)} />
-              </label>
-            </div>
-            <button type="submit" className="button" disabled={search.state.step === "searching"}>Chercher</button>
-          </div>
-          <p className="hint">{fr.search.lead[search.source]}</p>
-          <More>{fr.search.sent[search.source](C2C_ENABLED)}</More>
-          <Outcome search={search} onPick={onPick} onPickRoute={onPickRoute} />
-          {search.marked && (
-            <div className="notice">
-              <p>{fr.search.marked(search.marked.name)}</p>
-              <button type="button" className="button button-quiet" onClick={() => search.mark(null)}>Retirer le repère</button>
-            </div>
-          )}
-        </form>
+    <form className="search stack" role="search" onSubmit={(event) => { event.preventDefault(); void search.search(); }}>
+      <h2>Chercher un lieu</h2>
+      {SEARCH_SOURCES.length > 1 && (
+        <Segmented<SearchSource>
+          legend="Où chercher ?" value={search.source} onChange={search.chooseSource}
+          options={SEARCH_SOURCES.map((value) => ({ value, label: fr.search.sources[value] }))}
+        />
       )}
-      {refuges}
-      {routes}
-      {webcams}
-      {ski}
-      <section aria-labelledby="massifs-title" className="stack">
-        <h2 id="massifs-title">Massifs</h2>
-        <MassifsPanel onSelect={onMassif} onAll={onAll} />
-      </section>
-    </div>
+      <div className="search-line">
+        <div className="field">
+          <label>
+            Nom d’un sommet, col, refuge, village
+            <input type="search" enterKeyHint="search" autoComplete="off" maxLength={200} value={search.input} onChange={(event) => search.setInput(event.target.value)} />
+          </label>
+        </div>
+        <button type="submit" className="button" disabled={search.state.step === "searching"}>Chercher</button>
+      </div>
+      <p className="hint">{fr.search.lead[search.source]}</p>
+      <More>{fr.search.sent[search.source](C2C_ENABLED)}</More>
+      <Outcome search={search} onPick={onPick} onPickRoute={onPickRoute} />
+      {search.marked && (
+        <div className="notice">
+          <p>{fr.search.marked(search.marked.name)}</p>
+          <button type="button" className="button button-quiet" onClick={() => search.mark(null)}>Retirer le repère</button>
+        </div>
+      )}
+    </form>
   );
 }

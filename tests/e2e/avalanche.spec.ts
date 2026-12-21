@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openMap, test, visibleCenter, type Network } from "./support";
+import { expect, openMap, openSearch, test, visibleCenter, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche"));
 const button = (page: Page) => page.getByRole("button", { name: "Voir le bulletin pour ce point" });
@@ -35,7 +35,7 @@ test("un point hors des zones du bulletin le dit, sans degré", async ({ page })
   await openAtCenter(page);
   await button(page).click();
   await expect(section(page)).toContainText("Région Fictive");
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Écrins/ }).click();
   await expect(page.getByTestId("map-center")).toContainText("44.9200, 6.3300");
   await page.getByRole("tab", { name: "Météo" }).click();

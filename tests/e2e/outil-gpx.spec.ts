@@ -24,7 +24,7 @@ test("le bouton d'import mène à l'onglet Trace, qui propose d'importer une tra
   await page.goto(PATH);
   await page.getByRole("link", { name: "Importer ma trace" }).click();
   await expect(page).toHaveURL(/\/fr\/carte$/);
-  await expect(page.getByText("Importer une trace GPX")).toBeVisible();
+  await expect(page.getByText("Importer un fichier GPX")).toBeVisible();
 });
 
 test("à 375 px de large, la page ne déborde pas", async ({ page }) => {

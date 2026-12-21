@@ -123,38 +123,40 @@ export function PackSection({ lines, onChange }: { lines: Line[]; onChange: (lin
       {full && <p className="hint">{fr.pack.full}</p>}
       <p className="hint">{fr.pack.unknown}</p>
 
-      <h3>Mon matériel</h3>
-      {gear.length === 0 ? (
-        <p className="hint">{fr.pack.noGear}</p>
-      ) : (
-        <>
-          <div className="field">
-            <label>
-              <span>Objet de mon matériel</span>
-              <select value={known?.name ?? ""} onChange={(event) => { setChosen(event.target.value); setDoomed(false); }}>
-                <option value="">Choisir</option>
-                {gear.map((item) => <option key={item.name} value={item.name}>{item.name}{item.weight ? ` · ${formatMass(item.weight.grams)} ${basisLabel(item.weight.basis)}` : ""}</option>)}
-              </select>
-            </label>
-          </div>
-          {known && (
-            <div className="row">
-              <button type="button" className="button" disabled={full} onClick={() => onChange(addLine(lines, { name: known.name, grams: known.weight?.grams ?? null, basis: known.weight?.basis ?? "pese", count: 1 }))}>Ajouter au sac</button>
-              {doomed ? (
-                <>
-                  <button type="button" className="button" onClick={() => { store(forgetGear(gear, known.name)); setChosen(""); }}>Confirmer l’oubli</button>
-                  <button type="button" className="button button-quiet" onClick={() => setDoomed(false)}>Annuler</button>
-                </>
-              ) : (
-                <button type="button" className="button button-quiet" onClick={() => setDoomed(true)}>Oublier cet objet</button>
-              )}
+      <details className="method">
+        <summary>{fr.pack.gearTitle(gear.length)}</summary>
+        {gear.length === 0 ? (
+          <p className="hint">{fr.pack.noGear}</p>
+        ) : (
+          <>
+            <div className="field">
+              <label>
+                <span>Objet de mon matériel</span>
+                <select value={known?.name ?? ""} onChange={(event) => { setChosen(event.target.value); setDoomed(false); }}>
+                  <option value="">Choisir</option>
+                  {gear.map((item) => <option key={item.name} value={item.name}>{item.name}{item.weight ? ` · ${formatMass(item.weight.grams)} ${basisLabel(item.weight.basis)}` : ""}</option>)}
+                </select>
+              </label>
             </div>
-          )}
-        </>
-      )}
-      {gear.length >= GEAR_MAX && <p className="hint">{fr.pack.gearFull}</p>}
+            {known && (
+              <div className="row">
+                <button type="button" className="button" disabled={full} onClick={() => onChange(addLine(lines, { name: known.name, grams: known.weight?.grams ?? null, basis: known.weight?.basis ?? "pese", count: 1 }))}>Ajouter au sac</button>
+                {doomed ? (
+                  <>
+                    <button type="button" className="button" onClick={() => { store(forgetGear(gear, known.name)); setChosen(""); }}>Confirmer l’oubli</button>
+                    <button type="button" className="button button-quiet" onClick={() => setDoomed(false)}>Annuler</button>
+                  </>
+                ) : (
+                  <button type="button" className="button button-quiet" onClick={() => setDoomed(true)}>Oublier cet objet</button>
+                )}
+              </div>
+            )}
+          </>
+        )}
+        {gear.length >= GEAR_MAX && <p className="hint">{fr.pack.gearFull}</p>}
+        <p className="hint">{fr.pack.gear}</p>
+      </details>
       {notKept && <p role="alert" className="notice notice-warn">{fr.pack.notKept}</p>}
-      <p className="hint">{fr.pack.gear}</p>
     </section>
   );
 }

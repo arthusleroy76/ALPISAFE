@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, openMap, test } from "./support";
+import { expect, openFold, openMap, openSearch, test } from "./support";
 
 /** Mots lus à l'écran dans l'onglet ouvert ; le texte replié d'un <details> fermé n'en fait pas partie. */
 const words = (page: Page) => page.getByRole("tabpanel").evaluate((panel) => (panel as HTMLElement).innerText.split(/\s+/).filter(Boolean).length);
@@ -17,11 +17,12 @@ test("onglet Trace : l'essentiel en quelques lignes, les explications repliées"
   await openMap(page);
   // Le suivi GPS ajoute un bouton essentiel (« Enregistrer ma trace ») : ses limites restent repliées.
   expect(await words(page)).toBeLessThanOrEqual(80);
-  const gps = region(page, "Suivi GPS");
-  const limits = gps.getByText("ton navigateur peut arrêter la mesure sans te prévenir", { exact: false });
+  const limits = page.getByText("ton navigateur peut arrêter la mesure sans te prévenir", { exact: false });
   await expect(limits).toBeHidden();
-  await gps.getByText("Limites du suivi", { exact: true }).click();
+  // Les limites se lisent avant de démarrer : elles sont au-dessus du bouton, sans repli de plus.
+  await openFold(page, "Enregistrer avec le GPS");
   await expect(limits).toBeVisible();
+  await openFold(page, "Chercher un itinéraire");
   const routes = region(page, "Itinéraires en ligne");
   await expect(routes.getByText("Écrits par des contributeurs, non vérifiés par AlpiSafe.")).toBeVisible();
   await folded(routes, "un rectangle autour du centre part chez camptocamp et OpenStreetMap");
@@ -30,7 +31,7 @@ test("onglet Trace : l'essentiel en quelques lignes, les explications repliées"
 
 test("onglet Explorer : ce qui part à l'IGN et à refuges.info est replié", async ({ page }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openSearch(page, "Refuges et cabanes");
   await expect(page.getByText("Départements alpins français seulement.", { exact: true })).toBeVisible();
   await folded(page.getByRole("search"), "le texte tapé est envoyé à l’IGN");
   await folded(region(page, "Refuges et cabanes"), "un rectangle autour de la zone part chez refuges.info");

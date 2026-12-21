@@ -20,6 +20,7 @@ import { shadeOf, type Gauge } from "./scales";
 import { describeHut, type KeptHut } from "./huts";
 import { buildStages, stageClock } from "./stages";
 import { DEFAULT_PACE, estimate, formatDuration, passageTime, type Timing } from "./schedule";
+import type { OutingStatus } from "./status";
 import { checkTurnaround, type PlanB } from "./turnaround";
 
 export type SheetInput = {
@@ -33,6 +34,8 @@ export type SheetInput = {
   planB: PlanB;
   rating: Rating;
   details: Details;
+  /** Absent : en préparation. */
+  status?: OutingStatus;
   variant: VariantInput | null;
   /** Les prénoms ne sont repris que si la personne le demande : la fiche se transmet. */
   includeNames: boolean;
@@ -131,6 +134,8 @@ export function buildSheet(input: SheetInput): string {
     "Ta sortie",
     table(null, [
       ["Activité", activity ?? "non précisée"],
+      ...(details.area.trim() ? [["Secteur", details.area.trim()]] : []),
+      ...(input.status === "reportee" || input.status === "annulee" ? [["État", input.status === "annulee" ? fr.saved.statusCancelled : fr.saved.statusReported]] : []),
       ["Date de départ", date ? date.label : "non précisée"],
       ["Nombre de jours", String(parseDays(details.days) ?? "à vérifier")],
       ["Participants", party ?? "non précisés"],
