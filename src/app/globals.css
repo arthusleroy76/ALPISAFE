@@ -570,3 +570,6 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .suivi-state { padding: .75rem 1rem; border-left: 3px solid var(--as-ink); background: var(--as-surface-alt); }
 .suivi-state[data-state="stale"], .suivi-state[data-state="paused"], .suivi-state[data-state="waiting"] { border-left-color: var(--as-warn); }
 .suivi-links { padding-left: 1.1rem; }
+
+/* Page hors ligne (/fr/hors-ligne) : la fiche d'une sortie gardée, rejouée dans un cadre isolé, sans script. */
+.offline-sheet { display: block; width: 100%; height: min(70vh, 40rem); margin-top: .6rem; border: 1px solid var(--as-line); background: #fff; }

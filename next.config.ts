@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // Page des proches d'un partage en direct : jamais gardée en cache, et aucune adresse transmise en quittant la page.
       { source: "/fr/suivi", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "Referrer-Policy", value: "no-referrer" }] },
+      // Service worker : jamais en cache long, sinon une nouvelle version resterait invisible (`docs/superpowers/specs/2026-12-21-hors-ligne-design.md`).
+      { source: "/sw.js", headers: [{ key: "Content-Type", value: "application/javascript; charset=utf-8" }, { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
     ];
   },
   turbopack: {
