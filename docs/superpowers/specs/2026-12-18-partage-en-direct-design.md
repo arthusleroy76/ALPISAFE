@@ -42,3 +42,7 @@ Partage de groupe (rejoindre une session, révoquer un seul membre), zones priv�
 ## Vérification
 
 Unitaires : `tests/unit/share.test.ts` (domaine), `tests/unit/partage-migration-sql.test.ts` (relecture du SQL). Parcours : `tests/e2e/partage.spec.ts` (comptes éteints), `tests/e2e/partage-sans-camptocamp.spec.ts` (comptes allumés, Supabase factice).
+
+## Page des proches refaite (21/12/2026)
+
+Gabarit propre à `/fr/suivi` (plus de `TextPage` ni de nappe). Ordre : état et âge de la dernière position, coordonnées (5 décimales, précision, heure) avec copie, rappel 112, carte, liens Garmin, fréquence. Le surtitre reste neutre (« Position partagée »). Connexion perdue : la vue garde le dernier point daté ; l'âge continue de croître avec l'horloge locale depuis l'horloge du serveur lue à la dernière réponse (pas de 15 s ; la latence de la réponse n'est pas retranchée). États terminaux : ni coordonnées ni carte.

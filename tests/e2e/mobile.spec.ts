@@ -174,6 +174,45 @@ test("sur téléphone, la clé des pentes tient sur la carte sans recouvrir les 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
+for (const height of [700, 812]) {
+  test(`sur téléphone (375 × ${height}), la clé des pentes calculées ne recouvre aucune commande`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height });
+    await openMap(page);
+    await openSearch(page, "Massifs");
+    await page.getByRole("button", { name: /Écrins/ }).tap();
+    await expect(center(page)).toContainText("44.9200, 6.3300");
+    await page.getByRole("button", { name: "Agrandir le panneau" }).tap();
+    await openLayers(page, "Pentes et domaines skiables");
+    await page.getByRole("checkbox", { name: /^Pentes de plus de 30° \(calculées\)/ }).check();
+    for (let i = 0; i < 4 && !/zoom 1[2-9]/.test((await center(page).textContent()) ?? ""); i += 1) {
+      await page.getByRole("button", { name: "Zoomer", exact: true }).click();
+    }
+    await expect(center(page)).toContainText(/zoom 1[2-9]/);
+    for (const size of ["half", "peek"] as const) {
+      if (size === "half") await expect(explorer(page)).toHaveAttribute("data-sheet", "half");
+      else {
+        await page.getByRole("button", { name: "Réduire le panneau" }).tap();
+        await expect(explorer(page)).toHaveAttribute("data-sheet", "peek");
+      }
+      const key = page.getByTestId("slopes-key");
+      await expect(key).toBeVisible();
+      await expect(key).toContainText("Pente calculée sur le relief");
+      await expect(key).toContainText("moins fine que la carte de l’IGN");
+      await expect(key).toContainText("Une pente, pas un danger d’avalanche.");
+      for (const basemap of ["IGN topo", "Topo Alpes"]) {
+        await choose(page, "Fond de carte", basemap);
+        for (const selector of ['[data-testid="slopes-key"]', '[aria-label="Zoomer"]', ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]']) {
+          expect(await isUncovered(page.locator(selector)), `${size} ${basemap} ${selector}`).toBe(true);
+        }
+        await expect
+          .poll(() => overlaps(page, ['[data-testid="slopes-key"]', ".overlay-camera", ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', ".sheet-handle"]), { message: `${size} ${basemap}` })
+          .toEqual([]);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
 test("sur téléphone, choisir un point au doigt et lire la prévision sans défilement horizontal", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);

@@ -12,7 +12,8 @@ function List({ items, current }: { items: NavItem[]; current: string | null }) 
     <ul>
       {items.map(({ id, label, short, href }) => (
         <li key={id}>
-          <Link href={href} aria-current={current === id ? "page" : undefined} onClick={current === id ? () => window.dispatchEvent(new Event(PANEL_SHOW_EVENT)) : undefined}>
+          {/* Sans préchargement : les onglets restent dans l'en-tête de chaque page, et précharger la Carte (lourde : GPX, météo, pentes) y ajouterait son poids même sur une page qui n'en a pas besoin. */}
+          <Link href={href} prefetch={false} aria-current={current === id ? "page" : undefined} onClick={current === id ? () => window.dispatchEvent(new Event(PANEL_SHOW_EVENT)) : undefined}>
             {/* Un seul bloc de texte : séparés, les deux morceaux perdraient l'espace dans le lien en `flex`. */}
             {short ? <span>{short}<span className="nav-rest">{label.slice(short.length)}</span></span> : label}
           </Link>

@@ -49,7 +49,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - Ne jamais lire, afficher ni demander une clé : `.env.local` et tout vrai `.env` sont interdits de lecture. Clés Météo-France, Windy, DATAtourisme, mot de passe de base et `service_role` de Supabase : saisies par la personne seulement, jamais dans le code ni le chat.
 - Ne jamais écrire « sûr », ni donner un feu vert, un verdict de risque ou un classement de sécurité. Toujours dire les limites d'une donnée, sa source et sa date.
-- Aucune source branchée sans licence et coût vérifiés et notés dans `docs/sources-et-licences.md`. Aucune lettre, aucun achat, aucun compte créé, aucune action sur un service extérieur sans accord de la personne.
+- Aucune source branchée sans licence et coût vérifiés et notés dans `docs/sources-et-licences.md`, selon la méthode de `.claude/skills/verifier-une-source/SKILL.md`. Aucune lettre, aucun achat, aucun compte créé, aucune action sur un service extérieur sans accord de la personne.
 - Tests d'abord, vus échouer. Vérifications : `npm run typecheck`, `npx eslint . --ignore-pattern '.claude/**'`, `npx vitest run --exclude '.claude/**' --exclude 'node_modules/**' --exclude 'tests/e2e/**'`, `npm run build`, puis les parcours e2e du domaine avec `rm -rf .next/cache && CI=1 npx playwright test <fichiers>`. Le budget de poids (`tests/e2e/performance.spec.ts`) doit rester vert.
 - Lire la doc Next.js dans `node_modules/next/dist/docs/` avant d'écrire du code Next (le middleware s'appelle `proxy.ts`).
 - Textes en français, tutoiement, ton « partenaires de cordée ». Docs et messages de commit en prose normale, terminés par la ligne `Co-Authored-By` demandée par la session.
