@@ -9,8 +9,8 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | # | Fonctionnalité | Besoin (demande) | Prio | Agent | Branche | État | Dépend de / bloqué par |
 |---|---|---|---|---|---|---|---|
 | 1 | Synthèse de la sortie : météo, BERA rapporté au tracé, neige, refuges, webcams, liens vers les récits, « à vérifier par toi », chaque ligne sourcée et datée | Météo et conditions centralisées (84 %) | P0 | `sortie` | `sortie/synthese-de-la-sortie` | En cours | — |
-| 2 | Météo par étages d'altitude (vallée, mi-parcours, point haut), isotherme, écarts entre modèles | Météo et conditions centralisées (84 %), fiabilité de la météo en altitude (43 %) | P0 | `meteo` | `meteo/etages-d-altitude` | En cours | — |
-| 3 | Neige : hauteurs mesurées (stations SLF) et neige modélisée, jamais mélangées | Conditions de neige (75 %) | P0 | `meteo` | `meteo/hauteur-de-neige` | À faire | Lot 2 (même agent) |
+| 2 | Météo par étages d'altitude (vallée, mi-parcours, point haut), isotherme, écarts entre modèles | Météo et conditions centralisées (84 %), fiabilité de la météo en altitude (43 %) | P0 | `meteo` | `meteo/etages-d-altitude` | Prêt | Commit 32ee392 ; 980 tests unitaires et 39 parcours e2e verts ; pas de limite pluie-neige (le modèle n'en donne pas) |
+| 3 | Neige : hauteurs mesurées (stations SLF) et neige modélisée, jamais mélangées | Conditions de neige (75 %) | P0 | `meteo` | `meteo/hauteur-de-neige` | En cours | Empilé sur le lot 2 |
 | 4 | Alertes sur une sortie enregistrée (nouveau bulletin, forte variation de prévision) | Alertes avalanche et météo (71 %) | P1 | `partage-comptes` + `meteo` | — | À faire | Comptes ouverts en ligne (Supabase Pro, e-mails, CAPTCHA) ; envoi des notifications à choisir |
 | 5 | Application installable et hors ligne : sortie, fiche, synthèse et trace sans réseau, avec la date des données | Mode hors ligne (55 %) | P0 | `implementer` | `sortie/hors-ligne` | En cours | Cartes hors ligne : licences des tuiles à vérifier (plus tard) |
 | 6 | Liens directs et datés vers les retours récents du secteur ; « aucun retour connu » écrit | Récits récents (71 %), état de l'itinéraire (63 %) | P0 | `itineraires-refuges` | — | À faire | Dates camptocamp : réponse à la lettre (envoi par toi) |
@@ -42,9 +42,10 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | 7 | Maquettes ordinateur et mobile | À faire |
 | 8 | Feuille de route P0 à P3 avec calendrier | En partie (ce tableau, section 8 de l'analyse) |
 | 9 | Modèle économique chiffré | En partie (section 8 de l'analyse) |
-| 10 | Développement | En cours (lots 1, 2, 5) |
+| 10 | Développement | En cours (lot 2 prêt ; lots 1, 3, 5 en cours) |
 | 11 | Plan de tests par profil | À faire |
 | 12 | Tableau de suivi | Fait (ce document, tenu à jour à chaque lot) |
+| — | Skill « vérifier une source » | Faite (`.claude/skills/verifier-une-source/SKILL.md`) |
 
 ## Ce qui dépend de toi
 
