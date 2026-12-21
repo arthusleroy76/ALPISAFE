@@ -11,8 +11,8 @@ Ce sont ici des **mesures de laboratoire**. Les données d'usage réelles (Searc
 |---|---|---|---|---|
 | `/fr` | 540 Ko | 24 Ko | 64 Ko | 0,1 |
 | `/fr/carte` | 640 Ko | 36 Ko | 64 Ko | 0,1 |
-| `/fr/sources` | 305 Ko | 24 Ko | 64 Ko | 0,1 |
-| `/fr/securite` | 305 Ko | 24 Ko | 64 Ko | 0,1 |
+| `/fr/sources` | 300 Ko | 24 Ko | 64 Ko | 0,1 |
+| `/fr/securite` | 300 Ko | 24 Ko | 64 Ko | 0,1 |
 
 Poids compressés, servis par AlpiSafe seulement (tuiles, relief et services à part). Sur téléphone simulé, `mobile.spec.ts` vérifie aussi le CLS de l'accueil et de la carte.
 Relever un budget se fait dans `performance.spec.ts`, en le disant dans le commit.
