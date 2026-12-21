@@ -110,7 +110,7 @@ const TERRAIN_FRAGMENT = /* glsl */ `
   uniform float uSkySun, uSkyWarm;
   ${SKY_COLOR}
   uniform vec2 uHalf, uFog;
-  uniform float uCursorPower, uScan, uScanPower, uDim, uFlash;
+  uniform float uCursorPower, uDim, uFlash;
   uniform vec3 uFlashColor, uFlashAt;
   uniform vec3 uSunColor, uSunDir;
   uniform float uSun, uShadows, uRange;
@@ -170,10 +170,6 @@ const TERRAIN_FRAGMENT = /* glsl */ `
     float cursor = exp(-pow(distance(vWorld.xz, uCursor.xz) / 1.5, 2.0)) * uCursorPower;
     color += uContour * lines * (0.35 + 0.65 * height) * (1.0 + cursor * 7.0);
     color += uRim * cursor * 0.055;
-    // Pas de pow() sur un nombre négatif : indéfini en GLSL, écran noir sur une vraie puce graphique.
-    float band = (vElevation - uScan) / 26.0;
-    float scan = exp(-band * band) * uScanPower;
-    color += uContour * scan * 0.16;
 
     vec3 toHead = uHead - vWorld;
     float reach = exp(-pow(length(toHead) / 1.15, 2.0));
@@ -486,7 +482,6 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       uRim: { value: new Color(colors.rim) }, uContour: { value: new Color(colors.contour) }, uRed: { value: new Color(colors.thread) },
       uHead: { value: new Vector3(0, -50, 0) }, uCursor: { value: new Vector3(0, -50, 0) }, uCursorPower: { value: 0 },
       uHalf: { value: new Vector2(relief.width / 2, relief.depth / 2) }, uFog: { value: new Vector2(20, 55) },
-      uScan: { value: 0 }, uScanPower: { value: 0 },
       uDim: { value: 0 }, uFlash: { value: 0 }, uFlashColor: { value: new Color(colors.flash) }, uFlashAt: { value: new Vector3(0, -50, 0) },
       uSun: { value: 0 }, uSunColor: { value: new Color(colors.dawnLight) }, uSunDir: { value: new Vector3(0, 0.2, -1).normalize() },
       uShadows: { value: light ? 0 : 1 }, uRange: { value: ((relief.max - relief.min) / 1000) * EXAGGERATION }, uGround: { value: heightMap },
@@ -686,8 +681,6 @@ export function createMountainScene(canvas: HTMLCanvasElement, relief: Relief, c
       const u = terrain.uniforms;
       u.uFog.value.set(distance * 1.05, distance * 2.3 + 6);
       u.uHead.value.copy(head);
-      u.uScan.value = 900 + ((time * 330) % 4800);
-      u.uScanPower.value = animate ? 1 : 0;
       if (pointer) {
         ray.set(pointer.x, -pointer.y, 0.5).unproject(camera).sub(camera.position);
         const hit = groundHit(relief, [camera.position.x, camera.position.y, camera.position.z], [ray.x, ray.y, ray.z], EXAGGERATION);
