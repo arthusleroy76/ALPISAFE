@@ -1,16 +1,19 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { createSnowRelay } from "@/lib/snow-server";
+import { SNOW_CLIENT_TIMEOUT_MS } from "@/domain/weather/snow";
+import { answerSnow, createSnowRelay, FETCH_TIMEOUT_MS } from "@/lib/snow-server";
 
 const read = (name: string) => readFileSync(`tests/fixtures/network/${name}`, "utf8");
 const stations = read("slf-stations-enregistre-2026-12-21.json");
 const dav2 = read("slf-dav2-mesures-enregistre-2026-12-21.json");
 const BASE = "https://slf.exemple.test/imis";
 
-function service(options: { failStations?: boolean; failMeasures?: boolean } = {}) {
+function service(options: { failStations?: boolean; failMeasures?: boolean; failCode?: string } = {}) {
   return vi.fn(async (url: string) => {
     if (url === `${BASE}/stations`) return new Response(stations, { status: options.failStations ? 503 : 200 });
-    if (url.includes("/station/") && url.endsWith("/measurements?period_in_days=1")) return new Response(dav2, { status: options.failMeasures ? 503 : 200 });
+    if (url.includes("/station/") && url.endsWith("/measurements?period_in_days=3")) {
+      return new Response(dav2, { status: options.failMeasures || (options.failCode && url.includes(`/station/${options.failCode}/`)) ? 503 : 200 });
+    }
     return new Response("{}", { status: 404 });
   });
 }
@@ -50,9 +53,11 @@ describe("relais des mesures de neige du SLF", () => {
   it("refuse un code hors de la liste, plus de trois codes, ou une demande vide, sans appeler le SLF pour eux", async () => {
     const fetcher = service();
     const relay = createSnowRelay({ base: BASE, fetcher });
-    expect(await relay.readings(["../x"])).toEqual({ status: "failed" });
-    expect(await relay.readings(["DAV2", "MUT2", "TUM2", "ADE2"])).toEqual({ status: "failed" });
-    expect(await relay.readings([])).toEqual({ status: "failed" });
+    expect(await relay.readings(["../x"])).toEqual({ status: "invalid" });
+    expect(await relay.readings(["ZZZ9"])).toEqual({ status: "invalid" });
+    expect(await relay.readings(["DAV2", "MUT2", "TUM2", "ADE2"])).toEqual({ status: "invalid" });
+    expect(await relay.readings([])).toEqual({ status: "invalid" });
+    expect(await relay.readings([""])).toEqual({ status: "invalid" });
     expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/station/"))).toEqual([]);
   });
 
@@ -64,8 +69,22 @@ describe("relais des mesures de neige du SLF", () => {
     time += 30_000;
     await relay.stations();
     expect(fetcher).toHaveBeenCalledTimes(1);
-    const broken = createSnowRelay({ base: BASE, fetcher: service({ failMeasures: true }) });
-    expect(await broken.readings(["DAV2"])).toEqual({ status: "failed" });
+  });
+
+  it("rend les stations qui répondent et marque les autres « aucune hauteur lue »", async () => {
+    const relay = createSnowRelay({ base: BASE, fetcher: service({ failCode: "MUT2" }) });
+    expect(await relay.readings(["DAV2", "MUT2"])).toMatchObject({
+      status: "ok", readings: [{ code: "DAV2", depth: 68.63 }, { code: "MUT2", measuredAt: null, depth: null }],
+    });
+    const none = createSnowRelay({ base: BASE, fetcher: service({ failMeasures: true }) });
+    expect(await none.readings(["DAV2"])).toMatchObject({ status: "ok", readings: [{ code: "DAV2", measuredAt: null, depth: null }] });
+  });
+
+  it("coupe chaque appel assez tôt pour que la liste puis les mesures tiennent sous le délai du navigateur", async () => {
+    expect(2 * FETCH_TIMEOUT_MS).toBeLessThan(SNOW_CLIENT_TIMEOUT_MS);
+    const hanging = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((_, reject) => init?.signal?.addEventListener("abort", () => reject(new Error("coupé")))));
+    const relay = createSnowRelay({ base: BASE, fetcher: hanging, timeoutMs: 20 });
+    expect(await relay.stations()).toEqual({ status: "failed" });
   });
 
   it("ne demande rien quand la source est coupée", async () => {
@@ -74,5 +93,27 @@ describe("relais des mesures de neige du SLF", () => {
     expect(await relay.stations()).toEqual({ status: "failed" });
     expect(await relay.readings(["DAV2"])).toEqual({ status: "failed" });
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+describe("réponse du relais à une demande", () => {
+  const relay = () => createSnowRelay({ base: BASE, fetcher: service() });
+  it("répond 400 à une demande mal formée, sans appeler le SLF", async () => {
+    const fetcher = service();
+    const guarded = createSnowRelay({ base: BASE, fetcher });
+    for (const raw of ["", ",", "DAV2,MUT2,TUM2,ADE2", "../x", "dav2"]) expect((await answerSnow(raw, guarded, true)).status).toBe(400);
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("répond 400 à un code qui n'est pas dans la liste", async () => {
+    expect((await answerSnow("ZZZ9", relay(), true)).status).toBe(400);
+  });
+  it("répond 404 quand la source est coupée, comme le relais de camptocamp", async () => {
+    expect((await answerSnow(null, relay(), false)).status).toBe(404);
+    expect((await answerSnow("DAV2", relay(), false)).status).toBe(404);
+  });
+  it("répond 200 avec la liste ou les mesures, 502 quand la liste manque", async () => {
+    expect((await answerSnow(null, relay(), true)).status).toBe(200);
+    expect((await answerSnow("DAV2", relay(), true)).status).toBe(200);
+    expect((await answerSnow(null, createSnowRelay({ base: BASE, fetcher: service({ failStations: true }) }), true)).status).toBe(502);
   });
 });

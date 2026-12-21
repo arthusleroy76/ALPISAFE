@@ -139,9 +139,9 @@ test("neige au sol : mesures de stations au clic, avec distance, date, heure, et
   await expect(items.nth(0)).toContainText("station à 2 300 m");
   await expect(items.nth(0)).not.toContainText("loin");
   await expect(items.nth(1)).toContainText("120 cm");
-  await expect(items.nth(1)).toContainText("Station loin du point");
-  await expect(items.nth(1)).toContainText("Mesure ancienne");
-  await expect(measure).toContainText("www.slf.ch");
+  await expect(items.nth(1)).toContainText("Station au-delà de 15 km du point");
+  await expect(items.nth(1)).toContainText("Mesure au-delà de 3 h");
+  await expect(measure.getByRole("link", { name: /WSL-Institut/ })).toHaveAttribute("href", "https://www.slf.ch");
   await expect(measure).toContainText("CC BY 4.0");
   // Mesure et modèle restent dans deux blocs : aucune valeur de l'un dans l'autre.
   await expect(page.getByTestId("snow-model")).not.toContainText("85 cm");
@@ -157,4 +157,33 @@ test("neige au sol : relais en panne, message et rien à la place", async ({ pag
   await page.getByTestId("snow-measure").getByRole("button", { name: "Voir les mesures de stations proches" }).click();
   await expect(page.getByTestId("snow-measure").getByRole("alert")).toContainText("ne répondent pas");
   await expect(page.getByTestId("snow-measure").getByRole("listitem")).toHaveCount(0);
+});
+
+test("neige au sol : sources en vrais liens, seuils d'AlpiSafe dits avec leurs chiffres, focus sur le résultat", async ({ page }) => {
+  await openMap(page);
+  await askAtCenter(page);
+  await levelsButton(page).click();
+  const measure = page.getByTestId("snow-measure");
+  await expect(measure.getByRole("link", { name: /WSL-Institut/ })).toHaveAttribute("href", "https://www.slf.ch");
+  await expect(measure.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
+  await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
+  await expect(measure.getByRole("listitem")).toHaveCount(2);
+  await expect(measure.getByRole("heading", { name: "Mesure" })).toBeFocused();
+  await expect(measure).toContainText("fixés par AlpiSafe");
+  for (const words of ["15 km", "3 h", "40 km"]) await expect(measure).toContainText(words);
+  await expect(measure.getByRole("listitem").nth(1)).toContainText("au-delà de 15 km");
+  await expect(measure.getByRole("listitem").nth(1)).toContainText("au-delà de 3 h");
+});
+
+test("la page des sources dit d'où viennent les mesures de neige et ce qui part", async ({ page }) => {
+  await page.goto("/fr/sources");
+  const row = page.getByRole("row", { name: /mesures de neige/i });
+  await expect(row).toContainText("seuls des codes de station partent, aucune coordonnée");
+  await expect(row.getByRole("link", { name: /SLF/ })).toBeVisible();
+});
+
+test("le relais refuse une demande mal formée avant de solliciter le SLF", async ({ request }) => {
+  for (const query of ["stations=", "stations=DAV2,MUT2,TUM2,ADE2", "stations=../x"]) {
+    expect((await request.get(`/api/neige/ch?${query}`)).status()).toBe(400);
+  }
 });

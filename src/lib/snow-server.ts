@@ -7,23 +7,28 @@ import { parseSnowReading, parseSnowStations, type SnowReading, type SnowStation
 import { providers } from "@/providers";
 
 export type StationsAnswer = { status: "ok"; stations: SnowStation[]; receivedAt: number } | { status: "failed" };
-export type ReadingsAnswer = { status: "ok"; readings: SnowReading[]; receivedAt: number } | { status: "failed" };
+export type ReadingsAnswer = { status: "ok"; readings: SnowReading[]; receivedAt: number } | { status: "failed" } | { status: "invalid" };
 
 const KEEP_STATIONS_MS = 60 * 60_000;
 const KEEP_READING_MS = 10 * 60_000;
 const RETRY_MS = 60_000;
 export const MAX_CODES = 3;
+/** La liste puis les mesures se suivent : deux délais de suite restent sous celui du navigateur. */
+export const FETCH_TIMEOUT_MS = 8_000;
+/** Trois jours : la limite des 48 h de la lecture doit pouvoir se déclencher (le service n'accepte que 1, 3 ou 7 jours). */
+const PERIOD_DAYS = 3;
+const CODE = /^[A-Z0-9]{3,6}$/;
 
-type Options = { base: string; fetcher?: (url: string, init?: RequestInit) => Promise<Response>; now?: () => number };
+type Options = { base: string; fetcher?: (url: string, init?: RequestInit) => Promise<Response>; now?: () => number; timeoutMs?: number };
 type Kept<T> = { answer: Promise<T | null>; until: number };
 
-export function createSnowRelay({ base, fetcher = fetch, now = Date.now }: Options) {
+export function createSnowRelay({ base, fetcher = fetch, now = Date.now, timeoutMs = FETCH_TIMEOUT_MS }: Options) {
   const off = base === "off";
   let stationsKept: Kept<{ stations: SnowStation[]; receivedAt: number }> | null = null;
   const readingsKept = new Map<string, Kept<SnowReading>>();
 
   const get = async (url: string) => {
-    const response = await fetcher(url, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
+    const response = await fetcher(url, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
     return response.ok ? ((await response.json()) as unknown) : null;
   };
   /** Un échec n'est retenu qu'une minute et ne fait pas resservir une réponse plus ancienne. */
@@ -48,22 +53,33 @@ export function createSnowRelay({ base, fetcher = fetch, now = Date.now }: Optio
   const reading = (code: string): Promise<SnowReading | null> => {
     let entry = readingsKept.get(code);
     if (!entry || now() >= entry.until) {
-      entry = keep(async () => parseSnowReading(await get(`${base}/station/${encodeURIComponent(code)}/measurements?period_in_days=1`), code), KEEP_READING_MS);
+      entry = keep(async () => parseSnowReading(await get(`${base}/station/${encodeURIComponent(code)}/measurements?period_in_days=${PERIOD_DAYS}`), code), KEEP_READING_MS);
       readingsKept.set(code, entry);
     }
     return entry.answer;
   };
 
   const readings = async (codes: string[]): Promise<ReadingsAnswer> => {
-    if (off || codes.length === 0 || codes.length > MAX_CODES) return { status: "failed" };
+    if (off) return { status: "failed" };
+    if (codes.length === 0 || codes.length > MAX_CODES || !codes.every((code) => CODE.test(code))) return { status: "invalid" };
     const known = await stations();
-    if (known.status !== "ok" || !codes.every((code) => known.stations.some((s) => s.code === code))) return { status: "failed" };
-    const values = await Promise.all(codes.map(reading));
-    if (values.some((value) => value === null)) return { status: "failed" };
-    return { status: "ok", readings: values as SnowReading[], receivedAt: now() };
+    if (known.status !== "ok") return { status: "failed" };
+    if (!codes.every((code) => known.stations.some((s) => s.code === code))) return { status: "invalid" };
+    // Une station qui ne répond pas ne fait pas tomber les autres : elle rend « aucune hauteur lue ».
+    const values = await Promise.all(codes.map(async (code) => (await reading(code)) ?? { code, measuredAt: null, depth: null }));
+    return { status: "ok", readings: values, receivedAt: now() };
   };
 
   return { stations, readings };
 }
 
 export const readSnow = createSnowRelay({ base: providers.snowStations.enabled ? providers.snowStations.url : "off" });
+
+const headers = { "cache-control": "no-store" };
+
+/** Réponse à une demande du navigateur : liste sans paramètre, mesures avec `stations=A,B,C`. 400 si mal formée, 404 si coupé. */
+export async function answerSnow(raw: string | null, relay: ReturnType<typeof createSnowRelay>, enabled: boolean) {
+  if (!enabled) return { status: 404, body: { status: "failed" }, headers };
+  const answer = raw === null ? await relay.stations() : await relay.readings(raw.split(","));
+  return { status: answer.status === "ok" ? 200 : answer.status === "invalid" ? 400 : 502, body: answer, headers };
+}

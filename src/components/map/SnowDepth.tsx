@@ -1,10 +1,11 @@
 "use client";
 
 /** Neige au sol : le modèle (déjà reçu avec les étages) et les mesures de stations (au clic), en deux blocs séparés. */
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatHour, formatMoment, formatWhole, type Day, type Point } from "@/domain/weather/forecast";
 import type { LevelsForecast } from "@/domain/weather/levels";
-import { modelSnowDepth, SNOW_MAX_KM } from "@/domain/weather/snow";
+import type { SnowNote } from "@/domain/weather/snow";
+import { modelSnowDepth, SNOW_EXPIRED_SECONDS, SNOW_FAR_KM, SNOW_MAX_KM, SNOW_OLD_SECONDS } from "@/domain/weather/snow";
 import { fetchNearbySnow, type NearbySnow } from "@/lib/snow";
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
@@ -31,7 +32,7 @@ function Model({ forecast, askedAt, day, timezone, label }: { forecast: LevelsFo
           <caption>{texts.caption(day.label)}</caption>
           <thead>
             <tr>
-              <th scope="col">Heure</th>
+              <th scope="col">{fr.weather.snow.hour}</th>
               {forecast.levels.map(({ level }) => <th key={`${level.role}-${level.elevation}`} scope="col">{label(level)}<small>{formatWhole(level.elevation)} m</small></th>)}
             </tr>
           </thead>
@@ -39,7 +40,7 @@ function Model({ forecast, askedAt, day, timezone, label }: { forecast: LevelsFo
             {rows.map(({ time, depths }) => (
               <tr key={time}>
                 <th scope="row">{formatHour(time, timezone)}</th>
-                {depths.map(({ level, depth }) => <td key={`${level.role}-${level.elevation}`}>{depth === null ? "n. f." : `${formatWhole(depth)} cm`}</td>)}
+                {depths.map(({ level, depth }) => <td key={`${level.role}-${level.elevation}`}>{depth === null ? fr.weather.snow.missing : `${formatWhole(depth)} cm`}</td>)}
               </tr>
             ))}
           </tbody>
@@ -55,6 +56,11 @@ function Measures({ point, timezone }: { point: Point; timezone: string }) {
   const [step, setStep] = useState<Step>("idle");
   const [answer, setAnswer] = useState<NearbySnow | null>(null);
   const latest = useRef(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Après la demande, le lecteur d'écran et le clavier arrivent sur le résultat, pas sur un bouton disparu.
+  useEffect(() => {
+    if (answer || step === "failed") heading.current?.focus();
+  }, [answer, step]);
   const ask = async () => {
     const request = (latest.current += 1);
     setStep("asking");
@@ -63,9 +69,15 @@ function Measures({ point, timezone }: { point: Point; timezone: string }) {
     setAnswer(result.status === "failed" ? null : result);
     setStep(result.status === "failed" ? "failed" : "idle");
   };
+  const noteText = (note: SnowNote) => {
+    if (note === "far") return texts.notes.far(SNOW_FAR_KM);
+    if (note === "old") return texts.notes.old(SNOW_OLD_SECONDS / 3600);
+    if (note === "expired") return texts.notes.expired(SNOW_EXPIRED_SECONDS / 3600);
+    return texts.notes["no-value"];
+  };
   return (
     <section className="stack" aria-labelledby="snow-measure-title" data-testid="snow-measure">
-      <h4 id="snow-measure-title">{texts.title}</h4>
+      <h4 id="snow-measure-title" ref={heading} tabIndex={-1}>{texts.title}</h4>
       <p className="hint">{texts.france}</p>
       {!answer && <p className="hint">{texts.send}</p>}
       {!answer && <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>}
@@ -83,7 +95,7 @@ function Measures({ point, timezone }: { point: Point; timezone: string }) {
                 {station.depth !== null && station.measuredAt !== null && station.ageSeconds !== null && (
                   <span>{texts.reading(formatWhole(station.depth), formatMoment(station.measuredAt, timezone), ago(station.ageSeconds))}</span>
                 )}
-                {station.notes.map((note) => <span key={note} className="notice notice-warn">{texts.notes[note]}</span>)}
+                {station.notes.map((note) => <span key={note} className="notice notice-warn">{noteText(note)}</span>)}
               </li>
             ))}
           </ul>
@@ -91,7 +103,11 @@ function Measures({ point, timezone }: { point: Point; timezone: string }) {
         </>
       )}
       <p className="hint">{texts.limits}</p>
-      <p className="hint">{texts.attribution} Rayon de recherche : {SNOW_MAX_KM} km.</p>
+      <p className="hint">{texts.thresholds(SNOW_FAR_KM, SNOW_OLD_SECONDS / 3600, SNOW_MAX_KM)}</p>
+      <p className="hint">
+        {texts.source}<a href="https://www.slf.ch" rel="noopener">{texts.sourceName}</a>{texts.licenceWord}
+        <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>{texts.sourceEnd}
+      </p>
     </section>
   );
 }

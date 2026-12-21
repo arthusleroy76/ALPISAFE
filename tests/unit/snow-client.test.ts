@@ -19,6 +19,23 @@ function relay(failReadings = false, none = false) {
   });
 }
 
+describe("fetchNearbySnow, réponse malformée", () => {
+  const answering = (list: unknown, readings: unknown = { status: "ok", readings: [] }) =>
+    vi.fn(async (path: string) => Response.json(new URL(path, "https://alpisafe.test").searchParams.has("stations") ? readings : list));
+  it("échoue proprement quand la liste n'est pas une liste", async () => {
+    expect(await fetchNearbySnow(davos, { fetcher: answering({ status: "ok", stations: "x" }) })).toEqual({ status: "failed" });
+    expect(await fetchNearbySnow(davos, { fetcher: answering({ status: "ok" }) })).toEqual({ status: "failed" });
+  });
+  it("échoue proprement quand les mesures ne sont pas une liste de lignes lisibles", async () => {
+    const list = { status: "ok", stations, receivedAt: 1 };
+    expect(await fetchNearbySnow(davos, { fetcher: answering(list, { status: "ok", readings: {} }) })).toEqual({ status: "failed" });
+    expect(await fetchNearbySnow(davos, { fetcher: answering(list, { status: "ok", readings: [null, 3] }) })).toEqual({ status: "failed" });
+  });
+  it("échoue proprement quand la réponse n'est pas du JSON", async () => {
+    expect(await fetchNearbySnow(davos, { fetcher: vi.fn(async () => new Response("<html>", { status: 200 })) })).toEqual({ status: "failed" });
+  });
+});
+
 describe("fetchNearbySnow", () => {
   it("demande la liste puis les codes des stations proches, sans coordonnées", async () => {
     const fetcher = relay();

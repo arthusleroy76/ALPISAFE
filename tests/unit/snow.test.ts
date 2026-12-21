@@ -35,6 +35,14 @@ describe("parseSnowReading (mesures de DAV2 enregistrées le 21/12/2026)", () =>
     ];
     expect(parseSnowReading(rows, "A")).toEqual({ code: "A", measuredAt: Date.UTC(2026, 11, 21, 10) / 1000, depth: 50 });
   });
+  it("écarte une hauteur négative, bruit du capteur, au lieu d'afficher « −0 cm »", () => {
+    const rows = [
+      { station_code: "A", measure_date: "2026-12-21T10:00:00Z", HS: 3 },
+      { station_code: "A", measure_date: "2026-12-21T11:00:00Z", HS: -0.4 },
+    ];
+    expect(parseSnowReading(rows, "A")).toEqual({ code: "A", measuredAt: Date.UTC(2026, 11, 21, 10) / 1000, depth: 3 });
+    expect(parseSnowReading([rows[1]], "A")).toEqual({ code: "A", measuredAt: null, depth: null });
+  });
   it("ne devine rien quand aucune ligne n'a de hauteur ou que la réponse est illisible", () => {
     expect(parseSnowReading([{ station_code: "A", measure_date: "2026-12-21T10:00:00Z", HS: null }], "A")).toEqual({ code: "A", measuredAt: null, depth: null });
     expect(parseSnowReading([], "A")).toEqual({ code: "A", measuredAt: null, depth: null });

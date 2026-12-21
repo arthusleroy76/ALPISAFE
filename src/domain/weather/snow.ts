@@ -17,6 +17,8 @@ export const SNOW_FAR_KM = 15;
 export const SNOW_OLD_SECONDS = 3 * 3600;
 export const SNOW_EXPIRED_SECONDS = 48 * 3600;
 export const SNOW_STATIONS_SHOWN = 3;
+/** Le navigateur coupe chaque demande au relais à ce délai. */
+export const SNOW_CLIENT_TIMEOUT_MS = 20_000;
 
 /** Seules les stations de neige mesurent la hauteur au sol. */
 export function parseSnowStations(raw: unknown): SnowStation[] | null {
@@ -42,7 +44,8 @@ export function parseSnowReading(raw: unknown, code: string): SnowReading | null
     const row = record(entry);
     const depth = number(row?.HS);
     const stamp = typeof row?.measure_date === "string" ? Date.parse(row.measure_date) : NaN;
-    if (depth === null || !Number.isFinite(stamp)) continue;
+    // Une hauteur négative est un bruit de capteur : elle ne s'affiche pas en « −0 cm ».
+    if (depth === null || depth < 0 || !Number.isFinite(stamp)) continue;
     const measuredAt = stamp / 1000;
     if (last.measuredAt === null || measuredAt > last.measuredAt) last = { code, measuredAt, depth };
   }
