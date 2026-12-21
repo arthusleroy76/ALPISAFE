@@ -19,7 +19,7 @@ export function ExportSection({ track, outing, glaciers }: { track: LoadedTrack;
   const gpxFile = () => new File([buildGpx({ name: title, gpx: track.gpx, checkpoints: outing.checkpoints })], `alpisafe-${slug}.gpx`, { type: "application/gpx+xml" });
   const sheetFile = () => {
     const { checkpoints, timing, planB, rating, details, variant, checklist, pack, huts, nights, dayStarts } = outing;
-    const html = buildSheet({ title, demo: track.demo, madeOn: today(), gpx: track.gpx, checkpoints, timing, planB, rating, details, variant, includeNames, checklist, pack, huts, nights, dayStarts, glaciers });
+    const html = buildSheet({ title, demo: track.demo, madeOn: today(), gpx: track.gpx, checkpoints, timing, planB, rating, details, status: outing.status, variant, includeNames, checklist, pack, huts, nights, dayStarts, glaciers });
     return new File([html], `alpisafe-fiche-${slug}.html`, { type: "text/html" });
   };
   const canShare = canShareFile();

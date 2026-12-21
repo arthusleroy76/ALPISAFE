@@ -38,7 +38,7 @@ describe("ce qu'il reste à renseigner", () => {
 
   it("n'écrit que ce qui manque", () => {
     const filled: StepInput = {
-      details: { date: "2030-07-06", days: "2", participants: ["Sam", "Alix"], checks: { Sam: { dva: "declare", pelle: "non-fait", sonde: "declare" } } },
+      details: { area: "", date: "2030-07-06", days: "2", participants: ["Sam", "Alix"], checks: { Sam: { dva: "declare", pelle: "non-fait", sonde: "declare" } } },
       rating: { activity: "ski", scale: "cas-ski", grade: "PD", source: "Topo fictif", year: "2024" },
       timing: { ...DEFAULT_TIMING, start: "07:00" },
       checkpoints: [{ id: "a", index: 2, name: "Col", origin: "ajout" }],

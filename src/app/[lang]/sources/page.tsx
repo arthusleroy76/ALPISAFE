@@ -27,6 +27,7 @@ const SOURCES = [
   { name: "Photon", use: "Recherche de lieux dans tout l’arc alpin", provider: "komoot, données des contributeurs OpenStreetMap", licence: "Données ODbL ; service gratuit à usage raisonnable, sans garantie", href: "https://photon.komoot.io" },
   { name: "Open-Meteo", use: "Prévision heure par heure d’un point, à la demande : température, vent, rafales, précipitations, neige, nuages, isotherme 0 °C ; comparaison de quatre modèles sur ce point, au clic", provider: "Open-Meteo (Suisse), d’après les modèles du Deutscher Wetterdienst (ICON), de Météo-France (AROME, ARPEGE), de MétéoSuisse (ICON-CH) et de l’ECMWF (IFS)", licence: "Open-Meteo : CC BY 4.0 ; offre gratuite réservée à un usage non commercial. Producteurs : CC BY pour le DWD, MétéoSuisse et l’ECMWF, Licence Ouverte 2.0 (Etalab) pour Météo-France", href: "https://open-meteo.com/en/licence" },
   ...(providers.dwdWms.enabled ? [{ name: "Cartes animées (DWD)", use: "Pluie, neige, vent et température prévus, heure par heure sur 24 heures, par-dessus la carte, seulement quand la couche est choisie", provider: "Deutscher Wetterdienst, service de cartes (WMS), modèles ICON-EU et ICON mondial", licence: "CC BY 4.0", href: "https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html" }] : []),
+  ...(providers.eumetview.enabled ? [{ name: "Nuages (EUMETSAT, Meteosat)", use: "Images satellite des 6 dernières heures, une toutes les 30 minutes, par-dessus la carte, seulement quand la couche est choisie ; une observation passée, pas une prévision", provider: "EUMETSAT, service EUMETView (WMS), satellite Meteosat Troisième Génération", licence: "CC BY 4.0 (Data Policy d’EUMETSAT, art. 5.1) : contient des données Meteosat modifiées d’EUMETSAT", href: "https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf" }] : []),
   ...(providers.rainviewer.enabled ? [{ name: "Radar (RainViewer)", use: "Précipitations observées sur les 2 dernières heures, par-dessus la carte, seulement quand la couche est choisie ; zoom limité", provider: "RainViewer", licence: "Gratuit, sans clé ; usage personnel et éducatif seulement selon sa page API, sans garantie : à revoir avant toute ouverture publique", href: "https://www.rainviewer.com/api.html" }] : []),
   ...(bulletinAvailable ? [{ name: "SLF", use: "Bulletin d’avalanche officiel, Suisse et Liechtenstein : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch)", licence: "CC BY 4.0", href: "https://www.slf.ch" }] : []),
   ...(euregioAvailable ? [{ name: "avalanche.report", use: "Bulletins d’avalanche officiels du Tyrol, du Haut-Adige, du Trentin et de Carinthie : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "Services d’alerte avalanches des provinces du Tyrol, de Bolzano, de Trente et de Carinthie", licence: "CC BY 4.0", href: "https://avalanche.report" }] : []),
@@ -88,6 +89,11 @@ export default function SourcesPage() {
             </tbody>
           </table>
         </div>
+        {providers.eumetview.enabled && (
+          <p className="hint">
+            Nuages : images d’EUMETSAT sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" rel="noopener">CC BY 4.0</a> ; AlpiSafe les reprojette et les rend à moitié transparentes, d’où « modifiées ».
+          </p>
+        )}
         </section>
         <section aria-labelledby="cotation">
         <h2 id="cotation">Échelles de cotation</h2>

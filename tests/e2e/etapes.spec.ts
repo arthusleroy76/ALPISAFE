@@ -82,6 +82,7 @@ test("la météo et le bulletin se demandent dans l'étape Conditions, et rien n
   // Le repère du point est sur la carte tant qu'on est dans cette étape.
   await expect(page.getByRole("img", { name: "Repère : Point météo" })).toBeVisible();
   await page.getByRole("button", { name: "Demander la prévision" }).click();
+  await page.locator("summary", { hasText: "Voir le détail heure par heure" }).click();
   await expect(page.getByRole("table", { name: /Prévision heure par heure/ })).toBeVisible();
   // Le point choisi ici est aussi celui de l'onglet Météo.
   await page.getByRole("tab", { name: "Météo" }).click();
@@ -227,4 +228,30 @@ test("une heure de départ par jour donne l'arrivée du jour, sans rien deviner,
   expect(html).toContain("Départ noté");
   expect(html).toMatch(/7 h 30/);
   expect(html).toMatch(/6 h 00/);
+});
+
+const titles = (page: Page) => page.locator(".outing h2").allTextContents();
+
+test("Itinéraire : horaire, passages, puis demi-tour avant les refuges et la variante", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await goToStep(page, "Itinéraire");
+  const order = (await titles(page)).filter((title) => title !== "À renseigner ici");
+  expect(order).toEqual(["Horaire estimé", "Points de passage", "Plan B", "Refuges et abris notés", "Variante"]);
+});
+
+test("Équipe et Fiche : deux colonnes quand la carte est masquée, une seule quand elle est rouverte", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  const columns = () => page.locator(".step-columns").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
+  for (const step of ["Équipe", "Fiche"] as const) {
+    await goToStep(page, step);
+    await expect.poll(columns, { message: step }).toBe(2);
+  }
+  // Ce qui reste à vérifier se lit avant ce qui a changé.
+  await expect(page.getByTestId("briefing").getByRole("heading", { level: 3 }).first()).toHaveText("À vérifier");
+  await page.getByRole("button", { name: "Rouvrir la carte" }).click();
+  await expect.poll(columns).toBe(1);
 });

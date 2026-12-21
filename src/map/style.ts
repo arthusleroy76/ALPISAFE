@@ -37,7 +37,7 @@ export type StyleInput = {
   /** Pistes de ski alpin trouvées à la demande (OpenStreetMap), [longitude, latitude]. */
   pistes?: Array<Array<[number, number]>>;
   /** Couche météo animée choisie, ou `null` sans couche choisie. `id` ne sert qu'à repérer un changement de couche. */
-  weatherLayer?: { id: string; tiles: string; tileSize: number; maxzoom?: number; attribution: string } | null;
+  weatherLayer?: { id: string; tiles: string; tileSize: number; maxzoom?: number; opacity?: number; attribution: string } | null;
   /** Trace du suivi GPS en cours (onglet Trace) : ses segments, coupures comprises, et la dernière position acceptée. */
   live?: { segments: TrackSegment[]; position: { lon: number; lat: number } | null };
 };
@@ -146,9 +146,10 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   if (computedSlopes) list.push({ id: "slopes-computed", type: "raster", source: "slopes-computed", minzoom: COMPUTED_SLOPES_MIN_ZOOM, paint: { "raster-opacity": 0.55, "raster-fade-duration": 150 } });
   if (slopes) list.push({ id: "slopes", type: "raster", source: "slopes", minzoom: SLOPES_MIN_ZOOM, paint: { "raster-opacity": 0.55, "raster-fade-duration": 150 } });
   if (aspects) list.push({ id: "aspects", type: "raster", source: "aspects", minzoom: ASPECT_MIN_ZOOM, paint: { "raster-opacity": 0.5, "raster-fade-duration": 150 } });
-  // Météo animée : au-dessus des surfaces et du relief, sous les chemins, les noms et les traces. Sans fondu : chaque
-  // image remplace la précédente d'un coup, pour rester lisible pendant la lecture.
-  if (weather) list.push({ id: "weather", type: "raster", source: "weather", paint: { "raster-fade-duration": 0 } });
+  // Météo animée : au-dessus des surfaces, du relief et de l'eau (un lac ou une mer sous les nuages ne doit pas paraître dégagé),
+  // sous le trait de rive, les chemins, les noms et les traces. Sans fondu : chaque image remplace la précédente d'un coup.
+  list.push(base({ id: "water", type: "fill", ...omt, "source-layer": "water", paint: { "fill-color": c.water } }, "water"));
+  if (weather) list.push({ id: "weather", type: "raster", source: "weather", paint: { "raster-fade-duration": 0, ...(weather.opacity !== undefined ? { "raster-opacity": weather.opacity } : {}) } });
   // Contours des glaciers de Suisse : 2023 par-dessus 1973, couleurs distinctes de celles des pentes (1973 vert tireté, 2023 cyan), un léger remplissage pour rester lisibles sur les deux fonds.
   if (glacierOutlines1973) list.push(
     { id: "glacier-outlines-1973-fill", type: "fill", source: "glacier-outlines-1973", paint: { "fill-color": "#40c057", "fill-opacity": 0.12 } },
@@ -168,7 +169,6 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   const roadClasses = classIn("motorway", "trunk", "primary", "secondary", "tertiary", "minor", "service");
   const roadWidth: Array<[number, number]> = [[7, 0.6], [12, 2.2], [16, 7]];
   list.push(
-    base({ id: "water", type: "fill", ...omt, "source-layer": "water", paint: { "fill-color": c.water } }, "water"),
     base({ id: "water-line", type: "line", ...omt, "source-layer": "water", paint: { "line-color": c.waterLine, "line-width": 0.7 } }, "water"),
     base({ id: "waterway", type: "line", ...omt, "source-layer": "waterway", paint: { "line-color": c.waterLine, "line-width": width([[9, 0.5], [16, 2.5]]) } }, "water"),
     base({ id: "building", type: "fill", ...omt, "source-layer": "building", minzoom: 13, paint: { "fill-color": c.building } }),

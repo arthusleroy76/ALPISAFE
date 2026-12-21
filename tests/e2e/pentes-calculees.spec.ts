@@ -1,4 +1,4 @@
-import { center, expect, openMap, test } from "./support";
+import { center, expect, openLayers, openSearch, openMap, test } from "./support";
 
 const COMPUTED = /^Pentes de plus de 30° \(calculées\)/;
 
@@ -6,13 +6,14 @@ test("éteinte par défaut ; allumée, la carte dit à partir de quel zoom, puis
   await openMap(page);
   const workers: string[] = [];
   page.on("worker", (worker) => workers.push(worker.url()));
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Pentes et domaines skiables");
   const box = page.getByRole("checkbox", { name: COMPUTED });
   await expect(box).not.toBeChecked();
   await box.check();
   await expect(page.getByTestId("computed-slopes-notice")).toContainText("à partir du zoom 12");
 
   // Valais : hors de la carte des pentes de l'IGN.
+  await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Alpes valaisannes/ }).click();
   await expect(center(page)).not.toContainText("46.0000, 9.6000");
   for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: "Zoomer", exact: true }).click();
@@ -26,7 +27,7 @@ test("éteinte par défaut ; allumée, la carte dit à partir de quel zoom, puis
 
 test("légende et limites : moins fine que l'IGN, jamais un danger ; choix gardé", async ({ page }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Pentes et domaines skiables");
   await page.getByRole("checkbox", { name: COMPUTED }).check();
   const legend = page.getByRole("region", { name: "Légende des pentes calculées" });
   await expect(legend.getByRole("list", { name: "Classes de pente", exact: true }).getByRole("listitem")).toHaveCount(4);
@@ -35,6 +36,6 @@ test("légende et limites : moins fine que l'IGN, jamais un danger ; choix gard�
   await expect(limits).toContainText("ni l’état de la neige ni un danger d’avalanche");
   expect((await legend.innerText()).toLowerCase()).not.toContain("sûr");
   await page.reload();
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openLayers(page, "Pentes et domaines skiables");
   await expect(page.getByRole("checkbox", { name: COMPUTED })).toBeChecked();
 });

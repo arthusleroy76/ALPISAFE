@@ -14,6 +14,7 @@ const saved: SavedOuting = {
   id: "sortie-1",
   savedAt: "2026-12-10T08:00:00.000Z",
   title: "Montée fictive",
+  status: "preparation",
   main: { fileName: "montee.gpx", text: gpxText, demo: false },
   variant: null,
   timing: DEFAULT_TIMING,

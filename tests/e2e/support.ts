@@ -8,6 +8,8 @@ import { parseC2cList, parseC2cRoute } from "../../src/domain/routes/c2c";
 export const fixture = (name: string) => path.join(__dirname, "..", "fixtures", name);
 const demTile = readFileSync(fixture("network/dem-1500m.webp"));
 const ignTile = readFileSync(fixture("network/tuile-ign.png"));
+/** EUMETView sert du JPEG pour Geo Colour, même quand on demande du PNG : le faux serveur aussi. */
+const eumetviewTile = readFileSync(fixture("network/tuile-eumetview.jpg"));
 const routeFixture = (name: string): unknown => JSON.parse(readFileSync(fixture(`routes/${name}.json`), "utf8"));
 
 /** Même longueur que la mention réelle du fournisseur : les sources doivent tenir sur un petit écran. */
@@ -55,7 +57,7 @@ function compareBody() {
   return { latitude: 45.0014, longitude: 6.2978, timezone: "Europe/Paris", hourly_units: units, hourly };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -287,6 +289,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         if (url.hostname === "maps.dwd.de") {
           return network.down.has("dwd") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
+        if (url.hostname === "view.eumetsat.int") {
+          return network.down.has("eumetsat") ? route.abort() : route.fulfill({ headers, body: eumetviewTile, contentType: "image/jpeg" });
+        }
         if (url.hostname === "api.rainviewer.com") {
           return network.down.has("rainviewer") ? route.abort() : route.fulfill({ headers, json: rainviewerBody() });
         }
@@ -422,3 +427,23 @@ export const goToStep = (page: Page, label: string) =>
  */
 export const settled = (page: Page) =>
   page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity));
+
+/** Ouvre une ligne repliée du panneau ; sans effet si elle l'est déjà. */
+export async function openFold(page: Page, name: string) {
+  const toggle = page.locator(".fold-toggle").filter({ has: page.getByText(name, { exact: true }) });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+}
+
+/** Onglet Explorer, vue « Couches », avec les groupes demandés dépliés. */
+export async function openLayers(page: Page, ...groups: string[]) {
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("button", { name: /^Couches · \d+$/ }).click();
+  for (const group of groups) await openFold(page, group);
+}
+
+/** Onglet Explorer, vue « Chercher », avec les lignes demandées dépliées. */
+export async function openSearch(page: Page, ...sections: string[]) {
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await page.getByRole("button", { name: "Chercher", exact: true }).and(page.locator("[aria-pressed]")).click();
+  for (const section of sections) await openFold(page, section);
+}

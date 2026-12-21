@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { openHome } from "./home-support";
-import { expect, goToStep, importTrack, openMap, test } from "./support";
+import { expect, goToStep, importTrack, openLayers, openMap, test } from "./support";
 
 /** Refonte « Glacier », lot 1 : couleurs, police, formes, en-tête, pied de page et pages de texte. */
 const TEXT_PAGES = ["/fr/sources", "/fr/securite", "/fr/marketplace"];
@@ -251,7 +251,7 @@ test.describe("carte Glacier", () => {
   test("blocs du panneau : un trait fin au-dessus, une étiquette en capitales, ni cadre ni coin", async ({ page }) => {
     await openOuting(page);
     await goToStep(page, "Équipe");
-    const blocks = await page.locator(".outing > section").evaluateAll((nodes) => nodes.map((el) => {
+    const blocks = await page.locator(".outing > section, .step-columns > .stack > section").evaluateAll((nodes) => nodes.map((el) => {
       const css = getComputedStyle(el);
       return { top: css.borderTopWidth, left: css.borderLeftWidth, radius: css.borderTopLeftRadius, bg: css.backgroundColor, label: getComputedStyle(el.querySelector("h2")!).textTransform };
     }));
@@ -281,7 +281,7 @@ test.describe("panneaux Glacier", () => {
     }));
 
   test("Explorer : les massifs en liste numérotée pleine largeur, plus en grille de cartes", async ({ page }) => {
-    await page.goto("/fr/carte?onglet=explorer");
+    await page.goto("/fr/carte?onglet=explorer&section=massifs");
     // L'onglet s'affiche après le chargement de la page : on attend la liste avant de la mesurer.
     await expect(page.getByRole("button", { name: /^Écrins/ })).toBeVisible();
     const rows = await box(page, ".massifs button");
@@ -310,6 +310,7 @@ test.describe("panneaux Glacier", () => {
     await page.getByRole("tab", { name: "Météo" }).click();
     await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
     await page.getByRole("button", { name: "Demander la prévision" }).click();
+    await page.locator("summary", { hasText: "Voir le détail heure par heure" }).click();
     const table = page.getByRole("table", { name: /Prévision heure par heure/ });
     await expect(table).toBeVisible();
     const head = await table.locator("thead th").first().evaluate((el) => {
@@ -356,9 +357,9 @@ test.describe("mouvement Glacier", () => {
   const GLACIER_EASE = "cubic-bezier(0.19, 1, 0.22, 1)";
   const box = (page: Page) =>
     page.getByRole("group", { name: "Couches de Topo Alpes" }).getByRole("checkbox").first();
-  const openLayers = async (page: Page) => {
+  const openTopo = async (page: Page) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Explorer" }).click();
+    await openLayers(page, "Détails du fond Topo Alpes");
   };
   const shape = (page: Page) =>
     box(page).evaluate((el) => {
@@ -368,7 +369,7 @@ test.describe("mouvement Glacier", () => {
 
   test("les cases à cocher sont des pilules qui s'étirent et se remplissent d'encre quand on les coche", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await openLayers(page);
+    await openTopo(page);
     const before = await shape(page);
     expect(before.appearance).toBe("none");
     expect(before.radius).toBe("75px");
@@ -384,7 +385,7 @@ test.describe("mouvement Glacier", () => {
   });
 
   test("l'étirement des cases suit la courbe Glacier, et s'arrête avec « réduire les animations »", async ({ page }) => {
-    await openLayers(page);
+    await openTopo(page);
     const moving = await shape(page);
     expect(moving.ease).toContain(GLACIER_EASE);
     expect(parseFloat(moving.duration)).toBeGreaterThanOrEqual(0.8);
@@ -394,7 +395,7 @@ test.describe("mouvement Glacier", () => {
 
   test("les pilules ouvrent leur interlettrage au survol, sur la courbe Glacier, sans saut ni rebond", async ({ page }) => {
     await page.goto("/fr/carte");
-    const button = page.locator(".button").first();
+    const button = page.locator(".button:visible").first();
     const css = () => button.evaluate((el) => { const s = getComputedStyle(el); return { spacing: parseFloat(s.letterSpacing) || 0, ease: s.transitionTimingFunction, translate: s.translate, scale: s.scale }; });
     const rest = await css();
     expect(rest.ease).toContain(GLACIER_EASE);

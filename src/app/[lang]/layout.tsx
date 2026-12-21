@@ -6,6 +6,7 @@ import { ServiceWorkerRegistration } from "@/components/offline/ServiceWorkerReg
 import { SiteHeader } from "@/components/SiteHeader";
 import { ACTIVE_DIRECTION, getDirection, nightCss, themeCss } from "@/design/tokens";
 import { themeScript } from "@/lib/theme-script";
+import { panelSizeScript } from "@/domain/map/panel-size";
 import { siteConfig } from "@/seo/site";
 import "../globals.css";
 
@@ -35,7 +36,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     <html lang="fr" suppressHydrationWarning>
       <head>
         <style dangerouslySetInnerHTML={{ __html: `${themeCss(ACTIVE_DIRECTION)}\n${nightCss(ACTIVE_DIRECTION)}` }} />
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: `${themeScript};${panelSizeScript}` }} />
       </head>
       <body>
         <a href="#contenu" className="skip-link">Aller au contenu</a>
