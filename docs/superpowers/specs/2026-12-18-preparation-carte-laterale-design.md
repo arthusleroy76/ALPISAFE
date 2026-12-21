@@ -82,6 +82,10 @@ Reste à régler : à 375 pixels de large, la clé des pentes calculées passe e
 ## Suite
 Trace et Explorer, puis les pages de texte et la page de suivi. L'accueil reste tel quel.
 
+## Pages de texte (21/12)
+
+Le gabarit `TextPage` mangeait le premier écran : titre de 252 px, nappe de 16 rem, puis 6 rem de marge, soit un texte qui commençait à 796 px sur `/fr/securite` (1440×900) et à 1039 px sur `/fr/outils`. Maintenant : titre de 2,25 à 4,5 rem (poids 400, interlettrage −0,05 em gardés), nappe de 3 à 4,5 rem toujours sous le titre et arrêtée avec « réduire les animations », phrase d'ouverture plus petite. Un corps qui contient un tableau passe sur une seule colonne, le sommaire devient un bandeau collant au-dessus ; sur téléphone, le sommaire est une ligne qui défile dans son bandeau (cibles de 44 px). Premier texte à 1440×900 / 1280×800 / 375×812 : securite 327 / 311 / 332 px (avant 796 / 633 / 663), sources 388 / 372 / 332 (avant 796 / 746 / 789), outils 395 / 374 / 355 (avant 1039 / 971 / 628). Parcours : `tests/e2e/pages-texte.spec.ts`.
+
 ## Recherche : ce qui a changé une décision
 - Ryan, Rigby et Przybylski (2006), autonomie et compétence → étapes libres, état factuel de la préparation, report réversible → limite : étude sur le jeu, pas sur la montagne ; à observer avec de vraies personnes.
 - Nielsen Norman Group, limites de 0,1, 1 et 10 secondes → l'appui répond tout de suite, « Enregistrement en cours » ne dit jamais « enregistré » → test : réponse lente simulée.

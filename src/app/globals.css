@@ -68,16 +68,16 @@
 .more > p { margin-top: 0; }
 
 /* Pages de texte (Glacier) : titre géant, la nappe sous lui, sommaire collant à gauche, texte large à droite. */
-.page { padding-bottom: clamp(5rem, 10vw, 9.5rem); }
-.page-head { max-width: calc(1078px + 2 * var(--gutter)); margin: 0 auto; padding: clamp(2.5rem, 7vw, 5.5rem) var(--gutter) clamp(1.75rem, 3vw, 2.5rem); display: grid; gap: 1.25rem; }
-.page-head h1 { max-width: 12ch; font-size: clamp(2.6rem, 11vw, 9.5rem); font-weight: 400; line-height: .8; letter-spacing: -.05em; padding-bottom: .06em; }
-.page-body { max-width: calc(1078px + 2 * var(--gutter)); margin: 0 auto; padding: clamp(3rem, 7vw, 6rem) var(--gutter) 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(2rem, 5vw, 4rem); }
+.page { padding-bottom: clamp(4rem, 8vw, 7rem); }
+.page-head { max-width: calc(1078px + 2 * var(--gutter)); margin: 0 auto; padding: clamp(1.25rem, 3vw, 2.25rem) var(--gutter) clamp(1.25rem, 2vw, 1.75rem); display: grid; gap: .75rem; }
+.page-head h1 { max-width: 20ch; font-size: clamp(2.25rem, 5.2vw, 4.5rem); font-weight: 400; line-height: .95; letter-spacing: -.05em; padding-bottom: .06em; }
+.page-body { max-width: calc(1078px + 2 * var(--gutter)); margin: 0 auto; padding: clamp(1.5rem, 3vw, 2.5rem) var(--gutter) 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: clamp(2rem, 5vw, 4rem); }
 .page-summary { position: sticky; top: 1.75rem; align-self: start; }
 .page-summary ul { list-style: none; margin: 0; padding: 0; }
 .page-summary a { display: flex; align-items: center; min-height: 44px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--as-ink-muted); text-decoration: none; }
 .page-summary a:hover { color: var(--as-ink); }
 .page-text > * { max-width: 40rem; }
-.page-text > section + section { margin-top: clamp(3.5rem, 7vw, 5rem); }
+.page-text > section + section { margin-top: clamp(2.75rem, 5vw, 4rem); }
 .page-text h2 { margin: 0 0 1.75rem; font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 300; line-height: 1.15; letter-spacing: -.03em; scroll-margin-top: 1.5rem; }
 .page-text * + h2 { margin-top: 2.75rem; }
 .page-text p, .page-text li { font-size: 1.125rem; line-height: 1.58; }
@@ -85,7 +85,7 @@
 .page-text ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 1.4rem; }
 .page-text li { margin-bottom: .5rem; }
 /* La phrase d'ouverture, entre deux traits. Poids léger seulement en grand. */
-.page-text .lede { margin: 0 0 2.5rem; padding: 2.1rem 0; border-block: 1px solid var(--as-ink); font-size: clamp(1.85rem, 2.6vw, 2.2rem); font-weight: 300; line-height: 1.25; letter-spacing: -.02em; }
+.page-text .lede { margin: 0 0 2rem; padding: 1.25rem 0; border-block: 1px solid var(--as-ink); font-size: clamp(1.4rem, 2.2vw, 1.85rem); font-weight: 300; line-height: 1.25; letter-spacing: -.02em; }
 .page-text .notice { margin-bottom: 2.5rem; }
 .page-text section:has(table) { max-width: none; }
 .page-text table { width: 100%; min-width: 36rem; border-collapse: collapse; font-size: .9rem; }
@@ -93,13 +93,24 @@
 .page-text thead th { border-bottom-color: var(--as-ink); font-size: .75rem; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--as-ink-muted); }
 .page-text tbody th { font-weight: 500; }
 @media (max-width: 767px) {
-  .page-head h1 { line-height: .92; }
-  .page-body { grid-template-columns: minmax(0, 1fr); }
-  .page-summary { position: static; padding-bottom: 1rem; border-bottom: 1px solid var(--as-line); }
+  .page-body { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .page-summary { position: static; }
+}
+/* Sommaire en une ligne qui défile dans son propre bandeau : sur téléphone, et au-dessus des pages qui portent un tableau pleine largeur. */
+.page-body:has(.page-text table) { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.page-body:has(.page-text table) .page-summary { top: 0; z-index: 2; background: var(--as-bg); }
+.page-body:has(.page-text table) .page-summary { border-bottom: 1px solid var(--as-line); }
+@media (max-width: 767px) {
+  .page-summary { border-bottom: 1px solid var(--as-line); }
+  .page-summary ul { display: flex; gap: 1.25rem; overflow-x: auto; scrollbar-width: thin; }
+  .page-summary a { white-space: nowrap; }
+}
+@media (min-width: 768px) {
+  .page-body:has(.page-text table) .page-summary ul { display: flex; flex-wrap: wrap; column-gap: 1.75rem; }
 }
 
 /* Nappe irisée « Glacier » : trois taches floues qui dérivent lentement, une fois par page, jamais derrière un texte. */
-.nappe { position: relative; height: clamp(7rem, 24vh, 16rem); overflow: hidden; background: rgb(var(--as-nappe-3)); isolation: isolate; }
+.nappe { position: relative; height: clamp(3rem, 6vh, 4.5rem); overflow: hidden; background: rgb(var(--as-nappe-3)); isolation: isolate; }
 .nappe i { position: absolute; border-radius: 50%; filter: blur(48px); mix-blend-mode: screen; }
 .nappe i:nth-child(1) { width: 70%; height: 180%; left: -10%; top: -50%; background: radial-gradient(closest-side, rgb(var(--as-nappe-1)), transparent); }
 .nappe i:nth-child(2) { width: 60%; height: 170%; left: 30%; top: -20%; background: radial-gradient(closest-side, rgb(var(--as-nappe-2)), transparent); }
@@ -589,6 +600,11 @@
   .explorer[data-sheet="full"] .overlay-top, .explorer[data-sheet="full"] .overlay-camera, .explorer[data-sheet="full"] .overlay-status, .explorer[data-sheet="full"] .overlay-center, .explorer[data-sheet="full"] .weather-time-bar { display: none; }
   .explorer:not([data-sheet="peek"]) .overlay-status .banner { font-size: .76rem; }
   /* Sous l'en-tête à deux lignes, la clé des pentes prend la place du rappel du fond (le choix reste visible au-dessus). */
+  /* Clé des pentes compacte : sur un écran bas, la phrase des pentes calculées ne doit pas descendre sur l'échelle et le repère de centre. */
+  .slopes-key { padding: .25rem .45rem; font-size: .68rem; line-height: 1.2; }
+  .slopes-key p { margin: 0; }
+  .slopes-key ul { gap: .05rem .6rem; margin-block: .1rem; }
+  .slopes-key .swatch-area { width: .65rem; height: .65rem; }
   .overlay-status:has(.slopes-key) > .chip { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .site-header { flex-wrap: wrap; align-content: center; gap: 0 .25rem; }
   .site-header { padding: 0 .5rem; }
@@ -684,11 +700,28 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .share-durations legend { margin-bottom: .35rem; font-size: .82rem; font-weight: 600; }
 .share-duration { display: inline-flex; align-items: center; gap: .4rem; font-weight: 400; }
 .share-duration input { width: auto; min-height: 0; }
+.suivi-page { max-width: 46rem; margin: 0 auto; padding: 1.25rem var(--gutter) clamp(3rem, 8vw, 6rem); display: grid; gap: 1rem; }
+.suivi-head { display: grid; gap: .25rem; }
+.suivi-head h1 { font-size: clamp(1.6rem, 5vw, 2.4rem); font-weight: 400; line-height: 1.1; letter-spacing: -.02em; }
+.suivi-state { padding: .75rem 1rem; border-left: 4px solid var(--as-ink); background: var(--as-surface-alt); }
+.suivi-state p { margin: 0; }
+.suivi-state strong { font-size: 1.2rem; }
+.suivi-state[data-state="stale"], .suivi-state[data-state="paused"], .suivi-state[data-state="waiting"], .suivi-state[data-state="lost"] { border-left-color: var(--as-warn); }
+.suivi-state[data-state="lost"] { border-left-style: dashed; }
+.suivi-age { display: grid; gap: .1rem; margin: 0; }
+.suivi-age strong { font-size: 1.1rem; }
+.suivi-age span { font-size: .9rem; color: var(--as-ink-muted); }
+.suivi-coords { display: grid; gap: .5rem; }
+.suivi-coords h2 { font-size: 1rem; margin: 0; }
+.suivi-coords dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: .4rem 1rem; margin: 0; }
+.suivi-coords dt { font-size: .75rem; color: var(--as-ink-muted); }
+.suivi-coords dd { margin: 0; font: 600 1rem var(--as-font-data); font-variant-numeric: tabular-nums; }
+.suivi-coords .button { justify-self: start; min-height: 44px; }
+.suivi-coords .hint { margin: 0; }
+.suivi-reminder { margin: 0; font-size: .85rem; }
 .suivi-map { position: relative; height: min(60vh, 28rem); border: 1px solid var(--as-ink); background: var(--as-map-land); }
 .suivi-map > .map-canvas { position: absolute; inset: 0; }
 .suivi-map .map-loading { padding: 2rem; }
-.suivi-state { padding: .75rem 1rem; border-left: 3px solid var(--as-ink); background: var(--as-surface-alt); }
-.suivi-state[data-state="stale"], .suivi-state[data-state="paused"], .suivi-state[data-state="waiting"] { border-left-color: var(--as-warn); }
 .suivi-links { padding-left: 1.1rem; }
 /* Par étages d'altitude : une colonne par étage, aussi larges les unes que les autres. */
 .forecast.levels thead th:first-child { width: 13%; }

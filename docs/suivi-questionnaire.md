@@ -1,0 +1,60 @@
+# Suivi : du questionnaire aux fonctionnalités
+
+Mis à jour le **21/12/2026**. Analyse de départ : `analyse-questionnaire-2026-12.md` (51 réponses).
+
+Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répondants). États : **À faire** · **En cours** · **Prêt** (codé, vérifié, commité sur sa branche, attend ton accord pour pousser) · **En ligne** (fusionné dans `main`) · **Bloqué** (dit par quoi).
+
+## Fonctionnalités
+
+| # | Fonctionnalité | Besoin (demande) | Prio | Agent | Branche | État | Dépend de / bloqué par |
+|---|---|---|---|---|---|---|---|
+| 1 | Synthèse de la sortie : météo, BERA rapporté au tracé, neige, refuges, webcams, liens vers les récits, « à vérifier par toi », chaque ligne sourcée et datée | Météo et conditions centralisées (84 %) | P0 | `sortie` | `sortie/synthese-de-la-sortie` | Prêt | PR #9 ; commits 6f4980d et 5ba654b ; relu, 2 bloquants corrigés ; 985 tests unitaires et 57 parcours e2e verts ; à pousser avec ton accord ; calcul des versants encore sur le fil principal |
+| 2 | Météo par étages d'altitude (vallée, mi-parcours, point haut), isotherme, écarts entre modèles | Météo et conditions centralisées (84 %), fiabilité de la météo en altitude (43 %) | P0 | `meteo` | `meteo/etages-d-altitude` | Prêt | PR #7 (aperçu Vercel prêt) ; commit 32ee392, main fusionnée dedans, textes déplacés dans `src/i18n/fr-altitude.ts`, plafond de poids laissé à 300 Ko ; 980 tests unitaires et 39 parcours e2e verts ; pas de limite pluie-neige (le modèle n'en donne pas) |
+| 3 | Neige : hauteurs mesurées (stations SLF) et neige modélisée, jamais mélangées | Conditions de neige (75 %) | P0 | `meteo` | `meteo/hauteur-de-neige` | Prêt | PR #11, empilée sur #7 (à fusionner après) ; commits 57622d9 et 472f2d3, lot 2 fusionné dedans ; relu, corrections faites (liens de licence, page sources, seuils dits, relais robuste) ; 1013 tests unitaires et 83 parcours e2e verts ; empilé sur le lot 2 ; mesures Suisse seulement (SLF, CC BY 4.0), aucune mesure en France faute de source vérifiée ; à faire par toi : t'inscrire à data@slf.ch avant ouverture publique |
+| 4 | Alertes sur une sortie enregistrée (nouveau bulletin, forte variation de prévision) | Alertes avalanche et météo (71 %) | P1 | `partage-comptes` + `meteo` | — | À faire | Comptes ouverts en ligne (Supabase Pro, e-mails, CAPTCHA) ; envoi des notifications à choisir |
+| 5 | Application installable et hors ligne : sortie, fiche, synthèse et trace sans réseau, avec la date des données | Mode hors ligne (55 %) | P0 | `implementer` | `sortie/hors-ligne` | Prêt | PR #12 ; commits cb0b36c et correctifs : site installable, page /fr/hors-ligne avec les sorties gardées ; relu, corrigé (version par déploiement, coupe-circuit NEXT_PUBLIC_SW=off) ; 974 tests unitaires et 63 parcours e2e verts ; Cartes hors ligne : licences des tuiles à vérifier (plus tard) |
+| 6 | Liens directs et datés vers les retours récents du secteur ; « aucun retour connu » écrit | Récits récents (71 %), état de l'itinéraire (63 %) | P0 | `itineraires-refuges` | `itineraires/filtres-et-retours` | Prêt | PR #10 ; commits bdaa966 et 484a5b3 : bloc « Retours récents » avec lien vers les sorties camptocamp et vers la page des sorties Skitour (vérifié le 21/12 : lien permis, reprise non) ; aucune date affichée tant que camptocamp n'a pas répondu à la lettre (envoi par toi) |
+| 7 | Refuges : lien vers la réservation, disponibilité seulement si une source la publie | Disponibilité des refuges (47 %) | P1 | `itineraires-refuges` | — | À faire | Sources de réservation à rechercher |
+| 8 | Filtres d'itinéraires : activité, cotation avec son échelle, dénivelé, altitude, distance | Itinéraires adaptés au niveau (45 %) | P0 | `itineraires-refuges` | `itineraires/filtres-et-retours` | Prêt | PR #10 ; filtres activité, cotation dans son échelle, D+, altitude max ; itinéraires sans la valeur comptés à part ; pas de filtre de longueur (sources muettes) ; 972 tests unitaires et 49 parcours e2e verts |
+| 9 | Accès et parking : parkings OpenStreetMap, temps d'accès, fermetures si source ouverte | Accès / parking (71 %) | P1 | `carte-trace` | — | À faire | Source des fermetures de routes à vérifier |
+| 10 | Comparateur de 2 à 4 itinéraires, sans classement | Besoin caché (choisir le bon itinéraire) | P1 | `sortie` | — | À faire | Lots 1 et 2 |
+| 11 | Lien de lecture de la sortie pour le groupe, contact d'urgence et numéros du pays | Encadrants (73 %), partage (22 %) | P1 | `partage-comptes` | — | À faire | Comptes ouverts en ligne |
+| 12 | Pentes et orientations croisées avec le BERA | Zones à risque (réponses libres) | P1 | `carte-trace` | — | À faire | — |
+| 13 | Checklist par activité et saison (existe, à affiner) | Checklist (25 %) | P1 | `sortie` | — | À faire | — |
+| 14 | Partage en direct (existe, éteint en ligne) | Partage avec un proche (22 %) | P1 | `partage-comptes` | — | Bloqué | Comptes ouverts en ligne ; essai sur vrais appareils |
+| 15 | Tableau de bord et carnet de courses | Besoin caché, réponses libres | P2 | `design` + `partage-comptes` | — | À faire | Comptes |
+| 16 | Retours datés AlpiSafe, modérés, séparés des données officielles | État réel de l'itinéraire | P2 | `communaute` | — | À faire | Comptes, modération |
+| 17 | Recherche de partenaires | Partenaires (16 %) | P2 | `communaute` | — | À faire | Comptes, modération |
+| 18 | Restrictions d'accès (sites d'escalade, faune, chasse) | Réponses libres (5) | P2 | `carte-trace` | — | À faire | Sources à rechercher |
+| 19 | Espace club | Réponses libres, 73 % d'encadrants | P2 | `partage-comptes` | — | À faire | Comptes, rôles |
+| 20 | Conditions hors neige (débit, glace) | Réponses libres | P2 | `meteo` | — | À faire | Sources à rechercher |
+
+## Livrables de la mission
+
+| # | Livrable | État |
+|---|---|---|
+| 1 | Rapport d'analyse du questionnaire | Fait (`analyse-questionnaire-2026-12.md`) |
+| 2 | Synthèse des besoins | Fait (même document, section 2) |
+| 3 | Personas | Fait (section 3) |
+| 4 | Matrice besoins / fonctionnalités | Fait (section 7) |
+| 5 | Architecture fonctionnelle (pages, menus, parcours) | À faire |
+| 6 | Cahier des charges technique | En partie (audit et sources, sections 4 et 5) |
+| 7 | Maquettes ordinateur et mobile | À faire |
+| 8 | Feuille de route P0 à P3 avec calendrier | En partie (ce tableau, section 8 de l'analyse) |
+| 9 | Modèle économique chiffré | En partie (section 8 de l'analyse) |
+| 10 | Développement | En cours (PR ouvertes : #14 correctif de poids, #7 lot 2, #9 lot 1, #10 lots 6 et 8, #11 lot 3, #12 lot 5 ; conflits avec la refonte de la carte (#8) réglés le 21/12, toutes fusionnables ; #14 à fusionner en premier : sans elle, le test de poids échoue sur toutes les autres) |
+| 11 | Plan de tests par profil | À faire |
+| 12 | Tableau de suivi | Fait (ce document, tenu à jour à chaque lot) |
+| — | Skill « vérifier une source » | Faite (`.claude/skills/verifier-une-source/SKILL.md`) |
+
+## Ce qui dépend de toi
+
+| Action | Débloque | État |
+|---|---|---|
+| Donner ton accord pour pousser chaque branche et fusionner chaque PR | Mise en ligne de chaque lot | À chaque lot ; PR #6 (analyse) et #7 (lot 2) ouvertes le 21/12 |
+| Régler la facturation GitHub (« Billing & plans » : paiement échoué ou plafond de dépenses) | La CI ne démarre plus depuis le 21/12 : aucun job lancé | Fait le 21/12 ; CI relancée sur les PR #6 et #7 |
+| Créer la clé Météo-France et la saisir dans `.env.local` et Vercel | Bulletin d'avalanche France | En attente |
+| Envoyer la lettre à camptocamp (`demandes-autorisation.md`, section 3) | Dates des retours (lot 6) | En attente |
+| Recontacter les 25 volontaires de la bêta | Tests utilisateurs | En attente |
+| Décider l'ouverture des comptes (Supabase Pro, e-mails, CAPTCHA) | Alertes, partage, lien de groupe (lots 4, 11, 14) | En attente |
+| Offres payantes Open-Meteo et Vercel Pro avant ouverture publique | Usage commercial | En attente |

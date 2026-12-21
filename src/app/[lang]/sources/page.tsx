@@ -76,7 +76,7 @@ export default function SourcesPage() {
         ]}
       >
         <section id="tableau" aria-label="Tableau des sources">
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0} aria-label="Tableau des sources, défilement horizontal">
           <table>
             <thead><tr><th scope="col">Source</th><th scope="col">Ce qu’elle affiche</th><th scope="col">Producteur</th><th scope="col">Licence</th></tr></thead>
             <tbody>
