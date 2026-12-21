@@ -8,7 +8,7 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 
 | # | Fonctionnalité | Besoin (demande) | Prio | Agent | Branche | État | Dépend de / bloqué par |
 |---|---|---|---|---|---|---|---|
-| 1 | Synthèse de la sortie : météo, BERA rapporté au tracé, neige, refuges, webcams, liens vers les récits, « à vérifier par toi », chaque ligne sourcée et datée | Météo et conditions centralisées (84 %) | P0 | `sortie` | `sortie/synthese-de-la-sortie` | En cours | Codé (commit 6f4980d, 76 parcours e2e verts) ; relu : 2 bloquants (faux « aucun versant raide », webcams d'un autre lieu), corrections en cours |
+| 1 | Synthèse de la sortie : météo, BERA rapporté au tracé, neige, refuges, webcams, liens vers les récits, « à vérifier par toi », chaque ligne sourcée et datée | Météo et conditions centralisées (84 %) | P0 | `sortie` | `sortie/synthese-de-la-sortie` | Prêt | Commits 6f4980d et 5ba654b ; relu, 2 bloquants corrigés ; 985 tests unitaires et 57 parcours e2e verts ; à pousser avec ton accord ; calcul des versants encore sur le fil principal |
 | 2 | Météo par étages d'altitude (vallée, mi-parcours, point haut), isotherme, écarts entre modèles | Météo et conditions centralisées (84 %), fiabilité de la météo en altitude (43 %) | P0 | `meteo` | `meteo/etages-d-altitude` | Prêt | PR #7 (aperçu Vercel prêt, CI non lancée : facturation GitHub) ; commit 32ee392 ; 980 tests unitaires et 39 parcours e2e verts ; pas de limite pluie-neige (le modèle n'en donne pas) |
 | 3 | Neige : hauteurs mesurées (stations SLF) et neige modélisée, jamais mélangées | Conditions de neige (75 %) | P0 | `meteo` | `meteo/hauteur-de-neige` | En cours | Empilé sur le lot 2 |
 | 4 | Alertes sur une sortie enregistrée (nouveau bulletin, forte variation de prévision) | Alertes avalanche et météo (71 %) | P1 | `partage-comptes` + `meteo` | — | À faire | Comptes ouverts en ligne (Supabase Pro, e-mails, CAPTCHA) ; envoi des notifications à choisir |
@@ -42,7 +42,7 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | 7 | Maquettes ordinateur et mobile | À faire |
 | 8 | Feuille de route P0 à P3 avec calendrier | En partie (ce tableau, section 8 de l'analyse) |
 | 9 | Modèle économique chiffré | En partie (section 8 de l'analyse) |
-| 10 | Développement | En cours (lot 2 prêt, PR #7 ; lots 1, 3, 5, 6, 8 en cours) |
+| 10 | Développement | En cours (lot 2 prêt, PR #7 ; lot 1 prêt ; lots 3, 5, 6, 8 en cours) |
 | 11 | Plan de tests par profil | À faire |
 | 12 | Tableau de suivi | Fait (ce document, tenu à jour à chaque lot) |
 | — | Skill « vérifier une source » | Faite (`.claude/skills/verifier-une-source/SKILL.md`) |
