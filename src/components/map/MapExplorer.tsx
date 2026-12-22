@@ -1,11 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Fold } from "@/components/ui/Fold";
 import { Icon } from "@/components/ui/Icon";
-import { OutingPanel } from "@/components/outing/OutingPanel";
 import { useOuting } from "@/components/outing/useOuting";
 import { Segmented } from "@/components/ui/Segmented";
 import { ALPS_VIEW, CARTE_VIEW } from "@/content/massifs";
@@ -58,13 +57,16 @@ import { useLiveTrack } from "./useLiveTrack";
 import { MapNotices } from "./MapNotices";
 import { MassifUrl } from "./MassifUrl";
 import { useSheetDrag } from "./PanelResizer";
-import { useFloatWindow } from "./useFloatWindow";
 import { PanelUrl } from "./PanelUrl";
+import { SortieRail, type RailItem } from "./SortieRail";
+import { SortieStart } from "./SortieStart";
+import { railFor, railStates, type RailId } from "@/domain/map/rail";
+import { framingChanged } from "@/domain/map/zone";
+import { stepGaps, type StepId } from "@/domain/outing/steps";
 import { PlacesPanel } from "./PlacesPanel";
 import { TraceSearch } from "./TraceSearch";
 import { SlopesKey } from "./SlopesLegend";
 import { RefugesSection } from "./RefugesSection";
-import { RoutesSection } from "./RoutesSection";
 import { useRefuges } from "./useRefuges";
 import { useRoutes, type OpenRoute } from "./useRoutes";
 import { useWebcams } from "./useWebcams";
@@ -76,7 +78,6 @@ import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
 import { useNow } from "./useNow";
 import { useWeather } from "./useWeather";
-import { WeatherPanel } from "./WeatherPanel";
 import { timeLabel, WeatherTimeBar } from "./WeatherTimeBar";
 import { weatherNotices } from "@/domain/weather/briefing";
 import { dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, EUMETVIEW_FRAME_COUNT, eumetviewFrames, eumetviewRefresh, eumetviewTileUrl, RAINVIEWER_MAXZOOM, rainviewerTileUrl, weatherLayerById, type WeatherLayerId } from "@/domain/weather/layers";
@@ -85,14 +86,24 @@ import { makeGpxWorker } from "./gpx-worker";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
-const ParkingsSection = dynamic(() => import("./ParkingsSection"), { loading: () => <p role="status" className="hint">Chargement…</p> });
-const ZonesSection = dynamic(() => import("./ZonesSection"), { loading: () => <p role="status" className="hint">Chargement…</p> });
+const loading = () => <p role="status" className="hint">Chargement…</p>;
+const ParkingsSection = dynamic(() => import("./ParkingsSection"), { loading });
+// Absents du premier écran (Sortie sans recherche) : chargés quand la personne ouvre leur case ou lance une recherche.
+const OutingPanel = dynamic(() => import("@/components/outing/OutingPanel").then((module) => module.OutingPanel), { loading });
+const RoutesSection = dynamic(() => import("./RoutesSection").then((module) => module.RoutesSection), { loading });
+const WeatherPanel = dynamic(() => import("./WeatherPanel").then((module) => module.WeatherPanel), { loading });
+const ZonesSection = dynamic(() => import("./ZonesSection"), { loading });
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
 type SheetSize = "peek" | "half" | "full";
 /** Les images satellite se renouvellent toutes les 30 min : un contrôle toutes les 10 min suffit. */
 const CLOUDS_REFRESH_MS = 10 * 60_000;
-const TABS: Array<{ id: PanelTab; label: string }> = [{ id: "trace", label: "Trace" }, { id: "sortie", label: "Préparer" }, { id: "explorer", label: "Explorer" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Météo" }] : [])];
+/** Le parcours, dans l'ordre d'une préparation ; « Lieux et couches » n'en fait pas partie, il s'ouvre depuis la carte. */
+const RAIL: Array<{ id: RailId; label: string }> = [
+  { id: "trace", label: "Sortie" }, ...(providers.weather.enabled ? [{ id: "meteo" as const, label: "Conditions" }] : []),
+  { id: "organisation", label: "Organisation" }, { id: "recap", label: "Récapitulatif" },
+];
+const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
 const SHEET_ORDER: SheetSize[] = ["peek", "half", "full"];
 const NO_SEGMENTS: LoadedTrack["gpx"]["segments"] = [];
 const NO_WAYPOINTS: LoadedTrack["gpx"]["waypoints"] = [];
@@ -202,7 +213,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   /** Points du tracé à la main en cours, ou `null` hors saisie. */
   const [draft, setDraft] = useState<DraftPoint[] | null>(null);
   const [covered, setCovered] = useState<Padding>({ top: 0, right: 0, bottom: 0, left: 0 });
-  const [sheet, setSheet] = useState<SheetSize>("half");
+  const [sheet, setSheet] = useState<SheetSize>("full");
   /** Le choix de la personne pour la carte, et ce qu'il y avait avant « Agrandir » pour le rendre. */
   const [mapChoice, setMapChoice] = useState<MapSize | null>(null);
   const choiceBefore = useRef<MapSize | null>(null);
@@ -219,21 +230,17 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const mapArea = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
-  /** Sur ordinateur, la carte « latérale » est une fenêtre posée sur le panneau. */
-  const floating = desktop && size === "side";
-  /** Carte petite (fenêtre, ou téléphone avec le panneau ouvert) : fond, 2D/3D et rappel du fond passent dans un menu, la carte garde la place. */
-  const compact = floating || (!desktop && sheet !== "peek");
-  const float = useFloatWindow({ root, win: mapArea, enabled: floating, stored: prefs.float, onCommit: (next) => setPrefs({ ...prefs, float: next }) });
+  /** Carte à côté du panneau, ou courte sur téléphone : fond, 2D/3D et rappel du fond passent dans le menu « Fond de carte ». */
+  const compact = desktop ? size === "side" : sheet !== "peek";
   const sheetDrag = useSheetDrag(panel, setSheet);
   /** La carte passe sous l'en-tête et le panneau : on lui indique la partie qui reste visible. */
   const reframe = useCallback(() => {
     if (!mapArea.current || frameLocked.current) return;
     const box = (element: Element | null) => element?.getBoundingClientRect() ?? null;
-    // Fenêtre : seule sa barre de titre couvre la carte ; le panneau est dessous, pas à côté.
-    const padding = visiblePadding(box(mapArea.current)!, box(floating ? mapArea.current.querySelector(".map-window-bar") : document.querySelector(".site-header")), floating ? null : box(panel.current));
+    const padding = visiblePadding(box(mapArea.current)!, box(document.querySelector(".site-header")), box(panel.current));
     api.current?.pad(padding);
     setCovered(padding);
-  }, [floating]);
+  }, []);
   useEffect(() => {
     const observer = new ResizeObserver(reframe);
     for (const element of [mapArea.current, panel.current]) if (element) observer.observe(element);
@@ -309,8 +316,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   }, [track, outing.checkpoints]);
 
   const variantSegments = outing.variant?.gpx.segments ?? NO_SEGMENTS;
+  /** Les itinéraires en ligne se lisent dans « Changer » avec une trace ; sans trace, dès qu'une recherche ou une fiche existe. */
+  const routesShown = track ? isOpen("change") : routes.search.step !== "idle" || !!routes.open;
   // L'aperçu ne reste que tant que sa fiche est ouverte, à l'écran, dans l'onglet Trace (hors tracé à la main).
-  const previewSegments = routePreview && tab === "trace" && draft === null && isOpen(track ? "change" : "routes") && routePreview.open === routes.open ? routePreview.segments : NO_SEGMENTS;
+  const previewSegments = routePreview && tab === "trace" && draft === null && routesShown && routePreview.open === routes.open ? routePreview.segments : NO_SEGMENTS;
   // On ne pose des points que sur l'onglet Trace : ailleurs, toucher la carte ne change rien au tracé.
   const drawing = draft !== null && tab === "trace";
   const draftPoints = draft ?? NO_DRAFT;
@@ -589,8 +598,20 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     flyFromPanel([place.lng, place.lat], place.zoom);
   };
   /** Itinéraire camptocamp trouvé par son nom : même fiche que la liste « autour du centre », et la carte vient dessus. */
+  /** Fiche ouverte depuis les résultats par nom : à sa fermeture, le clavier revient sur sa ligne. */
+  const fromName = useRef<string | null>(null);
+  const openKey = routes.open ? `${routes.open.route.source}-${routes.open.route.id}` : null;
+  const shownKey = useRef<string | null>(null);
+  useEffect(() => {
+    const closed = shownKey.current;
+    shownKey.current = openKey;
+    if (openKey || !closed || closed !== fromName.current) return;
+    fromName.current = null;
+    document.querySelector<HTMLElement>(`.trace-search [data-route="${closed}"]`)?.focus();
+  }, [openKey]);
   const showSearchedRoute = async (route: RouteSummary) => {
-    openFold(track ? "change" : "routes");
+    fromName.current = `${route.source}-${route.id}`;
+    if (track) openFold("change");
     openTab("trace");
     const answer = await routes.openRoute(route, mapView);
     if (answer?.status === "ok") {
@@ -599,10 +620,21 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     }
   };
   /** Lieu choisi dans la barre de l'onglet Trace : ses itinéraires autour, dans la ligne « Chercher un itinéraire » ou « Changer ». */
+  const chosenActivity = routes.choice && routes.choice.from === outing.rating.activity ? routes.choice.value : outing.rating.activity;
+  /** Cadrage de la dernière recherche dans la zone (ou de l'arrivée) : « Rechercher dans cette zone » attend que la carte s'en éloigne. */
+  const [zoneFrom, setZoneFrom] = useState<MapView>(() => ({ lng: CARTE_VIEW.center[0], lat: CARTE_VIEW.center[1], zoom: CARTE_VIEW.zoom }));
   const routesAround = (place: Place) => {
-    openFold(track ? "change" : "routes");
-    const chosen = routes.choice && routes.choice.from === outing.rating.activity ? routes.choice.value : outing.rating.activity;
-    void routes.find({ lat: place.lat, lng: place.lng }, chosen);
+    if (track) openFold("change");
+    setZoneFrom({ lng: place.lng, lat: place.lat, zoom: place.zoom });
+    void routes.find({ lat: place.lat, lng: place.lng }, chosenActivity);
+  };
+  const searchZone = () => {
+    setZoneFrom(mapView);
+    if (track) openFold("change");
+    openTab("trace");
+    // Sur téléphone, la liste monte sous la carte : on garde la zone cherchée en vue.
+    if (!isDesktop()) setSheet("half");
+    void routes.find({ lat: mapView.lat, lng: mapView.lng }, chosenActivity);
   };
   /** Même repère que la recherche de lieux. */
   const mappedHuts = useMemo(
@@ -770,16 +802,26 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   }, [tracking]);
   const onTrace = tab === "trace" && !draft;
 
-  const searchBlock = onTrace && <TraceSearch key="search" search={places} onPick={showPlace} onPickRoute={(route) => void showSearchedRoute(route)} onAround={routesAround} />;
-  const gpxPanel = onTrace && (
+  // Une fiche ouverte prend la place des résultats : la barre garde la requête, les résultats reviennent au retour.
+  const searchBlock = onTrace && <TraceSearch key="search" search={places} resultsHidden={!!routes.open} onPick={showPlace} onPickRoute={(route) => void showSearchedRoute(route)} onAround={routesAround} />;
+  const routesSection = ROUTES_ENABLED && (
+    <RoutesSection
+      routes={routes} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} onImport={onFile}
+      backLabel={places.state.step === "found" && routes.search.step !== "found" ? fr.routes.backToResults : undefined}
+    />
+  );
+  const routesBlock = onTrace && !track && routesShown && <div key="routes" className="stack">{routesSection}</div>;
+  const startBlock = onTrace && !track && !routesShown && places.state.step !== "found" && (
+    <SortieStart key="start" onOpen={(saved) => void openSaved(saved)} onMassif={(massif) => flyFromPanel(massif.center, massif.zoom)} />
+  );
+  const gpxPanel = onTrace && (track || !routes.open || gpxError) && (
     <GpxPanel
       key="gpx" isOpen={isOpen} onToggle={toggleFold}
       onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} reliefAltitudes={!!track?.gpx.origin && track.stats.elevation !== "absent"} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onRecenter={recenter} onPrepare={() => openTab("sortie")}
       onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); toggleFold("change"); outing.clear(); }}
       bulletin={track && providers.terrain.enabled ? <BulletinCrossing key={track.fileName + track.stats.pointCount} track={track} avalanche={avalanche} euregio={euregio} onPortions={setBulletinMatch} /> : undefined}
-      routes={(providers.routes.c2c.enabled || providers.routes.osm.enabled) && (
-        <RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} />
-      )}
+      onConditions={providers.weather.enabled ? () => openTab("meteo") : undefined}
+      routes={<>{track && searchBlock}{routesSection}</>}
     />
   );
   const liveBlock = tab === "trace" && (!draft || tracking) && (
@@ -800,7 +842,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       {isOpen("zones") && <ZonesSection zones={zones} segments={track.gpx.segments} onShow={showZone} onUnmark={parked?.kind === "zone" ? () => setParked(null) : undefined} />}
     </Fold>
   );
-  const footer = onTrace && !track && <TraceFooter key="footer" busy={busy} onDemo={onDemo} />;
+  const footer = onTrace && (track || !routes.open) && <TraceFooter key="footer" busy={busy} onDemo={track ? undefined : onDemo} onPlaces={() => openTab("explorer")} />;
 
   const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: weatherLayerId, pistes: ski.pistes.length > 0 });
   const weatherValidity = weatherLayerDef
@@ -859,13 +901,31 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       )}
     </div>
   );
+  const gaps = stepGaps(outing);
+  const states = railStates({
+    hasTrack: !!track, routeOpen: !!routes.open, gaps: gaps.objectif.length + gaps.itineraire.length + gaps.equipe.length, saved: !!outing.savedId,
+    weather: weather.point ? { asking: weather.step === "asking", askedAt: weather.shown?.askedAt ?? null } : null,
+  });
+  const railItems: RailItem[] = RAIL.map((item) => ({ ...item, state: states[item.id] }));
+  /** Dernière étape ouverte avant le récapitulatif : « Organisation » y ramène. */
+  const lastStep = useRef<StepId>("objectif");
+  if (outing.step !== "fiche") lastStep.current = outing.step;
+  const openRail = (id: RailId) => {
+    const next: PanelTab = id === "organisation" || id === "recap" ? "sortie" : id;
+    if (id === "recap" && outing.step !== "fiche") outing.update({ step: "fiche" });
+    if (id === "organisation" && outing.step === "fiche") outing.update({ step: lastStep.current });
+    const full = opensFull(next);
+    openTab(next);
+    if (sheet === "peek" && !full) setSheet("half");
+  };
+  const zoneShown = ROUTES_ENABLED && tab === "trace" && !draft && mapStatus === "ready" && framingChanged(zoneFrom, mapView);
   const step = (direction: 1 | -1) => setSheet(SHEET_ORDER[Math.max(0, Math.min(2, SHEET_ORDER.indexOf(sheet) + direction))]);
   const selected = cursor === null || !track ? null : track.samples[cursor];
   const ready = mapStatus === "ready";
 
   return (
     <div
-      ref={root} style={float.clear ? ({ "--float-clear": `${float.clear}px` } as CSSProperties) : undefined} className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-map={size} data-compact={compact || undefined} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
+      ref={root} className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-map={size} data-compact={compact || undefined} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
       onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
       onDrop={onDrop}
     >
@@ -875,9 +935,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         )}
         <div className="sheet-handle" {...sheetDrag}>
           <button type="button" onClick={() => step(1)} disabled={sheet === "full"} aria-label="Agrandir le panneau"><Icon name="up" /></button>
-          {reading
-            ? <button type="button" className="map-control sheet-handle-map" onClick={sheet === "peek" ? backToPanel : seeMapOnPhone}>{sheet === "peek" ? fr.mapSize.backTo[tab] : fr.mapSize.seeMap}</button>
-            : <span aria-hidden="true" />}
+          <button type="button" className="map-control sheet-handle-map" onClick={sheet === "peek" ? backToPanel : seeMapOnPhone}>{sheet === "peek" ? fr.mapSize.backTo[tab] : fr.mapSize.seeMap}</button>
           <button type="button" onClick={() => step(-1)} disabled={sheet === "peek"} aria-label="Réduire le panneau"><Icon name="down" /></button>
         </div>
         {track && (tab === "sortie" || tab === "meteo") ? (
@@ -888,27 +946,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         ) : intro}
         <Suspense fallback={null}><PanelUrl onAsk={onAsked} /></Suspense>
         <Suspense fallback={null}><MassifUrl ready={ready} onMassif={(massif) => api.current?.flyTo(massif.center, massif.zoom)} /></Suspense>
-        <div role="tablist" aria-label="Contenu du panneau" className="tabs">
-          {TABS.map((item) => (
-            <button
-              key={item.id} type="button" role="tab" id={`tab-${item.id}`} aria-selected={tab === item.id} aria-controls="panel-content" tabIndex={tab === item.id ? 0 : -1}
-              onClick={() => { const full = opensFull(item.id); openTab(item.id); if (sheet === "peek" && !full) setSheet("half"); }}
-              onKeyDown={(event) => {
-                const move = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-                if (!move) return;
-                const next = TABS[(TABS.findIndex((t) => t.id === tab) + move + TABS.length) % TABS.length].id;
-                openTab(next);
-                document.getElementById(`tab-${next}`)?.focus();
-              }}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
-        <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content" onScroll={onPanelScroll}>
+        <SortieRail items={railItems} current={railFor(tab, outing.step)} onOpen={openRail} />
+        <div role="tabpanel" id="panel-content" aria-labelledby={tab === "explorer" ? "explorer-title" : `tab-${railFor(tab, outing.step)}`} className="panel-content" onScroll={onPanelScroll}>
           {/* Les clés gardent chaque bloc monté quand le suivi passe en tête. */}
           <div className="stack trace-tab">
-            {tracking ? [liveBlock, shareBlock, searchBlock, gpxPanel, parkingBlock, zonesBlock, footer] : [searchBlock, gpxPanel, parkingBlock, zonesBlock, liveBlock, shareBlock, footer]}
+            {tracking ? [liveBlock, shareBlock, !track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, footer] : [!track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, liveBlock, shareBlock, footer]}
           </div>
           {tab === "trace" && draft && (
             <DrawPanel
@@ -926,6 +968,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {tab === "meteo" && weatherPanel}
           {tab === "explorer" && (
             <div className="stack">
+              <div className="explore-head">
+                <h2 id="explorer-title">{fr.explore.title}</h2>
+                <button type="button" className="button button-quiet" onClick={() => openTab("trace")}>{fr.explore.back}</button>
+              </div>
               <div className="explore-views" role="group" aria-label={fr.explore.views}>
                 {(["chercher", "couches"] as const).map((view) => (
                   <button key={view} type="button" className="button" aria-pressed={exploreView === view} onClick={() => setExploreView(view)}>
@@ -983,22 +1029,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         </div>
       </section>
 
-      <div ref={mapArea} className="map-area" inert={desktop && size === "hidden"} style={floating ? float.style : undefined}>
-        {floating && (
-          <div className="map-window-bar">
-            <button type="button" className="map-window-resize" aria-label={fr.mapSize.resizeWindow} aria-describedby="map-window-hint" {...float.resize} />
-            <button type="button" className="map-window-grip" aria-label={fr.mapSize.moveWindow} aria-describedby="map-window-hint" {...float.grip}>
-              <span className="map-window-dots" aria-hidden="true" />
-              <span>{fr.mapSize.windowTitle}</span>
-            </button>
-            <span id="map-window-hint" className="sr-only">{fr.mapSize.windowHint}</span>
-            <div className="map-window-actions" role="group" aria-label={fr.mapSize.controls}>
-              {mapMenu}
-              <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" aria-label={fr.mapSize.enlarge} onClick={() => { focusNext.current = "enlarge"; enlarge(); }}>{fr.mapSize.enlargeShort}</button>
-              {reading && <button type="button" className="map-control" data-map-control="hide" aria-label={fr.mapSize.hide} onClick={hideMap}>{fr.mapSize.hideShort}</button>}
-            </div>
-          </div>
-        )}
+      <div ref={mapArea} className="map-area" inert={desktop && size === "hidden"}>
         {hydrated && (
           <MapCanvas
             styleInput={styleInput} initialView={CARTE_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} parking={parked} weatherPoint={weatherShown ? weather.point : null}
@@ -1025,9 +1056,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           // La croix marque le centre de la partie visible : c'est là qu'« Ajouter le centre » pose un point.
           <span className="draw-aim" aria-hidden="true" style={{ left: `calc(50% + ${(covered.left - covered.right) / 2}px)`, top: `calc(50% + ${(covered.top - covered.bottom) / 2}px)` }} />
         )}
-        {!floating && (
-          <div className="overlay overlay-top">
-            {compact ? mapMenu : (<>{basemapSwitch}{modeSwitch}</>)}
+        <div className="overlay overlay-top">
+          {compact ? mapMenu : (<>{basemapSwitch}{modeSwitch}</>)}
+        </div>
+        {zoneShown && (
+          <div className="overlay overlay-zone">
+            <button type="button" className="map-control map-zone" onClick={searchZone}><Icon name="search" /><span>{fr.routes.zone}</span></button>
           </div>
         )}
         <div className="overlay overlay-status" role="status">
@@ -1081,12 +1115,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             {track && <button type="button" disabled={!ready} onClick={recenter} aria-label="Recentrer la carte sur la trace"><Icon name="target" /></button>}
           </div>
         )}
-        {!floating && (
-          <div className="overlay overlay-map-controls" role="group" aria-label={fr.mapSize.controls}>
-            <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" onClick={() => { focusNext.current = "enlarge"; if (size === "large") leaveLarge(); else enlarge(); }}>{size === "large" ? fr.mapSize.backTo[tab] : fr.mapSize.enlarge}</button>
-            {reading && size === "side" && <button type="button" className="map-control" data-map-control="hide" onClick={hideMap}>{fr.mapSize.hide}</button>}
-          </div>
-        )}
+        <div className="overlay overlay-map-controls" role="group" aria-label={fr.mapSize.controls}>
+          <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" onClick={() => { focusNext.current = "enlarge"; if (size === "large") leaveLarge(); else enlarge(); }}>{size === "large" ? fr.mapSize.backTo[tab] : fr.mapSize.enlarge}</button>
+          {reading && size === "side" && <button type="button" className="map-control" data-map-control="hide" onClick={hideMap}>{fr.mapSize.hide}</button>}
+          {tab !== "explorer" && size !== "large" && <button type="button" className="map-control" onClick={() => openTab("explorer")}><Icon name="layers" /><span>{fr.explore.open}</span></button>}
+        </div>
         {compact
           ? <span className="sr-only" data-testid="map-center">{centerText}</span>
           : <p className="overlay overlay-center" data-testid="map-center">{centerText}</p>}

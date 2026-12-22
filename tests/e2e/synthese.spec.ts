@@ -16,18 +16,18 @@ const openSynthesis = async (page: Page) => {
 async function openPrepare(page: Page) {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await openSynthesis(page);
 }
 
 test("sans trace, pas de synthèse ; avec une trace, rien n'est chargé ni envoyé avant le clic", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(synthesis(page)).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(synthesis(page)).toBeVisible();
   await expect(toggle(page)).toContainText("rubriques non chargées");
   await openSynthesis(page);
@@ -93,7 +93,7 @@ test("une recherche de webcams faite ailleurs ne s'affiche pas comme celle du d�
   await openSearch(page, "Webcams");
   await page.getByRole("region", { name: "Webcams" }).getByRole("button", { name: "Voir les webcams autour du centre" }).click();
   await expect(page.getByRole("region", { name: "Webcams" }).getByText("demande du", { exact: false })).toBeVisible();
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(line(page, "webcams")).toContainText("Non chargé");
 });
 
@@ -110,7 +110,7 @@ test("la synthèse est accessible, boutons de 44 px au moins", async ({ page }) 
 test("fermée par défaut, la synthèse laisse la barre d'étapes dans le premier écran ; elle s'ouvre au clavier et reste ouverte d'une étape à l'autre", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
   await expect(gather(page)).toBeHidden();
 
@@ -128,7 +128,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) 
     await page.setViewportSize(size);
     await openMap(page);
     await importTrack(page, "montee-fictive.gpx");
-    await page.getByRole("tab", { name: "Préparer" }).click();
+    await page.getByRole("tab", { name: "Organisation" }).click();
     const bar = page.getByRole("navigation", { name: "Étapes de la préparation" });
     await expect(bar).toBeVisible();
     expect((await bar.boundingBox())!.y).toBeLessThan(size.height * 0.55);

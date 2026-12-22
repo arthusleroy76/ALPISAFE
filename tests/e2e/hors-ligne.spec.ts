@@ -15,7 +15,7 @@ async function waitForServiceWorker(page: import("@playwright/test").Page) {
 test("une sortie enregistrée s'ouvre sans réseau, depuis la page de repli", async ({ page, context }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();

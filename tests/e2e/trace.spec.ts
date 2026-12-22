@@ -1,4 +1,4 @@
-import { center, expect, goToStep, openMap, test, visibleCenter } from "./support";
+import { center, expect, goToStep, openMap, test, visibleCenter, openExplorer } from "./support";
 
 const points = (page: import("@playwright/test").Page) => page.getByRole("list", { name: "Points du tracé" }).getByRole("listitem");
 
@@ -32,12 +32,12 @@ test("tracer à la main : des lignes droites annoncées, des points nommés, pui
   await expect(page.getByText("Pas d'altitude dans ce fichier", { exact: false })).toBeVisible();
   await expect(page.getByRole("slider")).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Itinéraire");
   await expect(page.getByText("Pas d’horaire estimé", { exact: false })).toBeVisible();
   await expect(page.getByRole("list", { name: "Points de passage" })).toContainText("Col fictif");
 
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: "Reprendre ce tracé" }).click();
   await expect(points(page)).toHaveCount(2);
   await expect(page.getByLabel("Nom du point 2")).toHaveValue("Col fictif");
@@ -54,9 +54,9 @@ test("hors de l'onglet Trace, toucher la carte n'ajoute aucun point", async ({ p
   await page.getByRole("button", { name: "Tracer à la main" }).click();
   await tapMap(page, -60, 0);
   await expect(points(page)).toHaveCount(1);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openExplorer(page);
   await tapMap(page, 80, 20);
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await expect(points(page)).toHaveCount(1);
 });
 

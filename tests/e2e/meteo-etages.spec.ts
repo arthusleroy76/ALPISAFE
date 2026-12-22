@@ -8,7 +8,7 @@ const levelsButton = (page: Page) => page.getByRole("button", { name: "Voir par 
 const levelsTable = (page: Page) => page.getByRole("table", { name: /Prévision heure par heure à trois altitudes/ });
 
 async function askAtCenter(page: Page) {
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
   await page.getByRole("button", { name: "Demander la prévision" }).click();
   await expect(page.getByRole("heading", { name: "À approfondir" })).toBeVisible();

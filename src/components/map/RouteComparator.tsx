@@ -215,7 +215,7 @@ export default function RouteComparator({ routes, details, onBack }: {
       <ul className="route-links hint">
         {t.limits.map((limit) => <li key={limit}>{limit}</li>)}
       </ul>
-      <p className="hint">{fr.routes.credit}</p>
+      <p className="hint">{fr.routes.credit((["c2c", "osm"] as const).filter((source) => providers.routes[source].enabled))}</p>
     </div>
   );
 }

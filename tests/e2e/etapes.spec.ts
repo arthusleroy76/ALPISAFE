@@ -1,11 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, explorer, goToStep, importTrack, info, openMap, settled, test } from "./support";
+import { expect, explorer, goToStep, importTrack, info, openMap, settled, test, openExplorer } from "./support";
 
 const openOuting = async (page: Page) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
 };
 const bar = (page: Page) => page.getByRole("navigation", { name: "Étapes de la préparation" });
 
@@ -45,16 +45,16 @@ test("suivant et précédent parcourent les étapes, et les manques se mettent �
 test("l'étape reste la même quand on change d'onglet, et après un rechargement de l'adresse", async ({ page }) => {
   await openOuting(page);
   await goToStep(page, "Itinéraire");
-  await page.getByRole("tab", { name: "Explorer" }).click();
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await openExplorer(page);
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(bar(page).getByRole("button", { name: /^Itinéraire/ })).toHaveAttribute("aria-current", "step");
   await expect(page).toHaveURL(/onglet=sortie.*etape=itineraire|etape=itineraire.*onglet=sortie/);
   const url = page.url();
   await page.goto(url);
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(bar(page).getByRole("button")).toHaveCount(5);
 });
 
@@ -86,7 +86,7 @@ test("la météo et le bulletin se demandent dans l'étape Conditions, et rien n
   await page.locator("summary", { hasText: "Voir le détail heure par heure" }).click();
   await expect(page.getByRole("table", { name: /Prévision heure par heure/ })).toBeVisible();
   // Le point choisi ici est aussi celui de l'onglet Météo.
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await expect(page.getByTestId("weather-point")).toHaveText(/^\d+\.\d{4}, \d+\.\d{4}$/);
 });
 
@@ -215,7 +215,7 @@ test("une heure de départ par jour donne l'arrivée du jour, sans rien deviner,
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: "Ouvrir Deux jours à heures" }).click();
   await goToStep(page, "Itinéraire");
   await expect(stages.getByLabel("Heure de départ du jour 1")).toHaveValue("07:30");
@@ -236,16 +236,16 @@ const titles = (page: Page) => page.locator(".outing h2").allTextContents();
 test("Itinéraire : horaire, passages, puis demi-tour avant les refuges et la variante", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Itinéraire");
   const order = (await titles(page)).filter((title) => title !== "À renseigner ici" && !title.startsWith("Synthèse de la sortie"));
   expect(order).toEqual(["Horaire estimé", "Points de passage", "Plan B", "Refuges et abris notés", "Variante"]);
 });
 
-test("Équipe et Fiche : deux colonnes, carte masquée comme carte en fenêtre (le panneau garde toute la largeur)", async ({ page }) => {
+test("Équipe et Fiche : carte masquée, deux colonnes ; carte rouverte à côté, une colonne dans le panneau de travail", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   const columns = () => page.locator(".step-columns").evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").length);
   for (const step of ["Équipe", "Fiche"] as const) {
     await goToStep(page, step);
@@ -254,5 +254,7 @@ test("Équipe et Fiche : deux colonnes, carte masquée comme carte en fenêtre (
   // Ce qui reste à vérifier se lit avant ce qui a changé.
   await expect(page.getByTestId("briefing").getByRole("heading", { level: 3 }).first()).toHaveText("À vérifier");
   await page.getByRole("button", { name: "Rouvrir la carte" }).click();
-  await expect.poll(columns).toBe(2);
+  await expect(page.locator(".explorer")).toHaveAttribute("data-map", "side");
+  await expect.poll(columns).toBe(1);
+  expect(await page.evaluate(() => document.querySelector(".panel")!.scrollWidth - document.querySelector(".panel")!.clientWidth)).toBe(0);
 });

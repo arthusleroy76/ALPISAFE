@@ -1,9 +1,14 @@
-/** Textes de la barre « Chercher un endroit ou un itinéraire » et des faits d'un itinéraire en pictogrammes. */
+/** Textes de la barre « Rechercher un sommet, un lieu ou un itinéraire » et des faits d'un itinéraire en pictogrammes. */
 export const traceSearch = {
-  label: "Chercher un endroit ou un itinéraire",
+  label: "Rechercher un sommet, un lieu ou un itinéraire",
   placeholder: "Sommet, col, refuge, vallée, nom d’itinéraire",
   submit: "Chercher",
   places: "Lieux",
+  /** Le choix IGN ou OpenStreetMap ne change que les lieux : il se règle à côté d'eux. */
+  placesFrom: "Lieux cherchés dans",
+  placesFromNote: "Ce choix change seulement les lieux proposés ; les itinéraires viennent de camptocamp dans les deux cas.",
+  withTrace: "avec tracé",
+  noTrace: "fiche sans tracé",
   routes: "Itinéraires",
   noRoutesByName: "Les itinéraires par nom ne sont pas branchés ici : choisis un lieu, puis lance ses itinéraires autour.",
   around: (name: string) => `Itinéraires autour de ${name}`,

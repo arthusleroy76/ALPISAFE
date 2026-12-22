@@ -7,7 +7,7 @@ const section = (page: Page) => page.getByRole("region", { name: "Bulletin d’a
 
 async function openAtCenter(page: Page) {
   await openMap(page);
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
   await chooseSource(page, "slf");
 }
@@ -39,7 +39,7 @@ test("un point hors des zones du bulletin le dit, sans degré", async ({ page })
   await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Écrins/ }).click();
   await expect(page.getByTestId("map-center")).toContainText("44.9200, 6.3300");
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
   await chooseSource(page, "slf");
   await expect(section(page)).toContainText("ne couvre ce point");

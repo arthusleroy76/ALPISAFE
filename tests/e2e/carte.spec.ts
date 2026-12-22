@@ -1,4 +1,4 @@
-import { center, choose, closeViewMenu, expect, expectSameFraming, explorer, importTrack, isUncovered, openFold, openLayers, openMap, openSearch, openViewMenu, pointAtVisibleCenter, readCenter, test } from "./support";
+import { center, choose, closeViewMenu, expect, expectSameFraming, explorer, importTrack, isUncovered, openFold, openLayers, openMap, openSearch, openViewMenu, pointAtVisibleCenter, readCenter, test, explorerShown } from "./support";
 
 const BASEMAP = "Fond de carte";
 const MODE = "Vue en deux ou trois dimensions";
@@ -41,22 +41,25 @@ test("importer une trace puis alterner IGN 2D, IGN 3D et Topo Alpes sans rien pe
   expect(network.requests.some((r) => r.url.includes("tiles.mapterhorn.com"))).toBe(true);
 });
 
-test("la carte fait la page : le panneau et l'en-tête pleins, la carte en fenêtre posée dessus, un trait fin les sépare", async ({ page }) => {
+test("panneau de travail à gauche, carte à droite, un trait fin les sépare ; « Agrandir » donne toute la page à la carte", async ({ page }) => {
   await openMap(page);
-  expect(await page.locator(".panel").boundingBox()).toMatchObject({ x: 0, width: 1280 });
+  const panel = (await page.locator(".panel").boundingBox())!;
+  expect(panel.x).toBe(0);
+  expect(Math.round(panel.width)).toBe(512);
+  expect(await page.locator(".map-area").boundingBox()).toMatchObject({ x: panel.width, width: 1280 - panel.width });
   await page.getByRole("button", { name: "Agrandir la carte" }).click();
   expect(await page.locator(".map-area").boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 800 });
-  await page.getByRole("button", { name: "Revenir à la trace" }).click();
+  await page.getByRole("button", { name: "Revenir à la sortie" }).click();
   const edges = await page.evaluate(() => {
     const css = (selector: string) => getComputedStyle(document.querySelector(selector)!);
     return {
       header: css(".site-header").borderBottomWidth,
-      window: css(".map-area").borderTopWidth,
+      panel: css(".panel").borderRightWidth,
       shadow: css(".panel").boxShadow,
       overflow: document.documentElement.scrollHeight - window.innerHeight,
     };
   });
-  expect(edges).toEqual({ header: "1px", window: "1px", shadow: "none", overflow: 0 });
+  expect(edges).toEqual({ header: "1px", panel: "1px", shadow: "none", overflow: 0 });
 });
 
 test("rien n'est caché sous le panneau ou l'en-tête : commandes, échelle et sources", async ({ page }) => {
@@ -74,11 +77,11 @@ test("la trace importée est cadrée au milieu de la partie visible, panneau ouv
   await expect(page.getByTestId("profile-readout")).toContainText(/altitude 1\s100\sm/);
 
   await page.getByRole("button", { name: "Agrandir la carte" }).click();
-  await expect(page.getByRole("tab", { name: "Trace" })).toBeHidden();
+  await expect(page.getByRole("tab", { name: "Sortie" })).toBeHidden();
   expect((await page.locator(".overlay-panel-toggle").boundingBox())!.x).toBeLessThan(20);
   await page.getByRole("button", { name: "Recentrer la carte sur la trace" }).click();
-  await page.getByRole("button", { name: "Revenir à la trace" }).click();
-  await expect(page.getByRole("tab", { name: "Trace" })).toBeVisible();
+  await page.getByRole("button", { name: "Revenir à la sortie" }).click();
+  await expect(page.getByRole("tab", { name: "Sortie" })).toBeVisible();
 });
 
 test("un gros fichier GPX se lit dans un worker, puis s'affiche comme les autres", async ({ page }) => {
@@ -196,11 +199,13 @@ test("les choix d'affichage sont mémorisés, pas la trace", async ({ page }) =>
 
 test("clavier : les onglets, le fond et le panneau se pilotent sans souris", async ({ page }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Trace" }).focus();
+  await page.getByRole("tab", { name: "Sortie" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Préparer" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Conditions" })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Explorer" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Organisation" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Lieux et couches", exact: true }).press("Enter");
+  await explorerShown(page);
   // Sans souris : la vue « Couches », puis le groupe, puis la case.
   await page.getByRole("button", { name: "Couches · 0" }).press("Enter");
   await page.getByRole("button", { name: "Détails du fond Topo Alpes" }).press("Enter");
@@ -213,8 +218,8 @@ test("clavier : les onglets, le fond et le panneau se pilotent sans souris", asy
   await expect(page.getByRole("radio", { name: "IGN topo" })).toBeChecked();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Agrandir la carte" }).press("Enter");
-  await expect(page.getByRole("tab", { name: "Explorer" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Revenir à la recherche" })).toBeVisible();
+  await expect(page.locator(".panel")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Revenir aux lieux et couches" })).toBeVisible();
 });
 
 test("couches : eau, abris, crêtes et transports s'activent, avec leur zoom et leurs limites", async ({ page }) => {
@@ -256,12 +261,11 @@ test("sans WebGL 2, la trace et son profil restent lisibles", async ({ page }) =
 });
 
 
-test("la fenêtre de carte : fond et 2D/3D dans le menu Vue, sources derrière « i », au moins 70 % de carte", async ({ page }) => {
+test("la carte à côté : fond et 2D/3D dans le menu « Fond de carte », sources derrière « i », au moins 70 % de carte", async ({ page }) => {
   await openMap(page);
   await expect(center(page)).toContainText("45.5500, 6.5500");
   await expect(center(page)).toContainText("zoom 8.0");
   const window = page.locator(".map-area");
-  await expect(page.locator(".map-window-bar")).toBeVisible();
   // MapLibre ouvre les sources au chargement du style ; on les referme, la mesure attend.
   await expect(page.locator(".maplibregl-ctrl-attrib")).not.toHaveAttribute("open", "");
   // Rien de fond ni de 2D/3D sur la carte tant que le menu est fermé.
@@ -270,11 +274,10 @@ test("la fenêtre de carte : fond et 2D/3D dans le menu Vue, sources derrière �
 
   const share = await window.evaluate((area) => {
     const box = area.getBoundingClientRect();
-    const bar = area.querySelector(".map-window-bar")!.getBoundingClientRect();
     const chrome = [...area.querySelectorAll(".overlay-top > *, .overlay-status > *, .overlay-camera, .overlay-center, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right")]
       .map((item) => item.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0);
     let free = 0;
-    for (let x = box.left; x < box.right; x += 4) for (let y = bar.bottom; y < box.bottom; y += 4) { if (!chrome.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)) free += 1; }
+    for (let x = box.left; x < box.right; x += 4) for (let y = box.top; y < box.bottom; y += 4) { if (!chrome.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)) free += 1; }
     return (free * 16) / (box.width * box.height);
   });
   expect(share).toBeGreaterThanOrEqual(0.7);

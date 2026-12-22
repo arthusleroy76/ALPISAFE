@@ -105,9 +105,9 @@ function Returns({ route }: { route: RouteSummary }) {
   );
 }
 
-function Sheet({ open, backLabel, onBack, onRetry, ...actions }: {
+function Sheet({ open, backLabel, onBack, onRetry, onImport, ...actions }: {
   open: OpenRoute; backLabel: string; onBack: () => void; onRetry: () => void; hasTrack: boolean; busy: boolean;
-  onPreview: (segments: Segments) => void; onLoad: (details: Loaded) => void; onVariant?: (details: Loaded) => void;
+  onPreview: (segments: Segments) => void; onLoad: (details: Loaded) => void; onVariant?: (details: Loaded) => void; onImport?: (file: File) => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   // La fiche prend la place de la liste : le clavier et la lecture d'écran la suivent.
@@ -116,11 +116,19 @@ function Sheet({ open, backLabel, onBack, onRetry, ...actions }: {
   const thisYear = new Date(open.askedAt).getUTCFullYear();
   const details = open.step === "found" ? open.answer.route : null;
   const modified = sourceDay(details?.modified ?? null);
+  const traced = !!details && details.segments.length > 0;
+  const source = details?.pageUrl ?? pageOf(route);
+  // La date dit quand la fiche a été modifiée chez sa source : ni la date d'une sortie, ni la fraîcheur des conditions.
+  const dated = details && (
+    <p className="hint">
+      {modified ? t.modified[details.source](modified) : t.noDate}
+      {isOld(details.modified, thisYear) && <> <strong className="pill">{t.old}</strong></>}
+    </p>
+  );
   return (
-    <article className="hut stack" aria-labelledby="route-title">
-      <button type="button" className="button button-quiet" onClick={onBack}>{backLabel}</button>
+    <article className="hut stack route-sheet" aria-labelledby="route-title" data-trace={details ? (traced ? "contributeurs" : "aucun") : undefined}>
+      <button type="button" className="button button-quiet route-back" onClick={onBack}>{backLabel}</button>
       <h3 id="route-title" ref={title} tabIndex={-1}>{route.name}</h3>
-      <p className="notice notice-warn">{ROUTES_WARNING}</p>
       <Facts route={details ?? route} />
       {open.step === "asking" && <p role="status" className="hint">{t.sheetAsking}</p>}
       {open.step === "failed" && <p role="alert" className="notice">{t.sheetFailed}</p>}
@@ -130,26 +138,43 @@ function Sheet({ open, backLabel, onBack, onRetry, ...actions }: {
           <button type="button" className="button button-quiet" onClick={onRetry}>{t.retry}</button>
         </div>
       )}
-      {details && (
+      {details && traced && (
         <>
-          <p className="hint">
-            {modified ? t.modified[details.source](modified) : t.noDate}
-            {isOld(details.modified, thisYear) && <> <strong className="pill">{t.old}</strong></>}
-          </p>
-          {details.segments.length > 0 ? (
-            <>
-              {details.cut && <p className="notice">{t.cut}</p>}
-              {details.gaps && <p className="notice">{t.gaps}</p>}
-              <Actions details={details} {...actions} />
-            </>
-          ) : (
-            <p className="notice">{t.noTraceSheet[details.source]}</p>
-          )}
+          {/* Un seul message par état : ici, un tracé existe et vient de contributeurs. */}
+          <p className="notice notice-warn">{ROUTES_WARNING}</p>
+          {dated}
+          {details.cut && <p className="notice">{t.cut}</p>}
+          {details.gaps && <p className="notice">{t.gaps}</p>}
+          <Actions details={details} {...actions} />
+        </>
+      )}
+      {details && !traced && (
+        <>
+          <p className="notice">{t.noTraceSheet[details.source]}</p>
+          {dated}
+          <p className="hint">{t.noTraceNext}</p>
+          <div className="hut-actions">
+            <a className="button button-primary" href={source} target="_blank" rel="noopener">{t.sheetSource[route.source]}</a>
+            {onImport && (
+              <label className="button">
+                <Icon name="upload" />
+                <span>{t.importGpx}</span>
+                <input
+                  type="file" accept=".gpx,application/gpx+xml" className="sr-only"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file) onImport(file);
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+            )}
+          </div>
         </>
       )}
       <Returns route={route} />
       <ul className="route-links">
-        <li><a href={details?.pageUrl ?? pageOf(route)} target="_blank" rel="noopener">{t.page[route.source]}</a></li>
+        {(!details || traced) && <li><a href={source} target="_blank" rel="noopener">{t.page[route.source]}</a></li>}
         {details?.links.filter((link) => link.url !== outingsUrlOf(route.id)).map((link) => <li key={link.url}><a href={link.url} target="_blank" rel="noopener">{t.newTab(link.label)}</a></li>)}
       </ul>
       {details && (
@@ -161,9 +186,8 @@ function Sheet({ open, backLabel, onBack, onRetry, ...actions }: {
   );
 }
 
-export function RoutesSection({ routes, center, activity, onPreview, onLoad, onVariant, hasTrack, busy = false }: {
+export function RoutesSection({ routes, activity, onPreview, onLoad, onVariant, onImport, hasTrack, busy = false, backLabel }: {
   routes: Routes;
-  center: { lat: number; lng: number };
   /** Activité de la sortie : le filtre part d'elle, et « Toutes » quand elle n'est pas choisie. */
   activity: ActivityId | "";
   onPreview: (segments: Segments) => void;
@@ -172,6 +196,10 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
   hasTrack: boolean;
   /** Une trace est en cours de lecture (altitudes du relief comprises) : les boutons de chargement attendent. */
   busy?: boolean;
+  /** Import d'un GPX depuis une fiche sans tracé. */
+  onImport?: (file: File) => void;
+  /** Libellé du retour d'une fiche ouverte hors de la liste de zone (recherche par nom). */
+  backLabel?: string;
 }) {
   const { search, open } = routes;
   // Le filtre part de l'activité de la sortie ; un choix fait ici tient tant qu'elle ne change pas.
@@ -208,25 +236,36 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
     if (open) returnTo.current = `${open.route.source}-${open.route.id}`;
     routes.close();
   };
+  /** Le filtre d'activité est envoyé aux sources : le changer relance la même zone, sans toucher au cadrage. */
+  const refilter = (value: RouteActivity | "") => {
+    routes.choose({ value, from: activity });
+    if (search.step === "found") void routes.find(search.area.center, value);
+  };
+  const activityLabel = ROUTE_ACTIVITIES.find((item) => item.id === chosen)?.label;
   return (
-    <section aria-labelledby="routes-title" className="stack">
-      <h2 id="routes-title">{t.title}</h2>
-      <p className="hint">{t.lead}</p>
-      <More>{t.sent(enabled.map((source) => t.sources[source]).join(" et "), enabled.includes("c2c"))}</More>
-      <div className="field">
-        <label>
-          <span>{t.activity}</span>
-          <select value={chosen} onChange={(event) => routes.choose({ value: event.target.value as RouteActivity | "", from: activity })}>
-            <option value="">{t.all}</option>
-            {ROUTE_ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-          </select>
-        </label>
-      </div>
-      {providers.routes.osm.enabled && !osmSearches(chosen) && <p className="hint">{t.osmHikingOnly}</p>}
-      <div className="hut-actions">
-        <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void routes.find(center, chosen)}>{t.around}</button>
-      </div>
-      {search.step === "found" && (
+    <section aria-labelledby="routes-title" className="stack routes-section">
+      {open ? <h2 id="routes-title" className="sr-only">{t.title}</h2> : (
+        <>
+          <h2 id="routes-title">{t.zoneTitle}</h2>
+          <p className="hint">{t.lead} <More>{t.sent(enabled.map((source) => t.sources[source]).join(" et "), enabled.includes("c2c"))}</More></p>
+          <div className="results-filter">
+            <div className="field">
+              <label>
+                <span>{t.activity}</span>
+                <select value={chosen} disabled={search.step === "asking"} onChange={(event) => refilter(event.target.value as RouteActivity | "")}>
+                  <option value="">{t.all}</option>
+                  {ROUTE_ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                </select>
+              </label>
+            </div>
+            {chosen && search.step === "found" && <button type="button" className="button" onClick={() => refilter("")}>{t.allActivities}</button>}
+          </div>
+          {chosen && activityLabel && search.step === "found" && <p className="hint">{t.filtered(activityLabel)}</p>}
+          {providers.routes.osm.enabled && !osmSearches(chosen) && <p className="hint">{t.osmHikingOnly}</p>}
+          {search.step === "idle" && <p className="hint">{t.zoneIdle}</p>}
+        </>
+      )}
+      {search.step === "found" && !open && (
         <>
           {search.answer.missing.map((source) => <p key={source} role="alert" className="notice">{t.missing[source]}</p>)}
           {search.answer.busy.map((source) => <p key={source} role="alert" className="notice">{t.busy[source]}</p>)}
@@ -246,8 +285,8 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
       </p>
       {open && (
         <Sheet
-          open={open} backLabel={search.step === "found" ? t.back : t.close} onBack={back} onRetry={() => void routes.retry()}
-          hasTrack={hasTrack} busy={busy} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant}
+          open={open} backLabel={search.step === "found" ? t.back : backLabel ?? t.close} onBack={back} onRetry={() => void routes.retry()}
+          hasTrack={hasTrack} busy={busy} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant} onImport={onImport}
         />
       )}
       {search.step === "found" && comparing && (
@@ -311,7 +350,7 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
           )}
         </>
       )}
-      {(open || search.step === "found") && <p className="hint">{t.credit}</p>}
+      {(open || search.step === "found") && <p className="hint">{t.credit(enabled)}</p>}
     </section>
   );
 }

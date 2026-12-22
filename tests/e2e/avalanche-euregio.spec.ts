@@ -11,7 +11,7 @@ async function openAt(page: Page, massif: RegExp, centered: string) {
   await openSearch(page, "Massifs");
   await page.getByRole("button", { name: massif }).click();
   await expect(page.getByTestId("map-center")).toContainText(centered);
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
 }
 

@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { chooseSource, expect, importTrack, info, openFold, openMap, openSearch, test } from "./support";
+import { chooseSource, expect, importTrack, info, openExplorer, openFold, openMap, openSearch, searchZone, test } from "./support";
 
 /** Mots lus à l'écran dans l'onglet ouvert ; le texte replié d'un <details> fermé n'en fait pas partie. */
 const words = (page: Page) => page.getByRole("tabpanel").evaluate((panel) => (panel as HTMLElement).innerText.split(/\s+/).filter(Boolean).length);
@@ -13,7 +13,7 @@ async function folded(section: Locator, text: string) {
   await expect(explanation).toBeVisible();
 }
 
-test("onglet Trace : l'essentiel en quelques lignes, les explications repliées", async ({ page }) => {
+test("Sortie : l'essentiel en quelques lignes, les explications repliées", async ({ page }) => {
   await openMap(page);
   // Le suivi GPS ajoute un bouton essentiel (« Enregistrer ma trace ») : ses limites restent repliées.
   expect(await words(page)).toBeLessThanOrEqual(80);
@@ -22,11 +22,12 @@ test("onglet Trace : l'essentiel en quelques lignes, les explications repliées"
   // Les limites se lisent avant de démarrer : elles sont au-dessus du bouton, sans repli de plus.
   await openFold(page, "Enregistrer avec le GPS");
   await expect(limits).toBeVisible();
-  await openFold(page, "Chercher un itinéraire");
+  await expect(page.getByText("Ton fichier reste sur ton appareil.", { exact: false })).toBeVisible();
+  // La liste de la zone n'existe qu'après la demande ; son avertissement est alors visible, ce qui part replié.
+  await searchZone(page);
   const routes = region(page, "Itinéraires en ligne");
   await expect(routes.getByText("Écrits par des contributeurs, non vérifiés par AlpiSafe.")).toBeVisible();
   await folded(routes, "un rectangle autour du centre part chez camptocamp et OpenStreetMap");
-  await expect(page.getByText("Ton fichier reste sur ton appareil.", { exact: false })).toBeVisible();
 });
 
 test("onglet Explorer : ce qui part à l'IGN et à refuges.info est replié", async ({ page }) => {
@@ -39,7 +40,7 @@ test("onglet Explorer : ce qui part à l'IGN et à refuges.info est replié", as
 
 test("onglet Météo : le bulletin de Météo-France demande le massif, ce qui part est replié", async ({ page }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
   await chooseSource(page, "france");
   const bra = region(page, "Bulletin d’avalanche");
@@ -64,13 +65,17 @@ const seen = (page: Page) =>
 
 test("mots lus sans clic dans chaque onglet, trace fictive importée : plafonds après la refonte du 22/12/2026", async ({ page }) => {
   // Avant (même mesure, 410218b) : Trace 144, Préparer 182, Explorer 60, Météo 138.
-  // Trace : 115, la barre « Chercher un endroit ou un itinéraire » ajoutée en tête le 22/12/2026 compte une dizaine de mots ; 120 avec la ligne « Orientations et altitudes citées par le bulletin » du lot 12 (#34).
+  // Trace : 115, la barre « Rechercher un sommet, un lieu ou un itinéraire » ajoutée en tête le 22/12/2026 compte une dizaine de mots ; 120 avec la ligne « Orientations et altitudes citées par le bulletin » du lot 12 (#34).
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeVisible();
-  const budgets: Array<[string, number]> = [["Trace", 120], ["Préparer", 130], ["Explorer", 46], ["Météo", 95]];
+  // Le 22/12/2026 (configurateur) : Trace devient Sortie, Préparer Organisation, Météo Conditions ; Explorer sort du parcours (« Lieux et couches »).
+  // Organisation : 135 avec les états écrits du rail (« Trace chargée », « 3 points à renseigner »…), demandés par le configurateur ; plafond 140.
+  // Lieux et couches : 63, le rail reste affiché (ses états) et la vue a son titre et « Revenir à la sortie » ; plafond 64.
+  const budgets: Array<[string, number]> = [["Sortie", 120], ["Organisation", 140], ["Lieux et couches", 64], ["Conditions", 95]];
   for (const [tab, max] of budgets) {
-    await page.getByRole("tab", { name: tab }).click();
+    if (tab === "Lieux et couches") await openExplorer(page);
+    else await page.getByRole("tab", { name: tab }).click();
     await page.waitForTimeout(600);
     const count = await seen(page);
     expect(count, `${tab} : ${count} mots, plafond ${max}`).toBeLessThanOrEqual(max);
@@ -81,7 +86,7 @@ test("onglet Météo avec une prévision affichée : au moins 30 % de mots en mo
   // Avant (même mesure, 1440×900, centre par défaut, 3 blocs de bulletin) : 492 mots. Après : 293 (France choisie) à 294 ; cible du lot : 344 ou moins ; plafond tenu à 310.
   await page.setViewportSize({ width: 1440, height: 900 });
   await openMap(page);
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
   await page.getByRole("button", { name: "Demander la prévision" }).click();
   await expect(page.getByTestId("weather-read")).toBeVisible();
@@ -92,7 +97,7 @@ test("onglet Météo avec une prévision affichée : au moins 30 % de mots en mo
 
 test("la bulle d'info garde le texte déplacé : l'envoi de la météo se lit dans le (i)", async ({ page }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   const sent = page.getByText("ces coordonnées partent chez Open-Meteo", { exact: false });
   await expect(sent).toBeHidden();
   await info(page).first().click();

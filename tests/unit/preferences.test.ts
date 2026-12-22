@@ -10,11 +10,10 @@ describe("parsePreferences", () => {
   });
   it("garde les choix valides et ignore le reste", () => {
     const prefs = parsePreferences(JSON.stringify({ basemap: "ign", mode: "3d", layers: { peaks: false, inconnue: true, huts: "oui" }, gpx: "secret" }));
-    expect(prefs).toEqual({ basemap: "ign", mode: "3d", layers: { ...DEFAULT_LAYERS, peaks: false }, float: null });
+    expect(prefs).toEqual({ basemap: "ign", mode: "3d", layers: { ...DEFAULT_LAYERS, peaks: false } });
   });
-  it("mémorise la fenêtre de carte, sans rien croire d'une valeur douteuse", () => {
-    expect(parsePreferences(JSON.stringify({ float: { x: 10, y: 80, w: 300, h: 240 } })).float).toEqual({ x: 10, y: 80, w: 300, h: 240 });
-    expect(parsePreferences(JSON.stringify({ float: { x: "10", y: 80, w: 300, h: 240 } })).float).toBeNull();
+  it("oublie la fenêtre de carte des anciennes versions : la carte est maintenant à côté du panneau", () => {
+    expect(parsePreferences(JSON.stringify({ float: { x: 10, y: 80, w: 300, h: 240 } }))).toEqual(DEFAULT_PREFERENCES);
   });
   it("laisse les pentes éteintes tant qu'on ne les demande pas, puis s'en souvient", () => {
     expect(DEFAULT_PREFERENCES.layers.slopes).toBe(false);
