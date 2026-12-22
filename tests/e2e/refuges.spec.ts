@@ -119,16 +119,21 @@ test("refuges.info dit « Fermée » : la contradiction avec la période est sig
   await expect(opening.getByRole("alert")).toContainText("contredit");
 });
 
-test("un morceau de code introuvable : la période est dite illisible, la fiche refuges.info reste", async ({ page }) => {
-  await openPlaces(page);
-  await around(page).click();
-  await expect(results(page)).toHaveCount(2);
-  await page.route("**/_next/static/**", (route) => route.abort());
-  await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
-  const sheet = section(page).getByRole("article", { name: "Gîte Imaginaire" });
-  await expect(sheet).toContainText("Commune fictive");
-  await expect(sheet.getByRole("alert").filter({ hasText: "période d’ouverture" })).toBeVisible();
-  await expect(sheet.getByText("Demande à OpenStreetMap", { exact: false })).toHaveCount(0);
+test.describe("réseau coupé en cours de page", () => {
+  // Le service worker du hors ligne fait ses propres demandes : la coupure simulée ne les verrait pas.
+  test.use({ serviceWorkers: "block" });
+
+  test("un morceau de code introuvable : la période est dite illisible, la fiche refuges.info reste", async ({ page }) => {
+    await openPlaces(page);
+    await around(page).click();
+    await expect(results(page)).toHaveCount(2);
+    await page.route("**/_next/static/**", (route) => route.abort());
+    await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
+    const sheet = section(page).getByRole("article", { name: "Gîte Imaginaire" });
+    await expect(sheet).toContainText("Commune fictive");
+    await expect(sheet.getByRole("alert").filter({ hasText: "période d’ouverture" })).toBeVisible();
+    await expect(sheet.getByText("Demande à OpenStreetMap", { exact: false })).toHaveCount(0);
+  });
 });
 
 test("les commentaires en panne ne cachent pas la fiche", async ({ page, network }) => {
