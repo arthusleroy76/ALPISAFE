@@ -25,7 +25,7 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | 15 | Tableau de bord et carnet de courses | Besoin caché, réponses libres | P2 | `design` + `partage-comptes` | — | À faire | Comptes |
 | 16 | Retours datés AlpiSafe, modérés, séparés des données officielles | État réel de l'itinéraire | P2 | `communaute` | — | À faire | Comptes, modération |
 | 17 | Recherche de partenaires | Partenaires (16 %) | P2 | `communaute` | — | À faire | Comptes, modération |
-| 18 | Restrictions d'accès (sites d'escalade, faune, chasse) | Réponses libres (5) | P2 | `carte-trace` | — | À faire | Sources à rechercher |
+| 18 | Restrictions d'accès (sites d'escalade, faune, chasse) | Réponses libres (5) | P2 | `carte-trace` | — | À faire | Sources recherchées le 22/12 : zones suisses et réserves françaises reprenables, Biodiv'Sports à demander (lettre 9), escalade et chasse en liens seulement |
 | 19 | Espace club | Réponses libres, 73 % d'encadrants | P2 | `partage-comptes` | — | À faire | Comptes, rôles |
 | 20 | Conditions hors neige (débit, glace) | Réponses libres | P2 | `meteo` | — | À faire | Sources à rechercher |
 
