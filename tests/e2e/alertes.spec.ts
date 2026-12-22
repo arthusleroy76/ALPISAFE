@@ -91,9 +91,17 @@ test("sans sortie suivie, rien n'est demandé aux services et rien ne s'affiche"
 test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", async ({ page, network }) => {
   await changeSources(page, { bulletinHoursAgo: 2, gusts: 40 });
   await keepOuting(page);
-  await page.getByRole("button", { name: "Suivre les changements : Sortie suivie fictive" }).click();
+  // Une seule action principale par sortie : « Ouvrir ». Suivre est une action discrète.
+  const follow = page.getByRole("button", { name: "Suivre les changements : Sortie suivie fictive" });
+  expect(await follow.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  await follow.click();
   await expect(page.getByTestId("follow-hint")).toContainText("Rien ne tourne quand le site est fermé");
   await expect(page.getByRole("button", { name: "Ne plus suivre : Sortie suivie fictive" })).toBeVisible();
+  // Les réglages et ce qui part restent à un geste, repliés : l'avis tient en deux lignes.
+  await expect(page.getByText("Réglages de la comparaison")).toBeHidden();
+  expect((await page.getByTestId("follow-hint").boundingBox())!.height).toBeLessThanOrEqual(60);
+  await page.getByText("Ce qui est comparé et ce qui part").click();
+  await expect(page.getByText("Réglages de la comparaison")).toBeVisible();
   // L'instantané de départ est noté avec la date du bulletin et la prévision.
   await expect.poll(() => page.evaluate((key) => Object.values(JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, { observation: { bulletins: object; forecast: object | null } }>)[0]?.observation.forecast !== null, KEY)).toBe(true);
 
@@ -112,10 +120,13 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   const region = alerts(page);
   await expect(region).toBeVisible();
   await expect(region).toContainText("Sortie suivie fictive");
-  await expect(region).toContainText("Le bulletin a changé depuis ta dernière visite (publié le");
-  await expect(region).toContainText("source SLF). Relis-le.");
-  await expect(region).toContainText("rafales maximales, de 40 km/h à 120 km/h (source Open-Meteo");
+  await expect(region).toContainText(/Bulletin SLF : nouvelle publication le \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2}\. Relis-le\./);
+  await expect(region).toContainText(/rafales maximales, de 40 km\/h à 120 km\/h \(source Open-Meteo, modèle DWD ICON, lue le \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2}\)\. Relis-la\./);
   await expect(region).not.toContainText(/sûr|feu vert/i);
+  // « depuis ta dernière visite » est dit une fois par sortie, pas à chaque ligne.
+  expect((await region.innerText()).match(/depuis ta dernière visite/g)).toHaveLength(1);
+  // Lignes lisibles : le texte ne s'étire pas sur toute la largeur de la fenêtre.
+  expect((await region.getByRole("listitem").first().boundingBox())!.width).toBeLessThanOrEqual(760);
   expect(bulletinsAsked(network).length).toBeGreaterThan(before);
 
   // Au plus une alerte par jour : lue, puis un nouveau changement le même jour, pas de nouvelle alerte.

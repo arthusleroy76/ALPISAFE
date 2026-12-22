@@ -11,20 +11,21 @@ const t = fr.alerts;
 /** Au plus une comparaison par sortie toutes les 30 minutes : revenir sur l'onglet ne relance pas tout. */
 const CHECK_EVERY_MS = 30 * 60_000;
 
-const moment = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" });
+const hourFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const dayLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 const figure = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 
 /** Jour local de l'appareil, comme `today()` ailleurs dans l'application. */
 const localDay = (now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-const at = (time: number) => moment.format(time).replace(",", " à").replace(":", " h ");
+const at = (time: number) => `le ${dateFormat.format(time)} à ${hourFormat.format(time).replace(":", " h ")}`;
 
 function describe(change: Change): string {
   if (change.kind === "bulletin") {
-    return change.publishedAt === null ? t.bulletinNoDate(change.source) : t.bulletin(`le ${at(change.publishedAt)}`, change.source);
+    return change.publishedAt === null ? t.bulletinNoDate(change.source) : t.bulletin(change.source, at(change.publishedAt));
   }
   const value = (n: number) => `${figure.format(n).replace("-", "−")} ${t.units[change.metric]}`;
-  return t.forecast(dayLabel.format(new Date(`${change.day}T12:00:00`)), t.metrics[change.metric], value(change.before), value(change.after), `le ${at(change.askedAt)}`);
+  return t.forecast(dayLabel.format(new Date(`${change.day}T12:00:00`)), t.metrics[change.metric], value(change.before), value(change.after), at(change.askedAt));
 }
 
 let running = false;
@@ -74,7 +75,7 @@ export default function FollowAlerts() {
     <section aria-label={t.regionLabel} className="follow-alerts">
       {alerts.map(([id, entry]) => (
         <div key={id} className="notice notice-warn stack" role="status" data-testid="follow-alert">
-          <p><strong>{entry.title}</strong></p>
+          <p><strong>{entry.title}</strong> : {t.changedSince}</p>
           <ul>{entry.alert!.changes.map((change, index) => <li key={index}>{describe(change)}</li>)}</ul>
           <div className="row">
             <button type="button" className="button" onClick={() => setFollow(id, { ...entry, alert: null })}>{t.dismiss}</button>
