@@ -10,7 +10,6 @@ const KINDS: Record<ZoneKind, string> = {
 };
 
 export const frZones = {
-  title: "Zones protégées sur la trace",
   intro: "Cherche si ton tracé traverse ou touche une réserve naturelle, un cœur de parc national (France) ou une zone de tranquillité de la faune (Suisse, Liechtenstein).",
   sent: "Envoyé au clic : le rectangle qui entoure ta trace, arrondi à environ 1 km, à l’IGN (API Carto) pour la France et à geo.admin.ch pour la Suisse, avec ton adresse de connexion comme toute requête web. Pas les points de ta trace : le tri se fait sur ton appareil.",
   search: "Chercher les zones",

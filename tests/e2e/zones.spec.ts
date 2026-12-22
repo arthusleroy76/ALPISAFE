@@ -46,8 +46,8 @@ async function services(page: Page, down: Set<string> = new Set(), swissZones?: 
 async function loadTrace(page: Page) {
   await openMap(page);
   await page.locator('input[type="file"]').first().setInputFiles({ name: "frontiere.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(GPX) });
-  await page.getByRole("button", { name: "Zones protégées sur la trace" }).click();
-  return page.getByRole("region", { name: "Zones protégées sur la trace" });
+  await page.getByRole("button", { name: "Zones protégées" }).click();
+  return page.getByRole("region", { name: "Zones protégées" });
 }
 
 test("rien ne part sans geste, puis zones touchées avec leurs limites et repère sur la carte", async ({ page }) => {

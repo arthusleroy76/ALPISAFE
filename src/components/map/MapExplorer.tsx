@@ -47,7 +47,6 @@ import { SkiSection } from "./SkiSection";
 import { useSki } from "./useSki";
 import { useParkings } from "./useParkings";
 import { useZones } from "./useZones";
-import { frZones } from "@/i18n/fr-zones";
 import type { TouchedZone } from "@/domain/zones/zones";
 import { trackStart, type Parking } from "@/domain/parkings/parkings";
 import { GpxPanel, TraceFooter, type LoadedTrack } from "./GpxPanel";
@@ -582,7 +581,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   /** Même repère que pour un parking, posé à l'entrée du tracé dans la zone. */
   const showZone = (zone: TouchedZone) => {
     const [lng, lat] = zone.at;
-    setParked({ lng, lat, name: zone.name ?? frZones.unnamed, kind: "zone", track });
+    setParked({ lng, lat, name: zone.name ?? "Zone sans nom", kind: "zone", track });
     flyFromPanel([lng, lat], 14);
   };
   const showPlace = (place: Place) => {
@@ -797,7 +796,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     </Fold>
   );
   const zonesBlock = onTrace && track && (
-    <Fold key="zones" title={frZones.title} open={isOpen("zones")} onToggle={() => toggleFold("zones")}>
+    <Fold key="zones" title="Zones protégées" open={isOpen("zones")} onToggle={() => toggleFold("zones")}>
       {isOpen("zones") && <ZonesSection zones={zones} segments={track.gpx.segments} onShow={showZone} onUnmark={parked?.kind === "zone" ? () => setParked(null) : undefined} />}
     </Fold>
   );

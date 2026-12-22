@@ -4,7 +4,7 @@ Demande du questionnaire : connaître les restrictions d'accès (faune, escalade
 
 ## À l'écran
 
-- Onglet Trace, trace ouverte : ligne repliée « Zones protégées sur la trace », sous les parkings. Rien ne part avant « Chercher les zones ».
+- Onglet Trace, trace ouverte : ligne repliée « Zones protégées », sous les parkings (titre court : plafond de mots de l'onglet Trace ; textes chargés à l'ouverture, budget de poids). Rien ne part avant « Chercher les zones ».
 - Par zone : nom, type, statut, règle, période telle que déclarée, précision éventuelle, lien, « Voir sur la carte » (repère à l'entrée du tracé dans la zone ; aucun contour dessiné).
 - Date de la demande ; limites toujours visibles après ouverture : aucune zone trouvée ne veut pas dire aucune restriction ; biotope, escalade, chasse, arrêtés communaux, réserves régionales, Italie et Autriche non couverts ; Vaud, Nidwald, Obwald et Saint-Gall non affichés.
 - Zone d'un canton non affiché touchée : aucun détail, mais « une zone d'un canton non affiché est touchée, ouvre la carte officielle », jamais « aucune zone ».
