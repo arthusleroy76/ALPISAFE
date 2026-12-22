@@ -73,7 +73,7 @@ Vérifié par `tests/e2e/performance.spec.ts` (budget déclaré dans ce fichier,
 
 | Page | JavaScript | CSS | Polices |
 |---|---:|---:|---:|
-| `/fr` (accueil) | 540 Ko | 24 Ko | 64 Ko |
+| `/fr` (accueil) | 420 Ko | 24 Ko | 64 Ko |
 | `/fr/carte` | 640 Ko | 36 Ko | 64 Ko |
 | `/fr/sources` | 300 Ko | 24 Ko | 64 Ko |
 | `/fr/securite` | 300 Ko | 24 Ko | 64 Ko |

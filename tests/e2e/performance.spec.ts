@@ -9,7 +9,7 @@ import { expect, test } from "./support";
  * Relever un budget se fait dans ce fichier, en le disant dans le commit.
  */
 const BUDGET_KO: Record<string, { js: number; css: number; font: number }> = {
-  "/fr": { js: 540, css: 24, font: 64 },
+  "/fr": { js: 420, css: 24, font: 64 },
   "/fr/carte": { js: 640, css: 36, font: 64 },
   "/fr/sources": { js: 300, css: 24, font: 64 },
   "/fr/securite": { js: 300, css: 24, font: 64 },
@@ -51,3 +51,22 @@ for (const [path, budget] of Object.entries(BUDGET_KO)) {
     expect(cls, `décalage de mise en page de ${path}`).toBeLessThan(CLS_MAX);
   });
 }
+
+/**
+ * Next précharge d'office la route de chaque lien visible : sur l'accueil, le lien « Ouvrir la carte » est
+ * à l'écran dès le départ, donc les ~190 Ko de JavaScript de la carte arrivaient en plus, à un moment qui
+ * dépend de la machine. Le poids de l'accueil flottait donc autour du budget d'un chargement à l'autre.
+ * Le préchargement se fait désormais à l'intention (survol, focus, toucher), pas au chargement.
+ */
+test("l'accueil ne précharge pas la carte avant une intention de l'ouvrir", async ({ page }) => {
+  const prefetches: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/fr/carte" && request.headers()["next-router-prefetch"]) prefetches.push(url.pathname);
+  });
+  await page.goto("/fr", { waitUntil: "load" });
+  await page.waitForTimeout(2500);
+  expect(prefetches, "aucun préchargement de la carte au chargement de l'accueil").toEqual([]);
+  await page.getByRole("link", { name: /Ouvrir la carte/ }).hover();
+  await expect.poll(() => prefetches.length, "la carte est préchargée au survol du lien").toBeGreaterThan(0);
+});

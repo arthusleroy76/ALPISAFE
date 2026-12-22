@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import { ContourArt } from "@/components/ContourArt";
 import { HomeExperience } from "@/components/home/HomeExperience";
 import { KineticText } from "@/components/home/KineticText";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Icon } from "@/components/ui/Icon";
+import { IntentLink } from "@/components/ui/IntentLink";
 import { panelHref } from "@/domain/map/panel-tab";
 import { bulletinAvailable, providers } from "@/providers";
 import { pageMetadata, websiteJsonLd } from "@/seo/site";
@@ -27,7 +27,7 @@ function Hero() {
       <KineticText as="h1" id="accroche" text="Lis la montagne avant d’y aller." />
       <div className="hero-appui">
         <p className="lead revele">Une carte des Alpes en 2D et en 3D, ta trace GPX et son profil, côte à côte. Sans compte, et ton fichier reste sur ton appareil.</p>
-        <Link href="/fr/carte" className="button revele">Ouvrir la carte <Icon name="arrow" /></Link>
+        <IntentLink href="/fr/carte" className="button revele">Ouvrir la carte <Icon name="arrow" /></IntentLink>
         <div className="tourner" role="group" aria-label="Rotation du relief">
           <span aria-hidden="true">Glisse pour tourner</span>
           <button type="button" data-tourner="-15" aria-label="Tourner le relief vers la gauche"><Icon name="rotateLeft" /></button>
@@ -57,7 +57,7 @@ function Story() {
               <li>Passe de la 2D à la 3D sans perdre ta zone, tes couches ni ta trace. La carte n’exagère pas le relief.</li>
               <li>Le Plan IGN s’affiche là où il existe ; ailleurs, Topo Alpes prend le relais, et la carte le dit.</li>
             </ul>
-            <Link href="/fr/carte" className="button button-primary">Aller à la carte <Icon name="arrow" /></Link>
+            <IntentLink href="/fr/carte" className="button button-primary">Aller à la carte <Icon name="arrow" /></IntentLink>
           </div>
         </li>
         <li className="etape etage" data-etage="">
@@ -71,7 +71,7 @@ function Story() {
               <li>Horaire estimé, étapes, variante et plan B ; la sortie se garde sur ton appareil si tu le demandes.</li>
             </ul>
             <p className="hint">Pas encore là : {providers.weather.enabled ? "météo le long de ta trace" : "météo"}, {bulletinAvailable ? "bulletins d’avalanche hors de Suisse" : "bulletins d’avalanche"}.</p>
-            <Link href="/fr/carte" className="button">Importer ma trace</Link>
+            <IntentLink href="/fr/carte" className="button">Importer ma trace</IntentLink>
           </div>
         </li>
         <li className="etape etage" data-etage="">
@@ -129,7 +129,7 @@ function Doors() {
           );
           return (
             <li key={title} className="revele">
-              {href ? <Link href={href} className="porte">{inside}</Link> : <div className="porte porte-bientot">{inside}</div>}
+              {href ? <IntentLink href={href} className="porte">{inside}</IntentLink> : <div className="porte porte-bientot">{inside}</div>}
             </li>
           );
         })}
@@ -145,7 +145,7 @@ function Band() {
       <h2 id="limites" className="revele">Une carte ne dit pas <span>si</span> tu peux y aller.</h2>
       <div className="bande-bas revele">
         <p>{bulletinAvailable ? "La météo se limite à la prévision d’un point, et le bulletin d’avalanche à la Suisse et au Liechtenstein ; pas encore de suivi GPS." : providers.weather.enabled ? "La météo se limite à la prévision d’un point ; il n’y a ni bulletin d’avalanche, ni suivi GPS pour l’instant." : "Il n’y a ni météo, ni bulletin d’avalanche, ni suivi GPS pour l’instant."} Aucune trace n’est vérifiée sur le terrain et aucune couleur ne signifie « sûr ». La décision reste la tienne, sur place.</p>
-        <Link href="/fr/securite" className="button">Lire la page Sécurité</Link>
+        <IntentLink href="/fr/securite" className="button">Lire la page Sécurité</IntentLink>
       </div>
     </section>
   );
