@@ -735,6 +735,9 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .forecast.levels thead th:nth-child(n+2) { width: auto; }
 .forecast.levels thead th small { text-transform: none; }
 
+/* Page hors ligne (/fr/hors-ligne) : la fiche d'une sortie gardée, rejouée dans un cadre isolé, sans script. */
+.offline-sheet { display: block; width: 100%; height: min(70vh, 40rem); margin-top: .6rem; border: 1px solid var(--as-line); background: #fff; }
+
 /* En-tête de la sortie : nom, secteur, date, étape et état d'enregistrement, en deux ou trois lignes ; un trait fin sous lui, ni ombre ni couleur. */
 /* Panneau étroit : un en-tête haut (report, alerte) défile au lieu de pousser les étapes hors de l'écran. */
 .panel > .outing-header { flex: 0 1 auto; min-height: 0; overflow-y: auto; }

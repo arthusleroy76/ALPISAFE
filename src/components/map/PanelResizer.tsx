@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { clampPanelWidth, PANEL_MIN_WIDTH, PANEL_SIZE_KEY, parsePanelSize, type PanelSize } from "@/domain/map/panel-size";
 import { fr } from "@/i18n/fr";
 
@@ -107,7 +107,17 @@ export function useSheetDrag(panel: RefObject<HTMLElement | null>, onSheet: (siz
     else save("h", Math.min(height, max));
     if (snapped && !cancelled) onSheet(snapped);
   };
+  // Sans cela, un glissé vif laisse au navigateur un élan (invisible sous `touch-action: none`) :
+  // sous Linux et Android, l'appui qui l'arrête est absorbé et « Réduire » touché juste après ne répond pas.
+  // React n'écoute `touchmove` qu'en passif, d'où l'écouteur posé à la main.
+  const noFling = useCallback((handle: HTMLElement | null) => {
+    if (!handle) return;
+    const prevent = (event: TouchEvent) => event.preventDefault();
+    handle.addEventListener("touchmove", prevent, { passive: false });
+    return () => handle.removeEventListener("touchmove", prevent);
+  }, []);
   return {
+    ref: noFling,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       drag.current = { y: event.clientY, height: panel.current!.getBoundingClientRect().height, before: document.documentElement.style.getPropertyValue(VARS.h), moved: false };
     },

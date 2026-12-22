@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { TextPage } from "@/components/TextPage";
+import { fr } from "@/i18n/fr";
 import { bulletinAvailable, providers } from "@/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 
@@ -39,7 +40,7 @@ export default function SafetyPage() {
           ) : (
             <li>La météo n’est pas disponible sur cette installation, et aucune information de neige ou d’avalanche n’est fournie : lis le bulletin d’avalanche et les services officiels du pays concerné.</li>
           )}
-          <li>AlpiSafe n’est ni un SOS, ni un système de localisation, ni un détecteur de victimes. En cas d’urgence en Europe, appelle le 112.</li>
+          <li>{fr.emergency112}</li>
         </ul>
         </section>
         <section aria-labelledby="trace">

@@ -9,6 +9,8 @@ import type { CompareValueId } from "@/domain/weather/compare";
 /** Textes de l'interface. Ton « partenaire de cordée » : voir `docs/tone-of-voice.md`. */
 export const fr = {
   brand: "AlpiSafe",
+  /** Même phrase sur `/fr/securite` et `/fr/hors-ligne` : une seule clé pour qu'elles ne puissent pas diverger. */
+  emergency112: "AlpiSafe n’est ni un SOS, ni un système de localisation, ni un détecteur de victimes. En cas d’urgence en Europe, appelle le 112.",
   basemaps: { ign: "IGN topo", "topo-alpes": "Topo Alpes" } as const,
   fallback: {
     "outside-coverage": "L'IGN ne couvre pas cette zone : Topo Alpes prend le relais, l'IGN revient en France.",
@@ -1002,6 +1004,24 @@ export const fr = {
     deleteReconnect: "Ta session a expiré : reconnecte-toi, puis réessaie.",
     deleteFailure: "Impossible de joindre ton compte. Réessaie dans un instant.",
     deleteRefused: "La suppression a été refusée. Réessaie, ou reconnecte-toi.",
+  },
+  offline: {
+    eyebrow: "Hors ligne",
+    title: "Tes sorties, sans réseau",
+    lede: "Cette page s’ouvre même en mode avion. Elle montre les sorties déjà gardées sur cet appareil, telles qu’elles l’étaient à leur enregistrement.",
+    listTitle: "Sorties gardées sur cet appareil",
+    empty: "Aucune sortie enregistrée sur cet appareil pour l’instant. Enregistre une sortie pendant que tu as du réseau : elle s’ouvrira ici ensuite.",
+    unreadable: "Les sorties gardées sur cet appareil ne peuvent pas être lues dans ce navigateur.",
+    savedOn: (date: string) => `Enregistrée le ${date}`,
+    dateUnknown: "date inconnue",
+    openSheet: "Voir la fiche",
+    closeSheet: "Fermer la fiche",
+    sheetTitle: (title: string) => `Fiche de ${title}`,
+    sheetUnreadable: "Cette sortie enregistrée ne peut plus être ouverte : son fichier est illisible.",
+    dataAge: "Les données de cette fiche (météo, bulletin, neige, état de l’itinéraire) datent du jour de l’enregistrement, pas d’aujourd’hui.",
+    notWorking: "Sans réseau, rien d’autre ne fonctionne sur AlpiSafe : ni la carte, ni la météo, ni les bulletins d’avalanche, ni la recherche d’itinéraires ou de refuges.",
+    limitsTitle: "Ce qui ne marche pas ici",
+    emergencyTitle: "En cas d’urgence",
   },
   mapSize: {
     panelWidth: "Largeur du panneau",

@@ -116,9 +116,6 @@ test.describe("téléphone", () => {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
     for (let i = 1; i <= 8; i += 1) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + (dy * i) / 8 }] });
-    // Le doigt s'arrête avant de se lever : lâché en pleine vitesse, le navigateur peut avaler l'appui suivant (vu en CI).
-    await page.waitForTimeout(150);
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + dy }] });
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   }
 
@@ -140,6 +137,17 @@ test.describe("téléphone", () => {
     await swipeHandle(page, 400);
     await expect(explorer(page)).toHaveAttribute("data-sheet", "peek");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+
+  // Un glissé vif lance un élan dans le navigateur, même sous `touch-action: none`. Sous Linux et Android,
+  // l'appui qui arrête cet élan est absorbé : « Réduire » touché juste après ne répondait pas.
+  test("un glissé vif de la poignée ne lance aucun élan qui absorberait l'appui suivant", async ({ page, browser }) => {
+    await openMap(page);
+    await browser.startTracing(page, { categories: ["input"] });
+    await swipeHandle(page, -500);
+    const trace = JSON.parse((await browser.stopTracing()).toString()) as { traceEvents: { args?: { type?: string } }[] };
+    await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
+    expect(trace.traceEvents.filter((event) => event.args?.type === "GestureFlingStart")).toEqual([]);
   });
 
   test("à la hauteur la plus grande, les commandes de la carte ne se recouvrent pas", async ({ page }) => {
