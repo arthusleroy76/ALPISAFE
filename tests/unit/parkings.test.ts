@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parkingQuery, parseParkings, trackStart } from "@/domain/parkings/parkings";
+import { frParkings } from "@/i18n/fr-parkings";
 import { createParkings } from "@/lib/parkings";
 
 const from = { lat: 45.05, lng: 6.4 };
@@ -39,9 +40,36 @@ describe("parseParkings", () => {
     expect(list.map((p) => p.id)).toEqual([5]);
   });
 
+  it("ne garde que les accès ouverts au public, sur autorisation ou aux clients, ou non précisés", () => {
+    const kept: Array<Record<string, string>> = [{}, { access: "yes" }, { access: "public" }, { access: "permissive" }, { access: "customers" }, { access: "permit" }, { access: "destination" }, { access: "private;customers" }];
+    const out: Array<Record<string, string>> = [
+      { access: "residents" }, { access: "employees" }, { access: "military" }, { access: "agricultural" }, { access: "forestry" }, { access: "delivery" },
+      { access: "private;residents" }, { motor_vehicle: "no" }, { motor_vehicle: "private" }, { motorcar: "no" }, { access: "yes", motorcar: "private" },
+    ];
+    const list = parseParkings({ elements: [...kept, ...out].map((tags, i) => node(i + 1, 45.05, tags)) }, from)!;
+    expect(list.map((p) => p.id).sort((a, b) => a - b)).toEqual(kept.map((_, i) => i + 1));
+  });
+
+  it("ignore une hauteur maximale « default » ou « none »", () => {
+    const list = parseParkings({ elements: [node(1, 45.05, { maxheight: "default" }), node(2, 45.06, { maxheight: "none" }), node(3, 45.07, { maxheight: "1.9" })] }, from)!;
+    expect(list.map((p) => p.maxheight)).toEqual([null, null, "1.9"]);
+  });
+
   it("ne confond pas une réponse illisible ou tronquée avec une liste vide", () => {
     expect(parseParkings({}, from)).toBeNull();
     expect(parseParkings({ elements: [] }, from)).toEqual([]);
+  });
+});
+
+describe("textes", () => {
+  it("donne une unité à une hauteur nue, sans toucher une valeur qui en porte une", () => {
+    expect(frParkings.maxheight("2.1")).toBe("Hauteur maximale : 2.1 m");
+    expect(frParkings.maxheight("6'7\"")).toBe("Hauteur maximale : 6'7\"");
+    expect(frParkings.maxheight("2 m")).toBe("Hauteur maximale : 2 m");
+  });
+
+  it("signale clients et autorisation même parmi plusieurs valeurs", () => {
+    expect(frParkings.access("private;customers")).toBe("Accès déclaré : private ; réservé aux clients");
   });
 });
 

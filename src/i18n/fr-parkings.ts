@@ -8,6 +8,7 @@ const ACCESS: Record<string, string> = {
   permissive: "Accès toléré par le propriétaire",
   customers: "Accès réservé aux clients",
   permit: "Accès sur autorisation",
+  destination: "Accès réservé à la desserte locale",
 };
 
 export type Origin = "start" | "center";
@@ -31,15 +32,22 @@ export const frParkings = {
   list: "Parkings trouvés",
   unnamed: "Parking sans nom",
   distance: { start: (d: string) => `à ${d} du départ à vol d’oiseau`, center: (d: string) => `à ${d} du centre cherché à vol d’oiseau` },
-  access: (value: string | null) =>
-    value === null ? "Accès non précisé dans OpenStreetMap" : Object.hasOwn(ACCESS, value) ? ACCESS[value] : `Accès déclaré : ${value}`,
+  access: (value: string | null) => {
+    if (value === null) return "Accès non précisé dans OpenStreetMap";
+    if (Object.hasOwn(ACCESS, value)) return ACCESS[value];
+    const parts = value.split(";").map((part) => part.trim());
+    return `Accès déclaré : ${parts.map((part) => (Object.hasOwn(ACCESS, part) ? ACCESS[part].replace(/^Accès (déclaré )?/, "") : part)).join(" ; ")}`;
+  },
   fee: (value: string) => `Payant : ${value === "yes" ? "oui" : value === "no" ? "non" : value}`,
   capacity: (value: string) => `Places : ${value}`,
   ele: (value: string) => `Altitude : ${value} m`,
-  maxheight: (value: string) => `Hauteur maximale : ${value}`,
+  /** Un nombre nu est en mètres dans OpenStreetMap ; le reste porte déjà son unité ou se recopie. */
+  maxheight: (value: string) => `Hauteur maximale : ${/^\d+([.,]\d+)?$/.test(value) ? `${value} m` : value}`,
   modified: (date: string) => `Objet modifié le ${date}`,
   noDate: "Date de modification inconnue",
   show: "Voir sur la carte",
+  unmark: "Retirer le repère du parking",
+  moved: (d: string) => `La carte a bougé : cette réponse vaut pour le lieu cherché, à ${d} du centre actuel. Relance la recherche pour le centre.`,
   showLabel: (name: string) => `Voir ${name} sur la carte`,
   link: "Voir dans OpenStreetMap",
   limitsTitle: "Ce que ces données ne disent pas",

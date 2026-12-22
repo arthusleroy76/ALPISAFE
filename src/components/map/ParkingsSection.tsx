@@ -5,11 +5,14 @@ import { More } from "@/components/ui/More";
 import type { LatLng, Parking } from "@/domain/parkings/parkings";
 import { sourceDay } from "@/domain/routes/routes";
 import { formatDistance } from "@/domain/track/format";
+import { haversineM } from "@/domain/track/stats";
 import { frParkings as t, type Origin } from "@/i18n/fr-parkings";
 import type { Parkings } from "./useParkings";
 
 /** Dans une grande ville, des centaines d'objets : la liste s'arrête aux plus proches et le dit. */
 const SHOWN = 20;
+/** Au-delà, la réponse ne vaut plus pour le centre de la carte. */
+const MOVED_M = 500;
 
 function Item({ parking, origin, onShow }: { parking: Parking; origin: Origin; onShow: (parking: Parking) => void }) {
   const name = parking.name ?? t.unnamed;
@@ -35,13 +38,18 @@ function Item({ parking, origin, onShow }: { parking: Parking; origin: Origin; o
   );
 }
 
-type Props = { parkings: Parkings; origin: Origin; point: LatLng; onShow: (parking: Parking) => void };
+type Props = {
+  parkings: Parkings; origin: Origin; point: LatLng; onShow: (parking: Parking) => void;
+  /** Présent quand un repère de parking est posé sur la carte. */
+  onUnmark?: () => void;
+};
 
-export default function ParkingsSection({ parkings, origin, point, onShow }: Props) {
+export default function ParkingsSection({ parkings, origin, point, onShow, onUnmark }: Props) {
   const { search, find } = parkings;
   // Une réponse sur le départ d'une autre trace ne vaut plus ; autour du centre, elle reste.
   const stale = origin === "start" && search.step !== "idle" && (search.from.lat !== point.lat || search.from.lng !== point.lng);
   const shown = stale ? { step: "idle" as const } : search;
+  const movedM = origin === "center" && shown.step === "found" ? haversineM({ lat: shown.from.lat, lon: shown.from.lng }, { lat: point.lat, lon: point.lng }) : 0;
   return (
     <>
       <p className="hint">{t.intro[origin]}</p>
@@ -52,6 +60,7 @@ export default function ParkingsSection({ parkings, origin, point, onShow }: Pro
       {shown.step === "failed" && <p role="alert" className="notice">{t.failed}</p>}
       {shown.step === "found" && (
         <>
+          {movedM > MOVED_M && <p role="status" className="notice">{t.moved(formatDistance(movedM))}</p>}
           <p role="status">{shown.list.parkings.length === 0 ? t.none : t.found(shown.list.parkings.length)}</p>
           {shown.list.parkings.length > 0 && (
             <ul className="stack" aria-label={t.list}>
@@ -61,6 +70,7 @@ export default function ParkingsSection({ parkings, origin, point, onShow }: Pro
           {shown.list.parkings.length > SHOWN && <p className="hint">{t.more(SHOWN, shown.list.parkings.length)}</p>}
         </>
       )}
+      {onUnmark && <button type="button" className="button button-quiet" onClick={onUnmark}>{t.unmark}</button>}
       <ul className="limits" aria-label={t.limitsTitle}>
         {t.limits.map((limit) => <li key={limit}>{limit}</li>)}
       </ul>

@@ -1,4 +1,4 @@
-import { expect, openMap, openSearch, test } from "./support";
+import { expect, openMap, openSearch, readCenter, test } from "./support";
 
 type Page = import("@playwright/test").Page;
 const section = (page: Page, name: string) => page.getByRole("region", { name });
@@ -24,7 +24,7 @@ test("avec une trace : rien ne part sans geste, puis liste triée depuis le dép
   await expect(items.first()).toContainText("Parking fictif du Pré");
   await expect(items.first()).toContainText("du départ à vol d’oiseau");
   await expect(items.first()).toContainText("Places : 40");
-  await expect(items.first()).toContainText("Hauteur maximale : 2.1");
+  await expect(items.first()).toContainText("Hauteur maximale : 2.1 m");
   await expect(items.first()).toContainText("Objet modifié le 3 juin 2025");
   await expect(items.nth(1)).toContainText("Parking sans nom");
   await expect(items.nth(1)).toContainText("réservé aux clients");
@@ -49,4 +49,48 @@ test("sans trace : autour du centre de la carte ; Overpass occupé se dit", asyn
   network.down.add("osm-busy");
   await parkings.getByRole("button", { name: "Chercher les parkings" }).click();
   await expect(parkings.getByRole("alert")).toContainText("Overpass est occupé");
+});
+
+test("repère du parking : à côté de celui d'un lieu, retirable, effacé avec la trace", async ({ page }) => {
+  await openMap(page);
+  await openSearch(page);
+  const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
+  await field.fill("col fictif");
+  await field.press("Enter");
+  await page.getByRole("button", { name: /Col Fictif/ }).click();
+  const place = page.getByRole("img", { name: "Repère : Col Fictif" });
+  await expect(place).toBeAttached();
+
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("button", { name: "Essayer avec une trace fictive" }).click();
+  await page.getByRole("button", { name: "Parkings près du départ" }).click();
+  const parkings = section(page, "Parkings près du départ");
+  await parkings.getByRole("button", { name: "Chercher les parkings" }).click();
+  const show = parkings.getByRole("button", { name: /Voir Parking fictif du Pré/ });
+  const marker = page.getByRole("img", { name: "Repère : Parking fictif du Pré" });
+  await show.click();
+  await expect(marker).toBeAttached();
+  await expect(place).toBeAttached();
+  await parkings.getByRole("button", { name: "Retirer le repère du parking" }).click();
+  await expect(marker).toHaveCount(0);
+  await expect(place).toBeAttached();
+
+  await show.click();
+  await expect(marker).toBeAttached();
+  await page.getByRole("button", { name: "Changer", exact: true }).click();
+  await page.getByRole("button", { name: "Retirer la trace" }).click();
+  await expect(marker).toHaveCount(0);
+});
+
+test("au centre de la carte, une réponse est signalée périmée quand le centre s'éloigne", async ({ page }) => {
+  await openMap(page);
+  await openSearch(page, "Parkings");
+  const parkings = section(page, "Parkings");
+  await parkings.getByRole("button", { name: "Chercher les parkings" }).click();
+  await expect(parkings.getByRole("list", { name: "Parkings trouvés" })).toBeVisible();
+  await expect(parkings).not.toContainText("La carte a bougé");
+  const before = await readCenter(page);
+  await parkings.getByRole("button", { name: /Voir Parking fictif du Pré/ }).click();
+  await expect.poll(async () => Math.abs((await readCenter(page)).lat - before.lat)).toBeGreaterThan(0.01);
+  await expect(parkings).toContainText("La carte a bougé");
 });

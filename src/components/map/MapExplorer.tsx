@@ -182,8 +182,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const ski = useSki();
   const startParkings = useParkings();
   const centerParkings = useParkings();
-  /** Parking pointé sur la carte : il remplace le repère d'un lieu cherché, jusqu'au lieu suivant. */
-  const [parked, setParked] = useState<{ lng: number; lat: number; name: string } | null>(null);
+  /** Parking pointé sur la carte, à côté du repère d'un lieu. Il appartient à la trace à l'écran quand il est posé. */
+  const [parked, setParked] = useState<{ lng: number; lat: number; name: string; track: LoadedTrack | null } | null>(null);
+  if (parked && parked.track !== track) setParked(null);
+  const unmarkParking = parked ? () => setParked(null) : undefined;
   const weather = useWeather();
   const avalanche = useAvalanche();
   const euregio = useAvalanche(fetchEuregioBulletin);
@@ -558,11 +560,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     else setElevateError(result.status === "incomplete" ? fr.draw.incomplete(result.missing) : result.status === "too-wide" ? fr.draw.tooWide : fr.draw.reliefOff);
   };
   const showParking = (parking: Parking) => {
-    setParked({ lng: parking.lng, lat: parking.lat, name: parking.name ?? "Parking sans nom" });
+    setParked({ lng: parking.lng, lat: parking.lat, name: parking.name ?? "Parking sans nom", track });
     flyFromPanel([parking.lng, parking.lat], 16);
   };
   const showPlace = (place: Place) => {
-    setParked(null);
     places.mark(place);
     flyFromPanel([place.lng, place.lat], place.zoom);
   };
@@ -762,7 +763,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const start = track && trackStart(track.gpx.segments);
   const parkingBlock = onTrace && start && providers.routes.osm.enabled && (
     <Fold key="parkings" title="Parkings près du départ" open={isOpen("parkings-start")} onToggle={() => toggleFold("parkings-start")}>
-      {isOpen("parkings-start") && <ParkingsSection parkings={startParkings} origin="start" point={start} onShow={showParking} />}
+      {isOpen("parkings-start") && <ParkingsSection parkings={startParkings} origin="start" point={start} onShow={showParking} onUnmark={unmarkParking} />}
     </Fold>
   );
   const footer = onTrace && !track && <TraceFooter key="footer" busy={busy} onDemo={onDemo} />;
@@ -869,7 +870,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                   )}
                   {providers.routes.osm.enabled && (
                     <Fold title="Parkings" open={isOpen("parkings")} onToggle={() => toggleFold("parkings")}>
-                      {isOpen("parkings") && <ParkingsSection parkings={centerParkings} origin="center" point={mapView} onShow={showParking} />}
+                      {isOpen("parkings") && <ParkingsSection parkings={centerParkings} origin="center" point={mapView} onShow={showParking} onUnmark={unmarkParking} />}
                     </Fold>
                   )}
                   {webcamsAvailable && (
@@ -907,7 +908,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       <div ref={mapArea} className="map-area" inert={desktop && size === "hidden"}>
         {hydrated && (
           <MapCanvas
-            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={parked ?? places.marked} weatherPoint={weatherShown ? weather.point : null}
+            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} parking={parked} weatherPoint={weatherShown ? weather.point : null}
             huts={mappedHuts} onHut={onHutMarker}
             onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onSlopesError={() => setSlopesFailed(true)}
             onWeatherError={() => setWeatherImageFailed(true)} onTrackPoint={onTrackPoint}

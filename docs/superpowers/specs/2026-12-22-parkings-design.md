@@ -12,7 +12,9 @@ Lot 9 du suivi du questionnaire (accès et parking, 71 %). Version étroite : de
 ## Règles
 
 - Rien ne part avant le clic. Seul le point cherché part chez Overpass, arrondi à environ 10 m.
-- `access=private` et `access=no` sont exclus par la requête et à la lecture.
+- Accès gardés : `yes`, `public`, `permissive`, `customers`, `permit`, `destination` ou absent (une seule valeur ouverte suffit dans une liste). `motor_vehicle` ou `motorcar` en `no` ou `private` écartent le parking.
+- Hauteur maximale : `default` et `none` ignorés, un nombre nu est en mètres.
+- Le repère du parking est à part de celui des lieux ; il se retire et disparaît avec la trace. Au centre, une réponse est signalée périmée à plus de 500 m du lieu cherché.
 - La requête ne limite pas le nombre de réponses : Overpass couperait par identifiant et pourrait perdre le plus proche.
 - Une réponse 200 avec `remark` (délai dépassé) est dite « Overpass est occupé », sans liste partielle.
 - Une liste vide ne prouve rien, et c'est écrit. Places libres, fermetures, accès hivernal et temps de route : dits inconnus ou non vérifiés.

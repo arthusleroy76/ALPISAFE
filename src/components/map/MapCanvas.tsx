@@ -41,6 +41,8 @@ type Props = {
   place: { lng: number; lat: number; name: string } | null;
   /** Point choisi pour la prévision météo. */
   weatherPoint: { lng: number; lat: number } | null;
+  /** Parking choisi dans la liste, à côté du repère d'un lieu. */
+  parking?: { lng: number; lat: number; name: string } | null;
   /** Hébergements trouvés par la recherche de refuges, posés tant que la personne les montre. */
   huts: Array<{ id: number; lng: number; lat: number; name: string }>;
   onHut: (id: number) => void;
@@ -117,7 +119,7 @@ export default function MapCanvas(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const loaded = useRef(false);
-  const { styleInput, rotation, cursor, place, weatherPoint, huts, onHut, drawing } = props;
+  const { styleInput, rotation, cursor, place, weatherPoint, parking, huts, onHut, drawing } = props;
 
   const onLoad = useEffectEvent((instance: MapLibreMap) => {
     instance.setStyle(fullStyle(styleInput), { diff: true });
@@ -254,6 +256,12 @@ export default function MapCanvas(props: Props) {
     const marker = new Marker({ element: placeMarker(place.name), anchor: "bottom" }).setLngLat([place.lng, place.lat]).addTo(map.current);
     return () => void marker.remove();
   }, [place]);
+
+  useEffect(() => {
+    if (!map.current || !parking) return;
+    const marker = new Marker({ element: placeMarker(parking.name), anchor: "bottom" }).setLngLat([parking.lng, parking.lat]).addTo(map.current);
+    return () => void marker.remove();
+  }, [parking]);
 
   useEffect(() => {
     if (!map.current || !weatherPoint) return;

@@ -28,6 +28,15 @@ export type Parking = LatLng & {
 /** Environ 10 m : ce qui part chez Overpass n'a pas besoin d'être plus fin. */
 const round = (degrees: number) => Number(degrees.toFixed(4));
 const BARRED = ["private", "no"];
+/** Liste de ce qui passe : résidents, personnel, militaires, livraisons, etc. n'ont rien à proposer à un randonneur. */
+const OPEN = ["yes", "public", "permissive", "customers", "permit", "destination"];
+
+/** Valeurs multiples (« private;customers ») : une seule ouverte suffit, et toutes restent affichées. */
+function isOpen(tags: Record<string, unknown>) {
+  const access = text(tags.access);
+  if (access && !access.split(";").some((value) => OPEN.includes(value.trim()))) return false;
+  return !BARRED.includes(text(tags.motor_vehicle)) && !BARRED.includes(text(tags.motorcar));
+}
 
 /** Sans limite de nombre : Overpass couperait par identifiant et pourrait perdre le plus proche. */
 export const parkingQuery = ({ lat, lng }: LatLng) =>
@@ -42,17 +51,18 @@ function readElement(raw: unknown, from: LatLng): Parking[] {
   const position = object(type === "node" ? element : element.center);
   const lat = number(position.lat);
   const lng = number(position.lon);
-  const access = text(tags.access) || null;
-  if (tags.amenity !== "parking" || lat === null || lng === null || (access && BARRED.includes(access))) return [];
+  if (tags.amenity !== "parking" || lat === null || lng === null || !isOpen(tags)) return [];
+  const maxheight = text(tags.maxheight);
   const day = text(element.timestamp).slice(0, 10);
   return [{
-    id, type, lat, lng, access,
+    id, type, lat, lng,
+    access: text(tags.access) || null,
     name: text(tags.name) || null,
     distanceM: haversineM({ lat: from.lat, lon: from.lng }, { lat, lon: lng }),
     fee: text(tags.fee) || null,
     capacity: text(tags.capacity) || null,
     ele: text(tags.ele) || null,
-    maxheight: text(tags.maxheight) || null,
+    maxheight: maxheight && maxheight !== "default" && maxheight !== "none" ? maxheight : null,
     modified: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null,
   }];
 }
