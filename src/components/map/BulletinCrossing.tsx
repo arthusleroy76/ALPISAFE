@@ -1,0 +1,79 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import type { BulletinSource } from "@/domain/avalanche/crossing";
+import { formatDistance } from "@/domain/track/format";
+import { fr } from "@/i18n/fr";
+import type { TrackCrossing } from "@/lib/bulletin-crossing";
+import { providers } from "@/providers";
+import type { LoadedTrack } from "./GpxPanel";
+import type { Avalanche } from "./useAvalanche";
+
+const t = fr.bulletinCrossing;
+const SOURCES = ["SLF (Suisse)", "Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie"] as const;
+const day = (value: number | null) => (value === null ? t.publishedUnknown : new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(value));
+
+type Props = { track: LoadedTrack; avalanche: Avalanche; euregio: Avalanche; onPortions: (portions: Array<Array<[number, number]>>) => void };
+
+/** Croisement à la demande : le code de calcul n'est chargé qu'au clic. Aucune couleur de danger, aucun score. */
+export function BulletinCrossing({ track, avalanche, euregio, onPortions }: Props) {
+  const [step, setStep] = useState<"idle" | "working">("idle");
+  const [done, setDone] = useState<TrackCrossing | null>(null);
+
+  // Sans ce panneau (autre onglet, autre trace), la surbrillance ne reste pas affichée sur un résultat qu'on ne lit plus.
+  useEffect(() => () => onPortions([]), [onPortions]);
+
+  const run = async () => {
+    setStep("working");
+    const [ch, eu] = await Promise.all([avalanche.shown ?? avalanche.ask(), euregio.shown ?? euregio.ask()]);
+    const sources: BulletinSource[] = [{ name: SOURCES[0], bulletins: ch?.bulletins ?? [] }, { name: SOURCES[1], bulletins: eu?.bulletins ?? [] }];
+    const { crossTrackWithBulletins } = await import("@/lib/bulletin-crossing");
+    const answer = await crossTrackWithBulletins(track.gpx, track.stats.distanceM, sources, providers.terrain);
+    setDone(answer);
+    onPortions(answer.result.status === "ok" ? answer.result.portions.map((portion) => portion.points) : []);
+    setStep("idle");
+  };
+  const clear = () => {
+    setDone(null);
+    onPortions([]);
+  };
+
+  const result = done?.result;
+  return (
+    <div className="stack" data-testid="bulletin-crossing">
+      <p className="hint">{t.hint}</p>
+      <div className="row">
+        <button type="button" className="button" disabled={step === "working"} onClick={() => void run()}>{done ? t.again : t.button}</button>
+        {done && <button type="button" className="button button-quiet" onClick={clear}>{t.clear}</button>}
+      </div>
+      <p role="status" className="hint">{step === "working" ? t.working : ""}</p>
+      {result?.status === "failed" && <p role="alert" className="notice notice-warn">{t.failed}</p>}
+      {result?.status === "no-bulletin" && <p role="status" className="notice notice-warn">{t.noBulletin}</p>}
+      {result?.status === "no-aspect" && <p role="status" className="notice notice-warn">{t.noAspect}</p>}
+      {result?.status === "unreadable" && <p role="alert" className="notice notice-warn">{t.unreadable}</p>}
+      {result?.status === "ok" && done && "resolutionM" in done && (
+        <div className="stack">
+          {result.used.map((used) => (
+            <p key={`${used.source}-${used.id}`}><strong>{t.cited(day(used.publishedAt), used.source)}</strong>{used.regions.length > 0 && <small> · {used.regions.join(", ")}</small>}</p>
+          ))}
+          {result.portions.length === 0
+            ? <p role="status" className="notice">{t.noneFound}</p>
+            : (
+              <>
+                <p role="status">{t.portions(result.portions.length)}</p>
+                <ul>
+                  {result.portions.map((portion, i) => (
+                    <li key={i}>{t.portion(formatDistance(portion.fromM), formatDistance(portion.toM))} : {portion.problems.join(", ")}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          {result.treelineOnly && <p className="notice notice-warn">{t.treeline}</p>}
+          {result.altitudeMissing && <p className="notice notice-warn">{t.altitudeMissing}</p>}
+          <p className="notice notice-warn">{t.limit(done.resolutionM)}</p>
+          <p className="hint">{t.notDanger}</p>
+        </div>
+      )}
+    </div>
+  );
+}
