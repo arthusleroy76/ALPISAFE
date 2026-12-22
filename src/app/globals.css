@@ -629,6 +629,14 @@
 /* Étapes (Glacier) : cinq cases en gros chiffres légers, séparées d'un trait fin, qui touchent les bords du panneau ; l'étape ouverte en noir plein. */
 .stepbar { position: sticky; top: 0; z-index: 2; margin-inline: -1.25rem; background: var(--as-bg); border-bottom: 1px solid var(--as-ink); }
 .outing > .stepbar:first-child { margin-top: -1.25rem; }
+.synthesis-heading { margin: 0; font-size: 1rem; }
+.synthesis-toggle { display: flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; width: 100%; min-height: 44px; padding: .5rem 0; border: 0; border-bottom: 1px solid var(--as-line); background: none; color: var(--as-ink); font: inherit; font-weight: 500; text-align: left; cursor: pointer; }
+.synthesis-toggle::after { content: "+"; margin-left: auto; font-weight: 400; }
+.synthesis-toggle[aria-expanded="true"]::after { content: "−"; }
+.synthesis-toggle:focus-visible { outline: 2px solid var(--as-ink); outline-offset: 2px; }
+.synthesis-summary { font-weight: 400; color: var(--as-ink-muted); font-size: .875rem; }
+.synthesis-body { padding-top: 1rem; }
+.synthesis-body[hidden] { display: none; }
 .stepbar ol { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; padding: 0; list-style: none; }
 .stepbar li + li { border-left: 1px solid var(--as-ink); }
 .step { position: relative; display: flex; flex-direction: column; align-items: center; gap: .2rem; width: 100%; min-height: 64px; padding: .75rem .1rem .6rem; border: 0; background: none; color: var(--as-ink); cursor: pointer; }

@@ -30,3 +30,7 @@ Pas de « sûr », de feu vert, de score ni de classement ; pas de chevauchement
 - Hauteur de neige mesurée : lot à venir (la ligne dit déjà qu'elle n'existe pas).
 - Seuil « information ancienne » des récits : lien seulement tant que la date n'est pas lue.
 - Vue sur de vrais appareils et sur imprimante : non faite.
+
+## Repliable (22/12/2026)
+
+Dépliée au-dessus de la barre d'étapes, la synthèse faisait 1310 px à 1440×900 et repoussait la barre à 1576 px du haut. Elle est maintenant un bloc repliable, fermé par défaut, placé sous la barre d'étapes : un bouton (`aria-expanded`, 44 px) dont le résumé dit l'état en mots (« · 3 rubriques non chargées », puis « dernière demande le JJ/MM à HH:MM » après un clic sur « Rassembler les infos »). Il reste ouvert d'une étape à l'autre pendant la session. Contenu, sources, dates et limites inchangés ; la fiche imprimable n'est pas touchée.

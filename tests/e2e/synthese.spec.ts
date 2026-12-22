@@ -1,16 +1,23 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, importTrack, openMap, openSearch, test, type Network } from "./support";
+import { expect, goToStep, importTrack, openMap, openSearch, test, type Network } from "./support";
 
 const synthesis = (page: Page) => page.getByTestId("synthesis");
 const line = (page: Page, id: string) => page.getByTestId(`synthesis-${id}`);
 const gather = (page: Page) => synthesis(page).getByRole("button", { name: "Rassembler les infos" });
 const sentOut = (network: Network) => network.requests.filter((r) => /open-meteo\.com\/v1\/forecast|\/api\/avalanche|\/api\/webcams/.test(r.url));
 
+const toggle = (page: Page) => synthesis(page).getByRole("button", { name: /^Synthèse de la sortie/ });
+const openSynthesis = async (page: Page) => {
+  await toggle(page).click();
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+};
+
 async function openPrepare(page: Page) {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Préparer" }).click();
+  await openSynthesis(page);
 }
 
 test("sans trace, pas de synthèse ; avec une trace, rien n'est chargé ni envoyé avant le clic", async ({ page, network }) => {
@@ -22,6 +29,8 @@ test("sans trace, pas de synthèse ; avec une trace, rien n'est chargé ni envoy
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Préparer" }).click();
   await expect(synthesis(page)).toBeVisible();
+  await expect(toggle(page)).toContainText("rubriques non chargées");
+  await openSynthesis(page);
   for (const id of ["weather", "avalanche", "webcams"]) await expect(line(page, id)).toContainText("Non chargé");
   await expect(line(page, "huts")).toContainText("Aucun refuge ajouté");
   await expect(synthesis(page).getByText("Rien ne part avant ton clic", { exact: false })).toBeVisible();
@@ -95,3 +104,32 @@ test("la synthèse est accessible, boutons de 44 px au moins", async ({ page }) 
   const results = await new AxeBuilder({ page }).include("[data-testid=synthesis]").analyze();
   expect(results.violations).toEqual([]);
 });
+
+test("fermée par défaut, la synthèse laisse la barre d'étapes dans le premier écran ; elle s'ouvre au clavier et reste ouverte d'une étape à l'autre", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(gather(page)).toBeHidden();
+
+  await toggle(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(gather(page)).toBeVisible();
+  await goToStep(page, "Itinéraire");
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(gather(page)).toBeVisible();
+});
+
+for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+  test(`la barre d'étapes reste sous 55 % de la fenêtre à ${size.width}×${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openMap(page);
+    await importTrack(page, "montee-fictive.gpx");
+    await page.getByRole("tab", { name: "Préparer" }).click();
+    const bar = page.getByRole("navigation", { name: "Étapes de la préparation" });
+    await expect(bar).toBeVisible();
+    expect((await bar.boundingBox())!.y).toBeLessThan(size.height * 0.55);
+    expect((await toggle(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  });
+}
