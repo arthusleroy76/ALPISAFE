@@ -3,6 +3,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { TextPage } from "@/components/TextPage";
+import { More } from "@/components/ui/More";
 import { SCALES } from "@/domain/outing/scales";
 import { routesDisclosure } from "@/domain/routes/disclosure";
 import { SKITOUR_OUTINGS_URL } from "@/domain/routes/links";
@@ -23,8 +24,8 @@ export const metadata: Metadata = pageMetadata({
 
 const SOURCES = [
   { name: "Plan IGN", use: "Fond « IGN topo », France", provider: "IGN, Géoplateforme (WMTS public)", licence: "Données ouvertes, conditions de la Géoplateforme", href: "https://cartes.gouv.fr/cgu" },
-  { name: "Carte des pentes", use: "Pentes de 30° et plus en quatre classes, par-dessus la carte, France seulement ; date de mise à jour non publiée", provider: "IGN, Géoplateforme (WMTS public), d’après le modèle LiDAR HD selon sa description", licence: "Licence Ouverte (Etalab), appliquée par défaut par les conditions de la Géoplateforme : aucune fiche propre à la couche", href: "https://cartes.gouv.fr/cgu" },
-  { name: "OpenStreetMap via OpenFreeMap", use: "Fond « Topo Alpes » : chemins, sommets, crêtes, glaciers, refuges, abris, points d’eau, transports", provider: "Contributeurs OpenStreetMap, schéma OpenMapTiles", licence: "ODbL pour les données OpenStreetMap", href: "https://www.openstreetmap.org/copyright" },
+  { name: "Carte des pentes", use: "Pentes de 30° et plus en quatre classes, par-dessus la carte, France seulement ; date de mise à jour non publiée", provider: "IGN, Géoplateforme (WMTS public), d’après le modèle LiDAR HD selon sa description", licence: "Licence Ouverte (Etalab), par défaut selon la Géoplateforme : pas de fiche propre à la couche", href: "https://cartes.gouv.fr/cgu" },
+  { name: "OpenStreetMap via OpenFreeMap", use: "Fond « Topo Alpes » : chemins, sommets, glaciers, refuges, points d’eau, transports", provider: "Contributeurs OpenStreetMap, schéma OpenMapTiles", licence: "ODbL pour les données OpenStreetMap", href: "https://www.openstreetmap.org/copyright" },
   { name: "Géocodage de la Géoplateforme", use: "Recherche de lieux, départements alpins français", provider: "IGN (points d’intérêt de la BD TOPO®)", licence: "Licence Ouverte 2.0, 50 requêtes par seconde et par adresse", href: "https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/" },
   { name: "Photon", use: "Recherche de lieux dans tout l’arc alpin", provider: "komoot, données des contributeurs OpenStreetMap", licence: "Données ODbL ; service gratuit à usage raisonnable, sans garantie", href: "https://photon.komoot.io" },
   { name: "Open-Meteo", use: "Prévision heure par heure d’un point, à la demande : température, vent, rafales, précipitations, neige, nuages, isotherme 0 °C ; comparaison de quatre modèles sur ce point, au clic", provider: "Open-Meteo (Suisse), d’après les modèles du Deutscher Wetterdienst (ICON), de Météo-France (AROME, ARPEGE), de MétéoSuisse (ICON-CH) et de l’ECMWF (IFS)", licence: "Open-Meteo : CC BY 4.0 ; offre gratuite réservée à un usage non commercial. Producteurs : CC BY pour le DWD, MétéoSuisse et l’ECMWF, Licence Ouverte 2.0 (Etalab) pour Météo-France", href: "https://open-meteo.com/en/licence" },
@@ -32,13 +33,13 @@ const SOURCES = [
   ...(providers.eumetview.enabled ? [{ name: "Nuages (EUMETSAT, Meteosat)", use: "Images satellite des 6 dernières heures, une toutes les 30 minutes, par-dessus la carte, seulement quand la couche est choisie ; une observation passée, pas une prévision", provider: "EUMETSAT, service EUMETView (WMS), satellite Meteosat Troisième Génération", licence: "CC BY 4.0 (Data Policy d’EUMETSAT, art. 5.1) : contient des données Meteosat modifiées d’EUMETSAT", href: "https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf" }] : []),
   ...(providers.rainviewer.enabled ? [{ name: "Radar (RainViewer)", use: "Précipitations observées sur les 2 dernières heures, par-dessus la carte, seulement quand la couche est choisie ; zoom limité", provider: "RainViewer", licence: "Gratuit, sans clé ; usage personnel et éducatif seulement selon sa page API, sans garantie : à revoir avant toute ouverture publique", href: "https://www.rainviewer.com/api.html" }] : []),
   ...(bulletinAvailable ? [{ name: "SLF", use: "Bulletin d’avalanche officiel, Suisse et Liechtenstein : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch)", licence: "CC BY 4.0", href: "https://www.slf.ch" }] : []),
-  ...(providers.snowStations.enabled ? [{ name: "SLF, mesures de neige", use: "Hauteur de neige mesurée par les stations de neige du SLF (Suisse et Liechtenstein), à la demande : station, distance, altitude, valeur, date et heure de la mesure. Relais du serveur d’AlpiSafe : seuls des codes de station partent, aucune coordonnée. Jamais mêlée à la neige au sol du modèle, affichée à part", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch), réseau de stations IMIS ; données brutes, pas toujours corrigées ni contrôlées", licence: "CC BY 4.0", href: "https://www.slf.ch/en/services-and-products/slf-data-service/" }] : []),
+  ...(providers.snowStations.enabled ? [{ name: "SLF, mesures de neige", use: "Hauteur de neige mesurée par les stations du SLF (Suisse et Liechtenstein), à la demande : station, distance, altitude, valeur, date et heure. Relais du serveur d’AlpiSafe : seuls des codes de station partent, aucune coordonnée. Affichée à part de la neige du modèle", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch), réseau de stations IMIS ; données brutes, pas toujours corrigées ni contrôlées", licence: "CC BY 4.0", href: "https://www.slf.ch/en/services-and-products/slf-data-service/" }] : []),
   ...(euregioAvailable ? [{ name: "avalanche.report", use: "Bulletins d’avalanche officiels du Tyrol, du Haut-Adige, du Trentin et de Carinthie : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "Services d’alerte avalanches des provinces du Tyrol, de Bolzano, de Trente et de Carinthie", licence: "CC BY 4.0", href: "https://avalanche.report" }] : []),
   ...(braConfigured ? [{ name: "Météo-France", use: "Bulletin d’estimation du risque d’avalanche par massif, France et Andorre : validité, niveaux par altitude, évolution, pentes les plus dangereuses, texte, tendance", provider: "Météo-France, portail des API (API DonneesPubliquesBRA), relayé par le serveur d’AlpiSafe", licence: "Licence Ouverte 2.0 (Etalab)", href: "https://www.data.gouv.fr/datasets/bulletin-destimation-du-risque-davalanche" }] : []),
   ...(providers.refuges.enabled ? [{ name: "Refuges.info", use: "Refuges, gîtes d’étape, cabanes et abris, à la demande : altitude, places, état, contacts, accès, remarques, date de modification, commentaires avec leur auteur (photos non reprises)", provider: "© Les contributeurs de Refuges.info", licence: "CC BY-SA 2.0 ; service bénévole, sans garantie", href: "https://www.refuges.info/wiki/licence" }] : []),
-  ...(providers.routes.c2c.enabled ? [{ name: "camptocamp", use: "Itinéraires de montagne, à la demande : nom, cotations avec le nom de leur échelle, dates et tracé, que tu peux charger ; sorties récentes et récits d’incident en liens seulement", provider: "© Contributeurs de camptocamp.org, relayé par le serveur d’AlpiSafe", licence: "CC BY-SA pour les itinéraires ; sorties et récits en CC BY-NC-ND, liens seulement, jamais recopiés", href: "https://www.camptocamp.org/articles/106728" }] : []),
+  ...(providers.routes.c2c.enabled ? [{ name: "camptocamp", use: "Itinéraires de montagne, à la demande : nom, cotations et leur échelle, dates, tracé chargeable ; sorties récentes et récits d’incident en liens seulement", provider: "© Contributeurs de camptocamp.org, relayé par le serveur d’AlpiSafe", licence: "CC BY-SA pour les itinéraires ; sorties et récits en CC BY-NC-ND, liens seulement, jamais recopiés", href: "https://www.camptocamp.org/articles/106728" }] : []),
   { name: "Skitour", ...fr.routes.skitourSource, href: SKITOUR_OUTINGS_URL },
-  ...(providers.routes.osm.enabled ? [{ name: "OpenStreetMap via Overpass", use: "Sentiers balisés de randonnée et circuits VTT balisés, à la demande : nom, numéro, réseau, tracé des chemins et date de la liste des chemins. Domaines skiables et pistes de ski alpin, à la demande : nom, emprise et tracé, sans difficulté, ouverture ni enneigement. Refuges, à l’ouverture d’une fiche : période d’ouverture et réservation déclarées, site, date de l’objet. Parkings à moins de 1,5 km du départ de ta trace ou du centre de la carte, à la demande, hors accès privé : nom, accès, payant, places, altitude, hauteur maximale quand c’est déclaré, date de l’objet ; ni places libres, ni fermetures de routes, ni temps d’accès", provider: "Contributeurs OpenStreetMap, interrogés depuis ton appareil sur l’instance publique d’Overpass", licence: "ODbL ; instance publique gratuite, sans garantie", href: "https://www.openstreetmap.org/copyright" }] : []),
+  ...(providers.routes.osm.enabled ? [{ name: "OpenStreetMap via Overpass", use: "À la demande : sentiers et circuits VTT balisés (nom, numéro, réseau, tracé, date de la liste) ; domaines skiables et pistes de ski alpin (nom, emprise, tracé, sans difficulté, ouverture ni enneigement) ; refuges, à l’ouverture d’une fiche (ouverture et réservation déclarées, site, date) ; parkings à moins de 1,5 km du départ de ta trace ou du centre de la carte, hors accès privé (nom, accès, payant, places, altitude, hauteur maximale déclarée, date), sans places libres, fermetures de routes ni temps d’accès", provider: "Contributeurs OpenStreetMap, interrogés depuis ton appareil sur l’instance publique d’Overpass", licence: "ODbL ; instance publique gratuite, sans garantie", href: "https://www.openstreetmap.org/copyright" }] : []),
   ...(webcamsConfigured ? [{ name: "Windy Webcams", use: "Images d’aperçu de webcams autour d’un point, à la demande, avec leur date", provider: "Webcams provided by windy.com (Windyty, SE), images des propriétaires de webcams", licence: "Conditions de l’API Webcams, offre gratuite : mention imposée, publicité possible, aucune redistribution", href: "https://api.windy.com/webcams/terms" }] : []),
   { name: "Mapterhorn", use: "Relief 3D, ombrage, courbes de niveau, orientation des versants (calculée par AlpiSafe sur ce relief, pentes de 25° et plus), pentes de plus de 30° pour tout l’arc alpin (calculées de même, moins fines que celles de l’IGN), relief illustré de l’accueil", provider: "Modèles de terrain publics (Copernicus et services nationaux)", licence: "Licences des sources d’origine", href: "https://mapterhorn.com/attribution" },
   { name: "GLAMOS", use: "Contours des glaciers de Suisse en 1973 et 2023, simplifiés à 25 m, par-dessus la carte, au clic seulement", provider: "GLAMOS (2026). Swiss Glacier Inventory 2023, release 2026, doi:10.18750/inventory.2023.r2026 ; inventaire 1973 : Müller, Caflisch & Müller (1976), repris par GLAMOS", licence: "CC BY 4.0", href: "https://doi.glamos.ch" },
@@ -70,7 +71,7 @@ export default function SourcesPage() {
       <TextPage
         eyebrow="Sources"
         title="Sources et données"
-        lede="Chaque information affichée doit avoir une origine. Voici celles qui alimentent la carte, vérifiées du 29 novembre au 8 décembre 2026."
+        lede="D’où vient chaque donnée affichée, vérifié du 29 novembre au 8 décembre 2026."
         summary={[
           { id: "tableau", label: "Les sources" },
           { id: "cotation", label: "Échelles de cotation" },
@@ -109,24 +110,26 @@ export default function SourcesPage() {
         </ul>
         </section>
         <section aria-labelledby="part">
+        <p className="hint">Chaque demande part avec l’adresse de connexion, comme toute requête web. Ni ta trace ni ta position ne sont jointes, sauf quand c’est écrit ci-dessous.</p>
         <h2 id="part">Ce qui part quand tu cherches un lieu</h2>
         <p>
-          Rien ne part pendant que tu tapes. Au lancement de la recherche, le texte tapé est envoyé au seul service choisi, l’IGN ou Photon, avec l’adresse de connexion comme toute requête web.
-          {providers.routes.c2c.enabled && " Le même texte part aussi chez camptocamp, par le serveur d’AlpiSafe, pour chercher jusqu’à dix itinéraires dont le nom correspond. Ce texte figure dans l’adresse demandée à ce serveur, que son hébergeur peut journaliser, et la réponse y reste une heure en mémoire."}
-          {" "}Ni ta trace ni ta position ne sont jointes, et AlpiSafe n’enregistre pas tes recherches.
+          Rien ne part pendant que tu tapes. Au lancement de la recherche, le texte tapé est envoyé au seul service choisi, l’IGN ou Photon.
+          {providers.routes.c2c.enabled && " Il part aussi chez camptocamp, par le serveur d’AlpiSafe, pour chercher jusqu’à dix itinéraires dont le nom correspond."}
+          {" "}AlpiSafe n’enregistre pas tes recherches.
+          {providers.routes.c2c.enabled && <> <More label="Recherche d’itinéraires">Le texte figure dans l’adresse demandée au serveur d’AlpiSafe, que son hébergeur peut journaliser, et la réponse y reste une heure en mémoire.</More></>}
         </p>
         <h2>Ce qui part quand tu demandes la météo</h2>
-        <p>Poser un point n’envoie rien. À la demande de la prévision, ses coordonnées (arrondies à une dizaine de mètres) partent chez Open-Meteo, avec l’adresse de connexion comme toute requête web. Selon ses <a href="https://open-meteo.com/en/terms" rel="noopener">conditions</a> (lues le 30 novembre 2026), les journaux de son service gratuit peuvent contenir les coordonnées et l’adresse IP, et sont effacés après 90 jours. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas le point. Dans le comparateur d’itinéraires, au clic, ce sont les coordonnées et l’altitude du point haut de chaque itinéraire comparé qui partent.</p>
+        <p>Poser un point n’envoie rien. À la demande de la prévision, ses coordonnées (arrondies à une dizaine de mètres) partent chez Open-Meteo ; dans le comparateur d’itinéraires, au clic, ce sont celles du point haut de chaque itinéraire comparé, avec son altitude. AlpiSafe ne garde pas le point. <More label="Journaux d’Open-Meteo">Selon ses <a href="https://open-meteo.com/en/terms" rel="noopener">conditions</a> (lues le 30 novembre 2026), les journaux de son service gratuit peuvent contenir les coordonnées et l’adresse IP, et sont effacés après 90 jours.</More></p>
         {providers.refuges.enabled && (
           <>
             <h2>Ce qui part quand tu cherches un refuge</h2>
-            <p>Rien ne part sans que tu lances la recherche. Un rectangle autour du centre de la carte, ou autour de ta trace avec 3 km de marge, est envoyé à refuges.info, puis le numéro de chaque fiche que tu ouvres, avec l’adresse de connexion comme toute requête web. Ni ta trace ni ta position ne sont jointes. Les textes viennent de contributeurs : AlpiSafe ne les a pas vérifiés, et un refuge ouvert ne rend pas son accès praticable.</p>
+            <p>Rien ne part sans que tu lances la recherche. Un rectangle autour du centre de la carte, ou de ta trace avec 3 km de marge, est envoyé à refuges.info, puis le numéro de chaque fiche que tu ouvres. Les textes viennent de contributeurs : AlpiSafe ne les a pas vérifiés, et un refuge ouvert ne dit rien de l’état de son accès.</p>
           </>
         )}
         {providers.routes.osm.enabled && (
           <>
             <h2>Ce qui part quand tu cherches un parking</h2>
-            <p>Rien ne part sans que tu lances la recherche. Un seul point est envoyé à Overpass, arrondi à une dizaine de mètres, avec l’adresse de connexion comme toute requête web : le départ de ta trace (son premier point, pas le reste) ou le centre de la carte. Ce départ peut être près de chez toi si ta trace commence à ta porte.</p>
+            <p>Rien ne part sans que tu lances la recherche. Un seul point est envoyé à Overpass, arrondi à une dizaine de mètres : le départ de ta trace (son premier point, pas le reste) ou le centre de la carte. Si ta trace commence à ta porte, ce départ est près de chez toi.</p>
           </>
         )}
         {routes && (
@@ -138,36 +141,36 @@ export default function SourcesPage() {
         {webcamsConfigured && (
           <>
             <h2>Ce qui part quand tu demandes des webcams</h2>
-            <p>Rien ne part sans que tu lances la recherche. Le centre de la carte, arrondi à environ 1 km, est transmis à Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit alors ton adresse de connexion. AlpiSafe ne garde pas les images ; une webcam n’est ni une observation du terrain ni un feu vert.</p>
+            <p>Rien ne part sans que tu lances la recherche. Le centre de la carte, arrondi à environ 1 km, est transmis à Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit ton adresse de connexion. AlpiSafe ne garde pas les images ; une webcam n’est ni une observation du terrain ni un feu vert.</p>
           </>
         )}
         {braConfigured && (
           <>
             <h2>Comment le bulletin de Météo-France arrive</h2>
-            <p>Tu choisis un massif : seul son numéro part, vers le serveur d’AlpiSafe, qui lit le bulletin chez Météo-France avec la clé d’AlpiSafe, au plus une fois toutes les dix minutes par massif. AlpiSafe garde le texte et ne reprend ni les images, ni l’enneigement, ni la neige fraîche, ni les sept derniers jours : le <a href="https://meteofrance.com/meteo-montagne" rel="noopener">bulletin officiel</a> fait foi. Un bulletin expiré n’est pas affiché.</p>
+            <p>Tu choisis un massif : seul son numéro part, vers le serveur d’AlpiSafe, qui lit le bulletin chez Météo-France, au plus une fois toutes les dix minutes par massif. Le <a href="https://meteofrance.com/meteo-montagne" rel="noopener">bulletin officiel</a> fait foi ; un bulletin expiré n’est pas affiché. <More label="Bulletin de Météo-France">AlpiSafe garde le texte, sans les images, l’enneigement, la neige fraîche ni les sept derniers jours.</More></p>
           </>
         )}
         {bulletinAvailable && (
           <>
             <h2>Comment le bulletin d’avalanche arrive</h2>
-            <p>Le serveur d’AlpiSafe lit le bulletin chez le SLF, au plus une fois toutes les dix minutes, et le transmet à ta demande. Le point que tu choisis ne part nulle part : sa zone est cherchée sur ton appareil. AlpiSafe retire le balisage du texte et ne reprend ni la carte, ni la tendance, ni le détail du manteau neigeux : le <a href="https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/" rel="noopener">bulletin officiel</a> fait foi. Un bulletin expiré n’est pas affiché.</p>
+            <p>Le serveur d’AlpiSafe lit le bulletin chez le SLF, au plus une fois toutes les dix minutes, et le transmet à ta demande. Ton point ne part nulle part : sa zone est cherchée sur ton appareil. Le <a href="https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/" rel="noopener">bulletin officiel</a> fait foi ; un bulletin expiré n’est pas affiché. <More label="Bulletin du SLF">AlpiSafe retire le balisage du texte, sans la carte, la tendance ni le détail du manteau neigeux.</More></p>
           </>
         )}
         {euregioAvailable && (
           <>
             <h2>Comment le bulletin de l’Euregio et de Carinthie arrive</h2>
-            <p>Le serveur d’AlpiSafe lit les bulletins chez avalanche.report, au plus une fois toutes les dix minutes, et les transmet à ta demande, avec un User-Agent qui l’identifie. Le point que tu choisis ne part nulle part : sa zone est cherchée sur ton appareil, parmi les contours des micro-régions (licence CC0, <a href="https://gitlab.com/eaws/eaws-regions" rel="noopener">EAWS</a>, copiés et simplifiés dans le code d’AlpiSafe). AlpiSafe retire le balisage du texte : le <a href="https://avalanche.report" rel="noopener">bulletin officiel</a> fait foi, avec son texte inchangé. Un bulletin expiré n’est pas affiché.</p>
+            <p>Le serveur d’AlpiSafe lit les bulletins chez avalanche.report, au plus une fois toutes les dix minutes, et les transmet à ta demande. Ton point ne part nulle part : sa zone est cherchée sur ton appareil. Le <a href="https://avalanche.report" rel="noopener">bulletin officiel</a> fait foi ; un bulletin expiré n’est pas affiché. <More label="Bulletin de l’Euregio">AlpiSafe retire le balisage du texte. Les zones viennent des contours des micro-régions (licence CC0, <a href="https://gitlab.com/eaws/eaws-regions" rel="noopener">EAWS</a>, simplifiés dans le code d’AlpiSafe).</More></p>
           </>
         )}
         </section>
         <section aria-labelledby="garanties">
         <h2 id="garanties">Ce que ces données ne garantissent pas</h2>
         <ul>
-          <li>Un sentier dessiné n’est pas forcément praticable, ouvert ou entretenu.</li>
+          <li>Un sentier dessiné n’est pas forcément ouvert ou entretenu.</li>
           <li>Un lieu trouvé par la recherche n’est ni un itinéraire ni un accès vérifié, et un lieu absent des résultats peut exister.</li>
-          <li>La finesse du relief change d’un pays à l’autre. Il ne dit rien de l’état de la neige ou d’un passage.</li>
+          <li>La finesse du relief change d’un pays à l’autre ; il ne dit rien de la neige ni d’un passage.</li>
           <li>Une pente n’est ni l’état de la neige ni un danger d’avalanche. La carte des pentes ignore les corniches et les petites ruptures, et une zone sans couleur n’est pas sans risque.</li>
-          <li>Une prévision est un calcul sur une maille de quelques kilomètres, fourni sans garantie : ce n’est ni une mesure, ni le temps qu’il fera sur une arête, ni un feu vert.</li>
+          <li>Une prévision est un calcul sur une maille de quelques kilomètres, sans garantie : ni une mesure, ni le temps sur une arête, ni un feu vert.</li>
           {routes && <li>{routes.guarantee}</li>}
           <li>Les glaciers affichés peuvent dater de plusieurs années et surestimer ou sous-estimer leur étendue actuelle.</li>
         </ul>

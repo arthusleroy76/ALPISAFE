@@ -4,6 +4,7 @@ import { test as base, expect, type Locator, type Page } from "@playwright/test"
 import type { ActivityId } from "../../src/domain/outing/rating";
 import { massifById, parseBra } from "../../src/domain/avalanche/bra";
 import { parseC2cList, parseC2cRoute } from "../../src/domain/routes/c2c";
+import { overpassQuery, overpassRequest } from "../../src/lib/osm-server";
 
 export const fixture = (name: string) => path.join(__dirname, "..", "fixtures", name);
 const demTile = readFileSync(fixture("network/dem-1500m.webp"));
@@ -126,7 +127,8 @@ function bulletinBody(expired: boolean) {
       regions: ["Région Fictive"],
       ratings: [{ level: 3, word: "marqué", subdivision: "−", period: "all_day" }],
       problems: [{ label: "Neige ancienne (couches fragiles persistantes)", period: "all_day", elevation: "au-dessus de 2600 m", aspects: ["N", "NE"], text: "Commentaire fictif du bulletin." }],
-      rings: [[[[8.6, 45.0], [10.6, 45.0], [10.6, 47.0], [8.6, 47.0], [8.6, 45.0]]]],
+      // Deux zones : un grand carré (vue de départ d'avant, GPX fictifs à 46 N / 9,6 E) et un petit carré autour de la vue de départ actuelle (45,55 N / 6,55 E).
+      rings: [[[[8.6, 45.0], [10.6, 45.0], [10.6, 47.0], [8.6, 47.0], [8.6, 45.0]]], [[[6.3, 45.3], [6.8, 45.3], [6.8, 45.8], [6.3, 45.8], [6.3, 45.3]]]],
     }],
   };
 }
@@ -212,9 +214,9 @@ function rainviewerBody() {
 /** Webcams inventées, à la forme relayée par AlpiSafe : une image récente, une vieille de deux jours. */
 function webcamsBody(empty: boolean) {
   const cam = (id: number, title: string, lat: number, age: number) => ({
-    id, title, place: "Ville Fictive", lat, lng: 9.6, image: `https://imgproxy.windy.com/fictive/${id}.png`, page: `https://www.windy.com/webcams/${id}`, updatedAt: Date.now() - age,
+    id, title, place: "Ville Fictive", lat, lng: 6.55, image: `https://imgproxy.windy.com/fictive/${id}.png`, page: `https://www.windy.com/webcams/${id}`, updatedAt: Date.now() - age,
   });
-  const webcams = empty ? [] : [cam(2, "Webcam Ancienne Fictive", 46.05, 48 * 3_600_000), cam(1, "Webcam Fictive", 46.01, 10 * 60_000)];
+  const webcams = empty ? [] : [cam(2, "Webcam Ancienne Fictive", 45.60, 48 * 3_600_000), cam(1, "Webcam Fictive", 45.56, 10 * 60_000)];
   return { status: "ok", webcams, total: webcams.length, receivedAt: Date.now() };
 }
 
@@ -232,9 +234,8 @@ function c2cBody(url: URL) {
   return listed ? { status: "ok", route: parseC2cRoute(listed, null) } : { status: "failed" };
 }
 
-/** Réponses enregistrées d'Overpass : la liste, ou la relation du GR 54 ; toute autre relation est introuvable. */
-function overpassBody(url: URL) {
-  const query = url.searchParams.get("data") ?? "";
+/** Réponses enregistrées d'Overpass, rendues par le relais `/api/osm` : la liste, ou la relation du GR 54 ; toute autre relation est introuvable. */
+function overpassBody(query: string) {
   if (query.includes("alpine_hut")) return osmHutBody(query);
   if (query.includes('"amenity"="parking"')) return JSON.parse(readFileSync(fixture("parkings/overpass-parkings.json"), "utf8"));
   if (query.includes("winter_sports")) return JSON.parse(readFileSync(fixture("ski/overpass-domaines.json"), "utf8"));
@@ -276,6 +277,12 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (url.pathname === "/api/itineraires/c2c") {
             return network.down.has("c2c") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: c2cBody(url) });
           }
+          if (url.pathname === "/api/osm") {
+            if (network.down.has("osm")) return route.abort();
+            if (network.down.has("osm-busy")) return route.fulfill({ status: 429, json: { status: "busy" } });
+            const asked = overpassRequest(url.searchParams);
+            return asked ? route.fulfill({ json: { status: "ok", data: overpassBody(overpassQuery(asked)) } }) : route.fulfill({ status: 400, json: { status: "failed" } });
+          }
           if (url.pathname === "/api/neige/ch") {
             return network.down.has("snow") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: snowBody(url) });
           }
@@ -307,11 +314,6 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (network.down.has("refuges")) return route.abort();
           if (network.down.has("refuges-comments") && url.searchParams.get("detail") === "fiche") return route.abort();
           return route.fulfill({ headers, json: network.down.has("refuges-empty") ? { features: [] } : hutsBody(url, network.down.has("refuges-closed")) });
-        }
-        if (url.hostname === "overpass-api.de") {
-          if (network.down.has("osm")) return route.abort();
-          if (network.down.has("osm-busy")) return route.fulfill({ headers, status: 429, body: "rate_limited", contentType: "text/plain" });
-          return route.fulfill({ headers, json: overpassBody(url) });
         }
         if (url.hostname === "api.open-meteo.com") {
           if (network.down.has("weather")) return route.abort();
@@ -385,8 +387,22 @@ export async function importTrack(page: Page, name: string) {
 
 /** Les boutons radio recouvrent leur libellé : cocher le bouton revient à toucher l'option à l'écran. */
 export async function choose(page: Page, group: string, label: string) {
+  await openViewMenu(page);
   await page.getByRole("group", { name: group }).getByRole("radio", { name: label }).check();
 }
+
+/** Carte petite (fenêtre, téléphone avec le panneau ouvert) : fond et 2D/3D sont dans le menu « Vue ». Sans effet sur une grande carte. */
+export async function openViewMenu(page: Page) {
+  const button = page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" });
+  if ((await button.count()) && (await button.getAttribute("aria-expanded")) === "false") await button.click();
+}
+
+/** Le bouton (i) d'une info secondaire : `label` est le sujet de l'info, comme dans son nom accessible. */
+/** Le bulletin d'avalanche choisit sa source d'après le point ; ce choix manuel sert quand le point n'est couvert par rien (centre par défaut : Lombardie). */
+export const SOURCES = { slf: "Suisse et Liechtenstein (SLF)", euregio: "Tyrol, Haut-Adige, Trentin, Carinthie (Euregio)", france: "France (Météo-France)" };
+export const chooseSource = (page: Page, source: keyof typeof SOURCES) => page.getByLabel("Source du bulletin").selectOption({ label: SOURCES[source] });
+
+export const info = (scope: Page | Locator, label = "Ce qui part") => scope.getByRole("button", { name: `${label} : plus d’infos` });
 
 /** Vrai si le centre de l'élément n'est recouvert par rien d'autre. */
 export const isUncovered = (locator: Locator) =>
@@ -403,10 +419,12 @@ export const visibleCenter = (page: Page) =>
     const map = box(".map-area");
     const header = box(".site-header");
     const panel = box(".panel");
-    const sheet = panel.width >= map.width * 0.9;
-    const left = sheet ? map.left : Math.max(map.left, panel.right);
+    // Fenêtre de carte : seule sa barre de titre la couvre, le panneau est dessous.
+    const bar = document.querySelector(".map-window-bar")?.getBoundingClientRect();
+    const sheet = !bar && panel.width >= map.width * 0.9;
+    const left = bar || sheet ? map.left : Math.max(map.left, panel.right);
     const bottom = sheet ? panel.top : map.bottom;
-    return { x: (left + map.right) / 2, y: (header.bottom + bottom) / 2 };
+    return { x: (left + map.right) / 2, y: ((bar ? bar.bottom : header.bottom) + bottom) / 2 };
   });
 
 /**
@@ -419,8 +437,9 @@ export const freeCenter = (page: Page) =>
     const map = box(".map-area");
     const header = box(".site-header");
     const panel = box(".panel");
-    const sheet = panel.width >= map.width * 0.9;
-    const area = { left: sheet ? map.left : Math.max(map.left, panel.right), top: header.bottom, right: map.right, bottom: sheet ? panel.top : map.bottom };
+    const bar = document.querySelector(".map-window-bar")?.getBoundingClientRect();
+    const sheet = !bar && panel.width >= map.width * 0.9;
+    const area = { left: bar || sheet ? map.left : Math.max(map.left, panel.right), top: bar ? bar.bottom : header.bottom, right: map.right, bottom: sheet ? panel.top : map.bottom };
     const chrome = [...document.querySelectorAll(".overlay-top > *, .overlay-status > *, .overlay-camera, .overlay-center, .overlay-panel-toggle, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right")]
       .map((element) => element.getBoundingClientRect())
       .filter((b) => b.width > 0 && b.height > 0 && b.left < area.right && b.right > area.left && b.top < area.bottom && b.bottom > area.top);
@@ -440,7 +459,7 @@ export const freeCenter = (page: Page) =>
  * réponde. On attend d'abord que la caméra soit posée : un appui pendant son déplacement l'arrêterait en route.
  */
 export async function pointAtVisibleCenter(page: Page, touch = false) {
-  await expect(center(page)).not.toContainText("46.0000, 9.6000", { timeout: 30_000 });
+  await expect(center(page)).not.toContainText("45.5500, 6.5500", { timeout: 30_000 });
   let last = "";
   await expect.poll(async () => {
     const now = (await center(page).textContent()) ?? "";
@@ -495,4 +514,17 @@ export async function openSearch(page: Page, ...sections: string[]) {
   await page.getByRole("tab", { name: "Explorer" }).click();
   await page.getByRole("button", { name: "Chercher", exact: true }).and(page.locator("[aria-pressed]")).click();
   for (const section of sections) await openFold(page, section);
+}
+
+/** Vue de tout l'arc alpin (46,0 N / 9,6 E, zoom 5,6) : là où sont posés les relevés enregistrés et les points fictifs de l'ancienne vue de départ, ou une vue hors de France. */
+export async function seeWholeArc(page: Page) {
+  await openSearch(page, "Massifs");
+  await page.getByRole("button", { name: "Voir tout l’arc alpin" }).click();
+  await expect(center(page)).toContainText("46.0000, 9.6000");
+}
+
+/** Ferme le menu « Vue » s'il est ouvert (Échap), pour que ses lignes ne recouvrent pas les messages de la carte. */
+export async function closeViewMenu(page: Page) {
+  const button = page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" });
+  if ((await button.count()) && (await button.getAttribute("aria-expanded")) === "true") await button.press("Escape");
 }

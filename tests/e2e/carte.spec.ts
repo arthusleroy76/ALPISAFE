@@ -1,4 +1,4 @@
-import { center, choose, expect, expectSameFraming, explorer, importTrack, isUncovered, openFold, openLayers, openMap, openSearch, pointAtVisibleCenter, readCenter, test } from "./support";
+import { center, choose, closeViewMenu, expect, expectSameFraming, explorer, importTrack, isUncovered, openFold, openLayers, openMap, openSearch, openViewMenu, pointAtVisibleCenter, readCenter, test } from "./support";
 
 const BASEMAP = "Fond de carte";
 const MODE = "Vue en deux ou trois dimensions";
@@ -41,24 +41,27 @@ test("importer une trace puis alterner IGN 2D, IGN 3D et Topo Alpes sans rien pe
   expect(network.requests.some((r) => r.url.includes("tiles.mapterhorn.com"))).toBe(true);
 });
 
-test("la carte fait la page : plein écran, en-tête et panneau posés dessus, un trait fin les sépare d'elle", async ({ page }) => {
+test("la carte fait la page : le panneau et l'en-tête pleins, la carte en fenêtre posée dessus, un trait fin les sépare", async ({ page }) => {
   await openMap(page);
+  expect(await page.locator(".panel").boundingBox()).toMatchObject({ x: 0, width: 1280 });
+  await page.getByRole("button", { name: "Agrandir la carte" }).click();
   expect(await page.locator(".map-area").boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 800 });
+  await page.getByRole("button", { name: "Revenir à la trace" }).click();
   const edges = await page.evaluate(() => {
     const css = (selector: string) => getComputedStyle(document.querySelector(selector)!);
     return {
       header: css(".site-header").borderBottomWidth,
-      panel: css(".panel").borderRightWidth,
+      window: css(".map-area").borderTopWidth,
       shadow: css(".panel").boxShadow,
       overflow: document.documentElement.scrollHeight - window.innerHeight,
     };
   });
-  expect(edges).toEqual({ header: "1px", panel: "1px", shadow: "none", overflow: 0 });
+  expect(edges).toEqual({ header: "1px", window: "1px", shadow: "none", overflow: 0 });
 });
 
 test("rien n'est caché sous le panneau ou l'en-tête : commandes, échelle et sources", async ({ page }) => {
   await openMap(page);
-  for (const selector of [".overlay-top .segmented >> nth=0", '[aria-label="Zoomer"]', '[data-testid="map-center"]', ".maplibregl-ctrl-scale", ".maplibregl-ctrl-attrib", ".overlay-panel-toggle", ".tabs", ".theme-toggle"]) {
+  for (const selector of [".map-menu-button", '[aria-label="Zoomer"]', ".maplibregl-ctrl-scale", ".maplibregl-ctrl-attrib", ".overlay-panel-toggle", ".tabs", ".theme-toggle"]) {
     expect(await isUncovered(page.locator(selector)), selector).toBe(true);
   }
 });
@@ -117,6 +120,7 @@ test("IGN injoignable : repli annoncé, trace conservée, nouvel essai possible"
   await openMap(page);
   await importTrack(page, "deux-segments-fictif.gpx");
   await choose(page, BASEMAP, "IGN topo");
+  await closeViewMenu(page);
   await expect(page.getByText("Le service IGN ne répond pas", { exact: false })).toBeVisible();
   await expect(explorer(page)).toHaveAttribute("data-basemap", "topo-alpes");
   await expect(page.getByTestId("stat-ascent")).toHaveText("+ 190 m");
@@ -131,6 +135,7 @@ test("relief indisponible dès le départ : la carte reste en 2D avec la trace e
   await importTrack(page, "deux-segments-fictif.gpx");
   await expect(page.getByText("Le relief ne se charge pas", { exact: false })).toBeVisible();
   await expect(explorer(page)).toHaveAttribute("data-mode", "2d");
+  await openViewMenu(page);
   await expect(page.getByRole("radio", { name: "3D" })).toBeDisabled();
   await expect(page.getByRole("slider")).toBeVisible();
 });
@@ -146,6 +151,7 @@ test("relief perdu pendant la 3D : retour en 2D, puis nouvel essai", async ({ pa
   await expect(explorer(page)).toHaveAttribute("data-mode", "2d");
   network.down.delete("terrain");
   await page.getByRole("button", { name: "Réessayer le relief" }).click();
+  await openViewMenu(page);
   await expect(page.getByRole("radio", { name: "3D" })).toBeEnabled();
 });
 
@@ -182,6 +188,7 @@ test("les choix d'affichage sont mémorisés, pas la trace", async ({ page }) =>
   await importTrack(page, "deux-segments-fictif.gpx");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(explorer(page)).toHaveAttribute("data-mode", "3d");
+  await openViewMenu(page);
   await expect(page.getByRole("radio", { name: "IGN topo" })).toBeChecked();
   await expect(page.getByTestId("stat-ascent")).toHaveCount(0);
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/45\.9|Fixture/);
@@ -199,9 +206,12 @@ test("clavier : les onglets, le fond et le panneau se pilotent sans souris", asy
   await page.getByRole("button", { name: "Détails du fond Topo Alpes" }).press("Enter");
   await page.getByRole("checkbox", { name: "Sommets et cols" }).press("Space");
   await expect(page.getByRole("checkbox", { name: "Sommets et cols" })).not.toBeChecked();
-  await page.getByRole("radio", { name: "Topo Alpes" }).focus();
+  await page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" }).focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("radio", { name: "IGN topo" })).toBeChecked();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Agrandir la carte" }).press("Enter");
   await expect(page.getByRole("tab", { name: "Explorer" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Revenir à la recherche" })).toBeVisible();
@@ -243,4 +253,49 @@ test("sans WebGL 2, la trace et son profil restent lisibles", async ({ page }) =
   await importTrack(page, "deux-segments-fictif.gpx");
   await expect(page.getByTestId("stat-ascent")).toHaveText("+ 190 m");
   await expect(page.getByRole("slider")).toBeVisible();
+});
+
+
+test("la fenêtre de carte : fond et 2D/3D dans le menu Vue, sources derrière « i », au moins 70 % de carte", async ({ page }) => {
+  await openMap(page);
+  await expect(center(page)).toContainText("45.5500, 6.5500");
+  await expect(center(page)).toContainText("zoom 8.0");
+  const window = page.locator(".map-area");
+  await expect(page.locator(".map-window-bar")).toBeVisible();
+  // MapLibre ouvre les sources au chargement du style ; on les referme, la mesure attend.
+  await expect(page.locator(".maplibregl-ctrl-attrib")).not.toHaveAttribute("open", "");
+  // Rien de fond ni de 2D/3D sur la carte tant que le menu est fermé.
+  await expect(page.getByRole("radio", { name: "IGN topo" })).toHaveCount(0);
+  await expect(page.getByTestId("active-basemap")).toHaveCount(0);
+
+  const share = await window.evaluate((area) => {
+    const box = area.getBoundingClientRect();
+    const bar = area.querySelector(".map-window-bar")!.getBoundingClientRect();
+    const chrome = [...area.querySelectorAll(".overlay-top > *, .overlay-status > *, .overlay-camera, .overlay-center, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right")]
+      .map((item) => item.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0);
+    let free = 0;
+    for (let x = box.left; x < box.right; x += 4) for (let y = bar.bottom; y < box.bottom; y += 4) { if (!chrome.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)) free += 1; }
+    return (free * 16) / (box.width * box.height);
+  });
+  expect(share).toBeGreaterThanOrEqual(0.7);
+
+  // Les sources restent atteignables : le bouton « i » les ouvre, avec les mentions du fond et du relief, séparées.
+  const credit = page.locator(".maplibregl-ctrl-attrib-button");
+  await expect(credit).toBeVisible();
+  await expect(credit).toHaveAttribute("title", "Afficher les sources");
+  await credit.click();
+  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("OpenFreeMap");
+  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("Mapterhorn");
+
+  const menu = page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" });
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByTestId("active-basemap")).toContainText("Topo Alpes");
+  await choose(page, BASEMAP, "IGN topo");
+  await expect(explorer(page)).toHaveAttribute("data-basemap", "ign");
+  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("© IGN");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(menu).toBeFocused();
 });

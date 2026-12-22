@@ -29,11 +29,11 @@ describe("politique de sécurité du contenu (CSP)", () => {
     const connect = policy["connect-src"];
     for (const origin of [
       "https://tiles.openfreemap.org", "https://tiles.mapterhorn.com", "https://data.geopf.fr", "https://photon.komoot.io",
-      "https://api.open-meteo.com", "https://www.refuges.info", "https://overpass-api.de",
+      "https://api.open-meteo.com", "https://www.refuges.info",
       "https://maps.dwd.de", "https://api.rainviewer.com", "https://tilecache.rainviewer.com",
     ]) expect(connect, origin).toContain(origin);
-    // camptocamp, le SLF, Météo-France et Windy passent par le serveur : le navigateur ne les appelle jamais.
-    for (const relayed of ["https://api.camptocamp.org", "https://aws.slf.ch", "https://public-api.meteofrance.fr", "https://api.windy.com"]) {
+    // camptocamp, Overpass, le SLF, Météo-France et Windy passent par le serveur : le navigateur ne les appelle jamais.
+    for (const relayed of ["https://api.camptocamp.org", "https://overpass-api.de", "https://aws.slf.ch", "https://public-api.meteofrance.fr", "https://api.windy.com"]) {
       expect(connect.join(" "), relayed).not.toContain(relayed);
     }
     expect(connect).not.toContain("https:");
@@ -42,7 +42,6 @@ describe("politique de sécurité du contenu (CSP)", () => {
 
   it("un fournisseur coupé n'apparaît plus, une adresse changée suit", () => {
     const changed = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_OVERPASS_URL: "off", NEXT_PUBLIC_OPEN_METEO_URL: "https://meteo.exemple.test/v1" }), { dev: false }));
-    expect(changed["connect-src"]).not.toContain("https://overpass-api.de");
     expect(changed["connect-src"]).toContain("https://meteo.exemple.test");
   });
 

@@ -3,9 +3,12 @@ import { choose, expect, expectSameFraming, explorer, goToStep, importTrack, ope
 
 const panelWidth = async (page: Page) => (await page.locator(".panel").boundingBox())?.width ?? 0;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const windowBox = (page: Page) => page.locator(".map-area").boundingBox();
+const grip = (page: Page) => page.getByRole("button", { name: "Déplacer la carte" });
+const resizer = (page: Page) => page.getByRole("button", { name: "Redimensionner la carte" });
 
 /** Paires visibles dont l'une est une commande de taille de la carte et dont les cadres se chevauchent de plus d'un pixel. */
-const overlaps = (page: Page, selectors: string[], mine = [".overlay-panel-toggle", '[data-map-control="hide"]']) =>
+const overlaps = (page: Page, selectors: string[], mine = selectors) =>
   page.evaluate(({ list, mine }) => {
     const boxes = list.flatMap((selector) => {
       const element = document.querySelector(selector);
@@ -68,19 +71,31 @@ test("trois états : même centre, zoom, mode et trace après agrandir, masquer 
   await expect(page.getByTestId("stat-distance")).toBeVisible();
 });
 
-test("largeur du panneau : la moitié sur tous les onglets, la carte garde au moins 23 rem", async ({ page }) => {
+test("le panneau prend toute la largeur ; la carte est une fenêtre en bas à droite, au-dessus", async ({ page }) => {
   await openMap(page);
   await expect(explorer(page)).not.toHaveAttribute("data-reading", "");
   for (const tab of ["Trace", "Préparer", "Explorer", "Météo"]) {
     await page.getByRole("tab", { name: tab }).click();
-    expect(Math.round(await panelWidth(page)), tab).toBe(640);
+    expect(Math.round(await panelWidth(page)), tab).toBe(1280);
   }
-  await page.setViewportSize({ width: 1024, height: 768 });
-  expect(Math.round(await panelWidth(page))).toBe(512);
-  await page.setViewportSize({ width: 768, height: 1024 });
-  expect(Math.round(await panelWidth(page))).toBe(384);
-  // La carte garde au moins 23 rem de large (368 px).
-  expect(Math.round((await page.locator(".map-area").boundingBox())!.width - (await panelWidth(page)))).toBeGreaterThanOrEqual(368);
+  const box = (await windowBox(page))!;
+  expect(box.width).toBeGreaterThanOrEqual(280);
+  expect(Math.abs(box.width - 384)).toBeLessThanOrEqual(2);
+  expect(Math.abs(box.x + box.width - 1264)).toBeLessThanOrEqual(2);
+  expect(Math.abs(box.y + box.height - 784)).toBeLessThanOrEqual(2);
+  // Au-dessus du panneau : le point du centre de la fenêtre lui appartient.
+  expect(await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest(".map-area"), { x: box.x + box.width / 2, y: box.y + box.height / 2 })).toBe(true);
+  await expect(page.locator(".map-window-bar")).toContainText("Carte");
+  for (const [width, height] of [[1024, 768], [768, 1024]]) {
+    await page.setViewportSize({ width, height });
+    expect(Math.round(await panelWidth(page))).toBe(width);
+    await expect.poll(async () => { const b = (await windowBox(page))!; return b.x + b.width; }).toBeLessThanOrEqual(width + 1);
+    const small = (await windowBox(page))!;
+    expect(small.width).toBeGreaterThanOrEqual(280);
+    expect(small.height).toBeGreaterThanOrEqual(220);
+    expect(small.x + small.width).toBeLessThanOrEqual(width + 1);
+    expect(small.y + small.height).toBeLessThanOrEqual(height + 1);
+  }
 });
 
 test("les paragraphes d'un panneau large gardent une longueur de ligne lisible", async ({ page }) => {
@@ -144,11 +159,19 @@ for (const [width, height] of [[1280, 800], [1024, 768], [768, 1024]]) {
     await page.getByRole("radio", { name: /Pluie sur 1 h/ }).check();
     await page.getByRole("tab", { name: "Préparer" }).click();
     await expect(page.getByRole("group", { name: "Barre de temps" })).toBeVisible();
-    const selectors = [".overlay-panel-toggle", '[data-map-control="hide"]', ".overlay-center", ".maplibregl-ctrl-scale", ".maplibregl-ctrl-attrib", ".weather-time-bar", ".overlay-camera"];
+    const selectors = [".overlay-panel-toggle", '[data-map-control="hide"]', ".map-window-grip", ".map-window-resize", ".overlay-center", ".maplibregl-ctrl-scale", ".maplibregl-ctrl-attrib", ".weather-time-bar", ".overlay-camera"];
     await expect.poll(() => overlaps(page, selectors)).toEqual([]);
+    // Tout reste dans la fenêtre.
+    expect(await page.evaluate((list) => {
+      const win = document.querySelector(".map-area")!.getBoundingClientRect();
+      return list.filter((selector) => {
+        const box = document.querySelector(selector)?.getBoundingClientRect();
+        return box && box.width > 0 && (box.left < win.left - 1 || box.right > win.right + 1 || box.top < win.top - 1 || box.bottom > win.bottom + 1);
+      });
+    }, selectors)).toEqual([]);
     for (const selector of [".overlay-panel-toggle", '[data-map-control="hide"]']) expect((await page.locator(selector).boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await button(page, "Agrandir la carte").click();
-    await expect.poll(() => overlaps(page, selectors)).toEqual([]);
+    await expect.poll(() => overlaps(page, selectors, [".overlay-panel-toggle", '[data-map-control="hide"]'])).toEqual([]);
   });
 }
 
@@ -161,7 +184,7 @@ test.describe("mouvement réduit", () => {
     // Les animations ramenées à 0,01 ms peuvent encore figurer dans la liste un instant : seules comptent celles qui durent.
     expect(await page.evaluate(() => document.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().duration) > 1).length)).toBe(0);
     await button(page, "Rouvrir la carte").click();
-    await expect.poll(async () => Math.round(await panelWidth(page))).toBe(640);
+    await expect.poll(async () => Math.round(await panelWidth(page))).toBe(1280);
     await button(page, "Agrandir la carte").click();
     await expect(page.locator(".panel")).toBeHidden();
     // La règle « réduire les animations » ramène toute transition à 0,01 ms : rien ne glisse ni ne s'élargit.
@@ -190,4 +213,100 @@ test("carte agrandie : l'alerte de la sortie reste lisible, et « Voir le détai
   await strip.getByRole("button", { name: "Voir le détail" }).click();
   await expect(page.getByTestId("weather-alerts")).toBeFocused();
   await expect(page.getByTestId("weather-alerts")).toBeInViewport();
+});
+
+test.describe("fenêtre de carte", () => {
+  const near = (value: number, expected: number, tolerance = 3) => expect(Math.abs(value - expected), `${value} ≈ ${expected}`).toBeLessThanOrEqual(tolerance);
+
+  test("la barre se glisse à la souris ; la carte reste la même, centre et zoom gardés", async ({ page }) => {
+    await openMap(page);
+    await page.locator(".map-area canvas").first().evaluate((canvas) => ((canvas as HTMLElement & { marque?: string }).marque = "meme"));
+    const before = await readCenter(page);
+    const start = (await windowBox(page))!;
+    const bar = (await grip(page).boundingBox())!;
+    expect(bar.height).toBeGreaterThanOrEqual(44);
+    await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(bar.x + bar.width / 2 - 300, bar.y + bar.height / 2 - 200, { steps: 8 });
+    await page.mouse.up();
+    const moved = (await windowBox(page))!;
+    near(moved.x, start.x - 300);
+    near(moved.y, start.y - 200);
+    near(moved.width, start.width, 1);
+    await expectSameFraming(page, before);
+    expect(await page.locator(".map-area canvas").first().evaluate((canvas) => (canvas as HTMLElement & { marque?: string }).marque)).toBe("meme");
+    // Jusqu'au bord de l'écran, jamais au-delà.
+    await page.mouse.move(moved.x + 100, moved.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(-500, -500, { steps: 6 });
+    await page.mouse.up();
+    const corner = (await windowBox(page))!;
+    expect(corner.x).toBeGreaterThanOrEqual(0);
+    expect(corner.y).toBeGreaterThanOrEqual(await page.locator(".site-header").evaluate((header) => header.getBoundingClientRect().bottom) - 1);
+  });
+
+  test("au clavier : flèches de 24 px, Maj de 96 px, redimensionnement par la poignée du coin", async ({ page }) => {
+    await openMap(page);
+    const before = await readCenter(page);
+    const start = (await windowBox(page))!;
+    await grip(page).focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(async () => Math.round((await windowBox(page))!.x)).toBe(Math.round(start.x - 24));
+    await page.keyboard.press("Shift+ArrowUp");
+    await expect.poll(async () => Math.round((await windowBox(page))!.y)).toBe(Math.round(start.y - 96));
+    await expect(grip(page)).toBeFocused();
+    // Elle ne sort jamais : à droite, elle est déjà près du bord.
+    for (let i = 0; i < 4; i += 1) await page.keyboard.press("Shift+ArrowRight");
+    near((await windowBox(page))!.x + (await windowBox(page))!.width, 1280, 1);
+
+    const sized = (await windowBox(page))!;
+    expect((await resizer(page).boundingBox())!.width).toBeGreaterThanOrEqual(44);
+    await resizer(page).focus();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(async () => Math.round((await windowBox(page))!.width)).toBe(Math.round(sized.width + 24));
+    near((await windowBox(page))!.height, sized.height + 24, 1);
+    for (let i = 0; i < 40; i += 1) await page.keyboard.press("ArrowRight");
+    await expect.poll(async () => Math.round((await windowBox(page))!.width)).toBe(280);
+    await expect(resizer(page)).toBeFocused();
+    await expectSameFraming(page, before);
+  });
+
+  test("la fenêtre reste dans l'écran quand la fenêtre du navigateur rétrécit", async ({ page }) => {
+    await openMap(page);
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await grip(page).focus();
+    for (let i = 0; i < 6; i += 1) await page.keyboard.press("Shift+ArrowLeft");
+    await page.setViewportSize({ width: 800, height: 600 });
+    await page.setViewportSize({ width: 768, height: 560 });
+    await expect.poll(async () => { const b = (await windowBox(page))!; return b.y + b.height; }).toBeLessThanOrEqual(561);
+    const box = (await windowBox(page))!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(768 + 1);
+    expect(box.y + box.height).toBeLessThanOrEqual(560 + 1);
+    expect(box.width).toBeGreaterThanOrEqual(280);
+  });
+
+  test("position et taille gardées après rechargement", async ({ page }) => {
+    await openMap(page);
+    await grip(page).focus();
+    await page.keyboard.press("Shift+ArrowLeft");
+    await page.keyboard.press("Shift+ArrowUp");
+    await resizer(page).focus();
+    await page.keyboard.press("ArrowLeft");
+    const saved = (await windowBox(page))!;
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("alpisafe:carte")!).float)).toBeTruthy();
+    await page.reload();
+    await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+    const after = (await windowBox(page))!;
+    for (const key of ["x", "y", "width", "height"] as const) near(after[key], saved[key], 2);
+  });
+
+  test("réduire les animations : la fenêtre se déplace sans transition", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openMap(page);
+    await grip(page).focus();
+    await page.keyboard.press("ArrowLeft");
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().duration) > 1).length)).toBe(0);
+  });
 });

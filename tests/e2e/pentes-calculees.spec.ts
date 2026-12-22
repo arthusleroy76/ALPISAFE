@@ -15,9 +15,12 @@ test("éteinte par défaut ; allumée, la carte dit à partir de quel zoom, puis
   // Valais : hors de la carte des pentes de l'IGN.
   await openSearch(page, "Massifs");
   await page.getByRole("button", { name: /Alpes valaisannes/ }).click();
-  await expect(center(page)).not.toContainText("46.0000, 9.6000");
-  for (let i = 0; i < 3; i += 1) await page.getByRole("button", { name: "Zoomer", exact: true }).click();
-  await expect(center(page)).toContainText(/zoom 1[2-4]/);
+  await expect(center(page)).not.toContainText("45.5500, 6.5500");
+  // Le zoom de départ dépend de la taille de la fenêtre de carte : on zoome jusqu'à 12 au moins.
+  await expect(async () => {
+    if (!/zoom 1[2-4]/.test((await center(page).textContent()) ?? "")) await page.getByRole("button", { name: "Zoomer", exact: true }).click();
+    await expect(center(page)).toContainText(/zoom 1[2-4]/, { timeout: 1500 });
+  }).toPass({ timeout: 20000 });
   await expect(page.getByTestId("computed-slopes-notice")).toHaveCount(0);
   const key = page.getByTestId("slopes-key");
   await expect(key.getByRole("listitem")).toHaveCount(4);

@@ -53,7 +53,7 @@ test("sans aucune sortie gardée, la page de repli le dit clairement", async ({ 
   await context.setOffline(true);
   try {
     await page.reload();
-    await expect(page.getByText("Aucune sortie enregistrée sur cet appareil pour l’instant", { exact: false })).toBeVisible();
+    await expect(page.getByText("Aucune sortie enregistrée sur cet appareil", { exact: false })).toBeVisible();
   } finally {
     await context.setOffline(false);
   }

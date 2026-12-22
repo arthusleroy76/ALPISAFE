@@ -35,7 +35,7 @@ test("rien ne part avant le bouton ; chaque image est datée, liée à Windy et 
   await expect(section(page).getByText("ni une observation du terrain ni un feu vert", { exact: false })).toBeVisible();
 
   const [relay] = network.requests.filter((r) => r.url.includes("/api/webcams")).map((r) => new URL(r.url));
-  expect(Object.fromEntries(relay.searchParams)).toEqual({ lat: "46", lng: "9.6" });
+  expect(Object.fromEntries(relay.searchParams)).toEqual({ lat: "45.55", lng: "6.55" });
   expect(network.requests.some((r) => r.url.includes("cle-factice"))).toBe(false);
   expect(network.unexpected).toEqual([]);
 });

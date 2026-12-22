@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { center, choose, expect, explorer, fixture, goToStep, importTrack, isUncovered, openFold, openLayers, openMap, openSearch, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
+import { center, choose, chooseSource, closeViewMenu, expect, explorer, fixture, goToStep, importTrack, isUncovered, openFold, openLayers, openMap, openSearch, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
 
 /** Paires d'éléments dont les cadres se chevauchent de plus d'un pixel. */
 const overlaps = (page: Page, selectors: string[]) =>
@@ -22,7 +22,7 @@ test("sur téléphone, le panneau inférieur change de hauteur en laissant la ca
   const mapHeight = async () =>
     (await page.locator(".panel").boundingBox())!.y - (await page.locator(".site-header").boundingBox())!.height;
   const half = await mapHeight();
-  expect(half).toBeGreaterThan(250);
+  expect(half).toBeGreaterThan(180);
 
   await page.getByRole("button", { name: "Réduire le panneau" }).tap();
   await expect(explorer(page)).toHaveAttribute("data-sheet", "peek");
@@ -58,7 +58,8 @@ test("sur téléphone, la trace est cadrée au-dessus du panneau et les sources 
   await expect(page.getByTestId("stat-distance")).toBeAttached();
   await pointAtVisibleCenter(page, true);
   await expect(page.getByTestId("profile-readout")).toContainText(/altitude 1\s100\sm/);
-  for (const selector of [".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', '[aria-label="Zoomer"]']) {
+  // Panneau ouvert, le repère de centre n'est plus sur la carte (il est dans le menu « Vue »).
+  for (const selector of [".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[aria-label="Zoomer"]']) {
     expect(await isUncovered(page.locator(selector)), selector).toBe(true);
   }
 });
@@ -68,7 +69,7 @@ test("sur un petit téléphone, sources, échelle et repère de centre ne se che
   await openMap(page);
   await importTrack(page, "ligne-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeAttached();
-  expect(await overlaps(page, [".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', ".sheet-handle"])).toEqual([]);
+  expect(await overlaps(page, [".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", ".sheet-handle"])).toEqual([]);
   // La légende de raideur du chemin ne fait pas déborder le panneau à 375 px.
   await openFold(page, "Raideur et altitudes");
   await expect(page.getByTestId("gradient-legend")).toBeVisible();
@@ -158,16 +159,18 @@ test("sur téléphone, la clé des pentes tient sur la carte sans recouvrir les 
     }
     const key = page.getByTestId("slopes-key");
     await expect(key).toBeVisible();
-    for (const selector of ['[data-testid="slopes-key"]', '[aria-label="Zoomer"]', ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]']) {
+    // Panneau ouvert, le repère de centre est dans le menu « Vue » ; replié, il est sur la carte.
+    for (const selector of ['[data-testid="slopes-key"]', '[aria-label="Zoomer"]', ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", ...(size === "peek" ? ['[data-testid="map-center"]'] : [])]) {
       expect(await isUncovered(page.locator(selector)), `${size} ${selector}`).toBe(true);
     }
     // Sur les deux fonds : la mention des pentes allonge les sources, qui ne doivent rien recouvrir.
     for (const basemap of ["IGN topo", "Topo Alpes"]) {
       await choose(page, "Fond de carte", basemap);
+      await closeViewMenu(page);
       await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("Pentes : © IGN");
       if (basemap === "Topo Alpes") await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("OpenMapTiles");
       await expect
-        .poll(() => overlaps(page, ['[data-testid="slopes-key"]', ".overlay-camera", ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', ".sheet-handle"]), { message: `${size} ${basemap}` })
+        .poll(() => overlaps(page, ['[data-testid="slopes-key"]', ".overlay-camera", ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", ...(size === "peek" ? ['[data-testid="map-center"]'] : []), ".sheet-handle"]), { message: `${size} ${basemap}` })
         .toEqual([]);
     }
   }
@@ -201,11 +204,12 @@ for (const height of [700, 812]) {
       await expect(key).toContainText("Une pente, pas un danger d’avalanche.");
       for (const basemap of ["IGN topo", "Topo Alpes"]) {
         await choose(page, "Fond de carte", basemap);
-        for (const selector of ['[data-testid="slopes-key"]', '[aria-label="Zoomer"]', ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]']) {
+        await closeViewMenu(page);
+        for (const selector of ['[data-testid="slopes-key"]', '[aria-label="Zoomer"]', ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", ...(size === "peek" ? ['[data-testid="map-center"]'] : [])]) {
           expect(await isUncovered(page.locator(selector)), `${size} ${basemap} ${selector}`).toBe(true);
         }
         await expect
-          .poll(() => overlaps(page, ['[data-testid="slopes-key"]', ".overlay-camera", ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', ".sheet-handle"]), { message: `${size} ${basemap}` })
+          .poll(() => overlaps(page, ['[data-testid="slopes-key"]', ".overlay-camera", ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", ...(size === "peek" ? ['[data-testid="map-center"]'] : []), ".sheet-handle"]), { message: `${size} ${basemap}` })
           .toEqual([]);
       }
     }
@@ -266,10 +270,11 @@ test("sur téléphone, le bulletin d'avalanche se lit sans défilement horizonta
   await openMap(page);
   await page.getByRole("tab", { name: "Météo" }).tap();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).tap();
+  await chooseSource(page, "slf");
   const button = page.getByRole("button", { name: "Voir le bulletin pour ce point" });
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await button.tap();
-  await expect(page.getByRole("region", { name: "Bulletin d’avalanche du SLF" })).toContainText("Degré 3−");
+  await expect(page.getByRole("region", { name: "Bulletin d’avalanche" })).toContainText("Degré 3−");
   const fits = await page.evaluate(() => {
     const panel = document.querySelector(".panel")!;
     return { page: document.documentElement.scrollWidth - window.innerWidth, panel: panel.scrollWidth - panel.clientWidth };

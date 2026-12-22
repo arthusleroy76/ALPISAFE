@@ -2,6 +2,7 @@
 
 import type { RouteOrigin } from "@/domain/gpx/types";
 import { describeRating, type Rating } from "@/domain/outing/rating";
+import { More } from "@/components/ui/More";
 import { fr } from "@/i18n/fr";
 import { GradeGauges } from "./GradeGauges";
 import { RatingFields } from "./RatingFields";
@@ -35,7 +36,6 @@ export function RatingSection({ rating, origin, onChange }: {
       {shown.old && <p className="notice notice-warn">{shown.old}</p>}
       <GradesReminder origin={origin} />
       <RatingFields of="main" rating={rating} view={shown} thisYear={thisYear} onChange={onChange} />
-      <p className="hint">{fr.rating.age}</p>
       {scale && (
         <div className="scale" role="group" aria-label="Le référentiel">
           <p><strong>{scale.name}</strong></p>
@@ -56,7 +56,7 @@ export function RatingSection({ rating, origin, onChange }: {
           <p className="hint">{fr.rating.summarised}</p>
         </div>
       )}
-      <p className="hint">{fr.rating.unchecked}</p>
+      <p className="hint">{fr.rating.unchecked} <More label="Cotation">{fr.rating.compareNote}</More></p>
     </section>
   );
 }

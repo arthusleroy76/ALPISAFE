@@ -58,6 +58,8 @@ type Props = {
   onTrackPoint: (position: { lng: number; lat: number }) => void;
   /** Saisie d'un tracé : les appuis posent des points, le double appui ne zoome plus. */
   drawing: boolean;
+  /** Carte petite : les sources se replient derrière le bouton « i », toujours à portée du doigt et du clavier. */
+  compactCredit?: boolean;
   onPick: (position: { lng: number; lat: number }) => void;
 };
 
@@ -159,8 +161,6 @@ export default function MapCanvas(props: Props) {
       return;
     }
     map.current = instance;
-    // Sans option, l’attribution se replie d’elle-même sur les petites cartes.
-    instance.addControl(new AttributionControl(), "bottom-right");
     instance.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
 
     // Dès que le style est lu, la carte accepte les commandes : inutile d'attendre toutes les tuiles.
@@ -224,6 +224,38 @@ export default function MapCanvas(props: Props) {
       instance.remove();
     };
   }, []);
+
+  // Les sources : dépliées sur une grande carte, derrière un bouton sur une petite (les mêmes mentions, jamais retirées).
+  const compactCredit = props.compactCredit ?? false;
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance) return;
+    const credit = new AttributionControl({ compact: compactCredit });
+    instance.addControl(credit, "bottom-right");
+    // MapLibre ouvre les sources au départ, même repliées (et les rouvre quand le style arrive) : sur une petite carte, elles attendent qu'on touche « i ».
+    const fold = () => {
+      const element = instance.getContainer().querySelector(".maplibregl-ctrl-attrib");
+      element?.removeAttribute("open");
+      element?.classList.remove("maplibregl-compact-show");
+    };
+    const settle = () => {
+      fold();
+      instance.off("styledata", fold);
+      instance.off("sourcedata", fold);
+    };
+    if (compactCredit) {
+      fold();
+      instance.on("styledata", fold);
+      instance.on("sourcedata", fold);
+      instance.once("idle", settle);
+    }
+    return () => {
+      instance.off("styledata", fold);
+      instance.off("sourcedata", fold);
+      instance.off("idle", settle);
+      instance.removeControl(credit);
+    };
+  }, [compactCredit]);
 
   const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer } = styleInput;
   const liveSegments = styleInput.live?.segments;

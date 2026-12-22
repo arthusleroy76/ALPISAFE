@@ -83,7 +83,7 @@ export function PlacesPanel({ search, onPick, onPickRoute }: {
   if (SEARCH_SOURCES.length === 0) return null;
   return (
     <form className="search stack" role="search" onSubmit={(event) => { event.preventDefault(); void search.search(); }}>
-      <h2>Chercher un lieu</h2>
+      <h2 className="sr-only">Chercher un lieu</h2>
       {SEARCH_SOURCES.length > 1 && (
         <Segmented<SearchSource>
           legend="Où chercher ?" value={search.source} onChange={search.chooseSource}
@@ -99,8 +99,7 @@ export function PlacesPanel({ search, onPick, onPickRoute }: {
         </div>
         <button type="submit" className="button" disabled={search.state.step === "searching"}>Chercher</button>
       </div>
-      <p className="hint">{fr.search.lead[search.source]}</p>
-      <More>{fr.search.sent[search.source](C2C_ENABLED)}</More>
+      <p className="hint">{fr.search.lead[search.source]} <More>{fr.search.sent[search.source](C2C_ENABLED)}</More></p>
       <Outcome search={search} onPick={onPick} onPickRoute={onPickRoute} />
       {search.marked && (
         <div className="notice">

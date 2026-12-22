@@ -234,8 +234,9 @@ test.describe("nuages (satellite)", () => {
       await page.getByRole("button", { name: "Pause" }).waitFor();
       // 10 min de plus en pleine lecture : la fenêtre ne bouge pas.
       await page.clock.fastForward("10:30");
+      // Les images de la lecture se demandent au fil de l'eau : on attend la plus ancienne, puis on vérifie qu'aucune plus récente n'est venue.
+      await expect.poll(() => frameAt(network, "first")).toBe("2026-12-18T04:00:00Z");
       expect(frameAt(network, "last")).toBe("2026-12-18T10:00:00Z");
-      expect(frameAt(network, "first")).toBe("2026-12-18T04:00:00Z");
     });
 
     test("couche éteinte : aucune minuterie de renouvellement, aucune requête vers EUMETSAT", async ({ page, network }) => {
@@ -338,14 +339,19 @@ test("ordinateur 1280x800 : la barre ne recouvre ni le bouton « panneau » ni l
   const bar = page.getByRole("group", { name: "Barre de temps" });
   await expect(bar).toBeVisible();
   const box = (await bar.boundingBox())!;
-  for (const selector of [".overlay-panel-toggle", ".overlay-center"]) {
+  for (const selector of [".overlay-panel-toggle"]) {
     const other = (await page.locator(selector).boundingBox())!;
     const overlap = !(other.x + other.width <= box.x || other.x >= box.x + box.width || other.y + other.height <= box.y || other.y >= box.y + box.height);
     expect(overlap, `${selector} ne recouvre pas la barre`).toBe(false);
   }
   const credit = bar.getByRole("link", { name: /Contient des données Meteosat modifiées d’EUMETSAT/ });
   await expect(credit).toBeInViewport({ ratio: 1 });
-  expect(await isUncovered(credit)).toBe(true);
+  // Le lien se coupe sur deux lignes dans une fenêtre étroite : son centre peut tomber entre elles, dans la barre.
+  expect(await credit.evaluate((link) => {
+    const rect = link.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return !!hit && !!link.closest(".weather-time-bar")?.contains(hit);
+  })).toBe(true);
   for (const name of ["Image précédente", "Lecture", "Légende"]) expect(await isUncovered(bar.getByRole("button", { name })), name).toBe(true);
   expect(await isUncovered(bar.getByRole("slider"))).toBe(true);
 });

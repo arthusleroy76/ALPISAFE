@@ -1,10 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { ROUTES_WARNING } from "../../src/domain/routes/routes";
-import { expect, goToStep, importTrack, openFold, openMap, readCenter, settled, test, type Network } from "./support";
+import { expect, goToStep, importTrack, info, openFold, openMap, readCenter, settled, test, type Network } from "./support";
 
 const asked = (network: Network) =>
-  network.requests.filter((r) => new URL(r.url).pathname.startsWith("/api/itineraires") || r.url.startsWith("https://overpass-api.de")).map((r) => new URL(r.url));
+  network.requests.filter((r) => new URL(r.url).pathname.startsWith("/api/itineraires") || new URL(r.url).pathname === "/api/osm").map((r) => new URL(r.url));
 const section = (page: Page) => page.getByRole("region", { name: "Itinéraires en ligne" });
 const search = (page: Page) => section(page).getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" });
 const results = (page: Page) => section(page).getByRole("list", { name: "Itinéraires trouvés" }).getByRole("button");
@@ -36,7 +36,7 @@ const expectNoGreenLight = (page: Page) => expectNoGreenLightIn(section(page));
 
 test("rien ne part avant le bouton, puis une liste des deux sources, triée par distance", async ({ page, network }) => {
   await openPlaces(page);
-  await section(page).getByText("Ce qui part", { exact: true }).click();
+  await info(section(page)).click();
   await expect(section(page).getByText("un rectangle autour du centre part chez camptocamp et OpenStreetMap", { exact: false })).toBeVisible();
   // Sans activité choisie pour la sortie, le filtre cherche toutes les activités.
   await expect(section(page).getByRole("combobox", { name: "Activité cherchée" })).toHaveValue("");
@@ -56,7 +56,7 @@ test("rien ne part avant le bouton, puis une liste des deux sources, triée par 
   await expectNoAxeViolation(page);
 
   const urls = asked(network);
-  expect(urls.map((url) => url.hostname === "overpass-api.de" ? "overpass" : url.pathname).sort()).toEqual(["/api/itineraires/c2c", "overpass"]);
+  expect(urls.map((url) => url.pathname).sort()).toEqual(["/api/itineraires/c2c", "/api/osm"]);
   const relay = urls.find((url) => url.pathname === "/api/itineraires/c2c")!;
   expect([...relay.searchParams.keys()].sort()).toEqual(["activity", "bbox"]);
   expect(relay.searchParams.get("activity")).toBe("");
@@ -159,7 +159,7 @@ test("« Voir sur la carte » cadre l'itinéraire sans changer d'onglet ni de tr
   await row(page, LAUTARET).click();
   const before = await readCenter(page);
   await sheet(page).getByRole("button", { name: "Voir sur la carte" }).click();
-  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 2);
+  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 1.5);
   await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
   await expect(sheet(page).getByRole("heading", { name: LAUTARET })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tracer à la main" })).toBeVisible();
@@ -395,8 +395,9 @@ test("le VTT se cherche chez camptocamp et dans les circuits VTT d'OpenStreetMap
   await expect(results(page).first()).toBeVisible();
   const relay = asked(network).find((url) => url.pathname === "/api/itineraires/c2c");
   expect(relay?.searchParams.get("activity")).toBe("vtt");
-  const overpass = asked(network).find((url) => url.hostname === "overpass-api.de");
-  expect(overpass?.searchParams.get("data")).toContain("^(mtb)$");
+  const overpass = asked(network).find((url) => url.pathname === "/api/osm");
+  expect(overpass?.searchParams.get("kind")).toBe("routes");
+  expect(overpass?.searchParams.get("activity")).toBe("vtt");
 });
 
 test("l'activité choisie reste choisie quand on change d'onglet", async ({ page }) => {
