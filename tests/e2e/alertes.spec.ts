@@ -18,7 +18,7 @@ const outingDay = () => {
 async function keepOuting(page: Page) {
   await openMap(page);
   await page.locator('input[type="file"]').first().setInputFiles({ name: "suivie.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(GPX) });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Objectif");
   await page.getByLabel("Date de départ").fill(outingDay());
   await goToStep(page, "Fiche");
@@ -26,7 +26,7 @@ async function keepOuting(page: Page) {
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
 }
 
 /** Les mêmes réponses que le faux réseau, avec un bulletin publié plus tard et des rafales plus fortes. */
@@ -111,7 +111,7 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   // Rien n'a changé : rechargement sans alerte.
   await makeDue(page);
   await page.reload();
-  await expect(page.getByRole("tab", { name: "Préparer" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Organisation" })).toBeVisible();
   await page.waitForTimeout(1500);
   await expect(alerts(page)).toHaveCount(0);
 

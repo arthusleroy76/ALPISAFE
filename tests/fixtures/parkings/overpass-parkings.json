@@ -1,6 +1,8 @@
 {
   "elements": [
     { "type": "node", "id": 910000001, "lat": 45.0522, "lon": 6.405, "timestamp": "2023-08-14T09:00:00Z", "tags": { "amenity": "parking", "access": "customers" } },
-    { "type": "way", "id": 910000002, "center": { "lat": 45.0468, "lon": 6.405 }, "timestamp": "2025-06-03T09:00:00Z", "tags": { "amenity": "parking", "name": "Parking fictif du Pré", "access": "yes", "fee": "no", "capacity": "40", "ele": "2130", "maxheight": "2.1" } }
+    { "type": "way", "id": 910000002, "center": { "lat": 45.0468, "lon": 6.405 }, "timestamp": "2025-06-03T09:00:00Z", "tags": { "amenity": "parking", "name": "Parking fictif du Pré", "access": "yes", "fee": "no", "capacity": "40", "ele": "2130", "maxheight": "2.1", "opening_hours": "Mo-Su 06:00-22:00", "access:conditional": "no @ (Dec 01-Mar 31)" } },
+    { "type": "way", "id": 910000003, "center": { "lat": 45.048, "lon": 6.41 }, "timestamp": "2024-02-10T09:00:00Z", "tags": { "highway": "unclassified", "name": "Route fictive du Col", "motor_vehicle:conditional": "no @ (Nov 15-May 15)" } },
+    { "type": "way", "id": 910000004, "center": { "lat": 45.049, "lon": 6.411 }, "timestamp": "2024-02-11T09:00:00Z", "tags": { "highway": "unclassified", "name": "Route fictive du Col", "motor_vehicle:conditional": "no @ (Nov 15-May 15)" } }
   ]
 }

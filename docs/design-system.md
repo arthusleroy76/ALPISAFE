@@ -36,10 +36,13 @@ Demande : « fait en sorte d'avoir les onglets important en haut genre meteo mar
 - Relief : roche presque noire, neige et arêtes à la lune, courbes de niveau claires, vallées fondues dans le noir, neige en suspension, étoiles, onde qui remonte les altitudes ; le point rouge éclaire les pentes, la souris révèle les courbes.
 - Mouvement : lettres soulevées, basculées et rougeoyantes près de la souris ; apparitions à la lecture ; cartes inclinées vers le pointeur ; boutons aimantés. Tout s'arrête avec « réduire les animations » (scène fixe, fil complet) ; sans JavaScript tout est visible.
 
-## Carte à même la page (`/fr/carte`)
-- La carte fait toute la fenêtre, en-tête compris : ni colonne, ni trait, ni ombre de bloc. L'en-tête et le panneau (à gauche ; en bas sur téléphone) sont posés dessus, sur un voile qui se fond dans la carte.
-- Densité du voile (`--veil` dans `globals.css`) : 72 % avec Topo Alpes, qui suit le thème ; 90 % avec le Plan IGN, toujours clair. Sur téléphone, 88 % et 94 %. Le dégradé se règle avec `--fade`.
-- Le cadrage vise la partie dégagée (`visiblePadding` dans `src/domain/map/frame.ts`). Les sources de la carte restent visibles.
+## Carte : configurateur de sortie (`/fr/carte`, 22/12/2026, provisoire)
+Demandé le 22/12/2026 (§23 du prompt maître). **Pas encore validé par la personne** : à lui montrer avant de le figer. Conception : `superpowers/specs/2026-12-22-configurateur-carte-design.md`.
+- Ordinateur : panneau de travail à gauche (`--work-w`, 40 % entre 360 et 600 px) et carte à droite, alignés sous l'en-tête, séparés d'un trait à l'encre. Plus de fenêtre flottante ni de voile. « Agrandir la carte » efface le panneau, « Revenir à … » le rend sans changer le cadrage.
+- Rail du parcours à la place des quatre onglets : Sortie, Conditions, Organisation, Récapitulatif. Chaque case écrit son état sous son nom (« À choisir », « Prévision demandée à 14 h 05 », « 3 points à renseigner », « Préparation enregistrée »), jamais un score ni « prêt ». Case ouverte en noir plein, comme le reste de Glacier. Noms en casse normale (plus de petites capitales).
+- Une action principale par vue, en noir plein (« Chercher », « Ouvrir cet itinéraire », « Voir les conditions », « Voir la fiche source ») ; les autres en pilule à trait ou soulignées.
+- Contrôles de carte : « Fond de carte » (fond, 2D/3D, rappel du fond) en menu, zoom à droite, « Agrandir la carte » et « Lieux et couches » en bas à gauche, « Rechercher dans cette zone » en noir plein en haut à droite, seulement après un changement de cadrage.
+- Le cadrage vise la partie visible (`visiblePadding` dans `src/domain/map/frame.ts`). Les sources de la carte restent visibles.
 
 ## Directions comparées (A retenue)
 B et C restent visibles sur `/fr/design` pour mémoire.
@@ -55,7 +58,7 @@ B et C restent visibles sur `/fr/design` pour mémoire.
 Atouts de A : contraste en plein soleil, carte calme qui laisse ressortir la trace, chiffres alignés.
 
 ## Encore à valider
-Palette détaillée, icônes, logo (l'icône actuelle est provisoire), photos ou illustrations, densité, intensité des animations.
+Palette détaillée, icônes, logo (l'icône actuelle est provisoire), photos ou illustrations, densité, intensité des animations. Configurateur de `/fr/carte` (22/12/2026) : disposition 40/60, rail en quatre cases et casse normale des noms de case, à montrer à la personne.
 
 ## Règles
 - Tokens dans `src/design/tokens.ts` ; contrastes vérifiés par `tests/unit/tokens.test.ts` (texte ≥ 7:1, trace ≥ 3:1 sur la carte).

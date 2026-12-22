@@ -1,21 +1,26 @@
 import type { Page } from "@playwright/test";
-import { expect, goToStep, importTrack, openMap, test } from "./support";
+import { expect, goToStep, importTrack, openExplorer, openMap, searchZone, test } from "./support";
 
 /**
- * Les onglets « Préparer », « Explorer » et « Météo » ne sont chargés qu'à leur ouverture : un morceau de code
- * qui n'arrive pas se dit à l'écran et se redemande, sans recharger la page (la trace ouverte reste).
+ * « Organisation », « Conditions », « Lieux et couches » et la recherche d'itinéraire ne sont chargés qu'à leur
+ * ouverture : un morceau de code qui n'arrive pas se dit à l'écran et se redemande, sans recharger la page
+ * (la trace ouverte reste).
  */
 test.use({ serviceWorkers: "block" });
 
-for (const { tab, ready } of [
-  { tab: "Préparer", ready: "Sorties enregistrées" },
-  { tab: "Explorer", ready: "Autour du centre de la carte" },
-  { tab: "Météo", ready: "Prendre le centre de la carte" },
-]) {
-  test(`onglet ${tab} : un morceau introuvable est dit, puis « Réessayer » l’affiche et y place le clavier`, async ({ page }) => {
+const rail = (name: string) => (page: Page) => page.getByRole("tab", { name }).click();
+const BLOCKS = {
+  organisation: { name: "Organisation", open: rail("Organisation"), ready: "Sorties enregistrées" },
+  lieux: { name: "Lieux et couches", open: openExplorer, ready: "Autour du centre de la carte" },
+  conditions: { name: "Conditions", open: rail("Conditions"), ready: "Prendre le centre de la carte" },
+  itineraires: { name: "Recherche dans la zone", open: searchZone, ready: "Activité" },
+};
+
+for (const { name, open, ready } of Object.values(BLOCKS)) {
+  test(`${name} : un morceau introuvable est dit, puis « Réessayer » l’affiche et y place le clavier`, async ({ page }) => {
     await openMap(page);
     await page.route("**/_next/static/**/*.js", (route) => route.abort());
-    await page.getByRole("tab", { name: tab }).click();
+    await open(page);
     const panel = page.getByRole("tabpanel");
     await expect(panel.getByRole("alert").filter({ hasText: "n’a pas pu se charger" })).toBeVisible();
     await panel.getByRole("button", { name: "Réessayer" }).click();
@@ -31,43 +36,44 @@ for (const { tab, ready } of [
   });
 }
 
-/** Coupe tout nouveau morceau de code, puis ouvre chaque onglet : son contenu doit déjà être là. */
-async function opensOffline(page: Page, tabs: Array<[string, string]>) {
+/** Coupe tout nouveau morceau de code, puis ouvre chaque bloc : son contenu doit déjà être là. */
+async function opensOffline(page: Page, blocks: Array<keyof typeof BLOCKS>) {
   await page.route("**/_next/static/**/*.js", (route) => route.abort());
   const panel = page.getByRole("tabpanel");
-  for (const [tab, ready] of tabs) {
-    await page.getByRole("tab", { name: tab }).click();
-    await expect(panel.getByText(ready, { exact: false }).first()).toBeVisible();
+  for (const block of blocks) {
+    await BLOCKS[block].open(page);
+    await expect(panel.getByText(BLOCKS[block].ready, { exact: false }).first()).toBeVisible();
   }
 }
 
-test("après un premier geste, les onglets s’ouvrent même si le réseau tombe", async ({ page }) => {
+test("après un premier geste, les blocs s’ouvrent même si le réseau tombe", async ({ page }) => {
   await openMap(page);
   await page.keyboard.press("Shift");
   await page.waitForTimeout(1500);
-  await opensOffline(page, [["Explorer", "Autour du centre de la carte"], ["Météo", "Prendre le centre de la carte"], ["Préparer", "Sorties enregistrées"]]);
+  // La recherche dans la zone n’est proposée que sur « Sortie » : d’abord.
+  await opensOffline(page, ["itineraires", "lieux", "conditions", "organisation"]);
 });
 
-test("trace ouverte : « Préparer », « Météo » et « Explorer » s’ouvrent même si le réseau tombe ensuite", async ({ page }) => {
+test("trace ouverte : « Conditions », « Lieux et couches » et « Organisation » s’ouvrent même si le réseau tombe ensuite", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeVisible();
   await page.waitForTimeout(1500);
-  await opensOffline(page, [["Météo", "Prendre le centre de la carte"], ["Explorer", "Autour du centre de la carte"]]);
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await opensOffline(page, ["conditions", "lieux"]);
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Objectif");
 });
 
 test("sorties enregistrées : leur préparation arrive sans attendre de geste", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Fiche");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
   await openMap(page);
   await page.waitForTimeout(1500);
-  // Le premier geste est ici le toucher de l'onglet, réseau déjà coupé.
-  await opensOffline(page, [["Préparer", "Sorties enregistrées"]]);
+  // Le premier geste est ici le toucher de la case, réseau déjà coupé.
+  await opensOffline(page, ["organisation"]);
   await expect(page.getByRole("tabpanel").getByRole("alert")).toHaveCount(0);
 });

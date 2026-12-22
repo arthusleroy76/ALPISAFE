@@ -50,6 +50,8 @@ type Props = {
   onFile: (file: File) => void;
   onRecenter: () => void;
   onPrepare: () => void;
+  /** Étape suivante du parcours quand la météo est branchée : « Voir les conditions » devient l'action principale. */
+  onConditions?: () => void;
   onRemove: () => void;
   onDraw: () => void;
   /** Présent quand la trace affichée a été dessinée ici et peut être reprise. */
@@ -63,7 +65,7 @@ type Props = {
   elevated?: boolean;
   /** Altitudes lues sur le relief au chargement d'un itinéraire en ligne : seule la pastille le dit. */
   reliefAltitudes?: boolean;
-  /** Section des itinéraires en ligne : deuxième entrée sans trace, dans « Changer » avec une trace. */
+  /** Section des itinéraires en ligne, dans « Changer » avec une trace. */
   routes?: ReactNode;
   /** Croisement avec le bulletin d'avalanche, chargé à la demande. */
   bulletin?: ReactNode;
@@ -72,7 +74,7 @@ type Props = {
   onToggle: (key: string) => void;
 };
 
-export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecenter, onPrepare, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, routes, bulletin, isOpen, onToggle }: Props) {
+export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecenter, onPrepare, onConditions, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, routes, bulletin, isOpen, onToggle }: Props) {
   const fileInput = (
     <input
       type="file" accept=".gpx,application/gpx+xml" className="sr-only" disabled={busy}
@@ -100,7 +102,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
       {error && <p role="alert" className="notice notice-warn">{error}</p>}
       {!track && (
         <>
-          <h2 className="trace-question">{t2.title}</h2>
+          <h2 className="trace-question trace-own">{t2.title}</h2>
           <div className="entries">
             <label className="entry">
               <Icon name="upload" />
@@ -110,7 +112,6 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
               </span>
               {fileInput}
             </label>
-            {routes && <Fold title={t2.routes} hint={t2.routesHint} open={isOpen("routes")} onToggle={() => onToggle("routes")}>{routes}</Fold>}
             <button type="button" className="entry" onClick={onDraw}>
               <span className="fold-text">
                 <span className="entry-title">{t2.draw}</span>
@@ -174,7 +175,9 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
             </>
           )}
           <div className="row">
-            <button type="button" className="button button-primary" onClick={onPrepare}><span>Préparer la sortie</span><Icon name="arrow" /></button>
+            {onConditions
+              ? <button type="button" className="button button-primary" onClick={onConditions}><span>{t2.conditions}</span><Icon name="arrow" /></button>
+              : <button type="button" className="button button-primary" onClick={onPrepare}><span>Préparer la sortie</span><Icon name="arrow" /></button>}
             <button type="button" className="button" onClick={onRecenter}><Icon name="target" /><span>Recentrer sur la trace</span></button>
           </div>
         </>
@@ -183,12 +186,15 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
   );
 }
 
-/** Sous les entrées, quand aucune trace n'est ouverte : la trace fictive et ce qui part. */
-export function TraceFooter({ busy, onDemo }: { busy: boolean; onDemo: () => void }) {
+/** Bas de « Sortie » : l'accès aux lieux et couches ; sans trace, aussi la trace fictive et ce qui part. */
+export function TraceFooter({ busy, onDemo, onPlaces }: { busy: boolean; onDemo?: () => void; onPlaces: () => void }) {
   return (
     <div className="stack">
-      <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>
-      <p className="hint">{fr.privacy} <More label="Ce qui part, et ce qui reste">{fr.privacyMore}</More></p>
+      <div className="row">
+        {onDemo && <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>}
+        <button type="button" className="button button-quiet explore-link" onClick={onPlaces}>{fr.explore.openLong}</button>
+      </div>
+      {onDemo && <p className="hint">{fr.privacy} <More label="Ce qui part, et ce qui reste">{fr.privacyMore}</More></p>}
     </div>
   );
 }

@@ -4,16 +4,16 @@ import { expect, explorer, fixture, goToStep, importTrack, openMap, settled, shi
 const openOuting = async (page: import("@playwright/test").Page, file = "montee-fictive.gpx", step = "Itinéraire") => {
   await openMap(page);
   await importTrack(page, file);
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, step);
 };
 
 test("sans trace, l'onglet Sortie explique quoi faire", async ({ page }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(page.getByText("Importe d’abord une trace", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Aller à l’import" }).click();
-  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Sortie" })).toHaveAttribute("aria-selected", "true");
 });
 
 test("horaire estimé : durée, heure d'arrivée, pauses, vitesses et méthode affichée", async ({ page }) => {
@@ -99,12 +99,12 @@ test("ajouter un point depuis un kilomètre ou le profil, le retrouver sur la tr
   await expect(page.getByLabel("Nom du point")).toHaveValue("");
 
   await page.getByRole("button", { name: "Col fictif", exact: true }).click();
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await expect(page.getByTestId("profile-readout")).toContainText(/altitude 1\s600\sm/);
 
   await page.getByRole("slider").focus();
   await page.keyboard.press("End");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(page.getByLabel("Au kilomètre")).toHaveValue("4,0");
 
   await page.getByRole("button", { name: "Retirer Lac fictif" }).click();
@@ -116,9 +116,9 @@ test("un kilomètre hors de la trace est refusé, et une nouvelle trace repart d
   await page.getByLabel("Au kilomètre").fill("40");
   await expect(page.getByText("Entre 0 et 4,0", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Ajouter ce point" })).toBeDisabled();
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await importTrack(page, "deux-segments-fictif.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(rows(page).filter({ hasText: "Col fictif" })).toHaveCount(0);
   await expect(rows(page).filter({ hasText: "Repère fictif" })).toHaveCount(1);
 });
@@ -194,7 +194,7 @@ test("comparaison : critères visibles, ce qui manque, cotation de chaque trace,
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: /^Ouvrir / }).click();
   await goToStep(page, "Itinéraire");
   await expect(section.getByLabel("Cotation de la variante", { exact: true })).toHaveValue("AD");
@@ -215,8 +215,8 @@ test("plan B : l'heure limite dépassée est signalée, sans jamais donner de fe
   await expect(verdict).not.toContainText("limite :");
   await expect(verdict).not.toContainText(/dépasse|à temps|dans les temps|OK/i);
   await page.getByLabel("Ton plan B").fill("Retour par le même chemin");
-  await page.getByRole("tab", { name: "Trace" }).click();
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(page.getByLabel("Ton plan B")).toHaveValue("Retour par le même chemin");
 });
 
@@ -278,7 +278,7 @@ test("cotation : le référentiel de l'activité, sa date, ses limites et le deg
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: /^Ouvrir / }).click();
   await goToStep(page, "Objectif");
   await expect(page.getByTestId("rating")).toContainText("Dès 30°");
@@ -312,7 +312,7 @@ test("enregistrer une sortie sur demande, la rouvrir après rechargement, puis l
 
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(saved(page)).toContainText("Sortie d’essai");
   await page.getByRole("button", { name: "Ouvrir Sortie d’essai" }).click();
   await goToStep(page, "Itinéraire");
@@ -339,7 +339,7 @@ test("sans demande, aucune trace n'est gardée", async ({ page }) => {
   await page.getByLabel("Heure de départ").fill("07:00");
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(page.getByText("Aucune sortie enregistrée", { exact: false })).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toMatch(/45\.0|Fixture/);
 });
@@ -399,7 +399,7 @@ test("ta sortie : activité, date, jours et participants, gardés avec elle", as
   await expect(page.getByRole("status").filter({ hasText: "Pense à enregistrer de nouveau" })).toBeVisible();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(page.getByRole("list", { name: "Sorties enregistrées" })).toContainText("6 juillet 2030 · Ski de randonnée");
   await page.getByRole("button", { name: /^Ouvrir/ }).click();
   await goToStep(page, "Objectif");
@@ -463,9 +463,9 @@ test("emporter la sortie : GPX avec les points ajoutés et fiche en fichier, san
   expect(network.requests.filter((r) => r.method !== "GET")).toEqual([]);
 
   // Le fichier exporté se réimporte avec ses points de passage.
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await page.locator('input[type="file"]').first().setInputFiles({ name: gpx.name, mimeType: "application/gpx+xml", buffer: Buffer.from(gpx.text) });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Itinéraire");
   await expect(rows(page)).toContainText(["Départ", "Col fictif", "Lac fictif", "Arrivée"]);
 });
@@ -507,7 +507,7 @@ test("choisir le plan principal : échanger les deux traces sans perdre ce qui e
   await expect(page.getByRole("status").filter({ hasText: "Pense à enregistrer de nouveau" })).toBeVisible();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: /^Ouvrir/ }).click();
   await goToStep(page, "Itinéraire");
   await page.getByRole("button", { name: "En faire le plan principal" }).click();
@@ -518,7 +518,7 @@ test("choisir le plan principal : échanger les deux traces sans perdre ce qui e
 test("fiche près d'un glacier suisse : « Ce qui a changé » reprend les contours GLAMOS", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "glacier-zinal-fictif.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   const loaded = Promise.all([
     page.waitForResponse((response) => response.url().includes("suisse-1973.geojson")),
     page.waitForResponse((response) => response.url().includes("suisse-2023.geojson")),
@@ -546,7 +546,7 @@ test("fiche près d'un glacier suisse : « Ce qui a changé » reprend les conto
 test("fiche près du glacier de Morteratsch, dans les Grisons : « Ce qui a changé » le nomme", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "glacier-morteratsch-fictif.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Fiche");
   const briefing = page.getByTestId("briefing");
   await expect(briefing).toContainText("Morteratsch");

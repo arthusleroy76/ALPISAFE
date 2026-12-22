@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { center, choose, chooseSource, closeViewMenu, expect, explorer, fixture, goToStep, importTrack, isUncovered, openFold, openLayers, openMap, openSearch, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
+import { center, choose, chooseSource, closeViewMenu, expect, explorer, fixture, goToStep, importTrack, isUncovered, openFold, openLayers, openExplorer, openMap, openSearch, pointAtVisibleCenter, searchZone, shift, test, visibleCenter } from "./support";
 
 /** Paires d'éléments dont les cadres se chevauchent de plus d'un pixel. */
 const overlaps = (page: Page, selectors: string[]) =>
@@ -80,7 +80,7 @@ test("sur un petit téléphone, sources, échelle et repère de centre ne se che
 test("sur téléphone, parcourir l'onglet Sortie ne décale jamais la page", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).tap();
+  await page.getByRole("tab", { name: "Organisation" }).tap();
   await goToStep(page, "Itinéraire");
   await page.getByLabel("Comparer avec une variante").setInputFiles(fixture("ligne-fictive.gpx"));
   await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
@@ -94,7 +94,7 @@ test("sur téléphone, parcourir l'onglet Sortie ne décale jamais la page", asy
 test("sur un petit téléphone, panneau en grand : les sources de la carte restent dégagées", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);
-  await page.getByRole("button", { name: "Agrandir le panneau" }).tap();
+  // Le premier écran ouvre déjà le panneau en grand : la recherche d'abord.
   await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
   const boxes = await page.evaluate(() =>
     [".maplibregl-ctrl-attrib", ".overlay-top", ".site-header"].map((selector) => document.querySelector(selector)!.getBoundingClientRect().toJSON()),
@@ -108,7 +108,7 @@ test("sur un petit téléphone, panneau en grand : les sources de la carte reste
 test("sur téléphone, un lieu trouvé reste visible au-dessus du panneau replié", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).tap();
+  await openExplorer(page);
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.fill("col fictif");
   await field.press("Enter");
@@ -220,12 +220,12 @@ for (const height of [700, 812]) {
 test("sur téléphone, choisir un point au doigt et lire la prévision sans défilement horizontal", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);
-  await page.getByRole("tab", { name: "Météo" }).tap();
+  await page.getByRole("tab", { name: "Conditions" }).tap();
   // La météo s'ouvre en grand : on passe à la carte pour choisir le point, puis on revient lire la prévision.
   await page.getByRole("button", { name: "Voir la carte", exact: true }).tap();
   const { x, y } = await visibleCenter(page);
   await page.touchscreen.tap(x, y);
-  await page.getByRole("button", { name: "Revenir à la météo", exact: true }).tap();
+  await page.getByRole("button", { name: "Revenir aux conditions", exact: true }).tap();
   await expect(page.getByTestId("weather-point")).toBeVisible();
   await page.getByRole("button", { name: "Demander la prévision" }).tap();
   await page.locator("summary", { hasText: "Voir le détail heure par heure" }).tap();
@@ -268,7 +268,7 @@ for (const width of [320, 375, 412]) {
 test("sur téléphone, le bulletin d'avalanche se lit sans défilement horizontal", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);
-  await page.getByRole("tab", { name: "Météo" }).tap();
+  await page.getByRole("tab", { name: "Conditions" }).tap();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).tap();
   await chooseSource(page, "slf");
   const button = page.getByRole("button", { name: "Voir le bulletin pour ce point" });
@@ -287,7 +287,7 @@ test("sur téléphone, le sac se remplit sans défilement horizontal, avec des c
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).tap();
+  await page.getByRole("tab", { name: "Organisation" }).tap();
   await goToStep(page, "Équipe");
   const section = page.getByRole("region", { name: "Sac et poids" });
   await section.getByLabel("Objet", { exact: true }).fill("Une longue ligne sans coupure possible ".repeat(2));
@@ -317,7 +317,7 @@ test("sur téléphone, les quatre onglets forment une barre en bas, sous le pouc
   expect(buttons).toHaveLength(4);
   for (const box of buttons) expect(box.y).toBeGreaterThanOrEqual(tabs.y - 1);
   // Un onglet ouvre son contenu sans que la barre bouge.
-  await page.getByRole("tab", { name: "Météo" }).tap();
+  await page.getByRole("tab", { name: "Conditions" }).tap();
   expect(Math.round((await page.locator(".tabs").boundingBox())!.y)).toBe(Math.round(tabs.y));
 });
 
@@ -325,7 +325,7 @@ test("sur téléphone, le tableau des étapes avec les heures de départ tient d
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).tap();
+  await page.getByRole("tab", { name: "Organisation" }).tap();
   await goToStep(page, "Objectif");
   await page.getByLabel("Nombre de jours").fill("2");
   await goToStep(page, "Itinéraire");
@@ -348,15 +348,18 @@ test("sur téléphone, la barre d'onglets Glacier : quatre cases à trait fin, l
   expect(bar).toEqual({ top: "1px", color: "rgb(0, 0, 0)" });
   const tabs = await page.locator(".tabs button").evaluateAll((nodes) => nodes.map((n) => {
     const css = getComputedStyle(n);
-    return { selected: n.getAttribute("aria-selected") === "true", bg: css.backgroundColor, transform: css.textTransform, size: parseFloat(css.fontSize), radius: css.borderTopLeftRadius };
+    const label = getComputedStyle(n.querySelector(".rail-label")!);
+    return { selected: n.getAttribute("aria-selected") === "true", bg: css.backgroundColor, transform: label.textTransform, size: parseFloat(label.fontSize), radius: css.borderTopLeftRadius };
   }));
   for (const tab of tabs) {
     expect(tab.bg).toBe(tab.selected ? "rgb(0, 0, 0)" : "rgba(0, 0, 0, 0)");
     expect([tab.transform, tab.radius]).toEqual(["uppercase", "0px"]);
     expect(tab.size).toBeLessThanOrEqual(12);
   }
-  const grip = await page.locator(".sheet-handle span").evaluate((el) => ({ height: el.getBoundingClientRect().height, bg: getComputedStyle(el).backgroundColor }));
-  expect(grip).toEqual({ height: 1, bg: "rgb(0, 0, 0)" });
+  // Le trait de poignée laisse la place à « Voir la carte », présent dans toutes les vues (configurateur, 22/12/2026).
+  const seeMap = page.locator(".sheet-handle").getByRole("button", { name: "Voir la carte" });
+  await expect(seeMap).toBeVisible();
+  expect(await seeMap.evaluate((el) => ({ radius: getComputedStyle(el).borderTopLeftRadius, border: getComputedStyle(el).borderTopWidth }))).toEqual({ radius: "75px", border: "1px" });
   const handle = await page.locator(".sheet-handle button").first().evaluate((el) => ({ radius: getComputedStyle(el).borderTopLeftRadius, border: getComputedStyle(el).borderTopWidth }));
   expect(handle).toEqual({ radius: "75px", border: "1px" });
 });
@@ -364,9 +367,8 @@ test("sur téléphone, la barre d'onglets Glacier : quatre cases à trait fin, l
 test("sur un petit téléphone, la liste et la fiche des itinéraires en ligne tiennent sans défilement horizontal", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await openMap(page);
-  await openFold(page, "Chercher un itinéraire");
   const section = page.getByRole("region", { name: "Itinéraires en ligne" });
-  await section.getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" }).tap();
+  await searchZone(page);
   const fits = () =>
     page.evaluate(() => {
       const panel = document.querySelector(".panel")!;
@@ -376,7 +378,7 @@ test("sur un petit téléphone, la liste et la fiche des itinéraires en ligne t
   expect(await fits()).toEqual({ page: 0, panel: 0 });
   await section.getByRole("button", { name: /depuis le Col du Lautaret/ }).tap();
   const sheet = section.getByRole("article");
-  const prepare = sheet.getByRole("button", { name: "Préparer cette sortie" });
+  const prepare = sheet.getByRole("button", { name: "Ouvrir cet itinéraire" });
   await expect(prepare).toBeVisible();
   expect((await prepare.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect((await sheet.getByRole("button", { name: "Voir sur la carte" }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -405,7 +407,7 @@ test("sur téléphone, Préparer s'ouvre en grand ; « Voir la carte » et « Re
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeAttached();
-  await page.getByRole("tab", { name: "Préparer" }).tap();
+  await page.getByRole("tab", { name: "Organisation" }).tap();
   await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
   await goToStep(page, "Itinéraire");
   const panel = page.locator(".panel");
@@ -435,11 +437,11 @@ test("sur téléphone, Préparer s'ouvre en grand ; « Voir la carte » et « Re
 test("sur téléphone, ouvrir la météo ouvre le panneau en grand et la bascule dit « Revenir à la météo »", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await openMap(page);
-  await page.getByRole("tab", { name: "Météo" }).tap();
+  await page.getByRole("tab", { name: "Conditions" }).tap();
   await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
   await page.getByRole("button", { name: "Voir la carte", exact: true }).tap();
-  await expect(page.getByRole("button", { name: "Revenir à la météo", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Revenir à la météo", exact: true }).tap();
+  await expect(page.getByRole("button", { name: "Revenir aux conditions", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Revenir aux conditions", exact: true }).tap();
   await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
 });
 
@@ -447,7 +449,7 @@ test("sur téléphone, l'alerte de la sortie se lit sur la carte, et « Voir le 
   await page.setViewportSize({ width: 320, height: 640 });
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).tap();
+  await page.getByRole("tab", { name: "Organisation" }).tap();
   await goToStep(page, "Objectif");
   await page.getByLabel("Date de départ").fill("2031-01-12");
   await goToStep(page, "Conditions");
@@ -462,4 +464,27 @@ test("sur téléphone, l'alerte de la sortie se lit sur la carte, et « Voir le 
   await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
   await expect(page.getByTestId("weather-alerts")).toBeFocused();
   await expect(page.getByTestId("weather-alerts")).toBeInViewport();
+});
+
+test("configurateur au téléphone : la recherche d'abord, la fiche à la place des résultats, « Voir la carte » ramène au même état", async ({ page }) => {
+  await openMap(page);
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
+  const bar = page.getByRole("searchbox", { name: "Rechercher un sommet, un lieu ou un itinéraire" });
+  await expect(bar).toBeInViewport();
+  await bar.tap();
+  await bar.fill("face");
+  await bar.press("Enter");
+  const row = page.getByRole("list", { name: "Itinéraires camptocamp trouvés" }).getByRole("button").filter({ hasText: "Refuge Adèle Planchard" });
+  await row.tap();
+  const sheet = page.getByRole("article");
+  await expect(sheet.getByRole("heading", { name: /Refuge Adèle Planchard/ })).toBeVisible();
+  await page.getByRole("button", { name: "Voir la carte" }).tap();
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "peek");
+  await page.getByRole("button", { name: "Revenir à la sortie" }).tap();
+  await expect(explorer(page)).not.toHaveAttribute("data-sheet", "peek");
+  await expect(sheet.getByRole("heading", { name: /Refuge Adèle Planchard/ })).toBeVisible();
+  await sheet.getByRole("button", { name: "Revenir aux résultats" }).tap();
+  await expect(bar).toHaveValue("face");
+  await expect(row).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });

@@ -17,7 +17,7 @@ Ce sont ici des **mesures de laboratoire**. Les données d'usage réelles (Searc
 Poids compressés, servis par AlpiSafe seulement (tuiles, relief et services à part). Sur téléphone simulé, `mobile.spec.ts` vérifie aussi le CLS de l'accueil et de la carte.
 Relever un budget se fait dans `performance.spec.ts`, en le disant dans le commit.
 
-Le 22/12/2026, le plafond de `/fr/carte` est descendu de 640 à 600 Ko : les onglets « Préparer », « Explorer », « Météo » et la recherche d'itinéraire ne sont plus chargés qu'à leur ouverture (609 Ko avant, 562 Ko après, mesurés au premier affichage). Sur ces 562 Ko, environ 306 sont MapLibre et ses calques, nécessaires à la carte, et environ 145 React et Next. Voir `docs/superpowers/specs/2026-12-22-carte-blocs-differes-design.md`.
+Le 22/12/2026, le plafond de `/fr/carte` est descendu de 640 à 600 Ko. Le configurateur de sortie (#49) chargeait déjà « Organisation », « Conditions » et la recherche d'itinéraire à la demande : 570 Ko mesurés au premier affichage. Avec « Lieux et couches » différé à son tour, 567 Ko, soit 3 Ko de moins seulement. L'apport principal est ailleurs : ces blocs se redemandent après un échec et arrivent d'avance en cas de réseau fragile. Voir `docs/superpowers/specs/2026-12-22-carte-blocs-differes-design.md`.
 
 Le poids se mesure service worker bloqué : une réponse qu'il relaie est annoncée à sa taille décompressée (le 22/12/2026, `/fr` rechargé sous son contrôle : 1285 Ko lus au lieu de 373).
 

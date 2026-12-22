@@ -25,3 +25,11 @@ Lot 9 du suivi du questionnaire (accès et parking, 71 %). Version étroite : de
 - Temps d'accès et itinéraire routier : aucun service vérifié.
 - Fermetures de routes : aucune source vérifiée.
 - Repères de tous les parkings sur la carte : la liste suffit, un seul repère à la demande.
+
+## Compléments du 22/12/2026 : horaires, routes proches, temps à pied
+
+Toujours OpenStreetMap par Overpass, dans la même requête (une union : parkings, puis routes). Aucune nouvelle source.
+
+- **Horaires et conditions du parking** : `opening_hours`, `fee:conditional`, `access:conditional`, `motor_vehicle:conditional` recopiés tels quels, étiquetés « déclaré dans OpenStreetMap ». Jamais interprétés en « ouvert maintenant ».
+- **Routes proches** : `way["highway"]` à 1,5 km avec une valeur `no @ …` en `motor_vehicle`, `motorcar`, `vehicle` ou `access:conditional`. Dédupliquées par nom (sinon ref) et valeur, la modification la plus récente gardée. `seasonal` et `winter_road` ne sont pas repris : ils décrivent une route d'hiver ou saisonnière sans date lisible, et un « no » nu ne se distingue pas d'une route fermée toute l'année. Limites écrites dans la section : ni temps réel ni officiel, parfois ancien, une route sans restriction déclarée n'est pas ouverte pour autant, les panneaux et arrêtés font foi.
+- **Temps à pied** : seulement avec l'origine « départ de la trace ». Distance à vol d'oiseau parking vers premier point, `walkingMinutes` avec `DEFAULT_PACE`, dénivelé seulement si `ele` du parking (nombre nu) et altitude du premier point sont connus ; sinon estimation à plat et le texte le dit. Toujours « au moins », le chemin réel est plus long.

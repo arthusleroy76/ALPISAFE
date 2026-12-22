@@ -11,6 +11,8 @@ const ACCESS: Record<string, string> = {
   destination: "Accès réservé à la desserte locale",
 };
 
+import { formatDuration } from "@/domain/outing/schedule";
+
 export type Origin = "start" | "center";
 
 export const frParkings = {
@@ -46,6 +48,23 @@ export const frParkings = {
   maxheight: (value: string) => `Hauteur maximale : ${/^\d+([.,]\d+)?$/.test(value) ? `${value} m` : value}`,
   modified: (date: string) => `Objet modifié le ${date}`,
   noDate: "Date de modification inconnue",
+  hours: (value: string) => `Horaires déclarés dans OpenStreetMap : ${value}`,
+  condition: (key: string, value: string) => `${key} : ${value}`,
+  /** `minutes` vient de la distance à vol d'oiseau : un plancher, jamais une durée promise. */
+  walk: ({ minutes, withElevation }: { minutes: number; withElevation: boolean }) => {
+    const time = formatDuration(minutes);
+    const how = time === "moins de 5 min" ? "Moins de 5 min à pied" : `Au moins ~${time} à pied`;
+    return withElevation
+      ? `${how}, à vol d’oiseau : le chemin réel est plus long.`
+      : `${how}, à plat et à vol d’oiseau (altitude inconnue, dénivelé non compté) : le chemin réel est plus long.`;
+  },
+  walkNote: "Temps à pied estimé avec ton rythme par défaut (4 km/h à plat, 300 m de montée par heure, 500 m de descente), jamais un temps garanti.",
+  roadsTitle: "Restrictions saisonnières déclarées sur les routes proches",
+  roadsIntro: "Routes dessinées à moins de 1,5 km qui portent dans OpenStreetMap une interdiction à date (« no @ … »). Les valeurs sont recopiées telles quelles.",
+  roadsNone: "Aucune route proche ne déclare d’interdiction à date dans OpenStreetMap. Ça ne veut pas dire qu’elles sont ouvertes.",
+  roadUnnamed: "Route sans nom",
+  roadModified: (date: string) => `modifiée le ${date}`,
+  roadsLimits: "Ce n’est ni temps réel ni officiel, et ça peut être ancien. Une route sans restriction déclarée n’est pas pour autant ouverte : sur place, les panneaux et les arrêtés font foi.",
   show: "Voir sur la carte",
   unmark: "Retirer le repère du parking",
   moved: (d: string) => `La carte a bougé : cette réponse vaut pour le lieu cherché, à ${d} du centre actuel. Relance la recherche pour le centre.`,
@@ -53,9 +72,9 @@ export const frParkings = {
   link: "Voir dans OpenStreetMap",
   limitsTitle: "Ce que ces données ne disent pas",
   limits: [
-    "La distance est à vol d’oiseau : ni temps de route, ni temps de marche jusqu’au départ.",
+    "La distance est à vol d’oiseau : ni temps de route. Le temps à pied, donné seulement depuis le départ d’une trace, est un minimum.",
     "Les places libres sont inconnues.",
-    "Les fermetures de routes, les cols fermés et l’accès en hiver (neige, déneigement, équipements) ne sont pas vérifiés.",
+    "Horaires et restrictions sont ceux que des contributeurs ont écrits : jamais vérifiés, jamais lus comme « ouvert » ou « fermé » aujourd’hui. Les fermetures de routes en vigueur, les cols fermés, l’accès en hiver (neige, déneigement, équipements obligatoires) ne sont pas connus.",
     "Un parking dessiné par des contributeurs peut être ancien, incomplet ou faux : sur place, les panneaux font foi.",
   ],
   credit: "© les contributeurs d’OpenStreetMap, licence",

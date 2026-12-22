@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 const openOuting = async (page: Page) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(header(page)).toBeVisible();
 };
 const refuse = (page: Page, value: boolean) => page.evaluate((v) => ((window as unknown as { __refuseSave: boolean }).__refuseSave = v), value);
@@ -26,7 +26,7 @@ const report = (page: Page) => page.getByRole("button", { name: "Reporter ou ann
 const reopen = async (page: Page, name: string) => {
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: `Ouvrir ${name}` }).click();
 };
 
@@ -41,10 +41,10 @@ test("l'en-tête reste à chaque étape et sur l'onglet Météo, avec un seul ti
     await expect(header(page)).toContainText(label);
     await expect(header(page).getByRole("button", { name: "Enregistrer la préparation" })).toBeVisible();
   }
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await expect(header(page)).toContainText("Météo");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await expect(header(page)).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 });

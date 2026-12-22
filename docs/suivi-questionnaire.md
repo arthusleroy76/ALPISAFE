@@ -25,9 +25,9 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | 15 | Tableau de bord et carnet de courses | Besoin caché, réponses libres | P2 | `design` + `partage-comptes` | — | À faire | Comptes |
 | 16 | Retours datés AlpiSafe, modérés, séparés des données officielles | État réel de l'itinéraire | P2 | `communaute` | — | À faire | Comptes, modération |
 | 17 | Recherche de partenaires | Partenaires (16 %) | P2 | `communaute` | — | À faire | Comptes, modération |
-| 18 | Restrictions d'accès (sites d'escalade, faune, chasse) | Réponses libres (5) | P2 | `carte-trace` | `carte/zones-protegees` | Fait sur branche | 22/12 : « Zones protégées » à la demande (réserves et cœurs de parcs en France, zones de tranquillité en Suisse hors VD, NW, OW, SG) ; Biodiv'Sports en lien (lettre 9), escalade et chasse non couvertes ; PR à ouvrir |
+| 18 | Restrictions d'accès (sites d'escalade, faune, chasse) | Réponses libres (5) | P2 | `carte-trace` | `carte/zones-protegees` | En ligne | PR #42 fusionnée le 22/12 : « Zones protégées » à la demande (réserves et cœurs de parcs en France, zones de tranquillité en Suisse hors VD, NW, OW, SG) ; Biodiv'Sports en lien (lettre 9), escalade et chasse non couvertes |
 | 19 | Espace club | Réponses libres, 73 % d'encadrants | P2 | `partage-comptes` | — | À faire | Comptes, rôles |
-| 20 | Conditions hors neige (débit, glace) | Réponses libres | P2 | `meteo` | — | À faire | Sources à rechercher |
+| 20 | Conditions hors neige (débit, glace) | Réponses libres | P2 | `meteo` | `meteo/conditions-hors-neige` | En ligne | PR #46 fusionnée le 22/12 : page /fr/outils/debits-et-glace, débits et hauteurs Hub'Eau (France, 3 stations dans 15 km), repère de gel calculé d'après le modèle, jamais l'état de la glace ; Suisse en lien (compte OFEV à demander, 1.8 de demandes-en-attente) ; Autriche et Italie non couvertes ; à brancher dans la synthèse par la refonte de la carte |
 
 ## Livrables de la mission
 

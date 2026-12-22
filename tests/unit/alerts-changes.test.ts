@@ -46,6 +46,39 @@ describe("detectChanges", () => {
   });
 });
 
+describe("niveau du bulletin français", () => {
+  const level = (day: string, value: number | null, publishedAt: number | null = 10) => ({ "Météo-France": { day, level: value, publishedAt } });
+  const withLevel = (levels: Observation["levels"]) => observation({ levels });
+
+  it("signale une hausse et une baisse du niveau pour le même jour", () => {
+    expect(detectChanges(withLevel(level(DAY, 2)), withLevel(level(DAY, 3, 20)))).toEqual([{ kind: "level", source: "Météo-France", day: DAY, before: 2, after: 3, publishedAt: 20 }]);
+    expect(detectChanges(withLevel(level(DAY, 3)), withLevel(level(DAY, 2)))).toHaveLength(1);
+  });
+  it("ne dit rien d'un niveau inchangé, d'un autre jour, ou inconnu avant ou maintenant", () => {
+    expect(detectChanges(withLevel(level(DAY, 3)), withLevel(level(DAY, 3, 99)))).toEqual([]);
+    expect(detectChanges(withLevel(level(DAY, 2)), withLevel(level("2026-12-25", 4)))).toEqual([]);
+    expect(detectChanges(withLevel(level(DAY, null)), withLevel(level(DAY, 4)))).toEqual([]);
+    expect(detectChanges(withLevel(undefined), withLevel(level(DAY, 4)))).toEqual([]);
+    expect(detectChanges(withLevel(level(DAY, 2)), withLevel({}))).toEqual([]);
+  });
+  it("même limite : une alerte par jour, l'instantané n'avance pas quand elle attend", () => {
+    const base = entry({ observation: withLevel(level(DAY, 2)!) });
+    const first = checkFollow(base, withLevel(level(DAY, 3)), { today: DAY, now: 5000 });
+    expect(first.alert?.changes[0]).toMatchObject({ kind: "level", before: 2, after: 3 });
+    const waits = checkFollow({ ...first, alert: null }, withLevel(level(DAY, 4)), { today: DAY, now: 6000 });
+    expect(waits.alert).toBeNull();
+    expect(waits.observation.levels?.["Météo-France"]?.level).toBe(3);
+  });
+  it("le stockage relit le niveau, le massif et le changement ; ignore un massif abîmé", () => {
+    const stored = JSON.stringify({ a: { ...entry({ observation: withLevel(level(DAY, 2)), massif: 8, alert: { day: DAY, at: 1, changes: [{ kind: "level", source: "Météo-France", day: DAY, before: 2, after: 3, publishedAt: 5 }] } }) }, b: { ...entry(), massif: "huit" } });
+    const read = readFollows(stored);
+    expect(read.a.massif).toBe(8);
+    expect(read.a.observation.levels?.["Météo-France"]).toEqual({ day: DAY, level: 2, publishedAt: 10 });
+    expect(read.a.alert?.changes).toHaveLength(1);
+    expect(read.b.massif ?? null).toBeNull();
+  });
+});
+
 describe("checkFollow", () => {
   it("garde l'état et n'alerte pas quand rien n'a changé", () => {
     const result = checkFollow(entry(), observation(), { today: DAY, now: 5000 });

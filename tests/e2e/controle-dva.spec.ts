@@ -5,7 +5,7 @@ import { expect, explorer, goToStep, importTrack, openMap, settled, test } from 
 const openOuting = async (page: Page) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Équipe");
 };
 const details = (page: Page) => page.getByRole("region", { name: "Participants" });
@@ -32,7 +32,7 @@ test("DVA, pelle et sonde se déclarent par personne, sans verdict, et partent a
   await expect(page.getByRole("status").filter({ hasText: "Pense à enregistrer de nouveau" })).toBeVisible();
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: /^Ouvrir/ }).click();
   await goToStep(page, "Équipe");
   await expect(piece(page, "Contrôle du DVA effectué", "Sam Fictif").getByLabel("Déclaré")).toBeChecked();

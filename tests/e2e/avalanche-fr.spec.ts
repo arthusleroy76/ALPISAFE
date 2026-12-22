@@ -7,7 +7,7 @@ const show = (page: Page) => section(page).getByRole("button", { name: "Voir le 
 
 async function openWeather(page: Page) {
   await openMap(page);
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
   await chooseSource(page, "france");
 }

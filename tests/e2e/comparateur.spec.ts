@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { parseC2cRoute } from "../../src/domain/routes/c2c";
 import { ROUTES_WARNING } from "../../src/domain/routes/routes";
-import { expect, fixture, isUncovered, openFold, openMap, settled, test, type Network } from "./support";
+import { expect, fixture, isUncovered, openMap, settled, test, type Network, searchZone } from "./support";
 
 const LAUTARET = "Refuge Adèle Planchard : depuis le Col du Lautaret";
 const GR54 = "GR 54 · Tour de l'Oisans et Écrins";
@@ -18,8 +18,7 @@ const forecasts = (network: Network) => network.requests.filter((r) => r.url.sta
 
 async function openList(page: Page) {
   await openMap(page);
-  await openFold(page, "Chercher un itinéraire");
-  await section(page).getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" }).click();
+  await searchZone(page);
   await expect(box(page, LAUTARET)).toBeVisible();
 }
 

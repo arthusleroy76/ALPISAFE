@@ -1,22 +1,20 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, importTrack, openFold, openLayers, openMap, openSearch, test } from "./support";
+import { expect, importTrack, openFold, openLayers, openMap, openSearch, test, explorerShown } from "./support";
 
 const START = { latitude: 45.0, longitude: 6.0, accuracy: 5 };
 
-test("Trace sans trace : une question et quatre entrées de même niveau, rien ne part", async ({ page, network }) => {
+test("Sortie sans trace : la recherche d'abord, puis « Tu as déjà une trace ? » ; rien ne part", async ({ page, network }) => {
   await openMap(page);
-  await expect(page.getByRole("heading", { name: "D’où vient ta trace ?" })).toBeVisible();
-  const names = await page.locator(".trace-tab .entry-title").allTextContents();
-  expect(names).toEqual(["Importer un fichier GPX", "Chercher un itinéraire", "Tracer à la main", "Enregistrer avec le GPS"]);
+  const search = page.getByRole("searchbox", { name: "Rechercher un sommet, un lieu ou un itinéraire" });
+  const own = page.getByRole("heading", { name: "Tu as déjà une trace ?" });
+  await expect(search).toBeVisible();
+  await expect(own).toBeVisible();
+  expect((await search.boundingBox())!.y).toBeLessThan((await own.boundingBox())!.y);
+  expect(await page.locator(".entries .entry-title").allTextContents()).toEqual(["Importer un fichier GPX", "Tracer à la main"]);
   await expect(page.getByText("ou dépose-le sur la page")).toBeVisible();
-  await expect(page.getByText("Contributeurs, non vérifié par AlpiSafe")).toBeVisible();
   await expect(page.getByRole("button", { name: "Enregistrer ma trace" })).toBeHidden();
-  await expect(page.getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" })).toBeHidden();
-  const search = page.getByRole("button", { name: /^Chercher un itinéraire/ });
-  await expect(search).toHaveAttribute("aria-expanded", "false");
-  await search.press("Enter");
-  await expect(search).toHaveAttribute("aria-expanded", "true");
-  await expect(page.getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" })).toBeVisible();
+  // « Rechercher dans cette zone » n'apparaît qu'une fois la carte déplacée.
+  await expect(page.getByRole("button", { name: "Rechercher dans cette zone" })).toBeHidden();
   await openFold(page, "Enregistrer avec le GPS");
   await expect(page.getByText("ton navigateur peut arrêter la mesure sans te prévenir", { exact: false })).toBeVisible();
   expect(network.requests.filter((r) => /overpass|camptocamp|itineraires/.test(r.url))).toEqual([]);
@@ -26,7 +24,7 @@ test("trace ouverte : chiffres, Changer et détails repliés", async ({ page }) 
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await expect(page.locator(".trace-tab .stats dt")).toContainText(["Distance", "Montée", "Descente", "Point haut"]);
-  await expect(page.getByRole("button", { name: "Préparer la sortie" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Voir les conditions" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Recentrer sur la trace" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Retirer la trace" })).toBeHidden();
   await expect(page.getByTestId("gradient-legend")).toBeHidden();
@@ -34,7 +32,8 @@ test("trace ouverte : chiffres, Changer et détails repliés", async ({ page }) 
   const change = page.getByRole("button", { name: "Changer", exact: true });
   await change.click();
   await expect(change).toHaveAttribute("aria-expanded", "true");
-  for (const name of ["Tracer à la main", "Retirer la trace", "Chercher les itinéraires autour du centre de la carte"]) await expect(page.getByRole("button", { name })).toBeVisible();
+  for (const name of ["Tracer à la main", "Retirer la trace"]) await expect(page.getByRole("button", { name })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Itinéraires en ligne" })).toContainText("Rechercher dans cette zone");
   await expect(page.getByText("Autre fichier")).toBeVisible();
   await openFold(page, "Raideur et altitudes");
   await expect(page.getByTestId("gradient-legend")).toBeVisible();
@@ -105,10 +104,10 @@ test("sur téléphone, « Changer de couche » depuis la barre de temps ouvre Ex
   await page.getByRole("radio", { name: /Pluie sur 1 h/ }).check();
   const change = page.getByRole("button", { name: "Changer de couche" });
   expect((await change.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: "Réduire le panneau" }).click();
   await change.click();
-  await expect(page.getByRole("tab", { name: "Explorer" })).toHaveAttribute("aria-selected", "true");
+  await explorerShown(page);
   await expect(page.getByRole("radio", { name: /Pluie sur 1 h/ })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
@@ -148,9 +147,11 @@ test("un tracé à la main en cours n'est pas effacé sans confirmation par le s
   await expect(points).toHaveCount(1);
 });
 
-test("le titre de Trace garde sa taille de titre", async ({ page }) => {
+test("la question de Sortie garde une taille de titre, sans la casse des étiquettes", async ({ page }) => {
   await openMap(page);
-  await expect(page.getByRole("heading", { name: "D’où vient ta trace ?" })).toHaveCSS("font-size", "20px");
+  const own = page.getByRole("heading", { name: "Tu as déjà une trace ?" });
+  await expect(own).toHaveCSS("font-size", "20px");
+  await expect(own).toHaveCSS("text-transform", "none");
 });
 
 test("depuis les couches, chercher des domaines skiables déplie la ligne et y place le clavier", async ({ page }) => {

@@ -15,7 +15,7 @@ const open = (page: Page, title: string) => page.locator("summary", { hasText: t
 
 async function openWeather(page: Page) {
   await openMap(page);
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
 }
 
 async function askAtCenter(page: Page) {
@@ -95,14 +95,14 @@ test("toucher la carte choisit le point, seulement dans l'onglet Météo", async
   const { x, y } = await visibleCenter(page);
   await page.mouse.click(x + 120, y + 60);
   await expect(marker(page)).toHaveCount(0);
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await page.mouse.click(x + 120, y + 60);
   await expect(marker(page)).toBeVisible();
   const point = (await page.getByTestId("weather-point").textContent())!;
   expect(point).toMatch(/^\d{2}\.\d{4}, \d{1,2}\.\d{4}$/);
   expect(point).not.toBe("45.5500, 6.5500");
   expect(asked(network)).toEqual([]);
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await expect(marker(page)).toHaveCount(0);
 });
 
@@ -318,8 +318,8 @@ test("la frise : une heure à la souris puis au clavier, l'écart avec l'heure d
   expect(overflow.panel).toBeLessThanOrEqual(0);
 
   // L'heure choisie survit à un changement d'onglet.
-  await page.getByRole("tab", { name: "Trace" }).click();
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await expect(radio(13)).toBeChecked();
 });
 
@@ -328,7 +328,7 @@ test.describe("avec une trace et la date de la sortie", () => {
   async function conditionsWith(page: Page, date: string | null) {
     await openMap(page);
     await importTrack(page, "montee-fictive.gpx");
-    await page.getByRole("tab", { name: "Préparer" }).click();
+    await page.getByRole("tab", { name: "Organisation" }).click();
     if (date) {
       await goToStep(page, "Objectif");
       await page.getByLabel("Date de départ").fill(date);
