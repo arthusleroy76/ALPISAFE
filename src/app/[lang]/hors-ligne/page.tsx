@@ -21,7 +21,6 @@ export default function OfflinePage() {
         <section aria-labelledby="hors-ligne-limites">
           <h2 id="hors-ligne-limites">{t.limitsTitle}</h2>
           <p>{t.notWorking}</p>
-          <p className="notice notice-warn">{t.dataAge}</p>
         </section>
         <section aria-labelledby="hors-ligne-urgence">
           <h2 id="hors-ligne-urgence">{t.emergencyTitle}</h2>

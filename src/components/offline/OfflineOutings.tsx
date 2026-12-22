@@ -23,10 +23,11 @@ export function OfflineOutings() {
   const [open, setOpen] = useState<string | null>(null);
 
   return (
-    <section aria-labelledby="hors-ligne-liste" className="stack">
+    <section aria-labelledby="hors-ligne-liste">
       <h2 id="hors-ligne-liste">{t.listTitle}</h2>
       {status === "error" && <p className="notice notice-warn">{t.unreadable}</p>}
       {status === "ready" && outings.length === 0 && <p className="hint">{t.empty}</p>}
+      {outings.length > 0 && <p className="notice notice-warn">{t.dataAge}</p>}
       {outings.length > 0 && (
         <ul className="saved" aria-label={t.listTitle}>
           {outings.map((outing) => {

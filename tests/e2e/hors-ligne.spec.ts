@@ -29,6 +29,13 @@ test("une sortie enregistrée s'ouvre sans réseau, depuis la page de repli", as
     const item = page.getByRole("list", { name: "Sorties gardées sur cet appareil" }).getByRole("listitem");
     await expect(item).toContainText("Fixture fictive montée et descente");
     await expect(item).toContainText("Enregistrée le");
+    // La liste est le cœur de la page : son titre a la taille des autres titres de section, et elle n'a pas de puces.
+    const headingSizes = await page.locator(".page-text h2").evaluateAll((headings) => headings.map((heading) => getComputedStyle(heading).fontSize));
+    expect(new Set(headingSizes).size, headingSizes.join(" / ")).toBe(1);
+    await expect(page.getByRole("list", { name: "Sorties gardées sur cet appareil" })).toHaveCSS("list-style-type", "none");
+    await expect(page.getByRole("list", { name: "Sorties gardées sur cet appareil" })).toHaveCSS("padding-left", "0px");
+    // L'avertissement sur l'âge des données se lit avant la liste, donc avant toute fiche ouverte.
+    await expect(page.locator("#hors-ligne-liste ~ .notice-warn")).toContainText("datent du jour de son enregistrement");
     await item.getByRole("button", { name: "Voir la fiche" }).click();
     const sheet = item.frameLocator("iframe");
     await expect(sheet.locator("h1")).toHaveText("Fixture fictive montée et descente");
