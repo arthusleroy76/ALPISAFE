@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { describeDate } from "@/domain/outing/details";
 import { ACTIVITIES } from "@/domain/outing/rating";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { fr } from "@/i18n/fr";
 import { deleteOuting, useSavedOutings } from "@/lib/outing-store";
-import { stopFollow } from "@/lib/follow-store";
+import { AlertDetail } from "@/components/alerts/AlertDetail";
+import { SAVED_PARAM } from "@/domain/map/panel-tab";
+import { setFollow, stopFollow, useFollows } from "@/lib/follow-store";
 import { FollowButton } from "./FollowButton";
 
 export const when = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
@@ -22,6 +24,18 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
   accountAction?: (outing: SavedOuting) => ReactNode;
 }) {
   const { status, outings } = useSavedOutings();
+  const follows = useFollows();
+  const asked = useRef<string | null>(null);
+  // Arrivée par « Voir » du bandeau : le détail de la sortie concernée prend le focus.
+  useEffect(() => {
+    asked.current ??= new URLSearchParams(location.search).get(SAVED_PARAM);
+    const target = asked.current && document.getElementById(`suivi-${asked.current}`);
+    if (target) {
+      target.focus();
+      target.scrollIntoView({ block: "nearest" });
+      asked.current = "";
+    }
+  }, [outings, follows]);
   // La suppression se confirme : il n'y a pas de retour en arrière.
   const [doomed, setDoomed] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -53,6 +67,14 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
               {outing.details.area.trim() && <p className="hint">{outing.details.area.trim()}</p>}
               {planned(outing) && <p className="hint">{planned(outing)}</p>}
               <p className="hint">Enregistrée le {when.format(new Date(outing.savedAt))}{outing.main.demo ? " · trace fictive" : ""}</p>
+              {follows[outing.id]?.alert && (
+                <div id={`suivi-${outing.id}`} tabIndex={-1}>
+                  <AlertDetail
+                    entry={follows[outing.id]} onOpen={() => onOpen(outing)}
+                    onDismiss={() => setFollow(outing.id, { ...follows[outing.id], alert: null })} onStop={() => stopFollow(outing.id)}
+                  />
+                </div>
+              )}
               <div className="row">
                 <button type="button" className="button" onClick={() => onOpen(outing)} aria-label={`Ouvrir ${outing.title}`}>Ouvrir</button>
                 {doomed === outing.id ? (

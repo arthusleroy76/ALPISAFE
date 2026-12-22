@@ -10,6 +10,9 @@ export const panelHref = (tab: PanelTab) => (tab === "trace" ? "/fr/carte" : `/f
 /** Les anciens onglets « Couches » et « Lieux » sont réunis dans « Explorer » : leurs adresses y mènent encore. */
 const OLD_ADDRESSES: Record<string, PanelTab> = { couches: "explorer", lieux: "explorer" };
 
+/** Sortie gardée à montrer dans la liste (`?onglet=sortie&suivi=<id>`) : sa fiche de changements prend le focus. */
+export const SAVED_PARAM = "suivi";
+
 export const PANEL_SECTION_PARAM = "section";
 export type ExploreView = "chercher" | "couches";
 /** Les lignes d'« Explorer » qu'une adresse peut demander dépliées, avec la vue qui les porte. */
