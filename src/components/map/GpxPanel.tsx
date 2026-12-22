@@ -65,12 +65,14 @@ type Props = {
   reliefAltitudes?: boolean;
   /** Section des itinéraires en ligne : deuxième entrée sans trace, dans « Changer » avec une trace. */
   routes?: ReactNode;
+  /** Croisement avec le bulletin d'avalanche, chargé à la demande. */
+  bulletin?: ReactNode;
   /** Lignes dépliées du panneau, et leur bascule. */
   isOpen: (key: string) => boolean;
   onToggle: (key: string) => void;
 };
 
-export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecenter, onPrepare, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, routes, isOpen, onToggle }: Props) {
+export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecenter, onPrepare, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, routes, bulletin, isOpen, onToggle }: Props) {
   const fileInput = (
     <input
       type="file" accept=".gpx,application/gpx+xml" className="sr-only" disabled={busy}
@@ -150,6 +152,9 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
           {track.stats.elevation !== "absent"
             ? <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={elevated || reliefAltitudes} detail={detail} />
             : detail(null)}
+          {bulletin && (
+            <Fold title={fr.bulletinCrossing.title} open={isOpen("bulletin")} onToggle={() => onToggle("bulletin")}>{bulletin}</Fold>
+          )}
           <p className="hint">
             {track.stats.pointCount.toLocaleString("fr-FR")} points, {track.stats.segmentCount} segment{track.stats.segmentCount > 1 ? "s" : ""}. Dénivelé compté à partir de {track.stats.ascentThresholdM} m de variation.
           </p>

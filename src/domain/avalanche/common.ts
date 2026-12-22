@@ -7,7 +7,9 @@ import type { Point } from "@/domain/weather/forecast";
 export type Level = 1 | 2 | 3 | 4 | 5;
 /** `elevation` : altitudes où vaut ce degré, quand le bulletin les donne. */
 export type Rating = { level: Level | null; word: string; subdivision: string; period: string; elevation?: string | null };
-export type Problem = { label: string; period: string; elevation: string | null; aspects: string[]; text: string };
+/** Bornes d'altitude telles que publiées, en mètres ; `treeline` : l'une des bornes est la limite de la forêt, que le relief ne donne pas. */
+export type ElevationRange = { lower: number | null; upper: number | null; treeline: boolean };
+export type Problem = { label: string; period: string; elevation: string | null; aspects: string[]; text: string; elevationRange?: ElevationRange | null };
 /** Un texte publié en plus des degrés et des problèmes (activité avalancheuse, manteau neigeux, tendance…). */
 export type Section = { heading: string; text: string };
 export type Service = { name: string; url: string };
@@ -65,6 +67,19 @@ export function describeElevation(value: unknown): string | null {
   if (low && high) return `entre ${low.replace(/ m$/, "")} et ${high}`;
   if (low) return `au-dessus de ${low}`;
   return high ? `en dessous de ${high}` : null;
+}
+
+export function elevationRange(value: unknown): ElevationRange | null {
+  const { lowerBound, upperBound } = object(value);
+  const meters = (raw: unknown) => (/^\d+$/.test(text(raw)) ? Number(text(raw)) : null);
+  const range = { lower: meters(lowerBound), upper: meters(upperBound), treeline: lowerBound === "treeline" || upperBound === "treeline" };
+  return range.lower === null && range.upper === null && !range.treeline ? null : range;
+}
+
+/** `null` : la limite de la forêt est une des bornes et le relief ne la donne pas ; rien n'est deviné. */
+export function inElevationRange(elevation: number, { lower, upper, treeline }: ElevationRange): boolean | null {
+  if ((lower !== null && elevation < lower) || (upper !== null && elevation > upper)) return false;
+  return treeline ? null : true;
 }
 
 export function polygons(geometry: unknown): Ring[][] {

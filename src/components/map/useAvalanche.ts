@@ -14,6 +14,7 @@ export function useAvalanche(fetchFromRelay: () => Promise<BulletinAnswer> = fet
     const answer = await fetchFromRelay();
     setShown(answer.status === "ok" ? answer : null);
     setStep(answer.status === "ok" ? "idle" : "failed");
+    return answer.status === "ok" ? answer : null;
   };
 
   return { step, shown, ask };
