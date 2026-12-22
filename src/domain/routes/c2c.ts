@@ -36,12 +36,17 @@ export type RouteSummary = {
 export type RouteDetails = RouteSummary & {
   /** Jour de la dernière modification de la fiche, « AAAA-MM-JJ ». */
   modified: string | null;
+  /** Longueur écrite par la source, en mètres ; camptocamp seulement. */
+  lengthM?: number | null;
+  /** Orientations écrites par la source (« N », « SW »…) ; camptocamp seulement, liste vide si elle se tait. */
+  orientations?: string[];
   pageUrl: string;
   licence: { name: string; url: string; attributionUrl: string };
   links: Array<{ label: string; url: string }>;
   segments: Position[][];
 };
 
+const ORIENTATIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 const LIMIT = 50;
 const SITE = "https://www.camptocamp.org";
 
@@ -197,6 +202,8 @@ export function parseC2cRoute(route: unknown, history: unknown): (RouteDetails &
     ...summary,
     bbox: boxOf(segments),
     modified: lastModified(history),
+    lengthM: number(document.route_length),
+    orientations: Array.isArray(document.orientations) ? document.orientations.filter((o): o is string => ORIENTATIONS.includes(o as string)) : [],
     pageUrl: `${SITE}/routes/${id}`,
     licence: {
       // Une adresse inattendue serait refusée à la relecture du GPX : on garde alors la licence qu'on connaît.

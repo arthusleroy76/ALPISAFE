@@ -1,15 +1,18 @@
 "use client";
 
 import { More } from "@/components/ui/More";
+import dynamic from "next/dynamic";
 import { useEffect, useRef } from "react";
 import type { ActivityId } from "@/domain/outing/rating";
 import { ROUTE_ACTIVITIES, type RouteActivity, type RouteDetails, type RouteSummary } from "@/domain/routes/c2c";
 import { applyFilters } from "@/domain/routes/filters";
+import { MAX_COMPARED, MIN_COMPARED, routeKey } from "@/domain/outing/route-compare";
 import { outingsUrlOf, SKITOUR_OUTINGS_URL } from "@/domain/routes/links";
 import { osmSearches } from "@/domain/routes/osm";
 import { isOld, ROUTES_WARNING, sourceDay } from "@/domain/routes/routes";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
+import { frChoix } from "@/i18n/fr-comparateur";
 import { providers } from "@/providers";
 import { RoutesFilters } from "./RoutesFilters";
 import type { OpenRoute, Routes } from "./useRoutes";
@@ -18,6 +21,8 @@ type Loaded = RouteDetails & { cut?: boolean; gaps?: boolean };
 type Segments = RouteDetails["segments"];
 
 const t = fr.routes;
+/** Chargé à l'ouverture seulement : le budget de poids de la carte est presque plein. */
+const RouteComparator = dynamic(() => import("./RouteComparator"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 
 /** Adresse de la page d'origine, connue avant même la fiche. */
 const pageOf = (route: RouteSummary) =>
@@ -177,6 +182,15 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
     if (search.step !== "found" || search.refreshing) return;
     list.current?.querySelector<HTMLElement>("button")?.scrollIntoView({ block: "nearest" });
   }, [search]);
+  const { chosen: picked, comparing } = routes;
+  const compareButton = useRef<HTMLButtonElement>(null);
+  const wasComparing = useRef(comparing);
+  // Le tableau fermé, le clavier revient au bouton qui l'a ouvert.
+  useEffect(() => {
+    if (wasComparing.current && !comparing) compareButton.current?.focus();
+    wasComparing.current = comparing;
+  }, [comparing]);
+  const isPicked = (route: RouteSummary) => picked.some((other) => routeKey(other) === routeKey(route));
   const back = () => {
     if (open) returnTo.current = `${open.route.source}-${open.route.id}`;
     routes.close();
@@ -223,10 +237,21 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
           hasTrack={hasTrack} busy={busy} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant}
         />
       )}
-      {search.step === "found" && (
+      {search.step === "found" && comparing && (
+        <RouteComparator routes={picked} details={routes.details} onBack={() => routes.setComparing(false)} />
+      )}
+      {search.step === "found" && !comparing && (
         <>
           {!open && all.length > 0 && (
             <RoutesFilters routes={all} filters={routes.filters} result={filtered} open={routes.filtersOpen} onToggle={() => routes.setFiltersOpen((value) => !value)} onChange={routes.setFilters} />
+          )}
+          {!open && all.length >= MIN_COMPARED && (
+            <div className="route-choice">
+              <p className="hint">{frChoix.hint}</p>
+              <p aria-live="polite" className="hint">{picked.length > 0 && frChoix.count(picked.length)} {picked.length === MAX_COMPARED && frChoix.full}</p>
+              {/* Dits par leur nom : un filtre peut les masquer de la liste sans les décocher. */}
+              {picked.length > 0 && <p className="hint">{frChoix.chosen} : {picked.map((route) => route.name).join(" ; ")}</p>}
+            </div>
           )}
           {!open && filtered.shown.length > 0 && (
             <ul className="places" aria-label={t.list} ref={list}>
@@ -234,7 +259,13 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
                 // Trois lignes au plus : le nom, d'où et quoi, puis cotation et chiffres. Les mots entiers sont dans la fiche.
                 const heights = heightsOf(route, true);
                 return (
-                  <li key={`${route.source}-${route.id}`}>
+                  <li key={`${route.source}-${route.id}`} className="route-pick">
+                    <label className="route-check">
+                      <input
+                        type="checkbox" aria-label={frChoix.pick(route.name)} checked={isPicked(route)}
+                        disabled={!isPicked(route) && picked.length >= MAX_COMPARED} onChange={() => routes.toggle(route)}
+                      />
+                    </label>
                     <button type="button" className="route-row" data-route={`${route.source}-${route.id}`} onClick={() => void routes.show(route)}>
                       <strong>{route.name}</strong>
                       <span>
@@ -247,6 +278,13 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
                 );
               })}
             </ul>
+          )}
+          {!open && picked.length > 0 && (
+            // Hors du bloc ci-dessus : collés en bas du panneau (le haut est pris par la poignée sur téléphone), ils restent à portée pendant qu'on coche dans la liste.
+            <div className="hut-actions route-go">
+              <button type="button" ref={compareButton} className="button button-primary" disabled={picked.length < MIN_COMPARED} onClick={() => routes.setComparing(true)}>{frChoix.compare(picked.length)}</button>
+              <button type="button" className="button button-quiet" onClick={routes.clearChosen}>{frChoix.clear}</button>
+            </div>
           )}
         </>
       )}

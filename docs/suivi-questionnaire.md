@@ -1,6 +1,6 @@
 # Suivi : du questionnaire aux fonctionnalités
 
-Mis à jour le **21/12/2026**. Analyse de départ : `analyse-questionnaire-2026-12.md` (51 réponses).
+Mis à jour le **22/12/2026**. Analyse de départ : `analyse-questionnaire-2026-12.md` (51 réponses).
 
 Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répondants). États : **À faire** · **En cours** · **Prêt** (codé, vérifié, commité sur sa branche, attend ton accord pour pousser) · **En ligne** (fusionné dans `main`) · **Bloqué** (dit par quoi).
 
@@ -16,8 +16,8 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | 6 | Liens directs et datés vers les retours récents du secteur ; « aucun retour connu » écrit | Récits récents (71 %), état de l'itinéraire (63 %) | P0 | `itineraires-refuges` | `itineraires/filtres-et-retours` | En ligne | PR #10 fusionnée le 22/12 ; commits bdaa966 et 484a5b3 : bloc « Retours récents » avec lien vers les sorties camptocamp et vers la page des sorties Skitour (vérifié le 21/12 : lien permis, reprise non) ; aucune date affichée tant que camptocamp n'a pas répondu à la lettre (envoi par toi) |
 | 7 | Refuges : lien vers la réservation, disponibilité seulement si une source la publie | Disponibilité des refuges (47 %) | P1 | `itineraires-refuges` | `itineraires/ouverture-refuges` | En ligne | PR #15 fusionnée le 22/12 : période d'ouverture déclarée dans OpenStreetMap, avec sa date et un lien, et lien vers le site ou la réservation ; aucune disponibilité jour par jour (aucune source ouverte : DATAtourisme demande une clé, le site de réservation FFCAM interdit les robots) ; jamais testé contre le vrai service Overpass |
 | 8 | Filtres d'itinéraires : activité, cotation avec son échelle, dénivelé, altitude, distance | Itinéraires adaptés au niveau (45 %) | P0 | `itineraires-refuges` | `itineraires/filtres-et-retours` | En ligne | PR #10 fusionnée le 22/12 ; filtres activité, cotation dans son échelle, D+, altitude max ; itinéraires sans la valeur comptés à part ; pas de filtre de longueur (sources muettes) ; 972 tests unitaires et 49 parcours e2e verts |
-| 9 | Accès et parking : parkings OpenStreetMap, temps d'accès, fermetures si source ouverte | Accès / parking (71 %) | P1 | `carte-trace` | `carte/parkings` | Prêt (parkings seuls) | Parkings OpenStreetMap à la demande, PR ouverte le 22/12, fusion sur ton accord ; temps d'accès et fermetures non faits, aucune source vérifiée |
-| 10 | Comparateur de 2 à 4 itinéraires, sans classement | Besoin caché (choisir le bon itinéraire) | P1 | `sortie` | — | À faire | Lots 1 et 2 |
+| 9 | Accès et parking : parkings OpenStreetMap, temps d'accès, fermetures si source ouverte | Accès / parking (71 %) | P1 | `carte-trace` | `carte/parkings` | En ligne (parkings seuls) | Parkings OpenStreetMap à la demande, PR #24 fusionnée le 22/12 ; temps d'accès et fermetures non faits, aucune source vérifiée |
+| 10 | Comparateur de 2 à 4 itinéraires, sans classement | Besoin caché (choisir le bon itinéraire) | P1 | `sortie` | `sortie/comparateur` | Prêt | Liste des itinéraires en ligne : 2 à 4 cochés, côte à côte, sans classement, météo au point haut à la demande ; lots 1 et 2 en ligne ; à pousser avec ton accord |
 | 11 | Lien de lecture de la sortie pour le groupe, contact d'urgence et numéros du pays | Encadrants (73 %), partage (22 %) | P1 | `partage-comptes` | — | À faire | Comptes ouverts en ligne |
 | 12 | Pentes et orientations croisées avec le BERA | Zones à risque (réponses libres) | P1 | `carte-trace` | — | À faire | — |
 | 13 | Checklist par activité et saison (existe, à affiner) | Checklist (25 %) | P1 | `sortie` | — | À faire | — |

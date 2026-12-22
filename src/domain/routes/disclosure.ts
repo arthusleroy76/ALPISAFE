@@ -33,7 +33,7 @@ export function routesDisclosure({ c2c, osm }: { c2c: boolean; osm: boolean }): 
     "Ni ta trace ni ta position ne sont jointes.",
   ].filter(Boolean).join(" ");
   const kept = c2c
-    ? "AlpiSafe ne garde que le tracé et des faits courts (nom, cotations, dates) ; les descriptions, sorties et récits de camptocamp restent chez lui, en liens."
+    ? "AlpiSafe ne garde que le tracé et des faits courts (nom, cotations, dates, longueur, orientations) ; les descriptions, sorties et récits de camptocamp restent chez lui, en liens."
     : "AlpiSafe ne garde que le tracé et des faits courts (nom, numéro, date de la liste des chemins).";
   return {
     description: "les itinéraires en ligne",
