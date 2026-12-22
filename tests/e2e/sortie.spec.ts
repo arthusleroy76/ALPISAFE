@@ -528,7 +528,7 @@ test("fiche près d'un glacier suisse : « Ce qui a changé » reprend les conto
   const briefing = page.getByTestId("briefing");
   await expect(briefing).toContainText("Zinal");
   await expect(briefing).toContainText("À vérifier");
-  await expect(briefing).toContainText("Glaciers suisses seulement");
+  await expect(briefing).toContainText("Glaciers suisses et du Haut-Adige seulement");
   // À l'écran, les 3 plus proches d'abord ; les autres restent à un geste, jamais supprimés.
   const changes = briefing.getByRole("list", { name: "Ce qui a changé" });
   await expect(changes.getByRole("listitem")).toHaveCount(3);
@@ -555,12 +555,25 @@ test("fiche près du glacier de Morteratsch, dans les Grisons : « Ce qui a chan
   await expect(briefing).toContainText("Swiss Glacier Length Change");
 });
 
-test("fiche hors de la zone suisse des glaciers : aucune donnée n'est branchée", async ({ page }) => {
+test("fiche dans le Haut-Adige : « Ce qui a changé » compare 1997 et 2017 et cite le jeu", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "glacier-ortles-fictif.gpx");
+  await page.getByRole("tab", { name: "Organisation" }).click();
+  await goToStep(page, "Fiche");
+  const briefing = page.getByTestId("briefing");
+  await expect(briefing).toContainText(/Langenferner \/ Vedretta Lunga : 1997 \d+,\d km², 2017 \d+,\d km²/);
+  await expect(briefing).toContainText("doi:10.5281/zenodo.7615565, CC BY 4.0");
+  await expect(briefing).not.toContainText("GLAMOS");
+  const sheet = await downloaded(page, "Télécharger la fiche");
+  expect(sheet.text).toContain("doi:10.5281/zenodo.7615565, CC BY 4.0");
+});
+
+test("fiche hors des zones des glaciers : aucune donnée n'est branchée", async ({ page }) => {
   await openOuting(page, "montee-fictive.gpx", "Fiche");
   const briefing = page.getByTestId("briefing");
-  await expect(briefing).toContainText("AlpiSafe ne lit que les contours des glaciers suisses");
+  await expect(briefing).toContainText("AlpiSafe ne lit que les contours des glaciers de Suisse et du Haut-Adige");
   await expect(briefing).toContainText("À vérifier");
   const sheet = await downloaded(page, "Télécharger la fiche");
-  expect(sheet.text).toContain("AlpiSafe ne lit que les contours des glaciers suisses");
+  expect(sheet.text).toContain("AlpiSafe ne lit que les contours des glaciers de Suisse et du Haut-Adige");
 });
 

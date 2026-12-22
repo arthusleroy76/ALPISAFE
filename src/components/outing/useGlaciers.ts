@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { parseGlacierData, trackTouchesSwissGlacierArea, type GlacierData } from "@/domain/climat/glacier-changes";
+import { inventoriesForTrack, parseGlacierData, parseSouthTyrolData, type GlacierData, type InventoryId } from "@/domain/climat/glacier-changes";
 import type { ParsedGpx } from "@/domain/gpx/types";
 
 /** Date du jour sur l'appareil. */
@@ -10,21 +10,30 @@ export const today = () => {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 };
 
-/** Les contours GLAMOS, lus une seule fois, et seulement si la trace entre dans le rectangle suisse des glaciers : rien n'est demandé sinon. */
-export function useGlaciers(gpx: ParsedGpx | null): { glaciers: GlacierData | null; loading: boolean } {
-  const [glaciers, setGlaciers] = useState<GlacierData | null>(null);
+const getJson = (file: string) => fetch(`/data/climat/${file}`).then((response) => response.json());
+
+const READERS: Record<InventoryId, () => Promise<GlacierData>> = {
+  suisse: async () => {
+    const [oldGlaciers, newGlaciers, fronts] = await Promise.all(["suisse-1973.geojson", "suisse-2023.geojson", "suisse-fronts.json"].map(getJson));
+    return parseGlacierData(oldGlaciers, newGlaciers, fronts);
+  },
+  "haut-adige": async () => {
+    const [oldGlaciers, newGlaciers] = await Promise.all(["haut-adige-1997.geojson", "haut-adige-2017.geojson"].map(getJson));
+    return parseSouthTyrolData(oldGlaciers, newGlaciers);
+  },
+};
+
+/** Les contours, lus une seule fois par inventaire, et seulement si la trace entre dans son rectangle : rien n'est demandé sinon. */
+export function useGlaciers(gpx: ParsedGpx | null): { glaciers: GlacierData[] | null; loading: boolean } {
+  const [glaciers, setGlaciers] = useState<GlacierData[]>([]);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!gpx || !trackTouchesSwissGlacierArea(gpx)) return;
+    if (!gpx) return;
     let cancelled = false;
     void (async () => {
       try {
-        const [oldGlaciers, newGlaciers, fronts] = await Promise.all([
-          fetch("/data/climat/suisse-1973.geojson").then((response) => response.json()),
-          fetch("/data/climat/suisse-2023.geojson").then((response) => response.json()),
-          fetch("/data/climat/suisse-fronts.json").then((response) => response.json()),
-        ]);
-        if (!cancelled) setGlaciers(parseGlacierData(oldGlaciers, newGlaciers, fronts));
+        const read = await Promise.all(inventoriesForTrack(gpx).map(({ id }) => READERS[id]()));
+        if (!cancelled && read.length) setGlaciers((kept) => [...kept.filter((data) => !read.some((fresh) => fresh.inventory.id === data.inventory.id)), ...read]);
       } catch {
         // Les contours restent absents : la fiche et le Briefing le disent eux-mêmes, sans rien inventer.
         if (!cancelled) setFailed(true);
@@ -34,6 +43,6 @@ export function useGlaciers(gpx: ParsedGpx | null): { glaciers: GlacierData | nu
       cancelled = true;
     };
   }, [gpx]);
-  const loading = !!gpx && trackTouchesSwissGlacierArea(gpx) && !glaciers && !failed;
-  return { glaciers, loading };
+  const loading = !!gpx && !failed && inventoriesForTrack(gpx).some(({ id }) => !glaciers.some((data) => data.inventory.id === id));
+  return { glaciers: glaciers.length ? glaciers : null, loading };
 }

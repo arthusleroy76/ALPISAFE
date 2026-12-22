@@ -39,7 +39,7 @@ test("une sortie enregistrée s'ouvre sans réseau, depuis la page de repli", as
     await item.getByRole("button", { name: "Voir la fiche" }).click();
     const sheet = item.frameLocator("iframe");
     await expect(sheet.locator("h1")).toHaveText("Fixture fictive montée et descente");
-    await expect(sheet.getByText("AlpiSafe ne lit que les contours des glaciers suisses", { exact: false })).toBeVisible();
+    await expect(sheet.getByText("AlpiSafe ne lit que les contours des glaciers de Suisse et du Haut-Adige", { exact: false })).toBeVisible();
     await expect(page.getByText("appelle le 112", { exact: false })).toBeVisible();
     await expect(page.getByText("ni la carte, ni la météo, ni les bulletins d’avalanche", { exact: false })).toBeVisible();
   } finally {

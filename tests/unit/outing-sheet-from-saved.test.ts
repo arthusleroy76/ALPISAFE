@@ -39,7 +39,7 @@ describe("fiche rejouée depuis une sortie gardée sur l'appareil (hors ligne)",
     expect(result.html).toContain("<!doctype html>");
     // Faite le jour de l'enregistrement, pas le jour de la lecture hors ligne.
     expect(result.html).toContain("jeudi 10 décembre 2026");
-    expect(result.html).toContain("AlpiSafe ne lit que les contours des glaciers suisses");
+    expect(result.html).toContain("AlpiSafe ne lit que les contours des glaciers de Suisse et du Haut-Adige");
   });
   it("reprend la variante gardée, sans nom tant qu'il n'est pas demandé", () => {
     const withVariant: SavedOuting = {

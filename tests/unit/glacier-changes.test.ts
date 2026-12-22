@@ -9,7 +9,8 @@ import {
   parseGlacierData,
   pointInPolygon,
   polygonAreaKm2,
-  trackTouchesSwissGlacierArea,
+  inventoriesForTrack,
+  SWISS_INVENTORY,
   type GlacierData,
   type GlacierFront,
   type MatchedGlacier,
@@ -72,6 +73,7 @@ const squareAt = (baseLat: number, baseLon: number, sizeKm: number) => {
 };
 
 const data: GlacierData = {
+  inventory: SWISS_INVENTORY,
   old: [
     { id: "A1", geometry: zoneA },
     { id: "DISPARU", geometry: zoneB },
@@ -163,35 +165,36 @@ describe("lecture des fichiers GLAMOS", () => {
 
 describe("cadre suisse des glaciers", () => {
   it("touche le rectangle quand un point de la trace y est", () => {
-    expect(trackTouchesSwissGlacierArea(track([[46.0, 7.6]]))).toBe(true);
+    expect(inventoriesForTrack(track([[46.0, 7.6]]))).toContain(SWISS_INVENTORY);
   });
   it("touche le rectangle pour un point à Pontresina", () => {
-    expect(trackTouchesSwissGlacierArea(track([[46.49, 9.90]]))).toBe(true);
+    expect(inventoriesForTrack(track([[46.49, 9.90]]))).toContain(SWISS_INVENTORY);
   });
   it("ne touche pas le rectangle pour une trace entièrement ailleurs", () => {
-    expect(trackTouchesSwissGlacierArea(track([[45.0, 6.0], [45.2, 6.3]]))).toBe(false);
+    expect(inventoriesForTrack(track([[45.0, 6.0], [45.2, 6.3]]))).toEqual([]);
   });
 });
 
 describe("description pour la fiche", () => {
-  it("dit que seule la Suisse est lue, hors du cadre", () => {
-    expect(describeGlacierChanges(track([[45.0, 6.0]]), data)).toEqual({ kind: "outside" });
+  it("dit que rien n’est branché, hors des cadres", () => {
+    expect(describeGlacierChanges(track([[45.0, 6.0]]), [data])).toEqual({ kind: "outside" });
   });
   it("dit que les contours n'ont pas pu être lus, dans le cadre sans données", () => {
     expect(describeGlacierChanges(track([[46.001, 7.601]]), null)).toEqual({ kind: "unread" });
   });
   it("dit qu'aucun glacier n'est à 2 km ou moins, dans le cadre sans glacier proche", () => {
     const far = track([[46.3, 7.6]]);
-    expect(describeGlacierChanges(far, data)).toEqual({ kind: "no-glacier-nearby" });
+    expect(describeGlacierChanges(far, [data])).toEqual({ kind: "no-glacier-nearby" });
   });
   it("donne les lignes des glaciers à 2 km ou moins de la trace", () => {
-    const result = describeGlacierChanges(track([[46.001, 7.601]]), data);
+    const result = describeGlacierChanges(track([[46.001, 7.601]]), [data]);
     expect(result.kind).toBe("comparisons");
     expect(result.kind === "comparisons" && result.lines).toEqual(["Glacier fictif : 1973 1,0 km², 2023 0,8 km² (−20 %)"]);
   });
   it("met en premier le glacier le plus proche de la trace, quel que soit l'ordre des fichiers", () => {
     const nearby = swissSquare(46.012, 7.6);
     const ordered: GlacierData = {
+  inventory: SWISS_INVENTORY,
       old: [
         { id: "VOISIN", geometry: nearby },
         { id: "A1", geometry: zoneA },
@@ -202,7 +205,7 @@ describe("description pour la fiche", () => {
       ],
       fronts: {},
     };
-    const result = describeGlacierChanges(track([[46.001, 7.601]]), ordered);
+    const result = describeGlacierChanges(track([[46.001, 7.601]]), [ordered]);
     expect(result.kind === "comparisons" && result.lines.map((line) => line.split(" :")[0])).toEqual(["Glacier fictif", "Glacier voisin"]);
   });
 });
@@ -214,11 +217,12 @@ describe("glaciers redécoupés entre 1973 et 2023", () => {
     const outer = squareAt(46.0, 7.6, 1);
     const inner = squareAt(46.003, 7.604, 0.3);
     const reshuffled: GlacierData = {
+  inventory: SWISS_INVENTORY,
       old: [{ id: "A", geometry: outer }],
       new: [{ id: "B", name: "B fictif", areaKm2: 0.09, geometry: inner }],
       fronts: { A: morteratschFront },
     };
-    const result = describeGlacierChanges(trace, reshuffled);
+    const result = describeGlacierChanges(trace, [reshuffled]);
     expect(result.kind).toBe("comparisons");
     const lines = result.kind === "comparisons" ? result.lines : [];
     expect(lines).toContain(
@@ -232,6 +236,7 @@ describe("glaciers redécoupés entre 1973 et 2023", () => {
     const lonDelta = 0.5 / (111.32 * Math.cos((46.0 * Math.PI) / 180));
     const right = squareAt(46.0, 7.6 + lonDelta + 1e-6, 0.5); // à peine séparés, aucun sommet de l'un dans l'autre
     const touching: GlacierData = {
+  inventory: SWISS_INVENTORY,
       old: [{ id: "G1", geometry: left }, { id: "G2", geometry: right }],
       new: [
         { id: "G1", name: "Glacier gauche", areaKm2: 0.2, geometry: left },
@@ -239,7 +244,7 @@ describe("glaciers redécoupés entre 1973 et 2023", () => {
       ],
       fronts: {},
     };
-    const result = describeGlacierChanges(trace, touching);
+    const result = describeGlacierChanges(trace, [touching]);
     expect(result.kind).toBe("comparisons");
     const lines = result.kind === "comparisons" ? result.lines : [];
     expect(lines.some((line) => line.includes("redécoupé"))).toBe(false);
@@ -295,6 +300,7 @@ describe("table de la page « Glaciers suisses »", () => {
   const tinyFront: GlacierFront = { ...morteratschFront, totalM: -50 };
 
   const table: GlacierData = {
+  inventory: SWISS_INVENTORY,
     old: [{ id: "A1", geometry: zoneB }, { id: "REDECOUPE", geometry: outer }],
     new: [
       { id: "A1", name: "Glacier fictif", areaKm2: 0.8, geometry: zoneB },
