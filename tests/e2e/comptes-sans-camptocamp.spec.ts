@@ -1,4 +1,5 @@
 import type { Page, Route } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./support";
 
 /**
@@ -226,4 +227,99 @@ test("supprimer mon compte : panne du service, message de panne, toujours connec
   await form.getByRole("button", { name: "Supprimer définitivement mon compte" }).click();
   await expect(form).toContainText("Impossible de joindre ton compte. Réessaie dans un instant.");
   await expect(page.getByText(`Connecté avec ${SESSION_USER.email}`)).toBeVisible();
+});
+
+for (const [nom, viewport] of [["téléphone", { width: 375, height: 812 }], ["bureau", { width: 1440, height: 900 }]] as const) {
+  test.describe(`page de compte lisible (${nom})`, () => {
+    test.use({ viewport });
+
+    test("les onglets restent dans le flux, entre le titre et le champ e-mail", async ({ page }) => {
+      await mockSupabaseAuth(page);
+      await page.goto("/fr/compte");
+      const titre = await page.getByRole("heading", { level: 1, name: "Compte" }).boundingBox();
+      const onglets = await page.getByRole("tablist").boundingBox();
+      const champ = await page.getByRole("tabpanel").getByLabel("Adresse e-mail").boundingBox();
+      expect(onglets!.y).toBeGreaterThan(titre!.y + titre!.height - 1);
+      expect(onglets!.y + onglets!.height).toBeLessThanOrEqual(champ!.y + 1);
+      expect(await page.getByRole("tablist").evaluate((el) => getComputedStyle(el).position)).not.toBe("fixed");
+    });
+
+    test("les champs ont un cadre visible et le bouton de validation fait 44 px au moins", async ({ page }) => {
+      await mockSupabaseAuth(page);
+      await page.goto("/fr/compte");
+      const panel = page.getByRole("tabpanel");
+      for (const champ of [panel.getByLabel("Adresse e-mail"), panel.getByLabel("Mot de passe")]) {
+        const style = await champ.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return { largeur: s.borderTopWidth, couleur: s.borderTopColor, style: s.borderTopStyle, hauteur: el.getBoundingClientRect().height };
+        });
+        expect(style.style).toBe("solid");
+        expect(parseFloat(style.largeur)).toBeGreaterThanOrEqual(1);
+        expect(style.couleur).not.toMatch(/rgba\(\d+, \d+, \d+, 0\)|transparent/);
+        expect(style.hauteur).toBeGreaterThanOrEqual(44);
+      }
+      await expect(panel.getByLabel("Mot de passe")).toHaveAccessibleDescription("10 caractères au moins.");
+      const bouton = await panel.locator('button[type="submit"]').boundingBox();
+      expect(bouton!.height).toBeGreaterThanOrEqual(44);
+    });
+
+    test("aucun défilement horizontal, onglet Se connecter compris", async ({ page }) => {
+      await mockSupabaseAuth(page);
+      await page.goto("/fr/compte");
+      for (const onglet of ["Créer un compte", "Se connecter"]) {
+        await page.getByRole("tab", { name: onglet }).click();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      }
+    });
+
+    test("connecté : pas de défilement horizontal, suppression séparée sous la déconnexion", async ({ page }) => {
+      await mockSupabaseAuth(page);
+      await connecter(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      const sortie = await page.getByRole("button", { name: "Se déconnecter" }).boundingBox();
+      const suppression = await page.getByRole("form", { name: "Supprimer mon compte" }).boundingBox();
+      expect(suppression!.y).toBeGreaterThan(sortie!.y + sortie!.height);
+      const bouton = await page.getByRole("button", { name: "Supprimer définitivement mon compte" }).boundingBox();
+      expect(bouton!.height).toBeGreaterThanOrEqual(44);
+    });
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`accessibilité de la page de compte (${colorScheme === "light" ? "clair" : "sombre"})`, () => {
+    test.use({ colorScheme });
+    test("déconnecté, connecté", async ({ page }) => {
+      await mockSupabaseAuth(page);
+      await page.goto("/fr/compte");
+      await page.getByRole("tab", { name: "Se connecter" }).click();
+      await page.getByRole("button", { name: "Mot de passe oublié ?" }).click();
+      const analyser = async () => {
+        await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
+        const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
+      };
+      await analyser();
+      await connecter(page);
+      await analyser();
+    });
+  });
+}
+
+test("captures de la page de compte", async ({ page }, testInfo) => {
+  test.skip(!process.env.COMPTE_CAPTURES, "captures à la demande");
+  await mockSupabaseAuth(page);
+  for (const [nom, viewport] of [["375", { width: 375, height: 812 }], ["1440", { width: 1440, height: 900 }]] as const) {
+    for (const scheme of ["light", "dark"] as const) {
+      await page.setViewportSize(viewport);
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/fr/compte");
+      await page.screenshot({ path: testInfo.outputPath(`compte-creer-${nom}-${scheme}.png`), fullPage: true });
+      await page.getByRole("tab", { name: "Se connecter" }).click();
+      await page.screenshot({ path: testInfo.outputPath(`compte-connecter-${nom}-${scheme}.png`), fullPage: true });
+      await connecter(page);
+      await page.screenshot({ path: testInfo.outputPath(`compte-connecte-${nom}-${scheme}.png`), fullPage: true });
+      await page.context().clearCookies();
+      await page.evaluate(() => localStorage.clear());
+    }
+  }
 });

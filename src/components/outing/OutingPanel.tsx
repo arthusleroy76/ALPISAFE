@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { LoadedTrack } from "@/components/map/GpxPanel";
 import { addCheckpoint, roadbook } from "@/domain/outing/checkpoints";
 import { parseDays } from "@/domain/outing/details";
@@ -22,6 +22,8 @@ import { SavedOutings } from "./SavedOutings";
 import { SaveSection } from "./SaveSection";
 import { ScheduleSection } from "./ScheduleSection";
 import { StepBar } from "./StepBar";
+import { SynthesisSection, useSynthesis, type SynthesisSources } from "./SynthesisSection";
+import type { AspectsUnderTrack } from "@/lib/track-aspects";
 import { TurnaroundSection } from "./TurnaroundSection";
 import { useGlaciers } from "./useGlaciers";
 import type { Outing } from "./useOuting";
@@ -31,7 +33,7 @@ import { HutsSection } from "./HutsSection";
 import { StagesSection } from "./StagesSection";
 import { VariantSection } from "./VariantSection";
 
-export function OutingPanel({ track, outing, cursor, openError, onCursor, onImport, onVariant, onSwap, onOpen, conditions }: {
+export function OutingPanel({ track, outing, cursor, openError, onCursor, onImport, onVariant, onSwap, onOpen, conditions, synthesisSources = null }: {
   track: LoadedTrack | null;
   outing: Outing;
   cursor: number | null;
@@ -43,10 +45,16 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
   onOpen: (saved: SavedOuting) => void;
   /** La météo et le bulletin, montrés dans l'étape Conditions ; absents quand la météo n'est pas branchée. */
   conditions?: ReactNode;
+  /** Les demandes déjà faites ailleurs (météo, bulletins, webcams) : la synthèse les rassemble, sans en lancer d'autres. */
+  synthesisSources?: SynthesisSources | null;
 }) {
   const { step } = outing;
   // Seulement à l'étape Fiche : ailleurs, rien n'est demandé.
   const { glaciers, loading: glaciersLoading } = useGlaciers(step === "fiche" && track ? track.gpx : null);
+  const [aspectsFound, setAspectsFound] = useState<{ gpx: LoadedTrack["gpx"]; result: AspectsUnderTrack } | null>(null);
+  // Un résultat ne vaut que pour la trace pour laquelle il a été calculé.
+  const aspects = track && aspectsFound?.gpx === track.gpx ? aspectsFound.result : null;
+  const synthesis = useSynthesis(track, outing, synthesisSources, aspects);
   const goTo = (next: StepId) => outing.update({ step: next });
   // L'étape s'écrit dans l'adresse, avec l'onglet : on la retrouve après un rechargement.
   useEffect(() => {
@@ -96,6 +104,9 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
     <AccountOutingsProvider>
       <div className="stack outing">
         {track.demo && <p className="notice notice-warn">{fr.demoNotice}</p>}
+        {synthesis && (
+          <SynthesisSection track={track} synthesis={synthesis} sources={synthesisSources} onAspects={(result) => setAspectsFound({ gpx: track.gpx, result })} />
+        )}
         <StepBar step={step} gaps={gaps} onStep={goTo} />
         {here.length > 0 && (
           <div className="step-gaps" data-testid="step-gaps">
@@ -169,7 +180,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
               <BriefingSection track={track} outing={outing} glaciers={glaciers} loading={glaciersLoading} />
             </div>
             <div className="stack">
-              <ExportSection track={track} outing={outing} glaciers={glaciers} />
+              <ExportSection track={track} outing={outing} glaciers={glaciers} synthesis={synthesis} />
               <SaveSection track={track} outing={outing} />
               {saved}
             </div>

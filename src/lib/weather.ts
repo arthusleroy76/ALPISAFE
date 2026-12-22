@@ -1,4 +1,5 @@
 import { compareMetaUrl, compareUrl, COMPARE_MODELS, parseComparison, type CompareModelId, type Comparison } from "@/domain/weather/compare";
+import { levelsUrl, parseLevels, type Level, type LevelsForecast } from "@/domain/weather/levels";
 import { forecastUrl, metaUrl, MODELS, parseForecast, parseRun, type Forecast, type ModelId, type Point, type Run } from "@/domain/weather/forecast";
 import { providers as configured, type Providers } from "@/providers";
 
@@ -8,7 +9,11 @@ export type ForecastAnswer = { status: "ok"; forecast: Forecast; runs: Runs; ask
 export type CompareRuns = Record<CompareModelId, Run | null>;
 export type ComparisonAnswer = { status: "ok"; comparison: Comparison; runs: CompareRuns; askedAt: number } | { status: "busy" } | { status: "failed" };
 
+export type LevelsAnswer = { status: "ok"; forecast: LevelsForecast; askedAt: number } | { status: "busy" } | { status: "failed" };
+
 type Options = {
+  /** Altitude pour la correction du service : la comparaison d'un étage d'altitude. */
+  elevation?: number;
   provider?: Providers["weather"];
   fetcher?: (url: string, init?: RequestInit) => Promise<Response>;
   timeoutMs?: number;
@@ -51,11 +56,11 @@ export async function fetchForecast(point: Point, options: Options = {}): Promis
 
 /** Quatre modèles demandés ensemble, sur le même point arrondi : rien n'est envoyé avant l'appel. */
 export async function fetchComparison(point: Point, options: Options = {}): Promise<ComparisonAnswer> {
-  const { provider = configured.weather, fetcher = fetch, timeoutMs = 10_000, now = Date.now } = options;
+  const { elevation, provider = configured.weather, fetcher = fetch, timeoutMs = 10_000, now = Date.now } = options;
   if (!provider.enabled) return { status: "failed" };
   const get = guarded(fetcher, timeoutMs);
   try {
-    const response = await get(compareUrl(provider.url, point));
+    const response = await get(compareUrl(provider.url, point, elevation));
     if (response.status === 429) return { status: "busy" };
     if (!response.ok) return { status: "failed" };
     const comparison = parseComparison(await response.json());
@@ -67,6 +72,23 @@ export async function fetchComparison(point: Point, options: Options = {}): Prom
     return { status: "ok", comparison, runs, askedAt };
   } catch (error) {
     console.warn("Comparaison météo impossible", error);
+    return { status: "failed" };
+  }
+}
+
+/** Tous les étages dans une seule demande, sans heure de calcul : le modèle est celui de la prévision du point. */
+export async function fetchLevels(levels: Level[], options: Options = {}): Promise<LevelsAnswer> {
+  const { provider = configured.weather, fetcher = fetch, timeoutMs = 10_000, now = Date.now } = options;
+  if (!provider.enabled) return { status: "failed" };
+  const get = guarded(fetcher, timeoutMs);
+  try {
+    const response = await get(levelsUrl(provider.url, levels));
+    if (response.status === 429) return { status: "busy" };
+    if (!response.ok) return { status: "failed" };
+    const forecast = parseLevels(await response.json(), levels);
+    return forecast ? { status: "ok", forecast, askedAt: now() } : { status: "failed" };
+  } catch (error) {
+    console.warn("Prévision par étages impossible", error);
     return { status: "failed" };
   }
 }

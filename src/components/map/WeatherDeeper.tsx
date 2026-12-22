@@ -1,12 +1,15 @@
 import type { Day, Hour } from "@/domain/weather/forecast";
 import { MODELS, formatMoment, type Point } from "@/domain/weather/forecast";
+import type { TrackSegment } from "@/domain/gpx/types";
 import { fr } from "@/i18n/fr";
+import { altitudeTexts } from "@/i18n/fr-altitude";
+import { AltitudeLevels } from "./AltitudeLevels";
 import { ModelComparison } from "./ModelComparison";
 import { Row } from "./WeatherCells";
 import type { ShownForecast } from "./useWeather";
 
 /** Niveau 3 : trois blocs repliés. Rien de ce qui est dedans ne part tant que la personne ne le demande pas. */
-export function WeatherDeeper({ shown, day, point }: { shown: ShownForecast; day: Day | null; point: Point }) {
+export function WeatherDeeper({ shown, day, point, now, segments }: { shown: ShownForecast; day: Day | null; point: Point; now: number; segments: TrackSegment[] | null }) {
   const { forecast, runs } = shown;
   const { timezone } = forecast;
   const moment = (time: number) => formatMoment(time, timezone);
@@ -26,6 +29,10 @@ export function WeatherDeeper({ shown, day, point }: { shown: ShownForecast; day
               <tbody>{day.hours.map((hour: Hour) => <Row key={hour.time} hour={hour} timezone={timezone} />)}</tbody>
             </table>
             <p className="hint">{fr.weather.legend}</p>
+          </details>
+          <details className="more wx-details">
+            <summary>{altitudeTexts.title}</summary>
+            <AltitudeLevels segments={segments} point={point} groundElevation={forecast.elevation} day={day} timezone={timezone} now={now} />
           </details>
           <details className="more wx-details">
             <summary>{labels.compare}</summary>
