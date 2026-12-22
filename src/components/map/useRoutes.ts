@@ -2,8 +2,9 @@ import { useRef, useState } from "react";
 import type { RouteActivity, RouteSummary } from "@/domain/routes/c2c";
 import { NO_FILTERS, type RouteFilters } from "@/domain/routes/filters";
 import { areaAround } from "@/domain/routes/geo";
+import { toggleSelection } from "@/domain/outing/route-compare";
 import type { NearRoute } from "@/domain/routes/routes";
-import { createRoutes, type RouteSheet, type RoutesList } from "@/lib/routes";
+import { createQueue, createRoutes, type RouteSheet, type RoutesList } from "@/lib/routes";
 
 type Area = ReturnType<typeof areaAround>;
 /** `refreshing` : on redemande les sources qui ont manqué, la liste et la fiche ouverte restent à l'écran. */
@@ -15,6 +16,7 @@ export type OpenRoute = { route: RouteSummary; area: Area; askedAt: number } & (
 /** Rien ne part sans un geste, et rien n'est gardé après la page. */
 export function useRoutes() {
   const [client] = useState(() => createRoutes());
+  const [queue] = useState(createQueue);
   const [search, setSearch] = useState<RouteSearch>({ step: "idle" });
   const [open, setOpen] = useState<OpenRoute | null>(null);
   // Gardé ici et non dans la section : changer d'onglet ne remet pas le filtre à « Toutes ».
@@ -23,6 +25,9 @@ export function useRoutes() {
   const [filters, setFilters] = useState<RouteFilters>(NO_FILTERS);
   // Le bloc de filtres est replié au départ ; ouvert ou fermé, il garde son état d'un onglet à l'autre.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Itinéraires cochés pour la comparaison, dans l'ordre des choix, et le tableau ouvert ou non.
+  const [chosen, setChosen] = useState<RouteSummary[]>([]);
+  const [comparing, setComparing] = useState(false);
   /** Seule la dernière demande a le droit de s'afficher. */
   const latest = useRef({ search: 0, sheet: 0 });
 
@@ -32,6 +37,8 @@ export function useRoutes() {
     setOpen(null);
     // De nouveaux résultats : les choix des filtres (échelles, plages) viennent d'eux, on repart de zéro.
     setFilters(NO_FILTERS);
+    setChosen([]);
+    setComparing(false);
     setSearch({ step: "asking" });
     const area = areaAround(center);
     const answer = await client.list(area.center, activity);
@@ -52,6 +59,7 @@ export function useRoutes() {
   const openInArea = async (route: RouteSummary, area: Area): Promise<RouteSheet | null> => {
     const request = (latest.current.sheet += 1);
     const base = { route, area, askedAt: Date.now() };
+    setComparing(false);
     setOpen({ ...base, step: "asking" });
     const answer = await client.details(route, area);
     if (request !== latest.current.sheet) return null;
@@ -71,7 +79,13 @@ export function useRoutes() {
     setOpen(null);
   };
 
-  return { search, open, find, refresh, show, openRoute, retry, close, choice, choose, filters, setFilters, filtersOpen, setFiltersOpen };
+  const toggle = (route: RouteSummary) => setChosen((now) => toggleSelection(now, route));
+  const clearChosen = () => setChosen([]);
+  /** Fiche d'un itinéraire comparé : même zone et même mémoire que la fiche ouverte depuis la liste. */
+  const details = (route: RouteSummary, wanted: () => boolean) =>
+    search.step === "found" ? queue(() => client.details(route, search.area), wanted) : Promise.resolve<RouteSheet>({ status: "failed" });
+
+  return { chosen, toggle, clearChosen, comparing, setComparing, details, search, open, find, refresh, show, openRoute, retry, close, choice, choose, filters, setFilters, filtersOpen, setFiltersOpen };
 }
 
 export type Routes = ReturnType<typeof useRoutes>;

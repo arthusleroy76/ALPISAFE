@@ -154,7 +154,7 @@ Méthode `verifier-une-source`, conception `superpowers/specs/2026-12-21-hauteur
 ## Itinéraires en ligne : camptocamp et Overpass (branchés le 8/12/2026)
 - Lu et observé le 8/12/2026 :
   - l’API camptocamp **refuse une en-tête `Origin` étrangère** (essai : `localhost:3201 not allowed`) : elle passe donc par un relais du serveur d’AlpiSafe, qui ne transmet ni l’adresse ni la trace de la personne ;
-  - licences camptocamp : itinéraires sous **CC BY-SA** ; sorties et récits d’incident sous **CC BY-NC-ND**, donc **liens seulement**. AlpiSafe ne copie que la géométrie et des faits courts (nom, cotations avec le nom de leur échelle, dates) ;
+  - licences camptocamp : itinéraires sous **CC BY-SA** ; sorties et récits d’incident sous **CC BY-NC-ND**, donc **liens seulement**. AlpiSafe ne copie que la géométrie et des faits courts (nom, cotations avec le nom de leur échelle, dates, et depuis le 22/12/2026 longueur et orientations, pour le comparateur) ;
   - aucune page de conditions d’usage de l’API camptocamp (ni dans la documentation `c2corg.github.io/v6_api`, ni par recherche) ; le `robots.txt` ne vise que des robots d’indexation ;
   - l’instance publique `overpass-api.de` **répond souvent 502** et n’est pas prévue pour une application grand public (manuel d’Overpass).
 - Envois : rien avant le bouton « Chercher les itinéraires autour du centre de la carte ». Un rectangle de 10 km de côté, puis le numéro des fiches consultées. Jamais la trace ni la position.

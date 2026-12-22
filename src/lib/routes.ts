@@ -28,6 +28,19 @@ const thousandth = (bbox: Bbox): Bbox => {
   return [round(west, Math.floor), round(south, Math.floor), round(east, Math.ceil), round(north, Math.ceil)];
 };
 
+/**
+ * File d'une demande à la fois : Overpass refuse les demandes simultanées, même quand le tableau est refermé puis rouvert.
+ * Ce que plus personne n'attend (`wanted` faux à son tour) n'est pas demandé et vaut `null`.
+ */
+export function createQueue() {
+  let tail: Promise<unknown> = Promise.resolve();
+  return <T>(task: () => Promise<T>, wanted: () => boolean): Promise<T | null> => {
+    const next = tail.then(() => (wanted() ? task() : null));
+    tail = next.catch(() => undefined);
+    return next;
+  };
+}
+
 /** Deux sources : camptocamp par le relais du serveur, OpenStreetMap par Overpass. Gardé le temps de la page, sauf les échecs. */
 export function createRoutes({ provider = configured.routes, fetcher = fetch, now = Date.now, timeoutMs }: Options = {}) {
   const known = new Map<string, unknown>();

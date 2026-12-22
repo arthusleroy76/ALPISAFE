@@ -2,6 +2,7 @@
 import "@fontsource-variable/inter/wght.css";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { FollowAlertsLoader } from "@/components/alerts/FollowAlertsLoader";
 import { ServiceWorkerRegistration } from "@/components/offline/ServiceWorkerRegistration";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ACTIVE_DIRECTION, getDirection, nightCss, themeCss } from "@/design/tokens";
@@ -41,6 +42,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
       <body>
         <a href="#contenu" className="skip-link">Aller au contenu</a>
         <SiteHeader />
+        <FollowAlertsLoader />
         <main id="contenu" tabIndex={-1}>{children}</main>
         <ServiceWorkerRegistration />
       </body>

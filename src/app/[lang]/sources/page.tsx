@@ -119,7 +119,7 @@ export default function SourcesPage() {
           {providers.routes.c2c.enabled && <> <More label="Recherche d’itinéraires">Le texte figure dans l’adresse demandée au serveur d’AlpiSafe, que son hébergeur peut journaliser, et la réponse y reste une heure en mémoire.</More></>}
         </p>
         <h2>Ce qui part quand tu demandes la météo</h2>
-        <p>Poser un point n’envoie rien. À la demande de la prévision, ses coordonnées (arrondies à une dizaine de mètres) partent chez Open-Meteo. AlpiSafe ne garde pas le point. <More label="Journaux d’Open-Meteo">Selon ses <a href="https://open-meteo.com/en/terms" rel="noopener">conditions</a> (lues le 30 novembre 2026), les journaux de son service gratuit peuvent contenir les coordonnées et l’adresse IP, et sont effacés après 90 jours.</More></p>
+        <p>Poser un point n’envoie rien. À la demande de la prévision, ses coordonnées (arrondies à une dizaine de mètres) partent chez Open-Meteo ; dans le comparateur d’itinéraires, au clic, ce sont celles du point haut de chaque itinéraire comparé, avec son altitude. AlpiSafe ne garde pas le point. <More label="Journaux d’Open-Meteo">Selon ses <a href="https://open-meteo.com/en/terms" rel="noopener">conditions</a> (lues le 30 novembre 2026), les journaux de son service gratuit peuvent contenir les coordonnées et l’adresse IP, et sont effacés après 90 jours.</More></p>
         {providers.refuges.enabled && (
           <>
             <h2>Ce qui part quand tu cherches un refuge</h2>
