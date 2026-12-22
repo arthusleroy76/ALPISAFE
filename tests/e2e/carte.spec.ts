@@ -274,7 +274,7 @@ test("la fenêtre de carte : fond et 2D/3D dans le menu Vue, sources derrière �
     const chrome = [...area.querySelectorAll(".overlay-top > *, .overlay-status > *, .overlay-camera, .overlay-center, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right")]
       .map((item) => item.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0);
     let free = 0, total = 0;
-    for (let x = box.left; x < box.right; x += 4) for (let y = bar.bottom; y < box.bottom; y += 4) { total += 1; if (!chrome.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)) free += 1; }
+    for (let x = box.left; x < box.right; x += 4) for (let y = bar.bottom; y < box.bottom; y += 4) { if (!chrome.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)) free += 1; }
     return (free * 16) / (box.width * box.height);
   });
   expect(share).toBeGreaterThanOrEqual(0.7);
