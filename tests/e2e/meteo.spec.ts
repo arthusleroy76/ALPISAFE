@@ -254,6 +254,9 @@ test("une valeur que le modèle ne donne pas du tout est écrite « non fourni �
   await askAtCenter(page);
   // Dernier jour : l'isotherme 0 °C n'y est pas du tout fourni.
   const days = page.getByRole("combobox", { name: "Jour" });
+  // Compter les jours seulement une fois la prévision arrivée : avant, la liste est vide et l'index vaudrait -1.
+  await expect(page.getByTestId("weather-extremes")).toBeVisible();
+  await expect(days.locator("option")).not.toHaveCount(0);
   await days.selectOption({ index: (await days.locator("option").count()) - 1 });
   await expect(page.getByTestId("weather-extremes").locator("div", { hasText: "Isotherme 0 °C le plus bas" })).toContainText("non fourni");
   await expect(page.getByTestId("weather-extremes").locator("div", { hasText: "Isotherme 0 °C le plus haut" })).toContainText("non fourni");

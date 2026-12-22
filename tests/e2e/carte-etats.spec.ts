@@ -158,7 +158,8 @@ test.describe("mouvement réduit", () => {
     await openOuting(page);
     await button(page, "Masquer la carte").click();
     await expect.poll(async () => Math.round(await panelWidth(page))).toBe(1280);
-    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    // Les animations ramenées à 0,01 ms peuvent encore figurer dans la liste un instant : seules comptent celles qui durent.
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => Number(a.effect?.getComputedTiming().duration) > 1).length)).toBe(0);
     await button(page, "Rouvrir la carte").click();
     await expect.poll(async () => Math.round(await panelWidth(page))).toBe(640);
     await button(page, "Agrandir la carte").click();
