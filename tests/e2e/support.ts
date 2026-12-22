@@ -403,10 +403,12 @@ export const visibleCenter = (page: Page) =>
     const map = box(".map-area");
     const header = box(".site-header");
     const panel = box(".panel");
-    const sheet = panel.width >= map.width * 0.9;
-    const left = sheet ? map.left : Math.max(map.left, panel.right);
+    // Fenêtre de carte : seule sa barre de titre la couvre, le panneau est dessous.
+    const bar = document.querySelector(".map-window-bar")?.getBoundingClientRect();
+    const sheet = !bar && panel.width >= map.width * 0.9;
+    const left = bar || sheet ? map.left : Math.max(map.left, panel.right);
     const bottom = sheet ? panel.top : map.bottom;
-    return { x: (left + map.right) / 2, y: (header.bottom + bottom) / 2 };
+    return { x: (left + map.right) / 2, y: ((bar ? bar.bottom : header.bottom) + bottom) / 2 };
   });
 
 /**
@@ -419,8 +421,9 @@ export const freeCenter = (page: Page) =>
     const map = box(".map-area");
     const header = box(".site-header");
     const panel = box(".panel");
-    const sheet = panel.width >= map.width * 0.9;
-    const area = { left: sheet ? map.left : Math.max(map.left, panel.right), top: header.bottom, right: map.right, bottom: sheet ? panel.top : map.bottom };
+    const bar = document.querySelector(".map-window-bar")?.getBoundingClientRect();
+    const sheet = !bar && panel.width >= map.width * 0.9;
+    const area = { left: bar || sheet ? map.left : Math.max(map.left, panel.right), top: bar ? bar.bottom : header.bottom, right: map.right, bottom: sheet ? panel.top : map.bottom };
     const chrome = [...document.querySelectorAll(".overlay-top > *, .overlay-status > *, .overlay-camera, .overlay-center, .overlay-panel-toggle, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right")]
       .map((element) => element.getBoundingClientRect())
       .filter((b) => b.width > 0 && b.height > 0 && b.left < area.right && b.right > area.left && b.top < area.bottom && b.bottom > area.top);

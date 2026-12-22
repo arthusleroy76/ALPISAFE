@@ -345,7 +345,12 @@ test("ordinateur 1280x800 : la barre ne recouvre ni le bouton « panneau » ni l
   }
   const credit = bar.getByRole("link", { name: /Contient des données Meteosat modifiées d’EUMETSAT/ });
   await expect(credit).toBeInViewport({ ratio: 1 });
-  expect(await isUncovered(credit)).toBe(true);
+  // Le lien se coupe sur deux lignes dans une fenêtre étroite : son centre peut tomber entre elles, dans la barre.
+  expect(await credit.evaluate((link) => {
+    const rect = link.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return !!hit && !!link.closest(".weather-time-bar")?.contains(hit);
+  })).toBe(true);
   for (const name of ["Image précédente", "Lecture", "Légende"]) expect(await isUncovered(bar.getByRole("button", { name })), name).toBe(true);
   expect(await isUncovered(bar.getByRole("slider"))).toBe(true);
 });

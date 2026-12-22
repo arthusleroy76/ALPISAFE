@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Fold } from "@/components/ui/Fold";
 import { Icon } from "@/components/ui/Icon";
@@ -55,7 +55,8 @@ import { ShareSection } from "./SharePanel";
 import { useLiveTrack } from "./useLiveTrack";
 import { MapNotices } from "./MapNotices";
 import { MassifUrl } from "./MassifUrl";
-import { PanelResizer, useSheetDrag } from "./PanelResizer";
+import { useSheetDrag } from "./PanelResizer";
+import { useFloatWindow } from "./useFloatWindow";
 import { PanelUrl } from "./PanelUrl";
 import { PlacesPanel } from "./PlacesPanel";
 import { SlopesKey } from "./SlopesLegend";
@@ -209,16 +210,21 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   }, [desktop, size, sheet]);
   const api = useRef<MapApi | null>(null);
   const mapArea = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  /** Sur ordinateur, la carte « latérale » est une fenêtre posée sur le panneau. */
+  const floating = desktop && size === "side";
+  const float = useFloatWindow({ root, win: mapArea, enabled: floating, stored: prefs.float, onCommit: (next) => setPrefs({ ...prefs, float: next }) });
   const sheetDrag = useSheetDrag(panel, setSheet);
   /** La carte passe sous l'en-tête et le panneau : on lui indique la partie qui reste visible. */
   const reframe = useCallback(() => {
     if (!mapArea.current || frameLocked.current) return;
     const box = (element: Element | null) => element?.getBoundingClientRect() ?? null;
-    const padding = visiblePadding(box(mapArea.current)!, box(document.querySelector(".site-header")), box(panel.current));
+    // Fenêtre : seule sa barre de titre couvre la carte ; le panneau est dessous, pas à côté.
+    const padding = visiblePadding(box(mapArea.current)!, box(floating ? mapArea.current.querySelector(".map-window-bar") : document.querySelector(".site-header")), floating ? null : box(panel.current));
     api.current?.pad(padding);
     setCovered(padding);
-  }, []);
+  }, [floating]);
   useEffect(() => {
     const observer = new ResizeObserver(reframe);
     for (const element of [mapArea.current, panel.current]) if (element) observer.observe(element);
@@ -246,7 +252,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, isReadable, desktop]);
   // Le focus suit la commande qui prend la place de celle qu'on vient d'activer.
-  const focusNext = useRef<"hide" | "reopen" | null>(null);
+  const focusNext = useRef<"hide" | "reopen" | "enlarge" | null>(null);
   useEffect(() => {
     const target = focusNext.current;
     focusNext.current = null;
@@ -786,7 +792,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
 
   return (
     <div
-      className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-map={size} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
+      ref={root} style={float.clear ? ({ "--float-clear": `${float.clear}px` } as CSSProperties) : undefined} className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-map={size} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
       onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
       onDrop={onDrop}
     >
@@ -903,9 +909,22 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           )}
         </div>
       </section>
-      {size === "side" && <PanelResizer panel={panel} />}
 
-      <div ref={mapArea} className="map-area" inert={desktop && size === "hidden"}>
+      <div ref={mapArea} className="map-area" inert={desktop && size === "hidden"} style={floating ? float.style : undefined}>
+        {floating && (
+          <div className="map-window-bar">
+            <button type="button" className="map-window-resize" aria-label={fr.mapSize.resizeWindow} aria-describedby="map-window-hint" {...float.resize} />
+            <button type="button" className="map-window-grip" aria-label={fr.mapSize.moveWindow} aria-describedby="map-window-hint" {...float.grip}>
+              <span className="map-window-dots" aria-hidden="true" />
+              <span>{fr.mapSize.windowTitle}</span>
+            </button>
+            <span id="map-window-hint" className="sr-only">{fr.mapSize.windowHint}</span>
+            <div className="map-window-actions" role="group" aria-label={fr.mapSize.controls}>
+              <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" aria-label={fr.mapSize.enlarge} onClick={() => { focusNext.current = "enlarge"; enlarge(); }}>{fr.mapSize.enlargeShort}</button>
+              {reading && <button type="button" className="map-control" data-map-control="hide" aria-label={fr.mapSize.hide} onClick={hideMap}>{fr.mapSize.hideShort}</button>}
+            </div>
+          </div>
+        )}
         {hydrated && (
           <MapCanvas
             styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} parking={parked} weatherPoint={weatherShown ? weather.point : null}
@@ -993,10 +1012,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             {track && <button type="button" disabled={!ready} onClick={recenter} aria-label="Recentrer la carte sur la trace"><Icon name="target" /></button>}
           </div>
         )}
-        <div className="overlay overlay-map-controls" role="group" aria-label={fr.mapSize.controls}>
-          <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" onClick={size === "large" ? leaveLarge : enlarge}>{size === "large" ? fr.mapSize.backTo[tab] : fr.mapSize.enlarge}</button>
-          {reading && size === "side" && <button type="button" className="map-control" data-map-control="hide" onClick={hideMap}>{fr.mapSize.hide}</button>}
-        </div>
+        {!floating && (
+          <div className="overlay overlay-map-controls" role="group" aria-label={fr.mapSize.controls}>
+            <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" onClick={() => { focusNext.current = "enlarge"; if (size === "large") leaveLarge(); else enlarge(); }}>{size === "large" ? fr.mapSize.backTo[tab] : fr.mapSize.enlarge}</button>
+            {reading && size === "side" && <button type="button" className="map-control" data-map-control="hide" onClick={hideMap}>{fr.mapSize.hide}</button>}
+          </div>
+        )}
         <p className="overlay overlay-center" data-testid="map-center">
           Centre {mapView.lat.toFixed(4)}, {mapView.lng.toFixed(4)} · zoom {mapView.zoom.toFixed(1)}
         </p>

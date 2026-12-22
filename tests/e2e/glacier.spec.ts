@@ -188,12 +188,15 @@ test.describe("carte Glacier", () => {
     const [surface, ink] = colorScheme === "light" ? ["rgb(255, 255, 255)", "rgb(0, 0, 0)"] : ["rgb(0, 0, 0)", "rgb(255, 255, 255)"];
     test.describe(`thème ${colorScheme === "light" ? "clair" : "sombre"}`, () => {
       test.use({ colorScheme });
-      test("en-tête et panneau pleins, à angles vifs, séparés de la carte par un trait fin ; plus de voile", async ({ page }) => {
+      test("en-tête et panneau pleins, à angles vifs, la carte en fenêtre à trait fin ; plus de voile", async ({ page }) => {
         await openMap(page);
         const header = await style(page, ".site-header");
         expect([header.bg, header.bottom, header.bottomColor]).toEqual([surface, "1px", ink]);
         const panel = await style(page, ".panel");
-        expect([panel.bg, panel.right, panel.borderColor, panel.radius, panel.shadow]).toEqual([surface, "1px", ink, "0px", "none"]);
+        expect([panel.bg, panel.right, panel.radius, panel.shadow]).toEqual([surface, "0px", "0px", "none"]);
+        // La carte est une fenêtre posée sur le panneau : un trait fin à l'encre, à angles vifs.
+        const map = await style(page, ".map-area");
+        expect([map.top, map.right, map.bottom, map.left, map.borderColor, map.radius]).toEqual(["1px", "1px", "1px", "1px", ink, "0px"]);
         expect((await style(page, ".explorer", "::before")).content, "plus de voile flou entre le panneau et la carte").toBe("none");
         expect((await style(page, ".site-header", "::before")).content).toBe("none");
         // L'onglet ouvert en noir plein (blanc en thème sombre), les autres sans fond.

@@ -41,19 +41,22 @@ test("importer une trace puis alterner IGN 2D, IGN 3D et Topo Alpes sans rien pe
   expect(network.requests.some((r) => r.url.includes("tiles.mapterhorn.com"))).toBe(true);
 });
 
-test("la carte fait la page : plein écran, en-tête et panneau posés dessus, un trait fin les sépare d'elle", async ({ page }) => {
+test("la carte fait la page : le panneau et l'en-tête pleins, la carte en fenêtre posée dessus, un trait fin les sépare", async ({ page }) => {
   await openMap(page);
+  expect(await page.locator(".panel").boundingBox()).toMatchObject({ x: 0, width: 1280 });
+  await page.getByRole("button", { name: "Agrandir la carte" }).click();
   expect(await page.locator(".map-area").boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 800 });
+  await page.getByRole("button", { name: "Revenir à la trace" }).click();
   const edges = await page.evaluate(() => {
     const css = (selector: string) => getComputedStyle(document.querySelector(selector)!);
     return {
       header: css(".site-header").borderBottomWidth,
-      panel: css(".panel").borderRightWidth,
+      window: css(".map-area").borderTopWidth,
       shadow: css(".panel").boxShadow,
       overflow: document.documentElement.scrollHeight - window.innerHeight,
     };
   });
-  expect(edges).toEqual({ header: "1px", panel: "1px", shadow: "none", overflow: 0 });
+  expect(edges).toEqual({ header: "1px", window: "1px", shadow: "none", overflow: 0 });
 });
 
 test("rien n'est caché sous le panneau ou l'en-tête : commandes, échelle et sources", async ({ page }) => {
