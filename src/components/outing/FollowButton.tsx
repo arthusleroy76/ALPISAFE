@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { SavedOuting } from "@/domain/outing/saved";
+import { More } from "@/components/ui/More";
 import { fr } from "@/i18n/fr";
 import { getFollows, setFollow, stopFollow, useFollows } from "@/lib/follow-store";
 
@@ -33,13 +34,14 @@ export function FollowButton({ outing }: { outing: SavedOuting }) {
       {followed ? (
         <button type="button" className="button button-quiet" onClick={() => stopFollow(outing.id)} aria-label={`${t.unfollow} : ${outing.title}`}>{t.unfollow}</button>
       ) : (
-        <button type="button" className="button" disabled={busy} onClick={() => void follow()} aria-label={`${t.follow} : ${outing.title}`}>{t.follow}</button>
+        <button type="button" className="button button-quiet" disabled={busy} onClick={() => void follow()} aria-label={`${t.follow} : ${outing.title}`}>{t.follow}</button>
       )}
       {failed && <p role="alert" className="notice notice-warn">{t.followFailed}</p>}
       {followed && (
-        <p className="hint" data-testid="follow-hint">
-          {t.followedHint} {t.sentHint} {!outing.details.date && t.noDateHint} {t.settingsNote}
-        </p>
+        <>
+          <p className="hint" data-testid="follow-hint">{t.followedHint}</p>
+          <More label={t.moreLabel}>{t.sentHint} {!outing.details.date && t.noDateHint} {t.settingsNote}</More>
+        </>
       )}
     </>
   );

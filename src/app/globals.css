@@ -821,4 +821,7 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 /* Alertes des sorties suivies (lot 4, version locale). */
 .follow-alerts { display: grid; gap: .5rem; padding: .75rem 1rem 0; }
 .follow-alerts ul { margin: 0; padding-left: 1.2rem; }
-.saved .row > .hint, .saved .row > .notice { flex-basis: 100%; margin: 0; }
+.follow-alerts .notice > :not(.row) { max-width: 46rem; }
+.follow-alerts .row, .saved .row { column-gap: 1rem; }
+.follow-alerts .button-quiet, .saved .row .button-quiet { padding-inline: 0; }
+.saved .row > .hint, .saved .row > .notice, .saved .row > .more { flex-basis: 100%; margin: 0; }
