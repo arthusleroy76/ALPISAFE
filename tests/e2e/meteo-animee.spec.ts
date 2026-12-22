@@ -234,8 +234,9 @@ test.describe("nuages (satellite)", () => {
       await page.getByRole("button", { name: "Pause" }).waitFor();
       // 10 min de plus en pleine lecture : la fenêtre ne bouge pas.
       await page.clock.fastForward("10:30");
+      // Les images de la lecture se demandent au fil de l'eau : on attend la plus ancienne, puis on vérifie qu'aucune plus récente n'est venue.
+      await expect.poll(() => frameAt(network, "first")).toBe("2026-12-18T04:00:00Z");
       expect(frameAt(network, "last")).toBe("2026-12-18T10:00:00Z");
-      expect(frameAt(network, "first")).toBe("2026-12-18T04:00:00Z");
     });
 
     test("couche éteinte : aucune minuterie de renouvellement, aucune requête vers EUMETSAT", async ({ page, network }) => {
