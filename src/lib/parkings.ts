@@ -1,8 +1,8 @@
 import { object } from "@/domain/routes/read";
-import { parseParkings, type LatLng, type Parking } from "@/domain/parkings/parkings";
+import { parseParkings, parseRoadRestrictions, type LatLng, type Parking, type RoadRestriction } from "@/domain/parkings/parkings";
 import { providers as configured } from "@/providers";
 
-export type ParkingList = { status: "ok"; parkings: Parking[] } | { status: "busy" | "failed" };
+export type ParkingList = { status: "ok"; parkings: Parking[]; roads: RoadRestriction[] } | { status: "busy" | "failed" };
 
 type Options = {
   provider?: { enabled: boolean; url: string };
@@ -22,7 +22,8 @@ export function createParkings({ provider = configured.routes.osm, fetcher = fet
       if (body.status === "busy") return { status: "busy" };
       if (body.status !== "ok") return { status: "failed" };
       const parkings = parseParkings(body.data, from);
-      return parkings ? { status: "ok", parkings } : { status: "failed" };
+      const roads = parseRoadRestrictions(body.data);
+      return parkings && roads ? { status: "ok", parkings, roads } : { status: "failed" };
     } catch (error) {
       console.warn("Relais OpenStreetMap injoignable (parkings)", error);
       return { status: "failed" };
