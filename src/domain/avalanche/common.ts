@@ -74,7 +74,7 @@ export function polygons(geometry: unknown): Ring[][] {
   return all.map((rings) => (rings as number[][][]).map((ring) => ring.map(([x, y]): [number, number] => [Math.round(x * 1e5) / 1e5, Math.round(y * 1e5) / 1e5])));
 }
 
-function inside(ring: Ring, { lng, lat }: Point) {
+export function inside(ring: Ring, { lng, lat }: Point) {
   let odd = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [[xi, yi], [xj, yj]] = [ring[i], ring[j]];

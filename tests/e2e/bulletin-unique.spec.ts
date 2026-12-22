@@ -1,0 +1,78 @@
+import type { Page } from "@playwright/test";
+import { chooseSource, expect, openMap, openSearch, test, type Network } from "./support";
+
+const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche"));
+const block = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche" });
+
+async function takeCenter(page: Page) {
+  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+}
+
+async function takeMassif(page: Page, massif: RegExp, centered: string) {
+  await openSearch(page, "Massifs");
+  await page.getByRole("button", { name: massif }).click();
+  await expect(page.getByTestId("map-center")).toContainText(centered);
+  await takeCenter(page);
+}
+
+test("un seul bloc de bulletin, et le centre par défaut (Lombardie) dit nettement qu'aucun bulletin n'est branché", async ({ page, network }) => {
+  await openMap(page);
+  await takeCenter(page);
+  await expect(page.getByRole("region", { name: /Bulletin d’avalanche/ })).toHaveCount(1);
+  const uncovered = page.getByTestId("bulletin-uncovered");
+  await expect(uncovered).toContainText("Aucun bulletin branché pour ce point (Lombardie).");
+  await expect(uncovered).toContainText("Ce n’est pas une absence de danger");
+  await expect(uncovered.getByRole("link", { name: /Annuaire officiel des bulletins européens/ })).toHaveAttribute("href", "https://www.avalanches.org/about/#members");
+  // Ni chargement, ni erreur : aucun bouton de demande tant qu'aucune source n'est choisie, et rien n'est parti.
+  await expect(block(page).getByRole("button", { name: /Voir le bulletin|Réessayer/ })).toHaveCount(0);
+  await expect(block(page).getByRole("alert")).toHaveCount(0);
+  expect(asked(network)).toEqual([]);
+  // Le repli reste là : une autre source se choisit à la main.
+  await chooseSource(page, "slf");
+  await expect(block(page).getByRole("button", { name: "Voir le bulletin pour ce point" })).toBeVisible();
+  await expect(page.getByTestId("bulletin-uncovered")).toHaveCount(0);
+});
+
+test("la source se propose d'après le point : Suisse, Euregio, France", async ({ page }) => {
+  await openMap(page);
+  const proposed = (name: string) => expect(block(page).getByLabel("Source du bulletin")).toHaveValue("").then(() => expect(block(page).locator("option").first()).toHaveText(`Selon le point : ${name}`));
+  await takeMassif(page, /Oberland/, "46.5500, 7.9900");
+  await proposed("Suisse et Liechtenstein (SLF)");
+  await expect(block(page).getByRole("button", { name: "Voir le bulletin pour ce point" })).toBeVisible();
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await takeMassif(page, /Ortles-Cevedale/, "46.4900, 10.5700");
+  await proposed("Tyrol, Haut-Adige, Trentin, Carinthie (Euregio)");
+  await expect(block(page).getByRole("button", { name: "Voir le bulletin de l’Euregio pour ce point" })).toBeVisible();
+  await page.getByRole("tab", { name: "Explorer" }).click();
+  await takeMassif(page, /Mont-Blanc/, "45.8700, 6.9000");
+  await proposed("France (Météo-France)");
+  await expect(block(page).getByLabel("Massif")).toBeVisible();
+  await expect(block(page).getByText("AlpiSafe ne le déduit pas de ta position")).toBeVisible();
+});
+
+test("le degré porte un pictogramme sans couleur d'échelle, à côté du chiffre et du mot", async ({ page }) => {
+  await openMap(page);
+  await takeCenter(page);
+  await chooseSource(page, "slf");
+  await block(page).getByRole("button", { name: "Voir le bulletin pour ce point" }).click();
+  const degree = page.locator(".danger-level strong").first();
+  await expect(degree).toContainText("Degré 3− sur 5 : marqué");
+  const icon = degree.locator("svg.danger-icon");
+  await expect(icon).toBeVisible();
+  await expect(icon).toHaveAttribute("aria-hidden", "true");
+  // Trois barres pleines sur cinq, rien de vert.
+  expect(await icon.locator("rect[fill=currentColor]").count()).toBe(3);
+  expect(await icon.locator("rect").evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).stroke))).not.toContain("rgb(0, 128, 0)");
+});
+
+test("source en panne : message distinct de « non couvert », bouton Réessayer", async ({ page, network }) => {
+  network.down.add("avalanche");
+  await openMap(page);
+  await takeCenter(page);
+  await chooseSource(page, "slf");
+  await block(page).getByRole("button", { name: "Voir le bulletin pour ce point" }).click();
+  await expect(block(page).getByRole("alert")).toContainText("Bulletin indisponible");
+  await expect(page.getByTestId("bulletin-uncovered")).toHaveCount(0);
+  await expect(block(page).getByRole("button", { name: "Réessayer" })).toBeVisible();
+});

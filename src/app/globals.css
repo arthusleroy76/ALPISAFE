@@ -879,3 +879,6 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .route-facts-list li { display: flex; align-items: center; gap: .45rem; min-height: 1.6rem; }
 .route-rose { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: .88rem; }
 .route-rose svg { flex: none; }
+
+/* Pictogramme du degré de danger : monochrome, à côté du chiffre et du mot. */
+.danger-icon { display: inline-block; margin-right: .4rem; vertical-align: -.02em; }

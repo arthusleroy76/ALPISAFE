@@ -127,6 +127,13 @@ Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planificat
 - À faire avant ouverture publique : lire les conditions générales et les horaires de publication (non lus), proposer le lien de retour demandé par le SLF (`pro.slf.ch/reply/public/#/`), cache partagé.
 - Autriche et Italie (avalanche.report) : bulletins publiés en CAAML, **aucune licence trouvée** dans les pages lisibles : non branchés. France : voir la section suivante. Allemagne, Slovénie : à vérifier.
 
+## Pictogrammes du degré de danger (constat du 22/12/2026)
+
+- Page lue le 22/12/2026 : https://www.avalanches.org/standards/avalanche-danger-scale/ (échelle européenne à cinq degrés et ses illustrations). La page ne donne **aucune licence, aucune condition de reprise ni d'attribution** pour les pictogrammes ni les images ; seuls des avis de droits d'auteur en pied de page : « © regobs.no, The Norwegian Avalanche Warning Service | EAWS » et « © 2026 EAWS - European Avalanche Warning Services ». Les pages « Imprint » et « Privacy policy » liées n'ont pas été lues.
+- **Décision : relier, ne pas reprendre.** Reprise incertaine, donc non faite. AlpiSafe dessine son propre pictogramme (`src/components/ui/DangerIcon.tsx`) : cinq barres de hauteur croissante, autant de pleines que le degré, monochrome, sans couleur d'échelle (jamais de vert : le degré 1 n'est pas un feu vert). Aucune forme, couleur ni image de l'EAWS n'est copiée.
+- L'annuaire des services membres de l'EAWS (`https://www.avalanches.org/about/#members`, lu le 10/12/2026) est lié depuis le bulletin quand aucune source branchée ne couvre le point.
+- À faire si la personne veut les pictogrammes officiels : demander l'accord écrit à l'EAWS (à envoyer par la personne).
+
 ## Hauteur de neige : stations du SLF et modèle (branchés le 21/12/2026)
 Méthode `verifier-une-source`, conception `superpowers/specs/2026-12-21-hauteur-de-neige-design.md`.
 - Lu le 21/12/2026 : [page du service de données du SLF](https://www.slf.ch/en/services-and-products/slf-data-service/) (CC BY 4.0, gratuit, lien www.slf.ch demandé ; interfaces « de récupération » qui ne servent pas directement un système tiers ; ne pas surcharger ; données brutes pas toujours corrigées ; aucune responsabilité ni astreinte ; inscription à data@slf.ch conseillée pour les changements ; DOI des données IMIS 10.16904/envidat.406). API `https://measurement-api.slf.ch/openapi.json` (« SLF Measurement API », version 1.1.0, conditions : renvoi à la page ci-dessus). Aucune clé, aucun en-tête CORS (testé), pas de robots.txt.

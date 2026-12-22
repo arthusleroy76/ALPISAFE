@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { hourDeltas, outingHours, shortHour, writtenValue, type DeltaId, type OutingWindow, type Passage } from "@/domain/weather/briefing";
 import { formatAmount, formatWhole, weatherLabel, type Day, type Forecast, type Hour } from "@/domain/weather/forecast";
 import { passageForecast } from "@/domain/weather/passage";
+import { More } from "@/components/ui/More";
 import { fr } from "@/i18n/fr";
 import type { PickedHour } from "./useWeather";
 
@@ -60,7 +61,7 @@ export function WeatherTimeline({ day, forecast, window, passage, pick, onHour }
   return (
     <section className="wx-level stack" aria-labelledby="wx-compare-title" data-testid="weather-timeline">
       <h3 id="wx-compare-title" className="wx-eyebrow">{fr.weather.levels.compare}</h3>
-      <p className="hint">{texts.hint}</p>
+      <p className="hint">{texts.hint} <More label="Lecture de la frise">{texts.hintKeys} {texts.gustsScale(`${formatWhole(top)} km/h`)}</More></p>
       <fieldset className="wx-frise">
         <legend>{texts.legend(day.label)}</legend>
         <div ref={scroller} className="wx-scroll">
@@ -91,7 +92,7 @@ export function WeatherTimeline({ day, forecast, window, passage, pick, onHour }
           </div>
         </div>
       </fieldset>
-      <p className="hint">{texts.gustsScale(`${formatWhole(top)} km/h`)} {texts.notProvidedHint}{window ? ` ${texts.outingNote}` : ""}</p>
+      <p className="hint">{texts.notProvidedHint}{window ? ` ${texts.outingNote}` : ""}</p>
       <div className="wx-chosen" data-testid="weather-chosen">
         {chosen ? (
           <>

@@ -1,6 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { DangerIcon } from "@/components/ui/DangerIcon";
+import { More } from "@/components/ui/More";
 import { OFFICIAL_BULLETIN as OFFICIAL_EUREGIO_BULLETIN } from "@/domain/avalanche/caaml";
 import { bulletinAt, bulletinState, OFFICIAL_BULLETIN, type Bulletin, type Rating } from "@/domain/avalanche/slf";
 import type { Point } from "@/domain/weather/forecast";
@@ -17,52 +19,50 @@ const degree = ({ level, word, subdivision }: Rating) => (level === null ? word 
 
 /** Textes propres à une source de bulletin EAWS (SLF, Euregio…), pour partager le rendu sans le dupliquer. */
 export type AvalancheSource = {
-  id: string;
-  title: string;
   scope: string;
   button: string;
   timezoneLabel: string;
   texts: { asking: string; failed: string; none: string; outside: string; expired: string; upcoming: string; noRating: string; regional: string };
   official: { href: string; label: string };
-  /** Pied de section : attribution, licence et mention AlpiSafe. `bulletin` : celui affiché, ou `null`. */
-  footer: (bulletin: Bulletin | null) => ReactNode;
+  /** Pied de section : `credit` (source et licence) se lit toujours ; `layout` (ce qu'AlpiSafe a changé) se replie tant qu'aucun bulletin n'est affiché. */
+  footer: (bulletin: Bulletin | null) => { credit: ReactNode; layout: string };
 };
 
 export const SLF_SOURCE: AvalancheSource = {
-  id: "avalanche",
-  title: fr.avalanche.title,
   scope: fr.avalanche.scope,
   button: "Voir le bulletin pour ce point",
   timezoneLabel: "heure suisse",
   texts: fr.avalanche,
   official: { href: OFFICIAL_BULLETIN, label: "Lire le bulletin officiel" },
-  footer: () => (
-    <>
-      Source : <a href="https://www.slf.ch" rel="noopener">WSL Institut pour l’étude de la neige et des avalanches SLF</a>, licence{" "}
-      <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>.
-      Présenté par AlpiSafe : balisage retiré, sans la carte ni la tendance.
-    </>
-  ),
+  footer: () => ({
+    credit: (
+      <>
+        Source : <a href="https://www.slf.ch" rel="noopener">WSL Institut pour l’étude de la neige et des avalanches SLF</a>, licence{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>.
+      </>
+    ),
+    layout: "Présenté par AlpiSafe : balisage retiré, sans la carte ni la tendance.",
+  }),
 };
 
 const EUREGIO_SERVICES = "Services d’alerte avalanches du Tyrol, de la province de Bolzano, de la province de Trente et de Carinthie";
 
 export const EUREGIO_SOURCE: AvalancheSource = {
-  id: "avalanche-euregio",
-  title: fr.avalancheEuregio.title,
   scope: fr.avalancheEuregio.scope,
   button: "Voir le bulletin de l’Euregio pour ce point",
   timezoneLabel: "heure d’Europe centrale",
   texts: fr.avalancheEuregio,
   official: { href: OFFICIAL_EUREGIO_BULLETIN, label: "Lire le bulletin officiel" },
-  footer: (bulletin) => (
-    <>
-      Source : {bulletin?.attribution?.length ? bulletin.attribution.map((service) => service.name).join(" et ") : EUREGIO_SERVICES},{" "}
-      <a href={OFFICIAL_EUREGIO_BULLETIN} rel="noopener">avalanche.report</a>, licence{" "}
-      <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>.{" "}
-      {fr.avalancheEuregio.layout}
-    </>
-  ),
+  footer: (bulletin) => ({
+    credit: (
+      <>
+        Source : {bulletin?.attribution?.length ? bulletin.attribution.map((service) => service.name).join(" et ") : EUREGIO_SERVICES},{" "}
+        <a href={OFFICIAL_EUREGIO_BULLETIN} rel="noopener">avalanche.report</a>, licence{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>.
+      </>
+    ),
+    layout: fr.avalancheEuregio.layout,
+  }),
 };
 
 function Valid({ bulletin, source }: { bulletin: Bulletin; source: AvalancheSource }) {
@@ -79,7 +79,7 @@ function Valid({ bulletin, source }: { bulletin: Bulletin; source: AvalancheSour
       {bulletin.summary && <p>{bulletin.summary}</p>}
       {bulletin.ratings.length === 0 && <p><strong>{source.texts.noRating}</strong></p>}
       {bulletin.ratings.map((rating, i) => (
-        <p key={i} className="danger-level"><strong>{degree(rating)}</strong>{rating.elevation && <small>{rating.elevation}</small>}{period(rating.period) && <small>{period(rating.period)}</small>}</p>
+        <p key={i} className="danger-level"><strong><DangerIcon level={rating.level} />{degree(rating)}</strong>{rating.elevation && <small>{rating.elevation}</small>}{period(rating.period) && <small>{period(rating.period)}</small>}</p>
       ))}
       <p className="notice notice-warn">{source.texts.regional}</p>
       {bulletin.problems.length > 0 && (
@@ -107,15 +107,22 @@ export function AvalancheSection({ avalanche, point, source = SLF_SOURCE }: { av
   const now = useNow();
   const bulletin = shown && bulletinAt(shown.bulletins, point);
   const state = bulletin && bulletinState(bulletin, Math.max(now, shown.receivedAt));
-  const titleId = `${source.id}-title`;
+  const footer = source.footer(bulletin);
+  const showing = !!bulletin && state !== "expire";
 
   return (
-    <section className="stack" aria-labelledby={titleId}>
-      <h2 id={titleId}>{source.title}</h2>
-      <p className="hint">{source.scope}</p>
-      {step === "failed" && <p role="alert" className="notice notice-warn">{source.texts.failed}</p>}
-      {(!shown || state === "expire") && (
-        <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{source.button}</button>
+    <div className="stack">
+      {step === "failed" && (
+        <div className="stack">
+          <p role="alert" className="notice notice-warn">{source.texts.failed}</p>
+          <p><button type="button" className="button" onClick={() => void ask()}>{fr.avalancheBulletin.retry}</button></p>
+        </div>
+      )}
+      {step !== "failed" && (!shown || state === "expire") && (
+        <p>
+          <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{source.button}</button>{" "}
+          <More label="Ce qui part">{source.scope}</More>
+        </p>
       )}
       <p role="status" className="hint">{step === "asking" ? source.texts.asking : ""}</p>
       {shown && shown.bulletins.length === 0 && <p role="status" className="notice notice-warn">{source.texts.none}</p>}
@@ -124,7 +131,7 @@ export function AvalancheSection({ avalanche, point, source = SLF_SOURCE }: { av
       {state === "a-venir" && <p role="status" className="notice notice-warn">{source.texts.upcoming}</p>}
       {bulletin && state !== "expire" && <Valid bulletin={bulletin} source={source} />}
       <p><a href={source.official.href} rel="noopener">{source.official.label}</a></p>
-      <p className="hint">{source.footer(bulletin)}</p>
-    </section>
+      <p className="hint">{footer.credit} {showing ? footer.layout : <More label="Présentation du bulletin">{footer.layout}</More>}</p>
+    </div>
   );
 }

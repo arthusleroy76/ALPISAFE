@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { center, choose, expect, explorer, fixture, goToStep, importTrack, isUncovered, openFold, openLayers, openMap, openSearch, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
+import { center, choose, chooseSource, expect, explorer, fixture, goToStep, importTrack, isUncovered, openFold, openLayers, openMap, openSearch, pointAtVisibleCenter, shift, test, visibleCenter } from "./support";
 
 /** Paires d'éléments dont les cadres se chevauchent de plus d'un pixel. */
 const overlaps = (page: Page, selectors: string[]) =>
@@ -266,10 +266,11 @@ test("sur téléphone, le bulletin d'avalanche se lit sans défilement horizonta
   await openMap(page);
   await page.getByRole("tab", { name: "Météo" }).tap();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).tap();
+  await chooseSource(page, "slf");
   const button = page.getByRole("button", { name: "Voir le bulletin pour ce point" });
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await button.tap();
-  await expect(page.getByRole("region", { name: "Bulletin d’avalanche du SLF" })).toContainText("Degré 3−");
+  await expect(page.getByRole("region", { name: "Bulletin d’avalanche" })).toContainText("Degré 3−");
   const fits = await page.evaluate(() => {
     const panel = document.querySelector(".panel")!;
     return { page: document.documentElement.scrollWidth - window.innerWidth, panel: panel.scrollWidth - panel.clientWidth };

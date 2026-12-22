@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
-import { expect, openMap, openSearch, test, type Network } from "./support";
+import { chooseSource, expect, openMap, openSearch, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche/euregio"));
 const button = (page: Page) => page.getByRole("button", { name: "Voir le bulletin de l’Euregio pour ce point" });
-const section = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche du Tyrol, du Haut-Adige, du Trentin et de Carinthie" });
+const section = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche" });
 
 /** Déplace la carte sur un massif connu (bouton de l'onglet Explorer), puis revient sur Météo et prend le centre. */
 async function openAt(page: Page, massif: RegExp, centered: string) {
@@ -38,6 +38,7 @@ test("à la demande seulement, sans envoyer le point : un point côté Tyrol, Ha
 
 test("un point hors de la zone (Mont-Blanc, côté France) le dit, sans degré", async ({ page }) => {
   await openAt(page, /Mont-Blanc/, "45.8700, 6.9000");
+  await chooseSource(page, "euregio");
   await button(page).click();
   await expect(section(page)).toContainText("ne couvre ce point");
   await expect(section(page)).not.toContainText("Degré");
@@ -58,6 +59,6 @@ test("en cas d'échec, rien n'est inventé et on peut recommencer", async ({ pag
   await expect(section(page).getByRole("alert")).toContainText("indisponible");
   await expect(section(page)).not.toContainText("Degré");
   network.down.delete("euregio");
-  await button(page).click();
+  await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(section(page)).toContainText("Degré 2");
 });
