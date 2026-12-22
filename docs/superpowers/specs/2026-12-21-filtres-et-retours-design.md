@@ -28,3 +28,7 @@ Les filtres répètent ce que la source écrit. Aucun « adapté à ton niveau �
 
 - `tests/unit/routes-filters.test.ts` : ordre des cotations, options tirées des résultats, bornes incluses, sans-valeur compté à part, cumul, jamais d'échelle croisée.
 - `tests/e2e/itineraires.spec.ts` : filtres (échelle, case des sans-valeur, plage, réinitialisation, onglets, zéro résultat), bloc de retours (liens, phrase, aucune date, OpenStreetMap sans lien).
+
+## Bloc replié (22/12/2026)
+
+Le bloc « Filtrer les résultats » est un bouton repliable, fermé au départ, sur le modèle de la synthèse de la sortie (classes `.synthesis-*`). Le bouton garde sur une ligne le résumé « N affichés sur M », suivi de « · k filtres actifs » s’il y en a. Les filtres restent appliqués bloc fermé ; l’état ouvert ou fermé est gardé dans `useRoutes` comme les filtres. Le statut « N affichés sur M après filtres » et le message « Aucun des N… » restent hors du bloc. La mention des sources passe après la liste, et la liste se cale (`scrollIntoView` « nearest ») pour que le premier résultat apparaisse sans défiler, y compris dans la feuille du téléphone.

@@ -21,6 +21,8 @@ export function useRoutes() {
   const [choice, choose] = useState<RouteChoice | null>(null);
   // Gardés ici aussi : les filtres sur les résultats chargés survivent à un changement d'onglet.
   const [filters, setFilters] = useState<RouteFilters>(NO_FILTERS);
+  // Le bloc de filtres est replié au départ ; ouvert ou fermé, il garde son état d'un onglet à l'autre.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   /** Seule la dernière demande a le droit de s'afficher. */
   const latest = useRef({ search: 0, sheet: 0 });
 
@@ -69,7 +71,7 @@ export function useRoutes() {
     setOpen(null);
   };
 
-  return { search, open, find, refresh, show, openRoute, retry, close, choice, choose, filters, setFilters };
+  return { search, open, find, refresh, show, openRoute, retry, close, choice, choose, filters, setFilters, filtersOpen, setFiltersOpen };
 }
 
 export type Routes = ReturnType<typeof useRoutes>;

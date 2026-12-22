@@ -172,6 +172,11 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
     list.current?.querySelector<HTMLButtonElement>(`[data-route="${returnTo.current}"]`)?.focus();
     returnTo.current = null;
   }, [open]);
+  // Une nouvelle liste : sur la feuille du téléphone, juste de quoi montrer le premier résultat sans défiler à la main.
+  useEffect(() => {
+    if (search.step !== "found" || search.refreshing) return;
+    list.current?.querySelector<HTMLElement>("button")?.scrollIntoView({ block: "nearest" });
+  }, [search]);
   const back = () => {
     if (open) returnTo.current = `${open.route.source}-${open.route.id}`;
     routes.close();
@@ -218,11 +223,10 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
           hasTrack={hasTrack} busy={busy} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant}
         />
       )}
-      {(open || search.step === "found") && <p className="hint">{t.credit}</p>}
       {search.step === "found" && (
         <>
           {!open && all.length > 0 && (
-            <RoutesFilters routes={all} filters={routes.filters} result={filtered} onChange={routes.setFilters} />
+            <RoutesFilters routes={all} filters={routes.filters} result={filtered} open={routes.filtersOpen} onToggle={() => routes.setFiltersOpen((value) => !value)} onChange={routes.setFilters} />
           )}
           {!open && filtered.shown.length > 0 && (
             <ul className="places" aria-label={t.list} ref={list}>
@@ -246,6 +250,7 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
           )}
         </>
       )}
+      {(open || search.step === "found") && <p className="hint">{t.credit}</p>}
     </section>
   );
 }
