@@ -78,7 +78,10 @@ const makeDue = (page: Page) => page.evaluate((key) => {
   localStorage.setItem(key, JSON.stringify(all));
 }, KEY);
 
-const alerts = (page: Page) => page.getByRole("region", { name: "Sorties suivies : ce qui a changé depuis ta dernière visite" });
+/** Le bandeau d'une ligne, sur les pages autres que l'accueil. */
+const banner = (page: Page) => page.getByTestId("follow-banner");
+/** Le détail, à côté de la sortie concernée dans la liste des sorties gardées. */
+const alerts = (page: Page) => page.getByRole("region", { name: "Ce qui a changé depuis ta dernière visite : Sortie suivie fictive" });
 
 test("sans sortie suivie, rien n'est demandé aux services et rien ne s'affiche", async ({ page, network }) => {
   await page.goto("/fr/hors-ligne");
@@ -117,9 +120,23 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   await makeDue(page);
   const before = bulletinsAsked(network).length;
   await page.reload();
+  // Bandeau compact : une ligne, qui ne repousse pas le contenu de plus d'une ligne.
+  await expect(banner(page)).toBeVisible();
+  await expect(banner(page)).toContainText("1 sortie suivie a changé");
+  expect((await banner(page).boundingBox())!.height).toBeLessThanOrEqual(48);
+  expect(await page.evaluate(() => document.querySelector("main")!.getBoundingClientRect().top)).toBeLessThanOrEqual(130);
+  // Rien de plus sur l'accueil.
+  await page.goto("/fr");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForTimeout(800);
+  await expect(banner(page)).toHaveCount(0);
+  await page.goto("/fr/hors-ligne");
+  await expect(banner(page)).toBeVisible();
+  // « Voir » mène à la sortie concernée, dans la liste des sorties gardées.
+  await banner(page).getByRole("link", { name: "Voir" }).click();
+  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   const region = alerts(page);
   await expect(region).toBeVisible();
-  await expect(region).toContainText("Sortie suivie fictive");
   await expect(region).toContainText(/Bulletin SLF : nouvelle publication le \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2}\. Relis-le\./);
   await expect(region).toContainText(/rafales maximales, de 40 km\/h à 120 km\/h \(source Open-Meteo, modèle DWD ICON, lue le \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2}\)\. Relis-la\./);
   await expect(region).not.toContainText(/sûr|feu vert/i);
@@ -128,6 +145,10 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   // Lignes lisibles : le texte ne s'étire pas sur toute la largeur de la fenêtre.
   expect((await region.getByRole("listitem").first().boundingBox())!.width).toBeLessThanOrEqual(760);
   expect(bulletinsAsked(network).length).toBeGreaterThan(before);
+  // Le détail renvoie vers la sortie : elle s'ouvre.
+  await region.getByRole("button", { name: "Ouvrir cette sortie" }).click();
+  await goToStep(page, "Fiche");
+  await expect(region).toBeVisible();
 
   // Au plus une alerte par jour : lue, puis un nouveau changement le même jour, pas de nouvelle alerte.
   await region.getByRole("button", { name: "Compris" }).click();

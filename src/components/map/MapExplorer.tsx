@@ -69,6 +69,7 @@ import { useWebcams } from "./useWebcams";
 import { WebcamsSection } from "./WebcamsSection";
 import { fetchEuregioBulletin } from "@/lib/avalanche";
 import { usePlaceSearch } from "./usePlaceSearch";
+import { BulletinCrossing } from "./BulletinCrossing";
 import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
 import { useNow } from "./useNow";
@@ -189,6 +190,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   if (parked && parked.track !== track) setParked(null);
   const unmarkParking = parked ? () => setParked(null) : undefined;
   const weather = useWeather();
+  const [bulletinMatch, setBulletinMatch] = useState<Array<Array<[number, number]>>>([]);
   const avalanche = useAvalanche();
   const euregio = useAvalanche(fetchEuregioBulletin);
   const french = useFrenchAvalanche();
@@ -407,8 +409,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   useEffect(() => setWeatherImageFailed(false), [weatherTileUrl]);
 
   const styleInput = useMemo(
-    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, preview: previewSegments, draft: draftPoints, pistes: ski.pistes, weatherLayer, live: { segments: live.segments, position: live.position } }),
-    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments, previewSegments, draftPoints, ski.pistes, weatherLayer, live.segments, live.position],
+    () => ({ palette, providers, basemap: basemap.active, terrain: view.mode === "3d", layers: prefs.layers, segments, waypoints, variant: variantSegments, preview: previewSegments, draft: draftPoints, pistes: ski.pistes, bulletinMatch, weatherLayer, live: { segments: live.segments, position: live.position } }),
+    [palette, basemap.active, view.mode, prefs.layers, segments, waypoints, variantSegments, previewSegments, draftPoints, ski.pistes, bulletinMatch, weatherLayer, live.segments, live.position],
   );
 
   const applyView = (change: ViewChange) => {
@@ -764,6 +766,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       key="gpx" isOpen={isOpen} onToggle={toggleFold}
       onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} reliefAltitudes={!!track?.gpx.origin && track.stats.elevation !== "absent"} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onRecenter={recenter} onPrepare={() => openTab("sortie")}
       onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); toggleFold("change"); outing.clear(); }}
+      bulletin={track && providers.terrain.enabled ? <BulletinCrossing key={track.fileName + track.stats.pointCount} track={track} avalanche={avalanche} euregio={euregio} onPortions={setBulletinMatch} /> : undefined}
       routes={(providers.routes.c2c.enabled || providers.routes.osm.enabled) && (
         <RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} />
       )}

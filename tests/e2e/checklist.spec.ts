@@ -173,3 +173,48 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+const reminder = (page: Page) => page.getByRole("region", { name: "Rappel par activité et saison" });
+const reminderLines = (page: Page) => reminder(page).getByRole("list", { name: "Lignes du rappel" }).getByRole("listitem");
+
+test("rappel par activité : suit la sortie, se change, garde les cases après rechargement et alimente la checklist", async ({ page, network }) => {
+  await openOuting(page);
+  await goToStep(page, "Objectif");
+  await page.getByLabel("Activité").selectOption("escalade");
+  await goToStep(page, "Équipe");
+  await expect(reminder(page).getByLabel("Activité du rappel")).toHaveValue("escalade");
+  await expect(reminder(page).getByText("Chaussons d’escalade")).toBeVisible();
+  await expect(reminder(page).getByText("DVA")).toHaveCount(0);
+  await expect(reminder(page)).not.toContainText(/prêt|sûr|obligatoire/i);
+  await expect(reminder(page).getByText("ne remplace pas ton jugement", { exact: false })).toBeVisible();
+
+  await reminder(page).getByLabel("Activité du rappel").selectOption("ski");
+  await reminder(page).getByLabel("Saison du rappel").selectOption("hiver");
+  await expect(reminder(page).getByText("DVA, pelle et sonde, et savoir s’en servir")).toBeVisible();
+  await expect(reminder(page).getByText("Chaussons d’escalade")).toHaveCount(0);
+  await reminder(page).getByRole("checkbox", { name: "Eau et en-cas" }).check();
+  await expect(reminder(page).getByText(/^1 sur \d+ cochée sur cet appareil\.$/)).toBeVisible();
+
+  await reminder(page).getByRole("button", { name: "Ajouter à ma checklist" }).click();
+  expect(await lines(page).count()).toBe(await reminderLines(page).count());
+  await expect(section(page).getByRole("checkbox", { name: "Eau et en-cas" })).not.toBeChecked();
+
+  await reopen(page);
+  await page.getByRole("tab", { name: "Trace" }).click();
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Préparer" }).click();
+  await goToStep(page, "Équipe");
+  await expect(reminder(page).getByRole("checkbox", { name: "Eau et en-cas" })).toBeChecked();
+  expect(network.requests.filter((r) => r.method !== "GET")).toEqual([]);
+});
+
+test("rappel : saison déduite de la date de la sortie, sans accroc d’accessibilité", async ({ page }) => {
+  await openOuting(page);
+  await goToStep(page, "Objectif");
+  await page.getByLabel("Date de départ").fill("2027-01-20");
+  await goToStep(page, "Équipe");
+  await expect(reminder(page).getByLabel("Saison du rappel")).toHaveValue("hiver");
+  await expect(reminder(page).getByText("Gants de rechange")).toBeVisible();
+  const results = await new AxeBuilder({ page }).include('[aria-labelledby="reminder-title"]').analyze();
+  expect(results.violations).toEqual([]);
+});

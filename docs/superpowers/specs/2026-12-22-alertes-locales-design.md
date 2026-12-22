@@ -31,6 +31,12 @@ Côté serveur, il suffira de nourrir `checkFollow` avec l'instantané gardé en
 
 Dans `src/i18n/fr.ts`, clé `alerts`. Formule du bulletin : « Le bulletin a changé depuis ta dernière visite (publié le …, source …). Relis-le. » ; de la prévision : « La prévision du … a changé depuis ta dernière visite : … (source Open-Meteo, modèle DWD ICON, prévision lue …). Relis-la. » Jamais de verdict, jamais de consigne.
 
+## Où l'alerte s'affiche (23/12/2026, suite à la relecture de refonte)
+
+- Un bandeau d'une ligne en tête des pages (« 2 sorties suivies ont changé depuis ta dernière visite », bouton « Voir », bouton de fermeture), `role="status"` poli, fermable à la souris et par Échap. 40 px de haut à 1440 et à 375 px (avant : 180 px et 323 px). Sur téléphone, la fin de la phrase reste lue par les lecteurs d'écran mais n'est plus dessinée, pour tenir sur une ligne. Rien sur l'accueil (`/fr`) : la comparaison a lieu, le bandeau non.
+- « Voir » mène à `/fr/carte?onglet=sortie&suivi=<id>` : la liste des sorties gardées montre, sous chaque sortie concernée, le détail (source, date de publication ou heure de la demande, chaque changement) et un bouton « Ouvrir cette sortie ». La fiche du détail prend le focus quand l'adresse la demande. Fermer le bandeau ne lit pas l'alerte : « Compris » dans le détail la lit.
+- Détection (`changes.ts`), une alerte par jour et par sortie, arrêt en un clic : inchangés. Chargement différé inchangé.
+
 ## Limites connues
 
 - Le bulletin de Météo-France n'est pas suivi : la sortie ne garde pas de massif, et AlpiSafe n'en déduit pas de la trace. À ajouter avec un choix de massif sur la sortie.

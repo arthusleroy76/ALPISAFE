@@ -48,3 +48,9 @@ Une pente calculée sur un modèle de terrain n'est ni un état de la neige ni u
 - Classes et couleurs de l'IGN (30, 35, 40, 45°) : une même couleur dit la même pente des deux côtés de la frontière. **Validé le 11/12**, zoom 12 minimum gardé le 14/12. Sous la couche IGN quand les deux sont allumées : en France, c'est la plus fine qui se voit.
 - Clé sur la carte (« calculée sur le relief, moins fine »), légende et limites dans l'onglet.
 - Secteur témoin regardé à l'œil le 11/12 (Écrins, zoom 12,8, même cadrage) : les deux couches se recouvrent de près, mêmes barres et mêmes couloirs ; la couche calculée est un peu plus morcelée. Rendu aussi vu en Valais (zoom 12,4). Non fait : comparaison chiffrée, ni secteurs témoins en Italie, Autriche ou Slovénie, où le relief peut être moins fin.
+
+## Croisement avec le bulletin d'avalanche (22/12/2026)
+- Sur la trace seulement, à la demande (onglet Trace, « Orientations et altitudes citées par le bulletin »). Pour chaque point espacé d'au plus 100 m : altitude, pente (≥ 25°, même seuil que la couche d'orientations) et orientation lues sur les tuiles de relief déjà utilisées (`src/domain/avalanche/crossing.ts`). Un point est mis en évidence quand son orientation figure parmi celles d'un problème du bulletin en vigueur de sa zone et que son altitude est dans les bornes de ce problème.
+- Bornes lues telles que publiées (`elevationRange`) : « au-dessus de », « en dessous de », « entre ». La limite de la forêt ne se lit pas sur le relief : non évaluée, et dite. Sans altitude publiée, seule l'orientation est croisée, et c'est dit.
+- Jamais un classement : aucune couleur de danger (halo neutre sous la trace), aucun score. Le résultat dit la date de publication, la source, la maille du relief, et que le bulletin décrit une région.
+- Non fait : bulletin français, comparaison avec un relevé de terrain, couche de zone (hors trace).

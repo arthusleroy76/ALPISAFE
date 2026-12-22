@@ -36,6 +36,8 @@ export type StyleInput = {
   draft?: Array<{ lat: number; lon: number }>;
   /** Pistes de ski alpin trouvées à la demande (OpenStreetMap), [longitude, latitude]. */
   pistes?: Array<Array<[number, number]>>;
+  /** Portions de la trace dont l'orientation et l'altitude sont citées par le bulletin (croisement à la demande), [longitude, latitude]. */
+  bulletinMatch?: Array<Array<[number, number]>>;
   /** Couche météo animée choisie, ou `null` sans couche choisie. `id` ne sert qu'à repérer un changement de couche. */
   weatherLayer?: { id: string; tiles: string; tileSize: number; maxzoom?: number; opacity?: number; attribution: string } | null;
   /** Trace du suivi GPS en cours (onglet Trace) : ses segments, coupures comprises, et la dernière position acceptée. */
@@ -81,6 +83,10 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     "gpx-draft": { type: "geojson", data: draftData(input.draft ?? []) },
     "live-track": { type: "geojson", data: trackLines(input.live?.segments ?? []) },
     "live-position": { type: "geojson", data: cursorData(input.live?.position ?? null) },
+    "bulletin-match": {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: (input.bulletinMatch ?? []).map((coordinates) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coordinates.length > 1 ? coordinates : [coordinates[0], coordinates[0]] } })) },
+    },
     "ski-pistes": {
       type: "geojson",
       data: { type: "FeatureCollection", features: (input.pistes ?? []).map((coordinates) => ({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates } })) },
@@ -218,6 +224,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     { id: "gpx-variant-casing", type: "line", source: "gpx-variant", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 4.5], [14, 7]]) } },
     { id: "gpx-variant-line", type: "line", source: "gpx-variant", paint: { "line-color": palette.ink, "line-width": width([[8, 2], [14, 3]]), "line-dasharray": [4, 2, 1, 2] } },
     // Trace épaisse au zoom de rando, sur un liseré clair qui la détache du relief et des noms.
+    { id: "bulletin-match-halo", type: "line", source: "bulletin-match", layout: round, paint: { "line-color": palette.ink, "line-width": width([[8, 12], [14, 18], [17, 24]]), "line-opacity": 0.45 } },
     { id: "gpx-casing", type: "line", source: "gpx-track", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 6.5], [14, 9.5], [17, 13]]) } },
     { id: "gpx-line", type: "line", source: "gpx-track", filter: isTrack, layout: round, paint: { "line-color": palette.trace, "line-width": width([[8, 3.5], [14, 5.5], [17, 8]]) } },
     // Pointillés : points planifiés reliés en ligne droite, pas un chemin vérifié.

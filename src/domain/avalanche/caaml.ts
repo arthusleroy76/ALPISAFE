@@ -3,7 +3,7 @@
  * d'avalanche.report. Contours des micro-régions joints par `regionID` (CC0, `src/design/eaws-regions.json`).
  * Rien n'est complété ni déduit. Type `Bulletin` et logique communes à tous les bulletins EAWS : `./common.ts`.
  */
-import { ASPECTS, describeElevation, LEVELS, list, object, plainText, PROBLEMS, text, time, type Bulletin, type Ring, type Section, type Service } from "./common";
+import { ASPECTS, describeElevation, elevationRange, LEVELS, list, object, plainText, PROBLEMS, text, time, type Bulletin, type Ring, type Section, type Service } from "./common";
 
 export { bulletinAt, bulletinState } from "./common";
 export type { Bulletin, Problem, Rating } from "./common";
@@ -73,6 +73,7 @@ export function parseCaaml(raw: unknown, contours: Contours): Bulletin[] | null 
         label: PROBLEMS[text(problem.problemType)] ?? "Problème non reconnu",
         period: text(problem.validTimePeriod) || "all_day",
         elevation: describeElevation(problem.elevation),
+        elevationRange: elevationRange(problem.elevation),
         aspects: (Array.isArray(problem.aspects) ? problem.aspects : []).flatMap((aspect) => ASPECTS[text(aspect)] ?? []),
         text: plainText(problem.comment),
       })),

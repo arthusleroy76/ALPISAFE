@@ -192,3 +192,26 @@ Merci pour ce service. J'adapterai l'application à vos réponses.
 Bien à vous,
 
 [signature]
+
+---
+
+## 9. LPO : réutilisation des zones de sensibilité Biodiv'Sports
+
+Brouillon préparé le 22/12/2026, **non envoyé**. L'adresse de contact de Biodiv'Sports est affichée sur https://biodiv-sports.fr : relève-la toi-même.
+
+**À :** [LPO France, programme Biodiv'Sports]
+**Objet :** AlpiSafe : afficher les zones de sensibilité Biodiv'Sports sur les itinéraires
+
+Bonjour,
+
+Je développe AlpiSafe, un prototype d'application web qui aide à préparer une sortie en montagne dans les Alpes. Il n'y a aujourd'hui ni publicité ni paiement ; des offres payantes sont envisagées plus tard, et je préfère le dire dès maintenant.
+
+J'aimerais montrer, sur la carte et le long d'un tracé, les zones de sensibilité de Biodiv'Sports qui concernent la sortie : nom, espèce, période, pratiques concernées, règles, date de mise à jour et lien vers la fiche, avec la mention de la source. Je n'ai pas trouvé de licence ni de conditions de réutilisation publiées pour l'API. Pouvez-vous me dire si cet usage est permis, à quelles conditions (mention exacte, charte à signer, cache, fréquence des demandes, usage commercial futur), ou avec qui en parler ?
+
+Rien ne sera affiché avant votre réponse.
+
+Merci pour ce travail.
+
+Bien à vous,
+
+[signature]

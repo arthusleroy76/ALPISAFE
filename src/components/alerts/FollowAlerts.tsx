@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
-import { checkFollow, type Change } from "@/domain/alerts/changes";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { checkFollow } from "@/domain/alerts/changes";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { fr } from "@/i18n/fr";
+import { SAVED_PARAM } from "@/domain/map/panel-tab";
 import { getFollows, setFollow, stopFollow, useFollows } from "@/lib/follow-store";
 import { useSavedOutings } from "@/lib/outing-store";
 
@@ -11,23 +14,8 @@ const t = fr.alerts;
 /** Au plus une comparaison par sortie toutes les 30 minutes : revenir sur l'onglet ne relance pas tout. */
 const CHECK_EVERY_MS = 30 * 60_000;
 
-const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short" });
-const hourFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
-const dayLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-const figure = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
-
 /** Jour local de l'appareil, comme `today()` ailleurs dans l'application. */
 const localDay = (now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-const at = (time: number) => `le ${dateFormat.format(time)} à ${hourFormat.format(time).replace(":", " h ")}`;
-
-function describe(change: Change): string {
-  if (change.kind === "bulletin") {
-    return change.publishedAt === null ? t.bulletinNoDate(change.source) : t.bulletin(change.source, at(change.publishedAt));
-  }
-  const value = (n: number) => `${figure.format(n).replace("-", "−")} ${t.units[change.metric]}`;
-  return t.forecast(dayLabel.format(new Date(`${change.day}T12:00:00`)), t.metrics[change.metric], value(change.before), value(change.after), at(change.askedAt));
-}
-
 let running = false;
 
 /** Compare chaque sortie suivie à son dernier instantané. Rien ne tourne hors de la page ouverte. */
@@ -50,6 +38,8 @@ async function checkAll(ids: Array<{ id: string; outing: SavedOuting }>) {
 
 export default function FollowAlerts() {
   const follows = useFollows();
+  const pathname = usePathname();
+  const [closed, setClosed] = useState(false);
   const { status, outings } = useSavedOutings();
 
   useEffect(() => {
@@ -70,19 +60,16 @@ export default function FollowAlerts() {
   }, [status, outings]);
 
   const alerts = Object.entries(follows).filter(([, entry]) => entry.alert);
-  if (alerts.length === 0) return null;
+  // Rien sur l'accueil : il reste tel qu'il est. La comparaison, elle, a eu lieu.
+  if (alerts.length === 0 || closed || /^\/fr\/?$/.test(pathname)) return null;
   return (
-    <section aria-label={t.regionLabel} className="follow-alerts">
-      {alerts.map(([id, entry]) => (
-        <div key={id} className="notice notice-warn stack" role="status" data-testid="follow-alert">
-          <p><strong>{entry.title}</strong> : {t.changedSince}</p>
-          <ul>{entry.alert!.changes.map((change, index) => <li key={index}>{describe(change)}</li>)}</ul>
-          <div className="row">
-            <button type="button" className="button" onClick={() => setFollow(id, { ...entry, alert: null })}>{t.dismiss}</button>
-            <button type="button" className="button button-quiet" onClick={() => stopFollow(id)}>{t.stop}</button>
-          </div>
-        </div>
-      ))}
-    </section>
+    <div
+      className="follow-banner" role="status" aria-live="polite" data-testid="follow-banner"
+      onKeyDown={(event) => event.key === "Escape" && setClosed(true)}
+    >
+      <p>{t.bannerCount(alerts.length)}<span className="follow-banner-tail">{t.bannerTail}</span></p>
+      <Link href={`/fr/carte?onglet=sortie&${SAVED_PARAM}=${encodeURIComponent(alerts[0][0])}`} className="button">{t.bannerView}</Link>
+      <button type="button" className="button button-quiet" onClick={() => setClosed(true)} aria-label={t.bannerClose}>×</button>
+    </div>
   );
 }

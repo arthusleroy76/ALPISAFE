@@ -1,0 +1,94 @@
+import type { Page } from "@playwright/test";
+import sharp from "sharp";
+import { tilePosition } from "../../src/domain/terrain/dem";
+import { expect, importTrack, openMap, test } from "./support";
+
+const SLOPE = Math.tan((40 * Math.PI) / 180);
+
+/**
+ * Relief inventé, au format Terrarium : un versant plan à 40° qui regarde l'ouest. L'altitude vaut 2 200 m sous la trace
+ * de la fixture (longitude 6,0), quelle que soit la tuile demandée.
+ */
+async function slopedTile(url: string) {
+  const [z, x] = new URL(url).pathname.replace(/\.\w+$/, "").split("/").slice(-3).map(Number);
+  const metersPerPixel = (40_075_017 * Math.cos((45 * Math.PI) / 180)) / (512 * 2 ** z);
+  const trackPx = tilePosition(45, 6, z).x === x ? tilePosition(45, 6, z).px : 256;
+  const pixels = Buffer.alloc(512 * 512 * 3);
+  for (let row = 0; row < 512; row += 1) {
+    for (let col = 0; col < 512; col += 1) {
+      const value = Math.max(0, 2200 + (col - trackPx) * metersPerPixel * SLOPE) + 32768;
+      const at = (row * 512 + col) * 3;
+      pixels[at] = Math.floor(value / 256);
+      pixels[at + 1] = Math.floor(value % 256);
+      pixels[at + 2] = Math.floor((value % 1) * 256);
+    }
+  }
+  return sharp(pixels, { raw: { width: 512, height: 512, channels: 3 } }).png().toBuffer();
+}
+
+/** Bulletin inventé, publié il y a deux heures, dont la zone couvre la trace de la fixture (longitude 6,0, latitude 45,0). */
+function bulletinOver(problem: Record<string, unknown>) {
+  const hour = 3_600_000;
+  const now = Date.now();
+  return {
+    status: "ok", receivedAt: now,
+    bulletins: [{
+      id: "fictif-croise", publishedAt: now - 2 * hour, validFrom: now - 2 * hour, validTo: now + 22 * hour, nextUpdate: null,
+      regions: ["Région fictive du croisement"], ratings: [{ level: 3, word: "marqué", subdivision: "", period: "all_day" }],
+      problems: [{ label: "Neige soufflée", period: "all_day", text: "Texte fictif.", ...problem }],
+      rings: [[[[5, 44], [7, 44], [7, 46], [5, 46], [5, 44]]]],
+    }],
+  };
+}
+
+async function prepare(page: Page, problem?: Record<string, unknown>) {
+  await page.route("https://tiles.mapterhorn.com/**", async (route) => route.fulfill({ body: await slopedTile(route.request().url()), contentType: "image/png", headers: { "access-control-allow-origin": "*" } }));
+  if (problem) await page.route("**/api/avalanche/ch", (route) => route.fulfill({ json: bulletinOver(problem) }));
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("button", { name: "Orientations et altitudes citées par le bulletin" }).click();
+}
+const crossing = (page: Page) => page.getByTestId("bulletin-crossing");
+const run = (page: Page) => crossing(page).getByRole("button", { name: "Croiser la trace avec le bulletin" });
+
+test("orientation et altitude citées : portions en évidence, avec date, source et limite, sans verdict", async ({ page, network }) => {
+  await prepare(page, { elevation: "au-dessus de 2000 m", elevationRange: { lower: 2000, upper: null, treeline: false }, aspects: ["O", "NO"] });
+  const asked = () => network.requests.filter((r) => r.url.includes("/api/avalanche")).length;
+  await page.waitForTimeout(400);
+  expect(asked()).toBe(0);
+  await run(page).click();
+  await expect(crossing(page)).toContainText("Orientations et altitudes citées par le bulletin (publié le");
+  await expect(crossing(page)).toContainText("source SLF (Suisse)");
+  await expect(crossing(page)).toContainText("portion");
+  await expect(crossing(page)).toContainText("Neige soufflée");
+  await expect(crossing(page)).toContainText("maille d’environ");
+  await expect(crossing(page)).toContainText("le bulletin décrit une région, pas ta pente. Relis le bulletin.");
+  await expect(crossing(page)).not.toContainText(/Degré|sûr|feu vert|danger élevé/);
+  await crossing(page).getByRole("button", { name: "Retirer de la carte" }).click();
+  await expect(crossing(page)).not.toContainText("Neige soufflée");
+});
+
+test("altitude hors des bornes citées : aucune portion, et ce n'est pas dit « sans danger »", async ({ page }) => {
+  await prepare(page, { elevation: "au-dessus de 2600 m", elevationRange: { lower: 2600, upper: null, treeline: false }, aspects: ["O"] });
+  await run(page).click();
+  await expect(crossing(page)).toContainText("Aucune portion de ta trace");
+  await expect(crossing(page)).toContainText("Ce n’est pas une absence de danger");
+});
+
+test("orientation non citée : aucune portion", async ({ page }) => {
+  await prepare(page, { elevation: "au-dessus de 2000 m", elevationRange: { lower: 2000, upper: null, treeline: false }, aspects: ["NE", "N"] });
+  await run(page).click();
+  await expect(crossing(page)).toContainText("Aucune portion de ta trace");
+});
+
+test("bulletin sans orientation : le dit", async ({ page }) => {
+  await prepare(page, { elevation: null, aspects: [] });
+  await run(page).click();
+  await expect(crossing(page)).toContainText("ne cite aucune orientation");
+});
+
+test("aucun bulletin sur la zone de la trace : rien n'est mis en évidence, et c'est dit", async ({ page }) => {
+  await prepare(page);
+  await run(page).click();
+  await expect(crossing(page)).toContainText("Aucun bulletin en cours du SLF ou de l’Euregio ne couvre cette trace");
+});

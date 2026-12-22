@@ -257,15 +257,15 @@ export default function MapCanvas(props: Props) {
     };
   }, [compactCredit]);
 
-  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, weatherLayer } = styleInput;
+  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer } = styleInput;
   const liveSegments = styleInput.live?.segments;
   const livePosition = styleInput.live?.position;
   // L'heure affichée (weatherLayer.tiles) change seule, sans dépendre de ceci : voir l'effet `setTiles` plus bas.
   useEffect(() => {
     if (!map.current || !loaded.current) return;
-    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, weatherLayer, live: liveSegments ? { segments: liveSegments, position: livePosition ?? null } : undefined }), { diff: true });
+    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer, live: liveSegments ? { segments: liveSegments, position: livePosition ?? null } : undefined }), { diff: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, weatherLayer?.id, liveSegments, livePosition]);
+  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer?.id, liveSegments, livePosition]);
 
   // Une nouvelle heure ne change que l'adresse des tuiles : `setTiles` évite de reconstruire toute la carte.
   const weatherTiles = weatherLayer?.tiles ?? null;
