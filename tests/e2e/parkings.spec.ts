@@ -33,6 +33,8 @@ test("avec une trace : rien ne part sans geste, puis liste triée depuis le dép
   expect(urls).toHaveLength(1);
   expect(urls[0]).toContain("around:1500,45.0458,6.405");
   expect((await parkings.innerText()).toLowerCase()).not.toContain("sûr ");
+  // La réponse dit quand elle a été demandée, comme les autres blocs de données.
+  await expect(parkings).toContainText(/Demandé le \d{2}\/\d{2} à \d{2} h \d{2}/);
 
   await items.first().getByRole("button", { name: /Voir Parking fictif du Pré sur la carte/ }).click();
   await expect(page.getByTestId("map-center")).toContainText("45.046");
@@ -93,4 +95,22 @@ test("au centre de la carte, une réponse est signalée périmée quand le centr
   await parkings.getByRole("button", { name: /Voir Parking fictif du Pré/ }).click();
   await expect.poll(async () => Math.abs((await readCenter(page)).lat - before.lat)).toBeGreaterThan(0.01);
   await expect(parkings).toContainText("La carte a bougé");
+});
+
+test("sur téléphone, chaque parking se lit d'un bloc : actions sur une ligne, séparées du parking suivant", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openMap(page);
+  await page.getByRole("button", { name: "Essayer avec une trace fictive" }).click();
+  await page.getByRole("button", { name: "Parkings près du départ" }).click();
+  const parkings = section(page, "Parkings près du départ");
+  await parkings.getByRole("button", { name: "Chercher les parkings" }).click();
+  const items = parkings.getByRole("list", { name: "Parkings trouvés" }).getByRole("listitem");
+  await expect(items).toHaveCount(2);
+  const first = items.first();
+  const show = (await first.getByRole("button", { name: /Voir .* sur la carte/ }).boundingBox())!;
+  const link = (await first.getByRole("link", { name: /OpenStreetMap/ }).boundingBox())!;
+  // Le lien tient sur une ligne et commence au même bord que le texte du parking.
+  expect(link.height).toBeLessThan(30);
+  expect(Math.abs(show.x - (await first.boundingBox())!.x)).toBeLessThan(2);
+  await expect(first).toHaveCSS("border-bottom-style", "solid");
 });
