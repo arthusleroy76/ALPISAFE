@@ -8,6 +8,7 @@ import { modelSpread, planLevels, type Level, type LevelHour, type LevelsPlan } 
 import { fetchComparison, fetchLevels, type ComparisonAnswer, type LevelsAnswer } from "@/lib/weather";
 import { altitudeTexts } from "@/i18n/fr-altitude";
 import { fr } from "@/i18n/fr";
+import { SnowDepth } from "./SnowDepth";
 import type { CompareValueId } from "@/domain/weather/compare";
 
 type Step = "idle" | "asking" | "busy" | "failed";
@@ -22,13 +23,19 @@ const written = (level: { lat: number; lng: number }) => {
 function Cell({ hour }: { hour: LevelHour }) {
   return (
     <td>
-      {hour.temperature === null ? "n. f." : `${formatWhole(hour.temperature)} °C`}
+      {hour.temperature === null ? altitudeTexts.missing : `${formatWhole(hour.temperature)} °C`}
       <small>vent {formatWhole(hour.wind)}, raf. {formatWhole(hour.gusts)} km/h</small>
       <small>{formatAmount(hour.precipitation, "mm")}, neige <span>{formatAmount(hour.snowfall, "cm")}</span></small>
-      <small>{hour.freezing === null ? "0 °C : n. f." : <>0 °C à <span>{formatWhole(hour.freezing)} m</span></>}</small>
+      <small>{hour.freezing === null ? `0 °C : ${altitudeTexts.missing}` : <>0 °C à <span>{formatWhole(hour.freezing)} m</span></>}</small>
     </td>
   );
 }
+
+/** Les stations se cherchent autour de l'étage du milieu de la prévision affichée : mesure et modèle portent sur la même demande. */
+const searchPoint = (forecast: Shown["forecast"]): Point => {
+  const { level } = forecast.levels[Math.floor(forecast.levels.length / 2)];
+  return { lat: level.lat, lng: level.lng };
+};
 
 const spreadText = (value: CompareValueId, amount: number) => {
   if (value === "precipitation") return formatAmount(amount, "mm");
@@ -113,7 +120,7 @@ export function AltitudeLevels({
             <caption>{texts.caption(day.label)}</caption>
             <thead>
               <tr>
-                <th scope="col">Heure</th>
+                <th scope="col">{texts.hour}</th>
                 {shown.forecast.levels.map(({ level }) => (
                   <th key={`${level.role}-${level.elevation}`} scope="col">
                     {texts.roles[level.role]}
@@ -128,7 +135,7 @@ export function AltitudeLevels({
                 return (
                   <tr key={hour.time}>
                     <th scope="row">{formatHour(hour.time, timezone)}</th>
-                    {shown.forecast.levels.map(({ level, hours }) => (index === undefined ? <td key={`${level.role}-${level.elevation}`}>n. f.</td> : <Cell key={`${level.role}-${level.elevation}`} hour={hours[index]} />))}
+                    {shown.forecast.levels.map(({ level, hours }) => (index === undefined ? <td key={`${level.role}-${level.elevation}`}>{texts.missing}</td> : <Cell key={`${level.role}-${level.elevation}`} hour={hours[index]} />))}
                   </tr>
                 );
               })}
@@ -146,6 +153,11 @@ export function AltitudeLevels({
           <p className="hint">{texts.rainSnow}</p>
           <p className="hint">{texts.asked(formatMoment(shown.askedAt / 1000, timezone))}</p>
           <Divergence high={high} day={day} timezone={timezone} />
+          <SnowDepth
+            forecast={shown.forecast} askedAt={shown.askedAt} day={day} timezone={timezone}
+            point={searchPoint(shown.forecast)}
+            label={(level) => texts.roles[level.role]}
+          />
         </>
       )}
     </section>

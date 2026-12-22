@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { RouteActivity, RouteSummary } from "@/domain/routes/c2c";
+import { NO_FILTERS, type RouteFilters } from "@/domain/routes/filters";
 import { areaAround } from "@/domain/routes/geo";
 import type { NearRoute } from "@/domain/routes/routes";
 import { createRoutes, type RouteSheet, type RoutesList } from "@/lib/routes";
@@ -18,6 +19,8 @@ export function useRoutes() {
   const [open, setOpen] = useState<OpenRoute | null>(null);
   // Gardé ici et non dans la section : changer d'onglet ne remet pas le filtre à « Toutes ».
   const [choice, choose] = useState<RouteChoice | null>(null);
+  // Gardés ici aussi : les filtres sur les résultats chargés survivent à un changement d'onglet.
+  const [filters, setFilters] = useState<RouteFilters>(NO_FILTERS);
   /** Seule la dernière demande a le droit de s'afficher. */
   const latest = useRef({ search: 0, sheet: 0 });
 
@@ -25,6 +28,8 @@ export function useRoutes() {
     const request = (latest.current.search += 1);
     latest.current.sheet += 1;
     setOpen(null);
+    // De nouveaux résultats : les choix des filtres (échelles, plages) viennent d'eux, on repart de zéro.
+    setFilters(NO_FILTERS);
     setSearch({ step: "asking" });
     const area = areaAround(center);
     const answer = await client.list(area.center, activity);
@@ -64,7 +69,7 @@ export function useRoutes() {
     setOpen(null);
   };
 
-  return { search, open, find, refresh, show, openRoute, retry, close, choice, choose };
+  return { search, open, find, refresh, show, openRoute, retry, close, choice, choose, filters, setFilters };
 }
 
 export type Routes = ReturnType<typeof useRoutes>;

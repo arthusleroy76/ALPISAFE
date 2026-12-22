@@ -6,7 +6,7 @@
 import type { GradeEntry } from "../gpx/types";
 import { ACTIVITIES, type ActivityId } from "../outing/rating";
 import { toMercatorBbox, toWgs84, type Bbox } from "./geo";
-import { isAttributionUrl, isLicenceUrl } from "./links";
+import { isAttributionUrl, isLicenceUrl, outingsUrlOf } from "./links";
 import { haversineM } from "../track/stats";
 import { GAP_M } from "./osm";
 import { boxOf, isDay, number, object, text, type Position, type Raw } from "./read";
@@ -204,7 +204,7 @@ export function parseC2cRoute(route: unknown, history: unknown): (RouteDetails &
       url: known ? text(licence.url) : "https://creativecommons.org/licenses/by-sa/3.0/",
       attributionUrl: isAttributionUrl(text(licence.attribution_url), "c2c", id) ? text(licence.attribution_url) : `${SITE}/routes/history/${id}/fr`,
     },
-    links: [{ label: "Sorties récentes", url: `${SITE}/outings?r=${id}` }, ...incidentLinks(document.associations)],
+    links: [{ label: "Sorties récentes", url: outingsUrlOf(id) }, ...incidentLinks(document.associations)],
     segments,
     gaps: hasGaps(segments),
   };

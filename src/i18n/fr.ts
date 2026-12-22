@@ -506,6 +506,46 @@ export const fr = {
     loading: "Lecture des altitudes du relief pour ce tracé…",
     originTitle: "Provenance du tracé",
     gradesReminder: (grades: string) => `camptocamp indique : ${grades}. Rien n’est rempli à ta place : vérifie, puis recopie ce que tu retiens.`,
+    /** Filtres sur les résultats chargés : ils répètent ce que la source écrit, sans note ni « adapté à ton niveau ». */
+    filters: {
+      legend: "Filtrer les résultats",
+      note: "Ces filtres reprennent ce que chaque source écrit, rien de plus. Une cotation ne dit rien des conditions du jour : neige, météo, danger d’avalanche.",
+      activity: "Activité de l’itinéraire",
+      all: "Toutes",
+      scale: "Échelle de cotation",
+      noScale: "Aucune",
+      gradeFrom: "Cotation de",
+      gradeTo: "Cotation jusqu’à",
+      noBound: "Sans borne",
+      diffUpMin: "Dénivelé positif minimum (m)",
+      diffUpMax: "Dénivelé positif maximum (m)",
+      elevationMin: "Altitude maximale minimum (m)",
+      elevationMax: "Altitude maximale maximum (m)",
+      /** Ce que la source ne donne pas, par critère. */
+      lacks: {
+        activity: "sans activité",
+        grade: (scale: string) => `sans cotation « ${scale} »`,
+        diffUp: "sans dénivelé",
+        elevationMax: "sans altitude maximale",
+      },
+      showMissing: (what: string, count: number) => `Montrer aussi les itinéraires ${what} dans la source : ${count}`,
+      reset: "Réinitialiser les filtres",
+      count: (shown: number, total: number) => `${shown} ${shown > 1 ? "affichés" : "affiché"} sur ${total} après filtres.`,
+      none: (total: number) => `Aucun des ${total} itinéraires ne correspond à tes filtres : élargis-les ou réinitialise-les.`,
+    },
+    /** Ligne de la page Sources : Skitour est un lien, pas une source lue. */
+    skitourSource: {
+      use: "Lien seulement, dans la fiche d’un itinéraire de ski de randonnée, vers la page publique des sorties de Skitour. AlpiSafe ne lit rien de ce site pour les retours : ni sorties, ni dates, ni textes",
+      provider: "Skitour",
+      licence: "Rien n’est repris (topos CC BY-SA 4.0, sorties et photos CC BY-NC-ND 4.0) ; seul un lien vers une page publique",
+    },
+    /** Retours récents : liens seulement, AlpiSafe ne lit ni sorties ni dates de sorties. */
+    returns: {
+      title: "Retours récents",
+      unread: "AlpiSafe ne lit pas les retours : regarde la date du dernier sur la source.",
+      c2c: "Sorties récentes de cet itinéraire sur camptocamp",
+      skitour: "Page des sorties de Skitour : cherche ensuite le sommet dans son moteur de recherche",
+    },
   },
   webcams: {
     title: "Webcams",
