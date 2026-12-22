@@ -41,8 +41,11 @@ function decode(value: string): string {
   });
 }
 
-const NAME = String.raw`[^\s/>=<"'!?&]+`;
-const TAG = new RegExp(String.raw`<(/?)(${NAME})((?:\s+${NAME}\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(/?)>`, "y");
+/** Imbrication maximale : les vrais fichiers (GPX, bulletin) en ont 6 à 8 ; au-delà, la pile grossirait pour rien. */
+const MAX_DEPTH = 100;
+const NAME = String.raw`[A-Za-z_:][\w.:-]*`;
+const OPENING = new RegExp(String.raw`<(${NAME})((?:\s+${NAME}\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(/?)>`, "y");
+const CLOSING = new RegExp(String.raw`</(${NAME})\s*>`, "y");
 const ATTRIBUTE = new RegExp(String.raw`(${NAME})\s*=\s*(?:"([^"<]*)"|'([^'<]*)')`, "g");
 
 const local = (name: string) => name.slice(name.indexOf(":") + 1);
@@ -50,7 +53,9 @@ const local = (name: string) => name.slice(name.indexOf(":") + 1);
 function finish(open: Open): unknown {
   const text = open.text.trim();
   if (!open.hasAttributes && !open.hasChildren) return text;
-  const node: Tree = Object.assign(Object.create(null) as Tree, open.attributes, open.children);
+  // Un attribut et un enfant de même nom : l'attribut reste, comme dans l'ancien lecteur (jamais l'inverse,
+  // sinon un fichier pourrait faire passer un enfant pour un attribut).
+  const node: Tree = Object.assign(Object.create(null) as Tree, open.children, open.attributes);
   if (text) node["#text"] = text;
   return node;
 }
@@ -100,21 +105,24 @@ export function readXml(source: string, options: XmlOptions): Tree {
       if (end === -1) throw new XmlError("instruction non fermée");
       at = end + 2;
     } else {
-      TAG.lastIndex = lt;
-      const tag = TAG.exec(source);
-      if (!tag) throw new XmlError("balise mal formée");
-      at = TAG.lastIndex;
-      const [, closing, raw, attributeSource, selfClosing] = tag;
-      if (closing) {
+      if (source.startsWith("</", lt)) {
+        CLOSING.lastIndex = lt;
+        const tag = CLOSING.exec(source);
         const open = stack.pop();
-        if (!open || open.raw !== raw || selfClosing) throw new XmlError("balise fermante inattendue");
+        if (!tag || !open || open.raw !== tag[1]) throw new XmlError("balise fermante inattendue");
+        at = CLOSING.lastIndex;
         attach(open);
         continue;
       }
+      OPENING.lastIndex = lt;
+      const tag = OPENING.exec(source);
+      if (!tag) throw new XmlError("balise mal formée");
+      at = OPENING.lastIndex;
+      const [, raw, attributeSource, selfClosing] = tag;
       if (stack.length === 0) {
         if (rootSeen) throw new XmlError("plusieurs éléments racine");
         rootSeen = true;
-      }
+      } else if (stack.length >= MAX_DEPTH && !selfClosing) throw new XmlError("éléments trop imbriqués");
       const open: Open = { raw, key: nameOf(raw), attributes: fresh(), children: fresh(), text: "", hasChildren: false, hasAttributes: false };
       const seen = new Set<string>();
       for (const [, name, double, single] of attributeSource.matchAll(ATTRIBUTE)) {

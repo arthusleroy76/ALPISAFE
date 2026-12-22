@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readXml, XmlError } from "@/domain/xml/light";
 
+const MAX_DEPTH = 100;
 const gpx = { attributePrefix: "@", stripNamespaces: true, alwaysList: new Set(["wpt"]) };
 const read = (xml: string, options = { attributePrefix: "" } as Parameters<typeof readXml>[1]) => JSON.parse(JSON.stringify(readXml(xml, options)));
 
@@ -38,9 +40,46 @@ describe("readXml", () => {
     expect(Object.getPrototypeOf(tree)).toBeNull();
   });
 
-  it("lit un document très profond sans faire tomber la pile", () => {
-    const depth = 50_000;
-    expect(() => readXml(`${"<a>".repeat(depth)}x${"</a>".repeat(depth)}`, { attributePrefix: "" })).not.toThrow();
+  it("refuse un document trop profond avant d'avoir rempli la mémoire, et lit les profondeurs réelles", () => {
+    const nest = (depth: number) => `${"<a>".repeat(depth)}x${"</a>".repeat(depth)}`;
+    expect(() => readXml(nest(MAX_DEPTH), { attributePrefix: "" })).not.toThrow();
+    expect(() => readXml(nest(MAX_DEPTH + 1), { attributePrefix: "" })).toThrow(XmlError);
+    expect(() => readXml(nest(3_000_000), { attributePrefix: "" })).toThrow(XmlError);
+  });
+
+  it("ne laisse pas __proto__ ni constructor, en élément ou en attribut, toucher aux objets ordinaires", () => {
+    for (const prefix of ["", "@"]) {
+      const tree = read(`<a __proto__="1" constructor="2" prototype="3"><__proto__>x</__proto__><constructor><b/></constructor></a>`, { attributePrefix: prefix });
+      expect(tree.a).toBeTypeOf("object");
+      expect(({} as Record<string, unknown>).x).toBeUndefined();
+      expect(Object.getPrototypeOf({})).toBe(Object.prototype);
+      expect(Object.keys({})).toEqual([]);
+    }
+    const tree = readXml(`<a __proto__="1"><__proto__>x</__proto__></a>`, { attributePrefix: "" });
+    expect(Object.getPrototypeOf((tree as Record<string, unknown>).a)).toBeNull();
+  });
+
+  it("ne décode pas deux fois, et ne lit que les références numériques valides", () => {
+    expect(read("<a>&amp;lt; &amp;#65;</a>")).toEqual({ a: "&lt; &#65;" });
+    expect(read("<a>&#65; &#x41; &#X41;</a>")).toEqual({ a: "A A &#X41;" });
+  });
+
+  it("accepte un « > » dans un attribut, et des guillemets de l'autre sorte dans sa valeur", () => {
+    expect(read(`<a x=">" y='"' z="'"/>`, { attributePrefix: "@" })).toEqual({ a: { "@x": ">", "@y": '"', "@z": "'" } });
+  });
+
+  it("garde l'ordre du texte mixte, sans ses enfants", () => {
+    expect(read("<a>x<b/>y</a>")).toEqual({ a: { b: "", "#text": "xy" } });
+  });
+
+  it("garde l'attribut quand un enfant porte le même nom, comme le lecteur d'avant", () => {
+    expect(read(`<a x="1"><x>2</x></a>`)).toEqual({ a: { x: "1" } });
+    expect(read(`<a x="1"><x>2</x><x>3</x></a>`)).toEqual({ a: { x: "1" } });
+    expect(read(`<a><x>2</x></a>`)).toEqual({ a: { x: "2" } });
+  });
+
+  it("ne prend jamais un attribut pour le texte de l'élément", () => {
+    expect(() => readXml(`<DATEVALIDITE #text="2099-01-01T00:00:00Z"/>`, { attributePrefix: "" })).toThrow(XmlError);
   });
 
   it.each([
@@ -58,7 +97,25 @@ describe("readXml", () => {
     ["un CDATA non fermé", "<a><![CDATA[x</a>"],
     ["une déclaration de type de document", `<!DOCTYPE a [<!ENTITY e "x">]><a/>`],
     ["un document vide", ""],
+    ["un nom d'élément qui commence par un chiffre", "<1a/>"],
+    ["un nom d'attribut réservé", `<a #text="1"/>`],
+    ["un attribut sur une balise fermante", `<a></a x="1">`],
+    ["des préfixes d'espace de noms différents", "<a:b></c:b>"],
+    ["un élément avec un guillemet dans son nom", `<a"b/>`],
   ])("refuse %s", (_label, xml) => {
     expect(() => readXml(xml, { attributePrefix: "" })).toThrow(XmlError);
+  });
+});
+
+describe("lecture des fichiers réels", () => {
+  const expected = JSON.parse(readFileSync("tests/fixtures/xml-arbres-attendus.json", "utf8")) as Record<string, { kind: "gpx" | "bra"; tree: unknown }>;
+  const REPEATED = new Set(["trk", "trkseg", "trkpt", "rte", "rtept", "wpt", "grade", "link"]);
+
+  it.each(Object.entries(expected))("%s donne le même arbre que l'ancien lecteur général", (name, { kind, tree }) => {
+    const text = readFileSync(`tests/fixtures/${name}`, "utf8").replace(/^\uFEFF/, "").trim();
+    const mine = kind === "gpx" ? readXml(text, { attributePrefix: "@", stripNamespaces: true, alwaysList: REPEATED }) : readXml(text, { attributePrefix: "" });
+    const withoutDeclarations = (value: unknown): unknown => Array.isArray(value) ? value.map(withoutDeclarations)
+      : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).filter(([key]) => !key.startsWith("?")).map(([key, item]) => [key, withoutDeclarations(item)])) : value;
+    expect(withoutDeclarations(JSON.parse(JSON.stringify(mine)))).toEqual(tree);
   });
 });

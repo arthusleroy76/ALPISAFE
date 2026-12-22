@@ -1,0 +1,372 @@
+{
+ "bra-belledonne.xml": {
+  "kind": "bra",
+  "tree": {
+   "BULLETINS_NEIGE_AVALANCHE": {
+    "DateValidite": "2026-12-10T18:00:00",
+    "CARTOUCHERISQUE": {
+     "RISQUE": {
+      "RISQUE1": "2",
+      "EVOLURISQUE1": "",
+      "LOC1": "<2100",
+      "ALTITUDE": "2100",
+      "RISQUE2": "3",
+      "EVOLURISQUE2": "2",
+      "LOC2": ">2100",
+      "RISQUEMAXI": "3",
+      "COMMENTAIRE": "Texte fictif : au-dessus de 2100 m risque marqué évoluant en risque limité, plus bas risque limité.",
+      "RISQUEMAXIJ2": "2",
+      "DATE_RISQUE_J2": "2026-12-11T00:00:00"
+     },
+     "PENTE": {
+      "NE": "true",
+      "E": "false",
+      "SE": "false",
+      "S": "false",
+      "SW": "false",
+      "W": "false",
+      "NW": "true",
+      "N": "true",
+      "COMMENTAIRE": ""
+     },
+     "ACCIDENTEL": "Texte fictif de déclenchements skieurs.",
+     "NATUREL": "Texte fictif de départs spontanés.",
+     "RESUME": "Départs spontanés : texte fictif.\nDéclenchements skieurs : texte fictif.",
+     "RisqueJ2": "risque limité",
+     "CommentaireRisqueJ2": "Tendance fictive.",
+     "AVIS": "",
+     "VIGILANCE": ""
+    },
+    "STABILITE": {
+     "SitAvalTyp": {
+      "SAT1": "1",
+      "SAT2": ""
+     },
+     "TEXTE": "Stabilité fictive."
+    },
+    "TYPEBULLETIN": "BRA",
+    "ID": "8",
+    "MASSIF": "Belledonne",
+    "DATEBULLETIN": "2026-12-09T16:00:00",
+    "DATEECHEANCE": "2026-12-10T18:00:00",
+    "DATEVALIDITE": "2026-12-10T18:00:00",
+    "DATEDIFFUSION": "2026-12-09T16:12:00",
+    "AMENDEMENT": "false"
+   }
+  }
+ },
+ "deux-segments-fictif.gpx": {
+  "kind": "gpx",
+  "tree": {
+   "gpx": {
+    "metadata": {
+     "name": "Fixture fictive à deux segments"
+    },
+    "wpt": [
+     {
+      "name": "Repère fictif",
+      "@lat": "45.9205",
+      "@lon": "6.8705"
+     }
+    ],
+    "trk": [
+     {
+      "trkseg": [
+       {
+        "trkpt": [
+         {
+          "ele": "1040",
+          "@lat": "45.9200",
+          "@lon": "6.8700"
+         },
+         {
+          "ele": "1085",
+          "@lat": "45.9230",
+          "@lon": "6.8720"
+         },
+         {
+          "ele": "1150",
+          "@lat": "45.9260",
+          "@lon": "6.8745"
+         },
+         {
+          "ele": "1120",
+          "@lat": "45.9290",
+          "@lon": "6.8760"
+         }
+        ]
+       },
+       {
+        "trkpt": [
+         {
+          "ele": "1130",
+          "@lat": "45.9320",
+          "@lon": "6.8790"
+         },
+         {
+          "ele": "1210",
+          "@lat": "45.9350",
+          "@lon": "6.8815"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "@version": "1.1",
+    "@creator": "tests"
+   }
+  }
+ },
+ "glacier-morteratsch-fictif.gpx": {
+  "kind": "gpx",
+  "tree": {
+   "gpx": {
+    "metadata": {
+     "name": "Fixture fictive près du glacier de Morteratsch"
+    },
+    "trk": [
+     {
+      "trkseg": [
+       {
+        "trkpt": [
+         {
+          "ele": "2200",
+          "@lat": "46.4100",
+          "@lon": "9.9300"
+         },
+         {
+          "ele": "2250",
+          "@lat": "46.4050",
+          "@lon": "9.9250"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "@version": "1.1",
+    "@creator": "tests"
+   }
+  }
+ },
+ "glacier-zinal-fictif.gpx": {
+  "kind": "gpx",
+  "tree": {
+   "gpx": {
+    "metadata": {
+     "name": "Fixture fictive près du glacier de Zinal"
+    },
+    "trk": [
+     {
+      "trkseg": [
+       {
+        "trkpt": [
+         {
+          "ele": "2800",
+          "@lat": "46.0800",
+          "@lon": "7.6340"
+         },
+         {
+          "ele": "2820",
+          "@lat": "46.0790",
+          "@lon": "7.6345"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "@version": "1.1",
+    "@creator": "tests"
+   }
+  }
+ },
+ "ligne-fictive.gpx": {
+  "kind": "gpx",
+  "tree": {
+   "gpx": {
+    "metadata": {
+     "name": "Fixture fictive en ligne droite"
+    },
+    "trk": [
+     {
+      "trkseg": [
+       {
+        "trkpt": [
+         {
+          "ele": "1000",
+          "@lat": "45.9200",
+          "@lon": "6.8750"
+         },
+         {
+          "ele": "1100",
+          "@lat": "45.9275",
+          "@lon": "6.8750"
+         },
+         {
+          "ele": "1200",
+          "@lat": "45.9350",
+          "@lon": "6.8750"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "@version": "1.1",
+    "@creator": "tests"
+   }
+  }
+ },
+ "montee-fictive.export.gpx": {
+  "kind": "gpx",
+  "tree": {
+   "gpx": {
+    "metadata": {
+     "name": "Montée fictive"
+    },
+    "wpt": [
+     {
+      "name": "Col fictif",
+      "@lat": "45.018",
+      "@lon": "6.0001"
+     },
+     {
+      "name": "Repère lointain",
+      "@lat": "45.2",
+      "@lon": "6.3"
+     }
+    ],
+    "trk": [
+     {
+      "trkseg": [
+       {
+        "trkpt": [
+         {
+          "ele": "1000",
+          "@lat": "45",
+          "@lon": "6"
+         },
+         {
+          "ele": "1300",
+          "@lat": "45.009",
+          "@lon": "6"
+         },
+         {
+          "ele": "1600",
+          "@lat": "45.018",
+          "@lon": "6"
+         },
+         {
+          "ele": "1350",
+          "@lat": "45.027",
+          "@lon": "6"
+         },
+         {
+          "ele": "1350",
+          "@lat": "45.036",
+          "@lon": "6"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "@version": "1.1",
+    "@creator": "AlpiSafe"
+   }
+  }
+ },
+ "montee-fictive.gpx": {
+  "kind": "gpx",
+  "tree": {
+   "gpx": {
+    "metadata": {
+     "name": "Fixture fictive montée et descente"
+    },
+    "wpt": [
+     {
+      "name": "Col fictif",
+      "@lat": "45.0180",
+      "@lon": "6.0001"
+     },
+     {
+      "name": "Repère lointain",
+      "@lat": "45.2000",
+      "@lon": "6.3000"
+     }
+    ],
+    "trk": [
+     {
+      "trkseg": [
+       {
+        "trkpt": [
+         {
+          "ele": "1000",
+          "@lat": "45.0000",
+          "@lon": "6.0000"
+         },
+         {
+          "ele": "1300",
+          "@lat": "45.0090",
+          "@lon": "6.0000"
+         },
+         {
+          "ele": "1600",
+          "@lat": "45.0180",
+          "@lon": "6.0000"
+         },
+         {
+          "ele": "1350",
+          "@lat": "45.0270",
+          "@lon": "6.0000"
+         },
+         {
+          "ele": "1350",
+          "@lat": "45.0360",
+          "@lon": "6.0000"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "@version": "1.1",
+    "@creator": "tests"
+   }
+  }
+ },
+ "sans-altitude-fictif.gpx": {
+  "kind": "gpx",
+  "tree": {
+   "gpx": {
+    "trk": [
+     {
+      "name": "Fixture fictive sans altitude",
+      "trkseg": [
+       {
+        "trkpt": [
+         {
+          "@lat": "45.9200",
+          "@lon": "6.8700"
+         },
+         {
+          "@lat": "45.9230",
+          "@lon": "6.8720"
+         },
+         {
+          "@lat": "45.9260",
+          "@lon": "6.8745"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "@version": "1.1",
+    "@creator": "tests"
+   }
+  }
+ }
+}
