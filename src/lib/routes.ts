@@ -1,6 +1,6 @@
 import type { RouteActivity, RouteDetails, RouteSummary } from "@/domain/routes/c2c";
 import { areaAround, type Bbox } from "@/domain/routes/geo";
-import { osmSearches, overpassListQuery, overpassRouteQuery, overpassTimedOut, overpassUrl, parseOverpassList, parseOverpassRoute } from "@/domain/routes/osm";
+import { osmSearches, parseOverpassList, parseOverpassRoute } from "@/domain/routes/osm";
 import { routesNear, type NearRoute } from "@/domain/routes/routes";
 import { providers as configured, type Providers } from "@/providers";
 
@@ -19,8 +19,8 @@ type Options = {
 type Answer<T> = { status: "ok"; value: T } | { status: "busy" | "failed" };
 
 const RELAY = "/api/itineraires/c2c";
-/** Overpass dit « trop de demandes » par ces codes. */
-const OVERLOADED = new Set([429, 502, 503, 504]);
+/** Overpass, par le relais du serveur : deux essais de 25 s au plus de son côté. */
+const OSM_RELAY = "/api/osm";
 /** Au millième de degré, vers l'extérieur : des recherches voisines tombent sur les mêmes réponses gardées. */
 const thousandth = (bbox: Bbox): Bbox => {
   const round = (value: number, how: (n: number) => number) => Number((how(Number((value * 1000).toFixed(6))) / 1000).toFixed(3));
@@ -28,16 +28,15 @@ const thousandth = (bbox: Bbox): Bbox => {
   return [round(west, Math.floor), round(south, Math.floor), round(east, Math.ceil), round(north, Math.ceil)];
 };
 
-/** Deux sources : camptocamp par le relais du serveur, OpenStreetMap par Overpass. Gardé le temps de la page, sauf les échecs. */
+/** Deux sources, toutes deux par un relais du serveur : camptocamp, et OpenStreetMap (Overpass). Gardé le temps de la page, sauf les échecs. */
 export function createRoutes({ provider = configured.routes, fetcher = fetch, now = Date.now, timeoutMs }: Options = {}) {
   const known = new Map<string, unknown>();
   const ask = async <T>(url: string, limitMs: number, label: string, read: (response: Response) => Promise<Answer<T>>): Promise<Answer<T>> => {
     const kept = known.get(url);
     if (kept !== undefined) return { status: "ok", value: kept as T };
     try {
-      // Le relais est sur le même site : ses cookies seulement (la protection d'accès de Vercel en dépend). Overpass : aucun.
-      const credentials: RequestCredentials = url.startsWith("/") ? "same-origin" : "omit";
-      const response = await fetcher(url, { credentials, signal: AbortSignal.timeout(timeoutMs ?? limitMs) });
+      // Les relais sont sur le même site : ses cookies seulement (la protection d'accès de Vercel en dépend).
+      const response = await fetcher(url, { credentials: "same-origin", signal: AbortSignal.timeout(timeoutMs ?? limitMs) });
       const answer = await read(response);
       if (answer.status === "ok") known.set(url, answer.value);
       else console.warn(`Réponse de ${label} inutilisable`, answer.status, response.status);
@@ -47,24 +46,18 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
       return { status: "failed" };
     }
   };
-  /** Réponse du relais : son état est dans le corps, quel que soit le code HTTP. */
-  const relay = <T>(url: string, pick: (body: Record<string, unknown>) => T | null) =>
-    ask<T>(url, 20_000, "le relais camptocamp", async (response) => {
+  /** Réponse d'un relais : son état est dans le corps, quel que soit le code HTTP. Un échec réseau ou un corps illisible sont dits « failed ». */
+  const relayed = <T>(url: string, limitMs: number, label: string, pick: (body: Record<string, unknown>) => T | null) =>
+    ask<T>(url, limitMs, label, async (response) => {
       const body = (await response.json().catch(() => null)) as Record<string, unknown> | null;
       if (body?.status === "busy") return { status: "busy" };
       const value = body?.status === "ok" ? pick(body) : null;
       return value === null ? { status: "failed" } : { status: "ok", value };
     });
-  /** Hors délai, Overpass répond 200 avec une `remark` : occupé, comme un 429, et jamais gardé. */
-  const overpass = <T>(url: string, wanted: "relation" | "way", parse: (json: unknown) => T | null) =>
-    ask<T>(url, 30_000, "Overpass", async (response) => {
-      if (OVERLOADED.has(response.status)) return { status: "busy" };
-      if (!response.ok) return { status: "failed" };
-      const json = await response.json().catch(() => null);
-      if (overpassTimedOut(json, wanted)) return { status: "busy" };
-      const value = parse(json);
-      return value === null ? { status: "failed" } : { status: "ok", value };
-    });
+  const relay = <T>(url: string, pick: (body: Record<string, unknown>) => T | null) => relayed(url, 20_000, "le relais camptocamp", pick);
+  /** Le relais a déjà vu passer le « hors délai » d'Overpass : il le dit « busy ». */
+  const overpass = <T>(params: Record<string, string>, parse: (json: unknown) => T | null) =>
+    relayed(`${OSM_RELAY}?${new URLSearchParams(params)}`, 60_000, "le relais OpenStreetMap", (body) => parse(body.data));
   const relayUrl = (params: Record<string, string>) => `${RELAY}?${new URLSearchParams(params)}`;
 
   return {
@@ -77,7 +70,7 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
         wanted.map((source) =>
           source === "c2c"
             ? relay(relayUrl({ bbox: bbox.join(","), activity }), (body) => (Array.isArray(body.routes) ? (body.routes as RouteSummary[]) : null))
-            : overpass(overpassUrl(provider.osm.url, overpassListQuery(bbox, activity)), "relation", parseOverpassList),
+            : overpass({ kind: "routes", bbox: bbox.join(","), activity }, parseOverpassList),
         ),
       );
       const lists: RouteSummary[][] = [];
@@ -102,7 +95,7 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
           ? await relay(relayUrl({ id: String(summary.id) }), (body) => (body.route ? (body.route as RouteDetails) : null))
           : await (() => {
               const bbox = thousandth(area.bbox);
-              return overpass(overpassUrl(provider.osm.url, overpassRouteQuery(summary.id, bbox)), "way", (json) => parseOverpassRoute(json, bbox));
+              return overpass({ kind: "routes", bbox: bbox.join(","), activity: "", id: String(summary.id) }, (json) => parseOverpassRoute(json, bbox));
             })();
       return answer.status === "ok" ? { status: "ok", route: answer.value } : { status: answer.status };
     },

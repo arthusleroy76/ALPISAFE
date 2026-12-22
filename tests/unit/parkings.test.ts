@@ -81,22 +81,19 @@ describe("trackStart", () => {
 });
 
 describe("createParkings", () => {
-  it("rend la liste lue chez Overpass, sans cookie", async () => {
-    let init: RequestInit | undefined;
-    const client = createParkings({ provider, fetcher: async (_url: string, options?: RequestInit) => { init = options; return reply(200, { elements: [node(1, 45.05)] })(); } });
+  it("passe par le relais du serveur, avec les cookies du site seulement", async () => {
+    const seen: Array<{ url: string; init?: RequestInit }> = [];
+    const client = createParkings({ provider, fetcher: async (url: string, init?: RequestInit) => { seen.push({ url, init }); return reply(200, { status: "ok", data: { elements: [node(1, 45.05)] } })(); } });
     expect(await client.find(from)).toMatchObject({ status: "ok", parkings: [{ id: 1 }] });
-    expect(init?.credentials).toBe("omit");
-  });
-
-  it("dit occupé pour un 200 qui porte une remarque de délai, même avec des éléments", async () => {
-    const body = { remark: "runtime error: Query timed out in \"query\"", elements: [node(1, 45.05)] };
-    expect(await createParkings({ provider, fetcher: reply(200, body) }).find(from)).toEqual({ status: "busy" });
+    expect(seen[0].url).toBe("/api/osm?kind=parkings&lat=45.05&lng=6.4");
+    expect(seen[0].init?.credentials).toBe("same-origin");
   });
 
   it("distingue occupé, en échec et illisible", async () => {
-    expect(await createParkings({ provider, fetcher: reply(429, {}) }).find(from)).toEqual({ status: "busy" });
-    expect(await createParkings({ provider, fetcher: reply(500, {}) }).find(from)).toEqual({ status: "failed" });
-    expect(await createParkings({ provider, fetcher: reply(200, { rien: 1 }) }).find(from)).toEqual({ status: "failed" });
+    expect(await createParkings({ provider, fetcher: reply(429, { status: "busy" }) }).find(from)).toEqual({ status: "busy" });
+    expect(await createParkings({ provider, fetcher: reply(502, { status: "failed" }) }).find(from)).toEqual({ status: "failed" });
+    expect(await createParkings({ provider, fetcher: reply(200, { status: "ok", data: { rien: 1 } }) }).find(from)).toEqual({ status: "failed" });
+    expect(await createParkings({ provider, fetcher: async () => new Response("<html>", { status: 502 }) }).find(from)).toEqual({ status: "failed" });
     expect(await createParkings({ provider, fetcher: async () => { throw new Error("hors ligne"); } }).find(from)).toEqual({ status: "failed" });
   });
 });

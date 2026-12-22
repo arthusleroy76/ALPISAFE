@@ -4,7 +4,7 @@ const section = (page: import("@playwright/test").Page) => page.getByRole("regio
 
 test("rien ne part sans un geste ; la recherche dit ce qu'elle envoie et ce que les données ne disent pas", async ({ page }) => {
   const asked: string[] = [];
-  page.on("request", (request) => { if (request.url().includes("winter_sports") || decodeURIComponent(request.url()).includes("winter_sports")) asked.push(request.url()); });
+  page.on("request", (request) => { if (request.url().includes("/api/osm?kind=ski")) asked.push(request.url()); });
   await openMap(page);
   await openSearch(page, "Domaines skiables");
   const ski = section(page);

@@ -1,6 +1,6 @@
 import { areaAround, type Bbox } from "@/domain/routes/geo";
-import { overpassTimedOut, overpassUrl } from "@/domain/routes/osm";
-import { parseSkiAnswer, skiQuery, type SkiAnswer } from "@/domain/ski/areas";
+import { object } from "@/domain/routes/read";
+import { parseSkiAnswer, type SkiAnswer } from "@/domain/ski/areas";
 import { providers as configured } from "@/providers";
 
 export type SkiList = { status: "ok"; area: { center: { lat: number; lng: number }; bbox: Bbox }; answer: SkiAnswer } | { status: "busy" | "failed" };
@@ -11,22 +11,21 @@ type Options = {
   timeoutMs?: number;
 };
 
-const OVERLOADED = new Set([429, 502, 503, 504]);
-
-/** Overpass, depuis l'appareil, sans cookie ; rien n'est gardé après la page. */
-export function createSki({ provider = configured.routes.osm, fetcher = fetch, timeoutMs = 30_000 }: Options = {}) {
+/** Overpass, par le relais du serveur d'AlpiSafe ; rien n'est gardé après la page. */
+export function createSki({ provider = configured.routes.osm, fetcher = fetch, timeoutMs = 60_000 }: Options = {}) {
   const find = async (center: { lat: number; lng: number }): Promise<SkiList> => {
+    if (!provider.enabled) return { status: "failed" };
     const area = areaAround(center);
     try {
-      const response = await fetcher(overpassUrl(provider.url, skiQuery(area.bbox)), { credentials: "omit", signal: AbortSignal.timeout(timeoutMs) });
-      if (OVERLOADED.has(response.status)) return { status: "busy" };
-      if (!response.ok) return { status: "failed" };
-      const json = await response.json().catch(() => null);
-      if (overpassTimedOut(json, "way")) return { status: "busy" };
-      const answer = parseSkiAnswer(json, center);
+      const address = `/api/osm?${new URLSearchParams({ kind: "ski", bbox: area.bbox.join(",") })}`;
+      const response = await fetcher(address, { credentials: "same-origin", signal: AbortSignal.timeout(timeoutMs) });
+      const body = object(await response.json().catch(() => null));
+      if (body.status === "busy") return { status: "busy" };
+      if (body.status !== "ok") return { status: "failed" };
+      const answer = parseSkiAnswer(body.data, center);
       return answer ? { status: "ok", area, answer } : { status: "failed" };
     } catch (error) {
-      console.warn("Overpass injoignable (domaines skiables)", error);
+      console.warn("Relais OpenStreetMap injoignable (domaines skiables)", error);
       return { status: "failed" };
     }
   };

@@ -11,7 +11,10 @@ const area = areaAround(center);
 const c2cRoute = { source: "c2c", id: 11, name: "Itinéraire fictif", activities: ["hiking"], grades: [], heightDiffUp: null, elevationMax: null, hasGeometry: true, bbox: null, at: { lat: 45.9, lon: 6.9 } };
 const relay = (status: string, httpStatus: number) =>
   Response.json(status === "ok" ? { status, routes: [c2cRoute] } : { status }, { status: httpStatus });
-const overpassList = () => Response.json(fixture("overpass-liste.json"));
+/** Le relais d'Overpass rend la réponse brute sous `data`. */
+const osmOk = (data: unknown) => Response.json({ status: "ok", data });
+const osmRelay = (status: "busy" | "failed") => Response.json({ status }, { status: status === "busy" ? 429 : 502 });
+const overpassList = () => osmOk(fixture("overpass-liste.json"));
 
 /** Un faux réseau : répond selon l'adresse, et note les appels. */
 const network = (c2c: () => Response | Promise<Response>, osm: () => Response | Promise<Response>) => {
@@ -22,8 +25,8 @@ const network = (c2c: () => Response | Promise<Response>, osm: () => Response | 
   };
   return { calls, fetcher };
 };
-const c2cCalls = <T extends { url: string }>(calls: T[]) => calls.filter((call) => call.url.startsWith("/api/"));
-const osmCalls = <T extends { url: string }>(calls: T[]) => calls.filter((call) => call.url.startsWith("https://overpass"));
+const c2cCalls = <T extends { url: string }>(calls: T[]) => calls.filter((call) => call.url.startsWith("/api/itineraires"));
+const osmCalls = <T extends { url: string }>(calls: T[]) => calls.filter((call) => call.url.startsWith("/api/osm"));
 
 describe("client des itinéraires en ligne", () => {
   it("n'appelle pas Overpass pour l'alpinisme", async () => {
@@ -40,7 +43,8 @@ describe("client des itinéraires en ligne", () => {
     const vtt = network(() => relay("ok", 200), overpassList);
     await createRoutes({ provider, fetcher: vtt.fetcher }).list(center, "vtt");
     expect(osmCalls(vtt.calls)).toHaveLength(1);
-    expect(decodeURIComponent(osmCalls(vtt.calls)[0].url.split("?data=")[1].replaceAll("+", " "))).toContain("^(mtb)$");
+    const asked = new URL(osmCalls(vtt.calls)[0].url, "https://alpisafe.test").searchParams;
+    expect([asked.get("kind"), asked.get("activity")]).toEqual(["routes", "vtt"]);
     expect(new URL(c2cCalls(vtt.calls)[0].url, "https://alpisafe.test").searchParams.get("activity")).toBe("vtt");
     const ski = network(() => relay("ok", 200), overpassList);
     await createRoutes({ provider, fetcher: ski.fetcher }).list(center, "ski");
@@ -55,9 +59,9 @@ describe("client des itinéraires en ligne", () => {
     expect(list.askedAt).toBe(42);
     expect(list.routes.some((route) => route.source === "osm")).toBe(true);
     expect(list.routes.some((route) => route.source === "c2c")).toBe(true);
-    // Le relais est sur le même site : ses cookies seulement (la protection d'accès de Vercel en dépend). Overpass : aucun.
+    // Les relais sont sur le même site : ses cookies seulement (la protection d'accès de Vercel en dépend). Plus aucun appel direct à Overpass.
     for (const call of c2cCalls(calls)) expect(call.init).toMatchObject({ credentials: "same-origin" });
-    for (const call of osmCalls(calls)) expect(call.init).toMatchObject({ credentials: "omit" });
+    for (const call of osmCalls(calls)) expect(call.init).toMatchObject({ credentials: "same-origin" });
   });
 
   it("arrondit la zone vers l'extérieur au millième de degré, pour les deux sources", async () => {
@@ -73,12 +77,11 @@ describe("client des itinéraires en ligne", () => {
     expect(west).toBeGreaterThan(w - 0.001);
     expect(north).toBeLessThan(n + 0.001);
     expect(calls[0].url).toContain(`bbox=${west}%2C${south}%2C${east}%2C${north}`);
-    const overpass = decodeURIComponent(osmCalls(calls)[0].url.split("?data=")[1].replaceAll("+", " "));
-    expect(overpass).toContain(`${south},${west},${north},${east}`);
+    expect(new URL(osmCalls(calls)[0].url, "https://alpisafe.test").searchParams.get("bbox")).toBe(`${west},${south},${east},${north}`);
   });
 
   it.each([429, 502, 503, 504])("Overpass en %i : itinéraires camptocamp et osm « occupé »", async (code) => {
-    const { fetcher } = network(() => relay("ok", 200), () => new Response("", { status: code }));
+    const { fetcher } = network(() => relay("ok", 200), () => Response.json({ status: "busy" }, { status: code }));
     const list = await createRoutes({ provider, fetcher }).list(center, "");
     expect(list.routes.map((route) => route.source)).toEqual(["c2c"]);
     expect(list.busy).toEqual(["osm"]);
@@ -141,7 +144,7 @@ describe("client des itinéraires en ligne", () => {
   });
 
   it("Overpass hors délai (200, remark, rien) : osm « occupé », et la réponse n'est pas gardée", async () => {
-    const { calls, fetcher } = network(() => relay("ok", 200), () => Response.json(fixture("overpass-liste-delai.json")));
+    const { calls, fetcher } = network(() => relay("ok", 200), () => osmRelay("busy"));
     const routes = createRoutes({ provider, fetcher });
     const list = await routes.list(center, "");
     expect(list.busy).toEqual(["osm"]);
@@ -157,7 +160,7 @@ describe("client des itinéraires en ligne", () => {
     const calls: string[] = [];
     const fetcher = async (url: string, init?: RequestInit) => {
       calls.push(url);
-      return url.startsWith("/api/") ? silent(init) : overpassList();
+      return url.startsWith("/api/itineraires") ? silent(init) : overpassList();
     };
     const answer = await createRoutes({ provider, fetcher, timeoutMs: 20 }).list(center, "");
     expect(answer.missing).toEqual(["c2c"]);
@@ -184,17 +187,18 @@ describe("client des itinéraires en ligne", () => {
     });
 
     it("OSM : interroge Overpass sur la relation et découpe sur la zone", async () => {
-      const { calls, fetcher } = network(() => relay("ok", 200), () => Response.json(sheet));
+      const { calls, fetcher } = network(() => relay("ok", 200), () => osmOk(sheet));
       const id = sheet.elements.find((element: { type: string }) => element.type === "relation").id;
       const result = await createRoutes({ provider, fetcher }).details({ ...c2cRoute, source: "osm", id } as never, area);
       expect(result.status).toBe("ok");
-      expect(decodeURIComponent(calls[0].url.split("?data=")[1].replaceAll("+", " "))).toContain(`relation(${id})`);
+      const asked = new URL(calls[0].url, "https://alpisafe.test").searchParams;
+      expect([asked.get("kind"), asked.get("id")]).toEqual(["routes", String(id)]);
       if (result.status === "ok") expect(result.route.source).toBe("osm");
     });
 
-    it("OSM hors délai (relation sans ses chemins, remark) : occupé, et pas gardé", async () => {
+    it("OSM hors délai (le relais dit occupé) : occupé, et pas gardé", async () => {
       const delai = fixture("overpass-relation-delai.json");
-      const { calls, fetcher } = network(() => relay("ok", 200), () => Response.json(delai));
+      const { calls, fetcher } = network(() => relay("ok", 200), () => osmRelay("busy"));
       const routes = createRoutes({ provider, fetcher });
       const osm = { ...c2cRoute, source: "osm", id: delai.elements[0].id } as never;
       expect(await routes.details(osm, area)).toEqual({ status: "busy" });
@@ -225,9 +229,10 @@ describe("client des itinéraires en ligne", () => {
 
     it("OSM : surcharge, panne et réponse illisible", async () => {
       const osm = { ...c2cRoute, source: "osm" } as never;
-      expect(await createRoutes({ provider, fetcher: network(() => relay("ok", 200), () => new Response("", { status: 429 })).fetcher }).details(osm, area)).toEqual({ status: "busy" });
-      expect(await createRoutes({ provider, fetcher: network(() => relay("ok", 200), () => new Response("", { status: 500 })).fetcher }).details(osm, area)).toEqual({ status: "failed" });
-      expect(await createRoutes({ provider, fetcher: network(() => relay("ok", 200), () => Response.json({})).fetcher }).details(osm, area)).toEqual({ status: "failed" });
+      expect(await createRoutes({ provider, fetcher: network(() => relay("ok", 200), () => osmRelay("busy")).fetcher }).details(osm, area)).toEqual({ status: "busy" });
+      expect(await createRoutes({ provider, fetcher: network(() => relay("ok", 200), () => osmRelay("failed")).fetcher }).details(osm, area)).toEqual({ status: "failed" });
+      expect(await createRoutes({ provider, fetcher: network(() => relay("ok", 200), () => new Response("<html>", { status: 502 })).fetcher }).details(osm, area)).toEqual({ status: "failed" });
+      expect(await createRoutes({ provider, fetcher: network(() => relay("ok", 200), () => osmOk({})).fetcher }).details(osm, area)).toEqual({ status: "failed" });
     });
   });
 });

@@ -1,0 +1,128 @@
+/**
+ * Relais d'Overpass, côté serveur. L'instance publique ne renvoie pas d'en-tête CORS quand elle refuse
+ * ou sature (406, 502) : le navigateur n'y voyait qu'un échec réseau. Le serveur la lit à sa place.
+ * Il ne relaie jamais une requête libre : il reçoit un type de recherche et ses paramètres, puis écrit lui-même la requête.
+ * Aucune coordonnée reçue n'est journalisée ni gardée au-delà de la réponse mise en cache.
+ */
+import { isRouteActivity, type RouteActivity } from "@/domain/routes/c2c";
+import { askedRoutesArea, type Bbox } from "@/domain/routes/geo";
+import { osmSearches, overpassListQuery, overpassRouteQuery, overpassTimedOut } from "@/domain/routes/osm";
+import { object, text } from "@/domain/routes/read";
+import { openingQuery } from "@/domain/refuges/opening";
+import { parkingQuery } from "@/domain/parkings/parkings";
+import { skiQuery } from "@/domain/ski/areas";
+import { providers } from "@/providers";
+import { siteConfig } from "@/seo/site";
+
+export type OsmRequest =
+  | { kind: "routes"; bbox: Bbox; activity: RouteActivity | ""; id?: number }
+  | { kind: "ski"; bbox: Bbox }
+  | { kind: "parkings"; lat: number; lng: number }
+  | { kind: "refuge-opening"; lat: number; lng: number };
+export type OsmAnswer = { status: "ok"; data: unknown } | { status: "busy" } | { status: "failed" };
+
+/** Durée de garde des réponses réussies, en secondes : plus longue pour ce qui change peu. */
+export const KEEP_SECONDS: Record<OsmRequest["kind"], number> = { routes: 600, ski: 900, parkings: 900, "refuge-opening": 900 };
+const OVERLOADED = new Set([429, 502, 503, 504]);
+const RETRY_AFTER_MS = 2_000;
+const TIMEOUT_MS = 25_000;
+const MAX_KEPT = 300;
+
+const coordinate = (value: string | null, limit: number): number | null => {
+  if (value === null || value.trim() === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) && Math.abs(number) <= limit ? number : null;
+};
+
+/** Paramètres de l'adresse vers une demande connue ; `null` pour tout ce qui sort des bornes. */
+export function overpassRequest(asked: URLSearchParams): OsmRequest | null {
+  const kind = asked.get("kind");
+  if (kind === "routes" || kind === "ski") {
+    const bbox = askedRoutesArea(asked.get("bbox"));
+    if (!bbox) return null;
+    if (kind === "ski") return { kind, bbox };
+    const activity = asked.get("activity") ?? "";
+    if (activity !== "" && !isRouteActivity(activity)) return null;
+    if (!osmSearches(activity)) return null;
+    const id = asked.get("id");
+    if (id === null) return { kind, bbox, activity };
+    return /^[1-9]\d{0,11}$/.test(id) ? { kind, bbox, activity, id: Number(id) } : null;
+  }
+  if (kind === "parkings" || kind === "refuge-opening") {
+    const lat = coordinate(asked.get("lat"), 90);
+    const lng = coordinate(asked.get("lng"), 180);
+    return lat === null || lng === null ? null : { kind, lat, lng };
+  }
+  return null;
+}
+
+export function overpassQuery(request: OsmRequest): string {
+  switch (request.kind) {
+    case "routes": return request.id === undefined ? overpassListQuery(request.bbox, request.activity) : overpassRouteQuery(request.id, request.bbox);
+    case "ski": return skiQuery(request.bbox);
+    case "parkings": return parkingQuery(request);
+    case "refuge-opening": return openingQuery(request);
+  }
+}
+
+/** Overpass hors délai répond 200 avec une `remark` : une liste tronquée n'est pas une zone vide. */
+function timedOut(request: OsmRequest, json: unknown): boolean {
+  if (request.kind === "routes") return overpassTimedOut(json, request.id === undefined ? "relation" : "way");
+  if (request.kind === "ski") return overpassTimedOut(json, "way");
+  return text(object(json).remark) !== "";
+}
+
+type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
+type Options = { url: string; userAgent: string; fetcher?: Fetcher; now?: () => number; wait?: (ms: number) => Promise<void> };
+
+export function createOsmSource({ url, userAgent, fetcher = fetch, now = Date.now, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) }: Options) {
+  const kept = new Map<string, { answer: Promise<OsmAnswer>; until: number }>();
+
+  const send = (address: string) =>
+    fetcher(address, { headers: { "user-agent": userAgent, accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
+
+  const fetchOnce = async (request: OsmRequest): Promise<OsmAnswer> => {
+    const address = `${url}?${new URLSearchParams({ data: overpassQuery(request) })}`;
+    try {
+      let response = await send(address);
+      if (OVERLOADED.has(response.status)) {
+        await wait(RETRY_AFTER_MS);
+        response = await send(address);
+      }
+      if (OVERLOADED.has(response.status)) return { status: "busy" };
+      if (!response.ok) {
+        console.warn("Overpass a refusé la demande", request.kind, response.status);
+        return { status: "failed" };
+      }
+      const data = await response.json().catch(() => null);
+      if (data === null) {
+        console.warn("Overpass : réponse illisible", request.kind);
+        return { status: "failed" };
+      }
+      return timedOut(request, data) ? { status: "busy" } : { status: "ok", data };
+    } catch (error) {
+      // Le message d'erreur peut citer l'adresse demandée, donc des coordonnées : on n'en garde que le nom.
+      console.warn("Overpass injoignable", request.kind, error instanceof Error ? error.name : "erreur");
+      return { status: "failed" };
+    }
+  };
+
+  return {
+    /** Garde une réponse réussie ; une demande en cours est partagée, une erreur n'est jamais gardée. */
+    ask(request: OsmRequest): Promise<OsmAnswer> {
+      if (url === "off") return Promise.resolve({ status: "failed" });
+      const time = now();
+      for (const [key, entry] of kept) if (time >= entry.until) kept.delete(key);
+      const key = overpassQuery(request);
+      const known = kept.get(key);
+      if (known) return known.answer;
+      const entry = { answer: fetchOnce(request), until: time + KEEP_SECONDS[request.kind] * 1000 };
+      kept.set(key, entry);
+      while (kept.size > MAX_KEPT) kept.delete(kept.keys().next().value as string);
+      void entry.answer.then((answer) => { if (answer.status !== "ok" && kept.get(key) === entry) kept.delete(key); });
+      return entry.answer;
+    },
+  };
+}
+
+export const osmSource = createOsmSource({ url: providers.routes.osm.url, userAgent: `AlpiSafe (+${siteConfig.url})` });

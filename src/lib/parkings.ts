@@ -1,6 +1,5 @@
-import { overpassUrl } from "@/domain/routes/osm";
-import { object, text } from "@/domain/routes/read";
-import { parkingQuery, parseParkings, type LatLng, type Parking } from "@/domain/parkings/parkings";
+import { object } from "@/domain/routes/read";
+import { parseParkings, type LatLng, type Parking } from "@/domain/parkings/parkings";
 import { providers as configured } from "@/providers";
 
 export type ParkingList = { status: "ok"; parkings: Parking[] } | { status: "busy" | "failed" };
@@ -11,22 +10,21 @@ type Options = {
   timeoutMs?: number;
 };
 
-const OVERLOADED = new Set([429, 502, 503, 504]);
-
-/** Overpass, depuis l'appareil, sans cookie ; rien n'est gardé après la page. */
-export function createParkings({ provider = configured.routes.osm, fetcher = fetch, timeoutMs = 30_000 }: Options = {}) {
+/** Overpass, par le relais du serveur d'AlpiSafe ; rien n'est gardé après la page. */
+export function createParkings({ provider = configured.routes.osm, fetcher = fetch, timeoutMs = 60_000 }: Options = {}) {
   const find = async (from: LatLng): Promise<ParkingList> => {
+    if (!provider.enabled) return { status: "failed" };
     try {
-      const response = await fetcher(overpassUrl(provider.url, parkingQuery(from)), { credentials: "omit", signal: AbortSignal.timeout(timeoutMs) });
-      if (OVERLOADED.has(response.status)) return { status: "busy" };
-      if (!response.ok) return { status: "failed" };
-      const json = await response.json().catch(() => null);
-      // Overpass hors délai répond 200 avec une `remark` : une liste tronquée pourrait cacher le plus proche.
-      if (text(object(json).remark)) return { status: "busy" };
-      const parkings = parseParkings(json, from);
+      const address = `/api/osm?${new URLSearchParams({ kind: "parkings", lat: String(Number(from.lat.toFixed(4))), lng: String(Number(from.lng.toFixed(4))) })}`;
+      const response = await fetcher(address, { credentials: "same-origin", signal: AbortSignal.timeout(timeoutMs) });
+      const body = object(await response.json().catch(() => null));
+      // Le relais dit « busy » aussi pour un Overpass hors délai : une liste tronquée pourrait cacher le plus proche.
+      if (body.status === "busy") return { status: "busy" };
+      if (body.status !== "ok") return { status: "failed" };
+      const parkings = parseParkings(body.data, from);
       return parkings ? { status: "ok", parkings } : { status: "failed" };
     } catch (error) {
-      console.warn("Overpass injoignable (parkings)", error);
+      console.warn("Relais OpenStreetMap injoignable (parkings)", error);
       return { status: "failed" };
     }
   };

@@ -21,7 +21,7 @@ const originOf = (address: string): string | null => {
   }
 };
 
-/** Origines que le navigateur appelle directement. camptocamp, le SLF, Météo-France et Windy passent par le serveur. */
+/** Origines que le navigateur appelle directement. camptocamp, Overpass, le SLF, Météo-France et Windy passent par le serveur. */
 export function browserOrigins(providers: Providers): string[] {
   const addresses = [
     providers.vector.tilejson,
@@ -31,7 +31,6 @@ export function browserOrigins(providers: Providers): string[] {
     providers.slopes.enabled && providers.slopes.tiles,
     providers.weather.enabled && providers.weather.url,
     providers.refuges.enabled && providers.refuges.url,
-    providers.routes.osm.enabled && providers.routes.osm.url,
     providers.search.ign.enabled && providers.search.ign.url,
     providers.search.osm.enabled && providers.search.osm.url,
     providers.dwdWms.enabled && providers.dwdWms.url,
