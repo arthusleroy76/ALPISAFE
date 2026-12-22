@@ -5,7 +5,7 @@ import { expect, explorer, goToStep, importTrack, openMap, settled, shift, test 
 const openOuting = async (page: Page) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Équipe");
 };
 const section = (page: Page) => page.getByRole("region", { name: "Checklist" });
@@ -64,9 +64,9 @@ test("modèle gardé sur demande, proposé pour la même activité, repris sans 
 
   await reopen(page);
   // L’adresse a gardé l’onglet « Sortie » : l’import est dans « Trace ».
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Équipe");
   await expect(lines(page)).toHaveCount(0);
   await goToStep(page, "Objectif");
@@ -111,7 +111,7 @@ test("la checklist suit la sortie enregistrée et figure dans la fiche", async (
   await expect(page.getByRole("status").filter({ hasText: /^Sortie enregistrée sur cet appareil/ })).toBeVisible();
 
   await reopen(page);
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: "Ouvrir Sortie à liste" }).click();
   await goToStep(page, "Équipe");
   await expect(lines(page)).toHaveCount(2);
@@ -200,9 +200,9 @@ test("rappel par activité : suit la sortie, se change, garde les cases après r
   await expect(section(page).getByRole("checkbox", { name: "Eau et en-cas" })).not.toBeChecked();
 
   await reopen(page);
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Équipe");
   await expect(reminder(page).getByRole("checkbox", { name: "Eau et en-cas" })).toBeChecked();
   expect(network.requests.filter((r) => r.method !== "GET")).toEqual([]);

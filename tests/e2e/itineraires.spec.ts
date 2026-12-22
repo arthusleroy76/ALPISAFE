@@ -1,12 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { ROUTES_WARNING } from "../../src/domain/routes/routes";
-import { expect, goToStep, importTrack, info, openFold, openMap, readCenter, settled, test, type Network } from "./support";
+import { expect, goToStep, importTrack, info, openMap, readCenter, settled, test, type Network, openExplorer, searchZone } from "./support";
 
 const asked = (network: Network) =>
   network.requests.filter((r) => new URL(r.url).pathname.startsWith("/api/itineraires") || new URL(r.url).pathname === "/api/osm").map((r) => new URL(r.url));
 const section = (page: Page) => page.getByRole("region", { name: "Itinéraires en ligne" });
-const search = (page: Page) => section(page).getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" });
 const results = (page: Page) => section(page).getByRole("list", { name: "Itinéraires trouvés" }).getByRole("button");
 const row = (page: Page, name: string) => results(page).filter({ hasText: name });
 const sheet = (page: Page) => section(page).getByRole("article");
@@ -17,8 +16,7 @@ const SANS_TRACE = "Pic de Neige Cordier : Itinéraire bis";
 /** Les itinéraires sont dans l'onglet Trace, ouvert par défaut. */
 async function openPlaces(page: Page) {
   await openMap(page);
-  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
-  await openFold(page, "Chercher un itinéraire");
+  await expect(page.getByRole("tab", { name: "Sortie" })).toHaveAttribute("aria-selected", "true");
 }
 
 async function expectNoAxeViolation(page: Page) {
@@ -34,16 +32,18 @@ async function expectNoGreenLightIn(where: Locator) {
 }
 const expectNoGreenLight = (page: Page) => expectNoGreenLightIn(section(page));
 
-test("rien ne part avant le bouton, puis une liste des deux sources, triée par distance", async ({ page, network }) => {
+test("rien ne part avant « Rechercher dans cette zone », puis une liste des deux sources, triée par distance", async ({ page, network }) => {
   await openPlaces(page);
+  // Avant la demande, ni liste ni filtre : la recherche de la zone est une action de la carte.
+  await expect(section(page)).toHaveCount(0);
+  await page.waitForTimeout(600);
+  expect(asked(network)).toEqual([]);
+
+  await searchZone(page);
   await info(section(page)).click();
   await expect(section(page).getByText("un rectangle autour du centre part chez camptocamp et OpenStreetMap", { exact: false })).toBeVisible();
   // Sans activité choisie pour la sortie, le filtre cherche toutes les activités.
   await expect(section(page).getByRole("combobox", { name: "Activité cherchée" })).toHaveValue("");
-  await page.waitForTimeout(600);
-  expect(asked(network)).toEqual([]);
-
-  await search(page).click();
   await expect(row(page, LAUTARET)).toBeVisible();
   await expect(row(page, LAUTARET).locator(".pill")).toHaveText("camptocamp");
   await expect(row(page, LAUTARET)).toContainText("T3 · T (CAS)");
@@ -65,7 +65,7 @@ test("rien ne part avant le bouton, puis une liste des deux sources, triée par 
 
 test("la fiche camptocamp : avertissement, date ancienne, cotations, liens et attribution", async ({ page, network }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await row(page, LAUTARET).click();
   const card = sheet(page);
   await expect(card.getByRole("heading", { name: LAUTARET })).toBeFocused();
@@ -78,7 +78,7 @@ test("la fiche camptocamp : avertissement, date ancienne, cotations, liens et at
   await expect(card.getByRole("link", { name: /Voir la fiche sur camptocamp.org/ })).toHaveAttribute("href", "https://www.camptocamp.org/routes/845733");
   await expect(card.getByRole("link", { name: /Sorties récentes/ })).toHaveAttribute("rel", "noopener");
   await expect(card.getByRole("button", { name: "Voir sur la carte" })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Préparer cette sortie" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Ouvrir cet itinéraire" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Remplacer ma trace" })).toHaveCount(0);
   expect(asked(network).filter((url) => url.searchParams.get("id")).map((url) => url.searchParams.get("id"))).toEqual(["845733"]);
   await expectNoGreenLight(page);
@@ -89,30 +89,32 @@ test("la fiche camptocamp : avertissement, date ancienne, cotations, liens et at
   await expect(row(page, LAUTARET)).toBeFocused();
 });
 
-test("un itinéraire sans tracé n'offre que ses liens", async ({ page }) => {
+test("un itinéraire sans tracé : un seul message, la fiche source et l'import d'un GPX", async ({ page }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await row(page, SANS_TRACE).click();
   const card = sheet(page);
-  await expect(card).toContainText(ROUTES_WARNING);
+  // « Aucun tracé fourni » et l'avertissement sur un tracé de contributeurs ne se contredisent plus.
+  await expect(card).not.toContainText(ROUTES_WARNING);
   await expect(card).toContainText("Date de modification inconnue");
-  await expect(card).toContainText("Sans tracé");
-  await expect(card.getByRole("link", { name: /Voir la fiche sur camptocamp.org/ })).toHaveAttribute("href", "https://www.camptocamp.org/routes/525645");
-  await expect(card.getByRole("button", { name: "Préparer cette sortie" })).toHaveCount(0);
+  await expect(card).toContainText("Aucun tracé fourni");
+  await expect(card.getByRole("link", { name: /Voir la fiche source sur camptocamp.org/ })).toHaveAttribute("href", "https://www.camptocamp.org/routes/525645");
+  await expect(card.getByText("Importer un GPX")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Ouvrir cet itinéraire" })).toHaveCount(0);
   await expect(card.getByRole("button", { name: "Voir sur la carte" })).toHaveCount(0);
 });
 
 test("la fiche OpenStreetMap : date de la liste des chemins, attribution ODbL, rien à charger hors de la zone", async ({ page }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await row(page, GR54).click();
   const card = sheet(page);
-  await expect(card).toContainText(ROUTES_WARNING);
+  await expect(card).not.toContainText(ROUTES_WARNING);
   await expect(card).toContainText("liste des chemins modifiée le 8 décembre 2026 (les chemins eux-mêmes peuvent l'avoir été depuis)");
   await expect(card.getByRole("link", { name: "© contributeurs OpenStreetMap, ODbL" })).toHaveAttribute("href", "https://www.openstreetmap.org/relation/2909096");
   // La carte est centrée loin du GR 54 : aucun de ses chemins n'est dans la zone cherchée.
-  await expect(card).toContainText("Sans tracé dans la zone cherchée");
-  await expect(card.getByRole("button", { name: "Préparer cette sortie" })).toHaveCount(0);
+  await expect(card).toContainText("Aucun tracé dans la zone cherchée");
+  await expect(card.getByRole("button", { name: "Ouvrir cet itinéraire" })).toHaveCount(0);
   await expect(card.getByRole("button", { name: "Voir sur la carte" })).toHaveCount(0);
   await expectNoGreenLight(page);
 });
@@ -120,7 +122,7 @@ test("la fiche OpenStreetMap : date de la liste des chemins, attribution ODbL, r
 test("la carte posée sur le GR 54 : seule la partie autour de la zone est proposée, et c'est dit", async ({ page }) => {
   await openPlaces(page);
   // Le lieu se cherche dans Explorer ; les itinéraires, dans Trace.
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openExplorer(page);
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.fill("col fictif");
   await field.press("Enter");
@@ -129,48 +131,49 @@ test("la carte posée sur le GR 54 : seule la partie autour de la zone est propo
     const { lat, lng } = await readCenter(page);
     return Math.abs(lat - 45.0641) < 0.002 && Math.abs(lng - 6.4079) < 0.002;
   }).toBe(true);
-  await page.getByRole("tab", { name: "Trace" }).click();
-  await search(page).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await searchZone(page);
   await row(page, GR54).click();
   const card = sheet(page);
   await expect(card).toContainText("seule la partie autour de la zone cherchée est chargée");
   await expect(card.getByRole("button", { name: "Voir sur la carte" })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Préparer cette sortie" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Ouvrir cet itinéraire" })).toBeVisible();
   await expect(card).not.toContainText("Sans tracé");
 });
 
 test("avec une trace ouverte : remplacer, en le disant, ou garder en variante", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: "Changer", exact: true }).click();
-  await search(page).click();
+  await searchZone(page);
   await row(page, LAUTARET).click();
   const card = sheet(page);
   await expect(card.getByRole("button", { name: "Remplacer ma trace" })).toBeVisible();
   await expect(card).toContainText("la préparation en cours repart de zéro ; « En variante » la garde");
   await expect(card.getByRole("button", { name: "En variante" })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Préparer cette sortie" })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Ouvrir cet itinéraire" })).toHaveCount(0);
 });
 
 test("« Voir sur la carte » cadre l'itinéraire sans changer d'onglet ni de trace", async ({ page }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await row(page, LAUTARET).click();
   const before = await readCenter(page);
   await sheet(page).getByRole("button", { name: "Voir sur la carte" }).click();
   await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 1.5);
-  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Sortie" })).toHaveAttribute("aria-selected", "true");
   await expect(sheet(page).getByRole("heading", { name: LAUTARET })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tracer à la main" })).toBeVisible();
+  // Aucune trace chargée pour autant : seul le cadrage a changé.
+  await expect(page.getByTestId("stat-distance")).toHaveCount(0);
 });
 
 test("« Préparer cette sortie » ouvre l'onglet Trace avec l'itinéraire et ses altitudes du relief", async ({ page, network }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await row(page, LAUTARET).click();
-  await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
-  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await sheet(page).getByRole("button", { name: "Ouvrir cet itinéraire" }).click();
+  await expect(page.getByRole("tab", { name: "Sortie" })).toHaveAttribute("aria-selected", "true");
   const panel = page.getByRole("tabpanel");
   await expect(panel.getByRole("heading", { name: LAUTARET, level: 2 })).toBeVisible();
   await expect(panel).toContainText("camptocamp-845733.gpx");
@@ -194,11 +197,11 @@ test("« Préparer cette sortie » ouvre l'onglet Trace avec l'itinéraire et se
 
 test("relief injoignable : l'itinéraire se charge quand même, sans altitude, et c'est dit", async ({ page, network }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await row(page, LAUTARET).click();
   network.down.add("terrain");
-  await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
-  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await sheet(page).getByRole("button", { name: "Ouvrir cet itinéraire" }).click();
+  await expect(page.getByRole("tab", { name: "Sortie" })).toHaveAttribute("aria-selected", "true");
   const panel = page.getByRole("tabpanel");
   await expect(panel.getByRole("heading", { name: LAUTARET, level: 2 })).toBeVisible();
   await expect(panel).toContainText("Pas d'altitude dans ce fichier : ni profil ni dénivelé.");
@@ -209,7 +212,7 @@ test("relief injoignable : l'itinéraire se charge quand même, sans altitude, e
 test("« En variante » garde la préparation ; « Remplacer ma trace » repart de zéro", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Fiche");
   await page.getByLabel("Nom de la sortie").fill("Sortie d’essai");
   await goToStep(page, "Équipe");
@@ -218,12 +221,12 @@ test("« En variante » garde la préparation ; « Remplacer ma trace » repart 
   await checklist.getByLabel("Ajouter une ligne").press("Enter");
   await expect(checklist.getByRole("checkbox", { name: "Frontale" })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: "Changer", exact: true }).click();
-  await search(page).click();
+  await searchZone(page);
   await row(page, LAUTARET).click();
   await sheet(page).getByRole("button", { name: "En variante" }).click();
-  await expect(page.getByRole("tab", { name: "Préparer" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Organisation" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("table", { name: "Trace principale et variante" })).toBeVisible();
   const variant = page.getByRole("region", { name: "Variante" });
   // Les cotations de la source sont rappelées pour la variante aussi, sans rien remplir.
@@ -235,11 +238,11 @@ test("« En variante » garde la préparation ; « Remplacer ma trace » repart 
   await goToStep(page, "Fiche");
   await expect(page.getByLabel("Nom de la sortie")).toHaveValue("Sortie d’essai");
 
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await sheet(page).getByRole("button", { name: "Remplacer ma trace" }).click();
-  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Sortie" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET, level: 2 })).toBeVisible();
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(page.getByRole("table", { name: "Trace principale et variante" })).toHaveCount(0);
   await goToStep(page, "Équipe");
   await expect(checklist.getByRole("checkbox", { name: "Frontale" })).toHaveCount(0);
@@ -249,38 +252,41 @@ test("« En variante » garde la préparation ; « Remplacer ma trace » repart 
 
 test("le filtre suit l'activité choisie, et OpenStreetMap n'est demandé que pour la randonnée", async ({ page, network }) => {
   await openPlaces(page);
+  await searchZone(page);
+  await expect(row(page, LAUTARET)).toBeVisible();
+  const before = asked(network).length;
+  // Changer l'activité relance la même zone : la liste suit, le filtre est écrit sous le choix.
   await section(page).getByRole("combobox", { name: "Activité cherchée" }).selectOption("alpinisme");
-  await search(page).click();
   await expect(row(page, SANS_TRACE)).toBeVisible();
   await expect(row(page, LAUTARET)).toHaveCount(0);
   await expect(results(page).filter({ hasText: "OpenStreetMap" })).toHaveCount(0);
-  const urls = asked(network);
-  expect(urls.map((url) => url.searchParams.get("activity"))).toEqual(["alpinisme"]);
+  await expect(section(page)).toContainText("Liste limitée à");
+  const urls = asked(network).slice(before);
+  expect(urls.map((url) => [url.pathname, url.searchParams.get("activity")])).toEqual([["/api/itineraires/c2c", "alpinisme"]]);
 });
 
 test("une source saturée ou en panne : la page le dit, et la liste partielle reste", async ({ page, network }) => {
   await openPlaces(page);
   network.down.add("osm-busy");
-  await search(page).click();
+  await searchZone(page);
   await expect(section(page).getByRole("alert")).toContainText("Le serveur OpenStreetMap est saturé, réessaie dans un moment");
   await expect(row(page, LAUTARET)).toBeVisible();
   await expect(row(page, GR54)).toHaveCount(0);
   network.down.delete("osm-busy");
-  // Une fiche ouverte reste ouverte pendant qu'on redemande la source saturée.
+  // La fiche remplace la liste, et l'alerte de la liste avec elle ; elle revient avec la liste.
   await row(page, LAUTARET).click();
   await expect(sheet(page).getByRole("heading", { name: LAUTARET })).toBeVisible();
+  await expect(section(page).getByRole("button", { name: "Réessayer" })).toHaveCount(0);
+  await sheet(page).getByRole("button", { name: "Revenir à la liste" }).click();
   await section(page).getByRole("button", { name: "Réessayer" }).click();
   await expect(section(page).getByRole("alert")).toHaveCount(0);
-  await expect(sheet(page).getByRole("heading", { name: LAUTARET })).toBeVisible();
-  await sheet(page).getByRole("button", { name: "Revenir à la liste" }).click();
   await expect(row(page, GR54)).toBeVisible();
 
   network.down.add("c2c");
   await page.reload();
   await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Trace" }).click();
-  await openFold(page, "Chercher un itinéraire");
-  await search(page).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await searchZone(page);
   await expect(section(page).getByRole("alert")).toContainText("camptocamp n’a pas répondu");
   await expect(row(page, GR54)).toBeVisible();
   await expect(row(page, LAUTARET)).toHaveCount(0);
@@ -288,9 +294,8 @@ test("une source saturée ou en panne : la page le dit, et la liste partielle re
   network.down.add("osm");
   await page.reload();
   await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Trace" }).click();
-  await openFold(page, "Chercher un itinéraire");
-  await search(page).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await searchZone(page);
   await expect(section(page).getByRole("alert").filter({ hasText: "camptocamp n’a pas répondu" })).toBeVisible();
   await expect(section(page).getByRole("alert").filter({ hasText: "OpenStreetMap n’a pas répondu" })).toBeVisible();
   await expect(results(page)).toHaveCount(0);
@@ -299,11 +304,11 @@ test("une source saturée ou en panne : la page le dit, et la liste partielle re
 
 test("à l'étape Objectif, un rappel de la cotation camptocamp, sans rien remplir", async ({ page }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await row(page, LAUTARET).click();
-  await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
+  await sheet(page).getByRole("button", { name: "Ouvrir cet itinéraire" }).click();
   await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET, level: 2 })).toBeVisible();
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Objectif");
   const rating = page.getByRole("region", { name: "Cotation" });
   await expect(rating.getByText("camptocamp indique : T3", { exact: false })).toBeVisible();
@@ -316,11 +321,11 @@ test("à l'étape Objectif, un rappel de la cotation camptocamp, sans rien rempl
 
 test("une sortie enregistrée puis rouverte remontre l'avertissement et l'attribution", async ({ page }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await row(page, LAUTARET).click();
-  await sheet(page).getByRole("button", { name: "Préparer cette sortie" }).click();
+  await sheet(page).getByRole("button", { name: "Ouvrir cet itinéraire" }).click();
   await expect(page.getByRole("tabpanel").getByRole("heading", { name: LAUTARET, level: 2 })).toBeVisible();
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Fiche");
   await page.getByLabel("Nom de la sortie").fill("Sortie camptocamp");
   await page.getByRole("button", { name: "Enregistrer sur cet appareil" }).click();
@@ -328,13 +333,13 @@ test("une sortie enregistrée puis rouverte remontre l'avertissement et l'attrib
 
   await page.reload();
   await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: "Ouvrir Sortie camptocamp" }).click();
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   const origin = page.getByRole("tabpanel").getByRole("group", { name: "Provenance du tracé" });
   await expect(origin.getByText(ROUTES_WARNING)).toBeVisible();
   await expect(origin.getByRole("link", { name: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA" })).toHaveAttribute("href", "https://www.camptocamp.org/routes/history/845733/fr");
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Objectif");
   await expect(page.getByText("camptocamp indique : T3", { exact: false })).toBeVisible();
 });
@@ -347,7 +352,7 @@ test("un GPX ordinaire n'affiche aucun avertissement d'itinéraire", async ({ pa
   await expect(panel).toContainText("ligne-fictive.gpx");
   await expect(page.getByText(ROUTES_WARNING)).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Provenance du tracé" })).toHaveCount(0);
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Objectif");
   await expect(page.getByText("camptocamp indique", { exact: false })).toHaveCount(0);
   await expect(page.getByText(ROUTES_WARNING)).toHaveCount(0);
@@ -374,38 +379,46 @@ test("la page Sources nomme les deux sources, leurs licences et ce qui part", as
   await expectNoGreenLightIn(sent);
 });
 
-test("dans l'onglet Trace, entre l'import et le tracé à la main ; plus dans Explorer", async ({ page }) => {
+test("dans Sortie : la recherche en tête, la liste de la zone à sa place, ta propre trace dessous ; rien dans « Lieux et couches »", async ({ page }) => {
   await openPlaces(page);
   const panel = page.getByRole("tabpanel");
   const top = async (locator: Locator) => (await locator.boundingBox())!.y;
+  const searchY = await top(panel.getByRole("searchbox", { name: "Rechercher un sommet, un lieu ou un itinéraire" }));
   const importY = await top(panel.getByText("Importer un fichier GPX").first());
-  const routesY = await top(section(page));
   const drawY = await top(panel.getByRole("button", { name: "Tracer à la main" }));
-  expect(importY).toBeLessThan(routesY);
-  expect(routesY).toBeLessThan(drawY);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  expect(searchY).toBeLessThan(importY);
+  expect(importY).toBeLessThan(drawY);
+  await searchZone(page);
+  const routesY = await top(section(page));
+  expect(searchY).toBeLessThan(routesY);
+  expect(routesY).toBeLessThan(await top(panel.getByText("Importer un fichier GPX").first()));
+  await openExplorer(page);
   await expect(page.getByRole("region", { name: "Itinéraires en ligne" })).toHaveCount(0);
 });
 
 test("le VTT se cherche chez camptocamp et dans les circuits VTT d'OpenStreetMap", async ({ page, network }) => {
   await openPlaces(page);
+  await searchZone(page);
+  await expect(results(page).first()).toBeVisible();
+  const before = asked(network).length;
   await section(page).getByLabel("Activité cherchée").selectOption({ label: "VTT" });
   await expect(section(page).getByText("OpenStreetMap n’est demandé que", { exact: false })).toHaveCount(0);
-  await search(page).click();
+  await expect(section(page)).toContainText("Liste limitée à");
   await expect(results(page).first()).toBeVisible();
-  const relay = asked(network).find((url) => url.pathname === "/api/itineraires/c2c");
+  const relay = asked(network).slice(before).find((url) => url.pathname === "/api/itineraires/c2c");
   expect(relay?.searchParams.get("activity")).toBe("vtt");
-  const overpass = asked(network).find((url) => url.pathname === "/api/osm");
+  const overpass = asked(network).slice(before).find((url) => url.pathname === "/api/osm");
   expect(overpass?.searchParams.get("kind")).toBe("routes");
   expect(overpass?.searchParams.get("activity")).toBe("vtt");
 });
 
 test("l'activité choisie reste choisie quand on change d'onglet", async ({ page }) => {
   await openPlaces(page);
+  await searchZone(page);
   const select = section(page).getByRole("combobox", { name: "Activité cherchée" });
   await select.selectOption("alpinisme");
-  await page.getByRole("tab", { name: "Explorer" }).click();
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await openExplorer(page);
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await expect(section(page).getByRole("combobox", { name: "Activité cherchée" })).toHaveValue("alpinisme");
 });
 
@@ -422,7 +435,7 @@ const D_PLUS_1560 = "Pic d'Arsine : Per il Glacier du Rif de la Planche";
 
 test("les filtres ne disent que ce que la source écrit : cotation dans son échelle, plage, sans-valeur à part, réinitialisation", async ({ page }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await expect(row(page, LAUTARET)).toBeVisible();
   await openFilters(page);
   const panel = filters(page);
@@ -463,15 +476,15 @@ test("les filtres ne disent que ce que la source écrit : cotation dans son éch
 
 test("les filtres restent d'un onglet à l'autre, et un filtre qui ne laisse rien le dit", async ({ page }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await openFilters(page);
   await filters(page).getByRole("spinbutton", { name: "Dénivelé positif minimum (m)" }).fill("99999");
   await expect(section(page).getByRole("status")).toContainText("Aucun des");
   await expect(section(page).getByRole("status")).toContainText("ne correspond à tes filtres");
   await expect(results(page)).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "Explorer" }).click();
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await openExplorer(page);
+  await page.getByRole("tab", { name: "Sortie" }).click();
   // Ouvert ou fermé, le bloc garde son état.
   await expect(filters(page).getByRole("spinbutton", { name: "Dénivelé positif minimum (m)" })).toHaveValue("99999");
 });
@@ -480,7 +493,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) 
   test(`${size.width}×${size.height} : le premier résultat est dans le premier écran, bloc de filtres replié`, async ({ page }) => {
     await page.setViewportSize(size);
     await openPlaces(page);
-    await search(page).click();
+    await searchZone(page);
     await expect(row(page, LAUTARET)).toBeVisible();
     await expect(filtersToggle(page)).toHaveAttribute("aria-expanded", "false");
     await expect(results(page).first()).toBeInViewport();
@@ -489,7 +502,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) 
 
 test("le bloc de filtres s'ouvre au bouton ; un filtre actif reste appliqué une fois refermé et le résumé le compte", async ({ page }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await expect(row(page, LAUTARET)).toBeVisible();
   await expect(filtersToggle(page)).toHaveAttribute("aria-expanded", "false");
   await expect(filtersToggle(page)).not.toContainText("filtre");
@@ -508,7 +521,7 @@ test("le bloc de filtres s'ouvre au bouton ; un filtre actif reste appliqué une
 
 test("retours récents : lien vers les sorties de l'itinéraire, rien lu ni recopié, phrase claire", async ({ page, network }) => {
   await openPlaces(page);
-  await search(page).click();
+  await searchZone(page);
   await row(page, LAUTARET).click();
   const card = sheet(page);
   const returns = card.getByRole("region", { name: "Retours récents" });

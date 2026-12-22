@@ -502,16 +502,45 @@ export async function openFold(page: Page, name: string) {
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
 }
 
-/** Onglet Explorer, vue « Couches », avec les groupes demandés dépliés. */
+/** « Lieux et couches » (l'ancien onglet Explorer), ouvert depuis la carte. */
+export async function openExplorer(page: Page) {
+  if (await page.getByRole("heading", { name: "Lieux et couches autour du centre" }).isVisible()) return;
+  // Carte à côté (ordinateur) : le bouton est sur la carte ; le lien du panneau y est masqué.
+  const below = page.getByRole("button", { name: "Refuges, parkings, webcams et couches de la carte" });
+  if (await below.isVisible()) return below.click();
+  const onMap = page.getByRole("button", { name: "Lieux et couches", exact: true });
+  if (await onMap.isVisible()) return onMap.click();
+  // Téléphone, hors de « Sortie » : le lien est en bas de « Sortie ».
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await below.click();
+}
+export const explorerShown = (page: Page) => expect(page.getByRole("heading", { name: "Lieux et couches autour du centre" })).toBeVisible();
+
+/**
+ * « Rechercher dans cette zone » : une action de la carte, proposée seulement après un changement de cadrage.
+ * Un cran de zoom suffit ; le centre, donc la zone de 10 km, ne bouge pas.
+ */
+export async function searchZone(page: Page) {
+  const zone = page.getByRole("button", { name: "Rechercher dans cette zone" });
+  if (!(await zone.isVisible())) {
+    // Téléphone, panneau en grand : il couvre la carte, « Voir la carte » la découvre.
+    const phone = (page.viewportSize()?.width ?? 1280) < 768;
+    if (phone && (await page.locator(".explorer").getAttribute("data-sheet")) === "full") await page.getByRole("button", { name: "Voir la carte" }).click();
+    await page.getByRole("button", { name: "Zoomer", exact: true }).click();
+  }
+  await zone.click();
+}
+
+/** « Lieux et couches », vue « Couches », avec les groupes demandés dépliés. */
 export async function openLayers(page: Page, ...groups: string[]) {
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openExplorer(page);
   await page.getByRole("button", { name: /^Couches · \d+$/ }).click();
   for (const group of groups) await openFold(page, group);
 }
 
-/** Onglet Explorer, vue « Chercher », avec les lignes demandées dépliées. */
+/** « Lieux et couches », vue « Chercher », avec les lignes demandées dépliées. */
 export async function openSearch(page: Page, ...sections: string[]) {
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openExplorer(page);
   await page.getByRole("button", { name: "Chercher", exact: true }).and(page.locator("[aria-pressed]")).click();
   for (const section of sections) await openFold(page, section);
 }

@@ -64,7 +64,7 @@ test("repère du parking : à côté de celui d'un lieu, retirable, effacé avec
   const place = page.getByRole("img", { name: "Repère : Col Fictif" });
   await expect(place).toBeAttached();
 
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: "Essayer avec une trace fictive" }).click();
   await page.getByRole("button", { name: "Parkings près du départ" }).click();
   const parkings = section(page, "Parkings près du départ");

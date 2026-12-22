@@ -30,6 +30,7 @@ const PATHS = {
   target: "M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z",
   upload: "M12 16V4M7 9l5-5 5 5M4 20h16",
   layers: "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",
+  search: "M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20 20",
   panel: "M4 5h16v14H4zM10 5v14",
   up: "M6 14l6-6 6 6",
   down: "M6 10l6 6 6-6",

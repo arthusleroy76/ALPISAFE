@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test";
-import { chooseSource, expect, openMap, openSearch, seeWholeArc, test, type Network } from "./support";
+import { chooseSource, expect, openMap, openSearch, seeWholeArc, test, type Network, openExplorer } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche"));
 const block = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche" });
 
 async function takeCenter(page: Page) {
-  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
 }
 
@@ -48,11 +48,11 @@ test("la source se propose d'après le point : Suisse, Euregio, France", async (
   await takeMassif(page, /Oberland/, "46.5500, 7.9900");
   await proposed("Suisse et Liechtenstein (SLF)");
   await expect(block(page).getByRole("button", { name: "Voir le bulletin pour ce point" })).toBeVisible();
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openExplorer(page);
   await takeMassif(page, /Ortles-Cevedale/, "46.4900, 10.5700");
   await proposed("Tyrol, Haut-Adige, Trentin, Carinthie (Euregio)");
   await expect(block(page).getByRole("button", { name: "Voir le bulletin de l’Euregio pour ce point" })).toBeVisible();
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openExplorer(page);
   await takeMassif(page, /Mont-Blanc/, "45.8700, 6.9000");
   await proposed("France (Météo-France)");
   await expect(block(page).getByLabel("Massif")).toBeVisible();

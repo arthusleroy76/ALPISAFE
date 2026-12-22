@@ -1,11 +1,11 @@
-import { choose, expect, info, isUncovered, openMap, openSearch, readCenter, test, type Network } from "./support";
+import { choose, expect, info, isUncovered, openMap, openSearch, readCenter, test, type Network, openExplorer, explorerShown, searchZone } from "./support";
 
 const WHERE = "Où chercher ?";
 const sent = (network: Network, host: string, path = "") => network.requests.filter((r) => r.url.startsWith(`https://${host}${path}`)).map((r) => new URL(r.url));
 
 test("chercher un lieu : rien ne part pendant la frappe, puis un seul envoi au service choisi", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openExplorer(page);
   await info(page.getByRole("search")).click();
   await expect(page.getByText("le texte tapé est envoyé à l’IGN", { exact: false })).toBeVisible();
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
@@ -39,24 +39,24 @@ test("chercher un lieu : rien ne part pendant la frappe, puis un seul envoi au s
 
 test("hors de France, OpenStreetMap prend la recherche, et c’est annoncé", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openExplorer(page);
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.fill("col fictif");
   await field.press("Enter");
   await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeVisible();
 
   await choose(page, WHERE, "Alpes (OpenStreetMap)");
-  // Les résultats d'un service ne restent pas sous le nom de l'autre.
+  // Les résultats d'un service ne restent pas sous le nom de l'autre : changer de source, résultats affichés, redemande au service choisi.
   await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeHidden();
   await expect(page.getByText("Tout l’arc alpin, données OpenStreetMap plus ou moins complètes.", { exact: false })).toBeVisible();
   await info(page.getByRole("search")).click();
   await expect(page.getByText("envoyé à Photon", { exact: false })).toBeVisible();
-  expect(sent(network, "photon.komoot.io")).toEqual([]);
+  await expect.poll(() => sent(network, "photon.komoot.io").map((url) => url.searchParams.get("q"))).toEqual(["col fictif"]);
   await field.fill("cabane fictive");
   await field.press("Enter");
   await expect(page.getByRole("button", { name: /Cabane Fictive/ })).toContainText("Refuge · Orsières, Entremont, Suisse");
   await expect(page.getByText("recherche Photon par komoot", { exact: false })).toBeVisible();
-  expect(sent(network, "photon.komoot.io").map((url) => url.searchParams.get("bbox"))).toEqual(["4.8,43.4,16.8,48.4"]);
+  expect(sent(network, "photon.komoot.io").map((url) => url.searchParams.get("bbox"))).toEqual(["4.8,43.4,16.8,48.4", "4.8,43.4,16.8,48.4"]);
   expect(sent(network, "data.geopf.fr", "/geocodage")).toHaveLength(1);
   expect(network.unexpected).toEqual([]);
 });
@@ -93,7 +93,7 @@ test("saisie trop courte, rien trouvé, service saturé ou en panne : la recherc
 test("sur ordinateur, la recherche de lieux est un bloc comme les refuges, les massifs et les couches", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/fr/carte?onglet=explorer");
-  await expect(page.getByRole("tab", { name: "Explorer" })).toHaveAttribute("aria-selected", "true");
+  await explorerShown(page);
   const blocks = await page.evaluate(() =>
     [...document.querySelectorAll(".panel-content .stack > :is(section:not(.plain), form.search)")].filter((el) => el.getClientRects().length > 0).map((el) => {
       const style = getComputedStyle(el);
@@ -112,7 +112,7 @@ const LAUTARET = "Refuge Adèle Planchard : depuis le Col du Lautaret";
 
 test("la recherche de lieux trouve aussi des itinéraires camptocamp, qui ouvrent la même fiche qu'« autour du centre »", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openExplorer(page);
   await info(page.getByRole("search")).click();
   await expect(page.getByText("et à camptocamp par le serveur d’AlpiSafe pour ses itinéraires", { exact: false })).toBeVisible();
 
@@ -128,23 +128,24 @@ test("la recherche de lieux trouve aussi des itinéraires camptocamp, qui ouvren
 
   const before = await readCenter(page);
   await result.click();
-  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Sortie" })).toHaveAttribute("aria-selected", "true");
   const card = page.getByRole("region", { name: "Itinéraires en ligne" }).getByRole("article");
   await expect(card.getByRole("heading", { name: LAUTARET })).toBeVisible();
   await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 1.5);
 
   // Aucune recherche « autour du centre » n'a eu lieu : la page n'en annonce pas le résultat.
   await expect(page.getByRole("region", { name: "Itinéraires en ligne" })).not.toContainText("carré de 10 km");
-  await card.getByRole("button", { name: "Fermer la fiche" }).click();
+  // Retour aux résultats du nom : la requête et la ligne restent, sans liste « autour du centre ».
+  await card.getByRole("button", { name: "Revenir aux résultats" }).click();
   await expect(card).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Itinéraires trouvés" })).toHaveCount(0);
-  await page.getByRole("region", { name: "Itinéraires en ligne" }).getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" }).click();
+  await searchZone(page);
   await expect(page.getByRole("list", { name: "Itinéraires trouvés" }).getByRole("button", { name: LAUTARET })).toBeVisible();
 });
 
 test("une panne ou une saturation de camptocamp n'empêche pas de trouver des lieux, et inversement", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openExplorer(page);
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
 
   network.down.add("c2c");

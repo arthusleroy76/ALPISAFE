@@ -21,6 +21,8 @@ test("(i) : Entrée ouvre la bulle, Échap la ferme et rend le focus au bouton",
 
 test("(i) : un second clic ou un clic ailleurs ferme la bulle", async ({ page }) => {
   await openMap(page);
+  // Le bouton est sous la recherche et les massifs : on l'amène dans la fenêtre avant de cliquer.
+  await tip(page).scrollIntoViewIfNeeded();
   await tip(page).click();
   await expect(bubble(page)).toBeVisible();
   await tip(page).click();
@@ -33,11 +35,14 @@ test("(i) : un second clic ou un clic ailleurs ferme la bulle", async ({ page })
 
 test("(i) : cible de 44 px, bulle près du bouton, texte de 22 rem au plus", async ({ page }) => {
   await openMap(page);
-  const size = await tip(page).boundingBox();
-  expect(size!.width).toBeGreaterThanOrEqual(44);
-  expect(size!.height).toBeGreaterThanOrEqual(44);
+  await tip(page).scrollIntoViewIfNeeded();
+  const target = (await tip(page).boundingBox())!;
+  expect(target.width).toBeGreaterThanOrEqual(44);
+  expect(target.height).toBeGreaterThanOrEqual(44);
   await tip(page).click();
   const box = (await bubble(page).boundingBox())!;
+  // Le clic a pu faire défiler le panneau jusqu'au bouton : sa place se relit après.
+  const size = await tip(page).boundingBox();
   expect(box.width).toBeLessThanOrEqual(22 * 16 + 1);
   // Sous le bouton, ou au-dessus quand il est dans la moitié basse de la fenêtre.
   expect(Math.min(Math.abs(box.y - (size!.y + size!.height)), Math.abs(box.y + box.height - size!.y))).toBeLessThan(24);

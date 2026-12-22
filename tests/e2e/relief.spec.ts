@@ -16,7 +16,7 @@ async function drawNearby(page: Page) {
   await page.getByRole("button", { name: /Écrins/ }).click();
   await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(9);
   await expect(center(page)).toContainText("44.9200, 6.3300");
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: "Tracer à la main" }).click();
   await tapMap(page, -60, 20);
   await tapMap(page, 40, -30);
@@ -67,7 +67,7 @@ test("relief injoignable : c'est dit, le tracé reste tel quel et on peut réess
 test("un tracé trop large pour être lu d'un coup le dit, sans rien demander", async ({ page, network }) => {
   await openMap(page);
   await seeWholeArc(page);
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: "Tracer à la main" }).click();
   // Carte en fenêtre : les points restent loin des commandes de zoom, à droite.
   await tapMap(page, -150, 20);

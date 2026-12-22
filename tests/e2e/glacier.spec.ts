@@ -181,22 +181,21 @@ test.describe("carte Glacier", () => {
   const openOuting = async (page: Page) => {
     await openMap(page);
     await importTrack(page, "montee-fictive.gpx");
-    await page.getByRole("tab", { name: "Préparer" }).click();
+    await page.getByRole("tab", { name: "Organisation" }).click();
   };
 
   for (const colorScheme of ["light", "dark"] as const) {
     const [surface, ink] = colorScheme === "light" ? ["rgb(255, 255, 255)", "rgb(0, 0, 0)"] : ["rgb(0, 0, 0)", "rgb(255, 255, 255)"];
     test.describe(`thème ${colorScheme === "light" ? "clair" : "sombre"}`, () => {
       test.use({ colorScheme });
-      test("en-tête et panneau pleins, à angles vifs, la carte en fenêtre à trait fin ; plus de voile", async ({ page }) => {
+      test("en-tête et panneau pleins, à angles vifs, la carte à côté derrière un trait fin ; plus de voile", async ({ page }) => {
         await openMap(page);
         const header = await style(page, ".site-header");
         expect([header.bg, header.bottom, header.bottomColor]).toEqual([surface, "1px", ink]);
+        // Panneau à gauche, carte à droite : un trait fin à l'encre entre les deux, angles vifs, sans ombre.
         const panel = await style(page, ".panel");
-        expect([panel.bg, panel.right, panel.radius, panel.shadow]).toEqual([surface, "0px", "0px", "none"]);
-        // La carte est une fenêtre posée sur le panneau : un trait fin à l'encre, à angles vifs.
-        const map = await style(page, ".map-area");
-        expect([map.top, map.right, map.bottom, map.left, map.borderColor, map.radius]).toEqual(["1px", "1px", "1px", "1px", ink, "0px"]);
+        expect([panel.bg, panel.right, panel.radius, panel.shadow]).toEqual([surface, "1px", "0px", "none"]);
+        expect((await style(page, ".map-area")).radius).toBe("0px");
         expect((await style(page, ".explorer", "::before")).content, "plus de voile flou entre le panneau et la carte").toBe("none");
         expect((await style(page, ".site-header", "::before")).content).toBe("none");
         // L'onglet ouvert en noir plein (blanc en thème sombre), les autres sans fond.
@@ -311,7 +310,7 @@ test.describe("panneaux Glacier", () => {
 
   test("Météo : tableau sans fond, en-têtes en petites capitales sur un trait à l'encre", async ({ page }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Météo" }).click();
+    await page.getByRole("tab", { name: "Conditions" }).click();
     await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
     await page.getByRole("button", { name: "Demander la prévision" }).click();
     await page.locator("summary", { hasText: "Voir le détail heure par heure" }).click();
@@ -329,7 +328,7 @@ test.describe("panneaux Glacier", () => {
 
   test("bulletin d'avalanche : le degré en grand et léger", async ({ page }) => {
     await openMap(page);
-    await page.getByRole("tab", { name: "Météo" }).click();
+    await page.getByRole("tab", { name: "Conditions" }).click();
     await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
     await chooseSource(page, "slf");
     await page.getByRole("button", { name: "Voir le bulletin pour ce point" }).click();
@@ -343,7 +342,7 @@ test.describe("panneaux Glacier", () => {
   test("Équipe : chaque personne sur une ligne à trait fin, ses choix en pilule, le choix fait en noir plein", async ({ page }) => {
     await openMap(page);
     await importTrack(page, "montee-fictive.gpx");
-    await page.getByRole("tab", { name: "Préparer" }).click();
+    await page.getByRole("tab", { name: "Organisation" }).click();
     await goToStep(page, "Équipe");
     await page.getByLabel("Ajouter une personne").fill("Sam Fictif");
     await page.getByLabel("Ajouter une personne").press("Enter");

@@ -183,7 +183,7 @@ test("noter un refuge dans la sortie : sans trace rien à noter, avec une trace 
   const sheet = section(page).getByRole("article", { name: "Gîte Imaginaire" });
   await expect(sheet.getByRole("button", { name: "Noter dans ma sortie" })).toHaveCount(0);
 
-  await page.getByRole("tab", { name: "Trace" }).click();
+  await page.getByRole("tab", { name: "Sortie" }).click();
   await importTrack(page, "montee-fictive.gpx");
   await openSearch(page, "Refuges et cabanes");
   await around(page).click();
@@ -191,7 +191,7 @@ test("noter un refuge dans la sortie : sans trace rien à noter, avec une trace 
   await sheet.getByRole("button", { name: "Noter dans ma sortie" }).click();
   await expect(sheet.getByText("Noté dans ma sortie")).toBeVisible();
 
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Itinéraire");
   const kept = page.getByRole("region", { name: "Refuges et abris notés" });
   await expect(kept.getByRole("listitem")).toHaveCount(1);

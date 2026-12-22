@@ -1,14 +1,14 @@
 import type { Page } from "@playwright/test";
 import { expect, openMap, readCenter, test, type Network } from "./support";
 
-const LABEL = "Chercher un endroit ou un itinéraire";
+const LABEL = "Rechercher un sommet, un lieu ou un itinéraire";
 const bar = (page: Page) => page.getByRole("search").getByRole("searchbox", { name: LABEL });
 const sent = (network: Network) =>
   network.requests.filter((r) => /geopf|photon|\/api\/itineraires|overpass/.test(r.url)).map((r) => new URL(r.url));
 
 test("la barre ouvre l'onglet Trace, rien ne part avant Entrée", async ({ page, network }) => {
   await openMap(page);
-  await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Sortie" })).toHaveAttribute("aria-selected", "true");
   // Premier champ de l'onglet : avant l'import GPX et tout autre champ.
   expect(await page.locator(".trace-tab input").first().evaluate((el) => el.getAttribute("type"))).toBe("search");
   await expect(bar(page)).toBeVisible();

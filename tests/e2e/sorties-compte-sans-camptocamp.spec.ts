@@ -97,7 +97,7 @@ async function signIn(page: Page, email = SESSION_USER.email) {
 async function openOuting(page: Page, file = "montee-fictive.gpx") {
   await openMap(page);
   await importTrack(page, file);
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Fiche");
 }
 
@@ -181,7 +181,7 @@ test("remplacement : confirmation avec les deux dates, puis remplacement confirm
   // La liste du compte n'est relue qu'au montage : on la recharge pour voir la version déjà gardée (préparée ci-dessus).
   await page.reload();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   const item = page.getByRole("listitem").filter({ hasText: "Sortie à remplacer" });
   await item.getByRole("button", { name: "Garder aussi dans mon compte" }).click();
   const confirm = item.getByRole("alert");
@@ -239,6 +239,6 @@ test("changement de compte : la liste de l'ancien compte ne s'affiche plus", asy
 
   await page.goto("/fr/carte");
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("tab", { name: "Préparer" }).click();
+  await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(page.getByRole("region", { name: "Dans mon compte" })).toHaveCount(0);
 });

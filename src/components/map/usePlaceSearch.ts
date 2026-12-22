@@ -26,12 +26,14 @@ export function usePlaceSearch() {
   /** Seule la dernière demande a le droit de s'afficher. */
   const latest = useRef(0);
 
+  /** Changer de source après une recherche la relance aussitôt : les résultats affichés suivent toujours le choix visible. */
   const chooseSource = (next: SearchSource) => {
     latest.current += 1;
     setSource(next);
-    setState({ step: "idle" });
+    if (state.step === "found") void search(next);
+    else setState({ step: "idle" });
   };
-  const search = async () => {
+  const search = async (from: SearchSource = source) => {
     const checked = checkQuery(input);
     const request = (latest.current += 1);
     if (checked.query === undefined) {
@@ -39,12 +41,12 @@ export function usePlaceSearch() {
       return;
     }
     const { query } = checked;
-    const key = `${source}|${query.toLowerCase()}`;
+    const key = `${from}|${query.toLowerCase()}`;
     const cachedPlaces = known.current.get(key);
     setState({ step: "searching" });
     // Les deux parts au clic sur « Chercher », jamais pendant la frappe : jamais l'une sans l'autre.
     const [places, routes] = await Promise.all([
-      cachedPlaces ? Promise.resolve<SearchAnswer>({ status: "ok", places: cachedPlaces }) : searchPlaces(source, query),
+      cachedPlaces ? Promise.resolve<SearchAnswer>({ status: "ok", places: cachedPlaces }) : searchPlaces(from, query),
       C2C_ENABLED ? routesClient.search(query, "") : Promise.resolve(null),
     ]);
     if (places.status === "ok") known.current.set(key, places.places);

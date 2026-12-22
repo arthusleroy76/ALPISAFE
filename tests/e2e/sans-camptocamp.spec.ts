@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, info, openFold, openMap, test, type Network } from "./support";
+import { expect, info, openMap, test, type Network, openExplorer, searchZone } from "./support";
 
 /**
  * Serveur de parcours construit avec `NEXT_PUBLIC_C2C_URL=off` (projet « sans-camptocamp »,
@@ -12,15 +12,14 @@ const results = (page: Page) => section(page).getByRole("list", { name: "Itinér
 
 test("camptocamp coupé : seule OpenStreetMap est cherchée et annoncée, rien ne part au relais", async ({ page, network }) => {
   await openMap(page);
-  await openFold(page, "Chercher un itinéraire");
+  // La liste de la zone n'existe qu'après « Rechercher dans cette zone ».
+  await searchZone(page);
+  await expect(results(page).first()).toBeVisible();
   await info(section(page)).click();
   const told = section(page).getByText("OpenStreetMap", { exact: false }).first();
   await expect(told).toBeVisible();
   await expect(section(page)).not.toContainText("camptocamp");
   await expect(section(page)).not.toContainText("par le serveur");
-
-  await section(page).getByRole("button", { name: "Chercher les itinéraires autour du centre de la carte" }).click();
-  await expect(results(page).first()).toBeVisible();
   for (const pill of await results(page).locator(".pill").allTextContents()) expect(pill).toBe("OpenStreetMap");
   expect(asked(network).map((url) => url.pathname)).toEqual(["/api/osm"]);
 });
@@ -33,7 +32,7 @@ test("camptocamp coupé : la page Sources ne le cite plus, OpenStreetMap reste",
 
 test("camptocamp coupé : la recherche de lieux ne le cherche pas, ni ne le cite", async ({ page, network }) => {
   await openMap(page);
-  await page.getByRole("tab", { name: "Explorer" }).click();
+  await openExplorer(page);
   const search = page.getByRole("search");
   await info(search).click();
   await expect(search).not.toContainText("camptocamp");
@@ -48,7 +47,7 @@ test("camptocamp coupé : la recherche de lieux ne le cherche pas, ni ne le cite
 
 test("camptocamp coupé : la barre de l'onglet Trace cherche des lieux et dit que les itinéraires par nom ne sont pas branchés", async ({ page, network }) => {
   await openMap(page);
-  const bar = page.getByRole("search").getByRole("searchbox", { name: "Chercher un endroit ou un itinéraire" });
+  const bar = page.getByRole("search").getByRole("searchbox", { name: "Rechercher un sommet, un lieu ou un itinéraire" });
   await bar.fill("col fictif");
   await bar.press("Enter");
   await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeVisible();

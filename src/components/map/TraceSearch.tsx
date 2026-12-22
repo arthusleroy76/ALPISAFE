@@ -6,27 +6,36 @@ import { Segmented } from "@/components/ui/Segmented";
 import type { RouteSummary } from "@/domain/routes/c2c";
 import { activityIconOf } from "@/domain/routes/activity-icon";
 import type { Place, SearchSource } from "@/domain/search/places";
+import { formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
-import { traceSearch as t } from "@/i18n/fr-recherche";
+import { routeFacts, traceSearch as t } from "@/i18n/fr-recherche";
 import { providers } from "@/providers";
 import { SEARCH_SOURCES, type PlaceSearch } from "./usePlaceSearch";
 
 const C2C_ENABLED = providers.routes.c2c.enabled;
 const activitiesOf = (route: RouteSummary) => route.activities.map((a) => fr.routes.activities[a] ?? a.replaceAll("_", " ")).join(", ");
+/** Ce qui permet de comparer deux lignes : tracé ou non, puis les chiffres que la source donne. */
+const figuresOf = (route: RouteSummary) =>
+  [
+    route.hasGeometry ? t.withTrace : t.noTrace,
+    route.heightDiffUp !== null && routeFacts.ascent(formatElevation(route.heightDiffUp)),
+    route.elevationMax !== null && routeFacts.elevationMax(formatElevation(route.elevationMax)),
+  ].filter(Boolean).join(" · ");
 
 /**
- * Barre unique en tête de l'onglet Trace : lieux (IGN ou Photon) et itinéraires camptocamp par leur nom.
- * Rien ne part avant Entrée ou le bouton.
+ * Barre unique en tête de « Sortie » : lieux (IGN ou Photon) et itinéraires camptocamp par leur nom.
+ * Rien ne part avant Entrée ou le bouton. `resultsHidden` : une fiche est ouverte, les résultats attendent le retour.
  */
-export function TraceSearch({ search, onPick, onPickRoute, onAround }: {
+export function TraceSearch({ search, resultsHidden = false, onPick, onPickRoute, onAround }: {
   search: PlaceSearch;
+  resultsHidden?: boolean;
   onPick: (place: Place) => void;
   onPickRoute: (route: RouteSummary) => void;
   onAround: (place: Place) => void;
 }) {
   if (SEARCH_SOURCES.length === 0) return null;
   const { state, source, marked } = search;
-  const found = state.step === "found" ? state : null;
+  const found = state.step === "found" && !resultsHidden ? state : null;
   const places = found?.places.status === "ok" ? found.places.places : null;
   const routes = found?.routes?.status === "ok" ? found.routes.routes : null;
   return (
@@ -38,27 +47,55 @@ export function TraceSearch({ search, onPick, onPickRoute, onAround }: {
             <input type="search" enterKeyHint="search" autoComplete="off" maxLength={200} placeholder={t.placeholder} value={search.input} onChange={(event) => search.setInput(event.target.value)} />
           </label>
         </div>
-        <button type="submit" className="button" disabled={state.step === "searching"}>{t.submit}</button>
+        <button type="submit" className="button button-primary" disabled={state.step === "searching"}>{t.submit}</button>
       </div>
-      {SEARCH_SOURCES.length > 1 && (
-        <Segmented<SearchSource>
-          legend="Où chercher ?" value={search.source} onChange={search.chooseSource}
-          options={SEARCH_SOURCES.map((value) => ({ value, label: fr.search.sources[value] }))}
-        />
-      )}
       <More>{fr.search.sent[source](C2C_ENABLED)}</More>
       {state.step === "refused" && <p role="alert" className="field-error">{fr.search.refused[state.problem]}</p>}
       <p role="status" className="hint">{state.step === "searching" && fr.search.searching}</p>
       {found && (
         <>
-          <section aria-labelledby="trace-search-places" className="stack">
+          <section aria-labelledby="trace-search-routes" className="stack results">
+            <h3 id="trace-search-routes">{t.routes}</h3>
+            {found.routes === null && <p className="hint">{t.noRoutesByName}</p>}
+            {found.routes && found.routes.status !== "ok" && <p role="alert" className="notice notice-warn">{fr.search.routes[found.routes.status]}</p>}
+            {routes && (
+              <>
+                <p role="status" className="hint">{routes.length ? fr.search.routes.found(routes.length) : fr.search.routes.nothing(found.query)}</p>
+                {routes.length > 0 && (
+                  <ul className="places result-rows" aria-label={fr.search.routes.list}>
+                    {routes.map((route) => (
+                      <li key={route.id}>
+                        <button type="button" className="route-row" data-route={`${route.source}-${route.id}`} onClick={() => onPickRoute(route)}>
+                          <strong className="route-name"><Icon name={activityIconOf(route.activities)} size={18} /> {route.name}</strong>
+                          {route.activities.length > 0 && <span><span className="pill">{fr.routes.sources[route.source]}</span> {activitiesOf(route)}</span>}
+                          <span>{figuresOf(route)}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="hint">{fr.search.routes.credit}</p>
+              </>
+            )}
+          </section>
+          <section aria-labelledby="trace-search-places" className="stack results">
             <h3 id="trace-search-places">{t.places}</h3>
-            {found.places.status !== "ok" && <p role="alert" className="notice">{fr.search[found.places.status]}</p>}
+            {SEARCH_SOURCES.length > 1 && (
+              <div className="results-source">
+                <span className="hint" aria-hidden="true">{t.placesFrom}</span>
+                <Segmented<SearchSource>
+                  legend={t.placesFrom} value={search.source} onChange={search.chooseSource}
+                  options={SEARCH_SOURCES.map((value) => ({ value, label: fr.search.sources[value] }))}
+                />
+                <More label={t.placesFrom}>{t.placesFromNote}</More>
+              </div>
+            )}
+            {found.places.status !== "ok" && <p role="alert" className="notice notice-warn">{fr.search[found.places.status]}</p>}
             {places && (
               <>
                 <p role="status" className="hint">{places.length ? fr.search.found(places.length) : fr.search.nothing[source](found.query)}</p>
                 {places.length > 0 && (
-                  <ul className="places" aria-label={t.places}>
+                  <ul className="places result-rows" aria-label={t.places}>
                     {places.map((place) => (
                       <li key={place.id}>
                         <button type="button" onClick={() => onPick(place)}>
@@ -73,32 +110,9 @@ export function TraceSearch({ search, onPick, onPickRoute, onAround }: {
               </>
             )}
           </section>
-          <section aria-labelledby="trace-search-routes" className="stack">
-            <h3 id="trace-search-routes">{t.routes}</h3>
-            {found.routes === null && <p className="hint">{t.noRoutesByName}</p>}
-            {found.routes && found.routes.status !== "ok" && <p role="alert" className="notice">{fr.search.routes[found.routes.status]}</p>}
-            {routes && (
-              <>
-                <p role="status" className="hint">{routes.length ? fr.search.routes.found(routes.length) : fr.search.routes.nothing(found.query)}</p>
-                {routes.length > 0 && (
-                  <ul className="places" aria-label={fr.search.routes.list}>
-                    {routes.map((route) => (
-                      <li key={route.id}>
-                        <button type="button" className="route-row" onClick={() => onPickRoute(route)}>
-                          <strong className="route-name"><Icon name={activityIconOf(route.activities)} size={18} /> {route.name}</strong>
-                          {route.activities.length > 0 && <span>{activitiesOf(route)}</span>}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="hint">{fr.search.routes.credit}</p>
-              </>
-            )}
-          </section>
         </>
       )}
-      {marked && (
+      {marked && !resultsHidden && (
         <div className="notice stack">
           <p>{t.centred(marked.name)}</p>
           <button type="button" className="button" onClick={() => onAround(marked)}>{t.around(marked.name)}</button>

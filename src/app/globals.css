@@ -150,47 +150,21 @@
    un trait fin à l'encre les sépare d'elle. Plus de voile flou : la carte se lit en entier là où elle se voit. */
 :root:has(.explorer) .site-header { position: absolute; inset: 0 0 auto; z-index: 5; background: var(--as-bg); border-bottom: 1px solid var(--as-ink); }
 /* `clip` et non `hidden` : même un focus ou un défilement automatique ne peut pas décaler la carte. */
-/* Sur ordinateur, le panneau prend toute la largeur et la carte est une fenêtre posée dessus (voir plus bas).
+/* Sur ordinateur, configurateur : le panneau de travail à gauche (environ 40 %), la carte à droite, alignés sous l'en-tête.
    `--panel-w` : la part de la carte que le panneau couvre (rien, sauf carte masquée) ; `--map-top` : le haut libre de la carte. */
-.explorer { --panel-w: 0px; --map-top: var(--header-h); position: relative; height: 100dvh; overflow: clip; }
+.explorer { --panel-w: 0px; --map-top: var(--header-h); --work-w: clamp(360px, 40%, 600px); position: relative; height: 100dvh; overflow: clip; }
 .explorer[data-panel="closed"] { --panel-w: 0px; }
-/* Carte : trois états. Flottante : fenêtre déplaçable et redimensionnable par-dessus le panneau ; agrandie : le panneau s'efface ;
+/* Carte : trois états. À côté : elle commence au bord du panneau ; agrandie : le panneau s'efface ;
    masquée : le panneau prend tout. Aucune animation de position ni de taille. */
 @media (min-width: 768px) {
+  .explorer[data-map="side"] .panel { width: var(--work-w); border-right: 1px solid var(--as-ink); }
+  .explorer[data-map="side"] .map-area { --map-top: 0px; inset: var(--header-h) 0 0 var(--work-w); }
   .explorer[data-map="hidden"] { --panel-w: 100%; }
   .explorer[data-map="large"] { --panel-w: 0px; }
   .explorer[data-reading] .panel-content p { max-width: 68ch; }
-  /* Taille par défaut (avant toute mesure) : environ 30 % × 45 %, en bas à droite. La position mémorisée est posée en ligne. */
-  .explorer[data-map="side"] .map-area { --map-top: 2.75rem; inset: auto 1rem 1rem auto; width: clamp(280px, 30%, 70%); height: clamp(220px, 45%, 80%); z-index: 4; overflow: clip; container-type: size; border: 1px solid var(--as-ink); box-shadow: 0 .4rem 1.2rem rgb(0 0 0 / .2); }
-}
-@media (min-width: 768px) {
-  /* Petite fenêtre : ce qui est secondaire se replie plutôt que de se chevaucher ; « Agrandir » rend tout. */
-  @container (max-height: 559px) { .overlay-camera > :nth-child(n+3) { display: none; } }
-  @container (max-height: 299px) { .overlay-camera { grid-auto-flow: column; } .overlay-status { max-width: calc(100% - 8.5rem); } }
-  @container (max-width: 299px) { .overlay-center { display: none; } }
-  .explorer[data-map="side"] .weather-time-bar { max-height: calc(100% - var(--map-top) - 3.7rem - .5rem - var(--attrib-extra, 0px)); }
-  @container (max-height: 479px) { .explorer[data-weather] .overlay-top, .explorer[data-weather] .overlay-camera, .explorer[data-weather] .overlay-status { display: none; } }
-  .explorer[data-map="side"] .panel-content { padding-bottom: calc(1.25rem + var(--float-clear, 0px)); }
-  .explorer[data-map="side"] .overlay-status { max-height: calc(100% - var(--map-top) - 4.2rem - 3rem - var(--attrib-extra, 0px)); overflow-y: auto; }
   .explorer[data-map="side"] .overlay-top { flex-wrap: wrap; }
-  /* Fenêtre : zoom en une colonne serrée (cibles de 44 px), le reste dans le menu « Vue » de la barre de titre. */
-  .explorer[data-compact] .overlay-camera { top: calc(var(--map-top) + .5rem); right: .5rem; gap: 4px; }
-  .explorer[data-compact] .overlay-camera button { width: 44px; height: 44px; }
-  .explorer[data-compact] .overlay-status { top: calc(var(--map-top) + .5rem); max-width: calc(100% - 4.5rem); max-height: calc(100% - var(--map-top) - 3.2rem - var(--attrib-extra, 0px)); }
-  .explorer[data-compact] .weather-time-bar { bottom: calc(2.6rem + var(--attrib-extra, 0px)); }
-  .map-window-actions .map-menu-wrap { display: contents; }
-  .map-window-actions .map-menu { top: calc(100% + 1px); right: 0; max-height: calc(100cqh - 3.4rem); }
+  .explorer[data-map="side"] .overlay-status { max-height: calc(100% - var(--map-top) - 4.2rem - 3rem - var(--attrib-extra, 0px)); overflow-y: auto; }
 }
-.map-window-bar { position: absolute; inset: 0 0 auto; z-index: 3; height: 2.75rem; display: flex; align-items: center; gap: .3rem; padding-right: .4rem; background: var(--as-surface); box-shadow: 0 1px 0 var(--as-ink); }
-.map-window-resize { position: relative; flex: none; width: 44px; height: 44px; border: 0; background: transparent; cursor: nwse-resize; touch-action: none; }
-.map-window-resize::after { content: ""; position: absolute; top: 8px; left: 8px; width: 24px; height: 24px; border-top: 3px solid var(--as-ink); border-left: 3px solid var(--as-ink); }
-.map-window-grip { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: .5rem; border: 0; background: transparent; color: var(--as-ink); font-size: .84rem; font-weight: 500; text-align: left; cursor: grab; touch-action: none; }
-.map-window-grip:active { cursor: grabbing; }
-.map-window-dots { flex: none; width: 1rem; height: .6rem; border-block: 1px solid var(--as-ink); position: relative; }
-.map-window-dots::after { content: ""; position: absolute; inset: calc(50% - .5px) 0 auto; height: 1px; background: var(--as-ink); }
-.map-window-resize:focus-visible, .map-window-grip:focus-visible { outline: 3px solid var(--as-accent); outline-offset: -3px; }
-.map-window-actions { flex: none; display: flex; gap: .3rem; }
-.map-window-actions .map-control { padding: 0 .6rem; font-size: .78rem; }
 .map-control { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 1rem; border: 1px solid var(--as-ink); border-radius: 75px; background: var(--as-surface); color: var(--as-ink); font-size: .84rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .map-control:focus-visible { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .map-menu-button { padding: 0 .8rem; font-size: .78rem; }
@@ -203,6 +177,11 @@
 .explorer[data-compact] .maplibregl-ctrl-attrib-button::after { content: ""; position: absolute; inset: -10px; }
 .map-bar { flex: none; display: flex; padding: .35rem 1.25rem; border-bottom: 1px solid var(--as-ink); }
 .overlay-map-controls { left: calc(var(--panel-w) + .6rem); bottom: calc(4.2rem + var(--timebar-h, 0px)); display: flex; flex-wrap: wrap; gap: .4rem; max-width: calc(100% - var(--panel-w) - 4.5rem); }
+.map-control svg { margin-right: .4rem; }
+/* « Rechercher dans cette zone » : en haut à droite de la carte, seulement après un changement de cadrage. */
+.overlay-zone { z-index: 3; top: calc(var(--map-top) + .6rem); right: .6rem; }
+.map-zone { background: var(--as-ink); color: var(--as-bg); }
+.overlay-top .map-menu { top: calc(100% + .3rem); left: 0; }
 .map-notices p { font-size: .84rem; }
 .map-notices-more { color: var(--as-ink-muted); }
 .panel { position: absolute; z-index: 3; top: var(--header-h); bottom: 0; left: 0; width: 100%; display: flex; flex-direction: column; overscroll-behavior: contain; background: var(--as-bg); }
@@ -214,11 +193,22 @@
 .panel-intro p { font-size: .88rem; color: var(--as-ink-muted); }
 .sheet-handle { display: none; }
 /* Onglets : quatre cases égales séparées d'un trait fin ; l'onglet ouvert en noir plein (blanc en thème sombre). */
+/* Rail du parcours : quatre cases dans l'ordre de la préparation, chacune avec ce qui est fait ou reste à voir.
+   La case ouverte en noir plein ; l'état en petit, sous le nom, jamais une couleur seule. */
 .tabs { display: flex; flex: none; border-block: 1px solid var(--as-ink); }
-.tabs button { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 .4rem; color: var(--as-ink); font-size: .6875rem; font-weight: 400; letter-spacing: .06em; text-transform: uppercase; }
+.tabs button { flex: 1 1 0; min-width: 0; min-height: 56px; display: grid; align-content: center; gap: .1rem; padding: .45rem .75rem; color: var(--as-ink); text-align: left; }
 .tabs button + button { border-left: 1px solid var(--as-ink); }
 .tabs button[aria-selected="true"] { background: var(--as-ink); color: var(--as-bg); }
+.rail-label { font-size: .9rem; font-weight: 500; letter-spacing: -.01em; }
+.rail-state { font-size: .72rem; line-height: 1.25; color: var(--as-ink-muted); overflow-wrap: anywhere; }
+.tabs button[aria-selected="true"] .rail-state { color: var(--as-bg); }
+.tabs button:focus-visible { outline: 3px solid var(--as-accent); outline-offset: -3px; }
 @media (hover: hover) { .tabs button:not([aria-selected="true"]):hover { background: var(--as-surface-alt); } }
+/* Contraste forcé : le fond noir disparaît ; la case ouverte prend la couleur de sélection du système. */
+@media (forced-colors: active) {
+  .tabs button[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .tabs button[aria-selected="true"] .rail-state { color: HighlightText; }
+}
 .panel-content { padding: 1.25rem; }
 .stack > * + * { margin-top: .9rem; }
 .row { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -633,7 +623,7 @@
 
 @media (max-width: 767px) {
   /* Barre d'onglets en bas, sous le pouce : le panneau se pose juste au-dessus d'elle. */
-  .explorer, .explorer[data-panel="closed"] { --panel-w: 0px; --tabs-h: 3.5rem; --sheet-h: clamp(10rem, var(--sheet-user, calc(64% - var(--tabs-h))), calc(68% - var(--tabs-h))); }
+  .explorer, .explorer[data-panel="closed"] { --panel-w: 0px; --tabs-h: 3.75rem; --sheet-h: clamp(10rem, var(--sheet-user, calc(64% - var(--tabs-h))), calc(68% - var(--tabs-h))); }
   /* Une légende (pentes, orientations) doit tenir sur la carte : tant qu'elle y est, la carte garde la hauteur d'avant. */
   .explorer:has(.slopes-key):not([data-sheet="peek"]):not([data-sheet="full"]) { --sheet-h: clamp(10rem, var(--sheet-user, calc(48% - var(--tabs-h))), calc(55% - var(--tabs-h))); }
   .explorer[data-sheet="peek"] { --sheet-h: 3.5rem; }
@@ -647,8 +637,14 @@
   .sheet-handle button:disabled { opacity: .3; }
   .sheet-handle span { width: 2.5rem; height: 1px; background: var(--as-ink); }
   .tabs { position: fixed; inset: auto 0 0 0; z-index: 6; height: var(--tabs-h); border-bottom: 0; background: var(--as-bg); }
-  /* Quatre onglets sur une ligne, chacun assez large pour le doigt ; le trait marque l'onglet ouvert, en haut. */
-  .tabs button { min-width: 44px; height: 100%; padding: 0 .2rem; }
+  /* Quatre cases sur une ligne, chacune assez large pour le doigt ; l'état tient sur deux lignes au plus. */
+  .tabs button { min-width: 44px; height: 100%; min-height: 0; padding: .3rem .35rem; gap: 0; font-size: .75rem; }
+  /* Barre du bas validée le 1er/12 : l'intitulé garde les capitales des étiquettes, l'état reste en casse normale. */
+  .rail-label { font-size: .75rem; letter-spacing: .03em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .rail-state { font-size: .625rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* Sur la carte courte, la recherche de zone se pose en bas, au milieu, au-dessus du panneau. */
+  .overlay-zone { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--sheet-h) + var(--tabs-h) + .75rem); }
+  .explorer[data-sheet="full"] .overlay-zone { display: none; }
   .explorer[data-sheet="peek"] .panel-intro { display: none; }
   .panel-intro { padding-block: .25rem .5rem; }
   .panel-intro h1 { font-size: 1.05rem; }
@@ -910,3 +906,39 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Pictogramme du degré de danger : monochrome, à côté du chiffre et du mot. */
 .danger-icon { display: inline-block; margin-right: .4rem; vertical-align: -.02em; }
+
+/* Configurateur de sortie (/fr/carte, 22/12/2026) : une question par vue, des lignes plutôt que des boîtes. */
+.panel-content .trace-search input[type="search"] { min-height: 52px; font-size: 1.05rem; }
+.panel-content .trace-search .search-line .button { min-height: 52px; }
+.panel-content .trace-search .field label { font-size: 1rem; font-weight: 500; }
+.panel-content .stack > form.trace-search > .results { padding-top: 1rem; border-top: 1px solid var(--as-ink); }
+.trace-search .results h3 { font-size: 1.05rem; font-weight: 500; }
+/* Ligne de résultat : nom, puis source et activité, puis tracé et chiffres de la source ; même rythme partout. */
+.result-rows .route-row, .result-rows button { gap: .15rem; }
+.result-rows span { overflow-wrap: anywhere; }
+.results-source { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.results-source .segmented span { min-height: 40px; }
+.results-filter { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.results-filter .field { flex: 1 1 12rem; max-width: 20rem; }
+.panel-content .stack > section.routes-section > h2:first-child { font-size: 1.05rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--as-ink); }
+.route-sheet h3 { font-size: 1.35rem; font-weight: 500; letter-spacing: -.02em; }
+.route-sheet .route-back { justify-self: start; padding-inline: 0; }
+.panel-content h2.trace-own { font-size: 1.05rem; }
+.sortie-start section + section { margin-top: 1.5rem; }
+.sortie-start .resume { padding-block: .9rem; border-block: 1px solid var(--as-ink); }
+.sortie-start .resume p { margin: 0; }
+.panel-content .sortie-start > section > h2.trace-question { margin-bottom: .6rem; font-size: 1.05rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--as-ink); }
+/* Carte à côté : « Lieux et couches » est sur la carte, le lien du panneau ferait doublon. */
+@media (min-width: 768px) { .explorer[data-map="side"] .explore-link { display: none; } }
+.massif-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.chip-button { min-height: 44px; padding: 0 1rem; border: 1px solid color-mix(in srgb, var(--as-ink) 45%, transparent); border-radius: 75px; background: transparent; color: var(--as-ink); font-size: .88rem; font-weight: 500; cursor: pointer; }
+.chip-button:hover { border-color: var(--as-ink); }
+.chip-button:focus-visible { outline: 3px solid var(--as-accent); outline-offset: 2px; }
+.explore-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.panel-content .explore-head h2 { font-size: 1.05rem; font-weight: 500; }
+.explore-head .button-quiet { padding-inline: 0; }
+/* En-tête compact : le titre de la page sur une ligne, le rail juste dessous. */
+@media (min-width: 768px) {
+  .panel-intro { padding: .75rem 1.25rem .6rem; }
+  .panel-intro h1 { font-size: 1.15rem; margin: 0; }
+}
