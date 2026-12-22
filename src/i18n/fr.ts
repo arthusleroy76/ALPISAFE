@@ -1018,7 +1018,7 @@ export const fr = {
     closeSheet: "Fermer la fiche",
     sheetTitle: (title: string) => `Fiche de ${title}`,
     sheetUnreadable: "Cette sortie enregistrée ne peut plus être ouverte : son fichier est illisible.",
-    dataAge: "Les données de cette fiche (météo, bulletin, neige, état de l’itinéraire) datent du jour de l’enregistrement, pas d’aujourd’hui.",
+    dataAge: "Les données d’une fiche gardée (météo, bulletin, neige, état de l’itinéraire) datent du jour de son enregistrement, pas d’aujourd’hui.",
     notWorking: "Sans réseau, rien d’autre ne fonctionne sur AlpiSafe : ni la carte, ni la météo, ni les bulletins d’avalanche, ni la recherche d’itinéraires ou de refuges.",
     limitsTitle: "Ce qui ne marche pas ici",
     emergencyTitle: "En cas d’urgence",
