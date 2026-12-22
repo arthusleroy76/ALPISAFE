@@ -45,3 +45,16 @@ test("camptocamp coupé : la recherche de lieux ne le cherche pas, ni ne le cite
   await expect(search).not.toContainText("camptocamp");
   expect(network.requests.some((r) => new URL(r.url).pathname === "/api/itineraires/c2c")).toBe(false);
 });
+
+test("camptocamp coupé : la barre de l'onglet Trace cherche des lieux et dit que les itinéraires par nom ne sont pas branchés", async ({ page, network }) => {
+  await openMap(page);
+  const bar = page.getByRole("search").getByRole("searchbox", { name: "Chercher un endroit ou un itinéraire" });
+  await bar.fill("col fictif");
+  await bar.press("Enter");
+  await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeVisible();
+  await expect(page.getByText("Les itinéraires par nom ne sont pas branchés ici", { exact: false })).toBeVisible();
+  expect(asked(network)).toEqual([]);
+  await page.getByRole("button", { name: /Col Fictif/ }).click();
+  await page.getByRole("button", { name: "Itinéraires autour de Col Fictif" }).click();
+  await expect(results(page).first()).toBeVisible();
+});

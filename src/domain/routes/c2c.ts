@@ -9,6 +9,7 @@ import { toMercatorBbox, toWgs84, type Bbox } from "./geo";
 import { isAttributionUrl, isLicenceUrl, outingsUrlOf } from "./links";
 import { haversineM } from "../track/stats";
 import { GAP_M } from "./osm";
+import { readOrientations, type Compass } from "./orientations";
 import { boxOf, isDay, number, object, text, type Position, type Raw } from "./read";
 
 /** Activités qu'on peut chercher : celles d'une sortie AlpiSafe, plus le VTT (recherche seulement, sans cotation de sortie). */
@@ -32,6 +33,8 @@ export type RouteSummary = {
   /** `null` : non renseigné. */
   heightDiffUp: number | null; elevationMax: number | null;
   hasGeometry: boolean; bbox: Bbox | null; at: Position | null;
+  /** Orientations écrites par la source (camptocamp seulement) ; vide ou absent : non données. */
+  orientations?: Compass[];
 };
 export type RouteDetails = RouteSummary & {
   /** Jour de la dernière modification de la fiche, « AAAA-MM-JJ ». */
@@ -136,7 +139,7 @@ function readSummary(raw: unknown, hasGeometry: (document: Raw) => boolean): Rou
     source: "c2c", id, name: prefix ? `${prefix} : ${title}` : title,
     activities: Array.isArray(document.activities) ? document.activities.filter((a): a is string => typeof a === "string") : [],
     grades, heightDiffUp: number(document.height_diff_up), elevationMax: number(document.elevation_max),
-    hasGeometry: hasGeometry(document), bbox: null, at,
+    hasGeometry: hasGeometry(document), bbox: null, at, orientations: readOrientations(document.orientations),
   };
 }
 
