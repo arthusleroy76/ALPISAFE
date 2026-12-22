@@ -74,7 +74,7 @@ describe("levelsUrl", () => {
     expect(url.searchParams.get("longitude")).toBe("6.8694,6.8694,6.8694");
     expect(url.searchParams.get("elevation")).toBe("1035,1535,2035");
     expect(url.searchParams.get("models")).toBe("dwd_icon_seamless");
-    expect(url.searchParams.get("hourly")!.split(",")).toHaveLength(6);
+    expect(url.searchParams.get("hourly")!.split(",")).toHaveLength(7);
     expect(url.searchParams.get("forecast_days")).toBe("7");
   });
 });

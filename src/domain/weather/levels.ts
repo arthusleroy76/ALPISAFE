@@ -65,8 +65,8 @@ export function planLevels(segments: TrackSegment[] | null, point: Point, ground
   return levels ? { source: "point", fallback, levels } : { source: "none" };
 }
 
-/** Six variables : sous les dix qui font compter une demande pour plusieurs appels. */
-export const LEVEL_VARIABLES = ["temperature_2m", "wind_speed_10m", "wind_gusts_10m", "precipitation", "snowfall", "freezing_level_height"] as const;
+/** Sept variables : sous les dix qui font compter une demande pour plusieurs appels. */
+export const LEVEL_VARIABLES = ["temperature_2m", "wind_speed_10m", "wind_gusts_10m", "precipitation", "snowfall", "freezing_level_height", "snow_depth"] as const;
 /** Même assemblage que la prévision du point : le modèle affiché reste le même. */
 const SEAMLESS = "dwd_icon_seamless";
 
@@ -84,6 +84,8 @@ export function levelsUrl(base: string, levels: Level[]): string {
 /** `null` : le modèle ne donne pas cette valeur. Rien n'est complété. */
 export type LevelHour = {
   temperature: number | null; wind: number | null; gusts: number | null; precipitation: number | null; snowfall: number | null; freezing: number | null;
+  /** Neige au sol du modèle, en cm (le service la rend en mètres). */
+  snowDepth: number | null;
 };
 export type LevelForecast = {
   level: Level;
@@ -95,8 +97,11 @@ export type LevelsForecast = { timezone: string; times: number[]; levels: LevelF
 
 const FIELDS: Record<(typeof LEVEL_VARIABLES)[number], [keyof LevelHour, string]> = {
   temperature_2m: ["temperature", "°C"], wind_speed_10m: ["wind", "km/h"], wind_gusts_10m: ["gusts", "km/h"],
-  precipitation: ["precipitation", "mm"], snowfall: ["snowfall", "cm"], freezing_level_height: ["freezing", "m"],
+  precipitation: ["precipitation", "mm"], snowfall: ["snowfall", "cm"], freezing_level_height: ["freezing", "m"], snow_depth: ["snowDepth", "m"],
 };
+
+/** Mètres du service en centimètres, au dixième : sans bruit de virgule flottante. */
+const centimetres = (meters: number | null) => (meters === null ? null : Math.round(meters * 1000) / 10);
 
 /** Un seul lieu revient comme un objet, plusieurs comme une liste dans l'ordre demandé. */
 export function parseLevels(raw: unknown, levels: Level[]): LevelsForecast | null {
@@ -126,6 +131,7 @@ export function parseLevels(raw: unknown, levels: Level[]): LevelsForecast | nul
     const hours = stamps.map((_, at) => {
       const hour = {} as LevelHour;
       for (const [key, values] of columns) hour[key] = values ? number(values[at]) : null;
+      hour.snowDepth = centimetres(hour.snowDepth);
       return hour;
     });
     read.push({ level: levels[index], cell: { lat, lng }, hours });
