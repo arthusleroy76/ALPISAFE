@@ -75,7 +75,7 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   await expect(results(page)).toHaveCount(2);
 });
 
-const overpassAsked = (network: Network) => network.requests.filter((r) => r.url.startsWith("https://overpass-api.de")).map((r) => new URL(r.url).searchParams.get("data")!);
+const overpassAsked = (network: Network) => network.requests.filter((r) => new URL(r.url).pathname === "/api/osm").map((r) => new URL(r.url).searchParams.get("kind")!);
 
 test("la fiche : période déclarée dans OpenStreetMap, datée et liée, seulement à l'ouverture", async ({ page, network }) => {
   await openPlaces(page);

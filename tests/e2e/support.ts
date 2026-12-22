@@ -4,6 +4,7 @@ import { test as base, expect, type Locator, type Page } from "@playwright/test"
 import type { ActivityId } from "../../src/domain/outing/rating";
 import { massifById, parseBra } from "../../src/domain/avalanche/bra";
 import { parseC2cList, parseC2cRoute } from "../../src/domain/routes/c2c";
+import { overpassQuery, overpassRequest } from "../../src/lib/osm-server";
 
 export const fixture = (name: string) => path.join(__dirname, "..", "fixtures", name);
 const demTile = readFileSync(fixture("network/dem-1500m.webp"));
@@ -232,9 +233,8 @@ function c2cBody(url: URL) {
   return listed ? { status: "ok", route: parseC2cRoute(listed, null) } : { status: "failed" };
 }
 
-/** Réponses enregistrées d'Overpass : la liste, ou la relation du GR 54 ; toute autre relation est introuvable. */
-function overpassBody(url: URL) {
-  const query = url.searchParams.get("data") ?? "";
+/** Réponses enregistrées d'Overpass, rendues par le relais `/api/osm` : la liste, ou la relation du GR 54 ; toute autre relation est introuvable. */
+function overpassBody(query: string) {
   if (query.includes("alpine_hut")) return osmHutBody(query);
   if (query.includes('"amenity"="parking"')) return JSON.parse(readFileSync(fixture("parkings/overpass-parkings.json"), "utf8"));
   if (query.includes("winter_sports")) return JSON.parse(readFileSync(fixture("ski/overpass-domaines.json"), "utf8"));
@@ -276,6 +276,12 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (url.pathname === "/api/itineraires/c2c") {
             return network.down.has("c2c") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: c2cBody(url) });
           }
+          if (url.pathname === "/api/osm") {
+            if (network.down.has("osm")) return route.abort();
+            if (network.down.has("osm-busy")) return route.fulfill({ status: 429, json: { status: "busy" } });
+            const asked = overpassRequest(url.searchParams);
+            return asked ? route.fulfill({ json: { status: "ok", data: overpassBody(overpassQuery(asked)) } }) : route.fulfill({ status: 400, json: { status: "failed" } });
+          }
           if (url.pathname === "/api/neige/ch") {
             return network.down.has("snow") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: snowBody(url) });
           }
@@ -307,11 +313,6 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (network.down.has("refuges")) return route.abort();
           if (network.down.has("refuges-comments") && url.searchParams.get("detail") === "fiche") return route.abort();
           return route.fulfill({ headers, json: network.down.has("refuges-empty") ? { features: [] } : hutsBody(url, network.down.has("refuges-closed")) });
-        }
-        if (url.hostname === "overpass-api.de") {
-          if (network.down.has("osm")) return route.abort();
-          if (network.down.has("osm-busy")) return route.fulfill({ headers, status: 429, body: "rate_limited", contentType: "text/plain" });
-          return route.fulfill({ headers, json: overpassBody(url) });
         }
         if (url.hostname === "api.open-meteo.com") {
           if (network.down.has("weather")) return route.abort();

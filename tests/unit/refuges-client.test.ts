@@ -77,10 +77,11 @@ describe("demandes à refuges.info", () => {
   });
 });
 
-describe("période déclarée, lue chez Overpass", () => {
+describe("période déclarée, lue chez Overpass par le relais du serveur", () => {
   const overpass = { enabled: true, url: "https://overpass-api.de/api/interpreter" };
+  const relayed = (data: unknown) => Response.json({ status: "ok", data });
   const hut = { name: "Refuge Fictif", kind: "Refuge gardé", lat: 45.9, lng: 6.9 };
-  const found = () => Response.json({ elements: [{ type: "node", id: 9, lat: 45.9, lon: 6.9, timestamp: "2025-01-02T00:00:00Z", tags: { tourism: "alpine_hut", name: "Refuge Fictif" } }] });
+  const found = () => relayed({ elements: [{ type: "node", id: 9, lat: 45.9, lon: 6.9, timestamp: "2025-01-02T00:00:00Z", tags: { tourism: "alpine_hut", name: "Refuge Fictif" } }] });
 
   it("demande sans témoin, rapproche, et garde la réponse le temps de la page", async () => {
     const { calls, fetcher } = replies(found);
@@ -88,12 +89,12 @@ describe("période déclarée, lue chez Overpass", () => {
     expect(await refuges.opening(hut)).toMatchObject({ status: "ok", match: { id: 9 } });
     await refuges.opening(hut);
     expect(calls).toHaveLength(1);
-    expect(calls[0].url.startsWith("https://overpass-api.de/api/interpreter?data=")).toBe(true);
-    expect(calls[0].init).toMatchObject({ credentials: "omit", referrerPolicy: "origin" });
+    expect(calls[0].url).toBe("/api/osm?kind=refuge-opening&lat=45.9&lng=6.9");
+    expect(calls[0].init).toMatchObject({ credentials: "same-origin" });
   });
 
   it("dit la panne ou le délai dépassé, sans les retenir", async () => {
-    const { calls, fetcher } = replies(() => new Response("", { status: 504 }), () => Response.json({ elements: [], remark: "runtime error: Query timed out" }), found);
+    const { calls, fetcher } = replies(() => Response.json({ status: "busy" }, { status: 429 }), () => Response.json({ status: "failed" }, { status: 502 }), found);
     const refuges = createRefuges({ provider, overpass, fetcher });
     expect(await refuges.opening(hut)).toEqual({ status: "failed" });
     expect(await refuges.opening(hut)).toEqual({ status: "failed" });
@@ -115,7 +116,7 @@ describe("période déclarée, lue chez Overpass", () => {
   });
 
   it("aucun objet n'est pas une panne ; Overpass coupé, rien ne part", async () => {
-    const empty = replies(() => Response.json({ elements: [] }));
+    const empty = replies(() => relayed({ elements: [] }));
     expect(await createRefuges({ provider, overpass, fetcher: empty.fetcher }).opening(hut)).toMatchObject({ status: "ok", match: null });
     const off = replies(found);
     expect(await createRefuges({ provider, overpass: { enabled: false, url: "" }, fetcher: off.fetcher }).opening(hut)).toEqual({ status: "failed" });
