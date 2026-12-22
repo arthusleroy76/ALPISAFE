@@ -24,6 +24,8 @@ export type Providers = {
     /** Chemins balisés d'OpenStreetMap (Overpass) : le rectangle cherché lui est envoyé, seulement à la demande. */
     osm: { enabled: boolean; url: string };
   };
+  /** Zones protégées d'une trace : le rectangle qui l'entoure est envoyé à ces services, seulement à la demande. */
+  zones: Record<"ch" | "fr", { enabled: boolean; url: string }>;
   /** Recherche de lieux : le texte tapé est envoyé au service choisi, seulement à la demande. */
   search: Record<"ign" | "osm", { enabled: boolean; url: string }>;
   /** Couches météo animées du DWD (WMS) : éteintes par défaut, demandées seulement au choix d'une couche. */
@@ -66,6 +68,9 @@ const DEFAULT_REFUGES = "https://www.refuges.info";
 
 const DEFAULT_C2C = "https://api.camptocamp.org";
 const DEFAULT_OVERPASS = "https://overpass-api.de/api/interpreter";
+
+const DEFAULT_SWISS_ZONES = "https://api3.geo.admin.ch/rest/services";
+const DEFAULT_APICARTO = "https://apicarto.ign.fr/api";
 
 const DEFAULT_SLF_BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson";
 const DEFAULT_SLF_SNOW = "https://measurement-api.slf.ch/public/api/imis";
@@ -119,6 +124,10 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     routes: {
       c2c: service(env.NEXT_PUBLIC_C2C_URL || DEFAULT_C2C),
       osm: service(env.NEXT_PUBLIC_OVERPASS_URL || DEFAULT_OVERPASS),
+    },
+    zones: {
+      ch: service(env.NEXT_PUBLIC_SWISS_ZONES_URL || DEFAULT_SWISS_ZONES),
+      fr: service(env.NEXT_PUBLIC_APICARTO_URL || DEFAULT_APICARTO),
     },
     search: {
       ign: service(env.NEXT_PUBLIC_IGN_SEARCH_URL || DEFAULT_IGN_SEARCH),

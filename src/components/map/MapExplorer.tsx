@@ -46,6 +46,9 @@ import { DrawPanel } from "./DrawPanel";
 import { SkiSection } from "./SkiSection";
 import { useSki } from "./useSki";
 import { useParkings } from "./useParkings";
+import { useZones } from "./useZones";
+import { frZones } from "@/i18n/fr-zones";
+import type { TouchedZone } from "@/domain/zones/zones";
 import { trackStart, type Parking } from "@/domain/parkings/parkings";
 import { GpxPanel, TraceFooter, type LoadedTrack } from "./GpxPanel";
 import { LayersPanel, shownLayers } from "./LayersPanel";
@@ -82,6 +85,7 @@ import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
 const ParkingsSection = dynamic(() => import("./ParkingsSection"), { loading: () => <p role="status" className="hint">Chargement…</p> });
+const ZonesSection = dynamic(() => import("./ZonesSection"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
 type SheetSize = "peek" | "half" | "full";
@@ -183,10 +187,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const ski = useSki();
   const startParkings = useParkings();
   const centerParkings = useParkings();
+  const zones = useZones();
   /** Parking pointé sur la carte, à côté du repère d'un lieu. Il appartient à la trace à l'écran quand il est posé. */
-  const [parked, setParked] = useState<{ lng: number; lat: number; name: string; track: LoadedTrack | null } | null>(null);
+  const [parked, setParked] = useState<{ lng: number; lat: number; name: string; kind: "parking" | "zone"; track: LoadedTrack | null } | null>(null);
   if (parked && parked.track !== track) setParked(null);
-  const unmarkParking = parked ? () => setParked(null) : undefined;
+  const unmarkParking = parked?.kind === "parking" ? () => setParked(null) : undefined;
   const weather = useWeather();
   const [bulletinMatch, setBulletinMatch] = useState<Array<Array<[number, number]>>>([]);
   const avalanche = useAvalanche();
@@ -562,8 +567,14 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     else setElevateError(result.status === "incomplete" ? fr.draw.incomplete(result.missing) : result.status === "too-wide" ? fr.draw.tooWide : fr.draw.reliefOff);
   };
   const showParking = (parking: Parking) => {
-    setParked({ lng: parking.lng, lat: parking.lat, name: parking.name ?? "Parking sans nom", track });
+    setParked({ lng: parking.lng, lat: parking.lat, name: parking.name ?? "Parking sans nom", kind: "parking", track });
     flyFromPanel([parking.lng, parking.lat], 16);
+  };
+  /** Même repère que pour un parking, posé à l'entrée du tracé dans la zone. */
+  const showZone = (zone: TouchedZone) => {
+    const [lng, lat] = zone.at;
+    setParked({ lng, lat, name: zone.name ?? frZones.unnamed, kind: "zone", track });
+    flyFromPanel([lng, lat], 14);
   };
   const showPlace = (place: Place) => {
     places.mark(place);
@@ -769,6 +780,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       {isOpen("parkings-start") && <ParkingsSection parkings={startParkings} origin="start" point={start} onShow={showParking} onUnmark={unmarkParking} />}
     </Fold>
   );
+  const zonesBlock = onTrace && track && (
+    <Fold key="zones" title={frZones.title} open={isOpen("zones")} onToggle={() => toggleFold("zones")}>
+      {isOpen("zones") && <ZonesSection zones={zones} segments={track.gpx.segments} onShow={showZone} onUnmark={parked?.kind === "zone" ? () => setParked(null) : undefined} />}
+    </Fold>
+  );
   const footer = onTrace && !track && <TraceFooter key="footer" busy={busy} onDemo={onDemo} />;
 
   const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: weatherLayerId, pistes: ski.pistes.length > 0 });
@@ -832,7 +848,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content" onScroll={onPanelScroll}>
           {/* Les clés gardent chaque bloc monté quand le suivi passe en tête. */}
           <div className="stack trace-tab">
-            {tracking ? [liveBlock, shareBlock, gpxPanel, parkingBlock, footer] : [gpxPanel, parkingBlock, liveBlock, shareBlock, footer]}
+            {tracking ? [liveBlock, shareBlock, gpxPanel, parkingBlock, zonesBlock, footer] : [gpxPanel, parkingBlock, zonesBlock, liveBlock, shareBlock, footer]}
           </div>
           {tab === "trace" && draft && (
             <DrawPanel
