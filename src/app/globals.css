@@ -100,6 +100,8 @@
 .page-body:has(.page-text table) { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .page-body:has(.page-text table) .page-summary { top: 0; z-index: 2; background: var(--as-bg); }
 .page-body:has(.page-text table) .page-summary { border-bottom: 1px solid var(--as-line); }
+/* Le bandeau collant du sommaire ne doit pas masquer le titre atteint par un de ses liens. */
+.page-body:has(.page-text table) .page-text [id] { scroll-margin-top: 4.5rem; }
 @media (max-width: 767px) {
   .page-summary { border-bottom: 1px solid var(--as-line); }
   .page-summary ul { display: flex; gap: 1.25rem; overflow-x: auto; scrollbar-width: thin; }
@@ -404,6 +406,11 @@
 /* Itinéraires en ligne : la source en pilule neutre, les faits ligne à ligne, aucune couleur de verdict. */
 .places .pill, .route-facts .pill { font-size: .6875rem; vertical-align: .1em; }
 .route-facts { display: grid; gap: .15rem; font-size: .88rem; overflow-wrap: anywhere; }
+/* Filtres des itinéraires : cases et boutons à 44 px au moins, bordure fine comme les autres groupes. */
+.route-filters { margin: 0; padding: .6rem .75rem; border: 1px solid var(--as-line); border-radius: var(--as-radius); min-inline-size: 0; }
+.route-filters legend { padding-inline: .25rem; font-size: .95rem; font-weight: 700; }
+.check-line { display: flex; align-items: center; gap: .75rem; min-height: 46px; font-size: .88rem; }
+.route-returns h4 { font-size: .95rem; }
 .route-links { display: grid; gap: .3rem; list-style: none; padding: 0; font-size: .88rem; overflow-wrap: anywhere; }
 /* Météo : cinq colonnes qui tiennent dans le panneau, sans défilement horizontal, sur téléphone aussi. */
 .forecast-facts { display: grid; gap: .3rem; font-size: .85rem; }

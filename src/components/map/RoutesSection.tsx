@@ -4,11 +4,14 @@ import { More } from "@/components/ui/More";
 import { useEffect, useRef } from "react";
 import type { ActivityId } from "@/domain/outing/rating";
 import { ROUTE_ACTIVITIES, type RouteActivity, type RouteDetails, type RouteSummary } from "@/domain/routes/c2c";
+import { applyFilters } from "@/domain/routes/filters";
+import { outingsUrlOf, SKITOUR_OUTINGS_URL } from "@/domain/routes/links";
 import { osmSearches } from "@/domain/routes/osm";
 import { isOld, ROUTES_WARNING, sourceDay } from "@/domain/routes/routes";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
+import { RoutesFilters } from "./RoutesFilters";
 import type { OpenRoute, Routes } from "./useRoutes";
 
 type Loaded = RouteDetails & { cut?: boolean; gaps?: boolean };
@@ -68,6 +71,24 @@ function Actions({ details, hasTrack, busy, onPreview, onLoad, onVariant }: {
   );
 }
 
+/** Liens vers les retours chez leurs sources : rien n'est lu ni recopié, et aucune date de sortie n'est affichée. */
+function Returns({ route }: { route: RouteSummary }) {
+  const r = t.returns;
+  const skis = route.activities.includes("skitouring");
+  return (
+    <section aria-labelledby="route-returns" className="route-returns stack">
+      <h4 id="route-returns">{r.title}</h4>
+      <p className="hint">{r.unread}</p>
+      {(route.source === "c2c" || skis) && (
+        <ul className="route-links">
+          {route.source === "c2c" && <li><a href={outingsUrlOf(route.id)} target="_blank" rel="noopener">{t.newTab(r.c2c)}</a></li>}
+          {skis && <li><a href={SKITOUR_OUTINGS_URL} target="_blank" rel="noopener">{t.newTab(r.skitour)}</a></li>}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function Sheet({ open, backLabel, onBack, onRetry, ...actions }: {
   open: OpenRoute; backLabel: string; onBack: () => void; onRetry: () => void; hasTrack: boolean; busy: boolean;
   onPreview: (segments: Segments) => void; onLoad: (details: Loaded) => void; onVariant?: (details: Loaded) => void;
@@ -110,9 +131,10 @@ function Sheet({ open, backLabel, onBack, onRetry, ...actions }: {
           )}
         </>
       )}
+      <Returns route={route} />
       <ul className="route-links">
         <li><a href={details?.pageUrl ?? pageOf(route)} target="_blank" rel="noopener">{t.page[route.source]}</a></li>
-        {details?.links.map((link) => <li key={link.url}><a href={link.url} target="_blank" rel="noopener">{t.newTab(link.label)}</a></li>)}
+        {details?.links.filter((link) => link.url !== outingsUrlOf(route.id)).map((link) => <li key={link.url}><a href={link.url} target="_blank" rel="noopener">{t.newTab(link.label)}</a></li>)}
       </ul>
       {details && (
         <p className="hint">
@@ -140,6 +162,8 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
   const chosen = routes.choice && routes.choice.from === activity ? routes.choice.value : activity;
   const enabled = (["c2c", "osm"] as const).filter((source) => providers.routes[source].enabled);
   const refreshing = search.step === "found" && !!search.refreshing;
+  const all = search.step === "found" ? search.answer.routes : [];
+  const filtered = applyFilters(all, routes.filters);
   /** Itinéraire dont on vient de fermer la fiche : le clavier y revient. */
   const returnTo = useRef<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -183,7 +207,10 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
       )}
       <p role="status" className="hint">
         {(search.step === "asking" || refreshing) && t.asking}
-        {search.step === "found" && !open && !refreshing && t.found(search.answer.routes.length, search.area.center)}
+        {search.step === "found" && !open && !refreshing && t.found(all.length, search.area.center)}
+        {search.step === "found" && !open && !refreshing && filtered.active.length > 0 && (
+          <> {filtered.shown.length ? t.filters.count(filtered.shown.length, all.length) : t.filters.none(all.length)}</>
+        )}
       </p>
       {open && (
         <Sheet
@@ -194,9 +221,12 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
       {(open || search.step === "found") && <p className="hint">{t.credit}</p>}
       {search.step === "found" && (
         <>
-          {!open && search.answer.routes.length > 0 && (
+          {!open && all.length > 0 && (
+            <RoutesFilters routes={all} filters={routes.filters} result={filtered} onChange={routes.setFilters} />
+          )}
+          {!open && filtered.shown.length > 0 && (
             <ul className="places" aria-label={t.list} ref={list}>
-              {search.answer.routes.map((route) => {
+              {filtered.shown.map((route) => {
                 // Trois lignes au plus : le nom, d'où et quoi, puis cotation et chiffres. Les mots entiers sont dans la fiche.
                 const heights = heightsOf(route, true);
                 return (

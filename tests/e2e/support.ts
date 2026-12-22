@@ -68,12 +68,27 @@ function levelsBody(url: URL) {
     const time = body.hourly.time;
     return {
       ...body, elevation,
-      hourly: { ...body.hourly, temperature_2m: time.map(() => -elevation / 100), freezing_level_height: time.map(() => 2000 + index * 100) },
+      hourly_units: { ...body.hourly_units, snow_depth: "m" },
+      // Neige au sol du modèle en mètres, comme le service : 0,5 m, 0,6 m, 0,7 m selon l'étage.
+      hourly: { ...body.hourly, snow_depth: time.map(() => 0.5 + index * 0.1), temperature_2m: time.map(() => -elevation / 100), freezing_level_height: time.map(() => 2000 + index * 100) },
     };
   });
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
+/** Stations et mesures de neige inventées, à la forme du relais d'AlpiSafe. Données fictives, réservées aux parcours. */
+function snowBody(url: URL) {
+  const stations = [
+    { code: "FIC1", label: "Station fictive", lat: 46.0, lon: 9.62, lng: 9.62, elevation: 2300, type: "SNOW_FLAT" },
+    { code: "FIC2", label: "Station lointaine fictive", lat: 46.2, lon: 9.7, lng: 9.7, elevation: 2600, type: "SNOW_FLAT" },
+  ];
+  const requested = url.searchParams.get("stations");
+  if (requested === null) return { status: "ok", stations, receivedAt: Date.now() };
+  const ages: Record<string, [number, number]> = { FIC1: [20 * 60, 85], FIC2: [5 * 3600, 120] };
+  const readings = requested.split(",").map((code) => ({ code, measuredAt: Math.floor(Date.now() / 1000) - ages[code][0], depth: ages[code][1] }));
+  return { status: "ok", readings, receivedAt: Date.now() };
+}
+
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -259,6 +274,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           }
           if (url.pathname === "/api/itineraires/c2c") {
             return network.down.has("c2c") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: c2cBody(url) });
+          }
+          if (url.pathname === "/api/neige/ch") {
+            return network.down.has("snow") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: snowBody(url) });
           }
           if (url.pathname === "/api/avalanche/fr") {
             return network.down.has("bra") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: braBody(url, network.down) });
