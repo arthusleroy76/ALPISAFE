@@ -37,13 +37,13 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | 2 | Synthèse des besoins | Fait (même document, section 2) |
 | 3 | Personas | Fait (section 3) |
 | 4 | Matrice besoins / fonctionnalités | Fait (section 7) |
-| 5 | Architecture fonctionnelle (pages, menus, parcours) | À faire |
-| 6 | Cahier des charges technique | En partie (audit et sources, sections 4 et 5) |
-| 7 | Maquettes ordinateur et mobile | À faire |
-| 8 | Feuille de route P0 à P3 avec calendrier | En partie (ce tableau, section 8 de l'analyse) |
-| 9 | Modèle économique chiffré | En partie (section 8 de l'analyse) |
+| 5 | Architecture fonctionnelle (pages, menus, parcours) | Fait le 22/12 (`architecture-fonctionnelle.md`) |
+| 6 | Cahier des charges technique | Fait le 22/12 (`cahier-des-charges-technique.md`) ; tarifs Vercel Pro et Open-Meteo à lire |
+| 7 | Maquettes ordinateur et mobile | Fait le 22/12 (`maquettes/`, 6 écrans ; alertes et espace club marqués « prévu ») |
+| 8 | Feuille de route P0 à P3 avec calendrier | Fait le 22/12 (`feuille-de-route-calendrier.md`, dès janvier 2027, dates sous réserve de tes décisions) |
+| 9 | Modèle économique chiffré | Fait le 22/12 (`modele-economique-chiffre.md`, 3 scénarios) ; seuil complet impossible tant que plusieurs tarifs ne sont pas lus |
 | 10 | Développement | En cours (lots 1, 2, 3, 5, 6, 7 et 8 en ligne le 22/12 : PR #7, #9, #10, #11, #12, #15 ; correctifs #14 poids des pages et #19 poignée du panneau, dont l'appui « Réduire » ignoré sur Android après un glissé vif ; sites cités vérifiés le 22/12 (24 sites, notés dans `sources-et-licences.md` : seules les données ouvertes de MétéoSuisse et de swisstopo se reprennent, le reste se relie) ; reste : lot 4) |
-| 11 | Plan de tests par profil | À faire |
+| 11 | Plan de tests par profil | Fait le 22/12 (`plan-de-tests-par-profil.md`, protocole bêta sans donnée personnelle) |
 | 12 | Tableau de suivi | Fait (ce document, tenu à jour à chaque lot) |
 | — | Skill « vérifier une source » | Faite (`.claude/skills/verifier-une-source/SKILL.md`) |
 
