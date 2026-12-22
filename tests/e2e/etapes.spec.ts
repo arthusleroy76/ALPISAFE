@@ -242,7 +242,7 @@ test("Itinéraire : horaire, passages, puis demi-tour avant les refuges et la va
   expect(order).toEqual(["Horaire estimé", "Points de passage", "Plan B", "Refuges et abris notés", "Variante"]);
 });
 
-test("Équipe et Fiche : deux colonnes quand la carte est masquée, une seule quand elle est rouverte", async ({ page }) => {
+test("Équipe et Fiche : deux colonnes, carte masquée comme carte en fenêtre (le panneau garde toute la largeur)", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Préparer" }).click();
@@ -254,5 +254,5 @@ test("Équipe et Fiche : deux colonnes quand la carte est masquée, une seule qu
   // Ce qui reste à vérifier se lit avant ce qui a changé.
   await expect(page.getByTestId("briefing").getByRole("heading", { level: 3 }).first()).toHaveText("À vérifier");
   await page.getByRole("button", { name: "Rouvrir la carte" }).click();
-  await expect.poll(columns).toBe(1);
+  await expect.poll(columns).toBe(2);
 });

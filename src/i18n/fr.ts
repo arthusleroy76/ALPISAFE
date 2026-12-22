@@ -1047,7 +1047,12 @@ export const fr = {
     emergencyTitle: "En cas d’urgence",
   },
   mapSize: {
-    panelWidth: "Largeur du panneau",
+    windowTitle: "Carte",
+    moveWindow: "Déplacer la carte",
+    resizeWindow: "Redimensionner la carte",
+    windowHint: "Flèches : 24 px. Avec Maj : 96 px. Le redimensionnement agrandit avec les flèches gauche et haut.",
+    enlargeShort: "Agrandir",
+    hideShort: "Masquer",
     enlarge: "Agrandir la carte",
     hide: "Masquer la carte",
     reopen: "Rouvrir la carte",
