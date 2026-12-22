@@ -91,6 +91,7 @@ Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planificat
 | Garmin LiveTrack, MapShare, Portal Connect | à vérifier ; MVP : liens externes fournis par l'utilisateur | Sprint 4 |
 | Copernicus / Sentinel | à vérifier | Sprint 6 |
 | camptocamp (`api.camptocamp.org`), points de passage dont les refuges | Contenu collaboratif sous CC BY-SA, coordonnées aussi sous ODbL (page « Licence des contenus », article 106728, lue le 1er/12/2026) | Points de passage non branchés ; les **itinéraires sont branchés** (8/12/2026, voir plus haut) |
+| Skitour (`skitour.fr`) | Constat au 21/12/2026 (voir la section « Skitour » plus bas) : topos sous CC BY-SA 4.0, textes et photos de sorties sous CC BY-NC-ND 4.0 ; API en lecture seule avec clé, ouverte aux applications commerciales ou non, 1 000 demandes par 24 h et 60 par minute | **Lien seulement** vers sa page des sorties (21/12/2026) ; API non branchée |
 | DATAtourisme | Licence Ouverte et conditions « diffuseur » v2.0, gratuit, France ; attribution du producteur et date de mise à jour ; clé d’API à demander par formulaire (page « Utiliser les données », lue le 1er/12/2026) | Non branché, clé à demander par la personne |
 | Parcs, transports, offices de tourisme | aucun accord, aucune donnée | À étudier |
 
@@ -136,6 +137,16 @@ Méthode `verifier-une-source`, conception `superpowers/specs/2026-12-21-hauteur
   - Overpass : une instance à nous, ou un fournisseur payant dont la licence et le coût sont vérifiés. **Ne brancher aucun service non vérifié** ;
   - camptocamp : envoyer la lettre préparée (`demandes-autorisation.md`, section 3) et attendre la réponse sur les limites d’usage acceptables pour une app publique ;
   - lire les conditions d’usage de l’API camptocamp si l’association en indique.
+
+## Skitour : lien vers sa page des sorties (constat du 21/12/2026)
+Lot « retours récents » du suivi du questionnaire : 19 répondants citent Skitour pour les sorties récentes et les topos de ski. Méthode : skill `verifier-une-source`.
+- Pages lues le 21/12/2026 : `https://skitour.fr/` (pied de page : « © 2026 Skitour », liens vers `/api/` et `/confidentialite`, aucune page de conditions d’utilisation ni de mentions légales trouvée ; le bandeau de cookies parle de « conditions générales d’utilisation du service » mais renvoie vers `/confidentialite`) ; `https://skitour.fr/robots.txt` (`User-agent: *`, `Disallow: /membres/` seulement) ; `https://skitour.fr/confidentialite` ; `https://skitour.fr/api/`.
+- Licences lues : contenu collaboratif (topoguide) **CC BY-SA 4.0** ; contenu personnel (récits de sorties, textes, photos) **CC BY-NC-ND 4.0**, avec autorisation préalable de l’auteur pour une photo hors de son contexte. Attribution demandée : « Auteur et Skitour », avec lien vers la ressource ou la page d’accueil.
+- API (`/api/` : massifs, sommets, départs, refuges, topos, sorties avec conditions, conditions) : lecture seule, **clé** à créer sur la page de profil (« une application = une clé »), « ouverte à toutes les applications, commerciales ou non », 1 000 transactions par 24 h et 60 par minute, plus sur demande. Toute page qui montre ces données doit lier la ressource d’origine. **Non branchée** : une clé est une action de la personne, et les sorties restent sous NC-ND (lien seulement, comme chez camptocamp).
+- Moteur de recherche : le champ du site (« Topo, sommet, départ, refuge ») est un formulaire POST rempli par script ; l’essai de `https://skitour.fr/recherche?q=…` donne une 404. **Aucune adresse de recherche stable : AlpiSafe n’en construit aucune.**
+- Décision : **relier**. Pour un itinéraire de ski de randonnée, la fiche propose un lien vers `https://skitour.fr/sorties` (page publique, répond 200 le 21/12/2026), nommé « page des sorties » : la personne y cherche le sommet elle-même. Rien n’est lu chez Skitour, rien ne lui est envoyé par AlpiSafe, aucune date n’est affichée. Un simple lien vers une page publique reste permis même si la reprise ne l’est pas.
+- Autres sites cités par les répondants (Altitude-rando, Whympr, Visorando, Facebook…) : **non examinés** dans ce lot, donc aucun lien n’est posé. Skitourenguru (6 citations) est une synthèse du risque, hors du périmètre des retours.
+- Si la lettre à camptocamp aboutit (`demandes-autorisation.md`, section 3), une date de dernier retour pourra être lue ; chez Skitour, elle demanderait la clé de l’API et ses conditions relues.
 
 ## Webcams de Windy (code du 1er/12/2026, **jamais essayé avec une vraie clé**)
 - Lu le 1er/12/2026 : [résumé des conditions](https://api.windy.com/webcams/terms), [conditions complètes](https://account.windy.com/agreements/windy-webcams-api-terms-of-use) (en vigueur depuis le 2/06/2020, mises à jour le 1/09/2023), [tarifs](https://api.windy.com/webcams/pricing), [documentation](https://api.windy.com/webcams/docs).

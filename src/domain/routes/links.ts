@@ -22,6 +22,12 @@ const read = (value: string | null | undefined): URL | null => {
 /** La page de l'itinéraire chez sa source, construite depuis son numéro. */
 export const pageUrlOf = (source: RouteSource, id: number) => (source === "c2c" ? `${SITES.c2c}/routes/${id}` : `${SITES.osm}/relation/${id}`);
 
+/** Sorties récentes de cet itinéraire chez camptocamp (sorties sous CC BY-NC-ND : lien seulement). */
+export const outingsUrlOf = (id: number) => `${SITES.c2c}/outings?r=${id}`;
+
+/** Page publique des sorties de Skitour : son moteur de recherche n'a pas d'adresse stable, aucune recherche n'est construite. */
+export const SKITOUR_OUTINGS_URL = "https://skitour.fr/sorties";
+
 export const isPageUrl = (value: string | null | undefined, source: RouteSource, id: number) => value === pageUrlOf(source, id);
 
 /** camptocamp : l'historique de cet itinéraire (« /routes/history/<id>/<langue> ») ; OpenStreetMap : la relation elle-même. */
