@@ -24,6 +24,8 @@ const openOuting = async (page: Page) => {
 };
 
 test("trois états : même centre, zoom, mode et trace après agrandir, masquer et rouvrir", async ({ page }) => {
+  // Carte 3D et deux attentes de cadrage : environ 50 s quand huit parcours tournent ensemble, au-delà de 60 s dans la suite complète.
+  test.slow();
   await openOuting(page);
   await choose(page, "Vue en deux ou trois dimensions", "3D");
   await expect(explorer(page)).toHaveAttribute("data-mode", "3d");
