@@ -6,23 +6,34 @@
 
 ## Ce qui est différé
 
-| Bloc | Chargé quand |
+| Bloc | Affiché |
 |---|---|
-| Onglet « Préparer » (`OutingPanel` et ses étapes) | ouverture de l'onglet, ou d'avance dès qu'une trace est là |
-| Onglet « Météo » (`WeatherPanel`) | ouverture de l'onglet, ou étape « Conditions » |
-| Onglet « Explorer » (`explore-blocks.ts`) | ouverture de l'onglet |
-| Recherche d'itinéraire (`RoutesSection`) | ligne « Chercher un itinéraire » ou « Changer » dépliée ; reste montée ensuite |
+| Onglet « Préparer » (`OutingPanel` et ses étapes) | à l'ouverture de l'onglet |
+| Onglet « Météo » (`WeatherPanel`) | à l'ouverture de l'onglet, ou à l'étape « Conditions » |
+| Onglet « Explorer » (`explore-blocks.ts`) | à l'ouverture de l'onglet |
+| Recherche d'itinéraire (`RoutesSection`) | quand la ligne « Chercher un itinéraire » ou « Changer » est dépliée ; reste montée ensuite |
 
-Restent au premier affichage : la carte, l'onglet « Trace » (import, profil, tracé à la main) et le suivi GPS, qui doivent marcher sans réseau une fois la page ouverte.
+Restent au premier affichage : la carte, l'onglet « Trace » (import, profil, tracé à la main) et le suivi GPS.
+
+## Chargement d'avance
+
+Les quatre blocs sont demandés ensemble :
+
+- au premier geste sur la page (`pointerdown`, `keydown`, `wheel`, `touchstart`) ;
+- sans attendre de geste quand une trace est ouverte ou qu'il existe des sorties enregistrées sur l'appareil.
+
+Ainsi un réseau qui tombe en cours de page ne change rien à ce qui s'ouvre. Le poids annoncé est celui d'une arrivée sans geste, sans trace et sans sortie enregistrée ; les autres cas reçoivent les mêmes octets qu'avant, un peu plus tard.
 
 ## Échec de chargement
 
-`src/components/ui/deferred.tsx` montre « Chargement… », puis en cas d'échec « Ce bloc n'a pas pu se charger. » avec « Réessayer », sans recharger la page (la trace ouverte est gardée). `next/dynamic` garde l'échec en mémoire et ferait tomber la page, d'où ce petit chargeur.
+`src/components/ui/deferred.tsx` montre « Chargement… », puis en cas d'échec « Ce bloc n'a pas pu se charger. » avec « Réessayer », sans recharger la page (la trace ouverte est gardée). Après un nouvel essai réussi, le clavier est placé sur le bloc arrivé. Après un second échec, « Recharger la page » s'ajoute, en disant que la trace sera à réimporter. `next/dynamic` garde l'échec en mémoire et ferait tomber la page, d'où ce petit chargeur.
+
+Le bandeau d'alerte météo posé sur la carte mène à l'alerte même si le panneau Météo arrive à ce moment-là.
 
 ## Limite
 
-Si le réseau tombe avant la première ouverture d'« Explorer » ou de « Météo », l'onglet le dit et propose de réessayer. Ces deux onglets demandent le réseau pour leurs données ; les couches de relief de « Explorer » ne sont plus activables dans ce cas tant que le bloc n'est pas arrivé. La préparation est chargée d'avance avec la trace ; sans trace, les « Sorties enregistrées » demandent le bloc (la page `/fr/hors-ligne` reste le chemin hors réseau).
+Si le réseau tombe avant tout geste, sans trace ni sortie enregistrée, les blocs ne sont pas là : ils disent leur échec et proposent de réessayer. Le cas « bandeau d'alerte avant le panneau Météo » n'a pas de parcours automatique : une alerte suppose une prévision demandée depuis ce panneau.
 
 ## Vérification
 
-`tests/e2e/carte-blocs-differes.spec.ts` (échec dit puis « Réessayer » pour les trois onglets, préparation disponible après coupure) et le plafond de `tests/e2e/performance.spec.ts`, abaissé à 600 Ko.
+`tests/e2e/carte-blocs-differes.spec.ts` (échec dit, « Réessayer » et clavier pour les trois onglets ; coupure après un geste, avec une trace, avec une sortie enregistrée) et le plafond de `tests/e2e/performance.spec.ts`, abaissé à 600 Ko.

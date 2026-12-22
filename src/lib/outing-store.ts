@@ -61,6 +61,9 @@ function subscribe(listener: () => void) {
 
 export const useSavedOutings = () => useSyncExternalStore(subscribe, () => current, () => LOADING);
 
+/** Au moins une sortie gardée ici : une seule lecture, sans s'abonner à la liste. */
+export const hasSavedOutings = async () => (await run<number>("readonly", (store) => store.count())) > 0;
+
 export async function putOuting(outing: SavedOuting) {
   await run("readwrite", (store) => store.put(outing));
   await refresh();

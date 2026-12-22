@@ -37,6 +37,7 @@ import { buildProfile } from "@/domain/track/profile";
 import { computeStats, trackBounds } from "@/domain/track/stats";
 import { fr } from "@/i18n/fr";
 import { useStoredValue } from "@/lib/browser-store";
+import { hasSavedOutings } from "@/lib/outing-store";
 import { parsePreferences } from "@/lib/preferences";
 import { elevateFromRelief, elevateLines } from "@/lib/terrain-sampler";
 import { providers } from "@/providers";
@@ -82,6 +83,8 @@ const outingBlock = deferred(() => import("@/components/outing/OutingPanel"));
 const weatherBlock = deferred(() => import("./WeatherPanel"));
 const exploreBlock = deferred(() => import("./explore-blocks"));
 const routesBlock = deferred(() => import("./RoutesSection"));
+const preloadBlocks = () => [outingBlock, weatherBlock, exploreBlock, routesBlock].forEach((block) => block.preload());
+const FIRST_GESTURES = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
 const ParkingsSection = dynamic(() => import("./ParkingsSection"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 const ZonesSection = dynamic(() => import("./ZonesSection"), { loading: () => <p role="status" className="hint">Chargement…</p> });
@@ -539,6 +542,19 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const now = useNow();
   const notices = weatherNotices({ step: weather.step, shown: weather.shown, point: weather.point, now, outingDate: details.date, passage });
   const noticesShown = notices.length > 0 && (desktop ? size === "large" : sheet === "peek" && reading);
+  /** Alertes demandées depuis le bandeau alors que le panneau Météo n'était pas encore arrivé. */
+  const noticesAsked = useRef(false);
+  const toNotices = () => {
+    // Deux recherches : l'alerte est dans la section, un seul sélecteur rendrait toujours la section.
+    const inPanel = (id: string) => document.querySelector<HTMLElement>(`.panel-content [data-testid="${id}"]`);
+    const target = inPanel("weather-alerts") ?? inPanel("weather-read");
+    target?.scrollIntoView({ block: "start" });
+    target?.focus({ preventScroll: true });
+    return !!target;
+  };
+  useEffect(() => {
+    if (noticesAsked.current && (!weatherShown || toNotices())) noticesAsked.current = false;
+  });
   /** Du bandeau posé sur la carte aux alertes écrites en haut de la prévision, sur l'onglet Météo si besoin. */
   const seeNotices = () => {
     flushSync(() => {
@@ -546,11 +562,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       else backToPanel();
       if (!weatherShown) openTab("meteo");
     });
-    // Deux recherches : l'alerte est dans la section, un seul sélecteur rendrait toujours la section.
-    const inPanel = (id: string) => document.querySelector<HTMLElement>(`.panel-content [data-testid="${id}"]`);
-    const target = inPanel("weather-alerts") ?? inPanel("weather-read");
-    target?.scrollIntoView({ block: "start" });
-    target?.focus({ preventScroll: true });
+    noticesAsked.current = !toNotices();
   };
   const outingCode = outingBlock.use(tab === "sortie");
   const weatherCode = weatherBlock.use(tab === "meteo" || (tab === "sortie" && outing.step === "conditions"));
@@ -559,11 +571,22 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [routesSeen, setRoutesSeen] = useState(false);
   if (!routesSeen && isOpen(track ? "change" : "routes")) setRoutesSeen(true);
   const routesCode = routesBlock.use(routesSeen);
-  // La préparation sert aussi hors réseau (fiche, export) : son code arrive dès qu'une trace est là.
+  // Le réseau peut tomber en cours de page : les blocs arrivent d'avance au premier geste, et sans l'attendre
+  // quand une trace ou des sorties enregistrées sont là. Sans rien de cela, ils ne pèsent pas sur l'arrivée.
   useEffect(() => {
-    if (track) outingBlock.preload();
+    const stop = () => FIRST_GESTURES.forEach((type) => window.removeEventListener(type, first, true));
+    const first = () => {
+      stop();
+      preloadBlocks();
+    };
+    FIRST_GESTURES.forEach((type) => window.addEventListener(type, first, { capture: true, passive: true }));
+    hasSavedOutings().then((saved) => saved && first(), (error: unknown) => console.warn("Sorties enregistrées illisibles", error));
+    return stop;
+  }, []);
+  useEffect(() => {
+    if (track) preloadBlocks();
   }, [track]);
-  const weatherPanel = weatherCode.module ? <weatherCode.module.WeatherPanel weather={weather} avalanche={avalanche} euregio={euregio} french={braAvailable ? french : null} passage={passage} segments={track?.gpx.segments ?? null} highPoint={track ? track.samples.reduce((top, s) => (s.ele !== null && (top === null || s.ele > top.ele) ? { lat: s.lat, lng: s.lon, ele: s.ele } : top), null as { lat: number; lng: number; ele: number } | null) : null} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} /> : weatherCode.status;
+  const weatherPanel = weatherCode.module ? <>{weatherCode.status}<weatherCode.module.WeatherPanel weather={weather} avalanche={avalanche} euregio={euregio} french={braAvailable ? french : null} passage={passage} segments={track?.gpx.segments ?? null} highPoint={track ? track.samples.reduce((top, s) => (s.ele !== null && (top === null || s.ele > top.ele) ? { lat: s.lat, lng: s.lon, ele: s.ele } : top), null as { lat: number; lng: number; ele: number } | null) : null} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} /></> : weatherCode.status;
   const pick = ({ lng, lat }: { lng: number; lat: number }) => {
     if (drawing) setDraft((now) => now && addDraftPoint(now, { lat, lon: lng }));
     else if (weatherShown) weather.choose({ lat, lng });
@@ -788,7 +811,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       bulletin={track && providers.terrain.enabled ? <BulletinCrossing key={track.fileName + track.stats.pointCount} track={track} avalanche={avalanche} euregio={euregio} onPortions={setBulletinMatch} /> : undefined}
       routes={(providers.routes.c2c.enabled || providers.routes.osm.enabled) && (
         routesCode.module
-          ? <routesCode.module.RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} />
+          ? <>{routesCode.status}<routesCode.module.RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} /></>
           : routesCode.status
       )}
     />
@@ -927,7 +950,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
               onAddCenter={() => setDraft((now) => now && addDraftPoint(now, { lat: mapView.lat, lon: mapView.lng }))}
             />
           )}
-          {tab === "sortie" && !outingCode.module && outingCode.status}
+          {tab === "sortie" && outingCode.status}
           {tab === "sortie" && outingCode.module && (
             <outingCode.module.OutingPanel
               track={track} outing={outing} cursor={cursor} openError={openError} onCursor={setCursor} onImport={() => openTab("trace")}
@@ -936,7 +959,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             />
           )}
           {tab === "meteo" && weatherPanel}
-          {tab === "explorer" && !exploreCode.module && exploreCode.status}
+          {tab === "explorer" && exploreCode.status}
           {tab === "explorer" && exploreCode.module && ((blocks) => (
             <div className="stack">
               <div className="explore-views" role="group" aria-label={fr.explore.views}>
