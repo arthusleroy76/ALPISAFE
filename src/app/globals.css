@@ -829,3 +829,8 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .compte-delete { border-color: var(--as-warn); }
 .compte-delete:disabled { border-color: color-mix(in srgb, var(--as-ink) 45%, transparent); }
 .compte-back { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Alertes des sorties suivies (lot 4, version locale). */
+.follow-alerts { display: grid; gap: .5rem; padding: .75rem 1rem 0; }
+.follow-alerts ul { margin: 0; padding-left: 1.2rem; }
+.saved .row > .hint, .saved .row > .notice { flex-basis: 100%; margin: 0; }

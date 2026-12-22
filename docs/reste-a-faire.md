@@ -50,6 +50,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 ## Analyse du questionnaire pratiquants (21/12/2026)
 51 réponses analysées dans `analyse-questionnaire-2026-12.md` : besoins, personas, audit, sources citées, matrice besoins-fonctionnalités et lot P0 proposé (synthèse de la sortie, météo par étages d'altitude, neige mesurée et modélisée, filtres d'itinéraires et liens datés vers les retours, hors ligne). **En attente de validation de la personne** avant tout développement.
 
+**Alertes, lot 4, version locale faite le 22/12/2026** (suivre une sortie gardée sur l'appareil ; à chaque ouverture du site, AlpiSafe dit si un bulletin SLF ou Euregio a été republié pour le départ ou si la prévision du jour de la sortie a bougé au-delà de seuils réglables ; au plus une alerte par jour, arrêt en un clic, rien en arrière-plan ; conception `superpowers/specs/2026-12-22-alertes-locales-design.md`). **Reste** : envoi par e-mail et suivi d'appareil à appareil quand les comptes ouvriront (la fonction `checkFollow` est pure et réutilisable côté serveur), bulletin Météo-France (massif à garder sur la sortie).
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 
