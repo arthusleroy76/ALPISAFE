@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { openHome } from "./home-support";
-import { chooseSource, expect, goToStep, importTrack, openLayers, openMap, test } from "./support";
+import { chooseSource, expect, goToStep, importTrack, openLayers, openMap, openViewMenu, test } from "./support";
 
 /** Refonte « Glacier », lot 1 : couleurs, police, formes, en-tête, pied de page et pages de texte. */
 const TEXT_PAGES = ["/fr/sources", "/fr/securite", "/fr/marketplace"];
@@ -264,7 +264,8 @@ test.describe("carte Glacier", () => {
 
   test("commandes posées sur la carte : rondes ou en pilule, trait fin, sans ombre portée", async ({ page }) => {
     await openMap(page);
-    for (const selector of [".overlay-camera button", ".overlay-panel-toggle", ".overlay-top .segmented", ".overlay-top .segmented span", '[data-testid="active-basemap"]']) {
+    await openViewMenu(page);
+    for (const selector of [".overlay-camera button", ".overlay-panel-toggle", ".map-menu-button", ".map-menu .segmented", ".map-menu .segmented span", '[data-testid="active-basemap"]']) {
       const css = await style(page, selector);
       expect(css.radius, selector).toBe("75px");
       expect(css.shadow, selector).toBe("none");

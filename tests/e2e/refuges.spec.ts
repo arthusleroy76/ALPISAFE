@@ -28,7 +28,7 @@ test("autour du centre : rien ne part avant le bouton, et l'inconnu reste inconn
   await expect(results(page).nth(0)).toContainText("altitude inconnue");
   await expect(results(page).nth(1)).toContainText("Gîte d'étape · 2 100 m");
   await expect(results(page).nth(1)).toContainText("État inconnu");
-  await expect(section(page).getByRole("status")).toContainText("2 hébergements à 8 km ou moins du centre 46,0000, 9,6000");
+  await expect(section(page).getByRole("status")).toContainText("2 hébergements à 8 km ou moins du centre 45,5500, 6,5500");
   await expect(section(page).getByText("ne rend pas son accès praticable", { exact: false })).toBeVisible();
   await expect(section(page).getByText("© Les contributeurs de Refuges.info", { exact: false })).toBeVisible();
   await expect(section(page).getByRole("link", { name: "CC BY-SA 2.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/2.0/deed.fr");

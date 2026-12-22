@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { center, expect, openFold, openMap, openSearch, readCenter, test, visibleCenter, type Network } from "./support";
+import { center, expect, openFold, openMap, openSearch, readCenter, seeWholeArc, test, visibleCenter, type Network } from "./support";
 
 const points = (page: Page) => page.getByRole("list", { name: "Points du tracé" }).getByRole("listitem");
 const reliefTiles = (network: Network) => network.requests.filter((r) => r.url.includes("tiles.mapterhorn.com") && /\/12\/\d+\/\d+\.webp/.test(r.url));
@@ -66,6 +66,8 @@ test("relief injoignable : c'est dit, le tracé reste tel quel et on peut réess
 
 test("un tracé trop large pour être lu d'un coup le dit, sans rien demander", async ({ page, network }) => {
   await openMap(page);
+  await seeWholeArc(page);
+  await page.getByRole("tab", { name: "Trace" }).click();
   await page.getByRole("button", { name: "Tracer à la main" }).click();
   // Carte en fenêtre : les points restent loin des commandes de zoom, à droite.
   await tapMap(page, -150, 20);

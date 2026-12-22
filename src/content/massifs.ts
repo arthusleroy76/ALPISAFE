@@ -1,7 +1,11 @@
 /** Points de vue approximatifs pour se déplacer sur la carte. Ils ne délimitent aucun massif. */
 export type Massif = { slug: string; name: string; countries: string; center: [number, number]; zoom: number };
 
+/** Toutes les Alpes d'un coup : le bouton « Toutes les Alpes » et le suivi. */
 export const ALPS_VIEW = { center: [9.6, 46.0] as [number, number], zoom: 5.6 };
+
+/** Vue d'arrivée de la carte : Alpes françaises du Nord, du Mont-Blanc aux Écrins, là où les bulletins d'avalanche sont branchés. */
+export const CARTE_VIEW = { center: [6.55, 45.55] as [number, number], zoom: 8 };
 
 export const MASSIFS: Massif[] = [
   { slug: "mercantour", name: "Mercantour", countries: "France, Italie", center: [7.35, 44.14], zoom: 10.5 },

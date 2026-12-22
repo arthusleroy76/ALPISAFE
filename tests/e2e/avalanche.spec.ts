@@ -71,7 +71,7 @@ test("le point posé sur la carte change la zone lue sans nouvelle demande", asy
   await button(page).click();
   const { x, y } = await visibleCenter(page);
   await page.mouse.click(x + 20, y + 10);
-  await expect(page.getByTestId("weather-point")).not.toHaveText("46.0000, 9.6000");
+  await expect(page.getByTestId("weather-point")).not.toHaveText("45.5500, 6.5500");
   await expect(section(page)).toContainText("Région Fictive");
   await page.mouse.click(x + 140, y + 60);
   await expect(section(page)).toContainText("ne couvre ce point");

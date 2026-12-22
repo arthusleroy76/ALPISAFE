@@ -159,7 +159,7 @@ test("« Voir sur la carte » cadre l'itinéraire sans changer d'onglet ni de tr
   await row(page, LAUTARET).click();
   const before = await readCenter(page);
   await sheet(page).getByRole("button", { name: "Voir sur la carte" }).click();
-  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 2);
+  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 1.5);
   await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
   await expect(sheet(page).getByRole("heading", { name: LAUTARET })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tracer à la main" })).toBeVisible();

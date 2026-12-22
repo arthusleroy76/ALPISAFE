@@ -29,7 +29,7 @@ test("un domaine se montre sur la carte ; Overpass occupé se dit sans vider la 
   const ski = section(page);
   await ski.getByRole("button", { name: "Chercher autour du centre de la carte" }).click();
   await ski.getByRole("button", { name: /Montrer Domaine fictif du Col/ }).click();
-  await expect(page.getByTestId("map-center")).toContainText("45.99");
+  await expect(page.getByTestId("map-center")).toContainText("45.55");
 
   network.down.add("osm-busy");
   await ski.getByRole("button", { name: "Chercher autour du centre de la carte" }).click();

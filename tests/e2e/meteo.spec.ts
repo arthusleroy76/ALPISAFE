@@ -32,7 +32,7 @@ test("rien ne part sans un geste, et l'écran dit ce qui partira", async ({ page
   await expect(page.getByText("ces coordonnées partent chez Open-Meteo", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Prendre le point haut de la trace" })).toHaveCount(0);
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
-  await expect(page.getByTestId("weather-point")).toHaveText("46.0000, 9.6000");
+  await expect(page.getByTestId("weather-point")).toHaveText("45.5500, 6.5500");
   await info(page).first().click();
   await expect(page.getByText("ces coordonnées partent chez Open-Meteo", { exact: false })).toBeVisible();
   await expect(marker(page)).toBeVisible();
@@ -45,7 +45,7 @@ test("rien ne part sans un geste, et l'écran dit ce qui partira", async ({ page
   await expect(hourTable(page)).toBeVisible();
   expect(forecasts(network)).toHaveLength(1);
   const sent = new URL(forecasts(network)[0].url);
-  expect([sent.searchParams.get("latitude"), sent.searchParams.get("longitude")]).toEqual(["46.0000", "9.6000"]);
+  expect([sent.searchParams.get("latitude"), sent.searchParams.get("longitude")]).toEqual(["45.5500", "6.5500"]);
   expect(asked(network).filter((r) => r.url.includes("meta.json"))).toHaveLength(4);
   expect(asked(network).every((r) => r.method === "GET")).toBe(true);
   expect(compares(network)).toEqual([]);
@@ -91,7 +91,7 @@ test("comparer les modèles : rien avant le clic, une colonne par modèle, « n.
 
 test("toucher la carte choisit le point, seulement dans l'onglet Météo", async ({ page, network }) => {
   await openMap(page);
-  await expect(center(page)).toContainText("46.0000, 9.6000");
+  await expect(center(page)).toContainText("45.5500, 6.5500");
   const { x, y } = await visibleCenter(page);
   await page.mouse.click(x + 120, y + 60);
   await expect(marker(page)).toHaveCount(0);
@@ -100,7 +100,7 @@ test("toucher la carte choisit le point, seulement dans l'onglet Météo", async
   await expect(marker(page)).toBeVisible();
   const point = (await page.getByTestId("weather-point").textContent())!;
   expect(point).toMatch(/^\d{2}\.\d{4}, \d{1,2}\.\d{4}$/);
-  expect(point).not.toBe("46.0000, 9.6000");
+  expect(point).not.toBe("45.5500, 6.5500");
   expect(asked(network)).toEqual([]);
   await page.getByRole("tab", { name: "Trace" }).click();
   await expect(marker(page)).toHaveCount(0);
@@ -113,7 +113,7 @@ test("heure par heure, avec sa source, sa mise à jour, sa validité et sa réso
   const panel = page.getByRole("tabpanel");
   await expect(panel.getByRole("heading", { name: "Prévision, pas une mesure" })).toBeVisible();
   for (const words of [
-    "Point 46.0000, 9.6000", "3 135 m", "Deutscher Wetterdienst", "ICON-D2 RUC", "ICON-D2", "2,1 km", "ICON-EU", "6,5 km", "13 km",
+    "Point 45.5500, 6.5500", "3 135 m", "Deutscher Wetterdienst", "ICON-D2 RUC", "ICON-D2", "2,1 km", "ICON-EU", "6,5 km", "13 km",
     "Dernier calcul", "Valable du", "heure précédente", "Demandée le", "pas une mesure sur une crête", "pas un feu vert", "interpolées",
   ]) await expect(panel).toContainText(words);
 
@@ -143,10 +143,10 @@ test("un nouveau point ne se fait pas passer pour le précédent", async ({ page
   await expect(page.getByText("La prévision affichée est celle du point précédent", { exact: false })).toBeVisible();
   // L'ancien rapport est replié et nommé : rien de lui n'est lu comme le nouveau.
   const previous = page.locator("details.wx-previous");
-  await expect(previous.locator(":scope > summary")).toHaveText("Prévision du point précédent (46.0000, 9.6000)");
+  await expect(previous.locator(":scope > summary")).toHaveText("Prévision du point précédent (45.5500, 6.5500)");
   await expect(previous).not.toHaveAttribute("open", "");
   await expect(read(page)).toBeHidden();
-  await expect(page.getByRole("tabpanel")).toContainText("Point 46.0000, 9.6000");
+  await expect(page.getByRole("tabpanel")).toContainText("Point 45.5500, 6.5500");
   expect(forecasts(network)).toHaveLength(1);
   await request(page).click();
   await expect(page.getByText("La prévision affichée est celle du point précédent", { exact: false })).toHaveCount(0);
@@ -237,7 +237,7 @@ test("la prévision se lit sans rien ouvrir : jour, lieu, altitude, source, phé
   // Jour suivant : une journée entière, sans aucune heure de sortie connue.
   await page.getByRole("combobox", { name: "Jour" }).selectOption({ index: 2 });
   await expect(first).toContainText("Pas de date de sortie");
-  for (const words of ["Point 46.0000, 9.6000", "3 135 m", "modèle de terrain à 90 m", "Valable du", "Demandée le", "Weather data by Open-Meteo.com", "CC BY 4.0"]) await expect(first).toContainText(words);
+  for (const words of ["Point 45.5500, 6.5500", "3 135 m", "modèle de terrain à 90 m", "Valable du", "Demandée le", "Weather data by Open-Meteo.com", "CC BY 4.0"]) await expect(first).toContainText(words);
   const phenomena = page.getByTestId("weather-phenomena");
   await expect(phenomena).toContainText("Neige modérée, de 8 h à 14 h");
   const extremesBlock = page.getByTestId("weather-extremes");

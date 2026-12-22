@@ -39,7 +39,7 @@ export function useSheetDrag(panel: RefObject<HTMLElement | null>, onSheet: (siz
     const height = Math.round(current.height + current.y - event.clientY);
     const tabs = panel.current!.parentElement!.clientHeight - panel.current!.getBoundingClientRect().bottom;
     // La même borne haute que dans `globals.css`.
-    const max = Math.round(panel.current!.parentElement!.clientHeight * 0.55 - tabs);
+    const max = Math.round(panel.current!.parentElement!.clientHeight * 0.68 - tabs);
     const snapped = height < PEEK_BELOW ? "peek" : height > max + 48 ? "full" : null;
     if (cancelled || snapped) apply("h", current.before);
     else save("h", Math.min(height, max));

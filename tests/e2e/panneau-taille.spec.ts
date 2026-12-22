@@ -50,7 +50,7 @@ test.describe("téléphone", () => {
     await openMap(page);
     await swipeHandle(page, -90);
     const bad = await page.evaluate(() => {
-      const boxes = [".overlay-top > :first-child", ".overlay-top > :last-child", ".overlay-status .chip", ".overlay-camera", ".maplibregl-ctrl-scale", ".maplibregl-ctrl-attrib", ".overlay-center", ".panel"].flatMap((s) => {
+      const boxes = [".overlay-top > :first-child", ".overlay-status .chip", ".overlay-camera", ".maplibregl-ctrl-scale", ".maplibregl-ctrl-attrib", ".overlay-center", ".panel"].flatMap((s) => {
         const b = document.querySelector(s)?.getBoundingClientRect();
         return b && b.width && b.height ? [{ s, b }] : [];
       });

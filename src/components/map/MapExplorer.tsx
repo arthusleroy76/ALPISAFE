@@ -8,7 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { OutingPanel } from "@/components/outing/OutingPanel";
 import { useOuting } from "@/components/outing/useOuting";
 import { Segmented } from "@/components/ui/Segmented";
-import { ALPS_VIEW } from "@/content/massifs";
+import { ALPS_VIEW, CARTE_VIEW } from "@/content/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
 import { readGpxOffThread } from "@/domain/gpx/off-thread";
 import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
@@ -144,7 +144,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [terrain, sendTerrain] = useTileHealth(providers.terrain.enabled);
   const [last3d, setLast3d] = useState<Orientation | null>(null);
   const [mapStatus, setMapStatus] = useState<MapStatus | "loading">("loading");
-  const [mapView, setMapView] = useState<MapView>({ lng: ALPS_VIEW.center[0], lat: ALPS_VIEW.center[1], zoom: ALPS_VIEW.zoom });
+  const [mapView, setMapView] = useState<MapView>({ lng: CARTE_VIEW.center[0], lat: CARTE_VIEW.center[1], zoom: CARTE_VIEW.zoom });
   const [dataError, setDataError] = useState(false);
   const [slopesFailed, setSlopesFailed] = useState(false);
   // Météo animée : éteinte par défaut, une couche à la fois. Rien ne part vers le DWD ni RainViewer avant ce choix.
@@ -215,6 +215,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const panel = useRef<HTMLElement>(null);
   /** Sur ordinateur, la carte « latérale » est une fenêtre posée sur le panneau. */
   const floating = desktop && size === "side";
+  /** Carte petite (fenêtre, ou téléphone avec le panneau ouvert) : fond, 2D/3D et rappel du fond passent dans un menu, la carte garde la place. */
+  const compact = floating || (!desktop && sheet !== "peek");
   const float = useFloatWindow({ root, win: mapArea, enabled: floating, stored: prefs.float, onCommit: (next) => setPrefs({ ...prefs, float: next }) });
   const sheetDrag = useSheetDrag(panel, setSheet);
   /** La carte passe sous l'en-tête et le panneau : on lui indique la partie qui reste visible. */
@@ -334,7 +336,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     });
     observer.observe(credit);
     return () => observer.disconnect();
-  }, [mapStatus]);
+  }, [mapStatus, compact]);
   // Les images du DWD (24 h à venir) et d'EUMETView (6 h passées) partent de l'heure du choix de la couche (jamais du rendu du serveur).
   const [frameTimes, setFrameTimes] = useState<string[]>([]);
   const chooseWeatherLayer = (id: WeatherLayerId | "none") => {
@@ -794,13 +796,58 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     setSheet("half");
   };
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const menuOpened = compact && menuOpen;
+  useEffect(() => {
+    if (!menuOpened) return;
+    const outside = (event: PointerEvent) => {
+      if (!menu.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [menuOpened]);
+  const centerText = `Centre ${mapView.lat.toFixed(4)}, ${mapView.lng.toFixed(4)} · zoom ${mapView.zoom.toFixed(1)}`;
+  const basemapSwitch = (
+    <Segmented<BasemapId>
+      legend="Fond de carte" value={prefs.basemap} onChange={(value) => { if (value === "ign" && ign.status === "unavailable") retry("ign"); setPrefs({ ...prefs, basemap: value }); }}
+      options={[{ value: "topo-alpes", label: fr.basemaps["topo-alpes"] }, { value: "ign", label: fr.basemaps.ign }]}
+    />
+  );
+  const modeSwitch = (
+    <Segmented<ViewMode>
+      legend="Vue en deux ou trois dimensions" value={view.mode} onChange={chooseMode}
+      options={[{ value: "2d", label: "2D" }, { value: "3d", label: "3D", disabled: terrainStatus === "unavailable", title: terrainStatus === "unavailable" ? "Relief indisponible" : "Relief réel, non exagéré" }]}
+    />
+  );
+  const mapMenu = compact && (
+    <div
+      ref={menu} className="map-menu-wrap"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !menuOpened) return;
+        event.stopPropagation();
+        setMenuOpen(false);
+        menu.current?.querySelector<HTMLElement>(".map-menu-button")?.focus();
+      }}
+    >
+      <button type="button" className="map-control map-menu-button" aria-expanded={menuOpened} aria-controls="map-menu" aria-label={fr.mapMenu.label} onClick={() => setMenuOpen(!menuOpened)}>{fr.mapMenu.short}</button>
+      {menuOpened && (
+        <div id="map-menu" className="map-menu" role="group" aria-label={fr.mapMenu.popup}>
+          {basemapSwitch}
+          {modeSwitch}
+          <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>
+          <p className="map-menu-center">{centerText}</p>
+        </div>
+      )}
+    </div>
+  );
   const step = (direction: 1 | -1) => setSheet(SHEET_ORDER[Math.max(0, Math.min(2, SHEET_ORDER.indexOf(sheet) + direction))]);
   const selected = cursor === null || !track ? null : track.samples[cursor];
   const ready = mapStatus === "ready";
 
   return (
     <div
-      ref={root} style={float.clear ? ({ "--float-clear": `${float.clear}px` } as CSSProperties) : undefined} className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-map={size} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
+      ref={root} style={float.clear ? ({ "--float-clear": `${float.clear}px` } as CSSProperties) : undefined} className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-map={size} data-compact={compact || undefined} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
       onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
       onDrop={onDrop}
     >
@@ -928,6 +975,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             </button>
             <span id="map-window-hint" className="sr-only">{fr.mapSize.windowHint}</span>
             <div className="map-window-actions" role="group" aria-label={fr.mapSize.controls}>
+              {mapMenu}
               <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" aria-label={fr.mapSize.enlarge} onClick={() => { focusNext.current = "enlarge"; enlarge(); }}>{fr.mapSize.enlargeShort}</button>
               {reading && <button type="button" className="map-control" data-map-control="hide" aria-label={fr.mapSize.hide} onClick={hideMap}>{fr.mapSize.hideShort}</button>}
             </div>
@@ -935,11 +983,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         )}
         {hydrated && (
           <MapCanvas
-            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} parking={parked} weatherPoint={weatherShown ? weather.point : null}
+            styleInput={styleInput} initialView={CARTE_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} parking={parked} weatherPoint={weatherShown ? weather.point : null}
             huts={mappedHuts} onHut={onHutMarker}
             onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onSlopesError={() => setSlopesFailed(true)}
             onWeatherError={() => setWeatherImageFailed(true)} onTrackPoint={onTrackPoint}
-            drawing={drawing} onPick={pick}
+            drawing={drawing} onPick={pick} compactCredit={compact}
           />
         )}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
@@ -959,19 +1007,14 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           // La croix marque le centre de la partie visible : c'est là qu'« Ajouter le centre » pose un point.
           <span className="draw-aim" aria-hidden="true" style={{ left: `calc(50% + ${(covered.left - covered.right) / 2}px)`, top: `calc(50% + ${(covered.top - covered.bottom) / 2}px)` }} />
         )}
-        <div className="overlay overlay-top">
-          <Segmented<BasemapId>
-            legend="Fond de carte" value={prefs.basemap} onChange={(value) => { if (value === "ign" && ign.status === "unavailable") retry("ign"); setPrefs({ ...prefs, basemap: value }); }}
-            options={[{ value: "topo-alpes", label: fr.basemaps["topo-alpes"] }, { value: "ign", label: fr.basemaps.ign }]}
-          />
-          <Segmented<ViewMode>
-            legend="Vue en deux ou trois dimensions" value={view.mode} onChange={chooseMode}
-            options={[{ value: "2d", label: "2D" }, { value: "3d", label: "3D", disabled: terrainStatus === "unavailable", title: terrainStatus === "unavailable" ? "Relief indisponible" : "Relief réel, non exagéré" }]}
-          />
-        </div>
+        {!floating && (
+          <div className="overlay overlay-top">
+            {compact ? mapMenu : (<>{basemapSwitch}{modeSwitch}</>)}
+          </div>
+        )}
         <div className="overlay overlay-status" role="status">
           {noticesShown && <MapNotices notices={notices} onDetail={seeNotices} />}
-          <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>
+          {!compact && <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>}
           {basemap.reason && (
             <p className="banner">
               {fr.fallback[basemap.reason]}
@@ -1026,9 +1069,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             {reading && size === "side" && <button type="button" className="map-control" data-map-control="hide" onClick={hideMap}>{fr.mapSize.hide}</button>}
           </div>
         )}
-        <p className="overlay overlay-center" data-testid="map-center">
-          Centre {mapView.lat.toFixed(4)}, {mapView.lng.toFixed(4)} · zoom {mapView.zoom.toFixed(1)}
-        </p>
+        {compact
+          ? <span className="sr-only" data-testid="map-center">{centerText}</span>
+          : <p className="overlay overlay-center" data-testid="map-center">{centerText}</p>}
       </div>
     </div>
   );

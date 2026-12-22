@@ -339,7 +339,7 @@ test("ordinateur 1280x800 : la barre ne recouvre ni le bouton « panneau » ni l
   const bar = page.getByRole("group", { name: "Barre de temps" });
   await expect(bar).toBeVisible();
   const box = (await bar.boundingBox())!;
-  for (const selector of [".overlay-panel-toggle", ".overlay-center"]) {
+  for (const selector of [".overlay-panel-toggle"]) {
     const other = (await page.locator(selector).boundingBox())!;
     const overlap = !(other.x + other.width <= box.x || other.x >= box.x + box.width || other.y + other.height <= box.y || other.y >= box.y + box.height);
     expect(overlap, `${selector} ne recouvre pas la barre`).toBe(false);

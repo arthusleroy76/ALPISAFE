@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, importTrack, openMap, test, type Network } from "./support";
+import { expect, importTrack, openMap, seeWholeArc, test, type Network } from "./support";
 
 const forecasts = (network: Network) => network.requests.filter((r) => r.url.includes("api.open-meteo.com/v1/forecast"));
 const grouped = (network: Network) => forecasts(network).filter((r) => new URL(r.url).searchParams.get("latitude")!.includes(","));
@@ -20,7 +20,7 @@ test("sans trace : trois altitudes au-dessus du point, rien ne part avant le cli
   await openMap(page);
   await askAtCenter(page);
   const section = page.getByTestId("altitude-levels");
-  await expect(section.getByText("repartent chez Open-Meteo", { exact: false })).toContainText("46.0000, 9.6000");
+  await expect(section.getByText("repartent chez Open-Meteo", { exact: false })).toContainText("45.5500, 6.5500");
   await page.waitForTimeout(500);
   expect(grouped(network)).toEqual([]);
 
@@ -29,7 +29,7 @@ test("sans trace : trois altitudes au-dessus du point, rien ne part avant le cli
   expect(grouped(network)).toHaveLength(1);
   const sent = new URL(grouped(network)[0].url).searchParams;
   expect(sent.get("elevation")).toBe("3135,3635,4135");
-  expect(sent.get("latitude")).toBe("46.0000,46.0000,46.0000");
+  expect(sent.get("latitude")).toBe("45.5500,45.5500,45.5500");
   expect(sent.get("models")).toBe("dwd_icon_seamless");
 
   const head = levelsTable(page).locator("thead tr");
@@ -123,6 +123,7 @@ test("neige au sol : le modèle avec les étages, étiqueté modèle, sans rien 
 
 test("neige au sol : mesures de stations au clic, avec distance, date, heure, et réserves quand la station est loin ou la mesure ancienne", async ({ page, network }) => {
   await openMap(page);
+  await seeWholeArc(page);
   await askAtCenter(page);
   await levelsButton(page).click();
   const measure = page.getByTestId("snow-measure");
@@ -163,6 +164,7 @@ test("neige au sol : relais en panne, message et rien à la place", async ({ pag
 
 test("neige au sol : sources en vrais liens, seuils d'AlpiSafe dits avec leurs chiffres, focus sur le résultat", async ({ page }) => {
   await openMap(page);
+  await seeWholeArc(page);
   await askAtCenter(page);
   await levelsButton(page).click();
   const measure = page.getByTestId("snow-measure");

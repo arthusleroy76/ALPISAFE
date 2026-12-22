@@ -1061,6 +1061,12 @@ export const fr = {
     limitsTitle: "Ce qui ne marche pas ici",
     emergencyTitle: "En cas d’urgence",
   },
+  /** Fond de carte et vue 2D/3D, repliés dans un menu quand la carte est petite (fenêtre ou téléphone). */
+  mapMenu: {
+    short: "Vue",
+    label: "Fond de carte et vue 2D ou 3D",
+    popup: "Fond et vue de la carte",
+  },
   mapSize: {
     windowTitle: "Carte",
     moveWindow: "Déplacer la carte",

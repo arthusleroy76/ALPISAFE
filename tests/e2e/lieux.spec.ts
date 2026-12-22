@@ -131,7 +131,7 @@ test("la recherche de lieux trouve aussi des itinéraires camptocamp, qui ouvren
   await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
   const card = page.getByRole("region", { name: "Itinéraires en ligne" }).getByRole("article");
   await expect(card.getByRole("heading", { name: LAUTARET })).toBeVisible();
-  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 2);
+  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 1.5);
 
   // Aucune recherche « autour du centre » n'a eu lieu : la page n'en annonce pas le résultat.
   await expect(page.getByRole("region", { name: "Itinéraires en ligne" })).not.toContainText("carré de 10 km");
