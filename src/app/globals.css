@@ -411,6 +411,18 @@
 /* Itinéraires en ligne : la source en pilule neutre, les faits ligne à ligne, aucune couleur de verdict. */
 .places .pill, .route-facts .pill { font-size: .6875rem; vertical-align: .1em; }
 .route-facts { display: grid; gap: .15rem; font-size: .88rem; overflow-wrap: anywhere; }
+/* Comparateur : case à 44 px devant chaque ligne ; tableau qui défile seul, en-têtes de ligne fixes, aucune couleur de verdict. */
+.route-pick { display: flex; }
+.route-pick > button { flex: 1; min-width: 0; }
+.route-check { flex: none; display: grid; place-content: center; width: 44px; border-bottom: 1px solid var(--as-line); cursor: pointer; }
+.route-choice { display: grid; gap: .4rem; }
+.route-go { position: sticky; bottom: 0; z-index: 2; padding-block: .35rem; background: var(--as-bg); }
+.route-compare { border-collapse: collapse; font-size: .85rem; }
+.route-compare th, .route-compare td { min-width: 10rem; max-width: 14rem; padding: .4rem .5rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--as-line); overflow-wrap: break-word; }
+.route-compare thead th { border-bottom-color: var(--as-ink); }
+.route-compare tr > th:first-child { position: sticky; left: 0; z-index: 1; min-width: 7rem; max-width: 7rem; background: var(--as-bg); font-weight: 500; }
+.route-compare small, .route-compare-line { display: block; }
+.route-compare small { color: var(--as-ink-muted); font-size: .75rem; }
 /* Filtres des itinéraires : cases et boutons à 44 px au moins, bordure fine comme les autres groupes. */
 .route-filters { margin: 0; padding: .6rem .75rem; border: 1px solid var(--as-line); border-radius: var(--as-radius); min-inline-size: 0; }
 .route-filters .synthesis-toggle { border-bottom: 0; padding-block: 0; }

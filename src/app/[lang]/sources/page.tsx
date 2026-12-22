@@ -116,7 +116,7 @@ export default function SourcesPage() {
           {" "}Ni ta trace ni ta position ne sont jointes, et AlpiSafe n’enregistre pas tes recherches.
         </p>
         <h2>Ce qui part quand tu demandes la météo</h2>
-        <p>Poser un point n’envoie rien. À la demande de la prévision, ses coordonnées (arrondies à une dizaine de mètres) partent chez Open-Meteo, avec l’adresse de connexion comme toute requête web. Selon ses <a href="https://open-meteo.com/en/terms" rel="noopener">conditions</a> (lues le 30 novembre 2026), les journaux de son service gratuit peuvent contenir les coordonnées et l’adresse IP, et sont effacés après 90 jours. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas le point.</p>
+        <p>Poser un point n’envoie rien. À la demande de la prévision, ses coordonnées (arrondies à une dizaine de mètres) partent chez Open-Meteo, avec l’adresse de connexion comme toute requête web. Selon ses <a href="https://open-meteo.com/en/terms" rel="noopener">conditions</a> (lues le 30 novembre 2026), les journaux de son service gratuit peuvent contenir les coordonnées et l’adresse IP, et sont effacés après 90 jours. Ni ta trace ni ta position ne sont jointes, et AlpiSafe ne garde pas le point. Dans le comparateur d’itinéraires, au clic, ce sont les coordonnées et l’altitude du point haut de chaque itinéraire comparé qui partent.</p>
         {providers.refuges.enabled && (
           <>
             <h2>Ce qui part quand tu cherches un refuge</h2>
