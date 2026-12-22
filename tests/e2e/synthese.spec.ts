@@ -101,6 +101,8 @@ test("la synthèse est accessible, boutons de 44 px au moins", async ({ page }) 
   await openPrepare(page);
   const box = await gather(page).boundingBox();
   expect(box!.height).toBeGreaterThanOrEqual(44);
+  // Le contraste se mesure une fois les apparitions en fondu finies : au milieu, le texte est encore à demi transparent.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity));
   const results = await new AxeBuilder({ page }).include("[data-testid=synthesis]").analyze();
   expect(results.violations).toEqual([]);
 });
