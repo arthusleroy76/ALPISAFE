@@ -1,0 +1,70 @@
+"use client";
+
+/** Chargé seulement à l'ouverture de la ligne : la carte n'en porte pas le poids avant. */
+import { More } from "@/components/ui/More";
+import type { LatLng, Parking } from "@/domain/parkings/parkings";
+import { sourceDay } from "@/domain/routes/routes";
+import { formatDistance } from "@/domain/track/format";
+import { frParkings as t, type Origin } from "@/i18n/fr-parkings";
+import type { Parkings } from "./useParkings";
+
+/** Dans une grande ville, des centaines d'objets : la liste s'arrête aux plus proches et le dit. */
+const SHOWN = 20;
+
+function Item({ parking, origin, onShow }: { parking: Parking; origin: Origin; onShow: (parking: Parking) => void }) {
+  const name = parking.name ?? t.unnamed;
+  const declared = [
+    t.access(parking.access),
+    parking.fee && t.fee(parking.fee),
+    parking.capacity && t.capacity(parking.capacity),
+    parking.ele && t.ele(parking.ele),
+    parking.maxheight && t.maxheight(parking.maxheight),
+  ].filter(Boolean);
+  const modified = sourceDay(parking.modified);
+  return (
+    <li>
+      <strong>{name}</strong> · {t.distance[origin](formatDistance(parking.distanceM))}
+      <br />
+      {declared.join(" · ")}
+      <br />
+      <span className="hint">{modified ? t.modified(modified) : t.noDate}</span>
+      <br />
+      <button type="button" className="button button-quiet" onClick={() => onShow(parking)} aria-label={t.showLabel(name)}>{t.show}</button>
+      {" "}<a href={`https://www.openstreetmap.org/${parking.type}/${parking.id}`} target="_blank" rel="noopener">{t.link}</a>
+    </li>
+  );
+}
+
+type Props = { parkings: Parkings; origin: Origin; point: LatLng; onShow: (parking: Parking) => void };
+
+export default function ParkingsSection({ parkings, origin, point, onShow }: Props) {
+  const { search, find } = parkings;
+  // Une réponse sur le départ d'une autre trace ne vaut plus ; autour du centre, elle reste.
+  const stale = origin === "start" && search.step !== "idle" && (search.from.lat !== point.lat || search.from.lng !== point.lng);
+  const shown = stale ? { step: "idle" as const } : search;
+  return (
+    <>
+      <p className="hint">{t.intro[origin]}</p>
+      <More>{t.sent[origin]}</More>
+      <button type="button" className="button" disabled={shown.step === "asking"} onClick={() => void find({ lat: point.lat, lng: point.lng })}>{t.search}</button>
+      {shown.step === "asking" && <p role="status" className="hint">{t.asking}</p>}
+      {shown.step === "busy" && <p role="alert" className="notice">{t.busy}</p>}
+      {shown.step === "failed" && <p role="alert" className="notice">{t.failed}</p>}
+      {shown.step === "found" && (
+        <>
+          <p role="status">{shown.list.parkings.length === 0 ? t.none : t.found(shown.list.parkings.length)}</p>
+          {shown.list.parkings.length > 0 && (
+            <ul className="stack" aria-label={t.list}>
+              {shown.list.parkings.slice(0, SHOWN).map((parking) => <Item key={`${parking.type}-${parking.id}`} parking={parking} origin={origin} onShow={onShow} />)}
+            </ul>
+          )}
+          {shown.list.parkings.length > SHOWN && <p className="hint">{t.more(SHOWN, shown.list.parkings.length)}</p>}
+        </>
+      )}
+      <ul className="limits" aria-label={t.limitsTitle}>
+        {t.limits.map((limit) => <li key={limit}>{limit}</li>)}
+      </ul>
+      <p className="hint">{t.credit} <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>.</p>
+    </>
+  );
+}

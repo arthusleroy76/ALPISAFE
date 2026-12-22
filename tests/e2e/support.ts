@@ -236,6 +236,7 @@ function c2cBody(url: URL) {
 function overpassBody(url: URL) {
   const query = url.searchParams.get("data") ?? "";
   if (query.includes("alpine_hut")) return osmHutBody(query);
+  if (query.includes('"amenity"="parking"')) return JSON.parse(readFileSync(fixture("parkings/overpass-parkings.json"), "utf8"));
   if (query.includes("winter_sports")) return JSON.parse(readFileSync(fixture("ski/overpass-domaines.json"), "utf8"));
   if (!query.includes("relation(")) return routeFixture("overpass-liste");
   return query.includes("relation(2909096)") ? routeFixture("overpass-relation") : { elements: [] };

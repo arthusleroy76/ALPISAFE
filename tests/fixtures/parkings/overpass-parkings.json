@@ -1,0 +1,6 @@
+{
+  "elements": [
+    { "type": "node", "id": 910000001, "lat": 45.0522, "lon": 6.405, "timestamp": "2023-08-14T09:00:00Z", "tags": { "amenity": "parking", "access": "customers" } },
+    { "type": "way", "id": 910000002, "center": { "lat": 45.0468, "lon": 6.405 }, "timestamp": "2025-06-03T09:00:00Z", "tags": { "amenity": "parking", "name": "Parking fictif du Pré", "access": "yes", "fee": "no", "capacity": "40", "ele": "2130", "maxheight": "2.1" } }
+  ]
+}
