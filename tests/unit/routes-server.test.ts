@@ -122,7 +122,11 @@ describe("variables des fournisseurs d'itinéraires", () => {
   it("sont branchées par défaut et se coupent avec « off »", () => {
     expect(createProviders({}).routes).toEqual({
       c2c: { enabled: true, url: "https://api.camptocamp.org" },
-      osm: { enabled: true, url: "https://overpass-api.de/api/interpreter" },
+      osm: {
+        enabled: true,
+        url: "https://ovp.dresel.systems/api/interpreter",
+        fallbacks: ["https://overpass.private.coffee/api/interpreter", "https://overpass-api.de/api/interpreter"],
+      },
     });
     const off = createProviders({ NEXT_PUBLIC_C2C_URL: "off", NEXT_PUBLIC_OVERPASS_URL: "off" }).routes;
     expect(off.c2c.enabled).toBe(false);

@@ -1,14 +1,14 @@
 import { KEEP_SECONDS, osmSource, overpassRequest } from "@/lib/osm-server";
 import { providers } from "@/providers";
 
-/** Deux essais de 25 s et une pause de 2 s au pire. */
+/** La source borne ses essais à 40 s au total, plus la pause de 2 s et un essai déjà parti. */
 export const maxDuration = 60;
 
 const STATUS = { ok: 200, busy: 429, failed: 502 } as const;
 const noStore = { "cache-control": "no-store" };
 
 /**
- * Overpass (OpenStreetMap), relayé par le serveur : l'instance publique ne répond pas avec les en-têtes CORS quand elle sature.
+ * Overpass (OpenStreetMap), relayé par le serveur : les instances publiques ne répondent pas avec les en-têtes CORS quand elles saturent.
  * `?kind=routes&bbox=O,S,E,N&activity=<activité ou vide>[&id=<relation>]`, `?kind=ski&bbox=…`,
  * `?kind=parkings&lat=…&lng=…`, `?kind=refuge-opening&lat=…&lng=…`. Jamais une requête Overpass libre.
  */
