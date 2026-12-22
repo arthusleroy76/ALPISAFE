@@ -59,7 +59,7 @@ export function WeatherReadFirst({ shown, hours, days, view, passage, outingDate
     if (inOuting.length) scope = { hours: inOuting, line: texts.scopeOuting(shortHour(inOuting[0].time, timezone), shortHour(inOuting[inOuting.length - 1].time, timezone)) };
     else {
       const why = view.relation === "outing" ? texts.scopeUnknown : view.relation === "other" ? texts.scopeOther : "";
-      scope = { hours: day.hours, line: `${texts.scopeDay(day.label)} ${why}`.trim() };
+      scope = { hours: day.hours, line: why };
     }
   }
   const found = scope ? phenomena(scope.hours) : [];
@@ -94,7 +94,7 @@ export function WeatherReadFirst({ shown, hours, days, view, passage, outingDate
           <div className="stack">
             <section className="stack" aria-labelledby="wx-phenomena-title" data-testid="weather-phenomena">
               <h4 id="wx-phenomena-title">{texts.phenomenaTitle}</h4>
-              <p className="hint">{scope.line}</p>
+              {scope.line && <p className="hint">{scope.line}</p>}
               {withCode === 0 ? <p>{texts.noCode}</p> : found.length === 0 ? <p>{texts.noPhenomenon}</p> : (
                 <ul className="wx-list">{found.map((p) => <li key={`${p.code}-${p.from}`}>{phenomenonText(p, timezone)}</li>)}</ul>
               )}

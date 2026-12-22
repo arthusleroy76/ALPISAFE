@@ -1,14 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type DragEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { Fold } from "@/components/ui/Fold";
 import { Icon } from "@/components/ui/Icon";
 import { OutingPanel } from "@/components/outing/OutingPanel";
 import { useOuting } from "@/components/outing/useOuting";
 import { Segmented } from "@/components/ui/Segmented";
-import { ALPS_VIEW } from "@/content/massifs";
+import { ALPS_VIEW, CARTE_VIEW } from "@/content/massifs";
 import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
 import { readGpxOffThread } from "@/domain/gpx/off-thread";
 import { GPX_LIMITS, GpxError, parseGpx } from "@/domain/gpx/parse";
@@ -58,9 +58,11 @@ import { ShareSection } from "./SharePanel";
 import { useLiveTrack } from "./useLiveTrack";
 import { MapNotices } from "./MapNotices";
 import { MassifUrl } from "./MassifUrl";
-import { PanelResizer, useSheetDrag } from "./PanelResizer";
+import { useSheetDrag } from "./PanelResizer";
+import { useFloatWindow } from "./useFloatWindow";
 import { PanelUrl } from "./PanelUrl";
 import { PlacesPanel } from "./PlacesPanel";
+import { TraceSearch } from "./TraceSearch";
 import { SlopesKey } from "./SlopesLegend";
 import { RefugesSection } from "./RefugesSection";
 import { RoutesSection } from "./RoutesSection";
@@ -147,7 +149,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [terrain, sendTerrain] = useTileHealth(providers.terrain.enabled);
   const [last3d, setLast3d] = useState<Orientation | null>(null);
   const [mapStatus, setMapStatus] = useState<MapStatus | "loading">("loading");
-  const [mapView, setMapView] = useState<MapView>({ lng: ALPS_VIEW.center[0], lat: ALPS_VIEW.center[1], zoom: ALPS_VIEW.zoom });
+  const [mapView, setMapView] = useState<MapView>({ lng: CARTE_VIEW.center[0], lat: CARTE_VIEW.center[1], zoom: CARTE_VIEW.zoom });
   const [dataError, setDataError] = useState(false);
   const [slopesFailed, setSlopesFailed] = useState(false);
   // Météo animée : éteinte par défaut, une couche à la fois. Rien ne part vers le DWD ni RainViewer avant ce choix.
@@ -216,16 +218,23 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   }, [desktop, size, sheet]);
   const api = useRef<MapApi | null>(null);
   const mapArea = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  /** Sur ordinateur, la carte « latérale » est une fenêtre posée sur le panneau. */
+  const floating = desktop && size === "side";
+  /** Carte petite (fenêtre, ou téléphone avec le panneau ouvert) : fond, 2D/3D et rappel du fond passent dans un menu, la carte garde la place. */
+  const compact = floating || (!desktop && sheet !== "peek");
+  const float = useFloatWindow({ root, win: mapArea, enabled: floating, stored: prefs.float, onCommit: (next) => setPrefs({ ...prefs, float: next }) });
   const sheetDrag = useSheetDrag(panel, setSheet);
   /** La carte passe sous l'en-tête et le panneau : on lui indique la partie qui reste visible. */
   const reframe = useCallback(() => {
     if (!mapArea.current || frameLocked.current) return;
     const box = (element: Element | null) => element?.getBoundingClientRect() ?? null;
-    const padding = visiblePadding(box(mapArea.current)!, box(document.querySelector(".site-header")), box(panel.current));
+    // Fenêtre : seule sa barre de titre couvre la carte ; le panneau est dessous, pas à côté.
+    const padding = visiblePadding(box(mapArea.current)!, box(floating ? mapArea.current.querySelector(".map-window-bar") : document.querySelector(".site-header")), floating ? null : box(panel.current));
     api.current?.pad(padding);
     setCovered(padding);
-  }, []);
+  }, [floating]);
   useEffect(() => {
     const observer = new ResizeObserver(reframe);
     for (const element of [mapArea.current, panel.current]) if (element) observer.observe(element);
@@ -253,7 +262,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, isReadable, desktop]);
   // Le focus suit la commande qui prend la place de celle qu'on vient d'activer.
-  const focusNext = useRef<"hide" | "reopen" | null>(null);
+  const focusNext = useRef<"hide" | "reopen" | "enlarge" | null>(null);
   useEffect(() => {
     const target = focusNext.current;
     focusNext.current = null;
@@ -334,7 +343,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     });
     observer.observe(credit);
     return () => observer.disconnect();
-  }, [mapStatus]);
+  }, [mapStatus, compact]);
   // Les images du DWD (24 h à venir) et d'EUMETView (6 h passées) partent de l'heure du choix de la couche (jamais du rendu du serveur).
   const [frameTimes, setFrameTimes] = useState<string[]>([]);
   const chooseWeatherLayer = (id: WeatherLayerId | "none") => {
@@ -590,6 +599,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       if (bounds) api.current?.fit(bounds);
     }
   };
+  /** Lieu choisi dans la barre de l'onglet Trace : ses itinéraires autour, dans la ligne « Chercher un itinéraire » ou « Changer ». */
+  const routesAround = (place: Place) => {
+    openFold(track ? "change" : "routes");
+    const chosen = routes.choice && routes.choice.from === outing.rating.activity ? routes.choice.value : outing.rating.activity;
+    void routes.find({ lat: place.lat, lng: place.lng }, chosen);
+  };
   /** Même repère que la recherche de lieux. */
   const mappedHuts = useMemo(
     () => (refuges.mapped && refuges.search.step === "found" ? refuges.search.answer.huts.map(({ id, lng, lat, name }) => ({ id, lng, lat, name })) : []),
@@ -756,6 +771,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   }, [tracking]);
   const onTrace = tab === "trace" && !draft;
 
+  const searchBlock = onTrace && <TraceSearch key="search" search={places} onPick={showPlace} onPickRoute={(route) => void showSearchedRoute(route)} onAround={routesAround} />;
   const gpxPanel = onTrace && (
     <GpxPanel
       key="gpx" isOpen={isOpen} onToggle={toggleFold}
@@ -799,13 +815,58 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     setSheet("half");
   };
 
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const menuOpened = compact && menuOpen;
+  useEffect(() => {
+    if (!menuOpened) return;
+    const outside = (event: PointerEvent) => {
+      if (!menu.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [menuOpened]);
+  const centerText = `Centre ${mapView.lat.toFixed(4)}, ${mapView.lng.toFixed(4)} · zoom ${mapView.zoom.toFixed(1)}`;
+  const basemapSwitch = (
+    <Segmented<BasemapId>
+      legend="Fond de carte" value={prefs.basemap} onChange={(value) => { if (value === "ign" && ign.status === "unavailable") retry("ign"); setPrefs({ ...prefs, basemap: value }); }}
+      options={[{ value: "topo-alpes", label: fr.basemaps["topo-alpes"] }, { value: "ign", label: fr.basemaps.ign }]}
+    />
+  );
+  const modeSwitch = (
+    <Segmented<ViewMode>
+      legend="Vue en deux ou trois dimensions" value={view.mode} onChange={chooseMode}
+      options={[{ value: "2d", label: "2D" }, { value: "3d", label: "3D", disabled: terrainStatus === "unavailable", title: terrainStatus === "unavailable" ? "Relief indisponible" : "Relief réel, non exagéré" }]}
+    />
+  );
+  const mapMenu = compact && (
+    <div
+      ref={menu} className="map-menu-wrap"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !menuOpened) return;
+        event.stopPropagation();
+        setMenuOpen(false);
+        menu.current?.querySelector<HTMLElement>(".map-menu-button")?.focus();
+      }}
+    >
+      <button type="button" className="map-control map-menu-button" aria-expanded={menuOpened} aria-controls="map-menu" aria-label={fr.mapMenu.label} onClick={() => setMenuOpen(!menuOpened)}>{fr.mapMenu.short}</button>
+      {menuOpened && (
+        <div id="map-menu" className="map-menu" role="group" aria-label={fr.mapMenu.popup}>
+          {basemapSwitch}
+          {modeSwitch}
+          <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>
+          <p className="map-menu-center">{centerText}</p>
+        </div>
+      )}
+    </div>
+  );
   const step = (direction: 1 | -1) => setSheet(SHEET_ORDER[Math.max(0, Math.min(2, SHEET_ORDER.indexOf(sheet) + direction))]);
   const selected = cursor === null || !track ? null : track.samples[cursor];
   const ready = mapStatus === "ready";
 
   return (
     <div
-      className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-map={size} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
+      ref={root} style={float.clear ? ({ "--float-clear": `${float.clear}px` } as CSSProperties) : undefined} className="explorer" data-drawing={drawing || undefined} data-mode={view.mode} data-basemap={basemap.active} data-map-status={mapStatus} data-sheet={sheet} data-weather={weatherLayerDef ? "on" : undefined} data-map={size} data-compact={compact || undefined} data-reading={reading ? "" : undefined} data-panel={size === "large" ? "closed" : "open"}
       onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
       onDrop={onDrop}
     >
@@ -848,7 +909,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content" onScroll={onPanelScroll}>
           {/* Les clés gardent chaque bloc monté quand le suivi passe en tête. */}
           <div className="stack trace-tab">
-            {tracking ? [liveBlock, shareBlock, gpxPanel, parkingBlock, zonesBlock, footer] : [gpxPanel, parkingBlock, zonesBlock, liveBlock, shareBlock, footer]}
+            {tracking ? [liveBlock, shareBlock, searchBlock, gpxPanel, parkingBlock, zonesBlock, footer] : [searchBlock, gpxPanel, parkingBlock, zonesBlock, liveBlock, shareBlock, footer]}
           </div>
           {tab === "trace" && draft && (
             <DrawPanel
@@ -922,16 +983,30 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           )}
         </div>
       </section>
-      {size === "side" && <PanelResizer panel={panel} />}
 
-      <div ref={mapArea} className="map-area" inert={desktop && size === "hidden"}>
+      <div ref={mapArea} className="map-area" inert={desktop && size === "hidden"} style={floating ? float.style : undefined}>
+        {floating && (
+          <div className="map-window-bar">
+            <button type="button" className="map-window-resize" aria-label={fr.mapSize.resizeWindow} aria-describedby="map-window-hint" {...float.resize} />
+            <button type="button" className="map-window-grip" aria-label={fr.mapSize.moveWindow} aria-describedby="map-window-hint" {...float.grip}>
+              <span className="map-window-dots" aria-hidden="true" />
+              <span>{fr.mapSize.windowTitle}</span>
+            </button>
+            <span id="map-window-hint" className="sr-only">{fr.mapSize.windowHint}</span>
+            <div className="map-window-actions" role="group" aria-label={fr.mapSize.controls}>
+              {mapMenu}
+              <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" aria-label={fr.mapSize.enlarge} onClick={() => { focusNext.current = "enlarge"; enlarge(); }}>{fr.mapSize.enlargeShort}</button>
+              {reading && <button type="button" className="map-control" data-map-control="hide" aria-label={fr.mapSize.hide} onClick={hideMap}>{fr.mapSize.hideShort}</button>}
+            </div>
+          </div>
+        )}
         {hydrated && (
           <MapCanvas
-            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} parking={parked} weatherPoint={weatherShown ? weather.point : null}
+            styleInput={styleInput} initialView={CARTE_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} parking={parked} weatherPoint={weatherShown ? weather.point : null}
             huts={mappedHuts} onHut={onHutMarker}
             onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onSlopesError={() => setSlopesFailed(true)}
             onWeatherError={() => setWeatherImageFailed(true)} onTrackPoint={onTrackPoint}
-            drawing={drawing} onPick={pick}
+            drawing={drawing} onPick={pick} compactCredit={compact}
           />
         )}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
@@ -951,19 +1026,14 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           // La croix marque le centre de la partie visible : c'est là qu'« Ajouter le centre » pose un point.
           <span className="draw-aim" aria-hidden="true" style={{ left: `calc(50% + ${(covered.left - covered.right) / 2}px)`, top: `calc(50% + ${(covered.top - covered.bottom) / 2}px)` }} />
         )}
-        <div className="overlay overlay-top">
-          <Segmented<BasemapId>
-            legend="Fond de carte" value={prefs.basemap} onChange={(value) => { if (value === "ign" && ign.status === "unavailable") retry("ign"); setPrefs({ ...prefs, basemap: value }); }}
-            options={[{ value: "topo-alpes", label: fr.basemaps["topo-alpes"] }, { value: "ign", label: fr.basemaps.ign }]}
-          />
-          <Segmented<ViewMode>
-            legend="Vue en deux ou trois dimensions" value={view.mode} onChange={chooseMode}
-            options={[{ value: "2d", label: "2D" }, { value: "3d", label: "3D", disabled: terrainStatus === "unavailable", title: terrainStatus === "unavailable" ? "Relief indisponible" : "Relief réel, non exagéré" }]}
-          />
-        </div>
+        {!floating && (
+          <div className="overlay overlay-top">
+            {compact ? mapMenu : (<>{basemapSwitch}{modeSwitch}</>)}
+          </div>
+        )}
         <div className="overlay overlay-status" role="status">
           {noticesShown && <MapNotices notices={notices} onDetail={seeNotices} />}
-          <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>
+          {!compact && <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>}
           {basemap.reason && (
             <p className="banner">
               {fr.fallback[basemap.reason]}
@@ -1012,13 +1082,15 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             {track && <button type="button" disabled={!ready} onClick={recenter} aria-label="Recentrer la carte sur la trace"><Icon name="target" /></button>}
           </div>
         )}
-        <div className="overlay overlay-map-controls" role="group" aria-label={fr.mapSize.controls}>
-          <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" onClick={size === "large" ? leaveLarge : enlarge}>{size === "large" ? fr.mapSize.backTo[tab] : fr.mapSize.enlarge}</button>
-          {reading && size === "side" && <button type="button" className="map-control" data-map-control="hide" onClick={hideMap}>{fr.mapSize.hide}</button>}
-        </div>
-        <p className="overlay overlay-center" data-testid="map-center">
-          Centre {mapView.lat.toFixed(4)}, {mapView.lng.toFixed(4)} · zoom {mapView.zoom.toFixed(1)}
-        </p>
+        {!floating && (
+          <div className="overlay overlay-map-controls" role="group" aria-label={fr.mapSize.controls}>
+            <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" onClick={() => { focusNext.current = "enlarge"; if (size === "large") leaveLarge(); else enlarge(); }}>{size === "large" ? fr.mapSize.backTo[tab] : fr.mapSize.enlarge}</button>
+            {reading && size === "side" && <button type="button" className="map-control" data-map-control="hide" onClick={hideMap}>{fr.mapSize.hide}</button>}
+          </div>
+        )}
+        {compact
+          ? <span className="sr-only" data-testid="map-center">{centerText}</span>
+          : <p className="overlay overlay-center" data-testid="map-center">{centerText}</p>}
       </div>
     </div>
   );

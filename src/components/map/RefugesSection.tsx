@@ -135,8 +135,7 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
   };
   return (
     <>
-      <p className="hint">{fr.refuges.lead}</p>
-      <More>{refuges.opens ? `${fr.refuges.sent} ${fr.refuges.sentOpening}` : fr.refuges.sent}</More>
+      <p className="hint">{fr.refuges.lead} <More>{refuges.opens ? `${fr.refuges.sent} ${fr.refuges.sentOpening}` : fr.refuges.sent}</More></p>
       <div className="hut-actions">
         <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void refuges.find(areaAroundCenter(center))}>{fr.refuges.around}</button>
         {segments.length > 0 && <button type="button" className="button" disabled={search.step === "asking"} onClick={along}>{fr.refuges.along}</button>}

@@ -55,7 +55,7 @@ export function ElevationProfile({ samples, cursor, onCursor, relief = false, de
   };
   const readout = selected
     ? `${formatDistance(selected.d)} · ${selected.ele === null ? "altitude absente" : `altitude ${formatElevation(selected.ele)}`}${steepAtCursor ? ` · ${formatGradient(steepAtCursor.percent)}` : ""}`
-    : "Survole, touche ou utilise les flèches pour situer un point sur la carte.";
+    : "Survole le profil.";
   const rows = Array.from({ length: 13 }, (_, i) => samples[indexAtDistance(samples, (total * i) / 12)]);
 
   const legendAndTable = (

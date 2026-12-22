@@ -239,7 +239,7 @@ test("cotation : le référentiel de l'activité, sa date, ses limites et le deg
   await openOuting(page, "montee-fictive.gpx", "Objectif");
   const section = page.getByRole("region", { name: "Cotation" });
   const shown = page.getByTestId("rating");
-  await expect(section.getByText("Choisis l’activité dans « Ta sortie »", { exact: false })).toBeVisible();
+  await expect(section.getByText("Choisis l’activité pour voir ses échelles", { exact: false })).toBeVisible();
   await expect(section.getByRole("combobox", { name: "Référentiel" })).toHaveCount(0);
 
   await page.getByLabel("Activité").selectOption("randonnee");

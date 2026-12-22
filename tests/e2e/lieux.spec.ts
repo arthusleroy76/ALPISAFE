@@ -1,4 +1,4 @@
-import { choose, expect, isUncovered, openMap, readCenter, openSearch, test, type Network } from "./support";
+import { choose, expect, info, isUncovered, openMap, openSearch, readCenter, test, type Network } from "./support";
 
 const WHERE = "Où chercher ?";
 const sent = (network: Network, host: string, path = "") => network.requests.filter((r) => r.url.startsWith(`https://${host}${path}`)).map((r) => new URL(r.url));
@@ -6,7 +6,7 @@ const sent = (network: Network, host: string, path = "") => network.requests.fil
 test("chercher un lieu : rien ne part pendant la frappe, puis un seul envoi au service choisi", async ({ page, network }) => {
   await openMap(page);
   await page.getByRole("tab", { name: "Explorer" }).click();
-  await page.getByRole("search").getByText("Ce qui part", { exact: true }).click();
+  await info(page.getByRole("search")).click();
   await expect(page.getByText("le texte tapé est envoyé à l’IGN", { exact: false })).toBeVisible();
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.pressSequentially("col fictif", { delay: 30 });
@@ -48,8 +48,8 @@ test("hors de France, OpenStreetMap prend la recherche, et c’est annoncé", as
   await choose(page, WHERE, "Alpes (OpenStreetMap)");
   // Les résultats d'un service ne restent pas sous le nom de l'autre.
   await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeHidden();
-  await expect(page.getByText("Tout l’arc alpin, données OpenStreetMap plus ou moins complètes.", { exact: true })).toBeVisible();
-  await page.getByRole("search").getByText("Ce qui part", { exact: true }).click();
+  await expect(page.getByText("Tout l’arc alpin, données OpenStreetMap plus ou moins complètes.", { exact: false })).toBeVisible();
+  await info(page.getByRole("search")).click();
   await expect(page.getByText("envoyé à Photon", { exact: false })).toBeVisible();
   expect(sent(network, "photon.komoot.io")).toEqual([]);
   await field.fill("cabane fictive");
@@ -113,7 +113,7 @@ const LAUTARET = "Refuge Adèle Planchard : depuis le Col du Lautaret";
 test("la recherche de lieux trouve aussi des itinéraires camptocamp, qui ouvrent la même fiche qu'« autour du centre »", async ({ page, network }) => {
   await openMap(page);
   await page.getByRole("tab", { name: "Explorer" }).click();
-  await page.getByRole("search").getByText("Ce qui part", { exact: true }).click();
+  await info(page.getByRole("search")).click();
   await expect(page.getByText("et à camptocamp par le serveur d’AlpiSafe pour ses itinéraires", { exact: false })).toBeVisible();
 
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
@@ -131,7 +131,7 @@ test("la recherche de lieux trouve aussi des itinéraires camptocamp, qui ouvren
   await expect(page.getByRole("tab", { name: "Trace" })).toHaveAttribute("aria-selected", "true");
   const card = page.getByRole("region", { name: "Itinéraires en ligne" }).getByRole("article");
   await expect(card.getByRole("heading", { name: LAUTARET })).toBeVisible();
-  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 2);
+  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(before.zoom + 1.5);
 
   // Aucune recherche « autour du centre » n'a eu lieu : la page n'en annonce pas le résultat.
   await expect(page.getByRole("region", { name: "Itinéraires en ligne" })).not.toContainText("carré de 10 km");

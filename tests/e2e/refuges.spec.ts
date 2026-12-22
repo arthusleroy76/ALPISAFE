@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, goToStep, importTrack, openMap, openSearch, readCenter, test, type Network } from "./support";
+import { expect, goToStep, importTrack, info, openMap, openSearch, readCenter, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.startsWith("https://www.refuges.info")).map((r) => new URL(r.url));
 const section = (page: Page) => page.getByRole("region", { name: "Refuges et cabanes" });
@@ -13,7 +13,7 @@ async function openPlaces(page: Page) {
 
 test("autour du centre : rien ne part avant le bouton, et l'inconnu reste inconnu", async ({ page, network }) => {
   await openPlaces(page);
-  await section(page).getByText("Ce qui part", { exact: true }).click();
+  await info(section(page)).click();
   await expect(section(page).getByText("un rectangle autour de la zone part chez refuges.info", { exact: false })).toBeVisible();
   await expect(section(page).getByRole("button", { name: "Le long de ma trace" })).toHaveCount(0);
   await page.waitForTimeout(600);
@@ -28,7 +28,7 @@ test("autour du centre : rien ne part avant le bouton, et l'inconnu reste inconn
   await expect(results(page).nth(0)).toContainText("altitude inconnue");
   await expect(results(page).nth(1)).toContainText("Gîte d'étape · 2 100 m");
   await expect(results(page).nth(1)).toContainText("État inconnu");
-  await expect(section(page).getByRole("status")).toContainText("2 hébergements à 8 km ou moins du centre 46,0000, 9,6000");
+  await expect(section(page).getByRole("status")).toContainText("2 hébergements à 8 km ou moins du centre 45,5500, 6,5500");
   await expect(section(page).getByText("ne rend pas son accès praticable", { exact: false })).toBeVisible();
   await expect(section(page).getByText("© Les contributeurs de Refuges.info", { exact: false })).toBeVisible();
   await expect(section(page).getByRole("link", { name: "CC BY-SA 2.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/2.0/deed.fr");
@@ -75,7 +75,7 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   await expect(results(page)).toHaveCount(2);
 });
 
-const overpassAsked = (network: Network) => network.requests.filter((r) => r.url.startsWith("https://overpass-api.de")).map((r) => new URL(r.url).searchParams.get("data")!);
+const overpassAsked = (network: Network) => network.requests.filter((r) => new URL(r.url).pathname === "/api/osm").map((r) => new URL(r.url).searchParams.get("kind")!);
 
 test("la fiche : période déclarée dans OpenStreetMap, datée et liée, seulement à l'ouverture", async ({ page, network }) => {
   await openPlaces(page);

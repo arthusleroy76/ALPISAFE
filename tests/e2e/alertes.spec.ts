@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, explorer, goToStep, openMap, test } from "./support";
+import { expect, explorer, goToStep, info, openMap, test } from "./support";
 
 /** Trace fictive dans la zone des faux bulletins (46 N, 9,6 E). */
 const GPX = `<?xml version="1.0"?><gpx version="1.1" creator="tests" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>Sortie suivie fictive</name></metadata><trk><trkseg><trkpt lat="46.0000" lon="9.6000"><ele>2000</ele></trkpt><trkpt lat="46.0090" lon="9.6000"><ele>2300</ele></trkpt></trkseg></trk></gpx>`;
@@ -103,7 +103,7 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   // Les réglages et ce qui part restent à un geste, repliés : l'avis tient en deux lignes.
   await expect(page.getByText("Réglages de la comparaison")).toBeHidden();
   expect((await page.getByTestId("follow-hint").boundingBox())!.height).toBeLessThanOrEqual(60);
-  await page.getByText("Ce qui est comparé et ce qui part").click();
+  await info(page, "Ce qui est comparé et ce qui part").click();
   await expect(page.getByText("Réglages de la comparaison")).toBeVisible();
   // L'instantané de départ est noté avec la date du bulletin et la prévision.
   await expect.poll(() => page.evaluate((key) => Object.values(JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, { observation: { bulletins: object; forecast: object | null } }>)[0]?.observation.forecast !== null, KEY)).toBe(true);

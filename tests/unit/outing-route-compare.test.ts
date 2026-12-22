@@ -33,7 +33,7 @@ describe("faits en plus de la fiche camptocamp", () => {
     const read = parseC2cRoute(raw, null)!;
     expect(read.lengthM).toBe(13000);
     expect(read.orientations).toEqual([]);
-    expect(parseC2cRoute({ ...raw, orientations: ["NW", "S", "vers le bas"], route_length: "loin" }, null)).toMatchObject({ orientations: ["NW", "S"], lengthM: null });
+    expect(parseC2cRoute({ ...raw, orientations: ["NW", "S", "vers le bas"], route_length: "loin" }, null)).toMatchObject({ orientations: ["S", "NW"], lengthM: null });
   });
 });
 

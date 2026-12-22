@@ -2,6 +2,7 @@
 
 import { AREA_MAX, DAYS_MAX, describeDate, parseDays, type Details } from "@/domain/outing/details";
 import { ACTIVITIES, type ActivityId } from "@/domain/outing/rating";
+import { More } from "@/components/ui/More";
 import { fr } from "@/i18n/fr";
 
 /** Date du jour sur l'appareil, au format des champs de date. */
@@ -30,12 +31,12 @@ export function DetailsSection({ details, activity, onChange, onActivity }: {
           </select>
         </label>
       </div>
-      <div className="field">
+      <div className="field field-tip-host">
         <label>
           <span>{fr.details.area}</span>
-          <input type="text" autoComplete="off" maxLength={AREA_MAX} value={details.area} aria-describedby="area-help" onChange={(event) => onChange({ ...details, area: event.target.value })} />
+          <input type="text" autoComplete="off" maxLength={AREA_MAX} value={details.area} onChange={(event) => onChange({ ...details, area: event.target.value })} />
         </label>
-        <p id="area-help" className="hint">{fr.details.areaHelp}</p>
+        <span className="field-tip"><More label="Massif, vallée ou sommet">{fr.details.areaHelp}</More></span>
       </div>
       <div className="fields">
         <div className="field">

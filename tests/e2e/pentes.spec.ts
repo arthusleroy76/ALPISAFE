@@ -1,4 +1,4 @@
-import { center, choose, expect, explorer, importTrack, openLayers, openMap, openSearch, readCenter, test, type Network } from "./support";
+import { center, choose, expect, explorer, importTrack, openLayers, openMap, openSearch, readCenter, seeWholeArc, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("SLOPES.MOUNTAIN"));
 const BASEMAP = "Fond de carte";
@@ -18,6 +18,7 @@ test("éteinte par défaut : aucune image des pentes n'est demandée", async ({ 
 
 test("allumée sur une vue large : rien n'est demandé et la carte le dit", async ({ page, network }) => {
   await openMap(page);
+  await seeWholeArc(page);
   await openLayers(page, "Pentes et domaines skiables");
   await page.getByRole("checkbox", { name: SLOPES }).check();
   // La vue de tout l'arc est centrée hors de France.

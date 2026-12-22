@@ -4,7 +4,7 @@ const section = (page: import("@playwright/test").Page) => page.getByRole("regio
 
 test("rien ne part sans un geste ; la recherche dit ce qu'elle envoie et ce que les données ne disent pas", async ({ page }) => {
   const asked: string[] = [];
-  page.on("request", (request) => { if (request.url().includes("winter_sports") || decodeURIComponent(request.url()).includes("winter_sports")) asked.push(request.url()); });
+  page.on("request", (request) => { if (request.url().includes("/api/osm?kind=ski")) asked.push(request.url()); });
   await openMap(page);
   await openSearch(page, "Domaines skiables");
   const ski = section(page);
@@ -29,7 +29,7 @@ test("un domaine se montre sur la carte ; Overpass occupé se dit sans vider la 
   const ski = section(page);
   await ski.getByRole("button", { name: "Chercher autour du centre de la carte" }).click();
   await ski.getByRole("button", { name: /Montrer Domaine fictif du Col/ }).click();
-  await expect(page.getByTestId("map-center")).toContainText("45.99");
+  await expect(page.getByTestId("map-center")).toContainText("45.55");
 
   network.down.add("osm-busy");
   await ski.getByRole("button", { name: "Chercher autour du centre de la carte" }).click();

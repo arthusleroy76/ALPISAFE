@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { GRADE_MAX, scaleOf, SOURCE_MAX, sourceAge, YEAR_MAX, type Rating, type RatingView } from "@/domain/outing/rating";
 import { scalesFor } from "@/domain/outing/scales";
+import { More } from "@/components/ui/More";
 import { fr } from "@/i18n/fr";
 
 const LABELS = {
@@ -51,7 +52,8 @@ export function RatingFields({ of, rating, view, thisYear, onChange }: {
           <input type="text" value={rating.source} maxLength={SOURCE_MAX} placeholder="Topo, guide, club, site" onChange={(event) => onChange({ ...rating, source: event.target.value })} />
         </label>
       </div>
-      <div className="field">
+      <div className="field field-tip-host">
+        <span className="field-tip"><More label="Âge de la source">{fr.rating.age}</More></span>
         <label>
           <span>{labels.year}</span>
           <input type="text" inputMode="numeric" value={rating.year} maxLength={YEAR_MAX} autoComplete="off" aria-invalid={badYear} aria-describedby={badYear ? `${id}-year` : undefined} onChange={(event) => onChange({ ...rating, year: event.target.value })} />

@@ -4,7 +4,7 @@ type Page = import("@playwright/test").Page;
 const section = (page: Page, name: string) => page.getByRole("region", { name });
 const asked = (page: Page) => {
   const urls: string[] = [];
-  page.on("request", (request) => { if (decodeURIComponent(request.url()).includes('"amenity"="parking"')) urls.push(decodeURIComponent(request.url())); });
+  page.on("request", (request) => { if (request.url().includes("/api/osm?kind=parkings")) urls.push(decodeURIComponent(request.url())); });
   return urls;
 };
 
@@ -31,7 +31,8 @@ test("avec une trace : rien ne part sans geste, puis liste triée depuis le dép
   await expect(items.first().getByRole("link", { name: /OpenStreetMap/ })).toHaveAttribute("href", "https://www.openstreetmap.org/way/910000002");
   for (const words of [/places libres/i, /fermetures/i, /hiver/i, /temps de route/i, "ODbL"]) await expect(parkings).toContainText(words);
   expect(urls).toHaveLength(1);
-  expect(urls[0]).toContain("around:1500,45.0458,6.405");
+  expect(new URL(urls[0]).searchParams.get("lat")).toBe("45.0458");
+  expect(new URL(urls[0]).searchParams.get("lng")).toBe("6.405");
   expect((await parkings.innerText()).toLowerCase()).not.toContain("sûr ");
   // La réponse dit quand elle a été demandée, comme les autres blocs de données.
   await expect(parkings).toContainText(/Demandé le \d{2}\/\d{2} à \d{2} h \d{2}/);

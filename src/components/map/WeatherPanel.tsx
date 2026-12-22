@@ -4,10 +4,10 @@ import { useRef } from "react";
 import { outingWindow, samePoint, viewDay, weatherNotices, type Passage } from "@/domain/weather/briefing";
 import { groupByDay, isStale, roundPoint, upcoming, type Point } from "@/domain/weather/forecast";
 import type { TrackSegment } from "@/domain/gpx/types";
+import { More } from "@/components/ui/More";
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
-import { AvalancheSection, EUREGIO_SOURCE } from "./AvalancheSection";
-import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
+import { AvalancheBulletin } from "./AvalancheBulletin";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
 import type { Avalanche } from "./useAvalanche";
 import { useNow } from "./useNow";
@@ -78,7 +78,7 @@ export function WeatherPanel({
   const current = !!shown && !!point && samePoint(shown.point, point);
   const stale = !!shown && isStale(shown.askedAt, now);
   const bulletins = useRef<HTMLDivElement>(null);
-  const hasBulletins = (!!point && (providers.avalanche.enabled || providers.euregio.enabled)) || !!french;
+  const hasBulletins = providers.avalanche.enabled || providers.euregio.enabled || !!french;
   const notices = weatherNotices({ step, shown, point, now, outingDate: passage?.input.date ?? "", passage });
   const alerts = notices.filter((notice) => notice.id !== "phenomenon");
   // L'ancien résultat n'est jamais présenté comme le nouveau : replié dès qu'un autre point ou une demande est en cours.
@@ -94,8 +94,7 @@ export function WeatherPanel({
     <div className="stack wx-root">
       <section className="stack">
         <h2>{fr.weather.title}</h2>
-        <p className="hint">{fr.weather.choose}</p>
-        <p className="hint">{fr.weather.sent}</p>
+        <p className="hint">{fr.weather.choose} <More>{fr.weather.sent}</More></p>
         <div className="wx-choices">
           <button type="button" className="button" onClick={onCenter}>{fr.weather.centerButton}</button>
           {highPoint && <button type="button" className="button" onClick={() => weather.choose({ lat: highPoint.lat, lng: highPoint.lng })}>{fr.weather.highPointButton}</button>}
@@ -117,9 +116,7 @@ export function WeatherPanel({
         <Report key={shown.askedAt} weather={weather} shown={shown} now={now} passage={passage} highPoint={highPoint} segments={segments} alerts={alerts} onBulletins={hasBulletins ? goToBulletins : null} />
       ))}
       <div className="stack" ref={bulletins} tabIndex={-1} id="weather-bulletins">
-        {point && providers.avalanche.enabled && <AvalancheSection avalanche={avalanche} point={point} />}
-        {point && providers.euregio.enabled && <AvalancheSection avalanche={euregio} point={point} source={EUREGIO_SOURCE} />}
-        {french && <FrenchAvalancheSection french={french} />}
+        <AvalancheBulletin point={point} slf={avalanche} euregio={euregio} french={french} />
       </div>
     </div>
   );

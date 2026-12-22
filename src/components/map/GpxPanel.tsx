@@ -114,7 +114,6 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
             <button type="button" className="entry" onClick={onDraw}>
               <span className="fold-text">
                 <span className="entry-title">{t2.draw}</span>
-                <small>{t2.drawHint}</small>
               </span>
             </button>
           </div>
@@ -156,7 +155,8 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
             <Fold title={fr.bulletinCrossing.title} open={isOpen("bulletin")} onToggle={() => onToggle("bulletin")}>{bulletin}</Fold>
           )}
           <p className="hint">
-            {track.stats.pointCount.toLocaleString("fr-FR")} points, {track.stats.segmentCount} segment{track.stats.segmentCount > 1 ? "s" : ""}. Dénivelé compté à partir de {track.stats.ascentThresholdM} m de variation.
+            {track.stats.pointCount.toLocaleString("fr-FR")} points, {track.stats.segmentCount} segment{track.stats.segmentCount > 1 ? "s" : ""}.
+            {" "}<More label="Calcul du dénivelé">Le dénivelé compte les variations d’au moins {track.stats.ascentThresholdM} m.</More>
           </p>
           {track.gpx.warnings.length > 0 && (
             <ul className="warnings" aria-label="À savoir sur ce fichier">
@@ -188,8 +188,7 @@ export function TraceFooter({ busy, onDemo }: { busy: boolean; onDemo: () => voi
   return (
     <div className="stack">
       <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>
-      <p className="hint">{fr.privacy}</p>
-      <More label="Ce qui part, et ce qui reste">{fr.privacyMore}</More>
+      <p className="hint">{fr.privacy} <More label="Ce qui part, et ce qui reste">{fr.privacyMore}</More></p>
     </div>
   );
 }

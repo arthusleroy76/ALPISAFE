@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { openHome } from "./home-support";
-import { expect, goToStep, importTrack, openLayers, openMap, test } from "./support";
+import { chooseSource, expect, goToStep, importTrack, openLayers, openMap, openViewMenu, test } from "./support";
 
 /** Refonte « Glacier », lot 1 : couleurs, police, formes, en-tête, pied de page et pages de texte. */
 const TEXT_PAGES = ["/fr/sources", "/fr/securite", "/fr/marketplace"];
@@ -188,12 +188,15 @@ test.describe("carte Glacier", () => {
     const [surface, ink] = colorScheme === "light" ? ["rgb(255, 255, 255)", "rgb(0, 0, 0)"] : ["rgb(0, 0, 0)", "rgb(255, 255, 255)"];
     test.describe(`thème ${colorScheme === "light" ? "clair" : "sombre"}`, () => {
       test.use({ colorScheme });
-      test("en-tête et panneau pleins, à angles vifs, séparés de la carte par un trait fin ; plus de voile", async ({ page }) => {
+      test("en-tête et panneau pleins, à angles vifs, la carte en fenêtre à trait fin ; plus de voile", async ({ page }) => {
         await openMap(page);
         const header = await style(page, ".site-header");
         expect([header.bg, header.bottom, header.bottomColor]).toEqual([surface, "1px", ink]);
         const panel = await style(page, ".panel");
-        expect([panel.bg, panel.right, panel.borderColor, panel.radius, panel.shadow]).toEqual([surface, "1px", ink, "0px", "none"]);
+        expect([panel.bg, panel.right, panel.radius, panel.shadow]).toEqual([surface, "0px", "0px", "none"]);
+        // La carte est une fenêtre posée sur le panneau : un trait fin à l'encre, à angles vifs.
+        const map = await style(page, ".map-area");
+        expect([map.top, map.right, map.bottom, map.left, map.borderColor, map.radius]).toEqual(["1px", "1px", "1px", "1px", ink, "0px"]);
         expect((await style(page, ".explorer", "::before")).content, "plus de voile flou entre le panneau et la carte").toBe("none");
         expect((await style(page, ".site-header", "::before")).content).toBe("none");
         // L'onglet ouvert en noir plein (blanc en thème sombre), les autres sans fond.
@@ -261,7 +264,8 @@ test.describe("carte Glacier", () => {
 
   test("commandes posées sur la carte : rondes ou en pilule, trait fin, sans ombre portée", async ({ page }) => {
     await openMap(page);
-    for (const selector of [".overlay-camera button", ".overlay-panel-toggle", ".overlay-top .segmented", ".overlay-top .segmented span", '[data-testid="active-basemap"]']) {
+    await openViewMenu(page);
+    for (const selector of [".overlay-camera button", ".overlay-panel-toggle", ".map-menu-button", ".map-menu .segmented", ".map-menu .segmented span", '[data-testid="active-basemap"]']) {
       const css = await style(page, selector);
       expect(css.radius, selector).toBe("75px");
       expect(css.shadow, selector).toBe("none");
@@ -327,6 +331,7 @@ test.describe("panneaux Glacier", () => {
     await openMap(page);
     await page.getByRole("tab", { name: "Météo" }).click();
     await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+    await chooseSource(page, "slf");
     await page.getByRole("button", { name: "Voir le bulletin pour ce point" }).click();
     const degree = page.locator(".danger-level strong").first();
     await expect(degree).toContainText("Degré 3−");

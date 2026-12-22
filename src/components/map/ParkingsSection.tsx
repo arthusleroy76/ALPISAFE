@@ -52,8 +52,7 @@ export default function ParkingsSection({ parkings, origin, point, onShow, onUnm
   const movedM = origin === "center" && shown.step === "found" ? haversineM({ lat: shown.from.lat, lon: shown.from.lng }, { lat: point.lat, lon: point.lng }) : 0;
   return (
     <>
-      <p className="hint">{t.intro[origin]}</p>
-      <More>{t.sent[origin]}</More>
+      <p className="hint">{t.intro[origin]} <More>{t.sent[origin]}</More></p>
       <button type="button" className="button" disabled={shown.step === "asking"} onClick={() => void find({ lat: point.lat, lng: point.lng })}>{t.search}</button>
       {shown.step === "asking" && <p role="status" className="hint">{t.asking}</p>}
       {shown.step === "busy" && <p role="alert" className="notice">{t.busy}</p>}
