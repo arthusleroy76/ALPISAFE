@@ -28,6 +28,6 @@ Lot 13 du suivi du questionnaire (besoin « checklist », 25 % des répondants, 
 
 ## Limites connues
 
-- Raquettes et cascade de glace ne sont pas des activités du site (`ACTIVITIES`) : non couvertes, à ajouter avec leurs échelles.
+- Raquettes et cascade de glace ne sont pas des activités de la cotation (`ACTIVITIES`) : ajoutées le 22/12 au rappel seulement (`REMINDER_ACTIVITIES`), avec leurs lignes et DVA, pelle et sonde (raquettes l’hiver et au printemps, cascade toujours). Leurs échelles restent à vérifier avant de les ajouter à la cotation.
 - Les cases du rappel ne sont pas dans la fiche (elles sont sur l'appareil) ; seules les lignes ajoutées à la checklist le sont. Pas de vue d'impression du rappel seul.
 - Contenu à relire par la personne : AlpiSafe ne garantit pas que le rappel couvre une activité donnée.

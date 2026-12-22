@@ -3,7 +3,7 @@
  * jamais recopiées d'une liste d'éditeur. Ce n'est ni une liste complète ni une liste à respecter.
  */
 import { addItem, type Item } from "./checklist";
-import type { ActivityId } from "./rating";
+import { ACTIVITIES } from "./rating";
 import { fr } from "@/i18n/fr";
 
 export const REMINDER_SEASONS = [
@@ -13,17 +13,27 @@ export const REMINDER_SEASONS = [
 ] as const;
 export type ReminderSeason = (typeof REMINDER_SEASONS)[number]["id"];
 
+/** La cotation ne connaît pas ces deux pratiques : elles n'existent que dans le rappel. */
+export const REMINDER_ACTIVITIES = [
+  ...ACTIVITIES,
+  { id: "raquettes", label: "Raquettes" },
+  { id: "cascade-glace", label: "Cascade de glace" },
+] as const;
+export type ReminderActivity = (typeof REMINDER_ACTIVITIES)[number]["id"];
+
 export type ReminderLine = { id: string; label: string };
 type LineId = keyof typeof fr.reminder.lines;
 
 const BASE: LineId[] = ["eau", "frontale", "premiers-secours", "couverture", "telephone", "carte-hors-ligne", "soleil", "couches"];
 
-const BY_ACTIVITY: Record<ActivityId, LineId[]> = {
+const BY_ACTIVITY: Record<ReminderActivity, LineId[]> = {
   randonnee: ["chaussures-marche", "batons"],
   alpinisme: ["casque", "baudrier", "corde", "piolet-crampons", "chaussures-alpi"],
   ski: ["skis-peaux", "chaussures-ski", "casque"],
   escalade: ["casque", "baudrier", "corde", "degaines", "assurage", "chaussons"],
   "via-ferrata": ["casque", "baudrier", "set-via-ferrata", "gants-via"],
+  raquettes: ["raquettes", "batons-rondelles", "chaussures-marche"],
+  "cascade-glace": ["casque", "baudrier", "corde", "piolets-techniques", "crampons-glace", "broches", "gants-rechange"],
 };
 
 const BY_SEASON: Record<ReminderSeason, LineId[]> = {
@@ -32,15 +42,16 @@ const BY_SEASON: Record<ReminderSeason, LineId[]> = {
   "ete-automne": ["impermeable", "eau-chaleur", "jours-courts"],
 };
 
-/** Sur neige : ski toujours, randonnée l'hiver, alpinisme l'hiver et au printemps. Sans activité choisie : rien. */
-export function showsAvalanche(activity: ActivityId | "", season: ReminderSeason): boolean {
-  if (activity === "ski") return true;
+/** Sur neige : ski et cascade de glace toujours, randonnée l'hiver, alpinisme et raquettes l'hiver et au printemps. Sans activité choisie : rien. */
+export function showsAvalanche(activity: ReminderActivity | "", season: ReminderSeason): boolean {
+  if (activity === "ski" || activity === "cascade-glace") return true;
+  if (activity === "raquettes") return season !== "ete-automne";
   if (activity === "randonnee") return season === "hiver";
   if (activity === "alpinisme") return season !== "ete-automne";
   return false;
 }
 
-export function reminderLines(activity: ActivityId | "", season: ReminderSeason): ReminderLine[] {
+export function reminderLines(activity: ReminderActivity | "", season: ReminderSeason): ReminderLine[] {
   const ids: LineId[] = [...BASE, ...(activity ? BY_ACTIVITY[activity] : []), ...BY_SEASON[season], ...(showsAvalanche(activity, season) ? (["avalanche"] as LineId[]) : [])];
   return [...new Set(ids)].map((id) => ({ id, label: fr.reminder.lines[id] }));
 }
