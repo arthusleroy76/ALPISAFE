@@ -42,7 +42,7 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | 7 | Maquettes ordinateur et mobile | À faire |
 | 8 | Feuille de route P0 à P3 avec calendrier | En partie (ce tableau, section 8 de l'analyse) |
 | 9 | Modèle économique chiffré | En partie (section 8 de l'analyse) |
-| 10 | Développement | En cours (lots 1, 2, 3, 5, 6, 7 et 8 en ligne le 22/12 : PR #7, #9, #10, #11, #12, #15 ; correctifs #14 poids des pages et #19 poignée du panneau, dont l'appui « Réduire » ignoré sur Android après un glissé vif ; reste : vérification des sites cités, lot 4) |
+| 10 | Développement | En cours (lots 1, 2, 3, 5, 6, 7 et 8 en ligne le 22/12 : PR #7, #9, #10, #11, #12, #15 ; correctifs #14 poids des pages et #19 poignée du panneau, dont l'appui « Réduire » ignoré sur Android après un glissé vif ; sites cités vérifiés le 22/12 (24 sites, notés dans `sources-et-licences.md` : seules les données ouvertes de MétéoSuisse et de swisstopo se reprennent, le reste se relie) ; reste : lot 4) |
 | 11 | Plan de tests par profil | À faire |
 | 12 | Tableau de suivi | Fait (ce document, tenu à jour à chaque lot) |
 | — | Skill « vérifier une source » | Faite (`.claude/skills/verifier-une-source/SKILL.md`) |
@@ -58,3 +58,4 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | Recontacter les 25 volontaires de la bêta | Tests utilisateurs | En attente |
 | Décider l'ouverture des comptes (Supabase Pro, e-mails, CAPTCHA) | Alertes, partage, lien de groupe (lots 4, 11, 14) | En attente |
 | Offres payantes Open-Meteo et Vercel Pro avant ouverture publique | Usage commercial | En attente |
+| Donner l'adresse du site « Randomarche » cité dans le questionnaire | Sa vérification | Aucun site de ce nom trouvé le 22/12 |
