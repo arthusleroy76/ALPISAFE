@@ -27,7 +27,8 @@ export type TouchedZone = Zone & { at: Point };
 
 /**
  * Cantons dont les conditions lues le 22/12/2026 permettent la reprise (avec mention de la source), et le Liechtenstein.
- * VD, NW et OW ont des conditions particulières ; un canton inconnu n'est pas repris non plus.
+ * VD, NW et OW ont des conditions particulières ; SG exige la date de mise à jour, absente de la réponse ;
+ * un canton inconnu n'est pas repris non plus.
  */
 const OPEN_CANTONS = new Set(["AR", "BE", "BL", "FL", "FR", "GL", "GR", "LU", "SO", "SZ", "TI", "UR", "VS", "ZG"]);
 const SWISS_MAP = "https://map.geo.admin.ch/?lang=fr&layers=ch.bafu.wrz-wildruhezonen_portal";
@@ -50,7 +51,14 @@ export function traceBounds(segments: Segments): Bounds | null {
   if (box[0] > box[2]) return null;
   const down = (value: number) => Math.floor(value * 100 + 1e-6) / 100;
   const up = (value: number) => Math.ceil(value * 100 - 1e-6) / 100;
-  return [down(box[0]), down(box[1]), up(box[2]), up(box[3])];
+  const side = (min: number, max: number): [number, number] => {
+    const [low, high] = [down(min), up(max)];
+    // Un côté nul donne un rectangle vide, auquel API Carto ne répond rien : un centième de part et d'autre.
+    return low < high ? [low, high] : [down(low - 0.01), up(high + 0.01)];
+  };
+  const [west, east] = side(box[0], box[2]);
+  const [south, north] = side(box[1], box[3]);
+  return [west, south, east, north];
 }
 
 const isPoint = (value: unknown) => Array.isArray(value) && Number.isFinite(value[0]) && Number.isFinite(value[1]);
@@ -63,24 +71,33 @@ function polygons(geometry: unknown): MultiPolygon | null {
 
 const https = (value: unknown, fallback: string) => (text(value).startsWith("https://") ? text(value) : fallback);
 
+/** `hidden` : contours de cantons non repris. Ils servent à dire qu'une zone est touchée, jamais à la décrire. */
+export type Candidates = { zones: Candidate[]; hidden: MultiPolygon[] };
+
 /** La couche mêle les zones et les chemins qui les traversent : seuls les contours sont lus. */
-export function parseSwiss(results: unknown[]): Candidate[] | null {
+export const isPath = (result: unknown) => text(object(object(result).geometry).type).endsWith("LineString");
+
+export function parseSwiss(results: unknown[]): Candidates | null {
   const zones: Candidate[] = [];
+  const hidden: MultiPolygon[] = [];
   for (const result of results) {
     const { geometry, properties, featureId } = object(result);
-    if (text(object(geometry).type).endsWith("LineString")) continue;
+    if (isPath(result)) continue;
     const p = object(properties);
     const canton = text(p.kanton);
-    if (!OPEN_CANTONS.has(canton)) continue;
     const shape = polygons(geometry);
     if (!shape) return null;
+    if (!OPEN_CANTONS.has(canton)) {
+      hidden.push(shape);
+      continue;
+    }
     zones.push({
       id: `ch-${String(featureId)}`, kind: "tranquillite", canton, geometry: shape,
       name: text(p.wrz_name) || null, status: text(p.schutzs_fr) || null, rule: text(p.best_fr) || null,
       period: text(p.schutzzeit) || null, note: text(p.zusatzinformation) || null, link: https(p.url_kanton, SWISS_MAP),
     });
   }
-  return zones;
+  return { zones, hidden };
 }
 
 export type FrenchLayer = "rnn" | "rnc" | "pn";

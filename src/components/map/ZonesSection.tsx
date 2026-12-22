@@ -45,6 +45,8 @@ export default function ZonesSection({ zones, segments, onShow, onUnmark }: Prop
   const sources = shown.step === "found" ? ([["fr", shown.answer.fr], ["ch", shown.answer.ch]] as const) : [];
   const items = sources.flatMap(([country, source]) => source.zones.map((zone) => ({ country, zone })));
   const read = sources.some(([, source]) => source.status === "ok");
+  const hidden = sources.some(([, source]) => source.hidden);
+  const missing = sources.some(([, source]) => source.status === "failed");
   return (
     <>
       <p className="hint">{t.intro}</p>
@@ -55,7 +57,8 @@ export default function ZonesSection({ zones, segments, onShow, onUnmark }: Prop
       {shown.step === "found" && (
         <>
           {sources.map(([country, source]) => problem(country, source))}
-          {read && <p role="status">{items.length > 0 ? t.found(items.length) : sources.some(([, source]) => source.status === "failed") ? t.noneHere : t.none}</p>}
+          {hidden && <p role="alert" className="notice">{t.hidden}</p>}
+          {read && (items.length > 0 || !hidden) && <p role="status">{items.length > 0 ? t.found(items.length) : missing ? t.noneHere : t.none}</p>}
           {items.length > 0 && (
             <ul className="parking-list" aria-label={t.list}>
               {items.map(({ country, zone }) => <Item key={zone.id} zone={zone} country={country} onShow={onShow} />)}

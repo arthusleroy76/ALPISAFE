@@ -22,6 +22,7 @@ export const frZones = {
   off: (country: string) => `${country} : source non branchée ici.`,
   none: "Aucune zone trouvée dans ce qu’AlpiSafe lit. Aucune zone trouvée ne veut pas dire aucune restriction.",
   noneHere: "Rien trouvé dans la source qui a répondu. Une autre manque : ce résultat est incomplet.",
+  hidden: "Attention : une zone d’un canton non affiché est touchée, ouvre la carte officielle.",
   found: (count: number) => (count === 1 ? "1 zone traversée ou touchée." : `${count} zones traversées ou touchées.`),
   list: "Zones traversées ou touchées",
   unnamed: "Zone sans nom",
@@ -39,7 +40,7 @@ export const frZones = {
   limits: [
     "Aucune zone trouvée ne veut pas dire aucune restriction. Cette liste n’est pas un feu vert.",
     "Non couverts : arrêtés de protection de biotope, sites d’escalade, chasse, arrêtés communaux ou préfectoraux, réserves naturelles régionales, Italie, Autriche et les autres pays.",
-    "Suisse : les zones des cantons de Vaud, Nidwald et Obwald ne sont pas affichées (conditions de reprise différentes). Vérifie-les sur la carte officielle. La saisie varie d’un canton à l’autre et certains n’ont aucune donnée.",
+    "Suisse : les zones des cantons de Vaud, Nidwald, Obwald et Saint-Gall ne sont pas affichées (conditions de reprise différentes) : AlpiSafe dit seulement si ton tracé en touche une. Vérifie-les sur la carte officielle. La saisie varie d’un canton à l’autre et certains n’ont aucune donnée.",
     "Les contours peuvent être décalés sur le terrain : la signalisation sur place et le texte officiel font foi. Aucune marge n’est ajoutée : un passage tout près d’un bord n’est pas signalé.",
   ],
   swissMap: "Carte officielle suisse des zones de tranquillité",

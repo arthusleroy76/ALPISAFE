@@ -25,7 +25,7 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | 15 | Tableau de bord et carnet de courses | Besoin caché, réponses libres | P2 | `design` + `partage-comptes` | — | À faire | Comptes |
 | 16 | Retours datés AlpiSafe, modérés, séparés des données officielles | État réel de l'itinéraire | P2 | `communaute` | — | À faire | Comptes, modération |
 | 17 | Recherche de partenaires | Partenaires (16 %) | P2 | `communaute` | — | À faire | Comptes, modération |
-| 18 | Restrictions d'accès (sites d'escalade, faune, chasse) | Réponses libres (5) | P2 | `carte-trace` | `carte/zones-protegees` | Fait sur branche | 22/12 : « Zones protégées sur la trace » à la demande (réserves et cœurs de parcs en France, zones de tranquillité en Suisse hors VD, NW, OW) ; Biodiv'Sports en lien (lettre 9), escalade et chasse non couvertes ; PR à ouvrir |
+| 18 | Restrictions d'accès (sites d'escalade, faune, chasse) | Réponses libres (5) | P2 | `carte-trace` | `carte/zones-protegees` | Fait sur branche | 22/12 : « Zones protégées sur la trace » à la demande (réserves et cœurs de parcs en France, zones de tranquillité en Suisse hors VD, NW, OW, SG) ; Biodiv'Sports en lien (lettre 9), escalade et chasse non couvertes ; PR à ouvrir |
 | 19 | Espace club | Réponses libres, 73 % d'encadrants | P2 | `partage-comptes` | — | À faire | Comptes, rôles |
 | 20 | Conditions hors neige (débit, glace) | Réponses libres | P2 | `meteo` | — | À faire | Sources à rechercher |
 

@@ -64,8 +64,23 @@ describe("zones protégées", () => {
 
   it("écarte VD, NW, OW et tout canton inconnu, et ignore les chemins de la couche", async () => {
     const path = { featureId: 9, geometry: { type: "LineString", coordinates: [[6.9, 46], [7, 46.1]] }, properties: { wegtyp_fr: "Chemin fictif" } };
-    const { answer } = await ask({ ch: { results: [chZone(1, "VD"), chZone(2, "NW"), chZone(3, "OW"), chZone(4, null), chZone(5, "XX"), path, chZone(6, "FR")] } });
+    const { answer } = await ask({ ch: { results: [chZone(1, "VD"), chZone(2, "NW"), chZone(3, "OW"), chZone(4, null), chZone(5, "XX"), chZone(7, "SG"), path, chZone(6, "FR")] } });
     expect(answer.ch.zones.map((zone) => zone.name)).toEqual(["Zone 6"]);
+  });
+
+  it("une zone non affichée que le tracé touche est signalée sans aucun détail", async () => {
+    for (const canton of ["VD", "NW", "OW", "SG", "XX", null]) {
+      const { answer } = await ask({ ch: { results: [chZone(1, canton)] } });
+      expect(answer.ch, String(canton)).toEqual({ status: "ok", zones: [], hidden: true });
+    }
+    const { answer } = await ask({ ch: { results: [chZone(1, "VD", 6.9), chZone(2, "VS")] } });
+    expect(answer.ch.hidden).toBe(false);
+  });
+
+  it("un tracé nord-sud ou est-ouest pile sur un centième envoie un rectangle non vide", () => {
+    expect(traceBounds(line([6.9, 46], [6.95, 46]))).toEqual([6.9, 45.99, 6.95, 46.01]);
+    expect(traceBounds(line([6.9, 46.01], [6.9, 46.03]))).toEqual([6.89, 46.01, 6.91, 46.03]);
+    expect(traceBounds(line([6.9, 46]))).toEqual([6.89, 45.99, 6.91, 46.01]);
   });
 
   it("période ou statut absents : aucune valeur inventée ; seul un lien https est suivi", async () => {
@@ -88,7 +103,7 @@ describe("zones protégées", () => {
   it("une source en échec n'est jamais lue comme « aucune zone », l'autre reste lue", async () => {
     for (const broken of [new Response("", { status: 500 }), new Response("<html>"), { erreur: true }]) {
       const { answer } = await ask({ ch: broken });
-      expect(answer.ch).toEqual({ status: "failed", zones: [] });
+      expect(answer.ch).toEqual({ status: "failed", zones: [], hidden: false });
       expect(answer.fr.status).toBe("ok");
     }
     const { answer } = await ask({ rnc: new Response("", { status: 503 }), rnn: { features: [frZone("FR3600018", "Réserve Fictive")] } });
@@ -108,6 +123,22 @@ describe("zones protégées", () => {
     expect(fetcher.mock.calls.some(([url]) => url.includes("offset=200"))).toBe(true);
     const endless = createZones({ provider, fetcher: async (input: string) => Response.json(input.includes("geo.admin") ? full(0) : { features: [] }) });
     expect((await endless.find(TRACE)).ch.status).toBe("failed");
+  });
+
+  it("Suisse : lit toutes les pages de zones et s'arrête quand il ne reste que des chemins", async () => {
+    const path = { featureId: "p", geometry: { type: "LineString", coordinates: [[6.9, 46], [7, 46.1]] }, properties: {} };
+    const paths = Array.from({ length: 200 }, () => path);
+    let calls = 0;
+    const fetcher = vi.fn(async (input: string) => {
+      if (!input.includes("geo.admin")) return Response.json({ features: [] });
+      const page = calls++;
+      const zones = page < 5 ? Array.from({ length: 200 }, (_, i) => chZone(page * 200 + i, "VS", 6.9)) : [chZone(5000, "VS")];
+      return Response.json({ results: [...zones, ...paths] });
+    });
+    const answer = await createZones({ provider, fetcher }).find(TRACE);
+    expect(answer.ch.status).toBe("ok");
+    expect(answer.ch.zones.map((zone) => zone.name)).toEqual(["Zone 5000"]);
+    expect(calls).toBe(6);
   });
 
   it("France : une réponse coupée à la limite est un échec", async () => {

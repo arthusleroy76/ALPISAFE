@@ -21,13 +21,13 @@ const french = (code: string, nom: string, idLocal: string, lng: number, lat: nu
 const GPX = `<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Trace fictive frontière</name><trkseg>
 <trkpt lat="46.00123" lon="6.90123"/><trkpt lat="46.04" lon="6.95"/></trkseg></trk></gpx>`;
 
-async function services(page: Page, down: Set<string> = new Set()) {
+async function services(page: Page, down: Set<string> = new Set(), swissZones?: unknown[]) {
   const asked: string[] = [];
   const headers = { "access-control-allow-origin": "*" };
   await page.route("https://api3.geo.admin.ch/**", (route) => {
     asked.push(decodeURIComponent(route.request().url()));
     if (down.has("ch")) return route.fulfill({ headers, status: 500, json: {} });
-    return route.fulfill({ headers, json: { results: [
+    return route.fulfill({ headers, json: { results: swissZones ?? [
       swiss(1, "Tranquillité Fictive", "VS", 6.95, 46.04),
       swiss(2, "Zone Vaudoise Fictive", "VD", 6.95, 46.04),
       swiss(3, "Zone Éloignée Fictive", "VS", 6.87, 46.04),
@@ -68,7 +68,7 @@ test("rien ne part sans geste, puis zones touchées avec leurs limites et repèr
   await expect(items.nth(1)).toContainText("Règle : Interdiction fictive.");
   await expect(items.nth(1)).toContainText("Période déclarée : 10.01. - 31.07.");
   for (const hidden of ["Zone Vaudoise", "Zone Éloignée", "Aire D'Adhésion"]) await expect(zones).not.toContainText(hidden);
-  for (const words of [/ne veut pas dire aucune restriction/, /biotope/, /escalade/, /chasse/, /arrêtés communaux/, /Italie, Autriche/, /Vaud, Nidwald et Obwald/, /Demandé le \d{2}\/\d{2} à/]) await expect(zones).toContainText(words);
+  for (const words of [/ne veut pas dire aucune restriction/, /biotope/, /escalade/, /chasse/, /arrêtés communaux/, /Italie, Autriche/, /Vaud, Nidwald, Obwald et Saint-Gall/, /Demandé le \d{2}\/\d{2} à/]) await expect(zones).toContainText(words);
   expect((await zones.innerText()).toLowerCase()).not.toMatch(/\bsûr\b|autorisé/);
   expect(asked).toHaveLength(4);
   expect(asked.join(" ")).not.toContain("6.90123");
@@ -85,6 +85,17 @@ test("une source en échec est dite, jamais lue comme « aucune zone »", async 
   await zones.getByRole("button", { name: "Chercher les zones" }).click();
   await expect(zones.getByRole("alert")).toContainText("Suisse : la source n’a pas répondu");
   await expect(zones.getByRole("list", { name: "Zones traversées ou touchées" }).getByRole("listitem")).toHaveCount(1);
+});
+
+test("une zone d'un canton non affiché est signalée sans détail, jamais « aucune zone »", async ({ page }) => {
+  await services(page, new Set(), [swiss(2, "Zone Vaudoise Fictive", "VD", 6.95, 46.04)]);
+  const zones = await loadTrace(page);
+  await page.route("https://apicarto.ign.fr/**", (route) => route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { features: [] } }));
+  await zones.getByRole("button", { name: "Chercher les zones" }).click();
+  await expect(zones.getByRole("alert")).toContainText("une zone d’un canton non affiché est touchée, ouvre la carte officielle");
+  await expect(zones).not.toContainText("Aucune zone trouvée dans");
+  await expect(zones).not.toContainText("Zone Vaudoise");
+  await expect(zones.getByRole("link", { name: "Carte officielle suisse des zones de tranquillité" })).toBeVisible();
 });
 
 test("au clavier sur téléphone, et la réponse disparaît avec une autre trace", async ({ page }) => {

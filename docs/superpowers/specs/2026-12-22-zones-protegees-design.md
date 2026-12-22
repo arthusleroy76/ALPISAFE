@@ -6,7 +6,8 @@ Demande du questionnaire : connaître les restrictions d'accès (faune, escalade
 
 - Onglet Trace, trace ouverte : ligne repliée « Zones protégées sur la trace », sous les parkings. Rien ne part avant « Chercher les zones ».
 - Par zone : nom, type, statut, règle, période telle que déclarée, précision éventuelle, lien, « Voir sur la carte » (repère à l'entrée du tracé dans la zone ; aucun contour dessiné).
-- Date de la demande ; limites toujours visibles après ouverture : aucune zone trouvée ne veut pas dire aucune restriction ; biotope, escalade, chasse, arrêtés communaux, réserves régionales, Italie et Autriche non couverts ; Vaud, Nidwald et Obwald non affichés.
+- Date de la demande ; limites toujours visibles après ouverture : aucune zone trouvée ne veut pas dire aucune restriction ; biotope, escalade, chasse, arrêtés communaux, réserves régionales, Italie et Autriche non couverts ; Vaud, Nidwald, Obwald et Saint-Gall non affichés.
+- Zone d'un canton non affiché touchée : aucun détail, mais « une zone d'un canton non affiché est touchée, ouvre la carte officielle », jamais « aucune zone ».
 - Liens seuls : carte officielle suisse, Biodiv'Sports.
 
 ## Données
@@ -14,6 +15,8 @@ Demande du questionnaire : connaître les restrictions d'accès (faune, escalade
 - Envoyé : le rectangle de la trace arrondi à 0,01° vers l'extérieur. Le tri géométrique se fait sur l'appareil : un côté du tracé croise ou longe le contour, ou un segment commence dans la zone (les trous comptent comme dehors).
 - Un pays n'est interrogé que si le rectangle atteint le sien ; sinon l'écran le dit.
 - Source en erreur, illisible ou coupée : « la source n'a pas répondu en entier », jamais « aucune zone ».
+- Un rectangle de largeur ou de hauteur nulle est élargi d'un centième de part et d'autre.
+- Suisse : pages lues tant que les contours remplissent la page, dix au plus.
 - La réponse est liée au tracé demandé : un autre tracé ne l'affiche pas.
 - Code : `src/domain/zones/`, `src/lib/zones.ts`, `ZonesSection.tsx`, `useZones.ts`, textes dans `src/i18n/fr-zones.ts`. Chargé à l'ouverture de la ligne.
 
