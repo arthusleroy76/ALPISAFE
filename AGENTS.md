@@ -29,6 +29,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | `design` | Direction artistique, thème, accessibilité, accueil |
 
 - **Agents transversaux** (dans `~/.claude/agents/`) : `scout` pour localiser, `reviewer` pour relire un changement risqué, `debugger` pour un bug tenace, `implementer` pour ce qui ne relève d'aucun domaine.
+- **Agent de relecture `refonte`** (`.claude/agents/refonte.md`, créé à la demande de la personne le 22/12/2026) : après chaque fusion dans `main`, ou sur « continue la refonte », il relit ce qui est entré depuis le dernier commit noté dans `docs/refonte-relecture.md`, enlève le AI slop (textes, code, interface) et rend les écrans plus intuitifs. Jamais la page d'accueil. Il corrige l'affichage et les textes ; un changement de logique, de source ou de calcul, il le signale pour l'agent du domaine.
 - **Nouvelle idée hors des dix domaines** : demander à la personne s'il faut créer un nouvel agent avant de le faire.
 
 ## Modèles
