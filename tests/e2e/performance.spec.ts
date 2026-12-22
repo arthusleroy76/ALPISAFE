@@ -14,6 +14,12 @@ const BUDGET_KO: Record<string, { js: number; css: number; font: number }> = {
   "/fr/sources": { js: 300, css: 24, font: 64 },
   "/fr/securite": { js: 300, css: 24, font: 64 },
 };
+/**
+ * Sans service worker : une réponse qu'il relaie est annoncée avec `transferSize` à 0 et sa taille
+ * décompressée, soit environ trois fois le poids servi. Selon qu'il prenait la main avant ou après un
+ * chargement tardif, la même page changeait alors de poids (/fr a été mesuré à 552 puis 931 Ko).
+ */
+test.use({ serviceWorkers: "block" });
 /** Seuil « bon » des Core Web Vitals. */
 const CLS_MAX = 0.1;
 
