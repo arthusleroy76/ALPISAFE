@@ -273,11 +273,19 @@ test("la fenêtre de carte : fond et 2D/3D dans le menu Vue, sources derrière �
     const bar = area.querySelector(".map-window-bar")!.getBoundingClientRect();
     const chrome = [...area.querySelectorAll(".overlay-top > *, .overlay-status > *, .overlay-camera, .overlay-center, .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right")]
       .map((item) => item.getBoundingClientRect()).filter((b) => b.width > 0 && b.height > 0);
-    let free = 0, total = 0;
+    let free = 0;
     for (let x = box.left; x < box.right; x += 4) for (let y = bar.bottom; y < box.bottom; y += 4) { if (!chrome.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom)) free += 1; }
     return (free * 16) / (box.width * box.height);
   });
   expect(share).toBeGreaterThanOrEqual(0.7);
+
+  // Les sources restent atteignables : le bouton « i » les ouvre, avec les mentions du fond et du relief, séparées.
+  const credit = page.locator(".maplibregl-ctrl-attrib-button");
+  await expect(credit).toBeVisible();
+  await expect(credit).toHaveAttribute("title", "Afficher les sources");
+  await credit.click();
+  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("OpenFreeMap");
+  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("Mapterhorn");
 
   const menu = page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" });
   await menu.focus();
@@ -286,15 +294,8 @@ test("la fenêtre de carte : fond et 2D/3D dans le menu Vue, sources derrière �
   await expect(page.getByTestId("active-basemap")).toContainText("Topo Alpes");
   await choose(page, BASEMAP, "IGN topo");
   await expect(explorer(page)).toHaveAttribute("data-basemap", "ign");
+  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("© IGN");
   await page.keyboard.press("Escape");
   await expect(menu).toHaveAttribute("aria-expanded", "false");
   await expect(menu).toBeFocused();
-
-  // Les sources restent atteignables : le bouton « i » les ouvre.
-  const credit = page.locator(".maplibregl-ctrl-attrib-button");
-  await expect(credit).toBeVisible();
-  await expect(credit).toHaveAttribute("title", "Afficher les sources");
-  await credit.click();
-  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("OpenFreeMap");
-  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("Mapterhorn");
 });

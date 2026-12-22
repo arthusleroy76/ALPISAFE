@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { chooseSource, expect, openMap, openSearch, test, type Network } from "./support";
+import { chooseSource, expect, openMap, openSearch, seeWholeArc, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche"));
 const block = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche" });
@@ -16,8 +16,16 @@ async function takeMassif(page: Page, massif: RegExp, centered: string) {
   await takeCenter(page);
 }
 
-test("un seul bloc de bulletin, et le centre par défaut (Lombardie) dit nettement qu'aucun bulletin n'est branché", async ({ page, network }) => {
+test("au départ, la carte est sur les Alpes françaises du Nord : la source proposée est Météo-France", async ({ page }) => {
   await openMap(page);
+  await takeCenter(page);
+  await expect(block(page).locator("option").first()).toHaveText("Selon le point : France (Météo-France)");
+  await expect(page.getByTestId("bulletin-uncovered")).toHaveCount(0);
+});
+
+test("un seul bloc de bulletin, et la vue de tout l'arc (Lombardie) dit nettement qu'aucun bulletin n'est branché", async ({ page, network }) => {
+  await openMap(page);
+  await seeWholeArc(page);
   await takeCenter(page);
   await expect(page.getByRole("region", { name: /Bulletin d’avalanche/ })).toHaveCount(1);
   const uncovered = page.getByTestId("bulletin-uncovered");
