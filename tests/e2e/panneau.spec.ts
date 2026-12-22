@@ -47,6 +47,7 @@ test("onglet Météo : le bulletin de Météo-France tient en une ligne avant le
 
 test("mots lus sans clic dans chaque onglet, trace fictive importée : plafonds après la refonte du 22/12/2026", async ({ page }) => {
   // Avant (même mesure, 410218b) : Trace 144, Préparer 182, Explorer 60, Météo 138.
+  // Trace : 115, la barre « Chercher un endroit ou un itinéraire » ajoutée en tête le 22/12/2026 compte une dizaine de mots.
   // Texte des éléments affichés : ni les options d'une liste fermée, ni le texte réservé aux lecteurs d'écran, ni le (i) fermé.
   const panel = () => page.locator(".panel").evaluate((root) => {
     const words: string[] = [];
@@ -63,7 +64,7 @@ test("mots lus sans clic dans chaque onglet, trace fictive importée : plafonds 
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeVisible();
-  const budgets: Array<[string, number]> = [["Trace", 105], ["Préparer", 130], ["Explorer", 46], ["Météo", 95]];
+  const budgets: Array<[string, number]> = [["Trace", 115], ["Préparer", 130], ["Explorer", 46], ["Météo", 95]];
   for (const [tab, max] of budgets) {
     await page.getByRole("tab", { name: tab }).click();
     await page.waitForTimeout(600);
