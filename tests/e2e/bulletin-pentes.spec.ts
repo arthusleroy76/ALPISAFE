@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
 import { tilePosition } from "../../src/domain/terrain/dem";
-import { expect, importTrack, openMap, test } from "./support";
+import { expect, importTrack, info, openMap, test } from "./support";
 
 const SLOPE = Math.tan((40 * Math.PI) / 180);
 
@@ -91,4 +91,16 @@ test("aucun bulletin sur la zone de la trace : rien n'est mis en évidence, et c
   await prepare(page);
   await run(page).click();
   await expect(crossing(page)).toContainText("Aucun bulletin en cours ne couvre cette trace");
+});
+
+test("le choix du massif a la taille des autres champs, et son aide reste courte avant le bouton", async ({ page }) => {
+  await prepare(page);
+  const select = crossing(page).getByRole("combobox", { name: "Massif français (bulletin de Météo-France)", exact: true });
+  await expect(select).toBeVisible();
+  const label = crossing(page).getByText("Massif français (bulletin de Météo-France)", { exact: true });
+  expect(await label.evaluate((el) => getComputedStyle(el).fontSize)).toBe("13.12px");
+  await expect(crossing(page)).toContainText("hors de ce massif, le croisement n’a pas de sens");
+  await expect(crossing(page).getByText("Seul le numéro du massif part", { exact: false })).toBeHidden();
+  await info(crossing(page)).click();
+  await expect(crossing(page).getByText("Seul le numéro du massif part", { exact: false })).toBeVisible();
 });

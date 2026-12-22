@@ -65,7 +65,14 @@ export function ReminderSection({ items, activity, date, onChange }: {
           </label>
         </div>
       </div>
-      {followsOuting && <p className="hint">{fr.reminder.fromSortie}</p>}
+      {derivedSeason === null && seasonPick === null
+        ? <p className="hint">{fr.reminder.noDate}</p>
+        : followsOuting && <p className="hint">{fr.reminder.fromSortie}</p>}
+      <p className="hint">{fr.reminder.note}</p>
+      <div className="row">
+        <button type="button" className="button" onClick={() => onChange(addReminder(items, lines))}>{fr.reminder.add}</button>
+      </div>
+      {notKept && <p role="alert" className="notice notice-warn">{fr.reminder.notKept}</p>}
       <ul className="checks checklist reminder-lines" aria-label="Lignes du rappel">
         {lines.map((line) => (
           <li key={line.id}>
@@ -77,11 +84,6 @@ export function ReminderSection({ items, activity, date, onChange }: {
         ))}
       </ul>
       <p className="hint">{fr.reminder.count(done, lines.length)}</p>
-      <div className="row">
-        <button type="button" className="button" onClick={() => onChange(addReminder(items, lines))}>{fr.reminder.add}</button>
-      </div>
-      <p className="hint">{fr.reminder.note}</p>
-      {notKept && <p role="alert" className="notice notice-warn">{fr.reminder.notKept}</p>}
     </section>
   );
 }

@@ -4,7 +4,7 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 
 ## Dernier commit de `main` relu
 
-`43e2678` (22/12/2026, alertes locales, #28).
+`c4e18c4` (22/12/2026, relais Overpass de secours, #57).
 
 ## Passages
 
@@ -40,3 +40,28 @@ Le « dernier commit relu » ci-dessus ne bouge pas : ce passage ne relit pas le
 - Laissé : `RoutesSection.tsx` et la fiche d'itinéraire (autre agent) gardent leur `<More>`, qui prend la nouvelle forme sans autre changement ; la table de `/fr/sources` garde ses quatre colonnes (source, usage, producteur, licence : rien à retirer sans perdre une source) ; les `<details>` de contenu (méthode et vitesses, détail heure par heure, modèles) restent des plis, ce ne sont pas des notes.
 - Point d'attention : un texte ancré dans un `<p>` contient aussi le texte de la bulle fermée ; les tests qui cherchent un paragraphe entier utilisent `exact: false`.
 
+### 22/12/2026 (agent `refonte`), de `43e2678` à `c4e18c4`
+
+Relu : #31 à #57, dont les écrans des lots 9, 10, 12, 13, 18, 20, le bulletin français dans le croisement et le suivi, les alertes en bandeau. Survolés seulement, déjà relus : #40, #49, #57, commits de documentation. Page d'accueil (#43 compris) non relue. Écrans vus à 1440×900 et 375×812, données factices des tests : parkings, zones protégées, `/fr/outils/debits-et-glace`, croisement de la trace avec le bulletin, comparateur, rappel de matériel et checklist, suivi d'une sortie, bandeau et détail d'alerte.
+
+Corrigé (affichage et textes, tests dans les parcours de chaque écran) :
+
+- Bandeau d'alerte sur `/fr/carte` : caché sous l'en-tête posé sur la carte, donc ni lu ni cliquable, et la page défilait de 40 px (onglets du bas coupés sur téléphone). Il est maintenant sous l'en-tête et le panneau descend d'autant. Dans le détail, les lignes héritaient des traits de la liste des sorties gardées ; la croix était soulignée.
+- Débits et gel : après « Choisir », rien ne changeait à l'écran (départ choisi à 1 125 px). La liste des lieux se ferme et les conditions viennent en tête de fenêtre. Titres « Choisir le départ » et « Conditions près de ce départ » à 15 px contre 45 px pour les suivants : même taille. Colonne « Heures sous 0 °C » hors champ sur téléphone. L'arrivée du tableau de gel faisait passer la page sur une colonne. Liste des lieux en retrait, boutons pleine largeur. Deux phrases réécrites.
+- Comparateur : à l'ouverture, le tableau était sous la fenêtre. Le titre vient en haut du panneau, la météo au point haut (à la demande) passe sous le tableau, « Revenir à la liste » aligné sur le texte.
+- Croisement avec le bulletin et massif du suivi : libellé plus gros que les autres champs, aide de cinq à sept lignes avalée dans le nom accessible de la liste. Libellé aligné, aide raccourcie ; la limite « hors de ce massif » reste visible.
+- Rappel de matériel : « Ajouter à ma checklist » et la réserve venaient après 17 à 30 lignes ; ils sont au-dessus. Sans date de sortie, la saison « été et automne » était dite « choisie d'après ta sortie » : elle est dite affichée par défaut.
+- Parkings : noms de balises (`access:conditional`) dits en français, valeurs inchangées ; titre des restrictions de routes collé à son texte.
+- Zones protégées : conforme, rien changé.
+
+Signalé, non corrigé (logique) :
+
+- **Bloquant, agent `meteo`** : dans le croisement avec la trace, un bulletin SLF ou Euregio en échec est traité comme une absence (`useAvalanche.ask()` rend `null`, `BulletinCrossing` en fait une liste vide). L'écran dit « Aucun bulletin en cours ne couvre cette trace » au lieu de dire que le service n'a pas répondu ; si une seule source échoue, le croisement se fait sans le dire.
+- Agent `sortie` : sans date de sortie, le rappel prend « été et automne » même en plein hiver (`ReminderSection`). Proposer la saison du jour, ou ne rien présélectionner.
+- Agent `meteo` : `OffSnowConditions` suit les deux demandes (stations, gel) avec un seul état `asking` ; lancer la seconde réactive le bouton de la première encore en cours.
+
+Laissé :
+
+- Sous une alerte, « Ouvrir » et « Ne plus suivre » se répètent (détail puis ligne de la sortie) : voulu par #33, à revoir avec la liste des sorties.
+- Parkings : « Altitude : 2130 m » sans espace des milliers et « 2.1 m » avec un point, valeurs recopiées d'OpenStreetMap et testées telles quelles.
+- Non vérifiable ici : vrais téléphones, Safari et Firefox, vraie réponse de Météo-France et de Hub'Eau, essai avec des pratiquants.

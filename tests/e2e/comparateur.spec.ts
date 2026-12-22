@@ -165,3 +165,20 @@ test.describe("sur téléphone", () => {
     expect(overflow).toEqual({ panel: 0, page: 0 });
   });
 });
+
+for (const [width, height] of [[1440, 900], [375, 812]] as const) {
+  test(`à l'ouverture, le tableau commence dans la fenêtre, la météo vient après (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openList(page);
+    await compare(page, [LAUTARET, SANS_TRACE]);
+    await expect(table(page).getByRole("row").nth(1)).toBeInViewport();
+    // Le titre n'est pas caché sous les onglets ou la poignée du panneau.
+    const covered = await section(page).getByRole("heading", { name: "Comparer les itinéraires" }).evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return !el.contains(document.elementFromPoint(box.x + 4, box.y + box.height / 2));
+    });
+    expect(covered).toBe(false);
+    const ask = section(page).getByRole("button", { name: "Demander la météo au point haut" });
+    expect((await ask.boundingBox())!.y).toBeGreaterThan((await table(page).boundingBox())!.y);
+  });
+}

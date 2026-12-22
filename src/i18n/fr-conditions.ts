@@ -67,7 +67,7 @@ export const frConditions = {
     missing: "–",
     incomplete: "Valeurs manquantes dans cette tranche.",
     summary72: (below: number, known: number) => `Sur les 72 dernières heures du modèle : ${below} heures sous 0 °C sur ${known} heures connues.`,
-    summaryDays: (days: number, total: number) => `Sur ${total} tranches de 24 h : ${days} où le maximum du modèle reste sous 0 °C.`,
+    summaryDays: (days: number, total: number) => `Tranches de 24 h où le maximum du modèle reste sous 0 °C : ${days} sur ${total}.`,
     asked: (moment: string) => `Calculé le ${moment} (heure de Paris), modèle DWD ICON d’Open-Meteo, valeurs arrondies. Une maille de plusieurs kilomètres, pas une cascade ni un versant précis.`,
     limitsTitle: "Ce que ce repère ne dit pas",
     limits: [
@@ -89,7 +89,7 @@ export const frConditions = {
       { id: "sources", label: "Sources et licences" },
     ],
     chooseTitle: "Choisir le départ",
-    chooseIntro: "Cherche un lieu, ou donne la trace GPX de ta sortie : le premier point de la trace sert de départ. Rien ne part avant ton clic sur un bouton de résultat.",
+    chooseIntro: "Cherche un lieu, ou donne la trace GPX de ta sortie : son premier point sert de départ. Rien ne part sans ton clic.",
     searchLabel: "Lieu du départ",
     searchButton: "Chercher le lieu",
     searching: "Recherche…",
