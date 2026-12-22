@@ -6,6 +6,8 @@ import { ACTIVITIES } from "@/domain/outing/rating";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { fr } from "@/i18n/fr";
 import { deleteOuting, useSavedOutings } from "@/lib/outing-store";
+import { stopFollow } from "@/lib/follow-store";
+import { FollowButton } from "./FollowButton";
 
 export const when = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
 
@@ -26,6 +28,7 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
   const remove = async (id: string) => {
     try {
       await deleteOuting(id);
+      stopFollow(id);
       onDeleted(id);
       setDoomed(null);
       setFailed(false);
@@ -61,6 +64,7 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
                   <button type="button" className="button button-quiet" onClick={() => setDoomed(outing.id)} aria-label={`Supprimer ${outing.title}`}>Supprimer</button>
                 )}
                 {accountAction?.(outing)}
+                {outing.status !== "annulee" && <FollowButton outing={outing} />}
               </div>
             </li>
           ))}
