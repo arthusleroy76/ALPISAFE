@@ -3,9 +3,9 @@
 import dynamic from "next/dynamic";
 import { Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
+import { deferred } from "@/components/ui/deferred";
 import { Fold } from "@/components/ui/Fold";
 import { Icon } from "@/components/ui/Icon";
-import { OutingPanel } from "@/components/outing/OutingPanel";
 import { useOuting } from "@/components/outing/useOuting";
 import { Segmented } from "@/components/ui/Segmented";
 import { ALPS_VIEW, CARTE_VIEW } from "@/content/massifs";
@@ -43,15 +43,13 @@ import { providers } from "@/providers";
 import { useEffectiveTheme } from "@/components/ThemeToggle";
 import { AspectsKey } from "./AspectsLegend";
 import { DrawPanel } from "./DrawPanel";
-import { SkiSection } from "./SkiSection";
 import { useSki } from "./useSki";
 import { useParkings } from "./useParkings";
 import { useZones } from "./useZones";
 import type { TouchedZone } from "@/domain/zones/zones";
 import { trackStart, type Parking } from "@/domain/parkings/parkings";
 import { GpxPanel, TraceFooter, type LoadedTrack } from "./GpxPanel";
-import { LayersPanel, shownLayers } from "./LayersPanel";
-import { MassifsPanel } from "./MassifsPanel";
+import { shownLayers } from "./shown-layers";
 import { LiveTrackPanel } from "./LiveTrackPanel";
 import { ShareSection } from "./SharePanel";
 import { useLiveTrack } from "./useLiveTrack";
@@ -60,15 +58,11 @@ import { MassifUrl } from "./MassifUrl";
 import { useSheetDrag } from "./PanelResizer";
 import { useFloatWindow } from "./useFloatWindow";
 import { PanelUrl } from "./PanelUrl";
-import { PlacesPanel } from "./PlacesPanel";
 import { TraceSearch } from "./TraceSearch";
 import { SlopesKey } from "./SlopesLegend";
-import { RefugesSection } from "./RefugesSection";
-import { RoutesSection } from "./RoutesSection";
 import { useRefuges } from "./useRefuges";
 import { useRoutes, type OpenRoute } from "./useRoutes";
 import { useWebcams } from "./useWebcams";
-import { WebcamsSection } from "./WebcamsSection";
 import { fetchEuregioBulletin } from "@/lib/avalanche";
 import { usePlaceSearch } from "./usePlaceSearch";
 import { BulletinCrossing } from "./BulletinCrossing";
@@ -76,7 +70,6 @@ import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
 import { useNow } from "./useNow";
 import { useWeather } from "./useWeather";
-import { WeatherPanel } from "./WeatherPanel";
 import { timeLabel, WeatherTimeBar } from "./WeatherTimeBar";
 import { weatherNotices } from "@/domain/weather/briefing";
 import { dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, EUMETVIEW_FRAME_COUNT, eumetviewFrames, eumetviewRefresh, eumetviewTileUrl, RAINVIEWER_MAXZOOM, rainviewerTileUrl, weatherLayerById, type WeatherLayerId } from "@/domain/weather/layers";
@@ -84,6 +77,11 @@ import { fetchRainviewer, type RainviewerAnswer } from "@/lib/rainviewer";
 import { makeGpxWorker } from "./gpx-worker";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 
+// Chargés à la première ouverture seulement : ils ne pèsent pas sur l'arrivée de la carte.
+const outingBlock = deferred(() => import("@/components/outing/OutingPanel"));
+const weatherBlock = deferred(() => import("./WeatherPanel"));
+const exploreBlock = deferred(() => import("./explore-blocks"));
+const routesBlock = deferred(() => import("./RoutesSection"));
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
 const ParkingsSection = dynamic(() => import("./ParkingsSection"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 const ZonesSection = dynamic(() => import("./ZonesSection"), { loading: () => <p role="status" className="hint">Chargement…</p> });
@@ -554,7 +552,18 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     target?.scrollIntoView({ block: "start" });
     target?.focus({ preventScroll: true });
   };
-  const weatherPanel = <WeatherPanel weather={weather} avalanche={avalanche} euregio={euregio} french={braAvailable ? french : null} passage={passage} segments={track?.gpx.segments ?? null} highPoint={track ? track.samples.reduce((top, s) => (s.ele !== null && (top === null || s.ele > top.ele) ? { lat: s.lat, lng: s.lon, ele: s.ele } : top), null as { lat: number; lng: number; ele: number } | null) : null} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} />;
+  const outingCode = outingBlock.use(tab === "sortie");
+  const weatherCode = weatherBlock.use(tab === "meteo" || (tab === "sortie" && outing.step === "conditions"));
+  const exploreCode = exploreBlock.use(tab === "explorer");
+  // La recherche d'itinéraire reste montée une fois vue : la replier ne perd rien.
+  const [routesSeen, setRoutesSeen] = useState(false);
+  if (!routesSeen && isOpen(track ? "change" : "routes")) setRoutesSeen(true);
+  const routesCode = routesBlock.use(routesSeen);
+  // La préparation sert aussi hors réseau (fiche, export) : son code arrive dès qu'une trace est là.
+  useEffect(() => {
+    if (track) outingBlock.preload();
+  }, [track]);
+  const weatherPanel = weatherCode.module ? <weatherCode.module.WeatherPanel weather={weather} avalanche={avalanche} euregio={euregio} french={braAvailable ? french : null} passage={passage} segments={track?.gpx.segments ?? null} highPoint={track ? track.samples.reduce((top, s) => (s.ele !== null && (top === null || s.ele > top.ele) ? { lat: s.lat, lng: s.lon, ele: s.ele } : top), null as { lat: number; lng: number; ele: number } | null) : null} onCenter={() => weather.choose({ lat: mapView.lat, lng: mapView.lng })} /> : weatherCode.status;
   const pick = ({ lng, lat }: { lng: number; lat: number }) => {
     if (drawing) setDraft((now) => now && addDraftPoint(now, { lat, lon: lng }));
     else if (weatherShown) weather.choose({ lat, lng });
@@ -778,7 +787,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); toggleFold("change"); outing.clear(); }}
       bulletin={track && providers.terrain.enabled ? <BulletinCrossing key={track.fileName + track.stats.pointCount} track={track} avalanche={avalanche} euregio={euregio} onPortions={setBulletinMatch} /> : undefined}
       routes={(providers.routes.c2c.enabled || providers.routes.osm.enabled) && (
-        <RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} />
+        routesCode.module
+          ? <routesCode.module.RoutesSection routes={routes} center={mapView} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} />
+          : routesCode.status
       )}
     />
   );
@@ -916,15 +927,17 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
               onAddCenter={() => setDraft((now) => now && addDraftPoint(now, { lat: mapView.lat, lon: mapView.lng }))}
             />
           )}
-          {tab === "sortie" && (
-            <OutingPanel
+          {tab === "sortie" && !outingCode.module && outingCode.status}
+          {tab === "sortie" && outingCode.module && (
+            <outingCode.module.OutingPanel
               track={track} outing={outing} cursor={cursor} openError={openError} onCursor={setCursor} onImport={() => openTab("trace")}
               onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={(saved) => void openSaved(saved)} conditions={providers.weather.enabled ? weatherPanel : undefined}
               synthesisSources={{ weather, avalanche, euregio, french: braAvailable ? french : null, webcams: webcamsAvailable ? webcams : null, passage }}
             />
           )}
           {tab === "meteo" && weatherPanel}
-          {tab === "explorer" && (
+          {tab === "explorer" && !exploreCode.module && exploreCode.status}
+          {tab === "explorer" && exploreCode.module && ((blocks) => (
             <div className="stack">
               <div className="explore-views" role="group" aria-label={fr.explore.views}>
                 {(["chercher", "couches"] as const).map((view) => (
@@ -934,17 +947,17 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                 ))}
               </div>
               <div className="stack" hidden={exploreView !== "chercher"}>
-                <PlacesPanel search={places} onPick={showPlace} onPickRoute={(route) => void showSearchedRoute(route)} />
+                <blocks.PlacesPanel search={places} onPick={showPlace} onPickRoute={(route) => void showSearchedRoute(route)} />
                 <section aria-labelledby="around-title" className="folds">
                   <h2 id="around-title">{fr.explore.around}</h2>
                   {providers.refuges.enabled && (
                     <Fold title={fr.refuges.title} open={isOpen("refuges")} onToggle={() => toggleFold("refuges")}>
-                      <RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} kept={track ? outing.huts : null} onKeep={(hut) => outing.update((now) => ({ huts: keepHut(now.huts, hut, new Date().toISOString().slice(0, 10)) }))} />
+                      <blocks.RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} kept={track ? outing.huts : null} onKeep={(hut) => outing.update((now) => ({ huts: keepHut(now.huts, hut, new Date().toISOString().slice(0, 10)) }))} />
                     </Fold>
                   )}
                   {providers.routes.osm.enabled && (
                     <Fold id="ski" title="Domaines skiables" open={isOpen("ski")} onToggle={() => toggleFold("ski")}>
-                      <SkiSection ski={ski} center={mapView} onShow={(area) => api.current?.flyTo([area.center.lng, area.center.lat], 13)} />
+                      <blocks.SkiSection ski={ski} center={mapView} onShow={(area) => api.current?.flyTo([area.center.lng, area.center.lat], 13)} />
                     </Fold>
                   )}
                   {providers.routes.osm.enabled && (
@@ -954,16 +967,16 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                   )}
                   {webcamsAvailable && (
                     <Fold title={fr.webcams.title} open={isOpen("webcams")} onToggle={() => toggleFold("webcams")}>
-                      <WebcamsSection webcams={webcams} center={mapView} />
+                      <blocks.WebcamsSection webcams={webcams} center={mapView} />
                     </Fold>
                   )}
                   <Fold title={fr.explore.massifs} open={isOpen("massifs")} onToggle={() => toggleFold("massifs")}>
-                    <MassifsPanel onSelect={(massif) => flyFromPanel(massif.center, massif.zoom)} onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)} />
+                    <blocks.MassifsPanel onSelect={(massif) => flyFromPanel(massif.center, massif.zoom)} onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)} />
                   </Fold>
                 </section>
               </div>
               <div hidden={exploreView !== "couches"}>
-                <LayersPanel
+                <blocks.LayersPanel
                   layers={prefs.layers} shown={layersShown} ignActive={basemap.active === "ign"} slopesAvailable={providers.slopes.enabled} aspectsAvailable={providers.terrain.enabled}
                   weatherLayer={weatherLayerId} weatherValidity={weatherValidity} onWeatherLayer={chooseWeatherLayer} isOpen={isOpen} onFold={toggleFold}
                   onRemovePistes={ski.clear}
@@ -979,7 +992,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                 />
               </div>
             </div>
-          )}
+          ))(exploreCode.module)}
         </div>
       </section>
 
