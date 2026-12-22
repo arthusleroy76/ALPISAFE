@@ -20,11 +20,14 @@ describe("sitemap et robots", () => {
     expect(sitemapFor(site).map((e) => e.url)).toEqual([
       "https://exemple.test/fr", "https://exemple.test/fr/carte", "https://exemple.test/fr/sources", "https://exemple.test/fr/securite", "https://exemple.test/fr/climat/glaciers-suisses",
       "https://exemple.test/fr/outils", "https://exemple.test/fr/outils/gpx", "https://exemple.test/fr/outils/meteo-montagne", "https://exemple.test/fr/outils/refuges",
-      "https://exemple.test/fr/outils/sac-et-checklist",
+      "https://exemple.test/fr/outils/sac-et-checklist", "https://exemple.test/fr/outils/debits-et-glace",
     ]);
   });
   it("exclut la page météo quand la météo est éteinte", () => {
     expect(sitemapFor(site, false).map((e) => e.url)).not.toContain("https://exemple.test/fr/outils/meteo-montagne");
+  });
+  it("exclut la page débits et gel quand ni Hub'Eau ni la météo ne sont branchés", () => {
+    expect(sitemapFor(site, true, true, false).map((e) => e.url)).not.toContain("https://exemple.test/fr/outils/debits-et-glace");
   });
   it("exclut la page refuges quand les refuges sont éteints", () => {
     expect(sitemapFor(site, true, false).map((e) => e.url)).not.toContain("https://exemple.test/fr/outils/refuges");
