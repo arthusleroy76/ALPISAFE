@@ -14,6 +14,7 @@ import { BriefingSection } from "./BriefingSection";
 import { ChecklistSection } from "./ChecklistSection";
 import { CheckpointsSection } from "./CheckpointsSection";
 import { DetailsSection } from "./DetailsSection";
+import { ReminderSection } from "./ReminderSection";
 import { PartySection } from "./PartySection";
 import { PackSection } from "./PackSection";
 import { ExportSection } from "./ExportSection";
@@ -164,6 +165,10 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
           <div className="step-columns">
             <div className="stack">
               <PartySection details={outing.details} onChange={(details) => outing.update({ details })} />
+              <ReminderSection
+                items={outing.checklist} activity={rating.activity} date={outing.details.date}
+                onChange={(checklist) => outing.update({ checklist })}
+              />
               <ChecklistSection
                 items={outing.checklist} activity={rating.activity} days={outing.details.days}
                 onChange={(checklist) => outing.update({ checklist })}

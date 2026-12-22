@@ -1,0 +1,87 @@
+"use client";
+
+import { useState } from "react";
+import { addReminder, parseTicked, REMINDER_SEASONS, reminderLines, seasonOfDate, toggleTicked, type ReminderSeason } from "@/domain/outing/reminder";
+import type { Item } from "@/domain/outing/checklist";
+import { ACTIVITIES, type ActivityId } from "@/domain/outing/rating";
+import { fr } from "@/i18n/fr";
+import { useStoredValue } from "@/lib/browser-store";
+
+const KEY = "alpisafe.rappel-checklist";
+
+/** La mémoire de secours cache un refus : on relit le stockage pour ne pas annoncer des cases gardées à tort. */
+const kept = (ticked: string[]) => {
+  try {
+    return window.localStorage.getItem(KEY) === JSON.stringify(ticked);
+  } catch {
+    return false;
+  }
+};
+
+export function ReminderSection({ items, activity, date, onChange }: {
+  items: Item[];
+  activity: ActivityId | "";
+  date: string;
+  onChange: (items: Item[]) => void;
+}) {
+  const [ticked, setTicked] = useStoredValue(KEY, parseTicked);
+  // Tant que la personne n'a rien choisi ici, l'activité et la saison suivent la sortie.
+  const [activityPick, setActivityPick] = useState<ActivityId | "" | null>(null);
+  const [seasonPick, setSeasonPick] = useState<ReminderSeason | null>(null);
+  const [notKept, setNotKept] = useState(false);
+
+  const chosenActivity = activityPick ?? activity;
+  const derivedSeason = seasonOfDate(date);
+  const season = seasonPick ?? derivedSeason ?? "ete-automne";
+  const lines = reminderLines(chosenActivity, season);
+  const done = lines.filter((line) => ticked.includes(line.id)).length;
+  const followsOuting = (activityPick === null && activity !== "") || (seasonPick === null && derivedSeason !== null);
+
+  const toggle = (id: string) => {
+    const next = toggleTicked(ticked, id);
+    setTicked(next);
+    setNotKept(!kept(next));
+  };
+
+  return (
+    <section aria-labelledby="reminder-title" className="stack">
+      <h2 id="reminder-title">{fr.reminder.title}</h2>
+      <div className="fields">
+        <div className="field">
+          <label>
+            <span>{fr.reminder.activity}</span>
+            <select value={chosenActivity} onChange={(event) => setActivityPick(event.target.value as ActivityId | "")}>
+              <option value="">{fr.reminder.noActivity}</option>
+              {ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="field">
+          <label>
+            <span>{fr.reminder.season}</span>
+            <select value={season} onChange={(event) => setSeasonPick(event.target.value as ReminderSeason)}>
+              {REMINDER_SEASONS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+          </label>
+        </div>
+      </div>
+      {followsOuting && <p className="hint">{fr.reminder.fromSortie}</p>}
+      <ul className="checks checklist reminder-lines" aria-label="Lignes du rappel">
+        {lines.map((line) => (
+          <li key={line.id}>
+            <label>
+              <input type="checkbox" checked={ticked.includes(line.id)} onChange={() => toggle(line.id)} />
+              <span>{line.label}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p className="hint">{fr.reminder.count(done, lines.length)}</p>
+      <div className="row">
+        <button type="button" className="button" onClick={() => onChange(addReminder(items, lines))}>{fr.reminder.add}</button>
+      </div>
+      <p className="hint">{fr.reminder.note}</p>
+      {notKept && <p role="alert" className="notice notice-warn">{fr.reminder.notKept}</p>}
+    </section>
+  );
+}
