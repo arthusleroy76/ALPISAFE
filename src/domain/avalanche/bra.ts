@@ -3,7 +3,7 @@
  * Forme : « Descriptif technique des informations du bulletin avalanche », Météo-France, 26/10/2023.
  * Rien n'est complété ni déduit. Licence et conditions : `docs/sources-et-licences.md`.
  */
-import { XMLParser, XMLValidator } from "fast-xml-parser";
+import { readXml, XmlError } from "../xml/light";
 import type { Level } from "./slf";
 
 export type Massif = { id: number; name: string; zone: string };
@@ -27,8 +27,6 @@ export const MASSIFS: Massif[] = [
   ...([[64, "Pays-Basque"], [65, "Aspe-Ossau"], [66, "Haute-Bigorre"], [67, "Aure-Louron"], [68, "Luchonnais"], [69, "Couserans"], [70, "Haute-Ariège"], [71, "Andorre"], [72, "Orlu-St-Barthélemy"], [73, "Capcir-Puymorens"], [74, "Cerdagne-Canigou"]] as const).map(([id, name]) => ({ id, name, zone: "Pyrénées" })),
 ];
 export const massifById = (id: number) => MASSIFS.find((m) => m.id === id) ?? null;
-
-const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "", parseAttributeValue: false, parseTagValue: false, trimValues: true, processEntities: true });
 
 type Json = Record<string, unknown>;
 const node = (value: unknown): Json => (value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {});
@@ -72,8 +70,15 @@ const MAX_BYTES = 1_000_000;
 export function parseBra(xml: string): Bra | null {
   if (!xml || xml.length > MAX_BYTES || /<!(DOCTYPE|ENTITY)/i.test(xml)) return null;
   const source = xml.replace(/^﻿/, "").trim();
-  if (!source.startsWith("<") || XMLValidator.validate(source) !== true) return null;
-  const root = node((parser.parse(source) as Json).BULLETINS_NEIGE_AVALANCHE);
+  if (!source.startsWith("<")) return null;
+  let document: Json;
+  try {
+    document = readXml(source, { attributePrefix: "" });
+  } catch (error) {
+    if (error instanceof XmlError) return null;
+    throw error;
+  }
+  const root = node(document.BULLETINS_NEIGE_AVALANCHE);
   const card = node(root.CARTOUCHERISQUE);
   const risk = node(card.RISQUE);
   const validTo = parisTime(text(root.DATEVALIDITE) || text(root.DateValidite));
