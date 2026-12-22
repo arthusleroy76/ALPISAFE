@@ -1,16 +1,20 @@
 "use client";
 
+import { Icon } from "@/components/ui/Icon";
 import { More } from "@/components/ui/More";
 import { useEffect, useRef } from "react";
 import type { ActivityId } from "@/domain/outing/rating";
 import { ROUTE_ACTIVITIES, type RouteActivity, type RouteDetails, type RouteSummary } from "@/domain/routes/c2c";
+import { activityIconOf } from "@/domain/routes/activity-icon";
 import { applyFilters } from "@/domain/routes/filters";
 import { outingsUrlOf, SKITOUR_OUTINGS_URL } from "@/domain/routes/links";
 import { osmSearches } from "@/domain/routes/osm";
 import { isOld, ROUTES_WARNING, sourceDay } from "@/domain/routes/routes";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
+import { routeFacts } from "@/i18n/fr-recherche";
 import { providers } from "@/providers";
+import { OrientationRose } from "./OrientationRose";
 import { RoutesFilters } from "./RoutesFilters";
 import type { OpenRoute, Routes } from "./useRoutes";
 
@@ -37,14 +41,21 @@ function Source({ route }: { route: RouteSummary }) {
   return <span className="pill">{t.sources[route.source]}</span>;
 }
 
+/** Une ligne par fait, pictogramme et texte : l'information ne tient jamais au seul dessin. */
 function Facts({ route }: { route: RouteSummary }) {
-  const heights = heightsOf(route);
+  const f = routeFacts;
   return (
-    <p className="route-facts">
-      <span><Source route={route} /> {activitiesOf(route)}</span>
-      <span>{gradesOf(route)}</span>
-      {heights && <span>{heights}</span>}
-    </p>
+    <>
+      <p className="route-facts">
+        <span><Icon name={activityIconOf(route.activities)} size={18} /> <Source route={route} /> {activitiesOf(route)}</span>
+      </p>
+      <ul className="route-facts route-facts-list" aria-label={f.list}>
+        {route.elevationMax !== null && <li><Icon name="elevationMax" size={18} /> {f.elevationMax(formatElevation(route.elevationMax))}</li>}
+        {route.heightDiffUp !== null && <li><Icon name="ascent" size={18} /> {f.ascent(formatElevation(route.heightDiffUp))}</li>}
+        <li><Icon name="grade" size={18} /> {route.grades.length ? f.grade(gradesOf(route)) : f.ungraded}</li>
+      </ul>
+      <OrientationRose orientations={route.orientations ?? []} />
+    </>
   );
 }
 
@@ -236,7 +247,7 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
                 return (
                   <li key={`${route.source}-${route.id}`}>
                     <button type="button" className="route-row" data-route={`${route.source}-${route.id}`} onClick={() => void routes.show(route)}>
-                      <strong>{route.name}</strong>
+                      <strong className="route-name"><Icon name={activityIconOf(route.activities)} size={18} /> {route.name}</strong>
                       <span>
                         <Source route={route} /> {activitiesOf(route)} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : t.noPosition}
                         {!route.hasGeometry && <> <span className="pill">{t.noTrace}</span></>}

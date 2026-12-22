@@ -817,3 +817,13 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .compte-delete { border-color: var(--as-warn); }
 .compte-delete:disabled { border-color: color-mix(in srgb, var(--as-ink) 45%, transparent); }
 .compte-back { display: inline-flex; align-items: center; min-height: 44px; }
+/* Recherche en tête de l'onglet Trace, pictogrammes et rose des itinéraires : traits en currentColor, aucune couleur de verdict. */
+.trace-search h3 { font-size: 1rem; margin: 0; }
+.trace-search .search-line .button { min-height: 44px; }
+.trace-search input[type="search"] { min-height: 44px; min-width: 0; }
+.route-name { display: flex; align-items: center; gap: .4rem; }
+.route-name svg, .route-facts svg { flex: none; vertical-align: -.2em; }
+.route-facts-list { list-style: none; padding: 0; margin: 0; }
+.route-facts-list li { display: flex; align-items: center; gap: .45rem; min-height: 1.6rem; }
+.route-rose { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: .88rem; }
+.route-rose svg { flex: none; }

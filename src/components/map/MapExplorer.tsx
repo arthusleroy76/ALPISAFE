@@ -58,6 +58,7 @@ import { MassifUrl } from "./MassifUrl";
 import { PanelResizer, useSheetDrag } from "./PanelResizer";
 import { PanelUrl } from "./PanelUrl";
 import { PlacesPanel } from "./PlacesPanel";
+import { TraceSearch } from "./TraceSearch";
 import { SlopesKey } from "./SlopesLegend";
 import { RefugesSection } from "./RefugesSection";
 import { RoutesSection } from "./RoutesSection";
@@ -577,6 +578,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       if (bounds) api.current?.fit(bounds);
     }
   };
+  /** Lieu choisi dans la barre de l'onglet Trace : ses itinéraires autour, dans la ligne « Chercher un itinéraire » ou « Changer ». */
+  const routesAround = (place: Place) => {
+    openFold(track ? "change" : "routes");
+    const chosen = routes.choice && routes.choice.from === outing.rating.activity ? routes.choice.value : outing.rating.activity;
+    void routes.find({ lat: place.lat, lng: place.lng }, chosen);
+  };
   /** Même repère que la recherche de lieux. */
   const mappedHuts = useMemo(
     () => (refuges.mapped && refuges.search.step === "found" ? refuges.search.answer.huts.map(({ id, lng, lat, name }) => ({ id, lng, lat, name })) : []),
@@ -743,6 +750,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   }, [tracking]);
   const onTrace = tab === "trace" && !draft;
 
+  const searchBlock = onTrace && <TraceSearch key="search" search={places} onPick={showPlace} onPickRoute={(route) => void showSearchedRoute(route)} onAround={routesAround} />;
   const gpxPanel = onTrace && (
     <GpxPanel
       key="gpx" isOpen={isOpen} onToggle={toggleFold}
@@ -829,7 +837,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content" onScroll={onPanelScroll}>
           {/* Les clés gardent chaque bloc monté quand le suivi passe en tête. */}
           <div className="stack trace-tab">
-            {tracking ? [liveBlock, shareBlock, gpxPanel, parkingBlock, footer] : [gpxPanel, parkingBlock, liveBlock, shareBlock, footer]}
+            {tracking ? [liveBlock, shareBlock, searchBlock, gpxPanel, parkingBlock, footer] : [searchBlock, gpxPanel, parkingBlock, liveBlock, shareBlock, footer]}
           </div>
           {tab === "trace" && draft && (
             <DrawPanel
