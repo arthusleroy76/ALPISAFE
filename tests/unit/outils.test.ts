@@ -15,6 +15,13 @@ describe("toolPages", () => {
     expect(paths).not.toContain("/fr/outils/refuges");
     expect(paths).toHaveLength(3);
   });
+  it("ajoute les débits et le gel seulement quand on le dit", () => {
+    expect(toolPages({ weather: true, refuges: true }).map((outil) => outil.path)).not.toContain("/fr/outils/debits-et-glace");
+    const paths = toolPages({ weather: true, refuges: true, conditions: true }).map((outil) => outil.path);
+    expect(paths).toContain("/fr/outils/debits-et-glace");
+    expect(paths).toHaveLength(5);
+    expect(toolPages({ weather: true, refuges: true, conditions: false })).toHaveLength(4);
+  });
   it("chaque outil a un chemin sous /fr/outils/", () => {
     for (const outil of toolPages({ weather: true, refuges: true })) {
       expect(outil.path.startsWith("/fr/outils/")).toBe(true);

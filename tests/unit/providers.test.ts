@@ -44,6 +44,10 @@ describe("createProviders", () => {
     expect(createProviders({}).snowStations).toEqual({ enabled: true, url: "https://measurement-api.slf.ch/public/api/imis" });
     expect(createProviders({ NEXT_PUBLIC_SLF_SNOW_URL: "off" }).snowStations.enabled).toBe(false);
   });
+  it("relaie les stations hydrométriques de Hub'Eau, qu'on peut couper", () => {
+    expect(createProviders({}).hubeau).toEqual({ enabled: true, url: "https://hubeau.eaufrance.fr/api/v2/hydrometrie" });
+    expect(createProviders({ NEXT_PUBLIC_HUBEAU_URL: "off" }).hubeau.enabled).toBe(false);
+  });
   it("relaie le bulletin d'avalanche du SLF, qu'on peut couper", () => {
     expect(createProviders({}).avalanche).toEqual({ enabled: true, url: "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson" });
     expect(createProviders({ NEXT_PUBLIC_SLF_BULLETIN_URL: "off" }).avalanche.enabled).toBe(false);

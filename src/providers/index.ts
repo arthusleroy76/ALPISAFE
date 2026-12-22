@@ -14,6 +14,8 @@ export type Providers = {
   avalanche: { enabled: boolean; url: string };
   /** Mesures de hauteur de neige des stations du SLF, lues par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   snowStations: { enabled: boolean; url: string };
+  /** Hauteur et débit des cours d'eau français (Hub'Eau), lus par le serveur d'AlpiSafe : Hub'Eau ne reçoit qu'un point arrondi à environ 1 km. */
+  hubeau: { enabled: boolean; url: string };
   /** Bulletin d'avalanche de l'Euregio et de Carinthie, lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   euregio: { enabled: boolean; url: string };
   /** Refuges et cabanes de refuges.info : le rectangle cherché lui est envoyé, seulement à la demande. */
@@ -74,6 +76,7 @@ const DEFAULT_APICARTO = "https://apicarto.ign.fr/api";
 
 const DEFAULT_SLF_BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson";
 const DEFAULT_SLF_SNOW = "https://measurement-api.slf.ch/public/api/imis";
+const DEFAULT_HUBEAU = "https://hubeau.eaufrance.fr/api/v2/hydrometrie";
 const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json";
 
 const DEFAULT_DWD_WMS = "https://maps.dwd.de/geoserver/dwd/wms";
@@ -119,6 +122,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     weather: service(env.NEXT_PUBLIC_OPEN_METEO_URL || DEFAULT_OPEN_METEO),
     avalanche: service(env.NEXT_PUBLIC_SLF_BULLETIN_URL || DEFAULT_SLF_BULLETIN),
     snowStations: service(env.NEXT_PUBLIC_SLF_SNOW_URL || DEFAULT_SLF_SNOW),
+    hubeau: service(env.NEXT_PUBLIC_HUBEAU_URL || DEFAULT_HUBEAU),
     euregio: service(env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL || DEFAULT_EUREGIO_BULLETIN),
     refuges: service(env.NEXT_PUBLIC_REFUGES_URL || DEFAULT_REFUGES),
     routes: {
@@ -157,6 +161,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_PHOTON_URL: process.env.NEXT_PUBLIC_PHOTON_URL,
   NEXT_PUBLIC_OPEN_METEO_URL: process.env.NEXT_PUBLIC_OPEN_METEO_URL,
   NEXT_PUBLIC_SLF_BULLETIN_URL: process.env.NEXT_PUBLIC_SLF_BULLETIN_URL,
+  NEXT_PUBLIC_HUBEAU_URL: process.env.NEXT_PUBLIC_HUBEAU_URL,
   NEXT_PUBLIC_EUREGIO_BULLETIN_URL: process.env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL,
   NEXT_PUBLIC_REFUGES_URL: process.env.NEXT_PUBLIC_REFUGES_URL,
   NEXT_PUBLIC_C2C_URL: process.env.NEXT_PUBLIC_C2C_URL,
