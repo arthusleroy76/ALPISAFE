@@ -28,7 +28,7 @@ async function checkAll(ids: Array<{ id: string; outing: SavedOuting }>) {
       const entry = getFollows()[id];
       if (!entry || Date.now() - entry.checkedAt < CHECK_EVERY_MS) continue;
       const now = Date.now();
-      const next = checkFollow({ ...entry, title: outing.title }, await observeOuting(outing), { today: localDay(now), now });
+      const next = checkFollow({ ...entry, title: outing.title }, await observeOuting(outing, entry.massif ?? null), { today: localDay(now), now });
       if (getFollows()[id]) setFollow(id, next);
     }
   } finally {

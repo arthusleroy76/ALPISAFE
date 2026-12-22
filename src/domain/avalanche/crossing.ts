@@ -37,7 +37,8 @@ export type Crossing =
   | { status: "no-aspect"; used: UsedBulletin[] }
   | { status: "ok"; portions: Portion[]; used: UsedBulletin[]; altitudeMissing: boolean; treelineOnly: boolean };
 
-export type BulletinSource = { name: string; bulletins: Bulletin[] };
+/** `declared` : source sans contour (bulletin français par massif) ; le massif a été choisi par la personne, il vaut pour les points qu'aucune autre source ne couvre. */
+export type BulletinSource = { name: string; bulletins: Bulletin[]; declared?: boolean };
 
 type Cited = { problem: Problem; bulletin: UsedBulletin };
 
@@ -48,8 +49,8 @@ type Cited = { problem: Problem; bulletin: UsedBulletin };
 export function crossTrack(segments: LatLon[][], sampleAt: (at: LatLon) => number | null, sources: BulletinSource[], now: number): Crossing {
   const used = new Map<string, UsedBulletin>();
   const citedAt = (point: LatLon): Cited[] => {
-    for (const { name, bulletins } of sources) {
-      const bulletin = bulletinAt(bulletins, { lat: point.lat, lng: point.lon });
+    for (const { name, bulletins, declared } of sources) {
+      const bulletin = declared ? (bulletins[0] ?? null) : bulletinAt(bulletins, { lat: point.lat, lng: point.lon });
       if (!bulletin || bulletinState(bulletin, now) !== "valable") continue;
       const info = used.get(`${name}/${bulletin.id}`) ?? { id: bulletin.id, source: name, publishedAt: bulletin.publishedAt, regions: bulletin.regions };
       used.set(`${name}/${bulletin.id}`, info);

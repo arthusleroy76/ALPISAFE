@@ -15,6 +15,7 @@ function describe(change: Change): string {
   if (change.kind === "bulletin") {
     return change.publishedAt === null ? t.bulletinNoDate(change.source) : t.bulletin(change.source, at(change.publishedAt));
   }
+  if (change.kind === "level") return t.level(change.source, dayLabel.format(new Date(`${change.day}T12:00:00`)), change.before, change.after, change.after > change.before ? t.rose : t.fell, change.publishedAt === null ? t.publishedUnknown : at(change.publishedAt));
   const value = (n: number) => `${figure.format(n).replace("-", "−")} ${t.units[change.metric]}`;
   return t.forecast(dayLabel.format(new Date(`${change.day}T12:00:00`)), t.metrics[change.metric], value(change.before), value(change.after), at(change.askedAt));
 }
