@@ -29,16 +29,25 @@ export type ForecastDay = {
  * `bulletins` : date de publication par source. Clé absente : source inconnue (panne, zone non couverte à ce moment) ;
  * `null` : la source a répondu sans date. Rien n'est complété.
  */
-export type Observation = { bulletins: Record<string, number | null>; forecast: ForecastDay | null };
+export type Observation = {
+  bulletins: Record<string, number | null>;
+  forecast: ForecastDay | null;
+  /** Niveau régional publié pour le jour de la sortie, par source (bulletin français par massif). Absent : source inconnue. */
+  levels?: Record<string, DayLevel>;
+};
+export type DayLevel = { day: string; level: number | null; publishedAt: number | null };
 
 export type Change =
   | { kind: "bulletin"; source: string; publishedAt: number | null }
+  | { kind: "level"; source: string; day: string; before: number; after: number; publishedAt: number | null }
   | { kind: "forecast"; metric: "freezing" | "gusts" | "precipitation"; day: string; before: number; after: number; askedAt: number };
 
 export type Alert = { day: string; at: number; changes: Change[] };
 
 export type FollowEntry = {
   title: string;
+  /** Massif Météo-France choisi pour suivre son bulletin (la sortie ne garde pas de massif). */
+  massif?: number | null;
   followedAt: number;
   checkedAt: number;
   observation: Observation;
@@ -60,6 +69,11 @@ export function detectChanges(previous: Observation, current: Observation, setti
     if (publishedAt === null || !(source in previous.bulletins)) continue;
     if (previous.bulletins[source] !== publishedAt) changes.push({ kind: "bulletin", source, publishedAt });
   }
+  for (const [source, now] of Object.entries(current.levels ?? {})) {
+    const was = previous.levels?.[source];
+    if (!was || was.day !== now.day || was.level === null || now.level === null || was.level === now.level) continue;
+    changes.push({ kind: "level", source, day: now.day, before: was.level, after: now.level, publishedAt: now.publishedAt });
+  }
   const [before, after] = [previous.forecast, current.forecast];
   if (before && after && before.day === after.day) {
     for (const [metric, field, setting] of METRICS) {
@@ -76,6 +90,7 @@ export function detectChanges(previous: Observation, current: Observation, setti
 const merge = (previous: Observation, current: Observation): Observation => ({
   bulletins: { ...previous.bulletins, ...current.bulletins },
   forecast: current.forecast ?? previous.forecast,
+  ...(previous.levels || current.levels ? { levels: { ...previous.levels, ...current.levels } } : {}),
 });
 
 /**
@@ -116,6 +131,9 @@ function readForecastDay(value: unknown): ForecastDay | null {
 
 function readChange(value: unknown): Change[] {
   const data = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  if (data.kind === "level" && typeof data.source === "string" && typeof data.day === "string" && finite(data.before) && finite(data.after)) {
+    return [{ kind: "level", source: data.source, day: data.day, before: data.before, after: data.after, publishedAt: orNull(data.publishedAt) }];
+  }
   if (data.kind === "bulletin" && typeof data.source === "string") return [{ kind: "bulletin", source: data.source, publishedAt: orNull(data.publishedAt) }];
   const metric = METRICS.find(([name]) => name === data.metric)?.[0];
   if (data.kind === "forecast" && metric && typeof data.day === "string" && finite(data.before) && finite(data.after) && finite(data.askedAt)) {
@@ -133,13 +151,19 @@ function readEntry(value: unknown): FollowEntry | null {
   for (const [source, at] of Object.entries(obs.bulletins && typeof obs.bulletins === "object" ? obs.bulletins : {})) {
     if (at === null || finite(at)) bulletins[source] = at;
   }
+  const levels: Record<string, DayLevel> = {};
+  for (const [source, raw] of Object.entries(obs.levels && typeof obs.levels === "object" ? obs.levels : {})) {
+    const item = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+    if (typeof item.day === "string") levels[source] = { day: item.day, level: orNull(item.level), publishedAt: orNull(item.publishedAt) };
+  }
   const alert = data.alert && typeof data.alert === "object" ? (data.alert as Record<string, unknown>) : null;
   const changes = Array.isArray(alert?.changes) ? alert.changes.flatMap(readChange) : [];
   return {
     title: data.title.slice(0, 120),
     followedAt: data.followedAt,
     checkedAt: data.checkedAt,
-    observation: { bulletins, forecast: readForecastDay(obs.forecast) },
+    observation: { bulletins, forecast: readForecastDay(obs.forecast), ...(Object.keys(levels).length ? { levels } : {}) },
+    ...(Number.isInteger(data.massif) ? { massif: data.massif as number } : {}),
     lastAlertDay: typeof data.lastAlertDay === "string" ? data.lastAlertDay : null,
     alert: alert && typeof alert.day === "string" && finite(alert.at) && changes.length ? { day: alert.day, at: alert.at, changes } : null,
   };

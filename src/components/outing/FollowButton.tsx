@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { SavedOuting } from "@/domain/outing/saved";
+import { FollowMassif } from "@/components/alerts/FollowMassif";
 import { More } from "@/components/ui/More";
 import { fr } from "@/i18n/fr";
 import { getFollows, setFollow, stopFollow, useFollows } from "@/lib/follow-store";
@@ -40,6 +41,7 @@ export function FollowButton({ outing }: { outing: SavedOuting }) {
       {followed && (
         <>
           <p className="hint" data-testid="follow-hint">{t.followedHint}</p>
+          <FollowMassif outing={outing} />
           <More label={t.moreLabel}>{t.sentHint} {!outing.details.date && t.noDateHint} {t.settingsNote}</More>
         </>
       )}

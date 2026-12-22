@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import type { BulletinSource } from "@/domain/avalanche/crossing";
+import { MASSIFS } from "@/domain/avalanche/bra";
 import { formatDistance } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
 import type { TrackCrossing } from "@/lib/bulletin-crossing";
+import { loadFrenchSource, type FrenchSource } from "@/lib/bra-crossing";
 import { providers } from "@/providers";
 import type { LoadedTrack } from "./GpxPanel";
 import type { Avalanche } from "./useAvalanche";
@@ -19,14 +21,17 @@ type Props = { track: LoadedTrack; avalanche: Avalanche; euregio: Avalanche; onP
 export function BulletinCrossing({ track, avalanche, euregio, onPortions }: Props) {
   const [step, setStep] = useState<"idle" | "working">("idle");
   const [done, setDone] = useState<TrackCrossing | null>(null);
+  const [massif, setMassif] = useState<number | null>(null);
+  const [french, setFrench] = useState<FrenchSource | null>(null);
 
   // Sans ce panneau (autre onglet, autre trace), la surbrillance ne reste pas affichée sur un résultat qu'on ne lit plus.
   useEffect(() => () => onPortions([]), [onPortions]);
 
   const run = async () => {
     setStep("working");
-    const [ch, eu] = await Promise.all([avalanche.shown ?? avalanche.ask(), euregio.shown ?? euregio.ask()]);
-    const sources: BulletinSource[] = [{ name: SOURCES[0], bulletins: ch?.bulletins ?? [] }, { name: SOURCES[1], bulletins: eu?.bulletins ?? [] }];
+    const [ch, eu, fr] = await Promise.all([avalanche.shown ?? avalanche.ask(), euregio.shown ?? euregio.ask(), massif === null ? null : loadFrenchSource(massif)]);
+    setFrench(fr);
+    const sources: BulletinSource[] = [{ name: SOURCES[0], bulletins: ch?.bulletins ?? [] }, { name: SOURCES[1], bulletins: eu?.bulletins ?? [] }, ...(fr?.status === "ok" ? [fr.source] : [])];
     const { crossTrackWithBulletins } = await import("@/lib/bulletin-crossing");
     const answer = await crossTrackWithBulletins(track.gpx, track.stats.distanceM, sources, providers.terrain);
     setDone(answer);
@@ -42,11 +47,20 @@ export function BulletinCrossing({ track, avalanche, euregio, onPortions }: Prop
   return (
     <div className="stack" data-testid="bulletin-crossing">
       <p className="hint">{t.hint}</p>
+      <label className="field">
+        <span>{t.massifLabel}</span>
+        <select value={massif ?? ""} onChange={(event) => setMassif(event.target.value ? Number(event.target.value) : null)}>
+          <option value="">{t.massifNone}</option>
+          {MASSIFS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
+        <small className="hint">{t.massifHint}</small>
+      </label>
       <div className="row">
         <button type="button" className="button" disabled={step === "working"} onClick={() => void run()}>{done ? t.again : t.button}</button>
         {done && <button type="button" className="button button-quiet" onClick={clear}>{t.clear}</button>}
       </div>
       <p role="status" className="hint">{step === "working" ? t.working : ""}</p>
+      {french && french.status !== "ok" && <p role="status" className="notice notice-warn">{french.status === "failed" ? t.frenchFailed : french.status === "none" ? t.frenchNone : t.frenchExpired}</p>}
       {result?.status === "failed" && <p role="alert" className="notice notice-warn">{t.failed}</p>}
       {result?.status === "no-bulletin" && <p role="status" className="notice notice-warn">{t.noBulletin}</p>}
       {result?.status === "no-aspect" && <p role="status" className="notice notice-warn">{t.noAspect}</p>}

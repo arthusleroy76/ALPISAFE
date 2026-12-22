@@ -90,5 +90,5 @@ test("bulletin sans orientation : le dit", async ({ page }) => {
 test("aucun bulletin sur la zone de la trace : rien n'est mis en évidence, et c'est dit", async ({ page }) => {
   await prepare(page);
   await run(page).click();
-  await expect(crossing(page)).toContainText("Aucun bulletin en cours du SLF ou de l’Euregio ne couvre cette trace");
+  await expect(crossing(page)).toContainText("Aucun bulletin en cours ne couvre cette trace");
 });
