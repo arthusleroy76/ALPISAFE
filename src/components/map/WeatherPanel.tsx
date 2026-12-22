@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { outingWindow, samePoint, viewDay, weatherNotices, type Passage } from "@/domain/weather/briefing";
 import { groupByDay, isStale, roundPoint, upcoming, type Point } from "@/domain/weather/forecast";
 import type { TrackSegment } from "@/domain/gpx/types";
+import { More } from "@/components/ui/More";
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
 import { AvalancheSection, EUREGIO_SOURCE } from "./AvalancheSection";
@@ -94,8 +95,7 @@ export function WeatherPanel({
     <div className="stack wx-root">
       <section className="stack">
         <h2>{fr.weather.title}</h2>
-        <p className="hint">{fr.weather.choose}</p>
-        <p className="hint">{fr.weather.sent}</p>
+        <p className="hint">{fr.weather.choose} <More>{fr.weather.sent}</More></p>
         <div className="wx-choices">
           <button type="button" className="button" onClick={onCenter}>{fr.weather.centerButton}</button>
           {highPoint && <button type="button" className="button" onClick={() => weather.choose({ lat: highPoint.lat, lng: highPoint.lng })}>{fr.weather.highPointButton}</button>}

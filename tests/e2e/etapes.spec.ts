@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, explorer, goToStep, importTrack, openMap, settled, test } from "./support";
+import { expect, explorer, goToStep, importTrack, info, openMap, settled, test } from "./support";
 
 const openOuting = async (page: Page) => {
   await openMap(page);
@@ -76,6 +76,7 @@ test("la météo et le bulletin se demandent dans l'étape Conditions, et rien n
   const asked = () => network.requests.filter((r) => r.url.includes("api.open-meteo.com") || r.url.includes("/api/avalanche"));
   await expect(page.getByText("AlpiSafe ne sait pas si tu as lu la météo", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  await info(page).first().click();
   await expect(page.getByText("ces coordonnées partent chez Open-Meteo", { exact: false })).toBeVisible();
   await page.waitForTimeout(800);
   expect(asked()).toEqual([]);

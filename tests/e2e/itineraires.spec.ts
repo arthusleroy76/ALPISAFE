@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
 import { ROUTES_WARNING } from "../../src/domain/routes/routes";
-import { expect, goToStep, importTrack, openFold, openMap, readCenter, settled, test, type Network } from "./support";
+import { expect, goToStep, importTrack, info, openFold, openMap, readCenter, settled, test, type Network } from "./support";
 
 const asked = (network: Network) =>
   network.requests.filter((r) => new URL(r.url).pathname.startsWith("/api/itineraires") || r.url.startsWith("https://overpass-api.de")).map((r) => new URL(r.url));
@@ -36,7 +36,7 @@ const expectNoGreenLight = (page: Page) => expectNoGreenLightIn(section(page));
 
 test("rien ne part avant le bouton, puis une liste des deux sources, triée par distance", async ({ page, network }) => {
   await openPlaces(page);
-  await section(page).getByText("Ce qui part", { exact: true }).click();
+  await info(section(page)).click();
   await expect(section(page).getByText("un rectangle autour du centre part chez camptocamp et OpenStreetMap", { exact: false })).toBeVisible();
   // Sans activité choisie pour la sortie, le filtre cherche toutes les activités.
   await expect(section(page).getByRole("combobox", { name: "Activité cherchée" })).toHaveValue("");

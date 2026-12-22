@@ -18,3 +18,16 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 - Ouverture déclarée des refuges (#15), hauteur de neige (#11), synthèse de la sortie (#9, repliée en #20), météo par étages (#7) : conformes.
 
 Non vérifiable ici : Safari, Firefox, vrais téléphones, vraie imprimante, vrai compte Supabase, testeurs, relecture qualifiée des textes météo, avalanche et neige.
+
+### 22/12/2026 (agent `refonte`, demande de la personne : « un i entouré pour les infos supplémentaires, et moins d'infos »)
+
+Le « dernier commit relu » ci-dessus ne bouge pas : ce passage ne relit pas les fusions récentes, il applique la demande.
+
+Écrans vus à 1440×900 (mesure des mots) et 375×812 (bulle) : `/fr/carte` (Trace sans et avec trace, Préparer étape Objectif, Explorer, Météo), `/fr/sources`, `/fr/securite`, `/fr/suivi`, `/fr/hors-ligne`. `/fr/compte` n'existe que comptes allumés : textes raccourcis, écran non vu.
+
+- Défaut : les explications secondaires étaient des liens soulignés « Ce qui part + » qui ouvraient un pli sous le texte, ou des paragraphes toujours ouverts. Corrigé : `More` est devenu un bouton « i » entouré (cible 44 px), qui ouvre une bulle (attribut HTML `popover`, Échap, clic ailleurs, second clic ; focus au bouton). Placé en fin de la phrase qu'il complète, ou à droite d'un champ (`.field-tip`).
+- Défaut : trop de texte par écran. Mots visibles sans clic, avant puis après (même compteur, texte affiché seulement, hors options de liste et texte réservé aux lecteurs d'écran) : Trace sans trace 83 → 59, Trace avec trace 144 → 100, Préparer (étape Objectif) 182 → 125, Explorer 60 → 43, Météo avant demande 138 → 89, Météo avec résultat 642 → 593 (non retouchée : trois niveaux de l'agent `meteo`), `/fr/sources` 2234 → 2003, `/fr/securite` 352 → 266, `/fr/hors-ligne` 111 → 85, `/fr/suivi` 60 → 60 (déjà minimal). Un test (`panneau.spec.ts`) garde les plafonds par onglet.
+- Laissé en clair, jamais mis dans une bulle : « Couleurs : raideur du chemin, pas la pente du terrain », « Ne dit rien du danger de ta sortie », « Non coté… ne veut pas dire facile », le 112, les limites des cotations et des bulletins, la source et la licence de Météo-France.
+- Laissé : `RoutesSection.tsx` et la fiche d'itinéraire (autre agent) gardent leur `<More>`, qui prend la nouvelle forme sans autre changement ; la table de `/fr/sources` garde ses quatre colonnes (source, usage, producteur, licence : rien à retirer sans perdre une source) ; les `<details>` de contenu (méthode et vitesses, détail heure par heure, modèles) restent des plis, ce ne sont pas des notes.
+- Point d'attention : un texte ancré dans un `<p>` contient aussi le texte de la bulle fermée ; les tests qui cherchent un paragraphe entier utilisent `exact: false`.
+

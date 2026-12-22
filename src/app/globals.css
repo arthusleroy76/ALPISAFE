@@ -66,6 +66,15 @@
 .more[open] > summary::after { content: "−"; }
 .more > summary:hover { color: var(--as-ink); }
 .more > p { margin-top: 0; }
+/* (i) : cible de 44 px, cercle dessiné plus petit ; la bulle se place près du bouton (positions posées par More.tsx). */
+.info { display: inline-flex; vertical-align: middle; }
+.info-button { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; margin-block: -12px; padding: 0; border: 0; background: none; color: var(--as-ink-muted); cursor: pointer; }
+.info-button > span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 1px solid currentColor; border-radius: 50%; font: italic 600 .85rem/1 var(--as-font-text); }
+.info-button:hover { color: var(--as-ink); }
+.info-button[aria-expanded="true"] > span { background: var(--as-ink); border-color: var(--as-ink); color: var(--as-surface); }
+.info-bubble { width: min(22rem, calc(100vw - 1.5rem)); padding: .7rem .9rem; border: 1px solid var(--as-ink); background: var(--as-surface); color: var(--as-ink); font: 400 .88rem/1.4 var(--as-font-text); letter-spacing: 0; text-align: left; text-transform: none; }
+@supports not selector(:popover-open) { .info-button { display: none; } }
+@media print { .info-button { display: none; } .info-bubble { display: inline; position: static; width: auto; margin: 0; padding: 0; border: 0; } }
 
 /* Pages de texte (Glacier) : titre géant, la nappe sous lui, sommaire collant à gauche, texte large à droite. */
 .page { padding-bottom: clamp(4rem, 8vw, 7rem); }
@@ -207,6 +216,9 @@
 .field input[type="time"], .field input[inputmode="decimal"] { font-family: var(--as-font-data); font-weight: 600; }
 .field textarea { min-height: 5rem; }
 .field input[aria-invalid="true"] { border-color: var(--as-warn); border-width: 2px; }
+.field-tip-host { position: relative; }
+.field-tip { position: absolute; top: -.75rem; right: 0; display: flex; }
+.field-tip .info-button { margin-block: 0; }
 .field-error { margin-top: .2rem; font-size: .8rem; font-weight: 600; color: var(--as-warn); }
 .result p { font-size: .95rem; }
 .result strong { font-family: var(--as-font-data); font-size: 1.15rem; }

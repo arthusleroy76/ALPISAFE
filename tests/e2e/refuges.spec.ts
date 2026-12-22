@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, goToStep, importTrack, openMap, openSearch, readCenter, test, type Network } from "./support";
+import { expect, goToStep, importTrack, info, openMap, openSearch, readCenter, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.startsWith("https://www.refuges.info")).map((r) => new URL(r.url));
 const section = (page: Page) => page.getByRole("region", { name: "Refuges et cabanes" });
@@ -13,7 +13,7 @@ async function openPlaces(page: Page) {
 
 test("autour du centre : rien ne part avant le bouton, et l'inconnu reste inconnu", async ({ page, network }) => {
   await openPlaces(page);
-  await section(page).getByText("Ce qui part", { exact: true }).click();
+  await info(section(page)).click();
   await expect(section(page).getByText("un rectangle autour de la zone part chez refuges.info", { exact: false })).toBeVisible();
   await expect(section(page).getByRole("button", { name: "Le long de ma trace" })).toHaveCount(0);
   await page.waitForTimeout(600);

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { TextPage } from "@/components/TextPage";
+import { More } from "@/components/ui/More";
 import { fr } from "@/i18n/fr";
 import { bulletinAvailable, providers } from "@/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
@@ -19,13 +20,12 @@ export default function SafetyPage() {
       <TextPage
         eyebrow="Sécurité"
         title="Sécurité et limites"
-        lede="Ce qu’AlpiSafe aide à préparer, ce qu’il ne remplace pas, et ce qui arrive à ta trace."
         notice={<p className="notice notice-warn">Texte provisoire du prototype, à faire relire avant toute ouverture au public.</p>}
         summary={[{ id: "aide", label: "Ce qu’il aide à préparer" }, { id: "limites", label: "Ce que la carte ne dit pas" }, { id: "trace", label: "Ta trace GPX" }]}
       >
         <section aria-labelledby="aide">
           <h2 id="aide">AlpiSafe aide à préparer</h2>
-          <p>La carte, la trace et le profil servent à repérer ce que tu veux vérifier. Ils ne remplacent ni l’expérience, ni la formation, ni un guide, ni les bulletins officiels, ni tes décisions sur le terrain.</p>
+          <p>La carte, la trace et le profil servent à repérer ce que tu veux vérifier. Ils ne remplacent ni l’expérience, ni un guide, ni les bulletins officiels, ni tes décisions sur le terrain.</p>
         </section>
         <section aria-labelledby="limites">
         <h2 id="limites">Ce que la carte ne dit pas</h2>
@@ -34,19 +34,21 @@ export default function SafetyPage() {
           <li>L’horaire de l’onglet Préparer est une estimation tirée d’une règle de marche : il ignore les conditions et la technique. L’absence d’alerte ne veut rien dire.</li>
           <li>La 3D et le profil viennent de modèles et de fichiers : ils peuvent être faux, surtout dans le raide.</li>
           {bulletinAvailable ? (
-            <li>La météo se limite à la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Le bulletin d’avalanche suisse (SLF) s’affiche pour la Suisse et le Liechtenstein, tel que publié, sans la carte ni la tendance : son degré vaut pour une région, pas pour une pente, et le site du SLF fait foi. Ailleurs, rien n’est fourni : lis le bulletin du service officiel du pays concerné.</li>
+            <li>La météo est la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Le bulletin d’avalanche suisse (SLF) couvre la Suisse et le Liechtenstein, tel que publié : son degré vaut pour une région, pas pour une pente, et le site du SLF fait foi. Ailleurs, rien n’est fourni : lis le bulletin du service officiel du pays.</li>
           ) : providers.weather.enabled ? (
-            <li>La météo se limite à la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Aucune information de neige ou d’avalanche n’est fournie : lis le bulletin d’avalanche et les services officiels du pays concerné.</li>
+            <li>La météo est la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Ni neige ni avalanche : lis le bulletin d’avalanche et les services officiels du pays.</li>
           ) : (
-            <li>La météo n’est pas disponible sur cette installation, et aucune information de neige ou d’avalanche n’est fournie : lis le bulletin d’avalanche et les services officiels du pays concerné.</li>
+            <li>Ni météo, ni neige, ni avalanche sur cette installation : lis le bulletin d’avalanche et les services officiels du pays.</li>
           )}
           <li>{fr.emergency112}</li>
         </ul>
         </section>
         <section aria-labelledby="trace">
         <h2 id="trace">Ta trace GPX</h2>
-        <p>Elle est lue dans ton navigateur et n’est envoyée à aucun serveur d’AlpiSafe. Sauf si tu choisis d’enregistrer la sortie, elle disparaît quand tu fermes ou recharges la page. Les fournisseurs de cartes reçoivent les demandes d’images de la zone affichée, avec les informations techniques habituelles d’une connexion (adresse IP, navigateur).</p>
-        <p>Seuls tes choix d’affichage (fond, 2D ou 3D, couches, thème) sont mémorisés sur ton appareil, ainsi que les sorties que tu choisis d’enregistrer (trace comprise) les modèles de checklist et les objets de ton matériel que tu choisis de garder, que tu peux supprimer. Il n’y a ni compte, ni mesure d’audience.</p>
+        <p>
+          Elle est lue dans ton navigateur : aucun serveur d’AlpiSafe ne la reçoit, et elle disparaît quand tu fermes ou recharges la page, sauf si tu enregistres la sortie. Les fournisseurs de cartes reçoivent les demandes d’images de la zone affichée, avec ton adresse IP et ton navigateur.
+          {" "}<More label="Ce que ton appareil garde">Seuls tes choix d’affichage (fond, 2D ou 3D, couches, thème) sont mémorisés sur ton appareil, avec ce que tu choisis de garder : sorties enregistrées (trace comprise), modèles de checklist, objets de ton matériel. Tu peux tout supprimer. Il n’y a ni compte, ni mesure d’audience.</More>
+        </p>
         </section>
       </TextPage>
       <SiteFooter />

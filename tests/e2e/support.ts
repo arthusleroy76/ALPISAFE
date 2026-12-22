@@ -388,6 +388,9 @@ export async function choose(page: Page, group: string, label: string) {
   await page.getByRole("group", { name: group }).getByRole("radio", { name: label }).check();
 }
 
+/** Le bouton (i) d'une info secondaire : `label` est le sujet de l'info, comme dans son nom accessible. */
+export const info = (scope: Page | Locator, label = "Ce qui part") => scope.getByRole("button", { name: `${label} : plus d’infos` });
+
 /** Vrai si le centre de l'élément n'est recouvert par rien d'autre. */
 export const isUncovered = (locator: Locator) =>
   locator.evaluate((element) => {

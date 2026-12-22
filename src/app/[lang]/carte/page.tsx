@@ -21,7 +21,6 @@ export default function MapPage() {
         intro={
           <div className="panel-intro">
             <h1>Carte des Alpes en 2D et 3D</h1>
-            <p>Importe ta trace ou cherche un itinéraire, puis prépare ta sortie.</p>
             <noscript><p className="notice notice-warn">La carte interactive et l’import GPX ont besoin de JavaScript.</p></noscript>
           </div>
         }

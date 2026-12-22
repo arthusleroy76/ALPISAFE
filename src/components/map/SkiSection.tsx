@@ -13,8 +13,10 @@ export function SkiSection({ ski, center, onShow }: { ski: Ski; center: { lat: n
   const { search } = ski;
   return (
     <>
-      <p className="hint">Domaines et pistes de ski alpin dessinés dans OpenStreetMap, dans un rectangle de 10 km autour du centre de la carte.</p>
-      <More>Quand tu lances la recherche, ce rectangle part chez Overpass (le service qui lit OpenStreetMap), jamais ta trace. Rien n’est gardé après la page.</More>
+      <p className="hint">
+        Domaines et pistes de ski alpin dessinés dans OpenStreetMap, dans un rectangle de 10 km autour du centre de la carte.
+        {" "}<More>Quand tu lances la recherche, ce rectangle part chez Overpass (le service qui lit OpenStreetMap), jamais ta trace. Rien n’est gardé après la page.</More>
+      </p>
       <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void ski.find({ lat: center.lat, lng: center.lng })}>
         Chercher autour du centre de la carte
       </button>

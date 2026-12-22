@@ -48,6 +48,8 @@ function Valid({ bulletin }: { bulletin: Bra }) {
   );
 }
 
+const presented = "Présenté par AlpiSafe : texte seul, sans les images, l’enneigement ni les sept derniers jours.";
+
 export function FrenchAvalancheSection({ french }: { french: FrenchAvalanche }) {
   const { massif, choose, step, answer, ask } = french;
   const now = useNow();
@@ -57,8 +59,7 @@ export function FrenchAvalancheSection({ french }: { french: FrenchAvalanche }) 
   return (
     <section className="stack" aria-labelledby="avalanche-fr-title">
       <h2 id="avalanche-fr-title">{fr.avalancheFr.title}</h2>
-      <p className="hint">{fr.avalancheFr.scope}</p>
-      <More>{fr.avalancheFr.sent}</More>
+      <p className="hint">{fr.avalancheFr.scope} <More>{fr.avalancheFr.sent}</More></p>
       <div className="field">
         <label>
           <span>Massif</span>
@@ -83,7 +84,7 @@ export function FrenchAvalancheSection({ french }: { french: FrenchAvalanche }) 
       <p><a href={OFFICIAL_BRA} rel="noopener">Lire le bulletin officiel sur meteofrance.com</a></p>
       <p className="hint">
         Source : <a href="https://meteofrance.com" rel="noopener">Météo-France</a>, bulletin d’estimation du risque d’avalanche, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence" rel="license noopener">Licence Ouverte 2.0</a>.
-        Présenté par AlpiSafe : texte seul, sans les images, l’enneigement ni les sept derniers jours.
+        {" "}{bulletin && state === "valable" ? presented : <More label="Présentation du bulletin">{presented}</More>}
       </p>
     </section>
   );

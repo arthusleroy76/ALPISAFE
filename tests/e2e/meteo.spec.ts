@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { center, expect, goToStep, importTrack, openMap, test, visibleCenter, type Network } from "./support";
+import { center, expect, goToStep, importTrack, info, openMap, test, type Network, visibleCenter } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("api.open-meteo.com"));
 const forecasts = (network: Network) => asked(network).filter((r) => r.url.includes("/v1/forecast"));
@@ -28,10 +28,12 @@ test("rien ne part sans un geste, et l'écran dit ce qui partira", async ({ page
   await expect(request(page)).toHaveCount(0);
   await expect(marker(page)).toHaveCount(0);
   // Ce qui partira est dit avant tout choix ; sans trace chargée, pas de point haut à proposer.
+  await info(page).first().click();
   await expect(page.getByText("ces coordonnées partent chez Open-Meteo", { exact: false })).toBeVisible();
   await expect(page.getByRole("button", { name: "Prendre le point haut de la trace" })).toHaveCount(0);
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
   await expect(page.getByTestId("weather-point")).toHaveText("46.0000, 9.6000");
+  await info(page).first().click();
   await expect(page.getByText("ces coordonnées partent chez Open-Meteo", { exact: false })).toBeVisible();
   await expect(marker(page)).toBeVisible();
   await page.waitForTimeout(800);

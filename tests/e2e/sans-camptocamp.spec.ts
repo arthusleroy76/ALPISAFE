@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openFold, openMap, test, type Network } from "./support";
+import { expect, info, openFold, openMap, test, type Network } from "./support";
 
 /**
  * Serveur de parcours construit avec `NEXT_PUBLIC_C2C_URL=off` (projet « sans-camptocamp »,
@@ -13,7 +13,7 @@ const results = (page: Page) => section(page).getByRole("list", { name: "Itinér
 test("camptocamp coupé : seule OpenStreetMap est cherchée et annoncée, rien ne part au relais", async ({ page, network }) => {
   await openMap(page);
   await openFold(page, "Chercher un itinéraire");
-  await section(page).getByText("Ce qui part", { exact: true }).click();
+  await info(section(page)).click();
   const told = section(page).getByText("OpenStreetMap", { exact: false }).first();
   await expect(told).toBeVisible();
   await expect(section(page)).not.toContainText("camptocamp");
@@ -35,7 +35,7 @@ test("camptocamp coupé : la recherche de lieux ne le cherche pas, ni ne le cite
   await openMap(page);
   await page.getByRole("tab", { name: "Explorer" }).click();
   const search = page.getByRole("search");
-  await search.getByText("Ce qui part", { exact: true }).click();
+  await info(search).click();
   await expect(search).not.toContainText("camptocamp");
 
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
