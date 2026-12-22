@@ -139,6 +139,17 @@ test.describe("téléphone", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 
+  // Un glissé vif lance un élan dans le navigateur, même sous `touch-action: none`. Sous Linux et Android,
+  // l'appui qui arrête cet élan est absorbé : « Réduire » touché juste après ne répondait pas.
+  test("un glissé vif de la poignée ne lance aucun élan qui absorberait l'appui suivant", async ({ page, browser }) => {
+    await openMap(page);
+    await browser.startTracing(page, { categories: ["input"] });
+    await swipeHandle(page, -500);
+    const trace = JSON.parse((await browser.stopTracing()).toString()) as { traceEvents: { args?: { type?: string } }[] };
+    await expect(explorer(page)).toHaveAttribute("data-sheet", "full");
+    expect(trace.traceEvents.filter((event) => event.args?.type === "GestureFlingStart")).toEqual([]);
+  });
+
   test("à la hauteur la plus grande, les commandes de la carte ne se recouvrent pas", async ({ page }) => {
     await openMap(page);
     await swipeHandle(page, -90);
