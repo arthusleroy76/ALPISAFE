@@ -1,5 +1,6 @@
 "use client";
 
+import { DangerIcon } from "@/components/ui/DangerIcon";
 import { More } from "@/components/ui/More";
 import { BRA_WORDS, braState, MASSIFS, OFFICIAL_BRA, type Bra, type BraLevel } from "@/domain/avalanche/bra";
 import { fr } from "@/i18n/fr";
@@ -13,8 +14,12 @@ const day = (value: number) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Eur
 
 const ZONES = [...new Set(MASSIFS.map((m) => m.zone))];
 
-const levelLine = ({ level, where, evolution }: BraLevel) =>
-  [`Risque ${level} sur 5 : ${BRA_WORDS[level]}`, where, evolution !== null && `évoluant vers ${evolution} (${BRA_WORDS[evolution]})`].filter(Boolean).join(", ");
+const levelLine = ({ level, where, evolution }: BraLevel) => (
+  <>
+    <DangerIcon level={level} />
+    {[`Risque ${level} sur 5 : ${BRA_WORDS[level]}`, where, evolution !== null && `évoluant vers ${evolution} (${BRA_WORDS[evolution]})`].filter(Boolean).join(", ")}
+  </>
+);
 
 function Lines({ text }: { text: string }) {
   return <>{text.split("\n").filter((line) => line.trim()).map((line, i) => <p key={i}>{line}</p>)}</>;
@@ -55,11 +60,10 @@ export function FrenchAvalancheSection({ french }: { french: FrenchAvalanche }) 
   const now = useNow();
   const bulletin = answer?.status === "ok" ? answer.bulletin : null;
   const state = answer?.status === "ok" && bulletin ? braState(bulletin, Math.max(now, answer.receivedAt)) : null;
+  const failed = answer?.status === "failed";
 
   return (
-    <section className="stack" aria-labelledby="avalanche-fr-title">
-      <h2 id="avalanche-fr-title">{fr.avalancheFr.title}</h2>
-      <p className="hint">{fr.avalancheFr.scope} <More>{fr.avalancheFr.sent}</More></p>
+    <div className="stack">
       <div className="field">
         <label>
           <span>Massif</span>
@@ -72,20 +76,24 @@ export function FrenchAvalancheSection({ french }: { french: FrenchAvalanche }) 
           ))}
           </select>
         </label>
+        {massif === null && <small className="hint">{fr.avalancheBulletin.pickMassif}</small>}
       </div>
-      {(!answer || state === "expire" || answer.status === "failed") && (
-        <button type="button" className="button" disabled={massif === null || step === "asking"} onClick={() => void ask()}>Voir le bulletin du massif</button>
+      {(!answer || state === "expire" || failed) && (
+        <p>
+          <button type="button" className="button" disabled={massif === null || step === "asking"} onClick={() => void ask()}>{failed ? fr.avalancheBulletin.retry : "Voir le bulletin du massif"}</button>{" "}
+          <More label="Ce qui part">{fr.avalancheFr.sent}</More>
+        </p>
       )}
       <p role="status" className="hint">{step === "asking" ? fr.avalancheFr.asking : ""}</p>
-      {answer?.status === "failed" && <p role="alert" className="notice notice-warn">{fr.avalancheFr.failed}</p>}
+      {failed && <p role="alert" className="notice notice-warn">{fr.avalancheFr.failed}</p>}
       {answer?.status === "none" && <p role="status" className="notice notice-warn">{fr.avalancheFr.none}</p>}
       {state === "expire" && <p role="status" className="notice notice-warn">{fr.avalancheFr.expired} Sa validité a pris fin le {moment(bulletin!.validTo)}.</p>}
       {bulletin && state === "valable" && <Valid bulletin={bulletin} />}
       <p><a href={OFFICIAL_BRA} rel="noopener">Lire le bulletin officiel sur meteofrance.com</a></p>
       <p className="hint">
-        Source : <a href="https://meteofrance.com" rel="noopener">Météo-France</a>, bulletin d’estimation du risque d’avalanche, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence" rel="license noopener">Licence Ouverte 2.0</a>.
+        Source : <a href="https://meteofrance.com" rel="noopener">Météo-France</a>, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence" rel="license noopener">Licence Ouverte 2.0</a>.
         {" "}{bulletin && state === "valable" ? presented : <More label="Présentation du bulletin">{presented}</More>}
       </p>
-    </section>
+    </div>
   );
 }

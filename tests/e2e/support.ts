@@ -389,6 +389,10 @@ export async function choose(page: Page, group: string, label: string) {
 }
 
 /** Le bouton (i) d'une info secondaire : `label` est le sujet de l'info, comme dans son nom accessible. */
+/** Le bulletin d'avalanche choisit sa source d'après le point ; ce choix manuel sert quand le point n'est couvert par rien (centre par défaut : Lombardie). */
+export const SOURCES = { slf: "Suisse et Liechtenstein (SLF)", euregio: "Tyrol, Haut-Adige, Trentin, Carinthie (Euregio)", france: "France (Météo-France)" };
+export const chooseSource = (page: Page, source: keyof typeof SOURCES) => page.getByLabel("Source du bulletin").selectOption({ label: SOURCES[source] });
+
 export const info = (scope: Page | Locator, label = "Ce qui part") => scope.getByRole("button", { name: `${label} : plus d’infos` });
 
 /** Vrai si le centre de l'élément n'est recouvert par rien d'autre. */

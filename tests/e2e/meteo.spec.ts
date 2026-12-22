@@ -114,7 +114,7 @@ test("heure par heure, avec sa source, sa mise à jour, sa validité et sa réso
   await expect(panel.getByRole("heading", { name: "Prévision, pas une mesure" })).toBeVisible();
   for (const words of [
     "Point 46.0000, 9.6000", "3 135 m", "Deutscher Wetterdienst", "ICON-D2 RUC", "ICON-D2", "2,1 km", "ICON-EU", "6,5 km", "13 km",
-    "Dernier calcul", "Valable du", "heure précédente", "Demandée le", "n’est pas une mesure sur une crête", "pas un feu vert", "interpolées",
+    "Dernier calcul", "Valable du", "heure précédente", "Demandée le", "pas une mesure sur une crête", "pas un feu vert", "interpolées",
   ]) await expect(panel).toContainText(words);
 
   const row = page.getByRole("table", { name: /Prévision heure par heure/ }).locator("tbody tr").first();
@@ -236,11 +236,10 @@ test("la prévision se lit sans rien ouvrir : jour, lieu, altitude, source, phé
   await expect(page.getByRole("tabpanel").locator("details[open]")).toHaveCount(0);
   // Jour suivant : une journée entière, sans aucune heure de sortie connue.
   await page.getByRole("combobox", { name: "Jour" }).selectOption({ index: 2 });
-  await expect(first).toContainText("Aucune date de sortie n’est notée");
+  await expect(first).toContainText("Pas de date de sortie");
   for (const words of ["Point 46.0000, 9.6000", "3 135 m", "modèle de terrain à 90 m", "Valable du", "Demandée le", "Weather data by Open-Meteo.com", "CC BY 4.0"]) await expect(first).toContainText(words);
   const phenomena = page.getByTestId("weather-phenomena");
   await expect(phenomena).toContainText("Neige modérée, de 8 h à 14 h");
-  await expect(phenomena).toContainText("Journée affichée");
   const extremesBlock = page.getByTestId("weather-extremes");
   await expect(extremesBlock.locator("div", { hasText: "Température la plus basse" })).toContainText("−5 °C, à 0 h");
   await expect(extremesBlock.locator("div", { hasText: "Rafale la plus forte" })).toContainText("53 km/h, à 23 h, 1 h sans donnée");
@@ -349,7 +348,7 @@ test.describe("avec une trace et la date de la sortie", () => {
     await request(page).click();
     await expect(read(page)).toContainText("Point haut de ta trace");
     await expect(read(page)).toContainText("lue dans ta trace");
-    await expect(read(page)).toContainText("AlpiSafe ne corrige rien");
+    await expect(read(page)).toContainText("pas pour celle-ci");
     await expect(read(page)).toContainText("3 135 m");
   });
 

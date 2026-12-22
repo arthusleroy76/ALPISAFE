@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, importTrack, info, openFold, openMap, openSearch, test } from "./support";
+import { chooseSource, expect, importTrack, info, openFold, openMap, openSearch, test } from "./support";
 
 /** Mots lus à l'écran dans l'onglet ouvert ; le texte replié d'un <details> fermé n'en fait pas partie. */
 const words = (page: Page) => page.getByRole("tabpanel").evaluate((panel) => (panel as HTMLElement).innerText.split(/\s+/).filter(Boolean).length);
@@ -37,18 +37,19 @@ test("onglet Explorer : ce qui part à l'IGN et à refuges.info est replié", as
   await folded(region(page, "Refuges et cabanes"), "un rectangle autour de la zone part chez refuges.info");
 });
 
-test("onglet Météo : le bulletin de Météo-France tient en une ligne avant le choix du massif", async ({ page }) => {
+test("onglet Météo : le bulletin de Météo-France demande le massif, ce qui part est replié", async ({ page }) => {
   await openMap(page);
   await page.getByRole("tab", { name: "Météo" }).click();
-  const bra = region(page, "Bulletin d’avalanche de Météo-France");
-  await expect(bra.getByText("Bulletin officiel par massif, de novembre à fin mai.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  await chooseSource(page, "france");
+  const bra = region(page, "Bulletin d’avalanche");
+  await expect(bra.getByText("AlpiSafe ne le déduit pas", { exact: false })).toBeVisible();
   await folded(bra, "seul le numéro du massif part");
 });
 
-test("mots lus sans clic dans chaque onglet, trace fictive importée : plafonds après la refonte du 22/12/2026", async ({ page }) => {
-  // Avant (même mesure, 410218b) : Trace 144, Préparer 182, Explorer 60, Météo 138.
-  // Texte des éléments affichés : ni les options d'une liste fermée, ni le texte réservé aux lecteurs d'écran, ni le (i) fermé.
-  const panel = () => page.locator(".panel").evaluate((root) => {
+/** Texte des éléments affichés : ni les options d'une liste fermée, ni le texte réservé aux lecteurs d'écran, ni le (i) fermé. */
+const seen = (page: Page) =>
+  page.locator(".panel").evaluate((root) => {
     const words: string[] = [];
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -60,6 +61,9 @@ test("mots lus sans clic dans chaque onglet, trace fictive importée : plafonds 
     }
     return words.length;
   });
+
+test("mots lus sans clic dans chaque onglet, trace fictive importée : plafonds après la refonte du 22/12/2026", async ({ page }) => {
+  // Avant (même mesure, 410218b) : Trace 144, Préparer 182, Explorer 60, Météo 138.
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeVisible();
@@ -67,9 +71,22 @@ test("mots lus sans clic dans chaque onglet, trace fictive importée : plafonds 
   for (const [tab, max] of budgets) {
     await page.getByRole("tab", { name: tab }).click();
     await page.waitForTimeout(600);
-    const count = await panel();
+    const count = await seen(page);
     expect(count, `${tab} : ${count} mots, plafond ${max}`).toBeLessThanOrEqual(max);
   }
+});
+
+test("onglet Météo avec une prévision affichée : au moins 30 % de mots en moins qu'avant le lot du bulletin unique", async ({ page }) => {
+  // Avant (même mesure, 1440×900, centre par défaut, 3 blocs de bulletin) : 492 mots. Après : 293 (France choisie) à 294 ; cible du lot : 344 ou moins ; plafond tenu à 310.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openMap(page);
+  await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  await page.getByRole("button", { name: "Demander la prévision" }).click();
+  await expect(page.getByTestId("weather-read")).toBeVisible();
+  await page.waitForTimeout(800);
+  const count = await seen(page);
+  expect(count, `Météo avec résultat : ${count} mots, plafond 310`).toBeLessThanOrEqual(310);
 });
 
 test("la bulle d'info garde le texte déplacé : l'envoi de la météo se lit dans le (i)", async ({ page }) => {

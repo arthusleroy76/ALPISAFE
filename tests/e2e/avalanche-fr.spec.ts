@@ -1,13 +1,15 @@
 import type { Page } from "@playwright/test";
-import { expect, info, openMap, test, type Network } from "./support";
+import { chooseSource, expect, info, openMap, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche/fr") || r.url.includes("meteofrance"));
-const section = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche de Météo-France" });
+const section = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche" });
 const show = (page: Page) => section(page).getByRole("button", { name: "Voir le bulletin du massif" });
 
 async function openWeather(page: Page) {
   await openMap(page);
   await page.getByRole("tab", { name: "Météo" }).click();
+  await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  await chooseSource(page, "france");
 }
 
 test("rien ne part avant le choix du massif ; le bulletin est daté, nuancé, lié et sourcé", async ({ page, network }) => {
@@ -64,4 +66,7 @@ test("sans bulletin ou sans réponse, AlpiSafe le dit sans rien combler", async 
   await show(page).click();
   await expect(section(page).getByRole("alert")).toContainText("Bulletin indisponible");
   await expect(section(page).getByText(/Risque \d sur 5/)).toHaveCount(0);
+  network.down.delete("bra");
+  await section(page).getByRole("button", { name: "Réessayer" }).click();
+  await expect(section(page).getByText(/Risque \d sur 5/).first()).toBeVisible();
 });

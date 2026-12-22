@@ -1,14 +1,15 @@
 import type { Page } from "@playwright/test";
-import { expect, openMap, openSearch, test, visibleCenter, type Network } from "./support";
+import { chooseSource, expect, openMap, openSearch, test, visibleCenter, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche"));
 const button = (page: Page) => page.getByRole("button", { name: "Voir le bulletin pour ce point" });
-const section = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche du SLF" });
+const section = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche" });
 
 async function openAtCenter(page: Page) {
   await openMap(page);
   await page.getByRole("tab", { name: "Météo" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  await chooseSource(page, "slf");
 }
 
 test("à la demande seulement, sans envoyer le point : degré, altitudes, orientations, validité et lien officiel", async ({ page, network }) => {
@@ -40,6 +41,7 @@ test("un point hors des zones du bulletin le dit, sans degré", async ({ page })
   await expect(page.getByTestId("map-center")).toContainText("44.9200, 6.3300");
   await page.getByRole("tab", { name: "Météo" }).click();
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  await chooseSource(page, "slf");
   await expect(section(page)).toContainText("ne couvre ce point");
   await expect(section(page)).not.toContainText("Degré");
 });
@@ -60,7 +62,7 @@ test("en cas d'échec, rien n'est inventé et on peut recommencer", async ({ pag
   await expect(section(page).getByRole("alert")).toContainText("indisponible");
   await expect(section(page)).not.toContainText("Degré");
   network.down.delete("avalanche");
-  await button(page).click();
+  await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(section(page)).toContainText("Degré 3−");
 });
 

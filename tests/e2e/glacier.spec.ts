@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { openHome } from "./home-support";
-import { expect, goToStep, importTrack, openLayers, openMap, test } from "./support";
+import { chooseSource, expect, goToStep, importTrack, openLayers, openMap, test } from "./support";
 
 /** Refonte « Glacier », lot 1 : couleurs, police, formes, en-tête, pied de page et pages de texte. */
 const TEXT_PAGES = ["/fr/sources", "/fr/securite", "/fr/marketplace"];
@@ -327,6 +327,7 @@ test.describe("panneaux Glacier", () => {
     await openMap(page);
     await page.getByRole("tab", { name: "Météo" }).click();
     await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+    await chooseSource(page, "slf");
     await page.getByRole("button", { name: "Voir le bulletin pour ce point" }).click();
     const degree = page.locator(".danger-level strong").first();
     await expect(degree).toContainText("Degré 3−");

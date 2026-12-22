@@ -849,3 +849,6 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .follow-alerts .row, .saved .row { column-gap: 1rem; }
 .follow-alerts .button-quiet, .saved .row .button-quiet { padding-inline: 0; }
 .saved .row > .hint, .saved .row > .notice, .saved .row > .more { flex-basis: 100%; margin: 0; }
+
+/* Pictogramme du degré de danger : monochrome, à côté du chiffre et du mot. */
+.danger-icon { display: inline-block; margin-right: .4rem; vertical-align: -.02em; }

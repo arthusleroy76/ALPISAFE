@@ -1,12 +1,13 @@
 import { MASSIFS, type Massif } from "@/content/massifs";
 import { OFFICIAL_BRA } from "../avalanche/bra";
+import { EAWS_MEMBERS } from "../avalanche/coverage";
 import { OFFICIAL_BULLETIN } from "../avalanche/slf";
 
 /**
  * Liste des services d'avalanche membres de l'EAWS, avec l'adresse du bulletin de chacun, par pays et région.
  * Lue le 10 décembre 2026. AlpiSafe ne dit pas lequel couvre quel versant : la personne choisit sur cette liste.
  */
-export const EAWS_MEMBERS = "https://www.avalanches.org/about/#members";
+export { EAWS_MEMBERS };
 
 export type Bulletin = { countries: string[]; service: "Météo-France" | "SLF" | null; href: string; inApp: boolean };
 export type Coverage = { ign: boolean; slopes: boolean; bulletins: Bulletin[] };
