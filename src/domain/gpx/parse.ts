@@ -1,7 +1,7 @@
-import { XMLParser, XMLValidator } from "fast-xml-parser";
 import { isAttributionUrl, isLicenceUrl, isPageUrl } from "../routes/links";
 import { isDay } from "../routes/read";
 import { haversineM } from "../track/stats";
+import { readXml, XmlError } from "../xml/light";
 import type { GpxWarning, ParsedGpx, RouteOrigin, TrackPoint, TrackSegment, Waypoint } from "./types";
 
 export type GpxErrorCode = "too-large" | "unsafe-xml" | "not-xml" | "not-gpx" | "no-track" | "too-many-points";
@@ -20,17 +20,6 @@ const NAME_MAX_LENGTH = 120;
 const REPEATED = new Set(["trk", "trkseg", "trkpt", "rte", "rtept", "wpt", "grade", "link"]);
 
 type Node = Record<string, unknown>;
-
-const parser = new XMLParser({
-  ignoreAttributes: false,
-  attributeNamePrefix: "@",
-  removeNSPrefix: true,
-  parseTagValue: false,
-  // Décode aussi les références numériques (&#39;) que escapeMarkup écrit pour l'apostrophe.
-  htmlEntities: true,
-  parseAttributeValue: false,
-  isArray: (tagName) => REPEATED.has(tagName),
-});
 
 const asNode = (value: unknown): Node | null => (value && typeof value === "object" ? (value as Node) : null);
 const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
@@ -132,9 +121,16 @@ export function parseGpx(text: string, options: { maxBytes?: number; maxPoints?:
   // Un GPX n'a pas besoin de DTD : on refuse toute déclaration d'entités.
   if (/<!(DOCTYPE|ENTITY)/i.test(text)) throw new GpxError("unsafe-xml");
   const source = text.replace(/^﻿/, "").trim();
-  if (!source.startsWith("<") || XMLValidator.validate(source) !== true) throw new GpxError("not-xml");
+  if (!source.startsWith("<")) throw new GpxError("not-xml");
 
-  const document = parser.parse(source) as Node;
+  let document: Node;
+  try {
+    // Les `&#39;` que escapeMarkup écrit pour l'apostrophe sont décodés par le lecteur.
+    document = readXml(source, { attributePrefix: "@", stripNamespaces: true, alwaysList: REPEATED });
+  } catch (error) {
+    if (error instanceof XmlError) throw new GpxError("not-xml");
+    throw error;
+  }
   if (!("gpx" in document)) throw new GpxError("not-gpx");
   const root = asNode(document.gpx) ?? {};
 
