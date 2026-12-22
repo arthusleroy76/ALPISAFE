@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function OutilsPage() {
-  const outils = toolPages({ weather: providers.weather.enabled, refuges: providers.refuges.enabled });
+  const outils = toolPages({ weather: providers.weather.enabled, refuges: providers.refuges.enabled, conditions: providers.hubeau.enabled || providers.weather.enabled });
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }])} />

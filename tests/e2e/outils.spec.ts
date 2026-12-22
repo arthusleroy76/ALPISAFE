@@ -14,7 +14,7 @@ test("répond 200, h1 et titre distincts, canonique", async ({ page, request }) 
 
 test("un lien par outil publié", async ({ page }) => {
   await page.goto(PATH);
-  await expect(page.getByRole("article").locator("ul > li")).toHaveCount(4);
+  await expect(page.getByRole("article").locator("ul > li")).toHaveCount(5);
 });
 
 test("le lien vers la trace GPX mène à l'outil GPX", async ({ page }) => {
@@ -41,6 +41,6 @@ test.describe("sans JavaScript", () => {
   test("le texte reste lisible", async ({ page }) => {
     await page.goto(PATH);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("article").locator("ul > li")).toHaveCount(4);
+    await expect(page.getByRole("article").locator("ul > li")).toHaveCount(5);
   });
 });

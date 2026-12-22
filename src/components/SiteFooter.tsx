@@ -9,7 +9,7 @@ export function SiteFooter({ className }: { className?: string } = {}) {
     { href: "/fr/sources", label: "Sources et données" },
     { href: "/fr/securite", label: "Sécurité et limites" },
     { href: "/fr/outils", label: "Tous les outils" },
-    ...toolPages({ weather: providers.weather.enabled, refuges: providers.refuges.enabled }).map(({ path, label }) => ({ href: path, label })),
+    ...toolPages({ weather: providers.weather.enabled, refuges: providers.refuges.enabled, conditions: providers.hubeau.enabled || providers.weather.enabled }).map(({ path, label }) => ({ href: path, label })),
     { href: "/fr/mentions-legales", label: "Mentions légales" },
   ];
   return (

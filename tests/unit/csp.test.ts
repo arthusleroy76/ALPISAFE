@@ -45,6 +45,12 @@ describe("politique de sécurité du contenu (CSP)", () => {
     expect(changed["connect-src"]).toContain("https://meteo.exemple.test");
   });
 
+  it("ouvre les deux services de zones protégées à la seule demande, et les ferme avec « off »", () => {
+    for (const origin of ["https://api3.geo.admin.ch", "https://apicarto.ign.fr"]) expect(policy["connect-src"]).toContain(origin);
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_SWISS_ZONES_URL: "off", NEXT_PUBLIC_APICARTO_URL: "off" }), { dev: false }));
+    for (const origin of ["https://api3.geo.admin.ch", "https://apicarto.ign.fr"]) expect(off["connect-src"]).not.toContain(origin);
+  });
+
   it("coupe l'hôte des tuiles du radar avec RainViewer", () => {
     const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_RAINVIEWER_URL: "off" }), { dev: false }));
     expect(off["connect-src"]).not.toContain("https://tilecache.rainviewer.com");

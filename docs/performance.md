@@ -17,6 +17,8 @@ Ce sont ici des **mesures de laboratoire**. Les données d'usage réelles (Searc
 Poids compressés, servis par AlpiSafe seulement (tuiles, relief et services à part). Sur téléphone simulé, `mobile.spec.ts` vérifie aussi le CLS de l'accueil et de la carte.
 Relever un budget se fait dans `performance.spec.ts`, en le disant dans le commit.
 
+Le poids se mesure service worker bloqué : une réponse qu'il relaie est annoncée à sa taille décompressée (le 22/12/2026, `/fr` rechargé sous son contrôle : 1285 Ko lus au lieu de 373).
+
 ## Mesure en conditions de téléphone
 
 `node scripts/mesure-performance.mjs [adresse] [mobile|ordinateur]`, sur un build lancé à part. Par défaut, les conditions sont celles d'un téléphone simulé : Pixel 7, réseau à 150 ms d'aller-retour et 1,6 Mb/s, processeur 4 fois plus lent.
