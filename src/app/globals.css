@@ -408,7 +408,8 @@
 .route-facts { display: grid; gap: .15rem; font-size: .88rem; overflow-wrap: anywhere; }
 /* Filtres des itinéraires : cases et boutons à 44 px au moins, bordure fine comme les autres groupes. */
 .route-filters { margin: 0; padding: .6rem .75rem; border: 1px solid var(--as-line); border-radius: var(--as-radius); min-inline-size: 0; }
-.route-filters legend { padding-inline: .25rem; font-size: .95rem; font-weight: 700; }
+.route-filters .synthesis-toggle { border-bottom: 0; padding-block: 0; }
+.route-filters .synthesis-body { padding-top: .5rem; }
 .check-line { display: flex; align-items: center; gap: .75rem; min-height: 46px; font-size: .88rem; }
 .route-returns h4 { font-size: .95rem; }
 .route-links { display: grid; gap: .3rem; list-style: none; padding: 0; font-size: .88rem; overflow-wrap: anywhere; }

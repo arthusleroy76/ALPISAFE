@@ -35,8 +35,8 @@ function Bounds({ minLabel, maxLabel, value, seen, onChange }: {
 }
 
 /** Filtres sur la liste déjà chargée : les choix viennent des résultats, et rien n'est supposé quand la source se tait. */
-export function RoutesFilters({ routes, filters, result, onChange }: {
-  routes: RouteSummary[]; filters: RouteFilters; result: Filtered<RouteSummary>; onChange: (next: RouteFilters) => void;
+export function RoutesFilters({ routes, filters, result, open, onToggle, onChange }: {
+  routes: RouteSummary[]; filters: RouteFilters; result: Filtered<RouteSummary>; open: boolean; onToggle: () => void; onChange: (next: RouteFilters) => void;
 }) {
   const options = filterOptions(routes);
   const set = (change: Partial<RouteFilters>) => onChange({ ...filters, ...change });
@@ -45,8 +45,14 @@ export function RoutesFilters({ routes, filters, result, onChange }: {
   const hasAny = options.activities.length > 0 || options.scales.length > 0 || options.diffUp || options.elevationMax;
   if (!hasAny) return null;
   return (
-    <fieldset className="stack route-filters">
-      <legend>{f.legend}</legend>
+    <div className="route-filters">
+      <h3 className="synthesis-heading">
+        <button type="button" id="route-filters-toggle" className="synthesis-toggle" aria-expanded={open} aria-controls="route-filters-body" onClick={onToggle}>
+          <span>{f.legend}</span>
+          <span className="synthesis-summary">{f.summary(result.shown.length, routes.length, result.active.length)}</span>
+        </button>
+      </h3>
+      <div id="route-filters-body" role="group" aria-labelledby="route-filters-toggle" className="stack synthesis-body" hidden={!open}>
       <p className="hint">{f.note}</p>
       <div className="fields">
         {options.activities.length > 0 && (
@@ -115,6 +121,7 @@ export function RoutesFilters({ routes, filters, result, onChange }: {
           <button type="button" className="button" onClick={() => onChange(NO_FILTERS)}>{f.reset}</button>
         </div>
       )}
-    </fieldset>
+      </div>
+    </div>
   );
 }

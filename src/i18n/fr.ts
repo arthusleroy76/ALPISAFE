@@ -533,6 +533,9 @@ export const fr = {
       },
       showMissing: (what: string, count: number) => `Montrer aussi les itinéraires ${what} dans la source : ${count}`,
       reset: "Réinitialiser les filtres",
+      /** Résumé du bouton replié : l'état de la liste, sans jugement. */
+      summary: (shown: number, total: number, active: number) =>
+        `${shown} ${shown > 1 ? "affichés" : "affiché"} sur ${total}${active > 0 ? ` · ${active} ${active > 1 ? "filtres actifs" : "filtre actif"}` : ""}`,
       count: (shown: number, total: number) => `${shown} ${shown > 1 ? "affichés" : "affiché"} sur ${total} après filtres.`,
       none: (total: number) => `Aucun des ${total} itinéraires ne correspond à tes filtres : élargis-les ou réinitialise-les.`,
     },

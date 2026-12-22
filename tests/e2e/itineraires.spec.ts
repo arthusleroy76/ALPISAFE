@@ -408,7 +408,13 @@ test("l'activité choisie reste choisie quand on change d'onglet", async ({ page
   await expect(section(page).getByRole("combobox", { name: "Activité cherchée" })).toHaveValue("alpinisme");
 });
 
-const filters = (page: Page) => section(page).getByRole("group", { name: "Filtrer les résultats" });
+const filters = (page: Page) => section(page).getByRole("group", { name: /^Filtrer les résultats/ });
+const filtersToggle = (page: Page) => section(page).getByRole("button", { name: /^Filtrer les résultats/ });
+/** Le bloc est replié au départ : on l'ouvre avant d'utiliser ses champs. */
+async function openFilters(page: Page) {
+  if ((await filtersToggle(page).getAttribute("aria-expanded")) !== "true") await filtersToggle(page).click();
+  await expect(filters(page)).toBeVisible();
+}
 const NOT_LISTED = "Lacs du glacier d'Arsine : Depuis le Pont d'Arsine";
 const SKI_D = "Pic de Neige Cordier : Traversée Glacier Blanc";
 const D_PLUS_1560 = "Pic d'Arsine : Per il Glacier du Rif de la Planche";
@@ -417,6 +423,7 @@ test("les filtres ne disent que ce que la source écrit : cotation dans son éch
   await openPlaces(page);
   await search(page).click();
   await expect(row(page, LAUTARET)).toBeVisible();
+  await openFilters(page);
   const panel = filters(page);
   await expect(panel).toContainText("Une cotation ne dit rien des conditions du jour");
   // Les choix viennent des résultats : une échelle absente n'est pas proposée.
@@ -456,6 +463,7 @@ test("les filtres ne disent que ce que la source écrit : cotation dans son éch
 test("les filtres restent d'un onglet à l'autre, et un filtre qui ne laisse rien le dit", async ({ page }) => {
   await openPlaces(page);
   await search(page).click();
+  await openFilters(page);
   await filters(page).getByRole("spinbutton", { name: "Dénivelé positif minimum (m)" }).fill("99999");
   await expect(section(page).getByRole("status")).toContainText("Aucun des");
   await expect(section(page).getByRole("status")).toContainText("ne correspond à tes filtres");
@@ -463,7 +471,38 @@ test("les filtres restent d'un onglet à l'autre, et un filtre qui ne laisse rie
 
   await page.getByRole("tab", { name: "Explorer" }).click();
   await page.getByRole("tab", { name: "Trace" }).click();
+  // Ouvert ou fermé, le bloc garde son état.
   await expect(filters(page).getByRole("spinbutton", { name: "Dénivelé positif minimum (m)" })).toHaveValue("99999");
+});
+
+for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+  test(`${size.width}×${size.height} : le premier résultat est dans le premier écran, bloc de filtres replié`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openPlaces(page);
+    await search(page).click();
+    await expect(row(page, LAUTARET)).toBeVisible();
+    await expect(filtersToggle(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(results(page).first()).toBeInViewport();
+  });
+}
+
+test("le bloc de filtres s'ouvre au bouton ; un filtre actif reste appliqué une fois refermé et le résumé le compte", async ({ page }) => {
+  await openPlaces(page);
+  await search(page).click();
+  await expect(row(page, LAUTARET)).toBeVisible();
+  await expect(filtersToggle(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(filtersToggle(page)).not.toContainText("filtre");
+  await filtersToggle(page).click();
+  await expect(filtersToggle(page)).toHaveAttribute("aria-expanded", "true");
+  await filters(page).getByRole("spinbutton", { name: "Dénivelé positif minimum (m)" }).fill("1500");
+  await expect(row(page, LAUTARET)).toHaveCount(0);
+  await filtersToggle(page).click();
+  await expect(filtersToggle(page)).toHaveAttribute("aria-expanded", "false");
+  await expect(filters(page)).toHaveCount(0);
+  await expect(filtersToggle(page)).toContainText("1 filtre actif");
+  await expect(row(page, LAUTARET)).toHaveCount(0);
+  await expect(row(page, D_PLUS_1560)).toBeVisible();
+  await expect(section(page).getByRole("status")).toContainText(/\d+ affichés? sur \d+ après filtres/);
 });
 
 test("retours récents : lien vers les sorties de l'itinéraire, rien lu ni recopié, phrase claire", async ({ page, network }) => {
