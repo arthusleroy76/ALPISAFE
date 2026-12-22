@@ -64,11 +64,11 @@ const seen = (page: Page) =>
 
 test("mots lus sans clic dans chaque onglet, trace fictive importée : plafonds après la refonte du 22/12/2026", async ({ page }) => {
   // Avant (même mesure, 410218b) : Trace 144, Préparer 182, Explorer 60, Météo 138.
-  // Trace : 115, la barre « Chercher un endroit ou un itinéraire » ajoutée en tête le 22/12/2026 compte une dizaine de mots.
+  // Trace : 115, la barre « Chercher un endroit ou un itinéraire » ajoutée en tête le 22/12/2026 compte une dizaine de mots ; 120 avec la ligne « Orientations et altitudes citées par le bulletin » du lot 12 (#34).
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeVisible();
-  const budgets: Array<[string, number]> = [["Trace", 115], ["Préparer", 130], ["Explorer", 46], ["Météo", 95]];
+  const budgets: Array<[string, number]> = [["Trace", 120], ["Préparer", 130], ["Explorer", 46], ["Météo", 95]];
   for (const [tab, max] of budgets) {
     await page.getByRole("tab", { name: tab }).click();
     await page.waitForTimeout(600);
