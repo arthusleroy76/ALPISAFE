@@ -39,6 +39,13 @@ test("la section sources cite la licence CC BY-SA 2.0", async ({ page }) => {
   await expect(page.locator("section", { has: page.locator("#sources") })).toContainText("CC BY-SA 2.0");
 });
 
+test("la page dit d'où vient la période d'ouverture, sans la garantir", async ({ page }) => {
+  await page.goto(PATH);
+  const article = page.getByRole("article");
+  await expect(article).toContainText("La période d’ouverture et la réservation déclarées dans OpenStreetMap");
+  await expect(page.locator("section", { has: page.locator("#sources") })).toContainText("ODbL");
+});
+
 test("à 375 px de large, la page ne déborde pas", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await page.goto(PATH);

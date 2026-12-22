@@ -68,12 +68,27 @@ function levelsBody(url: URL) {
     const time = body.hourly.time;
     return {
       ...body, elevation,
-      hourly: { ...body.hourly, temperature_2m: time.map(() => -elevation / 100), freezing_level_height: time.map(() => 2000 + index * 100) },
+      hourly_units: { ...body.hourly_units, snow_depth: "m" },
+      // Neige au sol du modèle en mètres, comme le service : 0,5 m, 0,6 m, 0,7 m selon l'étage.
+      hourly: { ...body.hourly, snow_depth: time.map(() => 0.5 + index * 0.1), temperature_2m: time.map(() => -elevation / 100), freezing_level_height: time.map(() => 2000 + index * 100) },
     };
   });
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
+/** Stations et mesures de neige inventées, à la forme du relais d'AlpiSafe. Données fictives, réservées aux parcours. */
+function snowBody(url: URL) {
+  const stations = [
+    { code: "FIC1", label: "Station fictive", lat: 46.0, lon: 9.62, lng: 9.62, elevation: 2300, type: "SNOW_FLAT" },
+    { code: "FIC2", label: "Station lointaine fictive", lat: 46.2, lon: 9.7, lng: 9.7, elevation: 2600, type: "SNOW_FLAT" },
+  ];
+  const requested = url.searchParams.get("stations");
+  if (requested === null) return { status: "ok", stations, receivedAt: Date.now() };
+  const ages: Record<string, [number, number]> = { FIC1: [20 * 60, 85], FIC2: [5 * 3600, 120] };
+  const readings = requested.split(",").map((code) => ({ code, measuredAt: Math.floor(Date.now() / 1000) - ages[code][0], depth: ages[code][1] }));
+  return { status: "ok", readings, receivedAt: Date.now() };
+}
+
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -142,7 +157,7 @@ function euregioBody(expired: boolean) {
  * Hébergements inventés, à la forme de refuges.info, posés près du milieu du rectangle demandé : une cabane
  * fermée, un gîte, et un troisième hors de portée. Aucun ne correspond à un lieu réel.
  */
-function hutsBody(url: URL) {
+function hutsBody(url: URL, closed: boolean) {
   const hut = (id: number, nom: string, type: string, lng: number, lat: number, properties: Record<string, unknown>) => ({
     ...place([lng, lat], { id, nom, type: { valeur: type }, lien: `https://www.refuges.info/point/${id}/fictif/`, ...properties }),
   });
@@ -160,7 +175,7 @@ function hutsBody(url: URL) {
   if (url.pathname === "/api/point") {
     return {
       features: [hut(1, "Gîte Imaginaire", "gîte d'étape", 9.6, 46.005, {
-        coord: { alt: 2100 }, places: { valeur: 12 }, etat: { valeur: "" }, date: { derniere_modif: "2025-06-11 10:39:16+02" },
+        coord: { alt: 2100 }, places: { valeur: 12 }, etat: { valeur: closed ? "Fermée" : "" }, date: { derniere_modif: "2025-06-11 10:39:16+02" },
         proprio: { nom: "Propriétaires", valeur: "Commune fictive" }, acces: { nom: "Accès", valeur: "Par le sentier fictif <b>sans balisage</b>." },
         info_comp: { eau: { nom: "Eau à moins de 100m", valeur: "Non" } },
       })],
@@ -170,10 +185,21 @@ function hutsBody(url: URL) {
   const [x, y] = [(west + east) / 2, (south + north) / 2];
   return {
     features: [
-      hut(1, "Gîte Imaginaire", "gîte d'étape", x, y + 0.005, { coord: { alt: 2100 }, places: { valeur: 12 }, etat: { valeur: "" } }),
+      hut(1, "Gîte Imaginaire", "gîte d'étape", x, y + 0.005, { coord: { alt: 2100 }, places: { valeur: 12 }, etat: { valeur: closed ? "Fermée" : "" } }),
       hut(2, "Cabane Inventée", "cabane non gardée", x + 0.003, y, { coord: {}, places: { valeur: 0 }, etat: { valeur: "Fermée" } }),
       hut(3, "Abri Trop Loin", "abri naturel", x + 1, y, {}),
     ],
+  };
+}
+
+/** Objet OpenStreetMap inventé, posé sur le point demandé ; seul le « Gîte Imaginaire » en a un. */
+function osmHutBody(query: string) {
+  const [, lat, lon] = /around:\d+,([\d.]+),([\d.]+)\)/.exec(query)!.map(Number);
+  return {
+    elements: [{
+      type: "node", id: 4242, lat, lon, timestamp: "2024-05-03T08:00:00Z",
+      tags: { tourism: "alpine_hut", name: "Gîte Imaginaire", opening_hours: "Jun 15-Sep 20", reservation: "required", website: "https://gite.example/", "reservation:website": "https://reservation.example/gite" },
+    }],
   };
 }
 
@@ -209,6 +235,7 @@ function c2cBody(url: URL) {
 /** Réponses enregistrées d'Overpass : la liste, ou la relation du GR 54 ; toute autre relation est introuvable. */
 function overpassBody(url: URL) {
   const query = url.searchParams.get("data") ?? "";
+  if (query.includes("alpine_hut")) return osmHutBody(query);
   if (query.includes("winter_sports")) return JSON.parse(readFileSync(fixture("ski/overpass-domaines.json"), "utf8"));
   if (!query.includes("relation(")) return routeFixture("overpass-liste");
   return query.includes("relation(2909096)") ? routeFixture("overpass-relation") : { elements: [] };
@@ -248,6 +275,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (url.pathname === "/api/itineraires/c2c") {
             return network.down.has("c2c") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: c2cBody(url) });
           }
+          if (url.pathname === "/api/neige/ch") {
+            return network.down.has("snow") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: snowBody(url) });
+          }
           if (url.pathname === "/api/avalanche/fr") {
             return network.down.has("bra") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: braBody(url, network.down) });
           }
@@ -275,7 +305,7 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         if (url.hostname === "www.refuges.info") {
           if (network.down.has("refuges")) return route.abort();
           if (network.down.has("refuges-comments") && url.searchParams.get("detail") === "fiche") return route.abort();
-          return route.fulfill({ headers, json: network.down.has("refuges-empty") ? { features: [] } : hutsBody(url) });
+          return route.fulfill({ headers, json: network.down.has("refuges-empty") ? { features: [] } : hutsBody(url, network.down.has("refuges-closed")) });
         }
         if (url.hostname === "overpass-api.de") {
           if (network.down.has("osm")) return route.abort();

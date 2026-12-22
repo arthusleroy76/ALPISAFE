@@ -9,6 +9,8 @@ import type { CompareValueId } from "@/domain/weather/compare";
 /** Textes de l'interface. Ton « partenaire de cordée » : voir `docs/tone-of-voice.md`. */
 export const fr = {
   brand: "AlpiSafe",
+  /** Même phrase sur `/fr/securite` et `/fr/hors-ligne` : une seule clé pour qu'elles ne puissent pas diverger. */
+  emergency112: "AlpiSafe n’est ni un SOS, ni un système de localisation, ni un détecteur de victimes. En cas d’urgence en Europe, appelle le 112.",
   basemaps: { ign: "IGN topo", "topo-alpes": "Topo Alpes" } as const,
   fallback: {
     "outside-coverage": "L'IGN ne couvre pas cette zone : Topo Alpes prend le relais, l'IGN revient en France.",
@@ -433,6 +435,9 @@ export const fr = {
     modified: (date: string) => `Fiche modifiée le ${date}. Ce n’est pas la date d’une vérification sur place.`,
     noDate: "Date de modification inconnue.",
     missing: "La période d’ouverture, les tarifs et la réservation n’ont pas de champ dans ces données : cherche-les dans le texte, ou demande au refuge.",
+    openingNotLoaded: "La période d’ouverture déclarée n’a pas pu être chargée. Recharge la page pour réessayer, ou demande au refuge.",
+    missingWithOsm: "Les tarifs n’ont pas de champ dans les données de refuges.info, ni la période d’ouverture ni la réservation : ces deux dernières sont cherchées à part dans OpenStreetMap, sous « Ouverture déclarée ». Pour le reste, lis le texte ou demande au refuge.",
+    sentOpening: "Ouvrir une fiche envoie aussi la position du refuge à Overpass (le service qui lit OpenStreetMap), pour y chercher la période d’ouverture déclarée.",
     link: "Voir la fiche sur refuges.info (nouvel onglet)",
     commentsTitle: "Commentaires de refuges.info",
     commentsCredit: "Écrits par des contributeurs, sans date, non vérifiés par AlpiSafe. CC BY-SA 2.0.",
@@ -504,6 +509,46 @@ export const fr = {
     loading: "Lecture des altitudes du relief pour ce tracé…",
     originTitle: "Provenance du tracé",
     gradesReminder: (grades: string) => `camptocamp indique : ${grades}. Rien n’est rempli à ta place : vérifie, puis recopie ce que tu retiens.`,
+    /** Filtres sur les résultats chargés : ils répètent ce que la source écrit, sans note ni « adapté à ton niveau ». */
+    filters: {
+      legend: "Filtrer les résultats",
+      note: "Ces filtres reprennent ce que chaque source écrit, rien de plus. Une cotation ne dit rien des conditions du jour : neige, météo, danger d’avalanche.",
+      activity: "Activité de l’itinéraire",
+      all: "Toutes",
+      scale: "Échelle de cotation",
+      noScale: "Aucune",
+      gradeFrom: "Cotation de",
+      gradeTo: "Cotation jusqu’à",
+      noBound: "Sans borne",
+      diffUpMin: "Dénivelé positif minimum (m)",
+      diffUpMax: "Dénivelé positif maximum (m)",
+      elevationMin: "Altitude maximale minimum (m)",
+      elevationMax: "Altitude maximale maximum (m)",
+      /** Ce que la source ne donne pas, par critère. */
+      lacks: {
+        activity: "sans activité",
+        grade: (scale: string) => `sans cotation « ${scale} »`,
+        diffUp: "sans dénivelé",
+        elevationMax: "sans altitude maximale",
+      },
+      showMissing: (what: string, count: number) => `Montrer aussi les itinéraires ${what} dans la source : ${count}`,
+      reset: "Réinitialiser les filtres",
+      count: (shown: number, total: number) => `${shown} ${shown > 1 ? "affichés" : "affiché"} sur ${total} après filtres.`,
+      none: (total: number) => `Aucun des ${total} itinéraires ne correspond à tes filtres : élargis-les ou réinitialise-les.`,
+    },
+    /** Ligne de la page Sources : Skitour est un lien, pas une source lue. */
+    skitourSource: {
+      use: "Lien seulement, dans la fiche d’un itinéraire de ski de randonnée, vers la page publique des sorties de Skitour. AlpiSafe ne lit rien de ce site pour les retours : ni sorties, ni dates, ni textes",
+      provider: "Skitour",
+      licence: "Rien n’est repris (topos CC BY-SA 4.0, sorties et photos CC BY-NC-ND 4.0) ; seul un lien vers une page publique",
+    },
+    /** Retours récents : liens seulement, AlpiSafe ne lit ni sorties ni dates de sorties. */
+    returns: {
+      title: "Retours récents",
+      unread: "AlpiSafe ne lit pas les retours : regarde la date du dernier sur la source.",
+      c2c: "Sorties récentes de cet itinéraire sur camptocamp",
+      skitour: "Page des sorties de Skitour : cherche ensuite le sommet dans son moteur de recherche",
+    },
   },
   webcams: {
     title: "Webcams",
@@ -959,6 +1004,24 @@ export const fr = {
     deleteReconnect: "Ta session a expiré : reconnecte-toi, puis réessaie.",
     deleteFailure: "Impossible de joindre ton compte. Réessaie dans un instant.",
     deleteRefused: "La suppression a été refusée. Réessaie, ou reconnecte-toi.",
+  },
+  offline: {
+    eyebrow: "Hors ligne",
+    title: "Tes sorties, sans réseau",
+    lede: "Cette page s’ouvre même en mode avion. Elle montre les sorties déjà gardées sur cet appareil, telles qu’elles l’étaient à leur enregistrement.",
+    listTitle: "Sorties gardées sur cet appareil",
+    empty: "Aucune sortie enregistrée sur cet appareil pour l’instant. Enregistre une sortie pendant que tu as du réseau : elle s’ouvrira ici ensuite.",
+    unreadable: "Les sorties gardées sur cet appareil ne peuvent pas être lues dans ce navigateur.",
+    savedOn: (date: string) => `Enregistrée le ${date}`,
+    dateUnknown: "date inconnue",
+    openSheet: "Voir la fiche",
+    closeSheet: "Fermer la fiche",
+    sheetTitle: (title: string) => `Fiche de ${title}`,
+    sheetUnreadable: "Cette sortie enregistrée ne peut plus être ouverte : son fichier est illisible.",
+    dataAge: "Les données de cette fiche (météo, bulletin, neige, état de l’itinéraire) datent du jour de l’enregistrement, pas d’aujourd’hui.",
+    notWorking: "Sans réseau, rien d’autre ne fonctionne sur AlpiSafe : ni la carte, ni la météo, ni les bulletins d’avalanche, ni la recherche d’itinéraires ou de refuges.",
+    limitsTitle: "Ce qui ne marche pas ici",
+    emergencyTitle: "En cas d’urgence",
   },
   mapSize: {
     panelWidth: "Largeur du panneau",

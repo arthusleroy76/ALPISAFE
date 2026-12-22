@@ -406,6 +406,11 @@
 /* Itinéraires en ligne : la source en pilule neutre, les faits ligne à ligne, aucune couleur de verdict. */
 .places .pill, .route-facts .pill { font-size: .6875rem; vertical-align: .1em; }
 .route-facts { display: grid; gap: .15rem; font-size: .88rem; overflow-wrap: anywhere; }
+/* Filtres des itinéraires : cases et boutons à 44 px au moins, bordure fine comme les autres groupes. */
+.route-filters { margin: 0; padding: .6rem .75rem; border: 1px solid var(--as-line); border-radius: var(--as-radius); min-inline-size: 0; }
+.route-filters legend { padding-inline: .25rem; font-size: .95rem; font-weight: 700; }
+.check-line { display: flex; align-items: center; gap: .75rem; min-height: 46px; font-size: .88rem; }
+.route-returns h4 { font-size: .95rem; }
 .route-links { display: grid; gap: .3rem; list-style: none; padding: 0; font-size: .88rem; overflow-wrap: anywhere; }
 /* Météo : cinq colonnes qui tiennent dans le panneau, sans défilement horizontal, sur téléphone aussi. */
 .forecast-facts { display: grid; gap: .3rem; font-size: .85rem; }
@@ -737,6 +742,9 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .forecast.levels thead th:first-child { width: 13%; }
 .forecast.levels thead th:nth-child(n+2) { width: auto; }
 .forecast.levels thead th small { text-transform: none; }
+
+/* Page hors ligne (/fr/hors-ligne) : la fiche d'une sortie gardée, rejouée dans un cadre isolé, sans script. */
+.offline-sheet { display: block; width: 100%; height: min(70vh, 40rem); margin-top: .6rem; border: 1px solid var(--as-line); background: #fff; }
 
 /* En-tête de la sortie : nom, secteur, date, étape et état d'enregistrement, en deux ou trois lignes ; un trait fin sous lui, ni ombre ni couleur. */
 /* Panneau étroit : un en-tête haut (report, alerte) défile au lieu de pousser les étapes hors de l'écran. */

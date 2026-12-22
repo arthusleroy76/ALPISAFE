@@ -48,7 +48,7 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   await expect(sheet).toContainText("Par le sentier fictif <b>sans balisage</b>.");
   await expect(sheet).toContainText("Eau à moins de 100m");
   await expect(sheet).toContainText("Fiche modifiée le 11 juin 2025");
-  await expect(sheet).toContainText("période d’ouverture, les tarifs et la réservation");
+  await expect(sheet).toContainText("Les tarifs n’ont pas de champ");
   await expect(sheet.getByRole("link", { name: /Voir la fiche sur refuges.info/ })).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/");
   expect(asked(network).map((url) => url.searchParams.get("id"))).toEqual([null, "1", "1"]);
 
@@ -73,6 +73,67 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   }).toBe(true);
   await sheet.getByRole("button", { name: "Revenir à la liste" }).click();
   await expect(results(page)).toHaveCount(2);
+});
+
+const overpassAsked = (network: Network) => network.requests.filter((r) => r.url.startsWith("https://overpass-api.de")).map((r) => new URL(r.url).searchParams.get("data")!);
+
+test("la fiche : période déclarée dans OpenStreetMap, datée et liée, seulement à l'ouverture", async ({ page, network }) => {
+  await openPlaces(page);
+  await around(page).click();
+  await expect(results(page)).toHaveCount(2);
+  expect(overpassAsked(network)).toEqual([]);
+  await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
+  const opening = section(page).getByRole("region", { name: "Ouverture déclarée" });
+  await expect(opening).toContainText("du 15 juin au 20 septembre");
+  await expect(opening).toContainText("Jun 15-Sep 20");
+  await expect(opening).toContainText("Réservation : obligatoire");
+  await expect(opening).toContainText("Gîte Imaginaire");
+  await expect(opening).toContainText("3 mai 2024");
+  await expect(opening).toContainText("peut être ancienne");
+  await expect(opening).toContainText("© les contributeurs d’OpenStreetMap");
+  await expect(opening.getByRole("link", { name: /Voir l’objet sur OpenStreetMap/ })).toHaveAttribute("href", "https://www.openstreetmap.org/node/4242");
+  await expect(opening.getByRole("link", { name: /gite.example/ })).toHaveAttribute("href", "https://gite.example/");
+  await expect(opening.getByRole("link", { name: /reservation.example/ })).toHaveAttribute("href", "https://reservation.example/gite");
+  await expect(opening).not.toContainText("aujourd’hui");
+  expect(overpassAsked(network)).toHaveLength(1);
+  expect(network.unexpected).toEqual([]);
+});
+
+test("Overpass en panne : la période est dite illisible, la fiche refuges.info reste", async ({ page, network }) => {
+  await openPlaces(page);
+  network.down.add("osm-busy");
+  await around(page).click();
+  await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
+  const sheet = section(page).getByRole("article", { name: "Gîte Imaginaire" });
+  await expect(sheet.getByRole("region", { name: "Ouverture déclarée" }).getByRole("alert")).toContainText("n’a pas pu être lue");
+  await expect(sheet).toContainText("Commune fictive");
+});
+
+test("refuges.info dit « Fermée » : la contradiction avec la période est signalée", async ({ page, network }) => {
+  await openPlaces(page);
+  network.down.add("refuges-closed");
+  await around(page).click();
+  await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
+  const opening = section(page).getByRole("region", { name: "Ouverture déclarée" });
+  await expect(opening.getByRole("alert")).toContainText("refuges.info indique « Fermée »");
+  await expect(opening.getByRole("alert")).toContainText("contredit");
+});
+
+test.describe("réseau coupé en cours de page", () => {
+  // Le service worker du hors ligne fait ses propres demandes : la coupure simulée ne les verrait pas.
+  test.use({ serviceWorkers: "block" });
+
+  test("un morceau de code introuvable : la période est dite illisible, la fiche refuges.info reste", async ({ page }) => {
+    await openPlaces(page);
+    await around(page).click();
+    await expect(results(page)).toHaveCount(2);
+    await page.route("**/_next/static/**", (route) => route.abort());
+    await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
+    const sheet = section(page).getByRole("article", { name: "Gîte Imaginaire" });
+    await expect(sheet).toContainText("Commune fictive");
+    await expect(sheet.getByRole("alert").filter({ hasText: "période d’ouverture" })).toBeVisible();
+    await expect(sheet.getByText("Demande à OpenStreetMap", { exact: false })).toHaveCount(0);
+  });
 });
 
 test("les commentaires en panne ne cachent pas la fiche", async ({ page, network }) => {
