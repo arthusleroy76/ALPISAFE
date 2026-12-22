@@ -192,3 +192,11 @@ test("à 375 px de large, la page ne déborde pas, même avec les résultats", a
   await expect(page.getByTestId("frost-result")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
+
+test("la page Sources cite Hub'Eau avec sa licence et la date de lecture", async ({ page }) => {
+  await page.goto("/fr/sources");
+  const row = page.getByRole("row", { name: /Hub’Eau, cours d’eau/ });
+  await expect(row).toContainText("Licence Ouverte Etalab 2.0");
+  await expect(row).toContainText("22/12/2026");
+  await expect(row.getByRole("link", { name: /Hub’Eau/ })).toHaveAttribute("href", /hubeau\.eaufrance\.fr/);
+});
