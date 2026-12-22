@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { daySummary, forecastDates, lengthOf, routeKey, type Span } from "@/domain/outing/route-compare";
+import { daySummary, forecastDates, lengthOf, routeKey, type DaySummary, type Span } from "@/domain/outing/route-compare";
 import type { RouteDetails, RouteSummary } from "@/domain/routes/c2c";
 import { outingsUrlOf, pageUrlOf, SKITOUR_OUTINGS_URL } from "@/domain/routes/links";
 import { isOld, ROUTES_WARNING, sourceDay } from "@/domain/routes/routes";
@@ -11,6 +11,7 @@ import { fr } from "@/i18n/fr";
 import { frComparateur as t } from "@/i18n/fr-comparateur";
 import { askHighPointWeather, type PointWeather, type RouteWeather } from "@/lib/route-weather";
 import type { RouteSheet } from "@/lib/routes";
+import { providers } from "@/providers";
 
 type Loaded = Extract<RouteSheet, { status: "ok" }>["route"];
 /** `undefined` : demande en cours ; `null` : la fiche n'est pas arrivée. */
@@ -20,10 +21,14 @@ const range = (span: Span | null, unit: string) =>
   span === null ? t.missing : Math.round(span.min) === Math.round(span.max) ? `${formatWhole(span.min)} ${unit}` : `${formatWhole(span.min)} à ${formatWhole(span.max)} ${unit}`;
 const external = (href: string, label: string) => <a href={href} target="_blank" rel="noopener">{fr.routes.newTab(label)}</a>;
 
-/** Les fiches une par une : Overpass refuse les demandes simultanées, et le client garde celles déjà reçues. */
-async function readSheets(list: RouteSummary[], details: (route: RouteSummary) => Promise<RouteSheet>, onSheet: (key: string, sheet: Loaded | null) => void) {
+/** `null` : le tableau a été refermé avant que cette fiche soit demandée. */
+type Details = (route: RouteSummary, wanted: () => boolean) => Promise<RouteSheet | null>;
+
+/** Les fiches une par une, et plus aucune dès que le tableau est refermé. */
+async function readSheets(list: RouteSummary[], details: Details, wanted: () => boolean, onSheet: (key: string, sheet: Loaded | null) => void) {
   for (const route of list) {
-    const answer = await details(route);
+    const answer = await details(route, wanted);
+    if (!answer || !wanted()) return;
     onSheet(routeKey(route), answer.status === "ok" ? answer.route : null);
   }
 }
@@ -31,23 +36,29 @@ async function readSheets(list: RouteSummary[], details: (route: RouteSummary) =
 export default function RouteComparator({ routes, details, onBack }: {
   /** Dans l'ordre des choix. */
   routes: RouteSummary[];
-  details: (route: RouteSummary) => Promise<RouteSheet>;
+  details: Details;
   onBack: () => void;
 }) {
   const [sheets, setSheets] = useState<Sheets>({});
   const [days] = useState(() => forecastDates(Date.now()));
   const [date, setDate] = useState(days[1]);
-  const [weather, setWeather] = useState<RouteWeather | "asking" | null>(null);
+  const [weather, setWeather] = useState<RouteWeather | "asking" | "stale" | null>(null);
+  /** Une réponse météo en vol ne s'affiche pas si les fiches ont été redemandées depuis. */
+  const weatherRequest = useRef(0);
   const [thisYear] = useState(() => new Date().getUTCFullYear());
   const title = useRef<HTMLHeadingElement>(null);
 
   const keep = (key: string, sheet: Loaded | null | undefined) => setSheets((now) => ({ ...now, [key]: sheet }));
+  const shown = useRef(false);
+  const wanted = () => shown.current;
   useEffect(() => {
     let alive = true;
+    shown.current = true;
     title.current?.focus();
-    void readSheets(routes, details, (key, sheet) => alive && keep(key, sheet));
+    void readSheets(routes, details, () => alive, keep);
     return () => {
       alive = false;
+      shown.current = false;
     };
     // Les itinéraires comparés ne changent pas tant que le comparateur est ouvert.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -57,16 +68,20 @@ export default function RouteComparator({ routes, details, onBack }: {
   const failed = routes.filter((route) => sheets[routeKey(route)] === null);
 
   const retry = () => {
+    weatherRequest.current += 1;
+    setWeather((now) => now && "stale");
     failed.forEach((route) => keep(routeKey(route), undefined));
-    void readSheets(failed, details, keep);
+    void readSheets(failed, details, wanted, keep);
   };
 
   const askWeather = async () => {
+    const request = (weatherRequest.current += 1);
     setWeather("asking");
-    setWeather(await askHighPointWeather(routes.flatMap((route) => {
+    const answer = await askHighPointWeather(routes.flatMap((route) => {
       const sheet = sheets[routeKey(route)];
-      return sheet ? [{ key: routeKey(route), segments: sheet.segments }] : [];
-    })));
+      return sheet ? [{ key: routeKey(route), segments: sheet.segments, incomplete: !!(sheet.cut || sheet.gaps) }] : [];
+    }));
+    if (request === weatherRequest.current) setWeather(answer);
   };
 
   /** Une ligne du tableau : la même question posée à chaque itinéraire. */
@@ -80,14 +95,27 @@ export default function RouteComparator({ routes, details, onBack }: {
   const fromSheet = (label: string, cell: (sheet: Loaded, route: RouteSummary) => React.ReactNode) =>
     row(label, (route, sheet) => (sheet === undefined ? "…" : sheet === null ? t.sheetMissing : cell(sheet, route)));
 
-  const received = weather && weather !== "asking" ? weather : null;
-  const weatherRow = (label: string, cell: (day: NonNullable<ReturnType<typeof daySummary>>, point: Extract<PointWeather, { status: "ok" }>) => React.ReactNode) =>
+  const received = weather && typeof weather === "object" ? weather : null;
+  const weatherRow = (label: string, cell: (day: DaySummary, point: Extract<PointWeather, { status: "ok" }>) => React.ReactNode) =>
     row(label, (route) => {
       const point = received!.points[routeKey(route)];
       if (!point) return t.weather.none["no-sheet"];
       if (point.status !== "ok") return t.weather.none[point.status];
       const day = daySummary(received!.times, point.forecast.hours, received!.timezone, date);
-      return day ? <>{cell(day, point)}{day.hours < 23 && <small>{t.weather.hours(day.hours)}</small>}</> : t.weather.none["no-day"];
+      if (!day) return t.weather.none["no-day"];
+      return <>{cell(day, point)}</>;
+    });
+  /** Valeur de la journée, avec les heures qui la portent quand il en manque, et la réserve sur le point haut. */
+  const dayRow = (label: string, value: keyof DaySummary["counts"] | null, text: (day: DaySummary) => string) =>
+    weatherRow(label, (day, { point }) => {
+      const hours = value === null ? 0 : day.counts[value];
+      return (
+        <>
+          {text(day)}
+          {hours > 0 && (hours < day.hours || day.hours < 23) && <small>{t.weather.hours(hours)}</small>}
+          {point.partial && <small>{t.weather.partialShort}</small>}
+        </>
+      );
     });
 
   return (
@@ -106,20 +134,27 @@ export default function RouteComparator({ routes, details, onBack }: {
 
       <div className="stack">
         <h4>{t.weather.title}</h4>
-        <div className="field">
-          <label>
-            <span>{t.weather.date}</span>
-            <input type="date" min={days[0]} max={days[days.length - 1]} value={date} onChange={(event) => event.target.value && setDate(event.target.value)} />
-          </label>
-        </div>
-        <div className="hut-actions">
-          <button type="button" className="button" disabled={asking || weather === "asking"} onClick={() => void askWeather()}>{t.weather.ask}</button>
-        </div>
-        <p className="hint">{t.weather.sent}</p>
-        <p role="status" className="hint">
-          {weather === "asking" && t.weather.asking}
-          {received && received.times.length > 0 && t.weather.done(formatMoment(received.askedAt / 1000, received.timezone))}
-        </p>
+        {!providers.weather.enabled ? (
+          <p className="notice">{t.weather.off}</p>
+        ) : (
+          <>
+            <div className="field">
+              <label>
+                <span>{t.weather.date}</span>
+                <input type="date" min={days[0]} max={days[days.length - 1]} value={date} onChange={(event) => event.target.value && setDate(event.target.value)} />
+              </label>
+            </div>
+            <div className="hut-actions">
+              <button type="button" className="button" disabled={asking || weather === "asking"} onClick={() => void askWeather()}>{t.weather.ask}</button>
+            </div>
+            <p className="hint">{t.weather.sent}</p>
+            <p role="status" className="hint">
+              {weather === "asking" && t.weather.asking}
+              {received && received.times.length > 0 && t.weather.done(formatMoment(received.askedAt / 1000, received.timezone))}
+              {weather === "stale" && t.weather.stale}
+            </p>
+          </>
+        )}
       </div>
 
       <p className="hint">{t.scroll}</p>
@@ -155,12 +190,12 @@ export default function RouteComparator({ routes, details, onBack }: {
                 {weatherRow(t.rows.point, (_day, { point }) => (
                   <>{t.weather.pointValue(formatElevation(point.elevation))}{point.partial && <small>{t.weather.pointPartial}</small>}</>
                 ))}
-                {weatherRow(t.rows.temperature, (day) => range(day.temperature, "°C"))}
-                {weatherRow(t.rows.gusts, (day) => (day.gustsMax === null ? t.missing : `${formatWhole(day.gustsMax)} km/h`))}
-                {weatherRow(t.rows.precipitation, (day) => (day.precipitation === null ? t.missing : formatAmount(day.precipitation, "mm")))}
-                {weatherRow(t.rows.snowfall, (day) => (day.snowfall === null ? t.missing : formatAmount(day.snowfall, "cm")))}
-                {weatherRow(t.rows.freezing, (day) => range(day.freezing, "m"))}
-                {weatherRow(t.rows.snowDepth, (day) => (day.snowDepthNoon === null ? t.missing : `${formatWhole(day.snowDepthNoon)} cm`))}
+                {dayRow(t.rows.temperature, "temperature", (day) => range(day.temperature, "°C"))}
+                {dayRow(t.rows.gusts, "gusts", (day) => (day.gustsMax === null ? t.missing : `${formatWhole(day.gustsMax)} km/h`))}
+                {dayRow(t.rows.precipitation, "precipitation", (day) => (day.precipitation === null ? t.missing : formatAmount(day.precipitation, "mm")))}
+                {dayRow(t.rows.snowfall, "snowfall", (day) => (day.snowfall === null ? t.missing : formatAmount(day.snowfall, "cm")))}
+                {dayRow(t.rows.freezing, "freezing", (day) => range(day.freezing, "m"))}
+                {dayRow(t.rows.snowDepth, null, (day) => (day.snowDepthNoon === null ? t.missing : `${formatWhole(day.snowDepthNoon)} cm`))}
               </>
             )}
             {row(t.rows.page, (route) => external(pageUrlOf(route.source, route.id), t.page[route.source]))}

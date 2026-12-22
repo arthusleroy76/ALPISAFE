@@ -22,17 +22,18 @@ type Deps = {
  * Rien ne part sans le geste de la personne ; un itinéraire qui échoue n'empêche pas les autres.
  */
 export async function askHighPointWeather(
-  routes: Array<{ key: string; segments: Line[] }>,
+  /** `incomplete` : tracé coupé à la zone ou troué, le point haut peut être sur la partie absente. */
+  routes: Array<{ key: string; segments: Line[]; incomplete?: boolean }>,
   { elevate = (lines) => elevateLines(lines, providers.terrain), forecast = fetchLevels }: Deps = {},
 ): Promise<RouteWeather> {
   const points: Record<string, PointWeather> = {};
   const located: Array<{ key: string; point: HighPoint }> = [];
   await Promise.all(
-    routes.map(async ({ key, segments }) => {
+    routes.map(async ({ key, segments, incomplete }) => {
       if (!segments.some((segment) => segment.length)) return void (points[key] = { status: "no-trace" });
       const relief = await elevate(segments);
       const point = "elevations" in relief ? highestPoint(segments, relief.elevations) : null;
-      if (point) located.push({ key, point });
+      if (point) located.push({ key, point: { ...point, partial: point.partial || !!incomplete } });
       else points[key] = { status: "no-relief" };
     }),
   );

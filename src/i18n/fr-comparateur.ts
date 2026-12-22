@@ -7,6 +7,8 @@ export const frChoix = {
   chosen: "Choisis",
   compare: (n: number) => (n >= 2 ? `Comparer ces ${n} itinéraires` : "Comparer"),
   clear: "Tout décocher",
+  hidden: "Masqués par les filtres, toujours cochés :",
+  uncheck: (name: string) => `Décocher : ${name}`,
 };
 
 export const frComparateur = {
@@ -55,7 +57,10 @@ export const frComparateur = {
     asking: "Demande en cours…",
     done: (when: string) => `Prévision Open-Meteo (modèle DWD ICON) reçue le ${when}. Valeurs d’un modèle pour une maille de quelques kilomètres, pas des mesures ni l’état d’une pente.`,
     pointValue: (elevation: string) => `${elevation} (relief)`,
-    pointPartial: "altitudes incomplètes : le point haut peut être ailleurs",
+    pointPartial: "tracé ou altitudes incomplets : le point haut peut être ailleurs",
+    partialShort: "le point haut peut être ailleurs",
+    off: "La météo n’est pas disponible sur ce site.",
+    stale: "Les fiches ont changé : redemande la météo.",
     hours: (n: number) => `sur ${n} h seulement`,
     none: {
       "no-trace": "pas de tracé : point haut inconnu",

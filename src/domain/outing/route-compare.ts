@@ -56,6 +56,8 @@ export type DaySummary = {
   temperature: Span | null; gustsMax: number | null; precipitation: number | null; snowfall: number | null; freezing: Span | null;
   /** Neige au sol du modèle à 12 h, en cm. */
   snowDepthNoon: number | null;
+  /** Heures qui portent une valeur, valeur par valeur : un cumul sur six heures n'est pas celui de la journée. */
+  counts: Record<"temperature" | "gusts" | "precipitation" | "snowfall" | "freezing", number>;
 };
 
 const dayFormat = (timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
@@ -70,13 +72,15 @@ export function daySummary(times: number[], hours: LevelHour[], timeZone: string
   if (at.length === 0) return null;
   const read = (key: keyof LevelHour) => at.flatMap((i) => (typeof hours[i]?.[key] === "number" ? [hours[i][key] as number] : []));
   const noon = at.find((i) => Number(hourOf.format(times[i] * 1000)) === 12);
+  const [temperature, gusts, precipitation, snowfall, freezing] = (["temperature", "gusts", "precipitation", "snowfall", "freezing"] as const).map(read);
   return {
     hours: at.length,
-    temperature: span(read("temperature")),
-    gustsMax: span(read("gusts"))?.max ?? null,
-    precipitation: total(read("precipitation")),
-    snowfall: total(read("snowfall")),
-    freezing: span(read("freezing")),
+    temperature: span(temperature),
+    gustsMax: span(gusts)?.max ?? null,
+    precipitation: total(precipitation),
+    snowfall: total(snowfall),
+    freezing: span(freezing),
+    counts: { temperature: temperature.length, gusts: gusts.length, precipitation: precipitation.length, snowfall: snowfall.length, freezing: freezing.length },
     snowDepthNoon: noon === undefined ? null : (hours[noon]?.snowDepth ?? null),
   };
 }

@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { parseC2cRoute } from "../../src/domain/routes/c2c";
 import { ROUTES_WARNING } from "../../src/domain/routes/routes";
-import { expect, isUncovered, openFold, openMap, settled, test, type Network } from "./support";
+import { expect, fixture, isUncovered, openFold, openMap, settled, test, type Network } from "./support";
 
 const LAUTARET = "Refuge Adèle Planchard : depuis le Col du Lautaret";
 const GR54 = "GR 54 · Tour de l'Oisans et Écrins";
@@ -98,6 +100,41 @@ test("une fiche ou la prévision qui manque n'efface pas le reste", async ({ pag
   await section(page).getByRole("button", { name: "Redemander les fiches manquantes" }).click();
   await expect(line(page, "Distance de l’itinéraire").nth(1)).toHaveText("non fourni");
   await expect(section(page).getByRole("alert")).toHaveCount(0);
+});
+
+test("un tracé incomplet : la réserve est écrite dans sa colonne", async ({ page }) => {
+  await openList(page);
+  // La fiche enregistrée, donnée comme coupée et trouée, à la forme du relais.
+  const read = (name: string): unknown => JSON.parse(readFileSync(fixture(`routes/${name}.json`), "utf8"));
+  const sheet = { ...parseC2cRoute(read("c2c-itineraire"), read("c2c-historique")), cut: true, gaps: true };
+  await page.route(/\/api\/itineraires\/c2c\?id=845733/, (route) => route.fulfill({ json: { status: "ok", route: sheet } }));
+  await compare(page, [LAUTARET, SANS_TRACE]);
+  await section(page).getByRole("button", { name: "Demander la météo au point haut" }).click();
+  for (const label of ["Point haut lu sur le relief", "Température", "Neige au sol à 12 h (modèle)"]) {
+    await expect(line(page, label).nth(0)).toContainText("point haut peut être ailleurs");
+  }
+});
+
+test("redemander des fiches efface la météo déjà reçue", async ({ page, network }) => {
+  await openList(page);
+  network.down.add("osm");
+  await compare(page, [LAUTARET, GR54]);
+  await section(page).getByRole("button", { name: "Demander la météo au point haut" }).click();
+  await expect(line(page, "Température").nth(0)).toContainText("°C");
+  network.down.delete("osm");
+  await section(page).getByRole("button", { name: "Redemander les fiches manquantes" }).click();
+  await expect(table(page).getByRole("rowheader", { name: "Température" })).toHaveCount(0);
+  await expect(section(page)).toContainText("redemande la météo");
+});
+
+test("un itinéraire coché puis masqué par un filtre se décoche quand même", async ({ page }) => {
+  await openList(page);
+  await box(page, LAUTARET).check();
+  await section(page).getByRole("button", { name: "Filtrer les résultats" }).click();
+  await section(page).getByRole("spinbutton", { name: "Dénivelé positif minimum (m)" }).fill("1500");
+  await expect(box(page, LAUTARET)).toHaveCount(0);
+  await section(page).getByRole("button", { name: `Décocher : ${LAUTARET}` }).click();
+  await expect(section(page).getByRole("button", { name: "Comparer" })).toHaveCount(0);
 });
 
 test.describe("sur téléphone", () => {

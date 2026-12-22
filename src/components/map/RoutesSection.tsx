@@ -191,6 +191,8 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
     wasComparing.current = comparing;
   }, [comparing]);
   const isPicked = (route: RouteSummary) => picked.some((other) => routeKey(other) === routeKey(route));
+  /** Cochés mais absents de la liste filtrée : sans case à l'écran, il leur faut leur propre bouton. */
+  const hidden = picked.filter((route) => !filtered.shown.some((other) => routeKey(other) === routeKey(route)));
   const back = () => {
     if (open) returnTo.current = `${open.route.source}-${open.route.id}`;
     routes.close();
@@ -251,6 +253,16 @@ export function RoutesSection({ routes, center, activity, onPreview, onLoad, onV
               <p aria-live="polite" className="hint">{picked.length > 0 && frChoix.count(picked.length)} {picked.length === MAX_COMPARED && frChoix.full}</p>
               {/* Dits par leur nom : un filtre peut les masquer de la liste sans les décocher. */}
               {picked.length > 0 && <p className="hint">{frChoix.chosen} : {picked.map((route) => route.name).join(" ; ")}</p>}
+              {hidden.length > 0 && (
+                <>
+                  <p className="hint">{frChoix.hidden}</p>
+                  <div className="hut-actions">
+                    {hidden.map((route) => (
+                      <button key={routeKey(route)} type="button" className="button button-quiet" onClick={() => routes.toggle(route)}>{frChoix.uncheck(route.name)}</button>
+                    ))}
+                  </div>
+                </>
+              )}
             </div>
           )}
           {!open && filtered.shown.length > 0 && (

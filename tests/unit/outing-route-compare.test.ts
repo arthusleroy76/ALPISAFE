@@ -83,13 +83,22 @@ describe("journée au point haut", () => {
   it("ne prend que les heures du jour demandé, dans le fuseau du point", () => {
     expect(daySummary(times, hours, "Europe/Paris", "2026-12-24")).toEqual({
       hours: 24, temperature: { min: -4, max: 19 }, gustsMax: 24, precipitation: 12, snowfall: 6, freezing: null, snowDepthNoon: 62,
+      counts: { temperature: 24, gusts: 24, precipitation: 24, snowfall: 24, freezing: 0 },
     });
   });
 
   it("une valeur jamais donnée reste absente, jamais zéro", () => {
     expect(daySummary(times, times.map(() => hour({})), "Europe/Paris", "2026-12-24")).toEqual({
       hours: 24, temperature: null, gustsMax: null, precipitation: null, snowfall: null, freezing: null, snowDepthNoon: null,
+      counts: { temperature: 0, gusts: 0, precipitation: 0, snowfall: 0, freezing: 0 },
     });
+  });
+
+  it("compte les heures données pour chaque valeur à part", () => {
+    const gappy = times.map((_, i) => hour({ temperature: 1, precipitation: i < 7 ? 1 : null }));
+    const day = daySummary(times, gappy, "Europe/Paris", "2026-12-24")!;
+    expect(day.counts).toMatchObject({ temperature: 24, precipitation: 6 });
+    expect(day.precipitation).toBe(6);
   });
 
   it("un jour hors de la prévision : rien", () => {

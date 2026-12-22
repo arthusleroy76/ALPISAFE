@@ -10,7 +10,7 @@ La liste des itinéraires en ligne (camptocamp, OpenStreetMap) avec les filtres 
 
 - Une case par ligne, 2 à 4 cochées. Au-delà de 4 les autres cases sont désactivées et c'est écrit.
 - Colonnes dans l'ordre des choix. Aucun tri, score, couleur de préférence, conseil ni verdict.
-- Un itinéraire coché puis masqué par un filtre reste coché : son nom est écrit au-dessus de la liste.
+- Un itinéraire coché puis masqué par un filtre reste coché : il a son bouton « Décocher » au-dessus de la liste.
 - Une nouvelle recherche décoche tout.
 - Valeur absente : « non fourni ». Fiche non arrivée : « fiche non reçue » (les deux ne disent pas la même chose).
 
@@ -32,6 +32,14 @@ La liste des itinéraires en ligne (camptocamp, OpenStreetMap) avec les filtres 
 - À l'ouverture : une fiche par itinéraire, l'une après l'autre (Overpass refuse les demandes simultanées), gardées par le client existant. « Redemander les fiches manquantes » ne relance que les échecs.
 - Au clic sur « Demander la météo au point haut » : altitude du relief sur le tracé de chaque itinéraire, puis **une seule** demande Open-Meteo pour tous les points hauts. Sept jours reviennent : changer de date ne redemande rien.
 - Un itinéraire sans tracé ou sans relief le dit dans sa colonne, sans gêner les autres. La page Sources dit que les points hauts partent chez Open-Meteo.
+
+## Après relecture
+
+- Tracé coupé à la zone ou troué : point haut « partiel », réserve écrite sur chaque ligne météo et neige de la colonne.
+- Redemander des fiches efface la météo reçue ou en vol, à redemander.
+- « sur n h » compte les heures qui portent la valeur de la ligne.
+- Météo coupée (`providers.weather`) : ni date, ni bouton, ni tuiles de relief.
+- Fiches en file d'une demande à la fois, partagée entre deux ouvertures ; tableau refermé, plus rien n'est demandé.
 
 ## Limites (écrites à l'écran)
 

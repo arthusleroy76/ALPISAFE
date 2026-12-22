@@ -20,6 +20,14 @@ describe("météo au point haut de chaque itinéraire", () => {
     expect(answer.points.c).toEqual({ status: "no-trace" });
   });
 
+  it("un tracé coupé ou troué rend le point haut partiel", async () => {
+    const elevate = vi.fn(async () => ({ status: "ok" as const, elevations: [[1000, 2000]] }));
+    const forecast = async (levels: Level[]) => forecastOf(levels);
+    const answer = await askHighPointWeather([{ key: "cut", segments: line(45), incomplete: true }, { key: "full", segments: line(45) }], { elevate, forecast });
+    expect(answer.points.cut).toMatchObject({ point: { partial: true } });
+    expect(answer.points.full).toMatchObject({ point: { partial: false } });
+  });
+
   it("aucun point situé : aucune demande de prévision", async () => {
     const forecast = vi.fn(async (levels: Level[]) => forecastOf(levels));
     const answer = await askHighPointWeather([{ key: "c", segments: [] }], { elevate: vi.fn(), forecast });
