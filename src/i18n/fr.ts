@@ -963,7 +963,7 @@ export const fr = {
       "Un horaire estimé le long de la trace, d’après une règle de marche (norme DIN 33466, reprise par les clubs alpins), arrondi à 5 minutes.",
       "Une seconde trace en variante, comparée à la tienne (distance, dénivelés, pente, horaire), sans classement de sécurité entre les deux.",
       "Les étapes Objectif, Conditions, Itinéraire, Équipe puis Fiche pour préparer la sortie, et une fiche imprimable en HTML à garder sur ton appareil.",
-      "Près des glaciers suisses, « Ce qui a changé » depuis 1973, d’après les inventaires GLAMOS.",
+      "Près des glaciers suisses et du Haut-Adige, « Ce qui a changé » depuis 1973 ou 1997, d’après les inventaires GLAMOS et ceux de la province.",
       "Un fichier de plus de 200 Ko est lu à part, pour ne pas figer la page pendant la lecture.",
     ],
     lectureWeather: "La météo à l’heure estimée de passage à chaque point ajouté, quand elle est branchée sur cette installation.",
