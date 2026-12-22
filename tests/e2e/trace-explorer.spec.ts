@@ -58,11 +58,11 @@ test("pendant un suivi GPS, son état et l'arrêt restent visibles, trace ouvert
   await expect(stop).toBeVisible();
 });
 
-test("Explorer : Chercher liste quatre lignes repliées, qui gardent leurs résultats", async ({ page }) => {
+test("Explorer : Chercher liste ses lignes repliées, qui gardent leurs résultats", async ({ page }) => {
   await openMap(page);
   await openSearch(page);
   await expect(page.getByRole("heading", { name: "Autour du centre de la carte" })).toBeVisible();
-  await expect(page.locator(".folds:visible .fold-title")).toHaveText(["Refuges et cabanes", "Domaines skiables", "Webcams", "Massifs"]);
+  await expect(page.locator(".folds:visible .fold-title")).toHaveText(["Refuges et cabanes", "Domaines skiables", "Parkings", "Webcams", "Massifs"]);
   await openFold(page, "Refuges et cabanes");
   await page.getByRole("button", { name: "Autour du centre de la carte" }).click();
   const list = page.getByRole("list", { name: "Hébergements trouvés" });

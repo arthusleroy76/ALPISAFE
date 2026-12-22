@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import { parkingQuery, parseParkings, trackStart } from "@/domain/parkings/parkings";
+import { frParkings } from "@/i18n/fr-parkings";
+import { createParkings } from "@/lib/parkings";
+
+const from = { lat: 45.05, lng: 6.4 };
+const provider = { enabled: true, url: "https://overpass.example/api/interpreter" };
+const reply = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status });
+const node = (id: number, lat: number, tags: Record<string, string> = {}, extra: object = {}) =>
+  ({ type: "node", id, lat, lon: 6.4, timestamp: "2024-05-02T10:00:00Z", tags: { amenity: "parking", ...tags }, ...extra });
+
+describe("parkingQuery", () => {
+  it("cherche autour du point, sans les accès privés ou interdits", () => {
+    const query = parkingQuery({ lat: 45.0500049, lng: 6.4000051 });
+    expect(query).toContain("around:1500,45.05,6.4)");
+    expect(query).toContain('["amenity"="parking"]');
+    expect(query).toContain('["access"!~"^(private|no)$"]');
+    expect(query).toContain("out meta center");
+  });
+});
+
+describe("parseParkings", () => {
+  it("trie par distance à vol d'oiseau et ne garde que ce qui est déclaré", () => {
+    const list = parseParkings({ elements: [
+      node(1, 45.06),
+      { type: "way", id: 2, center: { lat: 45.051, lon: 6.4 }, tags: { amenity: "parking", name: "Parking du Lac", fee: "yes", capacity: "40", ele: "1850", maxheight: "2.1", access: "customers" } },
+    ] }, from)!;
+    expect(list.map((p) => p.id)).toEqual([2, 1]);
+    expect(list[0]).toMatchObject({ type: "way", name: "Parking du Lac", fee: "yes", capacity: "40", ele: "1850", maxheight: "2.1", access: "customers", modified: null });
+    expect(list[0].distanceM).toBeGreaterThan(100);
+    expect(list[0].distanceM).toBeLessThan(125);
+    expect(list[1]).toMatchObject({ name: null, fee: null, capacity: null, ele: null, maxheight: null, access: null, modified: "2024-05-02" });
+  });
+
+  it("écarte les accès privés, les autres objets et ceux sans position", () => {
+    const list = parseParkings({ elements: [
+      node(1, 45.05, { access: "private" }), node(2, 45.05, { access: "no" }), node(3, 45.05, { amenity: "bench" }),
+      { type: "way", id: 4, tags: { amenity: "parking" } }, node(5, 45.05, { access: "permit" }),
+    ] }, from)!;
+    expect(list.map((p) => p.id)).toEqual([5]);
+  });
+
+  it("ne garde que les accès ouverts au public, sur autorisation ou aux clients, ou non précisés", () => {
+    const kept: Array<Record<string, string>> = [{}, { access: "yes" }, { access: "public" }, { access: "permissive" }, { access: "customers" }, { access: "permit" }, { access: "destination" }, { access: "private;customers" }];
+    const out: Array<Record<string, string>> = [
+      { access: "residents" }, { access: "employees" }, { access: "military" }, { access: "agricultural" }, { access: "forestry" }, { access: "delivery" },
+      { access: "private;residents" }, { motor_vehicle: "no" }, { motor_vehicle: "private" }, { motorcar: "no" }, { access: "yes", motorcar: "private" },
+    ];
+    const list = parseParkings({ elements: [...kept, ...out].map((tags, i) => node(i + 1, 45.05, tags)) }, from)!;
+    expect(list.map((p) => p.id).sort((a, b) => a - b)).toEqual(kept.map((_, i) => i + 1));
+  });
+
+  it("ignore une hauteur maximale « default » ou « none »", () => {
+    const list = parseParkings({ elements: [node(1, 45.05, { maxheight: "default" }), node(2, 45.06, { maxheight: "none" }), node(3, 45.07, { maxheight: "1.9" })] }, from)!;
+    expect(list.map((p) => p.maxheight)).toEqual([null, null, "1.9"]);
+  });
+
+  it("ne confond pas une réponse illisible ou tronquée avec une liste vide", () => {
+    expect(parseParkings({}, from)).toBeNull();
+    expect(parseParkings({ elements: [] }, from)).toEqual([]);
+  });
+});
+
+describe("textes", () => {
+  it("donne une unité à une hauteur nue, sans toucher une valeur qui en porte une", () => {
+    expect(frParkings.maxheight("2.1")).toBe("Hauteur maximale : 2.1 m");
+    expect(frParkings.maxheight("6'7\"")).toBe("Hauteur maximale : 6'7\"");
+    expect(frParkings.maxheight("2 m")).toBe("Hauteur maximale : 2 m");
+  });
+
+  it("signale clients et autorisation même parmi plusieurs valeurs", () => {
+    expect(frParkings.access("private;customers")).toBe("Accès déclaré : private ; réservé aux clients");
+  });
+});
+
+describe("trackStart", () => {
+  it("est le premier point du premier segment qui en a", () => {
+    expect(trackStart([{ points: [] }, { points: [{ lat: 1, lon: 2 }, { lat: 3, lon: 4 }] }])).toEqual({ lat: 1, lng: 2 });
+    expect(trackStart([])).toBeNull();
+  });
+});
+
+describe("createParkings", () => {
+  it("rend la liste lue chez Overpass, sans cookie", async () => {
+    let init: RequestInit | undefined;
+    const client = createParkings({ provider, fetcher: async (_url: string, options?: RequestInit) => { init = options; return reply(200, { elements: [node(1, 45.05)] })(); } });
+    expect(await client.find(from)).toMatchObject({ status: "ok", parkings: [{ id: 1 }] });
+    expect(init?.credentials).toBe("omit");
+  });
+
+  it("dit occupé pour un 200 qui porte une remarque de délai, même avec des éléments", async () => {
+    const body = { remark: "runtime error: Query timed out in \"query\"", elements: [node(1, 45.05)] };
+    expect(await createParkings({ provider, fetcher: reply(200, body) }).find(from)).toEqual({ status: "busy" });
+  });
+
+  it("distingue occupé, en échec et illisible", async () => {
+    expect(await createParkings({ provider, fetcher: reply(429, {}) }).find(from)).toEqual({ status: "busy" });
+    expect(await createParkings({ provider, fetcher: reply(500, {}) }).find(from)).toEqual({ status: "failed" });
+    expect(await createParkings({ provider, fetcher: reply(200, { rien: 1 }) }).find(from)).toEqual({ status: "failed" });
+    expect(await createParkings({ provider, fetcher: async () => { throw new Error("hors ligne"); } }).find(from)).toEqual({ status: "failed" });
+  });
+});

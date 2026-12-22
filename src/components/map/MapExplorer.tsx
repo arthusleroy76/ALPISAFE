@@ -45,6 +45,8 @@ import { AspectsKey } from "./AspectsLegend";
 import { DrawPanel } from "./DrawPanel";
 import { SkiSection } from "./SkiSection";
 import { useSki } from "./useSki";
+import { useParkings } from "./useParkings";
+import { trackStart, type Parking } from "@/domain/parkings/parkings";
 import { GpxPanel, TraceFooter, type LoadedTrack } from "./GpxPanel";
 import { LayersPanel, shownLayers } from "./LayersPanel";
 import { MassifsPanel } from "./MassifsPanel";
@@ -78,6 +80,7 @@ import { makeGpxWorker } from "./gpx-worker";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
 
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
+const ParkingsSection = dynamic(() => import("./ParkingsSection"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
 type SheetSize = "peek" | "half" | "full";
@@ -177,6 +180,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [routePreview, setRoutePreview] = useState<{ open: OpenRoute; segments: LoadedTrack["gpx"]["segments"] } | null>(null);
   const webcams = useWebcams();
   const ski = useSki();
+  const startParkings = useParkings();
+  const centerParkings = useParkings();
+  /** Parking pointé sur la carte, à côté du repère d'un lieu. Il appartient à la trace à l'écran quand il est posé. */
+  const [parked, setParked] = useState<{ lng: number; lat: number; name: string; track: LoadedTrack | null } | null>(null);
+  if (parked && parked.track !== track) setParked(null);
+  const unmarkParking = parked ? () => setParked(null) : undefined;
   const weather = useWeather();
   const avalanche = useAvalanche();
   const euregio = useAvalanche(fetchEuregioBulletin);
@@ -550,6 +559,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     if (result.status === "ok") loadDrawn(draftToGpx(resumable, result.elevated));
     else setElevateError(result.status === "incomplete" ? fr.draw.incomplete(result.missing) : result.status === "too-wide" ? fr.draw.tooWide : fr.draw.reliefOff);
   };
+  const showParking = (parking: Parking) => {
+    setParked({ lng: parking.lng, lat: parking.lat, name: parking.name ?? "Parking sans nom", track });
+    flyFromPanel([parking.lng, parking.lat], 16);
+  };
   const showPlace = (place: Place) => {
     places.mark(place);
     flyFromPanel([place.lng, place.lat], place.zoom);
@@ -747,6 +760,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   );
   // Toujours monté : l'envoi des points continue hors de l'onglet Trace.
   const shareBlock = providers.accounts.enabled && <ShareSection key="share" live={live} visible={tab === "trace" && (!draft || tracking)} unfolded={tracking || isOpen("gps")} />;
+  const start = track && trackStart(track.gpx.segments);
+  const parkingBlock = onTrace && start && providers.routes.osm.enabled && (
+    <Fold key="parkings" title="Parkings près du départ" open={isOpen("parkings-start")} onToggle={() => toggleFold("parkings-start")}>
+      {isOpen("parkings-start") && <ParkingsSection parkings={startParkings} origin="start" point={start} onShow={showParking} onUnmark={unmarkParking} />}
+    </Fold>
+  );
   const footer = onTrace && !track && <TraceFooter key="footer" busy={busy} onDemo={onDemo} />;
 
   const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: weatherLayerId, pistes: ski.pistes.length > 0 });
@@ -810,7 +829,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         <div role="tabpanel" id="panel-content" aria-labelledby={`tab-${tab}`} className="panel-content" onScroll={onPanelScroll}>
           {/* Les clés gardent chaque bloc monté quand le suivi passe en tête. */}
           <div className="stack trace-tab">
-            {tracking ? [liveBlock, shareBlock, gpxPanel, footer] : [gpxPanel, liveBlock, shareBlock, footer]}
+            {tracking ? [liveBlock, shareBlock, gpxPanel, parkingBlock, footer] : [gpxPanel, parkingBlock, liveBlock, shareBlock, footer]}
           </div>
           {tab === "trace" && draft && (
             <DrawPanel
@@ -849,6 +868,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                       <SkiSection ski={ski} center={mapView} onShow={(area) => api.current?.flyTo([area.center.lng, area.center.lat], 13)} />
                     </Fold>
                   )}
+                  {providers.routes.osm.enabled && (
+                    <Fold title="Parkings" open={isOpen("parkings")} onToggle={() => toggleFold("parkings")}>
+                      {isOpen("parkings") && <ParkingsSection parkings={centerParkings} origin="center" point={mapView} onShow={showParking} onUnmark={unmarkParking} />}
+                    </Fold>
+                  )}
                   {webcamsAvailable && (
                     <Fold title={fr.webcams.title} open={isOpen("webcams")} onToggle={() => toggleFold("webcams")}>
                       <WebcamsSection webcams={webcams} center={mapView} />
@@ -884,7 +908,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       <div ref={mapArea} className="map-area" inert={desktop && size === "hidden"}>
         {hydrated && (
           <MapCanvas
-            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} weatherPoint={weatherShown ? weather.point : null}
+            styleInput={styleInput} initialView={ALPS_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} parking={parked} weatherPoint={weatherShown ? weather.point : null}
             huts={mappedHuts} onHut={onHutMarker}
             onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onSlopesError={() => setSlopesFailed(true)}
             onWeatherError={() => setWeatherImageFailed(true)} onTrackPoint={onTrackPoint}
