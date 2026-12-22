@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { addReminder, parseTicked, REMINDER_SEASONS, reminderLines, seasonOfDate, toggleTicked, type ReminderSeason } from "@/domain/outing/reminder";
+import { addReminder, parseTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS, reminderLines, seasonOfDate, toggleTicked, type ReminderActivity, type ReminderSeason } from "@/domain/outing/reminder";
 import type { Item } from "@/domain/outing/checklist";
-import { ACTIVITIES, type ActivityId } from "@/domain/outing/rating";
+import type { ActivityId } from "@/domain/outing/rating";
 import { fr } from "@/i18n/fr";
 import { useStoredValue } from "@/lib/browser-store";
 
@@ -26,7 +26,7 @@ export function ReminderSection({ items, activity, date, onChange }: {
 }) {
   const [ticked, setTicked] = useStoredValue(KEY, parseTicked);
   // Tant que la personne n'a rien choisi ici, l'activité et la saison suivent la sortie.
-  const [activityPick, setActivityPick] = useState<ActivityId | "" | null>(null);
+  const [activityPick, setActivityPick] = useState<ReminderActivity | "" | null>(null);
   const [seasonPick, setSeasonPick] = useState<ReminderSeason | null>(null);
   const [notKept, setNotKept] = useState(false);
 
@@ -50,9 +50,9 @@ export function ReminderSection({ items, activity, date, onChange }: {
         <div className="field">
           <label>
             <span>{fr.reminder.activity}</span>
-            <select value={chosenActivity} onChange={(event) => setActivityPick(event.target.value as ActivityId | "")}>
+            <select value={chosenActivity} onChange={(event) => setActivityPick(event.target.value as ReminderActivity | "")}>
               <option value="">{fr.reminder.noActivity}</option>
-              {ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+              {REMINDER_ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
           </label>
         </div>

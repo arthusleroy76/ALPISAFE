@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITIES } from "@/domain/outing/rating";
 import {
-  addReminder, parseTicked, reminderLines, seasonOfDate, showsAvalanche, toggleTicked, REMINDER_SEASONS,
+  addReminder, parseTicked, reminderLines, seasonOfDate, showsAvalanche, toggleTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS,
 } from "@/domain/outing/reminder";
 import { fr } from "@/i18n/fr";
 
@@ -52,6 +52,28 @@ describe("rappel par activité et saison", () => {
     expect(Object.values(fr.reminder.lines).join(" ")).not.toMatch(/complète/i);
     expect(fr.reminder.note).toMatch(/jugement/);
     expect(fr.reminder.note).toMatch(/club|guide/);
+  });
+});
+
+describe("raquettes et cascade de glace", () => {
+  it("sont proposées dans le rappel, pas dans la cotation", () => {
+    const ids = REMINDER_ACTIVITIES.map((activity) => activity.id);
+    expect(ids).toContain("raquettes");
+    expect(ids).toContain("cascade-glace");
+  });
+
+  it("ajoutent leurs propres lignes", () => {
+    const snowshoe = reminderLines("raquettes", "hiver").map((line) => line.id);
+    expect(snowshoe).toEqual(expect.arrayContaining(["raquettes", "batons-rondelles"]));
+    const ice = reminderLines("cascade-glace", "hiver").map((line) => line.id);
+    expect(ice).toEqual(expect.arrayContaining(["casque", "baudrier", "corde", "piolets-techniques", "crampons-glace", "broches"]));
+  });
+
+  it("montrent DVA, pelle et sonde sur neige", () => {
+    expect(showsAvalanche("raquettes", "hiver")).toBe(true);
+    expect(showsAvalanche("raquettes", "printemps")).toBe(true);
+    expect(showsAvalanche("raquettes", "ete-automne")).toBe(false);
+    expect(showsAvalanche("cascade-glace", "hiver")).toBe(true);
   });
 });
 

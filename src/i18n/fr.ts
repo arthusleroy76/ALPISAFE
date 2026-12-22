@@ -382,6 +382,11 @@ export const fr = {
       "eau-chaleur": "Eau en plus quand il fait chaud",
       "jours-courts": "Jours plus courts : heure du coucher du soleil notée",
       avalanche: "DVA, pelle et sonde, et savoir s’en servir",
+      raquettes: "Raquettes réglées sur tes chaussures",
+      "batons-rondelles": "Bâtons avec rondelles larges",
+      "piolets-techniques": "Deux piolets techniques",
+      "crampons-glace": "Crampons à pointes avant, réglés sur tes chaussures",
+      broches: "Broches à glace et de quoi faire un Abalakov",
     },
   },
   pack: {
