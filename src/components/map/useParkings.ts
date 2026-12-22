@@ -5,7 +5,7 @@ import type { ParkingList } from "@/lib/parkings";
 export type ParkingSearch =
   | { step: "idle" }
   | { step: "asking" | "busy" | "failed"; from: LatLng }
-  | { step: "found"; from: LatLng; list: Extract<ParkingList, { status: "ok" }> };
+  | { step: "found"; from: LatLng; askedAt: number; list: Extract<ParkingList, { status: "ok" }> };
 
 /** Rien ne part sans un geste. Le client n'est chargé qu'à ce moment-là. */
 export function useParkings() {
@@ -23,7 +23,7 @@ export function useParkings() {
       answer = { status: "failed" };
     }
     if (request !== latest.current) return;
-    setSearch(answer.status === "ok" ? { step: "found", from, list: answer } : { step: answer.status, from });
+    setSearch(answer.status === "ok" ? { step: "found", from, askedAt: Date.now(), list: answer } : { step: answer.status, from });
   };
   return { search, find };
 }

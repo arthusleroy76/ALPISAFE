@@ -30,6 +30,7 @@ export const frParkings = {
   found: (n: number) => (n === 1 ? "1 parking trouvé" : `${n} parkings trouvés`),
   more: (shown: number, n: number) => `Seuls les ${shown} plus proches sont listés, sur ${n}.`,
   list: "Parkings trouvés",
+  asked: (moment: string) => `Demandé le ${moment}.`,
   unnamed: "Parking sans nom",
   distance: { start: (d: string) => `à ${d} du départ à vol d’oiseau`, center: (d: string) => `à ${d} du centre cherché à vol d’oiseau` },
   access: (value: string | null) => {
