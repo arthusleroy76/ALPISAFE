@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { areaAroundCenter } from "@/domain/refuges/refuges";
 import { createRefuges } from "@/lib/refuges";
 
@@ -74,5 +74,51 @@ describe("demandes à refuges.info", () => {
   it("une panne des commentaires ne dit rien de la fiche", async () => {
     const refuges = createRefuges({ provider, fetcher: async () => new Response("", { status: 500 }) });
     expect(await refuges.comments(1)).toEqual({ status: "failed" });
+  });
+});
+
+describe("période déclarée, lue chez Overpass", () => {
+  const overpass = { enabled: true, url: "https://overpass-api.de/api/interpreter" };
+  const hut = { name: "Refuge Fictif", kind: "Refuge gardé", lat: 45.9, lng: 6.9 };
+  const found = () => Response.json({ elements: [{ type: "node", id: 9, lat: 45.9, lon: 6.9, timestamp: "2025-01-02T00:00:00Z", tags: { tourism: "alpine_hut", name: "Refuge Fictif" } }] });
+
+  it("demande sans témoin, rapproche, et garde la réponse le temps de la page", async () => {
+    const { calls, fetcher } = replies(found);
+    const refuges = createRefuges({ provider, overpass, fetcher });
+    expect(await refuges.opening(hut)).toMatchObject({ status: "ok", match: { id: 9 } });
+    await refuges.opening(hut);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url.startsWith("https://overpass-api.de/api/interpreter?data=")).toBe(true);
+    expect(calls[0].init).toMatchObject({ credentials: "omit", referrerPolicy: "origin" });
+  });
+
+  it("dit la panne ou le délai dépassé, sans les retenir", async () => {
+    const { calls, fetcher } = replies(() => new Response("", { status: 504 }), () => Response.json({ elements: [], remark: "runtime error: Query timed out" }), found);
+    const refuges = createRefuges({ provider, overpass, fetcher });
+    expect(await refuges.opening(hut)).toEqual({ status: "failed" });
+    expect(await refuges.opening(hut)).toEqual({ status: "failed" });
+    expect(await refuges.opening(hut)).toMatchObject({ status: "ok" });
+    expect(calls).toHaveLength(3);
+  });
+
+  it("un morceau de code qui ne se charge pas est une panne, pas une attente sans fin", async () => {
+    vi.resetModules();
+    vi.doMock("@/domain/refuges/opening", () => {
+      throw new Error("chunk");
+    });
+    const { createRefuges: create } = await import("@/lib/refuges");
+    const { calls, fetcher } = replies(found);
+    expect(await create({ provider, overpass, fetcher }).opening(hut)).toEqual({ status: "failed" });
+    expect(calls).toHaveLength(0);
+    vi.doUnmock("@/domain/refuges/opening");
+    vi.resetModules();
+  });
+
+  it("aucun objet n'est pas une panne ; Overpass coupé, rien ne part", async () => {
+    const empty = replies(() => Response.json({ elements: [] }));
+    expect(await createRefuges({ provider, overpass, fetcher: empty.fetcher }).opening(hut)).toMatchObject({ status: "ok", match: null });
+    const off = replies(found);
+    expect(await createRefuges({ provider, overpass: { enabled: false, url: "" }, fetcher: off.fetcher }).opening(hut)).toEqual({ status: "failed" });
+    expect(off.calls).toHaveLength(0);
   });
 });

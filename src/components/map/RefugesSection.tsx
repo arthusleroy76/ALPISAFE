@@ -1,6 +1,7 @@
 "use client";
 
 import { More } from "@/components/ui/More";
+import dynamic from "next/dynamic";
 import { useEffect, useRef } from "react";
 import type { TrackSegment } from "@/domain/gpx/types";
 import { HUTS_MAX, type KeptHut } from "@/domain/outing/huts";
@@ -10,6 +11,9 @@ import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
 import type { OpenComments, OpenHut, Refuges } from "./useRefuges";
 
+/** Sans ce repli, un morceau de code introuvable ferait tomber toute la page. */
+const OpeningMissing = () => <p role="alert" className="notice">{fr.refuges.openingNotLoaded}</p>;
+const RefugeOpening = dynamic(() => import("./RefugeOpening").catch(() => ({ default: OpeningMissing })));
 const HOME = "https://www.refuges.info/";
 /** Au-delà, le commentaire se replie : la fiche reste courte à l'ouverture. */
 const COMMENT_FOLD_AT = 280;
@@ -87,6 +91,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
         : kept.length >= HUTS_MAX
           ? <p role="alert" className="notice">{fr.refuges.keepFull}</p>
           : <button type="button" className="button button-primary" onClick={() => onKeep(hut)}>{fr.refuges.keep}</button>)}
+      {open.opening && <RefugeOpening opening={open.opening} state={hut.state} />}
       {open.step === "asking" && <p role="status" className="hint">{fr.refuges.sheetAsking}</p>}
       {open.step === "failed" && <p role="alert" className="notice">{fr.refuges.sheetFailed}</p>}
       {open.step === "found" && (
@@ -105,7 +110,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
             </dl>
           )}
           <p className="hint">{modified ? fr.refuges.modified(modified) : fr.refuges.noDate}</p>
-          <p className="hint">{fr.refuges.missing}</p>
+          <p className="hint">{open.opening ? fr.refuges.missingWithOsm : fr.refuges.missing}</p>
         </>
       )}
       <Comments comments={open.comments} link={hut.link} />
@@ -131,7 +136,7 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
   return (
     <>
       <p className="hint">{fr.refuges.lead}</p>
-      <More>{fr.refuges.sent}</More>
+      <More>{refuges.opens ? `${fr.refuges.sent} ${fr.refuges.sentOpening}` : fr.refuges.sent}</More>
       <div className="hut-actions">
         <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void refuges.find(areaAroundCenter(center))}>{fr.refuges.around}</button>
         {segments.length > 0 && <button type="button" className="button" disabled={search.step === "asking"} onClick={along}>{fr.refuges.along}</button>}

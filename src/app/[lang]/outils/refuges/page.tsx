@@ -8,6 +8,7 @@ import { panelHref } from "@/domain/map/panel-tab";
 import { HUTS_MAX } from "@/domain/outing/huts";
 import { CENTER_RADIUS_M, HUT_COMMENTS_MAX, LIST_LIMIT, TRACK_MARGIN_M } from "@/domain/refuges/refuges";
 import { fr } from "@/i18n/fr";
+import { frOuverture } from "@/i18n/fr-refuges-ouverture";
 import { providers } from "@/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 
@@ -21,8 +22,10 @@ export const metadata: Metadata = pageMetadata({
 
 export default function OutilRefugesPage() {
   if (!providers.refuges.enabled) notFound();
+  const opens = providers.routes.osm.enabled;
   const fait = t.fait(CENTER_RADIUS_M / 1000, TRACK_MARGIN_M / 1000, LIST_LIMIT, HUT_COMMENTS_MAX, HUTS_MAX);
-  const limites = [fr.refuges.lead, t.limitesEmpty, fr.refuges.missing, t.limitesTexts, fr.refuges.access];
+  if (opens) fait.push(frOuverture.faitOpening);
+  const limites = [fr.refuges.lead, t.limitesEmpty, opens ? fr.refuges.missingWithOsm : fr.refuges.missing, t.limitesTexts, fr.refuges.access];
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Trouver un refuge", path: "/fr/outils/refuges" }])} />
@@ -60,6 +63,7 @@ export default function OutilRefugesPage() {
           <h2 id="confidentialite">{t.confidentialiteTitle}</h2>
           <ul>
             <li>{fr.refuges.sent}</li>
+            {opens && <li>{fr.refuges.sentOpening}</li>}
             <li>{fr.privacy} {fr.privacyMore}</li>
           </ul>
         </section>
@@ -71,6 +75,11 @@ export default function OutilRefugesPage() {
               <a href="https://www.refuges.info/wiki/licence" rel="noopener">licence CC BY-SA 2.0</a>
               {" "}; service bénévole, sans garantie.
             </li>
+            {opens && (
+              <li>
+                {frOuverture.opening.credit} <a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener">ODbL</a> ; instance publique d’Overpass, sans garantie.
+              </li>
+            )}
           </ul>
           <p>
             <Link href={`${panelHref("explorer")}&section=refuges`}>{t.carteLink}</Link>
