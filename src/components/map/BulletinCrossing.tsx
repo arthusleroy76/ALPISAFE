@@ -29,9 +29,9 @@ export function BulletinCrossing({ track, avalanche, euregio, onPortions }: Prop
 
   const run = async () => {
     setStep("working");
-    const [ch, eu, fr] = await Promise.all([avalanche.shown ?? avalanche.ask(), euregio.shown ?? euregio.ask(), massif === null ? null : loadFrenchSource(massif)]);
-    setFrench(fr);
-    const sources: BulletinSource[] = [{ name: SOURCES[0], bulletins: ch?.bulletins ?? [] }, { name: SOURCES[1], bulletins: eu?.bulletins ?? [] }, ...(fr?.status === "ok" ? [fr.source] : [])];
+    const [ch, eu, france] = await Promise.all([avalanche.shown ?? avalanche.ask(), euregio.shown ?? euregio.ask(), massif === null ? null : loadFrenchSource(massif)]);
+    setFrench(france);
+    const sources: BulletinSource[] = [{ name: SOURCES[0], bulletins: ch?.bulletins ?? [] }, { name: SOURCES[1], bulletins: eu?.bulletins ?? [] }, ...(france?.status === "ok" ? [france.source] : [])];
     const { crossTrackWithBulletins } = await import("@/lib/bulletin-crossing");
     const answer = await crossTrackWithBulletins(track.gpx, track.stats.distanceM, sources, providers.terrain);
     setDone(answer);
