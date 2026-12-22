@@ -5,6 +5,16 @@
 export const synthesisTexts = {
   title: "Synthèse de la sortie",
   intro: "Ce qu’AlpiSafe sait déjà de ta sortie, au même endroit, chaque ligne avec sa source et sa date. Rien ici ne dit si la sortie est raisonnable : à toi de croiser et de décider.",
+  summary: (notLoaded: number, askedAt: number | null) => {
+    const parts: string[] = [];
+    if (notLoaded > 0) parts.push(`${notLoaded} rubrique${notLoaded > 1 ? "s" : ""} non chargée${notLoaded > 1 ? "s" : ""}`);
+    if (askedAt !== null) {
+      const day = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit" }).format(askedAt);
+      const hour = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(askedAt);
+      parts.push(`dernière demande le ${day} à ${hour}`);
+    }
+    return parts.length ? `· ${parts.join(" · ")}` : "· toutes les rubriques ont une réponse";
+  },
   gather: "Rassembler les infos",
   gathering: "Demande des infos…",
   gatherSent: "Le bouton lance les demandes que tu ferais une à une, par le serveur d’AlpiSafe : le départ de ta trace, arrondi, part chez Open-Meteo (météo, il remplace le point choisi dans Conditions) et chez Windy (webcams) ; les bulletins de Météo-France (massif choisi), du SLF et de l’Euregio sont lus pour toute leur zone, sans coordonnée. Les tuiles du relief, demandées à Mapterhorn pour calculer les orientations, laissent deviner la zone approximative de ta trace, pas la trace elle-même. Rien ne part avant ton clic.",

@@ -237,7 +237,7 @@ test("Itinéraire : horaire, passages, puis demi-tour avant les refuges et la va
   await importTrack(page, "montee-fictive.gpx");
   await page.getByRole("tab", { name: "Préparer" }).click();
   await goToStep(page, "Itinéraire");
-  const order = (await titles(page)).filter((title) => title !== "À renseigner ici" && title !== "Synthèse de la sortie");
+  const order = (await titles(page)).filter((title) => title !== "À renseigner ici" && !title.startsWith("Synthèse de la sortie"));
   expect(order).toEqual(["Horaire estimé", "Points de passage", "Plan B", "Refuges et abris notés", "Variante"]);
 });
 

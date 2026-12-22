@@ -103,6 +103,8 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
   onAspects: (result: AspectsUnderTrack) => void;
 }) {
   const [gathering, setGathering] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [askedAt, setAskedAt] = useState<number | null>(null);
   const start = track.gpx.segments[0]?.points[0];
   const t = synthesisTexts;
 
@@ -126,12 +128,20 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
       await Promise.allSettled(asks);
     } finally {
       setGathering(false);
+      setAskedAt(Date.now());
     }
   };
+  const notLoaded = synthesis.lines.filter((line) => line.state === "not-loaded").length;
 
   return (
-    <section aria-labelledby="synthesis-title" className="stack synthesis" data-testid="synthesis">
-      <h2 id="synthesis-title">{t.title}</h2>
+    <section aria-labelledby="synthesis-title" className="synthesis" data-testid="synthesis">
+      <h2 id="synthesis-title" className="synthesis-heading">
+        <button type="button" className="synthesis-toggle" aria-expanded={open} aria-controls="synthesis-body" onClick={() => setOpen((value) => !value)}>
+          <span>{t.title}</span>
+          <span className="synthesis-summary">{t.summary(notLoaded, askedAt)}</span>
+        </button>
+      </h2>
+      <div id="synthesis-body" className="stack synthesis-body" hidden={!open}>
       <p>{t.intro}</p>
       {sources?.french && (
         <div className="field">
@@ -162,6 +172,7 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
       <ul>{synthesis.unknown.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
       <h3>{t.verifyTitle}</h3>
       {synthesis.toVerify.length > 0 ? <ul>{synthesis.toVerify.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul> : <p>{t.verifyNone}</p>}
+    </div>
     </section>
   );
 }

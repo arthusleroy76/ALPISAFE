@@ -104,10 +104,10 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
     <AccountOutingsProvider>
       <div className="stack outing">
         {track.demo && <p className="notice notice-warn">{fr.demoNotice}</p>}
+        <StepBar step={step} gaps={gaps} onStep={goTo} />
         {synthesis && (
           <SynthesisSection track={track} synthesis={synthesis} sources={synthesisSources} onAspects={(result) => setAspectsFound({ gpx: track.gpx, result })} />
         )}
-        <StepBar step={step} gaps={gaps} onStep={goTo} />
         {here.length > 0 && (
           <div className="step-gaps" data-testid="step-gaps">
             <h2>{fr.steps.gapsTitle}</h2>
