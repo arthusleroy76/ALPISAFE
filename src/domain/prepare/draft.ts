@@ -222,12 +222,16 @@ export function visit(outing: SavedOuting, step: PrepStepId): SavedOuting {
   return { ...outing, prep: { ...prep, step, visited: known ? prep.visited : [...prep.visited, step] } };
 }
 
-const plain = (name: string) => name.normalize("NFD").replace(/[\p{M}\s]/gu, "").toLowerCase();
+const plain = (name: string) => name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const letters = (name: string) => plain(name).replace(/\s/g, "");
+/** « 2 » dans « Cabane 2 », « B » dans « Refuge B » : là, un seul signe suffit à changer de refuge. */
+const marks = (name: string) => plain(name).split(/\s+/).filter((word) => word.length === 1 || /\d/.test(word)).join(" ");
 
-/** Une ou deux lettres changées, ajoutées ou retirées. */
+/** Une ou deux lettres changées, ajoutées ou retirées, sans toucher à un numéro ni à une lettre seule. */
 function isSmallFix(before: string, after: string): boolean {
-  const from = plain(before);
-  const to = plain(after);
+  if (marks(before) !== marks(after)) return false;
+  const from = letters(before);
+  const to = letters(after);
   let row = Array.from({ length: to.length + 1 }, (_, i) => i);
   for (let i = 1; i <= from.length; i++) {
     const next = [i];

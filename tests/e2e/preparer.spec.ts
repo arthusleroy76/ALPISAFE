@@ -348,6 +348,22 @@ test("aucun retour de terrain : écrit sur Conditions et dans Relire, sans mot p
   await expect(page.getByRole("region", { name: /À vérifier/ })).toContainText("Aucun retour de terrain noté pour Vanoise.");
 });
 
+test("un autre refuge écrit à la main perd la réservation du premier, une faute corrigée la garde", async ({ page }) => {
+  await chooseMassif(page);
+  await openStep(page, "Organisation");
+  await page.getByRole("radio", { name: "Oui", exact: true }).check();
+  const hut = page.getByRole("textbox", { name: "Refuge", exact: true });
+  await hut.fill("Refuge du Lc");
+  await page.getByRole("radio", { name: "Confirmée" }).check();
+  await hut.fill("Refuge du Lac");
+  await hut.blur();
+  await expect(page.getByRole("radio", { name: "Confirmée" })).toBeChecked();
+  await hut.fill("Cabane des Bergers");
+  await hut.blur();
+  await expect(page.getByRole("radio", { name: "À faire" })).toBeChecked();
+  await expect(page.getByText("Le nom du refuge a changé : la demande repasse à « À faire ».")).toBeVisible();
+});
+
 test("le massif choisi comme lieu l'est aussi pour le bulletin, sans rien demander", async ({ page, network }) => {
   await chooseMassif(page);
   await openStep(page, "Conditions");

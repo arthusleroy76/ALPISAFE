@@ -160,6 +160,14 @@ describe("demande de refuge et nom écrit à la main", () => {
     expect(typed(typed(booked(), "Refuge de la Lunes"), "Refuge de la Lunettes").prep!.night.booking).toBe("a-faire");
   });
 
+  it("ne prend pas un numéro ou une lettre seule pour une faute de frappe", () => {
+    for (const [before, after] of [["Cabane 1", "Cabane 2"], ["Refuge A", "Refuge B"], ["Bivouac 12", "Bivouac 1"]]) {
+      const outing = withContent(draft(), "organisation", { prep: { night: { ...draft().prep!.night, planned: true, hut: before } } });
+      const confirmed = withContent(outing, "organisation", { prep: { night: { ...outing.prep!.night, booking: "confirmee" } } });
+      expect(typed(confirmed, after).prep!.night.booking, after).toBe("a-faire");
+    }
+  });
+
   it("adopte le premier nom écrit après une demande notée sans nom, et attend un nom quand le champ est vide", () => {
     const nameless = withContent(draft(), "organisation", { prep: { night: { ...night, hut: "", booking: "demandee" } } });
     expect(typed(nameless, "Refuge de la Lune").prep!.night).toMatchObject({ booking: "demandee", bookedHut: "Refuge de la Lune" });
