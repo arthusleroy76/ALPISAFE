@@ -14,7 +14,7 @@ const GPX_MAX_BYTES = 2 * 1024 * 1024;
 const ELEVATION_MAX = 5000;
 
 type Start = { name: string; point: Point; elevation: number | null };
-type Found = { step: "idle" } | { step: "searching" } | { step: "found"; places: Place[] } | { step: "problem"; text: string };
+type Found = { step: "idle" } | { step: "searching" } | { step: "found"; places: Place[]; partial: boolean } | { step: "problem"; text: string };
 
 const SOURCE: SearchSource | null = (["ign", "osm"] as const).find((source) => providers.search[source].enabled) ?? null;
 
@@ -43,7 +43,7 @@ export function ConditionsTool() {
     setFound({ step: "searching" });
     const answer = await searchPlaces(SOURCE, checked.query);
     if (answer.status !== "ok") return setFound({ step: "problem", text: t.searchFailed });
-    setFound(answer.places.length ? { step: "found", places: answer.places } : { step: "problem", text: t.searchNone });
+    setFound(answer.places.length ? { step: "found", places: answer.places, partial: answer.missing !== undefined } : { step: "problem", text: t.searchNone });
   };
 
   const readGpx = async (file: File | undefined) => {
@@ -86,6 +86,7 @@ export function ConditionsTool() {
           </form>
           <p role="status" className="hint">{found.step === "searching" ? t.searching : ""}</p>
           {found.step === "problem" && <p role="alert" className="notice notice-warn">{found.text}</p>}
+          {found.step === "found" && found.partial && <p role="alert" className="notice notice-warn">{t.searchPartial}</p>}
           {found.step === "found" && (
             <ul className="forecast-models" data-testid="place-results">
               {found.places.map((place) => (
