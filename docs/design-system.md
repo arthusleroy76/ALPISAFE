@@ -1,23 +1,24 @@
 # Système visuel
 
-## Palette en vigueur : « Chocolat Glacier » (23/12/2026)
-Choix de la personne le 23/12/2026 : la référence « Chocolate Bar » (fournie en image), cassée par un bleu glacier. Elle remplace le noir et blanc « Glacier » sur tout le site, **sauf la page d'accueil**, figée. Seules les couleurs changent : police, angles, pilules, mouvement, disposition et textes restent ceux de « Glacier » (ci-dessous). **Nuances à valider** : la personne a choisi les teintes, pas encore vu leur pose à l'écran.
+## Palette en vigueur : « Nuances de gris » (23/12/2026)
+Choix de la personne le 23/12/2026 (« repasse tout ça dans des nuances de gris »), après avoir vu « Chocolat Glacier » dans le parcours. Elle vaut pour tout le site **sauf la page d'accueil**, figée. Seules les couleurs changent.
 
 | Rôle (variable) | Clair | Sombre |
 |---|---|---|
-| Fond (`bg`) | crème `#f6e8d0` | `#24160e` |
-| Surface, surface secondaire | `#fcf4e4`, `#eedcbc` | `#38241a`, `#432d1f` |
-| Texte, texte secondaire | `#4a2c1b`, `#73533d` | `#f6e8d0`, `#c99a75` |
-| Séparations (`line`) | noisette `#c99a75` | `#5c4130` |
-| États ouverts, traits forts (`accent`) | chocolat `#6b432b`, texte crème | noisette claire `#e0b48e`, texte `#24160e` |
-| Icônes et grands traits (`icon`) | caramel `#a9714b` | `#c99a75` |
-| Bouton principal (`cta`, `cta-ink`, `cta-line`) | bleu glacier `#9ccbe0`, texte et contour `#4a2c1b` | bleu glacier, texte `#24160e` |
+| Fond (`bg`) | `#ececec` | `#141414` |
+| Surface, surface secondaire | `#fafafa`, `#e0e0e0` | `#232323`, `#303030` |
+| Texte, texte secondaire | `#1c1c1c`, `#565656` | `#f2f2f2`, `#b4b4b4` |
+| Séparations (`line`) | `#a6a6a6` | `#505050` |
+| États ouverts, traits forts (`accent`) | `#3d3d3d`, texte `#fafafa` | `#cfcfcf`, texte `#141414` |
+| Icônes et grands traits (`icon`) | `#767676` | `#a8a8a8` |
+| Bouton principal (`cta`, `cta-ink`, `cta-line`) | `#1c1c1c`, texte `#fafafa` | `#f2f2f2`, texte `#141414` |
+| Cotations (`grade-1` à `grade-7`) | `#7d7d7d` à `#161616` | `#7c7c7c` à `#f4f4f4` |
 
-- **Bleu glacier rare** : bouton principal et un trait sous l'onglet et l'étape ouverts. Sur la crème il ne fait que 1,44 : il ne porte jamais seul une information, et le bouton garde un contour foncé.
-- **Caramel** : 3,37 sur la crème, donc jamais pour du petit texte.
-- **Couleurs d'information inchangées** (trace, cotations, info, alerte, danger, avalanche, pentes, carte) ; seule exception, l'alerte en sombre passe de `#ee6018` à `#fa8442` (3,87 sur la surface brune, 5,17 après). Les traits neutres de la carte ont leurs propres valeurs (`map.ink`, `map.inkMuted`), restées noir et blanc.
-- **Degré de danger** (23/12/2026) : `--as-danger-2` à `--as-danger-5`, réservées au degré d'un bulletin d'avalanche, toujours cernées à l'encre et accompagnées du chiffre et du mot. Le degré 1 reste à l'encre, sans vert. Une cotation d'itinéraire garde les bleus `--as-grade-*` : une difficulté n'est pas un danger.
-- **Nappe** : chocolat, glacier, noisette. L'accueil garde l'ancienne (`NAPPE_ACCUEIL`).
+- **Trois tons** (fond, surface, surface secondaire) séparent les blocs sans filet. L'écart est faible (1,13 à 1,26) : il range la page, il ne porte jamais seul une information.
+- **Icônes** : 3,44 au plus bas en clair, donc jamais pour du petit texte.
+- **La couleur reste à l'information** : degré de danger, alertes, info, trace, pentes, avalanche, et sur la carte l'eau, les glaciers, les forêts et les parcs. Le relief, les routes, les sentiers, les bâtiments et les noms de la carte passent en gris. L'alerte en sombre reste à `#fa8442`.
+- **Degré de danger** (23/12/2026) : `--as-danger-2` à `--as-danger-5`, réservées au degré d'un bulletin d'avalanche, toujours cernées à l'encre et accompagnées du chiffre et du mot. Le degré 1 reste à l'encre, sans vert. Une cotation d'itinéraire garde sa propre échelle `--as-grade-*`, en gris : une difficulté n'est pas un danger.
+- **Nappe** : trois gris (`NAPPE`). L'accueil garde l'ancienne (`NAPPE_ACCUEIL`).
 - **Accueil** : palettes `HOME_LIGHT` et `HOME_DARK` de `tokens.ts`, copie de « Glacier » ; `tests/unit/tokens.test.ts` en vérifie les valeurs. La fiche imprimée reste sur fond blanc. L'icône du site (verte, provisoire) n'a pas changé.
 
 ## Grammaire « Glacier » (lots 1 à 5, 8-9/12/2026), toujours en vigueur hors couleurs
@@ -33,6 +34,7 @@ Conception : `superpowers/specs/2026-12-08-refonte-glacier-design.md`. Remplace 
 - **À valider par la personne** : intensité du mouvement, aspect des cases en pilule ; icônes, logo (provisoire), photos.
 
 ## Historique des décisions
+- 23/12/2026, plus tard : la personne demande de tout repasser en nuances de gris. « Chocolat Glacier » est remplacée avant d'avoir été en ligne ; ses valeurs restent dans l'historique git (commit `7e64aef`). Les cotations quittent le bleu ardoise.
 - 23/12/2026 : après des propositions de teintes (dix, puis plus pastel, puis dix autres), la personne retient « Chocolate Bar » cassée par un bleu glacier. Appliquée partout sauf l'accueil (voir « Palette en vigueur »).
 - 29/11/2026, choix de la personne (après les captures de A et B) : **direction visuelle A, « Relevé »**, appliquée (`ACTIVE_DIRECTION = "releve"`).
 - 29/11/2026, demandé par la personne : **accueil 3D** avec chaîne de montagnes interactive et **fil rouge lumineux** qui suit le défilement.
