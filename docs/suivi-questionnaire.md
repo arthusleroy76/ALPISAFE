@@ -28,7 +28,7 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | 18 | Restrictions d'accès (sites d'escalade, faune, chasse) | Réponses libres (5) | P2 | `carte-trace` | `carte/zones-protegees` | En ligne | PR #42 fusionnée le 22/12 : « Zones protégées » à la demande (réserves et cœurs de parcs en France, zones de tranquillité en Suisse hors VD, NW, OW, SG) ; Biodiv'Sports en lien (lettre 9), escalade et chasse non couvertes |
 | 19 | Espace club | Réponses libres, 73 % d'encadrants | P2 | `partage-comptes` | — | À faire | Comptes, rôles |
 | 20 | Conditions hors neige (débit, glace) | Réponses libres | P2 | `meteo` | `meteo/conditions-hors-neige` | En ligne | PR #46 fusionnée le 22/12 : page /fr/outils/debits-et-glace, débits et hauteurs Hub'Eau (France, 3 stations dans 15 km), repère de gel calculé d'après le modèle, jamais l'état de la glace ; Suisse en lien (compte OFEV à demander, 1.8 de demandes-en-attente) ; Autriche et Italie non couvertes ; à brancher dans la synthèse par la refonte de la carte |
-| 21 | Parcours guidé « Préparer une sortie » : six pages, une question par page, relecture sans réseau | Interface claire et simple, données centralisées, temps gagné (hypothèse : l'ordre des étapes n'a pas été testé) | P0 | `sortie` + `design` | `claude/parcours-preparation-guide-7cd527` | Prêt | PR ouverte le 23/12, à relire avant fusion ; conception `superpowers/specs/2026-12-23-parcours-guide-design.md` ; essai sur de vrais téléphones à faire |
+| 21 | Parcours guidé « Préparer une sortie » : six pages, une question par page, relecture sans réseau | Interface claire et simple, données centralisées, temps gagné (hypothèse : l'ordre des étapes n'a pas été testé) | P0 | `sortie` + `design` | `claude/parcours-preparation-guide-7cd527` | En ligne | PR #65 fusionnée le 23/12 ; un bloc par page, palette en nuances de gris et pictogrammes d'évaluation prêts sur `design/parcours-blocs-et-pictos`, à montrer puis pousser avec ton accord ; conception `superpowers/specs/2026-12-23-parcours-guide-design.md` ; essai sur de vrais téléphones à faire |
 
 ## Livrables de la mission
 
@@ -54,7 +54,7 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 |---|---|---|
 | Donner ton accord pour pousser chaque branche et fusionner chaque PR | Mise en ligne de chaque lot | À chaque lot ; lots 1, 2, 3, 5, 6 et 8 fusionnés le 22/12 |
 | Régler la facturation GitHub | La CI | Contourné le 22/12 : dépôt passé en public, à ta demande (minutes de CI gratuites) |
-| Créer la clé Météo-France et la saisir dans `.env.local` et Vercel | Bulletin d'avalanche France | En attente |
+| Créer la clé Météo-France et la saisir dans `.env.local` et Vercel | Bulletin d'avalanche France | Fait pour le site en ligne (Vercel Production, 9/12) ; absente des aperçus Vercel, où le bulletin français n'est pas proposé |
 | Envoyer la lettre à camptocamp (`demandes-autorisation.md`, section 3) | Dates des retours (lot 6) | En attente |
 | Recontacter les 25 volontaires de la bêta | Tests utilisateurs | En attente |
 | Décider l'ouverture des comptes (Supabase Pro, e-mails, CAPTCHA) | Alertes, partage, lien de groupe (lots 4, 11, 14) | En attente |

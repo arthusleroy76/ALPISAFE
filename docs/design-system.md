@@ -1,9 +1,30 @@
 # Système visuel
 
-## En vigueur : « Glacier » (lots 1 à 5 faits, 8-9/12/2026)
+## Palette en vigueur : « Nuances de gris » (23/12/2026)
+Choix de la personne le 23/12/2026 (« repasse tout ça dans des nuances de gris »), après avoir vu « Chocolat Glacier » dans le parcours. Elle vaut pour tout le site **sauf la page d'accueil**, figée. Seules les couleurs changent.
+
+| Rôle (variable) | Clair | Sombre |
+|---|---|---|
+| Fond (`bg`) | `#d8d8d8` | `#212121` |
+| Surface, surface secondaire | blanc `#ffffff`, `#ebebeb` | `#313131`, `#404040` |
+| Texte, texte secondaire | `#222222`, `#4f4f4f` | blanc `#ffffff`, `#cacaca` |
+| Séparations (`line`) | `#9c9c9c` | `#707070` |
+| États ouverts, traits forts (`accent`) | gris moyen `#595959`, texte blanc | `#dadada`, texte `#212121` |
+| Icônes et grands traits (`icon`) | `#6b6b6b` | `#b5b5b5` |
+| Bouton principal (`cta`, `cta-ink`, `cta-line`) | anthracite `#333333`, texte blanc | blanc, texte `#212121` |
+| Cotations (`grade-1` à `grade-7`) | `#757575` à `#161616` | `#828282` à `#f5f5f5` |
+
+- **Du blanc, du gris et des paliers visibles**, demande de la personne : une première version aux trois tons trop proches a été reprise le jour même. Un test refuse deux tons voisins séparés par moins de 1,14 et exige du blanc franc dans les deux thèmes.
+- **Trois tons** (fond, surface, surface secondaire) séparent les blocs sans filet. Un champ prend le ton opposé à celui de sa nappe (`--prep-field`). Le ton range la page, il ne porte jamais seul une information.
+- **La couleur reste à l'information** : degré de danger, alertes, info, trace, pentes, avalanche, et sur la carte l'eau, les glaciers, les forêts et les parcs. Le relief, les routes, les sentiers, les bâtiments et les noms de la carte passent en gris. L'alerte en sombre passe à `#ff9850`, pour rester lisible sur des gris plus clairs.
+- **Degré de danger** (23/12/2026) : `--as-danger-2` à `--as-danger-5`, réservées au degré d'un bulletin d'avalanche, toujours cernées à l'encre et accompagnées du chiffre et du mot. Le degré 1 reste à l'encre, sans vert. Une cotation d'itinéraire garde sa propre échelle `--as-grade-*`, en gris : une difficulté n'est pas un danger.
+- **Nappe** : trois gris (`NAPPE`). L'accueil garde l'ancienne (`NAPPE_ACCUEIL`).
+- **Accueil** : palettes `HOME_LIGHT` et `HOME_DARK` de `tokens.ts`, copie de « Glacier » ; `tests/unit/tokens.test.ts` en vérifie les valeurs. La fiche imprimée reste sur fond blanc. L'icône du site (verte, provisoire) n'a pas changé.
+
+## Grammaire « Glacier » (lots 1 à 5, 8-9/12/2026), toujours en vigueur hors couleurs
 Conception : `superpowers/specs/2026-12-08-refonte-glacier-design.md`. Remplace « Brun et sauge » partout sauf la scène 3D de l'accueil. Les décisions plus anciennes sont gardées plus bas, pour mémoire.
 
-- **Couleurs** (`src/design/tokens.ts`) : fond `#fff`, encre `#000`, gris des aides `#6d6d6d`, `#181818` pour les longs textes ; sombre : `#000`, `#fff`, gris `#9a9a9a`. **Aucune couleur d'interface** : l'accent est l'encre (onglet, étape ou choix ouverts en noir plein). Ne portent une couleur que les informations : trace violette, cotations bleues, orange « à vérifier » et alertes, rouge danger, rouge du fil (accueil seulement). Jamais de vert pour un état. La nappe (`NAPPE`, `--as-nappe-1..3`) est un décor, une fois par page, jamais derrière une donnée ni dans une commande.
+- **Couleurs avant le 23/12/2026, gardées sur l'accueil** : fond `#fff`, encre `#000`, gris des aides `#6d6d6d`, `#181818` pour les longs textes ; sombre : `#000`, `#fff`, gris `#9a9a9a`. **Aucune couleur d'interface** : l'accent est l'encre (onglet, étape ou choix ouverts en noir plein). Ne portent une couleur que les informations : trace violette, cotations bleues, orange « à vérifier » et alertes, rouge danger, rouge du fil (accueil seulement). Jamais de vert pour un état. La nappe (`NAPPE`, `--as-nappe-1..3`) est un décor, une fois par page, jamais derrière une donnée ni dans une commande.
 - **Police** : Inter Variable (OFL), seule police, chiffres tabulaires, pas de monospace. Poids 300 seulement à partir de 29 px. Titres d'affiche 94 à 225 px, titres de section 45 à 78 px en 300, texte 16 à 18 px, étiquettes 11 à 12 px en capitales espacées.
 - **Formes** : angles 0 partout ; pilule de 75 px pour boutons, étiquettes (`.pill`), cases à cocher et sélecteurs ; traits fins de 1 px ; aucune ombre portée, sauf l'ombre légère teintée (`--ombre`) des textes posés sur la scène de l'accueil.
 - **Cases à cocher** (lot 5) : pilule fine à trait d'encre avec un point ; cochée, elle s'étire (de 1,3 à 2,4 rem), se remplit d'encre et son point passe à droite. La cible de 44 px est l'étiquette entière. En contraste forcé, la case du système revient. Une case cochée ne dit jamais « prêt » : elle note seulement ce que la personne a fait. Exception (23/12/2026) : les listes de matériel (`.checklist`) ont une case carrée vide, remplie d'encre avec une coche une fois cochée, car le point au repos se lisait comme déjà coché.
@@ -13,6 +34,8 @@ Conception : `superpowers/specs/2026-12-08-refonte-glacier-design.md`. Remplace 
 - **À valider par la personne** : intensité du mouvement, aspect des cases en pilule ; icônes, logo (provisoire), photos.
 
 ## Historique des décisions
+- 23/12/2026, plus tard : la personne demande de tout repasser en nuances de gris. « Chocolat Glacier » est remplacée avant d'avoir été en ligne ; ses valeurs restent dans l'historique git (commit `7e64aef`). Les cotations quittent le bleu ardoise. La carte et les pages de texte gardent leur fond gris uni, sans bloc blanc (choix de la personne).
+- 23/12/2026 : après des propositions de teintes (dix, puis plus pastel, puis dix autres), la personne retient « Chocolate Bar » cassée par un bleu glacier. Appliquée partout sauf l'accueil (voir « Palette en vigueur »).
 - 29/11/2026, choix de la personne (après les captures de A et B) : **direction visuelle A, « Relevé »**, appliquée (`ACTIVE_DIRECTION = "releve"`).
 - 29/11/2026, demandé par la personne : **accueil 3D** avec chaîne de montagnes interactive et **fil rouge lumineux** qui suit le défilement.
 - 29/11/2026, second message de la personne : **accueil entièrement noir**, **3D soignée**, **lettres animées qui réagissent à la souris**, **point rouge qui avance avec la molette**, trait **lumineux et plus fin**. Réalisé ; réglages à confirmer (intensité des animations, aspect du relief, éclat du fil).
@@ -54,6 +77,7 @@ Demandé le 22/12/2026 (§23 du prompt maître). **Pas encore validé par la per
 - Sous 1200 px : « 2 / 6 · Météo », tracé miniature, « Toutes les étapes » (feuille en bas de l'écran, « Tu es ici » sur l'étape ouverte) ; sur écran tactile, la barre s'efface pendant la saisie dans un champ texte.
 - Lieu choisi : la recherche, le GPX et les massifs se rangent derrière « Changer de lieu ».
 - Relire : le nom de la sortie est le grand titre ; la copie de la prévision y est reprise en tableau.
+- Une page, un bloc (demande de la personne, 23/12/2026) : surface arrondie (1,5 rem), aucun filet entre les groupes, au plus deux ou trois nappes `--as-surface-alt` (1 rem), champs arrondis (0,75 rem). Contours transparents sur les nappes pour le contraste forcé. Rendu à valider par la personne.
 - Feuille de style à part : `src/app/[lang]/preparer/preparer.css`, jetons `--as-*` seulement.
 
 ## Directions comparées (A retenue)

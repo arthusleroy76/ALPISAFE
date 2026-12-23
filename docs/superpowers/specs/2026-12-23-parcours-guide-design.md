@@ -107,15 +107,15 @@ Rien n'est effacé ni réécrit. Deux façons d'en sortir : relire la prévision
 
 ## Direction artistique
 
-Carnet de préparation et carte topo contemporaine : encre, traits fins, angles vifs, Inter. Pas de photo, de dégradé ni de cartes empilées.
+Carnet de préparation et carte topo contemporaine : Inter, une page = un bloc (voir la décision ci-dessous). Pas de photo, de dégradé ni de cartes empilées.
 
-**Couleurs : celles décidées par la personne** (chocolat, crème, bleu glacier), sur la branche locale `design/palette-chocolat-glacier`, pas encore fusionnée. Le parcours n'écrit aucune couleur en dur : seulement les variables `--as-*`. Le bleu glacier (`--as-cta`, avec repli sur `--as-accent` tant que la palette n'est pas là) va à l'action principale et à l'étape ouverte, toujours cerné de foncé (`--as-cta-line`, repli `--as-ink`) : sur la crème il ne se lit pas seul. Le violet `--as-trace` garde son sens : une trace réelle sur la carte, rien d'autre. L'orange `--as-warn` reste réservé à « À revoir » et aux alertes. Jamais de vert.
+**Couleurs : nuances de gris**, demandées par la personne le 23/12/2026 à la place du chocolat et du bleu glacier. Le parcours n'écrit aucune couleur en dur : seulement les variables `--as-*`. Le gris le plus fort (`--as-cta`) va à l'action principale et à l'étape ouverte. Le violet `--as-trace` garde son sens : une trace réelle sur la carte, rien d'autre. L'orange `--as-warn` reste réservé à « À revoir » et aux alertes. Jamais de vert.
 
 **Rien d'important derrière un geste** : une incertitude, une alerte, une limite, une date ou une source ne va ni dans le bouton « i » ni sous un pli.
 
 ### La barre de parcours
 
-- Ordinateur : un trait fin irrégulier, comme un itinéraire sur une carte, en pointillés (code du site pour une route prévue). Six points, libellés courts dessous, mot d'état en petit. L'étape ouverte : disque bleu glacier cerné de foncé, plus grand que les autres, libellé en gras. Les actions sont à droite, derrière un trait vertical, en pilules ; la navigation n'a jamais de pilule.
+- Ordinateur : un trait fin irrégulier, comme un itinéraire sur une carte, en pointillés (code du site pour une route prévue). Six points, libellés courts dessous, mot d'état en petit. L'étape ouverte : disque à l'encre, plus grand que les autres, libellé en gras. Les actions sont à droite, derrière un trait vertical, en pilules ; la navigation n'a jamais de pilule.
 - Téléphone : « 2 / 6 · Météo », tracé miniature et « Toutes les étapes », qui ouvre une feuille (`<dialog>`) avec les six étapes, leur état et leurs raisons. La barre est fixée en bas, au-dessus de `env(safe-area-inset-bottom)`. Les actions restent dans la page, à la fin du contenu. La barre s'efface quand le clavier est ouvert. À 360 px, aucun libellé n'est coupé : « Toutes les étapes » tient sur une ligne et le nom de l'étape a la place de « 4 / 6 · Organisation ».
 - Mouvement : le point actif glisse en 600 ms (`--ease`). Mouvement réduit : il est déjà à sa place.
 
@@ -135,11 +135,11 @@ Carnet de préparation et carte topo contemporaine : encre, traits fins, angles 
 
 ### 2. Météo
 
-- Titre : « Quelle météo surveiller ? ». Phrase : « La prévision du lieu, créneau par créneau, du matin au soir. »
+- Titre : « Quelle météo surveiller ? ». Phrase : « La prévision du lieu, de la nuit au soir, en quatre créneaux. »
 - Trois niveaux : la journée en quatre créneaux, à lire d'abord ; « Heure par heure », à comparer ; « Comparer les modèles », à approfondir. L'écart entre modèles est une incertitude : tant qu'il n'est pas demandé, une ligne visible dit « Un seul assemblage de modèles lu. L'écart avec les autres n'est pas affiché. », avec le bouton à côté.
-- Composition : pleine largeur. Une ligne de jours, puis la journée de gauche à droite : le profil de l'isotherme 0 °C au-dessus de quatre créneaux alignés (nuit 0 à 6 h, matin 6 à 12 h, après-midi 12 à 18 h, soir 18 à 24 h). Téléphone : les créneaux se suivent de haut en bas.
+- Composition : pleine largeur. Une ligne de jours, puis la journée de gauche à droite : le profil de l'isotherme 0 °C au-dessus de quatre créneaux alignés (nuit 0 à 6 h, matin 6 à 12 h, après-midi 12 à 18 h, soir 18 à 24 h). Téléphone : les créneaux se suivent de haut en bas, avant le profil, pour qu'une première valeur se lise sans défiler à 375 px.
 - Chaque créneau : phénomènes écrits, températures, rafale la plus forte et son heure, précipitations, isotherme. « non fournie » pour une valeur absente, et le nombre d'heures manquantes.
-- Toujours visible, jamais plié : source, heure de la demande, heure du calcul, point et altitude du modèle, et la limite de la prévision. Pour un massif : « Point lu : centre approximatif du massif. Il ne vaut pas pour tout le secteur. »
+- Sous le titre de la journée, avant les valeurs : heure de la demande, source, licence, « Calcul de modèle, pas une mesure. » et, pour un massif, le point lu. Sous les créneaux, jamais plié : heure du calcul, point et altitude du modèle, et la limite complète. Pour un massif : « Point lu : centre approximatif du massif. Il ne vaut pas pour tout le secteur. »
 - Se déplie : « Heure par heure ».
 - Rien ne part avant « Lire la prévision ».
 - Note : « Ce que je surveille ».
@@ -203,6 +203,20 @@ Une seule carte pour tout le parcours, montée dans le layout : grande sur Lieu,
 
 « Retour », « Enregistrer et continuer » (principal), « Compléter plus tard ». Sur Relire : « Retour » et, s'il reste une étape à compléter ou à revoir, « Reprendre : Météo ». Ailleurs : « Lire la prévision », « Relire la prévision », « Choisir un lieu », « Changer de lieu », « Prendre ce point », « Ajouter une date », « C'est toujours valable », « Supprimer cette préparation ».
 
+### Décision du 23/12/2026 : un bloc par page
+
+Demande de la personne, en thème sombre : « j'aimerai que tu ne separe pas tout avec des lignes blanche carré faut tout un bloc armonise le tout ». Les filets et les cadres carrés sont retirés du parcours.
+
+- Chaque page est posée sur une seule surface arrondie (`--as-surface`). L'espace et la taille des titres séparent les groupes.
+- Au plus deux ou trois nappes `--as-surface-alt` par page : jours et créneaux (Météo), bulletin et saisie d'un retour (Conditions), cotations de l'itinéraire gardé (Lieu, après la date, et Relire), matériel (Organisation), « Si… » et « Alors… » (Repli).
+- Champs arrondis, fond `--as-bg`, contour `--as-ink-muted`. Cases à cocher carrées, coins à peine adoucis.
+- Les lignes du temps (retours, étapes) sont en pointillés gris (`--as-icon`), comme le sentier de la barre.
+- Pictogrammes (`RiskIcon`, `AltitudeBand`, `DangerIcon`) : toujours à côté de leur texte. Le degré de danger est à gauche de sa phrase, la tranche d'altitude à droite. Signes d'avalanche facultatifs sur un retour, sans case « rien vu ».
+- La barre d'étapes et les actions forment une seule nappe.
+- Contraste forcé : les contours transparents des nappes deviennent visibles. Impression : feuille blanche.
+
+Ces points remplacent les traits décrits plus haut (trait devant les actions, cadres des pages).
+
 ## Poids
 
 La carte, les bulletins et la frise heure par heure se chargent à la demande. La feuille de style du parcours est à part (`preparer.css`). Les budgets de `/fr/carte` ne bougent pas ; `/fr/preparer` a le sien.
@@ -211,7 +225,7 @@ La carte, les bulletins et la frise heure par heure se chargent à la demande. L
 
 | Demande | Où c'est traité |
 |---|---|
-| Chocolat, crème, bleu glacier ; bleu réservé à l'action principale et à l'étape ouverte | Direction artistique |
+| Nuances de gris ; le gris le plus fort réservé à l'action principale et à l'étape ouverte | Direction artistique |
 | Carte grande sur Lieu seulement, petite et amovible ailleurs | La carte hors de la page Lieu |
 | Cases carrées des listes | Relire, matériel d'Organisation |
 | Incertitude, date et source jamais dans le « i » ni sous un pli | Direction artistique, Météo |

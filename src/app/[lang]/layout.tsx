@@ -25,8 +25,8 @@ const direction = getDirection(ACTIVE_DIRECTION);
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: direction.light.surface },
-    { media: "(prefers-color-scheme: dark)", color: direction.dark.surface },
+    { media: "(prefers-color-scheme: light)", color: direction.light.bg },
+    { media: "(prefers-color-scheme: dark)", color: direction.dark.bg },
   ],
 };
 

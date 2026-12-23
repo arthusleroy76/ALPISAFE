@@ -1,4 +1,5 @@
 /** « Relire » : ce qu'il reste à vérifier, ce que personne n'a évalué, ce qui est noté. Aucun verdict. */
+import { SIGN_LABELS } from "../../i18n/fr-pictos";
 import type { SavedOuting } from "../outing/saved";
 import { longDate } from "../weather/briefing";
 import { basisOf, CHECKABLE, EMPTY_PREP, PREP_STEPS, type PrepPlace, type PrepStepId, type TerrainNote, type WeatherCopy } from "./prep";
@@ -31,7 +32,7 @@ export function observedAge(observedOn: string, now: Date): string {
 }
 
 const noteText = (note: TerrainNote, now: Date) =>
-  [note.text, note.kind === "terrain" ? observedAge(note.observedOn, now) : "", note.area, note.source && `Source : ${note.source}`].filter(Boolean).join(" · ");
+  [note.text, note.kind === "terrain" ? observedAge(note.observedOn, now) : "", note.area, note.source && `Source : ${note.source}`, note.signs.length > 0 && `Signes notés : ${note.signs.map((sign) => SIGN_LABELS[sign]).join(", ")}`].filter(Boolean).join(" · ");
 
 export function buildReview(outing: SavedOuting, now: Date): Review {
   const prep = outing.prep ?? EMPTY_PREP;

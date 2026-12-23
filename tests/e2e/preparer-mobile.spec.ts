@@ -116,3 +116,36 @@ for (const width of [360, 375]) {
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 }
+
+test("à 375 px, la source, la limite et une première valeur tiennent dans l'écran ; aucun mot coupé dans la copie", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await page.getByRole("radio", { name: "Une date" }).check();
+  const tomorrow = new Date(Date.now() + 86_400_000);
+  await page.getByLabel("Jour de la sortie").fill(`${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`);
+  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await expect(page.getByRole("heading", { name: /Matin/ })).toBeVisible();
+  await expect(page.getByRole("figure")).toBeVisible();
+
+  await page.evaluate(() => scrollTo(0, 0));
+  const bottom = async (locator: ReturnType<Page["locator"]>) => locator.evaluate((element) => element.getBoundingClientRect().bottom);
+  const limit = await bar(page).evaluate((element) => element.getBoundingClientRect().top);
+  const slot = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: /Nuit/ }) });
+  const value = await bottom(slot.getByRole("definition").first());
+  expect(value).toBeLessThan(limit);
+  for (const line of [page.getByRole("link", { name: /^Open-Meteo/ }).first(), page.getByText("Calcul de modèle, pas une mesure.", { exact: false }), page.getByText("centre approximatif du massif", { exact: false })]) {
+    expect(await bottom(line)).toBeLessThan(value);
+  }
+
+  await bar(page).getByRole("button", { name: "Toutes les étapes" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: /Relire/ }).click();
+  const copy = page.getByRole("table", { name: /^La journée du/ });
+  await expect(copy).toBeVisible();
+  const cut = await copy.evaluate((table) => [...table.querySelectorAll<HTMLElement>("th, td")].filter((cell) => {
+    cell.style.overflowWrap = "normal";
+    return cell.scrollWidth > cell.clientWidth;
+  }).map((cell) => cell.textContent));
+  expect(cut).toEqual([]);
+});

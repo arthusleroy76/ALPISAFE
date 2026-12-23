@@ -14,14 +14,17 @@ const amount = (value: number | null, unit: "mm" | "cm") => (value === null ? t.
 /** Sur téléphone, les colonnes sont étroites : « 5 h » ne se coupe pas. */
 const solid = (text: string) => text.replace(/(\d) h/g, "$1\u00a0h");
 
-/** La copie gardée, en tableau : ce qui se relira sans réseau, toujours avec sa date. */
+/**
+ * La copie gardée, en tableau : ce qui se relira sans réseau, toujours avec sa date. Sur téléphone, les lignes passent
+ * en grille : les rôles écrits gardent le tableau aux lecteurs d'écran.
+ */
 export function ForecastCopy({ forecast }: { forecast: NonNullable<Review["forecast"]> }) {
   const { copy, day, text } = forecast;
   const rows: [string, (slot: SlotCopy) => string][] = [
     // Un créneau dure 6 h : sans aucune d'elles, l'absence de phénomène ne veut rien dire.
     [t.phenomenon, (slot) => (slot.missing >= 6 ? t.notProvided : slot.phenomena.length ? slot.phenomena.map((p) => phenomenonText(p, copy.timezone)).join(" ; ") : t.noPhenomenon)],
     [t.temperature, (slot) => range(slot.lowestTemperature, slot.highestTemperature, "°C")],
-    [t.gust, ({ strongestGust: { value, time } }) => (value === null || time === null ? t.notProvided : `${formatWhole(value)} km/h à ${shortHour(time, copy.timezone)}`)],
+    [t.gust, ({ strongestGust: { value, time } }) => (value === null || time === null ? t.notProvided : `${formatWhole(value)}\u00a0km/h ${t.atHour(shortHour(time, copy.timezone))}`)],
     [t.precipitation, (slot) => amount(slot.precipitation, "mm")],
     [t.snowfall, (slot) => amount(slot.snowfall, "cm")],
     [t.freezing, (slot) => range(slot.lowestFreezing, slot.highestFreezing, "m")],
@@ -31,19 +34,19 @@ export function ForecastCopy({ forecast }: { forecast: NonNullable<Review["forec
       <h2 id="prep-copy">{t.copyTitle}</h2>
       <div className="prep-copy">
         <p>{text}</p>
-        <table>
+        <table role="table">
           <caption>{t.dayTitle(longDate(day))}</caption>
           <thead>
-            <tr>
+            <tr role="row">
               <td />
-              {copy.slots.map((slot) => <th key={slot.id} scope="col">{t.slots[slot.id]}{slot.missing > 0 && <small>{t.missingHours(slot.missing)}</small>}</th>)}
+              {copy.slots.map((slot) => <th key={slot.id} role="columnheader" scope="col">{t.slots[slot.id]}{slot.missing > 0 && <small>{t.missingHours(slot.missing)}</small>}</th>)}
             </tr>
           </thead>
           <tbody>
             {rows.map(([name, value]) => (
-              <tr key={name}>
-                <th scope="row">{name}</th>
-                {copy.slots.map((slot) => <td key={slot.id}>{solid(value(slot))}</td>)}
+              <tr key={name} role="row">
+                <th role="rowheader" scope="row">{name}</th>
+                {copy.slots.map((slot) => <td key={slot.id} role="cell">{solid(value(slot))}</td>)}
               </tr>
             ))}
           </tbody>

@@ -557,6 +557,66 @@ test("préparations illisibles : la page le dit au lieu de n'en montrer aucune",
   await expect(page.getByRole("alert").filter({ hasText: "Impossible de lire les préparations de cet appareil." })).toBeVisible();
 });
 
+test("à 1440 px, la source et la limite de la prévision se lisent avant les créneaux", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await chooseMassif(page);
+  await setDay(page, day(1));
+  await next(page).click();
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await expect(page.getByRole("figure")).toBeVisible();
+  const place = (locator: ReturnType<Page["locator"]>) => locator.evaluate((element) => element.getBoundingClientRect());
+  const slots = await place(page.getByRole("heading", { name: /Matin/ }));
+  for (const line of [page.getByRole("link", { name: /^Open-Meteo/ }).first(), page.getByText("Calcul de modèle, pas une mesure.", { exact: false }), page.getByText("centre approximatif du massif", { exact: false })]) {
+    expect((await place(line)).bottom).toBeLessThan(slots.top);
+  }
+  expect((await place(page.getByRole("definition").filter({ hasText: "°C" }).first())).bottom).toBeLessThan((await place(bar(page))).top);
+});
+
+test("les signes vus se cochent sur un retour, avec leur pictogramme ; aucune case « rien vu »", async ({ page }) => {
+  await chooseMassif(page);
+  await openStep(page, "Conditions");
+  await page.getByRole("button", { name: "Ajouter un retour" }).click();
+  await expect(page.getByRole("group", { name: "Signes vus (facultatif)" }).getByRole("checkbox")).toHaveCount(4);
+  await expect(page.getByRole("group", { name: "Signes vus (facultatif)" })).not.toContainText(/aucun|rien/i);
+  await page.getByLabel("Ce qui a été vu").fill("Bruit sous les skis");
+  await page.getByRole("checkbox", { name: "Signe de danger (bruit sourd, fissure)" }).check();
+  await page.getByRole("button", { name: "Garder" }).click();
+  const returns = page.getByRole("region", { name: "Retours de terrain" });
+  const seen = returns.getByRole("list", { name: "Signes notés" });
+  await expect(seen).toContainText("Signe de danger");
+  await expect(seen.locator('[data-picto="signe"]')).toBeVisible();
+  await openStep(page, "Relire");
+  await expect(page.getByRole("region", { name: "Renseigné" })).toContainText("Signes notés : Signe de danger (bruit sourd, fissure)");
+});
+
+test("les cotations de l’itinéraire gardé s’affichent avec pictogramme, échelle, source et date", async ({ page }) => {
+  await page.goto("/fr/preparer");
+  await expect(page.getByText("Aucun lieu choisi.")).toBeVisible();
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const origin = 'source="c2c" id="1" name="Course fictive" pageUrl="https://www.camptocamp.org/routes/1" licenceName="CC-BY-SA-3.0" licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/" attributionUrl="https://www.camptocamp.org/routes/history/1/fr" modified="2026-10-02" copied="2026-12-20" cut="false" gaps="false"';
+    const grades = [["cotation globale", "PD+"], ["risques objectifs", "X2"], ["exposition, ski", "E2"]].map(([scale, value]) => `<alpisafe:grade scale="${scale}" value="${value}"/>`).join("");
+    const request = indexedDB.open("alpisafe", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("sorties", { keyPath: "id" });
+    request.onsuccess = () => {
+      const transaction = request.result.transaction("sorties", "readwrite");
+      transaction.objectStore("sorties").put({
+        version: 1, id: "cotee", savedAt: "2026-12-20T10:00:00.000Z", title: "Course fictive",
+        main: { fileName: "c.gpx", demo: false, text: `<gpx version="1.1" creator="AlpiSafe" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><link href="https://www.camptocamp.org/routes/1"/><extensions><alpisafe:origin ${origin}>${grades}</alpisafe:origin></extensions></metadata><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>` },
+      });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    };
+  }));
+  await page.goto("/fr/preparer/relire?sortie=cotee");
+  const ratings = page.getByRole("region", { name: "Cotations lues sur camptocamp" });
+  await expect(ratings).toContainText("PD+");
+  await expect(ratings).toContainText("Risques objectifs");
+  await expect(ratings).toContainText("Fiche modifiée le");
+  await expect(ratings).toContainText("à vérifier");
+  await expect(ratings.locator("[data-picto]")).toHaveCount(3);
+  await expect(ratings.getByRole("link", { name: "Voir la fiche" })).toHaveAttribute("href", "https://www.camptocamp.org/routes/1");
+});
+
 test("zone sans réponse : les sources sont nommées, jamais « aucun itinéraire », et la demande est datée", async ({ page, network }) => {
   await chooseMassif(page);
   network.down.add("c2c");

@@ -29,7 +29,7 @@ export function DaySlotsList({ slots, timezone }: { slots: SlotCopy[]; timezone:
             </div>
             <dl>
               <div><dt>{t.temperature}</dt><dd>{between(slot.lowestTemperature, slot.highestTemperature, "°C")}</dd></div>
-              <div><dt>{t.gust}</dt><dd>{gust === null || time === null ? <Missing /> : `${formatWhole(gust)} km/h à ${shortHour(time, timezone)}`}</dd></div>
+              <div><dt>{t.gust}</dt><dd>{gust === null || time === null ? <Missing /> : `${formatWhole(gust)}\u00a0km/h ${t.atHour(shortHour(time, timezone))}`}</dd></div>
               <div><dt>{t.precipitation}</dt><dd>{slot.precipitation === null ? <Missing /> : formatAmount(slot.precipitation, "mm")}</dd></div>
               <div><dt>{t.snowfall}</dt><dd>{slot.snowfall === null ? <Missing /> : formatAmount(slot.snowfall, "cm")}</dd></div>
               <div><dt>{t.freezing}</dt><dd>{between(slot.lowestFreezing, slot.highestFreezing, "m")}</dd></div>

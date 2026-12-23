@@ -233,3 +233,19 @@ describe("itinéraire", () => {
     expect(parseC2cRoute(null, historique)).toBeNull();
   });
 });
+
+describe("cotations détaillées de la fiche", () => {
+  it("lit risques, équipement, expositions, libre obligatoire et artificiel", () => {
+    const [route] = parseC2cList({ documents: [{
+      document_id: 1, activities: ["skitouring"], locales: [{ lang: "fr", title: "Essai" }],
+      risk_rating: "X2", equipment_rating: "P1+", exposition_rock_rating: "E3", ski_exposition: "E2",
+      rock_required_rating: "5c", aid_rating: "A1", hiking_mtb_exposition: "E4",
+    }] }, "")!;
+    expect(route.grades).toEqual([
+      { scale: "libre obligatoire", value: "5c" }, { scale: "artificiel", value: "A1" },
+      { scale: "risques objectifs", value: "X2" }, { scale: "équipement en place", value: "P1+" },
+      { scale: "exposition, rocher", value: "E3" }, { scale: "exposition, ski", value: "E2" },
+      { scale: "exposition, randonnée et VTT", value: "E4" },
+    ]);
+  });
+});

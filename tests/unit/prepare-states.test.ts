@@ -8,7 +8,7 @@ const ecrins: PrepPlace = { kind: "massif", name: "Écrins", where: "France", la
 const vanoise: PrepPlace = { ...ecrins, name: "Vanoise", lat: 45.38, lng: 6.83 };
 const draft = () => newDraft(ecrins, new Date("2026-12-23T10:00:00Z"), "s1");
 const dated = () => withWhen(draft(), { date: "2027-01-02" });
-const note = { id: "n", kind: "terrain" as const, text: "Neige", observedOn: "2026-12-20", area: "", source: "", addedOn: "2026-12-23" };
+const note = { id: "n", kind: "terrain" as const, text: "Neige", observedOn: "2026-12-20", area: "", source: "", addedOn: "2026-12-23", signs: [] };
 const terrain = (outing: SavedOuting) => withContent(outing, "conditions", { prep: { terrain: [note] } });
 const state = (outing: SavedOuting, step: keyof ReturnType<typeof prepStates>) => prepStates(outing)[step];
 const at = new Date(2026, 11, 23, 14, 5).getTime();
