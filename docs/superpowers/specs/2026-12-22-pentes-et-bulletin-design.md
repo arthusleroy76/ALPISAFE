@@ -15,9 +15,14 @@ Lot 12 du suivi du questionnaire : les pratiquants veulent voir où leur trace p
 - Bulletin français : non croisé (orientations et altitudes en texte libre), le texte le dit.
 - Aucune source ni adresse ajoutée, `csp.ts` inchangé.
 
+## Source sans réponse (correctif du 23/12/2026)
+- Trois états distincts par source : lue, coupée sur ce serveur (pas demandée), sans réponse.
+- Toute source sans réponse (SLF, Euregio, Météo-France) est nommée, avec ce qui a été lu et un bouton « Réessayer » qui ne redemande pas un bulletin SLF ou Euregio déjà reçu.
+- Tant qu'une source manque, la phrase « Aucun bulletin en cours ne couvre cette trace » n'apparaît pas. Les portions des sources lues restent affichées.
+
 ## Code
 - `src/domain/avalanche/crossing.ts` (calcul pur), `common.ts` (`elevationRange`, `inElevationRange`), `src/lib/bulletin-crossing.ts` (tuiles, importé à la demande), `src/components/map/BulletinCrossing.tsx`, source `bulletin-match` dans `src/map/style.ts`.
-- Tests : `tests/unit/bulletin-crossing.test.ts` (15), `tests/e2e/bulletin-pentes.spec.ts` (5, bulletin et relief interceptés).
+- Tests : `tests/unit/bulletin-crossing.test.ts` (15), `tests/e2e/bulletin-pentes.spec.ts` (9, bulletin et relief interceptés).
 
 ## Limites
 - Une seule source de bulletin par point (SLF d'abord) ; la maille du relief n'est pas comparée à un relevé ; rendu non vu sur mobile ni autre navigateur.
