@@ -126,7 +126,7 @@ function bulletinBody(expired: boolean) {
       id: "fictif", publishedAt: now - 2 * hour, validFrom: now - 2 * hour, validTo: now + 22 * hour, nextUpdate: now + 10 * hour,
       regions: ["Région Fictive"],
       ratings: [{ level: 3, word: "marqué", subdivision: "−", period: "all_day" }],
-      problems: [{ label: "Neige ancienne (couches fragiles persistantes)", period: "all_day", elevation: "au-dessus de 2600 m", aspects: ["N", "NE"], text: "Commentaire fictif du bulletin." }],
+      problems: [{ type: "persistent_weak_layers", label: "Neige ancienne (couches fragiles persistantes)", period: "all_day", elevation: "au-dessus de 2600 m", aspects: ["N", "NE"], text: "Commentaire fictif du bulletin." }],
       // Deux zones : un grand carré (vue de départ d'avant, GPX fictifs à 46 N / 9,6 E) et un petit carré autour de la vue de départ actuelle (45,55 N / 6,55 E).
       rings: [[[[8.6, 45.0], [10.6, 45.0], [10.6, 47.0], [8.6, 47.0], [8.6, 45.0]]], [[[6.3, 45.3], [6.8, 45.3], [6.8, 45.8], [6.3, 45.8], [6.3, 45.3]]]],
     }],
@@ -148,7 +148,7 @@ function euregioBody(expired: boolean) {
       summary: "Point fictif du bulletin de l’Euregio.",
       attribution: [{ name: "Service d’alerte avalanches de la province du Tyrol", url: "https://avalanche.report" }],
       ratings: [{ level: 2, word: "limité", subdivision: "", period: "all_day" }],
-      problems: [{ label: "Neige soufflée", period: "all_day", elevation: "au-dessus de 2000 m", aspects: ["N", "NE"], text: "Problème fictif du bulletin de l’Euregio." }],
+      problems: [{ type: "wind_slab", label: "Neige soufflée", period: "all_day", elevation: "au-dessus de 2000 m", aspects: ["N", "NE"], text: "Problème fictif du bulletin de l’Euregio." }],
       sections: [{ heading: "Activité avalancheuse", text: "Activité fictive du bulletin de l’Euregio." }],
       rings: [[[[9.5, 45.5], [13, 45.5], [13, 47.5], [9.5, 47.5], [9.5, 45.5]]]],
     }],

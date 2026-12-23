@@ -7,6 +7,7 @@ import { prepStates } from "@/domain/prepare/states";
 import { ROUTES_WARNING } from "@/domain/routes/warning";
 import { fr } from "@/i18n/fr";
 import { useParcours } from "./PrepContext";
+import { RouteRatings } from "./RouteRatings";
 
 const t = fr.prepare.place;
 
@@ -24,6 +25,7 @@ export function TrackStatus({ outing, track }: { outing: SavedOuting; track: Par
         <>
           <p className="prep-track-state"><span className="prep-track-line" aria-hidden="true" />{t.contributed}</p>
           <p className="hint">{ROUTES_WARNING}</p>
+          <RouteRatings outing={outing} />
           <p className="hint prep-links">
             <a href={origin.source === "c2c" ? origin.licence.attributionUrl : origin.pageUrl} target="_blank" rel="noopener">{fr.routes.attribution[origin.source]}</a>
             <a href={origin.pageUrl} target="_blank" rel="noopener">{fr.routes.page[origin.source]}</a>

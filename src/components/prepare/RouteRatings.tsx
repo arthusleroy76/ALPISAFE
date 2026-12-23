@@ -1,0 +1,51 @@
+"use client";
+
+import { RiskIcon } from "@/components/ui/RiskIcon";
+import type { SavedOuting } from "@/domain/outing/saved";
+import { GRADE_SCALES, gradeStep } from "@/domain/routes/grade-scales";
+import { longDate } from "@/domain/weather/briefing";
+import { fr } from "@/i18n/fr";
+import { pictoTexts as t } from "@/i18n/fr-pictos";
+import { useTrack } from "./useTrack";
+
+/** Sept crans neutres : une difficulté n'est pas un danger, pas de rouge ici. */
+function Gauge({ rank, total }: { rank: number; total: number }) {
+  const filled = Math.round(((rank - 1) / (total - 1)) * 6) + 1;
+  return (
+    <span className="risk-gauge">
+      <span aria-hidden="true">{Array.from({ length: 7 }, (_, i) => <i key={i} data-on={i < filled || undefined} />)}</span>
+      <span className="sr-only">{t.step(rank, total)}</span>
+    </span>
+  );
+}
+
+/** Les cotations de la fiche camptocamp de l'itinéraire gardé, telles qu'écrites. Sans cotation : rien. */
+export function RouteRatings({ outing }: { outing: SavedOuting }) {
+  const origin = useTrack(outing.main?.text ?? null)?.origin;
+  if (origin?.source !== "c2c" || origin.grades.length === 0) return null;
+  const dates = [origin.modified ? t.modified(longDate(origin.modified)) : t.undated, t.copied(longDate(origin.copied))].join(", ");
+  return (
+    <section className="risk-ratings" aria-labelledby="risk-ratings-title">
+      <h2 id="risk-ratings-title">{t.ratings}</h2>
+      <ul>
+        {origin.grades.map(({ scale, value }) => {
+          const known = Object.hasOwn(GRADE_SCALES, scale) ? GRADE_SCALES[scale] : null;
+          const step = gradeStep(scale, value);
+          return (
+            <li key={scale}>
+              <RiskIcon name={known?.icon} />
+              <b>{value}</b>
+              <span>{known?.name ?? scale}</span>
+              {step && <Gauge {...step} />}
+              {known && <small>{known.meaning}</small>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="hint">{t.caveat}</p>
+      <p className="hint">
+        {dates}. {fr.routes.attribution.c2c}. <a href={origin.pageUrl} target="_blank" rel="noopener">{t.sheet}</a>
+      </p>
+    </section>
+  );
+}

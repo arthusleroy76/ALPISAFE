@@ -9,7 +9,7 @@ const vanoise: PrepPlace = { ...ecrins, name: "Vanoise", lat: 45.38, lng: 6.83 }
 const AT = "2027-01-01T10:00:00.000Z";
 const base = newDraft(ecrins, new Date("2026-12-23T10:00:00Z"), "s1");
 const merge = (mine: SavedOuting, stored: SavedOuting, from: SavedOuting = base) => mergeOutings(from, mine, stored, AT);
-const note = (id: string, text: string): TerrainNote => ({ id, kind: "terrain", text, observedOn: "", area: "", source: "", addedOn: "" });
+const note = (id: string, text: string): TerrainNote => ({ id, kind: "terrain", text, observedOn: "", area: "", source: "", addedOn: "", signs: [] });
 const withNotes = (from: SavedOuting, ...terrain: TerrainNote[]) => withContent(from, "conditions", { prep: { terrain } });
 const item = (label: string, done = false) => ({ label, done });
 const main = (fileName: string) => ({ fileName, demo: false, text: `<gpx version="1.1"><trk><trkseg><trkpt lat="45.1" lon="6.2"/></trkseg></trk><name>${fileName}</name></gpx>` });

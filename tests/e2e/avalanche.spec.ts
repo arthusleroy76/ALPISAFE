@@ -23,6 +23,9 @@ test("à la demande seulement, sans envoyer le point : degré, altitudes, orient
   await expect(bulletin).toContainText("Neige ancienne");
   await expect(bulletin).toContainText("au-dessus de 2600 m");
   await expect(bulletin).toContainText("N, NE");
+  await expect(bulletin.locator('[data-picto="persistent_weak_layers"]')).toBeVisible();
+  await expect(bulletin.getByTestId("orientation-rose").first()).toBeVisible();
+  await expect(bulletin.locator('.risk-altitude[data-side="above"]').first()).toBeVisible();
   await expect(bulletin).toContainText("Commentaire fictif du bulletin.");
   await expect(bulletin).toContainText("Valable du");
   await expect(bulletin).toContainText("pas d’une pente");

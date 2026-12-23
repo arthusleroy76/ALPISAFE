@@ -9,6 +9,7 @@ import { fr } from "@/i18n/fr";
 import { Gate } from "./Gate";
 import { useParcours, useStepVisit } from "./PrepContext";
 import { reviewOf, ReviewSheet } from "./ReviewSheet";
+import { RouteRatings } from "./RouteRatings";
 
 const t = fr.prepare.review;
 
@@ -60,6 +61,7 @@ function Body() {
           check: (step, done) => update((current) => (done ? checkStep(current, step, Date.now()) : uncheckStep(current, step))),
         }}
       />
+      <RouteRatings outing={outing} />
       <Remove />
     </>
   );

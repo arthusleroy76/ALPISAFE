@@ -82,7 +82,7 @@ describe("contenu d'une étape", () => {
   it("retire l'étape de « plus tard » quand elle est remplie", () => {
     const later = markLater(draft(), "conditions");
     expect(later.prep?.later).toEqual(["conditions"]);
-    const filled = withContent(later, "conditions", { prep: { terrain: [{ id: "n", kind: "perso", text: "x", observedOn: "", area: "", source: "", addedOn: "2026-12-23" }] } });
+    const filled = withContent(later, "conditions", { prep: { terrain: [{ id: "n", kind: "perso", text: "x", observedOn: "", area: "", source: "", addedOn: "2026-12-23", signs: [] }] } });
     expect(filled.prep?.later).toEqual([]);
   });
 
@@ -183,7 +183,7 @@ describe("prévision et note rattachées au bon jour", () => {
   });
 
   it("remet une note supprimée à sa place, telle quelle, et ce qui était à revoir le reste", () => {
-    const note = { id: "n1", kind: "perso" as const, text: "Vent au col", observedOn: "", area: "", source: "", addedOn: "2026-12-23T10:00:00.000Z" };
+    const note = { id: "n1", kind: "perso" as const, text: "Vent au col", observedOn: "", area: "", source: "", addedOn: "2026-12-23T10:00:00.000Z", signs: [] };
     const moved = withPlace(withContent(draft(), "conditions", { prep: { terrain: [note] } }), vanoise);
     const gone = withContent(moved, "conditions", { prep: { terrain: [] } });
     const back = restoreNote(gone, note, 0, moved.prep!.basis.conditions);

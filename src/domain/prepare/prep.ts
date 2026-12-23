@@ -30,7 +30,10 @@ export type PrepPlace = {
 export type Period = { from: string; to: string };
 /** Ce qui valait quand l'étape a été remplie : le lieu, et la date ou la période. */
 export type Basis = { place: string; placeName: string; when: string };
-export type TerrainNote = { id: string; kind: "terrain" | "perso"; text: string; observedOn: string; area: string; source: string; addedOn: string };
+/** Signes d'avalanche dits vus par l'auteur d'un retour. Aucune valeur « rien vu » : une liste vide ne dit rien. */
+export const SIGNS = ["signe", "recente", "spontanee", "declenchement"] as const;
+export type Sign = (typeof SIGNS)[number];
+export type TerrainNote = { id: string; kind: "terrain" | "perso"; text: string; observedOn: string; area: string; source: string; addedOn: string; signs: Sign[] };
 const BOOKINGS = ["a-faire", "demandee", "confirmee", "complet"] as const;
 export type Booking = (typeof BOOKINGS)[number];
 /** `planned` à `null` : pas répondu. « Non » est une réponse. `bookedHut` : le nom pour lequel la demande a été notée. */
@@ -167,6 +170,7 @@ function readNote(value: unknown, index: number): TerrainNote[] {
     area: text(data.area, TERRAIN_AREA_MAX),
     source: text(data.source, TERRAIN_SOURCE_MAX),
     addedOn: text(data.addedOn, 30),
+    signs: SIGNS.filter((sign) => list(data.signs).includes(sign)),
   }];
 }
 
@@ -234,7 +238,7 @@ export function stepContent({ prep, details, timing, planB }: SavedOuting, step:
   switch (step) {
     case "lieu": return place ? [placeKey(place)] : null;
     case "meteo": return weather.read || weather.note.trim() ? [weather.read?.askedAt, weather.note] : null;
-    case "conditions": return terrain.length ? terrain.map((n) => [n.id, n.kind, n.text, n.observedOn, n.area, n.source]) : null;
+    case "conditions": return terrain.length ? terrain.map((n) => [n.id, n.kind, n.text, n.observedOn, n.area, n.source, ...(n.signs.length ? [n.signs] : [])]) : null;
     case "organisation":
       return access.trim() || night.planned !== null || night.hut.trim() || night.booking !== "a-faire" || details.participants.length || timing.start
         ? [access, night.planned, night.hut, night.booking, night.bookedFor, details.participants, timing.start]

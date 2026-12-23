@@ -45,7 +45,7 @@ describe("reprendre une sortie", () => {
 
 describe("retours de terrain", () => {
   it("du plus récent au plus ancien, les dates inconnues en dernier, sans les notes personnelles", () => {
-    const note = (id: string, observedOn: string, kind: "terrain" | "perso" = "terrain") => ({ id, kind, text: id, observedOn, area: "", source: "", addedOn: "" });
+    const note = (id: string, observedOn: string, kind: "terrain" | "perso" = "terrain") => ({ id, kind, text: id, observedOn, area: "", source: "", addedOn: "", signs: [] });
     expect(terrainTimeline([note("sans", ""), note("vieux", "2026-11-01"), note("perso", "2026-12-19", "perso"), note("recent", "2026-12-18")]).map((n) => n.id)).toEqual(["recent", "vieux", "sans"]);
   });
 });
