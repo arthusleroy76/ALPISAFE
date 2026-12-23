@@ -182,6 +182,12 @@ function Sheet({ open, backLabel, onBack, onRetry, onImport, ...actions }: {
           <a href={details.source === "c2c" ? details.licence.attributionUrl : details.pageUrl} target="_blank" rel="noopener">{t.attribution[details.source]}</a>
         </p>
       )}
+      {details?.source === "c2c" && (
+        <p className="hint">
+          {!!details.authors?.length && <>{t.authors(details.authors)} </>}
+          <a href={details.licence.url} target="_blank" rel="noopener">{t.licenceText}</a>
+        </p>
+      )}
     </article>
   );
 }

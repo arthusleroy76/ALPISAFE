@@ -132,6 +132,10 @@ Les deux sources sont à revoir **avant toute ouverture publique**, comme c'est 
 - Le nombre de points au-delà duquel le tracé est simplifié pour l'affichage (le GPX garde tous les points, dans les limites `GPX_LIMITS`).
 - Le découpage en commits.
 
+## Conditions d’API de camptocamp (23/12/2026)
+
+Publiées le 19/12/2026, relues le 23/12 (relevé dans `../../sources-et-licences.md`). La fiche nomme les contributeurs, lus dans l’historique déjà demandé (chaque nom une fois, versions masquées exclues, aucun appel en plus), lie le texte de la licence et porte le lien « Voir ou corriger sur camptocamp ». `User-Agent` du relais fixé à `AlpiSafe (+https://alpisafe.vercel.app)`.
+
 ## Instances Overpass de secours (22/12/2026)
 
 Le relais `/api/osm` reçoit une liste ordonnée (`providers.routes.osm` : `url` puis `fallbacks`, réglable par `NEXT_PUBLIC_OVERPASS_URL`, adresses séparées par des virgules).
