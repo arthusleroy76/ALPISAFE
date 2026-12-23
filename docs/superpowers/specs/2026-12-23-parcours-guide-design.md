@@ -80,13 +80,14 @@ Calculés par `prepStates(outing)`, jamais par un pourcentage.
 | `ouverte` | À compléter | cercle vide |
 | `plus-tard` | À compléter | cercle vide |
 | `renseignee` | Renseignée | disque plein |
-| `verifiee` | Vérifiée par toi | disque plein barré d'une coche |
+| `verifiee` | Vérifié par toi le 23/12 | disque plein barré d'une coche |
 | `a-revoir` | À revoir | losange à trait orange |
 
-Chaque état porte une phrase (`detail`), et `a-revoir` ses raisons (`reasons`). Visitée, renseignée et vérifiée sont trois états différents : « Renseignée » veut dire que la personne a écrit quelque chose ; « Vérifiée par toi » qu'elle l'a cochée elle-même sur la page Relire, avec la date du geste. La coche existe pour Conditions, Organisation et Repli. Pas pour la météo : une prévision se relit. Elle tombe si le contenu de l'étape, le lieu ou la date changent. AlpiSafe ne coche jamais rien.
+Chaque état porte une phrase (`detail`), et `a-revoir` ses raisons (`reasons`). Visitée, renseignée et vérifiée sont trois états différents : « Renseignée » veut dire que la personne a écrit quelque chose ; « Vérifié par toi » qu'elle l'a cochée elle-même sur la page Relire, avec la date du geste. La coche existe pour Conditions, Organisation et Repli. Pas pour la météo : une prévision se relit. Elle tombe si le contenu de l'étape, le lieu ou la date changent. AlpiSafe ne coche jamais rien.
 
 Passage à « À revoir » :
 
+- **Lieu et date** : une trace jointe, puis un autre lieu. « Trace importée pour [ancien lieu]. Ton lieu est maintenant [nouveau lieu]. » Deux gestes : « Garder la trace » ou « Retirer la trace ». Elle n'est jamais retirée toute seule. `basis.lieu` retient le lieu de la trace.
 - **Météo** : une prévision lue, puis un lieu ou une date différents. « Prévision lue pour le samedi 2 janvier. Ta date est maintenant le samedi 9 janvier. » Une prévision lue sans date, puis une date posée, est aussi à revoir.
 - **Conditions** : des notes, puis un autre lieu, ou une date changée pour une autre (poser une première date ne suffit pas).
 - **Organisation** : une réservation demandée ou confirmée pour une autre date ; un accès ou un refuge notés pour un autre lieu.
