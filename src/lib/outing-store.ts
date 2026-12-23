@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { mergeOutings } from "@/domain/outing/merge";
 import { readSavedOuting, type SavedOuting } from "@/domain/outing/saved";
 
 /**
@@ -34,6 +35,16 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
   }
 }
 
+/** Les versions lues ou écrites ici : les seules qui peuvent servir de base à une fusion. */
+const local = new WeakSet<SavedOuting>();
+export const readFromDevice = (outing: SavedOuting) => local.has(outing);
+
+function readLocal(value: unknown): SavedOuting | null {
+  const outing = readSavedOuting(value);
+  if (outing) local.add(outing);
+  return outing;
+}
+
 export type SavedList = { status: "loading" | "ready" | "error"; outings: SavedOuting[] };
 
 const LOADING: SavedList = { status: "loading", outings: [] };
@@ -43,7 +54,7 @@ const listeners = new Set<() => void>();
 async function refresh() {
   try {
     const stored = await run<unknown[]>("readonly", (store) => store.getAll());
-    const outings = stored.map(readSavedOuting).filter((o): o is SavedOuting => o !== null);
+    const outings = stored.map(readLocal).filter((o): o is SavedOuting => o !== null);
     current = { status: "ready", outings: outings.sort((a, b) => b.savedAt.localeCompare(a.savedAt)) };
   } catch (error) {
     console.warn("Sorties enregistrées illisibles", error);
@@ -54,28 +65,62 @@ async function refresh() {
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  // La liste est relue à chaque ouverture : un autre onglet a pu la changer.
-  if (listeners.size === 1) void refresh();
-  return () => void listeners.delete(listener);
+  // La liste est relue à chaque ouverture et à chaque retour sur la page : un autre onglet a pu la changer.
+  if (listeners.size === 1) {
+    void refresh();
+    document.addEventListener("visibilitychange", onVisible);
+  }
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) document.removeEventListener("visibilitychange", onVisible);
+  };
 }
+
+const onVisible = () => void (document.visibilityState === "visible" && refresh());
 
 export const useSavedOutings = () => useSyncExternalStore(subscribe, () => current, () => LOADING);
 
-export async function putOuting(outing: SavedOuting) {
-  await run("readwrite", (store) => store.put(outing));
+/**
+ * Lit, fusionne et écrit dans la même transaction, et rend ce qui a été écrit. `base` : la version que cet écran a lue
+ * ou écrite en dernier, `null` s'il n'en a pas. Rend `null`, sans rien écrire, quand une sortie déjà gardée n'existe plus.
+ */
+export async function writeOuting(mine: SavedOuting, base: SavedOuting | null): Promise<SavedOuting | null> {
+  const database = await open();
+  let written: SavedOuting | null = null;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const transaction = database.transaction(STORE, "readwrite");
+      const store = transaction.objectStore(STORE);
+      const request = store.get(mine.id);
+      let failure: unknown;
+      request.onsuccess = () => {
+        if (base && request.result === undefined) return;
+        try {
+          const now = new Date().toISOString();
+          const stored = base && readSavedOuting(request.result);
+          written = base && stored ? mergeOutings(base, mine, stored, now) : { ...mine, savedAt: now };
+          store.put(written);
+        } catch (error) {
+          failure = error;
+          transaction.abort();
+        }
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(failure ?? transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+  if (written) local.add(written);
   await refresh();
+  return written;
 }
 
-/** Supprimées depuis le chargement de la page : un enregistrement automatique ne doit pas les faire revenir. */
-const deleted = new Set<string>();
-export const wasDeleted = (id: string) => deleted.has(id);
-
 export async function getOuting(id: string): Promise<SavedOuting | null> {
-  return readSavedOuting(await run<unknown>("readonly", (store) => store.get(id)));
+  return readLocal(await run<unknown>("readonly", (store) => store.get(id)));
 }
 
 export async function deleteOuting(id: string) {
   await run("readwrite", (store) => store.delete(id));
-  deleted.add(id);
   await refresh();
 }

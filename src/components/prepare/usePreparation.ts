@@ -5,20 +5,20 @@ import type { SavedOuting } from "@/domain/outing/saved";
 import { newDraft, openInPrep, withPlace } from "@/domain/prepare/draft";
 import type { PrepPlace } from "@/domain/prepare/prep";
 import { stopFollow } from "@/lib/follow-store";
-import { deleteOuting, getOuting, putOuting, wasDeleted } from "@/lib/outing-store";
+import { deleteOuting, getOuting, writeOuting } from "@/lib/outing-store";
 import { createSaver } from "./saver";
 
 const DELAY_MS = 500;
 /** Partagée par toutes les pages du parcours : passer de l'une à l'autre ne relit jamais une version dépassée. */
-const saver = createSaver((outing) => (wasDeleted(outing.id) ? Promise.resolve() : putOuting(outing)), deleteOuting);
+const saver = createSaver(writeOuting, deleteOuting, getOuting);
 
 /** `randomUUID` n'existe que sur une page sécurisée (https ou localhost). */
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `sortie-${Date.now()}-${Math.round(Math.random() * 1e9)}`;
 
 export type PreparationStatus = "loading" | "new" | "ready" | "missing" | "error";
-type Held = { id: string | null; status: PreparationStatus; outing: SavedOuting | null; savedAt: string | null };
+type Held = { id: string | null; status: PreparationStatus; outing: SavedOuting | null; savedAt: string | null; deleted: boolean };
 
-const fresh = (id: string | null): Held => ({ id, status: id ? "loading" : "new", outing: null, savedAt: null });
+const fresh = (id: string | null): Held => ({ id, status: id ? "loading" : "new", outing: null, savedAt: null, deleted: false });
 
 /** La préparation ouverte, gardée en mémoire et enregistrée sur l'appareil toute seule. `id` : le `?sortie=` de l'adresse. */
 export function usePreparation(id: string | null) {
@@ -31,54 +31,79 @@ export function usePreparation(id: string | null) {
   // L'adresse a changé : on garde la sortie à l'écran si c'est la sienne (brouillon qui vient de naître).
   if (held.id !== id) setHeld(held.outing && held.outing.id === id ? { ...held, id } : fresh(id));
 
+  /** Met à l'écran la version tenue par la file : fusionnée, relue, ou disparue. */
+  const show = useCallback((shown: string) => {
+    const found = saver.view(shown);
+    const outing = found ? openInPrep(found) : null;
+    const pending = saver.pending(shown);
+    current.current = outing;
+    setHeld((now) => ({
+      id: now.id,
+      outing,
+      status: outing ? "ready" : "missing",
+      deleted: saver.isGone(shown),
+      savedAt: !pending ? (found?.savedAt ?? null) : now.outing?.id === shown ? now.savedAt : null,
+    }));
+  }, []);
+
   const flush = useCallback(async () => {
     clearTimeout(timer.current);
     setWriting((n) => n + 1);
     const result = await saver.flush();
     setWriting((n) => n - 1);
     setFailed(result.failed);
-    const written = result.written.find((outing) => outing.id === current.current?.id);
-    if (written) setHeld((now) => (now.outing?.id === written.id ? { ...now, savedAt: written.savedAt } : now));
-  }, []);
+    if (current.current) show(current.current.id);
+  }, [show]);
+
+  const reread = useCallback(async () => {
+    const shown = current.current?.id;
+    if (!shown) return;
+    try {
+      await saver.reload(shown);
+    } catch (error) {
+      console.warn("Sortie illisible", error);
+      return;
+    }
+    if (current.current?.id === shown) show(shown);
+  }, [show]);
 
   useEffect(() => {
     if (!id) {
       current.current = null;
       return;
     }
-    if (current.current?.id === id) return;
-    current.current = null;
+    // Aussi au retour sur une page que Next gardait en mémoire : la sortie a pu changer depuis.
+    const opened = current.current?.id === id;
+    if (!opened) current.current = null;
     let cancelled = false;
-    const pending = saver.pending(id);
-    (pending ? Promise.resolve(pending) : getOuting(id)).then(
-      (found) => {
+    saver.reload(id).then(
+      () => {
         if (cancelled) return;
-        current.current = found && openInPrep(found);
-        setFailed(!!pending);
-        setHeld({ id, status: found ? "ready" : "missing", outing: current.current, savedAt: found && !pending ? found.savedAt : null });
+        if (!opened) setFailed(!!saver.pending(id));
+        show(id);
       },
       (error) => {
         if (cancelled) return;
         console.warn("Sortie illisible", error);
-        setHeld({ id, status: "error", outing: null, savedAt: null });
+        if (!opened) setHeld({ ...fresh(id), status: "error" });
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, show]);
 
   useEffect(() => {
     const leave = () => void flush();
-    const hidden = () => document.visibilityState === "hidden" && leave();
-    document.addEventListener("visibilitychange", hidden);
+    const changed = () => (document.visibilityState === "hidden" ? leave() : void flush().then(reread));
+    document.addEventListener("visibilitychange", changed);
     addEventListener("pagehide", leave);
     return () => {
-      document.removeEventListener("visibilitychange", hidden);
+      document.removeEventListener("visibilitychange", changed);
       removeEventListener("pagehide", leave);
       leave();
     };
-  }, [flush]);
+  }, [flush, reread]);
 
   const keep = useCallback((next: SavedOuting) => {
     const stamped = { ...next, savedAt: new Date().toISOString() };
@@ -124,7 +149,7 @@ export function usePreparation(id: string | null) {
     return true;
   }, []);
 
-  return { status: held.status, outing: held.outing, savedAt: held.savedAt, saving: writing > 0, failed, update, choose, flush, remove };
+  return { status: held.status, deleted: held.deleted, outing: held.outing, savedAt: held.savedAt, saving: writing > 0, failed, update, choose, flush, remove };
 }
 
 export type Preparation = ReturnType<typeof usePreparation>;
