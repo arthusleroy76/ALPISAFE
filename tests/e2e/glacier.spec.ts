@@ -198,7 +198,8 @@ test.describe("carte Glacier", () => {
   };
 
   for (const colorScheme of ["light", "dark"] as const) {
-    const [surface, ink] = [PALETTE[colorScheme].bg, PALETTE[colorScheme].accent].map(rgb);
+    const { bg, accent, accentInk } = PALETTE[colorScheme];
+    const [surface, ink, openText] = [bg, accent, accentInk].map(rgb);
     test.describe(`thème ${colorScheme === "light" ? "clair" : "sombre"}`, () => {
       test.use({ colorScheme });
       test("en-tête et panneau pleins, à angles vifs, la carte à côté derrière un trait fin ; plus de voile", async ({ page }) => {
@@ -213,7 +214,7 @@ test.describe("carte Glacier", () => {
         expect((await style(page, ".site-header", "::before")).content).toBe("none");
         // L'onglet ouvert en gris plein, les autres sans fond.
         const open = await style(page, '.tabs [aria-selected="true"]');
-        expect([open.bg, open.color]).toEqual([ink, surface]);
+        expect([open.bg, open.color]).toEqual([ink, openText]);
         expect((await style(page, '.tabs [aria-selected="false"]')).bg).toBe("rgba(0, 0, 0, 0)");
         for (const font of await fontsUsed(page, ".panel")) expect(font).toMatch(/^"Inter Variable"/);
       });
@@ -223,7 +224,7 @@ test.describe("carte Glacier", () => {
         const bar = page.getByRole("navigation", { name: "Étapes de la préparation" });
         await expect(bar.getByRole("button")).toHaveText([/^01Objectif/, /^02Conditions/, /^03Itinéraire/, /^04Équipe/, /^05Fiche/]);
         const current = await style(page, '.step[aria-current="step"]');
-        expect([current.bg, current.color, current.radius]).toEqual([ink, surface, "0px"]);
+        expect([current.bg, current.color, current.radius]).toEqual([ink, openText, "0px"]);
         expect((await style(page, ".step:not([aria-current])")).bg).toBe("rgba(0, 0, 0, 0)");
         const number = await style(page, ".step-num");
         expect(number.size).toBeGreaterThanOrEqual(20);
