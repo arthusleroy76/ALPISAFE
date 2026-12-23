@@ -223,3 +223,24 @@ test("à 375 px, les quatre colonnes du repère de gel se lisent sans défiler",
   await expect(scroll).toBeVisible();
   expect(await scroll.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 });
+
+test("lancer le gel pendant la recherche de stations ne rend pas le bouton des stations, et inversement", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/hydro/fr**", async (route) => {
+    await held;
+    await route.fulfill({ json: { status: "ok", radiusKm: 15, receivedAt: Date.now(), stations: [station()] } });
+  });
+  await frost(page);
+  await chooseStart(page);
+  const stations = page.getByRole("button", { name: "Chercher les stations proches" });
+  await stations.click();
+  await expect(stations).toBeDisabled();
+  await page.getByTestId("frost-section").getByRole("button").first().click();
+  await expect(page.locator(".frost-table")).toBeVisible();
+  await expect(stations).toBeDisabled();
+  await expect(page.getByTestId("hydro-section").getByRole("status").first()).not.toBeEmpty();
+  release();
+  await expect(page.getByTestId("hydro-list")).toBeVisible();
+  await expect(stations).toBeEnabled();
+});

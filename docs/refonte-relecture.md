@@ -56,9 +56,9 @@ Corrigé (affichage et textes, tests dans les parcours de chaque écran) :
 
 Signalé, non corrigé (logique) :
 
-- **Bloquant, agent `meteo`** : dans le croisement avec la trace, un bulletin SLF ou Euregio en échec est traité comme une absence (`useAvalanche.ask()` rend `null`, `BulletinCrossing` en fait une liste vide). L'écran dit « Aucun bulletin en cours ne couvre cette trace » au lieu de dire que le service n'a pas répondu ; si une seule source échoue, le croisement se fait sans le dire.
-- Agent `sortie` : sans date de sortie, le rappel prend « été et automne » même en plein hiver (`ReminderSection`). Proposer la saison du jour, ou ne rien présélectionner.
-- Agent `meteo` : `OffSnowConditions` suit les deux demandes (stations, gel) avec un seul état `asking` ; lancer la seconde réactive le bouton de la première encore en cours.
+- **Corrigé le 23/12/2026 (#59)**, agent `meteo` : dans le croisement avec la trace, un bulletin SLF ou Euregio en échec est traité comme une absence (`useAvalanche.ask()` rend `null`, `BulletinCrossing` en fait une liste vide). L'écran dit « Aucun bulletin en cours ne couvre cette trace » au lieu de dire que le service n'a pas répondu ; si une seule source échoue, le croisement se fait sans le dire.
+- **Corrigé le 23/12/2026** : sans date de sortie, le rappel prenait « été et automne » même en plein hiver (`ReminderSection`). Il prend la saison du jour et le dit.
+- **Corrigé le 23/12/2026** : `OffSnowConditions` suivait les deux demandes (stations, gel) avec un seul état ; lancer la seconde réactivait le bouton de la première encore en cours. Un état par demande.
 
 Laissé :
 

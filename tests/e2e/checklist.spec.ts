@@ -178,6 +178,8 @@ const reminder = (page: Page) => page.getByRole("region", { name: "Rappel par ac
 const reminderLines = (page: Page) => reminder(page).getByRole("list", { name: "Lignes du rappel" }).getByRole("listitem");
 
 test("rappel par activité : suit la sortie, se change, garde les cases après rechargement et alimente la checklist", async ({ page, network }) => {
+  // Sans date de sortie, la saison du rappel est celle du jour : jour figé pour que les lignes ne changent pas avec le calendrier.
+  await page.clock.setFixedTime(new Date("2027-07-12T09:00:00Z"));
   await openOuting(page);
   await goToStep(page, "Objectif");
   await page.getByLabel("Activité").selectOption("escalade");
@@ -221,7 +223,8 @@ test("rappel : saison déduite de la date de la sortie, sans accroc d’accessib
   expect(results.violations).toEqual([]);
 });
 
-test("rappel : l'action et la réserve se lisent avant la liste, et une saison par défaut est dite", async ({ page }) => {
+test("rappel : l'action et la réserve se lisent avant la liste, et sans date la saison du jour est dite", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-12T09:00:00Z"));
   await openOuting(page);
   await goToStep(page, "Objectif");
   await page.getByLabel("Activité").selectOption("ski");
@@ -230,5 +233,6 @@ test("rappel : l'action et la réserve se lisent avant la liste, et une saison p
   const list = reminder(page).getByRole("list", { name: "Lignes du rappel" });
   expect(await top(reminder(page).getByRole("button", { name: "Ajouter à ma checklist" }))).toBeLessThan(await top(list));
   expect(await top(reminder(page).getByText("ne remplace pas ton jugement", { exact: false }))).toBeLessThan(await top(list));
-  await expect(reminder(page)).toContainText("Sans date de sortie, la saison affichée est été et automne : change-la si besoin.");
+  await expect(reminder(page).getByLabel("Saison du rappel")).toHaveValue("hiver");
+  await expect(reminder(page)).toContainText("Sans date de sortie, la saison affichée est celle d’aujourd’hui : change-la si besoin.");
 });
