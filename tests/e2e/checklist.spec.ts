@@ -236,3 +236,17 @@ test("rappel : l'action et la réserve se lisent avant la liste, et sans date la
   await expect(reminder(page).getByLabel("Saison du rappel")).toHaveValue("hiver");
   await expect(reminder(page)).toContainText("Sans date de sortie, la saison affichée est celle d’aujourd’hui : change-la si besoin.");
 });
+
+test("rappel et checklist : une case non cochée est vide, une case cochée porte une coche", async ({ page }) => {
+  await openOuting(page);
+  await reminder(page).getByRole("button", { name: "Ajouter à ma checklist" }).click();
+  const mark = (box: ReturnType<typeof section>) => box.evaluate((el) => getComputedStyle(el, "::after").opacity);
+  for (const list of [reminder(page), section(page)]) {
+    const box = list.getByRole("checkbox", { name: "Eau et en-cas" });
+    expect(await mark(box)).toBe("0");
+    const before = (await box.boundingBox())!.width;
+    await box.check();
+    expect(await mark(box)).toBe("1");
+    expect((await box.boundingBox())!.width, "le texte ne bouge pas").toBeCloseTo(before, 1);
+  }
+});

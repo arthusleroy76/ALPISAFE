@@ -64,7 +64,7 @@ Complément du 23/12/2026, vu à 1440×900 et 375×812 :
 
 - Barre du bas sur téléphone : « 8 points à renseigner » coupé après « à » quand le nom de la case prend deux lignes. Interlignes resserrés, état entier à 360 et 375 px.
 - Croisement avec le bulletin : « Réessayer » en retrait du texte. Aligné.
-- À décider par la personne : une case non cochée est un cercle avec un point plein (choix « Glacier », lot 5, `docs/design-system.md`). Dans le rappel de matériel et la checklist, elle se lit comme déjà cochée.
+- Listes de matériel (rappel et checklist) : la case non cochée, un cercle avec un point plein (« Glacier », lot 5), se lisait comme déjà cochée. Sur accord de la personne, ces deux listes ont une case carrée vide, avec une coche une fois cochée ; les autres cases du site gardent la pilule.
 
 Laissé :
 

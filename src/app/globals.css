@@ -782,6 +782,10 @@ input[type="checkbox"]::after { content: ""; position: absolute; top: 50%; left:
 input[type="checkbox"]:checked { width: 2.4rem; background: var(--as-ink); }
 input[type="checkbox"]:checked::after { left: calc(100% - .8rem); background: var(--as-bg); }
 input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
+/* Listes de matériel : le point de la pilule au repos se lisait « déjà coché ». Case carrée vide, coche seulement une fois cochée, largeur fixe. */
+.checklist input[type="checkbox"] { width: 1.3rem; border-radius: 0; }
+.checklist input[type="checkbox"]::after { top: 45%; left: 50%; width: .35rem; height: .7rem; margin: 0; border: solid var(--as-bg); border-width: 0 2px 2px 0; border-radius: 0; background: none; opacity: 0; transform: translate(-50%, -50%) rotate(45deg); }
+.checklist input[type="checkbox"]:checked::after { left: 50%; background: none; opacity: 1; }
 @media (forced-colors: active) { input[type="checkbox"] { appearance: auto; width: 1.3rem; } input[type="checkbox"]::after { content: none; } }
 
 /* Heure de départ d'un jour, sous le tableau des étapes. */
