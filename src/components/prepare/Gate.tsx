@@ -10,12 +10,12 @@ const t = fr.prepare;
 
 /** Tant que la sortie de l'adresse n'est pas lue, ou quand elle n'existe pas, la page ne montre pas une préparation neuve. */
 export function Gate({ children }: { children: ReactNode }) {
-  const { status } = useParcours();
+  const { status, deleted } = useParcours();
   if (status === "loading") return <p role="status" className="hint">{t.loading}</p>;
   if (status === "missing" || status === "error") {
     return (
       <div className="stack">
-        <p role="alert" className="notice notice-warn">{status === "missing" ? t.missing : t.unreadable}</p>
+        <p role="alert" className="notice notice-warn">{status === "error" ? t.unreadable : deleted ? t.deleted : t.missing}</p>
         <p><Link className="button" href={prepHref("lieu")}>{t.startNew}</Link></p>
       </div>
     );

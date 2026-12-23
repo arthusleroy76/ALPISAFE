@@ -70,6 +70,8 @@ L'état de la sortie existant (`status.ts` : en préparation, reportée, annulé
 
 **Enregistrement.** Le brouillon naît au choix du lieu, puis s'enregistre tout seul à chaque changement (500 ms) et à chaque changement de page. La page dit où : « Gardée sur cet appareil à 14 h 05. » Un échec se dit en `role="alert"` et n'efface rien à l'écran. C'est un écart avec la règle d'avant (« seulement quand la personne le demande »), voulu par le § 24 : revenir en arrière ne perd rien. La suppression est au bas de Relire.
 
+**Deux écrans, une sortie.** La carte et le parcours (ou deux onglets) écrivent la sortie entière, chacun depuis sa copie. Chaque écriture lit, fusionne et écrit dans la même transaction (`src/domain/outing/merge.ts`) : un champ que l'écran n'a pas changé vient de la version gardée, sinon le sien l'emporte, sans dialogue de conflit. Le tracé et ce qui désigne ses points viennent d'un même côté. Au retour sur la page, sans changement en attente, la version gardée remplace celle à l'écran. Une sortie supprimée ailleurs n'est pas réécrite, et la page le dit. Sur la carte, un tracé changé ailleurs n'est pas rechargé : un message demande de rouvrir la sortie.
+
 ## États d'une étape
 
 Calculés par `prepStates(outing)`, jamais par un pourcentage.

@@ -93,6 +93,12 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
                 )}
                 {outing.main && accountAction?.(outing)}
                 {outing.main && outing.status !== "annulee" && <FollowButton outing={outing} />}
+                {!outing.main && follows[outing.id] && (
+                  <>
+                    <button type="button" className="button button-quiet" onClick={() => stopFollow(outing.id)} aria-label={`${fr.alerts.unfollow} : ${outing.title}`}>{fr.alerts.unfollow}</button>
+                    <p className="hint">{fr.alerts.followedNoTrack}</p>
+                  </>
+                )}
               </div>
             </li>
           ))}

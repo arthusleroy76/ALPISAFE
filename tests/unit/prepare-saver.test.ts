@@ -13,7 +13,7 @@ function store() {
   const wait = (label: string) => new Promise<void>((resolve, reject) => {
     waiting.push((ok) => (ok ? (log.push(label), resolve()) : reject(new Error("plein"))));
   });
-  const saver = createSaver((o) => wait(`put ${o.title}`), (id) => wait(`delete ${id}`));
+  const saver = createSaver((o) => wait(`put ${o.title}`).then(() => o), (id) => wait(`delete ${id}`), async () => null);
   const finish = async (ok = true) => {
     await settle();
     waiting.shift()!(ok);

@@ -8,6 +8,8 @@ import type { KeptHut } from "@/domain/outing/huts";
 import type { Line } from "@/domain/outing/pack";
 import { EMPTY_DETAILS, type Details } from "@/domain/outing/details";
 import { EMPTY_RATING, type Rating, type TrackRating } from "@/domain/outing/rating";
+import type { SavedOuting } from "@/domain/outing/saved";
+import { readFromDevice } from "@/lib/outing-store";
 import { DEFAULT_TIMING, type Timing } from "@/domain/outing/schedule";
 import type { TrackPrep } from "@/domain/outing/swap";
 import type { OutingStatus } from "@/domain/outing/status";
@@ -21,6 +23,10 @@ export type OutingState = {
   title: string;
   /** Identifiant de la sortie enregistrée dont vient l'écran, ou `null` tant qu'elle n'est gardée nulle part. */
   savedId: string | null;
+  /** La version gardée sur l'appareil que cet écran a lue ou écrite en dernier : la base de la fusion à l'enregistrement. */
+  base: SavedOuting | null;
+  /** Compte les ouvertures d'une sortie gardée : la référence des changements repart à chacune. */
+  opened: number;
   /** Où en est le projet : en préparation, reporté ou annulé. */
   status: OutingStatus;
   timing: Timing;
@@ -47,9 +53,11 @@ export type OutingState = {
 };
 
 const EMPTY: OutingState = {
-  title: "", savedId: null, status: "preparation", timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
+  title: "", savedId: null, base: null, opened: 0, status: "preparation", timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
   details: EMPTY_DETAILS, checklist: [], pack: [], huts: [], nights: [], dayStarts: [], prep: null, step: "objectif",
 };
+
+let openings = 0;
 
 /** Tout ce que la personne prépare autour de la trace affichée. */
 export function useOuting() {
@@ -59,7 +67,12 @@ export function useOuting() {
   /** Nouvelle trace : seules les vitesses de marche, propres à la personne, sont gardées. */
   const startFrom = (title: string, checkpoints: Checkpoint[], tooFar: number) =>
     setState((now) => ({ ...EMPTY, step: now.step, timing: { ...DEFAULT_TIMING, pace: now.timing.pace }, title, checkpoints, tooFar }));
-  const restore = (next: Omit<OutingState, "variantError" | "step">) => setState((now) => ({ ...next, variantError: null, step: now.step }));
+  const restore = (next: Omit<OutingState, "variantError" | "step" | "opened">) => {
+    const opened = ++openings;
+    // Une copie venue du compte n'a pas été lue ici : elle n'a pas de base, et l'enregistrer remplace ce qui est gardé.
+    const base = next.base && readFromDevice(next.base) ? next.base : null;
+    setState((now) => ({ ...next, base, opened, variantError: null, step: now.step }));
+  };
   const clear = () => setState((now) => ({ ...EMPTY, step: now.step, timing: { ...DEFAULT_TIMING, pace: now.timing.pace } }));
   return { ...state, update, startFrom, restore, clear };
 }
