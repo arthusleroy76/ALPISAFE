@@ -569,7 +569,9 @@ test("à 1440 px, la source et la limite de la prévision se lisent avant les cr
   for (const line of [page.getByRole("link", { name: /^Open-Meteo/ }).first(), page.getByText("Calcul de modèle, pas une mesure.", { exact: false }), page.getByText("centre approximatif du massif", { exact: false })]) {
     expect((await place(line)).bottom).toBeLessThan(slots.top);
   }
-  expect((await place(page.getByRole("definition").filter({ hasText: "°C" }).first())).bottom).toBeLessThan((await place(bar(page))).top);
+  // Les quatre créneaux en entier, isotherme comprise : rien ne passe sous la barre.
+  const barTop = (await place(bar(page))).top;
+  for (const value of await page.locator(".prep-slots dd").all()) expect((await place(value)).bottom).toBeLessThanOrEqual(barTop);
 });
 
 test("les signes vus se cochent sur un retour, avec leur pictogramme ; aucune case « rien vu »", async ({ page }) => {
@@ -593,7 +595,7 @@ test("les cotations de l’itinéraire gardé s’affichent avec pictogramme, é
   await page.goto("/fr/preparer");
   await expect(page.getByText("Aucun lieu choisi.")).toBeVisible();
   await page.evaluate(() => new Promise<void>((resolve, reject) => {
-    const origin = 'source="c2c" id="1" name="Course fictive" pageUrl="https://www.camptocamp.org/routes/1" licenceName="CC-BY-SA-3.0" licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/" attributionUrl="https://www.camptocamp.org/routes/history/1/fr" modified="2026-10-02" copied="2026-12-20" cut="false" gaps="false"';
+    const origin = 'source="c2c" id="1" name="Course fictive" pageUrl="https://www.camptocamp.org/routes/1" licenceName="CC-BY-SA-3.0" licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/" attributionUrl="https://www.camptocamp.org/routes/history/1/fr" modified="2021-10-02" copied="2026-12-20" cut="false" gaps="false"';
     const grades = [["cotation globale", "PD+"], ["risques objectifs", "X2"], ["exposition, ski", "E2"]].map(([scale, value]) => `<alpisafe:grade scale="${scale}" value="${value}"/>`).join("");
     const request = indexedDB.open("alpisafe", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("sorties", { keyPath: "id" });
@@ -611,10 +613,33 @@ test("les cotations de l’itinéraire gardé s’affichent avec pictogramme, é
   const ratings = page.getByRole("region", { name: "Cotations lues sur camptocamp" });
   await expect(ratings).toContainText("PD+");
   await expect(ratings).toContainText("Risques objectifs");
-  await expect(ratings).toContainText("Fiche modifiée le");
+  // L'année est écrite : une fiche de 2021 ne doit pas se lire comme une fiche de cet automne.
+  await expect(ratings).toContainText("Fiche modifiée le 2 octobre 2021");
+  await expect(ratings).toContainText("copiée le 20 décembre 2026");
+  await expect(ratings.locator(".pill")).toHaveText("ancienne");
+  // Les crans vides se voient : sans eux, « 3 sur 7 » ne se lit pas.
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    expect(await ratings.locator(".risk-gauge i:not([data-on])").first().evaluate((cell) => {
+      const light = (color: string) => {
+        const [r, g, b] = color.match(/[\d.]+/g)!.map(Number).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05;
+      };
+      const style = getComputedStyle(cell);
+      const [a, b] = [light(style.borderTopColor), light(getComputedStyle(cell.closest("section")!).backgroundColor)];
+      return parseFloat(style.borderTopWidth) === 0 ? 1 : Math.max(a, b) / Math.min(a, b);
+    }), colorScheme).toBeGreaterThanOrEqual(3);
+  }
+  // Sur le papier les fonds disparaissent : les crans pleins gardent le leur, les vides leur contour.
+  await page.emulateMedia({ media: "print" });
+  const paper = (selector: string) => ratings.locator(selector).first().evaluate((cell) => [getComputedStyle(cell).backgroundColor, getComputedStyle(cell).borderTopColor]);
+  expect((await paper(".risk-gauge i[data-on]"))[0]).not.toBe("rgba(0, 0, 0, 0)");
+  expect((await paper(".risk-gauge i:not([data-on])"))[1]).not.toBe("rgba(0, 0, 0, 0)");
   await expect(ratings).toContainText("à vérifier");
   await expect(ratings.locator("[data-picto]")).toHaveCount(3);
   await expect(ratings.getByRole("link", { name: "Voir la fiche" })).toHaveAttribute("href", "https://www.camptocamp.org/routes/1");
+  // Le crédit mène aux auteurs, comme sur la carte.
+  await expect(ratings.getByRole("link", { name: /contributeurs de camptocamp/ })).toHaveAttribute("href", "https://www.camptocamp.org/routes/history/1/fr");
 });
 
 test("zone sans réponse : les sources sont nommées, jamais « aucun itinéraire », et la demande est datée", async ({ page, network }) => {

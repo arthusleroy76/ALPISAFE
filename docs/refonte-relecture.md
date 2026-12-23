@@ -4,7 +4,7 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 
 ## Dernier commit de `main` relu
 
-`4b9fd9e` (23/12/2026, parcours guidé « Préparer une sortie », #65).
+`502b482` (23/12/2026, un bloc par page, pictogrammes d'évaluation et nuances de gris, #67).
 
 ## Passages
 
@@ -96,3 +96,23 @@ Signalé, non corrigé :
 - Vu une fois, non reproduit sur 6 essais : contraste insuffisant relevé sur le titre replié « Ailleurs pour ta sortie » dans `tests/e2e/ailleurs.spec.ts`.
 - Non vérifiable ici : vrais téléphones, Safari et Firefox, mode avion réel, vraies réponses de camptocamp, Overpass, refuges.info et Météo-France, lecteur d'écran.
 
+### 23/12/2026 (agent `refonte`), de `4b9fd9e` à `502b482`
+
+Relu : #67 (un bloc par page dans `/fr/preparer`, pictogrammes d'évaluation, nuances de gris). #66 était la relecture précédente : pas refaite. Écrans vus à 1440×900 et 375×812, en clair et en sombre, version construite et données factices : les six pages de `/fr/preparer` (avec l'impression de Relire), les cotations, les trois bulletins sur `/fr/carte`, les pages de texte, les outils, hors ligne, suivi et 404. Contraste du texte mesuré par axe sur ces écrans (bulletins compris) : aucune violation relevée.
+
+Accueil : comparé avant et après #67 (`d05fb8d` contre `502b482`) à 1440 et 375 px, clair et sombre, page au repos : aucun pixel différent, mêmes couleurs et positions sur les 327 éléments.
+
+Corrigé (un test e2e par défaut, vu échouer d'abord) :
+
+- Page Météo à 1440×900 : l'isotherme 0 °C passait sous la barre (839 px pour une barre à 816). Courbe tassée sur les écrans larges et peu hauts : 793 px.
+- Cotations camptocamp : dates sans année (« Fiche modifiée le samedi 2 octobre » pour une fiche de 2021). L'année est écrite et une fiche ancienne porte « ancienne », comme sur la carte. Le crédit mène aux auteurs.
+- Jauge des cotations : crans vides blancs sur gris clair, presque invisibles, et toute la jauge effacée à l'impression. Contour ajouté, à l'écran, à l'impression et en contraste forcé (contraste forcé non essayé).
+- Page Lieu sur téléphone, lieu choisi : bande blanche vide entre la carte et les boutons.
+
+Signalé, non corrigé :
+
+- Accueil (hors périmètre) : #67 a changé `themeColor` dans `layout.tsx`. La barre du navigateur du téléphone est maintenant grise (`#d8d8d8` en clair, `#212121` en sombre) au-dessus de l'accueil, qui est noir et blanc. Non vu sur un vrai téléphone.
+- Page Lieu sur téléphone : avec sept cotations, le bloc repousse la carte et « Enregistrer et continuer » loin sous le premier écran. Replier le sens des cotations ou placer le bloc après la carte : choix de la personne.
+- Page Météo à 1280×800 : les dernières valeurs des créneaux restent sous la barre. À 1440×900, la marge est de 23 px : deux phénomènes de plus dans un créneau la dépasseraient.
+- Rose des orientations : lettres d'environ 7 px (la phrase à côté dit les mêmes orientations).
+- Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, contraste forcé, impression sur papier.

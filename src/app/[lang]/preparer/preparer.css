@@ -35,7 +35,8 @@
 .prep-lieu-search, .prep-below { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; min-width: 0; }
 .prep-lieu-search[hidden] { display: none; }
 .prep-below { margin: .5rem; padding: 1rem; border: 1px solid transparent; border-radius: var(--prep-r); background: var(--as-surface); }
-.prep-below:empty { display: none; }
+/* Sans contenu, le bloc ne laisse pas de bande blanche sous la carte ; la zone d'annonce reste en place. */
+.prep-below:not(:has(> :not([role="status"]:empty))) { margin: 0; padding: 0; border: 0; }
 /* Le « i » se tient à droite du libellé, sur la même ligne. */
 .prep-lieu-search .search-label { display: flex; align-items: center; gap: .5rem; font-size: .84rem; font-weight: 600; }
 .prep-lieu-search .search > .search-label + * { margin-top: .25rem; }
@@ -234,6 +235,12 @@
   .prep-copy tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .prep-copy thead td { display: none; }
   .prep-copy tbody th { grid-column: 1 / -1; padding-bottom: 0; }
+}
+
+/* Écran large mais peu haut : la courbe se tasse pour que les quatre créneaux tiennent au-dessus de la barre. */
+@media (min-width: 768px) and (max-height: 960px) {
+  .prep-plot { height: 5rem; }
+  .prep-slots dl > div { padding-top: .15rem; }
 }
 
 /* Bandeau posé sur la carte : la page ne défile pas, le bandeau défile à l'intérieur. */

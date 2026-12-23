@@ -3,7 +3,7 @@
 import { RiskIcon } from "@/components/ui/RiskIcon";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { GRADE_SCALES, gradeStep } from "@/domain/routes/grade-scales";
-import { longDate } from "@/domain/weather/briefing";
+import { isOld, sourceDay } from "@/domain/routes/routes";
 import { fr } from "@/i18n/fr";
 import { pictoTexts as t } from "@/i18n/fr-pictos";
 import { useTrack } from "./useTrack";
@@ -23,7 +23,8 @@ function Gauge({ rank, total }: { rank: number; total: number }) {
 export function RouteRatings({ outing }: { outing: SavedOuting }) {
   const origin = useTrack(outing.main?.text ?? null)?.origin;
   if (origin?.source !== "c2c" || origin.grades.length === 0) return null;
-  const dates = [origin.modified ? t.modified(longDate(origin.modified)) : t.undated, t.copied(longDate(origin.copied))].join(", ");
+  const modified = sourceDay(origin.modified);
+  const copied = sourceDay(origin.copied);
   return (
     <section className="risk-ratings" aria-labelledby="risk-ratings-title">
       <h2 id="risk-ratings-title">{t.ratings}</h2>
@@ -44,7 +45,9 @@ export function RouteRatings({ outing }: { outing: SavedOuting }) {
       </ul>
       <p className="hint">{t.caveat}</p>
       <p className="hint">
-        {dates}. {fr.routes.attribution.c2c}. <a href={origin.pageUrl} target="_blank" rel="noopener">{t.sheet}</a>
+        {modified ? t.modified(modified) : t.undated}
+        {isOld(origin.modified, new Date().getFullYear()) && <> <strong className="pill">{fr.routes.old}</strong></>}
+        {copied && `, ${t.copied(copied)}`}. <a href={origin.licence.attributionUrl} target="_blank" rel="noopener">{fr.routes.attribution.c2c}</a>. <a href={origin.pageUrl} target="_blank" rel="noopener">{t.sheet}</a>
       </p>
     </section>
   );

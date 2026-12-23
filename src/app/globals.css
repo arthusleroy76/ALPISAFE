@@ -989,7 +989,8 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .risk-ratings b { font-size: 1.6rem; font-weight: 500; line-height: 1.1; }
 .risk-ratings small { color: var(--as-ink); font-size: .75rem; }
 .risk-gauge > span:first-child { display: flex; gap: 2px; }
-.risk-gauge i { width: 10px; height: 8px; border-radius: 2px; background: var(--as-surface); }
+/* Le contour garde les crans vides visibles : le nombre total dit où le degré se place. */
+.risk-gauge i { width: 10px; height: 8px; border: 1px solid var(--as-icon); border-radius: 2px; background: var(--as-surface); }
 .risk-gauge i:nth-child(1)[data-on] { background: var(--as-grade-1); }
 .risk-gauge i:nth-child(2)[data-on] { background: var(--as-grade-2); }
 .risk-gauge i:nth-child(3)[data-on] { background: var(--as-grade-3); }
@@ -1002,3 +1003,6 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .risk-signs .risk-icon, .risk-signs input { margin: 0; flex: none; }
 .risk-signs-seen { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 .5rem; padding: 0; list-style: none; }
 ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3rem .6rem; border-radius: 12px; background: var(--as-surface-alt); font-size: .85rem; }
+/* Impression et contraste forcé retirent les fonds : les crans pleins le gardent. */
+@media print { .prep .risk-gauge i { border-color: CanvasText !important; } .prep .risk-gauge i[data-on] { background: CanvasText !important; } }
+@media (forced-colors: active) { .risk-gauge i { border-color: CanvasText; } .risk-gauge i[data-on] { forced-color-adjust: none; background: CanvasText; } }

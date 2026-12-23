@@ -149,3 +149,10 @@ test("à 375 px, la source, la limite et une première valeur tiennent dans l'é
   }).map((cell) => cell.textContent));
   expect(cut).toEqual([]);
 });
+
+test("un lieu choisi sur téléphone : aucun bloc vide sous la carte", async ({ page }) => {
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Ton lieu : Vanoise" })).toBeVisible();
+  expect((await page.locator(".prep-below").boundingBox())?.height ?? 0).toBe(0);
+});
