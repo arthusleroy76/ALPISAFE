@@ -91,7 +91,7 @@ Corrigé (textes et affichage, un test e2e par défaut, vu échouer d'abord) :
 Signalé, non corrigé :
 
 - Mise en page (à traiter dans la réécriture en cours) : à la page Météo, la limite de la prévision et « centre approximatif du massif » viennent après les créneaux ; à 375×812, aucune valeur de créneau dans le premier écran après la lecture ; à 1440×900, la source de la prévision est sous la barre ; dans la copie gardée à 375 px, les mots se coupent en colonnes étroites (« phénomèn/e »).
-- Logique, agent `itineraires-refuges` : conditions de camptocamp dans le parcours. La liste de la zone n'a pas de lien par itinéraire, et une trace jointe ne montre ni les noms des contributeurs ni le lien vers le texte de la licence.
+- Logique, agent `itineraires-refuges` : conditions de camptocamp dans le parcours. La liste de la zone n'a pas de lien par itinéraire, et une trace jointe ne montre ni les noms des contributeurs ni le lien vers le texte de la licence. (Fait le 23/12/2026, branche `itineraires-refuges/attribution-parcours`.)
 - Logique, agent `sortie` : au-delà de 7 jours, la ligne des jours reste cliquable alors qu'aucune lecture n'est proposée.
 - Vu une fois, non reproduit sur 6 essais : contraste insuffisant relevé sur le titre replié « Ailleurs pour ta sortie » dans `tests/e2e/ailleurs.spec.ts`.
 - Non vérifiable ici : vrais téléphones, Safari et Firefox, mode avion réel, vraies réponses de camptocamp, Overpass, refuges.info et Météo-France, lecteur d'écran.
