@@ -67,7 +67,7 @@ describe("préparation relue du stockage", () => {
     expect(read.weather).toEqual({ read: null, note: "" });
     expect(read.terrain).toHaveLength(50);
     expect(read.terrain[0].observedOn).toBe("");
-    expect(read.night).toEqual({ planned: false, hut: "", booking: "a-faire", bookedFor: "" });
+    expect(read.night).toEqual({ planned: null, hut: "", booking: "a-faire", bookedFor: "" });
     expect(read.basis).toEqual({});
     expect([read.checked, read.checkedFor]).toEqual([{}, {}]);
   });

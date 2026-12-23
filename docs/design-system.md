@@ -46,6 +46,8 @@ Demandé le 22/12/2026 (§23 du prompt maître). **Pas encore validé par la per
 
 ## Parcours « Préparer une sortie » (`/fr/preparer`, 23/12/2026, provisoire)
 
+- Conditions : bulletin à gauche, retours sur une ligne de temps à droite, sans couleur de jugement. Organisation : une ligne verticale (veille, accès, départ, groupe), matériel replié en cases carrées. Repli : deux pages en regard, « Si… » et « Alors… », heure limite entre les deux.
+- Petite carte (hors Lieu et Relire) : ouverte sur ordinateur pour Conditions et Organisation, derrière « Afficher la carte » ailleurs ; hauteur à la poignée (pointeur, flèches), choix gardé sur l’appareil, rien de chargé quand elle est masquée.
 - Trois compositions : la carte plein écran avec un bandeau de 360 px posé dessus dès 768 px, qui défile à l'intérieur (Lieu et date), la journée de gauche à droite sur un axe du temps commun au profil et aux créneaux (Météo), une feuille de carnet centrée (Relire).
 - Barre de parcours (84 px à partir de 1200 px) : un sentier de carte en pointillés, segments inégaux et quelques lacets, qui passe par six points. La navigation n'a jamais de pilule ; les actions sont à part. L'état se lit par la forme (petit cercle fin, cercle vide, disque plein, coche, losange) et par un mot, jamais par la couleur seule. Aucun pourcentage.
 - L'étape ouverte prend `--as-cta` cerné de `--as-cta-line` (replis : l'accent et l'encre), plus grande, libellé gras.

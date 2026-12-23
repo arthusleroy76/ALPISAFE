@@ -80,3 +80,39 @@ test("« Toutes les étapes » : six étapes et leur état, Échap rend le focus
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Relire la préparation");
 });
+
+for (const width of [360, 375]) {
+  test(`${width} px : Conditions, Organisation et Repli, la question se voit et rien ne passe sous la barre`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/fr/preparer");
+    await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+    await expect(page).toHaveURL(/sortie=/);
+    await expect(page.getByText(/Gardée sur cet appareil à/).filter({ visible: true })).toBeVisible();
+    const id = new URL(page.url()).searchParams.get("sortie");
+    const pages = [
+      ["conditions", () => page.getByRole("button", { name: "Lire le bulletin" })],
+      ["organisation", () => page.getByRole("radio", { name: "Non", exact: true }).locator("..")],
+      ["repli", () => page.getByRole("textbox", { name: "Ce qui ferait changer le plan" })],
+    ] as const;
+    for (const [path, question] of pages) {
+      await page.goto(`/fr/preparer/${path}?sortie=${id}`);
+      await expect(question()).toBeVisible();
+      const barTop = (await bar(page).boundingBox())!.y;
+      const box = (await question().boundingBox())!;
+      expect(box.y + box.height, `${path} : la question`).toBeLessThanOrEqual(barTop);
+      expect(await overflow(page), path).toBeLessThanOrEqual(0);
+      await expect(page.locator(".prep-mini-map .prep-map")).toHaveCount(0);
+    }
+    await page.goto(`/fr/preparer/organisation?sortie=${id}`);
+    await page.getByRole("radio", { name: "Oui", exact: true }).check();
+    await page.getByRole("button", { name: "Chercher un refuge" }).click();
+    await expect(page.getByRole("button", { name: "Choisir Gîte Imaginaire" })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.goto(`/fr/preparer/conditions?sortie=${id}`);
+    await page.getByLabel("Massif").selectOption({ label: "Vanoise" });
+    await page.getByRole("button", { name: "Lire le bulletin" }).click();
+    await expect(page.getByText("Pentes les plus dangereuses", { exact: false })).toBeVisible();
+    await page.getByRole("button", { name: "Ajouter un retour" }).click();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  });
+}

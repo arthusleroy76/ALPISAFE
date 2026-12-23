@@ -301,3 +301,123 @@ for (const width of [1200, 1280]) {
     expect(new Set(buttons).size, "une seule ligne").toBe(1);
   });
 }
+
+const prepId = (page: Page) => new URL(page.url()).searchParams.get("sortie")!;
+/** Attend la page demandée : les titres des pages quittées restent dans le DOM, cachés. */
+const openStep = async (page: Page, name: "Météo" | "Conditions" | "Organisation" | "Repli" | "Relire") => {
+  await step(page, name).click();
+  await expect(title(page)).toHaveText({ Météo: "Quelle météo surveiller ?", Conditions: "Que sait-on des conditions ?", Organisation: "Comment s’organise la sortie ?", Repli: "Qu’est-ce qui ferait changer le plan ?", Relire: "Relire la préparation" }[name]);
+};
+const banner = (page: Page) => page.locator(".prep-status:visible");
+
+test("refuge complet : je change de lieu, groupe, date et notes restent, ce qui dépendait de l'ancien lieu est « À revoir »", async ({ page }) => {
+  await chooseMassif(page);
+  await setDay(page, day(2));
+  await openStep(page, "Organisation");
+  await page.getByRole("radio", { name: "Oui", exact: true }).check();
+  await page.getByRole("button", { name: "Chercher un refuge" }).click();
+  await expect(page.getByText(/Source : refuges\.info/)).toBeVisible();
+  await page.getByRole("button", { name: "Choisir Gîte Imaginaire" }).click();
+  await page.getByRole("radio", { name: "Complet" }).check();
+  await expect(page.getByText(/^Complet pour le .+ Changer de lieu garde le groupe, la date et tes notes\./)).toBeVisible();
+  await page.getByLabel("Route, navette, stationnement").fill("Car du matin");
+  await page.getByLabel("Prénom").fill("Camille");
+  await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await page.getByRole("link", { name: "Changer de lieu" }).click();
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  await page.getByRole("button", { name: "Écrins", exact: true }).click();
+  await expect(page.getByLabel("Jour de la sortie")).toHaveValue(day(2));
+  await expect(step(page, "Organisation")).toContainText("À revoir");
+  await openStep(page, "Organisation");
+  await expect(page.getByText("Accès et refuge notés pour Vanoise. Ton lieu est maintenant Écrins.")).toBeVisible();
+  await expect(page.getByLabel("Route, navette, stationnement")).toHaveValue("Car du matin");
+  await expect(page.locator(".prep-people:visible li")).toContainText("Camille");
+  await expect(page.getByLabel("Refuge", { exact: true })).toHaveValue("Gîte Imaginaire");
+});
+
+test("aucun retour de terrain : écrit sur Conditions et dans Relire, sans mot positif", async ({ page }) => {
+  await chooseMassif(page);
+  await openStep(page, "Conditions");
+  const returns = page.getByRole("region", { name: "Retours de terrain" });
+  await expect(returns).toContainText("Aucun retour de terrain noté pour ce secteur. Cela ne dit rien de l’état du terrain.");
+  await expect(returns).not.toContainText(/bonnes|favorable|rien à signaler/i);
+  await openStep(page, "Relire");
+  await expect(page.getByRole("region", { name: /À vérifier/ })).toContainText("Aucun retour de terrain noté pour Vanoise.");
+});
+
+test("un retour s'ajoute sur la ligne du temps, se modifie et se supprime", async ({ page }) => {
+  await chooseMassif(page);
+  await openStep(page, "Conditions");
+  await page.getByRole("button", { name: "Ajouter un retour" }).click();
+  await page.getByLabel("Ce qui a été vu").fill("Plaques sous le col");
+  await page.getByLabel("Date d’observation").fill(day(-3));
+  await page.getByLabel("Source", { exact: true }).fill("Gardien");
+  await page.getByRole("button", { name: "Garder" }).click();
+  const returns = page.getByRole("region", { name: "Retours de terrain" });
+  await expect(returns).toContainText("Observé il y a 3 jours");
+  await expect(returns).toContainText("Gardien");
+  await returns.getByRole("button", { name: "Modifier : Plaques sous le col" }).click();
+  await page.getByLabel("Ce qui a été vu").fill("Plaques sous le col nord");
+  await page.getByRole("button", { name: "Garder" }).click();
+  await returns.getByRole("button", { name: "Supprimer : Plaques sous le col nord" }).click();
+  await expect(returns).toContainText("Aucun retour de terrain noté");
+});
+
+test("reporter puis reprendre, annuler puis reprendre : la date ne se perd pas à l'annulation", async ({ page }) => {
+  await chooseMassif(page);
+  await setDay(page, day(2));
+  await openStep(page, "Repli");
+  await page.getByRole("button", { name: "Reporter la sortie" }).click();
+  await page.getByRole("button", { name: "Sans date" }).click();
+  await expect(banner(page)).toContainText("Sortie reportée");
+  await openStep(page, "Météo");
+  await expect(banner(page)).toContainText("Sortie reportée");
+  await banner(page).getByRole("button", { name: "Reprendre cette sortie" }).click();
+  await expect(banner(page)).toHaveCount(0);
+
+  await step(page, "Lieu et date").click();
+  await setDay(page, day(3));
+  await openStep(page, "Repli");
+  await page.getByRole("button", { name: "Annuler la sortie" }).click();
+  await expect(banner(page)).toContainText("Sortie annulée");
+  await expect(page.getByRole("button", { name: "Annuler la sortie" })).toHaveCount(0);
+  await banner(page).getByRole("button", { name: "Reprendre cette sortie" }).click();
+  await step(page, "Lieu et date").click();
+  await expect(page.getByLabel("Jour de la sortie")).toHaveValue(day(3));
+});
+
+test("bulletin en panne et zone non couverte : deux phrases différentes ; rien ne part avant « Lire le bulletin »", async ({ page, network }) => {
+  await chooseMassif(page, "Alpes valaisannes");
+  await openStep(page, "Conditions");
+  const read = page.getByRole("button", { name: "Lire le bulletin" });
+  await expect(read).toBeVisible();
+  expect(network.requests.filter(({ url }) => url.includes("/api/avalanche"))).toEqual([]);
+  network.down.add("avalanche");
+  await read.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Bulletin indisponible" })).toBeVisible();
+  await expect(page.getByText(/Aucun bulletin branché pour ce point/)).toHaveCount(0);
+  await step(page, "Lieu et date").click();
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await page.getByRole("button", { name: "Alpes juliennes" }).click();
+  await openStep(page, "Conditions");
+  await expect(page.getByText(/Aucun bulletin branché pour ce point/)).toBeVisible();
+  await expect(page.getByText("Bulletin indisponible", { exact: false })).toBeHidden();
+});
+
+test("petite carte : masquée, elle le reste après rechargement ; la poignée se règle au clavier", async ({ page }) => {
+  await chooseMassif(page);
+  await openStep(page, "Organisation");
+  const map = page.locator(".prep-mini-map:visible");
+  const handle = map.getByRole("separator", { name: "Hauteur de la carte" });
+  await expect(handle).toHaveAttribute("aria-valuenow", "240");
+  await handle.press("ArrowDown");
+  await expect(handle).toHaveAttribute("aria-valuenow", "280");
+  await map.getByRole("button", { name: "Masquer" }).click();
+  await expect(map.locator(".prep-map")).toHaveCount(0);
+  await page.reload();
+  await expect(map.getByRole("button", { name: "Afficher la carte" })).toBeVisible();
+  await expect(map.locator(".prep-map")).toHaveCount(0);
+  await openStep(page, "Relire");
+  await expect(page.locator(".prep-mini-map:visible")).toHaveCount(0);
+  expect(prepId(page)).toBeTruthy();
+});

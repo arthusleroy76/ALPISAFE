@@ -1,11 +1,12 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { createContext, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useNow } from "@/components/map/useNow";
 import { useWeather, type Weather } from "@/components/map/useWeather";
 import { visit } from "@/domain/prepare/draft";
 import { prepHref, type PrepPlace, type PrepStepId } from "@/domain/prepare/prep";
+import type { Camera } from "./usePrepMap";
 import { usePreparation, type Preparation } from "./usePreparation";
 
 type Parcours = Preparation & {
@@ -13,6 +14,7 @@ type Parcours = Preparation & {
   id: string | null;
   weather: Weather;
   now: number;
+  cameraRef: RefObject<Camera | null>;
 };
 
 const Context = createContext<Parcours | null>(null);
@@ -38,11 +40,12 @@ export function PrepProvider({ children }: { children: ReactNode }) {
   const preparation = usePreparation(asked ?? null);
   const weather = useWeather();
   const now = useNow();
+  const cameraRef = useRef<Camera | null>(null);
   const status = asked === undefined ? "loading" : preparation.status;
   const id = preparation.outing?.id ?? asked ?? null;
 
   return (
-    <Context.Provider value={{ ...preparation, status, id, weather, now }}>
+    <Context.Provider value={{ ...preparation, status, id, weather, now, cameraRef }}>
       <Suspense fallback={null}><ReadUrl onId={setAsked} /></Suspense>
       {children}
     </Context.Provider>

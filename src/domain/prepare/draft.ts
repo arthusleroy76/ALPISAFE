@@ -218,3 +218,12 @@ export function visit(outing: SavedOuting, step: PrepStepId): SavedOuting {
   if (known && prep.step === step) return outing;
   return { ...outing, prep: { ...prep, step, visited: known ? prep.visited : [...prep.visited, step] } };
 }
+
+/** Un autre refuge n'a pas la réservation du premier. Une lettre corrigée à la main ne passe pas par ici. */
+export function chooseHut(outing: SavedOuting, hut: string): SavedOuting {
+  const { night } = prepOf(outing);
+  return night.hut === hut ? outing : withContent(outing, "organisation", { prep: { night: { ...night, hut, booking: "a-faire", bookedFor: "" } } });
+}
+
+/** « Reprendre cette sortie » : seul l'état change, la date et la période restent. */
+export const resume = (outing: SavedOuting): SavedOuting => ({ ...outing, status: "preparation" });

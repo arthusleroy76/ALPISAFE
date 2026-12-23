@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { StepBody } from "@/components/prepare/StepBody";
 import { StepHead } from "@/components/prepare/StepHead";
-import { PREP_STEPS } from "@/domain/prepare/prep";
+import { PREP_STEPS, type PrepStepId } from "@/domain/prepare/prep";
+import { braConfigured } from "@/lib/bra-server";
 
 /** `lieu` est la première page (redirection dans `next.config.ts`) ; une autre adresse répond un vrai 404. */
 export const ensureStatic = "navigation";
@@ -25,7 +26,7 @@ export default async function PrepareStepPage({ params }: PageProps<"/[lang]/pre
   return (
     <div className={`prep-page prep-${step.id}`}>
       <StepHead step={step.id} />
-      <StepBody step={step.id} />
+      <StepBody step={step.id as Exclude<PrepStepId, "lieu">} braAvailable={braConfigured} />
     </div>
   );
 }

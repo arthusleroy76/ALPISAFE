@@ -31,7 +31,7 @@ export const dateTitle = (when: string) => whenText(when).replace(/^le /, "").re
 export function hutFull({ hut, bookedFor }: Night): string {
   return `${hut.trim() || "Refuge"} : complet${bookedFor ? ` pour le ${longDate(bookedFor)}` : ""}.`;
 }
-export const isHutFull = (night: Night) => night.planned && night.booking === "complet";
+export const isHutFull = (night: Night) => night.planned === true && night.booking === "complet";
 
 const nowWhen = (when: string) => (!when ? "Ta date n’est plus fixée." : when.includes("/") ? `Tu prévois maintenant ${whenText(when)}.` : `Ta date est maintenant ${whenText(when)}.`);
 

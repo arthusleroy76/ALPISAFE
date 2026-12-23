@@ -102,6 +102,7 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   }
   if (outing.details.participants.length) note("organisation", "groupe", "Groupe", outing.details.participants.join(", "));
   if (prep.access.trim()) note("organisation", "acces", "Accès", prep.access);
+  if (night.planned === false) note("organisation", "nuit", "Nuit en refuge", "Pas de nuit en refuge.");
   if (night.planned && night.booking === "confirmee") {
     note("organisation", "nuit", "Nuit en refuge", `${night.hut.trim() || "Refuge"} : réservation confirmée${night.bookedFor ? `, notée pour le ${longDate(night.bookedFor)}` : ""}.`);
   }

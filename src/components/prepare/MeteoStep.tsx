@@ -17,6 +17,7 @@ import { providers } from "@/providers";
 import { DayProfile } from "./DayProfile";
 import { DaySlotsList } from "./DaySlotsList";
 import { Gate, NeedPlace } from "./Gate";
+import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
 
 const t = fr.prepare.weather;
@@ -174,6 +175,7 @@ function Body() {
   if (!providers.weather.enabled) return <p className="notice">{t.disabled}</p>;
   return (
     <>
+      <MiniMap step="meteo" />
       <Forecast key={outing.id} outing={outing} place={place} />
       <div className="field prep-note">
         <label>

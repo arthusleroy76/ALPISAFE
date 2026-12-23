@@ -6,10 +6,14 @@ import type { PrepStepId } from "@/domain/prepare/prep";
 // Chaque page ne charge que son code : la météo et la relecture restent hors des autres.
 const MeteoStep = dynamic(() => import("./MeteoStep"));
 const RelireStep = dynamic(() => import("./RelireStep"));
-const SimpleStep = dynamic(() => import("./SimpleStep"));
+const ConditionsStep = dynamic(() => import("./ConditionsStep"));
+const OrganisationStep = dynamic(() => import("./OrganisationStep"));
+const RepliStep = dynamic(() => import("./RepliStep"));
 
-export function StepBody({ step }: { step: PrepStepId }) {
+export function StepBody({ step, braAvailable }: { step: Exclude<PrepStepId, "lieu">; braAvailable: boolean }) {
   if (step === "meteo") return <MeteoStep />;
   if (step === "relire") return <RelireStep />;
-  return <SimpleStep step={step} />;
+  if (step === "conditions") return <ConditionsStep braAvailable={braAvailable} />;
+  if (step === "organisation") return <OrganisationStep />;
+  return <RepliStep />;
 }

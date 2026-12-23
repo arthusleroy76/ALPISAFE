@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { makeGpxWorker } from "@/components/map/gpx-worker";
 import { TraceSearch } from "@/components/map/TraceSearch";
@@ -76,6 +76,12 @@ function Body({ head }: { head: ReactNode }) {
     flushSync(() => setChanging(true));
     searchBox.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
   };
+  // « Changer de lieu » depuis une autre page : la recherche arrive ouverte.
+  useEffect(() => {
+    if (window.location.hash !== "#changer") return;
+    const frame = requestAnimationFrame(reopen);
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const track = useTrack(outing?.main?.text ?? null);
   /** La réponse de recherche déjà utilisée : ses résultats se rangent jusqu'à la recherche suivante. */
   const [used, setUsed] = useState<object | null>(null);
@@ -249,7 +255,7 @@ function Body({ head }: { head: ReactNode }) {
         {side && extra}
       </div>
 
-      <LieuMap place={place} track={track} touched={touched} onTouch={setTouched} onTake={takeSpot} onZone={ROUTES_ENABLED ? searchZone : null} />
+      <LieuMap outing={outing} touched={touched} onTouch={setTouched} onTake={takeSpot} onZone={ROUTES_ENABLED ? searchZone : null} />
 
       {!side && <div className="prep-below">{zoneResults}{extra}</div>}
     </>
