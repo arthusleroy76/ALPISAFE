@@ -67,6 +67,14 @@ const GRADE_FIELDS: Array<[field: string, scale: string]> = [
   ["snowshoe_rating", "raquette"],
   ["mtb_up_rating", "VTT, montée"],
   ["mtb_down_rating", "VTT, descente"],
+  // Ajoutées le 23/12/2026, à la suite : les premières gardent leur place dans les lignes de résultats.
+  ["rock_required_rating", "libre obligatoire"],
+  ["aid_rating", "artificiel"],
+  ["risk_rating", "risques objectifs"],
+  ["equipment_rating", "équipement en place"],
+  ["exposition_rock_rating", "exposition, rocher"],
+  ["ski_exposition", "exposition, ski"],
+  ["hiking_mtb_exposition", "exposition, randonnée et VTT"],
 ];
 
 const activitiesFor = (activity: RouteActivity | ""): string[] =>

@@ -25,6 +25,9 @@ test("rien ne part avant le choix du massif ; le bulletin est daté, nuancé, li
   await expect(section(page).getByText("Risque 3 sur 5 : marqué, au-dessus de 2100 m, évoluant vers 2 (limité)")).toBeVisible();
   await expect(section(page).getByText("Risque 2 sur 5 : limité, en dessous de 2100 m")).toBeVisible();
   await expect(section(page).getByText("Pentes les plus dangereuses : N, NE, NO")).toBeVisible();
+  await expect(section(page).getByTestId("orientation-rose")).toBeVisible();
+  // Deux niveaux, l'évolution du premier : trois pictogrammes de degré au moins.
+  expect(await section(page).locator(".danger-icon").count()).toBeGreaterThanOrEqual(3);
   await expect(section(page).getByText("heure de Paris", { exact: false }).first()).toBeVisible();
   await expect(section(page).getByText("pas d’une pente en particulier", { exact: false })).toBeVisible();
   await expect(section(page).getByText("Tendance fictive.")).toBeVisible();

@@ -6,15 +6,17 @@ import { AvalancheBulletin } from "@/components/map/AvalancheBulletin";
 import { useAvalanche } from "@/components/map/useAvalanche";
 import { useFrenchAvalanche } from "@/components/map/useFrenchAvalanche";
 import { ElsewhereAt } from "@/components/outing/ElsewhereSection";
+import { RiskIcon } from "@/components/ui/RiskIcon";
 import { MASSIFS } from "@/domain/avalanche/bra";
 import { restoreNote, withContent } from "@/domain/prepare/draft";
-import { TERRAIN_AREA_MAX, TERRAIN_MAX, TERRAIN_SOURCE_MAX, TERRAIN_TEXT_MAX, type Basis, type PrepPlace, type TerrainNote } from "@/domain/prepare/prep";
+import { SIGNS, TERRAIN_AREA_MAX, TERRAIN_MAX, TERRAIN_SOURCE_MAX, TERRAIN_TEXT_MAX, type Basis, type PrepPlace, type TerrainNote } from "@/domain/prepare/prep";
 import { observedAge } from "@/domain/prepare/review";
 import { terrainTimeline } from "@/domain/prepare/terrain";
 import { localDay } from "@/domain/prepare/weather-slots";
 import { longDate } from "@/domain/weather/briefing";
 import { fr } from "@/i18n/fr";
 import { elsewhereTexts } from "@/i18n/fr-elsewhere";
+import { pictoTexts as p, SIGN_LABELS } from "@/i18n/fr-pictos";
 import { fetchEuregioBulletin } from "@/lib/avalanche";
 import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
@@ -23,7 +25,7 @@ import { focusShown, Reasons } from "./Reasons";
 
 const t = fr.prepare.conditions;
 type Kind = TerrainNote["kind"];
-const blank = (kind: Kind): TerrainNote => ({ id: "", kind, text: "", observedOn: "", area: "", source: "", addedOn: "" });
+const blank = (kind: Kind): TerrainNote => ({ id: "", kind, text: "", observedOn: "", area: "", source: "", addedOn: "", signs: [] });
 
 function useNotes() {
   const { outing, update } = useParcours();
@@ -69,6 +71,16 @@ function NoteForm({ note, onSave, onClose }: { note: TerrainNote; onSave: (note:
         <>
           <div className="field"><label>{t.observedOn}<input type="date" max={localDay(new Date())} value={draft.observedOn} onChange={(event) => set({ observedOn: event.target.value })} /></label></div>
           <div className="field"><label>{t.area}<input type="text" maxLength={TERRAIN_AREA_MAX} value={draft.area} onChange={(event) => set({ area: event.target.value })} /></label></div>
+          <fieldset className="risk-signs checklist prep-wide">
+            <legend>{p.signs}</legend>
+            {SIGNS.map((sign) => (
+              <label key={sign}>
+                <input type="checkbox" checked={draft.signs.includes(sign)} onChange={(event) => set({ signs: SIGNS.filter((item) => (item === sign ? event.target.checked : draft.signs.includes(item))) })} />
+                <RiskIcon name={sign} />
+                {SIGN_LABELS[sign]}
+              </label>
+            ))}
+          </fieldset>
           <div className="field prep-wide"><label>{t.from}<input type="text" maxLength={TERRAIN_SOURCE_MAX} value={draft.source} onChange={(event) => set({ source: event.target.value })} /></label></div>
         </>
       )}
@@ -93,6 +105,11 @@ function Note({ note, onEdit, onRemove }: { note: TerrainNote; onEdit: () => voi
   return (
     <>
       <p>{note.text}</p>
+      {note.signs.length > 0 && (
+        <ul className="risk-signs-seen" aria-label={p.seen}>
+          {note.signs.map((sign) => <li key={sign}><RiskIcon name={sign} />{SIGN_LABELS[sign]}</li>)}
+        </ul>
+      )}
       <p className="prep-links">
         <button type="button" className="prep-link" data-focus={`edit-${note.id}`} aria-label={t.of(t.edit, note.text)} onClick={onEdit}>{t.edit}</button>
         <button type="button" className="prep-link" aria-label={t.of(t.remove, note.text)} onClick={onRemove}>{t.remove}</button>

@@ -2,6 +2,7 @@
  * Ce que les bulletins d'avalanche EAWS (SLF, Euregio…) ont en commun : le type `Bulletin`, la lecture des
  * textes et altitudes publiés, et la zone d'un point. Rien n'est complété ni déduit.
  */
+import { COMPASS, type Compass } from "@/domain/routes/orientations";
 import type { Point } from "@/domain/weather/forecast";
 
 export type Level = 1 | 2 | 3 | 4 | 5;
@@ -9,7 +10,7 @@ export type Level = 1 | 2 | 3 | 4 | 5;
 export type Rating = { level: Level | null; word: string; subdivision: string; period: string; elevation?: string | null };
 /** Bornes d'altitude telles que publiées, en mètres ; `treeline` : l'une des bornes est la limite de la forêt, que le relief ne donne pas. */
 export type ElevationRange = { lower: number | null; upper: number | null; treeline: boolean };
-export type Problem = { label: string; period: string; elevation: string | null; aspects: string[]; text: string; elevationRange?: ElevationRange | null };
+export type Problem = { /** Clé de `PROBLEMS` quand la source publie un type connu : elle choisit le pictogramme. */ type?: string; label: string; period: string; elevation: string | null; aspects: string[]; text: string; elevationRange?: ElevationRange | null };
 /** Un texte publié en plus des degrés et des problèmes (activité avalancheuse, manteau neigeux, tendance…). */
 export type Section = { heading: string; text: string };
 export type Service = { name: string; url: string };
@@ -38,6 +39,13 @@ export const PROBLEMS: Record<string, string> = {
   no_distinct_avalanche_problem: "Pas de problème avalancheux marqué",
 };
 export const ASPECTS: Record<string, string> = { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SW: "SO", W: "O", NW: "NO" };
+
+/** Les orientations affichées (« SO », « O », « NO ») relues comme des points de la rose, dans l'ordre de la rose. */
+export const compassOf = (aspects: string[]): Compass[] => COMPASS.filter((direction) => aspects.includes(ASPECTS[direction]));
+
+/** Côté de l'altitude citée, lu dans les mots de `describeElevation`. `null` : rien à dessiner. */
+export const elevationSide = (words: string | null | undefined) =>
+  words?.startsWith("au-dessus de ") ? "above" : words?.startsWith("en dessous de ") ? "below" : words?.startsWith("entre ") ? "between" : null;
 
 export type Json = Record<string, unknown>;
 export const object = (value: unknown): Json => (value && typeof value === "object" ? (value as Json) : {});

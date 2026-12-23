@@ -70,6 +70,7 @@ export function parseCaaml(raw: unknown, contours: Contours): Bulletin[] | null 
         return { ...known, subdivision: "", period: text(rating.validTimePeriod) || "all_day", elevation: describeElevation(rating.elevation) };
       }),
       problems: list(bulletin.avalancheProblems).map((problem) => ({
+        type: Object.hasOwn(PROBLEMS, text(problem.problemType)) ? text(problem.problemType) : undefined,
         label: PROBLEMS[text(problem.problemType)] ?? "Problème non reconnu",
         period: text(problem.validTimePeriod) || "all_day",
         elevation: describeElevation(problem.elevation),

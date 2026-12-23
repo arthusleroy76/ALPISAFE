@@ -1,9 +1,12 @@
 "use client";
 
 import { DangerIcon } from "@/components/ui/DangerIcon";
+import { AltitudeBand } from "@/components/ui/AltitudeBand";
 import { More } from "@/components/ui/More";
 import { BRA_WORDS, braState, MASSIFS, OFFICIAL_BRA, type Bra, type BraLevel } from "@/domain/avalanche/bra";
+import { compassOf } from "@/domain/avalanche/common";
 import { fr } from "@/i18n/fr";
+import { OrientationRose } from "./OrientationRose";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
 import { useNow } from "./useNow";
 
@@ -17,7 +20,9 @@ const ZONES = [...new Set(MASSIFS.map((m) => m.zone))];
 const levelLine = ({ level, where, evolution }: BraLevel) => (
   <>
     <DangerIcon level={level} />
-    {[`Risque ${level} sur 5 : ${BRA_WORDS[level]}`, where, evolution !== null && `évoluant vers ${evolution} (${BRA_WORDS[evolution]})`].filter(Boolean).join(", ")}
+    {[`Risque ${level} sur 5 : ${BRA_WORDS[level]}`, where].filter(Boolean).join(", ")}
+    {evolution !== null && <>, <DangerIcon level={evolution} />évoluant vers {evolution} ({BRA_WORDS[evolution]})</>}
+    <AltitudeBand elevation={where} />
   </>
 );
 
@@ -39,13 +44,13 @@ function Valid({ bulletin }: { bulletin: Bra }) {
       {levels.map((level, i) => <p key={i} className="danger-level"><strong>{levelLine(level)}</strong></p>)}
       {bulletin.summary && <p>{bulletin.summary}</p>}
       <p className="notice notice-warn">{fr.avalancheFr.regional}</p>
-      <p>Pentes les plus dangereuses : {bulletin.aspects.join(", ") || "non précisées"}{bulletin.aspectsNote && ` (${bulletin.aspectsNote})`}</p>
+      <OrientationRose orientations={compassOf(bulletin.aspects)} caption={`Pentes les plus dangereuses : ${bulletin.aspects.join(", ") || "non précisées"}${bulletin.aspectsNote ? ` (${bulletin.aspectsNote})` : ""}`} />
       {bulletin.text && <div className="stack"><h3>Départs spontanés et déclenchements</h3><Lines text={bulletin.text} /></div>}
       {bulletin.stability && <div className="stack"><h3>Stabilité du manteau neigeux</h3><Lines text={bulletin.stability} /></div>}
       {bulletin.trend && (
         <div className="stack">
           <h3>Tendance{bulletin.trend.day !== null && ` pour le ${day(bulletin.trend.day)}`}</h3>
-          {bulletin.trend.level !== null && <p>Risque maximal annoncé : {bulletin.trend.level} sur 5 ({BRA_WORDS[bulletin.trend.level]})</p>}
+          {bulletin.trend.level !== null && <p><DangerIcon level={bulletin.trend.level} />Risque maximal annoncé : {bulletin.trend.level} sur 5 ({BRA_WORDS[bulletin.trend.level]})</p>}
           {bulletin.trend.text && <Lines text={bulletin.trend.text} />}
         </div>
       )}

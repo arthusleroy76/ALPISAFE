@@ -49,6 +49,26 @@ describe("directions visuelles", () => {
     }
   });
 
+  it.each(themes)("%s : les teintes du danger, de 2 à 5, jamais vertes et cernées d’encre quand le fond les efface", (_name, p) => {
+    expect(p.dangers).toHaveLength(4);
+    for (const color of p.dangers) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+      expect(r).toBeGreaterThan(g);
+      expect(g).toBeGreaterThanOrEqual(0);
+      expect(b).toBeLessThan(r);
+      // Teinte visible seule, ou contour à l'encre (posé par le pictogramme) visible à sa place.
+      expect(Math.max(contrastRatio(color, p.surface), contrastRatio(p.ink, p.surface))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it.each(themes)("%s : orange, rouge et rouge sombre se voient sur la surface claire", (name, p) => {
+    if (name.endsWith("light")) for (const color of p.dangers.slice(1)) expect(contrastRatio(color, p.surface)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("expose les teintes du danger en variables", () => {
+    for (const level of [2, 3, 4, 5]) expect(themeCss(ACTIVE_DIRECTION)).toContain(`--as-danger-${level}:`);
+  });
+
   it.each(themes)("%s : la trace et les noms ressortent sur la carte", (_name, p) => {
     for (const ground of [p.map.land, p.map.wood, p.map.rock, p.map.glacier, p.map.water]) {
       expect(contrastRatio(p.trace, ground)).toBeGreaterThanOrEqual(3);
