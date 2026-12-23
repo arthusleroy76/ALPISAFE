@@ -9,7 +9,7 @@ export function mainNav(weatherEnabled: boolean): NavItem[] {
   return [
     { id: "carte", label: "Carte", href: panelHref("trace") },
     { id: "preparer", label: "Préparer une sortie", short: "Préparer", href: "/fr/preparer" },
-    ...(weatherEnabled ? [{ id: "meteo" as const, label: "Météo", href: panelHref("meteo") }] : []),
+    ...(weatherEnabled ? [{ id: "meteo" as const, label: "Météo", href: "/fr/meteo" }] : []),
     { id: "marketplace", label: "Marketplace", href: "/fr/marketplace" },
   ];
 }
@@ -28,6 +28,7 @@ const PAGES: Record<string, NavId> = { "/fr/marketplace": "marketplace", "/fr/so
 /** Entrée à signaler comme courante. Sur la carte, elle dépend de l'onglet du panneau. */
 export function currentNavId(pathname: string, panel: string | null): NavId | null {
   if (pathname.startsWith("/fr/preparer")) return "preparer";
+  if (pathname === "/fr/meteo" || pathname.startsWith("/fr/meteo/")) return "meteo";
   if (pathname !== "/fr/carte") return PAGES[pathname] ?? null;
-  return panel === "sortie" ? "preparer" : panel === "meteo" ? "meteo" : "carte";
+  return panel === "sortie" ? "preparer" : "carte";
 }

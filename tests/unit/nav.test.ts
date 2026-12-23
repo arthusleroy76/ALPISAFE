@@ -27,7 +27,7 @@ describe("onglets du haut", () => {
     expect(mainNav(true).map((item) => [item.label, item.href])).toEqual([
       ["Carte", "/fr/carte"],
       ["Préparer une sortie", "/fr/preparer"],
-      ["Météo", "/fr/carte?onglet=meteo"],
+      ["Météo", "/fr/meteo"],
       ["Marketplace", "/fr/marketplace"],
     ]);
   });
@@ -38,7 +38,9 @@ describe("onglets du haut", () => {
     expect(currentNavId("/fr/carte", null)).toBe("carte");
     expect(currentNavId("/fr/carte", "couches")).toBe("carte");
     expect(currentNavId("/fr/carte", "sortie")).toBe("preparer");
-    expect(currentNavId("/fr/carte", "meteo")).toBe("meteo");
+    expect(currentNavId("/fr/carte", "meteo")).toBe("carte");
+    for (const path of ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours"]) expect(currentNavId(path, null)).toBe("meteo");
+    expect(currentNavId("/fr/meteorites", null)).toBeNull();
     expect(currentNavId("/fr/preparer", null)).toBe("preparer");
     expect(currentNavId("/fr/preparer/meteo", null)).toBe("preparer");
     expect(currentNavId("/fr/marketplace", null)).toBe("marketplace");

@@ -1,4 +1,4 @@
-import { elsewhere } from "@/domain/outing/elsewhere";
+import { elsewhere, type ElsewhereLink } from "@/domain/outing/elsewhere";
 import type { ParsedGpx } from "@/domain/gpx/types";
 import type { Point } from "@/domain/weather/forecast";
 import { elsewhereTexts as t } from "@/i18n/fr-elsewhere";
@@ -20,17 +20,23 @@ export function ElsewhereAt({ point, privacy = t.privacy }: { point: Point; priv
         {elsewhere(point).map((group) => (
           <section key={group.need} aria-label={t.needs[group.need]}>
             <h3>{t.needs[group.need]}</h3>
-            <ul>
-              {group.links.map((link) => (
-                <li key={link.id}>
-                  <a href={link.url} target="_blank" rel="noopener noreferrer">{t.sites[link.id].name}</a>
-                  {link.sendsPoint && <> <span className="pill">{t.withPoint}</span></>} : {t.sites[link.id].what}
-                </li>
-              ))}
-            </ul>
+            <ElsewhereLinks links={group.links} />
           </section>
         ))}
       </div>
     </details>
+  );
+}
+
+export function ElsewhereLinks({ links }: { links: ElsewhereLink[] }) {
+  return (
+    <ul>
+      {links.map((link) => (
+        <li key={link.id}>
+          <a href={link.url} target="_blank" rel="noopener noreferrer">{t.sites[link.id].name}</a>
+          {link.sendsPoint && <> <span className="pill">{t.withPoint}</span></>} : {t.sites[link.id].what}
+        </li>
+      ))}
+    </ul>
   );
 }
