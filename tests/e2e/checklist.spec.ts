@@ -215,6 +215,20 @@ test("rappel : saison déduite de la date de la sortie, sans accroc d’accessib
   await goToStep(page, "Équipe");
   await expect(reminder(page).getByLabel("Saison du rappel")).toHaveValue("hiver");
   await expect(reminder(page).getByText("Gants de rechange")).toBeVisible();
+  // Les blocs d'une étape montent en fondu : le contraste se lit une fois l'animation finie.
+  await settled(page);
   const results = await new AxeBuilder({ page }).include('[aria-labelledby="reminder-title"]').analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("rappel : l'action et la réserve se lisent avant la liste, et une saison par défaut est dite", async ({ page }) => {
+  await openOuting(page);
+  await goToStep(page, "Objectif");
+  await page.getByLabel("Activité").selectOption("ski");
+  await goToStep(page, "Équipe");
+  const top = async (locator: ReturnType<typeof reminder>) => (await locator.boundingBox())!.y;
+  const list = reminder(page).getByRole("list", { name: "Lignes du rappel" });
+  expect(await top(reminder(page).getByRole("button", { name: "Ajouter à ma checklist" }))).toBeLessThan(await top(list));
+  expect(await top(reminder(page).getByText("ne remplace pas ton jugement", { exact: false }))).toBeLessThan(await top(list));
+  await expect(reminder(page)).toContainText("Sans date de sortie, la saison affichée est été et automne : change-la si besoin.");
 });

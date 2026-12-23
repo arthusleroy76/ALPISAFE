@@ -18,7 +18,7 @@ export function FrostResult({ series, askedAt, askedElevation }: { series: IceSe
     <div className="stack" data-testid="frost-result">
       <p className="hint">{t.elevation(askedElevation === null ? null : Math.round(askedElevation), series.elevation === null ? null : Math.round(series.elevation))}</p>
       <div className="table-scroll" tabIndex={0} aria-label={t.scrollLabel}>
-        <table>
+        <table className="frost-table">
           <caption>{t.caption}</caption>
           <thead>
             <tr>

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-:root { --header-h: 4.125rem; --gutter: clamp(1rem, 2.8vw, 2.5rem); --ease: cubic-bezier(.19, 1, .22, 1); }
+:root { --site-header-h: 4.125rem; --header-h: var(--site-header-h); --gutter: clamp(1rem, 2.8vw, 2.5rem); --ease: cubic-bezier(.19, 1, .22, 1); }
 /* Petit écran : les onglets du haut prennent une seconde ligne. */
-@media (max-width: 767px) { :root { --header-h: 5.75rem; } }
+@media (max-width: 767px) { :root { --site-header-h: 5.75rem; } }
 
 @layer base {
   html, body { background: var(--as-bg); color: var(--as-ink); font-family: var(--as-font-text); font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
@@ -100,24 +100,27 @@
 .page-text table { width: 100%; min-width: 36rem; border-collapse: collapse; font-size: .9rem; }
 .page-text th, .page-text td { padding: .7rem .6rem .7rem 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--as-line); }
 .page-text thead th { border-bottom-color: var(--as-ink); font-size: .75rem; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--as-ink-muted); }
+/* Repère de gel : quatre colonnes courtes, qui tiennent sur un téléphone sans défiler ni changer la mise en page. */
+.page-text table.frost-table { min-width: 0; }
+@media (max-width: 40rem) { .page-text .frost-table thead th { letter-spacing: 0; text-transform: none; } .page-text .frost-table th, .page-text .frost-table td { padding-right: .4rem; } }
 .page-text tbody th { font-weight: 500; }
 @media (max-width: 767px) {
   .page-body { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .page-summary { position: static; }
 }
 /* Sommaire en une ligne qui défile dans son propre bandeau : sur téléphone, et au-dessus des pages qui portent un tableau pleine largeur. */
-.page-body:has(.page-text table) { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
-.page-body:has(.page-text table) .page-summary { top: 0; z-index: 2; background: var(--as-bg); }
-.page-body:has(.page-text table) .page-summary { border-bottom: 1px solid var(--as-line); }
+.page-body:has(.page-text table:not(.frost-table)) { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.page-body:has(.page-text table:not(.frost-table)) .page-summary { top: 0; z-index: 2; background: var(--as-bg); }
+.page-body:has(.page-text table:not(.frost-table)) .page-summary { border-bottom: 1px solid var(--as-line); }
 /* Le bandeau collant du sommaire ne doit pas masquer le titre atteint par un de ses liens. */
-.page-body:has(.page-text table) .page-text [id] { scroll-margin-top: 4.5rem; }
+.page-body:has(.page-text table:not(.frost-table)) .page-text [id] { scroll-margin-top: 4.5rem; }
 @media (max-width: 767px) {
   .page-summary { border-bottom: 1px solid var(--as-line); }
   .page-summary ul { display: flex; gap: 1.25rem; overflow-x: auto; scrollbar-width: thin; }
   .page-summary a { white-space: nowrap; }
 }
 @media (min-width: 768px) {
-  .page-body:has(.page-text table) .page-summary ul { display: flex; flex-wrap: wrap; column-gap: 1.75rem; }
+  .page-body:has(.page-text table:not(.frost-table)) .page-summary ul { display: flex; flex-wrap: wrap; column-gap: 1.75rem; }
 }
 
 /* Nappe irisée « Glacier » : trois taches floues qui dérivent lentement, une fois par page, jamais derrière un texte. */
@@ -456,6 +459,9 @@
 .route-check { flex: none; display: grid; place-content: center; width: 44px; border-bottom: 1px solid var(--as-line); cursor: pointer; }
 .route-choice { display: grid; gap: .4rem; }
 .route-go { position: sticky; bottom: 0; z-index: 2; padding-block: .35rem; background: var(--as-bg); }
+.route-comparator > .button-quiet { justify-self: start; align-self: flex-start; padding-inline: 0; }
+/* Amené en haut du panneau, le titre reste sous les onglets ou la poignée. */
+.route-comparator h3 { scroll-margin-top: 4.5rem; }
 .route-compare { border-collapse: collapse; font-size: .85rem; }
 .route-compare th, .route-compare td { min-width: 10rem; max-width: 14rem; padding: .4rem .5rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--as-line); overflow-wrap: break-word; }
 .route-compare thead th { border-bottom-color: var(--as-ink); }
@@ -496,6 +502,9 @@
 .forecast-models { display: grid; gap: .5rem; list-style: none; padding: 0; font-size: .82rem; }
 .forecast-models li { display: grid; border-top: 1px solid var(--as-line); padding-top: .4rem; }
 .forecast-models span { color: var(--as-ink-muted); }
+.page-text .forecast-models { padding-left: 0; }
+.page-text .forecast-models li { margin-bottom: 0; }
+.page-text .forecast-models .button { justify-self: start; margin-block: .35rem; }
 
 /* Prévision : trois niveaux. La mise en page suit la largeur du panneau (de 320 à 1 100 px), pas celle de l'écran. */
 .wx-root { container: wx / inline-size; min-width: 0; }
@@ -886,10 +895,15 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 /* Alertes des sorties suivies (lot 4, version locale). */
 .follow-banner { display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; padding: 0 var(--gutter); background: var(--as-surface-alt); border-bottom: 1px solid var(--as-ink); font-size: .85rem; }
 .follow-banner p { margin: 0; flex: 1; min-width: 0; }
+.follow-banner .button-quiet { text-decoration: none; }
 .follow-banner .button { min-height: 2rem; padding-block: 0; display: inline-flex; align-items: center; }
 @media (max-width: 40rem) { .follow-banner-tail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* Sur la carte, l'en-tête est posé par-dessus : le bandeau se place dessous, et le panneau descend d'autant. */
+:root:has(.explorer) .follow-banner { position: absolute; top: var(--header-h); inset-inline: 0; z-index: 5; height: 2.5rem; }
+:root:has(.follow-banner) .explorer { --header-h: calc(var(--site-header-h) + 2.5rem); }
 .follow-alerts { margin: 0 0 .5rem; }
-.follow-alerts ul { margin: 0; padding-left: 1.2rem; }
+.follow-alerts li { border: 0; padding: 0; }
+.follow-alerts ul { margin: 0; padding-left: 1.2rem; list-style: disc; }
 .follow-alerts > :not(.row) { max-width: 46rem; }
 .follow-alerts .row, .saved .row { column-gap: 1rem; }
 .follow-alerts .button-quiet, .saved .row .button-quiet { padding-inline: 0; }
