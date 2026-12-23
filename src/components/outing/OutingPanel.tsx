@@ -14,6 +14,7 @@ import { BriefingSection } from "./BriefingSection";
 import { ChecklistSection } from "./ChecklistSection";
 import { CheckpointsSection } from "./CheckpointsSection";
 import { DetailsSection } from "./DetailsSection";
+import { ElsewhereSection } from "./ElsewhereSection";
 import { ReminderSection } from "./ReminderSection";
 import { PartySection } from "./PartySection";
 import { PackSection } from "./PackSection";
@@ -131,6 +132,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
             <h2 id="conditions-title">Conditions</h2>
             <p>{fr.steps.conditions}</p>
             {conditions}
+            <ElsewhereSection gpx={track.gpx} />
           </section>
         )}
         {step === "itineraire" && (

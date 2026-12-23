@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { elsewhere, type ElsewhereId } from "@/domain/outing/elsewhere";
+import { elsewhereTexts } from "@/i18n/fr-elsewhere";
+
+const CHAMONIX = { lat: 45.9231, lng: 6.8697 };
+const BELLEDONNE = { lat: 45.2012, lng: 5.9987 };
+const ZERMATT = { lat: 46.0207, lng: 7.7491 };
+const DOLOMITES = { lat: 46.41, lng: 11.84 };
+const PYRENEES_OUEST = { lat: 42.9, lng: -0.1372 };
+
+const links = (point: { lat: number; lng: number }) => elsewhere(point).flatMap((group) => group.links);
+const ids = (point: { lat: number; lng: number }) => links(point).map((link) => link.id);
+const urlOf = (point: { lat: number; lng: number }, id: ElsewhereId) => links(point).find((link) => link.id === id)?.url;
+
+const FRANCE: ElsewhereId[] = ["meteofrance", "geoportail"];
+const SWITZERLAND: ElsewhereId[] = ["meteosuisse", "swisstopo", "cas"];
+const MONT_BLANC: ElsewhereId[] = ["meteoChamonix", "chamoniarde"];
+
+describe("liens d'« Ailleurs pour ta sortie »", () => {
+  it("met le point arrondi à 0,01° dans les seules adresses dont le format a été vu", () => {
+    expect(urlOf(BELLEDONNE, "meteoblue")).toBe("https://www.meteoblue.com/fr/meteo/semaine/45.20N6.00E");
+    expect(urlOf(BELLEDONNE, "geoportail")).toBe("https://cartes.gouv.fr/explorer-les-cartes/?c=6.00,45.20&z=13");
+    expect(urlOf(BELLEDONNE, "refuges")).toBe("https://www.refuges.info/nav#map=12/6.00/45.20");
+    expect(urlOf(ZERMATT, "swisstopo")).toBe("https://map.geo.admin.ch/#/map?lang=fr&swisssearch=7.75,46.02");
+    expect(links(BELLEDONNE).filter((link) => link.sendsPoint).map((link) => link.id)).toEqual(["meteoblue", "geoportail", "refuges"]);
+  });
+
+  it("garde le signe d'une longitude à l'ouest de Greenwich", () => {
+    expect(urlOf(PYRENEES_OUEST, "meteoblue")).toBe("https://www.meteoblue.com/fr/meteo/semaine/42.90N-0.14E");
+    expect(urlOf(PYRENEES_OUEST, "geoportail")).toContain("c=-0.14,42.90");
+  });
+
+  it("n'écrit jamais plus de deux décimales d'une coordonnée", () => {
+    for (const point of [CHAMONIX, BELLEDONNE, ZERMATT, PYRENEES_OUEST]) {
+      for (const link of links(point)) expect(link.url).not.toMatch(/\d\.\d{3}/);
+    }
+  });
+
+  it("filtre par zone : France, Suisse, massif du Mont-Blanc", () => {
+    expect(ids(BELLEDONNE)).toEqual(expect.arrayContaining(FRANCE));
+    for (const id of [...SWITZERLAND, ...MONT_BLANC]) expect(ids(BELLEDONNE)).not.toContain(id);
+    expect(ids(ZERMATT)).toEqual(expect.arrayContaining(SWITZERLAND));
+    for (const id of [...FRANCE, ...MONT_BLANC]) expect(ids(ZERMATT)).not.toContain(id);
+    expect(ids(CHAMONIX)).toEqual(expect.arrayContaining([...FRANCE, ...MONT_BLANC]));
+    for (const id of [...FRANCE, ...SWITZERLAND, ...MONT_BLANC]) expect(ids(DOLOMITES)).not.toContain(id);
+    expect(ids(DOLOMITES)).toEqual(expect.arrayContaining(["meteoblue", "whiterisk", "camptocamp", "refuges"]));
+  });
+
+  it("ne donne aucune adresse en http, aucun site exclu et aucun besoin vide", () => {
+    for (const point of [CHAMONIX, BELLEDONNE, ZERMATT, DOLOMITES]) {
+      for (const link of links(point)) expect(link.url).toMatch(/^https:\/\//);
+      for (const group of elsewhere(point)) expect(group.links.length).toBeGreaterThan(0);
+      expect(links(point).map((link) => link.url).join(" ")).not.toMatch(/metaskirando|meteo-alpes|strava|randomarche|descente-canyon/);
+    }
+  });
+
+  it("nomme chaque site et ce qu'on y trouve, sans verdict", () => {
+    for (const id of ids(CHAMONIX).concat(ids(ZERMATT))) {
+      expect(elsewhereTexts.sites[id].name).toBeTruthy();
+      expect(elsewhereTexts.sites[id].what).toBeTruthy();
+    }
+    expect(JSON.stringify(elsewhereTexts.sites)).not.toMatch(/\bsûr|feu vert|meilleur|fiable|recommand/i);
+  });
+});
