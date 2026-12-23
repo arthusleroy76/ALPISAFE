@@ -38,7 +38,7 @@ export function TrackStatus({ outing, track }: { outing: SavedOuting; track: Par
           <button type="button" className="button" onClick={() => update((now) => confirmStep(now, "lieu"))}>{t.keepTrack}</button>
         </>
       )}
-      <button type="button" className="button button-quiet" onClick={() => update(withoutTrack)}>{t.dropTrack}</button>
+      <button type="button" className="button button-quiet" onClick={() => window.confirm(t.dropConfirm) && update(withoutTrack)}>{t.dropTrack}</button>
     </div>
   );
 }

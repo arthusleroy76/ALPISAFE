@@ -7,8 +7,8 @@ import { Segmented } from "@/components/ui/Segmented";
 import { addItem, countDone, ITEM_MAX, toggleItem } from "@/domain/outing/checklist";
 import { addParticipant, PARTICIPANT_NAME_MAX } from "@/domain/outing/details";
 import type { SavedOuting } from "@/domain/outing/saved";
-import { chooseHut, withContent } from "@/domain/prepare/draft";
-import { HUT_MAX, NOTE_MAX, prepHref, stepContent, type Night, type PrepPlace } from "@/domain/prepare/prep";
+import { chooseHut, settleHut, withContent } from "@/domain/prepare/draft";
+import { HUT_MAX, NOTE_MAX, placeKey, prepHref, stepContent, type Night, type PrepPlace } from "@/domain/prepare/prep";
 import { momentText } from "@/domain/prepare/states";
 import { areaAroundCenter } from "@/domain/refuges/refuges";
 import { longDate } from "@/domain/weather/briefing";
@@ -57,6 +57,12 @@ function Eve({ outing, place }: { outing: SavedOuting; place: PrepPlace }) {
   const { night } = outing.prep!;
   const set = (patch: Partial<Night>) => update((now) => withContent(now, "organisation", { prep: { night: { ...now.prep!.night, ...patch } } }));
   const asked = night.bookedFor ? longDate(night.bookedFor) : "";
+  const [renamed, setRenamed] = useState(false);
+  const settle = () => {
+    if (settleHut(outing).prep!.night.booking !== night.booking) setRenamed(true);
+    update(settleHut);
+  };
+  const dropped = renamed && night.booking === "a-faire";
   return (
     <li>
       <h2>{t.eve}</h2>
@@ -67,10 +73,11 @@ function Eve({ outing, place }: { outing: SavedOuting; place: PrepPlace }) {
       />
       {night.planned && (
         <div className="prep-night">
-          <div className="field"><label>{t.hut}<input type="text" maxLength={HUT_MAX} value={night.hut} onChange={(event) => set({ hut: event.target.value })} /></label></div>
+          <div className="field"><label>{t.hut}<input type="text" maxLength={HUT_MAX} value={night.hut} onChange={(event) => set({ hut: event.target.value })} onBlur={settle} /></label></div>
           <Huts place={place} onPick={(name) => update((now) => chooseHut(now, name))} />
           <p className="prep-question" aria-hidden="true">{t.booking}</p>
           <Segmented<Night["booking"]> legend={t.booking} value={night.booking} options={BOOKINGS.map((value) => ({ value, label: t.bookings[value] }))} onChange={(booking) => set({ booking })} />
+          <p role="status" className={dropped ? "hint" : "sr-only"}>{dropped ? t.renamed : ""}</p>
           {night.booking === "complet" ? (
             <div className="prep-full">
               <p className="notice notice-warn">{t.full(asked)}</p>
@@ -93,7 +100,7 @@ function AddLine({ label, button, max, onAdd }: { label: string; button: string;
   };
   return (
     <form className="prep-add" onSubmit={submit}>
-      <div className="field"><label>{label}<input type="text" maxLength={max} value={value} onChange={(event) => setValue(event.target.value)} /></label></div>
+      <div className="field"><label>{label}<input type="text" autoComplete="off" maxLength={max} value={value} onChange={(event) => setValue(event.target.value)} /></label></div>
       <button type="submit" className="button">{button}</button>
     </form>
   );
@@ -168,7 +175,7 @@ function Body() {
       <Reasons step="organisation" />
       {stepContent(outing, "organisation") === null && <p className="prep-nothing">{t.empty}</p>}
       <div className="prep-route">
-        <Line key={outing.id} outing={outing} place={place} />
+        <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} place={place} />
         <MiniMap step="organisation" />
       </div>
       <Kit outing={outing} />

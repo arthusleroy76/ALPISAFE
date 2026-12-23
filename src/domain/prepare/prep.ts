@@ -33,8 +33,8 @@ export type Basis = { place: string; placeName: string; when: string };
 export type TerrainNote = { id: string; kind: "terrain" | "perso"; text: string; observedOn: string; area: string; source: string; addedOn: string };
 const BOOKINGS = ["a-faire", "demandee", "confirmee", "complet"] as const;
 export type Booking = (typeof BOOKINGS)[number];
-/** `planned` à `null` : pas répondu. « Non » est une réponse. */
-export type Night = { planned: boolean | null; hut: string; booking: Booking; bookedFor: string };
+/** `planned` à `null` : pas répondu. « Non » est une réponse. `bookedHut` : le nom pour lequel la demande a été notée. */
+export type Night = { planned: boolean | null; hut: string; booking: Booking; bookedFor: string; bookedHut: string };
 
 export const SLOT_IDS = ["nuit", "matin", "apres-midi", "soir"] as const;
 export type SlotId = (typeof SLOT_IDS)[number];
@@ -77,7 +77,7 @@ export type Prep = {
 
 export const EMPTY_PREP: Prep = {
   place: null, period: null, step: "lieu", visited: [], later: [], weather: { read: null, note: "" }, terrain: [], access: "",
-  night: { planned: null, hut: "", booking: "a-faire", bookedFor: "" }, triggers: "", basis: {}, checked: {}, checkedFor: {},
+  night: { planned: null, hut: "", booking: "a-faire", bookedFor: "", bookedHut: "" }, triggers: "", basis: {}, checked: {}, checkedFor: {},
 };
 
 export const PLACE_NAME_MAX = 120;
@@ -172,7 +172,9 @@ function readNote(value: unknown, index: number): TerrainNote[] {
 
 function readNight(value: unknown): Night {
   const data = record(value);
-  return { planned: typeof data?.planned === "boolean" ? data.planned : null, hut: text(data?.hut, HUT_MAX), booking: oneOf(BOOKINGS, data?.booking) ?? "a-faire", bookedFor: day(data?.bookedFor) };
+  const hut = text(data?.hut, HUT_MAX);
+  const booking = oneOf(BOOKINGS, data?.booking) ?? "a-faire";
+  return { planned: typeof data?.planned === "boolean" ? data.planned : null, hut, booking, bookedFor: day(data?.bookedFor), bookedHut: text(data?.bookedHut ?? (booking === "a-faire" ? "" : hut), HUT_MAX) };
 }
 
 const readSteps = (value: unknown) => [...new Set(list(value).flatMap((item) => oneOf(STEP_IDS, item) ?? []))];

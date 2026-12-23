@@ -67,6 +67,9 @@ test("date changée après une lecture : « À revoir » avec la raison, notes i
   await expect(page.getByText(/^Prévision lue le/)).toBeVisible();
   await expect(page.getByText("Point lu : centre approximatif du massif.", { exact: false })).toBeVisible();
   await expect(page.getByText("Un seul assemblage de modèles lu.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Comparer les modèles" }).click();
+  await expect(page.getByRole("table", { name: /^Comparaison heure par heure/ })).toBeVisible();
+  await expect(page.getByText("Un seul assemblage de modèles lu.", { exact: false })).toBeHidden();
   await page.getByLabel("Ce que je surveille").fill("Le vent au col");
   await expect(step(page, "Météo")).toContainText("Renseignée");
   await expect(saved(page)).toBeVisible();
@@ -432,4 +435,108 @@ test("petite carte : masquée, elle le reste après rechargement ; la poignée s
   await openStep(page, "Relire");
   await expect(page.locator(".prep-mini-map:visible")).toHaveCount(0);
   expect(prepId(page)).toBeTruthy();
+});
+
+test("un fichier lu trop tard ne remplace pas le lieu choisi entre-temps", async ({ page }) => {
+  await page.addInitScript(() => {
+    const read = File.prototype.text;
+    File.prototype.text = function () {
+      return new Promise((resolve) => Object.assign(window, { release: () => resolve(read.call(this)) }));
+    };
+  });
+  await page.goto("/fr/preparer");
+  await page.getByText("Importer un GPX").click();
+  await page.getByLabel("Fichier .gpx").setInputFiles("tests/fixtures/ligne-fictive.gpx");
+  await expect(page.getByText("Lecture du fichier…")).toBeVisible();
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await page.evaluate(() => (window as unknown as { release: () => void }).release());
+  await expect(page.getByText("Lecture du fichier…")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Ton lieu : Vanoise" })).toBeVisible();
+  await expect(page.getByText(/Trace de ton fichier/)).toHaveCount(0);
+});
+
+test("retirer la trace demande confirmation", async ({ page }) => {
+  await page.goto("/fr/preparer");
+  await page.getByText("Importer un GPX").click();
+  await page.getByLabel("Fichier .gpx").setInputFiles("tests/fixtures/ligne-fictive.gpx");
+  const track = page.getByText(/Trace de ton fichier/);
+  await expect(track).toBeVisible();
+  let asked = "";
+  page.once("dialog", (dialog) => {
+    asked = dialog.message();
+    void dialog.dismiss();
+  });
+  await page.getByRole("button", { name: "Retirer la trace" }).click();
+  expect(asked).toContain("points de passage");
+  await expect(track).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.getByRole("button", { name: "Retirer la trace" }).click();
+  await expect(track).toHaveCount(0);
+});
+
+test("un autre lieu : les refuges de l'ancien ne restent pas", async ({ page }) => {
+  await chooseMassif(page);
+  await openStep(page, "Organisation");
+  await page.getByRole("radio", { name: "Oui", exact: true }).check();
+  await page.getByRole("button", { name: "Chercher un refuge" }).click();
+  await expect(page.getByText(/Source : refuges\.info/)).toBeVisible();
+  await step(page, "Lieu et date").click();
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await page.getByRole("button", { name: "Écrins", exact: true }).click();
+  await openStep(page, "Organisation");
+  await expect(page.getByRole("button", { name: "Chercher un refuge" })).toBeVisible();
+  await expect(page.getByText(/Source : refuges\.info/)).toHaveCount(0);
+});
+
+test("quand le bouton actionné disparaît, le focus reste sur la page", async ({ page }) => {
+  await chooseMassif(page);
+  await setDay(page, day(2));
+  await openStep(page, "Repli");
+  await page.getByLabel("Ce qui ferait changer le plan").fill("Vent fort");
+  await page.getByRole("button", { name: "Reporter la sortie" }).click();
+  await page.getByRole("button", { name: "Laisser" }).click();
+  await expect(page.getByRole("button", { name: "Reporter la sortie" })).toBeFocused();
+  await page.getByRole("button", { name: "Annuler la sortie" }).click();
+  await expect(banner(page)).toBeFocused();
+  await expect(banner(page)).toHaveRole("status");
+  await banner(page).getByRole("button", { name: "Reprendre cette sortie" }).click();
+  await expect(title(page)).toBeFocused();
+  await step(page, "Lieu et date").click();
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await page.getByRole("button", { name: "Écrins", exact: true }).click();
+  await openStep(page, "Repli");
+  await page.getByRole("button", { name: "C’est toujours valable" }).click();
+  await expect(title(page)).toBeFocused();
+});
+
+test("un retour supprimé se remet, et le focus suit", async ({ page }) => {
+  await chooseMassif(page);
+  await openStep(page, "Conditions");
+  const add = page.getByRole("button", { name: "Ajouter un retour" });
+  await add.click();
+  await page.getByRole("button", { name: "Laisser" }).click();
+  await expect(add).toBeFocused();
+  await add.click();
+  await page.getByLabel("Ce qui a été vu").fill("Plaques sous le col");
+  await page.getByRole("button", { name: "Garder" }).click();
+  await expect(add).toBeFocused();
+  const returns = page.getByRole("region", { name: "Retours de terrain" });
+  await returns.getByRole("button", { name: "Supprimer : Plaques sous le col" }).click();
+  await expect(returns).toContainText("Supprimé.");
+  await expect(returns).toContainText("Aucun retour de terrain noté");
+  const back = returns.getByRole("button", { name: "Remettre" });
+  await expect(back).toBeFocused();
+  await back.click();
+  await expect(returns).toContainText("Plaques sous le col");
+  await expect(returns.getByRole("button", { name: "Modifier : Plaques sous le col" })).toBeFocused();
+});
+
+test("préparations illisibles : la page le dit au lieu de n'en montrer aucune", async ({ page }) => {
+  await page.addInitScript(() => {
+    indexedDB.open = () => {
+      throw new Error("stockage coupé");
+    };
+  });
+  await page.goto("/fr/preparer");
+  await expect(page.getByRole("alert").filter({ hasText: "Impossible de lire les préparations de cet appareil." })).toBeVisible();
 });

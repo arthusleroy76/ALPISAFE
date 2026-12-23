@@ -14,7 +14,7 @@ const full: Prep = {
   weather: { read: { askedAt: 1_700_000_000_000, day: "2027-01-02", copy }, note: "Vent" },
   terrain: [{ id: "n1", kind: "terrain", text: "Neige dure", observedOn: "2026-12-11", area: "Col", source: "Ami", addedOn: "2026-12-23" }],
   access: "Car",
-  night: { planned: true, hut: "Refuge fictif", booking: "complet", bookedFor: "2027-01-02" },
+  night: { planned: true, hut: "Refuge fictif", booking: "complet", bookedFor: "2027-01-02", bookedHut: "" },
   triggers: "Vent fort",
   basis: { meteo: { place: placeKey(place), placeName: "Écrins", when: "2027-01-02" } },
   checked: { repli: 1_700_000_000_000 },
@@ -55,7 +55,7 @@ describe("préparation relue du stockage", () => {
       step: "nulle-part",
       weather: { read: { askedAt: "x", day: "2027-13-01" }, note: 4 },
       terrain: [{ text: "" }, "x", ...Array.from({ length: 80 }, (_, i) => ({ id: `n${i}`, kind: "perso", text: "ok", observedOn: "pas une date" }))],
-      night: { planned: "oui", booking: "?", bookedFor: "2027-02-31" },
+      night: { planned: "oui", booking: "?", bookedFor: "2027-02-31", bookedHut: "" },
       basis: { meteo: { place: 3 }, inconnue: full.basis.meteo },
       checked: { repli: "hier", inconnue: 3 },
       checkedFor: { repli: 4 },
@@ -67,7 +67,7 @@ describe("préparation relue du stockage", () => {
     expect(read.weather).toEqual({ read: null, note: "" });
     expect(read.terrain).toHaveLength(50);
     expect(read.terrain[0].observedOn).toBe("");
-    expect(read.night).toEqual({ planned: null, hut: "", booking: "a-faire", bookedFor: "" });
+    expect(read.night).toEqual({ planned: null, hut: "", booking: "a-faire", bookedFor: "", bookedHut: "" });
     expect(read.basis).toEqual({});
     expect([read.checked, read.checkedFor]).toEqual([{}, {}]);
   });

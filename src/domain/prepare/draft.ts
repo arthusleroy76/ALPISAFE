@@ -8,7 +8,7 @@ import { applyOutcome, type Outcome } from "../outing/status";
 import { EMPTY_PLAN_B, type PlanB } from "../outing/turnaround";
 import {
   basisOf, CHECKABLE, EMPTY_PREP, isDay, PLACE_NAME_MAX, stepContent, stepSignature, whenKey,
-  type Period, type Prep, type PrepPlace, type PrepStepId, type WeatherCopy,
+  type Basis, type Period, type Prep, type PrepPlace, type PrepStepId, type TerrainNote, type WeatherCopy,
 } from "./prep";
 
 export function newDraft(place: PrepPlace, now: Date, id: string): SavedOuting {
@@ -147,8 +147,8 @@ export type ContentPatch = { prep?: Partial<Prep>; details?: Partial<Details>; p
 export function withContent(outing: SavedOuting, step: PrepStepId, patch: ContentPatch): SavedOuting {
   const prep: Prep = { ...prepOf(outing), ...patch.prep };
   const { booking } = prep.night;
-  if (booking === "a-faire") prep.night = { ...prep.night, bookedFor: "" };
-  else if (booking !== prepOf(outing).night.booking) prep.night = { ...prep.night, bookedFor: outing.details.date };
+  if (booking === "a-faire") prep.night = { ...prep.night, bookedFor: "", bookedHut: "" };
+  else if (booking !== prepOf(outing).night.booking) prep.night = { ...prep.night, bookedFor: outing.details.date, bookedHut: prep.night.hut };
   const next: SavedOuting = {
     ...outing,
     details: { ...outing.details, ...patch.details },
@@ -192,13 +192,16 @@ export function uncheckStep(outing: SavedOuting, step: PrepStepId): SavedOuting 
 
 export function withForecastRead(outing: SavedOuting, askedAt: number, day: string, copy: WeatherCopy | null = null): SavedOuting {
   const prep = prepOf(outing);
+  const basis = basisOf(outing);
+  // La date a pu changer pendant la lecture : la base porte le jour réellement lu.
+  const read = outing.details.date && outing.details.date !== day ? { ...basis, when: day } : basis;
   return {
     ...outing,
     prep: {
       ...prep,
       weather: { ...prep.weather, read: { askedAt, day, copy } },
       later: prep.later.filter((id) => id !== "meteo"),
-      basis: { ...prep.basis, meteo: basisOf(outing) },
+      basis: { ...prep.basis, meteo: read },
     },
   };
 }
@@ -219,7 +222,38 @@ export function visit(outing: SavedOuting, step: PrepStepId): SavedOuting {
   return { ...outing, prep: { ...prep, step, visited: known ? prep.visited : [...prep.visited, step] } };
 }
 
-/** Un autre refuge n'a pas la réservation du premier. Une lettre corrigée à la main ne passe pas par ici. */
+const plain = (name: string) => name.normalize("NFD").replace(/[\p{M}\s]/gu, "").toLowerCase();
+
+/** Une ou deux lettres changées, ajoutées ou retirées. */
+function isSmallFix(before: string, after: string): boolean {
+  const from = plain(before);
+  const to = plain(after);
+  let row = Array.from({ length: to.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= from.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= to.length; j++) next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (from[i - 1] === to[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[to.length] <= 2;
+}
+
+/** Nom écrit à la main, à la sortie du champ : la demande notée pour un autre refuge repasse à « À faire ». */
+export function settleHut(outing: SavedOuting): SavedOuting {
+  const prep = prepOf(outing);
+  const { night } = prep;
+  if (night.booking === "a-faire" || !night.hut.trim()) return outing;
+  if (!night.bookedHut.trim()) return { ...outing, prep: { ...prep, night: { ...night, bookedHut: night.hut } } };
+  return isSmallFix(night.bookedHut, night.hut) ? outing : withContent(outing, "organisation", { prep: { night: { ...night, booking: "a-faire" } } });
+}
+
+/** Remet une note supprimée à sa place, avec la base qu'elle avait : ce qui était à revoir le reste. */
+export function restoreNote(outing: SavedOuting, note: TerrainNote, at: number, basis?: Basis): SavedOuting {
+  const list = prepOf(outing).terrain;
+  const next = withContent(outing, "conditions", { prep: { terrain: [...list.slice(0, at), note, ...list.slice(at)] } });
+  return list.length || !basis ? next : sweep(withBasis(next, { ...prepOf(next).basis, conditions: basis }));
+}
+
+/** Un autre refuge n'a pas la réservation du premier. */
 export function chooseHut(outing: SavedOuting, hut: string): SavedOuting {
   const { night } = prepOf(outing);
   return night.hut === hut ? outing : withContent(outing, "organisation", { prep: { night: { ...night, hut, booking: "a-faire", bookedFor: "" } } });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readSavedOuting } from "@/domain/outing/saved";
-import { confirmStep, markLater, newDraft, openInPrep, visit, withContent, withForecastRead, withOutcome, withPlace, withWhen } from "@/domain/prepare/draft";
+import { confirmStep, markLater, newDraft, openInPrep, visit, withContent, restoreNote, settleHut, withForecastRead, withOutcome, withPlace, withWhen } from "@/domain/prepare/draft";
+import { prepStates } from "@/domain/prepare/states";
 import { basisOf, type PrepPlace } from "@/domain/prepare/prep";
 
 const ecrins: PrepPlace = { kind: "massif", name: "Écrins", where: "France", lat: 44.92, lng: 6.33, zoom: 10.8, source: "alpisafe", url: null };
@@ -59,7 +60,7 @@ describe("changer de lieu ou de date", () => {
 
   it("ne vide rien quand le lieu change", () => {
     let full = withWhen(draft(), { date: "2027-01-02" });
-    full = withContent(full, "organisation", { prep: { access: "Car", night: { planned: true, hut: "Refuge fictif", booking: "complet", bookedFor: "" } }, details: { participants: ["Sam"] }, timing: { start: "07:00" } });
+    full = withContent(full, "organisation", { prep: { access: "Car", night: { planned: true, hut: "Refuge fictif", booking: "complet", bookedFor: "", bookedHut: "" } }, details: { participants: ["Sam"] }, timing: { start: "07:00" } });
     full = withContent(full, "repli", { prep: { triggers: "Vent" } });
     const moved = withPlace(full, vanoise);
     expect([moved.details.date, moved.details.participants, moved.timing.start, moved.prep?.access, moved.prep?.night.hut, moved.prep?.triggers])
@@ -87,7 +88,7 @@ describe("contenu d'une étape", () => {
 
   it("note pour quelle date vaut une réservation", () => {
     const dated = withWhen(draft(), { date: "2027-01-02" });
-    const night = { planned: true, hut: "Refuge fictif", booking: "a-faire" as const, bookedFor: "" };
+    const night = { planned: true, hut: "Refuge fictif", booking: "a-faire" as const, bookedFor: "", bookedHut: "" };
     const asked = withContent(dated, "organisation", { prep: { night: { ...night, booking: "demandee" } } });
     expect(asked.prep?.night.bookedFor).toBe("2027-01-02");
     const later = withContent(withWhen(asked, { date: "2027-01-09" }), "organisation", { prep: { access: "Car" } });
@@ -136,5 +137,49 @@ describe("reporter et annuler", () => {
     expect(withOutcome(dated(), "new-date", "2027-01-09")).toMatchObject({ status: "preparation", details: { date: "2027-01-09" } });
     const cancelled = withWhen(withOutcome(dated(), "cancel"), { date: "2027-01-09" });
     expect([cancelled.status, cancelled.details.date]).toEqual(["annulee", "2027-01-09"]);
+  });
+});
+
+describe("demande de refuge et nom écrit à la main", () => {
+  const night = { planned: true, hut: "Refuge de la Lune", booking: "a-faire" as const, bookedFor: "", bookedHut: "" };
+  const booked = () => {
+    const dated = withContent(withWhen(draft(), { date: "2027-01-02" }), "organisation", { prep: { night } });
+    return withContent(dated, "organisation", { prep: { night: { ...dated.prep!.night, booking: "confirmee" } } });
+  };
+  const typed = (outing: ReturnType<typeof draft>, hut: string) => settleHut(withContent(outing, "organisation", { prep: { night: { ...outing.prep!.night, hut } } }));
+
+  it("repasse à « À faire » pour un autre refuge", () => {
+    expect(typed(booked(), "Chalet du Soleil").prep!.night).toMatchObject({ booking: "a-faire", bookedFor: "", bookedHut: "" });
+    expect(typed(booked(), "Refuge du Pic").prep!.night.booking).toBe("a-faire");
+  });
+
+  it("garde la demande pour une petite correction, sans compter casse, accents et espaces", () => {
+    for (const name of ["refuge de la lune", "Réfuge  de la Lune ", "Refuge de la Lunne", "Refuge de la Lu"]) {
+      expect(typed(booked(), name).prep!.night.booking, name).toBe("confirmee");
+    }
+    expect(typed(typed(booked(), "Refuge de la Lunes"), "Refuge de la Lunettes").prep!.night.booking).toBe("a-faire");
+  });
+
+  it("adopte le premier nom écrit après une demande notée sans nom, et attend un nom quand le champ est vide", () => {
+    const nameless = withContent(draft(), "organisation", { prep: { night: { ...night, hut: "", booking: "demandee" } } });
+    expect(typed(nameless, "Refuge de la Lune").prep!.night).toMatchObject({ booking: "demandee", bookedHut: "Refuge de la Lune" });
+    expect(typed(booked(), "").prep!.night.booking).toBe("confirmee");
+  });
+});
+
+describe("prévision et note rattachées au bon jour", () => {
+  it("porte le jour réellement lu quand la date a changé pendant la lecture", () => {
+    const read = withForecastRead(withWhen(draft(), { date: "2027-02-20" }), 1000, "2027-01-02");
+    expect(read.prep!.basis.meteo?.when).toBe("2027-01-02");
+    expect(prepStates(read).meteo.state).toBe("a-revoir");
+  });
+
+  it("remet une note supprimée à sa place, telle quelle, et ce qui était à revoir le reste", () => {
+    const note = { id: "n1", kind: "perso" as const, text: "Vent au col", observedOn: "", area: "", source: "", addedOn: "2026-12-23T10:00:00.000Z" };
+    const moved = withPlace(withContent(draft(), "conditions", { prep: { terrain: [note] } }), vanoise);
+    const gone = withContent(moved, "conditions", { prep: { terrain: [] } });
+    const back = restoreNote(gone, note, 0, moved.prep!.basis.conditions);
+    expect(back.prep!.terrain).toEqual([note]);
+    expect(prepStates(back).conditions.state).toBe("a-revoir");
   });
 });

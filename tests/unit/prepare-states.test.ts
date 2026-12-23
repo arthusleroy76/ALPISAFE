@@ -57,7 +57,7 @@ describe("états des étapes", () => {
   });
 
   it("met l'organisation à revoir pour une réservation d'une autre date, ou un accès d'un autre lieu", () => {
-    const booked = withContent(dated(), "organisation", { prep: { night: { planned: true, hut: "", booking: "confirmee", bookedFor: "" } } });
+    const booked = withContent(dated(), "organisation", { prep: { night: { planned: true, hut: "", booking: "confirmee", bookedFor: "", bookedHut: "" } } });
     expect(state(withWhen(booked, { date: "2027-01-09" }), "organisation").reasons).toEqual(["Réservation notée pour le samedi 2 janvier. Ta date est maintenant le samedi 9 janvier."]);
     expect(state(withOutcome(booked, "no-date"), "organisation").reasons).toEqual(["Réservation notée pour le samedi 2 janvier. Ta date n’est plus fixée."]);
     expect(state(withPlace(booked, vanoise), "organisation").state).toBe("renseignee");
@@ -72,7 +72,7 @@ describe("états des étapes", () => {
   });
 
   it("tient un refuge complet pour une étape à compléter, puis à revoir si le lieu change", () => {
-    const full = withContent(dated(), "organisation", { prep: { access: "Car", night: { planned: true, hut: "Refuge fictif", booking: "complet", bookedFor: "" } } });
+    const full = withContent(dated(), "organisation", { prep: { access: "Car", night: { planned: true, hut: "Refuge fictif", booking: "complet", bookedFor: "", bookedHut: "" } } });
     expect(state(full, "organisation")).toMatchObject({ state: "ouverte", word: "À compléter", detail: "Refuge fictif : complet pour le samedi 2 janvier." });
     expect(state(checkStep(full, "organisation", at), "organisation").state).toBe("ouverte");
     expect(state(withPlace(full, vanoise), "organisation").state).toBe("a-revoir");
@@ -128,5 +128,15 @@ describe("coche de la personne", () => {
 
   it("reste quand une autre étape change", () => {
     expect(state(terrain(checked()), "repli").state).toBe("verifiee");
+  });
+});
+
+describe("demande notée sans date", () => {
+  it("est à revoir dès qu'une date est fixée", () => {
+    const asked = withContent(draft(), "organisation", { prep: { night: { planned: true, hut: "Refuge fictif", booking: "demandee", bookedFor: "", bookedHut: "" } } });
+    expect(state(asked, "organisation").state).toBe("renseignee");
+    const dated = withWhen(asked, { date: "2027-01-02" });
+    expect(state(dated, "organisation").reasons).toEqual(["Demande notée avant de fixer la date."]);
+    expect(state(confirmStep(dated, "organisation"), "organisation").state).toBe("renseignee");
   });
 });

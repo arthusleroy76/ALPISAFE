@@ -12,7 +12,7 @@ import { readGpxOffThread } from "@/domain/gpx/off-thread";
 import { GPX_LIMITS, GpxError } from "@/domain/gpx/parse";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { withTrack } from "@/domain/prepare/draft";
-import { basisOf, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/domain/prepare/prep";
+import { basisOf, placeKey, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/domain/prepare/prep";
 import { whenText } from "@/domain/prepare/states";
 import { localDay } from "@/domain/prepare/weather-slots";
 import type { RouteSummary } from "@/domain/routes/c2c";
@@ -33,7 +33,8 @@ const t = fr.prepare.place;
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
 
 function Resume({ current }: { current: string | null }) {
-  const { outings } = useSavedOutings();
+  const { outings, status } = useSavedOutings();
+  if (status === "error") return <p role="alert" className="notice notice-warn">{fr.prepare.unreadable}</p>;
   const others = outings.filter((outing) => outing.id !== current);
   if (!others.length) return null;
   const line = (outing: SavedOuting) => {
@@ -104,18 +105,43 @@ function Body({ head }: { head: ReactNode }) {
 
   const searchZone = (center: Spot) => void routes.find(center, "");
 
+  /** La sortie telle qu'elle est maintenant, pas celle du rendu qui a lancé la demande. */
+  const currentOuting = () => {
+    let found: SavedOuting | null = null;
+    update((now) => (found = now));
+    return found as SavedOuting | null;
+  };
+  const stamp = () => {
+    const now = currentOuting();
+    return `${now?.id} ${placeKey(now?.prep?.place ?? null)}`;
+  };
+  const turns = useRef(0);
+  // Page quittée : une réponse encore en route n'a plus où se poser.
+  useEffect(() => () => void turns.current++, []);
+  /** Une réponse lente ne vaut que pour la même sortie, le même lieu, et sans demande plus récente. */
+  const awaited = () => {
+    const turn = ++turns.current;
+    const before = stamp();
+    return () => turn === turns.current && stamp() === before;
+  };
+
   /** Joint la trace et son lieu. Une trace déjà là ne part qu'avec l'accord de la personne. */
   const join = (main: NonNullable<SavedOuting["main"]>, at: PrepPlace) => {
-    if (outing?.main && !window.confirm(t.replaceTrack)) return;
+    if (currentOuting()?.main && !window.confirm(t.replaceTrack)) return;
     pick(at);
     update((now) => withTrack(now, main, at));
   };
 
   const pickRoute = async (summary: RouteSummary) => {
     setRoute("asking");
+    const stillWanted = awaited();
     const center = summary.at ? { lat: summary.at.lat, lng: summary.at.lon } : (place ?? { lat: 45.5, lng: 6.5 });
     const answer = await routes.openRoute(summary, center);
     if (!answer) return;
+    if (!stillWanted()) {
+      setRoute("idle");
+      return;
+    }
     if (answer.status !== "ok") {
       setRoute("failed");
       return;
@@ -134,7 +160,7 @@ function Body({ head }: { head: ReactNode }) {
       const [{ elevateLines }, { routeToGpx }] = await Promise.all([import("@/lib/terrain-sampler"), import("@/domain/routes/routes")]);
       const relief = await elevateLines(details.segments, providers.terrain);
       const text = routeToGpx(details, localDay(new Date()), relief.status === "ok" || relief.status === "incomplete" ? relief.elevations : undefined);
-      join({ fileName: `${details.source === "c2c" ? "camptocamp" : "openstreetmap"}-${details.id}.gpx`, text, demo: false }, next);
+      if (stillWanted()) join({ fileName: `${details.source === "c2c" ? "camptocamp" : "openstreetmap"}-${details.id}.gpx`, text, demo: false }, next);
     }
     setRoute("idle");
   };
@@ -145,10 +171,15 @@ function Body({ head }: { head: ReactNode }) {
       return;
     }
     setFile({ busy: true, error: "" });
+    const stillWanted = awaited();
     try {
       const text = await chosen.text();
       const gpx = await readGpxOffThread(text, makeGpxWorker);
       const first = gpx.segments[0]?.points[0];
+      if (!stillWanted()) {
+        setFile({ busy: false, error: "" });
+        return;
+      }
       if (!first) {
         setFile({ busy: false, error: t.importEmpty });
         return;

@@ -23,11 +23,11 @@ describe("nuit en refuge", () => {
   });
 
   it("un autre refuge remet la réservation à faire ; une lettre corrigée, non", () => {
-    const booked = withContent(withWhen(draft(), { date: "2026-12-26" }), "organisation", { prep: { night: { planned: true, hut: "Refuge fictif", booking: "confirmee", bookedFor: "" } } });
+    const booked = withContent(withWhen(draft(), { date: "2026-12-26" }), "organisation", { prep: { night: { planned: true, hut: "Refuge fictif", booking: "confirmee", bookedFor: "", bookedHut: "" } } });
     const typed = withContent(booked, "organisation", { prep: { night: { ...booked.prep!.night, hut: "Refuge Fictif" } } });
     expect(typed.prep!.night.booking).toBe("confirmee");
     expect(chooseHut(booked, "Refuge fictif")).toBe(booked);
-    expect(chooseHut(booked, "Cabane inventée").prep!.night).toMatchObject({ hut: "Cabane inventée", booking: "a-faire", bookedFor: "" });
+    expect(chooseHut(booked, "Cabane inventée").prep!.night).toMatchObject({ hut: "Cabane inventée", booking: "a-faire", bookedFor: "", bookedHut: "" });
   });
 });
 

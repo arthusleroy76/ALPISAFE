@@ -63,8 +63,10 @@ function reasonsFor(outing: SavedOuting, step: PrepStepId): string[] {
       const { booking, bookedFor, hut } = prep.night;
       const within = !!prep.period && !outing.details.date && bookedFor >= prep.period.from && bookedFor <= prep.period.to;
       const other = (booking === "demandee" || booking === "confirmee") && !!bookedFor && bookedFor !== now.when && !within;
+      const undated = (booking === "demandee" || booking === "confirmee") && !bookedFor && !!outing.details.date;
       return [
         ...(other ? [`Réservation notée pour le ${longDate(bookedFor)}. ${nowWhen(now.when)}`] : []),
+        ...(undated ? ["Demande notée avant de fixer la date."] : []),
         ...(moved && (prep.access.trim() || hut.trim()) ? [place("Accès et refuge notés pour")] : []),
       ];
     }

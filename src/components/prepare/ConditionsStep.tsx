@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { AvalancheBulletin } from "@/components/map/AvalancheBulletin";
 import { useAvalanche } from "@/components/map/useAvalanche";
 import { useFrenchAvalanche } from "@/components/map/useFrenchAvalanche";
 import { ElsewhereAt } from "@/components/outing/ElsewhereSection";
 import { MASSIFS } from "@/domain/avalanche/bra";
-import { withContent } from "@/domain/prepare/draft";
-import { TERRAIN_AREA_MAX, TERRAIN_MAX, TERRAIN_SOURCE_MAX, TERRAIN_TEXT_MAX, type PrepPlace, type TerrainNote } from "@/domain/prepare/prep";
+import { restoreNote, withContent } from "@/domain/prepare/draft";
+import { TERRAIN_AREA_MAX, TERRAIN_MAX, TERRAIN_SOURCE_MAX, TERRAIN_TEXT_MAX, type Basis, type PrepPlace, type TerrainNote } from "@/domain/prepare/prep";
 import { observedAge } from "@/domain/prepare/review";
 import { terrainTimeline } from "@/domain/prepare/terrain";
 import { localDay } from "@/domain/prepare/weather-slots";
@@ -18,7 +19,7 @@ import { fetchEuregioBulletin } from "@/lib/avalanche";
 import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
-import { Reasons } from "./Reasons";
+import { focusShown, Reasons } from "./Reasons";
 
 const t = fr.prepare.conditions;
 type Kind = TerrainNote["kind"];
@@ -31,8 +32,22 @@ function useNotes() {
   const save = (note: TerrainNote) => write((list) => (note.id
     ? list.map((item) => (item.id === note.id ? note : item))
     : [...list, { ...note, id: `n${Date.now().toString(36)}`, addedOn: new Date().toISOString() }]));
-  const remove = (id: string) => write((list) => list.filter((item) => item.id !== id));
-  return { notes, save, remove };
+  const [removed, setRemoved] = useState<{ note: TerrainNote; at: number; basis?: Basis }[]>([]);
+  const remove = (id: string) => {
+    const at = notes.findIndex((item) => item.id === id);
+    setRemoved((list) => [...list, { note: notes[at], at, basis: outing?.prep?.basis.conditions }]);
+    write((list) => list.filter((item) => item.id !== id));
+  };
+  const restore = (id: string) => {
+    const found = removed.find((item) => item.note.id === id);
+    if (!found) return;
+    update((now) => restoreNote(now, found.note, found.at, found.basis));
+    setRemoved((list) => list.filter((item) => item !== found));
+  };
+  // Les notes supprimées gardent leur place à l'écran, le temps de pouvoir les remettre.
+  const all = removed.reduceRight((list, { note, at }) => [...list.slice(0, at), note, ...list.slice(at)], notes);
+  const gone = new Set(removed.map((item) => item.note.id));
+  return { notes, all, gone, save, remove, restore };
 }
 
 /** Le même petit formulaire pour un retour et pour une note : une note n'a que son texte. */
@@ -65,12 +80,21 @@ function NoteForm({ note, onSave, onClose }: { note: TerrainNote; onSave: (note:
   );
 }
 
+function Removed({ onRestore }: { onRestore: () => void }) {
+  return (
+    <p className="prep-links">
+      <span>{t.removed}</span>
+      <button type="button" className="prep-link" autoFocus onClick={onRestore}>{t.restore}</button>
+    </p>
+  );
+}
+
 function Note({ note, onEdit, onRemove }: { note: TerrainNote; onEdit: () => void; onRemove: () => void }) {
   return (
     <>
       <p>{note.text}</p>
       <p className="prep-links">
-        <button type="button" className="prep-link" aria-label={t.of(t.edit, note.text)} onClick={onEdit}>{t.edit}</button>
+        <button type="button" className="prep-link" data-focus={`edit-${note.id}`} aria-label={t.of(t.edit, note.text)} onClick={onEdit}>{t.edit}</button>
         <button type="button" className="prep-link" aria-label={t.of(t.remove, note.text)} onClick={onRemove}>{t.remove}</button>
       </p>
     </>
@@ -79,18 +103,30 @@ function Note({ note, onEdit, onRemove }: { note: TerrainNote; onEdit: () => voi
 
 function Column({ kind, title, add }: { kind: Kind; title: string; add: string }) {
   const { now } = useParcours();
-  const { notes, save, remove } = useNotes();
+  const { notes, all, gone, save, remove, restore } = useNotes();
   const [editing, setEditing] = useState<TerrainNote | null>(null);
-  const shown = kind === "terrain" ? terrainTimeline(notes) : notes.filter((note) => note.kind === "perso");
-  const form = (note: TerrainNote) => <NoteForm key={note.id || "new"} note={note} onSave={save} onClose={() => setEditing(null)} />;
-  const body = (note: TerrainNote) => (editing?.id === note.id ? form(note) : <Note note={note} onEdit={() => setEditing(note)} onRemove={() => remove(note.id)} />);
+  const shown = kind === "terrain" ? terrainTimeline(all) : all.filter((note) => note.kind === "perso");
+  const focusEdit = (id: string) => focusShown(id ? `[data-focus="edit-${CSS.escape(id)}"]` : `[data-focus="add-${kind}"]`);
+  const close = (id: string) => {
+    flushSync(() => setEditing(null));
+    focusEdit(id);
+  };
+  const takeBack = (id: string) => {
+    flushSync(() => restore(id));
+    focusEdit(id);
+  };
+  const form = (note: TerrainNote) => <NoteForm key={note.id || "new"} note={note} onSave={save} onClose={() => close(note.id)} />;
+  const body = (note: TerrainNote) => {
+    if (gone.has(note.id)) return <Removed onRestore={() => takeBack(note.id)} />;
+    return editing?.id === note.id ? form(note) : <Note note={note} onEdit={() => setEditing(note)} onRemove={() => remove(note.id)} />;
+  };
   const titleId = `prep-${kind}`;
 
   return (
     <section className={kind === "terrain" ? "prep-returns" : "prep-mine"} aria-labelledby={titleId}>
       <div className="prep-column-head">
         <h2 id={titleId}>{title}</h2>
-        {editing?.id !== "" && notes.length < TERRAIN_MAX && <button type="button" className="button" onClick={() => setEditing(blank(kind))}>{add}</button>}
+        {editing?.id !== "" && notes.length < TERRAIN_MAX && <button type="button" className="button" data-focus={`add-${kind}`} onClick={() => setEditing(blank(kind))}>{add}</button>}
       </div>
       {editing?.id === "" && form(editing)}
       {kind === "terrain" ? (
@@ -107,7 +143,7 @@ function Column({ kind, title, add }: { kind: Kind; title: string; add: string }
               </li>
             ))}
           </ol>
-          {!shown.length && <p className="prep-nothing">{t.none}</p>}
+          {shown.every((note) => gone.has(note.id)) && <p className="prep-nothing">{t.none}</p>}
         </>
       ) : (
         shown.length > 0 && <ul className="prep-opinions">{shown.map((note) => <li key={note.id}>{body(note)}</li>)}</ul>

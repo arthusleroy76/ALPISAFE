@@ -56,7 +56,7 @@ type Prep = {
   weather: { read: { askedAt: number; day: string; copy: WeatherCopy | null } | null; note: string };
   terrain: TerrainNote[];
   access: string;
-  night: { planned: boolean; hut: string; booking: "a-faire" | "demandee" | "confirmee" | "complet"; bookedFor: string };
+  night: { planned: boolean; hut: string; booking: "a-faire" | "demandee" | "confirmee" | "complet"; bookedFor: string; bookedHut: string };
   triggers: string;
   basis: Partial<Record<PrepStepId, Basis>>;
   checked: Partial<Record<PrepStepId, number>>;       // « Vérifié par toi », heure du geste
@@ -88,10 +88,12 @@ Chaque état porte une phrase (`detail`), et `a-revoir` ses raisons (`reasons`).
 Passage à « À revoir » :
 
 - **Lieu et date** : une trace jointe, puis un autre lieu. « Trace importée pour [ancien lieu]. Ton lieu est maintenant [nouveau lieu]. » Deux gestes : « Garder la trace » ou « Retirer la trace ». Elle n'est jamais retirée toute seule. `basis.lieu` retient le lieu de la trace.
-- **Météo** : une prévision lue, puis un lieu ou une date différents. « Prévision lue pour le samedi 2 janvier. Ta date est maintenant le samedi 9 janvier. » Une prévision lue sans date, puis une date posée, est aussi à revoir.
+- **Météo** : une prévision lue, puis un lieu ou une date différents. « Prévision lue pour le samedi 2 janvier. Ta date est maintenant le samedi 9 janvier. » Une prévision lue sans date, puis une date posée, est aussi à revoir. Il en va de même d'une lecture qui ne couvre pas la date choisie, par exemple changée pendant l'attente : la base porte le jour réellement lu.
 - **Conditions** : des notes, puis un autre lieu, ou une date changée pour une autre (poser une première date ne suffit pas).
-- **Organisation** : une réservation demandée ou confirmée pour une autre date ; un accès ou un refuge notés pour un autre lieu.
+- **Organisation** : une réservation demandée ou confirmée pour une autre date, ou notée avant de fixer la date ; un accès ou un refuge notés pour un autre lieu.
 - **Repli** : un texte écrit pour un autre lieu.
+
+Un nom de refuge réécrit à la main, au-delà d'une ou deux lettres (sans compter casse, accents et espaces), remet la demande à « À faire » à la sortie du champ, et la page le dit.
 
 Rien n'est effacé ni réécrit. Deux façons d'en sortir : relire la prévision (Météo), ou « C'est toujours valable » (les autres). Modifier une seule note ne vaut pas une relecture de l'ensemble.
 

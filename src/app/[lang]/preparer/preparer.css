@@ -116,6 +116,7 @@
 .prep-compare { display: grid; gap: .5rem; justify-items: start; font-size: .92rem; }
 .prep-compare section { justify-self: stretch; }
 .prep-compare .button { justify-self: start; }
+.prep-compare:has(table) > p { display: none; }
 .prep-meteo { gap: 1rem; padding-top: 1rem; }
 .prep-meteo .prep-head h1 { font-size: 2rem; }
 .prep-meteo .prep-head { gap: .25rem; }

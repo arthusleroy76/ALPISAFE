@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { withContent, withOutcome } from "@/domain/prepare/draft";
 import { isDay, NOTE_MAX } from "@/domain/prepare/prep";
+import type { Outcome as Decision } from "@/domain/outing/status";
 import { buildReview } from "@/domain/prepare/review";
 import { localDay } from "@/domain/prepare/weather-slots";
 import { fr } from "@/i18n/fr";
 import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
-import { Reasons } from "./Reasons";
+import { focusShown, Reasons } from "./Reasons";
 
 const t = fr.prepare.repli;
 
@@ -22,20 +24,28 @@ function Outcome({ cancelled }: { cancelled: boolean }) {
     setAsking(false);
     setDate("");
   };
+  /** Le bandeau, quand il y en a un, précède le bouton dans la page. */
+  const leave = (change?: Decision) => {
+    flushSync(() => {
+      if (change) update((outing) => withOutcome(outing, change, date));
+      close();
+    });
+    focusShown(".prep-status, [data-focus=postpone]");
+  };
   if (cancelled) return null;
   return (
     <div className="prep-outcome">
       {asking ? (
         <div className="prep-postpone">
           <div className="field prep-short"><label>{t.newDate}<input autoFocus type="date" min={localDay(new Date(now))} value={date} onChange={(event) => setDate(event.target.value)} /></label></div>
-          <button type="button" className="button" disabled={!isDay(date) || date < localDay(new Date(now))} onClick={() => { update((outing) => withOutcome(outing, "new-date", date)); close(); }}>{t.postponeTo}</button>
-          <button type="button" className="button" onClick={() => { update((outing) => withOutcome(outing, "no-date")); close(); }}>{t.noDate}</button>
-          <button type="button" className="prep-link" onClick={close}>{t.drop}</button>
+          <button type="button" className="button" disabled={!isDay(date) || date < localDay(new Date(now))} onClick={() => leave("new-date")}>{t.postponeTo}</button>
+          <button type="button" className="button" onClick={() => leave("no-date")}>{t.noDate}</button>
+          <button type="button" className="prep-link" onClick={() => leave()}>{t.drop}</button>
         </div>
       ) : (
         <>
-          <button type="button" className="button" onClick={() => setAsking(true)}>{t.postpone}</button>
-          <button type="button" className="button" onClick={() => update((outing) => withOutcome(outing, "cancel"))}>{t.cancel}</button>
+          <button type="button" className="button" data-focus="postpone" onClick={() => setAsking(true)}>{t.postpone}</button>
+          <button type="button" className="button" onClick={() => leave("cancel")}>{t.cancel}</button>
         </>
       )}
     </div>
