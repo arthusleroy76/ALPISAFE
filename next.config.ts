@@ -24,7 +24,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Une seule version de chaque page : toujours sous le préfixe de langue.
   async redirects() {
-    return [{ source: "/", destination: "/fr", permanent: true }];
+    return [
+      { source: "/", destination: "/fr", permanent: true },
+      // La première page du parcours porte le lieu ; `?sortie=` suit la redirection.
+      { source: "/fr/preparer/lieu", destination: "/fr/preparer", permanent: true },
+    ];
   },
   async headers() {
     return [

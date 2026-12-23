@@ -37,7 +37,7 @@ test("passer d'un onglet à l'autre garde la trace, et l'adresse suit le panneau
   await openMap(page);
   await importTrack(page, "ligne-fictive.gpx");
   await expect(page.getByTestId("stat-distance")).toBeVisible();
-  await main(page).getByRole("link", { name: "Préparer une sortie" }).click();
+  await tab(page, "Organisation").click();
   await expect(tab(page, "Organisation")).toHaveAttribute("aria-selected", "true");
   await goToStep(page, "Itinéraire");
   await expect(page.getByLabel("Comparer avec une variante")).toBeAttached();

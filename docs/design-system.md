@@ -44,6 +44,14 @@ Demandé le 22/12/2026 (§23 du prompt maître). **Pas encore validé par la per
 - Contrôles de carte : « Fond de carte » (fond, 2D/3D, rappel du fond) en menu, zoom à droite, « Agrandir la carte » et « Lieux et couches » en bas à gauche, « Rechercher dans cette zone » en noir plein en haut à droite, seulement après un changement de cadrage.
 - Le cadrage vise la partie visible (`visiblePadding` dans `src/domain/map/frame.ts`). Les sources de la carte restent visibles.
 
+## Parcours « Préparer une sortie » (`/fr/preparer`, 23/12/2026, provisoire)
+
+- Trois compositions : la carte avec une colonne étroite (Lieu et date), la journée de gauche à droite sur un axe du temps commun au profil et aux créneaux (Météo), une feuille de carnet centrée (Relire).
+- Barre de parcours : un trait pointillé irrégulier qui passe par six points. La navigation n'a jamais de pilule ; les actions sont à part. L'état se lit par la forme (petit cercle fin, cercle vide, disque plein, coche, losange) et par un mot, jamais par la couleur seule. Aucun pourcentage.
+- L'étape ouverte prend `--as-cta` cerné de `--as-cta-line` (replis : l'accent et l'encre), plus grande, libellé gras.
+- Sous 1024 px : « 2 / 6 · Météo », tracé miniature, « Toutes les étapes » ; la barre s'efface pendant la saisie dans un champ.
+- Feuille de style à part : `src/app/[lang]/preparer/preparer.css`, jetons `--as-*` seulement.
+
 ## Directions comparées (A retenue)
 B et C restent visibles sur `/fr/design` pour mémoire.
 
