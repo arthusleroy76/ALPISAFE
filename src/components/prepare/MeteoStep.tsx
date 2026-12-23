@@ -126,10 +126,10 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
             <p className="prep-read-at">{live ? t.readAt(momentText(read.askedAt)) : t.copyAt(momentText(read.askedAt))}</p>
           </div>
           {copy ? (
-            <>
+            <div className="prep-reading">
               <DayProfile slots={copy.slots} hours={liveDay?.hours ?? null} dayStart={liveDay ? dayStart(day, copy.timezone) : 0} elevation={copy.elevation} />
               <DaySlotsList slots={copy.slots} timezone={copy.timezone} />
-            </>
+            </div>
           ) : <p className="notice">{live ? t.notCovered(longDate(day)) : t.copyOneDay(longDate(read.day))}</p>}
           <dl className="prep-facts">
             <div><dt>{t.facts.source}</dt><dd><a href="https://open-meteo.com/" rel="noopener">{t.sourceName}</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a></dd></div>

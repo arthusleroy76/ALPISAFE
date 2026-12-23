@@ -74,6 +74,7 @@ Demandé le 22/12/2026 (§23 du prompt maître). **Pas encore validé par la per
 - Sous 1200 px : « 2 / 6 · Météo », tracé miniature, « Toutes les étapes » (feuille en bas de l'écran, « Tu es ici » sur l'étape ouverte) ; sur écran tactile, la barre s'efface pendant la saisie dans un champ texte.
 - Lieu choisi : la recherche, le GPX et les massifs se rangent derrière « Changer de lieu ».
 - Relire : le nom de la sortie est le grand titre ; la copie de la prévision y est reprise en tableau.
+- Une page, un bloc (demande de la personne, 23/12/2026) : surface arrondie (1,5 rem), aucun filet entre les groupes, au plus deux ou trois nappes `--as-surface-alt` (1 rem), champs arrondis (0,75 rem). Contours transparents sur les nappes pour le contraste forcé. Rendu à valider par la personne.
 - Feuille de style à part : `src/app/[lang]/preparer/preparer.css`, jetons `--as-*` seulement.
 
 ## Directions comparées (A retenue)
