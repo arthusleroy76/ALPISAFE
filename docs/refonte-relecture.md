@@ -56,9 +56,15 @@ Corrigé (affichage et textes, tests dans les parcours de chaque écran) :
 
 Signalé, non corrigé (logique) :
 
-- **Bloquant, agent `meteo`** : dans le croisement avec la trace, un bulletin SLF ou Euregio en échec est traité comme une absence (`useAvalanche.ask()` rend `null`, `BulletinCrossing` en fait une liste vide). L'écran dit « Aucun bulletin en cours ne couvre cette trace » au lieu de dire que le service n'a pas répondu ; si une seule source échoue, le croisement se fait sans le dire.
-- Agent `sortie` : sans date de sortie, le rappel prend « été et automne » même en plein hiver (`ReminderSection`). Proposer la saison du jour, ou ne rien présélectionner.
-- Agent `meteo` : `OffSnowConditions` suit les deux demandes (stations, gel) avec un seul état `asking` ; lancer la seconde réactive le bouton de la première encore en cours.
+- **Corrigé le 23/12/2026 (#59)**, agent `meteo` : dans le croisement avec la trace, un bulletin SLF ou Euregio en échec est traité comme une absence (`useAvalanche.ask()` rend `null`, `BulletinCrossing` en fait une liste vide). L'écran dit « Aucun bulletin en cours ne couvre cette trace » au lieu de dire que le service n'a pas répondu ; si une seule source échoue, le croisement se fait sans le dire.
+- **Corrigé le 23/12/2026** : sans date de sortie, le rappel prenait « été et automne » même en plein hiver (`ReminderSection`). Il prend la saison du jour et le dit.
+- **Corrigé le 23/12/2026** : `OffSnowConditions` suivait les deux demandes (stations, gel) avec un seul état ; lancer la seconde réactivait le bouton de la première encore en cours. Un état par demande.
+
+Complément du 23/12/2026, vu à 1440×900 et 375×812 :
+
+- Barre du bas sur téléphone : « 8 points à renseigner » coupé après « à » quand le nom de la case prend deux lignes. Interlignes resserrés, état entier à 360 et 375 px.
+- Croisement avec le bulletin : « Réessayer » en retrait du texte. Aligné.
+- Listes de matériel (rappel et checklist) : la case non cochée, un cercle avec un point plein (« Glacier », lot 5), se lisait comme déjà cochée. Sur accord de la personne, ces deux listes ont une case carrée vide, avec une coche une fois cochée ; les autres cases du site gardent la pilule.
 
 Laissé :
 

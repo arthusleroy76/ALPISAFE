@@ -80,7 +80,7 @@ export function BulletinCrossing({ track, avalanche, euregio, onPortions }: Prop
         <div className="stack">
           <p role="status" className="notice notice-warn">{t.silent(answered.silent.join(", "))} {t.read(answered.read.join(", "))} {t.incomplete}</p>
           <div className="row">
-            <button type="button" className="button button-quiet" disabled={step === "working"} onClick={() => void run()}>{t.retry}</button>
+            <button type="button" className="button button-quiet crossing-retry" disabled={step === "working"} onClick={() => void run()}>{t.retry}</button>
           </div>
         </div>
       )}

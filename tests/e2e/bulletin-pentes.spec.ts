@@ -113,8 +113,11 @@ test("SLF en échec : la source est nommée, pas dite sans bulletin, et « Rées
   await expect(crossing(page)).toContainText("Lu : Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie.");
   await expect(crossing(page)).not.toContainText("ne couvre cette trace");
   await expect(crossing(page)).not.toContainText(/sûr|feu vert/);
+  // « Réessayer » s'aligne sur le bord des autres boutons, sans retrait.
+  const retry = crossing(page).getByRole("button", { name: "Réessayer" });
+  expect(await retry.evaluate((el) => getComputedStyle(el).paddingInlineStart)).toBe("0px");
   network.down.delete("avalanche");
-  await crossing(page).getByRole("button", { name: "Réessayer" }).click();
+  await retry.click();
   await expect(crossing(page)).toContainText("Aucun bulletin en cours ne couvre cette trace");
   await expect(crossing(page)).not.toContainText("Sans réponse");
 });

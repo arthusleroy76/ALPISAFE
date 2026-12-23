@@ -356,7 +356,7 @@ export const fr = {
     season: "Saison du rappel",
     noActivity: "Base commune seulement",
     fromSortie: "Choisies d’après ta sortie, tu peux les changer.",
-    noDate: "Sans date de sortie, la saison affichée est été et automne : change-la si besoin.",
+    noDate: "Sans date de sortie, la saison affichée est celle d’aujourd’hui : change-la si besoin.",
     count: (done: number, total: number) => `${done} sur ${total} ${done > 1 ? "cochées" : "cochée"} sur cet appareil.`,
     add: "Ajouter à ma checklist",
     notKept: "Les cases n’ont pas pu être gardées sur cet appareil (navigation privée, stockage plein ou refusé). Elles ne vaudront que pour cette visite.",
