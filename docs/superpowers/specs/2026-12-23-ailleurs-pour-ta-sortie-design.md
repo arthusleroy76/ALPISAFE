@@ -9,7 +9,7 @@ Demande de la personne : « il faut bien réunir toutes les applications et site
 - Étape « Conditions » de l'onglet Préparer, sous la météo et le bulletin. Bloc replié (`details`).
 - Besoins : météo, avalanche et neige, récits et itinéraires, cartes, refuges. Aucun ordre de qualité, aucune note, aucun verdict.
 - Point utilisé : le premier point de la trace, arrondi à 0,01°. Rien ne part avant le clic ; les liens qui portent la position sont marqués « avec ta position ».
-- Zones : France et Suisse d'après les contours esquissés de `coverageOf` ; massif du Mont-Blanc par une boîte 6,7 à 7,1° E et 45,75 à 46,05° N. Hors de France et de Suisse (Italie, Autriche), seuls les liens généraux et, au besoin, ceux du Mont-Blanc sont montrés.
+- Zones : France et Suisse d'après les contours esquissés de `coverageOf` ; massif du Mont-Blanc par une boîte 6,7 à 7,1° E et 45,75 à 46,05° N. Hors de France et de Suisse (Italie, Autriche), seuls les liens généraux et, au besoin, ceux du Mont-Blanc sont montrés. Ajout du 23/12 : les Vosges, le Jura français et le Massif central, hors des contours de bulletin, reçoivent les liens France sauf celui du bulletin Météo-France (aucun bulletin n'y est publié) ; Les Topos Pyrénées n'apparaissent que dans une boîte de -2 à 3,3° E et 42,3 à 43,4° N.
 - Liens construits par `src/domain/outing/elsewhere.ts` (fonction pure), textes dans `src/i18n/fr-elsewhere.ts`.
 
 ## Formats d'adresse avec position, vus le 23/12/2026
