@@ -86,7 +86,9 @@ export function usePreparation(id: string | null) {
     saver.stage(stamped);
     setHeld((now) => ({ ...now, status: "ready", outing: stamped }));
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), DELAY_MS);
+    // Sans réseau, changer de page recharge tout : une écriture encore en attente serait perdue.
+    if (navigator.onLine) timer.current = setTimeout(() => void flush(), DELAY_MS);
+    else void flush();
   }, [flush]);
 
   /** Sans effet tant qu'aucune sortie n'est ouverte, ou quand `change` rend la même. */

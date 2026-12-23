@@ -154,6 +154,11 @@
 .prep-copy tbody th { font-weight: 400; color: var(--as-ink-muted); }
 .prep-copy small { display: block; font-weight: 400; color: var(--as-ink-muted); }
 
+/* Relecture sans réseau (`/fr/hors-ligne`) : la même feuille, en lecture seule. Le nom n'est plus un champ. */
+.prep-sheet-name { font-size: clamp(2.25rem, 6vw, 3.5rem); font-weight: 400; line-height: 1.1; letter-spacing: -.045em; overflow-wrap: anywhere; }
+/* Le titre reçoit le focus pour annoncer la feuille ; il ne s'actionne pas, il n'a pas de cadre. */
+.prep-relire .prep-head h1[tabindex]:focus { outline: none; }
+
 /* La barre : un itinéraire en pointillés qui passe par les six points. La navigation n'a jamais l'allure d'un bouton. */
 .prep-bar { position: fixed; z-index: 10; inset: auto 0 0; height: var(--prep-bar-h); padding-bottom: env(safe-area-inset-bottom); box-sizing: content-box; border-top: 1px solid var(--as-ink); background: var(--as-bg); }
 .prep-trail { display: none; }
