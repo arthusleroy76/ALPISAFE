@@ -3,7 +3,7 @@
  * Même calcul pour la fiche imprimable et pour l'écran : un seul endroit décide des textes.
  */
 import { fr } from "@/i18n/fr";
-import { describeGlacierChanges, type GlacierChanges, type GlacierData } from "../climat/glacier-changes";
+import { describeGlacierChanges, type GlacierChanges, type GlacierData, type InventoryId } from "../climat/glacier-changes";
 import type { ParsedGpx } from "../gpx/types";
 import { isOld, sourceDay } from "../routes/routes";
 import { parseDays, type Details } from "./details";
@@ -11,6 +11,10 @@ import { describeRating, type Rating } from "./rating";
 import type { PlanB } from "./turnaround";
 
 export type Briefing = { changes: GlacierChanges; toVerify: string[] };
+
+/** Les sources à citer sous la liste : seulement celles des inventaires qui y ont une ligne. */
+export const glacierSources = (inventories: InventoryId[]): string[] =>
+  inventories.flatMap((id) => (id === "suisse" ? [fr.sheet.glaciers.source, fr.sheet.glaciers.frontsSource] : [fr.sheet.glaciers.southTyrolSource]));
 
 /** Les lignes manquantes, dans l'ordre où la personne les retrouve dans les étapes précédentes. */
 export function buildBriefing({
@@ -27,8 +31,8 @@ export function buildBriefing({
   planB: PlanB;
   /** Jour de fabrication, « AAAA-MM-JJ ». */
   madeOn: string;
-  /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors de la zone suisse des glaciers : le Briefing le dit, sans en inventer un. */
-  glaciers: GlacierData | null;
+  /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors des zones de glaciers lues : le Briefing le dit, sans en inventer un. */
+  glaciers: GlacierData[] | null;
 }): Briefing {
   const thisYear = Number(madeOn.slice(0, 4));
   const shown = describeRating(rating, thisYear);

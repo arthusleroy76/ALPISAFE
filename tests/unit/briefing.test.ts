@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { GlacierData } from "@/domain/climat/glacier-changes";
+import { SWISS_INVENTORY, type GlacierData } from "@/domain/climat/glacier-changes";
 import { parseGpx } from "@/domain/gpx/parse";
 import { buildBriefing } from "@/domain/outing/briefing";
 import { EMPTY_DETAILS } from "@/domain/outing/details";
@@ -48,12 +48,12 @@ describe("buildBriefing", () => {
     const zinal = fixture("glacier-zinal-fictif.gpx");
     const point = zinal.segments[0].points[0];
     const square = [[point.lon - 0.001, point.lat - 0.001], [point.lon + 0.001, point.lat - 0.001], [point.lon + 0.001, point.lat + 0.001], [point.lon - 0.001, point.lat + 0.001], [point.lon - 0.001, point.lat - 0.001]];
-    const glaciers: GlacierData = {
+    const glaciers: GlacierData = { inventory: SWISS_INVENTORY,
       old: [{ id: "A55f-19", geometry: { type: "Polygon", coordinates: [square] } }],
       new: [{ id: "A55f-19", name: "Glacier fictif", areaKm2: 1, geometry: { type: "Polygon", coordinates: [square] } }],
       fronts: {},
     };
-    const { changes } = buildBriefing({ ...base, gpx: zinal, glaciers });
+    const { changes } = buildBriefing({ ...base, gpx: zinal, glaciers: [glaciers] });
     expect(changes.kind).toBe("comparisons");
     if (changes.kind === "comparisons") expect(changes.lines[0]).toContain("Glacier fictif");
   });
