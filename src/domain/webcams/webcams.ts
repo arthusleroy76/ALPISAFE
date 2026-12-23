@@ -2,6 +2,7 @@
  * Webcams de l'API de Windy : point demandé, demande et lecture de la réponse.
  * Conditions (offre gratuite) : `docs/sources-et-licences.md`.
  */
+import { AREA_BOUNDS } from "../search/places";
 import { haversineM } from "../track/stats";
 
 export type WebcamPoint = { lat: number; lng: number };
@@ -20,14 +21,14 @@ export type WebcamsAnswer = { status: "ok"; webcams: Webcam[]; total: number; re
 export const WEBCAM_RADIUS_KM = 15;
 export const WEBCAM_LIMIT = 20;
 const OLD_AFTER_MS = 3 * 3_600_000;
-/** Emprise de l'arc alpin, la même que pour la recherche de lieux : le relais ne sert à rien d'autre. */
-const ALPS = { west: 4.8, south: 43.4, east: 16.8, north: 48.4 };
 
 /** Le point est arrondi au centième de degré (environ 1 km) avant tout envoi. */
 export function askedPoint(lat: string | number | null, lng: string | number | null): WebcamPoint | null {
   const round = (value: string | number | null) => (value === null || value === "" ? Number.NaN : Math.round(Number(value) * 100) / 100);
   const point = { lat: round(lat), lng: round(lng) };
-  return point.lat >= ALPS.south && point.lat <= ALPS.north && point.lng >= ALPS.west && point.lng <= ALPS.east ? point : null;
+  // Alpes et Pyrénées, les emprises de la recherche de lieux : le relais ne sert à rien d'autre.
+  const covered = Object.values(AREA_BOUNDS).some(({ west, south, east, north }) => point.lat >= south && point.lat <= north && point.lng >= west && point.lng <= east);
+  return covered ? point : null;
 }
 
 export function windyUrl(base: string, { lat, lng }: WebcamPoint): string {

@@ -129,6 +129,15 @@ test("recherche en panne : les massifs et la carte restent utilisables", async (
   await expect(page).toHaveURL(/\?sortie=/);
 });
 
+test("un seul massif répond : les lieux trouvés restent, la page dit ce qui manque", async ({ page, network }) => {
+  network.down.add("search-pyrenees");
+  await page.goto("/fr/preparer");
+  await page.getByRole("searchbox").fill("refuge fictif");
+  await page.getByRole("searchbox").press("Enter");
+  await expect(page.getByRole("button", { name: /Refuge Fictif/ })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "côté Pyrénées n’a pas répondu" })).toBeVisible();
+});
+
 test("rien trouvé : la page dit que la recherche couvre les Alpes et les Pyrénées", async ({ page }) => {
   await page.goto("/fr/preparer");
   await page.getByRole("searchbox").fill("rien du tout");

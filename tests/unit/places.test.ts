@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkQuery, parsePlaces, searchUrl } from "@/domain/search/places";
+import { checkQuery, mergePlaces, parsePlaces, searchUrl, type Place } from "@/domain/search/places";
 
 const ign = (properties: Record<string, unknown>, coordinates: unknown = [6.36, 44.92]) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 const collection = (...features: unknown[]) => ({ type: "FeatureCollection", features });
@@ -17,15 +17,48 @@ describe("checkQuery", () => {
 });
 
 describe("searchUrl", () => {
-  it("interroge l'IGN sur les lieux des départements alpins, sans autocomplétion", () => {
-    const url = new URL(searchUrl("ign", "https://data.geopf.fr/geocodage", "lac d'Allos & co"));
+  const params = (source: "ign" | "osm", area: "alpes" | "pyrenees", query: string) =>
+    Object.fromEntries(new URL(searchUrl(source, "https://service.exemple.test", query, area)).searchParams);
+
+  it("interroge l'IGN sur les lieux des départements alpins, puis pyrénéens, dix au plus à chaque fois, sans autocomplétion", () => {
+    const url = new URL(searchUrl("ign", "https://data.geopf.fr/geocodage", "lac d'Allos & co", "alpes"));
     expect(url.origin + url.pathname).toBe("https://data.geopf.fr/geocodage/search");
     expect(Object.fromEntries(url.searchParams)).toEqual({ q: "lac d'Allos & co", index: "poi", autocomplete: "0", limit: "20", depcode: "04,05,06,26,38,73,74,83,84" });
+    expect(params("ign", "pyrenees", "gaube")).toMatchObject({ depcode: "09,11,31,64,65,66" });
   });
-  it("interroge Photon dans l'emprise de l'arc alpin, en français, sans position de la personne", () => {
-    const url = new URL(searchUrl("osm", "https://photon.komoot.io", "Zermatt"));
+  it("interroge Photon dans une emprise par massif, en français, sans position de la personne", () => {
+    const url = new URL(searchUrl("osm", "https://photon.komoot.io", "Zermatt", "alpes"));
     expect(url.origin + url.pathname).toBe("https://photon.komoot.io/api/");
     expect(Object.fromEntries(url.searchParams)).toEqual({ q: "Zermatt", limit: "20", lang: "fr", bbox: "4.8,43.4,16.8,48.4" });
+    expect(params("osm", "pyrenees", "Vignemale")).toMatchObject({ bbox: "-1.9,42.2,3.3,43.5" });
+  });
+});
+
+describe("mergePlaces", () => {
+  const place = (name: string, where = ""): Place => ({ id: `${name}|${where}`, name, kind: "Lieu", where, lng: 0, lat: 43, zoom: 13 });
+  const names = (places: Place[]) => places.map((p) => p.name);
+  const villages = Array.from({ length: 8 }, (_, i) => place("Vignale", `Village ${i}`));
+
+  it("fait passer le sommet pyrénéen devant les à-peu-près alpins", () => {
+    const merged = mergePlaces("vignemale", [villages, [place("Vignemale"), place("Petit Vignemale")]]);
+    expect(names(merged).slice(0, 2)).toEqual(["Vignemale", "Petit Vignemale"]);
+    expect(merged).toHaveLength(8);
+  });
+  it("ignore accents, majuscules, apostrophes et l'ordre des mots pour reconnaître le nom", () => {
+    const merged = mergePlaces("ecrins barre d", [[place("Lac Clair")], [place("Barre d’Écrins")]]);
+    expect(names(merged)).toEqual(["Barre d’Écrins", "Lac Clair"]);
+  });
+  it("compare des mots entiers : « Gaubert » ne vaut pas « Gaube »", () => {
+    const merged = mergePlaces("lac de gaube", [[place("Lac de Gaubert")], [place("Lac de Gaube")]]);
+    expect(names(merged)).toEqual(["Lac de Gaube", "Lac de Gaubert"]);
+  });
+  it("à correspondance égale, alterne les deux massifs en gardant l'ordre de chaque service", () => {
+    const merged = mergePlaces("lac", [[place("Lac A"), place("Lac B")], [place("Lac C"), place("Lac D")]]);
+    expect(names(merged)).toEqual(["Lac A", "Lac C", "Lac B", "Lac D"]);
+  });
+  it("ne répète pas un lieu rendu des deux côtés, et en garde huit au plus", () => {
+    const many = Array.from({ length: 8 }, (_, i) => place(`Lac ${i}`));
+    expect(mergePlaces("lac", [many, many])).toEqual(many);
   });
 });
 

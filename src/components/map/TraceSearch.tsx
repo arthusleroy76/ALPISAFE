@@ -108,6 +108,7 @@ export function TraceSearch({ search, resultsHidden = false, onPick, onPickRoute
               </div>
             )}
             {found.places.status !== "ok" && <p role="alert" className="notice notice-warn">{fr.search[found.places.status]}</p>}
+            {found.places.status === "ok" && found.places.missing && <p role="alert" className="notice notice-warn">{fr.search.partial[found.places.missing]}</p>}
             {places && (
               <>
                 <p role="status" className="hint">{places.length ? fr.search.found(places.length) : fr.search.nothing[source](found.query)}</p>

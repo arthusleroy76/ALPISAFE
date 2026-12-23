@@ -89,7 +89,7 @@ function snowBody(url: URL) {
   return { status: "ok", readings, receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -305,6 +305,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         const geocoding = url.hostname === "data.geopf.fr" && url.pathname.startsWith("/geocodage");
         if (geocoding || url.hostname === "photon.komoot.io") {
           if (network.down.has("search")) return route.abort();
+          const pyrenees = url.searchParams.get("depcode")?.startsWith("09") || url.searchParams.get("bbox")?.startsWith("-1.9");
+          if (pyrenees && network.down.has("search-pyrenees")) return route.abort();
           if (network.down.has("search-busy")) return route.fulfill({ headers, status: 429, json: {} });
           const found = url.searchParams.get("q")?.startsWith("rien") ? [] : geocoding ? IGN_PLACES : OSM_PLACES;
           return route.fulfill({ headers, json: { type: "FeatureCollection", features: found } });
