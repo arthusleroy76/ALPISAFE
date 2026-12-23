@@ -1,15 +1,20 @@
 /**
- * Croisement des contours de glaciers GLAMOS (inventaires suisses 1973 et 2023) avec une trace.
- * Logique pure : distance trace→contour, surface, appariement par identifiant SGI, rendu des lignes.
+ * Croisement des contours de glaciers (GLAMOS en Suisse, inventaires homogénéisés du Haut-Adige) avec une trace.
+ * Logique pure : distance trace→contour, surface, appariement par identifiant du jeu, rendu des lignes.
  * Aucune tendance ni cause n'est calculée ici, seulement un écart chiffré entre deux dates.
  */
 import type { ParsedGpx } from "../gpx/types";
 
 export type GlacierGeometry = { type: "Polygon"; coordinates: number[][][] } | { type: "MultiPolygon"; coordinates: number[][][][] };
 
-/** Contour de 1973 : identifiant SGI seul, sans surface ni nom publiés dans ce fichier. */
-export type OldGlacier = { id: string; geometry: GlacierGeometry };
-/** Contour de 2023 : identifiant, nom et surface publiés par GLAMOS. */
+export type InventoryId = "suisse" | "haut-adige";
+type Bbox = { minLon: number; maxLon: number; minLat: number; maxLat: number };
+/** Un jeu de contours à deux dates, avec le rectangle (degrés WGS84) hors duquel ses fichiers ne sont pas lus. */
+export type Inventory = { id: InventoryId; oldYear: number; newYear: number; bbox: Bbox };
+
+/** Contour le plus ancien. GLAMOS 1973 ne publie que l'identifiant ; le Haut-Adige donne aussi nom et surface. */
+export type OldGlacier = { id: string; geometry: GlacierGeometry; name?: string; areaKm2?: number };
+/** Contour le plus récent : identifiant, nom (vide s'il n'est pas publié) et surface publiée. */
 export type NewGlacier = { id: string; name: string; areaKm2: number; geometry: GlacierGeometry };
 /** Série GLAMOS du recul du front d'un glacier (mesures annuelles de longueur), indexée par identifiant SGI. */
 export type GlacierFront = {
@@ -21,10 +26,14 @@ export type GlacierFront = {
   lastEnd: string;
   gaps: boolean;
 };
-export type GlacierData = { old: OldGlacier[]; new: NewGlacier[]; fronts: Record<string, GlacierFront> };
+export type GlacierData = { inventory: Inventory; old: OldGlacier[]; new: NewGlacier[]; fronts: Record<string, GlacierFront> };
 
 /** Rectangle couvert par les deux fichiers GLAMOS de Suisse, en degrés WGS84. */
 export const SWISS_GLACIER_BBOX = { minLon: 6.78, maxLon: 10.48, minLat: 45.83, maxLat: 47.28 };
+export const SWISS_INVENTORY: Inventory = { id: "suisse", oldYear: 1973, newYear: 2023, bbox: SWISS_GLACIER_BBOX };
+/** Rectangle : étendue des contours versionnés 1997 et 2017, élargie d'au moins 0,03°. Les relevés « 2017 » datent de 2016 et 2017. */
+export const SOUTH_TYROL_INVENTORY: Inventory = { id: "haut-adige", oldYear: 1997, newYear: 2017, bbox: { minLon: 10.38, maxLon: 12.28, minLat: 46.41, maxLat: 47.11 } };
+const INVENTORIES = [SWISS_INVENTORY, SOUTH_TYROL_INVENTORY];
 /** Rayon de recherche autour de la trace : choix provisoire d'ingénierie, non validé par un guide. */
 export const NEAR_GLACIER_M = 2000;
 
@@ -95,10 +104,31 @@ export function parseGlacierData(oldGeojson: unknown, newGeojson: unknown, front
   const frontsEntries = Object.entries((frontsJson as Record<string, unknown> | null) ?? {});
   const fronts: Record<string, GlacierFront> = {};
   for (const [id, value] of frontsEntries) if (isGlacierFront(value)) fronts[id] = value;
-  return { old, new: current, fronts };
+  return { inventory: SWISS_INVENTORY, old, new: current, fronts };
 }
 
-type Bbox = { minLon: number; maxLon: number; minLat: number; maxLat: number };
+/** Une entité par morceau de glacier : les morceaux d'un même identifiant sont réunis, leurs surfaces publiées additionnées. */
+function southTyrolGlaciers(geojson: unknown): NewGlacier[] {
+  const features = (geojson as GeojsonCollection | null)?.features;
+  const groups = new Map<string, { name: string; namedAreaKm2: number; areaKm2: number; geometries: GlacierGeometry[] }>();
+  for (const { properties, geometry } of Array.isArray(features) ? features : []) {
+    const id = properties?.id;
+    const areaKm2 = properties?.area_km2;
+    if (typeof id !== "string" || typeof areaKm2 !== "number" || !isGeometry(geometry)) continue;
+    const group = groups.get(id) ?? { name: "", namedAreaKm2: -1, areaKm2: 0, geometries: [] };
+    groups.set(id, group);
+    group.areaKm2 += areaKm2;
+    group.geometries.push(geometry);
+    // Le nom retenu est celui du plus grand morceau nommé ; la province est bilingue, les deux noms sont gardés.
+    const name = [properties?.name_de, properties?.name_it].filter((part) => typeof part === "string" && part).join(" / ");
+    if (name && areaKm2 > group.namedAreaKm2) Object.assign(group, { name, namedAreaKm2: areaKm2 });
+  }
+  return [...groups].map(([id, { name, areaKm2, geometries }]) => ({ id, name, areaKm2, geometry: mergeGeometries(geometries) }));
+}
+
+export function parseSouthTyrolData(oldGeojson: unknown, newGeojson: unknown): GlacierData {
+  return { inventory: SOUTH_TYROL_INVENTORY, old: southTyrolGlaciers(oldGeojson), new: southTyrolGlaciers(newGeojson), fronts: {} };
+}
 
 function trackBbox(gpx: ParsedGpx): Bbox | null {
   let minLon = Infinity;
@@ -118,10 +148,10 @@ function trackBbox(gpx: ParsedGpx): Bbox | null {
 
 const bboxesOverlap = (a: Bbox, b: Bbox) => a.minLon <= b.maxLon && a.maxLon >= b.minLon && a.minLat <= b.maxLat && a.maxLat >= b.minLat;
 
-/** Vrai quand l'emprise de la trace touche le rectangle suisse des glaciers GLAMOS : condition posée avant de lire les fichiers. */
-export function trackTouchesSwissGlacierArea(gpx: ParsedGpx): boolean {
+/** Les inventaires dont le rectangle est touché par l'emprise de la trace : condition posée avant de lire leurs fichiers. */
+export function inventoriesForTrack(gpx: ParsedGpx): Inventory[] {
   const bbox = trackBbox(gpx);
-  return !!bbox && bboxesOverlap(bbox, SWISS_GLACIER_BBOX);
+  return bbox ? INVENTORIES.filter((inventory) => bboxesOverlap(bbox, inventory.bbox)) : [];
 }
 
 function geometryBbox(geometry: GlacierGeometry): Bbox {
@@ -295,7 +325,7 @@ export function formatAreaChangePercent(oldKm2: number, newKm2: number): string 
 
 export type MatchedGlacier = { id: string; old: OldGlacier | null; new: NewGlacier | null };
 
-/** Appariement par identifiant SGI tel quel : un glacier fusionné ou séparé apparaît sans équivalent, jamais comme un recul. */
+/** Appariement par identifiant du jeu tel quel : un glacier fusionné ou séparé apparaît sans équivalent, jamais comme un recul. */
 export function matchGlaciers(data: GlacierData): MatchedGlacier[] {
   const oldById = new Map<string, OldGlacier>();
   for (const glacier of data.old) if (!oldById.has(glacier.id)) oldById.set(glacier.id, glacier);
@@ -338,7 +368,7 @@ function isReshuffled(match: MatchedGlacier, allMatches: MatchedGlacier[]): bool
   return false;
 }
 
-/** Surface comparable (1973 et 2023 présents, sans redécoupage), redécoupée (fusion ou scission détectée) ou sans contour d'un côté au moins. */
+/** Surface comparable (les deux dates présentes, sans redécoupage), redécoupée (fusion ou scission détectée) ou sans contour d'un côté au moins. */
 export type GlacierSurface = { kind: "comparable"; oldKm2: number; newKm2: number } | { kind: "reshuffled" } | { kind: "missing" };
 
 /** Une ligne de la page « Glaciers suisses » par glacier qui a une série de fronts GLAMOS. */
@@ -385,38 +415,44 @@ export function glacierTable(data: GlacierData): GlacierRow[] {
 }
 
 /** Une ligne de « Ce qui a changé » pour un glacier apparié, ou `null` pour une entrée sans aucun contour. Le recul du front, GLAMOS, s'ajoute à la fin quand une série existe pour cet identifiant. */
-export function describeGlacierLine(match: MatchedGlacier, reshuffled = false, fronts: Record<string, GlacierFront> = {}): string | null {
-  const name = match.new?.name ?? match.old?.id ?? null;
+export function describeGlacierLine(match: MatchedGlacier, reshuffled = false, fronts: Record<string, GlacierFront> = {}, inventory = SWISS_INVENTORY): string | null {
+  if (!match.old && !match.new) return null;
+  const { oldYear, newYear } = inventory;
+  const name = match.new?.name || match.old?.name || (inventory.id === "suisse" ? match.id : `Glacier sans nom (n° ${match.id} de l’inventaire)`);
   const front = fronts[match.id];
   const frontSentence = front ? describeFrontSentence(front) : "";
-  if (reshuffled && name) return `${name} : contour redécoupé depuis 1973 (fusionné avec un voisin ou séparé de lui), surfaces non comparables : à vérifier${frontSentence}`;
-  if (match.old && match.new) {
-    const oldKm2 = polygonAreaKm2(match.old.geometry);
-    return `${match.new.name} : 1973 ${formatArea(oldKm2)} km², 2023 ${formatArea(match.new.areaKm2)} km² (${formatAreaChangePercent(oldKm2, match.new.areaKm2)})${frontSentence}`;
-  }
-  if (match.old) return `${match.old.id} : contour de 1973 sans équivalent en 2023 (disparu, fusionné ou renommé : à vérifier)${frontSentence}`;
-  if (match.new) return `${match.new.name} : pas de contour de 1973 avec cet identifiant (nouveau, séparé ou renommé : à vérifier)${frontSentence}`;
-  return null;
+  if (reshuffled) return `${name} : contour redécoupé depuis ${oldYear} (fusionné avec un voisin ou séparé de lui), surfaces non comparables : à vérifier${frontSentence}`;
+  if (!match.new) return `${name} : contour de ${oldYear} sans équivalent en ${newYear} (disparu, fusionné ou renommé : à vérifier)${frontSentence}`;
+  if (!match.old) return `${name} : pas de contour de ${oldYear} avec cet identifiant (nouveau, séparé ou renommé : à vérifier)${frontSentence}`;
+  const oldKm2 = match.old.areaKm2 ?? polygonAreaKm2(match.old.geometry);
+  return `${name} : ${oldYear} ${formatArea(oldKm2)} km², ${newYear} ${formatArea(match.new.areaKm2)} km² (${formatAreaChangePercent(oldKm2, match.new.areaKm2)})${frontSentence}`;
 }
 
 export type GlacierChanges =
   | { kind: "outside" }
   | { kind: "no-glacier-nearby" }
   | { kind: "unread" }
-  | { kind: "comparisons"; lines: string[] };
+  | { kind: "comparisons"; lines: string[]; inventories: InventoryId[] };
 
 /** Ce que la fiche doit dire de « Ce qui a changé », sans texte d'interface : `sheet.ts` choisit les mots. */
-export function describeGlacierChanges(gpx: ParsedGpx, glaciers: GlacierData | null): GlacierChanges {
-  if (!trackTouchesSwissGlacierArea(gpx)) return { kind: "outside" };
-  if (!glaciers) return { kind: "unread" };
+export function describeGlacierChanges(gpx: ParsedGpx, glaciers: GlacierData[] | null): GlacierChanges {
+  const zones = inventoriesForTrack(gpx);
+  if (!zones.length) return { kind: "outside" };
+  // Une zone touchée sans contours lus : ne jamais répondre « aucun glacier » sur la seule autre zone.
+  const read = zones.flatMap((zone) => glaciers?.find((data) => data.inventory.id === zone.id) ?? []);
+  if (read.length < zones.length) return { kind: "unread" };
   const distance = (geometry: GlacierGeometry | undefined) => (geometry ? trackDistanceToGeometryM(gpx, geometry) : Infinity);
-  const allMatches = matchGlaciers(glaciers);
+  const near = read.flatMap((data) => {
+    const allMatches = matchGlaciers(data);
+    return allMatches.flatMap((match) => {
+      const distanceM = Math.min(distance(match.old?.geometry), distance(match.new?.geometry));
+      if (distanceM > NEAR_GLACIER_M) return [];
+      const line = describeGlacierLine(match, isReshuffled(match, allMatches), data.fronts, data.inventory);
+      return line === null ? [] : [{ line, distanceM, inventory: data.inventory.id }];
+    });
+  });
+  if (!near.length) return { kind: "no-glacier-nearby" };
   // Le glacier que la trace touche d'abord, puis les plus éloignés : l'ordre des fichiers ne dit rien.
-  const lines = allMatches
-    .map((match) => ({ match, distanceM: Math.min(distance(match.old?.geometry), distance(match.new?.geometry)) }))
-    .filter(({ distanceM }) => distanceM <= NEAR_GLACIER_M)
-    .sort((a, b) => a.distanceM - b.distanceM)
-    .map(({ match }) => describeGlacierLine(match, isReshuffled(match, allMatches), glaciers.fronts))
-    .filter((line): line is string => line !== null);
-  return lines.length ? { kind: "comparisons", lines } : { kind: "no-glacier-nearby" };
+  near.sort((a, b) => a.distanceM - b.distanceM);
+  return { kind: "comparisons", lines: near.map(({ line }) => line), inventories: [...new Set(near.map(({ inventory }) => inventory))] };
 }

@@ -57,6 +57,7 @@ const SOURCES = [
     licence: "Contradiction : page DOI CC BY 4.0, en-tête du CSV « scientific and non-commercial use » ; prototype privé sans revenu ; à faire confirmer par GLAMOS avant toute ouverture publique",
     href: "https://doi.glamos.ch",
   },
+  { name: "Inventaires des glaciers du Haut-Adige", use: "Contours et surfaces des glaciers en 1997 et 2017 (contours simplifiés à 25 m), dans le Briefing et la fiche de sortie, pour les glaciers proches de la trace", provider: "Galos, S. P., Klug, C., Dinale, R. (2023). The homogenized glacier inventories for South Tirol 1997-2005-2017. Zenodo. doi:10.5281/zenodo.7615565", licence: "CC BY 4.0", href: "https://doi.org/10.5281/zenodo.7615565" },
 ];
 
 /** Un document peut porter plusieurs échelles : il n'est cité qu'une fois. */

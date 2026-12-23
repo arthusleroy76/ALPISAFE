@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture de test : données fictives. Deux points sur le Langenferner / Vedretta Lunga (Haut-Adige), pour tester « Ce qui a changé ». -->
+<gpx version="1.1" creator="tests" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>Fixture fictive dans le Haut-Adige</name></metadata><trk><trkseg><trkpt lat="46.4666" lon="10.6095"><ele>3000</ele></trkpt><trkpt lat="46.4670" lon="10.6100"><ele>3020</ele></trkpt></trkseg></trk></gpx>

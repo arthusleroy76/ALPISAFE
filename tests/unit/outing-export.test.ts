@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
-import type { GlacierData } from "@/domain/climat/glacier-changes";
+import { SWISS_INVENTORY, type GlacierData } from "@/domain/climat/glacier-changes";
 import { parseGpx } from "@/domain/gpx/parse";
 import type { RouteOrigin } from "@/domain/gpx/types";
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
@@ -316,20 +316,20 @@ describe("« Ce qui a changé »", () => {
   it("hors du cadre suisse des glaciers, dit qu'aucune donnée n'est branchée", () => {
     const text = read(buildSheet(input));
     expect(text).toContain("Ce qui a changé");
-    expect(text).toContain("AlpiSafe ne lit que les contours des glaciers suisses");
+    expect(text).toContain("AlpiSafe ne lit que les contours des glaciers de Suisse et du Haut-Adige");
   });
   it("dans le cadre suisse des glaciers sans fichiers lus, dit que les contours n'ont pas pu être lus", () => {
     const text = read(buildSheet({ ...base, glaciers: null }));
     expect(text).toContain("Les contours n’ont pas pu être lus");
   });
   it("dans le cadre suisse des glaciers sans glacier à 2 km, le dit sans rien d'autre", () => {
-    const glaciers: GlacierData = { old: [{ id: "Z9", geometry: faraway }], new: [], fronts: {} };
-    const text = read(buildSheet({ ...base, glaciers }));
-    expect(text).toContain("Aucun glacier suisse à 2 km ou moins");
+    const glaciers: GlacierData = { inventory: SWISS_INVENTORY, old: [{ id: "Z9", geometry: faraway }], new: [], fronts: {} };
+    const text = read(buildSheet({ ...base, glaciers: [glaciers] }));
+    expect(text).toContain("Aucun glacier à 2 km ou moins");
   });
   it("donne la ligne d'un glacier apparié à 2 km ou moins, avec les phrases de source et de prudence", () => {
-    const glaciers: GlacierData = { old: [{ id: "Z9", geometry: nearby }], new: [{ id: "Z9", name: "Glacier Fictif", areaKm2: 0.5, geometry: nearby }], fronts: {} };
-    const text = read(buildSheet({ ...base, glaciers }));
+    const glaciers: GlacierData = { inventory: SWISS_INVENTORY, old: [{ id: "Z9", geometry: nearby }], new: [{ id: "Z9", name: "Glacier Fictif", areaKm2: 0.5, geometry: nearby }], fronts: {} };
+    const text = read(buildSheet({ ...base, glaciers: [glaciers] }));
     expect(text).toMatch(/Glacier Fictif : 1973 \d,\d km², 2023 0,5 km²/);
     expect(text).toContain("GLAMOS");
     expect(text).toContain("Un contour ne dit rien du passage praticable aujourd’hui");

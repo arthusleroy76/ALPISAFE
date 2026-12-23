@@ -11,7 +11,7 @@ import { canShareFile, downloadFile } from "@/lib/files";
 import { today } from "./useGlaciers";
 import type { Outing } from "./useOuting";
 
-export function ExportSection({ track, outing, glaciers, synthesis }: { track: LoadedTrack; outing: Outing; glaciers: GlacierData | null; synthesis: Synthesis | null }) {
+export function ExportSection({ track, outing, glaciers, synthesis }: { track: LoadedTrack; outing: Outing; glaciers: GlacierData[] | null; synthesis: Synthesis | null }) {
   const [includeNames, setIncludeNames] = useState(false);
   const [shareFailed, setShareFailed] = useState(false);
   const title = outing.title.trim() || track.gpx.name;
