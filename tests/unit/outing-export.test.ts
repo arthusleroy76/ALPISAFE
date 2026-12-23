@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
 import type { GlacierData } from "@/domain/climat/glacier-changes";
 import { parseGpx } from "@/domain/gpx/parse";
 import type { RouteOrigin } from "@/domain/gpx/types";
@@ -185,13 +186,14 @@ describe("fiche de préparation", () => {
     const odd = read(buildSheet({ ...input, rating: { activity: "ski", scale: "cas-ski", grade: "5.3", source: "", year: "" } }));
     expect(odd).toContain("À vérifier");
   });
-  it("montre les crans bleus du degré avec leur place écrite, imprimables", () => {
+  it("montre les crans du degré, dans les gris du site, avec leur place écrite, imprimables", () => {
     const html = buildSheet({ ...input, rating: { activity: "ski", scale: "cas-ski", grade: "AD", source: "Topo fictif", year: "2025" } });
     expect(read(html)).toContain("3 sur 7");
     expect(html.match(/<i class="g3"><\/i>/g)).toHaveLength(3);
     expect(html.match(/<i><\/i>/g)).toHaveLength(4);
     // Le bord remplit le cran : il s'imprime même sans les fonds.
-    expect(html).toContain(".crans .g3{border:6px solid #3c608d}");
+    const { grades } = getDirection(ACTIVE_DIRECTION).light;
+    grades.forEach((color, i) => expect(html).toContain(`.crans .g${i + 1}{border:6px solid ${color}}`));
     expect(buildSheet(input)).not.toContain('<span class="crans"');
   });
   it("ne reprend les prénoms que sur demande", () => {
@@ -240,10 +242,12 @@ describe("fiche de préparation", () => {
       modified: "2020-11-06", copied: "2026-12-08", grades: [], cut: false, gaps: false, authors: ["Alice <a>", "Bruno"],
     };
     const html = buildSheet({ ...input, gpx: { ...climb, origin } });
-    expect(html).toContain("Itinéraire camptocamp : contributeurs Alice &lt;a&gt;, Bruno — CC BY-SA, https://www.camptocamp.org/routes/845733");
-    const unread = read(buildSheet({ ...input, variant: { gpx: { ...climb, origin: { ...origin, authors: undefined } } } }));
-    expect(unread).toContain("Itinéraire camptocamp : contributeurs : voir la page camptocamp — CC BY-SA, https://www.camptocamp.org/routes/845733");
-    expect(read(buildSheet({ ...input, gpx: { ...climb, origin: { ...origin, source: "osm" } } }))).not.toContain("Itinéraire camptocamp :");
+    expect(html).toContain('<tr><th scope="row">Contributeurs</th><td>Alice &lt;a&gt;, Bruno</td></tr>');
+    const sheetFor = (changes: Partial<RouteOrigin>) => read(buildSheet({ ...input, gpx: { ...climb, origin: { ...origin, ...changes } } }));
+    expect(sheetFor({ authors: undefined })).toContain("Contributeurs noms non lus, voir « Historique et auteurs »");
+    expect(sheetFor({ source: "osm" })).not.toContain("Contributeurs ");
+    // Licence, page et noms : une fois chacun, dans le tableau.
+    expect(read(html).split("https://www.camptocamp.org/routes/845733 ")).toHaveLength(2);
   });
   it("sans origine, la fiche reste exactement celle d'avant", () => {
     const expected = readFileSync("tests/fixtures/montee-fictive.sheet.html", "utf8");

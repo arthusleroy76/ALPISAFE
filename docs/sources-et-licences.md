@@ -231,7 +231,7 @@ Les pages du site ne montrent leur texte qu’avec JavaScript : il a été lu pa
 
 **Ce que fait AlpiSafe** : cache d’une heure en mémoire et 30 demandes par minute **et par instance** du serveur (sous la limite pour une instance ; plusieurs instances simultanées ne se concertent pas). Sorties, récits et photos : jamais recopiés.
 
-**Écarts restants** : le GPX créé et la fiche imprimable disent « contributeurs de camptocamp.org » avec le lien vers l’historique, sans les noms un à un.
+**Noms des contributeurs** : écrits un à un dans le GPX créé et la fiche imprimable depuis le 23/12/2026 (PR 69). Un itinéraire copié avant ne les a pas : le GPX renvoie vers sa page camptocamp, la fiche vers son historique.
 
 ## Zones protégées sur la trace : OFEV et cantons, MNHN (branchées le 22/12/2026)
 

@@ -895,8 +895,7 @@ export const fr = {
     newTab: (label: string) => `${label} (nouvel onglet)`,
     attribution: { c2c: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA", osm: "© contributeurs OpenStreetMap, ODbL" },
     authors: (names: string[]) => `Contributeurs : ${names.join(", ")}.`,
-    sheetCredit: (names: string[], url: string) =>
-      `Itinéraire camptocamp : contributeurs ${names.length > 0 ? names.join(", ") : ": voir la page camptocamp"} — CC BY-SA, ${url}`,
+    noAuthors: "noms non lus, voir « Historique et auteurs »",
     licenceText: "Texte de la licence CC BY-SA (nouvel onglet)",
     preview: "Voir sur la carte",
     load: "Ouvrir cet itinéraire",

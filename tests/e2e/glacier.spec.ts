@@ -435,3 +435,12 @@ test.describe("mouvement Glacier", () => {
     expect(overshoot).toEqual([]);
   });
 });
+
+test("en contraste forcé, le choix coché d'un sélecteur se distingue des autres", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await openMap(page);
+  await openViewMenu(page);
+  const group = page.locator(".map-menu .segmented").first();
+  const background = (el: Element) => getComputedStyle(el).backgroundColor;
+  expect(await group.locator("input:checked + span").evaluate(background)).not.toBe(await group.evaluate(background));
+});
