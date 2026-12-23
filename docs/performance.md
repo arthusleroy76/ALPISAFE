@@ -11,6 +11,7 @@ Ce sont ici des **mesures de laboratoire**. Les données d'usage réelles (Searc
 |---|---|---|---|---|
 | `/fr` | 420 Ko | 24 Ko | 64 Ko | 0,1 |
 | `/fr/carte` | 640 Ko | 36 Ko | 64 Ko | 0,1 |
+| `/fr/preparer` | 560 Ko | 35 Ko | 64 Ko | 0,1 |
 | `/fr/sources` | 300 Ko | 24 Ko | 64 Ko | 0,1 |
 | `/fr/securite` | 300 Ko | 24 Ko | 64 Ko | 0,1 |
 

@@ -7,7 +7,7 @@ import { applyOutcome, type Outcome, type OutingStatus } from "@/domain/outing/s
 import { STEPS } from "@/domain/outing/steps";
 import { fr } from "@/i18n/fr";
 import type { Outing } from "./useOuting";
-import { useSaveOuting } from "./useSaveOuting";
+import { useReread, useSaveOuting } from "./useSaveOuting";
 
 const coordinates = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
@@ -19,7 +19,8 @@ type ShownNote = Note & { track: LoadedTrack };
 
 /** Nom, secteur, date, étape et état d'enregistrement de la sortie, avec le report et l'annulation comme issues normales. */
 export function OutingHeader({ track, outing, section }: { track: LoadedTrack; outing: Outing; section: string }) {
-  const { save, saving, label, failed } = useSaveOuting(track, outing);
+  const { save, saving, label, failed, notice } = useSaveOuting(track, outing);
+  useReread(track, outing);
   const [open, setOpen] = useState(false);
   const [newDate, setNewDate] = useState("");
   const [lastNote, setLastNote] = useState<ShownNote | null>(null);
@@ -78,6 +79,7 @@ export function OutingHeader({ track, outing, section }: { track: LoadedTrack; o
         <p role="status" className="outing-header-state">{label}</p>
       </div>
       {failed && <p role="alert" className="notice notice-warn">{fr.outingHeader.failed}</p>}
+      {notice && <p role="alert" className="notice notice-warn">{notice}</p>}
       {note && (
         <div className="outing-header-note">
           <p role={note.kind === "error" ? "alert" : "status"} className={note.kind === "error" ? "notice notice-warn" : "notice"}>{note.text}</p>

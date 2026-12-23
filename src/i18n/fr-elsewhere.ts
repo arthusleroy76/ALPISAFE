@@ -3,6 +3,7 @@ export const elsewhereTexts = {
   title: "Ailleurs pour ta sortie",
   intro: "Des sites que des pratiquants consultent. AlpiSafe ne reprend pas leurs données et ne les note pas : chacun a ses conditions, ses dates et ses limites.",
   privacy: "Rien ne part avant ton clic. Un lien marqué « avec ta position » envoie alors au site le point de départ de ta trace, arrondi à 0,01°.",
+  privacyPlace: "Rien ne part avant ton clic. Un lien marqué « avec ta position » envoie alors au site le point de ton lieu, arrondi à 0,01°.",
   withPoint: "avec ta position",
   needs: { weather: "Météo", snow: "Avalanche et neige", stories: "Récits et itinéraires", maps: "Cartes", huts: "Refuges" },
   sites: {

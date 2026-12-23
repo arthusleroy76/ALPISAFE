@@ -26,7 +26,7 @@ describe("onglets du haut", () => {
   it("met en avant les quatre entrées demandées", () => {
     expect(mainNav(true).map((item) => [item.label, item.href])).toEqual([
       ["Carte", "/fr/carte"],
-      ["Préparer une sortie", "/fr/carte?onglet=sortie"],
+      ["Préparer une sortie", "/fr/preparer"],
       ["Météo", "/fr/carte?onglet=meteo"],
       ["Marketplace", "/fr/marketplace"],
     ]);
@@ -39,6 +39,8 @@ describe("onglets du haut", () => {
     expect(currentNavId("/fr/carte", "couches")).toBe("carte");
     expect(currentNavId("/fr/carte", "sortie")).toBe("preparer");
     expect(currentNavId("/fr/carte", "meteo")).toBe("meteo");
+    expect(currentNavId("/fr/preparer", null)).toBe("preparer");
+    expect(currentNavId("/fr/preparer/meteo", null)).toBe("preparer");
     expect(currentNavId("/fr/marketplace", null)).toBe("marketplace");
     expect(currentNavId("/fr/sources", "meteo")).toBe("sources");
     expect(currentNavId("/fr", null)).toBeNull();

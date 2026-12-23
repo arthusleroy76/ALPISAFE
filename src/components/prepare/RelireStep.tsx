@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { checkStep, uncheckStep } from "@/domain/prepare/draft";
+import { prepHref } from "@/domain/prepare/prep";
+import { fr } from "@/i18n/fr";
+import { Gate } from "./Gate";
+import { useParcours, useStepVisit } from "./PrepContext";
+import { reviewOf, ReviewSheet } from "./ReviewSheet";
+
+const t = fr.prepare.review;
+
+function Remove() {
+  const { remove } = useParcours();
+  const router = useRouter();
+  const [step, setStep] = useState<"idle" | "confirm" | "failed">("idle");
+  const confirm = async () => {
+    if (await remove()) router.push(prepHref("lieu"));
+    else setStep("failed");
+  };
+  return (
+    <div className="prep-remove">
+      {step === "idle" ? (
+        <button type="button" className="button button-quiet" onClick={() => setStep("confirm")}>{t.remove}</button>
+      ) : (
+        <>
+          <p role="alert">{step === "failed" ? t.removeFailed : t.confirm}</p>
+          <div className="row">
+            <button type="button" className="button" onClick={() => void confirm()}>{t.confirmYes}</button>
+            <button type="button" className="button button-primary" onClick={() => setStep("idle")}>{t.confirmNo}</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Body() {
+  useStepVisit("relire");
+  const { outing, id, update, now } = useParcours();
+  const review = outing && reviewOf(outing, new Date(now));
+  if (!outing || !review) {
+    return (
+      <div className="stack">
+        <p>{t.empty}</p>
+        <p><Link className="button" href={prepHref("lieu", id)}>{fr.prepare.choosePlace}</Link></p>
+      </div>
+    );
+  }
+  return (
+    <>
+      <ReviewSheet
+        outing={outing}
+        review={review}
+        edit={{
+          id,
+          rename: (title) => update((current) => ({ ...current, title })),
+          check: (step, done) => update((current) => (done ? checkStep(current, step, Date.now()) : uncheckStep(current, step))),
+        }}
+      />
+      <Remove />
+    </>
+  );
+}
+
+export default function RelireStep() {
+  return <Gate><Body /></Gate>;
+}

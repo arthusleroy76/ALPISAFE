@@ -44,6 +44,18 @@ Demandé le 22/12/2026 (§23 du prompt maître). **Pas encore validé par la per
 - Contrôles de carte : « Fond de carte » (fond, 2D/3D, rappel du fond) en menu, zoom à droite, « Agrandir la carte » et « Lieux et couches » en bas à gauche, « Rechercher dans cette zone » en noir plein en haut à droite, seulement après un changement de cadrage.
 - Le cadrage vise la partie visible (`visiblePadding` dans `src/domain/map/frame.ts`). Les sources de la carte restent visibles.
 
+## Parcours « Préparer une sortie » (`/fr/preparer`, 23/12/2026, provisoire)
+
+- Conditions : bulletin à gauche, retours sur une ligne de temps à droite, sans couleur de jugement. Organisation : une ligne verticale (veille, accès, départ, groupe), matériel replié en cases carrées. Repli : deux pages en regard, « Si… » et « Alors… », heure limite entre les deux.
+- Petite carte (hors Lieu et Relire) : ouverte sur ordinateur pour Conditions et Organisation, derrière « Afficher la carte » ailleurs ; hauteur à la poignée (pointeur, flèches), choix gardé sur l’appareil, rien de chargé quand elle est masquée.
+- Trois compositions : la carte plein écran avec un bandeau de 360 px posé dessus dès 768 px, qui défile à l'intérieur (Lieu et date), la journée de gauche à droite sur un axe du temps commun au profil et aux créneaux (Météo), une feuille de carnet centrée (Relire).
+- Barre de parcours (84 px à partir de 1200 px) : un sentier de carte en pointillés, segments inégaux et quelques lacets, qui passe par six points. La navigation n'a jamais de pilule ; les actions sont à part. L'état se lit par la forme (petit cercle fin, cercle vide, disque plein, coche, losange) et par un mot, jamais par la couleur seule. Aucun pourcentage.
+- L'étape ouverte prend `--as-cta` cerné de `--as-cta-line` (replis : l'accent et l'encre), plus grande, libellé gras.
+- Sous 1200 px : « 2 / 6 · Météo », tracé miniature, « Toutes les étapes » (feuille en bas de l'écran, « Tu es ici » sur l'étape ouverte) ; sur écran tactile, la barre s'efface pendant la saisie dans un champ texte.
+- Lieu choisi : la recherche, le GPX et les massifs se rangent derrière « Changer de lieu ».
+- Relire : le nom de la sortie est le grand titre ; la copie de la prévision y est reprise en tableau.
+- Feuille de style à part : `src/app/[lang]/preparer/preparer.css`, jetons `--as-*` seulement.
+
 ## Directions comparées (A retenue)
 B et C restent visibles sur `/fr/design` pour mémoire.
 

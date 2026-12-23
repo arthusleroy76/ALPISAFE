@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { More } from "@/components/ui/More";
 import { Segmented } from "@/components/ui/Segmented";
@@ -26,30 +27,46 @@ const figuresOf = (route: RouteSummary) =>
  * Barre unique en tête de « Sortie » : lieux (IGN ou Photon) et itinéraires camptocamp par leur nom.
  * Rien ne part avant Entrée ou le bouton. `resultsHidden` : une fiche est ouverte, les résultats attendent le retour.
  */
-export function TraceSearch({ search, resultsHidden = false, onPick, onPickRoute, onAround }: {
+export function TraceSearch({ search, resultsHidden = false, onPick, onPickRoute, onAround, label = t.label, placeholder = t.placeholder, helpBeside = false }: {
   search: PlaceSearch;
   resultsHidden?: boolean;
   onPick: (place: Place) => void;
   onPickRoute: (route: RouteSummary) => void;
   onAround: (place: Place) => void;
+  label?: string;
+  placeholder?: string;
+  /** Le « i » à droite du libellé, plutôt que sous le champ. */
+  helpBeside?: boolean;
 }) {
+  const fieldId = useId();
   if (SEARCH_SOURCES.length === 0) return null;
   const { state, source, marked } = search;
   const found = state.step === "found" && !resultsHidden ? state : null;
   const places = found?.places.status === "ok" ? found.places.places : null;
   const routes = found?.routes?.status === "ok" ? found.routes.routes : null;
+  const input = <input id={fieldId} type="search" enterKeyHint="search" autoComplete="off" maxLength={200} placeholder={placeholder} value={search.input} onChange={(event) => search.setInput(event.target.value)} />;
+  const help = <More>{fr.search.sent[source](C2C_ENABLED)}</More>;
+
   return (
     <form className="search stack trace-search" role="search" onSubmit={(event) => { event.preventDefault(); void search.search(); }}>
+      {helpBeside && (
+        <div className="search-label">
+          <label htmlFor={fieldId}>{label}</label>
+          {help}
+        </div>
+      )}
       <div className="search-line">
         <div className="field">
-          <label>
-            {t.label}
-            <input type="search" enterKeyHint="search" autoComplete="off" maxLength={200} placeholder={t.placeholder} value={search.input} onChange={(event) => search.setInput(event.target.value)} />
-          </label>
+          {helpBeside ? input : (
+            <label>
+              {label}
+              {input}
+            </label>
+          )}
         </div>
         <button type="submit" className="button button-primary" disabled={state.step === "searching"}>{t.submit}</button>
       </div>
-      <More>{fr.search.sent[source](C2C_ENABLED)}</More>
+      {!helpBeside && help}
       {state.step === "refused" && <p role="alert" className="field-error">{fr.search.refused[state.problem]}</p>}
       <p role="status" className="hint">{state.step === "searching" && fr.search.searching}</p>
       {found && (
@@ -91,6 +108,7 @@ export function TraceSearch({ search, resultsHidden = false, onPick, onPickRoute
               </div>
             )}
             {found.places.status !== "ok" && <p role="alert" className="notice notice-warn">{fr.search[found.places.status]}</p>}
+            {found.places.status === "ok" && found.places.missing && <p role="alert" className="notice notice-warn">{fr.search.partial[found.places.missing]}</p>}
             {places && (
               <>
                 <p role="status" className="hint">{places.length ? fr.search.found(places.length) : fr.search.nothing[source](found.query)}</p>

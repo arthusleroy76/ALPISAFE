@@ -253,7 +253,8 @@ export default function MapCanvas(props: Props) {
       instance.off("styledata", fold);
       instance.off("sourcedata", fold);
       instance.off("idle", settle);
-      instance.removeControl(credit);
+      // Carte déjà détruite (page quittée ou masquée par Next) : elle n'a plus de contrôle à retirer.
+      if (map.current === instance) instance.removeControl(credit);
     };
   }, [compactCredit]);
 

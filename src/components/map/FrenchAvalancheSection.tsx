@@ -55,7 +55,7 @@ function Valid({ bulletin }: { bulletin: Bra }) {
 
 const presented = "Présenté par AlpiSafe : texte seul, sans les images, l’enneigement ni les sept derniers jours.";
 
-export function FrenchAvalancheSection({ french }: { french: FrenchAvalanche }) {
+export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin du massif" }: { french: FrenchAvalanche; readLabel?: string }) {
   const { massif, choose, step, answer, ask } = french;
   const now = useNow();
   const bulletin = answer?.status === "ok" ? answer.bulletin : null;
@@ -80,7 +80,7 @@ export function FrenchAvalancheSection({ french }: { french: FrenchAvalanche }) 
       </div>
       {(!answer || state === "expire" || failed) && (
         <p>
-          <button type="button" className="button" disabled={massif === null || step === "asking"} onClick={() => void ask()}>{failed ? fr.avalancheBulletin.retry : "Voir le bulletin du massif"}</button>{" "}
+          <button type="button" className="button" disabled={massif === null || step === "asking"} onClick={() => void ask()}>{failed ? fr.avalancheBulletin.retry : readLabel}</button>{" "}
           <More label="Ce qui part">{fr.avalancheFr.sent}</More>
         </p>
       )}

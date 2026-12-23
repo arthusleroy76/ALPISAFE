@@ -10,7 +10,7 @@ import { EMPTY_DETAILS } from "@/domain/outing/details";
 const outing: SavedOuting = {
   version: 1, id: "s1", savedAt: "2026-12-18T10:00:00.000Z", title: "Boucle fictive", status: "preparation",
   main: { fileName: "a.gpx", text: "<gpx>grand</gpx>", demo: false }, variant: null, timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0,
-  planB: EMPTY_PLAN_B, rating: EMPTY_RATING, details: { ...EMPTY_DETAILS, date: "2026-12-20" }, checklist: [], pack: [], huts: [], nights: [], dayStarts: [],
+  planB: EMPTY_PLAN_B, rating: EMPTY_RATING, details: { ...EMPTY_DETAILS, date: "2026-12-20" }, checklist: [], pack: [], huts: [], nights: [], dayStarts: [], prep: null,
 };
 
 describe("état de la sortie", () => {
@@ -68,13 +68,13 @@ describe("changements non enregistrés", () => {
     expect(changedSince(base, snapshotOf({ ...outing, title: "Autre" }))).toBe(true);
     expect(changedSince(base, snapshotOf({ ...outing, status: "annulee" }))).toBe(true);
     expect(changedSince(base, snapshotOf({ ...outing, details: { ...outing.details, area: "Vanoise" } }))).toBe(true);
-    expect(changedSince(base, snapshotOf({ ...outing, main: { ...outing.main, text: "<gpx>autre</gpx>" } }))).toBe(true);
+    expect(changedSince(base, snapshotOf({ ...outing, main: { ...outing.main!, text: "<gpx>autre</gpx>" } }))).toBe(true);
     expect(changedSince(base, snapshotOf({ ...outing, variant: { fileName: "v.gpx", text: "<gpx/>" } }))).toBe(true);
   });
   it("le texte GPX n'est pas relu quand c'est la même chaîne", () => {
     const text = "x".repeat(1_000_000);
-    const a = snapshotOf({ ...outing, main: { ...outing.main, text } });
-    const b = snapshotOf({ ...outing, main: { ...outing.main, text } });
+    const a = snapshotOf({ ...outing, main: { ...outing.main!, text } });
+    const b = snapshotOf({ ...outing, main: { ...outing.main!, text } });
     expect(a.main).toBe(text);
     expect(changedSince(a, b)).toBe(false);
   });
