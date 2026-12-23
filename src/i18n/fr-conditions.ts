@@ -95,6 +95,7 @@ export const frConditions = {
     searching: "Recherche…",
     searchSent: "Le texte tapé part vers le service de lieux (IGN pour la France, sinon OpenStreetMap), seulement au clic.",
     searchFailed: "La recherche n’a pas répondu. Réessaie dans un moment, ou donne une trace GPX.",
+    searchPartial: "Une partie de la recherche n’a pas répondu : la liste est peut-être incomplète. Relance-la.",
     searchNone: "Aucun lieu trouvé. Essaie un autre nom, ou donne une trace GPX.",
     searchTooShort: "Tape au moins 3 caractères.",
     pickButton: "Choisir",

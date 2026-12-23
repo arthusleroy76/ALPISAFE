@@ -1,0 +1,158 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./support";
+
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const bar = (page: Page) => page.getByRole("navigation", { name: "Étapes de la préparation" });
+
+for (const width of [360, 375]) {
+  test(`${width} px : ni débordement ni libellé coupé, sur les six pages`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/fr/preparer");
+    await page.getByRole("button", { name: "Alpes valaisannes" }).click();
+    await page.getByRole("radio", { name: "Une période" }).check();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    const id = new URL(page.url()).searchParams.get("sortie");
+    for (const [path, name] of [["", "1 / 6 · Lieu et date"], ["/meteo", "2 / 6 · Météo"], ["/conditions", "3 / 6 · Conditions"], ["/organisation", "4 / 6 · Organisation"], ["/repli", "5 / 6 · Repli"], ["/relire", "6 / 6 · Relire"]]) {
+      await page.goto(`/fr/preparer${path}?sortie=${id}`);
+      await expect(bar(page).getByText(name)).toBeVisible();
+      await expect(page.getByText("Ouverture de la préparation…")).toHaveCount(0);
+      expect(await overflow(page), path).toBeLessThanOrEqual(0);
+      for (const box of [await bar(page).getByText(name).boundingBox(), await bar(page).getByRole("button", { name: "Toutes les étapes" }).boundingBox()]) {
+        expect(box!.height, `${path} sur une seule ligne`).toBeLessThanOrEqual(46);
+      }
+    }
+  });
+}
+
+test("la météo lue tient à 360 px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Écrins", exact: true }).click();
+  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await expect(page.getByRole("heading", { name: /Soir/ })).toBeVisible();
+  await page.getByText("Heure par heure", { exact: true }).first().click();
+  await expect(page.getByTestId("weather-timeline")).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await bar(page).getByRole("button", { name: "Toutes les étapes" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: /Relire/ }).click();
+  await expect(page.getByRole("region", { name: "Prévision gardée" })).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("à 375 px, le lieu et la date tiennent sans défiler", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await page.getByRole("radio", { name: "Une date" }).check();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const barTop = (await bar(page).boundingBox())!.y;
+  for (const part of [page.getByRole("heading", { name: "Ton lieu : Vanoise" }), page.getByLabel("Jour de la sortie"), page.getByRole("button", { name: "Changer de lieu" })]) {
+    const box = (await part.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(barTop);
+  }
+});
+
+test("la barre s'efface quand un champ est en cours de saisie", async ({ page }) => {
+  await page.goto("/fr/preparer");
+  await expect(bar(page)).toBeVisible();
+  await page.getByRole("searchbox").focus();
+  await expect(bar(page)).toBeHidden();
+  await page.getByRole("searchbox").blur();
+  await expect(bar(page)).toBeVisible();
+});
+
+test("« Toutes les étapes » : six étapes et leur état, Échap rend le focus", async ({ page }) => {
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  const all = bar(page).getByRole("button", { name: "Toutes les étapes" });
+  await all.click();
+  const sheet = page.getByRole("dialog", { name: "Toutes les étapes" });
+  await expect(sheet.getByRole("listitem")).toHaveCount(6);
+  await expect(sheet).toContainText("Vanoise · date pas encore fixée");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(all).toBeFocused();
+  await all.click();
+  await expect(sheet.getByRole("link", { name: /Lieu et date/ })).toContainText("Tu es ici");
+  await expect(sheet.getByRole("link", { name: /Relire/ })).not.toContainText("pas encore ouverte");
+  await sheet.getByRole("link", { name: /Relire/ }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Relire la préparation");
+});
+
+for (const width of [360, 375]) {
+  test(`${width} px : Conditions, Organisation et Repli, la question se voit et rien ne passe sous la barre`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/fr/preparer");
+    await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+    await expect(page).toHaveURL(/sortie=/);
+    await expect(page.getByText(/Gardée sur cet appareil à/).filter({ visible: true })).toBeVisible();
+    const id = new URL(page.url()).searchParams.get("sortie");
+    const pages = [
+      ["conditions", () => page.getByRole("button", { name: "Lire le bulletin" })],
+      ["organisation", () => page.getByRole("radio", { name: "Non", exact: true }).locator("..")],
+      ["repli", () => page.getByRole("textbox", { name: "Ce qui ferait changer le plan" })],
+    ] as const;
+    for (const [path, question] of pages) {
+      await page.goto(`/fr/preparer/${path}?sortie=${id}`);
+      await expect(question()).toBeVisible();
+      const barTop = (await bar(page).boundingBox())!.y;
+      const box = (await question().boundingBox())!;
+      expect(box.y + box.height, `${path} : la question`).toBeLessThanOrEqual(barTop);
+      expect(await overflow(page), path).toBeLessThanOrEqual(0);
+      await expect(page.locator(".prep-mini-map .prep-map")).toHaveCount(0);
+    }
+    await page.goto(`/fr/preparer/organisation?sortie=${id}`);
+    await page.getByRole("radio", { name: "Oui", exact: true }).check();
+    await page.getByRole("button", { name: "Chercher un refuge" }).click();
+    await expect(page.getByRole("button", { name: "Choisir Gîte Imaginaire" })).toBeVisible();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    await page.goto(`/fr/preparer/conditions?sortie=${id}`);
+    await page.getByLabel("Massif").selectOption({ label: "Vanoise" });
+    await page.getByRole("button", { name: "Lire le bulletin" }).click();
+    await expect(page.getByText("Pentes les plus dangereuses", { exact: false })).toBeVisible();
+    await page.getByRole("button", { name: "Ajouter un retour" }).click();
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  });
+}
+
+test("à 375 px, la source, la limite et une première valeur tiennent dans l'écran ; aucun mot coupé dans la copie", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await page.getByRole("radio", { name: "Une date" }).check();
+  const tomorrow = new Date(Date.now() + 86_400_000);
+  await page.getByLabel("Jour de la sortie").fill(`${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`);
+  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await expect(page.getByRole("heading", { name: /Matin/ })).toBeVisible();
+  await expect(page.getByRole("figure")).toBeVisible();
+
+  await page.evaluate(() => scrollTo(0, 0));
+  const bottom = async (locator: ReturnType<Page["locator"]>) => locator.evaluate((element) => element.getBoundingClientRect().bottom);
+  const limit = await bar(page).evaluate((element) => element.getBoundingClientRect().top);
+  const slot = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: /Nuit/ }) });
+  const value = await bottom(slot.getByRole("definition").first());
+  expect(value).toBeLessThan(limit);
+  for (const line of [page.getByRole("link", { name: /^Open-Meteo/ }).first(), page.getByText("Calcul de modèle, pas une mesure.", { exact: false }), page.getByText("centre approximatif du massif", { exact: false })]) {
+    expect(await bottom(line)).toBeLessThan(value);
+  }
+
+  await bar(page).getByRole("button", { name: "Toutes les étapes" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: /Relire/ }).click();
+  const copy = page.getByRole("table", { name: /^La journée du/ });
+  await expect(copy).toBeVisible();
+  const cut = await copy.evaluate((table) => [...table.querySelectorAll<HTMLElement>("th, td")].filter((cell) => {
+    cell.style.overflowWrap = "normal";
+    return cell.scrollWidth > cell.clientWidth;
+  }).map((cell) => cell.textContent));
+  expect(cut).toEqual([]);
+});
+
+test("un lieu choisi sur téléphone : aucun bloc vide sous la carte", async ({ page }) => {
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Ton lieu : Vanoise" })).toBeVisible();
+  expect((await page.locator(".prep-below").boundingBox())?.height ?? 0).toBe(0);
+});

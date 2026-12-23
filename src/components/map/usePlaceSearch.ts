@@ -49,7 +49,8 @@ export function usePlaceSearch() {
       cachedPlaces ? Promise.resolve<SearchAnswer>({ status: "ok", places: cachedPlaces }) : searchPlaces(from, query),
       C2C_ENABLED ? routesClient.search(query, "") : Promise.resolve(null),
     ]);
-    if (places.status === "ok") known.current.set(key, places.places);
+    // Une réponse partielle n'est pas gardée : relancer redemande le massif manquant.
+    if (places.status === "ok" && !places.missing) known.current.set(key, places.places);
     if (request !== latest.current) return;
     setState({ step: "found", query, places, routes });
   };

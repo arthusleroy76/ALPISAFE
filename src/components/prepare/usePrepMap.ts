@@ -1,0 +1,89 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffectiveTheme } from "@/components/ThemeToggle";
+import type { MapApi, MapStatus, MapView } from "@/components/map/MapCanvas";
+import { CARTE_VIEW } from "@/content/massifs";
+import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
+import { resolveBasemap } from "@/domain/map/basemap";
+import type { SavedOuting } from "@/domain/outing/saved";
+import { placeKey } from "@/domain/prepare/prep";
+import { trackBounds } from "@/domain/track/stats";
+import { useStoredValue } from "@/lib/browser-store";
+import { parsePreferences } from "@/lib/preferences";
+import { DEFAULT_LAYERS } from "@/map/style";
+import { providers } from "@/providers";
+import { useParcours } from "./PrepContext";
+import { useTrack } from "./useTrack";
+
+const NONE: never[] = [];
+
+/** Le cadrage que la personne a laissé, partagé par la grande carte et les petites. `key` : le lieu et la trace cadrés. */
+export type Camera = MapView & { key: string };
+
+/**
+ * Ce que toutes les cartes du parcours ont en commun : la trace jointe, le fond, et le même cadrage d'une page à
+ * l'autre. Le site ne recadre que quand le lieu ou la trace changent. `left` : ce qu'un bandeau couvre à gauche.
+ */
+export function usePrepMap(outing: SavedOuting | null, left = 0) {
+  const { cameraRef } = useParcours();
+  const theme = useEffectiveTheme();
+  const [prefs] = useStoredValue("alpisafe:carte", parsePreferences);
+  const place = outing?.prep?.place ?? null;
+  const main = outing?.main ?? null;
+  const track = useTrack(main?.text ?? null);
+  const key = place ? `${placeKey(place)}|${main?.fileName ?? ""}` : "";
+  const [status, setStatus] = useState<MapStatus | "loading">("loading");
+  const api = useRef<MapApi | null>(null);
+  const framed = useRef("");
+  const lat = place?.lat;
+  const lng = place?.lng;
+  const zoom = place?.zoom;
+
+  /** Lu par la carte au moment où elle se construit, y compris quand Next réaffiche une page gardée. */
+  const initialView = useMemo(() => {
+    const kept = () => (cameraRef.current?.key === key ? cameraRef.current : null);
+    return {
+      get center(): [number, number] {
+        const saved = kept();
+        if (saved) framed.current = key;
+        return saved ? [saved.lng, saved.lat] : lat === undefined || lng === undefined ? CARTE_VIEW.center : [lng, lat];
+      },
+      get zoom() {
+        return kept()?.zoom ?? zoom ?? CARTE_VIEW.zoom;
+      },
+    };
+  }, [cameraRef, key, lat, lng, zoom]);
+
+  const [view, setView] = useState<MapView>(() => ({ lng: lng ?? CARTE_VIEW.center[0], lat: lat ?? CARTE_VIEW.center[1], zoom: zoom ?? CARTE_VIEW.zoom }));
+  const onView = (next: MapView) => {
+    setView(next);
+    if (framed.current === key) cameraRef.current = { ...next, key };
+  };
+
+  useEffect(() => {
+    if (status !== "ready") return;
+    api.current?.pad({ top: 0, right: 0, bottom: 0, left });
+    // Une trace pas encore lue : on attend son emprise plutôt que de cadrer deux fois.
+    if (framed.current === key || (main && !track) || lat === undefined || lng === undefined) return;
+    framed.current = key;
+    const bounds = track && trackBounds(track.segments);
+    if (bounds) api.current?.fit(bounds);
+    else api.current?.flyTo([lng, lat], zoom!);
+  }, [status, key, main, track, lat, lng, zoom, left]);
+
+  const onApi = useCallback((next: MapApi | null) => {
+    api.current = next;
+  }, []);
+
+  const basemap = resolveBasemap({ preference: prefs.basemap, center: view, ignStatus: providers.ign.enabled ? "ok" : "disabled" }).active;
+  const segments = track?.segments ?? NONE;
+  const waypoints = track?.waypoints ?? NONE;
+  const styleInput = useMemo(
+    () => ({ palette: getDirection(ACTIVE_DIRECTION)[theme], providers, basemap, terrain: false, layers: DEFAULT_LAYERS, segments, waypoints, variant: NONE, preview: NONE }),
+    [theme, basemap, segments, waypoints],
+  );
+  const marked = useMemo(() => (place ? { lng: place.lng, lat: place.lat, name: place.name } : null), [place]);
+
+  return { api, onApi, status, setStatus, view, onView, initialView, styleInput, marked };
+}

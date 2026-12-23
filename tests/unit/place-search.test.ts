@@ -27,4 +27,28 @@ describe("searchPlaces", () => {
     const fetcher = vi.fn((_url: string, init?: RequestInit) => new Promise<Response>((_, reject) => init!.signal!.addEventListener("abort", () => reject(new Error("abandon")))));
     expect(await searchPlaces("ign", "col", { providers, fetcher, timeoutMs: 20 })).toEqual({ status: "failed" });
   });
+
+  const named = (name: string) => ({ type: "FeatureCollection", features: [{ ...found.features[0], properties: { toponym: name, category: ["col"] } }] });
+  /** Répond par massif, d'après les départements demandés. */
+  const split = (alpes: () => Response, pyrenees: () => Response) =>
+    vi.fn(async (url: string) => (new URL(url).searchParams.get("depcode")!.startsWith("09") ? pyrenees() : alpes()));
+  const ok = (name: string) => () => new Response(JSON.stringify(named(name)));
+  const down = (status: number) => () => new Response("{}", { status });
+
+  it("demande les deux massifs et réunit les réponses", async () => {
+    const fetcher = split(ok("Col Alpin"), ok("Col Pyrénéen"));
+    const result = await searchPlaces("ign", "col", { providers, fetcher });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(result).toEqual({ status: "ok", places: [expect.objectContaining({ name: "Col Alpin" }), expect.objectContaining({ name: "Col Pyrénéen" })] });
+  });
+  it("garde les résultats d'un massif quand l'autre ne répond pas, et dit lequel manque", async () => {
+    expect(await searchPlaces("ign", "col", { providers, fetcher: split(ok("Col Alpin"), down(503)) })).toEqual({ status: "ok", places: [expect.objectContaining({ name: "Col Alpin" })], missing: "pyrenees" });
+    expect(await searchPlaces("ign", "col", { providers, fetcher: split(down(429), ok("Col Pyrénéen")) })).toEqual({ status: "ok", places: [expect.objectContaining({ name: "Col Pyrénéen" })], missing: "alpes" });
+  });
+  it("ne fait pas passer une panne partielle pour « rien trouvé »", async () => {
+    const empty = () => new Response(JSON.stringify({ type: "FeatureCollection", features: [] }));
+    expect(await searchPlaces("ign", "col", { providers, fetcher: split(empty, down(503)) })).toEqual({ status: "failed" });
+    expect(await searchPlaces("ign", "col", { providers, fetcher: split(down(429), empty) })).toEqual({ status: "busy" });
+    expect(await searchPlaces("ign", "col", { providers, fetcher: split(empty, empty) })).toEqual({ status: "ok", places: [] });
+  });
 });

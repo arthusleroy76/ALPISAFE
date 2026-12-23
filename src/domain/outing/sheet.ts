@@ -117,6 +117,7 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
       ["Licence", origin.licence.url],
       ["Page d’origine", origin.pageUrl],
     ]),
+    origin.source === "c2c" ? p(t.sheetCredit(origin.authors ?? [], origin.pageUrl)) : "",
     origin.cut ? p(t.cut, "warn") : "",
     origin.gaps ? p(t.gaps, "warn") : "",
   ].join("");

@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { LoadedTrack } from "@/components/map/GpxPanel";
+import { mergeOutings, sameValue } from "@/domain/outing/merge";
 import { SAVED_VERSION, type SavedOuting } from "@/domain/outing/saved";
 import { changedSince, snapshotOf, type OutingStatus, type Snapshot } from "@/domain/outing/status";
 import { fr } from "@/i18n/fr";
-import { putOuting, useSavedOutings } from "@/lib/outing-store";
-import type { Outing } from "./useOuting";
+import { getOuting, useSavedOutings, writeOuting } from "@/lib/outing-store";
+import type { Outing, OutingState } from "./useOuting";
 
 /** `randomUUID` n'existe que sur une page sécurisée (https ou localhost). */
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `sortie-${Date.now()}-${Math.round(Math.random() * 1e9)}`;
 
-export function toSave(track: LoadedTrack, outing: Outing, id: string, now = new Date()): SavedOuting {
+export function toSave(track: LoadedTrack, outing: OutingState, id: string, now = new Date()): SavedOuting {
   const { variant } = outing;
   return {
     version: SAVED_VERSION,
@@ -32,6 +33,7 @@ export function toSave(track: LoadedTrack, outing: Outing, id: string, now = new
     huts: outing.huts,
     nights: outing.nights,
     dayStarts: outing.dayStarts,
+    prep: outing.prep,
   };
 }
 
@@ -39,8 +41,14 @@ export function toSave(track: LoadedTrack, outing: Outing, id: string, now = new
  * L'état d'enregistrement est partagé entre l'en-tête et la section « Garder la sortie » : un seul envoi à la fois,
  * et la même version de référence pour dire si des changements restent à enregistrer.
  */
-type Shared = { phase: "idle" | "saving" | "failed"; failedFor: string | null; baseline: { id: string; snapshot: Snapshot } | null };
-let shared: Shared = { phase: "idle", failedFor: null, baseline: null };
+type Shared = {
+  phase: "idle" | "saving" | "failed";
+  failedFor: string | null;
+  baseline: { id: string; opened: number; snapshot: Snapshot } | null;
+  /** Ce qu'un autre écran a fait à la sortie ouverte : valable tant qu'elle reste à l'écran. */
+  elsewhere: { opened: number; kind: "deleted" | "track" } | null;
+};
+let shared: Shared = { phase: "idle", failedFor: null, baseline: null, elsewhere: null };
 const listeners = new Set<() => void>();
 const change = (next: Partial<Shared>) => {
   shared = { ...shared, ...next };
@@ -64,14 +72,86 @@ export function whenSaved(savedAt: string, now = new Date()): string {
   return at.toDateString() === now.toDateString() ? `à ${clock(at)}` : `le ${day.format(at)} à ${clock(at)}`;
 }
 
+const trackTexts = (outing: SavedOuting) => [outing.main?.text ?? null, outing.variant?.text ?? null];
+const content = (outing: SavedOuting) => ({ ...outing, savedAt: "" });
+
+/**
+ * Ce que l'écran reprend de la version gardée, sans perdre ce qui a été saisi depuis `before`. Un tracé changé ailleurs
+ * ne se recharge pas ici : l'écran garde le sien et ses points, et la fusion laissera à la version gardée les siens.
+ */
+function adopt(track: LoadedTrack, now: OutingState, before: SavedOuting, stored: SavedOuting): Partial<OutingState> {
+  const merged = mergeOutings(before, toSave(track, now, before.id), stored, stored.savedAt);
+  const { title, status, timing, rating, details, checklist, pack, huts, prep } = merged;
+  const fields = { title, status, timing, rating, details, checklist, pack, huts, prep };
+  if (!sameValue(trackTexts(merged), [track.text, now.variant?.text ?? null])) {
+    const { main, variant, checkpoints, tooFar, nights, dayStarts } = before;
+    const planB = { ...stored.planB, checkpoint: before.planB.checkpoint };
+    return { ...fields, planB: { ...merged.planB, checkpoint: now.planB.checkpoint }, base: { ...stored, main, variant, checkpoints, tooFar, nights, dayStarts, planB } };
+  }
+  const { planB, checkpoints, tooFar, nights, dayStarts } = merged;
+  const variant = merged.variant && now.variant ? { ...now.variant, ...merged.variant } : null;
+  return { ...fields, planB, checkpoints, tooFar, nights, dayStarts, variant, base: stored };
+}
+
+function noticeTrack(opened: number, screen: SavedOuting, stored: SavedOuting) {
+  if (!sameValue(trackTexts(screen), trackTexts(stored))) change({ elsewhere: { opened, kind: "track" } });
+}
+
+/** La sortie ouverte n'est plus gardée : l'écran reste, et l'enregistrer de nouveau en crée une autre. */
+function forget(outing: Outing) {
+  change({ baseline: null, elsewhere: { opened: outing.opened, kind: "deleted" } });
+  outing.update({ savedId: null, base: null });
+}
+
+/** À l'ouverture et au retour sur la page : sans changement en attente, la version gardée remplace celle à l'écran. */
+export function useReread(track: LoadedTrack, outing: Outing) {
+  const latest = useRef({ track, outing });
+  useEffect(() => {
+    latest.current = { track, outing };
+  });
+  const { savedId, opened } = outing;
+  useEffect(() => {
+    if (!savedId) return;
+    let cancelled = false;
+    const reread = async () => {
+      const { track, outing } = latest.current;
+      const { base } = outing;
+      if (!base || shared.phase === "saving") return;
+      const before = toSave(track, outing, savedId);
+      const pending = () => shared.baseline?.id === savedId && changedSince(shared.baseline.snapshot, snapshotOf(toSave(latest.current.track, latest.current.outing, savedId)));
+      if (pending()) return;
+      let stored: SavedOuting | null;
+      try {
+        stored = await getOuting(savedId);
+      } catch (error) {
+        console.warn("Sortie illisible", error);
+        return;
+      }
+      if (cancelled || pending()) return;
+      if (!stored) return forget(outing);
+      if (sameValue(content(base), content(stored))) return;
+      change({ baseline: { id: savedId, opened, snapshot: snapshotOf(stored) } });
+      noticeTrack(opened, before, stored);
+      outing.update((now) => adopt(track, now, before, stored));
+    };
+    void reread();
+    const visible = () => void (document.visibilityState === "visible" && reread());
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [savedId, opened]);
+}
+
 export function useSaveOuting(track: LoadedTrack, outing: Outing) {
-  const { phase, failedFor, baseline } = useSyncExternalStore(subscribe, read, read);
+  const { phase, failedFor, baseline, elsewhere } = useSyncExternalStore(subscribe, read, read);
   const { outings } = useSavedOutings();
-  const { savedId } = outing;
+  const { savedId, opened } = outing;
   const current = snapshotOf(toSave(track, outing, savedId ?? ""));
   // Une sortie ouverte (ou enregistrée ailleurs) sert de référence telle qu'elle apparaît à l'écran.
   useEffect(() => {
-    if (savedId && shared.baseline?.id !== savedId) change({ baseline: { id: savedId, snapshot: current } });
+    if (savedId && (shared.baseline?.id !== savedId || shared.baseline.opened !== opened)) change({ baseline: { id: savedId, opened, snapshot: current } });
   });
   const changed = !!savedId && baseline?.id === savedId && changedSince(baseline.snapshot, current);
   const savedAt = outings.find((item) => item.id === savedId)?.savedAt;
@@ -82,16 +162,28 @@ export function useSaveOuting(track: LoadedTrack, outing: Outing) {
     : savedAt ? fr.outingHeader.savedAt(whenSaved(savedAt)) : fr.outingHeader.savedNoTime;
   const failed = phase === "failed" && failedFor === savedId;
 
-  /** Enregistre sur l'appareil, puis seulement après applique `patch` à l'écran. `null` : un envoi était déjà en cours. */
+  /** Enregistre sur l'appareil, puis seulement après applique `patch` à l'écran. `null` : rien à annoncer. */
   const save = async (patch: SavePatch = {}): Promise<boolean | null> => {
     if (shared.phase === "saving") return null;
-    change({ phase: "saving", failedFor: null });
+    change({ phase: "saving", failedFor: null, elsewhere: null });
     try {
       const details = patch.date === undefined ? outing.details : { ...outing.details, date: patch.date };
-      const next = toSave(track, { ...outing, details, status: patch.status ?? outing.status }, savedId ?? newId());
-      await putOuting(next);
-      change({ phase: "idle", baseline: { id: next.id, snapshot: snapshotOf(next) } });
-      outing.update((now) => ({ savedId: next.id, status: next.status, details: patch.date === undefined ? now.details : { ...now.details, date: patch.date } }));
+      const sent = toSave(track, outing, savedId ?? newId());
+      const next = toSave(track, { ...outing, details, status: patch.status ?? outing.status }, sent.id);
+      const written = await writeOuting(next, savedId ? outing.base : null);
+      if (!written) {
+        change({ phase: "idle" });
+        forget(outing);
+        return null;
+      }
+      change({ phase: "idle", baseline: { id: next.id, opened, snapshot: snapshotOf(written) } });
+      noticeTrack(opened, next, written);
+      outing.update((now) => ({
+        savedId: next.id,
+        ...(sameValue(content(next), content(written))
+          ? { base: written, status: next.status, details: patch.date === undefined ? now.details : { ...now.details, date: patch.date } }
+          : adopt(track, now, sent, written)),
+      }));
       return true;
     } catch (error) {
       console.warn("Enregistrement impossible", error);
@@ -99,5 +191,6 @@ export function useSaveOuting(track: LoadedTrack, outing: Outing) {
       return false;
     }
   };
-  return { save, saving: phase === "saving", label, failed, changed };
+  const notice = elsewhere?.opened !== opened ? null : elsewhere.kind === "deleted" ? fr.outingHeader.deletedElsewhere : fr.outingHeader.trackElsewhere;
+  return { save, saving: phase === "saving", label, failed, changed, notice };
 }

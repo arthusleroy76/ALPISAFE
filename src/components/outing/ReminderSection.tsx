@@ -6,6 +6,7 @@ import type { Item } from "@/domain/outing/checklist";
 import type { ActivityId } from "@/domain/outing/rating";
 import { fr } from "@/i18n/fr";
 import { useStoredValue } from "@/lib/browser-store";
+import { today } from "./useGlaciers";
 
 const KEY = "alpisafe.rappel-checklist";
 
@@ -32,7 +33,7 @@ export function ReminderSection({ items, activity, date, onChange }: {
 
   const chosenActivity = activityPick ?? activity;
   const derivedSeason = seasonOfDate(date);
-  const season = seasonPick ?? derivedSeason ?? "ete-automne";
+  const season = seasonPick ?? derivedSeason ?? seasonOfDate(today()) ?? "ete-automne";
   const lines = reminderLines(chosenActivity, season);
   const done = lines.filter((line) => ticked.includes(line.id)).length;
   const followsOuting = (activityPick === null && activity !== "") || (seasonPick === null && derivedSeason !== null);

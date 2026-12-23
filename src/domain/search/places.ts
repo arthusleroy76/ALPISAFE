@@ -5,13 +5,28 @@
 export type SearchSource = "ign" | "osm";
 export type Place = { id: string; name: string; kind: string; where: string; lng: number; lat: number; zoom: number };
 
-/** Départements alpins interrogés à l'IGN (le service en accepte dix au plus). */
-const DEPARTMENTS: Record<string, string> = {
-  "04": "Alpes-de-Haute-Provence", "05": "Hautes-Alpes", "06": "Alpes-Maritimes", "26": "Drôme", "38": "Isère",
-  "73": "Savoie", "74": "Haute-Savoie", "83": "Var", "84": "Vaucluse",
+/**
+ * Les deux massifs couverts, cherchés par deux demandes séparées : l'IGN accepte dix départements au plus,
+ * et une seule emprise pour Photon ramènerait tout le sud de la France. L'emprise pyrénéenne comprend l'Andorre.
+ * Emprises fixes : la même demande pour tout le monde, aucune position envoyée.
+ */
+export const SEARCH_AREAS = ["alpes", "pyrenees"] as const;
+export type SearchArea = (typeof SEARCH_AREAS)[number];
+export const AREA_BOUNDS: Record<SearchArea, { west: number; south: number; east: number; north: number }> = {
+  alpes: { west: 4.8, south: 43.4, east: 16.8, north: 48.4 },
+  pyrenees: { west: -1.9, south: 42.2, east: 3.3, north: 43.5 },
 };
-/** Emprise de l'arc alpin (ouest, sud, est, nord) : la même pour tout le monde, aucune position envoyée. */
-const ALPS_BBOX = [4.8, 43.4, 16.8, 48.4];
+/** Départements interrogés à l'IGN, par massif. */
+const DEPARTMENTS: Record<SearchArea, Record<string, string>> = {
+  alpes: {
+    "04": "Alpes-de-Haute-Provence", "05": "Hautes-Alpes", "06": "Alpes-Maritimes", "26": "Drôme", "38": "Isère",
+    "73": "Savoie", "74": "Haute-Savoie", "83": "Var", "84": "Vaucluse",
+  },
+  pyrenees: {
+    "09": "Ariège", "11": "Aude", "31": "Haute-Garonne", "64": "Pyrénées-Atlantiques", "65": "Hautes-Pyrénées", "66": "Pyrénées-Orientales",
+  },
+};
+const DEPARTMENT_NAMES: Record<string, string> = { ...DEPARTMENTS.alpes, ...DEPARTMENTS.pyrenees };
 
 const MIN_QUERY = 3;
 const MAX_QUERY = 200;
@@ -30,12 +45,13 @@ export function checkQuery(raw: string): { query: string; error?: never } | { er
   return { query };
 }
 
-export function searchUrl(source: SearchSource, base: string, query: string): string {
+export function searchUrl(source: SearchSource, base: string, query: string, area: SearchArea): string {
   const url = new URL(`${base}${source === "ign" ? "/search" : "/api/"}`);
+  const { west, south, east, north } = AREA_BOUNDS[area];
   const params: Record<string, string> =
     source === "ign"
-      ? { q: query, index: "poi", autocomplete: "0", limit: String(ASKED), depcode: Object.keys(DEPARTMENTS).sort().join(",") }
-      : { q: query, limit: String(ASKED), lang: "fr", bbox: ALPS_BBOX.join(",") };
+      ? { q: query, index: "poi", autocomplete: "0", limit: String(ASKED), depcode: Object.keys(DEPARTMENTS[area]).sort().join(",") }
+      : { q: query, limit: String(ASKED), lang: "fr", bbox: [west, south, east, north].join(",") };
   url.search = new URLSearchParams(params).toString();
   return url.toString();
 }
@@ -75,7 +91,7 @@ function describeIgn(properties: Record<string, unknown>): Described | null {
   const categories = Array.isArray(properties.category) ? properties.category.filter((c): c is string => typeof c === "string") : [];
   const category = (categories[0] === "administratif" ? categories[1] : categories[0]) ?? "lieu";
   const city = text(properties.city);
-  const where = unique([city === name ? "" : city, DEPARTMENTS[text(properties.depcode)] ?? ""]).join(", ");
+  const where = unique([city === name ? "" : city, DEPARTMENT_NAMES[text(properties.depcode)] ?? ""]).join(", ");
   return name ? { name, kind: capital(category), where } : null;
 }
 
@@ -107,4 +123,22 @@ export function parsePlaces(source: SearchSource, json: unknown): Place[] {
     if (places.size === MAX_RESULTS) break;
   }
   return [...places.values()];
+}
+
+const words = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/**
+ * Réunit les réponses des deux massifs. Les noms qui portent tous les mots cherchés passent devant les à-peu-près
+ * (« Vignale » pour « Vignemale ») ; à égalité, les massifs alternent et l'ordre de chaque service est gardé.
+ */
+export function mergePlaces(query: string, lists: Place[][]): Place[] {
+  const asked = words(query);
+  const matches = (place: Place) => {
+    const name = new Set(words(place.name));
+    return asked.every((word) => name.has(word));
+  };
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  const alternated = Array.from({ length: longest }, (_, rank) => lists.flatMap((list) => list.slice(rank, rank + 1))).flat();
+  const unique = [...new Map(alternated.map((place) => [place.id, place])).values()];
+  return unique.sort((a, b) => Number(matches(b)) - Number(matches(a))).slice(0, MAX_RESULTS);
 }

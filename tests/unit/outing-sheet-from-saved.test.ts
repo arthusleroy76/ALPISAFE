@@ -27,7 +27,7 @@ const saved: SavedOuting = {
   pack: [],
   huts: [],
   nights: [],
-  dayStarts: [],
+  dayStarts: [], prep: null,
 };
 
 describe("fiche rejouée depuis une sortie gardée sur l'appareil (hors ligne)", () => {
@@ -57,7 +57,7 @@ describe("fiche rejouée depuis une sortie gardée sur l'appareil (hors ligne)",
     expect(named.html).toContain("Sam Fictif");
   });
   it("dit que la fiche est illisible plutôt que de lever une erreur, sur un fichier corrompu", () => {
-    const corrupted: SavedOuting = { ...saved, main: { ...saved.main, text: "<gpx><trk><trkseg>" } };
+    const corrupted: SavedOuting = { ...saved, main: { ...saved.main!, text: "<gpx><trk><trkseg>" } };
     expect(sheetFromSaved(corrupted, { includeNames: false })).toEqual({ status: "unreadable" });
   });
   it("date la fiche selon le jour local de l'appareil, pas le jour UTC de l'enregistrement", () => {

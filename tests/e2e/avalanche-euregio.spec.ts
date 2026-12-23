@@ -25,6 +25,7 @@ test("à la demande seulement, sans envoyer le point : un point côté Tyrol, Ha
   await expect(bulletin).toContainText("Service d’alerte avalanches de la province du Tyrol");
   await expect(bulletin).toContainText("Degré 2 sur 5 : limité");
   await expect(bulletin).toContainText("Neige soufflée");
+  await expect(bulletin.locator('[data-picto="wind_slab"]')).toBeVisible();
   await expect(bulletin).toContainText("au-dessus de 2000 m");
   await expect(bulletin).toContainText("N, NE");
   await expect(bulletin).toContainText("Activité fictive du bulletin de l’Euregio.");

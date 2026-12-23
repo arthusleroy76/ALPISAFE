@@ -22,6 +22,7 @@ import { SLOPES_MIN_ZOOM, slopesNotice } from "@/domain/map/slopes";
 import { ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/domain/terrain/slope";
 import { setTerrainStatus, switchMode, type Orientation, type ViewChange, type ViewMode, type ViewState } from "@/domain/map/view-mode";
+import { prepHref } from "@/domain/prepare/prep";
 import { checkpointsFromFile } from "@/domain/outing/checkpoints";
 import { keepHut } from "@/domain/outing/huts";
 import { passageOf } from "@/domain/outing/passage-input";
@@ -517,12 +518,14 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     showTrack(next, "trace", () => outing.startFrom(next.gpx.name, fromFile.checkpoints, fromFile.tooFar));
   };
   const openSaved = async (saved: SavedOuting) => {
+    // Un brouillon sans tracé se reprend dans le parcours.
+    if (!saved.main) return location.assign(prepHref(saved.prep?.step ?? "lieu", saved.id));
     try {
       const next = await readGpx(saved.main.text, saved.main.fileName, saved.main.demo);
       const variant = saved.variant ? { ...saved.variant, gpx: await readGpxOffThread(saved.variant.text, makeGpxWorker) } : null;
       showTrack(next, "sortie", () =>
         outing.restore({
-          title: saved.title, savedId: saved.id, status: saved.status, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, huts: saved.huts, nights: saved.nights, dayStarts: saved.dayStarts, variant,
+          title: saved.title, savedId: saved.id, base: saved, status: saved.status, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, huts: saved.huts, nights: saved.nights, dayStarts: saved.dayStarts, prep: saved.prep, variant,
           checkpoints: saved.checkpoints.filter((c) => c.index < next.samples.length),
         }),
       );
