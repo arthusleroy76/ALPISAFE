@@ -10,7 +10,7 @@ const bar = (page: Page) => page.getByRole("navigation", { name: "Étapes de la 
 const step = (page: Page, name: string) => bar(page).getByRole("link", { name: new RegExp(`^${name}`) });
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const next = (page: Page) => page.getByRole("button", { name: "Enregistrer et continuer" });
-const saved = (page: Page) => page.getByText(/Gardée sur cet appareil à/);
+const saved = (page: Page) => page.getByText(/Gardée sur cet appareil à/).filter({ visible: true });
 
 async function chooseMassif(page: Page, name = "Vanoise") {
   await page.goto("/fr/preparer");
@@ -40,7 +40,7 @@ test("secteur sans date, météo passée, date ajoutée, sortie retrouvée avec 
   await page.reload();
   await page.goto("/fr/preparer");
   await page.getByRole("link", { name: /^Reprendre : Vanoise/ }).click();
-  await expect(page.getByText("Ton lieu")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ton lieu : Vanoise" })).toBeVisible();
   await step(page, "Relire").click();
   const toCheck = page.getByRole("region", { name: /À vérifier/ });
   await expect(toCheck).toContainText("Prévision pas lue.");
@@ -129,11 +129,11 @@ test("recherche en panne : les massifs et la carte restent utilisables", async (
   await expect(page).toHaveURL(/\?sortie=/);
 });
 
-test("rien trouvé : la page dit que la recherche couvre les Alpes", async ({ page }) => {
+test("rien trouvé : la page dit que la recherche couvre les Alpes et les Pyrénées", async ({ page }) => {
   await page.goto("/fr/preparer");
   await page.getByRole("searchbox").fill("rien du tout");
   await page.getByRole("searchbox").press("Enter");
-  await expect(page.getByText("La recherche couvre les Alpes. Ailleurs, touche la carte ou importe un GPX.")).toBeVisible();
+  await expect(page.getByText("La recherche couvre les Alpes et les Pyrénées. Ailleurs, touche la carte ou importe un GPX.")).toBeVisible();
 });
 
 test("sans lieu, « Enregistrer et continuer » renvoie à la recherche ; les autres pages restent ouvertes", async ({ page }) => {
@@ -151,6 +151,7 @@ test("un GPX importé devient la trace ; un autre lieu la met à revoir sans la 
   await page.getByText("Importer un GPX").click();
   await page.getByLabel("Fichier .gpx").setInputFiles("tests/fixtures/ligne-fictive.gpx");
   await expect(page.getByText(/Trace de ton fichier/)).toBeVisible();
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
   await page.getByRole("button", { name: "Vanoise", exact: true }).click();
   await expect(page.getByText(/^Trace importée pour .+ Ton lieu est maintenant Vanoise\./)).toBeVisible();
   await expect(step(page, "Lieu et date")).toContainText("À revoir");
@@ -234,3 +235,60 @@ test("une carte déplacée propose de chercher dans la zone ; l'en-tête mène a
   await zone.click();
   await expect(page.getByRole("heading", { name: "Itinéraires de la zone" })).toBeVisible();
 });
+
+test("une fois le lieu choisi, recherche et massifs se rangent ; lieu et date tiennent sans défiler", async ({ page }) => {
+  await chooseMassif(page);
+  await expect(page.getByRole("searchbox")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Écrins", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("radio", { name: "Pas encore décidé" })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight)).toBeLessThanOrEqual(0);
+  const map = (await page.locator(".prep-map").boundingBox())!;
+  expect([map.x, map.width]).toEqual([0, 1280]);
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await expect(page.getByRole("searchbox")).toBeFocused();
+});
+
+test("à 1280 × 800, les quatre créneaux se lisent sans défiler", async ({ page }) => {
+  await chooseMassif(page);
+  await setDay(page, day(1));
+  await next(page).click();
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await expect(page.locator(".prep-slots li")).toHaveCount(4);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const barTop = (await bar(page).boundingBox())!.y;
+  for (const slot of await page.locator(".prep-slots li").all()) {
+    for (const part of [slot.locator(".prep-sky"), slot.locator("dd").nth(0), slot.locator("dd").nth(1)]) {
+      const box = (await part.boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(barTop);
+    }
+  }
+});
+
+test("copie de la prévision dans Relire, avec sa date", async ({ page }) => {
+  await chooseMassif(page);
+  await setDay(page, day(1));
+  await next(page).click();
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await expect(page.getByRole("heading", { name: /Matin/ })).toBeVisible();
+  await step(page, "Relire").click();
+  const copy = page.getByRole("region", { name: "Prévision gardée" });
+  await expect(copy).toContainText("Copie de la prévision lue le");
+  await expect(copy.getByRole("columnheader")).toHaveCount(4);
+});
+
+for (const width of [1200, 1280]) {
+  test(`à ${width} px, la barre tient en 84 px et aucun mot d'état n'est coupé`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await chooseMassif(page);
+    for (const box of [await bar(page).boundingBox(), await page.locator(".prep-actions:visible").boundingBox()]) expect(box!.height).toBeLessThanOrEqual(84);
+    // Le mot le plus long, posé sur les six étapes.
+    const overflow = await bar(page).locator(".prep-trail a").evaluateAll((links) => links.map((link) => {
+      const word = link.querySelector(".prep-word") ?? link.appendChild(Object.assign(document.createElement("span"), { className: "prep-word" }));
+      word.textContent = "Vérifié par toi le 23/12";
+      return word.getBoundingClientRect().width - link.getBoundingClientRect().width;
+    }));
+    expect(Math.max(...overflow)).toBeLessThanOrEqual(0);
+    const buttons = await page.locator(".prep-actions:visible .button").evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top + item.getBoundingClientRect().height / 2)));
+    expect(new Set(buttons).size, "une seule ligne").toBe(1);
+  });
+}

@@ -46,10 +46,12 @@ Demandé le 22/12/2026 (§23 du prompt maître). **Pas encore validé par la per
 
 ## Parcours « Préparer une sortie » (`/fr/preparer`, 23/12/2026, provisoire)
 
-- Trois compositions : la carte avec une colonne étroite (Lieu et date), la journée de gauche à droite sur un axe du temps commun au profil et aux créneaux (Météo), une feuille de carnet centrée (Relire).
-- Barre de parcours : un trait pointillé irrégulier qui passe par six points. La navigation n'a jamais de pilule ; les actions sont à part. L'état se lit par la forme (petit cercle fin, cercle vide, disque plein, coche, losange) et par un mot, jamais par la couleur seule. Aucun pourcentage.
+- Trois compositions : la carte plein écran avec un bandeau de 360 px posé dessus dès 768 px, qui défile à l'intérieur (Lieu et date), la journée de gauche à droite sur un axe du temps commun au profil et aux créneaux (Météo), une feuille de carnet centrée (Relire).
+- Barre de parcours (84 px à partir de 1200 px) : un sentier de carte en pointillés, segments inégaux et quelques lacets, qui passe par six points. La navigation n'a jamais de pilule ; les actions sont à part. L'état se lit par la forme (petit cercle fin, cercle vide, disque plein, coche, losange) et par un mot, jamais par la couleur seule. Aucun pourcentage.
 - L'étape ouverte prend `--as-cta` cerné de `--as-cta-line` (replis : l'accent et l'encre), plus grande, libellé gras.
-- Sous 1024 px : « 2 / 6 · Météo », tracé miniature, « Toutes les étapes » ; la barre s'efface pendant la saisie dans un champ.
+- Sous 1200 px : « 2 / 6 · Météo », tracé miniature, « Toutes les étapes » (feuille en bas de l'écran, « Tu es ici » sur l'étape ouverte) ; sur écran tactile, la barre s'efface pendant la saisie dans un champ texte.
+- Lieu choisi : la recherche, le GPX et les massifs se rangent derrière « Changer de lieu ».
+- Relire : le nom de la sortie est le grand titre ; la copie de la prévision y est reprise en tableau.
 - Feuille de style à part : `src/app/[lang]/preparer/preparer.css`, jetons `--as-*` seulement.
 
 ## Directions comparées (A retenue)

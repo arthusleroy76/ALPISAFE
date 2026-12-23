@@ -28,8 +28,10 @@ export function useWeather() {
     setPoint(next);
     setStep("idle");
   };
-  /** `at` : un point choisi dans le même geste (l'état n'est pas encore à jour). */
-  /** Rend la réponse, ou `null` quand une demande plus récente l'a remplacée. */
+  /**
+   * `at` : un point choisi dans le même geste (l'état n'est pas encore à jour).
+   * Rend la réponse, ou `null` quand une demande plus récente l'a remplacée.
+   */
   const ask = async (at: Point | null = point) => {
     if (!at) return null;
     const request = (latest.current += 1);

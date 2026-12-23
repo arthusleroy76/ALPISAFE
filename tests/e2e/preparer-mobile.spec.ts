@@ -34,6 +34,23 @@ test("la météo lue tient à 360 px", async ({ page }) => {
   await page.getByText("Heure par heure", { exact: true }).first().click();
   await expect(page.getByTestId("weather-timeline")).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await bar(page).getByRole("button", { name: "Toutes les étapes" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: /Relire/ }).click();
+  await expect(page.getByRole("region", { name: "Prévision gardée" })).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("à 375 px, le lieu et la date tiennent sans défiler", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await page.getByRole("radio", { name: "Une date" }).check();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const barTop = (await bar(page).boundingBox())!.y;
+  for (const part of [page.getByRole("heading", { name: "Ton lieu : Vanoise" }), page.getByLabel("Jour de la sortie"), page.getByRole("button", { name: "Changer de lieu" })]) {
+    const box = (await part.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(barTop);
+  }
 });
 
 test("la barre s'efface quand un champ est en cours de saisie", async ({ page }) => {
@@ -57,6 +74,8 @@ test("« Toutes les étapes » : six étapes et leur état, Échap rend le focus
   await expect(sheet).toBeHidden();
   await expect(all).toBeFocused();
   await all.click();
+  await expect(sheet.getByRole("link", { name: /Lieu et date/ })).toContainText("Tu es ici");
+  await expect(sheet.getByRole("link", { name: /Relire/ })).not.toContainText("pas encore ouverte");
   await sheet.getByRole("link", { name: /Relire/ }).click();
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Relire la préparation");

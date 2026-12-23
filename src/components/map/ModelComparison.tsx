@@ -17,7 +17,8 @@ function formatValue(valueId: CompareValueId, raw: number | null): string {
   return `${formatWhole(raw)} ${valueId === "temperature_2m" ? "°C" : "km/h"}`;
 }
 
-export function ModelComparison({ point, day, timezone }: { point: Point; day: Day; timezone: string }) {
+/** `compact` : avant le clic, le bouton seul ; le titre et l'avertissement arrivent avec les résultats. */
+export function ModelComparison({ point, day, timezone, compact = false }: { point: Point; day: Day; timezone: string; compact?: boolean }) {
   const [step, setStep] = useState<Step>("idle");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [valueId, setValueId] = useState<CompareValueId>(COMPARE_VALUES[0].id);
@@ -39,9 +40,13 @@ export function ModelComparison({ point, day, timezone }: { point: Point; day: D
   const byTime = answer ? new Map(answer.comparison.times.map((time, index) => [time, index])) : null;
 
   return (
-    <section className="stack" aria-labelledby="compare-title" data-testid="model-comparison">
-      <h3 id="compare-title">{texts.title}</h3>
-      <p className="notice notice-warn">{texts.note}</p>
+    <section className="stack" aria-label={texts.title} data-testid="model-comparison">
+      {(!compact || answer) && (
+        <>
+          <h3>{texts.title}</h3>
+          <p className="notice notice-warn">{texts.note}</p>
+        </>
+      )}
       {!answer && <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>}
       {(step === "busy" || step === "failed") && <p role="alert" className="notice notice-warn">{texts[step]}</p>}
       <p role="status" className="hint">{step === "asking" ? texts.asking : ""}</p>

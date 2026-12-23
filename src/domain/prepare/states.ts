@@ -25,6 +25,9 @@ export function whenText(when: string): string {
   return to ? `du ${longDate(from)} au ${longDate(to)}` : `le ${longDate(from)}`;
 }
 
+/** La date en tête de ligne : « Jeudi 24 décembre », « Du … au … ». */
+export const dateTitle = (when: string) => whenText(when).replace(/^le /, "").replace(/^./, (first) => first.toLocaleUpperCase("fr-FR"));
+
 export function hutFull({ hut, bookedFor }: Night): string {
   return `${hut.trim() || "Refuge"} : complet${bookedFor ? ` pour le ${longDate(bookedFor)}` : ""}.`;
 }
@@ -77,7 +80,7 @@ function detailFor(outing: SavedOuting, step: PrepStepId): string {
   const { when } = basisOf(outing);
   const written = stepContent(outing, step) !== null;
   switch (step) {
-    case "lieu": return prep.place ? `${prep.place.name} · ${whenText(when) || "date pas encore fixée"}` : "Aucun lieu choisi.";
+    case "lieu": return prep.place ? `${prep.place.name} · ${dateTitle(when) || "date pas encore fixée"}` : "Aucun lieu choisi.";
     case "meteo": {
       const { read } = prep.weather;
       if (read) return `Prévision lue pour le ${longDate(read.day)}.`;

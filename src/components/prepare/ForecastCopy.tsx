@@ -1,0 +1,50 @@
+import type { SlotCopy } from "@/domain/prepare/prep";
+import type { Review } from "@/domain/prepare/review";
+import { longDate, phenomenonText, shortHour } from "@/domain/weather/briefing";
+import { formatMoment, formatWhole } from "@/domain/weather/forecast";
+import { fr } from "@/i18n/fr";
+
+const t = fr.prepare.weather;
+
+const range = (low: number | null, high: number | null, unit: string) =>
+  low === null || high === null ? t.notProvided : `${low === high ? formatWhole(low) : `${formatWhole(low)} à ${formatWhole(high)}`} ${unit}`;
+
+/** La copie gardée, en tableau : ce qui se relira sans réseau, toujours avec sa date. */
+export function ForecastCopy({ forecast }: { forecast: NonNullable<Review["forecast"]> }) {
+  const { copy, day, text } = forecast;
+  const rows: [string, (slot: SlotCopy) => string][] = [
+    [t.phenomenon, (slot) => (slot.phenomena.length ? slot.phenomena.map((p) => phenomenonText(p, copy.timezone)).join(" ; ") : t.noPhenomenon)],
+    [t.temperature, (slot) => range(slot.lowestTemperature, slot.highestTemperature, "°C")],
+    [t.gust, ({ strongestGust: { value, time } }) => (value === null || time === null ? t.notProvided : `${formatWhole(value)} km/h à ${shortHour(time, copy.timezone)}`)],
+    [t.freezing, (slot) => range(slot.lowestFreezing, slot.highestFreezing, "m")],
+  ];
+  return (
+    <section className="prep-part" aria-labelledby="prep-copy">
+      <h2 id="prep-copy">{t.copyTitle}</h2>
+      <div className="prep-copy">
+        <p>{text}</p>
+        <table>
+          <caption>{t.dayTitle(longDate(day))}</caption>
+          <thead>
+            <tr>
+              <td />
+              {copy.slots.map((slot) => <th key={slot.id} scope="col">{t.slots[slot.id]}{slot.missing > 0 && <small>{t.missingHours(slot.missing)}</small>}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([name, value]) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                {copy.slots.map((slot) => <td key={slot.id}>{value(slot)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="hint">
+          {t.facts.elevation} : {copy.elevation === null ? t.unknownElevation : t.metres(formatWhole(copy.elevation))}. {t.facts.run} : {copy.runAt ? formatMoment(copy.runAt, copy.timezone) : t.unknownRun}. {t.facts.source} : {t.sourceName}, CC BY 4.0.
+        </p>
+        <p className="hint">{fr.weather.limits}</p>
+      </div>
+    </section>
+  );
+}

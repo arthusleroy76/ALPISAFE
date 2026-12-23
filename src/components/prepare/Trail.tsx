@@ -2,7 +2,8 @@ import type { PrepState } from "@/domain/prepare/states";
 
 /** Hauteur de chaque point sur le trait, en pixels : l'itinéraire monte et descend. */
 export const TRAIL_Y = [22, 14, 24, 17, 26, 18];
-export const TRAIL_PATH = "M50 22C72 25 84 12 106 15S136 15 150 14C172 13 178 27 205 26S232 24 250 24C270 24 281 12 305 15S332 17 350 17C372 17 380 30 404 28S434 27 450 26C475 25 488 13 515 16S538 18 550 18";
+/** Un sentier de carte : segments inégaux, lacets serrés sur deux tronçons. Il passe par chacun des six points. */
+export const TRAIL_PATH = "M50 22L66 25L80 23C92 24 112 30 116 27C119 24 101 23 103 20C105 17 123 19 125 16C127 13 117 12 124 10L138 11L150 14L164 11L196 17L204 22L233 20L250 24L268 29L289 27C301 28 316 32 319 29C322 26 303 25 305 22C307 19 326 21 328 18L337 15L350 17L371 13L386 16L419 13L428 21L450 26L468 30C482 31 506 35 510 32C514 29 492 28 495 25C498 22 518 25 521 22C524 19 510 17 520 16L550 18";
 
 /** Cinq formes différentes : la couleur seule ne dit jamais un état. */
 export function Sign({ state }: { state: PrepState }) {
@@ -25,7 +26,7 @@ export function Sign({ state }: { state: PrepState }) {
 export function TrailLine() {
   return (
     <svg className="prep-line" viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path d={TRAIL_PATH} fill="none" stroke="currentColor" strokeWidth="1.25" strokeDasharray="5 4" vectorEffect="non-scaling-stroke" />
+      <path d={TRAIL_PATH} fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="5 3" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

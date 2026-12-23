@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { useEffectiveTheme } from "@/components/ThemeToggle";
 import type { MapApi, MapStatus, MapView } from "@/components/map/MapCanvas";
@@ -17,19 +17,15 @@ import { useStoredValue } from "@/lib/browser-store";
 import { parsePreferences } from "@/lib/preferences";
 import { DEFAULT_LAYERS } from "@/map/style";
 import { providers } from "@/providers";
+import { SIDE_PANEL, useMedia } from "./useMedia";
 
 const t = fr.prepare.place;
 const MapCanvas = dynamic(() => import("@/components/map/MapCanvas"), { ssr: false, loading: () => <p className="map-loading">{t.mapLoading}</p> });
 
 const NONE: never[] = [];
 const noop = () => {};
-/** Carte étroite : les sources se replient derrière « i » pour ne pas couvrir l’échelle. */
-const NARROW = "(max-width: 1023px)";
-const subscribeNarrow = (notify: () => void) => {
-  const query = window.matchMedia(NARROW);
-  query.addEventListener("change", notify);
-  return () => query.removeEventListener("change", notify);
-};
+/** Ce que le bandeau couvre à gauche de la carte : sa largeur et ses deux marges de 16 px. */
+const PANEL_PX = 392;
 
 export type Spot = { lng: number; lat: number };
 export const written = ({ lat, lng }: Spot) => `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
@@ -47,7 +43,9 @@ export function LieuMap({ place, track, touched, onTouch, onTake, onZone }: {
   onZone: ((center: Spot) => void) | null;
 }) {
   const theme = useEffectiveTheme();
-  const narrow = useSyncExternalStore(subscribeNarrow, () => window.matchMedia(NARROW).matches, () => false);
+  const side = useMedia(SIDE_PANEL);
+  // Carte étroite : les sources se replient derrière « i » pour ne pas couvrir l'échelle.
+  const narrow = !useMedia("(min-width: 1200px)");
   const [prefs] = useStoredValue("alpisafe:carte", parsePreferences);
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   const [initialView] = useState(() => (place ? { center: [place.lng, place.lat] as [number, number], zoom: place.zoom } : CARTE_VIEW));
@@ -74,9 +72,11 @@ export function LieuMap({ place, track, touched, onTouch, onTake, onZone }: {
     if (status !== "ready") return;
     const bounds = track && trackBounds(track.segments);
     own.current = true;
+    // Le lieu se centre dans la partie que le bandeau laisse visible.
+    api.current?.pad({ top: 0, right: 0, bottom: 0, left: side ? PANEL_PX : 0 });
     if (bounds) api.current?.fit(bounds);
     else if (lat !== undefined && lng !== undefined) api.current?.flyTo([lng, lat], zoom!);
-  }, [status, track, lat, lng, zoom]);
+  }, [status, track, lat, lng, zoom, side]);
 
   const basemap = resolveBasemap({ preference: prefs.basemap, center: view, ignStatus: providers.ign.enabled ? "ok" : "disabled" }).active;
   const segments = track?.segments ?? NONE;

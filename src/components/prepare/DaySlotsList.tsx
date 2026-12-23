@@ -4,12 +4,7 @@ import { formatAmount, formatWhole } from "@/domain/weather/forecast";
 import { fr } from "@/i18n/fr";
 
 const t = fr.prepare.weather;
-const SLOTS: Record<SlotId, { label: string; from: number; to: number }> = {
-  nuit: { label: "Nuit", from: 0, to: 6 },
-  matin: { label: "Matin", from: 6, to: 12 },
-  "apres-midi": { label: "Après-midi", from: 12, to: 18 },
-  soir: { label: "Soir", from: 18, to: 24 },
-};
+const HOURS: Record<SlotId, [from: number, to: number]> = { nuit: [0, 6], matin: [6, 12], "apres-midi": [12, 18], soir: [18, 24] };
 
 const Missing = () => <span className="wx-nf">{t.notProvided}</span>;
 
@@ -24,12 +19,14 @@ export function DaySlotsList({ slots, timezone }: { slots: SlotCopy[]; timezone:
   return (
     <ol className="prep-slots">
       {slots.map((slot) => {
-        const { label, from, to } = SLOTS[slot.id];
+        const [from, to] = HOURS[slot.id];
         const { value: gust, time } = slot.strongestGust;
         return (
           <li key={slot.id}>
-            <h3>{label} <span>{t.slot(from, to)}</span></h3>
-            <p className="prep-sky">{slot.missing >= to - from ? <Missing /> : slot.phenomena.length ? slot.phenomena.map((p) => phenomenonText(p, timezone)).join(" ; ") : t.noPhenomenon}</p>
+            <div className="prep-slot-head">
+              <h3>{t.slots[slot.id]} <span>{t.slot(from, to)}</span></h3>
+              <p className="prep-sky">{slot.missing >= to - from ? <Missing /> : slot.phenomena.length ? slot.phenomena.map((p) => phenomenonText(p, timezone)).join(" ; ") : t.noPhenomenon}</p>
+            </div>
             <dl>
               <div><dt>{t.temperature}</dt><dd>{between(slot.lowestTemperature, slot.highestTemperature, "°C")}</dd></div>
               <div><dt>{t.gust}</dt><dd>{gust === null || time === null ? <Missing /> : `${formatWhole(gust)} km/h à ${shortHour(time, timezone)}`}</dd></div>

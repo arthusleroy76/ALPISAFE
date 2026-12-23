@@ -1,5 +1,6 @@
 import { PREP_STEPS, type PrepStepId } from "@/domain/prepare/prep";
 import { fr } from "@/i18n/fr";
+import { HeadMeta } from "./HeadMeta";
 
 /** Titre et phrase, rendus par le serveur : ils sont là avant que la préparation soit lue. */
 export function StepHead({ step }: { step: PrepStepId }) {
@@ -7,7 +8,10 @@ export function StepHead({ step }: { step: PrepStepId }) {
   return (
     <header className="prep-head">
       <h1>{title}</h1>
-      <p>{phrase}</p>
+      <div className="prep-head-line">
+        <p>{phrase}</p>
+        <HeadMeta step={step} />
+      </div>
       <noscript><p className="notice notice-warn">{fr.prepare.noScript}</p></noscript>
     </header>
   );

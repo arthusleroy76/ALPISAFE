@@ -8,8 +8,9 @@ import { TITLE_MAX } from "@/domain/outing/saved";
 import { checkStep, uncheckStep } from "@/domain/prepare/draft";
 import { basisOf, CHECKABLE, PREP_STEPS, prepHref } from "@/domain/prepare/prep";
 import { buildReview, type ReviewLine } from "@/domain/prepare/review";
-import { checkedText, prepStates, whenText } from "@/domain/prepare/states";
+import { checkedText, dateTitle, prepStates } from "@/domain/prepare/states";
 import { fr } from "@/i18n/fr";
+import { ForecastCopy } from "./ForecastCopy";
 import { Gate } from "./Gate";
 import { useParcours, useStepVisit } from "./PrepContext";
 
@@ -100,11 +101,11 @@ function Body() {
       <div className="prep-sheet-title">
         <div className="field">
           <label>
-            {t.name}
+            <span className="sr-only">{t.name}</span>
             <input type="text" maxLength={TITLE_MAX} value={outing.title} onChange={(event) => update((current) => ({ ...current, title: event.target.value }))} />
           </label>
         </div>
-        <p>{[outing.prep?.place?.name, whenText(basisOf(outing).when) || fr.prepare.place.noDate].filter(Boolean).join(" · ")}</p>
+        <p>{[outing.prep?.place?.name, dateTitle(basisOf(outing).when) || fr.prepare.date.modes.none].filter(Boolean).join(" · ")}</p>
       </div>
 
       <section className="prep-part" aria-labelledby="prep-to-check">
@@ -122,6 +123,7 @@ function Body() {
           {filled.length ? <Lines lines={filled} id={id} /> : <p>{t.nothingFilled}</p>}
         </div>
       </section>
+      {review.forecast && <ForecastCopy forecast={review.forecast} />}
       <Remove />
     </>
   );

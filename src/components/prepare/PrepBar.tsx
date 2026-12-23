@@ -8,24 +8,23 @@ import { PREP_STEPS, prepHref, type PrepStepId } from "@/domain/prepare/prep";
 import { nextToDo, prepStates, type PrepStates } from "@/domain/prepare/states";
 import { fr } from "@/i18n/fr";
 import { useParcours } from "./PrepContext";
+import { SavedLine } from "./SavedLine";
 import { Sign, TrailLine, trailPoint } from "./Trail";
+import { useMedia, WIDE_BAR } from "./useMedia";
 
 const t = fr.prepare;
 const NEVER = { state: "jamais", word: "", detail: "", reasons: [] as string[] } as const;
 const BLANK = Object.fromEntries(PREP_STEPS.map(({ id }) => [id, NEVER])) as unknown as PrepStates;
 
 const stepOf = (pathname: string): PrepStepId => PREP_STEPS.find(({ id }) => pathname.endsWith(`/${id}`))?.id ?? "lieu";
-const clock = (iso: string) => {
-  const date = new Date(iso);
-  return `${date.getHours()} h ${String(date.getMinutes()).padStart(2, "0")}`;
-};
 
 /** La recherche de la page Lieu, là où la personne est attendue quand aucun lieu n'est choisi. */
 const focusSearch = () => [...document.querySelectorAll<HTMLInputElement>('.prep input[type="search"]')].find((input) => input.offsetParent)?.focus();
 
 function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
   const router = useRouter();
-  const { outing, id, status, savedAt, failed, update, flush, weather } = useParcours();
+  const { outing, id, status, update, flush, weather } = useParcours();
+  const wide = useMedia(WIDE_BAR);
   const [asked, setAsked] = useState<PrepStepId | null>(null);
   const index = PREP_STEPS.findIndex((item) => item.id === step);
   const previous = PREP_STEPS[index - 1];
@@ -61,9 +60,7 @@ function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
         {resume && <Link className="button button-primary" href={prepHref(resume, id)}>{t.nav.resume(PREP_STEPS.find((item) => item.id === resume)!.label)}</Link>}
       </div>
       {asked === step && !outing && <p role="alert" className="field-error">{t.needPlace}</p>}
-      {failed
-        ? <p role="alert" className="field-error">{t.saveFailed}</p>
-        : savedAt && <p className="prep-saved">{savedAt === outing?.savedAt ? t.savedAt(clock(savedAt)) : ""}</p>}
+      {!wide && <SavedLine />}
     </div>
   );
 }
@@ -99,7 +96,7 @@ export function PrepBar() {
                 <Link href={prepHref(item.id, id)} aria-current={item.id === step ? "step" : undefined} data-state={state}>
                   <span className="prep-point" style={{ top: trailPoint(i).top }}><Sign state={state} /></span>
                   <span className="prep-label">{item.label}</span>
-                  {word ? <span className="prep-word">{word}</span> : <span className="sr-only">, {t.nav.never}</span>}
+                  {word ? <span className="prep-word">{word}</span> : item.id !== "relire" && <span className="sr-only">, {t.nav.never}</span>}
                 </Link>
               </li>
             );
@@ -127,7 +124,7 @@ export function PrepBar() {
                   <Link href={prepHref(item.id, id)} aria-current={item.id === step ? "step" : undefined} onClick={close}>
                     <Sign state={state} />
                     <span>
-                      <strong>{item.label}</strong> <span className="prep-word">{word || t.nav.never}</span>
+                      <strong>{item.label}</strong> <span className="prep-word">{[item.id === step ? t.nav.here : "", word || (item.id !== step && item.id !== "relire" ? t.nav.never : "")].filter(Boolean).join(" · ")}</span>
                       {detail && <span className="prep-detail">{detail}</span>}
                     </span>
                   </Link>

@@ -46,7 +46,7 @@ export function DayProfile({ slots, hours, dayStart, elevation }: { slots: SlotC
 
   return (
     <figure className="prep-profile">
-      <figcaption><strong>{t.profile}</strong> <span>{hours ? t.profileHourly : t.profileCopy}{elevation === null ? "" : ` ${t.profileModel(formatWhole(elevation))}`}</span></figcaption>
+      <figcaption><strong>{t.profile}</strong> <span>{[hours ? "" : t.profileCopy, elevation === null ? "" : t.profileModel(formatWhole(elevation))].filter(Boolean).join(" ")}</span></figcaption>
       <div className="prep-plot" aria-hidden="true">
         {marks.map((value, i) => <span key={value} className="prep-scale" style={{ top: `${i * 50}%` }}>{formatWhole(value)} m</span>)}
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" focusable="false">

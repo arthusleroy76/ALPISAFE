@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { makeGpxWorker } from "@/components/map/gpx-worker";
 import { TraceSearch } from "@/components/map/TraceSearch";
 import { usePlaceSearch } from "@/components/map/usePlaceSearch";
@@ -25,6 +26,7 @@ import { LieuDate } from "./LieuDate";
 import { LieuMap, written, type Spot } from "./LieuMap";
 import { useChoosePlace, useParcours, useStepVisit } from "./PrepContext";
 import { TrackStatus } from "./TrackStatus";
+import { SIDE_PANEL, useMedia } from "./useMedia";
 import { useTrack } from "./useTrack";
 
 const t = fr.prepare.place;
@@ -57,13 +59,23 @@ function Resume({ current }: { current: string | null }) {
   );
 }
 
-function Body({ touched, setTouched }: { touched: Spot | null; setTouched: (spot: Spot | null) => void }) {
+function Body({ head }: { head: ReactNode }) {
   useStepVisit("lieu");
   const { outing, update } = useParcours();
   const choosePlace = useChoosePlace();
   const places = usePlaceSearch();
   const routes = useRoutes();
   const place = outing?.prep?.place ?? null;
+  const side = useMedia(SIDE_PANEL);
+  const [touched, setTouched] = useState<Spot | null>(null);
+  /** Une fois le lieu choisi, la recherche, le GPX et les massifs se rangent jusqu'à « Changer de lieu ». */
+  const [changing, setChanging] = useState(false);
+  const searching = !place || changing;
+  const searchBox = useRef<HTMLDivElement>(null);
+  const reopen = () => {
+    flushSync(() => setChanging(true));
+    searchBox.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
+  };
   const track = useTrack(outing?.main?.text ?? null);
   /** La réponse de recherche déjà utilisée : ses résultats se rangent jusqu'à la recherche suivante. */
   const [used, setUsed] = useState<object | null>(null);
@@ -73,6 +85,7 @@ function Body({ touched, setTouched }: { touched: Spot | null; setTouched: (spot
   const pick = (next: PrepPlace) => {
     setUsed(places.state);
     setTouched(null);
+    setChanging(false);
     choosePlace(next);
   };
   const fromSearch = (found: Place): PrepPlace => ({ kind: "lieu", name: found.name.slice(0, PLACE_NAME_MAX), where: found.where, lat: found.lat, lng: found.lng, zoom: found.zoom, source: places.source, url: null });
@@ -145,88 +158,111 @@ function Body({ touched, setTouched }: { touched: Spot | null; setTouched: (spot
   const { search } = routes;
   const nothing = places.state.step === "found" && places.state.places.status === "ok" && !places.state.places.places.length;
 
+  const zoneResults = (
+    <>
+      {search.step !== "idle" && (
+        <section className="prep-zone-results" aria-labelledby="prep-zone">
+          <h2 id="prep-zone" className="prep-kicker">{t.zoneTitle}</h2>
+          <p role="status" className="hint">{search.step === "asking" ? t.zoneAsking : !search.answer.routes.length ? t.zoneNone : ""}</p>
+          {search.step === "found" && (
+            <>
+              {(search.answer.missing.length > 0 || search.answer.busy.length > 0) && <p role="alert" className="notice notice-warn">{t.zoneMissing}</p>}
+              <ul className="prep-list">
+                {search.answer.routes.slice(0, 12).map((found) => (
+                  <li key={`${found.source}-${found.id}`}>
+                    <button type="button" onClick={() => void pickRoute(found)}>
+                      <strong>{found.name}</strong>
+                      <span>{fr.routes.sources[found.source]} · {found.hasGeometry ? t.withTrack : t.withoutTrack}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+      <p role="status" className="hint">{route === "asking" ? t.routeAsking : ""}</p>
+      {route === "failed" && <p role="alert" className="notice notice-warn">{t.routeFailed}</p>}
+    </>
+  );
+  const massifs = searching && (
+    <section className="prep-section" aria-labelledby="prep-massifs">
+      <h2 id="prep-massifs" className="prep-kicker">{t.massifs}</h2>
+      <ul className="prep-massifs">
+        {MASSIFS.map((massif) => (
+          <li key={massif.slug}><button type="button" aria-pressed={place?.kind === "massif" && place.name === massif.name} onClick={() => pickMassif(massif)}>{massif.name}</button></li>
+        ))}
+      </ul>
+    </section>
+  );
+  // Sur téléphone, les massifs et les préparations gardées passent sous la carte.
+  const extra = (
+    <>
+      {massifs}
+      {searching && <Resume current={outing?.id ?? null} />}
+    </>
+  );
+
   return (
     <>
-      <div className="prep-lieu-search">
-        <h2 className="sr-only">{t.searchTitle}</h2>
-        <TraceSearch search={places} resultsHidden={used === places.state} onPick={showPlace} onPickRoute={(found) => void pickRoute(found)} onAround={(found) => searchZone(found)} />
-        {nothing && used !== places.state && <p className="notice">{t.outside}</p>}
-        <details className="prep-import">
-          <summary>{t.importTitle}</summary>
-          <div className="field">
-            <label>
-              {t.importField}
-              <input type="file" accept=".gpx,application/gpx+xml" disabled={file.busy} onChange={(event) => {
-                const chosen = event.target.files?.[0];
-                if (chosen) void importFile(chosen);
-                event.target.value = "";
-              }} />
-            </label>
-          </div>
-          <p role="status" className="hint">{file.busy ? t.importBusy : ""}</p>
-        </details>
-        {file.error && <p role="alert" className="field-error">{file.error}</p>}
+      <div className="prep-panel">
+        {head}
+        {outing && place && (
+          <>
+            <section className="prep-chosen" aria-labelledby="prep-chosen">
+              <h2 id="prep-chosen" className="prep-place-name"><span>{t.chosen} : </span>{place.name}</h2>
+              <p className="hint">{[place.where, t.source(t.sources[place.source])].filter(Boolean).join(" · ")}</p>
+              <TrackStatus outing={outing} track={track} />
+            </section>
+            <LieuDate key={outing.id} outing={outing} />
+            <div className="prep-links">
+              {!changing && <button type="button" className="prep-link" onClick={reopen}>{fr.prepare.changePlace}</button>}
+              {ROUTES_ENABLED && !outing.main && <button type="button" className="prep-link" onClick={() => searchZone(place)}>{traceSearch.around(place.name)}</button>}
+            </div>
+          </>
+        )}
+        <div ref={searchBox} className="prep-lieu-search" hidden={!searching}>
+          <h2 className="sr-only">{t.searchTitle}</h2>
+          <TraceSearch
+            search={places} resultsHidden={used === places.state} onPick={showPlace} onPickRoute={(found) => void pickRoute(found)} onAround={(found) => searchZone(found)}
+            label={t.searchLabel} placeholder={t.searchExample} helpBeside
+          />
+          {nothing && used !== places.state && <p className="notice">{t.outside}</p>}
+          <details className="prep-import">
+            <summary>{t.importTitle}</summary>
+            <div className="field">
+              <label>
+                {t.importField}
+                <input type="file" accept=".gpx,application/gpx+xml" disabled={file.busy} onChange={(event) => {
+                  const chosen = event.target.files?.[0];
+                  if (chosen) void importFile(chosen);
+                  event.target.value = "";
+                }} />
+              </label>
+            </div>
+            <p role="status" className="hint">{file.busy ? t.importBusy : ""}</p>
+          </details>
+          {file.error && <p role="alert" className="field-error">{file.error}</p>}
+        </div>
+        {!outing && <p className="prep-none">{t.none}</p>}
+        {side && zoneResults}
+        {side && extra}
       </div>
 
       <LieuMap place={place} track={track} touched={touched} onTouch={setTouched} onTake={takeSpot} onZone={ROUTES_ENABLED ? searchZone : null} />
 
-      <div className="prep-lieu-rest">
-        {search.step !== "idle" && (
-          <section className="prep-zone-results" aria-labelledby="prep-zone">
-            <h2 id="prep-zone" className="prep-kicker">{t.zoneTitle}</h2>
-            <p role="status" className="hint">{search.step === "asking" ? t.zoneAsking : !search.answer.routes.length ? t.zoneNone : ""}</p>
-            {search.step === "found" && (
-              <>
-                {(search.answer.missing.length > 0 || search.answer.busy.length > 0) && <p role="alert" className="notice notice-warn">{t.zoneMissing}</p>}
-                <ul className="prep-list">
-                  {search.answer.routes.slice(0, 12).map((found) => (
-                    <li key={`${found.source}-${found.id}`}>
-                      <button type="button" onClick={() => void pickRoute(found)}>
-                        <strong>{found.name}</strong>
-                        <span>{fr.routes.sources[found.source]} · {found.hasGeometry ? t.withTrack : t.withoutTrack}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </section>
-        )}
-        <p role="status" className="hint">{route === "asking" ? t.routeAsking : ""}</p>
-        {route === "failed" && <p role="alert" className="notice notice-warn">{t.routeFailed}</p>}
-        {outing && place ? (
-          <>
-            <section className="prep-chosen" aria-labelledby="prep-chosen">
-              <h2 id="prep-chosen" className="prep-kicker">{t.chosen}</h2>
-              <p className="prep-place-name">{place.name}</p>
-              <p className="hint">{[place.where, t.source(t.sources[place.source])].filter(Boolean).join(" · ")}</p>
-              <TrackStatus outing={outing} track={track} />
-              {ROUTES_ENABLED && !outing.main && <button type="button" className="button" onClick={() => searchZone(place)}>{traceSearch.around(place.name)}</button>}
-            </section>
-            <LieuDate key={outing.id} outing={outing} />
-          </>
-        ) : <p className="prep-none">{t.none}</p>}
-        <section className="prep-section" aria-labelledby="prep-massifs">
-          <h2 id="prep-massifs" className="prep-kicker">{t.massifs}</h2>
-          <ul className="prep-massifs">
-            {MASSIFS.map((massif) => (
-              <li key={massif.slug}><button type="button" aria-pressed={place?.kind === "massif" && place.name === massif.name} onClick={() => pickMassif(massif)}>{massif.name}</button></li>
-            ))}
-          </ul>
-        </section>
-        <Resume current={outing?.id ?? null} />
-      </div>
+      {!side && <div className="prep-below">{zoneResults}{extra}</div>}
     </>
   );
 }
 
-/** La carte est l'écran : une colonne étroite pour chercher et dater, la carte pour le reste. */
+/** La carte est l'écran : un bandeau posé dessus pour chercher et dater. */
 export function LieuStep({ head }: { head: ReactNode }) {
-  const [touched, setTouched] = useState<Spot | null>(null);
+  const { status } = useParcours();
+  const closed = status === "loading" || status === "missing" || status === "error";
   return (
     <div className="prep-lieu">
-      {head}
-      <Gate><Body touched={touched} setTouched={setTouched} /></Gate>
+      {closed ? <div className="prep-panel">{head}<Gate>{null}</Gate></div> : <Body head={head} />}
     </div>
   );
 }

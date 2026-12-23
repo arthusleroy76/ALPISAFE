@@ -2,7 +2,7 @@
 import type { SavedOuting } from "../outing/saved";
 import { longDate } from "../weather/briefing";
 import { basisOf, CHECKABLE, EMPTY_PREP, PREP_STEPS, type PrepPlace, type PrepStepId, type TerrainNote, type WeatherCopy } from "./prep";
-import { checkedText, hutFull, isHutFull, momentText, prepStates, whenText } from "./states";
+import { checkedText, dateTitle, hutFull, isHutFull, momentText, prepStates, whenText } from "./states";
 import { localDay, reach } from "./weather-slots";
 
 export type ReviewAction = "Compléter" | "Revoir" | "Modifier" | null;
@@ -92,7 +92,7 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   if (range.status === "past") unknown("meteo", "portee", "Prévision", "Date passée : plus de prévision à lire.");
 
   if (prep.place) note("lieu", "lieu", "Lieu", `${[prep.place.name, prep.place.where].filter(Boolean).join(", ")} · Source : ${SOURCES[prep.place.source]}`);
-  if (when) note("lieu", "date", "Date", whenText(when));
+  if (when) note("lieu", "date", "Date", dateTitle(when));
   if (prep.weather.note.trim()) note("meteo", "surveiller", "Ce que je surveille", prep.weather.note);
   for (const item of prep.terrain) note("conditions", `note-${item.id}`, item.kind === "terrain" ? "Retour de terrain" : "Note personnelle", noteText(item, now));
   const latest = terrain.map((item) => item.observedOn).filter(Boolean).sort().at(-1);
