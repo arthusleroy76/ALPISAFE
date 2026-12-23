@@ -22,6 +22,9 @@ export const meteoTexts = {
   noteTitle: "Noter ton retour",
   noteIn: (title: string) => `Noter un retour dans « ${title} »`,
   noteNew: "Préparer une sortie pour noter un retour",
+  bulletinTitle: "Garder le bulletin d’une sortie",
+  bulletinIn: (title: string) => `Lire et garder le bulletin dans « ${title} »`,
+  bulletinNew: "Préparer une sortie pour garder un bulletin",
   add: {
     title: "Ajouter à une sortie enregistrée",
     intro: "La prévision est demandée au lieu et à la date de la sortie, pas au point affiché ici. Rien n’est remplacé sans ta confirmation.",

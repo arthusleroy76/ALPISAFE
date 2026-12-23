@@ -4,8 +4,10 @@ import { AvalancheBulletin } from "@/components/map/AvalancheBulletin";
 import { useAvalanche } from "@/components/map/useAvalanche";
 import { useFrenchAvalanche } from "@/components/map/useFrenchAvalanche";
 import { MASSIFS } from "@/domain/avalanche/bra";
+import { meteoTexts as t } from "@/i18n/fr-meteo";
 import { fetchEuregioBulletin } from "@/lib/avalanche";
 import { useMeteo, type MeteoPlace } from "./MeteoShell";
+import { OutingLinks } from "./OutingLinks";
 
 function Bulletin({ place, braAvailable }: { place: MeteoPlace | null; braAvailable: boolean }) {
   const slf = useAvalanche();
@@ -21,5 +23,10 @@ function Bulletin({ place, braAvailable }: { place: MeteoPlace | null; braAvaila
 
 export function AvalancheView({ braAvailable }: { braAvailable: boolean }) {
   const { place } = useMeteo();
-  return <Bulletin key={place ? `${place.lat},${place.lng}` : ""} place={place} braAvailable={braAvailable} />;
+  return (
+    <>
+      <Bulletin key={place ? `${place.lat},${place.lng}` : ""} place={place} braAvailable={braAvailable} />
+      <OutingLinks id="meteo-keep-title" title={t.bulletinTitle} label={t.bulletinIn} empty={t.bulletinNew} />
+    </>
+  );
 }

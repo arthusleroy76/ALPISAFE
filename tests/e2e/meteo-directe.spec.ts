@@ -174,3 +174,11 @@ test("à 375 px de large, les trois pages ne débordent pas", async ({ page }) =
     expect(await overflow()).toBeLessThanOrEqual(0);
   }
 });
+
+test("Avalanche et Retours mènent à l’étape Conditions de la sortie gardée", async ({ page }) => {
+  const id = await savedOuting(page);
+  for (const [address, name] of [["avalanche", "Lire et garder le bulletin dans « Vanoise »"], ["retours", "Noter un retour dans « Vanoise »"]]) {
+    await page.goto(`/fr/meteo/${address}`);
+    await expect(page.getByRole("link", { name })).toHaveAttribute("href", `/fr/preparer/conditions?sortie=${id}`);
+  }
+});

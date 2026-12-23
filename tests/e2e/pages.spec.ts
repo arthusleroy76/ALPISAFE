@@ -89,6 +89,8 @@ test("redirection de la racine, page introuvable, robots, sitemap et en-têtes",
 });
 
 test("tous les liens internes répondent", async ({ page, request }) => {
+  // Une seule visite enchaîne toutes les pages, carte comprise : une machine chargée dépasse le délai commun.
+  test.setTimeout(120_000);
   const links = new Set<string>();
   for (const { path } of PAGES) {
     await page.goto(path);

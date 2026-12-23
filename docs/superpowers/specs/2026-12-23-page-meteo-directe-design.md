@@ -21,7 +21,7 @@ Demande de la personne : un accès direct au bulletin météo « pour regarder j
 
 Sans date, le jour lu est aujourd'hui ; avec une période, son premier jour à venir. Date passée ou au-delà de 7 jours : aucune demande, l'ancien bulletin reste et l'écran le dit. Sortie sans lieu : lien vers l'étape Lieu. Échec de la demande ou de l'enregistrement : l'ancien bulletin reste et l'écran le dit.
 
-Le bulletin d'avalanche n'est pas enregistré dans une sortie : la catégorie Avalanche mène à l'étape Conditions.
+Le bulletin d'avalanche se garde en le lisant à l'étape Conditions (`2026-12-23-fiche-relire-avalanche-pdf-design.md`) : la catégorie Avalanche y mène, sortie par sortie.
 
 ## Règles
 - Rien ne part avant un geste, et le lieu n'est jamais écrit dans l'adresse.
@@ -33,4 +33,4 @@ Le bulletin d'avalanche n'est pas enregistré dans une sortie : la catégorie Av
 - Une préparation créée en silence pour lire la météo : elle encombrerait les sorties enregistrées.
 
 ## Hors champ
-Sorties présentes seulement dans le compte, enregistrement du bulletin d'avalanche, lecture des récits d'autres sites.
+Sorties présentes seulement dans le compte, enregistrement du bulletin d'avalanche depuis la page Météo, lecture des récits d'autres sites.
