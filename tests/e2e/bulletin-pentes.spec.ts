@@ -104,3 +104,37 @@ test("le choix du massif a la taille des autres champs, et son aide reste courte
   await info(crossing(page)).click();
   await expect(crossing(page).getByText("Seul le numéro du massif part", { exact: false })).toBeVisible();
 });
+
+test("SLF en échec : la source est nommée, pas dite sans bulletin, et « Réessayer » la redemande", async ({ page, network }) => {
+  network.down.add("avalanche");
+  await prepare(page);
+  await run(page).click();
+  await expect(crossing(page)).toContainText("Sans réponse : SLF (Suisse).");
+  await expect(crossing(page)).toContainText("Lu : Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie.");
+  await expect(crossing(page)).not.toContainText("ne couvre cette trace");
+  await expect(crossing(page)).not.toContainText(/sûr|feu vert/);
+  network.down.delete("avalanche");
+  await crossing(page).getByRole("button", { name: "Réessayer" }).click();
+  await expect(crossing(page)).toContainText("Aucun bulletin en cours ne couvre cette trace");
+  await expect(crossing(page)).not.toContainText("Sans réponse");
+});
+
+test("Euregio en échec, SLF lu : les portions du SLF s'affichent et l'Euregio est nommé", async ({ page, network }) => {
+  network.down.add("euregio");
+  await prepare(page, { elevation: "au-dessus de 2000 m", elevationRange: { lower: 2000, upper: null, treeline: false }, aspects: ["O"] });
+  await run(page).click();
+  await expect(crossing(page)).toContainText("Neige soufflée");
+  await expect(crossing(page)).toContainText("Sans réponse : Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie.");
+  await crossing(page).getByRole("button", { name: "Retirer de la carte" }).click();
+  await expect(crossing(page)).not.toContainText("Sans réponse");
+});
+
+test("Météo-France en échec et les autres aussi : les trois sont nommés, rien n'est dit lu", async ({ page, network }) => {
+  network.down.add("avalanche").add("euregio").add("bra");
+  await prepare(page);
+  await crossing(page).getByRole("combobox").selectOption({ label: "Belledonne" });
+  await run(page).click();
+  await expect(crossing(page)).toContainText("Sans réponse : SLF (Suisse), Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie, Météo-France.");
+  await expect(crossing(page)).toContainText("Lu : aucune source.");
+  await expect(crossing(page)).not.toContainText("ne couvre cette trace");
+});

@@ -13,7 +13,7 @@ import type { LoadedTrack } from "./GpxPanel";
 import type { Avalanche } from "./useAvalanche";
 
 const t = fr.bulletinCrossing;
-const SOURCES = ["SLF (Suisse)", "Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie"] as const;
+const SOURCES = ["SLF (Suisse)", "Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie", "Météo-France"] as const;
 const day = (value: number | null) => (value === null ? t.publishedUnknown : new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(value));
 
 type Props = { track: LoadedTrack; avalanche: Avalanche; euregio: Avalanche; onPortions: (portions: Array<Array<[number, number]>>) => void };
@@ -24,6 +24,8 @@ export function BulletinCrossing({ track, avalanche, euregio, onPortions }: Prop
   const [done, setDone] = useState<TrackCrossing | null>(null);
   const [massif, setMassif] = useState<number | null>(null);
   const [french, setFrench] = useState<FrenchSource | null>(null);
+  // Une source sans réponse n'est pas une source sans bulletin : elles restent nommées à part.
+  const [answered, setAnswered] = useState<{ read: string[]; silent: string[] }>({ read: [], silent: [] });
   const massifHintId = useId();
 
   // Sans ce panneau (autre onglet, autre trace), la surbrillance ne reste pas affichée sur un résultat qu'on ne lit plus.
@@ -31,8 +33,15 @@ export function BulletinCrossing({ track, avalanche, euregio, onPortions }: Prop
 
   const run = async () => {
     setStep("working");
-    const [ch, eu, france] = await Promise.all([avalanche.shown ?? avalanche.ask(), euregio.shown ?? euregio.ask(), massif === null ? null : loadFrenchSource(massif)]);
+    // `undefined` : source coupée sur ce serveur, pas demandée. `null` : demandée, sans réponse.
+    const [ch, eu, france] = await Promise.all([
+      providers.avalanche.enabled ? (avalanche.shown ?? avalanche.ask()) : undefined,
+      providers.euregio.enabled ? (euregio.shown ?? euregio.ask()) : undefined,
+      massif === null ? null : loadFrenchSource(massif),
+    ]);
     setFrench(france);
+    const states = [ch, eu, france?.status === "failed" ? null : france?.status === "ok" ? france : undefined];
+    setAnswered({ read: SOURCES.filter((_, i) => states[i]), silent: SOURCES.filter((_, i) => states[i] === null) });
     const sources: BulletinSource[] = [{ name: SOURCES[0], bulletins: ch?.bulletins ?? [] }, { name: SOURCES[1], bulletins: eu?.bulletins ?? [] }, ...(france?.status === "ok" ? [france.source] : [])];
     const { crossTrackWithBulletins } = await import("@/lib/bulletin-crossing");
     const answer = await crossTrackWithBulletins(track.gpx, track.stats.distanceM, sources, providers.terrain);
@@ -42,6 +51,8 @@ export function BulletinCrossing({ track, avalanche, euregio, onPortions }: Prop
   };
   const clear = () => {
     setDone(null);
+    setFrench(null);
+    setAnswered({ read: [], silent: [] });
     onPortions([]);
   };
 
@@ -64,9 +75,17 @@ export function BulletinCrossing({ track, avalanche, euregio, onPortions }: Prop
         {done && <button type="button" className="button button-quiet" onClick={clear}>{t.clear}</button>}
       </div>
       <p role="status" className="hint">{step === "working" ? t.working : ""}</p>
-      {french && french.status !== "ok" && <p role="status" className="notice notice-warn">{french.status === "failed" ? t.frenchFailed : french.status === "none" ? t.frenchNone : t.frenchExpired}</p>}
+      {(french?.status === "none" || french?.status === "expired") && <p role="status" className="notice notice-warn">{french.status === "none" ? t.frenchNone : t.frenchExpired}</p>}
+      {answered.silent.length > 0 && (
+        <div className="stack">
+          <p role="status" className="notice notice-warn">{t.silent(answered.silent.join(", "))} {t.read(answered.read.join(", "))} {t.incomplete}</p>
+          <div className="row">
+            <button type="button" className="button button-quiet" disabled={step === "working"} onClick={() => void run()}>{t.retry}</button>
+          </div>
+        </div>
+      )}
       {result?.status === "failed" && <p role="alert" className="notice notice-warn">{t.failed}</p>}
-      {result?.status === "no-bulletin" && <p role="status" className="notice notice-warn">{t.noBulletin}</p>}
+      {result?.status === "no-bulletin" && <p role="status" className="notice notice-warn">{answered.silent.length > 0 ? t.nothingShown : t.noBulletin}</p>}
       {result?.status === "no-aspect" && <p role="status" className="notice notice-warn">{t.noAspect}</p>}
       {result?.status === "unreadable" && <p role="alert" className="notice notice-warn">{t.unreadable}</p>}
       {result?.status === "ok" && done && "resolutionM" in done && (
