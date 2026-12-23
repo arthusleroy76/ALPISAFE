@@ -60,6 +60,12 @@ Signalé, non corrigé (logique) :
 - **Corrigé le 23/12/2026** : sans date de sortie, le rappel prenait « été et automne » même en plein hiver (`ReminderSection`). Il prend la saison du jour et le dit.
 - **Corrigé le 23/12/2026** : `OffSnowConditions` suivait les deux demandes (stations, gel) avec un seul état ; lancer la seconde réactivait le bouton de la première encore en cours. Un état par demande.
 
+Complément du 23/12/2026, vu à 1440×900 et 375×812 :
+
+- Barre du bas sur téléphone : « 8 points à renseigner » coupé après « à » quand le nom de la case prend deux lignes. Interlignes resserrés, état entier à 360 et 375 px.
+- Croisement avec le bulletin : « Réessayer » en retrait du texte. Aligné.
+- À décider par la personne : une case non cochée est un cercle avec un point plein (choix « Glacier », lot 5, `docs/design-system.md`). Dans le rappel de matériel et la checklist, elle se lit comme déjà cochée.
+
 Laissé :
 
 - Sous une alerte, « Ouvrir » et « Ne plus suivre » se répètent (détail puis ligne de la sortie) : voulu par #33, à revoir avec la liste des sorties.
