@@ -79,3 +79,5 @@ Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettr
 
 ## Aussi en attente
 Étude des produits de référence (§2). Validation : palette, polices, icônes, logo, photos, animations (§3, 1 à 3 questions par jalon). Pages massifs faites le 10/12 (minces, hors index : choix 4.7) ; À propos, contact, mentions (§12). Performance mobile mesurée en laboratoire (`performance.md`) ; reste à mesurer sur de vrais appareils et en ligne. Essais sur de vrais appareils (§19). Dettes : voir `reprise.md`.
+
+**Palette « Chocolat Glacier » posée le 23/12/2026, branche `design/palette-chocolat-glacier`** (voir `design-system.md`) : tout le site sauf l'accueil. Reste : validation à l'écran par la personne ; icône et logo (verts, provisoires) à accorder ; en thème sombre, les crans de cotation les plus clairs sont proches du bleu glacier du bouton (formes différentes) ; essai en plein soleil sur un vrai téléphone.

@@ -1,11 +1,13 @@
 import type { MetadataRoute } from "next";
+import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
 
 /**
  * Manifeste d'installation (PWA). Icônes tirées du logo provisoire du dépôt (`src/app/icon.svg`, rastérisé
- * dans `public/icon-192.png` et `public/icon-512.png`) : aucun logo inventé. Couleurs du thème « Glacier »
- * en vigueur (`src/design/tokens.ts`) : fond blanc, accent encre.
+ * dans `public/icon-192.png` et `public/icon-512.png`) : aucun logo inventé. Couleurs tirées de la
+ * palette claire en vigueur (`src/design/tokens.ts`).
  */
 export default function manifest(): MetadataRoute.Manifest {
+  const { bg, accent } = getDirection(ACTIVE_DIRECTION).light;
   return {
     name: "AlpiSafe — préparer une sortie en montagne",
     short_name: "AlpiSafe",
@@ -14,8 +16,8 @@ export default function manifest(): MetadataRoute.Manifest {
     scope: "/",
     display: "standalone",
     lang: "fr",
-    background_color: "#ffffff",
-    theme_color: "#000000",
+    background_color: bg,
+    theme_color: accent,
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
