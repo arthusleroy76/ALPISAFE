@@ -202,7 +202,7 @@ export const fr = {
       addPerson: "Ajouter",
       removePerson: (name: string) => `Retirer ${name}`,
       kit: "Matériel",
-      kitCount: (done: number, total: number) => (total ? `${done} sur ${total} cochées` : "aucune ligne"),
+      kitCount: (done: number, total: number) => (total ? `${done} coché${done > 1 ? "s" : ""} sur ${total}` : "aucune ligne"),
       line: "Ce que tu emportes",
       addLine: "Ajouter une ligne",
       removeLine: (name: string) => `Retirer ${name}`,

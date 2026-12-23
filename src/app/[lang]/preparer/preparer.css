@@ -307,11 +307,11 @@
 .prep-column-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .75rem; border-top: 1px solid var(--as-ink); }
 .prep-column-head .button { min-height: 44px; }
 .prep-timeline, .prep-opinions { margin: 0; padding: 0; list-style: none; }
-.prep-timeline li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; }
+.prep-timeline li { display: grid; }
 .prep-timeline li > div { position: relative; min-width: 0; padding: 0 0 1rem 1rem; border-left: 1px solid var(--as-ink); overflow-wrap: anywhere; }
 .prep-timeline li > div::before { content: ""; position: absolute; top: .4rem; left: -5px; width: 9px; height: 9px; background: var(--as-ink); }
-.prep-timeline .prep-today { display: block; margin-left: 7.5rem; padding: 0 0 .75rem 1rem; border-left: 1px solid var(--as-ink); font-size: .6875rem; letter-spacing: .08em; text-transform: uppercase; }
-.prep-from { padding-top: .1rem; font-size: .75rem; text-align: right; color: var(--as-ink-muted); overflow-wrap: anywhere; }
+.prep-timeline .prep-today { display: block; padding: 0 0 .75rem 1rem; border-left: 1px solid var(--as-ink); font-size: .6875rem; letter-spacing: .08em; text-transform: uppercase; }
+.prep-from { padding-left: 1rem; border-left: 1px solid var(--as-ink); font-size: .75rem; color: var(--as-ink-muted); overflow-wrap: anywhere; }
 .prep-age { font-size: .82rem; color: var(--as-ink-muted); }
 .prep-opinions li { padding: .5rem 0; border-bottom: 1px solid var(--as-line); overflow-wrap: anywhere; }
 .prep-note-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; padding: .75rem; border: 1px solid var(--as-ink); }
@@ -357,6 +357,9 @@
 
 @media (min-width: 900px) {
   .prep-sources { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto 1fr; column-gap: 2.5rem; }
+  .prep-timeline li { grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; }
+  .prep-timeline .prep-today { margin-left: 7.5rem; }
+  .prep-from { padding: .1rem 0 0; border: 0; text-align: right; }
   .prep-sources > .prep-bulletin { grid-column: 1; grid-row: 1 / span 3; }
   .prep-sources > :not(.prep-bulletin) { grid-column: 2; }
   .prep-route { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: 2.5rem; }

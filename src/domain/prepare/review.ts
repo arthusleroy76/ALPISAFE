@@ -27,7 +27,7 @@ export function observedAge(observedOn: string, now: Date): string {
   const days = daysSince(observedOn, now);
   if (days === 0) return "Observé aujourd’hui";
   if (days === 1) return "Observé hier";
-  return days > 0 ? `Observé il y a ${days} jours` : `Observé le ${longDate(observedOn)}`;
+  return days > 0 ? `Observé il y a ${days} jours (${longDate(observedOn)})` : `Observé le ${longDate(observedOn)}`;
 }
 
 const noteText = (note: TerrainNote, now: Date) =>

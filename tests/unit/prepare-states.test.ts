@@ -102,7 +102,7 @@ describe("coche de la personne", () => {
 
   it("dit par qui et quand", () => {
     expect(state(written(), "repli").state).toBe("renseignee");
-    expect(state(checked(), "repli")).toMatchObject({ state: "verifiee", word: "Vérifié par toi le 23/12", detail: "Vérifié par toi le 23 décembre à 14 h 05." });
+    expect(state(checked(), "repli")).toMatchObject({ state: "verifiee", word: "Vérifié par toi le 23/12", detail: "Vérifié par toi le 23 décembre à 14\u00a0h\u00a005." });
     expect(state(uncheckStep(checked(), "repli"), "repli").state).toBe("renseignee");
   });
 

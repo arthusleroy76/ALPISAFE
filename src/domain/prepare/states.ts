@@ -11,10 +11,10 @@ const WORDS: Record<Exclude<PrepState, "verifiee">, string> = { jamais: "", ouve
 
 const two = (value: number) => String(value).padStart(2, "0");
 const dayMonth = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
-/** « le 23 décembre à 14 h 05 », à l'heure de l'appareil. */
+/** « le 23 décembre à 14 h 05 », à l'heure de l'appareil ; l'heure ne se coupe pas en fin de ligne. */
 export function momentText(at: number): string {
   const date = new Date(at);
-  return `le ${dayMonth.format(date).replace(/^1 /, "1er ")} à ${date.getHours()} h ${two(date.getMinutes())}`;
+  return `le ${dayMonth.format(date).replace(/^1 /, "1er ")} à ${date.getHours()}\u00a0h\u00a0${two(date.getMinutes())}`;
 }
 export const checkedText = (at: number) => `Vérifié par toi ${momentText(at)}.`;
 

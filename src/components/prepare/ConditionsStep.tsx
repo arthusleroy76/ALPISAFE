@@ -5,6 +5,7 @@ import { AvalancheBulletin } from "@/components/map/AvalancheBulletin";
 import { useAvalanche } from "@/components/map/useAvalanche";
 import { useFrenchAvalanche } from "@/components/map/useFrenchAvalanche";
 import { ElsewhereAt } from "@/components/outing/ElsewhereSection";
+import { MASSIFS } from "@/domain/avalanche/bra";
 import { withContent } from "@/domain/prepare/draft";
 import { TERRAIN_AREA_MAX, TERRAIN_MAX, TERRAIN_SOURCE_MAX, TERRAIN_TEXT_MAX, type PrepPlace, type TerrainNote } from "@/domain/prepare/prep";
 import { observedAge } from "@/domain/prepare/review";
@@ -76,7 +77,7 @@ function Note({ note, onEdit, onRemove }: { note: TerrainNote; onEdit: () => voi
   );
 }
 
-function Column({ kind, title, add, quiet }: { kind: Kind; title: string; add: string; quiet?: boolean }) {
+function Column({ kind, title, add }: { kind: Kind; title: string; add: string }) {
   const { now } = useParcours();
   const { notes, save, remove } = useNotes();
   const [editing, setEditing] = useState<TerrainNote | null>(null);
@@ -89,7 +90,7 @@ function Column({ kind, title, add, quiet }: { kind: Kind; title: string; add: s
     <section className={kind === "terrain" ? "prep-returns" : "prep-mine"} aria-labelledby={titleId}>
       <div className="prep-column-head">
         <h2 id={titleId}>{title}</h2>
-        {editing?.id !== "" && notes.length < TERRAIN_MAX && <button type="button" className={quiet ? "button button-primary" : "button"} onClick={() => setEditing(blank(kind))}>{add}</button>}
+        {editing?.id !== "" && notes.length < TERRAIN_MAX && <button type="button" className="button" onClick={() => setEditing(blank(kind))}>{add}</button>}
       </div>
       {editing?.id === "" && form(editing)}
       {kind === "terrain" ? (
@@ -118,8 +119,8 @@ function Column({ kind, title, add, quiet }: { kind: Kind; title: string; add: s
 function Compare({ place, braAvailable }: { place: PrepPlace; braAvailable: boolean }) {
   const slf = useAvalanche();
   const euregio = useAvalanche(fetchEuregioBulletin);
-  const french = useFrenchAvalanche();
-  const { notes } = useNotes();
+  // Le lieu porte le nom d'un massif du bulletin : inutile de le choisir deux fois. Rien n'est demandé pour autant.
+  const french = useFrenchAvalanche(place.kind === "massif" ? MASSIFS.find((massif) => massif.name === place.name)?.id : null);
   const point = { lat: place.lat, lng: place.lng };
   return (
     <>
@@ -128,7 +129,7 @@ function Compare({ place, braAvailable }: { place: PrepPlace; braAvailable: bool
           <AvalancheBulletin point={point} slf={slf} euregio={euregio} french={braAvailable ? french : null} readLabel={t.bulletin} />
         </div>
         <MiniMap step="conditions" />
-        <Column kind="terrain" title={t.returns} add={t.addReturn} quiet={!notes.length} />
+        <Column kind="terrain" title={t.returns} add={t.addReturn} />
         <Column kind="perso" title={t.mine} add={t.addNote} />
       </div>
       <ElsewhereAt point={point} privacy={elsewhereTexts.privacyPlace} />

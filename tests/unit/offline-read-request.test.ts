@@ -23,7 +23,7 @@ describe("préparation demandée à la page de repli", () => {
 
 describe("heure de la copie gardée", () => {
   it("s'écrit à l'heure de l'appareil", () => {
-    expect(keptAt(new Date(2026, 11, 23, 14, 5).toISOString())).toBe("le 23 décembre à 14 h 05");
+    expect(keptAt(new Date(2026, 11, 23, 14, 5).toISOString())).toBe("le 23 décembre à 14\u00a0h\u00a005");
   });
 
   it("une date illisible ne fait pas planter la page", () => {

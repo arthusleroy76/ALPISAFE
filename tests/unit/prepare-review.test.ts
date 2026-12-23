@@ -30,7 +30,7 @@ describe("relire la préparation", () => {
 
   it("écrit l'âge du retour le plus récent, sans juger", () => {
     const review = buildReview(withContent(draft(), "conditions", { prep: { terrain: [note("a", "2026-11-23"), note("b", "2026-12-11")] } }), now);
-    expect(review.filled.find((l) => l.id === "dernier-retour")?.text).toBe("Retour le plus récent : observé il y a 12 jours.");
+    expect(review.filled.find((l) => l.id === "dernier-retour")?.text).toBe("Retour le plus récent : observé il y a 12 jours (vendredi 11 décembre).");
     expect(ids(review, "toCheck")).not.toContain("terrain");
     expect(ids(review, "notAssessed")).not.toContain("sans-retour");
   });
@@ -42,8 +42,8 @@ describe("relire la préparation", () => {
   it("garde une prévision lue parmi les choses à vérifier, avec sa copie datée", () => {
     const outing = withForecastRead(withWhen(draft(), { date: "2026-12-26" }), read, "2026-12-26", copy);
     const review = buildReview(outing, now);
-    expect(review.toCheck.find((l) => l.id === "meteo")).toMatchObject({ text: "Lue le 23 décembre à 14 h 05. À relire avant de partir.", action: "Revoir" });
-    expect(review.forecast).toEqual({ text: "Copie de la prévision lue le 23 décembre à 14 h 05.", day: "2026-12-26", copy });
+    expect(review.toCheck.find((l) => l.id === "meteo")).toMatchObject({ text: "Lue le 23 décembre à 14\u00a0h\u00a005. À relire avant de partir.", action: "Revoir" });
+    expect(review.forecast).toEqual({ text: "Copie de la prévision lue le 23 décembre à 14\u00a0h\u00a005.", day: "2026-12-26", copy });
   });
 
   it("ne rend pas la copie d'un autre lieu ou d'une autre date : seule la raison reste", () => {
@@ -80,9 +80,9 @@ describe("relire la préparation", () => {
     const review = buildReview(checkStep(outing, "repli", read), now);
     expect(review.toCheck.find((l) => l.id === "nuit")).toMatchObject({ text: expect.stringContaining("Refuge fictif"), action: "Compléter" });
     expect(ids(review, "toCheck")).toEqual(["meteo", "nuit"]);
-    expect(review.filled.find((l) => l.id === "note-n1")?.text).toBe("Neige dure · Observé il y a 12 jours · Col · Source : Ami");
+    expect(review.filled.find((l) => l.id === "note-n1")?.text).toBe("Neige dure · Observé il y a 12 jours (vendredi 11 décembre) · Col · Source : Ami");
     expect(ids(review, "filled")).toEqual(["lieu", "date", "note-n1", "dernier-retour", "groupe", "acces", "depart", "triggers", "plan-b", "limite", "coche-repli"]);
-    expect(review.filled.at(-1)?.text).toBe("Vérifié par toi le 23 décembre à 14 h 05.");
+    expect(review.filled.at(-1)?.text).toBe("Vérifié par toi le 23 décembre à 14\u00a0h\u00a005.");
   });
 
   it("dit qu'une sortie est reportée ou annulée, sans rien retirer", () => {

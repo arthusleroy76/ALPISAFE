@@ -345,6 +345,18 @@ test("aucun retour de terrain : écrit sur Conditions et dans Relire, sans mot p
   await expect(page.getByRole("region", { name: /À vérifier/ })).toContainText("Aucun retour de terrain noté pour Vanoise.");
 });
 
+test("le massif choisi comme lieu l'est aussi pour le bulletin, sans rien demander", async ({ page, network }) => {
+  await chooseMassif(page);
+  await openStep(page, "Conditions");
+  await expect(page.getByLabel("Massif")).toHaveValue("10");
+  await expect(page.getByRole("button", { name: "Lire le bulletin" })).toBeEnabled();
+  expect(network.requests.filter(({ url }) => url.includes("/api/avalanche"))).toEqual([]);
+  // Les Écrins couvrent plusieurs massifs du bulletin : rien n'est choisi à la place de la personne.
+  await chooseMassif(page, "Écrins");
+  await openStep(page, "Conditions");
+  await expect(page.getByLabel("Massif")).toHaveValue("");
+});
+
 test("un retour s'ajoute sur la ligne du temps, se modifie et se supprime", async ({ page }) => {
   await chooseMassif(page);
   await openStep(page, "Conditions");
