@@ -33,6 +33,6 @@ describe("signes d’avalanche d’un retour de terrain", () => {
 
   it("sont écrits en mots dans la relecture", () => {
     const review = buildReview(outing([read({ ...note, signs: ["signe", "recente"] })]), new Date("2026-12-23T09:00:00Z"));
-    expect(review.filled.find((line) => line.id === "note-a")!.text).toContain("Signes notés : Signe de danger (bruit sourd, fissure), Avalanche récente");
+    expect(review.notes.find((line) => line.id === "note-a")!.detail).toContain("Signes notés : Signe de danger (bruit sourd, fissure), Avalanche récente");
   });
 });

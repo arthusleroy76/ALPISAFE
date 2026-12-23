@@ -154,6 +154,21 @@
 .prep .prep-checks input[type="checkbox"]:checked { background: var(--as-ink); }
 .prep .prep-checks input[type="checkbox"]:checked::after { content: ""; position: static; width: .4rem; height: .8rem; margin: -.15rem 0 0; border: solid var(--as-surface); border-width: 0 2px 2px 0; border-radius: 0; background: none; transform: rotate(45deg); }
 .prep-checks .hint { padding-left: 2.25rem; }
+.prep-line-text { white-space: pre-line; }
+.prep-print { display: grid; gap: .4rem; justify-items: start; }
+.prep-print .button { min-height: 44px; }
+.prep-printed { display: none; }
+.prep-extracts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; min-width: 0; overflow-wrap: anywhere; }
+.prep-extract { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.prep-extract h3 { font-size: 1rem; }
+.prep-extract dl { display: grid; gap: .15rem; margin: 0; font-size: .88rem; }
+.prep-extract dl > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .5rem; }
+.prep-extract dt { color: var(--as-ink-muted); }
+.prep-extract dd { margin: 0; }
+.prep-extract .danger-level strong { font-size: 1.15rem; font-weight: 500; line-height: 1.3; }
+.prep-extract .avalanche-problems li { border-top: 0; padding-top: .25rem; }
+.prep-extract .risk-altitude { width: 2.2rem; height: 2.2rem; }
+.prep-extract li .risk-altitude { width: 1.5rem; height: 1.5rem; }
 .prep-remove { display: grid; gap: .75rem; justify-items: start; }
 .prep-remove > .button-quiet { padding-inline: 0; }
 .prep-copy { display: grid; gap: .6rem; min-width: 0; }
@@ -296,17 +311,27 @@
   .prep .prep-checks input[type="checkbox"]:checked::after { content: none; }
 }
 
+/* La feuille « Relire » s'imprime aussi depuis la page de repli, hors du parcours : d'où les deux racines. */
 @media print {
-  .site-header, .skip-link, .prep-bar, .prep-actions, .prep-remove, .prep-lines a { display: none; }
+  .site-header, .site-footer, .skip-link, .prep-bar, .prep-actions, .prep-remove, .prep-print, .prep-lines a, .prep-relire .prep-head .row { display: none; }
   .prep { padding: 0; }
   /* Feuille blanche même en thème sombre. */
-  :root:has(.prep), :root:has(.prep) body { color-scheme: light !important; background: Canvas !important; color: CanvasText !important; }
-  .prep, .prep * { border-color: transparent !important; background: none !important; color: CanvasText !important; }
+  :root:has(.prep, .prep-relire), :root:has(.prep, .prep-relire) body { color-scheme: light !important; background: Canvas !important; color: CanvasText !important; }
+  :is(.prep, .prep-relire), :is(.prep, .prep-relire) * { border-color: transparent !important; background: none !important; color: CanvasText !important; }
+  /* Sans couleur, une barre pleine reste noire et une barre vide blanche. */
+  :is(.prep, .prep-relire) :is(.risk-d2, .risk-d3, .risk-d4, .risk-d5) { fill: currentColor; }
   .prep-page { width: auto; padding: 0; }
+  .prep-printed { display: block; }
   .prep .prep-sheet-title .field input { padding: 0; }
   .prep .prep-checks input[type="checkbox"] { appearance: auto; }
   .prep .prep-checks input[type="checkbox"]:checked::after { content: none; }
-  .prep-part { break-inside: avoid; }
+  /* En grille, Chromium ignore « pas de saut après un titre ». */
+  .prep-part, .prep-extracts, .prep-extract { display: block; }
+  .prep-part h2 { margin-bottom: .5rem; }
+  .prep-extracts > * + *, .prep-extract > * + * { margin-top: .5rem; }
+  .prep-extracts > .prep-extract + * { margin-top: 1.25rem; }
+  .prep-part h2, .prep-extract h3 { break-after: avoid; }
+  .prep-lines li, .prep-extract dl, .prep-extract .danger-level, .prep-extract li, .prep-copy { break-inside: avoid; }
 }
 
 /* Commun aux trois pages suivantes : état de la sortie, « à revoir », petite carte. */

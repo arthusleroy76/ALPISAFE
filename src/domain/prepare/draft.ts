@@ -6,8 +6,9 @@ import { SAVED_VERSION, TITLE_MAX, type SavedOuting } from "../outing/saved";
 import { DEFAULT_TIMING, type Timing } from "../outing/schedule";
 import { applyOutcome, type Outcome } from "../outing/status";
 import { EMPTY_PLAN_B, type PlanB } from "../outing/turnaround";
+import type { BulletinExtract } from "./bulletin";
 import {
-  basisOf, CHECKABLE, EMPTY_PREP, isDay, PLACE_NAME_MAX, stepContent, stepSignature, whenKey,
+  basisOf, CHECKABLE, EMPTY_PREP, isDay, placeKey, PLACE_NAME_MAX, stepContent, stepSignature, whenKey,
   type Basis, type Period, type Prep, type PrepPlace, type PrepStepId, type TerrainNote, type WeatherCopy,
 } from "./prep";
 
@@ -204,6 +205,14 @@ export function withForecastRead(outing: SavedOuting, askedAt: number, day: stri
       basis: { ...prep.basis, meteo: read },
     },
   };
+}
+
+/** Ne coche rien. Un bulletin lu après « J'ai vérifié » retire la coche : elle ne portait pas sur lui. */
+export function withBulletinRead(outing: SavedOuting, extract: BulletinExtract): SavedOuting {
+  const prep = prepOf(outing);
+  // Le lieu a pu changer pendant la lecture.
+  if (extract.place !== placeKey(prep.place)) return outing;
+  return sweep({ ...outing, prep: { ...prep, bulletins: { ...prep.bulletins, [extract.service]: extract } } });
 }
 
 export function markLater(outing: SavedOuting, step: PrepStepId): SavedOuting {
