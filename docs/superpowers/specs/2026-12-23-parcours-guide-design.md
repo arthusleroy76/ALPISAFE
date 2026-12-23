@@ -126,6 +126,7 @@ Carnet de préparation et carte topo contemporaine : Inter, une page = un bloc (
 - Avant de défiler : ordinateur, la carte entière, titre, recherche, massifs ; téléphone, titre, recherche, haut de la carte et la barre.
 - Interaction principale : chercher ou toucher la carte. Un point touché se propose d'abord (« Prendre ce point »), il ne remplace rien sans accord.
 - « Rechercher dans cette zone » apparaît après un déplacement de la carte, et cherche les itinéraires de la zone.
+- Attribution camptocamp (23/12/2026) : chaque itinéraire camptocamp de la liste a un lien « Fiche camptocamp » et la liste porte son crédit ; une trace jointe nomme ses contributeurs (sans noms lus, renvoi à la page), avec le texte de la licence CC BY-SA et la page. Sur Relire, ce crédit accompagne les cotations.
 - Se déplie : « Importer un GPX », résultats de recherche.
 - « Aucun tracé fourni » et « Tracé contributif, à vérifier » restent deux états distincts.
 - Date, sous le lieu : « Une date », « Une période », « Pas encore décidé » (choix de départ).

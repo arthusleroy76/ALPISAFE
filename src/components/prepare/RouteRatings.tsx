@@ -6,6 +6,7 @@ import { GRADE_SCALES, gradeStep } from "@/domain/routes/grade-scales";
 import { isOld, sourceDay } from "@/domain/routes/routes";
 import { fr } from "@/i18n/fr";
 import { pictoTexts as t } from "@/i18n/fr-pictos";
+import { RouteCredit } from "./RouteCredit";
 import { useTrack } from "./useTrack";
 
 /** Sept crans neutres : une difficulté n'est pas un danger, pas de rouge ici. */
@@ -19,8 +20,11 @@ function Gauge({ rank, total }: { rank: number; total: number }) {
   );
 }
 
-/** Les cotations de la fiche camptocamp de l'itinéraire gardé, telles qu'écrites. Sans cotation : rien. */
-export function RouteRatings({ outing }: { outing: SavedOuting }) {
+/**
+ * Les cotations de la fiche camptocamp de l'itinéraire gardé, telles qu'écrites. Sans cotation : rien.
+ * `credit` : sur une page qui ne nomme pas les contributeurs ailleurs.
+ */
+export function RouteRatings({ outing, credit = false }: { outing: SavedOuting; credit?: boolean }) {
   const origin = useTrack(outing.main?.text ?? null)?.origin;
   if (origin?.source !== "c2c" || origin.grades.length === 0) return null;
   const modified = sourceDay(origin.modified);
@@ -49,6 +53,7 @@ export function RouteRatings({ outing }: { outing: SavedOuting }) {
         {isOld(origin.modified, new Date().getFullYear()) && <> <strong className="pill">{fr.routes.old}</strong></>}
         {copied && `, ${t.copied(copied)}`}. <a href={origin.licence.attributionUrl} target="_blank" rel="noopener">{fr.routes.attribution.c2c}</a>. <a href={origin.pageUrl} target="_blank" rel="noopener">{t.sheet}</a>
       </p>
+      {credit && <RouteCredit origin={origin} />}
     </section>
   );
 }

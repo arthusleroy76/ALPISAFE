@@ -171,3 +171,27 @@ test("la fiche avec un bulletin lu tient à 360 px", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Imprimer ou enregistrer en PDF" })).toBeVisible();
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
+
+test("itinéraires de la zone à 360 px : chaque fiche camptocamp a son lien, d'un seul tenant", async ({ page, network }) => {
+  // La liste est coupée à douze, du plus proche au plus loin : sans les sentiers, elle est toute à camptocamp.
+  network.down.add("osm");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await page.getByRole("button", { name: /autour de Vanoise/ }).click();
+  const zone = page.getByRole("region", { name: "Itinéraires de la zone" });
+  const rows = zone.getByRole("listitem");
+  await expect(rows.first()).toBeVisible();
+  const c2c = rows.filter({ has: page.getByRole("button", { name: /camptocamp ·/ }) });
+  const links = zone.getByRole("link", { name: /^Fiche camptocamp \(nouvel onglet\)/ });
+  expect(await c2c.count()).toBeGreaterThan(0);
+  await expect(links).toHaveCount(await c2c.count());
+  for (const row of await c2c.all()) {
+    const link = row.getByRole("link");
+    await expect(link).toHaveAttribute("href", /^https:\/\/www\.camptocamp\.org\/routes\/\d+$/);
+    await expect(link).toHaveAttribute("target", "_blank");
+    expect(await link.evaluate((a) => { const range = document.createRange(); range.selectNodeContents(a); return range.getClientRects().length; })).toBe(1);
+  }
+  await expect(zone).toContainText("© contributeurs de camptocamp.org (CC BY-SA)");
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});

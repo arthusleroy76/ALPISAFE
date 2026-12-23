@@ -61,6 +61,7 @@ export const fr = {
       zoneAsked: (sources: string, moment: string) => `Demandé ${moment} · ${sources}.`,
       withTrack: "Avec tracé",
       withoutTrack: "Sans tracé",
+      zoneSheet: "Fiche camptocamp (nouvel onglet)",
       touched: (at: string) => `Point touché : ${at}`,
       take: "Prendre ce point",
       drop: "Laisser",
@@ -895,6 +896,7 @@ export const fr = {
     newTab: (label: string) => `${label} (nouvel onglet)`,
     attribution: { c2c: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA", osm: "© contributeurs OpenStreetMap, ODbL" },
     authors: (names: string[]) => `Contributeurs : ${names.join(", ")}.`,
+    authorsOnPage: "Contributeurs : voir la page camptocamp.",
     sheetCredit: (names: string[], url: string) =>
       `Itinéraire camptocamp : contributeurs ${names.length > 0 ? names.join(", ") : ": voir la page camptocamp"} — CC BY-SA, ${url}`,
     licenceText: "Texte de la licence CC BY-SA (nouvel onglet)",
