@@ -123,7 +123,10 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
         <section className="prep-day" aria-labelledby="prep-day-title">
           <div className="prep-day-head">
             <h2 id="prep-day-title">{t.dayTitle(longDate(day))}</h2>
-            <p className="prep-read-at">{live ? t.readAt(momentText(read.askedAt)) : t.copyAt(momentText(read.askedAt))}</p>
+            <div className="prep-read-at">
+              <p>{live ? t.readAt(momentText(read.askedAt)) : t.copyAt(momentText(read.askedAt))} <a href="https://open-meteo.com/" rel="noopener">{t.sourceName}</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>.</p>
+              <p>{t.model}{place.kind === "massif" && ` ${t.massif}`}</p>
+            </div>
           </div>
           {copy ? (
             <div className="prep-reading">
@@ -132,13 +135,10 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
             </div>
           ) : <p className="notice">{live ? t.notCovered(longDate(day)) : t.copyOneDay(longDate(read.day))}</p>}
           <dl className="prep-facts">
-            <div><dt>{t.facts.source}</dt><dd><a href="https://open-meteo.com/" rel="noopener">{t.sourceName}</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a></dd></div>
-            <div><dt>{t.facts.asked}</dt><dd>{momentText(read.askedAt)}</dd></div>
             <div><dt>{t.facts.run}</dt><dd>{copy?.runAt ? formatMoment(copy.runAt, copy.timezone) : t.unknownRun}</dd></div>
             <div><dt>{t.facts.point}</dt><dd>{place.name}, {lat.replace(".", ",")} ; {lng.replace(".", ",")}</dd></div>
             <div><dt>{t.facts.elevation}</dt><dd>{copy && copy.elevation !== null ? t.metres(Math.round(copy.elevation).toLocaleString("fr-FR")) : t.unknownElevation}</dd></div>
           </dl>
-          {place.kind === "massif" && <p className="notice">{t.massif}</p>}
           <p className="notice notice-warn">{fr.weather.limits}</p>
           <div className="row">
             {copy && day !== date && <button type="button" className="button" onClick={takeDate}>{t.takeDate}</button>}

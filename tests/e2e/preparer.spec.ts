@@ -556,3 +556,18 @@ test("préparations illisibles : la page le dit au lieu de n'en montrer aucune",
   await page.goto("/fr/preparer");
   await expect(page.getByRole("alert").filter({ hasText: "Impossible de lire les préparations de cet appareil." })).toBeVisible();
 });
+
+test("à 1440 px, la source et la limite de la prévision se lisent avant les créneaux", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await chooseMassif(page);
+  await setDay(page, day(1));
+  await next(page).click();
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await expect(page.getByRole("figure")).toBeVisible();
+  const place = (locator: ReturnType<Page["locator"]>) => locator.evaluate((element) => element.getBoundingClientRect());
+  const slots = await place(page.getByRole("heading", { name: /Matin/ }));
+  for (const line of [page.getByRole("link", { name: /^Open-Meteo/ }).first(), page.getByText("Calcul de modèle, pas une mesure.", { exact: false }), page.getByText("centre approximatif du massif", { exact: false })]) {
+    expect((await place(line)).bottom).toBeLessThan(slots.top);
+  }
+  expect((await place(page.getByRole("definition").filter({ hasText: "°C" }).first())).bottom).toBeLessThan((await place(bar(page))).top);
+});

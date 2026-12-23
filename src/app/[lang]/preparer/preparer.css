@@ -221,11 +221,16 @@
   .prep-facts > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: baseline; gap: .5rem; }
   .prep-day { gap: .75rem; }
   .prep-reading { padding: .75rem; }
+  /* Les valeurs d'abord, la courbe ensuite. */
+  .prep-reading .prep-profile { order: 1; }
+  .prep-meteo .prep-mini-map { margin-block: -1rem; }
   .prep-part { grid-template-columns: minmax(0, 1fr); }
   .prep-part h2 { display: flex; align-items: baseline; gap: .75rem; }
   .prep-count { font-size: 3rem; }
   .prep-copy table { font-size: .72rem; }
-  .prep-copy thead td { width: 27%; }
+  .prep-copy tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .prep-copy thead td { display: none; }
+  .prep-copy tbody th { grid-column: 1 / -1; padding-bottom: 0; }
 }
 
 /* Bandeau posé sur la carte : la page ne défile pas, le bandeau défile à l'intérieur. */

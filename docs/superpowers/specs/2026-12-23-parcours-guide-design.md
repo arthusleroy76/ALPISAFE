@@ -137,9 +137,9 @@ Carnet de préparation et carte topo contemporaine : Inter, une page = un bloc (
 
 - Titre : « Quelle météo surveiller ? ». Phrase : « La prévision du lieu, créneau par créneau, du matin au soir. »
 - Trois niveaux : la journée en quatre créneaux, à lire d'abord ; « Heure par heure », à comparer ; « Comparer les modèles », à approfondir. L'écart entre modèles est une incertitude : tant qu'il n'est pas demandé, une ligne visible dit « Un seul assemblage de modèles lu. L'écart avec les autres n'est pas affiché. », avec le bouton à côté.
-- Composition : pleine largeur. Une ligne de jours, puis la journée de gauche à droite : le profil de l'isotherme 0 °C au-dessus de quatre créneaux alignés (nuit 0 à 6 h, matin 6 à 12 h, après-midi 12 à 18 h, soir 18 à 24 h). Téléphone : les créneaux se suivent de haut en bas.
+- Composition : pleine largeur. Une ligne de jours, puis la journée de gauche à droite : le profil de l'isotherme 0 °C au-dessus de quatre créneaux alignés (nuit 0 à 6 h, matin 6 à 12 h, après-midi 12 à 18 h, soir 18 à 24 h). Téléphone : les créneaux se suivent de haut en bas, avant le profil, pour qu'une première valeur se lise sans défiler à 375 px.
 - Chaque créneau : phénomènes écrits, températures, rafale la plus forte et son heure, précipitations, isotherme. « non fournie » pour une valeur absente, et le nombre d'heures manquantes.
-- Toujours visible, jamais plié : source, heure de la demande, heure du calcul, point et altitude du modèle, et la limite de la prévision. Pour un massif : « Point lu : centre approximatif du massif. Il ne vaut pas pour tout le secteur. »
+- Sous le titre de la journée, avant les valeurs : heure de la demande, source, licence, « Calcul de modèle, pas une mesure. » et, pour un massif, le point lu. Sous les créneaux, jamais plié : heure du calcul, point et altitude du modèle, et la limite complète. Pour un massif : « Point lu : centre approximatif du massif. Il ne vaut pas pour tout le secteur. »
 - Se déplie : « Heure par heure ».
 - Rien ne part avant « Lire la prévision ».
 - Note : « Ce que je surveille ».

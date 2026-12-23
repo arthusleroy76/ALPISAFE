@@ -129,7 +129,6 @@ export const fr = {
       profileNone: "Isotherme 0 °C non fournie pour ce jour.",
       facts: {
         source: "Source",
-        asked: "Heure de la demande",
         run: "Heure du calcul",
         point: "Point lu",
         elevation: "Altitude du modèle",
@@ -138,6 +137,7 @@ export const fr = {
       unknownRun: "non donnée",
       unknownElevation: "non donnée",
       metres: (value: string) => `${value} m`,
+      model: "Calcul de modèle, pas une mesure.",
       massif: "Point lu : centre approximatif du massif. Il ne vaut pas pour tout le secteur.",
       hourly: "Heure par heure",
       hourlyCopy: "Relis la prévision pour l’heure par heure et la comparaison des modèles.",
