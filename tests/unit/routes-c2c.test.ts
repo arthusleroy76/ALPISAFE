@@ -165,6 +165,20 @@ describe("itinéraire", () => {
     expect(parseC2cRoute(itineraire, { versions: [{ written_at: "2020-13-01T00:00:00Z" }] })!.modified).toBeNull();
   });
 
+  it("nomme chaque contributeur une fois, dans l'ordre de sa première version", () => {
+    const history = {
+      versions: [
+        { user_id: 2, name: "Bruno", written_at: "2019-01-01T00:00:00Z" },
+        { user_id: 1, name: "Alice", written_at: "2017-01-01T00:00:00Z" },
+        { user_id: 1, name: "Alice", written_at: "2020-01-01T00:00:00Z" },
+        { user_id: 3, name: "Masqué", written_at: "2018-01-01T00:00:00Z", masked: true },
+        { user_id: 4, name: "  ", written_at: "2018-01-01T00:00:00Z" },
+      ],
+    };
+    expect(parseC2cRoute(itineraire, history)!.authors).toEqual(["Alice", "Bruno"]);
+    expect(parseC2cRoute(itineraire, null)!.authors).toEqual([]);
+  });
+
   it("donne la page, la licence et les liens", () => {
     expect(details.pageUrl).toBe("https://www.camptocamp.org/routes/845733");
     expect(details.licence.attributionUrl).toBe("https://www.camptocamp.org/routes/history/845733/fr");

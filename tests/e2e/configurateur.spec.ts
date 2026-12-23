@@ -121,7 +121,7 @@ test("4. fiche avec tracé et fiche sans tracé : un message et des actions diff
   await expect(sheet(page)).toContainText("Aucun tracé fourni");
   await expect(sheet(page)).not.toContainText(ROUTES_WARNING);
   await expect(sheet(page).getByRole("button", { name: "Ouvrir cet itinéraire" })).toHaveCount(0);
-  await expect(sheet(page).getByRole("link", { name: /Voir la fiche source/ })).toBeVisible();
+  await expect(sheet(page).getByRole("link", { name: /Voir ou corriger sur camptocamp/ })).toBeVisible();
   await expect(sheet(page).getByText("Importer un GPX")).toBeVisible();
   // La date dite est celle de la fiche chez sa source, rien d'autre.
   await expect(sheet(page)).toContainText(/Fiche modifiée le|Date de modification inconnue/);

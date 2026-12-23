@@ -9,7 +9,6 @@ import {
 import type { Bbox } from "@/domain/routes/geo";
 import type { RouteActivity } from "@/domain/routes/c2c";
 import { providers } from "@/providers";
-import { siteConfig } from "@/seo/site";
 
 const KEEP_MS = 60 * 60_000;
 const WINDOW_MS = 60_000;
@@ -101,4 +100,7 @@ export function createC2cSource({ url, userAgent, fetcher = fetch, now = Date.no
   };
 }
 
-export const c2cSource = createC2cSource({ url: providers.routes.c2c.url, userAgent: `AlpiSafe (+${siteConfig.url})` });
+/** Conditions d'API de camptocamp : nom de l'application et moyen de contact. Fixe, pour rester joignable hors production. */
+const USER_AGENT = "AlpiSafe (+https://alpisafe.vercel.app)";
+
+export const c2cSource = createC2cSource({ url: providers.routes.c2c.url, userAgent: USER_AGENT });

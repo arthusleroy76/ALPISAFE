@@ -59,3 +59,11 @@ Réglé le 14/12/2026 (1.2) : clé Windy Webcams créée par la personne, posée
 Réglé le 14/12/2026 (1.5) : éditeur particulier non professionnel, anonyme (choix de la personne). Page `/fr/mentions-legales` faite : contact par e-mail (adresse provisoire, à remplacer par une adresse dédiée) et hébergeur Vercel Inc. (adresse relevée le 14/12 par recherche web dans les textes de Vercel). Aucune adresse personnelle sur le site ni dans le dépôt. À faire relire (1.6) ; l'anonymat ne tiendra plus avec la marketplace à commission.
 
 Réglé le 14/12/2026 (1.7) : conditions particulières du portail Météo-France lues (texte collé par la personne), relevé dans `sources-et-licences.md`. Aucun obstacle vu pour le relais du bulletin, qui affiche source, date de diffusion et Licence Ouverte 2.0. Reste, pour le juriste et avant ouverture publique : la licence et les quotas sur la page de l'API.
+
+## 5. Adhésion à l'association camptocamp (conditions d'API du 19/12/2026)
+
+| # | Quoi | Détail |
+|---|---|---|
+| 5.1 | Adhérer à l'association Camptocamp en tant que personne morale, chaque année, **avant tout trafic régulier ou toute version payante** | Demandé par ses conditions d'API (https://www.camptocamp.org/articles/1975413, lues le 23/12/2026). Décision et paiement par toi, sur https://www.helloasso.com/associations/camptocamp-association ; **prix à lire** (non lu). Il faut une personne morale : AlpiSafe est aujourd'hui édité par un particulier. Pour un projet bénévole, l'association invite à la contacter (https://www.camptocamp.org/articles/106727), ce qui peut aussi se faire en relance de la lettre du 14/12 |
+| 5.2 | Sans adhésion ni réponse au moment d'ouvrir au public | Couper la source : `NEXT_PUBLIC_C2C_URL=off` dans Vercel |
+
