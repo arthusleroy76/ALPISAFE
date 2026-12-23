@@ -4,7 +4,7 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 
 ## Dernier commit de `main` relu
 
-`c4e18c4` (22/12/2026, relais Overpass de secours, #57).
+`4b9fd9e` (23/12/2026, parcours guidé « Préparer une sortie », #65).
 
 ## Passages
 
@@ -71,3 +71,28 @@ Laissé :
 - Sous une alerte, « Ouvrir » et « Ne plus suivre » se répètent (détail puis ligne de la sortie) : voulu par #33, à revoir avec la liste des sorties.
 - Parkings : « Altitude : 2130 m » sans espace des milliers et « 2.1 m » avec un point, valeurs recopiées d'OpenStreetMap et testées telles quelles.
 - Non vérifiable ici : vrais téléphones, Safari et Firefox, vraie réponse de Météo-France et de Hub'Eau, essai avec des pratiquants.
+
+### 23/12/2026 (agent `refonte`), de `c4e18c4` à `4b9fd9e`
+
+Relu : #56 (boutons de l'en-tête de sortie), #61 (conditions de camptocamp), #62 (« Ailleurs pour ta sortie »), #63 (documents), #64 (recherche et webcams des Pyrénées), #65 (parcours « Préparer une sortie » et relecture sans réseau). #58 à #60 étaient déjà notés ci-dessus : pas refaits. Écrans vus à 1440×900 et 375×812, données factices des tests : les six pages de `/fr/preparer`, `/fr/hors-ligne` (liste et préparation relue), l'entrée d'une préparation sans tracé sur `/fr/carte`.
+
+Une autre conversation réécrit la mise en page de `/fr/preparer` : ni CSS, ni mise en page, ni pictogrammes touchés ici.
+
+Corrigé (textes et affichage, un test e2e par défaut, vu échouer d'abord) :
+
+- Page Lieu, itinéraires de la zone : deux sources en panne donnaient « Aucun itinéraire trouvé ici par ces sources ». La source sans réponse ou saturée est nommée, « aucun itinéraire » n'est écrit que si toutes ont répondu, et la demande porte son heure et ses sources.
+- Copie gardée de la prévision (Relire et sans réseau) : un créneau sans aucune heure fournie disait « Aucun phénomène écrit ». Il dit « non fournie ». Neige et précipitations, gardées mais absentes du tableau, y sont.
+- Itinéraire choisi sans tracé : la fiche source n'était plus liée nulle part. Crédit et lien « Voir ou corriger » affichés.
+- Petite carte sans WebGL : cadre vide. Une phrase le dit.
+- Textes faux ou inutiles : « revenir à la météo plus tard » sur la page Météo ; « du matin au soir » alors que la nuit est lue ; « danger d'avalanche sur le tracé » sans tracé ; « ce que personne n'a évalué » ; bouton « Sans date » (devient « Reporter sans date »).
+- `/fr/hors-ligne` : « Ajoutes-en un pour la voir ici » (impossible sur cette page) et « quand le réseau revient » alors que le réseau est là.
+- « Ailleurs pour ta sortie » : il n'était pas dit que les liens s'ouvrent dans un nouvel onglet.
+
+Signalé, non corrigé :
+
+- Mise en page (à traiter dans la réécriture en cours) : à la page Météo, la limite de la prévision et « centre approximatif du massif » viennent après les créneaux ; à 375×812, aucune valeur de créneau dans le premier écran après la lecture ; à 1440×900, la source de la prévision est sous la barre ; dans la copie gardée à 375 px, les mots se coupent en colonnes étroites (« phénomèn/e »).
+- Logique, agent `itineraires-refuges` : conditions de camptocamp dans le parcours. La liste de la zone n'a pas de lien par itinéraire, et une trace jointe ne montre ni les noms des contributeurs ni le lien vers le texte de la licence.
+- Logique, agent `sortie` : au-delà de 7 jours, la ligne des jours reste cliquable alors qu'aucune lecture n'est proposée.
+- Vu une fois, non reproduit sur 6 essais : contraste insuffisant relevé sur le titre replié « Ailleurs pour ta sortie » dans `tests/e2e/ailleurs.spec.ts`.
+- Non vérifiable ici : vrais téléphones, Safari et Firefox, mode avion réel, vraies réponses de camptocamp, Overpass, refuges.info et Météo-France, lecteur d'écran.
+

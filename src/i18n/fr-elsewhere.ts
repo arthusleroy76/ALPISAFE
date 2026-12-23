@@ -1,7 +1,7 @@
 /** Textes du bloc « Ailleurs pour ta sortie », hors de `fr.ts` : ils ne chargent qu'avec l'onglet Préparer. */
 export const elsewhereTexts = {
   title: "Ailleurs pour ta sortie",
-  intro: "Des sites que des pratiquants consultent. AlpiSafe ne reprend pas leurs données et ne les note pas : chacun a ses conditions, ses dates et ses limites.",
+  intro: "Des sites que des pratiquants consultent. AlpiSafe ne reprend pas leurs données et ne les note pas : chacun a ses conditions, ses dates et ses limites. Chaque lien s’ouvre dans un nouvel onglet.",
   privacy: "Rien ne part avant ton clic. Un lien marqué « avec ta position » envoie alors au site le point de départ de ta trace, arrondi à 0,01°.",
   privacyPlace: "Rien ne part avant ton clic. Un lien marqué « avec ta position » envoie alors au site le point de ton lieu, arrondi à 0,01°.",
   withPoint: "avec ta position",

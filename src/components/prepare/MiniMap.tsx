@@ -33,7 +33,8 @@ function parseChoice(raw: string | null): Choice {
 }
 
 function Shown({ outing }: { outing: SavedOuting }) {
-  const { onApi, setStatus, onView, initialView, styleInput, marked } = usePrepMap(outing);
+  const { onApi, status, setStatus, onView, initialView, styleInput, marked } = usePrepMap(outing);
+  if (status === "no-webgl") return <p className="prep-map-fallback">{t.noWebgl}</p>;
   return (
     <MapCanvas
       styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} parking={null} weatherPoint={null} huts={NONE} onHut={noop}

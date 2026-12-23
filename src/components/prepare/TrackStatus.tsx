@@ -14,7 +14,23 @@ const t = fr.prepare.place;
 export function TrackStatus({ outing, track }: { outing: SavedOuting; track: ParsedGpx | null }) {
   const { update } = useParcours();
   const { main } = outing;
-  if (!main) return outing.prep?.place?.kind === "itineraire" ? <p className="prep-track">{t.noTrack}</p> : null;
+  const place = outing.prep?.place;
+  if (!main) {
+    if (place?.kind !== "itineraire") return null;
+    // La fiche source reste à un clic, avec son crédit, même sans tracé à montrer.
+    const source = place.source === "c2c" || place.source === "osm" ? place.source : null;
+    return (
+      <div className="prep-track stack">
+        <p>{t.noTrack}</p>
+        {source && place.url && (
+          <p className="hint prep-links">
+            <span>{fr.routes.attribution[source]}</span>
+            <a href={place.url} target="_blank" rel="noopener">{fr.routes.page[source]}</a>
+          </p>
+        )}
+      </div>
+    );
+  }
   const origin = track?.origin;
   const { reasons } = prepStates(outing).lieu;
 
