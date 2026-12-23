@@ -36,7 +36,7 @@ describe("relire la préparation", () => {
   });
 
   it("rend des listes vides sans lieu ni trace", () => {
-    expect(buildReview({ ...draft(), prep: null }, now)).toEqual({ toCheck: [], notAssessed: [], filled: [], forecast: null });
+    expect(buildReview({ ...draft(), prep: null }, now)).toEqual({ toCheck: [], notAssessed: [], filled: [], notes: [], bulletins: { shown: [], elsewhere: false }, forecast: null });
   });
 
   it("garde une prévision lue parmi les choses à vérifier, avec sa copie datée", () => {
@@ -80,8 +80,8 @@ describe("relire la préparation", () => {
     const review = buildReview(checkStep(outing, "repli", read), now);
     expect(review.toCheck.find((l) => l.id === "nuit")).toMatchObject({ text: expect.stringContaining("Refuge fictif"), action: "Compléter" });
     expect(ids(review, "toCheck")).toEqual(["meteo", "nuit"]);
-    expect(review.filled.find((l) => l.id === "note-n1")?.text).toBe("Neige dure · Observé il y a 12 jours (vendredi 11 décembre) · Col · Source : Ami");
-    expect(ids(review, "filled")).toEqual(["lieu", "date", "note-n1", "dernier-retour", "groupe", "acces", "depart", "triggers", "plan-b", "limite", "coche-repli"]);
+    expect(review.notes).toMatchObject([{ id: "note-n1", text: "Neige dure", detail: "Observé il y a 12 jours (vendredi 11 décembre) · Lieu : Col · Source : Ami" }]);
+    expect(ids(review, "filled")).toEqual(["lieu", "date", "dernier-retour", "groupe", "acces", "depart", "triggers", "plan-b", "limite", "coche-repli"]);
     expect(review.filled.at(-1)?.text).toBe("Vérifié par toi le 23 décembre à 14\u00a0h\u00a005.");
   });
 

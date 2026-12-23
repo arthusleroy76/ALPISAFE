@@ -34,3 +34,11 @@ La personne veut une fiche finale de préparation qui réunit ses retours de ter
 ## Licences
 
 Météo-France : Licence Ouverte 2.0. SLF et Euregio : CC BY 4.0. Voir `docs/sources-et-licences.md`. Source, date et lien accompagnent chaque extrait, à l'écran comme sur papier.
+
+## Précisé à la construction (23/12/2026)
+
+- Un bulletin expiré garde sa zone, ses heures et son lien, sans degrés ni problèmes, comme les blocs de la carte.
+- L’avis que Météo-France publie en tête de son bulletin est repris dans l’extrait.
+- Un bulletin déjà expiré à la lecture, ou un point sans bulletin, ne laisse aucun extrait et n’efface pas le précédent.
+- Un bulletin lu après « j’ai vérifié » retire la coche de Conditions.
+- Une nouvelle lecture d’un même service remplace l’extrait même si elle vient d’un autre lieu.

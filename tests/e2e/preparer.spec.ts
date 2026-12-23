@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./support";
 
@@ -588,7 +589,7 @@ test("les signes vus se cochent sur un retour, avec leur pictogramme ; aucune ca
   await expect(seen).toContainText("Signe de danger");
   await expect(seen.locator('[data-picto="signe"]')).toBeVisible();
   await openStep(page, "Relire");
-  await expect(page.getByRole("region", { name: "Renseigné" })).toContainText("Signes notés : Signe de danger (bruit sourd, fissure)");
+  await expect(page.getByRole("region", { name: "Retours et notes" })).toContainText("Signes notés : Signe de danger (bruit sourd, fissure)");
 });
 
 test("les cotations de l’itinéraire gardé s’affichent avec pictogramme, échelle, source et date", async ({ page }) => {
@@ -737,4 +738,105 @@ test("les textes ne disent que ce qui est vrai : repli sans date, danger sans tr
   const unknown = page.getByRole("region", { name: "Pas évalué" });
   await expect(unknown).toContainText("Danger d’avalanche");
   await expect(unknown).not.toContainText("sur le tracé");
+});
+
+const bulletinPart = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche" });
+const notesPart = (page: Page) => page.getByRole("region", { name: "Retours et notes" });
+
+/** Conditions : le bulletin du massif, fictif, lu comme le ferait la personne. */
+async function readBra(page: Page) {
+  await openStep(page, "Conditions");
+  await page.getByRole("button", { name: "Lire le bulletin" }).click();
+  await expect(page.getByText(/^Risque \d sur 5/).filter({ visible: true }).first()).toBeVisible();
+}
+
+test("fiche : le bulletin lu et les retours se retrouvent sur Relire après rechargement, puis s'impriment", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.print = () => void Object.assign(window, { printed: true });
+  });
+  await chooseMassif(page);
+  await setDay(page, day(0));
+  await openStep(page, "Relire");
+  await expect(bulletinPart(page)).toContainText("Aucun bulletin d’avalanche lu.");
+
+  await openStep(page, "Conditions");
+  await page.getByRole("button", { name: "Ajouter un retour" }).click();
+  await page.getByLabel("Ce qui a été vu").fill("Plaques sous le col fictif");
+  await page.getByLabel("Date d’observation").fill(day(-1));
+  await page.getByLabel("Source", { exact: true }).fill("Gardien fictif");
+  await page.getByRole("button", { name: "Garder" }).click();
+  await page.getByRole("button", { name: "Ajouter une note" }).click();
+  await page.getByLabel("Ce que tu en penses").fill("Note fictive à moi");
+  await page.getByRole("button", { name: "Garder" }).click();
+  await readBra(page);
+  await openStep(page, "Relire");
+  await expect(saved(page)).toBeVisible();
+  await page.reload();
+
+  const bulletin = bulletinPart(page);
+  await expect(bulletin.getByRole("heading", { name: "Météo-France" })).toBeVisible();
+  await expect(bulletin).toContainText("Massif luVanoise");
+  await expect(bulletin).toContainText(/Degré \d sur 5 : /);
+  await expect(bulletin).toContainText(/jusqu’au .+, heure de Paris/);
+  await expect(bulletin).toContainText("Licence Ouverte 2.0");
+  await expect(bulletin.getByRole("link", { name: "https://meteofrance.com/meteo-montagne" })).toBeVisible();
+  await expect(bulletin).not.toContainText("ne couvre pas");
+  await expect(notesPart(page)).toContainText("Plaques sous le col fictif");
+  await expect(notesPart(page)).toContainText(/Observé hier \(.+\) · Source : Gardien fictif/);
+  await expect(notesPart(page)).toContainText("Note fictive à moi");
+  await expect(page.getByRole("region", { name: "Renseigné" })).not.toContainText("Plaques sous le col fictif");
+  await expect(page.getByRole("region", { name: "Pas évalué" })).toContainText("Lis le bulletin d’avalanche en entier.");
+  // Lire un bulletin ne coche rien.
+  await expect(page.getByRole("checkbox", { name: "Conditions : j’ai vérifié" })).not.toBeChecked();
+
+  await expect(page.getByText("Tes notes personnelles sont imprimées aussi.")).toBeVisible();
+  await expect(page.getByText(/^Fiche imprimée le/)).toBeHidden();
+  await page.getByRole("button", { name: "Imprimer ou enregistrer en PDF" }).click();
+  expect(await page.evaluate(() => (window as unknown as { printed?: boolean }).printed)).toBe(true);
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations).toEqual([]);
+
+  await page.emulateMedia({ media: "print", colorScheme: "dark" });
+  await expect(page.getByRole("button", { name: "Imprimer ou enregistrer en PDF" })).toBeHidden();
+  await expect(page.getByText(/^Fiche imprimée le .+\d{4}/)).toBeVisible();
+  await expect(notesPart(page)).toContainText("Note fictive à moi");
+  await expect(bulletin.getByRole("link", { name: "https://meteofrance.com/meteo-montagne" })).toBeVisible();
+  // Sans couleur, les barres pleines du degré restent pleines et les vides restent vides.
+  const bars = await bulletin.locator(".danger-icon").first().locator("rect").evaluateAll((rects) => rects.map((rect) => getComputedStyle(rect).fill));
+  expect(new Set(bars)).toEqual(new Set(["rgb(0, 0, 0)", "none"]));
+});
+
+test("fiche : jour non couvert, lieu changé ; un échec de lecture n'efface pas l'extrait", async ({ page, network }) => {
+  await chooseMassif(page);
+  await setDay(page, day(4));
+  await readBra(page);
+  await openStep(page, "Relire");
+  await expect(bulletinPart(page)).toContainText("Ce bulletin ne couvre pas le jour de ta sortie");
+
+  network.down.add("bra");
+  await openStep(page, "Conditions");
+  await page.reload();
+  await page.getByRole("button", { name: "Lire le bulletin" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Bulletin" }).first()).toBeVisible();
+  await openStep(page, "Relire");
+  await expect(bulletinPart(page).getByRole("heading", { name: "Météo-France" })).toBeVisible();
+
+  await step(page, "Lieu et date").click();
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await page.getByRole("button", { name: "Écrins", exact: true }).click();
+  await openStep(page, "Relire");
+  await expect(bulletinPart(page)).toContainText("Un bulletin lu pour un autre lieu n’est pas repris.");
+  await expect(bulletinPart(page).getByRole("heading", { name: "Météo-France" })).toHaveCount(0);
+});
+
+test("fiche : un bulletin expiré depuis la lecture ne montre plus ses degrés", async ({ page }) => {
+  const hour = 3_600_000;
+  const validTo = Date.now() - hour;
+  await seed(page, {
+    place: fictivePlace,
+    bulletins: { slf: { service: "slf", zone: "Région Fictive", authors: [], place: "45.3800,6.8300", readAt: validTo - 5 * hour, publishedAt: validTo - 24 * hour, validFrom: validTo - 24 * hour, validTo, ratings: [{ level: 3, word: "marqué" }], problems: [], aspects: [], warning: "" } },
+  });
+  await page.goto("/fr/preparer/relire?sortie=posee");
+  await expect(bulletinPart(page)).toContainText(/Ce bulletin a expiré le .+, heure suisse/);
+  await expect(bulletinPart(page)).not.toContainText("sur 5");
+  await expect(bulletinPart(page).getByRole("link", { name: /slf\.ch/ })).toBeVisible();
 });

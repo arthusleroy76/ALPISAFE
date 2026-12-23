@@ -2,16 +2,22 @@
 import { SIGN_LABELS } from "../../i18n/fr-pictos";
 import type { SavedOuting } from "../outing/saved";
 import { longDate } from "../weather/briefing";
-import { basisOf, CHECKABLE, EMPTY_PREP, PREP_STEPS, type PrepPlace, type PrepStepId, type TerrainNote, type WeatherCopy } from "./prep";
+import { BULLETIN_SERVICES, type BulletinExtract } from "./bulletin";
+import { basisOf, CHECKABLE, EMPTY_PREP, placeKey, PREP_STEPS, type PrepPlace, type PrepStepId, type TerrainNote, type WeatherCopy } from "./prep";
 import { checkedText, dateTitle, hutFull, isHutFull, momentText, prepStates, whenText } from "./states";
+import { terrainTimeline } from "./terrain";
 import { localDay, reach } from "./weather-slots";
 
 export type ReviewAction = "Compléter" | "Revoir" | "Modifier" | null;
-export type ReviewLine = { id: string; step: PrepStepId; title: string; text: string; action: ReviewAction };
+export type ReviewLine = { id: string; step: PrepStepId; title: string; text: string; action: ReviewAction; detail?: string };
 export type Review = {
   toCheck: ReviewLine[];
   notAssessed: ReviewLine[];
   filled: ReviewLine[];
+  /** Les retours de terrain, le plus récent en haut, puis les notes personnelles. */
+  notes: ReviewLine[];
+  /** `elsewhere` : un extrait a été lu pour un autre lieu, il n'est pas rendu. */
+  bulletins: { shown: BulletinExtract[]; elsewhere: boolean };
   /** Absente quand le lieu ou la date ont changé depuis la lecture. */
   forecast: { text: string; day: string; copy: WeatherCopy } | null;
 };
@@ -31,12 +37,22 @@ export function observedAge(observedOn: string, now: Date): string {
   return days > 0 ? `Observé il y a ${days} jours (${longDate(observedOn)})` : `Observé le ${longDate(observedOn)}`;
 }
 
-const noteText = (note: TerrainNote, now: Date) =>
-  [note.text, note.kind === "terrain" ? observedAge(note.observedOn, now) : "", note.area, note.source && `Source : ${note.source}`, note.signs.length > 0 && `Signes notés : ${note.signs.map((sign) => SIGN_LABELS[sign]).join(", ")}`].filter(Boolean).join(" · ");
+/** Sur papier, « hier » ne veut plus rien dire : la date est toujours écrite. */
+function noteDetail(note: TerrainNote, now: Date): string {
+  if (note.kind !== "terrain") return "";
+  const age = observedAge(note.observedOn, now);
+  const bare = note.observedOn && !age.includes(longDate(note.observedOn));
+  return [
+    bare ? `${age} (${longDate(note.observedOn)})` : age,
+    note.area && `Lieu : ${note.area}`,
+    note.source ? `Source : ${note.source}` : "Source non notée",
+    note.signs.length > 0 && `Signes notés : ${note.signs.map((sign) => SIGN_LABELS[sign]).join(", ")}`,
+  ].filter(Boolean).join(" · ");
+}
 
 export function buildReview(outing: SavedOuting, now: Date): Review {
   const prep = outing.prep ?? EMPTY_PREP;
-  const review: Review = { toCheck: [], notAssessed: [], filled: [], forecast: null };
+  const review: Review = { toCheck: [], notAssessed: [], filled: [], notes: [], bulletins: { shown: [], elsewhere: false }, forecast: null };
   if (!prep.place && !outing.main) return review;
 
   const line = (step: PrepStepId, id: string, title: string, text: string, action: ReviewAction = null): ReviewLine => ({ id, step, title, text, action });
@@ -95,7 +111,13 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   if (prep.place) note("lieu", "lieu", "Lieu", `${[prep.place.name, prep.place.where].filter(Boolean).join(", ")} · Source : ${SOURCES[prep.place.source]}`);
   if (when) note("lieu", "date", "Date", dateTitle(when));
   if (prep.weather.note.trim()) note("meteo", "surveiller", "Ce que je surveille", prep.weather.note);
-  for (const item of prep.terrain) note("conditions", `note-${item.id}`, item.kind === "terrain" ? "Retour de terrain" : "Note personnelle", noteText(item, now));
+  for (const item of [...terrainTimeline(prep.terrain), ...prep.terrain.filter((entry) => entry.kind === "perso")]) {
+    const title = item.kind === "terrain" ? "Retour de terrain" : "Note personnelle";
+    review.notes.push({ ...line("conditions", `note-${item.id}`, title, item.text, "Modifier"), detail: noteDetail(item, now) });
+  }
+  const bulletins = BULLETIN_SERVICES.flatMap((service) => prep.bulletins[service] ?? []);
+  review.bulletins.shown = bulletins.filter((bulletin) => bulletin.place === placeKey(prep.place));
+  review.bulletins.elsewhere = review.bulletins.shown.length < bulletins.length;
   const latest = terrain.map((item) => item.observedOn).filter(Boolean).sort().at(-1);
   if (latest) {
     const age = observedAge(latest, now);

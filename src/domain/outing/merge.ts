@@ -54,6 +54,7 @@ function mergePrep(base: Prep | null, mine: Prep | null, stored: Prep | null): P
   return {
     ...pickFields(b, m, s),
     weather: pickFields(b.weather, m.weather, s.weather),
+    bulletins: pickFields(b.bulletins, m.bulletins, s.bulletins),
     terrain: mergeRows((note) => note.id, b.terrain, m.terrain, s.terrain).slice(0, TERRAIN_MAX),
     basis: pickFields(b.basis, m.basis, s.basis),
     checked,

@@ -13,6 +13,7 @@ const full: Prep = {
   later: ["repli"],
   weather: { read: { askedAt: 1_700_000_000_000, day: "2027-01-02", copy }, note: "Vent" },
   terrain: [{ id: "n1", kind: "terrain", text: "Neige dure", observedOn: "2026-12-11", area: "Col", source: "Ami", addedOn: "2026-12-23", signs: [] }],
+  bulletins: {},
   access: "Car",
   night: { planned: true, hut: "Refuge fictif", booking: "complet", bookedFor: "2027-01-02", bookedHut: "" },
   triggers: "Vent fort",

@@ -2,6 +2,7 @@
 import type { SavedOuting } from "../outing/saved";
 import { describeDate } from "../outing/details";
 import { isTimezone, number, record } from "../weather/forecast";
+import { pointKey, readBulletins, type Bulletins } from "./bulletin";
 
 export const PREP_STEPS = [
   { id: "lieu", label: "Lieu et date", title: "Où veux-tu aller ?", phrase: "Un massif suffit pour commencer. La date et le tracé peuvent venir plus tard." },
@@ -68,6 +69,8 @@ export type Prep = {
   later: PrepStepId[];
   weather: { read: WeatherRead | null; note: string };
   terrain: TerrainNote[];
+  /** Le dernier extrait lu de chaque service d'avalanche. */
+  bulletins: Bulletins;
   access: string;
   night: Night;
   triggers: string;
@@ -79,7 +82,7 @@ export type Prep = {
 };
 
 export const EMPTY_PREP: Prep = {
-  place: null, period: null, step: "lieu", visited: [], later: [], weather: { read: null, note: "" }, terrain: [], access: "",
+  place: null, period: null, step: "lieu", visited: [], later: [], weather: { read: null, note: "" }, terrain: [], bulletins: {}, access: "",
   night: { planned: null, hut: "", booking: "a-faire", bookedFor: "", bookedHut: "" }, triggers: "", basis: {}, checked: {}, checkedFor: {},
 };
 
@@ -210,6 +213,7 @@ export function readPrep(value: unknown): Prep | null {
     later: readSteps(data.later),
     weather: readWeather(data.weather),
     terrain: list(data.terrain).flatMap(readNote).slice(0, TERRAIN_MAX),
+    bulletins: readBulletins(data.bulletins),
     access: text(data.access, NOTE_MAX),
     night: readNight(data.night),
     triggers: text(data.triggers, NOTE_MAX),
@@ -219,7 +223,7 @@ export function readPrep(value: unknown): Prep | null {
   };
 }
 
-export const placeKey = (place: PrepPlace | null) => (place ? `${place.lat.toFixed(4)},${place.lng.toFixed(4)}` : "");
+export const placeKey = (place: PrepPlace | null) => (place ? pointKey(place) : "");
 
 export const whenKey = (date: string, period: Period | null) => (isDay(date) ? date : period ? `${period.from}/${period.to}` : "");
 
@@ -248,11 +252,12 @@ export function stepContent({ prep, details, timing, planB }: SavedOuting, step:
   }
 }
 
-/** Empreinte courte (FNV-1a) du lieu, de la date et du contenu d'une étape. */
+/** Empreinte courte (FNV-1a) du lieu, de la date et du contenu d'une étape ; pour Conditions, des bulletins lus aussi. */
 export function stepSignature(outing: SavedOuting, step: PrepStepId): string {
   const { place, when } = basisOf(outing);
   let hash = 0x811c9dc5;
-  for (const char of JSON.stringify([place, when, stepContent(outing, step)])) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193);
+  const reads = step === "conditions" ? Object.values(outing.prep?.bulletins ?? {}).map((bulletin) => bulletin.readAt).sort() : [];
+  for (const char of JSON.stringify([place, when, stepContent(outing, step), ...(reads.length ? [reads] : [])])) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193);
   return (hash >>> 0).toString(36);
 }
 
