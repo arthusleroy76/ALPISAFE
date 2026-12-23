@@ -9,6 +9,8 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 
 **Fait (1er/12)** : onglets du haut (Carte, Préparer, Météo, Marketplace, Sources, Sécurité) avec adresse par onglet du panneau, et page `/fr/marketplace` qui dit qu'elle n'est pas ouverte.
 
+**Fait (23/12), branche `meteo/page-directe`** : « Météo » mène à `/fr/meteo`, sans la carte, avec trois catégories (Météo, Avalanche, Retours) et l'ajout d'un bulletin plus récent à une sortie enregistrée sur l'appareil, après confirmation. Conception : `superpowers/specs/2026-12-23-page-meteo-directe-design.md`. **Reste** : essai avec de vraies personnes et sur un vrai téléphone ; sorties présentes seulement dans le compte. Le bulletin d'avalanche se garde à l'étape Conditions, où la catégorie Avalanche mène.
+
 ## 1. Finir le sprint 2 (carte et préparation)
 1. **Fait (30/11)** : recherche de lieux, IGN et Photon. Reste avant ouverture publique : décider d'une instance Photon à soi. **Pyrénées et Andorre ouvertes le 23/12** (recherche de lieux et webcams, conception `superpowers/specs/2026-12-23-pyrenees-design.md`).
 2. **Fait (30/11)** : activité, date, participants, nombre de jours. **Fait (2/12) : étapes par jour** (nuits choisies parmi les points de passage, journées calculées, dans la fiche). **Fait (4/12) : heure de départ de chaque jour** (arrivée estimée du jour).

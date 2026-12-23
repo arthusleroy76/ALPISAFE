@@ -6,7 +6,7 @@ const info = (page: Page) => page.getByRole("navigation", { name: "Informations"
 const current = (page: Page) => page.locator('.site-header [aria-current="page"]');
 const tab = (page: Page, name: string) => page.getByRole("tab", { name });
 
-test("les onglets du haut ouvrent la carte sur le bon onglet et signalent la page courante", async ({ page }) => {
+test("les onglets du haut ouvrent leur page et signalent la page courante", async ({ page }) => {
   await page.goto("/fr/sources");
   await expect(main(page).getByRole("link")).toHaveText(["Carte", "Préparer une sortie", "Météo", "Marketplace"]);
   // Ce qui se lit à l'écran, espace comprise (les libellés s'affichent en majuscules : on compare sans la casse).
@@ -15,15 +15,14 @@ test("les onglets du haut ouvrent la carte sur le bon onglet et signalent la pag
   await expect(current(page)).toHaveText("Sources");
 
   await main(page).getByRole("link", { name: "Météo" }).click();
-  await expect(page).toHaveURL(/\/fr\/carte\?onglet=meteo$/);
-  await expect(tab(page, "Conditions")).toHaveAttribute("aria-selected", "true");
-  await expect(current(page)).toHaveText("Météo");
+  await expect(page).toHaveURL(/\/fr\/meteo$/);
+  await expect(current(page).filter({ visible: true }).first()).toHaveText("Météo");
 });
 
 for (const [address, panel, nav] of [
   ["/fr/carte", "Sortie", "Carte"],
   ["/fr/carte?onglet=sortie", "Organisation", "Préparer une sortie"],
-  ["/fr/carte?onglet=meteo", "Conditions", "Météo"],
+  ["/fr/carte?onglet=meteo", "Conditions", "Carte"],
   ["/fr/carte?onglet=inconnu", "Sortie", "Carte"],
 ]) {
   test(`${address} s'ouvre directement sur « ${panel} »`, async ({ page }) => {
@@ -54,7 +53,7 @@ test("un onglet du haut rend le panneau quand la carte est agrandie, y compris s
   await page.goto("/fr/carte?onglet=meteo");
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   await page.getByRole("button", { name: "Agrandir la carte" }).click();
-  await main(page).getByRole("link", { name: "Météo" }).click();
+  await main(page).getByRole("link", { name: "Carte" }).click();
   await expect(explorer(page)).toHaveAttribute("data-panel", "open");
   await page.getByRole("button", { name: "Agrandir la carte" }).click();
   await main(page).getByRole("link", { name: "Carte" }).click();

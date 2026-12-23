@@ -1,0 +1,117 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, useState } from "react";
+import { bulletinPlan, replaceBulletin, type BulletinPlan } from "@/domain/prepare/add-bulletin";
+import { openInPrep } from "@/domain/prepare/draft";
+import { basisOf, prepHref, type WeatherCopy } from "@/domain/prepare/prep";
+import { momentText, whenText } from "@/domain/prepare/states";
+import { copyForDay } from "@/domain/prepare/weather-slots";
+import type { SavedOuting } from "@/domain/outing/saved";
+import { longDate } from "@/domain/weather/briefing";
+import { fr } from "@/i18n/fr";
+import { meteoTexts } from "@/i18n/fr-meteo";
+import { getOuting, useSavedOutings, writeOuting } from "@/lib/outing-store";
+import { fetchForecast } from "@/lib/weather";
+
+const t = meteoTexts.add;
+type Ask = Extract<BulletinPlan, { status: "ask" }>;
+type Step =
+  | { name: "idle" | "asking" | "moved" | "unsaved" | "saved" }
+  | { name: "trouble"; status: "busy" | "failed" }
+  | { name: "uncovered"; day: string }
+  | { name: "ready"; plan: Ask; askedAt: number; copy: WeatherCopy };
+
+function Offer({ outing }: { outing: SavedOuting }) {
+  const [step, setStep] = useState<Step>({ name: "idle" });
+  /** Seule la dernière demande a le droit de s'afficher ; changer de sortie remonte le composant. */
+  const latest = useRef(0);
+  const opened = openInPrep(outing);
+  const read = opened.prep?.weather.read ?? null;
+  const plan = bulletinPlan(opened, new Date());
+
+  const ask = async (wanted: Ask) => {
+    const request = (latest.current += 1);
+    setStep({ name: "asking" });
+    const answer = await fetchForecast(wanted.point);
+    if (request !== latest.current) return;
+    if (answer.status !== "ok") {
+      setStep({ name: "trouble", status: answer.status });
+      return;
+    }
+    const copy = copyForDay(answer, wanted.day);
+    setStep(copy ? { name: "ready", plan: wanted, askedAt: answer.askedAt, copy } : { name: "uncovered", day: wanted.day });
+  };
+
+  /** La sortie est relue juste avant d'écrire : un autre écran a pu la changer depuis la demande. */
+  const confirm = async ({ plan: wanted, askedAt, copy }: Extract<Step, { name: "ready" }>) => {
+    try {
+      const fresh = await getOuting(outing.id);
+      const next = fresh && replaceBulletin(openInPrep(fresh), wanted, askedAt, copy);
+      const written = next && (await writeOuting(next, fresh));
+      setStep({ name: written ? "saved" : "moved" });
+    } catch (error) {
+      console.warn("Bulletin non enregistré", error);
+      setStep({ name: "unsaved" });
+    }
+  };
+
+  return (
+    <div className="stack">
+      <p>{read ? t.keptAt(momentText(read.askedAt), longDate(read.day)) : t.keptNone}</p>
+      {plan.status === "no-place" && <p>{t.noPlace} <Link href={prepHref("lieu", outing.id)} prefetch={false}>{t.addPlace}</Link></p>}
+      {plan.status === "past" && <p className="notice">{t.past}</p>}
+      {plan.status === "beyond" && <p className="notice">{t.beyond(longDate(plan.readableFrom))}</p>}
+      {step.name === "ready" ? (
+        <>
+          <p>{t.newAt(momentText(step.askedAt), longDate(step.plan.day))}</p>
+          <div className="row">
+            <button type="button" className="button button-primary" onClick={() => void confirm(step)}>{read ? t.replace : t.append}</button>
+            <button type="button" className="button" onClick={() => setStep({ name: "idle" })}>{read ? t.keepOld : t.discard}</button>
+          </div>
+        </>
+      ) : (
+        plan.status === "ask" && step.name !== "saved" && (
+          <div className="row">
+            <button type="button" className="button" disabled={step.name === "asking"} onClick={() => void ask(plan)}>{read ? t.askNewer : t.ask}</button>
+          </div>
+        )
+      )}
+      <p role="status" className="hint">{step.name === "asking" ? fr.prepare.weather.asking : step.name === "saved" ? t.saved : ""}</p>
+      {step.name === "saved" && <p><Link href={prepHref("meteo", outing.id)} prefetch={false}>{t.open}</Link></p>}
+      {step.name === "trouble" && <p role="alert" className="notice notice-warn">{fr.weather.notices[step.status]} {t.unchanged}</p>}
+      {step.name === "uncovered" && <p role="alert" className="notice notice-warn">{t.uncovered(longDate(step.day))} {t.unchanged}</p>}
+      {step.name === "moved" && <p role="alert" className="notice notice-warn">{t.moved}</p>}
+      {step.name === "unsaved" && <p role="alert" className="notice notice-warn">{t.unsaved} {t.unchanged}</p>}
+    </div>
+  );
+}
+
+export function AddToOuting() {
+  const { outings, status } = useSavedOutings();
+  const [id, setId] = useState("");
+  const outing = outings.find((item) => item.id === id);
+  if (status === "loading") return null;
+  return (
+    <section className="stack meteo-add" aria-labelledby="meteo-add-title">
+      <h2 id="meteo-add-title">{t.title}</h2>
+      {status === "error" && <p role="alert" className="notice notice-warn">{fr.prepare.unreadable}</p>}
+      {status === "ready" && !outings.length && <p>{t.none} <Link href="/fr/preparer" prefetch={false}>{t.prepare}</Link></p>}
+      {outings.length > 0 && (
+        <>
+          <p className="hint">{t.intro}</p>
+          <div className="field">
+            <label>
+              {t.outing}
+              <select value={id} onChange={(event) => setId(event.target.value)}>
+                <option value="">{t.chooseOuting}</option>
+                {outings.map((item) => <option key={item.id} value={item.id}>{[item.title, whenText(basisOf(item).when)].filter(Boolean).join(" · ")}</option>)}
+              </select>
+            </label>
+          </div>
+        </>
+      )}
+      {outing && <Offer key={outing.id} outing={outing} />}
+    </section>
+  );
+}

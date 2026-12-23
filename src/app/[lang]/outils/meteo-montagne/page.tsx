@@ -8,6 +8,7 @@ import { panelHref } from "@/domain/map/panel-tab";
 import { COMPARE_MODELS } from "@/domain/weather/compare";
 import { WEATHER_LIMITS } from "@/domain/weather/layers";
 import { fr } from "@/i18n/fr";
+import { meteoTexts } from "@/i18n/fr-meteo";
 import { providers } from "@/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
 
@@ -40,6 +41,7 @@ export default function OutilMeteoPage() {
       >
         <p>
           <Link href={panelHref("meteo")} className="button button-primary">{t.cta}</Link>
+          {" "}<Link href="/fr/meteo" className="button" prefetch={false}>{meteoTexts.withoutMap}</Link>
         </p>
         <section aria-labelledby="fait">
           <h2 id="fait">{t.faitTitle}</h2>
