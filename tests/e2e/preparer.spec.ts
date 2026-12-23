@@ -674,7 +674,7 @@ test("page Météo sans date : la phrase ne renvoie pas à la météo, la nuit e
 });
 
 /** Une sortie posée dans le navigateur : les états que les données des parcours ne donnent pas à heure fixe. */
-async function seed(page: Page, prep: Record<string, unknown>) {
+async function seed(page: Page, prep: Record<string, unknown>, main: Record<string, unknown> | null = null) {
   await page.goto("/fr/preparer");
   await expect(page.getByText("Aucun lieu choisi.")).toBeVisible();
   await page.evaluate((outing) => new Promise<void>((resolve, reject) => {
@@ -686,7 +686,7 @@ async function seed(page: Page, prep: Record<string, unknown>) {
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
     };
-  }), { version: 1, id: "posee", savedAt: "2026-11-02T10:00:00.000Z", title: "Sortie fictive", prep });
+  }), { version: 1, id: "posee", savedAt: "2026-11-02T10:00:00.000Z", title: "Sortie fictive", prep, ...(main && { main }) });
 }
 const fictivePlace = { kind: "lieu", name: "Col Fictif", where: "", lat: 45.38, lng: 6.83, zoom: 11, source: "ign", url: null };
 
@@ -844,3 +844,28 @@ test("fiche : un bulletin expiré depuis la lecture ne montre plus ses degrés",
   await expect(bulletinPart(page)).not.toContainText("sur 5");
   await expect(bulletinPart(page).getByRole("link", { name: /slf\.ch/ })).toBeVisible();
 });
+
+/** Une trace camptocamp jointe, avec les contributeurs lus, ou sans (sortie gardée avant qu'ils le soient). */
+const c2cTrace = (names: string[]) => {
+  const origin = 'source="c2c" id="1" name="Course fictive" pageUrl="https://www.camptocamp.org/routes/1" licenceName="CC-BY-SA-3.0" licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/" attributionUrl="https://www.camptocamp.org/routes/history/1/fr" modified="2025-10-02" copied="2026-12-20" cut="false" gaps="false"';
+  const body = `<alpisafe:grade scale="cotation globale" value="PD"/>${names.map((name) => `<alpisafe:contributor name="${name}"/>`).join("")}`;
+  return { fileName: "c.gpx", demo: false, text: `<gpx version="1.1" creator="AlpiSafe" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><link href="https://www.camptocamp.org/routes/1"/><extensions><alpisafe:origin ${origin}>${body}</alpisafe:origin></extensions></metadata><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>` };
+};
+
+for (const [what, names, credit] of [
+  ["avec leurs noms", ["Autrice Fictive", "Auteur Fictif"], "Contributeurs : Autrice Fictive, Auteur Fictif."],
+  ["sans noms lus", [], "Contributeurs : voir la page camptocamp."],
+] as const) {
+  test(`trace camptocamp jointe ${what} : contributeurs, licence et page, sur Lieu et sur Relire`, async ({ page }) => {
+    await seed(page, { place: { ...fictivePlace, kind: "itineraire", name: "Course fictive", source: "c2c", url: "https://www.camptocamp.org/routes/1" } }, c2cTrace([...names]));
+    for (const path of ["/fr/preparer", "/fr/preparer/relire"]) {
+      await page.goto(`${path}?sortie=posee`);
+      const origin = path === "/fr/preparer" ? page.locator(".prep-track") : page.getByRole("region", { name: "Cotations lues sur camptocamp" });
+      await expect(origin).toContainText(credit);
+      await expect(origin.getByRole("link", { name: "Texte de la licence CC BY-SA (nouvel onglet)" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/3.0/");
+      await expect(origin.locator('a[href="https://www.camptocamp.org/routes/1"]')).toBeVisible();
+      // Le crédit n'est écrit qu'une fois par page.
+      await expect(page.getByText(credit)).toHaveCount(1);
+    }
+  });
+}

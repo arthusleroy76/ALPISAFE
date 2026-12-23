@@ -16,6 +16,7 @@ import { basisOf, placeKey, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/d
 import { momentText, whenText } from "@/domain/prepare/states";
 import { localDay } from "@/domain/prepare/weather-slots";
 import type { RouteSummary } from "@/domain/routes/c2c";
+import { pageUrlOf } from "@/domain/routes/links";
 import type { Place } from "@/domain/search/places";
 import { fr } from "@/i18n/fr";
 import { traceSearch } from "@/i18n/fr-recherche";
@@ -217,9 +218,13 @@ function Body({ head }: { head: ReactNode }) {
                       <strong>{found.name}</strong>
                       <span>{fr.routes.sources[found.source]} · {found.hasGeometry ? t.withTrack : t.withoutTrack}</span>
                     </button>
+                    {found.source === "c2c" && (
+                      <a className="prep-fiche" href={pageUrlOf(found.source, found.id)} target="_blank" rel="noopener" aria-label={`${t.zoneSheet} : ${found.name}`}>{t.zoneSheet}</a>
+                    )}
                   </li>
                 ))}
               </ul>
+              {search.answer.routes.length > 0 && <p className="hint">{fr.routes.credit([...new Set(search.answer.routes.slice(0, 12).map((found) => found.source))])}</p>}
             </>
           )}
         </section>
