@@ -14,7 +14,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("le fond suit le thème, un titre géant, la nappe une seule fois sous lui, un sommaire qui mène aux sections", async ({ page }) => {
       for (const path of TEXT_PAGES) {
         await page.goto(path);
-        expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), path).toBe(colorScheme === "light" ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)");
+        expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), path).toBe(colorScheme === "light" ? "rgb(246, 232, 208)" : "rgb(36, 22, 14)");
         const title = page.locator("h1");
         expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)), path).toBeGreaterThanOrEqual(64);
         const nappe = page.locator(".nappe");
@@ -77,6 +77,18 @@ test("pied de page en petits blocs gris : les pages, les sources des données, l
   expect(blocks.length, "plusieurs blocs côte à côte sur ordinateur").toBeGreaterThanOrEqual(3);
   expect(new Set(blocks.map(Math.round)).size, "les blocs sont alignés sur une ligne").toBe(1);
 });
+
+for (const [colorScheme, text, line] of [["light", "rgb(74, 44, 27)", "rgb(74, 44, 27)"], ["dark", "rgb(36, 22, 14)", "rgb(156, 203, 224)"]] as const) {
+  test(`le bouton principal est bleu glacier, cerné, et le focus clavier se voit (thème ${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto("/fr/carte");
+    const primary = page.locator(".panel .button-primary:visible").first();
+    await expect.poll(() => primary.evaluate((el) => { const css = getComputedStyle(el); return [css.backgroundColor, css.color, css.borderTopColor]; }))
+      .toEqual(["rgb(156, 203, 224)", text, line]);
+    await page.keyboard.press("Tab");
+    expect(await page.locator(":focus-visible").evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThanOrEqual(2);
+  });
+}
 
 test("formes : boutons et bouton de thème en pilule, sans ombre portée", async ({ page }) => {
   await page.goto("/fr/carte");
@@ -185,7 +197,7 @@ test.describe("carte Glacier", () => {
   };
 
   for (const colorScheme of ["light", "dark"] as const) {
-    const [surface, ink] = colorScheme === "light" ? ["rgb(255, 255, 255)", "rgb(0, 0, 0)"] : ["rgb(0, 0, 0)", "rgb(255, 255, 255)"];
+    const [surface, ink] = colorScheme === "light" ? ["rgb(246, 232, 208)", "rgb(107, 67, 43)"] : ["rgb(36, 22, 14)", "rgb(224, 180, 142)"];
     test.describe(`thème ${colorScheme === "light" ? "clair" : "sombre"}`, () => {
       test.use({ colorScheme });
       test("en-tête et panneau pleins, à angles vifs, la carte à côté derrière un trait fin ; plus de voile", async ({ page }) => {
@@ -198,14 +210,14 @@ test.describe("carte Glacier", () => {
         expect((await style(page, ".map-area")).radius).toBe("0px");
         expect((await style(page, ".explorer", "::before")).content, "plus de voile flou entre le panneau et la carte").toBe("none");
         expect((await style(page, ".site-header", "::before")).content).toBe("none");
-        // L'onglet ouvert en noir plein (blanc en thème sombre), les autres sans fond.
+        // L'onglet ouvert en chocolat plein (noisette claire en thème sombre), les autres sans fond.
         const open = await style(page, '.tabs [aria-selected="true"]');
         expect([open.bg, open.color]).toEqual([ink, surface]);
         expect((await style(page, '.tabs [aria-selected="false"]')).bg).toBe("rgba(0, 0, 0, 0)");
         for (const font of await fontsUsed(page, ".panel")) expect(font).toMatch(/^"Inter Variable"/);
       });
 
-      test("les étapes de la préparation en gros chiffres 01 à 05, l'étape ouverte en noir plein", async ({ page }) => {
+      test("les étapes de la préparation en gros chiffres 01 à 05, l'étape ouverte en chocolat plein", async ({ page }) => {
         await openOuting(page);
         const bar = page.getByRole("navigation", { name: "Étapes de la préparation" });
         await expect(bar.getByRole("button")).toHaveText([/^01Objectif/, /^02Conditions/, /^03Itinéraire/, /^04Équipe/, /^05Fiche/]);
@@ -270,7 +282,7 @@ test.describe("carte Glacier", () => {
       expect(css.shadow, selector).toBe("none");
     }
     const zoom = await style(page, ".overlay-camera button");
-    expect([zoom.right, zoom.borderColor]).toEqual(["1px", "rgb(0, 0, 0)"]);
+    expect([zoom.right, zoom.borderColor]).toEqual(["1px", "rgb(107, 67, 43)"]);
   });
 });
 
@@ -322,7 +334,7 @@ test.describe("panneaux Glacier", () => {
     });
     expect(head.transform).toBe("uppercase");
     expect(head.size).toBeLessThanOrEqual(12);
-    expect([head.bottom, head.color]).toEqual(["1px", "rgb(0, 0, 0)"]);
+    expect([head.bottom, head.color]).toEqual(["1px", "rgb(107, 67, 43)"]);
     for (const bg of await table.locator("tr, td, th").evaluateAll((nodes) => [...new Set(nodes.map((n) => getComputedStyle(n).backgroundColor))])) expect(bg).toBe("rgba(0, 0, 0, 0)");
   });
 
@@ -339,7 +351,7 @@ test.describe("panneaux Glacier", () => {
     expect(css.weight).toBe("300");
   });
 
-  test("Équipe : chaque personne sur une ligne à trait fin, ses choix en pilule, le choix fait en noir plein", async ({ page }) => {
+  test("Équipe : chaque personne sur une ligne à trait fin, ses choix en pilule, le choix fait en chocolat plein", async ({ page }) => {
     await openMap(page);
     await importTrack(page, "montee-fictive.gpx");
     await page.getByRole("tab", { name: "Organisation" }).click();
@@ -352,7 +364,7 @@ test.describe("panneaux Glacier", () => {
     await group.getByLabel("Déclaré").check();
     // La couleur se pose par une transition : on lit l'état final.
     await expect.poll(() => group.locator("label[data-on='true']").evaluate((el) => ({ radius: getComputedStyle(el).borderTopLeftRadius, bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color })))
-      .toEqual({ radius: "75px", bg: "rgb(0, 0, 0)", color: "rgb(255, 255, 255)" });
+      .toEqual({ radius: "75px", bg: "rgb(107, 67, 43)", color: "rgb(246, 232, 208)" });
   });
 });
 
@@ -371,7 +383,7 @@ test.describe("mouvement Glacier", () => {
       return { appearance: css.appearance, radius: css.borderTopLeftRadius, width: el.getBoundingClientRect().width, bg: css.backgroundColor, ease: css.transitionTimingFunction, duration: css.transitionDuration };
     });
 
-  test("les cases à cocher sont des pilules qui s'étirent et se remplissent d'encre quand on les coche", async ({ page }) => {
+  test("les cases à cocher sont des pilules qui s'étirent et se remplissent de chocolat quand on les coche", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openTopo(page);
     const before = await shape(page);
@@ -384,8 +396,8 @@ test.describe("mouvement Glacier", () => {
     const after = await shape(page);
     const [off, on] = wasChecked ? [after, before] : [before, after];
     expect(on.width).toBeGreaterThan(off.width * 1.5);
-    expect(on.bg).toBe("rgb(0, 0, 0)");
-    expect(off.bg).not.toBe("rgb(0, 0, 0)");
+    expect(on.bg).toBe("rgb(107, 67, 43)");
+    expect(off.bg).not.toBe("rgb(107, 67, 43)");
   });
 
   test("l'étirement des cases suit la courbe Glacier, et s'arrête avec « réduire les animations »", async ({ page }) => {

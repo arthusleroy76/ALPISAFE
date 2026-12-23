@@ -1,9 +1,28 @@
 # Système visuel
 
-## En vigueur : « Glacier » (lots 1 à 5 faits, 8-9/12/2026)
+## Palette en vigueur : « Chocolat Glacier » (23/12/2026)
+Choix de la personne le 23/12/2026 : la référence « Chocolate Bar » (fournie en image), cassée par un bleu glacier. Elle remplace le noir et blanc « Glacier » sur tout le site, **sauf la page d'accueil**, figée. Seules les couleurs changent : police, angles, pilules, mouvement, disposition et textes restent ceux de « Glacier » (ci-dessous). **Nuances à valider** : la personne a choisi les teintes, pas encore vu leur pose à l'écran.
+
+| Rôle (variable) | Clair | Sombre |
+|---|---|---|
+| Fond (`bg`) | crème `#f6e8d0` | `#24160e` |
+| Surface, surface secondaire | `#fcf4e4`, `#eedcbc` | `#38241a`, `#432d1f` |
+| Texte, texte secondaire | `#4a2c1b`, `#73533d` | `#f6e8d0`, `#c99a75` |
+| Séparations (`line`) | noisette `#c99a75` | `#5c4130` |
+| États ouverts, traits forts (`accent`) | chocolat `#6b432b`, texte crème | noisette claire `#e0b48e`, texte `#24160e` |
+| Icônes et grands traits (`icon`) | caramel `#a9714b` | `#c99a75` |
+| Bouton principal (`cta`, `cta-ink`, `cta-line`) | bleu glacier `#9ccbe0`, texte et contour `#4a2c1b` | bleu glacier, texte `#24160e` |
+
+- **Bleu glacier rare** : bouton principal et un trait sous l'onglet et l'étape ouverts. Sur la crème il ne fait que 1,44 : il ne porte jamais seul une information, et le bouton garde un contour foncé.
+- **Caramel** : 3,37 sur la crème, donc jamais pour du petit texte.
+- **Couleurs d'information inchangées** (trace, cotations, info, alerte, danger, avalanche, pentes, carte) ; seule exception, l'alerte en sombre passe de `#ee6018` à `#fa8442` (3,87 sur la surface brune, 5,17 après). Les traits neutres de la carte ont leurs propres valeurs (`map.ink`, `map.inkMuted`), restées noir et blanc.
+- **Nappe** : chocolat, glacier, noisette. L'accueil garde l'ancienne (`NAPPE_ACCUEIL`).
+- **Accueil** : palettes `HOME_LIGHT` et `HOME_DARK` de `tokens.ts`, copie de « Glacier » ; `tests/unit/tokens.test.ts` en vérifie les valeurs. La fiche imprimée reste sur fond blanc. L'icône du site (verte, provisoire) n'a pas changé.
+
+## Grammaire « Glacier » (lots 1 à 5, 8-9/12/2026), toujours en vigueur hors couleurs
 Conception : `superpowers/specs/2026-12-08-refonte-glacier-design.md`. Remplace « Brun et sauge » partout sauf la scène 3D de l'accueil. Les décisions plus anciennes sont gardées plus bas, pour mémoire.
 
-- **Couleurs** (`src/design/tokens.ts`) : fond `#fff`, encre `#000`, gris des aides `#6d6d6d`, `#181818` pour les longs textes ; sombre : `#000`, `#fff`, gris `#9a9a9a`. **Aucune couleur d'interface** : l'accent est l'encre (onglet, étape ou choix ouverts en noir plein). Ne portent une couleur que les informations : trace violette, cotations bleues, orange « à vérifier » et alertes, rouge danger, rouge du fil (accueil seulement). Jamais de vert pour un état. La nappe (`NAPPE`, `--as-nappe-1..3`) est un décor, une fois par page, jamais derrière une donnée ni dans une commande.
+- **Couleurs avant le 23/12/2026, gardées sur l'accueil** : fond `#fff`, encre `#000`, gris des aides `#6d6d6d`, `#181818` pour les longs textes ; sombre : `#000`, `#fff`, gris `#9a9a9a`. **Aucune couleur d'interface** : l'accent est l'encre (onglet, étape ou choix ouverts en noir plein). Ne portent une couleur que les informations : trace violette, cotations bleues, orange « à vérifier » et alertes, rouge danger, rouge du fil (accueil seulement). Jamais de vert pour un état. La nappe (`NAPPE`, `--as-nappe-1..3`) est un décor, une fois par page, jamais derrière une donnée ni dans une commande.
 - **Police** : Inter Variable (OFL), seule police, chiffres tabulaires, pas de monospace. Poids 300 seulement à partir de 29 px. Titres d'affiche 94 à 225 px, titres de section 45 à 78 px en 300, texte 16 à 18 px, étiquettes 11 à 12 px en capitales espacées.
 - **Formes** : angles 0 partout ; pilule de 75 px pour boutons, étiquettes (`.pill`), cases à cocher et sélecteurs ; traits fins de 1 px ; aucune ombre portée, sauf l'ombre légère teintée (`--ombre`) des textes posés sur la scène de l'accueil.
 - **Cases à cocher** (lot 5) : pilule fine à trait d'encre avec un point ; cochée, elle s'étire (de 1,3 à 2,4 rem), se remplit d'encre et son point passe à droite. La cible de 44 px est l'étiquette entière. En contraste forcé, la case du système revient. Une case cochée ne dit jamais « prêt » : elle note seulement ce que la personne a fait.
@@ -13,6 +32,7 @@ Conception : `superpowers/specs/2026-12-08-refonte-glacier-design.md`. Remplace 
 - **À valider par la personne** : intensité du mouvement, aspect des cases en pilule ; icônes, logo (provisoire), photos.
 
 ## Historique des décisions
+- 23/12/2026 : après des propositions de teintes (dix, puis plus pastel, puis dix autres), la personne retient « Chocolate Bar » cassée par un bleu glacier. Appliquée partout sauf l'accueil (voir « Palette en vigueur »).
 - 29/11/2026, choix de la personne (après les captures de A et B) : **direction visuelle A, « Relevé »**, appliquée (`ACTIVE_DIRECTION = "releve"`).
 - 29/11/2026, demandé par la personne : **accueil 3D** avec chaîne de montagnes interactive et **fil rouge lumineux** qui suit le défilement.
 - 29/11/2026, second message de la personne : **accueil entièrement noir**, **3D soignée**, **lettres animées qui réagissent à la souris**, **point rouge qui avance avec la molette**, trait **lumineux et plus fin**. Réalisé ; réglages à confirmer (intensité des animations, aspect du relief, éclat du fil).

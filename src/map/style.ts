@@ -166,7 +166,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     { id: "glacier-outlines-2023-line", type: "line", source: "glacier-outlines-2023", paint: { "line-color": "#22b8cf", "line-width": 1.4 } },
   );
   // Pistes d'un seul ton, en tirets : leur difficulté n'est pas reprise (ses couleurs se liraient comme un état des conditions).
-  list.push({ id: "ski-pistes", type: "line", source: "ski-pistes", layout: { "line-cap": "round" }, paint: { "line-color": palette.ink, "line-width": width([[11, 1], [15, 2.2]]), "line-opacity": 0.6, "line-dasharray": [2, 1.5] } });
+  list.push({ id: "ski-pistes", type: "line", source: "ski-pistes", layout: { "line-cap": "round" }, paint: { "line-color": palette.map.ink, "line-width": width([[11, 1], [15, 2.2]]), "line-opacity": 0.6, "line-dasharray": [2, 1.5] } });
 
   // Crêtes et arêtes : pointillés fins à l'encre, distincts des sentiers.
   list.push(base({ id: "ridge-line", type: "line", ...omt, "source-layer": "mountain_peak", filter: classIn("ridge", "arete"), minzoom: 13, layout: { "line-cap": "round" }, paint: { "line-color": c.label, "line-width": width([[13, 3], [16, 4.5]]), "line-opacity": 0.85, "line-dasharray": [0.1, 1.8] } }, "ridges"));
@@ -219,12 +219,12 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   list.push(
     // Aperçu d'un itinéraire en ligne : pointillés gris, sous la variante. Un tracé à regarder, pas un chemin vérifié.
     { id: "route-preview-casing", type: "line", source: "route-preview", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 6], [14, 8], [17, 11]]) } },
-    { id: "route-preview-line", type: "line", source: "route-preview", paint: { "line-color": palette.inkMuted, "line-width": width([[8, 3], [14, 4.5], [17, 6]]), "line-dasharray": [2, 2] } },
+    { id: "route-preview-line", type: "line", source: "route-preview", paint: { "line-color": palette.map.inkMuted, "line-width": width([[8, 3], [14, 4.5], [17, 6]]), "line-dasharray": [2, 2] } },
     // Variante : trait mixte à l'encre, sous la trace principale. Aucune couleur qui ressemblerait à une cotation.
     { id: "gpx-variant-casing", type: "line", source: "gpx-variant", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 4.5], [14, 7]]) } },
-    { id: "gpx-variant-line", type: "line", source: "gpx-variant", paint: { "line-color": palette.ink, "line-width": width([[8, 2], [14, 3]]), "line-dasharray": [4, 2, 1, 2] } },
+    { id: "gpx-variant-line", type: "line", source: "gpx-variant", paint: { "line-color": palette.map.ink, "line-width": width([[8, 2], [14, 3]]), "line-dasharray": [4, 2, 1, 2] } },
     // Trace épaisse au zoom de rando, sur un liseré clair qui la détache du relief et des noms.
-    { id: "bulletin-match-halo", type: "line", source: "bulletin-match", layout: round, paint: { "line-color": palette.ink, "line-width": width([[8, 12], [14, 18], [17, 24]]), "line-opacity": 0.45 } },
+    { id: "bulletin-match-halo", type: "line", source: "bulletin-match", layout: round, paint: { "line-color": palette.map.ink, "line-width": width([[8, 12], [14, 18], [17, 24]]), "line-opacity": 0.45 } },
     { id: "gpx-casing", type: "line", source: "gpx-track", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 6.5], [14, 9.5], [17, 13]]) } },
     { id: "gpx-line", type: "line", source: "gpx-track", filter: isTrack, layout: round, paint: { "line-color": palette.trace, "line-width": width([[8, 3.5], [14, 5.5], [17, 8]]) } },
     // Pointillés : points planifiés reliés en ligne droite, pas un chemin vérifié.
@@ -240,10 +240,10 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     { id: "gpx-waypoint-name", type: "symbol", source: "gpx-marks", filter: ["==", ["get", "kind"], "waypoint"], layout: { "text-field": ["get", "label"], "text-font": BOLD, "text-size": 12, "text-offset": [0, 1.3], "text-anchor": "top" }, paint: label },
     // Tracé en cours : pointillés à l'encre et points numérotés, distincts de la trace affichée.
     { id: "gpx-draft-casing", type: "line", source: "gpx-draft", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": palette.traceCasing, "line-width": 6 } },
-    { id: "gpx-draft-line", type: "line", source: "gpx-draft", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": palette.ink, "line-width": 3, "line-dasharray": [1.5, 1.5] } },
-    { id: "gpx-draft-point", type: "circle", source: "gpx-draft", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 11, "circle-color": palette.traceCasing, "circle-stroke-color": palette.ink, "circle-stroke-width": 3 } },
-    { id: "gpx-draft-number", type: "symbol", source: "gpx-draft", filter: ["==", ["geometry-type"], "Point"], layout: { "text-field": ["get", "label"], "text-font": BOLD, "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": palette.ink } },
-    { id: "gpx-cursor-halo", type: "circle", source: "gpx-cursor", paint: { "circle-radius": 13, "circle-color": palette.traceCasing, "circle-opacity": 0.9, "circle-stroke-color": palette.ink, "circle-stroke-width": 3 } },
+    { id: "gpx-draft-line", type: "line", source: "gpx-draft", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": palette.map.ink, "line-width": 3, "line-dasharray": [1.5, 1.5] } },
+    { id: "gpx-draft-point", type: "circle", source: "gpx-draft", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": 11, "circle-color": palette.traceCasing, "circle-stroke-color": palette.map.ink, "circle-stroke-width": 3 } },
+    { id: "gpx-draft-number", type: "symbol", source: "gpx-draft", filter: ["==", ["geometry-type"], "Point"], layout: { "text-field": ["get", "label"], "text-font": BOLD, "text-size": 11, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": palette.map.ink } },
+    { id: "gpx-cursor-halo", type: "circle", source: "gpx-cursor", paint: { "circle-radius": 13, "circle-color": palette.traceCasing, "circle-opacity": 0.9, "circle-stroke-color": palette.map.ink, "circle-stroke-width": 3 } },
     { id: "gpx-cursor-dot", type: "circle", source: "gpx-cursor", paint: { "circle-radius": 5, "circle-color": palette.trace } },
     // Suivi GPS en cours : trace parcourue en trait plein, coupures non reliées, et la position acceptée la plus récente.
     { id: "live-track-casing", type: "line", source: "live-track", layout: round, paint: { "line-color": palette.traceCasing, "line-width": width([[8, 6.5], [14, 9.5], [17, 13]]) } },
