@@ -841,15 +841,19 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .outing-header-meta span:not(:last-child)::after { content: "\00a0·"; }
 .outing-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem; margin-top: .15rem; }
 .outing-header .button { min-height: 44px; padding: .25rem 1rem; font-size: .9rem; }
+/* Les rangées de l'en-tête se recomposent au pixel près : au survol, les lettres ne s'écartent pas, sinon le bouton élargi passe
+   à la ligne ou déplace sa rangée, quitte le pointeur, rétrécit, et recommence sans fin. */
+.outing-header .button:is(:hover, :focus-visible):not(:disabled) { letter-spacing: normal; }
 .outing-header-top .button { flex: none; white-space: nowrap; padding-inline: .8rem; }
 .outing-header-state { flex: 1 1 8rem; font-size: .82rem; color: var(--as-ink-muted); }
-/* Panneau large : l'enregistrement tient à droite du secteur et de la date, l'en-tête prend deux lignes au lieu de trois. */
+/* Carte masquée, le panneau prend la page : l'enregistrement tient à droite du secteur et de la date, sur deux lignes au lieu de
+   trois. Pas à côté de la carte (600 px au plus) : la date s'écrase, et le bouton, élargi au survol, fuit sous le pointeur sans fin. */
 @media (min-width: 1100px) {
-  .explorer[data-reading] .outing-header { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .explorer[data-reading] .outing-header > * { grid-column: 1 / -1; }
-  .explorer[data-reading] .outing-header > .outing-header-meta { grid-column: 1; }
-  .explorer[data-reading] .outing-header > .outing-header-actions { grid-column: 2; flex-direction: row-reverse; margin: 0; }
-  .explorer[data-reading] .outing-header-state { flex: none; }
+  .explorer[data-map="hidden"][data-reading] .outing-header { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .explorer[data-map="hidden"][data-reading] .outing-header > * { grid-column: 1 / -1; }
+  .explorer[data-map="hidden"][data-reading] .outing-header > .outing-header-meta { grid-column: 1; }
+  .explorer[data-map="hidden"][data-reading] .outing-header > .outing-header-actions { grid-column: 2; flex-direction: row-reverse; margin: 0; }
+  .explorer[data-map="hidden"][data-reading] .outing-header-state { flex: none; }
 }
 .outing-header-note { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .outing-header-note .notice { flex: 1 1 14rem; }
