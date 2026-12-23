@@ -38,6 +38,15 @@ describe("relais camptocamp", () => {
     expect(headers.get("user-agent")).toMatch(/^AlpiSafe/);
     expect(headers.has("origin")).toBe(false);
   });
+  it("donne à camptocamp le nom du site et son adresse publique comme contact, même hors production", async () => {
+    const fetcher = vi.fn((...call: [string, RequestInit?]) => Promise.resolve(json(fixture("c2c-liste"), call.length ? 200 : 500)));
+    vi.stubGlobal("fetch", fetcher);
+    vi.resetModules();
+    const fresh = (await import("@/lib/routes-server")).c2cSource;
+    await fresh.list(area, "");
+    vi.unstubAllGlobals();
+    expect(new Headers(fetcher.mock.calls[0][1]?.headers).get("user-agent")).toBe("AlpiSafe (+https://alpisafe.vercel.app)");
+  });
   it("lit l'itinéraire et son historique, sans aucun texte de contributeur", async () => {
     const fetcher = vi.fn(async (url: string) => json(url.includes("/history/") ? fixture("c2c-historique") : fixture("c2c-itineraire")));
     const answer = await createC2cSource({ url: base, fetcher, userAgent }).route(845733);

@@ -75,7 +75,10 @@ test("la fiche camptocamp : avertissement, date ancienne, cotations, liens et at
   await expect(card).toContainText("T3 · T (CAS)");
   await expect(card).toContainText("PD+ · ski, Labande globale");
   await expect(card.getByRole("link", { name: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA" })).toHaveAttribute("href", "https://www.camptocamp.org/routes/history/845733/fr");
-  await expect(card.getByRole("link", { name: /Voir la fiche sur camptocamp.org/ })).toHaveAttribute("href", "https://www.camptocamp.org/routes/845733");
+  await expect(card.getByRole("link", { name: /Voir ou corriger sur camptocamp/ })).toHaveAttribute("href", "https://www.camptocamp.org/routes/845733");
+  // CC BY-SA : les contributeurs par leur nom, et le texte de la licence.
+  await expect(card).toContainText("Contributeurs : Laurent Nogaro");
+  await expect(card.getByRole("link", { name: /Texte de la licence CC BY-SA/ })).toHaveAttribute("href", /creativecommons\.org\/licenses\/by-sa/);
   await expect(card.getByRole("link", { name: /Sorties récentes/ })).toHaveAttribute("rel", "noopener");
   await expect(card.getByRole("button", { name: "Voir sur la carte" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Ouvrir cet itinéraire" })).toBeVisible();
@@ -98,7 +101,7 @@ test("un itinéraire sans tracé : un seul message, la fiche source et l'import 
   await expect(card).not.toContainText(ROUTES_WARNING);
   await expect(card).toContainText("Date de modification inconnue");
   await expect(card).toContainText("Aucun tracé fourni");
-  await expect(card.getByRole("link", { name: /Voir la fiche source sur camptocamp.org/ })).toHaveAttribute("href", "https://www.camptocamp.org/routes/525645");
+  await expect(card.getByRole("link", { name: /Voir ou corriger sur camptocamp/ })).toHaveAttribute("href", "https://www.camptocamp.org/routes/525645");
   await expect(card.getByText("Importer un GPX")).toBeVisible();
   await expect(card.getByRole("button", { name: "Ouvrir cet itinéraire" })).toHaveCount(0);
   await expect(card.getByRole("button", { name: "Voir sur la carte" })).toHaveCount(0);
