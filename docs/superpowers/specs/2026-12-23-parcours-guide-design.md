@@ -138,7 +138,7 @@ Carnet de préparation et carte topo contemporaine : encre, traits fins, angles 
 - Titre : « Quelle météo surveiller ? ». Phrase : « La prévision du lieu, créneau par créneau, du matin au soir. »
 - Trois niveaux : la journée en quatre créneaux, à lire d'abord ; « Heure par heure », à comparer ; « Comparer les modèles », à approfondir. L'écart entre modèles est une incertitude : tant qu'il n'est pas demandé, une ligne visible dit « Un seul assemblage de modèles lu. L'écart avec les autres n'est pas affiché. », avec le bouton à côté.
 - Composition : pleine largeur. Une ligne de jours, puis la journée de gauche à droite : le profil de l'isotherme 0 °C au-dessus de quatre créneaux alignés (nuit 0 à 6 h, matin 6 à 12 h, après-midi 12 à 18 h, soir 18 à 24 h). Téléphone : les créneaux se suivent de haut en bas.
-- Chaque créneau : phénomènes écrits, températures, rafale la plus forte et son heure, précipitations, isotherme. « n. f. » pour une valeur non fournie, et le nombre d'heures manquantes.
+- Chaque créneau : phénomènes écrits, températures, rafale la plus forte et son heure, précipitations, isotherme. « non fournie » pour une valeur absente, et le nombre d'heures manquantes.
 - Toujours visible, jamais plié : source, heure de la demande, heure du calcul, point et altitude du modèle, et la limite de la prévision. Pour un massif : « Point lu : centre approximatif du massif. Il ne vaut pas pour tout le secteur. »
 - Se déplie : « Heure par heure ».
 - Rien ne part avant « Lire la prévision ».
@@ -233,3 +233,4 @@ La carte, les bulletins et la frise heure par heure se chargent à la demande. L
 - Faire de la carte l'atelier du tracé depuis l'étape 1 (ouvrir la bonne sortie, retirer le rail du § 23 s'il fait doublon) : à décider avec la personne.
 - Ajouter des massifs pyrénéens à la liste de départ : à décider avec la personne.
 - Vérifier l'ordre des étapes auprès de guides.
+- Une liste changée sur deux écrans à la fois (participants, sac, points de passage, refuges) : celui qui écrit en dernier gagne. Une sortie ouverte depuis le compte puis enregistrée remplace celle de l'appareil.

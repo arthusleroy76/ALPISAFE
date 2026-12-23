@@ -1,6 +1,6 @@
 # Suivi : du questionnaire aux fonctionnalités
 
-Mis à jour le **22/12/2026**. Analyse de départ : `analyse-questionnaire-2026-12.md` (51 réponses).
+Mis à jour le **23/12/2026**. Analyse de départ : `analyse-questionnaire-2026-12.md` (51 réponses).
 
 Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répondants). États : **À faire** · **En cours** · **Prêt** (codé, vérifié, commité sur sa branche, attend ton accord pour pousser) · **En ligne** (fusionné dans `main`) · **Bloqué** (dit par quoi).
 
@@ -28,6 +28,7 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | 18 | Restrictions d'accès (sites d'escalade, faune, chasse) | Réponses libres (5) | P2 | `carte-trace` | `carte/zones-protegees` | En ligne | PR #42 fusionnée le 22/12 : « Zones protégées » à la demande (réserves et cœurs de parcs en France, zones de tranquillité en Suisse hors VD, NW, OW, SG) ; Biodiv'Sports en lien (lettre 9), escalade et chasse non couvertes |
 | 19 | Espace club | Réponses libres, 73 % d'encadrants | P2 | `partage-comptes` | — | À faire | Comptes, rôles |
 | 20 | Conditions hors neige (débit, glace) | Réponses libres | P2 | `meteo` | `meteo/conditions-hors-neige` | En ligne | PR #46 fusionnée le 22/12 : page /fr/outils/debits-et-glace, débits et hauteurs Hub'Eau (France, 3 stations dans 15 km), repère de gel calculé d'après le modèle, jamais l'état de la glace ; Suisse en lien (compte OFEV à demander, 1.8 de demandes-en-attente) ; Autriche et Italie non couvertes ; à brancher dans la synthèse par la refonte de la carte |
+| 21 | Parcours guidé « Préparer une sortie » : six pages, une question par page, relecture sans réseau | Interface claire et simple, données centralisées, temps gagné (hypothèse : l'ordre des étapes n'a pas été testé) | P0 | `sortie` + `design` | `claude/parcours-preparation-guide-7cd527` | Prêt | Commité en local le 23/12, pas poussé ; conception `superpowers/specs/2026-12-23-parcours-guide-design.md` ; essai sur de vrais téléphones à faire |
 
 ## Livrables de la mission
 

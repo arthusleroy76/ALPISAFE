@@ -187,6 +187,7 @@ test("une sortie suivie dont la trace a été retirée garde l'arrêt du suivi",
   await expect(page.getByRole("button", { name: `Ne plus suivre : ${name}` })).toBeVisible();
 
   await backTo(page, /\/fr\/preparer\?sortie=/);
+  page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Retirer la trace" }).click();
   await expect.poll(async () => (await stored(page) as unknown as { main: unknown }[])[0].main).toBeNull();
   await header(page, "Carte").click();
