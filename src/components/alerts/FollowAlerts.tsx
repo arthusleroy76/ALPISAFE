@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { checkFollow } from "@/domain/alerts/changes";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { fr } from "@/i18n/fr";
-import { SAVED_PARAM } from "@/domain/map/panel-tab";
+import { panelHref, SAVED_PARAM } from "@/domain/map/panel-tab";
 import { getFollows, setFollow, stopFollow, useFollows } from "@/lib/follow-store";
 import { useSavedOutings } from "@/lib/outing-store";
 
@@ -68,7 +68,7 @@ export default function FollowAlerts() {
       onKeyDown={(event) => event.key === "Escape" && setClosed(true)}
     >
       <p>{t.bannerCount(alerts.length)}<span className="follow-banner-tail">{t.bannerTail}</span></p>
-      <Link href={`/fr/carte?onglet=sortie&${SAVED_PARAM}=${encodeURIComponent(alerts[0][0])}`} className="button">{t.bannerView}</Link>
+      <Link href={`${panelHref("sortie")}&${SAVED_PARAM}=${encodeURIComponent(alerts[0][0])}`} className="button">{t.bannerView}</Link>
       <button type="button" className="button button-quiet" onClick={() => setClosed(true)} aria-label={t.bannerClose}>×</button>
     </div>
   );

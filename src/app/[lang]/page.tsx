@@ -6,7 +6,6 @@ import { JsonLd } from "@/components/JsonLd";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Icon } from "@/components/ui/Icon";
 import { IntentLink } from "@/components/ui/IntentLink";
-import { panelHref } from "@/domain/map/panel-tab";
 import { bulletinAvailable, providers } from "@/providers";
 import { pageMetadata, websiteJsonLd } from "@/seo/site";
 import "./accueil.css";
@@ -71,7 +70,7 @@ function Story() {
               <li>Horaire estimé, étapes, variante et plan B ; la sortie se garde sur ton appareil si tu le demandes.</li>
             </ul>
             <p className="hint">Pas encore là : {providers.weather.enabled ? "météo le long de ta trace" : "météo"}, {bulletinAvailable ? "bulletins d’avalanche hors de Suisse" : "bulletins d’avalanche"}.</p>
-            <IntentLink href="/fr/carte" className="button">Importer ma trace</IntentLink>
+            <IntentLink href="/fr/preparer" className="button">Importer ma trace</IntentLink>
           </div>
         </li>
         <li className="etape etage" data-etage="">
@@ -107,10 +106,10 @@ type Door = { title: string; text: string; href?: string; status?: string };
 function Doors() {
   const weather = providers.weather.enabled;
   const doors: Door[] = [
-    { title: "Explorer les Alpes", text: "Topo Alpes sur tout l’arc alpin, Plan IGN en France, relief réel en 3D.", href: panelHref("trace") },
-    { title: "Préparer une sortie", text: "Ta trace : profil, horaire estimé, points de passage, plan B, checklist.", href: panelHref("sortie") },
+    { title: "Explorer les Alpes", text: "Topo Alpes sur tout l’arc alpin, Plan IGN en France, relief réel en 3D.", href: "/fr/carte" },
+    { title: "Préparer une sortie", text: "Ta trace : profil, horaire estimé, points de passage, plan B, checklist.", href: "/fr/preparer" },
     weather
-      ? { title: "Météo et avalanche", text: bulletinAvailable ? "Prévision d’un point et bulletin d’avalanche suisse, à la demande." : "Prévision d’un point, à la demande. Pas encore de bulletin d’avalanche.", href: panelHref("meteo") }
+      ? { title: "Météo et avalanche", text: bulletinAvailable ? "Prévision d’un point et bulletin d’avalanche suisse, à la demande." : "Prévision d’un point, à la demande. Pas encore de bulletin d’avalanche.", href: "/fr/meteo" }
       : { title: "Météo et avalanche", text: "Ni prévision ni bulletin sur cette installation.", status: "Pas encore là" },
     { title: "Matériel", text: "Acheter ou vendre entre pratiquants.", status: "Pas encore ouvert" },
   ];

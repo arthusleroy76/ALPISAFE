@@ -34,8 +34,8 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/massifs/[s
 }
 
 function bulletinText(bulletin: Bulletin) {
-  if (bulletin.service === "Météo-France") return { label: "Bulletin de Météo-France (BRA), par massif", where: bulletin.inApp ? "aussi lisible dans AlpiSafe, onglet Météo : tu choisis le massif de Météo-France." : null };
-  if (bulletin.service === "SLF") return { label: "Bulletin du SLF, Suisse", where: bulletin.inApp ? "aussi lisible dans AlpiSafe, onglet Météo : la zone du point choisi est cherchée sur ton appareil." : null };
+  if (bulletin.service === "Météo-France") return { label: "Bulletin de Météo-France (BRA), par massif", where: bulletin.inApp ? "aussi lisible sur la page Avalanche d’AlpiSafe : tu choisis le massif de Météo-France." : null };
+  if (bulletin.service === "SLF") return { label: "Bulletin du SLF, Suisse", where: bulletin.inApp ? "aussi lisible sur la page Avalanche d’AlpiSafe : la zone du point choisi est cherchée sur ton appareil." : null };
   return { label: `Liste des services officiels (EAWS), pour ${bulletin.countries.join(" et ")}`, where: "AlpiSafe n’affiche pas ces bulletins. Choisis sur la liste le service de la région où tu vas." };
 }
 
@@ -56,10 +56,11 @@ export default async function MassifPage({ params }: PageProps<"/[lang]/massifs/
           <h2 id="carte">La carte</h2>
           <p><Link className="button button-primary" href={massifMapHref(massif)}>Ouvrir la carte sur ce massif</Link></p>
           <ul>
-            <li>{coverage.ign ? "Plan IGN côté français, Topo Alpes (OpenStreetMap) ailleurs." : "Topo Alpes (OpenStreetMap) : le Plan IGN ne couvre que la France."}</li>
-            {coverage.slopes && <li>Carte des pentes de 30° et plus, côté français seulement.</li>}
-            <li>Relief 3D, profil de ta trace, prévision météo d’un point, refuges et itinéraires en ligne à la demande : voir <Link href="/fr/sources">Sources et données</Link>.</li>
+            <li>{coverage.ign ? "Fond Topo Alpes (OpenStreetMap), ou Plan IGN côté français si tu l’avais choisi." : "Fond Topo Alpes (OpenStreetMap) : le Plan IGN ne couvre que la France."}</li>
+            <li>Une recherche de lieu : un col, un sommet, un refuge.</li>
+            <li>Depuis le lieu trouvé, tu passes à la préparation d’une sortie.</li>
           </ul>
+          {providers.weather.enabled && <p>La météo et l’avalanche se lisent à part : <Link href="/fr/meteo">Météo</Link> et <Link href="/fr/meteo/avalanche">Avalanche</Link>.</p>}
         </section>
         <section aria-labelledby="bulletins">
           <h2 id="bulletins">Bulletins d’avalanche</h2>

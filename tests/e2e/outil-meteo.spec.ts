@@ -14,7 +14,7 @@ test("répond 200, h1 et titre distincts, canonique", async ({ page, request }) 
 
 test("les sections principales sont là", async ({ page }) => {
   await page.goto(PATH);
-  await expect(page.locator("#fait")).toHaveText("Ce que fait l’onglet Météo");
+  await expect(page.locator("#fait")).toHaveText("Ce que fait la météo d’AlpiSafe");
   await expect(page.locator("#comparer")).toHaveText("Comparer les modèles");
   await expect(page.locator("#limites")).toHaveText("Ce qu’une prévision ne dit pas");
   await expect(page.locator("#confidentialite")).toHaveText("Ce qui part de ton appareil");
@@ -22,10 +22,10 @@ test("les sections principales sont là", async ({ page }) => {
   await expect(page.locator("section", { has: page.locator("#comparer") })).toContainText("n. f.");
 });
 
-test("le bouton mène à l'onglet Météo de la carte", async ({ page }) => {
+test("le bouton mène à la page Météo", async ({ page }) => {
   await page.goto(PATH);
-  await page.getByRole("link", { name: "Ouvrir l’onglet Météo" }).click();
-  await expect(page).toHaveURL(/\/fr\/carte\?onglet=meteo$/);
+  await page.getByRole("link", { name: "Ouvrir la météo" }).click();
+  await expect(page).toHaveURL(/\/fr\/meteo$/);
 });
 
 test("les liens vers Sources, Sécurité et GPX sont présents", async ({ page }) => {

@@ -23,7 +23,7 @@ test("les sections principales sont là", async ({ page }) => {
 test("le bouton mène à l'onglet Explorer de la carte", async ({ page }) => {
   await page.goto(PATH);
   await page.getByRole("link", { name: "Ouvrir l’onglet Explorer" }).click();
-  await expect(page).toHaveURL(/\/fr\/carte\?onglet=explorer&section=refuges$/);
+  await expect(page).toHaveURL(/\/fr\/carte\/outils\?onglet=explorer&section=refuges$/);
 });
 
 test("les liens vers Sources, Sécurité et GPX sont présents", async ({ page }) => {

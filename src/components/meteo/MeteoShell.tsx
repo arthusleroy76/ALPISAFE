@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useWeather, type Weather } from "@/components/map/useWeather";
-import { panelHref } from "@/domain/map/panel-tab";
 import type { PrepPlace } from "@/domain/prepare/prep";
 import { meteoTexts as t } from "@/i18n/fr-meteo";
 import { PlacePicker } from "./PlacePicker";
@@ -43,7 +42,6 @@ export function MeteoShell({ children }: { children: ReactNode }) {
           </nav>
           {children}
           {/* Sans préchargement : la carte est lourde, et rien n'est écrit du lieu dans son adresse. */}
-          <p><Link className="button" href={panelHref("meteo")} prefetch={false}>{t.openMap}</Link></p>
         </div>
       </div>
     </Context>

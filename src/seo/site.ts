@@ -32,7 +32,7 @@ const CONDITIONS_PATH = "/fr/outils/debits-et-glace";
 export function pageMetadata(page: { path: string; title: string; description: string }, config: SiteConfig = siteConfig): Metadata {
   const url = `${config.url}${page.path}`;
   // Déclarée explicitement : un objet `openGraph` de page remplace l'image héritée du segment de langue.
-  const image = { url: `${config.url}/fr/opengraph-image`, width: 1200, height: 630, alt: "AlpiSafe : carte des Alpes en 2D et 3D" };
+  const image = { url: `${config.url}/fr/opengraph-image`, width: 1200, height: 630, alt: "AlpiSafe : carte des Alpes" };
   return {
     title: page.title,
     description: page.description,

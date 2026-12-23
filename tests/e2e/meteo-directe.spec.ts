@@ -53,7 +53,7 @@ test("le menu mène à la météo sans charger la carte, et rien ne part avant u
   await expect(page.getByRole("button", { name: "Lire la prévision" })).toBeVisible();
   expect(weatherCalls(network)).toHaveLength(0);
   expect(network.requests.filter(({ url }) => /openfreemap|data\.geopf\.fr|mapterhorn/.test(url))).toHaveLength(0);
-  await expect(page.getByRole("link", { name: "Ouvrir sur la carte" })).toHaveAttribute("href", "/fr/carte?onglet=meteo");
+  await expect(page.getByRole("link", { name: "Ouvrir sur la carte" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Lire la prévision" }).click();
   await expect(page.getByRole("heading", { name: /Matin/ })).toBeVisible();

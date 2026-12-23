@@ -104,7 +104,7 @@ test("saisie trop courte, rien trouvé, service saturé ou en panne : la recherc
 
 test("sur ordinateur, la recherche de lieux est un bloc comme les refuges, les massifs et les couches", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/fr/carte?onglet=explorer");
+  await page.goto("/fr/carte/outils?onglet=explorer");
   await explorerShown(page);
   const blocks = await page.evaluate(() =>
     [...document.querySelectorAll(".panel-content .stack > :is(section:not(.plain), form.search)")].filter((el) => el.getClientRects().length > 0).map((el) => {

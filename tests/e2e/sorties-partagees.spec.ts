@@ -53,9 +53,12 @@ async function tracked(page: Page) {
   return (await stored(page))[0].title;
 }
 
+/** Les outils de la carte n'ont plus d'entrée au menu : on y va par le routeur, toujours sans recharger. */
+const toTools = (page: Page) => page.evaluate(() => (window as unknown as { next: { router: { push: (href: string) => void } } }).next.router.push("/fr/carte/outils"));
+
 /** De la page du parcours à la sortie ouverte sur la carte, sans recharger. */
 async function openOnMap(page: Page, name: string) {
-  await header(page, "Carte").click();
+  await toTools(page);
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: `Ouvrir ${name}` }).click();
@@ -146,7 +149,7 @@ test("supprimée depuis la liste de la carte, la sortie n'est plus affichée au 
   const name = await tracked(page);
   await organisation(page);
   await expect(kept(page)).toBeVisible();
-  await header(page, "Carte").click();
+  await toTools(page);
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: `Supprimer ${name}` }).click();
@@ -180,7 +183,7 @@ test("supprimée dans un autre onglet, l'enregistrement depuis la carte n'écrit
 
 test("une sortie suivie dont la trace a été retirée garde l'arrêt du suivi", async ({ page }) => {
   const name = await tracked(page);
-  await header(page, "Carte").click();
+  await toTools(page);
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: `Suivre les changements : ${name}` }).click();
@@ -190,7 +193,7 @@ test("une sortie suivie dont la trace a été retirée garde l'arrêt du suivi",
   page.once("dialog", (dialog) => void dialog.accept());
   await page.getByRole("button", { name: "Retirer la trace" }).click();
   await expect.poll(async () => (await stored(page) as unknown as { main: unknown }[])[0].main).toBeNull();
-  await header(page, "Carte").click();
+  await toTools(page);
   await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(page.getByText("Sans tracé, le suivi n’observe plus rien.")).toBeVisible();
   await page.getByRole("button", { name: `Ne plus suivre : ${name}` }).click();
