@@ -17,7 +17,7 @@ export const GPX_LIMITS = { maxBytes: 10 * 1024 * 1024, maxPoints: 200_000 } as 
 /** Au-delà de cette distance moyenne entre deux points, les segments droits ne suivent plus le terrain. */
 const SPARSE_AVERAGE_SPACING_M = 500;
 const NAME_MAX_LENGTH = 120;
-const REPEATED = new Set(["trk", "trkseg", "trkpt", "rte", "rtept", "wpt", "grade", "link"]);
+const REPEATED = new Set(["trk", "trkseg", "trkpt", "rte", "rtept", "wpt", "grade", "contributor", "link"]);
 
 type Node = Record<string, unknown>;
 
@@ -107,9 +107,11 @@ function readOrigin(root: Node): RouteOrigin | undefined {
     if (!scale || !value) return undefined;
     grades.push({ scale, value });
   }
+  const authors = asList(node.contributor).flatMap((item) => attr(asNode(item) ?? {}, "name") ?? []);
   return {
     source, id, name, pageUrl, licence: { name: licenceName, url: licenceUrl, attributionUrl },
     modified, copied, grades, cut: cut === "true", gaps: gaps === "true",
+    ...(authors.length > 0 && { authors }),
   };
 }
 
