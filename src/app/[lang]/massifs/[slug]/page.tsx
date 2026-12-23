@@ -47,9 +47,9 @@ export default async function MassifPage({ params }: PageProps<"/[lang]/massifs/
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Massifs", path: "/fr/massifs" }, { name: massif.name, path: massifPagePath(massif) }])} />
       <TextPage
-        eyebrow={`Massif · ${massif.countries}`}
+        context={massif.countries}
         title={massif.name}
-        lede={`${massif.countries}. La carte s’ouvre sur un point de vue approximatif : il ne délimite pas le massif.`}
+        lede="La carte s’ouvre sur un point de vue approximatif : il ne délimite pas le massif."
         summary={[{ id: "carte", label: "La carte" }, { id: "bulletins", label: "Bulletins d’avalanche" }]}
       >
         <section aria-labelledby="carte">

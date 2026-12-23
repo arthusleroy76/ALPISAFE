@@ -240,9 +240,9 @@ describe("fiche de préparation", () => {
       modified: "2020-11-06", copied: "2026-12-08", grades: [], cut: false, gaps: false, authors: ["Alice <a>", "Bruno"],
     };
     const html = buildSheet({ ...input, gpx: { ...climb, origin } });
-    expect(html).toContain("Itinéraire camptocamp : contributeurs Alice &lt;a&gt;, Bruno — CC BY-SA, https://www.camptocamp.org/routes/845733");
+    expect(html).toContain("Itinéraire camptocamp : contributeurs Alice &lt;a&gt;, Bruno, CC BY-SA, https://www.camptocamp.org/routes/845733");
     const unread = read(buildSheet({ ...input, variant: { gpx: { ...climb, origin: { ...origin, authors: undefined } } } }));
-    expect(unread).toContain("Itinéraire camptocamp : contributeurs : voir la page camptocamp — CC BY-SA, https://www.camptocamp.org/routes/845733");
+    expect(unread).toContain("Itinéraire camptocamp : contributeurs : voir la page camptocamp, CC BY-SA, https://www.camptocamp.org/routes/845733");
     expect(read(buildSheet({ ...input, gpx: { ...climb, origin: { ...origin, source: "osm" } } }))).not.toContain("Itinéraire camptocamp :");
   });
   it("sans origine, la fiche reste exactement celle d'avant", () => {

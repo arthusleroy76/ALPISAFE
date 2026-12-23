@@ -21,7 +21,7 @@ export default function ComptePage() {
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Compte", path: "/fr/compte" }])} />
-      <TextPage eyebrow={t.eyebrow} title={t.title} lede={t.lede}>
+      <TextPage title={t.title} lede={t.lede}>
         <CompteClient />
       </TextPage>
       <SiteFooter />

@@ -35,7 +35,6 @@ export default function OutilSacPage() {
         data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Préparer son sac et sa checklist", path: "/fr/outils/sac-et-checklist" }])}
       />
       <TextPage
-        eyebrow={t.eyebrow}
         title={t.title}
         lede={t.lede}
         summary={[

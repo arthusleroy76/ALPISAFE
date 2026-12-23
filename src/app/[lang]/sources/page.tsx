@@ -72,7 +72,6 @@ export default function SourcesPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Sources", path: "/fr/sources" }])} />
       <TextPage
-        eyebrow="Sources"
         title="Sources et données"
         lede="D’où vient chaque donnée affichée, vérifié du 29 novembre au 8 décembre 2026."
         summary={[

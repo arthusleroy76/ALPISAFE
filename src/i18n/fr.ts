@@ -525,8 +525,8 @@ export const fr = {
     gapsNote: "Ne dit rien du danger de ta sortie : AlpiSafe ne le connaît pas.",
     nothingToAsk: "Rien à renseigner ici. Cela ne dit rien du danger de ta sortie.",
     conditions: "AlpiSafe ne sait pas si tu as lu la météo et le bulletin d’avalanche : consulte-les à la source, le jour du départ et la veille.",
-    previous: (label: string) => `← ${label}`,
-    next: (label: string) => `Suivant : ${label} →`,
+    previous: (label: string) => `Précédent : ${label}`,
+    next: (label: string) => `Suivant : ${label}`,
   },
   schedule: {
     noElevation: "Pas d’horaire estimé : ce fichier n’a pas d’altitude. La distance seule donnerait une durée trompeuse.",
@@ -896,7 +896,7 @@ export const fr = {
     attribution: { c2c: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA", osm: "© contributeurs OpenStreetMap, ODbL" },
     authors: (names: string[]) => `Contributeurs : ${names.join(", ")}.`,
     sheetCredit: (names: string[], url: string) =>
-      `Itinéraire camptocamp : contributeurs ${names.length > 0 ? names.join(", ") : ": voir la page camptocamp"} — CC BY-SA, ${url}`,
+      `Itinéraire camptocamp : contributeurs ${names.length > 0 ? names.join(", ") : ": voir la page camptocamp"}, CC BY-SA, ${url}`,
     licenceText: "Texte de la licence CC BY-SA (nouvel onglet)",
     preview: "Voir sur la carte",
     load: "Ouvrir cet itinéraire",
@@ -1028,7 +1028,7 @@ export const fr = {
     elevate: "Ajouter les altitudes du relief",
     elevateHint: "Lit l’altitude du modèle de relief (Mapterhorn) à chaque point et tous les 100 m entre eux. Seules des coordonnées de tuiles de relief partent chez Mapterhorn, jamais ton tracé. Les repères de ta préparation sont recalculés : ajoute les altitudes avant de préparer.",
     elevating: "Lecture du relief…",
-    elevated: "Altitudes du modèle de relief ajoutées, tous les 100 m sur tes lignes droites : ce ne sont pas des mesures GPS, et le vrai chemin peut monter et descendre entre deux points. Montée, descente et horaire sont donc des minima approximatifs.",
+    elevated: "Altitudes du modèle de relief ajoutées, tous les 100 m sur tes lignes droites : ce ne sont pas des mesures GPS, et le chemin réel peut monter et descendre entre deux points. Montée, descente et horaire sont donc des minima approximatifs.",
     incomplete: (missing: number) => `Altitude introuvable pour ${missing} point${missing > 1 ? "s" : ""} : rien n’est complété et le tracé reste tel quel. Réessaie, ou garde-le sans altitude.`,
     tooWide: "Ce tracé couvre trop de tuiles de relief (plus de 24) : raccourcis-le, ou garde-le sans altitude.",
     reliefOff: "Le relief n’est pas disponible sur cette installation : le tracé reste sans altitude.",
@@ -1149,7 +1149,6 @@ export const fr = {
     actionFailed: "Le changement n’a pas pu être fait. Réessaie dans un instant.",
   },
   suivi: {
-    eyebrow: "Position partagée",
     title: "Suivre une sortie",
     lede: "La position partagée par quelqu’un, tant que son lien est valide.",
     reminder: "Ce n’est ni un SOS, ni une détection d’accident, de chute ou d’ensevelissement. Un arrêt des mises à jour ne prouve ni un problème, ni l’absence de problème : batterie, réseau ou écran verrouillé suffisent à l’expliquer. En cas de doute sérieux, appelle les secours (112).",
@@ -1216,15 +1215,14 @@ export const fr = {
     "partial-elevation": "Altitude manquante sur une partie des points : le dénivelé est incomplet.",
   } satisfies Record<GpxWarningCode, string>,
   glaciersSuissesPage: {
-    eyebrow: "Climat",
     title: "Recul des glaciers suisses",
-    lede: "Le recul mesuré du front de 156 glaciers suisses suivis par GLAMOS, glacier par glacier, avec la période mesurée et la surface 1973 → 2023 quand elle reste comparable.",
+    lede: "Le recul mesuré du front de 156 glaciers suisses suivis par GLAMOS, glacier par glacier, avec la période mesurée et la surface de 1973 à 2023 quand elle reste comparable.",
     dataDate: "Fronts : GLAMOS, Swiss Glacier Length Change, release 2025, mesures jusqu’en 2024. Surfaces : inventaires GLAMOS de 1973 et de 2023.",
     tableCaption: "Les 156 glaciers suisses à série de fronts, triés par recul total mesuré, le plus fort en premier.",
     columnGlacier: "Glacier",
     columnTotal: "Recul total mesuré, période",
     columnLast: "Dernière variation mesurée",
-    columnSurface: "Surface 1973 → 2023",
+    columnSurface: "Surface de 1973 à 2023",
     gapsNote: "série avec années sans mesure",
     surfaceReshuffled: "redécoupé depuis 1973, non comparable",
     surfaceMissing: "pas de contour",
@@ -1244,7 +1242,6 @@ export const fr = {
     sourcesLink: "Sources et données",
   },
   outilGpxPage: {
-    eyebrow: "Outils",
     title: "Lire une trace GPX en montagne",
     lede: "Ce qu’AlpiSafe lit dans un fichier GPX, et ce qu’il en montre : profil d’altitude, distance et dénivelés, horaire estimé. Sans compte, et ton fichier reste sur ton appareil.",
     cta: "Importer ma trace",
@@ -1278,7 +1275,6 @@ export const fr = {
     sacLink: "Préparer son sac et sa checklist",
   },
   outilMeteoPage: {
-    eyebrow: "Outils",
     title: "Préparer la météo d’une sortie en montagne",
     lede: "Ce que l’onglet Météo d’AlpiSafe fait déjà : une prévision à la demande, jamais un feu vert pour la sortie.",
     cta: "Ouvrir l’onglet Météo",
@@ -1311,7 +1307,6 @@ export const fr = {
     sacLink: "Préparer son sac et sa checklist",
   },
   outilRefugesPage: {
-    eyebrow: "Outils",
     title: "Trouver un refuge pour une sortie en montagne",
     lede: "Ce que l’onglet Explorer d’AlpiSafe fait déjà avec refuges.info : chercher des hébergements sur ta zone, jamais réserver ni garantir une ouverture.",
     cta: "Ouvrir l’onglet Explorer",
@@ -1338,7 +1333,6 @@ export const fr = {
     sacLink: "Préparer son sac et sa checklist",
   },
   outilSacPage: {
-    eyebrow: "Outils",
     title: "Préparer son sac et sa checklist de montagne",
     lede: "Ce que l’étape Équipe de l’onglet Préparer fait déjà : peser le sac, cocher une checklist, déclarer DVA, pelle et sonde par participant.",
     cta: "Ouvrir l’onglet Préparer",
@@ -1373,7 +1367,6 @@ export const fr = {
     refugesLink: "Trouver un refuge",
   },
   compte: {
-    eyebrow: "Compte",
     title: "Compte",
     lede: "Un compte garde tes sorties et partage ta position avec tes proches, quand tu le décides. Sans compte, tout reste sur cet appareil.",
     tabSignUp: "Créer un compte",
@@ -1455,7 +1448,6 @@ export const fr = {
     settingsNote: "Réglages de la comparaison : un écart d’au moins 300 m d’isotherme 0 °C, 25 km/h de rafales ou 10 mm de précipitations sur le jour de la sortie. Un écart plus petit n’est pas signalé, ce qui ne dit rien sur la sortie.",
   },
   offline: {
-    eyebrow: "Hors ligne",
     title: "Tes sorties, sans réseau",
     lede: "Ouverte même en mode avion.",
     listTitle: "Sorties gardées sur cet appareil",

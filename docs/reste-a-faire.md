@@ -4,6 +4,8 @@ Source : « ALPISAFE, prompt maître », copie locale hors dépôt : `../ALPISAF
 
 Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO technique, CI). Sprint 2 en partie : recherche de lieux, activité, date, jours et participants, horaire, points de passage, variante comparée, plan B noté, cotation saisie, export GPX et fiche en fichier, tracé à la main, choix du plan principal, sortie gardée sur l'appareil.
 
+**23/12/2026** : signes d'un site fait par une IA retirés (surtitres, capitales, numéros, pastilles, traits de côté, flèches, bande floue), voir `design-system.md`. Rendu à valider par la personne ; la carte dans une carte du parcours Préparer (surface puis nappes) reste à trancher.
+
 ## 0. À traiter en premier (demande du 30/11 au soir, mot pour mot)
 « fait en sorte d’avoir les onglets important en haut genre meteo market place etc et continu la base du prompt dans un nouvel onglet et ferme les autres inutiles ». La marketplace n’est pas ouverte : ne construire aucun bouton factice.
 

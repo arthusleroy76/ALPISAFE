@@ -20,7 +20,6 @@ export default function MarketplacePage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Marketplace", path: "/fr/marketplace" }])} />
       <TextPage
-        eyebrow="Marketplace"
         title="Marketplace : pas encore ouverte"
         notice={<p className="notice">Il n’y a ici ni annonce, ni compte, ni paiement, et rien à remplir. Aucune date d’ouverture n’est annoncée.</p>}
         summary={[{ id: "prevu", label: "Ce qui est prévu" }, { id: "protege", label: "Le matériel qui protège" }, { id: "attendant", label: "En attendant" }]}

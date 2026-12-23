@@ -52,7 +52,7 @@ export function StagesSection({ rows, days, nights, starts, onToggle, onStart }:
           {stages.map((stage) => (
             <tr key={stage.day}>
               <th scope="row">{stage.day}</th>
-              <td>{stage.from} → {stage.to}</td>
+              <td>De {stage.from} à {stage.to}</td>
               <td>{formatDistance(stage.distanceM)}</td>
               <td>{formatElevation(stage.ascentM)}</td>
               <td>{stage.minutes === null ? "non estimée" : formatDuration(stage.minutes)}</td>

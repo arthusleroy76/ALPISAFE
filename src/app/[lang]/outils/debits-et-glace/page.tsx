@@ -22,7 +22,7 @@ export default function OutilConditionsPage() {
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: frConditions.page.label, path: "/fr/outils/debits-et-glace" }])} />
-      <TextPage eyebrow={t.eyebrow} title={t.title} lede={t.lede} summary={[...t.summary]}>
+      <TextPage title={t.title} lede={t.lede} summary={[...t.summary]}>
         <ConditionsTool />
         <section aria-labelledby="limites">
           <h2 id="limites">{t.limitsTitle}</h2>

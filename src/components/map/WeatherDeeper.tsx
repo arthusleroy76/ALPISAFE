@@ -16,7 +16,7 @@ export function WeatherDeeper({ shown, day, point, now, segments }: { shown: Sho
   const labels = fr.weather.deeper;
   return (
     <section className="wx-level stack" aria-labelledby="wx-deeper-title">
-      <h3 id="wx-deeper-title" className="wx-eyebrow">{fr.weather.levels.deeper}</h3>
+      <h3 id="wx-deeper-title" className="wx-title">{fr.weather.levels.deeper}</h3>
       {day && (
         <>
           <details className="more wx-details">
