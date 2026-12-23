@@ -1,0 +1,74 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { createContext, Suspense, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useNow } from "@/components/map/useNow";
+import { useWeather, type Weather } from "@/components/map/useWeather";
+import { visit } from "@/domain/prepare/draft";
+import { prepHref, type PrepPlace, type PrepStepId } from "@/domain/prepare/prep";
+import type { Camera } from "./usePrepMap";
+import { usePreparation, type Preparation } from "./usePreparation";
+
+type Parcours = Preparation & {
+  /** L'identifiant de l'adresse, ou de la sortie à l'écran. */
+  id: string | null;
+  weather: Weather;
+  now: number;
+  cameraRef: RefObject<Camera | null>;
+};
+
+const Context = createContext<Parcours | null>(null);
+
+export function useParcours() {
+  const value = useContext(Context);
+  if (!value) throw new Error("useParcours hors du parcours");
+  return value;
+}
+
+/** Seul endroit qui lit `?sortie=` : isolé sous `Suspense`, il ne retire rien du rendu du serveur. */
+function ReadUrl({ onId }: { onId: (id: string | null) => void }) {
+  const params = useSearchParams();
+  const id = params.get("sortie");
+  useEffect(() => onId(id), [id, onId]);
+  return null;
+}
+
+/** La préparation ouverte et la prévision demandée, tenues pour toutes les pages du parcours. */
+export function PrepProvider({ children }: { children: ReactNode }) {
+  // `undefined` : l'adresse n'est pas encore lue. Rien ne doit alors ressembler à une préparation neuve.
+  const [asked, setAsked] = useState<string | null | undefined>(undefined);
+  const preparation = usePreparation(asked ?? null);
+  const weather = useWeather();
+  const now = useNow();
+  const cameraRef = useRef<Camera | null>(null);
+  const status = asked === undefined ? "loading" : preparation.status;
+  const id = preparation.outing?.id ?? asked ?? null;
+
+  return (
+    <Context.Provider value={{ ...preparation, status, id, weather, now, cameraRef }}>
+      <Suspense fallback={null}><ReadUrl onId={setAsked} /></Suspense>
+      {children}
+    </Context.Provider>
+  );
+}
+
+/** Note la page ouverte, et enregistre en la quittant. */
+export function useStepVisit(step: PrepStepId) {
+  const { outing, update, flush } = useParcours();
+  const id = outing?.id;
+  useEffect(() => {
+    if (!id) return;
+    update((now) => visit(now, step));
+    return () => void flush();
+  }, [id, step, update, flush]);
+}
+
+/** Choisit le lieu et, au premier choix, donne son identifiant à l'adresse sans recharger la page. */
+export function useChoosePlace() {
+  const { choose, outing } = useParcours();
+  return (place: PrepPlace) => {
+    const id = choose(place);
+    if (id && id !== outing?.id) window.history.replaceState(null, "", prepHref("lieu", id));
+    return id;
+  };
+}

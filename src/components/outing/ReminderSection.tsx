@@ -6,6 +6,7 @@ import type { Item } from "@/domain/outing/checklist";
 import type { ActivityId } from "@/domain/outing/rating";
 import { fr } from "@/i18n/fr";
 import { useStoredValue } from "@/lib/browser-store";
+import { today } from "./useGlaciers";
 
 const KEY = "alpisafe.rappel-checklist";
 
@@ -32,7 +33,7 @@ export function ReminderSection({ items, activity, date, onChange }: {
 
   const chosenActivity = activityPick ?? activity;
   const derivedSeason = seasonOfDate(date);
-  const season = seasonPick ?? derivedSeason ?? "ete-automne";
+  const season = seasonPick ?? derivedSeason ?? seasonOfDate(today()) ?? "ete-automne";
   const lines = reminderLines(chosenActivity, season);
   const done = lines.filter((line) => ticked.includes(line.id)).length;
   const followsOuting = (activityPick === null && activity !== "") || (seasonPick === null && derivedSeason !== null);
@@ -65,7 +66,14 @@ export function ReminderSection({ items, activity, date, onChange }: {
           </label>
         </div>
       </div>
-      {followsOuting && <p className="hint">{fr.reminder.fromSortie}</p>}
+      {derivedSeason === null && seasonPick === null
+        ? <p className="hint">{fr.reminder.noDate}</p>
+        : followsOuting && <p className="hint">{fr.reminder.fromSortie}</p>}
+      <p className="hint">{fr.reminder.note}</p>
+      <div className="row">
+        <button type="button" className="button" onClick={() => onChange(addReminder(items, lines))}>{fr.reminder.add}</button>
+      </div>
+      {notKept && <p role="alert" className="notice notice-warn">{fr.reminder.notKept}</p>}
       <ul className="checks checklist reminder-lines" aria-label="Lignes du rappel">
         {lines.map((line) => (
           <li key={line.id}>
@@ -77,11 +85,6 @@ export function ReminderSection({ items, activity, date, onChange }: {
         ))}
       </ul>
       <p className="hint">{fr.reminder.count(done, lines.length)}</p>
-      <div className="row">
-        <button type="button" className="button" onClick={() => onChange(addReminder(items, lines))}>{fr.reminder.add}</button>
-      </div>
-      <p className="hint">{fr.reminder.note}</p>
-      {notKept && <p role="alert" className="notice notice-warn">{fr.reminder.notKept}</p>}
     </section>
   );
 }

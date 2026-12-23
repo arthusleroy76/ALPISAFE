@@ -1,9 +1,12 @@
 "use client";
 
 import { DangerIcon } from "@/components/ui/DangerIcon";
+import { AltitudeBand } from "@/components/ui/AltitudeBand";
 import { More } from "@/components/ui/More";
 import { BRA_WORDS, braState, MASSIFS, OFFICIAL_BRA, type Bra, type BraLevel } from "@/domain/avalanche/bra";
+import { compassOf } from "@/domain/avalanche/common";
 import { fr } from "@/i18n/fr";
+import { OrientationRose } from "./OrientationRose";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
 import { useNow } from "./useNow";
 
@@ -14,11 +17,15 @@ const day = (value: number) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Eur
 
 const ZONES = [...new Set(MASSIFS.map((m) => m.zone))];
 
-const levelLine = ({ level, where, evolution }: BraLevel) => (
-  <>
+const LevelLine = ({ level, where, evolution }: BraLevel) => (
+  <p className="danger-level">
     <DangerIcon level={level} />
-    {[`Risque ${level} sur 5 : ${BRA_WORDS[level]}`, where, evolution !== null && `évoluant vers ${evolution} (${BRA_WORDS[evolution]})`].filter(Boolean).join(", ")}
-  </>
+    <strong>
+      {[`Risque ${level} sur 5 : ${BRA_WORDS[level]}`, where].filter(Boolean).join(", ")}
+      {evolution !== null && <>, <DangerIcon level={evolution} />évoluant vers {evolution} ({BRA_WORDS[evolution]})</>}
+    </strong>
+    <AltitudeBand elevation={where} />
+  </p>
 );
 
 function Lines({ text }: { text: string }) {
@@ -36,16 +43,16 @@ function Valid({ bulletin }: { bulletin: Bra }) {
         <div><dt>Validité</dt><dd>jusqu’au {moment(bulletin.validTo)}, heure de Paris</dd></div>
       </dl>
       {bulletin.warning && <p role="alert" className="notice notice-warn"><strong>Avis de Météo-France : {bulletin.warning}</strong></p>}
-      {levels.map((level, i) => <p key={i} className="danger-level"><strong>{levelLine(level)}</strong></p>)}
+      {levels.map((level, i) => <LevelLine key={i} {...level} />)}
       {bulletin.summary && <p>{bulletin.summary}</p>}
       <p className="notice notice-warn">{fr.avalancheFr.regional}</p>
-      <p>Pentes les plus dangereuses : {bulletin.aspects.join(", ") || "non précisées"}{bulletin.aspectsNote && ` (${bulletin.aspectsNote})`}</p>
+      <OrientationRose orientations={compassOf(bulletin.aspects)} caption={`Pentes les plus dangereuses : ${bulletin.aspects.join(", ") || "non précisées"}${bulletin.aspectsNote ? ` (${bulletin.aspectsNote})` : ""}`} />
       {bulletin.text && <div className="stack"><h3>Départs spontanés et déclenchements</h3><Lines text={bulletin.text} /></div>}
       {bulletin.stability && <div className="stack"><h3>Stabilité du manteau neigeux</h3><Lines text={bulletin.stability} /></div>}
       {bulletin.trend && (
         <div className="stack">
           <h3>Tendance{bulletin.trend.day !== null && ` pour le ${day(bulletin.trend.day)}`}</h3>
-          {bulletin.trend.level !== null && <p>Risque maximal annoncé : {bulletin.trend.level} sur 5 ({BRA_WORDS[bulletin.trend.level]})</p>}
+          {bulletin.trend.level !== null && <p><DangerIcon level={bulletin.trend.level} />Risque maximal annoncé : {bulletin.trend.level} sur 5 ({BRA_WORDS[bulletin.trend.level]})</p>}
           {bulletin.trend.text && <Lines text={bulletin.trend.text} />}
         </div>
       )}
@@ -55,7 +62,7 @@ function Valid({ bulletin }: { bulletin: Bra }) {
 
 const presented = "Présenté par AlpiSafe : texte seul, sans les images, l’enneigement ni les sept derniers jours.";
 
-export function FrenchAvalancheSection({ french }: { french: FrenchAvalanche }) {
+export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin du massif" }: { french: FrenchAvalanche; readLabel?: string }) {
   const { massif, choose, step, answer, ask } = french;
   const now = useNow();
   const bulletin = answer?.status === "ok" ? answer.bulletin : null;
@@ -80,7 +87,7 @@ export function FrenchAvalancheSection({ french }: { french: FrenchAvalanche }) 
       </div>
       {(!answer || state === "expire" || failed) && (
         <p>
-          <button type="button" className="button" disabled={massif === null || step === "asking"} onClick={() => void ask()}>{failed ? fr.avalancheBulletin.retry : "Voir le bulletin du massif"}</button>{" "}
+          <button type="button" className="button" disabled={massif === null || step === "asking"} onClick={() => void ask()}>{failed ? fr.avalancheBulletin.retry : readLabel}</button>{" "}
           <More label="Ce qui part">{fr.avalancheFr.sent}</More>
         </p>
       )}

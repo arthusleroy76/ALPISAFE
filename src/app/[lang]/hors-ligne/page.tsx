@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { OfflineOutings } from "@/components/offline/OfflineOutings";
 import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
 import { fr } from "@/i18n/fr";
 import { pageMetadata } from "@/seo/site";
+// La feuille « Relire » est celle du parcours : ses styles doivent être préchargés avec la page de repli.
+import "../preparer/preparer.css";
 
 const t = fr.offline;
 
@@ -16,8 +17,7 @@ export const metadata: Metadata = {
 export default function OfflinePage() {
   return (
     <>
-      <TextPage eyebrow={t.eyebrow} title={t.title} lede={t.lede}>
-        <OfflineOutings />
+      <OfflineOutings>
         <section aria-labelledby="hors-ligne-limites">
           <h2 id="hors-ligne-limites">{t.limitsTitle}</h2>
           <p>{t.notWorking}</p>
@@ -26,7 +26,7 @@ export default function OfflinePage() {
           <h2 id="hors-ligne-urgence">{t.emergencyTitle}</h2>
           <p className="notice">{fr.emergency112}</p>
         </section>
-      </TextPage>
+      </OfflineOutings>
       <SiteFooter />
     </>
   );

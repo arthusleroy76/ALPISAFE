@@ -233,6 +233,18 @@ describe("fiche de préparation", () => {
     expect(osm).toContain("Date de modification inconnue");
     expect(osm).toContain("seule la partie autour de la zone cherchée est chargée");
   });
+  it("nomme les contributeurs camptocamp, sinon renvoie vers la page", () => {
+    const origin: RouteOrigin = {
+      source: "c2c", id: 845733, name: "Refuge", pageUrl: "https://www.camptocamp.org/routes/845733",
+      licence: { name: "CC BY-SA", url: "https://creativecommons.org/licenses/by-sa/3.0/", attributionUrl: "https://www.camptocamp.org/routes/history/845733/fr" },
+      modified: "2020-11-06", copied: "2026-12-08", grades: [], cut: false, gaps: false, authors: ["Alice <a>", "Bruno"],
+    };
+    const html = buildSheet({ ...input, gpx: { ...climb, origin } });
+    expect(html).toContain("Itinéraire camptocamp : contributeurs Alice &lt;a&gt;, Bruno — CC BY-SA, https://www.camptocamp.org/routes/845733");
+    const unread = read(buildSheet({ ...input, variant: { gpx: { ...climb, origin: { ...origin, authors: undefined } } } }));
+    expect(unread).toContain("Itinéraire camptocamp : contributeurs : voir la page camptocamp — CC BY-SA, https://www.camptocamp.org/routes/845733");
+    expect(read(buildSheet({ ...input, gpx: { ...climb, origin: { ...origin, source: "osm" } } }))).not.toContain("Itinéraire camptocamp :");
+  });
   it("sans origine, la fiche reste exactement celle d'avant", () => {
     const expected = readFileSync("tests/fixtures/montee-fictive.sheet.html", "utf8");
     expect(buildSheet({ ...input, variant: { gpx: fixture("ligne-fictive.gpx") } })).toBe(expected);

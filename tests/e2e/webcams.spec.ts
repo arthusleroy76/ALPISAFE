@@ -52,6 +52,6 @@ test("liste vide ou panne : la page le dit, sans image de remplacement", async (
   await expect(section(page).getByRole("status")).toContainText("Cela ne prouve pas qu’il n’y en a pas");
 });
 
-test("le relais refuse un point hors des Alpes", async ({ request }) => {
+test("le relais refuse un point hors des Alpes et des Pyrénées", async ({ request }) => {
   expect((await request.get("/api/webcams?lat=48.85&lng=2.35")).status()).toBe(400);
 });

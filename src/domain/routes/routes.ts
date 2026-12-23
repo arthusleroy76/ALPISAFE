@@ -57,6 +57,7 @@ export function routeToGpx(
   const origin: RouteOrigin = {
     source: details.source, id: details.id, name: details.name, pageUrl: details.pageUrl, licence: details.licence,
     modified: details.modified, copied, grades: details.grades, cut: details.cut ?? false, gaps: details.gaps ?? false,
+    ...(details.authors?.length ? { authors: details.authors } : {}),
   };
   const gpx: ParsedGpx = { name: details.name, segments, waypoints: [], warnings: [], origin };
   return buildGpx({ name: details.name, gpx, checkpoints: [] });

@@ -178,6 +178,8 @@ const reminder = (page: Page) => page.getByRole("region", { name: "Rappel par ac
 const reminderLines = (page: Page) => reminder(page).getByRole("list", { name: "Lignes du rappel" }).getByRole("listitem");
 
 test("rappel par activité : suit la sortie, se change, garde les cases après rechargement et alimente la checklist", async ({ page, network }) => {
+  // Sans date de sortie, la saison du rappel est celle du jour : jour figé pour que les lignes ne changent pas avec le calendrier.
+  await page.clock.setFixedTime(new Date("2027-07-12T09:00:00Z"));
   await openOuting(page);
   await goToStep(page, "Objectif");
   await page.getByLabel("Activité").selectOption("escalade");
@@ -215,6 +217,36 @@ test("rappel : saison déduite de la date de la sortie, sans accroc d’accessib
   await goToStep(page, "Équipe");
   await expect(reminder(page).getByLabel("Saison du rappel")).toHaveValue("hiver");
   await expect(reminder(page).getByText("Gants de rechange")).toBeVisible();
+  // Les blocs d'une étape montent en fondu : le contraste se lit une fois l'animation finie.
+  await settled(page);
   const results = await new AxeBuilder({ page }).include('[aria-labelledby="reminder-title"]').analyze();
   expect(results.violations).toEqual([]);
+});
+
+test("rappel : l'action et la réserve se lisent avant la liste, et sans date la saison du jour est dite", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-12T09:00:00Z"));
+  await openOuting(page);
+  await goToStep(page, "Objectif");
+  await page.getByLabel("Activité").selectOption("ski");
+  await goToStep(page, "Équipe");
+  const top = async (locator: ReturnType<typeof reminder>) => (await locator.boundingBox())!.y;
+  const list = reminder(page).getByRole("list", { name: "Lignes du rappel" });
+  expect(await top(reminder(page).getByRole("button", { name: "Ajouter à ma checklist" }))).toBeLessThan(await top(list));
+  expect(await top(reminder(page).getByText("ne remplace pas ton jugement", { exact: false }))).toBeLessThan(await top(list));
+  await expect(reminder(page).getByLabel("Saison du rappel")).toHaveValue("hiver");
+  await expect(reminder(page)).toContainText("Sans date de sortie, la saison affichée est celle d’aujourd’hui : change-la si besoin.");
+});
+
+test("rappel et checklist : une case non cochée est vide, une case cochée porte une coche", async ({ page }) => {
+  await openOuting(page);
+  await reminder(page).getByRole("button", { name: "Ajouter à ma checklist" }).click();
+  const mark = (box: ReturnType<typeof section>) => box.evaluate((el) => getComputedStyle(el, "::after").opacity);
+  for (const list of [reminder(page), section(page)]) {
+    const box = list.getByRole("checkbox", { name: "Eau et en-cas" });
+    expect(await mark(box)).toBe("0");
+    const before = (await box.boundingBox())!.width;
+    await box.check();
+    expect(await mark(box)).toBe("1");
+    expect((await box.boundingBox())!.width, "le texte ne bouge pas").toBeCloseTo(before, 1);
+  }
 });

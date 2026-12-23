@@ -30,12 +30,14 @@ test("avec une trace : rien ne part sans geste, puis liste triée depuis le dép
   await expect(items.nth(1)).toContainText("réservé aux clients");
   await expect(items.first().getByRole("link", { name: /OpenStreetMap/ })).toHaveAttribute("href", "https://www.openstreetmap.org/way/910000002");
   await expect(items.first()).toContainText("Horaires déclarés dans OpenStreetMap : Mo-Su 06:00-22:00");
-  await expect(items.first()).toContainText("access:conditional : no @ (Dec 01-Mar 31)");
+  await expect(items.first()).toContainText("Accès sous condition : no @ (Dec 01-Mar 31)");
   await expect(items.first()).toContainText(/(Moins de 5 min|Au moins ~\d+ min) à pied, à vol d’oiseau : le chemin réel est plus long/);
   const roads = parkings.getByRole("region", { name: "Restrictions saisonnières déclarées sur les routes proches" });
   await expect(roads.getByRole("listitem")).toHaveCount(1);
   await expect(roads).toContainText("Route fictive du Col");
   await expect(roads).toContainText("no @ (Nov 15-May 15)");
+  // Les noms de balises d'OpenStreetMap sont dits en français ; les valeurs restent telles quelles.
+  await expect(parkings).not.toContainText(":conditional");
   await expect(roads).toContainText("n’est pas pour autant ouverte");
   for (const words of [/places libres/i, /fermées?|fermetures/i, /neige/i, /temps de route/i, "ODbL"]) await expect(parkings).toContainText(words);
   expect(urls).toHaveLength(1);

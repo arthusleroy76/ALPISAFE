@@ -13,6 +13,15 @@ const ACCESS: Record<string, string> = {
 
 import { formatDuration } from "@/domain/outing/schedule";
 
+/** Les balises à condition d'OpenStreetMap, dites en français ; leur valeur reste telle quelle. */
+const CONDITIONS: Record<string, string> = {
+  "fee:conditional": "Tarif sous condition",
+  "access:conditional": "Accès sous condition",
+  "motor_vehicle:conditional": "Véhicules à moteur, sous condition",
+  "motorcar:conditional": "Voitures, sous condition",
+  "vehicle:conditional": "Tous véhicules, sous condition",
+};
+
 export type Origin = "start" | "center";
 
 export const frParkings = {
@@ -49,7 +58,7 @@ export const frParkings = {
   modified: (date: string) => `Objet modifié le ${date}`,
   noDate: "Date de modification inconnue",
   hours: (value: string) => `Horaires déclarés dans OpenStreetMap : ${value}`,
-  condition: (key: string, value: string) => `${key} : ${value}`,
+  condition: (key: string, value: string) => `${CONDITIONS[key] ?? key} : ${value}`,
   /** `minutes` vient de la distance à vol d'oiseau : un plancher, jamais une durée promise. */
   walk: ({ minutes, withElevation }: { minutes: number; withElevation: boolean }) => {
     const time = formatDuration(minutes);

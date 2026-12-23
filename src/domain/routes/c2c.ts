@@ -43,6 +43,8 @@ export type RouteDetails = RouteSummary & {
   lengthM?: number | null;
   pageUrl: string;
   licence: { name: string; url: string; attributionUrl: string };
+  /** Contributeurs de la fiche chez camptocamp, à nommer (CC BY-SA) ; absent ou vide : non lus. */
+  authors?: string[];
   links: Array<{ label: string; url: string }>;
   segments: Position[][];
 };
@@ -65,6 +67,14 @@ const GRADE_FIELDS: Array<[field: string, scale: string]> = [
   ["snowshoe_rating", "raquette"],
   ["mtb_up_rating", "VTT, montée"],
   ["mtb_down_rating", "VTT, descente"],
+  // Ajoutées le 23/12/2026, à la suite : les premières gardent leur place dans les lignes de résultats.
+  ["rock_required_rating", "libre obligatoire"],
+  ["aid_rating", "artificiel"],
+  ["risk_rating", "risques objectifs"],
+  ["equipment_rating", "équipement en place"],
+  ["exposition_rock_rating", "exposition, rocher"],
+  ["ski_exposition", "exposition, ski"],
+  ["hiking_mtb_exposition", "exposition, randonnée et VTT"],
 ];
 
 const activitiesFor = (activity: RouteActivity | ""): string[] =>
@@ -167,6 +177,18 @@ function lastModified(history: unknown): string | null {
   return days.at(-1) ?? null;
 }
 
+/** Noms des contributeurs, chacun une fois, dans l'ordre de leur première version ; les versions masquées ne comptent pas. */
+function contributors(history: unknown): string[] {
+  const versions = object(history).versions;
+  const names = (Array.isArray(versions) ? versions : [])
+    .map(object)
+    .filter((version) => version.masked !== true)
+    .sort((a, b) => text(a.written_at).localeCompare(text(b.written_at)))
+    .map((version) => text(version.name).trim())
+    .filter(Boolean);
+  return [...new Set(names)];
+}
+
 /** Un lien par récit d'incident de l'itinéraire. Rien du récit n'est copié : ni titre ni texte. */
 function incidentLinks(associations: unknown): Array<{ label: string; url: string }> {
   const reports = object(associations).xreports;
@@ -202,6 +224,7 @@ export function parseC2cRoute(route: unknown, history: unknown): (RouteDetails &
     ...summary,
     bbox: boxOf(segments),
     modified: lastModified(history),
+    authors: contributors(history),
     lengthM: number(document.route_length),
     pageUrl: `${SITE}/routes/${id}`,
     licence: {

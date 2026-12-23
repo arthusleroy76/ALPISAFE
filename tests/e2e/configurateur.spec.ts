@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { ROUTES_WARNING } from "../../src/domain/routes/routes";
-import { expect, expectSameFraming, explorer, openMap, readCenter, searchZone, test } from "./support";
+import { expect, expectSameFraming, explorer, importTrack, openMap, readCenter, searchZone, test } from "./support";
 
 /**
  * Configurateur de sortie (/fr/carte, 22/12/2026) : les sept parcours demandés. Les itinéraires viennent des réponses
@@ -121,7 +121,7 @@ test("4. fiche avec tracé et fiche sans tracé : un message et des actions diff
   await expect(sheet(page)).toContainText("Aucun tracé fourni");
   await expect(sheet(page)).not.toContainText(ROUTES_WARNING);
   await expect(sheet(page).getByRole("button", { name: "Ouvrir cet itinéraire" })).toHaveCount(0);
-  await expect(sheet(page).getByRole("link", { name: /Voir la fiche source/ })).toBeVisible();
+  await expect(sheet(page).getByRole("link", { name: /Voir ou corriger sur camptocamp/ })).toBeVisible();
   await expect(sheet(page).getByText("Importer un GPX")).toBeVisible();
   // La date dite est celle de la fiche chez sa source, rien d'autre.
   await expect(sheet(page)).toContainText(/Fiche modifiée le|Date de modification inconnue/);
@@ -177,3 +177,19 @@ test("7. textes du parcours : ni feu vert, ni incitation, ni capitales de rempli
     expect(await page.locator(selector).first().evaluate((el) => getComputedStyle(el).textTransform), selector).toBe("none");
   }
 });
+
+for (const width of [360, 375]) {
+  test(`à ${width} px, avec une trace, chaque case de la barre du bas montre son état en entier`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await openMap(page);
+    await importTrack(page, "montee-fictive.gpx");
+    await expect(page.getByRole("tab", { name: /^Organisation/ })).toContainText("points à renseigner");
+    const cut = await page.locator(".rail button").evaluateAll((tabs) => tabs.flatMap((tab) => {
+      const box = tab.getBoundingClientRect();
+      const state = tab.querySelector(".rail-state")!;
+      const inside = state.getBoundingClientRect();
+      return state.scrollHeight > state.clientHeight + 1 || inside.bottom > box.bottom || tab.getBoundingClientRect().top > tab.querySelector(".rail-label")!.getBoundingClientRect().top ? [tab.textContent] : [];
+    }));
+    expect(cut).toEqual([]);
+  });
+}

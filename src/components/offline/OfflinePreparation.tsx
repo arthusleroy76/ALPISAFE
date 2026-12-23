@@ -1,0 +1,49 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { reviewOf, ReviewSheet } from "@/components/prepare/ReviewSheet";
+import type { SavedOuting } from "@/domain/outing/saved";
+import { keptAt } from "@/domain/offline/read-request";
+import { openInPrep } from "@/domain/prepare/draft";
+import { PREP_STEPS, prepHref, type PrepStepId } from "@/domain/prepare/prep";
+import { fr } from "@/i18n/fr";
+
+const t = fr.offline;
+
+type Props = {
+  outing: SavedOuting;
+  /** L'étape de l'adresse demandée, sinon la dernière ouverte. */
+  step: PrepStepId | null;
+  online: boolean;
+  /** Le réseau a manqué : la page a été rendue à une autre adresse, ou le navigateur se dit coupé. */
+  cut: boolean;
+  onBack: () => void;
+};
+
+/** Une préparation gardée, relue sans réseau : la feuille « Relire » en lecture seule. */
+export function OfflinePreparation({ outing: stored, step, online, cut, onBack }: Props) {
+  const outing = openInPrep(stored);
+  const review = reviewOf(outing, new Date());
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    scrollTo(0, 0);
+    title.current?.focus({ preventScroll: true });
+  }, [stored.id]);
+  const when = keptAt(stored.savedAt) ?? t.undated;
+
+  return (
+    <article className="prep-page prep-relire">
+      <header className="prep-head">
+        <h1 ref={title} tabIndex={-1}>{PREP_STEPS.find((item) => item.id === "relire")!.title}</h1>
+        <p className="notice notice-warn">{cut ? t.offlineHead(when) : t.head(when)}</p>
+        <p className="hint">{online ? t.readOnlyOnline : t.readOnly}</p>
+        <div className="row">
+          {online && <a className="button button-primary" href={prepHref(step ?? outing.prep!.step, outing.id)}>{t.resume}</a>}
+          <button type="button" className="prep-link" onClick={onBack}>{t.allOutings}</button>
+        </div>
+      </header>
+      {review ? <ReviewSheet outing={outing} review={review} /> : <p>{fr.prepare.review.empty}</p>}
+      <p className="notice">{fr.emergency112}</p>
+    </article>
+  );
+}

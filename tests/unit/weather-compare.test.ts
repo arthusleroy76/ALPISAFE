@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { modelSpread } from "@/domain/weather/levels";
 import { compareMetaUrl, compareUrl, COMPARE_MODELS, COMPARE_VALUES, parseComparison } from "@/domain/weather/compare";
 
 const base = "https://meteo.exemple.test";
@@ -70,6 +71,22 @@ describe("la réponse lue", () => {
       }),
     )!;
     expect(comparison.lastTime.ecmwf_ifs).toBeNull();
+  });
+
+  /** Réponse réelle aux Pyrénées (42,774 / −0,147, le 23/12/2026) : ni colonnes ni unités pour MétéoSuisse. */
+  it("sans aucune colonne pour un modèle hors de sa zone, le dit muet et compare les autres", () => {
+    const outside = body();
+    for (const key of Object.keys(outside.hourly_units)) {
+      if (!key.endsWith("_meteoswiss_icon_seamless")) continue;
+      delete (outside.hourly_units as Record<string, string>)[key];
+      delete (outside.hourly as Record<string, unknown>)[key];
+    }
+    const comparison = parseComparison(outside)!;
+    expect(comparison.series.meteoswiss_icon_seamless).toEqual({});
+    expect(comparison.lastTime.meteoswiss_icon_seamless).toBeNull();
+    expect(comparison.lastTime.ecmwf_ifs).toBe(T0 + 7200);
+    const gusts = modelSpread(comparison, comparison.times).find((spread) => spread.value === "wind_gusts_10m")!;
+    expect(gusts).toMatchObject({ hoursCompared: 3, maxSpread: 12 });
   });
 
   it("refuse une réponse en erreur, sans heures ou sans fuseau lisible", () => {

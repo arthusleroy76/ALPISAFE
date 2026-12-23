@@ -3,6 +3,7 @@ import { describeRating, EMPTY_RATING } from "@/domain/outing/rating";
 import { readSavedOuting, type SavedOuting } from "@/domain/outing/saved";
 import { DEFAULT_TIMING } from "@/domain/outing/schedule";
 import { EMPTY_PLAN_B } from "@/domain/outing/turnaround";
+import { EMPTY_PREP } from "@/domain/prepare/prep";
 
 const outing: SavedOuting = {
   version: 1,
@@ -22,6 +23,7 @@ const outing: SavedOuting = {
   pack: [{ name: "Corde", weight: { grams: 3100, basis: "pese" }, count: 1 }, { name: "Gants", weight: null, count: 2 }],
   nights: ["ajout-1"],
   dayStarts: ["07:30", "06:45"],
+  prep: null,
   huts: [{ id: 7, name: "Refuge <fictif>", kind: "refuge gardé", altitude: 2450, places: 40, state: null, link: "https://www.refuges.info/point/7/", keptOn: "2026-12-01" }],
 };
 
@@ -87,6 +89,22 @@ describe("sortie enregistrée", () => {
     const variant = { fileName: "repli.gpx", text: "<gpx/>", rating };
     expect(readSavedOuting({ ...outing, variant })?.variant).toEqual(variant);
     expect(readSavedOuting({ ...outing, variant: { ...variant, rating: { ...rating, scale: "cas-ski", year: 2023 } } })?.variant?.rating).toEqual({ ...rating, scale: "", year: "" });
+  });
+
+  it("relit un brouillon sans trace quand son lieu est lisible, et le refuse sinon", () => {
+    const place = { kind: "massif" as const, name: "Écrins", where: "France", lat: 44.92, lng: 6.33, zoom: 10.8, source: "alpisafe" as const, url: null };
+    const draft = { ...outing, main: null, variant: null, prep: { ...EMPTY_PREP, place } };
+    expect(readSavedOuting(JSON.parse(JSON.stringify(draft)))).toEqual(draft);
+    for (const prep of [null, EMPTY_PREP, { ...EMPTY_PREP, place: { ...place, lat: 200 } }]) {
+      expect(readSavedOuting({ ...draft, prep })).toBeNull();
+    }
+  });
+
+  it("ouvre une sortie enregistrée avant le parcours, et écarte une préparation abîmée sans perdre la trace", () => {
+    const { prep, ...older } = outing;
+    expect(prep).toBeNull();
+    expect(readSavedOuting(older)).toEqual(outing);
+    expect(readSavedOuting({ ...outing, prep: 4 })).toEqual(outing);
   });
 
   it("refuse ce qui n'est pas une sortie connue", () => {

@@ -6,7 +6,7 @@ import { coverageOf, EAWS_MEMBERS, type BulletinSource } from "@/domain/avalanch
 import type { Point } from "@/domain/weather/forecast";
 import { fr } from "@/i18n/fr";
 import { providers } from "@/providers";
-import { AvalancheSection, EUREGIO_SOURCE } from "./AvalancheSection";
+import { AvalancheSection, EUREGIO_SOURCE, SLF_SOURCE } from "./AvalancheSection";
 import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
 import type { Avalanche } from "./useAvalanche";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
@@ -18,7 +18,11 @@ const ORDER: BulletinSource[] = ["slf", "euregio", "france"];
  * Un seul bloc de bulletin d'avalanche : la source se propose d'après le point (contour grossier), la personne peut
  * en prendre une autre. Chaque source garde ses états, son texte et sa licence ; rien n'est demandé sans un geste.
  */
-export function AvalancheBulletin({ point, slf, euregio, french }: { point: Point | null; slf: Avalanche; euregio: Avalanche; french: FrenchAvalanche | null }) {
+export function AvalancheBulletin({ point, slf, euregio, french, readLabel }: {
+  point: Point | null; slf: Avalanche; euregio: Avalanche; french: FrenchAvalanche | null;
+  /** Le libellé du bouton de lecture, à la place de celui de chaque source. */
+  readLabel?: string;
+}) {
   const [chosen, setChosen] = useState<BulletinSource | null>(null);
   const available: Record<BulletinSource, boolean> = { slf: providers.avalanche.enabled, euregio: providers.euregio.enabled, france: !!french };
   const sources = ORDER.filter((id) => available[id]);
@@ -49,9 +53,9 @@ export function AvalancheBulletin({ point, slf, euregio, french }: { point: Poin
           <p><a href={EAWS_MEMBERS} rel="noopener">{texts.directory}</a></p>
         </div>
       )}
-      {current === "slf" && point && <AvalancheSection avalanche={slf} point={point} />}
-      {current === "euregio" && point && <AvalancheSection avalanche={euregio} point={point} source={EUREGIO_SOURCE} />}
-      {current === "france" && french && <FrenchAvalancheSection french={french} />}
+      {current === "slf" && point && <AvalancheSection avalanche={slf} point={point} source={readLabel ? { ...SLF_SOURCE, button: readLabel } : SLF_SOURCE} />}
+      {current === "euregio" && point && <AvalancheSection avalanche={euregio} point={point} source={readLabel ? { ...EUREGIO_SOURCE, button: readLabel } : EUREGIO_SOURCE} />}
+      {current === "france" && french && <FrenchAvalancheSection french={french} readLabel={readLabel} />}
       {(current === "slf" || current === "euregio") && !point && <p role="status" className="hint">{texts.noPoint}</p>}
     </section>
   );

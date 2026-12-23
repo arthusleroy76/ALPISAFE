@@ -180,3 +180,27 @@ test("un stockage indisponible ne casse pas la page", async ({ page }) => {
   await page.goto("/fr/hors-ligne");
   await expect(page.getByRole("heading", { name: "Tes sorties, sans réseau", level: 1 })).toBeVisible();
 });
+
+for (const [width, height] of [[1440, 900], [375, 812]] as const) {
+  test(`sur la carte, le bandeau se lit sous l'en-tête et ne fait pas défiler la page (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await changeSources(page, { bulletinHoursAgo: 2, gusts: 40 });
+    await keepOuting(page);
+    await page.getByRole("button", { name: "Suivre les changements : Sortie suivie fictive" }).click();
+    await expect.poll(() => page.evaluate((key) => Object.values(JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, { observation: { forecast: object | null } }>)[0]?.observation.forecast !== null, KEY)).toBe(true);
+    await changeSources(page, { bulletinHoursAgo: 0.5, gusts: 120 });
+    await makeDue(page);
+    await page.reload();
+    await expect(banner(page)).toBeVisible();
+    const header = (await page.locator(".site-header").boundingBox())!;
+    expect((await banner(page).boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+    await banner(page).getByRole("link", { name: "Voir" }).click({ timeout: 5_000 });
+    const first = alerts(page).getByRole("listitem").first();
+    await expect(first).toBeInViewport();
+    // Les lignes du détail n'héritent pas des traits de la liste des sorties gardées.
+    expect(await first.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
+    expect(await first.evaluate((el) => getComputedStyle(el).listStyleType)).toBe("disc");
+    expect(await banner(page).getByRole("button", { name: "Fermer le bandeau" }).evaluate((el) => getComputedStyle(el).textDecorationLine)).toBe("none");
+  });
+}

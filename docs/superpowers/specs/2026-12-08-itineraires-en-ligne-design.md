@@ -131,3 +131,18 @@ Les deux sources sont à revoir **avant toute ouverture publique**, comme c'est 
 - L'ordre des boutons dans la fiche.
 - Le nombre de points au-delà duquel le tracé est simplifié pour l'affichage (le GPX garde tous les points, dans les limites `GPX_LIMITS`).
 - Le découpage en commits.
+
+## Conditions d’API de camptocamp (23/12/2026)
+
+Publiées le 19/12/2026, relues le 23/12 (relevé dans `../../sources-et-licences.md`). La fiche nomme les contributeurs, lus dans l’historique déjà demandé (chaque nom une fois, versions masquées exclues, aucun appel en plus), lie le texte de la licence et porte le lien « Voir ou corriger sur camptocamp ». `User-Agent` du relais fixé à `AlpiSafe (+https://alpisafe.vercel.app)`.
+
+## Instances Overpass de secours (22/12/2026)
+
+Le relais `/api/osm` reçoit une liste ordonnée (`providers.routes.osm` : `url` puis `fallbacks`, réglable par `NEXT_PUBLIC_OVERPASS_URL`, adresses séparées par des virgules).
+
+- Passage à la suivante sur refus, panne, délai dépassé, réponse illisible, hors délai d'Overpass ou liste vide sans date de données.
+- Liste vide datée : une seconde instance est consultée (8 s au plus) ; des éléments l'emportent, sinon la zone est dite vide.
+- Toutes surchargées (429, 502, 503, 504) : second tour après 2 s.
+- 18 s par essai, 40 s au total.
+
+Conditions de chaque instance : `docs/sources-et-licences.md`, section « Instances Overpass de secours ».

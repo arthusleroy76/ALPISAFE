@@ -118,7 +118,7 @@ describe("buildStyle", () => {
     expect(ids.indexOf("gpx-variant-line")).toBeGreaterThan(ids.indexOf("ign"));
     const paint = layer(style, "gpx-variant-line").paint as { "line-dasharray": number[]; "line-color": string };
     expect(paint["line-dasharray"]).toHaveLength(4);
-    expect(paint["line-color"]).toBe(getDirection("releve").light.ink);
+    expect(paint["line-color"]).toBe(getDirection("releve").light.map.ink);
     expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
   });
 
@@ -134,7 +134,7 @@ describe("buildStyle", () => {
     const paint = layer(style, "route-preview-line").paint as { "line-dasharray": number[]; "line-color": string };
     expect(paint["line-dasharray"]).toEqual([2, 2]);
     // Ni la couleur de la trace, ni celle de la variante : un gris de la palette, qui ne vaut aucun verdict.
-    expect(paint["line-color"]).toBe(palette.inkMuted);
+    expect(paint["line-color"]).toBe(palette.map.inkMuted);
     expect(paint["line-color"]).not.toBe(palette.trace);
     expect(validateStyleMin(style).map((e) => e.message)).toEqual([]);
   });

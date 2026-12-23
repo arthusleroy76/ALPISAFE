@@ -5,6 +5,13 @@ import type { ActivityId } from "../../src/domain/outing/rating";
 import { massifById, parseBra } from "../../src/domain/avalanche/bra";
 import { parseC2cList, parseC2cRoute } from "../../src/domain/routes/c2c";
 import { overpassQuery, overpassRequest } from "../../src/lib/osm-server";
+import { ACTIVE_DIRECTION, getDirection } from "../../src/design/tokens";
+
+const { light, dark } = getDirection(ACTIVE_DIRECTION);
+/** Palette du site, hors accueil : les parcours la lisent ici pour suivre un changement de couleurs. */
+export const PALETTE = { light, dark };
+/** Une couleur `#rrggbb` telle que `getComputedStyle` l'écrit. */
+export const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
 
 export const fixture = (name: string) => path.join(__dirname, "..", "fixtures", name);
 const demTile = readFileSync(fixture("network/dem-1500m.webp"));
@@ -89,7 +96,7 @@ function snowBody(url: URL) {
   return { status: "ok", readings, receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -126,7 +133,7 @@ function bulletinBody(expired: boolean) {
       id: "fictif", publishedAt: now - 2 * hour, validFrom: now - 2 * hour, validTo: now + 22 * hour, nextUpdate: now + 10 * hour,
       regions: ["Région Fictive"],
       ratings: [{ level: 3, word: "marqué", subdivision: "−", period: "all_day" }],
-      problems: [{ label: "Neige ancienne (couches fragiles persistantes)", period: "all_day", elevation: "au-dessus de 2600 m", aspects: ["N", "NE"], text: "Commentaire fictif du bulletin." }],
+      problems: [{ type: "persistent_weak_layers", label: "Neige ancienne (couches fragiles persistantes)", period: "all_day", elevation: "au-dessus de 2600 m", aspects: ["N", "NE"], text: "Commentaire fictif du bulletin." }],
       // Deux zones : un grand carré (vue de départ d'avant, GPX fictifs à 46 N / 9,6 E) et un petit carré autour de la vue de départ actuelle (45,55 N / 6,55 E).
       rings: [[[[8.6, 45.0], [10.6, 45.0], [10.6, 47.0], [8.6, 47.0], [8.6, 45.0]]], [[[6.3, 45.3], [6.8, 45.3], [6.8, 45.8], [6.3, 45.8], [6.3, 45.3]]]],
     }],
@@ -148,7 +155,7 @@ function euregioBody(expired: boolean) {
       summary: "Point fictif du bulletin de l’Euregio.",
       attribution: [{ name: "Service d’alerte avalanches de la province du Tyrol", url: "https://avalanche.report" }],
       ratings: [{ level: 2, word: "limité", subdivision: "", period: "all_day" }],
-      problems: [{ label: "Neige soufflée", period: "all_day", elevation: "au-dessus de 2000 m", aspects: ["N", "NE"], text: "Problème fictif du bulletin de l’Euregio." }],
+      problems: [{ type: "wind_slab", label: "Neige soufflée", period: "all_day", elevation: "au-dessus de 2000 m", aspects: ["N", "NE"], text: "Problème fictif du bulletin de l’Euregio." }],
       sections: [{ heading: "Activité avalancheuse", text: "Activité fictive du bulletin de l’Euregio." }],
       rings: [[[[9.5, 45.5], [13, 45.5], [13, 47.5], [9.5, 47.5], [9.5, 45.5]]]],
     }],
@@ -305,6 +312,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         const geocoding = url.hostname === "data.geopf.fr" && url.pathname.startsWith("/geocodage");
         if (geocoding || url.hostname === "photon.komoot.io") {
           if (network.down.has("search")) return route.abort();
+          const pyrenees = url.searchParams.get("depcode")?.startsWith("09") || url.searchParams.get("bbox")?.startsWith("-1.9");
+          if (pyrenees && network.down.has("search-pyrenees")) return route.abort();
           if (network.down.has("search-busy")) return route.fulfill({ headers, status: 429, json: {} });
           const found = url.searchParams.get("q")?.startsWith("rien") ? [] : geocoding ? IGN_PLACES : OSM_PLACES;
           return route.fulfill({ headers, json: { type: "FeatureCollection", features: found } });
@@ -504,6 +513,8 @@ export async function openFold(page: Page, name: string) {
 
 /** « Lieux et couches » (l'ancien onglet Explorer), ouvert depuis la carte. */
 export async function openExplorer(page: Page) {
+  // isVisible ne patiente pas : après un rechargement, l'adresse rouvre le panneau une fois la page prête.
+  await expect(explorer(page)).toHaveAttribute("data-map-status", /ready|no-webgl/, { timeout: 30_000 });
   if (await page.getByRole("heading", { name: "Lieux et couches autour du centre" }).isVisible()) return;
   // Carte à côté (ordinateur) : le bouton est sur la carte ; le lien du panneau y est masqué.
   const below = page.getByRole("button", { name: "Refuges, parkings, webcams et couches de la carte" });

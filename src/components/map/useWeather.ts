@@ -28,18 +28,22 @@ export function useWeather() {
     setPoint(next);
     setStep("idle");
   };
-  /** `at` : un point choisi dans le même geste (l'état n'est pas encore à jour). */
+  /**
+   * `at` : un point choisi dans le même geste (l'état n'est pas encore à jour).
+   * Rend la réponse, ou `null` quand une demande plus récente l'a remplacée.
+   */
   const ask = async (at: Point | null = point) => {
-    if (!at) return;
+    if (!at) return null;
     const request = (latest.current += 1);
     setStep("asking");
     const answer = await fetchForecast(at);
-    if (request !== latest.current) return;
+    if (request !== latest.current) return null;
     if (answer.status === "ok") {
       setShown({ ...answer, point: at });
       setHourPick(null);
     }
     setStep(answer.status === "ok" ? "idle" : answer.status);
+    return answer;
   };
   /** `date` : la date de sortie avec laquelle le jour est choisi, vide sans date. */
   const pickDay = (key: string, date: string) => {

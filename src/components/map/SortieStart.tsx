@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { when } from "@/components/outing/SavedOutings";
 import { MASSIFS, type Massif } from "@/content/massifs";
 import type { SavedOuting } from "@/domain/outing/saved";
+import { prepHref } from "@/domain/prepare/prep";
 import { fr } from "@/i18n/fr";
 import { useSavedOutings } from "@/lib/outing-store";
 
@@ -21,8 +23,12 @@ export function SortieStart({ onOpen, onMassif }: { onOpen: (saved: SavedOuting)
         <section aria-labelledby="sortie-resume" className="plain resume">
           <h2 id="sortie-resume" className="trace-question">{t.resumeTitle(outings.length)}</h2>
           <p><strong>{last.title}</strong></p>
-          <p className="hint">Enregistrée le {when.format(new Date(last.savedAt))}{last.main.demo ? " · trace fictive" : ""}</p>
-          <button type="button" className="button" onClick={() => onOpen(last)}>{t.resume}</button>
+          <p className="hint">Enregistrée le {when.format(new Date(last.savedAt))}{!last.main ? ` · ${fr.saved.noTrack}` : last.main.demo ? " · trace fictive" : ""}</p>
+          {last.main ? (
+            <button type="button" className="button" onClick={() => onOpen(last)}>{t.resume}</button>
+          ) : (
+            <Link className="button" href={prepHref(last.prep?.step ?? "lieu", last.id)}>{fr.saved.resumePrep}</Link>
+          )}
         </section>
       )}
       <section aria-labelledby="sortie-massifs" className="plain">

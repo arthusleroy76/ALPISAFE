@@ -16,12 +16,14 @@ function localDateOf(iso: string): string {
  * hors ligne, il le dit déjà lui-même (voir `buildSheet`).
  */
 export function sheetFromSaved(outing: SavedOuting, { includeNames }: { includeNames: boolean }): SheetFromSaved {
+  const { main } = outing;
+  if (!main) return { status: "unreadable" };
   try {
-    const gpx = parseGpx(outing.main.text);
+    const gpx = parseGpx(main.text);
     const variant = outing.variant ? { gpx: parseGpx(outing.variant.text), rating: outing.variant.rating, prep: outing.variant.prep } : null;
     const input: SheetInput = {
       title: outing.title,
-      demo: outing.main.demo,
+      demo: main.demo,
       // Jour où la sortie a été gardée sur l'appareil, en heure locale (pas le jour UTC) : seule date
       // sûre sans réseau.
       madeOn: localDateOf(outing.savedAt),

@@ -66,7 +66,7 @@ describe("GPX d'un itinéraire en ligne", () => {
     expect(parsed.name).toBe(details.name);
     expect(parsed.origin).toEqual({
       source: "c2c", id: details.id, name: details.name, pageUrl: details.pageUrl, licence: details.licence,
-      modified: details.modified, copied: "2026-12-08", grades: details.grades, cut: false, gaps: false,
+      modified: details.modified, copied: "2026-12-08", grades: details.grades, cut: false, gaps: false, authors: details.authors,
     });
   });
 
@@ -164,5 +164,32 @@ describe("ordre des métadonnées GPX 1.1", () => {
     expect(at("copyright")).toBeLessThan(at("link"));
     expect(at("link")).toBeLessThan(at("time"));
     expect(parseGpx(gpx).origin?.pageUrl).toBe(details.pageUrl);
+  });
+});
+
+describe("contributeurs camptocamp dans le GPX exporté", () => {
+  const metadata = (gpx: string) => gpx.slice(gpx.indexOf("<metadata>"), gpx.indexOf("</metadata>"));
+  const named = { ...details, authors: ['Alice <a> & "Bob"', "Zoé, guide"] };
+
+  it("les nomme un par un dans copyright, avec la licence de la fiche et le lien", () => {
+    const head = metadata(routeToGpx(named, "2026-12-08"));
+    expect(head).toContain('<copyright author="Alice &lt;a&gt; &amp; &quot;Bob&quot;, Zoé, guide (contributeurs de camptocamp.org)">');
+    expect(head).toContain(`<license>${details.licence.url}</license>`);
+    expect(head).toContain(`<link href="${details.pageUrl}"/>`);
+  });
+
+  it("les garde à la relecture et à la réécriture, virgules comprises", () => {
+    const parsed = parseGpx(routeToGpx(named, "2026-12-08"));
+    expect(parsed.origin?.authors).toEqual(named.authors);
+    expect(parseGpx(buildGpx({ name: parsed.name, gpx: parsed, checkpoints: [] })).origin?.authors).toEqual(named.authors);
+  });
+
+  it("sans noms lus, renvoie vers la page camptocamp", () => {
+    for (const authors of [[], undefined]) {
+      const gpx = routeToGpx({ ...details, authors }, "2026-12-08");
+      expect(metadata(gpx)).toContain('<copyright author="contributeurs : voir la page camptocamp">');
+      expect(metadata(gpx)).toContain(`<link href="${details.pageUrl}"/>`);
+      expect(parseGpx(gpx).origin?.authors).toBeUndefined();
+    }
   });
 });

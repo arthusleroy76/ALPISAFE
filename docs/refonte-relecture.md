@@ -4,7 +4,7 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 
 ## Dernier commit de `main` relu
 
-`43e2678` (22/12/2026, alertes locales, #28).
+`502b482` (23/12/2026, un bloc par page, pictogrammes d'évaluation et nuances de gris, #67).
 
 ## Passages
 
@@ -40,3 +40,79 @@ Le « dernier commit relu » ci-dessus ne bouge pas : ce passage ne relit pas le
 - Laissé : `RoutesSection.tsx` et la fiche d'itinéraire (autre agent) gardent leur `<More>`, qui prend la nouvelle forme sans autre changement ; la table de `/fr/sources` garde ses quatre colonnes (source, usage, producteur, licence : rien à retirer sans perdre une source) ; les `<details>` de contenu (méthode et vitesses, détail heure par heure, modèles) restent des plis, ce ne sont pas des notes.
 - Point d'attention : un texte ancré dans un `<p>` contient aussi le texte de la bulle fermée ; les tests qui cherchent un paragraphe entier utilisent `exact: false`.
 
+### 22/12/2026 (agent `refonte`), de `43e2678` à `c4e18c4`
+
+Relu : #31 à #57, dont les écrans des lots 9, 10, 12, 13, 18, 20, le bulletin français dans le croisement et le suivi, les alertes en bandeau. Survolés seulement, déjà relus : #40, #49, #57, commits de documentation. Page d'accueil (#43 compris) non relue. Écrans vus à 1440×900 et 375×812, données factices des tests : parkings, zones protégées, `/fr/outils/debits-et-glace`, croisement de la trace avec le bulletin, comparateur, rappel de matériel et checklist, suivi d'une sortie, bandeau et détail d'alerte.
+
+Corrigé (affichage et textes, tests dans les parcours de chaque écran) :
+
+- Bandeau d'alerte sur `/fr/carte` : caché sous l'en-tête posé sur la carte, donc ni lu ni cliquable, et la page défilait de 40 px (onglets du bas coupés sur téléphone). Il est maintenant sous l'en-tête et le panneau descend d'autant. Dans le détail, les lignes héritaient des traits de la liste des sorties gardées ; la croix était soulignée.
+- Débits et gel : après « Choisir », rien ne changeait à l'écran (départ choisi à 1 125 px). La liste des lieux se ferme et les conditions viennent en tête de fenêtre. Titres « Choisir le départ » et « Conditions près de ce départ » à 15 px contre 45 px pour les suivants : même taille. Colonne « Heures sous 0 °C » hors champ sur téléphone. L'arrivée du tableau de gel faisait passer la page sur une colonne. Liste des lieux en retrait, boutons pleine largeur. Deux phrases réécrites.
+- Comparateur : à l'ouverture, le tableau était sous la fenêtre. Le titre vient en haut du panneau, la météo au point haut (à la demande) passe sous le tableau, « Revenir à la liste » aligné sur le texte.
+- Croisement avec le bulletin et massif du suivi : libellé plus gros que les autres champs, aide de cinq à sept lignes avalée dans le nom accessible de la liste. Libellé aligné, aide raccourcie ; la limite « hors de ce massif » reste visible.
+- Rappel de matériel : « Ajouter à ma checklist » et la réserve venaient après 17 à 30 lignes ; ils sont au-dessus. Sans date de sortie, la saison « été et automne » était dite « choisie d'après ta sortie » : elle est dite affichée par défaut.
+- Parkings : noms de balises (`access:conditional`) dits en français, valeurs inchangées ; titre des restrictions de routes collé à son texte.
+- Zones protégées : conforme, rien changé.
+
+Signalé, non corrigé (logique) :
+
+- **Corrigé le 23/12/2026 (#59)**, agent `meteo` : dans le croisement avec la trace, un bulletin SLF ou Euregio en échec est traité comme une absence (`useAvalanche.ask()` rend `null`, `BulletinCrossing` en fait une liste vide). L'écran dit « Aucun bulletin en cours ne couvre cette trace » au lieu de dire que le service n'a pas répondu ; si une seule source échoue, le croisement se fait sans le dire.
+- **Corrigé le 23/12/2026** : sans date de sortie, le rappel prenait « été et automne » même en plein hiver (`ReminderSection`). Il prend la saison du jour et le dit.
+- **Corrigé le 23/12/2026** : `OffSnowConditions` suivait les deux demandes (stations, gel) avec un seul état ; lancer la seconde réactivait le bouton de la première encore en cours. Un état par demande.
+
+Complément du 23/12/2026, vu à 1440×900 et 375×812 :
+
+- Barre du bas sur téléphone : « 8 points à renseigner » coupé après « à » quand le nom de la case prend deux lignes. Interlignes resserrés, état entier à 360 et 375 px.
+- Croisement avec le bulletin : « Réessayer » en retrait du texte. Aligné.
+- Listes de matériel (rappel et checklist) : la case non cochée, un cercle avec un point plein (« Glacier », lot 5), se lisait comme déjà cochée. Sur accord de la personne, ces deux listes ont une case carrée vide, avec une coche une fois cochée ; les autres cases du site gardent la pilule.
+
+Laissé :
+
+- Sous une alerte, « Ouvrir » et « Ne plus suivre » se répètent (détail puis ligne de la sortie) : voulu par #33, à revoir avec la liste des sorties.
+- Parkings : « Altitude : 2130 m » sans espace des milliers et « 2.1 m » avec un point, valeurs recopiées d'OpenStreetMap et testées telles quelles.
+- Non vérifiable ici : vrais téléphones, Safari et Firefox, vraie réponse de Météo-France et de Hub'Eau, essai avec des pratiquants.
+
+### 23/12/2026 (agent `refonte`), de `c4e18c4` à `4b9fd9e`
+
+Relu : #56 (boutons de l'en-tête de sortie), #61 (conditions de camptocamp), #62 (« Ailleurs pour ta sortie »), #63 (documents), #64 (recherche et webcams des Pyrénées), #65 (parcours « Préparer une sortie » et relecture sans réseau). #58 à #60 étaient déjà notés ci-dessus : pas refaits. Écrans vus à 1440×900 et 375×812, données factices des tests : les six pages de `/fr/preparer`, `/fr/hors-ligne` (liste et préparation relue), l'entrée d'une préparation sans tracé sur `/fr/carte`.
+
+Une autre conversation réécrit la mise en page de `/fr/preparer` : ni CSS, ni mise en page, ni pictogrammes touchés ici.
+
+Corrigé (textes et affichage, un test e2e par défaut, vu échouer d'abord) :
+
+- Page Lieu, itinéraires de la zone : deux sources en panne donnaient « Aucun itinéraire trouvé ici par ces sources ». La source sans réponse ou saturée est nommée, « aucun itinéraire » n'est écrit que si toutes ont répondu, et la demande porte son heure et ses sources.
+- Copie gardée de la prévision (Relire et sans réseau) : un créneau sans aucune heure fournie disait « Aucun phénomène écrit ». Il dit « non fournie ». Neige et précipitations, gardées mais absentes du tableau, y sont.
+- Itinéraire choisi sans tracé : la fiche source n'était plus liée nulle part. Crédit et lien « Voir ou corriger » affichés.
+- Petite carte sans WebGL : cadre vide. Une phrase le dit.
+- Textes faux ou inutiles : « revenir à la météo plus tard » sur la page Météo ; « du matin au soir » alors que la nuit est lue ; « danger d'avalanche sur le tracé » sans tracé ; « ce que personne n'a évalué » ; bouton « Sans date » (devient « Reporter sans date »).
+- `/fr/hors-ligne` : « Ajoutes-en un pour la voir ici » (impossible sur cette page) et « quand le réseau revient » alors que le réseau est là.
+- « Ailleurs pour ta sortie » : il n'était pas dit que les liens s'ouvrent dans un nouvel onglet.
+
+Signalé, non corrigé :
+
+- Mise en page (à traiter dans la réécriture en cours) : à la page Météo, la limite de la prévision et « centre approximatif du massif » viennent après les créneaux ; à 375×812, aucune valeur de créneau dans le premier écran après la lecture ; à 1440×900, la source de la prévision est sous la barre ; dans la copie gardée à 375 px, les mots se coupent en colonnes étroites (« phénomèn/e »).
+- Logique, agent `itineraires-refuges` : conditions de camptocamp dans le parcours. La liste de la zone n'a pas de lien par itinéraire, et une trace jointe ne montre ni les noms des contributeurs ni le lien vers le texte de la licence.
+- Logique, agent `sortie` : au-delà de 7 jours, la ligne des jours reste cliquable alors qu'aucune lecture n'est proposée.
+- Vu une fois, non reproduit sur 6 essais : contraste insuffisant relevé sur le titre replié « Ailleurs pour ta sortie » dans `tests/e2e/ailleurs.spec.ts`.
+- Non vérifiable ici : vrais téléphones, Safari et Firefox, mode avion réel, vraies réponses de camptocamp, Overpass, refuges.info et Météo-France, lecteur d'écran.
+
+### 23/12/2026 (agent `refonte`), de `4b9fd9e` à `502b482`
+
+Relu : #67 (un bloc par page dans `/fr/preparer`, pictogrammes d'évaluation, nuances de gris). #66 était la relecture précédente : pas refaite. Écrans vus à 1440×900 et 375×812, en clair et en sombre, version construite et données factices : les six pages de `/fr/preparer` (avec l'impression de Relire), les cotations, les trois bulletins sur `/fr/carte`, les pages de texte, les outils, hors ligne, suivi et 404. Contraste du texte mesuré par axe sur ces écrans (bulletins compris) : aucune violation relevée.
+
+Accueil : comparé avant et après #67 (`d05fb8d` contre `502b482`) à 1440 et 375 px, clair et sombre, page au repos : aucun pixel différent, mêmes couleurs et positions sur les 327 éléments.
+
+Corrigé (un test e2e par défaut, vu échouer d'abord) :
+
+- Page Météo à 1440×900 : l'isotherme 0 °C passait sous la barre (839 px pour une barre à 816). Courbe tassée sur les écrans larges et peu hauts : 793 px.
+- Cotations camptocamp : dates sans année (« Fiche modifiée le samedi 2 octobre » pour une fiche de 2021). L'année est écrite et une fiche ancienne porte « ancienne », comme sur la carte. Le crédit mène aux auteurs.
+- Jauge des cotations : crans vides blancs sur gris clair, presque invisibles, et toute la jauge effacée à l'impression. Contour ajouté, à l'écran, à l'impression et en contraste forcé (contraste forcé non essayé).
+- Page Lieu sur téléphone, lieu choisi : bande blanche vide entre la carte et les boutons.
+
+Signalé, non corrigé :
+
+- Accueil (hors périmètre) : #67 a changé `themeColor` dans `layout.tsx`. La barre du navigateur du téléphone est maintenant grise (`#d8d8d8` en clair, `#212121` en sombre) au-dessus de l'accueil, qui est noir et blanc. Non vu sur un vrai téléphone.
+- Page Lieu sur téléphone : avec sept cotations, le bloc repousse la carte et « Enregistrer et continuer » loin sous le premier écran. Replier le sens des cotations ou placer le bloc après la carte : choix de la personne.
+- Page Météo à 1280×800 : les dernières valeurs des créneaux restent sous la barre. À 1440×900, la marge est de 23 px : deux phénomènes de plus dans un créneau la dépasseraient.
+- Rose des orientations : lettres d'environ 7 px (la phrase à côté dit les mêmes orientations).
+- Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, contraste forcé, impression sur papier.
