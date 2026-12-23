@@ -7,6 +7,9 @@ const BELLEDONNE = { lat: 45.2012, lng: 5.9987 };
 const ZERMATT = { lat: 46.0207, lng: 7.7491 };
 const DOLOMITES = { lat: 46.41, lng: 11.84 };
 const PYRENEES_OUEST = { lat: 42.9, lng: -0.1372 };
+const BALLON_ALSACE = { lat: 47.8217, lng: 6.8411 };
+const FORET_DE_LA_JOUX = { lat: 46.84, lng: 5.94 };
+const CHAUX_DE_FONDS = { lat: 47.1, lng: 6.83 };
 
 const links = (point: { lat: number; lng: number }) => elsewhere(point).flatMap((group) => group.links);
 const ids = (point: { lat: number; lng: number }) => links(point).map((link) => link.id);
@@ -44,6 +47,21 @@ describe("liens d'« Ailleurs pour ta sortie »", () => {
     expect(ids(CHAMONIX)).toEqual(expect.arrayContaining([...FRANCE, ...MONT_BLANC]));
     for (const id of [...FRANCE, ...SWITZERLAND, ...MONT_BLANC]) expect(ids(DOLOMITES)).not.toContain(id);
     expect(ids(DOLOMITES)).toEqual(expect.arrayContaining(["meteoblue", "whiterisk", "camptocamp", "refuges"]));
+  });
+
+  it("donne la carte IGN dans les Vosges et le Jura français, sans bulletin Météo-France", () => {
+    for (const point of [BALLON_ALSACE, FORET_DE_LA_JOUX]) {
+      expect(ids(point)).toContain("geoportail");
+      expect(ids(point)).not.toContain("meteofrance");
+      for (const id of SWITZERLAND) expect(ids(point)).not.toContain(id);
+    }
+    expect(ids(CHAUX_DE_FONDS)).toEqual(expect.arrayContaining(SWITZERLAND));
+    expect(ids(CHAUX_DE_FONDS)).not.toContain("geoportail");
+  });
+
+  it("ne propose les Topos Pyrénées que dans les Pyrénées", () => {
+    expect(ids(PYRENEES_OUEST)).toContain("topopyrenees");
+    for (const point of [BELLEDONNE, CHAMONIX, BALLON_ALSACE]) expect(ids(point)).not.toContain("topopyrenees");
   });
 
   it("ne donne aucune adresse en http, aucun site exclu et aucun besoin vide", () => {
