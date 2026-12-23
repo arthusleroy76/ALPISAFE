@@ -4,8 +4,8 @@ import { useSyncExternalStore } from "react";
 import { readSavedOuting, type SavedOuting } from "@/domain/outing/saved";
 
 /**
- * Sorties gardées dans ce navigateur, uniquement quand la personne le demande (IndexedDB : un fichier GPX
- * peut dépasser ce que le stockage local accepte). Rien n'est envoyé ailleurs.
+ * Sorties gardées dans ce navigateur, quand la personne le demande ou au fil du parcours « Préparer » (IndexedDB : un
+ * fichier GPX peut dépasser ce que le stockage local accepte). Rien n'est envoyé ailleurs.
  */
 const DATABASE = "alpisafe";
 const STORE = "sorties";
@@ -66,7 +66,16 @@ export async function putOuting(outing: SavedOuting) {
   await refresh();
 }
 
+/** Supprimées depuis le chargement de la page : un enregistrement automatique ne doit pas les faire revenir. */
+const deleted = new Set<string>();
+export const wasDeleted = (id: string) => deleted.has(id);
+
+export async function getOuting(id: string): Promise<SavedOuting | null> {
+  return readSavedOuting(await run<unknown>("readonly", (store) => store.get(id)));
+}
+
 export async function deleteOuting(id: string) {
   await run("readwrite", (store) => store.delete(id));
+  deleted.add(id);
   await refresh();
 }

@@ -11,6 +11,7 @@ import { EMPTY_RATING, type Rating, type TrackRating } from "@/domain/outing/rat
 import { DEFAULT_TIMING, type Timing } from "@/domain/outing/schedule";
 import type { TrackPrep } from "@/domain/outing/swap";
 import type { OutingStatus } from "@/domain/outing/status";
+import type { Prep } from "@/domain/prepare/prep";
 import { parseStep, STEP_PARAM, type StepId } from "@/domain/outing/steps";
 import { EMPTY_PLAN_B, type PlanB } from "@/domain/outing/turnaround";
 
@@ -39,13 +40,15 @@ export type OutingState = {
   nights: string[];
   /** Heure de départ de chaque jour, « HH:MM », vide si non notée. */
   dayStarts: string[];
+  /** Ce que le parcours guidé a noté : la carte le transporte sans y toucher. */
+  prep: Prep | null;
   /** L'étape de « Préparer » ouverte : elle reste la même quand on change d'onglet. */
   step: StepId;
 };
 
 const EMPTY: OutingState = {
   title: "", savedId: null, status: "preparation", timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
-  details: EMPTY_DETAILS, checklist: [], pack: [], huts: [], nights: [], dayStarts: [], step: "objectif",
+  details: EMPTY_DETAILS, checklist: [], pack: [], huts: [], nights: [], dayStarts: [], prep: null, step: "objectif",
 };
 
 /** Tout ce que la personne prépare autour de la trace affichée. */

@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { describeDate } from "@/domain/outing/details";
 import { ACTIVITIES } from "@/domain/outing/rating";
 import type { SavedOuting } from "@/domain/outing/saved";
+import { prepHref } from "@/domain/prepare/prep";
 import { fr } from "@/i18n/fr";
 import { deleteOuting, useSavedOutings } from "@/lib/outing-store";
 import { AlertDetail } from "@/components/alerts/AlertDetail";
@@ -66,7 +68,7 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
               </p>
               {outing.details.area.trim() && <p className="hint">{outing.details.area.trim()}</p>}
               {planned(outing) && <p className="hint">{planned(outing)}</p>}
-              <p className="hint">Enregistrée le {when.format(new Date(outing.savedAt))}{outing.main.demo ? " · trace fictive" : ""}</p>
+              <p className="hint">Enregistrée le {when.format(new Date(outing.savedAt))}{!outing.main ? ` · ${fr.saved.noTrack}` : outing.main.demo ? " · trace fictive" : ""}</p>
               {follows[outing.id]?.alert && (
                 <div id={`suivi-${outing.id}`} tabIndex={-1}>
                   <AlertDetail
@@ -76,7 +78,11 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
                 </div>
               )}
               <div className="row">
-                <button type="button" className="button" onClick={() => onOpen(outing)} aria-label={`Ouvrir ${outing.title}`}>Ouvrir</button>
+                {outing.main ? (
+                  <button type="button" className="button" onClick={() => onOpen(outing)} aria-label={`Ouvrir ${outing.title}`}>Ouvrir</button>
+                ) : (
+                  <Link className="button" href={prepHref(outing.prep?.step ?? "lieu", outing.id)} aria-label={`${fr.saved.resumePrep} : ${outing.title}`}>{fr.saved.resumePrep}</Link>
+                )}
                 {doomed === outing.id ? (
                   <>
                     <button type="button" className="button" onClick={() => void remove(outing.id)}>Confirmer la suppression</button>
@@ -85,8 +91,8 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
                 ) : (
                   <button type="button" className="button button-quiet" onClick={() => setDoomed(outing.id)} aria-label={`Supprimer ${outing.title}`}>Supprimer</button>
                 )}
-                {accountAction?.(outing)}
-                {outing.status !== "annulee" && <FollowButton outing={outing} />}
+                {outing.main && accountAction?.(outing)}
+                {outing.main && outing.status !== "annulee" && <FollowButton outing={outing} />}
               </div>
             </li>
           ))}

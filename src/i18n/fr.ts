@@ -418,6 +418,8 @@ export const fr = {
   saved: {
     statusReported: "Reportée",
     statusCancelled: "Annulée",
+    resumePrep: "Reprendre la préparation",
+    noTrack: "sans tracé",
     done: "Sortie enregistrée sur cet appareil. Pense à enregistrer de nouveau après tes changements.",
     failed: "Impossible d’enregistrer sur cet appareil (navigation privée, stockage plein ou refusé). Ta sortie reste à l’écran.",
     unreadable: "Les sorties gardées sur cet appareil ne peuvent pas être lues dans ce navigateur.",
@@ -1176,6 +1178,7 @@ export const fr = {
     dateUnknown: "date inconnue",
     openSheet: "Voir la fiche",
     closeSheet: "Fermer la fiche",
+    needsTrack: "La fiche a besoin d’un tracé. Ajoutes-en un pour la voir ici.",
     sheetTitle: (title: string) => `Fiche de ${title}`,
     sheetUnreadable: "Cette sortie enregistrée ne peut plus être ouverte : son fichier est illisible.",
     dataAge: "Les données d’une fiche gardée (météo, bulletin, neige, état de l’itinéraire) datent du jour de son enregistrement, pas d’aujourd’hui.",

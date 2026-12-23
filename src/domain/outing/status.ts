@@ -41,10 +41,10 @@ export function snapshotOf(outing: SavedOuting): Snapshot {
     ...outing,
     id: undefined,
     savedAt: undefined,
-    main: { fileName: main.fileName, demo: main.demo },
+    main: main && { fileName: main.fileName, demo: main.demo },
     variant: variant && { ...variant, text: undefined },
   };
-  return { main: main.text, variant: variant ? variant.text : null, rest: stable(rest) };
+  return { main: main?.text ?? "", variant: variant ? variant.text : null, rest: stable(rest) };
 }
 
 export const changedSince = (before: Snapshot, now: Snapshot) => before.main !== now.main || before.variant !== now.variant || before.rest !== now.rest;

@@ -36,12 +36,14 @@ export function OfflineOutings() {
             return (
               <li key={outing.id}>
                 <p><strong>{outing.title}</strong></p>
-                <p className="hint">{t.savedOn(formatSavedAt(outing.savedAt, when))}{outing.main.demo ? " · trace fictive" : ""}</p>
-                <div className="row">
-                  <button type="button" className="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : outing.id)}>
-                    {isOpen ? t.closeSheet : t.openSheet}
-                  </button>
-                </div>
+                <p className="hint">{t.savedOn(formatSavedAt(outing.savedAt, when))}{outing.main?.demo ? " · trace fictive" : ""}</p>
+                {outing.main ? (
+                  <div className="row">
+                    <button type="button" className="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : outing.id)}>
+                      {isOpen ? t.closeSheet : t.openSheet}
+                    </button>
+                  </div>
+                ) : <p className="hint">{t.needsTrack}</p>}
                 {sheet && sheet.status === "unreadable" && <p className="notice notice-warn">{t.sheetUnreadable}</p>}
                 {sheet && sheet.status === "ok" && (
                   <iframe title={t.sheetTitle(outing.title)} srcDoc={sheet.html} sandbox="" className="offline-sheet" />

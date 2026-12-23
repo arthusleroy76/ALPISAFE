@@ -32,6 +32,7 @@ export function toSave(track: LoadedTrack, outing: Outing, id: string, now = new
     huts: outing.huts,
     nights: outing.nights,
     dayStarts: outing.dayStarts,
+    prep: outing.prep,
   };
 }
 

@@ -31,6 +31,7 @@ export async function observeFrenchLevel(massif: number, date: string, ask: (mas
 export async function observeOuting(outing: SavedOuting, massif: number | null = null): Promise<Observation> {
   const observation: Observation = { bulletins: {}, forecast: null };
   let start: { lat: number; lng: number };
+  if (!outing.main) return observation;
   try {
     const first = parseGpx(outing.main.text).segments[0]?.points[0];
     if (!first) return observation;
