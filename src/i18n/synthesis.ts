@@ -77,7 +77,7 @@ export const synthesisTexts = {
     last: (at: string) => `Image la plus récente : ${at} (heure de ton appareil).`,
     lastUnknown: "Date des images : inconnue.",
     failed: "Webcams indisponibles pour l’instant : Windy ne répond pas.",
-    outside: "Le départ est hors de l’arc alpin couvert par la recherche de webcams.",
+    outside: "Le départ est hors des Alpes et des Pyrénées, que couvre la recherche de webcams.",
     busy: "Trop de demandes de webcams à la fois : patiente une minute, puis relance.",
   },
   stories: {

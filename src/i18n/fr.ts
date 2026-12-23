@@ -3,7 +3,7 @@ import type { GpxWarningCode } from "@/domain/gpx/types";
 import type { FallbackReason } from "@/domain/map/basemap";
 import type { ActivityId } from "@/domain/outing/rating";
 import type { HutArea } from "@/domain/refuges/refuges";
-import type { QueryProblem, SearchSource } from "@/domain/search/places";
+import type { QueryProblem, SearchArea, SearchSource } from "@/domain/search/places";
 import type { CompareValueId } from "@/domain/weather/compare";
 
 /** Textes de l'interface. Ton « partenaire de cordée » : voir `docs/tone-of-voice.md`. */
@@ -668,12 +668,12 @@ export const fr = {
   },
   webcams: {
     title: "Webcams",
-    sent: "Webcams recensées par Windy, dans l’arc alpin. Quand tu lances la recherche, le centre de la carte, arrondi à environ 1 km, part chez Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit ton adresse de connexion.",
+    sent: "Webcams recensées par Windy, dans les Alpes et les Pyrénées. Quand tu lances la recherche, le centre de la carte, arrondi à environ 1 km, part chez Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit ton adresse de connexion.",
     around: "Voir les webcams autour du centre",
     asking: "Demande des webcams…",
     failed: "Webcams indisponibles : Windy ne répond pas, ou sa réponse est illisible.",
     busy: "Trop de demandes de webcams à la fois : patiente une minute, puis relance.",
-    outside: "Ce centre de carte est hors de l’arc alpin : déplace la carte, puis relance.",
+    outside: "Ce centre de carte est hors des Alpes et des Pyrénées : déplace la carte, puis relance.",
     list: "Webcams trouvées",
     found: (shown: number, total: number, point: { lat: number; lng: number }, at: string) => {
       const where = `à 15 km autour de ${[point.lat, point.lng].map((v) => v.toFixed(2).replace(".", ",")).join(", ")}, demande du ${at}`;
@@ -690,11 +690,11 @@ export const fr = {
     limit: "Une webcam montre un seul angle à un instant donné : ce n’est ni une observation du terrain ni un feu vert.",
   },
   search: {
-    sources: { ign: "France (IGN)", osm: "Alpes (OpenStreetMap)" } satisfies Record<SearchSource, string>,
+    sources: { ign: "France (IGN)", osm: "Alpes, Pyrénées (OpenStreetMap)" } satisfies Record<SearchSource, string>,
     /** Ce qui est couvert et ce qui part, dit avant l'envoi. */
     lead: {
-      ign: "Départements alpins français seulement.",
-      osm: "Tout l’arc alpin, données OpenStreetMap plus ou moins complètes.",
+      ign: "Alpes et Pyrénées françaises.",
+      osm: "Alpes et Pyrénées, Andorre comprise, données OpenStreetMap plus ou moins complètes.",
     } satisfies Record<SearchSource, string>,
     /** `viaC2c` : camptocamp est aussi cherché, par le serveur d'AlpiSafe (recherche d'itinéraires par nom). */
     sent: {
@@ -710,7 +710,7 @@ export const fr = {
     searching: "Recherche en cours…",
     found: (count: number) => `${count} ${count > 1 ? "lieux trouvés" : "lieu trouvé"}. Vérifie la commune avant de te fier au résultat.`,
     nothing: {
-      ign: (query: string) => `Rien trouvé pour « ${query} » en France. Essaie « Alpes (OpenStreetMap) » ou un nom plus court.`,
+      ign: (query: string) => `Rien trouvé pour « ${query} » en France. Essaie « Alpes, Pyrénées (OpenStreetMap) » ou un nom plus court.`,
       osm: (query: string) => `Rien trouvé pour « ${query} » dans OpenStreetMap. Essaie un autre nom, par exemple dans la langue du pays.`,
     } satisfies Record<SearchSource, (query: string) => string>,
     refused: {
@@ -720,6 +720,10 @@ export const fr = {
     } satisfies Record<QueryProblem, string>,
     busy: "Le service reçoit trop de demandes : patiente quelques secondes, puis relance la recherche.",
     failed: "La recherche n’a pas répondu. Vérifie ta connexion et relance-la. La carte et les massifs restent disponibles.",
+    partial: {
+      alpes: "La recherche côté Alpes n’a pas répondu : ces lieux ne viennent que des Pyrénées. Relance la recherche.",
+      pyrenees: "La recherche côté Pyrénées n’a pas répondu : ces lieux ne viennent que des Alpes. Relance la recherche.",
+    } satisfies Record<SearchArea, string>,
     marked: (name: string) => `Repère posé : ${name}. Un lieu trouvé n’est ni un itinéraire ni un accès vérifié.`,
     /** Itinéraires camptocamp dont le nom correspond : un second groupe de résultats, indépendant des lieux. */
     routes: {

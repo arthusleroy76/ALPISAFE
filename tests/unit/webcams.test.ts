@@ -15,8 +15,12 @@ describe("point demandé", () => {
   it("est arrondi au centième de degré", () => {
     expect(askedPoint("45.86789", "6.90321")).toEqual({ lat: 45.87, lng: 6.9 });
   });
-  it("refuse ce qui n'est pas un point de l'arc alpin", () => {
-    for (const [lat, lng] of [["", ""], ["abc", "6"], ["48.9", "2.35"], ["45", "20"], [null, null]]) expect(askedPoint(lat, lng)).toBeNull();
+  it("accepte les Pyrénées françaises et l'Andorre", () => {
+    expect(askedPoint("42.774", "-0.147")).toEqual({ lat: 42.77, lng: -0.15 });
+    expect(askedPoint("42.51", "1.52")).toEqual({ lat: 42.51, lng: 1.52 });
+  });
+  it("refuse ce qui n'est ni dans l'arc alpin ni dans les Pyrénées", () => {
+    for (const [lat, lng] of [["", ""], ["abc", "6"], ["48.9", "2.35"], ["45", "20"], ["44", "2"], ["40.4", "-3.7"], [null, null]]) expect(askedPoint(lat, lng)).toBeNull();
   });
   it("demande 15 km autour, avec images, lieu et adresses", () => {
     const url = new URL(windyUrl("https://api.windy.com", { lat: 45.87, lng: 6.9 }));

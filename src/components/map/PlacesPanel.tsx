@@ -65,6 +65,7 @@ function Outcome({ search, onPick, onPickRoute }: { search: PlaceSearch; onPick:
         {found && places && (places.length ? fr.search.found(places.length) : fr.search.nothing[source](found.query))}
       </p>
       {found && found.places.status !== "ok" && <p role="alert" className="notice">{fr.search[found.places.status]}</p>}
+      {found && found.places.status === "ok" && found.places.missing && <p role="alert" className="notice">{fr.search.partial[found.places.missing]}</p>}
       {places && <PlacesList places={places} source={source} onPick={onPick} />}
       <p role="status" className="hint">
         {found && routes && (routes.length ? fr.search.routes.found(routes.length) : fr.search.routes.nothing(found.query))}
