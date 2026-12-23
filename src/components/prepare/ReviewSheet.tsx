@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
+import { useNow } from "@/components/map/useNow";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { TITLE_MAX } from "@/domain/outing/saved";
 import { basisOf, CHECKABLE, PREP_STEPS, prepHref, type PrepStepId } from "@/domain/prepare/prep";
@@ -6,6 +9,7 @@ import { buildReview, type Review, type ReviewLine } from "@/domain/prepare/revi
 import { checkedText, dateTitle, prepStates } from "@/domain/prepare/states";
 import { fr } from "@/i18n/fr";
 import { ForecastCopy } from "./ForecastCopy";
+import { ReviewBulletins } from "./ReviewBulletins";
 
 const t = fr.prepare.review;
 const labelOf = (step: ReviewLine["step"]) => PREP_STEPS.find((item) => item.id === step)!.label;
@@ -24,7 +28,8 @@ function Lines({ lines, edit }: { lines: ReviewLine[]; edit?: ReviewEdit }) {
         <li key={`${line.step}-${line.id}`}>
           <div>
             <p className="prep-line-title">{line.title}</p>
-            <p>{line.text}</p>
+            <p className="prep-line-text">{line.text}</p>
+            {line.detail && <p className="hint">{line.detail}</p>}
           </div>
           {edit && line.action && (
             <Link href={`${prepHref(line.step, edit.id)}${line.id === "date" ? "#date" : ""}`} aria-label={`${line.action} : ${line.title} (${labelOf(line.step)})`}>{line.action}</Link>
@@ -57,10 +62,25 @@ function Checks({ outing, edit }: { outing: SavedOuting; edit: ReviewEdit }) {
   );
 }
 
+const printedDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeStyle: "short" });
+
+/** L'heure de la feuille : relue chaque minute, et au moment d'imprimer, pour qu'un bulletin expiré ne parte pas sur papier. */
+function useSheetTime() {
+  const now = useNow();
+  const [printed, setPrinted] = useState(0);
+  useEffect(() => {
+    const stamp = () => flushSync(() => setPrinted(Date.now()));
+    addEventListener("beforeprint", stamp);
+    return () => removeEventListener("beforeprint", stamp);
+  }, []);
+  return Math.max(now, printed);
+}
+
 /** La feuille « Relire », la même en ligne et sans réseau. Aucune dépendance au parcours. */
 export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; review: Review; edit?: ReviewEdit }) {
   // En lecture seule, les cases ne sont pas là : leur date reste dans « Renseigné ».
   const filled = edit ? review.filled.filter((line) => !line.id.startsWith("coche-")) : review.filled;
+  const at = useSheetTime();
   return (
     <>
       <div className="prep-sheet-title">
@@ -71,6 +91,11 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
           </label>
         </div> : <p className="prep-sheet-name">{outing.title}</p>}
         <p>{[outing.prep?.place?.name, dateTitle(basisOf(outing).when) || fr.prepare.date.modes.none].filter(Boolean).join(" · ")}</p>
+        <p className="prep-printed">{t.printedOn(printedDate.format(at).replace(/^1 /, "1er "))}</p>
+      </div>
+      <div className="prep-print">
+        <button type="button" className="button" onClick={() => window.print()}>{t.print}</button>
+        <p className="hint">{t.printNotes}</p>
       </div>
 
       <section className="prep-part" aria-labelledby="prep-to-check">
@@ -80,6 +105,11 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
       <section className="prep-part" aria-labelledby="prep-unknown">
         <h2 id="prep-unknown">{t.notAssessed}</h2>
         <Lines lines={review.notAssessed} edit={edit} />
+      </section>
+      <ReviewBulletins bulletins={review.bulletins} date={outing.details.date} now={at} />
+      <section className="prep-part" aria-labelledby="prep-notes">
+        <h2 id="prep-notes">{t.notesTitle}</h2>
+        {review.notes.length ? <Lines lines={review.notes} edit={edit} /> : <p>{t.noNotes}</p>}
       </section>
       <section className="prep-part" aria-labelledby="prep-filled">
         <h2 id="prep-filled">{t.filled}</h2>

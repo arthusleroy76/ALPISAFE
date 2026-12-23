@@ -156,3 +156,18 @@ test("un lieu choisi sur téléphone : aucun bloc vide sous la carte", async ({ 
   await expect(page.getByRole("heading", { name: "Ton lieu : Vanoise" })).toBeVisible();
   expect((await page.locator(".prep-below").boundingBox())?.height ?? 0).toBe(0);
 });
+
+test("la fiche avec un bulletin lu tient à 360 px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await bar(page).getByRole("button", { name: "Toutes les étapes" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: /Conditions/ }).click();
+  await page.getByRole("button", { name: "Lire le bulletin" }).click();
+  await expect(page.getByText(/^Risque \d sur 5/).filter({ visible: true }).first()).toBeVisible();
+  await bar(page).getByRole("button", { name: "Toutes les étapes" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: /Relire/ }).click();
+  await expect(page.getByRole("region", { name: "Bulletin d’avalanche" })).toContainText(/Degré \d sur 5/);
+  await expect(page.getByRole("button", { name: "Imprimer ou enregistrer en PDF" })).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});

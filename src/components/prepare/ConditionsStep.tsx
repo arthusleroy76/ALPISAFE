@@ -8,8 +8,9 @@ import { useFrenchAvalanche } from "@/components/map/useFrenchAvalanche";
 import { ElsewhereAt } from "@/components/outing/ElsewhereSection";
 import { RiskIcon } from "@/components/ui/RiskIcon";
 import { MASSIFS } from "@/domain/avalanche/bra";
-import { restoreNote, withContent } from "@/domain/prepare/draft";
-import { SIGNS, TERRAIN_AREA_MAX, TERRAIN_MAX, TERRAIN_SOURCE_MAX, TERRAIN_TEXT_MAX, type Basis, type PrepPlace, type TerrainNote } from "@/domain/prepare/prep";
+import { extractAt, extractOfBra, type BulletinExtract } from "@/domain/prepare/bulletin";
+import { restoreNote, withBulletinRead, withContent } from "@/domain/prepare/draft";
+import { placeKey, SIGNS, TERRAIN_AREA_MAX, TERRAIN_MAX, TERRAIN_SOURCE_MAX, TERRAIN_TEXT_MAX, type Basis, type PrepPlace, type TerrainNote } from "@/domain/prepare/prep";
 import { observedAge } from "@/domain/prepare/review";
 import { terrainTimeline } from "@/domain/prepare/terrain";
 import { localDay } from "@/domain/prepare/weather-slots";
@@ -17,7 +18,8 @@ import { longDate } from "@/domain/weather/briefing";
 import { fr } from "@/i18n/fr";
 import { elsewhereTexts } from "@/i18n/fr-elsewhere";
 import { pictoTexts as p, SIGN_LABELS } from "@/i18n/fr-pictos";
-import { fetchEuregioBulletin } from "@/lib/avalanche";
+import { fetchBulletin, fetchEuregioBulletin } from "@/lib/avalanche";
+import { fetchBra } from "@/lib/bra";
 import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
@@ -169,11 +171,32 @@ function Column({ kind, title, add }: { kind: Kind; title: string; add: string }
   );
 }
 
+/** Chaque bulletin lu pour ce lieu laisse un extrait avec la sortie, pour la feuille « Relire ». Un échec n'efface rien. */
+function useKeptBulletins(place: PrepPlace) {
+  const { outing, update } = useParcours();
+  const id = outing?.id;
+  const keep = (extract: BulletinExtract | null) => {
+    if (extract) update((now) => (now.id === id ? withBulletinRead(now, extract) : now));
+  };
+  const zoned = (service: "slf" | "euregio", ask: typeof fetchBulletin) => async () => {
+    const answer = await ask();
+    if (answer.status === "ok") keep(extractAt(service, answer.bulletins, place, Math.max(Date.now(), answer.receivedAt)));
+    return answer;
+  };
+  const massif = async (id: number) => {
+    const answer = await fetchBra(id);
+    if (answer.status === "ok") keep(extractOfBra(answer.bulletin, placeKey(place), Math.max(Date.now(), answer.receivedAt)));
+    return answer;
+  };
+  return { slf: zoned("slf", fetchBulletin), euregio: zoned("euregio", fetchEuregioBulletin), massif };
+}
+
 function Compare({ place, braAvailable }: { place: PrepPlace; braAvailable: boolean }) {
-  const slf = useAvalanche();
-  const euregio = useAvalanche(fetchEuregioBulletin);
+  const kept = useKeptBulletins(place);
+  const slf = useAvalanche(kept.slf);
+  const euregio = useAvalanche(kept.euregio);
   // Le lieu porte le nom d'un massif du bulletin : inutile de le choisir deux fois. Rien n'est demandé pour autant.
-  const french = useFrenchAvalanche(place.kind === "massif" ? MASSIFS.find((massif) => massif.name === place.name)?.id : null);
+  const french = useFrenchAvalanche(place.kind === "massif" ? MASSIFS.find((massif) => massif.name === place.name)?.id : null, kept.massif);
   const point = { lat: place.lat, lng: place.lng };
   return (
     <>
