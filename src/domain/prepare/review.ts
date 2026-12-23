@@ -66,7 +66,7 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   if (!stale.length) {
     if (!read) check("meteo", "meteo", "Météo", "Prévision pas lue.", "Compléter");
     else {
-      check("meteo", "meteo", "Météo", `Lue ${momentText(read.askedAt)}. À relire avant de partir.`, "Revoir");
+      check("meteo", "meteo", "Météo", `Prévision lue ${momentText(read.askedAt)}. À relire avant de partir.`, "Revoir");
       // Sans base lisible, rien ne dit pour quel lieu la copie a été faite : elle n'est pas rendue.
       if (read.copy && prep.basis.meteo) review.forecast = { text: `Copie de la prévision lue ${momentText(read.askedAt)}.`, day: read.day, copy: read.copy };
     }

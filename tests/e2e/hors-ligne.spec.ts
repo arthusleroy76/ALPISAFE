@@ -68,7 +68,7 @@ const day = (offset: number) => {
 const step = (page: Page, name: string) => page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: new RegExp(`^${name}`) });
 const title = (page: Page) => page.getByRole("heading", { level: 1 });
 const list = (page: Page) => page.getByRole("list", { name: "Sorties gardées sur cet appareil" });
-const offlineHead = /^Pas de réseau\. Voici ta préparation, telle que gardée le .+ à \d+ h \d\d\.$/;
+const offlineHead = /^Pas de réseau\. Voici ta préparation, telle que gardée le .+ à \d+\sh\s\d\d\.$/;
 const saved = (page: Page) => page.getByText(/Gardée sur cet appareil à/).filter({ visible: true });
 
 async function chooseMassif(page: Page) {
@@ -121,11 +121,11 @@ test("sans réseau, une préparation sans trace se relit à son adresse, avec la
     expect(new URL(page.url()).pathname).toBe("/fr/preparer/relire");
     const sheet = page.getByRole("article");
     await expect(sheet.getByText("Vanoise").first()).toBeVisible();
-    await expect(sheet.getByRole("region", { name: /À vérifier/ })).toContainText(/Lue le .+ à \d+ h \d\d\. À relire avant de partir\./);
+    await expect(sheet.getByRole("region", { name: /À vérifier/ })).toContainText(/Prévision lue le .+ à \d+\sh\s\d\d\. À relire avant de partir\./);
     const filled = sheet.getByRole("region", { name: "Renseigné" });
     await expect(filled).toContainText("Le vent au col");
-    await expect(filled).toContainText("Neige dure sous le col fictif · Observé il y a 3 jours · Source : carnet fictif");
-    await expect(filled).toContainText(/Vérifié par toi le .+ à \d+ h \d\d\./);
+    await expect(filled).toContainText(/Neige dure sous le col fictif · Observé il y a 3 jours \(.+\) · Source : carnet fictif/);
+    await expect(filled).toContainText(/Vérifié par toi le .+ à \d+\sh\s\d\d\./);
     const copy = sheet.getByRole("region", { name: "Prévision gardée" });
     await expect(copy).toContainText(/Copie de la prévision lue le .+ à/);
     await expect(copy).toContainText("Heure du calcul");

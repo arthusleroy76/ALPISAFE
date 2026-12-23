@@ -9,6 +9,9 @@ const t = fr.prepare.weather;
 const range = (low: number | null, high: number | null, unit: string) =>
   low === null || high === null ? t.notProvided : `${low === high ? formatWhole(low) : `${formatWhole(low)} à ${formatWhole(high)}`} ${unit}`;
 
+/** Sur téléphone, les colonnes sont étroites : « 5 h » ne se coupe pas. */
+const solid = (text: string) => text.replace(/(\d) h/g, "$1\u00a0h");
+
 /** La copie gardée, en tableau : ce qui se relira sans réseau, toujours avec sa date. */
 export function ForecastCopy({ forecast }: { forecast: NonNullable<Review["forecast"]> }) {
   const { copy, day, text } = forecast;
@@ -35,7 +38,7 @@ export function ForecastCopy({ forecast }: { forecast: NonNullable<Review["forec
             {rows.map(([name, value]) => (
               <tr key={name}>
                 <th scope="row">{name}</th>
-                {copy.slots.map((slot) => <td key={slot.id}>{value(slot)}</td>)}
+                {copy.slots.map((slot) => <td key={slot.id}>{solid(value(slot))}</td>)}
               </tr>
             ))}
           </tbody>

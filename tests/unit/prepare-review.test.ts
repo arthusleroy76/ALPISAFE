@@ -42,7 +42,7 @@ describe("relire la préparation", () => {
   it("garde une prévision lue parmi les choses à vérifier, avec sa copie datée", () => {
     const outing = withForecastRead(withWhen(draft(), { date: "2026-12-26" }), read, "2026-12-26", copy);
     const review = buildReview(outing, now);
-    expect(review.toCheck.find((l) => l.id === "meteo")).toMatchObject({ text: "Lue le 23 décembre à 14\u00a0h\u00a005. À relire avant de partir.", action: "Revoir" });
+    expect(review.toCheck.find((l) => l.id === "meteo")).toMatchObject({ text: "Prévision lue le 23 décembre à 14\u00a0h\u00a005. À relire avant de partir.", action: "Revoir" });
     expect(review.forecast).toEqual({ text: "Copie de la prévision lue le 23 décembre à 14\u00a0h\u00a005.", day: "2026-12-26", copy });
   });
 

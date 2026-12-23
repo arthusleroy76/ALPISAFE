@@ -5,7 +5,7 @@
 .prep-head { display: grid; gap: .6rem; }
 .prep-head h1 { max-width: 18ch; font-size: clamp(2rem, 4.2vw, 3.25rem); font-weight: 400; line-height: 1; letter-spacing: -.045em; text-wrap: balance; }
 .prep-head-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1.25rem; }
-.prep-head-line > p:first-child { max-width: 46ch; color: var(--as-ink-muted); line-height: 1.45; }
+.prep-head-line > p:first-child { max-width: 60ch; color: var(--as-ink-muted); line-height: 1.45; }
 .prep-head-line .prep-saved { margin-left: auto; }
 .prep-kicker { margin: 0 0 .5rem; font-size: .6875rem; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--as-ink-muted); }
 .prep-none { font-size: 1.125rem; }
@@ -134,7 +134,7 @@
 .prep-count { display: block; font-size: 4.5rem; font-weight: 300; line-height: 1; letter-spacing: -.06em; }
 .prep-lines, .prep-checks { list-style: none; padding: 0; }
 .prep-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: .65rem 0; overflow-wrap: anywhere; }
-.prep-lines li:first-child { padding-top: 0; }
+.prep-lines:not(.prep-checks + *) li:first-child { padding-top: 0; }
 .prep-lines li + li, .prep-checks + .prep-lines { border-top: 1px solid var(--as-line); }
 .prep-line-title { font-size: .6875rem; letter-spacing: .08em; text-transform: uppercase; color: var(--as-ink-muted); }
 .prep-lines a { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; font-size: .85rem; }
@@ -301,6 +301,8 @@
 .prep-conditions .prep-head, .prep-organisation .prep-head, .prep-repli .prep-head { gap: .25rem; }
 .prep-sources { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .prep-bulletin { min-width: 0; padding-top: .75rem; border-top: 3px solid var(--as-ink); }
+.prep-bulletin .field { position: relative; }
+.prep-bulletin .field > .info { position: absolute; top: -.25rem; right: 0; }
 .prep-bulletin .danger-level strong { font-size: 1.15rem; font-weight: 500; line-height: 1.3; letter-spacing: -.01em; }
 .prep-bulletin h2, .prep-column-head h2 { font-size: 1.35rem; font-weight: 400; letter-spacing: -.03em; }
 .prep-returns, .prep-mine { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; min-width: 0; }
