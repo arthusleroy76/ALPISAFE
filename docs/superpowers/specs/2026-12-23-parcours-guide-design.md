@@ -2,6 +2,8 @@
 
 Demande : § 24 du prompt maître, prioritaire sur le § 23 (configurateur de `/fr/carte`). Premier lot : un prototype dans le code, avec trois pages poussées (Lieu et date, Météo, Relire) et trois pages simples mais réelles (Conditions, Organisation, Repli). **À montrer à la personne avant de figer.**
 
+Mis à jour le même jour : la personne a fait réécrire le § 24. Les six pages, la barre et les trois premières pages ne changent pas. Ce qui change est repris dans « Précisions du § 24 réécrit », plus bas, et dans les parties concernées.
+
 ## Le questionnaire utilisé
 
 La personne a choisi le 23/12/2026 l'enquête « Améliorer la préparation des sorties en montagne » (pratiquants) : 53 réponses ce jour-là, contre 51 dans `docs/analyse-questionnaire-2026-12.md`. Seuls les totaux et les thèmes sont repris ici ; aucun nom, aucune adresse. **Aucune réponse de guide n'est utilisée** : l'ordre des étapes est une hypothèse tirée des réponses de pratiquants, dont 38 encadrent en club.
@@ -42,6 +44,8 @@ type PrepStepId = "lieu" | "meteo" | "conditions" | "organisation" | "repli" | "
 type PrepPlace = { kind: "massif" | "lieu" | "itineraire" | "gpx" | "carte"; name: string; where: string; lat: number; lng: number; zoom: number; source: "alpisafe" | "ign" | "osm" | "c2c" | "gpx" | "carte"; url: string | null };
 /** Ce qui valait quand l'étape a été remplie : le lieu, et la date ou la période. */
 type Basis = { place: string; placeName: string; when: string };
+/** Copie de la journée lue : jamais montrée comme actuelle, jamais montrée pour un autre lieu ou une autre date. */
+type WeatherCopy = { runAt: number | null; elevation: number | null; slots: Slot[] };
 type TerrainNote = { id: string; kind: "terrain" | "perso"; text: string; observedOn: string; area: string; source: string; addedOn: string };
 type Prep = {
   place: PrepPlace | null;
@@ -49,16 +53,19 @@ type Prep = {
   step: PrepStepId;                                   // dernière page ouverte, pour reprendre
   visited: PrepStepId[];
   later: PrepStepId[];                                // « Compléter plus tard »
-  weather: { read: { askedAt: number; day: string } | null; note: string };
+  weather: { read: { askedAt: number; day: string; copy: WeatherCopy | null } | null; note: string };
   terrain: TerrainNote[];
   access: string;
-  night: { planned: boolean; hut: string; booking: "a-faire" | "demandee" | "confirmee"; bookedFor: string };
+  night: { planned: boolean; hut: string; booking: "a-faire" | "demandee" | "confirmee" | "complet"; bookedFor: string };
   triggers: string;
   basis: Partial<Record<PrepStepId, Basis>>;
+  checked: Partial<Record<PrepStepId, number>>;       // « Vérifié par toi », heure du geste
 };
 ```
 
-Aucune valeur de prévision n'est gardée : seulement l'heure de la lecture et le jour lu. Après un rechargement, la page Météo le dit et propose de relire.
+La journée lue est gardée en copie compacte (quatre créneaux, altitude du modèle, heure du calcul) pour pouvoir relire sans réseau. Elle s'affiche toujours avec « Copie de la prévision lue le 23 décembre à 14 h 05. » et un bouton « Relire la prévision ». Si le lieu ou la date changent, la copie n'est plus montrée : seule la raison « à revoir » reste.
+
+L'état de la sortie existant (`status.ts` : en préparation, reportée, annulée) sert tel quel. Reporter vide la date, annuler garde tout ; la préparation reste modifiable dans les deux cas.
 
 **Enregistrement.** Le brouillon naît au choix du lieu, puis s'enregistre tout seul à chaque changement (500 ms) et à chaque changement de page. La page dit où : « Gardée sur cet appareil à 14 h 05. » Un échec se dit en `role="alert"` et n'efface rien à l'écran. C'est un écart avec la règle d'avant (« seulement quand la personne le demande »), voulu par le § 24 : revenir en arrière ne perd rien. La suppression est au bas de Relire.
 
@@ -72,9 +79,10 @@ Calculés par `prepStates(outing)`, jamais par un pourcentage.
 | `ouverte` | À compléter | cercle vide |
 | `plus-tard` | À compléter | cercle vide |
 | `renseignee` | Renseignée | disque plein |
+| `verifiee` | Vérifiée par toi | disque plein barré d'une coche |
 | `a-revoir` | À revoir | losange à trait orange |
 
-Chaque état porte une phrase (`detail`), et `a-revoir` ses raisons (`reasons`). « Renseignée » veut dire que la personne a écrit quelque chose, pas que c'est vérifié : la page Relire le rappelle.
+Chaque état porte une phrase (`detail`), et `a-revoir` ses raisons (`reasons`). Visitée, renseignée et vérifiée sont trois états différents : « Renseignée » veut dire que la personne a écrit quelque chose ; « Vérifiée par toi » qu'elle l'a cochée elle-même sur la page Relire, avec la date du geste. La coche existe pour Conditions, Organisation et Repli. Pas pour la météo : une prévision se relit. Elle tombe si le contenu de l'étape, le lieu ou la date changent. AlpiSafe ne coche jamais rien.
 
 Passage à « À revoir » :
 
@@ -93,12 +101,16 @@ Rien n'est effacé ni réécrit. Deux façons d'en sortir : relire la prévision
 
 ## Direction artistique
 
-Carnet de préparation et carte topo contemporaine, dans le système Glacier : fond blanc ou noir, encre, traits fins, angles vifs, Inter. Pas de photo, de dégradé ni de cartes empilées. **Un seul accent : le violet de la trace** (`--as-trace`), pour le point actif de la barre, le lieu choisi sur la carte et le trait du profil. C'est un écart limité avec « aucune couleur d'interface », demandé par le § 24 (« couleur d'accent sobre »). L'orange `--as-warn` reste réservé à « À revoir ». Jamais de vert.
+Carnet de préparation et carte topo contemporaine : encre, traits fins, angles vifs, Inter. Pas de photo, de dégradé ni de cartes empilées.
+
+**Couleurs : celles décidées par la personne** (chocolat, crème, bleu glacier), sur la branche locale `design/palette-chocolat-glacier`, pas encore fusionnée. Le parcours n'écrit aucune couleur en dur : seulement les variables `--as-*`. Le bleu glacier (`--as-cta`, avec repli sur `--as-accent` tant que la palette n'est pas là) va à l'action principale et à l'étape ouverte, toujours cerné de foncé (`--as-cta-line`, repli `--as-ink`) : sur la crème il ne se lit pas seul. Le violet `--as-trace` garde son sens : une trace réelle sur la carte, rien d'autre. L'orange `--as-warn` reste réservé à « À revoir » et aux alertes. Jamais de vert.
+
+**Rien d'important derrière un geste** : une incertitude, une alerte, une limite, une date ou une source ne va ni dans le bouton « i » ni sous un pli.
 
 ### La barre de parcours
 
-- Ordinateur : un trait fin irrégulier, comme un itinéraire sur une carte, en pointillés (code du site pour une route prévue). Six points, libellés courts dessous, mot d'état en petit. L'étape ouverte : disque violet cerclé, libellé en gras. Les actions sont à droite, derrière un trait vertical, en pilules ; la navigation n'a jamais de pilule.
-- Téléphone : « 2 / 6 · Météo », tracé miniature et « Toutes les étapes », qui ouvre une feuille (`<dialog>`) avec les six étapes, leur état et leurs raisons. La barre est fixée en bas, au-dessus de `env(safe-area-inset-bottom)`. Les actions restent dans la page, à la fin du contenu. La barre s'efface quand le clavier est ouvert.
+- Ordinateur : un trait fin irrégulier, comme un itinéraire sur une carte, en pointillés (code du site pour une route prévue). Six points, libellés courts dessous, mot d'état en petit. L'étape ouverte : disque bleu glacier cerné de foncé, plus grand que les autres, libellé en gras. Les actions sont à droite, derrière un trait vertical, en pilules ; la navigation n'a jamais de pilule.
+- Téléphone : « 2 / 6 · Météo », tracé miniature et « Toutes les étapes », qui ouvre une feuille (`<dialog>`) avec les six étapes, leur état et leurs raisons. La barre est fixée en bas, au-dessus de `env(safe-area-inset-bottom)`. Les actions restent dans la page, à la fin du contenu. La barre s'efface quand le clavier est ouvert. À 360 px, aucun libellé n'est coupé : « Toutes les étapes » tient sur une ligne et le nom de l'étape a la place de « 4 / 6 · Organisation ».
 - Mouvement : le point actif glisse en 600 ms (`--ease`). Mouvement réduit : il est déjà à sa place.
 
 ### 1. Lieu et date
@@ -107,7 +119,9 @@ Carnet de préparation et carte topo contemporaine, dans le système Glacier : f
 - Composition : la carte occupe tout l'écran ; un bandeau étroit posé à gauche porte la recherche, puis la date.
 - Avant de défiler : ordinateur, la carte entière, titre, recherche, massifs ; téléphone, titre, recherche, haut de la carte et la barre.
 - Interaction principale : chercher ou toucher la carte. Un point touché se propose d'abord (« Prendre ce point »), il ne remplace rien sans accord.
+- « Rechercher dans cette zone » apparaît après un déplacement de la carte, et cherche les itinéraires de la zone.
 - Se déplie : « Importer un GPX », résultats de recherche.
+- « Aucun tracé fourni » et « Tracé contributif, à vérifier » restent deux états distincts.
 - Date, sous le lieu : « Une date », « Une période », « Pas encore décidé » (choix de départ).
 - Vide : « Aucun lieu choisi. » Sans date : « Date pas encore fixée. Tu peux continuer et revenir à la météo plus tard. »
 - Recherche en panne : l'alerte existante ; les massifs et la carte restent utilisables. Sans WebGL : la recherche et les massifs suffisent.
@@ -116,12 +130,14 @@ Carnet de préparation et carte topo contemporaine, dans le système Glacier : f
 ### 2. Météo
 
 - Titre : « Quelle météo surveiller ? ». Phrase : « La prévision du lieu, créneau par créneau, du matin au soir. »
+- Trois niveaux : la journée en quatre créneaux, à lire d'abord ; « Heure par heure », à comparer ; « Comparer les modèles », à approfondir. L'écart entre modèles est une incertitude : tant qu'il n'est pas demandé, une ligne visible dit « Un seul assemblage de modèles lu. L'écart avec les autres n'est pas affiché. », avec le bouton à côté.
 - Composition : pleine largeur. Une ligne de jours, puis la journée de gauche à droite : le profil de l'isotherme 0 °C au-dessus de quatre créneaux alignés (nuit 0 à 6 h, matin 6 à 12 h, après-midi 12 à 18 h, soir 18 à 24 h). Téléphone : les créneaux se suivent de haut en bas.
 - Chaque créneau : phénomènes écrits, températures, rafale la plus forte et son heure, précipitations, isotherme. « n. f. » pour une valeur non fournie, et le nombre d'heures manquantes.
 - Toujours visible, jamais plié : source, heure de la demande, heure du calcul, point et altitude du modèle, et la limite de la prévision. Pour un massif : « Point lu : centre approximatif du massif. Il ne vaut pas pour tout le secteur. »
 - Se déplie : « Heure par heure ».
 - Rien ne part avant « Lire la prévision ».
 - Note : « Ce que je surveille ».
+- Cinq états distincts : lecture en cours, service sans réponse, donnée non fournie, lecture ancienne, date ou zone non couverte.
 - Vides et manques : pas de lieu ; pas de date (« Date pas encore fixée… ») ; date au-delà de 7 jours, avec le jour à partir duquel revenir ; date passée ; service en panne ou saturé ; prévision lue à revoir.
 
 ### 6. Relire la préparation
@@ -131,17 +147,22 @@ Carnet de préparation et carte topo contemporaine, dans le système Glacier : f
   1. « À vérifier », en premier, avec le nombre en grand ;
   2. « Pas évalué » ;
   3. « Renseigné ».
-- Chaque ligne : l'étape, le fait, sa source et sa date, un lien (« Compléter », « Revoir », « Modifier »).
+- Chaque ligne : l'étape, le fait, sa source et sa date, un lien (« Compléter », « Revoir », « Modifier »). Les lignes de Conditions, Organisation et Repli portent une case carrée, vide puis cochée : « Vérifié par toi le 23 décembre à 14 h 05. »
+- Sans réseau, la même feuille s'ouvre depuis la page de repli (`/fr/hors-ligne`), y compris quand l'adresse demandée est celle du parcours. Lecture seule, avec la date de chaque donnée.
 - « À vérifier » : date absente, météo non lue ou à revoir, aucune observation de terrain, réservation à faire, heure de départ, repli non noté. Une prévision lue y figure aussi : « Lue le 23 décembre à 14 h 05. À relire avant de partir. »
 - « Pas évalué » dit ce qu'AlpiSafe ne sait pas : danger d'avalanche sur le tracé, état réel du terrain, pentes et horaire quand il n'y a pas de tracé, prévision hors de portée.
 - Vide : « Rien à relire pour l'instant. Commence par un lieu. »
 - Jamais « prêt », jamais « complet ». Quand la première partie est vide : « Rien de noté à vérifier ici. Cela ne dit rien des conditions du jour. »
 
-### 3, 4, 5 (simples dans ce lot)
+### 3, 4, 5 (après les trois premières)
 
-- **Conditions**, « Que sait-on du terrain ? » : le bulletin d'avalanche (bloc existant), les retours de terrain (texte, date d'observation, secteur, source), les notes personnelles. Trois rubriques séparées. L'âge s'écrit (« Observé il y a 12 jours »), sans jugement positif.
-- **Organisation**, « Comment s'organise la sortie ? » : « Une nuit en refuge ? » d'abord ; les champs de réservation n'apparaissent que sur « Oui ». Puis groupe, accès, heure de départ.
-- **Repli**, « Qu'est-ce qui ferait changer le plan ? » : « Ce qui ferait changer le plan », puis « Repli, report ou renoncement », et l'heure limite. AlpiSafe ne propose aucun repli.
+- **Conditions**, « Que sait-on des conditions ? » : le bulletin d'avalanche (bloc existant), les retours de terrain (texte, date d'observation, secteur, source), les notes personnelles. Trois rubriques séparées. L'âge s'écrit (« Observé il y a 12 jours »), sans jugement positif. Sans retour : « Aucun retour de terrain noté pour ce secteur. Cela ne dit rien de l'état du terrain. »
+- **Organisation**, « Comment s'organise la sortie ? » : « Une nuit en refuge ? » d'abord ; les champs de réservation n'apparaissent que sur « Oui ». Une réservation peut être « Complet » : la page dit « Changer de lieu garde le groupe, la date et tes notes. » et y mène. Puis accès, groupe, heure de départ, et le matériel replié (cases carrées).
+- **Repli**, « Qu'est-ce qui ferait changer le plan ? » : « Ce qui ferait changer le plan », puis « Repli, report ou renoncement », et l'heure limite. « Reporter » et « Annuler » sont au même niveau que le reste, visibles sans défiler loin ; ils gardent la préparation et ne proposent aucune autre sortie. AlpiSafe ne propose aucun repli.
+
+### La carte hors de la page Lieu
+
+Une seule carte pour tout le parcours, montée dans le layout : grande sur Lieu, petite ailleurs. Elle garde donc son centre, son zoom, sa trace et ses couches d'une page à l'autre. Sur Conditions et Organisation elle est ouverte en petit sur ordinateur ; sur Météo et Repli, et partout sur téléphone, elle est masquée derrière « Afficher la carte ». Elle se redimensionne à la poignée (pointeur et flèches), s'agrandit et se masque ; le choix est gardé. Relire n'a pas de carte. Rien ne se charge tant qu'elle est masquée. Jamais de 3D d'office.
 
 ### Boutons
 
@@ -151,14 +172,29 @@ Carnet de préparation et carte topo contemporaine, dans le système Glacier : f
 
 La carte, les bulletins et la frise heure par heure se chargent à la demande. La feuille de style du parcours est à part (`preparer.css`). Les budgets de `/fr/carte` ne bougent pas ; `/fr/preparer` a le sien.
 
+## Précisions du § 24 réécrit (23/12/2026)
+
+| Demande | Où c'est traité |
+|---|---|
+| Chocolat, crème, bleu glacier ; bleu réservé à l'action principale et à l'étape ouverte | Direction artistique |
+| Carte grande sur Lieu seulement, petite et amovible ailleurs | La carte hors de la page Lieu |
+| Cases carrées des listes | Relire, matériel d'Organisation |
+| Incertitude, date et source jamais dans le « i » ni sous un pli | Direction artistique, Météo |
+| Aucun libellé coupé sur téléphone | La barre de parcours |
+| Refuge complet | `night.booking: "complet"`, Organisation |
+| Aucun retour récent | Conditions, Relire |
+| Relecture sans réseau | Copie de la prévision, page de repli |
+| Reporter et annuler faciles à trouver | Repli, `status.ts` |
+
+**Pyrénées, à signaler et non à élargir** : environ 15 des 50 réponses sur les massifs les citent. Aujourd'hui, la recherche de lieux est limitée aux neuf départements alpins (IGN) et à l'emprise de l'arc alpin (OpenStreetMap), et la liste des massifs est alpine : un sommet pyrénéen n'est pas trouvé par ces deux sources. Le fond IGN, la prévision Open-Meteo et les bulletins Météo-France des onze massifs pyrénéens répondent déjà ; toucher la carte ou importer un GPX marche donc. Quand rien n'est trouvé, la page Lieu le dit : « La recherche couvre les Alpes. Ailleurs, touche la carte ou importe un GPX. »
+
 ## Tests
 
 - Unitaires : lecture d'un brouillon sans trace, d'une sortie d'avant sans `prep`, d'un `prep` abîmé ; états des étapes et raisons ; contenu de Relire ; créneaux de la météo ; portée de la prévision.
-- Parcours `tests/e2e/preparer.spec.ts` : le scénario du § 24 de bout en bout, avec un rechargement de page ; date changée après une lecture ; pannes ; mouvement réduit ; clavier. Téléphone : `tests/e2e/preparer-mobile.spec.ts`.
+- Parcours `tests/e2e/preparer.spec.ts` : les quatre scénarios du § 24 (secteur sans date ; refuge complet ; aucun retour récent ; relecture sans réseau), avec un rechargement de page ; date changée après une lecture ; pannes ; mouvement réduit ; clavier. Téléphone, à 360 et 375 px : `tests/e2e/preparer-mobile.spec.ts`.
 
 ## Laissé pour après
 
 - Faire de la carte l'atelier du tracé depuis l'étape 1 (ouvrir la bonne sortie, retirer le rail du § 23 s'il fait doublon) : à décider avec la personne.
-- Pousser Conditions, Organisation et Repli au niveau des trois autres pages.
-- Fiche hors ligne d'un brouillon sans tracé.
+- Étendre la recherche et les massifs aux Pyrénées : à décider avec la personne.
 - Vérifier l'ordre des étapes auprès de guides.
