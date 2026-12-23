@@ -107,7 +107,7 @@ Rien n'est effacé ni réécrit. Deux façons d'en sortir : relire la prévision
 
 ## Direction artistique
 
-Carnet de préparation et carte topo contemporaine : encre, traits fins, angles vifs, Inter. Pas de photo, de dégradé ni de cartes empilées.
+Carnet de préparation et carte topo contemporaine : Inter, une page = un bloc (voir la décision ci-dessous). Pas de photo, de dégradé ni de cartes empilées.
 
 **Couleurs : celles décidées par la personne** (chocolat, crème, bleu glacier), sur la branche locale `design/palette-chocolat-glacier`, pas encore fusionnée. Le parcours n'écrit aucune couleur en dur : seulement les variables `--as-*`. Le bleu glacier (`--as-cta`, avec repli sur `--as-accent` tant que la palette n'est pas là) va à l'action principale et à l'étape ouverte, toujours cerné de foncé (`--as-cta-line`, repli `--as-ink`) : sur la crème il ne se lit pas seul. Le violet `--as-trace` garde son sens : une trace réelle sur la carte, rien d'autre. L'orange `--as-warn` reste réservé à « À revoir » et aux alertes. Jamais de vert.
 
@@ -202,6 +202,19 @@ Une seule carte pour tout le parcours, montée dans le layout : grande sur Lieu,
 ### Boutons
 
 « Retour », « Enregistrer et continuer » (principal), « Compléter plus tard ». Sur Relire : « Retour » et, s'il reste une étape à compléter ou à revoir, « Reprendre : Météo ». Ailleurs : « Lire la prévision », « Relire la prévision », « Choisir un lieu », « Changer de lieu », « Prendre ce point », « Ajouter une date », « C'est toujours valable », « Supprimer cette préparation ».
+
+### Décision du 23/12/2026 : un bloc par page
+
+Demande de la personne, en thème sombre : « j'aimerai que tu ne separe pas tout avec des lignes blanche carré faut tout un bloc armonise le tout ». Les filets et les cadres carrés sont retirés du parcours.
+
+- Chaque page est posée sur une seule surface arrondie (`--as-surface`). L'espace et la taille des titres séparent les groupes.
+- Au plus deux ou trois nappes `--as-surface-alt` par page : jours et créneaux (Météo), bulletin et saisie d'un retour (Conditions), matériel (Organisation), « Si… » et « Alors… » (Repli).
+- Champs arrondis, fond `--as-bg`, contour `--as-ink-muted`. Cases à cocher carrées, coins à peine adoucis.
+- Les lignes du temps (retours, étapes) sont en pointillés caramel (`--as-icon`), comme le sentier de la barre.
+- La barre d'étapes et les actions forment une seule nappe.
+- Contraste forcé : les contours transparents des nappes deviennent visibles. Impression : feuille blanche.
+
+Ces points remplacent les traits décrits plus haut (trait devant les actions, cadres des pages).
 
 ## Poids
 
