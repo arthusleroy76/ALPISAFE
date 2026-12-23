@@ -16,6 +16,7 @@ Choix de la personne le 23/12/2026 : la référence « Chocolate Bar » (fournie
 - **Bleu glacier rare** : bouton principal et un trait sous l'onglet et l'étape ouverts. Sur la crème il ne fait que 1,44 : il ne porte jamais seul une information, et le bouton garde un contour foncé.
 - **Caramel** : 3,37 sur la crème, donc jamais pour du petit texte.
 - **Couleurs d'information inchangées** (trace, cotations, info, alerte, danger, avalanche, pentes, carte) ; seule exception, l'alerte en sombre passe de `#ee6018` à `#fa8442` (3,87 sur la surface brune, 5,17 après). Les traits neutres de la carte ont leurs propres valeurs (`map.ink`, `map.inkMuted`), restées noir et blanc.
+- **Degré de danger** (23/12/2026) : `--as-danger-2` à `--as-danger-5`, réservées au degré d'un bulletin d'avalanche, toujours cernées à l'encre et accompagnées du chiffre et du mot. Le degré 1 reste à l'encre, sans vert. Une cotation d'itinéraire garde les bleus `--as-grade-*` : une difficulté n'est pas un danger.
 - **Nappe** : chocolat, glacier, noisette. L'accueil garde l'ancienne (`NAPPE_ACCUEIL`).
 - **Accueil** : palettes `HOME_LIGHT` et `HOME_DARK` de `tokens.ts`, copie de « Glacier » ; `tests/unit/tokens.test.ts` en vérifie les valeurs. La fiche imprimée reste sur fond blanc. L'icône du site (verte, provisoire) n'a pas changé.
 

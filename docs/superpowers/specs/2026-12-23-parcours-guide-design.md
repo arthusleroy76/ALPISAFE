@@ -208,9 +208,10 @@ Une seule carte pour tout le parcours, montée dans le layout : grande sur Lieu,
 Demande de la personne, en thème sombre : « j'aimerai que tu ne separe pas tout avec des lignes blanche carré faut tout un bloc armonise le tout ». Les filets et les cadres carrés sont retirés du parcours.
 
 - Chaque page est posée sur une seule surface arrondie (`--as-surface`). L'espace et la taille des titres séparent les groupes.
-- Au plus deux ou trois nappes `--as-surface-alt` par page : jours et créneaux (Météo), bulletin et saisie d'un retour (Conditions), matériel (Organisation), « Si… » et « Alors… » (Repli).
+- Au plus deux ou trois nappes `--as-surface-alt` par page : jours et créneaux (Météo), bulletin et saisie d'un retour (Conditions), cotations de l'itinéraire gardé (Lieu, après la date, et Relire), matériel (Organisation), « Si… » et « Alors… » (Repli).
 - Champs arrondis, fond `--as-bg`, contour `--as-ink-muted`. Cases à cocher carrées, coins à peine adoucis.
 - Les lignes du temps (retours, étapes) sont en pointillés caramel (`--as-icon`), comme le sentier de la barre.
+- Pictogrammes (`RiskIcon`, `AltitudeBand`, `DangerIcon`) : toujours à côté de leur texte. Le degré de danger est à gauche de sa phrase, la tranche d'altitude à droite. Signes d'avalanche facultatifs sur un retour, sans case « rien vu ».
 - La barre d'étapes et les actions forment une seule nappe.
 - Contraste forcé : les contours transparents des nappes deviennent visibles. Impression : feuille blanche.
 
