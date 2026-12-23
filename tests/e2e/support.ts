@@ -513,6 +513,8 @@ export async function openFold(page: Page, name: string) {
 
 /** « Lieux et couches » (l'ancien onglet Explorer), ouvert depuis la carte. */
 export async function openExplorer(page: Page) {
+  // isVisible ne patiente pas : après un rechargement, l'adresse rouvre le panneau une fois la page prête.
+  await expect(explorer(page)).toHaveAttribute("data-map-status", /ready|no-webgl/, { timeout: 30_000 });
   if (await page.getByRole("heading", { name: "Lieux et couches autour du centre" }).isVisible()) return;
   // Carte à côté (ordinateur) : le bouton est sur la carte ; le lien du panneau y est masqué.
   const below = page.getByRole("button", { name: "Refuges, parkings, webcams et couches de la carte" });
