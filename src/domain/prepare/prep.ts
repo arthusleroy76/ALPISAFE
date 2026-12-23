@@ -5,11 +5,11 @@ import { isTimezone, number, record } from "../weather/forecast";
 
 export const PREP_STEPS = [
   { id: "lieu", label: "Lieu et date", title: "Où veux-tu aller ?", phrase: "Un massif suffit pour commencer. La date et le tracé peuvent venir plus tard." },
-  { id: "meteo", label: "Météo", title: "Quelle météo surveiller ?", phrase: "La prévision du lieu, créneau par créneau, du matin au soir." },
+  { id: "meteo", label: "Météo", title: "Quelle météo surveiller ?", phrase: "La prévision du lieu, de la nuit au soir, en quatre créneaux." },
   { id: "conditions", label: "Conditions", title: "Que sait-on des conditions ?", phrase: "Ce que dit le bulletin, ce qui a été vu sur place, et ce que tu en penses." },
   { id: "organisation", label: "Organisation", title: "Comment s’organise la sortie ?", phrase: "De la veille au départ, avec qui tu pars et ce que tu emportes." },
   { id: "repli", label: "Repli", title: "Qu’est-ce qui ferait changer le plan ?", phrase: "Décide-le maintenant, au calme. Ce sera plus simple sur place." },
-  { id: "relire", label: "Relire", title: "Relire la préparation", phrase: "Ce que tu as noté, ce qu’il reste à vérifier, et ce que personne n’a évalué." },
+  { id: "relire", label: "Relire", title: "Relire la préparation", phrase: "Ce que tu as noté, ce qu’il reste à vérifier, et ce qu’AlpiSafe n’évalue pas." },
 ] as const;
 
 export type PrepStepId = (typeof PREP_STEPS)[number]["id"];

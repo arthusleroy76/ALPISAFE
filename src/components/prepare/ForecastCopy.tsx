@@ -1,13 +1,15 @@
 import type { SlotCopy } from "@/domain/prepare/prep";
 import type { Review } from "@/domain/prepare/review";
 import { longDate, phenomenonText, shortHour } from "@/domain/weather/briefing";
-import { formatMoment, formatWhole } from "@/domain/weather/forecast";
+import { formatAmount, formatMoment, formatWhole } from "@/domain/weather/forecast";
 import { fr } from "@/i18n/fr";
 
 const t = fr.prepare.weather;
 
 const range = (low: number | null, high: number | null, unit: string) =>
   low === null || high === null ? t.notProvided : `${low === high ? formatWhole(low) : `${formatWhole(low)} à ${formatWhole(high)}`} ${unit}`;
+
+const amount = (value: number | null, unit: "mm" | "cm") => (value === null ? t.notProvided : formatAmount(value, unit));
 
 /** Sur téléphone, les colonnes sont étroites : « 5 h » ne se coupe pas. */
 const solid = (text: string) => text.replace(/(\d) h/g, "$1\u00a0h");
@@ -16,9 +18,12 @@ const solid = (text: string) => text.replace(/(\d) h/g, "$1\u00a0h");
 export function ForecastCopy({ forecast }: { forecast: NonNullable<Review["forecast"]> }) {
   const { copy, day, text } = forecast;
   const rows: [string, (slot: SlotCopy) => string][] = [
-    [t.phenomenon, (slot) => (slot.phenomena.length ? slot.phenomena.map((p) => phenomenonText(p, copy.timezone)).join(" ; ") : t.noPhenomenon)],
+    // Un créneau dure 6 h : sans aucune d'elles, l'absence de phénomène ne veut rien dire.
+    [t.phenomenon, (slot) => (slot.missing >= 6 ? t.notProvided : slot.phenomena.length ? slot.phenomena.map((p) => phenomenonText(p, copy.timezone)).join(" ; ") : t.noPhenomenon)],
     [t.temperature, (slot) => range(slot.lowestTemperature, slot.highestTemperature, "°C")],
     [t.gust, ({ strongestGust: { value, time } }) => (value === null || time === null ? t.notProvided : `${formatWhole(value)} km/h à ${shortHour(time, copy.timezone)}`)],
+    [t.precipitation, (slot) => amount(slot.precipitation, "mm")],
+    [t.snowfall, (slot) => amount(slot.snowfall, "cm")],
     [t.freezing, (slot) => range(slot.lowestFreezing, slot.highestFreezing, "m")],
   ];
   return (

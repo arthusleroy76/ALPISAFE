@@ -84,7 +84,7 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   if (!outing.timing.start) check("organisation", "depart", "Heure de départ", "Heure de départ non notée.", "Compléter");
   if (!prep.triggers.trim() && !outing.planB.note.trim()) check("repli", "repli", "Repli", "Repli, report ou renoncement non noté.", "Compléter");
 
-  unknown("conditions", "avalanche", "Danger d’avalanche sur le tracé", "AlpiSafe ne l’évalue pas. Lis le bulletin d’avalanche en entier.");
+  unknown("conditions", "avalanche", "Danger d’avalanche", "AlpiSafe ne l’évalue pas. Lis le bulletin d’avalanche en entier.");
   unknown("conditions", "terrain-reel", "État réel du terrain", "AlpiSafe ne le connaît pas.");
   if (!terrain.length) unknown("conditions", "sans-retour", "Retour de terrain", "L’absence de retour ne dit rien de l’état du terrain.");
   if (!outing.main) unknown("lieu", "sans-trace", "Pentes et horaire", "Sans tracé, ni pentes ni horaire.");

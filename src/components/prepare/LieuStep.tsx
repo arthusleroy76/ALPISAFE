@@ -13,7 +13,7 @@ import { GPX_LIMITS, GpxError } from "@/domain/gpx/parse";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { withTrack } from "@/domain/prepare/draft";
 import { basisOf, placeKey, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/domain/prepare/prep";
-import { whenText } from "@/domain/prepare/states";
+import { momentText, whenText } from "@/domain/prepare/states";
 import { localDay } from "@/domain/prepare/weather-slots";
 import type { RouteSummary } from "@/domain/routes/c2c";
 import type { Place } from "@/domain/search/places";
@@ -31,6 +31,7 @@ import { useTrack } from "./useTrack";
 
 const t = fr.prepare.place;
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
+const ROUTE_SOURCES = (["c2c", "osm"] as const).filter((source) => providers.routes[source].enabled).map((source) => fr.routes.sources[source]).join(" et ");
 
 function Resume({ current }: { current: string | null }) {
   const { outings, status } = useSavedOutings();
@@ -200,10 +201,14 @@ function Body({ head }: { head: ReactNode }) {
       {search.step !== "idle" && (
         <section className="prep-zone-results" aria-labelledby="prep-zone">
           <h2 id="prep-zone" className="prep-kicker">{t.zoneTitle}</h2>
-          <p role="status" className="hint">{search.step === "asking" ? t.zoneAsking : !search.answer.routes.length ? t.zoneNone : ""}</p>
+          <p role="status" className="hint">
+            {search.step === "asking" ? t.zoneAsking : !search.answer.routes.length && !search.answer.missing.length && !search.answer.busy.length ? t.zoneNone : ""}
+          </p>
           {search.step === "found" && (
             <>
-              {(search.answer.missing.length > 0 || search.answer.busy.length > 0) && <p role="alert" className="notice notice-warn">{t.zoneMissing}</p>}
+              {search.answer.missing.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.missing[source]}</p>)}
+              {search.answer.busy.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.busy[source]}</p>)}
+              <p className="hint">{t.zoneAsked(ROUTE_SOURCES, momentText(search.answer.askedAt))}</p>
               <ul className="prep-list">
                 {search.answer.routes.slice(0, 12).map((found) => (
                   <li key={`${found.source}-${found.id}`}>
