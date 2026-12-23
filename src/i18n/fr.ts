@@ -121,6 +121,7 @@ export const fr = {
       snowfall: "Neige",
       freezing: "Isotherme 0 °C",
       notProvided: "non fournie",
+      atHour: (hour: string) => `à ${hour}`.replaceAll(" ", "\u00a0"),
       missingHours: (count: number) => `${count} ${count > 1 ? "heures manquantes" : "heure manquante"}`,
       profile: "Isotherme 0 °C au fil du jour",
       profileCopy: "Plus bas et plus haut par créneau.",
