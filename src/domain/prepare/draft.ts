@@ -48,13 +48,16 @@ function trackStartPlace(outing: SavedOuting): PrepPlace | null {
 
 /** Une sortie d'avant le parcours prend le départ de sa trace comme lieu. */
 export function openInPrep(outing: SavedOuting): SavedOuting {
-  return outing.prep ? outing : { ...outing, prep: { ...EMPTY_PREP, place: trackStartPlace(outing), visited: ["lieu"] } };
+  if (outing.prep) return outing;
+  const opened = { ...outing, prep: { ...EMPTY_PREP, place: trackStartPlace(outing), visited: ["lieu" as const] } };
+  return opened.prep.place ? withBasis(opened, { lieu: basisOf(opened) }) : opened;
 }
 
 const prepOf = (outing: SavedOuting): Prep => outing.prep ?? EMPTY_PREP;
 
 /** Ce qui dépend du lieu ou de la date : l'organisation n'en dépend que par l'accès et le refuge. */
 function isBound(outing: SavedOuting, step: PrepStepId): boolean {
+  if (step === "lieu") return outing.main !== null;
   if (step === "organisation") return !!(prepOf(outing).access.trim() || prepOf(outing).night.hut.trim());
   if (step === "repli") return !!(prepOf(outing).triggers.trim() || outing.planB.note.trim());
   return (step === "meteo" || step === "conditions") && stepContent(outing, step) !== null;
@@ -67,7 +70,7 @@ function withBasis(outing: SavedOuting, basis: Prep["basis"]): SavedOuting {
 /** Un texte écrit sans base (depuis la carte) prend celle d'avant le changement. */
 function anchor(outing: SavedOuting): SavedOuting {
   const basis = { ...prepOf(outing).basis };
-  for (const step of ["meteo", "conditions", "organisation", "repli"] as const) if (isBound(outing, step)) basis[step] ??= basisOf(outing);
+  for (const step of ["lieu", "meteo", "conditions", "organisation", "repli"] as const) if (isBound(outing, step)) basis[step] ??= basisOf(outing);
   return withBasis(outing, basis);
 }
 
@@ -95,6 +98,22 @@ export function withPlace(outing: SavedOuting, place: PrepPlace): SavedOuting {
     details: { ...before.details, area: follows(before.details.area, AREA_MAX) ? place.name.slice(0, AREA_MAX) : before.details.area },
     prep: { ...prepOf(before), place },
   });
+}
+
+/** Ce qui désignait des points de l'ancienne trace ne vaut plus pour une autre. */
+function withMain(outing: SavedOuting, main: SavedOuting["main"]): SavedOuting {
+  return { ...outing, main, variant: null, checkpoints: [], tooFar: 0, nights: [], dayStarts: [], planB: { ...outing.planB, checkpoint: "" } };
+}
+
+export function withTrack(outing: SavedOuting, main: NonNullable<SavedOuting["main"]>, place: PrepPlace): SavedOuting {
+  const next = withMain(withPlace(outing, place), main);
+  return sweep(withBasis(next, { ...prepOf(next).basis, lieu: basisOf(next) }));
+}
+
+export function withoutTrack(outing: SavedOuting): SavedOuting {
+  const basis = { ...prepOf(outing).basis };
+  delete basis.lieu;
+  return sweep(withBasis(withMain(outing, null), basis));
 }
 
 export type When = { date: string } | { period: Period } | null;

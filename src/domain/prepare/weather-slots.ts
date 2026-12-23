@@ -1,6 +1,6 @@
 /** La journée en quatre créneaux, et ce que la prévision peut couvrir. Aucun seuil : rien n'est jugé. */
 import { extremes, phenomena, type Phenomenon } from "../weather/briefing";
-import { FORECAST_DAYS, type Day, type Forecast, type Hour } from "../weather/forecast";
+import { FORECAST_DAYS, type Day, type Forecast, type Hour, type ModelId, type Run } from "../weather/forecast";
 import { zonedTime } from "../weather/passage";
 import { isDay, SLOT_IDS, type Period, type SlotId, type WeatherCopy } from "./prep";
 
@@ -77,4 +77,13 @@ export function reach(when: string | Period, now: Date): Reach {
   if (to < today) return { status: "past", readableFrom: null };
   if (from <= addDays(today, FORECAST_DAYS - 1)) return { status: "in", readableFrom: null };
   return { status: "beyond", readableFrom: addDays(from, 1 - FORECAST_DAYS) };
+}
+
+/** Portée de chaque modèle de l'assemblage, en heures, du plus fin au plus large. */
+const RUN_REACH: [ModelId, number][] = [["dwd_icon_d2_ruc_native", 27], ["dwd_icon_d2_native", 48], ["dwd_icon_eu_native", 120], ["dwd_icon_global_native", Infinity]];
+
+/** Heure de calcul du modèle qui porte jusqu'au début du jour lu, en secondes. `null` : non donnée. */
+export function runTimeFor(runs: Record<ModelId, Run | null>, dayStart: number, now: number): number | null {
+  const [model] = RUN_REACH.find(([, hours]) => dayStart - now <= hours * 3600)!;
+  return runs[model]?.initialised ?? null;
 }

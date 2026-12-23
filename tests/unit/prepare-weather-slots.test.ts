@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupByDay, type Hour } from "@/domain/weather/forecast";
-import { daySlots, reach, weatherCopy } from "@/domain/prepare/weather-slots";
+import { daySlots, reach, runTimeFor, weatherCopy } from "@/domain/prepare/weather-slots";
 import { EMPTY_PREP, readPrep } from "@/domain/prepare/prep";
 
 const zone = "Europe/Paris";
@@ -60,5 +60,22 @@ describe("portée de la prévision", () => {
     expect(reach({ from: "2026-12-20", to: "2026-12-25" }, now).status).toBe("in");
     expect(reach({ from: "2026-12-29", to: "2027-01-05" }, now).status).toBe("in");
     expect(reach({ from: "2027-01-09", to: "2027-01-12" }, now)).toEqual({ status: "beyond", readableFrom: "2027-01-03" });
+  });
+});
+
+describe("heure du calcul d'un jour lu", () => {
+  const runs = {
+    dwd_icon_d2_ruc_native: { initialised: 400, available: 0 }, dwd_icon_d2_native: { initialised: 300, available: 0 },
+    dwd_icon_eu_native: { initialised: 200, available: 0 }, dwd_icon_global_native: { initialised: 100, available: 0 },
+  };
+  const hour = 3600;
+  it("prend le modèle le plus fin qui porte jusqu'au début du jour", () => {
+    expect(runTimeFor(runs, 0, 0)).toBe(400);
+    expect(runTimeFor(runs, 30 * hour, 0)).toBe(300);
+    expect(runTimeFor(runs, 100 * hour, 0)).toBe(200);
+    expect(runTimeFor(runs, 160 * hour, 0)).toBe(100);
+  });
+  it("reste inconnue quand ce modèle ne la donne pas", () => {
+    expect(runTimeFor({ ...runs, dwd_icon_d2_native: null }, 30 * hour, 0)).toBeNull();
   });
 });

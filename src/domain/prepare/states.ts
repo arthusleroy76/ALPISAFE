@@ -39,6 +39,8 @@ function reasonsFor(outing: SavedOuting, step: PrepStepId): string[] {
   const moved = !!basis?.place && basis.place !== now.place;
   const place = (what: string) => `${what} ${basis!.placeName}. Ton lieu est maintenant ${now.placeName}.`;
   switch (step) {
+    case "lieu":
+      return outing.main && moved ? [place("Trace importée pour")] : [];
     case "meteo": {
       const { read } = prep.weather;
       if (!read || !basis) return [];

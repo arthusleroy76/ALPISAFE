@@ -59,6 +59,8 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   else if (range.status === "past") check("lieu", "date", "Date", `Date passée : ${whenText(when)}.`, "Modifier");
   else if (!date) check("lieu", "date", "Date", `Jour pas encore choisi, ${whenText(when)}.`, "Compléter");
 
+  states.lieu.reasons.forEach((reason, i) => check("lieu", `trace-${i}`, "Lieu et date", reason, "Revoir"));
+
   const stale = states.meteo.reasons;
   stale.forEach((reason, i) => check("meteo", i ? `meteo-${i}` : "meteo", "Météo", reason, "Revoir"));
   if (!stale.length) {

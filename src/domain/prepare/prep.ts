@@ -6,9 +6,9 @@ import { isTimezone, number, record } from "../weather/forecast";
 export const PREP_STEPS = [
   { id: "lieu", label: "Lieu et date", title: "Où veux-tu aller ?", phrase: "Un massif suffit pour commencer. La date et le tracé peuvent venir plus tard." },
   { id: "meteo", label: "Météo", title: "Quelle météo surveiller ?", phrase: "La prévision du lieu, créneau par créneau, du matin au soir." },
-  { id: "conditions", label: "Conditions", title: "Que sait-on du terrain ?", phrase: "Le bulletin d’avalanche, les retours de terrain et tes notes, chacun à sa place." },
-  { id: "organisation", label: "Organisation", title: "Comment s’organise la sortie ?", phrase: "Refuge, groupe, accès et heure de départ." },
-  { id: "repli", label: "Repli", title: "Qu’est-ce qui ferait changer le plan ?", phrase: "Écris-le avant de partir. AlpiSafe ne propose aucun repli." },
+  { id: "conditions", label: "Conditions", title: "Que sait-on des conditions ?", phrase: "Ce que dit le bulletin, ce qui a été vu sur place, et ce que tu en penses." },
+  { id: "organisation", label: "Organisation", title: "Comment s’organise la sortie ?", phrase: "De la veille au départ, avec qui tu pars et ce que tu emportes." },
+  { id: "repli", label: "Repli", title: "Qu’est-ce qui ferait changer le plan ?", phrase: "Décide-le maintenant, au calme. Ce sera plus simple sur place." },
   { id: "relire", label: "Relire", title: "Relire la préparation", phrase: "Ce que tu as noté, ce qu’il reste à vérifier, et ce que personne n’a évalué." },
 ] as const;
 
