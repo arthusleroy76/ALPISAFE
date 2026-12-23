@@ -24,7 +24,7 @@ export function ElsewhereAt({ point, privacy = t.privacy }: { point: Point; priv
               {group.links.map((link) => (
                 <li key={link.id}>
                   <a href={link.url} target="_blank" rel="noopener noreferrer">{t.sites[link.id].name}</a>
-                  {link.sendsPoint &&  <>(<span className="pill">{t.withPoint}</span>)</>} : {t.sites[link.id].what}
+                  {link.sendsPoint && <> (<span className="pill">{t.withPoint}</span>)</>} : {t.sites[link.id].what}
                 </li>
               ))}
             </ul>
