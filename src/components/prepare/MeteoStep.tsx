@@ -101,7 +101,7 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
       </fieldset>
 
       <div className="prep-meteo-state" aria-live="polite">
-        {range.status === "none" && <p>{fr.prepare.date.empty}</p>}
+        {range.status === "none" && <p>{t.noDate}</p>}
         {range.status === "beyond" && <p className="notice">{t.beyond(longDate(range.readableFrom!))}</p>}
         {range.status === "past" && <p className="notice">{t.past}</p>}
         {reasons.length > 0 && <div className="notice notice-warn">{reasons.map((reason) => <p key={reason}>{reason}</p>)}</div>}

@@ -46,7 +46,7 @@ test("secteur sans date, météo passée, date ajoutée, sortie retrouvée avec 
   await expect(toCheck).toContainText("Prévision pas lue.");
   await expect(toCheck).toContainText("Aucun retour de terrain noté pour Vanoise.");
   await expect(toCheck).not.toContainText("Date pas encore fixée");
-  await expect(page.getByRole("region", { name: "Pas évalué" })).toContainText("Danger d’avalanche sur le tracé");
+  await expect(page.getByRole("region", { name: "Pas évalué" })).toContainText("Danger d’avalanche");
   await expect(page.getByRole("link", { name: "Reprendre : Météo" })).toBeVisible();
 });
 
@@ -399,7 +399,7 @@ test("reporter puis reprendre, annuler puis reprendre : la date ne se perd pas �
   await setDay(page, day(2));
   await openStep(page, "Repli");
   await page.getByRole("button", { name: "Reporter la sortie" }).click();
-  await page.getByRole("button", { name: "Sans date" }).click();
+  await page.getByRole("button", { name: "Reporter sans date" }).click();
   await expect(banner(page)).toContainText("Sortie reportée");
   await openStep(page, "Météo");
   await expect(banner(page)).toContainText("Sortie reportée");
@@ -615,4 +615,101 @@ test("les cotations de l’itinéraire gardé s’affichent avec pictogramme, é
   await expect(ratings).toContainText("à vérifier");
   await expect(ratings.locator("[data-picto]")).toHaveCount(3);
   await expect(ratings.getByRole("link", { name: "Voir la fiche" })).toHaveAttribute("href", "https://www.camptocamp.org/routes/1");
+});
+
+test("zone sans réponse : les sources sont nommées, jamais « aucun itinéraire », et la demande est datée", async ({ page, network }) => {
+  await chooseMassif(page);
+  network.down.add("c2c");
+  network.down.add("osm");
+  await page.getByRole("button", { name: /autour de Vanoise/ }).click();
+  const zone = page.getByRole("region", { name: "Itinéraires de la zone" });
+  await expect(zone).toContainText("camptocamp n’a pas répondu");
+  await expect(zone).toContainText("OpenStreetMap n’a pas répondu");
+  await expect(zone).toContainText(/Demandé le .+ à \d+\sh\s\d\d · camptocamp et OpenStreetMap\./);
+  await expect(zone).not.toContainText("Aucun itinéraire");
+});
+
+test("zone : une source manque, la liste de l'autre reste et la manquante est nommée", async ({ page, network }) => {
+  await chooseMassif(page);
+  network.down.add("c2c");
+  await page.getByRole("button", { name: /autour de Vanoise/ }).click();
+  const zone = page.getByRole("region", { name: "Itinéraires de la zone" });
+  await expect(zone).toContainText("camptocamp n’a pas répondu");
+  await expect(zone).not.toContainText("OpenStreetMap n’a pas répondu");
+  await expect(zone.getByRole("button").first()).toBeVisible();
+});
+
+test("page Météo sans date : la phrase ne renvoie pas à la météo, la nuit est annoncée", async ({ page }) => {
+  await chooseMassif(page);
+  await next(page).click();
+  await expect(page.getByText("La prévision du lieu, de la nuit au soir, en quatre créneaux.")).toBeVisible();
+  await expect(page.getByText("Date pas encore fixée. Choisis le jour à regarder, ou ajoute ta date.")).toBeVisible();
+  await expect(page.getByText("revenir à la météo plus tard", { exact: false }).filter({ visible: true })).toHaveCount(0);
+});
+
+/** Une sortie posée dans le navigateur : les états que les données des parcours ne donnent pas à heure fixe. */
+async function seed(page: Page, prep: Record<string, unknown>) {
+  await page.goto("/fr/preparer");
+  await expect(page.getByText("Aucun lieu choisi.")).toBeVisible();
+  await page.evaluate((outing) => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("alpisafe", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("sorties", { keyPath: "id" });
+    request.onsuccess = () => {
+      const transaction = request.result.transaction("sorties", "readwrite");
+      transaction.objectStore("sorties").put(outing);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    };
+  }), { version: 1, id: "posee", savedAt: "2026-11-02T10:00:00.000Z", title: "Sortie fictive", prep });
+}
+const fictivePlace = { kind: "lieu", name: "Col Fictif", where: "", lat: 45.38, lng: 6.83, zoom: 11, source: "ign", url: null };
+
+test("copie gardée : un créneau sans données n'est pas « aucun phénomène », la neige et les précipitations y sont", async ({ page }) => {
+  const empty = { lowestTemperature: null, highestTemperature: null, strongestGust: { value: null, time: null }, precipitation: null, snowfall: null, lowestFreezing: null, highestFreezing: null, phenomena: [] };
+  const full = { ...empty, missing: 0, lowestTemperature: -5, highestTemperature: -2, precipitation: 2.4, snowfall: 1.7 };
+  await seed(page, {
+    place: fictivePlace,
+    weather: { read: { askedAt: Date.parse("2026-11-02T10:00:00Z"), day: "2026-11-03", copy: { runAt: null, elevation: null, timezone: "Europe/Paris", slots: [{ ...empty, id: "nuit", missing: 6 }, { ...full, id: "matin" }, { ...full, id: "apres-midi" }, { ...full, id: "soir" }] } }, note: "" },
+    basis: { meteo: { place: "45.3800,6.8300", placeName: "Col Fictif", when: "" } },
+  });
+  await page.goto("/fr/preparer/relire?sortie=posee");
+  const table = page.getByRole("table");
+  const cell = (row: string, column: number) => table.getByRole("row", { name: new RegExp(`^${row}`) }).getByRole("cell").nth(column);
+  await expect(cell("Temps", 0)).toHaveText("non fournie");
+  await expect(cell("Temps", 1)).toHaveText("Aucun phénomène écrit");
+  await expect(cell("Précipitations", 1)).toHaveText("2,4 mm");
+  await expect(cell("Neige", 1)).toHaveText("1,7 cm");
+  await expect(cell("Neige", 0)).toHaveText("non fournie");
+});
+
+test("un itinéraire sans tracé garde le lien vers sa fiche source", async ({ page }) => {
+  await seed(page, { place: { ...fictivePlace, kind: "itineraire", name: "Arête Fictive", source: "c2c", url: "https://www.camptocamp.org/routes/1" } });
+  await page.goto("/fr/preparer?sortie=posee");
+  await expect(page.getByText("Aucun tracé fourni.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Voir ou corriger sur camptocamp (nouvel onglet)" })).toHaveAttribute("href", "https://www.camptocamp.org/routes/1");
+});
+
+test("petite carte sans WebGL : la page le dit au lieu d'un cadre vide", async ({ page }) => {
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type.startsWith("webgl") ? null : (original as (...args: unknown[]) => unknown).call(this, type, ...rest);
+    } as typeof original;
+  });
+  await chooseMassif(page);
+  await expect(saved(page)).toBeVisible();
+  await page.goto(page.url().replace("/fr/preparer", "/fr/preparer/organisation"));
+  await expect(page.getByText("La carte ne s’affiche pas sur cet appareil. Le reste de la préparation marche sans elle.")).toBeVisible();
+});
+
+test("les textes ne disent que ce qui est vrai : repli sans date, danger sans tracé, ce qu'AlpiSafe n'évalue pas", async ({ page }) => {
+  await chooseMassif(page);
+  await openStep(page, "Repli");
+  await page.getByRole("button", { name: "Reporter la sortie" }).click();
+  await expect(page.getByRole("button", { name: "Reporter sans date" })).toBeVisible();
+  await step(page, "Relire").click();
+  await expect(page.getByText("ce qu’AlpiSafe n’évalue pas.", { exact: false })).toBeVisible();
+  const unknown = page.getByRole("region", { name: "Pas évalué" });
+  await expect(unknown).toContainText("Danger d’avalanche");
+  await expect(unknown).not.toContainText("sur le tracé");
 });

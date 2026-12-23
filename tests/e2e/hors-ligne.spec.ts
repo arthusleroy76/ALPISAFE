@@ -245,3 +245,15 @@ test("réseau coupé : chaque étape de la barre laisse la préparation à l'éc
     }
   }
 });
+
+test("sortie sans tracé, avec du réseau : la page ne demande ni l'impossible ni d'attendre le réseau", async ({ page }) => {
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await expect(page.getByText(/Gardée sur cet appareil à/).filter({ visible: true })).toBeVisible();
+  await page.goto("/fr/hors-ligne");
+  await expect(page.getByText("Sans tracé, pas de fiche.")).toBeVisible();
+  await expect(page.getByText("Ajoutes-en un", { exact: false })).toHaveCount(0);
+  await page.getByRole("button", { name: "Relire la préparation" }).click();
+  await expect(page.getByText("Lecture seule. Pour la modifier, reprends la préparation.")).toBeVisible();
+  await expect(page.getByText("quand le réseau revient", { exact: false })).toHaveCount(0);
+});

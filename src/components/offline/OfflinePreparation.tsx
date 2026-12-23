@@ -36,7 +36,7 @@ export function OfflinePreparation({ outing: stored, step, online, cut, onBack }
       <header className="prep-head">
         <h1 ref={title} tabIndex={-1}>{PREP_STEPS.find((item) => item.id === "relire")!.title}</h1>
         <p className="notice notice-warn">{cut ? t.offlineHead(when) : t.head(when)}</p>
-        <p className="hint">{t.readOnly}</p>
+        <p className="hint">{online ? t.readOnlyOnline : t.readOnly}</p>
         <div className="row">
           {online && <a className="button button-primary" href={prepHref(step ?? outing.prep!.step, outing.id)}>{t.resume}</a>}
           <button type="button" className="prep-link" onClick={onBack}>{t.allOutings}</button>
