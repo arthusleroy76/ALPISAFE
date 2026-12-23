@@ -34,6 +34,8 @@ export type RouteOrigin = {
   cut: boolean;
   /** Le tracé a des trous : les segments ne sont pas reliés. */
   gaps: boolean;
+  /** Contributeurs de la fiche camptocamp, à nommer (CC BY-SA) ; absent : non lus. */
+  authors?: string[];
 };
 
 export type ParsedGpx = {

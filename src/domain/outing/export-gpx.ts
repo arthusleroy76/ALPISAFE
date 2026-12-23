@@ -46,16 +46,21 @@ function originMetadata(name: string, origin: RouteOrigin): string {
     ...(origin.modified ? [attribute("modified", origin.modified)] : []),
     attribute("copied", origin.copied), attribute("cut", origin.cut), attribute("gaps", origin.gaps),
   ].join(" ");
+  const authors = origin.authors ?? [];
+  const contributors = authors.map((name) => `<alpisafe:contributor ${attribute("name", name)}/>`).join("");
+  // camptocamp demande de nommer chaque contributeur ; sans les noms, la page qui les liste.
+  const credit = origin.source === "osm" ? CONTRIBUTORS.osm
+    : authors.length > 0 ? `${authors.join(", ")} (${CONTRIBUTORS.c2c})` : "contributeurs : voir la page camptocamp";
   const grades = origin.grades.map((g) => `<alpisafe:grade ${attribute("scale", g.scale)} ${attribute("value", g.value)}/>`).join("");
   return [
     "<metadata>",
     tag("name", name),
     tag("desc", ROUTES_WARNING),
     // Ordre imposé par GPX 1.1 : name, desc, author, copyright, link, time.
-    `<copyright ${attribute("author", CONTRIBUTORS[origin.source])}><license>${escapeMarkup(origin.licence.url)}</license></copyright>`,
+    `<copyright ${attribute("author", credit)}><license>${escapeMarkup(origin.licence.url)}</license></copyright>`,
     `<link ${attribute("href", origin.pageUrl)}/>`,
     tag("time", `${origin.copied}T00:00:00Z`),
-    `<extensions><alpisafe:origin ${attributes}>${grades}</alpisafe:origin></extensions>`,
+    `<extensions><alpisafe:origin ${attributes}>${grades}${contributors}</alpisafe:origin></extensions>`,
     "</metadata>",
   ].join("");
 }
