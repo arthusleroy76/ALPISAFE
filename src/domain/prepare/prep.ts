@@ -51,8 +51,8 @@ export type SlotCopy = {
   highestFreezing: number | null;
   phenomena: { code: number; label: string; from: number; to: number }[];
 };
-/** `computedAt` : heure de calcul du modèle en secondes, `null` si inconnue. */
-export type WeatherCopy = { computedAt: number | null; elevation: number | null; timezone: string; slots: SlotCopy[] };
+/** `runAt` : heure de calcul du modèle en secondes, `null` si inconnue. */
+export type WeatherCopy = { runAt: number | null; elevation: number | null; timezone: string; slots: SlotCopy[] };
 export type WeatherRead = { askedAt: number; day: string; copy: WeatherCopy | null };
 
 export type Prep = {
@@ -137,11 +137,11 @@ function readSlot(value: unknown, id: SlotId): SlotCopy | null {
 
 function readCopy(value: unknown): WeatherCopy | null {
   const data = record(value);
-  if (!data || !isTimezone(data.timezone) || !nullable(data.computedAt) || !nullable(data.elevation)) return null;
+  if (!data || !isTimezone(data.timezone) || !nullable(data.runAt) || !nullable(data.elevation)) return null;
   const raw = list(data.slots);
   const slots = SLOT_IDS.flatMap((id, i) => readSlot(raw[i], id) ?? []);
   if (raw.length !== SLOT_IDS.length || slots.length !== SLOT_IDS.length) return null;
-  return { computedAt: data.computedAt as number | null, elevation: data.elevation as number | null, timezone: data.timezone, slots };
+  return { runAt: data.runAt as number | null, elevation: data.elevation as number | null, timezone: data.timezone, slots };
 }
 
 function readWeather(value: unknown): Prep["weather"] {

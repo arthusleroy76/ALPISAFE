@@ -45,7 +45,7 @@ type PrepPlace = { kind: "massif" | "lieu" | "itineraire" | "gpx" | "carte"; nam
 /** Ce qui valait quand l'étape a été remplie : le lieu, et la date ou la période. */
 type Basis = { place: string; placeName: string; when: string };
 /** Copie de la journée lue : jamais montrée comme actuelle, jamais montrée pour un autre lieu ou une autre date. */
-type WeatherCopy = { runAt: number | null; elevation: number | null; slots: Slot[] };
+type WeatherCopy = { runAt: number | null; elevation: number | null; timezone: string; slots: SlotCopy[] };
 type TerrainNote = { id: string; kind: "terrain" | "perso"; text: string; observedOn: string; area: string; source: string; addedOn: string };
 type Prep = {
   place: PrepPlace | null;
@@ -60,6 +60,7 @@ type Prep = {
   triggers: string;
   basis: Partial<Record<PrepStepId, Basis>>;
   checked: Partial<Record<PrepStepId, number>>;       // « Vérifié par toi », heure du geste
+  checkedFor: Partial<Record<PrepStepId, string>>;    // empreinte de ce qui était écrit alors : la coche ne vaut que pour ça
 };
 ```
 

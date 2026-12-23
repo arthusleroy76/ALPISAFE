@@ -4,7 +4,7 @@ import { newDraft } from "@/domain/prepare/draft";
 
 const place = { kind: "massif" as const, name: "Écrins", where: "France", lat: 44.92, lng: 6.33, zoom: 10.8, source: "alpisafe" as const, url: null };
 const slot = { id: "nuit" as const, missing: 0, lowestTemperature: -8, highestTemperature: null, strongestGust: { value: 40, time: 1_800_000_000 }, precipitation: null, snowfall: 0, lowestFreezing: 900, highestFreezing: 1200, phenomena: [{ code: 71, label: "Neige faible", from: 1_800_000_000, to: 1_800_003_600 }] };
-const copy: WeatherCopy = { computedAt: 1_799_990_000, elevation: 2400, timezone: "Europe/Paris", slots: [slot, { ...slot, id: "matin" }, { ...slot, id: "apres-midi" }, { ...slot, id: "soir" }] };
+const copy: WeatherCopy = { runAt: 1_799_990_000, elevation: 2400, timezone: "Europe/Paris", slots: [slot, { ...slot, id: "matin" }, { ...slot, id: "apres-midi" }, { ...slot, id: "soir" }] };
 const full: Prep = {
   place,
   period: null,

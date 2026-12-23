@@ -36,7 +36,7 @@ describe("créneaux de la journée", () => {
   it("fait une copie compacte que le stockage sait relire", () => {
     const day = groupByDay(from("2027-01-01T23:00:00Z", 24), zone)[0];
     const copy = weatherCopy(day, { timezone: zone, elevation: null }, 1_800_000_000);
-    expect(copy).toMatchObject({ computedAt: 1_800_000_000, elevation: null, timezone: zone });
+    expect(copy).toMatchObject({ runAt: 1_800_000_000, elevation: null, timezone: zone });
     expect(copy.slots[0]).toMatchObject({ id: "nuit", missing: 0, lowestTemperature: 0, strongestGust: { value: 10 }, precipitation: 0 });
     expect(copy.slots[0]).not.toHaveProperty("hours");
     const stored = JSON.parse(JSON.stringify({ ...EMPTY_PREP, weather: { read: { askedAt: 1, day: day.key, copy }, note: "" } }));

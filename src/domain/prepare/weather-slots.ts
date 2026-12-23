@@ -43,9 +43,9 @@ export function daySlots(day: Day, timezone: string): DaySlot[] {
 }
 
 /** La copie compacte gardée avec la sortie, pour relire sans réseau. */
-export function weatherCopy(day: Day, { timezone, elevation }: Pick<Forecast, "timezone" | "elevation">, computedAt: number | null): WeatherCopy {
+export function weatherCopy(day: Day, { timezone, elevation }: Pick<Forecast, "timezone" | "elevation">, runAt: number | null): WeatherCopy {
   return {
-    computedAt,
+    runAt,
     elevation,
     timezone,
     slots: daySlots(day, timezone).map(({ id, missing, extremes: found, highestTemperature, phenomena: written }) => ({

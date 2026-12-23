@@ -8,7 +8,7 @@ const now = new Date(2026, 11, 23, 15, 0);
 const read = new Date(2026, 11, 23, 14, 5).getTime();
 const draft = () => newDraft(place, now, "s1");
 const ids = (review: Review, part: "toCheck" | "notAssessed" | "filled") => review[part].map((line) => line.id);
-const copy: WeatherCopy = { computedAt: null, elevation: 2400, timezone: "Europe/Paris", slots: [] };
+const copy: WeatherCopy = { runAt: null, elevation: 2400, timezone: "Europe/Paris", slots: [] };
 const note = (id: string, observedOn: string) => ({ id, kind: "terrain" as const, text: "Neige dure", observedOn, area: "Col", source: "Ami", addedOn: "2026-12-23" });
 const night = (booking: "a-faire" | "complet") => ({ planned: true, hut: "Refuge fictif", booking, bookedFor: "" });
 
