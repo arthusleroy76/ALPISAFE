@@ -17,13 +17,15 @@ const day = (value: number) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Eur
 
 const ZONES = [...new Set(MASSIFS.map((m) => m.zone))];
 
-const levelLine = ({ level, where, evolution }: BraLevel) => (
-  <>
+const LevelLine = ({ level, where, evolution }: BraLevel) => (
+  <p className="danger-level">
     <DangerIcon level={level} />
-    {[`Risque ${level} sur 5 : ${BRA_WORDS[level]}`, where].filter(Boolean).join(", ")}
-    {evolution !== null && <>, <DangerIcon level={evolution} />évoluant vers {evolution} ({BRA_WORDS[evolution]})</>}
+    <strong>
+      {[`Risque ${level} sur 5 : ${BRA_WORDS[level]}`, where].filter(Boolean).join(", ")}
+      {evolution !== null && <>, <DangerIcon level={evolution} />évoluant vers {evolution} ({BRA_WORDS[evolution]})</>}
+    </strong>
     <AltitudeBand elevation={where} />
-  </>
+  </p>
 );
 
 function Lines({ text }: { text: string }) {
@@ -41,7 +43,7 @@ function Valid({ bulletin }: { bulletin: Bra }) {
         <div><dt>Validité</dt><dd>jusqu’au {moment(bulletin.validTo)}, heure de Paris</dd></div>
       </dl>
       {bulletin.warning && <p role="alert" className="notice notice-warn"><strong>Avis de Météo-France : {bulletin.warning}</strong></p>}
-      {levels.map((level, i) => <p key={i} className="danger-level"><strong>{levelLine(level)}</strong></p>)}
+      {levels.map((level, i) => <LevelLine key={i} {...level} />)}
       {bulletin.summary && <p>{bulletin.summary}</p>}
       <p className="notice notice-warn">{fr.avalancheFr.regional}</p>
       <OrientationRose orientations={compassOf(bulletin.aspects)} caption={`Pentes les plus dangereuses : ${bulletin.aspects.join(", ") || "non précisées"}${bulletin.aspectsNote ? ` (${bulletin.aspectsNote})` : ""}`} />

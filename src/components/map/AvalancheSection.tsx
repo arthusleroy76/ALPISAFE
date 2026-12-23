@@ -83,7 +83,7 @@ function Valid({ bulletin, source }: { bulletin: Bulletin; source: AvalancheSour
       {bulletin.summary && <p>{bulletin.summary}</p>}
       {bulletin.ratings.length === 0 && <p><strong>{source.texts.noRating}</strong></p>}
       {bulletin.ratings.map((rating, i) => (
-        <p key={i} className="danger-level"><strong><DangerIcon level={rating.level} />{degree(rating)}</strong><AltitudeBand elevation={rating.elevation} />{rating.elevation && <small>{rating.elevation}</small>}{period(rating.period) && <small>{period(rating.period)}</small>}</p>
+        <p key={i} className="danger-level"><DangerIcon level={rating.level} /><span><strong>{degree(rating)}</strong>{rating.elevation && <small>{rating.elevation}</small>}{period(rating.period) && <small>{period(rating.period)}</small>}</span><AltitudeBand elevation={rating.elevation} /></p>
       ))}
       <p className="notice notice-warn">{source.texts.regional}</p>
       {bulletin.problems.length > 0 && (

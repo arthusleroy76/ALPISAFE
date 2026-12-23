@@ -25,6 +25,7 @@ import { Gate } from "./Gate";
 import { LieuDate } from "./LieuDate";
 import { LieuMap, written, type Spot } from "./LieuMap";
 import { useChoosePlace, useParcours, useStepVisit } from "./PrepContext";
+import { RouteRatings } from "./RouteRatings";
 import { TrackStatus } from "./TrackStatus";
 import { SIDE_PANEL, useMedia } from "./useMedia";
 import { useTrack } from "./useTrack";
@@ -256,6 +257,7 @@ function Body({ head }: { head: ReactNode }) {
               {!changing && <button type="button" className="prep-link" onClick={reopen}>{fr.prepare.changePlace}</button>}
               {ROUTES_ENABLED && !outing.main && <button type="button" className="prep-link" onClick={() => searchZone(place)}>{traceSearch.around(place.name)}</button>}
             </div>
+            <RouteRatings outing={outing} />
           </>
         )}
         <div ref={searchBox} className="prep-lieu-search" hidden={!searching}>

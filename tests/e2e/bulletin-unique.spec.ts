@@ -59,19 +59,26 @@ test("la source se propose d'après le point : Suisse, Euregio, France", async (
   await expect(block(page).getByText("AlpiSafe ne le déduit pas de ta position")).toBeVisible();
 });
 
-test("le degré porte un pictogramme sans couleur d'échelle, à côté du chiffre et du mot", async ({ page }) => {
+test("le degré porte un pictogramme à la teinte de l'échelle, jamais vert, à côté du chiffre et du mot", async ({ page }) => {
   await openMap(page);
   await takeCenter(page);
   await chooseSource(page, "slf");
   await block(page).getByRole("button", { name: "Voir le bulletin pour ce point" }).click();
-  const degree = page.locator(".danger-level strong").first();
+  const degree = page.locator(".danger-level").first();
   await expect(degree).toContainText("Degré 3− sur 5 : marqué");
   const icon = degree.locator("svg.danger-icon");
   await expect(icon).toBeVisible();
   await expect(icon).toHaveAttribute("aria-hidden", "true");
-  // Trois barres pleines sur cinq, rien de vert.
-  expect(await icon.locator("rect[fill=currentColor]").count()).toBe(3);
-  expect(await icon.locator("rect").evaluateAll((nodes) => nodes.map((n) => getComputedStyle(n).stroke))).not.toContain("rgb(0, 128, 0)");
+  // Trois barres pleines sur cinq, orange.
+  const orange = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    probe.style.color = "var(--as-danger-3)";
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  });
+  const fills = await icon.locator("rect").evaluateAll((bars) => bars.map((bar) => getComputedStyle(bar).fill));
+  expect(fills).toEqual([orange, orange, orange, "none", "none"]);
 });
 
 test("source en panne : message distinct de « non couvert », bouton Réessayer", async ({ page, network }) => {
