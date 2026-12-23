@@ -1,6 +1,6 @@
 /**
  * Source unique des choix visuels. Direction A (identifiant `releve`) validée le 29/11/2026, rhabillée plusieurs fois à la
- * demande de la personne, en dernier « Chocolat Glacier » (23/12/2026, voir `docs/design-system.md`). Changer `ACTIVE_DIRECTION`
+ * demande de la personne, en dernier « Nuances de gris » (23/12/2026, voir `docs/design-system.md`). Changer `ACTIVE_DIRECTION`
  * suffit à rhabiller le site et la carte.
  */
 export type MapColors = {
@@ -24,8 +24,8 @@ export type Palette = {
   /** Trace GPX : volontairement hors de l'échelle avalanche (vert, jaune, orange, rouge). */
   trace: string; traceCasing: string;
   /**
-   * Cotations (code B, validé le 30/11/2026) : un seul bleu ardoise qui se renforce avec la place du degré dans
-   * son échelle. Jamais sur la carte ni sur la trace.
+   * Cotations : une seule teinte qui se renforce avec la place du degré dans son échelle. Bleu ardoise (code B, validé
+   * le 30/11/2026), en gris dans « Nuances de gris ». Jamais sur la carte ni sur la trace.
    */
   grades: readonly string[];
   /** Teintes de l'échelle européenne de danger, degrés 2 à 5 (le degré 1 reste à l'encre). Pour les bulletins seulement. */
@@ -35,10 +35,13 @@ export type Palette = {
   map: MapColors;
 };
 
-/** Le même dégradé dans toutes les directions : c'est une donnée, pas un habillage. */
 export const GRADES_LIGHT = ["#5f80aa", "#4c709d", "#3c608d", "#2f507b", "#234169", "#173257", "#0c2243"] as const;
 const GRADES_DARK = ["#5b7da8", "#6e91bd", "#83a5d0", "#98b9e0", "#aecbee", "#c6dcf8", "#e2eefe"] as const;
 
+const GREYS_LIGHT = ["#7d7d7d", "#6c6c6c", "#5b5b5b", "#4a4a4a", "#393939", "#282828", "#161616"] as const;
+const GREYS_DARK = ["#7c7c7c", "#909090", "#a4a4a4", "#b8b8b8", "#cccccc", "#e0e0e0", "#f4f4f4"] as const;
+
+/** La même échelle dans toutes les directions : c'est une donnée, pas un habillage. */
 const DANGERS_LIGHT = ["#e8c000", "#c25400", "#c4161c", "#5c060a"] as const;
 const DANGERS_DARK = ["#ffd93b", "#ff9431", "#ff5a4d", "#a80f1a"] as const;
 
@@ -46,7 +49,7 @@ const DANGERS_DARK = ["#ffd93b", "#ff9431", "#ff5a4d", "#a80f1a"] as const;
  * Nappe : un fond décoratif, une fois par page, jamais derrière une donnée ni dans une commande. Canaux RVB séparés par
  * des espaces, pour `rgb(var(--as-nappe-1) / .5)`. L'ordre est celui des variables `--as-nappe-1..3`.
  */
-export const NAPPE = { glacier: "156 203 224", noisette: "201 154 117", chocolat: "107 67 43" } as const;
+export const NAPPE = { clair: "200 200 200", moyen: "150 150 150", fonce: "92 92 92" } as const;
 /** Celle de l'accueil, figée : trois teintes froides, loin de l'échelle d'avalanche. */
 export const NAPPE_ACCUEIL = { glacier: "150 206 236", lilas: "196 182 242", profond: "72 96 178" } as const;
 
@@ -100,8 +103,8 @@ const HOME_DARK: Palette = {
 
 const releve: Direction = {
   id: "releve",
-  name: "Chocolat Glacier",
-  summary: "Crème et brun chocolat (l'inverse en sombre), caramel et noisette, bleu glacier sur le bouton principal. Inter partout, angles vifs, pilules pour les commandes. Choix de la personne le 23/12/2026 ; l'accueil garde le « Glacier » noir et blanc.",
+  name: "Nuances de gris",
+  summary: "Gris clairs (gris sombres la nuit), trois tons pour séparer sans trait, bouton principal à l'encre. La couleur reste à l'information : danger, alertes, trace, eau. Inter partout, pilules pour les commandes. Choix de la personne le 23/12/2026 ; l'accueil garde le « Glacier » noir et blanc.",
   fonts: {
     display: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
     text: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
@@ -111,29 +114,29 @@ const releve: Direction = {
   headingTransform: "none",
   home: { light: HOME_LIGHT, dark: HOME_DARK },
   light: {
-    bg: "#f6e8d0", surface: "#fcf4e4", surfaceAlt: "#eedcbc", ink: "#4a2c1b", inkMuted: "#73533d", line: "#c99a75",
-    accent: "#6b432b", accentInk: "#f6e8d0", accentSoft: "#ebd3ae", icon: "#a9714b", cta: "#9ccbe0", ctaInk: "#4a2c1b", ctaLine: "#4a2c1b",
+    bg: "#ececec", surface: "#fafafa", surfaceAlt: "#e0e0e0", ink: "#1c1c1c", inkMuted: "#565656", line: "#a6a6a6",
+    accent: "#3d3d3d", accentInk: "#fafafa", accentSoft: "#d6d6d6", icon: "#767676", cta: "#1c1c1c", ctaInk: "#fafafa", ctaLine: "#1c1c1c",
     info: "#1b4a86", warn: "#a63a00", danger: "#94161a",
     thread: "#c8102e",
     trace: "#86176f", traceCasing: "#ffffff",
-    grades: GRADES_LIGHT, dangers: DANGERS_LIGHT,
+    grades: GREYS_LIGHT, dangers: DANGERS_LIGHT,
     map: {
-      land: "#eeede6", wood: "#cddcc4", scrub: "#dde4ce", rock: "#d9d6cd", glacier: "#e6f2f7", glacierLine: "#7fb2cc", water: "#aed3e6", waterLine: "#4d93b8",
-      park: "#6f9c78", building: "#c9c3b6", road: "#ffffff", roadCasing: "#8f8a7d", path: "#4a3b2a", aerialway: "#3d4448", boundary: "#8a7f8f",
-      contour: "#b8a68c", contourStrong: "#8f7a5c", ink: "#000000", inkMuted: "#6d6d6d", label: "#1b2023", labelHalo: "#fbfbf8", shadow: "#4a5560", highlight: "#ffffff", sky: "#bcd7ea", horizon: "#eef1ee",
+      land: "#ededed", wood: "#cddcc4", scrub: "#dde4ce", rock: "#d8d8d8", glacier: "#e6f2f7", glacierLine: "#7fb2cc", water: "#aed3e6", waterLine: "#4d93b8",
+      park: "#6f9c78", building: "#c6c6c6", road: "#ffffff", roadCasing: "#8a8a8a", path: "#3a3a3a", aerialway: "#3d4448", boundary: "#8a7f8f",
+      contour: "#a9a9a9", contourStrong: "#7c7c7c", ink: "#000000", inkMuted: "#6d6d6d", label: "#1f1f1f", labelHalo: "#fafafa", shadow: "#565656", highlight: "#ffffff", sky: "#bcd7ea", horizon: "#eeeeee",
     },
   },
   dark: {
-    bg: "#24160e", surface: "#38241a", surfaceAlt: "#432d1f", ink: "#f6e8d0", inkMuted: "#c99a75", line: "#5c4130",
-    accent: "#e0b48e", accentInk: "#24160e", accentSoft: "#4c3322", icon: "#c99a75", cta: "#9ccbe0", ctaInk: "#24160e", ctaLine: "#9ccbe0",
+    bg: "#141414", surface: "#232323", surfaceAlt: "#303030", ink: "#f2f2f2", inkMuted: "#b4b4b4", line: "#505050",
+    accent: "#cfcfcf", accentInk: "#141414", accentSoft: "#3c3c3c", icon: "#a8a8a8", cta: "#f2f2f2", ctaInk: "#141414", ctaLine: "#f2f2f2",
     info: "#93bff2", warn: "#fa8442", danger: "#ff8f8a",
     thread: "#ff4d5a",
     trace: "#ff8fe6", traceCasing: "#12171a",
-    grades: GRADES_DARK, dangers: DANGERS_DARK,
+    grades: GREYS_DARK, dangers: DANGERS_DARK,
     map: {
-      land: "#241b15", wood: "#1f2a22", scrub: "#26291e", rock: "#2f2a25", glacier: "#26383f", glacierLine: "#5b93ab", water: "#17384a", waterLine: "#3f7f9f",
-      park: "#4f7d5a", building: "#3a312a", road: "#6a6059", roadCasing: "#1f1712", path: "#e0c9a0", aerialway: "#c3cccf", boundary: "#8c7f96",
-      contour: "#54432f", contourStrong: "#7d6847", ink: "#ffffff", inkMuted: "#9a9a9a", label: "#f4e6d2", labelHalo: "#1f1712", shadow: "#000000", highlight: "#6a5a4a", sky: "#0b1622", horizon: "#1c2a33",
+      land: "#1c1c1c", wood: "#1f2a22", scrub: "#26291e", rock: "#2a2a2a", glacier: "#26383f", glacierLine: "#5b93ab", water: "#17384a", waterLine: "#3f7f9f",
+      park: "#4f7d5a", building: "#333333", road: "#616161", roadCasing: "#161616", path: "#cccccc", aerialway: "#c3cccf", boundary: "#8c7f96",
+      contour: "#454545", contourStrong: "#6b6b6b", ink: "#ffffff", inkMuted: "#9a9a9a", label: "#ececec", labelHalo: "#161616", shadow: "#000000", highlight: "#5c5c5c", sky: "#0b1622", horizon: "#262626",
     },
   },
 };

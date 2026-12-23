@@ -342,17 +342,17 @@ test("sur téléphone, le tableau des étapes avec les heures de départ tient d
   expect(fits.panel).toBeLessThanOrEqual(0);
 });
 
-test("sur téléphone, la barre d'onglets Glacier : quatre cases à trait fin, l'onglet ouvert en chocolat plein, la poignée en trait fin", async ({ page }) => {
+test("sur téléphone, la barre d'onglets Glacier : quatre cases à trait fin, l'onglet ouvert en gris foncé plein, la poignée en trait fin", async ({ page }) => {
   await openMap(page);
   const bar = await page.locator(".tabs").evaluate((el) => ({ top: getComputedStyle(el).borderTopWidth, color: getComputedStyle(el).borderTopColor }));
-  expect(bar).toEqual({ top: "1px", color: "rgb(107, 67, 43)" });
+  expect(bar).toEqual({ top: "1px", color: "rgb(61, 61, 61)" });
   const tabs = await page.locator(".tabs button").evaluateAll((nodes) => nodes.map((n) => {
     const css = getComputedStyle(n);
     const label = getComputedStyle(n.querySelector(".rail-label")!);
     return { selected: n.getAttribute("aria-selected") === "true", bg: css.backgroundColor, transform: label.textTransform, size: parseFloat(label.fontSize), radius: css.borderTopLeftRadius };
   }));
   for (const tab of tabs) {
-    expect(tab.bg).toBe(tab.selected ? "rgb(107, 67, 43)" : "rgba(0, 0, 0, 0)");
+    expect(tab.bg).toBe(tab.selected ? "rgb(61, 61, 61)" : "rgba(0, 0, 0, 0)");
     expect([tab.transform, tab.radius]).toEqual(["uppercase", "0px"]);
     expect(tab.size).toBeLessThanOrEqual(12);
   }

@@ -34,7 +34,7 @@ describe("directions visuelles", () => {
     expect([...p.grades, p.info, p.warn, p.danger, p.trace, p.thread]).not.toContain(p.cta);
   });
 
-  it.each(themes)("%s : les crans de cotation, un seul bleu qui se renforce, hors des couleurs d'avalanche", (_name, p) => {
+  it.each(themes)("%s : les crans de cotation, un seul bleu ou un seul gris qui se renforce, hors des couleurs d'avalanche", (_name, p) => {
     expect(p.grades).toHaveLength(7);
     for (const background of [p.bg, p.surface]) {
       const contrasts = p.grades.map((color) => contrastRatio(color, background));
@@ -43,8 +43,10 @@ describe("directions visuelles", () => {
     }
     for (const color of p.grades) {
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-      expect(b).toBeGreaterThan(r + 20);
-      expect(b).toBeGreaterThan(g);
+      if (r !== g || g !== b) {
+        expect(b).toBeGreaterThan(r + 20);
+        expect(b).toBeGreaterThan(g);
+      }
       expect([p.trace, p.danger, p.warn]).not.toContain(color);
     }
   });
@@ -119,12 +121,20 @@ describe("directions visuelles", () => {
     expect(band).toContain("background:var(--as-bg)");
   });
 
-  it("Chocolat Glacier : crème et brun chocolat, l'inverse en sombre, bleu glacier sur le bouton principal", () => {
+  it("Nuances de gris : interface, cotations, nappe et relief de la carte sans teinte ; les couleurs d'information restent", () => {
     const { dark, light } = directions.find((d) => d.id === ACTIVE_DIRECTION)!;
-    expect([light.bg, light.ink, light.accent, light.accentInk, light.line, light.icon]).toEqual(["#f6e8d0", "#4a2c1b", "#6b432b", "#f6e8d0", "#c99a75", "#a9714b"]);
-    expect([dark.bg, dark.surface, dark.ink, dark.inkMuted]).toEqual(["#24160e", "#38241a", "#f6e8d0", "#c99a75"]);
-    expect([light.cta, light.ctaInk, light.ctaLine]).toEqual(["#9ccbe0", "#4a2c1b", "#4a2c1b"]);
-    expect([dark.cta, dark.ctaInk]).toEqual(["#9ccbe0", "#24160e"]);
+    const neutral = (color: string) => new Set(color.startsWith("#") ? color.slice(1).match(/../g) : color.split(" ")).size === 1;
+    for (const p of [light, dark]) {
+      const { land, rock, building, road, roadCasing, path, contour, contourStrong, ink, inkMuted, label, labelHalo } = p.map;
+      const greys = [
+        p.bg, p.surface, p.surfaceAlt, p.ink, p.inkMuted, p.line, p.accent, p.accentInk, p.accentSoft, p.icon, p.cta, p.ctaInk, p.ctaLine, ...p.grades,
+        land, rock, building, road, roadCasing, path, contour, contourStrong, ink, inkMuted, label, labelHalo,
+      ];
+      expect(greys.filter((color) => !neutral(color))).toEqual([]);
+      expect([p.warn, p.danger, p.info, p.trace, ...p.dangers].filter(neutral)).toEqual([]);
+      expect(new Set([p.bg, p.surface, p.surfaceAlt]).size).toBe(3);
+    }
+    expect(Object.values(NAPPE).filter((color) => !neutral(color))).toEqual([]);
   });
 
   it("l'accent des états ouverts n'est ni une alerte, ni le bouton principal, et la carte garde son encre", () => {
@@ -152,15 +162,14 @@ describe("directions visuelles", () => {
     expect(active.radius).toBe("0px");
   });
 
-  it("la nappe : chocolat, glacier et noisette sur le site ; les trois teintes froides restent à l'accueil", () => {
-    expect(NAPPE).toEqual({ glacier: "156 203 224", noisette: "201 154 117", chocolat: "107 67 43" });
+  it("la nappe : trois gris sur le site ; les trois teintes froides restent à l'accueil", () => {
     expect(NAPPE_ACCUEIL).toEqual({ glacier: "150 206 236", lilas: "196 182 242", profond: "72 96 178" });
     for (const color of Object.values(NAPPE_ACCUEIL)) {
       const [r, g, b] = color.split(" ").map(Number);
       expect(b).toBeGreaterThan(r);
       expect(b).toBeGreaterThan(g);
     }
-    expect(themeCss(ACTIVE_DIRECTION).split("\n")[0]).toContain("--as-nappe-1:156 203 224;");
+    expect(themeCss(ACTIVE_DIRECTION).split("\n")[0]).toContain(`--as-nappe-1:${NAPPE.clair};`);
   });
 
   it("expose les mêmes variables en style en ligne", () => {
