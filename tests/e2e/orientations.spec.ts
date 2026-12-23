@@ -1,4 +1,4 @@
-import { center, expect, openLayers, openSearch, openMap, test } from "./support";
+import { center, expect, explorerShown, openLayers, openMap, openSearch, test } from "./support";
 
 const ASPECTS = /^Orientation des versants/;
 
@@ -42,6 +42,8 @@ test("légende, limites et choix gardé d'une visite à l'autre", async ({ page 
   await expect(legend.getByRole("list", { name: "Ce que les orientations ne disent pas" })).toContainText("ni l’état de la neige ni un danger d’avalanche");
   for (const word of ["sûr", "recommandé", "praticable"]) expect((await legend.innerText()).toLowerCase()).not.toContain(word);
   await page.reload();
+  // L'adresse rouvre « Lieux et couches » après l'hydratation : l'attendre, sinon l'aide clique pendant la bascule.
+  await explorerShown(page);
   await openLayers(page, "Pentes et domaines skiables");
   await expect(page.getByRole("checkbox", { name: ASPECTS })).toBeChecked();
 });
