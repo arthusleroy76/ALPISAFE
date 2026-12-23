@@ -1418,6 +1418,15 @@ export const fr = {
     notWorking: "Sans réseau, rien d’autre ne marche : ni la carte, ni la météo, ni les bulletins d’avalanche, ni la recherche d’itinéraires ou de refuges.",
     limitsTitle: "Ce qui ne marche pas ici",
     emergencyTitle: "En cas d’urgence",
+    readPrep: "Relire la préparation",
+    offlineHead: (when: string) => `Pas de réseau. Voici ta préparation, telle que gardée ${when}.`,
+    head: (when: string) => `Voici ta préparation, telle que gardée ${when}.`,
+    undated: "à une date inconnue",
+    readOnly: "Lecture seule. Pour la modifier, reprends-la quand le réseau revient.",
+    resume: "Reprendre la préparation",
+    allOutings: "Toutes tes sorties",
+    pageFailed: "Cette page n’a pas pu s’ouvrir. Ta préparation reste gardée sur cet appareil.",
+    reload: "Recharger la page",
   },
   /** Fond de carte et vue 2D/3D, repliés dans un menu quand la carte est petite (fenêtre ou téléphone). */
   mapMenu: {

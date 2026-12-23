@@ -1,10 +1,11 @@
+import type { Page } from "@playwright/test";
 import { expect, goToStep, importTrack, openMap, test } from "./support";
 
 /**
  * Le service worker (`public/sw.js`) doit avoir fini de précharger la page de repli et son JavaScript
  * avant qu'on coupe le réseau : sinon le test lui-même imiterait une coupure plus dure que le vrai cas.
  */
-async function waitForServiceWorker(page: import("@playwright/test").Page) {
+async function waitForServiceWorker(page: Page) {
   await page.waitForFunction(async () => {
     if (!("serviceWorker" in navigator)) return false;
     const registration = await navigator.serviceWorker.ready;
@@ -56,5 +57,191 @@ test("sans aucune sortie gardée, la page de repli le dit clairement", async ({ 
     await expect(page.getByText("Aucune sortie enregistrée sur cet appareil", { exact: false })).toBeVisible();
   } finally {
     await context.setOffline(false);
+  }
+});
+
+const day = (offset: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+const step = (page: Page, name: string) => page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: new RegExp(`^${name}`) });
+const title = (page: Page) => page.getByRole("heading", { level: 1 });
+const list = (page: Page) => page.getByRole("list", { name: "Sorties gardées sur cet appareil" });
+const offlineHead = /^Pas de réseau\. Voici ta préparation, telle que gardée le .+ à \d+ h \d\d\.$/;
+const saved = (page: Page) => page.getByText(/Gardée sur cet appareil à/).filter({ visible: true });
+
+async function chooseMassif(page: Page) {
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await expect(page).toHaveURL(/\?sortie=/);
+  await page.getByRole("radio", { name: "Une date" }).check();
+  await page.getByLabel("Jour de la sortie").fill(day(1));
+  await expect(saved(page)).toBeVisible();
+  return new URL(page.url()).searchParams.get("sortie")!;
+}
+
+/** Les pages Conditions et Repli n'ont pas encore de saisie : leurs notes sont posées dans le stockage. */
+const addNotes = (page: Page, id: string, observedOn: string) =>
+  page.evaluate(({ id, observedOn }) => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("alpisafe", 1);
+    request.onsuccess = () => {
+      const transaction = request.result.transaction("sorties", "readwrite");
+      const store = transaction.objectStore("sorties");
+      const read = store.get(id);
+      read.onsuccess = () => {
+        const outing = read.result;
+        outing.prep.terrain = [{ id: "n1", kind: "terrain", text: "Neige dure sous le col fictif", observedOn, area: "", source: "carnet fictif", addedOn: "" }];
+        outing.prep.triggers = "Vent fort au réveil";
+        store.put(outing);
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    };
+  }), { id, observedOn });
+
+test("sans réseau, une préparation sans trace se relit à son adresse, avec la date de chaque donnée", async ({ page, context }) => {
+  const id = await chooseMassif(page);
+  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await expect(page.getByRole("heading", { name: /Matin/ })).toBeVisible();
+  await page.getByLabel("Ce que je surveille").fill("Le vent au col");
+  await expect(saved(page)).toBeVisible();
+  await addNotes(page, id, day(-3));
+  await page.goto(`/fr/preparer/relire?sortie=${id}`);
+  await page.getByRole("checkbox", { name: "Repli : j’ai vérifié" }).check();
+  await expect(saved(page)).toBeVisible();
+  await waitForServiceWorker(page);
+
+  await context.setOffline(true);
+  try {
+    await page.goto(`/fr/preparer/relire?sortie=${id}`);
+    await expect(title(page)).toHaveText("Relire la préparation");
+    await expect(page.getByText(offlineHead)).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/fr/preparer/relire");
+    const sheet = page.getByRole("article");
+    await expect(sheet.getByText("Vanoise").first()).toBeVisible();
+    await expect(sheet.getByRole("region", { name: /À vérifier/ })).toContainText(/Lue le .+ à \d+ h \d\d\. À relire avant de partir\./);
+    const filled = sheet.getByRole("region", { name: "Renseigné" });
+    await expect(filled).toContainText("Le vent au col");
+    await expect(filled).toContainText("Neige dure sous le col fictif · Observé il y a 3 jours · Source : carnet fictif");
+    await expect(filled).toContainText(/Vérifié par toi le .+ à \d+ h \d\d\./);
+    const copy = sheet.getByRole("region", { name: "Prévision gardée" });
+    await expect(copy).toContainText(/Copie de la prévision lue le .+ à/);
+    await expect(copy).toContainText("Heure du calcul");
+    // Lecture seule : rien à cocher, renommer ou supprimer, et aucun lien vers les étapes.
+    await expect(sheet.locator("input, textarea, select")).toHaveCount(0);
+    await expect(sheet.getByRole("button", { name: /Supprimer/ })).toHaveCount(0);
+    await expect(sheet.getByRole("link")).toHaveCount(0);
+    // Les styles de la feuille sont venus avec la page de repli.
+    await expect(sheet.locator(".prep-part").first()).toHaveCSS("display", "grid");
+    for (const [width, scheme] of [[375, "light"], [375, "dark"], [1280, "light"], [1280, "dark"]] as const) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.emulateMedia({ colorScheme: scheme });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} ${scheme}`).toBeLessThanOrEqual(0);
+    }
+
+    await context.setOffline(false);
+    await expect(page.getByText(/^Voici ta préparation, telle que gardée le/)).toBeVisible();
+    await expect(page.getByText("Pas de réseau.", { exact: false })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Reprendre la préparation" })).toHaveAttribute("href", `/fr/preparer/relire?sortie=${id}`);
+    await page.getByRole("link", { name: "Reprendre la préparation" }).click();
+    await expect(page.getByLabel("Nom de la sortie")).toHaveValue("Vanoise");
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("sans réseau, le lieu changé depuis la lecture retire l'ancienne prévision", async ({ page, context }) => {
+  await chooseMassif(page);
+  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await expect(page.getByRole("heading", { name: /Matin/ })).toBeVisible();
+  await step(page, "Lieu et date").click();
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await page.getByRole("button", { name: "Écrins", exact: true }).click();
+  await expect(saved(page)).toBeVisible();
+  await waitForServiceWorker(page);
+
+  await context.setOffline(true);
+  try {
+    await page.goto("/fr/hors-ligne");
+    await list(page).getByRole("button", { name: "Relire la préparation" }).click();
+    await expect(title(page)).toHaveText("Relire la préparation");
+    await expect(page.getByRole("article").getByRole("region", { name: /À vérifier/ })).toContainText("Prévision lue pour Vanoise.");
+    await expect(page.getByRole("region", { name: "Prévision gardée" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Toutes tes sorties" }).click();
+    await expect(title(page)).toHaveText("Tes sorties, sans réseau");
+    await expect(list(page).getByRole("button", { name: "Voir la fiche" })).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("sans réseau, un identifiant inconnu mène à la liste et le dit", async ({ page, context }) => {
+  await chooseMassif(page);
+  await waitForServiceWorker(page);
+  await context.setOffline(true);
+  try {
+    await page.goto("/fr/preparer/relire?sortie=nulle-part");
+    await expect(page.getByRole("alert").filter({ hasText: "Cette préparation n’est pas sur cet appareil." })).toBeVisible();
+    await expect(list(page).getByRole("listitem")).toContainText("Vanoise");
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("réseau coupé au milieu du parcours : la barre ne finit pas sur une erreur", async ({ page, context }) => {
+  const id = await chooseMassif(page);
+  await waitForServiceWorker(page);
+  await page.getByRole("button", { name: "Enregistrer et continuer" }).click();
+  await expect(title(page)).toHaveText("Quelle météo surveiller ?");
+  await context.setOffline(true);
+  try {
+    // Sans attendre l'enregistrement : la note tapée juste avant ne doit pas se perdre.
+    await page.getByLabel("Ce que je surveille").fill("Le vent au col");
+    await step(page, "Relire").click();
+    await expect(title(page)).toHaveText("Relire la préparation");
+    await expect(page.getByRole("region", { name: "Renseigné" })).toContainText("Le vent au col");
+    expect(page.url()).toContain(`sortie=${id}`);
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("sans réseau, une préparation avec trace garde aussi sa fiche", async ({ page, context }) => {
+  await page.goto("/fr/preparer");
+  await page.getByText("Importer un GPX").click();
+  await page.getByLabel("Fichier .gpx").setInputFiles("tests/fixtures/ligne-fictive.gpx");
+  await expect(page.getByText(/Trace de ton fichier/)).toBeVisible();
+  await expect(saved(page)).toBeVisible();
+  await waitForServiceWorker(page);
+  await context.setOffline(true);
+  try {
+    await page.goto("/fr/hors-ligne");
+    await expect(list(page).getByRole("button", { name: "Relire la préparation" })).toBeVisible();
+    await list(page).getByRole("button", { name: "Voir la fiche" }).click();
+    await expect(list(page).frameLocator("iframe").locator("h1")).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("réseau coupé : chaque étape de la barre laisse la préparation à l'écran, jamais une page d'erreur", async ({ page, context }) => {
+  await chooseMassif(page);
+  await waitForServiceWorker(page);
+  const address = page.url().replace("/preparer?", "/preparer/meteo?");
+  for (const name of ["Lieu et date", "Conditions", "Organisation", "Repli"]) {
+    await page.goto(address);
+    await expect(title(page)).toHaveText("Quelle météo surveiller ?");
+    await context.setOffline(true);
+    try {
+      await step(page, name).click();
+      await expect(title(page), name).not.toHaveText("Quelle météo surveiller ?");
+      await expect(page.getByText("Vanoise").filter({ visible: true }).first(), name).toBeVisible();
+      await expect(page.getByText(/Application error|This page couldn|ERR_/), name).toHaveCount(0);
+    } finally {
+      await context.setOffline(false);
+    }
   }
 });
