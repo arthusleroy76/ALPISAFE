@@ -1,5 +1,5 @@
 /* Parcours « Préparer une sortie » : une page, un bloc. L'espace et des nappes arrondies séparent, jamais un filet. Les contours transparents servent au contraste forcé. */
-.prep { --prep-r: 1.5rem; --prep-r-in: 1rem; --prep-r-s: .75rem; --prep-bar-h: 5.25rem; --prep-actions-h: 0px; --prep-on: var(--as-cta, var(--as-accent)); --prep-on-ink: var(--as-cta-ink, var(--as-accent-ink)); --prep-on-line: var(--as-cta-line, var(--as-ink)); padding-bottom: var(--prep-bar-h); }
+.prep { --prep-r: 1.5rem; --prep-r-in: 1rem; --prep-r-s: .75rem; --prep-bar-h: 5.25rem; --prep-actions-h: 0px; --prep-on: var(--as-cta, var(--as-accent)); --prep-on-ink: var(--as-cta-ink, var(--as-accent-ink)); --prep-on-line: var(--as-cta-line, var(--as-ink)); --prep-field: var(--as-surface-alt); padding-bottom: var(--prep-bar-h); }
 :root:has(.prep) { scroll-padding-bottom: 7rem; }
 
 .prep-head { display: grid; gap: .6rem; }
@@ -10,11 +10,13 @@
 .prep-kicker { margin: 0 0 .5rem; font-size: .6875rem; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--as-ink-muted); }
 .prep-none { font-size: 1.125rem; }
 .prep .row { align-items: center; }
-.prep .field :is(input, select, textarea) { border-radius: var(--prep-r-s); background: var(--as-bg); }
-.prep .segmented { border-color: transparent; background: var(--as-bg); }
+.prep .field :is(input, select, textarea) { border-radius: var(--prep-r-s); background: var(--prep-field); }
+/* Dans une nappe, les champs prennent le ton du bloc : ils ressortent des deux côtés. */
+:is(.prep-bulletin, .prep-note-form, .prep-kit, .prep-spread, .prep-reading) { --prep-field: var(--as-surface); }
+.prep .segmented { border-color: transparent; background: var(--prep-field); }
 .prep :is(.prep-list, .prep-massifs) :is(a, button):hover { background: var(--as-surface-alt); }
 .prep .notice { border: 0; border-radius: var(--prep-r-s); padding: 0; background: none; }
-.prep .notice-warn { border-left: 3px solid var(--as-warn); padding: .6rem .8rem; background: var(--as-bg); }
+.prep .notice-warn { border-left: 3px solid var(--as-warn); padding: .6rem .8rem; background: var(--prep-field); }
 .prep .segmented { flex-wrap: wrap; border-radius: 1.5rem; }
 .prep .segmented span { min-height: 44px; padding-inline: .7rem; }
 .prep :is(.prep-import, .prep-hourly) > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; cursor: pointer; font-weight: 500; list-style: none; }
@@ -39,7 +41,7 @@
 .prep-lieu-search .search > .search-label + * { margin-top: .25rem; }
 .prep .prep-lieu .segmented span { padding-inline: .55rem; font-size: .8rem; }
 .prep-import input[type="file"] { border: 0; padding-inline: 0; }
-.prep-import input[type="file"]::file-selector-button { min-height: 44px; margin-right: .75rem; padding: 0 1rem; border: 1px solid var(--as-ink-muted); border-radius: 75px; background: var(--as-bg); color: var(--as-ink); font: inherit; cursor: pointer; }
+.prep-import input[type="file"]::file-selector-button { min-height: 44px; margin-right: .75rem; padding: 0 1rem; border: 1px solid var(--as-ink-muted); border-radius: 75px; background: var(--prep-field); color: var(--as-ink); font: inherit; cursor: pointer; }
 .prep-chosen, .prep-date { display: grid; gap: .4rem; justify-items: start; }
 .prep-date .prep-kicker { margin: 0; }
 .prep-date .field, .prep-date .fields { width: 100%; }
@@ -146,7 +148,7 @@
 .prep-checks li { padding-bottom: .75rem; }
 .prep-checks label { display: flex; align-items: center; gap: .75rem; min-height: 44px; font-weight: 500; cursor: pointer; }
 /* Cases carrées : les sélecteurs passent devant la case en pilule du site. */
-.prep .prep-checks input[type="checkbox"] { appearance: none; position: static; flex: none; display: grid; place-content: center; width: 1.5rem; height: 1.5rem; margin: 0; border: 1.5px solid var(--as-ink); border-radius: .3rem; background: var(--as-bg); cursor: pointer; }
+.prep .prep-checks input[type="checkbox"] { appearance: none; position: static; flex: none; display: grid; place-content: center; width: 1.5rem; height: 1.5rem; margin: 0; border: 1.5px solid var(--as-ink); border-radius: .3rem; background: var(--prep-field); cursor: pointer; }
 .prep .prep-checks input[type="checkbox"]::after { content: none; }
 .prep .prep-checks input[type="checkbox"]:checked { background: var(--as-ink); }
 .prep .prep-checks input[type="checkbox"]:checked::after { content: ""; position: static; width: .4rem; height: .8rem; margin: -.15rem 0 0; border: solid var(--as-surface); border-width: 0 2px 2px 0; border-radius: 0; background: none; transform: rotate(45deg); }
@@ -370,13 +372,13 @@
 .prep-spread { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); }
 .prep-leaf { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; align-content: start; min-width: 0; }
 .prep-leaf h2 { font-size: clamp(2.5rem, 6vw, 4rem); font-weight: 400; line-height: 1; letter-spacing: -.05em; }
-.prep-leaf textarea { width: 100%; padding: .75rem; border: 1px solid var(--as-ink-muted); border-radius: var(--prep-r-s); background: var(--as-bg); color: var(--as-ink); font: inherit; }
+.prep-leaf textarea { width: 100%; padding: .75rem; border: 1px solid var(--as-ink-muted); border-radius: var(--prep-r-s); background: var(--prep-field); color: var(--as-ink); font: inherit; }
 .prep-open h3 { font-size: .6875rem; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--as-ink-muted); }
 .prep-open ul { margin: .25rem 0 0; padding: 0; list-style: none; font-size: .88rem; }
 .prep-open li { padding: .35rem 0; }
 .prep-limit { display: grid; justify-items: start; }
 .prep-limit label { display: grid; gap: .25rem; font-size: .6875rem; letter-spacing: .08em; text-transform: uppercase; }
-.prep-limit input { min-height: 48px; padding-inline: .75rem; border: 1px solid var(--as-ink-muted); border-radius: var(--prep-r-s); background: var(--as-bg); color: var(--as-ink); font-size: 1.5rem; }
+.prep-limit input { min-height: 48px; padding-inline: .75rem; border: 1px solid var(--as-ink-muted); border-radius: var(--prep-r-s); background: var(--prep-field); color: var(--as-ink); font-size: 1.5rem; }
 .prep-outcome, .prep-postpone { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
 .prep-outcome .button { min-height: 44px; }
 

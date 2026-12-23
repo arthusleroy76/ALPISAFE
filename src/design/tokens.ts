@@ -38,8 +38,8 @@ export type Palette = {
 export const GRADES_LIGHT = ["#5f80aa", "#4c709d", "#3c608d", "#2f507b", "#234169", "#173257", "#0c2243"] as const;
 const GRADES_DARK = ["#5b7da8", "#6e91bd", "#83a5d0", "#98b9e0", "#aecbee", "#c6dcf8", "#e2eefe"] as const;
 
-const GREYS_LIGHT = ["#7d7d7d", "#6c6c6c", "#5b5b5b", "#4a4a4a", "#393939", "#282828", "#161616"] as const;
-const GREYS_DARK = ["#7c7c7c", "#909090", "#a4a4a4", "#b8b8b8", "#cccccc", "#e0e0e0", "#f4f4f4"] as const;
+const GREYS_LIGHT = ["#757575", "#656565", "#555555", "#464646", "#373737", "#282828", "#161616"] as const;
+const GREYS_DARK = ["#828282", "#959595", "#a8a8a8", "#bbbbbb", "#cecece", "#e1e1e1", "#f5f5f5"] as const;
 
 /** La même échelle dans toutes les directions : c'est une donnée, pas un habillage. */
 const DANGERS_LIGHT = ["#e8c000", "#c25400", "#c4161c", "#5c060a"] as const;
@@ -49,7 +49,7 @@ const DANGERS_DARK = ["#ffd93b", "#ff9431", "#ff5a4d", "#a80f1a"] as const;
  * Nappe : un fond décoratif, une fois par page, jamais derrière une donnée ni dans une commande. Canaux RVB séparés par
  * des espaces, pour `rgb(var(--as-nappe-1) / .5)`. L'ordre est celui des variables `--as-nappe-1..3`.
  */
-export const NAPPE = { clair: "200 200 200", moyen: "150 150 150", fonce: "92 92 92" } as const;
+export const NAPPE = { clair: "255 255 255", moyen: "186 186 186", fonce: "120 120 120" } as const;
 /** Celle de l'accueil, figée : trois teintes froides, loin de l'échelle d'avalanche. */
 export const NAPPE_ACCUEIL = { glacier: "150 206 236", lilas: "196 182 242", profond: "72 96 178" } as const;
 
@@ -104,7 +104,7 @@ const HOME_DARK: Palette = {
 const releve: Direction = {
   id: "releve",
   name: "Nuances de gris",
-  summary: "Gris clairs (gris sombres la nuit), trois tons pour séparer sans trait, bouton principal à l'encre. La couleur reste à l'information : danger, alertes, trace, eau. Inter partout, pilules pour les commandes. Choix de la personne le 23/12/2026 ; l'accueil garde le « Glacier » noir et blanc.",
+  summary: "Blocs blancs sur page grise, gris anthracite et textes blancs la nuit, trois tons pour séparer sans trait. La couleur reste à l'information : danger, alertes, trace, eau. Inter partout, pilules pour les commandes. Choix de la personne le 23/12/2026 ; l'accueil garde le « Glacier » noir et blanc.",
   fonts: {
     display: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
     text: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
@@ -114,8 +114,8 @@ const releve: Direction = {
   headingTransform: "none",
   home: { light: HOME_LIGHT, dark: HOME_DARK },
   light: {
-    bg: "#ececec", surface: "#fafafa", surfaceAlt: "#e0e0e0", ink: "#1c1c1c", inkMuted: "#565656", line: "#a6a6a6",
-    accent: "#3d3d3d", accentInk: "#fafafa", accentSoft: "#d6d6d6", icon: "#767676", cta: "#1c1c1c", ctaInk: "#fafafa", ctaLine: "#1c1c1c",
+    bg: "#d8d8d8", surface: "#ffffff", surfaceAlt: "#ebebeb", ink: "#222222", inkMuted: "#4f4f4f", line: "#9c9c9c",
+    accent: "#595959", accentInk: "#ffffff", accentSoft: "#c6c6c6", icon: "#6b6b6b", cta: "#333333", ctaInk: "#ffffff", ctaLine: "#333333",
     info: "#1b4a86", warn: "#a63a00", danger: "#94161a",
     thread: "#c8102e",
     trace: "#86176f", traceCasing: "#ffffff",
@@ -127,9 +127,9 @@ const releve: Direction = {
     },
   },
   dark: {
-    bg: "#141414", surface: "#232323", surfaceAlt: "#303030", ink: "#f2f2f2", inkMuted: "#b4b4b4", line: "#505050",
-    accent: "#cfcfcf", accentInk: "#141414", accentSoft: "#3c3c3c", icon: "#a8a8a8", cta: "#f2f2f2", ctaInk: "#141414", ctaLine: "#f2f2f2",
-    info: "#93bff2", warn: "#fa8442", danger: "#ff8f8a",
+    bg: "#212121", surface: "#313131", surfaceAlt: "#404040", ink: "#ffffff", inkMuted: "#cacaca", line: "#707070",
+    accent: "#dadada", accentInk: "#212121", accentSoft: "#565656", icon: "#b5b5b5", cta: "#ffffff", ctaInk: "#212121", ctaLine: "#ffffff",
+    info: "#93bff2", warn: "#ff9850", danger: "#ff8f8a",
     thread: "#ff4d5a",
     trace: "#ff8fe6", traceCasing: "#12171a",
     grades: GREYS_DARK, dangers: DANGERS_DARK,

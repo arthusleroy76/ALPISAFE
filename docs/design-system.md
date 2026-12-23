@@ -5,18 +5,18 @@ Choix de la personne le 23/12/2026 (« repasse tout ça dans des nuances de gris
 
 | Rôle (variable) | Clair | Sombre |
 |---|---|---|
-| Fond (`bg`) | `#ececec` | `#141414` |
-| Surface, surface secondaire | `#fafafa`, `#e0e0e0` | `#232323`, `#303030` |
-| Texte, texte secondaire | `#1c1c1c`, `#565656` | `#f2f2f2`, `#b4b4b4` |
-| Séparations (`line`) | `#a6a6a6` | `#505050` |
-| États ouverts, traits forts (`accent`) | `#3d3d3d`, texte `#fafafa` | `#cfcfcf`, texte `#141414` |
-| Icônes et grands traits (`icon`) | `#767676` | `#a8a8a8` |
-| Bouton principal (`cta`, `cta-ink`, `cta-line`) | `#1c1c1c`, texte `#fafafa` | `#f2f2f2`, texte `#141414` |
-| Cotations (`grade-1` à `grade-7`) | `#7d7d7d` à `#161616` | `#7c7c7c` à `#f4f4f4` |
+| Fond (`bg`) | `#d8d8d8` | `#212121` |
+| Surface, surface secondaire | blanc `#ffffff`, `#ebebeb` | `#313131`, `#404040` |
+| Texte, texte secondaire | `#222222`, `#4f4f4f` | blanc `#ffffff`, `#cacaca` |
+| Séparations (`line`) | `#9c9c9c` | `#707070` |
+| États ouverts, traits forts (`accent`) | gris moyen `#595959`, texte blanc | `#dadada`, texte `#212121` |
+| Icônes et grands traits (`icon`) | `#6b6b6b` | `#b5b5b5` |
+| Bouton principal (`cta`, `cta-ink`, `cta-line`) | anthracite `#333333`, texte blanc | blanc, texte `#212121` |
+| Cotations (`grade-1` à `grade-7`) | `#757575` à `#161616` | `#828282` à `#f5f5f5` |
 
-- **Trois tons** (fond, surface, surface secondaire) séparent les blocs sans filet. L'écart est faible (1,13 à 1,26) : il range la page, il ne porte jamais seul une information.
-- **Icônes** : 3,44 au plus bas en clair, donc jamais pour du petit texte.
-- **La couleur reste à l'information** : degré de danger, alertes, info, trace, pentes, avalanche, et sur la carte l'eau, les glaciers, les forêts et les parcs. Le relief, les routes, les sentiers, les bâtiments et les noms de la carte passent en gris. L'alerte en sombre reste à `#fa8442`.
+- **Du blanc, du gris et des paliers visibles**, demande de la personne : une première version aux trois tons trop proches a été reprise le jour même. Un test refuse deux tons voisins séparés par moins de 1,14 et exige du blanc franc dans les deux thèmes.
+- **Trois tons** (fond, surface, surface secondaire) séparent les blocs sans filet. Un champ prend le ton opposé à celui de sa nappe (`--prep-field`). Le ton range la page, il ne porte jamais seul une information.
+- **La couleur reste à l'information** : degré de danger, alertes, info, trace, pentes, avalanche, et sur la carte l'eau, les glaciers, les forêts et les parcs. Le relief, les routes, les sentiers, les bâtiments et les noms de la carte passent en gris. L'alerte en sombre passe à `#ff9850`, pour rester lisible sur des gris plus clairs.
 - **Degré de danger** (23/12/2026) : `--as-danger-2` à `--as-danger-5`, réservées au degré d'un bulletin d'avalanche, toujours cernées à l'encre et accompagnées du chiffre et du mot. Le degré 1 reste à l'encre, sans vert. Une cotation d'itinéraire garde sa propre échelle `--as-grade-*`, en gris : une difficulté n'est pas un danger.
 - **Nappe** : trois gris (`NAPPE`). L'accueil garde l'ancienne (`NAPPE_ACCUEIL`).
 - **Accueil** : palettes `HOME_LIGHT` et `HOME_DARK` de `tokens.ts`, copie de « Glacier » ; `tests/unit/tokens.test.ts` en vérifie les valeurs. La fiche imprimée reste sur fond blanc. L'icône du site (verte, provisoire) n'a pas changé.

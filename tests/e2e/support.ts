@@ -5,6 +5,13 @@ import type { ActivityId } from "../../src/domain/outing/rating";
 import { massifById, parseBra } from "../../src/domain/avalanche/bra";
 import { parseC2cList, parseC2cRoute } from "../../src/domain/routes/c2c";
 import { overpassQuery, overpassRequest } from "../../src/lib/osm-server";
+import { ACTIVE_DIRECTION, getDirection } from "../../src/design/tokens";
+
+const { light, dark } = getDirection(ACTIVE_DIRECTION);
+/** Palette du site, hors accueil : les parcours la lisent ici pour suivre un changement de couleurs. */
+export const PALETTE = { light, dark };
+/** Une couleur `#rrggbb` telle que `getComputedStyle` l'écrit. */
+export const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
 
 export const fixture = (name: string) => path.join(__dirname, "..", "fixtures", name);
 const demTile = readFileSync(fixture("network/dem-1500m.webp"));

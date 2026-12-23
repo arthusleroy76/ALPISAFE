@@ -132,8 +132,10 @@ describe("directions visuelles", () => {
       ];
       expect(greys.filter((color) => !neutral(color))).toEqual([]);
       expect([p.warn, p.danger, p.info, p.trace, ...p.dangers].filter(neutral)).toEqual([]);
-      expect(new Set([p.bg, p.surface, p.surfaceAlt]).size).toBe(3);
+      const [low, mid, high] = [p.bg, p.surfaceAlt, p.surface].map((color) => contrastRatio(color, "#000000")).sort((x, y) => x - y);
+      for (const step of [mid / low, high / mid]) expect(step, "les trois tons se distinguent à l'œil").toBeGreaterThanOrEqual(1.14);
     }
+    expect([light.surface, dark.ink, dark.cta], "du blanc franc dans les deux thèmes").toEqual(["#ffffff", "#ffffff", "#ffffff"]);
     expect(Object.values(NAPPE).filter((color) => !neutral(color))).toEqual([]);
   });
 

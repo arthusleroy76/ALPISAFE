@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { center, choose, chooseSource, closeViewMenu, expect, explorer, fixture, goToStep, importTrack, isUncovered, openFold, openLayers, openExplorer, openMap, openSearch, pointAtVisibleCenter, searchZone, shift, test, visibleCenter } from "./support";
+import { center, choose, chooseSource, closeViewMenu, expect, explorer, fixture, goToStep, importTrack, isUncovered, openFold, openLayers, openExplorer, openMap, openSearch, PALETTE, pointAtVisibleCenter, rgb, searchZone, shift, test, visibleCenter } from "./support";
 
 /** Paires d'éléments dont les cadres se chevauchent de plus d'un pixel. */
 const overlaps = (page: Page, selectors: string[]) =>
@@ -342,17 +342,17 @@ test("sur téléphone, le tableau des étapes avec les heures de départ tient d
   expect(fits.panel).toBeLessThanOrEqual(0);
 });
 
-test("sur téléphone, la barre d'onglets Glacier : quatre cases à trait fin, l'onglet ouvert en gris foncé plein, la poignée en trait fin", async ({ page }) => {
+test("sur téléphone, la barre d'onglets Glacier : quatre cases à trait fin, l'onglet ouvert en gris plein, la poignée en trait fin", async ({ page }) => {
   await openMap(page);
   const bar = await page.locator(".tabs").evaluate((el) => ({ top: getComputedStyle(el).borderTopWidth, color: getComputedStyle(el).borderTopColor }));
-  expect(bar).toEqual({ top: "1px", color: "rgb(61, 61, 61)" });
+  expect(bar).toEqual({ top: "1px", color: rgb(PALETTE.light.accent) });
   const tabs = await page.locator(".tabs button").evaluateAll((nodes) => nodes.map((n) => {
     const css = getComputedStyle(n);
     const label = getComputedStyle(n.querySelector(".rail-label")!);
     return { selected: n.getAttribute("aria-selected") === "true", bg: css.backgroundColor, transform: label.textTransform, size: parseFloat(label.fontSize), radius: css.borderTopLeftRadius };
   }));
   for (const tab of tabs) {
-    expect(tab.bg).toBe(tab.selected ? "rgb(61, 61, 61)" : "rgba(0, 0, 0, 0)");
+    expect(tab.bg).toBe(tab.selected ? rgb(PALETTE.light.accent) : "rgba(0, 0, 0, 0)");
     expect([tab.transform, tab.radius]).toEqual(["uppercase", "0px"]);
     expect(tab.size).toBeLessThanOrEqual(12);
   }
