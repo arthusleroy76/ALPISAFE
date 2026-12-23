@@ -155,11 +155,40 @@ Carnet de préparation et carte topo contemporaine : encre, traits fins, angles 
 - Vide : « Rien à relire pour l'instant. Commence par un lieu. »
 - Jamais « prêt », jamais « complet ». Quand la première partie est vide : « Rien de noté à vérifier ici. Cela ne dit rien des conditions du jour. »
 
-### 3, 4, 5 (après les trois premières)
+Les trois pages suivantes viennent après, avec chacune leur composition.
 
-- **Conditions**, « Que sait-on des conditions ? » : le bulletin d'avalanche (bloc existant), les retours de terrain (texte, date d'observation, secteur, source), les notes personnelles. Trois rubriques séparées. L'âge s'écrit (« Observé il y a 12 jours »), sans jugement positif. Sans retour : « Aucun retour de terrain noté pour ce secteur. Cela ne dit rien de l'état du terrain. »
-- **Organisation**, « Comment s'organise la sortie ? » : « Une nuit en refuge ? » d'abord ; les champs de réservation n'apparaissent que sur « Oui ». Une réservation peut être « Complet » : la page dit « Changer de lieu garde le groupe, la date et tes notes. » et y mène. Puis accès, groupe, heure de départ, et le matériel replié (cases carrées).
-- **Repli**, « Qu'est-ce qui ferait changer le plan ? » : « Ce qui ferait changer le plan », puis « Repli, report ou renoncement », et l'heure limite. « Reporter » et « Annuler » sont au même niveau que le reste, visibles sans défiler loin ; ils gardent la préparation et ne proposent aucune autre sortie. AlpiSafe ne propose aucun repli.
+### 3. Conditions
+
+- Titre : « Que sait-on des conditions ? ». Phrase : « Ce que dit le bulletin, ce qui a été vu sur place, et ce que tu en penses. »
+- Composition : une comparaison des sources, sur deux colonnes inégales. À gauche, le bulletin d'avalanche. À droite, les retours de terrain sur une ligne de temps, aujourd'hui en haut, le plus ancien en bas, avec la source dans la marge. Les notes personnelles sont dessous, dans une rubrique à part. Téléphone : bulletin, retours, notes.
+- Avant de défiler : ordinateur, le bulletin avec sa validité et son massif, les premiers retours et la petite carte ; téléphone, titre, puis le bulletin ou la raison de son absence.
+- Interaction principale : « Ajouter un retour » (ce qui a été vu, date d'observation, secteur, source). Sans date d'observation, le retour se garde, avec « Date d'observation inconnue ».
+- Tout de suite visible : validité et secteur du bulletin, âge et secteur de chaque retour (« Observé il y a 12 jours, secteur du lac »). Se déplie : le détail du bulletin par altitude et exposition.
+- Boutons : « Lire le bulletin », « Ajouter un retour », « Ajouter une note », « Modifier », « Supprimer », « C'est toujours valable ».
+- Vide : « Aucun retour de terrain noté pour ce secteur. Cela ne dit rien de l'état du terrain. »
+- Données manquantes : zone sans bulletin, saison sans bulletin et source sans réponse restent trois phrases différentes. À revoir : « Retours notés pour [ancien lieu]. Ton lieu est maintenant [nouveau lieu]. »
+
+### 4. Organisation
+
+- Titre : « Comment s'organise la sortie ? ». Phrase : « De la veille au départ, avec qui tu pars et ce que tu emportes. »
+- Composition : une ligne verticale dans l'ordre de la sortie : « La veille » (nuit en refuge), « L'accès », « Le départ », puis « Le groupe ». Le matériel est replié à la fin.
+- Avant de défiler : la question du refuge, puis l'accès ; sur ordinateur, la petite carte à droite.
+- Interaction principale : « Une nuit en refuge ? », « Oui » ou « Non ». Les champs de réservation n'existent que sur « Oui » : refuge, nuit réservée, et où en est la demande (« À faire », « Demandée », « Confirmée », « Complet »).
+- Se déplie : « Matériel », en cases carrées, vides puis cochées.
+- Boutons : « Chercher un refuge », « Changer de lieu », « Ajouter une ligne », « C'est toujours valable ».
+- Vide : « Rien de noté. L'accès et l'heure de départ peuvent attendre. »
+- Refuge complet : « Complet pour le samedi 2 janvier. Changer de lieu garde le groupe, la date et tes notes. » À revoir : « Réservation notée pour le samedi 2 janvier. Ta date est maintenant le samedi 9 janvier. »
+
+### 5. Repli
+
+- Titre : « Qu'est-ce qui ferait changer le plan ? ». Phrase : « Décide-le maintenant, au calme. Ce sera plus simple sur place. »
+- Composition : deux pages de carnet en regard, « Si… » à gauche et « Alors… » à droite, avec l'heure limite entre les deux. Téléphone : l'une sous l'autre.
+- Avant de défiler : les deux zones d'écriture ; sur téléphone, « Si… » et le début de « Alors… ».
+- Interaction principale : écrire ce qui déclenche le changement, puis ce qu'on fait. À côté de « Si… », les points encore à vérifier des autres étapes, en liste simple. AlpiSafe ne propose aucun repli.
+- « Reporter la sortie » et « Annuler la sortie » sont visibles sur la page, au même niveau que le reste. Reporter demande une nouvelle date ou « Sans date » ; annuler garde tout. Aucune autre sortie n'est proposée ensuite.
+- Boutons : « Reporter la sortie », « Annuler la sortie », « Reprendre cette sortie », « C'est toujours valable ».
+- Vide : « Aucun repli noté. Tu peux reporter ou renoncer sans plan de rechange. »
+- À revoir : « Repli écrit pour [ancien lieu]. Ton lieu est maintenant [nouveau lieu]. »
 
 ### La carte hors de la page Lieu
 
