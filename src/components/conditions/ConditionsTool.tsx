@@ -1,7 +1,7 @@
 "use client";
 
 /** Outil autonome : choisir un départ (lieu cherché ou premier point d'une trace GPX), puis voir les conditions hors neige. */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { OffSnowConditions } from "@/components/conditions/OffSnowConditions";
 import { checkQuery, type Place, type SearchSource } from "@/domain/search/places";
 import type { Point } from "@/domain/weather/forecast";
@@ -24,6 +24,14 @@ export function ConditionsTool() {
   const [start, setStart] = useState<Start | null>(null);
   const [gpxProblem, setGpxProblem] = useState<string | null>(null);
   const [elevationText, setElevationText] = useState("");
+  const conditionsTitle = useRef<HTMLHeadingElement>(null);
+
+  // Le départ choisi, ses conditions viennent à l'écran : le formulaire reste au-dessus.
+  useEffect(() => {
+    if (!start) return;
+    conditionsTitle.current?.focus({ preventScroll: true });
+    conditionsTitle.current?.scrollIntoView({ block: "start" });
+  }, [start]);
 
   const elevationValue = elevationText.trim() === "" ? null : Number(elevationText.replace(",", "."));
   const elevationBad = elevationValue !== null && (!Number.isFinite(elevationValue) || elevationValue < 0 || elevationValue > ELEVATION_MAX);
@@ -54,65 +62,72 @@ export function ConditionsTool() {
     }
   };
 
-  const choose = (place: Place) => setStart({ name: place.name, point: { lat: place.lat, lng: place.lng }, elevation: null });
+  const choose = (place: Place) => {
+    setStart({ name: place.name, point: { lat: place.lat, lng: place.lng }, elevation: null });
+    setFound({ step: "idle" });
+  };
   const elevation = elevationBad ? null : elevationValue;
 
   return (
-    <div className="stack">
-      <section className="stack" aria-labelledby="choisir">
+    <>
+      <section aria-labelledby="choisir">
         <h2 id="choisir">{t.chooseTitle}</h2>
-        <p>{t.chooseIntro}</p>
-        <form className="stack" onSubmit={(event) => { event.preventDefault(); void search(); }}>
+        <div className="stack">
+          <p>{t.chooseIntro}</p>
+          <form className="stack" onSubmit={(event) => { event.preventDefault(); void search(); }}>
+            <div className="field">
+              <label>
+                {t.searchLabel}
+                <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
+              </label>
+            </div>
+            <p className="hint">{t.searchSent}</p>
+            <button type="submit" className="button" disabled={found.step === "searching"}>{t.searchButton}</button>
+          </form>
+          <p role="status" className="hint">{found.step === "searching" ? t.searching : ""}</p>
+          {found.step === "problem" && <p role="alert" className="notice notice-warn">{found.text}</p>}
+          {found.step === "found" && (
+            <ul className="forecast-models" data-testid="place-results">
+              {found.places.map((place) => (
+                <li key={place.id}>
+                  <strong>{place.name}</strong>
+                  <span>{[place.kind, place.where].filter(Boolean).join(" · ")}</span>
+                  <button type="button" className="button" aria-label={t.pick(place.name)} onClick={() => choose(place)}>{t.pickButton}</button>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="field">
             <label>
-              {t.searchLabel}
-              <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
+              {t.gpxLabel}
+              <input type="file" accept=".gpx,application/gpx+xml,.xml" onChange={(event) => void readGpx(event.target.files?.[0])} />
             </label>
           </div>
-          <p className="hint">{t.searchSent}</p>
-          <button type="submit" className="button" disabled={found.step === "searching"}>{t.searchButton}</button>
-        </form>
-        <p role="status" className="hint">{found.step === "searching" ? t.searching : ""}</p>
-        {found.step === "problem" && <p role="alert" className="notice notice-warn">{found.text}</p>}
-        {found.step === "found" && (
-          <ul className="forecast-models" data-testid="place-results">
-            {found.places.map((place) => (
-              <li key={place.id}>
-                <strong>{place.name}</strong>
-                <span>{[place.kind, place.where].filter(Boolean).join(" · ")}</span>
-                <button type="button" className="button" aria-label={t.pick(place.name)} onClick={() => choose(place)}>{t.pickButton}</button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="field">
-          <label>
-            {t.gpxLabel}
-            <input type="file" accept=".gpx,application/gpx+xml,.xml" onChange={(event) => void readGpx(event.target.files?.[0])} />
-          </label>
+          <p className="hint">{t.gpxHelp}</p>
+          {gpxProblem && <p role="alert" className="notice notice-warn">{gpxProblem}</p>}
+          <div className="field">
+            <label>
+              {t.elevationLabel}
+              <input type="text" inputMode="decimal" value={elevationText} aria-invalid={elevationBad} onChange={(event) => setElevationText(event.target.value)} />
+            </label>
+          </div>
+          <p className="hint">{t.elevationHelp}</p>
+          {elevationBad && <p role="alert" className="notice notice-warn">{t.elevationBad}</p>}
         </div>
-        <p className="hint">{t.gpxHelp}</p>
-        {gpxProblem && <p role="alert" className="notice notice-warn">{gpxProblem}</p>}
-        <div className="field">
-          <label>
-            {t.elevationLabel}
-            <input type="text" inputMode="decimal" value={elevationText} aria-invalid={elevationBad} onChange={(event) => setElevationText(event.target.value)} />
-          </label>
+      </section>
+      <section aria-labelledby="conditions">
+        <h2 id="conditions" ref={conditionsTitle} tabIndex={-1}>{t.conditionsTitle}</h2>
+        <div className="stack">
+          {start ? (
+            <>
+              <p data-testid="chosen-start">{t.chosen(start.name, start.point.lat.toFixed(4), start.point.lng.toFixed(4))}</p>
+              <OffSnowConditions key={`${start.point.lat},${start.point.lng}`} point={start.point} elevation={elevation} />
+            </>
+          ) : (
+            <p className="hint">{t.nothingChosen}</p>
+          )}
         </div>
-        <p className="hint">{t.elevationHelp}</p>
-        {elevationBad && <p role="alert" className="notice notice-warn">{t.elevationBad}</p>}
       </section>
-      <section className="stack" aria-labelledby="conditions">
-        <h2 id="conditions">{t.conditionsTitle}</h2>
-        {start ? (
-          <>
-            <p data-testid="chosen-start">{t.chosen(start.name, start.point.lat.toFixed(4), start.point.lng.toFixed(4))}</p>
-            <OffSnowConditions key={`${start.point.lat},${start.point.lng}`} point={start.point} elevation={elevation} />
-          </>
-        ) : (
-          <p className="hint">{t.nothingChosen}</p>
-        )}
-      </section>
-    </div>
+    </>
   );
 }

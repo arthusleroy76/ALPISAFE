@@ -54,7 +54,9 @@ export default function RouteComparator({ routes, details, onBack }: {
   useEffect(() => {
     let alive = true;
     shown.current = true;
-    title.current?.focus();
+    // Le titre en haut du panneau : la réserve et le tableau suivent dans la fenêtre.
+    title.current?.focus({ preventScroll: true });
+    title.current?.scrollIntoView({ block: "start" });
     void readSheets(routes, details, () => alive, keep);
     return () => {
       alive = false;
@@ -119,7 +121,7 @@ export default function RouteComparator({ routes, details, onBack }: {
     });
 
   return (
-    <div className="stack">
+    <div className="stack route-comparator">
       <button type="button" className="button button-quiet" onClick={onBack}>{t.back}</button>
       <h3 ref={title} tabIndex={-1}>{t.title}</h3>
       <p className="notice notice-warn">{ROUTES_WARNING}</p>
@@ -131,31 +133,6 @@ export default function RouteComparator({ routes, details, onBack }: {
           <button type="button" className="button button-quiet" onClick={retry}>{t.retry}</button>
         </div>
       )}
-
-      <div className="stack">
-        <h4>{t.weather.title}</h4>
-        {!providers.weather.enabled ? (
-          <p className="notice">{t.weather.off}</p>
-        ) : (
-          <>
-            <div className="field">
-              <label>
-                <span>{t.weather.date}</span>
-                <input type="date" min={days[0]} max={days[days.length - 1]} value={date} onChange={(event) => event.target.value && setDate(event.target.value)} />
-              </label>
-            </div>
-            <div className="hut-actions">
-              <button type="button" className="button" disabled={asking || weather === "asking"} onClick={() => void askWeather()}>{t.weather.ask}</button>
-            </div>
-            <p className="hint">{t.weather.sent}</p>
-            <p role="status" className="hint">
-              {weather === "asking" && t.weather.asking}
-              {received && received.times.length > 0 && t.weather.done(formatMoment(received.askedAt / 1000, received.timezone))}
-              {weather === "stale" && t.weather.stale}
-            </p>
-          </>
-        )}
-      </div>
 
       <p className="hint">{t.scroll}</p>
       <div className="table-scroll" role="region" aria-label={t.table} tabIndex={0}>
@@ -212,6 +189,31 @@ export default function RouteComparator({ routes, details, onBack }: {
           </tbody>
         </table>
       </div>
+      <div className="stack">
+        <h4>{t.weather.title}</h4>
+        {!providers.weather.enabled ? (
+          <p className="notice">{t.weather.off}</p>
+        ) : (
+          <>
+            <div className="field">
+              <label>
+                <span>{t.weather.date}</span>
+                <input type="date" min={days[0]} max={days[days.length - 1]} value={date} onChange={(event) => event.target.value && setDate(event.target.value)} />
+              </label>
+            </div>
+            <div className="hut-actions">
+              <button type="button" className="button" disabled={asking || weather === "asking"} onClick={() => void askWeather()}>{t.weather.ask}</button>
+            </div>
+            <p className="hint">{t.weather.sent}</p>
+            <p role="status" className="hint">
+              {weather === "asking" && t.weather.asking}
+              {received && received.times.length > 0 && t.weather.done(formatMoment(received.askedAt / 1000, received.timezone))}
+              {weather === "stale" && t.weather.stale}
+            </p>
+          </>
+        )}
+      </div>
+
       <ul className="route-links hint">
         {t.limits.map((limit) => <li key={limit}>{limit}</li>)}
       </ul>

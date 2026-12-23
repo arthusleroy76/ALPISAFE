@@ -24,7 +24,7 @@ export type Providers = {
   routes: {
     c2c: { enabled: boolean; url: string };
     /** Chemins balisés d'OpenStreetMap (Overpass) : le rectangle cherché lui est envoyé, seulement à la demande. */
-    osm: { enabled: boolean; url: string };
+    osm: { enabled: boolean; url: string; fallbacks?: string[] };
   };
   /** Zones protégées d'une trace : le rectangle qui l'entoure est envoyé à ces services, seulement à la demande. */
   zones: Record<"ch" | "fr", { enabled: boolean; url: string }>;
@@ -53,6 +53,12 @@ const DEFAULT_OPEN_METEO = "https://api.open-meteo.com";
 
 const service = (value: string) => ({ enabled: value !== "off", url: value.replace(/\/+$/, "") });
 
+/** Liste d'adresses séparées par des virgules : la première, puis les secours. */
+const chained = (value: string) => {
+  const [first, ...fallbacks] = value.split(",").map((part) => service(part.trim()));
+  return { ...first, fallbacks: fallbacks.map((fallback) => fallback.url).filter(Boolean) };
+};
+
 /** Adresse d'un WMS lu par le navigateur : https obligatoire, sans « ? » ni « # » (ils casseraient les paramètres ajoutés) ; sinon la couche est coupée. */
 const wmsService = (value: string) => {
   const checked = service(value);
@@ -69,7 +75,11 @@ const wmsService = (value: string) => {
 const DEFAULT_REFUGES = "https://www.refuges.info";
 
 const DEFAULT_C2C = "https://api.camptocamp.org";
-const DEFAULT_OVERPASS = "https://overpass-api.de/api/interpreter";
+/**
+ * Instances Overpass gratuites, essayées dans cet ordre (conditions lues : `docs/sources-et-licences.md`).
+ * overpass-api.de reste en dernier recours : ses conditions excluent un usage commercial important.
+ */
+const DEFAULT_OVERPASS = "https://ovp.dresel.systems/api/interpreter,https://overpass.private.coffee/api/interpreter,https://overpass-api.de/api/interpreter";
 
 const DEFAULT_SWISS_ZONES = "https://api3.geo.admin.ch/rest/services";
 const DEFAULT_APICARTO = "https://apicarto.ign.fr/api";
@@ -127,7 +137,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     refuges: service(env.NEXT_PUBLIC_REFUGES_URL || DEFAULT_REFUGES),
     routes: {
       c2c: service(env.NEXT_PUBLIC_C2C_URL || DEFAULT_C2C),
-      osm: service(env.NEXT_PUBLIC_OVERPASS_URL || DEFAULT_OVERPASS),
+      osm: chained(env.NEXT_PUBLIC_OVERPASS_URL || DEFAULT_OVERPASS),
     },
     zones: {
       ch: service(env.NEXT_PUBLIC_SWISS_ZONES_URL || DEFAULT_SWISS_ZONES),

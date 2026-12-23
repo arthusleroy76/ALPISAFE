@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { MASSIFS } from "@/domain/avalanche/bra";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { fr } from "@/i18n/fr";
@@ -10,6 +11,7 @@ const t = fr.alerts;
 /** Le massif dont le niveau est suivi pour cette sortie : choisi, jamais déduit du point de départ. */
 export function FollowMassif({ outing }: { outing: SavedOuting }) {
   const entry = useFollows()[outing.id];
+  const hintId = useId();
   if (!entry) return null;
 
   const choose = async (massif: number | null) => {
@@ -23,13 +25,17 @@ export function FollowMassif({ outing }: { outing: SavedOuting }) {
   };
 
   return (
-    <label className="field">
-      <span>{t.massifLabel}</span>
-      <select value={entry.massif ?? ""} onChange={(event) => void choose(event.target.value ? Number(event.target.value) : null)}>
-        <option value="">{t.massifNone}</option>
-        {MASSIFS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-      </select>
-      <small className="hint">{t.massifHint}</small>
-    </label>
+    <>
+      <div className="field">
+        <label>
+          <span>{t.massifLabel}</span>
+          <select value={entry.massif ?? ""} aria-describedby={hintId} onChange={(event) => void choose(event.target.value ? Number(event.target.value) : null)}>
+            <option value="">{t.massifNone}</option>
+            {MASSIFS.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          </select>
+        </label>
+      </div>
+      <p id={hintId} className="hint">{t.massifHint}</p>
+    </>
   );
 }

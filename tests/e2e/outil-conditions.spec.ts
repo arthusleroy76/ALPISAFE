@@ -200,3 +200,26 @@ test("la page Sources cite Hub'Eau avec sa licence et la date de lecture", async
   await expect(row).toContainText("22/12/2026");
   await expect(row.getByRole("link", { name: /Hub’Eau/ })).toHaveAttribute("href", /hubeau\.eaufrance\.fr/);
 });
+
+for (const [width, height] of [[1440, 900], [375, 812]] as const) {
+  test(`après « Choisir », les conditions arrivent dans la fenêtre (${width} px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await chooseStart(page);
+    await expect(page.getByTestId("chosen-start")).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Chercher les stations proches" })).toBeInViewport();
+    await expect(page.getByTestId("place-results")).toHaveCount(0);
+    const size = (name: string) => page.getByRole("heading", { level: 2, name }).evaluate((el) => getComputedStyle(el).fontSize);
+    const limits = await size("Ce que ça ne dit pas");
+    for (const name of ["Choisir le départ", "Conditions près de ce départ"]) expect(await size(name)).toBe(limits);
+  });
+}
+
+test("à 375 px, les quatre colonnes du repère de gel se lisent sans défiler", async ({ page }) => {
+  await frost(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await chooseStart(page);
+  await page.getByRole("button", { name: "Calculer le repère de gel" }).click();
+  const scroll = page.getByTestId("frost-result").locator(".table-scroll");
+  await expect(scroll).toBeVisible();
+  expect(await scroll.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});

@@ -77,7 +77,7 @@ export default function OutilRefugesPage() {
             </li>
             {opens && (
               <li>
-                {frOuverture.opening.credit} <a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener">ODbL</a> ; instance publique d’Overpass, sans garantie.
+                {frOuverture.opening.credit} <a href="https://opendatacommons.org/licenses/odbl/1-0/" rel="noopener">ODbL</a> ; instances publiques d’Overpass, sans garantie.
               </li>
             )}
           </ul>

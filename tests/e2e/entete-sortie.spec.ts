@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, explorer, goToStep, importTrack, openMap, test } from "./support";
 
 const header = (page: Page) => page.getByRole("region", { name: "Ta préparation" });
@@ -79,6 +79,56 @@ test("l'état d'enregistrement dit les faits, y compris un refus", async ({ page
   await page.getByLabel("Date de départ").fill("2026-12-21");
   await expect(state(page)).toHaveText(/^Enregistrée sur cet appareil/);
 });
+
+/**
+ * Pose le pointeur sur le bouton et vérifie qu'il ne bouge plus. 150 images : la transition de 0,8 s est finie
+ * bien avant les 60 dernières.
+ */
+async function expectStillUnderPointer(page: Page, button: Locator) {
+  await page.mouse.move(page.viewportSize()!.width - 10, 400);
+  await button.hover();
+  const positions = await button.evaluate(async (element) => {
+    const seen: string[] = [];
+    for (let frame = 0; frame < 150; frame++) {
+      await new Promise(requestAnimationFrame);
+      const { x, y, width } = element.getBoundingClientRect();
+      seen.push(`${x} ${y} ${width}`);
+    }
+    return seen.slice(-60);
+  });
+  expect(new Set(positions).size).toBe(1);
+}
+
+/**
+ * Au survol, les lettres d'une pilule s'écartent. Si ce bouton élargi recompose l'en-tête et se déplace,
+ * il quitte le pointeur, revient, et recommence sans fin : il devient impossible de le cliquer.
+ */
+for (const width of [1100, 1280, 1920]) {
+  test(`à ${width} px, le pointeur posé sur « Enregistrer » ne fait pas bouger le bouton`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openOuting(page);
+    const save = header(page).getByRole("button", { name: "Enregistrer la préparation" });
+    await save.click();
+    await expect(state(page)).toHaveText(/^Enregistrée sur cet appareil/);
+    await page.getByLabel("Date de départ").fill("2026-12-21");
+    await expect(state(page)).toHaveText("Changements non enregistrés");
+    await expectStillUnderPointer(page, save);
+    // Le secteur et la date gardent une ligne lisible, et l'en-tête reste compact.
+    expect((await header(page).locator(".outing-header-meta").boundingBox())!.width).toBeGreaterThan(250);
+    expect((await header(page).boundingBox())!.height).toBeLessThanOrEqual(200);
+  });
+}
+
+// Largeurs où la rangée du bouton n'a que quelques pixels de marge.
+for (const [width, name] of [[768, "Rétablir"], [1180, "Reprendre la préparation"]] as const) {
+  test(`à ${width} px, sortie reportée : le pointeur posé sur « ${name} » ne fait pas bouger le bouton`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openOuting(page);
+    await report(page).click();
+    await page.getByRole("button", { name: "Reporter sans date" }).click();
+    await expectStillUnderPointer(page, header(page).getByRole("button", { name }));
+  });
+}
 
 test("reporter sans date, recharger, puis reprendre la préparation", async ({ page }) => {
   await openOuting(page);

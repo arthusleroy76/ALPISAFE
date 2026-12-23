@@ -118,10 +118,16 @@ describe("itinéraires en ligne", () => {
   it("passent par camptocamp et Overpass, chacun coupable ou remplaçable", () => {
     expect(createProviders({}).routes).toEqual({
       c2c: { enabled: true, url: "https://api.camptocamp.org" },
-      osm: { enabled: true, url: "https://overpass-api.de/api/interpreter" },
+      osm: {
+        enabled: true,
+        url: "https://ovp.dresel.systems/api/interpreter",
+        fallbacks: ["https://overpass.private.coffee/api/interpreter", "https://overpass-api.de/api/interpreter"],
+      },
     });
     const p = createProviders({ NEXT_PUBLIC_C2C_URL: "off", NEXT_PUBLIC_OVERPASS_URL: "https://overpass.exemple.test/api/" });
     expect(p.routes.c2c.enabled).toBe(false);
-    expect(p.routes.osm).toEqual({ enabled: true, url: "https://overpass.exemple.test/api" });
+    expect(p.routes.osm).toEqual({ enabled: true, url: "https://overpass.exemple.test/api", fallbacks: [] });
+    const list = createProviders({ NEXT_PUBLIC_OVERPASS_URL: "https://a.exemple.test/api, https://b.exemple.test/api/" });
+    expect(list.routes.osm).toEqual({ enabled: true, url: "https://a.exemple.test/api", fallbacks: ["https://b.exemple.test/api"] });
   });
 });

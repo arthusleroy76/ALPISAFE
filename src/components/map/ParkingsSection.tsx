@@ -44,7 +44,7 @@ function Item({ parking, origin, startEle, onShow }: { parking: Parking; origin:
 
 function Roads({ roads }: { roads: RoadRestriction[] }) {
   return (
-    <section aria-label={t.roadsTitle}>
+    <section className="stack" aria-label={t.roadsTitle}>
       <h3>{t.roadsTitle}</h3>
       <p className="hint">{t.roadsIntro}</p>
       {roads.length === 0 ? <p>{t.roadsNone}</p> : (
