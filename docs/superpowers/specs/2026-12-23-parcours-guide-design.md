@@ -217,7 +217,7 @@ La carte, les bulletins et la frise heure par heure se chargent à la demande. L
 | Relecture sans réseau | Copie de la prévision, page de repli |
 | Reporter et annuler faciles à trouver | Repli, `status.ts` |
 
-**Pyrénées, à signaler et non à élargir** : environ 15 des 50 réponses sur les massifs les citent. Aujourd'hui, la recherche de lieux est limitée aux neuf départements alpins (IGN) et à l'emprise de l'arc alpin (OpenStreetMap), et la liste des massifs est alpine : un sommet pyrénéen n'est pas trouvé par ces deux sources. Le fond IGN, la prévision Open-Meteo et les bulletins Météo-France des onze massifs pyrénéens répondent déjà ; toucher la carte ou importer un GPX marche donc. Quand rien n'est trouvé, la page Lieu le dit : « La recherche couvre les Alpes. Ailleurs, touche la carte ou importe un GPX. »
+**Pyrénées.** Environ 15 des 50 réponses sur les massifs les citent. Depuis la PR 64 (23/12/2026), la recherche de lieux couvre les Alpes et les Pyrénées, Andorre comprise. Une des deux zones peut ne pas répondre (`missing`) : la page Lieu montre les lieux trouvés et dit laquelle manque, avec les phrases de `fr.search.partial`. La liste des massifs reste alpine : un massif pyrénéen se choisit par la recherche ou sur la carte. Aucun bulletin d'avalanche n'est branché pour le versant espagnol ; la page Conditions le dit comme une zone non couverte. Quand rien n'est trouvé : « La recherche couvre les Alpes et les Pyrénées. Ailleurs, touche la carte ou importe un GPX. »
 
 ## Tests
 
@@ -227,5 +227,5 @@ La carte, les bulletins et la frise heure par heure se chargent à la demande. L
 ## Laissé pour après
 
 - Faire de la carte l'atelier du tracé depuis l'étape 1 (ouvrir la bonne sortie, retirer le rail du § 23 s'il fait doublon) : à décider avec la personne.
-- Étendre la recherche et les massifs aux Pyrénées : à décider avec la personne.
+- Ajouter des massifs pyrénéens à la liste de départ : à décider avec la personne.
 - Vérifier l'ordre des étapes auprès de guides.
