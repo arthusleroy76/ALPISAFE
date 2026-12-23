@@ -34,7 +34,7 @@ Conception : `superpowers/specs/2026-12-08-refonte-glacier-design.md`. Remplace 
 - **À valider par la personne** : intensité du mouvement, aspect des cases en pilule ; icônes, logo (provisoire), photos.
 
 ## Historique des décisions
-- 23/12/2026, plus tard : la personne demande de tout repasser en nuances de gris. « Chocolat Glacier » est remplacée avant d'avoir été en ligne ; ses valeurs restent dans l'historique git (commit `7e64aef`). Les cotations quittent le bleu ardoise.
+- 23/12/2026, plus tard : la personne demande de tout repasser en nuances de gris. « Chocolat Glacier » est remplacée avant d'avoir été en ligne ; ses valeurs restent dans l'historique git (commit `7e64aef`). Les cotations quittent le bleu ardoise. La carte et les pages de texte gardent leur fond gris uni, sans bloc blanc (choix de la personne).
 - 23/12/2026 : après des propositions de teintes (dix, puis plus pastel, puis dix autres), la personne retient « Chocolate Bar » cassée par un bleu glacier. Appliquée partout sauf l'accueil (voir « Palette en vigueur »).
 - 29/11/2026, choix de la personne (après les captures de A et B) : **direction visuelle A, « Relevé »**, appliquée (`ACTIVE_DIRECTION = "releve"`).
 - 29/11/2026, demandé par la personne : **accueil 3D** avec chaîne de montagnes interactive et **fil rouge lumineux** qui suit le défilement.
