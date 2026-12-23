@@ -8,7 +8,7 @@ import { ROUTES_WARNING } from "../routes/warning";
 import { formatDistance, formatElevation } from "../track/format";
 import { computeStats } from "../track/stats";
 import type { Synthesis } from "./synthesis";
-import { buildBriefing } from "./briefing";
+import { buildBriefing, glacierSources } from "./briefing";
 import { scheduleCautions } from "./cautions";
 import { countDone, type Item } from "./checklist";
 import { roadbook, type Checkpoint } from "./checkpoints";
@@ -46,8 +46,8 @@ export type SheetInput = {
   huts: KeptHut[];
   nights: string[];
   dayStarts: string[];
-  /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors de la zone suisse des glaciers : la fiche le dit, sans en inventer un. */
-  glaciers?: GlacierData | null;
+  /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors des zones de glaciers lues : la fiche le dit, sans en inventer un. */
+  glaciers?: GlacierData[] | null;
   /** La synthèse telle qu'elle était à l'écran ; absente, la fiche ne change pas d'un octet. */
   synthesis?: Synthesis | null;
 };
@@ -177,7 +177,7 @@ export function buildSheet(input: SheetInput): string {
   const changed = section(
     fr.sheet.glaciers.title,
     changes.kind === "comparisons"
-      ? [list(changes.lines), p(fr.sheet.glaciers.source, "small"), p(fr.sheet.glaciers.frontsSource, "small"), p(fr.sheet.glaciers.swissOnly, "small"), p(fr.sheet.glaciers.caution, "note")].join("")
+      ? [list(changes.lines), ...glacierSources(changes.inventories).map((source) => p(source, "small")), p(fr.sheet.glaciers.coverage, "small"), p(fr.sheet.glaciers.caution, "note")].join("")
       : p(changes.kind === "outside" ? fr.sheet.glaciers.outside : changes.kind === "unread" ? fr.sheet.glaciers.unread : fr.sheet.glaciers.noneNearby),
   );
 

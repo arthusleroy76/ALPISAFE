@@ -2,7 +2,7 @@
 
 import type { LoadedTrack } from "@/components/map/GpxPanel";
 import type { GlacierData } from "@/domain/climat/glacier-changes";
-import { buildBriefing } from "@/domain/outing/briefing";
+import { buildBriefing, glacierSources } from "@/domain/outing/briefing";
 import { fr } from "@/i18n/fr";
 import { today } from "./useGlaciers";
 import type { Outing } from "./useOuting";
@@ -11,7 +11,7 @@ import type { Outing } from "./useOuting";
 const SHOWN_GLACIERS = 3;
 
 /** La relecture finale, à l'écran : les rubriques et le texte de la fiche imprimable, ce qui reste à vérifier en premier. */
-export function BriefingSection({ track, outing, glaciers, loading }: { track: LoadedTrack; outing: Outing; glaciers: GlacierData | null; loading: boolean }) {
+export function BriefingSection({ track, outing, glaciers, loading }: { track: LoadedTrack; outing: Outing; glaciers: GlacierData[] | null; loading: boolean }) {
   const { changes, toVerify } = buildBriefing({ gpx: track.gpx, rating: outing.rating, details: outing.details, planB: outing.planB, madeOn: today(), glaciers });
 
   return (
@@ -32,9 +32,8 @@ export function BriefingSection({ track, outing, glaciers, loading }: { track: L
               <ul aria-label={fr.sheet.glaciers.moreList}>{changes.lines.slice(SHOWN_GLACIERS).map((line) => <li key={line}>{line}</li>)}</ul>
             </details>
           )}
-          <p className="hint">{fr.sheet.glaciers.source}</p>
-          <p className="hint">{fr.sheet.glaciers.frontsSource}</p>
-          <p className="hint">{fr.sheet.glaciers.swissOnly}</p>
+          {glacierSources(changes.inventories).map((source) => <p className="hint" key={source}>{source}</p>)}
+          <p className="hint">{fr.sheet.glaciers.coverage}</p>
           <p className="notice">{fr.sheet.glaciers.caution}</p>
         </>
       ) : (
