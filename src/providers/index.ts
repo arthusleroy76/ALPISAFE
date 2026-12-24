@@ -17,6 +17,8 @@ export type Providers = {
   avalanche: { enabled: boolean; url: string };
   /** Mesures de hauteur de neige des stations du SLF, lues par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   snowStations: { enabled: boolean; url: string };
+  /** Postes nivo-météo de Météo-France (fichier public), lus par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
+  nivoFr: { enabled: boolean; url: string };
   /** Hauteur et débit des cours d'eau français (Hub'Eau), lus par le serveur d'AlpiSafe : Hub'Eau ne reçoit qu'un point arrondi à environ 1 km. */
   hubeau: { enabled: boolean; url: string };
   /** Bulletin d'avalanche de l'Euregio et de Carinthie, lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
@@ -89,6 +91,7 @@ const DEFAULT_APICARTO = "https://apicarto.ign.fr/api";
 
 const DEFAULT_SLF_BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson";
 const DEFAULT_SLF_SNOW = "https://measurement-api.slf.ch/public/api/imis";
+const DEFAULT_MF_NIVO = "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE";
 const DEFAULT_HUBEAU = "https://hubeau.eaufrance.fr/api/v2/hydrometrie";
 const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json";
 
@@ -156,6 +159,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     weather: service(env.NEXT_PUBLIC_OPEN_METEO_URL || DEFAULT_OPEN_METEO),
     avalanche: service(env.NEXT_PUBLIC_SLF_BULLETIN_URL || DEFAULT_SLF_BULLETIN),
     snowStations: service(env.NEXT_PUBLIC_SLF_SNOW_URL || DEFAULT_SLF_SNOW),
+    nivoFr: service(env.NEXT_PUBLIC_MF_NIVO_URL || DEFAULT_MF_NIVO),
     hubeau: service(env.NEXT_PUBLIC_HUBEAU_URL || DEFAULT_HUBEAU),
     euregio: service(env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL || DEFAULT_EUREGIO_BULLETIN),
     refuges: service(env.NEXT_PUBLIC_REFUGES_URL || DEFAULT_REFUGES),

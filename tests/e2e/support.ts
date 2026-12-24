@@ -115,13 +115,32 @@ function snowBody(url: URL) {
     { code: "FIC2", label: "Station lointaine fictive", lat: 46.2, lon: 9.7, lng: 9.7, elevation: 2600, type: "SNOW_FLAT" },
   ];
   const requested = url.searchParams.get("stations");
-  if (requested === null) return { status: "ok", stations, receivedAt: Date.now() };
+  const wind = [
+    { code: "FIC3", label: "Crête fictive", lat: 46.01, lng: 9.63, elevation: 2900, type: "WIND" },
+    { code: "FIC4", label: "Crête éloignée fictive", lat: 46.21, lng: 9.7, elevation: 3000, type: "WIND" },
+  ];
+  if (requested === null) return { status: "ok", stations: [...stations, ...wind], receivedAt: Date.now() };
   const ages: Record<string, [number, number]> = { FIC1: [20 * 60, 85], FIC2: [5 * 3600, 120] };
-  const readings = requested.split(",").map((code) => ({ code, measuredAt: Math.floor(Date.now() / 1000) - ages[code][0], depth: ages[code][1] }));
+  const now = Math.floor(Date.now() / 1000);
+  const weather = { at: now - 20 * 60, air: -6.4, windKmh: 32, gustKmh: 58, windFrom: 225 };
+  const readings = requested.split(",").map((code) =>
+    wind.some((station) => station.code === code) ? { code, measuredAt: null, depth: null, weather } : { code, measuredAt: now - ages[code][0], depth: ages[code][1], ...(code === "FIC1" ? { weather } : {}) });
   return { status: "ok", readings, receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside">; unexpected: string[] };
+function plotsBody() {
+  const measuredAt = Math.floor(Date.now() / 1000) - 6 * 3600;
+  return { status: "ok", posts: [{ code: "FICP", label: "Site de mesure fictif", lat: 46.0, lng: 9.6, elevation: 1600, measuredAt, depth: 40, fresh: null }], receivedAt: Date.now() };
+}
+
+/** Poste français fictif, placé au même endroit que les stations fictives pour que les parcours le trouvent. */
+function nivoBody() {
+  const measuredAt = Math.floor(Date.now() / 1000) - 30 * 3600;
+  const post = { code: "9999", label: "Poste fictif", lat: 46.0, lng: 9.61, elevation: 2080, measuredAt, depth: 86, fresh: null, air: -11.5, windKmh: 0, windFrom: null, snowSurface: null, drift: 3, avalanche: null };
+  return { status: "ok", posts: [post], receivedAt: Date.now() };
+}
+
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -314,6 +333,12 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             if (network.down.has("osm-busy")) return route.fulfill({ status: 429, json: { status: "busy" } });
             const asked = overpassRequest(url.searchParams);
             return asked ? route.fulfill({ json: { status: "ok", data: overpassBody(overpassQuery(asked)) } }) : route.fulfill({ status: 400, json: { status: "failed" } });
+          }
+          if (url.pathname === "/api/neige/fr") {
+            return network.down.has("snow") || network.down.has("snow-fr") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: nivoBody() });
+          }
+          if (url.pathname === "/api/neige/ch/releves") {
+            return network.down.has("snow") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: plotsBody() });
           }
           if (url.pathname === "/api/neige/ch") {
             return network.down.has("snow") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: snowBody(url) });
