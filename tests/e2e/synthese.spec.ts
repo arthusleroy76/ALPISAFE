@@ -52,7 +52,7 @@ test("rassembler les infos : chaque rubrique dit sa source, sa date, et ce qu'el
 
   const avalanche = line(page, "avalanche");
   await expect(avalanche).toContainText("Météo-France : Belledonne");
-  await expect(avalanche).toContainText("Risque 3 sur 5");
+  await expect(avalanche).toContainText("Degré 3 sur 5");
   await expect(avalanche).toContainText("Diffusé le");
   await expect(avalanche).toContainText("Valable jusqu’au");
   await expect(avalanche).toContainText("Orientations citées par le bulletin : N, NE, NO");
@@ -76,7 +76,7 @@ test("bulletin périmé : dit périmé, sans reprendre le niveau", async ({ page
   await synthesis(page).getByLabel("Massif pour le bulletin français").selectOption({ label: "Belledonne" });
   await gather(page).click();
   await expect(line(page, "avalanche")).toContainText("Bulletin périmé");
-  await expect(line(page, "avalanche")).not.toContainText("Risque 3 sur 5");
+  await expect(line(page, "avalanche")).not.toContainText("Degré 3 sur 5");
   await expect(line(page, "avalanche").getByText("Périmé", { exact: true })).toBeVisible();
 });
 

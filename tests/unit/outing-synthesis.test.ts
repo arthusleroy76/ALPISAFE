@@ -71,6 +71,7 @@ describe("entrées de bulletin", () => {
     const bra = { massifId: 3, massif: "Mont-Blanc", amended: false, writtenAt: null, publishedAt: NOW - 1000, validTo: NOW + 1000, levels: [{ level: 3, where: "au-dessus de 2200 m", evolution: null }], maxLevel: 3, summary: "", aspects: ["N", "NE"], aspectsNote: "", warning: "", text: "", stability: "", trend: null } as unknown as Bra;
     const entry = braEntry(bra, NOW);
     expect(entry.area).toBe("Mont-Blanc");
+    expect(entry.levels).toEqual(["Degré 3 sur 5 : marqué"]);
     expect(entry.aspects).toEqual(["N", "NE"]);
     expect(entry.elevations).toEqual(["au-dessus de 2200 m"]);
   });

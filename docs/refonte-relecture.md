@@ -135,7 +135,7 @@ Point du passage précédent sans suite : la barre du navigateur au-dessus de l'
 
 Signalé, non corrigé :
 
-- Vocabulaire : « Risque 3 sur 5 » dans le bulletin français de Conditions, « Degré 3 sur 5 » dans Relire et les autres bulletins. À trancher par la personne.
+- Vocabulaire : « Risque 3 sur 5 » dans le bulletin français de Conditions, « Degré 3 sur 5 » dans Relire et les autres bulletins. **Tranché par la personne le 24/12/2026** : « Degré » partout (`meteo/degre-bulletin-francais`).
 - Heures encore écrites « 21:02 » : webcams, partage de position, sorties gardées, `/fr/hors-ligne`, synthèse et croisement avec le bulletin.
 - Fiche de Relire imprimée : première page remplie aux deux tiers quand le bulletin passe entier sur la seconde.
 - Toujours ouverts : place des cotations sur la page Lieu du téléphone, page Météo à 1280×800.

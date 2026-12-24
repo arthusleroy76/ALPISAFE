@@ -164,7 +164,7 @@ test("la fiche avec un bulletin lu tient à 360 px", async ({ page }) => {
   await bar(page).getByRole("button", { name: "Toutes les étapes" }).click();
   await page.getByRole("dialog").getByRole("link", { name: /Conditions/ }).click();
   await page.getByRole("button", { name: "Lire le bulletin" }).click();
-  await expect(page.getByText(/^Risque \d sur 5/).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(/^Degré \d sur 5/).filter({ visible: true }).first()).toBeVisible();
   await bar(page).getByRole("button", { name: "Toutes les étapes" }).click();
   await page.getByRole("dialog").getByRole("link", { name: /Relire/ }).click();
   await expect(page.getByRole("region", { name: "Bulletin d’avalanche" })).toContainText(/Degré \d sur 5/);

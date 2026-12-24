@@ -162,7 +162,7 @@ test("sans réseau, l'extrait du bulletin se relit sur la feuille et s'imprime",
   const id = await chooseMassif(page);
   await step(page, "Conditions").click();
   await page.getByRole("button", { name: "Lire le bulletin" }).click();
-  await expect(page.getByText(/^Risque \d sur 5/).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(/^Degré \d sur 5/).filter({ visible: true }).first()).toBeVisible();
   await expect(saved(page)).toBeVisible();
   await waitForServiceWorker(page);
 

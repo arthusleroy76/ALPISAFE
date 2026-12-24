@@ -755,7 +755,7 @@ const notesPart = (page: Page) => page.getByRole("region", { name: "Retours et n
 async function readBra(page: Page) {
   await openStep(page, "Conditions");
   await page.getByRole("button", { name: "Lire le bulletin" }).click();
-  await expect(page.getByText(/^Risque \d sur 5/).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText(/^Degré \d sur 5/).filter({ visible: true }).first()).toBeVisible();
 }
 
 test("fiche : le bulletin lu et les retours se retrouvent sur Relire après rechargement, puis s'impriment", async ({ page }) => {

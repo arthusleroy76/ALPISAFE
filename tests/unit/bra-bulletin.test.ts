@@ -24,7 +24,7 @@ describe("braAsBulletin", () => {
     expect(bulletin.problems).toHaveLength(1);
     expect(bulletin.problems[0].aspects).toEqual(bra.aspects);
     expect(bulletin.problems[0].elevationRange).toEqual({ lower: 2100, upper: null, treeline: false });
-    expect(bulletin.problems[0].label).toMatch(/niveau 3, au-dessus de 2100 m/);
+    expect(bulletin.problems[0].label).toMatch(/degré 3, au-dessus de 2100 m/);
   });
   it("sans altitude exploitable (partie du massif), ne garde que les orientations", () => {
     const partial: Bra = { ...bra, levels: [{ level: 3, where: "partie nord du massif", evolution: null }] };

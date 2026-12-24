@@ -24,7 +24,7 @@ function elevationOf(where: string | null): { range: ElevationRange; words: stri
 export function braAsBulletin(bra: Bra): Bulletin {
   const top = [...bra.levels].sort((a, b) => b.level - a.level)[0];
   const elevation = elevationOf(top?.where ?? null);
-  const label = `Pentes citées par Météo-France${top ? ` (niveau ${top.level}${elevation ? `, ${elevation.words}` : ""})` : ""}`;
+  const label = `Pentes citées par Météo-France${top ? ` (degré ${top.level}${elevation ? `, ${elevation.words}` : ""})` : ""}`;
   return {
     id: `bra-${bra.massifId}`, publishedAt: bra.publishedAt ?? bra.writtenAt, validFrom: bra.publishedAt ?? bra.writtenAt ?? 0, validTo: bra.validTo, nextUpdate: null,
     regions: [bra.massif], ratings: [],

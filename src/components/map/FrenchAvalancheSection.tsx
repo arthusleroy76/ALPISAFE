@@ -21,7 +21,7 @@ const LevelLine = ({ level, where, evolution }: BraLevel) => (
   <p className="danger-level">
     <DangerIcon level={level} />
     <strong>
-      {[`Risque ${level} sur 5 : ${BRA_WORDS[level]}`, where].filter(Boolean).join(", ")}
+      {[`Degré ${level} sur 5 : ${BRA_WORDS[level]}`, where].filter(Boolean).join(", ")}
       {evolution !== null && <>, <DangerIcon level={evolution} />évoluant vers {evolution} ({BRA_WORDS[evolution]})</>}
     </strong>
     <AltitudeBand elevation={where} />
@@ -33,7 +33,7 @@ function Lines({ text }: { text: string }) {
 }
 
 function Valid({ bulletin }: { bulletin: Bra }) {
-  // Le niveau le plus haut d'abord.
+  // Le degré le plus haut d'abord.
   const levels = [...bulletin.levels].sort((a, b) => b.level - a.level);
   return (
     <>
@@ -52,7 +52,7 @@ function Valid({ bulletin }: { bulletin: Bra }) {
       {bulletin.trend && (
         <div className="stack">
           <h3>Tendance{bulletin.trend.day !== null && ` pour le ${day(bulletin.trend.day)}`}</h3>
-          {bulletin.trend.level !== null && <p><DangerIcon level={bulletin.trend.level} />Risque maximal annoncé : {bulletin.trend.level} sur 5 ({BRA_WORDS[bulletin.trend.level]})</p>}
+          {bulletin.trend.level !== null && <p><DangerIcon level={bulletin.trend.level} />Degré maximal annoncé : {bulletin.trend.level} sur 5 ({BRA_WORDS[bulletin.trend.level]})</p>}
           {bulletin.trend.text && <Lines text={bulletin.trend.text} />}
         </div>
       )}

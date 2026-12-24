@@ -50,7 +50,7 @@ export function braEntry(bra: Bra, now: number): AvalancheEntry {
     source: "Météo-France",
     area: bra.massif,
     state: now < bra.validTo ? "valable" : "expire",
-    levels: bra.levels.map(({ level }) => `Risque ${level} sur 5 : ${BRA_WORDS[level]}`),
+    levels: bra.levels.map(({ level }) => `Degré ${level} sur 5 : ${BRA_WORDS[level]}`),
     publishedAt: bra.publishedAt,
     validFrom: null,
     validTo: bra.validTo,

@@ -22,8 +22,8 @@ test("rien ne part avant le choix du massif ; le bulletin est daté, nuancé, li
 
   await section(page).getByLabel("Massif").selectOption({ label: "Belledonne" });
   await show(page).click();
-  await expect(section(page).getByText("Risque 3 sur 5 : marqué, au-dessus de 2100 m, évoluant vers 2 (limité)")).toBeVisible();
-  await expect(section(page).getByText("Risque 2 sur 5 : limité, en dessous de 2100 m")).toBeVisible();
+  await expect(section(page).getByText("Degré 3 sur 5 : marqué, au-dessus de 2100 m, évoluant vers 2 (limité)")).toBeVisible();
+  await expect(section(page).getByText("Degré 2 sur 5 : limité, en dessous de 2100 m")).toBeVisible();
   await expect(section(page).getByText("Pentes les plus dangereuses : N, NE, NO")).toBeVisible();
   const rose = section(page).getByTestId("orientation-rose");
   await expect(rose).toBeVisible();
@@ -34,6 +34,7 @@ test("rien ne part avant le choix du massif ; le bulletin est daté, nuancé, li
   await expect(section(page).getByText(/à \d\d\sh\s\d\d, heure de Paris/).first()).toBeVisible();
   await expect(section(page).getByText("pas d’une pente en particulier", { exact: false })).toBeVisible();
   await expect(section(page).getByText("Tendance fictive.")).toBeVisible();
+  await expect(section(page).getByText(/^Degré maximal annoncé : \d sur 5/)).toBeVisible();
   await expect(section(page).getByRole("link", { name: "Lire le bulletin officiel sur meteofrance.com" })).toHaveAttribute("href", "https://meteofrance.com/meteo-montagne");
   await expect(section(page).getByRole("link", { name: "Licence Ouverte 2.0" })).toHaveAttribute("href", "https://www.etalab.gouv.fr/licence-ouverte-open-licence");
 
@@ -44,7 +45,7 @@ test("rien ne part avant le choix du massif ; le bulletin est daté, nuancé, li
 
   // Un autre massif : l'ancien bulletin disparaît, rien ne part sans le bouton.
   await section(page).getByLabel("Massif").selectOption({ label: "Mont-Blanc" });
-  await expect(section(page).getByText("Risque 3 sur 5", { exact: false })).toHaveCount(0);
+  await expect(section(page).getByText("Degré 3 sur 5", { exact: false })).toHaveCount(0);
   expect(asked(network)).toHaveLength(1);
   expect(network.unexpected).toEqual([]);
 });
@@ -55,7 +56,7 @@ test("un bulletin expiré n'est pas montré", async ({ page, network }) => {
   await section(page).getByLabel("Massif").selectOption({ label: "Belledonne" });
   await show(page).click();
   await expect(section(page).getByText("n’est plus valable", { exact: false })).toBeVisible();
-  await expect(section(page).getByText("Risque 3 sur 5", { exact: false })).toHaveCount(0);
+  await expect(section(page).getByText("Degré 3 sur 5", { exact: false })).toHaveCount(0);
 });
 
 test("sans bulletin ou sans réponse, AlpiSafe le dit sans rien combler", async ({ page, network }) => {
@@ -71,8 +72,8 @@ test("sans bulletin ou sans réponse, AlpiSafe le dit sans rien combler", async 
   await section(page).getByLabel("Massif").selectOption({ label: "Vanoise" });
   await show(page).click();
   await expect(section(page).getByRole("alert")).toContainText("Bulletin indisponible");
-  await expect(section(page).getByText(/Risque \d sur 5/)).toHaveCount(0);
+  await expect(section(page).getByText(/Degré \d sur 5/)).toHaveCount(0);
   network.down.delete("bra");
   await section(page).getByRole("button", { name: "Réessayer" }).click();
-  await expect(section(page).getByText(/Risque \d sur 5/).first()).toBeVisible();
+  await expect(section(page).getByText(/Degré \d sur 5/).first()).toBeVisible();
 });
