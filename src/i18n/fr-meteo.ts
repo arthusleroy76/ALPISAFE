@@ -8,6 +8,7 @@ export const meteoTexts = {
   },
   loading: "Chargement…",
   place: (name: string) => `Lieu : ${name}`,
+  otherSites: "Autres sites météo pour ce lieu",
   changePlace: "Changer de lieu",
   cancelChange: "Annuler",
   massif: "Ou un massif",

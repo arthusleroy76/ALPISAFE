@@ -16,6 +16,9 @@ Un bloc replié de « À approfondir », entre « Par étages d’altitude » et
 ## Demande
 Un point, 10 variables (au-delà, la demande compterait pour plusieurs appels), `dwd_icon_seamless`, 7 jours. Variables, couverture mesurée et variables écartées : `docs/sources-et-licences.md`, section Open-Meteo. Définitions lues le 24/12/2026 sur https://open-meteo.com/en/docs/dwd-api ; unités vérifiées sur une réponse réelle le même jour.
 
+## Choix du modèle (ajouté le 24/12/2026)
+Trois modèles au choix : allemand (DWD, par défaut), Météo-France, MétéoSuisse. Un seul est demandé et affiché à la fois : mêler deux modèles dans un tableau donnerait des heures incohérentes. Changer de modèle ne demande rien, il faut cliquer ; une réponse déjà reçue se réaffiche sans nouvelle demande. Chaque modèle ne reçoit que les variables qu’il sert, le reste s’écrit « n. f. », et une phrase dit ce qui manque. Un lieu hors du modèle suisse est annoncé comme tel, pas comme une panne.
+
 ## Limites dites à l’écran
 - Le vent libre n’est pas celui d’une crête ; si le terrain dépasse l’altitude indiquée, il ne représente rien sur place.
 - Le CAPE n’est pas une probabilité d’orage ; zéro ne veut pas dire « pas d’orage ».
