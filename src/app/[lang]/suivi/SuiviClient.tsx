@@ -142,7 +142,7 @@ export function SuiviClient() {
         <div className="suivi-map" role="region" aria-label={t.mapLabel}>
           <MapCanvas
             styleInput={styleInput} initialView={ALPS_VIEW} rotation={false} cursor={null} place={null} weatherPoint={null} huts={[]} onHut={noop}
-            onApi={(next) => { api.current = next; if (next) frame(); }} onStatus={noop} onView={noop} onTile={noop} onDataError={noop} onSlopesError={noop} onWeatherError={noop}
+            onApi={(next) => { api.current = next; if (next) frame(); }} onStatus={noop} onView={noop} onTile={noop} onDataError={noop} onOverlayError={noop} onWeatherError={noop}
             onTrackPoint={noop} drawing={false} onPick={noop}
           />
         </div>

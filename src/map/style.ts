@@ -2,6 +2,7 @@ import { ARROW_ID } from "./arrow";
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import type { Palette } from "@/design/tokens";
 import type { BasemapId } from "@/domain/map/basemap";
+import { RELIEF_MIN_ZOOM, TRACES_MIN_ZOOM } from "@/domain/map/ign-layers";
 import { SLOPES_MIN_ZOOM } from "@/domain/map/slopes";
 import { ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/domain/terrain/slope";
@@ -57,6 +58,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   const { palette, providers, basemap, layers: on, demTiles, contourTiles } = input;
   const c = palette.map;
   const topo = basemap === "topo-alpes";
+  const photo = basemap === "photo" && providers.ignPhoto.enabled;
 
   /** Couche du fond Topo Alpes, rattachée ou non à un groupe que l'on peut masquer. */
   const base = (spec: LayerSpecification, group?: LayerGroupId): LayerSpecification => {
@@ -123,10 +125,21 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   const glacierOutlines2023 = on.glacierOutlines2023;
   if (glacierOutlines2023) sources["glacier-outlines-2023"] = { type: "geojson", data: "/data/climat/suisse-2023.geojson" };
 
+  /** Images de la Géoplateforme demandées seulement quand la personne les choisit. */
+  const ignRaster = (id: string, { tiles, maxzoom, bounds, attribution }: Providers["ign"]) => {
+    sources[id] = { type: "raster", tiles: [tiles], tileSize: 256, maxzoom, bounds, attribution };
+  };
+  const traces = on.ignTraces && providers.ignTraces.enabled;
+  const relief = on.ignRelief && providers.ignRelief.enabled;
+  if (photo) ignRaster("ign-photo", providers.ignPhoto);
+  if (traces) ignRaster("ign-traces", providers.ignTraces);
+  if (relief) ignRaster("ign-relief", providers.ignRelief);
+
   const list: LayerSpecification[] = [
     { id: "background", type: "background", paint: { "background-color": c.land } },
     // Image opaque tout en bas : les pentes et les traces passent au-dessus d'elle comme au-dessus de Topo Alpes.
-    { id: "ign", type: "raster", source: "ign", layout: { visibility: topo ? "none" : "visible" }, paint: { "raster-fade-duration": 150 } },
+    { id: "ign", type: "raster", source: "ign", layout: { visibility: basemap === "ign" ? "visible" : "none" }, paint: { "raster-fade-duration": 150 } },
+    ...(photo ? [{ id: "ign-photo", type: "raster", source: "ign-photo", paint: { "raster-fade-duration": 150 } } satisfies LayerSpecification] : []),
     base({ id: "landcover-scrub", type: "fill", ...omt, "source-layer": "landcover", filter: classIn("grass", "wetland", "farmland"), paint: { "fill-color": c.scrub, "fill-opacity": 0.75 } }, "forest"),
     base({ id: "landcover-wood", type: "fill", ...omt, "source-layer": "landcover", filter: classIn("wood"), paint: { "fill-color": c.wood } }, "forest"),
     base({ id: "landcover-rock", type: "fill", ...omt, "source-layer": "landcover", filter: classIn("rock", "sand"), paint: { "fill-color": c.rock } }),
@@ -139,6 +152,9 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   if (demTiles) {
     list.push(base({ id: "hillshade", type: "hillshade", source: "hillshade-dem", paint: { "hillshade-shadow-color": c.shadow, "hillshade-highlight-color": c.highlight, "hillshade-exaggeration": 0.35 } }, "hillshade"));
   }
+  // Ombrage du sol au LiDAR, en transparence : sous les couleurs de pente et les courbes, sur les trois fonds.
+  if (relief) list.push({ id: "ign-relief", type: "raster", source: "ign-relief", minzoom: RELIEF_MIN_ZOOM, paint: { "raster-opacity": 0.45, "raster-fade-duration": 150 } });
+
   if (contourTiles) {
     const contour = { source: "contours", "source-layer": "contours" } as const;
     list.push(
@@ -186,6 +202,9 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     base({ id: "lift-ticks", type: "line", ...road, filter: classIn("aerialway"), minzoom: 11, paint: { "line-color": c.aerialway, "line-width": width([[11, 4], [16, 9]]), "line-dasharray": [0.15, 4] } }, "lifts"),
     base({ id: "boundary", type: "line", ...omt, "source-layer": "boundary", filter: ["all", ["==", ["get", "admin_level"], 2], ["!=", ["get", "maritime"], 1]], paint: { "line-color": c.boundary, "line-width": width([[5, 1], [14, 2.4]]), "line-dasharray": [4, 2, 1, 2] } }),
   );
+
+  // Traces hivernales connues : au-dessus des chemins, sous les noms et sous la trace de la personne.
+  if (traces) list.push({ id: "ign-traces", type: "raster", source: "ign-traces", minzoom: TRACES_MIN_ZOOM, paint: { "raster-opacity": 0.9, "raster-fade-duration": 150 } });
 
   const label = { "text-color": c.label, "text-halo-color": c.labelHalo, "text-halo-width": 1.6 };
   /** Lieu utile écrit en toutes lettres, suivi de son nom quand il en a un : lisible sans icône ni couleur. */
@@ -254,7 +273,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
 
   const style: StyleSpecification = {
     version: 8,
-    name: topo ? "Topo Alpes" : "Plan IGN",
+    name: topo ? "Topo Alpes" : photo ? "Photo aérienne IGN" : "Plan IGN",
     glyphs: providers.vector.glyphs,
     sources,
     layers: list,

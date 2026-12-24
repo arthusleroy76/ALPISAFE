@@ -7,19 +7,25 @@ import { ASPECT_MIN_SLOPE, ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/domain/terrain/slope";
 import { WEATHER_LAYERS, type WeatherLayerId } from "@/domain/weather/layers";
 import { fr } from "@/i18n/fr";
+import { ignTexts } from "@/i18n/fr-ign";
+import { RELIEF_MIN_ZOOM, TRACES_MIN_ZOOM } from "@/domain/map/ign-layers";
 import { AspectsLegend } from "./AspectsLegend";
+import { PhotoLegend, ReliefLegend, TracesLegend } from "./IgnLegends";
 import { ComputedSlopesLegend, SlopesLegend } from "./SlopesLegend";
 import { bulletinAvailable, providers } from "@/providers";
 
 const t = fr.explore;
 
-export type ShownLayer = { id: LayerGroupId | "weather" | "pistes"; label: string };
+export type ShownLayer = { id: LayerGroupId | "weather" | "pistes" | "photo"; label: string };
 
 /** Ce qui est posé sur le fond de carte, à la demande : les détails du fond Topo Alpes n'en font pas partie. */
-export function shownLayers({ layers, slopesAvailable, aspectsAvailable, weatherLayer, pistes }: {
-  layers: LayerVisibility; slopesAvailable: boolean; aspectsAvailable: boolean; weatherLayer: WeatherLayerId | "none"; pistes: boolean;
+export function shownLayers({ layers, slopesAvailable, aspectsAvailable, weatherLayer, pistes, photo }: {
+  layers: LayerVisibility; slopesAvailable: boolean; aspectsAvailable: boolean; weatherLayer: WeatherLayerId | "none"; pistes: boolean; photo: boolean;
 }): ShownLayer[] {
   const added: Array<ShownLayer | false> = [
+    photo && { id: "photo", label: "Photo aérienne (IGN)" },
+    providers.ignTraces.enabled && layers.ignTraces && { id: "ignTraces", label: "Traces de randonnée hivernale (IGN)" },
+    providers.ignRelief.enabled && layers.ignRelief && { id: "ignRelief", label: "Relief fin (LiDAR HD, IGN)" },
     weatherLayer !== "none" && { id: "weather", label: WEATHER_LAYERS.find((layer) => layer.id === weatherLayer)!.label },
     slopesAvailable && layers.slopes && { id: "slopes", label: "Pentes de plus de 30° (IGN)" },
     aspectsAvailable && layers.computedSlopes && { id: "computedSlopes", label: "Pentes de plus de 30° (calculées)" },
@@ -31,10 +37,13 @@ export function shownLayers({ layers, slopesAvailable, aspectsAvailable, weather
   return added.filter((layer) => layer !== false);
 }
 
-export function LayersPanel({ layers, shown, ignActive, slopesAvailable, aspectsAvailable, weatherLayer, weatherValidity, isOpen, onFold, onToggle, onWeatherLayer, onRemovePistes, onFindSki }: {
+export function LayersPanel({ layers, shown, ignActive, photoOn, onPhoto, slopesAvailable, aspectsAvailable, weatherLayer, weatherValidity, isOpen, onFold, onToggle, onWeatherLayer, onRemovePistes, onFindSki }: {
   layers: LayerVisibility;
   shown: ShownLayer[];
   ignActive: boolean;
+  /** La photo aérienne est le fond choisi. */
+  photoOn: boolean;
+  onPhoto: (on: boolean) => void;
   slopesAvailable: boolean;
   /** Orientations calculées sur le relief : seulement si un relief est branché. */
   aspectsAvailable: boolean;
@@ -50,7 +59,7 @@ export function LayersPanel({ layers, shown, ignActive, slopesAvailable, aspects
   /** Absent quand Overpass est coupé. Ouvre la recherche : aucune demande ne part ici. */
   onFindSki?: () => void;
 }) {
-  const remove = (id: ShownLayer["id"]) => (id === "weather" ? onWeatherLayer("none") : id === "pistes" ? onRemovePistes() : onToggle(id, false));
+  const remove = (id: ShownLayer["id"]) => (id === "photo" ? onPhoto(false) : id === "weather" ? onWeatherLayer("none") : id === "pistes" ? onRemovePistes() : onToggle(id, false));
   const group = (key: string, title: string, children: ReactNode) => (
     <Fold title={title} open={isOpen(key)} onToggle={() => onFold(key)}>{children}</Fold>
   );
@@ -70,6 +79,9 @@ export function LayersPanel({ layers, shown, ignActive, slopesAvailable, aspects
                   </span>
                   <button type="button" className="button button-quiet" aria-label={t.removeName(layer.label)} onClick={() => remove(layer.id)}>{t.remove}</button>
                 </div>
+                {layer.id === "photo" && <PhotoLegend />}
+                {layer.id === "ignTraces" && <TracesLegend />}
+                {layer.id === "ignRelief" && <ReliefLegend />}
                 {layer.id === "slopes" && <SlopesLegend />}
                 {layer.id === "computedSlopes" && <ComputedSlopesLegend />}
                 {layer.id === "aspects" && <AspectsLegend />}
@@ -94,6 +106,38 @@ export function LayersPanel({ layers, shown, ignActive, slopesAvailable, aspects
           </label>
         ))}
       </fieldset>)}
+        {[providers.ignPhoto, providers.ignTraces, providers.ignRelief].some((layer) => layer.enabled) && group("ign", ignTexts.group, (
+          <fieldset className="checks">
+            <legend className="sr-only">{ignTexts.group}</legend>
+            {providers.ignTraces.enabled && (
+              <label>
+                <input type="checkbox" checked={layers.ignTraces} onChange={(event) => onToggle("ignTraces", event.target.checked)} />
+                <span>
+                  Traces de randonnée hivernale
+                  <small>Ski et raquettes, à partir du zoom {TRACES_MIN_ZOOM}. Pas des traces du jour</small>
+                </span>
+              </label>
+            )}
+            {providers.ignPhoto.enabled && (
+              <label>
+                <input type="checkbox" checked={photoOn} onChange={(event) => onPhoto(event.target.checked)} />
+                <span>
+                  Photo aérienne
+                  <small>À la place du fond de carte</small>
+                </span>
+              </label>
+            )}
+            {providers.ignRelief.enabled && (
+              <label>
+                <input type="checkbox" checked={layers.ignRelief} onChange={(event) => onToggle("ignRelief", event.target.checked)} />
+                <span>
+                  Relief fin (LiDAR HD)
+                  <small>Barres et ravines, à partir du zoom {RELIEF_MIN_ZOOM}</small>
+                </span>
+              </label>
+            )}
+          </fieldset>
+        ))}
         {(slopesAvailable || aspectsAvailable || onFindSki) && group("pentes", t.slopes, (
           <>
             {(slopesAvailable || aspectsAvailable) && <fieldset className="checks">
