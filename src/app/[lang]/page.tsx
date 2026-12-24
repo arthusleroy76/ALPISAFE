@@ -69,7 +69,7 @@ function Story() {
               <li>Ton fichier GPX est lu dans ton navigateur, et ton tracé s’affiche sur la carte.</li>
               <li>À la fin, tu relis tout sur une fiche que tu peux imprimer ou garder en PDF.</li>
             </ul>
-            <p className="hint">Pas encore là : distance, profil et horaire de ta trace, {providers.weather.enabled ? "météo le long de ta trace" : "météo"}, {bulletinAvailable ? "bulletins d’avalanche hors de Suisse" : "bulletins d’avalanche"}.</p>
+            <p className="hint">Pas encore là : distance, profil et horaire de ta trace, {providers.weather.enabled ? "météo le long de ta trace" : "météo"}{bulletinAvailable ? "" : ", bulletins d’avalanche"}.</p>
             <IntentLink href="/fr/preparer" className="button">Importer ma trace</IntentLink>
           </div>
         </li>
@@ -109,7 +109,7 @@ function Doors() {
     { title: "Explorer les Alpes", text: "Cherche un lieu, regarde le relief autour, prépare ta sortie depuis là.", href: "/fr/carte" },
     { title: "Préparer une sortie", text: "Lieu, météo, conditions, organisation, plan B, puis une fiche à relire.", href: "/fr/preparer" },
     weather
-      ? { title: "Météo et avalanche", text: bulletinAvailable ? "Prévision d’un point et bulletin d’avalanche suisse, à la demande." : "Prévision d’un point, à la demande. Pas encore de bulletin d’avalanche.", href: "/fr/meteo" }
+      ? { title: "Météo et avalanche", text: bulletinAvailable ? "Prévision d’un lieu et bulletins d’avalanche officiels, là où une source couvre ton massif." : "Prévision d’un point, à la demande. Pas encore de bulletin d’avalanche.", href: "/fr/meteo" }
       : { title: "Météo et avalanche", text: "Ni prévision ni bulletin sur cette installation.", status: "Pas encore là" },
     { title: "Matériel", text: "Acheter ou vendre entre pratiquants.", status: "Pas encore ouvert" },
   ];
@@ -143,7 +143,7 @@ function Band() {
     <section className="bande" aria-labelledby="limites">
       <h2 id="limites" className="revele">Une carte ne dit pas <span>si</span> tu peux y aller.</h2>
       <div className="bande-bas revele">
-        <p>{bulletinAvailable ? "La météo se limite à la prévision d’un point, et le bulletin d’avalanche à la Suisse et au Liechtenstein ; pas encore de suivi GPS." : providers.weather.enabled ? "La météo se limite à la prévision d’un point ; il n’y a ni bulletin d’avalanche, ni suivi GPS pour l’instant." : "Il n’y a ni météo, ni bulletin d’avalanche, ni suivi GPS pour l’instant."} Aucune trace n’est vérifiée sur le terrain et aucune couleur ne signifie « sûr ». La décision reste la tienne, sur place.</p>
+        <p>{bulletinAvailable ? "La météo se limite à la prévision d’un point, et les bulletins d’avalanche ne couvrent pas tous les massifs ; pas encore de suivi GPS." : providers.weather.enabled ? "La météo se limite à la prévision d’un point ; il n’y a ni bulletin d’avalanche, ni suivi GPS pour l’instant." : "Il n’y a ni météo, ni bulletin d’avalanche, ni suivi GPS pour l’instant."} Aucune trace n’est vérifiée sur le terrain et aucune couleur ne signifie « sûr ». La décision reste la tienne, sur place.</p>
         <IntentLink href="/fr/securite" className="button">Lire la page Sécurité</IntentLink>
       </div>
     </section>
