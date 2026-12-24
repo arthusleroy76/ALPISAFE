@@ -995,6 +995,8 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 .meteo-direct .prep-page > [role="status"]:empty { position: absolute; }
 .meteo-lede { max-width: 60ch; color: var(--as-ink-muted); line-height: 1.45; }
 .meteo-place h2 { font-size: 1.5rem; font-weight: 400; letter-spacing: -.03em; overflow-wrap: anywhere; }
+/* Le titre reçoit le focus après un choix, sans être une commande : pas de cadre. */
+.meteo-place h2:focus-visible { outline: none; }
 .meteo-chosen, .meteo-source { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
 /* Le choix de la source et son « i » tiennent sur une ligne, téléphone compris. */
 .meteo-direct .meteo-source { flex-wrap: nowrap; gap: .25rem; }
@@ -1010,7 +1012,7 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 /* Deux tableaux côte à côte : la première colonne garde « Températures » entier. */
 .meteo-preview .prep-copy thead td { width: 24%; }
 /* La nappe est déjà grise : les lignes alternées du tableau repassent en clair. */
-.meteo-add .prep-copy tbody tr:nth-child(odd) { background: var(--as-surface); }
+.meteo-add .prep-copy tbody tr:nth-child(odd) { border-radius: var(--prep-r-s); background: var(--as-surface); }
 .meteo-stories ul, .meteo-note-links { display: grid; gap: .25rem; padding: 0; list-style: none; }
 .meteo-note-links a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 .meteo-stories li { padding-block: .6rem; }

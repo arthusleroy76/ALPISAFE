@@ -417,6 +417,7 @@ test("un lieu choisi prend le focus sur son titre, un changement de catégorie n
   await page.getByRole("searchbox").press("Enter");
   await page.getByRole("button", { name: /^Col Fictif/ }).click();
   await expect(placeTitle(page, "Col Fictif")).toBeFocused();
+  await expect(placeTitle(page, "Col Fictif")).toHaveCSS("outline-style", "none");
 
   await categories(page).getByRole("link", { name: "Retours" }).click();
   await expect(page).toHaveURL(/\/fr\/meteo\/retours$/);
