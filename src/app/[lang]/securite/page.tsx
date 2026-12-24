@@ -18,7 +18,6 @@ export default function SafetyPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Sécurité", path: "/fr/securite" }])} />
       <TextPage
-        eyebrow="Sécurité"
         title="Sécurité et limites"
         notice={<p className="notice notice-warn">Texte provisoire du prototype, à faire relire avant toute ouverture au public.</p>}
         summary={[{ id: "aide", label: "Ce qu’il aide à préparer" }, { id: "limites", label: "Ce que la carte ne dit pas" }, { id: "trace", label: "Ta trace GPX" }]}

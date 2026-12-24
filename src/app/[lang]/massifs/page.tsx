@@ -22,7 +22,6 @@ export default function MassifsPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Massifs", path: "/fr/massifs" }])} />
       <TextPage
-        eyebrow="Massifs"
         title="Massifs des Alpes"
         lede="Pour chacun : ouvrir la carte dessus, ce qu’AlpiSafe y montre, et où lire le bulletin d’avalanche officiel."
       >

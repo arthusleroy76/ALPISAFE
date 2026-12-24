@@ -160,7 +160,7 @@ export default function RouteComparator({ routes, details, onBack }: {
             {fromSheet(t.rows.orientation, (sheet) => sheet.orientations?.map((o) => t.orientations[o] ?? o).join(", ") || t.missing)}
             {fromSheet(t.rows.modified, (sheet) => {
               const day = sourceDay(sheet.modified);
-              return day ? <>{day}{isOld(sheet.modified, thisYear) && <> <strong className="pill">{t.old}</strong></>}</> : t.missing;
+              return day ? <>{day}{isOld(sheet.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}</> : t.missing;
             })}
             {received && (
               <>

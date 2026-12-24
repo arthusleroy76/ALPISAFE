@@ -65,7 +65,7 @@ export function OutingHeader({ track, outing, section }: { track: LoadedTrack; o
     <section className="outing-header" aria-label={fr.outingHeader.label} onKeyDown={(event) => { if (event.key === "Escape" && open) close(); }}>
       <div className="outing-header-top">
         <p className="outing-header-name">{name}</p>
-        {status !== "preparation" && <span className="pill">{status === "annulee" ? fr.saved.statusCancelled : fr.saved.statusReported}</span>}
+        {status !== "preparation" && <><span className="sr-only">, </span><span className="pill">{status === "annulee" ? fr.saved.statusCancelled : fr.saved.statusReported}</span></>}
         <button ref={toggle} type="button" className="button" aria-expanded={open} aria-controls="outing-report" onClick={() => setOpen((now) => !now)}>{fr.outingHeader.openReport}</button>
       </div>
       <p className="outing-header-meta">

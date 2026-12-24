@@ -161,7 +161,7 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
       <ul className="synthesis-lines">
         {synthesis.lines.map((line) => (
           <li key={line.id} data-testid={`synthesis-${line.id}`} className="stack">
-            <h3>{line.title} <span className="pill">{t.state[line.state]}</span></h3>
+            <h3>{line.title} : <span className="pill">{t.state[line.state]}</span></h3>
             <ul>{line.facts.map((fact, index) => <li key={`${index}-${fact}`}>{fact}</li>)}</ul>
             {line.link && <p><a href={line.link.href} target="_blank" rel="noopener noreferrer">{line.link.label}</a></p>}
             <p className="hint">{t.sheetSource} : {line.source}</p>

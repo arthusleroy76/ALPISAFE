@@ -19,8 +19,8 @@ export default function SuiviPage() {
     <>
       <article className="suivi-page">
         <header className="suivi-head">
-          <p className="eyebrow">{t.eyebrow}</p>
           <h1>{t.title}</h1>
+          <p>{t.lede}</p>
         </header>
         {providers.accounts.enabled ? (
           <SuiviClient />

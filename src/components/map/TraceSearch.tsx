@@ -84,7 +84,7 @@ export function TraceSearch({ search, resultsHidden = false, onPick, onPickRoute
                       <li key={route.id}>
                         <button type="button" className="route-row" data-route={`${route.source}-${route.id}`} onClick={() => onPickRoute(route)}>
                           <strong className="route-name"><Icon name={activityIconOf(route.activities)} size={18} /> {route.name}</strong>
-                          {route.activities.length > 0 && <span><span className="pill">{fr.routes.sources[route.source]}</span> {activitiesOf(route)}</span>}
+                          {route.activities.length > 0 && <span><span className="pill">{fr.routes.sources[route.source]}</span> · {activitiesOf(route)}</span>}
                           <span>{figuresOf(route)}</span>
                         </button>
                       </li>

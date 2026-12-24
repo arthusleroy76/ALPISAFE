@@ -64,7 +64,7 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
             <li key={outing.id}>
               <p>
                 <strong>{outing.title}</strong>
-                {outing.status !== "preparation" && <> <span className="pill">{outing.status === "annulee" ? fr.saved.statusCancelled : fr.saved.statusReported}</span></>}
+                {outing.status !== "preparation" && <> · <span className="pill">{outing.status === "annulee" ? fr.saved.statusCancelled : fr.saved.statusReported}</span></>}
               </p>
               {outing.details.area.trim() && <p className="hint">{outing.details.area.trim()}</p>}
               {planned(outing) && <p className="hint">{planned(outing)}</p>}

@@ -46,7 +46,7 @@ export const frComparateur = {
   returnsC2c: "Sorties sur camptocamp",
   returnsSki: "Sorties sur Skitour (tout le site)",
   lengthFrom: { source: "écrite par la source", trace: "calculée d’après le tracé reçu" },
-  lengthPartial: "tracé incomplet : la vraie distance peut être plus grande",
+  lengthPartial: "tracé incomplet : la distance réelle peut être plus grande",
   old: "ancienne",
   orientations: { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SW: "SO", W: "O", NW: "NO" } as Record<string, string>,
   weather: {

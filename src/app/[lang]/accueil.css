@@ -30,7 +30,7 @@
 
 /* Étapes : une vue par écran. */
 .etage { position: relative; width: 100%; max-width: calc(1078px + 2 * var(--gutter)); min-height: 100svh; margin: 0 auto; padding: 5rem var(--gutter) 6rem; display: flex; align-items: center; }
-.etage :is(h1, h2, p, li, .eyebrow) { text-shadow: var(--ombre); }
+.etage :is(h1, h2, p, li) { text-shadow: var(--ombre); }
 
 /* Premier écran : la phrase d'appui en haut à droite, le titre géant en bas, le badge dans le coin. */
 .hero.etage { min-height: calc(100svh - var(--header-h)); display: grid; grid-template: "appui" auto "." 1fr "titre" auto / minmax(0, 1fr); align-items: end; padding-block: clamp(1rem, 4vh, 2.5rem) max(8.5rem, 17vh); }
@@ -45,19 +45,14 @@
 .etapes { margin: 0; padding: 0; list-style: none; }
 .carte { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; width: min(34rem, 100%); padding-top: 1.4rem; border-top: 1px solid rgb(255 255 255 / .55); }
 .etape:nth-child(even) { justify-content: flex-end; }
-.etape .num { font-size: .75rem; letter-spacing: .08em; color: rgb(255 255 255 / .7); }
 .etape h2 { font-size: clamp(2.6rem, 5.4vw, 5rem); font-weight: 300; line-height: .95; letter-spacing: -.05em; text-wrap: balance; }
-.etape ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
-.etape li { position: relative; padding-left: 1.6rem; }
-.etape li::before { content: "—"; position: absolute; left: 0; }
+.etape ul { display: grid; gap: .9rem; margin: 0; padding: 0; list-style: none; }
 .etape :is(li, p:not(.statut)) { font-weight: 300; line-height: 1.55; color: rgb(255 255 255 / .84); }
-.statut { padding: .3rem .8rem; border: 1px solid rgb(255 255 255 / .45); border-radius: 75px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
-.statut-bientot { border-style: dashed; }
+.statut { font-size: .875rem; font-weight: 500; color: rgb(255 255 255 / .75); }
 
 /* Dernière vue : le fil entier, et le manifeste en grand. */
 .manifeste.etage { align-items: flex-end; }
 .manifeste > div { display: grid; gap: 1.5rem; max-width: 52rem; }
-.manifeste .eyebrow { color: rgb(255 255 255 / .75); }
 .manifeste h2 { font-size: clamp(2.5rem, 5.2vw, 4.9rem); font-weight: 300; line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
 .manifeste em { position: relative; font-style: normal; white-space: nowrap; }
 .manifeste em::after { content: ""; position: absolute; inset: auto 0 .04em; height: .12em; background: linear-gradient(90deg, rgb(var(--as-nappe-1)), rgb(var(--as-nappe-2)), rgb(var(--as-nappe-3))); transform-origin: left; }
@@ -70,21 +65,20 @@
 .accueil .button:hover { border-color: #fff; letter-spacing: .05em; }
 @media (prefers-reduced-motion: no-preference) { .accueil .button { transition: translate .8s var(--ease), letter-spacing .8s var(--ease), border-color .4s; } }
 
-/* Quatre lignes numérotées sur une bande claire : chacune se remplit de la nappe au survol. */
+/* Quatre lignes sur une bande claire : chacune se remplit de la nappe au survol. */
 .portes { position: relative; padding: clamp(5rem, 11vw, 9.5rem) var(--gutter); }
 .portes ol { max-width: 1078px; margin: 0 auto; padding: 0; list-style: none; border-bottom: 1px solid var(--as-ink); }
-.porte { position: relative; isolation: isolate; display: grid; grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 21rem); gap: 1.75rem; align-items: baseline; padding: 2.1rem 0; border-top: 1px solid var(--as-ink); color: var(--as-ink); text-decoration: none; }
-.porte .num { font-size: .75rem; color: var(--as-ink-muted); }
+.porte { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 21rem); gap: .75rem 1.75rem; align-items: baseline; padding: 2.1rem 0; border-top: 1px solid var(--as-ink); color: var(--as-ink); text-decoration: none; }
 .porte h3 { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 400; line-height: 1; letter-spacing: -.03em; }
 .porte p { font-size: 1rem; line-height: 1.45; color: var(--as-ink-muted); }
-.porte .bientot { grid-column: 3; justify-self: start; padding: .25rem .75rem; border: 1px dashed var(--as-ink); border-radius: 75px; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; }
+.porte .bientot { grid-column: 2; font-size: .875rem; font-weight: 500; }
 a.porte::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(var(--as-nappe-1)), rgb(var(--as-nappe-2)) 55%, rgb(var(--as-nappe-1))); clip-path: inset(0 100% 0 0); }
 /* Au doigt, un survol resterait collé après le toucher : la nappe ne vient qu'à la souris, ou au clavier. */
 a.porte:focus-visible::before { clip-path: inset(0); }
-a.porte:focus-visible :is(h3, p, .num) { color: #000; }
+a.porte:focus-visible :is(h3, p, .bientot) { color: #000; }
 @media (hover: hover) {
   a.porte:hover::before { clip-path: inset(0); }
-  a.porte:hover :is(h3, p, .num) { color: #000; }
+  a.porte:hover :is(h3, p, .bientot) { color: #000; }
 }
 @media (prefers-reduced-motion: no-preference) {
   a.porte::before { transition: clip-path 1.25s var(--ease); }
@@ -95,14 +89,13 @@ a.porte:focus-visible :is(h3, p, .num) { color: #000; }
 /* Bande noire : la limite en très grand, puis le détail et la page Sécurité. */
 .bande { position: relative; overflow: hidden; padding: clamp(5rem, 11vw, 9.5rem) var(--gutter); background: #000; color: #fff; }
 .bande h2 { max-width: 1078px; margin: 0 auto; font-size: clamp(3.5rem, 9vw, 8rem); font-weight: 400; line-height: .8; letter-spacing: -.05em; padding-bottom: .08em; text-wrap: balance; }
-.bande h2 span { color: rgb(var(--as-nappe-1)); }
 .bande-bas { max-width: 1078px; margin: 4rem auto 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 2rem 2.5rem; }
 .bande-bas p { max-width: 28rem; font-weight: 300; line-height: 1.5; color: rgb(255 255 255 / .78); }
 
 /* Commandes de rotation (seulement avec la 3D en mouvement) et source du relief. */
 .tourner { display: flex; align-items: center; gap: .4rem; }
 .accueil:not([data-scene="ready"]) .tourner { display: none; }
-.tourner span { padding-right: .6rem; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: rgb(255 255 255 / .75); text-shadow: var(--ombre); }
+.tourner span { padding-right: .6rem; font-size: .8125rem; color: rgb(255 255 255 / .75); text-shadow: var(--ombre); }
 .tourner button { width: 46px; height: 46px; display: grid; place-content: center; border: 1px solid rgb(255 255 255 / .35); border-radius: 75px; background: transparent; color: #fff; }
 .tourner button:hover { border-color: #fff; }
 .hero-credit { position: fixed; right: .5rem; bottom: .5rem; z-index: 4; max-width: calc(100vw - 1rem); padding: .25rem .6rem; border-radius: 75px; background: rgb(0 0 0 / .72); font-size: .66rem; line-height: 1.4; color: rgb(255 255 255 / .75); }
@@ -138,6 +131,6 @@ a.porte:focus-visible :is(h3, p, .num) { color: #000; }
   .hero-appui { justify-self: start; }
   .badge-defile { width: 4.75rem; height: 4.75rem; bottom: 4.75rem; }
   .etape:nth-child(even) { justify-content: flex-start; }
-  .porte { grid-template-columns: 2.5rem minmax(0, 1fr); gap: .5rem 1rem; padding: 1.6rem 0; }
-  .porte p, .porte .bientot { grid-column: 2; }
+  .porte { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: 1.6rem 0; }
+  .porte .bientot { grid-column: 1; }
 }

@@ -9,7 +9,7 @@ import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
 export default function manifest(): MetadataRoute.Manifest {
   const { bg, accent } = getDirection(ACTIVE_DIRECTION).light;
   return {
-    name: "AlpiSafe — préparer une sortie en montagne",
+    name: "AlpiSafe : préparer une sortie en montagne",
     short_name: "AlpiSafe",
     description: "Prépare ta sortie en montagne : météo, bulletins d'avalanche, itinéraires, refuges, fiche et trace, chaque donnée avec sa source et sa date.",
     start_url: "/fr",

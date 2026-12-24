@@ -270,10 +270,10 @@ test("proches : copie refusée, message d'échec avec les coordonnées toujours 
   await expect(page.getByText("45.00200")).toBeVisible();
 });
 
-test("proches : le surtitre ne dit « en direct » qu'avec une position récente", async ({ page }) => {
+test("proches : la page ne dit « en direct » qu'avec une position récente", async ({ page }) => {
   await mockView(page, { etat: "actif", points: RECENT });
   await page.goto(`/fr/suivi#${TOKEN}`);
-  await expect(page.locator(".eyebrow")).toHaveText("Position partagée");
+  await expect(page.getByText("La position partagée par quelqu’un")).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Partage actif" })).toContainText("récente");
 });
 

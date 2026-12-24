@@ -13,7 +13,7 @@ export const synthesisTexts = {
       const hour = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(askedAt);
       parts.push(`dernière demande le ${day} à ${hour}`);
     }
-    return parts.length ? `· ${parts.join(" · ")}` : "· toutes les rubriques ont une réponse";
+    return parts.length ? parts.join(" · ") : "toutes les rubriques ont une réponse";
   },
   gather: "Rassembler les infos",
   gathering: "Demande des infos…",

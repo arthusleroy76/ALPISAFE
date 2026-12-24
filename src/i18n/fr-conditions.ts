@@ -72,14 +72,13 @@ export const frConditions = {
     limitsTitle: "Ce que ce repère ne dit pas",
     limits: [
       "Il ne dit pas si la glace est formée, ni si elle tient : une cascade dépend de son exposition au soleil, de l’eau qui l’alimente, du vent et des redoux sur le versant, que le modèle ne voit pas.",
-      "Il vient d’un calcul de modèle sur une maille de plusieurs kilomètres : la vraie température sur ta cascade peut s’en écarter de plusieurs degrés.",
+      "Il vient d’un calcul de modèle sur une maille de plusieurs kilomètres : la température réelle sur ta cascade peut s’en écarter de plusieurs degrés.",
       "Aucune source ouverte d’état de la glace n’existe dans ce que lit AlpiSafe. Les retours de sorties récentes sont des récits datés, écrits par des personnes : lis la date de chacun.",
     ],
     storiesLink: "Sorties récentes sur camptocamp (récits datés)",
     credit: "Modèle : Open-Meteo.com, CC BY 4.0, assemblage DWD ICON.",
   },
   tool: {
-    eyebrow: "Outils",
     title: "Débits et repère de gel pour une sortie hors neige",
     lede: "Hauteur et débit des cours d’eau les plus proches d’un départ (France), et un repère de gel calculé pour la cascade de glace : des valeurs datées avec leur source et leurs limites, jamais un feu vert.",
     summary: [

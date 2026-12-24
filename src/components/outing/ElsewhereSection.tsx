@@ -34,7 +34,7 @@ export function ElsewhereLinks({ links }: { links: ElsewhereLink[] }) {
       {links.map((link) => (
         <li key={link.id}>
           <a href={link.url} target="_blank" rel="noopener noreferrer">{t.sites[link.id].name}</a>
-          {link.sendsPoint && <> <span className="pill">{t.withPoint}</span></>} : {t.sites[link.id].what}
+          {link.sendsPoint && <> (<span className="pill">{t.withPoint}</span>)</>} : {t.sites[link.id].what}
         </li>
       ))}
     </ul>

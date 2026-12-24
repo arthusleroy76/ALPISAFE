@@ -18,7 +18,6 @@ export default function LegalPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Mentions légales", path: "/fr/mentions-legales" }])} />
       <TextPage
-        eyebrow="Mentions légales"
         title="Mentions légales"
         lede="Qui publie AlpiSafe, comment le contacter et qui héberge le site."
         notice={<p className="notice notice-warn">Texte provisoire du prototype, à faire relire avant toute ouverture au public.</p>}

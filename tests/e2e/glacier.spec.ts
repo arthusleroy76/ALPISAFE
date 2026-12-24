@@ -11,16 +11,13 @@ const fontsUsed = (page: Page, selector: string) =>
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`pages de texte, thème ${colorScheme === "light" ? "clair" : "sombre"}`, () => {
     test.use({ colorScheme });
-    test("le fond suit le thème, un titre géant, la nappe une seule fois sous lui, un sommaire qui mène aux sections", async ({ page }) => {
+    test("le fond suit le thème, un titre géant, pas de halo flou, un sommaire qui mène aux sections", async ({ page }) => {
       for (const path of TEXT_PAGES) {
         await page.goto(path);
         expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), path).toBe(rgb(PALETTE[colorScheme].bg));
         const title = page.locator("h1");
         expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)), path).toBeGreaterThanOrEqual(64);
-        const nappe = page.locator(".nappe");
-        await expect(nappe, path).toHaveCount(1);
-        await expect(nappe).toHaveAttribute("aria-hidden", "true");
-        expect((await nappe.boundingBox())!.y, `${path} : la nappe est sous le titre, jamais derrière`).toBeGreaterThanOrEqual((await title.boundingBox())!.y + (await title.boundingBox())!.height);
+        await expect(page.locator(".nappe"), path).toHaveCount(0);
         const summary = page.getByRole("navigation", { name: "Sommaire" });
         const links = summary.getByRole("link");
         expect(await links.count(), path).toBeGreaterThanOrEqual(2);
@@ -38,14 +35,14 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
-test("la page introuvable a la même grammaire : titre géant et nappe sous lui", async ({ page }) => {
+test("la page introuvable a la même grammaire : titre géant, sans halo flou", async ({ page }) => {
   await page.goto("/fr/page-inexistante");
   await expect(page.locator("h1")).toHaveText("Cette page n’est pas sur la carte.");
-  await expect(page.locator(".nappe")).toHaveCount(1);
+  await expect(page.locator(".nappe")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "carte des Alpes" })).toBeVisible();
 });
 
-test("en-tête : transparent, 66 px, logo en minuscules à gauche, menu en petites capitales à droite", async ({ page }) => {
+test("en-tête : transparent, 66 px, logo en minuscules à gauche, menu en casse normale à droite", async ({ page }) => {
   await page.goto("/fr/sources");
   const header = await page.locator(".site-header").evaluate((el) => {
     const css = getComputedStyle(el);
@@ -57,8 +54,8 @@ test("en-tête : transparent, 66 px, logo en minuscules à gauche, menu en petit
   expect((await logo.boundingBox())!.x).toBeLessThan(80);
   for (const link of await page.locator(".site-header nav a").all()) {
     const style = await link.evaluate((el) => ({ transform: getComputedStyle(el).textTransform, size: parseFloat(getComputedStyle(el).fontSize) }));
-    expect(style.transform).toBe("uppercase");
-    expect(style.size).toBeLessThanOrEqual(12);
+    expect(style.transform).toBe("none");
+    expect(style.size).toBeLessThanOrEqual(14);
     expect((await link.boundingBox())!.x, "le menu est à droite").toBeGreaterThan(640 - 200);
   }
 });
@@ -97,13 +94,6 @@ test("formes : boutons et bouton de thème en pilule, sans ombre portée", async
     const shape = await page.locator(selector).evaluate((el) => ({ radius: getComputedStyle(el).borderTopLeftRadius, shadow: getComputedStyle(el).boxShadow }));
     expect(shape, selector).toEqual({ radius: "75px", shadow: "none" });
   }
-});
-
-test("la nappe dérive doucement, et s'arrête avec « réduire les animations »", async ({ page }) => {
-  await page.goto("/fr/securite");
-  expect(await page.locator(".nappe i").first().evaluate((el) => getComputedStyle(el).animationName)).not.toBe("none");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  expect(await page.locator(".nappe i").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
 });
 
 /** Lot 2 : l'accueil. La scène 3D et sa météo ne changent pas ; tout ce qui est posé dessus, si. */
@@ -154,14 +144,14 @@ test.describe("accueil Glacier", () => {
     expect(await manifesto.evaluate((el) => el.closest("[data-etage]") === [...document.querySelectorAll("[data-etage]")].at(-1))).toBe(true);
   });
 
-  test("quatre lignes numérotées sur fond blanc, qui se remplissent de la nappe au survol", async ({ page }) => {
+  test("quatre lignes sur fond blanc, qui se remplissent de la nappe au survol", async ({ page }) => {
     await page.goto("/fr");
     const doors = page.getByRole("region", { name: "Par où commencer" });
     expect(await doors.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
     const rows = doors.getByRole("listitem");
     await expect(rows).toHaveCount(4);
     for (const [i, name] of LINES.entries()) {
-      await expect(rows.nth(i)).toContainText(`0${i + 1}`);
+      await expect(rows.nth(i)).not.toContainText(`0${i + 1}`);
       await expect(rows.nth(i).getByRole("heading", { name })).toBeVisible();
     }
     await expect(rows.nth(0).getByRole("link")).toHaveAttribute("href", "/fr/carte");
@@ -184,7 +174,7 @@ test.describe("accueil Glacier", () => {
   });
 });
 
-/** Lot 3 : la carte et la préparation. Panneau blanc à angles vifs, étapes en gros chiffres, chiffres légers et statuts en pilule. */
+/** Lot 3 : la carte et la préparation. Panneau blanc à angles vifs, étapes en gros chiffres, chiffres légers et statuts écrits en texte atténué. */
 test.describe("carte Glacier", () => {
   const style = (page: Page, selector: string, pseudo?: string) =>
     page.locator(selector).first().evaluate((el, p) => {
@@ -219,26 +209,23 @@ test.describe("carte Glacier", () => {
         for (const font of await fontsUsed(page, ".panel")) expect(font).toMatch(/^"Inter Variable"/);
       });
 
-      test("les étapes de la préparation en gros chiffres 01 à 05, l'étape ouverte en gris plein", async ({ page }) => {
+      test("les étapes de la préparation sans numéro, l'étape ouverte en gris plein", async ({ page }) => {
         await openOuting(page);
         const bar = page.getByRole("navigation", { name: "Étapes de la préparation" });
-        await expect(bar.getByRole("button")).toHaveText([/^01Objectif/, /^02Conditions/, /^03Itinéraire/, /^04Équipe/, /^05Fiche/]);
+        await expect(bar.getByRole("button")).toHaveText([/^Objectif/, /^Conditions/, /^Itinéraire/, /^Équipe/, /^Fiche/]);
         const current = await style(page, '.step[aria-current="step"]');
         expect([current.bg, current.color, current.radius]).toEqual([ink, openText, "0px"]);
         expect((await style(page, ".step:not([aria-current])")).bg).toBe("rgba(0, 0, 0, 0)");
-        const number = await style(page, ".step-num");
-        expect(number.size).toBeGreaterThanOrEqual(20);
-        expect(number.weight).toBe("300");
-        expect(number.radius, "un chiffre, plus une pastille ronde").toBe("0px");
         const label = await style(page, ".step-label");
-        expect(label.size).toBeLessThanOrEqual(12);
-        expect(label.transform).toBe("uppercase");
+        expect(label.size).toBeGreaterThanOrEqual(12);
+        expect(label.size).toBeLessThanOrEqual(13);
+        expect(label.transform).toBe("none");
         for (const box of await bar.getByRole("button").evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
       });
     });
   }
 
-  test("la trace : grands chiffres légers, chacun avec son statut en pilule", async ({ page }) => {
+  test("la trace : grands chiffres légers, chacun avec son statut écrit à côté", async ({ page }) => {
     await openMap(page);
     await importTrack(page, "montee-fictive.gpx");
     for (const id of ["stat-distance", "stat-ascent", "stat-descent"]) {
@@ -248,12 +235,13 @@ test.describe("carte Glacier", () => {
     }
     const pills = page.locator(".stats .pill");
     await expect(pills.first()).toHaveText("calculée");
-    expect((await style(page, ".stats .pill")).radius).toBe("75px");
+    const pill = await style(page, ".stats .pill");
+    expect([pill.radius, pill.top, pill.transform]).toEqual(["0px", "0px", "none"]);
     const block = await style(page, ".stats");
     expect([block.radius, block.top, block.bottom]).toEqual(["0px", "1px", "1px"]);
   });
 
-  test("l'horaire : la durée en très grand, poids léger, avec « estimé » en pilule", async ({ page }) => {
+  test("l'horaire : la durée en très grand, poids léger, avec « estimé » écrit à côté", async ({ page }) => {
     await openOuting(page);
     await goToStep(page, "Itinéraire");
     const duration = await style(page, '[data-testid="schedule-duration"]');
@@ -261,10 +249,11 @@ test.describe("carte Glacier", () => {
     expect(duration.weight).toBe("300");
     const label = page.locator(".figure-label").filter({ hasText: "Durée de la sortie" });
     await expect(label.locator(".pill")).toHaveText("estimé");
-    expect((await style(page, ".figure-label .pill")).radius).toBe("75px");
+    const pill = await style(page, ".figure-label .pill");
+    expect([pill.radius, pill.top, pill.transform]).toEqual(["0px", "0px", "none"]);
   });
 
-  test("blocs du panneau : un trait fin au-dessus, une étiquette en capitales, ni cadre ni coin", async ({ page }) => {
+  test("blocs du panneau : un trait fin au-dessus, un titre en casse normale, ni cadre ni coin", async ({ page }) => {
     await openOuting(page);
     await goToStep(page, "Équipe");
     const blocks = await page.locator(".outing > section, .step-columns > .stack > section").evaluateAll((nodes) => nodes.map((el) => {
@@ -272,7 +261,7 @@ test.describe("carte Glacier", () => {
       return { top: css.borderTopWidth, left: css.borderLeftWidth, radius: css.borderTopLeftRadius, bg: css.backgroundColor, label: getComputedStyle(el.querySelector("h2")!).textTransform };
     }));
     expect(blocks.length).toBeGreaterThanOrEqual(3);
-    for (const block of blocks) expect(block).toEqual({ top: "1px", left: "0px", radius: "0px", bg: "rgba(0, 0, 0, 0)", label: "uppercase" });
+    for (const block of blocks) expect(block).toEqual({ top: "1px", left: "0px", radius: "0px", bg: "rgba(0, 0, 0, 0)", label: "none" });
   });
 
   test("commandes posées sur la carte : rondes ou en pilule, trait fin, sans ombre portée", async ({ page }) => {
@@ -288,7 +277,7 @@ test.describe("carte Glacier", () => {
   });
 });
 
-/** Lot 4 : Météo, Explorer et panneaux dans la même grammaire. Listes numérotées pleine largeur, traits fins, tableaux sans fond. */
+/** Lot 4 : Météo, Explorer et panneaux dans la même grammaire. Listes pleine largeur, traits fins, tableaux sans fond. */
 test.describe("panneaux Glacier", () => {
   const box = (page: Page, selector: string) =>
     page.locator(selector).evaluateAll((nodes) => nodes.map((el) => {
@@ -297,7 +286,7 @@ test.describe("panneaux Glacier", () => {
       return { x: Math.round(r.x), width: Math.round(r.width), radius: css.borderTopLeftRadius, left: css.borderLeftWidth, bottom: css.borderBottomWidth, bg: css.backgroundColor };
     }));
 
-  test("Explorer : les massifs en liste numérotée pleine largeur, plus en grille de cartes", async ({ page }) => {
+  test("Explorer : les massifs en liste pleine largeur, plus en grille de cartes", async ({ page }) => {
     await page.goto("/fr/carte/outils?onglet=explorer&section=massifs");
     // L'onglet s'affiche après le chargement de la page : on attend la liste avant de la mesurer.
     await expect(page.getByRole("button", { name: /^Écrins/ })).toBeVisible();
@@ -307,8 +296,7 @@ test.describe("panneaux Glacier", () => {
     for (const row of rows) expect([row.radius, row.left, row.bottom, row.bg]).toEqual(["0px", "0px", "1px", "rgba(0, 0, 0, 0)"]);
     const width = (await page.locator(".massifs").boundingBox())!.width;
     expect(rows[0].width).toBeGreaterThanOrEqual(width - 1);
-    await expect(page.locator(".massifs .num").first()).toHaveText("01");
-    await expect(page.locator(".massifs .num").first()).toHaveAttribute("aria-hidden", "true");
+    await expect(page.locator(".massifs .num")).toHaveCount(0);
     // Le nom reste le nom accessible du bouton.
     await expect(page.getByRole("button", { name: /^Écrins/ })).toHaveCount(1);
   });
@@ -322,7 +310,7 @@ test.describe("panneaux Glacier", () => {
     for (const row of await box(page, ".places button")) expect([row.radius, row.left, row.bottom]).toEqual(["0px", "0px", "1px"]);
   });
 
-  test("Météo : tableau sans fond, en-têtes en petites capitales sur un trait à l'encre", async ({ page }) => {
+  test("Météo : tableau sans fond, en-têtes atténués sur un trait à l'encre", async ({ page }) => {
     await openMap(page);
     await page.getByRole("tab", { name: "Conditions" }).click();
     await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
@@ -334,7 +322,7 @@ test.describe("panneaux Glacier", () => {
       const css = getComputedStyle(el);
       return { transform: css.textTransform, size: parseFloat(css.fontSize), bottom: css.borderBottomWidth, color: css.borderBottomColor };
     });
-    expect(head.transform).toBe("uppercase");
+    expect(head.transform).toBe("none");
     expect(head.size).toBeLessThanOrEqual(12);
     expect([head.bottom, head.color]).toEqual(["1px", rgb(PALETTE.light.accent)]);
     for (const bg of await table.locator("tr, td, th").evaluateAll((nodes) => [...new Set(nodes.map((n) => getComputedStyle(n).backgroundColor))])) expect(bg).toBe("rgba(0, 0, 0, 0)");

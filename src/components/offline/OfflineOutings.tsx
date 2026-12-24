@@ -57,7 +57,7 @@ export function OfflineOutings({ children }: { children: ReactNode }) {
   }
 
   return (
-    <TextPage eyebrow={t.eyebrow} title={t.title} lede={t.lede} notice={picked === undefined && asked && status === "ready" && <p role="alert" className="notice notice-warn">{fr.prepare.missing}</p>}>
+    <TextPage title={t.title} lede={t.lede} notice={picked === undefined && asked && status === "ready" && <p role="alert" className="notice notice-warn">{fr.prepare.missing}</p>}>
       <List status={status} outings={outings} onRead={setPicked} />
       {children}
     </TextPage>
