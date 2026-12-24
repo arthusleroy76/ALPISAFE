@@ -19,6 +19,9 @@ const read = (value: string | null | undefined): URL | null => {
   }
 };
 
+/** Licences des deux sources, quand la fiche n'en a pas laissé l'adresse. */
+export const LICENCE_URLS = { c2c: "https://creativecommons.org/licenses/by-sa/3.0/", osm: "https://opendatacommons.org/licenses/odbl/1-0/" } as const;
+
 /** La page de l'itinéraire chez sa source, construite depuis son numéro. */
 export const pageUrlOf = (source: RouteSource, id: number) => (source === "c2c" ? `${SITES.c2c}/routes/${id}` : `${SITES.osm}/relation/${id}`);
 
@@ -27,6 +30,15 @@ export const outingsUrlOf = (id: number) => `${SITES.c2c}/outings?r=${id}`;
 
 /** Page publique des sorties de Skitour : son moteur de recherche n'a pas d'adresse stable, aucune recherche n'est construite. */
 export const SKITOUR_OUTINGS_URL = "https://skitour.fr/sorties";
+
+/** La page qui nomme les auteurs : l'historique chez camptocamp, la relation chez OpenStreetMap. */
+export const historyUrlOf = (source: RouteSource, id: number) => (source === "c2c" ? `${SITES.c2c}/routes/history/${id}/fr` : pageUrlOf(source, id));
+
+/** Le numéro d'une adresse de page gardée ; `null` si ce n'est pas la page d'un itinéraire de cette source. */
+export function routeIdOf(source: RouteSource, url: string | null): number | null {
+  const id = Number(url?.split("/").pop());
+  return Number.isInteger(id) && id > 0 && url === pageUrlOf(source, id) ? id : null;
+}
 
 export const isPageUrl = (value: string | null | undefined, source: RouteSource, id: number) => value === pageUrlOf(source, id);
 
