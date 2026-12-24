@@ -4,6 +4,7 @@
  */
 import { haversineM } from "../track/stats";
 import { CLIP_MARGIN_M, widen, type Bbox } from "./geo";
+import { LICENCE_URLS } from "./links";
 import type { RouteActivity, RouteDetails, RouteSummary } from "./c2c";
 import { boxOf, isDay, number, object, text, type Position } from "./read";
 
@@ -166,7 +167,7 @@ export function parseOverpassRoute(json: unknown, area: Bbox): (RouteDetails & {
     hasGeometry: clipped.segments.length > 0,
     modified: isDay(day) ? day : null,
     pageUrl,
-    licence: { name: "ODbL", url: "https://opendatacommons.org/licenses/odbl/1-0/", attributionUrl: pageUrl },
+    licence: { name: "ODbL", url: LICENCE_URLS.osm, attributionUrl: pageUrl },
     links: [{ label: "Waymarked Trails", url: `https://${isMtb(tags) ? "mtb" : "hiking"}.waymarkedtrails.org/#route?id=${id}` }],
     segments: clipped.segments,
     cut: clipped.cut || missing,

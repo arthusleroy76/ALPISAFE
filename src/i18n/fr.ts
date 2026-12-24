@@ -901,6 +901,13 @@ export const fr = {
     noAuthors: "noms non lus, voir « Historique et auteurs »",
     authorsOnPage: "Contributeurs : voir la page camptocamp.",
     licenceText: "Texte de la licence CC BY-SA (nouvel onglet)",
+    licenceTextOsm: "Texte de la licence ODbL (nouvel onglet)",
+    relire: {
+      osmTitle: "Trace lue sur OpenStreetMap",
+      noTrackTitle: "Itinéraire sans tracé",
+      noTrack: (name: string) => `${name} : aucun tracé joint.`,
+      noTrackDate: "Date de mise à jour : voir la page source.",
+    },
     preview: "Voir sur la carte",
     load: "Ouvrir cet itinéraire",
     replace: "Remplacer ma trace",

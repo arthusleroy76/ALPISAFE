@@ -10,6 +10,7 @@ import { Gate } from "./Gate";
 import { useParcours, useStepVisit } from "./PrepContext";
 import { reviewOf, ReviewSheet } from "./ReviewSheet";
 import { RouteRatings } from "./RouteRatings";
+import { RouteSourceBlock } from "./RouteSourceBlock";
 
 const t = fr.prepare.review;
 
@@ -62,6 +63,7 @@ function Body() {
         }}
       />
       <RouteRatings outing={outing} credit />
+      <RouteSourceBlock outing={outing} />
       <Remove />
     </>
   );
