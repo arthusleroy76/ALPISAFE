@@ -12,6 +12,7 @@ Tout ce que le code ne peut pas faire seul : un clic, un compte, une clé, une l
 | 1.4 | Demander une clé DATAtourisme (formulaire « Utiliser les données ») | Formulaire envoyé par la personne le 14/12/2026, clé attendue ; à poser dans `.env.local` sous `DATATOURISME_API_KEY` | Hébergements en plus de refuges.info |
 | 1.6 | Faire relire par un juriste : `confidentialite-brouillon.md`, `conditions-brouillon.md`, `moderation-policy.md`, `safety-policy.md`, `responsibility.md` | Brouillons jamais relus | Publication de ces pages |
 | 1.8 | Hydrologie suisse : demander à la division Hydrologie de l'OFEV (hydrologie@bafu.admin.ch) un compte de transfert de fichiers pour les valeurs en direct des stations | Les conditions générales du BAFU (16/09/2019, lues le 22/12/2026) : accès « avec un compte personnel ouvert par la division Hydrologie », usage commercial permis, pas plus d'un téléchargement toutes les 10 minutes. Aucun JSON public trouvé. Aucune lettre n'est partie : c'est toi qui écris | Débit et hauteur des cours d'eau suisses (aujourd'hui : lien vers hydrodaten.admin.ch seulement) |
+| 1.9 | Seulement si les stations automatiques sont choisies : souscrire à l'API « Package Observations » de Météo-France (gratuit) | Marche à suivre dans `avalanche-france-couverture.md`. La clé du bulletin suffira peut-être : à essayer. Jamais de clé dans le chat ni dans le code. |
 
 ## 2. Lettres à envoyer (brouillons prêts, rien n'est parti)
 
@@ -54,6 +55,7 @@ Aucun achat ne se fait sans ton accord, montant compris.
 | 4.12 | Glaciers hors Suisse (constat du 22/12/2026, `docs/superpowers/specs/2026-12-22-glaciers-hors-suisse-sources.md`) : décider si on branche le Haut-Adige (CC BY 4.0, 1997/2005/2017) et l'Autriche (GI 1 à GI 3 puis GI 5) en premier. Aucun compte ni courriel n'est nécessaire pour ces deux-là |
 | 4.13 | Glaciers français : écrire au laboratoire IGE (Grenoble, équipe d'Antoine Rabatel, auteur de l'inventaire Gardent et al. 2014) pour demander si les contours 1967-71, 2003 et 2006-09 se téléchargent quelque part et sous quelle licence (redistribution simplifiée, usage commercial). Ou interroger GLIMS (NSIDC-0272) et NSIDC User Services sur la licence. Rien n'est envoyé |
 | 4.14 | Haut-Adige : confirmer par courriel à l'Ufficio Idrologia e dighe de la province de Bolzano que les services WFS du catasto (CC0, 1997 à 2023) peuvent être interrogés par une application publique. Facultatif tant que le Zenodo suffit |
+| 4.15 | Avalanche en France (24/12/2026) : choisir quoi ajouter parmi les cinq propositions de `avalanche-france-couverture.md` |
 
 Réglé le 11/12/2026, à la question « Tu valides les couleurs des orientations et des pentes calculées (4.8, 4.9) ? », réponse « Oui, je valide » : orientations en bleus et verts d'eau (nord sombre, sud pâle) ; pentes calculées avec les classes et couleurs de l'IGN. Le 14/12, à la question « Tu gardes 25° pour les orientations et le zoom 12 pour les pentes calculées ? », réponse « Oui, garde-les » : seuils gardés.
 
