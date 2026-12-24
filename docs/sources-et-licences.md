@@ -96,8 +96,9 @@ Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planificat
 | Nominatim public (OpenStreetMap) | Politique lue le 30/11/2026 : pas d'autocomplétion, 1 requête/s au total pour l'application, identification obligatoire, retrait possible à tout moment (https://operations.osmfoundation.org/policies/nominatim/) | Écarté au profit de Photon |
 | swisstopo `SearchServer` | Suisse seulement ; usage raisonnable annoncé à 20 requêtes/min en moyenne (FAQ, lu dans un résultat de recherche, **à vérifier** sur la page) | Non branché |
 | IGN SCAN 25 | Couche absente du WMTS public (testé) ; accès privé avec clé, licence propre à l'IGN, payante pour certains usages | À vérifier auprès de l'IGN avant tout branchement |
-| SLF (Suisse), mesures de stations | CC BY 4.0 avec lien www.slf.ch ; relu le 21/12/2026 | **Hauteur de neige branchée le 21/12/2026** (section plus bas) ; autres mesures (vent, températures) non branchées |
+| SLF (Suisse), mesures de stations | CC BY 4.0 avec lien www.slf.ch ; relu le 24/12/2026 | **Branché** : hauteur de neige (21/12), air, vent, rafales et relevés à la main (24/12), section plus bas |
 | Météo-France, observations (API ciblée DPObs, jeu SYNOP) | Relu le 21/12/2026 : jeton OAuth2, 24 h de profondeur, une station par demande, hauteur de neige (`sss` ?) non définie sur la page, licence et quotas non indiqués, stations de montagne non mentionnées ; jeu SYNOP de data.gouv.fr (Licence Ouverte 2.0) archivé, dernière mise à jour 29/03/2022 | Non branché ; à rouvrir si Météo-France confirme la hauteur de neige en montagne et ses conditions |
+| Météo-France, réseau nivo-météorologique (fichiers publics) | [Fiche data.gouv.fr](https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique), Licence Ouverte 2.0, sans clé, gratuit ; lue le 24/12/2026 | **Branché le 24/12/2026** (section « Postes nivo-météo ») |
 | SLF `/imis/daily-snow` | Doc de l'API le 21/12/2026 : valeurs « modeled by the snowpack model », donc un modèle, pas une mesure | Écarté, jamais mêlé aux mesures |
 | Météo-France (bulletins avalanche, API) | Licence Ouverte 2.0 ; clé du portail des API à créer par la personne | Construit le 9/12, en attente de la clé (voir plus bas) |
 | EAWS et services autrichiens, italiens, allemands, slovènes (CAAML) | à vérifier | Sprint 3 |
@@ -195,6 +196,16 @@ Méthode `verifier-une-source`, conception `superpowers/specs/2026-12-21-hauteur
 - Affichage : station, distance, altitude, valeur, date et heure de la mesure ; réserves « loin » (> 15 km), « ancienne » (> 3 h), valeur cachée au-delà de 48 h, rien au-delà de 40 km ; seuils d'AlpiSafe, pas scientifiques. Attribution : « WSL-Institut pour l'étude de la neige et des avalanches SLF (www.slf.ch), CC BY 4.0 ».
 - Modèle : Open-Meteo `snow_depth` (mètres, ICON D2, EU, mondial), lu dans la demande groupée des étages d'altitude (7 variables, aucun appel de plus), converti en cm, étiqueté « modèle ». Jamais mêlé aux mesures.
 - Avant ouverture publique : s'inscrire à data@slf.ch (action de la personne) ; relire les conditions générales et les limites d'usage du SLF (non publiées pour cette API) ; Météo-France à rouvrir pour la France.
+
+## Stations du SLF : air, vent et relevés à la main (branchés le 24/12/2026)
+- Relu le 24/12/2026 : [page du service de données](https://www.slf.ch/en/services-and-products/slf-data-service/) (CC BY 4.0 ; « manual measurement sites » et « IMIS stations (automatic stations) ») et `https://measurement-api.slf.ch/openapi.json`. Mêmes conditions que la hauteur de neige.
+- Ajoutés : `TA_30MIN_MEAN` (°C), `VW_30MIN_MEAN`, `VW_30MIN_MAX`, `DW_30MIN_MEAN` (m/s et degrés, convertis en km/h) des stations IMIS de neige et de vent ; `GET /public/api/study-plot/stations` et `/measurements` (`HS`, `HN_1D` en cm, relevés à la main, 85 sites le 24/12). Aucune coordonnée envoyée.
+
+## Postes nivo-météo de Météo-France (branchés le 24/12/2026)
+- Lu le 24/12/2026 : fiche data.gouv.fr « [Archive réseau nivo-météorologique](https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique) », Licence Ouverte 2.0 (usage commercial permis ; citer « Météo-France » et la date de mise à jour) ; [descriptif technique du 22/04/2026](https://static.data.gouv.fr/resources/archive-reseau-nivo-meteorologique/20260422-141132/observations-descriptif-technique-donnees-nivo-20260422.pdf).
+- Accès : `https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE/nivo_<année>.csv.gz`, sans clé, gratuit, 363 ko le 24/12, réécrit à 6 h 30 UTC. Aucun quota publié : relais serveur, une lecture par heure et par instance. Aucune garantie de disponibilité ; aucune coordonnée envoyée.
+- Affiché : poste, altitude, distance, date et heure du relevé, attribution « Météo-France, réseau nivo-météorologique », licence, mention de la conversion des unités. Jamais `aval_risque`.
+- Constat : les colonnes d'avalanches observées sont vides depuis des années (voir la conception `superpowers/specs/2026-12-24-mesures-neige-stations-design.md`).
 
 ## Bulletin d’avalanche de Météo-France (BRA, branché le 9/12/2026)
 - Licence lue le 9/12/2026 : fiche data.gouv.fr « [Bulletin d’estimation du risque d’avalanche](https://www.data.gouv.fr/datasets/bulletin-destimation-du-risque-davalanche/informations) » (producteur Météo-France), **Licence Ouverte / Open Licence 2.0** (Etalab) : réutilisation libre, y compris commerciale, en citant la source et la date de mise à jour. La fiche est marquée « archivée » sur data.gouv.fr.
