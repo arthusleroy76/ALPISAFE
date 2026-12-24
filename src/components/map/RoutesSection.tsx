@@ -11,6 +11,7 @@ import { applyFilters } from "@/domain/routes/filters";
 import { MAX_COMPARED, MIN_COMPARED, routeKey } from "@/domain/outing/route-compare";
 import { outingsUrlOf, SKITOUR_OUTINGS_URL } from "@/domain/routes/links";
 import { osmSearches } from "@/domain/routes/osm";
+import { skitourOn } from "@/domain/routes/skitour";
 import { isOld, ROUTES_WARNING, sourceDay } from "@/domain/routes/routes";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
@@ -25,6 +26,7 @@ type Loaded = RouteDetails & { cut?: boolean; gaps?: boolean };
 type Segments = RouteDetails["segments"];
 
 const t = fr.routes;
+const SkitourSection = dynamic(() => import("./SkitourSection"));
 /** Chargé à l'ouverture seulement : le budget de poids de la carte est presque plein. */
 const RouteComparator = dynamic(() => import("./RouteComparator"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 
@@ -357,6 +359,10 @@ export function RoutesSection({ routes, activity, onPreview, onLoad, onVariant, 
         </>
       )}
       {(open || search.step === "found") && <p className="hint">{t.credit(enabled)}</p>}
+      {/* Masqué plutôt que retiré derrière une fiche : ses résultats restent au retour. Une nouvelle zone repart de zéro. */}
+      {skitourOn && search.step === "found" && (chosen === "" || chosen === "ski") && (
+        <div hidden={!!open || comparing}><SkitourSection key={`${search.area.center.lat},${search.area.center.lng}`} center={search.area.center} /></div>
+      )}
     </section>
   );
 }
