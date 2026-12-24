@@ -172,6 +172,26 @@ test("la fiche avec un bulletin lu tient à 360 px", async ({ page }) => {
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
 
+test("l'enregistrement de la sortie ne décale pas la page sous le doigt", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click({ trial: true });
+  // Hauteurs relevées à chaque image, du choix du lieu jusqu'à la ligne « Gardée sur cet appareil ».
+  const heights = await page.evaluate(async () => {
+    const seen = new Set<number>();
+    [...document.querySelectorAll("button")].find((button) => button.textContent === "Vanoise")!.click();
+    for (let saved = false; !saved; ) {
+      await new Promise((done) => requestAnimationFrame(done));
+      const actions = document.querySelector(".prep-actions");
+      if (!actions || !document.querySelector(".prep-chosen")) continue;
+      seen.add(actions.getBoundingClientRect().height);
+      saved = !!actions.textContent?.includes("Gardée sur cet appareil");
+    }
+    return [...seen];
+  });
+  expect(heights).toHaveLength(1);
+});
+
 test("itinéraires de la zone à 360 px : chaque fiche camptocamp a son lien, d'un seul tenant", async ({ page, network }) => {
   // La liste est coupée à douze, du plus proche au plus loin : sans les sentiers, elle est toute à camptocamp.
   network.down.add("osm");

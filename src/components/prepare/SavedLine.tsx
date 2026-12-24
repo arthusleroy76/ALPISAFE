@@ -12,5 +12,6 @@ const clock = (iso: string) => {
 export function SavedLine() {
   const { outing, savedAt, failed } = useParcours();
   if (failed) return <p role="alert" className="field-error">{fr.prepare.saveFailed}</p>;
-  return savedAt ? <p className="prep-saved">{savedAt === outing?.savedAt ? fr.prepare.savedAt(clock(savedAt)) : ""}</p> : null;
+  // La ligne tient sa place avant d'être écrite : sinon la page glisse sous le doigt à l'enregistrement.
+  return outing ? <p className="prep-saved">{savedAt && savedAt === outing.savedAt ? fr.prepare.savedAt(clock(savedAt)) : ""}</p> : null;
 }
