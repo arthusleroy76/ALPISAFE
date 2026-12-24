@@ -52,7 +52,7 @@ function Facts({ route }: { route: RouteSummary }) {
   return (
     <>
       <p className="route-facts">
-        <span><Icon name={activityIconOf(route.activities)} size={18} /> <Source route={route} /> {activitiesOf(route)}</span>
+        <span><Icon name={activityIconOf(route.activities)} size={18} /> <Source route={route} />{route.activities.length > 0 && ` · ${activitiesOf(route)}`}</span>
       </p>
       <ul className="route-facts route-facts-list" aria-label={f.list}>
         {route.elevationMax !== null && <li><Icon name="elevationMax" size={18} /> {f.elevationMax(formatElevation(route.elevationMax))}</li>}
@@ -122,7 +122,7 @@ function Sheet({ open, backLabel, onBack, onRetry, onImport, ...actions }: {
   const dated = details && (
     <p className="hint">
       {modified ? t.modified[details.source](modified) : t.noDate}
-      {isOld(details.modified, thisYear) && <> <strong className="pill">{t.old}</strong></>}
+      {isOld(details.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}
     </p>
   );
   return (
@@ -337,8 +337,8 @@ export function RoutesSection({ routes, activity, onPreview, onLoad, onVariant, 
                     <button type="button" className="route-row" data-route={`${route.source}-${route.id}`} onClick={() => void routes.show(route)}>
                       <strong className="route-name"><Icon name={activityIconOf(route.activities)} size={18} /> {route.name}</strong>
                       <span>
-                        <Source route={route} /> {activitiesOf(route)} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : t.noPosition}
-                        {!route.hasGeometry && <> <span className="pill">{t.noTrace}</span></>}
+                        <Source route={route} />{route.activities.length > 0 && ` · ${activitiesOf(route)}`} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : t.noPosition}
+                        {!route.hasGeometry && <> · <span className="pill">{t.noTrace}</span></>}
                       </span>
                       <span>{[gradesOf(route), heights].filter(Boolean).join(" · ")}</span>
                     </button>

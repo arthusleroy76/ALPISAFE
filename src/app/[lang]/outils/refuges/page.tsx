@@ -30,7 +30,6 @@ export default function OutilRefugesPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Trouver un refuge", path: "/fr/outils/refuges" }])} />
       <TextPage
-        eyebrow={t.eyebrow}
         title={t.title}
         lede={t.lede}
         summary={[

@@ -18,7 +18,7 @@ export default function NouveauMotDePassePage() {
   if (!providers.accounts.enabled) notFound();
   return (
     <>
-      <TextPage eyebrow={t.eyebrow} title={t.newPasswordTitle}>
+      <TextPage title={t.newPasswordTitle}>
         <NouveauMotDePasseClient />
       </TextPage>
       <SiteFooter />

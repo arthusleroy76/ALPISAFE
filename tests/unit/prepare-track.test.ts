@@ -61,6 +61,6 @@ describe("titres des étapes", () => {
     const written = Object.fromEntries(PREP_STEPS.map((step) => [step.id, [step.title, step.phrase]]));
     expect(written.conditions).toEqual(["Que sait-on des conditions ?", "Ce que dit le bulletin, ce qui a été vu sur place, et ce que tu en penses."]);
     expect(written.organisation).toEqual(["Comment s’organise la sortie ?", "De la veille au départ, avec qui tu pars et ce que tu emportes."]);
-    expect(written.repli).toEqual(["Qu’est-ce qui ferait changer le plan ?", "Décide-le maintenant, au calme. Ce sera plus simple sur place."]);
+    expect(written.repli).toEqual(["Qu’est-ce qui ferait changer le plan ?", "Décide-le maintenant, au calme. Sur place, tu n’auras plus qu’à l’appliquer."]);
   });
 });

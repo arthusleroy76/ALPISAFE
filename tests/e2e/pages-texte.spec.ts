@@ -19,7 +19,7 @@ for (const size of SIZES) {
         expect(top, `${path} : texte à ${Math.round(top)} px sur ${size.height}`).toBeLessThanOrEqual(size.height * 0.55);
         const title = page.locator("h1");
         expect(await title.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)), path).toBeLessThanOrEqual(80);
-        expect((await page.locator(".nappe").boundingBox())!.height, path).toBeLessThanOrEqual(80);
+        await expect(page.locator(".nappe"), path).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${path} : pas de défilement horizontal`).toBe(true);
       });
     }

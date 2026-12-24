@@ -58,7 +58,7 @@ export function RouteRatings({ outing, credit = false }: { outing: SavedOuting; 
       {credit && <p className="hint">{ROUTES_WARNING}</p>}
       <p className="hint">
         {modified ? t.modified(modified) : t.undated}
-        {isOld(origin.modified, new Date().getFullYear()) && <> <strong className="pill">{fr.routes.old}</strong></>}
+        {isOld(origin.modified, new Date().getFullYear()) && <> (<strong className="pill">{fr.routes.old}</strong>)</>}
         {copied && `, ${t.copied(copied)}`}. <a href={origin.licence.attributionUrl} target="_blank" rel="noopener">{fr.routes.attribution.c2c}</a>. <a href={origin.pageUrl} target="_blank" rel="noopener">{t.sheet}</a>
       </p>
       {credit && <RouteCredit origin={origin} />}

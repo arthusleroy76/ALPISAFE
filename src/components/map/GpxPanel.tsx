@@ -27,7 +27,7 @@ export function RouteOriginNotice({ origin }: { origin: RouteOrigin }) {
       <p className="notice notice-warn">{ROUTES_WARNING}</p>
       <p className="hint">
         {modified ? t.modified[origin.source](modified) : t.noDate}
-        {isOld(origin.modified, thisYear) && <> <strong className="pill">{t.old}</strong></>}
+        {isOld(origin.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}
       </p>
       {origin.cut && <p className="notice">{t.cut}</p>}
       {origin.gaps && <p className="notice">{t.gaps}</p>}
@@ -176,8 +176,8 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
           )}
           <div className="row">
             {onConditions
-              ? <button type="button" className="button button-primary" onClick={onConditions}><span>{t2.conditions}</span><Icon name="arrow" /></button>
-              : <button type="button" className="button button-primary" onClick={onPrepare}><span>Préparer la sortie</span><Icon name="arrow" /></button>}
+              ? <button type="button" className="button button-primary" onClick={onConditions}><span>{t2.conditions}</span></button>
+              : <button type="button" className="button button-primary" onClick={onPrepare}><span>Préparer la sortie</span></button>}
             <button type="button" className="button" onClick={onRecenter}><Icon name="target" /><span>Recentrer sur la trace</span></button>
           </div>
         </>

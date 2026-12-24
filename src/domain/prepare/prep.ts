@@ -9,7 +9,7 @@ export const PREP_STEPS = [
   { id: "meteo", label: "Météo", title: "Quelle météo surveiller ?", phrase: "La prévision du lieu, de la nuit au soir, en quatre créneaux." },
   { id: "conditions", label: "Conditions", title: "Que sait-on des conditions ?", phrase: "Ce que dit le bulletin, ce qui a été vu sur place, et ce que tu en penses." },
   { id: "organisation", label: "Organisation", title: "Comment s’organise la sortie ?", phrase: "De la veille au départ, avec qui tu pars et ce que tu emportes." },
-  { id: "repli", label: "Repli", title: "Qu’est-ce qui ferait changer le plan ?", phrase: "Décide-le maintenant, au calme. Ce sera plus simple sur place." },
+  { id: "repli", label: "Repli", title: "Qu’est-ce qui ferait changer le plan ?", phrase: "Décide-le maintenant, au calme. Sur place, tu n’auras plus qu’à l’appliquer." },
   { id: "relire", label: "Relire", title: "Relire la préparation", phrase: "Ce que tu as noté, ce qu’il reste à vérifier, et ce qu’AlpiSafe n’évalue pas." },
 ] as const;
 

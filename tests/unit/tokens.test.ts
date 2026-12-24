@@ -174,6 +174,15 @@ describe("directions visuelles", () => {
     expect(themeCss(ACTIVE_DIRECTION).split("\n")[0]).toContain(`--as-nappe-1:${NAPPE.clair};`);
   });
 
+  it("un avertissement, fond légèrement teinté d'orange, garde l'encre à 7:1 dans les deux thèmes", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      const { surface, ink, warn } = tokens.getDirection(ACTIVE_DIRECTION)[scheme];
+      const channel = (i: number) => Math.round(parseInt(warn.slice(i, i + 2), 16) * 0.1 + parseInt(surface.slice(i, i + 2), 16) * 0.9).toString(16).padStart(2, "0");
+      const tint = `#${channel(1)}${channel(3)}${channel(5)}`;
+      expect(contrastRatio(ink, tint), scheme).toBeGreaterThanOrEqual(7);
+    }
+  });
+
   it("expose les mêmes variables en style en ligne", () => {
     const vars = styleVars(directions[1], "dark");
     expect(vars["--as-bg"]).toBe(directions[1].dark.bg);

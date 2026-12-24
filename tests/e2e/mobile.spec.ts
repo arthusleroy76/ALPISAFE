@@ -353,8 +353,9 @@ test("sur téléphone, la barre d'onglets Glacier : quatre cases à trait fin, l
   }));
   for (const tab of tabs) {
     expect(tab.bg).toBe(tab.selected ? rgb(PALETTE.light.accent) : "rgba(0, 0, 0, 0)");
-    expect([tab.transform, tab.radius]).toEqual(["uppercase", "0px"]);
+    expect([tab.transform, tab.radius]).toEqual(["none", "0px"]);
     expect(tab.size).toBeLessThanOrEqual(12);
+    expect(tab.size).toBeGreaterThanOrEqual(12);
   }
   // Le trait de poignée laisse la place à « Voir la carte », présent dans toutes les vues (configurateur, 22/12/2026).
   const seeMap = page.locator(".sheet-handle").getByRole("button", { name: "Voir la carte" });

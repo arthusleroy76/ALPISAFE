@@ -3,7 +3,7 @@ import { chromium, type Page } from "@playwright/test";
 import { background, drawCalls, openHome, pixels, progress, scene, scrollTo, turn, watchDraws, withoutWebgl } from "./home-support";
 import { expect, openMap, test } from "./support";
 
-/** Les quatre lignes numérotées, sous le fil. */
+/** Les quatre lignes, sous le fil. */
 const LINES = ["Explorer les Alpes", "Préparer une sortie", "Météo et avalanche", "Matériel"];
 const STEPS = ["Trouver un lieu", "Préparer ta sortie", "Partager avec tes proches", "Vendre et acheter entre pratiquants"];
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);

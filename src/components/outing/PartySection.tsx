@@ -38,10 +38,10 @@ export function PartySection({ details, onChange }: { details: Details; onChange
               </div>
               {PIECES.map((piece) => {
                 const state = details.checks[person]?.[piece.id] ?? null;
-                const choices: { value: State | null; label: string; mark: string }[] = [
-                  { value: null, label: fr.party.notSet, mark: "?" },
-                  { value: "declare", label: fr.party.declared, mark: "✔" },
-                  { value: "non-fait", label: fr.party.notDone, mark: "✖" },
+                const choices: { value: State | null; label: string }[] = [
+                  { value: null, label: fr.party.notSet },
+                  { value: "declare", label: fr.party.declared },
+                  { value: "non-fait", label: fr.party.notDone },
                 ];
                 return (
                   <fieldset key={piece.id} className="party-check">
@@ -50,7 +50,6 @@ export function PartySection({ details, onChange }: { details: Details; onChange
                       {choices.map((choice) => (
                         <label key={choice.label} data-on={state === choice.value}>
                           <input type="radio" name={`${person}-${piece.id}`} checked={state === choice.value} onChange={() => onChange({ ...details, checks: setState(details.checks, person, piece.id, choice.value) })} />
-                          <span aria-hidden="true" className="mark">{choice.mark}</span>
                           <span>{choice.label}</span>
                         </label>
                       ))}

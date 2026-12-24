@@ -21,11 +21,10 @@ export default function OutilsPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }])} />
       <TextPage
-        eyebrow="Outils"
         title={TITLE}
         lede="Ces outils t’aident à préparer une sortie : ils ne décident jamais à ta place sur le terrain."
       >
-        <ul>
+        <ul className="page-titles">
           {outils.map((outil) => (
             <li key={outil.path}>
               <h2><Link href={outil.path}>{outil.title}</Link></h2>

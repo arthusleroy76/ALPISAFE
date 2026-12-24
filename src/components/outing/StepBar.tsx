@@ -7,12 +7,11 @@ export function StepBar({ step, gaps, onStep }: { step: StepId; gaps: Record<Ste
   return (
     <nav aria-label="Étapes de la préparation" className="stepbar">
       <ol>
-        {STEPS.map((item, index) => {
+        {STEPS.map((item) => {
           const open = gaps[item.id].length;
           return (
             <li key={item.id}>
               <button type="button" className="step" aria-current={step === item.id ? "step" : undefined} onClick={() => onStep(item.id)}>
-                <span className="step-num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
                 <span className="step-label">{item.label}</span>
                 {open > 0 && <span className="sr-only">, {open} à renseigner</span>}
                 {open > 0 && <span className="step-open" aria-hidden="true">{open}</span>}

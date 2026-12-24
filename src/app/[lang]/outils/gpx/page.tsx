@@ -23,7 +23,6 @@ export default function OutilGpxPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Lire une trace GPX", path: "/fr/outils/gpx" }])} />
       <TextPage
-        eyebrow={t.eyebrow}
         title={t.title}
         lede={t.lede}
         summary={[{ id: "lecture", label: "Ce qu’il lit" }, { id: "confidentialite", label: "Ce qui part, ce qui reste" }, { id: "limites", label: "Formats et limites" }]}

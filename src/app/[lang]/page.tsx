@@ -26,7 +26,7 @@ function Hero() {
       <KineticText as="h1" id="accroche" text="Lis la montagne avant d’y aller." />
       <div className="hero-appui">
         <p className="lead revele">Cherche un sommet, un col ou un refuge, puis prépare ta sortie à cet endroit. Sans compte, et ta sortie est gardée sur ton appareil.</p>
-        <IntentLink href="/fr/carte" className="button revele">Ouvrir la carte <Icon name="arrow" /></IntentLink>
+        <IntentLink href="/fr/carte" className="button revele">Ouvrir la carte</IntentLink>
         <div className="tourner" role="group" aria-label="Rotation du relief">
           <span aria-hidden="true">Glisse pour tourner</span>
           <button type="button" data-tourner="-15" aria-label="Tourner le relief vers la gauche"><Icon name="rotateLeft" /></button>
@@ -49,21 +49,19 @@ function Story() {
       <ol className="etapes">
         <li className="etape etage" data-etage="">
           <div className="carte revele">
-            <span className="num" aria-hidden="true">01</span>
-            <p className="statut statut-ok">Disponible</p>
             <KineticText as="h2" text="Trouver un lieu" />
+            <p className="statut statut-ok">Disponible</p>
             <ul>
               <li>Cherche un col, un sommet ou un refuge : la carte te montre le relief autour.</li>
               <li>Choisis un résultat, puis « Préparer une sortie ici » : ta préparation s’ouvre sur ce lieu.</li>
             </ul>
-            <IntentLink href="/fr/carte" className="button button-primary">Aller à la carte <Icon name="arrow" /></IntentLink>
+            <IntentLink href="/fr/carte" className="button button-primary">Aller à la carte</IntentLink>
           </div>
         </li>
         <li className="etape etage" data-etage="">
           <div className="carte revele">
-            <span className="num" aria-hidden="true">02</span>
-            <p className="statut statut-partiel">En partie disponible</p>
             <KineticText as="h2" text="Préparer ta sortie" />
+            <p className="statut statut-partiel">En partie disponible</p>
             <ul>
               <li>Six étapes : lieu et date, météo, conditions, organisation, repli, relecture.</li>
               <li>Ton fichier GPX est lu dans ton navigateur, et ton tracé s’affiche sur la carte.</li>
@@ -75,24 +73,21 @@ function Story() {
         </li>
         <li className="etape etage" data-etage="">
           <div className="carte revele">
-            <span className="num" aria-hidden="true">03</span>
-            <p className="statut statut-bientot">En préparation</p>
             <KineticText as="h2" text="Partager avec tes proches" />
+            <p className="statut statut-bientot">En préparation</p>
             <p>Envoyer le lien d’une sortie ou suivre une position n’est pas encore possible : aujourd’hui, rien n’est partagé.</p>
           </div>
         </li>
         <li className="etape etage" data-etage="">
           <div className="carte revele">
-            <span className="num" aria-hidden="true">04</span>
-            <p className="statut statut-bientot">En préparation</p>
             <KineticText as="h2" text="Vendre et acheter entre pratiquants" />
+            <p className="statut statut-bientot">En préparation</p>
             <p>La place de marché montagne n’est pas ouverte : aucune annonce n’est publiée.</p>
           </div>
         </li>
       </ol>
       <section className="manifeste etage" data-etage="" aria-labelledby="manifeste">
         <div className="revele">
-          <p className="eyebrow">Ce que fait AlpiSafe</p>
           <h2 id="manifeste">Tout ce qu’on regarde avant de partir, <em>sur une seule page</em>, avec ce qui est connu, estimé ou à vérifier.</h2>
         </div>
       </section>
@@ -102,7 +97,7 @@ function Story() {
 
 type Door = { title: string; text: string; href?: string; status?: string };
 
-/** Quatre lignes numérotées, en pleine largeur, sur une bande claire. Une ligne sans destination n'est pas un lien. */
+/** Quatre lignes en pleine largeur, sur une bande claire. Une ligne sans destination n'est pas un lien. */
 function Doors() {
   const weather = providers.weather.enabled;
   const doors: Door[] = [
@@ -117,10 +112,9 @@ function Doors() {
     <section className="portes clair" aria-labelledby="portes">
       <h2 id="portes" className="sr-only">Par où commencer</h2>
       <ol>
-        {doors.map(({ title, text, href, status }, i) => {
+        {doors.map(({ title, text, href, status }) => {
           const inside = (
             <>
-              <span className="num">{String(i + 1).padStart(2, "0")}</span>
               <h3>{title}</h3>
               <p>{text}</p>
               {status ? <span className="bientot">{status}</span> : null}
@@ -141,7 +135,7 @@ function Doors() {
 function Band() {
   return (
     <section className="bande" aria-labelledby="limites">
-      <h2 id="limites" className="revele">Une carte ne dit pas <span>si</span> tu peux y aller.</h2>
+      <h2 id="limites" className="revele">Une carte ne dit pas si tu peux y aller.</h2>
       <div className="bande-bas revele">
         <p>{bulletinAvailable ? "La météo se limite à la prévision d’un point, et les bulletins d’avalanche ne couvrent pas tous les massifs ; pas encore de suivi GPS." : providers.weather.enabled ? "La météo se limite à la prévision d’un point ; il n’y a ni bulletin d’avalanche, ni suivi GPS pour l’instant." : "Il n’y a ni météo, ni bulletin d’avalanche, ni suivi GPS pour l’instant."} Aucune trace n’est vérifiée sur le terrain et aucune couleur ne signifie « sûr ». La décision reste la tienne, sur place.</p>
         <IntentLink href="/fr/securite" className="button">Lire la page Sécurité</IntentLink>

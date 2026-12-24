@@ -68,7 +68,7 @@ export function WeatherReadFirst({ shown, hours, days, view, passage, outingDate
 
   return (
     <section className="wx-level stack" aria-labelledby="wx-read-title" tabIndex={-1} data-testid="weather-read">
-      <h3 id="wx-read-title" className="wx-eyebrow">{fr.weather.levels.read}</h3>
+      <h3 id="wx-read-title" className="wx-title">{fr.weather.levels.read}</h3>
       <WeatherAlerts notices={alerts} />
       {days.length > 0 && (
         <div className="field">
