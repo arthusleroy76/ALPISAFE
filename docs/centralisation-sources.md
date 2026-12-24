@@ -13,33 +13,35 @@ Comptage : nombre de réponses qui citent le site, une réponse comptée une foi
 
 ## Sites cités
 
+Sites météo relus le 24/12/2026, réponses libres comprises : aucun autre site météo que ceux du tableau n’a été trouvé.
+
 | Site ou appli | Cité par | Ce qu'on y cherche | Dans AlpiSafe aujourd'hui | Prochaine étape | Dépend de la personne |
 |---|---:|---|---|---|---|
-| camptocamp (dont Yeti) | 29 | Récits récents, topos, itinéraires | **Branché** : itinéraires par l'API (CC BY-SA), sorties en lien seulement (CC BY-NC-ND) | Conformité aux conditions d'API publiées le 19/12/2026 (lien « Voir ou corriger », User-Agent, rythme) ; Yeti à relier | Adhésion de personne morale à l'association avant tout trafic régulier ou version payante |
-| Météo-France (prévisions, BERA, neige) | 21 | Bulletin d'avalanche, météo | **Branché** : modèles Météo-France via Open-Meteo ; BERA construit (9/12) puis croisé avec la trace et suivi (22/12), **en attente de la clé** ; nuages par couche, limite pluie-neige, probabilité de précipitations, ensoleillement, indice d’orage et vent à 700 hPa (modèles ICON, pas Météo-France) prêts sur la branche `meteo/nuages-orage-altitude`, pas en ligne | Essai avec la vraie clé | Créer la clé du portail des API Météo-France |
-| meteoblue | 21 | Météo de montagne | **Relié** prévu (licence personnelle non commerciale) ; même besoin couvert par Open-Meteo ; nuages par couche, limite pluie-neige, soleil, orage (CAPE) et vent en altitude prêts sur la branche `meteo/nuages-orage-altitude`, pas en ligne | Lien vers la prévision du point | Demande d'API seulement si un partenariat est voulu |
+| camptocamp (dont Yeti) | 29 | Récits récents, topos, itinéraires | **Branché** : itinéraires par l'API (CC BY-SA), sorties en lien seulement (CC BY-NC-ND), qui s’ouvre depuis le 24/12/2026 sur les récits autour du lieu, les plus récents en premier | Yeti relié ; conformité aux conditions d'API publiées le 19/12/2026 (lien « Voir ou corriger », User-Agent, rythme) | Adhésion de personne morale à l'association avant tout trafic régulier ou version payante |
+| Météo-France (prévisions, BERA, neige) | 21 | Bulletin d'avalanche, météo | **Branché** : modèles Météo-France via Open-Meteo ; BERA construit (9/12) puis croisé avec la trace et suivi (22/12), **en attente de la clé**. **24/12/2026, branche `meteo/sites-cites-suite`, pas en ligne** : nuages par couche, ensoleillement, CAPE et vent à 700 hPa des modèles AROME et ARPEGE, au choix dans le bloc « Nuages, orage et vent en altitude » ; **relié** à la page « météo des montagnes » (aucune adresse par point) | Essai avec la vraie clé | Créer la clé du portail des API Météo-France |
+| meteoblue | 21 | Météo de montagne | **Équivalent calculé** avec Open-Meteo (licence de meteoblue personnelle et non commerciale) : nuages par couche, limite pluie-neige, soleil, CAPE, vent en altitude. **Relié** au point, sur `/fr/meteo` et dans « Ailleurs pour ta sortie ». 24/12/2026, branche `meteo/sites-cites-suite`, pas en ligne | — | Demande d'API seulement si un partenariat est voulu |
 | Skitour | 19 | Sorties récentes, topos | **Relié** : page des sorties ; API non branchée | Demander la clé d'API (topos CC BY-SA, sorties CC BY-NC-ND : lien seulement) | Demander la clé |
 | Géoportail, IGN, cartes.gouv.fr | 16 | Carte IGN, pentes, traces hivernales | **Branché** : plan IGN et carte des pentes (WMTS public) | Lien vers le point sur Géoportail ; SCAN 25 à vérifier auprès de l'IGN | Clé IGN seulement pour le SCAN 25 |
 | Skitourenguru | 6 | Synthèse du risque par itinéraire | **Relié** prévu (licence introuvable, robots interdits) | Lien ; partenariat à demander | Écrire à Skitourenguru si voulu |
-| Iphigénie | 5 | Carte IGN sur téléphone | Rien à reprendre : appli commerciale, mêmes fonds IGN que ceux branchés | Aucune | — |
+| Iphigénie | 5 | Carte IGN sur téléphone | **Relié** (24/12/2026). Rien à reprendre : appli commerciale, mêmes fonds IGN que ceux branchés | Aucune | — |
 | Sites de refuges, réservation, appel au gardien | 5 | Disponibilité, ouverture | **Branché** : refuges.info ; période d'ouverture déclarée (OpenStreetMap) | Lien vers les cabanes du CAS | — |
 | Snowmap | 4 | Enneigement, pentes, sorties | **Relié** prévu (conditions introuvables) | Lien | — |
-| White Risk (SLF) | 4 | Bulletin suisse, cartes de neige | **Branché** pour les données ouvertes du SLF (bulletin, hauteur de neige) ; le reste de White Risk est propriétaire | Lien vers White Risk | Demande au WSL pour reprendre autre chose |
+| White Risk (SLF) | 4 | Bulletin suisse, cartes de neige | **Branché** pour les données ouvertes du SLF (bulletin, hauteur de neige) ; le reste de White Risk est propriétaire, donc **relié** : accueil, et en Suisse avalanches récentes, cartes de neige et profils (24/12/2026) | — | Demande au WSL pour reprendre autre chose |
 | Altituderando | 3 | Topos de ski de randonnée | **Relié** prévu (droits détenus par chaque auteur) | Lien | Accord auteur par auteur, seulement si voulu |
-| Visorando | 3 | Randonnées | **Relié** prévu | Lien | Confirmation de l'éditeur avant toute reprise |
-| Meteociel | 3 | Modèles météo, haute altitude | **Relié** prévu (usage commercial interdit) ; les modèles d'origine sont déjà dans Open-Meteo ; vent à 700 hPa, CAPE et limite pluie-neige (ICON) prêts sur la même branche, pas en ligne | Lien | — |
+| Visorando | 3 | Randonnées | **Relié** à l’accueil (sa recherche demande un nom de lieu, pas une position) | — | Confirmation de l'éditeur avant toute reprise |
+| Meteociel | 3 | Modèles météo, haute altitude | **Équivalent calculé** avec Open-Meteo (usage commercial de Meteociel interdit) : vent à 700 hPa, CAPE, limite pluie-neige. **Relié** à l’accueil du site, sur `/fr/meteo` et dans « Ailleurs pour ta sortie ». 24/12/2026, branche `meteo/sites-cites-suite`, pas en ligne | — | — |
 | Réseaux sociaux, groupes Facebook | 3 | Retours de terrain récents | Rien à reprendre (comptes privés) | Aucune ; les retours datés passent par camptocamp et Skitour | — |
-| MétéoSuisse | 2 | Météo suisse | **Branché** via Open-Meteo (ICON-CH) ; données ouvertes réutilisables ; nuages, ensoleillement et probabilité de précipitations (modèles ICON, pas MétéoSuisse) prêts sur la branche `meteo/nuages-orage-altitude`, pas en ligne | Lien vers la prévision locale | — |
+| MétéoSuisse | 2 | Météo suisse | **Branché** via Open-Meteo (ICON-CH). **24/12/2026, branche `meteo/sites-cites-suite`, pas en ligne** : nuages, ensoleillement, probabilité de précipitations, limite pluie-neige et CAPE d’ICON-CH, au choix dans le même bloc (Alpes seulement) ; **relié** en Suisse. Prévision locale et mesures de stations : non branchées | Proposition écrite : `superpowers/specs/2026-12-24-meteosuisse-donnees-ouvertes-proposition.md` | — |
 | Whympr | 2 | Topos, conditions | **Relié** prévu (reprise interdite sans accord) | Lien | Partenariat seulement si voulu |
-| Windy | 2 | Météo, webcams | **Branché** : webcams (clé en place) ; nuages par couche, CAPE et vent à 700 hPa en tableau (pas en carte) prêts sur la même branche, pas en ligne | — | — |
+| Windy | 2 | Météo, webcams | **Branché** : webcams (clé en place). **Équivalent calculé**, en tableau et non en carte : nuages par couche, CAPE, vent à 700 hPa. **Relié** au point, sur `/fr/meteo` et dans « Ailleurs pour ta sortie » ; pas de carte intégrée (module interdit aux applications météo). 24/12/2026, branche `meteo/sites-cites-suite`, pas en ligne | — | — |
 | swisstopo (« Swiss map ») | 2 | Carte suisse | **Branché** pour les zones de tranquillité ; carte reprenable (usage commercial permis) | Lien vers le point sur map.geo.admin.ch ; fond de carte suisse à étudier | — |
 | OpenStreetMap | 2 | Carte, surcouches | **Branché** : fond de carte, itinéraires, parkings, refuges | — | — |
 | Topos papier | 2 | Itinéraires | Hors ligne par nature | Aucune | — |
-| Data-avalanche, SYNTHESIS | 1 | Avalanches observées, synthèse | **Relié** prévu (reprise à demander) | Liens « conditions actuelles » et SYNTHESIS | Demande à l'association si reprise voulue |
-| La Chamoniarde | 1 (+1) | Conditions du massif du Mont-Blanc | **Relié** prévu (copie soumise à autorisation) | Lien, zone Mont-Blanc seulement | — |
-| meteo-chamonix.org, Météo Alpes | 2 | Bulletin rédigé Alpes du Nord | **Relié** prévu | Lien | Accord de l'auteur pour citer le bulletin |
+| Data-avalanche, SYNTHESIS | 1 | Avalanches observées, synthèse | **Relié** : « conditions actuelles » et SYNTHESIS (reprise à demander) | — | Demande à l'association si reprise voulue |
+| La Chamoniarde | 1 (+1) | Conditions du massif du Mont-Blanc | **Relié**, zone Mont-Blanc seulement (copie soumise à autorisation). 24/12/2026 : lien aussi présent dans les sites météo de `/fr/meteo`, branche `meteo/sites-cites-suite`, pas en ligne | — | — |
+| meteo-chamonix.org, Météo Alpes | 2 | Bulletin rédigé Alpes du Nord | **Relié**, zone Mont-Blanc seulement ; bulletin non recopié. 24/12/2026 : `meteo-alpes.org` a un certificat valide et mène à meteo-chamonix.org, donc couvert par ce lien. `meteo-alpes.fr` **écarté** : certificat auto-signé, toujours invalide le 24/12/2026. Lien aussi sur `/fr/meteo`, branche `meteo/sites-cites-suite`, pas en ligne | — | Accord de l'auteur pour citer le bulletin |
 | Sentineige | 1 | Enneigement satellite | **Relié** prévu (tous droits réservés) | Lien ; piste de recalcul depuis Sentinel-2 à instruire | — |
-| TopoPyrénées | 1 | Topos pyrénéens | **Relié** prévu | Lien | — |
+| TopoPyrénées | 1 | Topos pyrénéens | **Relié**, dans les Pyrénées : accueil, carte hivernale et carte des bivouacs (24/12/2026) | — | — |
 | Outdooractive | 1 | Itinéraires | **Relié** prévu (API sous contrat) | Lien | Devis seulement si un partenariat est voulu |
 | Komoot | 1 | Itinéraires | **Relié** prévu | Lien | Partenariat seulement si voulu |
 | Openrunner | 1 | Traces | **Relié** prévu | Lien | — |
@@ -51,7 +53,9 @@ Comptage : nombre de réponses qui citent le site, une réponse comptée une foi
 | Descente-canyon | 1 | Canyons | Non relié : canyon hors périmètre, base en NC | Aucune pour l'instant | — |
 | Offices de tourisme, sites des départements | 2 | Accès, routes, réglementation | Non branché (DATAtourisme : clé à demander) | Étudier DATAtourisme et les routes départementales | Demander la clé DATAtourisme |
 | Webcams | 3 (réponses libres) | Voir les conditions | **Branché** : webcams Windy près du point | — | — |
-| Randomarche, « TGN rando », « SLS » | 1 chacun | — | Non identifiés (recherches du 22 et du 23/12/2026) | Aucune | Donner l'adresse exacte si tu la connais |
+| Randomarche | 1 | — | Non identifié (recherches du 22 et du 23/12/2026) | Aucune | Donner l’adresse exacte si tu la connais |
+| « TGN rando » (sans doute IGNrando’) | 1 | Randonnées de l’IGN | Rien à relier : `ignrando.fr` renvoie vers une page de fermeture de la boutique IGN (vu le 24/12/2026) | Aucune | — |
+| « SLS » (sans doute SLF) | 1 | Bulletin et neige en Suisse | Voir White Risk (SLF) | Aucune | — |
 
 ## Ce que ce tableau dit
 
