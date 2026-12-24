@@ -2,8 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./support";
 
 const PAGES = [
-  { path: "/fr", title: "AlpiSafe : carte des Alpes 3D et trace GPX", heading: "Lis la montagne avant d’y aller." },
-  { path: "/fr/carte", title: "Carte des Alpes 2D et 3D avec import GPX · AlpiSafe", heading: "Carte des Alpes en 2D et 3D" },
+  { path: "/fr", title: "AlpiSafe : carte des Alpes et préparation de sortie", heading: "Lis la montagne avant d’y aller." },
+  { path: "/fr/carte", title: "Carte des Alpes : chercher un lieu · AlpiSafe", heading: "Carte des Alpes" },
+  { path: "/fr/carte/outils", title: "Outils de la carte : GPX, calques, 2D et 3D · AlpiSafe", heading: "Outils de la carte" },
+  { path: "/fr/meteo", title: "Météo en montagne : prévision d’un lieu · AlpiSafe", heading: "Météo en montagne" },
+  { path: "/fr/meteo/avalanche", title: "Bulletins d’avalanche officiels d’un lieu · AlpiSafe", heading: "Bulletins d’avalanche" },
+  { path: "/fr/meteo/retours", title: "Retours de sorties en montagne : où les lire · AlpiSafe", heading: "Retours de sorties" },
   { path: "/fr/sources", title: "Sources et données de la carte · AlpiSafe", heading: "Sources et données" },
   { path: "/fr/securite", title: "Sécurité, limites et confidentialité · AlpiSafe", heading: "Sécurité et limites" },
   { path: "/fr/marketplace", title: "Marketplace montagne : pas encore ouverte · AlpiSafe", heading: "Marketplace : pas encore ouverte" },
@@ -86,6 +90,8 @@ test("redirection de la racine, page introuvable, robots, sitemap et en-têtes",
 });
 
 test("tous les liens internes répondent", async ({ page, request }) => {
+  // Une seule visite enchaîne toutes les pages, carte comprise : une machine chargée dépasse le délai commun.
+  test.setTimeout(120_000);
   const links = new Set<string>();
   for (const { path } of PAGES) {
     await page.goto(path);
@@ -100,7 +106,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     for (const { path } of PAGES) {
       test(path, async ({ page }) => {
         await page.goto(path);
-        if (path === "/fr/carte") await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+        if (path === "/fr/carte/outils") await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+        if (path === "/fr/carte") await expect(page.locator(".carte-simple")).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
         // Les apparitions (fondu, glissement) se terminent avant l'analyse : un contraste mesuré en plein mouvement
         // a fait échouer ce parcours une fois sur l'accueil. Les animations sans fin (relief 3D) ne sont pas attendues.
         await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));

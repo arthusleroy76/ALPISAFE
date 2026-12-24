@@ -79,7 +79,7 @@ for (const colorScheme of ["light", "dark"] as const) {
   const { cta, ctaInk, ctaLine } = PALETTE[colorScheme];
   test(`le bouton principal est plein, à l'encre, et le focus clavier se voit (thème ${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
-    await page.goto("/fr/carte");
+    await page.goto("/fr/carte/outils");
     const primary = page.locator(".panel .button-primary:visible").first();
     await expect.poll(() => primary.evaluate((el) => { const css = getComputedStyle(el); return [css.backgroundColor, css.color, css.borderTopColor]; }))
       .toEqual([cta, ctaInk, ctaLine].map(rgb));
@@ -89,7 +89,7 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 test("formes : boutons et bouton de thème en pilule, sans ombre portée", async ({ page }) => {
-  await page.goto("/fr/carte");
+  await page.goto("/fr/carte/outils");
   for (const selector of [".button >> nth=0", ".theme-toggle"]) {
     const shape = await page.locator(selector).evaluate((el) => ({ radius: getComputedStyle(el).borderTopLeftRadius, shadow: getComputedStyle(el).boxShadow }));
     expect(shape, selector).toEqual({ radius: "75px", shadow: "none" });
@@ -155,8 +155,8 @@ test.describe("accueil Glacier", () => {
       await expect(rows.nth(i).getByRole("heading", { name })).toBeVisible();
     }
     await expect(rows.nth(0).getByRole("link")).toHaveAttribute("href", "/fr/carte");
-    await expect(rows.nth(1).getByRole("link")).toHaveAttribute("href", "/fr/carte?onglet=sortie");
-    await expect(rows.nth(2).getByRole("link")).toHaveAttribute("href", "/fr/carte?onglet=meteo");
+    await expect(rows.nth(1).getByRole("link")).toHaveAttribute("href", "/fr/preparer");
+    await expect(rows.nth(2).getByRole("link")).toHaveAttribute("href", "/fr/meteo");
     await expect(rows.nth(3)).toContainText("Pas encore ouvert");
     await expect(rows.nth(3).getByRole("link")).toHaveCount(0);
     const fill = (i: number) => rows.nth(i).locator(".porte").evaluate((el) => getComputedStyle(el, "::before").clipPath);
@@ -287,7 +287,7 @@ test.describe("panneaux Glacier", () => {
     }));
 
   test("Explorer : les massifs en liste pleine largeur, plus en grille de cartes", async ({ page }) => {
-    await page.goto("/fr/carte?onglet=explorer&section=massifs");
+    await page.goto("/fr/carte/outils?onglet=explorer&section=massifs");
     // L'onglet s'affiche après le chargement de la page : on attend la liste avant de la mesurer.
     await expect(page.getByRole("button", { name: /^Écrins/ })).toBeVisible();
     const rows = await box(page, ".massifs button");
@@ -302,7 +302,7 @@ test.describe("panneaux Glacier", () => {
   });
 
   test("Explorer : les lieux trouvés en lignes à trait fin, sans cadre", async ({ page }) => {
-    await page.goto("/fr/carte?onglet=explorer");
+    await page.goto("/fr/carte/outils?onglet=explorer");
     await expect(page.getByRole("searchbox", { name: /Nom d’un sommet/ })).toBeVisible();
     await page.getByRole("searchbox", { name: /Nom d’un sommet/ }).fill("col fictif");
     await page.getByRole("searchbox", { name: /Nom d’un sommet/ }).press("Enter");
@@ -400,7 +400,7 @@ test.describe("mouvement Glacier", () => {
   });
 
   test("les pilules ouvrent leur interlettrage au survol, sur la courbe Glacier, sans saut ni rebond", async ({ page }) => {
-    await page.goto("/fr/carte");
+    await page.goto("/fr/carte/outils");
     const button = page.locator(".button:visible").first();
     const css = () => button.evaluate((el) => { const s = getComputedStyle(el); return { spacing: parseFloat(s.letterSpacing) || 0, ease: s.transitionTimingFunction, translate: s.translate, scale: s.scale }; });
     const rest = await css();
@@ -412,7 +412,7 @@ test.describe("mouvement Glacier", () => {
   });
 
   test("plus de ressort ni de rebond : aucune courbe des feuilles de style ne déborde de sa cible", async ({ page }) => {
-    await page.goto("/fr/carte");
+    await page.goto("/fr/carte/outils");
     const curves = await page.evaluate(() => {
       const texts: string[] = [];
       const walk = (rules: CSSRuleList) => { for (const rule of [...rules]) { if ("cssRules" in rule && (rule as CSSGroupingRule).cssRules) walk((rule as CSSGroupingRule).cssRules); texts.push(rule.cssText); } };

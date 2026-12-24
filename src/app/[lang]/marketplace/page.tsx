@@ -45,7 +45,7 @@ export default function MarketplacePage() {
         </section>
         <section aria-labelledby="attendant">
         <h2 id="attendant">En attendant</h2>
-        <p><Link href="/fr/carte?onglet=sortie">Prépare ta prochaine sortie</Link> ou <Link href="/fr/carte">explore la carte</Link>.</p>
+        <p><Link href="/fr/preparer">Prépare ta prochaine sortie</Link> ou <Link href="/fr/carte">explore la carte</Link>.</p>
         </section>
       </TextPage>
       <SiteFooter />

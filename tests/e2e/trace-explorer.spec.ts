@@ -91,9 +91,9 @@ test("Explorer : Couches compte les couches ajoutées, les retire et dit heure e
 });
 
 test("les adresses ouvrent la bonne section dépliée", async ({ page }) => {
-  await page.goto("/fr/carte?onglet=explorer&section=refuges");
+  await page.goto("/fr/carte/outils?onglet=explorer&section=refuges");
   await expect(page.getByRole("button", { name: "Autour du centre de la carte" })).toBeVisible();
-  await page.goto("/fr/carte?onglet=couches&section=glaciers");
+  await page.goto("/fr/carte/outils?onglet=couches&section=glaciers");
   await expect(page.getByRole("checkbox", { name: "Contours des glaciers en 2023 (Suisse)" })).toBeVisible();
 });
 

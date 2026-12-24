@@ -116,6 +116,9 @@ export async function writeOuting(mine: SavedOuting, base: SavedOuting | null): 
   return written;
 }
 
+/** `randomUUID` n'existe que sur une page sécurisée (https ou localhost). */
+export const newOutingId = () => globalThis.crypto?.randomUUID?.() ?? `sortie-${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+
 export async function getOuting(id: string): Promise<SavedOuting | null> {
   return readLocal(await run<unknown>("readonly", (store) => store.get(id)));
 }

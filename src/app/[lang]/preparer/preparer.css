@@ -221,7 +221,7 @@
 .prep-buttons .button-primary, .prep-buttons .button:not(.button-quiet) { border-color: var(--prep-on-line); }
 .prep-buttons .button-primary { background: var(--prep-on); color: var(--prep-on-ink); }
 .prep-buttons .button:not(.button-quiet):not(.button-primary) { flex-basis: 100%; order: -1; }
-.prep-saved { min-height: 1.2em; font-size: .75rem; color: var(--as-ink-muted); text-align: center; }
+.prep-saved { min-height: 1lh; font-size: .75rem; color: var(--as-ink-muted); text-align: center; }
 
 /* Clavier du téléphone ouvert : la barre s'efface, le champ reste libre. */
 @media (max-width: 1199px) and (pointer: coarse) {

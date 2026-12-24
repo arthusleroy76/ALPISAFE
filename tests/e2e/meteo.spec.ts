@@ -195,7 +195,7 @@ test("les pages disent d'où vient la météo et ce qu'elle ne remplace pas", as
   await expect(page.getByRole("article")).toContainText("90 jours");
   await page.goto("/fr/securite");
   await expect(page.getByRole("main")).not.toContainText("Aucune information de météo");
-  await expect(page.getByRole("main")).toContainText("bulletin d’avalanche");
+  await expect(page.getByRole("main")).toContainText("bulletins d’avalanche");
 });
 
 /**

@@ -989,3 +989,20 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 /* Impression et contraste forcé retirent les fonds : les crans pleins le gardent. */
 @media print { .prep .risk-gauge i { border-color: CanvasText !important; } .prep .risk-gauge i[data-on] { background: CanvasText !important; } }
 @media (forced-colors: active) { .risk-gauge i { border-color: CanvasText; } .risk-gauge i[data-on] { forced-color-adjust: none; background: CanvasText; } }
+/* Météo directe (/fr/meteo) : un seul bloc ; des nappes grises arrondies séparent les parties, aucun filet. */
+.prep.meteo-direct { padding-bottom: 0; }
+.meteo-direct .prep-page > [role="status"]:empty { margin-bottom: -1.75rem; }
+.meteo-lede { max-width: 60ch; color: var(--as-ink-muted); line-height: 1.45; }
+.meteo-place h2 { font-size: 1.5rem; font-weight: 400; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.meteo-chosen, .meteo-source { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
+.meteo-categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid transparent; border-radius: 75px; background: var(--as-surface-alt); }
+.meteo-categories a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 75px; color: var(--as-ink); text-decoration: none; }
+.meteo-categories a[aria-current="page"] { background: var(--as-ink); color: var(--as-surface); }
+.meteo-add, .meteo-stories { padding: 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); --prep-field: var(--as-surface); }
+.meteo-add h2 { font-size: 1.15rem; font-weight: 500; }
+.meteo-stories ul, .meteo-note-links { display: grid; gap: .25rem; padding: 0; list-style: none; }
+.meteo-note-links a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
+.meteo-stories li { padding-block: .6rem; }
+.meteo-stories a { padding-block: .7rem; }
+.meteo-bulletin { min-width: 0; }
+@media (forced-colors: active) { .meteo-categories a[aria-current="page"] { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
