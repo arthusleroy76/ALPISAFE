@@ -4,7 +4,7 @@
 Les pratiquants citent Météo-France (21), meteoblue (21), Meteociel (3), MétéoSuisse (2) et Windy (2) (`docs/centralisation-sources.md`). Leurs contenus ne se recopient pas. Les valeurs qui manquaient à AlpiSafe existent en données ouvertes chez Open-Meteo, déjà branché.
 
 ## Ce qui est affiché
-Un bloc replié de « À approfondir », entre « Par étages d’altitude » et « Comparer les modèles ». Rien ne part avant le clic. Tableau heure par heure du jour choisi :
+Un bloc replié de « À approfondir », entre « Par étages d’altitude » et « Comparer les modèles », et le même sur la page `/fr/meteo`, sous « heure par heure ». Rien ne part avant le clic. Tableau heure par heure du jour choisi :
 
 | Colonne | Valeurs |
 |---|---|

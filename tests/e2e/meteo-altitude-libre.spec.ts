@@ -80,3 +80,23 @@ test("le bloc tient sur un téléphone, sans débordement de page", async ({ pag
   expect(table.x + table.width).toBeLessThanOrEqual(376);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
+
+test("page Météo : le même bloc, sans carte, vidé quand on change de lieu", async ({ page, network }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/fr/meteo");
+  await page.getByLabel("Ou un massif").selectOption({ label: "Vanoise" });
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await page.locator("summary", { hasText: "Nuages, orage et vent en altitude" }).click();
+  await expect(aloftButton(page)).toBeVisible();
+  expect(aloftRequests(network)).toEqual([]);
+
+  await aloftButton(page).click();
+  await expect(aloftTable(page)).toContainText("limite pluie-neige à 2 350 m");
+  expect(aloftRequests(network)).toHaveLength(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await page.getByLabel("Ou un massif").selectOption({ label: "Écrins" });
+  await expect(aloftTable(page)).toHaveCount(0);
+  expect(aloftRequests(network)).toHaveLength(1);
+});
