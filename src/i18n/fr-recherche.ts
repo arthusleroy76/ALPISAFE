@@ -30,4 +30,6 @@ export const placeSearch = {
   label: "Chercher un lieu",
   example: "Col, sommet, refuge…",
   results: "Lieux trouvés",
+  /** Ces écrans n’ont ni la liste des massifs ni, sur la météo, de carte : rien n’y renvoie. */
+  failed: "La recherche n’a pas répondu. Vérifie ta connexion et relance-la.",
 } as const;

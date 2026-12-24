@@ -73,7 +73,7 @@ export function PlaceSearch({ onPick }: { onPick: (place: Place, source: SearchS
       <p role="status" className="hint">
         {search.step === "searching" ? fr.search.searching : search.step === "found" && search.answer.status === "ok" ? (places.length ? fr.search.found(places.length) : fr.search.nothing[search.source](search.query)) : ""}
       </p>
-      {search.step === "found" && search.answer.status !== "ok" && <p role="alert" className="notice notice-warn">{fr.search[search.answer.status]}</p>}
+      {search.step === "found" && search.answer.status !== "ok" && <p role="alert" className="notice notice-warn">{search.answer.status === "busy" ? fr.search.busy : t.failed}</p>}
       {search.step === "found" && search.answer.status === "ok" && search.answer.missing && <p role="alert" className="notice notice-warn">{fr.search.partial[search.answer.missing]}</p>}
       {search.step === "found" && places.length > 0 && (
         <>

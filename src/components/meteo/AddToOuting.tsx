@@ -56,12 +56,15 @@ function Offer({ outing }: { outing: SavedOuting }) {
     }
   };
 
+  /** Sans prévision gardée, il n’y a rien dont dire qu’elle est restée en place. */
+  const unchanged = read ? ` ${t.unchanged}` : "";
+
   return (
     <div className="stack">
       <p>{read ? t.keptAt(momentText(read.askedAt), longDate(read.day)) : t.keptNone}</p>
       {plan.status === "no-place" && <p>{t.noPlace} <Link href={prepHref("lieu", outing.id)} prefetch={false}>{t.addPlace}</Link></p>}
-      {plan.status === "past" && <p className="notice">{t.past}</p>}
-      {plan.status === "beyond" && <p className="notice">{t.beyond(longDate(plan.readableFrom))}</p>}
+      {plan.status === "past" && <p className="notice">{t.past}{unchanged}</p>}
+      {plan.status === "beyond" && <p className="notice">{t.beyond(longDate(plan.readableFrom))}{unchanged}</p>}
       {step.name === "ready" ? (
         <>
           <p>{t.newAt(momentText(step.askedAt), longDate(step.plan.day))}</p>
@@ -79,10 +82,10 @@ function Offer({ outing }: { outing: SavedOuting }) {
       )}
       <p role="status" className="hint">{step.name === "asking" ? fr.prepare.weather.asking : step.name === "saved" ? t.saved : ""}</p>
       {step.name === "saved" && <p><Link href={prepHref("meteo", outing.id)} prefetch={false}>{t.open}</Link></p>}
-      {step.name === "trouble" && <p role="alert" className="notice notice-warn">{fr.weather.notices[step.status]} {t.unchanged}</p>}
-      {step.name === "uncovered" && <p role="alert" className="notice notice-warn">{t.uncovered(longDate(step.day))} {t.unchanged}</p>}
+      {step.name === "trouble" && <p role="alert" className="notice notice-warn">{fr.weather.notices[step.status]}{unchanged}</p>}
+      {step.name === "uncovered" && <p role="alert" className="notice notice-warn">{t.uncovered(longDate(step.day))}{unchanged}</p>}
       {step.name === "moved" && <p role="alert" className="notice notice-warn">{t.moved}</p>}
-      {step.name === "unsaved" && <p role="alert" className="notice notice-warn">{t.unsaved} {t.unchanged}</p>}
+      {step.name === "unsaved" && <p role="alert" className="notice notice-warn">{t.unsaved}{unchanged}</p>}
     </div>
   );
 }

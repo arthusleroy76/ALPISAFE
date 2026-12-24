@@ -34,7 +34,8 @@ export function MeteoShell({ children }: { children: ReactNode }) {
             <h1>{page.title}</h1>
             <p className="meteo-lede">{page.lede}</p>
           </header>
-          <PlacePicker place={place} onPick={choose} />
+          {/* Une fois un lieu choisi, changer de catégorie referme la recherche : la réponse reste en haut. */}
+          <PlacePicker key={place ? pathname : ""} place={place} onPick={choose} />
           <nav className="meteo-categories" aria-label={t.categories}>
             {PAGES.map((item) => (
               <Link key={item.path} href={item.path} aria-current={item.path === pathname ? "page" : undefined}>{item.nav}</Link>

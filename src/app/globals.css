@@ -991,10 +991,15 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 @media (forced-colors: active) { .risk-gauge i { border-color: CanvasText; } .risk-gauge i[data-on] { forced-color-adjust: none; background: CanvasText; } }
 /* Météo directe (/fr/meteo) : un seul bloc ; des nappes grises arrondies séparent les parties, aucun filet. */
 .prep.meteo-direct { padding-bottom: 0; }
-.meteo-direct .prep-page > [role="status"]:empty { margin-bottom: -1.75rem; }
+/* La zone d’annonce vide sort de la grille : sinon elle y compte un second intervalle. */
+.meteo-direct .prep-page > [role="status"]:empty { position: absolute; }
 .meteo-lede { max-width: 60ch; color: var(--as-ink-muted); line-height: 1.45; }
 .meteo-place h2 { font-size: 1.5rem; font-weight: 400; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .meteo-chosen, .meteo-source { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
+/* Le choix de la source et son « i » tiennent sur une ligne, téléphone compris. */
+.meteo-direct .meteo-source { flex-wrap: nowrap; gap: .25rem; }
+.meteo-direct .meteo-source .segmented { flex-wrap: nowrap; }
+.meteo-direct .meteo-source .segmented span { padding-inline: .6rem; line-height: 1.2; white-space: normal; text-align: center; }
 .meteo-categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid transparent; border-radius: 75px; background: var(--as-surface-alt); }
 .meteo-categories a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 75px; color: var(--as-ink); text-decoration: none; }
 .meteo-categories a[aria-current="page"] { background: var(--as-ink); color: var(--as-surface); }

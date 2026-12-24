@@ -170,3 +170,13 @@ test("à 320 px, rien ne déborde et le repère reste visible", async ({ page })
   expect(await isUncovered(prepare(page))).toBe(true);
   expect(await overflow()).toEqual([0, 0]);
 });
+
+test("recherche sans réponse : le message ne parle pas de massifs que cette carte n'a pas", async ({ page, network }) => {
+  await open(page);
+  network.down.add("search");
+  await search(page).fill("col fictif");
+  await search(page).press("Enter");
+  const alert = page.getByRole("search").getByRole("alert");
+  await expect(alert).toContainText("La recherche n’a pas répondu.");
+  await expect(alert).not.toContainText("massifs");
+});
