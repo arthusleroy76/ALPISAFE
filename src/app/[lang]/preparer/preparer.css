@@ -352,9 +352,9 @@
 .prep-conditions .prep-head, .prep-organisation .prep-head, .prep-repli .prep-head { gap: .25rem; }
 .prep-sources { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
 .prep-bulletin { min-width: 0; padding: 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); }
-.prep-bulletin .field { position: relative; }
-.prep-bulletin .field > .info { position: absolute; top: -.25rem; right: 0; }
-.prep-bulletin .danger-level strong { font-size: 1.15rem; font-weight: 500; line-height: 1.3; letter-spacing: -.01em; }
+:is(.prep-bulletin, .meteo-bulletin) .field { position: relative; }
+:is(.prep-bulletin, .meteo-bulletin) .field > .info { position: absolute; top: -.25rem; right: 0; }
+:is(.prep-bulletin, .meteo-bulletin) .danger-level strong { font-size: 1.15rem; font-weight: 500; line-height: 1.3; letter-spacing: -.01em; }
 .prep-bulletin h2, .prep-column-head h2 { font-size: 1.35rem; font-weight: 400; letter-spacing: -.03em; }
 .prep-bulletin .avalanche-problems li { border-top: 0; }
 .prep-bulletin .route-rose { margin-block: .5rem; }

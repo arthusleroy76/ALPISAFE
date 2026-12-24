@@ -16,7 +16,7 @@ function Bulletin({ place, braAvailable }: { place: MeteoPlace | null; braAvaila
   const french = useFrenchAvalanche(place?.kind === "massif" ? MASSIFS.find((massif) => massif.name === place.name)?.id : null);
   return (
     <div className="meteo-bulletin">
-      <AvalancheBulletin point={place && { lat: place.lat, lng: place.lng }} slf={slf} euregio={euregio} french={braAvailable ? french : null} />
+      <AvalancheBulletin point={place && { lat: place.lat, lng: place.lng }} slf={slf} euregio={euregio} french={braAvailable ? french : null} noPoint={t.bulletinNoPlace} titleClass="sr-only" />
     </div>
   );
 }

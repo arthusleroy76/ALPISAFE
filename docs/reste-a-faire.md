@@ -15,6 +15,8 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 
 **Fait (24/12), branche `carte/carte-simple`** : `/fr/carte` ne porte plus que la carte, la recherche de lieu, le zoom et les crédits, avec « Préparer une sortie ici » sur un lieu trouvé ; l’ancienne carte complète est sous `/fr/carte/outils`, hors du menu et `noindex`. Conception : `superpowers/specs/2026-12-24-carte-simple-design.md`. **Reste** : essai sur un vrai téléphone ; des textes de l’accueil promettent encore la 2D, la 3D et l’import GPX sur la carte (à décider avec la personne) ; « onglet Explorer » est cité dans Préparer alors que cet onglet n’a plus d’entrée au menu.
 
+**Fait (24/12), branche `refonte/relecture-75-77`** : relecture des pages Météo et de la recherche de la carte réduite : plus de renvoi à une carte absente, « prévision » au lieu de « bulletin » dans l’ajout à une sortie, choix de la source sur une ligne au téléphone, degré d’avalanche dans le premier écran. Détail dans `refonte-relecture.md`.
+
 ## 1. Finir le sprint 2 (carte et préparation)
 1. **Fait (30/11)** : recherche de lieux, IGN et Photon. Reste avant ouverture publique : décider d'une instance Photon à soi. **Pyrénées et Andorre ouvertes le 23/12** (recherche de lieux et webcams, conception `superpowers/specs/2026-12-23-pyrenees-design.md`).
 2. **Fait (30/11)** : activité, date, participants, nombre de jours. **Fait (2/12) : étapes par jour** (nuits choisies parmi les points de passage, journées calculées, dans la fiche). **Fait (4/12) : heure de départ de chaque jour** (arrivée estimée du jour).

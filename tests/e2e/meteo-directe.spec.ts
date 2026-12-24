@@ -10,6 +10,7 @@ const main = (page: Page) => page.getByRole("navigation", { name: "Navigation pr
 const categories = (page: Page) => page.getByRole("navigation", { name: "Catégories météo" });
 const weatherCalls = (network: Network) => network.requests.filter(({ url }) => url.includes("api.open-meteo.com/v1/forecast"));
 const adding = (page: Page) => page.getByRole("region", { name: "Ajouter à une sortie enregistrée" });
+const DEMANDER = /^Demander (la prévision|une prévision à jour)$/;
 
 const chooseMassif = (page: Page, name: string) => page.getByLabel("Ou un massif").selectOption({ label: name });
 
@@ -97,7 +98,7 @@ test("le lieu reste choisi d’une catégorie à l’autre", async ({ page, netw
   await expect(page.getByRole("heading", { name: "Lieu : Vanoise" })).toBeVisible();
 });
 
-test("ajouter un bulletin : les deux heures, rien d’écrit avant de confirmer, note gardée", async ({ page, network }) => {
+test("ajouter une prévision : les deux heures, rien d’écrit avant de confirmer, note gardée", async ({ page, network }) => {
   const id = await savedOuting(page, day(1));
   await page.getByRole("button", { name: "Lire la prévision" }).click();
   await expect(page.getByText(/^Prévision lue le/)).toBeVisible();
@@ -105,15 +106,15 @@ test("ajouter un bulletin : les deux heures, rien d’écrit avant de confirmer,
   const before = (await kept(page, id)).read!.askedAt;
 
   await pickOuting(page);
-  await expect(adding(page).getByText(/^Bulletin gardé : lu le/)).toBeVisible();
+  await expect(adding(page).getByText(/^Prévision gardée : lue le/)).toBeVisible();
   const sent = weatherCalls(network).length;
-  await adding(page).getByRole("button", { name: /^Demander un bulletin/ }).click();
-  await expect(adding(page).getByText(/^Nouveau bulletin : lu le/)).toBeVisible();
+  await adding(page).getByRole("button", { name: DEMANDER }).click();
+  await expect(adding(page).getByText(/^Nouvelle prévision : lue le/)).toBeVisible();
   expect(weatherCalls(network)).toHaveLength(sent + 1);
   expect((await kept(page, id)).read!.askedAt).toBe(before);
 
-  await adding(page).getByRole("button", { name: "Remplacer le bulletin gardé" }).click();
-  await expect(adding(page).getByText("Bulletin enregistré dans la sortie.")).toBeVisible();
+  await adding(page).getByRole("button", { name: "Remplacer la prévision gardée" }).click();
+  await expect(adding(page).getByText("Prévision enregistrée dans la sortie.")).toBeVisible();
   const after = await kept(page, id);
   expect(after.read!.askedAt).toBeGreaterThan(before);
   expect(after.read!.day).toBe(day(1));
@@ -126,8 +127,8 @@ test("la demande part au lieu de la sortie, pas au point affiché", async ({ pag
   await chooseMassif(page, "Mont-Blanc");
   await adding(page).getByLabel("Sortie").selectOption({ index: 1 });
   expect(weatherCalls(network)).toHaveLength(0);
-  await adding(page).getByRole("button", { name: /^Demander un bulletin/ }).click();
-  await expect(adding(page).getByText(/^Nouveau bulletin : lu le/)).toBeVisible();
+  await adding(page).getByRole("button", { name: DEMANDER }).click();
+  await expect(adding(page).getByText(/^Nouvelle prévision : lue le/)).toBeVisible();
   const latitude = new URL(weatherCalls(network).at(-1)!.url).searchParams.get("latitude");
   await adding(page).getByRole("button", { name: "Ne rien ajouter" }).click();
   await page.getByRole("button", { name: "Changer de lieu" }).click();
@@ -142,7 +143,10 @@ for (const [name, offset, message] of [["passée", -1, "La date de cette sortie 
     await savedOuting(page, day(offset));
     await pickOuting(page);
     await expect(adding(page).getByText(message, { exact: false })).toBeVisible();
-    await expect(adding(page).getByRole("button", { name: /^Demander un bulletin/ })).toHaveCount(0);
+    // Rien n'est gardé dans cette sortie : l'écran ne parle pas d'une prévision gardée restée en place.
+    await expect(adding(page)).toContainText("Aucune prévision gardée dans cette sortie.");
+    await expect(adding(page)).not.toContainText("n’a pas changé");
+    await expect(adding(page).getByRole("button", { name: DEMANDER })).toHaveCount(0);
     expect(weatherCalls(network)).toHaveLength(0);
   });
 }
@@ -155,8 +159,8 @@ test("échec du réseau : l’ancien bulletin reste et l’écran le dit", async
 
   await pickOuting(page);
   network.down.add("weather");
-  await adding(page).getByRole("button", { name: /^Demander un bulletin/ }).click();
-  await expect(adding(page).getByRole("alert")).toContainText("Le bulletin gardé n’a pas changé.");
+  await adding(page).getByRole("button", { name: DEMANDER }).click();
+  await expect(adding(page).getByRole("alert")).toContainText("La prévision gardée n’a pas changé.");
   expect((await kept(page, id)).read).toEqual(before);
 });
 
@@ -181,4 +185,91 @@ test("Avalanche et Retours mènent à l’étape Conditions de la sortie gardée
     await page.goto(`/fr/meteo/${address}`);
     await expect(page.getByRole("link", { name })).toHaveAttribute("href", `/fr/preparer/conditions?sortie=${id}`);
   }
+});
+
+test("une prévision météo n'est pas appelée « bulletin » : le mot reste aux bulletins officiels", async ({ page }) => {
+  await savedOuting(page, day(1));
+  await pickOuting(page);
+  await adding(page).getByRole("button", { name: DEMANDER }).click();
+  await expect(adding(page).getByRole("button", { name: "Ajouter à la sortie" })).toBeVisible();
+  expect(await adding(page).innerText()).not.toMatch(/bulletin/i);
+});
+
+test("sans lieu, l'avalanche ne renvoie pas à une carte absente de la page", async ({ page }) => {
+  await page.goto("/fr/meteo/avalanche");
+  const bulletin = page.getByRole("region", { name: "Bulletin d’avalanche" });
+  await expect(bulletin).toContainText("Choisis un lieu ou un massif");
+  await expect(bulletin).not.toContainText("carte");
+});
+
+test("recherche sans réponse : aucun renvoi à une carte ou à des massifs absents", async ({ page, network }) => {
+  await page.goto("/fr/meteo");
+  network.down.add("search");
+  await page.getByRole("searchbox").fill("col fictif");
+  await page.getByRole("searchbox").press("Enter");
+  const alert = page.getByRole("search").getByRole("alert");
+  await expect(alert).toContainText("La recherche n’a pas répondu.");
+  await expect(alert).not.toContainText(/carte|massifs/);
+});
+
+test("retours : ce qu'AlpiSafe ne fait pas des récits est dit une fois, avant les liens", async ({ page }) => {
+  await page.goto("/fr/meteo/retours");
+  await chooseMassif(page, "Vanoise");
+  await expect(page.locator(".meteo-lede")).not.toContainText("AlpiSafe");
+  await expect(page.locator(".meteo-stories")).toContainText("AlpiSafe ne reprend pas leurs données");
+});
+
+test("changer de lieu puis de catégorie : la recherche se referme, la réponse revient en haut", async ({ page }) => {
+  await page.goto("/fr/meteo");
+  await chooseMassif(page, "Vanoise");
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  await categories(page).getByRole("link", { name: "Retours" }).click();
+  await expect(page.getByRole("link", { name: "camptocamp" })).toBeVisible();
+  await expect(page.getByRole("searchbox")).toHaveCount(0);
+});
+
+test.describe("sur téléphone", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("le choix de la source et son « i » tiennent sur une ligne", async ({ page }) => {
+    await page.goto("/fr/meteo");
+    const choice = (await page.locator(".meteo-source .segmented").boundingBox())!;
+    const info = (await page.locator(".meteo-source .info-button").boundingBox())!;
+    expect(choice.height).toBeLessThanOrEqual(64);
+    expect(info.y + info.height / 2).toBeGreaterThan(choice.y);
+    expect(info.y + info.height / 2).toBeLessThan(choice.y + choice.height);
+  });
+
+  test("la zone d'annonce vide ne laisse pas un double blanc sous les catégories", async ({ page }) => {
+    await page.goto("/fr/meteo");
+    await chooseMassif(page, "Vanoise");
+    const nav = (await categories(page).boundingBox())!;
+    const ask = (await page.locator(".prep-ask").boundingBox())!;
+    expect(ask.y - (nav.y + nav.height)).toBeLessThanOrEqual(30);
+  });
+
+  test("avalanche : pas de titre répété, le « i » à côté du champ, le degré dans le premier écran", async ({ page }) => {
+    await page.goto("/fr/meteo/avalanche");
+    await chooseMassif(page, "Vanoise");
+    const title = page.getByRole("heading", { name: "Bulletin d’avalanche", exact: true });
+    expect((await title.boundingBox())!.width).toBeLessThanOrEqual(1);
+    const source = page.getByLabel("Source du bulletin");
+    const info = page.getByRole("button", { name: /^Choix de la source/ });
+    expect((await info.boundingBox())!.y).toBeLessThan((await source.boundingBox())!.y);
+    await page.getByRole("button", { name: "Voir le bulletin du massif" }).click();
+    const level = page.locator(".meteo-bulletin .danger-level").first();
+    await expect(level).toBeVisible();
+    await expect(level).toBeInViewport({ ratio: 1 });
+  });
+
+  test("demander une prévision à jour tient sur une ligne", async ({ page }) => {
+    const id = await savedOuting(page, day(1));
+    await page.getByRole("button", { name: "Lire la prévision" }).click();
+    await expect.poll(async () => (await kept(page, id)).read?.askedAt ?? 0).toBeGreaterThan(0);
+    await pickOuting(page);
+    const button = adding(page).getByRole("button", { name: DEMANDER });
+    await expect(button).toHaveText("Demander une prévision à jour");
+    expect((await button.boundingBox())!.height).toBeLessThanOrEqual(52);
+  });
 });

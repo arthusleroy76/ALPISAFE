@@ -4,7 +4,7 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 
 ## Dernier commit de `main` relu
 
-`2ec9999` (23/12/2026, fiche Relire : bulletin d'avalanche, retours et notes, impression en PDF, #73).
+`5bbbfd0` (24/12/2026, retrait des signes d'un site fait par une IA, #75).
 
 ## Passages
 
@@ -140,3 +140,28 @@ Signalé, non corrigé :
 - Fiche de Relire imprimée : première page remplie aux deux tiers quand le bulletin passe entier sur la seconde.
 - Toujours ouverts : place des cotations sur la page Lieu du téléphone, page Météo à 1280×800.
 - Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, impression sur papier.
+
+### 24/12/2026 (agent `refonte`), de `2ec9999` à `5bbbfd0`
+
+Relu : #77 (carte réduite, pages Météo directes) et #75 (signes d'un site fait par une IA). #55 (glaciers du Haut-Adige), #74 et #79 (crédits camptocamp) relus rapidement ; #76 était la relecture précédente. Écrans vus à 1440×900 et 375×812, clair et sombre, version construite et données factices : `/fr/carte` (vide, résultats, lieu choisi, recherche et relief en échec), les trois pages `/fr/meteo` (sans lieu, avec lieu, échec, ajout à une sortie), `/fr/carte/outils` et les pages de texte. Les six pages de `/fr/preparer` et la liste « Ce qui a changé » : en clair seulement. Outils et pages de texte : captures dans les quatre combinaisons, regardées en partie (clair sur téléphone, sombre sur grand écran). Aucune violation axe (WCAG A et AA) ni débordement horizontal sur la carte réduite et les pages Météo après correction, dans les quatre combinaisons.
+
+Corrigé (un test e2e par défaut, vu échouer d'abord) :
+
+- Avalanche sans lieu : « Pose un point sur la carte », sur une page sans carte.
+- Recherche sans réponse, carte réduite et météo : « La carte et les massifs restent disponibles », sans massifs à l'écran (ni carte sur la météo).
+- Ajout à une sortie : la prévision météo était appelée « bulletin », à côté de « Lis un bulletin officiel » dans le même message. Elle est appelée « prévision » ; « bulletin » reste aux bulletins d'avalanche et officiels.
+- Ajout à une sortie sans prévision gardée : « Le bulletin gardé n'a pas changé » alors que rien n'était gardé.
+- Téléphone, choix de la source de la recherche : deux lignes empilées et le « i » seul dessous. Une ligne, comme sur la carte.
+- Zone d'annonce vide : double blanc au-dessus de la prévision (56 px au lieu de 28).
+- Page Avalanche : titre « Bulletin d'avalanche » répété sous le h1 (gardé pour les lecteurs d'écran), « i » seul sous la liste, degré coupé par le bas de l'écran à 375 px. Le degré est entier dans le premier écran.
+- Retours : « AlpiSafe ne lit pas leur contenu » puis « AlpiSafe ne reprend pas leurs données » sur le même écran. La limite reste, avant les liens.
+- « Changer de lieu » puis autre catégorie : la recherche restait ouverte et poussait la réponse sous l'écran.
+
+Signalé, non corrigé :
+
+- Ajout à une sortie : on confirme une prévision dont l'écran ne montre que l'heure et le jour (agent `meteo`).
+- « Changer de lieu » n'a pas d'« Annuler », et le focus se perd quand le bouton disparaît (agent `meteo`).
+- Noms d'onglets qui n'existent plus à l'écran : « onglet Explorer » (`/fr/outils/refuges`), « onglet Préparer » (`/fr/outils/sac-et-checklist`, `/fr/securite`). Le bouton de l'outil sac mène à « Organisation », qui demande d'abord une trace.
+- Outils de la carte : le « i » de « Source du bulletin » reste seul sous la liste (déjà là avant ces PR).
+- Bulletin français (`FrenchAvalancheSection`, en cours sur une autre branche) : « Massif » écrit deux fois, dans la liste puis dans les faits.
+- Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, vraies réponses des services.
