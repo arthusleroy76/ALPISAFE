@@ -395,7 +395,7 @@ export const fr = {
       estimate: "Estimation pour tout le massif, pas une mesure à un endroit précis.",
       depth: "Épaisseur de neige hors-piste",
       depthCaption: "Épaisseur de neige hors-piste en centimètres, par altitude et versant",
-      measured: (day: string) => `Relevé du ${day}.`,
+      measured: (day: string) => `Situation du ${day}.`,
       continuous: (north: string, south: string) => `Neige en continu à partir de : versant nord ${north}, versant sud ${south}.`,
       altitude: "Altitude",
       north: "Nord (cm)",

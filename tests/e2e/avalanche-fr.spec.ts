@@ -93,7 +93,7 @@ test("les rubriques du bulletin sont datées, avec unités, sans déborder à 37
   await expect(section(page).getByRole("table", { name: /Épaisseur/ }).getByRole("row", { name: /2500\s+m/ })).toContainText("111");
   await expect(section(page).getByRole("table", { name: /Météo/ })).toContainText("km/h");
   await expect(section(page).getByRole("table", { name: /sept derniers jours/ }).getByRole("row")).toHaveCount(8);
-  await expect(section(page).getByText("pas une mesure à un endroit précis", { exact: false })).toBeVisible();
+  await expect(section(page).getByText("pas une mesure à un endroit précis", { exact: false })).toHaveCount(2);
   for (const table of await section(page).getByRole("table").all()) {
     expect(await table.evaluate((el) => el.scrollWidth - el.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
   }
