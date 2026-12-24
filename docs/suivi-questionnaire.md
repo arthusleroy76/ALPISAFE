@@ -56,7 +56,7 @@ Ordre : du besoin le plus demandé au moins demandé (pourcentage des 51 répond
 | Régler la facturation GitHub | La CI | Contourné le 22/12 : dépôt passé en public, à ta demande (minutes de CI gratuites) |
 | Créer la clé Météo-France et la saisir dans `.env.local` et Vercel | Bulletin d'avalanche France | Fait pour le site en ligne (Vercel Production, 9/12) ; absente des aperçus Vercel, où le bulletin français n'est pas proposé |
 | Envoyer la lettre à camptocamp (`demandes-autorisation.md`, section 3) | Dates des retours (lot 6) | En attente |
-| Décider pour camptocamp : adhésion d'une structure, lettre au titre d'un projet bénévole, ou `NEXT_PUBLIC_C2C_URL=off` avant l'ouverture (`demandes-en-attente.md`, section 5) | Usage régulier de l'API camptocamp | En attente depuis le 23/12 |
+| Décider pour camptocamp : adhésion d'une structure, lettre au titre d'un projet bénévole, ou `NEXT_PUBLIC_C2C_URL=off` avant l'ouverture (`demandes-en-attente.md`, section 5) | Usage régulier de l'API camptocamp | Lettre de relance envoyée le 24/12 à board@camptocamp.org, réponse attendue ; adhésion personne morale à 100 € par an quand une structure existera |
 | Recontacter les 26 volontaires de la bêta | Tests utilisateurs | En attente |
 | Décider l'ouverture des comptes (Supabase Pro, e-mails, CAPTCHA) | Alertes, partage, lien de groupe (lots 4, 11, 14) | En attente |
 | Offres payantes Open-Meteo et Vercel Pro avant ouverture publique | Usage commercial | En attente |

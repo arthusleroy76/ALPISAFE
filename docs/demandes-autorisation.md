@@ -99,7 +99,7 @@ Bien à vous,
 
 ## 3 bis. Association Camptocamp : relance après les conditions d'API du 19/12
 
-Brouillon préparé le 24/12/2026, **à envoyer par toi** à board@camptocamp.org (adresse des administrateurs, article 106727, lue le 24/12/2026). Il relance la lettre du 14/12 et demande comment traiter AlpiSafe tant qu'il n'a pas de personne morale. Avant d'envoyer : vérifie que les phrases sur les revenus sont toujours vraies, et retire « des offres payantes sont envisagées » si tu y as renoncé.
+Brouillon préparé le 24/12/2026, **envoyé par la personne le 24/12/2026** depuis Gmail à board@camptocamp.org, réponse attendue (adresse des administrateurs, article 106727, lue le 24/12/2026). Il relance la lettre du 14/12 et demande comment traiter AlpiSafe tant qu'il n'a pas de personne morale. Avant d'envoyer : vérifie que les phrases sur les revenus sont toujours vraies, et retire « des offres payantes sont envisagées » si tu y as renoncé.
 
 **À :** board@camptocamp.org
 **Objet :** AlpiSafe et les conditions d'utilisation de l'API (suite à mon message du 14/12)
