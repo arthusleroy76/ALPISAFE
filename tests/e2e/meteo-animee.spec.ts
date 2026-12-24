@@ -91,7 +91,7 @@ test.describe("nuages (satellite)", () => {
     await expect(page.getByText("pas une prévision").first()).toBeVisible();
   });
 
-  test("la légende dit les limites et renvoie au tableau de l'onglet Météo, sans jamais un feu vert", async ({ page }) => {
+  test("la légende dit les limites et renvoie au tableau de « Conditions », sans jamais un feu vert", async ({ page }) => {
     await openMap(page);
     await openLayers(page, "Météo animée");
     await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
@@ -100,7 +100,7 @@ test.describe("nuages (satellite)", () => {
     await expect(bar).toContainText("6 dernières heures");
     await expect(bar).toContainText("neige au sol peut ressembler à un nuage");
     await expect(bar).toContainText("hauteur des nuages");
-    await expect(bar).toContainText("onglet Météo");
+    await expect(bar).toContainText("le tableau de « Conditions »");
     await expect(page.getByText("Une fenêtre météo n’est pas un feu vert.")).toBeVisible();
     await expect(bar).not.toContainText(/\bsûr\b|feu vert pour|tu peux partir|annule/i);
   });
