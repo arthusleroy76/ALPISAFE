@@ -4,7 +4,11 @@
  * Rien n'est complété ni déduit. Licence et conditions : `docs/sources-et-licences.md`.
  */
 import { readXml, XmlError } from "../xml/light";
+import { readDetails, type BraDetails } from "./bra-details";
+import { level, node, parisTime, text, type Json } from "./bra-read";
 import type { Level } from "./slf";
+
+export { parisTime };
 
 export type Massif = { id: number; name: string; zone: string };
 export type BraLevel = { level: Level; where: string | null; evolution: Level | null };
@@ -14,6 +18,7 @@ export type Bra = {
   levels: BraLevel[]; maxLevel: Level | null; summary: string;
   aspects: string[]; aspectsNote: string; warning: string; text: string; stability: string;
   trend: { level: Level | null; word: string; text: string; day: number | null } | null;
+  details?: BraDetails;
 };
 
 export const OFFICIAL_BRA = "https://meteofrance.com/meteo-montagne";
@@ -27,29 +32,6 @@ export const MASSIFS: Massif[] = [
   ...([[64, "Pays-Basque"], [65, "Aspe-Ossau"], [66, "Haute-Bigorre"], [67, "Aure-Louron"], [68, "Luchonnais"], [69, "Couserans"], [70, "Haute-Ariège"], [71, "Andorre"], [72, "Orlu-St-Barthélemy"], [73, "Capcir-Puymorens"], [74, "Cerdagne-Canigou"]] as const).map(([id, name]) => ({ id, name, zone: "Pyrénées" })),
 ];
 export const massifById = (id: number) => MASSIFS.find((m) => m.id === id) ?? null;
-
-type Json = Record<string, unknown>;
-const node = (value: unknown): Json => (value && typeof value === "object" && !Array.isArray(value) ? (value as Json) : {});
-const text = (value: unknown): string => (typeof value === "string" ? value.trim() : typeof value === "object" ? text(node(value)["#text"]) : "");
-const level = (value: unknown): Level | null => (/^[1-5]$/.test(text(value)) ? (Number(text(value)) as Level) : null);
-
-const PARIS = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Paris", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-const parisOffset = (instant: number) => {
-  const part = Object.fromEntries(PARIS.formatToParts(instant).map(({ type, value }) => [type, Number(value)]));
-  return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second) - instant;
-};
-
-/** Les heures du bulletin sont écrites sans fuseau : celles de Paris, heure d'hiver ou d'été. */
-export function parisTime(value: string): number | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value.trim());
-  if (!match) return null;
-  const [y, mo, d, h, mi, s] = match.slice(1).map((part) => Number(part ?? 0));
-  const naive = Date.UTC(y, mo - 1, d, h, mi, s);
-  const check = new Date(naive);
-  if (check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d || h > 23 || mi > 59) return null;
-  const first = naive - parisOffset(naive);
-  return naive - parisOffset(first);
-}
 
 const SIDES: Record<string, string> = { N: "nord", S: "sud", E: "est", O: "ouest", W: "ouest" };
 /** Localisation d'un niveau : sous ou au-dessus d'une altitude, ou une partie du massif. */
@@ -105,6 +87,7 @@ export function parseBra(xml: string): Bra | null {
     aspects: ASPECTS.flatMap(([key, label]) => (text(slope[key]) === "true" ? [label] : [])), aspectsNote: text(slope.COMMENTAIRE),
     warning: text(card.AVIS), text: text(card.RESUME) || older, stability: text(node(root.STABILITE).TEXTE),
     trend: trendLevel === null && !trendWord && !trendText ? null : { level: trendLevel, word: trendWord, text: trendText, day: parisTime(text(risk.DATE_RISQUE_J2)) },
+    details: readDetails(root),
   };
 }
 

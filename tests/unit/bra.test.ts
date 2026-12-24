@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { braState, describePlace, MASSIFS, massifById, parisTime, parseBra } from "@/domain/avalanche/bra";
 
@@ -87,5 +88,77 @@ describe("bulletin de Météo-France (BRA)", () => {
     expect(massifById(3)).toEqual({ id: 3, name: "Mont-Blanc", zone: "Alpes du Nord" });
     expect(massifById(71)?.name).toBe("Andorre");
     expect(massifById(99)).toBeNull();
+  });
+});
+
+describe("rubriques complètes du bulletin de Météo-France", () => {
+  const fixture = readFileSync("tests/fixtures/bra-belledonne.xml", "utf8");
+  const day = (value: string) => parisTime(`${value}T00:00:00`);
+  const details = (xml: string) => parseBra(xml)!.details!;
+  const read = details(fixture);
+  const without = (tag: string) => details(fixture.replace(new RegExp(`<${tag}[ >][\\s\\S]*</${tag}>`), ""));
+
+  it("traduit les situations avalancheuses, sans répéter ni deviner un code inconnu", () => {
+    expect(read.situations).toEqual([{ type: "wind_slab", label: "neige ventée" }, { type: "persistent_weak_layers", label: "couche fragile persistante" }]);
+    const codes = (one: string, two: string) => details(fixture.replace('SAT1="2" SAT2="3"', `SAT1="${one}" SAT2="${two}"`)).situations.map((s) => s.type);
+    expect(codes("1", "4")).toEqual(["new_snow", "wet_snow"]);
+    expect(codes("5", "6")).toEqual(["gliding_snow", "no_distinct_avalanche_problem"]);
+    expect(codes("9", "")).toEqual([]);
+    expect(codes("2", "2")).toEqual(["wind_slab"]);
+  });
+  it("lit la qualité de la neige sur plusieurs lignes", () => {
+    expect(read.quality).toBe("Enneigement fictif.\nQualité de la neige : texte fictif.");
+  });
+  it("lit l'épaisseur par altitude et versant, et l'enneigement continu", () => {
+    expect(read.depth).toEqual({
+      at: day("2026-12-09"), north: 1150, south: 1350,
+      levels: [{ altitude: 1500, north: 12, south: 7 }, { altitude: 2000, north: 63, south: 41 }, { altitude: 2500, north: 111, south: 77 }],
+    });
+    const blank = details(fixture.replace('N="12" S="7"', 'N="-1" S=""').replace('LimiteSud="1350"', 'LimiteSud="-1"'));
+    expect(blank.depth?.south).toBeNull();
+    expect(blank.depth?.levels[0]).toEqual({ altitude: 1500, north: null, south: null });
+  });
+  it("distingue analyse et prévision par le jour de rédaction, heure de Paris", () => {
+    expect(read.fresh?.altitude).toBe(1800);
+    expect(read.fresh?.days.map((d) => d.forecast)).toEqual([false, false, false, false, true, true]);
+    expect(read.fresh?.days[2]).toEqual({ at: day("2026-12-08"), forecast: false, min: 0, max: 0, rain: 4 });
+    expect(read.fresh?.days[0].rain).toBeNull();
+    const written = (value: string) => details(fixture.replace('DATEBULLETIN="2026-12-09T16:00:00"', `DATEBULLETIN="${value}"`)).fresh!.days.map((d) => d.forecast);
+    expect(written("2026-12-09T23:59:00")).toEqual([false, false, false, false, true, true]);
+    expect(written("2026-12-10T00:00:00")).toEqual([false, false, false, false, false, true]);
+    expect(written("")).toEqual([null, null, null, null, null, null]);
+  });
+  it("lit la météo du bulletin : moments, vents, limite pluie-neige, temps et mer de nuages", () => {
+    expect(read.weather).toMatchObject({ windAltitudes: [2000, 3000], comment: "Commentaire météo fictif." });
+    const times = read.weather!.times;
+    expect(times.map((t) => t.moment)).toEqual(["nuit", "matin", "après-midi", "soir"]);
+    expect(times[0]).toEqual({
+      at: parisTime("2026-12-10T06:00:00"), moment: "nuit", sky: "neige faible", rainSnow: 1300, iso0: 1700, cloudSea: null,
+      winds: [{ from: "NO", speed: 25 }, { from: "N", speed: 45 }],
+    });
+    expect(times[1].rainSnow).toBe("sec");
+    expect(times[1].winds[0]?.from).toBe("variable");
+    expect(times[2]).toMatchObject({ sky: "mer de nuage", cloudSea: 1400 });
+    expect(times[2].winds[0]?.from).toBe("variable");
+    expect(times[3].sky).toBe("averses de neige avec ciel couvert");
+    const odd = details(fixture.replace('TEMPSSENSIBLE="61" MERNUAGES', 'TEMPSSENSIBLE="999" MERNUAGES').replace('ISO0="1700" PLUIENEIGE="1300"', 'ISO0="-1" PLUIENEIGE=""'));
+    expect(odd.weather!.times[0]).toMatchObject({ sky: null, iso0: null, rainSnow: null });
+  });
+  it("réunit par jour le degré maximal et la neige fraîche des jours passés", () => {
+    expect(read.week?.altitude).toBe(1800);
+    expect(read.week?.days).toHaveLength(7);
+    expect(read.week?.days[0]).toEqual({ at: day("2026-12-03"), level: 1, snow: null });
+    expect(read.week?.days[1]).toEqual({ at: day("2026-12-04"), level: 2, snow: { min: 4, max: 9 } });
+    expect(read.week?.days[5].level).toBeNull();
+  });
+  it("laisse vide une rubrique absente ou illisible, sans perdre le bulletin", () => {
+    expect(without("QUALITE").quality).toBe("");
+    expect(without("ENNEIGEMENT").depth).toBeNull();
+    expect(without("BSH").week).toBeNull();
+    expect(details(fixture.replace(/<BSH>[\s\S]*<\/BSH>/, "").replace(/<NEIGEFRAICHE[\s\S]*<\/NEIGEFRAICHE>/, "")).fresh).toBeNull();
+    expect(details(fixture.replace(/<METEO [\s\S]*?<\/METEO>/, "")).weather).toBeNull();
+    const bare = parseBra(fixture.replace(/<STABILITE>[\s\S]*<\/BSH>/, "<QUALITE/><ENNEIGEMENT/><METEO>??</METEO>"))!;
+    expect(bare.levels).toHaveLength(2);
+    expect(bare.details).toEqual({ situations: [], quality: "", depth: null, fresh: null, weather: null, week: null });
   });
 });
