@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ACTIVITIES } from "@/domain/outing/rating";
 import { areaAround, distanceToBboxM, toMercatorBbox, toWgs84, widen } from "@/domain/routes/geo";
 import { C2C_ACTIVITIES, ROUTE_ACTIVITIES, c2cHistoryUrl, c2cListUrl, c2cRouteUrl, c2cSearchUrl, parseC2cList, parseC2cRoute } from "@/domain/routes/c2c";
+import { routeToGpx } from "@/domain/routes/routes";
 
 /** Réponses réelles de l'API camptocamp, enregistrées le 8 décembre 2026. */
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/routes/${name}.json`, "utf8"));
@@ -204,9 +205,12 @@ describe("itinéraire", () => {
     expect(JSON.stringify(links)).not.toContain("Titre secret");
   });
 
-  it("ne recopie ni description, ni remarques, ni matériel", () => {
-    expect(Object.keys(details).filter((key) => /description|remarks|gear/i.test(key))).toEqual([]);
-    expect(JSON.stringify(details)).not.toContain("Du parking, suivre le GR54");
+  it("garde les textes de la fiche à part, jamais dans le reste de l'itinéraire", () => {
+    const { prep, ...rest } = details;
+    expect(prep?.texts.find((block) => block.key === "description")?.text).toContain("Du parking, suivre le GR54");
+    expect(JSON.stringify(rest)).not.toContain("Du parking, suivre le GR54");
+    // Le GPX copié ne porte que la géométrie et l'attribution.
+    expect(routeToGpx(details, "2026-12-24")).not.toContain("Du parking, suivre le GR54");
   });
 
   it("lit un MultiLineString comme plusieurs segments", () => {
