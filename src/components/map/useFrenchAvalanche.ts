@@ -47,11 +47,12 @@ export function useFrenchAvalanche(place: BulletinPlace | null, fetchFromRelay: 
       if (chosen) setChoice({ key: target, massif: id });
       else {
         id = (await findMassif(at)) ?? null;
+        if (request !== latest.current) return;
         setFound({ key: target, massif: id });
       }
     }
+    setAsking(id === null ? null : target);
     if (id === null) return;
-    setAsking(target);
     const answer = await fetchFromRelay(id);
     if (request !== latest.current) return;
     setShown({ key: target, massif: id, answer });
