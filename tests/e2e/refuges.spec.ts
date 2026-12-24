@@ -260,3 +260,21 @@ test("les hébergements trouvés se posent sur la carte, se retirent d'une case,
   await markers.first().dispatchEvent("click");
   await expect(section(page).getByRole("article")).toBeVisible();
 });
+
+test("les points camptocamp tardent : le reste du panneau reste affiché", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let waiting = false;
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    const response = await route.fetch();
+    if ((await response.text()).includes("Points de passage camptocamp")) {
+      waiting = true;
+      await held;
+    }
+    await route.fulfill({ response });
+  });
+  await page.goto("/fr/carte/outils?onglet=explorer&section=massifs");
+  await expect.poll(() => waiting).toBe(true);
+  await expect(page.locator(".massifs").getByRole("button", { name: /^Écrins/ })).toBeVisible();
+  release();
+});

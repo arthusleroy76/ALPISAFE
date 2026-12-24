@@ -134,7 +134,7 @@ Brouillon préparé le 24/12/2026, **non envoyé**. La lettre du 14/12 disait qu
 
 Bonjour,
 
-Un complément à mes messages du 14 et du 24 décembre. Je vous avais écrit qu'AlpiSafe ne reprenait ni description, ni remarques, ni matériel. Je voudrais maintenant afficher aussi, à la demande de la personne :
+Un complément à mes messages du 14 et du 24 décembre. Je vous avais écrit qu'AlpiSafe ne reprenait ni description, ni remarques, ni matériel. Je voudrais maintenant afficher aussi :
 
 - sur la fiche d'un itinéraire, le résumé, la description, les remarques et le matériel ;
 - les fiches des refuges, abris, bivouacs, points d'eau et accès autour d'un lieu.

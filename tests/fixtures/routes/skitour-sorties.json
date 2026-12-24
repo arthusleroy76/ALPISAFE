@@ -1,0 +1,111 @@
+[
+ {
+  "id": "160038",
+  "titre": "Titre inventé 0",
+  "date": "1669762800",
+  "topos": [
+   {
+    "id": "222",
+    "nom": "Les Aiguillettes de Vaujany, Combe Nord"
+   }
+  ],
+  "conditions": "TEXTE DE CONDITIONS INVENTE",
+  "recit": "RECIT INVENTE",
+  "photos": [
+   {
+    "id": "1",
+    "com": "LEGENDE INVENTEE",
+    "url": "/photos_rep/fictif.jpg",
+    "auteur": {
+     "id": "1",
+     "pseudo": "PseudoInvente"
+    }
+   }
+  ],
+  "auteur": {
+   "id": "1",
+   "pseudo": "PseudoInvente"
+  },
+  "neige": [
+   {
+    "qte": "10cm",
+    "com": "NOTE INVENTEE"
+   }
+  ],
+  "skiabilite": "2"
+ },
+ {
+  "id": "160036",
+  "titre": "Titre inventé 1",
+  "date": "1669849200",
+  "topos": [
+   {
+    "id": "800",
+    "nom": "La Scia, depuis le Planolet"
+   }
+  ],
+  "conditions": "TEXTE DE CONDITIONS INVENTE",
+  "recit": "RECIT INVENTE",
+  "photos": [
+   {
+    "id": "1",
+    "com": "LEGENDE INVENTEE",
+    "url": "/photos_rep/fictif.jpg",
+    "auteur": {
+     "id": "1",
+     "pseudo": "PseudoInvente"
+    }
+   }
+  ],
+  "auteur": {
+   "id": "1",
+   "pseudo": "PseudoInvente"
+  },
+  "neige": [
+   {
+    "qte": "10cm",
+    "com": "NOTE INVENTEE"
+   }
+  ],
+  "skiabilite": "2"
+ },
+ {
+  "id": "160035",
+  "titre": "Titre inventé 2",
+  "date": "1669935600",
+  "topos": [
+   {
+    "id": "841",
+    "nom": "Crêtes des Plagnes, Par les pistes"
+   },
+   {
+    "id": "7745",
+    "nom": "Crêtes des Plagnes, Combes Nord Est, en boucle"
+   }
+  ],
+  "conditions": "TEXTE DE CONDITIONS INVENTE",
+  "recit": "RECIT INVENTE",
+  "photos": [
+   {
+    "id": "1",
+    "com": "LEGENDE INVENTEE",
+    "url": "/photos_rep/fictif.jpg",
+    "auteur": {
+     "id": "1",
+     "pseudo": "PseudoInvente"
+    }
+   }
+  ],
+  "auteur": {
+   "id": "1",
+   "pseudo": "PseudoInvente"
+  },
+  "neige": [
+   {
+    "qte": "10cm",
+    "com": "NOTE INVENTEE"
+   }
+  ],
+  "skiabilite": "2"
+ }
+]

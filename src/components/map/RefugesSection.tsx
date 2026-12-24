@@ -14,9 +14,11 @@ import type { OpenComments, OpenHut, Refuges } from "./useRefuges";
 
 /** Sans ce repli, un morceau de code introuvable ferait tomber toute la page. */
 const OpeningMissing = () => <p role="alert" className="notice">{fr.refuges.openingNotLoaded}</p>;
-const TerrainPoints = dynamic(() => import("./RefugePoints").then((module) => module.TerrainPoints).catch(() => OpeningMissing));
-const C2cPoints = dynamic(() => import("./RefugePoints").then((module) => module.C2cPoints).catch(() => OpeningMissing));
-const RefugeOpening = dynamic(() => import("./RefugeOpening").catch(() => ({ default: OpeningMissing })));
+/** Sans `loading`, `dynamic` ne pose pas de frontière : tout le panneau disparaîtrait le temps du chargement. */
+const loading = () => null;
+const TerrainPoints = dynamic(() => import("./RefugePoints").then((module) => module.TerrainPoints).catch(() => OpeningMissing), { loading });
+const C2cPoints = dynamic(() => import("./RefugePoints").then((module) => module.C2cPoints).catch(() => OpeningMissing), { loading });
+const RefugeOpening = dynamic(() => import("./RefugeOpening").catch(() => ({ default: OpeningMissing })), { loading });
 const HOME = "https://www.refuges.info/";
 /** Au-delà, le commentaire se replie : la fiche reste courte à l'ouverture. */
 const COMMENT_FOLD_AT = 280;

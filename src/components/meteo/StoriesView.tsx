@@ -15,6 +15,7 @@ export function StoriesView() {
       {links ? (
         <section className="stack meteo-stories" aria-label={elsewhereTexts.needs.stories}>
           <p className="hint">{elsewhereTexts.intro}</p>
+          <p className="hint">{elsewhereTexts.privacyPlace}</p>
           <ElsewhereLinks links={links} />
         </section>
       ) : <p className="prep-none">{t.noPlace} {t.storiesNone}</p>}

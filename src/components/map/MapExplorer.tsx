@@ -17,6 +17,7 @@ import { OutingHeader, sectionLabel } from "@/components/outing/OutingHeader";
 import { isReadingTab, shownSize, viewKey, type MapSize } from "@/domain/map/layout";
 import { PANEL_SHOW_EVENT, panelHref, type ExploreView, type PanelTab, type parsePanelSection } from "@/domain/map/panel-tab";
 import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/domain/map/basemap";
+import { layerNotice, RELIEF_MIN_ZOOM, TRACES_MIN_ZOOM } from "@/domain/map/ign-layers";
 import { SLOPES_MIN_ZOOM, slopesNotice } from "@/domain/map/slopes";
 import { ASPECT_MIN_ZOOM } from "@/domain/terrain/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/domain/terrain/slope";
@@ -55,6 +56,9 @@ import { LiveTrackPanel } from "./LiveTrackPanel";
 import { ShareSection } from "./SharePanel";
 import { useLiveTrack } from "./useLiveTrack";
 import { MapNotices } from "./MapNotices";
+import { PhotoKey, TracesKey } from "./IgnLegends";
+import { ignTexts } from "@/i18n/fr-ign";
+import type { OverlayId } from "./MapCanvas";
 import { MassifUrl } from "./MassifUrl";
 import { useSheetDrag } from "./PanelResizer";
 import { PanelUrl } from "./PanelUrl";
@@ -157,11 +161,15 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const theme = useEffectiveTheme();
   const [ign, sendIgn] = useTileHealth(providers.ign.enabled);
   const [terrain, sendTerrain] = useTileHealth(providers.terrain.enabled);
+  const [photo, sendPhoto] = useTileHealth(providers.ignPhoto.enabled);
+  /** Fond quitté pour la photo : la case « Photo aérienne » y ramène. */
+  const beforePhoto = useRef<BasemapId>("topo-alpes");
   const [last3d, setLast3d] = useState<Orientation | null>(null);
   const [mapStatus, setMapStatus] = useState<MapStatus | "loading">("loading");
   const [mapView, setMapView] = useState<MapView>({ lng: CARTE_VIEW.center[0], lat: CARTE_VIEW.center[1], zoom: CARTE_VIEW.zoom });
   const [dataError, setDataError] = useState(false);
-  const [slopesFailed, setSlopesFailed] = useState(false);
+  /** Surcouches IGN dont des images ont échoué depuis leur dernier allumage. */
+  const [overlayFailed, setOverlayFailed] = useState<Partial<Record<OverlayId, boolean>>>({});
   // Météo animée : éteinte par défaut, une couche à la fois. Rien ne part vers le DWD ni RainViewer avant ce choix.
   const [weatherLayerId, setWeatherLayerId] = useState<WeatherLayerId | "none">("none");
   const [weatherFrame, setWeatherFrame] = useState(0);
@@ -301,11 +309,17 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
 
   const terrainStatus = terrain.status === "ok" ? "ok" : "unavailable";
   const view: ViewState = { mode: terrainStatus === "ok" ? prefs.mode : "2d", last3d, terrainStatus };
-  const basemap = resolveBasemap({ preference: prefs.basemap, center: mapView, ignStatus: ign.status });
+  const basemap = resolveBasemap({ preference: prefs.basemap, center: mapView, ignStatus: ign.status, photoStatus: photo.status });
   const slopesOn = providers.slopes.enabled && prefs.layers.slopes;
   const computedSlopesOn = providers.terrain.enabled && prefs.layers.computedSlopes;
   const aspectsOn = providers.terrain.enabled && prefs.layers.aspects;
-  const slopes = slopesNotice({ on: slopesOn, center: mapView, zoom: mapView.zoom, failed: slopesFailed });
+  const slopes = slopesNotice({ on: slopesOn, center: mapView, zoom: mapView.zoom, failed: !!overlayFailed.slopes });
+  const tracesOn = providers.ignTraces.enabled && prefs.layers.ignTraces;
+  const reliefOn = providers.ignRelief.enabled && prefs.layers.ignRelief;
+  const ignOverlays = [
+    { id: "ignTraces" as const, source: "ign-traces", text: ignTexts.traces, notice: layerNotice({ on: tracesOn, center: mapView, zoom: mapView.zoom, minZoom: TRACES_MIN_ZOOM, failed: !!overlayFailed.ignTraces }) },
+    { id: "ignRelief" as const, source: "ign-relief", text: ignTexts.relief, notice: layerNotice({ on: reliefOn, center: mapView, zoom: mapView.zoom, minZoom: RELIEF_MIN_ZOOM, failed: !!overlayFailed.ignRelief }) },
+  ];
   const palette = getDirection(ACTIVE_DIRECTION)[theme];
   const segments = track?.gpx.segments ?? NO_SEGMENTS;
   // Sur la carte : les repères du fichier, puis les points ajoutés par la personne.
@@ -433,8 +447,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   };
   const chooseMode = (mode: ViewMode) => applyView(switchMode(view, mode, api.current?.camera() ?? { pitch: 0, bearing: 0 }));
 
-  const onTile = (service: "ign" | "terrain", ok: boolean) => {
+  const onTile = (service: "ign" | "photo" | "terrain", ok: boolean) => {
     const event = ok ? "tile-ok" : "tile-error";
+    if (service === "photo") {
+      sendPhoto(event);
+      return;
+    }
     if (service === "ign") {
       sendIgn(event);
       return;
@@ -846,7 +864,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   );
   const footer = onTrace && (track || !routes.open) && <TraceFooter key="footer" busy={busy} onDemo={track ? undefined : onDemo} onPlaces={() => openTab("explorer")} />;
 
-  const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: weatherLayerId, pistes: ski.pistes.length > 0 });
+  const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: weatherLayerId, pistes: ski.pistes.length > 0, photo: providers.ignPhoto.enabled && prefs.basemap === "photo" });
   const weatherValidity = weatherLayerDef
     ? `${weatherTimes[weatherFrameIndex] === undefined ? "heure inconnue" : timeLabel(weatherTimes[weatherFrameIndex], weatherLayerDef.source === "eumetsat")} · ${fr.weatherLayers.nature[weatherLayerDef.nature]}`
     : null;
@@ -870,10 +888,17 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     return () => document.removeEventListener("pointerdown", outside);
   }, [menuOpened]);
   const centerText = `Centre ${mapView.lat.toFixed(4)}, ${mapView.lng.toFixed(4)} · zoom ${mapView.zoom.toFixed(1)}`;
+  const chooseBasemap = (value: BasemapId) => {
+    if (value === "ign" && ign.status === "unavailable") retry("ign");
+    // La source de la photo est retirée après une panne : la remettre suffit à redemander ses images.
+    if (value === "photo" && photo.status === "unavailable") sendPhoto("retry");
+    if (value === "photo" && prefs.basemap !== "photo") beforePhoto.current = prefs.basemap;
+    setPrefs({ ...prefs, basemap: value });
+  };
   const basemapSwitch = (
     <Segmented<BasemapId>
-      legend="Fond de carte" value={prefs.basemap} onChange={(value) => { if (value === "ign" && ign.status === "unavailable") retry("ign"); setPrefs({ ...prefs, basemap: value }); }}
-      options={[{ value: "topo-alpes", label: fr.basemaps["topo-alpes"] }, { value: "ign", label: fr.basemaps.ign }]}
+      legend="Fond de carte" value={prefs.basemap} onChange={chooseBasemap}
+      options={[{ value: "topo-alpes", label: fr.basemaps["topo-alpes"] }, { value: "ign", label: fr.basemaps.ign }, ...(providers.ignPhoto.enabled ? [{ value: "photo" as const, label: fr.basemaps.photo }] : [])]}
     />
   );
   const modeSwitch = (
@@ -1012,7 +1037,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
               </div>
               <div hidden={exploreView !== "couches"}>
                 <LayersPanel
-                  layers={prefs.layers} shown={layersShown} ignActive={basemap.active === "ign"} slopesAvailable={providers.slopes.enabled} aspectsAvailable={providers.terrain.enabled}
+                  layers={prefs.layers} shown={layersShown} ignActive={basemap.active !== "topo-alpes"} photoOn={prefs.basemap === "photo"} onPhoto={(on) => chooseBasemap(on ? "photo" : beforePhoto.current)} slopesAvailable={providers.slopes.enabled} aspectsAvailable={providers.terrain.enabled}
                   weatherLayer={weatherLayerId} weatherValidity={weatherValidity} onWeatherLayer={chooseWeatherLayer} isOpen={isOpen} onFold={toggleFold}
                   onRemovePistes={ski.clear}
                   onFindSki={providers.routes.osm.enabled ? () => {
@@ -1020,8 +1045,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                     panel.current?.querySelector<HTMLElement>("[data-fold=ski] .fold-toggle")?.focus();
                   } : undefined}
                   onToggle={(id, visible) => {
-                    // Les images des pentes sont redemandées à chaque allumage : un ancien échec ne vaut plus.
-                    if (id === "slopes") setSlopesFailed(false);
+                    // Les images d'une surcouche sont redemandées à chaque allumage : un ancien échec ne vaut plus.
+                    setOverlayFailed((failed) => ({ ...failed, [id]: false }));
                     setPrefs({ ...prefs, layers: { ...prefs.layers, [id]: visible } });
                   }}
                 />
@@ -1036,7 +1061,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           <MapCanvas
             styleInput={styleInput} initialView={CARTE_VIEW} rotation={view.mode === "3d"} cursor={selected} place={places.marked} parking={parked} weatherPoint={weatherShown ? weather.point : null}
             huts={mappedHuts} onHut={onHutMarker}
-            onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onSlopesError={() => setSlopesFailed(true)}
+            onApi={onMapReady} onStatus={onStatus} onView={setMapView} onTile={onTile} onDataError={() => setDataError(true)} onOverlayError={(layer) => setOverlayFailed((failed) => ({ ...failed, [layer]: true }))}
             onWeatherError={() => setWeatherImageFailed(true)} onTrackPoint={onTrackPoint}
             drawing={drawing} onPick={pick} compactCredit={compact}
           />
@@ -1069,12 +1094,17 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         <div className="overlay overlay-status" role="status">
           {noticesShown && <MapNotices notices={notices} onDetail={seeNotices} />}
           {!compact && <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>}
-          {basemap.reason && (
+          {basemap.reason && (prefs.basemap === "photo" ? (
+            <p className="banner">
+              {ignTexts.photoFallback[basemap.reason]}
+              {basemap.reason === "unavailable" && <button type="button" onClick={() => sendPhoto("retry")}>{ignTexts.retryPhoto}</button>}
+            </p>
+          ) : (
             <p className="banner">
               {fr.fallback[basemap.reason]}
               {basemap.reason === "unavailable" && <button type="button" onClick={() => retry("ign")}>Réessayer l’IGN</button>}
             </p>
-          )}
+          ))}
           {terrainStatus === "unavailable" && (
             <p className="banner">
               {providers.terrain.enabled ? fr.terrainDown : "Le relief n’est pas configuré : la carte reste en 2D."}
@@ -1087,9 +1117,17 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {slopes && (
             <p className="banner" data-testid="slopes-notice">
               {fr.slopes[slopes]}
-              {slopes === "incomplete" && <button type="button" onClick={() => { setSlopesFailed(false); api.current?.reload(["slopes"]); }}>Recharger les pentes</button>}
+              {slopes === "incomplete" && <button type="button" onClick={() => { setOverlayFailed((failed) => ({ ...failed, slopes: false })); api.current?.reload(["slopes"]); }}>Recharger les pentes</button>}
             </p>
           )}
+          {ignOverlays.map(({ id, source, text, notice }) => notice && (
+            <p key={id} className="banner" data-testid={`${id}-notice`}>
+              {text[notice]}
+              {notice === "incomplete" && <button type="button" onClick={() => { setOverlayFailed((failed) => ({ ...failed, [id]: false })); api.current?.reload([source]); }}>{text.retry}</button>}
+            </p>
+          ))}
+          {mapStatus !== "no-webgl" && basemap.active === "photo" && <PhotoKey />}
+          {mapStatus !== "no-webgl" && tracesOn && mapView.zoom >= TRACES_MIN_ZOOM && <TracesKey />}
           {/* Dès que des couleurs peuvent être à l'écran, y compris près de la frontière. */}
           {mapStatus !== "no-webgl" && ((slopesOn && mapView.zoom >= SLOPES_MIN_ZOOM) || (computedSlopesOn && mapView.zoom >= COMPUTED_SLOPES_MIN_ZOOM)) && (
             <SlopesKey computed={computedSlopesOn && mapView.zoom >= COMPUTED_SLOPES_MIN_ZOOM} />
