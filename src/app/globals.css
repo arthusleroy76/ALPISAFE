@@ -426,6 +426,7 @@
 .hut-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
 .points { list-style: none; padding: 0; }
 .points summary { overflow-wrap: anywhere; }
+.points .button-quiet { padding-inline: 0; }
 /* Webcams : image jamais agrandie (condition de Windy), ni déformée. */
 .webcams { display: grid; gap: .8rem; list-style: none; padding: 0; }
 .webcam { display: grid; gap: .15rem; justify-items: start; }

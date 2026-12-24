@@ -125,6 +125,30 @@ Bien à vous,
 
 ---
 
+## 3 ter. Association Camptocamp : textes des fiches
+
+Brouillon préparé le 24/12/2026, **non envoyé**. La lettre du 14/12 disait qu'AlpiSafe ne copiait « ni description, ni remarques, ni matériel » : ce n'est plus vrai avec la branche `itineraires/points-c2c-refuges`. À envoyer avant de mettre cette branche en ligne, en réponse au message du 24/12.
+
+**À :** board@camptocamp.org
+**Objet :** AlpiSafe : reprise des textes sous CC BY-SA
+
+Bonjour,
+
+Un complément à mes messages du 14 et du 24 décembre. Je vous avais écrit qu'AlpiSafe ne reprenait ni description, ni remarques, ni matériel. Je voudrais maintenant afficher aussi, à la demande de la personne :
+
+- sur la fiche d'un itinéraire, le résumé, la description, les remarques et le matériel ;
+- les fiches des refuges, abris, bivouacs, points d'eau et accès autour d'un lieu.
+
+Chaque fiche nomme ses contributeurs, porte la mention CC BY-SA et un lien vers votre page pour la voir ou la corriger. Les sorties, les récits et les images ne sont toujours pas repris. Les limites de débit restent les mêmes.
+
+Si cela vous pose un problème, dites-le-moi et je retirerai ces textes.
+
+Bien à vous,
+
+[signature]
+
+---
+
 ## 4. IGN : licence de la carte des pentes
 
 Brouillon préparé le 10/12/2026, **envoyé par la personne le 14/12/2026**, réponse attendue. Contexte : aucune fiche ni licence propre à la couche « Carte des pentes » (`GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN`) ; l'usage repose sur la clause des CGU de cartes.gouv.fr (Licence Ouverte par défaut). Adresse : formulaire de contact de cartes.gouv.fr ou de geoservices.ign.fr, à choisir toi-même.
