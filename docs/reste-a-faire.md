@@ -17,7 +17,7 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 
 **Fait (24/12), branche `refonte/relecture-75-77`** : relecture des pages Météo et de la recherche de la carte réduite : plus de renvoi à une carte absente, « prévision » au lieu de « bulletin » dans l’ajout à une sortie, choix de la source sur une ligne au téléphone, degré d’avalanche dans le premier écran. Détail dans `refonte-relecture.md`.
 
-**Fait (24/12), branche `meteo/apercu-avant-ajout`** : avant d’ajouter ou de remplacer la prévision d’une sortie, ses valeurs sont montrées (et celles déjà gardées) ; « Changer de lieu » s’annule et le focus suit le geste. Détail dans `superpowers/specs/2026-12-23-page-meteo-directe-design.md`. **Reste** : essai sur un vrai téléphone et avec un vrai lecteur d’écran ; après « Demander la prévision », le bouton disparaît et le focus n’est pas replacé (l’arrivée de l’aperçu est seulement annoncée).
+**Fait (24/12), branche `meteo/apercu-avant-ajout`** : avant d’ajouter ou de remplacer la prévision d’une sortie, ses valeurs sont montrées (et celles déjà gardées) ; « Changer de lieu » s’annule et le focus suit le geste. Détail dans `superpowers/specs/2026-12-23-page-meteo-directe-design.md`. **Reste** : essai sur un vrai téléphone et avec un vrai lecteur d’écran. **Focus de l’ajout replacé (24/12), branche `meteo/focus-apercu`** : sur l’aperçu, puis sur le bouton de demande ou sur le lien de la sortie.
 
 ## 1. Finir le sprint 2 (carte et préparation)
 1. **Fait (30/11)** : recherche de lieux, IGN et Photon. Reste avant ouverture publique : décider d'une instance Photon à soi. **Pyrénées et Andorre ouvertes le 23/12** (recherche de lieux et webcams, conception `superpowers/specs/2026-12-23-pyrenees-design.md`).

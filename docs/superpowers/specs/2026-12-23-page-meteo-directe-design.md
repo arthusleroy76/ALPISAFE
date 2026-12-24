@@ -17,6 +17,7 @@ Demande de la personne : un accès direct au bulletin météo « pour regarder j
 1. Choisir une sortie enregistrée sur l'appareil.
 2. La prévision est demandée au lieu et à la date de la sortie, jamais au point affiché.
 3. Avant la confirmation, l'écran montre les valeurs de la nouvelle prévision (quatre créneaux, altitude du modèle, heure du calcul, source) et, si elle en remplace une, celles de la prévision gardée, chacune avec son heure de lecture et son jour. Côte à côte quand la largeur le permet, l'une sous l'autre sinon. Si le lieu ou la date a changé depuis la lecture gardée, la raison est écrite et les valeurs restent affichées. Sans valeurs gardées, ou si le lieu de cette lecture n'est pas connu, une phrase remplace le tableau. Les limites de la prévision sont dites une fois. Aucun écart n'est calculé ni coloré. Rien n'est remplacé avant la confirmation.
+   Le focus va à l'aperçu quand il arrive, revient au bouton de demande après un refus ou un échec, et va au lien « Ouvrir la météo de la sortie » après l'enregistrement. Il ne bouge pas si la personne est ailleurs dans la page.
 4. La sortie est relue juste avant l'écriture : si son lieu ou sa date a changé entre-temps, rien n'est écrit et l'écran le dit. Les notes restent.
 
 Sans date, le jour lu est aujourd'hui ; avec une période, son premier jour à venir. Date passée ou au-delà de 7 jours : aucune demande, l'ancien bulletin reste et l'écran le dit. Sortie sans lieu : lien vers l'étape Lieu. Échec de la demande ou de l'enregistrement : l'ancien bulletin reste et l'écran le dit.

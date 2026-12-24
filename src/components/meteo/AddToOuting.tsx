@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ForecastTable } from "@/components/prepare/ForecastCopy";
 import { bulletinPlan, replaceBulletin, type BulletinPlan } from "@/domain/prepare/add-bulletin";
 import { openInPrep } from "@/domain/prepare/draft";
@@ -27,6 +28,10 @@ function Offer({ outing }: { outing: SavedOuting }) {
   const [step, setStep] = useState<Step>({ name: "idle" });
   /** Seule la dernière demande a le droit de s'afficher ; changer de sortie remonte le composant. */
   const latest = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
+  const preview = useRef<HTMLDivElement>(null);
+  const request = useRef<HTMLButtonElement>(null);
+  const openLink = useRef<HTMLAnchorElement>(null);
   const opened = openInPrep(outing);
   const read = opened.prep?.weather.read ?? null;
   const plan = bulletinPlan(opened, new Date());
@@ -34,17 +39,25 @@ function Offer({ outing }: { outing: SavedOuting }) {
   const newId = useId();
   const keptLine = read ? t.keptAt(momentText(read.askedAt), longDate(read.day)) : t.keptNone;
 
+  /** Le bouton utilisé disparaît : le focus va à ce qui le remplace, sauf si la personne est partie ailleurs dans la page. */
+  const show = (next: Step) => {
+    const active = document.activeElement;
+    const follow = !active || active === document.body || !!box.current?.contains(active);
+    flushSync(() => setStep(next));
+    if (follow) (preview.current ?? openLink.current ?? request.current)?.focus({ preventScroll: next.name === "ready" });
+  };
+
   const ask = async (wanted: Ask) => {
-    const request = (latest.current += 1);
+    const asked = (latest.current += 1);
     setStep({ name: "asking" });
     const answer = await fetchForecast(wanted.point);
-    if (request !== latest.current) return;
+    if (asked !== latest.current) return;
     if (answer.status !== "ok") {
-      setStep({ name: "trouble", status: answer.status });
+      show({ name: "trouble", status: answer.status });
       return;
     }
     const copy = copyForDay(answer, wanted.day);
-    setStep(copy ? { name: "ready", plan: wanted, askedAt: answer.askedAt, copy } : { name: "uncovered", day: wanted.day });
+    show(copy ? { name: "ready", plan: wanted, askedAt: answer.askedAt, copy } : { name: "uncovered", day: wanted.day });
   };
 
   /** La sortie est relue juste avant d'écrire : un autre écran a pu la changer depuis la demande. */
@@ -53,10 +66,10 @@ function Offer({ outing }: { outing: SavedOuting }) {
       const fresh = await getOuting(outing.id);
       const next = fresh && replaceBulletin(openInPrep(fresh), wanted, askedAt, copy);
       const written = next && (await writeOuting(next, fresh));
-      setStep({ name: written ? "saved" : "moved" });
+      show({ name: written ? "saved" : "moved" });
     } catch (error) {
       console.warn("Bulletin non enregistré", error);
-      setStep({ name: "unsaved" });
+      show({ name: "unsaved" });
     }
   };
 
@@ -64,14 +77,14 @@ function Offer({ outing }: { outing: SavedOuting }) {
   const unchanged = read ? ` ${t.unchanged}` : "";
 
   return (
-    <div className="stack">
+    <div className="stack" ref={box}>
       {!(step.name === "ready" && read) && <p>{keptLine}</p>}
       {plan.status === "no-place" && <p>{t.noPlace} <Link href={prepHref("lieu", outing.id)} prefetch={false}>{t.addPlace}</Link></p>}
       {plan.status === "past" && <p className="notice">{t.past}{unchanged}</p>}
       {plan.status === "beyond" && <p className="notice">{t.beyond(longDate(plan.readableFrom))}{unchanged}</p>}
       {step.name === "ready" ? (
         <>
-          <div className="meteo-preview">
+          <div className="meteo-preview" ref={preview} role="group" aria-label={t.preview} tabIndex={-1}>
             {read && (
               <div className="stack" role="group" aria-labelledby={keptId}>
                 <p id={keptId}>{keptLine}</p>
@@ -93,18 +106,18 @@ function Offer({ outing }: { outing: SavedOuting }) {
           {opened.prep?.place?.kind === "massif" && <p className="hint">{fr.prepare.weather.massif}</p>}
           <div className="row">
             <button type="button" className="button button-primary" onClick={() => void confirm(step)}>{read ? t.replace : t.append}</button>
-            <button type="button" className="button" onClick={() => setStep({ name: "idle" })}>{read ? t.keepOld : t.discard}</button>
+            <button type="button" className="button" onClick={() => show({ name: "idle" })}>{read ? t.keepOld : t.discard}</button>
           </div>
         </>
       ) : (
         plan.status === "ask" && step.name !== "saved" && (
           <div className="row">
-            <button type="button" className="button" disabled={step.name === "asking"} onClick={() => void ask(plan)}>{read ? t.askNewer : t.ask}</button>
+            <button ref={request} type="button" className="button" disabled={step.name === "asking"} onClick={() => void ask(plan)}>{read ? t.askNewer : t.ask}</button>
           </div>
         )
       )}
       <p role="status" className="hint">{step.name === "asking" ? fr.prepare.weather.asking : step.name === "ready" ? t.ready : step.name === "saved" ? t.saved : ""}</p>
-      {step.name === "saved" && <p><Link href={prepHref("meteo", outing.id)} prefetch={false}>{t.open}</Link></p>}
+      {step.name === "saved" && <p><Link ref={openLink} href={prepHref("meteo", outing.id)} prefetch={false}>{t.open}</Link></p>}
       {step.name === "trouble" && <p role="alert" className="notice notice-warn">{fr.weather.notices[step.status]}{unchanged}</p>}
       {step.name === "uncovered" && <p role="alert" className="notice notice-warn">{t.uncovered(longDate(step.day))}{unchanged}</p>}
       {step.name === "moved" && <p role="alert" className="notice notice-warn">{t.moved}</p>}

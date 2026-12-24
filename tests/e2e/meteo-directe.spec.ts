@@ -372,6 +372,46 @@ test("aperçu, lieu changé depuis la lecture : la raison est dite, les valeurs 
   await expect(keptGroup(page).getByRole("table")).toBeVisible();
 });
 
+test("ajout au clavier : le focus va à l’aperçu, revient au bouton, puis au lien de la sortie", async ({ page, network }) => {
+  await savedOuting(page, day(1));
+  await pickOuting(page);
+  const request = adding(page).getByRole("button", { name: DEMANDER });
+  const preview = adding(page).getByRole("group", { name: "Aperçu avant de confirmer" });
+
+  network.down.add("weather");
+  await request.press("Enter");
+  await expect(adding(page).getByRole("alert")).toBeVisible();
+  await expect(request).toBeFocused();
+  network.down.delete("weather");
+
+  await request.press("Enter");
+  await expect(preview).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(adding(page).getByRole("button", { name: "Ajouter à la sortie" })).toBeFocused();
+  await adding(page).getByRole("button", { name: "Ne rien ajouter" }).press("Enter");
+  await expect(request).toBeFocused();
+
+  await request.press("Enter");
+  await adding(page).getByRole("button", { name: "Ajouter à la sortie" }).press("Enter");
+  await expect(adding(page).getByRole("link", { name: "Ouvrir la météo de la sortie" })).toBeFocused();
+});
+
+test("aperçu reçu pendant qu’on est ailleurs : le focus ne bouge pas", async ({ page }) => {
+  await savedOuting(page, day(1));
+  await pickOuting(page);
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => { answer = resolve; });
+  await page.route(/api\.open-meteo\.com\/v1\/forecast/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await adding(page).getByRole("button", { name: DEMANDER }).click();
+  await page.getByRole("searchbox").focus();
+  answer();
+  await expect(newGroup(page)).toBeVisible();
+  await expect(page.getByRole("searchbox")).toBeFocused();
+});
+
 test("changer de lieu puis annuler : lieu et prévision restent, aucune requête, le focus suit", async ({ page, network }) => {
   await page.goto("/fr/meteo");
   await chooseMassif(page, "Vanoise");
