@@ -4,17 +4,27 @@
  */
 import { FORECAST_DAYS, isTimezone, number, record, roundPoint, type Point } from "./forecast";
 
-/** Dix variables : une de plus et la demande compte pour plusieurs appels. */
-export const ALOFT_VARIABLES = [
-  "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "sunshine_duration", "precipitation_probability",
-  "snowfall_height", "cape", "wind_speed_700hPa", "wind_direction_700hPa", "geopotential_height_700hPa",
-] as const;
+const COMMON = ["cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "sunshine_duration", "cape"] as const;
+const RAIN_SNOW = ["precipitation_probability", "snowfall_height"] as const;
+const FREE_WIND = ["wind_speed_700hPa", "wind_direction_700hPa", "geopotential_height_700hPa"] as const;
 
-export function aloftUrl(base: string, point: Point): string {
+/**
+ * Ce que chaque modèle donne, vu dans de vraies réponses le 24/12/2026. Un seul modèle par demande : ses valeurs ne
+ * se mêlent pas à celles d'un autre. Dix variables au plus : au-delà, la demande compte pour plusieurs appels.
+ */
+export const ALOFT_MODELS = [
+  { id: "dwd_icon_seamless", variables: [...COMMON, ...RAIN_SNOW, ...FREE_WIND] },
+  { id: "meteofrance_seamless", variables: [...COMMON, ...FREE_WIND] },
+  { id: "meteoswiss_icon_seamless", variables: [...COMMON, ...RAIN_SNOW] },
+] as const;
+export type AloftModelId = (typeof ALOFT_MODELS)[number]["id"];
+type AloftVariable = (typeof ALOFT_MODELS)[number]["variables"][number];
+
+export function aloftUrl(base: string, point: Point, model: AloftModelId): string {
   const { lat, lng } = roundPoint(point);
   const url = new URL(`${base}/v1/forecast`);
   url.search = new URLSearchParams({
-    latitude: lat, longitude: lng, hourly: ALOFT_VARIABLES.join(","), models: "dwd_icon_seamless",
+    latitude: lat, longitude: lng, hourly: ALOFT_MODELS.find(({ id }) => id === model)!.variables.join(","), models: model,
     timeformat: "unixtime", timezone: "auto", forecast_days: String(FORECAST_DAYS),
   }).toString();
   return url.toString();
@@ -32,7 +42,7 @@ export type AloftHour = {
 };
 export type AloftForecast = { timezone: string; times: number[]; hours: AloftHour[] };
 
-const FIELDS: Record<(typeof ALOFT_VARIABLES)[number], [keyof AloftHour, string]> = {
+const FIELDS: Record<AloftVariable, [keyof AloftHour, string]> = {
   cloud_cover_low: ["cloudLow", "%"], cloud_cover_mid: ["cloudMid", "%"], cloud_cover_high: ["cloudHigh", "%"],
   sunshine_duration: ["sunshine", "s"], precipitation_probability: ["probability", "%"], snowfall_height: ["snowLine", "m"], cape: ["cape", "J/kg"],
   wind_speed_700hPa: ["wind", "km/h"], wind_direction_700hPa: ["direction", "°"], geopotential_height_700hPa: ["windHeight", "m"],
@@ -44,8 +54,7 @@ export function parseAloft(raw: unknown): AloftForecast | null {
   const units = record(data?.hourly_units);
   const times = hourly?.time;
   if (!data || !hourly || !isTimezone(data.timezone) || !Array.isArray(times) || !times.length || !times.every((t) => number(t) !== null)) return null;
-  const columns = ALOFT_VARIABLES.map((name) => {
-    const [key, unit] = FIELDS[name];
+  const columns = Object.entries(FIELDS).map(([name, [key, unit]]) => {
     const values = hourly[name];
     const usable = Array.isArray(values) && values.length === times.length && units?.[name] === unit;
     return [key, usable ? (values as unknown[]) : null] as const;

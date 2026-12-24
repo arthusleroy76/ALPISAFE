@@ -1,7 +1,7 @@
 /**
  * Liens sortants vers les sites que les pratiquants utilisent et dont AlpiSafe ne reprend pas les données
  * (mode « relier » de `docs/sources-et-licences.md`). Une position n'entre dans une adresse que si son format
- * a été vu fonctionner sur le site (23/12/2026), arrondie à 0,01°. Rien n'est demandé à ces sites : un lien.
+ * a été vu fonctionner sur le site (23 et 24/12/2026), arrondie à 0,01°. Rien n'est demandé à ces sites : un lien.
  */
 import { coverageOf } from "@/domain/avalanche/coverage";
 import { OFFICIAL_BRA } from "@/domain/avalanche/bra";
@@ -26,6 +26,8 @@ const FRANCE_WITHOUT_BRA: Box[] = [
 
 const SITES = {
   meteoblue: { need: "weather", url: ({ lat, lng }) => `https://www.meteoblue.com/fr/meteo/semaine/${lat}N${lng}E` },
+  windy: { need: "weather", url: ({ lat, lng }) => `https://www.windy.com/?${lat},${lng},10` },
+  meteofranceMontagne: { need: "weather", url: "https://meteofrance.com/meteo-montagne", zone: "france" },
   meteociel: { need: "weather", url: "https://www.meteociel.fr/" },
   meteosuisse: { need: "weather", url: "https://www.meteosuisse.admin.ch/", zone: "suisse" },
   meteoChamonix: { need: "weather", url: "https://meteo-chamonix.org/", zone: "mont-blanc" },

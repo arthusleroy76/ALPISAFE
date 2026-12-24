@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { samePoint, type ShownForecast } from "@/components/map/useWeather";
 import { DayProfile } from "@/components/prepare/DayProfile";
 import { DaySlotsList } from "@/components/prepare/DaySlotsList";
+import { ElsewhereLinks } from "@/components/outing/ElsewhereSection";
+import { elsewhere } from "@/domain/outing/elsewhere";
 import { copyForDay } from "@/domain/prepare/weather-slots";
 import { longDate } from "@/domain/weather/briefing";
 import { formatMoment, groupByDay, isStale, roundPoint } from "@/domain/weather/forecast";
@@ -12,6 +14,7 @@ import { zonedTime } from "@/domain/weather/passage";
 import { momentText } from "@/domain/prepare/states";
 import { fr } from "@/i18n/fr";
 import { aloftTexts } from "@/i18n/fr-aloft";
+import { elsewhereTexts } from "@/i18n/fr-elsewhere";
 import { meteoTexts } from "@/i18n/fr-meteo";
 import { useMeteo, type MeteoPlace } from "./MeteoShell";
 
@@ -99,6 +102,7 @@ export function ForecastView() {
   const { place, weather } = useMeteo();
   if (!place) return <p className="prep-none">{meteoTexts.noPlace}</p>;
   const point = { lat: place.lat, lng: place.lng };
+  const sites = elsewhere(point).find((group) => group.need === "weather")!.links;
   const shown = weather.shown && samePoint(weather.shown.point, point) ? weather.shown : null;
   return (
     <>
@@ -110,6 +114,14 @@ export function ForecastView() {
           <p className="hint">{fr.weather.sent}</p>
         </div>
       )}
+      <details className="prep-hourly" data-testid="weather-sites">
+        <summary>{meteoTexts.otherSites}</summary>
+        <div className="stack meteo-stories">
+          <p className="hint">{elsewhereTexts.intro}</p>
+          <p className="hint">{elsewhereTexts.privacyPlace}</p>
+          <ElsewhereLinks links={sites} />
+        </div>
+      </details>
     </>
   );
 }

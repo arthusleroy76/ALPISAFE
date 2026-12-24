@@ -15,7 +15,7 @@ const links = (point: { lat: number; lng: number }) => elsewhere(point).flatMap(
 const ids = (point: { lat: number; lng: number }) => links(point).map((link) => link.id);
 const urlOf = (point: { lat: number; lng: number }, id: ElsewhereId) => links(point).find((link) => link.id === id)?.url;
 
-const FRANCE: ElsewhereId[] = ["meteofrance", "geoportail"];
+const FRANCE: ElsewhereId[] = ["meteofranceMontagne", "meteofrance", "geoportail"];
 const SWITZERLAND: ElsewhereId[] = ["meteosuisse", "swisstopo", "cas"];
 const MONT_BLANC: ElsewhereId[] = ["meteoChamonix", "chamoniarde"];
 
@@ -24,12 +24,14 @@ describe("liens d'« Ailleurs pour ta sortie »", () => {
     expect(urlOf(BELLEDONNE, "meteoblue")).toBe("https://www.meteoblue.com/fr/meteo/semaine/45.20N6.00E");
     expect(urlOf(BELLEDONNE, "geoportail")).toBe("https://cartes.gouv.fr/explorer-les-cartes/?c=6.00,45.20&z=13");
     expect(urlOf(BELLEDONNE, "refuges")).toBe("https://www.refuges.info/nav#map=12/6.00/45.20");
+    expect(urlOf(BELLEDONNE, "windy")).toBe("https://www.windy.com/?45.20,6.00,10");
     expect(urlOf(ZERMATT, "swisstopo")).toBe("https://map.geo.admin.ch/#/map?lang=fr&swisssearch=7.75,46.02");
-    expect(links(BELLEDONNE).filter((link) => link.sendsPoint).map((link) => link.id)).toEqual(["meteoblue", "geoportail", "refuges"]);
+    expect(links(BELLEDONNE).filter((link) => link.sendsPoint).map((link) => link.id)).toEqual(["meteoblue", "windy", "geoportail", "refuges"]);
   });
 
   it("garde le signe d'une longitude à l'ouest de Greenwich", () => {
     expect(urlOf(PYRENEES_OUEST, "meteoblue")).toBe("https://www.meteoblue.com/fr/meteo/semaine/42.90N-0.14E");
+    expect(urlOf(PYRENEES_OUEST, "windy")).toBe("https://www.windy.com/?42.90,-0.14,10");
     expect(urlOf(PYRENEES_OUEST, "geoportail")).toContain("c=-0.14,42.90");
   });
 
@@ -52,6 +54,7 @@ describe("liens d'« Ailleurs pour ta sortie »", () => {
   it("donne la carte IGN dans les Vosges et le Jura français, sans bulletin Météo-France", () => {
     for (const point of [BALLON_ALSACE, FORET_DE_LA_JOUX]) {
       expect(ids(point)).toContain("geoportail");
+      expect(ids(point)).toContain("meteofranceMontagne");
       expect(ids(point)).not.toContain("meteofrance");
       for (const id of SWITZERLAND) expect(ids(point)).not.toContain(id);
     }

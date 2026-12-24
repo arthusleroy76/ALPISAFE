@@ -8,9 +8,11 @@ export const elsewhereTexts = {
   needs: { weather: "Météo", snow: "Avalanche et neige", stories: "Récits et itinéraires", maps: "Cartes", huts: "Refuges" },
   sites: {
     meteoblue: { name: "meteoblue", what: "Prévision météo à sept jours pour le point." },
+    windy: { name: "Windy", what: "Cartes animées de vent, nuages et pluie, selon plusieurs modèles." },
+    meteofranceMontagne: { name: "Météo-France, météo des montagnes", what: "Prévisions par massif, à choisir sur la page." },
     meteociel: { name: "Meteociel", what: "Cartes de modèles météo et observations." },
     meteosuisse: { name: "MétéoSuisse", what: "Prévisions et alertes de l’office météo suisse." },
-    meteoChamonix: { name: "meteo-chamonix.org", what: "Bulletin météo rédigé pour la vallée de Chamonix." },
+    meteoChamonix: { name: "meteo-chamonix.org", what: "Bulletin météo rédigé pour la vallée de Chamonix ; meteo-alpes.org y mène." },
     chamoniarde: { name: "La Chamoniarde", what: "Fil info des conditions en montagne autour du Mont-Blanc." },
     meteofrance: { name: "Météo-France montagne", what: "Bulletins d’estimation du risque d’avalanche (BRA)." },
     whiterisk: { name: "White Risk", what: "Bulletin, cartes et préparation de course à ski, par l’institut suisse SLF." },
