@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { chooseSource, expect, info, openExplorer, openMap, openSearch, test, type Network } from "./support";
 
-const PROPOSED = "Massif proposé d’après ton lieu, contours de Météo-France. Tu peux en choisir un autre.";
+const PROPOSED = "Massif proposé d’après ton lieu (contours Météo-France), modifiable.";
 const OUTSIDE = "Ce lieu n’est dans aucun massif du bulletin : choisis-en un.";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche/fr") || r.url.includes("meteofrance"));

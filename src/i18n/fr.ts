@@ -338,7 +338,7 @@ export const fr = {
     directory: "Annuaire officiel des bulletins européens (avalanches.org)",
     retry: "Réessayer",
     pickMassif: "Choisis le massif.",
-    proposed: "Massif proposé d’après ton lieu, contours de Météo-France. Tu peux en choisir un autre.",
+    proposed: "Massif proposé d’après ton lieu (contours Météo-France), modifiable.",
     outside: "Ce lieu n’est dans aucun massif du bulletin : choisis-en un.",
     otherMassifs: "Autres massifs des Alpes",
     disabled: "Cette source est coupée sur ce serveur.",
