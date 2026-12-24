@@ -91,7 +91,7 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
           </label>
         </div> : <p className="prep-sheet-name">{outing.title}</p>}
         <p>{[outing.prep?.place?.name, dateTitle(basisOf(outing).when) || fr.prepare.date.modes.none].filter(Boolean).join(" · ")}</p>
-        <p className="prep-printed">{t.printedOn(printedDate.format(at).replace(/^1 /, "1er "))}</p>
+        <p className="prep-printed">{t.printedOn(printedDate.format(at).replace(":", "\u00a0h\u00a0").replace(/^1 /, "1er "))}</p>
       </div>
       <div className="prep-print">
         <button type="button" className="button" onClick={() => window.print()}>{t.print}</button>

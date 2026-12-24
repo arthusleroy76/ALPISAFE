@@ -10,8 +10,9 @@ describe("orientations écrites par la source", () => {
   it("renvoie une liste vide quand la source n'en donne pas", () => {
     for (const value of [null, undefined, [], "S", {}]) expect(readOrientations(value)).toEqual([]);
   });
-  it("écrit la liste comme la source, ou dit qu'elle manque", () => {
+  it("écrit la liste en français, ou dit qu'elle manque", () => {
     expect(orientationsText(readOrientations(["S", "SE"]))).toBe("Orientations : SE, S");
+    expect(orientationsText(readOrientations(["NW", "W", "SW"]))).toBe("Orientations : SO, O, NO");
     expect(orientationsText([])).toBe("Orientations non données par la source");
   });
   it("surligne exactement les secteurs écrits par la source", () => {

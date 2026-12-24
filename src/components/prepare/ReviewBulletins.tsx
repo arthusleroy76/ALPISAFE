@@ -16,18 +16,20 @@ const LINKS: Record<BulletinService, string> = { slf: OFFICIAL_SLF, euregio: OFF
 /** L'heure locale du massif, nommée après la date. */
 const momentIn = (service: BulletinService) => {
   const format = new Intl.DateTimeFormat("fr-FR", { timeZone: BULLETIN_ZONES[service], weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-  return (at: number) => format.format(at);
+  return (at: number) => format.format(at).replace(":", "\u00a0h\u00a0").replace(/ 1 /, " 1er ");
 };
 
 const degree = ({ level, word, subdivision }: ExtractRating) => (level === null ? word || t.noDegree : t.degree(level, subdivision, word));
 const wordOf = (level: number) => Object.values(LEVELS).find((known) => known.level === level)!.word;
 
 function Content({ extract }: { extract: BulletinExtract }) {
+  // Le plus élevé d'abord, comme à l'étape Conditions ; ailleurs, l'ordre du service suit ses périodes.
+  const ratings = extract.service === "france" ? [...extract.ratings].sort((a, b) => (b.level ?? 0) - (a.level ?? 0)) : extract.ratings;
   return (
     <>
       {extract.warning && <p><strong>{t.warning(extract.warning)}</strong></p>}
-      {extract.ratings.length === 0 && <p><strong>{t.noDegree}</strong></p>}
-      {extract.ratings.map((rating, i) => (
+      {ratings.length === 0 && <p><strong>{t.noDegree}</strong></p>}
+      {ratings.map((rating, i) => (
         <p key={i} className="danger-level">
           <DangerIcon level={rating.level} />
           <span>

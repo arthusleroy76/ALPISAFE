@@ -672,9 +672,17 @@ test("page Météo sans date : la phrase ne renvoie pas à la météo, la nuit e
   await expect(page.getByText("Date pas encore fixée. Choisis le jour à regarder, ou ajoute ta date.")).toBeVisible();
   await expect(page.getByText("revenir à la météo plus tard", { exact: false }).filter({ visible: true })).toHaveCount(0);
 });
+test("zone : les sentiers proches ne chassent pas camptocamp, et la coupe de la liste est dite", async ({ page }) => {
+  await chooseMassif(page);
+  await page.getByRole("button", { name: /autour de Vanoise/ }).click();
+  const zone = page.getByRole("region", { name: "Itinéraires de la zone" });
+  await expect(zone.getByRole("listitem")).toHaveCount(12);
+  await expect(zone.getByRole("link", { name: /Fiche camptocamp/ }).first()).toBeVisible();
+  await expect(zone).toContainText(/12 affichés sur \d+ reçus\. Déplace la carte pour chercher ailleurs\./);
+});
 
 /** Une sortie posée dans le navigateur : les états que les données des parcours ne donnent pas à heure fixe. */
-async function seed(page: Page, prep: Record<string, unknown>) {
+async function seed(page: Page, prep: Record<string, unknown>, main: Record<string, unknown> | null = null) {
   await page.goto("/fr/preparer");
   await expect(page.getByText("Aucun lieu choisi.")).toBeVisible();
   await page.evaluate((outing) => new Promise<void>((resolve, reject) => {
@@ -686,7 +694,7 @@ async function seed(page: Page, prep: Record<string, unknown>) {
       transaction.oncomplete = () => resolve();
       transaction.onerror = () => reject(transaction.error);
     };
-  }), { version: 1, id: "posee", savedAt: "2026-11-02T10:00:00.000Z", title: "Sortie fictive", prep });
+  }), { version: 1, id: "posee", savedAt: "2026-11-02T10:00:00.000Z", title: "Sortie fictive", prep, ...(main && { main }) });
 }
 const fictivePlace = { kind: "lieu", name: "Col Fictif", where: "", lat: 45.38, lng: 6.83, zoom: 11, source: "ign", url: null };
 
@@ -777,7 +785,9 @@ test("fiche : le bulletin lu et les retours se retrouvent sur Relire après rech
   await expect(bulletin.getByRole("heading", { name: "Météo-France" })).toBeVisible();
   await expect(bulletin).toContainText("Massif luVanoise");
   await expect(bulletin).toContainText(/Degré \d sur 5 : /);
-  await expect(bulletin).toContainText(/jusqu’au .+, heure de Paris/);
+  await expect(bulletin).toContainText(/jusqu’au .+ à \d\d\sh\s\d\d, heure de Paris/);
+  // Le degré le plus élevé d'abord, comme à l'étape Conditions.
+  await expect(bulletin.locator(".danger-level strong")).toHaveText(["Degré 3 sur 5 : marqué", "Degré 2 sur 5 : limité"]);
   await expect(bulletin).toContainText("Licence Ouverte 2.0");
   await expect(bulletin.getByRole("link", { name: "https://meteofrance.com/meteo-montagne" })).toBeVisible();
   await expect(bulletin).not.toContainText("ne couvre pas");
@@ -797,7 +807,9 @@ test("fiche : le bulletin lu et les retours se retrouvent sur Relire après rech
 
   await page.emulateMedia({ media: "print", colorScheme: "dark" });
   await expect(page.getByRole("button", { name: "Imprimer ou enregistrer en PDF" })).toBeHidden();
-  await expect(page.getByText(/^Fiche imprimée le .+\d{4}/)).toBeVisible();
+  await expect(page.getByText(/^Fiche imprimée le .+\d{4} à \d\d\sh\s\d\d\.$/)).toBeVisible();
+  // Les degrés ne quittent pas leur source d'une page à l'autre.
+  await expect(bulletin.locator(".prep-extract")).toHaveCSS("break-inside", "avoid");
   await expect(notesPart(page)).toContainText("Note fictive à moi");
   await expect(bulletin.getByRole("link", { name: "https://meteofrance.com/meteo-montagne" })).toBeVisible();
   // Sans couleur, les barres pleines du degré restent pleines et les vides restent vides.
@@ -839,4 +851,42 @@ test("fiche : un bulletin expiré depuis la lecture ne montre plus ses degrés",
   await expect(bulletinPart(page)).toContainText(/Ce bulletin a expiré le .+, heure suisse/);
   await expect(bulletinPart(page)).not.toContainText("sur 5");
   await expect(bulletinPart(page).getByRole("link", { name: /slf\.ch/ })).toBeVisible();
+});
+
+/** Une trace camptocamp jointe, avec les contributeurs lus, ou sans (sortie gardée avant qu'ils le soient). */
+const c2cTrace = (names: string[], grade = "PD") => {
+  const origin = 'source="c2c" id="1" name="Course fictive" pageUrl="https://www.camptocamp.org/routes/1" licenceName="CC-BY-SA-3.0" licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/" attributionUrl="https://www.camptocamp.org/routes/history/1/fr" modified="2025-10-02" copied="2026-12-20" cut="false" gaps="false"';
+  const body = `${grade && `<alpisafe:grade scale="cotation globale" value="${grade}"/>`}${names.map((name) => `<alpisafe:contributor name="${name}"/>`).join("")}`;
+  return { fileName: "c.gpx", demo: false, text: `<gpx version="1.1" creator="AlpiSafe" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><link href="https://www.camptocamp.org/routes/1"/><extensions><alpisafe:origin ${origin}>${body}</alpisafe:origin></extensions></metadata><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>` };
+};
+
+for (const [what, names, credit] of [
+  ["avec leurs noms", ["Autrice Fictive", "Auteur Fictif"], "Contributeurs : Autrice Fictive, Auteur Fictif."],
+  ["sans noms lus", [], "Contributeurs : voir la page camptocamp."],
+] as const) {
+  test(`trace camptocamp jointe ${what} : contributeurs, licence et page, sur Lieu et sur Relire`, async ({ page }) => {
+    await seed(page, { place: { ...fictivePlace, kind: "itineraire", name: "Course fictive", source: "c2c", url: "https://www.camptocamp.org/routes/1" } }, c2cTrace([...names]));
+    for (const path of ["/fr/preparer", "/fr/preparer/relire"]) {
+      await page.goto(`${path}?sortie=posee`);
+      const origin = path === "/fr/preparer" ? page.locator(".prep-track") : page.getByRole("region", { name: "Cotations lues sur camptocamp" });
+      await expect(origin).toContainText(credit);
+      await expect(origin.getByRole("link", { name: "Texte de la licence CC BY-SA (nouvel onglet)" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/3.0/");
+      await expect(origin.locator('a[href="https://www.camptocamp.org/routes/1"]')).toBeVisible();
+      // Le crédit n'est écrit qu'une fois par page.
+      await expect(page.getByText(credit)).toHaveCount(1);
+    }
+  });
+}
+
+test("fiche camptocamp sans cotation : Relire dit l'origine de la trace et son crédit", async ({ page }) => {
+  await seed(page, { place: { ...fictivePlace, kind: "itineraire", name: "Course fictive", source: "c2c", url: "https://www.camptocamp.org/routes/1" } }, c2cTrace(["Autrice Fictive"], ""));
+  await page.goto("/fr/preparer/relire?sortie=posee");
+  const origin = page.getByRole("region", { name: "Trace lue sur camptocamp" });
+  await expect(origin).toContainText("Fiche non cotée");
+  await expect(origin).toContainText("Tracé de contributeurs, approximatif, non vérifié par AlpiSafe.");
+  await expect(origin).toContainText("Fiche modifiée le 2 octobre 2025");
+  await expect(origin).toContainText("Contributeurs : Autrice Fictive.");
+  await expect(origin.getByRole("link", { name: /contributeurs de camptocamp/ })).toHaveAttribute("href", "https://www.camptocamp.org/routes/history/1/fr");
+  await expect(origin.getByRole("link", { name: "Texte de la licence CC BY-SA (nouvel onglet)" })).toBeVisible();
+  await expect(origin.getByRole("link", { name: "Voir la fiche" })).toHaveAttribute("href", "https://www.camptocamp.org/routes/1");
 });

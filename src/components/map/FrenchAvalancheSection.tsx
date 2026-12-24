@@ -12,7 +12,7 @@ import { useNow } from "./useNow";
 
 /** Heure de Paris : celle dans laquelle le bulletin est écrit. */
 const moment = (value: number) =>
-  new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(value);
+  new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(value).replace(":", "\u00a0h\u00a0");
 const day = (value: number) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long" }).format(value);
 
 const ZONES = [...new Set(MASSIFS.map((m) => m.zone))];

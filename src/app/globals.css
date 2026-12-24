@@ -571,6 +571,7 @@
 .segmented input:disabled { cursor: not-allowed; }
 .segmented span { display: flex; align-items: center; justify-content: center; min-width: 46px; min-height: 42px; padding: 0 .9rem; border-radius: 75px; font-weight: 500; font-size: .82rem; white-space: nowrap; }
 .segmented input:checked + span { background: var(--as-accent); color: var(--as-accent-ink); }
+@media (forced-colors: active) { .segmented input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
 .segmented input:focus-visible + span { outline: 3px solid var(--as-accent); outline-offset: 1px; }
 .segmented input:disabled + span { opacity: .5; text-decoration: line-through; }
 .overlay-status { top: calc(var(--map-top) + 4.2rem); left: calc(var(--panel-w) + .6rem); display: grid; justify-items: start; gap: .4rem; max-width: min(26rem, calc(100% - var(--panel-w) - 5rem)); pointer-events: none; }

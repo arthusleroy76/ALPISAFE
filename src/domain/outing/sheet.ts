@@ -1,4 +1,4 @@
-import { GRADES_LIGHT } from "@/design/tokens";
+import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
 import { fr } from "@/i18n/fr";
 import { synthesisTexts } from "@/i18n/synthesis";
 import type { GlacierData } from "../climat/glacier-changes";
@@ -59,7 +59,7 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;
 .small{font-size:.85rem;color:#444c50}p,li,td{overflow-wrap:anywhere}.note,tr{break-inside:avoid}@page{size:A4;margin:14mm}h2,h3{break-after:avoid}thead{display:table-header-group}@media print{body{max-width:none;padding:0;font-size:12px}h2{margin-top:1.2rem}}
 .line,.jauge{display:block}.jauge{margin:.2rem 0;font-size:.8rem}.crans{display:inline-flex;gap:2px;margin-right:.4rem;vertical-align:middle}
 .liste{list-style:none;padding:0}.liste li{break-inside:avoid}.crans i{width:12px;height:12px;box-sizing:border-box;border:1px solid #444c50;border-radius:2px}
-${GRADES_LIGHT.map((color, i) => `.crans .g${i + 1}{border:6px solid ${color}}`).join("")}`;
+${getDirection(ACTIVE_DIRECTION).light.grades.map((color, i) => `.crans .g${i + 1}{border:6px solid ${color}}`).join("")}`;
 
 const p = (text: string, kind = "") => `<p${kind && ` class="${kind}"`}>${esc(text)}</p>`;
 const list = (items: string[]) => (items.length ? `<ul>${items.map((item) => `<li>${esc(item)}</li>`).join("")}</ul>` : "");
@@ -113,11 +113,10 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
       ["Copié dans AlpiSafe le", day(origin.copied)],
       ["Cotations de la source", origin.grades.length ? origin.grades.map((g) => t.grade(g.value, g.scale)).join(" ; ") : t.ungraded],
       ["Attribution", t.attribution[origin.source]],
-      ...(origin.source === "c2c" ? [["Historique et auteurs", origin.licence.attributionUrl]] : []),
+      ...(origin.source === "c2c" ? [["Contributeurs", origin.authors?.join(", ") || t.noAuthors], ["Historique et auteurs", origin.licence.attributionUrl]] : []),
       ["Licence", origin.licence.url],
       ["Page d’origine", origin.pageUrl],
     ]),
-    origin.source === "c2c" ? p(t.sheetCredit(origin.authors ?? [], origin.pageUrl)) : "",
     origin.cut ? p(t.cut, "warn") : "",
     origin.gaps ? p(t.gaps, "warn") : "",
   ].join("");

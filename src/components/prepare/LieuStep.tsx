@@ -16,6 +16,8 @@ import { basisOf, placeKey, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/d
 import { momentText, whenText } from "@/domain/prepare/states";
 import { localDay } from "@/domain/prepare/weather-slots";
 import type { RouteSummary } from "@/domain/routes/c2c";
+import { pageUrlOf } from "@/domain/routes/links";
+import { shortList } from "@/domain/routes/routes";
 import type { Place } from "@/domain/search/places";
 import { fr } from "@/i18n/fr";
 import { traceSearch } from "@/i18n/fr-recherche";
@@ -31,6 +33,7 @@ import { SIDE_PANEL, useMedia } from "./useMedia";
 import { useTrack } from "./useTrack";
 
 const t = fr.prepare.place;
+const ZONE_SHOWN = 12;
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
 const ROUTE_SOURCES = (["c2c", "osm"] as const).filter((source) => providers.routes[source].enabled).map((source) => fr.routes.sources[source]).join(" et ");
 
@@ -197,6 +200,7 @@ function Body({ head }: { head: ReactNode }) {
   const { search } = routes;
   const nothing = places.state.step === "found" && places.state.places.status === "ok" && !places.state.places.places.length;
 
+  const zone = search.step === "found" ? shortList(search.answer.routes, ZONE_SHOWN) : [];
   const zoneResults = (
     <>
       {search.step !== "idle" && (
@@ -211,15 +215,20 @@ function Body({ head }: { head: ReactNode }) {
               {search.answer.busy.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.busy[source]}</p>)}
               <p className="hint">{t.zoneAsked(ROUTE_SOURCES, momentText(search.answer.askedAt))}</p>
               <ul className="prep-list">
-                {search.answer.routes.slice(0, 12).map((found) => (
+                {zone.map((found) => (
                   <li key={`${found.source}-${found.id}`}>
                     <button type="button" onClick={() => void pickRoute(found)}>
                       <strong>{found.name}</strong>
                       <span>{fr.routes.sources[found.source]} · {found.hasGeometry ? t.withTrack : t.withoutTrack}</span>
                     </button>
+                    {found.source === "c2c" && (
+                      <a className="prep-fiche" href={pageUrlOf(found.source, found.id)} target="_blank" rel="noopener" aria-label={`${t.zoneSheet} : ${found.name}`}>{t.zoneSheet}</a>
+                    )}
                   </li>
                 ))}
               </ul>
+              {search.answer.routes.length > zone.length && <p className="hint">{t.zoneCut(zone.length, search.answer.routes.length)}</p>}
+              {zone.length > 0 && <p className="hint">{fr.routes.credit([...new Set(zone.map((found) => found.source))])}</p>}
             </>
           )}
         </section>

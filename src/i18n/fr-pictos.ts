@@ -10,6 +10,8 @@ export const pictoTexts = {
   signs: "Signes vus (facultatif)",
   seen: "Signes notés",
   ratings: "Cotations lues sur camptocamp",
+  unratedTitle: "Trace lue sur camptocamp",
+  unrated: "Fiche non cotée : ça ne veut pas dire facile.",
   caveat: "Cotation d’un contributeur, donnée pour de bonnes conditions : à vérifier.",
   step: (rank: number, total: number) => `degré ${rank} sur ${total} de l’échelle`,
   modified: (day: string) => `Fiche modifiée le ${day}`,

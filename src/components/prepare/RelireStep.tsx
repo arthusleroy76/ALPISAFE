@@ -61,7 +61,7 @@ function Body() {
           check: (step, done) => update((current) => (done ? checkStep(current, step, Date.now()) : uncheckStep(current, step))),
         }}
       />
-      <RouteRatings outing={outing} />
+      <RouteRatings outing={outing} credit />
       <Remove />
     </>
   );

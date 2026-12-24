@@ -4,7 +4,7 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 
 ## Dernier commit de `main` relu
 
-`502b482` (23/12/2026, un bloc par page, pictogrammes d'évaluation et nuances de gris, #67).
+`2ec9999` (23/12/2026, fiche Relire : bulletin d'avalanche, retours et notes, impression en PDF, #73).
 
 ## Passages
 
@@ -91,7 +91,7 @@ Corrigé (textes et affichage, un test e2e par défaut, vu échouer d'abord) :
 Signalé, non corrigé :
 
 - Mise en page (à traiter dans la réécriture en cours) : à la page Météo, la limite de la prévision et « centre approximatif du massif » viennent après les créneaux ; à 375×812, aucune valeur de créneau dans le premier écran après la lecture ; à 1440×900, la source de la prévision est sous la barre ; dans la copie gardée à 375 px, les mots se coupent en colonnes étroites (« phénomèn/e »).
-- Logique, agent `itineraires-refuges` : conditions de camptocamp dans le parcours. La liste de la zone n'a pas de lien par itinéraire, et une trace jointe ne montre ni les noms des contributeurs ni le lien vers le texte de la licence.
+- Logique, agent `itineraires-refuges` : conditions de camptocamp dans le parcours. La liste de la zone n'a pas de lien par itinéraire, et une trace jointe ne montre ni les noms des contributeurs ni le lien vers le texte de la licence. (Fait le 23/12/2026, branche `itineraires-refuges/attribution-parcours`.)
 - Logique, agent `sortie` : au-delà de 7 jours, la ligne des jours reste cliquable alors qu'aucune lecture n'est proposée.
 - Vu une fois, non reproduit sur 6 essais : contraste insuffisant relevé sur le titre replié « Ailleurs pour ta sortie » dans `tests/e2e/ailleurs.spec.ts`.
 - Non vérifiable ici : vrais téléphones, Safari et Firefox, mode avion réel, vraies réponses de camptocamp, Overpass, refuges.info et Météo-France, lecteur d'écran.
@@ -116,3 +116,27 @@ Signalé, non corrigé :
 - Page Météo à 1280×800 : les dernières valeurs des créneaux restent sous la barre. À 1440×900, la marge est de 23 px : deux phénomènes de plus dans un créneau la dépasseraient.
 - Rose des orientations : lettres d'environ 7 px (la phrase à côté dit les mêmes orientations).
 - Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, contraste forcé, impression sur papier.
+
+### 23/12/2026 (chef d'orchestre), de `502b482` à `2ec9999`
+
+Relu : #68 (liens « Ailleurs » par massif), #69 (contributeurs camptocamp dans le GPX et la fiche imprimable), #72 (test), #73 (fiche Relire). #70 est de la doc, #71 la relecture précédente. Écrans vus à 1440×900 et 375×812, thème clair, version construite et données factices : Conditions et Relire ; impression de Relire en A4 ; fiche imprimable avec un itinéraire camptocamp ; sélecteur de la carte en contraste forcé.
+
+Corrigé (test vu échouer d'abord) :
+
+- Relire : le degré d'avalanche le plus élevé passait en second, à l'inverse de Conditions. Il vient en premier.
+- Relire, impression et blocs de bulletin : heures écrites « 21:02 » quand le reste de la page dit « 21 h 02 ».
+- Relire, impression : la source et le lien du bulletin partaient sur la page suivante, loin des degrés. L'extrait ne se coupe plus.
+- Fiche imprimable : licence et page camptocamp écrites deux fois, dans le tableau puis dans une phrase. Les contributeurs ont leur ligne dans le tableau, la phrase est retirée.
+- Fiche imprimable : crans de cotation restés bleu ardoise. Ils suivent les gris du site (`codes-couleur.md`).
+- Rose des orientations : lettres de 7 px, portées à 11 px. Un itinéraire écrivait « SW » et « W », un bulletin « SO » et « O » : tout est en français.
+- Contraste forcé, hors parcours : le choix coché d'un sélecteur (fond de carte, 2D ou 3D) ne se voyait pas.
+
+Point du passage précédent sans suite : la barre du navigateur au-dessus de l'accueil est bien noire, en clair comme en sombre. `page.tsx` fixe sa propre couleur ; mesuré à l'ouverture et en revenant par le logo.
+
+Signalé, non corrigé :
+
+- Vocabulaire : « Risque 3 sur 5 » dans le bulletin français de Conditions, « Degré 3 sur 5 » dans Relire et les autres bulletins. À trancher par la personne.
+- Heures encore écrites « 21:02 » : webcams, partage de position, sorties gardées, `/fr/hors-ligne`, synthèse et croisement avec le bulletin.
+- Fiche de Relire imprimée : première page remplie aux deux tiers quand le bulletin passe entier sur la seconde.
+- Toujours ouverts : place des cotations sur la page Lieu du téléphone, page Météo à 1280×800.
+- Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, impression sur papier.
