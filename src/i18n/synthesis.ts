@@ -63,7 +63,7 @@ export const synthesisTexts = {
   },
   huts: {
     title: "Refuges de la sortie",
-    none: "Aucun refuge ajouté à la sortie. Tu les ajoutes depuis l’onglet Explorer.",
+    none: "Aucun refuge ajouté à la sortie. Tu les ajoutes depuis « Lieux et couches », dans les outils de la carte.",
     count: (n: number) => `${n} refuge${n > 1 ? "s" : ""} noté${n > 1 ? "s" : ""} dans la sortie.`,
     one: (name: string, day: string, state: string | null) => `${name} : copié le ${day}, état écrit par les contributeurs : ${state ?? "inconnu"}.`,
     source: "refuges.info (CC BY-SA 2.0)",

@@ -17,7 +17,7 @@ const t = fr.outilRefugesPage;
 export const metadata: Metadata = pageMetadata({
   path: "/fr/outils/refuges",
   title: "Trouver un refuge pour une sortie en montagne",
-  description: "Ce que l’onglet Explorer d’AlpiSafe lit déjà sur refuges.info : recherche, fiche de chaque refuge, ce qu’il ne dit pas, ce qui part de l’appareil.",
+  description: "La recherche de refuges d’AlpiSafe avec refuges.info : fiche de chaque refuge, ce que refuges.info ne dit pas, ce qui part de l’appareil.",
 });
 
 export default function OutilRefugesPage() {
@@ -33,10 +33,10 @@ export default function OutilRefugesPage() {
         title={t.title}
         lede={t.lede}
         summary={[
-          { id: "fait", label: "Ce que fait l’onglet Explorer" },
-          { id: "limites", label: "Ce que refuges.info ne dit pas" },
-          { id: "confidentialite", label: "Ce qui part de ton appareil" },
-          { id: "sources", label: "Sources et licences" },
+          { id: "fait", label: t.faitTitle },
+          { id: "limites", label: t.limitesTitle },
+          { id: "confidentialite", label: t.confidentialiteTitle },
+          { id: "sources", label: t.sourcesTitle },
         ]}
       >
         <p>
