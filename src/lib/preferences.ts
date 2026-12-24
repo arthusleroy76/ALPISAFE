@@ -22,7 +22,7 @@ export function parsePreferences(raw: string | null): Preferences {
     if (typeof stored === "boolean") layers[id] = stored;
   }
   return {
-    basemap: value.basemap === "ign" ? "ign" : "topo-alpes",
+    basemap: value.basemap === "ign" || value.basemap === "photo" ? value.basemap : "topo-alpes",
     mode: value.mode === "3d" ? "3d" : "2d",
     layers,
   };
