@@ -168,7 +168,7 @@ export function parseC2cList(json: unknown, activity: RouteActivity | ""): Route
 }
 
 /** Jour de la version la plus récente de l'historique. */
-function lastModified(history: unknown): string | null {
+export function lastModified(history: unknown): string | null {
   const versions = object(history).versions;
   const days = (Array.isArray(versions) ? versions : [])
     .map((version) => text(object(version).written_at).slice(0, 10))
@@ -178,7 +178,7 @@ function lastModified(history: unknown): string | null {
 }
 
 /** Noms des contributeurs, chacun une fois, dans l'ordre de leur première version ; les versions masquées ne comptent pas. */
-function contributors(history: unknown): string[] {
+export function contributors(history: unknown): string[] {
   const versions = object(history).versions;
   const names = (Array.isArray(versions) ? versions : [])
     .map(object)

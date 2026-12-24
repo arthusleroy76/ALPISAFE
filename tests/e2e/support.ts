@@ -189,6 +189,15 @@ function euregioBody(expired: boolean) {
  * fermée, un gîte, et un troisième hors de portée. Aucun ne correspond à un lieu réel.
  */
 function hutsBody(url: URL, closed: boolean) {
+  if (url.searchParams.get("type_points") === "23,3") {
+    const [w, s, e, n] = url.searchParams.get("bbox")!.split(",").map(Number);
+    const at = [(w + e) / 2, (s + n) / 2] as const;
+    const point = (id: number, nom: string, type: number) => place([at[0], at[1] + id / 10000], {
+      id, nom, type: { id: type }, coord: { alt: 1800 }, date: { derniere_modif: "2025-06-05 12:00:00+02" },
+      lien: `https://www.refuges.info/point/${id}/fictif/`, remarque: { nom: "Remarque", valeur: "Texte inventé sur ce point." },
+    });
+    return { features: [point(21, "Fontaine Inventée", 23), point(22, "Passage Fictif", 3)] };
+  }
   const hut = (id: number, nom: string, type: string, lng: number, lat: number, properties: Record<string, unknown>) => ({
     ...place([lng, lat], { id, nom, type: { valeur: type }, lien: `https://www.refuges.info/point/${id}/fictif/`, ...properties }),
   });
@@ -254,6 +263,21 @@ function webcamsBody(empty: boolean) {
  * ferait le relais du serveur. Un itinéraire sans fiche enregistrée reprend sa ligne de la liste : il n'a pas de tracé
  * et sa date reste inconnue.
  */
+/** Points de passage inventés au milieu de la zone demandée au relais. */
+function c2cWaypointBody(url: URL) {
+  const id = url.searchParams.get("point");
+  if (id !== null) {
+    return { status: "ok", point: {
+      id: Number(id), type: "hut", name: "Refuge Camptocamp Inventé", lat: 45.55, lng: 6.55, altitude: 2100, capacity: 40, capacityStaffed: null,
+      custodianship: "key_needed", unstaffed: { matress: true, blanket: false, gas: null, heating: null }, phone: null, url: null,
+      elevationMin: null, publicTransport: null, snowClearance: null, liftAccess: null, parkingFee: null, modified: "2025-03-02", authors: ["Autrice Inventée"], textLang: "fr",
+      texts: [{ key: "access", text: "Par le sentier inventé." }],
+    } };
+  }
+  const [west, south, east, north] = url.searchParams.get("points")!.split(",").map(Number);
+  return { status: "ok", truncated: false, points: [{ id: 301, type: "hut", name: "Refuge Camptocamp Inventé", lat: (south + north) / 2, lng: (west + east) / 2, altitude: 2100 }] };
+}
+
 function c2cBody(url: URL) {
   const id = url.searchParams.get("id");
   if (id === null) return { status: "ok", routes: parseC2cList(routeFixture("c2c-liste"), (url.searchParams.get("activity") ?? "") as ActivityId | "") };
@@ -304,7 +328,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             return network.down.has("webcams") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: webcamsBody(network.down.has("webcams-empty")) });
           }
           if (url.pathname === "/api/itineraires/c2c") {
-            return network.down.has("c2c") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: c2cBody(url) });
+            const body = url.searchParams.has("points") || url.searchParams.has("point") ? c2cWaypointBody : c2cBody;
+            return network.down.has("c2c") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: body(url) });
           }
           if (url.pathname === "/api/osm") {
             if (network.down.has("osm")) return route.abort();

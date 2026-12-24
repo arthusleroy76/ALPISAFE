@@ -34,7 +34,8 @@ test("autour du centre : rien ne part avant le bouton, et l'inconnu reste inconn
   await expect(section(page).getByRole("link", { name: "CC BY-SA 2.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/2.0/deed.fr");
   await around(page).click();
   await expect(results(page)).toHaveCount(2);
-  expect(asked(network).map((url) => url.pathname)).toEqual(["/api/bbox"]);
+  // Les hébergements, puis les points d'eau et passages : deux demandes, jamais refaites.
+  expect(asked(network).map((url) => url.searchParams.get("type_points"))).toEqual(["7,9,10,29", "23,3"]);
   expect(network.unexpected).toEqual([]);
 });
 
@@ -50,7 +51,7 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   await expect(sheet).toContainText("Fiche modifiée le 11 juin 2025");
   await expect(sheet).toContainText("Les tarifs n’ont pas de champ");
   await expect(sheet.getByRole("link", { name: /Voir la fiche sur refuges.info/ })).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/");
-  expect(asked(network).map((url) => url.searchParams.get("id"))).toEqual([null, "1", "1"]);
+  expect(asked(network).map((url) => url.searchParams.get("id"))).toEqual([null, null, "1", "1"]);
 
   // Commentaires de refuges.info : auteur toujours visible, BBCode retiré sans être interprété, long texte replié.
   const comments = sheet.getByRole("list", { name: "Commentaires de refuges.info" });
@@ -73,6 +74,37 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   }).toBe(true);
   await sheet.getByRole("button", { name: "Revenir à la liste" }).click();
   await expect(results(page)).toHaveCount(2);
+});
+
+test("points d'eau et passages délicats : à part des hébergements, datés, avec leur limite", async ({ page }) => {
+  await openPlaces(page);
+  await around(page).click();
+  const points = section(page).getByRole("region", { name: "Points d’eau et passages délicats (refuges.info)" });
+  await expect(points.getByText("peut être sec ou gelé", { exact: false })).toBeVisible();
+  await expect(points.getByRole("listitem")).toHaveCount(2);
+  await points.getByText("Point d’eau : Fontaine Inventée", { exact: false }).click();
+  await expect(points).toContainText("Fiche modifiée le 5 juin 2025");
+  await expect(points.getByRole("link", { name: /Voir la fiche sur refuges.info/ }).first()).toHaveAttribute("href", "https://www.refuges.info/point/21/fictif/");
+  await expect(points).toContainText("Passage délicat : Passage Fictif");
+  await expect(results(page)).toHaveCount(2);
+});
+
+test("camptocamp : rien avant son bouton, fiche à la demande, inconnu dit non renseigné", async ({ page, network }) => {
+  await openPlaces(page);
+  const block = section(page).getByRole("region", { name: "Refuges, eau et accès selon camptocamp" });
+  const relay = () => network.requests.filter((r) => new URL(r.url).pathname === "/api/itineraires/c2c");
+  await expect(block.getByRole("button", { name: "camptocamp autour du centre" })).toBeVisible();
+  expect(relay()).toEqual([]);
+  await block.getByRole("button", { name: "camptocamp autour du centre" }).click();
+  await block.getByRole("list", { name: "Points de passage camptocamp" }).getByRole("button", { name: /Refuge Camptocamp Inventé/ }).click();
+  const sheet = block.getByRole("article", { name: "Refuge Camptocamp Inventé" });
+  await expect(sheet).toContainText("clé nécessaire");
+  await expect(sheet).toContainText("non renseigné");
+  await expect(sheet).toContainText("Fiche modifiée le 2 mars 2025");
+  await expect(sheet).toContainText("Contributeurs : Autrice Inventée.");
+  await expect(sheet.getByRole("link", { name: /Voir ou corriger sur camptocamp/ })).toHaveAttribute("href", "https://www.camptocamp.org/waypoints/301");
+  expect(relay()).toHaveLength(2);
+  expect(network.unexpected).toEqual([]);
 });
 
 const overpassAsked = (network: Network) => network.requests.filter((r) => new URL(r.url).pathname === "/api/osm").map((r) => new URL(r.url).searchParams.get("kind")!);

@@ -29,7 +29,6 @@ import { addDraftPoint, draftFromGpx, draftToGpx, DRAWN_FILE, ELEVATED_NAME, typ
 import type { SavedOuting } from "@/domain/outing/saved";
 import { swapRatings } from "@/domain/outing/rating";
 import { swapPlans } from "@/domain/outing/swap";
-import type { NearHut } from "@/domain/refuges/refuges";
 import type { RouteDetails, RouteSummary } from "@/domain/routes/c2c";
 import { routeToGpx } from "@/domain/routes/routes";
 import type { Place } from "@/domain/search/places";
@@ -653,7 +652,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     openTab("explorer");
     void refuges.show(found);
   };
-  const showHut = (hut: NearHut) => showPlace({ id: `refuge-${hut.id}`, name: hut.name, kind: hut.kind, where: "", lng: hut.lng, lat: hut.lat, zoom: 14 });
+  const showHut = (hut: { id: number | string; name: string; kind: string; lng: number; lat: number }) => showPlace({ id: `refuge-${hut.id}`, name: hut.name, kind: hut.kind, where: "", lng: hut.lng, lat: hut.lat, zoom: 14 });
   /** Vrai quand la trace est chargée ; faux quand elle est refusée (l'erreur est alors dite dans l'onglet Trace). */
   const readTrack = async (read: () => Promise<string>, fileName: string, demo = false): Promise<boolean> => {
     setBusy(true);

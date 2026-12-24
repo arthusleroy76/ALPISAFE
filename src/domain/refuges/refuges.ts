@@ -80,15 +80,15 @@ export function hutCommentsUrl(base: string, id: number): string {
 }
 
 type Raw = Record<string, unknown>;
-const object = (value: unknown): Raw => (value && typeof value === "object" ? (value as Raw) : {});
-const text = (value: unknown) => (typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "");
+export const object = (value: unknown): Raw => (value && typeof value === "object" ? (value as Raw) : {});
+export const text = (value: unknown) => (typeof value === "string" ? value.replace(/\r\n?/g, "\n").trim() : "");
 /** Texte d'un contributeur : les balises telles que `[color=red]` ou `[/b]` sont retirées, jamais interprétées. */
-const prose = (value: unknown) => text(text(value).replace(/\[\/?[a-z][a-z0-9]*(?:=[^[\]]*)?\]/gi, ""));
-const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+export const prose = (value: unknown) => text(text(value).replace(/\[\/?[a-z][a-z0-9]*(?:=[^[\]]*)?\]/gi, ""));
+export const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 const capital = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
 /** Un lien n'est proposé que s'il mène bien chez refuges.info. */
-function ownLink(value: unknown): string | null {
+export function ownLink(value: unknown): string | null {
   try {
     const url = new URL(text(value));
     return url.protocol === "https:" && url.hostname === "www.refuges.info" ? url.href : null;
@@ -112,7 +112,7 @@ function readHut(feature: unknown): Hut | null {
   };
 }
 
-const features = (json: unknown): unknown[] | null => {
+export const features = (json: unknown): unknown[] | null => {
   const list = object(json).features;
   return Array.isArray(list) ? list : null;
 };
@@ -169,7 +169,7 @@ export function parseHutComments(json: unknown): { comments: HutComment[]; trunc
 }
 
 /** Distance à vol d'oiseau d'un hébergement à un trait, dans un plan centré sur lui. */
-function distanceToLineM(hut: Hut, line: Position[]): number {
+function distanceToLineM(hut: { lat: number; lng: number }, line: Position[]): number {
   const k = shrink(hut.lat);
   const flat = ({ lat, lon }: Position) => [(lon - hut.lng) * k * METRES_PER_DEGREE, (lat - hut.lat) * METRES_PER_DEGREE];
   let [ax, ay] = flat(line[0]);
@@ -185,8 +185,8 @@ function distanceToLineM(hut: Hut, line: Position[]): number {
   return best;
 }
 
-/** Les hébergements de la zone, au plus près d'abord. Le calcul reste sur l'appareil. */
-export function hutsNear(huts: Hut[], area: HutArea): NearHut[] {
+/** Les hébergements (ou les points) de la zone, au plus près d'abord. Le calcul reste sur l'appareil. */
+export function hutsNear<T extends { lat: number; lng: number }>(huts: T[], area: HutArea): Array<T & { distanceM: number }> {
   const lines = area.kind === "center" ? [[{ lat: area.center.lat, lon: area.center.lng }]] : area.lines;
   return huts
     .map((hut) => ({ ...hut, distanceM: Math.min(...lines.map((line) => distanceToLineM(hut, line))) }))
