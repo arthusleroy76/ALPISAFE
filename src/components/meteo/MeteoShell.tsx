@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useWeather, type Weather } from "@/components/map/useWeather";
 import type { PrepPlace } from "@/domain/prepare/prep";
 import { meteoTexts as t } from "@/i18n/fr-meteo";
@@ -21,8 +22,11 @@ export function MeteoShell({ children }: { children: ReactNode }) {
   const weather = useWeather();
   const pathname = usePathname();
   const page = PAGES.find((item) => item.path === pathname) ?? t.pages.meteo;
+  const title = useRef<HTMLHeadingElement>(null);
   const choose = (next: MeteoPlace) => {
-    setPlace(next);
+    // Au premier choix le sélecteur est remonté : le titre n'existe qu'une fois le rendu fait.
+    flushSync(() => setPlace(next));
+    title.current?.focus();
     weather.choose({ lat: next.lat, lng: next.lng });
   };
 
@@ -35,7 +39,7 @@ export function MeteoShell({ children }: { children: ReactNode }) {
             <p className="meteo-lede">{page.lede}</p>
           </header>
           {/* Une fois un lieu choisi, changer de catégorie referme la recherche : la réponse reste en haut. */}
-          <PlacePicker key={place ? pathname : ""} place={place} onPick={choose} />
+          <PlacePicker key={place ? pathname : ""} place={place} onPick={choose} titleRef={title} />
           <nav className="meteo-categories" aria-label={t.categories}>
             {PAGES.map((item) => (
               <Link key={item.path} href={item.path} aria-current={item.path === pathname ? "page" : undefined}>{item.nav}</Link>

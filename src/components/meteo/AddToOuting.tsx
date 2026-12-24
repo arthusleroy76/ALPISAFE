@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { ForecastTable } from "@/components/prepare/ForecastCopy";
 import { bulletinPlan, replaceBulletin, type BulletinPlan } from "@/domain/prepare/add-bulletin";
 import { openInPrep } from "@/domain/prepare/draft";
 import { basisOf, prepHref, type WeatherCopy } from "@/domain/prepare/prep";
-import { momentText, whenText } from "@/domain/prepare/states";
+import { momentText, prepStates, whenText } from "@/domain/prepare/states";
 import { copyForDay } from "@/domain/prepare/weather-slots";
 import type { SavedOuting } from "@/domain/outing/saved";
 import { longDate } from "@/domain/weather/briefing";
@@ -29,6 +30,9 @@ function Offer({ outing }: { outing: SavedOuting }) {
   const opened = openInPrep(outing);
   const read = opened.prep?.weather.read ?? null;
   const plan = bulletinPlan(opened, new Date());
+  const keptId = useId();
+  const newId = useId();
+  const keptLine = read ? t.keptAt(momentText(read.askedAt), longDate(read.day)) : t.keptNone;
 
   const ask = async (wanted: Ask) => {
     const request = (latest.current += 1);
@@ -61,13 +65,32 @@ function Offer({ outing }: { outing: SavedOuting }) {
 
   return (
     <div className="stack">
-      <p>{read ? t.keptAt(momentText(read.askedAt), longDate(read.day)) : t.keptNone}</p>
+      {!(step.name === "ready" && read) && <p>{keptLine}</p>}
       {plan.status === "no-place" && <p>{t.noPlace} <Link href={prepHref("lieu", outing.id)} prefetch={false}>{t.addPlace}</Link></p>}
       {plan.status === "past" && <p className="notice">{t.past}{unchanged}</p>}
       {plan.status === "beyond" && <p className="notice">{t.beyond(longDate(plan.readableFrom))}{unchanged}</p>}
       {step.name === "ready" ? (
         <>
-          <p>{t.newAt(momentText(step.askedAt), longDate(step.plan.day))}</p>
+          <div className="meteo-preview">
+            {read && (
+              <div className="stack" role="group" aria-labelledby={keptId}>
+                <p id={keptId}>{keptLine}</p>
+                {prepStates(opened).meteo.reasons.map((reason) => <p key={reason} className="notice notice-warn">{reason}</p>)}
+                {/* Sans base, rien ne dit pour quel lieu la copie a été faite : elle n'est pas montrée. */}
+                {read.copy && opened.prep?.basis.meteo ? (
+                  <div className="prep-copy"><ForecastTable copy={read.copy} day={read.day} /></div>
+                ) : (
+                  <p>{read.copy ? t.unknownPlace : t.notKept}</p>
+                )}
+              </div>
+            )}
+            <div className="stack" role="group" aria-labelledby={newId}>
+              <p id={newId}>{t.newAt(momentText(step.askedAt), longDate(step.plan.day))}</p>
+              <div className="prep-copy"><ForecastTable copy={step.copy} day={step.plan.day} /></div>
+            </div>
+          </div>
+          <p className="notice notice-warn">{fr.weather.limits}</p>
+          {opened.prep?.place?.kind === "massif" && <p className="hint">{fr.prepare.weather.massif}</p>}
           <div className="row">
             <button type="button" className="button button-primary" onClick={() => void confirm(step)}>{read ? t.replace : t.append}</button>
             <button type="button" className="button" onClick={() => setStep({ name: "idle" })}>{read ? t.keepOld : t.discard}</button>
@@ -80,7 +103,7 @@ function Offer({ outing }: { outing: SavedOuting }) {
           </div>
         )
       )}
-      <p role="status" className="hint">{step.name === "asking" ? fr.prepare.weather.asking : step.name === "saved" ? t.saved : ""}</p>
+      <p role="status" className="hint">{step.name === "asking" ? fr.prepare.weather.asking : step.name === "ready" ? t.ready : step.name === "saved" ? t.saved : ""}</p>
       {step.name === "saved" && <p><Link href={prepHref("meteo", outing.id)} prefetch={false}>{t.open}</Link></p>}
       {step.name === "trouble" && <p role="alert" className="notice notice-warn">{fr.weather.notices[step.status]}{unchanged}</p>}
       {step.name === "uncovered" && <p role="alert" className="notice notice-warn">{t.uncovered(longDate(step.day))}{unchanged}</p>}

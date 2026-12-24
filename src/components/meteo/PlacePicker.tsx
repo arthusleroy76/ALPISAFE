@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type Ref } from "react";
+import { flushSync } from "react-dom";
 import { PLACE_SEARCH_ENABLED, PlaceSearch } from "@/components/PlaceSearch";
 import { MASSIFS } from "@/content/massifs";
 import { PLACE_NAME_MAX } from "@/domain/prepare/prep";
@@ -8,8 +9,16 @@ import type { Place } from "@/domain/search/places";
 import { meteoTexts as t } from "@/i18n/fr-meteo";
 import type { MeteoPlace } from "./MeteoShell";
 
-export function PlacePicker({ place, onPick }: { place: MeteoPlace | null; onPick: (place: MeteoPlace) => void }) {
+export function PlacePicker({ place, onPick, titleRef }: { place: MeteoPlace | null; onPick: (place: MeteoPlace) => void; titleRef: Ref<HTMLHeadingElement> }) {
   const [changing, setChanging] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const fields = useRef<HTMLDivElement>(null);
+  const toggleSearch = () => {
+    flushSync(() => setChanging(!changing));
+    // Le bouton reprend le focus explicitement : Safari ne le donne pas à un bouton cliqué.
+    if (changing) toggle.current?.focus();
+    else fields.current?.querySelector<HTMLElement>("input, select")?.focus();
+  };
   const pick = (next: MeteoPlace) => {
     setChanging(false);
     onPick(next);
@@ -24,12 +33,12 @@ export function PlacePicker({ place, onPick }: { place: MeteoPlace | null; onPic
     <div className="stack meteo-place">
       {place && (
         <div className="meteo-chosen">
-          <h2>{t.place(place.name)}</h2>
-          {!changing && <button type="button" className="prep-link" onClick={() => setChanging(true)}>{t.changePlace}</button>}
+          <h2 ref={titleRef} tabIndex={-1}>{t.place(place.name)}</h2>
+          <button ref={toggle} type="button" className="prep-link" onClick={toggleSearch}>{changing ? t.cancelChange : t.changePlace}</button>
         </div>
       )}
       {(!place || changing) && (
-        <>
+        <div className="stack" ref={fields}>
           {PLACE_SEARCH_ENABLED && <PlaceSearch onPick={found} />}
           <div className="field">
             <label>
@@ -40,7 +49,7 @@ export function PlacePicker({ place, onPick }: { place: MeteoPlace | null; onPic
               </select>
             </label>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

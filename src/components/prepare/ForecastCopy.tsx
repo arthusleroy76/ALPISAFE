@@ -1,4 +1,4 @@
-import type { SlotCopy } from "@/domain/prepare/prep";
+import type { SlotCopy, WeatherCopy } from "@/domain/prepare/prep";
 import type { Review } from "@/domain/prepare/review";
 import { longDate, phenomenonText, shortHour } from "@/domain/weather/briefing";
 import { formatAmount, formatMoment, formatWhole } from "@/domain/weather/forecast";
@@ -15,11 +15,10 @@ const amount = (value: number | null, unit: "mm" | "cm") => (value === null ? t.
 const solid = (text: string) => text.replace(/(\d) h/g, "$1\u00a0h");
 
 /**
- * La copie gardée, en tableau : ce qui se relira sans réseau, toujours avec sa date. Sur téléphone, les lignes passent
+ * La copie gardée, en tableau, avec l'altitude, l'heure du calcul et la source. Sur téléphone, les lignes passent
  * en grille : les rôles écrits gardent le tableau aux lecteurs d'écran.
  */
-export function ForecastCopy({ forecast }: { forecast: NonNullable<Review["forecast"]> }) {
-  const { copy, day, text } = forecast;
+export function ForecastTable({ copy, day }: { copy: WeatherCopy; day: string }) {
   const rows: [string, (slot: SlotCopy) => string][] = [
     // Un créneau dure 6 h : sans aucune d'elles, l'absence de phénomène ne veut rien dire.
     [t.phenomenon, (slot) => (slot.missing >= 6 ? t.notProvided : slot.phenomena.length ? slot.phenomena.map((p) => phenomenonText(p, copy.timezone)).join(" ; ") : t.noPhenomenon)],
@@ -30,30 +29,40 @@ export function ForecastCopy({ forecast }: { forecast: NonNullable<Review["forec
     [t.freezing, (slot) => range(slot.lowestFreezing, slot.highestFreezing, "m")],
   ];
   return (
+    <>
+      <table role="table">
+        <caption>{t.dayTitle(longDate(day))}</caption>
+        <thead>
+          <tr role="row">
+            <td />
+            {copy.slots.map((slot) => <th key={slot.id} role="columnheader" scope="col">{t.slots[slot.id]}{slot.missing > 0 && <small>{t.missingHours(slot.missing)}</small>}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([name, value]) => (
+            <tr key={name} role="row">
+              <th role="rowheader" scope="row">{name}</th>
+              {copy.slots.map((slot) => <td key={slot.id} role="cell">{solid(value(slot))}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="hint">
+        {t.facts.elevation} : {copy.elevation === null ? t.unknownElevation : t.metres(formatWhole(copy.elevation))}. {t.facts.run} : {copy.runAt ? formatMoment(copy.runAt, copy.timezone) : t.unknownRun}. {t.facts.source} : {t.sourceName}, CC BY 4.0.
+      </p>
+    </>
+  );
+}
+
+/** Ce qui se relira sans réseau, toujours avec sa date. */
+export function ForecastCopy({ forecast }: { forecast: NonNullable<Review["forecast"]> }) {
+  const { copy, day, text } = forecast;
+  return (
     <section className="prep-part" aria-labelledby="prep-copy">
       <h2 id="prep-copy">{t.copyTitle}</h2>
       <div className="prep-copy">
         <p>{text}</p>
-        <table role="table">
-          <caption>{t.dayTitle(longDate(day))}</caption>
-          <thead>
-            <tr role="row">
-              <td />
-              {copy.slots.map((slot) => <th key={slot.id} role="columnheader" scope="col">{t.slots[slot.id]}{slot.missing > 0 && <small>{t.missingHours(slot.missing)}</small>}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(([name, value]) => (
-              <tr key={name} role="row">
-                <th role="rowheader" scope="row">{name}</th>
-                {copy.slots.map((slot) => <td key={slot.id} role="cell">{solid(value(slot))}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="hint">
-          {t.facts.elevation} : {copy.elevation === null ? t.unknownElevation : t.metres(formatWhole(copy.elevation))}. {t.facts.run} : {copy.runAt ? formatMoment(copy.runAt, copy.timezone) : t.unknownRun}. {t.facts.source} : {t.sourceName}, CC BY 4.0.
-        </p>
+        <ForecastTable copy={copy} day={day} />
         <p className="hint">{fr.weather.limits}</p>
       </div>
     </section>

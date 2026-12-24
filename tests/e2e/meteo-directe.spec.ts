@@ -39,6 +39,39 @@ const kept = (page: Page, id: string) =>
     };
   }), id);
 
+/** Retouche la sortie gardée, pour poser un cas que les écrans ne produisent pas à la demande. */
+const alterKept = (page: Page, id: string, change: "rafale" | "sans-copie" | "sans-base" | "autre-lieu") =>
+  page.evaluate(([key, what]) => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("alpisafe", 1);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const store = request.result.transaction("sorties", "readwrite").objectStore("sorties");
+      const got = store.get(key);
+      got.onsuccess = () => {
+        const { prep } = got.result;
+        if (what === "rafale") for (const slot of prep.weather.read.copy.slots) slot.strongestGust.value = 17;
+        if (what === "sans-copie") prep.weather.read.copy = null;
+        if (what === "sans-base") delete prep.basis.meteo;
+        if (what === "autre-lieu") prep.basis.meteo = { ...prep.basis.meteo, place: "ailleurs", placeName: "Lieu Fictif" };
+        const put = store.put(got.result);
+        put.onsuccess = () => resolve();
+      };
+    };
+  }), [id, change] as const);
+
+/** Une sortie datée dont la prévision a déjà été lue et gardée. */
+async function outingWithForecast(page: Page) {
+  const id = await savedOuting(page, day(1));
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await expect.poll(async () => (await kept(page, id)).read?.askedAt ?? 0).toBeGreaterThan(0);
+  return id;
+}
+
+const keptGroup = (page: Page) => adding(page).getByRole("group", { name: /^Prévision gardée : lue le/ });
+const newGroup = (page: Page) => adding(page).getByRole("group", { name: /^Nouvelle prévision : lue le/ });
+const placeTitle = (page: Page, name: string) => page.getByRole("heading", { name: `Lieu : ${name}` });
+const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
 async function pickOuting(page: Page) {
   await page.goto("/fr/meteo");
   await adding(page).getByLabel("Sortie").selectOption({ index: 1 });
@@ -192,7 +225,8 @@ test("une prévision météo n'est pas appelée « bulletin » : le mot reste au
   await pickOuting(page);
   await adding(page).getByRole("button", { name: DEMANDER }).click();
   await expect(adding(page).getByRole("button", { name: "Ajouter à la sortie" })).toBeVisible();
-  expect(await adding(page).innerText()).not.toMatch(/bulletin/i);
+  // Seules les limites de la prévision renvoient au bulletin d'avalanche, qui en est bien un.
+  expect((await adding(page).innerText()).replace("lis le bulletin.", "")).not.toMatch(/bulletin/i);
 });
 
 test("sans lieu, l'avalanche ne renvoie pas à une carte absente de la page", async ({ page }) => {
@@ -272,4 +306,130 @@ test.describe("sur téléphone", () => {
     await expect(button).toHaveText("Demander une prévision à jour");
     expect((await button.boundingBox())!.height).toBeLessThanOrEqual(52);
   });
+});
+
+test("avant d’ajouter : les valeurs qui seront gardées, leur source et leurs limites, rien d’écrit", async ({ page }) => {
+  const id = await savedOuting(page, day(1));
+  await pickOuting(page);
+  await adding(page).getByRole("button", { name: DEMANDER }).click();
+  const fresh = newGroup(page);
+  await expect(fresh.getByRole("table")).toBeVisible();
+  await expect(fresh.getByRole("cell", { name: /42\skm\/h/ })).toHaveCount(4);
+  await expect(fresh.getByRole("cell", { name: /[-−]5\s°C/ })).toHaveCount(4);
+  await expect(fresh).toContainText(/Heure du calcul : .+Source : Open-Meteo/);
+  await expect(adding(page)).toContainText("pas un feu vert");
+  await expect(adding(page)).toContainText("centre approximatif du massif");
+  await expect(adding(page).getByRole("status")).toContainText("Aperçu affiché");
+  await expect(adding(page)).toContainText("Aucune prévision gardée dans cette sortie.");
+  await expect(adding(page).getByRole("table")).toHaveCount(1);
+  expect((await kept(page, id)).read).toBeNull();
+
+  await adding(page).getByRole("button", { name: "Ne rien ajouter" }).click();
+  await expect(adding(page).getByRole("table")).toHaveCount(0);
+  expect((await kept(page, id)).read).toBeNull();
+});
+
+test("avant de remplacer : les valeurs gardées et les nouvelles, séparées ; garder l’ancienne laisse tout", async ({ page }) => {
+  const id = await outingWithForecast(page);
+  await alterKept(page, id, "rafale");
+  const before = (await kept(page, id)).read;
+
+  await pickOuting(page);
+  await adding(page).getByRole("button", { name: DEMANDER }).click();
+  await expect(keptGroup(page).getByRole("cell", { name: /17\skm\/h/ })).toHaveCount(4);
+  await expect(newGroup(page).getByRole("cell", { name: /42\skm\/h/ })).toHaveCount(4);
+  await expect(keptGroup(page).getByRole("cell", { name: /42\skm\/h/ })).toHaveCount(0);
+  await expect(adding(page).getByText(/^Prévision gardée : lue le/)).toHaveCount(1);
+  expect((await kept(page, id)).read).toEqual(before);
+
+  await adding(page).getByRole("button", { name: "Garder l’ancienne" }).click();
+  await expect(adding(page).getByRole("table")).toHaveCount(0);
+  await expect(adding(page).getByText(/^Prévision gardée : lue le/)).toBeVisible();
+  expect((await kept(page, id)).read).toEqual(before);
+});
+
+for (const [name, change, message] of [
+  ["valeurs non gardées", "sans-copie", "Les valeurs de cette prévision n’ont pas été gardées."],
+  ["lieu de lecture inconnu", "sans-base", "Le lieu de cette lecture n’est pas connu"],
+] as const) {
+  test(`aperçu, ${name} : une phrase, pas de tableau vide`, async ({ page }) => {
+    const id = await outingWithForecast(page);
+    await alterKept(page, id, change);
+    await pickOuting(page);
+    await adding(page).getByRole("button", { name: DEMANDER }).click();
+    await expect(keptGroup(page)).toContainText(message);
+    await expect(keptGroup(page).getByRole("table")).toHaveCount(0);
+    await expect(newGroup(page).getByRole("table")).toBeVisible();
+  });
+}
+
+test("aperçu, lieu changé depuis la lecture : la raison est dite, les valeurs restent", async ({ page }) => {
+  const id = await outingWithForecast(page);
+  await alterKept(page, id, "autre-lieu");
+  await pickOuting(page);
+  await adding(page).getByRole("button", { name: DEMANDER }).click();
+  await expect(keptGroup(page)).toContainText("Prévision lue pour Lieu Fictif. Ton lieu est maintenant Vanoise.");
+  await expect(keptGroup(page).getByRole("table")).toBeVisible();
+});
+
+test("changer de lieu puis annuler : lieu et prévision restent, aucune requête, le focus suit", async ({ page, network }) => {
+  await page.goto("/fr/meteo");
+  await chooseMassif(page, "Vanoise");
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await expect(page.getByText(/^Prévision lue le/)).toBeVisible();
+  // Les fichiers de la page elle-même ne comptent pas : seuls les relais et les services extérieurs.
+  const calls = () => network.requests.filter(({ url }) => !/^(localhost|127\.0\.0\.1)$/.test(new URL(url).hostname) || url.includes("/api/")).length;
+  const sent = calls();
+  const change = page.getByRole("button", { name: "Changer de lieu" });
+  const cancel = page.getByRole("button", { name: "Annuler" });
+  const stays = async () => {
+    await expect(change).toBeFocused();
+    await expect(page.getByRole("searchbox")).toHaveCount(0);
+    await expect(placeTitle(page, "Vanoise")).toBeVisible();
+    await expect(page.getByText(/^Prévision lue le/)).toBeVisible();
+  };
+
+  await change.press("Enter");
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press("Enter");
+  await stays();
+
+  await change.click();
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  await cancel.click();
+  await stays();
+  expect(calls()).toBe(sent);
+});
+
+test("un lieu choisi prend le focus sur son titre, un changement de catégorie ne le prend pas", async ({ page }) => {
+  await page.goto("/fr/meteo");
+  await chooseMassif(page, "Vanoise");
+  await expect(placeTitle(page, "Vanoise")).toBeFocused();
+
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await chooseMassif(page, "Mont-Blanc");
+  await expect(placeTitle(page, "Mont-Blanc")).toBeFocused();
+
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await page.getByRole("searchbox").fill("Col Fictif");
+  await page.getByRole("searchbox").press("Enter");
+  await page.getByRole("button", { name: /^Col Fictif/ }).click();
+  await expect(placeTitle(page, "Col Fictif")).toBeFocused();
+  await expect(placeTitle(page, "Col Fictif")).toHaveCSS("outline-style", "none");
+
+  await categories(page).getByRole("link", { name: "Retours" }).click();
+  await expect(page).toHaveURL(/\/fr\/meteo\/retours$/);
+  await expect(page.getByRole("link", { name: "camptocamp" })).toBeVisible();
+  await expect(placeTitle(page, "Col Fictif")).not.toBeFocused();
+});
+
+test("à 375 px de large, l’aperçu d’un remplacement ne déborde pas", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await outingWithForecast(page);
+  await pickOuting(page);
+  await adding(page).getByRole("button", { name: DEMANDER }).click();
+  await expect(adding(page).getByRole("table")).toHaveCount(2);
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
