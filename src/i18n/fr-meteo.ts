@@ -34,6 +34,7 @@ export const meteoTexts = {
     newAt: (moment: string, day: string) => `Nouvelle prévision : lue ${moment}, pour le ${day}.`,
     notKept: "Les valeurs de cette prévision n’ont pas été gardées.",
     unknownPlace: "Le lieu de cette lecture n’est pas connu : ses valeurs ne sont pas montrées.",
+    preview: "Aperçu avant de confirmer",
     ready: "Aperçu affiché : relis avant de confirmer.",
     ask: "Demander la prévision",
     askNewer: "Demander une prévision à jour",
