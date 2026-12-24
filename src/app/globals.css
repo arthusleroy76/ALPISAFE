@@ -1005,6 +1005,12 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 .meteo-categories a[aria-current="page"] { background: var(--as-ink); color: var(--as-surface); }
 .meteo-add, .meteo-stories { padding: 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); --prep-field: var(--as-surface); }
 .meteo-add h2 { font-size: 1.15rem; font-weight: 500; }
+.meteo-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.25rem; align-items: start; }
+.meteo-preview > * { min-width: 0; }
+/* Deux tableaux côte à côte : la première colonne garde « Températures » entier. */
+.meteo-preview .prep-copy thead td { width: 24%; }
+/* La nappe est déjà grise : les lignes alternées du tableau repassent en clair. */
+.meteo-add .prep-copy tbody tr:nth-child(odd) { background: var(--as-surface); }
 .meteo-stories ul, .meteo-note-links { display: grid; gap: .25rem; padding: 0; list-style: none; }
 .meteo-note-links a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
 .meteo-stories li { padding-block: .6rem; }
