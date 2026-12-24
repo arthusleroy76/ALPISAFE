@@ -2,13 +2,14 @@
 
 /** Nuages, orage et vent en altitude libre, pour le jour déjà choisi dans la prévision. Rien ne part avant le clic. */
 import { useRef, useState } from "react";
-import type { AloftHour } from "@/domain/weather/aloft";
+import { ALOFT_MODELS, type AloftHour, type AloftModelId } from "@/domain/weather/aloft";
 import { compass, formatHour, formatMoment, formatWhole, isStale, roundPoint, type Day, type Point } from "@/domain/weather/forecast";
 import { fetchAloft, type AloftAnswer } from "@/lib/weather";
 import { aloftTexts as texts } from "@/i18n/fr-aloft";
 import { More } from "@/components/ui/More";
+import { Segmented } from "@/components/ui/Segmented";
 
-type Step = "idle" | "asking" | "busy" | "failed";
+type Step = "idle" | "asking" | "busy" | "outside" | "failed";
 type Answer = Extract<AloftAnswer, { status: "ok" }>;
 
 const measure = (value: number | null | undefined, unit: string) => (value === null || value === undefined ? texts.missing : `${formatWhole(value)} ${unit}`);
@@ -42,37 +43,49 @@ function Cells({ hour }: { hour: AloftHour | undefined }) {
 
 export function AloftSection({ point, day, timezone, now }: { point: Point; day: Day; timezone: string; now: number }) {
   const [step, setStep] = useState<Step>("idle");
-  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [model, setModel] = useState<AloftModelId>("dwd_icon_seamless");
+  const [answers, setAnswers] = useState<Partial<Record<AloftModelId, Answer>>>({});
   const latest = useRef(0);
 
   const ask = async () => {
     const request = (latest.current += 1);
     setStep("asking");
-    const result = await fetchAloft(point);
+    const result = await fetchAloft(point, model);
     if (request !== latest.current) return;
-    if (result.status === "ok") setAnswer(result);
+    if (result.status === "ok") setAnswers((kept) => ({ ...kept, [model]: result }));
     setStep(result.status === "ok" ? "idle" : result.status);
   };
 
+  /** Une demande encore en cours pour l'autre modèle est abandonnée : sa réponse ne s'affiche pas sous celui-ci. */
+  const choose = (next: AloftModelId) => {
+    latest.current += 1;
+    setStep("idle");
+    setModel(next);
+  };
+
   const { lat, lng } = roundPoint(point);
+  const answer = answers[model];
+  const stale = !!answer && isStale(answer.askedAt, now);
   const byTime = answer ? new Map(answer.forecast.times.map((time, index) => [time, answer.forecast.hours[index]])) : null;
 
   return (
     <section className="stack" aria-label={texts.title} data-testid="aloft">
-      {!answer && (
+      <p className="hint">{texts.intro}</p>
+      <Segmented legend={texts.modelLegend} value={model} options={ALOFT_MODELS.map(({ id }) => ({ value: id, label: texts.models[id].label }))} onChange={choose} />
+      <p className="hint">{texts.models[model].note}</p>
+      {(!answer || stale) && (
         <>
-          <p className="hint">{texts.intro}</p>
           <p className="hint">{texts.send(`${lat}, ${lng}`)}</p>
           <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>
         </>
       )}
-      {(step === "busy" || step === "failed") && <p role="alert" className="notice notice-warn">{texts[step]}</p>}
+      {(step === "busy" || step === "outside" || step === "failed") && <p role="alert" className="notice notice-warn">{texts[step]}</p>}
       <p role="status" className="hint">{step === "asking" ? texts.asking : ""}</p>
       {answer && byTime && (
         <>
-          {isStale(answer.askedAt, now) && <p role="status" className="notice notice-warn">{texts.stale}</p>}
+          {stale && <p role="status" className="notice notice-warn">{texts.stale}</p>}
           <table className="forecast">
-            <caption>{texts.caption(day.label)}</caption>
+            <caption>{texts.caption(day.label, texts.models[model].label)}</caption>
             <thead>
               <tr>
                 {Object.values(texts.columns).map((column) => <th key={column} scope="col">{column}</th>)}
