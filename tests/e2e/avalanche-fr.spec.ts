@@ -16,6 +16,9 @@ test("rien ne part avant le choix du massif ; le bulletin est daté, nuancé, li
   await openWeather(page);
   await info(section(page)).click();
   await expect(section(page).getByText("seul le numéro du massif part", { exact: false })).toBeVisible();
+  // Le centre de la carte est dans le Beaufortain : proposé, mais rien n'est demandé. Sans massif, pas de demande possible.
+  await expect(section(page).getByLabel("Massif")).toHaveValue("5");
+  await section(page).getByLabel("Massif").selectOption({ label: "Choisir un massif" });
   await expect(show(page)).toBeDisabled();
   await page.waitForTimeout(400);
   expect(asked(network)).toEqual([]);

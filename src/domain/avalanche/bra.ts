@@ -24,12 +24,12 @@ export type Bra = {
 export const OFFICIAL_BRA = "https://meteofrance.com/meteo-montagne";
 export const BRA_WORDS: Record<Level, string> = { 1: "faible", 2: "limité", 3: "marqué", 4: "fort", 5: "très fort" };
 
-/** Annexe 1 de la notice : identifiants et noms tels que publiés. */
+/** Annexe 1 de la notice : identifiants et noms tels que publiés. L’Andorre (71), citée par la notice, n’est plus publiée par l’API. */
 export const MASSIFS: Massif[] = [
   ...([[1, "Chablais"], [2, "Aravis"], [3, "Mont-Blanc"], [4, "Bauges"], [5, "Beaufortain"], [6, "Haute-Tarentaise"], [7, "Chartreuse"], [8, "Belledonne"], [9, "Maurienne"], [10, "Vanoise"], [11, "Haute-Maurienne"], [12, "Grandes-Rousses"], [14, "Vercors"], [15, "Oisans"]] as const).map(([id, name]) => ({ id, name, zone: "Alpes du Nord" })),
   ...([[13, "Thabor"], [16, "Pelvoux"], [17, "Queyras"], [18, "Dévoluy"], [19, "Champsaur"], [20, "Embrunais-Parpaillon"], [21, "Ubaye"], [22, "Haut-Var Haut-Verdon"], [23, "Mercantour"]] as const).map(([id, name]) => ({ id, name, zone: "Alpes du Sud" })),
   ...([[40, "Cinto-Rotondo"], [41, "Renoso-Incudine"]] as const).map(([id, name]) => ({ id, name, zone: "Corse" })),
-  ...([[64, "Pays-Basque"], [65, "Aspe-Ossau"], [66, "Haute-Bigorre"], [67, "Aure-Louron"], [68, "Luchonnais"], [69, "Couserans"], [70, "Haute-Ariège"], [71, "Andorre"], [72, "Orlu-St-Barthélemy"], [73, "Capcir-Puymorens"], [74, "Cerdagne-Canigou"]] as const).map(([id, name]) => ({ id, name, zone: "Pyrénées" })),
+  ...([[64, "Pays-Basque"], [65, "Aspe-Ossau"], [66, "Haute-Bigorre"], [67, "Aure-Louron"], [68, "Luchonnais"], [69, "Couserans"], [70, "Haute-Ariège"], [72, "Orlu-St-Barthélemy"], [73, "Capcir-Puymorens"], [74, "Cerdagne-Canigou"]] as const).map(([id, name]) => ({ id, name, zone: "Pyrénées" })),
 ];
 export const massifById = (id: number) => MASSIFS.find((m) => m.id === id) ?? null;
 

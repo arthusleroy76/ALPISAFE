@@ -3,11 +3,24 @@
 import { useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { PLACE_SEARCH_ENABLED, PlaceSearch } from "@/components/PlaceSearch";
+import { BRA_PLACES } from "@/content/bra-centres";
 import { MASSIFS } from "@/content/massifs";
+import { MASSIFS as BRA_MASSIFS } from "@/domain/avalanche/bra";
 import { PLACE_NAME_MAX } from "@/domain/prepare/prep";
 import type { Place } from "@/domain/search/places";
+import { fr } from "@/i18n/fr";
 import { meteoTexts as t } from "@/i18n/fr-meteo";
 import type { MeteoPlace } from "./MeteoShell";
+
+const ZONES = ["Alpes du Nord", "Alpes du Sud", "Pyrénées", "Corse"];
+const BULLETIN = BRA_PLACES.map(({ id, value, center }) => {
+  const { name, zone } = BRA_MASSIFS.find((massif) => massif.id === id)!;
+  return { value, name, zone, center };
+}).sort((a, b) => ZONES.indexOf(a.zone) - ZONES.indexOf(b.zone));
+const OTHERS = MASSIFS.filter(({ slug }) => !BULLETIN.some((massif) => massif.value === slug))
+  .map(({ slug, name, center }) => ({ value: slug, name, zone: fr.avalancheBulletin.otherMassifs, center }));
+const CHOICES = [...BULLETIN, ...OTHERS];
+const GROUPS = [...new Set(CHOICES.map((choice) => choice.zone))];
 
 export function PlacePicker({ place, onPick, titleRef }: { place: MeteoPlace | null; onPick: (place: MeteoPlace) => void; titleRef: Ref<HTMLHeadingElement> }) {
   const [changing, setChanging] = useState(false);
@@ -24,8 +37,8 @@ export function PlacePicker({ place, onPick, titleRef }: { place: MeteoPlace | n
     onPick(next);
   };
   const found = (at: Place) => pick({ kind: "lieu", name: at.name.slice(0, PLACE_NAME_MAX), lat: at.lat, lng: at.lng });
-  const massif = (slug: string) => {
-    const found = MASSIFS.find((item) => item.slug === slug);
+  const massif = (value: string) => {
+    const found = CHOICES.find((item) => item.value === value);
     if (found) pick({ kind: "massif", name: found.name, lng: found.center[0], lat: found.center[1] });
   };
 
@@ -45,7 +58,11 @@ export function PlacePicker({ place, onPick, titleRef }: { place: MeteoPlace | n
               {t.massif}
               <select value="" onChange={(event) => massif(event.target.value)}>
                 <option value="">{t.chooseMassif}</option>
-                {MASSIFS.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+                {GROUPS.map((group) => (
+                  <optgroup key={group} label={group}>
+                    {CHOICES.filter((item) => item.zone === group).map((item) => <option key={item.value} value={item.value}>{item.name}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </label>
           </div>

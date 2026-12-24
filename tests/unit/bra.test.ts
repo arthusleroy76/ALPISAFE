@@ -82,11 +82,11 @@ describe("bulletin de Météo-France (BRA)", () => {
     expect(braState({ validTo }, validTo - 1)).toBe("valable");
     expect(braState({ validTo }, validTo)).toBe("expire");
   });
-  it("connaît les 36 massifs de la notice, avec leur zone", () => {
-    expect(MASSIFS).toHaveLength(36);
-    expect(new Set(MASSIFS.map((m) => m.id)).size).toBe(36);
+  it("connaît les 35 massifs publiés, avec leur zone, sans l'Andorre", () => {
+    expect(MASSIFS).toHaveLength(35);
+    expect(new Set(MASSIFS.map((m) => m.id)).size).toBe(35);
     expect(massifById(3)).toEqual({ id: 3, name: "Mont-Blanc", zone: "Alpes du Nord" });
-    expect(massifById(71)?.name).toBe("Andorre");
+    expect(massifById(71)).toBeNull();
     expect(massifById(99)).toBeNull();
   });
 });

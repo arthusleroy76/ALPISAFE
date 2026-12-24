@@ -209,7 +209,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [bulletinMatch, setBulletinMatch] = useState<Array<Array<[number, number]>>>([]);
   const avalanche = useAvalanche();
   const euregio = useAvalanche(fetchEuregioBulletin);
-  const french = useFrenchAvalanche();
+  const french = useFrenchAvalanche(weather.point);
   const [openError, setOpenError] = useState<string | null>(null);
   /** Points du tracé à la main en cours, ou `null` hors saisie. */
   const [draft, setDraft] = useState<DraftPoint[] | null>(null);
