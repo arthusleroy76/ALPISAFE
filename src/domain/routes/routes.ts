@@ -30,6 +30,21 @@ export function routesNear(lists: RouteSummary[][], center: { lat: number; lng: 
     .sort((a, b) => a.distanceM - b.distanceM);
 }
 
+/**
+ * `max` itinéraires au plus, à parts égales entre les sources : des sentiers proches ne chassent pas toute l'autre source.
+ * Une place qu'une source ne remplit pas revient à la plus proche des autres. L'ordre par distance est gardé.
+ */
+export function shortList(routes: NearRoute[], max: number): NearRoute[] {
+  const sources = [...new Set(routes.map((route) => route.source))];
+  const share = Math.floor(max / (sources.length || 1));
+  const kept = new Set(sources.flatMap((source) => routes.filter((route) => route.source === source).slice(0, share)));
+  for (const route of routes) {
+    if (kept.size >= max) break;
+    kept.add(route);
+  }
+  return routes.filter((route) => kept.has(route));
+}
+
 /** Vrai quand la dernière modification date de `OLD_AFTER_YEARS` ans ou plus. */
 export function isOld(modified: string | null, thisYear: number): boolean {
   const year = Number(modified?.slice(0, 4));

@@ -192,9 +192,7 @@ test("l'enregistrement de la sortie ne décale pas la page sous le doigt", async
   expect(heights).toHaveLength(1);
 });
 
-test("itinéraires de la zone à 360 px : chaque fiche camptocamp a son lien, d'un seul tenant", async ({ page, network }) => {
-  // La liste est coupée à douze, du plus proche au plus loin : sans les sentiers, elle est toute à camptocamp.
-  network.down.add("osm");
+test("itinéraires de la zone à 360 px : chaque fiche camptocamp a son lien, d'un seul tenant", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/fr/preparer");
   await page.getByRole("button", { name: "Vanoise", exact: true }).click();

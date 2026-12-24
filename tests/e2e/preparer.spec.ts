@@ -672,6 +672,14 @@ test("page Météo sans date : la phrase ne renvoie pas à la météo, la nuit e
   await expect(page.getByText("Date pas encore fixée. Choisis le jour à regarder, ou ajoute ta date.")).toBeVisible();
   await expect(page.getByText("revenir à la météo plus tard", { exact: false }).filter({ visible: true })).toHaveCount(0);
 });
+test("zone : les sentiers proches ne chassent pas camptocamp, et la coupe de la liste est dite", async ({ page }) => {
+  await chooseMassif(page);
+  await page.getByRole("button", { name: /autour de Vanoise/ }).click();
+  const zone = page.getByRole("region", { name: "Itinéraires de la zone" });
+  await expect(zone.getByRole("listitem")).toHaveCount(12);
+  await expect(zone.getByRole("link", { name: /Fiche camptocamp/ }).first()).toBeVisible();
+  await expect(zone).toContainText(/12 affichés sur \d+ reçus\. Déplace la carte pour chercher ailleurs\./);
+});
 
 /** Une sortie posée dans le navigateur : les états que les données des parcours ne donnent pas à heure fixe. */
 async function seed(page: Page, prep: Record<string, unknown>, main: Record<string, unknown> | null = null) {
@@ -842,9 +850,9 @@ test("fiche : un bulletin expiré depuis la lecture ne montre plus ses degrés",
 });
 
 /** Une trace camptocamp jointe, avec les contributeurs lus, ou sans (sortie gardée avant qu'ils le soient). */
-const c2cTrace = (names: string[]) => {
+const c2cTrace = (names: string[], grade = "PD") => {
   const origin = 'source="c2c" id="1" name="Course fictive" pageUrl="https://www.camptocamp.org/routes/1" licenceName="CC-BY-SA-3.0" licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/" attributionUrl="https://www.camptocamp.org/routes/history/1/fr" modified="2025-10-02" copied="2026-12-20" cut="false" gaps="false"';
-  const body = `<alpisafe:grade scale="cotation globale" value="PD"/>${names.map((name) => `<alpisafe:contributor name="${name}"/>`).join("")}`;
+  const body = `${grade && `<alpisafe:grade scale="cotation globale" value="${grade}"/>`}${names.map((name) => `<alpisafe:contributor name="${name}"/>`).join("")}`;
   return { fileName: "c.gpx", demo: false, text: `<gpx version="1.1" creator="AlpiSafe" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><link href="https://www.camptocamp.org/routes/1"/><extensions><alpisafe:origin ${origin}>${body}</alpisafe:origin></extensions></metadata><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>` };
 };
 
@@ -865,3 +873,16 @@ for (const [what, names, credit] of [
     }
   });
 }
+
+test("fiche camptocamp sans cotation : Relire dit l'origine de la trace et son crédit", async ({ page }) => {
+  await seed(page, { place: { ...fictivePlace, kind: "itineraire", name: "Course fictive", source: "c2c", url: "https://www.camptocamp.org/routes/1" } }, c2cTrace(["Autrice Fictive"], ""));
+  await page.goto("/fr/preparer/relire?sortie=posee");
+  const origin = page.getByRole("region", { name: "Trace lue sur camptocamp" });
+  await expect(origin).toContainText("Fiche non cotée");
+  await expect(origin).toContainText("Tracé de contributeurs, approximatif, non vérifié par AlpiSafe.");
+  await expect(origin).toContainText("Fiche modifiée le 2 octobre 2025");
+  await expect(origin).toContainText("Contributeurs : Autrice Fictive.");
+  await expect(origin.getByRole("link", { name: /contributeurs de camptocamp/ })).toHaveAttribute("href", "https://www.camptocamp.org/routes/history/1/fr");
+  await expect(origin.getByRole("link", { name: "Texte de la licence CC BY-SA (nouvel onglet)" })).toBeVisible();
+  await expect(origin.getByRole("link", { name: "Voir la fiche" })).toHaveAttribute("href", "https://www.camptocamp.org/routes/1");
+});

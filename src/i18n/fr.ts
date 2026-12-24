@@ -59,6 +59,7 @@ export const fr = {
       zoneAsking: "Recherche en cours…",
       zoneNone: "Aucun itinéraire renvoyé ici. Ça ne prouve pas qu’il n’y en a pas.",
       zoneAsked: (sources: string, moment: string) => `Demandé ${moment} · ${sources}.`,
+      zoneCut: (shown: number, total: number) => `${shown} affichés sur ${total} reçus. Déplace la carte pour chercher ailleurs.`,
       withTrack: "Avec tracé",
       withoutTrack: "Sans tracé",
       zoneSheet: "Fiche camptocamp (nouvel onglet)",
