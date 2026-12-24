@@ -16,7 +16,7 @@ const t = fr.outilSacPage;
 export const metadata: Metadata = pageMetadata({
   path: "/fr/outils/sac-et-checklist",
   title: "Préparer son sac et sa checklist de montagne",
-  description: "Ce que l’étape Équipe d’AlpiSafe fait déjà : peser son sac, cocher sa checklist, déclarer DVA, pelle et sonde par participant, sans liste imposée.",
+  description: "Cocher son matériel sans trace ; avec une trace, peser son sac et déclarer DVA, pelle et sonde par participant. Ce qu’AlpiSafe fait, sans liste imposée.",
 });
 
 /** « A, B et C » : jamais une simple virgule avant le dernier élément. */
@@ -47,7 +47,10 @@ export default function OutilSacPage() {
         ]}
       >
         <p>
-          <Link href={panelHref("sortie")} className="button button-primary">{t.cta}</Link>
+          <Link href="/fr/preparer" className="button button-primary">{t.cta}</Link>
+        </p>
+        <p>
+          {t.sansTrace} {t.avecTrace} <Link href={panelHref("sortie")}>{t.avecTraceLink}</Link> {t.avecTraceEtape}
         </p>
         <section aria-labelledby="sac">
           <h2 id="sac">{t.sacTitle}</h2>
@@ -103,7 +106,7 @@ export default function OutilSacPage() {
             <li>{t.sources}</li>
           </ul>
           <p>
-            <Link href={panelHref("sortie")}>{t.carteLink}</Link>
+            <Link href="/fr/preparer">{t.carteLink}</Link>
             {" · "}
             <Link href="/fr/sources">{t.sourcesLink}</Link>
             {" · "}
