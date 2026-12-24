@@ -1,3 +1,4 @@
+import { aloftUrl, parseAloft, type AloftForecast, type AloftModelId } from "@/domain/weather/aloft";
 import { compareMetaUrl, compareUrl, COMPARE_MODELS, parseComparison, type CompareModelId, type Comparison } from "@/domain/weather/compare";
 import { levelsUrl, parseLevels, type Level, type LevelsForecast } from "@/domain/weather/levels";
 import { forecastUrl, metaUrl, MODELS, parseForecast, parseRun, type Forecast, type ModelId, type Point, type Run } from "@/domain/weather/forecast";
@@ -10,6 +11,8 @@ export type CompareRuns = Record<CompareModelId, Run | null>;
 export type ComparisonAnswer = { status: "ok"; comparison: Comparison; runs: CompareRuns; askedAt: number } | { status: "busy" } | { status: "failed" };
 
 export type LevelsAnswer = { status: "ok"; forecast: LevelsForecast; askedAt: number } | { status: "busy" } | { status: "failed" };
+
+export type AloftAnswer = { status: "ok"; forecast: AloftForecast; askedAt: number } | { status: "busy" } | { status: "outside" } | { status: "failed" };
 
 type Options = {
   /** Altitude pour la correction du service : la comparaison d'un étage d'altitude. */
@@ -89,6 +92,24 @@ export async function fetchLevels(levels: Level[], options: Options = {}): Promi
     return forecast ? { status: "ok", forecast, askedAt: now() } : { status: "failed" };
   } catch (error) {
     console.warn("Prévision par étages impossible", error);
+    return { status: "failed" };
+  }
+}
+
+/** Un seul modèle par demande. `outside` : le modèle ne couvre pas ce lieu, ce n'est pas une panne. */
+export async function fetchAloft(point: Point, model: AloftModelId, options: Options = {}): Promise<AloftAnswer> {
+  const { provider = configured.weather, fetcher = fetch, timeoutMs = 10_000, now = Date.now } = options;
+  if (!provider.enabled) return { status: "failed" };
+  const get = guarded(fetcher, timeoutMs);
+  try {
+    const response = await get(aloftUrl(provider.url, point, model));
+    if (response.status === 429) return { status: "busy" };
+    if (response.status === 400) return { status: /no data is available/i.test(await response.text()) ? "outside" : "failed" };
+    if (!response.ok) return { status: "failed" };
+    const forecast = parseAloft(await response.json());
+    return forecast ? { status: "ok", forecast, askedAt: now() } : { status: "failed" };
+  } catch (error) {
+    console.warn("Prévision en altitude libre impossible", error);
     return { status: "failed" };
   }
 }
