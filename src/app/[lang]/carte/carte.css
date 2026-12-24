@@ -13,7 +13,10 @@
 .carte-bandeau .search-line .field { flex: 1 1 0; min-width: 0; }
 /* Le champ garde son nom pour les lecteurs d'écran ; à l'œil, l'exemple et le bouton suffisent. */
 .carte-bandeau .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.carte-bandeau .segmented span { padding-inline: .55rem; font-size: .8rem; }
+.carte-bandeau .field input { border-radius: .75rem; background: var(--as-surface-alt); }
+/* Le choix de la source et son « i » tiennent sur une ligne. */
+.carte-bandeau .meteo-source { flex-wrap: nowrap; gap: .25rem; }
+.carte-bandeau .segmented span { padding-inline: .5rem; font-size: .75rem; line-height: 1.2; white-space: normal; text-align: center; }
 .carte-bandeau [role="status"]:empty { display: none; }
 .carte-bandeau .prep-list { list-style: none; margin: 0 -.4rem; padding: 0; }
 .carte-bandeau .prep-list button { display: grid; width: 100%; min-height: 52px; padding: .4rem; border: 0; border-radius: .75rem; background: none; color: var(--as-ink); font: inherit; text-align: left; cursor: pointer; }
@@ -30,7 +33,6 @@
 .carte-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .4rem; }
 .carte-actions .button { padding-inline: 1rem; }
 .carte-actions .button-primary { flex: 1 1 10rem; }
-@media (max-width: 360px) { .carte-bandeau .segmented span { padding-inline: .4rem; font-size: .72rem; white-space: normal; text-align: center; } }
 .carte-simple.map-area .maplibregl-ctrl-bottom-left { bottom: 0; }
 .carte-simple.map-area .maplibregl-ctrl-bottom-right { bottom: 0; }
 .carte-simple .maplibregl-ctrl-attrib-button { position: relative; }

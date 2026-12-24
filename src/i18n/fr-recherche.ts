@@ -28,6 +28,6 @@ export const routeFacts = {
 /** La recherche de lieux seuls (carte réduite et pages Météo). */
 export const placeSearch = {
   label: "Chercher un lieu",
-  example: "Un col, un sommet, un refuge…",
+  example: "Col, sommet, refuge…",
   results: "Lieux trouvés",
 } as const;
