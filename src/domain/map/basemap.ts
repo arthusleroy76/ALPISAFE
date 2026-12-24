@@ -1,4 +1,4 @@
-export type BasemapId = "ign" | "topo-alpes";
+export type BasemapId = "ign" | "topo-alpes" | "photo";
 export type IgnStatus = "ok" | "unavailable" | "disabled";
 export type FallbackReason = "outside-coverage" | "unavailable" | "disabled";
 export type TileHealth = { status: IgnStatus; consecutiveErrors: number };
@@ -47,15 +47,18 @@ export function isInIgnCoverage(lon: number, lat: number): boolean {
   return inRing(lon, lat, FRANCE_MAINLAND) || inRing(lon, lat, CORSICA);
 }
 
-export function resolveBasemap({ preference, center, ignStatus }: {
+export function resolveBasemap({ preference, center, ignStatus, photoStatus = "ok" }: {
   preference: BasemapId;
   center: { lng: number; lat: number };
   ignStatus: IgnStatus;
+  /** La photo aérienne a sa santé à part : sa panne ne met pas le Plan IGN en cause. */
+  photoStatus?: IgnStatus;
 }): { active: BasemapId; reason: FallbackReason | null } {
-  if (preference !== "ign") return { active: preference, reason: null };
-  if (ignStatus !== "ok") return { active: "topo-alpes", reason: ignStatus };
+  if (preference === "topo-alpes") return { active: preference, reason: null };
+  const status = preference === "photo" ? photoStatus : ignStatus;
+  if (status !== "ok") return { active: "topo-alpes", reason: status };
   if (!isInIgnCoverage(center.lng, center.lat)) return { active: "topo-alpes", reason: "outside-coverage" };
-  return { active: "ign", reason: null };
+  return { active: preference, reason: null };
 }
 
 export function initialTileHealth(enabled: boolean): TileHealth {

@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   // Un second build des parcours (fournisseurs coupés) se range à part, sans toucher à `.next`.
   // Son propre fichier TypeScript, que Next complète à sa guise : celui du projet ne bouge pas.
   ...(process.env.ALPISAFE_DIST_DIR && { distDir: process.env.ALPISAFE_DIST_DIR, typescript: { tsconfigPath: "tsconfig.parcours.json" } }),
+  // Seul un oui ou non part dans le navigateur, jamais la clé : sans elle, la partie Skitour n'existe pas.
+  env: { SKITOUR_ON: process.env.SKITOUR_API_KEY?.trim() ? "true" : "" },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

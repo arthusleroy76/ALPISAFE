@@ -28,6 +28,10 @@ export type MapApi = {
   reload: (sources: string[]) => void;
 };
 
+export type OverlayId = "slopes" | "ignTraces" | "ignRelief";
+
+const OVERLAY_SOURCES: Record<string, OverlayId> = { slopes: "slopes", "ign-traces": "ignTraces", "ign-relief": "ignRelief" };
+
 export type MapStatus = "ready" | "no-webgl";
 export type MapView = { lng: number; lat: number; zoom: number };
 
@@ -49,10 +53,10 @@ type Props = {
   onApi: (api: MapApi | null) => void;
   onStatus: (status: MapStatus) => void;
   onView: (view: MapView) => void;
-  onTile: (service: "ign" | "terrain", ok: boolean) => void;
+  onTile: (service: "ign" | "photo" | "terrain", ok: boolean) => void;
   onDataError: () => void;
-  /** Image des pentes en échec (hors 404, silencieux hors couverture) : sans effet sur la santé du fond IGN. */
-  onSlopesError: () => void;
+  /** Image d'une surcouche IGN en échec (hors 404, silencieux hors couverture) : sans effet sur la santé des fonds. */
+  onOverlayError: (layer: OverlayId) => void;
   /** Image météo en échec pour l'heure affichée : sans effet sur la santé du fond. */
   onWeatherError: () => void;
   onTrackPoint: (position: { lng: number; lat: number }) => void;
@@ -134,7 +138,7 @@ export default function MapCanvas(props: Props) {
   });
   const onTile = useEffectEvent(props.onTile);
   const onDataError = useEffectEvent(props.onDataError);
-  const onSlopesError = useEffectEvent(props.onSlopesError);
+  const onOverlayError = useEffectEvent(props.onOverlayError);
   const onWeatherError = useEffectEvent(props.onWeatherError);
   const onTrackPoint = useEffectEvent(props.onTrackPoint);
   const onStatus = useEffectEvent(props.onStatus);
@@ -177,15 +181,17 @@ export default function MapCanvas(props: Props) {
     instance.on("error", (event) => {
       const sourceId = (event as { sourceId?: string }).sourceId;
       if (sourceId === "ign") onTile("ign", false);
+      else if (sourceId === "ign-photo") onTile("photo", false);
       else if (sourceId === "terrain-dem" || sourceId === "hillshade-dem") onTile("terrain", false);
       else if (sourceId === "openmaptiles") onDataError();
-      else if (sourceId === "slopes") onSlopesError();
+      else if (sourceId && sourceId in OVERLAY_SOURCES) onOverlayError(OVERLAY_SOURCES[sourceId]);
       else if (sourceId === "weather") onWeatherError();
       else console.warn(event.error);
     });
     instance.on("sourcedata", (event) => {
       if (!event.tile) return;
       if (event.sourceId === "ign") onTile("ign", true);
+      else if (event.sourceId === "ign-photo") onTile("photo", true);
       else if (event.sourceId === "terrain-dem" || event.sourceId === "hillshade-dem") onTile("terrain", true);
     });
     const report = (event: MapMouseEvent) => onTrackPoint(event.lngLat);
