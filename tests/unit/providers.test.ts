@@ -40,6 +40,10 @@ describe("createProviders", () => {
     expect(createProviders({ NEXT_PUBLIC_OPEN_METEO_URL: "off" }).weather.enabled).toBe(false);
     expect(createProviders({ NEXT_PUBLIC_OPEN_METEO_URL: "https://meteo.exemple.test/" }).weather).toEqual({ enabled: true, url: "https://meteo.exemple.test" });
   });
+  it("relaie les postes nivo de Météo-France, qu'on peut couper", () => {
+    expect(createProviders({}).nivoFr).toEqual({ enabled: true, url: "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE" });
+    expect(createProviders({ NEXT_PUBLIC_MF_NIVO_URL: "off" }).nivoFr.enabled).toBe(false);
+  });
   it("relaie les mesures de neige du SLF, qu'on peut couper", () => {
     expect(createProviders({}).snowStations).toEqual({ enabled: true, url: "https://measurement-api.slf.ch/public/api/imis" });
     expect(createProviders({ NEXT_PUBLIC_SLF_SNOW_URL: "off" }).snowStations.enabled).toBe(false);

@@ -5,18 +5,23 @@ import { useEffect, useState } from "react";
 import { samePoint, type ShownForecast } from "@/components/map/useWeather";
 import { DayProfile } from "@/components/prepare/DayProfile";
 import { DaySlotsList } from "@/components/prepare/DaySlotsList";
+import { ElsewhereLinks } from "@/components/outing/ElsewhereSection";
+import { elsewhere } from "@/domain/outing/elsewhere";
 import { copyForDay } from "@/domain/prepare/weather-slots";
 import { longDate } from "@/domain/weather/briefing";
 import { formatMoment, groupByDay, isStale, roundPoint } from "@/domain/weather/forecast";
 import { zonedTime } from "@/domain/weather/passage";
 import { momentText } from "@/domain/prepare/states";
 import { fr } from "@/i18n/fr";
+import { aloftTexts } from "@/i18n/fr-aloft";
+import { elsewhereTexts } from "@/i18n/fr-elsewhere";
 import { meteoTexts } from "@/i18n/fr-meteo";
 import { useMeteo, type MeteoPlace } from "./MeteoShell";
 
 const t = fr.prepare.weather;
 const loading = () => <p role="status" className="hint">{meteoTexts.loading}</p>;
 const WeatherTimeline = dynamic(() => import("@/components/map/WeatherTimeline").then((module) => module.WeatherTimeline), { loading });
+const AloftSection = dynamic(() => import("@/components/map/AloftSection").then((module) => module.AloftSection), { loading });
 const ModelComparison = dynamic(() => import("@/components/map/ModelComparison").then((module) => module.ModelComparison), { loading });
 
 const shortDay = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -34,6 +39,7 @@ function useMinute() {
 function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) {
   const { weather } = useMeteo();
   const [hourly, setHourly] = useState(false);
+  const [aloft, setAloft] = useState(false);
   const now = useMinute();
   const { forecast, point } = shown;
   const { timezone } = forecast;
@@ -79,6 +85,10 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
           <summary>{t.hourly}</summary>
           {hourly && <WeatherTimeline day={day} forecast={forecast} window={null} passage={null} pick={weather.hourPick} onHour={weather.pickHour} />}
         </details>
+        <details className="prep-hourly" onToggle={(event) => event.currentTarget.open && setAloft(true)}>
+          <summary>{aloftTexts.title}</summary>
+          {aloft && <AloftSection key={`${lat},${lng},${shown.askedAt}`} point={point} day={day} timezone={timezone} now={now} />}
+        </details>
         <div className="prep-compare">
           <p>{t.oneModel}</p>
           <ModelComparison compact key={`${lat},${lng}`} point={point} day={day} timezone={timezone} />
@@ -92,6 +102,7 @@ export function ForecastView() {
   const { place, weather } = useMeteo();
   if (!place) return <p className="prep-none">{meteoTexts.noPlace}</p>;
   const point = { lat: place.lat, lng: place.lng };
+  const sites = elsewhere(point).find((group) => group.need === "weather")!.links;
   const shown = weather.shown && samePoint(weather.shown.point, point) ? weather.shown : null;
   return (
     <>
@@ -103,6 +114,14 @@ export function ForecastView() {
           <p className="hint">{fr.weather.sent}</p>
         </div>
       )}
+      <details className="prep-hourly" data-testid="weather-sites">
+        <summary>{meteoTexts.otherSites}</summary>
+        <div className="stack meteo-stories">
+          <p className="hint">{elsewhereTexts.intro}</p>
+          <p className="hint">{elsewhereTexts.privacyPlace}</p>
+          <ElsewhereLinks links={sites} />
+        </div>
+      </details>
     </>
   );
 }

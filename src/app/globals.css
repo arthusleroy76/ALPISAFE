@@ -1008,8 +1008,8 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 .meteo-direct .prep-page > [role="status"]:empty { position: absolute; }
 .meteo-lede { max-width: 60ch; color: var(--as-ink-muted); line-height: 1.45; }
 .meteo-place h2 { font-size: 1.5rem; font-weight: 400; letter-spacing: -.03em; overflow-wrap: anywhere; }
-/* Le titre reçoit le focus après un choix, sans être une commande : pas de cadre. */
-.meteo-place h2:focus-visible { outline: none; }
+/* Le titre et l’aperçu reçoivent le focus sans être des commandes : pas de cadre. */
+:is(.meteo-place h2, .meteo-preview):focus-visible { outline: none; }
 .meteo-chosen, .meteo-source { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; }
 /* Le choix de la source et son « i » tiennent sur une ligne, téléphone compris. */
 .meteo-direct .meteo-source { flex-wrap: nowrap; gap: .25rem; }

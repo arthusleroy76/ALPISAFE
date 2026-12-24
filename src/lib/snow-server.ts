@@ -1,18 +1,21 @@
 /**
- * Relais des mesures de hauteur de neige du SLF, côté serveur : leur interface n'est pas faite pour servir chaque
+ * Relais des mesures de stations et des relevés à la main du SLF, côté serveur : leur interface n'est pas faite pour servir chaque
  * visiteur d'un site. La liste des stations est gardée une heure, la mesure de chaque station dix minutes.
  * Le SLF ne reçoit aucune coordonnée, AlpiSafe non plus : le navigateur choisit les stations proches et ne demande que leurs codes.
  */
-import { parseSnowReading, parseSnowStations, type SnowReading, type SnowStation } from "@/domain/weather/snow";
+import { parseStudyPlots, type Post } from "@/domain/weather/nivo";
+import { parseSnowReading, parseSnowStations, SNOW_STATIONS_SHOWN, SNOW_WIND_STATIONS_SHOWN, type SnowReading, type SnowStation } from "@/domain/weather/snow";
 import { providers } from "@/providers";
 
 export type StationsAnswer = { status: "ok"; stations: SnowStation[]; receivedAt: number } | { status: "failed" };
+export type PostsAnswer = { status: "ok"; posts: Post[]; receivedAt: number } | { status: "failed" };
 export type ReadingsAnswer = { status: "ok"; readings: SnowReading[]; receivedAt: number } | { status: "failed" } | { status: "invalid" };
 
 const KEEP_STATIONS_MS = 60 * 60_000;
 const KEEP_READING_MS = 10 * 60_000;
 const RETRY_MS = 60_000;
-export const MAX_CODES = 3;
+/** Trois stations de neige et deux de vent. */
+export const MAX_CODES = SNOW_STATIONS_SHOWN + SNOW_WIND_STATIONS_SHOWN;
 /** La liste puis les mesures se suivent : deux délais de suite restent sous celui du navigateur. */
 export const FETCH_TIMEOUT_MS = 8_000;
 /** Trois jours : la limite des 48 h de la lecture doit pouvoir se déclencher (le service n'accepte que 1, 3 ou 7 jours). */
@@ -26,6 +29,8 @@ export function createSnowRelay({ base, fetcher = fetch, now = Date.now, timeout
   const off = base === "off";
   let stationsKept: Kept<{ stations: SnowStation[]; receivedAt: number }> | null = null;
   const readingsKept = new Map<string, Kept<SnowReading>>();
+  let plotsKept: Kept<{ posts: Post[]; receivedAt: number }> | null = null;
+  const plotsBase = base.replace(/\/imis$/, "/study-plot");
 
   const get = async (url: string) => {
     const response = await fetcher(url, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
@@ -70,7 +75,21 @@ export function createSnowRelay({ base, fetcher = fetch, now = Date.now, timeout
     return { status: "ok", readings: values, receivedAt: now() };
   };
 
-  return { stations, readings };
+  /** Les relevés à la main de tous les sites tiennent en deux petites réponses : le navigateur choisit les siens. */
+  const plots = async (): Promise<PostsAnswer> => {
+    if (off) return { status: "failed" };
+    if (!plotsKept || now() >= plotsKept.until) {
+      plotsKept = keep(async () => {
+        const [list, measurements] = await Promise.all([get(`${plotsBase}/stations`), get(`${plotsBase}/measurements`)]);
+        const posts = parseStudyPlots(list, measurements);
+        return posts && { posts, receivedAt: now() };
+      }, KEEP_READING_MS);
+    }
+    const value = await plotsKept.answer;
+    return value ? { status: "ok", ...value } : { status: "failed" };
+  };
+
+  return { stations, readings, plots };
 }
 
 export const readSnow = createSnowRelay({ base: providers.snowStations.enabled ? providers.snowStations.url : "off" });

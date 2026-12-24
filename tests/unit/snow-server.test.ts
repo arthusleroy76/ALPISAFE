@@ -50,12 +50,12 @@ describe("relais des mesures de neige du SLF", () => {
     expect(fetcher.mock.calls.every(([url]) => !/lat|lng|lon/.test(String(url).replace("/station/", "")))).toBe(true);
   });
 
-  it("refuse un code hors de la liste, plus de trois codes, ou une demande vide, sans appeler le SLF pour eux", async () => {
+  it("refuse un code hors de la liste, plus de cinq codes, ou une demande vide, sans appeler le SLF pour eux", async () => {
     const fetcher = service();
     const relay = createSnowRelay({ base: BASE, fetcher });
     expect(await relay.readings(["../x"])).toEqual({ status: "invalid" });
     expect(await relay.readings(["ZZZ9"])).toEqual({ status: "invalid" });
-    expect(await relay.readings(["DAV2", "MUT2", "TUM2", "ADE2"])).toEqual({ status: "invalid" });
+    expect(await relay.readings(["DAV2", "MUT2", "TUM2", "ADE2", "ALB2", "VSC1"])).toEqual({ status: "invalid" });
     expect(await relay.readings([])).toEqual({ status: "invalid" });
     expect(await relay.readings([""])).toEqual({ status: "invalid" });
     expect(fetcher.mock.calls.filter(([url]) => String(url).includes("/station/"))).toEqual([]);
@@ -96,12 +96,37 @@ describe("relais des mesures de neige du SLF", () => {
   });
 });
 
+describe("relevés à la main du SLF (neige sur 24 h)", () => {
+  const plots = JSON.parse(read("slf-releves-enregistre-2026-12-24.json")) as { stations: unknown; measurements: unknown };
+  const BASE_PLOTS = "https://slf.exemple.test/study-plot";
+  const plotService = (status = 200) => vi.fn(async (url: string) => Response.json(url === `${BASE_PLOTS}/stations` ? plots.stations : plots.measurements, { status }));
+
+  it("lit tous les sites en deux appels, gardés dix minutes, sans aucun code ni coordonnée", async () => {
+    let time = 0;
+    const fetcher = plotService();
+    const relay = createSnowRelay({ base: BASE, fetcher, now: () => time });
+    const [first] = await Promise.all([relay.plots(), relay.plots()]);
+    expect(first).toMatchObject({ status: "ok" });
+    expect(first.status === "ok" && first.posts.find((p) => p.code === "5SE0")).toMatchObject({ depth: 20, fresh: 1 });
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([`${BASE_PLOTS}/stations`, `${BASE_PLOTS}/measurements`]);
+    time += 11 * 60_000;
+    await relay.plots();
+    expect(fetcher).toHaveBeenCalledTimes(4);
+  });
+  it("dit l'échec, et ne demande rien quand la source est coupée", async () => {
+    expect(await createSnowRelay({ base: BASE, fetcher: plotService(503) }).plots()).toEqual({ status: "failed" });
+    const fetcher = plotService();
+    expect(await createSnowRelay({ base: "off", fetcher }).plots()).toEqual({ status: "failed" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
 describe("réponse du relais à une demande", () => {
   const relay = () => createSnowRelay({ base: BASE, fetcher: service() });
   it("répond 400 à une demande mal formée, sans appeler le SLF", async () => {
     const fetcher = service();
     const guarded = createSnowRelay({ base: BASE, fetcher });
-    for (const raw of ["", ",", "DAV2,MUT2,TUM2,ADE2", "../x", "dav2"]) expect((await answerSnow(raw, guarded, true)).status).toBe(400);
+    for (const raw of ["", ",", "DAV2,MUT2,TUM2,ADE2,ALB2,VSC1", "../x", "dav2"]) expect((await answerSnow(raw, guarded, true)).status).toBe(400);
     expect(fetcher).not.toHaveBeenCalled();
   });
   it("répond 400 à un code qui n'est pas dans la liste", async () => {
