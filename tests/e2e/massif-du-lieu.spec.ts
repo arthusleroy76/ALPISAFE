@@ -18,7 +18,7 @@ async function placeAt(page: Page, name: string, lat: number, lng: number) {
   await page.goto("/fr/meteo/avalanche");
   const search = page.getByRole("search");
   await search.getByRole("searchbox").fill(name);
-  await search.getByRole("button", { name: "Rechercher" }).click();
+  await search.getByRole("button", { name: "Chercher", exact: true }).click();
   await search.getByRole("list").getByRole("button", { name: new RegExp(name) }).first().click();
 }
 
