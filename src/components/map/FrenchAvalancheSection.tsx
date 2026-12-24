@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { DangerIcon } from "@/components/ui/DangerIcon";
 import { AltitudeBand } from "@/components/ui/AltitudeBand";
 import { More } from "@/components/ui/More";
@@ -66,11 +67,15 @@ function Valid({ bulletin }: { bulletin: Bra }) {
 const presented = "Présenté par AlpiSafe : textes et tableaux, sans les images ni la météo et l’enneigement des jours passés.";
 
 export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin du massif" }: { french: FrenchAvalanche; readLabel?: string }) {
-  const { massif, choose, step, answer, ask } = french;
+  const { massif, choose, step, answer, ask, locate, hint } = french;
   const now = useNow();
   const bulletin = answer?.status === "ok" ? answer.bulletin : null;
   const state = answer?.status === "ok" && bulletin ? braState(bulletin, Math.max(now, answer.receivedAt)) : null;
   const failed = answer?.status === "failed";
+
+  useEffect(() => {
+    void locate();
+  }, [locate]);
 
   return (
     <div className="stack">
@@ -86,7 +91,9 @@ export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin d
           ))}
           </select>
         </label>
-        {massif === null && <small className="hint">{fr.avalancheBulletin.pickMassif}</small>}
+        <small role="status" className="hint">
+          {hint === "proposed" ? fr.avalancheBulletin.proposed : hint === "outside" ? fr.avalancheBulletin.outside : massif === null ? fr.avalancheBulletin.pickMassif : ""}
+        </small>
       </div>
       {(!answer || state === "expire" || failed) && (
         <p>
