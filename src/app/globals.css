@@ -625,6 +625,19 @@
 .danger-level > .risk-altitude { width: 2.2rem; height: 2.2rem; margin: 0; }
 .danger-level strong { display: block; font-size: 1.85rem; font-weight: 300; line-height: 1.1; letter-spacing: -.03em; }
 .danger-level small { display: block; color: var(--as-ink-muted); }
+.bra-situations { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: 0; padding: 0; list-style: none; }
+.page-text .bra-situations { padding-left: 0; }
+.bra-table, .page-text table.bra-table { width: 100%; min-width: 0; max-width: 40rem; border-collapse: collapse; font-family: var(--as-font-data); font-size: .8rem; font-variant-numeric: tabular-nums; }
+.bra-table th, .bra-table td, .page-text .bra-table th, .page-text .bra-table td { padding: .25rem .5rem .25rem 0; border: 0; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.bra-table thead th, .page-text .bra-table thead th { font-family: var(--as-font-text); font-size: .75rem; font-weight: 400; color: var(--as-ink-muted); }
+.bra-table tbody th, .page-text .bra-table tbody th { font-weight: 400; color: var(--as-ink-muted); white-space: nowrap; }
+.bra-table .bra-number, .page-text .bra-table .bra-number { text-align: right; }
+.bra-weather { table-layout: fixed; }
+.bra-weather thead td { width: 24%; }
+.bra-weather tbody th, .page-text .bra-weather tbody th { white-space: normal; }
+@media (max-width: 480px) {
+  .bra-table.bra-weather th, .bra-table.bra-weather td, .page-text .bra-table.bra-weather th, .page-text .bra-table.bra-weather td { padding-right: .25rem; font-size: .75rem; }
+}
 .avalanche-problems { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
 .avalanche-problems li { display: grid; gap: .1rem; padding-top: .6rem; border-top: 1px solid var(--as-line); font-size: .9rem; }
 

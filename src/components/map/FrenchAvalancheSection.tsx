@@ -6,6 +6,7 @@ import { More } from "@/components/ui/More";
 import { BRA_WORDS, braState, MASSIFS, OFFICIAL_BRA, type Bra, type BraLevel } from "@/domain/avalanche/bra";
 import { compassOf } from "@/domain/avalanche/common";
 import { fr } from "@/i18n/fr";
+import { BraSections, BraSituations } from "./BraDetails";
 import { OrientationRose } from "./OrientationRose";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
 import { useNow } from "./useNow";
@@ -48,6 +49,7 @@ function Valid({ bulletin }: { bulletin: Bra }) {
       <p className="notice notice-warn">{fr.avalancheFr.regional}</p>
       <OrientationRose orientations={compassOf(bulletin.aspects)} caption={`Pentes les plus dangereuses : ${bulletin.aspects.join(", ") || "non précisées"}${bulletin.aspectsNote ? ` (${bulletin.aspectsNote})` : ""}`} />
       {bulletin.text && <div className="stack"><h3>Départs spontanés et déclenchements</h3><Lines text={bulletin.text} /></div>}
+      <BraSituations situations={bulletin.details?.situations ?? []} />
       {bulletin.stability && <div className="stack"><h3>Stabilité du manteau neigeux</h3><Lines text={bulletin.stability} /></div>}
       {bulletin.trend && (
         <div className="stack">
@@ -56,11 +58,12 @@ function Valid({ bulletin }: { bulletin: Bra }) {
           {bulletin.trend.text && <Lines text={bulletin.trend.text} />}
         </div>
       )}
+      <BraSections bulletin={bulletin} />
     </>
   );
 }
 
-const presented = "Présenté par AlpiSafe : texte seul, sans les images, l’enneigement ni les sept derniers jours.";
+const presented = "Présenté par AlpiSafe : textes et tableaux, sans les images ni la météo et l’enneigement des jours passés.";
 
 export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin du massif" }: { french: FrenchAvalanche; readLabel?: string }) {
   const { massif, choose, step, answer, ask } = french;
