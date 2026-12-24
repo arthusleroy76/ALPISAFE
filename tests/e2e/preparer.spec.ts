@@ -890,3 +890,37 @@ test("fiche camptocamp sans cotation : Relire dit l'origine de la trace et son c
   await expect(origin.getByRole("link", { name: "Texte de la licence CC BY-SA (nouvel onglet)" })).toBeVisible();
   await expect(origin.getByRole("link", { name: "Voir la fiche" })).toHaveAttribute("href", "https://www.camptocamp.org/routes/1");
 });
+
+test("trace OpenStreetMap jointe : Relire dit son origine, l’attribution ODbL et la licence", async ({ page }) => {
+  const relation = "https://www.openstreetmap.org/relation/42";
+  const licence = "https://opendatacommons.org/licenses/odbl/1-0/";
+  const origin = `source="osm" id="42" name="Sentier fictif" pageUrl="${relation}" licenceName="ODbL" licenceUrl="${licence}" attributionUrl="${relation}" modified="2020-10-02" copied="2026-12-20" cut="false" gaps="false"`;
+  const text = `<gpx version="1.1" creator="AlpiSafe" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><link href="${relation}"/><extensions><alpisafe:origin ${origin}><alpisafe:grade scale="sac_scale" value="mountain_hiking"/></alpisafe:origin></extensions></metadata><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>`;
+  await seed(page, { place: { ...fictivePlace, kind: "itineraire", name: "Sentier fictif", source: "osm", url: relation } }, { fileName: "s.gpx", demo: false, text });
+  await page.goto("/fr/preparer/relire?sortie=posee");
+  const block = page.getByRole("region", { name: "Trace lue sur OpenStreetMap" });
+  await expect(block).toContainText("Tracé de contributeurs, approximatif, non vérifié par AlpiSafe.");
+  await expect(block).toContainText("Liste des chemins modifiée le 2 octobre 2020");
+  await expect(block).toContainText("ancienne");
+  await expect(block).toContainText("copiée le 20 décembre 2026");
+  await expect(block).toContainText("mountain_hiking");
+  await expect(block.getByRole("link", { name: "© contributeurs OpenStreetMap, ODbL" })).toHaveAttribute("href", relation);
+  await expect(block.getByRole("link", { name: "Voir la relation sur OpenStreetMap (nouvel onglet)" })).toHaveAttribute("href", relation);
+  await expect(block.getByRole("link", { name: "Texte de la licence ODbL (nouvel onglet)" })).toHaveAttribute("href", licence);
+});
+
+for (const [source, url, history, attribution, licenceName, licence] of [
+  ["c2c", "https://www.camptocamp.org/routes/1", "https://www.camptocamp.org/routes/history/1/fr", "Itinéraire © contributeurs de camptocamp.org, CC BY-SA", "Texte de la licence CC BY-SA (nouvel onglet)", "https://creativecommons.org/licenses/by-sa/3.0/"],
+  ["osm", "https://www.openstreetmap.org/relation/42", "https://www.openstreetmap.org/relation/42", "© contributeurs OpenStreetMap, ODbL", "Texte de la licence ODbL (nouvel onglet)", "https://opendatacommons.org/licenses/odbl/1-0/"],
+] as const) {
+  test(`fiche ${source} gardée sans tracé : Relire dit l’origine, la page et le crédit`, async ({ page }) => {
+    await seed(page, { place: { ...fictivePlace, kind: "itineraire", name: "Arête Fictive", source, url } });
+    await page.goto("/fr/preparer/relire?sortie=posee");
+    const block = page.getByRole("region", { name: "Itinéraire sans tracé" });
+    await expect(block).toContainText("Arête Fictive : aucun tracé joint.");
+    await expect(block.getByRole("link", { name: attribution })).toHaveAttribute("href", history);
+    await expect(block.locator(`a[href="${url}"]`).filter({ hasText: "(nouvel onglet)" })).toBeVisible();
+    await expect(block.getByRole("link", { name: licenceName })).toHaveAttribute("href", licence);
+    if (source === "c2c") await expect(block).toContainText("Contributeurs : voir la page camptocamp.");
+  });
+}

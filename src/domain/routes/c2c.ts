@@ -6,7 +6,7 @@
 import type { GradeEntry } from "../gpx/types";
 import { ACTIVITIES, type ActivityId } from "../outing/rating";
 import { toMercatorBbox, toWgs84, type Bbox } from "./geo";
-import { isAttributionUrl, isLicenceUrl, outingsUrlOf } from "./links";
+import { isAttributionUrl, isLicenceUrl, LICENCE_URLS, outingsUrlOf } from "./links";
 import { haversineM } from "../track/stats";
 import { GAP_M } from "./osm";
 import { readOrientations, type Compass } from "./orientations";
@@ -230,7 +230,7 @@ export function parseC2cRoute(route: unknown, history: unknown): (RouteDetails &
     licence: {
       // Une adresse inattendue serait refusée à la relecture du GPX : on garde alors la licence qu'on connaît.
       name: (known && text(licence.id)) || "CC-BY-SA-3.0",
-      url: known ? text(licence.url) : "https://creativecommons.org/licenses/by-sa/3.0/",
+      url: known ? text(licence.url) : LICENCE_URLS.c2c,
       attributionUrl: isAttributionUrl(text(licence.attribution_url), "c2c", id) ? text(licence.attribution_url) : `${SITE}/routes/history/${id}/fr`,
     },
     links: [{ label: "Sorties récentes", url: outingsUrlOf(id) }, ...incidentLinks(document.associations)],
