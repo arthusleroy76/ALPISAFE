@@ -61,7 +61,7 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone }: {
       ) : (
         <MapCanvas
           styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} parking={pending} weatherPoint={null} huts={NONE} onHut={noop}
-          onApi={onApi} onStatus={setStatus} onView={moved} onTile={noop} onDataError={noop} onSlopesError={noop} onWeatherError={noop}
+          onApi={onApi} onStatus={setStatus} onView={moved} onTile={noop} onDataError={noop} onOverlayError={noop} onWeatherError={noop}
           onTrackPoint={noop} drawing={false} onPick={onTouch} compactCredit={narrow}
         />
       )}

@@ -1,4 +1,4 @@
-import { isInIgnCoverage } from "./basemap";
+import { layerNotice, type LayerNotice } from "./ign-layers";
 
 /**
  * Carte des pentes de l'IGN. En dessous de ce zoom, les images moyennées font pâlir les petites pentes raides
@@ -17,12 +17,7 @@ export const SLOPE_CLASSES = [
   { from: 45, to: null, label: "plus de 45°", colour: "mauve", swatch: "#cb87ba" },
 ] as const;
 
-export type SlopesNotice = "outside-coverage" | "zoom" | "incomplete";
-
 /** Pourquoi la couche allumée ne montre pas tout : sans ce message, une carte sans couleur passerait pour douce. */
-export function slopesNotice({ on, center, zoom, failed }: { on: boolean; center: { lng: number; lat: number }; zoom: number; failed: boolean }): SlopesNotice | null {
-  if (!on) return null;
-  if (!isInIgnCoverage(center.lng, center.lat)) return "outside-coverage";
-  if (zoom < SLOPES_MIN_ZOOM) return "zoom";
-  return failed ? "incomplete" : null;
+export function slopesNotice(shown: { on: boolean; center: { lng: number; lat: number }; zoom: number; failed: boolean }): LayerNotice | null {
+  return layerNotice({ ...shown, minZoom: SLOPES_MIN_ZOOM });
 }

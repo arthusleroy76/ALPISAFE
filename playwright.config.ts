@@ -28,7 +28,7 @@ export default defineConfig({
       timeout: 240_000,
       reuseExistingServer: !process.env.CI,
       // Clé factice : elle fait apparaître la section des webcams ; le relais est simulé dans les parcours.
-      env: { WINDY_WEBCAMS_API_KEY: "cle-factice-des-parcours", METEOFRANCE_API_KEY: "cle-factice-meteo-france" },
+      env: { WINDY_WEBCAMS_API_KEY: "cle-factice-des-parcours", METEOFRANCE_API_KEY: "cle-factice-meteo-france", SKITOUR_API_KEY: "cle-factice-skitour" },
     },
     {
       // Construit à part (build/parcours-sans-c2c), pour ne pas toucher au build principal.
@@ -40,6 +40,8 @@ export default defineConfig({
       env: {
         ALPISAFE_DIST_DIR: "build/parcours-sans-c2c", NEXT_PUBLIC_C2C_URL: "off",
         WINDY_WEBCAMS_API_KEY: "cle-factice-des-parcours", METEOFRANCE_API_KEY: "cle-factice-meteo-france",
+        // Vide : ce serveur tient lieu de site sans clé Skitour, même si un `.env.local` en a une.
+        SKITOUR_API_KEY: "",
         NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle-factice-supabase",
       },
     },
