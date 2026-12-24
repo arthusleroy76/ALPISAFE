@@ -45,6 +45,28 @@ function forecastBody() {
 }
 
 /**
+ * Nuages, orage et vent en altitude libre, inventés, à la forme d'Open-Meteo. La limite pluie-neige s'arrête après
+ * 134 heures, comme observé le 24/12/2026 : le reste doit rester « n. f. ».
+ */
+function aloftBody() {
+  const body = forecastBody();
+  const time = body.hourly.time;
+  const column = (value: number, until = 168) => time.map((_, i) => (i < until ? value : null));
+  return {
+    ...body,
+    hourly_units: {
+      time: "unixtime", cloud_cover_low: "%", cloud_cover_mid: "%", cloud_cover_high: "%", sunshine_duration: "s", precipitation_probability: "%",
+      snowfall_height: "m", cape: "J/kg", wind_speed_700hPa: "km/h", wind_direction_700hPa: "°", geopotential_height_700hPa: "m",
+    },
+    hourly: {
+      time, cloud_cover_low: column(20), cloud_cover_mid: column(45), cloud_cover_high: column(70), sunshine_duration: column(1800),
+      precipitation_probability: column(35), snowfall_height: column(2350, 134), cape: column(120), wind_speed_700hPa: column(38),
+      wind_direction_700hPa: column(315), geopotential_height_700hPa: column(3087),
+    },
+  };
+}
+
+/**
  * Comparaison inventée, à la forme d'Open-Meteo : quatre modèles, valeurs constantes. Météo-France et MétéoSuisse
  * s'arrêtent avant la fin (104 et 128 heures), comme observé le 14/12/2026 : le reste doit rester « n. f. ».
  */
@@ -333,6 +355,7 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           }
           // Étages d'altitude : plusieurs lieux, donc plusieurs latitudes séparées par une virgule.
           if (url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: levelsBody(url) });
+          if (url.searchParams.get("hourly")?.includes("snowfall_height")) return route.fulfill({ headers, json: aloftBody() });
           // Comparaison de modèles : plusieurs identifiants séparés par une virgule, jamais pour la prévision d'un point.
           if (url.searchParams.get("models")?.includes(",")) return route.fulfill({ headers, json: compareBody() });
           return route.fulfill({ headers, json: forecastBody() });

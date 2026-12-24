@@ -18,7 +18,7 @@ export const altitudeTexts = {
   roles: { low: "Point bas de la trace", mid: "Milieu de la trace", high: "Point haut de la trace", ground: "Point choisi", above: "Au-dessus du point" },
   limit: "Open-Meteo ajuste ses valeurs à l’altitude demandée par une correction statistique ; sa documentation ne dit pas quelles variables elle touche. Dans nos essais, la température change avec l’altitude, mais le vent, les précipitations, la neige et l’isotherme restent ceux de la même maille. Le service peut aussi choisir une maille voisine, plus proche de l’altitude demandée. C’est un calcul sur quelques kilomètres, pas une mesure sur une crête ni dans un couloir.",
   freezing: "L’isotherme 0 °C est celui de la maille choisie pour chaque étage : il peut différer d’un étage à l’autre sans que l’air ait changé de nature.",
-  rainSnow: "Le modèle ne donne pas de limite pluie-neige et AlpiSafe n’en déduit pas. La neige fraîche et l’isotherme sont des valeurs du modèle, pas la limite sur le terrain.",
+  rainSnow: "La vue par étages ne montre pas de limite pluie-neige : celle du modèle se lit dans « Nuages, orage et vent en altitude », plus bas. La neige fraîche et l’isotherme sont des valeurs du modèle, pas la limite sur le terrain.",
   stale: "Cette vue par étages a été demandée il y a plus de trois heures : redemande-la avant de t’y fier.",
   asked: (moment: string) => `Demandée le ${moment}. Même modèle et mêmes heures de calcul que la prévision ci-dessus.`,
   caption: (day: string) => `Prévision heure par heure à trois altitudes, ${day}`,

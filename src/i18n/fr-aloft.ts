@@ -1,0 +1,30 @@
+/** Textes du bloc « Nuages, orage et vent en altitude », hors de `fr.ts` : ils ne pèsent que sur la carte. */
+export const aloftTexts = {
+  title: "Nuages, orage et vent en altitude",
+  intro: "Heure par heure pour le jour choisi, avec le même modèle que la prévision ci-dessus. Rien ne part avant ton clic.",
+  send: (coordinates: string) => `Quand tu demandes, les coordonnées du point choisi (${coordinates}) repartent chez Open-Meteo (Suisse), avec l’adresse de connexion comme toute requête web.`,
+  button: "Voir les nuages, l’orage et le vent en altitude",
+  asking: "Demande en cours…",
+  busy: "Trop de demandes pour le service météo gratuit. Attends un moment avant de recommencer.",
+  failed: "La prévision en altitude ne répond pas, ou sa réponse est illisible : aucune valeur à afficher.",
+  stale: "Ces valeurs ont été demandées il y a plus de trois heures : redemande-les avant de t’y fier.",
+  asked: (moment: string) => `Demandée le ${moment}. Même modèle et mêmes heures de calcul que la prévision ci-dessus.`,
+  caption: (day: string) => `Nuages, pluie ou neige, soleil, orage et vent libre, ${day}`,
+  columns: { hour: "Heure", clouds: "Nuages", rain: "Pluie, neige", sun: "Soleil, orage", wind: "Vent libre" },
+  missing: "n. f.",
+  cloud: { low: "bas", mid: "moyens", high: "hauts" },
+  snowLine: "limite pluie-neige",
+  towards: "vers",
+  limits: [
+    "Le vent libre est celui de l’air loin du relief, pas celui d’une crête. Si le terrain est plus haut que l’altitude indiquée, la valeur ne représente rien sur place.",
+    "Le CAPE est l’énergie disponible pour l’orage, pas une probabilité d’orage : zéro ne veut pas dire « pas d’orage ».",
+    "La limite pluie-neige n’est pas fournie au-delà d’environ 5 jours et demi.",
+  ],
+  definitionsLabel: "Ce que veulent dire ces colonnes",
+  definitions: [
+    "Nuages : part du ciel couverte. Bas jusqu’à 3 km d’altitude, brouillard compris ; moyens de 3 à 8 km ; hauts au-dessus de 8 km.",
+    "Pluie, neige : le pourcentage est la part des calculs répétés du modèle allemand (ensemble ICON) qui donnent plus de 0,1 mm dans l’heure écoulée. La limite pluie-neige est une altitude au-dessus de la mer, là où la température du thermomètre mouillé dépasse d’abord 1,3 °C.",
+    "Soleil : minutes de soleil dans l’heure écoulée (rayonnement direct au-dessus de 120 W/m², définition de l’Organisation météorologique mondiale).",
+    "Vent libre : direction d’où il vient et vitesse à la pression de 700 hPa. L’altitude de cette pression au-dessus de la mer change d’heure en heure ; elle est arrondie à 100 m.",
+  ],
+};
