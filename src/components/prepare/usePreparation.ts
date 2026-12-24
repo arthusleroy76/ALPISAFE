@@ -5,15 +5,12 @@ import type { SavedOuting } from "@/domain/outing/saved";
 import { newDraft, openInPrep, withPlace } from "@/domain/prepare/draft";
 import type { PrepPlace } from "@/domain/prepare/prep";
 import { stopFollow } from "@/lib/follow-store";
-import { deleteOuting, getOuting, writeOuting } from "@/lib/outing-store";
+import { deleteOuting, getOuting, newOutingId, writeOuting } from "@/lib/outing-store";
 import { createSaver } from "./saver";
 
 const DELAY_MS = 500;
 /** Partagée par toutes les pages du parcours : passer de l'une à l'autre ne relit jamais une version dépassée. */
 const saver = createSaver(writeOuting, deleteOuting, getOuting);
-
-/** `randomUUID` n'existe que sur une page sécurisée (https ou localhost). */
-const newId = () => globalThis.crypto?.randomUUID?.() ?? `sortie-${Date.now()}-${Math.round(Math.random() * 1e9)}`;
 
 export type PreparationStatus = "loading" | "new" | "ready" | "missing" | "error";
 type Held = { id: string | null; status: PreparationStatus; outing: SavedOuting | null; savedAt: string | null; deleted: boolean };
@@ -127,7 +124,7 @@ export function usePreparation(id: string | null) {
   /** Choisit le lieu ; le premier choix crée le brouillon. Rend son identifiant, pour l'adresse. */
   const choose = useCallback((place: PrepPlace): string | null => {
     if (id && !current.current && held.status === "loading") return null;
-    const next = current.current ? withPlace(current.current, place) : newDraft(place, new Date(), newId());
+    const next = current.current ? withPlace(current.current, place) : newDraft(place, new Date(), newOutingId());
     keep(next);
     return next.id;
   }, [id, held.status, keep]);

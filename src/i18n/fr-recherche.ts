@@ -24,3 +24,10 @@ export const routeFacts = {
   list: "Faits de l’itinéraire",
   rose: "Rose des orientations",
 } as const;
+
+/** La recherche de lieux seuls (carte réduite et pages Météo). */
+export const placeSearch = {
+  label: "Chercher un lieu",
+  example: "Col, sommet, refuge…",
+  results: "Lieux trouvés",
+} as const;

@@ -4,10 +4,10 @@ import { panelHref, parsePanelSection, parsePanelTab } from "@/domain/map/panel-
 
 describe("onglet du panneau dans l'adresse", () => {
   it("garde des adresses stables, et l'onglet Trace sans paramètre", () => {
-    expect(panelHref("trace")).toBe("/fr/carte");
-    expect(panelHref("sortie")).toBe("/fr/carte?onglet=sortie");
-    expect(panelHref("meteo")).toBe("/fr/carte?onglet=meteo");
-    expect(panelHref("explorer")).toBe("/fr/carte?onglet=explorer");
+    expect(panelHref("trace")).toBe("/fr/carte/outils");
+    expect(panelHref("sortie")).toBe("/fr/carte/outils?onglet=sortie");
+    expect(panelHref("meteo")).toBe("/fr/carte/outils?onglet=meteo");
+    expect(panelHref("explorer")).toBe("/fr/carte/outils?onglet=explorer");
   });
   it("relit chaque onglet et retombe sur Trace pour le reste", () => {
     for (const tab of ["sortie", "explorer", "meteo"] as const) expect(parsePanelTab(tab, true)).toBe(tab);
@@ -27,7 +27,7 @@ describe("onglets du haut", () => {
     expect(mainNav(true).map((item) => [item.label, item.href])).toEqual([
       ["Carte", "/fr/carte"],
       ["Préparer une sortie", "/fr/preparer"],
-      ["Météo", "/fr/carte?onglet=meteo"],
+      ["Météo", "/fr/meteo"],
       ["Marketplace", "/fr/marketplace"],
     ]);
   });
@@ -37,8 +37,13 @@ describe("onglets du haut", () => {
   it("signale l'entrée courante d'après la page et l'onglet", () => {
     expect(currentNavId("/fr/carte", null)).toBe("carte");
     expect(currentNavId("/fr/carte", "couches")).toBe("carte");
-    expect(currentNavId("/fr/carte", "sortie")).toBe("preparer");
-    expect(currentNavId("/fr/carte", "meteo")).toBe("meteo");
+    expect(currentNavId("/fr/carte", "sortie")).toBe("carte");
+    expect(currentNavId("/fr/carte/outils", "sortie")).toBe("preparer");
+    expect(currentNavId("/fr/carte/outils", "couches")).toBe("carte");
+    expect(currentNavId("/fr/carte/outils", null)).toBe("carte");
+    expect(currentNavId("/fr/carte", "meteo")).toBe("carte");
+    for (const path of ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours"]) expect(currentNavId(path, null)).toBe("meteo");
+    expect(currentNavId("/fr/meteorites", null)).toBeNull();
     expect(currentNavId("/fr/preparer", null)).toBe("preparer");
     expect(currentNavId("/fr/preparer/meteo", null)).toBe("preparer");
     expect(currentNavId("/fr/marketplace", null)).toBe("marketplace");

@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
       { source: "/", destination: "/fr", permanent: true },
       // La première page du parcours porte le lieu ; `?sortie=` suit la redirection.
       { source: "/fr/preparer/lieu", destination: "/fr/preparer", permanent: true },
+      // Anciens liens à onglet : la carte complète a déménagé, les paramètres suivent.
+      { source: "/fr/carte", has: [{ type: "query", key: "onglet" }], destination: "/fr/carte/outils", permanent: false },
     ];
   },
   async headers() {

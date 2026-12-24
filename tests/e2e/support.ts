@@ -386,7 +386,7 @@ export async function expectSameFraming(page: Page, before: { lat: number; lng: 
 }
 
 export async function openMap(page: Page) {
-  await page.goto("/fr/carte");
+  await page.goto("/fr/carte/outils");
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
 }
 

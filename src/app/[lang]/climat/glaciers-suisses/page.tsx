@@ -103,7 +103,7 @@ export default async function GlaciersSuissesPage() {
             <li>{t.sourcesFronts}</li>
           </ul>
           <p>
-            <Link href="/fr/carte?onglet=couches&section=glaciers">{t.exploreLink}</Link>
+            <Link href="/fr/carte/outils?onglet=couches&section=glaciers">{t.exploreLink}</Link>
             {" · "}
             <Link href="/fr/sources">{t.sourcesLink}</Link>
           </p>

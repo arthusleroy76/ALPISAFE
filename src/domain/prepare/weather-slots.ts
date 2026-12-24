@@ -1,6 +1,6 @@
 /** La journée en quatre créneaux, et ce que la prévision peut couvrir. Aucun seuil : rien n'est jugé. */
 import { extremes, phenomena, type Phenomenon } from "../weather/briefing";
-import { FORECAST_DAYS, type Day, type Forecast, type Hour, type ModelId, type Run } from "../weather/forecast";
+import { FORECAST_DAYS, groupByDay, type Day, type Forecast, type Hour, type ModelId, type Run } from "../weather/forecast";
 import { zonedTime } from "../weather/passage";
 import { isDay, SLOT_IDS, type Period, type SlotId, type WeatherCopy } from "./prep";
 
@@ -86,4 +86,11 @@ const RUN_REACH: [ModelId, number][] = [["dwd_icon_d2_ruc_native", 27], ["dwd_ic
 export function runTimeFor(runs: Record<ModelId, Run | null>, dayStart: number, now: number): number | null {
   const [model] = RUN_REACH.find(([, hours]) => dayStart - now <= hours * 3600)!;
   return runs[model]?.initialised ?? null;
+}
+
+/** La copie d'un jour d'une réponse, ou `null` quand la réponse ne l'atteint pas. `askedAt` en millisecondes. */
+export function copyForDay({ forecast, runs, askedAt }: { forecast: Forecast; runs: Record<ModelId, Run | null>; askedAt: number }, key: string): WeatherCopy | null {
+  const day = groupByDay(forecast.hours, forecast.timezone).find((item) => item.key === key);
+  if (!day) return null;
+  return weatherCopy(day, forecast, runTimeFor(runs, zonedTime(key, "00:00", 0, forecast.timezone)!, askedAt / 1000));
 }

@@ -8,7 +8,7 @@ import type { SavedOuting } from "@/domain/outing/saved";
 import { withContent, withForecastRead, withWhen } from "@/domain/prepare/draft";
 import { NOTE_MAX, placeKey, prepHref, type PrepPlace } from "@/domain/prepare/prep";
 import { momentText, prepStates } from "@/domain/prepare/states";
-import { addDays, localDay, reach, runTimeFor, weatherCopy } from "@/domain/prepare/weather-slots";
+import { addDays, copyForDay, localDay, reach } from "@/domain/prepare/weather-slots";
 import { longDate } from "@/domain/weather/briefing";
 import { FORECAST_DAYS, formatMoment, groupByDay, isStale, roundPoint } from "@/domain/weather/forecast";
 import { zonedTime } from "@/domain/weather/passage";
@@ -51,11 +51,7 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
   const liveDays = live ? groupByDay(live.forecast.hours, live.forecast.timezone) : [];
   const liveDay = liveDays.find((item) => item.key === day) ?? null;
   const dayStart = (key: string, timezone: string) => zonedTime(key, "00:00", 0, timezone)!;
-  const copyOf = (key: string, shown: NonNullable<typeof weather.shown>) => {
-    const found = groupByDay(shown.forecast.hours, shown.forecast.timezone).find((item) => item.key === key);
-    return found ? weatherCopy(found, shown.forecast, runTimeFor(shown.runs, dayStart(key, shown.forecast.timezone), shown.askedAt / 1000)) : null;
-  };
-  const copy = live ? (liveDay ? copyOf(day, live) : null) : read && !reasons.length && read.day === day ? read.copy : null;
+  const copy = live ? (liveDay ? copyForDay(live, day) : null) : read && !reasons.length && read.day === day ? read.copy : null;
 
   const ask = async () => {
     const key = placeKey(place);
@@ -65,10 +61,9 @@ function Forecast({ outing, place }: { outing: SavedOuting; place: PrepPlace }) 
     update((current) => {
       // Le lieu a pu changer pendant l'attente : cette réponse n'est plus la sienne.
       if (current.id !== outing.id || placeKey(current.prep?.place ?? null) !== key) return current;
-      const shown = { ...answer, point };
       const wanted = current.details.date || day;
-      const stored = copyOf(wanted, shown) ? wanted : day;
-      return withForecastRead(current, answer.askedAt, stored, copyOf(stored, shown));
+      const stored = copyForDay(answer, wanted) ? wanted : day;
+      return withForecastRead(current, answer.askedAt, stored, copyForDay(answer, stored));
     });
   };
 

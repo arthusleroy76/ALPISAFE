@@ -25,7 +25,7 @@ test("les sections principales sont là", async ({ page }) => {
 test("le bouton mène à l'onglet Préparer de la carte", async ({ page }) => {
   await page.goto(PATH);
   await page.getByRole("link", { name: "Ouvrir l’onglet Préparer" }).click();
-  await expect(page).toHaveURL(/\/fr\/carte\?onglet=sortie$/);
+  await expect(page).toHaveURL(/\/fr\/carte\/outils\?onglet=sortie$/);
 });
 
 test("les liens vers Sources, Sécurité et GPX sont présents", async ({ page }) => {

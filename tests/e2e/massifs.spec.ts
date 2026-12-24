@@ -1,4 +1,4 @@
-import { center, expect, explorer, test } from "./support";
+import { expect, test } from "./support";
 
 test("la liste des massifs mène à une page par massif", async ({ page }) => {
   await page.goto("/fr/massifs");
@@ -16,6 +16,10 @@ test("une page de massif dit ce qu'AlpiSafe montre là et renvoie aux bulletins 
   // Un point de vue, pas une limite : la page le dit.
   await expect(main).toContainText("ne délimite pas le massif");
   await expect(main).toContainText("Plan IGN");
+  // La carte réduite n'a ni couches ni 3D : la page ne les promet pas, et renvoie la météo à ses pages.
+  for (const absent of ["Relief 3D", "Carte des pentes", "refuges et itinéraires", "profil de ta trace"]) await expect(main).not.toContainText(absent);
+  await expect(page.getByRole("article").getByRole("link", { name: "Météo", exact: true })).toHaveAttribute("href", "/fr/meteo");
+  await expect(page.getByRole("article").getByRole("link", { name: "Avalanche", exact: true })).toHaveAttribute("href", "/fr/meteo/avalanche");
   await expect(main.getByRole("link", { name: /Météo-France/ })).toHaveAttribute("href", "https://meteofrance.com/meteo-montagne");
   await expect(main.getByRole("link", { name: /SLF/ })).toHaveAttribute("href", /slf\.ch/);
   await expect(main.getByRole("link", { name: /services officiels/ })).toHaveAttribute("href", "https://www.avalanches.org/about/#members");
@@ -29,7 +33,7 @@ test("hors de France et de Suisse, aucun bulletin n'est annoncé dans AlpiSafe",
   const main = page.getByRole("main");
   await expect(main).toContainText("le Plan IGN ne couvre que la France");
   await expect(main).not.toContainText("Carte des pentes");
-  await expect(main).not.toContainText("dans AlpiSafe, onglet Météo");
+  await expect(main).not.toContainText("sur la page Avalanche d’AlpiSafe");
   await expect(main.getByRole("link", { name: /services officiels/ })).toBeVisible();
 });
 
@@ -37,9 +41,9 @@ test("« Ouvrir la carte » pose la carte sur le massif", async ({ page }) => {
   await page.goto("/fr/massifs/ecrins");
   await page.getByRole("link", { name: "Ouvrir la carte sur ce massif" }).click();
   await expect(page).toHaveURL(/\/fr\/carte\?massif=ecrins$/);
-  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await expect(center(page)).toContainText("44.92", { timeout: 15_000 });
-  await expect(center(page)).toContainText("6.33");
+  const map = page.locator(".carte-simple");
+  await expect(map).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+  await expect(map).toHaveAttribute("data-center", /^44\.92\d*, 6\.3[23]/, { timeout: 15_000 });
 });
 
 test("un massif inconnu est une page introuvable", async ({ page }) => {

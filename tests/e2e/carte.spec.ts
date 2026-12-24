@@ -253,7 +253,7 @@ test("sans WebGL 2, la trace et son profil restent lisibles", async ({ page }) =
       return type.startsWith("webgl") ? null : (original as (...args: unknown[]) => unknown).call(this, type, ...rest);
     } as typeof original;
   });
-  await page.goto("/fr/carte");
+  await page.goto("/fr/carte/outils");
   await expect(page.getByText("Ce navigateur ne peut pas dessiner la carte", { exact: false })).toBeVisible();
   await importTrack(page, "deux-segments-fictif.gpx");
   await expect(page.getByTestId("stat-ascent")).toHaveText("+ 190 m");

@@ -5,7 +5,7 @@ import { expect, openMap, test } from "./support";
 
 /** Les quatre lignes numérotées, sous le fil. */
 const LINES = ["Explorer les Alpes", "Préparer une sortie", "Météo et avalanche", "Matériel"];
-const STEPS = ["Explorer en 2D et en 3D", "Préparer avec ta trace", "Partager avec tes proches", "Vendre et acheter entre pratiquants"];
+const STEPS = ["Trouver un lieu", "Préparer ta sortie", "Partager avec tes proches", "Vendre et acheter entre pratiquants"];
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
 const dot = async (page: Page) => ((await scene(page).getAttribute("data-dot")) ?? "").split(",").map(Number);
 const force = (page: Page, nth: number) => page.locator("h1 .lettre").nth(nth).evaluate((el) => Number(getComputedStyle(el).getPropertyValue("--f") || 0));
