@@ -5,6 +5,7 @@
  */
 import { coverageOf } from "@/domain/avalanche/coverage";
 import { OFFICIAL_BRA } from "@/domain/avalanche/bra";
+import { toMercatorBbox, widen } from "@/domain/routes/geo";
 import { SKITOUR_OUTINGS_URL } from "@/domain/routes/links";
 import type { Point } from "@/domain/weather/forecast";
 
@@ -24,6 +25,14 @@ const FRANCE_WITHOUT_BRA: Box[] = [
   [2.0, 44.6, 3.6, 45.8],
 ];
 
+const C2C_RADIUS_M = 10_000;
+
+/** Sorties camptocamp autour du point, les plus récentes d'abord : adresse vue fonctionner le 24/12/2026. */
+function c2cOutings({ lat, lng }: At): string {
+  const [x, y] = [Number(lng), Number(lat)];
+  return `https://www.camptocamp.org/outings?bbox=${toMercatorBbox(widen([x, y, x, y], C2C_RADIUS_M)).map(Math.round).join(",")}`;
+}
+
 const SITES = {
   meteoblue: { need: "weather", url: ({ lat, lng }) => `https://www.meteoblue.com/fr/meteo/semaine/${lat}N${lng}E` },
   windy: { need: "weather", url: ({ lat, lng }) => `https://www.windy.com/?${lat},${lng},10` },
@@ -34,13 +43,17 @@ const SITES = {
   chamoniarde: { need: "weather", url: "https://www.chamoniarde.com/actualites/conditions", zone: "mont-blanc" },
   meteofrance: { need: "snow", url: OFFICIAL_BRA, zone: "bra-france" },
   whiterisk: { need: "snow", url: "https://whiterisk.ch/fr/welcome" },
+  whiteriskAvalanches: { need: "snow", url: "https://whiterisk.ch/fr/conditions/current-avalanches", zone: "suisse" },
+  whiteriskSnow: { need: "snow", url: "https://whiterisk.ch/fr/conditions/snow-maps", zone: "suisse" },
+  whiteriskProfiles: { need: "snow", url: "https://whiterisk.ch/fr/conditions/snow-profiles", zone: "suisse" },
+  topopyreneesWinter: { need: "snow", url: "https://www.topopyrenees.com/utiles/carte-hivernale/", zone: "pyrenees" },
   yeti: { need: "snow", url: "https://www.camptocamp.org/yeti" },
   dataAvalanche: { need: "snow", url: "https://www.data-avalanche.org/now" },
   synthesis: { need: "snow", url: "https://www.data-avalanche.org/synthesis/" },
   skitourenguru: { need: "snow", url: "https://www.skitourenguru.com/" },
   snowmap: { need: "snow", url: "https://snowmap.fr/" },
   sentineige: { need: "snow", url: "https://sentineige.fr/" },
-  camptocamp: { need: "stories", url: "https://www.camptocamp.org/outings" },
+  camptocamp: { need: "stories", url: c2cOutings },
   skitour: { need: "stories", url: SKITOUR_OUTINGS_URL },
   altituderando: { need: "stories", url: "https://www.altituderando.com/" },
   visorando: { need: "stories", url: "https://www.visorando.com/" },
@@ -51,8 +64,10 @@ const SITES = {
   openrunner: { need: "stories", url: "https://www.openrunner.com/" },
   visugpx: { need: "stories", url: "https://www.visugpx.com/" },
   geoportail: { need: "maps", url: ({ lat, lng }) => `https://cartes.gouv.fr/explorer-les-cartes/?c=${lng},${lat}&z=13`, zone: "france" },
+  iphigenie: { need: "maps", url: "https://www.iphigen.ie/" },
   swisstopo: { need: "maps", url: ({ lat, lng }) => `https://map.geo.admin.ch/#/map?lang=fr&swisssearch=${lng},${lat}`, zone: "suisse" },
   refuges: { need: "huts", url: ({ lat, lng }) => `https://www.refuges.info/nav#map=12/${lng}/${lat}` },
+  topopyreneesHuts: { need: "huts", url: "https://www.topopyrenees.com/utiles/cartographie-topopyrenees/carte-des-bivouacs/", zone: "pyrenees" },
   cas: { need: "huts", url: "https://www.sac-cas.ch/fr/cabanes-et-courses/portail-des-courses-du-cas/", zone: "suisse" },
 } satisfies Record<string, Site>;
 
