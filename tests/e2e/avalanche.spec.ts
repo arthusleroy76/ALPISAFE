@@ -88,7 +88,7 @@ test("les pages disent ce qui est branché, relayé sans le point", async ({ pag
   await expect(article).toContainText("au plus une fois toutes les dix minutes");
   await expect(article).toContainText("bulletins d’avalanche hors de Suisse");
   await page.goto("/fr/securite");
-  await expect(page.getByRole("article")).toContainText("bulletin d’avalanche suisse (SLF)");
+  await expect(page.getByRole("article")).toContainText("Ils ne couvrent pas tous les massifs : là où rien n’est fourni, lis le bulletin du service officiel du pays.");
   await page.goto("/fr");
   await expect(page.locator("#contenu")).toContainText("les bulletins d’avalanche ne couvrent pas tous les massifs");
 });

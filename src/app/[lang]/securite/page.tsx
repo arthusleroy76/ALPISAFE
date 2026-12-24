@@ -34,7 +34,7 @@ export default function SafetyPage() {
           <li>L’horaire de l’onglet Préparer est une estimation tirée d’une règle de marche : il ignore les conditions et la technique. L’absence d’alerte ne veut rien dire.</li>
           <li>La 3D et le profil viennent de modèles et de fichiers : ils peuvent être faux, surtout dans le raide.</li>
           {bulletinAvailable ? (
-            <li>La météo est la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Le bulletin d’avalanche suisse (SLF) couvre la Suisse et le Liechtenstein, tel que publié : son degré vaut pour une région, pas pour une pente, et le site du SLF fait foi. Ailleurs, rien n’est fourni : lis le bulletin du service officiel du pays.</li>
+            <li>La météo est la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Les bulletins d’avalanche sont ceux des services officiels, tels que publiés : leur degré vaut pour une région, pas pour une pente, et le site du service fait foi. Ils ne couvrent pas tous les massifs : là où rien n’est fourni, lis le bulletin du service officiel du pays.</li>
           ) : providers.weather.enabled ? (
             <li>La météo est la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Ni neige ni avalanche : lis le bulletin d’avalanche et les services officiels du pays.</li>
           ) : (
