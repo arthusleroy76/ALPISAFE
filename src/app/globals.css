@@ -396,6 +396,9 @@
 .legend li { display: flex; align-items: center; gap: .75rem; }
 .swatch { width: 2.25rem; height: 0; border-top: 4px solid var(--as-trace); }
 .swatch-route { border-top-style: dashed; }
+/* Bleu des tuiles de l'IGN (traces hivernales). */
+.swatch-ign { border-top-color: #003dc4; }
+.swatch-ign-delicate { border-top-style: dotted; }
 .swatch-variant { height: 4px; border: 0; background: repeating-linear-gradient(90deg, var(--as-ink) 0 12px, transparent 12px 16px, var(--as-ink) 16px 19px, transparent 19px 23px); }
 .swatch-letter { width: 2.25rem; display: grid; place-content: center; font: 700 .75rem var(--as-font-data); color: var(--as-trace); }
 .swatch-letter::before { content: none; }
@@ -574,6 +577,8 @@
 @media (forced-colors: active) { .segmented input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
 .segmented input:focus-visible + span { outline: 3px solid var(--as-accent); outline-offset: 1px; }
 .segmented input:disabled + span { opacity: .5; text-decoration: line-through; }
+/* Trois fonds et 2D/3D côte à côte : sous 360 px, les boutons se resserrent. */
+@media (max-width: 359px) { .overlay-top .segmented span { min-width: 44px; padding: 0 .3rem; font-size: .74rem; } }
 .overlay-status { top: calc(var(--map-top) + 4.2rem); left: calc(var(--panel-w) + .6rem); display: grid; justify-items: start; gap: .4rem; max-width: min(26rem, calc(100% - var(--panel-w) - 5rem)); pointer-events: none; }
 .overlay-status > * { pointer-events: auto; }
 .chip { padding: .25rem .75rem; border: 1px solid var(--as-accent); border-radius: 75px; background: var(--as-surface); font-size: .8rem; }

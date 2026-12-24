@@ -118,7 +118,7 @@ function snowBody(url: URL) {
   return { status: "ok", readings, receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -364,6 +364,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           return network.down.has("slopes") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
         if (url.hostname === "data.geopf.fr") {
+          const layer = url.searchParams.get("LAYER") ?? "";
+          const overlay = layer.startsWith("TRACES") ? "traces" : layer.startsWith("IGNF_LIDAR") ? "lidar" : layer.startsWith("ORTHOIMAGERY") ? "photo" : null;
+          if (overlay) return network.down.has(overlay) ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
           return network.down.has("ign") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
         if (url.hostname === "tiles.mapterhorn.com") {

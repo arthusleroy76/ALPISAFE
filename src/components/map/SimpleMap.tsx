@@ -106,7 +106,7 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
     api.current?.flyTo([chosen.place.lng, chosen.place.lat], chosen.place.zoom);
   }, [chosen, status, side]);
 
-  const basemap = resolveBasemap({ preference: prefs.basemap, center: view, ignStatus: ign.status });
+  const basemap = resolveBasemap({ preference: prefs.basemap === "photo" ? "topo-alpes" : prefs.basemap, center: view, ignStatus: ign.status });
   const terrainDown = terrain.status === "unavailable";
   const styleInput = useMemo(
     () => ({
@@ -164,7 +164,7 @@ export function SimpleMap({ intro }: { intro: ReactNode }) {
         <MapCanvas
           styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} weatherPoint={null} huts={NONE} onHut={noop}
           onApi={onApi} onStatus={setStatus} onView={onView} onTile={(service, ok) => (service === "ign" ? onIgn : onTerrain)(ok ? "tile-ok" : "tile-error")}
-          onDataError={() => setDataError(true)} onSlopesError={noop} onWeatherError={noop} onTrackPoint={noop} drawing={false} onPick={noop} compactCredit={!wide}
+          onDataError={() => setDataError(true)} onOverlayError={noop} onWeatherError={noop} onTrackPoint={noop} drawing={false} onPick={noop} compactCredit={!wide}
         />
       )}
       <div className="carte-dessus">

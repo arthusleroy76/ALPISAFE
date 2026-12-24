@@ -38,7 +38,7 @@ function Shown({ outing }: { outing: SavedOuting }) {
   return (
     <MapCanvas
       styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} parking={null} weatherPoint={null} huts={NONE} onHut={noop}
-      onApi={onApi} onStatus={setStatus} onView={onView} onTile={noop} onDataError={noop} onSlopesError={noop} onWeatherError={noop}
+      onApi={onApi} onStatus={setStatus} onView={onView} onTile={noop} onDataError={noop} onOverlayError={noop} onWeatherError={noop}
       onTrackPoint={noop} drawing={false} onPick={noop} compactCredit
     />
   );

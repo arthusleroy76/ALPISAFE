@@ -8,6 +8,9 @@ export type Providers = {
   ign: { enabled: boolean; tiles: string; maxzoom: number; bounds: [number, number, number, number]; attribution: string };
   /** Pentes de 30° et plus, en transparence par-dessus l'un ou l'autre fond. France seulement. */
   slopes: Providers["ign"];
+  ignPhoto: Providers["ign"];
+  ignTraces: Providers["ign"];
+  ignRelief: Providers["ign"];
   /** Prévision météo d'un point : ses coordonnées sont envoyées, seulement à la demande. */
   weather: { enabled: boolean; url: string };
   /** Bulletin d'avalanche suisse (SLF), lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
@@ -94,9 +97,9 @@ const DEFAULT_EUMETVIEW = "https://view.eumetsat.int/geoserver/wms";
 const DEFAULT_RAINVIEWER = "https://api.rainviewer.com/public/weather-maps.json";
 
 /** WMTS public de la Géoplateforme, sans clé. Le SCAN 25 (clé et licence) n'est pas branché. */
-const ignTiles = (layer: string) =>
+const ignTiles = (layer: string, format = "image/png") =>
   `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}` +
-  "&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png";
+  `&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=${format}`;
 /** Emprise de la France métropolitaine : au-delà, aucune image n'est demandée. */
 const FRANCE_BOUNDS: [number, number, number, number] = [-5.6, 41.2, 9.8, 51.2];
 const IGN_LINK = (text: string) => `<a href="https://www.ign.fr" target="_blank" rel="noopener">${text}</a>`;
@@ -128,6 +131,27 @@ export function createProviders(env: Record<string, string | undefined>): Provid
       bounds: FRANCE_BOUNDS,
       // Courte, pour que les sources tiennent en deux lignes sur téléphone ; le détail est sur la page Sources.
       attribution: `Pentes : ${IGN_LINK("© IGN")}`,
+    },
+    ignPhoto: {
+      enabled: env.NEXT_PUBLIC_IGN_PHOTO_ENABLED !== "false",
+      tiles: ignTiles("ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg"),
+      maxzoom: 19,
+      bounds: FRANCE_BOUNDS,
+      attribution: `Fond : ${IGN_LINK("© IGN – Photographies aériennes")}`,
+    },
+    ignTraces: {
+      enabled: env.NEXT_PUBLIC_IGN_TRACES_ENABLED !== "false",
+      tiles: ignTiles("TRACES.RANDO.HIVERNALE"),
+      maxzoom: 16,
+      bounds: FRANCE_BOUNDS,
+      attribution: `Traces hivernales : ${IGN_LINK("© IGN")}, Fondation Petzl`,
+    },
+    ignRelief: {
+      enabled: env.NEXT_PUBLIC_IGN_RELIEF_ENABLED !== "false",
+      tiles: ignTiles("IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.SHADOW"),
+      maxzoom: 18,
+      bounds: FRANCE_BOUNDS,
+      attribution: `Relief fin : ${IGN_LINK("© IGN – LiDAR HD")}`,
     },
     weather: service(env.NEXT_PUBLIC_OPEN_METEO_URL || DEFAULT_OPEN_METEO),
     avalanche: service(env.NEXT_PUBLIC_SLF_BULLETIN_URL || DEFAULT_SLF_BULLETIN),
