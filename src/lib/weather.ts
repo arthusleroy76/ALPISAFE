@@ -1,3 +1,4 @@
+import { aloftUrl, parseAloft, type AloftForecast } from "@/domain/weather/aloft";
 import { compareMetaUrl, compareUrl, COMPARE_MODELS, parseComparison, type CompareModelId, type Comparison } from "@/domain/weather/compare";
 import { levelsUrl, parseLevels, type Level, type LevelsForecast } from "@/domain/weather/levels";
 import { forecastUrl, metaUrl, MODELS, parseForecast, parseRun, type Forecast, type ModelId, type Point, type Run } from "@/domain/weather/forecast";
@@ -10,6 +11,8 @@ export type CompareRuns = Record<CompareModelId, Run | null>;
 export type ComparisonAnswer = { status: "ok"; comparison: Comparison; runs: CompareRuns; askedAt: number } | { status: "busy" } | { status: "failed" };
 
 export type LevelsAnswer = { status: "ok"; forecast: LevelsForecast; askedAt: number } | { status: "busy" } | { status: "failed" };
+
+export type AloftAnswer = { status: "ok"; forecast: AloftForecast; askedAt: number } | { status: "busy" } | { status: "failed" };
 
 type Options = {
   /** Altitude pour la correction du service : la comparaison d'un étage d'altitude. */
@@ -89,6 +92,23 @@ export async function fetchLevels(levels: Level[], options: Options = {}): Promi
     return forecast ? { status: "ok", forecast, askedAt: now() } : { status: "failed" };
   } catch (error) {
     console.warn("Prévision par étages impossible", error);
+    return { status: "failed" };
+  }
+}
+
+/** Une seule demande, sans heure de calcul : le modèle est celui de la prévision du point. */
+export async function fetchAloft(point: Point, options: Options = {}): Promise<AloftAnswer> {
+  const { provider = configured.weather, fetcher = fetch, timeoutMs = 10_000, now = Date.now } = options;
+  if (!provider.enabled) return { status: "failed" };
+  const get = guarded(fetcher, timeoutMs);
+  try {
+    const response = await get(aloftUrl(provider.url, point));
+    if (response.status === 429) return { status: "busy" };
+    if (!response.ok) return { status: "failed" };
+    const forecast = parseAloft(await response.json());
+    return forecast ? { status: "ok", forecast, askedAt: now() } : { status: "failed" };
+  } catch (error) {
+    console.warn("Prévision en altitude libre impossible", error);
     return { status: "failed" };
   }
 }

@@ -38,7 +38,7 @@ test("sans trace : trois altitudes au-dessus du point, rien ne part avant le cli
   await expect(cells.nth(0)).toContainText("−31 °C");
   await expect(cells.nth(1)).toContainText("−36 °C");
   await expect(cells.nth(2)).toContainText("0 °C à 2 200 m");
-  for (const words of ["correction statistique", "pas une mesure sur une crête", "ne donne pas de limite pluie-neige", "Demandée le"]) await expect(section).toContainText(words);
+  for (const words of ["correction statistique", "pas une mesure sur une crête", "ne montre pas de limite pluie-neige", "Demandée le"]) await expect(section).toContainText(words);
   await expect(section).not.toContainText(/\bsûre?s?\b|feu vert|conditions idéales/i);
 });
 

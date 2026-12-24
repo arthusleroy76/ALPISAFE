@@ -11,12 +11,14 @@ import { formatMoment, groupByDay, isStale, roundPoint } from "@/domain/weather/
 import { zonedTime } from "@/domain/weather/passage";
 import { momentText } from "@/domain/prepare/states";
 import { fr } from "@/i18n/fr";
+import { aloftTexts } from "@/i18n/fr-aloft";
 import { meteoTexts } from "@/i18n/fr-meteo";
 import { useMeteo, type MeteoPlace } from "./MeteoShell";
 
 const t = fr.prepare.weather;
 const loading = () => <p role="status" className="hint">{meteoTexts.loading}</p>;
 const WeatherTimeline = dynamic(() => import("@/components/map/WeatherTimeline").then((module) => module.WeatherTimeline), { loading });
+const AloftSection = dynamic(() => import("@/components/map/AloftSection").then((module) => module.AloftSection), { loading });
 const ModelComparison = dynamic(() => import("@/components/map/ModelComparison").then((module) => module.ModelComparison), { loading });
 
 const shortDay = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -34,6 +36,7 @@ function useMinute() {
 function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) {
   const { weather } = useMeteo();
   const [hourly, setHourly] = useState(false);
+  const [aloft, setAloft] = useState(false);
   const now = useMinute();
   const { forecast, point } = shown;
   const { timezone } = forecast;
@@ -78,6 +81,10 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
         <details className="prep-hourly" onToggle={(event) => event.currentTarget.open && setHourly(true)}>
           <summary>{t.hourly}</summary>
           {hourly && <WeatherTimeline day={day} forecast={forecast} window={null} passage={null} pick={weather.hourPick} onHour={weather.pickHour} />}
+        </details>
+        <details className="prep-hourly" onToggle={(event) => event.currentTarget.open && setAloft(true)}>
+          <summary>{aloftTexts.title}</summary>
+          {aloft && <AloftSection key={`${lat},${lng},${shown.askedAt}`} point={point} day={day} timezone={timezone} now={now} />}
         </details>
         <div className="prep-compare">
           <p>{t.oneModel}</p>

@@ -16,8 +16,8 @@ Comptage : nombre de réponses qui citent le site, une réponse comptée une foi
 | Site ou appli | Cité par | Ce qu'on y cherche | Dans AlpiSafe aujourd'hui | Prochaine étape | Dépend de la personne |
 |---|---:|---|---|---|---|
 | camptocamp (dont Yeti) | 29 | Récits récents, topos, itinéraires | **Branché** : itinéraires par l'API (CC BY-SA), sorties en lien seulement (CC BY-NC-ND) | Conformité aux conditions d'API publiées le 19/12/2026 (lien « Voir ou corriger », User-Agent, rythme) ; Yeti à relier | Adhésion de personne morale à l'association avant tout trafic régulier ou version payante |
-| Météo-France (prévisions, BERA, neige) | 21 | Bulletin d'avalanche, météo | **Branché** : modèles Météo-France via Open-Meteo ; BERA construit (9/12) puis croisé avec la trace et suivi (22/12), **en attente de la clé** | Essai avec la vraie clé | Créer la clé du portail des API Météo-France |
-| meteoblue | 21 | Météo de montagne | **Relié** prévu (licence personnelle non commerciale) ; même besoin couvert par Open-Meteo | Lien vers la prévision du point | Demande d'API seulement si un partenariat est voulu |
+| Météo-France (prévisions, BERA, neige) | 21 | Bulletin d'avalanche, météo | **Branché** : modèles Météo-France via Open-Meteo ; BERA construit (9/12) puis croisé avec la trace et suivi (22/12), **en attente de la clé** ; nuages par couche, limite pluie-neige, probabilité de précipitations, ensoleillement, indice d’orage et vent à 700 hPa (modèles ICON, pas Météo-France) prêts sur la branche `meteo/nuages-orage-altitude`, pas en ligne | Essai avec la vraie clé | Créer la clé du portail des API Météo-France |
+| meteoblue | 21 | Météo de montagne | **Relié** prévu (licence personnelle non commerciale) ; même besoin couvert par Open-Meteo ; nuages par couche, limite pluie-neige, soleil, orage (CAPE) et vent en altitude prêts sur la branche `meteo/nuages-orage-altitude`, pas en ligne | Lien vers la prévision du point | Demande d'API seulement si un partenariat est voulu |
 | Skitour | 19 | Sorties récentes, topos | **Relié** : page des sorties ; API non branchée | Demander la clé d'API (topos CC BY-SA, sorties CC BY-NC-ND : lien seulement) | Demander la clé |
 | Géoportail, IGN, cartes.gouv.fr | 16 | Carte IGN, pentes, traces hivernales | **Branché** : plan IGN et carte des pentes (WMTS public) | Lien vers le point sur Géoportail ; SCAN 25 à vérifier auprès de l'IGN | Clé IGN seulement pour le SCAN 25 |
 | Skitourenguru | 6 | Synthèse du risque par itinéraire | **Relié** prévu (licence introuvable, robots interdits) | Lien ; partenariat à demander | Écrire à Skitourenguru si voulu |
@@ -27,11 +27,11 @@ Comptage : nombre de réponses qui citent le site, une réponse comptée une foi
 | White Risk (SLF) | 4 | Bulletin suisse, cartes de neige | **Branché** pour les données ouvertes du SLF (bulletin, hauteur de neige) ; le reste de White Risk est propriétaire | Lien vers White Risk | Demande au WSL pour reprendre autre chose |
 | Altituderando | 3 | Topos de ski de randonnée | **Relié** prévu (droits détenus par chaque auteur) | Lien | Accord auteur par auteur, seulement si voulu |
 | Visorando | 3 | Randonnées | **Relié** prévu | Lien | Confirmation de l'éditeur avant toute reprise |
-| Meteociel | 3 | Modèles météo, haute altitude | **Relié** prévu (usage commercial interdit) ; les modèles d'origine sont déjà dans Open-Meteo | Lien | — |
+| Meteociel | 3 | Modèles météo, haute altitude | **Relié** prévu (usage commercial interdit) ; les modèles d'origine sont déjà dans Open-Meteo ; vent à 700 hPa, CAPE et limite pluie-neige (ICON) prêts sur la même branche, pas en ligne | Lien | — |
 | Réseaux sociaux, groupes Facebook | 3 | Retours de terrain récents | Rien à reprendre (comptes privés) | Aucune ; les retours datés passent par camptocamp et Skitour | — |
-| MétéoSuisse | 2 | Météo suisse | **Branché** via Open-Meteo (ICON-CH) ; données ouvertes réutilisables | Lien vers la prévision locale | — |
+| MétéoSuisse | 2 | Météo suisse | **Branché** via Open-Meteo (ICON-CH) ; données ouvertes réutilisables ; nuages, ensoleillement et probabilité de précipitations (modèles ICON, pas MétéoSuisse) prêts sur la branche `meteo/nuages-orage-altitude`, pas en ligne | Lien vers la prévision locale | — |
 | Whympr | 2 | Topos, conditions | **Relié** prévu (reprise interdite sans accord) | Lien | Partenariat seulement si voulu |
-| Windy | 2 | Météo, webcams | **Branché** : webcams (clé en place) | — | — |
+| Windy | 2 | Météo, webcams | **Branché** : webcams (clé en place) ; nuages par couche, CAPE et vent à 700 hPa en tableau (pas en carte) prêts sur la même branche, pas en ligne | — | — |
 | swisstopo (« Swiss map ») | 2 | Carte suisse | **Branché** pour les zones de tranquillité ; carte reprenable (usage commercial permis) | Lien vers le point sur map.geo.admin.ch ; fond de carte suisse à étudier | — |
 | OpenStreetMap | 2 | Carte, surcouches | **Branché** : fond de carte, itinéraires, parkings, refuges | — | — |
 | Topos papier | 2 | Itinéraires | Hors ligne par nature | Aucune | — |
