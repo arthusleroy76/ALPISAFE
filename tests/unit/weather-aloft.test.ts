@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ALOFT_VARIABLES, aloftUrl, parseAloft } from "@/domain/weather/aloft";
+import { ALOFT_MODELS, aloftUrl, parseAloft } from "@/domain/weather/aloft";
 import { fetchAloft } from "@/lib/weather";
 
 const POINT = { lat: 45.92, lng: 6.87 };
@@ -20,13 +20,24 @@ function body() {
 
 describe("demande en altitude libre", () => {
   it("envoie exactement les dix variables, sur 7 jours, au point arrondi", () => {
-    const url = new URL(aloftUrl("https://api.example", { lat: 45.920_04, lng: 6.870_04 }));
+    const url = new URL(aloftUrl("https://api.example", { lat: 45.920_04, lng: 6.870_04 }, "dwd_icon_seamless"));
     expect(url.pathname).toBe("/v1/forecast");
     expect(Object.fromEntries(url.searchParams)).toEqual({
       latitude: "45.9200", longitude: "6.8700", models: "dwd_icon_seamless", timeformat: "unixtime", timezone: "auto", forecast_days: "7",
-      hourly: "cloud_cover_low,cloud_cover_mid,cloud_cover_high,sunshine_duration,precipitation_probability,snowfall_height,cape,wind_speed_700hPa,wind_direction_700hPa,geopotential_height_700hPa",
+      hourly: "cloud_cover_low,cloud_cover_mid,cloud_cover_high,sunshine_duration,cape,precipitation_probability,snowfall_height,wind_speed_700hPa,wind_direction_700hPa,geopotential_height_700hPa",
     });
-    expect(ALOFT_VARIABLES).toHaveLength(10);
+  });
+
+  it("ne demande à un modèle que ce qu'il donne, un seul modèle à la fois et dix variables au plus", () => {
+    const asked = (id: (typeof ALOFT_MODELS)[number]["id"]) => new URL(aloftUrl("https://api.example", POINT, id)).searchParams;
+    for (const { id } of ALOFT_MODELS) {
+      expect(asked(id).get("models")).toBe(id);
+      expect(asked(id).get("hourly")!.split(",").length).toBeLessThanOrEqual(10);
+    }
+    expect(asked("meteofrance_seamless").get("hourly")).not.toMatch(/precipitation_probability|snowfall_height/);
+    expect(asked("meteofrance_seamless").get("hourly")).toContain("wind_speed_700hPa");
+    expect(asked("meteoswiss_icon_seamless").get("hourly")).not.toContain("700hPa");
+    expect(asked("meteoswiss_icon_seamless").get("hourly")).toContain("snowfall_height");
   });
 });
 
@@ -66,18 +77,24 @@ describe("fetchAloft", () => {
 
   it("une seule demande, sans témoin, avec l'heure de la demande", async () => {
     const fetcher = answer(200);
-    const result = await fetchAloft(POINT, { provider, fetcher, now: () => 42 });
+    const result = await fetchAloft(POINT, "dwd_icon_seamless", { provider, fetcher, now: () => 42 });
     expect(result).toMatchObject({ status: "ok", askedAt: 42 });
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher.mock.calls[0][1]).toMatchObject({ credentials: "omit", referrerPolicy: "origin" });
   });
 
+  it("lieu hors du modèle : dit comme tel, pas comme une panne", async () => {
+    const outside = answer(400, { error: true, reason: "No data is available for this location" });
+    expect(await fetchAloft(POINT, "meteoswiss_icon_seamless", { provider, fetcher: outside })).toEqual({ status: "outside" });
+    expect(await fetchAloft(POINT, "meteoswiss_icon_seamless", { provider, fetcher: answer(400, { error: true, reason: "Autre" }) })).toEqual({ status: "failed" });
+  });
+
   it("saturé, en panne, illisible ou coupé : un état, aucune valeur", async () => {
-    expect(await fetchAloft(POINT, { provider, fetcher: answer(429) })).toEqual({ status: "busy" });
-    expect(await fetchAloft(POINT, { provider, fetcher: answer(500) })).toEqual({ status: "failed" });
-    expect(await fetchAloft(POINT, { provider, fetcher: answer(200, {}) })).toEqual({ status: "failed" });
+    expect(await fetchAloft(POINT, "dwd_icon_seamless", { provider, fetcher: answer(429) })).toEqual({ status: "busy" });
+    expect(await fetchAloft(POINT, "dwd_icon_seamless", { provider, fetcher: answer(500) })).toEqual({ status: "failed" });
+    expect(await fetchAloft(POINT, "dwd_icon_seamless", { provider, fetcher: answer(200, {}) })).toEqual({ status: "failed" });
     const off = answer(200);
-    expect(await fetchAloft(POINT, { provider: { enabled: false, url: "" } as never, fetcher: off })).toEqual({ status: "failed" });
+    expect(await fetchAloft(POINT, "dwd_icon_seamless", { provider: { enabled: false, url: "" } as never, fetcher: off })).toEqual({ status: "failed" });
     expect(off).not.toHaveBeenCalled();
   });
 });

@@ -46,9 +46,12 @@ function forecastBody() {
 
 /**
  * Nuages, orage et vent en altitude libre, inventés, à la forme d'Open-Meteo. La limite pluie-neige s'arrête après
- * 134 heures, comme observé le 24/12/2026 : le reste doit rester « n. f. ».
+ * 134 heures, comme observé le 24/12/2026 : le reste doit rester « n. f. ». Seules les variables demandées reviennent ;
+ * les nuages bas changent avec le modèle, pour voir lequel est affiché.
  */
-function aloftBody() {
+function aloftBody(url: URL) {
+  const asked = url.searchParams.get("hourly")!.split(",");
+  const low = { dwd_icon_seamless: 20, meteofrance_seamless: 30, meteoswiss_icon_seamless: 40 }[url.searchParams.get("models")!]!;
   const body = forecastBody();
   const time = body.hourly.time;
   const column = (value: number, until = 168) => time.map((_, i) => (i < until ? value : null));
@@ -58,11 +61,11 @@ function aloftBody() {
       time: "unixtime", cloud_cover_low: "%", cloud_cover_mid: "%", cloud_cover_high: "%", sunshine_duration: "s", precipitation_probability: "%",
       snowfall_height: "m", cape: "J/kg", wind_speed_700hPa: "km/h", wind_direction_700hPa: "°", geopotential_height_700hPa: "m",
     },
-    hourly: {
-      time, cloud_cover_low: column(20), cloud_cover_mid: column(45), cloud_cover_high: column(70), sunshine_duration: column(1800),
+    hourly: Object.fromEntries(Object.entries({
+      time, cloud_cover_low: column(low), cloud_cover_mid: column(45), cloud_cover_high: column(70), sunshine_duration: column(1800),
       precipitation_probability: column(35), snowfall_height: column(2350, 134), cape: column(120), wind_speed_700hPa: column(38),
       wind_direction_700hPa: column(315), geopotential_height_700hPa: column(3087),
-    },
+    }).filter(([name]) => name === "time" || asked.includes(name))),
   };
 }
 
@@ -118,7 +121,7 @@ function snowBody(url: URL) {
   return { status: "ok", readings, receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "weather-outside" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -355,7 +358,10 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           }
           // Étages d'altitude : plusieurs lieux, donc plusieurs latitudes séparées par une virgule.
           if (url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: levelsBody(url) });
-          if (url.searchParams.get("hourly")?.includes("snowfall_height")) return route.fulfill({ headers, json: aloftBody() });
+          if (url.searchParams.get("hourly")?.includes("cloud_cover_low")) {
+            if (network.down.has("weather-outside")) return route.fulfill({ headers, status: 400, json: { error: true, reason: "No data is available for this location" } });
+            return route.fulfill({ headers, json: aloftBody(url) });
+          }
           // Comparaison de modèles : plusieurs identifiants séparés par une virgule, jamais pour la prévision d'un point.
           if (url.searchParams.get("models")?.includes(",")) return route.fulfill({ headers, json: compareBody() });
           return route.fulfill({ headers, json: forecastBody() });
