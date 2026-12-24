@@ -4,7 +4,7 @@ import { parseGpx } from "@/domain/gpx/parse";
 import { buildGpx } from "@/domain/outing/export-gpx";
 import { parseC2cRoute, type RouteDetails, type RouteSummary } from "@/domain/routes/c2c";
 import { parseOverpassRoute } from "@/domain/routes/osm";
-import { ROUTES_WARNING, isOld, routeToGpx, routesNear, sourceDay } from "@/domain/routes/routes";
+import { ROUTES_WARNING, isOld, routeToGpx, routesNear, shortList, sourceDay } from "@/domain/routes/routes";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/routes/${name}.json`, "utf8"));
 const details = parseC2cRoute(fixture("c2c-itineraire"), fixture("c2c-historique")) as RouteDetails;
@@ -44,6 +44,31 @@ describe("liste commune", () => {
     const list = routesNear([many("c2c", 60), many("osm", 10)], CENTER);
     expect(list.filter((r) => r.source === "c2c")).toHaveLength(50);
     expect(list.filter((r) => r.source === "osm")).toHaveLength(10);
+  });
+});
+
+describe("liste courte de la zone", () => {
+  const many = (source: "c2c" | "osm", n: number, lat: number) =>
+    Array.from({ length: n }, (_, i) => summary({ source, id: i + 1, at: { lat: lat + i / 1000, lon: 6 } }));
+  const count = (list: Array<{ source: string }>, source: string) => list.filter((r) => r.source === source).length;
+
+  it("laisse sa moitié à camptocamp même quand les sentiers sont tous plus proches, sans changer l'ordre par distance", () => {
+    const all = routesNear([many("c2c", 20, 45.1), many("osm", 30, 45)], CENTER);
+    const shown = shortList(all, 12);
+    expect([count(shown, "c2c"), count(shown, "osm")]).toEqual([6, 6]);
+    expect(shown.map((r) => r.distanceM)).toEqual(shown.map((r) => r.distanceM).sort((a, b) => a - b));
+    expect(shown.filter((r) => r.source === "c2c").map((r) => r.id)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it("donne à l'autre source les places qu'une source ne remplit pas", () => {
+    const shown = shortList(routesNear([many("c2c", 2, 45.1), many("osm", 30, 45)], CENTER), 12);
+    expect([count(shown, "c2c"), count(shown, "osm")]).toEqual([2, 10]);
+  });
+
+  it("rend tout quand la liste tient", () => {
+    const all = routesNear([many("c2c", 3, 45.1), many("osm", 4, 45)], CENTER);
+    expect(shortList(all, 12)).toEqual(all);
+    expect(shortList([], 12)).toEqual([]);
   });
 });
 
