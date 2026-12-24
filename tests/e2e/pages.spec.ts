@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./support";
 
 const PAGES = [
-  { path: "/fr", title: "AlpiSafe : carte des Alpes 3D et trace GPX", heading: "Lis la montagne avant d’y aller." },
+  { path: "/fr", title: "AlpiSafe : carte des Alpes et préparation de sortie", heading: "Lis la montagne avant d’y aller." },
   { path: "/fr/carte", title: "Carte des Alpes : chercher un lieu · AlpiSafe", heading: "Carte des Alpes" },
   { path: "/fr/carte/outils", title: "Outils de la carte : GPX, calques, 2D et 3D · AlpiSafe", heading: "Outils de la carte" },
   { path: "/fr/meteo", title: "Météo en montagne : prévision d’un lieu · AlpiSafe", heading: "Météo en montagne" },

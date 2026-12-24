@@ -10,11 +10,11 @@ import { bulletinAvailable, providers } from "@/providers";
 import { pageMetadata, websiteJsonLd } from "@/seo/site";
 import "./accueil.css";
 
-const DESCRIPTION = "Carte des Alpes en 2D et en 3D, fond IGN en France, import de trace GPX et profil altimétrique synchronisé. Prototype gratuit, sans compte.";
+const DESCRIPTION = "Cherche un lieu dans les Alpes ou les Pyrénées, lis la météo et prépare ta sortie étape par étape. Prototype gratuit, sans compte.";
 
 export const metadata: Metadata = {
-  ...pageMetadata({ path: "/fr", title: "AlpiSafe : carte des Alpes 3D et trace GPX", description: DESCRIPTION }),
-  title: { absolute: "AlpiSafe : carte des Alpes 3D et trace GPX" },
+  ...pageMetadata({ path: "/fr", title: "AlpiSafe : carte des Alpes et préparation de sortie", description: DESCRIPTION }),
+  title: { absolute: "AlpiSafe : carte des Alpes et préparation de sortie" },
 };
 
 export const viewport: Viewport = { themeColor: "#000000" };
@@ -25,7 +25,7 @@ function Hero() {
     <section className="hero etage" data-etage="" aria-labelledby="accroche">
       <KineticText as="h1" id="accroche" text="Lis la montagne avant d’y aller." />
       <div className="hero-appui">
-        <p className="lead revele">Une carte des Alpes en 2D et en 3D, ta trace GPX et son profil, côte à côte. Sans compte, et ton fichier reste sur ton appareil.</p>
+        <p className="lead revele">Cherche un sommet, un col ou un refuge, puis prépare ta sortie à cet endroit. Sans compte, et ta sortie est gardée sur ton appareil.</p>
         <IntentLink href="/fr/carte" className="button revele">Ouvrir la carte <Icon name="arrow" /></IntentLink>
         <div className="tourner" role="group" aria-label="Rotation du relief">
           <span aria-hidden="true">Glisse pour tourner</span>
@@ -51,10 +51,10 @@ function Story() {
           <div className="carte revele">
             <span className="num" aria-hidden="true">01</span>
             <p className="statut statut-ok">Disponible</p>
-            <KineticText as="h2" text="Explorer en 2D et en 3D" />
+            <KineticText as="h2" text="Trouver un lieu" />
             <ul>
-              <li>Passe de la 2D à la 3D sans perdre ta zone, tes couches ni ta trace. La carte n’exagère pas le relief.</li>
-              <li>Le Plan IGN s’affiche là où il existe ; ailleurs, Topo Alpes prend le relais, et la carte le dit.</li>
+              <li>Cherche un col, un sommet ou un refuge : la carte te montre le relief autour.</li>
+              <li>Choisis un résultat, puis « Préparer une sortie ici » : ta préparation s’ouvre sur ce lieu.</li>
             </ul>
             <IntentLink href="/fr/carte" className="button button-primary">Aller à la carte <Icon name="arrow" /></IntentLink>
           </div>
@@ -63,13 +63,13 @@ function Story() {
           <div className="carte revele">
             <span className="num" aria-hidden="true">02</span>
             <p className="statut statut-partiel">En partie disponible</p>
-            <KineticText as="h2" text="Préparer avec ta trace" />
+            <KineticText as="h2" text="Préparer ta sortie" />
             <ul>
-              <li>Ton fichier GPX est lu dans ton navigateur : distance, montée, descente, profil, coupures et altitudes manquantes signalées.</li>
-              <li>Le profil et la carte répondent ensemble, à la souris, au doigt ou au clavier.</li>
-              <li>Horaire estimé, étapes, variante et plan B ; la sortie se garde sur ton appareil si tu le demandes.</li>
+              <li>Six étapes : lieu et date, météo, conditions, organisation, repli, relecture.</li>
+              <li>Ton fichier GPX est lu dans ton navigateur, et ton tracé s’affiche sur la carte.</li>
+              <li>À la fin, tu relis tout sur une fiche que tu peux imprimer ou garder en PDF.</li>
             </ul>
-            <p className="hint">Pas encore là : {providers.weather.enabled ? "météo le long de ta trace" : "météo"}, {bulletinAvailable ? "bulletins d’avalanche hors de Suisse" : "bulletins d’avalanche"}.</p>
+            <p className="hint">Pas encore là : distance, profil et horaire de ta trace, {providers.weather.enabled ? "météo le long de ta trace" : "météo"}, {bulletinAvailable ? "bulletins d’avalanche hors de Suisse" : "bulletins d’avalanche"}.</p>
             <IntentLink href="/fr/preparer" className="button">Importer ma trace</IntentLink>
           </div>
         </li>
@@ -106,8 +106,8 @@ type Door = { title: string; text: string; href?: string; status?: string };
 function Doors() {
   const weather = providers.weather.enabled;
   const doors: Door[] = [
-    { title: "Explorer les Alpes", text: "Topo Alpes sur tout l’arc alpin, Plan IGN en France, relief réel en 3D.", href: "/fr/carte" },
-    { title: "Préparer une sortie", text: "Ta trace : profil, horaire estimé, points de passage, plan B, checklist.", href: "/fr/preparer" },
+    { title: "Explorer les Alpes", text: "Cherche un lieu, regarde le relief autour, prépare ta sortie depuis là.", href: "/fr/carte" },
+    { title: "Préparer une sortie", text: "Lieu, météo, conditions, organisation, plan B, puis une fiche à relire.", href: "/fr/preparer" },
     weather
       ? { title: "Météo et avalanche", text: bulletinAvailable ? "Prévision d’un point et bulletin d’avalanche suisse, à la demande." : "Prévision d’un point, à la demande. Pas encore de bulletin d’avalanche.", href: "/fr/meteo" }
       : { title: "Météo et avalanche", text: "Ni prévision ni bulletin sur cette installation.", status: "Pas encore là" },
