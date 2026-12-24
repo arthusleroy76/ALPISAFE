@@ -112,13 +112,16 @@ function snowBody(url: URL) {
     { code: "FIC2", label: "Station lointaine fictive", lat: 46.2, lon: 9.7, lng: 9.7, elevation: 2600, type: "SNOW_FLAT" },
   ];
   const requested = url.searchParams.get("stations");
-  const wind = { code: "FIC3", label: "Crête fictive", lat: 46.01, lng: 9.63, elevation: 2900, type: "WIND" };
-  if (requested === null) return { status: "ok", stations: [...stations, wind], receivedAt: Date.now() };
+  const wind = [
+    { code: "FIC3", label: "Crête fictive", lat: 46.01, lng: 9.63, elevation: 2900, type: "WIND" },
+    { code: "FIC4", label: "Crête éloignée fictive", lat: 46.21, lng: 9.7, elevation: 3000, type: "WIND" },
+  ];
+  if (requested === null) return { status: "ok", stations: [...stations, ...wind], receivedAt: Date.now() };
   const ages: Record<string, [number, number]> = { FIC1: [20 * 60, 85], FIC2: [5 * 3600, 120] };
   const now = Math.floor(Date.now() / 1000);
   const weather = { at: now - 20 * 60, air: -6.4, windKmh: 32, gustKmh: 58, windFrom: 225 };
   const readings = requested.split(",").map((code) =>
-    code === "FIC3" ? { code, measuredAt: null, depth: null, weather } : { code, measuredAt: now - ages[code][0], depth: ages[code][1], ...(code === "FIC1" ? { weather } : {}) });
+    wind.some((station) => station.code === code) ? { code, measuredAt: null, depth: null, weather } : { code, measuredAt: now - ages[code][0], depth: ages[code][1], ...(code === "FIC1" ? { weather } : {}) });
   return { status: "ok", readings, receivedAt: Date.now() };
 }
 

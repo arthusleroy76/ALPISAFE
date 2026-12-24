@@ -133,13 +133,13 @@ test("neige au sol : mesures de stations au clic, avec distance, date, heure, et
   await openSnow(page);
   const measure = page.getByTestId("snow-measure");
   await expect(measure).toContainText("Le SLF ne reçoit aucune coordonnée");
-  await expect(measure).toContainText("les deux de Corse");
+  await expect(measure).toContainText("Certains massifs n’ont pas de poste avec un relevé récent");
   await page.waitForTimeout(400);
   expect(network.requests.filter((r) => r.url.includes("/api/neige/"))).toEqual([]);
 
   await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
-  await expect(measure.getByRole("listitem")).toHaveCount(5);
-  expect(snowRequests(network).map((r) => new URL(r.url).pathname + new URL(r.url).search).sort()).toEqual(["/api/neige/ch", "/api/neige/ch/releves", "/api/neige/ch?stations=FIC1,FIC2,FIC3"]);
+  await expect(measure.getByRole("listitem")).toHaveCount(6);
+  expect(snowRequests(network).map((r) => new URL(r.url).pathname + new URL(r.url).search).sort()).toEqual(["/api/neige/ch", "/api/neige/ch/releves", "/api/neige/ch?stations=FIC1,FIC2,FIC3,FIC4"]);
   const near = items(page, "Station fictive (FIC1)");
   await expect(near).toContainText("85 cm, mesurés le");
   await expect(near).toContainText("il y a 20 min");
@@ -153,6 +153,8 @@ test("neige au sol : mesures de stations au clic, avec distance, date, heure, et
   await expect(far).toContainText("Air et vent : non fourni");
   await expect(items(page, "Crête fictive")).toContainText("rafale 58 km/h");
   await expect(items(page, "Crête fictive")).not.toContainText("Aucune hauteur");
+  await expect(items(page, "Crête éloignée fictive")).toContainText("ne dit pas le vent de ton itinéraire");
+  await expect(items(page, "Crête éloignée fictive")).not.toContainText("la neige de ton itinéraire");
   await expect(items(page, "Site de mesure fictif")).toContainText("Hauteur de neige 40 cm · neige fraîche sur 24 h non fourni");
   const french = items(page, "Poste fictif");
   await expect(french).toContainText("Hauteur de neige 86 cm · neige fraîche non fourni");
@@ -204,7 +206,7 @@ test("neige au sol : sources en vrais liens, seuils d'AlpiSafe dits avec leurs c
   await expect(measure.getByRole("link", { name: /WSL-Institut/ })).toHaveAttribute("href", "https://www.slf.ch");
   await expect(measure.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
   await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
-  await expect(measure.getByRole("listitem")).toHaveCount(5);
+  await expect(measure.getByRole("listitem")).toHaveCount(6);
   await expect(measure.getByRole("heading", { name: "Mesure", exact: true })).toBeFocused();
   await expect(measure).toContainText("fixés par AlpiSafe");
   for (const words of ["15 km", "3 h", "40 km"]) await expect(measure).toContainText(words);

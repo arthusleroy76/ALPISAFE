@@ -55,7 +55,7 @@ function Station({ station, kind, timezone, askedAt }: { station: SnowStationVie
           ? texts.stationWeather(amount(weather.air, "°C"), wind(weather.windKmh, weather.windFrom), amount(weather.gustKmh, "km/h"), formatMoment(weather.at, timezone), ago(Math.max(0, askedAt / 1000 - weather.at)))
           : texts.noWeather}
       </span>
-      {notes.map((note) => <span key={note}>{noteText(note)}</span>)}
+      {notes.map((note) => <span key={note}>{kind === "wind" ? texts.notes.farWind(SNOW_FAR_KM) : noteText(note)}</span>)}
     </li>
   );
 }
@@ -162,7 +162,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
       )}
       {france && (
         <p className="hint">
-          {texts.franceSource}<a href="https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique" rel="noopener">{texts.franceSourceName}</a>{texts.licenceWord}
+          {texts.franceSource}<a href="https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique" rel="noopener">{texts.franceSourceName}</a>{", "}
           <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" rel="license noopener">Licence Ouverte 2.0</a>{texts.franceSourceEnd}
         </p>
       )}

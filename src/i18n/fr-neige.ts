@@ -67,10 +67,11 @@ export const snowTexts = {
     avalancheCaveat: "Une absence d’avalanche observée ne dit rien du danger.",
     measuredAt: (moment: string, age: string) => `Relevé le ${moment} (${age}).`,
     from: (speed: string, direction: string | null) => (direction ? `${speed} de ${direction}` : speed),
-    frenchLimits: "Les relevés français paraissent avec environ un jour de retard. La neige fraîche est celle notée par le poste ; la durée du cumul n’est pas indiquée en clair dans le fichier. Au 24/12/2026, six massifs n’avaient aucun poste avec un relevé récent : Chartreuse, Thabor, Aspe-Ossau, Cerdagne-Canigou, Cinto-Rotondo et Renoso-Incudine (les deux de Corse).",
+    frenchLimits: "Les relevés français paraissent avec environ un jour de retard. La neige fraîche est celle notée par le poste ; la durée du cumul n’est pas indiquée en clair dans le fichier. Certains massifs n’ont pas de poste avec un relevé récent.",
     farPost: (km: number) => `Poste au-delà de ${km} km du point : son relevé ne dit pas la neige de ton itinéraire.`,
     notes: {
       far: (km: number) => `Station au-delà de ${km} km du point : sa mesure ne dit pas la neige de ton itinéraire.`,
+      farWind: (km: number) => `Station au-delà de ${km} km du point : sa mesure ne dit pas le vent de ton itinéraire.`,
       old: (hours: number) => `Mesure au-delà de ${hours} h : la station mesure toutes les 30 minutes.`,
       expired: (hours: number) => `Mesure de plus de ${hours} h : sa valeur n’est pas affichée.`,
       "no-value": "Aucune hauteur lue sur cette station.",

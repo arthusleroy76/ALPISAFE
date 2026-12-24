@@ -32,7 +32,7 @@ Comptage du 24/12/2026 sur les fichiers publics : `aval_genre`, `aval_descr`, `a
 - Affichage : un seul bloc replié « Neige au sol et mesures de stations » ; modèle et mesures restent séparés. Valeur absente : « non fourni ». Heures du point. Aucune couleur, aucun seuil de danger.
 - Début janvier, l'année précédente est lue aussi.
 - Seuils d'AlpiSafe : relevé français écarté après 72 h, relevé à la main et mesure automatique après 48 h.
-- La liste des six massifs sans poste récent est datée du 24/12/2026 et écrite en dur : à revoir en cours de saison.
+- Au 24/12/2026, six massifs n'avaient aucun poste avec un relevé récent : Chartreuse, Thabor, Aspe-Ossau, Cerdagne-Canigou, Cinto-Rotondo et Renoso-Incudine. L'écran ne les nomme pas, car la liste change en cours de saison.
 - Coupe-circuits : `NEXT_PUBLIC_MF_NIVO_URL=off`, `NEXT_PUBLIC_SLF_SNOW_URL=off`.
 
 ## Reste
