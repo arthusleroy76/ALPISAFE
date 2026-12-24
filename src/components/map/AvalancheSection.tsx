@@ -16,7 +16,7 @@ import { useNow } from "./useNow";
 
 /** Heure d'Europe centrale (Suisse, Autriche, Italie du Nord) : celle dans laquelle ces bulletins sont écrits. */
 const moment = (value: number) =>
-  new Intl.DateTimeFormat("fr-CH", { timeZone: "Europe/Zurich", weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(value);
+  new Intl.DateTimeFormat("fr-CH", { timeZone: "Europe/Zurich", weekday: "short", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(value).replace(":", "\u00a0h\u00a0");
 const period = (value: string) => (value === "earlier" ? "Début de période" : value === "later" ? "Plus tard dans la période" : null);
 
 const degree = ({ level, word, subdivision }: Rating) => (level === null ? word : `Degré ${level}${subdivision} sur 5 : ${word}`);

@@ -785,7 +785,9 @@ test("fiche : le bulletin lu et les retours se retrouvent sur Relire après rech
   await expect(bulletin.getByRole("heading", { name: "Météo-France" })).toBeVisible();
   await expect(bulletin).toContainText("Massif luVanoise");
   await expect(bulletin).toContainText(/Degré \d sur 5 : /);
-  await expect(bulletin).toContainText(/jusqu’au .+, heure de Paris/);
+  await expect(bulletin).toContainText(/jusqu’au .+ à \d\d\sh\s\d\d, heure de Paris/);
+  // Le degré le plus élevé d'abord, comme à l'étape Conditions.
+  await expect(bulletin.locator(".danger-level strong")).toHaveText(["Degré 3 sur 5 : marqué", "Degré 2 sur 5 : limité"]);
   await expect(bulletin).toContainText("Licence Ouverte 2.0");
   await expect(bulletin.getByRole("link", { name: "https://meteofrance.com/meteo-montagne" })).toBeVisible();
   await expect(bulletin).not.toContainText("ne couvre pas");
@@ -805,7 +807,9 @@ test("fiche : le bulletin lu et les retours se retrouvent sur Relire après rech
 
   await page.emulateMedia({ media: "print", colorScheme: "dark" });
   await expect(page.getByRole("button", { name: "Imprimer ou enregistrer en PDF" })).toBeHidden();
-  await expect(page.getByText(/^Fiche imprimée le .+\d{4}/)).toBeVisible();
+  await expect(page.getByText(/^Fiche imprimée le .+\d{4} à \d\d\sh\s\d\d\.$/)).toBeVisible();
+  // Les degrés ne quittent pas leur source d'une page à l'autre.
+  await expect(bulletin.locator(".prep-extract")).toHaveCSS("break-inside", "avoid");
   await expect(notesPart(page)).toContainText("Note fictive à moi");
   await expect(bulletin.getByRole("link", { name: "https://meteofrance.com/meteo-montagne" })).toBeVisible();
   // Sans couleur, les barres pleines du degré restent pleines et les vides restent vides.

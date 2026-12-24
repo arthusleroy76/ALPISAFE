@@ -306,7 +306,6 @@
   .prep-point[data-current], .prep-trail a[aria-current] .prep-point { --sign-back: Highlight; color: HighlightText; forced-color-adjust: none; }
   .prep-days label:has(input:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .prep-track-line { forced-color-adjust: none; }
-  .prep .segmented input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .prep-plot svg { stroke: CanvasText; }
   .prep .prep-checks input[type="checkbox"] { appearance: auto; }
   .prep .prep-checks input[type="checkbox"]:checked::after { content: none; }
@@ -332,7 +331,7 @@
   .prep-extracts > * + *, .prep-extract > * + * { margin-top: .5rem; }
   .prep-extracts > .prep-extract + * { margin-top: 1.25rem; }
   .prep-part h2, .prep-extract h3 { break-after: avoid; }
-  .prep-lines li, .prep-extract dl, .prep-extract .danger-level, .prep-extract li, .prep-copy { break-inside: avoid; }
+  .prep-lines li, .prep-extract, .prep-copy { break-inside: avoid; }
 }
 
 /* Commun aux trois pages suivantes : état de la sortie, « à revoir », petite carte. */

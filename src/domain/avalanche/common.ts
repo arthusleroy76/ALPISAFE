@@ -2,7 +2,7 @@
  * Ce que les bulletins d'avalanche EAWS (SLF, Euregio…) ont en commun : le type `Bulletin`, la lecture des
  * textes et altitudes publiés, et la zone d'un point. Rien n'est complété ni déduit.
  */
-import { COMPASS, type Compass } from "@/domain/routes/orientations";
+import { COMPASS, COMPASS_LABELS, type Compass } from "@/domain/routes/orientations";
 import type { Point } from "@/domain/weather/forecast";
 
 export type Level = 1 | 2 | 3 | 4 | 5;
@@ -38,7 +38,7 @@ export const PROBLEMS: Record<string, string> = {
   wet_snow: "Neige mouillée", gliding_snow: "Glissement de neige", cornices: "Corniches", favourable_situation: "Situation favorable",
   no_distinct_avalanche_problem: "Pas de problème avalancheux marqué",
 };
-export const ASPECTS: Record<string, string> = { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SW: "SO", W: "O", NW: "NO" };
+export const ASPECTS: Record<string, string> = COMPASS_LABELS;
 
 /** Les orientations affichées (« SO », « O », « NO ») relues comme des points de la rose, dans l'ordre de la rose. */
 export const compassOf = (aspects: string[]): Compass[] => COMPASS.filter((direction) => aspects.includes(ASPECTS[direction]));

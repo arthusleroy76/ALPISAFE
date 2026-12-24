@@ -4,6 +4,8 @@
  */
 export const COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
 export type Compass = (typeof COMPASS)[number];
+/** Lettres des bulletins français : O pour l'ouest. */
+export const COMPASS_LABELS: Record<Compass, string> = { N: "N", NE: "NE", E: "E", SE: "SE", S: "S", SW: "SO", W: "O", NW: "NO" };
 
 const isCompass = (value: unknown): value is Compass => COMPASS.includes(value as Compass);
 
@@ -15,7 +17,7 @@ export function readOrientations(value: unknown): Compass[] {
 }
 
 export const orientationsText = (orientations: readonly Compass[]) =>
-  orientations.length ? `Orientations : ${orientations.join(", ")}` : "Orientations non données par la source";
+  orientations.length ? `Orientations : ${orientations.map((direction) => COMPASS_LABELS[direction]).join(", ")}` : "Orientations non données par la source";
 
 const CENTRE = 50;
 const OUTER = 34;
@@ -33,7 +35,7 @@ export function roseSectors(orientations: readonly Compass[]) {
       direction,
       on: orientations.includes(direction),
       path: `M${point(INNER, from)}L${point(OUTER, from)}A${OUTER} ${OUTER} 0 0 1 ${point(OUTER, to)}L${point(INNER, to)}A${INNER} ${INNER} 0 0 0 ${point(INNER, from)}Z`,
-      label: point(46, index * 45),
+      label: point(43, index * 45),
     };
   });
 }
