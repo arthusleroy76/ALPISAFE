@@ -127,7 +127,7 @@ Bien à vous,
 
 ## 3 ter. Association Camptocamp : textes des fiches
 
-Brouillon préparé le 24/12/2026, **non envoyé**. La lettre du 14/12 disait qu'AlpiSafe ne copiait « ni description, ni remarques, ni matériel » : ce n'est plus vrai avec la branche `itineraires/points-c2c-refuges`. À envoyer avant de mettre cette branche en ligne, en réponse au message du 24/12.
+Brouillon préparé le 24/12/2026, **envoyé par la personne** (confirmé le 25/12/2026), réponse attendue. La lettre du 14/12 disait qu'AlpiSafe ne copiait « ni description, ni remarques, ni matériel » : ce n'est plus vrai depuis la PR 92. Si l'association refuse, retirer les textes.
 
 **À :** board@camptocamp.org
 **Objet :** AlpiSafe : reprise des textes sous CC BY-SA

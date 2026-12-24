@@ -16,6 +16,9 @@ test("rien ne part avant le choix du massif ; le bulletin est daté, nuancé, li
   await openWeather(page);
   await info(section(page)).click();
   await expect(section(page).getByText("seul le numéro du massif part", { exact: false })).toBeVisible();
+  // Le centre de la carte est dans le Beaufortain : proposé, mais rien n'est demandé. Sans massif, pas de demande possible.
+  await expect(section(page).getByLabel("Massif")).toHaveValue("5");
+  await section(page).getByLabel("Massif").selectOption({ label: "Choisir un massif" });
   await expect(show(page)).toBeDisabled();
   await page.waitForTimeout(400);
   expect(asked(network)).toEqual([]);
@@ -76,4 +79,26 @@ test("sans bulletin ou sans réponse, AlpiSafe le dit sans rien combler", async 
   network.down.delete("bra");
   await section(page).getByRole("button", { name: "Réessayer" }).click();
   await expect(section(page).getByText(/Degré \d sur 5/).first()).toBeVisible();
+});
+
+test("les rubriques du bulletin sont datées, avec unités, sans déborder à 375 px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await openWeather(page);
+  await section(page).getByLabel("Massif").selectOption({ label: "Belledonne" });
+  await show(page).click();
+  for (const name of ["Situations avalancheuses typiques", "Neige fraîche à 1800 m", "Épaisseur de neige hors-piste", "Qualité de la neige", "Météo du bulletin", "Degré maximal des sept derniers jours"]) {
+    await expect(section(page).getByRole("heading", { name })).toBeVisible();
+  }
+  await expect(section(page).getByText("neige ventée")).toBeVisible();
+  const fresh = section(page).getByRole("table", { name: /Neige fraîche/ });
+  await expect(fresh.getByRole("row").filter({ hasText: "analyse" })).toHaveCount(4);
+  await expect(fresh.getByRole("row").filter({ hasText: "prévision" })).toHaveCount(2);
+  await expect(section(page).getByRole("table", { name: /Épaisseur/ }).getByRole("row", { name: /2500\s+m/ })).toContainText("111");
+  await expect(section(page).getByRole("table", { name: /Météo/ })).toContainText("km/h");
+  await expect(section(page).getByRole("table", { name: /sept derniers jours/ }).getByRole("row")).toHaveCount(8);
+  await expect(section(page).getByText("pas une mesure à un endroit précis", { exact: false })).toHaveCount(2);
+  for (const table of await section(page).getByRole("table").all()) {
+    expect(await table.evaluate((el) => el.scrollWidth - el.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

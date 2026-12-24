@@ -115,13 +115,15 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
     try {
       const asks: Array<Promise<unknown>> = [];
       if (sources) {
+        // Le point suit le départ de la trace seulement quand la prévision est demandée : le massif suit le même.
+        const moved = providers.weather.enabled && (!sources.weather.point || !samePoint(sources.weather.point, at));
         if (providers.weather.enabled) {
           if (!sources.weather.point || !samePoint(sources.weather.point, at)) sources.weather.choose(at);
           asks.push(sources.weather.ask(at));
         }
         if (providers.avalanche.enabled) asks.push(sources.avalanche.ask());
         if (providers.euregio.enabled) asks.push(sources.euregio.ask());
-        if (sources.french && sources.french.massif !== null) asks.push(sources.french.ask());
+        if (sources.french && sources.french.massif !== null) asks.push(sources.french.ask(moved ? at : undefined));
         if (sources.webcams) asks.push(sources.webcams.find(at));
       }
       if (providers.terrain.enabled) asks.push(aspectsUnderTrack(track.gpx, track.stats.distanceM, providers.terrain).then(onAspects).catch(() => onAspects({ status: "failed" })));

@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import { DangerIcon } from "@/components/ui/DangerIcon";
 import { AltitudeBand } from "@/components/ui/AltitudeBand";
 import { More } from "@/components/ui/More";
 import { BRA_WORDS, braState, MASSIFS, OFFICIAL_BRA, type Bra, type BraLevel } from "@/domain/avalanche/bra";
 import { compassOf } from "@/domain/avalanche/common";
 import { fr } from "@/i18n/fr";
+import { BraSections, BraSituations } from "./BraDetails";
 import { OrientationRose } from "./OrientationRose";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
 import { useNow } from "./useNow";
@@ -48,6 +50,7 @@ function Valid({ bulletin }: { bulletin: Bra }) {
       <p className="notice notice-warn">{fr.avalancheFr.regional}</p>
       <OrientationRose orientations={compassOf(bulletin.aspects)} caption={`Pentes les plus dangereuses : ${bulletin.aspects.join(", ") || "non précisées"}${bulletin.aspectsNote ? ` (${bulletin.aspectsNote})` : ""}`} />
       {bulletin.text && <div className="stack"><h3>Départs spontanés et déclenchements</h3><Lines text={bulletin.text} /></div>}
+      <BraSituations situations={bulletin.details?.situations ?? []} />
       {bulletin.stability && <div className="stack"><h3>Stabilité du manteau neigeux</h3><Lines text={bulletin.stability} /></div>}
       {bulletin.trend && (
         <div className="stack">
@@ -56,18 +59,23 @@ function Valid({ bulletin }: { bulletin: Bra }) {
           {bulletin.trend.text && <Lines text={bulletin.trend.text} />}
         </div>
       )}
+      <BraSections bulletin={bulletin} />
     </>
   );
 }
 
-const presented = "Présenté par AlpiSafe : texte seul, sans les images, l’enneigement ni les sept derniers jours.";
+const presented = "Présenté par AlpiSafe : textes et tableaux, sans les images ni la météo et l’enneigement des jours passés.";
 
 export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin du massif" }: { french: FrenchAvalanche; readLabel?: string }) {
-  const { massif, choose, step, answer, ask } = french;
+  const { massif, choose, step, answer, ask, locate, hint } = french;
   const now = useNow();
   const bulletin = answer?.status === "ok" ? answer.bulletin : null;
   const state = answer?.status === "ok" && bulletin ? braState(bulletin, Math.max(now, answer.receivedAt)) : null;
   const failed = answer?.status === "failed";
+
+  useEffect(() => {
+    void locate();
+  }, [locate]);
 
   return (
     <div className="stack">
@@ -83,7 +91,9 @@ export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin d
           ))}
           </select>
         </label>
-        {massif === null && <small className="hint">{fr.avalancheBulletin.pickMassif}</small>}
+        <small role="status" className="hint">
+          {hint === "proposed" ? fr.avalancheBulletin.proposed : hint === "outside" ? fr.avalancheBulletin.outside : massif === null ? fr.avalancheBulletin.pickMassif : ""}
+        </small>
       </div>
       {(!answer || state === "expire" || failed) && (
         <p>

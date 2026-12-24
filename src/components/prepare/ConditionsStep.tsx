@@ -7,7 +7,6 @@ import { useAvalanche } from "@/components/map/useAvalanche";
 import { useFrenchAvalanche } from "@/components/map/useFrenchAvalanche";
 import { ElsewhereAt } from "@/components/outing/ElsewhereSection";
 import { RiskIcon } from "@/components/ui/RiskIcon";
-import { MASSIFS } from "@/domain/avalanche/bra";
 import { extractAt, extractOfBra, type BulletinExtract } from "@/domain/prepare/bulletin";
 import { restoreNote, withBulletinRead, withContent } from "@/domain/prepare/draft";
 import { placeKey, SIGNS, TERRAIN_AREA_MAX, TERRAIN_MAX, TERRAIN_SOURCE_MAX, TERRAIN_TEXT_MAX, type Basis, type PrepPlace, type TerrainNote } from "@/domain/prepare/prep";
@@ -195,8 +194,7 @@ function Compare({ place, braAvailable }: { place: PrepPlace; braAvailable: bool
   const kept = useKeptBulletins(place);
   const slf = useAvalanche(kept.slf);
   const euregio = useAvalanche(kept.euregio);
-  // Le lieu porte le nom d'un massif du bulletin : inutile de le choisir deux fois. Rien n'est demandé pour autant.
-  const french = useFrenchAvalanche(place.kind === "massif" ? MASSIFS.find((massif) => massif.name === place.name)?.id : null, kept.massif);
+  const french = useFrenchAvalanche(place, kept.massif);
   const point = { lat: place.lat, lng: place.lng };
   return (
     <>

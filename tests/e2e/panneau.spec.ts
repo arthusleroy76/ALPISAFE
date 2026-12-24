@@ -44,7 +44,7 @@ test("onglet Météo : le bulletin de Météo-France demande le massif, ce qui p
   await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
   await chooseSource(page, "france");
   const bra = region(page, "Bulletin d’avalanche");
-  await expect(bra.getByText("AlpiSafe ne le déduit pas", { exact: false })).toBeVisible();
+  await expect(bra.getByText("Massif proposé d’après ton lieu", { exact: false })).toBeVisible();
   await folded(bra, "seul le numéro du massif part");
 });
 
