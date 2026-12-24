@@ -102,12 +102,16 @@ test("la vue par étages tient sur un téléphone, cibles de 44 px au moins", as
   expect(compare!.height).toBeGreaterThanOrEqual(44);
 });
 
+const openSnow = (page: Page) => page.getByText("Neige au sol et mesures de stations", { exact: true }).click();
+const items = (page: Page, name: string) => page.getByTestId("snow-measure").getByRole("listitem").filter({ hasText: name });
 const snowRequests = (network: Network) => network.requests.filter((r) => r.url.includes("/api/neige/ch"));
 
 test("neige au sol : le modèle avec les étages, étiqueté modèle, sans rien envoyer de plus", async ({ page, network }) => {
   await openMap(page);
   await askAtCenter(page);
   await levelsButton(page).click();
+  await expect(page.getByTestId("snow-model")).toBeHidden();
+  await openSnow(page);
   const model = page.getByTestId("snow-model");
   await expect(model).toBeVisible();
   await expect(model.getByRole("heading", { name: "Modèle" })).toBeVisible();
@@ -126,36 +130,64 @@ test("neige au sol : mesures de stations au clic, avec distance, date, heure, et
   await seeWholeArc(page);
   await askAtCenter(page);
   await levelsButton(page).click();
+  await openSnow(page);
   const measure = page.getByTestId("snow-measure");
-  await expect(measure).toContainText("AlpiSafe ne lit aucune mesure de hauteur de neige en France");
   await expect(measure).toContainText("Le SLF ne reçoit aucune coordonnée");
+  await expect(measure).toContainText("les deux de Corse");
   await page.waitForTimeout(400);
-  expect(snowRequests(network)).toEqual([]);
+  expect(network.requests.filter((r) => r.url.includes("/api/neige/"))).toEqual([]);
 
   await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
-  const items = measure.getByRole("listitem");
-  await expect(items).toHaveCount(2);
-  expect(snowRequests(network).map((r) => new URL(r.url).search)).toEqual(["", "?stations=FIC1,FIC2"]);
-  await expect(items.nth(0)).toContainText("Station fictive (FIC1)");
-  await expect(items.nth(0)).toContainText("85 cm, mesurés le");
-  await expect(items.nth(0)).toContainText("il y a 20 min");
-  await expect(items.nth(0)).toContainText("station à 2 300 m");
-  await expect(items.nth(0)).not.toContainText("loin");
-  await expect(items.nth(1)).toContainText("120 cm");
-  await expect(items.nth(1)).toContainText("Station au-delà de 15 km du point");
-  await expect(items.nth(1)).toContainText("Mesure au-delà de 3 h");
+  await expect(measure.getByRole("listitem")).toHaveCount(5);
+  expect(snowRequests(network).map((r) => new URL(r.url).pathname + new URL(r.url).search).sort()).toEqual(["/api/neige/ch", "/api/neige/ch/releves", "/api/neige/ch?stations=FIC1,FIC2,FIC3"]);
+  const near = items(page, "Station fictive (FIC1)");
+  await expect(near).toContainText("85 cm, mesurés le");
+  await expect(near).toContainText("il y a 20 min");
+  await expect(near).toContainText("station à 2 300 m");
+  await expect(near).toContainText("Air −6 °C · vent moyen 32 km/h de SO · rafale 58 km/h");
+  await expect(near).not.toContainText("loin");
+  const far = items(page, "Station lointaine fictive");
+  await expect(far).toContainText("120 cm");
+  await expect(far).toContainText("Station au-delà de 15 km du point");
+  await expect(far).toContainText("Mesure au-delà de 3 h");
+  await expect(far).toContainText("Air et vent : non fourni");
+  await expect(items(page, "Crête fictive")).toContainText("rafale 58 km/h");
+  await expect(items(page, "Crête fictive")).not.toContainText("Aucune hauteur");
+  await expect(items(page, "Site de mesure fictif")).toContainText("Hauteur de neige 40 cm · neige fraîche sur 24 h non fourni");
+  const french = items(page, "Poste fictif");
+  await expect(french).toContainText("Hauteur de neige 86 cm · neige fraîche non fourni");
+  await expect(french).toContainText("surface de la neige non fourni");
+  await expect(french).toContainText("modéré, vent du sud");
+  await expect(french).toContainText("il y a 30 h");
+  await expect(measure).toContainText("Avalanches observées : non fournies dans ces relevés. Une absence d’avalanche observée ne dit rien du danger.");
   await expect(measure.getByRole("link", { name: /WSL-Institut/ })).toHaveAttribute("href", "https://www.slf.ch");
   await expect(measure).toContainText("CC BY 4.0");
+  await expect(measure).toContainText("Licence Ouverte 2.0");
   // Mesure et modèle restent dans deux blocs : aucune valeur de l'un dans l'autre.
   await expect(page.getByTestId("snow-model")).not.toContainText("85 cm");
-  await expect(measure).not.toContainText(/60 cm|modèle ICON/);
+  await expect(measure).not.toContainText(/modèle ICON/);
   await expect(page.getByTestId("snow-depth")).not.toContainText(/skiable|\bsûre?s?\b|feu vert/i);
+});
+
+test("neige au sol : une source en panne est nommée, les autres restent", async ({ page, network }) => {
+  await openMap(page);
+  await seeWholeArc(page);
+  await askAtCenter(page);
+  await levelsButton(page).click();
+  await openSnow(page);
+  network.down.add("snow-fr");
+  const measure = page.getByTestId("snow-measure");
+  await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
+  await expect(measure).toContainText("Les postes de Météo-France ne répondent pas.");
+  await expect(items(page, "FIC1")).toContainText("85 cm");
+  await expect(items(page, "Poste fictif")).toHaveCount(0);
 });
 
 test("neige au sol : relais en panne, message et rien à la place", async ({ page, network }) => {
   await openMap(page);
   await askAtCenter(page);
   await levelsButton(page).click();
+  await openSnow(page);
   network.down.add("snow");
   await page.getByTestId("snow-measure").getByRole("button", { name: "Voir les mesures de stations proches" }).click();
   await expect(page.getByTestId("snow-measure").getByRole("alert")).toContainText("ne répondent pas");
@@ -167,16 +199,17 @@ test("neige au sol : sources en vrais liens, seuils d'AlpiSafe dits avec leurs c
   await seeWholeArc(page);
   await askAtCenter(page);
   await levelsButton(page).click();
+  await openSnow(page);
   const measure = page.getByTestId("snow-measure");
   await expect(measure.getByRole("link", { name: /WSL-Institut/ })).toHaveAttribute("href", "https://www.slf.ch");
   await expect(measure.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
   await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
-  await expect(measure.getByRole("listitem")).toHaveCount(2);
-  await expect(measure.getByRole("heading", { name: "Mesure" })).toBeFocused();
+  await expect(measure.getByRole("listitem")).toHaveCount(5);
+  await expect(measure.getByRole("heading", { name: "Mesure", exact: true })).toBeFocused();
   await expect(measure).toContainText("fixés par AlpiSafe");
   for (const words of ["15 km", "3 h", "40 km"]) await expect(measure).toContainText(words);
-  await expect(measure.getByRole("listitem").nth(1)).toContainText("au-delà de 15 km");
-  await expect(measure.getByRole("listitem").nth(1)).toContainText("au-delà de 3 h");
+  await expect(items(page, "FIC2")).toContainText("au-delà de 15 km");
+  await expect(items(page, "FIC2")).toContainText("au-delà de 3 h");
 });
 
 test("la page des sources dit d'où viennent les mesures de neige et ce qui part", async ({ page }) => {
@@ -184,10 +217,11 @@ test("la page des sources dit d'où viennent les mesures de neige et ce qui part
   const row = page.getByRole("row", { name: /mesures de neige/i });
   await expect(row).toContainText("seuls des codes de station partent, aucune coordonnée");
   await expect(row.getByRole("link", { name: /SLF/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /postes nivo-météo/i })).toContainText("aucune coordonnée ne part");
 });
 
 test("le relais refuse une demande mal formée avant de solliciter le SLF", async ({ request }) => {
-  for (const query of ["stations=", "stations=DAV2,MUT2,TUM2,ADE2", "stations=../x"]) {
+  for (const query of ["stations=", "stations=DAV2,MUT2,TUM2,ADE2,ALB2,VSC1", "stations=../x"]) {
     expect((await request.get(`/api/neige/ch?${query}`)).status()).toBe(400);
   }
 });

@@ -1,0 +1,171 @@
+"use client";
+
+/** Mesures de stations et relevés de postes les plus proches du point, au clic. */
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { compass, formatMoment, formatWhole, type Point } from "@/domain/weather/forecast";
+import type { NearPost, Post } from "@/domain/weather/nivo";
+import { SNOW_EXPIRED_SECONDS, SNOW_FAR_KM, SNOW_MAX_KM, SNOW_OLD_SECONDS, type SnowNote, type SnowStationView } from "@/domain/weather/snow";
+import { fetchNearbySnow, type NearbySnow } from "@/lib/snow";
+import { snowTexts } from "@/i18n/fr-neige";
+import { providers } from "@/providers";
+
+type Step = "idle" | "asking" | "failed";
+const texts = snowTexts.measure;
+
+const ago = (seconds: number) =>
+  seconds < 3600 ? texts.ago.minutes(Math.max(1, Math.round(seconds / 60))) : texts.ago.hours(Math.round(seconds / 3600));
+
+/** Une valeur absente s'écrit « non fourni », jamais zéro. */
+const amount = (value: number | null | undefined, unit: string) =>
+  value === null || value === undefined ? snowTexts.absent : `${formatWhole(value)} ${unit}`;
+const wind = (speed: number | null | undefined, direction: number | null | undefined) =>
+  texts.from(amount(speed, "km/h"), speed ? compass(direction ?? null) : null);
+const distance = (km: number) => (Math.round(km * 10) / 10).toLocaleString("fr-FR");
+
+const noteText = (note: SnowNote) => {
+  if (note === "far") return texts.notes.far(SNOW_FAR_KM);
+  if (note === "old") return texts.notes.old(SNOW_OLD_SECONDS / 3600);
+  if (note === "expired") return texts.notes.expired(SNOW_EXPIRED_SECONDS / 3600);
+  return texts.notes["no-value"];
+};
+
+function Group({ title, empty, children }: { title: string; empty: boolean; children: ReactNode }) {
+  if (empty) return null;
+  return (
+    <div className="stack">
+      <h5>{title}</h5>
+      {children}
+    </div>
+  );
+}
+
+function Station({ station, kind, timezone, askedAt }: { station: SnowStationView; kind: "snow" | "wind"; timezone: string; askedAt: number }) {
+  const { weather } = station;
+  // Une station de vent ne mesure pas la neige : son absence de hauteur n'est pas à signaler.
+  const notes = kind === "wind" ? station.notes.filter((note) => note === "far") : station.notes;
+  return (
+    <li>
+      <strong>{station.label} ({station.code})</strong>
+      <span>{texts.place(distance(station.km), formatWhole(station.elevation))}</span>
+      {station.depth !== null && station.measuredAt !== null && station.ageSeconds !== null && (
+        <span>{texts.reading(formatWhole(station.depth), formatMoment(station.measuredAt, timezone), ago(station.ageSeconds))}</span>
+      )}
+      <span>
+        {weather
+          ? texts.stationWeather(amount(weather.air, "°C"), wind(weather.windKmh, weather.windFrom), amount(weather.gustKmh, "km/h"), formatMoment(weather.at, timezone), ago(Math.max(0, askedAt / 1000 - weather.at)))
+          : texts.noWeather}
+      </span>
+      {notes.map((note) => <span key={note}>{noteText(note)}</span>)}
+    </li>
+  );
+}
+
+function PostEntry({ near, timezone, children }: { near: NearPost; timezone: string; children: ReactNode }) {
+  const { post } = near;
+  return (
+    <li>
+      <strong>{post.label}</strong>
+      <span>{texts.place(distance(near.km), formatWhole(post.elevation), "poste")}</span>
+      {children}
+      <span>{texts.measuredAt(formatMoment(post.measuredAt, timezone), ago(near.ageSeconds))}</span>
+      {near.far && <span>{texts.farPost(SNOW_FAR_KM)}</span>}
+    </li>
+  );
+}
+
+function FrenchValues({ post }: { post: Post }) {
+  return (
+    <>
+      <span>{texts.postSnow(amount(post.depth, "cm"), amount(post.fresh, "cm"))}</span>
+      <span>{texts.postWeather(amount(post.air, "°C"), wind(post.windKmh, post.windFrom), amount(post.snowSurface, "°C"))}</span>
+      <span>{texts.drift(post.drift ?? null)}</span>
+      {post.avalanche && <span>{texts.avalanche(post.avalanche.kind, post.avalanche.altitude, post.avalanche.aspect)}</span>}
+    </>
+  );
+}
+
+function Results({ answer, timezone }: { answer: Extract<NearbySnow, { status: "ok" }>; timezone: string }) {
+  const shared = { timezone, askedAt: answer.askedAt };
+  return (
+    <>
+      <p className="hint">{texts.reference}</p>
+      <Group title={texts.groups.stations} empty={!answer.stations.length}>
+        <ul className="forecast-models">{answer.stations.map((entry) => <Station key={entry.code} station={entry} kind="snow" {...shared} />)}</ul>
+      </Group>
+      <Group title={texts.groups.wind} empty={!answer.wind.length}>
+        <ul className="forecast-models">{answer.wind.map((entry) => <Station key={entry.code} station={entry} kind="wind" {...shared} />)}</ul>
+      </Group>
+      <Group title={texts.groups.plots} empty={!answer.plots.length}>
+        <ul className="forecast-models">
+          {answer.plots.map((near) => (
+            <PostEntry key={near.post.code} near={near} timezone={timezone}>
+              <span>{texts.plot(amount(near.post.depth, "cm"), amount(near.post.fresh, "cm"))}</span>
+            </PostEntry>
+          ))}
+        </ul>
+      </Group>
+      <Group title={texts.groups.french} empty={!answer.french.length}>
+        <ul className="forecast-models">
+          {answer.french.map((near) => <PostEntry key={near.post.code} near={near} timezone={timezone}><FrenchValues post={near.post} /></PostEntry>)}
+        </ul>
+        <p className="hint">
+          {answer.french.every((near) => !near.post.avalanche) && `${texts.noAvalanche} `}
+          {texts.avalancheCaveat}
+        </p>
+      </Group>
+      <p className="hint">{texts.asked(formatMoment(answer.askedAt / 1000, timezone))}</p>
+    </>
+  );
+}
+
+export function SnowMeasures({ point, timezone }: { point: Point; timezone: string }) {
+  const [step, setStep] = useState<Step>("idle");
+  const [answer, setAnswer] = useState<NearbySnow | null>(null);
+  const latest = useRef(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Après la demande, le lecteur d'écran et le clavier arrivent sur le résultat, pas sur un bouton disparu.
+  useEffect(() => {
+    if (answer || step === "failed") heading.current?.focus();
+  }, [answer, step]);
+  const slf = providers.snowStations.enabled;
+  const france = providers.nivoFr.enabled;
+  const ask = async () => {
+    const request = (latest.current += 1);
+    setStep("asking");
+    const result = await fetchNearbySnow(point, { slf, france });
+    if (request !== latest.current) return;
+    setAnswer(result.status === "failed" ? null : result);
+    setStep(result.status === "failed" ? "failed" : "idle");
+  };
+  return (
+    <section className="stack" aria-labelledby="snow-measure-title" data-testid="snow-measure">
+      <h4 id="snow-measure-title" ref={heading} tabIndex={-1}>{texts.title}</h4>
+      {!answer && <p className="hint">{texts.send}</p>}
+      {!answer && <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>}
+      {step === "failed" && <p role="alert" className="notice">{texts.failed}</p>}
+      <p role="status" className="hint">{step === "asking" ? texts.asking : ""}</p>
+      {answer?.status === "none" && <p className="notice">{texts.none}</p>}
+      {answer?.status === "ok" && (
+        <>
+          {answer.failed.map((source) => <p key={source} className="notice">{texts.sourceFailed[source]}</p>)}
+          <Results answer={answer} timezone={timezone} />
+        </>
+      )}
+      {france && <p className="hint">{texts.frenchLimits}</p>}
+      <p className="hint">{texts.limits}</p>
+      <p className="hint">{texts.thresholds(SNOW_FAR_KM, SNOW_OLD_SECONDS / 3600, SNOW_MAX_KM)}</p>
+      {slf && (
+        <p className="hint">
+          {texts.source}<a href="https://www.slf.ch" rel="noopener">{texts.sourceName}</a>{texts.licenceWord}
+          <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>{texts.sourceEnd}
+        </p>
+      )}
+      {france && (
+        <p className="hint">
+          {texts.franceSource}<a href="https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique" rel="noopener">{texts.franceSourceName}</a>{texts.licenceWord}
+          <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" rel="license noopener">Licence Ouverte 2.0</a>{texts.franceSourceEnd}
+        </p>
+      )}
+    </section>
+  );
+}
