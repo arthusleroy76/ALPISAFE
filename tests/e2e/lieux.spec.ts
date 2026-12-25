@@ -46,7 +46,7 @@ test("hors de France, OpenStreetMap prend la recherche, et c’est annoncé", as
   await field.press("Enter");
   await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeVisible();
 
-  await choose(page, WHERE, "Alpes, Pyrénées, Corse (OpenStreetMap)");
+  await choose(page, WHERE, "Alpes, Pyrénées, Corse (OSM)");
   // Les résultats d'un service ne restent pas sous le nom de l'autre : changer de source, résultats affichés, redemande au service choisi.
   await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeHidden();
   await expect(page.getByText("Alpes, Pyrénées et Corse, Andorre comprise, données OpenStreetMap plus ou moins complètes.", { exact: false })).toBeVisible();

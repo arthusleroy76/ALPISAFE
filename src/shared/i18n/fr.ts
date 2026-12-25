@@ -1023,7 +1023,7 @@ export const fr = {
     limit: "Une webcam montre un seul angle à un instant donné : ce n’est ni une observation du terrain ni un feu vert.",
   },
   search: {
-    sources: { ign: "France (IGN)", osm: "Alpes, Pyrénées, Corse (OpenStreetMap)" } satisfies Record<SearchSource, string>,
+    sources: { ign: "France (IGN)", osm: "Alpes, Pyrénées, Corse (OSM)" } satisfies Record<SearchSource, string>,
     /** Ce qui est couvert et ce qui part, dit avant l'envoi. */
     lead: {
       ign: "Alpes, Pyrénées et Corse, en France.",
@@ -1043,7 +1043,7 @@ export const fr = {
     searching: "Recherche en cours…",
     found: (count: number) => `${count} ${count > 1 ? "lieux trouvés" : "lieu trouvé"}. Vérifie la commune avant de te fier au résultat.`,
     nothing: {
-      ign: (query: string) => `Rien trouvé pour « ${query} » en France. Essaie « Alpes, Pyrénées, Corse (OpenStreetMap) » ou un nom plus court.`,
+      ign: (query: string) => `Rien trouvé pour « ${query} » en France. Essaie « Alpes, Pyrénées, Corse (OSM) » ou un nom plus court.`,
       osm: (query: string) => `Rien trouvé pour « ${query} » dans OpenStreetMap. Essaie un autre nom, par exemple dans la langue du pays.`,
     } satisfies Record<SearchSource, (query: string) => string>,
     refused: {
