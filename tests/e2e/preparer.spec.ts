@@ -1035,3 +1035,12 @@ test("massif sans trace : une invitation à joindre un tracé, aucune liste ni l
   await expect(around(page).getByRole("listitem")).toHaveCount(0);
   expect(asked).toEqual([]);
 });
+
+test("trace illisible : la recherche part du lieu, et la page le dit", async ({ page }) => {
+  await catalogueWith(page, [fiche("r1", "Refuge du Col", 45.385, 6.83)]);
+  await seed(page, { place: fictivePlace, night: { planned: true, hut: "", booking: "a-faire", bookedFor: "", bookedHut: "" } }, { fileName: "x.gpx", demo: false, text: "pas une trace" });
+  await page.goto("/fr/preparer/organisation?sortie=posee");
+  await expect(around(page)).toContainText("Refuge du Col");
+  await expect(around(page)).toContainText("La trace jointe n’a pas pu être lue");
+  await expect(page.getByRole("button", { name: "Chercher un refuge" })).toBeEnabled();
+});

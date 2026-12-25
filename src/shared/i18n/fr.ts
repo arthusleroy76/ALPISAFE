@@ -220,6 +220,7 @@ export const fr = {
         radius: "Distance au tracé, à vol d’oiseau",
         radii: { 500: "500 m", 1000: "1 km", 3000: "3 km", 5000: "5 km" },
         reading: "Lecture de la trace…",
+        unreadable: "La trace jointe n’a pas pu être lue : la recherche part du lieu.",
         loading: "Recherche dans le catalogue…",
         failed: "Le catalogue des refuges et abris n’a pas pu être lu.",
         retry: "Réessayer",

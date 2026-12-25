@@ -21,7 +21,7 @@ import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
 import { Reasons } from "./Reasons";
-import { useTrack } from "./useTrack";
+import { useTrackRead } from "./useTrack";
 
 /** À la demande : le catalogue ne pèse pas sur les autres étapes. */
 const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalogue/CorridorHuts"));
@@ -178,9 +178,10 @@ function Body() {
   useStepVisit("organisation");
   const { outing, update } = useParcours();
   const place = outing?.prep?.place;
-  const track = useTrack(outing?.main?.text ?? null);
+  const { track, failed } = useTrackRead(outing?.main?.text ?? null);
   if (!outing || !place) return <NeedPlace />;
-  const attached = !!outing.main;
+  // Une trace illisible ne bloque pas la recherche : elle repart du lieu, et le bloc le dit.
+  const attached = !!outing.main && !failed;
   const segments = track?.segments ?? null;
   return (
     <>
@@ -191,7 +192,7 @@ function Body() {
         <MiniMap step="organisation" />
       </div>
       <CorridorHuts
-        key={`${outing.id}-${placeKey(place)}`} place={place} attached={attached} segments={segments}
+        key={`${outing.id}-${placeKey(place)}`} place={place} attached={attached} unreadable={failed} segments={segments}
         attachHref={`${prepHref("lieu", outing.id)}#changer`} today={localDay(new Date())}
         onPick={outing.prep!.night.planned ? (name) => update((now) => chooseHut(now, name.slice(0, HUT_MAX))) : null}
       />

@@ -57,9 +57,11 @@ function Group({ title, list, today, onPick }: { title: string; list: Nearby[]; 
   );
 }
 
-export default function CorridorHuts({ place, attached, segments, attachHref, today, onPick }: {
+export default function CorridorHuts({ place, attached, unreadable, segments, attachHref, today, onPick }: {
   place: { kind: string; lat: number; lng: number };
   attached: boolean;
+  /** Une trace est jointe, mais sa lecture a échoué. */
+  unreadable: boolean;
   /** `null` : la trace jointe n'est pas encore lue. */
   segments: TrackSegment[] | null;
   attachHref: string;
@@ -112,6 +114,7 @@ export default function CorridorHuts({ place, attached, segments, attachHref, to
   return (
     <section className="prep-around" aria-labelledby="prep-around-title">
       <h2 id="prep-around-title" ref={heading} tabIndex={-1}>{scope.kind === "track" || scope.kind === "waiting" ? a.title : a.titlePlace}</h2>
+      {unreadable && <p className="notice notice-warn">{a.unreadable}</p>}
       {scope.kind === "massif" && (
         <>
           <p>{a.massif}</p>
