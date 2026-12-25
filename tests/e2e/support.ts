@@ -140,7 +140,18 @@ function nivoBody() {
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr" | "meteoswiss">; unexpected: string[] };
+
+/** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
+function meteoSwissCsv(url: URL) {
+  const code = url.pathname.split("/").at(-2)!.toUpperCase();
+  const at = new Date(Date.now() - 20 * 60_000).toISOString();
+  const stamp = `${at.slice(8, 10)}.${at.slice(5, 7)}.${at.slice(0, 4)} ${at.slice(11, 16)}`;
+  return [
+    "station_abbr;reference_timestamp;tre200s0;ure200s0;fu3010z0;dkl010z0;fu3010z1;rre150z0;sre000z0;htoauts0",
+    `${code};${stamp};-3.2;71;18;225;40;;7;52`,
+  ].join("\n");
+}
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -378,6 +389,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           return network.down.has("avalanche") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: bulletinBody(network.down.has("avalanche-expired")) });
         }
         const headers = { "access-control-allow-origin": "*" };
+        if (url.hostname === "data.geo.admin.ch") {
+          return network.down.has("meteoswiss") ? route.fulfill({ headers, status: 404, body: "" }) : route.fulfill({ headers, body: meteoSwissCsv(url), contentType: "text/csv" });
+        }
         if (url.hostname === "tiles.openfreemap.org") {
           if (url.pathname === "/planet") {
             return route.fulfill({ headers, json: { tilejson: "3.0.0", tiles: ["https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf"], maxzoom: 14, attribution: OPENFREEMAP_CREDIT } });

@@ -2,6 +2,7 @@
 
 /** Mesures de stations et relevés de postes les plus proches du point, au clic. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SWISS_INTERVAL_MINUTES, type SwissStationView } from "@/features/meteo-avalanches/meteo/logique/meteosuisse";
 import { compass, formatMoment, formatWhole, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { NearPost, Post } from "@/features/meteo-avalanches/meteo/logique/nivo";
 import { SNOW_EXPIRED_SECONDS, SNOW_FAR_KM, SNOW_MAX_KM, SNOW_OLD_SECONDS, type SnowNote, type SnowStationView } from "@/features/meteo-avalanches/meteo/logique/snow";
@@ -60,6 +61,37 @@ function Station({ station, kind, timezone, askedAt }: { station: SnowStationVie
   );
 }
 
+const millimetres = (value: number | null | undefined) =>
+  value === null || value === undefined ? snowTexts.absent : `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mm`;
+
+function SwissStation({ station, timezone }: { station: SwissStationView; timezone: string }) {
+  const { reading, measuredAt, ageSeconds } = station;
+  return (
+    <li>
+      <strong>{station.label} ({station.code})</strong>
+      <span>{texts.place(distance(station.km), formatWhole(station.elevation))}</span>
+      {reading && measuredAt !== null && ageSeconds !== null && (
+        <>
+          <span>{texts.stationWeather(amount(reading.air, "°C"), wind(reading.windKmh, reading.windFrom), amount(reading.gustKmh, "km/h"), formatMoment(measuredAt, timezone), ago(ageSeconds), SWISS_INTERVAL_MINUTES)}</span>
+          {station.measuresSnow && <span>{texts.swissDepth(amount(reading.depth, "cm"))}</span>}
+          <details>
+            <summary>{texts.swissMore}</summary>
+            <span>{texts.swissDetails(amount(reading.humidity, "%"), millimetres(reading.rain), amount(reading.sunshine, "min"))}</span>
+          </details>
+        </>
+      )}
+      {station.notes.map((note) => (
+        <span key={note}>
+          {note === "far" ? texts.notes.farWeather(SNOW_FAR_KM)
+            : note === "old" ? texts.notes.old(SNOW_OLD_SECONDS / 3600, SWISS_INTERVAL_MINUTES)
+              : note === "expired" ? texts.notes.expired(SNOW_EXPIRED_SECONDS / 3600)
+                : texts.swissNoValue}
+        </span>
+      ))}
+    </li>
+  );
+}
+
 function PostEntry({ near, timezone, children }: { near: NearPost; timezone: string; children: ReactNode }) {
   const { post } = near;
   return (
@@ -95,6 +127,9 @@ function Results({ answer, timezone }: { answer: Extract<NearbySnow, { status: "
       <Group title={texts.groups.wind} empty={!answer.wind.length}>
         <ul className="forecast-models">{answer.wind.map((entry) => <Station key={entry.code} station={entry} kind="wind" {...shared} />)}</ul>
       </Group>
+      <Group title={texts.groups.swiss} empty={!answer.swiss.length}>
+        <ul className="forecast-models">{answer.swiss.map((entry) => <SwissStation key={entry.code} station={entry} timezone={timezone} />)}</ul>
+      </Group>
       <Group title={texts.groups.plots} empty={!answer.plots.length}>
         <ul className="forecast-models">
           {answer.plots.map((near) => (
@@ -129,10 +164,11 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
   }, [answer, step]);
   const slf = providers.snowStations.enabled;
   const france = providers.nivoFr.enabled;
+  const swiss = providers.meteoSwiss.enabled ? providers.meteoSwiss.url : undefined;
   const ask = async () => {
     const request = (latest.current += 1);
     setStep("asking");
-    const result = await fetchNearbySnow(point, { slf, france });
+    const result = await fetchNearbySnow(point, { slf, france, meteoSwiss: swiss });
     if (request !== latest.current) return;
     setAnswer(result.status === "failed" ? null : result);
     setStep(result.status === "failed" ? "failed" : "idle");
@@ -141,6 +177,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
     <section className="stack" aria-labelledby="snow-measure-title" data-testid="snow-measure">
       <h4 id="snow-measure-title" ref={heading} tabIndex={-1}>{texts.title}</h4>
       {!answer && <p className="hint">{texts.send}</p>}
+      {!answer && swiss && <p className="hint">{texts.swissSend}</p>}
       {!answer && <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>}
       {step === "failed" && <p role="alert" className="notice">{texts.failed}</p>}
       <p role="status" className="hint">{step === "asking" ? texts.asking : ""}</p>
@@ -158,6 +195,12 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
         <p className="hint">
           {texts.source}<a href="https://www.slf.ch" rel="noopener">{texts.sourceName}</a>{texts.licenceWord}
           <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>{texts.sourceEnd}
+        </p>
+      )}
+      {swiss && (
+        <p className="hint">
+          <a href="https://opendatadocs.meteoswiss.ch/a-data-groundbased/a1-automatic-weather-stations" rel="noopener">{texts.swissSource}</a>{texts.licenceWord}
+          <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>{texts.swissSourceEnd}
         </p>
       )}
       {france && (
