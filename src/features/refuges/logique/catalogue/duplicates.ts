@@ -39,7 +39,7 @@ const included = (a: string, b: string) => {
 };
 const closeName = (a: Structure, b: Structure) => namesOf(a).some((one) => namesOf(b).some((two) => included(one, two) || included(two, one)));
 
-const WINTER_NAME = /hiver|winter|invern|zimsk|hors gardiennage/i;
+export const WINTER_NAME = /hiver|winter|invern|zimsk|hors gardiennage/i;
 const isWinterRoom = (structure: Structure) => WINTER_NAME.test(structure.name ?? "");
 /** Un local d'hiver ou une autre nature peut être un autre abri : le cacher serait pire qu'un doublon visible. */
 const sameKind = (a: Structure, b: Structure) => a.category === b.category && isWinterRoom(a) === isWinterRoom(b);

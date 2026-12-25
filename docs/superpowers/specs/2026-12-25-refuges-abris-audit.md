@@ -138,3 +138,10 @@ Fini quand : les tests passent, le rapport d'import liste comptes, doublons et r
 - Tests unitaires : 1 768 sur 1 768, dans 150 fichiers.
 - Parcours navigateur du périmètre (navigation, refuges, outil refuges, préparer, mobile, budget de poids) : 139 sur 139 (ordinateur et mobile simulés, 2 min 36 s).
 - Pas lancé : le reste des parcours, que la CI exécute à chaque PR.
+
+## 10. Organismes publics (25/12/2026)
+
+- **Base à part**, pour la licence : le catalogue est sous ODbL ; les listes publiques restent une base indépendante (`public/data/refuges-officiels/`), reliée par identifiant de structure (notion de « Collective Database » de l'OSMF). Rien n'est recopié dans une fiche du catalogue, et ni les états, ni les filtres, ni `points.json` n'en dépendent.
+- **Liaison sans ambiguïté seulement** (`logique/catalogue/officiel.ts`) : une seule structure convient, et une seule fiche de la même source la réclame. Même nom distinctif à 150 m au plus, ou nom inclus dans l'autre (un mot commun de 4 lettres) à 50 m au plus. Jamais un bivouac avec un refuge, un refuge gardé avec un abri, un local d'hiver ou une annexe avec le refuge. Une fiche sans nom n'est jamais reliée. Le reste va dans `docs/refuges/officiel-a-relire.json`.
+- **Affichage** : jamais « officiel » (la Licence Ouverte 2.0 et l'IODL 2.0 interdisent de donner ce caractère à une reprise). Trois cas séparés : trouvé, aucun organisme lu ne le donne, lecture en échec ; et la zone sans aucune liste.
+- **Chargement** : à l'ouverture d'une fiche, `index.json` puis la seule case utile.

@@ -4,6 +4,7 @@ import { sheet, type Fact, type SheetRow } from "@/features/refuges/logique/cata
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { httpsLink } from "@/features/refuges/logique/opening";
 import { catalogueTexts as t, refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
+import { OfficialSources } from "./OfficialSources";
 import { ShapeIcon } from "./ShapeIcon";
 
 const LINKS = new Set(["site", "siteReservation"]);
@@ -94,6 +95,7 @@ export function StructureSheet({ structure, today, heading }: { structure: Struc
         {confirmation.checks.length === 0 && <p>{t.neverConfirmed}</p>}
         {confirmation.checks.map(({ day, fields }) => <p key={day}>{t.confirmedOn(fields, day)}</p>)}
       </section>
+      <OfficialSources key={structure.id} structure={structure} />
       <section className="sheet-block">
         <h3>{t.sources}</h3>
         <ul>

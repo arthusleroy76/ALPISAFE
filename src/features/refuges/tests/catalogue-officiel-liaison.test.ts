@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { covered, linkOfficial, officialName, type Official, type OfficialIndex } from "@/features/refuges/logique/catalogue/officiel";
+import { structure } from "./fixtures-catalogue";
+
+/** Déplace vers le nord de `m` mètres. */
+const north = (m: number) => 45.5 + m / 111_195;
+const official = (name: string | null, m = 0, part: Partial<Official> = {}): Official => ({
+  source: "ign", ref: `${name}-${m}`, name, nature: "Refuge non gardé", altitude: null, lat: north(m), lng: 6.5,
+  confirmedOn: null, date: "2026-11-12", url: null, unusable: false, ...part,
+});
+const linked = (records: Official[], ...structures: ReturnType<typeof structure>[]) =>
+  linkOfficial(records, structures).links.map((link) => [link.record.name, link.structureId]);
+
+describe("nom comparé", () => {
+  it("ignore type, organisme, accents et articles", () => {
+    expect(officialName("Blüemlisalphütte SAC")).toBe(officialName("Blüemlisalphütte"));
+    expect(officialName("Rifugio Antermoia - CAI")).toBe(officialName("ANTERMOIA"));
+    expect(officialName("Bivacco Sergio Baroni")).toBe(officialName("BARONI Sergio"));
+    expect(officialName("Cabane des Audannes CAS")).toBe("audannes");
+    expect(officialName("Refuge")).toBe("");
+  });
+});
+
+describe("liaison d'une fiche à une structure", () => {
+  const goûter = structure({ id: "r1", name: "Refuge du Goûter" });
+
+  it("même nom à 150 m au plus", () => {
+    expect(linked([official("Refuge du Gouter", 140)], goûter)).toEqual([["Refuge du Gouter", "r1"]]);
+    expect(linked([official("Refuge du Gouter", 200)], goûter)).toEqual([]);
+  });
+
+  it("par un autre nom de la structure", () => {
+    expect(linked([official("Refuge Vallot", 20)], structure({ id: "r2", name: "Abri X", otherNames: [{ lang: null, name: "Refuge Vallot" }] }))).toHaveLength(1);
+  });
+
+  it("nom inclus dans l'autre : à 50 m au plus, avec un mot distinctif de quatre lettres", () => {
+    const denza = structure({ id: "r3", name: "Rifugio Francesco Denza" });
+    expect(linked([official("Rifugio Denza", 40)], denza)).toHaveLength(1);
+    expect(linked([official("Rifugio Denza", 80)], denza)).toEqual([]);
+    expect(linked([official("Cabane du Col", 10)], structure({ name: "Cabane du Col Vert" }))).toEqual([]);
+  });
+
+  it("homonyme à plus de 300 m : ni liée, ni à relire", () => {
+    const result = linkOfficial([official("Refuge du Goûter", 500)], [goûter]);
+    expect([result.links, result.review]).toEqual([[], []]);
+    expect(result.none).toHaveLength(1);
+  });
+
+  it("nom différent ou même nom entre 150 et 300 m : à relire", () => {
+    const result = linkOfficial([official("Refuge de Tête Rousse", 10), official("Refuge du Goûter", 250)], [goûter]);
+    expect(result.links).toEqual([]);
+    expect(result.review.map((entry) => entry.reason).sort()).toEqual(["même nom, à plus de 150 m", "nom différent"]);
+  });
+
+  it("deux candidats : rien", () => {
+    const result = linkOfficial([official("Refuge du Goûter", 30)], [goûter, structure({ id: "r9", name: "Refuge du Goûter", lat: north(60) })]);
+    expect(result.links).toEqual([]);
+    expect(result.review[0]).toMatchObject({ reason: "plusieurs candidats" });
+  });
+
+  it("structure réclamée par deux fiches de la même source : aucune", () => {
+    const result = linkOfficial([official("Refuge du Goûter", 10), official("Refuge du Gouter", 20)], [goûter]);
+    expect(result.links).toEqual([]);
+    expect(result.review.map((entry) => entry.reason)).toEqual(["structure réclamée par plusieurs fiches", "structure réclamée par plusieurs fiches"]);
+  });
+
+  it("deux sources différentes peuvent nommer la même structure", () => {
+    expect(linked([official("Refuge du Goûter", 10), official("Refuge du Goûter", 20, { source: "swisstopo" })], goûter)).toHaveLength(2);
+  });
+
+  it("jamais entre un bivouac et un refuge", () => {
+    const bivouac = structure({ name: "Bivouac du Goûter", category: "bivouac" });
+    expect(linked([official("Refuge du Goûter", 5)], bivouac)).toEqual([]);
+    expect(linked([official("GOUTER", 5, { nature: "BIVACCO" })], goûter)).toEqual([]);
+    expect(linked([official("Bivouac du Goûter", 5, { nature: "" })], goûter)).toEqual([]);
+  });
+
+  it("jamais un refuge gardé sur un abri, ni un « Abri » sur un refuge", () => {
+    const abri = structure({ name: "Abri du Goûter", category: "abri" });
+    expect(linked([official("Refuge du Goûter", 5, { nature: "Refuge gardé" })], abri)).toEqual([]);
+    expect(linked([official("Abri du Goûter", 5, { nature: "Abri de montagne" })], goûter)).toEqual([]);
+  });
+
+  it("jamais entre un local d'hiver ou une annexe et le refuge voisin", () => {
+    expect(linked([official("Refuge du Goûter", 5)], structure({ name: "Refuge du Goûter - local d'hiver" }))).toEqual([]);
+    expect(linked([official("Refuge du Goûter", 5)], structure({ name: "Ancien refuge du Goûter" }))).toEqual([]);
+  });
+
+  it("fiche sans nom : jamais liée", () => {
+    const result = linkOfficial([official(null, 1)], [goûter]);
+    expect(result.links).toEqual([]);
+    expect(result.unnamed).toHaveLength(1);
+  });
+});
+
+describe("zone couverte par les listes lues", () => {
+  const index = { sources: [{ id: "trente", bbox: [10.4, 45.7, 12, 46.5] }], cells: [] } as unknown as OfficialIndex;
+  const at = (countries: string[], region: string | null, lat = 46, lng = 11) => covered({ countries, region, lat, lng }, index);
+
+  it("France, Suisse, Liechtenstein, Vénétie, Trentin ; pas l'Autriche, la Slovénie ni le Tyrol du Sud", () => {
+    expect([at(["FR"], null), at(["CH"], null), at(["LI"], null), at(["IT"], "Vénétie"), at(["IT"], "Trentin-Haut-Adige")]).toEqual([true, true, true, true, true]);
+    expect([at(["AT"], null), at(["SI"], null), at(["IT"], "Lombardie"), at(["IT"], "Trentin-Haut-Adige", 46.9)]).toEqual([false, false, false, false]);
+  });
+});

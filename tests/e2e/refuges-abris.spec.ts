@@ -171,6 +171,36 @@ test("fiche en échec, puis « Réessayer »", async ({ page }) => {
   await expect(title(page, GOUTER.name)).toBeVisible();
 });
 
+test("organismes publics : leur fiche, leur date, et la seule case utile lue à l'ouverture", async ({ page }) => {
+  const read: string[] = [];
+  page.on("request", (request) => void (request.url().includes("/data/refuges-officiels/") && read.push(request.url().split("/").pop()!)));
+  await open(page);
+  expect(read).toEqual([]);
+  await search(page).fill("gouter");
+  await row(page, GOUTER.name).click();
+  const sheet = page.getByRole("region", { name: "Voir la fiche" });
+  await expect(sheet.getByRole("heading", { name: "Selon les organismes publics" })).toBeVisible();
+  await expect(sheet.locator(".sheet-official li").filter({ hasText: "IGN, BD TOPO" })).toContainText("Confirmé par l’IGN le 25 avril 2024.");
+  expect(read).toEqual(["index.json", "N45E006.json"]);
+  await expect(page.locator(".catalogue-panel").getByRole("link", { name: "Licence Ouverte 2.0" })).toBeVisible();
+});
+
+test("organismes publics : zone sans liste, c'est dit", async ({ page }) => {
+  await open(page, "/fr/refuges?fiche=r00715a808610");
+  await expect(page.getByText("Aucune liste d’un organisme public n’est lue pour cette zone.")).toBeVisible();
+});
+
+test("organismes publics : lecture en échec, la fiche reste, puis « Réessayer »", async ({ page }) => {
+  await page.route("**/data/refuges-officiels/index.json", (route) => route.abort());
+  await open(page, `/fr/refuges?fiche=${GOUTER.id}`);
+  const sheet = page.getByRole("region", { name: "Voir la fiche" });
+  await expect(sheet.getByRole("alert")).toContainText("n’ont pas pu être lues");
+  await expect(title(page, GOUTER.name)).toBeVisible();
+  await page.unroute("**/data/refuges-officiels/index.json");
+  await sheet.getByRole("button", { name: "Réessayer" }).click();
+  await expect(sheet.locator(".sheet-official li").first()).toBeVisible();
+});
+
 test("au clavier : chercher, ouvrir, revenir", async ({ page }) => {
   await open(page);
   await search(page).focus();

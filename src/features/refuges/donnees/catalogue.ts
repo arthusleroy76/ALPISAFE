@@ -19,15 +19,15 @@ const readCell = (json: unknown): Structure[] | null => {
   return Array.isArray(structures) ? (structures as Structure[]) : null;
 };
 
-export function createCatalogue(fetcher: typeof fetch = (input, init) => fetch(input, init)) {
+/** Fichiers JSON d'un dossier du site. Rejette si un fichier manque ou est illisible. */
+export function jsonFiles(folder: string, fetcher: typeof fetch) {
   const kept = new Map<string, Promise<unknown>>();
 
-  /** Rejette si le fichier manque ou est illisible. */
-  function file<T>(name: string, read: (json: unknown) => T | null): Promise<T> {
+  return function file<T>(name: string, read: (json: unknown) => T | null): Promise<T> {
     let pending = kept.get(name) as Promise<T> | undefined;
     if (!pending) {
       pending = (async () => {
-        const response = await fetcher(`${FOLDER}${name}`);
+        const response = await fetcher(`${folder}${name}`);
         const value = response.ok ? read(await response.json()) : null;
         if (value === null) throw new Error(`${name} illisible`);
         return value;
@@ -36,7 +36,11 @@ export function createCatalogue(fetcher: typeof fetch = (input, init) => fetch(i
       kept.set(name, pending);
     }
     return pending;
-  }
+  };
+}
+
+export function createCatalogue(fetcher: typeof fetch = (input, init) => fetch(input, init)) {
+  const file = jsonFiles(FOLDER, fetcher);
 
   const index = () => file("index.json", readIndex);
   const cell = (id: string) => file(`${id}.json`, readCell);
