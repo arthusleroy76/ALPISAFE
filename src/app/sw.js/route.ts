@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { buildKillSwitchServiceWorkerScript, buildServiceWorkerScript, resolveServiceWorkerVersion } from "@/domain/offline/build-service-worker";
+import { buildKillSwitchServiceWorkerScript, buildServiceWorkerScript, resolveServiceWorkerVersion } from "@/features/hors-ligne/logique/build-service-worker";
 
 /**
  * Sert `/sw.js` : un fichier statique figerait `VERSION` jusqu'au prochain changement de ligne, qu'on

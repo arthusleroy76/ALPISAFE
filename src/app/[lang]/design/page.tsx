@@ -5,8 +5,8 @@ import "@fontsource/barlow-condensed/700.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
 import "@fontsource-variable/bricolage-grotesque/wght.css";
 import type { Metadata } from "next";
-import { ContourArt } from "@/components/ContourArt";
-import { ACTIVE_DIRECTION, directions, themeCss, type Direction } from "@/design/tokens";
+import { ContourArt } from "@/ui/composants/ContourArt";
+import { ACTIVE_DIRECTION, directions, themeCss, type Direction } from "@/ui/styles/tokens";
 import "./design.css";
 
 export const metadata: Metadata = { title: "Directions visuelles (document de travail)", robots: { index: false, follow: false } };

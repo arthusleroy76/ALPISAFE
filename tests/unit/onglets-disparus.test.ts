@@ -10,7 +10,7 @@ const sources = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return sources(path);
-    return /\.tsx?$/.test(entry.name) ? [path] : [];
+    return /(?<!\.test)\.tsx?$/.test(entry.name) ? [path] : [];
   });
 
 /** Chaînes et textes JSX d'un fichier : l'arbre syntaxique laisse les commentaires de côté. */

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { OfflineOutings } from "@/components/offline/OfflineOutings";
-import { SiteFooter } from "@/components/SiteFooter";
-import { fr } from "@/i18n/fr";
-import { pageMetadata } from "@/seo/site";
+import { OfflineOutings } from "@/features/hors-ligne/composants/OfflineOutings";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { fr } from "@/shared/i18n/fr";
+import { pageMetadata } from "@/shared/seo/site";
 // La feuille « Relire » est celle du parcours : ses styles doivent être préchargés avec la page de repli.
-import "../preparer/preparer.css";
+import "@/features/preparation-sorties/preparer.css";
 
 const t = fr.offline;
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { JsonLd } from "@/components/JsonLd";
-import { StoriesView } from "@/components/meteo/StoriesView";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { StoriesView } from "@/features/meteo-avalanches/meteo/composants/StoriesView";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/meteo/retours",

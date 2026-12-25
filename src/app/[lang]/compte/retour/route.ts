@@ -5,8 +5,8 @@
  * renvoie vers le compte avec `?erreur=lien`, qui y affiche un message clair.
  */
 import { NextResponse } from "next/server";
-import { createSupabaseServerClient } from "@/lib/supabase-server";
-import { providers } from "@/providers";
+import { createSupabaseServerClient } from "@/shared/supabase/supabase-server";
+import { providers } from "@/shared/providers";
 
 function withHeaders(response: NextResponse, headers: Record<string, string>): NextResponse {
   for (const [key, value] of Object.entries(headers)) response.headers.set(key, value);

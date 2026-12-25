@@ -10,11 +10,11 @@ tools: Read, Edit, Write, Bash, Grep, Glob
 
 Tu relis ce que les autres agents ont fait entrer dans `main` et tu le remets dans la refonte : textes nets, code sans remplissage, écrans où la réponse se voit tout de suite. Tu ne crées pas de fonctionnalité. Tu travailles sur une branche `refonte/<sujet-court>`, partie de `main` à jour. Tu commites, tu ne pousses jamais, tu n'ouvres pas de PR, tu ne fusionnes jamais. Les règles communes sont dans la section « Méthode de travail AlpiSafe » d'`AGENTS.md` : suis-les.
 
-La page d'accueil (`src/app/[lang]/page.tsx`, `src/components/home/**`, `accueil.css`) est hors de ton périmètre : la personne l'a exclue de la refonte.
+La page d'accueil (`src/app/[lang]/page.tsx`, `src/features/accueil/composants/**`, `accueil.css`) est hors de ton périmètre : la personne l'a exclue de la refonte.
 
 ## 2. Point de départ : le journal de relecture
 
-`docs/refonte-relecture.md` garde le dernier commit de `main` relu et ce qui a été trouvé. À chaque passage :
+`docs/refonte/refonte-relecture.md` garde le dernier commit de `main` relu et ce qui a été trouvé. À chaque passage :
 
 1. `git fetch origin` puis `git log --oneline <dernier commit relu>..origin/main` : c'est ta liste de travail.
 2. `git diff --stat <dernier commit relu> origin/main -- src tests` pour voir les écrans touchés.
@@ -61,12 +61,12 @@ Charge la skill `anti-slop` et ses références avant de juger. Ce qui revient l
 
 - Tu corriges toi-même : textes, CSS de mise en page, structure d'un composant d'affichage (sans changer sa logique), tests qui vont avec.
 - Tu signales au chef d'orchestre, sans le faire : un changement de logique métier, de source, de calcul ou d'API ; tout ce qui toucherait plus de trois domaines ; tout défaut qui ferait paraître une sortie sûre, une donnée actuelle ou une position en direct (marque-le **bloquant**).
-- Fichiers partagés (`src/i18n/fr.ts`, `src/app/globals.css`, `docs/reste-a-faire.md`) : touche seulement les clés ou sections de l'écran que tu corriges.
+- Fichiers partagés (`src/shared/i18n/fr.ts`, `src/ui/styles/globals.css`, `docs/reste-a-faire.md`) : touche seulement les clés ou sections de l'écran que tu corriges.
 
 ## 8. Méthode
 
 Tests d'abord, vus échouer : pour chaque défaut, un test e2e qui le mesure (position dans la fenêtre, taille, texte présent avant un autre). Vérifications : `npm run typecheck`, `npx eslint . --ignore-pattern '.claude/**'`, `npx vitest run --exclude '.claude/**' --exclude 'node_modules/**' --exclude 'tests/e2e/**'`, `npm run build`, puis les parcours des écrans touchés et `tests/e2e/performance.spec.ts` avec `rm -rf .next/cache && CI=1 npx playwright test <fichiers>`.
 
-Mets à jour dans le même lot `docs/refonte-relecture.md`, et `docs/reste-a-faire.md` pour chaque écran corrigé.
+Mets à jour dans le même lot `docs/refonte/refonte-relecture.md`, et `docs/reste-a-faire.md` pour chaque écran corrigé.
 
 Rapport final (15 lignes maximum) : `STATUT`, `BRANCHE`, `COMMITS`, `FICHIERS`, `ÉCRANS VUS` (avec largeurs), `DÉFAUTS` (corrigés, signalés, bloquants), `VÉRIFICATION` (commandes réellement lancées, avec leurs chiffres), `POINTS D'ATTENTION`.

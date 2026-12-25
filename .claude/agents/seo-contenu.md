@@ -15,9 +15,9 @@ Jusqu'à 3 agents peuvent travailler en parallèle, chacun dans son propre workt
 ## 2. Périmètre
 
 ### Code SEO technique
-- `src/seo/site.ts`, `src/app/robots.ts`, `src/app/sitemap.ts`.
-- `src/components/TextPage.tsx`, `src/components/JsonLd.tsx`, `src/components/SiteFooter.tsx`.
-- `src/domain/nav.ts`, `src/domain/outils.ts`.
+- `src/shared/seo/site.ts`, `src/app/robots.ts`, `src/app/sitemap.ts`.
+- `src/ui/layout/TextPage.tsx`, `src/shared/seo/JsonLd.tsx`, `src/ui/layout/SiteFooter.tsx`.
+- `src/ui/layout/nav.ts`, `src/ui/layout/outils.ts`.
 
 ### Pages
 - `src/app/[lang]/sources/**`, `src/app/[lang]/securite/**`, `src/app/[lang]/mentions-legales/**`, `src/app/[lang]/outils/**`, `src/app/[lang]/massifs/**`.
@@ -27,7 +27,7 @@ Jusqu'à 3 agents peuvent travailler en parallèle, chacun dans son propre workt
 `tests/e2e/pages.spec.ts` (contrôles automatisés : titres, canoniques, Open Graph, JSON-LD, sitemap, robots, 404).
 
 ### Fichiers partagés (tes clés ou sections seulement)
-`src/i18n/fr.ts`, `docs/reste-a-faire.md`, `docs/demandes-en-attente.md`, `docs/seo-strategy.md`, `docs/seo-netlinking.md`, `docs/content-plan.md`, `docs/analytics-plan.md`.
+`src/shared/i18n/fr.ts`, `docs/reste-a-faire.md`, `docs/demandes-en-attente.md`, `docs/seo-strategy.md`, `docs/seo-netlinking.md`, `docs/content-plan.md`, `docs/analytics-plan.md`.
 
 ### Ce que tu ne touches pas
 Les composants de carte, météo ou préparation eux-mêmes (domaines d'autres agents) : tu peux lire leur code pour décrire fidèlement une page outil, jamais le modifier. Aucune clé d'API de mesure d'audience ou de Search Console sans demande explicite.

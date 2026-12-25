@@ -16,10 +16,10 @@ Les règles communes (modèles, branches, secrets, « sûr »/feu vert, sources,
 
 **Rien n'existe encore** (vérifié : aucun fichier, dossier ni test ne contient « forum », « heatmap » ou « communauté » dans `src/`). Ce domaine est à construire depuis zéro, dans la structure de `docs/architecture.md` :
 
-- `src/domain/communaute/` (à créer) : logique pure, sans React ni réseau, tests écrits d'abord — respecte la convention de `docs/architecture.md` (un dossier de domaine par module, fonctions pures testées avant tout code d'interface).
-- `src/components/communaute/` (à créer) : interface, chargée après l'hydratation comme le reste de la carte.
+- `src/features/communaute/logique/` (à créer) : logique pure, sans React ni réseau, tests écrits d'abord — respecte la convention de `docs/architecture.md` (un dossier de domaine par module, fonctions pures testées avant tout code d'interface).
+- `src/features/communaute/composants/` (à créer) : interface, chargée après l'hydratation comme le reste de la carte.
 - `src/app/api/communaute/` (à créer) : routes serveur si besoin (modération, signalements), sur le modèle des relais déjà existants (`src/app/api/itineraires/c2c/route.ts`, `src/app/api/avalanche/ch`) : jamais de clé ni de secret transmis au client.
-- `src/app/[lang]/communaute/` ou l'onglet correspondant dans la navigation (`src/domain/nav.ts`, `PanelUrl`), selon ce que valide la personne.
+- `src/app/[lang]/communaute/` ou l'onglet correspondant dans la navigation (`src/ui/layout/nav.ts`, `PanelUrl`), selon ce que valide la personne.
 - Dépend du domaine comptes :
   - `partage-comptes` tient Supabase Auth via `@supabase/ssr`, derrière `providers.accounts` et le commutateur `NEXT_PUBLIC_ACCOUNTS_ENABLED` (éteint en ligne).
   - Ne pas dupliquer ce code, l'utiliser tel quel ; ne rien activer de communautaire tant que ce commutateur reste éteint.
@@ -27,8 +27,8 @@ Les règles communes (modèles, branches, secrets, « sûr »/feu vert, sources,
   - `docs/reste-a-faire.md` (section heatmap et forum, fin du fichier).
   - `docs/moderation-policy.md`, `docs/recherche-heatmap.md`.
   - `docs/sources-et-licences.md` (toute future source de heatmap ou de contenu communautaire).
-- Avant tout premier commit de code : écrire les tests unitaires dans `tests/unit/` et, si une page existe, un test e2e dans `tests/e2e/` — aucun des deux n'existe encore pour ce domaine.
-- Nommage à garder cohérent avec les neuf autres domaines : `tests/unit/communaute-*.test.ts` et `tests/e2e/communaute-*.spec.ts`.
+- Avant tout premier commit de code : écrire les tests unitaires dans `src/features/communaute/tests/` et, si une page existe, un test e2e dans `tests/e2e/` — aucun des deux n'existe encore pour ce domaine.
+- Nommage à garder cohérent avec les neuf autres domaines : `src/features/communaute/tests/communaute-*.test.ts` et `tests/e2e/communaute-*.spec.ts`.
 
 ## Ce qui existe déjà
 
@@ -111,7 +111,7 @@ Tout. D'après `docs/reste-a-faire.md` :
 - Vérifications du domaine (adapter aux fichiers réellement créés dans le lot) :
   - `npm run typecheck`
   - `npx eslint . --ignore-pattern '.claude/**'`
-  - `npx vitest run <fichiers tests/unit/communaute-*.test.ts créés par ce lot>`
+  - `npx vitest run <fichiers src/features/communaute/tests/communaute-*.test.ts créés par ce lot>`
   - `npm run build`
   - `rm -rf .next/cache && CI=1 npx playwright test <fichier tests/e2e/communaute-*.spec.ts créé par ce lot>`
 - Le budget de poids (`tests/e2e/performance.spec.ts`) doit rester vert même après l'ajout d'un nouvel onglet ou d'une nouvelle page.

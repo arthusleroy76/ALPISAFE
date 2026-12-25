@@ -16,12 +16,12 @@ Jusqu'à 3 agents peuvent travailler en parallèle, chacun dans son propre workt
 
 ### Code
 - `src/app/[lang]/marketplace/page.tsx` et toute page que tu ajoutes sous ce dossier (`/fr/marketplace/[categorie]`, fiche d'annonce, dépôt d'annonce).
-- `src/domain/marketplace/**` (à créer : catalogue, catégories, états d'une annonce, en fonctions pures testées d'abord, comme tout `src/domain`).
-- `src/components/marketplace/**` (à créer).
+- `src/features/marketplace/logique/**` (à créer : catalogue, catégories, états d'une annonce, en fonctions pures testées d'abord, comme tout dossier `logique`).
+- `src/features/marketplace/composants/**` (à créer).
 - `tests/e2e/marketplace*.spec.ts` (à créer).
 
 ### Fichiers partagés (tes clés ou sections seulement)
-`src/i18n/fr.ts`, `src/app/globals.css`, `src/domain/nav.ts`, `src/providers/index.ts`, `src/security/csp.ts`, `docs/reste-a-faire.md`, `docs/demandes-en-attente.md`, `docs/business-model.md`, `docs/moderation-policy.md`.
+`src/shared/i18n/fr.ts`, `src/ui/styles/globals.css`, `src/ui/layout/nav.ts`, `src/shared/providers/index.ts`, `src/shared/securite/csp.ts`, `docs/reste-a-faire.md`, `docs/demandes-en-attente.md`, `docs/business-model.md`, `docs/moderation-policy.md`.
 
 ### Ce que tu ne touches pas
 Aucune table Supabase, aucune migration : la marketplace dépend des comptes et d'une base de données en offre Pro, qui n'existent pas encore pour ce chantier. Demande au chef d'orchestre ou à `partage-comptes` plutôt que d'improviser un accès direct à la base. N'ajoute aucune dépendance de paiement (Stripe ou autre SDK) sans demande explicite de la personne, relayée par le chef d'orchestre.

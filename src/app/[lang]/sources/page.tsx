@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { More } from "@/components/ui/More";
-import { SCALES } from "@/domain/outing/scales";
-import { routesDisclosure } from "@/domain/routes/disclosure";
-import { SKITOUR_OUTINGS_URL } from "@/domain/routes/links";
-import { skitourOn } from "@/domain/routes/skitour";
-import { frSkitour } from "@/i18n/fr-skitour";
-import { fr } from "@/i18n/fr";
-import { braConfigured } from "@/lib/bra-server";
-import { webcamsConfigured } from "@/lib/webcams-server";
-import { bulletinAvailable, euregioAvailable, providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { More } from "@/ui/composants/More";
+import { SCALES } from "@/features/preparation-sorties/logique/sortie/scales";
+import { routesDisclosure } from "@/features/itineraires/logique/disclosure";
+import { SKITOUR_OUTINGS_URL } from "@/shared/validation/links";
+import { skitourOn } from "@/features/itineraires/logique/skitour";
+import { frSkitour } from "@/shared/i18n/fr-skitour";
+import { fr } from "@/shared/i18n/fr";
+import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
+import { webcamsConfigured } from "@/features/webcams/donnees/webcams-server";
+import { bulletinAvailable, euregioAvailable, providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 /** `null` quand camptocamp et OpenStreetMap sont coupés : la page ne parle pas d’une fonction absente. */
 const routes = routesDisclosure({ c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled });

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { SiteFooter } from "@/components/SiteFooter";
-import { fr } from "@/i18n/fr";
-import { providers } from "@/providers";
-import { pageMetadata } from "@/seo/site";
-import { SuiviClient } from "./SuiviClient";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { fr } from "@/shared/i18n/fr";
+import { providers } from "@/shared/providers";
+import { pageMetadata } from "@/shared/seo/site";
+import { SuiviClient } from "@/features/partage-gps/composants/SuiviClient";
 
 const t = fr.suivi;
 

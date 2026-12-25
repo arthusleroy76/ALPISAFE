@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TextPage } from "@/components/TextPage";
+import { TextPage } from "@/ui/layout/TextPage";
 
 export default function NotFound() {
   return (

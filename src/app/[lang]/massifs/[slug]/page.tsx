@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { MASSIFS } from "@/content/massifs";
-import { massifBySlug, massifCoverage, massifMapHref, massifPagePath, type Bulletin } from "@/domain/massifs/page";
-import { braConfigured } from "@/lib/bra-server";
-import { bulletinAvailable, providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { MASSIFS } from "@/features/massifs/massifs";
+import { massifBySlug, massifCoverage, massifMapHref, massifPagePath, type Bulletin } from "@/features/massifs/page";
+import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
+import { bulletinAvailable, providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 /**
  * La page entière est statique : pour une adresse inconnue, la première demande attend le rendu complet,

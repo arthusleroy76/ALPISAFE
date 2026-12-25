@@ -1,6 +1,6 @@
 # Météo en trois niveaux de lecture (18/12/2026)
 
-Suite de la section « Météo : trois niveaux » de `2026-12-18-preparation-carte-laterale-design.md`. Aucune source nouvelle : Open-Meteo, mêmes variables, mêmes licences, attribution gardée dans le niveau 1.
+Suite de la section « Météo : trois niveaux » de `docs/refonte/2026-12-18-preparation-carte-laterale-design.md`. Aucune source nouvelle : Open-Meteo, mêmes variables, mêmes licences, attribution gardée dans le niveau 1.
 
 ## Ce qui change à l'écran
 - **À lire d'abord** (rien à ouvrir) : alertes en haut, jour affiché en toutes lettres avec le sélecteur « Jour », lieu, altitude retenue (et altitude du point haut de la trace à côté, sans correction), période, heure de la demande, source avec lien et licence, phénomènes écrits dans la prévision, extrêmes avec leur heure, limites, lien vers les bulletins d'avalanche.

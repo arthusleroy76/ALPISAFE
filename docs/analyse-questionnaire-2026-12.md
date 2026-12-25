@@ -378,19 +378,19 @@ Audit fait sur le code de la branche, pas sur le site en ligne (aucun parcours l
 
 | Besoin | Ce qui existe | Où | État |
 |---|---|---|---|
-| B1 météo + BERA au même endroit | Onglet Météo : prévision heure par heure d'un point, bulletins d'avalanche France, Suisse, Euregio et Carinthie | `src/components/map/WeatherPanel.tsx`, `AvalancheSection.tsx`, `src/app/api/avalanche/*` | Présent. BRA France construit, **clé Météo-France à saisir par la personne** |
-| B2 météo en altitude | Altitude du point tirée du relief, isotherme 0 °C, rafales, neige, comparaison DWD / Météo-France / MétéoSuisse / ECMWF, cartes animées, radar | `src/domain/weather/forecast.ts`, `ModelComparison.tsx`, `WeatherTimeBar.tsx` | Partiel : **une seule altitude par point**, pas de vue par étages d'altitude, pas de limite pluie-neige explicite, pas de nébulosité animée |
-| B9 horaires, dénivelé, tracé | GPX importé et exporté, profil altimétrique coloré par raideur, horaire par étapes, altitudes du relief | `src/domain/gpx/*`, `ElevationProfile.tsx`, `ScheduleSection.tsx` | Présent |
-| B8 itinéraires | camptocamp et sentiers OpenStreetMap autour du centre de la carte, fiche avec cotations de la source, chargement comme trace | `RoutesSection.tsx`, `src/lib/routes-server.ts` | Présent ; **pas de filtre par niveau, dénivelé, durée ou saison** |
-| B7 refuges | refuges.info autour d'un point ou d'une trace, ajout à la sortie et à la fiche | `RefugesSection.tsx`, `src/lib/refuges.ts` | Présent ; **pas de disponibilité ni de réservation** (aucune source ouverte) |
-| B12 zones à risque | Pentes IGN (France) et pentes calculées hors de France, orientations | `src/domain/terrain/*`, `SlopesLegend.tsx` | Présent |
+| B1 météo + BERA au même endroit | Onglet Météo : prévision heure par heure d'un point, bulletins d'avalanche France, Suisse, Euregio et Carinthie | `src/features/meteo-avalanches/meteo/composants/WeatherPanel.tsx`, `AvalancheSection.tsx`, `src/app/api/avalanche/*` | Présent. BRA France construit, **clé Météo-France à saisir par la personne** |
+| B2 météo en altitude | Altitude du point tirée du relief, isotherme 0 °C, rafales, neige, comparaison DWD / Météo-France / MétéoSuisse / ECMWF, cartes animées, radar | `src/features/meteo-avalanches/meteo/logique/forecast.ts`, `ModelComparison.tsx`, `WeatherTimeBar.tsx` | Partiel : **une seule altitude par point**, pas de vue par étages d'altitude, pas de limite pluie-neige explicite, pas de nébulosité animée |
+| B9 horaires, dénivelé, tracé | GPX importé et exporté, profil altimétrique coloré par raideur, horaire par étapes, altitudes du relief | `src/shared/gpx/*`, `ElevationProfile.tsx`, `ScheduleSection.tsx` | Présent |
+| B8 itinéraires | camptocamp et sentiers OpenStreetMap autour du centre de la carte, fiche avec cotations de la source, chargement comme trace | `RoutesSection.tsx`, `src/features/itineraires/donnees/routes-server.ts` | Présent ; **pas de filtre par niveau, dénivelé, durée ou saison** |
+| B7 refuges | refuges.info autour d'un point ou d'une trace, ajout à la sortie et à la fiche | `RefugesSection.tsx`, `src/features/refuges/donnees/refuges.ts` | Présent ; **pas de disponibilité ni de réservation** (aucune source ouverte) |
+| B12 zones à risque | Pentes IGN (France) et pentes calculées hors de France, orientations | `src/features/carte/relief/*`, `SlopesLegend.tsx` | Présent |
 | B15 checklist | Lignes écrites par la personne, modèles sur l'appareil, sac et poids, DVA-pelle-sonde par participant | `ChecklistSection.tsx`, `PackSection.tsx` | Présent |
-| B16 partage | Partage en direct de la position (lien privé, durée, révocation), liens Garmin | `SharePanel.tsx`, `src/lib/live-share.ts` | Présent, **éteint en ligne** (comptes éteints) |
+| B16 partage | Partage en direct de la position (lien privé, durée, révocation), liens Garmin | `SharePanel.tsx`, `src/features/partage-gps/donnees/live-share.ts` | Présent, **éteint en ligne** (comptes éteints) |
 | C1 synthèse | Bloc « Briefing » de l'étape Fiche : ce qui a changé (glaciers suisses), à vérifier | `BriefingSection.tsx` | Partiel : ne rassemble pas encore météo, BERA, neige, récits, accès |
 | C6 plan B | Variante comparée, plan B noté, demi-tour | `VariantSection.tsx`, `TurnaroundSection.tsx` | Présent |
-| C7 partage au groupe | Fiche imprimable en fichier HTML, export GPX | `src/domain/outing/sheet.ts`, `ExportSection.tsx` | Partiel : pas de lien de lecture pour les participants |
+| C7 partage au groupe | Fiche imprimable en fichier HTML, export GPX | `src/features/preparation-sorties/logique/sortie/sheet.ts`, `ExportSection.tsx` | Partiel : pas de lien de lecture pour les participants |
 | C8 retrouver | Sorties gardées sur l'appareil, et dans le compte (éteint en ligne) | `SavedOutings.tsx`, `supabase/migrations/20261217000000_sorties.sql` | Partiel ; pas de favoris de lieux ni d'historique |
-| B13 fiabilité | Source, date et limites affichées par donnée ; prévision ancienne signalée ; page `/fr/sources` | `src/i18n/fr.ts`, `src/app/[lang]/sources` | Présent, c'est un point fort à mettre en avant |
+| B13 fiabilité | Source, date et limites affichées par donnée ; prévision ancienne signalée ; page `/fr/sources` | `src/shared/i18n/fr.ts`, `src/app/[lang]/sources` | Présent, c'est un point fort à mettre en avant |
 | Webcams | Windy, 15 km autour d'un point | `WebcamsSection.tsx` | Présent (répond au récit « vérifié sur les webcams ») |
 
 ### 4.2 Ce qui manque au regard du questionnaire
@@ -412,7 +412,7 @@ Audit fait sur le code de la branche, pas sur le site en ligne (aucun parcours l
 
 ### 4.3 Points techniques relevés
 
-- **Solide** : Next.js 16 avec `src/proxy.ts`, CSP (`src/security/csp.ts`), en-têtes de sécurité, RLS sur toutes les tables, environ 90 fichiers de tests unitaires et 46 parcours e2e dont un budget de poids, sources et licences tenues à jour.
+- **Solide** : Next.js 16 avec `src/proxy.ts`, CSP (`src/shared/securite/csp.ts`), en-têtes de sécurité, RLS sur toutes les tables, environ 90 fichiers de tests unitaires et 46 parcours e2e dont un budget de poids, sources et licences tenues à jour.
 - **À surveiller** : Open-Meteo gratuit réservé au non commercial (offre payante avant ouverture publique) ; Vercel Hobby non commercial ; quota du relais camptocamp épuisable par un tiers (limite par IP à poser) ; instances publiques Photon et Overpass sans garantie.
 - **Inutile ou à reconsidérer** : rien de franchement inutile. La marketplace est une vitrine vide (assumée) ; elle ne répond à aucun besoin du questionnaire, qui n'en parle pas.
 - **Non audité dans ce lot** : site en ligne (performance réelle, mobile réel, accessibilité mesurée), gestion générale des erreurs. À faire avec la skill `web-design-guidelines` et des parcours e2e au lot suivant.

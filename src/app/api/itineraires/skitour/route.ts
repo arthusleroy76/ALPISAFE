@@ -1,5 +1,5 @@
-import { askedPoint } from "@/domain/webcams/webcams";
-import { skitourConfigured, skitourSource } from "@/lib/skitour-server";
+import { askedPoint } from "@/features/webcams/logique/webcams";
+import { skitourConfigured, skitourSource } from "@/features/itineraires/donnees/skitour-server";
 
 const STATUS = { ok: 200, busy: 429, failed: 502 } as const;
 const headers = { "cache-control": "no-store" };

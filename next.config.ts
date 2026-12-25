@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
-import { createProviders } from "./src/providers";
-import { contentSecurityPolicy } from "./src/security/csp";
+import { createProviders } from "./src/shared/providers";
+import { contentSecurityPolicy } from "./src/shared/securite/csp";
 
 /** Les fournisseurs lus comme dans l'application (mêmes variables `NEXT_PUBLIC_*`) : la politique suit leurs adresses. */
 const csp = contentSecurityPolicy(createProviders(process.env), { dev: process.env.NODE_ENV === "development" });

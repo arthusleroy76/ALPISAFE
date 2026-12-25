@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { StepBody } from "@/components/prepare/StepBody";
-import { StepHead } from "@/components/prepare/StepHead";
-import { PREP_STEPS, type PrepStepId } from "@/domain/prepare/prep";
-import { braConfigured } from "@/lib/bra-server";
+import { StepBody } from "@/features/preparation-sorties/composants/parcours/StepBody";
+import { StepHead } from "@/features/preparation-sorties/composants/parcours/StepHead";
+import { PREP_STEPS, type PrepStepId } from "@/features/preparation-sorties/logique/parcours/prep";
+import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
 
 /** `lieu` est la première page (redirection dans `next.config.ts`) ; une autre adresse répond un vrai 404. */
 export const ensureStatic = "navigation";

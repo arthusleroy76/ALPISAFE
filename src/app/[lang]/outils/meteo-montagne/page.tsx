@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { panelHref } from "@/domain/map/panel-tab";
-import { COMPARE_MODELS } from "@/domain/weather/compare";
-import { WEATHER_LIMITS } from "@/domain/weather/layers";
-import { fr } from "@/i18n/fr";
-import { providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { panelHref } from "@/features/carte/logique/panel-tab";
+import { COMPARE_MODELS } from "@/features/meteo-avalanches/meteo/logique/compare";
+import { WEATHER_LIMITS } from "@/features/meteo-avalanches/meteo/logique/layers";
+import { fr } from "@/shared/i18n/fr";
+import { providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 const t = fr.outilMeteoPage;
 

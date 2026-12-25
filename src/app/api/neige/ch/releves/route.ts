@@ -1,6 +1,6 @@
 import { connection } from "next/server";
-import { providers } from "@/providers";
-import { readSnow } from "@/lib/snow-server";
+import { providers } from "@/shared/providers";
+import { readSnow } from "@/features/meteo-avalanches/meteo/donnees/snow-server";
 
 /** Derniers relevés à la main des sites de mesure du SLF. La demande ne porte aucune coordonnée. */
 export async function GET() {

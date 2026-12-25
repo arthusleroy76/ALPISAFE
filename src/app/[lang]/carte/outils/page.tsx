@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { JsonLd } from "@/components/JsonLd";
-import { MapExplorer } from "@/components/map/MapExplorer";
-import { braConfigured } from "@/lib/bra-server";
-import { webcamsConfigured } from "@/lib/webcams-server";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { MapExplorer } from "@/features/carte/composants/MapExplorer";
+import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
+import { webcamsConfigured } from "@/features/webcams/donnees/webcams-server";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 /** L'ancienne carte complète, hors du menu et du plan du site : les anciens liens et les alertes y mènent. */
 export const metadata: Metadata = {

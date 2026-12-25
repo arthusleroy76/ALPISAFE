@@ -2,14 +2,14 @@
 import "@fontsource-variable/inter/wght.css";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { FollowAlertsLoader } from "@/components/alerts/FollowAlertsLoader";
-import { ServiceWorkerRegistration } from "@/components/offline/ServiceWorkerRegistration";
-import { SiteHeader } from "@/components/SiteHeader";
-import { ACTIVE_DIRECTION, getDirection, nightCss, themeCss } from "@/design/tokens";
-import { themeScript } from "@/lib/theme-script";
-import { panelSizeScript } from "@/domain/map/panel-size";
-import { siteConfig } from "@/seo/site";
-import "../globals.css";
+import { FollowAlertsLoader } from "@/features/alertes/composants/FollowAlertsLoader";
+import { ServiceWorkerRegistration } from "@/features/hors-ligne/composants/ServiceWorkerRegistration";
+import { SiteHeader } from "@/ui/layout/SiteHeader";
+import { ACTIVE_DIRECTION, getDirection, nightCss, themeCss } from "@/ui/styles/tokens";
+import { themeScript } from "@/ui/styles/theme-script";
+import { panelSizeScript } from "@/features/carte/logique/panel-size";
+import { siteConfig } from "@/shared/seo/site";
+import "@/ui/styles/globals.css";
 
 export function generateStaticParams() {
   return [{ lang: "fr" }];

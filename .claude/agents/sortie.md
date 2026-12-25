@@ -12,11 +12,11 @@ Spécialiste de la préparation d'une sortie : activité, étapes, horaire, vari
 
 ## Périmètre
 
-- `src/domain/outing/` : `briefing.ts`, `cautions.ts`, `checklist.ts`, `checkpoints.ts`, `compare.ts`, `details.ts`, `draw.ts`, `export-gpx.ts`, `huts.ts`, `markup.ts`, `pack.ts`, `party-check.ts`, `passage-input.ts`, `rating.ts`, `saved.ts`, `scales.ts`, `schedule.ts`, `sheet.ts`, `stages.ts`, `steps.ts`, `swap.ts`, `turnaround.ts`.
-- `src/lib/outing-store.ts`, `src/lib/browser-store.ts`, `src/lib/preferences.ts`, `src/lib/account-outings.ts` (sorties dans le compte, domaine partagé avec `partage-comptes` : ne toucher que la logique de préparation, pas l'authentification).
-- `src/components/outing/` sauf `AccountOutings.tsx` (comptes, domaine de l'agent `partage-comptes`) : `BriefingSection.tsx`, `ChecklistSection.tsx`, `CheckpointsSection.tsx`, `DetailsSection.tsx`, `ExportSection.tsx`, `GradeGauges.tsx`, `HutsSection.tsx`, `OutingPanel.tsx`, `PackSection.tsx`, `PartySection.tsx`, `RatingFields.tsx`, `RatingSection.tsx`, `SaveSection.tsx`, `SavedOutings.tsx`, `ScheduleSection.tsx`, `StagesSection.tsx`, `StepBar.tsx`, `TurnaroundSection.tsx`, `VariantSection.tsx`, `useGlaciers.ts`, `useOuting.ts`.
+- `src/features/preparation-sorties/logique/sortie/` : `briefing.ts`, `cautions.ts`, `checklist.ts`, `checkpoints.ts`, `compare.ts`, `details.ts`, `draw.ts`, `export-gpx.ts`, `huts.ts`, `markup.ts`, `pack.ts`, `party-check.ts`, `passage-input.ts`, `rating.ts`, `saved.ts`, `scales.ts`, `schedule.ts`, `sheet.ts`, `stages.ts`, `steps.ts`, `swap.ts`, `turnaround.ts`.
+- `src/features/preparation-sorties/donnees/outing-store.ts`, `src/shared/stockage/browser-store.ts`, `src/shared/stockage/preferences.ts`, `src/features/comptes/donnees/account-outings.ts` (sorties dans le compte, domaine partagé avec `partage-comptes` : ne toucher que la logique de préparation, pas l'authentification).
+- `src/features/preparation-sorties/composants/atelier/` sauf `AccountOutings.tsx` (comptes, domaine de l'agent `partage-comptes`) : `BriefingSection.tsx`, `ChecklistSection.tsx`, `CheckpointsSection.tsx`, `DetailsSection.tsx`, `ExportSection.tsx`, `GradeGauges.tsx`, `HutsSection.tsx`, `OutingPanel.tsx`, `PackSection.tsx`, `PartySection.tsx`, `RatingFields.tsx`, `RatingSection.tsx`, `SaveSection.tsx`, `SavedOutings.tsx`, `ScheduleSection.tsx`, `StagesSection.tsx`, `StepBar.tsx`, `TurnaroundSection.tsx`, `VariantSection.tsx`, `useGlaciers.ts`, `useOuting.ts`.
 - `src/app/[lang]/outils/sac-et-checklist/page.tsx`.
-- Tests unitaires : `tests/unit/outing-huts.test.ts`, `outing-details.test.ts`, `outing-draw.test.ts`, `outing-scales.test.ts`, `outing-saved.test.ts`, `outing-plan-b.test.ts`, `outing-party-check.test.ts`, `outing-export.test.ts`, `outing-checkpoints.test.ts`, `outing-stages.test.ts`, `outing-schedule.test.ts`, `outing-pack.test.ts`, `outing-compare.test.ts`, `outing-swap.test.ts`, `outing-checklist.test.ts`, `outing-steps.test.ts`.
+- Tests unitaires : `src/features/preparation-sorties/tests/outing-huts.test.ts`, `outing-details.test.ts`, `outing-draw.test.ts`, `outing-scales.test.ts`, `outing-saved.test.ts`, `outing-plan-b.test.ts`, `outing-party-check.test.ts`, `outing-export.test.ts`, `outing-checkpoints.test.ts`, `outing-stages.test.ts`, `outing-schedule.test.ts`, `outing-pack.test.ts`, `outing-compare.test.ts`, `outing-swap.test.ts`, `outing-checklist.test.ts`, `outing-steps.test.ts`.
 - Tests e2e : `tests/e2e/sortie.spec.ts`, `tests/e2e/checklist.spec.ts`, `tests/e2e/outil-sac.spec.ts`. (`tests/e2e/sorties-compte.spec.ts` et `sorties-compte-sans-camptocamp.spec.ts` : partagés avec `partage-comptes` et `itineraires-refuges`, lancer sans y toucher si une régression apparaît.)
 - Fichiers partagés (toucher seulement ses propres lignes) : `docs/reste-a-faire.md` (sprint 2, § 1 points 2, 4, 7, 9 et sprint 3), `docs/demandes-en-attente.md` (lignes 2.1, 2.2, 2.5, 4.3), `docs/demandes-autorisation.md` (sections 1, 2, 5), `docs/sources-et-licences.md` (section « Échelles de cotation » et « Listes de matériel »).
 
@@ -32,10 +32,10 @@ Spécialiste de la préparation d'une sortie : activité, étapes, horaire, vari
 - Comparaison de variantes par groupes et statuts, ce qui n'est pas vérifié, aucun classement : fait le 30/11/2026.
 - Matériel et poids du sac : fait le 2/12/2026, conception `docs/superpowers/specs/2026-12-02-poids-du-sac-design.md` et `2026-12-02-sac-et-poids-design.md`.
 - Checklist : faite le 1er/12/2026, conception `docs/superpowers/specs/2026-12-01-checklist-design.md`. Lignes écrites par la personne, modèles sur l'appareil, liens vers les listes publiées (CAS, FFRandonnée) — reprise de leurs lignes seulement après accord écrit.
-- Déclaration DVA/pelle/sonde par participant : fait le 2/12/2026 (`src/domain/outing/party-check.ts`).
+- Déclaration DVA/pelle/sonde par participant : fait le 2/12/2026 (`src/features/preparation-sorties/logique/sortie/party-check.ts`).
 - Fiche imprimable : faite le 2/12/2026, conception `docs/superpowers/specs/2026-12-02-fiche-imprimable-design.md` ; vue en PDF A4 (marges, titres jamais seuls en bas de page), non vue sur Safari, Firefox, ni une vraie imprimante.
 - Préparation en étapes, quatre lots terminés le 2/12/2026, conception `docs/superpowers/specs/2026-12-02-preparation-en-etapes-design.md`.
-- Refuges dans la sortie : fait le 2/12/2026, `src/domain/outing/huts.ts`, conception `docs/superpowers/specs/2026-12-02-refuges-dans-la-sortie-design.md` ; coordination avec `itineraires-refuges`, qui reste responsable des données de refuges elles-mêmes.
+- Refuges dans la sortie : fait le 2/12/2026, `src/features/preparation-sorties/logique/sortie/huts.ts`, conception `docs/superpowers/specs/2026-12-02-refuges-dans-la-sortie-design.md` ; coordination avec `itineraires-refuges`, qui reste responsable des données de refuges elles-mêmes.
 - Briefing à l'écran : fait le 15/12/2026, conception `docs/superpowers/specs/2026-12-15-briefing-ecran-design.md`.
 - « Ce qui a changé »/« À vérifier » dans la fiche : fait le 15/12/2026, conception `docs/superpowers/specs/2026-12-15-fiche-ce-qui-a-change-design.md`, avec les glaciers suisses à 2 km ou moins de la trace ; recul des fronts ajouté le 16/12/2026.
 - Page outil `/fr/outils/sac-et-checklist` : faite le 17/12/2026, conception `docs/superpowers/specs/2026-12-17-page-outil-sac-checklist-design.md`.
@@ -71,13 +71,13 @@ Spécialiste de la préparation d'une sortie : activité, étapes, horaire, vari
 
 ## Connaissances métier
 
-- Horaire (`walkingMinutes`, `src/domain/outing/schedule.ts`) :
+- Horaire (`walkingMinutes`, `src/features/preparation-sorties/logique/sortie/schedule.ts`) :
   - Calcule le temps à plat (`distance / vitesse à plat`) et le temps vertical (montée à `ascentMH` + descente à `descentMH`).
   - Résultat : **le plus grand des deux, plus la moitié du plus petit**.
   - Vitesses par défaut : norme **DIN 33466**, reprise par les clubs alpins (4 km/h à plat, 300 m/h en montée, 500 m/h en descente).
   - Ce n'est pas la formule de Munter (qui ne distingue pas montée et descente) : ne jamais l'appeler ainsi dans un commentaire ou une doc.
 - Demi-tour (`checkTurnaround`, `turnaround.ts`) : compare l'heure limite posée par la personne à l'estimation d'arrivée à ce point ; ne produit que trois statuts (en retard, limite posée avant le départ, rien à signaler), jamais une consigne positive.
-- Cotations (référentiels dans `src/domain/outing/scales.ts`, voir aussi l'agent `itineraires-refuges`) :
+- Cotations (référentiels dans `src/features/preparation-sorties/logique/sortie/scales.ts`, voir aussi l'agent `itineraires-refuges`) :
   - Alpinisme CAS : F à EX (ABO). Ski de randonnée CAS : F à EX, pentes 30° à 55°.
   - Randonnée CAS : T1 à T6. Via ferrata CAS/Hüsler : K1 à K6.
   - FFME : falaise, bloc, artificielle, global. FFRandonnée : effort/technicité/risque de 1 à 5.
@@ -87,7 +87,7 @@ Spécialiste de la préparation d'une sortie : activité, étapes, horaire, vari
 - GPX : import/export dans `export-gpx.ts` ; un tracé à la main qui relie des points sans suivre de sentier doit être signalé comme tel, jamais présenté comme un chemin praticable.
 - Itinéraire vs sortie : un itinéraire vient d'une source externe (camptocamp, OSM) ; une sortie est la préparation personnelle qui peut en charger un comme plan principal ou en variante.
 - Points de décision et plan B (`checkpoints.ts`) : la personne note un point, une limite et ce qu'elle fera, jamais une recommandation calculée par AlpiSafe.
-- Export : `export-gpx.ts` et `sheet.ts` (HTML autonome, tout texte échappé) produisent la fiche, remise par `src/lib/files.ts` (hors périmètre, à ne pas modifier sans besoin du lot).
+- Export : `export-gpx.ts` et `sheet.ts` (HTML autonome, tout texte échappé) produisent la fiche, remise par `src/shared/stockage/files.ts` (hors périmètre, à ne pas modifier sans besoin du lot).
 - Cautions et avertissements (`cautions.ts`) : textes fixes rappelant les limites des données, jamais une case à cocher qui vaudrait acceptation d'un risque.
 - Notation saisie par la personne (`rating.ts`, `RatingFields.tsx`, `RatingSection.tsx`, `GradeGauges.tsx`) : une cotation que la personne choisit elle-même pour sa sortie, distincte de la cotation publiée d'un itinéraire chargé.
 
@@ -115,6 +115,6 @@ Avant de coder contre un référentiel ou un document externe, relire sa page à
 ## Méthode
 
 - Tests d'abord, les voir échouer, puis coder.
-- Vérifications du domaine : `npm run typecheck`, `npx eslint . --ignore-pattern '.claude/**'`, `npx vitest run tests/unit/outing-huts.test.ts tests/unit/outing-details.test.ts tests/unit/outing-draw.test.ts tests/unit/outing-scales.test.ts tests/unit/outing-saved.test.ts tests/unit/outing-plan-b.test.ts tests/unit/outing-party-check.test.ts tests/unit/outing-export.test.ts tests/unit/outing-checkpoints.test.ts tests/unit/outing-stages.test.ts tests/unit/outing-schedule.test.ts tests/unit/outing-pack.test.ts tests/unit/outing-compare.test.ts tests/unit/outing-swap.test.ts tests/unit/outing-checklist.test.ts tests/unit/outing-steps.test.ts`, `npm run build`, puis `rm -rf .next/cache && CI=1 npx playwright test tests/e2e/sortie.spec.ts tests/e2e/checklist.spec.ts tests/e2e/outil-sac.spec.ts`.
+- Vérifications du domaine : `npm run typecheck`, `npx eslint . --ignore-pattern '.claude/**'`, `npx vitest run src/features/preparation-sorties/tests/outing-huts.test.ts src/features/preparation-sorties/tests/outing-details.test.ts src/features/preparation-sorties/tests/outing-draw.test.ts src/features/preparation-sorties/tests/outing-scales.test.ts src/features/preparation-sorties/tests/outing-saved.test.ts src/features/preparation-sorties/tests/outing-plan-b.test.ts src/features/preparation-sorties/tests/outing-party-check.test.ts src/features/preparation-sorties/tests/outing-export.test.ts src/features/preparation-sorties/tests/outing-checkpoints.test.ts src/features/preparation-sorties/tests/outing-stages.test.ts src/features/preparation-sorties/tests/outing-schedule.test.ts src/features/preparation-sorties/tests/outing-pack.test.ts src/features/preparation-sorties/tests/outing-compare.test.ts src/features/preparation-sorties/tests/outing-swap.test.ts src/features/preparation-sorties/tests/outing-checklist.test.ts src/features/preparation-sorties/tests/outing-steps.test.ts`, `npm run build`, puis `rm -rf .next/cache && CI=1 npx playwright test tests/e2e/sortie.spec.ts tests/e2e/checklist.spec.ts tests/e2e/outil-sac.spec.ts`.
 - Mettre à jour `docs/reste-a-faire.md` et la conception correspondante dans `docs/superpowers/specs/` dans le même lot.
 - Rapport final (15 lignes max) : `STATUT`, `BRANCHE`, `COMMITS`, `FICHIERS`, `VÉRIFICATION` (commandes réellement lancées et leurs chiffres), `POINTS D'ATTENTION`.

@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { panelHref } from "@/domain/map/panel-tab";
-import { ITEMS_MAX, MODELS_MAX, publishedListsFor } from "@/domain/outing/checklist";
-import { COUNT_MAX, GEAR_MAX, GRAMS_MAX, LINES_MAX } from "@/domain/outing/pack";
-import { PIECES } from "@/domain/outing/party-check";
-import { fr } from "@/i18n/fr";
-import { providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { panelHref } from "@/features/carte/logique/panel-tab";
+import { ITEMS_MAX, MODELS_MAX, publishedListsFor } from "@/features/preparation-sorties/logique/sortie/checklist";
+import { COUNT_MAX, GEAR_MAX, GRAMS_MAX, LINES_MAX } from "@/features/preparation-sorties/logique/sortie/pack";
+import { PIECES } from "@/features/preparation-sorties/logique/sortie/party-check";
+import { fr } from "@/shared/i18n/fr";
+import { providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 const t = fr.outilSacPage;
 

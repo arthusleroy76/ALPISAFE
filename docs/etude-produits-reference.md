@@ -23,7 +23,7 @@ Trouvés en chemin, utiles pour comparer : slopemap (classification du terrain A
 ## Ce qu'AlpiSafe peut en retenir
 
 - **La préparation complète reste le terrain propre d'AlpiSafe.** Les produits étudiés montrent une carte et des couches. Aucun ne suit une sortie de bout en bout : étapes, participants, matériel, checklist avalanche, heure de demi-tour, fiche imprimable.
-- **L'accord ou le désaccord entre modèles météo.** topo^alpin et Vigiciel le montrent. AlpiSafe le fait déjà : la comparaison de quatre modèles (ICON, AROME / ARPEGE, ICON-CH, IFS), sans moyenne ni classement (`src/domain/weather/compare.ts`).
+- **L'accord ou le désaccord entre modèles météo.** topo^alpin et Vigiciel le montrent. AlpiSafe le fait déjà : la comparaison de quatre modèles (ICON, AROME / ARPEGE, ICON-CH, IFS), sans moyenne ni classement (`src/features/meteo-avalanches/meteo/logique/compare.ts`).
 - **Un profil de trace coloré par pente.** topo^alpin colore le profil selon le risque. AlpiSafe pourrait le colorer par pente uniquement, une donnée mesurable, sans note de risque : un risque calculé ressemblerait à un feu vert.
 - **Le hors ligne.** Presque tous le proposent, et c'est le manque le plus visible d'AlpiSafe pour un usage sur le terrain. Il faudrait vérifier les licences de stockage des tuiles avant tout travail.
 - **La classification ATES.** slopemap la publie pour les Alpes. La source et sa licence restent à vérifier avant d'en faire une couche.
