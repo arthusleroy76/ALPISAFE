@@ -11,6 +11,11 @@ export type Providers = {
   ignPhoto: Providers["ign"];
   ignTraces: Providers["ign"];
   ignRelief: Providers["ign"];
+  /** WMTS public de swisstopo : fonds et itinéraires, Suisse seulement. */
+  swissMap: Providers["ign"];
+  swissPhoto: Providers["ign"];
+  swissSki: Providers["ign"];
+  swissSnowshoe: Providers["ign"];
   /** Prévision météo d'un point : ses coordonnées sont envoyées, seulement à la demande. */
   weather: { enabled: boolean; url: string };
   /** Bulletin d'avalanche suisse (SLF), lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
@@ -110,6 +115,12 @@ const ignTiles = (layer: string, format = "image/png") =>
 const FRANCE_BOUNDS: [number, number, number, number] = [-5.6, 41.2, 9.8, 51.2];
 const IGN_LINK = (text: string) => `<a href="https://www.ign.fr" target="_blank" rel="noopener">${text}</a>`;
 
+/** Noms de couches lus dans le GetCapabilities de wmts.geo.admin.ch le 25/12/2026. */
+const swissTiles = (layer: string, format: "jpeg" | "png") => `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${format}`;
+/** La Suisse et ses abords : au-delà, aucune image n'est demandée. */
+const SWISS_BOUNDS: [number, number, number, number] = [5.9, 45.7, 10.6, 47.9];
+const SWISSTOPO_LINK = `<a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">© swisstopo</a>`;
+
 export function createProviders(env: Record<string, string | undefined>): Providers {
   const openFreeMap = (env.NEXT_PUBLIC_OPENFREEMAP_URL || DEFAULT_OPENFREEMAP).replace(/\/+$/, "");
   const terrain = env.NEXT_PUBLIC_TERRAIN_TILES || DEFAULT_TERRAIN;
@@ -159,6 +170,35 @@ export function createProviders(env: Record<string, string | undefined>): Provid
       bounds: FRANCE_BOUNDS,
       attribution: `Relief fin : ${IGN_LINK("© IGN – LiDAR HD")}`,
     },
+    swissMap: {
+      enabled: env.NEXT_PUBLIC_SWISSTOPO_MAP_ENABLED !== "false",
+      tiles: swissTiles("ch.swisstopo.pixelkarte-farbe", "jpeg"),
+      maxzoom: 19,
+      bounds: SWISS_BOUNDS,
+      attribution: `Fond : ${SWISSTOPO_LINK}`,
+    },
+    swissPhoto: {
+      // « swissimage-product » et non le fond « swissimage » : ce dernier complète hors de Suisse avec des images satellite de tiers.
+      enabled: env.NEXT_PUBLIC_SWISSTOPO_PHOTO_ENABLED !== "false",
+      tiles: swissTiles("ch.swisstopo.swissimage-product", "jpeg"),
+      maxzoom: 19,
+      bounds: SWISS_BOUNDS,
+      attribution: `Photo : ${SWISSTOPO_LINK}`,
+    },
+    swissSki: {
+      enabled: env.NEXT_PUBLIC_SWISSTOPO_ROUTES_ENABLED !== "false",
+      tiles: swissTiles("ch.swisstopo-karto.skitouren", "png"),
+      maxzoom: 17,
+      bounds: SWISS_BOUNDS,
+      attribution: `Itinéraires : ${SWISSTOPO_LINK}, CAS`,
+    },
+    swissSnowshoe: {
+      enabled: env.NEXT_PUBLIC_SWISSTOPO_ROUTES_ENABLED !== "false",
+      tiles: swissTiles("ch.swisstopo-karto.schneeschuhrouten", "png"),
+      maxzoom: 17,
+      bounds: SWISS_BOUNDS,
+      attribution: `Itinéraires : ${SWISSTOPO_LINK}, CAS`,
+    },
     weather: service(env.NEXT_PUBLIC_OPEN_METEO_URL || DEFAULT_OPEN_METEO),
     avalanche: service(env.NEXT_PUBLIC_SLF_BULLETIN_URL || DEFAULT_SLF_BULLETIN),
     snowStations: service(env.NEXT_PUBLIC_SLF_SNOW_URL || DEFAULT_SLF_SNOW),
@@ -199,6 +239,12 @@ export const providers = createProviders({
   NEXT_PUBLIC_TERRAIN_ATTRIBUTION: process.env.NEXT_PUBLIC_TERRAIN_ATTRIBUTION,
   NEXT_PUBLIC_IGN_ENABLED: process.env.NEXT_PUBLIC_IGN_ENABLED,
   NEXT_PUBLIC_IGN_SLOPES_ENABLED: process.env.NEXT_PUBLIC_IGN_SLOPES_ENABLED,
+  NEXT_PUBLIC_IGN_PHOTO_ENABLED: process.env.NEXT_PUBLIC_IGN_PHOTO_ENABLED,
+  NEXT_PUBLIC_IGN_TRACES_ENABLED: process.env.NEXT_PUBLIC_IGN_TRACES_ENABLED,
+  NEXT_PUBLIC_IGN_RELIEF_ENABLED: process.env.NEXT_PUBLIC_IGN_RELIEF_ENABLED,
+  NEXT_PUBLIC_SWISSTOPO_MAP_ENABLED: process.env.NEXT_PUBLIC_SWISSTOPO_MAP_ENABLED,
+  NEXT_PUBLIC_SWISSTOPO_PHOTO_ENABLED: process.env.NEXT_PUBLIC_SWISSTOPO_PHOTO_ENABLED,
+  NEXT_PUBLIC_SWISSTOPO_ROUTES_ENABLED: process.env.NEXT_PUBLIC_SWISSTOPO_ROUTES_ENABLED,
   NEXT_PUBLIC_IGN_SEARCH_URL: process.env.NEXT_PUBLIC_IGN_SEARCH_URL,
   NEXT_PUBLIC_PHOTON_URL: process.env.NEXT_PUBLIC_PHOTON_URL,
   NEXT_PUBLIC_OPEN_METEO_URL: process.env.NEXT_PUBLIC_OPEN_METEO_URL,

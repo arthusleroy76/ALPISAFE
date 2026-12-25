@@ -20,7 +20,7 @@ export const LAYER_GROUPS = [
   { id: "lifts", label: "Remontées mécaniques et leurs stations" },
 ] as const;
 
-export type LayerGroupId = (typeof LAYER_GROUPS)[number]["id"] | "slopes" | "aspects" | "computedSlopes" | "ignTraces" | "ignRelief" | "glacierOutlines1973" | "glacierOutlines2023";
+export type LayerGroupId = (typeof LAYER_GROUPS)[number]["id"] | "slopes" | "aspects" | "computedSlopes" | "ignTraces" | "ignRelief" | "swissRoutes" | "glacierOutlines1973" | "glacierOutlines2023";
 export type LayerVisibility = Record<LayerGroupId, boolean>;
 
 export const DEFAULT_LAYERS: LayerVisibility = {
@@ -34,6 +34,7 @@ export const DEFAULT_LAYERS: LayerVisibility = {
   // Traces hivernales et relief LiDAR de l'IGN : images demandées seulement une fois la case cochée.
   ignTraces: false,
   ignRelief: false,
+  swissRoutes: false,
   // Contours des glaciers de Suisse (GLAMOS) : fichiers préparés à l'avance, chargés au premier clic seulement.
   glacierOutlines1973: false,
   glacierOutlines2023: false,

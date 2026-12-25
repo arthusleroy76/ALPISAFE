@@ -6,16 +6,18 @@ export type SearchSource = "ign" | "osm";
 export type Place = { id: string; name: string; kind: string; where: string; lng: number; lat: number; zoom: number };
 
 /**
- * Les deux massifs couverts, cherchés par deux demandes séparées : l'IGN accepte dix départements au plus,
- * et une seule emprise pour Photon ramènerait tout le sud de la France. L'emprise pyrénéenne comprend l'Andorre.
+ * Les zones cherchées, chacune par sa demande : l'IGN accepte dix départements au plus, et une seule emprise
+ * pour Photon ramènerait tout le sud de la France. L'emprise pyrénéenne comprend l'Andorre.
  * Emprises fixes : la même demande pour tout le monde, aucune position envoyée.
  */
-export const SEARCH_AREAS = ["alpes", "pyrenees"] as const;
+export const SEARCH_AREAS = ["alpes", "pyrenees", "corse"] as const;
 export type SearchArea = (typeof SEARCH_AREAS)[number];
-export const AREA_BOUNDS: Record<SearchArea, { west: number; south: number; east: number; north: number }> = {
+/** Les deux massifs, lus aussi par les webcams : la Corse ne concerne que la recherche de lieux. */
+export const AREA_BOUNDS = {
   alpes: { west: 4.8, south: 43.4, east: 16.8, north: 48.4 },
   pyrenees: { west: -1.9, south: 42.2, east: 3.3, north: 43.5 },
 };
+const SEARCH_BOUNDS: Record<SearchArea, typeof AREA_BOUNDS.alpes> = { ...AREA_BOUNDS, corse: { west: 8.5, south: 41.3, east: 9.65, north: 43.1 } };
 /** Départements interrogés à l'IGN, par massif. */
 const DEPARTMENTS: Record<SearchArea, Record<string, string>> = {
   alpes: {
@@ -25,8 +27,9 @@ const DEPARTMENTS: Record<SearchArea, Record<string, string>> = {
   pyrenees: {
     "09": "Ariège", "11": "Aude", "31": "Haute-Garonne", "64": "Pyrénées-Atlantiques", "65": "Hautes-Pyrénées", "66": "Pyrénées-Orientales",
   },
+  corse: { "2A": "Corse-du-Sud", "2B": "Haute-Corse" },
 };
-const DEPARTMENT_NAMES: Record<string, string> = { ...DEPARTMENTS.alpes, ...DEPARTMENTS.pyrenees };
+const DEPARTMENT_NAMES: Record<string, string> = { ...DEPARTMENTS.alpes, ...DEPARTMENTS.pyrenees, ...DEPARTMENTS.corse };
 
 const MIN_QUERY = 3;
 const MAX_QUERY = 200;
@@ -47,7 +50,7 @@ export function checkQuery(raw: string): { query: string; error?: never } | { er
 
 export function searchUrl(source: SearchSource, base: string, query: string, area: SearchArea): string {
   const url = new URL(`${base}${source === "ign" ? "/search" : "/api/"}`);
-  const { west, south, east, north } = AREA_BOUNDS[area];
+  const { west, south, east, north } = SEARCH_BOUNDS[area];
   const params: Record<string, string> =
     source === "ign"
       ? { q: query, index: "poi", autocomplete: "0", limit: String(ASKED), depcode: Object.keys(DEPARTMENTS[area]).sort().join(",") }
@@ -128,8 +131,8 @@ export function parsePlaces(source: SearchSource, json: unknown): Place[] {
 const words = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 /**
- * Réunit les réponses des deux massifs. Les noms qui portent tous les mots cherchés passent devant les à-peu-près
- * (« Vignale » pour « Vignemale ») ; à égalité, les massifs alternent et l'ordre de chaque service est gardé.
+ * Réunit les réponses des zones. Les noms qui portent tous les mots cherchés passent devant les à-peu-près
+ * (« Vignale » pour « Vignemale ») ; à égalité, les zones alternent et l'ordre de chaque service est gardé.
  */
 export function mergePlaces(query: string, lists: Place[][]): Place[] {
   const asked = words(query);

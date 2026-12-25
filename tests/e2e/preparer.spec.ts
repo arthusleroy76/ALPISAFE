@@ -142,11 +142,11 @@ test("un seul massif répond : les lieux trouvés restent, la page dit ce qui ma
   await expect(page.getByRole("alert").filter({ hasText: "côté Pyrénées n’a pas répondu" })).toBeVisible();
 });
 
-test("rien trouvé : la page dit que la recherche couvre les Alpes et les Pyrénées", async ({ page }) => {
+test("rien trouvé : la page dit que la recherche couvre les Alpes, les Pyrénées et la Corse", async ({ page }) => {
   await page.goto("/fr/preparer");
   await page.getByRole("searchbox").fill("rien du tout");
   await page.getByRole("searchbox").press("Enter");
-  await expect(page.getByText("La recherche couvre les Alpes et les Pyrénées. Ailleurs, touche la carte ou importe un GPX.")).toBeVisible();
+  await expect(page.getByText("La recherche couvre les Alpes, les Pyrénées et la Corse. Ailleurs, touche la carte ou importe un GPX.")).toBeVisible();
 });
 
 test("sans lieu, « Enregistrer et continuer » renvoie à la recherche ; les autres pages restent ouvertes", async ({ page }) => {

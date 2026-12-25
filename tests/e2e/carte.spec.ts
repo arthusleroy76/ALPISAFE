@@ -111,7 +111,7 @@ test("hors couverture IGN, Topo Alpes prend le relais et l'IGN revient en France
   await openMap(page);
   await choose(page, BASEMAP, "IGN topo");
   await openSearch(page, "Massifs");
-  await page.getByRole("button", { name: /Alpes valaisannes/ }).click();
+  await page.getByRole("button", { name: /Dolomites/ }).click();
   await expect(explorer(page)).toHaveAttribute("data-basemap", "topo-alpes");
   await expect(page.getByText("L'IGN ne couvre pas cette zone", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: /Écrins/ }).click();

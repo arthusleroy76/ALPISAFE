@@ -1,8 +1,8 @@
 import { ARROW_ID } from "./arrow";
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import type { Palette } from "@/ui/styles/tokens";
-import type { BasemapId } from "@/features/carte/logique/basemap";
-import { RELIEF_MIN_ZOOM, TRACES_MIN_ZOOM } from "@/features/carte/logique/ign-layers";
+import type { ActiveBasemap } from "@/features/carte/logique/basemap";
+import { RELIEF_MIN_ZOOM, SWISS_ROUTES_MIN_ZOOM, TRACES_MIN_ZOOM } from "@/features/carte/logique/ign-layers";
 import { SLOPES_MIN_ZOOM } from "@/features/carte/logique/slopes";
 import { ASPECT_MIN_ZOOM } from "@/features/carte/relief/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/features/carte/relief/slope";
@@ -21,7 +21,7 @@ export type StyleInput = {
   palette: Palette;
   providers: Providers;
   /** Fond réellement affiché (après repli éventuel). */
-  basemap: BasemapId;
+  basemap: ActiveBasemap;
   terrain: boolean;
   layers: LayerVisibility;
   /** Modèle d'URL des courbes calculées dans le navigateur, ou `null` sans modèle de terrain. */
@@ -125,7 +125,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   const glacierOutlines2023 = on.glacierOutlines2023;
   if (glacierOutlines2023) sources["glacier-outlines-2023"] = { type: "geojson", data: "/data/climat/suisse-2023.geojson" };
 
-  /** Images de la Géoplateforme demandées seulement quand la personne les choisit. */
+  /** Images d'un institut national demandées seulement quand la personne les choisit. */
   const ignRaster = (id: string, { tiles, maxzoom, bounds, attribution }: Providers["ign"]) => {
     sources[id] = { type: "raster", tiles: [tiles], tileSize: 256, maxzoom, bounds, attribution };
   };
@@ -134,12 +134,17 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   if (photo) ignRaster("ign-photo", providers.ignPhoto);
   if (traces) ignRaster("ign-traces", providers.ignTraces);
   if (relief) ignRaster("ign-relief", providers.ignRelief);
+  const swissBase = basemap === "swiss-map" && providers.swissMap.enabled ? "swiss-map" : basemap === "swiss-photo" && providers.swissPhoto.enabled ? "swiss-photo" : null;
+  if (swissBase) ignRaster(swissBase, swissBase === "swiss-map" ? providers.swissMap : providers.swissPhoto);
+  const swissRoutes = (on.swissRoutes ? [["swiss-ski", providers.swissSki], ["swiss-snowshoe", providers.swissSnowshoe]] as const : []).filter(([, provider]) => provider.enabled);
+  for (const [id, provider] of swissRoutes) ignRaster(id, provider);
 
   const list: LayerSpecification[] = [
     { id: "background", type: "background", paint: { "background-color": c.land } },
     // Image opaque tout en bas : les pentes et les traces passent au-dessus d'elle comme au-dessus de Topo Alpes.
     { id: "ign", type: "raster", source: "ign", layout: { visibility: basemap === "ign" ? "visible" : "none" }, paint: { "raster-fade-duration": 150 } },
     ...(photo ? [{ id: "ign-photo", type: "raster", source: "ign-photo", paint: { "raster-fade-duration": 150 } } satisfies LayerSpecification] : []),
+    ...(swissBase ? [{ id: swissBase, type: "raster", source: swissBase, paint: { "raster-fade-duration": 150 } } satisfies LayerSpecification] : []),
     base({ id: "landcover-scrub", type: "fill", ...omt, "source-layer": "landcover", filter: classIn("grass", "wetland", "farmland"), paint: { "fill-color": c.scrub, "fill-opacity": 0.75 } }, "forest"),
     base({ id: "landcover-wood", type: "fill", ...omt, "source-layer": "landcover", filter: classIn("wood"), paint: { "fill-color": c.wood } }, "forest"),
     base({ id: "landcover-rock", type: "fill", ...omt, "source-layer": "landcover", filter: classIn("rock", "sand"), paint: { "fill-color": c.rock } }),
@@ -205,6 +210,8 @@ export function buildStyle(input: StyleInput): StyleSpecification {
 
   // Traces hivernales connues : au-dessus des chemins, sous les noms et sous la trace de la personne.
   if (traces) list.push({ id: "ign-traces", type: "raster", source: "ign-traces", minzoom: TRACES_MIN_ZOOM, paint: { "raster-opacity": 0.9, "raster-fade-duration": 150 } });
+
+  for (const [id] of swissRoutes) list.push({ id, type: "raster", source: id, minzoom: SWISS_ROUTES_MIN_ZOOM, paint: { "raster-opacity": 0.9, "raster-fade-duration": 150 } });
 
   const label = { "text-color": c.label, "text-halo-color": c.labelHalo, "text-halo-width": 1.6 };
   /** Lieu utile écrit en toutes lettres, suivi de son nom quand il en a un : lisible sans icône ni couleur. */
@@ -273,7 +280,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
 
   const style: StyleSpecification = {
     version: 8,
-    name: topo ? "Topo Alpes" : photo ? "Photo aérienne IGN" : "Plan IGN",
+    name: topo ? "Topo Alpes" : swissBase ? "swisstopo" : photo ? "Photo aérienne IGN" : "Plan IGN",
     glyphs: providers.vector.glyphs,
     sources,
     layers: list,

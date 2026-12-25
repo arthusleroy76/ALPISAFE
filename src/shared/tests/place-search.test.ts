@@ -29,16 +29,20 @@ describe("searchPlaces", () => {
   });
 
   const named = (name: string) => ({ type: "FeatureCollection", features: [{ ...found.features[0], properties: { toponym: name, category: ["col"] } }] });
-  /** Répond par massif, d'après les départements demandés. */
-  const split = (alpes: () => Response, pyrenees: () => Response) =>
-    vi.fn(async (url: string) => (new URL(url).searchParams.get("depcode")!.startsWith("09") ? pyrenees() : alpes()));
+  /** Répond par zone, d'après les départements demandés. Sans Corse donnée, elle ne trouve rien. */
+  const nothing = () => new Response(JSON.stringify({ type: "FeatureCollection", features: [] }));
+  const split = (alpes: () => Response, pyrenees: () => Response, corse: () => Response = nothing) =>
+    vi.fn(async (url: string) => {
+      const departments = new URL(url).searchParams.get("depcode")!;
+      return departments.startsWith("2A") ? corse() : departments.startsWith("09") ? pyrenees() : alpes();
+    });
   const ok = (name: string) => () => new Response(JSON.stringify(named(name)));
   const down = (status: number) => () => new Response("{}", { status });
 
-  it("demande les deux massifs et réunit les réponses", async () => {
+  it("demande les trois zones et réunit les réponses", async () => {
     const fetcher = split(ok("Col Alpin"), ok("Col Pyrénéen"));
     const result = await searchPlaces("ign", "col", { providers, fetcher });
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(3);
     expect(result).toEqual({ status: "ok", places: [expect.objectContaining({ name: "Col Alpin" }), expect.objectContaining({ name: "Col Pyrénéen" })] });
   });
   it("garde les résultats d'un massif quand l'autre ne répond pas, et dit lequel manque", async () => {
