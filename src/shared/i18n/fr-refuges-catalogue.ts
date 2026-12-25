@@ -60,7 +60,7 @@ const valueOf = (claim: Claim) => {
 
 /** Une date de modification chez la source n'est pas une vérification. */
 const when = (claim: Claim) => {
-  const dated = claim.confirmedOn ? `vérifié sur place le ${day(claim.confirmedOn)}` : claim.sourceDate ? `fiche modifiée le ${day(claim.sourceDate)}` : "date inconnue";
+  const dated = claim.confirmedOn ? `vérifié le ${day(claim.confirmedOn)} selon la source` : claim.sourceDate ? `fiche modifiée le ${day(claim.sourceDate)}` : "date inconnue";
   return `${SOURCES[claim.source]}, ${dated}`;
 };
 
@@ -133,7 +133,7 @@ export const catalogueTexts = {
   winterExists: "Cela ne dit pas qu’il est disponible.",
   services: "Services et équipements",
   confirmation: "Dernière confirmation",
-  confirmedOn: (value: string) => `Vérifié sur place le ${day(value)}.`,
+  confirmedOn: (value: string) => `Vérifié le ${day(value)}, selon la source.`,
   neverConfirmed: "Aucune confirmation datée.",
   sources: "Sources",
   sourceName: (source: SourceId) => SOURCES[source],
