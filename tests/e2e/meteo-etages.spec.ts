@@ -102,6 +102,7 @@ test("la vue par étages tient sur un téléphone, cibles de 44 px au moins", as
   expect(compare!.height).toBeGreaterThanOrEqual(44);
 });
 
+const swissRequests = (network: Network) => network.requests.filter((r) => r.url.includes("data.geo.admin.ch"));
 const openSnow = (page: Page) => page.getByText("Neige au sol et mesures de stations", { exact: true }).click();
 const items = (page: Page, name: string) => page.getByTestId("snow-measure").getByRole("listitem").filter({ hasText: name });
 const snowRequests = (network: Network) => network.requests.filter((r) => r.url.includes("/api/neige/ch"));
@@ -136,9 +137,11 @@ test("neige au sol : mesures de stations au clic, avec distance, date, heure, et
   await expect(measure).toContainText("Certains massifs n’ont pas de poste avec un relevé récent");
   await page.waitForTimeout(400);
   expect(network.requests.filter((r) => r.url.includes("/api/neige/"))).toEqual([]);
+  expect(swissRequests(network)).toEqual([]);
+  await expect(measure).toContainText("ce serveur voit leurs codes et ton adresse IP, pas ton point");
 
   await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
-  await expect(measure.getByRole("listitem")).toHaveCount(6);
+  await expect(measure.getByRole("listitem")).toHaveCount(7);
   expect(snowRequests(network).map((r) => new URL(r.url).pathname + new URL(r.url).search).sort()).toEqual(["/api/neige/ch", "/api/neige/ch/releves", "/api/neige/ch?stations=FIC1,FIC2,FIC3,FIC4"]);
   const near = items(page, "Station fictive (FIC1)");
   await expect(near).toContainText("85 cm, mesurés le");
@@ -164,6 +167,16 @@ test("neige au sol : mesures de stations au clic, avec distance, date, heure, et
   await expect(measure).toContainText("Avalanches observées : non fournies dans ces relevés. Une absence d’avalanche observée ne dit rien du danger.");
   await expect(measure.getByRole("link", { name: /WSL-Institut/ })).toHaveAttribute("href", "https://www.slf.ch");
   await expect(measure).toContainText("CC BY 4.0");
+  const swiss = items(page, "(VIO)");
+  await expect(swiss).toContainText("Air −3 °C · vent moyen 18 km/h de SO · rafale 40 km/h (sur 10 min)");
+  await expect(swiss).toContainText(/il y a 2[01] min/);
+  await expect(swiss).toContainText("Hauteur de neige 52 cm");
+  await expect(swiss).toContainText("sa mesure ne dit pas le temps de ton itinéraire");
+  await expect(swiss.getByText("précipitations sur 10 min", { exact: false })).toBeHidden();
+  await swiss.getByText("Humidité, précipitations, soleil").click();
+  await expect(swiss).toContainText("Humidité de l’air 71 % · précipitations sur 10 min non fourni · soleil sur 10 min 7 min");
+  expect(swissRequests(network).map((r) => r.url)).toEqual(["https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/vio/ogd-smn_vio_t_now.csv"]);
+  await expect(measure.getByRole("link", { name: "Source: MeteoSwiss" })).toBeVisible();
   await expect(measure).toContainText("Licence Ouverte 2.0");
   // Mesure et modèle restent dans deux blocs : aucune valeur de l'un dans l'autre.
   await expect(page.getByTestId("snow-model")).not.toContainText("85 cm");
@@ -178,9 +191,11 @@ test("neige au sol : une source en panne est nommée, les autres restent", async
   await levelsButton(page).click();
   await openSnow(page);
   network.down.add("snow-fr");
+  network.down.add("meteoswiss");
   const measure = page.getByTestId("snow-measure");
   await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
   await expect(measure).toContainText("Les postes de Météo-France ne répondent pas.");
+  await expect(measure).toContainText("Un fichier de station de MétéoSuisse au moins n’a pas pu être lu.");
   await expect(items(page, "FIC1")).toContainText("85 cm");
   await expect(items(page, "Poste fictif")).toHaveCount(0);
 });
@@ -204,9 +219,9 @@ test("neige au sol : sources en vrais liens, seuils d'AlpiSafe dits avec leurs c
   await openSnow(page);
   const measure = page.getByTestId("snow-measure");
   await expect(measure.getByRole("link", { name: /WSL-Institut/ })).toHaveAttribute("href", "https://www.slf.ch");
-  await expect(measure.getByRole("link", { name: "CC BY 4.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
+  await expect(measure.getByRole("link", { name: "CC BY 4.0" }).first()).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/");
   await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
-  await expect(measure.getByRole("listitem")).toHaveCount(6);
+  await expect(measure.getByRole("listitem")).toHaveCount(7);
   await expect(measure.getByRole("heading", { name: "Mesure", exact: true })).toBeFocused();
   await expect(measure).toContainText("fixés par AlpiSafe");
   for (const words of ["15 km", "3 h", "40 km"]) await expect(measure).toContainText(words);
@@ -220,6 +235,7 @@ test("la page des sources dit d'où viennent les mesures de neige et ce qui part
   await expect(row).toContainText("seuls des codes de station partent, aucune coordonnée");
   await expect(row.getByRole("link", { name: /SLF/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /postes nivo-météo/i })).toContainText("aucune coordonnée ne part");
+  await expect(page.getByRole("row", { name: /MétéoSuisse, stations automatiques/ })).toContainText("jamais ton point");
 });
 
 test("le relais refuse une demande mal formée avant de solliciter le SLF", async ({ request }) => {

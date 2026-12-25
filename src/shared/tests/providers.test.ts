@@ -44,6 +44,10 @@ describe("createProviders", () => {
     expect(createProviders({}).nivoFr).toEqual({ enabled: true, url: "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE" });
     expect(createProviders({ NEXT_PUBLIC_MF_NIVO_URL: "off" }).nivoFr.enabled).toBe(false);
   });
+  it("lit les fichiers des stations de MétéoSuisse, qu'on peut couper", () => {
+    expect(createProviders({}).meteoSwiss).toEqual({ enabled: true, url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn" });
+    expect(createProviders({ NEXT_PUBLIC_METEOSWISS_SMN_URL: "off" }).meteoSwiss.enabled).toBe(false);
+  });
   it("relaie les mesures de neige du SLF, qu'on peut couper", () => {
     expect(createProviders({}).snowStations).toEqual({ enabled: true, url: "https://measurement-api.slf.ch/public/api/imis" });
     expect(createProviders({ NEXT_PUBLIC_SLF_SNOW_URL: "off" }).snowStations.enabled).toBe(false);
