@@ -21,11 +21,13 @@ export const siteConfig: SiteConfig = {
 export const SITE_NAME = "AlpiSafe";
 
 /** Seules les pages publiques, utiles et réellement indexables : c'est la liste du sitemap. */
-export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/preparer", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges", "/fr/outils/sac-et-checklist", "/fr/outils/debits-et-glace"] as const;
+export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/preparer", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/refuges", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges", "/fr/outils/sac-et-checklist", "/fr/outils/debits-et-glace"] as const;
 /** Chemins du sitemap qui n'existent que si la météo est branchée (`providers.weather.enabled`) : exclus sinon. */
 const WEATHER_PATHS: readonly string[] = ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/outils/meteo-montagne"];
 /** Chemin du sitemap qui n'existe que si les refuges sont branchés (`providers.refuges.enabled`) : exclu sinon. */
 const REFUGES_PATH = "/fr/outils/refuges";
+/** Chemin du sitemap qui n'existe que si le catalogue est ouvert (`providers.catalogue.enabled`). */
+const CATALOGUE_PATH = "/fr/refuges";
 /** Chemin du sitemap qui n'existe que si Hub'Eau ou la météo est branché : exclu sinon. */
 const CONDITIONS_PATH = "/fr/outils/debits-et-glace";
 
@@ -48,9 +50,10 @@ export function sitemapFor(
   weatherEnabled: boolean = providers.weather.enabled,
   refugesEnabled: boolean = providers.refuges.enabled,
   conditionsEnabled: boolean = providers.hubeau.enabled || providers.weather.enabled,
+  catalogueEnabled: boolean = providers.catalogue.enabled,
 ): MetadataRoute.Sitemap {
   if (!config.indexable) return [];
-  const paths = PUBLIC_PATHS.filter((path) => (!WEATHER_PATHS.includes(path) || weatherEnabled) && (path !== REFUGES_PATH || refugesEnabled) && (path !== CONDITIONS_PATH || conditionsEnabled));
+  const paths = PUBLIC_PATHS.filter((path) => (!WEATHER_PATHS.includes(path) || weatherEnabled) && (path !== REFUGES_PATH || refugesEnabled) && (path !== CONDITIONS_PATH || conditionsEnabled) && (path !== CATALOGUE_PATH || catalogueEnabled));
   return paths.map((path) => ({ url: `${config.url}${path}` }));
 }
 

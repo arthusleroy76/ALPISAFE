@@ -47,6 +47,8 @@ export type Providers = {
    * pas en place (`docs/superpowers/specs/2026-12-17-comptes-design.md`).
    */
   accounts: { enabled: boolean; url: string; publicKey: string };
+  /** Onglet et page Refuges & Abris : catalogue en fichiers servis par le site, rien n'est envoyé à un tiers. */
+  catalogue: { enabled: boolean };
 };
 
 const DEFAULT_OPENFREEMAP = "https://tiles.openfreemap.org";
@@ -179,6 +181,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     rainviewer: service(env.NEXT_PUBLIC_RAINVIEWER_URL || DEFAULT_RAINVIEWER),
     eumetview: wmsService(env.NEXT_PUBLIC_EUMETVIEW_WMS_URL || DEFAULT_EUMETVIEW),
     accounts: accounts(env),
+    catalogue: { enabled: env.NEXT_PUBLIC_CATALOGUE_ENABLED !== "false" },
   };
 }
 
@@ -198,6 +201,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_IGN_SEARCH_URL: process.env.NEXT_PUBLIC_IGN_SEARCH_URL,
   NEXT_PUBLIC_PHOTON_URL: process.env.NEXT_PUBLIC_PHOTON_URL,
   NEXT_PUBLIC_OPEN_METEO_URL: process.env.NEXT_PUBLIC_OPEN_METEO_URL,
+  NEXT_PUBLIC_CATALOGUE_ENABLED: process.env.NEXT_PUBLIC_CATALOGUE_ENABLED,
   NEXT_PUBLIC_SLF_BULLETIN_URL: process.env.NEXT_PUBLIC_SLF_BULLETIN_URL,
   NEXT_PUBLIC_HUBEAU_URL: process.env.NEXT_PUBLIC_HUBEAU_URL,
   NEXT_PUBLIC_EUREGIO_BULLETIN_URL: process.env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL,

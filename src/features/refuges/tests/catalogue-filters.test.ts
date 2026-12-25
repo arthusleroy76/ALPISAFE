@@ -5,7 +5,7 @@ import { claim, TODAY } from "./fixtures-catalogue";
 
 const point = (id: string, part: Partial<Point> = {}): Point => ({
   id, name: null, category: "refuge", lat: 45.5, lng: 6.5, altitude: 2000, countries: ["FR"], massif: null,
-  aliases: [], winterRoom: false, claims: [], ...part,
+  aliases: [], winterRoom: false, missing: false, claims: [], ...part,
 });
 
 const points = [

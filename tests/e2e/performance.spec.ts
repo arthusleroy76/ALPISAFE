@@ -16,6 +16,7 @@ const BUDGET_KO: Record<string, { js: number; css: number; font: number }> = {
   "/fr/carte/outils": { js: 640, css: 36, font: 64 },
   // La carte est l’écran de la première page du parcours : mesuré à 544 Ko de JavaScript et 33 Ko de styles le 23/12/2026.
   "/fr/preparer": { js: 560, css: 35, font: 64 },
+  "/fr/refuges": { js: 560, css: 35, font: 64 },
   "/fr/sources": { js: 300, css: 24, font: 64 },
   "/fr/securite": { js: 300, css: 24, font: 64 },
 };

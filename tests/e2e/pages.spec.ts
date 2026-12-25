@@ -10,6 +10,7 @@ const PAGES = [
   { path: "/fr/meteo/retours", title: "Retours de sorties en montagne : où les lire · AlpiSafe", heading: "Retours de sorties" },
   { path: "/fr/sources", title: "Sources et données de la carte · AlpiSafe", heading: "Sources et données" },
   { path: "/fr/securite", title: "Sécurité, limites et confidentialité · AlpiSafe", heading: "Sécurité et limites" },
+  { path: "/fr/refuges", title: "Refuges et abris des Alpes et des Pyrénées · AlpiSafe", heading: "Refuges & Abris" },
   { path: "/fr/marketplace", title: "Marketplace montagne : pas encore ouverte · AlpiSafe", heading: "Marketplace : pas encore ouverte" },
   { path: "/fr/massifs", title: "Massifs des Alpes : carte et bulletins officiels · AlpiSafe", heading: "Massifs des Alpes" },
   { path: "/fr/massifs/mont-blanc", title: "Mont-Blanc : carte et bulletins d’avalanche officiels · AlpiSafe", heading: "Mont-Blanc" },
@@ -40,7 +41,7 @@ test.describe("sans JavaScript", () => {
     test(`${path} reste lisible`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link")).toHaveCount(4);
+      await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link")).toHaveCount(5);
       await expect(page.getByRole("navigation", { name: "Informations" }).getByRole("link")).toHaveCount(2);
     });
   }
@@ -108,6 +109,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         await page.goto(path);
         if (path === "/fr/carte/outils") await expect(page.locator(".explorer")).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
         if (path === "/fr/carte") await expect(page.locator(".carte-simple")).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+        if (path === "/fr/refuges") await expect(page.locator(".catalogue")).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
         // Les apparitions (fondu, glissement) se terminent avant l'analyse : un contraste mesuré en plein mouvement
         // a fait échouer ce parcours une fois sur l'accueil. Les animations sans fin (relief 3D) ne sont pas attendues.
         await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));

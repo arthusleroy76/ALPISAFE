@@ -1,6 +1,7 @@
 "use client";
 
 import { ARROW_ID, arrowImage } from "@/features/carte/style/arrow";
+import { structureImage } from "@/features/carte/style/structure-icons";
 import { addProtocol, AttributionControl, Map as MapLibreMap, Marker, ScaleControl, setWorkerUrl, type GeoJSONSource, type MapMouseEvent, type RasterTileSource } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import mlcontour from "maplibre-contour";
@@ -33,7 +34,7 @@ export type OverlayId = "slopes" | "ignTraces" | "ignRelief";
 const OVERLAY_SOURCES: Record<string, OverlayId> = { slopes: "slopes", "ign-traces": "ignTraces", "ign-relief": "ignRelief" };
 
 export type MapStatus = "ready" | "no-webgl";
-export type MapView = { lng: number; lat: number; zoom: number };
+export type MapView = { lng: number; lat: number; zoom: number; /** Partie visible [ouest, sud, est, nord], donnée par la carte. */ bounds?: [number, number, number, number] };
 
 type Props = {
   styleInput: Omit<StyleInput, "contourTiles" | "demTiles">;
@@ -50,6 +51,9 @@ type Props = {
   /** Hébergements trouvés par la recherche de refuges, posés tant que la personne les montre. */
   huts: Array<{ id: number; lng: number; lat: number; name: string }>;
   onHut: (id: number) => void;
+  /** Points du catalogue Refuges & Abris, avec `styleInput.structures`. */
+  structures?: GeoJSON.FeatureCollection;
+  onStructure?: (id: string) => void;
   onApi: (api: MapApi | null) => void;
   onStatus: (status: MapStatus) => void;
   onView: (view: MapView) => void;
@@ -125,16 +129,23 @@ export default function MapCanvas(props: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const loaded = useRef(false);
-  const { styleInput, rotation, cursor, place, weatherPoint, parking, huts, onHut, drawing } = props;
+  const { styleInput, rotation, cursor, place, weatherPoint, parking, huts, onHut, drawing, structures } = props;
 
+  /** Le style garde la source vide : les points sont reposés après chaque style, sans les lui faire comparer. */
+  const poseStructures = useEffectEvent((instance: MapLibreMap) => {
+    if (structures) instance.getSource<GeoJSONSource>("structures")?.setData(structures);
+  });
+  const onStructure = useEffectEvent((id: string) => props.onStructure?.(id));
   const onLoad = useEffectEvent((instance: MapLibreMap) => {
     instance.setStyle(fullStyle(styleInput), { diff: true });
+    poseStructures(instance);
     applyRotation(instance, rotation);
     props.onStatus("ready");
   });
   const onMoveEnd = useEffectEvent((instance: MapLibreMap) => {
     const center = instance.getCenter();
-    props.onView({ lng: center.lng, lat: center.lat, zoom: instance.getZoom() });
+    const bounds = instance.getBounds();
+    props.onView({ lng: center.lng, lat: center.lat, zoom: instance.getZoom(), bounds: [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()] });
   });
   const onTile = useEffectEvent(props.onTile);
   const onDataError = useEffectEvent(props.onDataError);
@@ -177,6 +188,22 @@ export default function MapCanvas(props: Props) {
     instance.on("styleimagemissing", (event) => {
       if (event.id === ARROW_ID && !instance.hasImage(ARROW_ID)) instance.addImage(ARROW_ID, arrowImage(), { pixelRatio: 2 });
     });
+    // MapLibre n'attend que ce résolveur avant de tenir une image pour absente.
+    instance.setMissingStyleImageResolver((id) => {
+      const shape = instance.hasImage(id) ? null : structureImage(id);
+      if (shape) instance.addImage(id, shape, { pixelRatio: 2 });
+    });
+    instance.on("click", "structures-point", (event) => onStructure(String(event.features![0].properties.id)));
+    instance.on("click", "structures-group", (event) => {
+      const group = event.features![0];
+      const center = (group.geometry as GeoJSON.Point).coordinates as [number, number];
+      void instance.getSource<GeoJSONSource>("structures")!.getClusterExpansionZoom(Number(group.properties.cluster_id))
+        .then((zoom) => instance.easeTo({ center, zoom }));
+    });
+    for (const layer of ["structures-point", "structures-group"]) {
+      instance.on("mouseenter", layer, () => (instance.getCanvas().style.cursor = "pointer"));
+      instance.on("mouseleave", layer, () => (instance.getCanvas().style.cursor = ""));
+    }
     instance.on("moveend", () => onMoveEnd(instance));
     instance.on("error", (event) => {
       const sourceId = (event as { sourceId?: string }).sourceId;
@@ -264,15 +291,20 @@ export default function MapCanvas(props: Props) {
     };
   }, [compactCredit]);
 
-  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer } = styleInput;
+  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer, structures: grouped } = styleInput;
   const liveSegments = styleInput.live?.segments;
   const livePosition = styleInput.live?.position;
   // L'heure affichée (weatherLayer.tiles) change seule, sans dépendre de ceci : voir l'effet `setTiles` plus bas.
   useEffect(() => {
     if (!map.current || !loaded.current) return;
-    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer, live: liveSegments ? { segments: liveSegments, position: livePosition ?? null } : undefined }), { diff: true });
+    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer, structures: grouped, live: liveSegments ? { segments: liveSegments, position: livePosition ?? null } : undefined }), { diff: true });
+    poseStructures(map.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer?.id, liveSegments, livePosition]);
+
+  useEffect(() => {
+    if (map.current && loaded.current) poseStructures(map.current);
+  }, [structures]);
 
   // Une nouvelle heure ne change que l'adresse des tuiles : `setTiles` évite de reconstruire toute la carte.
   const weatherTiles = weatherLayer?.tiles ?? null;

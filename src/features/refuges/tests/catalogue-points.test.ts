@@ -13,8 +13,13 @@ describe("points de la carte et de la recherche", () => {
     }));
     expect(point).toEqual({
       id: "r1", name: "Refuge d'essai", category: "refuge", lat: 45.5, lng: 6.5, altitude: 2000,
-      countries: ["FR", "IT"], massif: "Mont-Blanc", aliases: ["Rifugio"], winterRoom: true, claims: [],
+      countries: ["FR", "IT"], massif: "Mont-Blanc", aliases: ["Rifugio"], winterRoom: true, missing: false, claims: [],
     });
+  });
+
+  it("une structure disparue de la source reste marquée", () => {
+    const points = roundTrip(structure({ id: "a", lat: 45 }), structure({ id: "b", lat: 46, missingSince: "2026-12-01" }));
+    expect(points.map(({ id, missing }) => [id, missing])).toEqual([["a", false], ["b", true]]);
   });
 
   it("garde le vide : nom, altitude et massif inconnus", () => {

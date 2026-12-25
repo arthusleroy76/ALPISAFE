@@ -1,13 +1,14 @@
-export type NavId = "carte" | "preparer" | "meteo" | "marketplace" | "sources" | "securite" | "compte";
+export type NavId = "carte" | "preparer" | "meteo" | "refuges" | "marketplace" | "sources" | "securite" | "compte";
 /** `short` : début du libellé, seul visible sur un petit écran ; le reste reste lu par les lecteurs d'écran. */
 export type NavItem = { id: NavId; label: string; href: string; short?: string };
 
 /** Les entrées mises en avant. Un onglet n'est proposé que s'il mène à quelque chose. */
-export function mainNav(weatherEnabled: boolean): NavItem[] {
+export function mainNav(weatherEnabled: boolean, catalogueEnabled: boolean): NavItem[] {
   return [
     { id: "carte", label: "Carte", href: "/fr/carte" },
     { id: "preparer", label: "Préparer une sortie", short: "Préparer", href: "/fr/preparer" },
     ...(weatherEnabled ? [{ id: "meteo" as const, label: "Météo", href: "/fr/meteo" }] : []),
+    ...(catalogueEnabled ? [{ id: "refuges" as const, label: "Refuges & Abris", short: "Refuges", href: "/fr/refuges" }] : []),
     { id: "marketplace", label: "Marketplace", href: "/fr/marketplace" },
   ];
 }
@@ -21,7 +22,7 @@ export function infoNav(accountsEnabled: boolean): NavItem[] {
   ];
 }
 
-const PAGES: Record<string, NavId> = { "/fr/marketplace": "marketplace", "/fr/sources": "sources", "/fr/securite": "securite", "/fr/compte": "compte" };
+const PAGES: Record<string, NavId> = { "/fr/marketplace": "marketplace", "/fr/refuges": "refuges", "/fr/sources": "sources", "/fr/securite": "securite", "/fr/compte": "compte" };
 
 /** Entrée à signaler comme courante. Dans les outils de la carte, elle dépend de l'onglet du panneau. */
 export function currentNavId(pathname: string, panel: string | null): NavId | null {

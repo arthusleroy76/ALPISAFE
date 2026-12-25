@@ -251,7 +251,7 @@ for (const width of [320, 375, 412]) {
     for (const path of ["/fr", "/fr/carte", "/fr/marketplace"]) {
       await page.goto(path);
       const links = page.locator(".site-header nav a");
-      await expect(links).toHaveCount(6);
+      await expect(links).toHaveCount(7);
       for (const link of await links.all()) {
         const box = (await link.boundingBox())!;
         expect(Math.min(box.width, box.height), `${path} ${await link.textContent()}`).toBeGreaterThanOrEqual(44);

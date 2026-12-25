@@ -7,6 +7,8 @@ export type Point = Pick<Structure, "id" | "name" | "category" | "lat" | "lng" |
   /** Autres noms, pour la recherche seulement. */
   aliases: string[];
   winterRoom: boolean;
+  /** La source ne donne plus cette structure. */
+  missing: boolean;
   claims: Claim[];
 };
 
@@ -38,6 +40,7 @@ export function packPoints(structures: Structure[]): unknown {
     massif: sorted.map((s) => (s.massif === null ? null : massifs.indexOf(s.massif))),
     aliases: sparse((s) => s.otherNames.map((other) => other.name)),
     winterRoom: sorted.flatMap((s, i) => (s.claims.some((c) => c.field === "espaceHiverExistant" && c.value === "oui") ? [i] : [])),
+    missing: sorted.flatMap((s, i) => (s.missingSince ? [i] : [])),
     claims: sparse((s) => s.claims.filter(carried)),
   };
 }
@@ -47,11 +50,11 @@ const COLUMNS = ["id", "name", "category", "lat", "lng", "altitude", "countries"
 /** `null` : illisible, à ne pas confondre avec un catalogue vide. */
 export function readPoints(json: unknown): Point[] | null {
   const file = object(json);
-  const { v, id, massifs, winterRoom } = file;
-  if (v !== VERSION || !Array.isArray(id) || !Array.isArray(massifs) || !Array.isArray(winterRoom)) return null;
+  const { v, id, massifs, winterRoom, missing } = file;
+  if (v !== VERSION || !Array.isArray(id) || !Array.isArray(massifs) || !Array.isArray(winterRoom) || !Array.isArray(missing)) return null;
   if (COLUMNS.some((key) => !Array.isArray(file[key]) || (file[key] as unknown[]).length !== id.length)) return null;
   const column = file as Record<(typeof COLUMNS)[number], unknown[]>;
-  const winter = new Set(winterRoom);
+  const [winter, gone] = [new Set(winterRoom), new Set(missing)];
   const [aliases, claims]: Raw[] = [object(file.aliases), object(file.claims)];
   const points: Point[] = [];
   for (let i = 0; i < id.length; i++) {
@@ -65,6 +68,7 @@ export function readPoints(json: unknown): Point[] | null {
       massif: text(massifs[column.massif[i] as number]) || null,
       aliases: (aliases[i] as string[] | undefined) ?? [],
       winterRoom: winter.has(i),
+      missing: gone.has(i),
       claims: (claims[i] as Claim[] | undefined) ?? [],
     });
   }

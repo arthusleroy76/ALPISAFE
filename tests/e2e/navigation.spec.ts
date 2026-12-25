@@ -8,7 +8,7 @@ const tab = (page: Page, name: string) => page.getByRole("tab", { name });
 
 test("les onglets du haut ouvrent leur page et signalent la page courante", async ({ page }) => {
   await page.goto("/fr/sources");
-  await expect(main(page).getByRole("link")).toHaveText(["Carte", "Préparer une sortie", "Météo", "Marketplace"]);
+  await expect(main(page).getByRole("link")).toHaveText(["Carte", "Préparer une sortie", "Météo", "Refuges & Abris", "Marketplace"]);
   // Ce qui se lit à l'écran, espace comprise (les libellés s'affichent en majuscules : on compare sans la casse).
   expect((await main(page).getByRole("link").nth(1).evaluate((link: HTMLElement) => link.innerText)).toLowerCase()).toBe("préparer une sortie");
   await expect(info(page).getByRole("link")).toHaveText(["Sources", "Sécurité"]);
@@ -59,7 +59,7 @@ test("« Carte » quitte les outils pour la carte réduite", async ({ page }) =>
 test("les onglets du haut se parcourent au clavier", async ({ page }) => {
   await page.goto("/fr/sources");
   await main(page).getByRole("link", { name: "Carte" }).focus();
-  for (const name of ["Préparer une sortie", "Météo", "Marketplace"]) {
+  for (const name of ["Préparer une sortie", "Météo", "Refuges & Abris", "Marketplace"]) {
     await page.keyboard.press("Tab");
     await expect(main(page).getByRole("link", { name })).toBeFocused();
   }
@@ -84,7 +84,7 @@ for (const width of [768, 900, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/fr/sources");
     const boxes = await page.locator(".site-header :is(a, .theme-toggle)").evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()));
-    expect(boxes).toHaveLength(8);
+    expect(boxes).toHaveLength(9);
     for (const [i, box] of boxes.entries()) {
       expect(box.height).toBeGreaterThanOrEqual(26);
       if (i) expect(box.left).toBeGreaterThanOrEqual(boxes[i - 1].right - 1);
