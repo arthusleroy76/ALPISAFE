@@ -29,6 +29,7 @@ Toutes dans `demandes-autorisation.md`. À relire, compléter entre crochets, en
 | 2.6 | refuges.info (**non envoyée** : la personne choisit de ne pas demander, 14/12/2026) | Usage de l'API, question du « non commercial » | 6 (neuf) |
 | 2.7 | avalanche.report (Euregio) | Licence des bulletins CAAML : rien n'est branché sans réponse | 7 (neuf) |
 | 2.8 | SLF | Usage de l’API par un relais, mention, avertissement ; lien de retour (`pro.slf.ch/reply/public/#/`) | 8 (neuf) |
+| 2.9 | Clubs, gardiens et parcs (**aucune envoyée**, 25/12/2026) | Ouverture, gardiennage et local d'hiver des refuges ; licence des listes | dossier `partenaires/README.md`, avec l'ordre d'envoi |
 
 ## 3. Achats ou services à choisir avant l'ouverture publique
 
