@@ -48,4 +48,11 @@ describe("fichiers du catalogue", () => {
     writeFileSync(join(out, "N45E006.json"), cellFile("un"));
     expect(() => readPrevious(out)).toThrow(/index\.json/);
   });
+
+  it("points.json est écrit avec le reste, et n'est pas relu comme une case", () => {
+    const out = folder();
+    replaceFolder(out, { "index.json": index({ N45E006: 1 }), "N45E006.json": cellFile("un"), "points.json": "{}" });
+    expect(readdirSync(out).sort()).toEqual(["N45E006.json", "index.json", "points.json"]);
+    expect(readPrevious(out)).toEqual([{ id: "un" }]);
+  });
 });

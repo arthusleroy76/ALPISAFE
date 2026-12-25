@@ -914,3 +914,127 @@ for (const [source, url, history, attribution, licenceName, licence] of [
     if (source === "c2c") await expect(block).toContainText("Contributeurs : voir la page camptocamp.");
   });
 }
+
+/** Catalogue fictif, posé le long de `ligne-fictive.gpx` : les parcours ne lisent jamais les fichiers publiés. */
+const fiche = (id: string, name: string | null, lat: number, lng: number, part: Record<string, unknown> = {}) => ({
+  id, name, otherNames: [], category: "refuge", lat, lng, altitude: 1900, countries: ["FR"], region: null, massif: null, references: [], claims: [], missingSince: null, ...part,
+});
+const keeper = () => ({ field: "gardiennage", value: "garde", source: "osm", sourceDate: day(-1), collectedOn: day(-1), confirmedOn: day(-1), author: null, level: "declare", validDays: null });
+async function catalogueWith(page: Page, structures: unknown[], { cell = "N45E006", broken = (): boolean => false } = {}) {
+  const asked: string[] = [];
+  await page.route("**/data/refuges/**", (route) => {
+    const file = new URL(route.request().url()).pathname.split("/").pop()!;
+    asked.push(file);
+    if (broken()) return route.fulfill({ status: 500, body: "" });
+    return route.fulfill({ json: file === "index.json" ? { cells: { [cell]: structures.length }, dataDate: "2026-12-23" } : { structures } });
+  });
+  return asked;
+}
+async function importTrack(page: Page) {
+  await page.goto("/fr/preparer");
+  await page.getByText("Importer un GPX").click();
+  await page.getByLabel("Fichier .gpx").setInputFiles("tests/fixtures/ligne-fictive.gpx");
+  await expect(page.getByText(/Trace de ton fichier/)).toBeVisible();
+  await openStep(page, "Organisation");
+}
+const around = (page: Page) => page.getByRole("region", { name: /^Refuges et abris autour du/ });
+const alongTrack = [
+  fiche("r1", "Refuge du Trait", 45.9275, 6.8751, { claims: [keeper()] }),
+  fiche("r2", "Cabane du Détour", 45.9275, 6.8828, { category: "cabane" }),
+  fiche("r3", "Refuge Lointain", 45.9275, 6.901),
+  fiche("r4", null, 45.93, 6.8752, { category: "abri", altitude: null }),
+];
+
+test("refuges autour de la trace : deux groupes, rayon au choix, choix pour la nuit", async ({ page }) => {
+  await catalogueWith(page, alongTrack);
+  await importTrack(page);
+  const block = around(page);
+  await expect(block.getByRole("heading", { name: "Sur le parcours" })).toBeVisible();
+  const first = block.getByRole("listitem").filter({ hasText: "Refuge du Trait" });
+  await expect(first).toContainText("Refuge · 1 900 m · à moins de 100 m à vol d’oiseau");
+  await expect(first).toContainText("Gardiennage : Gardé (déclaré)");
+  await expect(first).toContainText("Ouverture : Inconnue (aucune information)");
+  await expect(block.getByRole("listitem").filter({ hasText: "Cabane du Détour" })).toContainText("environ 600 m à vol d’oiseau");
+  await expect(block.getByRole("listitem").filter({ hasText: "Abri sans nom" })).toContainText("Altitude inconnue");
+  await expect(block.getByText("Refuge Lointain")).toHaveCount(0);
+  await expect(block).toContainText("jamais une solution de secours garantie");
+  await expect(block).toContainText("données du 23 décembre 2026");
+  await expect(block.getByRole("link", { name: "Voir la fiche : Refuge du Trait (nouvel onglet)" })).toHaveAttribute("href", "/fr/refuges?fiche=r1");
+  await expect(block.getByRole("button", { name: /^Choisir/ })).toHaveCount(0);
+
+  await block.getByRole("radio", { name: "3 km" }).check();
+  await expect(block.getByText("Refuge Lointain")).toBeVisible();
+  await block.getByRole("radio", { name: "500 m" }).check();
+  await expect(block.getByText("Cabane du Détour")).toHaveCount(0);
+
+  await page.getByRole("radio", { name: "Oui", exact: true }).check();
+  await expect(block.getByRole("button", { name: /^Choisir/ })).toHaveCount(1);
+  await block.getByRole("button", { name: "Choisir Refuge du Trait" }).click();
+  await expect(page.getByRole("textbox", { name: "Refuge", exact: true })).toHaveValue("Refuge du Trait");
+  await expect(block.getByText("Noté pour la nuit : Refuge du Trait.")).toBeVisible();
+  await page.getByRole("textbox", { name: "Refuge", exact: true }).fill("Un autre toit");
+  await expect(block.getByText(/Noté pour la nuit/)).toHaveCount(0);
+  await block.getByRole("button", { name: "Choisir Refuge du Trait" }).click();
+  await expect(block.getByText("Noté pour la nuit : Refuge du Trait.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Chercher un refuge" }).click();
+  await expect(page.getByText(/à .+ km du tracé/).first()).toBeVisible();
+});
+
+test("plus de huit lieux : la suite s'affiche à la demande et prend le focus", async ({ page }) => {
+  await catalogueWith(page, Array.from({ length: 10 }, (_, i) => fiche(`r${i}`, `Refuge fictif ${i}`, 45.921 + i / 1000, 6.875)));
+  await importTrack(page);
+  const block = around(page);
+  await expect(block.getByRole("listitem")).toHaveCount(8);
+  await block.getByRole("button", { name: "Afficher la suite : Sur le parcours" }).click();
+  await expect(block.getByRole("listitem")).toHaveCount(10);
+  await expect(block.getByRole("listitem").nth(8).getByRole("link")).toBeFocused();
+});
+
+test("catalogue en échec : la page le dit sans annoncer « aucun », et réessaie", async ({ page }) => {
+  let broken = true;
+  await catalogueWith(page, alongTrack, { broken: () => broken });
+  await importTrack(page);
+  const block = around(page);
+  await expect(block.getByRole("alert")).toHaveText("Le catalogue des refuges et abris n’a pas pu être lu.");
+  await expect(block).not.toContainText(/aucun refuge|ne couvre pas/);
+  broken = false;
+  await block.getByRole("button", { name: "Réessayer" }).click();
+  await expect(block.getByText("Refuge du Trait")).toBeVisible();
+});
+
+test("trace hors des cases du catalogue : zone non couverte, pas « aucun refuge »", async ({ page }) => {
+  await catalogueWith(page, [], { cell: "N43E001" });
+  await importTrack(page);
+  await expect(around(page)).toContainText("Le catalogue ne couvre pas cette zone.");
+  await expect(around(page)).not.toContainText("aucun refuge ni abri");
+});
+
+test("lieu sans trace : un cercle autour du lieu, dit comme tel, sans choix de rayon", async ({ page }) => {
+  await catalogueWith(page, [fiche("r1", "Refuge du Col", 45.385, 6.83)]);
+  await seed(page, { place: fictivePlace });
+  await page.goto("/fr/preparer/organisation?sortie=posee");
+  const block = page.getByRole("region", { name: "Refuges et abris autour du lieu" });
+  await expect(block).toContainText("cercle de 8 km autour du lieu");
+  await expect(block.getByRole("heading", { name: "Autour du lieu", exact: true })).toBeVisible();
+  await expect(block.getByText("Refuge du Col")).toBeVisible();
+  await expect(block.getByRole("radio")).toHaveCount(0);
+});
+
+test("massif sans trace : une invitation à joindre un tracé, aucune liste ni lecture du catalogue", async ({ page }) => {
+  const asked = await catalogueWith(page, alongTrack);
+  await chooseMassif(page);
+  await openStep(page, "Organisation");
+  await expect(around(page).getByRole("link", { name: "Joindre un tracé" })).toBeVisible();
+  await expect(around(page).getByRole("listitem")).toHaveCount(0);
+  expect(asked).toEqual([]);
+});
+
+test("trace illisible : la recherche part du lieu, et la page le dit", async ({ page }) => {
+  await catalogueWith(page, [fiche("r1", "Refuge du Col", 45.385, 6.83)]);
+  await seed(page, { place: fictivePlace, night: { planned: true, hut: "", booking: "a-faire", bookedFor: "", bookedHut: "" } }, { fileName: "x.gpx", demo: false, text: "pas une trace" });
+  await page.goto("/fr/preparer/organisation?sortie=posee");
+  await expect(around(page)).toContainText("Refuge du Col");
+  await expect(around(page)).toContainText("La trace jointe n’a pas pu être lue");
+  await expect(page.getByRole("button", { name: "Chercher un refuge" })).toBeEnabled();
+});

@@ -1,0 +1,58 @@
+/** Les lignes d'une fiche, dans l'ordre d'affichage. Les textes sont choisis par le composant. */
+import { isDay } from "@/shared/validation/read";
+import { readState, SERVICE_FIELDS, VALID_DAYS, type Claim, type ClaimField, type State } from "./claims";
+import type { Reference, Structure } from "./structure";
+
+/** `value` n'est donnée que si l'information est assez récente et que les sources ne se contredisent pas. */
+export type Fact = {
+  field: ClaimField; status: "actuel" | "ancien" | "contradictoire" | "inconnu"; value: string | null;
+  /** La plus récente d'abord. */
+  claims: Claim[];
+};
+
+export type SheetRow =
+  | ({ row: "identite" } & Pick<Structure, "name" | "otherNames" | "category">)
+  | ({ row: "lieu" } & Pick<Structure, "lat" | "lng" | "altitude" | "countries" | "region" | "massif">)
+  | { row: "ouverture" | "gardiennage" | "presence" | "espaceHiver" | "acces" | "reservation"; state: State; facts: Fact[] }
+  | { row: "services"; facts: Fact[] }
+  /** Ce qui a été vérifié, par jour, le plus récent d'abord. */
+  | { row: "confirmation"; checks: { day: string; fields: ClaimField[] }[] }
+  | { row: "sources"; references: Reference[]; missingSince: string | null; facts: Fact[] };
+
+const DAY_MS = 86_400_000;
+
+export function factOf({ claims }: Pick<Structure, "claims">, field: ClaimField, today: string): Fact {
+  const day = (claim: Claim) => [claim.confirmedOn, claim.sourceDate].find((value) => isDay(value) && value <= today) ?? "";
+  const known = claims.filter((claim) => claim.field === field).sort((a, b) => day(b).localeCompare(day(a)));
+  const current = known.filter((claim) =>
+    day(claim) !== "" && (Date.parse(today) - Date.parse(day(claim))) / DAY_MS <= (claim.validDays ?? VALID_DAYS[field]));
+  const values = new Set(current.map((claim) => claim.value));
+  const status = !known.length ? "inconnu" : !current.length ? "ancien" : values.size > 1 ? "contradictoire" : "actuel";
+  return { field, status, value: status === "actuel" ? current[0].value : null, claims: known };
+}
+
+export function sheet(structure: Structure, today: string): SheetRow[] {
+  const { name, otherNames, category, lat, lng, altitude, countries, region, massif, references, missingSince } = structure;
+  const facts = (...fields: ClaimField[]) => fields.map((field) => factOf(structure, field, today));
+  const state = (row: "ouverture" | "gardiennage" | "presence" | "espaceHiver" | "acces" | "reservation", ...fields: ClaimField[]): SheetRow =>
+    ({ row, state: readState(structure, row, today), facts: facts(...fields) });
+  const confirmed = new Map<ClaimField, string>();
+  for (const { field, confirmedOn } of structure.claims) {
+    if (isDay(confirmedOn) && confirmedOn <= today && confirmedOn > (confirmed.get(field) ?? "")) confirmed.set(field, confirmedOn);
+  }
+  const checks = [...new Set(confirmed.values())].sort().reverse()
+    .map((day) => ({ day, fields: [...confirmed.keys()].filter((field) => confirmed.get(field) === day) }));
+  return [
+    { row: "identite", name, otherNames, category },
+    { row: "lieu", lat, lng, altitude, countries, region, massif },
+    state("ouverture", "periodeHabituelle"),
+    state("gardiennage", "exploitant"),
+    state("presence"),
+    state("espaceHiver", "espaceHiverExistant", "capaciteHiver"),
+    state("acces"),
+    state("reservation", "reservationPossible", "siteReservation"),
+    { row: "services", facts: facts("capacite", "eau", ...SERVICE_FIELDS) },
+    { row: "confirmation", checks },
+    { row: "sources", references, missingSince, facts: facts("site") },
+  ];
+}

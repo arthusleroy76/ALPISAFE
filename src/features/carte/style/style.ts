@@ -41,6 +41,8 @@ export type StyleInput = {
   bulletinMatch?: Array<Array<[number, number]>>;
   /** Couche météo animée choisie, ou `null` sans couche choisie. `id` ne sert qu'à repérer un changement de couche. */
   weatherLayer?: { id: string; tiles: string; tileSize: number; maxzoom?: number; opacity?: number; attribution: string } | null;
+  /** Source groupée du catalogue Refuges & Abris, vide ici : la carte y pose les points. */
+  structures?: boolean;
   /** Trace du suivi GPS en cours (onglet Trace) : ses segments, coupures comprises, et la dernière position acceptée. */
   live?: { segments: TrackSegment[]; position: { lon: number; lat: number } | null };
 };
@@ -277,6 +279,17 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     { id: "live-position-halo", type: "circle", source: "live-position", paint: { "circle-radius": 13, "circle-color": palette.trace, "circle-opacity": 0.35, "circle-stroke-color": palette.trace, "circle-stroke-width": 2 } },
     { id: "live-position-dot", type: "circle", source: "live-position", paint: { "circle-radius": 6, "circle-color": palette.trace, "circle-stroke-color": palette.traceCasing, "circle-stroke-width": 2 } },
   );
+
+  if (input.structures) {
+    const ink = palette.map.ink;
+    const halo = palette.traceCasing;
+    sources.structures = { type: "geojson", data: emptyCollection(), cluster: true, clusterRadius: 44, clusterMaxZoom: 11 };
+    list.push(
+      { id: "structures-group", type: "circle", source: "structures", filter: ["has", "point_count"], paint: { "circle-radius": ["step", ["get", "point_count"], 14, 25, 17, 100, 21, 1000, 24], "circle-color": halo, "circle-stroke-color": ink, "circle-stroke-width": 2 } },
+      { id: "structures-count", type: "symbol", source: "structures", filter: ["has", "point_count"], layout: { "text-field": ["number-format", ["get", "point_count"], { locale: "fr-FR" }], "text-font": BOLD, "text-size": 12, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": ink } },
+      { id: "structures-point", type: "symbol", source: "structures", filter: ["!", ["has", "point_count"]], layout: { "icon-image": ["concat", "structure:", ["get", "category"], `:${ink}:${halo}`], "icon-allow-overlap": true, "icon-ignore-placement": true } },
+    );
+  }
 
   const style: StyleSpecification = {
     version: 8,

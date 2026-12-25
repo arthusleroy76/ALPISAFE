@@ -10,7 +10,7 @@ export function SiteHeader() {
     <header className="site-header">
       <IntentLink href="/fr" className="wordmark">AlpiSafe</IntentLink>
       <nav aria-label="Navigation principale" className="nav-main">
-        <NavLinks items={mainNav(providers.weather.enabled)} />
+        <NavLinks items={mainNav(providers.weather.enabled, providers.catalogue.enabled)} />
       </nav>
       <nav aria-label="Informations" className="nav-info">
         <NavLinks items={infoNav(providers.accounts.enabled)} />

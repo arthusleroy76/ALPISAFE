@@ -5,10 +5,13 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import "./lib/ts-loader.mjs";
 
 const { ZONES } = await import("@/features/refuges/logique/catalogue/cells");
+const { SERVICE_FIELDS } = await import("@/features/refuges/logique/catalogue/claims");
 const { buildCatalogue } = await import("@/features/refuges/logique/catalogue/build");
+const { packPoints } = await import("@/features/refuges/logique/catalogue/points");
 const { catalogueQuery, readResponse, withoutPersonalData } = await import("@/features/refuges/logique/catalogue/osm");
 const { providers } = await import("@/shared/providers");
 const { readCell } = await import("./lib/overpass-cells.ts");
@@ -95,7 +98,8 @@ const { cellOf } = await import("@/features/refuges/logique/catalogue/cells");
 const byCell = Map.groupBy(catalogue.structures, (structure) => cellOf(structure.lat, structure.lng));
 const files = Object.fromEntries([...byCell].map(([cell, structures]) => [`${cell}.json`, `${JSON.stringify({ cell, structures })}\n`]));
 const weights = Object.entries(files).map(([file, body]) => [file.replace(".json", ""), Buffer.byteLength(body)]);
-replaceFolder(out, { ...files, "index.json": `${JSON.stringify(catalogue.index)}\n` });
+const points = `${JSON.stringify(packPoints(catalogue.structures))}\n`;
+replaceFolder(out, { ...files, "points.json": points, "index.json": `${JSON.stringify(catalogue.index)}\n` });
 
 const brief = (s) => ({ name: s.name, category: s.category, ref: s.references[0].ref, lat: s.lat, lng: s.lng });
 const review = catalogue.toReview.map(({ reason, published, distanceM, keptId, otherId, kept, other }) =>
@@ -146,6 +150,7 @@ ${table(["Champ", "Manquant", "Sur"], [
   missing("Capacité", claimed("capacite")),
   missing("Espace hiver (oui ou non)", claimed("espaceHiverExistant")),
   missing("Exploitant reconnu", claimed("exploitant")),
+  ...SERVICE_FIELDS.map((field) => missing(`Service « ${field} » (oui ou non)`, claimed(field))),
   missing("Site", claimed("site")),
   missing("Numéro refuges.info", (s) => s.references.some((r) => r.source === "refuges.info"), all.filter((s) => s.countries.includes("FR"))),
   missing("check_date (aucune information confirmée)", (s) => s.claims.some((c) => c.confirmedOn)),
@@ -173,6 +178,7 @@ ${[["Disparues", gone], ["Fondues ou écartées", retired]].filter(([, ids]) => 
 ## Poids
 
 ${weights.length} fichiers de cases, ${ko(weights.reduce((sum, [, bytes]) => sum + bytes, 0))} au total ; la plus grosse, ${biggestCell}, ${ko(biggest)}.
+\`points.json\` (carte et recherche) : ${ko(Buffer.byteLength(points))}, ${ko(gzipSync(points).length)} compressé (gzip).
 `);
 
 log(`${all.length} structures, ${review.length} paires à relire dont ${held.length} écartées, ${catalogue.rejected.length} rejets, non lues : ${catalogue.index.unread.join(", ") || "aucune"}`);

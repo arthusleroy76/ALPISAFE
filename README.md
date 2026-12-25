@@ -14,6 +14,7 @@ Next.js (App Router), TypeScript, Tailwind CSS, MapLibre, npm.
 | La préparation d'une sortie | [`src/features/preparation-sorties/`](src/features/preparation-sorties/) : les six pages dans `composants/parcours/`, l'atelier détaillé dans `composants/atelier/`, le tracé, le GPX et le profil dans `composants/trace/` |
 | La synthèse d'une sortie (« Relire ») | Affichage : [`composants/relecture/`](src/features/preparation-sorties/composants/relecture/). Règles : [`review.ts`](src/features/preparation-sorties/logique/parcours/review.ts) et [`synthesis.ts`](src/features/preparation-sorties/logique/sortie/synthesis.ts) |
 | Les refuges | [`src/features/refuges/`](src/features/refuges/) |
+| La page « Refuges & Abris » | Écrans dans [`composants/catalogue/`](src/features/refuges/composants/catalogue/), style [`catalogue.css`](src/features/refuges/catalogue.css), textes [`fr-refuges-catalogue.ts`](src/shared/i18n/fr-refuges-catalogue.ts) ; données dans `public/data/refuges/`, refaites par `node scripts/refuges-catalogue.mjs` |
 | Les résultats du questionnaire | Pas d'écran dans le site, voir [plus bas](#résultats-du-questionnaire) |
 | Les itinéraires (camptocamp, OpenStreetMap, Skitour) | [`src/features/itineraires/`](src/features/itineraires/) |
 | L'accueil et son relief 3D | [`src/features/accueil/`](src/features/accueil/), textes de la page dans [`src/app/[lang]/page.tsx`](<src/app/[lang]/page.tsx>) |

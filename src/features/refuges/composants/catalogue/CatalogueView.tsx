@@ -1,0 +1,266 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
+import { DEFAULT_LAYERS } from "@/features/carte/style/style";
+import { applyFilters, availableFilters, NO_FILTER, unknownAltitudes, type Filters } from "@/features/refuges/logique/catalogue/filters";
+import { covers, inBounds, listed, toFeatures } from "@/features/refuges/logique/catalogue/view";
+import { catalogueTexts as t, refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
+import { useMedia, WIDE_BAR } from "@/shared/hooks/useMedia";
+import { providers } from "@/shared/providers";
+import { Icon } from "@/ui/composants/Icon";
+import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
+import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { FicheUrl } from "./FicheUrl";
+import { FiltersForm } from "./FiltersForm";
+import { ShapeIcon } from "./ShapeIcon";
+import { StructureSheet } from "./StructureSheet";
+import { usePoints, useStructure } from "./useCatalogue";
+
+const MapCanvas = dynamic(() => import("@/features/carte/composants/MapCanvas"), { ssr: false, loading: () => <p className="map-loading">{t.mapLoading}</p> });
+
+const NONE: never[] = [];
+const noop = () => {};
+const PAGE_SIZE = 30;
+/** Les Alpes et les Pyrénées à l'écran d'un ordinateur comme d'un téléphone. */
+const INITIAL = { center: [6.5, 45.3] as [number, number], zoom: 4.6 };
+/** Au-delà du regroupement : le point ouvert se voit seul. */
+const SHEET_ZOOM = 13;
+const AROUND_ZOOM = 11;
+
+type Position = { lat: number; lng: number };
+
+/** `?fiche=` vide compte comme aucune fiche. */
+const shownInAddress = () => !!new URLSearchParams(window.location.search).get("fiche");
+const subscribeNever = () => () => {};
+/** « AAAA-MM-JJ » à l'heure de la personne. */
+const localDay = () => new Date().toLocaleDateString("sv-SE");
+
+export function CatalogueView({ intro }: { intro: ReactNode }) {
+  const theme = useEffectiveTheme();
+  const wide = useMedia(WIDE_BAR);
+  const { data, retry } = usePoints();
+  const [filters, setFilters] = useState<Filters>(NO_FILTER);
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [fiche, setFiche] = useState<string | null>(null);
+  const [status, setStatus] = useState<MapStatus | "loading">("loading");
+  const [bounds, setBounds] = useState<MapView["bounds"]>();
+  const [zoom, setZoom] = useState(INITIAL.zoom);
+  const [position, setPosition] = useState<Position | null>(null);
+  const [locating, setLocating] = useState<"" | "asking" | "refused" | "failed">("");
+  const [mapDown, setMapDown] = useState(false);
+  // Le jour de la personne : une page gardée en cache ne doit pas vieillir une information d'un jour sur l'autre.
+  const today = useSyncExternalStore(subscribeNever, localDay, () => "");
+
+  const api = useRef<MapApi | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const listHeading = useRef<HTMLHeadingElement>(null);
+  const sheetHeading = useRef<HTMLHeadingElement>(null);
+  /** La fiche a été ouverte depuis la page : « précédent » y ramène, et la carte revient où elle était. */
+  const opened = useRef<MapView | null>(null);
+  const shownFiche = useRef<string | null>(null);
+  const lastView = useRef<MapView>({ lng: INITIAL.center[0], lat: INITIAL.center[1], zoom: INITIAL.zoom });
+  const initialView = useMemo(
+    () => ({
+      get center(): [number, number] {
+        return [lastView.current.lng, lastView.current.lat];
+      },
+      get zoom() {
+        return lastView.current.zoom;
+      },
+    }),
+    [],
+  );
+
+  const points = data.status === "ok" ? data.points : NONE;
+  const deferred = useDeferredValue(filters);
+  const found = useMemo(() => applyFilters(points, deferred, today), [points, deferred, today]);
+  const features = useMemo(() => toFeatures(found), [found]);
+  const available = useMemo(() => availableFilters(points, today), [points, today]);
+  // Sans recherche, la liste suit la carte ; avec une recherche, elle porte sur tout le catalogue.
+  const area = deferred.query.trim() ? null : bounds ?? null;
+  const rows = useMemo(() => listed(found, area, position), [found, area, position]);
+  const noAltitude = useMemo(() => unknownAltitudes(inBounds(points, area), deferred, today), [points, area, deferred, today]);
+
+  const point = useMemo(() => (fiche ? points.find((p) => p.id === fiche) : undefined), [points, fiche]);
+  const { sheet, retry: retrySheet } = useStructure(fiche, point, data);
+
+  const onApi = useCallback((next: MapApi | null) => {
+    api.current = next;
+    if (!next) setStatus("loading");
+  }, []);
+  const onView = (next: MapView) => {
+    lastView.current = next;
+    setZoom(next.zoom);
+    // Fiche ouverte, la carte va sur son point : la liste garde la zone d'où l'on vient.
+    if (!shownInAddress()) setBounds(next.bounds);
+  };
+
+  const open = useCallback((id: string) => {
+    const href = refugeLabels.sheetHref(id);
+    // Une fiche remplace l'autre : « Revenir à la liste » ne doit jamais retomber sur la précédente.
+    if (shownInAddress()) window.history.replaceState(null, "", href);
+    else {
+      opened.current = lastView.current;
+      window.history.pushState(null, "", href);
+    }
+  }, []);
+  const onFiche = useCallback((id: string | null) => {
+    setFiche(id);
+    // Ouverte par son adresse, la fiche n'a pas de vue où revenir : la liste suit la carte affichée.
+    if (!id && !opened.current) setBounds(lastView.current.bounds);
+  }, []);
+  const close = () => {
+    if (opened.current) window.history.back();
+    else window.history.replaceState(null, "", window.location.pathname);
+  };
+
+  useEffect(() => {
+    const before = shownFiche.current;
+    shownFiche.current = fiche;
+    if (fiche || !before) return;
+    const origin = opened.current;
+    opened.current = null;
+    if (origin) api.current?.flyTo([origin.lng, origin.lat], origin.zoom);
+    const row = list.current?.querySelector<HTMLButtonElement>(`[data-id="${CSS.escape(before)}"]`);
+    (row ?? listHeading.current)?.focus();
+  }, [fiche]);
+
+  const uncovered = data.status === "ok" && area !== null && !covers(area, data.cells);
+  const sheetStatus = fiche ? sheet.status : null;
+  useEffect(() => {
+    if (sheetStatus && sheetStatus !== "loading") sheetHeading.current?.focus();
+  }, [fiche, sheetStatus]);
+
+  useEffect(() => {
+    if (point && status === "ready") api.current?.flyTo([point.lng, point.lat], SHEET_ZOOM);
+  }, [point, status]);
+
+  const locate = () => {
+    setLocating("asking");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setLocating("");
+        setLimit(PAGE_SIZE);
+        setPosition({ lat: coords.latitude, lng: coords.longitude });
+        api.current?.flyTo([coords.longitude, coords.latitude], AROUND_ZOOM);
+      },
+      (error) => setLocating(error.code === error.PERMISSION_DENIED ? "refused" : "failed"),
+      { timeout: 10_000, maximumAge: 60_000 },
+    );
+  };
+  const change = (next: Filters) => {
+    setFilters(next);
+    setLimit(PAGE_SIZE);
+  };
+
+  const styleInput = useMemo(
+    () => ({
+      palette: getDirection(ACTIVE_DIRECTION)[theme], providers, basemap: "topo-alpes" as const, terrain: false,
+      layers: DEFAULT_LAYERS, segments: NONE, waypoints: NONE, variant: NONE, preview: NONE, structures: true,
+    }),
+    [theme],
+  );
+  const marked = useMemo(() => (point ? { lng: point.lng, lat: point.lat, name: point.name ?? refugeLabels.unnamed(point.category) } : null), [point]);
+  const me = useMemo(() => (position ? { ...position, name: t.you } : null), [position]);
+
+  return (
+    <div className="catalogue" data-status={status} data-zoom={zoom.toFixed(2)}>
+      <div className="catalogue-intro">{intro}</div>
+      <div className="catalogue-map">
+        <div className="map-area">
+          {status === "no-webgl" ? (
+            <p className="map-fallback">{t.noWebgl}</p>
+          ) : (
+            <MapCanvas
+              styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} parking={me} weatherPoint={null}
+              huts={NONE} onHut={noop} structures={features} onStructure={open}
+              onApi={onApi} onStatus={setStatus} onView={onView} onTile={noop} onDataError={() => setMapDown(true)} onOverlayError={noop}
+              onWeatherError={noop} onTrackPoint={noop} drawing={false} onPick={noop} compactCredit={!wide}
+            />
+          )}
+          {status === "ready" && (
+            <div className="catalogue-zoom">
+              <button type="button" className="map-control" onClick={() => api.current?.zoomBy(1)} aria-label={t.zoomIn}><Icon name="plus" /></button>
+              <button type="button" className="map-control" onClick={() => api.current?.zoomBy(-1)} aria-label={t.zoomOut}><Icon name="minus" /></button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="catalogue-panel">
+        {mapDown && <p role="status" className="notice notice-warn">{t.mapDown}</p>}
+        {fiche && (
+          <section className="catalogue-sheet" aria-label={refugeLabels.sheet}>
+            <button type="button" className="button" onClick={close}>{t.back}</button>
+            {sheet.status === "ok" && <StructureSheet structure={sheet.structure} today={today} heading={sheetHeading} />}
+            {sheet.status === "loading" && <p role="status">{t.opening}</p>}
+            {sheet.status === "missing" && <h2 ref={sheetHeading} tabIndex={-1}>{t.unknownSheet}</h2>}
+            {sheet.status === "failed" && (
+              <div role="alert" className="notice notice-warn">
+                <h2 ref={sheetHeading} tabIndex={-1}>{t.sheetFailed}</h2>
+                <button type="button" className="button" onClick={data.status === "failed" ? retry : retrySheet}>{t.retry}</button>
+              </div>
+            )}
+          </section>
+        )}
+
+        <div ref={list} hidden={fiche !== null}>
+          {data.status === "loading" && <p role="status">{t.loading}</p>}
+          {data.status === "failed" && (
+            <div role="alert" className="notice notice-warn">
+              <p>{t.failed}</p>
+              <button type="button" className="button" onClick={retry}>{t.retry}</button>
+            </div>
+          )}
+          {data.status === "ok" && (
+            <>
+              <p className="field">
+                <label>
+                  {t.search}
+                  <input type="search" name="recherche" autoComplete="off" spellCheck={false} placeholder={t.searchHint} value={filters.query} onChange={(event) => change({ ...filters, query: event.target.value })} />
+                </label>
+              </p>
+              <FiltersForm filters={filters} available={available} onChange={change} />
+              <div className="catalogue-around">
+                <button type="button" className="button" onClick={locate} disabled={locating === "asking"}><Icon name="target" />{t.aroundMe}</button>
+                {position && <button type="button" className="button button-quiet" onClick={() => setPosition(null)}>{t.forget}</button>}
+              </div>
+              <p className="hint">{t.positionNote}</p>
+              <p role="status" className="catalogue-geo">
+                {locating === "asking" ? t.locating : locating === "refused" ? t.positionRefused : locating === "failed" ? t.positionFailed : ""}
+              </p>
+
+              <h2 ref={listHeading} tabIndex={-1}>{t.list}</h2>
+              <p role="status" className="hint">
+                {area ? t.inView(rows.length) : t.everywhere(rows.length)}
+                {noAltitude > 0 && ` ${t.unknownAltitude(noAltitude)}`}
+              </p>
+              {rows.length === 0 && <p>{uncovered ? t.outside : t.empty}</p>}
+              <ul className="catalogue-list">
+                {rows.slice(0, limit).map(({ point: p, distanceM }) => (
+                  <li key={p.id}>
+                    <button type="button" data-id={p.id} onClick={() => open(p.id)}>
+                      <ShapeIcon category={p.category} />
+                      <strong>{p.name ?? refugeLabels.unnamed(p.category)}</strong>
+                      <span>
+                        {[refugeLabels.categories[p.category], refugeLabels.altitude(p.altitude), p.massif ?? p.countries.map(t.countryName).join(" et "), distanceM === null ? null : t.distance(distanceM)].filter(Boolean).join(" · ")}
+                      </span>
+                      {p.missing && <span className="catalogue-gone">{t.missing}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {rows.length > limit && <button type="button" className="button" onClick={() => setLimit(limit + PAGE_SIZE)}>{t.more}</button>}
+            </>
+          )}
+        </div>
+        <p className="hint">{refugeLabels.credit(data.status === "ok" && data.dataDate ? t.date(data.dataDate) : null)}</p>
+      </div>
+      <Suspense>
+        <FicheUrl onFiche={onFiche} />
+      </Suspense>
+    </div>
+  );
+}

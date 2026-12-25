@@ -139,3 +139,10 @@ describe("itinéraires en ligne", () => {
     expect(list.routes.osm).toEqual({ enabled: true, url: "https://a.exemple.test/api", fallbacks: ["https://b.exemple.test/api"] });
   });
 });
+
+describe("catalogue Refuges & Abris", () => {
+  it("allumé par défaut, coupé par sa variable", () => {
+    expect(createProviders({}).catalogue).toEqual({ enabled: true });
+    expect(createProviders({ NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).catalogue).toEqual({ enabled: false });
+  });
+});

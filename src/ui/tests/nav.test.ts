@@ -23,16 +23,18 @@ describe("onglet du panneau dans l'adresse", () => {
 });
 
 describe("onglets du haut", () => {
-  it("met en avant les quatre entrées demandées", () => {
-    expect(mainNav(true).map((item) => [item.label, item.href])).toEqual([
+  it("met en avant les cinq entrées, Refuges entre Météo et Marketplace", () => {
+    expect(mainNav(true, true).map((item) => [item.label, item.href])).toEqual([
       ["Carte", "/fr/carte"],
       ["Préparer une sortie", "/fr/preparer"],
       ["Météo", "/fr/meteo"],
+      ["Refuges & Abris", "/fr/refuges"],
       ["Marketplace", "/fr/marketplace"],
     ]);
+    expect(mainNav(true, true)[3].short).toBe("Refuges");
   });
-  it("ne propose pas un onglet Météo sans météo", () => {
-    expect(mainNav(false).map((item) => item.id)).toEqual(["carte", "preparer", "marketplace"]);
+  it("ne propose ni Météo ni Refuges quand ils sont coupés", () => {
+    expect(mainNav(false, false).map((item) => item.id)).toEqual(["carte", "preparer", "marketplace"]);
   });
   it("signale l'entrée courante d'après la page et l'onglet", () => {
     expect(currentNavId("/fr/carte", null)).toBe("carte");
@@ -47,6 +49,7 @@ describe("onglets du haut", () => {
     expect(currentNavId("/fr/preparer", null)).toBe("preparer");
     expect(currentNavId("/fr/preparer/meteo", null)).toBe("preparer");
     expect(currentNavId("/fr/marketplace", null)).toBe("marketplace");
+    expect(currentNavId("/fr/refuges", null)).toBe("refuges");
     expect(currentNavId("/fr/sources", "meteo")).toBe("sources");
     expect(currentNavId("/fr", null)).toBeNull();
   });

@@ -21,7 +21,7 @@ export function SiteFooter({ className }: { className?: string } = {}) {
         </p>
         <nav aria-label="Pages du site">
           <ul>
-            {mainNav(providers.weather.enabled).map(({ id, href, label }) => (
+            {mainNav(providers.weather.enabled, providers.catalogue.enabled).map(({ id, href, label }) => (
               <li key={id}><Link href={href}>{label}</Link></li>
             ))}
           </ul>

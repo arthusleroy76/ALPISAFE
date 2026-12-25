@@ -40,9 +40,16 @@ Les cases sont des rectangles : elles prennent aussi du relief hors des deux mas
 | Capacité | 5941 | 7844 |
 | Espace hiver (oui ou non) | 7624 | 7844 |
 | Exploitant reconnu | 6698 | 7844 |
+| Service « douche » (oui ou non) | 7266 | 7844 |
+| Service « toilettes » (oui ou non) | 7481 | 7844 |
+| Service « chauffage » (oui ou non) | 6769 | 7844 |
+| Service « matelas » (oui ou non) | 7589 | 7844 |
+| Service « repas » (oui ou non) | 7617 | 7844 |
+| Service « electricite » (oui ou non) | 7595 | 7844 |
+| Service « fauteuil » (oui ou non) | 7519 | 7844 |
 | Site | 5563 | 7844 |
 | Numéro refuges.info | 624 | 1876 |
-| check_date (aucune information confirmée) | 7646 | 7844 |
+| check_date (aucune information confirmée) | 7626 | 7844 |
 
 ## Doublons
 
@@ -71,9 +78,10 @@ Paires à relire (`a-relire.json`) : 276. Structures écartées du catalogue : 6
 
 ## Depuis l'import précédent
 
-Ajouts : 23. Disparues de la source : 0. Revenues : 0. Fondues ou écartées : 0.
+Ajouts : 0. Disparues de la source : 0. Revenues : 0. Fondues ou écartées : 0.
 
 
 ## Poids
 
-48 fichiers de cases, 4644 Ko au total ; la plus grosse, N45E006, 278 Ko.
+48 fichiers de cases, 5159 Ko au total ; la plus grosse, N45E006, 304 Ko.
+`points.json` (carte et recherche) : 600 Ko, 190 Ko compressé (gzip).

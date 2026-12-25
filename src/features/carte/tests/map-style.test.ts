@@ -396,3 +396,28 @@ describe("couche météo : place dans la pile", () => {
     expect(order(buildStyle(input()))).not.toContain("weather");
   });
 });
+
+describe("catalogue Refuges & Abris sur la carte", () => {
+  const ids = (over: Partial<StyleInput>) => buildStyle(input(over)).layers.map((l) => l.id).filter((id) => id.startsWith("structures"));
+
+  it("sans demande, ni source ni couche", () => {
+    expect(ids({})).toEqual([]);
+    expect(buildStyle(input()).sources.structures).toBeUndefined();
+  });
+
+  it.each(["light", "dark"] as const)("source groupée et vide, groupes et formes par catégorie en gris (%s)", (theme) => {
+    const palette = getDirection("releve")[theme];
+    const style = buildStyle(input({ structures: true, palette }));
+    expect(style.sources.structures).toMatchObject({ type: "geojson", cluster: true, data: { type: "FeatureCollection", features: [] } });
+    expect(ids({ structures: true, palette })).toEqual(["structures-group", "structures-count", "structures-point"]);
+    const point = JSON.stringify(layer(style, "structures-point"));
+    expect(point).toContain("category");
+    expect(point).toContain(palette.map.ink);
+        expect(validateStyleMin(style)).toEqual([]);
+  });
+
+  it("un groupe affiche son nombre entier, à la française", () => {
+    const count = layer(buildStyle(input({ structures: true })), "structures-count");
+    expect(count).toMatchObject({ layout: { "text-field": ["number-format", ["get", "point_count"], { locale: "fr-FR" }] } });
+  });
+});
