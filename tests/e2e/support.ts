@@ -650,3 +650,18 @@ export async function closeViewMenu(page: Page) {
   const button = page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" });
   if ((await button.count()) && (await button.getAttribute("aria-expanded")) === "true") await button.press("Escape");
 }
+
+/** Une trace camptocamp jointe, avec les contributeurs lus, ou sans (sortie gardée avant qu'ils le soient). */
+export const c2cTrace = (names: string[], grade = "PD") => {
+  const origin = 'source="c2c" id="1" name="Course fictive" pageUrl="https://www.camptocamp.org/routes/1" licenceName="CC-BY-SA-3.0" licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/" attributionUrl="https://www.camptocamp.org/routes/history/1/fr" modified="2025-10-02" copied="2026-12-20" cut="false" gaps="false"';
+  const body = `${grade && `<alpisafe:grade scale="cotation globale" value="${grade}"/>`}${names.map((name) => `<alpisafe:contributor name="${name}"/>`).join("")}`;
+  return { fileName: "c.gpx", demo: false, text: `<gpx version="1.1" creator="AlpiSafe" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><link href="https://www.camptocamp.org/routes/1"/><extensions><alpisafe:origin ${origin}>${body}</alpisafe:origin></extensions></metadata><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>` };
+};
+
+export const osmTrace = () => {
+  const relation = "https://www.openstreetmap.org/relation/42";
+  const licence = "https://opendatacommons.org/licenses/odbl/1-0/";
+  const origin = `source="osm" id="42" name="Sentier fictif" pageUrl="${relation}" licenceName="ODbL" licenceUrl="${licence}" attributionUrl="${relation}" modified="2020-10-02" copied="2026-12-20" cut="false" gaps="false"`;
+  const text = `<gpx version="1.1" creator="AlpiSafe" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><link href="${relation}"/><extensions><alpisafe:origin ${origin}><alpisafe:grade scale="sac_scale" value="mountain_hiking"/></alpisafe:origin></extensions></metadata><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>`;
+  return { relation, licence, track: { fileName: "s.gpx", demo: false, text } };
+};

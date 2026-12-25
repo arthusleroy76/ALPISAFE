@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, goToStep, importTrack, openMap, test } from "./support";
+import { c2cTrace, expect, goToStep, importTrack, openMap, osmTrace, test } from "./support";
 
 /**
  * Le service worker (`public/sw.js`) doit avoir fini de précharger la page de repli et son JavaScript
@@ -288,4 +288,93 @@ test("sortie sans tracé, avec du réseau : la page ne demande ni l'impossible n
   await page.getByRole("button", { name: "Relire la préparation" }).click();
   await expect(page.getByText("Lecture seule. Pour la modifier, reprends la préparation.")).toBeVisible();
   await expect(page.getByText("quand le réseau revient", { exact: false })).toHaveCount(0);
+});
+
+/** Remplace le lieu et la trace d'une sortie déjà gardée. */
+const keepRoute = (page: Page, id: string, place: object, main: object | null) =>
+  page.evaluate(({ id, place, main }) => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("alpisafe", 1);
+    request.onsuccess = () => {
+      const transaction = request.result.transaction("sorties", "readwrite");
+      const store = transaction.objectStore("sorties");
+      const read = store.get(id);
+      read.onsuccess = () => {
+        const outing = read.result;
+        Object.assign(outing.prep.place, place);
+        outing.main = main;
+        store.put(outing);
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    };
+  }), { id, place, main });
+
+const c2cPage = "https://www.camptocamp.org/routes/1";
+const c2cHistory = "https://www.camptocamp.org/routes/history/1/fr";
+const c2cPlace = { kind: "itineraire", name: "Course fictive", source: "c2c", url: c2cPage };
+const ccBySa = "https://creativecommons.org/licenses/by-sa/3.0/";
+const { relation, licence: odbl, track: osmTrack } = osmTrace();
+/** Assez grosse pour que la page Relire la lise dans un worker, dont le code n'est pas gardé hors ligne. */
+const bigC2cTrace = () => {
+  const trace = c2cTrace(["Autrice Fictive", "Auteur Fictif"]);
+  return { ...trace, text: trace.text.replace("</trkseg>", `${'<trkpt lat="45.2" lon="6.3"/>'.repeat(8000)}</trkseg>`) };
+};
+
+for (const { what, place, track, region, texts, hrefs } of [
+  {
+    what: "trace camptocamp cotée", place: c2cPlace, track: bigC2cTrace(), region: "Cotations lues sur camptocamp",
+    texts: ["PD", "Contributeurs : Autrice Fictive, Auteur Fictif.", "Tracé de contributeurs, approximatif, non vérifié par AlpiSafe."],
+    hrefs: [c2cHistory, c2cPage, ccBySa],
+  },
+  {
+    what: "trace OpenStreetMap", place: { kind: "itineraire", name: "Sentier fictif", source: "osm", url: relation }, track: osmTrack, region: "Trace lue sur OpenStreetMap",
+    texts: ["© contributeurs OpenStreetMap, ODbL", "Tracé de contributeurs, approximatif, non vérifié par AlpiSafe."],
+    hrefs: [relation, odbl],
+  },
+  {
+    what: "fiche camptocamp sans tracé", place: c2cPlace, track: null, region: "Itinéraire sans tracé",
+    texts: ["Course fictive : aucun tracé joint.", "Itinéraire © contributeurs de camptocamp.org, CC BY-SA", "Contributeurs : voir la page camptocamp."],
+    hrefs: [c2cHistory, c2cPage, ccBySa],
+  },
+]) {
+  test(`sans réseau, ${what} : la feuille relue et son impression gardent l'origine et le crédit`, async ({ page, context }) => {
+    const id = await chooseMassif(page);
+    await keepRoute(page, id, place, track);
+    await waitForServiceWorker(page);
+    await context.setOffline(true);
+    try {
+      await page.goto(`/fr/preparer/relire?sortie=${id}`);
+      const block = page.getByRole("article").getByRole("region", { name: region });
+      for (const text of texts) await expect(block).toContainText(text);
+      for (const href of hrefs) await expect(block.locator(`a[href="${href}"]`).first()).toBeVisible();
+
+      await page.emulateMedia({ media: "print" });
+      for (const text of texts) await expect(block.getByText(text, { exact: false }).first()).toBeVisible();
+      // Sur papier un lien ne se suit pas : son adresse est écrite à côté.
+      for (const href of hrefs) {
+        const printed = await block.locator(`a[href="${href}"]`).first().evaluate((link) => getComputedStyle(link, "::after").content);
+        expect(printed).toContain(href);
+      }
+      const gauge = block.locator(".risk-gauge i[data-on]").first();
+      if (await gauge.count()) await expect(gauge).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    } finally {
+      await context.setOffline(false);
+    }
+  });
+}
+
+test("sans réseau, une sortie gardée avant l'origine des traces se relit sans bloc de crédit", async ({ page, context }) => {
+  const id = await chooseMassif(page);
+  const text = '<gpx version="1.1" creator="x"><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>';
+  await keepRoute(page, id, { kind: "itineraire", name: "Vieille course fictive" }, { fileName: "v.gpx", demo: false, text });
+  await waitForServiceWorker(page);
+  await context.setOffline(true);
+  try {
+    await page.goto(`/fr/preparer/relire?sortie=${id}`);
+    await expect(title(page)).toHaveText("Relire la préparation");
+    await expect(page.getByRole("article").getByText("Vieille course fictive").first()).toBeVisible();
+    await expect(page.locator(".risk-ratings")).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+  }
 });

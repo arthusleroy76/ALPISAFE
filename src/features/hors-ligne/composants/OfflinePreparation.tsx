@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { RouteRatings } from "@/features/preparation-sorties/composants/parcours/RouteRatings";
+import { RouteSourceBlock } from "@/features/preparation-sorties/composants/parcours/RouteSourceBlock";
 import { reviewOf, ReviewSheet } from "@/features/preparation-sorties/composants/relecture/ReviewSheet";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { keptAt } from "@/features/hors-ligne/logique/read-request";
 import { openInPrep } from "@/features/preparation-sorties/logique/parcours/draft";
 import { PREP_STEPS, prepHref, type PrepStepId } from "@/features/preparation-sorties/logique/parcours/prep";
+import { parseGpx } from "@/shared/gpx/parse";
 import { fr } from "@/shared/i18n/fr";
 
 const t = fr.offline;
@@ -20,10 +23,22 @@ type Props = {
   onBack: () => void;
 };
 
+/** `null` : aucune trace, ou illisible ; la feuille se lit quand même. */
+function readTrack(text: string | undefined) {
+  if (!text) return null;
+  try {
+    return parseGpx(text);
+  } catch (error) {
+    console.warn("Trace illisible", error);
+    return null;
+  }
+}
+
 /** Une préparation gardée, relue sans réseau : la feuille « Relire » en lecture seule. */
 export function OfflinePreparation({ outing: stored, step, online, cut, onBack }: Props) {
   const outing = openInPrep(stored);
   const review = reviewOf(outing, new Date());
+  const gpx = useMemo(() => readTrack(stored.main?.text), [stored.main?.text]);
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     scrollTo(0, 0);
@@ -43,6 +58,8 @@ export function OfflinePreparation({ outing: stored, step, online, cut, onBack }
         </div>
       </header>
       {review ? <ReviewSheet outing={outing} review={review} /> : <p>{fr.prepare.review.empty}</p>}
+      <RouteRatings outing={outing} gpx={gpx} credit />
+      <RouteSourceBlock outing={outing} gpx={gpx} />
       <p className="notice">{fr.emergency112}</p>
     </article>
   );

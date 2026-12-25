@@ -331,6 +331,9 @@
   .prep-extracts > .prep-extract + * { margin-top: 1.25rem; }
   .prep-part h2, .prep-extract h3 { break-after: avoid; }
   .prep-lines li, .prep-extract, .prep-copy { break-inside: avoid; }
+  /* Sur papier un lien ne se suit pas : l'adresse des sources et des licences est écrite à côté. */
+  :is(.prep, .prep-relire) .risk-ratings a::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; }
+  :is(.prep, .prep-relire) .risk-ratings { padding-inline: 0; break-inside: avoid; }
 }
 
 /* Commun aux trois pages suivantes : état de la sortie, « à revoir », petite carte. */
