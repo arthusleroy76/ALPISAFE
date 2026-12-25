@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { JsonLd } from "@/components/JsonLd";
-import { AvalancheView } from "@/components/meteo/AvalancheView";
-import { braConfigured } from "@/lib/bra-server";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { AvalancheView } from "@/features/meteo-avalanches/avalanches/composants/AvalancheView";
+import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/meteo/avalanche",

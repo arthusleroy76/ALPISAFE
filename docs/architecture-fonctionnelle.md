@@ -1,6 +1,6 @@
 # Architecture fonctionnelle (livrable 5)
 
-**Lu dans le dépôt le 22/12/2026**, branche `worktree-agent-a99b55699e96936d5` (partie de `main` après la fusion de la PR #23). Sources : `src/app/[lang]/`, `src/domain/nav.ts`, `src/domain/map/panel-tab.ts`, `src/components/map/MapExplorer.tsx`, `src/domain/outing/steps.ts`, `src/components/outing/OutingPanel.tsx`, `docs/analyse-questionnaire-2026-12.md` (section 3, personas), `docs/suivi-questionnaire.md`, `docs/architecture.md`.
+**Lu dans le dépôt le 22/12/2026**, branche `worktree-agent-a99b55699e96936d5` (partie de `main` après la fusion de la PR #23). Sources : `src/app/[lang]/`, `src/ui/layout/nav.ts`, `src/features/carte/logique/panel-tab.ts`, `src/features/carte/composants/MapExplorer.tsx`, `src/features/preparation-sorties/logique/sortie/steps.ts`, `src/features/preparation-sorties/composants/atelier/OutingPanel.tsx`, `docs/analyse-questionnaire-2026-12.md` (section 3, personas), `docs/suivi-questionnaire.md`, `docs/architecture.md`.
 
 Ce document décrit ce qui existe réellement dans le code à cette date. Tout ce qui n'y est pas encore est marqué **« prévu »**, avec le numéro du lot de `docs/suivi-questionnaire.md`. Rien n'est vérifié ici sur le site en ligne (pas de parcours lancé dans un navigateur pour ce lot) : seulement le code.
 
@@ -43,7 +43,7 @@ Pages prévues, non trouvées dans `src/app/[lang]/` à cette date :
 
 ## 2. Menus et navigation
 
-Deux groupes d'entrées, construits par `src/domain/nav.ts` et rendus par `src/components/NavLinks.tsx` :
+Deux groupes d'entrées, construits par `src/ui/layout/nav.ts` et rendus par `src/ui/layout/NavLinks.tsx` :
 
 - **Navigation principale** (`mainNav`) : Carte, Préparer une sortie (libellé court « Préparer »), Météo (seulement si `providers.weather.enabled`), Marketplace. Les trois premières entrées mènent à `/fr/carte` avec un onglet de panneau différent (`panelHref`, section 3) ; Marketplace est une page à part.
 - **Navigation secondaire** (`infoNav`) : Sources, Sécurité, Compte (seulement si les comptes sont allumés).
@@ -54,7 +54,7 @@ Les pages `/fr/outils/*` ne sont pas dans ces deux menus : ce sont des pages de 
 
 ## 3. Les onglets du panneau de la carte
 
-Sur `/fr/carte`, l'onglet ouvert s'écrit dans l'adresse (`?onglet=...`, `src/domain/map/panel-tab.ts`) et se restaure au chargement. Quatre onglets (`PANEL_TABS`), affichés par `MapExplorer.tsx` (`TABS`, ligne 86) :
+Sur `/fr/carte`, l'onglet ouvert s'écrit dans l'adresse (`?onglet=...`, `src/features/carte/logique/panel-tab.ts`) et se restaure au chargement. Quatre onglets (`PANEL_TABS`), affichés par `MapExplorer.tsx` (`TABS`, ligne 86) :
 
 | Onglet (code) | Libellé affiché | Condition | Contenu |
 |---|---|---|---|
@@ -67,7 +67,7 @@ Les anciennes adresses `couches` et `lieux` sont conservées et redirigées vers
 
 ## 4. Les cinq étapes de « Préparer » (onglet `sortie`)
 
-Définies dans `src/domain/outing/steps.ts`, affichées par `StepBar` et pilotées par `OutingPanel.tsx` :
+Définies dans `src/features/preparation-sorties/logique/sortie/steps.ts`, affichées par `StepBar` et pilotées par `OutingPanel.tsx` :
 
 1. **Objectif** — activité, cotation saisie (jamais déduite), détails de la sortie.
 2. **Conditions** — météo du tracé, BERA, neige : c'est l'onglet Météo rejoué dans le contexte de la sortie en cours.

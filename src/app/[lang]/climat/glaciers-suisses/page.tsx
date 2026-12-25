@@ -2,13 +2,13 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { formatArea, formatAreaChangePercent, formatSignedMeters, glacierTable, parseGlacierData, yearOf, type GlacierRow } from "@/domain/climat/glacier-changes";
-import { fr } from "@/i18n/fr";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
-import "./glaciers-suisses.css";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { formatArea, formatAreaChangePercent, formatSignedMeters, glacierTable, parseGlacierData, yearOf, type GlacierRow } from "@/features/climat-glaciers/glacier-changes";
+import { fr } from "@/shared/i18n/fr";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
+import "@/features/climat-glaciers/glaciers-suisses.css";
 
 const t = fr.glaciersSuissesPage;
 

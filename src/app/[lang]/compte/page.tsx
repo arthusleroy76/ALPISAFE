@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { fr } from "@/i18n/fr";
-import { providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
-import { CompteClient } from "./CompteClient";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { fr } from "@/shared/i18n/fr";
+import { providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
+import { CompteClient } from "@/features/comptes/composants/CompteClient";
 
 const t = fr.compte;
 

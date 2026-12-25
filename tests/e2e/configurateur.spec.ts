@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { ROUTES_WARNING } from "../../src/domain/routes/routes";
+import { ROUTES_WARNING } from "../../src/features/itineraires/logique/routes";
 import { expect, expectSameFraming, explorer, importTrack, openMap, readCenter, searchZone, test } from "./support";
 
 /**

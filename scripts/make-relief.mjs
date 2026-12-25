@@ -3,7 +3,7 @@
 // Usage : node scripts/make-relief.mjs (l'avertissement MODULE_TYPELESS_PACKAGE_JSON de Node est sans effet)
 import { writeFile } from "node:fs/promises";
 import { gzipSync } from "node:zlib";
-import { encodeHeights } from "../src/domain/home/relief.ts";
+import { encodeHeights } from "../src/features/accueil/logique/relief.ts";
 import { terrariumSampler } from "./lib/terrarium.mjs";
 
 const ZOOM = 11; // environ 27 m par pixel à cette latitude
@@ -41,7 +41,7 @@ const data = {
   generated: new Date().toISOString().slice(0, 10),
 };
 const text = JSON.stringify(data);
-await writeFile("src/design/relief-ecrins.json", text);
+await writeFile("src/features/accueil/logique/relief-ecrins.json", text);
 
 const index = heights.indexOf(Math.max(...heights));
 console.log(`grille ${cols}×${rows} (${Math.round(widthKm * 10) / 10} × ${Math.round(depthKm * 10) / 10} km)`);

@@ -45,7 +45,7 @@ test("à 375 px de large, la page ne déborde pas, seul le tableau défile", asy
 });
 
 // Le sitemap reste vide tant que l'indexation n'est pas ouverte (voir pages.spec.ts) : la présence de cette page
-// dans `PUBLIC_PATHS` est vérifiée côté unitaire (`tests/unit/seo.test.ts`), pas ici.
+// dans `PUBLIC_PATHS` est vérifiée côté unitaire (`src/shared/tests/seo.test.ts`), pas ici.
 
 test.describe("sans JavaScript", () => {
   test.use({ javaScriptEnabled: false });

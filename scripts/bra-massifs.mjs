@@ -1,6 +1,6 @@
 // Télécharge les contours des massifs du bulletin d'avalanche (Météo-France, Licence Ouverte 2.0),
 // les arrondit à 4 décimales sans les simplifier (les voisins partagent leurs sommets : ni trou ni recouvrement),
-// puis les écrit dans `src/design/bra-massifs.json`.
+// puis les écrit dans `src/features/meteo-avalanches/avalanches/donnees/bra-massifs.json`.
 // Usage : node scripts/bra-massifs.mjs (réseau requis ; à relancer si la liste des massifs change)
 import { writeFile } from "node:fs/promises";
 
@@ -39,5 +39,5 @@ const content = {
   massifs,
 };
 const written = `${JSON.stringify(content)}\n`;
-await writeFile(new URL("../src/design/bra-massifs.json", import.meta.url), written);
+await writeFile(new URL("../src/features/meteo-avalanches/avalanches/donnees/bra-massifs.json", import.meta.url), written);
 console.log(`bra-massifs.json : ${massifs.length} massifs, ${(written.length / 1024).toFixed(1)} Ko`);

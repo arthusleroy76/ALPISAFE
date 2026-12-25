@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { panelHref } from "@/domain/map/panel-tab";
-import { HUTS_MAX } from "@/domain/outing/huts";
-import { CENTER_RADIUS_M, HUT_COMMENTS_MAX, LIST_LIMIT, TRACK_MARGIN_M } from "@/domain/refuges/refuges";
-import { fr } from "@/i18n/fr";
-import { frOuverture } from "@/i18n/fr-refuges-ouverture";
-import { providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { panelHref } from "@/features/carte/logique/panel-tab";
+import { HUTS_MAX } from "@/features/preparation-sorties/logique/sortie/huts";
+import { CENTER_RADIUS_M, HUT_COMMENTS_MAX, LIST_LIMIT, TRACK_MARGIN_M } from "@/features/refuges/logique/refuges";
+import { fr } from "@/shared/i18n/fr";
+import { frOuverture } from "@/shared/i18n/fr-refuges-ouverture";
+import { providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 const t = fr.outilRefugesPage;
 

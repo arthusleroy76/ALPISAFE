@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { readSwissBulletin } from "@/lib/avalanche-server";
+import { readSwissBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche-server";
 
 /** Bulletin du SLF relayé tel que lu : la demande ne porte aucune coordonnée. */
 export async function GET() {

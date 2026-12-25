@@ -1,8 +1,8 @@
-import { isRouteActivity } from "@/domain/routes/c2c";
-import { askedRoutesArea } from "@/domain/routes/geo";
-import { checkQuery } from "@/domain/search/places";
-import { c2cSource } from "@/lib/routes-server";
-import { providers } from "@/providers";
+import { isRouteActivity } from "@/features/itineraires/logique/c2c";
+import { askedRoutesArea } from "@/shared/geo/geo";
+import { checkQuery } from "@/shared/recherche-lieux/places";
+import { c2cSource } from "@/features/itineraires/donnees/routes-server";
+import { providers } from "@/shared/providers";
 
 const STATUS = { ok: 200, busy: 429, failed: 502 } as const;
 const headers = { "cache-control": "no-store" };

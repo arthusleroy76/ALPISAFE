@@ -1,6 +1,6 @@
 import { connection } from "next/server";
-import { answerHydro, readHydro } from "@/lib/hydro-server";
-import { providers } from "@/providers";
+import { answerHydro, readHydro } from "@/features/debits-et-glace/donnees/hydro-server";
+import { providers } from "@/shared/providers";
 
 /**
  * Stations hydrométriques françaises (Hub'Eau) près d'un point : `?lat=45.05&lng=6.4`. Le point est arrondi à 0,01° avant

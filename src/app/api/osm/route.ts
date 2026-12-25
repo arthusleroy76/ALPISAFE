@@ -1,5 +1,5 @@
-import { KEEP_SECONDS, osmSource, overpassRequest } from "@/lib/osm-server";
-import { providers } from "@/providers";
+import { KEEP_SECONDS, osmSource, overpassRequest } from "@/shared/osm/osm-server";
+import { providers } from "@/shared/providers";
 
 /** La source borne ses essais à 40 s au total, plus la pause de 2 s et un essai déjà parti. */
 export const maxDuration = 60;

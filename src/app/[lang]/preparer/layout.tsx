@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { PrepBar } from "@/components/prepare/PrepBar";
-import { PrepProvider } from "@/components/prepare/PrepContext";
-import "./preparer.css";
+import { PrepBar } from "@/features/preparation-sorties/composants/parcours/PrepBar";
+import { PrepProvider } from "@/features/preparation-sorties/composants/parcours/PrepContext";
+import "@/features/preparation-sorties/preparer.css";
 
 export default function PrepareLayout({ children }: LayoutProps<"/[lang]/preparer">) {
   return (

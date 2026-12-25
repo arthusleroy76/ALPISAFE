@@ -5,7 +5,7 @@
  */
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { providers } from "@/providers";
+import { providers } from "@/shared/providers";
 
 export async function proxy(request: NextRequest) {
   // Comptes éteints : rien ne doit appeler Supabase, retour immédiat.

@@ -12,14 +12,14 @@ Spécialiste des itinéraires en ligne et des refuges dans l'onglet Explorer. Co
 
 ## Périmètre
 
-- `src/domain/routes/` (`c2c.ts`, `disclosure.ts`, `geo.ts`, `links.ts`, `osm.ts`, `read.ts`, `routes.ts`, `warning.ts`), `src/domain/refuges/refuges.ts`.
-- `src/lib/routes.ts`, `src/lib/routes-server.ts`, `src/lib/refuges.ts`.
-- `src/components/map/RoutesSection.tsx`, `RefugesSection.tsx`, `useRoutes.ts`, `useRefuges.ts`.
+- `src/features/itineraires/logique/` (`c2c.ts`, `disclosure.ts`, `geo.ts`, `links.ts`, `osm.ts`, `read.ts`, `routes.ts`, `warning.ts`), `src/features/refuges/logique/refuges.ts`.
+- `src/features/itineraires/donnees/routes.ts`, `src/features/itineraires/donnees/routes-server.ts`, `src/features/refuges/donnees/refuges.ts`.
+- `src/features/itineraires/composants/RoutesSection.tsx`, `RefugesSection.tsx`, `useRoutes.ts`, `useRefuges.ts`.
 - `src/app/api/itineraires/c2c/route.ts` (relais serveur camptocamp).
 - `src/app/[lang]/outils/refuges/page.tsx`.
-- Tests unitaires : `tests/unit/routes.test.ts`, `routes-client.test.ts`, `routes-server.test.ts`, `routes-relay.test.ts`, `routes-c2c.test.ts`, `routes-osm.test.ts`, `routes-disclosure.test.ts`, `refuges.test.ts`, `refuges-client.test.ts`.
+- Tests unitaires : `src/features/itineraires/tests/routes.test.ts`, `routes-client.test.ts`, `routes-server.test.ts`, `routes-relay.test.ts`, `routes-c2c.test.ts`, `routes-osm.test.ts`, `routes-disclosure.test.ts`, `refuges.test.ts`, `refuges-client.test.ts`.
 - Tests e2e : `tests/e2e/itineraires.spec.ts`, `refuges.spec.ts`, `outil-refuges.spec.ts`, `sorties-compte-sans-camptocamp.spec.ts`.
-- `src/domain/outing/huts.ts` et `src/components/outing/HutsSection.tsx` (refuges accolés à une sortie) : coordination avec l'agent `sortie`, qui en reste responsable ; ne pas y toucher sans accord du chef d'orchestre.
+- `src/features/preparation-sorties/logique/sortie/huts.ts` et `src/features/preparation-sorties/composants/atelier/HutsSection.tsx` (refuges accolés à une sortie) : coordination avec l'agent `sortie`, qui en reste responsable ; ne pas y toucher sans accord du chef d'orchestre.
 - Fichiers partagés (toucher seulement ses propres lignes/clés) : `docs/sources-et-licences.md` (lignes camptocamp, Overpass, refuges.info), `docs/reste-a-faire.md` (section 1.9 et refuges du sprint 3), `docs/demandes-en-attente.md` (lignes 2.3, 2.6, 3.2, 3.4), `docs/demandes-autorisation.md` (sections 3 et 6).
 
 ## Ce qui existe déjà
@@ -78,7 +78,7 @@ Détail à jour : `docs/sources-et-licences.md`. Résumé :
 
 ## Connaissances métier
 
-- Cotations publiées par activité (voir `docs/sources-et-licences.md`, section « Échelles de cotation », et `src/domain/outing/scales.ts`) :
+- Cotations publiées par activité (voir `docs/sources-et-licences.md`, section « Échelles de cotation », et `src/features/preparation-sorties/logique/sortie/scales.ts`) :
   - Alpinisme CAS : F à EX (ABO), avec − et + à partir de PD.
   - Ski de randonnée CAS : F à EX, pentes de 30° à 55°, bonnes conditions seulement.
   - Randonnée CAS : T1 à T6, avec − et +, conditions favorables sans neige.
@@ -115,6 +115,6 @@ Avant de coder contre une de ces API, relire sa documentation à jour avec WebFe
 ## Méthode
 
 - Tests d'abord, les voir échouer, puis coder.
-- Vérifications du domaine : `npm run typecheck`, `npx eslint . --ignore-pattern '.claude/**'`, `npx vitest run tests/unit/routes.test.ts tests/unit/routes-client.test.ts tests/unit/routes-server.test.ts tests/unit/routes-relay.test.ts tests/unit/routes-c2c.test.ts tests/unit/routes-osm.test.ts tests/unit/routes-disclosure.test.ts tests/unit/refuges.test.ts tests/unit/refuges-client.test.ts`, `npm run build`, puis `rm -rf .next/cache && CI=1 npx playwright test tests/e2e/itineraires.spec.ts tests/e2e/refuges.spec.ts tests/e2e/outil-refuges.spec.ts tests/e2e/sorties-compte-sans-camptocamp.spec.ts`.
+- Vérifications du domaine : `npm run typecheck`, `npx eslint . --ignore-pattern '.claude/**'`, `npx vitest run src/features/itineraires/tests/routes.test.ts src/features/itineraires/tests/routes-client.test.ts src/features/itineraires/tests/routes-server.test.ts src/features/itineraires/tests/routes-relay.test.ts src/features/itineraires/tests/routes-c2c.test.ts src/features/itineraires/tests/routes-osm.test.ts src/features/itineraires/tests/routes-disclosure.test.ts src/features/refuges/tests/refuges.test.ts src/features/refuges/tests/refuges-client.test.ts`, `npm run build`, puis `rm -rf .next/cache && CI=1 npx playwright test tests/e2e/itineraires.spec.ts tests/e2e/refuges.spec.ts tests/e2e/outil-refuges.spec.ts tests/e2e/sorties-compte-sans-camptocamp.spec.ts`.
 - Mettre à jour `docs/reste-a-faire.md` et la conception correspondante dans `docs/superpowers/specs/` dans le même lot.
 - Rapport final (15 lignes max) : `STATUT`, `BRANCHE`, `COMMITS`, `FICHIERS`, `VÉRIFICATION` (commandes réellement lancées et leurs chiffres), `POINTS D'ATTENTION`.

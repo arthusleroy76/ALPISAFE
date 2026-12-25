@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { ContourArt } from "@/components/ContourArt";
-import { HomeExperience } from "@/components/home/HomeExperience";
-import { KineticText } from "@/components/home/KineticText";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { Icon } from "@/components/ui/Icon";
-import { IntentLink } from "@/components/ui/IntentLink";
-import { bulletinAvailable, providers } from "@/providers";
-import { pageMetadata, websiteJsonLd } from "@/seo/site";
-import "./accueil.css";
+import { ContourArt } from "@/ui/composants/ContourArt";
+import { HomeExperience } from "@/features/accueil/composants/HomeExperience";
+import { KineticText } from "@/features/accueil/composants/KineticText";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { Icon } from "@/ui/composants/Icon";
+import { IntentLink } from "@/ui/composants/IntentLink";
+import { bulletinAvailable, providers } from "@/shared/providers";
+import { pageMetadata, websiteJsonLd } from "@/shared/seo/site";
+import "@/features/accueil/accueil.css";
 
 const DESCRIPTION = "Cherche un lieu dans les Alpes ou les Pyrénées, lis la météo et prépare ta sortie étape par étape. Prototype gratuit, sans compte.";
 

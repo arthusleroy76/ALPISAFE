@@ -1,6 +1,6 @@
 import { connection } from "next/server";
-import { massifById } from "@/domain/avalanche/bra";
-import { readFrenchBulletin } from "@/lib/bra-server";
+import { massifById } from "@/features/meteo-avalanches/avalanches/logique/bra";
+import { readFrenchBulletin } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
 
 /** Bulletin de Météo-France d'un massif, relayé tel que lu : la demande ne porte que le numéro du massif. */
 export async function GET(request: Request) {

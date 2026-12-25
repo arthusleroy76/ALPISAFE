@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
+import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
 
 export const alt = "AlpiSafe : carte des Alpes";
 export const size = { width: 1200, height: 630 };

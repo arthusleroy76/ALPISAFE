@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ConditionsTool } from "@/components/conditions/ConditionsTool";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { frConditions } from "@/i18n/fr-conditions";
-import { providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { ConditionsTool } from "@/features/debits-et-glace/composants/ConditionsTool";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { frConditions } from "@/shared/i18n/fr-conditions";
+import { providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 const t = frConditions.tool;
 

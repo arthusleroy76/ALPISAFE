@@ -1,0 +1,48 @@
+import type { ZoneKind } from "@/features/zones-protegees/logique/zones";
+
+const KINDS: Record<ZoneKind, string> = {
+  tranquillite: "Zone de tranquillité de la faune",
+  "reserve-nationale": "Réserve naturelle nationale",
+  "perimetre-reserve": "Périmètre de protection d’une réserve naturelle",
+  "reserve-corse": "Réserve naturelle de Corse",
+  "coeur-parc": "Cœur de parc national",
+  "reserve-integrale": "Réserve intégrale de parc national",
+};
+
+export const frZones = {
+  intro: "Cherche si ton tracé traverse ou touche une réserve naturelle, un cœur de parc national (France) ou une zone de tranquillité de la faune (Suisse, Liechtenstein).",
+  sent: "Envoyé au clic : le rectangle qui entoure ta trace, arrondi à environ 1 km, à l’IGN (API Carto) pour la France et à geo.admin.ch pour la Suisse, avec ton adresse de connexion comme toute requête web. Pas les points de ta trace : le tri se fait sur ton appareil.",
+  search: "Chercher les zones",
+  asking: "Recherche des zones…",
+  unloaded: "La recherche n’a pas pu démarrer. Aucune réponse : cela ne veut pas dire aucune zone.",
+  country: { ch: "Suisse", fr: "France" },
+  failed: (country: string) => `${country} : la source n’a pas répondu en entier. Aucune zone de cette source n’est listée : cela ne veut pas dire qu’il n’y en a pas. Réessaie ou consulte la carte officielle.`,
+  outside: (country: string) => `${country} : ta trace est hors de la zone interrogée, rien n’a été demandé.`,
+  off: (country: string) => `${country} : source non branchée ici.`,
+  none: "Aucune zone trouvée dans ce qu’AlpiSafe lit. Aucune zone trouvée ne veut pas dire aucune restriction.",
+  noneHere: "Rien trouvé dans la source qui a répondu. Une autre manque : ce résultat est incomplet.",
+  hidden: "Attention : une zone d’un canton non affiché est touchée, ouvre la carte officielle.",
+  found: (count: number) => (count === 1 ? "1 zone traversée ou touchée." : `${count} zones traversées ou touchées.`),
+  list: "Zones traversées ou touchées",
+  unnamed: "Zone sans nom",
+  kind: (kind: ZoneKind, canton: string | null) => (canton ? `${KINDS[kind]} (${canton})` : KINDS[kind]),
+  status: (status: string | null) => `Statut : ${status ?? "non indiqué par la source"}`,
+  rule: (rule: string | null) => `Règle : ${rule ?? "non fournie par la source, lis la réglementation"}`,
+  period: (period: string | null) => `Période déclarée : ${period ?? "non fournie par la source"}`,
+  note: (note: string) => `Précision : ${note}`,
+  link: { ch: "Voir la carte officielle", fr: "Fiche et réglementation" },
+  show: "Voir sur la carte",
+  showLabel: (name: string) => `Voir ${name} sur la carte`,
+  unmark: "Retirer le repère de la zone",
+  asked: (moment: string) => `Demandé le ${moment}. Les sources ne donnent pas ici la date de leurs contours.`,
+  limitsTitle: "Ce que cette liste ne couvre pas",
+  limits: [
+    "Aucune zone trouvée ne veut pas dire aucune restriction. Cette liste n’est pas un feu vert.",
+    "Non couverts : arrêtés de protection de biotope, sites d’escalade, chasse, arrêtés communaux ou préfectoraux, réserves naturelles régionales, Italie, Autriche et les autres pays.",
+    "Suisse : les zones des cantons de Vaud, Nidwald, Obwald et Saint-Gall ne sont pas affichées (conditions de reprise différentes) : AlpiSafe dit seulement si ton tracé en touche une. Vérifie-les sur la carte officielle. La saisie varie d’un canton à l’autre et certains n’ont aucune donnée.",
+    "Les contours peuvent être décalés sur le terrain : la signalisation sur place et le texte officiel font foi. Aucune marge n’est ajoutée : un passage tout près d’un bord n’est pas signalé.",
+  ],
+  swissMap: "Carte officielle suisse des zones de tranquillité",
+  biodiv: "Zones de sensibilité de la faune (Biodiv’Sports, LPO), non reprises ici",
+  credit: "Sources : OFEV et cantons (geo.admin.ch) pour la Suisse ; Muséum national d’Histoire naturelle, via API Carto de l’IGN, Licence Ouverte, pour la France.",
+};

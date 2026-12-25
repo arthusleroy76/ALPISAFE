@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { parseSkitourOutings, parseSkitourTopo, parseSkitourTopos } from "../../src/domain/routes/skitour";
+import { parseSkitourOutings, parseSkitourTopo, parseSkitourTopos } from "../../src/features/itineraires/logique/skitour";
 import { expect, openMap, searchZone, settled, test } from "./support";
 
 /** Serveur à clé factice ; le relais est simulé ici, à partir des exemples publiés : Skitour n'est jamais appelé. */

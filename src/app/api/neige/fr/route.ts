@@ -1,6 +1,6 @@
 import { connection } from "next/server";
-import { providers } from "@/providers";
-import { readNivo } from "@/lib/nivo-server";
+import { providers } from "@/shared/providers";
+import { readNivo } from "@/features/meteo-avalanches/meteo/donnees/nivo-server";
 
 /** Derniers relevés des postes nivo-météo de Météo-France. La demande ne porte aucune coordonnée. */
 export async function GET() {

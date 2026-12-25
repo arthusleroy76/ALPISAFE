@@ -12,15 +12,15 @@ Le choix du massif pilote (Suisse, via GLAMOS) a déjà été fait pour sa dispo
 N'ouvre jamais ni ne prétend accéder à un compte ou service tiers (Earthdata, PERMOS) sans l'accord explicite de la personne : la demande d'un compte reste son geste, jamais celui de l'agent.
 
 ## Périmètre
-- Domaine : `src/domain/climat/glacier-changes.ts` — logique pure : distance trace→contour, surface, appariement par identifiant SGI, calcul des lignes « Ce qui a changé », rendu des contours (`OldGlacier`, `NewGlacier`, `GlacierFront`, `GlacierData`).
+- Domaine : `src/features/climat-glaciers/glacier-changes.ts` — logique pure : distance trace→contour, surface, appariement par identifiant SGI, calcul des lignes « Ce qui a changé », rendu des contours (`OldGlacier`, `NewGlacier`, `GlacierFront`, `GlacierData`).
 - Pages : `src/app/[lang]/climat/glaciers-suisses/page.tsx` et `glaciers-suisses.css` (page ressource SEO, tableau sourcé).
 - Données préparées, versionnées dans le dépôt (aucune requête GLAMOS depuis l'appli) : `public/data/climat/suisse-1973.geojson`, `suisse-2023.geojson`, `suisse-fronts.json`.
-- Hook dédié : `src/components/outing/useGlaciers.ts` (croise la trace de la sortie avec les contours et séries chargés).
+- Hook dédié : `src/features/climat-glaciers/useGlaciers.ts` (croise la trace de la sortie avec les contours et séries chargés).
 - Fixtures de test, jamais présentées comme réelles : `tests/fixtures/glacier-morteratsch-fictif.gpx`, `tests/fixtures/glacier-zinal-fictif.gpx`.
 - Aucun script de fabrication propre à ce domaine à ce jour : les fichiers `public/data/climat/` ont été préparés une fois à la main depuis les jeux GLAMOS, sans script versionné ; en écrire un si une nouvelle mise à jour de version le justifie.
-- Tests unitaires : `tests/unit/glacier-changes.test.ts`.
+- Tests unitaires : `src/features/climat-glaciers/tests/glacier-changes.test.ts`.
 - E2E : `tests/e2e/glacier.spec.ts`, `glaciers-suisses.spec.ts`, `contours-glaciers-suisse.spec.ts`.
-- Fichiers partagés, clés propres seulement : `src/components/map/LayersPanel.tsx` (deux cases « glaciers 1973/2023 », propriété de ce domaine dans ce fichier sinon géré par `carte-trace`), `src/components/outing/BriefingSection.tsx` et `ExportSection.tsx` (bloc « Ce qui a changé » et « À vérifier »), `src/components/outing/OutingPanel.tsx` (section glaciers), `src/components/TextPage.tsx` (mise en page générique des pages ressources, ne pas changer sa structure pour une seule page), `docs/reste-a-faire.md` (section climat §6), `docs/sources-et-licences.md` (lignes GLAMOS).
+- Fichiers partagés, clés propres seulement : `src/features/carte/composants/LayersPanel.tsx` (deux cases « glaciers 1973/2023 », propriété de ce domaine dans ce fichier sinon géré par `carte-trace`), `src/features/preparation-sorties/composants/atelier/BriefingSection.tsx` et `ExportSection.tsx` (bloc « Ce qui a changé » et « À vérifier »), `src/features/preparation-sorties/composants/atelier/OutingPanel.tsx` (section glaciers), `src/ui/layout/TextPage.tsx` (mise en page générique des pages ressources, ne pas changer sa structure pour une seule page), `docs/reste-a-faire.md` (section climat §6), `docs/sources-et-licences.md` (lignes GLAMOS).
 
 ## Ce qui existe déjà
 - Premier prototype : contours des glaciers du Valais en 1973 et 2023 (GLAMOS, CC BY 4.0), deux couches du panneau Explorer, fichiers préparés dans `public/data/climat/` (15/12, `2026-12-15-contours-glaciers-valais-design.md`).
@@ -112,7 +112,7 @@ N'ouvre jamais ni ne prétend accéder à un compte ou service tiers (Earthdata,
 
 ## Méthode
 - Tests d'abord, vus échouer, avant tout code ; utiliser les fixtures fictives existantes plutôt qu'en créer de nouvelles sans raison.
-- Vérifications du domaine : `npm run typecheck`, `npx eslint . --ignore-pattern '.claude/**'`, `npx vitest run tests/unit/glacier-changes.test.ts`, `npm run build`, puis `rm -rf .next/cache && CI=1 npx playwright test tests/e2e/glacier.spec.ts tests/e2e/glaciers-suisses.spec.ts tests/e2e/contours-glaciers-suisse.spec.ts`.
+- Vérifications du domaine : `npm run typecheck`, `npx eslint . --ignore-pattern '.claude/**'`, `npx vitest run src/features/climat-glaciers/tests/glacier-changes.test.ts`, `npm run build`, puis `rm -rf .next/cache && CI=1 npx playwright test tests/e2e/glacier.spec.ts tests/e2e/glaciers-suisses.spec.ts tests/e2e/contours-glaciers-suisse.spec.ts`.
 - Pour tout nouveau fichier de données préparées (nouvel inventaire, nouvelle série), documenter dans le commit la commande ou le script utilisé pour le produire à partir de la source brute, afin de pouvoir le refaire après mise à jour de GLAMOS.
 - Mettre à jour `docs/reste-a-faire.md` (section climat §6) et `docs/sources-et-licences.md` (lignes GLAMOS/RGI/PERMOS) dans le même lot que tout changement de source.
 - Écrire une nouvelle conception datée dans `docs/superpowers/specs/` pour tout nouveau comportement, en reprenant le format des conceptions déjà existantes du domaine.

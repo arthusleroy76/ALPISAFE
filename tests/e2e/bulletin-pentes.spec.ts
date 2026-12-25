@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
-import { tilePosition } from "../../src/domain/terrain/dem";
+import { tilePosition } from "../../src/features/carte/relief/dem";
 import { expect, importTrack, info, openMap, test } from "./support";
 
 const SLOPE = Math.tan((40 * Math.PI) / 180);

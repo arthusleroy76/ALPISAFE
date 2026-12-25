@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { ROUTES_WARNING } from "../../src/domain/routes/routes";
+import { ROUTES_WARNING } from "../../src/features/itineraires/logique/routes";
 import { expect, goToStep, importTrack, info, openMap, readCenter, settled, test, type Network, openExplorer, searchZone } from "./support";
 
 const asked = (network: Network) =>

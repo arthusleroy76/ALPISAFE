@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { MASSIFS } from "@/content/massifs";
-import { massifPagePath } from "@/domain/massifs/page";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { MASSIFS } from "@/features/massifs/massifs";
+import { massifPagePath } from "@/features/massifs/page";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 // Pages minces pour l'instant : jamais indexées, même quand le site le sera.
 export const metadata: Metadata = {

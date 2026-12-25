@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { JsonLd } from "@/components/JsonLd";
-import { SimpleMap } from "@/components/map/SimpleMap";
-import { carteTexts as t } from "@/i18n/fr-carte";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
-import "./carte.css";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SimpleMap } from "@/features/carte/composants/SimpleMap";
+import { carteTexts as t } from "@/shared/i18n/fr-carte";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
+import "@/features/carte/carte.css";
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/carte",

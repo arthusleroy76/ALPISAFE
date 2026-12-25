@@ -1,6 +1,6 @@
 ---
 name: verifier-une-source
-description: Vérifie les conditions d'une source de données (site, API, jeu de données) avant de la brancher dans AlpiSafe ou d'en reprendre le contenu : licence, coût, quotas, droit de reprise, hors ligne, attribution, puis note le tout daté dans docs/sources-et-licences.md et choisit entre reprendre, recalculer ou relier. À utiliser dès qu'on parle de brancher, reprendre, importer, centraliser, « aspirer » ou afficher les données d'un site tiers (camptocamp, Skitour, meteoblue, Skitourenguru, Snowmap, Whympr, IGN, Météo-France, SLF, OpenStreetMap…), dès qu'un agent propose une nouvelle API, et avant tout lot qui ajoute un fournisseur dans src/providers ou une adresse dans la CSP, même si la personne ne dit pas « licence ».
+description: Vérifie les conditions d'une source de données (site, API, jeu de données) avant de la brancher dans AlpiSafe ou d'en reprendre le contenu : licence, coût, quotas, droit de reprise, hors ligne, attribution, puis note le tout daté dans docs/sources-et-licences.md et choisit entre reprendre, recalculer ou relier. À utiliser dès qu'on parle de brancher, reprendre, importer, centraliser, « aspirer » ou afficher les données d'un site tiers (camptocamp, Skitour, meteoblue, Skitourenguru, Snowmap, Whympr, IGN, Météo-France, SLF, OpenStreetMap…), dès qu'un agent propose une nouvelle API, et avant tout lot qui ajoute un fournisseur dans src/shared/providers ou une adresse dans la CSP, même si la personne ne dit pas « licence ».
 ---
 
 # Vérifier une source

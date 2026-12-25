@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
-import type { ActivityId } from "../../src/domain/outing/rating";
-import { massifById, parseBra } from "../../src/domain/avalanche/bra";
-import { parseC2cList, parseC2cRoute } from "../../src/domain/routes/c2c";
-import { overpassQuery, overpassRequest } from "../../src/lib/osm-server";
-import { ACTIVE_DIRECTION, getDirection } from "../../src/design/tokens";
+import type { ActivityId } from "../../src/features/preparation-sorties/logique/sortie/rating";
+import { massifById, parseBra } from "../../src/features/meteo-avalanches/avalanches/logique/bra";
+import { parseC2cList, parseC2cRoute } from "../../src/features/itineraires/logique/c2c";
+import { overpassQuery, overpassRequest } from "../../src/shared/osm/osm-server";
+import { ACTIVE_DIRECTION, getDirection } from "../../src/ui/styles/tokens";
 
 const { light, dark } = getDirection(ACTIVE_DIRECTION);
 /** Palette du site, hors accueil : les parcours la lisent ici pour suivre un changement de couleurs. */
