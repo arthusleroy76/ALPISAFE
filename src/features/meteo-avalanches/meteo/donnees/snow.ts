@@ -3,16 +3,19 @@ import {
   describeSnowStation, nearestSnowStations, SNOW_CLIENT_TIMEOUT_MS, SNOW_STATIONS_SHOWN, SNOW_WIND_STATIONS_SHOWN,
   type SnowReading, type SnowStation, type SnowStationView,
 } from "@/features/meteo-avalanches/meteo/logique/snow";
+import {
+  describeSwissStation, nearestSwissStations, parseSwissReading, type SwissStationView,
+} from "@/features/meteo-avalanches/meteo/logique/meteosuisse";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { PostsAnswer, ReadingsAnswer, StationsAnswer } from "@/features/meteo-avalanches/meteo/donnees/snow-server";
 
-export type SnowSource = "stations" | "plots" | "france";
+export type SnowSource = "stations" | "plots" | "france" | "meteoswiss";
 export type NearbySnow =
-  | { status: "ok"; stations: SnowStationView[]; wind: SnowStationView[]; plots: NearPost[]; french: NearPost[]; failed: SnowSource[]; askedAt: number }
+  | { status: "ok"; stations: SnowStationView[]; wind: SnowStationView[]; swiss: SwissStationView[]; plots: NearPost[]; french: NearPost[]; failed: SnowSource[]; askedAt: number }
   | { status: "none" }
   | { status: "failed" };
 
-type Options = { fetcher?: (path: string, init?: RequestInit) => Promise<Response>; now?: () => number; slf?: boolean; france?: boolean };
+type Options = { fetcher?: (path: string, init?: RequestInit) => Promise<Response>; now?: () => number; slf?: boolean; france?: boolean; meteoSwiss?: string };
 
 async function askRelay<T>(fetcher: NonNullable<Options["fetcher"]>, path: string): Promise<T | null> {
   try {
@@ -50,24 +53,50 @@ async function askStations(fetcher: Fetcher, point: Point, now: () => number) {
 }
 
 /**
+ * Lit directement chez data.geo.admin.ch le fichier des deux stations de MétéoSuisse les plus proches, choisies ici
+ * dans la liste figée : le service voit leurs codes et l'adresse IP, jamais le point.
+ */
+async function askSwiss(fetcher: Fetcher, base: string, point: Point, now: () => number) {
+  const { default: list } = await import("./meteosuisse-stations.json");
+  const answers = await Promise.all(nearestSwissStations(list.stations, point).map(async (near) => {
+    const code = near.station.code.toLowerCase();
+    try {
+      const response = await fetcher(`${base}/${code}/ogd-smn_${code}_t_now.csv`, {
+        credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(SNOW_CLIENT_TIMEOUT_MS),
+      });
+      const reading = response.ok ? parseSwissReading(await response.text(), near.station.code) : null;
+      return reading === null ? null : describeSwissStation(near, reading, now());
+    } catch (error) {
+      console.warn("Fichier de MétéoSuisse impossible à lire", error);
+      return null;
+    }
+  }));
+  const swiss = answers.filter((entry): entry is SwissStationView => entry !== null);
+  return { swiss, failed: swiss.length < answers.length };
+}
+
+/**
  * Demande aux relais d'AlpiSafe les listes de stations et de relevés, choisit ici les plus proches du point :
  * le point choisi reste sur l'appareil. Une source en panne n'efface pas les autres.
  */
 export async function fetchNearbySnow(point: Point, options: Options = {}): Promise<NearbySnow> {
-  const { fetcher = fetch, now = Date.now, slf = true, france = true } = options;
-  const [stations, plots, french] = await Promise.all([
+  const { fetcher = fetch, now = Date.now, slf = true, france = true, meteoSwiss } = options;
+  const [stations, plots, french, swiss] = await Promise.all([
     slf ? askStations(fetcher, point, now) : undefined,
     slf ? askPosts(fetcher, "/api/neige/ch/releves") : undefined,
     france ? askPosts(fetcher, "/api/neige/fr") : undefined,
+    meteoSwiss ? askSwiss(fetcher, meteoSwiss, point, now) : undefined,
   ]);
   const failed: SnowSource[] = [];
   if (stations === null) failed.push("stations");
   if (plots === null) failed.push("plots");
   if (french === null) failed.push("france");
+  if (swiss?.failed) failed.push("meteoswiss");
   const at = now();
   const found = {
     stations: stations?.snow ?? [],
     wind: stations?.wind ?? [],
+    swiss: swiss?.swiss ?? [],
     plots: nearestPosts(plots ?? [], point, at, PLOT_MAX_AGE_SECONDS, PLOTS_SHOWN),
     french: nearestPosts(french ?? [], point, at, NIVO_MAX_AGE_SECONDS, POSTS_SHOWN),
   };
