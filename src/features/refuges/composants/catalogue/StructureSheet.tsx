@@ -1,6 +1,8 @@
 import type { ReactNode, Ref } from "react";
+import type { Claim } from "@/features/refuges/logique/catalogue/claims";
 import { sheet, type Fact, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
+import { httpsLink } from "@/features/refuges/logique/opening";
 import { catalogueTexts as t, refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
 import { ShapeIcon } from "./ShapeIcon";
 
@@ -8,16 +10,24 @@ const LINKS = new Set(["site", "siteReservation"]);
 
 const link = (url: string, text: string) => <a href={url} target="_blank" rel="noopener noreferrer">{text}</a>;
 
+/** Une adresse de la source n'est cliquable qu'en https ; sinon elle reste du texte. */
+function claimValue(claim: Claim): ReactNode {
+  if (!LINKS.has(claim.field)) return t.valueOf(claim);
+  const url = httpsLink(claim.value);
+  return url ? link(url, new URL(url).hostname) : claim.value;
+}
+
 function factValue(fact: Fact): ReactNode {
   if (fact.status === "actuel") {
     const [claim] = fact.claims;
-    return LINKS.has(fact.field) ? link(claim.value, new URL(claim.value).hostname) : t.valueOf(claim);
+    return <>{claimValue(claim)}<small>{t.when(claim)}</small></>;
   }
   if (fact.status === "contradictoire") {
     return `${t.contradiction} : ${fact.claims.map((claim) => `${t.valueOf(claim)} (${t.when(claim)})`).join(" ; ")}`;
   }
   if (fact.status === "inconnu") return t.unknown;
-  return <>{t.unknown}<small>{t.lastKnown(fact.claims[0])}</small></>;
+  const [last] = fact.claims;
+  return <>{t.unknown}<small>{t.lastKnownLabel} {claimValue(last)}, {t.when(last)}.</small></>;
 }
 
 function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
@@ -76,11 +86,13 @@ export function StructureSheet({ structure, today, heading }: { structure: Struc
       </section>
       <section className="sheet-block">
         <h3>{t.services}</h3>
+        <p className="hint">{t.fromSource}</p>
         <Facts facts={services.facts} all />
       </section>
       <section className="sheet-block">
         <h3>{t.confirmation}</h3>
-        <p>{confirmation.day ? t.confirmedOn(confirmation.day) : t.neverConfirmed}</p>
+        {confirmation.checks.length === 0 && <p>{t.neverConfirmed}</p>}
+        {confirmation.checks.map(({ day, fields }) => <p key={day}>{t.confirmedOn(fields, day)}</p>)}
       </section>
       <section className="sheet-block">
         <h3>{t.sources}</h3>

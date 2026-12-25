@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { applyFilters, availableFilters, NO_FILTER, unknownAltitudes, type Filters } from "@/features/refuges/logique/catalogue/filters";
+import type { Claim } from "@/features/refuges/logique/catalogue/claims";
 import type { Point } from "@/features/refuges/logique/catalogue/points";
 import { claim, TODAY } from "./fixtures-catalogue";
 
 const point = (id: string, part: Partial<Point> = {}): Point => ({
   id, name: null, category: "refuge", lat: 45.5, lng: 6.5, altitude: 2000, countries: ["FR"], massif: null,
-  aliases: [], winterRoom: false, missing: false, claims: [], ...part,
+  aliases: [], winterRoom: [], missing: false, claims: [], ...part,
 });
 
 const points = [
-  point("gouter", { name: "Refuge du Goûter", massif: "Mont-Blanc", altitude: 3835, winterRoom: true }),
+  point("gouter", { name: "Refuge du Goûter", massif: "Mont-Blanc", altitude: 3835, winterRoom: [claim({ field: "espaceHiverExistant", value: "oui" })] }),
   point("rossi", { name: "Bivacco Rossi", aliases: ["Biwak Rossi-Hütte"], category: "bivouac", countries: ["IT"], altitude: null }),
   point("sans-nom", { category: "abri", massif: "Vanoise", altitude: 1500, countries: ["FR", "IT"] }),
 ];
@@ -43,6 +44,20 @@ describe("filtres du catalogue", () => {
     expect(unknownAltitudes(points, { ...NO_FILTER, altitudeMin: 1500 }, TODAY)).toBe(1);
     expect(unknownAltitudes(points, { ...NO_FILTER, altitudeMin: 1500, country: "FR" }, TODAY)).toBe(0);
     expect(unknownAltitudes(points, NO_FILTER, TODAY)).toBe(0);
+  });
+
+  it("local d'hiver : le filtre dit comme la fiche au jour de la personne", () => {
+    const room = (id: string, ...parts: Partial<Claim>[]) =>
+      point(id, { winterRoom: parts.map((part) => claim({ field: "espaceHiverExistant", value: "oui", level: "importe", confirmedOn: null, ...part })) });
+    const list = [
+      room("recent", { sourceDate: "2025-06-01" }),
+      room("vieux", { sourceDate: "2020-01-01" }),
+      room("sans-date", { sourceDate: null }),
+      room("confirme", { sourceDate: "2020-01-01", confirmedOn: "2026-01-01" }),
+      room("contredit", {}, { value: "non", source: "refuges.info" }),
+      room("ancien-non", {}, { value: "non", source: "refuges.info", sourceDate: "2020-01-01" }),
+    ];
+    expect(ids({ winterRoom: true }, list)).toEqual(["recent", "confirme", "ancien-non"]);
   });
 
   const fresh = point("frais", { claims: [claim({ field: "ouverture", value: "ouvert" })] });

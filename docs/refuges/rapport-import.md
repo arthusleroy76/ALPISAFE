@@ -84,4 +84,4 @@ Ajouts : 0. Disparues de la source : 0. Revenues : 0. Fondues ou écartées : 0.
 ## Poids
 
 48 fichiers de cases, 5159 Ko au total ; la plus grosse, N45E006, 304 Ko.
-`points.json` (carte et recherche) : 566 Ko, 189 Ko compressé (gzip).
+`points.json` (carte et recherche) : 600 Ko, 190 Ko compressé (gzip).

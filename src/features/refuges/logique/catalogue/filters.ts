@@ -2,6 +2,7 @@
 import { distinctive } from "@/features/refuges/logique/opening";
 import { readState, STATE_VALUES, type Reliability, type StateField } from "./claims";
 import type { Point } from "./points";
+import { factOf } from "./sheet";
 import type { Category } from "./structure";
 
 export type Filters = {
@@ -48,7 +49,7 @@ function withoutAltitude(points: Point[], filters: Filters, today: string): Poin
     (!categories.length || categories.includes(point.category)) &&
     (!country || point.countries.includes(country)) &&
     (!massif || point.massif === massif) &&
-    (!winterRoom || point.winterRoom) &&
+    (!winterRoom || factOf({ claims: point.winterRoom }, "espaceHiverExistant", today).value === "oui") &&
     named(point) &&
     matchesState(point, filters, today));
 }

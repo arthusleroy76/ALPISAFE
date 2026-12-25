@@ -112,6 +112,7 @@ export const catalogueTexts = {
   everywhere: (count: number) => `${number(count)} dans tout le catalogue`,
   unknownAltitude: (count: number) => `${number(count)} écartée${count > 1 ? "s" : ""} faute d’altitude connue.`,
   empty: "Aucune structure du catalogue ne répond à cette demande ici. Ce n’est pas la preuve qu’il n’y a rien sur place.",
+  outside: "Le catalogue ne couvre pas cette zone : il porte sur les Alpes et les Pyrénées.",
   list: "Refuges et abris",
   more: "Afficher la suite",
   distance: (metres: number) => (metres < 1000 ? `${Math.round(metres / 10) * 10} m` : `${(metres / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} km`) + " à vol d’oiseau",
@@ -124,6 +125,7 @@ export const catalogueTexts = {
   coordinates: (lat: number, lng: number) => `${lat.toFixed(5)}, ${lng.toFixed(5)}`,
   statesTitle: "État",
   state: (field: StateField, state: State) => VALUES[field][state.value],
+  lastKnownLabel: "Dernière information :",
   lastKnown: (claim: Claim) => `Dernière information : ${valueOf(claim)}, ${when(claim)}.`,
   when,
   facts: FACTS,
@@ -133,7 +135,11 @@ export const catalogueTexts = {
   winterExists: "Cela ne dit pas qu’il est disponible.",
   services: "Services et équipements",
   confirmation: "Dernière confirmation",
-  confirmedOn: (value: string) => `Vérifié le ${day(value)}, selon la source.`,
+  confirmedOn: (fields: ClaimField[], value: string) => {
+    const names = new Set(fields.map((field) => FACTS[field as keyof typeof FACTS] ?? STATES[field as StateField]));
+    return `${[...names].join(", ")} : vérifié le ${day(value)}, selon la source.`;
+  },
+  fromSource: "Valeurs reprises de la source, non vérifiées par AlpiSafe.",
   neverConfirmed: "Aucune confirmation datée.",
   sources: "Sources",
   sourceName: (source: SourceId) => SOURCES[source],

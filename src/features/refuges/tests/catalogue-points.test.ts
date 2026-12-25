@@ -13,7 +13,8 @@ describe("points de la carte et de la recherche", () => {
     }));
     expect(point).toEqual({
       id: "r1", name: "Refuge d'essai", category: "refuge", lat: 45.5, lng: 6.5, altitude: 2000,
-      countries: ["FR", "IT"], massif: "Mont-Blanc", aliases: ["Rifugio"], winterRoom: true, missing: false, claims: [],
+      countries: ["FR", "IT"], massif: "Mont-Blanc", aliases: ["Rifugio"], missing: false, claims: [],
+      winterRoom: [claim({ field: "espaceHiverExistant", value: "oui", level: "importe", confirmedOn: null })],
     });
   });
 
@@ -24,7 +25,15 @@ describe("points de la carte et de la recherche", () => {
 
   it("garde le vide : nom, altitude et massif inconnus", () => {
     const [point] = roundTrip(structure({ name: null, altitude: null }));
-    expect(point).toMatchObject({ name: null, altitude: null, massif: null, aliases: [], winterRoom: false, claims: [] });
+    expect(point).toMatchObject({ name: null, altitude: null, massif: null, aliases: [], winterRoom: [], claims: [] });
+  });
+
+  it("local d'hiver : les dates suivent quand un « oui » existe, sinon rien", () => {
+    const yes = claim({ field: "espaceHiverExistant", value: "oui", level: "importe", confirmedOn: null, sourceDate: "2020-01-01" });
+    const no = claim({ field: "espaceHiverExistant", value: "non", source: "refuges.info" });
+    const [both, onlyNo] = roundTrip(structure({ id: "a", lat: 45, claims: [yes, no] }), structure({ id: "b", lat: 46, claims: [no] }));
+    expect(both.winterRoom).toEqual([yes, no]);
+    expect(onlyNo.winterRoom).toEqual([]);
   });
 
   it("ne garde que les six états, datés ou déclarés", () => {
@@ -46,7 +55,7 @@ describe("points de la carte et de la recherche", () => {
 
   it("un fichier illisible rend null, jamais une liste vide", () => {
     const packed = JSON.parse(JSON.stringify(packPoints([structure()])));
-    for (const broken of [null, "<html>", {}, { ...packed, v: 2 }, { ...packed, lat: [] }, { ...packed, category: [99] }, { ...packed, id: [1] }]) {
+    for (const broken of [null, "<html>", {}, { ...packed, v: 1 }, { ...packed, winterRoom: [] }, { ...packed, lat: [] }, { ...packed, category: [99] }, { ...packed, id: [1] }]) {
       expect(readPoints(broken)).toBeNull();
     }
     expect(readPoints(packPoints([]))).toEqual([]);

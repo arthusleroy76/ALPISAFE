@@ -18,7 +18,7 @@ describe("lignes de la fiche", () => {
     expect(row(rows, "services").facts.map((f) => [f.field, f.status])).toEqual(
       ["capacite", "eau", "douche", "toilettes", "chauffage", "matelas", "repas", "electricite", "fauteuil"].map((field) => [field, "inconnu"]),
     );
-    expect(row(rows, "confirmation").day).toBeNull();
+    expect(row(rows, "confirmation").checks).toEqual([]);
   });
 
   it("scénario 1 : fermé, espace hiver disponible", () => {
@@ -61,6 +61,17 @@ describe("lignes de la fiche", () => {
     expect(fact(rows, "services", "douche")).toMatchObject({ status: "contradictoire", value: null });
   });
 
+  it("dernière confirmation : ce qui a été vérifié, champ par champ, sans les dates à venir", () => {
+    const rows = of(
+      claim({ field: "douche", value: "oui", confirmedOn: "2026-05-01" }),
+      claim({ field: "eau", value: "oui", confirmedOn: "2026-05-01" }),
+      claim({ field: "eau", value: "non", source: "refuges.info", confirmedOn: "2026-04-01" }),
+      claim({ field: "capacite", value: "8", confirmedOn: "2027-01-01" }),
+      claim({ field: "toilettes", value: "oui", confirmedOn: null }),
+    );
+    expect(row(rows, "confirmation").checks).toEqual([{ day: "2026-05-01", fields: ["douche", "eau"] }]);
+  });
+
   it("identité, lieu, dernière confirmation et sources", () => {
     const reference = { source: "osm" as const, ref: "node/1", url: "https://www.openstreetmap.org/node/1", sourceDate: null, collectedOn: TODAY };
     const rows = sheet(structure({
@@ -69,7 +80,7 @@ describe("lignes de la fiche", () => {
     }), TODAY);
     expect(row(rows, "identite")).toMatchObject({ name: "Refuge d'essai", category: "refuge", otherNames: [] });
     expect(row(rows, "lieu")).toMatchObject({ altitude: 2000, massif: "Vanoise", countries: ["FR"] });
-    expect(row(rows, "confirmation").day).toBe("2026-06-01");
+    expect(row(rows, "confirmation").checks).toEqual([{ day: "2026-06-01", fields: ["site"] }, { day: "2026-05-01", fields: ["eau"] }]);
     expect(row(rows, "sources")).toMatchObject({ references: [reference], missingSince: "2026-12-01", facts: [{ field: "site", status: "actuel" }] });
   });
 });

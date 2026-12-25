@@ -6,13 +6,14 @@ import type { Category, Structure } from "./structure";
 export type Point = Pick<Structure, "id" | "name" | "category" | "lat" | "lng" | "altitude" | "countries" | "massif"> & {
   /** Autres noms, pour la recherche seulement. */
   aliases: string[];
-  winterRoom: boolean;
+  /** Ce que les sources disent du local d'hiver, quand l'une le signale : la date décide, comme sur la fiche. */
+  winterRoom: Claim[];
   /** La source ne donne plus cette structure. */
   missing: boolean;
   claims: Claim[];
 };
 
-const VERSION = 1;
+const VERSION = 2;
 const CATEGORIES: Category[] = ["refuge", "cabane", "abri", "bivouac", "autre"];
 
 /** Vers le bas : un arrondi au plus proche pourrait changer le point de case. */
@@ -39,7 +40,10 @@ export function packPoints(structures: Structure[]): unknown {
     countries: sorted.map((s) => s.countries.join(" ")),
     massif: sorted.map((s) => (s.massif === null ? null : massifs.indexOf(s.massif))),
     aliases: sparse((s) => s.otherNames.map((other) => other.name)),
-    winterRoom: sorted.flatMap((s, i) => (s.claims.some((c) => c.field === "espaceHiverExistant" && c.value === "oui") ? [i] : [])),
+    winterRoom: sparse((s) => {
+      const room = s.claims.filter((c) => c.field === "espaceHiverExistant");
+      return room.some((c) => c.value === "oui") ? room : [];
+    }),
     missing: sorted.flatMap((s, i) => (s.missingSince ? [i] : [])),
     claims: sparse((s) => s.claims.filter(carried)),
   };
@@ -51,11 +55,12 @@ const COLUMNS = ["id", "name", "category", "lat", "lng", "altitude", "countries"
 export function readPoints(json: unknown): Point[] | null {
   const file = object(json);
   const { v, id, massifs, winterRoom, missing } = file;
-  if (v !== VERSION || !Array.isArray(id) || !Array.isArray(massifs) || !Array.isArray(winterRoom) || !Array.isArray(missing)) return null;
+  if (v !== VERSION || !Array.isArray(id) || !Array.isArray(massifs) || !Array.isArray(missing)) return null;
+  if (!winterRoom || typeof winterRoom !== "object" || Array.isArray(winterRoom)) return null;
   if (COLUMNS.some((key) => !Array.isArray(file[key]) || (file[key] as unknown[]).length !== id.length)) return null;
   const column = file as Record<(typeof COLUMNS)[number], unknown[]>;
-  const [winter, gone] = [new Set(winterRoom), new Set(missing)];
-  const [aliases, claims]: Raw[] = [object(file.aliases), object(file.claims)];
+  const gone = new Set(missing);
+  const [aliases, claims, rooms]: Raw[] = [object(file.aliases), object(file.claims), object(winterRoom)];
   const points: Point[] = [];
   for (let i = 0; i < id.length; i++) {
     const category = CATEGORIES[column.category[i] as number];
@@ -67,7 +72,7 @@ export function readPoints(json: unknown): Point[] | null {
       countries: text(column.countries[i]).split(" ").filter(Boolean),
       massif: text(massifs[column.massif[i] as number]) || null,
       aliases: (aliases[i] as string[] | undefined) ?? [],
-      winterRoom: winter.has(i),
+      winterRoom: (rooms[i] as Claim[] | undefined) ?? [],
       missing: gone.has(i),
       claims: (claims[i] as Claim[] | undefined) ?? [],
     });

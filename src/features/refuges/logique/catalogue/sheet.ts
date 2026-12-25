@@ -15,12 +15,13 @@ export type SheetRow =
   | ({ row: "lieu" } & Pick<Structure, "lat" | "lng" | "altitude" | "countries" | "region" | "massif">)
   | { row: "ouverture" | "gardiennage" | "presence" | "espaceHiver" | "acces" | "reservation"; state: State; facts: Fact[] }
   | { row: "services"; facts: Fact[] }
-  | { row: "confirmation"; day: string | null }
+  /** Ce qui a été vérifié, par jour, le plus récent d'abord. */
+  | { row: "confirmation"; checks: { day: string; fields: ClaimField[] }[] }
   | { row: "sources"; references: Reference[]; missingSince: string | null; facts: Fact[] };
 
 const DAY_MS = 86_400_000;
 
-function factOf({ claims }: Structure, field: ClaimField, today: string): Fact {
+export function factOf({ claims }: Pick<Structure, "claims">, field: ClaimField, today: string): Fact {
   const day = (claim: Claim) => [claim.confirmedOn, claim.sourceDate].find((value) => isDay(value) && value <= today) ?? "";
   const known = claims.filter((claim) => claim.field === field).sort((a, b) => day(b).localeCompare(day(a)));
   const current = known.filter((claim) =>
@@ -35,7 +36,12 @@ export function sheet(structure: Structure, today: string): SheetRow[] {
   const facts = (...fields: ClaimField[]) => fields.map((field) => factOf(structure, field, today));
   const state = (row: "ouverture" | "gardiennage" | "presence" | "espaceHiver" | "acces" | "reservation", ...fields: ClaimField[]): SheetRow =>
     ({ row, state: readState(structure, row, today), facts: facts(...fields) });
-  const confirmed = structure.claims.flatMap(({ confirmedOn }) => (isDay(confirmedOn) && confirmedOn <= today ? [confirmedOn] : []));
+  const confirmed = new Map<ClaimField, string>();
+  for (const { field, confirmedOn } of structure.claims) {
+    if (isDay(confirmedOn) && confirmedOn <= today && confirmedOn > (confirmed.get(field) ?? "")) confirmed.set(field, confirmedOn);
+  }
+  const checks = [...new Set(confirmed.values())].sort().reverse()
+    .map((day) => ({ day, fields: [...confirmed.keys()].filter((field) => confirmed.get(field) === day) }));
   return [
     { row: "identite", name, otherNames, category },
     { row: "lieu", lat, lng, altitude, countries, region, massif },
@@ -46,7 +52,7 @@ export function sheet(structure: Structure, today: string): SheetRow[] {
     state("acces"),
     state("reservation", "reservationPossible", "siteReservation"),
     { row: "services", facts: facts("capacite", "eau", ...SERVICE_FIELDS) },
-    { row: "confirmation", day: confirmed.sort().at(-1) ?? null },
+    { row: "confirmation", checks },
     { row: "sources", references, missingSince, facts: facts("site") },
   ];
 }
