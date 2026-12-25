@@ -47,7 +47,7 @@ const FACTS: Record<Exclude<ClaimField, StateField> | "reservation", string> = {
   electricite: "Électricité", fauteuil: "Accès en fauteuil",
 };
 
-const day = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const day = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(/^1 /, "1er ");
 const number = (value: number) => value.toLocaleString("fr-FR");
 
 /** La valeur d'une source telle qu'on la lit : les états ont leurs mots, le reste est repris. */
@@ -169,7 +169,7 @@ export const officialTexts = {
       : record.nature === "Refuge gardé" ? "C’est le classement du bâtiment par l’IGN, pas la présence d’un gardien aujourd’hui."
       : "",
   altitude: (metres: number) => `altitude ${metres.toLocaleString("fr-FR")} m`,
-  distance: (metres: number) => `à ${metres.toLocaleString("fr-FR")} m de la position de cette fiche`,
+  distance: (metres: number) => `${metres.toLocaleString("fr-FR")} m d’écart de position`,
   date: (record: OfficialRecord) => {
     const date = day(record.date);
     if (record.source === "swisstopo") return `Liste du ${date}.`;

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { OfficialBlock } from "@/features/refuges/composants/catalogue/OfficialSources";
 import { createOfficial, type OfficialAnswer } from "@/features/refuges/donnees/officiel";
 import type { OfficialRecord } from "@/features/refuges/logique/catalogue/officiel";
+import { officialTexts } from "@/shared/i18n/fr-refuges-catalogue";
 
 const INDEX = {
   sources: [{ id: "ign", bbox: [5, 43, 8, 47], dataDate: "2026-11-12" }],
@@ -49,7 +50,7 @@ describe("bloc « Selon les organismes publics »", () => {
     expect(html).toContain("Refuge d&#x27;essai");
     expect(html).toContain("Refuge gardé");
     expect(html).toContain("C’est le classement du bâtiment");
-    expect(html).toContain("à 12 m");
+    expect(html).toContain("12 m d’écart de position");
     expect(html).toContain("Confirmé par l’IGN le 23 janvier 2026.");
   });
 
@@ -61,7 +62,7 @@ describe("bloc « Selon les organismes publics »", () => {
     const html = found({ source: "trente", nature: "RIFUGIO ESCURSIONISTICO", altitude: 2496, confirmedOn: null, date: "2021-01-01" });
     expect(html).toContain("Refuge de randonnée");
     expect(html).toContain("2 496 m".replace(" ", "\u202f"));
-    expect(html).toContain("1 janvier 2021");
+    expect(html).toContain("1er janvier 2021");
   });
 
   it("swisstopo : hébergement d'hiver, sans dire qu'il est ouvert, lien du CAS", () => {
@@ -85,4 +86,9 @@ describe("bloc « Selon les organismes publics »", () => {
     expect(failed).not.toContain("Aucun");
     for (const html of [none, failed, found({})]) expect(html).not.toMatch(/officiel|garanti|ouvert\b/i);
   });
+});
+
+it("écrit « 1er » pour le premier jour du mois, et l'écart de position en clair", () => {
+  expect(officialTexts.date({ ...RECORD, source: "trente", confirmedOn: null, date: "2021-01-01" })).toBe("Données du 1er janvier 2021.");
+  expect(officialTexts.distance(4)).toBe("4 m d’écart de position");
 });
