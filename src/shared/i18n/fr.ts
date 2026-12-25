@@ -289,7 +289,7 @@ export const fr = {
       },
     },
   },
-  basemaps: { ign: "IGN topo", "topo-alpes": "Topo Alpes", photo: "Photo" } as const,
+  basemaps: { ign: "IGN topo", "topo-alpes": "Topo Alpes", photo: "Photo", "swiss-map": "swisstopo", "swiss-photo": "Photo swisstopo" } as const,
   fallback: {
     "outside-coverage": "L'IGN ne couvre pas cette zone : Topo Alpes prend le relais, l'IGN revient en France.",
     unavailable: "Le service IGN ne répond pas : Topo Alpes prend le relais.",

@@ -44,7 +44,7 @@ test("traces hivernales : légende, limites, clé sur la carte, attribution", as
   await expect(page.getByTestId("ignTraces-notice")).toContainText("France seulement");
 });
 
-test("photo aérienne : en fond, avec la date en garde, et repli hors de France", async ({ page, network }) => {
+test("photo aérienne : en fond, avec la date en garde, et repli hors de France et de Suisse", async ({ page, network }) => {
   await openMap(page);
   await ecrins(page);
   await choose(page, BASEMAP, "Photo");
@@ -57,7 +57,7 @@ test("photo aérienne : en fond, avec la date en garde, et repli hors de France"
   await expect(page.getByRole("list", { name: "Ce que la photo ne dit pas" })).toContainText("neige et les glaciers");
 
   await openSearch(page, "Massifs");
-  await page.getByRole("button", { name: /Alpes valaisannes/ }).click();
+  await page.getByRole("button", { name: /Dolomites/ }).click();
   await expect(explorer(page)).toHaveAttribute("data-basemap", "topo-alpes");
   await expect(page.getByText("La photo aérienne de l’IGN ne couvre que la France", { exact: false })).toBeVisible();
 });

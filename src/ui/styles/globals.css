@@ -399,6 +399,8 @@
 /* Bleu des tuiles de l'IGN (traces hivernales). */
 .swatch-ign { border-top-color: #003dc4; }
 .swatch-ign-delicate { border-top-style: dotted; }
+.swatch-ski { border-top-color: #0033ff; }
+.swatch-snowshoe { border-top-color: #00997a; }
 .swatch-variant { height: 4px; border: 0; background: repeating-linear-gradient(90deg, var(--as-ink) 0 12px, transparent 12px 16px, var(--as-ink) 16px 19px, transparent 19px 23px); }
 .swatch-letter { width: 2.25rem; display: grid; place-content: center; font: 700 .75rem var(--as-font-data); color: var(--as-trace); }
 .swatch-letter::before { content: none; }
