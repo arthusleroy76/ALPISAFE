@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useRefuges } from "@/features/refuges/composants/useRefuges";
@@ -8,39 +9,47 @@ import { addItem, countDone, ITEM_MAX, toggleItem } from "@/features/preparation
 import { addParticipant, PARTICIPANT_NAME_MAX } from "@/features/preparation-sorties/logique/sortie/details";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { chooseHut, settleHut, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
-import { HUT_MAX, NOTE_MAX, placeKey, prepHref, stepContent, type Night, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
+import { HUT_MAX, NOTE_MAX, placeKey, prepHref, stepContent, type Night } from "@/features/preparation-sorties/logique/parcours/prep";
 import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
-import { areaAroundCenter } from "@/features/refuges/logique/refuges";
+import { searchArea } from "@/features/refuges/logique/catalogue/around";
+import type { HutArea } from "@/features/refuges/logique/refuges";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
+import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
 import { providers } from "@/shared/providers";
 import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
 import { Reasons } from "./Reasons";
+import { useTrack } from "./useTrack";
 
+/** À la demande : le catalogue ne pèse pas sur les autres étapes. */
+const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalogue/CorridorHuts"));
 const t = fr.prepare.organisation;
 const SHOWN = 8;
 const BOOKINGS = ["a-faire", "demandee", "confirmee", "complet"] as const;
 const kilometres = (metres: number) => (metres / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 
-function Huts({ place, onPick }: { place: PrepPlace; onPick: (name: string) => void }) {
+/** `area` à `null` : la trace jointe n'est pas encore lue. */
+function Huts({ area, onPick }: { area: HutArea | null; onPick: (name: string) => void }) {
   const { search, find } = useRefuges();
   if (!providers.refuges.enabled) return null;
+  // Les distances se disent d'après la zone de la réponse, pas d'après celle de l'écran.
+  const along = search.step === "found" && search.area.kind === "track";
   return (
     <div className="prep-huts">
-      <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void find(areaAroundCenter(place))}>{t.find}</button>
+      <button type="button" className="button" disabled={!area || search.step === "asking"} onClick={() => area && void find(area)}>{t.find}</button>
       <p role="status" className="hint">{search.step === "asking" ? t.finding : ""}</p>
       {search.step === "failed" && <p role="alert" className="notice notice-warn">{t.failed}</p>}
       {search.step === "found" && (
         <>
-          {!search.answer.huts.length && <p className="hint">{t.none}</p>}
+          {!search.answer.huts.length && <p className="hint">{t.none(along)}</p>}
           <ul className="prep-list">
             {search.answer.huts.slice(0, SHOWN).map((hut) => (
               <li key={hut.id}>
                 <button type="button" aria-label={t.choose(hut.name)} onClick={() => onPick(hut.name.slice(0, HUT_MAX))}>
                   <strong>{hut.name}</strong>
-                  <span>{[hut.kind, hut.altitude !== null && `${hut.altitude} m`, t.distance(kilometres(hut.distanceM)), hut.state].filter(Boolean).join(" · ")}</span>
+                  <span>{[hut.kind, hut.altitude !== null && `${hut.altitude} m`, t.distance(kilometres(hut.distanceM), along), hut.state].filter(Boolean).join(" · ")}</span>
                 </button>
               </li>
             ))}
@@ -52,7 +61,7 @@ function Huts({ place, onPick }: { place: PrepPlace; onPick: (name: string) => v
   );
 }
 
-function Eve({ outing, place }: { outing: SavedOuting; place: PrepPlace }) {
+function Eve({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
   const { update } = useParcours();
   const { night } = outing.prep!;
   const set = (patch: Partial<Night>) => update((now) => withContent(now, "organisation", { prep: { night: { ...now.prep!.night, ...patch } } }));
@@ -74,7 +83,7 @@ function Eve({ outing, place }: { outing: SavedOuting; place: PrepPlace }) {
       {night.planned && (
         <div className="prep-night">
           <div className="field"><label>{t.hut}<input type="text" maxLength={HUT_MAX} value={night.hut} onChange={(event) => set({ hut: event.target.value })} onBlur={settle} /></label></div>
-          <Huts place={place} onPick={(name) => update((now) => chooseHut(now, name))} />
+          <Huts key={outing.main?.text.length ?? 0} area={area} onPick={(name) => update((now) => chooseHut(now, name))} />
           <p className="prep-question" aria-hidden="true">{t.booking}</p>
           <Segmented<Night["booking"]> legend={t.booking} value={night.booking} options={BOOKINGS.map((value) => ({ value, label: t.bookings[value] }))} onChange={(booking) => set({ booking })} />
           <p role="status" className={dropped ? "hint" : "sr-only"}>{dropped ? t.renamed : ""}</p>
@@ -106,13 +115,13 @@ function AddLine({ label, button, max, onAdd }: { label: string; button: string;
   );
 }
 
-function Line({ outing, place }: { outing: SavedOuting; place: PrepPlace }) {
+function Line({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
   const { update } = useParcours();
   const { participants } = outing.details;
   const people = (next: (list: string[]) => string[]) => update((now) => withContent(now, "organisation", { details: { participants: next(now.details.participants) } }));
   return (
     <ol className="prep-stations">
-      <Eve outing={outing} place={place} />
+      <Eve outing={outing} area={area} />
       <li>
         <h2>{t.access}</h2>
         <div className="field">
@@ -167,17 +176,25 @@ function Kit({ outing }: { outing: SavedOuting }) {
 
 function Body() {
   useStepVisit("organisation");
-  const { outing } = useParcours();
+  const { outing, update } = useParcours();
   const place = outing?.prep?.place;
+  const track = useTrack(outing?.main?.text ?? null);
   if (!outing || !place) return <NeedPlace />;
+  const attached = !!outing.main;
+  const segments = track?.segments ?? null;
   return (
     <>
       <Reasons step="organisation" />
       {stepContent(outing, "organisation") === null && <p className="prep-nothing">{t.empty}</p>}
       <div className="prep-route">
-        <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} place={place} />
+        <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} area={searchArea(place, attached, segments)} />
         <MiniMap step="organisation" />
       </div>
+      <CorridorHuts
+        key={`${outing.id}-${placeKey(place)}`} place={place} attached={attached} segments={segments}
+        attachHref={`${prepHref("lieu", outing.id)}#changer`} today={localDay(new Date())}
+        onPick={outing.prep!.night.planned ? (name) => update((now) => chooseHut(now, name.slice(0, HUT_MAX))) : null}
+      />
       <Kit outing={outing} />
     </>
   );

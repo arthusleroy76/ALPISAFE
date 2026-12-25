@@ -213,3 +213,23 @@ test("itinéraires de la zone à 360 px : chaque fiche camptocamp a son lien, d'
   await expect(zone).toContainText("© contributeurs de camptocamp.org (CC BY-SA)");
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
+
+test("320 px : les refuges autour du tracé se lisent et se choisissent sans déborder", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const fiche = { id: "r1", name: "Refuge fictif au nom très long des Aiguilles imaginaires", otherNames: [], category: "refuge", lat: 45.9275, lng: 6.8751, altitude: 1900, countries: ["FR"], region: null, massif: null, references: [], claims: [], missingSince: "2026-12-01" };
+  await page.route("**/data/refuges/**", (route) => route.fulfill({ json: route.request().url().endsWith("index.json") ? { cells: { N45E006: 1 }, dataDate: "2026-12-23" } : { structures: [fiche] } }));
+  await page.goto("/fr/preparer");
+  await page.getByText("Importer un GPX").click();
+  await page.getByLabel("Fichier .gpx").setInputFiles("tests/fixtures/ligne-fictive.gpx");
+  await expect(page.getByText(/Trace de ton fichier/)).toBeVisible();
+  await expect(page.getByText(/Gardée sur cet appareil à/).filter({ visible: true })).toBeVisible();
+  await page.goto(`/fr/preparer/organisation?sortie=${new URL(page.url()).searchParams.get("sortie")}`);
+  await page.getByRole("radio", { name: "Oui", exact: true }).check();
+  const block = page.getByRole("region", { name: "Refuges et abris autour du tracé" });
+  const choose = block.getByRole("button", { name: `Choisir ${fiche.name}` });
+  await expect(choose).toBeVisible();
+  for (const target of [choose, block.getByRole("link", { name: /^Voir la fiche/ }), block.getByRole("radio", { name: "500 m" }).locator("..")]) {
+    expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
