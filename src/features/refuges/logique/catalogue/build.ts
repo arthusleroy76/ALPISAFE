@@ -38,8 +38,10 @@ export function buildCatalogue({ read, unread, previous, contours, today }: {
 
   const readCells = new Set(usable.map((entry) => entry.cell));
   const stillListed = [
-    ...toReview.flatMap(({ other, published }) => (published ? [] : refKeys(other))), // Un pays introuvable ne retire rien : la structure publiée sera marquée absente.
-    ...[...rejected].flatMap(([ref, reason]) => (reason === NO_COUNTRY ? [] : [`osm:${ref}`]))];
+    ...toReview.flatMap(({ other, published }) => (published ? [] : refKeys(other))),
+    // Un pays introuvable ne retire rien : la structure publiée sera marquée absente.
+    ...[...rejected].flatMap(([ref, reason]) => (reason === NO_COUNTRY ? [] : [`osm:${ref}`])),
+  ];
   const { structures, ...changes } = applyRegistry(kept, previous, (s) => readCells.has(cellOf(s.lat, s.lng)), today, stillListed);
   structures.sort((a, b) => a.id.localeCompare(b.id));
 
