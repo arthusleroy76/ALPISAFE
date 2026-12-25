@@ -2,6 +2,8 @@
 
 Recherche documentaire du 25/12/2026, méthode `.claude/skills/verifier-une-source`. Zone : France (Alpes et Pyrénées), Monaco, Suisse, Liechtenstein, Italie. Aucune source n'a été branchée, personne n'a été contacté, aucun compte n'a été créé. Toutes les adresses citées ont été lues le 25/12/2026, sauf mention « non lue ». Ce qui vient seulement d'un résultat de recherche est signalé comme tel. Ce n'est pas un avis juridique.
 
+**Suite du 25/12/2026** : l'IGN, la Province de Trente, la Vénétie et les hébergements d'hiver de swisstopo sont branchés, en fichiers séparés du catalogue (`docs/sources-et-licences.md`, section « Fiches de refuges des organismes publics »). Les fiches ci-dessous décrivent l'état avant ce branchement.
+
 Les sources déjà traitées (refuges.info, OpenStreetMap, camptocamp) sont dans `docs/sources-et-licences.md`.
 
 ## Compatibilité avec un catalogue sous ODbL

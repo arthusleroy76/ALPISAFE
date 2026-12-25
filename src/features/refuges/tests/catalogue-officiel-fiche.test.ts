@@ -78,7 +78,7 @@ describe("bloc « Selon les organismes publics »", () => {
 
   it("trois autres cas, aucun ne dit « officiel »", () => {
     const none = render({ status: "none" });
-    expect(none).toContain("Aucun des organismes publics lus ne donne ce lieu sous ce nom. Cela ne dit pas qu’il n’existe pas.");
+    expect(none).toContain("Aucun des organismes publics lus ne donne ce lieu sous ce nom. Leurs listes sont partielles : cela ne dit pas qu’il n’existe pas.");
     expect(render({ status: "uncovered" })).toContain("Aucune liste d’un organisme public n’est lue pour cette zone.");
     const failed = render({ status: "failed" });
     expect(failed).toContain("Réessayer");

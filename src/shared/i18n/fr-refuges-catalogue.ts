@@ -159,7 +159,7 @@ const NATURES: Record<string, string> = {
 export const officialTexts = {
   title: "Selon les organismes publics",
   loading: "Lecture des listes…",
-  none: "Aucun des organismes publics lus ne donne ce lieu sous ce nom. Cela ne dit pas qu’il n’existe pas.",
+  none: "Aucun des organismes publics lus ne donne ce lieu sous ce nom. Leurs listes sont partielles : cela ne dit pas qu’il n’existe pas.",
   uncovered: "Aucune liste d’un organisme public n’est lue pour cette zone.",
   failed: "Les listes des organismes publics n’ont pas pu être lues.",
   nature: (record: OfficialRecord) =>
