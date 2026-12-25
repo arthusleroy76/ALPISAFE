@@ -982,6 +982,10 @@ test("refuges autour de la trace : deux groupes, rayon au choix, choix pour la n
   await block.getByRole("button", { name: "Choisir Refuge du Trait" }).click();
   await expect(page.getByRole("textbox", { name: "Refuge", exact: true })).toHaveValue("Refuge du Trait");
   await expect(block.getByText("Noté pour la nuit : Refuge du Trait.")).toBeVisible();
+  await page.getByRole("textbox", { name: "Refuge", exact: true }).fill("Un autre toit");
+  await expect(block.getByText(/Noté pour la nuit/)).toHaveCount(0);
+  await block.getByRole("button", { name: "Choisir Refuge du Trait" }).click();
+  await expect(block.getByText("Noté pour la nuit : Refuge du Trait.")).toBeVisible();
 
   await page.getByRole("button", { name: "Chercher un refuge" }).click();
   await expect(page.getByText(/à .+ km du tracé/).first()).toBeVisible();

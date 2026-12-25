@@ -7,6 +7,7 @@ import { createCatalogue } from "@/features/refuges/donnees/catalogue";
 import { aroundScope, distanceText, fullDay, inArea, stateLine } from "@/features/refuges/logique/catalogue/around";
 import { CORRIDOR_RADII_M, nearby, type Nearby } from "@/features/refuges/logique/catalogue/corridor";
 import type { TrackSegment } from "@/shared/gpx/types";
+import { HUT_MAX } from "@/features/preparation-sorties/logique/parcours/prep";
 import { fr } from "@/shared/i18n/fr";
 import { refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
 import { Segmented } from "@/ui/composants/Segmented";
@@ -57,7 +58,7 @@ function Group({ title, list, today, onPick }: { title: string; list: Nearby[]; 
   );
 }
 
-export default function CorridorHuts({ place, attached, unreadable, segments, attachHref, today, onPick }: {
+export default function CorridorHuts({ place, attached, unreadable, segments, attachHref, today, hut, onPick }: {
   place: { kind: string; lat: number; lng: number };
   attached: boolean;
   /** Une trace est jointe, mais sa lecture a échoué. */
@@ -66,6 +67,8 @@ export default function CorridorHuts({ place, attached, unreadable, segments, at
   segments: TrackSegment[] | null;
   attachHref: string;
   today: string;
+  /** Le refuge noté pour la nuit, tel que le champ le montre. */
+  hut: string;
   /** `null` : aucune nuit prévue, rien à choisir. */
   onPick: OnPick;
 }) {
@@ -96,6 +99,8 @@ export default function CorridorHuts({ place, attached, unreadable, segments, at
     onPick(name);
     setPicked(name);
   });
+  // On ne confirme que ce que le champ contient encore, coupé à sa longueur.
+  const noted = !!onPick && !!picked && hut === picked.slice(0, HUT_MAX);
   const retry = () => {
     setResult(null);
     setAttempt(attempt + 1);
@@ -143,7 +148,7 @@ export default function CorridorHuts({ place, attached, unreadable, segments, at
         </>
       )}
       {list && scope.kind === "center" && group(a.near, list)}
-      <p role="status" className={picked && onPick ? "hint" : "sr-only"}>{picked && onPick ? a.picked(picked) : ""}</p>
+      <p role="status" className={noted ? "hint" : "sr-only"}>{noted ? a.picked(picked) : ""}</p>
       <p className="hint">{refugeLabels.notRescue}</p>
       {answer?.status === "ok" && <p className="hint">{refugeLabels.credit(answer.dataDate && fullDay(answer.dataDate))}</p>}
     </section>

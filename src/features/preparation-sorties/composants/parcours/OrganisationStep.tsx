@@ -191,11 +191,13 @@ function Body() {
         <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} area={searchArea(place, attached, segments)} />
         <MiniMap step="organisation" />
       </div>
-      <CorridorHuts
-        key={`${outing.id}-${placeKey(place)}`} place={place} attached={attached} unreadable={failed} segments={segments}
-        attachHref={`${prepHref("lieu", outing.id)}#changer`} today={localDay(new Date())}
-        onPick={outing.prep!.night.planned ? (name) => update((now) => chooseHut(now, name.slice(0, HUT_MAX))) : null}
-      />
+      {providers.catalogue.enabled && (
+        <CorridorHuts
+          key={`${outing.id}-${placeKey(place)}`} place={place} attached={attached} unreadable={failed} segments={segments}
+          attachHref={`${prepHref("lieu", outing.id)}#changer`} today={localDay(new Date())} hut={outing.prep!.night.hut}
+          onPick={outing.prep!.night.planned ? (name) => update((now) => chooseHut(now, name.slice(0, HUT_MAX))) : null}
+        />
+      )}
       <Kit outing={outing} />
     </>
   );
