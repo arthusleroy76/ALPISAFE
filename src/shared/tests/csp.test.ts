@@ -20,6 +20,14 @@ describe("politique de sécurité du contenu (CSP)", () => {
     expect(policy["form-action"]).toEqual(["'self'"]);
   });
 
+  it("n'ouvre data.geo.admin.ch qu'au dossier des stations de MétéoSuisse", () => {
+    expect(policy["connect-src"]).toContain("https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/");
+    expect(policy["connect-src"]).not.toContain("https://data.geo.admin.ch");
+    expect(policy["img-src"].join(" ")).not.toContain("data.geo.admin.ch");
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_METEOSWISS_SMN_URL: "off" }), { dev: false }));
+    expect(off["connect-src"].join(" ")).not.toContain("data.geo.admin.ch");
+  });
+
   it("n'autorise eval qu'en développement", () => {
     expect(policy["script-src"]).not.toContain("'unsafe-eval'");
     expect(directives(contentSecurityPolicy(providers, { dev: true }))["script-src"]).toContain("'unsafe-eval'");

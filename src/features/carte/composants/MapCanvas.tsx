@@ -28,9 +28,9 @@ export type MapApi = {
   reload: (sources: string[]) => void;
 };
 
-export type OverlayId = "slopes" | "ignTraces" | "ignRelief";
+export type OverlayId = "slopes" | "ignTraces" | "ignRelief" | "swissRoutes";
 
-const OVERLAY_SOURCES: Record<string, OverlayId> = { slopes: "slopes", "ign-traces": "ignTraces", "ign-relief": "ignRelief" };
+const OVERLAY_SOURCES: Record<string, OverlayId> = { slopes: "slopes", "ign-traces": "ignTraces", "ign-relief": "ignRelief", "swiss-ski": "swissRoutes", "swiss-snowshoe": "swissRoutes" };
 
 export type MapStatus = "ready" | "no-webgl";
 export type MapView = { lng: number; lat: number; zoom: number };
@@ -53,7 +53,7 @@ type Props = {
   onApi: (api: MapApi | null) => void;
   onStatus: (status: MapStatus) => void;
   onView: (view: MapView) => void;
-  onTile: (service: "ign" | "photo" | "terrain", ok: boolean) => void;
+  onTile: (service: "ign" | "photo" | "swiss-map" | "swiss-photo" | "terrain", ok: boolean) => void;
   onDataError: () => void;
   /** Image d'une surcouche IGN en échec (hors 404, silencieux hors couverture) : sans effet sur la santé des fonds. */
   onOverlayError: (layer: OverlayId) => void;
@@ -182,6 +182,7 @@ export default function MapCanvas(props: Props) {
       const sourceId = (event as { sourceId?: string }).sourceId;
       if (sourceId === "ign") onTile("ign", false);
       else if (sourceId === "ign-photo") onTile("photo", false);
+      else if (sourceId === "swiss-map" || sourceId === "swiss-photo") onTile(sourceId, false);
       else if (sourceId === "terrain-dem" || sourceId === "hillshade-dem") onTile("terrain", false);
       else if (sourceId === "openmaptiles") onDataError();
       else if (sourceId && sourceId in OVERLAY_SOURCES) onOverlayError(OVERLAY_SOURCES[sourceId]);
@@ -192,6 +193,7 @@ export default function MapCanvas(props: Props) {
       if (!event.tile) return;
       if (event.sourceId === "ign") onTile("ign", true);
       else if (event.sourceId === "ign-photo") onTile("photo", true);
+      else if (event.sourceId === "swiss-map" || event.sourceId === "swiss-photo") onTile(event.sourceId, true);
       else if (event.sourceId === "terrain-dem" || event.sourceId === "hillshade-dem") onTile("terrain", true);
     });
     const report = (event: MapMouseEvent) => onTrackPoint(event.lngLat);

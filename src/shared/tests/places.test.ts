@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkQuery, mergePlaces, parsePlaces, searchUrl, type Place } from "@/shared/recherche-lieux/places";
+import { AREA_BOUNDS, checkQuery, mergePlaces, parsePlaces, SEARCH_AREAS, searchUrl, type Place } from "@/shared/recherche-lieux/places";
 
 const ign = (properties: Record<string, unknown>, coordinates: unknown = [6.36, 44.92]) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 const collection = (...features: unknown[]) => ({ type: "FeatureCollection", features });
@@ -17,7 +17,7 @@ describe("checkQuery", () => {
 });
 
 describe("searchUrl", () => {
-  const params = (source: "ign" | "osm", area: "alpes" | "pyrenees", query: string) =>
+  const params = (source: "ign" | "osm", area: "alpes" | "pyrenees" | "corse", query: string) =>
     Object.fromEntries(new URL(searchUrl(source, "https://service.exemple.test", query, area)).searchParams);
 
   it("interroge l'IGN sur les lieux des départements alpins, puis pyrénéens, dix au plus à chaque fois, sans autocomplétion", () => {
@@ -31,6 +31,22 @@ describe("searchUrl", () => {
     expect(url.origin + url.pathname).toBe("https://photon.komoot.io/api/");
     expect(Object.fromEntries(url.searchParams)).toEqual({ q: "Zermatt", limit: "20", lang: "fr", bbox: "4.8,43.4,16.8,48.4" });
     expect(params("osm", "pyrenees", "Vignemale")).toMatchObject({ bbox: "-1.9,42.2,3.3,43.5" });
+  });
+});
+
+describe("la Corse", () => {
+  const url = (source: "ign" | "osm") => Object.fromEntries(new URL(searchUrl(source, "https://service.exemple.test", "Calenzana", "corse")).searchParams);
+  it("est cherchée à part : ses deux départements à l'IGN, son emprise chez Photon", () => {
+    expect(SEARCH_AREAS).toEqual(["alpes", "pyrenees", "corse"]);
+    expect(url("ign").depcode).toBe("2A,2B");
+    expect(url("osm").bbox).toBe("8.5,41.3,9.65,43.1");
+  });
+  it("nomme ses départements", () => {
+    const json = collection(ign({ toponym: "Calenzana", category: ["administratif", "commune"], depcode: ["2B"] }, [8.76, 42.49]));
+    expect(parsePlaces("ign", json)[0].where).toBe("Haute-Corse");
+  });
+  it("n'élargit pas l'emprise que lisent les webcams", () => {
+    expect(Object.keys(AREA_BOUNDS)).toEqual(["alpes", "pyrenees"]);
   });
 });
 

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, test } from "./support";
+import { expect, test, c2cTrace, osmTrace } from "./support";
 
 const day = (offset: number) => {
   const date = new Date();
@@ -142,11 +142,11 @@ test("un seul massif répond : les lieux trouvés restent, la page dit ce qui ma
   await expect(page.getByRole("alert").filter({ hasText: "côté Pyrénées n’a pas répondu" })).toBeVisible();
 });
 
-test("rien trouvé : la page dit que la recherche couvre les Alpes et les Pyrénées", async ({ page }) => {
+test("rien trouvé : la page dit que la recherche couvre les Alpes, les Pyrénées et la Corse", async ({ page }) => {
   await page.goto("/fr/preparer");
   await page.getByRole("searchbox").fill("rien du tout");
   await page.getByRole("searchbox").press("Enter");
-  await expect(page.getByText("La recherche couvre les Alpes et les Pyrénées. Ailleurs, touche la carte ou importe un GPX.")).toBeVisible();
+  await expect(page.getByText("La recherche couvre les Alpes, les Pyrénées et la Corse. Ailleurs, touche la carte ou importe un GPX.")).toBeVisible();
 });
 
 test("sans lieu, « Enregistrer et continuer » renvoie à la recherche ; les autres pages restent ouvertes", async ({ page }) => {
@@ -853,13 +853,6 @@ test("fiche : un bulletin expiré depuis la lecture ne montre plus ses degrés",
   await expect(bulletinPart(page).getByRole("link", { name: /slf\.ch/ })).toBeVisible();
 });
 
-/** Une trace camptocamp jointe, avec les contributeurs lus, ou sans (sortie gardée avant qu'ils le soient). */
-const c2cTrace = (names: string[], grade = "PD") => {
-  const origin = 'source="c2c" id="1" name="Course fictive" pageUrl="https://www.camptocamp.org/routes/1" licenceName="CC-BY-SA-3.0" licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/" attributionUrl="https://www.camptocamp.org/routes/history/1/fr" modified="2025-10-02" copied="2026-12-20" cut="false" gaps="false"';
-  const body = `${grade && `<alpisafe:grade scale="cotation globale" value="${grade}"/>`}${names.map((name) => `<alpisafe:contributor name="${name}"/>`).join("")}`;
-  return { fileName: "c.gpx", demo: false, text: `<gpx version="1.1" creator="AlpiSafe" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><link href="https://www.camptocamp.org/routes/1"/><extensions><alpisafe:origin ${origin}>${body}</alpisafe:origin></extensions></metadata><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>` };
-};
-
 for (const [what, names, credit] of [
   ["avec leurs noms", ["Autrice Fictive", "Auteur Fictif"], "Contributeurs : Autrice Fictive, Auteur Fictif."],
   ["sans noms lus", [], "Contributeurs : voir la page camptocamp."],
@@ -892,11 +885,8 @@ test("fiche camptocamp sans cotation : Relire dit l'origine de la trace et son c
 });
 
 test("trace OpenStreetMap jointe : Relire dit son origine, l’attribution ODbL et la licence", async ({ page }) => {
-  const relation = "https://www.openstreetmap.org/relation/42";
-  const licence = "https://opendatacommons.org/licenses/odbl/1-0/";
-  const origin = `source="osm" id="42" name="Sentier fictif" pageUrl="${relation}" licenceName="ODbL" licenceUrl="${licence}" attributionUrl="${relation}" modified="2020-10-02" copied="2026-12-20" cut="false" gaps="false"`;
-  const text = `<gpx version="1.1" creator="AlpiSafe" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><link href="${relation}"/><extensions><alpisafe:origin ${origin}><alpisafe:grade scale="sac_scale" value="mountain_hiking"/></alpisafe:origin></extensions></metadata><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>`;
-  await seed(page, { place: { ...fictivePlace, kind: "itineraire", name: "Sentier fictif", source: "osm", url: relation } }, { fileName: "s.gpx", demo: false, text });
+  const { relation, licence, track } = osmTrace();
+  await seed(page, { place: { ...fictivePlace, kind: "itineraire", name: "Sentier fictif", source: "osm", url: relation } }, track);
   await page.goto("/fr/preparer/relire?sortie=posee");
   const block = page.getByRole("region", { name: "Trace lue sur OpenStreetMap" });
   await expect(block).toContainText("Tracé de contributeurs, approximatif, non vérifié par AlpiSafe.");

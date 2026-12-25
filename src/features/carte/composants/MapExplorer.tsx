@@ -17,8 +17,8 @@ import { visiblePadding, type Padding } from "@/features/carte/logique/frame";
 import { OutingHeader, sectionLabel } from "@/features/preparation-sorties/composants/atelier/OutingHeader";
 import { isReadingTab, shownSize, viewKey, type MapSize } from "@/features/carte/logique/layout";
 import { PANEL_SHOW_EVENT, panelHref, type ExploreView, type PanelTab, type parsePanelSection } from "@/features/carte/logique/panel-tab";
-import { initialTileHealth, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/features/carte/logique/basemap";
-import { layerNotice, RELIEF_MIN_ZOOM, TRACES_MIN_ZOOM } from "@/features/carte/logique/ign-layers";
+import { initialTileHealth, isInIgnCoverage, isInSwitzerland, resolveBasemap, tileHealthReducer, type BasemapId, type TileHealth } from "@/features/carte/logique/basemap";
+import { layerNotice, RELIEF_MIN_ZOOM, SWISS_ROUTES_MIN_ZOOM, TRACES_MIN_ZOOM } from "@/features/carte/logique/ign-layers";
 import { SLOPES_MIN_ZOOM, slopesNotice } from "@/features/carte/logique/slopes";
 import { ASPECT_MIN_ZOOM } from "@/features/carte/relief/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/features/carte/relief/slope";
@@ -57,7 +57,9 @@ import { useLiveTrack } from "@/features/partage-gps/composants/useLiveTrack";
 import { shownLayers } from "./shown-layers";
 import { MapNotices } from "./MapNotices";
 import { PhotoKey, TracesKey } from "./IgnLegends";
+import { SwissRoutesKey } from "./SwissLegends";
 import { ignTexts } from "@/shared/i18n/fr-ign";
+import { swissTexts } from "@/shared/i18n/fr-swiss";
 import type { OverlayId } from "./MapCanvas";
 import { MassifUrl } from "./MassifUrl";
 import { useSheetDrag } from "./PanelResizer";
@@ -162,6 +164,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [ign, sendIgn] = useTileHealth(providers.ign.enabled);
   const [terrain, sendTerrain] = useTileHealth(providers.terrain.enabled);
   const [photo, sendPhoto] = useTileHealth(providers.ignPhoto.enabled);
+  const [swissMap, sendSwissMap] = useTileHealth(providers.swissMap.enabled);
+  const [swissPhoto, sendSwissPhoto] = useTileHealth(providers.swissPhoto.enabled);
   /** Fond quitté pour la photo : la case « Photo aérienne » y ramène. */
   const beforePhoto = useRef<BasemapId>("topo-alpes");
   const [last3d, setLast3d] = useState<Orientation | null>(null);
@@ -309,7 +313,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
 
   const terrainStatus = terrain.status === "ok" ? "ok" : "unavailable";
   const view: ViewState = { mode: terrainStatus === "ok" ? prefs.mode : "2d", last3d, terrainStatus };
-  const basemap = resolveBasemap({ preference: prefs.basemap, center: mapView, ignStatus: ign.status, photoStatus: photo.status });
+  const basemap = resolveBasemap({ preference: prefs.basemap, center: mapView, ignStatus: ign.status, photoStatus: photo.status, swissMapStatus: swissMap.status, swissPhotoStatus: swissPhoto.status });
+  const inSwitzerland = isInSwitzerland(mapView.lng, mapView.lat) && !isInIgnCoverage(mapView.lng, mapView.lat);
+  const swissRoutesOn = providers.swissSki.enabled && prefs.layers.swissRoutes;
   const slopesOn = providers.slopes.enabled && prefs.layers.slopes;
   const computedSlopesOn = providers.terrain.enabled && prefs.layers.computedSlopes;
   const aspectsOn = providers.terrain.enabled && prefs.layers.aspects;
@@ -319,6 +325,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const ignOverlays = [
     { id: "ignTraces" as const, source: "ign-traces", text: ignTexts.traces, notice: layerNotice({ on: tracesOn, center: mapView, zoom: mapView.zoom, minZoom: TRACES_MIN_ZOOM, failed: !!overlayFailed.ignTraces }) },
     { id: "ignRelief" as const, source: "ign-relief", text: ignTexts.relief, notice: layerNotice({ on: reliefOn, center: mapView, zoom: mapView.zoom, minZoom: RELIEF_MIN_ZOOM, failed: !!overlayFailed.ignRelief }) },
+    { id: "swissRoutes" as const, source: "swiss-ski", text: swissTexts.routes, notice: layerNotice({ on: swissRoutesOn, center: mapView, zoom: mapView.zoom, minZoom: SWISS_ROUTES_MIN_ZOOM, failed: !!overlayFailed.swissRoutes, covers: isInSwitzerland }) },
   ];
   const palette = getDirection(ACTIVE_DIRECTION)[theme];
   const segments = track?.gpx.segments ?? NO_SEGMENTS;
@@ -447,8 +454,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   };
   const chooseMode = (mode: ViewMode) => applyView(switchMode(view, mode, api.current?.camera() ?? { pitch: 0, bearing: 0 }));
 
-  const onTile = (service: "ign" | "photo" | "terrain", ok: boolean) => {
+  const onTile = (service: "ign" | "photo" | "swiss-map" | "swiss-photo" | "terrain", ok: boolean) => {
     const event = ok ? "tile-ok" : "tile-error";
+    if (service === "swiss-map" || service === "swiss-photo") {
+      (service === "swiss-map" ? sendSwissMap : sendSwissPhoto)(event);
+      return;
+    }
     if (service === "photo") {
       sendPhoto(event);
       return;
@@ -898,7 +909,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   );
   const footer = onTrace && (track || !routes.open) && <TraceFooter key="footer" busy={busy} onDemo={track ? undefined : onDemo} onPlaces={() => openTab("explorer")} />;
 
-  const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: weatherLayerId, pistes: ski.pistes.length > 0, photo: providers.ignPhoto.enabled && prefs.basemap === "photo" });
+  const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: weatherLayerId, pistes: ski.pistes.length > 0, photo: prefs.basemap === "photo" && (inSwitzerland ? providers.swissPhoto : providers.ignPhoto).enabled, swissPhoto: inSwitzerland });
   const weatherValidity = weatherLayerDef
     ? `${weatherTimes[weatherFrameIndex] === undefined ? "heure inconnue" : timeLabel(weatherTimes[weatherFrameIndex], weatherLayerDef.source === "eumetsat")} · ${fr.weatherLayers.nature[weatherLayerDef.nature]}`
     : null;
@@ -926,13 +937,15 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     if (value === "ign" && ign.status === "unavailable") retry("ign");
     // La source de la photo est retirée après une panne : la remettre suffit à redemander ses images.
     if (value === "photo" && photo.status === "unavailable") sendPhoto("retry");
+    if (value === "ign" && swissMap.status === "unavailable") sendSwissMap("retry");
+    if (value === "photo" && swissPhoto.status === "unavailable") sendSwissPhoto("retry");
     if (value === "photo" && prefs.basemap !== "photo") beforePhoto.current = prefs.basemap;
     setPrefs({ ...prefs, basemap: value });
   };
   const basemapSwitch = (
     <Segmented<BasemapId>
       legend="Fond de carte" value={prefs.basemap} onChange={chooseBasemap}
-      options={[{ value: "topo-alpes", label: fr.basemaps["topo-alpes"] }, { value: "ign", label: fr.basemaps.ign }, ...(providers.ignPhoto.enabled ? [{ value: "photo" as const, label: fr.basemaps.photo }] : [])]}
+      options={[{ value: "topo-alpes", label: fr.basemaps["topo-alpes"] }, { value: "ign", label: inSwitzerland && providers.swissMap.enabled ? fr.basemaps["swiss-map"] : fr.basemaps.ign }, ...(providers.ignPhoto.enabled ? [{ value: "photo" as const, label: fr.basemaps.photo }] : [])]}
     />
   );
   const modeSwitch = (
@@ -1075,7 +1088,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                 </div>
                 <div hidden={exploreView !== "couches"}>
                   <blocks.LayersPanel
-                    layers={prefs.layers} shown={layersShown} ignActive={basemap.active !== "topo-alpes"} photoOn={prefs.basemap === "photo"} onPhoto={(on) => chooseBasemap(on ? "photo" : beforePhoto.current)} slopesAvailable={providers.slopes.enabled} aspectsAvailable={providers.terrain.enabled}
+                    layers={prefs.layers} shown={layersShown} ignActive={basemap.active !== "topo-alpes"} inSwitzerland={inSwitzerland} photoOn={prefs.basemap === "photo"} onPhoto={(on) => chooseBasemap(on ? "photo" : beforePhoto.current)} slopesAvailable={providers.slopes.enabled} aspectsAvailable={providers.terrain.enabled}
                     weatherLayer={weatherLayerId} weatherValidity={weatherValidity} onWeatherLayer={chooseWeatherLayer} isOpen={isOpen} onFold={toggleFold}
                     onRemovePistes={ski.clear}
                     onFindSki={providers.routes.osm.enabled ? () => {
@@ -1134,7 +1147,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         <div className="overlay overlay-status" role="status">
           {noticesShown && <MapNotices notices={notices} onDetail={seeNotices} />}
           {!compact && <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>}
-          {basemap.reason && (prefs.basemap === "photo" ? (
+          {basemap.reason && (inSwitzerland && basemap.reason === "unavailable" ? (
+            <p className="banner">
+              {swissTexts.down}
+              <button type="button" onClick={() => (prefs.basemap === "photo" ? sendSwissPhoto : sendSwissMap)("retry")}>{swissTexts.retry}</button>
+            </p>
+          ) : prefs.basemap === "photo" ? (
             <p className="banner">
               {ignTexts.photoFallback[basemap.reason]}
               {basemap.reason === "unavailable" && <button type="button" onClick={() => sendPhoto("retry")}>{ignTexts.retryPhoto}</button>}
@@ -1163,10 +1181,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {ignOverlays.map(({ id, source, text, notice }) => notice && (
             <p key={id} className="banner" data-testid={`${id}-notice`}>
               {text[notice]}
-              {notice === "incomplete" && <button type="button" onClick={() => { setOverlayFailed((failed) => ({ ...failed, [id]: false })); api.current?.reload([source]); }}>{text.retry}</button>}
+              {notice === "incomplete" && <button type="button" onClick={() => { setOverlayFailed((failed) => ({ ...failed, [id]: false })); api.current?.reload(id === "swissRoutes" ? [source, "swiss-snowshoe"] : [source]); }}>{text.retry}</button>}
             </p>
           ))}
-          {mapStatus !== "no-webgl" && basemap.active === "photo" && <PhotoKey />}
+          {mapStatus !== "no-webgl" && (basemap.active === "photo" || basemap.active === "swiss-photo") && <PhotoKey />}
+          {mapStatus !== "no-webgl" && swissRoutesOn && inSwitzerland && mapView.zoom >= SWISS_ROUTES_MIN_ZOOM && <SwissRoutesKey />}
           {mapStatus !== "no-webgl" && tracesOn && mapView.zoom >= TRACES_MIN_ZOOM && <TracesKey />}
           {/* Dès que des couleurs peuvent être à l'écran, y compris près de la frontière. */}
           {mapStatus !== "no-webgl" && ((slopesOn && mapView.zoom >= SLOPES_MIN_ZOOM) || (computedSlopesOn && mapView.zoom >= COMPUTED_SLOPES_MIN_ZOOM)) && (

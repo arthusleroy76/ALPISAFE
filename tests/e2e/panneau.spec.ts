@@ -33,7 +33,7 @@ test("Sortie : l'essentiel en quelques lignes, les explications repliées", asyn
 test("onglet Explorer : ce qui part à l'IGN et à refuges.info est replié", async ({ page }) => {
   await openMap(page);
   await openSearch(page, "Refuges et cabanes");
-  await expect(page.getByText("Alpes et Pyrénées françaises.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Alpes, Pyrénées et Corse, en France.", { exact: false })).toBeVisible();
   await folded(page.getByRole("search"), "le texte tapé est envoyé à l’IGN");
   await folded(region(page, "Refuges et cabanes"), "un rectangle autour de la zone part chez refuges.info");
 });

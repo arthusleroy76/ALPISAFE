@@ -140,7 +140,18 @@ function nivoBody() {
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr" | "meteoswiss">; unexpected: string[] };
+
+/** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
+function meteoSwissCsv(url: URL) {
+  const code = url.pathname.split("/").at(-2)!.toUpperCase();
+  const at = new Date(Date.now() - 20 * 60_000).toISOString();
+  const stamp = `${at.slice(8, 10)}.${at.slice(5, 7)}.${at.slice(0, 4)} ${at.slice(11, 16)}`;
+  return [
+    "station_abbr;reference_timestamp;tre200s0;ure200s0;fu3010z0;dkl010z0;fu3010z1;rre150z0;sre000z0;htoauts0",
+    `${code};${stamp};-3.2;71;18;225;40;;7;52`,
+  ].join("\n");
+}
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -378,6 +389,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           return network.down.has("avalanche") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: bulletinBody(network.down.has("avalanche-expired")) });
         }
         const headers = { "access-control-allow-origin": "*" };
+        if (url.hostname === "data.geo.admin.ch") {
+          return network.down.has("meteoswiss") ? route.fulfill({ headers, status: 404, body: "" }) : route.fulfill({ headers, body: meteoSwissCsv(url), contentType: "text/csv" });
+        }
         if (url.hostname === "tiles.openfreemap.org") {
           if (url.pathname === "/planet") {
             return route.fulfill({ headers, json: { tilejson: "3.0.0", tiles: ["https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf"], maxzoom: 14, attribution: OPENFREEMAP_CREDIT } });
@@ -424,6 +438,10 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           const overlay = layer.startsWith("TRACES") ? "traces" : layer.startsWith("IGNF_LIDAR") ? "lidar" : layer.startsWith("ORTHOIMAGERY") ? "photo" : null;
           if (overlay) return network.down.has(overlay) ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
           return network.down.has("ign") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
+        }
+        if (url.hostname === "wmts.geo.admin.ch") {
+          const down = url.pathname.includes("swisstopo-karto") ? "swiss-routes" : "swisstopo";
+          return network.down.has(down) ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
         if (url.hostname === "tiles.mapterhorn.com") {
           return network.down.has("terrain") ? route.abort() : route.fulfill({ headers, body: demTile, contentType: "image/webp" });
@@ -654,3 +672,18 @@ export async function closeViewMenu(page: Page) {
   const button = page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" });
   if ((await button.count()) && (await button.getAttribute("aria-expanded")) === "true") await button.press("Escape");
 }
+
+/** Une trace camptocamp jointe, avec les contributeurs lus, ou sans (sortie gardée avant qu'ils le soient). */
+export const c2cTrace = (names: string[], grade = "PD") => {
+  const origin = 'source="c2c" id="1" name="Course fictive" pageUrl="https://www.camptocamp.org/routes/1" licenceName="CC-BY-SA-3.0" licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/" attributionUrl="https://www.camptocamp.org/routes/history/1/fr" modified="2025-10-02" copied="2026-12-20" cut="false" gaps="false"';
+  const body = `${grade && `<alpisafe:grade scale="cotation globale" value="${grade}"/>`}${names.map((name) => `<alpisafe:contributor name="${name}"/>`).join("")}`;
+  return { fileName: "c.gpx", demo: false, text: `<gpx version="1.1" creator="AlpiSafe" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><link href="https://www.camptocamp.org/routes/1"/><extensions><alpisafe:origin ${origin}>${body}</alpisafe:origin></extensions></metadata><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>` };
+};
+
+export const osmTrace = () => {
+  const relation = "https://www.openstreetmap.org/relation/42";
+  const licence = "https://opendatacommons.org/licenses/odbl/1-0/";
+  const origin = `source="osm" id="42" name="Sentier fictif" pageUrl="${relation}" licenceName="ODbL" licenceUrl="${licence}" attributionUrl="${relation}" modified="2020-10-02" copied="2026-12-20" cut="false" gaps="false"`;
+  const text = `<gpx version="1.1" creator="AlpiSafe" xmlns:alpisafe="https://alpisafe.fr/gpx/1"><metadata><link href="${relation}"/><extensions><alpisafe:origin ${origin}><alpisafe:grade scale="sac_scale" value="mountain_hiking"/></alpisafe:origin></extensions></metadata><trk><trkseg><trkpt lat="45.1" lon="6.2"/><trkpt lat="45.2" lon="6.3"/></trkseg></trk></gpx>`;
+  return { relation, licence, track: { fileName: "s.gpx", demo: false, text } };
+};
