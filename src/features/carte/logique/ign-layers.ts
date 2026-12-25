@@ -1,7 +1,7 @@
 import { isInIgnCoverage } from "./basemap";
 
 /** En vue large, les traces se superposent en une nappe bleue illisible (vu au zoom 10 le 25/12/2026). */
-export const TRACES_MIN_ZOOM = 10;
+export const TRACES_MIN_ZOOM = 11;
 /** Le détail du LiDAR (barres, ravines) ne se lit qu'en vue rapprochée, et ses images sont lourdes. */
 export const RELIEF_MIN_ZOOM = 12;
 

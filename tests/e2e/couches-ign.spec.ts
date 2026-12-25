@@ -27,6 +27,9 @@ test("éteintes par défaut : aucune image demandée", async ({ page, network })
 test("traces hivernales : légende, limites, clé sur la carte, attribution", async ({ page, network }) => {
   await openMap(page);
   await ecrins(page);
+  // La vue du massif est sous le zoom 11.
+  await page.getByRole("button", { name: "Zoomer", exact: true }).click();
+  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(11.7);
   await openLayers(page, GROUP);
   await page.getByRole("checkbox", { name: /^Traces de randonnée hivernale/ }).check();
   await expect.poll(() => asked(network, TRACES).length).toBeGreaterThan(0);
