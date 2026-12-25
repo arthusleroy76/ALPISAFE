@@ -81,9 +81,10 @@ describe("doublons", () => {
 
   it("une paire publiée se note dans le même sens, que ses fiches aient déjà été publiées ou non", () => {
     const pair = [structure("node/1", "Borie", 0, "abri"), structure("node/2", "Borie et Enclos", 200, "abri", { references: [...structure("node/2", null).references, info("9")] }),
-      structure("node/3", "Chalet", 2000), structure("node/4", "Chalet Neuf", 2200)];
+      structure("node/3", "Borne", 2000), structure("node/4", "Borne Neuve", 2200)];
     const written = (published: Set<string>) => mergeDuplicates(pair, published).toReview.map((d) => [d.kept.references[0].ref, d.other.references[0].ref]);
-    expect(written(new Set(["osm:node/3", "osm:node/4"]))).toEqual(written(new Set()));
+    expect(written(new Set())).toHaveLength(2);
+    expect(written(new Set(["osm:node/1", "osm:node/2"]))).toEqual(written(new Set()));
   });
 
   it("dans une paire dont une fiche est écartée, celle déjà publiée reste", () => {
