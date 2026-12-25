@@ -118,8 +118,11 @@ export function mergeDuplicates(
       toReview.push(holding);
       continue;
     }
-    toReview.push(...doubts);
+    // Deux fiches publiées : le sens de la paire ne doit pas changer d'un import à l'autre.
+    toReview.push(...doubts.map((entry) => (byPriority(entry.kept, entry.other) <= 0 ? entry : { ...entry, kept: entry.other, other: entry.kept })));
     index(kept.push(candidate) - 1);
   }
+  const pairKey = ({ kept: one, other }: Doubt) => `${refKey(one.references[0])} ${refKey(other.references[0])}`;
+  toReview.sort((a, b) => pairKey(a).localeCompare(pairKey(b)));
   return { structures: kept, toReview, merges };
 }

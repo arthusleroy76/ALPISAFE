@@ -79,6 +79,13 @@ describe("doublons", () => {
     expect(toReview.filter((d) => !d.published)).toMatchObject([{ reason: "même nom", other: { references: [{ ref: "node/3" }] } }]);
   });
 
+  it("une paire publiée se note dans le même sens, que ses fiches aient déjà été publiées ou non", () => {
+    const pair = [structure("node/1", "Borie", 0, "abri"), structure("node/2", "Borie et Enclos", 200, "abri", { references: [...structure("node/2", null).references, info("9")] }),
+      structure("node/3", "Chalet", 2000), structure("node/4", "Chalet Neuf", 2200)];
+    const written = (published: Set<string>) => mergeDuplicates(pair, published).toReview.map((d) => [d.kept.references[0].ref, d.other.references[0].ref]);
+    expect(written(new Set(["osm:node/3", "osm:node/4"]))).toEqual(written(new Set()));
+  });
+
   it("dans une paire dont une fiche est écartée, celle déjà publiée reste", () => {
     const short = structure("node/1", "Refuge des Écrins");
     const rich = structure("node/2", "Écrins", 200, "refuge", { references: [...structure("node/2", null).references, info("9")] });
