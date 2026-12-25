@@ -668,8 +668,9 @@
   /* Coupure à la française (« RÉCAPITU-LATIF ») plutôt qu'au milieu d'une syllabe sur un écran de 360 px. */
   .rail-label { font-size: .75rem; line-height: 1.1; letter-spacing: 0; hyphens: auto; overflow-wrap: normal; }
   .rail-state { font-size: .625rem; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  /* Sur la carte courte, la recherche de zone se pose en bas, au milieu, au-dessus du panneau. */
-  .overlay-zone { top: auto; right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--sheet-h) + var(--tabs-h) + .75rem); }
+  /* Sur la carte courte, la recherche de zone se pose en bas à droite, au-dessus des sources et à côté de l'échelle. */
+  .overlay-zone { top: auto; right: .5rem; max-width: calc(100% - 7.75rem); bottom: calc(var(--sheet-h) + var(--tabs-h) + max(2rem, var(--attrib-extra, 0px) + .25rem)); }
+  .overlay-zone .map-zone { white-space: normal; line-height: 1.15; }
   .explorer[data-sheet="full"] .overlay-zone { display: none; }
   .explorer[data-sheet="peek"] .panel-intro { display: none; }
   .panel-intro { padding-block: .25rem .5rem; }
