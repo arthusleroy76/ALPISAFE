@@ -1,0 +1,173 @@
+// Importe les refuges et abris des Alpes et des Pyrénées depuis OpenStreetMap (ODbL), par cases d'un degré,
+// puis écrit `public/data/refuges/`, `docs/refuges/rapport-import.md` et `docs/refuges/a-relire.json`.
+// Usage : node scripts/refuges-catalogue.mjs        (reprend là où le cache de build/refuges-cache/ s'est arrêté)
+//         node scripts/refuges-catalogue.mjs --neuf (oublie le cache et relit tout : environ une demi-heure au moins)
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import "./lib/ts-loader.mjs";
+
+const { ZONES } = await import("@/features/refuges/logique/catalogue/cells");
+const { buildCatalogue } = await import("@/features/refuges/logique/catalogue/build");
+const { catalogueQuery, readResponse, withoutPersonalData } = await import("@/features/refuges/logique/catalogue/osm");
+const { providers } = await import("@/shared/providers");
+const { readCell } = await import("./lib/overpass-cells.ts");
+
+const at = (path) => new URL(`../${path}`, import.meta.url);
+const CACHE = "build/refuges-cache/";
+const OUT = "public/data/refuges/";
+const LAST_RESORT = "overpass-api.de";
+const TIMEOUT_MS = 100_000;
+
+const readJson = (url) => {
+  try {
+    return JSON.parse(readFileSync(url, "utf8"));
+  } catch (error) {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  }
+};
+const log = (line) => console.log(`${new Date().toISOString().slice(11, 19)} ${line}`);
+
+if (process.argv.includes("--neuf")) rmSync(at(CACHE), { recursive: true, force: true });
+for (const dir of [CACHE, OUT, "docs/refuges/"]) mkdirSync(at(dir), { recursive: true });
+
+const { url, fallbacks = [] } = providers.routes.osm;
+const urls = [url, ...fallbacks];
+const today = new Date().toISOString().slice(0, 10);
+
+async function ask(instance, query) {
+  try {
+    const response = await fetch(instance, {
+      method: "POST",
+      headers: { "User-Agent": "AlpiSafe" },
+      body: new URLSearchParams({ data: query }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    const body = await response.text();
+    try {
+      return { status: response.status, data: JSON.parse(body) };
+    } catch {
+      return { status: response.status, data: null };
+    }
+  } catch {
+    return { status: null };
+  }
+}
+
+const read = [];
+const unread = [];
+for (const zone of ZONES) {
+  for (const cell of zone.cells) {
+    const parts = await readCell(cell, {
+      instances: urls.filter((entry) => !entry.includes(LAST_RESORT)),
+      last: urls.find((entry) => entry.includes(LAST_RESORT)) ?? urls.at(-1),
+      ask,
+      query: (bbox) => catalogueQuery(bbox, zone.countries),
+      clean: withoutPersonalData,
+      readable: (data) => readResponse(data) !== null,
+      cache: {
+        read: (key) => readJson(at(`${CACHE}${key}.json`)),
+        write: (key, value) => writeFileSync(at(`${CACHE}${key}.json`), JSON.stringify(value)),
+      },
+      today,
+      sleep,
+      log,
+    });
+    if (parts) read.push({ cell, parts });
+    else unread.push(cell);
+    log(`${cell} ${parts ? "terminée" : "NON LUE"} (${read.length + unread.length}/${ZONES.flatMap((z) => z.cells).length})`);
+  }
+}
+
+const cellFiles = () => readdirSync(at(OUT)).filter((file) => /^[NS]\d{2}[EW]\d{3}\.json$/.test(file));
+const previous = cellFiles().flatMap((file) => readJson(at(`${OUT}${file}`)).structures);
+const { massifs } = readJson(at("src/features/meteo-avalanches/avalanches/donnees/bra-massifs.json"));
+const catalogue = buildCatalogue({ read, unread, previous, contours: massifs, today });
+
+const { cellOf } = await import("@/features/refuges/logique/catalogue/cells");
+const byCell = Map.groupBy(catalogue.structures, (structure) => cellOf(structure.lat, structure.lng));
+for (const file of cellFiles()) rmSync(at(`${OUT}${file}`));
+const weights = [...byCell].map(([cell, structures]) => {
+  const body = `${JSON.stringify({ cell, structures })}\n`;
+  writeFileSync(at(`${OUT}${cell}.json`), body);
+  return [cell, Buffer.byteLength(body)];
+});
+writeFileSync(at(`${OUT}index.json`), `${JSON.stringify(catalogue.index)}\n`);
+
+const brief = (s) => ({ name: s.name, category: s.category, ref: s.references[0].ref, lat: s.lat, lng: s.lng });
+const review = catalogue.toReview.map(({ reason, published, distanceM, keptId, otherId, kept, other }) =>
+  ({ reason, published, distanceM, kept: { id: keptId, ...brief(kept) }, other: { id: otherId, ...brief(other) } }));
+const held = review.filter((entry) => !entry.published);
+writeFileSync(at("docs/refuges/a-relire.json"), `[\n${review.map((entry) => JSON.stringify(entry)).join(",\n")}\n]\n`);
+
+const tally = (values) => [...Map.groupBy(values, (v) => v)].map(([key, list]) => [key, list.length]).sort((a, b) => b[1] - a[1]);
+const table = (header, rows) => [`| ${header.join(" | ")} |`, `|${header.map(() => "---").join("|")}|`, ...rows.map((row) => `| ${row.join(" | ")} |`)].join("\n");
+const CATEGORIES = ["refuge", "cabane", "abri", "bivouac"];
+const all = catalogue.structures;
+const countries = Object.keys(catalogue.index.counts.byCountry).sort();
+const missing = (label, has, among = all) => [label, among.filter((s) => !has(s)).length, among.length];
+const claimed = (field) => (s) => s.claims.some((claim) => claim.field === field);
+const ko = (bytes) => `${(bytes / 1024).toFixed(0)} Ko`;
+const [biggestCell, biggest] = [...weights].sort((a, b) => b[1] - a[1])[0] ?? ["aucune", 0];
+const { added, missing: gone, returned, retired } = catalogue.changes;
+
+writeFileSync(at("docs/refuges/rapport-import.md"), `# Catalogue des refuges et abris : rapport d'import du ${today}
+
+Écrit par \`scripts/refuges-catalogue.mjs\`. Source : OpenStreetMap (ODbL), données du ${catalogue.index.dataDate}.
+
+## Zones
+
+${read.length} cases lues sur ${read.length + unread.length}. Cases non lues (leur contenu n'est pas connu) : ${unread.join(", ") || "aucune"}.
+Les cases sont des rectangles : elles prennent aussi du relief hors des deux massifs (Jura, Forêt-Noire, Préalpes, plaines voisines).
+
+## Comptes
+
+${all.length} structures, dont ${catalogue.index.counts.missing} marquées absentes de la source. Une structure frontalière compte dans chacun de ses pays.
+« bivouac » demande une balise explicite (\`shelter_type=bivouac\`) : un « bivacco » ou « Biwak » balisé cabane ou refuge le reste. ${all.filter((s) => /bivacco|bivouac|biwak|bivak/i.test(s.name ?? "")).length} noms en portent le mot.
+
+${table(["Pays", ...CATEGORIES, "total"], countries.map((country) => {
+  const list = all.filter((s) => s.countries.includes(country));
+  return [country, ...CATEGORIES.map((c) => list.filter((s) => s.category === c).length), list.length];
+}))}
+
+${table(["", ...CATEGORIES, "total"], [["Toutes", ...CATEGORIES.map((c) => all.filter((s) => s.category === c).length), all.length]])}
+
+## Champs manquants
+
+${table(["Champ", "Manquant", "Sur"], [
+  missing("Nom", (s) => s.name),
+  missing("Altitude", (s) => s.altitude !== null),
+  missing("Région", (s) => s.region),
+  missing("Massif (France seulement)", (s) => s.massif, all.filter((s) => s.countries.includes("FR"))),
+  missing("Période habituelle", claimed("periodeHabituelle")),
+  missing("Capacité", claimed("capacite")),
+  missing("Espace hiver (oui ou non)", claimed("espaceHiverExistant")),
+  missing("Exploitant reconnu", claimed("exploitant")),
+  missing("Site", claimed("site")),
+  missing("Numéro refuges.info", (s) => s.references.some((r) => r.source === "refuges.info"), all.filter((s) => s.countries.includes("FR"))),
+  missing("check_date (aucune information confirmée)", (s) => s.claims.some((c) => c.confirmedOn)),
+])}
+
+## Doublons
+
+${table(["Fusions automatiques", "Nombre"], tally(catalogue.merges.map((m) => m.reason)))}
+
+Paires à relire (\`a-relire.json\`) : ${review.length}. Structures écartées du catalogue : ${held.length}. Paires publiées toutes les deux : ${review.length - held.length}.
+
+${table(["Motif", "Nombre"], tally(review.map((r) => `${r.reason}${r.reason === "à moins de 50 m" ? (r.published ? ", deux noms différents" : ", nom manquant ou identique") : ""}${r.published ? " (les deux publiées)" : " (une écartée)"}`)))}
+
+## Rejets
+
+${table(["Motif", "Nombre"], tally(catalogue.rejected.map((r) => r.reason)))}
+
+## Depuis l'import précédent
+
+${previous.length ? `Ajouts : ${added.length}. Disparues de la source : ${gone.length}. Revenues : ${returned.length}. Fondues ou écartées : ${retired.length}.` : "Premier import : rien à comparer."}
+${[["Disparues", gone], ["Fondues ou écartées", retired]].filter(([, ids]) => ids.length).map(([label, ids]) => `\n${label} : ${ids.join(", ")}.`).join("")}
+
+## Poids
+
+${weights.length} fichiers de cases, ${ko(weights.reduce((sum, [, bytes]) => sum + bytes, 0))} au total ; la plus grosse, ${biggestCell}, ${ko(biggest)}.
+`);
+
+log(`${all.length} structures, ${review.length} paires à relire dont ${held.length} écartées, ${catalogue.rejected.length} rejets, non lues : ${unread.join(", ") || "aucune"}`);

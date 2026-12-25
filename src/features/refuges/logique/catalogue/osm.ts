@@ -118,7 +118,7 @@ const CLAIMS: [ClaimField, string[], (value: string) => string | null][] = [
 ];
 
 function namesOf(tags: Raw, main: string | null): OtherName[] {
-  const names = Object.keys(tags).flatMap((key) => {
+  const names: OtherName[] = Object.keys(tags).flatMap((key) => {
     const lang = /^name:([a-z]{2,3})$/.exec(key)?.[1];
     return lang ? [{ lang, name: text(tags[key]) }] : [];
   });
