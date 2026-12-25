@@ -2,6 +2,7 @@
  * Fusion seulement quand référence, ou nom, nature et distance, concordent. Dans le doute, la paire part dans la
  * liste à relire. L'autre n'est écartée que si elle ne peut guère être un autre abri : même nature, pas de local
  * d'hiver d'un seul côté, et même nom ou, tout près, un nom qui manque.
+ * Les décisions relues à la main passent avant ces règles.
  */
 import { distinctive } from "@/features/refuges/logique/opening";
 import { haversineM } from "@/shared/trace/stats";
@@ -20,6 +21,10 @@ const FAR_DEGREES = 0.005;
 /** `published` : `other` est au catalogue lui aussi. */
 export type Doubt = { kept: Structure; other: Structure; reason: string; distanceM: number; published: boolean };
 export type Merge = { kept: string; merged: string; reason: string };
+/** `garder` et `autre` : références OpenStreetMap. */
+export type Decision = { decision: "meme" | "distincts" | "annexe"; garder: string; autre: string };
+/** `moved` : objets maintenant trop éloignés ; `gone` : l'un des deux n'est plus lu. */
+export type Followed = { applied: Decision[]; moved: Decision[]; gone: Decision[] };
 
 export const refKey = (reference: Pick<Reference, "source" | "ref">) => `${reference.source}:${reference.ref}`;
 export const refKeys = (structure: Structure) => structure.references.map(refKey);
@@ -72,36 +77,92 @@ function merge(kept: Structure, other: Structure): Structure {
   };
 }
 
+const holds = (structure: Structure, osm: string) => structure.references.some((r) => r.source === "osm" && r.ref === osm);
+const decidedPair = (a: Structure, b: Structure, { garder, autre }: Decision) =>
+  (holds(a, garder) && holds(b, autre)) || (holds(a, autre) && holds(b, garder));
+
+/** Réunit les objets « meme » sur la base de `garder` et retire les « annexe », avant les règles ordinaires. */
+function applyDecisions(candidates: Structure[], decisions: Decision[]) {
+  const followed: Followed = { applied: [], moved: [], gone: [] };
+  const dropped: Decision[] = [];
+  const joined: Decision[] = [];
+  for (const decision of decisions) {
+    const [one, two] = [decision.garder, decision.autre].map((ref) => candidates.find((c) => holds(c, ref)));
+    if (!one || !two) followed.gone.push(decision);
+    else if (decision.decision !== "distincts" && distanceM(one, two) > SAME_REF_M) followed.moved.push(decision);
+    else {
+      followed.applied.push(decision);
+      if (decision.decision === "annexe") dropped.push(decision);
+      if (decision.decision === "meme") joined.push(decision);
+    }
+  }
+  const annexes = candidates.filter((c) => dropped.some(({ autre }) => holds(c, autre)));
+  let pool = candidates.filter((c) => !annexes.includes(c));
+  const bases = new Set<Structure>();
+  const merges: Merge[] = [];
+  const pending = [...joined];
+  while (pending.length) {
+    const group = [pending.shift()!];
+    const refs = new Set([group[0].garder, group[0].autre]);
+    for (let n = 0; n < pending.length; n++) {
+      if (!refs.has(pending[n].garder) && !refs.has(pending[n].autre)) continue;
+      const [next] = pending.splice(n, 1);
+      group.push(next);
+      refs.add(next.garder).add(next.autre);
+      n = -1;
+    }
+    const members = pool.filter((c) => [...refs].some((ref) => holds(c, ref))).sort((a, b) => refKey(a.references[0]).localeCompare(refKey(b.references[0])));
+    if (!members.length) continue;
+    const root = group.find(({ garder }) => !group.some(({ autre }) => autre === garder)) ?? group[0];
+    const base = members.find((c) => holds(c, root.garder)) ?? members[0];
+    const whole = members.filter((c) => c !== base).reduce((target, other) => {
+      if (refKey(target.references[0]) !== refKey(other.references[0])) {
+        merges.push({ kept: refKey(target.references[0]), merged: refKey(other.references[0]), reason: "décision relue" });
+      }
+      return merge(target, other);
+    }, base);
+    pool = [...pool.filter((c) => !members.includes(c)), whole];
+    bases.add(whole);
+  }
+  const distinct = decisions.filter((entry) => entry.decision === "distincts");
+  const apart = (a: Structure, b: Structure) => distinct.some((decision) => decidedPair(a, b, decision));
+  return { pool, bases, apart, annexes, merges, followed };
+}
+
 export function mergeDuplicates(
   candidates: Structure[],
   /** Références du catalogue précédent : dans une paire, la fiche déjà publiée reste. */
   published: Set<string> = new Set(),
-): { structures: Structure[]; toReview: Doubt[]; merges: Merge[] } {
+  decisions: Decision[] = [],
+): { structures: Structure[]; toReview: Doubt[]; merges: Merge[]; annexes: Structure[]; decisions: Followed } {
+  const { pool, bases, apart, annexes, merges, followed } = applyDecisions(candidates, decisions);
   const kept: Structure[] = [];
   const toReview: Doubt[] = [];
-  const merges: Merge[] = [];
   const byRef = new Map<string, number>();
   const index = (position: number) => refKeys(kept[position]).forEach((key) => byRef.set(key, position));
 
   const known = (structure: Structure) => Number(refKeys(structure).some((key) => published.has(key)));
 
-  for (const candidate of [...candidates].sort((a, b) => known(b) - known(a) || byPriority(a, b))) {
-    const shared = refKeys(candidate).map((key) => byRef.get(key)).find((position) => position !== undefined);
+  for (const candidate of [...pool].sort((a, b) => known(b) - known(a) || byPriority(a, b))) {
+    const shared = refKeys(candidate).map((key) => byRef.get(key))
+      .find((position) => position !== undefined && !apart(kept[position], candidate));
     const near = (other: Structure) => Math.abs(other.lat - candidate.lat) < FAR_DEGREES && Math.abs(other.lng - candidate.lng) < 2 * FAR_DEGREES;
     let position = -1;
     let reason = "";
     if (shared !== undefined && (distanceM(kept[shared], candidate) <= SAME_REF_M || kept[shared].references[0].ref === candidate.references[0].ref)) {
       [position, reason] = [shared, "même référence"];
     } else if (shared === undefined) {
-      position = kept.findIndex((other) => near(other) && other.category === candidate.category && sameName(other, candidate) && distanceM(other, candidate) <= MERGE_M);
+      position = kept.findIndex((other) => near(other) && !apart(other, candidate) && other.category === candidate.category && sameName(other, candidate) && distanceM(other, candidate) <= MERGE_M);
       reason = "même nom, même nature, 150 m au plus";
     }
     if (position >= 0) {
-      const target = kept[position];
-      if (refKey(target.references[0]) !== refKey(candidate.references[0])) {
-        merges.push({ kept: refKey(target.references[0]), merged: refKey(candidate.references[0]), reason });
+      // Une fiche réunie par décision garde sa base, même lue après sa voisine.
+      const [target, other] = bases.has(candidate) && !bases.has(kept[position]) ? [candidate, kept[position]] : [kept[position], candidate];
+      if (refKey(target.references[0]) !== refKey(other.references[0])) {
+        merges.push({ kept: refKey(target.references[0]), merged: refKey(other.references[0]), reason });
       }
-      kept[position] = merge(target, candidate);
+      kept[position] = merge(target, other);
+      if (bases.has(target)) bases.add(kept[position]);
       index(position);
       continue;
     }
@@ -109,7 +170,7 @@ export function mergeDuplicates(
       ({ kept: near, other: candidate, reason, distanceM: Math.round(distanceM(near, candidate)), published });
     const doubts = shared !== undefined
       ? [doubt(kept[shared], "même fiche refuges.info, à plus de 500 m")]
-      : kept.filter(near).flatMap((other) => {
+      : kept.filter((other) => near(other) && !apart(other, candidate)).flatMap((other) => {
           const metres = distanceM(other, candidate);
           const alike = sameKind(other, candidate);
           if (alike && metres <= NAMED_M && sameName(other, candidate)) return [doubt(other, "même nom")];
@@ -128,5 +189,5 @@ export function mergeDuplicates(
   }
   const pairKey = ({ kept: one, other }: Doubt) => `${refKey(one.references[0])} ${refKey(other.references[0])}`;
   toReview.sort((a, b) => pairKey(a).localeCompare(pairKey(b)));
-  return { structures: kept, toReview, merges };
+  return { structures: kept, toReview, merges, annexes, decisions: followed };
 }

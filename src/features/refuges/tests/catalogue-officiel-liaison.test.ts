@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { covered, linkOfficial, officialName, type Official, type OfficialIndex } from "@/features/refuges/logique/catalogue/officiel";
+import { readOfficialDecisions } from "../../../../scripts/lib/decisions";
+import { covered, linkOfficial, officialName, type Official, type OfficialDecision, type OfficialIndex } from "@/features/refuges/logique/catalogue/officiel";
 import { structure } from "./fixtures-catalogue";
 
 /** Déplace vers le nord de `m` mètres. */
@@ -90,6 +91,82 @@ describe("liaison d'une fiche à une structure", () => {
     const result = linkOfficial([official(null, 1)], [goûter]);
     expect(result.links).toEqual([]);
     expect(result.unnamed).toHaveLength(1);
+  });
+});
+
+describe("liaisons relues à la main", () => {
+  const at = (ref: string, part: Parameters<typeof structure>[0] = {}) =>
+    structure({ references: [{ source: "osm", ref, url: null, sourceDate: null, collectedOn: "2026-12-25" }], ...part });
+  const goûter = at("way/1", { id: "r1", name: "Refuge du Goûter" });
+  const chalet = at("way/2", { id: "r2", name: "Chalet Neuf", category: "abri", lat: north(1000) });
+  const decide = (record: Official, target: string | null): OfficialDecision => ({ source: record.source, ref: record.ref, structure: target });
+
+  it("liaison forcée malgré le nom, la nature et une distance de plus de 150 m", () => {
+    const record = official("Refuge du Goûter", 750);
+    const result = linkOfficial([record], [goûter, chalet], [decide(record, "way/2")]);
+    expect(result.links).toMatchObject([{ structureId: "r2", distanceM: 250 }]);
+    expect(result.review).toEqual([]);
+    expect(result.decided).toEqual([decide(record, "way/2")]);
+  });
+
+  it("à plus de 300 m : à relire, avec le motif", () => {
+    const record = official("Refuge du Goûter", 5);
+    const result = linkOfficial([record], [goûter, chalet], [decide(record, "way/2")]);
+    expect(result.links).toEqual([]);
+    expect(result.review).toMatchObject([{ reason: "décision relue, structure à plus de 300 m", candidates: [{ id: "r2" }] }]);
+  });
+
+  it("null : jamais reliée, ni à relire, comptée à part", () => {
+    const record = official("Refuge du Goûter", 5);
+    const result = linkOfficial([record], [goûter], [decide(record, null)]);
+    expect([result.links, result.review, result.none]).toEqual([[], [], []]);
+    expect(result.dismissed).toEqual([record]);
+  });
+
+  it("une structure prise par une décision ne peut pas être réclamée par une autre fiche de la même source", () => {
+    const decided = official("Cabane Ailleurs", 100);
+    const claimer = official("Refuge du Goûter", 5);
+    const elsewhere = official("Refuge du Goûter", 6, { source: "swisstopo" });
+    const result = linkOfficial([claimer, decided, elsewhere], [goûter], [decide(decided, "way/1")]);
+    expect(result.links.map((link) => link.record.ref)).toEqual([decided.ref, elsewhere.ref]);
+    expect(result.review).toMatchObject([{ record: { ref: claimer.ref }, reason: "structure déjà prise par une décision" }]);
+  });
+
+  it("deux décisions d'une même source qui aboutissent à la même structure : à relire", () => {
+    const both = at("way/1", { id: "r1" });
+    both.references.push({ ...both.references[0], ref: "node/9" });
+    const [a, b] = [official("A", 5), official("B", 6)];
+    const result = linkOfficial([a, b], [both], [decide(a, "way/1"), decide(b, "node/9")]);
+    expect(result.links).toEqual([]);
+    expect(result.review).toHaveLength(2);
+  });
+
+  it("fiche ou structure disparue : décision sans objet, la fiche suit la règle ordinaire", () => {
+    const record = official("Refuge du Goûter", 5);
+    const gone = { source: "ign" as const, ref: "disparue", structure: "way/1" };
+    const result = linkOfficial([record], [goûter], [decide(record, "way/404"), gone]);
+    expect(result.links).toMatchObject([{ structureId: "r1" }]);
+    expect(result.gone).toEqual([decide(record, "way/404"), gone]);
+    expect(result.decided).toEqual([]);
+  });
+});
+
+describe("fichier des liaisons", () => {
+  const entry = { source: "ign", ref: "A", structure: "way/1" };
+
+  it("accepte une liste correcte, null compris", () => {
+    expect(readOfficialDecisions([entry, { ...entry, ref: "B", structure: null }])).toHaveLength(2);
+  });
+
+  it.each([
+    ["source inconnue", [{ ...entry, source: "osm" }]],
+    ["référence vide", [{ ...entry, ref: "" }]],
+    ["structure mal écrite", [{ ...entry, structure: "r1" }]],
+    ["structure absente", [{ source: "ign", ref: "A" }]],
+    ["fiche en double", [entry, { ...entry, structure: null }]],
+    ["structure donnée deux fois à une source", [entry, { ...entry, ref: "B" }]],
+  ])("%s : arrêt", (_, json) => {
+    expect(() => readOfficialDecisions(json)).toThrow(/decisions-officiel/);
   });
 });
 
