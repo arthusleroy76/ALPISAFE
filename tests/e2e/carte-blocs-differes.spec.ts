@@ -51,7 +51,10 @@ test("après un premier geste, les blocs s’ouvrent même si le réseau tombe",
   await page.keyboard.press("Shift");
   await page.waitForTimeout(1500);
   // La recherche dans la zone n’est proposée que sur « Sortie » : d’abord.
-  await opensOffline(page, ["itineraires", "lieux", "conditions", "organisation"]);
+  await opensOffline(page, ["itineraires"]);
+  // Les topos de ski arrivent avec la recherche : hors ligne, leur morceau manquant faisait tomber la page.
+  await expect(page.getByRole("tabpanel").getByText("Topos de ski sur Skitour").first()).toBeVisible();
+  await opensOffline(page, ["lieux", "conditions", "organisation"]);
 });
 
 test("trace ouverte : « Conditions », « Lieux et couches » et « Organisation » s’ouvrent même si le réseau tombe ensuite", async ({ page }) => {
