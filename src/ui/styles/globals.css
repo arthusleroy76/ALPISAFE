@@ -1008,7 +1008,7 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .risk-signs-seen { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0 .5rem; padding: 0; list-style: none; }
 ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3rem .6rem; border-radius: 12px; background: var(--as-surface-alt); font-size: .85rem; }
 /* Impression et contraste forcé retirent les fonds : les crans pleins le gardent. */
-@media print { .prep .risk-gauge i { border-color: CanvasText !important; } .prep .risk-gauge i[data-on] { background: CanvasText !important; } }
+@media print { :is(.prep, .prep-relire) .risk-gauge i { border-color: CanvasText !important; } :is(.prep, .prep-relire) .risk-gauge i[data-on] { background: CanvasText !important; } }
 @media (forced-colors: active) { .risk-gauge i { border-color: CanvasText; } .risk-gauge i[data-on] { forced-color-adjust: none; background: CanvasText; } }
 /* Météo directe (/fr/meteo) : un seul bloc ; des nappes grises arrondies séparent les parties, aucun filet. */
 .prep.meteo-direct { padding-bottom: 0; }

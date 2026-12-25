@@ -5,11 +5,14 @@ import { makeGpxWorker } from "@/shared/gpx/gpx-worker";
 import { readGpxOffThread } from "@/shared/gpx/off-thread";
 import type { ParsedGpx } from "@/shared/gpx/types";
 
-/** La trace jointe, lue hors du fil principal quand elle est grosse. `track` à `null` sans `failed` : aucune, ou pas encore lue. */
-export function useTrackRead(text: string | null): { track: ParsedGpx | null; failed: boolean } {
+/**
+ * La trace jointe, lue hors du fil principal quand elle est grosse. `track` à `null` sans `failed` : aucune, ou pas encore lue.
+ * `given` : déjà lue par la page appelante (sans réseau, le code du worker n'est pas gardé sur l'appareil).
+ */
+export function useTrackRead(text: string | null, given?: ParsedGpx | null): { track: ParsedGpx | null; failed: boolean } {
   const [read, setRead] = useState<{ text: string; gpx: ParsedGpx | null } | null>(null);
   useEffect(() => {
-    if (!text) return;
+    if (!text || given !== undefined) return;
     let cancelled = false;
     readGpxOffThread(text, makeGpxWorker).then(
       (gpx) => {
@@ -23,9 +26,10 @@ export function useTrackRead(text: string | null): { track: ParsedGpx | null; fa
     return () => {
       cancelled = true;
     };
-  }, [text]);
+  }, [text, given]);
+  if (given !== undefined) return { track: given, failed: false };
   const done = read && read.text === text ? read : null;
   return { track: done?.gpx ?? null, failed: done !== null && done.gpx === null };
 }
 
-export const useTrack = (text: string | null): ParsedGpx | null => useTrackRead(text).track;
+export const useTrack = (text: string | null, given?: ParsedGpx | null): ParsedGpx | null => useTrackRead(text, given).track;
