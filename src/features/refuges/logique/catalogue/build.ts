@@ -3,7 +3,7 @@ import type { MassifContour } from "@/features/meteo-avalanches/avalanches/logiq
 import { cellOf, ZONES } from "./cells";
 import { mergeDuplicates, refKeys } from "./duplicates";
 import { massifName } from "./geography";
-import { readResponse, readStructure } from "./osm";
+import { NO_COUNTRY, readResponse, readStructure } from "./osm";
 import { applyRegistry } from "./registry";
 import type { Structure } from "./structure";
 
@@ -16,9 +16,13 @@ export function buildCatalogue({ read, unread, previous, contours, today }: {
   const candidates: Structure[] = [];
   const rejected = new Map<string, string>();
   const dataDates: string[] = [];
-  for (const { collectedOn, data } of read.flatMap((cell) => cell.parts)) {
-    const response = readResponse(data);
-    if (!response) throw new Error("réponse gardée illisible : supprimer le cache et relancer");
+  const collected: string[] = [];
+  const responses = read.map(({ cell, parts }) => ({ cell, parts: parts.map(({ collectedOn, data }) => ({ collectedOn, response: readResponse(data) })) }));
+  const usable = responses.filter(({ parts }) => parts.every((part) => part.response));
+  const notRead = [...unread, ...responses.filter((entry) => !usable.includes(entry)).map((entry) => entry.cell)];
+  for (const { collectedOn, response } of usable.flatMap((entry) => entry.parts)) {
+    collected.push(collectedOn);
+    if (!response) continue;
     if (response.dataDate) dataDates.push(response.dataDate);
     for (const found of response.found) {
       const ref = `${found.element.type}/${found.element.id}`;
@@ -28,11 +32,14 @@ export function buildCatalogue({ read, unread, previous, contours, today }: {
     }
   }
 
-  const { structures: kept, toReview, merges } = mergeDuplicates(candidates);
+  const published = new Set(previous.flatMap(refKeys).filter((key) => key.startsWith("osm:")));
+  const { structures: kept, toReview, merges } = mergeDuplicates(candidates, published);
   for (const structure of kept) structure.massif = massifName(structure, structure.countries, contours);
 
-  const readCells = new Set(read.map((cell) => cell.cell));
-  const stillListed = [...toReview.flatMap(({ other, published }) => (published ? [] : refKeys(other))), ...[...rejected.keys()].map((ref) => `osm:${ref}`)];
+  const readCells = new Set(usable.map((entry) => entry.cell));
+  const stillListed = [
+    ...toReview.flatMap(({ other, published }) => (published ? [] : refKeys(other))), // Un pays introuvable ne retire rien : la structure publiée sera marquée absente.
+    ...[...rejected].flatMap(([ref, reason]) => (reason === NO_COUNTRY ? [] : [`osm:${ref}`]))];
   const { structures, ...changes } = applyRegistry(kept, previous, (s) => readCells.has(cellOf(s.lat, s.lng)), today, stillListed);
   structures.sort((a, b) => a.id.localeCompare(b.id));
 
@@ -55,11 +62,12 @@ export function buildCatalogue({ read, unread, previous, contours, today }: {
       attribution: "© les contributeurs d'OpenStreetMap",
       /** La plus ancienne des réponses : aucune donnée du catalogue n'est plus vieille. */
       dataDate: dataDates.sort()[0] ?? null,
-      collectedOn: today,
+      /** Le plus ancien jour de lecture des cases, pas celui de l'assemblage. */
+      collectedOn: collected.sort()[0] ?? null,
       counts: { total: structures.length, missing: structures.filter((s) => s.missingSince).length, byCountry },
       cells,
       /** Jamais lues : une zone non lue n'est pas une zone vide. */
-      unread: [...unread].sort(),
+      unread: notRead.sort(),
     },
     rejected: [...rejected].map(([ref, reason]) => ({ ref, reason })),
     toReview: toReview.map((doubt) => ({

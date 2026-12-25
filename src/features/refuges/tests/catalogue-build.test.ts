@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildCatalogue, type CellResponse } from "@/features/refuges/logique/catalogue/build";
+import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 
 const TODAY = "2026-12-25";
 const hut = (id: number, lat: number, lon: number, name: string) => ({ type: "node", id, lat, lon, tags: { tourism: "alpine_hut", name } });
@@ -11,7 +12,7 @@ function response(country: string, ...huts: ReturnType<typeof hut>[]) {
   };
 }
 const cell = (key: string, ...parts: unknown[]): CellResponse => ({ cell: key, parts: parts.map((data) => ({ collectedOn: TODAY, data })) });
-const build = (read: CellResponse[], unread: string[] = [], previous = []) => buildCatalogue({ read, unread, previous, contours: [], today: TODAY });
+const build = (read: CellResponse[], unread: string[] = [], previous: Structure[] = []) => buildCatalogue({ read, unread, previous, contours: [], today: TODAY });
 
 describe("assemblage du catalogue", () => {
   const border = hut(1, 45.9, 6.99999, "Refuge du Col");
@@ -48,6 +49,34 @@ describe("assemblage du catalogue", () => {
     const { structures, toReview } = build([cell("N45E006", response("FR", hut(5, 45.5, 6.5, "Refuge C"), hut(6, 45.5001, 6.5, "Local d'hiver")))]);
     expect(structures).toHaveLength(2);
     expect([toReview[0].keptId, toReview[0].otherId].sort()).toEqual(structures.map((s) => s.id).sort());
+  });
+
+  it("une structure publiée dont le pays n'est plus trouvé est gardée et marquée absente", () => {
+    const lost = hut(7, 45.3, 6.3, "Refuge D");
+    const before = build([cell("N45E006", response("FR", lost))]).structures;
+    const noCountry = { elements: [lost, { type: "area", id: 1, tags: { "ISO3166-1": "FR" } }] };
+    const next = build([cell("N45E006", noCountry)], [], before);
+    expect(next.structures).toMatchObject([{ id: before[0].id, missingSince: TODAY }]);
+    expect(next.changes.retired).toEqual([]);
+  });
+
+  it("une case dont la réponse gardée n'a pas de zones est non lue", () => {
+    const next = build([cell("N45E006", { elements: [hut(8, 45.3, 6.3, "Refuge E")] })]);
+    expect(next.index.unread).toEqual(["N45E006"]);
+    expect(next.index.cells).toEqual({});
+  });
+
+  it("la date de collecte est le jour de lecture des cases, pas celui de l'assemblage", () => {
+    const old = { cell: "N45E006", parts: [{ collectedOn: "2026-11-02", data: response("FR", hut(9, 45.3, 6.3, "Refuge F")) }] };
+    const made = buildCatalogue({ read: [old, cell("N45E007", response("IT"))], unread: [], previous: [], contours: [], today: TODAY });
+    expect(made.index.collectedOn).toBe("2026-11-02");
+    expect(made.structures[0].references[0].collectedOn).toBe("2026-11-02");
+  });
+
+  it("un second assemblage sur le premier rend le même catalogue", () => {
+    const read = [cell("N45E006", response("FR", hut(10, 45.3, 6.3, "Refuge G"), hut(11, 45.3018, 6.3, "Refuge G")))];
+    const once = build(read);
+    expect(build(read, [], once.structures).structures).toEqual(once.structures);
   });
 
   it("compte les rejets par motif", () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mergeDuplicates } from "@/features/refuges/logique/catalogue/duplicates";
 import { applyRegistry } from "@/features/refuges/logique/catalogue/registry";
+import type { Claim } from "@/features/refuges/logique/catalogue/claims";
 import type { Category, Structure } from "@/features/refuges/logique/catalogue/structure";
 
 const TODAY = "2026-12-25";
@@ -48,39 +49,41 @@ describe("doublons", () => {
 
   it.each([
     ["même nom à 200 m", structure("node/1", "Refuge des Écrins"), structure("node/2", "Écrins", 200)],
-    ["nom inclus dans l'autre", structure("node/1", "Refuge des Écrins"), structure("node/2", "Refuge des Écrins annexe", 100)],
-    ["moins de 50 m, un seul nom", structure("node/1", "Refuge des Écrins"), structure("node/2", null, 20)],
+    ["un nom manque, moins de 50 m", structure("node/1", "Refuge des Écrins"), structure("node/2", null, 20)],
     ["sans nom, moins de 50 m", structure("node/1", null), structure("node/2", null, 20)],
-  ])("%s : le premier reste, l'autre part à relire", (_, first, second) => {
+  ])("%s, même nature : le premier reste, l'autre part à relire", (_, first, second) => {
     const { structures, toReview } = mergeDuplicates([second, first]);
     expect(structures.map(refs)).toEqual([refs(first)]);
     expect(toReview).toHaveLength(1);
     expect(toReview[0]).toMatchObject({ published: false, other: { references: second.references } });
   });
 
-  it("un refuge et son local d'hiver aux noms différents, à moins de 50 m : les deux publiés, la paire à relire", () => {
-    const { structures, toReview } = mergeDuplicates([structure("node/1", "Refuge des Écrins"), structure("node/2", "Local d'hiver", 20, "abri")]);
-    expect(structures.map(refs)).toEqual([["node/1"], ["node/2"]]);
-    expect(toReview).toMatchObject([{ reason: "à moins de 50 m", published: true, distanceM: 20 }]);
-  });
-
   it.each([
-    ["même nom, autre nature", structure("node/2", "Cabane des Écrins", 100, "cabane")],
-    ["sans nom, autre nature", structure("node/2", null, 20, "abri")],
-    ["local d'hiver de même nature", structure("node/2", "Refuge des Écrins, local d'hiver", 20)],
-    ["Winterraum de même nature", structure("node/2", "Écrins Winterraum", 20)],
-  ])("%s : peut être un autre abri, les deux publiés et la paire à relire", (_, second) => {
-    const { structures, toReview } = mergeDuplicates([structure("node/1", "Refuge des Écrins"), second]);
+    ["nom inclus dans l'autre", structure("node/1", "Jarški dom"), structure("node/2", "Jarški dom stari", 100)],
+    ["numéro partagé, un mot de plus", structure("node/1", "Cabane - 12"), structure("node/2", "Cabane Double - 12", 296)],
+    ["noms différents à moins de 50 m", structure("node/1", "Refuge des Écrins"), structure("node/2", "Chalet Neuf", 20)],
+    ["même nom, autre nature", structure("node/1", "Refuge des Écrins"), structure("node/2", "Cabane des Écrins", 100, "cabane")],
+    ["sans nom, autre nature", structure("node/1", "Refuge des Écrins"), structure("node/2", null, 20, "abri")],
+    ["local d'hiver d'un seul côté", structure("node/1", "Refuge des Écrins"), structure("node/2", "Écrins Winterraum", 200)],
+  ])("%s : les deux publiés, la paire à relire", (_, first, second) => {
+    const { structures, toReview } = mergeDuplicates([first, second]);
     expect(structures).toHaveLength(2);
     expect(toReview).toMatchObject([{ published: true }]);
   });
 
-  it("un nom proche écarte, même si un autre voisin n'est que près", () => {
+  it("une raison d'écarter l'emporte, même si un autre voisin n'est que proche", () => {
     const { structures, toReview } = mergeDuplicates([
-      structure("node/1", "Refuge A"), structure("node/2", "Refuge des Écrins", 60), structure("node/3", "Refuge des Écrins annexe", 30),
+      structure("node/1", "Refuge des Écrins annexe"), structure("node/2", "Refuge des Écrins", 250), structure("node/3", "Écrins", 450),
     ]);
     expect(structures.map(refs)).toEqual([["node/1"], ["node/2"]]);
-    expect(toReview).toMatchObject([{ reason: "nom proche", published: false }]);
+    expect(toReview.filter((d) => !d.published)).toMatchObject([{ reason: "même nom", other: { references: [{ ref: "node/3" }] } }]);
+  });
+
+  it("dans une paire dont une fiche est écartée, celle déjà publiée reste", () => {
+    const short = structure("node/1", "Refuge des Écrins");
+    const rich = structure("node/2", "Écrins", 200, "refuge", { references: [...structure("node/2", null).references, info("9")] });
+    expect(mergeDuplicates([short, rich]).structures.map((s) => s.references[0].ref)).toEqual(["node/2"]);
+    expect(mergeDuplicates([short, rich], new Set(["osm:node/1"])).structures.map((s) => s.references[0].ref)).toEqual(["node/1"]);
   });
 
   it("noms différents à plus de 50 m, ou même nom à plus de 300 m : deux structures", () => {
@@ -131,5 +134,33 @@ describe("identifiants", () => {
     const next = run([merged], first);
     expect(next.structures).toHaveLength(1);
     expect(next.retired).toEqual([first[1].id]);
+  });
+});
+
+describe("case non lue et registre", () => {
+  const claim = (field: "capacite" | "eau", value: string): Claim => ({
+    field, value, source: "osm", sourceDate: null, collectedOn: "2026-11-01", confirmedOn: null, author: null, level: "importe", validDays: null,
+  });
+  const before = structure("node/1", "Refuge A", 0, "refuge", {
+    id: "r000000000001", references: [...structure("node/1", null).references, info("9")], claims: [claim("capacite", "40"), claim("eau", "oui")],
+  });
+  const unread = () => false;
+
+  it.each([
+    ["par le nom et la distance", structure("way/5", "Refuge A", 20)],
+    ["par la fiche refuges.info", structure("way/5", "Autre", 20, "refuge", { references: [...structure("way/5", null).references, info("9")] })],
+  ])("un candidat ne reprend pas une structure non lue %s", (_, now) => {
+    const next = applyRegistry([now], [before], unread, TODAY);
+    expect(next.structures).toContainEqual(before);
+    expect(next.structures).toHaveLength(2);
+  });
+
+  it("par la même référence OSM, ses informations et références absentes du candidat sont gardées", () => {
+    const now = structure("node/1", "Refuge A", 0, "refuge", { claims: [claim("capacite", "45")] });
+    const [merged, ...rest] = applyRegistry([now], [before], unread, TODAY).structures;
+    expect(rest).toEqual([]);
+    expect(merged.id).toBe(before.id);
+    expect(merged.claims.map((c) => [c.field, c.value])).toEqual([["capacite", "45"], ["eau", "oui"]]);
+    expect(refs(merged)).toEqual(["node/1", "9"]);
   });
 });

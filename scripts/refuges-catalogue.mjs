@@ -2,8 +2,9 @@
 // puis écrit `public/data/refuges/`, `docs/refuges/rapport-import.md` et `docs/refuges/a-relire.json`.
 // Usage : node scripts/refuges-catalogue.mjs        (reprend là où le cache de build/refuges-cache/ s'est arrêté)
 //         node scripts/refuges-catalogue.mjs --neuf (oublie le cache et relit tout : environ une demi-heure au moins)
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import "./lib/ts-loader.mjs";
 
 const { ZONES } = await import("@/features/refuges/logique/catalogue/cells");
@@ -11,6 +12,7 @@ const { buildCatalogue } = await import("@/features/refuges/logique/catalogue/bu
 const { catalogueQuery, readResponse, withoutPersonalData } = await import("@/features/refuges/logique/catalogue/osm");
 const { providers } = await import("@/shared/providers");
 const { readCell } = await import("./lib/overpass-cells.ts");
+const { readPrevious, replaceFolder } = await import("./lib/catalogue-files.ts");
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 const CACHE = "build/refuges-cache/";
@@ -29,7 +31,14 @@ const readJson = (url) => {
 const log = (line) => console.log(`${new Date().toISOString().slice(11, 19)} ${line}`);
 
 if (process.argv.includes("--neuf")) rmSync(at(CACHE), { recursive: true, force: true });
-for (const dir of [CACHE, OUT, "docs/refuges/"]) mkdirSync(at(dir), { recursive: true });
+for (const dir of [CACHE, "public/data/", "docs/refuges/"]) mkdirSync(at(dir), { recursive: true });
+const out = fileURLToPath(at(OUT)).replace(/\/$/, "");
+// Lu avant tout appel réseau : un catalogue incomplet arrête l'import tout de suite.
+const previous = readPrevious(out);
+const writeWhole = (path, body) => {
+  writeFileSync(at(`${path}.nouveau`), body);
+  renameSync(at(`${path}.nouveau`), at(path));
+};
 
 const { url, fallbacks = [] } = providers.routes.osm;
 const urls = [url, ...fallbacks];
@@ -79,26 +88,20 @@ for (const zone of ZONES) {
   }
 }
 
-const cellFiles = () => readdirSync(at(OUT)).filter((file) => /^[NS]\d{2}[EW]\d{3}\.json$/.test(file));
-const previous = cellFiles().flatMap((file) => readJson(at(`${OUT}${file}`)).structures);
 const { massifs } = readJson(at("src/features/meteo-avalanches/avalanches/donnees/bra-massifs.json"));
 const catalogue = buildCatalogue({ read, unread, previous, contours: massifs, today });
 
 const { cellOf } = await import("@/features/refuges/logique/catalogue/cells");
 const byCell = Map.groupBy(catalogue.structures, (structure) => cellOf(structure.lat, structure.lng));
-for (const file of cellFiles()) rmSync(at(`${OUT}${file}`));
-const weights = [...byCell].map(([cell, structures]) => {
-  const body = `${JSON.stringify({ cell, structures })}\n`;
-  writeFileSync(at(`${OUT}${cell}.json`), body);
-  return [cell, Buffer.byteLength(body)];
-});
-writeFileSync(at(`${OUT}index.json`), `${JSON.stringify(catalogue.index)}\n`);
+const files = Object.fromEntries([...byCell].map(([cell, structures]) => [`${cell}.json`, `${JSON.stringify({ cell, structures })}\n`]));
+const weights = Object.entries(files).map(([file, body]) => [file.replace(".json", ""), Buffer.byteLength(body)]);
+replaceFolder(out, { ...files, "index.json": `${JSON.stringify(catalogue.index)}\n` });
 
 const brief = (s) => ({ name: s.name, category: s.category, ref: s.references[0].ref, lat: s.lat, lng: s.lng });
 const review = catalogue.toReview.map(({ reason, published, distanceM, keptId, otherId, kept, other }) =>
   ({ reason, published, distanceM, kept: { id: keptId, ...brief(kept) }, other: { id: otherId, ...brief(other) } }));
 const held = review.filter((entry) => !entry.published);
-writeFileSync(at("docs/refuges/a-relire.json"), `[\n${review.map((entry) => JSON.stringify(entry)).join(",\n")}\n]\n`);
+writeWhole("docs/refuges/a-relire.json", `[\n${review.map((entry) => JSON.stringify(entry)).join(",\n")}\n]\n`);
 
 const tally = (values) => [...Map.groupBy(values, (v) => v)].map(([key, list]) => [key, list.length]).sort((a, b) => b[1] - a[1]);
 const table = (header, rows) => [`| ${header.join(" | ")} |`, `|${header.map(() => "---").join("|")}|`, ...rows.map((row) => `| ${row.join(" | ")} |`)].join("\n");
@@ -111,13 +114,13 @@ const ko = (bytes) => `${(bytes / 1024).toFixed(0)} Ko`;
 const [biggestCell, biggest] = [...weights].sort((a, b) => b[1] - a[1])[0] ?? ["aucune", 0];
 const { added, missing: gone, returned, retired } = catalogue.changes;
 
-writeFileSync(at("docs/refuges/rapport-import.md"), `# Catalogue des refuges et abris : rapport d'import du ${today}
+writeWhole("docs/refuges/rapport-import.md", `# Catalogue des refuges et abris : rapport d'import du ${today}
 
-Écrit par \`scripts/refuges-catalogue.mjs\`. Source : OpenStreetMap (ODbL), données du ${catalogue.index.dataDate}.
+Écrit par \`scripts/refuges-catalogue.mjs\`. Source : OpenStreetMap (ODbL), données du ${catalogue.index.dataDate}, lues à partir du ${catalogue.index.collectedOn}.
 
 ## Zones
 
-${read.length} cases lues sur ${read.length + unread.length}. Cases non lues (leur contenu n'est pas connu) : ${unread.join(", ") || "aucune"}.
+${read.length + unread.length - catalogue.index.unread.length} cases lues sur ${read.length + unread.length}. Cases non lues (leur contenu n'est pas connu) : ${catalogue.index.unread.join(", ") || "aucune"}.
 Les cases sont des rectangles : elles prennent aussi du relief hors des deux massifs (Jura, Forêt-Noire, Préalpes, plaines voisines).
 
 ## Comptes
@@ -152,9 +155,11 @@ ${table(["Champ", "Manquant", "Sur"], [
 
 ${table(["Fusions automatiques", "Nombre"], tally(catalogue.merges.map((m) => m.reason)))}
 
+Une structure n'est écartée que si l'autre de la paire est de même nature, sans local d'hiver d'un seul côté, et de même nom (300 m au plus) ou, à moins de 50 m, avec un nom manquant. La fiche déjà publiée reste.
+
 Paires à relire (\`a-relire.json\`) : ${review.length}. Structures écartées du catalogue : ${held.length}. Paires publiées toutes les deux : ${review.length - held.length}.
 
-${table(["Motif", "Nombre"], tally(review.map((r) => `${r.reason}${r.reason === "à moins de 50 m" ? (r.published ? ", deux noms ou deux natures" : ", même nature, nom manquant ou identique") : ""}${r.published ? " (les deux publiées)" : " (une écartée)"}`)))}
+${table(["Motif", "Nombre"], tally(review.map((r) => `${r.reason}${r.published ? " (les deux publiées)" : " (une écartée)"}`)))}
 
 ## Rejets
 
@@ -170,4 +175,4 @@ ${[["Disparues", gone], ["Fondues ou écartées", retired]].filter(([, ids]) => 
 ${weights.length} fichiers de cases, ${ko(weights.reduce((sum, [, bytes]) => sum + bytes, 0))} au total ; la plus grosse, ${biggestCell}, ${ko(biggest)}.
 `);
 
-log(`${all.length} structures, ${review.length} paires à relire dont ${held.length} écartées, ${catalogue.rejected.length} rejets, non lues : ${unread.join(", ") || "aucune"}`);
+log(`${all.length} structures, ${review.length} paires à relire dont ${held.length} écartées, ${catalogue.rejected.length} rejets, non lues : ${catalogue.index.unread.join(", ") || "aucune"}`);

@@ -55,6 +55,13 @@ describe("réponse Overpass", () => {
     expect(readResponse("<html>")).toBeNull();
   });
 
+  it("des objets sans aucune zone de pays : réponse inutilisable ; rien du tout : case vide", () => {
+    expect(readResponse({ elements: [node({ tourism: "alpine_hut" })] })).toBeNull();
+    expect(readResponse({ elements: [node({ tourism: "alpine_hut" }), { type: "area", id: 1, tags: { "ISO3166-2": "FR-ARA" } }] })).toBeNull();
+    expect(readResponse({ elements: [] })!.found).toEqual([]);
+    expect(readResponse({ elements: [node({ tourism: "alpine_hut" }), { type: "area", id: 1, tags: { "ISO3166-1": "FR" } }] })!.found[0].countries).toEqual([]);
+  });
+
   it("retire téléphone, e-mail et comptes de la réponse avant de la garder", () => {
     const raw = { elements: [node({ tourism: "alpine_hut", phone: "+33 0", "contact:email": "a@b.c", "contact:phone": "1", email: "x@y.z", name: "Refuge" }, { user: "quelqu'un", uid: 4, changeset: 9 })] };
     expect(withoutPersonalData(raw).elements![0]).toEqual(node({ tourism: "alpine_hut", name: "Refuge" }));
@@ -130,6 +137,33 @@ describe("objet OpenStreetMap", () => {
     expect(structure.claims.find((c) => c.field === "site")?.value).toBe("https://b.it/");
     expect(read({ tourism: "alpine_hut", ele: "haut" }).altitude).toBeNull();
     expect(read({ tourism: "alpine_hut", ele: "33750" }).altitude).toBeNull();
+  });
+
+  it.each([["1,214", 1214], ["1.214 m", 1214], ["2350.000", 2350], ["2350,5", 2351]])("altitude « %s » : %i m", (ele, metres) => {
+    expect(read({ tourism: "alpine_hut", ele }).altitude).toBe(metres);
+  });
+
+  it.each([
+    "Jun-Sep; info@refuge.example", "voir www.refuge.example", "https://refuge.example", "réservation refuge-exemple.com",
+    "Jun-Sep, tel 04 50 00 00 00", "0664/1234567", "Sur appel +39-0165-12.34.56",
+  ])("une période qui porte un contact n'est pas gardée : %s", (opening_hours) => {
+    expect(claimsOf({ tourism: "alpine_hut", opening_hours }).periodeHabituelle).toBeUndefined();
+  });
+
+  it.each(["2026 Jun 15-2026 Sep 20", "08:00-12:00,14:00-18:00", "2026-06-15-2026-09-20", "15.06.2026-20.09.2026", "2025-2026 Dec-Apr", "Mo-Su 00:00-24:00; PH off"])(
+    "une période ordinaire reste : %s", (opening_hours) => {
+      expect(claimsOf({ tourism: "alpine_hut", opening_hours }).periodeHabituelle).toBe(opening_hours);
+    });
+
+  it("un nom qui ressemble seulement à une adresse reste", () => {
+    expect(read({ tourism: "alpine_hut", name: 'Refuge "Les 3.com"' }).name).toBe('Refuge "Les 3.com"');
+  });
+
+  it("un nom ou un lien qui porte un contact est écarté", () => {
+    const structure = read({ tourism: "alpine_hut", name: "Refuge 04 50 00 00 00", alt_name: "a@b.example;Le Refuge", website: "https://x.example/?m=a%40b.example" });
+    expect(structure.name).toBeNull();
+    expect(structure.otherNames).toEqual([{ lang: null, name: "Le Refuge" }]);
+    expect(structure.claims).toEqual([]);
   });
 
   it("ne garde l'exploitant que si c'est un club ou un organisme reconnu, sous son nom usuel", () => {

@@ -25,6 +25,13 @@ const moved = (before: Structure, now: Structure) => {
   return distanceM(before, now) <= MOVED_M && sameName(before, now);
 };
 
+/** Case non relue : ce que le candidat ne porte pas n'est pas perdu. */
+const keeping = (now: Structure, before: Structure): Structure => ({
+  ...now,
+  references: [...now.references, ...before.references.filter((old) => !refKeys(now).includes(refKey(old)))],
+  claims: [...now.claims, ...before.claims.filter((old) => !now.claims.some((c) => c.field === old.field && c.source === old.source))],
+});
+
 export function applyRegistry(
   current: Structure[], previous: Structure[], isRead: (structure: Structure) => boolean, today: string,
   /** Références que la source donne encore, mais écartées ou mises à relire. */
@@ -41,12 +48,14 @@ export function applyRegistry(
   for (const source of ["osm", "refuges.info"]) {
     for (const now of current) {
       for (const reference of now.references) {
-        if (reference.source === source) match(now, byRef.get(refKey(reference)));
+        const before = byRef.get(refKey(reference));
+        // Une structure d'une case non lue ne se reprend que par le même objet OSM.
+        if (reference.source === source && before && (source === "osm" || isRead(before))) match(now, before);
       }
     }
   }
   for (const now of current) {
-    if (!matched.has(now)) match(now, previous.find((before) => !taken.has(before) && moved(before, now)));
+    if (!matched.has(now)) match(now, previous.find((before) => !taken.has(before) && isRead(before) && moved(before, now)));
   }
 
   const ids = new Set(previous.map((before) => before.id));
@@ -55,7 +64,7 @@ export function applyRegistry(
   const structures = current.map((now) => {
     const before = matched.get(now);
     if (before?.missingSince) returned.push(before.id);
-    if (before) return { ...now, id: before.id, missingSince: null };
+    if (before) return { ...(isRead(before) ? now : keeping(now, before)), id: before.id, missingSince: null };
     let id = newId(refKey(now.references[0]));
     for (let n = 2; ids.has(id); n++) id = newId(`${refKey(now.references[0])}#${n}`);
     ids.add(id);

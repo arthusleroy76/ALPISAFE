@@ -38,16 +38,23 @@ export function withoutPersonalData(json: unknown): Raw & { elements?: Raw[] } {
   return { ...response, elements };
 }
 
-/** `null` : réponse illisible ou tronquée (Overpass hors délai répond 200 avec une `remark`). */
+export const NO_COUNTRY = "hors des pays de la zone";
+
+/**
+ * `null` : réponse illisible ou tronquée (Overpass hors délai répond 200 avec une `remark`), ou des objets sans
+ * aucune zone de pays. Les zones demandées sont listées même vides : leur absence est une panne, pas un « hors zone ».
+ */
 export function readResponse(json: unknown): { found: Found[]; dataDate: string | null } | null {
   const { elements, remark, osm3s } = object(json);
   if (!Array.isArray(elements) || text(remark)) return null;
   const objects = new Map<string, { element: Raw; countries: Set<string>; regions: Set<string> }>();
   let area: Raw | null = null;
+  let countryAreas = 0;
   for (const raw of elements) {
     const element = object(raw);
     if (element.type === "area") {
       area = object(element.tags);
+      if (area["ISO3166-1"] && !area["ISO3166-2"]) countryAreas++;
       continue;
     }
     const key = `${element.type}/${element.id}`;
@@ -63,6 +70,7 @@ export function readResponse(json: unknown): { found: Found[]; dataDate: string 
       member?.countries.add(text(area["ISO3166-1"]));
     }
   }
+  if (objects.size && !countryAreas) return null;
   const day = text(object(osm3s).timestamp_osm_base).slice(0, 10);
   return {
     dataDate: isDay(day) ? day : null,
@@ -107,9 +115,23 @@ const oneOf = (values: Record<string, string>) => (value: string) => (Object.has
 const count = (value: string) => (/^[1-9]\d{0,3}$/.test(value) ? value : null);
 const yesNo = oneOf({ yes: "oui", no: "non" });
 
+const EMAIL = /[\w.+-]+@[\w-]+\.\w/;
+const WEB_ADDRESS = /https?:\/\/|www\.|\b(?=[\w-]*[a-z])[\w-]{2,}\.(?:com|org|net|info|eu|fr|it|ch|at|de|si|es|ad|li)\b/;
+/** Jours et plages d'années : huit chiffres qui ne sont pas un numéro. */
+const DATES = /(?<!\d)(?:20\d\d[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[-./]\d{1,2}[-./]20\d\d|20\d\d ?- ?20\d\d)(?!\d)/g;
+const PHONE_LIKE = /\d(?:[ .()/-]*\d){7,}/;
+
+/** Un texte libre qui porte un e-mail, une adresse web ou un numéro n'est pas gardé. */
+const hasContact = (value: string) => EMAIL.test(value) || WEB_ADDRESS.test(value) || PHONE_LIKE.test(value.replace(DATES, "x"));
+
+function linkOf(value: string): string | null {
+  const link = httpsLink(value);
+  return link && !EMAIL.test(link.replace(/%40/gi, "@")) ? link : null;
+}
+
 /** Champ, balises lues, lecture. La première balise donne aussi le `check_date:*` qui la confirme. */
 const CLAIMS: [ClaimField, string[], (value: string) => string | null][] = [
-  ["periodeHabituelle", ["opening_hours"], (value) => value],
+  ["periodeHabituelle", ["opening_hours"], (value) => (hasContact(value) ? null : value)],
   ["espaceHiverExistant", ["winter_room"], yesNo],
   ["capacite", ["capacity"], count],
   ["capaciteHiver", ["winter_room:capacity"], count],
@@ -117,8 +139,8 @@ const CLAIMS: [ClaimField, string[], (value: string) => string | null][] = [
   ["reservation", ["reservation"], oneOf({ required: "obligatoire", recommended: "conseillee", no: "non-necessaire" })],
   ["reservationPossible", ["reservation"], oneOf({ yes: "oui" })],
   ["exploitant", ["operator"], (value) => OPERATORS.find(([pattern]) => pattern.test(value))?.[1] ?? null],
-  ["site", ["website", "contact:website"], (value) => httpsLink(value)],
-  ["siteReservation", ["reservation:website", "website:reservation"], (value) => httpsLink(value)],
+  ["site", ["website", "contact:website"], linkOf],
+  ["siteReservation", ["reservation:website", "website:reservation"], linkOf],
 ];
 
 function namesOf(tags: Raw, main: string | null): OtherName[] {
@@ -129,11 +151,13 @@ function namesOf(tags: Raw, main: string | null): OtherName[] {
   for (const key of ["official_name", "alt_name", "loc_name"]) {
     names.push(...text(tags[key]).split(";").map((name) => ({ lang: null, name: name.trim() })));
   }
-  return names.filter(({ name }) => name && name !== main);
+  return names.filter(({ name }) => name && name !== main && !hasContact(name));
 }
 
 function altitudeOf(value: unknown): number | null {
-  const metres = /^(\d{1,4}(?:[.,]\d+)?)\s*m?$/.exec(text(value))?.[1];
+  // « 1,214 » et « 1.214 » : un séparateur de milliers, pas 1 m.
+  const written = text(value).replace(/^([1-4])[.,](\d{3})(?!\d)/, "$1$2");
+  const metres = /^(\d{1,4}(?:[.,]\d+)?)\s*m?$/.exec(written)?.[1];
   const altitude = metres ? Math.round(Number(metres.replace(",", "."))) : null;
   return altitude !== null && altitude > 0 && altitude <= 4900 ? altitude : null;
 }
@@ -145,7 +169,7 @@ export function readStructure({ element, countries, region }: Found, collectedOn
   if (!category) return { rejected: "autre nature" };
   if (tags.access === "private" || tags.access === "no") return { rejected: "accès privé ou interdit" };
   if (typeof lat !== "number" || typeof lon !== "number") return { rejected: "sans coordonnées" };
-  if (!countries.length) return { rejected: "hors des pays de la zone" };
+  if (!countries.length) return { rejected: NO_COUNTRY };
 
   const pastDay = (value: unknown) => (isDay(value) && value <= collectedOn ? value : null);
   const sourceDate = pastDay(text(element.timestamp).slice(0, 10));
@@ -164,7 +188,7 @@ export function readStructure({ element, countries, region }: Found, collectedOn
     }
   }
 
-  const name = text(tags.name) || null;
+  const name = text(tags.name) && !hasContact(text(tags.name)) ? text(tags.name) : null;
   return {
     structure: {
       id: "", name, otherNames: namesOf(tags, name), category, lat, lng: lon, altitude: altitudeOf(tags.ele),

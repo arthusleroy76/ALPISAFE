@@ -1,6 +1,7 @@
 /**
  * Fusion seulement quand référence, ou nom, nature et distance, concordent. Dans le doute, la paire part dans la
- * liste à relire. Une seule des deux reste publiée, sauf si l'autre peut être un autre abri : local d'hiver, autre nature.
+ * liste à relire. L'autre n'est écartée que si elle ne peut guère être un autre abri : même nature, pas de local
+ * d'hiver d'un seul côté, et même nom ou, tout près, un nom qui manque.
  */
 import { distinctive } from "@/features/refuges/logique/opening";
 import { haversineM } from "@/shared/trace/stats";
@@ -37,12 +38,10 @@ const included = (a: string, b: string) => {
 };
 const closeName = (a: Structure, b: Structure) => namesOf(a).some((one) => namesOf(b).some((two) => included(one, two) || included(two, one)));
 
-const bothNamed = (a: Structure, b: Structure) => !!a.name && !!b.name && a.name.toLowerCase() !== b.name.toLowerCase();
-
 const WINTER_NAME = /hiver|winter|invern|zimsk|hors gardiennage/i;
 const isWinterRoom = (structure: Structure) => WINTER_NAME.test(structure.name ?? "");
 /** Un local d'hiver ou une autre nature peut être un autre abri : le cacher serait pire qu'un doublon visible. */
-const maybeAnother = (a: Structure, b: Structure) => a.category !== b.category || isWinterRoom(a) !== isWinterRoom(b);
+const sameKind = (a: Structure, b: Structure) => a.category === b.category && isWinterRoom(a) === isWinterRoom(b);
 
 const CATEGORY_RANK: Record<Category, number> = { refuge: 0, cabane: 1, bivouac: 2, abri: 3, autre: 4 };
 
@@ -69,14 +68,20 @@ function merge(kept: Structure, other: Structure): Structure {
   };
 }
 
-export function mergeDuplicates(candidates: Structure[]): { structures: Structure[]; toReview: Doubt[]; merges: Merge[] } {
+export function mergeDuplicates(
+  candidates: Structure[],
+  /** Références du catalogue précédent : dans une paire, la fiche déjà publiée reste. */
+  published: Set<string> = new Set(),
+): { structures: Structure[]; toReview: Doubt[]; merges: Merge[] } {
   const kept: Structure[] = [];
   const toReview: Doubt[] = [];
   const merges: Merge[] = [];
   const byRef = new Map<string, number>();
   const index = (position: number) => refKeys(kept[position]).forEach((key) => byRef.set(key, position));
 
-  for (const candidate of [...candidates].sort(byPriority)) {
+  const known = (structure: Structure) => Number(refKeys(structure).some((key) => published.has(key)));
+
+  for (const candidate of [...candidates].sort((a, b) => known(b) - known(a) || byPriority(a, b))) {
     const shared = refKeys(candidate).map((key) => byRef.get(key)).find((position) => position !== undefined);
     const near = (other: Structure) => Math.abs(other.lat - candidate.lat) < FAR_DEGREES && Math.abs(other.lng - candidate.lng) < 2 * FAR_DEGREES;
     let position = -1;
@@ -102,8 +107,11 @@ export function mergeDuplicates(candidates: Structure[]): { structures: Structur
       ? [doubt(kept[shared], "même fiche refuges.info, à plus de 500 m")]
       : kept.filter(near).flatMap((other) => {
           const metres = distanceM(other, candidate);
-          if (metres <= NAMED_M && closeName(other, candidate)) return [doubt(other, "nom proche", maybeAnother(other, candidate))];
-          return metres < TOO_CLOSE_M ? [doubt(other, "à moins de 50 m", bothNamed(other, candidate) || maybeAnother(other, candidate))] : [];
+          const alike = sameKind(other, candidate);
+          if (alike && metres <= NAMED_M && sameName(other, candidate)) return [doubt(other, "même nom")];
+          if (alike && metres < TOO_CLOSE_M && !(other.name && candidate.name)) return [doubt(other, "à moins de 50 m, nom manquant")];
+          if (metres <= NAMED_M && closeName(other, candidate)) return [doubt(other, "nom proche", true)];
+          return metres < TOO_CLOSE_M ? [doubt(other, "à moins de 50 m", true)] : [];
         });
     const holding = doubts.find((entry) => !entry.published);
     if (holding) {

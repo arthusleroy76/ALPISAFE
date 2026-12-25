@@ -65,9 +65,10 @@ export function readState(structure: Structure, field: StateField, today: string
     .sort((a, b) => RANK[b.claim.level] - RANK[a.claim.level] || b.day!.localeCompare(a.day!));
   const best = valid[0];
   const fresh = best?.claim ?? null;
-  // Une autre voix, aussi récente ou plus récente, qui dit autre chose : la valeur reste, la confiance baisse.
+  // Autre valeur le même jour, ou plus récente d'une autre voix : la valeur reste, la confiance baisse.
   const contradicted = valid.some(({ claim, day }) =>
-    claim.value !== best.claim.value && day! >= best.day! && (claim.source !== best.claim.source || claim.author !== best.claim.author));
+    claim.value !== best.claim.value &&
+    (day === best.day || (day! > best.day! && (claim.source !== best.claim.source || claim.author !== best.claim.author))));
   const last = fresh ? null : latest(values.map(({ claim }) => claim), today);
   // Un signalement non daté reste affiché : il ne fait qu'abaisser la confiance.
   const reported = claims.some((claim) => {
