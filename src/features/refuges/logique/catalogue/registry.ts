@@ -1,0 +1,78 @@
+/**
+ * Le catalogue précédent sert de registre des identifiants : par la référence d'abord, puis par le nom et la
+ * distance. Une structure que la source ne donne plus reste, marquée du jour où elle a disparu.
+ */
+import { distanceM, refKey, refKeys, sameName } from "./duplicates";
+import type { Structure } from "./structure";
+
+/** Objet redessiné : distance tolérée avec le même nom, et sans nom. */
+const MOVED_M = 150;
+const MOVED_UNNAMED_M = 50;
+
+/** FNV-1a sur deux graines : 48 bits, sans dépendance. */
+function newId(seed: string): string {
+  const hash = (start: number) => {
+    let value = start;
+    for (const char of seed) value = Math.imul(value ^ char.codePointAt(0)!, 0x01000193) >>> 0;
+    return value.toString(16).padStart(8, "0");
+  };
+  return `r${hash(0x811c9dc5)}${hash(0x050c5d1f).slice(0, 4)}`;
+}
+
+const moved = (before: Structure, now: Structure) => {
+  if (before.category !== now.category) return false;
+  if (before.name === null && now.name === null) return distanceM(before, now) < MOVED_UNNAMED_M;
+  return distanceM(before, now) <= MOVED_M && sameName(before, now);
+};
+
+export function applyRegistry(
+  current: Structure[], previous: Structure[], isRead: (structure: Structure) => boolean, today: string,
+  /** Références que la source donne encore, mais écartées ou mises à relire. */
+  stillListed: string[] = [],
+) {
+  const byRef = new Map(previous.flatMap((before) => refKeys(before).map((key) => [key, before] as const)));
+  const matched = new Map<Structure, Structure>();
+  const taken = new Set<Structure>();
+  const match = (now: Structure, before: Structure | undefined) => {
+    if (!before || taken.has(before) || matched.has(now)) return;
+    matched.set(now, before);
+    taken.add(before);
+  };
+  for (const source of ["osm", "refuges.info"]) {
+    for (const now of current) {
+      for (const reference of now.references) {
+        if (reference.source === source) match(now, byRef.get(refKey(reference)));
+      }
+    }
+  }
+  for (const now of current) {
+    if (!matched.has(now)) match(now, previous.find((before) => !taken.has(before) && moved(before, now)));
+  }
+
+  const ids = new Set(previous.map((before) => before.id));
+  const added: string[] = [];
+  const returned: string[] = [];
+  const structures = current.map((now) => {
+    const before = matched.get(now);
+    if (before?.missingSince) returned.push(before.id);
+    if (before) return { ...now, id: before.id, missingSince: null };
+    let id = newId(refKey(now.references[0]));
+    for (let n = 2; ids.has(id); n++) id = newId(`${refKey(now.references[0])}#${n}`);
+    ids.add(id);
+    added.push(id);
+    return { ...now, id };
+  });
+
+  const listed = new Set([...current.flatMap(refKeys), ...stillListed]);
+  const missing: string[] = [];
+  const retired: string[] = [];
+  for (const before of previous.filter((entry) => !taken.has(entry))) {
+    if (!isRead(before)) structures.push(before);
+    else if (refKeys(before).some((key) => key.startsWith("osm:") && listed.has(key))) retired.push(before.id);
+    else {
+      if (!before.missingSince) missing.push(before.id);
+      structures.push({ ...before, missingSince: before.missingSince ?? today });
+    }
+  }
+  return { structures, added, missing, returned, retired };
+}

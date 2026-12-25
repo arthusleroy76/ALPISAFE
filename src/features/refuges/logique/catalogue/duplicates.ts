@@ -1,0 +1,105 @@
+/**
+ * Fusion seulement quand référence, ou nom, nature et distance, concordent. Dans le doute, une seule des deux
+ * structures reste publiée et l'autre part dans la liste à relire.
+ */
+import { distinctive } from "@/features/refuges/logique/opening";
+import { haversineM } from "@/shared/trace/stats";
+import type { Category, Reference, Structure } from "./structure";
+
+const MERGE_M = 150;
+/** Au-delà, deux noms proches désignent deux lieux. */
+const NAMED_M = 300;
+const TOO_CLOSE_M = 50;
+/** Deux objets citant la même fiche refuges.info plus loin que cela : une erreur de balise est plus probable. */
+const SAME_REF_M = 500;
+/** Au-delà (environ 550 m), seule la référence peut rapprocher. */
+const FAR_DEGREES = 0.005;
+
+export type Doubt = { kept: Structure; held: Structure; reason: string; distanceM: number };
+export type Merge = { kept: string; merged: string; reason: string };
+
+export const refKey = (reference: Pick<Reference, "source" | "ref">) => `${reference.source}:${reference.ref}`;
+export const refKeys = (structure: Structure) => structure.references.map(refKey);
+export const distanceM = (a: Structure, b: Structure) => haversineM({ lat: a.lat, lon: a.lng }, { lat: b.lat, lon: b.lng });
+
+const namesOf = (structure: Structure) =>
+  [structure.name, ...structure.otherNames.map((other) => other.name)].flatMap((name) => (name ? distinctive(name) || [] : []));
+
+export const sameName = (a: Structure, b: Structure) => {
+  const names = new Set(namesOf(a));
+  return namesOf(b).some((name) => names.has(name));
+};
+
+const included = (a: string, b: string) => {
+  const words = new Set(b.split(" "));
+  return a.split(" ").every((word) => words.has(word));
+};
+const closeName = (a: Structure, b: Structure) => namesOf(a).some((one) => namesOf(b).some((two) => included(one, two) || included(two, one)));
+
+const CATEGORY_RANK: Record<Category, number> = { refuge: 0, cabane: 1, bivouac: 2, abri: 3, autre: 4 };
+
+/** La fiche la mieux renseignée d'abord : c'est elle qui reste. L'ordre ne dépend pas de celui de la lecture. */
+const byPriority = (a: Structure, b: Structure) =>
+  CATEGORY_RANK[a.category] - CATEGORY_RANK[b.category] ||
+  b.references.length - a.references.length ||
+  b.claims.length - a.claims.length ||
+  refKey(a.references[0]).localeCompare(refKey(b.references[0]));
+
+const unique = <T>(items: T[], key: (item: T) => string) => [...new Map(items.map((item) => [key(item), item])).values()];
+
+function merge(kept: Structure, other: Structure): Structure {
+  const otherName = other.name && other.name !== kept.name ? [{ lang: null, name: other.name }] : [];
+  return {
+    ...kept,
+    name: kept.name ?? other.name,
+    otherNames: unique([...kept.otherNames, ...(kept.name ? otherName : []), ...other.otherNames], (n) => `${n.lang}:${n.name}`),
+    altitude: kept.altitude ?? other.altitude,
+    countries: unique([...kept.countries, ...other.countries], (code) => code).sort(),
+    region: kept.region ?? other.region,
+    references: unique([...kept.references, ...other.references], refKey),
+    claims: unique([...kept.claims, ...other.claims], (claim) => JSON.stringify(claim)),
+  };
+}
+
+export function mergeDuplicates(candidates: Structure[]): { structures: Structure[]; toReview: Doubt[]; merges: Merge[] } {
+  const kept: Structure[] = [];
+  const toReview: Doubt[] = [];
+  const merges: Merge[] = [];
+  const byRef = new Map<string, number>();
+  const index = (position: number) => refKeys(kept[position]).forEach((key) => byRef.set(key, position));
+
+  for (const candidate of [...candidates].sort(byPriority)) {
+    const shared = refKeys(candidate).map((key) => byRef.get(key)).find((position) => position !== undefined);
+    const near = (other: Structure) => Math.abs(other.lat - candidate.lat) < FAR_DEGREES && Math.abs(other.lng - candidate.lng) < 2 * FAR_DEGREES;
+    let position = -1;
+    let reason = "";
+    if (shared !== undefined && (distanceM(kept[shared], candidate) <= SAME_REF_M || kept[shared].references[0].ref === candidate.references[0].ref)) {
+      [position, reason] = [shared, "même référence"];
+    } else if (shared === undefined) {
+      position = kept.findIndex((other) => near(other) && other.category === candidate.category && sameName(other, candidate) && distanceM(other, candidate) <= MERGE_M);
+      reason = "même nom, même nature, 150 m au plus";
+    }
+    if (position >= 0) {
+      const target = kept[position];
+      if (refKey(target.references[0]) !== refKey(candidate.references[0])) {
+        merges.push({ kept: refKey(target.references[0]), merged: refKey(candidate.references[0]), reason });
+      }
+      kept[position] = merge(target, candidate);
+      index(position);
+      continue;
+    }
+    const doubt = shared !== undefined
+      ? { other: kept[shared], reason: "même fiche refuges.info, à plus de 500 m" }
+      : kept.filter(near).map((other) => {
+          const metres = distanceM(other, candidate);
+          if (metres <= NAMED_M && closeName(other, candidate)) return { other, reason: "nom proche" };
+          return metres < TOO_CLOSE_M ? { other, reason: "à moins de 50 m" } : null;
+        }).find(Boolean);
+    if (doubt) {
+      toReview.push({ kept: doubt.other, held: candidate, reason: doubt.reason, distanceM: Math.round(distanceM(doubt.other, candidate)) });
+      continue;
+    }
+    index(kept.push(candidate) - 1);
+  }
+  return { structures: kept, toReview, merges };
+}
