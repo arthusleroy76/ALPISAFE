@@ -1,4 +1,4 @@
-import { expect, test } from "./support";
+import { expect, explorerShown, test } from "./support";
 
 const PATH = "/fr/outils/refuges";
 
@@ -14,16 +14,18 @@ test("répond 200, h1 et titre distincts, canonique", async ({ page, request }) 
 
 test("les sections principales sont là", async ({ page }) => {
   await page.goto(PATH);
-  await expect(page.locator("#fait")).toHaveText("Ce que fait l’onglet Explorer");
+  await expect(page.locator("#fait")).toHaveText("Ce que fait la recherche de refuges");
   await expect(page.locator("#limites")).toHaveText("Ce que refuges.info ne dit pas");
   await expect(page.locator("#confidentialite")).toHaveText("Ce qui part de ton appareil");
   await expect(page.locator("#sources")).toHaveText("Sources et licences");
 });
 
-test("le bouton mène à l'onglet Explorer de la carte", async ({ page }) => {
+test("le bouton ouvre la recherche de refuges, prête à l'emploi", async ({ page }) => {
   await page.goto(PATH);
-  await page.getByRole("link", { name: "Ouvrir l’onglet Explorer" }).click();
-  await expect(page).toHaveURL(/\/fr\/carte\?onglet=explorer&section=refuges$/);
+  await page.getByRole("link", { name: "Chercher un refuge" }).click();
+  await expect(page).toHaveURL(/\/fr\/carte\/outils\?onglet=explorer&section=refuges$/);
+  await explorerShown(page);
+  await expect(page.getByRole("region", { name: "Refuges et cabanes" }).getByRole("button", { name: "Autour du centre de la carte" })).toBeVisible({ timeout: 30_000 });
 });
 
 test("les liens vers Sources, Sécurité et GPX sont présents", async ({ page }) => {

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { SiteFooter } from "@/components/SiteFooter";
-import { fr } from "@/i18n/fr";
-import { providers } from "@/providers";
-import { pageMetadata } from "@/seo/site";
-import { SuiviClient } from "./SuiviClient";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { fr } from "@/shared/i18n/fr";
+import { providers } from "@/shared/providers";
+import { pageMetadata } from "@/shared/seo/site";
+import { SuiviClient } from "@/features/partage-gps/composants/SuiviClient";
 
 const t = fr.suivi;
 
@@ -19,8 +19,8 @@ export default function SuiviPage() {
     <>
       <article className="suivi-page">
         <header className="suivi-head">
-          <p className="eyebrow">{t.eyebrow}</p>
           <h1>{t.title}</h1>
+          <p>{t.lede}</p>
         </header>
         {providers.accounts.enabled ? (
           <SuiviClient />

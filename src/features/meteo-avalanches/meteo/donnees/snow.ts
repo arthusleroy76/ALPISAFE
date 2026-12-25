@@ -1,0 +1,76 @@
+import { nearestPosts, NIVO_MAX_AGE_SECONDS, PLOT_MAX_AGE_SECONDS, PLOTS_SHOWN, POSTS_SHOWN, type NearPost, type Post } from "@/features/meteo-avalanches/meteo/logique/nivo";
+import {
+  describeSnowStation, nearestSnowStations, SNOW_CLIENT_TIMEOUT_MS, SNOW_STATIONS_SHOWN, SNOW_WIND_STATIONS_SHOWN,
+  type SnowReading, type SnowStation, type SnowStationView,
+} from "@/features/meteo-avalanches/meteo/logique/snow";
+import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import type { PostsAnswer, ReadingsAnswer, StationsAnswer } from "@/features/meteo-avalanches/meteo/donnees/snow-server";
+
+export type SnowSource = "stations" | "plots" | "france";
+export type NearbySnow =
+  | { status: "ok"; stations: SnowStationView[]; wind: SnowStationView[]; plots: NearPost[]; french: NearPost[]; failed: SnowSource[]; askedAt: number }
+  | { status: "none" }
+  | { status: "failed" };
+
+type Options = { fetcher?: (path: string, init?: RequestInit) => Promise<Response>; now?: () => number; slf?: boolean; france?: boolean };
+
+async function askRelay<T>(fetcher: NonNullable<Options["fetcher"]>, path: string): Promise<T | null> {
+  try {
+    const response = await fetcher(path, { credentials: "same-origin", signal: AbortSignal.timeout(SNOW_CLIENT_TIMEOUT_MS) });
+    const body = (await response.json()) as { status?: unknown } | null;
+    return response.ok && body?.status === "ok" ? (body as T) : null;
+  } catch (error) {
+    console.warn("Mesures de neige impossibles à demander", error);
+    return null;
+  }
+}
+
+type Fetcher = NonNullable<Options["fetcher"]>;
+
+async function askPosts(fetcher: Fetcher, path: string): Promise<Post[] | null> {
+  const answer = await askRelay<Extract<PostsAnswer, { status: "ok" }>>(fetcher, path);
+  return answer && Array.isArray(answer.posts) ? answer.posts : null;
+}
+
+/** La liste des stations, puis les seuls codes des plus proches : neige et vent. `null` : panne. */
+async function askStations(fetcher: Fetcher, point: Point, now: () => number) {
+  const list = await askRelay<Extract<StationsAnswer, { status: "ok" }>>(fetcher, "/api/neige/ch");
+  if (!list || !Array.isArray(list.stations)) return null;
+  const all = list.stations as SnowStation[];
+  const snow = nearestSnowStations(all, point, SNOW_STATIONS_SHOWN);
+  const wind = nearestSnowStations(all, point, SNOW_WIND_STATIONS_SHOWN, ["WIND"]);
+  const near = [...snow, ...wind];
+  if (near.length === 0) return { snow: [], wind: [] };
+  const answer = await askRelay<Extract<ReadingsAnswer, { status: "ok" }>>(fetcher, `/api/neige/ch?stations=${near.map((n) => n.station.code).join(",")}`);
+  if (!answer || !Array.isArray(answer.readings) || !answer.readings.every((r) => r && typeof r === "object" && typeof r.code === "string")) return null;
+  const byCode = new Map<string, SnowReading>(answer.readings.map((r) => [r.code, r]));
+  const at = now();
+  const described = near.map((entry) => describeSnowStation(entry, byCode.get(entry.station.code) ?? null, at));
+  return { snow: described.slice(0, snow.length), wind: described.slice(snow.length) };
+}
+
+/**
+ * Demande aux relais d'AlpiSafe les listes de stations et de relevés, choisit ici les plus proches du point :
+ * le point choisi reste sur l'appareil. Une source en panne n'efface pas les autres.
+ */
+export async function fetchNearbySnow(point: Point, options: Options = {}): Promise<NearbySnow> {
+  const { fetcher = fetch, now = Date.now, slf = true, france = true } = options;
+  const [stations, plots, french] = await Promise.all([
+    slf ? askStations(fetcher, point, now) : undefined,
+    slf ? askPosts(fetcher, "/api/neige/ch/releves") : undefined,
+    france ? askPosts(fetcher, "/api/neige/fr") : undefined,
+  ]);
+  const failed: SnowSource[] = [];
+  if (stations === null) failed.push("stations");
+  if (plots === null) failed.push("plots");
+  if (french === null) failed.push("france");
+  const at = now();
+  const found = {
+    stations: stations?.snow ?? [],
+    wind: stations?.wind ?? [],
+    plots: nearestPosts(plots ?? [], point, at, PLOT_MAX_AGE_SECONDS, PLOTS_SHOWN),
+    french: nearestPosts(french ?? [], point, at, NIVO_MAX_AGE_SECONDS, POSTS_SHOWN),
+  };
+  if (Object.values(found).every((list) => list.length === 0)) return failed.length ? { status: "failed" } : { status: "none" };
+  return { status: "ok", ...found, failed, askedAt: at };
+}

@@ -237,7 +237,7 @@ test("changement de compte : la liste de l'ancien compte ne s'affiche plus", asy
   await expect(page.getByRole("tab", { name: "Créer un compte" })).toBeVisible();
   await signIn(page, OTHER_USER.email);
 
-  await page.goto("/fr/carte");
+  await page.goto("/fr/carte/outils");
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   await page.getByRole("tab", { name: "Organisation" }).click();
   await expect(page.getByRole("region", { name: "Dans mon compte" })).toHaveCount(0);

@@ -91,7 +91,7 @@ test.describe("nuages (satellite)", () => {
     await expect(page.getByText("pas une prévision").first()).toBeVisible();
   });
 
-  test("la légende dit les limites et renvoie au tableau de l'onglet Météo, sans jamais un feu vert", async ({ page }) => {
+  test("la légende dit les limites et renvoie au tableau de « Conditions », sans jamais un feu vert", async ({ page }) => {
     await openMap(page);
     await openLayers(page, "Météo animée");
     await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
@@ -100,7 +100,7 @@ test.describe("nuages (satellite)", () => {
     await expect(bar).toContainText("6 dernières heures");
     await expect(bar).toContainText("neige au sol peut ressembler à un nuage");
     await expect(bar).toContainText("hauteur des nuages");
-    await expect(bar).toContainText("onglet Météo");
+    await expect(bar).toContainText("le tableau de « Conditions »");
     await expect(page.getByText("Une fenêtre météo n’est pas un feu vert.")).toBeVisible();
     await expect(bar).not.toContainText(/\bsûr\b|feu vert pour|tu peux partir|annule/i);
   });
@@ -338,12 +338,12 @@ test("ordinateur 1280x800 : la barre ne recouvre ni le bouton « panneau » ni l
   await page.getByRole("radio", { name: "Nuages (satellite)" }).check();
   const bar = page.getByRole("group", { name: "Barre de temps" });
   await expect(bar).toBeVisible();
-  const box = (await bar.boundingBox())!;
-  for (const selector of [".overlay-panel-toggle"]) {
-    const other = (await page.locator(selector).boundingBox())!;
-    const overlap = !(other.x + other.width <= box.x || other.x >= box.x + box.width || other.y + other.height <= box.y || other.y >= box.y + box.height);
-    expect(overlap, `${selector} ne recouvre pas la barre`).toBe(false);
-  }
+  // Le bouton se range au-dessus de la barre dès que la hauteur de celle-ci est mesurée, juste après son apparition.
+  await expect.poll(async () => {
+    const box = (await bar.boundingBox())!;
+    const other = (await page.locator(".overlay-panel-toggle").boundingBox())!;
+    return !(other.x + other.width <= box.x || other.x >= box.x + box.width || other.y + other.height <= box.y || other.y >= box.y + box.height);
+  }, "le bouton « panneau » ne recouvre pas la barre").toBe(false);
   const credit = bar.getByRole("link", { name: /Contient des données Meteosat modifiées d’EUMETSAT/ });
   await expect(credit).toBeInViewport({ ratio: 1 });
   // Le lien se coupe sur deux lignes dans une fenêtre étroite : son centre peut tomber entre elles, dans la barre.

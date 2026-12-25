@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { TextPage } from "@/components/TextPage";
-import { SiteFooter } from "@/components/SiteFooter";
-import { fr } from "@/i18n/fr";
-import { providers } from "@/providers";
-import { pageMetadata } from "@/seo/site";
-import { NouveauMotDePasseClient } from "./NouveauMotDePasseClient";
+import { TextPage } from "@/ui/layout/TextPage";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { fr } from "@/shared/i18n/fr";
+import { providers } from "@/shared/providers";
+import { pageMetadata } from "@/shared/seo/site";
+import { NouveauMotDePasseClient } from "@/features/comptes/composants/NouveauMotDePasseClient";
 
 const t = fr.compte;
 
@@ -18,7 +18,7 @@ export default function NouveauMotDePassePage() {
   if (!providers.accounts.enabled) notFound();
   return (
     <>
-      <TextPage eyebrow={t.eyebrow} title={t.newPasswordTitle}>
+      <TextPage title={t.newPasswordTitle}>
         <NouveauMotDePasseClient />
       </TextPage>
       <SiteFooter />

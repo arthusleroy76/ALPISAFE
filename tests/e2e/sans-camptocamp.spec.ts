@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, info, openMap, test, type Network, openExplorer, searchZone } from "./support";
+import { expect, info, openMap, test, type Network, openExplorer, openSearch, searchZone } from "./support";
 
 /**
  * Serveur de parcours construit avec `NEXT_PUBLIC_C2C_URL=off` (projet « sans-camptocamp »,
@@ -56,4 +56,12 @@ test("camptocamp coupé : la barre de l'onglet Trace cherche des lieux et dit qu
   await page.getByRole("button", { name: /Col Fictif/ }).click();
   await page.getByRole("button", { name: "Itinéraires autour de Col Fictif" }).click();
   await expect(results(page).first()).toBeVisible();
+});
+
+test("source coupée : les refuges de refuges.info restent, sans le bloc camptocamp", async ({ page }) => {
+  await openMap(page);
+  await openSearch(page, "Refuges et cabanes");
+  const huts = page.getByRole("region", { name: "Refuges et cabanes" });
+  await expect(huts.getByRole("button", { name: "Autour du centre de la carte" })).toBeVisible();
+  await expect(huts.getByRole("button", { name: /camptocamp/ })).toHaveCount(0);
 });

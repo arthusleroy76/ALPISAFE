@@ -22,10 +22,23 @@ test("les sections principales sont là", async ({ page }) => {
   await expect(page.locator("#sources")).toHaveText("Sources et licences");
 });
 
-test("le bouton mène à l'onglet Préparer de la carte", async ({ page }) => {
+test("le bouton ouvre « Préparer une sortie », utilisable sans trace", async ({ page }) => {
   await page.goto(PATH);
-  await page.getByRole("link", { name: "Ouvrir l’onglet Préparer" }).click();
-  await expect(page).toHaveURL(/\/fr\/carte\?onglet=sortie$/);
+  const links = page.getByRole("article").getByRole("link", { name: "Préparer une sortie" });
+  await expect(links).toHaveCount(2);
+  for (const link of await links.all()) await expect(link).toHaveAttribute("href", "/fr/preparer");
+  await links.first().click();
+  await expect(page).toHaveURL(/\/fr\/preparer$/);
+  await expect(page.getByRole("heading", { name: "Où veux-tu aller ?" })).toBeVisible();
+  await expect(page.getByRole("searchbox")).toBeVisible();
+});
+
+test("la page dit ce qui demande une trace et y mène", async ({ page }) => {
+  await page.goto(PATH);
+  const article = page.getByRole("article");
+  await expect(article).toContainText("Sans trace, la liste du matériel se coche à l’étape Organisation.");
+  await expect(article).toContainText("demandent une trace");
+  await expect(article.getByRole("link", { name: "les outils de la carte" })).toHaveAttribute("href", "/fr/carte/outils?onglet=sortie");
 });
 
 test("les liens vers Sources, Sécurité et GPX sont présents", async ({ page }) => {

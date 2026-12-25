@@ -11,7 +11,7 @@ const bar = (page: Page) => page.getByRole("navigation", { name: "Étapes de la 
 
 test("cinq étapes dans l'ordre d'un guide, la première ouverte, avec ce qu'il reste à renseigner", async ({ page }) => {
   await openOuting(page);
-  await expect(bar(page).getByRole("button")).toHaveText([/^01Objectif/, /^02Conditions/, /^03Itinéraire/, /^04Équipe/, /^05Fiche/]);
+  await expect(bar(page).getByRole("button")).toHaveText([/^Objectif/, /^Conditions/, /^Itinéraire/, /^Équipe/, /^Fiche/]);
   await expect(bar(page).getByRole("button", { name: /^Objectif/ })).toHaveAttribute("aria-current", "step");
   const gaps = page.getByTestId("step-gaps");
   await expect(gaps).toContainText("Activité non précisée");
@@ -25,20 +25,20 @@ test("cinq étapes dans l'ordre d'un guide, la première ouverte, avec ce qu'il 
 
 test("suivant et précédent parcourent les étapes, et les manques se mettent à jour", async ({ page }) => {
   await openOuting(page);
-  await page.getByRole("button", { name: "Suivant : Conditions →" }).click();
+  await page.getByRole("button", { name: "Suivant : Conditions" }).click();
   await expect(page.getByRole("heading", { name: "Conditions" })).toBeVisible();
-  await page.getByRole("button", { name: "Suivant : Itinéraire →" }).click();
-  await page.getByRole("button", { name: "Suivant : Équipe →" }).click();
+  await page.getByRole("button", { name: "Suivant : Itinéraire" }).click();
+  await page.getByRole("button", { name: "Suivant : Équipe" }).click();
   await expect(page.getByTestId("step-gaps")).toContainText("Aucun participant noté");
   await expect(bar(page).getByRole("button", { name: /^Équipe/ })).toContainText("à renseigner");
   await page.getByLabel("Ajouter une personne").fill("Sam Fictif");
   await page.getByLabel("Ajouter une personne").press("Enter");
   await expect(page.getByTestId("step-gaps")).not.toContainText("Aucun participant noté");
   await expect(page.getByTestId("step-gaps")).toContainText("DVA non renseigné pour 1 personne");
-  await page.getByRole("button", { name: "Suivant : Fiche →" }).click();
+  await page.getByRole("button", { name: "Suivant : Fiche" }).click();
   await expect(page.getByRole("button", { name: /Suivant/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Télécharger la fiche" })).toBeVisible();
-  await page.getByRole("button", { name: "← Équipe" }).click();
+  await page.getByRole("button", { name: "Précédent : Équipe" }).click();
   await expect(page.getByRole("region", { name: "Checklist" })).toBeVisible();
 });
 
@@ -123,8 +123,8 @@ test("sur plusieurs jours, on choisit où dormir et la trace se coupe en journé
   await expect(stages).toContainText("Tu as noté 2 jours et choisi 0 nuit : 1 étape sont calculées");
   await stages.getByRole("checkbox", { name: /Col fictif/ }).check();
   await expect(table.getByRole("row")).toHaveCount(3);
-  await expect(table.getByRole("row").nth(1)).toContainText("Départ → Col fictif");
-  await expect(table.getByRole("row").nth(2)).toContainText("Col fictif → Arrivée");
+  await expect(table.getByRole("row").nth(1)).toContainText("De Départ à Col fictif");
+  await expect(table.getByRole("row").nth(2)).toContainText("De Col fictif à Arrivée");
   await expect(stages).not.toContainText("Tu as noté");
   await expect(stages).not.toContainText(/\bprêt|sûre?\b|complet|\bOK\b|tout est bon|feu vert/i);
   await goToStep(page, "Fiche");

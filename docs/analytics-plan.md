@@ -33,4 +33,4 @@ Coordonnées, trace GPX, points de passage, noms de participants, saisies libres
 3. Faut-il une bannière de consentement (à faire confirmer avant l'ouverture).
 
 ## Mise en œuvre prévue
-Un module unique `src/lib/analytics.ts` derrière un drapeau `NEXT_PUBLIC_ANALYTICS` (éteint par défaut), avec test qui vérifie qu'aucune propriété hors liste n'est acceptée.
+Un module unique `src/shared/analytics/analytics.ts` derrière un drapeau `NEXT_PUBLIC_ANALYTICS` (éteint par défaut), avec test qui vérifie qu'aucune propriété hors liste n'est acceptée.

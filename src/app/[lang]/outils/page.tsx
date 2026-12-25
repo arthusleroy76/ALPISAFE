@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { toolPages } from "@/domain/outils";
-import { providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { toolPages } from "@/ui/layout/outils";
+import { providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 const TITLE = "Outils pour préparer une sortie en montagne";
 
@@ -21,11 +21,10 @@ export default function OutilsPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }])} />
       <TextPage
-        eyebrow="Outils"
         title={TITLE}
         lede="Ces outils t’aident à préparer une sortie : ils ne décident jamais à ta place sur le terrain."
       >
-        <ul>
+        <ul className="page-titles">
           {outils.map((outil) => (
             <li key={outil.path}>
               <h2><Link href={outil.path}>{outil.title}</Link></h2>

@@ -15,14 +15,14 @@ Jusqu'à 3 agents peuvent travailler en parallèle, chacun dans son propre workt
 ## 2. Périmètre
 
 ### Fichiers de domaine et d'accès
-- `src/domain/accounts/accounts.ts` (validation du mot de passe, classement des erreurs sans énumération de comptes).
-- `src/domain/accounts/outings.ts` (logique pure des sorties liées au compte).
-- `src/lib/supabase-browser.ts`, `src/lib/supabase-browser-lazy.ts`, `src/lib/supabase-server.ts` (clients, créés seulement si `NEXT_PUBLIC_ACCOUNTS_ENABLED` est actif).
-- `src/lib/account-outings.ts`, `src/lib/live-track-store.ts`.
+- `src/features/comptes/logique/accounts.ts` (validation du mot de passe, classement des erreurs sans énumération de comptes).
+- `src/features/comptes/logique/outings.ts` (logique pure des sorties liées au compte).
+- `src/shared/supabase/supabase-browser.ts`, `src/shared/supabase/supabase-browser-lazy.ts`, `src/shared/supabase/supabase-server.ts` (clients, créés seulement si `NEXT_PUBLIC_ACCOUNTS_ENABLED` est actif).
+- `src/features/comptes/donnees/account-outings.ts`, `src/features/partage-gps/donnees/live-track-store.ts`.
 
 ### Interface
-- `src/components/map/useLiveTrack.ts`, `src/components/map/LiveTrackPanel.tsx`.
-- `src/components/outing/AccountOutings.tsx`.
+- `src/features/partage-gps/composants/useLiveTrack.ts`, `src/features/partage-gps/composants/LiveTrackPanel.tsx`.
+- `src/features/comptes/composants/AccountOutings.tsx`.
 - `src/app/[lang]/compte/page.tsx`, `CompteClient.tsx`, `retour/route.ts`, `nouveau-mot-de-passe/page.tsx`, `nouveau-mot-de-passe/NouveauMotDePasseClient.tsx`.
 - `src/proxy.ts` (rafraîchit la session à chaque requête ; s'appelle `proxy.ts`, pas `middleware.ts`, dans cette version de Next.js).
 
@@ -31,10 +31,10 @@ Jusqu'à 3 agents peuvent travailler en parallèle, chacun dans son propre workt
 
 ### Tests
 - `tests/e2e/comptes.spec.ts`, `tests/e2e/comptes-sans-camptocamp.spec.ts`, `tests/e2e/sorties-compte.spec.ts`, `tests/e2e/sorties-compte-sans-camptocamp.spec.ts`, `tests/e2e/trace-gps.spec.ts`.
-- Tests unitaires du domaine `accounts` que tu crées sous `tests/unit/`.
+- Tests unitaires du domaine `accounts` que tu crées sous `src/features/comptes/tests/`.
 
 ### Fichiers partagés (tes clés ou sections seulement)
-`src/i18n/fr.ts`, `src/app/globals.css`, `src/providers/index.ts`, `src/security/csp.ts`, `docs/reste-a-faire.md`, `docs/demandes-en-attente.md`.
+`src/shared/i18n/fr.ts`, `src/ui/styles/globals.css`, `src/shared/providers/index.ts`, `src/shared/securite/csp.ts`, `docs/reste-a-faire.md`, `docs/demandes-en-attente.md`.
 
 Ne crée jamais, ne lis jamais, n'affiche jamais `.env.local` ni un vrai `.env`.
 
@@ -74,7 +74,7 @@ Ne crée jamais, ne lis jamais, n'affiche jamais `.env.local` ni un vrai `.env`.
 - Aucune PII (e-mail, position GPS, identifiant de compte) dans un journal serveur, un message de commit, une fixture de test ou un exemple de documentation. Les fixtures sont toujours fictives et le disent.
 - Partage GPS (à construire) : rien sans geste explicite de chaque personne ; chacun active, met en pause, reprend et arrête son propre partage ; l'organisateur ne peut jamais localiser quelqu'un à son insu ; durée de session choisie ; révocation d'un seul membre possible sans fermer tout le groupe ; un arrêt de transmission n'est jamais présenté comme un accident.
 - Liens Garmin au MVP : uniquement des liens LiveTrack/MapShare fournis volontairement par la personne, affichés comme liens externes, sans scraping ni promesse de récupération automatique des positions.
-- `src/security/csp.ts` : toute nouvelle origine Supabase (API, websocket temps réel) ajoutée à la politique de sécurité du contenu doit être justifiée et minimale ; ne jamais ajouter un domaine générique.
+- `src/shared/securite/csp.ts` : toute nouvelle origine Supabase (API, websocket temps réel) ajoutée à la politique de sécurité du contenu doit être justifiée et minimale ; ne jamais ajouter un domaine générique.
 - Pas de suivi de non-participants : seules les personnes ayant explicitement rejoint une session de partage peuvent y apparaître.
 
 ## 6. Connaissances métier

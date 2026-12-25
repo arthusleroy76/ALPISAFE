@@ -2,20 +2,20 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { formatArea, formatAreaChangePercent, formatSignedMeters, glacierTable, parseGlacierData, yearOf, type GlacierRow } from "@/domain/climat/glacier-changes";
-import { fr } from "@/i18n/fr";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
-import "./glaciers-suisses.css";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { formatArea, formatAreaChangePercent, formatSignedMeters, glacierTable, parseGlacierData, yearOf, type GlacierRow } from "@/features/climat-glaciers/glacier-changes";
+import { fr } from "@/shared/i18n/fr";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
+import "@/features/climat-glaciers/glaciers-suisses.css";
 
 const t = fr.glaciersSuissesPage;
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/climat/glaciers-suisses",
   title: "Recul des glaciers suisses, mesuré par GLAMOS",
-  description: "156 glaciers suisses, le recul mesuré de leur front par GLAMOS, avec la période mesurée et la surface 1973 → 2023 quand elle reste comparable.",
+  description: "156 glaciers suisses, le recul mesuré de leur front par GLAMOS, avec la période mesurée et la surface de 1973 à 2023 quand elle reste comparable.",
 });
 
 async function readJson(relativePath: string): Promise<unknown> {
@@ -37,7 +37,7 @@ async function readGlacierRows(): Promise<GlacierRow[]> {
 function surfaceText(surface: GlacierRow["surface"]): string {
   if (surface.kind === "reshuffled") return t.surfaceReshuffled;
   if (surface.kind === "missing") return t.surfaceMissing;
-  return `${formatArea(surface.oldKm2)} km² → ${formatArea(surface.newKm2)} km² (${formatAreaChangePercent(surface.oldKm2, surface.newKm2)})`;
+  return `de ${formatArea(surface.oldKm2)} à ${formatArea(surface.newKm2)} km² (${formatAreaChangePercent(surface.oldKm2, surface.newKm2)})`;
 }
 
 /** « 2023 » ou « 2023-2024 » : même ternaire que `describeFrontSentence` pour l'intervalle de la dernière mesure. */
@@ -53,7 +53,6 @@ export default async function GlaciersSuissesPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Glaciers suisses", path: "/fr/climat/glaciers-suisses" }])} />
       <TextPage
-        eyebrow={t.eyebrow}
         title={t.title}
         lede={t.lede}
         summary={[{ id: "tableau", label: "Le tableau" }, { id: "methode", label: "Méthode et limites" }, { id: "sources", label: "Sources et licences" }]}
@@ -103,7 +102,7 @@ export default async function GlaciersSuissesPage() {
             <li>{t.sourcesFronts}</li>
           </ul>
           <p>
-            <Link href="/fr/carte?onglet=couches&section=glaciers">{t.exploreLink}</Link>
+            <Link href="/fr/carte/outils?onglet=couches&section=glaciers">{t.exploreLink}</Link>
             {" · "}
             <Link href="/fr/sources">{t.sourcesLink}</Link>
           </p>

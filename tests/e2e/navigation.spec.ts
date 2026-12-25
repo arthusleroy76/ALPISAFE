@@ -6,7 +6,7 @@ const info = (page: Page) => page.getByRole("navigation", { name: "Informations"
 const current = (page: Page) => page.locator('.site-header [aria-current="page"]');
 const tab = (page: Page, name: string) => page.getByRole("tab", { name });
 
-test("les onglets du haut ouvrent la carte sur le bon onglet et signalent la page courante", async ({ page }) => {
+test("les onglets du haut ouvrent leur page et signalent la page courante", async ({ page }) => {
   await page.goto("/fr/sources");
   await expect(main(page).getByRole("link")).toHaveText(["Carte", "Préparer une sortie", "Météo", "Marketplace"]);
   // Ce qui se lit à l'écran, espace comprise (les libellés s'affichent en majuscules : on compare sans la casse).
@@ -15,16 +15,15 @@ test("les onglets du haut ouvrent la carte sur le bon onglet et signalent la pag
   await expect(current(page)).toHaveText("Sources");
 
   await main(page).getByRole("link", { name: "Météo" }).click();
-  await expect(page).toHaveURL(/\/fr\/carte\?onglet=meteo$/);
-  await expect(tab(page, "Conditions")).toHaveAttribute("aria-selected", "true");
-  await expect(current(page)).toHaveText("Météo");
+  await expect(page).toHaveURL(/\/fr\/meteo$/);
+  await expect(current(page).filter({ visible: true }).first()).toHaveText("Météo");
 });
 
 for (const [address, panel, nav] of [
-  ["/fr/carte", "Sortie", "Carte"],
-  ["/fr/carte?onglet=sortie", "Organisation", "Préparer une sortie"],
-  ["/fr/carte?onglet=meteo", "Conditions", "Météo"],
-  ["/fr/carte?onglet=inconnu", "Sortie", "Carte"],
+  ["/fr/carte/outils", "Sortie", "Carte"],
+  ["/fr/carte/outils?onglet=sortie", "Organisation", "Préparer une sortie"],
+  ["/fr/carte/outils?onglet=meteo", "Conditions", "Carte"],
+  ["/fr/carte/outils?onglet=inconnu", "Sortie", "Carte"],
 ]) {
   test(`${address} s'ouvre directement sur « ${panel} »`, async ({ page }) => {
     await page.goto(address);
@@ -44,22 +43,17 @@ test("passer d'un onglet à l'autre garde la trace, et l'adresse suit le panneau
   await openExplorer(page);
   await expect(page).toHaveURL(/\?onglet=explorer$/);
   await expect(current(page)).toHaveText("Carte");
-  await main(page).getByRole("link", { name: "Carte" }).click();
-  await expect(page).toHaveURL(/\/fr\/carte$/);
+  await tab(page, "Sortie").click();
   await expect(page.getByTestId("stat-distance")).toBeVisible();
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready");
 });
 
-test("un onglet du haut rend le panneau quand la carte est agrandie, y compris sur l'onglet déjà courant", async ({ page }) => {
-  await page.goto("/fr/carte?onglet=meteo");
+test("« Carte » quitte les outils pour la carte réduite", async ({ page }) => {
+  await page.goto("/fr/carte/outils?onglet=meteo");
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
-  await page.getByRole("button", { name: "Agrandir la carte" }).click();
-  await main(page).getByRole("link", { name: "Météo" }).click();
-  await expect(explorer(page)).toHaveAttribute("data-panel", "open");
-  await page.getByRole("button", { name: "Agrandir la carte" }).click();
   await main(page).getByRole("link", { name: "Carte" }).click();
-  await expect(explorer(page)).toHaveAttribute("data-panel", "open");
-  await expect(tab(page, "Sortie")).toHaveAttribute("aria-selected", "true");
+  await expect(page).toHaveURL(/\/fr\/carte$/);
+  await expect(current(page)).toHaveText("Carte");
 });
 
 test("les onglets du haut se parcourent au clavier", async ({ page }) => {
@@ -108,7 +102,7 @@ test("le parcours en quatre cases ; « Lieux et couches » hors du parcours, et 
   await page.getByRole("button", { name: /^Couches · \d+$/ }).click();
   await expect(page.getByRole("heading", { name: "Affichées maintenant" })).toBeVisible();
   for (const old of ["couches", "lieux"]) {
-    await page.goto(`/fr/carte?onglet=${old}`);
+    await page.goto(`/fr/carte/outils?onglet=${old}`);
     await explorerShown(page);
   }
 });

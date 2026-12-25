@@ -96,10 +96,10 @@ La prévision de nébulosité en tuiles WMS libres : **rien trouvé** sur les pa
 
 ## Brancher dans le code existant (sans toucher)
 
-- `src/domain/weather/layers.ts` : ajouter l'identifiant `"clouds"` au type `WeatherLayerId`, une entrée dans `WEATHER_LAYERS` avec `source: "eumetsat"` et `nature: "observation"`, une fonction de tuile voisine de `dwdTileUrl`, et des images **passées** (par exemple 24 images à l'heure, de maintenant moins 23 h à maintenant, à arrondir aux 10 minutes les plus anciennes qui existent) à la place des images futures de `dwdFrames`.
-- `src/lib/weather.ts` ou le composant de carte `src/components/map/MapExplorer.tsx` : afficher la nouvelle couche et son opacité ; `WeatherTimeBar.tsx` : une barre de temps passée, comme déjà faite pour RainViewer.
-- `src/providers/index.ts` : une clé `eumetview` avec `NEXT_PUBLIC_EUMETVIEW_WMS_URL` (valeur `off` pour retirer la section).
-- `src/security/csp.ts` : ajouter `https://view.eumetsat.int` à `img-src` (et `connect-src` si la capacité est lue) seulement quand la clé est active.
+- `src/features/meteo-avalanches/meteo/logique/layers.ts` : ajouter l'identifiant `"clouds"` au type `WeatherLayerId`, une entrée dans `WEATHER_LAYERS` avec `source: "eumetsat"` et `nature: "observation"`, une fonction de tuile voisine de `dwdTileUrl`, et des images **passées** (par exemple 24 images à l'heure, de maintenant moins 23 h à maintenant, à arrondir aux 10 minutes les plus anciennes qui existent) à la place des images futures de `dwdFrames`.
+- `src/features/meteo-avalanches/meteo/donnees/weather.ts` ou le composant de carte `src/features/carte/composants/MapExplorer.tsx` : afficher la nouvelle couche et son opacité ; `WeatherTimeBar.tsx` : une barre de temps passée, comme déjà faite pour RainViewer.
+- `src/shared/providers/index.ts` : une clé `eumetview` avec `NEXT_PUBLIC_EUMETVIEW_WMS_URL` (valeur `off` pour retirer la section).
+- `src/shared/securite/csp.ts` : ajouter `https://view.eumetsat.int` à `img-src` (et `connect-src` si la capacité est lue) seulement quand la clé est active.
 - `docs/sources-et-licences.md` : une ligne EUMETSAT avant tout code.
 - Texte à écrire : « Observation satellite passée, pas une prévision », nuit, neige au sol, aucune hauteur de nuage.
 

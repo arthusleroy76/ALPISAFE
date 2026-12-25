@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { fr } from "@/i18n/fr";
+import { fr } from "@/shared/i18n/fr";
 
 const t = fr.offline;
 

@@ -40,7 +40,7 @@ test("une sortie enregistrée s'ouvre sans réseau, depuis la page de repli", as
     await item.getByRole("button", { name: "Voir la fiche" }).click();
     const sheet = item.frameLocator("iframe");
     await expect(sheet.locator("h1")).toHaveText("Fixture fictive montée et descente");
-    await expect(sheet.getByText("AlpiSafe ne lit que les contours des glaciers suisses", { exact: false })).toBeVisible();
+    await expect(sheet.getByText("AlpiSafe ne lit que les contours des glaciers de Suisse et du Haut-Adige", { exact: false })).toBeVisible();
     await expect(page.getByText("appelle le 112", { exact: false })).toBeVisible();
     await expect(page.getByText("ni la carte, ni la météo, ni les bulletins d’avalanche", { exact: false })).toBeVisible();
   } finally {
@@ -124,7 +124,10 @@ test("sans réseau, une préparation sans trace se relit à son adresse, avec la
     await expect(sheet.getByRole("region", { name: /À vérifier/ })).toContainText(/Prévision lue le .+ à \d+\sh\s\d\d\. À relire avant de partir\./);
     const filled = sheet.getByRole("region", { name: "Renseigné" });
     await expect(filled).toContainText("Le vent au col");
-    await expect(filled).toContainText(/Neige dure sous le col fictif · Observé il y a 3 jours \(.+\) · Source : carnet fictif/);
+    const notes = sheet.getByRole("region", { name: "Retours et notes" });
+    await expect(notes).toContainText("Neige dure sous le col fictif");
+    await expect(notes).toContainText(/Observé il y a 3 jours \(.+\) · Source : carnet fictif/);
+    await expect(sheet.getByRole("region", { name: "Bulletin d’avalanche" })).toContainText("Aucun bulletin d’avalanche lu.");
     await expect(filled).toContainText(/Vérifié par toi le .+ à \d+\sh\s\d\d\./);
     const copy = sheet.getByRole("region", { name: "Prévision gardée" });
     await expect(copy).toContainText(/Copie de la prévision lue le .+ à/);
@@ -147,6 +150,35 @@ test("sans réseau, une préparation sans trace se relit à son adresse, avec la
     await expect(page.getByRole("link", { name: "Reprendre la préparation" })).toHaveAttribute("href", `/fr/preparer/relire?sortie=${id}`);
     await page.getByRole("link", { name: "Reprendre la préparation" }).click();
     await expect(page.getByLabel("Nom de la sortie")).toHaveValue("Vanoise");
+  } finally {
+    await context.setOffline(false);
+  }
+});
+
+test("sans réseau, l'extrait du bulletin se relit sur la feuille et s'imprime", async ({ page, context }) => {
+  await page.addInitScript(() => {
+    window.print = () => void Object.assign(window, { printed: true });
+  });
+  const id = await chooseMassif(page);
+  await step(page, "Conditions").click();
+  await page.getByRole("button", { name: "Lire le bulletin" }).click();
+  await expect(page.getByText(/^Degré \d sur 5/).filter({ visible: true }).first()).toBeVisible();
+  await expect(saved(page)).toBeVisible();
+  await waitForServiceWorker(page);
+
+  await context.setOffline(true);
+  try {
+    await page.goto(`/fr/preparer/relire?sortie=${id}`);
+    const bulletin = page.getByRole("region", { name: "Bulletin d’avalanche" });
+    await expect(bulletin).toContainText(/Degré \d sur 5 : /);
+    await expect(bulletin.getByRole("link", { name: "https://meteofrance.com/meteo-montagne" })).toBeVisible();
+    await page.getByRole("button", { name: "Imprimer ou enregistrer en PDF" }).click();
+    expect(await page.evaluate(() => (window as unknown as { printed?: boolean }).printed)).toBe(true);
+    await page.emulateMedia({ media: "print", colorScheme: "dark" });
+    await expect(page.getByRole("button", { name: "Toutes tes sorties" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Imprimer ou enregistrer en PDF" })).toBeHidden();
+    await expect(page.getByText(/^Fiche imprimée le/)).toBeVisible();
+    await expect(page.locator("body")).toHaveCSS("color", "rgb(0, 0, 0)");
   } finally {
     await context.setOffline(false);
   }

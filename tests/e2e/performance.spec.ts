@@ -10,7 +10,10 @@ import { expect, test } from "./support";
  */
 const BUDGET_KO: Record<string, { js: number; css: number; font: number }> = {
   "/fr": { js: 420, css: 24, font: 64 },
-  "/fr/carte": { js: 600, css: 36, font: 64 },
+  // La carte réduite (recherche, zoom, crédits) : mesurée à 521 Ko de JavaScript et 28 Ko de styles le 24/12/2026.
+  "/fr/carte": { js: 530, css: 30, font: 64 },
+  // L’ancienne carte complète, sous sa nouvelle adresse : même plafond qu’avant.
+  "/fr/carte/outils": { js: 600, css: 36, font: 64 },
   // La carte est l’écran de la première page du parcours : mesuré à 544 Ko de JavaScript et 33 Ko de styles le 23/12/2026.
   "/fr/preparer": { js: 560, css: 35, font: 64 },
   "/fr/sources": { js: 300, css: 24, font: 64 },

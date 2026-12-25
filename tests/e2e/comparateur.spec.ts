@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { parseC2cRoute } from "../../src/domain/routes/c2c";
-import { ROUTES_WARNING } from "../../src/domain/routes/routes";
+import { parseC2cRoute } from "../../src/features/itineraires/logique/c2c";
+import { ROUTES_WARNING } from "../../src/features/itineraires/logique/routes";
 import { expect, fixture, isUncovered, openMap, settled, test, type Network, searchZone } from "./support";
 
 const LAUTARET = "Refuge Adèle Planchard : depuis le Col du Lautaret";

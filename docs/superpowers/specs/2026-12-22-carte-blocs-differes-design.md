@@ -28,7 +28,7 @@ Ainsi un réseau qui tombe en cours de page ne change rien à ce qui s'ouvre. Le
 
 ## Échec de chargement
 
-`src/components/ui/deferred.tsx` montre « Chargement… », puis en cas d'échec « Ce bloc n'a pas pu se charger. » avec « Réessayer », sans recharger la page (la trace ouverte est gardée). Après un nouvel essai réussi, le clavier est placé sur le bloc arrivé. Après un second échec, « Recharger la page » s'ajoute, en disant que la trace sera à réimporter. `next/dynamic` garde l'échec en mémoire et ferait tomber la page, d'où ce petit chargeur.
+`src/ui/composants/deferred.tsx` montre « Chargement… », puis en cas d'échec « Ce bloc n'a pas pu se charger. » avec « Réessayer », sans recharger la page (la trace ouverte est gardée). Après un nouvel essai réussi, le clavier est placé sur le bloc arrivé. Après un second échec, « Recharger la page » s'ajoute, en disant que la trace sera à réimporter. `next/dynamic` garde l'échec en mémoire et ferait tomber la page, d'où ce petit chargeur.
 
 Le bandeau d'alerte météo posé sur la carte mène à l'alerte même si le panneau des conditions arrive à ce moment-là.
 

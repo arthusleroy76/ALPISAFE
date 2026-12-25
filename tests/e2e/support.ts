@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
-import type { ActivityId } from "../../src/domain/outing/rating";
-import { massifById, parseBra } from "../../src/domain/avalanche/bra";
-import { parseC2cList, parseC2cRoute } from "../../src/domain/routes/c2c";
-import { overpassQuery, overpassRequest } from "../../src/lib/osm-server";
-import { ACTIVE_DIRECTION, getDirection } from "../../src/design/tokens";
+import type { ActivityId } from "../../src/features/preparation-sorties/logique/sortie/rating";
+import { massifById, parseBra } from "../../src/features/meteo-avalanches/avalanches/logique/bra";
+import { parseC2cList, parseC2cRoute } from "../../src/features/itineraires/logique/c2c";
+import { overpassQuery, overpassRequest } from "../../src/shared/osm/osm-server";
+import { ACTIVE_DIRECTION, getDirection } from "../../src/ui/styles/tokens";
 
 const { light, dark } = getDirection(ACTIVE_DIRECTION);
 /** Palette du site, hors accueil : les parcours la lisent ici pour suivre un changement de couleurs. */
@@ -41,6 +41,31 @@ function forecastBody() {
       time, temperature_2m: column(-5.4), wind_speed_10m: column(15.2), wind_gusts_10m: column(41.8), wind_direction_10m: column(315),
       precipitation: column(0.4), snowfall: column(0.28), cloud_cover: column(80), freezing_level_height: column(2730, 30), weather_code: column(73),
     },
+  };
+}
+
+/**
+ * Nuages, orage et vent en altitude libre, inventés, à la forme d'Open-Meteo. La limite pluie-neige s'arrête après
+ * 134 heures, comme observé le 24/12/2026 : le reste doit rester « n. f. ». Seules les variables demandées reviennent ;
+ * les nuages bas changent avec le modèle, pour voir lequel est affiché.
+ */
+function aloftBody(url: URL) {
+  const asked = url.searchParams.get("hourly")!.split(",");
+  const low = { dwd_icon_seamless: 20, meteofrance_seamless: 30, meteoswiss_icon_seamless: 40 }[url.searchParams.get("models")!]!;
+  const body = forecastBody();
+  const time = body.hourly.time;
+  const column = (value: number, until = 168) => time.map((_, i) => (i < until ? value : null));
+  return {
+    ...body,
+    hourly_units: {
+      time: "unixtime", cloud_cover_low: "%", cloud_cover_mid: "%", cloud_cover_high: "%", sunshine_duration: "s", precipitation_probability: "%",
+      snowfall_height: "m", cape: "J/kg", wind_speed_700hPa: "km/h", wind_direction_700hPa: "°", geopotential_height_700hPa: "m",
+    },
+    hourly: Object.fromEntries(Object.entries({
+      time, cloud_cover_low: column(low), cloud_cover_mid: column(45), cloud_cover_high: column(70), sunshine_duration: column(1800),
+      precipitation_probability: column(35), snowfall_height: column(2350, 134), cape: column(120), wind_speed_700hPa: column(38),
+      wind_direction_700hPa: column(315), geopotential_height_700hPa: column(3087),
+    }).filter(([name]) => name === "time" || asked.includes(name))),
   };
 }
 
@@ -90,13 +115,32 @@ function snowBody(url: URL) {
     { code: "FIC2", label: "Station lointaine fictive", lat: 46.2, lon: 9.7, lng: 9.7, elevation: 2600, type: "SNOW_FLAT" },
   ];
   const requested = url.searchParams.get("stations");
-  if (requested === null) return { status: "ok", stations, receivedAt: Date.now() };
+  const wind = [
+    { code: "FIC3", label: "Crête fictive", lat: 46.01, lng: 9.63, elevation: 2900, type: "WIND" },
+    { code: "FIC4", label: "Crête éloignée fictive", lat: 46.21, lng: 9.7, elevation: 3000, type: "WIND" },
+  ];
+  if (requested === null) return { status: "ok", stations: [...stations, ...wind], receivedAt: Date.now() };
   const ages: Record<string, [number, number]> = { FIC1: [20 * 60, 85], FIC2: [5 * 3600, 120] };
-  const readings = requested.split(",").map((code) => ({ code, measuredAt: Math.floor(Date.now() / 1000) - ages[code][0], depth: ages[code][1] }));
+  const now = Math.floor(Date.now() / 1000);
+  const weather = { at: now - 20 * 60, air: -6.4, windKmh: 32, gustKmh: 58, windFrom: 225 };
+  const readings = requested.split(",").map((code) =>
+    wind.some((station) => station.code === code) ? { code, measuredAt: null, depth: null, weather } : { code, measuredAt: now - ages[code][0], depth: ages[code][1], ...(code === "FIC1" ? { weather } : {}) });
   return { status: "ok", readings, receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat">; unexpected: string[] };
+function plotsBody() {
+  const measuredAt = Math.floor(Date.now() / 1000) - 6 * 3600;
+  return { status: "ok", posts: [{ code: "FICP", label: "Site de mesure fictif", lat: 46.0, lng: 9.6, elevation: 1600, measuredAt, depth: 40, fresh: null }], receivedAt: Date.now() };
+}
+
+/** Poste français fictif, placé au même endroit que les stations fictives pour que les parcours le trouvent. */
+function nivoBody() {
+  const measuredAt = Math.floor(Date.now() / 1000) - 30 * 3600;
+  const post = { code: "9999", label: "Poste fictif", lat: 46.0, lng: 9.61, elevation: 2080, measuredAt, depth: 86, fresh: null, air: -11.5, windKmh: 0, windFrom: null, snowSurface: null, drift: 3, avalanche: null };
+  return { status: "ok", posts: [post], receivedAt: Date.now() };
+}
+
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr">; unexpected: string[] };
 
 const place = (coordinates: [number, number], properties: Record<string, unknown>) => ({ type: "Feature", geometry: { type: "Point", coordinates }, properties });
 /** Lieux inventés pour les parcours : aucun ne correspond à un lieu réel. */
@@ -167,6 +211,15 @@ function euregioBody(expired: boolean) {
  * fermée, un gîte, et un troisième hors de portée. Aucun ne correspond à un lieu réel.
  */
 function hutsBody(url: URL, closed: boolean) {
+  if (url.searchParams.get("type_points") === "23,3") {
+    const [w, s, e, n] = url.searchParams.get("bbox")!.split(",").map(Number);
+    const at = [(w + e) / 2, (s + n) / 2] as const;
+    const point = (id: number, nom: string, type: number) => place([at[0], at[1] + id / 10000], {
+      id, nom, type: { id: type }, coord: { alt: 1800 }, date: { derniere_modif: "2025-06-05 12:00:00+02" },
+      lien: `https://www.refuges.info/point/${id}/fictif/`, remarque: { nom: "Remarque", valeur: "Texte inventé sur ce point." },
+    });
+    return { features: [point(21, "Fontaine Inventée", 23), point(22, "Passage Fictif", 3)] };
+  }
   const hut = (id: number, nom: string, type: string, lng: number, lat: number, properties: Record<string, unknown>) => ({
     ...place([lng, lat], { id, nom, type: { valeur: type }, lien: `https://www.refuges.info/point/${id}/fictif/`, ...properties }),
   });
@@ -232,6 +285,21 @@ function webcamsBody(empty: boolean) {
  * ferait le relais du serveur. Un itinéraire sans fiche enregistrée reprend sa ligne de la liste : il n'a pas de tracé
  * et sa date reste inconnue.
  */
+/** Points de passage inventés au milieu de la zone demandée au relais. */
+function c2cWaypointBody(url: URL) {
+  const id = url.searchParams.get("point");
+  if (id !== null) {
+    return { status: "ok", point: {
+      id: Number(id), type: "hut", name: "Refuge Camptocamp Inventé", lat: 45.55, lng: 6.55, altitude: 2100, capacity: 40, capacityStaffed: null,
+      custodianship: "key_needed", unstaffed: { matress: true, blanket: false, gas: null, heating: null }, phone: null, url: null,
+      elevationMin: null, publicTransport: null, snowClearance: null, liftAccess: null, parkingFee: null, modified: "2025-03-02", authors: ["Autrice Inventée"], textLang: "fr",
+      texts: [{ key: "access", text: "Par le sentier inventé." }],
+    } };
+  }
+  const [west, south, east, north] = url.searchParams.get("points")!.split(",").map(Number);
+  return { status: "ok", truncated: false, points: [{ id: 301, type: "hut", name: "Refuge Camptocamp Inventé", lat: (south + north) / 2, lng: (west + east) / 2, altitude: 2100 }] };
+}
+
 function c2cBody(url: URL) {
   const id = url.searchParams.get("id");
   if (id === null) return { status: "ok", routes: parseC2cList(routeFixture("c2c-liste"), (url.searchParams.get("activity") ?? "") as ActivityId | "") };
@@ -282,13 +350,20 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             return network.down.has("webcams") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: webcamsBody(network.down.has("webcams-empty")) });
           }
           if (url.pathname === "/api/itineraires/c2c") {
-            return network.down.has("c2c") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: c2cBody(url) });
+            const body = url.searchParams.has("points") || url.searchParams.has("point") ? c2cWaypointBody : c2cBody;
+            return network.down.has("c2c") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: body(url) });
           }
           if (url.pathname === "/api/osm") {
             if (network.down.has("osm")) return route.abort();
             if (network.down.has("osm-busy")) return route.fulfill({ status: 429, json: { status: "busy" } });
             const asked = overpassRequest(url.searchParams);
             return asked ? route.fulfill({ json: { status: "ok", data: overpassBody(overpassQuery(asked)) } }) : route.fulfill({ status: 400, json: { status: "failed" } });
+          }
+          if (url.pathname === "/api/neige/fr") {
+            return network.down.has("snow") || network.down.has("snow-fr") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: nivoBody() });
+          }
+          if (url.pathname === "/api/neige/ch/releves") {
+            return network.down.has("snow") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: plotsBody() });
           }
           if (url.pathname === "/api/neige/ch") {
             return network.down.has("snow") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: snowBody(url) });
@@ -333,6 +408,10 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           }
           // Étages d'altitude : plusieurs lieux, donc plusieurs latitudes séparées par une virgule.
           if (url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: levelsBody(url) });
+          if (url.searchParams.get("hourly")?.includes("cloud_cover_low")) {
+            if (network.down.has("weather-outside")) return route.fulfill({ headers, status: 400, json: { error: true, reason: "No data is available for this location" } });
+            return route.fulfill({ headers, json: aloftBody(url) });
+          }
           // Comparaison de modèles : plusieurs identifiants séparés par une virgule, jamais pour la prévision d'un point.
           if (url.searchParams.get("models")?.includes(",")) return route.fulfill({ headers, json: compareBody() });
           return route.fulfill({ headers, json: forecastBody() });
@@ -341,6 +420,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           return network.down.has("slopes") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
         if (url.hostname === "data.geopf.fr") {
+          const layer = url.searchParams.get("LAYER") ?? "";
+          const overlay = layer.startsWith("TRACES") ? "traces" : layer.startsWith("IGNF_LIDAR") ? "lidar" : layer.startsWith("ORTHOIMAGERY") ? "photo" : null;
+          if (overlay) return network.down.has(overlay) ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
           return network.down.has("ign") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
         if (url.hostname === "tiles.mapterhorn.com") {
@@ -386,7 +468,7 @@ export async function expectSameFraming(page: Page, before: { lat: number; lng: 
 }
 
 export async function openMap(page: Page) {
-  await page.goto("/fr/carte");
+  await page.goto("/fr/carte/outils");
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
 }
 

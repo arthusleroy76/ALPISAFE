@@ -156,3 +156,60 @@ test("un lieu choisi sur téléphone : aucun bloc vide sous la carte", async ({ 
   await expect(page.getByRole("heading", { name: "Ton lieu : Vanoise" })).toBeVisible();
   expect((await page.locator(".prep-below").boundingBox())?.height ?? 0).toBe(0);
 });
+
+test("la fiche avec un bulletin lu tient à 360 px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await bar(page).getByRole("button", { name: "Toutes les étapes" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: /Conditions/ }).click();
+  await page.getByRole("button", { name: "Lire le bulletin" }).click();
+  await expect(page.getByText(/^Degré \d sur 5/).filter({ visible: true }).first()).toBeVisible();
+  await bar(page).getByRole("button", { name: "Toutes les étapes" }).click();
+  await page.getByRole("dialog").getByRole("link", { name: /Relire/ }).click();
+  await expect(page.getByRole("region", { name: "Bulletin d’avalanche" })).toContainText(/Degré \d sur 5/);
+  await expect(page.getByRole("button", { name: "Imprimer ou enregistrer en PDF" })).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});
+
+test("l'enregistrement de la sortie ne décale pas la page sous le doigt", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click({ trial: true });
+  // Hauteurs relevées à chaque image, du choix du lieu jusqu'à la ligne « Gardée sur cet appareil ».
+  const heights = await page.evaluate(async () => {
+    const seen = new Set<number>();
+    [...document.querySelectorAll("button")].find((button) => button.textContent === "Vanoise")!.click();
+    for (let saved = false; !saved; ) {
+      await new Promise((done) => requestAnimationFrame(done));
+      const actions = document.querySelector(".prep-actions");
+      if (!actions || !document.querySelector(".prep-chosen")) continue;
+      seen.add(actions.getBoundingClientRect().height);
+      saved = !!actions.textContent?.includes("Gardée sur cet appareil");
+    }
+    return [...seen];
+  });
+  expect(heights).toHaveLength(1);
+});
+
+test("itinéraires de la zone à 360 px : chaque fiche camptocamp a son lien, d'un seul tenant", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await page.getByRole("button", { name: /autour de Vanoise/ }).click();
+  const zone = page.getByRole("region", { name: "Itinéraires de la zone" });
+  const rows = zone.getByRole("listitem");
+  await expect(rows.first()).toBeVisible();
+  const c2c = rows.filter({ has: page.getByRole("button", { name: /camptocamp ·/ }) });
+  const links = zone.getByRole("link", { name: /^Fiche camptocamp \(nouvel onglet\)/ });
+  expect(await c2c.count()).toBeGreaterThan(0);
+  await expect(links).toHaveCount(await c2c.count());
+  for (const row of await c2c.all()) {
+    const link = row.getByRole("link");
+    await expect(link).toHaveAttribute("href", /^https:\/\/www\.camptocamp\.org\/routes\/\d+$/);
+    await expect(link).toHaveAttribute("target", "_blank");
+    expect(await link.evaluate((a) => { const range = document.createRange(); range.selectNodeContents(a); return range.getClientRects().length; })).toBe(1);
+  }
+  await expect(zone).toContainText("© contributeurs de camptocamp.org (CC BY-SA)");
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});

@@ -1,15 +1,15 @@
 import type { MetadataRoute } from "next";
-import { ACTIVE_DIRECTION, getDirection } from "@/design/tokens";
+import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
 
 /**
  * Manifeste d'installation (PWA). Icônes tirées du logo provisoire du dépôt (`src/app/icon.svg`, rastérisé
  * dans `public/icon-192.png` et `public/icon-512.png`) : aucun logo inventé. Couleurs tirées de la
- * palette claire en vigueur (`src/design/tokens.ts`).
+ * palette claire en vigueur (`src/ui/styles/tokens.ts`).
  */
 export default function manifest(): MetadataRoute.Manifest {
   const { bg, accent } = getDirection(ACTIVE_DIRECTION).light;
   return {
-    name: "AlpiSafe — préparer une sortie en montagne",
+    name: "AlpiSafe : préparer une sortie en montagne",
     short_name: "AlpiSafe",
     description: "Prépare ta sortie en montagne : météo, bulletins d'avalanche, itinéraires, refuges, fiche et trace, chaque donnée avec sa source et sa date.",
     start_url: "/fr",

@@ -1,23 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { panelHref } from "@/domain/map/panel-tab";
-import { HUTS_MAX } from "@/domain/outing/huts";
-import { CENTER_RADIUS_M, HUT_COMMENTS_MAX, LIST_LIMIT, TRACK_MARGIN_M } from "@/domain/refuges/refuges";
-import { fr } from "@/i18n/fr";
-import { frOuverture } from "@/i18n/fr-refuges-ouverture";
-import { providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { panelHref } from "@/features/carte/logique/panel-tab";
+import { HUTS_MAX } from "@/features/preparation-sorties/logique/sortie/huts";
+import { CENTER_RADIUS_M, HUT_COMMENTS_MAX, LIST_LIMIT, TRACK_MARGIN_M } from "@/features/refuges/logique/refuges";
+import { fr } from "@/shared/i18n/fr";
+import { frOuverture } from "@/shared/i18n/fr-refuges-ouverture";
+import { providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 const t = fr.outilRefugesPage;
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/outils/refuges",
   title: "Trouver un refuge pour une sortie en montagne",
-  description: "Ce que l’onglet Explorer d’AlpiSafe lit déjà sur refuges.info : recherche, fiche de chaque refuge, ce qu’il ne dit pas, ce qui part de l’appareil.",
+  description: "La recherche de refuges d’AlpiSafe avec refuges.info : fiche de chaque refuge, ce que refuges.info ne dit pas, ce qui part de l’appareil.",
 });
 
 export default function OutilRefugesPage() {
@@ -30,14 +30,13 @@ export default function OutilRefugesPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Trouver un refuge", path: "/fr/outils/refuges" }])} />
       <TextPage
-        eyebrow={t.eyebrow}
         title={t.title}
         lede={t.lede}
         summary={[
-          { id: "fait", label: "Ce que fait l’onglet Explorer" },
-          { id: "limites", label: "Ce que refuges.info ne dit pas" },
-          { id: "confidentialite", label: "Ce qui part de ton appareil" },
-          { id: "sources", label: "Sources et licences" },
+          { id: "fait", label: t.faitTitle },
+          { id: "limites", label: t.limitesTitle },
+          { id: "confidentialite", label: t.confidentialiteTitle },
+          { id: "sources", label: t.sourcesTitle },
         ]}
       >
         <p>

@@ -97,6 +97,58 @@ Bien à vous,
 
 ---
 
+## 3 bis. Association Camptocamp : relance après les conditions d'API du 19/12
+
+Brouillon préparé le 24/12/2026, **envoyé par la personne le 24/12/2026** depuis Gmail à board@camptocamp.org, réponse attendue (adresse des administrateurs, article 106727, lue le 24/12/2026). Il relance la lettre du 14/12 et demande comment traiter AlpiSafe tant qu'il n'a pas de personne morale. Avant d'envoyer : vérifie que les phrases sur les revenus sont toujours vraies, et retire « des offres payantes sont envisagées » si tu y as renoncé.
+
+**À :** board@camptocamp.org
+**Objet :** AlpiSafe et les conditions d'utilisation de l'API (suite à mon message du 14/12)
+
+Bonjour,
+
+Je vous ai écrit le 14 décembre au sujet d'AlpiSafe (https://alpisafe.vercel.app), une application web qui aide à préparer une sortie en montagne. J'ai lu depuis vos conditions d'utilisation de l'API, publiées le 19 décembre, et j'ai mis l'application en conformité :
+
+- un User-Agent qui nomme AlpiSafe et son adresse ;
+- au plus 30 demandes par minute depuis notre serveur, réponses gardées une heure, bien sous votre limite ;
+- sur chaque itinéraire affiché : les contributeurs nommés, la licence CC BY-SA et un lien « Voir ou corriger sur camptocamp » ; les mêmes informations dans le GPX exporté et la fiche imprimable ;
+- les sorties et récits (CC BY-NC-ND) ne sont jamais recopiés, seulement reliés.
+
+AlpiSafe est aujourd'hui un projet personnel et bénévole : pas de publicité, pas de paiement, pas de structure juridique. Des offres payantes sont envisagées plus tard. Je souhaite adhérer comme personne morale dès qu'une structure existera, et en tout cas avant toute version payante.
+
+D'ici là, comment souhaitez-vous que je procède ? Une adhésion individuelle de soutien vous conviendrait-elle pour la période bénévole, ou préférez-vous que je limite l'usage de l'API (par exemple en le coupant à l'ouverture au public) jusqu'à l'adhésion ?
+
+Merci pour votre travail et celui des contributeurs.
+
+Bien à vous,
+
+[signature]
+
+---
+
+## 3 ter. Association Camptocamp : textes des fiches
+
+Brouillon préparé le 24/12/2026, **envoyé par la personne** (confirmé le 25/12/2026), réponse attendue. La lettre du 14/12 disait qu'AlpiSafe ne copiait « ni description, ni remarques, ni matériel » : ce n'est plus vrai depuis la PR 92. Si l'association refuse, retirer les textes.
+
+**À :** board@camptocamp.org
+**Objet :** AlpiSafe : reprise des textes sous CC BY-SA
+
+Bonjour,
+
+Un complément à mes messages du 14 et du 24 décembre. Je vous avais écrit qu'AlpiSafe ne reprenait ni description, ni remarques, ni matériel. Je voudrais maintenant afficher aussi :
+
+- sur la fiche d'un itinéraire, le résumé, la description, les remarques et le matériel ;
+- les fiches des refuges, abris, bivouacs, points d'eau et accès autour d'un lieu.
+
+Chaque fiche nomme ses contributeurs, porte la mention CC BY-SA et un lien vers votre page pour la voir ou la corriger. Les sorties, les récits et les images ne sont toujours pas repris. Les limites de débit restent les mêmes.
+
+Si cela vous pose un problème, dites-le-moi et je retirerai ces textes.
+
+Bien à vous,
+
+[signature]
+
+---
+
 ## 4. IGN : licence de la carte des pentes
 
 Brouillon préparé le 10/12/2026, **envoyé par la personne le 14/12/2026**, réponse attendue. Contexte : aucune fiche ni licence propre à la couche « Carte des pentes » (`GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN`) ; l'usage repose sur la clause des CGU de cartes.gouv.fr (Licence Ouverte par défaut). Adresse : formulaire de contact de cartes.gouv.fr ou de geoservices.ign.fr, à choisir toi-même.

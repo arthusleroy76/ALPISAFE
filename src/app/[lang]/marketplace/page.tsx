@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 export const metadata: Metadata = {
   ...pageMetadata({
@@ -20,7 +20,6 @@ export default function MarketplacePage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Marketplace", path: "/fr/marketplace" }])} />
       <TextPage
-        eyebrow="Marketplace"
         title="Marketplace : pas encore ouverte"
         notice={<p className="notice">Il n’y a ici ni annonce, ni compte, ni paiement, et rien à remplir. Aucune date d’ouverture n’est annoncée.</p>}
         summary={[{ id: "prevu", label: "Ce qui est prévu" }, { id: "protege", label: "Le matériel qui protège" }, { id: "attendant", label: "En attendant" }]}
@@ -46,7 +45,7 @@ export default function MarketplacePage() {
         </section>
         <section aria-labelledby="attendant">
         <h2 id="attendant">En attendant</h2>
-        <p><Link href="/fr/carte?onglet=sortie">Prépare ta prochaine sortie</Link> ou <Link href="/fr/carte">explore la carte</Link>.</p>
+        <p><Link href="/fr/preparer">Prépare ta prochaine sortie</Link> ou <Link href="/fr/carte">explore la carte</Link>.</p>
         </section>
       </TextPage>
       <SiteFooter />

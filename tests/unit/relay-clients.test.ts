@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchBulletin } from "../../src/lib/avalanche";
-import { fetchBra } from "../../src/lib/bra";
+import { fetchBulletin } from "../../src/features/meteo-avalanches/avalanches/donnees/avalanche";
+import { fetchBra } from "../../src/features/meteo-avalanches/avalanches/donnees/bra";
 
 /**
  * Les relais d'AlpiSafe sont sur le même site que la page. Derrière la protection d'accès

@@ -17,9 +17,9 @@ Toutes les données sont **fictives** (Pointe Fictive, club fictif, bulletin fic
 
 ## Ce qui est repris du site
 
-- Tokens de `src/design/tokens.ts` (direction Glacier) recopiés à la main : fond `#fff` et encre `#000` en clair, l'inverse en sombre (gris `#6d6d6d` / `#9a9a9a`), orange « à vérifier » (`#a63a00` / `#ee6018`), bleu d'information, trace violette (`#86176f` / `#ff8fe6`), fil rouge de l'accueil seulement. Aucune couleur d'interface : l'ouvert est en noir plein. Inter, angles 0, pilules de 75 px.
+- Tokens de `src/ui/styles/tokens.ts` (direction Glacier) recopiés à la main : fond `#fff` et encre `#000` en clair, l'inverse en sombre (gris `#6d6d6d` / `#9a9a9a`), orange « à vérifier » (`#a63a00` / `#ee6018`), bleu d'information, trace violette (`#86176f` / `#ff8fe6`), fil rouge de l'accueil seulement. Aucune couleur d'interface : l'ouvert est en noir plein. Inter, angles 0, pilules de 75 px.
 - Composants : en-tête avec onglets du haut, barre d'onglets fixe en bas sur téléphone (quatre cases), `StepBar` (cinq étapes avec le compte de ce qui reste à renseigner), blocs repliables, `.notice`, `.pill`, tableau de synthèse.
-- Textes de `src/i18n/synthesis.ts` et de la page d'accueil, repris tels quels quand ils existent.
+- Textes de `src/shared/i18n/synthesis.ts` et de la page d'accueil, repris tels quels quand ils existent.
 - Accueil sombre, comme sur le site ; la scène 3D est remplacée par des courbes de niveau fixes et le fil rouge, avec la mention « illustratif, pas un itinéraire ». Les autres écrans sont montrés en thème clair ; le thème sombre est prévu par les mêmes variables (classe `.sombre` dans le CSS) mais non montré, sauf l'accueil.
 
 ## Choix faits

@@ -39,10 +39,208 @@
     },
     "STABILITE": {
      "SitAvalTyp": {
-      "SAT1": "1",
-      "SAT2": ""
+      "SAT1": "2",
+      "SAT2": "3"
      },
      "TEXTE": "Stabilité fictive."
+    },
+    "QUALITE": {
+     "TEXTE": "Enneigement fictif.\nQualité de la neige : texte fictif."
+    },
+    "ENNEIGEMENT": {
+     "NIVEAU": [
+      {
+       "ALTI": "1500",
+       "N": "12",
+       "S": "7"
+      },
+      {
+       "ALTI": "2000",
+       "N": "63",
+       "S": "41"
+      },
+      {
+       "ALTI": "2500",
+       "N": "111",
+       "S": "77"
+      }
+     ],
+     "DATE": "2026-12-09T00:00:00",
+     "LimiteSud": "1350",
+     "LimiteNord": "1150"
+    },
+    "NEIGEFRAICHE": {
+     "NEIGE24H": [
+      {
+       "DATE": "2026-12-06T00:00:00",
+       "SS24Min": "1",
+       "SS24Max": "3",
+       "RR24": ""
+      },
+      {
+       "DATE": "2026-12-07T00:00:00",
+       "SS24Min": "11",
+       "SS24Max": "17",
+       "RR24": ""
+      },
+      {
+       "DATE": "2026-12-08T00:00:00",
+       "SS24Min": "0",
+       "SS24Max": "0",
+       "RR24": "4"
+      },
+      {
+       "DATE": "2026-12-09T00:00:00",
+       "SS24Min": "2",
+       "SS24Max": "6",
+       "RR24": "0"
+      },
+      {
+       "DATE": "2026-12-10T00:00:00",
+       "SS24Min": "9",
+       "SS24Max": "13",
+       "RR24": ""
+      },
+      {
+       "DATE": "2026-12-11T00:00:00",
+       "SS24Min": "0",
+       "SS24Max": "0",
+       "RR24": ""
+      }
+     ],
+     "ALTITUDESS": "1800"
+    },
+    "METEO": {
+     "COMMENTAIRE": "Commentaire météo fictif.",
+     "ECHEANCE": [
+      {
+       "DATE": "2026-12-10T06:00:00",
+       "FF1": "25",
+       "DD1": "NO",
+       "FF2": "45",
+       "DD2": "N",
+       "ISO0": "1700",
+       "PLUIENEIGE": "1300",
+       "TEMPSSENSIBLE": "61",
+       "MERNUAGES": "-1"
+      },
+      {
+       "DATE": "2026-12-10T12:00:00",
+       "FF1": "15",
+       "DD1": "Vrb",
+       "FF2": "35",
+       "DD2": "O",
+       "ISO0": "2100",
+       "PLUIENEIGE": "-1",
+       "TEMPSSENSIBLE": "1",
+       "MERNUAGES": "-1"
+      },
+      {
+       "DATE": "2026-12-10T18:00:00",
+       "FF1": "5",
+       "DD1": "_",
+       "FF2": "20",
+       "DD2": "SO",
+       "ISO0": "2300",
+       "PLUIENEIGE": "-1",
+       "TEMPSSENSIBLE": "7",
+       "MERNUAGES": "1400"
+      },
+      {
+       "DATE": "2026-12-11T00:00:00",
+       "FF1": "30",
+       "DD1": "S",
+       "FF2": "55",
+       "DD2": "S",
+       "ISO0": "1900",
+       "PLUIENEIGE": "1500",
+       "TEMPSSENSIBLE": "83",
+       "MERNUAGES": "-1"
+      }
+     ],
+     "ALTITUDEVENT1": "2000",
+     "ALTITUDEVENT2": "3000"
+    },
+    "BSH": {
+     "METEO": {
+      "ECHEANCE": {
+       "DATE": "2026-12-03T06:00:00",
+       "FF1": "99",
+       "DD1": "S",
+       "FF2": "99",
+       "DD2": "S",
+       "ISO0": "999",
+       "PLUIENEIGE": "-1",
+       "TEMPSSENSIBLE": "1"
+      }
+     },
+     "NEIGEFRAICHE": {
+      "NEIGE24H": [
+       {
+        "DATE": "2026-12-04T00:00:00",
+        "SS24Min": "4",
+        "SS24Max": "9"
+       },
+       {
+        "DATE": "2026-12-05T00:00:00",
+        "SS24Min": "5",
+        "SS24Max": "10"
+       },
+       {
+        "DATE": "2026-12-06T00:00:00",
+        "SS24Min": "6",
+        "SS24Max": "11"
+       },
+       {
+        "DATE": "2026-12-07T00:00:00",
+        "SS24Min": "7",
+        "SS24Max": "12"
+       },
+       {
+        "DATE": "2026-12-08T00:00:00",
+        "SS24Min": "8",
+        "SS24Max": "13"
+       },
+       {
+        "DATE": "2026-12-09T00:00:00",
+        "SS24Min": "9",
+        "SS24Max": "14"
+       }
+      ],
+      "ALTITUDESS": "1800"
+     },
+     "RISQUES": {
+      "RISQUE": [
+       {
+        "DATE": "2026-12-03T00:00:00",
+        "RISQUEMAXI": "1"
+       },
+       {
+        "DATE": "2026-12-04T00:00:00",
+        "RISQUEMAXI": "2"
+       },
+       {
+        "DATE": "2026-12-05T00:00:00",
+        "RISQUEMAXI": "3"
+       },
+       {
+        "DATE": "2026-12-06T00:00:00",
+        "RISQUEMAXI": "4"
+       },
+       {
+        "DATE": "2026-12-07T00:00:00",
+        "RISQUEMAXI": "3"
+       },
+       {
+        "DATE": "2026-12-08T00:00:00",
+        "RISQUEMAXI": "-1"
+       },
+       {
+        "DATE": "2026-12-09T00:00:00",
+        "RISQUEMAXI": "2"
+       }
+      ]
+     }
     },
     "TYPEBULLETIN": "BRA",
     "ID": "8",

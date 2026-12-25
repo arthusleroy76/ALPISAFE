@@ -1,5 +1,5 @@
 import { connection } from "next/server";
-import { readEuregioBulletin } from "@/lib/avalanche-server";
+import { readEuregioBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche-server";
 
 /** Bulletin de l'Euregio et de Carinthie relayé tel que lu : la demande ne porte aucune coordonnée. */
 export async function GET() {

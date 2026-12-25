@@ -22,12 +22,13 @@ Ouverts dans un navigateur sans écran, page centrée sur le point demandé.
 | cartes.gouv.fr | `/explorer-les-cartes/?c=<lon>,<lat>&z=13` |
 | map.geo.admin.ch | `/#/map?lang=fr&swisssearch=<lon>,<lat>` ([paramètres publiés](https://docs.geo.admin.ch/map-viewer/url-parameters.html)) |
 | refuges.info | `/nav#map=12/<lon>/<lat>` |
+| camptocamp (vu le 24/12/2026) | `/outings?bbox=<ouest>,<sud>,<est>,<nord>`, en mètres EPSG:3857 : un carré de 20 km autour du point arrondi, sorties les plus récentes d’abord |
 
 Les autres liens vont à l'accueil ou à la rubrique du site.
 
 ## Écartés
 
-Strava (OAuth de son propre compte, plus tard), Iphigénie et Soulane (applications), meteo-alpes.fr et Metaskirando (certificat HTTPS invalide), Randomarche (introuvable), Descente-canyon (canyon hors périmètre).
+Strava (OAuth de son propre compte, plus tard), Soulane (application ; Iphigénie est reliée depuis le 24/12), meteo-alpes.fr et Metaskirando (certificat HTTPS invalide), Randomarche (introuvable), Descente-canyon (canyon hors périmètre).
 
 ## À faire
 

@@ -1,5 +1,5 @@
 // Télécharge les contours CC0 des micro-régions EAWS du Tyrol, de la Carinthie, de Bolzano et de Trente,
-// les simplifie, puis les écrit dans `src/design/eaws-regions.json` (polygones joints par `regionID` au bulletin).
+// les simplifie, puis les écrit dans `src/features/meteo-avalanches/avalanches/donnees/eaws-regions.json` (polygones joints par `regionID` au bulletin).
 // Usage : node scripts/eaws-regions.mjs (réseau requis ; à relancer si les micro-régions changent)
 import { writeFile } from "node:fs/promises";
 
@@ -78,6 +78,6 @@ const content = {
   copiedAt: new Date().toISOString().slice(0, 10),
   regions,
 };
-const out = new URL("../src/design/eaws-regions.json", import.meta.url);
+const out = new URL("../src/features/meteo-avalanches/avalanches/donnees/eaws-regions.json", import.meta.url);
 await writeFile(out, `${JSON.stringify(content)}\n`);
 console.log(`eaws-regions.json : ${regions.length} micro-régions, ${(JSON.stringify(content).length / 1024).toFixed(1)} Ko`);

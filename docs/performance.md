@@ -10,7 +10,8 @@ Ce sont ici des **mesures de laboratoire**. Les données d'usage réelles (Searc
 | Page | JavaScript max | Styles max | Polices max | CLS max |
 |---|---|---|---|---|
 | `/fr` | 420 Ko | 24 Ko | 64 Ko | 0,1 |
-| `/fr/carte` | 600 Ko | 36 Ko | 64 Ko | 0,1 |
+| `/fr/carte` | 530 Ko | 30 Ko | 64 Ko | 0,1 |
+| `/fr/carte/outils` | 600 Ko | 36 Ko | 64 Ko | 0,1 |
 | `/fr/preparer` | 560 Ko | 35 Ko | 64 Ko | 0,1 |
 | `/fr/sources` | 300 Ko | 24 Ko | 64 Ko | 0,1 |
 | `/fr/securite` | 300 Ko | 24 Ko | 64 Ko | 0,1 |
@@ -37,7 +38,9 @@ Relevé du 10 décembre 2026 (build local, Mac ; « appui » = la plus longue r�
 
 À retenir :
 - L'accueil 3D est le plus proche de la limite : 2,04 s pour 2,5 s. C'est la page à surveiller.
-- Les pages ne pèsent que leur propre code : la carte (MapLibre) n'est chargée que sur `/fr/carte`.
+- Les pages ne pèsent que leur propre code : la carte (MapLibre) n'est chargée que sur les pages qui en montrent une.
+
+Le 24/12/2026, la carte réduite (`/fr/carte` : recherche de lieu, zoom, crédits) pèse 521 Ko de JavaScript et 28 Ko de styles, contre 579 Ko et 27 Ko pour les outils (`/fr/carte/outils`). L'essentiel est MapLibre.
 - Un gros GPX (10 Mo) est lu dans un worker : un seul blocage de 88 ms au lieu d'environ 530 ms.
 
 Limites :

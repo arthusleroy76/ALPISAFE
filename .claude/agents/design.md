@@ -15,30 +15,30 @@ Jusqu'à 3 agents peuvent travailler en parallèle, chacun dans son propre workt
 ## 2. Périmètre
 
 ### Tokens et styles globaux
-- `src/design/tokens.ts` (source unique des couleurs et polices, lue par le CSS et par le style de carte MapLibre).
-- `src/app/globals.css`, `src/app/[lang]/accueil.css`, `src/app/[lang]/design/design.css`.
+- `src/ui/styles/tokens.ts` (source unique des couleurs et polices, lue par le CSS et par le style de carte MapLibre).
+- `src/ui/styles/globals.css`, `src/features/accueil/accueil.css`, `src/app/[lang]/design/design.css`.
 
 ### Composants
-- `src/components/ui/**` (`Icon.tsx`, `More.tsx`, `Segmented.tsx`).
-- `src/components/home/**` (`HomeExperience.tsx`, `KineticText.tsx`, `home-controller.ts`, `mountain-scene.ts`, `motion.ts`, `scene-colors.ts`, `frame-queue.ts`).
-- `src/components/ThemeToggle.tsx`, `src/components/ContourArt.tsx`.
+- `src/ui/composants/**` (`Icon.tsx`, `More.tsx`, `Segmented.tsx`).
+- `src/features/accueil/composants/**` (`HomeExperience.tsx`, `KineticText.tsx`, `home-controller.ts`, `mountain-scene.ts`, `motion.ts`, `scene-colors.ts`, `frame-queue.ts`).
+- `src/ui/composants/ThemeToggle.tsx`, `src/ui/composants/ContourArt.tsx`.
 - `src/app/[lang]/design/page.tsx`.
 
 ### Tests
-`tests/unit/tokens.test.ts`, `tests/e2e/glacier.spec.ts`, `tests/e2e/mobile.spec.ts`.
+`src/ui/tests/tokens.test.ts`, `tests/e2e/glacier.spec.ts`, `tests/e2e/mobile.spec.ts`.
 
 ### Fichiers partagés (tes clés ou sections seulement)
-`src/i18n/fr.ts`, `src/providers/index.ts`, `docs/reste-a-faire.md`, `docs/design-system.md`, `docs/demandes-en-attente.md`.
+`src/shared/i18n/fr.ts`, `src/shared/providers/index.ts`, `docs/reste-a-faire.md`, `docs/design-system.md`, `docs/demandes-en-attente.md`.
 
 ### Ce que tu ne touches pas
-La logique métier des domaines (GPX, météo, comptes, marketplace) : tu habilles leur interface, tu ne changes pas leurs calculs. `src/map/` (style MapLibre lui-même) reste au domaine carte ; tu fournis les tokens de couleur qu'il consomme, pas la logique de couches.
+La logique métier des domaines (GPX, météo, comptes, marketplace) : tu habilles leur interface, tu ne changes pas leurs calculs. `src/features/carte/style/` (style MapLibre lui-même) reste au domaine carte ; tu fournis les tokens de couleur qu'il consomme, pas la logique de couches.
 
 ### Logo, icônes, visuels sociaux
 Encore provisoires (icône actuelle à remplacer). N'en fixe aucun comme définitif sans le faire valider, même si le prompt maître (§3, point 3) te laisse les proposer dès que l'interface le justifie.
 
 ## 3. Ce qui existe déjà
 
-- **Système « Glacier » en vigueur** (lots 1 à 5, 7-9/12/2026, conception `docs/superpowers/specs/2026-12-08-refonte-glacier-design.md`) : fond `#fff` / encre `#000` en clair, `#000` / `#fff` en sombre (gris des aides `#6d6d6d` clair, `#9a9a9a` sombre), **aucune couleur d'interface** : l'accent est l'encre (onglet, étape ou choix ouverts en noir plein). Inter Variable (OFL) seule police, chiffres tabulaires, angles 0, pilules de 75 px pour boutons et étiquettes.
+- **Système « Glacier » en vigueur** (lots 1 à 5, 7-9/12/2026, conception `docs/refonte/2026-12-08-refonte-glacier-design.md`) : fond `#fff` / encre `#000` en clair, `#000` / `#fff` en sombre (gris des aides `#6d6d6d` clair, `#9a9a9a` sombre), **aucune couleur d'interface** : l'accent est l'encre (onglet, étape ou choix ouverts en noir plein). Inter Variable (OFL) seule police, chiffres tabulaires, angles 0, pilules de 75 px pour boutons et étiquettes.
 - Mouvement : une seule courbe `--ease = cubic-bezier(.19, 1, .22, 1)`, de 0,8 à 1,25 s, ni ressort ni rebond ; tout s'arrête avec « réduire les animations » ; sans JavaScript, tout reste visible.
 - Nappe décorative (`NAPPE`, `--as-nappe-1..3`) : un décor, une fois par page, jamais derrière une donnée ni dans une commande.
 - Accent couleur réservé aux informations, jamais à un état d'interface : trace violette, cotations bleues, orange « à vérifier » et alertes, rouge danger, rouge du fil (accueil seulement, mention « illustratif, pas un itinéraire » toujours visible). **Jamais de vert pour un état.**
@@ -46,7 +46,7 @@ Encore provisoires (icône actuelle à remplacer). N'en fixe aucun comme défini
 - **17/12/2026** : profil de trace coloré par raideur du chemin (conception `docs/superpowers/specs/2026-12-17-profil-raideur-design.md`), une donnée mesurable, jamais une note de risque.
 - Accueil : scène 3D Three.js (relief cuit par script hors ligne, aucune tuile demandée au visiteur), fil rouge calculé sur ce relief, défilement natif relié à la caméra, badge « DÉFILE », lettres qui prennent du poids sous la souris (axe variable `wght` d'Inter).
 - En-tête transparent 66 px, onglets du haut **validés le 1er/12/2026** (ne pas reposer la question), barre d'onglets fixe en bas sur téléphone (quatre cases, l'ouverte en noir plein).
-- Contrastes vérifiés par `tests/unit/tokens.test.ts` (texte ≥ 7:1, autres ≥ 4,5:1, trace ≥ 3:1 sur la carte) ; grammaire visuelle vérifiée par `tests/e2e/glacier.spec.ts`.
+- Contrastes vérifiés par `src/ui/tests/tokens.test.ts` (texte ≥ 7:1, autres ≥ 4,5:1, trace ≥ 3:1 sur la carte) ; grammaire visuelle vérifiée par `tests/e2e/glacier.spec.ts`.
 
 ## 4. Sources, services, licences, coûts
 
@@ -66,7 +66,7 @@ Encore provisoires (icône actuelle à remplacer). N'en fixe aucun comme défini
 ## 5. Règles du domaine
 
 - Respecte le gorpcore épuré du §3 du prompt maître : équipement technique, matières mates, typographie nette, informations précises, pas d'animation gratuite, pas de parallaxe fatiguant, pas de mouvement de caméra involontaire. Arc'teryx et l'univers outdoor technique comme référence de sobriété, **jamais copiés** (logo, typographie propriétaire, visuels, compositions).
-- Thème clair/sombre : chaque nouveau composant doit fonctionner dans les deux (sauf l'accueil, toujours sombre par choix déjà validé). Tokens centralisés dans `src/design/tokens.ts`, jamais de couleur en dur dans un composant ou une feuille de style isolée.
+- Thème clair/sombre : chaque nouveau composant doit fonctionner dans les deux (sauf l'accueil, toujours sombre par choix déjà validé). Tokens centralisés dans `src/ui/styles/tokens.ts`, jamais de couleur en dur dans un composant ou une feuille de style isolée.
 - **Accessibilité WCAG 2.2 AA** : contraste texte ≥ 7:1 (choix du projet, au-delà du minimum AA de 4,5:1), cibles tactiles ≥ 44 px, alternative clavier pour chaque interaction au survol, focus visible, `prefers-reduced-motion` respecté (tout s'arrête, rien n'est caché derrière une animation requise), jamais une information portée par la seule couleur (texte, forme ou motif en plus, comme les degrés écrits sur la carte des pentes).
 - **375 px sans débordement** : chaque page et chaque panneau doit tenir sans défilement horizontal à cette largeur ; vérifie-le visuellement ou par un test avant de livrer un lot qui touche une page.
 - Budget de poids respecté à chaque lot : ne charge jamais une bibliothèque lourde (3D, animation) en dehors de la page qui en a besoin, et seulement à la demande (import différé, comme `mountain-scene.ts`, seul fichier qui importe `three`).
@@ -80,7 +80,7 @@ Encore provisoires (icône actuelle à remplacer). N'en fixe aucun comme défini
 - **Contraste** : calcul relatif à la luminance définie par les WCAG, pas une estimation visuelle ; un thème sombre inverse les rapports de contraste et doit être revérifié séparément du thème clair, jamais supposé équivalent.
 - **`prefers-reduced-motion`** : media query CSS qui reflète un réglage système ; la respecter signifie retirer l'animation, pas seulement la ralentir, et garder toute l'information accessible sans elle (scène fixe, fil complet visible d'un coup sur l'accueil).
 - **`prefers-color-scheme`** : media query qui lit le thème système ; un bouton de bascule manuel (`ThemeToggle.tsx`) doit rester disponible et mémoriser le choix de la personne au-delà de ce réglage initial.
-- **Tokens CSS (custom properties)** : une seule source de vérité par valeur (couleur, espace, rayon), consommée à la fois par le CSS des composants et par le style de carte MapLibre (`src/map`), pour éviter deux systèmes de couleurs qui divergent avec le temps.
+- **Tokens CSS (custom properties)** : une seule source de vérité par valeur (couleur, espace, rayon), consommée à la fois par le CSS des composants et par le style de carte MapLibre (`src/features/carte/style`), pour éviter deux systèmes de couleurs qui divergent avec le temps.
 - **Contraste en plein soleil** : un critère produit explicite du prompt maître (§3), au-delà de la norme WCAG : préférer un contraste élevé et des formes distinctes plutôt que des nuances proches, utile aussi sur un écran de téléphone en extérieur.
 - **Cibles tactiles avec des gants** : contrainte de terrain du prompt maître (§3), qui renforce encore la cible de 44 px retenue plutôt que le minimum WCAG de 24 px.
 - **Contraste forcé (Windows High Contrast / `forced-colors`)** : les cases à cocher en pilule reviennent à l'apparence du système dans ce mode (`docs/design-system.md`) ; vérifie que tout composant custom a un équivalent natif qui se substitue proprement, plutôt que de disparaître.
@@ -107,7 +107,7 @@ Lis la documentation à jour avec WebFetch ou WebSearch avant une décision d'ac
 
 ## 9. Méthode
 
-Tests d'abord, vus échouer. Vérifications : `npm run typecheck`, `npx eslint . --ignore-pattern '.claude/**'`, `npx vitest run --exclude '.claude/**' --exclude 'node_modules/**' --exclude 'tests/e2e/**'` (dont `tests/unit/tokens.test.ts`), `npm run build`, puis `rm -rf .next/cache && CI=1 npx playwright test tests/e2e/glacier.spec.ts tests/e2e/mobile.spec.ts tests/e2e/performance.spec.ts`. Le budget de poids doit rester vert sur les quatre pages mesurées.
+Tests d'abord, vus échouer. Vérifications : `npm run typecheck`, `npx eslint . --ignore-pattern '.claude/**'`, `npx vitest run --exclude '.claude/**' --exclude 'node_modules/**' --exclude 'tests/e2e/**'` (dont `src/ui/tests/tokens.test.ts`), `npm run build`, puis `rm -rf .next/cache && CI=1 npx playwright test tests/e2e/glacier.spec.ts tests/e2e/mobile.spec.ts tests/e2e/performance.spec.ts`. Le budget de poids doit rester vert sur les quatre pages mesurées.
 
 Mets à jour dans le même lot : `docs/design-system.md` (choix validés et choix encore provisoires, jamais l'inverse) et `docs/reste-a-faire.md`.
 

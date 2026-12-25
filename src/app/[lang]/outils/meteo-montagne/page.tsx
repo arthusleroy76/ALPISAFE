@@ -1,37 +1,37 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { panelHref } from "@/domain/map/panel-tab";
-import { COMPARE_MODELS } from "@/domain/weather/compare";
-import { WEATHER_LIMITS } from "@/domain/weather/layers";
-import { fr } from "@/i18n/fr";
-import { providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { panelHref } from "@/features/carte/logique/panel-tab";
+import { COMPARE_MODELS } from "@/features/meteo-avalanches/meteo/logique/compare";
+import { WEATHER_LIMITS } from "@/features/meteo-avalanches/meteo/logique/layers";
+import { fr } from "@/shared/i18n/fr";
+import { providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 const t = fr.outilMeteoPage;
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/outils/meteo-montagne",
   title: "Préparer la météo d’une sortie en montagne",
-  description: "Ce que lit l’onglet Météo d’AlpiSafe : prévision d’un point, comparaison de quatre modèles, météo aux heures de passage, ce qu’une prévision ne dit pas.",
+  description: "Ce que lit la météo d’AlpiSafe : prévision d’un point, comparaison de quatre modèles, météo aux heures de passage, ce qu’une prévision ne dit pas.",
 });
 
 export default function OutilMeteoPage() {
   if (!providers.weather.enabled) notFound();
-  const fait = [...t.fait, ...(providers.dwdWms.enabled ? [t.faitDwd] : []), ...(providers.rainviewer.enabled ? [t.faitRadar] : []), ...(providers.eumetview.enabled ? [t.faitClouds] : [])];
+  const fait = t.fait;
+  const mapLayers = [...(providers.dwdWms.enabled ? [t.faitDwd] : []), ...(providers.rainviewer.enabled ? [t.faitRadar] : []), ...(providers.eumetview.enabled ? [t.faitClouds] : [])];
   const limites = [fr.weather.limits, ...(providers.rainviewer.enabled ? [WEATHER_LIMITS.observation] : []), ...(providers.eumetview.enabled ? [WEATHER_LIMITS.satellite] : [])];
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Préparer la météo d’une sortie", path: "/fr/outils/meteo-montagne" }])} />
       <TextPage
-        eyebrow={t.eyebrow}
         title={t.title}
         lede={t.lede}
         summary={[
-          { id: "fait", label: "Ce que fait l’onglet Météo" },
+          { id: "fait", label: t.faitTitle },
           { id: "comparer", label: "Comparer les modèles" },
           { id: "limites", label: "Ce qu’une prévision ne dit pas" },
           { id: "confidentialite", label: "Ce qui part de ton appareil" },
@@ -39,7 +39,7 @@ export default function OutilMeteoPage() {
         ]}
       >
         <p>
-          <Link href={panelHref("meteo")} className="button button-primary">{t.cta}</Link>
+          <Link href="/fr/meteo" className="button button-primary">{t.cta}</Link>
         </p>
         <section aria-labelledby="fait">
           <h2 id="fait">{t.faitTitle}</h2>
@@ -48,6 +48,16 @@ export default function OutilMeteoPage() {
               <li key={item}>{item}</li>
             ))}
           </ul>
+          {mapLayers.length > 0 && (
+            <>
+              <p>{t.coucheIntro} <Link href={panelHref("meteo")}>{t.coucheLink}</Link></p>
+              <ul>
+                {mapLayers.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
         <section aria-labelledby="comparer">
           <h2 id="comparer">{t.comparerTitle}</h2>
@@ -101,7 +111,7 @@ export default function OutilMeteoPage() {
             {providers.eumetview.enabled && <li>EUMETSAT (Meteosat), CC BY 4.0 : images satellite des nuages.</li>}
           </ul>
           <p>
-            <Link href={panelHref("meteo")}>{t.carteLink}</Link>
+            <Link href="/fr/meteo">{t.carteLink}</Link>
             {" · "}
             <Link href="/fr/sources">{t.sourcesLink}</Link>
             {" · "}

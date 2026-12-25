@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { More } from "@/components/ui/More";
-import { fr } from "@/i18n/fr";
-import { bulletinAvailable, providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { More } from "@/ui/composants/More";
+import { fr } from "@/shared/i18n/fr";
+import { bulletinAvailable, providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/securite",
@@ -18,7 +18,6 @@ export default function SafetyPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Sécurité", path: "/fr/securite" }])} />
       <TextPage
-        eyebrow="Sécurité"
         title="Sécurité et limites"
         notice={<p className="notice notice-warn">Texte provisoire du prototype, à faire relire avant toute ouverture au public.</p>}
         summary={[{ id: "aide", label: "Ce qu’il aide à préparer" }, { id: "limites", label: "Ce que la carte ne dit pas" }, { id: "trace", label: "Ta trace GPX" }]}
@@ -31,10 +30,10 @@ export default function SafetyPage() {
         <h2 id="limites">Ce que la carte ne dit pas</h2>
         <ul>
           <li>Aucun itinéraire n’est vérifié, noté ou certifié.</li>
-          <li>L’horaire de l’onglet Préparer est une estimation tirée d’une règle de marche : il ignore les conditions et la technique. L’absence d’alerte ne veut rien dire.</li>
+          <li>L’horaire calculé d’après une trace est une estimation tirée d’une règle de marche : il ignore les conditions et la technique. L’absence d’alerte ne veut rien dire.</li>
           <li>La 3D et le profil viennent de modèles et de fichiers : ils peuvent être faux, surtout dans le raide.</li>
           {bulletinAvailable ? (
-            <li>La météo est la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Le bulletin d’avalanche suisse (SLF) couvre la Suisse et le Liechtenstein, tel que publié : son degré vaut pour une région, pas pour une pente, et le site du SLF fait foi. Ailleurs, rien n’est fourni : lis le bulletin du service officiel du pays.</li>
+            <li>La météo est la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Les bulletins d’avalanche sont ceux des services officiels, tels que publiés : leur degré vaut pour une région, pas pour une pente, et le site du service fait foi. Ils ne couvrent pas tous les massifs : là où rien n’est fourni, lis le bulletin du service officiel du pays.</li>
           ) : providers.weather.enabled ? (
             <li>La météo est la prévision d’un point, à la demande : un calcul de modèle, ni une mesure sur une crête ni un feu vert. Ni neige ni avalanche : lis le bulletin d’avalanche et les services officiels du pays.</li>
           ) : (

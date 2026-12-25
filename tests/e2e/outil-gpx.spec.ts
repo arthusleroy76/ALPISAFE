@@ -23,7 +23,7 @@ test("les sections principales sont là", async ({ page }) => {
 test("le bouton d'import mène à l'onglet Trace, qui propose d'importer une trace GPX", async ({ page }) => {
   await page.goto(PATH);
   await page.getByRole("link", { name: "Importer ma trace" }).click();
-  await expect(page).toHaveURL(/\/fr\/carte$/);
+  await expect(page).toHaveURL(/\/fr\/carte\/outils$/);
   await expect(page.getByText("Importer un fichier GPX")).toBeVisible();
 });
 

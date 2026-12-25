@@ -11,4 +11,4 @@ Direct, chaleureux, précis. On tutoie, on partage une information utile sans fa
 | Annonce (à venir) | « Ton annonce est en ligne. Plus l'état du matériel est clair, plus l'acheteur saura à quoi s'attendre. » |
 | Retour de sortie (à venir) | « Un accès a changé ? Ton retour daté peut aider la prochaine cordée. » |
 
-Interdits : fausse alerte, fausse confirmation de sécurité, « sûr » ou feu vert, message commercial déguisé en conseil. Distinguer « calculé », « du fichier », « estimé », « à vérifier ». Un message d'erreur dit ce qui s'est passé et quoi faire. Textes centralisés dans `src/i18n/fr.ts` quand ils sont partagés.
+Interdits : fausse alerte, fausse confirmation de sécurité, « sûr » ou feu vert, message commercial déguisé en conseil. Distinguer « calculé », « du fichier », « estimé », « à vérifier ». Un message d'erreur dit ce qui s'est passé et quoi faire. Textes centralisés dans `src/shared/i18n/fr.ts` quand ils sont partagés.

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
-import { providers } from "@/providers";
-import { answerSnow, readSnow } from "@/lib/snow-server";
+import { providers } from "@/shared/providers";
+import { answerSnow, readSnow } from "@/features/meteo-avalanches/meteo/donnees/snow-server";
 
 /**
  * Mesures de hauteur de neige du SLF relayées : sans paramètre, la liste des stations ; avec `?stations=A,B,C`, la dernière

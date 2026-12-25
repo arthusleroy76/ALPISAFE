@@ -55,8 +55,8 @@ test("la source se propose d'après le point : Suisse, Euregio, France", async (
   await openExplorer(page);
   await takeMassif(page, /Mont-Blanc/, "45.8700, 6.9000");
   await proposed("France (Météo-France)");
-  await expect(block(page).getByLabel("Massif")).toBeVisible();
-  await expect(block(page).getByText("AlpiSafe ne le déduit pas de ta position")).toBeVisible();
+  await expect(block(page).getByLabel("Massif")).toHaveValue("3");
+  await expect(block(page).getByText("Massif proposé d’après ton lieu", { exact: false })).toBeVisible();
 });
 
 test("le degré porte un pictogramme à la teinte de l'échelle, jamais vert, à côté du chiffre et du mot", async ({ page }) => {

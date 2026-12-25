@@ -1,11 +1,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DangerIcon } from "@/components/ui/DangerIcon";
-import { PROBLEM_PATHS, RATING_PATHS, RiskIcon, SIGN_PATHS } from "@/components/ui/RiskIcon";
-import { compassOf, elevationSide, PROBLEMS } from "@/domain/avalanche/common";
-import { SIGNS } from "@/domain/prepare/prep";
-import { GRADE_SCALES, gradeStep } from "@/domain/routes/grade-scales";
+import { DangerIcon } from "@/features/meteo-avalanches/avalanches/composants/DangerIcon";
+import { PROBLEM_PATHS, RATING_PATHS, RiskIcon, SIGN_PATHS } from "@/ui/composants/RiskIcon";
+import { compassOf, elevationSide, PROBLEMS } from "@/features/meteo-avalanches/avalanches/logique/common";
+import { SIGNS } from "@/features/preparation-sorties/logique/parcours/prep";
+import { GRADE_SCALES, gradeStep } from "@/features/itineraires/logique/grade-scales";
 
 describe("pictogrammes d’évaluation", () => {
   it("dessine chaque problème avalancheux, jamais la situation favorable ni l’absence de problème marqué", () => {

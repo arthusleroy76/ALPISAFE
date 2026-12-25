@@ -57,7 +57,7 @@ const { world, elevationAt } = terrariumSampler();
     return { ele: shape.value, major: shape.value % 600 === 0, d };
   }).filter((level) => level.d.length > 0);
   const out = { width, height, interval: 120, place: "autour de la Barre des Écrins", source: "Modèle de terrain Mapterhorn", generated: today, levels };
-  await writeFile("src/design/hero-contours.json", JSON.stringify(out));
+  await writeFile("src/ui/composants/hero-contours.json", JSON.stringify(out));
   console.log("courbes:", levels.length, "niveaux,", Math.round(JSON.stringify(out).length / 1024), "Ko");
 }
 

@@ -1,22 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { panelHref } from "@/domain/map/panel-tab";
-import { ITEMS_MAX, MODELS_MAX, publishedListsFor } from "@/domain/outing/checklist";
-import { COUNT_MAX, GEAR_MAX, GRAMS_MAX, LINES_MAX } from "@/domain/outing/pack";
-import { PIECES } from "@/domain/outing/party-check";
-import { fr } from "@/i18n/fr";
-import { providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { panelHref } from "@/features/carte/logique/panel-tab";
+import { ITEMS_MAX, MODELS_MAX, publishedListsFor } from "@/features/preparation-sorties/logique/sortie/checklist";
+import { COUNT_MAX, GEAR_MAX, GRAMS_MAX, LINES_MAX } from "@/features/preparation-sorties/logique/sortie/pack";
+import { PIECES } from "@/features/preparation-sorties/logique/sortie/party-check";
+import { fr } from "@/shared/i18n/fr";
+import { providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 const t = fr.outilSacPage;
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/outils/sac-et-checklist",
   title: "Préparer son sac et sa checklist de montagne",
-  description: "Ce que l’étape Équipe d’AlpiSafe fait déjà : peser son sac, cocher sa checklist, déclarer DVA, pelle et sonde par participant, sans liste imposée.",
+  description: "Cocher son matériel sans trace ; avec une trace, peser son sac et déclarer DVA, pelle et sonde par participant. Ce qu’AlpiSafe fait, sans liste imposée.",
 });
 
 /** « A, B et C » : jamais une simple virgule avant le dernier élément. */
@@ -35,7 +35,6 @@ export default function OutilSacPage() {
         data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Préparer son sac et sa checklist", path: "/fr/outils/sac-et-checklist" }])}
       />
       <TextPage
-        eyebrow={t.eyebrow}
         title={t.title}
         lede={t.lede}
         summary={[
@@ -48,7 +47,10 @@ export default function OutilSacPage() {
         ]}
       >
         <p>
-          <Link href={panelHref("sortie")} className="button button-primary">{t.cta}</Link>
+          <Link href="/fr/preparer" className="button button-primary">{t.cta}</Link>
+        </p>
+        <p>
+          {t.sansTrace} {t.avecTrace} <Link href={panelHref("sortie")}>{t.avecTraceLink}</Link> {t.avecTraceEtape}
         </p>
         <section aria-labelledby="sac">
           <h2 id="sac">{t.sacTitle}</h2>
@@ -104,7 +106,7 @@ export default function OutilSacPage() {
             <li>{t.sources}</li>
           </ul>
           <p>
-            <Link href={panelHref("sortie")}>{t.carteLink}</Link>
+            <Link href="/fr/preparer">{t.carteLink}</Link>
             {" · "}
             <Link href="/fr/sources">{t.sourcesLink}</Link>
             {" · "}

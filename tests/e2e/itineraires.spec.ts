@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { ROUTES_WARNING } from "../../src/domain/routes/routes";
+import { ROUTES_WARNING } from "../../src/features/itineraires/logique/routes";
 import { expect, goToStep, importTrack, info, openMap, readCenter, settled, test, type Network, openExplorer, searchZone } from "./support";
 
 const asked = (network: Network) =>
@@ -78,6 +78,13 @@ test("la fiche camptocamp : avertissement, date ancienne, cotations, liens et at
   await expect(card.getByRole("link", { name: /Voir ou corriger sur camptocamp/ })).toHaveAttribute("href", "https://www.camptocamp.org/routes/845733");
   // CC BY-SA : les contributeurs par leur nom, et le texte de la licence.
   await expect(card).toContainText("Contributeurs : Laurent Nogaro");
+  // Ce qui sert à préparer : chiffres lisibles, textes longs repliés, sans balisage.
+  const prep = card.getByRole("region", { name: "Pour préparer" });
+  await expect(prep).toContainText("Durée annoncée");
+  await expect(prep.getByText("Du parking, suivre le GR54", { exact: false })).not.toBeVisible();
+  await prep.getByText("Description", { exact: true }).click();
+  await expect(prep.getByText("Du parking, suivre le GR54", { exact: false })).toBeVisible();
+  await expect(prep).not.toContainText("####");
   await expect(card.getByRole("link", { name: /Texte de la licence CC BY-SA/ })).toHaveAttribute("href", /creativecommons\.org\/licenses\/by-sa/);
   await expect(card.getByRole("link", { name: /Sorties récentes/ })).toHaveAttribute("rel", "noopener");
   await expect(card.getByRole("button", { name: "Voir sur la carte" })).toBeVisible();

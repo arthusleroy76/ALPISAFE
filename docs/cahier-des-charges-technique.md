@@ -90,7 +90,7 @@ Aucune suite de tests d'accessibilité automatisée (axe, a11y) n'a été trouv�
 
 ### 3.4 Sécurité : CSP
 
-Politique de sécurité du contenu posée sur toutes les pages par `next.config.ts`, construite dans `src/security/csp.ts` à partir des origines réellement configurées dans `src/providers/index.ts` (`browserOrigins`). Sans nonce (pages rendues à l'avance) ; deux scripts en ligne (thème, données structurées) nécessitent `'unsafe-inline'`. Le navigateur ne peut parler qu'aux fournisseurs déclarés, aucun objet ni cadre, page non encadrable ailleurs. Les appels à camptocamp, au SLF, à Météo-France et à Windy passent par le serveur d'AlpiSafe (jamais directement depuis le navigateur), ce qui réduit la surface déclarée dans la CSP et protège les clés tierces.
+Politique de sécurité du contenu posée sur toutes les pages par `next.config.ts`, construite dans `src/shared/securite/csp.ts` à partir des origines réellement configurées dans `src/shared/providers/index.ts` (`browserOrigins`). Sans nonce (pages rendues à l'avance) ; deux scripts en ligne (thème, données structurées) nécessitent `'unsafe-inline'`. Le navigateur ne peut parler qu'aux fournisseurs déclarés, aucun objet ni cadre, page non encadrable ailleurs. Les appels à camptocamp, au SLF, à Météo-France et à Windy passent par le serveur d'AlpiSafe (jamais directement depuis le navigateur), ce qui réduit la surface déclarée dans la CSP et protège les clés tierces.
 
 ### 3.5 Données personnelles
 

@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { JsonLd } from "@/components/JsonLd";
-import { SiteFooter } from "@/components/SiteFooter";
-import { TextPage } from "@/components/TextPage";
-import { More } from "@/components/ui/More";
-import { SCALES } from "@/domain/outing/scales";
-import { routesDisclosure } from "@/domain/routes/disclosure";
-import { SKITOUR_OUTINGS_URL } from "@/domain/routes/links";
-import { fr } from "@/i18n/fr";
-import { braConfigured } from "@/lib/bra-server";
-import { webcamsConfigured } from "@/lib/webcams-server";
-import { bulletinAvailable, euregioAvailable, providers } from "@/providers";
-import { breadcrumbJsonLd, pageMetadata } from "@/seo/site";
+import { JsonLd } from "@/shared/seo/JsonLd";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
+import { TextPage } from "@/ui/layout/TextPage";
+import { More } from "@/ui/composants/More";
+import { SCALES } from "@/features/preparation-sorties/logique/sortie/scales";
+import { routesDisclosure } from "@/features/itineraires/logique/disclosure";
+import { SKITOUR_OUTINGS_URL } from "@/shared/validation/links";
+import { skitourOn } from "@/features/itineraires/logique/skitour";
+import { frSkitour } from "@/shared/i18n/fr-skitour";
+import { fr } from "@/shared/i18n/fr";
+import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
+import { webcamsConfigured } from "@/features/webcams/donnees/webcams-server";
+import { bulletinAvailable, euregioAvailable, providers } from "@/shared/providers";
+import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 /** `null` quand camptocamp et OpenStreetMap sont coupés : la page ne parle pas d’une fonction absente. */
 const routes = routesDisclosure({ c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled });
@@ -25,20 +27,25 @@ export const metadata: Metadata = pageMetadata({
 const SOURCES = [
   { name: "Plan IGN", use: "Fond « IGN topo », France", provider: "IGN, Géoplateforme (WMTS public)", licence: "Données ouvertes, conditions de la Géoplateforme", href: "https://cartes.gouv.fr/cgu" },
   { name: "Carte des pentes", use: "Pentes de 30° et plus en quatre classes, par-dessus la carte, France seulement ; date de mise à jour non publiée", provider: "IGN, Géoplateforme (WMTS public), d’après le modèle LiDAR HD selon sa description", licence: "Licence Ouverte (Etalab), par défaut selon la Géoplateforme : pas de fiche propre à la couche", href: "https://cartes.gouv.fr/cgu" },
+  ...(providers.ignPhoto.enabled ? [{ name: "Photographies aériennes", use: "Fond « Photo », France seulement ; la neige et les glaciers visibles datent de la prise de vue", provider: "IGN (BD ORTHO), Géoplateforme (WMTS public)", licence: "Licence Ouverte 2.0 (Etalab)", href: "https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_BD-ORTHO" }] : []),
+  ...(providers.ignTraces.enabled ? [{ name: "Traces de randonnée hivernale", use: "Itinéraires connus à ski ou à raquettes et passages délicats, par-dessus la carte, France seulement ; pas des traces du jour, date de chaque trace non publiée", provider: "Fondation Petzl avec Skitourenguru, diffusées par l’IGN, Géoplateforme (WMTS public)", licence: "Licence Ouverte 2.0 (Etalab)", href: "https://cartes.gouv.fr/rechercher-une-donnee/dataset/PETZL_TRACES-RANDO-HIVERNALE" }] : []),
+  ...(providers.ignRelief.enabled ? [{ name: "Relief LiDAR HD", use: "Ombrage fin du sol par-dessus la carte, France seulement", provider: "IGN (MNT LiDAR HD), Géoplateforme (WMTS public)", licence: "Licence Ouverte 2.0 (Etalab)", href: "https://cartes.gouv.fr/rechercher-une-donnee/dataset/IGNF_MNT-LIDAR-HD" }] : []),
   { name: "OpenStreetMap via OpenFreeMap", use: "Fond « Topo Alpes » : chemins, sommets, glaciers, refuges, points d’eau, transports", provider: "Contributeurs OpenStreetMap, schéma OpenMapTiles", licence: "ODbL pour les données OpenStreetMap", href: "https://www.openstreetmap.org/copyright" },
   { name: "Géocodage de la Géoplateforme", use: "Recherche de lieux, départements français des Alpes et des Pyrénées", provider: "IGN (points d’intérêt de la BD TOPO®)", licence: "Licence Ouverte 2.0, 50 requêtes par seconde et par adresse", href: "https://cartes.gouv.fr/aide/fr/guides-utilisateur/utiliser-les-services-de-la-geoplateforme/geocodage/" },
   { name: "Photon", use: "Recherche de lieux dans les Alpes et les Pyrénées, Andorre comprise", provider: "komoot, données des contributeurs OpenStreetMap", licence: "Données ODbL ; service gratuit à usage raisonnable, sans garantie", href: "https://photon.komoot.io" },
-  { name: "Open-Meteo", use: "Prévision heure par heure d’un point, à la demande : température, vent, rafales, précipitations, neige, nuages, isotherme 0 °C ; comparaison de quatre modèles sur ce point, au clic", provider: "Open-Meteo (Suisse), d’après les modèles du Deutscher Wetterdienst (ICON), de Météo-France (AROME, ARPEGE), de MétéoSuisse (ICON-CH) et de l’ECMWF (IFS)", licence: "Open-Meteo : CC BY 4.0 ; offre gratuite réservée à un usage non commercial. Producteurs : CC BY pour le DWD, MétéoSuisse et l’ECMWF, Licence Ouverte 2.0 (Etalab) pour Météo-France", href: "https://open-meteo.com/en/licence" },
+  { name: "Open-Meteo", use: "Prévision heure par heure d’un point, à la demande : température, vent, rafales, précipitations, neige, nuages, isotherme 0 °C ; comparaison de quatre modèles sur ce point, au clic ; nuages par couche, ensoleillement, probabilité de précipitations, limite pluie-neige, indice d’orage et vent en altitude libre, au clic", provider: "Open-Meteo (Suisse), d’après les modèles du Deutscher Wetterdienst (ICON), de Météo-France (AROME, ARPEGE), de MétéoSuisse (ICON-CH) et de l’ECMWF (IFS)", licence: "Open-Meteo : CC BY 4.0 ; offre gratuite réservée à un usage non commercial. Producteurs : CC BY pour le DWD, MétéoSuisse et l’ECMWF, Licence Ouverte 2.0 (Etalab) pour Météo-France", href: "https://open-meteo.com/en/licence" },
   ...(providers.dwdWms.enabled ? [{ name: "Cartes animées (DWD)", use: "Pluie, neige, vent et température prévus, heure par heure sur 24 heures, par-dessus la carte, seulement quand la couche est choisie", provider: "Deutscher Wetterdienst, service de cartes (WMS), modèles ICON-EU et ICON mondial", licence: "CC BY 4.0", href: "https://www.dwd.de/DE/service/rechtliche_hinweise/rechtliche_hinweise_node.html" }] : []),
   ...(providers.eumetview.enabled ? [{ name: "Nuages (EUMETSAT, Meteosat)", use: "Images satellite des 6 dernières heures, une toutes les 30 minutes, par-dessus la carte, seulement quand la couche est choisie ; une observation passée, pas une prévision", provider: "EUMETSAT, service EUMETView (WMS), satellite Meteosat Troisième Génération", licence: "CC BY 4.0 (Data Policy d’EUMETSAT, art. 5.1) : contient des données Meteosat modifiées d’EUMETSAT", href: "https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf" }] : []),
   ...(providers.rainviewer.enabled ? [{ name: "Radar (RainViewer)", use: "Précipitations observées sur les 2 dernières heures, par-dessus la carte, seulement quand la couche est choisie ; zoom limité", provider: "RainViewer", licence: "Gratuit, sans clé ; usage personnel et éducatif seulement selon sa page API, sans garantie : à revoir avant toute ouverture publique", href: "https://www.rainviewer.com/api.html" }] : []),
   ...(bulletinAvailable ? [{ name: "SLF", use: "Bulletin d’avalanche officiel, Suisse et Liechtenstein : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch)", licence: "CC BY 4.0", href: "https://www.slf.ch" }] : []),
-  ...(providers.snowStations.enabled ? [{ name: "SLF, mesures de neige", use: "Hauteur de neige mesurée par les stations du SLF (Suisse et Liechtenstein), à la demande : station, distance, altitude, valeur, date et heure. Relais du serveur d’AlpiSafe : seuls des codes de station partent, aucune coordonnée. Affichée à part de la neige du modèle", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch), réseau de stations IMIS ; données brutes, pas toujours corrigées ni contrôlées", licence: "CC BY 4.0", href: "https://www.slf.ch/en/services-and-products/slf-data-service/" }] : []),
+  ...(providers.snowStations.enabled ? [{ name: "SLF, mesures de neige", use: "Hauteur de neige, température de l’air, vent et rafales mesurés par les stations automatiques, et neige des 24 h mesurée à la main (Suisse et Liechtenstein), à la demande. Relais du serveur d’AlpiSafe : seuls des codes de station partent, aucune coordonnée. Affichées à part de la neige du modèle", provider: "WSL Institut pour l’étude de la neige et des avalanches SLF (www.slf.ch), réseau IMIS et sites de mesure ; données brutes, pas toujours corrigées ni contrôlées", licence: "CC BY 4.0", href: "https://www.slf.ch/en/services-and-products/slf-data-service/" }] : []),
+  ...(providers.nivoFr.enabled ? [{ name: "Météo-France, postes nivo-météo", use: "Hauteur de neige, neige fraîche, température, vent et chasse-neige relevés par les observateurs, avec environ un jour de retard, à la demande. Relais du serveur d’AlpiSafe : aucune coordonnée ne part. Le degré de danger estimé par l’observateur n’est pas repris", provider: "Météo-France, réseau nivo-météorologique ; valeurs converties et arrondies par AlpiSafe", licence: "Licence Ouverte 2.0", href: "https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique" }] : []),
   ...(euregioAvailable ? [{ name: "avalanche.report", use: "Bulletins d’avalanche officiels du Tyrol, du Haut-Adige, du Trentin et de Carinthie : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "Services d’alerte avalanches des provinces du Tyrol, de Bolzano, de Trente et de Carinthie", licence: "CC BY 4.0", href: "https://avalanche.report" }] : []),
-  ...(braConfigured ? [{ name: "Météo-France", use: "Bulletin d’estimation du risque d’avalanche par massif, France et Andorre : validité, niveaux par altitude, évolution, pentes les plus dangereuses, texte, tendance", provider: "Météo-France, portail des API (API DonneesPubliquesBRA), relayé par le serveur d’AlpiSafe", licence: "Licence Ouverte 2.0 (Etalab)", href: "https://www.data.gouv.fr/datasets/bulletin-destimation-du-risque-davalanche" }] : []),
-  ...(providers.refuges.enabled ? [{ name: "Refuges.info", use: "Refuges, gîtes d’étape, cabanes et abris, à la demande : altitude, places, état, contacts, accès, remarques, date de modification, commentaires avec leur auteur (photos non reprises)", provider: "© Les contributeurs de Refuges.info", licence: "CC BY-SA 2.0 ; service bénévole, sans garantie", href: "https://www.refuges.info/wiki/licence" }] : []),
-  ...(providers.routes.c2c.enabled ? [{ name: "camptocamp", use: "Itinéraires de montagne, à la demande : nom, cotations et leur échelle, dates, tracé chargeable ; sorties récentes et récits d’incident en liens seulement", provider: "© Contributeurs de camptocamp.org, relayé par le serveur d’AlpiSafe", licence: "CC BY-SA pour les itinéraires ; sorties et récits en CC BY-NC-ND, liens seulement, jamais recopiés", href: "https://www.camptocamp.org/articles/106728" }] : []),
-  { name: "Skitour", ...fr.routes.skitourSource, href: SKITOUR_OUTINGS_URL },
+  ...(braConfigured ? [{ name: "Météo-France", use: "Bulletin d’estimation du risque d’avalanche par massif, en France : validité, degrés par altitude, évolution, pentes les plus dangereuses, texte, tendance", provider: "Météo-France, portail des API (API DonneesPubliquesBRA), relayé par le serveur d’AlpiSafe", licence: "Licence Ouverte 2.0 (Etalab)", href: "https://www.data.gouv.fr/datasets/bulletin-destimation-du-risque-davalanche" }] : []),
+  ...(braConfigured ? [{ name: "Contours des massifs du bulletin (Météo-France)", use: "Massif proposé d’après le lieu choisi, cherché sur l’appareil ; liste des massifs publiée le 26/11/2026, coordonnées arrondies à 4 décimales", provider: "Météo-France, data.gouv.fr (Archive des Bulletins Avalanches), fichier copié dans AlpiSafe", licence: "Licence Ouverte 2.0 (Etalab)", href: "https://www.data.gouv.fr/datasets/archive-des-bulletins-avalanches" }] : []),
+  ...(providers.refuges.enabled ? [{ name: "Refuges.info", use: "Refuges, gîtes d’étape, cabanes et abris, à la demande : altitude, places, état, contacts, accès, remarques, date de modification, commentaires avec leur auteur (photos non reprises) ; points d’eau et passages délicats renseignés (un point d’eau peut être sec ou gelé, la liste des passages n’est pas complète)", provider: "© Les contributeurs de Refuges.info", licence: "CC BY-SA 2.0 ; service bénévole, sans garantie", href: "https://www.refuges.info/wiki/licence" }] : []),
+  ...(providers.routes.c2c.enabled ? [{ name: "camptocamp", use: "Itinéraires de montagne, à la demande : nom, cotations et leur échelle, dates, tracé chargeable, description, remarques, matériel, pente et durée de la fiche ; refuges, abris, bivouacs, points d’eau et accès (capacité, gardiennage, équipement d’hiver, route en hiver, selon la fiche) ; sorties récentes et récits d’incident en liens seulement", provider: "© Contributeurs de camptocamp.org, relayé par le serveur d’AlpiSafe", licence: "CC BY-SA pour les itinéraires et les points de passage ; sorties et récits en CC BY-NC-ND, liens seulement, jamais recopiés", href: "https://www.camptocamp.org/articles/106728" }] : []),
+  { name: "Skitour", ...(skitourOn ? frSkitour.source : fr.routes.skitourSource), href: SKITOUR_OUTINGS_URL },
   ...(providers.routes.osm.enabled ? [{ name: "OpenStreetMap via Overpass", use: "À la demande : sentiers et circuits VTT balisés (nom, numéro, réseau, tracé, date de la liste) ; domaines skiables et pistes de ski alpin (nom, emprise, tracé, sans difficulté, ouverture ni enneigement) ; refuges, à l’ouverture d’une fiche (ouverture et réservation déclarées, site, date) ; parkings à moins de 1,5 km du départ de ta trace ou du centre de la carte, hors accès privé (nom, accès, payant, places, altitude, hauteur maximale déclarée, date), sans places libres, fermetures de routes ni temps d’accès", provider: "Contributeurs OpenStreetMap, interrogés par le serveur d’AlpiSafe sur des instances publiques d’Overpass, dans cet ordre : ovp.dresel.systems (Allemagne), overpass.private.coffee (Autriche), overpass-api.de (FOSSGIS, Allemagne)", licence: "ODbL ; instances publiques gratuites, sans garantie", href: "https://www.openstreetmap.org/copyright" }] : []),
   ...(providers.hubeau.enabled ? [{ name: "Hub’Eau, cours d’eau (France)", use: "Hauteur d’eau et débit mesurés par les stations hydrométriques proches d’un départ, à la demande : station, distance, valeur, date et heure de la mesure. Relais du serveur d’AlpiSafe : seul un point arrondi à environ 1 km est transmis. Aucune valeur n’est qualifiée. Vigicrues et l’OFEV (Suisse) : liens seulement. Conditions lues le 22/12/2026", provider: "Hub’Eau (Office français de la biodiversité, SCHAPI/Vigicrues, BRGM) ; mesures brutes, service sans garantie", licence: "Licence Ouverte Etalab 2.0, auteur à citer", href: "https://hubeau.eaufrance.fr/page/api-hydrometrie" }] : []),
   ...(providers.zones.ch.enabled ? [{ name: "Zones de tranquillité (Suisse)", use: "Zones que ta trace traverse ou touche, à la demande : nom, statut contraignant ou recommandé, règle et période telles que déclarées. Zones des cantons de Vaud, Nidwald, Obwald et Saint-Gall non détaillées (seul le contact avec ton tracé est signalé) ; saisie inégale d’un canton à l’autre", provider: "OFEV et cantons suisses, Liechtenstein, service geo.admin.ch interrogé depuis ton appareil", licence: "Gratuit à usage raisonnable, mention de la source (conditions de l’IFDG et de chaque canton)", href: "https://www.geodienste.ch/services/wildruhezonen" }] : []),
@@ -57,6 +64,7 @@ const SOURCES = [
     licence: "Contradiction : page DOI CC BY 4.0, en-tête du CSV « scientific and non-commercial use » ; prototype privé sans revenu ; à faire confirmer par GLAMOS avant toute ouverture publique",
     href: "https://doi.glamos.ch",
   },
+  { name: "Inventaires des glaciers du Haut-Adige", use: "Contours et surfaces des glaciers en 1997 et 2017 (contours simplifiés à 25 m), dans le Briefing et la fiche de sortie, pour les glaciers proches de la trace", provider: "Galos, S. P., Klug, C., Dinale, R. (2023). The homogenized glacier inventories for South Tirol 1997-2005-2017. Zenodo. doi:10.5281/zenodo.7615565", licence: "CC BY 4.0", href: "https://doi.org/10.5281/zenodo.7615565" },
 ];
 
 /** Un document peut porter plusieurs échelles : il n'est cité qu'une fois. */
@@ -64,7 +72,7 @@ const GRADING = [...new Map(SCALES.map((scale) => [scale.url, scale])).values()]
 
 /** Pays et régions déjà couverts par un bulletin d'avalanche officiel : les autres restent « pas encore branché ». */
 const COVERED_AVALANCHE = [
-  bulletinAvailable && "de Suisse", braConfigured && "de France et d’Andorre", euregioAvailable && "du Tyrol, du Haut-Adige, du Trentin et de Carinthie",
+  bulletinAvailable && "de Suisse", braConfigured && "de France", euregioAvailable && "du Tyrol, du Haut-Adige, du Trentin et de Carinthie",
 ].filter(Boolean);
 
 export default function SourcesPage() {
@@ -72,7 +80,6 @@ export default function SourcesPage() {
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Sources", path: "/fr/sources" }])} />
       <TextPage
-        eyebrow="Sources"
         title="Sources et données"
         lede="D’où vient chaque donnée affichée, vérifié du 29 novembre au 8 décembre 2026."
         summary={[
@@ -146,6 +153,12 @@ export default function SourcesPage() {
           <>
             <h2>Ce qui part quand tu cherches un itinéraire</h2>
             <p>{routes.sent} {routes.kept}</p>
+          </>
+        )}
+        {skitourOn && (
+          <>
+            <h2>{frSkitour.privacyTitle}</h2>
+            <p>{frSkitour.privacy}</p>
           </>
         )}
         {webcamsConfigured && (

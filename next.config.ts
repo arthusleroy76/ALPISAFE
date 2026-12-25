@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
-import { createProviders } from "./src/providers";
-import { contentSecurityPolicy } from "./src/security/csp";
+import { createProviders } from "./src/shared/providers";
+import { contentSecurityPolicy } from "./src/shared/securite/csp";
 
 /** Les fournisseurs lus comme dans l'application (mêmes variables `NEXT_PUBLIC_*`) : la politique suit leurs adresses. */
 const csp = contentSecurityPolicy(createProviders(process.env), { dev: process.env.NODE_ENV === "development" });
@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   // Un second build des parcours (fournisseurs coupés) se range à part, sans toucher à `.next`.
   // Son propre fichier TypeScript, que Next complète à sa guise : celui du projet ne bouge pas.
   ...(process.env.ALPISAFE_DIST_DIR && { distDir: process.env.ALPISAFE_DIST_DIR, typescript: { tsconfigPath: "tsconfig.parcours.json" } }),
+  // Seul un oui ou non part dans le navigateur, jamais la clé : sans elle, la partie Skitour n'existe pas.
+  env: { SKITOUR_ON: process.env.SKITOUR_API_KEY?.trim() ? "true" : "" },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
@@ -28,6 +30,8 @@ const nextConfig: NextConfig = {
       { source: "/", destination: "/fr", permanent: true },
       // La première page du parcours porte le lieu ; `?sortie=` suit la redirection.
       { source: "/fr/preparer/lieu", destination: "/fr/preparer", permanent: true },
+      // Anciens liens à onglet : la carte complète a déménagé, les paramètres suivent.
+      { source: "/fr/carte", has: [{ type: "query", key: "onglet" }], destination: "/fr/carte/outils", permanent: false },
     ];
   },
   async headers() {
