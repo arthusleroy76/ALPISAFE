@@ -95,22 +95,77 @@ const namesOf = (structure: Structure) =>
   [structure.name, ...structure.otherNames.map((other) => other.name)].flatMap((name) => (name ? officialName(name) || [] : []));
 
 export type Review = { record: Official; reason: string; candidates: { id: string; name: string | null; category: string; distanceM: number }[] };
+/** `structure` : référence OpenStreetMap à relier, `null` pour ne jamais relier la fiche. */
+export type OfficialDecision = { source: OfficialId; ref: string; structure: string | null };
 export type Linking = {
   links: { structureId: string; record: Official; distanceM: number }[];
   review: Review[];
   /** Fiches nommées sans structure à moins de 300 m. */
   none: Official[];
   unnamed: Official[];
+  /** Fiches que la relecture interdit de relier. */
+  dismissed: Official[];
+  decided: OfficialDecision[];
+  /** La fiche ou la structure n'est plus là. */
+  gone: OfficialDecision[];
 };
 
-export function linkOfficial(records: Official[], structures: Structure[]): Linking {
-  const unnamed = records.filter((record) => !record.name);
-  const studied = records.filter((record) => record.name).map((record) => {
+const metresBetween = (record: Official, structure: Structure) =>
+  haversineM({ lat: record.lat, lon: record.lng }, { lat: structure.lat, lon: structure.lng });
+const candidate = (structure: Structure, metres: number) =>
+  ({ id: structure.id, name: structure.name, category: structure.category, distanceM: Math.round(metres) });
+const claimKey = (record: Official, id: string) => `${record.source} ${id}`;
+
+/** Les liaisons relues à la main ; `rest` suit la règle ordinaire. */
+function followDecisions(records: Official[], structures: Structure[], decisions: OfficialDecision[]) {
+  const fiche = (entry: { source: OfficialId; ref: string }) => `${entry.source} ${entry.ref}`;
+  const byFiche = new Map(records.map((record) => [fiche(record), record]));
+  const byOsm = new Map(structures.flatMap((s) => s.references.filter((r) => r.source === "osm").map((r) => [r.ref, s] as const)));
+  const handled = new Set<Official>();
+  const forced: { decision: OfficialDecision; record: Official; structure: Structure }[] = [];
+  const dismissed: Official[] = [];
+  const decided: OfficialDecision[] = [];
+  const gone: OfficialDecision[] = [];
+  for (const decision of decisions) {
+    const record = byFiche.get(fiche(decision));
+    const structure = decision.structure === null ? null : byOsm.get(decision.structure);
+    if (!record || structure === undefined) {
+      gone.push(decision);
+      continue;
+    }
+    handled.add(record);
+    if (structure) forced.push({ decision, record, structure });
+    else {
+      dismissed.push(record);
+      decided.push(decision);
+    }
+  }
+
+  const taken = new Set(forced.map(({ record, structure }) => claimKey(record, structure.id)));
+  const links: Linking["links"] = [];
+  const review: Review[] = [];
+  for (const { decision, record, structure } of forced) {
+    const metres = metresBetween(record, structure);
+    const shared = forced.filter((other) => claimKey(other.record, other.structure.id) === claimKey(record, structure.id)).length > 1;
+    const reason = metres > AROUND_M ? "décision relue, structure à plus de 300 m" : shared ? "structure réclamée par plusieurs fiches" : null;
+    if (reason) review.push({ record, reason, candidates: [candidate(structure, metres)] });
+    else {
+      links.push({ structureId: structure.id, record, distanceM: Math.round(metres) });
+      decided.push(decision);
+    }
+  }
+  return { rest: records.filter((record) => !handled.has(record)), taken, links, review, dismissed, decided, gone };
+}
+
+export function linkOfficial(records: Official[], structures: Structure[], decisions: OfficialDecision[] = []): Linking {
+  const { rest, taken, links, review, dismissed, decided, gone } = followDecisions(records, structures, decisions);
+  const unnamed = rest.filter((record) => !record.name);
+  const studied = rest.filter((record) => record.name).map((record) => {
     const name = officialName(record.name!);
     const around = structures
       .filter((s) => Math.abs(s.lat - record.lat) < 0.005 && Math.abs(s.lng - record.lng) < 0.01)
       .map((structure) => {
-        const metres = haversineM({ lat: record.lat, lon: record.lng }, { lat: structure.lat, lon: structure.lng });
+        const metres = metresBetween(record, structure);
         const names = name ? namesOf(structure) : [];
         return { structure, metres, same: names.includes(name), part: names.some((other) => included(name, other)) };
       })
@@ -120,28 +175,29 @@ export function linkOfficial(records: Official[], structures: Structure[]): Link
     return { record, around, eligible };
   });
 
-  const claimKey = (record: Official, id: string) => `${record.source} ${id}`;
   const claims = new Map<string, number>();
   for (const { record, eligible } of studied) {
     for (const { structure } of eligible) claims.set(claimKey(record, structure.id), (claims.get(claimKey(record, structure.id)) ?? 0) + 1);
   }
 
-  const result: Linking = { links: [], review: [], none: [], unnamed };
+  const result: Linking = { links, review, none: [], unnamed, dismissed, decided, gone };
   for (const { record, around, eligible } of studied) {
     const [only] = eligible;
-    if (eligible.length === 1 && claims.get(claimKey(record, only.structure.id)) === 1) {
+    const reserved = eligible.some(({ structure }) => taken.has(claimKey(record, structure.id)));
+    if (!reserved && eligible.length === 1 && claims.get(claimKey(record, only.structure.id)) === 1) {
       result.links.push({ structureId: only.structure.id, record, distanceM: Math.round(only.metres) });
     } else if (!around.length) {
       result.none.push(record);
     } else {
-      const reason = eligible.length > 1 ? "plusieurs candidats"
+      const reason = reserved ? "structure déjà prise par une décision"
+        : eligible.length > 1 ? "plusieurs candidats"
         : eligible.length ? "structure réclamée par plusieurs fiches"
         : around.some((c) => c.same && !compatible(record, c.structure)) ? "même nom, autre sorte de lieu"
         : around.some((c) => c.same) ? "même nom, à plus de 150 m"
         : around.some((c) => c.part) ? "nom inclus, à plus de 50 m ou autre sorte de lieu"
         : "nom différent";
       const candidates = [...around].sort((a, b) => a.metres - b.metres)
-        .map(({ structure: s, metres }) => ({ id: s.id, name: s.name, category: s.category, distanceM: Math.round(metres) }));
+        .map(({ structure, metres }) => candidate(structure, metres));
       result.review.push({ record, reason, candidates });
     }
   }

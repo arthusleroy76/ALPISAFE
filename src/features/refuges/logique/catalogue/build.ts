@@ -1,7 +1,7 @@
 /** Des réponses Overpass au catalogue : lecture, pays, massif, doublons, identifiants, index. Sans réseau. */
 import type { MassifContour } from "@/features/meteo-avalanches/avalanches/logique/massif-at";
 import { cellOf, ZONES } from "./cells";
-import { mergeDuplicates, refKeys } from "./duplicates";
+import { mergeDuplicates, refKeys, type Decision } from "./duplicates";
 import { massifName } from "./geography";
 import { NO_COUNTRY, readResponse, readStructure } from "./osm";
 import { applyRegistry } from "./registry";
@@ -9,8 +9,9 @@ import type { Structure } from "./structure";
 
 export type CellResponse = { cell: string; parts: { collectedOn: string; data: unknown }[] };
 
-export function buildCatalogue({ read, unread, previous, contours, today }: {
+export function buildCatalogue({ read, unread, previous, contours, today, decisions = [] }: {
   read: CellResponse[]; unread: string[]; previous: Structure[]; contours: MassifContour[]; today: string;
+  decisions?: Decision[];
 }) {
   const zoneCells = new Set(ZONES.flatMap((zone) => zone.cells));
   const candidates: Structure[] = [];
@@ -33,11 +34,12 @@ export function buildCatalogue({ read, unread, previous, contours, today }: {
   }
 
   const published = new Set(previous.flatMap(refKeys).filter((key) => key.startsWith("osm:")));
-  const { structures: kept, toReview, merges } = mergeDuplicates(candidates, published);
+  const { structures: kept, toReview, merges, annexes, decisions: followed } = mergeDuplicates(candidates, published, decisions);
   for (const structure of kept) structure.massif = massifName(structure, structure.countries, contours);
 
   const readCells = new Set(usable.map((entry) => entry.cell));
   const stillListed = [
+    ...annexes.flatMap(refKeys),
     ...toReview.flatMap(({ other, published }) => (published ? [] : refKeys(other))),
     // Un pays introuvable ne retire rien : la structure publiée sera marquée absente.
     ...[...rejected].flatMap(([ref, reason]) => (reason === NO_COUNTRY ? [] : [`osm:${ref}`])),
@@ -76,6 +78,7 @@ export function buildCatalogue({ read, unread, previous, contours, today }: {
       ...doubt, keptId: idByRef.get(refKeys(doubt.kept)[0])!, otherId: idByRef.get(refKeys(doubt.other)[0]) ?? null,
     })),
     merges,
+    decisions: followed,
     changes,
   };
 }

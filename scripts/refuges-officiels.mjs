@@ -13,6 +13,7 @@ const { cellOf } = await import("@/features/refuges/logique/catalogue/cells");
 const { OFFICIAL_SOURCES, linkOfficial } = await import("@/features/refuges/logique/catalogue/officiel");
 const { readIgn, readSwiss, readTrente, readVeneto } = await import("@/features/refuges/logique/catalogue/officiel-lecture");
 const { readPrevious, replaceFolder } = await import("./lib/catalogue-files.ts");
+const { readOfficialDecisions } = await import("./lib/decisions.ts");
 
 const at = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
 const CACHE = at("build/refuges-officiels");
@@ -108,12 +109,14 @@ const structures = readPrevious(at("public/data/refuges"));
 if (!structures.length) throw new Error("Catalogue absent : lance d'abord scripts/refuges-catalogue.mjs.");
 const catalogueCells = new Set(structures.map((s) => cellOf(s.lat, s.lng)));
 const byId = new Map(structures.map((s) => [s.id, s]));
+const decisionsFile = at("docs/refuges/decisions-officiel.json");
+const decisions = readOfficialDecisions(existsSync(decisionsFile) ? JSON.parse(readFileSync(decisionsFile, "utf8")) : []);
 
 // Tout est lu avant la moindre écriture : une source en échec arrête l'import sans rien écraser.
 const read = { ign: await ign(), trente: await trente(), venetie: await venetie(), swisstopo: await swisstopo() };
 for (const [id, { records }] of Object.entries(read)) if (!records.length) throw new Error(`${id} : aucune fiche lue`);
 
-const { links, review, none, unnamed } = linkOfficial(Object.values(read).flatMap((source) => source.records), structures);
+const { links, review, none, unnamed, dismissed, decided, gone } = linkOfficial(Object.values(read).flatMap((source) => source.records), structures, decisions);
 
 const order = Object.keys(OFFICIAL_SOURCES);
 const byCell = Map.groupBy(links, (link) => cellOf(byId.get(link.structureId).lat, byId.get(link.structureId).lng));
@@ -170,8 +173,16 @@ ${table(["Source", "Licence", "Données du", "Téléchargé le", "Lues", "Dans n
 
 ## Règle
 
-Reliée si une seule structure convient et n'est réclamée que par une fiche de la même source : même nom distinctif à 150 m au plus, ou nom inclus dans l'autre (un mot commun de 4 lettres au moins) à 50 m au plus ; jamais entre un bivouac et un refuge, un refuge gardé et un abri, un local d'hiver ou une annexe et le refuge. Une fiche sans nom n'est jamais reliée.
+Reliée si une seule structure convient et n'est réclamée que par une fiche de la même source : même nom distinctif à 150 m au plus, ou nom inclus dans l'autre (un mot commun de 4 lettres au moins) à 50 m au plus ; jamais entre un bivouac et un refuge, un refuge gardé et un abri, un local d'hiver ou une annexe et le refuge. Une fiche sans nom n'est jamais reliée par la règle. Une décision relue à la main passe avant elle.
 
+## Décisions relues à la main
+
+\`decisions-officiel.json\` : ${decisions.length} décisions. Une structure désignée est reliée malgré le nom ou la nature, à 300 m au plus, et aucune autre fiche de la même source ne peut la réclamer ; « jamais reliée » retire la fiche de la liste à relire.
+
+${table(["Source", "Au fichier", "Reliées par décision", "Jamais reliées", "Sans objet"], order.map((id) => [OFFICIAL_SOURCES[id].name,
+  decisions.filter((d) => d.source === id).length, decided.filter((d) => d.source === id && d.structure !== null).length,
+  count(dismissed, id), gone.filter((d) => d.source === id).length]))}
+${gone.length ? `\nSans objet (fiche ou structure disparue) : ${gone.map((d) => `${d.source} ${d.ref}`).join(", ")}.\n` : ""}
 ## À relire (\`officiel-a-relire.json\`)
 
 ${table(["Motif", "Nombre"], reasons)}

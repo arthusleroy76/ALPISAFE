@@ -1,5 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { mergeDuplicates } from "@/features/refuges/logique/catalogue/duplicates";
+import { readDuplicateDecisions } from "../../../../scripts/lib/decisions";
+import { mergeDuplicates, type Decision } from "@/features/refuges/logique/catalogue/duplicates";
 import { applyRegistry } from "@/features/refuges/logique/catalogue/registry";
 import type { Claim } from "@/features/refuges/logique/catalogue/claims";
 import type { Category, Structure } from "@/features/refuges/logique/catalogue/structure";
@@ -179,5 +181,129 @@ describe("case non lue et registre", () => {
     expect(merged.id).toBe(before.id);
     expect(merged.claims.map((c) => [c.field, c.value])).toEqual([["capacite", "45"], ["eau", "oui"]]);
     expect(refs(merged)).toEqual(["node/1", "9"]);
+  });
+});
+
+describe("décisions relues à la main", () => {
+  const decide = (decision: Decision["decision"], garder = "node/1", autre = "node/2"): Decision => ({ decision, garder, autre });
+  const run = (candidates: Structure[], decisions: Decision[], published = new Set<string>()) => mergeDuplicates(candidates, published, decisions);
+  const kept = () => structure("node/1", "Refuge A", 0, "cabane", { claims: [] });
+  const other = (metres = 400) => structure("node/2", "Chalet B", metres, "refuge", { references: [...structure("node/2", null).references, info("9")] });
+
+  it.each([["gardée lue d'abord", [kept(), other()]], ["écartée lue d'abord", [other(), kept()]]])(
+    "meme, %s : fusion malgré nom, nature et distance, sur la base de garder", (_, candidates) => {
+      const { structures, merges, toReview, decisions } = run(candidates, [decide("meme")]);
+      expect(structures).toHaveLength(1);
+      expect(structures[0]).toMatchObject({ name: "Refuge A", category: "cabane", lat: at(0), otherNames: [{ name: "Chalet B" }] });
+      expect(refs(structures[0])).toEqual(["node/1", "node/2", "9"]);
+      expect(merges).toEqual([{ kept: "osm:node/1", merged: "osm:node/2", reason: "décision relue" }]);
+      expect(toReview).toEqual([]);
+      expect(decisions.applied).toHaveLength(1);
+    });
+
+  it("meme : le nom de l'autre remplit un nom manquant", () => {
+    expect(run([structure("node/1", null), structure("node/2", "Bivacco", 10)], [decide("meme")]).structures[0].name).toBe("Bivacco");
+  });
+
+  it("meme : la base reste garder même quand une fusion automatique passe avant", () => {
+    const twin = structure("node/3", "Refuge A", 20, "cabane", { references: [...structure("node/3", null).references, info("7")] });
+    const { structures } = run([twin, kept(), other(100)], [decide("meme")]);
+    expect(structures).toHaveLength(1);
+    expect(structures[0].references[0].ref).toBe("node/1");
+  });
+
+  it("meme : trois objets d'un même lieu, et une décision qui porte sur une fiche déjà fondue", () => {
+    const { structures } = run(
+      [structure("way/3", null, 30), structure("node/2", null, 20), structure("node/1", "Hütte")],
+      [decide("meme"), decide("meme", "node/1", "way/3")],
+    );
+    expect(structures.map(refs)).toEqual([["node/1", "node/2", "way/3"]]);
+  });
+
+  it("meme : l'identifiant publié reste quand la fiche gardée était la fiche écartée", () => {
+    const before = applyRegistry([other()], [], () => true, TODAY).structures;
+    const next = applyRegistry(run([kept(), other()], [decide("meme")], new Set(["osm:node/2"])).structures, before, () => true, TODAY);
+    expect(next.structures).toHaveLength(1);
+    expect(next.structures[0]).toMatchObject({ id: before[0].id, name: "Refuge A" });
+  });
+
+  it("annexe : l'autre reste hors du catalogue, hors de la liste à relire, et rendue à part", () => {
+    const { structures, toReview, annexes } = run([structure("node/2", null, 5), structure("node/1", "Refuge A")], [decide("annexe")]);
+    expect(structures.map(refs)).toEqual([["node/1"]]);
+    expect(toReview).toEqual([]);
+    expect(annexes.map(refs)).toEqual([["node/2"]]);
+  });
+
+  it("distincts : ni fusion, ni doute entre elles, les deux publiées", () => {
+    const same = [structure("node/1", "Refuge des Écrins"), structure("node/2", "Écrins", 10)];
+    const { structures, toReview } = run(same, [decide("distincts", "node/2", "node/1")]);
+    expect(structures).toHaveLength(2);
+    expect(toReview).toEqual([]);
+    const share = (osm: string) => structure(osm, "X", 0, "refuge", { references: [...structure(osm, null).references, info("9")] });
+    expect(run([share("node/1"), share("node/2")], [decide("distincts")]).structures).toHaveLength(2);
+  });
+
+  it("distincts : un doute avec une troisième structure reste", () => {
+    const { structures, toReview } = run(
+      [structure("node/1", "Refuge des Écrins"), structure("node/2", "Écrins", 100), structure("node/3", "Écrins", 280)],
+      [decide("distincts")],
+    );
+    expect(structures.map(refs)).toEqual([["node/1"], ["node/2"]]);
+    expect(toReview).toMatchObject([{ published: false, other: { references: [{ ref: "node/3" }] } }]);
+  });
+
+  it.each(["meme", "annexe"] as const)("%s : sans effet quand les deux objets sont à plus de 500 m", (decision) => {
+    const { structures, decisions, annexes } = run([kept(), other(600)], [decide(decision)]);
+    expect(structures).toHaveLength(2);
+    expect(annexes).toEqual([]);
+    expect(decisions).toMatchObject({ applied: [], moved: [{ decision }], gone: [] });
+  });
+
+  it("un objet qui n'est plus dans la source : décision sans objet", () => {
+    const { structures, decisions } = run([structure("node/2", null)], [decide("annexe")]);
+    expect(structures).toHaveLength(1);
+    expect(decisions).toMatchObject({ applied: [], moved: [], gone: [decide("annexe")] });
+  });
+});
+
+describe("fichier des décisions", () => {
+  const entry = { decision: "meme", garder: "way/1", autre: "node/2" };
+
+  it("accepte une liste correcte", () => {
+    expect(readDuplicateDecisions([entry])).toEqual([entry]);
+  });
+
+  it.each([
+    ["décision inconnue", [{ ...entry, decision: "peut-etre" }]],
+    ["référence mal écrite", [{ ...entry, garder: "1" }]],
+    ["paire avec elle-même", [{ ...entry, autre: "way/1" }]],
+    ["paire en double, dans l'autre sens", [entry, { decision: "distincts", garder: "node/2", autre: "way/1" }]],
+    ["pas une liste", {}],
+  ])("%s : arrêt", (_, json) => {
+    expect(() => readDuplicateDecisions(json)).toThrow(/decisions-doublons/);
+  });
+});
+
+describe("catalogue publié", () => {
+  const root = new URL("../../../../", import.meta.url);
+  const json = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
+  const holder = new Map<string, string>(
+    readdirSync(new URL("public/data/refuges/", root)).filter((file) => /^[NS]\d/.test(file))
+      .flatMap((file) => (json(`public/data/refuges/${file}`) as { structures: Structure[] }).structures)
+      .flatMap((s) => s.references.filter((r) => r.source === "osm").map((r) => [r.ref, s.id] as const)),
+  );
+  const decisions = readDuplicateDecisions(json("docs/refuges/decisions-doublons.json"));
+  const pairs = (kind: Decision["decision"]) => decisions.filter((d) => d.decision === kind);
+
+  it("chaque paire « meme » ne donne qu'une structure", () => {
+    expect(pairs("meme").filter((d) => !holder.has(d.garder) || holder.get(d.garder) !== holder.get(d.autre))).toEqual([]);
+  });
+
+  it("chaque paire « distincts » en donne deux", () => {
+    expect(pairs("distincts").filter((d) => !holder.has(d.garder) || !holder.has(d.autre) || holder.get(d.garder) === holder.get(d.autre))).toEqual([]);
+  });
+
+  it("aucune fiche « annexe » écartée n'est publiée", () => {
+    expect(pairs("annexe").filter((d) => holder.has(d.autre))).toEqual([]);
   });
 });

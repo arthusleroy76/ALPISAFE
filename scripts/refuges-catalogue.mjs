@@ -14,6 +14,7 @@ const { buildCatalogue } = await import("@/features/refuges/logique/catalogue/bu
 const { packPoints } = await import("@/features/refuges/logique/catalogue/points");
 const { catalogueQuery, readResponse, withoutPersonalData } = await import("@/features/refuges/logique/catalogue/osm");
 const { providers } = await import("@/shared/providers");
+const { readDuplicateDecisions } = await import("./lib/decisions.ts");
 const { readCell } = await import("./lib/overpass-cells.ts");
 const { readPrevious, replaceFolder } = await import("./lib/catalogue-files.ts");
 
@@ -38,6 +39,7 @@ for (const dir of [CACHE, "public/data/", "docs/refuges/"]) mkdirSync(at(dir), {
 const out = fileURLToPath(at(OUT)).replace(/\/$/, "");
 // Lu avant tout appel réseau : un catalogue incomplet arrête l'import tout de suite.
 const previous = readPrevious(out);
+const decisions = readDuplicateDecisions(readJson(at("docs/refuges/decisions-doublons.json")) ?? []);
 const writeWhole = (path, body) => {
   writeFileSync(at(`${path}.nouveau`), body);
   renameSync(at(`${path}.nouveau`), at(path));
@@ -92,7 +94,7 @@ for (const zone of ZONES) {
 }
 
 const { massifs } = readJson(at("src/features/meteo-avalanches/avalanches/donnees/bra-massifs.json"));
-const catalogue = buildCatalogue({ read, unread, previous, contours: massifs, today });
+const catalogue = buildCatalogue({ read, unread, previous, contours: massifs, today, decisions });
 
 const { cellOf } = await import("@/features/refuges/logique/catalogue/cells");
 const byCell = Map.groupBy(catalogue.structures, (structure) => cellOf(structure.lat, structure.lng));
@@ -160,11 +162,20 @@ ${table(["Champ", "Manquant", "Sur"], [
 
 ${table(["Fusions automatiques", "Nombre"], tally(catalogue.merges.map((m) => m.reason)))}
 
-Une structure n'est écartée que si l'autre de la paire est de même nature, sans local d'hiver d'un seul côté, et de même nom (300 m au plus) ou, à moins de 50 m, avec un nom manquant. La fiche déjà publiée reste.
+Hors décisions relues à la main (ci-dessous), une structure n'est écartée que si l'autre de la paire est de même nature, sans local d'hiver d'un seul côté, et de même nom (300 m au plus) ou, à moins de 50 m, avec un nom manquant. La fiche déjà publiée reste.
 
 Paires à relire (\`a-relire.json\`) : ${review.length}. Structures écartées du catalogue : ${held.length}. Paires publiées toutes les deux : ${review.length - held.length}.
 
 ${table(["Motif", "Nombre"], tally(review.map((r) => `${r.reason}${r.published ? " (les deux publiées)" : " (une écartée)"}`)))}
+
+## Décisions relues à la main
+
+\`decisions-doublons.json\` : ${decisions.length} décisions. « meme » fusionne sur la base de \`garder\`, « annexe » laisse \`autre\` hors du catalogue, « distincts » publie les deux sans doute entre elles. « meme » et « annexe » restent sans effet quand les deux objets sont à plus de 500 m.
+
+${table(["Décision", "Au fichier", "Appliquées", "Objets à plus de 500 m", "Sans objet"], ["meme", "annexe", "distincts"].map((kind) =>
+  [kind, ...[decisions, catalogue.decisions.applied, catalogue.decisions.moved, catalogue.decisions.gone].map((list) => list.filter((d) => d.decision === kind).length)]))}
+${[["Objets à plus de 500 m", catalogue.decisions.moved], ["Sans objet (un des deux n'est plus lu)", catalogue.decisions.gone]].filter(([, list]) => list.length)
+  .map(([label, list]) => `\n${label} : ${list.map((d) => `${d.decision} ${d.garder} ${d.autre}`).join(", ")}.`).join("")}
 
 ## Rejets
 
