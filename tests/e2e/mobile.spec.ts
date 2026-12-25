@@ -64,6 +64,25 @@ test("sur téléphone, la trace est cadrée au-dessus du panneau et les sources 
   }
 });
 
+for (const width of [375, 320]) {
+  test(`à ${width} px, « Rechercher dans cette zone » ne recouvre pas les crédits de la carte`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await openMap(page);
+    const see = page.getByRole("button", { name: "Voir la carte" });
+    if (await see.isVisible()) await see.click();
+    await page.getByRole("button", { name: "Zoomer", exact: true }).click();
+    const zone = page.getByRole("button", { name: "Rechercher dans cette zone" });
+    await expect(zone).toBeVisible();
+    expect(await overlaps(page, [".maplibregl-ctrl-attrib", ".overlay-zone button", ".maplibregl-ctrl-scale", '[data-testid="map-center"]', '[aria-label="Dézoomer"]'])).toEqual([]);
+    // Un lien peut tenir sur deux lignes : on touche le milieu de chacun de ses morceaux.
+    const covered = await page.locator(".maplibregl-ctrl-attrib a").evaluateAll((links) => links.flatMap((link) => [...link.getClientRects()].filter((r) => {
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !(hit && link.contains(hit));
+    }).map(() => `${link.textContent} sous ${document.elementFromPoint(link.getClientRects()[0].x + 1, link.getClientRects()[0].y + 1)?.className}`)));
+    expect(covered).toEqual([]);
+  });
+}
+
 test("sur un petit téléphone, sources, échelle et repère de centre ne se chevauchent pas", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await openMap(page);

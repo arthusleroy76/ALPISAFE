@@ -97,13 +97,17 @@ describe("traces hivernales et relief LiDAR, par-dessus le fond", () => {
     expect(browserOrigins(only)).toContain("https://data.geopf.fr");
   });
 
+  it("les traces attendent le zoom 11 : en dessous, elles couvrent la carte", () => {
+    expect(TRACES_MIN_ZOOM).toBe(11);
+  });
+
   it("disent pourquoi elles ne montrent rien", () => {
     const shown = { on: true, center: ecrins, zoom: 13, minZoom: TRACES_MIN_ZOOM, failed: false };
     expect(layerNotice(shown)).toBeNull();
     expect(layerNotice({ ...shown, on: false, failed: true })).toBeNull();
     expect(layerNotice({ ...shown, center: valais })).toBe("outside-coverage");
     expect(layerNotice({ ...shown, zoom: TRACES_MIN_ZOOM - 0.1 })).toBe("zoom");
-    expect(layerNotice({ ...shown, zoom: 11, minZoom: RELIEF_MIN_ZOOM })).toBe("zoom");
+    expect(layerNotice({ ...shown, zoom: 11.5, minZoom: RELIEF_MIN_ZOOM })).toBe("zoom");
     expect(layerNotice({ ...shown, failed: true })).toBe("incomplete");
   });
 });

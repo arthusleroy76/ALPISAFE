@@ -11,6 +11,11 @@ export type Providers = {
   ignPhoto: Providers["ign"];
   ignTraces: Providers["ign"];
   ignRelief: Providers["ign"];
+  /** WMTS public de swisstopo : fonds et itinéraires, Suisse seulement. */
+  swissMap: Providers["ign"];
+  swissPhoto: Providers["ign"];
+  swissSki: Providers["ign"];
+  swissSnowshoe: Providers["ign"];
   /** Prévision météo d'un point : ses coordonnées sont envoyées, seulement à la demande. */
   weather: { enabled: boolean; url: string };
   /** Bulletin d'avalanche suisse (SLF), lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
@@ -19,6 +24,8 @@ export type Providers = {
   snowStations: { enabled: boolean; url: string };
   /** Postes nivo-météo de Météo-France (fichier public), lus par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   nivoFr: { enabled: boolean; url: string };
+  /** Stations automatiques de MétéoSuisse (fichiers publics) : le navigateur lit ceux des stations proches, aucune coordonnée ne part. */
+  meteoSwiss: { enabled: boolean; url: string };
   /** Hauteur et débit des cours d'eau français (Hub'Eau), lus par le serveur d'AlpiSafe : Hub'Eau ne reçoit qu'un point arrondi à environ 1 km. */
   hubeau: { enabled: boolean; url: string };
   /** Bulletin d'avalanche de l'Euregio et de Carinthie, lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
@@ -94,6 +101,7 @@ const DEFAULT_APICARTO = "https://apicarto.ign.fr/api";
 const DEFAULT_SLF_BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson";
 const DEFAULT_SLF_SNOW = "https://measurement-api.slf.ch/public/api/imis";
 const DEFAULT_MF_NIVO = "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE";
+const DEFAULT_METEOSWISS_SMN = "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn";
 const DEFAULT_HUBEAU = "https://hubeau.eaufrance.fr/api/v2/hydrometrie";
 const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json";
 
@@ -108,6 +116,12 @@ const ignTiles = (layer: string, format = "image/png") =>
 /** Emprise de la France métropolitaine : au-delà, aucune image n'est demandée. */
 const FRANCE_BOUNDS: [number, number, number, number] = [-5.6, 41.2, 9.8, 51.2];
 const IGN_LINK = (text: string) => `<a href="https://www.ign.fr" target="_blank" rel="noopener">${text}</a>`;
+
+/** Noms de couches lus dans le GetCapabilities de wmts.geo.admin.ch le 25/12/2026. */
+const swissTiles = (layer: string, format: "jpeg" | "png") => `https://wmts.geo.admin.ch/1.0.0/${layer}/default/current/3857/{z}/{x}/{y}.${format}`;
+/** La Suisse et ses abords : au-delà, aucune image n'est demandée. */
+const SWISS_BOUNDS: [number, number, number, number] = [5.9, 45.7, 10.6, 47.9];
+const SWISSTOPO_LINK = `<a href="https://www.swisstopo.admin.ch" target="_blank" rel="noopener">© swisstopo</a>`;
 
 export function createProviders(env: Record<string, string | undefined>): Providers {
   const openFreeMap = (env.NEXT_PUBLIC_OPENFREEMAP_URL || DEFAULT_OPENFREEMAP).replace(/\/+$/, "");
@@ -158,10 +172,40 @@ export function createProviders(env: Record<string, string | undefined>): Provid
       bounds: FRANCE_BOUNDS,
       attribution: `Relief fin : ${IGN_LINK("© IGN – LiDAR HD")}`,
     },
+    swissMap: {
+      enabled: env.NEXT_PUBLIC_SWISSTOPO_MAP_ENABLED !== "false",
+      tiles: swissTiles("ch.swisstopo.pixelkarte-farbe", "jpeg"),
+      maxzoom: 19,
+      bounds: SWISS_BOUNDS,
+      attribution: `Fond : ${SWISSTOPO_LINK}`,
+    },
+    swissPhoto: {
+      // « swissimage-product » et non le fond « swissimage » : ce dernier complète hors de Suisse avec des images satellite de tiers.
+      enabled: env.NEXT_PUBLIC_SWISSTOPO_PHOTO_ENABLED !== "false",
+      tiles: swissTiles("ch.swisstopo.swissimage-product", "jpeg"),
+      maxzoom: 19,
+      bounds: SWISS_BOUNDS,
+      attribution: `Photo : ${SWISSTOPO_LINK}`,
+    },
+    swissSki: {
+      enabled: env.NEXT_PUBLIC_SWISSTOPO_ROUTES_ENABLED !== "false",
+      tiles: swissTiles("ch.swisstopo-karto.skitouren", "png"),
+      maxzoom: 17,
+      bounds: SWISS_BOUNDS,
+      attribution: `Itinéraires : ${SWISSTOPO_LINK}, CAS`,
+    },
+    swissSnowshoe: {
+      enabled: env.NEXT_PUBLIC_SWISSTOPO_ROUTES_ENABLED !== "false",
+      tiles: swissTiles("ch.swisstopo-karto.schneeschuhrouten", "png"),
+      maxzoom: 17,
+      bounds: SWISS_BOUNDS,
+      attribution: `Itinéraires : ${SWISSTOPO_LINK}, CAS`,
+    },
     weather: service(env.NEXT_PUBLIC_OPEN_METEO_URL || DEFAULT_OPEN_METEO),
     avalanche: service(env.NEXT_PUBLIC_SLF_BULLETIN_URL || DEFAULT_SLF_BULLETIN),
     snowStations: service(env.NEXT_PUBLIC_SLF_SNOW_URL || DEFAULT_SLF_SNOW),
     nivoFr: service(env.NEXT_PUBLIC_MF_NIVO_URL || DEFAULT_MF_NIVO),
+    meteoSwiss: service(env.NEXT_PUBLIC_METEOSWISS_SMN_URL || DEFAULT_METEOSWISS_SMN),
     hubeau: service(env.NEXT_PUBLIC_HUBEAU_URL || DEFAULT_HUBEAU),
     euregio: service(env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL || DEFAULT_EUREGIO_BULLETIN),
     refuges: service(env.NEXT_PUBLIC_REFUGES_URL || DEFAULT_REFUGES),
@@ -198,11 +242,18 @@ export const providers = createProviders({
   NEXT_PUBLIC_TERRAIN_ATTRIBUTION: process.env.NEXT_PUBLIC_TERRAIN_ATTRIBUTION,
   NEXT_PUBLIC_IGN_ENABLED: process.env.NEXT_PUBLIC_IGN_ENABLED,
   NEXT_PUBLIC_IGN_SLOPES_ENABLED: process.env.NEXT_PUBLIC_IGN_SLOPES_ENABLED,
+  NEXT_PUBLIC_IGN_PHOTO_ENABLED: process.env.NEXT_PUBLIC_IGN_PHOTO_ENABLED,
+  NEXT_PUBLIC_IGN_TRACES_ENABLED: process.env.NEXT_PUBLIC_IGN_TRACES_ENABLED,
+  NEXT_PUBLIC_IGN_RELIEF_ENABLED: process.env.NEXT_PUBLIC_IGN_RELIEF_ENABLED,
+  NEXT_PUBLIC_SWISSTOPO_MAP_ENABLED: process.env.NEXT_PUBLIC_SWISSTOPO_MAP_ENABLED,
+  NEXT_PUBLIC_SWISSTOPO_PHOTO_ENABLED: process.env.NEXT_PUBLIC_SWISSTOPO_PHOTO_ENABLED,
+  NEXT_PUBLIC_SWISSTOPO_ROUTES_ENABLED: process.env.NEXT_PUBLIC_SWISSTOPO_ROUTES_ENABLED,
   NEXT_PUBLIC_IGN_SEARCH_URL: process.env.NEXT_PUBLIC_IGN_SEARCH_URL,
   NEXT_PUBLIC_PHOTON_URL: process.env.NEXT_PUBLIC_PHOTON_URL,
   NEXT_PUBLIC_OPEN_METEO_URL: process.env.NEXT_PUBLIC_OPEN_METEO_URL,
   NEXT_PUBLIC_CATALOGUE_ENABLED: process.env.NEXT_PUBLIC_CATALOGUE_ENABLED,
   NEXT_PUBLIC_SLF_BULLETIN_URL: process.env.NEXT_PUBLIC_SLF_BULLETIN_URL,
+  NEXT_PUBLIC_METEOSWISS_SMN_URL: process.env.NEXT_PUBLIC_METEOSWISS_SMN_URL,
   NEXT_PUBLIC_HUBEAU_URL: process.env.NEXT_PUBLIC_HUBEAU_URL,
   NEXT_PUBLIC_EUREGIO_BULLETIN_URL: process.env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL,
   NEXT_PUBLIC_REFUGES_URL: process.env.NEXT_PUBLIC_REFUGES_URL,

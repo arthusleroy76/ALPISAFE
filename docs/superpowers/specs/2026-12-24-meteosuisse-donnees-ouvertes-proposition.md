@@ -1,6 +1,6 @@
 # MétéoSuisse, données ouvertes : proposition (24/12/2026)
 
-Rien n’est codé. Deux réponses du questionnaire citent MétéoSuisse. Son modèle ICON-CH est déjà branché par Open-Meteo ; ses données ouvertes ajouteraient deux choses qu’Open-Meteo ne donne pas.
+Rien n’était codé à cette date ; le lot 1 l’est depuis le 25/12 (`2026-12-25-stations-meteosuisse-design.md`). Deux réponses du questionnaire citent MétéoSuisse. Son modèle ICON-CH est déjà branché par Open-Meteo ; ses données ouvertes ajouteraient deux choses qu’Open-Meteo ne donne pas.
 
 Licence : CC BY, sans clé, usage commercial permis, source à citer (`docs/sources-et-licences.md`). Les téléchargements répétés et inutiles y sont exclus.
 

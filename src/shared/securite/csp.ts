@@ -29,7 +29,7 @@ export function browserOrigins(providers: Providers): string[] {
     providers.terrain.enabled && providers.terrain.tiles,
     providers.ign.enabled && providers.ign.tiles,
     providers.slopes.enabled && providers.slopes.tiles,
-    ...[providers.ignPhoto, providers.ignTraces, providers.ignRelief].map((layer) => layer.enabled && layer.tiles),
+    ...[providers.ignPhoto, providers.ignTraces, providers.ignRelief, providers.swissMap, providers.swissPhoto, providers.swissSki, providers.swissSnowshoe].map((layer) => layer.enabled && layer.tiles),
     providers.weather.enabled && providers.weather.url,
     providers.refuges.enabled && providers.refuges.url,
     providers.zones.ch.enabled && providers.zones.ch.url,
@@ -50,6 +50,8 @@ export function contentSecurityPolicy(providers: Providers, { dev }: { dev: bool
   // Supabase ne sert aucune image : son origine n'ouvre que connect-src, jamais img-src.
   const accountsOrigin = providers.accounts.enabled ? originOf(providers.accounts.url) : null;
   const accounts = accountsOrigin ? [accountsOrigin] : [];
+  // data.geo.admin.ch héberge bien d'autres jeux : seul le dossier des stations est ouvert (« / » final : préfixe).
+  const meteoSwiss = providers.meteoSwiss.enabled ? [`${providers.meteoSwiss.url}/`] : [];
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
     // React n'utilise eval qu'en développement.
@@ -58,7 +60,7 @@ export function contentSecurityPolicy(providers: Providers, { dev }: { dev: bool
     // La carte dessine ses tuiles en blob: ; les fonds raster et les webcams sont des images distantes.
     "img-src": ["'self'", "data:", "blob:", ...connect, WEBCAM_IMAGES, ...(providers.rainviewer.enabled ? [RAINVIEWER_TILES] : [])],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", ...connect, ...accounts, ...eumetview, ...(providers.rainviewer.enabled ? [RAINVIEWER_TILES] : []), ...(dev ? ["ws:"] : [])],
+    "connect-src": ["'self'", ...connect, ...meteoSwiss, ...accounts, ...eumetview, ...(providers.rainviewer.enabled ? [RAINVIEWER_TILES] : []), ...(dev ? ["ws:"] : [])],
     // MapLibre et le calcul des courbes de niveau tournent dans des workers.
     "worker-src": ["'self'", "blob:"],
     "child-src": ["'self'", "blob:"],

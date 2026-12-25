@@ -2,7 +2,7 @@ import { mergePlaces, parsePlaces, SEARCH_AREAS, searchUrl, type Place, type Sea
 import { providers as configured, type Providers } from "@/shared/providers";
 
 type Failure = { status: "busy" } | { status: "failed" };
-/** `missing` : le massif qui n'a pas répondu ; les lieux ne viennent alors que de l'autre. */
+/** `missing` : la première zone qui n'a pas répondu ; les lieux ne viennent alors que des autres. */
 export type SearchAnswer = { status: "ok"; places: Place[]; missing?: SearchArea } | Failure;
 
 type Options = {
@@ -11,7 +11,7 @@ type Options = {
   timeoutMs?: number;
 };
 
-/** Une demande par massif, vers le seul fournisseur choisi, sans témoin ni adresse de page détaillée. */
+/** Une demande par zone, vers le seul fournisseur choisi, sans témoin ni adresse de page détaillée. */
 export async function searchPlaces(source: SearchSource, query: string, options: Options = {}): Promise<SearchAnswer> {
   const { providers = configured.search, fetcher = fetch, timeoutMs = 10_000 } = options;
   const provider = providers[source];

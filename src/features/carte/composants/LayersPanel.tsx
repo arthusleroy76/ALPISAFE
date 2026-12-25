@@ -8,39 +8,23 @@ import { COMPUTED_SLOPES_MIN_ZOOM } from "@/features/carte/relief/slope";
 import { WEATHER_LAYERS, type WeatherLayerId } from "@/features/meteo-avalanches/meteo/logique/layers";
 import { fr } from "@/shared/i18n/fr";
 import { ignTexts } from "@/shared/i18n/fr-ign";
-import { RELIEF_MIN_ZOOM, TRACES_MIN_ZOOM } from "@/features/carte/logique/ign-layers";
+import { RELIEF_MIN_ZOOM, SWISS_ROUTES_MIN_ZOOM, TRACES_MIN_ZOOM } from "@/features/carte/logique/ign-layers";
 import { AspectsLegend } from "./AspectsLegend";
+import type { ShownLayer } from "./shown-layers";
 import { PhotoLegend, ReliefLegend, TracesLegend } from "./IgnLegends";
+import { SwissPhotoLegend, SwissRoutesLegend } from "./SwissLegends";
+import { swissTexts } from "@/shared/i18n/fr-swiss";
 import { ComputedSlopesLegend, SlopesLegend } from "./SlopesLegend";
 import { bulletinAvailable, providers } from "@/shared/providers";
 
 const t = fr.explore;
 
-export type ShownLayer = { id: LayerGroupId | "weather" | "pistes" | "photo"; label: string };
-
-/** Ce qui est posé sur le fond de carte, à la demande : les détails du fond Topo Alpes n'en font pas partie. */
-export function shownLayers({ layers, slopesAvailable, aspectsAvailable, weatherLayer, pistes, photo }: {
-  layers: LayerVisibility; slopesAvailable: boolean; aspectsAvailable: boolean; weatherLayer: WeatherLayerId | "none"; pistes: boolean; photo: boolean;
-}): ShownLayer[] {
-  const added: Array<ShownLayer | false> = [
-    photo && { id: "photo", label: "Photo aérienne (IGN)" },
-    providers.ignTraces.enabled && layers.ignTraces && { id: "ignTraces", label: "Traces de randonnée hivernale (IGN)" },
-    providers.ignRelief.enabled && layers.ignRelief && { id: "ignRelief", label: "Relief fin (LiDAR HD, IGN)" },
-    weatherLayer !== "none" && { id: "weather", label: WEATHER_LAYERS.find((layer) => layer.id === weatherLayer)!.label },
-    slopesAvailable && layers.slopes && { id: "slopes", label: "Pentes de plus de 30° (IGN)" },
-    aspectsAvailable && layers.computedSlopes && { id: "computedSlopes", label: "Pentes de plus de 30° (calculées)" },
-    aspectsAvailable && layers.aspects && { id: "aspects", label: "Orientation des versants (calculée)" },
-    layers.glacierOutlines1973 && { id: "glacierOutlines1973", label: "Contours des glaciers en 1973 (Suisse)" },
-    layers.glacierOutlines2023 && { id: "glacierOutlines2023", label: "Contours des glaciers en 2023 (Suisse)" },
-    pistes && { id: "pistes", label: t.skiPistes },
-  ];
-  return added.filter((layer) => layer !== false);
-}
-
-export function LayersPanel({ layers, shown, ignActive, photoOn, onPhoto, slopesAvailable, aspectsAvailable, weatherLayer, weatherValidity, isOpen, onFold, onToggle, onWeatherLayer, onRemovePistes, onFindSki }: {
+export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, onPhoto, slopesAvailable, aspectsAvailable, weatherLayer, weatherValidity, isOpen, onFold, onToggle, onWeatherLayer, onRemovePistes, onFindSki }: {
   layers: LayerVisibility;
   shown: ShownLayer[];
   ignActive: boolean;
+  /** Le centre de la carte est en Suisse : le groupe propose les couches de swisstopo à la place de celles de l'IGN. */
+  inSwitzerland: boolean;
   /** La photo aérienne est le fond choisi. */
   photoOn: boolean;
   onPhoto: (on: boolean) => void;
@@ -79,7 +63,8 @@ export function LayersPanel({ layers, shown, ignActive, photoOn, onPhoto, slopes
                   </span>
                   <button type="button" className="button button-quiet" aria-label={t.removeName(layer.label)} onClick={() => remove(layer.id)}>{t.remove}</button>
                 </div>
-                {layer.id === "photo" && <PhotoLegend />}
+                {layer.id === "photo" && (inSwitzerland ? <SwissPhotoLegend /> : <PhotoLegend />)}
+                {layer.id === "swissRoutes" && <SwissRoutesLegend />}
                 {layer.id === "ignTraces" && <TracesLegend />}
                 {layer.id === "ignRelief" && <ReliefLegend />}
                 {layer.id === "slopes" && <SlopesLegend />}
@@ -106,7 +91,30 @@ export function LayersPanel({ layers, shown, ignActive, photoOn, onPhoto, slopes
           </label>
         ))}
       </fieldset>)}
-        {[providers.ignPhoto, providers.ignTraces, providers.ignRelief].some((layer) => layer.enabled) && group("ign", ignTexts.group, (
+        {inSwitzerland && [providers.swissSki, providers.swissPhoto].some((layer) => layer.enabled) && group("ign", swissTexts.group, (
+          <fieldset className="checks">
+            <legend className="sr-only">{swissTexts.group}</legend>
+            {providers.swissSki.enabled && (
+              <label>
+                <input type="checkbox" checked={layers.swissRoutes} onChange={(event) => onToggle("swissRoutes", event.target.checked)} />
+                <span>
+                  {swissTexts.check}
+                  <small>À partir du zoom {SWISS_ROUTES_MIN_ZOOM}. Pas des traces du jour</small>
+                </span>
+              </label>
+            )}
+            {providers.swissPhoto.enabled && (
+              <label>
+                <input type="checkbox" checked={photoOn} onChange={(event) => onPhoto(event.target.checked)} />
+                <span>
+                  Photo aérienne
+                  <small>À la place du fond de carte</small>
+                </span>
+              </label>
+            )}
+          </fieldset>
+        ))}
+        {!inSwitzerland && [providers.ignPhoto, providers.ignTraces, providers.ignRelief].some((layer) => layer.enabled) && group("ign", ignTexts.group, (
           <fieldset className="checks">
             <legend className="sr-only">{ignTexts.group}</legend>
             {providers.ignTraces.enabled && (
@@ -194,7 +202,7 @@ export function LayersPanel({ layers, shown, ignActive, photoOn, onPhoto, slopes
         ))}
         {group("topo", t.topo, (
           <>
-            {ignActive && <p className="notice">Le fond IGN est une image : ces couches concernent Topo Alpes. Change de fond pour les voir.</p>}
+            {ignActive && <p className="notice">Le fond choisi est une image : ces couches concernent Topo Alpes. Change de fond pour les voir.</p>}
       <fieldset className="checks">
         <legend>Couches de Topo Alpes</legend>
         {LAYER_GROUPS.map((group) => (

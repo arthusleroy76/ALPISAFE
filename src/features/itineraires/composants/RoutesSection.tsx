@@ -20,6 +20,8 @@ import { routeFacts } from "@/shared/i18n/fr-recherche";
 import { providers } from "@/shared/providers";
 import { OrientationRose } from "@/ui/composants/OrientationRose";
 import { RoutesFilters } from "./RoutesFilters";
+// Importé avec ce bloc, et non à la demande : hors ligne, son morceau manquant ferait tomber la page.
+import SkitourSection from "./SkitourSection";
 import type { OpenRoute, Routes } from "./useRoutes";
 
 type Loaded = RouteDetails & { cut?: boolean; gaps?: boolean };
@@ -27,7 +29,6 @@ type Segments = RouteDetails["segments"];
 
 const t = fr.routes;
 const RoutePrep = dynamic(() => import("./RoutePrep"), { loading: () => <p role="status" className="hint">Chargement…</p> });
-const SkitourSection = dynamic(() => import("./SkitourSection"), { loading: () => null });
 /** Chargé à l'ouverture seulement : le budget de poids de la carte est presque plein. */
 const RouteComparator = dynamic(() => import("./RouteComparator"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 

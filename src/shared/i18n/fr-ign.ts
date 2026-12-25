@@ -10,7 +10,7 @@ export const ignTexts = {
   } satisfies Record<FallbackReason, string>,
   retryPhoto: "Réessayer la photo",
   traces: {
-    zoom: "Les traces hivernales s’affichent à partir du zoom 10 : zoome pour les lire.",
+    zoom: "Les traces hivernales s’affichent à partir du zoom 11 : zoome pour les lire.",
     "outside-coverage": "Traces hivernales : France seulement. Ici, l’absence de trace ne veut rien dire.",
     incomplete: "Des images des traces n’ont pas chargé : un vide ne veut rien dire. Vérifie ta connexion.",
     retry: "Recharger les traces",

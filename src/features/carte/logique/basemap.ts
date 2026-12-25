@@ -1,4 +1,7 @@
+/** Choix de la personne : la carte détaillée (« ign ») et la photo servent la source du pays affiché. */
 export type BasemapId = "ign" | "topo-alpes" | "photo";
+/** Fond réellement affiché. */
+export type ActiveBasemap = BasemapId | "swiss-map" | "swiss-photo";
 export type IgnStatus = "ok" | "unavailable" | "disabled";
 export type FallbackReason = "outside-coverage" | "unavailable" | "disabled";
 export type TileHealth = { status: IgnStatus; consecutiveErrors: number };
@@ -33,6 +36,21 @@ const FRANCE_MAINLAND: Ring = [
 
 const CORSICA: Ring = [[8.50, 42.60], [9.30, 43.05], [9.60, 42.60], [9.55, 42.00], [9.25, 41.35], [8.75, 41.45], [8.50, 41.95]];
 
+/** Contour très simplifié de la Suisse, mêmes réserves que ci-dessus : il choisit une source, pas une frontière. */
+const SWITZERLAND: Ring = [
+  // Frontière française, du Léman au mont Dolent
+  [5.96, 46.13], [6.06, 46.28], [6.07, 46.42], [6.45, 46.75], [6.85, 47.10], [7.00, 47.45], [7.59, 47.58],
+  // Rhin, lac de Constance, Liechtenstein, Autriche
+  [8.23, 47.60], [8.56, 47.81], [8.90, 47.68], [9.18, 47.66], [9.48, 47.56], [9.65, 47.45], [9.53, 47.27], [9.60, 47.05],
+  [9.90, 46.92], [10.13, 46.85], [10.47, 46.94],
+  // Italie
+  [10.49, 46.62], [10.10, 46.55], [10.17, 46.25], [9.95, 46.38], [9.40, 46.48], [9.02, 45.82], [8.75, 46.10], [8.44, 46.25],
+  [8.47, 46.45], [8.10, 46.28], [7.87, 45.92], [7.04, 45.92],
+  // Retour au Léman
+  [6.94, 46.06], [6.87, 46.12], [6.80, 46.20], [6.84, 46.28], [6.80, 46.39], [6.60, 46.45], [6.33, 46.40],
+  [6.24, 46.32], [6.31, 46.24], [6.13, 46.14], [5.97, 46.13],
+];
+
 function inRing(lon: number, lat: number, ring: Ring): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
@@ -47,14 +65,26 @@ export function isInIgnCoverage(lon: number, lat: number): boolean {
   return inRing(lon, lat, FRANCE_MAINLAND) || inRing(lon, lat, CORSICA);
 }
 
-export function resolveBasemap({ preference, center, ignStatus, photoStatus = "ok" }: {
+export function isInSwitzerland(lon: number, lat: number): boolean {
+  return inRing(lon, lat, SWITZERLAND);
+}
+
+export function resolveBasemap({ preference, center, ignStatus, photoStatus = "ok", swissMapStatus = "disabled", swissPhotoStatus = "disabled" }: {
   preference: BasemapId;
   center: { lng: number; lat: number };
   ignStatus: IgnStatus;
   /** La photo aérienne a sa santé à part : sa panne ne met pas le Plan IGN en cause. */
   photoStatus?: IgnStatus;
-}): { active: BasemapId; reason: FallbackReason | null } {
+  /** Sans ces deux états, la Suisse reste hors couverture (carte réduite, préparation). */
+  swissMapStatus?: IgnStatus;
+  swissPhotoStatus?: IgnStatus;
+}): { active: ActiveBasemap; reason: FallbackReason | null } {
   if (preference === "topo-alpes") return { active: preference, reason: null };
+  const swissStatus = preference === "photo" ? swissPhotoStatus : swissMapStatus;
+  if (swissStatus !== "disabled" && !isInIgnCoverage(center.lng, center.lat) && isInSwitzerland(center.lng, center.lat)) {
+    if (swissStatus !== "ok") return { active: "topo-alpes", reason: swissStatus };
+    return { active: preference === "photo" ? "swiss-photo" : "swiss-map", reason: null };
+  }
   const status = preference === "photo" ? photoStatus : ignStatus;
   if (status !== "ok") return { active: "topo-alpes", reason: status };
   if (!isInIgnCoverage(center.lng, center.lat)) return { active: "topo-alpes", reason: "outside-coverage" };

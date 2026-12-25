@@ -27,6 +27,9 @@ test("éteintes par défaut : aucune image demandée", async ({ page, network })
 test("traces hivernales : légende, limites, clé sur la carte, attribution", async ({ page, network }) => {
   await openMap(page);
   await ecrins(page);
+  // La vue du massif est sous le zoom 11.
+  await page.getByRole("button", { name: "Zoomer", exact: true }).click();
+  await expect.poll(async () => (await readCenter(page)).zoom).toBeGreaterThan(11.7);
   await openLayers(page, GROUP);
   await page.getByRole("checkbox", { name: /^Traces de randonnée hivernale/ }).check();
   await expect.poll(() => asked(network, TRACES).length).toBeGreaterThan(0);
@@ -44,7 +47,7 @@ test("traces hivernales : légende, limites, clé sur la carte, attribution", as
   await expect(page.getByTestId("ignTraces-notice")).toContainText("France seulement");
 });
 
-test("photo aérienne : en fond, avec la date en garde, et repli hors de France", async ({ page, network }) => {
+test("photo aérienne : en fond, avec la date en garde, et repli hors de France et de Suisse", async ({ page, network }) => {
   await openMap(page);
   await ecrins(page);
   await choose(page, BASEMAP, "Photo");
@@ -57,7 +60,7 @@ test("photo aérienne : en fond, avec la date en garde, et repli hors de France"
   await expect(page.getByRole("list", { name: "Ce que la photo ne dit pas" })).toContainText("neige et les glaciers");
 
   await openSearch(page, "Massifs");
-  await page.getByRole("button", { name: /Alpes valaisannes/ }).click();
+  await page.getByRole("button", { name: /Dolomites/ }).click();
   await expect(explorer(page)).toHaveAttribute("data-basemap", "topo-alpes");
   await expect(page.getByText("La photo aérienne de l’IGN ne couvre que la France", { exact: false })).toBeVisible();
 });

@@ -54,3 +54,7 @@ Une pente calculée sur un modèle de terrain n'est ni un état de la neige ni u
 - Bornes lues telles que publiées (`elevationRange`) : « au-dessus de », « en dessous de », « entre ». La limite de la forêt ne se lit pas sur le relief : non évaluée, et dite. Sans altitude publiée, seule l'orientation est croisée, et c'est dit.
 - Jamais un classement : aucune couleur de danger (halo neutre sous la trace), aucun score. Le résultat dit la date de publication, la source, la maille du relief, et que le bulletin décrit une région.
 - Non fait : bulletin français, comparaison avec un relevé de terrain, couche de zone (hors trace).
+
+## Carte des pentes de swisstopo (25/12/2026) : non branchée
+
+`ch.swisstopo.hangneigung-ueber_30` (modèle à 10 m, classes du SLF) double les pentes calculées, qui couvrent déjà la Suisse avec les mêmes classes. Une seule couche suisse de plus à expliquer pour le même renseignement : écartée. À revoir si une comparaison sur des secteurs témoins montre un écart utile.
