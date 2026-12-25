@@ -10,6 +10,7 @@ import { fr } from "@/shared/i18n/fr";
 import { ignTexts } from "@/shared/i18n/fr-ign";
 import { RELIEF_MIN_ZOOM, SWISS_ROUTES_MIN_ZOOM, TRACES_MIN_ZOOM } from "@/features/carte/logique/ign-layers";
 import { AspectsLegend } from "./AspectsLegend";
+import type { ShownLayer } from "./shown-layers";
 import { PhotoLegend, ReliefLegend, TracesLegend } from "./IgnLegends";
 import { SwissPhotoLegend, SwissRoutesLegend } from "./SwissLegends";
 import { swissTexts } from "@/shared/i18n/fr-swiss";
@@ -17,30 +18,6 @@ import { ComputedSlopesLegend, SlopesLegend } from "./SlopesLegend";
 import { bulletinAvailable, providers } from "@/shared/providers";
 
 const t = fr.explore;
-
-export type ShownLayer = { id: LayerGroupId | "weather" | "pistes" | "photo"; label: string };
-
-/** Ce qui est posé sur le fond de carte, à la demande : les détails du fond Topo Alpes n'en font pas partie. */
-export function shownLayers({ layers, slopesAvailable, aspectsAvailable, weatherLayer, pistes, photo, swissPhoto }: {
-  layers: LayerVisibility; slopesAvailable: boolean; aspectsAvailable: boolean; weatherLayer: WeatherLayerId | "none"; pistes: boolean; photo: boolean;
-  /** La photo affichée est celle de swisstopo. */
-  swissPhoto?: boolean;
-}): ShownLayer[] {
-  const added: Array<ShownLayer | false> = [
-    photo && { id: "photo", label: swissPhoto ? "Photo aérienne (swisstopo)" : "Photo aérienne (IGN)" },
-    providers.swissSki.enabled && layers.swissRoutes && { id: "swissRoutes", label: swissTexts.layer },
-    providers.ignTraces.enabled && layers.ignTraces && { id: "ignTraces", label: "Traces de randonnée hivernale (IGN)" },
-    providers.ignRelief.enabled && layers.ignRelief && { id: "ignRelief", label: "Relief fin (LiDAR HD, IGN)" },
-    weatherLayer !== "none" && { id: "weather", label: WEATHER_LAYERS.find((layer) => layer.id === weatherLayer)!.label },
-    slopesAvailable && layers.slopes && { id: "slopes", label: "Pentes de plus de 30° (IGN)" },
-    aspectsAvailable && layers.computedSlopes && { id: "computedSlopes", label: "Pentes de plus de 30° (calculées)" },
-    aspectsAvailable && layers.aspects && { id: "aspects", label: "Orientation des versants (calculée)" },
-    layers.glacierOutlines1973 && { id: "glacierOutlines1973", label: "Contours des glaciers en 1973 (Suisse)" },
-    layers.glacierOutlines2023 && { id: "glacierOutlines2023", label: "Contours des glaciers en 2023 (Suisse)" },
-    pistes && { id: "pistes", label: t.skiPistes },
-  ];
-  return added.filter((layer) => layer !== false);
-}
 
 export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, onPhoto, slopesAvailable, aspectsAvailable, weatherLayer, weatherValidity, isOpen, onFold, onToggle, onWeatherLayer, onRemovePistes, onFindSki }: {
   layers: LayerVisibility;

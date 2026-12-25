@@ -290,6 +290,7 @@ test.describe("panneaux Glacier", () => {
     await page.goto("/fr/carte/outils?onglet=explorer&section=massifs");
     // L'onglet s'affiche après le chargement de la page : on attend la liste avant de la mesurer.
     await expect(page.getByRole("button", { name: /^Écrins/ })).toBeVisible();
+    await expect(page.locator(".massifs button").nth(9)).toBeVisible();
     const rows = await box(page, ".massifs button");
     expect(rows.length).toBeGreaterThanOrEqual(10);
     expect(new Set(rows.map((r) => r.x)).size, "une seule colonne").toBe(1);

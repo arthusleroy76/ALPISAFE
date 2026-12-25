@@ -625,7 +625,11 @@ export async function openExplorer(page: Page) {
   await page.getByRole("tab", { name: "Sortie" }).click();
   await below.click();
 }
-export const explorerShown = (page: Page) => expect(page.getByRole("heading", { name: "Lieux et couches autour du centre" })).toBeVisible();
+export const explorerShown = async (page: Page) => {
+  await expect(page.getByRole("heading", { name: "Lieux et couches autour du centre" })).toBeVisible();
+  // Le titre s'affiche avant les blocs, chargés à la demande : on attend aussi qu'ils soient là.
+  await expect(page.locator(".explore-views")).toBeVisible();
+};
 
 /**
  * « Rechercher dans cette zone » : une action de la carte, proposée seulement après un changement de cadrage.

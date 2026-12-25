@@ -80,6 +80,9 @@ const onVisible = () => void (document.visibilityState === "visible" && refresh(
 
 export const useSavedOutings = () => useSyncExternalStore(subscribe, () => current, () => LOADING);
 
+/** Au moins une sortie gardée ici : une seule lecture, sans s'abonner à la liste. */
+export const hasSavedOutings = async () => (await run<number>("readonly", (store) => store.count())) > 0;
+
 /**
  * Lit, fusionne et écrit dans la même transaction, et rend ce qui a été écrit. `base` : la version que cet écran a lue
  * ou écrite en dernier, `null` s'il n'en a pas. Rend `null`, sans rien écrire, quand une sortie déjà gardée n'existe plus.
