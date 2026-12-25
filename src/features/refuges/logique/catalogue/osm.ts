@@ -1,0 +1,198 @@
+/**
+ * Lecture d'OpenStreetMap (ODbL) pour le catalogue. Un import n'est jamais une confirmation :
+ * ni ouverture ni gardiennage n'en sont tirés.
+ */
+import { httpsLink } from "@/features/refuges/logique/opening";
+import type { Bbox } from "@/shared/geo/geo";
+import { isDay, object, text, type Raw } from "@/shared/validation/read";
+import type { Claim, ClaimField } from "./claims";
+import type { Category, OtherName, Reference, Structure } from "./structure";
+
+/** Les objets de la case, puis pour chaque pays et région la liste de ceux qui s'y trouvent. */
+export function catalogueQuery([west, south, east, north]: Bbox, countries: string[]): string {
+  const codes = countries.join("|");
+  const members = (set: string) => `foreach.${set}->.a(.a out tags;nwr.h(area.a);out ids;);`;
+  return [
+    `[out:json][timeout:90][bbox:${south},${west},${north},${east}];`,
+    `(nwr["tourism"~"^(alpine_hut|wilderness_hut)$"];nwr["amenity"="shelter"]["shelter_type"~"^(basic_hut|bivouac)$"];)->.h;`,
+    `.h out meta center;`,
+    `area["ISO3166-1"~"^(${codes})$"]->.c;${members("c")}`,
+    `area["ISO3166-2"~"^(${codes})-"]["admin_level"="4"]->.r;${members("r")}`,
+  ].join("");
+}
+
+export type Found = { element: Raw; countries: string[]; region: string | null };
+
+const PERSONAL_TAG = /(^|:)(phone|email|fax|mobile)(:|$)/;
+
+/** Ni téléphone, ni e-mail, ni compte de contributeur ne sont gardés, même dans le cache de travail. */
+export function withoutPersonalData(json: unknown): Raw & { elements?: Raw[] } {
+  const response = object(json);
+  if (!Array.isArray(response.elements)) return response;
+  const elements = response.elements.map((raw) => {
+    const element = { ...object(raw) };
+    for (const key of ["user", "uid", "changeset", "version"]) delete element[key];
+    if (element.tags) element.tags = Object.fromEntries(Object.entries(object(element.tags)).filter(([key]) => !PERSONAL_TAG.test(key)));
+    return element;
+  });
+  return { ...response, elements };
+}
+
+export const NO_COUNTRY = "hors des pays de la zone";
+
+/**
+ * `null` : réponse illisible ou tronquée (Overpass hors délai répond 200 avec une `remark`), ou des objets sans
+ * aucune zone de pays. Les zones demandées sont listées même vides : leur absence est une panne, pas un « hors zone ».
+ */
+export function readResponse(json: unknown): { found: Found[]; dataDate: string | null } | null {
+  const { elements, remark, osm3s } = object(json);
+  if (!Array.isArray(elements) || text(remark)) return null;
+  const objects = new Map<string, { element: Raw; countries: Set<string>; regions: Set<string> }>();
+  let area: Raw | null = null;
+  let countryAreas = 0;
+  for (const raw of elements) {
+    const element = object(raw);
+    if (element.type === "area") {
+      area = object(element.tags);
+      if (area["ISO3166-1"] && !area["ISO3166-2"]) countryAreas++;
+      continue;
+    }
+    const key = `${element.type}/${element.id}`;
+    if (!area) {
+      objects.set(key, { element, countries: new Set(), regions: new Set() });
+      continue;
+    }
+    const member = objects.get(key);
+    const region = text(area["name:fr"]) || text(area.name);
+    if (area["ISO3166-2"]) {
+      if (region) member?.regions.add(region);
+    } else {
+      member?.countries.add(text(area["ISO3166-1"]));
+    }
+  }
+  if (objects.size && !countryAreas) return null;
+  const day = text(object(osm3s).timestamp_osm_base).slice(0, 10);
+  return {
+    dataDate: isDay(day) ? day : null,
+    found: [...objects.values()].map(({ element, countries, regions }) => ({
+      element, countries: [...countries].sort(), region: regions.size === 1 ? [...regions][0] : null,
+    })),
+  };
+}
+
+const BIVOUAC_NAME = /bivacc|bivouac|biwak|bivak|vivac/i;
+
+/** Le nom peut dire « bivouac », jamais contredire une balise de refuge. */
+function categoryOf(tags: Raw): Category | null {
+  const hut = tags.tourism === "alpine_hut" || tags.tourism === "wilderness_hut";
+  const shelter = tags.amenity === "shelter" && (tags.shelter_type === "basic_hut" || tags.shelter_type === "bivouac");
+  if (!hut && !shelter) return null;
+  if (tags.shelter_type === "bivouac") return "bivouac";
+  if (tags.tourism === "alpine_hut") return "refuge";
+  if (BIVOUAC_NAME.test(text(tags.name))) return "bivouac";
+  return tags.tourism === "wilderness_hut" ? "cabane" : "abri";
+}
+
+/** Clubs et organismes rendus sous leur nom usuel : le texte d'origine, qui peut nommer quelqu'un, n'est pas gardé. */
+const OPERATORS: [RegExp, string][] = [
+  [/Club Alpin Français|FFCAM|(?<!\p{L})CAF(?!\p{L})/u, "Club alpin français (FFCAM)"],
+  [/Alpenverein Südtirol|(?<!\p{L})AVS(?!\p{L})/u, "Alpenverein Südtirol (AVS)"],
+  [/Österreichische[rn]? Alpenverein|(?<!\p{L})ÖAV(?!\p{L})/u, "Club alpin autrichien (ÖAV)"],
+  [/Deutsche[rn]? Alpenverein|(?<!\p{L})DAV(?!\p{L})/u, "Club alpin allemand (DAV)"],
+  [/Schweizer Alpen.?Club|Club Alpin Suisse|Club Alpino Svizzero|(?<!\p{L})(SAC|CAS)(?!\p{L})/u, "Club alpin suisse (CAS)"],
+  [/Club Alpino Italiano|(?<!\p{L})C\.?A\.?I\.?(?!\p{L})/u, "Club alpin italien (CAI)"],
+  [/Società degli Alpinisti Tridentini|(?<!\p{L})SAT(?!\p{L})/u, "Società degli Alpinisti Tridentini (SAT)"],
+  [/Planinsk[ao] (zveza|društvo)|(?<!\p{L})PZS(?!\p{L})/u, "Club de montagne slovène (PZS)"],
+  [/Liechtensteiner Alpenverein/u, "Club alpin du Liechtenstein"],
+  [/Naturfreunde|Amis de la Nature/u, "Amis de la Nature"],
+  [/(?<!\p{L})FEEC(?!\p{L})|Federació d.Entitats Excursionistes/u, "Fédération excursionniste de Catalogne (FEEC)"],
+  [/(?<!\p{L})FEDME(?!\p{L})|Federación Española de Deportes de Montaña/u, "Fédération espagnole de montagne (FEDME)"],
+  [/Parc national|Parco Nazionale|Parque Nacional|Nationalpark/iu, "Parc national"],
+  [/Office National des Forêts|(?<!\p{L})ONF(?!\p{L})/u, "Office national des forêts (ONF)"],
+];
+
+const oneOf = (values: Record<string, string>) => (value: string) => (Object.hasOwn(values, value) ? values[value] : null);
+const count = (value: string) => (/^[1-9]\d{0,3}$/.test(value) ? value : null);
+const yesNo = oneOf({ yes: "oui", no: "non" });
+
+const EMAIL = /[\w.+-]+@[\w-]+\.\w/;
+const WEB_ADDRESS = /https?:\/\/|www\.|\b(?=[\w-]*[a-z])[\w-]{2,}\.(?:com|org|net|info|eu|fr|it|ch|at|de|si|es|ad|li)\b/;
+/** Jours et plages d'années : huit chiffres qui ne sont pas un numéro. */
+const DATES = /(?<!\d)(?:20\d\d[-./]\d{1,2}[-./]\d{1,2}|\d{1,2}[-./]\d{1,2}[-./]20\d\d|20\d\d ?- ?20\d\d)(?!\d)/g;
+const PHONE_LIKE = /\d(?:[ .()/-]*\d){7,}/;
+
+/** Un texte libre qui porte un e-mail, une adresse web ou un numéro n'est pas gardé. */
+const hasContact = (value: string) => EMAIL.test(value) || WEB_ADDRESS.test(value) || PHONE_LIKE.test(value.replace(DATES, "x"));
+
+function linkOf(value: string): string | null {
+  const link = httpsLink(value);
+  return link && !EMAIL.test(link.replace(/%40/gi, "@")) ? link : null;
+}
+
+/** Champ, balises lues, lecture. La première balise donne aussi le `check_date:*` qui la confirme. */
+const CLAIMS: [ClaimField, string[], (value: string) => string | null][] = [
+  ["periodeHabituelle", ["opening_hours"], (value) => (hasContact(value) ? null : value)],
+  ["espaceHiverExistant", ["winter_room"], yesNo],
+  ["capacite", ["capacity"], count],
+  ["capaciteHiver", ["winter_room:capacity"], count],
+  ["eau", ["drinking_water"], yesNo],
+  ["reservation", ["reservation"], oneOf({ required: "obligatoire", recommended: "conseillee", no: "non-necessaire" })],
+  ["reservationPossible", ["reservation"], oneOf({ yes: "oui" })],
+  ["exploitant", ["operator"], (value) => OPERATORS.find(([pattern]) => pattern.test(value))?.[1] ?? null],
+  ["site", ["website", "contact:website"], linkOf],
+  ["siteReservation", ["reservation:website", "website:reservation"], linkOf],
+];
+
+function namesOf(tags: Raw, main: string | null): OtherName[] {
+  const names: OtherName[] = Object.keys(tags).flatMap((key) => {
+    const lang = /^name:([a-z]{2,3})$/.exec(key)?.[1];
+    return lang ? [{ lang, name: text(tags[key]) }] : [];
+  });
+  for (const key of ["official_name", "alt_name", "loc_name"]) {
+    names.push(...text(tags[key]).split(";").map((name) => ({ lang: null, name: name.trim() })));
+  }
+  return names.filter(({ name }) => name && name !== main && !hasContact(name));
+}
+
+function altitudeOf(value: unknown): number | null {
+  // « 1,214 » et « 1.214 » : un séparateur de milliers, pas 1 m.
+  const written = text(value).replace(/^([1-4])[.,](\d{3})(?!\d)/, "$1$2");
+  const metres = /^(\d{1,4}(?:[.,]\d+)?)\s*m?$/.exec(written)?.[1];
+  const altitude = metres ? Math.round(Number(metres.replace(",", "."))) : null;
+  return altitude !== null && altitude > 0 && altitude <= 4900 ? altitude : null;
+}
+
+export function readStructure({ element, countries, region }: Found, collectedOn: string): { structure: Structure } | { rejected: string } {
+  const tags = object(element.tags);
+  const category = categoryOf(tags);
+  const { lat, lon } = object(element.type === "node" ? element : element.center);
+  if (!category) return { rejected: "autre nature" };
+  if (tags.access === "private" || tags.access === "no") return { rejected: "accès privé ou interdit" };
+  if (typeof lat !== "number" || typeof lon !== "number") return { rejected: "sans coordonnées" };
+  if (!countries.length) return { rejected: NO_COUNTRY };
+
+  const pastDay = (value: unknown) => (isDay(value) && value <= collectedOn ? value : null);
+  const sourceDate = pastDay(text(element.timestamp).slice(0, 10));
+  const claims: Claim[] = CLAIMS.flatMap(([field, keys, read]) => {
+    const value = keys.map((key) => text(tags[key])).map((raw) => (raw ? read(raw) : null)).find(Boolean);
+    if (!value) return [];
+    const confirmedOn = pastDay(text(tags[`check_date:${keys[0].split(":")[0]}`]) || text(tags.check_date));
+    return [{ field, value, source: "osm", sourceDate, collectedOn, confirmedOn, author: null, level: "importe", validDays: null }];
+  });
+
+  const ref = `${element.type}/${element.id}`;
+  const references: Reference[] = [{ source: "osm", ref, url: `https://www.openstreetmap.org/${ref}`, sourceDate, collectedOn }];
+  for (const number of new Set(text(tags["ref:refuges.info"]).split(";").map((part) => part.trim()))) {
+    if (/^\d+$/.test(number)) {
+      references.push({ source: "refuges.info", ref: number, url: `https://www.refuges.info/point/${number}`, sourceDate: null, collectedOn });
+    }
+  }
+
+  const name = text(tags.name) && !hasContact(text(tags.name)) ? text(tags.name) : null;
+  return {
+    structure: {
+      id: "", name, otherNames: namesOf(tags, name), category, lat, lng: lon, altitude: altitudeOf(tags.ele),
+      countries, region, massif: null, references, claims, missingSince: null,
+    },
+  };
+}

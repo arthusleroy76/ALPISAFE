@@ -1,0 +1,87 @@
+/**
+ * Une information par champ et par source, et la lecture des six états.
+ * Aucun état n'est déduit d'un autre : un refuge fermé peut avoir son espace hiver disponible.
+ */
+import { isDay } from "@/shared/validation/read";
+import type { SourceId, Structure } from "./structure";
+
+export const STATE_VALUES = {
+  ouverture: ["ouvert", "ferme", "inconnu"],
+  gardiennage: ["garde", "non-garde", "inconnu"],
+  presence: ["present", "absent", "inconnu"],
+  espaceHiver: ["disponible", "indisponible", "inconnu"],
+  reservation: ["obligatoire", "conseillee", "non-necessaire", "inconnu"],
+  acces: ["normal", "restreint", "perturbe", "inconnu"],
+} as const;
+
+export type StateField = keyof typeof STATE_VALUES;
+
+export type ClaimField =
+  | StateField
+  | "periodeHabituelle" | "espaceHiverExistant" | "capacite" | "capaciteHiver" | "eau"
+  | "reservationPossible" | "exploitant" | "site" | "siteReservation";
+
+/** Durée de validité d'une confirmation, en jours. Choix à confirmer par la personne. */
+export const VALID_DAYS: Record<ClaimField, number> = {
+  presence: 2, acces: 7, ouverture: 14, espaceHiver: 60, gardiennage: 120, reservation: 180,
+  periodeHabituelle: 730, espaceHiverExistant: 730, capacite: 730, capaciteHiver: 730, eau: 730,
+  reservationPossible: 180, exploitant: 730, site: 730, siteReservation: 730,
+};
+
+export type Claim = {
+  field: ClaimField; value: string; source: SourceId;
+  sourceDate: string | null; collectedOn: string; confirmedOn: string | null; author: string | null;
+  level: "importe" | "declare" | "verifie" | "signale";
+  /** `null` : la durée par défaut du champ. */
+  validDays: number | null;
+};
+
+export type Reliability = "confirme" | "declare" | "a-actualiser" | "signalement" | "inconnu";
+
+export type State = { value: string; reliability: Reliability; claim: Claim | null; lastKnown: Claim | null };
+
+const RANK = { verifie: 3, declare: 2, importe: 1, signale: 0 } as const;
+const DAY_MS = 86_400_000;
+
+const pastDay = (day: string | null, today: string) => (isDay(day) && day <= today ? day : null);
+
+/** Jour où la valeur a été affirmée. Pour un import, la date de modification chez la source ne suffit pas. */
+function confirmedDay(claim: Claim, today: string): string | null {
+  if (claim.confirmedOn !== null) return pastDay(claim.confirmedOn, today);
+  return claim.level === "importe" ? null : pastDay(claim.sourceDate, today);
+}
+
+const expired = (claim: Claim, day: string, today: string) =>
+  (Date.parse(today) - Date.parse(day)) / DAY_MS > (claim.validDays ?? VALID_DAYS[claim.field]);
+
+export function readState(structure: Structure, field: StateField, today: string): State {
+  const allowed: readonly string[] = STATE_VALUES[field];
+  const claims = structure.claims.filter((claim) => claim.field === field);
+  const values = claims
+    .filter((claim) => claim.level !== "signale" && claim.value !== "inconnu" && allowed.includes(claim.value))
+    .map((claim) => ({ claim, day: confirmedDay(claim, today) }));
+  const valid = values
+    .filter(({ claim, day }) => day !== null && !expired(claim, day, today))
+    .sort((a, b) => RANK[b.claim.level] - RANK[a.claim.level] || b.day!.localeCompare(a.day!));
+  const best = valid[0];
+  const fresh = best?.claim ?? null;
+  // Autre valeur le même jour, ou plus récente d'une autre voix : la valeur reste, la confiance baisse.
+  const contradicted = valid.some(({ claim, day }) =>
+    claim.value !== best.claim.value &&
+    (day === best.day || (day! > best.day! && (claim.source !== best.claim.source || claim.author !== best.claim.author))));
+  const last = fresh ? null : latest(values.map(({ claim }) => claim), today);
+  // Un signalement non daté reste affiché : il ne fait qu'abaisser la confiance.
+  const reported = claims.some((claim) => {
+    const day = confirmedDay(claim, today);
+    return claim.level === "signale" && (day === null || !expired(claim, day, today));
+  });
+  const reliability: Reliability = reported || contradicted
+    ? "signalement"
+    : fresh ? (fresh.level === "verifie" ? "confirme" : "declare") : last ? "a-actualiser" : "inconnu";
+  return { value: fresh?.value ?? "inconnu", reliability, claim: fresh, lastKnown: last };
+}
+
+function latest(claims: Claim[], today: string): Claim | null {
+  const day = (claim: Claim) => pastDay(claim.confirmedOn, today) ?? pastDay(claim.sourceDate, today) ?? "";
+  return [...claims].sort((a, b) => day(b).localeCompare(day(a)))[0] ?? null;
+}
