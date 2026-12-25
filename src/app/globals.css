@@ -427,6 +427,9 @@
 /* Refuges : l'état écrit par les contributeurs ressort par sa graisse et son libellé, pas par une couleur seule. */
 .places .hut-state, .hut .hut-state { font-size: .82rem; color: var(--as-ink); }
 .hut-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.points { list-style: none; padding: 0; }
+.points summary { overflow-wrap: anywhere; }
+.points .button-quiet { padding-inline: 0; }
 /* Webcams : image jamais agrandie (condition de Windy), ni déformée. */
 .webcams { display: grid; gap: .8rem; list-style: none; padding: 0; }
 .webcam { display: grid; gap: .15rem; justify-items: start; }

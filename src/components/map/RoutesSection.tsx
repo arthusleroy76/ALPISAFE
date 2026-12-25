@@ -26,7 +26,8 @@ type Loaded = RouteDetails & { cut?: boolean; gaps?: boolean };
 type Segments = RouteDetails["segments"];
 
 const t = fr.routes;
-const SkitourSection = dynamic(() => import("./SkitourSection"));
+const RoutePrep = dynamic(() => import("./RoutePrep"), { loading: () => <p role="status" className="hint">Chargement…</p> });
+const SkitourSection = dynamic(() => import("./SkitourSection"), { loading: () => null });
 /** Chargé à l'ouverture seulement : le budget de poids de la carte est presque plein. */
 const RouteComparator = dynamic(() => import("./RouteComparator"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 
@@ -174,6 +175,7 @@ function Sheet({ open, backLabel, onBack, onRetry, onImport, ...actions }: {
           </div>
         </>
       )}
+      {details?.prep && <RoutePrep prep={details.prep} />}
       <Returns route={route} />
       <ul className="route-links">
         {(!details || traced) && <li><a href={source} target="_blank" rel="noopener">{t.page[route.source]}</a></li>}

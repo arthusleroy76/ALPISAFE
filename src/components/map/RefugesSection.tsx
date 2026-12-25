@@ -5,15 +5,20 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef } from "react";
 import type { TrackSegment } from "@/domain/gpx/types";
 import { HUTS_MAX, type KeptHut } from "@/domain/outing/huts";
-import { areaAlongTrack, areaAroundCenter, type HutComment, type NearHut } from "@/domain/refuges/refuges";
+import { areaAlongTrack, areaAroundCenter, type HutArea, type HutComment, type NearHut } from "@/domain/refuges/refuges";
 import { sourceDay } from "@/domain/routes/routes";
 import { formatDistance, formatElevation } from "@/domain/track/format";
 import { fr } from "@/i18n/fr";
+import type { Spot } from "./RefugePoints";
 import type { OpenComments, OpenHut, Refuges } from "./useRefuges";
 
 /** Sans ce repli, un morceau de code introuvable ferait tomber toute la page. */
 const OpeningMissing = () => <p role="alert" className="notice">{fr.refuges.openingNotLoaded}</p>;
-const RefugeOpening = dynamic(() => import("./RefugeOpening").catch(() => ({ default: OpeningMissing })));
+/** Sans `loading`, `dynamic` ne pose pas de frontière : tout le panneau disparaîtrait le temps du chargement. */
+const loading = () => null;
+const TerrainPoints = dynamic(() => import("./RefugePoints").then((module) => module.TerrainPoints).catch(() => OpeningMissing), { loading });
+const C2cPoints = dynamic(() => import("./RefugePoints").then((module) => module.C2cPoints).catch(() => OpeningMissing), { loading });
+const RefugeOpening = dynamic(() => import("./RefugeOpening").catch(() => ({ default: OpeningMissing })), { loading });
 const HOME = "https://www.refuges.info/";
 /** Au-delà, le commentaire se replie : la fiche reste courte à l'ouverture. */
 const COMMENT_FOLD_AT = 280;
@@ -74,7 +79,7 @@ function Comments({ comments, link }: { comments: OpenComments; link: string | n
   );
 }
 
-function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: () => void; onShow: (hut: NearHut) => void; kept: KeptHut[] | null; onKeep: (hut: NearHut) => void }) {
+function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: () => void; onShow: (spot: Spot) => void; kept: KeptHut[] | null; onKeep: (hut: NearHut) => void }) {
   const title = useRef<HTMLHeadingElement>(null);
   // La fiche prend la place de la liste : le clavier et la lecture d'écran la suivent.
   useEffect(() => title.current?.focus(), [open.hut.id]);
@@ -123,21 +128,26 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
   refuges: Refuges;
   center: { lat: number; lng: number };
   segments: ReadonlyArray<TrackSegment>;
-  onShow: (hut: NearHut) => void;
+  onShow: (spot: Spot) => void;
   /** Les refuges déjà notés dans la sortie, ou `null` quand il n'y a pas de sortie à laquelle les noter. */
   kept?: KeptHut[] | null;
   onKeep?: (hut: NearHut) => void;
 }) {
   const { search, open } = refuges;
+  /** Hébergements, puis points d'eau et passages : deux demandes, pour que l'une ne cache pas l'autre. */
+  const find = (area: HutArea) => {
+    void refuges.find(area);
+    void refuges.findTerrain(area);
+  };
   const along = () => {
     const area = areaAlongTrack(segments);
-    if (area) void refuges.find(area);
+    if (area) find(area);
   };
   return (
     <>
       <p className="hint">{fr.refuges.lead} <More>{refuges.opens ? `${fr.refuges.sent} ${fr.refuges.sentOpening}` : fr.refuges.sent}</More></p>
       <div className="hut-actions">
-        <button type="button" className="button" disabled={search.step === "asking"} onClick={() => void refuges.find(areaAroundCenter(center))}>{fr.refuges.around}</button>
+        <button type="button" className="button" disabled={search.step === "asking"} onClick={() => find(areaAroundCenter(center))}>{fr.refuges.around}</button>
         {segments.length > 0 && <button type="button" className="button" disabled={search.step === "asking"} onClick={along}>{fr.refuges.along}</button>}
       </div>
       {search.step === "failed" && <p role="alert" className="notice">{fr.refuges.failed} <a href={HOME} target="_blank" rel="noopener">{fr.refuges.site}</a>.</p>}
@@ -171,12 +181,14 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
               ))}
             </ul>
           )}
+          {!open && <TerrainPoints refuges={refuges} onShow={onShow} />}
           <p className="hint">{fr.refuges.access}</p>
           <p className="hint">
             {fr.refuges.credit} <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 2.0</a>.
           </p>
         </>
       )}
+      <C2cPoints refuges={refuges} center={center} segments={segments} onShow={onShow} />
     </>
   );
 }

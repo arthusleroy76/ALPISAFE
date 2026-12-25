@@ -7,6 +7,7 @@ import {
   c2cHistoryUrl, c2cLicenceKnown, c2cListUrl, c2cSearchUrl, historyLang, c2cRouteUrl, parseC2cList, parseC2cRoute, type RouteDetails, type RouteSummary,
 } from "@/domain/routes/c2c";
 import type { Bbox } from "@/domain/routes/geo";
+import { c2cWaypointsUrl, c2cWaypointUrl, parseC2cWaypoint, parseC2cWaypoints, type Waypoint, type WaypointDetails } from "@/domain/routes/waypoints";
 import type { RouteActivity } from "@/domain/routes/c2c";
 import { providers } from "@/providers";
 
@@ -20,6 +21,9 @@ type Options = { url: string; userAgent: string; fetcher?: Fetcher; now?: () => 
 type Failure = { status: "busy" } | { status: "failed" };
 export type C2cList = { status: "ok"; routes: RouteSummary[] } | Failure;
 export type C2cRoute = { status: "ok"; route: RouteDetails } | Failure;
+
+export type C2cPoints = { status: "ok"; points: Waypoint[]; truncated: boolean } | Failure;
+export type C2cPoint = { status: "ok"; point: WaypointDetails } | Failure;
 
 export function createC2cSource({ url, userAgent, fetcher = fetch, now = Date.now }: Options) {
   const kept = new Map<string, { answer: Promise<unknown>; until: number }>();
@@ -73,6 +77,35 @@ export function createC2cSource({ url, userAgent, fetcher = fetch, now = Date.no
           const routes = parseC2cList(await get(address), activity);
           if (routes) return { status: "ok", routes };
           console.warn("Recherche camptocamp illisible");
+        } catch (error) {
+          console.warn("camptocamp injoignable", error);
+        }
+        return { status: "failed" };
+      });
+    },
+    points(area: Bbox): Promise<C2cPoints> {
+      if (url === "off") return Promise.resolve({ status: "failed" });
+      const address = c2cWaypointsUrl(url, area);
+      return keep<C2cPoints>(address, 1, async () => {
+        try {
+          const list = parseC2cWaypoints(await get(address));
+          if (list) return { status: "ok", ...list };
+          console.warn("Points de passage camptocamp illisibles");
+        } catch (error) {
+          console.warn("camptocamp injoignable", error);
+        }
+        return { status: "failed" };
+      });
+    },
+    point(id: number): Promise<C2cPoint> {
+      if (url === "off") return Promise.resolve({ status: "failed" });
+      return keep<C2cPoint>(c2cWaypointUrl(url, id), 2, async () => {
+        try {
+          const document = await get(c2cWaypointUrl(url, id));
+          const history = await get(c2cHistoryUrl(url, id, historyLang(document))).catch(() => null);
+          const point = parseC2cWaypoint(document, history);
+          if (point) return { status: "ok", point };
+          console.warn("Point de passage camptocamp illisible");
         } catch (error) {
           console.warn("camptocamp injoignable", error);
         }

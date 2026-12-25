@@ -1,4 +1,5 @@
 import type { OsmHut } from "@/domain/refuges/opening";
+import type { TerrainPoint } from "@/domain/refuges/points";
 import { hutCommentsUrl, hutsNear, hutUrl, listUrl, parseHut, parseHutComments, parseHuts, type HutArea, type HutComment, type HutDetails, type NearHut } from "@/domain/refuges/refuges";
 import { providers as configured, type Providers } from "@/providers";
 
@@ -8,6 +9,7 @@ export type HutList = { status: "ok"; huts: NearHut[]; truncated: boolean; asked
 export type HutSheet = { status: "ok"; hut: HutDetails; askedAt: number } | { status: "failed" };
 export type HutComments = { status: "ok"; comments: HutComment[]; truncated: boolean; askedAt: number } | { status: "failed" };
 
+export type TerrainList = { status: "ok"; points: Array<TerrainPoint & { distanceM: number }>; truncated: boolean } | { status: "failed" };
 export type HutOpening = { status: "ok"; match: OsmHut | null } | { status: "failed" };
 
 type Options = {
@@ -60,6 +62,17 @@ export function createRefuges({ provider = configured.refuges, overpass = config
     async list(area: HutArea): Promise<HutList> {
       const answer = await read(listUrl(provider.url, area.bbox), parseHuts);
       return answer ? { status: "ok", huts: hutsNear(answer.value.huts, area), truncated: answer.value.truncated, askedAt: answer.askedAt } : { status: "failed" };
+    },
+    /** Points d'eau et passages délicats : une demande à part, pour que sa panne ne cache pas les hébergements. */
+    async points(area: HutArea): Promise<TerrainList> {
+      try {
+        const { parseTerrainPoints, terrainPointsUrl } = await import("@/domain/refuges/points");
+        const answer = await read(terrainPointsUrl(provider.url, area.bbox), parseTerrainPoints);
+        return answer ? { status: "ok", points: hutsNear(answer.value.points, area), truncated: answer.value.truncated } : { status: "failed" };
+      } catch (error) {
+        console.warn("Lecture des points d'eau impossible à charger", error);
+        return { status: "failed" };
+      }
     },
     async details(id: number): Promise<HutSheet> {
       const answer = await read(hutUrl(provider.url, id), parseHut);

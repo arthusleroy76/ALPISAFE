@@ -1,9 +1,10 @@
 /**
  * Itinéraires de camptocamp : demandes et lecture des réponses.
- * Contenu collaboratif sous CC BY-SA. On ne garde que des faits courts, la géométrie et des liens :
- * ni description, ni remarques, ni matériel, ni sorties ni récits (licence NC-ND).
+ * Contenu collaboratif sous CC BY-SA : faits, géométrie, textes de préparation (sans balisage) et liens.
+ * Jamais les sorties ni les récits (licence NC-ND), ni les images.
  */
 import type { GradeEntry } from "../gpx/types";
+import { plainText } from "./c2c-text";
 import { ACTIVITIES, type ActivityId } from "../outing/rating";
 import { toMercatorBbox, toWgs84, type Bbox } from "./geo";
 import { isAttributionUrl, isLicenceUrl, LICENCE_URLS, outingsUrlOf } from "./links";
@@ -36,7 +37,19 @@ export type RouteSummary = {
   /** Orientations écrites par la source (camptocamp seulement) ; vide ou absent : non données. */
   orientations?: Compass[];
 };
+/** Ce qui sert à préparer, tel que la fiche l'écrit ; `null` ou vide : non renseigné. */
+export type RoutePrep = {
+  textLang: string; summary: string | null;
+  texts: Array<{ key: "description" | "remarks" | "gear" | "slope"; text: string }>;
+  /** En jours, tels que camptocamp les note : « 1 » à « 10 », « 10+ ». */
+  durations: string[];
+  heightDiffDown: number | null; elevationMin: number | null; heightDiffDifficulties: number | null;
+  routeTypes: string[]; glacierGear: string | null; liftAccess: boolean | null;
+};
+export const ROUTE_TYPES = ["return_same_way", "loop", "loop_hut", "traverse", "raid", "expedition"];
 export type RouteDetails = RouteSummary & {
+  /** camptocamp seulement. */
+  prep?: RoutePrep;
   /** Jour de la dernière modification de la fiche, « AAAA-MM-JJ ». */
   modified: string | null;
   /** Longueur écrite par la source, en mètres ; camptocamp seulement. */
@@ -168,7 +181,7 @@ export function parseC2cList(json: unknown, activity: RouteActivity | ""): Route
 }
 
 /** Jour de la version la plus récente de l'historique. */
-function lastModified(history: unknown): string | null {
+export function lastModified(history: unknown): string | null {
   const versions = object(history).versions;
   const days = (Array.isArray(versions) ? versions : [])
     .map((version) => text(object(version).written_at).slice(0, 10))
@@ -178,7 +191,7 @@ function lastModified(history: unknown): string | null {
 }
 
 /** Noms des contributeurs, chacun une fois, dans l'ordre de leur première version ; les versions masquées ne comptent pas. */
-function contributors(history: unknown): string[] {
+export function contributors(history: unknown): string[] {
   const versions = object(history).versions;
   const names = (Array.isArray(versions) ? versions : [])
     .map(object)
@@ -207,6 +220,27 @@ function incidentLinks(associations: unknown): Array<{ label: string; url: strin
 const hasGaps = (segments: Position[][]) =>
   segments.some((segment, index) => index > 0 && haversineM(segments[index - 1][segments[index - 1].length - 1], segment[0]) > GAP_M);
 
+function readPrep(document: Raw): RoutePrep {
+  const locales = Array.isArray(document.locales) ? document.locales.map(object) : [];
+  const locale = locales.find((l) => l.lang === "fr") ?? locales[0] ?? {};
+  const strings = (value: unknown) => (Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : []);
+  return {
+    textLang: text(locale.lang) || "fr",
+    summary: plainText(locale.summary) || null,
+    texts: (["description", "remarks", "gear", "slope"] as const).flatMap((key) => {
+      const body = plainText(locale[key]);
+      return body ? [{ key, text: body }] : [];
+    }),
+    durations: strings(document.durations),
+    heightDiffDown: number(document.height_diff_down) || null,
+    elevationMin: number(document.elevation_min),
+    heightDiffDifficulties: number(document.height_diff_difficulties) || null,
+    routeTypes: strings(document.route_types).filter((type) => ROUTE_TYPES.includes(type)),
+    glacierGear: text(document.glacier_gear) || null,
+    liftAccess: typeof document.lift_access === "boolean" ? document.lift_access : null,
+  };
+}
+
 /** Vrai quand camptocamp annonce une licence à une adresse que l'on connaît ; sinon AlpiSafe garde CC BY-SA 3.0, et le serveur le note. */
 export function c2cLicenceKnown(route: unknown): boolean {
   return isLicenceUrl(text(object(object(route).license).url));
@@ -224,6 +258,7 @@ export function parseC2cRoute(route: unknown, history: unknown): (RouteDetails &
     ...summary,
     bbox: boxOf(segments),
     modified: lastModified(history),
+    prep: readPrep(document),
     authors: contributors(history),
     lengthM: number(document.route_length),
     pageUrl: `${SITE}/routes/${id}`,

@@ -47,16 +47,15 @@ describe("relais camptocamp", () => {
     vi.unstubAllGlobals();
     expect(new Headers(fetcher.mock.calls[0][1]?.headers).get("user-agent")).toBe("AlpiSafe (+https://alpisafe.vercel.app)");
   });
-  it("lit l'itinéraire et son historique, sans aucun texte de contributeur", async () => {
+  it("lit l'itinéraire et son historique, sans textes de préparation sans balisage", async () => {
     const fetcher = vi.fn(async (url: string) => json(url.includes("/history/") ? fixture("c2c-historique") : fixture("c2c-itineraire")));
     const answer = await createC2cSource({ url: base, fetcher, userAgent }).route(845733);
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(fetcher.mock.calls.map((call) => call[0])).toEqual([`${base}/routes/845733?pl=fr`, `${base}/document/845733/history/fr`]);
     expect(answer.status).toBe("ok");
-    const text = JSON.stringify(answer);
-    expect(text).not.toContain("Dénivelé de montée");
-    expect(text).not.toContain("description");
-    expect(text).not.toContain("remarks");
+    const prep = answer.status === "ok" ? answer.route.prep : undefined;
+    expect(prep?.texts.map((block) => block.key)).toContain("description");
+    expect(prep?.texts.map((block) => block.text).join(" ")).not.toContain("####");
   });
   it("demande l'historique dans la langue de la fiche quand elle n'existe pas en français", async () => {
     const italian = JSON.stringify({ ...JSON.parse(fixture("c2c-itineraire")), available_langs: ["it"] });
