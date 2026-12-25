@@ -90,7 +90,7 @@ export const catalogueTexts = {
   altitudeMin: "Altitude minimale (m)",
   altitudeMax: "Altitude maximale (m)",
   winterRoom: "Local d’hiver signalé",
-  winterRoomHint: "Signalé par la source : son existence, pas sa disponibilité.",
+  winterRoomHint: "Signalé par la source : son existence, pas sa disponibilité. Un signalement sans date ou de plus de 2 ans est écarté ; le local peut exister quand même.",
   anyValue: "Peu importe",
   reliability: "Fiabilité",
   unknownStates: (known: StateField[]) => {
