@@ -27,7 +27,7 @@ const object = (value: unknown): Raw => (value && typeof value === "object" ? (v
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
 /** Premier lien https d'une valeur OSM (« a;b » permis), sans identifiants dans l'adresse. */
-function httpsLink(...values: unknown[]): string | null {
+export function httpsLink(...values: unknown[]): string | null {
   for (const value of values.flatMap((v) => text(v).split(";"))) {
     try {
       const url = new URL(value.trim());
@@ -71,7 +71,7 @@ export function parseOsmHuts(json: unknown): OsmHut[] | null {
 /** Mots qui ne distinguent pas un hébergement d'un autre. « Abri », « bivouac », « annexe » en disent un autre : gardés. */
 const COMMON_WORDS = new Set(["refuge", "cabane", "gite", "chalet", "rifugio", "capanna", "hutte", "etape", "de", "du", "des", "d", "la", "le", "les", "l", "au", "aux"]);
 
-const distinctive = (name: string) =>
+export const distinctive = (name: string) =>
   name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word && !COMMON_WORDS.has(word)).sort().join(" ");
 
 /** Ni le nom ni la proximité ne suffisent entre deux natures : une cabane n'ouvre pas comme le refuge gardé voisin. */

@@ -59,3 +59,8 @@ next-env.d.ts
 # artefacts locaux
 .DS_Store
 /tmp/
+
+# import des refuges interrompu en pleine écriture
+/public/data/refuges.nouveau/
+/public/data/refuges.ancien/
+/docs/refuges/*.nouveau
