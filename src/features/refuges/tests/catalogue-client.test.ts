@@ -30,7 +30,7 @@ describe("catalogue dans le navigateur", () => {
     const { catalogue, asked } = setup();
     const first = await catalogue.points();
     await catalogue.points();
-    expect(first).toMatchObject({ status: "ok", dataDate: "2026-12-23", points: [{ id: "un" }] });
+    expect(first).toMatchObject({ status: "ok", dataDate: "2026-12-23", cells: { N45E006: 1, N45E007: 0 }, points: [{ id: "un" }] });
     expect([...asked].sort()).toEqual(["/data/refuges/index.json", "/data/refuges/points.json"]);
   });
 

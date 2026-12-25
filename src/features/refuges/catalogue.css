@@ -3,7 +3,7 @@
 .catalogue > * { min-width: 0; }
 .catalogue-intro h1 { font-size: clamp(1.75rem, 4vw, 2.75rem); font-weight: 300; letter-spacing: -.02em; }
 .catalogue-intro p { margin-block: .5rem 0; }
-.catalogue-map { position: relative; height: 46dvh; min-height: 16rem; border-radius: 1.5rem; overflow: clip; }
+.catalogue-map { position: relative; height: 46dvh; min-height: 16rem; border-radius: 1.5rem; overflow: clip; --sheet-h: 0px; --tabs-h: 0px; --panel-w: 0px; }
 .catalogue-zoom { position: absolute; z-index: 2; top: .6rem; right: .6rem; display: grid; gap: .4rem; }
 .catalogue-zoom .map-control { width: 44px; padding: 0; }
 .catalogue-zoom .map-control svg { margin: 0; }

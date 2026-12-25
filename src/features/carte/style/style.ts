@@ -278,8 +278,8 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     const halo = palette.traceCasing;
     sources.structures = { type: "geojson", data: emptyCollection(), cluster: true, clusterRadius: 44, clusterMaxZoom: 11 };
     list.push(
-      { id: "structures-group", type: "circle", source: "structures", filter: ["has", "point_count"], paint: { "circle-radius": ["step", ["get", "point_count"], 14, 25, 17, 100, 21], "circle-color": halo, "circle-stroke-color": ink, "circle-stroke-width": 2 } },
-      { id: "structures-count", type: "symbol", source: "structures", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": BOLD, "text-size": 12, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": ink } },
+      { id: "structures-group", type: "circle", source: "structures", filter: ["has", "point_count"], paint: { "circle-radius": ["step", ["get", "point_count"], 14, 25, 17, 100, 21, 1000, 24], "circle-color": halo, "circle-stroke-color": ink, "circle-stroke-width": 2 } },
+      { id: "structures-count", type: "symbol", source: "structures", filter: ["has", "point_count"], layout: { "text-field": ["number-format", ["get", "point_count"], { locale: "fr-FR" }], "text-font": BOLD, "text-size": 12, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": ink } },
       { id: "structures-point", type: "symbol", source: "structures", filter: ["!", ["has", "point_count"]], layout: { "icon-image": ["concat", "structure:", ["get", "category"], `:${ink}:${halo}`], "icon-allow-overlap": true, "icon-ignore-placement": true } },
     );
   }

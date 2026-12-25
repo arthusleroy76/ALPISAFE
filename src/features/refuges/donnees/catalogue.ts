@@ -43,9 +43,9 @@ export function createCatalogue(fetcher: typeof fetch = (input, init) => fetch(i
   const failed = () => ({ status: "failed" as const });
 
   return {
-    points: (): Promise<{ status: "ok"; points: Point[]; dataDate: string | null } | { status: "failed" }> =>
+    points: (): Promise<{ status: "ok"; points: Point[]; dataDate: string | null; cells: Index["cells"] } | { status: "failed" }> =>
       Promise.all([file("points.json", readPoints), index()])
-        .then(([points, { dataDate }]) => ({ status: "ok" as const, points, dataDate }))
+        .then(([points, { dataDate, cells }]) => ({ status: "ok" as const, points, dataDate, cells }))
         .catch(failed),
 
     structure: (id: string, near: { lat: number; lng: number }): Promise<

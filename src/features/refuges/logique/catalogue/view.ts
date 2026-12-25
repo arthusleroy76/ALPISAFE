@@ -1,7 +1,11 @@
 /** Ce que montrent la liste et la carte, une fois les filtres appliqués. */
 import { haversineM } from "@/shared/trace/stats";
 import type { Bbox } from "@/shared/geo/geo";
+import { cellsFor } from "./cells";
 import type { Point } from "./points";
+
+/** Faux quand aucune case lue ne touche la zone : une liste vide n'y dit rien. */
+export const covers = (bounds: Bbox, cells: Record<string, number>) => cellsFor(bounds).some((cell) => cell in cells);
 
 export type Listed = { point: Point; distanceM: number | null };
 

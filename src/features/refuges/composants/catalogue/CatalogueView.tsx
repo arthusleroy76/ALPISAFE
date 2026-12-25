@@ -5,7 +5,7 @@ import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, us
 import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
 import { applyFilters, availableFilters, NO_FILTER, unknownAltitudes, type Filters } from "@/features/refuges/logique/catalogue/filters";
-import { inBounds, listed, toFeatures } from "@/features/refuges/logique/catalogue/view";
+import { covers, inBounds, listed, toFeatures } from "@/features/refuges/logique/catalogue/view";
 import { catalogueTexts as t, refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
 import { useMedia, WIDE_BAR } from "@/shared/hooks/useMedia";
 import { providers } from "@/shared/providers";
@@ -31,6 +31,8 @@ const AROUND_ZOOM = 11;
 
 type Position = { lat: number; lng: number };
 
+/** `?fiche=` vide compte comme aucune fiche. */
+const shownInAddress = () => !!new URLSearchParams(window.location.search).get("fiche");
 const subscribeNever = () => () => {};
 /** « AAAA-MM-JJ » à l'heure de la personne. */
 const localDay = () => new Date().toLocaleDateString("sv-SE");
@@ -56,7 +58,7 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
   const listHeading = useRef<HTMLHeadingElement>(null);
   const sheetHeading = useRef<HTMLHeadingElement>(null);
   /** La fiche a été ouverte depuis la page : « précédent » y ramène, et la carte revient où elle était. */
-  const opened = useRef<{ id: string; view: MapView } | null>(null);
+  const opened = useRef<MapView | null>(null);
   const shownFiche = useRef<string | null>(null);
   const lastView = useRef<MapView>({ lng: INITIAL.center[0], lat: INITIAL.center[1], zoom: INITIAL.zoom });
   const initialView = useMemo(
@@ -92,18 +94,22 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
     lastView.current = next;
     setZoom(next.zoom);
     // Fiche ouverte, la carte va sur son point : la liste garde la zone d'où l'on vient.
-    if (!new URLSearchParams(window.location.search).has("fiche")) setBounds(next.bounds);
+    if (!shownInAddress()) setBounds(next.bounds);
   };
 
   const open = useCallback((id: string) => {
     const href = refugeLabels.sheetHref(id);
-    if (opened.current) {
-      opened.current.id = id;
-      window.history.replaceState(null, "", href);
-    } else {
-      opened.current = { id, view: lastView.current };
+    // Une fiche remplace l'autre : « Revenir à la liste » ne doit jamais retomber sur la précédente.
+    if (shownInAddress()) window.history.replaceState(null, "", href);
+    else {
+      opened.current = lastView.current;
       window.history.pushState(null, "", href);
     }
+  }, []);
+  const onFiche = useCallback((id: string | null) => {
+    setFiche(id);
+    // Ouverte par son adresse, la fiche n'a pas de vue où revenir : la liste suit la carte affichée.
+    if (!id && !opened.current) setBounds(lastView.current.bounds);
   }, []);
   const close = () => {
     if (opened.current) window.history.back();
@@ -116,11 +122,12 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
     if (fiche || !before) return;
     const origin = opened.current;
     opened.current = null;
-    if (origin) api.current?.flyTo([origin.view.lng, origin.view.lat], origin.view.zoom);
+    if (origin) api.current?.flyTo([origin.lng, origin.lat], origin.zoom);
     const row = list.current?.querySelector<HTMLButtonElement>(`[data-id="${CSS.escape(before)}"]`);
     (row ?? listHeading.current)?.focus();
   }, [fiche]);
 
+  const uncovered = data.status === "ok" && area !== null && !covers(area, data.cells);
   const sheetStatus = fiche ? sheet.status : null;
   useEffect(() => {
     if (sheetStatus && sheetStatus !== "loading") sheetHeading.current?.focus();
@@ -230,7 +237,7 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
                 {area ? t.inView(rows.length) : t.everywhere(rows.length)}
                 {noAltitude > 0 && ` ${t.unknownAltitude(noAltitude)}`}
               </p>
-              {rows.length === 0 && <p>{t.empty}</p>}
+              {rows.length === 0 && <p>{uncovered ? t.outside : t.empty}</p>}
               <ul className="catalogue-list">
                 {rows.slice(0, limit).map(({ point: p, distanceM }) => (
                   <li key={p.id}>
@@ -252,7 +259,7 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
         <p className="hint">{refugeLabels.credit(data.status === "ok" && data.dataDate ? t.date(data.dataDate) : null)}</p>
       </div>
       <Suspense>
-        <FicheUrl onFiche={setFiche} />
+        <FicheUrl onFiche={onFiche} />
       </Suspense>
     </div>
   );

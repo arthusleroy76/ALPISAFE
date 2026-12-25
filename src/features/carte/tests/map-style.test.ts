@@ -413,6 +413,11 @@ describe("catalogue Refuges & Abris sur la carte", () => {
     const point = JSON.stringify(layer(style, "structures-point"));
     expect(point).toContain("category");
     expect(point).toContain(palette.map.ink);
-    expect(validateStyleMin(style)).toEqual([]);
+        expect(validateStyleMin(style)).toEqual([]);
+  });
+
+  it("un groupe affiche son nombre entier, à la française", () => {
+    const count = layer(buildStyle(input({ structures: true })), "structures-count");
+    expect(count).toMatchObject({ layout: { "text-field": ["number-format", ["get", "point_count"], { locale: "fr-FR" }] } });
   });
 });

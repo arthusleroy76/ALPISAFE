@@ -97,10 +97,55 @@ test("fiche ouverte par son adresse, puis un point touché sur la carte la rouvr
   }).toPass({ timeout: 20_000 });
 });
 
+test("fiche ouverte par son adresse : toucher la carte n'empile rien, « Revenir à la liste » y revient", async ({ page }) => {
+  await open(page, `/fr/refuges?fiche=${GOUTER.id}`);
+  await expect(title(page, GOUTER.name)).toBeFocused();
+  await expect(view(page)).toHaveAttribute("data-zoom", "13.00");
+  await page.evaluate(() => {
+    const moves: string[] = [];
+    Object.assign(window, { moves });
+    for (const name of ["pushState", "replaceState"] as const) {
+      const real = history[name].bind(history);
+      history[name] = (data, unused, url) => {
+        if (String(url).includes("fiche=")) moves.push(name);
+        real(data, unused, url);
+      };
+    }
+  });
+  const moves = () => page.evaluate(() => (window as unknown as { moves: string[] }).moves);
+  await page.locator(".catalogue-map").scrollIntoViewIfNeeded();
+  const map = (await page.locator(".catalogue-map canvas").boundingBox())!;
+  await expect(async () => {
+    await page.mouse.click(map.x + map.width / 2, map.y + map.height / 2);
+    expect((await moves()).length).toBeGreaterThan(0);
+  }).toPass({ timeout: 20_000 });
+  expect(new Set(await moves())).toEqual(new Set(["replaceState"]));
+  await page.getByRole("button", { name: "Revenir à la liste" }).click();
+  await expect(page).toHaveURL(/\/fr\/refuges$/);
+});
+
+test("fiche ouverte par son adresse puis fermée : la liste suit la carte affichée", async ({ page }) => {
+  await open(page, `/fr/refuges?fiche=${GOUTER.id}`);
+  await expect(view(page)).toHaveAttribute("data-zoom", "13.00");
+  await page.getByRole("button", { name: "Revenir à la liste" }).click();
+  await expect(page.getByText(/dans la partie visible de la carte/)).toBeVisible();
+  await expect(row(page, GOUTER.name)).toBeFocused();
+});
+
+test("carte hors du catalogue : la zone est dite non couverte, pas « aucune structure »", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 45.3, longitude: 3 });
+  await open(page);
+  await page.getByRole("button", { name: "Autour de moi" }).click();
+  await expect(page.getByText("Le catalogue ne couvre pas cette zone")).toBeVisible();
+  await expect(rows(page)).toHaveCount(0);
+  await expect(page.getByText("Ce n’est pas la preuve")).toHaveCount(0);
+});
+
 for (const address of ["/fr/refuges?fiche=rinconnu", "/fr/refuges?fiche=%3Cx%3E", "/fr/refuges?fiche="]) {
   test(`${address} : la fiche n'existe pas, la carte reste`, async ({ page }) => {
     await open(page, address);
-    if (address.endsWith("=")) await expect(rows(page).first()).toBeVisible();
+    if (address.endsWith("=")) await expect(page.getByText(/dans la partie visible de la carte/)).toBeVisible();
     else await expect(title(page, "Cette fiche n’existe pas ou plus.")).toBeVisible();
     await expect(page.locator(".catalogue-map canvas")).toBeVisible();
   });
@@ -183,6 +228,23 @@ for (const width of [320, 375]) {
     const small = await page.locator(".catalogue :is(button, input:not([type=checkbox]), select)").evaluateAll((nodes) =>
       nodes.filter((n) => !n.closest(".maplibregl-control-container") && n.getClientRects().length && n.getBoundingClientRect().height < 44).map((n) => n.outerHTML.slice(0, 80)));
     expect(small).toEqual([]);
+    // L'échelle et le bouton des sources tiennent entiers dans la carte, rien ne les recouvre.
+    await page.locator(".catalogue-map").scrollIntoViewIfNeeded();
+    for (const selector of [".maplibregl-ctrl-scale", ".maplibregl-ctrl-attrib-button"]) {
+      await expect(async () => {
+        const whole = await page.locator(`.catalogue-map ${selector}`).evaluate((element) => {
+          const scale = element.classList.contains("maplibregl-ctrl-scale");
+          const [box, frame] = [element.getBoundingClientRect(), element.closest(".catalogue-map")!.getBoundingClientRect()];
+          const inside = box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.bottom <= frame.bottom;
+          // Les coins de la carte sont arrondis : les quatre milieux des bords doivent rester atteignables.
+          const points = [[box.left + 2, box.top + box.height / 2], [box.right - 2, box.top + box.height / 2], [box.left + box.width / 2, box.top + 2], [box.left + box.width / 2, box.bottom - 2]];
+          // L'échelle est un rectangle : ses quatre coins aussi doivent se voir.
+          if (scale) for (const x of [box.left + 1, box.right - 1]) for (const y of [box.top + 1, box.bottom - 1]) points.push([x, y]);
+          return inside && points.every(([x, y]) => element.contains(document.elementFromPoint(x, y)));
+        });
+        expect(whole, selector).toBe(true);
+      }).toPass({ timeout: 10_000 });
+    }
     await search(page).fill("gouter");
     await row(page, GOUTER.name).click();
     await expect(title(page, GOUTER.name)).toBeInViewport();
