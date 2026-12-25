@@ -62,7 +62,7 @@ for (const [name, viewport] of [["ordinateur", { width: 1280, height: 800 }], ["
       expect(searches(network)).toHaveLength(0);
       await page.getByRole("button", { name: "Chercher", exact: true }).click();
       await expect(page.getByRole("button", { name: /^Col Fictif/ })).toBeVisible();
-      // L'IGN se demande en deux fois : les Alpes et les Pyrénées.
+      // L'IGN se demande en trois fois : Alpes, Pyrénées, Corse.
       expect(searches(network).length).toBeGreaterThan(0);
       expect(network.requests.filter(({ url }) => /camptocamp|open-meteo|avalanche|refuges\.info|overpass/.test(url))).toHaveLength(0);
     });

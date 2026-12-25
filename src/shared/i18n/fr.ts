@@ -47,7 +47,7 @@ export const fr = {
       chosen: "Ton lieu",
       source: (source: string) => `Source : ${source}`,
       searchTitle: "Recherche",
-      outside: "La recherche couvre les Alpes et les Pyrénées. Ailleurs, touche la carte ou importe un GPX.",
+      outside: "La recherche couvre les Alpes, les Pyrénées et la Corse. Ailleurs, touche la carte ou importe un GPX.",
       massifs: "Ou commence par un massif",
       mapLabel: "Carte du lieu",
       mapLoading: "Chargement de la carte…",
@@ -1023,11 +1023,11 @@ export const fr = {
     limit: "Une webcam montre un seul angle à un instant donné : ce n’est ni une observation du terrain ni un feu vert.",
   },
   search: {
-    sources: { ign: "France (IGN)", osm: "Alpes, Pyrénées (OpenStreetMap)" } satisfies Record<SearchSource, string>,
+    sources: { ign: "France (IGN)", osm: "Alpes, Pyrénées, Corse (OpenStreetMap)" } satisfies Record<SearchSource, string>,
     /** Ce qui est couvert et ce qui part, dit avant l'envoi. */
     lead: {
-      ign: "Alpes et Pyrénées françaises.",
-      osm: "Alpes et Pyrénées, Andorre comprise, données OpenStreetMap plus ou moins complètes.",
+      ign: "Alpes, Pyrénées et Corse, en France.",
+      osm: "Alpes, Pyrénées et Corse, Andorre comprise, données OpenStreetMap plus ou moins complètes.",
     } satisfies Record<SearchSource, string>,
     /** `viaC2c` : camptocamp est aussi cherché, par le serveur d'AlpiSafe (recherche d'itinéraires par nom). */
     sent: {
@@ -1043,7 +1043,7 @@ export const fr = {
     searching: "Recherche en cours…",
     found: (count: number) => `${count} ${count > 1 ? "lieux trouvés" : "lieu trouvé"}. Vérifie la commune avant de te fier au résultat.`,
     nothing: {
-      ign: (query: string) => `Rien trouvé pour « ${query} » en France. Essaie « Alpes, Pyrénées (OpenStreetMap) » ou un nom plus court.`,
+      ign: (query: string) => `Rien trouvé pour « ${query} » en France. Essaie « Alpes, Pyrénées, Corse (OpenStreetMap) » ou un nom plus court.`,
       osm: (query: string) => `Rien trouvé pour « ${query} » dans OpenStreetMap. Essaie un autre nom, par exemple dans la langue du pays.`,
     } satisfies Record<SearchSource, (query: string) => string>,
     refused: {
@@ -1054,8 +1054,9 @@ export const fr = {
     busy: "Le service reçoit trop de demandes : patiente quelques secondes, puis relance la recherche.",
     failed: "La recherche n’a pas répondu. Vérifie ta connexion et relance-la. La carte et les massifs restent disponibles.",
     partial: {
-      alpes: "La recherche côté Alpes n’a pas répondu : ces lieux ne viennent que des Pyrénées. Relance la recherche.",
-      pyrenees: "La recherche côté Pyrénées n’a pas répondu : ces lieux ne viennent que des Alpes. Relance la recherche.",
+      alpes: "La recherche côté Alpes n’a pas répondu : des lieux peuvent manquer. Relance la recherche.",
+      pyrenees: "La recherche côté Pyrénées n’a pas répondu : des lieux peuvent manquer. Relance la recherche.",
+      corse: "La recherche côté Corse n’a pas répondu : des lieux peuvent manquer. Relance la recherche.",
     } satisfies Record<SearchArea, string>,
     marked: (name: string) => `Repère posé : ${name}. Un lieu trouvé n’est ni un itinéraire ni un accès vérifié.`,
     /** Itinéraires camptocamp dont le nom correspond : un second groupe de résultats, indépendant des lieux. */

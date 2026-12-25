@@ -21,8 +21,8 @@ test("chercher un lieu : rien ne part pendant la frappe, puis un seul envoi au s
   // La même recherche relancée ne repart pas sur le réseau.
   await page.getByRole("search").getByRole("button", { name: "Chercher", exact: true }).click();
   await expect(result).toBeVisible();
-  expect(sent(network, "data.geopf.fr", "/geocodage").map((url) => url.searchParams.get("q"))).toEqual(["col fictif", "col fictif"]);
-  expect(sent(network, "data.geopf.fr", "/geocodage").map((url) => url.searchParams.get("depcode"))).toEqual(["04,05,06,26,38,73,74,83,84", "09,11,31,64,65,66"]);
+  expect(sent(network, "data.geopf.fr", "/geocodage").map((url) => url.searchParams.get("q"))).toEqual(["col fictif", "col fictif", "col fictif"]);
+  expect(sent(network, "data.geopf.fr", "/geocodage").map((url) => url.searchParams.get("depcode"))).toEqual(["04,05,06,26,38,73,74,83,84", "09,11,31,64,65,66", "2A,2B"]);
   expect(sent(network, "photon.komoot.io")).toEqual([]);
 
   await result.click();
@@ -46,19 +46,19 @@ test("hors de France, OpenStreetMap prend la recherche, et c’est annoncé", as
   await field.press("Enter");
   await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeVisible();
 
-  await choose(page, WHERE, "Alpes, Pyrénées (OpenStreetMap)");
+  await choose(page, WHERE, "Alpes, Pyrénées, Corse (OpenStreetMap)");
   // Les résultats d'un service ne restent pas sous le nom de l'autre : changer de source, résultats affichés, redemande au service choisi.
   await expect(page.getByRole("button", { name: /Col Fictif/ })).toBeHidden();
-  await expect(page.getByText("Alpes et Pyrénées, Andorre comprise, données OpenStreetMap plus ou moins complètes.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Alpes, Pyrénées et Corse, Andorre comprise, données OpenStreetMap plus ou moins complètes.", { exact: false })).toBeVisible();
   await info(page.getByRole("search")).click();
   await expect(page.getByText("envoyé à Photon", { exact: false })).toBeVisible();
-  await expect.poll(() => sent(network, "photon.komoot.io").map((url) => url.searchParams.get("q"))).toEqual(["col fictif", "col fictif"]);
+  await expect.poll(() => sent(network, "photon.komoot.io").map((url) => url.searchParams.get("q"))).toEqual(["col fictif", "col fictif", "col fictif"]);
   await field.fill("cabane fictive");
   await field.press("Enter");
   await expect(page.getByRole("button", { name: /Cabane Fictive/ })).toContainText("Refuge · Orsières, Entremont, Suisse");
   await expect(page.getByText("recherche Photon par komoot", { exact: false })).toBeVisible();
-  expect(sent(network, "photon.komoot.io").map((url) => url.searchParams.get("bbox"))).toEqual(["4.8,43.4,16.8,48.4", "-1.9,42.2,3.3,43.5", "4.8,43.4,16.8,48.4", "-1.9,42.2,3.3,43.5"]);
-  expect(sent(network, "data.geopf.fr", "/geocodage")).toHaveLength(2);
+  expect(sent(network, "photon.komoot.io").map((url) => url.searchParams.get("bbox"))).toEqual(["4.8,43.4,16.8,48.4", "-1.9,42.2,3.3,43.5", "8.5,41.3,9.65,43.1", "4.8,43.4,16.8,48.4", "-1.9,42.2,3.3,43.5", "8.5,41.3,9.65,43.1"]);
+  expect(sent(network, "data.geopf.fr", "/geocodage")).toHaveLength(3);
   expect(network.unexpected).toEqual([]);
 });
 
