@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { applyFilters, availableFilters, NO_FILTER, unknownAltitudes, type Filters } from "@/features/refuges/logique/catalogue/filters";
-import type { Claim } from "@/features/refuges/logique/catalogue/claims";
+import { VALID_DAYS, type Claim } from "@/features/refuges/logique/catalogue/claims";
 import type { Point } from "@/features/refuges/logique/catalogue/points";
+import { catalogueTexts } from "@/shared/i18n/fr-refuges-catalogue";
 import { claim, TODAY } from "./fixtures-catalogue";
 
 const point = (id: string, part: Partial<Point> = {}): Point => ({
@@ -79,4 +80,9 @@ describe("filtres du catalogue", () => {
     expect(availableFilters([fresh, old], TODAY)).toMatchObject({ states: ["ouverture"], reliabilities: ["declare", "a-actualiser"] });
     expect(availableFilters([old], TODAY)).toMatchObject({ states: [], reliabilities: ["a-actualiser"] });
   });
+});
+
+it("l'aide du local d'hiver dit l'âge à partir duquel un signalement est écarté", () => {
+  expect(VALID_DAYS.espaceHiverExistant).toBe(2 * 365);
+  expect(catalogueTexts.winterRoomHint).toContain("plus de 2 ans");
 });
