@@ -14,6 +14,7 @@ import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
 import { FicheUrl } from "./FicheUrl";
 import { FiltersForm } from "./FiltersForm";
+import { OfficialCredits } from "./OfficialSources";
 import { ShapeIcon } from "./ShapeIcon";
 import { StructureSheet } from "./StructureSheet";
 import { usePoints, useStructure } from "./useCatalogue";
@@ -257,6 +258,7 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
           )}
         </div>
         <p className="hint">{refugeLabels.credit(data.status === "ok" && data.dataDate ? t.date(data.dataDate) : null)}</p>
+        <OfficialCredits />
       </div>
       <Suspense>
         <FicheUrl onFiche={onFiche} />

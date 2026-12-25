@@ -45,7 +45,7 @@ describe("phrases de la fiche", () => {
   });
 
   it("« vérifié le » seulement avec une date de vérification", () => {
-    expect(t.when(claim({ field: "ouverture", value: "ouvert", confirmedOn: "2026-12-01" }))).toBe("OpenStreetMap, vérifié le 1 décembre 2026 selon la source");
+    expect(t.when(claim({ field: "ouverture", value: "ouvert", confirmedOn: "2026-12-01" }))).toBe("OpenStreetMap, vérifié le 1er décembre 2026 selon la source");
     expect(t.when(claim({ field: "ouverture", value: "ouvert", confirmedOn: null, sourceDate: null }))).toBe("OpenStreetMap, date inconnue");
   });
 });

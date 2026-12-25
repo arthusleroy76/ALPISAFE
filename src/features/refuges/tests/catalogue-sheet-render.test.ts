@@ -11,13 +11,13 @@ const imported = { level: "importe", confirmedOn: null, sourceDate: "2026-03-01"
 describe("fiche affichée", () => {
   it("une valeur importée dit sa source et sa date, et le bloc dit qu'AlpiSafe n'a rien vérifié", () => {
     const html = render(claim({ field: "capacite", value: "8", ...imported }));
-    expect(html).toContain("8 places<small>OpenStreetMap, fiche modifiée le 1 mars 2026</small>");
+    expect(html).toContain("8 places<small>OpenStreetMap, fiche modifiée le 1er mars 2026</small>");
     expect(html).toContain("Valeurs reprises de la source, non vérifiées par AlpiSafe.");
   });
 
   it("dernière confirmation : nomme ce qui a été vérifié", () => {
     const html = render(claim({ field: "douche", value: "oui", confirmedOn: "2026-05-01" }));
-    expect(html).toContain("Douche : vérifié le 1 mai 2026, selon la source.");
+    expect(html).toContain("Douche : vérifié le 1er mai 2026, selon la source.");
   });
 
   it.each(["2026-03-01", "2020-03-01"])("site de la source (%s) : un lien, jamais l'adresse brute", (sourceDate) => {

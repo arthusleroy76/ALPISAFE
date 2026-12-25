@@ -1,5 +1,6 @@
 /** Textes du catalogue Refuges & Abris. Les noms des lieux et les valeurs des sources ne sont jamais traduits. */
 import type { Claim, ClaimField, Reliability, State, StateField } from "@/features/refuges/logique/catalogue/claims";
+import type { OfficialRecord } from "@/features/refuges/logique/catalogue/officiel";
 import type { Category, SourceId } from "@/features/refuges/logique/catalogue/structure";
 import { readOpeningHours } from "@/features/refuges/logique/opening";
 
@@ -46,7 +47,7 @@ const FACTS: Record<Exclude<ClaimField, StateField> | "reservation", string> = {
   electricite: "Électricité", fauteuil: "Accès en fauteuil",
 };
 
-const day = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const day = (value: string) => new Date(`${value}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(/^1 /, "1er ");
 const number = (value: number) => value.toLocaleString("fr-FR");
 
 /** La valeur d'une source telle qu'on la lit : les états ont leurs mots, le reste est repris. */
@@ -146,4 +147,37 @@ export const catalogueTexts = {
   reference: (modified: string | null, collected: string) => `${modified ? `fiche modifiée le ${day(modified)}, ` : ""}lue le ${day(collected)}`,
   missingSince: (value: string) => `Depuis le ${day(value)}, la source ne donne plus cette structure.`,
   date: day,
+};
+
+/** Les natures écrites en italien par les sources ; les autres sont reprises telles quelles. */
+const NATURES: Record<string, string> = {
+  "RIFUGIO ALPINO": "Refuge alpin", "RIFUGIO ESCURSIONISTICO": "Refuge de randonnée",
+  BIVACCO: "Bivouac", Bivacco: "Bivouac", Casera: "Casera (bâtiment d’alpage)",
+};
+
+/** Bloc de la fiche sur les organismes publics. Leurs noms de lieux ne sont pas traduits. */
+export const officialTexts = {
+  title: "Selon les organismes publics",
+  loading: "Lecture des listes…",
+  none: "Aucun des organismes publics lus ne donne ce lieu sous ce nom. Leurs listes sont partielles : cela ne dit pas qu’il n’existe pas.",
+  uncovered: "Aucune liste d’un organisme public n’est lue pour cette zone.",
+  failed: "Les listes des organismes publics n’ont pas pu être lues.",
+  nature: (record: OfficialRecord) =>
+    record.source === "swisstopo" ? "Listé parmi les hébergements d’hiver" : NATURES[record.nature] ?? record.nature,
+  natureNote: (record: OfficialRecord) =>
+    record.source === "swisstopo" ? "Cela ne dit pas s’il est ouvert."
+      : record.nature === "Refuge gardé" ? "C’est le classement du bâtiment par l’IGN, pas la présence d’un gardien aujourd’hui."
+      : "",
+  altitude: (metres: number) => `altitude ${metres.toLocaleString("fr-FR")} m`,
+  distance: (metres: number) => `${metres.toLocaleString("fr-FR")} m d’écart de position`,
+  date: (record: OfficialRecord) => {
+    const date = day(record.date);
+    if (record.source === "swisstopo") return `Liste du ${date}.`;
+    if (record.source === "venetie") return `Données créées le ${date}.`;
+    if (record.source === "trente") return `Données du ${date}.`;
+    return record.confirmedOn ? `Confirmé par l’IGN le ${day(record.confirmedOn)}.` : `Sans date de confirmation. Édition des données du ${date}.`;
+  },
+  unusable: "Indiqué inutilisable au 31/12/2018 par la région. Information ancienne, à vérifier.",
+  sacSheet: "Fiche du Club Alpin Suisse",
+  credits: "Selon les organismes publics :",
 };

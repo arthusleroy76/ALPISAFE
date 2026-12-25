@@ -39,6 +39,7 @@
 .sheet-block ul { list-style: none; padding: 0; }
 .sheet-block li { display: grid; justify-items: start; }
 .sheet-block li a { display: inline-flex; align-items: center; min-height: 44px; }
+.sheet-block .sheet-official { display: grid; gap: .9rem; }
 .sheet-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .9rem; }
 .sheet-state { display: grid; gap: .1rem; align-content: start; }
 .sheet-state h4 { font-size: .82rem; font-weight: 400; color: var(--as-ink-muted); }
