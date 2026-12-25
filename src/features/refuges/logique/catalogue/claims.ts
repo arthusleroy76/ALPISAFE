@@ -16,8 +16,14 @@ export const STATE_VALUES = {
 
 export type StateField = keyof typeof STATE_VALUES;
 
+/** Équipements tirés des sources : « oui » ou « non » écrits, rien sinon. */
+export const SERVICE_FIELDS = ["douche", "toilettes", "chauffage", "matelas", "repas", "electricite", "fauteuil"] as const;
+
+export type ServiceField = (typeof SERVICE_FIELDS)[number];
+
 export type ClaimField =
   | StateField
+  | ServiceField
   | "periodeHabituelle" | "espaceHiverExistant" | "capacite" | "capaciteHiver" | "eau"
   | "reservationPossible" | "exploitant" | "site" | "siteReservation";
 
@@ -26,6 +32,7 @@ export const VALID_DAYS: Record<ClaimField, number> = {
   presence: 2, acces: 7, ouverture: 14, espaceHiver: 60, gardiennage: 120, reservation: 180,
   periodeHabituelle: 730, espaceHiverExistant: 730, capacite: 730, capaciteHiver: 730, eau: 730,
   reservationPossible: 180, exploitant: 730, site: 730, siteReservation: 730,
+  douche: 730, toilettes: 730, chauffage: 730, matelas: 730, repas: 730, electricite: 730, fauteuil: 730,
 };
 
 export type Claim = {
@@ -54,7 +61,7 @@ function confirmedDay(claim: Claim, today: string): string | null {
 const expired = (claim: Claim, day: string, today: string) =>
   (Date.parse(today) - Date.parse(day)) / DAY_MS > (claim.validDays ?? VALID_DAYS[claim.field]);
 
-export function readState(structure: Structure, field: StateField, today: string): State {
+export function readState(structure: Pick<Structure, "claims">, field: StateField, today: string): State {
   const allowed: readonly string[] = STATE_VALUES[field];
   const claims = structure.claims.filter((claim) => claim.field === field);
   const values = claims

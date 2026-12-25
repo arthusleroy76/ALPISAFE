@@ -61,9 +61,9 @@ export function areaAroundCenter(center: { lat: number; lng: number }): HutArea 
   return { kind: "center", radiusM: CENTER_RADIUS_M, center, bbox: around([[{ lat: center.lat, lon: center.lng }]], CENTER_RADIUS_M) };
 }
 
-export function areaAlongTrack(segments: ReadonlyArray<TrackSegment | Position[]>): HutArea | null {
+export function areaAlongTrack(segments: ReadonlyArray<TrackSegment | Position[]>, marginM = TRACK_MARGIN_M): HutArea | null {
   const lines = segments.map((segment): Position[] => (Array.isArray(segment) ? segment : segment.points)).filter((line) => line.length > 0);
-  return lines.length ? { kind: "track", radiusM: TRACK_MARGIN_M, lines, bbox: around(lines, TRACK_MARGIN_M) } : null;
+  return lines.length ? { kind: "track", radiusM: marginM, lines, bbox: around(lines, marginM) } : null;
 }
 
 export function listUrl(base: string, bbox: Bbox): string {

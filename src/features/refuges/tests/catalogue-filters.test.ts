@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { applyFilters, availableFilters, NO_FILTER, unknownAltitudes, type Filters } from "@/features/refuges/logique/catalogue/filters";
+import type { Point } from "@/features/refuges/logique/catalogue/points";
+import { claim, TODAY } from "./fixtures-catalogue";
+
+const point = (id: string, part: Partial<Point> = {}): Point => ({
+  id, name: null, category: "refuge", lat: 45.5, lng: 6.5, altitude: 2000, countries: ["FR"], massif: null,
+  aliases: [], winterRoom: false, claims: [], ...part,
+});
+
+const points = [
+  point("gouter", { name: "Refuge du Goûter", massif: "Mont-Blanc", altitude: 3835, winterRoom: true }),
+  point("rossi", { name: "Bivacco Rossi", aliases: ["Biwak Rossi-Hütte"], category: "bivouac", countries: ["IT"], altitude: null }),
+  point("sans-nom", { category: "abri", massif: "Vanoise", altitude: 1500, countries: ["FR", "IT"] }),
+];
+
+const ids = (filters: Partial<Filters>, list = points) => applyFilters(list, { ...NO_FILTER, ...filters }, TODAY).map((p) => p.id);
+
+describe("filtres du catalogue", () => {
+  it("sans filtre, tout", () => expect(ids({})).toEqual(["gouter", "rossi", "sans-nom"]));
+
+  it.each([
+    ["GOUTER", ["gouter"]],
+    ["refuge gouter", ["gouter"]],
+    ["rifugio rossi", ["rossi"]],
+    ["hutte", ["rossi"]],
+    ["  ", ["gouter", "rossi", "sans-nom"]],
+    ["refuge", ["gouter"]],
+    ["inexistant", []],
+  ])("recherche « %s » sans accents ni casse, sur les noms et autres noms", (query, expected) => {
+    expect(ids({ query })).toEqual(expected);
+  });
+
+  it("type, pays, massif et espace hiver", () => {
+    expect(ids({ categories: ["bivouac", "abri"] })).toEqual(["rossi", "sans-nom"]);
+    expect(ids({ country: "IT" })).toEqual(["rossi", "sans-nom"]);
+    expect(ids({ massif: "Vanoise" })).toEqual(["sans-nom"]);
+    expect(ids({ winterRoom: true })).toEqual(["gouter"]);
+  });
+
+  it("une altitude inconnue n'entre pas dans un filtre d'altitude, et elle est comptée", () => {
+    expect(ids({ altitudeMin: 1500, altitudeMax: 2000 })).toEqual(["sans-nom"]);
+    expect(unknownAltitudes(points, { ...NO_FILTER, altitudeMin: 1500 }, TODAY)).toBe(1);
+    expect(unknownAltitudes(points, { ...NO_FILTER, altitudeMin: 1500, country: "FR" }, TODAY)).toBe(0);
+    expect(unknownAltitudes(points, NO_FILTER, TODAY)).toBe(0);
+  });
+
+  const fresh = point("frais", { claims: [claim({ field: "ouverture", value: "ouvert" })] });
+  const old = point("vieux", { claims: [claim({ field: "ouverture", value: "ouvert", confirmedOn: "2026-01-01" })] });
+
+  it("un état ancien ne passe pas le filtre de sa valeur", () => {
+    expect(ids({ states: { ouverture: "ouvert" } }, [fresh, old])).toEqual(["frais"]);
+    expect(ids({ states: { ouverture: "inconnu" } }, [fresh, old])).toEqual(["vieux"]);
+  });
+
+  it("fiabilité : sur l'état filtré, sinon sur l'un des six", () => {
+    expect(ids({ reliability: "a-actualiser" }, [fresh, old])).toEqual(["vieux"]);
+    expect(ids({ reliability: "declare", states: { ouverture: "ouvert" } }, [fresh, old])).toEqual(["frais"]);
+    expect(ids({ reliability: "a-actualiser", states: { ouverture: "ouvert" } }, [fresh, old])).toEqual([]);
+  });
+
+  it("filtres proposés : pays et massifs présents, états et fiabilités seulement s'ils sont connus", () => {
+    expect(availableFilters(points, TODAY)).toEqual({ countries: ["FR", "IT"], massifs: ["Mont-Blanc", "Vanoise"], states: [], reliabilities: [] });
+    expect(availableFilters([fresh, old], TODAY)).toMatchObject({ states: ["ouverture"], reliabilities: ["declare", "a-actualiser"] });
+    expect(availableFilters([old], TODAY)).toMatchObject({ states: [], reliabilities: ["a-actualiser"] });
+  });
+});

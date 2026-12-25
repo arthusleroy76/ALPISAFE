@@ -5,7 +5,7 @@
 import { httpsLink } from "@/features/refuges/logique/opening";
 import type { Bbox } from "@/shared/geo/geo";
 import { isDay, object, text, type Raw } from "@/shared/validation/read";
-import type { Claim, ClaimField } from "./claims";
+import type { Claim, ClaimField, ServiceField } from "./claims";
 import type { Category, OtherName, Reference, Structure } from "./structure";
 
 /** Les objets de la case, puis pour chaque pays et région la liste de ceux qui s'y trouvent. */
@@ -115,6 +115,31 @@ const oneOf = (values: Record<string, string>) => (value: string) => (Object.has
 const count = (value: string) => (/^[1-9]\d{0,3}$/.test(value) ? value : null);
 const yesNo = oneOf({ yes: "oui", no: "non" });
 
+const written = (yes: string[], no: string[] = ["no"]) => (value: string) =>
+  yes.includes(value) ? "oui" : no.includes(value) ? "non" : null;
+
+/**
+ * Champ, puis chaque balise avec sa lecture. Un seul « oui » suffit ; `everyNo` : « non » seulement si toutes les
+ * balises l'écrivent (pas de cheminée ne dit rien du poêle).
+ */
+const SERVICES: { field: ServiceField; tags: [string, (value: string) => string | null][]; everyNo?: true }[] = [
+  { field: "douche", tags: [["shower", written(["yes", "hot", "cold"])]] },
+  { field: "toilettes", tags: [["toilets", yesNo]] },
+  { field: "chauffage", tags: [["fireplace", written(["yes", "stove"])], ["stove", written(["yes", "wood"])]], everyNo: true },
+  { field: "matelas", tags: [["mattress", (value) => (count(value) ? "oui" : yesNo(value))]] },
+  { field: "repas", tags: [["food", written(["yes", "prepared_meals"])]] },
+  { field: "electricite", tags: [["power_supply", yesNo], ["electricity", written(["yes", "solar", "grid"], ["no", "none"])]] },
+  { field: "fauteuil", tags: [["wheelchair", yesNo]] },
+];
+
+function readService({ tags: keys, everyNo }: (typeof SERVICES)[number], tags: Raw): { key: string; value: string } | null {
+  const read = keys.map(([key, value]) => ({ key, value: value(text(tags[key])) }));
+  const yes = read.find((entry) => entry.value === "oui");
+  if (yes) return { key: yes.key, value: "oui" };
+  const no = read.filter((entry) => entry.value === "non");
+  return no.length && (!everyNo || no.length === read.length) ? { key: no[0].key, value: "non" } : null;
+}
+
 const EMAIL = /[\w.+-]+@[\w-]+\.\w/;
 const WEB_ADDRESS = /https?:\/\/|www\.|\b(?=[\w-]*[a-z])[\w-]{2,}\.(?:com|org|net|info|eu|fr|it|ch|at|de|si|es|ad|li)\b/;
 /** Jours et plages d'années : huit chiffres qui ne sont pas un numéro. */
@@ -173,12 +198,21 @@ export function readStructure({ element, countries, region }: Found, collectedOn
 
   const pastDay = (value: unknown) => (isDay(value) && value <= collectedOn ? value : null);
   const sourceDate = pastDay(text(element.timestamp).slice(0, 10));
-  const claims: Claim[] = CLAIMS.flatMap(([field, keys, read]) => {
-    const value = keys.map((key) => text(tags[key])).map((raw) => (raw ? read(raw) : null)).find(Boolean);
-    if (!value) return [];
-    const confirmedOn = pastDay(text(tags[`check_date:${keys[0].split(":")[0]}`]) || text(tags.check_date));
-    return [{ field, value, source: "osm", sourceDate, collectedOn, confirmedOn, author: null, level: "importe", validDays: null }];
+  const claim = (field: ClaimField, key: string, value: string): Claim => ({
+    field, value, source: "osm", sourceDate, collectedOn,
+    confirmedOn: pastDay(text(tags[`check_date:${key.split(":")[0]}`]) || text(tags.check_date)),
+    author: null, level: "importe", validDays: null,
   });
+  const claims = [
+    ...CLAIMS.flatMap(([field, keys, read]) => {
+      const value = keys.map((key) => text(tags[key])).map((raw) => (raw ? read(raw) : null)).find(Boolean);
+      return value ? [claim(field, keys[0], value)] : [];
+    }),
+    ...SERVICES.flatMap((service) => {
+      const found = readService(service, tags);
+      return found ? [claim(service.field, found.key, found.value)] : [];
+    }),
+  ];
 
   const ref = `${element.type}/${element.id}`;
   const references: Reference[] = [{ source: "osm", ref, url: `https://www.openstreetmap.org/${ref}`, sourceDate, collectedOn }];

@@ -18,6 +18,15 @@ const info = (ref: string) => ({ source: "refuges.info" as const, ref, url: null
 const refs = (s: Structure) => s.references.map((r) => r.ref);
 
 describe("doublons", () => {
+  it("les services ne changent pas la fiche qui reste", () => {
+    const one = (field: Claim["field"]): Claim => ({ field, value: "oui", source: "osm", sourceDate: null, collectedOn: TODAY, confirmedOn: null, author: null, level: "importe", validDays: null });
+    const { structures } = mergeDuplicates([
+      structure("node/1", "Cabane Rossi", 0, "cabane", { claims: [one("eau")] }),
+      structure("node/2", "Cabane Rossi", 50, "cabane", { claims: [one("douche"), one("toilettes")] }),
+    ]);
+    expect(refs(structures[0])).toEqual(["node/1", "node/2"]);
+  });
+
   it("même objet lu dans deux cases : un seul enregistrement, les deux pays", () => {
     const { structures, toReview } = mergeDuplicates([structure("way/1", "Cabane", 0, "cabane"), structure("way/1", "Cabane", 0, "cabane", { countries: ["CH"] })]);
     expect(structures).toHaveLength(1);

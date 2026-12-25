@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { VALID_DAYS } from "@/features/refuges/logique/catalogue/claims";
 import { catalogueQuery, readResponse, readStructure, withoutPersonalData, type Found } from "@/features/refuges/logique/catalogue/osm";
 
 const TODAY = "2026-12-25";
@@ -178,5 +179,47 @@ describe("objet OpenStreetMap", () => {
     expect(readStructure(found({ tourism: "alpine_hut" }, { lat: undefined }), TODAY)).toEqual({ rejected: "sans coordonnées" });
     expect(readStructure({ ...found({ tourism: "alpine_hut" }), countries: [] }, TODAY)).toEqual({ rejected: "hors des pays de la zone" });
     expect(readStructure(found({ tourism: "hotel" }), TODAY)).toEqual({ rejected: "autre nature" });
+  });
+});
+
+describe("services", () => {
+  const SERVICES = ["douche", "toilettes", "chauffage", "matelas", "repas", "electricite", "fauteuil"];
+  const services = (tags: Record<string, string>) =>
+    Object.fromEntries(read({ tourism: "alpine_hut", ...tags }).claims.filter((c) => SERVICES.includes(c.field)).map((c) => [c.field, c.value]));
+
+  it.each([
+    [{ shower: "yes" }, { douche: "oui" }],
+    [{ shower: "cold" }, { douche: "oui" }],
+    [{ shower: "no" }, { douche: "non" }],
+    [{ toilets: "yes" }, { toilettes: "oui" }],
+    [{ toilets: "no" }, { toilettes: "non" }],
+    [{ fireplace: "yes" }, { chauffage: "oui" }],
+    [{ fireplace: "stove" }, { chauffage: "oui" }],
+    [{ fireplace: "no", stove: "wood" }, { chauffage: "oui" }],
+    [{ fireplace: "no", stove: "no" }, { chauffage: "non" }],
+    [{ mattress: "8" }, { matelas: "oui" }],
+    [{ mattress: "no" }, { matelas: "non" }],
+    [{ food: "prepared_meals" }, { repas: "oui" }],
+    [{ food: "no" }, { repas: "non" }],
+    [{ power_supply: "yes" }, { electricite: "oui" }],
+    [{ power_supply: "no" }, { electricite: "non" }],
+    [{ power_supply: "no", electricity: "solar" }, { electricite: "oui" }],
+    [{ wheelchair: "yes" }, { fauteuil: "oui" }],
+    [{ wheelchair: "no" }, { fauteuil: "non" }],
+  ] as [Record<string, string>, Record<string, string>][])("%o", (tags, expected) => {
+    expect(services(tags)).toEqual(expected);
+  });
+
+  it.each([
+    { shower: "fee" }, { toilets: "separate" }, { fireplace: "no" }, { stove: "no" }, { stove: "gas" }, { fireplace: "external" },
+    { kitchen: "yes" }, { cuisine: "regional" }, { wheelchair: "limited" }, { mattress: "0" }, {},
+  ] as Record<string, string>[])("%o ne dit rien : inconnu, jamais « non »", (tags) => {
+    expect(services(tags)).toEqual({});
+  });
+
+  it("la date de vérification suit la balise lue ; la durée est de 730 jours", () => {
+    const [claim] = read({ tourism: "alpine_hut", stove: "yes", "check_date:stove": "2026-08-01" }).claims;
+    expect(claim).toMatchObject({ field: "chauffage", confirmedOn: "2026-08-01", level: "importe", validDays: null });
+    expect(VALID_DAYS.chauffage).toBe(730);
   });
 });
