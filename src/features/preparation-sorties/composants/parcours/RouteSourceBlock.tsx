@@ -6,6 +6,7 @@ import { isOld, sourceDay } from "@/features/itineraires/logique/routes";
 import { ROUTES_WARNING } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { pictoTexts } from "@/shared/i18n/fr-pictos";
+import type { ParsedGpx } from "@/shared/gpx/types";
 import { useTrack } from "./useTrack";
 
 const t = fr.routes;
@@ -22,8 +23,8 @@ function Links({ source, historyUrl, pageUrl, licenceUrl }: { source: RouteSourc
 }
 
 /** Une trace OpenStreetMap jointe : les cotations camptocamp ont leur propre bloc, `RouteRatings`. */
-function OsmTrack({ text }: { text: string }) {
-  const origin = useTrack(text)?.origin;
+function OsmTrack({ text, gpx }: { text: string; gpx?: ParsedGpx | null }) {
+  const origin = useTrack(text, gpx)?.origin;
   if (origin?.source !== "osm") return null;
   const day = sourceDay(origin.modified);
   const modified = day ? t.modified.osm(day) : t.noDate;
@@ -62,8 +63,8 @@ function NoTrack({ name, source, url }: { name: string; source: RouteSource; url
 }
 
 /** Sur Relire : d'où vient l'itinéraire gardé, quand le bloc des cotations camptocamp ne le dit pas. */
-export function RouteSourceBlock({ outing }: { outing: SavedOuting }) {
-  if (outing.main) return <OsmTrack text={outing.main.text} />;
+export function RouteSourceBlock({ outing, gpx }: { outing: SavedOuting; gpx?: ParsedGpx | null }) {
+  if (outing.main) return <OsmTrack text={outing.main.text} gpx={gpx} />;
   const place = outing.prep?.place;
   if (place?.kind !== "itineraire" || (place.source !== "c2c" && place.source !== "osm")) return null;
   return <NoTrack name={place.name} source={place.source} url={place.url} />;

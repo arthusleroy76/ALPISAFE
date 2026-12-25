@@ -7,6 +7,7 @@ import { isOld, sourceDay } from "@/features/itineraires/logique/routes";
 import { ROUTES_WARNING } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { pictoTexts as t } from "@/shared/i18n/fr-pictos";
+import type { ParsedGpx } from "@/shared/gpx/types";
 import { RouteCredit } from "./RouteCredit";
 import { useTrack } from "./useTrack";
 
@@ -25,8 +26,8 @@ function Gauge({ rank, total }: { rank: number; total: number }) {
  * Les cotations de la fiche camptocamp de l'itinéraire gardé, telles qu'écrites.
  * `credit` : sur une page qui ne dit pas l'origine de la trace ailleurs ; elle y est alors dite même sans cotation.
  */
-export function RouteRatings({ outing, credit = false }: { outing: SavedOuting; credit?: boolean }) {
-  const origin = useTrack(outing.main?.text ?? null)?.origin;
+export function RouteRatings({ outing, credit = false, gpx }: { outing: SavedOuting; credit?: boolean; gpx?: ParsedGpx | null }) {
+  const origin = useTrack(outing.main?.text ?? null, gpx)?.origin;
   if (origin?.source !== "c2c") return null;
   const rated = origin.grades.length > 0;
   if (!rated && !credit) return null;
