@@ -374,7 +374,7 @@ test("la page Sources nomme les deux sources, leurs licences et ce qui part", as
   const c2c = page.getByRole("row", { name: /^camptocamp/ });
   await expect(c2c.getByRole("link", { name: "camptocamp", exact: true })).toHaveAttribute("href", /camptocamp\.org/);
   for (const words of ["CC BY-SA", "CC BY-NC-ND", "liens seulement"]) await expect(c2c).toContainText(words);
-  const osm = page.getByRole("row", { name: /Overpass/ });
+  const osm = page.getByRole("row", { name: /^OpenStreetMap via Overpass/ });
   await expect(osm.getByRole("link", { name: "OpenStreetMap via Overpass", exact: true })).toHaveAttribute("href", /openstreetmap\.org/);
   await expect(osm).toContainText("ODbL");
   await expect(page.getByRole("heading", { name: "Ce qui part quand tu cherches un itinéraire" })).toBeVisible();
