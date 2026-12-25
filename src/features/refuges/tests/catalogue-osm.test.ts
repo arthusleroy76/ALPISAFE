@@ -89,6 +89,14 @@ describe("objet OpenStreetMap", () => {
     expect(claimsOf({ tourism: "alpine_hut", capacity: "environ 20", winter_room: "maybe", reservation: "members_only" })).toEqual({});
   });
 
+  it.each([["required", "obligatoire"], ["recommended", "conseillee"], ["no", "non-necessaire"]])("reservation=%s donne « %s »", (tag, state) => {
+    expect(claimsOf({ tourism: "alpine_hut", reservation: tag })).toEqual({ reservation: state });
+  });
+
+  it("reservation=yes dit qu'on peut réserver, pas s'il le faut", () => {
+    expect(claimsOf({ tourism: "alpine_hut", reservation: "yes" })).toEqual({ reservationPossible: "oui" });
+  });
+
   it("date chaque information : modification de l'objet, confirmation seulement par check_date", () => {
     const [plain] = read({ tourism: "alpine_hut", capacity: "10" }).claims;
     expect(plain).toMatchObject({ source: "osm", level: "importe", sourceDate: "2025-03-02", collectedOn: TODAY, confirmedOn: null });

@@ -22,6 +22,35 @@ describe("état d'une structure", () => {
     }
   });
 
+  it("les valeurs permises sont celles du cahier des charges", () => {
+    expect(STATE_VALUES).toEqual({
+      ouverture: ["ouvert", "ferme", "inconnu"],
+      gardiennage: ["garde", "non-garde", "inconnu"],
+      presence: ["present", "absent", "inconnu"],
+      espaceHiver: ["disponible", "indisponible", "inconnu"],
+      reservation: ["obligatoire", "conseillee", "non-necessaire", "inconnu"],
+      acces: ["normal", "restreint", "perturbe", "inconnu"],
+    });
+  });
+
+  it.each([
+    ["un vérifié ancien contre un déclaré plus récent et différent",
+      { level: "verifie", value: "ferme", confirmedOn: "2026-12-20" }, { value: "ouvert", source: "refuges.info" }, "ferme", "signalement"],
+    ["deux déclarés différents, aussi récents",
+      { value: "ferme" }, { value: "ouvert", author: "b" }, "ferme", "signalement"],
+    ["un déclaré différent mais plus ancien",
+      { value: "ferme" }, { value: "ouvert", author: "b", confirmedOn: "2026-12-20" }, "ferme", "declare"],
+    ["le même auteur qui se corrige",
+      { value: "ferme", author: "a" }, { value: "ouvert", author: "a", confirmedOn: "2026-12-20" }, "ferme", "declare"],
+    ["un avis différent mais périmé",
+      { level: "verifie", value: "ferme" }, { value: "ouvert", source: "refuges.info", confirmedOn: "2026-01-01" }, "ferme", "confirme"],
+    ["deux sources d'accord",
+      { value: "ferme" }, { value: "ferme", source: "refuges.info" }, "ferme", "declare"],
+  ] as [string, Partial<Claim>, Partial<Claim>, string, string][])("%s", (_, one, two, value, reliability) => {
+    const structure = hut(claim({ field: "ouverture", value: "inconnu", ...one }), claim({ field: "ouverture", value: "inconnu", ...two }));
+    expect(readState(structure, "ouverture", TODAY)).toMatchObject({ value, reliability });
+  });
+
   it("fermé, espace hiver disponible", () => {
     const structure = hut(claim({ field: "ouverture", value: "ferme" }), claim({ field: "espaceHiver", value: "disponible" }));
     expect(readState(structure, "ouverture", TODAY).value).toBe("ferme");

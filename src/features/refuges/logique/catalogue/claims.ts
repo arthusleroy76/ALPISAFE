@@ -6,12 +6,12 @@ import { isDay } from "@/shared/validation/read";
 import type { SourceId, Structure } from "./structure";
 
 export const STATE_VALUES = {
-  ouverture: ["ouvert", "partiel", "ferme", "inconnu"],
+  ouverture: ["ouvert", "ferme", "inconnu"],
   gardiennage: ["garde", "non-garde", "inconnu"],
-  presence: ["presente", "absente", "inconnu"],
+  presence: ["present", "absent", "inconnu"],
   espaceHiver: ["disponible", "indisponible", "inconnu"],
-  reservation: ["obligatoire", "conseillee", "possible", "impossible", "inconnu"],
-  acces: ["normal", "restreint", "coupe", "inconnu"],
+  reservation: ["obligatoire", "conseillee", "non-necessaire", "inconnu"],
+  acces: ["normal", "restreint", "perturbe", "inconnu"],
 } as const;
 
 export type StateField = keyof typeof STATE_VALUES;
@@ -19,13 +19,13 @@ export type StateField = keyof typeof STATE_VALUES;
 export type ClaimField =
   | StateField
   | "periodeHabituelle" | "espaceHiverExistant" | "capacite" | "capaciteHiver" | "eau"
-  | "exploitant" | "site" | "siteReservation";
+  | "reservationPossible" | "exploitant" | "site" | "siteReservation";
 
 /** Durée de validité d'une confirmation, en jours. Choix à confirmer par la personne. */
 export const VALID_DAYS: Record<ClaimField, number> = {
   presence: 2, acces: 7, ouverture: 14, espaceHiver: 60, gardiennage: 120, reservation: 180,
   periodeHabituelle: 730, espaceHiverExistant: 730, capacite: 730, capaciteHiver: 730, eau: 730,
-  exploitant: 730, site: 730, siteReservation: 730,
+  reservationPossible: 180, exploitant: 730, site: 730, siteReservation: 730,
 };
 
 export type Claim = {
@@ -60,16 +60,21 @@ export function readState(structure: Structure, field: StateField, today: string
   const values = claims
     .filter((claim) => claim.level !== "signale" && claim.value !== "inconnu" && allowed.includes(claim.value))
     .map((claim) => ({ claim, day: confirmedDay(claim, today) }));
-  const fresh = values
+  const valid = values
     .filter(({ claim, day }) => day !== null && !expired(claim, day, today))
-    .sort((a, b) => RANK[b.claim.level] - RANK[a.claim.level] || b.day!.localeCompare(a.day!))[0]?.claim ?? null;
+    .sort((a, b) => RANK[b.claim.level] - RANK[a.claim.level] || b.day!.localeCompare(a.day!));
+  const best = valid[0];
+  const fresh = best?.claim ?? null;
+  // Une autre voix, aussi récente ou plus récente, qui dit autre chose : la valeur reste, la confiance baisse.
+  const contradicted = valid.some(({ claim, day }) =>
+    claim.value !== best.claim.value && day! >= best.day! && (claim.source !== best.claim.source || claim.author !== best.claim.author));
   const last = fresh ? null : latest(values.map(({ claim }) => claim), today);
   // Un signalement non daté reste affiché : il ne fait qu'abaisser la confiance.
   const reported = claims.some((claim) => {
     const day = confirmedDay(claim, today);
     return claim.level === "signale" && (day === null || !expired(claim, day, today));
   });
-  const reliability: Reliability = reported
+  const reliability: Reliability = reported || contradicted
     ? "signalement"
     : fresh ? (fresh.level === "verifie" ? "confirme" : "declare") : last ? "a-actualiser" : "inconnu";
   return { value: fresh?.value ?? "inconnu", reliability, claim: fresh, lastKnown: last };

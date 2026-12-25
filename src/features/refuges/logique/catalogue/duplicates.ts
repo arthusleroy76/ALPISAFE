@@ -1,6 +1,6 @@
 /**
- * Fusion seulement quand référence, ou nom, nature et distance, concordent. Dans le doute, une seule des deux
- * structures reste publiée et l'autre part dans la liste à relire.
+ * Fusion seulement quand référence, ou nom, nature et distance, concordent. Dans le doute, la paire part dans la
+ * liste à relire et une seule reste publiée, sauf deux voisins aux noms différents : un refuge et son local d'hiver.
  */
 import { distinctive } from "@/features/refuges/logique/opening";
 import { haversineM } from "@/shared/trace/stats";
@@ -15,7 +15,8 @@ const SAME_REF_M = 500;
 /** Au-delà (environ 550 m), seule la référence peut rapprocher. */
 const FAR_DEGREES = 0.005;
 
-export type Doubt = { kept: Structure; held: Structure; reason: string; distanceM: number };
+/** `published` : `other` est au catalogue lui aussi. */
+export type Doubt = { kept: Structure; other: Structure; reason: string; distanceM: number; published: boolean };
 export type Merge = { kept: string; merged: string; reason: string };
 
 export const refKey = (reference: Pick<Reference, "source" | "ref">) => `${reference.source}:${reference.ref}`;
@@ -35,6 +36,8 @@ const included = (a: string, b: string) => {
   return a.split(" ").every((word) => words.has(word));
 };
 const closeName = (a: Structure, b: Structure) => namesOf(a).some((one) => namesOf(b).some((two) => included(one, two) || included(two, one)));
+
+const bothNamed = (a: Structure, b: Structure) => !!a.name && !!b.name && a.name.toLowerCase() !== b.name.toLowerCase();
 
 const CATEGORY_RANK: Record<Category, number> = { refuge: 0, cabane: 1, bivouac: 2, abri: 3, autre: 4 };
 
@@ -88,17 +91,21 @@ export function mergeDuplicates(candidates: Structure[]): { structures: Structur
       index(position);
       continue;
     }
-    const doubt = shared !== undefined
-      ? { other: kept[shared], reason: "même fiche refuges.info, à plus de 500 m" }
-      : kept.filter(near).map((other) => {
+    const doubt = (near: Structure, reason: string, published = false): Doubt =>
+      ({ kept: near, other: candidate, reason, distanceM: Math.round(distanceM(near, candidate)), published });
+    const doubts = shared !== undefined
+      ? [doubt(kept[shared], "même fiche refuges.info, à plus de 500 m")]
+      : kept.filter(near).flatMap((other) => {
           const metres = distanceM(other, candidate);
-          if (metres <= NAMED_M && closeName(other, candidate)) return { other, reason: "nom proche" };
-          return metres < TOO_CLOSE_M ? { other, reason: "à moins de 50 m" } : null;
-        }).find(Boolean);
-    if (doubt) {
-      toReview.push({ kept: doubt.other, held: candidate, reason: doubt.reason, distanceM: Math.round(distanceM(doubt.other, candidate)) });
+          if (metres <= NAMED_M && closeName(other, candidate)) return [doubt(other, "nom proche")];
+          return metres < TOO_CLOSE_M ? [doubt(other, "à moins de 50 m", bothNamed(other, candidate))] : [];
+        });
+    const holding = doubts.find((entry) => !entry.published);
+    if (holding) {
+      toReview.push(holding);
       continue;
     }
+    toReview.push(...doubts);
     index(kept.push(candidate) - 1);
   }
   return { structures: kept, toReview, merges };

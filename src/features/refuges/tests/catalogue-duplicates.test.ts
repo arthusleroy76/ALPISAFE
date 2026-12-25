@@ -50,13 +50,27 @@ describe("doublons", () => {
     ["même nom à 200 m", structure("node/1", "Refuge des Écrins"), structure("node/2", "Écrins", 200)],
     ["même nom, autre nature", structure("node/1", "Refuge des Écrins"), structure("node/2", "Cabane des Écrins", 100, "cabane")],
     ["nom inclus dans l'autre", structure("node/1", "Refuge des Écrins"), structure("node/2", "Abri des Écrins", 100, "abri")],
-    ["moins de 50 m sans nom commun", structure("node/1", "Refuge des Écrins"), structure("node/2", "Local d'hiver", 20, "abri")],
+    ["moins de 50 m, un seul nom", structure("node/1", "Refuge des Écrins"), structure("node/2", null, 20, "abri")],
     ["sans nom, moins de 50 m", structure("node/1", null), structure("node/2", null, 20)],
   ])("%s : le premier reste, l'autre part à relire", (_, first, second) => {
     const { structures, toReview } = mergeDuplicates([second, first]);
     expect(structures.map(refs)).toEqual([refs(first)]);
     expect(toReview).toHaveLength(1);
-    expect(toReview[0].held.references).toEqual(second.references);
+    expect(toReview[0]).toMatchObject({ published: false, other: { references: second.references } });
+  });
+
+  it("un refuge et son local d'hiver aux noms différents, à moins de 50 m : les deux publiés, la paire à relire", () => {
+    const { structures, toReview } = mergeDuplicates([structure("node/1", "Refuge des Écrins"), structure("node/2", "Local d'hiver", 20, "abri")]);
+    expect(structures.map(refs)).toEqual([["node/1"], ["node/2"]]);
+    expect(toReview).toMatchObject([{ reason: "à moins de 50 m", published: true, distanceM: 20 }]);
+  });
+
+  it("un nom proche écarte, même si un autre voisin n'est que près", () => {
+    const { structures, toReview } = mergeDuplicates([
+      structure("node/1", "Refuge A"), structure("node/2", "Refuge des Écrins", 60), structure("node/3", "Abri des Écrins", 30, "abri"),
+    ]);
+    expect(structures.map(refs)).toEqual([["node/1"], ["node/2"]]);
+    expect(toReview).toMatchObject([{ reason: "nom proche", published: false }]);
   });
 
   it("noms différents à plus de 50 m, ou même nom à plus de 300 m : deux structures", () => {
