@@ -72,12 +72,16 @@ export function readResponse(json: unknown): { found: Found[]; dataDate: string 
   };
 }
 
+const BIVOUAC_NAME = /bivacc|bivouac|biwak|bivak|vivac/i;
+
+/** Le nom peut dire « bivouac », jamais contredire une balise de refuge. */
 function categoryOf(tags: Raw): Category | null {
   const hut = tags.tourism === "alpine_hut" || tags.tourism === "wilderness_hut";
   const shelter = tags.amenity === "shelter" && (tags.shelter_type === "basic_hut" || tags.shelter_type === "bivouac");
   if (!hut && !shelter) return null;
   if (tags.shelter_type === "bivouac") return "bivouac";
   if (tags.tourism === "alpine_hut") return "refuge";
+  if (BIVOUAC_NAME.test(text(tags.name))) return "bivouac";
   return tags.tourism === "wilderness_hut" ? "cabane" : "abri";
 }
 

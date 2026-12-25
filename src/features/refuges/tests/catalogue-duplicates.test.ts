@@ -48,9 +48,8 @@ describe("doublons", () => {
 
   it.each([
     ["même nom à 200 m", structure("node/1", "Refuge des Écrins"), structure("node/2", "Écrins", 200)],
-    ["même nom, autre nature", structure("node/1", "Refuge des Écrins"), structure("node/2", "Cabane des Écrins", 100, "cabane")],
-    ["nom inclus dans l'autre", structure("node/1", "Refuge des Écrins"), structure("node/2", "Abri des Écrins", 100, "abri")],
-    ["moins de 50 m, un seul nom", structure("node/1", "Refuge des Écrins"), structure("node/2", null, 20, "abri")],
+    ["nom inclus dans l'autre", structure("node/1", "Refuge des Écrins"), structure("node/2", "Refuge des Écrins annexe", 100)],
+    ["moins de 50 m, un seul nom", structure("node/1", "Refuge des Écrins"), structure("node/2", null, 20)],
     ["sans nom, moins de 50 m", structure("node/1", null), structure("node/2", null, 20)],
   ])("%s : le premier reste, l'autre part à relire", (_, first, second) => {
     const { structures, toReview } = mergeDuplicates([second, first]);
@@ -65,9 +64,20 @@ describe("doublons", () => {
     expect(toReview).toMatchObject([{ reason: "à moins de 50 m", published: true, distanceM: 20 }]);
   });
 
+  it.each([
+    ["même nom, autre nature", structure("node/2", "Cabane des Écrins", 100, "cabane")],
+    ["sans nom, autre nature", structure("node/2", null, 20, "abri")],
+    ["local d'hiver de même nature", structure("node/2", "Refuge des Écrins, local d'hiver", 20)],
+    ["Winterraum de même nature", structure("node/2", "Écrins Winterraum", 20)],
+  ])("%s : peut être un autre abri, les deux publiés et la paire à relire", (_, second) => {
+    const { structures, toReview } = mergeDuplicates([structure("node/1", "Refuge des Écrins"), second]);
+    expect(structures).toHaveLength(2);
+    expect(toReview).toMatchObject([{ published: true }]);
+  });
+
   it("un nom proche écarte, même si un autre voisin n'est que près", () => {
     const { structures, toReview } = mergeDuplicates([
-      structure("node/1", "Refuge A"), structure("node/2", "Refuge des Écrins", 60), structure("node/3", "Abri des Écrins", 30, "abri"),
+      structure("node/1", "Refuge A"), structure("node/2", "Refuge des Écrins", 60), structure("node/3", "Refuge des Écrins annexe", 30),
     ]);
     expect(structures.map(refs)).toEqual([["node/1"], ["node/2"]]);
     expect(toReview).toMatchObject([{ reason: "nom proche", published: false }]);

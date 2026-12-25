@@ -123,7 +123,7 @@ Les cases sont des rectangles : elles prennent aussi du relief hors des deux mas
 ## Comptes
 
 ${all.length} structures, dont ${catalogue.index.counts.missing} marquées absentes de la source. Une structure frontalière compte dans chacun de ses pays.
-« bivouac » demande une balise explicite (\`shelter_type=bivouac\`) : un « bivacco » ou « Biwak » balisé cabane ou refuge le reste. ${all.filter((s) => /bivacco|bivouac|biwak|bivak/i.test(s.name ?? "")).length} noms en portent le mot.
+« bivouac » vient de la balise \`shelter_type=bivouac\` ou du nom (« Bivacco », « Biwak ») d'une cabane ou d'un abri. Une balise de refuge n'est jamais contredite par le nom.
 
 ${table(["Pays", ...CATEGORIES, "total"], countries.map((country) => {
   const list = all.filter((s) => s.countries.includes(country));
@@ -154,7 +154,7 @@ ${table(["Fusions automatiques", "Nombre"], tally(catalogue.merges.map((m) => m.
 
 Paires à relire (\`a-relire.json\`) : ${review.length}. Structures écartées du catalogue : ${held.length}. Paires publiées toutes les deux : ${review.length - held.length}.
 
-${table(["Motif", "Nombre"], tally(review.map((r) => `${r.reason}${r.reason === "à moins de 50 m" ? (r.published ? ", deux noms différents" : ", nom manquant ou identique") : ""}${r.published ? " (les deux publiées)" : " (une écartée)"}`)))}
+${table(["Motif", "Nombre"], tally(review.map((r) => `${r.reason}${r.reason === "à moins de 50 m" ? (r.published ? ", deux noms ou deux natures" : ", même nature, nom manquant ou identique") : ""}${r.published ? " (les deux publiées)" : " (une écartée)"}`)))}
 
 ## Rejets
 

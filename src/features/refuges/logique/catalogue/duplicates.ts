@@ -1,6 +1,6 @@
 /**
  * Fusion seulement quand référence, ou nom, nature et distance, concordent. Dans le doute, la paire part dans la
- * liste à relire et une seule reste publiée, sauf deux voisins aux noms différents : un refuge et son local d'hiver.
+ * liste à relire. Une seule des deux reste publiée, sauf si l'autre peut être un autre abri : local d'hiver, autre nature.
  */
 import { distinctive } from "@/features/refuges/logique/opening";
 import { haversineM } from "@/shared/trace/stats";
@@ -38,6 +38,11 @@ const included = (a: string, b: string) => {
 const closeName = (a: Structure, b: Structure) => namesOf(a).some((one) => namesOf(b).some((two) => included(one, two) || included(two, one)));
 
 const bothNamed = (a: Structure, b: Structure) => !!a.name && !!b.name && a.name.toLowerCase() !== b.name.toLowerCase();
+
+const WINTER_NAME = /hiver|winter|invern|zimsk|hors gardiennage/i;
+const isWinterRoom = (structure: Structure) => WINTER_NAME.test(structure.name ?? "");
+/** Un local d'hiver ou une autre nature peut être un autre abri : le cacher serait pire qu'un doublon visible. */
+const maybeAnother = (a: Structure, b: Structure) => a.category !== b.category || isWinterRoom(a) !== isWinterRoom(b);
 
 const CATEGORY_RANK: Record<Category, number> = { refuge: 0, cabane: 1, bivouac: 2, abri: 3, autre: 4 };
 
@@ -97,8 +102,8 @@ export function mergeDuplicates(candidates: Structure[]): { structures: Structur
       ? [doubt(kept[shared], "même fiche refuges.info, à plus de 500 m")]
       : kept.filter(near).flatMap((other) => {
           const metres = distanceM(other, candidate);
-          if (metres <= NAMED_M && closeName(other, candidate)) return [doubt(other, "nom proche")];
-          return metres < TOO_CLOSE_M ? [doubt(other, "à moins de 50 m", bothNamed(other, candidate))] : [];
+          if (metres <= NAMED_M && closeName(other, candidate)) return [doubt(other, "nom proche", maybeAnother(other, candidate))];
+          return metres < TOO_CLOSE_M ? [doubt(other, "à moins de 50 m", bothNamed(other, candidate) || maybeAnother(other, candidate))] : [];
         });
     const holding = doubts.find((entry) => !entry.published);
     if (holding) {

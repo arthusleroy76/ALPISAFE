@@ -68,7 +68,10 @@ describe("objet OpenStreetMap", () => {
     [{ amenity: "shelter", shelter_type: "basic_hut" }, "abri"],
     [{ amenity: "shelter", shelter_type: "bivouac" }, "bivouac"],
     [{ tourism: "wilderness_hut", shelter_type: "bivouac" }, "bivouac"],
-    [{ tourism: "wilderness_hut", name: "Bivacco Rossi" }, "cabane"],
+    [{ tourism: "wilderness_hut", name: "Bivacco Rossi" }, "bivouac"],
+    [{ amenity: "shelter", shelter_type: "basic_hut", name: "Rossi-Biwak" }, "bivouac"],
+    [{ tourism: "wilderness_hut", name: "Biwakschachtel Rossi" }, "bivouac"],
+    [{ tourism: "alpine_hut", name: "Bivacco Rossi" }, "refuge"],
   ])("%o est « %s »", (tags, category) => {
     expect(read(tags as Record<string, string>).category).toBe(category);
   });

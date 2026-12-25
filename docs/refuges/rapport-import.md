@@ -9,55 +9,56 @@ Les cases sont des rectangles : elles prennent aussi du relief hors des deux mas
 
 ## Comptes
 
-7754 structures, dont 0 marquées absentes de la source. Une structure frontalière compte dans chacun de ses pays.
-« bivouac » demande une balise explicite (`shelter_type=bivouac`) : un « bivacco » ou « Biwak » balisé cabane ou refuge le reste. 660 noms en portent le mot.
+7821 structures, dont 0 marquées absentes de la source. Une structure frontalière compte dans chacun de ses pays.
+« bivouac » vient de la balise `shelter_type=bivouac` ou du nom (« Bivacco », « Biwak ») d'une cabane ou d'un abri. Une balise de refuge n'est jamais contredite par le nom.
 
 | Pays | refuge | cabane | abri | bivouac | total |
 |---|---|---|---|---|---|
 | AD | 5 | 29 | 1 | 0 | 35 |
-| AT | 1397 | 111 | 75 | 0 | 1583 |
-| CH | 628 | 226 | 45 | 0 | 899 |
-| DE | 143 | 61 | 57 | 0 | 261 |
-| ES | 110 | 263 | 48 | 0 | 421 |
-| FR | 511 | 793 | 540 | 0 | 1844 |
-| IT | 1320 | 820 | 309 | 0 | 2449 |
+| AT | 1397 | 113 | 50 | 29 | 1589 |
+| CH | 628 | 216 | 37 | 22 | 903 |
+| DE | 143 | 61 | 53 | 4 | 261 |
+| ES | 110 | 263 | 51 | 0 | 424 |
+| FR | 513 | 801 | 548 | 7 | 1869 |
+| IT | 1320 | 479 | 112 | 567 | 2478 |
 | LI | 2 | 1 | 0 | 0 | 3 |
-| SI | 209 | 26 | 33 | 0 | 268 |
+| SI | 209 | 17 | 11 | 31 | 268 |
 
 |  | refuge | cabane | abri | bivouac | total |
 |---|---|---|---|---|---|
-| Toutes | 4319 | 2329 | 1106 | 0 | 7754 |
+| Toutes | 4321 | 1979 | 863 | 658 | 7821 |
 
 ## Champs manquants
 
 | Champ | Manquant | Sur |
 |---|---|---|
-| Nom | 595 | 7754 |
-| Altitude | 2916 | 7754 |
-| Région | 318 | 7754 |
-| Massif (France seulement) | 426 | 1844 |
-| Période habituelle | 7132 | 7754 |
-| Capacité | 5874 | 7754 |
-| Espace hiver (oui ou non) | 7537 | 7754 |
-| Exploitant reconnu | 6618 | 7754 |
-| Site | 5482 | 7754 |
-| Numéro refuges.info | 606 | 1844 |
-| check_date (aucune information confirmée) | 7557 | 7754 |
+| Nom | 622 | 7821 |
+| Altitude | 2962 | 7821 |
+| Région | 318 | 7821 |
+| Massif (France seulement) | 427 | 1869 |
+| Période habituelle | 7196 | 7821 |
+| Capacité | 5922 | 7821 |
+| Espace hiver (oui ou non) | 7601 | 7821 |
+| Exploitant reconnu | 6677 | 7821 |
+| Site | 5543 | 7821 |
+| Numéro refuges.info | 620 | 1869 |
+| check_date (aucune information confirmée) | 7623 | 7821 |
 
 ## Doublons
 
 | Fusions automatiques | Nombre |
 |---|---|
-| même nom, même nature, 150 m au plus | 50 |
+| même nom, même nature, 150 m au plus | 51 |
 | même référence | 1 |
 
-Paires à relire (`a-relire.json`) : 273. Structures écartées du catalogue : 159. Paires publiées toutes les deux : 114.
+Paires à relire (`a-relire.json`) : 273. Structures écartées du catalogue : 91. Paires publiées toutes les deux : 182.
 
 | Motif | Nombre |
 |---|---|
-| à moins de 50 m, deux noms différents (les deux publiées) | 114 |
-| à moins de 50 m, nom manquant ou identique (une écartée) | 94 |
-| nom proche (une écartée) | 65 |
+| à moins de 50 m, deux noms ou deux natures (les deux publiées) | 144 |
+| à moins de 50 m, même nature, nom manquant ou identique (une écartée) | 65 |
+| nom proche (les deux publiées) | 38 |
+| nom proche (une écartée) | 26 |
 
 ## Rejets
 
@@ -73,4 +74,4 @@ Premier import : rien à comparer.
 
 ## Poids
 
-48 fichiers de cases, 4594 Ko au total ; la plus grosse, N45E006, 273 Ko.
+48 fichiers de cases, 4632 Ko au total ; la plus grosse, N45E006, 277 Ko.
