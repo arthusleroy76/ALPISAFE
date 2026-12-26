@@ -207,10 +207,21 @@ describe("programme d'une sortie", () => {
     expect(await offline("/fr/carte")).toBe(html["/fr/hors-ligne"]);
   });
 
-  it("échoue quand la page de lecture ne répond pas", async () => {
-    const worker = runServiceWorker(buildServiceWorkerScript("v-test"), async (url) => (url === "/fr/programme" ? new Response("non", { status: 500 }) : page("<html></html>")));
-    await expect(worker.fire("install")).rejects.toThrow();
-  });
+  for (const [what, broken] of [["la page de lecture", "/fr/programme"], ["une de ses ressources", "/_next/static/p.js"]]) {
+    it(`s'installe quand ${what} ne répond pas, et sert alors la page de repli`, async () => {
+      const worker = runServiceWorker(buildServiceWorkerScript("v-test"), async (url) => (url === broken ? new Response("non", { status: 500 }) : url in html ? page(html[url]) : asset()));
+      await worker.fire("install");
+      const cache = worker.cacheRegistry.get("alpisafe-v-test")!;
+      expect(await cache.get("/fr/hors-ligne")).toBeDefined();
+      expect(await cache.get("/fr/programme")).toBeUndefined();
+      const offlineWorker = runServiceWorker(buildServiceWorkerScript("v-test"), async () => {
+        throw new Error("hors ligne");
+      });
+      offlineWorker.cacheRegistry.set("alpisafe-v-test", cache);
+      const response = await offlineWorker.fire("fetch", { request: { method: "GET", url: "http://localhost:3200/fr/programme", mode: "navigate" } });
+      expect(await response!.text()).toBe(html["/fr/hors-ligne"]);
+    });
+  }
 });
 
 describe("coupe-circuit (NEXT_PUBLIC_SW=off)", () => {
