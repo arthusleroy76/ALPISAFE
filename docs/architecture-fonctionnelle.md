@@ -31,6 +31,7 @@ Routage Next.js 16, App Router, un seul segment de langue `[lang]` qui n'accepte
 /fr/mentions-legales        Mentions légales
 /fr/design                  Document de travail interne (directions visuelles), hors index
 /fr/suivi                   Page privée de suivi, hors index
+/fr/programme               Programme reçu par un lien, sans compte, hors index
 /fr/[...rest]                Capture-tout : 404 propre pour toute autre adresse sous /fr
 ```
 
@@ -38,7 +39,7 @@ Pages prévues, non trouvées dans `src/app/[lang]/` à cette date :
 - **Tableau de bord et carnet** (lot 15, `docs/suivi-questionnaire.md`) : aucune page `/fr/compte/sorties` ou équivalent au-delà du bloc `AccountOutings` déjà dans l'onglet Préparer.
 - **Espace club** (lot 19) : aucune page.
 - **Comparateur d'itinéraires** (lot 10) : aucune page ni composant dédié trouvé sous ce nom.
-- **Lien de lecture de la sortie pour un participant sans compte** (lot 11) : aucune route publique de ce type.
+- **Lien de lecture qu'on peut éteindre** (suite du lot 11) : `/fr/programme` lit un programme écrit dans le lien lui-même, sans serveur ; le lien donné ne se reprend pas.
 - **Communauté / forum / heatmap** : aucune page, prévu au sprint 8+ de `docs/roadmap.md`.
 
 ## 2. Menus et navigation
@@ -90,7 +91,7 @@ Personas repris de `docs/analyse-questionnaire-2026-12.md`, section 3. Pour chac
 | Voir la synthèse (météo, BERA, neige, refuges, récits) | `SynthesisSection` en tête de l'onglet Préparer | Présent (lot 1, en ligne) |
 | Caler l'horaire, le plan B, les refuges | Étape Itinéraire (`ScheduleSection`, `TurnaroundSection`, `HutsSection`) | Présent |
 | Préparer la checklist du groupe | Étape Équipe (`ChecklistSection`, `PackSection`, `PartySection`) | Présent |
-| **Partager la préparation aux participants sans compte** | — | **Manque** (lot 11, à faire ; dépend de l'ouverture des comptes) |
+| Partager la préparation aux participants sans compte | Bloc « Donner le programme » (`ShareProgramme.tsx`) sur « Relire », page `/fr/programme` | Présent (lot 11, version sans compte) ; le lien ne s'éteint pas |
 | Imprimer / exporter une fiche pour le groupe | Étape Fiche (`ExportSection`, `BriefingSection`) | Présent (fichier HTML autonome, PDF vu en test manuel le 2/12, pas vérifié sur toutes les imprimantes) |
 
 ### 5.2 P2 — Expert autonome : vérifier les conditions la veille
@@ -108,7 +109,7 @@ Personas repris de `docs/analyse-questionnaire-2026-12.md`, section 3. Pour chac
 | Étape | Page / composant | État |
 |---|---|---|
 | Partager sa position en direct pendant la sortie | `SharePanel.tsx`, `useLiveShare.ts`, liens Garmin | Code présent, **éteint en ligne** (comptes désactivés en production) |
-| **Lien de lecture du programme pour un participant sans compte** | — | **Manque** (lot 11, à faire) |
+| Lien de lecture du programme pour un participant sans compte | `/fr/programme` (`ProgrammePage.tsx`) | Présent (lot 11, version sans compte) |
 | Exporter une fiche imprimable à donner à un proche | Étape Fiche | Présent |
 
 ### 5.4 Consulter hors ligne sur le terrain
@@ -167,7 +168,7 @@ flowchart TD
   EspaceClub["Espace club (prévu, lot 19)"]:::prevu
   TableauDeBord["Tableau de bord + carnet (prévu, lot 15)"]:::prevu
   Comparateur["Comparateur d'itinéraires (prévu, lot 10)"]:::prevu
-  LienGroupe["Lien de lecture pour le groupe (prévu, lot 11)"]:::prevu
+  LienGroupe["/fr/programme\n(reçu par un lien)"]
 ```
 
 ## 7. Schéma Mermaid — parcours « préparer une sortie puis la partager »
@@ -183,7 +184,7 @@ flowchart LR
   G --> H[Étape Fiche\nbriefing, export, enregistrement]
   H --> I[Garder sur l'appareil\nou dans le compte]
   I --> J[Consulter hors ligne\n/fr/hors-ligne]
-  H -.prévu, lot 11.-> K[Lien de lecture\npour le groupe]
+  H --> K[Lien de lecture\npour le groupe]
   E -.prévu, lot 4, bloqué.-> L[Alerte si le bulletin\nchange après coup]
 ```
 

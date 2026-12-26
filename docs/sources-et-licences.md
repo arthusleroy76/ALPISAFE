@@ -425,6 +425,9 @@ Lot « retours récents » du suivi du questionnaire : 19 répondants citent Ski
 - Avant ouverture publique : faire confirmer que ce relais n’est pas un « accès donné à des tiers », et relire la politique de confidentialité de Windy (non lue).
 - Écartés le même jour : OpenStreetMap (`contact:webcam`, liens seuls ; serveur Overpass saturé, nombre dans les Alpes non mesuré), foto-webcam.eu (droits par webcam, non lus).
 
+## Numéros de secours de la page `/fr/programme` (lus le 26/12/2026)
+Dix pays, un numéro et son exception par pays, avec l'adresse de la page officielle : `src/features/programme/logique/secours.ts`. Tableau, limites et points non vérifiés : `superpowers/specs/2026-12-26-programme-a-partager-design.md`, « Numéros et retard ». Des faits cités avec leur source, aucun texte repris. Andorre : page de l'office du tourisme, le site du gouvernement étant en panne ce jour-là. **À relire au moins une fois par an, et avant l'ouverture publique** : la Vénétie doit passer au 112 unique (annoncé pour 2028).
+
 ## Listes de matériel (liens seulement, checklist du 1er/12/2026)
 Code : `src/features/preparation-sorties/logique/sortie/checklist.ts`. **Rien n’est recopié** : AlpiSafe n’affiche que l’éditeur, le titre, la date et le lien, ouverts à la demande de la personne.
 - CAS, [mentions du site](https://www.sac-cas.ch/fr/meta/impressum/impressum/) lues le 1er/12/2026 : copie admise avec la mention de www.sac-cas.ch, reproduction ou usage « à des fins commerciales ou de diffusion » interdits sans autorisation écrite.
