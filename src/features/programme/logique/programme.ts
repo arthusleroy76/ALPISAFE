@@ -10,6 +10,7 @@ import { readStatus, type OutingStatus } from "@/features/preparation-sorties/lo
 import { fr } from "@/shared/i18n/fr";
 import { frProgramme as t } from "@/shared/i18n/fr-programme";
 import { historyUrlOf, LICENCE_URLS, pageUrlOf, routeIdOf } from "@/shared/validation/links";
+import { RESCUE } from "./secours";
 
 const VERSION = 1;
 export const CONTACT_NAME_MAX = 60;
@@ -224,7 +225,12 @@ export function programmeText(programme: Programme): string {
     ],
     [part(t.triggers, triggers), part(t.fallback, fallback), part(t.limit, limit && timeText(limit))],
     [t.noForecast],
-    [t.lateTitle, fr.emergency112],
+    [
+      t.lateTitle,
+      t.late.text,
+      ...RESCUE.filter((rescue) => rescue.number !== "112" || rescue.exception).map(({ country, number, exception }) => `${country} : ${number}${exception ? ` (${exception.place} : ${exception.number})` : ""}`),
+      t.late.elsewhere,
+    ],
   ];
   return sections.map((lines) => lines.filter(Boolean).join("\n")).filter(Boolean).join("\n\n");
 }

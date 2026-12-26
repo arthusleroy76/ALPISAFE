@@ -155,7 +155,7 @@ describe("texte à coller", () => {
     for (const part of [
       "Course d’été à l’Aiguille 🏔️", "Samedi 2 janvier 2027", "2 jours", "AlpiSafe ne l’a pas vérifié", "Aiguille fictive 🏔️", "44.92123, 6.33123",
       "Départ : 06 h 30", "Retour prévu : dimanche 3 janvier 2027 à 18 h 00", "Personne à prévenir : Alix, +33 6 00 00 00 00", "Parking du bas",
-      "Refuge Imaginaire", "Confirmée", "Camille, Noé", "Corde", "Vent fort au col", "On redescend par le même chemin.", "13 h 00", "112",
+      "Refuge Imaginaire", "Confirmée", "Camille, Noé", "Corde", "Vent fort au col", "On redescend par le même chemin.", "13 h 00", "Ailleurs : 112",
       "https://www.camptocamp.org/routes/history/42/fr", "https://creativecommons.org/licenses/by-sa/3.0/",
     ]) expect(text).toContain(part);
     expect(text).not.toMatch(/sûr|validé|prêt à partir/i);

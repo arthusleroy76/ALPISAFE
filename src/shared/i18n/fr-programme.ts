@@ -37,6 +37,13 @@ export const frProgramme = {
   weather: "La météo sur AlpiSafe",
   avalanche: "Le bulletin d’avalanche sur AlpiSafe",
   lateTitle: "Pas rentré à l’heure ?",
+  late: {
+    text: "Si l’heure de retour prévue est passée et que tu n’arrives pas à joindre la personne, appelle les secours du pays de la sortie, ou le 112. Donne-leur ce que tu lis ici : lieu, départ, retour prévu, refuge, matériel. Cette page montre ce qui était prévu, pas où la personne se trouve. Elle ne prévient personne.",
+    note: (day: string) => `Le 112 répond aussi dans ces dix pays. Sans aucun réseau, il ne passe pas. Sans carte SIM, ne compte pas dessus. Numéros lus le ${day}.`,
+    call: (number: string, where: string) => `${number}, ${where}`,
+    elsewhere: "Ailleurs : 112",
+    sources: "Sources des numéros",
+  },
   states: {
     loading: "Lecture du programme…",
     empty: "Aucun programme dans cette adresse. Demande le lien à la personne qui part.",
@@ -45,6 +52,7 @@ export const frProgramme = {
   },
   share: {
     title: "Donner le programme",
+    back: "Préviens ton proche quand tu es rentré.",
     backDay: "Jour du retour prévu",
     backTime: "Heure du retour prévu",
     contactName: "Personne à prévenir (facultatif)",
