@@ -82,7 +82,7 @@ Sous le tableau : « Le 112 répond aussi dans ces dix pays. Sans aucun réseau,
 Texte pour le proche : « Si l'heure de retour prévue est passée et que tu n'arrives pas à joindre la personne, appelle les secours du pays de la sortie, ou le 112. Donne-leur ce que tu lis ici : lieu, départ, retour prévu, refuge, matériel. Cette page montre ce qui était prévu, pas où la personne se trouve. Elle ne prévient personne. »
 
 - Aucun délai d'attente : aucune source de secours lue n'en donne. « Appelle » se déduit des textes du Secours Alpin Suisse et du Club Alpin Suisse, qui demandent d'annoncer son heure de retour pour que l'alerte puisse être donnée. Aucune ne l'écrit mot pour mot.
-- La règle 6 de `docs/safety-policy.md` exclut tout conseil de sécurité écrit par l'application. Ce texte est une exception, **à confirmer par la personne avant la fusion**.
+- La règle 6 de `docs/safety-policy.md` exclut tout conseil de sécurité écrit par l'application. Ce texte est une exception, acceptée par la personne le 26/12/2026 (« ok pour l'exception »).
 - Jamais ici : un délai, « pas d'inquiétude », « les secours sont prévenus », « suivi », « dernière position », le coût des secours, une consigne de recherche par soi-même.
 - Côté envoi, une ligne : « Préviens ton proche quand tu es rentré. »
 - Pas vérifié : 140 depuis un téléphone étranger, 112 sans carte SIM hors Allemagne, Espagne et Italie, le 112 italien région par région hors Vénétie.
