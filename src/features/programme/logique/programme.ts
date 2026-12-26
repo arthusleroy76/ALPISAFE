@@ -129,8 +129,8 @@ export function buildProgramme(outing: SavedOuting, { madeAt, back, contact, wit
     madeAt, title: outing.title, status: outing.status,
     place: place && { name: place.name, where: place.where, lat: place.lat, lng: place.lng, source: place.source, id: source === "c2c" || source === "osm" ? routeIdOf(source, place.url) : null },
     date: details.date, period: prep?.period ?? null, days: days ?? 1,
-    // Même règle que la fiche : sur plusieurs jours, le départ est celui noté pour le premier.
-    start: days === 1 ? outing.timing.start : outing.dayStarts[0] ?? "", back, contact,
+    // Sur plusieurs jours, le départ noté pour le premier passe avant celui du parcours guidé.
+    start: (days !== 1 && outing.dayStarts[0]) || outing.timing.start, back, contact,
     access: prep?.access ?? "",
     night: prep?.night.planned ? { hut: prep.night.hut, booking: prep.night.booking, day: prep.night.bookedFor } : null,
     triggers: prep?.triggers ?? "", fallback: planB.note, limit: planB.limit, limitAt,

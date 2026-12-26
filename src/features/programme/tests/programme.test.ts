@@ -187,9 +187,9 @@ describe("ce qui doit rester attaché à sa valeur", () => {
     expect(whenOf(buildProgramme(outing("1"), choices))).toBe("Du lundi 1er février 2027 au dimanche 28 février 2027");
   });
 
-  it("prend le départ du premier jour sur plusieurs jours, comme la fiche", () => {
+  it("prend le départ du premier jour sur plusieurs jours, sinon celui affiché sur « Relire »", () => {
     expect(buildProgramme({ ...base, dayStarts: ["05:15", "07:00"] }, choices).start).toBe("05:15");
-    expect(buildProgramme(base, choices).start).toBe("");
+    expect(buildProgramme(base, choices).start).toBe("06:30");
     expect(buildProgramme({ ...base, dayStarts: ["05:15"], details: { ...base.details, days: "1" } }, choices).start).toBe("06:30");
   });
 
