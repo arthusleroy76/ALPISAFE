@@ -107,6 +107,7 @@ Texte pour le proche : « Si l'heure de retour prévue est passée et que tu n'a
 - La réservation part avec sa date quand elle est notée : « Confirmée pour le 14 février 2027 ». Une confirmation d'un autre jour ne passe plus pour celle de la sortie.
 - Période et nombre de jours vont ensemble : « 3 jours, entre le 1er et le 28 février ».
 - L'heure limite garde le nom de son point de passage.
+- Départ sur plusieurs jours : celui noté pour le premier jour, sinon l'heure affichée sur « Relire ».
 - Texte à coller : les pays qui ont leur propre numéro ou une exception, puis « Ailleurs en Europe : 112 », puis la réserve sur le réseau et la carte SIM et la date de lecture des numéros.
 - Lien vide ou abîmé : `fr.emergency112` remplace le texte au proche, qui n'aurait rien à désigner. Les numéros restent.
 - Hors ligne : une panne de `/fr/programme` à l'installation ne bloque ni la page de repli ni les mises à jour.
