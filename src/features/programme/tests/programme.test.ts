@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMPTY_PREP, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { buildProgramme, encodeProgramme, isPastProgramme, lastDay, programmeText, readProgramme, telHref, type Programme, type ShareChoices } from "../logique/programme";
+import { backBeforeStart, buildProgramme, encodeProgramme, isPastProgramme, lastDay, programmeText, readProgramme, telHref, whenOf, type Programme, type ShareChoices } from "../logique/programme";
 
 const place: PrepPlace = { kind: "itineraire", name: "Aiguille fictive 🏔️", where: "Écrins", lat: 44.921234567, lng: 6.331234567, zoom: 12, source: "c2c", url: "https://www.camptocamp.org/routes/42" };
 const base = readSavedOuting({
@@ -37,7 +37,7 @@ describe("aller-retour", () => {
     expect(readOk(code)).toEqual(built);
     expect(built.title).toBe("Course d’été à l’Aiguille 🏔️");
     expect(built.access).toBe("Car de 6 h\nParking du bas");
-    expect(built.night).toEqual({ hut: "Refuge Imaginaire", booking: "confirmee" });
+    expect(built.night).toEqual({ hut: "Refuge Imaginaire", booking: "confirmee", day: "2027-01-02" });
     expect(built.place).toEqual({ name: "Aiguille fictive 🏔️", where: "Écrins", lat: 44.92123, lng: 6.33123, source: "c2c", id: 42 });
   });
 
@@ -151,11 +151,11 @@ describe("dates", () => {
 
 describe("texte à coller", () => {
   it("dit tout, avec le crédit de la source, sans verdict", () => {
-    const text = programmeText(buildProgramme(base, { ...choices, withPeople: true }));
+    const text = programmeText(buildProgramme({ ...base, dayStarts: ["06:30"] }, { ...choices, withPeople: true }));
     for (const part of [
       "Course d’été à l’Aiguille 🏔️", "Samedi 2 janvier 2027", "2 jours", "AlpiSafe ne l’a pas vérifié", "Aiguille fictive 🏔️", "44.92123, 6.33123",
       "Départ : 06 h 30", "Retour prévu : dimanche 3 janvier 2027 à 18 h 00", "Personne à prévenir : Alix, +33 6 00 00 00 00", "Parking du bas",
-      "Refuge Imaginaire", "Confirmée", "Camille, Noé", "Corde", "Vent fort au col", "On redescend par le même chemin.", "13 h 00", "Ailleurs : 112",
+      "Refuge Imaginaire", "Réservation : Confirmée pour le 2 janvier 2027", "Camille, Noé", "Corde", "Vent fort au col", "On redescend par le même chemin.", "13 h 00", "Ailleurs en Europe : 112",
       "https://www.camptocamp.org/routes/history/42/fr", "https://creativecommons.org/licenses/by-sa/3.0/",
     ]) expect(text).toContain(part);
     expect(text).not.toMatch(/sûr|validé|prêt à partir/i);
@@ -166,5 +166,72 @@ describe("texte à coller", () => {
     const text = programmeText(programme);
     expect(text.indexOf("Sortie annulée")).toBeLessThan(text.indexOf("Départ"));
     for (const line of ["Départ : non noté", "Retour prévu : non noté", "Personne à prévenir : non notée"]) expect(text).toContain(line);
+  });
+});
+
+describe("ce qui doit rester attaché à sa valeur", () => {
+  const night = (bookedFor: string): SavedOuting => ({ ...base, prep: { ...base.prep!, night: { ...base.prep!.night, bookedFor } } });
+
+  it("dit la réservation avec sa date quand elle est notée, sans elle sinon", () => {
+    expect(programmeText(buildProgramme(night("2027-02-14"), choices))).toContain("Réservation : Confirmée pour le 14 février 2027");
+    const undated = buildProgramme(night(""), choices);
+    expect(undated.night).toEqual({ hut: "Refuge Imaginaire", booking: "confirmee", day: "" });
+    expect(programmeText(undated)).toMatch(/Réservation : Confirmée$/m);
+    expect(readOk(raw({ v: 1, at: 1, n: { h: "x", b: "confirmee", d: "2027-02-30" } })).night!.day).toBe("");
+  });
+
+  it("dit combien de jours dans la période, et garde la forme courte pour un seul", () => {
+    const period = { from: "2027-02-01", to: "2027-02-28" };
+    const outing = (days: string): SavedOuting => ({ ...base, details: { ...base.details, date: "", days }, prep: { ...base.prep!, period } });
+    expect(whenOf(buildProgramme(outing("3"), choices))).toBe("3 jours, entre le lundi 1er février 2027 et le dimanche 28 février 2027");
+    expect(whenOf(buildProgramme(outing("1"), choices))).toBe("Du lundi 1er février 2027 au dimanche 28 février 2027");
+  });
+
+  it("prend le départ du premier jour sur plusieurs jours, comme la fiche", () => {
+    expect(buildProgramme({ ...base, dayStarts: ["05:15", "07:00"] }, choices).start).toBe("05:15");
+    expect(buildProgramme(base, choices).start).toBe("");
+    expect(buildProgramme({ ...base, dayStarts: ["05:15"], details: { ...base.details, days: "1" } }, choices).start).toBe("06:30");
+  });
+
+  it("garde le point de passage de l'heure limite, tant qu'il existe", () => {
+    const at = (checkpoint: string): SavedOuting => ({ ...base, checkpoints: [{ id: "c1", index: 3, name: "Col fictif", origin: "ajout" }], planB: { ...base.planB, checkpoint } });
+    const programme = buildProgramme(at("c1"), choices);
+    expect(readOk(encodeProgramme(programme)).limitAt).toBe("Col fictif");
+    expect(programmeText(programme)).toContain("Heure limite : 13 h 00, Col fictif");
+    expect(buildProgramme(at("arrivee"), choices).limitAt).toBe("Arrivée");
+    expect(buildProgramme(at("disparu"), choices).limitAt).toBe("");
+    expect(programmeText(buildProgramme(at("disparu"), choices))).toMatch(/Heure limite : 13 h 00$/m);
+  });
+
+  it("repère un retour noté avant le départ ou avant la période", () => {
+    const one = { ...built, start: "06:30" };
+    expect(backBeforeStart({ ...one, back: { day: "2027-01-01", time: "" } })).toBe("depart");
+    expect(backBeforeStart({ ...one, back: { day: "2027-01-02", time: "05:00" } })).toBe("depart");
+    expect(backBeforeStart({ ...one, back: { day: "2027-01-02", time: "18:00" } })).toBeNull();
+    expect(backBeforeStart({ ...one, back: { day: "", time: "05:00" } })).toBeNull();
+    const period = { ...one, date: "", period: { from: "2027-02-01", to: "2027-02-07" } };
+    expect(backBeforeStart({ ...period, back: { day: "2027-01-31", time: "" } })).toBe("periode");
+    expect(backBeforeStart({ ...period, back: { day: "2027-02-01", time: "01:00" } })).toBeNull();
+  });
+});
+
+describe("texte reçu, au caractère près", () => {
+  it("retire « (0) » après un indicatif et refuse les numéros de moins de trois chiffres", () => {
+    expect(telHref("+33 (0)6 00 00 00 00")).toBe("tel:+33600000000");
+    expect(telHref("(0) 41 000 00 00")).toBe("tel:0410000000");
+    expect(telHref("12")).toBeNull();
+    expect(telHref("112")).toBe("tel:112");
+  });
+
+  it("retire les caractères invisibles, sauf les liants des émojis et de certaines écritures", () => {
+    const hidden = [0xad, 0x115f, 0x1160, 0x180e, 0x200b, 0x2060, 0x2061, 0x2064, 0x3164, 0xfeff, 0xffa0].map((point) => String.fromCodePoint(point)).join("");
+    expect(readOk(raw({ v: 1, at: 1, t: `a${hidden}b` })).title).toBe("ab");
+    const joined = "\u{1F9D7}\u200D\u2640 \u0645\u200C\u0646";
+    expect(readOk(raw({ v: 1, at: 1, t: joined })).title).toBe(joined);
+  });
+
+  it("ne coupe pas un émoji en deux et ramène les lignes vides à une seule", () => {
+    expect(readOk(raw({ v: 1, at: 1, t: `${"x".repeat(119)}🏔🏔` })).title).toBe(`${"x".repeat(119)}🏔`);
+    expect(readOk(raw({ v: 1, at: 1, a: "un\n\n\n\n \n\ndeux\n\ntrois" })).access).toBe("un\n\ndeux\n\ntrois");
   });
 });

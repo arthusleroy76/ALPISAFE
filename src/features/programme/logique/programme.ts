@@ -4,13 +4,14 @@
  */
 import { isDay, type Booking, type Period, type PrepPlace } from "@/features/preparation-sorties/logique/parcours/prep";
 import { AREA_MAX, describeDate, parseDays, PARTICIPANT_NAME_MAX, PARTICIPANTS_MAX } from "@/features/preparation-sorties/logique/sortie/details";
+import { CHECKPOINT_NAME_MAX } from "@/features/preparation-sorties/logique/sortie/checkpoints";
 import { ITEM_MAX, ITEMS_MAX } from "@/features/preparation-sorties/logique/sortie/checklist";
 import { TITLE_MAX, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { readStatus, type OutingStatus } from "@/features/preparation-sorties/logique/sortie/status";
 import { fr } from "@/shared/i18n/fr";
 import { frProgramme as t } from "@/shared/i18n/fr-programme";
 import { historyUrlOf, LICENCE_URLS, pageUrlOf, routeIdOf } from "@/shared/validation/links";
-import { RESCUE } from "./secours";
+import { NUMBERS_READ_ON, RESCUE } from "./secours";
 
 const VERSION = 1;
 export const CONTACT_NAME_MAX = 60;
@@ -38,10 +39,12 @@ export type Programme = {
   back: { day: string; time: string };
   contact: { name: string; phone: string };
   access: string;
-  night: { hut: string; booking: Booking } | null;
+  night: { hut: string; booking: Booking; day: string } | null;
   triggers: string;
   fallback: string;
   limit: string;
+  /** Le point de passage auquel l'heure limite se rapporte ; vide s'il n'est pas choisi ou n'existe plus. */
+  limitAt: string;
   people: string[];
   kit: string[];
 };
@@ -49,8 +52,13 @@ export type Programme = {
 export type ShareChoices = { madeAt: number; back: Programme["back"]; contact: Programme["contact"]; withPeople: boolean; withKit: boolean };
 
 /* Contrôles et sens d'écriture : un texte reçu ne doit pas pouvoir se faire passer pour un autre. */
-const HIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u061C\u200E\u200F\u2028\u2029\u202A-\u202E\u2066-\u2069]/g;
-const block = (value: unknown, max: number) => (typeof value === "string" ? value.replace(/\r\n?/g, "\n").replace(HIDDEN, "").slice(0, max).trim() : "");
+const HIDDEN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u061C\u115F\u1160\u180E\u200B\u200E\u200F\u2028\u2029\u202A-\u202E\u2060-\u2064\u2066-\u2069\u3164\uFEFF\uFFA0]/g;
+const block = (value: unknown, max: number) => {
+  if (typeof value !== "string") return "";
+  const clean = value.replace(/\r\n?/g, "\n").replace(HIDDEN, "").replace(/\n(?:[^\S\n]*\n){2,}/g, "\n\n");
+  // Par point de code : une coupe ne laisse jamais la moitié d'un émoji.
+  return Array.from(clean).slice(0, max).join("").trim();
+};
 const line = (value: unknown, max: number) => block(typeof value === "string" ? value.replace(/[\t\r\n]+/g, " ") : value, max);
 const day = (value: unknown) => (isDay(value) ? value : "");
 const time = (value: unknown) => (typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : "");
@@ -86,10 +94,11 @@ function read(data: Node): Programme {
     back: { day: day(data.rj), time: time(data.rh) },
     contact: { name: line(node(data.c).n, CONTACT_NAME_MAX), phone: line(node(data.c).t, PHONE_MAX) },
     access: block(data.a, NOTE_MAX),
-    night: night && { hut: line(night.h, HUT_NAME_MAX), booking: BOOKINGS.find((item) => item === night.b) ?? "a-faire" },
+    night: night && { hut: line(night.h, HUT_NAME_MAX), booking: BOOKINGS.find((item) => item === night.b) ?? "a-faire", day: day(night.d) },
     triggers: block(data.tr, NOTE_MAX),
     fallback: block(data.rp, NOTE_MAX),
     limit: time(data.lim),
+    limitAt: line(data.lp, CHECKPOINT_NAME_MAX),
     people: list(data.g, PARTICIPANTS_MAX, PARTICIPANT_NAME_MAX),
     kit: list(data.m, ITEMS_MAX, ITEM_MAX),
   };
@@ -97,13 +106,13 @@ function read(data: Node): Programme {
 
 /** Les clés courtes du lien. Un champ vide n'est pas écrit. */
 function pack(programme: Programme): Node {
-  const { madeAt, title, status, place, date, period, days, start, back, contact, access, night, triggers, fallback, limit, people, kit } = programme;
+  const { madeAt, title, status, place, date, period, days, start, back, contact, access, night, triggers, fallback, limit, limitAt, people, kit } = programme;
   const data: Node = {
     v: VERSION, at: madeAt, t: title, s: status === "preparation" ? "" : status,
     p: place && { n: place.name, w: place.where, la: place.lat, lo: place.lng, s: place.source, ...(place.id !== null && { i: place.id }) },
     d: date, r: period && [period.from, period.to], j: days > 1 ? days : "", h: start, rj: back.day, rh: back.time,
     c: (contact.name || contact.phone) && { n: contact.name, t: contact.phone },
-    a: access, n: night && { h: night.hut, b: night.booking }, tr: triggers, rp: fallback, lim: limit,
+    a: access, n: night && { h: night.hut, b: night.booking, ...(night.day && { d: night.day }) }, tr: triggers, rp: fallback, lim: limit, lp: limit && limitAt,
     g: people.length && people, m: kit.length && kit,
   };
   return Object.fromEntries(Object.entries(data).filter(([, value]) => value));
@@ -113,15 +122,18 @@ export function buildProgramme(outing: SavedOuting, { madeAt, back, contact, wit
   const { prep, details, planB } = outing;
   const place = prep?.place ?? null;
   const source = place?.source;
+  const days = parseDays(details.days);
+  const limitAt = planB.checkpoint === "arrivee" ? t.arrival : outing.checkpoints.find((point) => point.id === planB.checkpoint)?.name ?? "";
   // Passe par la même lecture que le lien : l'aperçu et le destinataire voient la même chose.
   return read(pack({
     madeAt, title: outing.title, status: outing.status,
     place: place && { name: place.name, where: place.where, lat: place.lat, lng: place.lng, source: place.source, id: source === "c2c" || source === "osm" ? routeIdOf(source, place.url) : null },
-    date: details.date, period: prep?.period ?? null, days: parseDays(details.days) ?? 1,
-    start: outing.timing.start, back, contact,
+    date: details.date, period: prep?.period ?? null, days: days ?? 1,
+    // Même règle que la fiche : sur plusieurs jours, le départ est celui noté pour le premier.
+    start: days === 1 ? outing.timing.start : outing.dayStarts[0] ?? "", back, contact,
     access: prep?.access ?? "",
-    night: prep?.night.planned ? { hut: prep.night.hut, booking: prep.night.booking } : null,
-    triggers: prep?.triggers ?? "", fallback: planB.note, limit: planB.limit,
+    night: prep?.night.planned ? { hut: prep.night.hut, booking: prep.night.booking, day: prep.night.bookedFor } : null,
+    triggers: prep?.triggers ?? "", fallback: planB.note, limit: planB.limit, limitAt,
     people: withPeople ? details.participants : [],
     kit: withKit ? outing.checklist.map((item) => item.label) : [],
   }));
@@ -162,17 +174,27 @@ export function isPastProgramme({ date, days, period, back }: Programme, today: 
   return !!last && last < today;
 }
 
+/** Un retour noté avant le départ, ou avant le début de la période, est presque toujours une faute de saisie. */
+export function backBeforeStart({ date, period, start, back }: Programme): "depart" | "periode" | null {
+  const first = date || period?.from;
+  if (!first || !back.day) return null;
+  const early = back.day < first || (back.day === date && !!start && !!back.time && back.time < start);
+  return early ? (date ? "depart" : "periode") : null;
+}
+
 /** `null` : ce qui est écrit n'a pas la forme d'un numéro, il reste du texte. */
 export function telHref(phone: string): string | null {
-  const digits = phone.replace(/\D/g, "");
-  return /^\+?[\d .()-]+$/.test(phone) && digits.length >= 2 && digits.length <= 15 ? `tel:${phone.startsWith("+") ? "+" : ""}${digits}` : null;
+  const plus = phone.startsWith("+");
+  // « +33 (0)6… » : le zéro entre parenthèses ne se compose pas après un indicatif.
+  const digits = (plus ? phone.replace("(0)", "") : phone).replace(/\D/g, "");
+  return /^\+?[\d .()-]+$/.test(phone) && digits.length >= 3 && digits.length <= 15 ? `tel:${plus ? "+" : ""}${digits}` : null;
 }
 
 export const dayText = (value: string) => describeDate(value, "")!.label.replace(/ 1 (?=\D)/, " 1er ");
 export const timeText = (value: string) => value.replace(":", " h ");
 
 export function whenOf({ date, period, days }: Programme): string {
-  if (period) return t.period(dayText(period.from), dayText(period.to));
+  if (period) return (days > 1 ? t.within(days, dayText(period.from), dayText(period.to)) : t.period(dayText(period.from), dayText(period.to)));
   if (!date) return t.noDate;
   const written = dayText(date).replace(/^./, (first) => first.toLocaleUpperCase("fr-FR"));
   return days > 1 ? `${written} · ${t.days(days)}` : written;
@@ -184,6 +206,18 @@ export function backOf({ back }: Programme): string {
   if (when && hour) return t.at(when, hour);
   return when || hour || t.notNoted;
 }
+
+const longDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** « 14 février 2027 », sans le jour de la semaine. */
+const plainDay = (value: string) => longDay.format(new Date(`${value}T00:00:00Z`)).replace(/^1 /, "1er ");
+export const numbersReadOn = plainDay(NUMBERS_READ_ON);
+
+export function bookingText({ booking, day: booked }: NonNullable<Programme["night"]>): string {
+  const state = fr.prepare.organisation.bookings[booking];
+  return `${t.booking} : ${booked ? t.bookedFor(state, plainDay(booked)) : state}`;
+}
+
+export const limitText = ({ limit, limitAt }: Programme) => [timeText(limit), limitAt].filter(Boolean).join(", ");
 
 const moment = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 export function madeText(madeAt: number): string {
@@ -219,17 +253,18 @@ export function programmeText(programme: Programme): string {
     ],
     [
       part(t.access, access),
-      night ? `${t.night} : ${night.hut || t.hut}. ${t.booking} : ${fr.prepare.organisation.bookings[night.booking]}` : "",
+      night ? `${t.night} : ${night.hut || t.hut}. ${bookingText(night)}` : "",
       part(t.group, people.join(", ")),
       part(t.kit, kit.join(", ")),
     ],
-    [part(t.triggers, triggers), part(t.fallback, fallback), part(t.limit, limit && timeText(limit))],
+    [part(t.triggers, triggers), part(t.fallback, fallback), part(t.limit, limit && limitText(programme))],
     [t.noForecast],
     [
       t.lateTitle,
       t.late.text,
       ...RESCUE.filter((rescue) => rescue.number !== "112" || rescue.exception).map(({ country, number, exception }) => `${country} : ${number}${exception ? ` (${exception.place} : ${exception.number})` : ""}`),
       t.late.elsewhere,
+      t.late.textNote(numbersReadOn),
     ],
   ];
   return sections.map((lines) => lines.filter(Boolean).join("\n")).filter(Boolean).join("\n\n");

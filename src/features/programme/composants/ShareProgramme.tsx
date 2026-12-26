@@ -6,7 +6,7 @@ import { parseDays } from "@/features/preparation-sorties/logique/sortie/details
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { frProgramme } from "@/shared/i18n/fr-programme";
 import { downloadFile } from "@/shared/stockage/files";
-import { buildProgramme, CONTACT_NAME_MAX, encodeProgramme, lastDay, LONG_LINK, PHONE_MAX, programmeText } from "../logique/programme";
+import { backBeforeStart, buildProgramme, CONTACT_NAME_MAX, encodeProgramme, lastDay, LONG_LINK, PHONE_MAX, programmeText } from "../logique/programme";
 
 const t = frProgramme.share;
 
@@ -26,6 +26,7 @@ export function ShareProgramme({ outing }: { outing: SavedOuting }) {
   const programmeAt = (madeAt: number) => buildProgramme(outing, { madeAt, back: { day, time: backTime }, contact: { name, phone }, withPeople, withKit });
   const linkAt = (madeAt: number) => `${window.location.origin}/fr/programme#${encodeProgramme(programmeAt(madeAt))}`;
   const link = linkAt(now);
+  const early = backBeforeStart(programmeAt(now));
   const canShare = typeof navigator.share === "function";
 
   const say = (said: string, toCopy = "") => {
@@ -87,6 +88,7 @@ export function ShareProgramme({ outing }: { outing: SavedOuting }) {
       </div>
       <p className="hint">{t.notice}</p>
       <p className="hint">{t.back}</p>
+      {early && <p className="notice notice-warn">{t.early[early]}</p>}
       {link.length > LONG_LINK && <p className="notice notice-warn">{t.long}</p>}
       <div className="prep-share-actions">
         <button type="button" className="button button-primary" onClick={() => void send()}>{canShare ? t.send : t.copyLink}</button>

@@ -21,6 +21,17 @@ const link = (data: object) => `/fr/programme#${code({ v: 1, at: Date.now(), ...
 
 const CONTACT = "Alex Fictif";
 const PHONE = "06 39 98 00 00";
+/** Le téléphone sous les formes où il pourrait traîner. */
+const PHONES = [PHONE, "0639980000", "06%2039%2098%2000%2000"];
+/** Adresses et contenus de tout ce que Cache Storage garde. */
+const cached = (page: Page) => page.evaluate(async () => {
+  const kept: string[] = [];
+  for (const key of await caches.keys()) {
+    const cache = await caches.open(key);
+    for (const request of await cache.keys()) kept.push(request.url, await (await cache.match(request))!.text());
+  }
+  return kept.join("\n");
+});
 
 async function chooseMassif(page: Page) {
   await page.goto("/fr/preparer");
@@ -69,7 +80,7 @@ async function sent(request: Request) {
   return [request.url().split("#")[0], JSON.stringify(await request.allHeaders()), request.postData() ?? ""].join("\n");
 }
 
-test("préparer, partager, lire ailleurs : rien du programme ne part sur le réseau ni ne reste sur l'appareil", async ({ page, network, browser, baseURL }) => {
+test("préparer, partager, lire ailleurs : aucune requête ne porte le programme, et AlpiSafe ne garde ni le contact ni son téléphone (IndexedDB, stockages, cache)", async ({ page, network, browser, baseURL }) => {
   const own: Request[] = [];
   page.context().on("request", (request) => own.push(request));
   await prepare(page);
@@ -107,6 +118,8 @@ test("préparer, partager, lire ailleurs : rien du programme ne part sur le rés
       expect((await call.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
     await expect(late(other.page).getByRole("link", { name: "rega.ch" })).toBeHidden();
+    const more = late(other.page).locator("details.more");
+    expect(await more.locator("summary").evaluate((element) => getComputedStyle(element, "::after").content)).toBe('"+"');
     await late(other.page).getByText("Sources des numéros").click();
     await expect(late(other.page).getByRole("link", { name: "rega.ch" })).toBeVisible();
     expect(await other.page.locator(".programme").innerText()).not.toMatch(/sûr|suivi|pas d[’']inquiétude|prévenus/i);
@@ -122,7 +135,7 @@ test("préparer, partager, lire ailleurs : rien du programme ne part sur le rés
   expect(network.requests.length).toBeGreaterThan(0);
   texts.push(...(await Promise.all(own.map(sent))));
   for (const text of texts) {
-    for (const secret of [fragment, fragment.slice(20, 60), "Alex", "0639980000"]) expect(text).not.toContain(secret);
+    for (const secret of [fragment, fragment.slice(20, 60), "Alex", ...PHONES]) expect(text).not.toContain(secret);
   }
 
   await expect(saved(page)).toBeVisible();
@@ -137,6 +150,9 @@ test("préparer, partager, lire ailleurs : rien du programme ne part sur le rés
   expect(kept).toContain("Camille");
   expect(kept).not.toContain("Alex");
   expect(kept).not.toContain("39 98");
+  await page.waitForFunction(async () => (await caches.keys()).length > 0);
+  const stored = `${kept}\n${await cached(page)}`;
+  for (const secret of [fragment, CONTACT, ...PHONES]) expect(stored).not.toContain(secret);
   await page.reload();
   await expect(share(page).getByLabel("Personne à prévenir (facultatif)")).toHaveValue("");
 });
@@ -168,7 +184,7 @@ test("partager : le menu de l'appareil quand il existe, sinon la copie, sinon le
   await expect(share(page).getByRole("status")).toHaveText("Texte copié.");
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text).toContain("Retour prévu : ");
-  expect(text).toContain("Ailleurs : 112");
+  expect(text).toContain("Ailleurs en Europe : 112");
 
   await page.evaluate(() => sessionStorage.setItem("sans-menu", "1"));
   await page.reload();
@@ -267,3 +283,25 @@ for (const scheme of ["light", "dark"] as const) {
     expect((await new AxeBuilder({ page }).include(".programme").analyze()).violations).toEqual([]);
   });
 }
+
+test("« Aller au contenu » au clavier déplace le focus sans effacer le programme", async ({ page }) => {
+  const url = link({ t: "Sortie au clavier fictive" });
+  await page.goto(url);
+  await expect(title(page)).toHaveText("Sortie au clavier fictive");
+  await page.getByRole("link", { name: "Aller au contenu" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#contenu")).toBeFocused();
+  await expect(title(page)).toHaveText("Sortie au clavier fictive");
+  expect(new URL(page.url()).hash).toBe(url.slice(url.indexOf("#")));
+});
+
+test("un retour noté avant le départ est signalé sans bloquer l'envoi", async ({ page }) => {
+  await chooseMassif(page);
+  await step(page, "Relire").click();
+  const warning = share(page).getByText("Retour noté avant le départ", { exact: false });
+  await expect(warning).toHaveCount(0);
+  await share(page).getByLabel("Jour du retour prévu").fill(day(1));
+  await expect(warning).toBeVisible();
+  await expect(see(page)).toBeVisible();
+  await expect(share(page).getByRole("button", { name: "Copier le texte" })).toBeEnabled();
+});

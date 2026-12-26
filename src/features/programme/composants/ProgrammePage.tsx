@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
 import { frProgramme as t } from "@/shared/i18n/fr-programme";
 import { useNow } from "@/shared/hooks/useNow";
-import { backOf, creditOf, isPastProgramme, madeText, placeCoordinates, readProgramme, telHref, timeText, whenOf, type Programme } from "../logique/programme";
-import { NUMBERS_READ_ON, RESCUE } from "../logique/secours";
+import { backOf, bookingText, creditOf, isPastProgramme, limitText, madeText, numbersReadOn, placeCoordinates, readProgramme, telHref, timeText, whenOf, type Programme } from "../logique/programme";
+import { RESCUE } from "../logique/secours";
 
-const readOn = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(NUMBERS_READ_ON));
 /** « 18 h 30 » ne se coupe pas en fin de ligne. */
 const unbroken = (text: string) => text.replace(" h ", "\u00a0h\u00a0");
 const MESSAGES = { vide: t.states.empty, abime: t.states.broken, recent: t.states.newer };
@@ -78,7 +77,7 @@ function Read({ programme, weather }: { programme: Programme; weather: boolean }
       {night && (
         <Part title={t.night}>
           <p>{night.hut || t.hut}</p>
-          <p className="hint">{t.booking} : {fr.prepare.organisation.bookings[night.booking]}</p>
+          <p className="hint">{bookingText(night)}</p>
         </Part>
       )}
       {people.length > 0 && <Part title={t.group}><p>{people.join(", ")}</p></Part>}
@@ -87,7 +86,7 @@ function Read({ programme, weather }: { programme: Programme; weather: boolean }
         <Part title={t.plan}>
           {triggers && <><h3>{t.triggers}</h3><p>{triggers}</p></>}
           {fallback && <><h3>{t.fallback}</h3><p>{fallback}</p></>}
-          {limit && <><h3>{t.limit}</h3><p>{timeText(limit)}</p></>}
+          {limit && <><h3>{t.limit}</h3><p>{unbroken(limitText(programme))}</p></>}
         </Part>
       )}
       <Part title={t.sameDay}>
@@ -122,8 +121,8 @@ function Late({ read }: { read: boolean }) {
           </li>
         ))}
       </ul>
-      <p className="hint">{t.late.note(readOn)}</p>
-      <details>
+      <p className="hint">{t.late.note(numbersReadOn)}</p>
+      <details className="more">
         <summary>{t.late.sources}</summary>
         <ul>
           {RESCUE.map(({ country, sources }) => (
@@ -144,6 +143,16 @@ function Late({ read }: { read: boolean }) {
 export function ProgrammePage({ weather }: { weather: boolean }) {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash, () => null);
   const result = useMemo(() => (hash === null ? null : readProgramme(hash)), [hash]);
+  // « Aller au contenu » écrirait #contenu à la place du programme : le focus se déplace, l'adresse reste.
+  useEffect(() => {
+    const stay = (event: MouseEvent) => {
+      if (!(event.target as Element).closest(".skip-link")) return;
+      event.preventDefault();
+      document.getElementById("contenu")?.focus();
+    };
+    document.addEventListener("click", stay);
+    return () => document.removeEventListener("click", stay);
+  }, []);
   return (
     <div className="programme">
       {result?.state === "lu" ? (

@@ -7,6 +7,7 @@ export const frProgramme = {
   noDate: "Date non notée",
   period: (from: string, to: string) => `Du ${from} au ${to}`,
   days: (count: number) => `${count} jours`,
+  within: (count: number, from: string, to: string) => `${count} jours, entre le ${from} et le ${to}`,
   written: (moment: string) => `Écrit le ${moment} par la personne qui t’a donné ce lien. AlpiSafe ne l’a pas vérifié. Le plan a pu changer : demande-lui.`,
   writtenText: (moment: string) => `Écrit le ${moment}. AlpiSafe ne l’a pas vérifié. Le plan a pu changer.`,
   departure: "Départ",
@@ -19,6 +20,8 @@ export const frProgramme = {
   night: "Nuit en refuge",
   hut: "Refuge non nommé",
   booking: "Réservation",
+  bookedFor: (state: string, day: string) => `${state} pour le ${day}`,
+  arrival: "Arrivée",
   group: "Groupe",
   kit: "Matériel",
   plan: "Si le plan change",
@@ -38,10 +41,11 @@ export const frProgramme = {
   avalanche: "Le bulletin d’avalanche sur AlpiSafe",
   lateTitle: "Pas rentré à l’heure ?",
   late: {
-    text: "Si l’heure de retour prévue est passée et que tu n’arrives pas à joindre la personne, appelle les secours du pays de la sortie, ou le 112. Donne-leur ce que tu lis ici : lieu, départ, retour prévu, refuge, matériel. Cette page montre ce qui était prévu, pas où la personne se trouve. Elle ne prévient personne.",
+    text: "Si l’heure de retour prévue est passée et que tu n’arrives pas à joindre la personne, appelle les secours du pays de la sortie, ou le 112. Donne-leur ce que tu lis ici : lieu, départ, retour prévu, refuge, matériel. Ce programme montre ce qui était prévu, pas où la personne se trouve. Il ne prévient personne.",
     note: (day: string) => `Le 112 répond aussi dans ces dix pays. Sans aucun réseau, il ne passe pas. Sans carte SIM, ne compte pas dessus. Numéros lus le ${day}.`,
     call: (number: string, where: string) => `${number}, ${where}`,
-    elsewhere: "Ailleurs : 112",
+    elsewhere: "Ailleurs en Europe : 112",
+    textNote: (day: string) => `Sans aucun réseau, le 112 ne passe pas. Sans carte SIM, ne compte pas dessus. Numéros lus le ${day}.`,
     sources: "Sources des numéros",
   },
   states: {
@@ -53,6 +57,7 @@ export const frProgramme = {
   share: {
     title: "Donner le programme",
     back: "Préviens ton proche quand tu es rentré.",
+    early: { depart: "Retour noté avant le départ : vérifie le jour et l’heure.", periode: "Retour noté avant le début de la période : vérifie le jour." },
     backDay: "Jour du retour prévu",
     backTime: "Heure du retour prévu",
     contactName: "Personne à prévenir (facultatif)",
