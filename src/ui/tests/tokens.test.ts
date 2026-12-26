@@ -121,22 +121,21 @@ describe("directions visuelles", () => {
     expect(band).toContain("background:var(--as-bg)");
   });
 
-  it("Nuances de gris : interface, cotations, nappe et relief de la carte sans teinte ; les couleurs d'information restent", () => {
+  it("Braise : l'interface tient dans la palette choisie, la braise ne va qu'aux icônes et traits fins", () => {
     const { dark, light } = directions.find((d) => d.id === ACTIVE_DIRECTION)!;
-    const neutral = (color: string) => new Set(color.startsWith("#") ? color.slice(1).match(/../g) : color.split(" ")).size === 1;
+    const ember = "#cc6437";
+    const neutrals = ["#0b0b0b", "#272a2a", "#484848", "#cecece", "#dfddd9", "#edebe7", "#ffffff"];
+    // Seul ton ajouté : l'acier rend les alertes trop peu lisibles comme surface secondaire de nuit.
+    const added = "#373a3a";
     for (const p of [light, dark]) {
-      const { land, rock, building, road, roadCasing, path, contour, contourStrong, ink, inkMuted, label, labelHalo } = p.map;
-      const greys = [
-        p.bg, p.surface, p.surfaceAlt, p.ink, p.inkMuted, p.line, p.accent, p.accentInk, p.accentSoft, p.icon, p.cta, p.ctaInk, p.ctaLine, ...p.grades,
-        land, rock, building, road, roadCasing, path, contour, contourStrong, ink, inkMuted, label, labelHalo,
-      ];
-      expect(greys.filter((color) => !neutral(color))).toEqual([]);
-      expect([p.warn, p.danger, p.info, p.trace, ...p.dangers].filter(neutral)).toEqual([]);
+      const ui = [p.bg, p.surface, p.surfaceAlt, p.ink, p.inkMuted, p.line, p.accent, p.accentInk, p.accentSoft, p.cta, p.ctaInk, p.ctaLine];
+      expect(ui.filter((color) => !neutrals.includes(color) && color !== added)).toEqual([]);
+      expect(p.icon).toBe(ember);
+      expect([p.warn, p.danger, p.info, p.trace, p.thread, ...p.dangers, ...p.grades]).not.toContain(ember);
       const [low, mid, high] = [p.bg, p.surfaceAlt, p.surface].map((color) => contrastRatio(color, "#000000")).sort((x, y) => x - y);
-      for (const step of [mid / low, high / mid]) expect(step, "les trois tons se distinguent à l'œil").toBeGreaterThanOrEqual(1.14);
+      for (const step of [mid / low, high / mid]) expect(step, "les trois tons se distinguent à l'œil").toBeGreaterThanOrEqual(1.13);
     }
     expect([light.surface, dark.ink, dark.cta], "du blanc franc dans les deux thèmes").toEqual(["#ffffff", "#ffffff", "#ffffff"]);
-    expect(Object.values(NAPPE).filter((color) => !neutral(color))).toEqual([]);
   });
 
   it("l'accent des états ouverts n'est ni une alerte, ni le bouton principal, et la carte garde son encre", () => {

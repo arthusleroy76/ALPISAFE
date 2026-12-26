@@ -2,7 +2,7 @@
 
 Tout ce qui concerne les refontes de l'interface est ici, dans l'ordre où elles ont été demandées. Une conception plus récente prime sur les précédentes ; les anciennes restent pour retrouver une décision.
 
-**En vigueur** : la section 24 du prompt maître, avec le [parcours guidé](2026-12-23-parcours-guide-design.md) (`/fr/preparer`) et la [carte réduite](2026-12-24-carte-simple-design.md) (`/fr/carte`). Couleurs actuelles, en nuances de gris : [`design-system.md`](../design-system.md).
+**En vigueur** : la section 24 du prompt maître, avec le [parcours guidé](2026-12-23-parcours-guide-design.md) (`/fr/preparer`) et la [carte réduite](2026-12-24-carte-simple-design.md) (`/fr/carte`). Couleurs actuelles, palette « Braise » : [`design-system.md`](../design-system.md).
 
 | Date | Refonte | Ce qu'il en reste |
 |---|---|---|
