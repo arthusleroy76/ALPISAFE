@@ -1,6 +1,6 @@
 /**
  * Source unique des choix visuels. Direction A (identifiant `releve`) validée le 29/11/2026, rhabillée plusieurs fois à la
- * demande de la personne, en dernier « Nuances de gris » (23/12/2026, voir `docs/design-system.md`). Changer `ACTIVE_DIRECTION`
+ * demande de la personne, en dernier « Braise » (26/12/2026, voir `docs/design-system.md`). Changer `ACTIVE_DIRECTION`
  * suffit à rhabiller le site et la carte.
  */
 export type MapColors = {
@@ -25,7 +25,7 @@ export type Palette = {
   trace: string; traceCasing: string;
   /**
    * Cotations : une seule teinte qui se renforce avec la place du degré dans son échelle. Bleu ardoise (code B, validé
-   * le 30/11/2026), en gris dans « Nuances de gris ». Jamais sur la carte ni sur la trace.
+   * le 30/11/2026), en gris dans « Braise ». Jamais sur la carte ni sur la trace.
    */
   grades: readonly string[];
   /** Teintes de l'échelle européenne de danger, degrés 2 à 5 (le degré 1 reste à l'encre). Pour les bulletins seulement. */
@@ -101,10 +101,13 @@ const HOME_DARK: Palette = {
   },
 };
 
+/** Proche de l'orange du danger 3 : icônes et traits fins seulement, jamais sur la carte ni à côté d'un degré. */
+const EMBER = "#cc6437";
+
 const releve: Direction = {
   id: "releve",
-  name: "Nuances de gris",
-  summary: "Blocs blancs sur page grise, gris anthracite et textes blancs la nuit, trois tons pour séparer sans trait. La couleur reste à l'information : danger, alertes, trace, eau. Inter partout, pilules pour les commandes. Choix de la personne le 23/12/2026 ; l'accueil garde le « Glacier » noir et blanc.",
+  name: "Braise",
+  summary: "Noir profond et anthracite la nuit, blanc et os le jour, une seule teinte : un orange braise sur les icônes et les traits fins, jamais en aplat ni en petit texte. Les autres couleurs restent à l'information : danger, alertes, trace, eau. Choix de la personne le 26/12/2026 ; l'accueil garde le « Glacier » noir et blanc.",
   fonts: {
     display: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
     text: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
@@ -114,21 +117,21 @@ const releve: Direction = {
   headingTransform: "none",
   home: { light: HOME_LIGHT, dark: HOME_DARK },
   light: {
-    bg: "#d8d8d8", surface: "#ffffff", surfaceAlt: "#ebebeb", ink: "#222222", inkMuted: "#4f4f4f", line: "#9c9c9c",
-    accent: "#595959", accentInk: "#ffffff", accentSoft: "#c6c6c6", icon: "#6b6b6b", cta: "#333333", ctaInk: "#ffffff", ctaLine: "#333333",
+    bg: "#edebe7", surface: "#ffffff", surfaceAlt: "#dfddd9", ink: "#0b0b0b", inkMuted: "#484848", line: "#cecece",
+    accent: "#272a2a", accentInk: "#ffffff", accentSoft: "#cecece", icon: EMBER, cta: "#0b0b0b", ctaInk: "#ffffff", ctaLine: "#0b0b0b",
     info: "#1b4a86", warn: "#a63a00", danger: "#94161a",
     thread: "#c8102e",
     trace: "#86176f", traceCasing: "#ffffff",
     grades: GREYS_LIGHT, dangers: DANGERS_LIGHT,
     map: {
-      land: "#ededed", wood: "#cddcc4", scrub: "#dde4ce", rock: "#d8d8d8", glacier: "#e6f2f7", glacierLine: "#7fb2cc", water: "#aed3e6", waterLine: "#4d93b8",
-      park: "#6f9c78", building: "#c6c6c6", road: "#ffffff", roadCasing: "#8a8a8a", path: "#3a3a3a", aerialway: "#3d4448", boundary: "#8a7f8f",
+      land: "#edebe7", wood: "#cddcc4", scrub: "#dde4ce", rock: "#dfddd9", glacier: "#e6f2f7", glacierLine: "#7fb2cc", water: "#aed3e6", waterLine: "#4d93b8",
+      park: "#6f9c78", building: "#cecece", road: "#ffffff", roadCasing: "#8a8a8a", path: "#3a3a3a", aerialway: "#3d4448", boundary: "#8a7f8f",
       contour: "#a9a9a9", contourStrong: "#7c7c7c", ink: "#000000", inkMuted: "#6d6d6d", label: "#1f1f1f", labelHalo: "#fafafa", shadow: "#565656", highlight: "#ffffff", sky: "#bcd7ea", horizon: "#eeeeee",
     },
   },
   dark: {
-    bg: "#212121", surface: "#313131", surfaceAlt: "#404040", ink: "#ffffff", inkMuted: "#cacaca", line: "#707070",
-    accent: "#dadada", accentInk: "#212121", accentSoft: "#565656", icon: "#b5b5b5", cta: "#ffffff", ctaInk: "#212121", ctaLine: "#ffffff",
+    bg: "#0b0b0b", surface: "#272a2a", surfaceAlt: "#373a3a", ink: "#ffffff", inkMuted: "#cecece", line: "#484848",
+    accent: "#dfddd9", accentInk: "#0b0b0b", accentSoft: "#484848", icon: EMBER, cta: "#ffffff", ctaInk: "#0b0b0b", ctaLine: "#ffffff",
     info: "#93bff2", warn: "#ff9850", danger: "#ff8f8a",
     thread: "#ff4d5a",
     trace: "#ff8fe6", traceCasing: "#12171a",

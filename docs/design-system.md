@@ -1,22 +1,24 @@
 # Système visuel
 
-## Palette en vigueur : « Nuances de gris » (23/12/2026)
-Choix de la personne le 23/12/2026 (« repasse tout ça dans des nuances de gris »), après avoir vu « Chocolat Glacier » dans le parcours. Elle vaut pour tout le site **sauf la page d'accueil**, figée. Seules les couleurs changent.
+## Palette en vigueur : « Braise » (26/12/2026)
+Choix de la personne le 26/12/2026 : la palette « Ciridae » vue sur styles.refero.design. Seules les couleurs sont reprises, ni la police ni les formes. Elle vaut pour tout le site **sauf la page d'accueil**, figée. Remplace « Nuances de gris » (23/12/2026).
 
 | Rôle (variable) | Clair | Sombre |
 |---|---|---|
-| Fond (`bg`) | `#d8d8d8` | `#212121` |
-| Surface, surface secondaire | blanc `#ffffff`, `#ebebeb` | `#313131`, `#404040` |
-| Texte, texte secondaire | `#222222`, `#4f4f4f` | blanc `#ffffff`, `#cacaca` |
-| Séparations (`line`) | `#9c9c9c` | `#707070` |
-| États ouverts, traits forts (`accent`) | gris moyen `#595959`, texte blanc | `#dadada`, texte `#212121` |
-| Icônes et grands traits (`icon`) | `#6b6b6b` | `#b5b5b5` |
-| Bouton principal (`cta`, `cta-ink`, `cta-line`) | anthracite `#333333`, texte blanc | blanc, texte `#212121` |
+| Fond (`bg`) | os `#edebe7` | noir `#0b0b0b` |
+| Surface, surface secondaire | blanc `#ffffff`, os foncé `#dfddd9` | anthracite `#272a2a`, `#373a3a` |
+| Texte, texte secondaire | `#0b0b0b`, acier `#484848` | blanc `#ffffff`, cendre `#cecece` |
+| Séparations (`line`) | cendre `#cecece` | acier `#484848` |
+| États ouverts, traits forts (`accent`) | anthracite `#272a2a`, texte blanc | os foncé `#dfddd9`, texte `#0b0b0b` |
+| Icônes et traits fins (`icon`) | braise `#cc6437` | braise `#cc6437` |
+| Bouton principal (`cta`, `cta-ink`, `cta-line`) | noir `#0b0b0b`, texte blanc | blanc, texte `#0b0b0b` |
 | Cotations (`grade-1` à `grade-7`) | `#757575` à `#161616` | `#828282` à `#f5f5f5` |
 
-- **Du blanc, du gris et des paliers visibles**, demande de la personne : une première version aux trois tons trop proches a été reprise le jour même. Un test refuse deux tons voisins séparés par moins de 1,14 et exige du blanc franc dans les deux thèmes.
+- **Braise** : icônes, pointillés des lignes de temps, trait sous l'entrée du menu. Jamais un aplat de bouton, jamais du petit texte (3,2:1 sur l'os). Sur l'os foncé elle tombe à 2,8:1 : l'icône y double toujours un mot écrit. Elle ressemble à l'orange du danger 3 : elle ne va donc ni sur la carte, ni sur une jauge de cotation, ni à côté d'un degré d'avalanche.
+- **Un seul ton ajouté** à la palette d'origine : `#373a3a`, surface secondaire de nuit. Sur l'acier `#484848`, les messages de danger tombaient à 4,2:1.
+- **Du blanc franc et des paliers visibles** : le test refuse deux tons voisins séparés par moins de 1,13 (1,14 avant ; os et os foncé sont à 1,139).
 - **Trois tons** (fond, surface, surface secondaire) séparent les blocs sans filet. Un champ prend le ton opposé à celui de sa nappe (`--prep-field`). Le ton range la page, il ne porte jamais seul une information.
-- **La couleur reste à l'information** : degré de danger, alertes, info, trace, pentes, avalanche, et sur la carte l'eau, les glaciers, les forêts et les parcs. Le relief, les routes, les sentiers, les bâtiments et les noms de la carte passent en gris. L'alerte en sombre passe à `#ff9850`, pour rester lisible sur des gris plus clairs.
+- **La couleur reste à l'information** : degré de danger, alertes, info, trace, pentes, avalanche, et sur la carte l'eau, les glaciers, les forêts et les parcs. Le relief, les routes, les sentiers, les bâtiments et les noms de la carte passent en gris. L'alerte en sombre est `#ff9850`.
 - **Degré de danger** (23/12/2026) : `--as-danger-2` à `--as-danger-5`, réservées au degré d'un bulletin d'avalanche, toujours cernées à l'encre et accompagnées du chiffre et du mot. Le degré 1 reste à l'encre, sans vert. Une cotation d'itinéraire garde sa propre échelle `--as-grade-*`, en gris : une difficulté n'est pas un danger.
 - **Nappe** : la bande floue des pages de texte est retirée (23/12). L'accueil garde ses teintes (`NAPPE_ACCUEIL`) pour le survol des lignes, le trait du manifeste et l'ombre des textes.
 - **Accueil** : palettes `HOME_LIGHT` et `HOME_DARK` de `tokens.ts`, copie de « Glacier » ; `src/ui/tests/tokens.test.ts` en vérifie les valeurs. La fiche imprimée reste sur fond blanc. L'icône du site (verte, provisoire) n'a pas changé.
@@ -35,6 +37,7 @@ Conception : `refonte/2026-12-08-refonte-glacier-design.md`. Remplace « Brun et
 - **À valider par la personne** : intensité du mouvement, aspect des cases en pilule ; icônes, logo (provisoire), photos.
 
 ## Historique des décisions
+- 26/12/2026 : la personne envoie une capture de la palette « Ciridae » et demande de la prendre pour le site. « Nuances de gris » est remplacée. L'accueil reste figé, selon la décision du 23/12/2026. Rendu à valider par la personne.
 - 23/12/2026 : la personne a fourni des listes de signes d'un site fait par une IA et demandé de les retirer en gardant animations, interactions et 3D. Retirés : surtitres, capitales espacées, numéros 01 à 05, pastilles, traits sur le côté des messages, flèches des boutons, tirets longs, coches en emoji, bande floue des pages de texte. La scène, le fil rouge, les lettres, les apparitions, le badge, les survols et le trait du manifeste sont inchangés. Rendu à valider par la personne.
 - 23/12/2026, plus tard : la personne demande de tout repasser en nuances de gris. « Chocolat Glacier » est remplacée avant d'avoir été en ligne ; ses valeurs restent dans l'historique git (commit `7e64aef`). Les cotations quittent le bleu ardoise. La carte et les pages de texte gardent leur fond gris uni, sans bloc blanc (choix de la personne).
 - 23/12/2026 : après des propositions de teintes (dix, puis plus pastel, puis dix autres), la personne retient « Chocolate Bar » cassée par un bleu glacier. Appliquée partout sauf l'accueil (voir « Palette en vigueur »).
