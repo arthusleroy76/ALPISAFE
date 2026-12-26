@@ -179,6 +179,40 @@ describe("navigation hors ligne ou trop lente", () => {
   });
 });
 
+describe("programme d'une sortie", () => {
+  const html: Record<string, string> = { "/fr/hors-ligne": "<html>repli</html>", "/fr/programme": '<html>programme<script src="/_next/static/p.js"></script></html>' };
+  const install = async () => {
+    const worker = runServiceWorker(buildServiceWorkerScript("v-test"), async (url) => (url in html ? page(html[url]) : asset()));
+    await worker.fire("install");
+    return worker.cacheRegistry.get("alpisafe-v-test")!;
+  };
+  const offline = async (url: string) => {
+    const cache = await install();
+    const worker = runServiceWorker(buildServiceWorkerScript("v-test"), async () => {
+      throw new Error("hors ligne");
+    });
+    worker.cacheRegistry.set("alpisafe-v-test", cache);
+    return (await worker.fire("fetch", { request: { method: "GET", url: `http://localhost:3200${url}`, mode: "navigate" } }))!.text();
+  };
+
+  it("précharge la page de lecture et son JavaScript", async () => {
+    const cache = await install();
+    expect(await cache.get("/fr/programme")).toBeDefined();
+    expect(await cache.get("/_next/static/p.js")).toBeDefined();
+  });
+
+  it("sert la page de lecture sans réseau à sa seule adresse", async () => {
+    expect(await offline("/fr/programme#abc")).toBe(html["/fr/programme"]);
+    expect(await offline("/fr/programmes")).toBe(html["/fr/hors-ligne"]);
+    expect(await offline("/fr/carte")).toBe(html["/fr/hors-ligne"]);
+  });
+
+  it("échoue quand la page de lecture ne répond pas", async () => {
+    const worker = runServiceWorker(buildServiceWorkerScript("v-test"), async (url) => (url === "/fr/programme" ? new Response("non", { status: 500 }) : page("<html></html>")));
+    await expect(worker.fire("install")).rejects.toThrow();
+  });
+});
+
 describe("coupe-circuit (NEXT_PUBLIC_SW=off)", () => {
   it("vide les caches AlpiSafe et se désenregistre à l'activation", async () => {
     const worker = runServiceWorker(buildKillSwitchServiceWorkerScript(), async () => asset());

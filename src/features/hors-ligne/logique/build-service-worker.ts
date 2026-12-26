@@ -27,13 +27,15 @@ export function buildServiceWorkerScript(version: string): string {
  * autre origine (tuiles de carte, météo, bulletins : licences non vérifiées pour un usage hors ligne,
  * et ce ne sont de toute façon pas des requêtes de ce site).
  *
- * \`install\` échoue (et le navigateur retente plus tard) si la page de repli ou l'une de ses ressources
+ * \`install\` échoue (et le navigateur retente plus tard) si une page préchargée ou l'une de ses ressources
  * ne répond pas : jamais de version à moitié installée. \`activate\` supprime tout cache d'une version
  * précédente ; \`skipWaiting\` et \`clients.claim\` font prendre la main dès le prochain rechargement.
  */
 const VERSION = "${version}";
 const CACHE = "alpisafe-" + VERSION;
 const OFFLINE_URL = "/fr/hors-ligne";
+// Le programme reçu par un lien se relit sans réseau : sa page ne contient aucune donnée, tout est dans le fragment.
+const PROGRAMME_URL = "/fr/programme";
 // Le réseau d'une navigation a 4 s pour répondre : passé ce délai, la page de repli vaut mieux qu'une
 // attente qui ne finit jamais (réseau très faible, ni en ligne ni franchement coupé).
 const NAVIGATION_TIMEOUT_MS = 4000;
@@ -49,13 +51,16 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      const page = await fetch(OFFLINE_URL);
-      if (!page.ok) throw new Error("page de repli illisible : " + page.status);
-      await cache.put(OFFLINE_URL, page.clone());
-      // La page de repli doit s'hydrater sans réseau : on prend aussi son JavaScript et son style,
+      // Ces pages doivent s'hydrater sans réseau : on prend aussi leur JavaScript et leur style,
       // trouvés dans le document lui-même plutôt que devinés (pas de liste d'actifs à tenir à jour).
-      const html = await page.text();
-      const assets = [...html.matchAll(ASSET_IN_HTML)].map((match) => match[1]);
+      const assets = [];
+      for (const url of [OFFLINE_URL, PROGRAMME_URL]) {
+        const page = await fetch(url);
+        if (!page.ok) throw new Error("page de repli illisible : " + page.status);
+        await cache.put(url, page.clone());
+        const html = await page.text();
+        assets.push(...[...html.matchAll(ASSET_IN_HTML)].map((match) => match[1]));
+      }
       const unique = [...new Set(assets)];
       const responses = await Promise.all(
         unique.map(async (asset) => {
@@ -122,7 +127,8 @@ self.addEventListener("fetch", (event) => {
       try {
         return await fetch(request, controller ? { signal: controller.signal } : undefined);
       } catch {
-        const cached = await caches.match(navigation ? OFFLINE_URL : request);
+        const fallback = url.pathname === PROGRAMME_URL ? PROGRAMME_URL : OFFLINE_URL;
+        const cached = await caches.match(navigation ? fallback : request);
         return cached || Response.error();
       } finally {
         if (timer) clearTimeout(timer);
