@@ -1,4 +1,5 @@
 /** Lecture des décisions prises à la main (`docs/refuges/decisions-*.json`). Une entrée douteuse arrête l'import. */
+import type { Exclusion } from "@/features/refuges/logique/catalogue/build";
 import type { Decision } from "@/features/refuges/logique/catalogue/duplicates";
 import type { OfficialDecision } from "@/features/refuges/logique/catalogue/officiel";
 
@@ -24,6 +25,22 @@ export function readDuplicateDecisions(json: unknown): Decision[] {
     if (seen.has(pair)) throw stop("paire en double");
     seen.add(pair);
     return entry as unknown as Decision;
+  });
+}
+
+export function readExclusions(json: unknown, decisions: Decision[]): Exclusion[] {
+  const file = "decisions-exclusions.json";
+  const seen = new Set<string>();
+  const paired = new Set(decisions.flatMap(({ garder, autre }) => [garder, autre]));
+  const written = (value: unknown) => typeof value === "string" && value.trim() !== "";
+  return entries(json, file).map((entry, n) => {
+    const stop = (what: string) => new Error(`${file}, entrée ${n + 1} : ${what} (${JSON.stringify(entry)})`);
+    if (!osmRef(entry.ref)) throw stop("référence OSM invalide");
+    if (![entry.nom, entry.raison, entry.preuve].every(written)) throw stop("nom, raison ou preuve absent");
+    if (seen.has(entry.ref as string)) throw stop("référence en double");
+    if (paired.has(entry.ref as string)) throw stop("référence citée aussi dans decisions-doublons.json");
+    seen.add(entry.ref as string);
+    return entry as unknown as Exclusion;
   });
 }
 

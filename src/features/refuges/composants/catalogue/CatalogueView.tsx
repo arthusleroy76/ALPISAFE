@@ -84,8 +84,18 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
   const rows = useMemo(() => listed(found, area, position), [found, area, position]);
   const noAltitude = useMemo(() => unknownAltitudes(inBounds(points, area), deferred, today), [points, area, deferred, today]);
 
-  const point = useMemo(() => (fiche ? points.find((p) => p.id === fiche) : undefined), [points, fiche]);
-  const { sheet, retry: retrySheet } = useStructure(fiche, point, data);
+  // Ancienne adresse d'une fiche réunie à une autre : la nouvelle prend sa place.
+  const target = fiche && data.status === "ok" && Object.hasOwn(data.moved, fiche) ? data.moved[fiche] : null;
+  const shown = target ?? fiche;
+  const [reunited, setReunited] = useState<string | null>(null);
+  if (target && reunited !== target) setReunited(target);
+  else if (!target && reunited && reunited !== fiche) setReunited(null);
+  useEffect(() => {
+    if (target) window.history.replaceState(null, "", refugeLabels.sheetHref(target));
+  }, [target]);
+
+  const point = useMemo(() => (shown ? points.find((p) => p.id === shown) : undefined), [points, shown]);
+  const { sheet, retry: retrySheet } = useStructure(shown, point, data);
 
   const onApi = useCallback((next: MapApi | null) => {
     api.current = next;
@@ -195,6 +205,7 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
         {fiche && (
           <section className="catalogue-sheet" aria-label={refugeLabels.sheet}>
             <button type="button" className="button" onClick={close}>{t.back}</button>
+            {sheet.status === "ok" && reunited === shown && <p className="hint">{t.reunited}</p>}
             {sheet.status === "ok" && <StructureSheet structure={sheet.structure} today={today} heading={sheetHeading} />}
             {sheet.status === "loading" && <p role="status">{t.opening}</p>}
             {sheet.status === "missing" && <h2 ref={sheetHeading} tabIndex={-1}>{t.unknownSheet}</h2>}

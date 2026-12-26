@@ -7,7 +7,7 @@ import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 
 const catalogue = createCatalogue();
 
-export type Loaded = { status: "loading" } | { status: "failed" } | { status: "ok"; points: Point[]; dataDate: string | null; cells: Record<string, number> };
+export type Loaded = { status: "loading" } | { status: "failed" } | { status: "ok"; points: Point[]; dataDate: string | null; cells: Record<string, number>; moved: Record<string, string> };
 
 export function usePoints(): { data: Loaded; retry: () => void } {
   const [data, setData] = useState<Loaded>({ status: "loading" });

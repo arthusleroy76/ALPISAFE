@@ -21,6 +21,17 @@ export function readPrevious(out: string): Structure[] {
   return files.flatMap((file) => read(file).structures);
 }
 
+/** Anciennes adresses écrites par l'import précédent. À lire après `readPrevious`, qui remet le dossier en place. */
+export function readMoved(out: string): Record<string, string> {
+  const path = join(out, "index.json");
+  if (!existsSync(path)) return {};
+  const { moved = {} } = JSON.parse(readFileSync(path, "utf8"));
+  if (!moved || typeof moved !== "object" || Array.isArray(moved) || Object.values(moved).some((to) => typeof to !== "string")) {
+    throw new Error(`${path} : « moved » illisible. Restaure le dossier (git restore) avant d'importer.`);
+  }
+  return moved;
+}
+
 /** Tout est écrit à côté, puis mis en place par renommage. */
 export function replaceFolder(out: string, files: Record<string, string>) {
   const [next, old] = [`${out}.nouveau`, `${out}.ancien`];

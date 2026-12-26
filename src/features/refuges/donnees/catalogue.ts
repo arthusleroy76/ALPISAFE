@@ -7,11 +7,15 @@ import { object, text } from "@/shared/validation/read";
 
 const FOLDER = "/data/refuges/";
 
-type Index = { cells: Record<string, number>; dataDate: string | null };
+type Index = { cells: Record<string, number>; dataDate: string | null; moved: Record<string, string> };
+
+/** Anciens identifiants des fiches réunies : ce qui n'est pas un identifiant est ignoré. */
+const readMoved = (json: unknown): Index["moved"] =>
+  Object.fromEntries(Object.entries(Array.isArray(json) ? {} : object(json)).flatMap(([old, to]) => (text(to) ? [[old, text(to)]] : [])));
 
 const readIndex = (json: unknown): Index | null => {
-  const { cells, dataDate } = object(json);
-  return cells && typeof cells === "object" ? { cells: cells as Index["cells"], dataDate: text(dataDate) || null } : null;
+  const { cells, dataDate, moved } = object(json);
+  return cells && typeof cells === "object" ? { cells: cells as Index["cells"], dataDate: text(dataDate) || null, moved: readMoved(moved) } : null;
 };
 
 const readCell = (json: unknown): Structure[] | null => {
@@ -47,9 +51,9 @@ export function createCatalogue(fetcher: typeof fetch = (input, init) => fetch(i
   const failed = () => ({ status: "failed" as const });
 
   return {
-    points: (): Promise<{ status: "ok"; points: Point[]; dataDate: string | null; cells: Index["cells"] } | { status: "failed" }> =>
+    points: (): Promise<({ status: "ok"; points: Point[] } & Index) | { status: "failed" }> =>
       Promise.all([file("points.json", readPoints), index()])
-        .then(([points, { dataDate, cells }]) => ({ status: "ok" as const, points, dataDate, cells }))
+        .then(([points, { dataDate, cells, moved }]) => ({ status: "ok" as const, points, dataDate, cells, moved }))
         .catch(failed),
 
     structure: (id: string, near: { lat: number; lng: number }): Promise<

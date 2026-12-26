@@ -1,5 +1,5 @@
-import type { ReactNode, Ref } from "react";
-import type { Claim } from "@/features/refuges/logique/catalogue/claims";
+import { Fragment, type ReactNode, type Ref } from "react";
+import { distinctValues, type Claim } from "@/features/refuges/logique/catalogue/claims";
 import { sheet, type Fact, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { httpsLink } from "@/features/refuges/logique/opening";
@@ -18,17 +18,24 @@ function claimValue(claim: Claim): ReactNode {
   return url ? link(url, new URL(url).hostname) : claim.value;
 }
 
+const dated = (claim: Claim) => <>{claimValue(claim)}, {t.when(claim)}</>;
+
+/** Dernières valeurs qui ne sont plus à jour : toutes quand elles diffèrent, la plus récente d'abord. */
+function lastKnown(claims: Claim[]): ReactNode {
+  if (claims.length === 1) return <>{t.lastKnownLabel} {dated(claims[0])}.</>;
+  return <>{t.lastKnownSeveral} {claims.map((claim, n) => <Fragment key={n}>{n > 0 && " ; "}{dated(claim)}</Fragment>)}.</>;
+}
+
+const sourced = (claim: Claim) => <>{claimValue(claim)}<small>{t.when(claim)}</small></>;
+
 function factValue(fact: Fact): ReactNode {
-  if (fact.status === "actuel") {
-    const [claim] = fact.claims;
-    return <>{claimValue(claim)}<small>{t.when(claim)}</small></>;
-  }
+  if (fact.status === "actuel") return sourced(fact.claims[0]);
   if (fact.status === "contradictoire") {
-    return `${t.contradiction} : ${fact.claims.map((claim) => `${t.valueOf(claim)} (${t.when(claim)})`).join(" ; ")}`;
+    if (!LINKS.has(fact.field)) return `${t.contradiction} : ${fact.claims.map((claim) => `${t.valueOf(claim)} (${t.when(claim)})`).join(" ; ")}`;
+    return <>{t.severalSites}{distinctValues(fact.claims).map((claim) => <div key={claim.value}>{sourced(claim)}</div>)}</>;
   }
   if (fact.status === "inconnu") return t.unknown;
-  const [last] = fact.claims;
-  return <>{t.unknown}<small>{t.lastKnownLabel} {claimValue(last)}, {t.when(last)}.</small></>;
+  return <>{t.unknown}<small>{lastKnown(distinctValues(fact.claims))}</small></>;
 }
 
 function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
@@ -59,7 +66,7 @@ function State({ row }: { row: Extract<SheetRow, { state: unknown }> }) {
         <span className="hint">{refugeLabels.reliability[state.reliability]}</span>
       </p>
       {state.claim && <p className="hint">{t.when(state.claim)}</p>}
-      {state.lastKnown && <p className="hint">{t.lastKnown(state.lastKnown)}</p>}
+      {row.lastKnown.length > 0 && <p className="hint">{lastKnown(row.lastKnown)}</p>}
       <Facts facts={facts} />
     </div>
   );

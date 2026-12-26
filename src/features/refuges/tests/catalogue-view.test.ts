@@ -34,11 +34,6 @@ describe("liste et carte", () => {
 });
 
 describe("phrases de la fiche", () => {
-  it("dernière information d'un import : « fiche modifiée le », jamais « confirmé »", () => {
-    const old = claim({ field: "reservation", value: "conseillee", level: "importe", confirmedOn: null, sourceDate: "2025-03-02" });
-    expect(t.lastKnown(old)).toBe("Dernière information : Conseillée, OpenStreetMap, fiche modifiée le 2 mars 2025.");
-  });
-
   it("« oui » et « non » se lisent comme des réponses", () => {
     expect(t.valueOf(claim({ field: "douche", value: "oui" }))).toBe("Oui");
     expect(t.valueOf(claim({ field: "eau", value: "non" }))).toBe("Non");

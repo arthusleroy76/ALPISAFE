@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildCatalogue, type CellResponse } from "@/features/refuges/logique/catalogue/build";
+import { movedAddresses } from "@/features/refuges/logique/catalogue/registry";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
+import { structure } from "./fixtures-catalogue";
 
 const TODAY = "2026-12-25";
 const hut = (id: number, lat: number, lon: number, name: string) => ({ type: "node", id, lat, lon, tags: { tourism: "alpine_hut", name } });
@@ -79,9 +81,57 @@ describe("assemblage du catalogue", () => {
     expect(build(read, [], once.structures).structures).toEqual(once.structures);
   });
 
+  it("un objet écarté à la main est rejeté avant les doublons ; sa fiche publiée est retirée, pas absente", () => {
+    const house = hut(12, 45.3, 6.3, "Maison de vacances");
+    const before = build([cell("N45E006", response("FR", house))]).structures;
+    const exclusion = { ref: "node/12", nom: "Maison de vacances", raison: "à louer", preuve: "page lue" };
+    const gone = { ...exclusion, ref: "node/13" };
+    const next = buildCatalogue({
+      read: [cell("N45E006", response("FR", house, hut(14, 45.3001, 6.3, "Maison de vacances")))],
+      unread: [], previous: before, contours: [], today: TODAY, exclusions: [exclusion, gone],
+    });
+    expect(next.structures.map((s) => s.references[0].ref)).toEqual(["node/14"]);
+    expect(next.structures[0].references).toHaveLength(1);
+    expect(next.rejected).toEqual([{ ref: "node/12", reason: "écarté à la main" }]);
+    expect(next.exclusions).toEqual({ applied: [exclusion], gone: [gone] });
+    const alone = buildCatalogue({ read: [cell("N45E006", response("FR", house))], unread: [], previous: before, contours: [], today: TODAY, exclusions: [exclusion] });
+    expect(alone.structures).toEqual([]);
+    expect(alone.changes).toMatchObject({ retired: [before[0].id], missing: [] });
+  });
+
   it("compte les rejets par motif", () => {
     const closed = hut(4, 45.1, 6.1, "Privé");
     Object.assign(closed.tags, { access: "private" });
     expect(build([cell("N45E006", response("FR", closed))]).rejected).toEqual([{ ref: "node/4", reason: "accès privé ou interdit" }]);
+  });
+});
+
+describe("anciennes adresses", () => {
+  const sheet = (id: string, ...refs: string[]) =>
+    structure({ id, references: refs.map((ref) => ({ source: "osm" as const, ref, url: null, sourceDate: null, collectedOn: TODAY })) });
+
+  it("une fiche réunie à une autre mène à elle ; sans destination, pas d'entrée", () => {
+    const previous = [sheet("a", "node/1"), sheet("b", "node/2"), sheet("c", "node/3")];
+    expect(movedAddresses({}, previous, [sheet("b", "node/2", "node/1")])).toEqual({ a: "b" });
+  });
+
+  it("les chaînes sont résolues et les entrées précédentes gardées, triées", () => {
+    const previous = [sheet("b", "node/2", "node/1"), sheet("c", "node/3")];
+    expect(Object.entries(movedAddresses({ z: "c", a: "b" }, previous, [sheet("c", "node/3", "node/2", "node/1")])))
+      .toEqual([["a", "c"], ["b", "c"], ["z", "c"]]);
+  });
+
+  it("destination disparue ou ancien identifiant republié : l'entrée tombe", () => {
+    expect(movedAddresses({ a: "x", b: "c" }, [], [sheet("b", "node/2"), sheet("c", "node/3")])).toEqual({});
+  });
+
+  it("l'assemblage les met dans l'index", () => {
+    const one = build([cell("N45E006", response("FR", hut(20, 45.3, 6.3, "Refuge H"), hut(21, 45.31, 6.3, "Refuge I")))]);
+    const [kept, other] = ["node/20", "node/21"].map((ref) => one.structures.find((s) => s.references[0].ref === ref)!.id);
+    const two = buildCatalogue({
+      read: [cell("N45E006", response("FR", hut(20, 45.3, 6.3, "Refuge H"), hut(21, 45.3001, 6.3, "Refuge H")))],
+      unread: [], previous: one.structures, previousMoved: { ancien: other }, contours: [], today: TODAY,
+    });
+    expect(two.index.moved).toEqual({ [other]: kept, ancien: kept });
   });
 });

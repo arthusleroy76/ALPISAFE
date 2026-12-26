@@ -142,6 +142,22 @@ test("carte hors du catalogue : la zone est dite non couverte, pas « aucune str
   await expect(page.getByText("Ce n’est pas la preuve")).toHaveCount(0);
 });
 
+test("ancienne adresse d'une fiche réunie : la nouvelle la remplace, et la fiche le dit une fois", async ({ page }) => {
+  const [old, to] = ["r0a227204594b", "r56ebd27ab748"];
+  const note = page.getByText("Ancienne adresse : cette fiche réunit deux saisies du même lieu.");
+  await open(page, `/fr/refuges?fiche=${old}`);
+  await expect(page).toHaveURL(new RegExp(`\\?fiche=${to}$`));
+  await expect(title(page, "Berghaus Oberaar")).toBeFocused();
+  await expect(note).toBeVisible();
+  await page.getByRole("button", { name: "Revenir à la liste" }).click();
+  await expect(page).toHaveURL(/\/fr\/refuges$/);
+  await expect(note).toHaveCount(0);
+  await search(page).fill("gouter");
+  await row(page, GOUTER.name).click();
+  await expect(title(page, GOUTER.name)).toBeVisible();
+  await expect(note).toHaveCount(0);
+});
+
 for (const address of ["/fr/refuges?fiche=rinconnu", "/fr/refuges?fiche=%3Cx%3E", "/fr/refuges?fiche="]) {
   test(`${address} : la fiche n'existe pas, la carte reste`, async ({ page }) => {
     await open(page, address);

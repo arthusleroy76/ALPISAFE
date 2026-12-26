@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { readDuplicateDecisions } from "../../../../scripts/lib/decisions";
+import { readDuplicateDecisions, readExclusions } from "../../../../scripts/lib/decisions";
 import { mergeDuplicates, type Decision } from "@/features/refuges/logique/catalogue/duplicates";
 import { applyRegistry } from "@/features/refuges/logique/catalogue/registry";
 import type { Claim } from "@/features/refuges/logique/catalogue/claims";
@@ -284,6 +284,27 @@ describe("fichier des décisions", () => {
   });
 });
 
+describe("fichier des exclusions", () => {
+  const entry = { ref: "node/9", nom: "Maison", raison: "à louer", preuve: "page lue" };
+  const decided = [{ decision: "distincts" as const, garder: "way/1", autre: "node/2" }];
+
+  it("accepte une liste correcte", () => {
+    expect(readExclusions([entry], decided)).toEqual([entry]);
+  });
+
+  it.each([
+    ["référence mal écrite", [{ ...entry, ref: "9" }]],
+    ["sans nom", [{ ...entry, nom: "" }]],
+    ["sans raison", [{ ...entry, raison: " " }]],
+    ["sans preuve", [{ ...entry, preuve: undefined }]],
+    ["en double", [entry, entry]],
+    ["citée par une décision de doublon", [{ ...entry, ref: "node/2" }]],
+    ["pas une liste", {}],
+  ])("%s : arrêt", (_, json) => {
+    expect(() => readExclusions(json, decided)).toThrow(/decisions-exclusions/);
+  });
+});
+
 describe("catalogue publié", () => {
   const root = new URL("../../../../", import.meta.url);
   const json = (path: string) => JSON.parse(readFileSync(new URL(path, root), "utf8"));
@@ -301,6 +322,19 @@ describe("catalogue publié", () => {
 
   it("chaque paire « distincts » en donne deux", () => {
     expect(pairs("distincts").filter((d) => !holder.has(d.garder) || !holder.has(d.autre) || holder.get(d.garder) === holder.get(d.autre))).toEqual([]);
+  });
+
+  it("aucun objet écarté à la main n'est publié", () => {
+    const exclusions = readExclusions(json("docs/refuges/decisions-exclusions.json"), decisions);
+    expect(exclusions.length).toBeGreaterThan(0);
+    expect(exclusions.filter((e) => holder.has(e.ref))).toEqual([]);
+  });
+
+  it("chaque ancienne adresse mène à une fiche publiée", () => {
+    const published = new Set(holder.values());
+    const moved = Object.entries((json("public/data/refuges/index.json") as { moved?: Record<string, string> }).moved ?? {});
+    expect(moved.length).toBeGreaterThan(0);
+    expect(moved.filter(([old, to]) => published.has(old) || !published.has(to))).toEqual([]);
   });
 
   it("aucune fiche « annexe » écartée n'est publiée", () => {
