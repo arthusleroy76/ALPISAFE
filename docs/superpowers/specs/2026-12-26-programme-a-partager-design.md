@@ -62,7 +62,30 @@ Ordre :
 
 ## Numéros et retard
 
-À compléter avec l'avis de `mountain-expert`.
+Avis de `mountain-expert` du 26/12/2026, toutes les pages lues ce jour-là. Aucun pays n'est deviné : les dix sont montrés.
+
+| Pays | À composer | Exception | Source |
+|---|---|---|---|
+| France | 112 | | https://www.service-public.gouv.fr/particuliers/vosdroits/F33954 |
+| Suisse | 1414 | Valais : 144 | https://www.rega.ch/en/about-us/contact/emergency-numbers |
+| Italie | 112 | Vénétie : 118 | https://www.cnsas.it/richiesta-di-soccorso/ et https://www.cnsas.veneto.it/ |
+| Autriche | 140 | Vorarlberg : 144 | https://bergrettung.at/tipps/notruf-absetzen/ |
+| Allemagne | 112 | | https://www.bayernportal.de/dokumente/leistung/67220935277 |
+| Slovénie | 112 | | https://www.gov.si/teme/klic-na-112 |
+| Liechtenstein | 144 | | https://www.bergrettung.li/ |
+| Monaco | 112 | | https://pompiers.gouv.mc/contact |
+| Espagne | 112 | | http://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/ciudadanos/asistencia-sanitaria/numeros-urgencia |
+| Andorre | 112 | | https://visitandorra.com/en/public-services/in-case-of-emergency/ (office du tourisme, site du gouvernement en panne ce jour-là) |
+
+Sous le tableau : « Le 112 répond aussi dans ces dix pays. Sans aucun réseau, il ne passe pas. Sans carte SIM, ne compte pas dessus. Numéros lus le 26 décembre 2026. » L'Allemagne refuse le 112 sans carte SIM (NotrufV, § 4).
+
+Texte pour le proche : « Si l'heure de retour prévue est passée et que tu n'arrives pas à joindre la personne, appelle les secours du pays de la sortie, ou le 112. Donne-leur ce que tu lis ici : lieu, départ, retour prévu, refuge, matériel. Cette page montre ce qui était prévu, pas où la personne se trouve. Elle ne prévient personne. »
+
+- Aucun délai d'attente : aucune source de secours lue n'en donne. « Appelle » se déduit des textes du Secours Alpin Suisse et du Club Alpin Suisse, qui demandent d'annoncer son heure de retour pour que l'alerte puisse être donnée. Aucune ne l'écrit mot pour mot.
+- La règle 6 de `docs/safety-policy.md` exclut tout conseil de sécurité écrit par l'application. Ce texte est une exception, **à confirmer par la personne avant la fusion**.
+- Jamais ici : un délai, « pas d'inquiétude », « les secours sont prévenus », « suivi », « dernière position », le coût des secours, une consigne de recherche par soi-même.
+- Côté envoi, une ligne : « Préviens ton proche quand tu es rentré. »
+- Pas vérifié : 140 depuis un téléphone étranger, 112 sans carte SIM hors Allemagne, Espagne et Italie, le 112 italien région par région hors Vénétie.
 
 ## Rangement
 
