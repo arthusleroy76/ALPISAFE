@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { chooseSource, expect, info, openExplorer, openMap, openSearch, test, type Network } from "./support";
 
@@ -98,4 +99,27 @@ test("sur la carte, un autre point refait la proposition et oublie l'ancien choi
   await expect(massif(page)).toHaveValue("3");
   await expect(bulletin(page).getByText(/Degré \d sur 5/)).toHaveCount(0);
   expect(asked(network)).toHaveLength(1);
+});
+
+test("« Avalanches passées » : replié, liens selon le massif, limite écrite, rien ne part", async ({ page, network }) => {
+  await page.goto("/fr/meteo/avalanche");
+  const past = page.getByTestId("past-avalanches");
+  await expect(past).toHaveCount(0);
+  await page.getByLabel("Ou un massif").selectOption({ label: "Luchonnais" });
+  await expect(past.getByRole("link").first()).toBeHidden();
+  await past.locator("summary").click();
+  await expect(past.getByRole("link")).toHaveCount(4);
+  await expect(past.getByRole("link", { name: /CLPA/ })).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(past).toContainText("Une pente absente de ces relevés n’est pas une pente sans avalanche.");
+  expect(network.requests.filter((r) => /anena\.org|avalanches\.fr/.test(r.url))).toEqual([]);
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
+  expect((await new AxeBuilder({ page }).include("[data-testid=past-avalanches]").analyze()).violations).toEqual([]);
+});
+
+test("« Avalanches passées » en Corse : l'ANENA seule, l'INRAE n'y suit pas les avalanches", async ({ page }) => {
+  await placeAt(page, "Pointe Fictive de Corse", 42.4, 8.95);
+  const past = page.getByTestId("past-avalanches");
+  await past.locator("summary").click();
+  await expect(past.getByRole("link")).toHaveCount(2);
+  await expect(past.getByRole("link", { name: /INRAE/ })).toHaveCount(0);
 });

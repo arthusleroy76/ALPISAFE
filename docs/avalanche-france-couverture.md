@@ -97,6 +97,6 @@ Le bulletin fonctionne déjà en ligne avec `METEOFRANCE_API_KEY` : rien à refa
 4. **Stations automatiques heure par heure**, Corse comprise : un abonnement gratuit à cliquer.
 5. **Avalanches passées** : liens vers EPA, CLPA, ANENA et data-avalanche ; une reprise demanderait leur accord écrit.
 
-Au soir du 24/12/2026, les propositions 1, 2 et 3 sont branchées. Les propositions 4 et 5 attendent son choix.
+Au 26/12/2026, les propositions 1, 2 et 3 sont en ligne. La proposition 5, choisie par la personne le 26/12, est faite sur la branche `meteo/avalanches-passees`. La proposition 4 attend son choix.
 
 Règle à tenir pour les postes : le fichier contient aussi le degré estimé par l'observateur (`aval_risque`). Il ne doit pas être affiché, il se confondrait avec le bulletin officiel. Une absence d'avalanche observée ne dit rien du danger.
