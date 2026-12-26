@@ -10,6 +10,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 # Méthode de travail AlpiSafe (décidée le 18/12/2026)
 
+Vue d'ensemble, mémoire et limites : `docs/systeme-agents.md`.
+
 ## Rôles
 
 - **Chef d'orchestre : la session principale, sur Opus 5.5.** Elle conçoit, découpe le travail, choisit l'agent et le modèle, vérifie le résultat, ouvre les PR et demande l'accord de la personne avant chaque fusion. Elle ne code elle-même que les petites retouches.
@@ -29,6 +31,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 | `design` | Direction artistique, thème, accessibilité, accueil |
 
 - **Agents transversaux** (dans `~/.claude/agents/`) : `scout` pour localiser, `reviewer` pour relire un changement risqué, `debugger` pour un bug tenace, `implementer` pour ce qui ne relève d'aucun domaine.
+- **Expert montagne `mountain-expert`** (`.claude/agents/mountain-expert.md`, demandé par la personne le 25/12/2026) : il donne un avis sourcé et ne code pas. Le chef d'orchestre l'appelle avant de coder ou de publier une règle métier, un seuil, un calcul ou un texte technique sur la montagne, jamais pour un changement purement technique ou graphique. Un agent de domaine qui tombe sur une telle question l'écrit dans son rapport. Il sert aussi aux courses personnelles, avec la skill `preparer-une-course` ; ces informations-là n'entrent jamais dans ce dépôt, qui est public.
 - **Agent de relecture `refonte`** (`.claude/agents/refonte.md`, créé à la demande de la personne le 22/12/2026) : après chaque fusion dans `main`, ou sur « continue la refonte », il relit ce qui est entré depuis le dernier commit noté dans `docs/refonte/refonte-relecture.md`, enlève le AI slop (textes, code, interface) et rend les écrans plus intuitifs. Jamais la page d'accueil. Il corrige l'affichage et les textes ; un changement de logique, de source ou de calcul, il le signale pour l'agent du domaine.
 - **Nouvelle idée hors des dix domaines** : demander à la personne s'il faut créer un nouvel agent avant de le faire.
 
@@ -45,6 +48,20 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - L'agent commite sur sa branche (un ou plusieurs commits). Il ne pousse pas, n'ouvre pas de PR et ne fusionne jamais.
 - Le chef d'orchestre vérifie, pousse la branche, ouvre la PR (CI et aperçu Vercel) et la présente à la personne. **Fusion seulement sur son accord explicite**, en squash (un commit par PR), puis suppression de la branche.
 - Jamais de force push, jamais d'auto-merge, jamais de déploiement direct.
+
+## Contrôles selon le changement
+
+| Changement | En plus des vérifications communes |
+|---|---|
+| Important (plusieurs fonctionnalités, données enregistrées, fichier partagé) | Avant de coder : fichiers, pages et fonctions qui en dépendent, et ce qui peut casser. Relecture par `reviewer` |
+| Visible à l'écran | `.claude/rules/interface.md` (chargée toute seule sur ces fichiers) |
+| Règle ou texte sur la montagne | Avis de `mountain-expert` |
+| Page ou adresse | Titre, description, liens internes, sitemap, redirection de l'ancienne adresse |
+| Dépendance ajoutée | Licence, poids, `npm audit --omit=dev` |
+
+- **Avant chaque push** : relire `git diff origin/main...HEAD` et y chercher une clé, un fichier `.env` ou une donnée personnelle. Le dépôt est public : une clé poussée est à révoquer, même si le commit est retiré.
+- **Quand une erreur résiste** : trouver la cause avant de corriger, et changer d'hypothèse à chaque essai. Après trois essais, ou si la correction demande de changer l'architecture ou risque de perdre des données, s'arrêter et le dire à la personne.
+- **Amélioration repérée en passant** : la noter dans le rapport avec son intérêt et sa priorité, sans la coder.
 
 ## Règles qui valent pour tous les agents
 
