@@ -79,7 +79,7 @@ Avis de `mountain-expert` du 26/12/2026, toutes les pages lues ce jour-là. Aucu
 
 Sous le tableau : « Le 112 répond aussi dans ces dix pays. Sans aucun réseau, il ne passe pas. Sans carte SIM, ne compte pas dessus. Numéros lus le 26 décembre 2026. » L'Allemagne refuse le 112 sans carte SIM (NotrufV, § 4).
 
-Texte pour le proche : « Si l'heure de retour prévue est passée et que tu n'arrives pas à joindre la personne, appelle les secours du pays de la sortie, ou le 112. Donne-leur ce que tu lis ici : lieu, départ, retour prévu, refuge, matériel. Cette page montre ce qui était prévu, pas où la personne se trouve. Elle ne prévient personne. »
+Texte pour le proche : « Si l'heure de retour prévue est passée et que tu n'arrives pas à joindre la personne, appelle les secours du pays de la sortie, ou le 112. Donne-leur ce que tu lis ici : lieu, départ, retour prévu, refuge, matériel. Ce programme montre ce qui était prévu, pas où la personne se trouve. Il ne prévient personne. »
 
 - Aucun délai d'attente : aucune source de secours lue n'en donne. « Appelle » se déduit des textes du Secours Alpin Suisse et du Club Alpin Suisse, qui demandent d'annoncer son heure de retour pour que l'alerte puisse être donnée. Aucune ne l'écrit mot pour mot.
 - La règle 6 de `docs/safety-policy.md` exclut tout conseil de sécurité écrit par l'application. Ce texte est une exception, acceptée par la personne le 26/12/2026 (« ok pour l'exception »).
@@ -100,3 +100,14 @@ Texte pour le proche : « Si l'heure de retour prévue est passée et que tu n'a
 
 - Un lien donné ne se reprend pas. Le lien qu'on éteint viendra avec les comptes.
 - Tant que la protection Vercel du site est active, un destinataire tombe sur une page de connexion Vercel au lieu du programme (constaté le 26/12/2026 : `alpisafe.vercel.app` renvoie vers `vercel.com/sso-api`). Le texte à coller marche sans elle.
+
+## Décisions après la relecture (26/12/2026)
+
+- « Aller au contenu » ne doit pas toucher au fragment : il porterait `#contenu` à la place du programme. Sur cette page, le lien déplace le focus sans changer l'adresse.
+- La réservation part avec sa date quand elle est notée : « Confirmée pour le 14 février 2027 ». Une confirmation d'un autre jour ne passe plus pour celle de la sortie.
+- Période et nombre de jours vont ensemble : « 3 jours, entre le 1er et le 28 février ».
+- L'heure limite garde le nom de son point de passage.
+- Texte à coller : les pays qui ont leur propre numéro ou une exception, puis « Ailleurs en Europe : 112 », puis la réserve sur le réseau et la carte SIM et la date de lecture des numéros.
+- Lien vide ou abîmé : `fr.emergency112` remplace le texte au proche, qui n'aurait rien à désigner. Les numéros restent.
+- Hors ligne : une panne de `/fr/programme` à l'installation ne bloque ni la page de repli ni les mises à jour.
+- **Limite acceptée** : « Voir ce que verra la personne » ouvre le lien dans un onglet, il entre donc dans l'historique du navigateur, chez toi comme chez le destinataire. AlpiSafe n'enregistre rien lui-même.
