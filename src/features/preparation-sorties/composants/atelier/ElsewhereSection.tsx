@@ -20,6 +20,7 @@ export function ElsewhereAt({ point, privacy = t.privacy }: { point: Point; priv
         {elsewhere(point).map((group) => (
           <section key={group.need} aria-label={t.needs[group.need]}>
             <h3>{t.needs[group.need]}</h3>
+            {group.need === "past" && <p className="hint">{t.pastLimit}</p>}
             <ElsewhereLinks links={group.links} />
           </section>
         ))}

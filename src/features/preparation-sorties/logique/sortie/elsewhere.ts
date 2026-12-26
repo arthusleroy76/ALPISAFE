@@ -9,15 +9,17 @@ import { toMercatorBbox, widen } from "@/shared/geo/geo";
 import { SKITOUR_OUTINGS_URL } from "@/shared/validation/links";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 
-type Zone = "france" | "bra-france" | "pyrenees" | "suisse" | "mont-blanc";
+type Zone = "france" | "bra-france" | "inrae" | "pyrenees" | "suisse" | "mont-blanc";
 type Box = readonly [number, number, number, number];
-type Need = "weather" | "snow" | "stories" | "maps" | "huts";
+type Need = "weather" | "snow" | "past" | "stories" | "maps" | "huts";
 type At = { lat: string; lng: string };
 type Site = { need: Need; url: string | ((at: At) => string); zone?: Zone };
 
 /** Boîtes grossières [ouest, sud, est, nord], faites pour choisir des liens. */
 const MONT_BLANC: Box = [6.7, 45.75, 7.1, 46.05];
 const PYRENEES: Box = [-2.0, 42.3, 3.3, 43.4];
+/** À l'est de ce méridien, un point couvert par Météo-France est en Corse : l'INRAE n'y suit pas les avalanches (pages lues le 26/12/2026). */
+const CORSICA_WEST = 8;
 /** Massifs français sans bulletin d'avalanche Météo-France : Vosges, Jura (côté suisse exclu), Massif central. */
 const FRANCE_WITHOUT_BRA: Box[] = [
   [6.4, 47.6, 7.5, 48.7],
@@ -53,6 +55,10 @@ const SITES = {
   skitourenguru: { need: "snow", url: "https://www.skitourenguru.com/" },
   snowmap: { need: "snow", url: "https://snowmap.fr/" },
   sentineige: { need: "snow", url: "https://sentineige.fr/" },
+  clpa: { need: "past", url: "https://map.avalanches.fr/?nom=clpa", zone: "inrae" },
+  epa: { need: "past", url: "https://www.avalanches.fr/donnees-publiques-epa/", zone: "inrae" },
+  anenaSeason: { need: "past", url: "https://anena.org/accidents/accidents-avalanche-de-la-saison/", zone: "france" },
+  anenaArchives: { need: "past", url: "https://anena.org/accidents/archives-et-donnees-daccidents-davalanche-en-france/", zone: "france" },
   camptocamp: { need: "stories", url: c2cOutings },
   skitour: { need: "stories", url: SKITOUR_OUTINGS_URL },
   altituderando: { need: "stories", url: "https://www.altituderando.com/" },
@@ -75,7 +81,7 @@ export type ElsewhereId = keyof typeof SITES;
 export type ElsewhereLink = { id: ElsewhereId; url: string; sendsPoint: boolean };
 export type ElsewhereGroup = { need: Need; links: ElsewhereLink[] };
 
-const NEEDS: Need[] = ["weather", "snow", "stories", "maps", "huts"];
+const NEEDS: Need[] = ["weather", "snow", "past", "stories", "maps", "huts"];
 
 /** Les contours de `coverageOf` sont des esquisses : ils choisissent les liens proposés, rien d'autre. */
 function zonesOf(point: Point): Set<Zone> {
@@ -83,6 +89,7 @@ function zonesOf(point: Point): Set<Zone> {
   const inBox = ([west, south, east, north]: Box) => point.lng >= west && point.lng <= east && point.lat >= south && point.lat <= north;
   const { source } = coverageOf(point);
   if (source === "france") zones.add("france").add("bra-france");
+  if (source === "france" && point.lng < CORSICA_WEST) zones.add("inrae");
   if (source === "slf") zones.add("suisse");
   if (source === null && FRANCE_WITHOUT_BRA.some(inBox)) zones.add("france");
   if (inBox(MONT_BLANC)) zones.add("mont-blanc");
