@@ -25,6 +25,37 @@ describe("fiche affichée", () => {
     expect(html).toContain('<a href="https://exemple.test/refuge" target="_blank" rel="noopener noreferrer">exemple.test</a>');
   });
 
+  it("deux sites différents : chacun en lien, avec sa source et sa date", () => {
+    const html = render(
+      claim({ field: "site", value: "https://un.test/", ...imported }),
+      claim({ field: "site", value: "https://deux.test", ...imported, sourceDate: "2026-02-01" }),
+    );
+    expect(html).toContain("Plusieurs sites indiqués");
+    expect(html).not.toContain("Les sources se contredisent");
+    for (const host of ["un.test", "deux.test"]) expect(html).toContain(`>${host}</a><small>OpenStreetMap, fiche modifiée le`);
+  });
+
+  it("un site écrit avec et sans barre finale : un seul lien", () => {
+    const html = render(claim({ field: "site", value: "https://un.test/a/", ...imported }), claim({ field: "site", value: "https://un.test/a", ...imported }));
+    expect(html.match(/href=/g)).toHaveLength(1);
+    expect(html).not.toContain("Plusieurs sites");
+  });
+
+  it("anciennes valeurs différentes : toutes, la plus récente d'abord", () => {
+    const html = render(
+      claim({ field: "capacite", value: "44", ...imported, sourceDate: "2017-08-04" }),
+      claim({ field: "capacite", value: "22", ...imported, sourceDate: "2023-11-04" }),
+    );
+    expect(html).toContain("Dernières informations, différentes selon les saisies : 22 places, OpenStreetMap, fiche modifiée le 4 novembre 2023 ; 44 places, OpenStreetMap, fiche modifiée le 4 août 2017.");
+  });
+
+  it("anciennes valeurs d'un état différentes : toutes ; une seule : comme avant", () => {
+    const at = (value: string, sourceDate: string) => claim({ field: "reservation", value, ...imported, sourceDate });
+    expect(render(at("obligatoire", "2026-04-21"), at("conseillee", "2026-07-03"))).toContain(
+      "Dernières informations, différentes selon les saisies : Conseillée, OpenStreetMap, fiche modifiée le 3 juillet 2026 ; Obligatoire, OpenStreetMap, fiche modifiée le 21 avril 2026.");
+    expect(render(at("conseillee", "2026-07-03"))).toContain("Dernière information : Conseillée, OpenStreetMap, fiche modifiée le 3 juillet 2026.");
+  });
+
   it("une adresse qui n'est pas en https reste du texte", () => {
     for (const sourceDate of ["2026-03-01", "2020-03-01"]) {
       expect(render(claim({ field: "site", value: "http://exemple.test", ...imported, sourceDate }))).not.toContain("href");

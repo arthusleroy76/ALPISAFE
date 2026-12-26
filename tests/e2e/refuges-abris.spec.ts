@@ -142,6 +142,22 @@ test("carte hors du catalogue : la zone est dite non couverte, pas « aucune str
   await expect(page.getByText("Ce n’est pas la preuve")).toHaveCount(0);
 });
 
+test("ancienne adresse d'une fiche réunie : la nouvelle la remplace, et la fiche le dit une fois", async ({ page }) => {
+  const [old, to] = ["r0a227204594b", "r56ebd27ab748"];
+  const note = page.getByText("Ancienne adresse : cette fiche réunit deux saisies du même lieu.");
+  await open(page, `/fr/refuges?fiche=${old}`);
+  await expect(page).toHaveURL(new RegExp(`\\?fiche=${to}$`));
+  await expect(title(page, "Berghaus Oberaar")).toBeFocused();
+  await expect(note).toBeVisible();
+  await page.getByRole("button", { name: "Revenir à la liste" }).click();
+  await expect(page).toHaveURL(/\/fr\/refuges$/);
+  await expect(note).toHaveCount(0);
+  await search(page).fill("gouter");
+  await row(page, GOUTER.name).click();
+  await expect(title(page, GOUTER.name)).toBeVisible();
+  await expect(note).toHaveCount(0);
+});
+
 for (const address of ["/fr/refuges?fiche=rinconnu", "/fr/refuges?fiche=%3Cx%3E", "/fr/refuges?fiche="]) {
   test(`${address} : la fiche n'existe pas, la carte reste`, async ({ page }) => {
     await open(page, address);
@@ -299,6 +315,33 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(title(page, GOUTER.name)).toBeVisible();
       await check();
     });
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`à ${width} px : la liste ou la fiche qui arrive ne déplace rien`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const address of ["/fr/refuges", `/fr/refuges?fiche=${GOUTER.id}`]) {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => void (release = resolve));
+      await page.route("**/data/refuges/points.json", async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto(address);
+      await expect(view(page)).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        const w = window as unknown as { __cls: number };
+        w.__cls = 0;
+        new PerformanceObserver((list) => list.getEntries().forEach((e) => void (w.__cls += (e as PerformanceEntry & { value: number }).value))).observe({ type: "layout-shift" });
+      });
+      release();
+      await expect(address.includes("fiche") ? title(page, GOUTER.name) : rows(page).first()).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls), address).toBeLessThan(0.02);
+      await page.unroute("**/data/refuges/points.json");
+    }
   });
 }
 

@@ -14,9 +14,9 @@ const { buildCatalogue } = await import("@/features/refuges/logique/catalogue/bu
 const { packPoints } = await import("@/features/refuges/logique/catalogue/points");
 const { catalogueQuery, readResponse, withoutPersonalData } = await import("@/features/refuges/logique/catalogue/osm");
 const { providers } = await import("@/shared/providers");
-const { readDuplicateDecisions } = await import("./lib/decisions.ts");
+const { readDuplicateDecisions, readExclusions } = await import("./lib/decisions.ts");
 const { readCell } = await import("./lib/overpass-cells.ts");
-const { readPrevious, replaceFolder } = await import("./lib/catalogue-files.ts");
+const { readMoved, readPrevious, replaceFolder } = await import("./lib/catalogue-files.ts");
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
 const CACHE = "build/refuges-cache/";
@@ -39,7 +39,9 @@ for (const dir of [CACHE, "public/data/", "docs/refuges/"]) mkdirSync(at(dir), {
 const out = fileURLToPath(at(OUT)).replace(/\/$/, "");
 // Lu avant tout appel réseau : un catalogue incomplet arrête l'import tout de suite.
 const previous = readPrevious(out);
+const previousMoved = readMoved(out);
 const decisions = readDuplicateDecisions(readJson(at("docs/refuges/decisions-doublons.json")) ?? []);
+const exclusions = readExclusions(readJson(at("docs/refuges/decisions-exclusions.json")) ?? [], decisions);
 const writeWhole = (path, body) => {
   writeFileSync(at(`${path}.nouveau`), body);
   renameSync(at(`${path}.nouveau`), at(path));
@@ -94,7 +96,7 @@ for (const zone of ZONES) {
 }
 
 const { massifs } = readJson(at("src/features/meteo-avalanches/avalanches/donnees/bra-massifs.json"));
-const catalogue = buildCatalogue({ read, unread, previous, contours: massifs, today, decisions });
+const catalogue = buildCatalogue({ read, unread, previous, previousMoved, contours: massifs, today, decisions, exclusions });
 
 const { cellOf } = await import("@/features/refuges/logique/catalogue/cells");
 const byCell = Map.groupBy(catalogue.structures, (structure) => cellOf(structure.lat, structure.lng));
@@ -176,6 +178,16 @@ ${table(["Décision", "Au fichier", "Appliquées", "Objets à plus de 500 m", "S
   [kind, ...[decisions, catalogue.decisions.applied, catalogue.decisions.moved, catalogue.decisions.gone].map((list) => list.filter((d) => d.decision === kind).length)]))}
 ${[["Objets à plus de 500 m", catalogue.decisions.moved], ["Sans objet (un des deux n'est plus lu)", catalogue.decisions.gone]].filter(([, list]) => list.length)
   .map(([label, list]) => `\n${label} : ${list.map((d) => `${d.decision} ${d.garder} ${d.autre}`).join(", ")}.`).join("")}
+
+## Exclusions relues à la main
+
+\`decisions-exclusions.json\` : ${exclusions.length} objets OpenStreetMap gardés hors du catalogue, chacun avec sa raison et sa preuve (écrites dans le fichier). Un objet écarté est rejeté avant les doublons ; sa fiche déjà publiée est retirée, pas marquée absente de la source. Pour en ajouter un, écrire une ligne \`ref\`, \`nom\`, \`raison\`, \`preuve\`, puis relancer les deux imports ; une référence citée aussi dans \`decisions-doublons.json\` arrête l'import.
+${[["Écartés", catalogue.exclusions.applied], ["Sans objet (l'objet n'est plus lu dans la source)", catalogue.exclusions.gone]].filter(([, list]) => list.length)
+  .map(([label, list]) => `\n${label} (${list.length}) :\n\n${table(["Objet", "Nom", "Raison"], list.map((e) => [e.ref, e.nom, e.raison]))}`).join("\n")}
+
+## Anciennes adresses
+
+${Object.keys(catalogue.index.moved).length} identifiants retirés mènent à la fiche qui les réunit (\`moved\` dans \`index.json\`). À chaque import, un identifiant retiré dont une référence OpenStreetMap est portée par une autre fiche y entre ; il en sort si cette fiche n'existe plus ou s'il est republié. Sans fiche qui porte sa référence (objet écarté ou annexe), aucune entrée.
 
 ## Rejets
 

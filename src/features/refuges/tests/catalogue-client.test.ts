@@ -34,6 +34,16 @@ describe("catalogue dans le navigateur", () => {
     expect([...asked].sort()).toEqual(["/data/refuges/index.json", "/data/refuges/points.json"]);
   });
 
+  it("anciennes adresses : absentes = vide, valeur mal formée ignorée", async () => {
+    expect(await setup().catalogue.points()).toMatchObject({ moved: {} });
+    for (const [moved, read] of [[{ a: "un", b: 3, c: "" }, { a: "un" }], ["un", {}], [["un"], {}]]) {
+      const before = FILES["/data/refuges/index.json"];
+      FILES["/data/refuges/index.json"] = { ...(before as object), moved };
+      expect(await setup().catalogue.points()).toMatchObject({ status: "ok", moved: read });
+      FILES["/data/refuges/index.json"] = before;
+    }
+  });
+
   it("un échec n'est pas gardé en mémoire", async () => {
     const { catalogue, down } = setup();
     down.add("/data/refuges/points.json");

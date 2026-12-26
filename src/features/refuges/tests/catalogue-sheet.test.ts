@@ -61,6 +61,21 @@ describe("lignes de la fiche", () => {
     expect(fact(rows, "services", "douche")).toMatchObject({ status: "contradictoire", value: null });
   });
 
+  it("deux sites égaux à la barre oblique finale près : une seule valeur", () => {
+    for (const field of ["site", "siteReservation"] as const) {
+      const rows = of(claim({ field, value: "https://exemple.test/a/" }), claim({ field, value: "https://exemple.test/a" }));
+      const row = rows.find((r) => "facts" in r && r.facts.some((f) => f.field === field)) as Extract<SheetRow, { facts: unknown }>;
+      expect(row.facts.find((f) => f.field === field)).toMatchObject({ status: "actuel" });
+    }
+  });
+
+  it("dernières valeurs d'un état : toutes, la plus récente d'abord, sans répétition", () => {
+    const at = (value: string, sourceDate: string) => claim({ field: "reservation", value, sourceDate, confirmedOn: null, level: "importe" });
+    const [old, other, recent] = [at("obligatoire", "2026-04-21"), at("conseillee", "2026-01-01"), at("conseillee", "2026-07-03")];
+    expect(of(old, other, recent).find((r) => r.row === "reservation")).toMatchObject({ lastKnown: [recent, old], state: { lastKnown: recent, value: "inconnu" } });
+    expect(of().find((r) => r.row === "reservation")).toMatchObject({ lastKnown: [] });
+  });
+
   it("dernière confirmation : ce qui a été vérifié, champ par champ, sans les dates à venir", () => {
     const rows = of(
       claim({ field: "douche", value: "oui", confirmedOn: "2026-05-01" }),

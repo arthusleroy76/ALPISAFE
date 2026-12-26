@@ -50,6 +50,17 @@ export type State = { value: string; reliability: Reliability; claim: Claim | nu
 const RANK = { verifie: 3, declare: 2, importe: 1, signale: 0 } as const;
 const DAY_MS = 86_400_000;
 
+/** Deux adresses égales à une barre oblique finale près sont la même valeur. */
+export const valueKey = ({ field, value }: Claim) => (field === "site" || field === "siteReservation" ? value.replace(/\/$/, "") : value);
+
+/** La première de chaque valeur, dans l'ordre reçu. */
+export const distinctValues = (claims: Claim[]) =>
+  claims.filter((claim, position) => claims.findIndex((other) => valueKey(other) === valueKey(claim)) === position);
+
+/** Valeurs qu'une source a écrites pour un état, hors signalements. */
+const written = (structure: Pick<Structure, "claims">, field: StateField) => structure.claims.filter((claim) =>
+  claim.field === field && claim.level !== "signale" && claim.value !== "inconnu" && (STATE_VALUES[field] as readonly string[]).includes(claim.value));
+
 const pastDay = (day: string | null, today: string) => (isDay(day) && day <= today ? day : null);
 
 /** Jour où la valeur a été affirmée. Pour un import, la date de modification chez la source ne suffit pas. */
@@ -62,11 +73,8 @@ const expired = (claim: Claim, day: string, today: string) =>
   (Date.parse(today) - Date.parse(day)) / DAY_MS > (claim.validDays ?? VALID_DAYS[claim.field]);
 
 export function readState(structure: Pick<Structure, "claims">, field: StateField, today: string): State {
-  const allowed: readonly string[] = STATE_VALUES[field];
   const claims = structure.claims.filter((claim) => claim.field === field);
-  const values = claims
-    .filter((claim) => claim.level !== "signale" && claim.value !== "inconnu" && allowed.includes(claim.value))
-    .map((claim) => ({ claim, day: confirmedDay(claim, today) }));
+  const values = written(structure, field).map((claim) => ({ claim, day: confirmedDay(claim, today) }));
   const valid = values
     .filter(({ claim, day }) => day !== null && !expired(claim, day, today))
     .sort((a, b) => RANK[b.claim.level] - RANK[a.claim.level] || b.day!.localeCompare(a.day!));
@@ -76,7 +84,7 @@ export function readState(structure: Pick<Structure, "claims">, field: StateFiel
   const contradicted = valid.some(({ claim, day }) =>
     claim.value !== best.claim.value &&
     (day === best.day || (day! > best.day! && (claim.source !== best.claim.source || claim.author !== best.claim.author))));
-  const last = fresh ? null : latest(values.map(({ claim }) => claim), today);
+  const last = fresh ? null : lastKnownValues(structure, field, today)[0] ?? null;
   // Un signalement non daté reste affiché : il ne fait qu'abaisser la confiance.
   const reported = claims.some((claim) => {
     const day = confirmedDay(claim, today);
@@ -88,7 +96,8 @@ export function readState(structure: Pick<Structure, "claims">, field: StateFiel
   return { value: fresh?.value ?? "inconnu", reliability, claim: fresh, lastKnown: last };
 }
 
-function latest(claims: Claim[], today: string): Claim | null {
+/** Les valeurs écrites pour un état, sans répétition, la plus récente d'abord. */
+export function lastKnownValues(structure: Pick<Structure, "claims">, field: StateField, today: string): Claim[] {
   const day = (claim: Claim) => pastDay(claim.confirmedOn, today) ?? pastDay(claim.sourceDate, today) ?? "";
-  return [...claims].sort((a, b) => day(b).localeCompare(day(a)))[0] ?? null;
+  return distinctValues(written(structure, field).sort((a, b) => day(b).localeCompare(day(a))));
 }

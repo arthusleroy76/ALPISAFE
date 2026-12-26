@@ -4,15 +4,19 @@ import { cellOf, ZONES } from "./cells";
 import { mergeDuplicates, refKeys, type Decision } from "./duplicates";
 import { massifName } from "./geography";
 import { NO_COUNTRY, readResponse, readStructure } from "./osm";
-import { applyRegistry } from "./registry";
+import { applyRegistry, movedAddresses } from "./registry";
 import type { Structure } from "./structure";
 
 export type CellResponse = { cell: string; parts: { collectedOn: string; data: unknown }[] };
+/** Objet OpenStreetMap relu à la main et gardé hors du catalogue (`docs/refuges/decisions-exclusions.json`). */
+export type Exclusion = { ref: string; nom: string; raison: string; preuve: string };
 
-export function buildCatalogue({ read, unread, previous, contours, today, decisions = [] }: {
-  read: CellResponse[]; unread: string[]; previous: Structure[]; contours: MassifContour[]; today: string;
-  decisions?: Decision[];
+export function buildCatalogue({ read, unread, previous, previousMoved = {}, contours, today, decisions = [], exclusions = [] }: {
+  read: CellResponse[]; unread: string[]; previous: Structure[]; previousMoved?: Record<string, string>; contours: MassifContour[]; today: string;
+  decisions?: Decision[]; exclusions?: Exclusion[];
 }) {
+  const excluded = new Set(exclusions.map((entry) => entry.ref));
+  const listedRefs = new Set<string>();
   const zoneCells = new Set(ZONES.flatMap((zone) => zone.cells));
   const candidates: Structure[] = [];
   const rejected = new Map<string, string>();
@@ -27,6 +31,11 @@ export function buildCatalogue({ read, unread, previous, contours, today, decisi
     if (response.dataDate) dataDates.push(response.dataDate);
     for (const found of response.found) {
       const ref = `${found.element.type}/${found.element.id}`;
+      if (excluded.has(ref)) {
+        listedRefs.add(ref);
+        rejected.set(ref, "écarté à la main");
+        continue;
+      }
       const result = readStructure(found, collectedOn);
       if ("rejected" in result) rejected.set(ref, result.rejected);
       else if (zoneCells.has(cellOf(result.structure.lat, result.structure.lng))) candidates.push(result.structure);
@@ -72,7 +81,10 @@ export function buildCatalogue({ read, unread, previous, contours, today, decisi
       cells,
       /** Jamais lues : une zone non lue n'est pas une zone vide. */
       unread: notRead.sort(),
+      /** Ancien identifiant d'une fiche réunie à une autre, vers celui qui la porte. */
+      moved: movedAddresses(previousMoved, previous, structures),
     },
+    exclusions: { applied: exclusions.filter((e) => listedRefs.has(e.ref)), gone: exclusions.filter((e) => !listedRefs.has(e.ref)) },
     rejected: [...rejected].map(([ref, reason]) => ({ ref, reason })),
     toReview: toReview.map((doubt) => ({
       ...doubt, keptId: idByRef.get(refKeys(doubt.kept)[0])!, otherId: idByRef.get(refKeys(doubt.other)[0]) ?? null,

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, writeFil
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { readPrevious, replaceFolder } from "../../../../scripts/lib/catalogue-files";
+import { readMoved, readPrevious, replaceFolder } from "../../../../scripts/lib/catalogue-files";
 
 const folder = () => join(mkdtempSync(join(tmpdir(), "refuges-")), "refuges");
 const index = (cells: Record<string, number>) => JSON.stringify({ cells });
@@ -47,6 +47,17 @@ describe("fichiers du catalogue", () => {
     mkdirSync(out);
     writeFileSync(join(out, "N45E006.json"), cellFile("un"));
     expect(() => readPrevious(out)).toThrow(/index\.json/);
+  });
+
+  it("les anciennes adresses viennent de l'index précédent ; mal formées, elles arrêtent l'import", () => {
+    const out = folder();
+    expect(readMoved(out)).toEqual({});
+    replaceFolder(out, { "index.json": index({}) });
+    expect(readMoved(out)).toEqual({});
+    replaceFolder(out, { "index.json": JSON.stringify({ cells: {}, moved: { a: "b" } }) });
+    expect(readMoved(out)).toEqual({ a: "b" });
+    replaceFolder(out, { "index.json": JSON.stringify({ cells: {}, moved: { a: 1 } }) });
+    expect(() => readMoved(out)).toThrow(/moved/);
   });
 
   it("points.json est écrit avec le reste, et n'est pas relu comme une case", () => {

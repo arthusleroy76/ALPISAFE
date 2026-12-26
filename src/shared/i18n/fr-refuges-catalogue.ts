@@ -127,7 +127,9 @@ export const catalogueTexts = {
   statesTitle: "État",
   state: (field: StateField, state: State) => VALUES[field][state.value],
   lastKnownLabel: "Dernière information :",
-  lastKnown: (claim: Claim) => `Dernière information : ${valueOf(claim)}, ${when(claim)}.`,
+  lastKnownSeveral: "Dernières informations, différentes selon les saisies :",
+  severalSites: "Plusieurs sites indiqués",
+  reunited: "Ancienne adresse : cette fiche réunit deux saisies du même lieu.",
   when,
   facts: FACTS,
   valueOf,
@@ -159,7 +161,7 @@ const NATURES: Record<string, string> = {
 export const officialTexts = {
   title: "Selon les organismes publics",
   loading: "Lecture des listes…",
-  none: "Aucun des organismes publics lus ne donne ce lieu sous ce nom. Leurs listes sont partielles : cela ne dit pas qu’il n’existe pas.",
+  none: "Aucune fiche des organismes publics lus n’est reliée à ce lieu. Leurs listes sont partielles : cela ne dit pas qu’il n’existe pas.",
   uncovered: "Aucune liste d’un organisme public n’est lue pour cette zone.",
   failed: "Les listes des organismes publics n’ont pas pu être lues.",
   nature: (record: OfficialRecord) =>

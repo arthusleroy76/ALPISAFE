@@ -85,3 +85,30 @@ export function applyRegistry(
   }
   return { structures, added, missing, returned, retired };
 }
+
+/**
+ * Adresses des fiches retirées : l'ancien identifiant mène à la fiche qui porte maintenant une de ses références
+ * OpenStreetMap. Les entrées précédentes restent tant que leur destination, au bout de la chaîne, est publiée.
+ */
+export function movedAddresses(previousMoved: Record<string, string>, previous: Structure[], structures: Structure[]) {
+  const published = new Set(structures.map((s) => s.id));
+  const holder = new Map(structures.flatMap((s) => refKeys(s).map((key) => [key, s.id] as const)));
+  const next = new Map(Object.entries(previousMoved));
+  for (const before of previous.filter((entry) => !published.has(entry.id))) {
+    const to = refKeys(before).filter((key) => key.startsWith("osm:")).map((key) => holder.get(key)).find(Boolean);
+    if (to) next.set(before.id, to);
+  }
+  const end = (id: string) => {
+    const seen = new Set<string>();
+    while (!published.has(id) && next.has(id) && !seen.has(id)) {
+      seen.add(id);
+      id = next.get(id)!;
+    }
+    return id;
+  };
+  return Object.fromEntries(
+    [...next].map(([old, to]) => [old, end(to)] as const)
+      .filter(([old, to]) => !published.has(old) && published.has(to))
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+}
