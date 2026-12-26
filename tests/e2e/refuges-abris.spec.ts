@@ -318,6 +318,33 @@ for (const colorScheme of ["light", "dark"] as const) {
   });
 }
 
+for (const width of [390, 1280]) {
+  test(`à ${width} px : la liste ou la fiche qui arrive ne déplace rien`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const address of ["/fr/refuges", `/fr/refuges?fiche=${GOUTER.id}`]) {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => void (release = resolve));
+      await page.route("**/data/refuges/points.json", async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.goto(address);
+      await expect(view(page)).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        const w = window as unknown as { __cls: number };
+        w.__cls = 0;
+        new PerformanceObserver((list) => list.getEntries().forEach((e) => void (w.__cls += (e as PerformanceEntry & { value: number }).value))).observe({ type: "layout-shift" });
+      });
+      release();
+      await expect(address.includes("fiche") ? title(page, GOUTER.name) : rows(page).first()).toBeVisible();
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls), address).toBeLessThan(0.02);
+      await page.unroute("**/data/refuges/points.json");
+    }
+  });
+}
+
 test("captures", async ({ page }) => {
   test.skip(!process.env.CAPTURES, "à la demande : CAPTURES=1");
   test.setTimeout(120_000);

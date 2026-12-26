@@ -207,7 +207,7 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
             <button type="button" className="button" onClick={close}>{t.back}</button>
             {sheet.status === "ok" && reunited === shown && <p className="hint">{t.reunited}</p>}
             {sheet.status === "ok" && <StructureSheet structure={sheet.structure} today={today} heading={sheetHeading} />}
-            {sheet.status === "loading" && <p role="status">{t.opening}</p>}
+            {sheet.status === "loading" && <p role="status" className="catalogue-loading">{t.opening}</p>}
             {sheet.status === "missing" && <h2 ref={sheetHeading} tabIndex={-1}>{t.unknownSheet}</h2>}
             {sheet.status === "failed" && (
               <div role="alert" className="notice notice-warn">
@@ -219,7 +219,7 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
         )}
 
         <div ref={list} hidden={fiche !== null}>
-          {data.status === "loading" && <p role="status">{t.loading}</p>}
+          {data.status === "loading" && <p role="status" className="catalogue-loading">{t.loading}</p>}
           {data.status === "failed" && (
             <div role="alert" className="notice notice-warn">
               <p>{t.failed}</p>
