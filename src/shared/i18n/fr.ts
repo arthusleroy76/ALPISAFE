@@ -608,7 +608,7 @@ export const fr = {
     gap: "La coupure de la trace n’est pas comptée : ajoute le temps pour la franchir.",
     straightLines: "Route en lignes droites : la distance et la durée réelles sont probablement plus grandes.",
     severalDays: "Sur plusieurs jours, pas d’heures de passage : AlpiSafe ne sait pas où tu t’arrêtes. Les durées s’additionnent sur toute la trace.",
-    method: "Règle de randonnée tirée de la norme DIN 33466, reprise par les clubs alpins : on calcule le temps à plat et le temps vertical (montée et descente additionnées), puis on prend le plus long des deux et la moitié de l’autre. Les pauses s’ajoutent, réparties au prorata de la marche. En ski, en alpinisme ou sur la neige, ajuste les vitesses à ton rythme.",
+    method: "Règle de randonnée tirée de la norme DIN 33466, reprise par le Club alpin allemand. Pour la montée, puis pour la descente, on prend le plus long du temps à plat et du temps vertical, plus la moitié de l’autre, et on additionne. AlpiSafe regroupe toutes les montées, puis toutes les descentes. Un replat compte avec la pente qui suit, ou avec la dernière en fin de trace : un long plateau peut demander plus de temps. Les pauses s’ajoutent, réparties au prorata de la marche. En ski, en alpinisme ou sur la neige, ajuste les vitesses à ton rythme.",
   },
   rating: {
     pickActivity: "Choisis l’activité pour voir ses échelles.",
@@ -1326,7 +1326,7 @@ export const fr = {
       "Le profil d’altitude reste synchronisé avec la carte : un point choisi sur l’un se retrouve sur l’autre.",
       "Distance, montée et descente, calculées le long de la trace.",
       "La pente la plus forte sur 100 m, comparée entre ta trace et une variante.",
-      "Un horaire estimé le long de la trace, d’après une règle de marche (norme DIN 33466, reprise par les clubs alpins), arrondi à 5 minutes.",
+      "Un horaire estimé le long de la trace, d’après une règle de marche (norme DIN 33466, reprise par le Club alpin allemand), arrondi à 5 minutes.",
       "Une seconde trace en variante, comparée à la tienne (distance, dénivelés, pente, horaire), sans classement de sécurité entre les deux.",
       "Les étapes Objectif, Conditions, Itinéraire, Équipe puis Fiche pour préparer la sortie, et une fiche imprimable en HTML à garder sur ton appareil.",
       "Près des glaciers suisses et du Haut-Adige, « Ce qui a changé » depuis 1973 ou 1997, d’après les inventaires GLAMOS et ceux de la province.",
