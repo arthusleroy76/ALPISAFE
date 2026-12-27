@@ -16,10 +16,12 @@ const ASKED: Missing[][] = [["time", "future", "mode"], ["point", "altitude", "a
 
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `observation-${Date.now()}-${Math.round(Math.random() * 1e9)}`;
 
-export function ObservationForm({ initial, arrived, onDraft, onSaved, onClose }: {
+export function ObservationForm({ initial, arrived, resumed, onDraft, onSaved, onClose }: {
   initial: Draft;
   /** Point apporté par le lien d'entrée. */
   arrived: Spot | null;
+  /** Brouillon déjà commencé : il est réécrit dès le montage, et un refus est de nouveau dit. */
+  resumed: boolean;
   /** La saisie en cours, en avance sur ce qui est écrit. */
   onDraft: (draft: Draft) => void;
   onSaved: () => void;
@@ -33,7 +35,7 @@ export function ObservationForm({ initial, arrived, onDraft, onSaved, onClose }:
   const [refusals, setRefusals] = useState(0);
   const [unsaved, setUnsaved] = useState(false);
   const [shrinking, setShrinking] = useState(false);
-  const touched = useRef(false);
+  const touched = useRef(resumed);
   /** Gardée ou abandonnée : plus rien ne doit réécrire le brouillon. */
   const finished = useRef(false);
   const fields = useRef<HTMLFormElement>(null);
@@ -132,6 +134,7 @@ export function ObservationForm({ initial, arrived, onDraft, onSaved, onClose }:
     onClose();
   };
   const close = () => {
+    if (shrinking && !window.confirm(t.draft.closeShrinking)) return;
     if (unsaved && !window.confirm(t.draft.closeAsk)) return;
     onClose();
   };

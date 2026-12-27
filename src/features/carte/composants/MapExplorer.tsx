@@ -324,6 +324,18 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     if (action === "collapse") seeMapOnPhone();
     else if (action === "restore") backToPanel();
   };
+  /** Une seule bulle de carte à la fois : celle qui s’ouvre prend la place, et le panneau ne revient qu’après la dernière. */
+  const [bubble, setBubble] = useState<"observed" | "carnet" | null>(null);
+  /** En avance sur l’état : passer d’une bulle à l’autre ouvre puis ferme dans le même rendu. */
+  const bubbleNow = useRef<"observed" | "carnet" | null>(null);
+  const takeBubble = (owner: "observed" | "carnet", open: boolean) => {
+    const before = bubbleNow.current;
+    const after = open ? owner : before === owner ? null : before;
+    bubbleNow.current = after;
+    setBubble(after);
+    if ((before === null) !== (after === null)) onObservedBubble(after !== null);
+  };
+  const panelCovers = !desktop && sheet !== "peek";
   // La carte n’est créée qu’après l’hydratation : ses réglages mémorisés (3D, thème) sont alors connus.
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
@@ -1139,8 +1151,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             drawing={drawing} onPick={pick} compactCredit={compact}
           />
         )}
-        {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} panelOpen={!desktop && sheet !== "peek"} onBubble={onObservedBubble} />}
-        {carnetOn && ready && <CarnetLayer api={api} panelOpen={!desktop && sheet !== "peek"} onBubble={onObservedBubble} />}
+        {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} noRoom={panelCovers || bubble === "carnet"} onBubble={(open) => takeBubble("observed", open)} />}
+        {carnetOn && ready && <CarnetLayer api={api} noRoom={panelCovers || bubble === "observed"} onBubble={(open) => takeBubble("carnet", open)} />}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
         {weatherLayerDef && mapStatus !== "no-webgl" && (
           <WeatherTimeBar

@@ -35,11 +35,12 @@ function Bubble({ observations, now, onClose }: { observations: Observation[]; n
       <ul>
         {observations.map((observation) => {
           const when = whenText(observation.observedAt, now);
+          const allOld = old(observation, now);
           return (
             <li key={observation.id}>
-              {seen(observation, now).map((line) => <p key={line.kind}>{line.text}</p>)}
+              {seen(observation, now).map((line) => <p key={line.kind}>{line.text}{line.old && !allOld && ` ${t.card.oldLine}`}</p>)}
               <p>{t.card.observed(when)}</p>
-              {old(observation, now) && <p className="hint">{t.card.old(when)}</p>}
+              {allOld && <p className="hint">{t.card.old(when)}</p>}
             </li>
           );
         })}
@@ -51,21 +52,21 @@ function Bubble({ observations, now, onClose }: { observations: Observation[]; n
 
 type Props = {
   api: RefObject<MapApi | null>;
-  /** Sur téléphone, le panneau couvre la carte : le déplier ferme la bulle, et la bulle le replie. */
-  panelOpen: boolean;
+  /** La place est prise (panneau déplié sur téléphone, ou autre bulle) : la bulle se ferme. */
+  noRoom: boolean;
   onBubble: (open: boolean) => void;
 };
 
-export default function CarnetLayer({ api, panelOpen, onBubble }: Props) {
+export default function CarnetLayer({ api, noRoom, onBubble }: Props) {
   const { list } = useObservations();
   const points = useMemo(() => byPoint(list), [list]);
   const [selected, setSelected] = useState<{ key: string; now: number } | null>(null);
   const pins = useRef(new Map<string, HTMLButtonElement>());
 
-  const [panelWasOpen, setPanelWasOpen] = useState(panelOpen);
-  if (panelOpen !== panelWasOpen) {
-    setPanelWasOpen(panelOpen);
-    if (panelOpen) setSelected(null);
+  const [hadNoRoom, setHadNoRoom] = useState(noRoom);
+  if (noRoom !== hadNoRoom) {
+    setHadNoRoom(noRoom);
+    if (noRoom) setSelected(null);
   }
 
   useEffect(() => {

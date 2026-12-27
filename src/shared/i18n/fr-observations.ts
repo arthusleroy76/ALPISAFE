@@ -24,6 +24,7 @@ export const observationTexts = {
     restartAsk: "Le brouillon sera effacé.",
     notKept: "Le brouillon n’a pas pu être gardé (navigation privée, stockage plein ou refusé).",
     closeAsk: "Le brouillon n’a pas pu être gardé : fermer efface ta saisie. Fermer quand même ?",
+    closeShrinking: "Des photos sont encore en cours de réduction : fermer maintenant les perd. Fermer quand même ?",
   },
   screens: ["Quand et comment", "Où", "Ce que tu as observé", "Photos et mot (facultatif)", "Relire"],
   step: (at: number) => `Écran ${at} sur 5`,

@@ -30,7 +30,11 @@ export function ScreenWhere({ input, fromRelief, errorOf, onPoint, onChange }: {
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
   /** Une position attendue ne vaut plus dès qu'un point est choisi autrement, ou que l'écran est quitté. */
   const request = useRef(0);
-  useEffect(() => () => void request.current++, []);
+  useEffect(() => () => {
+    request.current++;
+    // La page quittée reste en mémoire : sans cela le bouton reviendrait grisé.
+    setLocating((now) => (now === "asking" ? null : now));
+  }, []);
   const pick = (point: Spot) => {
     request.current++;
     setLocating(null);

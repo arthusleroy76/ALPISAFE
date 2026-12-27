@@ -62,13 +62,13 @@ const kept = (regions: IncidentRegion[], { incidents, receivedAt, failed }: Inci
 
 type Props = {
   api: RefObject<MapApi | null>; view: MapView; onStatus: (status: string) => void;
-  /** Sur téléphone, le panneau couvre la carte : le déplier ferme la bulle, qui n’aurait plus de place. */
-  panelOpen: boolean;
+  /** La place est prise (panneau déplié sur téléphone, ou autre bulle) : la bulle se ferme. */
+  noRoom: boolean;
   /** Sur téléphone, le panneau laisse la place à la bulle, puis la reprend. */
   onBubble: (open: boolean) => void;
 };
 
-export default function IncidentsLayer({ api, view, onStatus, panelOpen, onBubble }: Props) {
+export default function IncidentsLayer({ api, view, onStatus, noRoom, onBubble }: Props) {
   const [read, setRead] = useState<Read>({});
   const [failed, setFailed] = useState<IncidentRegion[]>([]);
   const [selected, setSelected] = useState<Incident | null>(null);
@@ -81,10 +81,10 @@ export default function IncidentsLayer({ api, view, onStatus, panelOpen, onBubbl
 
   // Sous le zoom voulu, les repères partent et la bulle avec eux : elle ne revient pas seule.
   if (!close && selected) setSelected(null);
-  const [panelWasOpen, setPanelWasOpen] = useState(panelOpen);
-  if (panelOpen !== panelWasOpen) {
-    setPanelWasOpen(panelOpen);
-    if (panelOpen) setSelected(null);
+  const [hadNoRoom, setHadNoRoom] = useState(noRoom);
+  if (noRoom !== hadNoRoom) {
+    setHadNoRoom(noRoom);
+    if (noRoom) setSelected(null);
   }
 
   // Relancé à chaque déplacement : une région en échec est alors redemandée, une région lue ne l’est plus.

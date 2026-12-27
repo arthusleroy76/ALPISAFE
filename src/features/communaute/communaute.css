@@ -9,11 +9,11 @@
 .obs-form h2 { font-size: 1.4rem; font-weight: 500; }
 .obs-form form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 /* Une zone d'annonce vide reste lue par les lecteurs d'écran, sans laisser de blanc. */
-.obs-form [role="alert"]:not(:has(p)), .obs-form [role="status"]:empty { position: absolute; }
+.obs-form div[role="alert"]:not(:has(p)), .obs-form [role="status"]:empty { position: absolute; }
 .obs-choices { display: grid; gap: .4rem; }
-/* Chaque choix garde au moins la largeur de son mot le plus long : rien ne déborde sur le voisin. */
+/* Les choix passent à la ligne plutôt que de se tasser : rien ne déborde sur le voisin. */
 .obs-inline { display: flex; flex-wrap: wrap; }
-.obs-inline > label { flex: 1 1 5.5rem; }
+.obs-inline > label { flex: 1 0 auto; min-width: 5.5rem; max-width: 100%; }
 .obs-choices label, .obs-check { position: relative; display: flex; align-items: center; gap: .6rem; min-height: 46px; padding: .5rem .8rem; border: 1px solid transparent; border-radius: .9rem; background: var(--as-surface-alt); cursor: pointer; }
 .obs-choices input[type="radio"] { flex: none; width: 1.15rem; height: 1.15rem; accent-color: var(--as-accent); }
 .obs-choices label:has(input:checked), .obs-check:has(input:checked) { background: color-mix(in srgb, var(--as-ink) 14%, var(--as-surface-alt)); font-weight: 600; }

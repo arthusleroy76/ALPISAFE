@@ -21,6 +21,8 @@ Code : `src/features/communaute/` (`logique`, `donnees/carnet.ts`, `composants`,
 - Les rappels des pages Avalanche et Météo montrent les trois plus récentes, puis « Ouvrir le carnet ».
 - Sur la carte, le repère est un bouton qui ouvre une bulle ; les observations au même point arrondi la partagent.
 - La page ne précharge pas les pages liées en pied de page.
+- « Fermer » pendant la réduction des photos demande confirmation. Un brouillon repris est réécrit au montage : un refus de stockage reste dit.
+- Une seule bulle à la fois sur la carte, carnet ou avalanches signalées. Dans la bulle du carnet, chaque ligne passée de sa durée le dit.
 
 ## Ce qui est enregistré
 

@@ -12,7 +12,7 @@ import { observationTexts as t } from "@/shared/i18n/fr-observations";
 
 const freshDraft = (): Draft => ({ screen: 0, startedAt: new Date().toISOString(), timing: null, input: emptyInput(), reliefM: null, photos: [] });
 
-type Open = { draft: Draft; arrived: Spot | null; key: number };
+type Open = { draft: Draft; arrived: Spot | null; resumed: boolean; key: number };
 type Question = { draft: Draft; point: Spot };
 /** Ce qui vient de se passer : annoncé, et là où va le focus. */
 type After = { kind: "saved" | "deleted" | "closed"; at: number };
@@ -34,11 +34,12 @@ export function ObservationPage() {
   const opened = useRef(0);
 
   const keepLatest = useCallback((draft: Draft) => void (latest.current = draft), []);
-  const show = useCallback((draft: Draft, arrived: Spot | null) => {
+  /** `draft` à `null` : une observation neuve. */
+  const show = useCallback((draft: Draft | null, arrived: Spot | null) => {
     shown.current = true;
     setQuestion(null);
     setAfter(null);
-    setForm({ draft: resumeDraft(draft, Date.now()), arrived, key: ++opened.current });
+    setForm({ draft: draft ? resumeDraft(draft, Date.now()) : freshDraft(), arrived, resumed: draft !== null, key: ++opened.current });
   }, []);
   const current = async () => latest.current ?? (await loadDraft().catch(() => null));
 
@@ -59,7 +60,7 @@ export function ObservationPage() {
           setForm(null);
           setQuestion({ draft, point: arrived });
         } else if (arrived) {
-          show(draft ?? freshDraft(), draft?.input.point ? null : arrived);
+          show(draft, draft?.input.point ? null : arrived);
         } else if (draft && !shown.current) {
           show(draft, null);
         }
@@ -98,13 +99,13 @@ export function ObservationPage() {
     if (!window.confirm(t.draft.restartAsk)) return;
     latest.current = null;
     await clearDraft().catch(() => {});
-    show(freshDraft(), point);
+    show(null, point);
   };
 
   return (
     <div className="obs-page">
       <h1>{t.title}</h1>
-      {form && <ObservationForm key={form.key} initial={form.draft} arrived={form.arrived} onDraft={keepLatest} onSaved={() => void reload().then(() => close("saved"))} onClose={() => void close("closed")} />}
+      {form && <ObservationForm key={form.key} initial={form.draft} arrived={form.arrived} resumed={form.resumed} onDraft={keepLatest} onSaved={() => void reload().then(() => close("saved"))} onClose={() => void close("closed")} />}
       {question && (
         <>
           <p ref={asking} tabIndex={-1} className="notice">
@@ -121,7 +122,7 @@ export function ObservationPage() {
           <p ref={note} tabIndex={-1} role="status" className={after && after.kind !== "closed" ? "notice" : "sr-only"}>
             {after?.kind === "saved" ? t.kept : after?.kind === "deleted" ? t.deleted : ""}
           </p>
-          <button ref={start} type="button" className="button button-primary" onClick={() => void current().then((draft) => show(draft ?? freshDraft(), null))}>{pending ? t.resume : t.start}</button>
+          <button ref={start} type="button" className="button button-primary" onClick={() => void current().then((draft) => show(draft, null))}>{pending ? t.resume : t.start}</button>
           {status === "loading" && <p role="status" className="hint">{t.loading}</p>}
           {status === "error" && <p role="alert" className="notice notice-warn">{t.unreadable}</p>}
           {status === "ready" && list.length === 0 && <p className="hint">{t.empty}</p>}
