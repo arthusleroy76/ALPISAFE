@@ -29,7 +29,7 @@ test("une page de massif dit ce qu'AlpiSafe montre là et renvoie aux bulletins 
 });
 
 test("hors de France et de Suisse, aucun bulletin n'est annoncé dans AlpiSafe", async ({ page }) => {
-  await page.goto("/fr/massifs/dolomites");
+  await page.goto("/fr/massifs/hohe-tauern");
   const main = page.getByRole("main");
   await expect(main).toContainText("le Plan IGN ne couvre que la France");
   await expect(main).not.toContainText("Carte des pentes");

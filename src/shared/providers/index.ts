@@ -32,6 +32,10 @@ export type Providers = {
   hubeau: { enabled: boolean; url: string };
   /** Bulletin d'avalanche de l'Euregio et de Carinthie, lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   euregio: { enabled: boolean; url: string };
+  /** Bulletins AINEVA (Italie), un fichier par région, lus par le serveur d'AlpiSafe : aucune coordonnée ne leur est envoyée. */
+  aineva: { enabled: boolean; url: string };
+  /** Bulletin du Val d'Aran (Lauegi), lu de même. */
+  aran: { enabled: boolean; url: string };
   /** Refuges et cabanes de refuges.info : le rectangle cherché lui est envoyé, seulement à la demande. */
   refuges: { enabled: boolean; url: string };
   /** Itinéraires en ligne. camptocamp est relayé par le serveur d'AlpiSafe : le rectangle cherché lui est envoyé, seulement à la demande. */
@@ -106,6 +110,9 @@ const DEFAULT_MF_NIVO = "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NI
 const DEFAULT_METEOSWISS_SMN = "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn";
 const DEFAULT_HUBEAU = "https://hubeau.eaufrance.fr/api/v2/hydrometrie";
 const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json";
+
+const DEFAULT_AINEVA_BULLETIN = "https://bollettini.aineva.it/albina_files/latest";
+const DEFAULT_ARAN_BULLETIN = "https://static.lauegi.report/albina_files/latest/ES-CT-L_fr_CAAMLv6.json";
 
 const DEFAULT_DWD_WMS = "https://maps.dwd.de/geoserver/dwd/wms";
 const DEFAULT_EUMETVIEW = "https://view.eumetsat.int/geoserver/wms";
@@ -210,6 +217,8 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     meteoSwiss: service(env.NEXT_PUBLIC_METEOSWISS_SMN_URL || DEFAULT_METEOSWISS_SMN),
     hubeau: service(env.NEXT_PUBLIC_HUBEAU_URL || DEFAULT_HUBEAU),
     euregio: service(env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL || DEFAULT_EUREGIO_BULLETIN),
+    aineva: service(env.NEXT_PUBLIC_AINEVA_BULLETIN_URL || DEFAULT_AINEVA_BULLETIN),
+    aran: service(env.NEXT_PUBLIC_ARAN_BULLETIN_URL || DEFAULT_ARAN_BULLETIN),
     refuges: service(env.NEXT_PUBLIC_REFUGES_URL || DEFAULT_REFUGES),
     routes: {
       c2c: service(env.NEXT_PUBLIC_C2C_URL || DEFAULT_C2C),
@@ -264,6 +273,8 @@ export const providers = createProviders({
   NEXT_PUBLIC_METEOSWISS_SMN_URL: process.env.NEXT_PUBLIC_METEOSWISS_SMN_URL,
   NEXT_PUBLIC_HUBEAU_URL: process.env.NEXT_PUBLIC_HUBEAU_URL,
   NEXT_PUBLIC_EUREGIO_BULLETIN_URL: process.env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL,
+  NEXT_PUBLIC_AINEVA_BULLETIN_URL: process.env.NEXT_PUBLIC_AINEVA_BULLETIN_URL,
+  NEXT_PUBLIC_ARAN_BULLETIN_URL: process.env.NEXT_PUBLIC_ARAN_BULLETIN_URL,
   NEXT_PUBLIC_REFUGES_URL: process.env.NEXT_PUBLIC_REFUGES_URL,
   NEXT_PUBLIC_C2C_URL: process.env.NEXT_PUBLIC_C2C_URL,
   NEXT_PUBLIC_OVERPASS_URL: process.env.NEXT_PUBLIC_OVERPASS_URL,
@@ -278,3 +289,5 @@ export const providers = createProviders({
 /** Le bulletin se lit dans l'onglet Météo : sans lui, rien ne l'affiche. */
 export const bulletinAvailable = providers.weather.enabled && providers.avalanche.enabled;
 export const euregioAvailable = providers.weather.enabled && providers.euregio.enabled;
+export const ainevaAvailable = providers.weather.enabled && providers.aineva.enabled;
+export const aranAvailable = providers.weather.enabled && providers.aran.enabled;

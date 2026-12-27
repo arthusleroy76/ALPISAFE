@@ -1,18 +1,27 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { More } from "@/ui/composants/More";
+import { AINEVA_REGION_IDS, AINEVA_REGIONS, isAinevaRegion, type AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
 import { coverageOf, EAWS_MEMBERS, type BulletinSource } from "@/features/meteo-avalanches/avalanches/logique/coverage";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { fr } from "@/shared/i18n/fr";
+import { italyAranTexts } from "@/shared/i18n/fr-avalanche-italie";
 import { providers } from "@/shared/providers";
 import { AvalancheSection, EUREGIO_SOURCE, SLF_SOURCE } from "./AvalancheSection";
 import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
 import type { Avalanche } from "./useAvalanche";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
 
+/** Chargée seulement quand une de ces sources est choisie : la carte reste sous son budget de poids. */
+const ItalyAranSection = dynamic(() => import("./ItalyAranSection").then((module) => module.ItalyAranSection));
 const texts = fr.avalancheBulletin;
-const ORDER: BulletinSource[] = ["slf", "euregio", "france"];
+/** AINEVA se choisit région par région : chacune a son fichier. */
+type Choice = Exclude<BulletinSource, "aineva"> | AinevaRegion;
+const ORDER: Choice[] = ["slf", "euregio", "france", ...AINEVA_REGION_IDS, "aran"];
+const nameOf = (choice: Choice) =>
+  isAinevaRegion(choice) ? italyAranTexts.choice.aineva(AINEVA_REGIONS[choice].area) : choice === "aran" ? italyAranTexts.choice.aran : texts.names[choice];
 
 /**
  * Un seul bloc de bulletin d'avalanche : la source se propose d'après le point (contour grossier), la personne peut
@@ -27,14 +36,18 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
   /** « sr-only » quand le titre de la page dit déjà la même chose. */
   titleClass?: string;
 }) {
-  const [chosen, setChosen] = useState<BulletinSource | null>(null);
-  const available: Record<BulletinSource, boolean> = { slf: providers.avalanche.enabled, euregio: providers.euregio.enabled, france: !!french };
-  const sources = ORDER.filter((id) => available[id]);
+  const [chosen, setChosen] = useState<Choice | null>(null);
+  const enabled: Record<BulletinSource, boolean> = {
+    slf: providers.avalanche.enabled, euregio: providers.euregio.enabled, france: !!french, aineva: providers.aineva.enabled, aran: providers.aran.enabled,
+  };
+  const available = (choice: Choice) => enabled[isAinevaRegion(choice) ? "aineva" : choice];
+  const sources = ORDER.filter(available);
   if (sources.length === 0) return null;
 
   const coverage = point ? coverageOf(point) : null;
-  const proposed = coverage?.source && available[coverage.source] ? coverage.source : null;
-  const current = chosen && available[chosen] ? chosen : proposed;
+  const suggested = coverage?.source === "aineva" ? coverage.region : (coverage?.source ?? null);
+  const proposed = suggested && available(suggested) ? suggested : null;
+  const current = chosen && available(chosen) ? chosen : proposed;
   const uncovered = !!point && !current;
 
   return (
@@ -43,9 +56,9 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
       <div className="field">
         <label>
           <span>{texts.sourceLabel}</span>
-          <select value={chosen ?? ""} onChange={(event) => setChosen((event.target.value || null) as BulletinSource | null)}>
-            <option value="">{proposed && coverage?.source ? texts.auto(texts.names[proposed]) : texts.autoNone}</option>
-            {sources.map((id) => <option key={id} value={id}>{texts.names[id]}</option>)}
+          <select value={chosen ?? ""} onChange={(event) => setChosen((event.target.value || null) as Choice | null)}>
+            <option value="">{proposed ? texts.auto(nameOf(proposed)) : texts.autoNone}</option>
+            {sources.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
           </select>
         </label>
         {" "}<More label="Choix de la source">{texts.how}</More>
@@ -59,8 +72,11 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
       )}
       {current === "slf" && point && <AvalancheSection avalanche={slf} point={point} source={readLabel ? { ...SLF_SOURCE, button: readLabel } : SLF_SOURCE} />}
       {current === "euregio" && point && <AvalancheSection avalanche={euregio} point={point} source={readLabel ? { ...EUREGIO_SOURCE, button: readLabel } : EUREGIO_SOURCE} />}
+      {current && point && (current === "aran" || isAinevaRegion(current)) && (
+        <ItalyAranSection key={current} region={current === "aran" ? null : current} point={point} readLabel={readLabel} />
+      )}
       {current === "france" && french && <FrenchAvalancheSection french={french} readLabel={readLabel} />}
-      {(current === "slf" || current === "euregio") && !point && <p role="status" className="hint">{noPoint}</p>}
+      {current && current !== "france" && !point && <p role="status" className="hint">{noPoint}</p>}
     </section>
   );
 }

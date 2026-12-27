@@ -13,7 +13,7 @@ import { frSkitour } from "@/shared/i18n/fr-skitour";
 import { fr } from "@/shared/i18n/fr";
 import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
 import { webcamsConfigured } from "@/features/webcams/donnees/webcams-server";
-import { bulletinAvailable, euregioAvailable, providers } from "@/shared/providers";
+import { ainevaAvailable, aranAvailable, bulletinAvailable, euregioAvailable, providers } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 /** `null` quand camptocamp et OpenStreetMap sont coupés : la page ne parle pas d’une fonction absente. */
@@ -46,6 +46,8 @@ const SOURCES = [
   ...(providers.meteoSwiss.enabled ? [{ name: "MétéoSuisse, stations automatiques", use: "Température, vent, rafales, humidité, précipitations, ensoleillement et hauteur de neige mesurés (Suisse et abords), à la demande. Ton navigateur lit le fichier des deux stations les plus proches : le serveur voit leurs codes et ton adresse IP, jamais ton point", provider: "Source: MeteoSwiss (Office fédéral de météorologie et de climatologie), data.geo.admin.ch ; valeurs arrondies par AlpiSafe", licence: "CC BY 4.0", href: "https://opendatadocs.meteoswiss.ch/general/terms-of-use" }] : []),
   ...(providers.nivoFr.enabled ? [{ name: "Météo-France, postes nivo-météo", use: "Hauteur de neige, neige fraîche, température, vent et chasse-neige relevés par les observateurs, avec environ un jour de retard, à la demande. Relais du serveur d’AlpiSafe : aucune coordonnée ne part. Le degré de danger estimé par l’observateur n’est pas repris", provider: "Météo-France, réseau nivo-météorologique ; valeurs converties et arrondies par AlpiSafe", licence: "Licence Ouverte 2.0", href: "https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique" }] : []),
   ...(euregioAvailable ? [{ name: "avalanche.report", use: "Bulletins d’avalanche officiels du Tyrol, du Haut-Adige, du Trentin et de Carinthie : zone, validité, degré, problèmes, altitudes, orientations, texte", provider: "Services d’alerte avalanches des provinces du Tyrol, de Bolzano, de Trente et de Carinthie", licence: "CC BY 4.0", href: "https://avalanche.report" }] : []),
+  ...(ainevaAvailable ? [{ name: "AINEVA", use: "Bulletins d’avalanche officiels du Piémont, de la Vallée d’Aoste, de Lombardie, de Vénétie, du Frioul-Vénétie Julienne et des Marches : zone, publication, validité, degré, problèmes, altitudes, orientations, texte", provider: "ARPA Piemonte, Regione Autonoma Valle d’Aosta, ARPA Lombardia, ARPA Veneto, Protezione Civile FVG, Protezione Civile Marche, via AINEVA", licence: "CC BY 4.0", href: "https://bollettini.aineva.it" }] : []),
+  ...(aranAvailable ? [{ name: "Lauegi", use: "Bulletin d’avalanche officiel du Val d’Aran : zone, publication, validité, degré, problèmes, altitudes, orientations, texte", provider: "Lauegi, Conselh Generau d’Aran", licence: "CC BY 4.0", href: "https://lauegi.report" }] : []),
   ...(braConfigured ? [{ name: "Météo-France", use: "Bulletin d’estimation du risque d’avalanche par massif, en France : validité, degrés par altitude, évolution, pentes les plus dangereuses, texte, tendance", provider: "Météo-France, portail des API (API DonneesPubliquesBRA), relayé par le serveur d’AlpiSafe", licence: "Licence Ouverte 2.0 (Etalab)", href: "https://www.data.gouv.fr/datasets/bulletin-destimation-du-risque-davalanche" }] : []),
   ...(braConfigured ? [{ name: "Contours des massifs du bulletin (Météo-France)", use: "Massif proposé d’après le lieu choisi, cherché sur l’appareil ; liste des massifs publiée le 26/11/2026, coordonnées arrondies à 4 décimales", provider: "Météo-France, data.gouv.fr (Archive des Bulletins Avalanches), fichier copié dans AlpiSafe", licence: "Licence Ouverte 2.0 (Etalab)", href: "https://www.data.gouv.fr/datasets/archive-des-bulletins-avalanches" }] : []),
   ...(providers.catalogue.enabled ? [{ name: "Refuges & Abris (OpenStreetMap)", use: "Catalogue des refuges, cabanes, abris et bivouacs des Alpes et des Pyrénées : nom, type, altitude, services écrits, date de chaque fiche. Lu à l’avance, servi par AlpiSafe : rien n’est demandé à OpenStreetMap pendant la visite", provider: "Contributeurs d’OpenStreetMap, lus par Overpass", licence: "ODbL 1.0", href: "https://www.openstreetmap.org/copyright" }] : []),
@@ -80,6 +82,7 @@ const GRADING = [...new Map(SCALES.map((scale) => [scale.url, scale])).values()]
 /** Pays et régions déjà couverts par un bulletin d'avalanche officiel : les autres restent « pas encore branché ». */
 const COVERED_AVALANCHE = [
   bulletinAvailable && "de Suisse", braConfigured && "de France", euregioAvailable && "du Tyrol, du Haut-Adige, du Trentin et de Carinthie",
+  ainevaAvailable && "du Piémont, de la Vallée d’Aoste, de Lombardie, de Vénétie, du Frioul et des Marches", aranAvailable && "du Val d’Aran",
 ].filter(Boolean);
 
 export default function SourcesPage() {
@@ -184,6 +187,12 @@ export default function SourcesPage() {
           <>
             <h2>Comment le bulletin d’avalanche arrive</h2>
             <p>Le serveur d’AlpiSafe lit le bulletin chez le SLF, au plus une fois toutes les dix minutes, et le transmet à ta demande. Ton point ne part nulle part : sa zone est cherchée sur ton appareil. Le <a href="https://www.slf.ch/fr/bulletin-davalanches-et-situation-nivologique/" rel="noopener">bulletin officiel</a> fait foi ; un bulletin expiré n’est pas affiché. <More label="Bulletin du SLF">AlpiSafe retire le balisage du texte, sans la carte, la tendance ni le détail du manteau neigeux.</More></p>
+          </>
+        )}
+        {(ainevaAvailable || aranAvailable) && (
+          <>
+            <h2>Comment les bulletins d’Italie et du Val d’Aran arrivent</h2>
+            <p>Le serveur d’AlpiSafe lit les bulletins chez <a href="https://bollettini.aineva.it" rel="noopener">AINEVA</a> et <a href="https://lauegi.report" rel="noopener">Lauegi</a>, au plus une fois toutes les dix minutes, et les transmet à ta demande. Ton point ne part nulle part : sa zone est cherchée sur ton appareil. Le bulletin officiel fait foi ; un bulletin expiré n’est pas affiché. <More label="Bulletins d’Italie et du Val d’Aran">AlpiSafe retire le balisage du texte, sans la météo ni les photos du bulletin. Les zones viennent des contours des micro-régions (licence CC0, <a href="https://gitlab.com/eaws/eaws-regions" rel="noopener">EAWS</a>, simplifiés dans le code d’AlpiSafe).</More></p>
           </>
         )}
         {euregioAvailable && (
