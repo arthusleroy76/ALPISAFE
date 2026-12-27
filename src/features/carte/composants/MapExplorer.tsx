@@ -87,6 +87,7 @@ import { dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, EUMETVIE
 import { fetchRainviewer, type RainviewerAnswer } from "@/features/meteo-avalanches/meteo/donnees/rainviewer";
 import { makeGpxWorker } from "@/shared/gpx/gpx-worker";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
+import { bubblePanel } from "@/features/carte/logique/bubble-panel";
 
 // Absents du premier écran : chargés à leur première ouverture, et redemandables après un échec (`deferred`).
 const outingBlock = deferred(() => import("@/features/preparation-sorties/composants/atelier/OutingPanel"));
@@ -315,16 +316,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   /** La bulle d’une avalanche signalée a besoin de la carte : sur téléphone, le panneau se replie le temps de la lire. */
   const collapsedByBubble = useRef(false);
   const onObservedBubble = (open: boolean) => {
-    if (desktop) return;
-    if (open) {
-      if (sheet === "peek") return;
-      collapsedByBubble.current = true;
-      seeMapOnPhone();
-      return;
-    }
-    // Seul un panneau replié par la bulle se rouvre : pas celui que la personne a replié elle-même.
-    if (collapsedByBubble.current && sheet === "peek") backToPanel();
-    collapsedByBubble.current = false;
+    const { collapsed, action } = bubblePanel(collapsedByBubble.current, { open, desktop, peek: sheet === "peek" });
+    collapsedByBubble.current = collapsed;
+    if (action === "collapse") seeMapOnPhone();
+    else if (action === "restore") backToPanel();
   };
   // La carte n’est créée qu’après l’hydratation : ses réglages mémorisés (3D, thème) sont alors connus.
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);

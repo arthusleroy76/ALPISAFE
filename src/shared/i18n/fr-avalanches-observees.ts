@@ -28,6 +28,8 @@ const triggers = {
 function triggerWords(trigger: Incident["trigger"], remote: boolean) {
   if (!remote) return trigger ? triggers[trigger] : "déclenchement inconnu";
   if (!trigger) return "déclenchement à distance, origine inconnue";
+  // Les deux champs se contredisent (spontané : sans surcharge ; à distance : une surcharge hors de la plaque) : AlpiSafe ne tranche pas.
+  if (trigger === "spontane") return "déclenchement noté spontané et à distance (voir la fiche)";
   return trigger === "autre" ? "autre déclenchement, à distance (voir la fiche)" : `${triggers[trigger]}, à distance`;
 }
 const statuses = { InReview: "fiche en cours de vérification", Incomplete: "fiche incomplète" };

@@ -188,6 +188,11 @@ test("carte : deux repères serrés, toucher le disque de l’un ouvre bien le s
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(page.locator(".map-bubble")).toContainText(name);
   }
+  // Un seul repère MapLibre par avalanche, et un appui un peu à côté va au disque le plus proche.
+  await expect(page.locator(".maplibregl-marker")).toHaveCount(2);
+  const west = (await page.getByRole("button", { name: "Avalanche signalée : Cime Ouest" }).boundingBox())!;
+  await page.mouse.click(west.x + west.width / 2 + 5, west.y + west.height / 2);
+  await expect(page.locator(".map-bubble")).toContainText("Cime Ouest");
 });
 
 test("carte : sous le zoom 7 la bulle se ferme et ne revient pas seule", async ({ page }) => {
@@ -245,6 +250,36 @@ test("carte : deux lectures en vol, la seconde n’efface pas l’échec de la p
   await expect(status).toContainText("Liste lue le");
   await expect(status).toContainText("Liste indisponible pour le moment (Haut-Adige");
   await expect(status).not.toContainText("Lecture des avalanches");
+});
+
+test.describe("rotation", () => {
+  test.use({ viewport: { width: 412, height: 839 }, hasTouch: true });
+
+  test("carte : bulle fermée en paysage, un panneau replié à la main le reste ensuite", async ({ page }) => {
+    await southTyrolEvents(page);
+    await openMap(page);
+    await atOrtles(page);
+    await page.getByRole("button", { name: "Revenir aux lieux et couches" }).click();
+    await openLayers(page, "Avalanches signalées");
+    await toggleIn(page).check();
+    const explorer = page.locator(".explorer");
+    const bubble = page.locator(".map-bubble");
+    // Panneau à mi-hauteur : la carte reste en partie visible, et c’est la bulle qui le repliera.
+    if ((await explorer.getAttribute("data-sheet")) === "full") await page.getByRole("button", { name: "Réduire le panneau" }).click();
+    await expect(explorer).toHaveAttribute("data-sheet", "half");
+    await cime(page).tap();
+    await expect(explorer).toHaveAttribute("data-sheet", "peek");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await bubble.getByRole("button", { name: "Fermer" }).tap();
+    await page.setViewportSize({ width: 412, height: 839 });
+    await page.getByRole("button", { name: "Revenir aux lieux et couches" }).click();
+    await expect(explorer).not.toHaveAttribute("data-sheet", "peek");
+    await page.getByRole("button", { name: "Voir la carte" }).click();
+    await cime(page).tap();
+    await bubble.getByRole("button", { name: "Fermer" }).tap();
+    await page.waitForTimeout(400);
+    await expect(explorer).toHaveAttribute("data-sheet", "peek");
+  });
 });
 
 for (const [width, height] of [[412, 839], [360, 740]] as const) {

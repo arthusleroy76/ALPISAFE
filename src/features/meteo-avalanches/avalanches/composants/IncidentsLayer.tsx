@@ -26,6 +26,17 @@ function Bubble({ incident, onClose }: { incident: Incident; onClose: () => void
   );
 }
 
+/** L’avalanche dont le disque est le plus près du point touché. */
+function nearest(markers: Iterable<{ element: HTMLElement; incident: Incident }>, { clientX, clientY }: MouseEvent) {
+  let best: { incident: Incident; distance: number } | null = null;
+  for (const { element, incident } of markers) {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const distance = Math.hypot(clientX - x - width / 2, clientY - y - height / 2);
+    if (!best || distance < best.distance) best = { incident, distance };
+  }
+  return best?.incident;
+}
+
 type Read = Partial<Record<IncidentRegion, { incidents: Incident[]; receivedAt: number }>>;
 
 /** Les régions lues de cette réponse, chacune avec son heure de lecture. */
@@ -44,8 +55,8 @@ export default function IncidentsLayer({ api, view, onStatus, panelOpen, onBubbl
   const [read, setRead] = useState<Read>({});
   const [failed, setFailed] = useState<IncidentRegion[]>([]);
   const [selected, setSelected] = useState<Incident | null>(null);
-  /** Les repères sont recréés à chaque lecture : le focus se rend à celui du moment. */
-  const markers = useRef(new Map<string, HTMLElement>());
+  /** Les repères posés, recréés à chaque lecture : pour trouver le plus proche d’un appui et rendre le focus. */
+  const markers = useRef(new Map<string, { element: HTMLElement; incident: Incident }>());
   const asked = useRef(new Set<IncidentRegion>());
   const close = view.zoom >= MIN_ZOOM;
   const inView = close && view.bounds ? regionsInView(view.bounds) : [];
@@ -77,28 +88,27 @@ export default function IncidentsLayer({ api, view, onStatus, panelOpen, onBubbl
     const map = api.current;
     if (!map || !close) return;
     const shownMarkers = markers.current;
-    const removals = Object.values(read).flatMap((region) => region.incidents).filter(fitsOnMap).flatMap((incident) => {
-      // La carte ne doit pas prendre l’appui sur un repère pour un point à poser.
-      const open = (event: Event) => {
-        event.stopPropagation();
-        event.preventDefault();
-        setSelected(incident);
-      };
-      // La cible de 44 px est un repère à part, sous tous les disques : elle ne recouvre pas le voisin.
-      const halo = document.createElement("div");
-      halo.className = "incident-halo";
-      halo.setAttribute("aria-hidden", "true");
-      halo.addEventListener("click", open);
+    const removals = Object.values(read).flatMap((region) => region.incidents).filter(fitsOnMap).map((incident) => {
       const element = document.createElement("div");
       element.className = "incident-marker";
       element.tabIndex = 0;
       element.setAttribute("role", "button");
       element.setAttribute("aria-label", t.layer.marker(incident.place));
-      element.addEventListener("click", open);
-      element.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") open(event); });
-      shownMarkers.set(incident.id, element);
-      const position: [number, number] = [incident.lng, incident.lat];
-      return [map.pin(position, halo), map.pin(position, element), () => void shownMarkers.delete(incident.id)];
+      // La carte ne doit pas prendre l’appui sur un repère pour un point à poser.
+      const open = (event: Event, chosen: Incident) => {
+        event.stopPropagation();
+        event.preventDefault();
+        setSelected(chosen);
+      };
+      // Les cibles de 44 px se chevauchent : un appui ouvre le disque le plus proche, pas celui du dessus.
+      element.addEventListener("click", (event) => open(event, event.detail === 0 ? incident : nearest(shownMarkers.values(), event) ?? incident));
+      element.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") open(event, incident); });
+      shownMarkers.set(incident.id, { element, incident });
+      const remove = map.pin([incident.lng, incident.lat], element);
+      return () => {
+        remove();
+        shownMarkers.delete(incident.id);
+      };
     });
     return () => removals.forEach((remove) => remove());
   }, [api, read, close]);
@@ -115,7 +125,7 @@ export default function IncidentsLayer({ api, view, onStatus, panelOpen, onBubbl
   const status = statusWords(inView, read, failed);
   useEffect(() => onStatus(status), [onStatus, status]);
 
-  return selected && <Bubble incident={selected} onClose={() => { markers.current.get(selected.id)?.focus(); setSelected(null); }} />;
+  return selected && <Bubble incident={selected} onClose={() => { markers.current.get(selected.id)?.element.focus(); setSelected(null); }} />;
 }
 
 function statusWords(inView: IncidentRegion[], read: Read, failed: IncidentRegion[]) {

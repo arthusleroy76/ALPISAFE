@@ -19,7 +19,8 @@ Lot du 27/12/2026, avis de `mountain-expert` du même jour. Source et licence : 
 ## Libellés (avis de `mountain-expert` du 27/12/2026, modèle ALBINA et définitions EAWS)
 - Taille : 1 petite, 2 moyenne, 3 grande, 4 très grande, 5 d'ampleur exceptionnelle, et les intermédiaires.
 - Type : plaque, neige sans cohésion, glissement, rupture de corniche, inconnu.
-- Déclenchement : spontanée, par une personne, à l'explosif, par un engin, autre (texte libre non repris), inconnu ; avec `remoteTriggering: Yes`, « …, à distance », « déclenchement à distance, origine inconnue » si l'origine est inconnue, « autre déclenchement, à distance (voir la fiche) » ; rien pour un glissement. Les codes du relais sont ceux d'AlpiSafe.
+- Déclenchement : spontanée, par une personne, à l'explosif, par un engin, autre (texte libre non repris), inconnu ; avec `remoteTriggering: Yes`, « …, à distance », « déclenchement à distance, origine inconnue » si l'origine est inconnue, « autre déclenchement, à distance (voir la fiche) » ; rien pour un glissement.
+  - `natural` avec `remoteTriggering: Yes` se contredit (glossaire EAWS, https://www.avalanches.org/glossary/ : départ spontané = sans surcharge artificielle ; déclenchement à distance = plaque déclenchée par une surcharge hors de sa zone de départ). Décision de l'expert montagne du 27/12/2026 : garder les deux champs sans trancher, « déclenchement noté spontané et à distance (voir la fiche) ». Jamais vu dans la source (0 sur 591 fiches du Tyrol en 2025). Les codes du relais sont ceux d'AlpiSafe.
 - Statut : « fiche en cours de vérification » (`InReview`), « fiche incomplète » (`Incomplete`), rien sinon.
 - **Position au-delà de 500 m** : pas de point sur la carte (il peut tomber sur un autre versant), l'événement reste dans la liste, la couche dit combien. Ce seuil est un jugement de l'expert, sans norme. Précision non dite : le point reste.
 
@@ -27,6 +28,9 @@ Lot du 27/12/2026, avis de `mountain-expert` du même jour. Source et licence : 
 - Haut-Adige et Trentin : liste vide de 2023 au 27/12/2026. L'écran dit que rien n'est publié dans cette source, pas qu'il n'y a pas eu d'avalanche.
 - La saison d'avant n'est pas affichée : en octobre, la liste repart de zéro.
 - La couche n'a pas d'attribution dans le bandeau de la carte : elle est dans le panneau Couches, dans chaque bulle et sur `/fr/sources`.
+
+## Repères de la carte
+Un `Marker` MapLibre par avalanche, cible de 44 px, disque de 18 px ; un appui ouvre le disque le plus proche. Au-delà de quelques centaines de repères (591 au Tyrol en fin de saison 2025), une couche dessinée par la carte serait plus légère. Non codé ; fluidité non mesurée.
 
 ## Code
 `avalanches/logique/incidents.ts`, `donnees/incidents-server.ts`, `donnees/incidents.ts`, `composants/{ObservedAvalanches,IncidentList,IncidentCredit,IncidentsLayer}.tsx`, `shared/i18n/fr-avalanches-observees.ts`. `MapApi` gagne `pin()` et la bulle est rendue par React : importer MapLibre dans le module chargé à la demande découpait la bibliothèque en deux, et sa classe `Popup`, inutilisée ailleurs, ajoutait 1,6 Ko à `/fr/carte` (budget dépassé). Variable `NEXT_PUBLIC_INCIDENTS_URL` (`off` coupe tout).

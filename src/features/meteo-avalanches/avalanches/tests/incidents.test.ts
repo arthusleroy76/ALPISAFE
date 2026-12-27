@@ -46,7 +46,7 @@ describe("lecture des avalanches signalées", () => {
   it("lit déclenchement, distance, statut de la fiche et précisions, sans inventer d'inconnu", () => {
     const third = read()[2];
     expect(third).toMatchObject({ type: "cornice", size: "large_very_large", trigger: "spontane", remote: true, status: "InReview", timeAccuracy: "P3D", locationAccuracyM: 2000, elevationAccuracyM: 200 });
-    expect(plain(t.line(third))).toBe("20 novembre 2026 (à 3 jours près), Cime Lointaine (position à 2 km près), 2 100 m (à 200 m près), orientation non dite, rupture de corniche, taille 3 à 4 (grande à très grande), spontanée, à distance, fiche en cours de vérification");
+    expect(plain(t.line(third))).toBe("20 novembre 2026 (à 3 jours près), Cime Lointaine (position à 2 km près), 2 100 m (à 200 m près), orientation non dite, rupture de corniche, taille 3 à 4 (grande à très grande), déclenchement noté spontané et à distance (voir la fiche), fiche en cours de vérification");
     const words = (over: Partial<typeof third>) => plain(t.line({ ...third, ...over }));
     expect(words({ size: "extreme" })).toContain("taille 5 (d’ampleur exceptionnelle)");
     expect(words({ size: "very_large_extreme" })).toContain("taille 4 à 5 (très grande à d’ampleur exceptionnelle)");
@@ -58,7 +58,7 @@ describe("lecture des avalanches signalées", () => {
     expect(words({ type: "loose" })).toContain("avalanche de neige sans cohésion");
     expect(words({ timeAccuracy: "PT12H" })).toContain("(à 12 h près)");
     expect(words({ status: "Incomplete" })).toContain("fiche incomplète");
-    expect(words({ status: null })).not.toContain("fiche");
+    expect(words({ status: null })).not.toMatch(/fiche (en cours|incomplète)/);
   });
 
   it("à moins de 25 km, avec la distance, les plus récentes d'abord", () => {
