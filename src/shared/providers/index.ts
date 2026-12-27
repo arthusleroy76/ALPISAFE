@@ -20,6 +20,8 @@ export type Providers = {
   swissSnowshoe: Providers["ign"];
   /** Prévision météo d'un point : ses coordonnées sont envoyées, seulement à la demande. */
   weather: { enabled: boolean; url: string };
+  /** Scénarios (ensemble) d'un point : même éditeur, autre hôte ; ses coordonnées sont envoyées, seulement au clic. */
+  ensemble: { enabled: boolean; url: string };
   /** Bulletin d'avalanche suisse (SLF), lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   avalanche: { enabled: boolean; url: string };
   /** Mesures de hauteur de neige des stations du SLF, lues par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
@@ -75,6 +77,7 @@ const DEFAULT_IGN_SEARCH = "https://data.geopf.fr/geocodage";
 const DEFAULT_PHOTON = "https://photon.komoot.io";
 /** Offre gratuite, réservée au non commercial : l'offre payante a un autre hôte et une clé, qui exigera un serveur. */
 const DEFAULT_OPEN_METEO = "https://api.open-meteo.com";
+const DEFAULT_OPEN_METEO_ENSEMBLE = "https://ensemble-api.open-meteo.com";
 
 const service = (value: string) => ({ enabled: value !== "off", url: value.replace(/\/+$/, "") });
 
@@ -216,6 +219,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
       attribution: `Itinéraires : ${SWISSTOPO_LINK}, CAS`,
     },
     weather: service(env.NEXT_PUBLIC_OPEN_METEO_URL || DEFAULT_OPEN_METEO),
+    ensemble: service(env.NEXT_PUBLIC_OPEN_METEO_ENSEMBLE_URL || DEFAULT_OPEN_METEO_ENSEMBLE),
     avalanche: service(env.NEXT_PUBLIC_SLF_BULLETIN_URL || DEFAULT_SLF_BULLETIN),
     snowStations: service(env.NEXT_PUBLIC_SLF_SNOW_URL || DEFAULT_SLF_SNOW),
     nivoFr: service(env.NEXT_PUBLIC_MF_NIVO_URL || DEFAULT_MF_NIVO),
@@ -273,6 +277,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_IGN_SEARCH_URL: process.env.NEXT_PUBLIC_IGN_SEARCH_URL,
   NEXT_PUBLIC_PHOTON_URL: process.env.NEXT_PUBLIC_PHOTON_URL,
   NEXT_PUBLIC_OPEN_METEO_URL: process.env.NEXT_PUBLIC_OPEN_METEO_URL,
+  NEXT_PUBLIC_OPEN_METEO_ENSEMBLE_URL: process.env.NEXT_PUBLIC_OPEN_METEO_ENSEMBLE_URL,
   NEXT_PUBLIC_CATALOGUE_ENABLED: process.env.NEXT_PUBLIC_CATALOGUE_ENABLED,
   NEXT_PUBLIC_REFUGES_LANGUES: process.env.NEXT_PUBLIC_REFUGES_LANGUES,
   NEXT_PUBLIC_REFUGES_GARDIENS: process.env.NEXT_PUBLIC_REFUGES_GARDIENS,
