@@ -40,7 +40,7 @@ export type StyleInput = {
   /** Portions de la trace dont l'orientation et l'altitude sont citées par le bulletin (croisement à la demande), [longitude, latitude]. */
   bulletinMatch?: Array<Array<[number, number]>>;
   /** Couche météo animée choisie, ou `null` sans couche choisie. `id` ne sert qu'à repérer un changement de couche. */
-  weatherLayer?: { id: string; tiles: string; tileSize: number; maxzoom?: number; opacity?: number; attribution: string } | null;
+  weatherLayer?: { id: string; tiles: string; tileSize: number; maxzoom?: number; opacity?: number; paint?: Record<string, number>; attribution: string } | null;
   /** Source groupée du catalogue Refuges & Abris, vide ici : la carte y pose les points. */
   structures?: boolean;
   /** Trace du suivi GPS en cours (onglet Trace) : ses segments, coupures comprises, et la dernière position acceptée. */
@@ -187,7 +187,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
   // Météo animée : au-dessus des surfaces, du relief et de l'eau (un lac ou une mer sous les nuages ne doit pas paraître dégagé),
   // sous le trait de rive, les chemins, les noms et les traces. Sans fondu : chaque image remplace la précédente d'un coup.
   list.push(base({ id: "water", type: "fill", ...omt, "source-layer": "water", paint: { "fill-color": c.water } }, "water"));
-  if (weather) list.push({ id: "weather", type: "raster", source: "weather", paint: { "raster-fade-duration": 0, ...(weather.opacity !== undefined ? { "raster-opacity": weather.opacity } : {}) } });
+  if (weather) list.push({ id: "weather", type: "raster", source: "weather", paint: { "raster-fade-duration": 0, ...weather.paint, ...(weather.opacity !== undefined ? { "raster-opacity": weather.opacity } : {}) } });
   // Contours des glaciers de Suisse : 2023 par-dessus 1973, couleurs distinctes de celles des pentes (1973 vert tireté, 2023 cyan), un léger remplissage pour rester lisibles sur les deux fonds.
   if (glacierOutlines1973) list.push(
     { id: "glacier-outlines-1973-fill", type: "fill", source: "glacier-outlines-1973", paint: { "fill-color": "#40c057", "fill-opacity": 0.12 } },

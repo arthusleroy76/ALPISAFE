@@ -17,6 +17,8 @@ export type WeatherLayerDef = {
   tileSize?: number;
   /** Opacité de la couche sur la carte, 1 par défaut : une image opaque laisse lire la carte dessous. */
   opacity?: number;
+  /** Retouche des couleurs à l'affichage (MapLibre) : les tuiles ne changent pas. */
+  paint?: Partial<Record<"raster-hue-rotate" | "raster-contrast" | "raster-brightness-max", number>>;
   /** Zoom au-delà duquel la tuile est agrandie plutôt que redemandée. */
   maxzoom?: number;
   /** Maille du modèle, à afficher dans la barre de temps. */
@@ -47,9 +49,12 @@ const GIBS_ATTRIBUTION = {
   attributionUrl: "https://nasa-gibs.github.io/gibs-api-docs/",
 };
 
+/** La palette du service va du jaune au rouge, couleurs réservées au degré d'un bulletin (`docs/safety-policy.md`, règles 4 et 5) : on la montre du mauve au bleu. */
+const SNOW_PAINT = { "raster-hue-rotate": 200, "raster-contrast": 0.3, "raster-brightness-max": 0.85 };
+
 export const WEATHER_LAYERS: WeatherLayerDef[] = [
   { id: "clouds", label: "Nuages (satellite)", source: "eumetsat", nature: "satellite", tileSize: 512, opacity: 0.6, maxzoom: 7, mesh: "Satellite Meteosat MTG, image Geo Colour", ...EUMETSAT_ATTRIBUTION },
-  { id: "snowcover", label: "Neige vue du satellite (VIIRS, NASA)", source: "gibs", nature: "satellite-neige", tileSize: 256, opacity: 0.7, maxzoom: 8, mesh: "VIIRS NOAA-20, ≈ 375 m au capteur, ≈ 600 m à l’écran", ...GIBS_ATTRIBUTION },
+  { id: "snowcover", label: "Neige vue du satellite (VIIRS, NASA)", source: "gibs", nature: "satellite-neige", tileSize: 256, opacity: 0.7, paint: SNOW_PAINT, maxzoom: 8, mesh: "VIIRS NOAA-20, ≈ 375 m au capteur, ≈ 600 m à l’écran", ...GIBS_ATTRIBUTION },
   { id: "radar", label: "Radar des précipitations, 2 dernières heures (RainViewer)", source: "rainviewer", nature: "observation", mesh: "Mailles du radar RainViewer", ...RAINVIEWER_ATTRIBUTION },
   { id: "rain", label: "Pluie sur 1 h, prévision ICON-EU (DWD)", source: "dwd", nature: "prevision", layer: "dwd:Icon-eu_reg00625_fd_sl_TOTPREC01H", mesh: "ICON-EU, maille 6,5 km", ...DWD_ATTRIBUTION },
   { id: "snow", label: "Neige cumulée depuis le dernier calcul, prévision ICON-EU (DWD)", source: "dwd", nature: "prevision", layer: "dwd:Icon-eu_reg00625_fd_sl_TOTSNOW", mesh: "ICON-EU, maille 6,5 km", ...DWD_ATTRIBUTION },

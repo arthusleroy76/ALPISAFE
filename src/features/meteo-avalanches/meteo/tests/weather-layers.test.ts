@@ -164,6 +164,11 @@ describe("neige vue du satellite (NASA GIBS)", () => {
     expect(weatherLayerById("snowcover").attributionText.length, "le crédit sur la carte reste court").toBeLessThan(40);
   });
 
+  it("décale la teinte de la seule couche neige : le jaune et le rouge restent au degré d'un bulletin", () => {
+    expect(weatherLayerById("snowcover").paint).toEqual({ "raster-hue-rotate": 200, "raster-contrast": 0.3, "raster-brightness-max": 0.85 });
+    expect(WEATHER_LAYERS.filter((layer) => layer.paint).map((layer) => layer.id)).toEqual(["snowcover"]);
+  });
+
   it("donne les jours UTC de J-5 à J, et ouvre sur la veille", () => {
     const days = gibsFrames(new Date("2026-12-27T23:59:59Z"));
     expect(days).toEqual(["2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"]);

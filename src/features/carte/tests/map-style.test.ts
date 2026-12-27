@@ -392,6 +392,11 @@ describe("couche météo : place dans la pile", () => {
     expect(plain.paint).not.toHaveProperty("raster-opacity");
   });
 
+  it("repeint la couche à l'écran quand elle le demande, sans toucher à son opacité", () => {
+    const paint = { "raster-hue-rotate": 200 };
+    expect(layer(buildStyle(input({ weatherLayer: { ...weatherLayer, paint } })), "weather").paint).toMatchObject({ ...paint, "raster-opacity": 0.6 });
+  });
+
   it("ne met aucune couche météo sans demande", () => {
     expect(order(buildStyle(input()))).not.toContain("weather");
   });

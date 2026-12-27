@@ -580,7 +580,7 @@ export const fr = {
     noImageDay: "Pas d’image pour ce jour.",
     snowUnknown: "Sans couleur : rien vu, ou on ne sait pas.",
     snowSeen: (day: string) => `Neige vue par satellite le ${day}.`,
-    snowLegend: "Couleurs, du jaune pâle au rouge : indice de neige (NDSI), du plus faible au plus fort. Ni une hauteur de neige ni un danger.",
+    snowLegend: "Indice de neige (NDSI) : mauve pâle, indice faible ; bleu, indice fort. Ni une hauteur de neige ni un danger.",
   },
   terrainDown: "Le relief ne se charge pas : la carte reste en 2D. Ta trace et son profil sont conservés.",
   noWebgl: "Ce navigateur ne peut pas dessiner la carte (WebGL 2 indisponible). Tu peux quand même importer ta trace et lire son profil.",

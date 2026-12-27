@@ -435,7 +435,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const weatherLayer = useMemo(
     () => (weatherLayerDef && weatherTileUrl
       ? {
-        id: weatherLayerDef.id, tiles: weatherTileUrl, tileSize: weatherLayerDef.tileSize ?? 256, opacity: weatherLayerDef.opacity,
+        id: weatherLayerDef.id, tiles: weatherTileUrl, tileSize: weatherLayerDef.tileSize ?? 256, opacity: weatherLayerDef.opacity, paint: weatherLayerDef.paint,
         maxzoom: weatherLayerDef.source === "rainviewer" ? RAINVIEWER_MAXZOOM : weatherLayerDef.maxzoom,
         attribution: weatherLayerDef.source === "eumetsat" ? eumetviewAttributionText(frameTimes.at(-1)) : weatherLayerDef.attributionText,
       }
