@@ -13,7 +13,7 @@ import {
   type Draft,
   type OwnDeclaration,
 } from "@/features/refuges/logique/declarations";
-import { currentByField, directDraft, foldCount, needsConfirmation, parisDay, replacesPresence, type Current, type GuardedHut } from "@/features/refuges/logique/guardian";
+import { currentByField, directDraft, foldCount, needsConfirmation, parisDay, replacedBy, replacesPresence, type Current, type GuardedHut } from "@/features/refuges/logique/guardian";
 import { declarationErrors, declaredDay, declaredFields, declaredPeriod, declaredRoles, declaredValue } from "@/shared/i18n/fr-refuges-declarations";
 import { gardien as t } from "@/shared/i18n/fr-refuges-gardien";
 import { Fold } from "@/ui/composants/Fold";
@@ -28,14 +28,24 @@ const FOLDS: Array<{ title: string; fields: readonly DeclaredField[] }> = [
 
 /** Là où un message s'affiche et où le clavier revient : un champ, les périodes à venir ou les propositions. */
 type Zone = DeclaredField | "avenir" | "attente";
-type Result = { outcome: DeclarationOutcome; done: string };
+type Result = { outcome: DeclarationOutcome; done: string; warn?: boolean };
 type Conflict = { draft: Draft; closures: OwnDeclaration[] };
 
-type Props = { hut: GuardedHut; name: string; takeFocus: boolean; onLost: () => void };
+type Props = {
+  hut: GuardedHut;
+  name: string;
+  /** Ce qui distingue ce refuge d'un autre du même nom. */
+  place: string;
+  /** La base refuse : le droit est-il perdu (`null`), réduit, ou illisible ? */
+  onRefused: (structure: string) => Promise<GuardedHut | null | "failed">;
+  onDone: () => void;
+};
 
-export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
-  const { structure, directPublication: direct } = hut;
-  const today = parisDay(new Date());
+export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) {
+  const { structure, target, directPublication: direct } = hut;
+  const sources = hut.sources.join(",");
+  const canPublish = (item: OwnDeclaration) => hut.directs.includes(item.structure);
+  const [today, setToday] = useState(() => parisDay(new Date()));
   const [declarations, setDeclarations] = useState<OwnDeclaration[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
@@ -51,22 +61,41 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
 
   const read = useCallback(
     () =>
-      ownDeclarations(structure)
-        .catch(() => ({ outcome: "panne" as const, declarations: [] }))
-        .then((result) => {
-          if (result.outcome === "non-habilite") return onLost();
-          setFailed(result.outcome !== "ok");
-          if (result.outcome === "ok") setDeclarations(result.declarations);
+      Promise.all(sources.split(",").map((id) => ownDeclarations(id).catch(() => ({ outcome: "panne" as const, declarations: [] }))))
+        .then(async (results) => {
+          if (results.some((result) => result.outcome === "non-habilite") && (await onRefused(structure)) === null) return false;
+          const ok = results.every((result) => result.outcome === "ok");
+          setFailed(!ok);
+          // La base rend les lignes de la dernière déclarée à la première : des fiches réunies gardent cet ordre.
+          if (ok) setDeclarations(results.flatMap((result) => result.declarations).sort((a, b) => b.declaredOn.localeCompare(a.declaredOn)));
+          return ok;
         }),
-    [structure, onLost],
+    [sources, structure, onRefused],
   );
 
   useEffect(() => {
     void read();
   }, [read]);
+  // Au retour sur l'onglet et au changement de jour : l'écran suit la date, la base est relue.
   useEffect(() => {
-    if (takeFocus) title.current?.focus();
-  }, [takeFocus]);
+    let shown = parisDay(new Date());
+    const refresh = () => {
+      shown = parisDay(new Date());
+      setToday(shown);
+      void read();
+    };
+    const back = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    const timer = setInterval(() => {
+      if (parisDay(new Date()) !== shown) refresh();
+    }, 30_000);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [read]);
   // Après l'affichage : les boutons bloqués pendant l'envoi sont de nouveau utilisables.
   useEffect(() => {
     if (!focus) return;
@@ -81,16 +110,24 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
     const trigger = document.activeElement;
     setSending(true);
     setMessage(null);
-    const { outcome, done } = await work().catch((): Result => ({ outcome: "panne", done: "" }));
+    const { outcome, done, warn } = await work().catch((): Result => ({ outcome: "panne", done: "" }));
+    let text = outcome === "ok" ? done : declarationErrors[outcome];
     if (outcome === "non-habilite") {
-      onLost();
-      return false;
+      const still = await onRefused(structure);
+      if (still === null) return false;
+      if (still === "failed") text = declarationErrors.panne;
+      else {
+        const demoted = hut.directs.some((id) => still.sources.includes(id) && !still.directs.includes(id));
+        text = demoted ? t.directLost : declarationErrors.close;
+      }
     }
     await read();
     inFlight.current = false;
     setSending(false);
+    setToday(parisDay(new Date()));
     const ok = outcome === "ok";
-    setMessage({ zone, text: ok ? done : declarationErrors[outcome], warn: !ok });
+    if (ok) onDone();
+    setMessage({ zone, text, warn: warn ?? !ok });
     setFocus({ zone, element: ok ? null : trigger });
     return ok;
   }
@@ -99,23 +136,30 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
   async function save(draft: Draft, closures: OwnDeclaration[]) {
     setConflict(null);
     const saved = await run(draft.field, async () => {
-      const { outcome, pending } = await declare(structure, draft);
+      const { outcome, pending } = await declare(target, draft);
       if (outcome !== "ok") return { outcome, done: "" };
+      // Publication directe perdue en route : rien à retirer, rien n'est publié.
+      if (pending && direct) {
+        await onRefused(structure);
+        return { outcome, done: t.sentInstead(closures.length > 0), warn: true };
+      }
       const value = declaredValue(draft.field, draft.value);
       for (const closure of closures) {
         const withdrawn = await withdrawDeclaration(closure.id).catch(() => "panne" as const);
-        if (withdrawn !== "ok" && withdrawn !== "close") return { outcome, done: t.notWithdrawn(declarationErrors[withdrawn]) };
+        if (withdrawn !== "ok" && withdrawn !== "close") {
+          return { outcome, done: t.notWithdrawn(draft.field === "ouverture", declarationErrors[withdrawn]), warn: true };
+        }
       }
       return { outcome, done: pending ? t.sent(value) : t.saved(value) };
     });
-    if (saved) setForm(null);
+    if (saved) setForm((open) => (open === draft.field ? null : open));
   }
 
   function submit(draft: Draft) {
     const closures = conflicts(declarations ?? [], draft);
     setMessage(null);
     if (!closures.length) void save(draft, []);
-    else if (direct && replacesPresence(draft, closures, today)) void save(draft, closures);
+    else if (direct && replacesPresence(draft, closures, parisDay(new Date()))) void save(draft, closures);
     else setConflict({ draft, closures });
   }
 
@@ -144,8 +188,9 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
       field={field}
       current={fields?.get(field) ?? []}
       direct={direct}
+      canPublish={canPublish}
       sending={sending}
-      onChoice={(value) => submit(directDraft(field, value, today))}
+      onChoice={(value) => submit(directDraft(field, value, parisDay(new Date())))}
       onForm={(button) => openForm(field, button)}
       formOpen={form === field}
       onConfirm={(item) => void confirm(item, field)}
@@ -170,6 +215,7 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
         <ConflictQuestion
           conflict={conflict}
           today={today}
+          target={target}
           direct={direct}
           sending={sending}
           onSave={(closures) => void save(conflict.draft, closures)}
@@ -186,6 +232,7 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
   return (
     <div ref={root}>
       <h2 ref={title} className="gardien-nom" tabIndex={-1}>{name}</h2>
+      {place && <p className="gardien-meta">{place}</p>}
       <p className="gardien-meta">{t.role(hut.roles.map((role) => declaredRoles[role]).join(", "))}</p>
       <p className="gardien-meta">{t.publicNotice}</p>
       {!direct && <p className="notice">{t.validationNotice}</p>}
@@ -194,7 +241,7 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
         {failed && (
           <p className="notice notice-warn">
             {declarations ? t.declarationsStale : t.declarationsFailed}{" "}
-            <button type="button" className="button button-quiet" onClick={() => void read()}>{t.retry}</button>
+            <button type="button" className="button button-quiet" onClick={() => void read().then((ok) => ok && title.current?.focus())}>{t.retry}</button>
           </p>
         )}
         {!declarations && !failed && <p>{t.declarationsLoading}</p>}
@@ -225,12 +272,12 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
           })}
 
           <Periods zone="avenir" title={t.coming} empty={t.comingEmpty} items={coming} sending={sending}
-            canWithdraw={() => direct} onWithdraw={(item) => void withdraw(item, "avenir")}>
+            canWithdraw={canPublish} onWithdraw={(item) => void withdraw(item, "avenir")}>
             {messageFor("avenir")}
           </Periods>
           {(!direct || waiting.length > 0 || message?.zone === "attente") && (
             <Periods zone="attente" title={t.waiting} empty={t.waitingEmpty} items={waiting} sending={sending}
-              canWithdraw={(item) => direct || item.mine} onWithdraw={(item) => void withdraw(item, "attente")}>
+              canWithdraw={(item) => canPublish(item) || item.mine} onWithdraw={(item) => void withdraw(item, "attente")}>
               {messageFor("attente")}
             </Periods>
           )}
@@ -244,6 +291,7 @@ type FieldProps = {
   field: DeclaredField;
   current: Current<OwnDeclaration>[];
   direct: boolean;
+  canPublish: (item: OwnDeclaration) => boolean;
   sending: boolean;
   formOpen: boolean;
   onChoice: (value: string) => void;
@@ -260,7 +308,7 @@ function dates(item: OwnDeclaration) {
   return [period, t.declaredOn(declaredDay(item.declaredOn)), confirmed, declaredRoles[item.role]].filter(Boolean).join(" · ");
 }
 
-function Field({ field, current, direct, sending, formOpen, onChoice, onForm, onConfirm, onWithdraw, children }: FieldProps) {
+function Field({ field, current, direct, canPublish, sending, formOpen, onChoice, onForm, onConfirm, onWithdraw, children }: FieldProps) {
   const id = useId();
   const { label, values, help } = declaredFields[field];
   const choices = choicesFor(field);
@@ -273,10 +321,10 @@ function Field({ field, current, direct, sending, formOpen, onChoice, onForm, on
       {current.map(({ declaration, status }) => (
         <div key={declaration.id} className="gardien-valeur">
           <p className="gardien-dit" id={`${id}-${declaration.id}`}>{declaredValue(field, declaration.value)}</p>
-          <p className="gardien-meta"><b>{t.status[status]}</b> · {dates(declaration)}</p>
-          {direct && (
-            <Gestes item={declaration} describedBy={`${id}-${declaration.id}`} sending={sending} onWithdraw={onWithdraw}>
-              <button type="button" className="button button-quiet" aria-describedby={`${id}-${declaration.id}`} disabled={sending} onClick={() => onConfirm(declaration)}>{t.still}</button>
+          <p className="gardien-meta" id={`${id}-${declaration.id}-dates`}><b>{t.status[status]}</b> · {dates(declaration)}</p>
+          {canPublish(declaration) && (
+            <Gestes item={declaration} describedBy={`${id}-${declaration.id} ${id}-${declaration.id}-dates`} sending={sending} onWithdraw={onWithdraw}>
+              <button type="button" className="button button-quiet" aria-describedby={`${id}-${declaration.id} ${id}-${declaration.id}-dates`} disabled={sending} onClick={() => onConfirm(declaration)}>{t.still}</button>
             </Gestes>
           )}
         </div>
@@ -317,17 +365,16 @@ function Gestes({ item, describedBy, sending, onWithdraw, children }: GestesProp
 
   return (
     <div className="gardien-gestes">
+      {children}
       {asking ? (
         <>
-          <button type="button" className="button" aria-describedby={describedBy} disabled={sending} onClick={() => onWithdraw(item)}>{t.withdrawConfirm}</button>
+          {/* « Annuler » prend la place de « Retirer » : un double toucher ne retire rien. */}
           <button ref={cancel} type="button" className="button button-quiet" onClick={() => { cancelled.current = true; setAsking(false); }}>{t.cancel}</button>
+          <button type="button" className="button" aria-describedby={describedBy} disabled={sending} onClick={() => onWithdraw(item)}>{t.withdrawConfirm}</button>
         </>
       ) : (
-        <>
-          {children}
-          <button ref={withdraw} type="button" className="button button-quiet" aria-describedby={describedBy} disabled={sending}
-            onClick={() => (needsConfirmation(item) ? setAsking(true) : onWithdraw(item))}>{t.withdraw}</button>
-        </>
+        <button ref={withdraw} type="button" className="button button-quiet" aria-describedby={describedBy} disabled={sending}
+          onClick={() => (needsConfirmation(item) ? setAsking(true) : onWithdraw(item))}>{t.withdraw}</button>
       )}
     </div>
   );
@@ -336,31 +383,48 @@ function Gestes({ item, describedBy, sending, onWithdraw, children }: GestesProp
 type QuestionProps = {
   conflict: Conflict;
   today: string;
+  target: string;
   direct: boolean;
   sending: boolean;
   onSave: (withdraw: OwnDeclaration[]) => void;
   onCancel: () => void;
 };
 
+const inSentence = (start: string, end: string | null) => declaredPeriod(start, end).replace(/^./, (first) => first.toLowerCase());
+
 /** Une fermeture datée chevauche la saisie : rien ne part avant la réponse. */
-function ConflictQuestion({ conflict, today, direct, sending, onSave, onCancel }: QuestionProps) {
+function ConflictQuestion({ conflict, today, target, direct, sending, onSave, onCancel }: QuestionProps) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.focus(), [conflict]);
+  const { draft, closures } = conflict;
+  const replaced = replacedBy(draft, closures, target);
+  const others = closures.filter((closure) => !replaced.includes(closure));
+  const opening = draft.field === "ouverture";
+  const said = (value: string, start: string, end: string | null) => `« ${declaredValue(draft.field, value)} » ${inSentence(start, end)}`;
+
   return (
-    <div ref={box} tabIndex={-1} className="notice notice-warn gardien-question">
-      {conflict.closures.map((closure) => {
+    <div ref={box} tabIndex={-1} role="group" aria-label={t.question} className="notice notice-warn gardien-question">
+      {replaced.map((closure) => (
+        <p key={closure.id}>{t.replaces(direct, said(closure.value, closure.start, closure.end), said(draft.value, draft.start, draft.end))}</p>
+      ))}
+      {others.map((closure) => {
         const value = declaredValue(closure.field, closure.value);
-        const period = declaredPeriod(closure.start, closure.end);
         return (
           <p key={closure.id}>
-            {closure.start <= today ? t.conflictStarted(declaredDay(closure.end!), value) : t.conflictComing(period.charAt(0).toLowerCase() + period.slice(1), value)}
+            {closure.start <= today
+              ? t.conflictStarted(opening, declaredDay(closure.end!), value)
+              : t.conflictComing(opening, inSentence(closure.start, closure.end), value)}
           </p>
         );
       })}
-      <p>{direct ? t.keepWarning : t.proposeWarning}</p>
+      {others.length > 0 && <p>{!direct ? t.proposeWarning(opening) : replaced.length ? t.otherWarning(opening) : t.keepWarning(opening)}</p>}
       <div className="gardien-gestes">
-        {direct && <button type="button" className="button" disabled={sending} onClick={() => onSave(conflict.closures)}>{t.withdrawAndSave}</button>}
-        <button type="button" className="button" disabled={sending} onClick={() => onSave([])}>{direct ? t.keepBoth : t.proposeAnyway}</button>
+        {direct && others.length > 0 && (
+          <button type="button" className="button" disabled={sending} onClick={() => onSave(others)}>{(replaced.length ? t.withdrawOthers : t.withdrawAndSave)(others.length > 1)}</button>
+        )}
+        <button type="button" className="button" disabled={sending} onClick={() => onSave([])}>
+          {!direct ? t.proposeAnyway : replaced.length ? t.replaceAndSave : t.keepBoth}
+        </button>
         <button type="button" className="button button-quiet" onClick={onCancel}>{t.cancel}</button>
       </div>
     </div>

@@ -1,7 +1,11 @@
 /* Espace gardien : un seul bloc, les champs séparés par l'espace, aucun filet. */
 .gardien { display: grid; gap: 1rem; justify-items: start; min-width: 0; padding: clamp(1rem, 4vw, 2rem); border: 1px solid transparent; border-radius: 1.5rem; background: var(--as-surface); overflow-wrap: anywhere; }
-.gardien > * { justify-self: stretch; min-width: 0; }
-.gardien > .button { justify-self: start; }
+.gardien > *, .gardien-contenu > * { justify-self: stretch; min-width: 0; }
+.gardien-contenu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; justify-items: start; }
+/* La zone d'annonce vide ne prend pas de place, mais reste là pour les lecteurs d'écran. */
+.gardien-contenu > [aria-live]:empty { margin-bottom: -1rem; }
+.gardien-contenu > div > .button { margin-top: .75rem; }
+.gardien > .button, .gardien-contenu > .button, .gardien-contenu > div > .button { justify-self: start; }
 .page-text .gardien p { margin: 0; font-size: 1rem; }
 .page-text .gardien h2 { margin: 2.25rem 0 .5rem; font-size: 1.35rem; font-weight: 500; letter-spacing: -.01em; }
 .page-text .gardien .gardien-nom { margin: 0 0 .25rem; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 300; }

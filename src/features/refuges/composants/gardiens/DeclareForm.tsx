@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { checkDraft, choicesFor, type DeclaredField, type Draft } from "@/features/refuges/logique/declarations";
+import { parisDay } from "@/features/refuges/logique/guardian";
 import { declarationErrors, declaredFields } from "@/shared/i18n/fr-refuges-declarations";
 import { gardien as t } from "@/shared/i18n/fr-refuges-gardien";
 
@@ -23,8 +24,10 @@ export function DeclareForm({ field, today, direct, sending, onSubmit, onEdit, o
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const [value, setValue] = useState("");
-  const [start, setStart] = useState(today);
-  const [end, setEnd] = useState(field === "presence" ? today : "");
+  // `null` : pas touché, la case suit le jour même après minuit.
+  const [start, setStart] = useState<string | null>(null);
+  const [end, setEnd] = useState<string | null>(null);
+  const defaultEnd = (day: string) => (field === "presence" ? day : "");
   const [error, setError] = useState<string | null>(null);
   const choices = choicesFor(field);
   const { label, values } = declaredFields[field];
@@ -40,8 +43,11 @@ export function DeclareForm({ field, today, direct, sending, onSubmit, onEdit, o
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    const draft = { field, value: free ? value.trim() : value, start, end: end || null };
-    const invalid = checkDraft(draft, today);
+    // Une date à moitié saisie se lit vide : sans ce contrôle, elle deviendrait « sans fin ».
+    if ([...form.current!.querySelectorAll<HTMLInputElement>('input[type="date"]')].some((input) => input.validity.badInput)) return setError(t.badDate);
+    const now = parisDay(new Date());
+    const draft = { field, value: free ? value.trim() : value, start: start ?? now, end: (end ?? defaultEnd(now)) || null };
+    const invalid = checkDraft(draft, now);
     setError(invalid && declarationErrors[invalid]);
     if (!invalid) onSubmit(draft);
   }
@@ -71,11 +77,11 @@ export function DeclareForm({ field, today, direct, sending, onSubmit, onEdit, o
       <div className="gardien-dates">
         <label className="compte-field">
           <span>{t.from}</span>
-          <input type="date" min={shift(today, -1)} max={shift(today, 550)} value={start} onChange={(event) => edit(setStart)(event.target.value)} />
+          <input type="date" min={shift(today, -1)} max={shift(today, 550)} value={start ?? today} onChange={(event) => edit(setStart)(event.target.value)} />
         </label>
         <label className="compte-field">
           <span>{t.until}</span>
-          <input type="date" min={today} max={shift(today, 550)} value={end} onChange={(event) => edit(setEnd)(event.target.value)} />
+          <input type="date" min={today} max={shift(today, 550)} value={end ?? defaultEnd(today)} onChange={(event) => edit(setEnd)(event.target.value)} />
         </label>
       </div>
       {!direct && <p className="gardien-meta">{t.validationShort}</p>}

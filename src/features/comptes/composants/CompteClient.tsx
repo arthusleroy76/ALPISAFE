@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PASSWORD_MIN_LENGTH, checkPassword, deleteAccountOutcome, emailMatches, resetPasswordOutcome, signInOutcome, signUpOutcome } from "@/features/comptes/logique/accounts";
 import { fr } from "@/shared/i18n/fr";
-import { gardien } from "@/shared/i18n/fr-refuges-gardien";
+import { gardienLink } from "@/shared/i18n/fr-refuges-gardien-lien";
 import { providers } from "@/shared/providers";
 import { createSupabaseBrowserClient } from "@/shared/supabase/supabase-browser";
 
@@ -228,7 +228,7 @@ export function CompteClient() {
         <>
           <section className="compte-session" aria-live="polite">
             <p className="compte-identity">{t.connectedAs(connectedEmail)}</p>
-            {providers.guardians.enabled && <Link href="/fr/refuges/gardien" className="compte-back">{gardien.accountLink}</Link>}
+            {providers.guardians.enabled && <Link href="/fr/refuges/gardien" className="compte-back">{gardienLink}</Link>}
             <button type="button" className="button" onClick={onSignOut} disabled={signingOut}>{signingOut ? t.signingOut : t.signOut}</button>
           </section>
           <DeleteAccountSection supabase={supabase} email={connectedEmail} onDeleted={() => setAccountDeleted(true)} />

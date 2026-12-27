@@ -4,22 +4,35 @@ import { declaredToday, isRestrictive, type Declaration, type DeclaredField, typ
 const PARIS = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
 export const parisDay = (now: Date) => PARIS.format(now);
 
-export type GuardedHut = { structure: string; roles: Role[]; directPublication: boolean };
+export type GuardedHut = {
+  /** L'identifiant courant de la fiche. */
+  structure: string;
+  /** Sous lequel part une nouvelle déclaration : le courant s'il est habilité, sinon l'ancien. */
+  target: string;
+  /** Les identifiants habilités, dont les déclarations sont lues. */
+  sources: string[];
+  /** Ceux d'entre eux à publication directe. */
+  directs: string[];
+  roles: Role[];
+  /** La publication directe de `target`. */
+  directPublication: boolean;
+};
 
-/** Une habilitation lie un compte, un rôle et un refuge : deux rôles sur un même refuge n'en font qu'un à l'écran. */
-export function guardedHuts(habilitations: Array<{ structure: string; role: Role; directPublication: boolean }>): GuardedHut[] {
-  const huts = new Map<string, GuardedHut>();
-  for (const { structure, role, directPublication } of habilitations) {
-    const hut = huts.get(structure) ?? { structure, roles: [], directPublication: false };
-    huts.set(structure, { structure, roles: [...new Set([...hut.roles, role])], directPublication: hut.directPublication || directPublication });
+/**
+ * Un refuge par fiche : deux rôles sur un même refuge, ou deux fiches réunies (`moved` mène de l'ancien identifiant
+ * au courant), n'en font qu'un à l'écran.
+ */
+export function guardedHuts(habilitations: Array<{ structure: string; role: Role; directPublication: boolean }>, moved: Record<string, string> = {}): GuardedHut[] {
+  const groups = new Map<string, typeof habilitations>();
+  for (const habilitation of habilitations) {
+    const current = moved[habilitation.structure] ?? habilitation.structure;
+    groups.set(current, [...(groups.get(current) ?? []), habilitation]);
   }
-  return [...huts.values()];
-}
-
-/** `moved` mène d'un identifiant de fiche réunie à la fiche qui reste. */
-export function hutName(structure: string, points: Array<{ id: string; name: string | null }>, moved: Record<string, string>): string | null {
-  const id = moved[structure] ?? structure;
-  return points.find((point) => point.id === id)?.name ?? null;
+  return [...groups].map(([structure, group]) => {
+    const sources = [...new Set(group.map((h) => h.structure))].sort((a, b) => Number(b === structure) - Number(a === structure));
+    const directs = sources.filter((id) => group.some((h) => h.structure === id && h.directPublication));
+    return { structure, target: sources[0], sources, directs, roles: [...new Set(group.map((h) => h.role))], directPublication: directs.includes(sources[0]) };
+  });
 }
 
 /** La déclaration d'une touche : à partir d'aujourd'hui, sans fin ; une présence ne vaut que pour le jour. */
@@ -50,3 +63,12 @@ export const needsConfirmation = (item: OwnDeclaration) =>
 export const replacesPresence = (draft: Draft, closures: Declaration[], today: string) =>
   draft.field === "presence" && draft.start === today && draft.end === today
   && closures.length > 0 && closures.every((closure) => closure.start === today && closure.end === today);
+
+/**
+ * Les fermetures que la base remplacera par la saisie : même refuge, même début, et la nouvelle est elle aussi une
+ * fermeture datée (`refuge_remplacer`). Les garder toutes deux est alors impossible.
+ */
+export const replacedBy = <T extends Declaration>(draft: Draft, closures: T[], target: string): T[] =>
+  draft.end !== null && isRestrictive(draft.field, draft.value)
+    ? closures.filter((closure) => closure.structure === target && closure.start === draft.start)
+    : [];

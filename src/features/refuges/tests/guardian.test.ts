@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Declaration } from "@/features/refuges/logique/declarations";
-import { currentByField, directDraft, foldCount, guardedHuts, hutName, needsConfirmation, parisDay, replacesPresence } from "@/features/refuges/logique/guardian";
+import { currentByField, directDraft, foldCount, guardedHuts, needsConfirmation, parisDay, replacedBy, replacesPresence } from "@/features/refuges/logique/guardian";
 
 // Déclarations et refuges fictifs.
 const TODAY = "2027-01-15";
@@ -15,23 +15,34 @@ describe("espace gardien", () => {
     expect(parisDay(new Date("2027-07-14T21:59:00Z"))).toBe("2027-07-14");
   });
 
-  it("un refuge par structure, avec ses rôles ; la publication directe d'une habilitation suffit", () => {
-    const row = { id: "h", expiresOn: null };
+  it("un refuge par fiche, avec ses rôles ; la publication directe d'une habilitation suffit", () => {
     expect(guardedHuts([
-      { ...row, structure: "r000000000001", role: "contributeur", directPublication: false },
-      { ...row, structure: "r000000000001", role: "gardien", directPublication: true },
-      { ...row, structure: "r000000000002", role: "contributeur", directPublication: false },
+      { structure: "r000000000001", role: "contributeur", directPublication: false },
+      { structure: "r000000000001", role: "gardien", directPublication: true },
+      { structure: "r000000000002", role: "contributeur", directPublication: false },
     ])).toEqual([
-      { structure: "r000000000001", roles: ["contributeur", "gardien"], directPublication: true },
-      { structure: "r000000000002", roles: ["contributeur"], directPublication: false },
+      { structure: "r000000000001", target: "r000000000001", sources: ["r000000000001"], directs: ["r000000000001"], roles: ["contributeur", "gardien"], directPublication: true },
+      { structure: "r000000000002", target: "r000000000002", sources: ["r000000000002"], directs: [], roles: ["contributeur"], directPublication: false },
     ]);
   });
 
-  it("retrouve le nom d'un refuge, même sous un ancien identifiant", () => {
-    const points = [{ id: "r000000000002", name: "Refuge Fictif" }, { id: "r000000000003", name: null }];
-    expect(hutName("r000000000001", points, { r000000000001: "r000000000002" })).toBe("Refuge Fictif");
-    expect(hutName("r000000000003", points, {})).toBeNull();
-    expect(hutName("r000000000009", points, {})).toBeNull();
+  it("réunit les fiches fusionnées : le neuf part sur l'identifiant courant s'il est habilité, sinon sur l'ancien", () => {
+    const moved = { r000000000009: "r000000000001" };
+    const old = { structure: "r000000000009", role: "gardien", directPublication: true } as const;
+    expect(guardedHuts([old, { structure: "r000000000001", role: "gardien", directPublication: false }], moved)).toEqual([
+      { structure: "r000000000001", target: "r000000000001", sources: ["r000000000001", "r000000000009"], directs: ["r000000000009"], roles: ["gardien"], directPublication: false },
+    ]);
+    expect(guardedHuts([old], moved)[0]).toMatchObject({ structure: "r000000000001", target: "r000000000009", directPublication: true });
+  });
+
+  it("dit ce que la base remplacera : une fermeture datée de même début, sur le même identifiant", () => {
+    const closure = declaration({ value: "ferme", start: TODAY, end: "2027-02-15" });
+    const draft = { field: "ouverture" as const, value: "ferme", start: TODAY, end: "2027-01-25" };
+    expect(replacedBy(draft, [closure], "r000000000001")).toEqual([closure]);
+    expect(replacedBy({ ...draft, start: "2027-01-16" }, [closure], "r000000000001")).toEqual([]);
+    expect(replacedBy({ ...draft, end: null }, [closure], "r000000000001")).toEqual([]);
+    expect(replacedBy({ ...draft, value: "ouvert" }, [closure], "r000000000001")).toEqual([]);
+    expect(replacedBy(draft, [closure], "r000000000002")).toEqual([]);
   });
 
   it("une touche déclare à partir d'aujourd'hui, sans fin ; la présence pour aujourd'hui seulement", () => {
