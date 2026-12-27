@@ -134,12 +134,12 @@ export function formatMoment(time: number, timeZone: string) {
   return `${p.day}/${p.month} à ${p.hour} h ${p.minute}`;
 }
 
-export type Day = { key: string; label: string; hours: Hour[] };
+export type Day<T extends { time: number } = Hour> = { key: string; label: string; hours: T[] };
 
 /** Les jours à l'heure du point demandé, pas à celle de l'appareil. */
-export function groupByDay(hours: Hour[], timeZone: string): Day[] {
+export function groupByDay<T extends { time: number } = Hour>(hours: T[], timeZone: string): Day<T>[] {
   const label = new Intl.DateTimeFormat("fr-FR", { timeZone, weekday: "long", day: "numeric", month: "long" });
-  const days: Day[] = [];
+  const days: Day<T>[] = [];
   for (const hour of hours) {
     const p = parts(hour.time, timeZone);
     const key = `${p.year}-${p.month}-${p.day}`;
