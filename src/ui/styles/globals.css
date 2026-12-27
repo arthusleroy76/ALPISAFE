@@ -1090,8 +1090,11 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 .incident-marker:focus-visible { outline: none; }
 .incident-marker:focus-visible::before { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .map-bubble { position: absolute; z-index: 4; top: calc(var(--map-top) + 4.2rem); left: calc(var(--panel-w) + .6rem); width: min(20rem, calc(100% - var(--panel-w) - 4.6rem)); max-height: 45%; overflow: auto; padding: .75rem; background: var(--as-surface); color: var(--as-ink); box-shadow: 0 .3rem 1rem rgb(0 0 0 / .2); }
-.map-bubble ul { margin: 0; padding: 0; list-style: none; }
-.map-bubble li { padding-block: .5rem; border-top: 1px solid var(--as-line); }
+/* « Fermer » reste en haut quand la bulle défile : sur téléphone il n’y a pas d’Échap. Le fond plein cache le texte qui passe autour. */
+.map-bubble > button:first-child { position: sticky; top: 0; z-index: 1; width: 100%; justify-content: flex-start; background: var(--as-surface); }
+.map-bubble > button:first-child::before { content: ""; position: absolute; inset: -.75rem; z-index: -1; background: var(--as-surface); }
+.map-bubble ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.map-bubble li { padding: .5rem .6rem; border-radius: var(--as-radius); background: var(--as-surface-alt); }
 .map-bubble a { color: var(--as-ink); text-decoration: underline; }
 /* Téléphone : la bulle s’arrête au-dessus du panneau et des sources de la carte. */
 @media (max-width: 767px) { .map-bubble { max-height: calc(100% - var(--map-top) - 4.2rem - var(--sheet-h) - var(--tabs-h) - 3rem); } }

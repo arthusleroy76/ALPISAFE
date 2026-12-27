@@ -144,7 +144,8 @@ export default function IncidentsLayer({ api, view, onStatus, panelOpen, onBubbl
   const status = statusWords(inView, read, failed);
   useEffect(() => onStatus(status), [onStatus, status]);
 
-  return selected && <Bubble incidents={bubbled} onClose={() => { markers.current.get(selected.id)?.element.focus(); setSelected(null); }} />;
+  // `key` : chaque activation remonte la bulle, qui reprend le focus et revient en haut, même pour un autre repère du même point.
+  return selected && <Bubble key={selected.id} incidents={bubbled} onClose={() => { markers.current.get(selected.id)?.element.focus(); setSelected(null); }} />;
 }
 
 function statusWords(inView: IncidentRegion[], read: Read, failed: IncidentRegion[]) {

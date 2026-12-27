@@ -107,6 +107,8 @@ describe("lecture des avalanches signalées", () => {
     const all = read();
     const one = all.find((i) => i.id === "fictif-7")!;
     expect(samePosition(all, one).map((i) => i.id)).toEqual(["fictif-6", "fictif-7", "fictif-5"]);
+    // Deux régions lues se suivent sans ordre commun : le tri ne doit rien à l'ordre d'arrivée.
+    expect(samePosition([...all].reverse(), one).map((i) => i.id)).toEqual(["fictif-6", "fictif-7", "fictif-5"]);
     expect(samePosition(all, all[0]).map((i) => i.id)).toEqual(["fictif-1"]);
     expect(samePosition(all, { ...one, lng: one.lng + 0.00001 })).toEqual([]);
   });
