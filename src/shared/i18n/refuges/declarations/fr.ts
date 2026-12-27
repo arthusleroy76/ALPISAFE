@@ -29,9 +29,14 @@ export const fr = {
   from: "À partir du {start}",
   on: "Le {start}",
   between: "Du {start} au {end}",
-  contradiction: "Ne concorde pas avec le bloc « {block} » de cette fiche, qui indique « {value} » ({source}). AlpiSafe ne tranche pas.",
+  contradiction: "Ne concorde pas avec le bloc «\u00a0{block}\u00a0» de cette fiche, qui indique «\u00a0{value}\u00a0» ({source}). AlpiSafe ne tranche pas.",
   asWritten: "Texte du déclarant, tel qu’écrit.",
   places: { one: "{count} place", other: "{count} places" },
+  /** Ce qu'une valeur ne dit pas, par champ puis par valeur : les mêmes phrases que dans l'espace gardien. */
+  limits: {
+    eau: { oui: declaredFields.eau.help! },
+    espaceHiver: { disponible: declaredFields.espaceHiver.help! },
+  } as Partial<Record<DeclaredField, Record<string, string>>>,
   fields: declaredFields as Record<DeclaredField, { label: string; values: Record<string, string> }>,
 };
 

@@ -74,7 +74,7 @@ describe("bloc « Déclaré par le refuge »", () => {
   it("contradiction avec le bloc « État » : dite sans trancher, seulement si les deux valeurs sont connues", () => {
     const sheet = structure({ claims: [claim({ field: "ouverture", value: "ouvert", confirmedOn: "2027-01-12", sourceDate: "2027-01-12" })] });
     const read: DeclaredRead = { status: "ok", declarations: [declaration({ value: "ferme" })] };
-    expect(render(read, sheet)).toContain("Ne concorde pas avec le bloc « État » de cette fiche, qui indique « Ouvert » (OpenStreetMap, vérifié le 12 janvier 2027 selon la source). AlpiSafe ne tranche pas.");
+    expect(render(read, sheet)).toContain("Ne concorde pas avec le bloc «\u00a0État\u00a0» de cette fiche, qui indique «\u00a0Ouvert\u00a0» (OpenStreetMap, vérifié le 12 janvier 2027 selon la source). AlpiSafe ne tranche pas.");
     expect(render(read)).not.toContain("Ne concorde pas");
     expect(render({ status: "ok", declarations: [declaration()] }, sheet)).not.toContain("Ne concorde pas");
     const stale: DeclaredRead = { status: "ok", declarations: [declaration({ value: "ferme", confirmedOn: "2026-12-01", start: "2026-12-01" })] };
@@ -179,6 +179,33 @@ describe("bloc « Déclaré par le refuge »", () => {
   it("places : singulier et pluriel", () => {
     expect(declared(declaration({ field: "capacite", value: "1", validDays: 365 }))).toContain("<strong>1 place</strong>");
     expect(declared(declaration({ field: "capaciteHiver", value: "12", validDays: 365 }))).toContain("<strong>12 places</strong>");
+  });
+
+  it("eau et local d'hiver : la limite de ce qui est déclaré est dite sous la valeur", () => {
+    const water = "Ne dit pas si elle est potable.";
+    const winter = "Accessible ne promet pas une place.";
+    const shelter = (value: string) => declaration({ field: "espaceHiver", value, validDays: 30 });
+    const tap = (value: string, over: Partial<Declaration> = {}) => declaration({ field: "eau", value, ...over });
+    expect(declared(tap("oui"))).toContain(`<strong>Eau disponible</strong><span class="hint">${water}</span>`);
+    expect(declared(shelter("disponible"))).toContain(`<strong>Accessible</strong><span class="hint">${winter}</span>`);
+    // Périmée ou à venir, la limite suit la valeur.
+    expect(declared(tap("oui", { start: "2026-12-01", declaredOn: "2026-12-01", confirmedOn: "2026-12-01" }))).toContain(water);
+    expect(declared(tap("oui", { start: "2027-06-15" }))).toContain(water);
+    // Sans eau ou local inaccessible, la phrase n'aurait pas de sens.
+    expect(declared(tap("non"))).not.toContain(water);
+    expect(declared(shelter("indisponible"))).not.toContain(winter);
+  });
+
+  it.each([["en", en], ["it", italian], ["es", es], ["de", de]])("%s : les deux limites sont traduites", (_locale, language) => {
+    const { eau, espaceHiver } = language.limits;
+    expect(eau?.oui).toBeTruthy();
+    expect(eau?.oui).not.toBe(words.limits.eau?.oui);
+    expect(espaceHiver?.disponible).toContain(language.fields.espaceHiver.values.disponible);
+    expect(espaceHiver?.disponible).not.toBe(words.limits.espaceHiver?.disponible);
+  });
+
+  it("guillemets français : jamais séparés de leur mot en fin de ligne", () => {
+    expect(words.contradiction).not.toMatch(/« | »/);
   });
 
   it("jamais « sûr » ni « Confirmé » comme fiabilité, dans aucune langue", () => {

@@ -111,6 +111,42 @@ test("page traduite : le bloc est dans la langue affichée", async ({ page }) =>
   await expect(page.getByText("Die Hütte hat hier nichts angegeben.")).toBeVisible();
 });
 
+test("téléphone : « À venir » est plus détaché que deux déclarations entre elles", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mock(page, (route) => route.fulfill({ json: [
+    row(FIRST.id, "ouverture", "ouvert"), row(FIRST.id, "eau", "oui"), row(FIRST.id, "gardiennage", "garde", { debut: dayFrom(200) }),
+  ] }));
+  await open(page, FIRST);
+  await expect(block(page).getByRole("heading", { name: "À venir" })).toBeVisible();
+  const gaps = await block(page).evaluate((section) => {
+    const [first, second] = [...section.querySelector("ul")!.children].map((entry) => entry.getBoundingClientRect());
+    const title = [...section.querySelectorAll("h4")].find((h4) => h4.textContent === "À venir")!.getBoundingClientRect();
+    return { between: second.top - first.bottom, before: title.top - section.querySelector("ul")!.getBoundingClientRect().bottom };
+  });
+  expect(gaps.before).toBeGreaterThanOrEqual(gaps.between - 0.5);
+});
+
+test("téléphone, deuxième échec : « Réessayer » reste l'action, « Recharger la page » est discret et aligné sur le texte", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await mock(page, (route) => route.fulfill({ status: 500, json: { message: "panne fictive" } }));
+  await open(page, FIRST);
+  await block(page).getByRole("button", { name: "Réessayer" }).click();
+  const reload = block(page).getByRole("button", { name: "Recharger la page" });
+  await expect(reload).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await expect(reload).toHaveCSS("text-decoration-line", "underline");
+  await expect(block(page).getByRole("button", { name: "Réessayer" })).toHaveCSS("text-decoration-line", "none");
+  const text = (await block(page).getByRole("status").boundingBox())!;
+  const link = await reload.evaluate((button) => {
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    return range.getBoundingClientRect().left;
+  });
+  // Sur la ligne de « Réessayer » ou, à la ligne, au bord du texte.
+  const retry = (await block(page).getByRole("button", { name: "Réessayer" }).boundingBox())!;
+  const box = (await reload.boundingBox())!;
+  if (box.y > retry.y + 1) expect(Math.abs(link - text.x)).toBeLessThan(2);
+});
+
 /** Le paquet du bloc, reconnu à la fonction qu'il appelle. Rend de quoi relâcher les paquets encore en route à la fin du parcours. */
 async function holdBundle(page: Page, act: (route: Route) => unknown) {
   await page.route("**/_next/static/chunks/*.js", async (route) => {

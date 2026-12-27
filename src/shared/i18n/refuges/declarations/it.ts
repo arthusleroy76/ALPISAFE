@@ -29,6 +29,7 @@ export const it: DeclaredWords = {
   contradiction: "Non concorda con il riquadro «{block}» di questa scheda, che indica «{value}» ({source}). AlpiSafe non decide quale sia giusto.",
   asWritten: "Testo del dichiarante, come scritto.",
   places: { one: "{count} posto", other: "{count} posti" },
+  limits: { eau: { oui: "Non dice se è potabile." }, espaceHiver: { disponible: "«Accessibile» non garantisce un posto." } },
   fields: {
     ouverture: { label: "Apertura del rifugio", values: { ouvert: "Edificio aperto al pubblico", ferme: "Rifugio chiuso" } },
     gardiennage: { label: "Gestione", values: { garde: "Periodo con gestore", "non-garde": "Fuori dal periodo di gestione, nessun gestore in servizio" } },
