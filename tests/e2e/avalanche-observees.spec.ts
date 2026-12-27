@@ -221,8 +221,18 @@ test("carte : trois avalanches à la même position, toutes dans la bulle, chacu
   await buttons.nth(2).focus();
   await page.keyboard.press("Enter");
   await expect(bubble.getByRole("listitem")).toHaveCount(3);
+  await expect(bubble).toBeFocused();
+  // Bulle défilée jusqu'en bas : « Fermer » reste à portée.
+  await bubble.evaluate((box) => { box.scrollTop = box.scrollHeight; });
+  expect(await bubble.evaluate((box) => box.scrollHeight > box.clientHeight)).toBe(true);
+  await expect(bubble.getByRole("button", { name: "Fermer" })).toBeInViewport();
+  // Bulle restée ouverte : un autre bouton du même point lui rend le focus, et Échap revient à ce bouton.
+  await buttons.nth(1).focus();
+  await page.keyboard.press("Enter");
+  await expect(bubble).toBeFocused();
+  expect(await bubble.evaluate((box) => box.scrollTop)).toBe(0);
   await page.keyboard.press("Escape");
-  await expect(buttons.nth(2)).toBeFocused();
+  await expect(buttons.nth(1)).toBeFocused();
 });
 
 test("carte : le point météo posé à côté ne prend pas l’appui destiné à l’avalanche", async ({ page }) => {
