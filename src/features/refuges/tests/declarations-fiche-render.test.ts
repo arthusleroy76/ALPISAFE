@@ -1,0 +1,138 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { declarationIds, DeclaredView, type DeclaredRead } from "@/features/refuges/composants/catalogue/DeclaredBlock";
+import { TextsProvider } from "@/features/refuges/composants/catalogue/texts";
+import { choicesFor, DECLARED_FIELDS, readDeclarations, type Declaration } from "@/features/refuges/logique/declarations";
+import { de } from "@/shared/i18n/refuges/declarations/de";
+import { en } from "@/shared/i18n/refuges/declarations/en";
+import { es } from "@/shared/i18n/refuges/declarations/es";
+import { fr as words } from "@/shared/i18n/refuges/declarations/fr";
+import { it as italian } from "@/shared/i18n/refuges/declarations/it";
+import { fr } from "@/shared/i18n/refuges/fr";
+import { claim, structure } from "./fixtures-catalogue";
+
+// Déclarations fictives sur un refuge fictif.
+const TODAY = "2027-01-15";
+const declaration = (over: Partial<Declaration> = {}): Declaration => ({
+  structure: "r000000000001", field: "ouverture", value: "ouvert", role: "gardien",
+  start: "2027-01-10", end: null, declaredOn: "2027-01-10", confirmedOn: "2027-01-10", validDays: 14, ...over,
+});
+
+const render = (read: DeclaredRead, sheet = structure()) =>
+  renderToStaticMarkup(createElement(TextsProvider, { words: fr, locale: "fr" },
+    createElement(DeclaredView, { read, structure: sheet, today: TODAY, words, retry: () => {} })));
+const declared = (...declarations: Declaration[]) => render({ status: "ok", declarations });
+
+describe("bloc « Déclaré par le refuge »", () => {
+  it("actuel : valeur, rôle, date de confirmation et date de reconfirmation", () => {
+    const html = declared(declaration());
+    expect(html).toContain("Déclaré par le refuge");
+    expect(html).toContain("Ouverture du refuge");
+    expect(html).toContain("Bâtiment ouvert au public");
+    expect(html).toContain("Déclaré par le gardien");
+    expect(html).toContain("Dernière confirmation : 10 janvier 2027");
+    expect(html).toContain("À reconfirmer après le 24 janvier 2027");
+    expect(html).not.toContain("À actualiser");
+  });
+
+  it("périmée : « À actualiser » en tête, jamais présentée comme actuelle", () => {
+    const html = declared(declaration({ role: "gestionnaire", start: "2026-12-01", declaredOn: "2026-12-01", confirmedOn: "2026-12-01" }));
+    expect(html).toContain("<strong>À actualiser</strong>");
+    expect(html).toContain("Dernière information : Bâtiment ouvert au public");
+    expect(html).toContain("Déclaré par le gestionnaire");
+    expect(html).not.toContain("À reconfirmer");
+  });
+
+  it("fermeture annoncée non reconfirmée : la valeur reste en tête, avec ses dates et l'année", () => {
+    const html = declared(declaration({ value: "ferme", start: "2026-12-01", end: "2027-02-10", declaredOn: "2026-11-01", confirmedOn: "2026-11-01" }));
+    expect(html).toContain("<strong>Refuge fermé</strong>");
+    expect(html).toContain("Annoncé du 1er décembre 2026 au 10 février 2027, déclaré le 1er novembre 2026, pas reconfirmé depuis");
+    expect(html).not.toContain("À actualiser");
+  });
+
+  it("à venir : après le reste, avec l'année", () => {
+    const html = declared(declaration(), declaration({ field: "gardiennage", value: "garde", start: "2027-06-15", end: "2027-09-15" }));
+    expect(html.indexOf("À venir")).toBeGreaterThan(html.indexOf("Bâtiment ouvert au public"));
+    expect(html).toContain("Période gardée");
+    expect(html).toContain("Du 15 juin 2027 au 15 septembre 2027");
+  });
+
+  it("refuge fermé et local d'hiver accessible : les deux sont dits", () => {
+    const html = declared(declaration({ value: "ferme" }), declaration({ field: "espaceHiver", value: "disponible", validDays: 30 }));
+    expect(html).toContain("Refuge fermé");
+    expect(html).toContain("Local hors gardiennage (local d’hiver)");
+    expect(html).toContain("<strong>Accessible</strong>");
+  });
+
+  it("ouvert et sans gardien : aucune présence déduite", () => {
+    const html = declared(declaration(), declaration({ field: "gardiennage", value: "non-garde", validDays: 30 }));
+    expect(html).toContain("Hors gardiennage, aucun gardien en poste");
+    expect(html).not.toContain("Gardien sur place");
+  });
+
+  it("contradiction avec le bloc « État » : dite sans trancher, seulement si les deux valeurs sont connues", () => {
+    const sheet = structure({ claims: [claim({ field: "ouverture", value: "ouvert", confirmedOn: "2027-01-12", sourceDate: "2027-01-12" })] });
+    const read: DeclaredRead = { status: "ok", declarations: [declaration({ value: "ferme" })] };
+    expect(render(read, sheet)).toContain("Ne concorde pas avec le bloc « État » de cette fiche, qui indique « Ouvert » (OpenStreetMap, vérifié le 12 janvier 2027 selon la source). AlpiSafe ne tranche pas.");
+    expect(render(read)).not.toContain("Ne concorde pas");
+    expect(render({ status: "ok", declarations: [declaration()] }, sheet)).not.toContain("Ne concorde pas");
+    const stale: DeclaredRead = { status: "ok", declarations: [declaration({ value: "ferme", confirmedOn: "2026-12-01", start: "2026-12-01" })] };
+    expect(render(stale, sheet)).not.toContain("Ne concorde pas");
+  });
+
+  it("aucun compte affiché, texte libre rendu en texte simple", () => {
+    const [row] = readDeclarations([{
+      structure: "r000000000001", champ: "information", valeur: "<a href=x>Passerelle retirée</a>", role: "gardien", debut: "2027-01-14", fin: null,
+      declare_le: "2027-01-14", confirme_le: "2027-01-14", validite_jours: 7, adresse: "gardien@exemple.test", auteur: "identifiant-de-compte",
+    }]);
+    const html = declared(row);
+    expect(html).toContain("&lt;a href=x&gt;Passerelle retirée&lt;/a&gt;");
+    expect(html).not.toContain("<a ");
+    expect(html).not.toContain("exemple.test");
+    expect(html).not.toContain("identifiant-de-compte");
+  });
+
+  it("rien, lecture en cours et échec : trois messages différents", () => {
+    const none = "Le refuge n’a rien déclaré ici. Cela ne dit pas qu’il est ouvert ou fermé.";
+    expect(declared()).toContain(none);
+    expect(render({ status: "loading" })).toContain("Lecture des déclarations…");
+    const failed = render({ status: "failed" });
+    expect(failed).toContain("Réessayer");
+    expect(failed).not.toContain(none);
+    expect(render({ status: "loading" })).not.toContain(none);
+  });
+
+  it("seulement des périodes à venir : pas de « rien déclaré »", () => {
+    expect(declared(declaration({ start: "2027-06-15" }))).not.toContain("rien déclaré");
+  });
+
+  it("champs dans l'ordre de l'espace gardien, texte libre en graisse normale", () => {
+    const html = declared(declaration({ field: "information", value: "Passerelle retirée.", validDays: 7 }), declaration({ field: "presence", value: "present", start: TODAY, confirmedOn: TODAY, validDays: 1 }), declaration());
+    const at = ["Ouverture du refuge", "Gardien sur place", "Information exceptionnelle"].map((label) => html.indexOf(label));
+    expect(at).toEqual(at.toSorted((a, b) => a - b));
+    expect(html).not.toMatch(/<strong>[^/]*Passerelle retirée/);
+  });
+
+  it("places : singulier et pluriel", () => {
+    expect(declared(declaration({ field: "capacite", value: "1", validDays: 365 }))).toContain("<strong>1 place</strong>");
+    expect(declared(declaration({ field: "capaciteHiver", value: "12", validDays: 365 }))).toContain("<strong>12 places</strong>");
+  });
+
+  it("jamais « sûr » ni « Confirmé » comme fiabilité, dans aucune langue", () => {
+    const all = [words, en, italian, es, de].map((language) => JSON.stringify(language)).join(" ");
+    expect(all).not.toMatch(/(?<![\p{L}])(sûr|safe|sicuro|seguro|sicher)(?![\p{L}])/iu);
+  });
+
+  it.each([["en", en], ["it", italian], ["es", es], ["de", de]])("%s : chaque champ a les valeurs que la base accepte", (_locale, language) => {
+    for (const field of DECLARED_FIELDS) {
+      expect(Object.keys(language.fields[field].values).sort(), field).toEqual(field.startsWith("capacite") ? [] : [...(choicesFor(field) ?? [])].sort());
+    }
+  });
+
+  it("fiche réunie : le nouvel identifiant puis les anciens, 5 au plus", () => {
+    const moved = { a: "z", b: "autre", c: "z", d: "z", e: "z", f: "z", g: "z" };
+    expect(declarationIds("z", moved)).toEqual(["z", "a", "c", "d", "e"]);
+    expect(declarationIds("y", moved)).toEqual(["y"]);
+  });
+});

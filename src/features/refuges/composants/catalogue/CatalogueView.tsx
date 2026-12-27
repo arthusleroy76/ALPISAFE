@@ -28,6 +28,15 @@ function MapLoading() {
   return <p className="map-loading">{useTexts().catalogueTexts.mapLoading}</p>;
 }
 
+function DeclaredUnread() {
+  return <p role="alert" className="notice notice-warn">{useTexts().catalogueTexts.sheetFailed}</p>;
+}
+
+// Interrupteur éteint, ni le bloc ni ses mots ne sont demandés.
+const DeclaredBlock = providers.guardians.enabled
+  ? dynamic(() => import("./DeclaredBlock").then((module) => module.DeclaredBlock, () => DeclaredUnread), { ssr: false })
+  : null;
+
 const NONE: never[] = [];
 const noop = () => {};
 const PAGE_SIZE = 30;
@@ -236,7 +245,16 @@ function Catalogue({ intro, locale, languages }: Omit<Props, "words">) {
           <section className="catalogue-sheet" aria-label={refugeLabels.sheet}>
             <button type="button" className="button" onClick={close}>{t.back}</button>
             {sheet.status === "ok" && reunited === shown && <p className="hint">{t.reunited}</p>}
-            {sheet.status === "ok" && <StructureSheet structure={sheet.structure} today={today} heading={sheetHeading} />}
+            {sheet.status === "ok" && (
+              <StructureSheet
+                structure={sheet.structure} today={today} heading={sheetHeading}
+                declared={DeclaredBlock && (
+                  // Une clé par fiche : la réponse de la précédente ne s'affiche jamais ici. Préfixée : la fiche monte un
+                  // autre bloc sous la clé de l'identifiant seul, et deux voisins de même clé se dédoublent.
+                  <DeclaredBlock key={`declare:${sheet.structure.id}`} structure={sheet.structure} moved={data.status === "ok" ? data.moved : undefined} today={today} locale={locale} />
+                )}
+              />
+            )}
             {sheet.status === "loading" && <p role="status" className="catalogue-loading">{t.opening}</p>}
             {sheet.status === "missing" && <h2 ref={sheetHeading} tabIndex={-1}>{t.unknownSheet}</h2>}
             {sheet.status === "failed" && (

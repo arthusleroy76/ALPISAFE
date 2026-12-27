@@ -1,0 +1,46 @@
+/** Mots italiens du bloc « Déclaré par le refuge », écrits par Claude le 27/12/2026, à faire relire avant d'ouvrir la langue. */
+import type { DeclaredWords } from "./fr";
+
+const YES_NO = { oui: "Sì", non: "No" };
+
+export const it: DeclaredWords = {
+  tag: "it-IT",
+  title: "Dichiarato dal rifugio",
+  loading: "Lettura delle dichiarazioni…",
+  failed: "Non è stato possibile leggere le dichiarazioni del rifugio. Questo non vuol dire che non abbia dichiarato nulla.",
+  none: "Il rifugio non ha dichiarato nulla qui. Questo non dice se è aperto o chiuso.",
+  upcoming: "In programma",
+  roles: { gardien: "Dichiarato dal gestore in loco", gestionnaire: "Dichiarato dall’ente gestore", contributeur: "Dichiarato da un collaboratore" },
+  confirmed: "Ultima conferma: {date}",
+  reconfirm: "Da riconfermare dopo il {date}",
+  stale: "Da aggiornare",
+  lastKnown: "Ultima informazione:",
+  announced: "Annunciato dal {start} al {end}, dichiarato il {declared}, non riconfermato da allora",
+  announcedDay: "Annunciato per il {start}, dichiarato il {declared}, non riconfermato da allora",
+  from: "Dal {start}",
+  on: "Il {start}",
+  between: "Dal {start} al {end}",
+  contradiction: "Non concorda con il riquadro «{block}» di questa scheda, che indica «{value}» ({source}). AlpiSafe non decide quale sia giusto.",
+  asWritten: "Testo del dichiarante, come scritto.",
+  places: { one: "{count} posto", other: "{count} posti" },
+  fields: {
+    ouverture: { label: "Apertura del rifugio", values: { ouvert: "Edificio aperto al pubblico", ferme: "Rifugio chiuso" } },
+    gardiennage: { label: "Gestione", values: { garde: "Periodo con gestore", "non-garde": "Fuori dal periodo di gestione, nessun gestore in servizio" } },
+    presence: { label: "Gestore sul posto", values: { present: "Sul posto", absent: "Assente" } },
+    espaceHiver: { label: "Locale accessibile fuori gestione (locale invernale)", values: { disponible: "Accessibile", indisponible: "Non accessibile" } },
+    acces: { label: "Accesso", values: { normal: "Nessuna restrizione dichiarata", restreint: "Limitato", perturbe: "Disagevole" } },
+    reservation: { label: "Prenotazione", values: { obligatoire: "Obbligatoria", conseillee: "Consigliata", "non-necessaire": "Non necessaria" } },
+    eau: { label: "Acqua al rifugio", values: { oui: "Acqua disponibile", non: "Niente acqua" } },
+    repas: { label: "Pasti", values: YES_NO },
+    douche: { label: "Doccia", values: YES_NO },
+    toilettes: { label: "Servizi igienici", values: YES_NO },
+    chauffage: { label: "Stufa o camino", values: YES_NO },
+    electricite: { label: "Elettricità", values: YES_NO },
+    matelas: { label: "Materassi", values: YES_NO },
+    fauteuil: { label: "Accesso in sedia a rotelle", values: YES_NO },
+    capacite: { label: "Posti", values: {} },
+    capaciteHiver: { label: "Posti fuori gestione", values: {} },
+    restrictions: { label: "Restrizione", values: {} },
+    information: { label: "Informazione eccezionale", values: {} },
+  },
+};

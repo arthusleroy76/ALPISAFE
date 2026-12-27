@@ -1,0 +1,46 @@
+/** Mots allemands du bloc « Déclaré par le refuge », écrits par Claude le 27/12/2026, à faire relire avant d'ouvrir la langue. */
+import type { DeclaredWords } from "./fr";
+
+const YES_NO = { oui: "Ja", non: "Nein" };
+
+export const de: DeclaredWords = {
+  tag: "de-DE",
+  title: "Angaben der Hütte",
+  loading: "Angaben werden gelesen…",
+  failed: "Die Angaben der Hütte konnten nicht gelesen werden. Das heißt nicht, dass sie nichts angegeben hat.",
+  none: "Die Hütte hat hier nichts angegeben. Das sagt nicht, ob sie geöffnet oder geschlossen ist.",
+  upcoming: "Demnächst",
+  roles: { gardien: "Angegeben vom Hüttenwirt", gestionnaire: "Angegeben vom Hüttenbetreiber", contributeur: "Angegeben von einer mitwirkenden Person" },
+  confirmed: "Letzte Bestätigung: {date}",
+  reconfirm: "Nach dem {date} neu zu bestätigen",
+  stale: "Zu aktualisieren",
+  lastKnown: "Letzte Information:",
+  announced: "Angekündigt vom {start} bis {end}, angegeben am {declared}, seither nicht neu bestätigt",
+  announcedDay: "Angekündigt für den {start}, angegeben am {declared}, seither nicht neu bestätigt",
+  from: "Ab dem {start}",
+  on: "Am {start}",
+  between: "Vom {start} bis {end}",
+  contradiction: "Stimmt nicht mit dem Abschnitt „{block}“ dieser Seite überein, der „{value}“ angibt ({source}). AlpiSafe entscheidet nicht, was gilt.",
+  asWritten: "Text der angebenden Person, wie geschrieben.",
+  places: { one: "{count} Platz", other: "{count} Plätze" },
+  fields: {
+    ouverture: { label: "Öffnung der Hütte", values: { ouvert: "Gebäude für die Öffentlichkeit geöffnet", ferme: "Hütte geschlossen" } },
+    gardiennage: { label: "Bewirtschaftung", values: { garde: "Bewirtschaftete Zeit", "non-garde": "Außerhalb der Bewirtschaftung, niemand im Dienst" } },
+    presence: { label: "Hüttenwirt vor Ort", values: { present: "Vor Ort", absent: "Abwesend" } },
+    espaceHiver: { label: "Raum außerhalb der Bewirtschaftung (Winterraum)", values: { disponible: "Zugänglich", indisponible: "Nicht zugänglich" } },
+    acces: { label: "Zugang", values: { normal: "Keine Einschränkung angegeben", restreint: "Eingeschränkt", perturbe: "Erschwert" } },
+    reservation: { label: "Reservierung", values: { obligatoire: "Erforderlich", conseillee: "Empfohlen", "non-necessaire": "Nicht nötig" } },
+    eau: { label: "Wasser an der Hütte", values: { oui: "Wasser vorhanden", non: "Kein Wasser" } },
+    repas: { label: "Verpflegung", values: YES_NO },
+    douche: { label: "Dusche", values: YES_NO },
+    toilettes: { label: "Toiletten", values: YES_NO },
+    chauffage: { label: "Ofen oder Kamin", values: YES_NO },
+    electricite: { label: "Strom", values: YES_NO },
+    matelas: { label: "Matratzen", values: YES_NO },
+    fauteuil: { label: "Rollstuhlzugang", values: YES_NO },
+    capacite: { label: "Plätze", values: {} },
+    capaciteHiver: { label: "Plätze außerhalb der Bewirtschaftung", values: {} },
+    restrictions: { label: "Einschränkung", values: {} },
+    information: { label: "Außergewöhnliche Information", values: {} },
+  },
+};
