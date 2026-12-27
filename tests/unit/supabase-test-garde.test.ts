@@ -10,6 +10,8 @@ import { main as menage } from "../../scripts/supabase-test/menage.mjs";
 const REFERENCE = "abcdefghijklmnopqrst";
 const URL_TEST = `https://${REFERENCE}.supabase.co`;
 const CLE = "sb_publishable_FictiveFictive123";
+// Clé secrète factice, assemblée ici : écrite d'un bloc, elle ressemblerait à une vraie pour un détecteur de secrets.
+const SECRETE = ["sb", "secret", "FictiveFictive123"].join("_");
 const MOT_DE_PASSE = "Fictif-MotDePasse-42";
 const ENV = {
   ALPISAFE_TEST_SUPABASE_URL: URL_TEST,
@@ -61,12 +63,12 @@ const REFUS: [string, Env, string][] = [
     "http://localhost:54321",
   ].map((adresse): [string, Env, string] => [`adresse refusée ${adresse}`, { ...ENV, ALPISAFE_TEST_SUPABASE_URL: adresse }, "ALPISAFE_TEST_SUPABASE_URL"]),
   ["référence différente", { ...ENV, ALPISAFE_TEST_PROJET: "zyxwvutsrqponmlkjihg" }, "ALPISAFE_TEST_PROJET"],
-  ["clé secrète", { ...ENV, ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY: "sb_secret_FictiveFictive123" }, "ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY"],
+  ["clé secrète", { ...ENV, ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY: SECRETE }, "ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY"],
   ["jeton service_role", { ...ENV, ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY: jeton("service_role") }, "ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY"],
   ...(
     [
-      ["espace devant une clé secrète", " sb_secret_FictiveFictive123"],
-      ["tabulation devant une clé secrète", "\tsb_secret_FictiveFictive123"],
+      ["espace devant une clé secrète", ` ${SECRETE}`],
+      ["tabulation devant une clé secrète", `\t${SECRETE}`],
       ["espace devant un jeton service_role", ` ${jeton("service_role")}`],
       ["espace devant une clé publique", ` ${CLE}`],
       ["saut de ligne après une clé publique", `${CLE}\n`],
@@ -109,7 +111,7 @@ describe("garde : preuve distante", () => {
   const INJOIGNABLE = "injoignable";
   const CLE_REFUSEE = "clé est refusée";
   const MOTIFS = [MARQUE_ABSENTE, API, INJOIGNABLE, CLE_REFUSEE];
-  const fuite = `${URL_TEST} apikey=${CLE} password=${MOT_DE_PASSE} qui@domaine.fr`;
+  const fuite = `${URL_TEST} apikey=${CLE} password=${MOT_DE_PASSE} qui@exemple.test`;
 
   const MAUVAISES: [string, () => unknown, string][] = [
     ["la fonction manque", erreur(404, "PGRST202", `Could not find the function at ${fuite}`), MARQUE_ABSENTE],
@@ -135,7 +137,7 @@ describe("garde : preuve distante", () => {
       expect(texte).toContain("Rien n'a été écrit");
       expect(MOTIFS.filter((motif) => texte.includes(motif))).toEqual([attendu]);
       sansValeur(texte, ENV);
-      expect(texte).not.toContain("qui@domaine.fr");
+      expect(texte).not.toContain("qui@exemple.test");
     });
   }
 
@@ -149,13 +151,13 @@ describe("garde : preuve distante", () => {
   it("masque une erreur levée après la preuve", async () => {
     const client = faux((nom) => {
       if (nom === "rpc:alpisafe_projet_de_test") return { data: MARQUE, error: null };
-      throw new Error(`boum ${URL_TEST} ${CLE} ${MOT_DE_PASSE} ${jeton("anon")} qui@domaine.fr`);
+      throw new Error(`boum ${URL_TEST} ${CLE} ${MOT_DE_PASSE} ${jeton("anon")} qui@exemple.test`);
     });
     const { code, texte } = await jouer(comptes, ENV, client);
     expect(code).toBe(1);
     sansValeur(texte, ENV);
     expect(texte).not.toContain("eyJ");
-    expect(texte).not.toContain("qui@domaine.fr");
+    expect(texte).not.toContain("qui@exemple.test");
   });
 
   it("reste le seul fichier à créer un client", () => {
