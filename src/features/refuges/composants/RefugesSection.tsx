@@ -90,12 +90,12 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
       <button type="button" className="button button-quiet" onClick={onBack}>{fr.refuges.back}</button>
       <h3 id="hut-title" ref={title} tabIndex={-1}>{hut.name}</h3>
       <p>{facts(hut)}<br />{fr.refuges.places(hut.places)}<br /><State hut={hut} /></p>
-      <button type="button" className="button" onClick={() => onShow(hut)}>{fr.refuges.show}</button>
       {kept && (kept.some((k) => k.id === hut.id)
         ? <p role="status" className="hint">{fr.refuges.kept}</p>
         : kept.length >= HUTS_MAX
           ? <p role="alert" className="notice">{fr.refuges.keepFull}</p>
           : <button type="button" className="button button-primary" onClick={() => onKeep(hut)}>{fr.refuges.keep}</button>)}
+      <button type="button" className="button" onClick={() => onShow(hut)}>{fr.refuges.show}</button>
       {open.opening && <RefugeOpening opening={open.opening} state={hut.state} />}
       {open.step === "asking" && <p role="status" className="hint">{fr.refuges.sheetAsking}</p>}
       {open.step === "failed" && <p role="alert" className="notice">{fr.refuges.sheetFailed}</p>}
@@ -155,14 +155,6 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
         {search.step === "asking" && fr.refuges.asking}
         {search.step === "found" && !open && fr.refuges.found(search.answer.huts.length, search.area)}
       </p>
-      {search.step === "found" && search.answer.huts.length > 0 && (
-        <div className="checks">
-          <label>
-            <input type="checkbox" checked={refuges.mapped} onChange={(event) => refuges.setMapped(event.target.checked)} />
-            {fr.refuges.onMap}
-          </label>
-        </div>
-      )}
       {search.step === "found" && (
         <>
           {search.answer.truncated && <p className="notice">{fr.refuges.truncated}</p>}
@@ -180,6 +172,14 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
                 </li>
               ))}
             </ul>
+          )}
+          {search.answer.huts.length > 0 && (
+            <div className="checks">
+              <label>
+                <input type="checkbox" checked={refuges.mapped} onChange={(event) => refuges.setMapped(event.target.checked)} />
+                {fr.refuges.onMap}
+              </label>
+            </div>
           )}
           {!open && <TerrainPoints refuges={refuges} onShow={onShow} />}
           <p className="hint">{fr.refuges.access}</p>
