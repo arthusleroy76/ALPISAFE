@@ -55,11 +55,11 @@ describe("espace gardien", () => {
     expect(foldCount(fields, ["capacite"])).toEqual({ declared: 0, stale: 0 });
   });
 
-  it("ne confirme le retrait que d'une fermeture datée ou d'une restriction publiée", () => {
+  it("ne confirme que le retrait d'une fermeture ou d'une restriction publiée, datée ou non", () => {
     const own = { id: "a", state: "publiee" as const, mine: true };
     expect(needsConfirmation({ ...declaration({ value: "ferme", end: TODAY }), ...own })).toBe(true);
     expect(needsConfirmation({ ...declaration({ field: "restrictions", value: "Fictif" }), ...own })).toBe(true);
-    expect(needsConfirmation({ ...declaration({ value: "ferme" }), ...own })).toBe(false);
+    expect(needsConfirmation({ ...declaration({ value: "ferme" }), ...own })).toBe(true);
     expect(needsConfirmation({ ...declaration({ end: TODAY }), ...own })).toBe(false);
     expect(needsConfirmation({ ...declaration({ value: "ferme", end: TODAY }), ...own, state: "en_attente" })).toBe(false);
   });

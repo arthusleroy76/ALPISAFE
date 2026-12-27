@@ -281,9 +281,9 @@ test("replié pendant l'envoi ou avec une question : le bloc se rouvre, rien ne 
   await expect(field(page, "Eau au refuge")).not.toContainText("Une fermeture court jusqu’au");
 });
 
-test("retirer une fermeture datée ou une restriction : confirmation en place, les autres valeurs d'un geste", async ({ page }) => {
-  const base = await open(page, { rows: [row("ouverture", "ferme", { id: "close", fin: day(30) }), row("restrictions", "Passerelle fictive retirée", { id: "texte" }), row("acces", "normal", { id: "acces" })] });
-  for (const [name, id] of [["Ouverture du refuge", "close"], ["Restriction", "texte"]]) {
+test("retirer une fermeture, datée ou non, ou une restriction : confirmation en place, les autres valeurs d'un geste", async ({ page }) => {
+  const base = await open(page, { rows: [row("ouverture", "ferme", { id: "close", fin: day(30) }), row("gardiennage", "non-garde", { id: "open-ended" }), row("restrictions", "Passerelle fictive retirée", { id: "texte" }), row("acces", "normal", { id: "acces" })] });
+  for (const [name, id] of [["Ouverture du refuge", "close"], ["Gardiennage", "open-ended"], ["Restriction", "texte"]]) {
     const group = field(page, name);
     await group.getByRole("button", { name: "Retirer", exact: true }).click();
     await expect(group.getByRole("button", { name: "Annuler" })).toBeFocused();
@@ -296,7 +296,7 @@ test("retirer une fermeture datée ou une restriction : confirmation en place, l
   }
   await press(page, "Accès", "Retirer");
   await expect(field(page, "Accès")).toContainText("Rien de déclaré");
-  expect(writes(base).map((c) => c.args.p_declaration)).toEqual(["close", "texte", "acces"]);
+  expect(writes(base).map((c) => c.args.p_declaration)).toEqual(["close", "open-ended", "texte", "acces"]);
 });
 
 test("présence : d'« Absent » à « Sur place » le même jour, sans question", async ({ page }) => {

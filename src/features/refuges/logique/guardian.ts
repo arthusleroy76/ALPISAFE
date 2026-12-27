@@ -42,9 +42,9 @@ export function foldCount(fields: Map<DeclaredField, Current<Declaration>[]>, na
   return { declared: filled.length, stale: filled.filter((current) => current.some(({ status }) => status === "a-actualiser")).length };
 }
 
-/** Retirer une fermeture datée ou une restriction publiée fait disparaître un avertissement : on le redemande. */
+/** Retirer une fermeture ou une restriction publiée, datée ou non, fait disparaître un avertissement : on le redemande. */
 export const needsConfirmation = (item: OwnDeclaration) =>
-  item.state === "publiee" && (item.field === "restrictions" || (item.end !== null && isRestrictive(item.field, item.value)));
+  item.state === "publiee" && isRestrictive(item.field, item.value);
 
 /** La présence se redit dans la journée : une présence du jour remplace l'absence du jour sans question. */
 export const replacesPresence = (draft: Draft, closures: Declaration[], today: string) =>
