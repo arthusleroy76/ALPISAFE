@@ -284,8 +284,12 @@ test("« Autour de moi » : rien sans le bouton, puis la liste au plus près", a
   await expect(page.getByText(/dans la partie visible de la carte/)).toBeVisible();
   await expect(page.getByText(/les plus proches de son centre/)).toHaveCount(0);
   await expect(page.getByRole("img", { name: "Repère : Ta position" })).toBeVisible();
+  const nearest = (await rows(page).first().locator("strong").textContent())!;
   await page.getByRole("button", { name: "Oublier ma position" }).click();
   await expect(rows(page).first()).not.toContainText("à vol d’oiseau");
+  // La carte est restée sur la position : la liste part de son centre, donc du même lieu, et le dit.
+  await expect(rows(page).first().locator("strong")).toHaveText(nearest);
+  await expect(page.getByText(/les plus proches de son centre/)).toBeVisible();
 });
 
 test("géolocalisation refusée : c'est dit, la liste reste", async ({ page }) => {

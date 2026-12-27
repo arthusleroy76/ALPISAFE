@@ -224,7 +224,7 @@ Signalé, non corrigé :
 
 - **Corrigé le même jour, à la demande de la personne** (branche `refonte/refuges-cases-carrees`) : cases rondes des filtres, qui portaient un point une fois vides et se lisaient comme cochées. Elles prennent la case carrée des listes de matériel, vide puis avec une coche. Vu à 412 px clair et sombre, 768 px clair, 1280 px sombre, et essayé au clavier.
 - Filtres ouverts : le libellé « Fiabilité » colle à la note du local d'hiver, sans l'écart qui sépare les autres champs.
-- Sans position ni recherche, la liste, des milliers de lieux à l’ouverture, est alphabétique. La trier depuis le centre de la carte serait plus utile, mais change le classement (agent `itineraires-refuges`).
+- **Corrigé le même jour, à la demande de la personne** (branche `itineraires-refuges/liste-depuis-le-centre`, agent `itineraires-refuges`, relu par deux relecteurs) : sans position ni recherche, la liste, des milliers de lieux à l’ouverture, était alphabétique. Elle part du lieu le plus proche du centre de la carte, et la ligne d'état le dit à partir de deux lieux. Avec une position ou une recherche, rien ne change. Vu à 320 et 768 px en clair, 412 px en sombre, 1280 px après un zoom. Tri mesuré sur les 7 807 lieux : 3,7 ms depuis le centre, 12,5 ms par nom.
 - « Refuge de Tête Routesse » : faute de la liste swisstopo, reprise telle quelle.
 
 Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, vraies réponses de refuges.info et de camptocamp, traductions lues par une personne qui parle la langue.
