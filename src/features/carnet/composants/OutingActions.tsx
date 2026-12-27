@@ -21,6 +21,7 @@ export function OutingActions({ outing, today, actions, past = false, children }
   const [doomed, setDoomed] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const panel = useId();
+  const warning = useId();
   const { title, status } = outing;
   const words = fr.saved.status;
 
@@ -39,22 +40,25 @@ export function OutingActions({ outing, today, actions, past = false, children }
     <>
       <div className="carnet-actions">
         {children}
-        {past && (
-          <>
-            <button type="button" className="button" onClick={did} aria-label={t.answer(words.faite, title)}>{words.faite}</button>
-            <button type="button" className="button" onClick={() => void actions.postpone(outing)} aria-label={t.answer(words.reportee, title)}>{words.reportee}</button>
-            <button type="button" className="button" onClick={() => void actions.cancel(outing)} aria-label={t.answer(words.annulee, title)}>{words.annulee}</button>
-          </>
-        )}
-        <button ref={toggle} type="button" className="button button-quiet carnet-more" aria-expanded={open} aria-controls={panel} aria-label={t.moreFor(title)}
+        <button ref={toggle} type="button" className="button button-quiet" aria-expanded={open} aria-controls={panel} aria-label={t.moreFor(title)}
           onClick={() => { setOpen(!open); setDoomed(false); setAsking(false); }}>{t.more}</button>
       </div>
+      {/* Après « Plus », qui se range à côté du nom : le clavier suit l'ordre de l'écran. */}
+      {past && (
+        <div className="carnet-actions carnet-answers">
+          <button type="button" className="button" onClick={did} aria-label={t.answer(words.faite, title)}>{words.faite}</button>
+          <button type="button" className="button" onClick={() => void actions.postpone(outing)} aria-label={t.answer(words.reportee, title)}>{words.reportee}</button>
+          <button type="button" className="button" onClick={() => void actions.cancel(outing)} aria-label={t.answer(words.annulee, title)}>{words.annulee}</button>
+        </div>
+      )}
       {asking && <DayAsk title={title} today={today} onDay={(day) => void actions.done(outing, day)} onCancel={() => back(() => setAsking(false))} />}
-      <div id={panel} className="carnet-rare" hidden={!open}>
+      <div id={panel} className="carnet-rare" hidden={!open || asking}>
         {doomed ? (
           <>
-            <button type="button" className="button" autoFocus onClick={() => void actions.remove(outing)} aria-label={t.answer(t.confirmRemove, title)}>{t.confirmRemove}</button>
-            <button type="button" className="button button-quiet" onClick={() => back(() => setDoomed(false))}>{t.keep}</button>
+            <p id={warning} className="carnet-warning">{t.removeWarning}</p>
+            <button type="button" className="button" aria-describedby={warning} onClick={() => void actions.remove(outing)} aria-label={t.answer(t.confirmRemove, title)}>{t.confirmRemove}</button>
+            {/* Le clavier attend sur la réponse qui ne supprime rien. */}
+            <button type="button" className="button button-quiet" autoFocus aria-describedby={warning} onClick={() => back(() => setDoomed(false))}>{t.keep}</button>
           </>
         ) : (
           <>

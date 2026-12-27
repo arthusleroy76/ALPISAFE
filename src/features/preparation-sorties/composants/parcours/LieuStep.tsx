@@ -44,6 +44,9 @@ function Resume({ current }: { current: string | null }) {
   const others = outings.filter((outing) => outing.id !== current);
   if (!others.length) return null;
   const open = others.filter((outing) => outing.status !== "faite" && outing.status !== "annulee").slice(0, RESUME_SHOWN);
+  const all = <p className="prep-links"><Link href="/fr/sorties" prefetch={false}>{t.allOutings}</Link></p>;
+  // Rien à reprendre : pas de titre au-dessus d'une liste vide.
+  if (!open.length) return all;
   const line = (outing: SavedOuting) => {
     const when = whenText(basisOf(outing).when) || t.noDate;
     const state = outing.status === "preparation" ? "" : fr.saved.status[outing.status].toLocaleLowerCase("fr");
@@ -63,7 +66,7 @@ function Resume({ current }: { current: string | null }) {
           </li>
         ))}
       </ul>
-      <p className="prep-links"><Link href="/fr/sorties" prefetch={false}>{t.allOutings}</Link></p>
+      {all}
     </section>
   );
 }
