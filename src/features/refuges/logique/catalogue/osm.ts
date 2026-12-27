@@ -132,13 +132,17 @@ const SERVICES: { field: ServiceField; tags: [string, (value: string) => string 
   { field: "fauteuil", tags: [["wheelchair", yesNo]] },
 ];
 
-/** Toutes les balises qui donnent la valeur retenue : la date de vérification peut ne porter que sur l'une d'elles. */
-function readService({ tags: keys, everyNo }: (typeof SERVICES)[number], tags: Raw): { key: string; value: string }[] {
+/** Une valeur lue, avec les balises dont elle dépend : elle n'est vérifiée que si toutes le sont. */
+type Stated = { keys: string[]; value: string };
+
+/** Une lecture par balise qui donne seule la valeur ; un « non » `everyNo` tient à toutes les balises ensemble. */
+function readService({ tags: keys, everyNo }: (typeof SERVICES)[number], tags: Raw): Stated[] {
   const read = keys.map(([key, value]) => ({ key, value: value(text(tags[key])) }));
-  const yes = read.filter((entry) => entry.value === "oui");
-  const no = read.filter((entry) => entry.value === "non");
-  const kept = yes.length ? yes : everyNo && no.length < read.length ? [] : no;
-  return kept.map(({ key }) => ({ key, value: yes.length ? "oui" : "non" }));
+  const saying = (value: string) => read.filter((entry) => entry.value === value).map((entry) => entry.key);
+  const [yes, no] = [saying("oui"), saying("non")];
+  if (yes.length) return yes.map((key) => ({ keys: [key], value: "oui" }));
+  if (everyNo) return no.length === read.length ? [{ keys: no, value: "non" }] : [];
+  return no.map((key) => ({ keys: [key], value: "non" }));
 }
 
 const EMAIL = /[\w.+-]+@[\w-]+\.\w/;
@@ -183,16 +187,15 @@ const CARD_TAGS = ["payment:credit_cards", "payment:debit_cards", "payment:cards
  * « non » quand toute carte est refusée : `cards=no`, les deux cartes à `no`, ou espèces seulement. Les deux
  * lectures peuvent être vraies à la fois : la fiche dit alors que la source se contredit.
  */
-function readCard(tags: Raw): { key: string; value: string }[] {
+function readCard(tags: Raw): Stated[] {
   const is = (key: string, value: string) => text(tags[key]) === value;
-  const [credit, debit, any] = CARD_TAGS;
-  const yes = CARD_TAGS.filter((key) => is(key, "yes"));
+  const [credit, debit, cards] = CARD_TAGS;
   const no = [
-    ...(is(any, "no") ? [any] : []),
-    ...(is(credit, "no") && is(debit, "no") ? [credit, debit] : []),
-    ...(is("payment:cash", "only") ? ["payment:cash"] : []),
+    ...(is(cards, "no") ? [[cards]] : []),
+    ...(is(credit, "no") && is(debit, "no") ? [[credit, debit]] : []),
+    ...(is("payment:cash", "only") ? [["payment:cash"]] : []),
   ];
-  return [...yes.map((key) => ({ key, value: "oui" })), ...no.map((key) => ({ key, value: "non" }))];
+  return [...CARD_TAGS.filter((key) => is(key, "yes")).map((key) => ({ keys: [key], value: "oui" })), ...no.map((keys) => ({ keys, value: "non" }))];
 }
 
 function namesOf(tags: Raw, main: string | null): OtherName[] {
@@ -225,18 +228,20 @@ export function readStructure({ element, countries, region }: Found, collectedOn
 
   const pastDay = (value: unknown) => (isDay(value) && value <= collectedOn ? value : null);
   const sourceDate = pastDay(text(element.timestamp).slice(0, 10));
-  const claim = (field: ClaimField, key: string, value: string): Claim => ({
+  const checkedOn = (key: string) => pastDay(text(tags[`check_date:${key}`]) || text(tags.check_date));
+  const claim = (field: ClaimField, { keys, value }: Stated): Claim => ({
     field, value, source: "osm", sourceDate, collectedOn,
-    confirmedOn: pastDay(text(tags[`check_date:${key}`]) || text(tags.check_date)),
+    // La plus ancienne des dates ; aucune si une des balises n'en a pas.
+    confirmedOn: keys.map(checkedOn).reduce((oldest, day) => (oldest && day ? (day < oldest ? day : oldest) : null)),
     author: null, level: "importe", validDays: null,
   });
   const stated = [
     ...CLAIMS.flatMap(([field, keys, read]) => {
       const found = keys.map((key) => ({ key, value: text(tags[key]) ? read(text(tags[key])) : null })).find((entry) => entry.value);
-      return found?.value ? [claim(field, found.key, found.value)] : [];
+      return found?.value ? [claim(field, { keys: [found.key], value: found.value })] : [];
     }),
-    ...readCard(tags).map(({ key, value }) => claim("carte", key, value)),
-    ...SERVICES.flatMap((service) => readService(service, tags).map(({ key, value }) => claim(service.field, key, value))),
+    ...readCard(tags).map((stated) => claim("carte", stated)),
+    ...SERVICES.flatMap((service) => readService(service, tags).map((stated) => claim(service.field, stated))),
   ];
   // Une même valeur lue deux fois : une seule information, la confirmée de préférence.
   const same = (a: Claim) => (b: Claim) => a.field === b.field && a.value === b.value;

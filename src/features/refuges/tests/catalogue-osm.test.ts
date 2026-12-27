@@ -302,13 +302,23 @@ describe("champs du modèle", () => {
 
   it.each([
     [{ food: "yes", dinner: "yes", "check_date:dinner": "2026-06-01" }, "repas", "oui"],
-    [{ fireplace: "no", stove: "no", "check_date:stove": "2026-06-01" }, "chauffage", "non"],
     [{ "payment:credit_cards": "yes", "payment:debit_cards": "yes", "check_date:payment:debit_cards": "2026-06-01" }, "carte", "oui"],
-    [{ "payment:credit_cards": "no", "payment:debit_cards": "no", "check_date:payment:debit_cards": "2026-06-01" }, "carte", "non"],
     [{ "payment:credit_cards": "no", "payment:debit_cards": "no", "payment:cash": "only", "check_date:payment:cash": "2026-06-01" }, "carte", "non"],
-  ])("la date de la deuxième balise qui donne la même valeur confirme : %o", (tags, field, value) => {
+  ])("la date de la deuxième balise qui donne seule la même valeur confirme : %o", (tags, field, value) => {
     const claims = read({ tourism: "alpine_hut", ...tags }).claims.filter((c) => c.field === field);
     expect(claims.map((c) => [c.value, c.confirmedOn])).toEqual([[value, "2026-06-01"]]);
+  });
+
+  it.each([
+    ["chauffage", "fireplace", "stove"],
+    ["carte", "payment:credit_cards", "payment:debit_cards"],
+  ])("%s : un « non » qui tient à deux balises n'est vérifié que si les deux le sont, à la plus ancienne des deux dates", (field, first, second) => {
+    const confirmedOn = (dates: Record<string, string>) =>
+      read({ tourism: "alpine_hut", [first]: "no", [second]: "no", ...dates }).claims.filter((c) => c.field === field).map((c) => [c.value, c.confirmedOn]);
+    expect(confirmedOn({ [`check_date:${second}`]: "2026-06-01" })).toEqual([["non", null]]);
+    expect(confirmedOn({ [`check_date:${first}`]: "2026-06-01", [`check_date:${second}`]: "2026-03-01" })).toEqual([["non", "2026-03-01"]]);
+    expect(confirmedOn({ check_date: "2026-05-01" })).toEqual([["non", "2026-05-01"]]);
+    expect(confirmedOn({ check_date: "2026-05-01", [`check_date:${first}`]: "2026-06-01" })).toEqual([["non", "2026-05-01"]]);
   });
 
   it("durées de validité", () => {

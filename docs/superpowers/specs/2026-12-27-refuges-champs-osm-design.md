@@ -45,7 +45,7 @@ Demandé avant de coder (27/12/2026), d'après le wiki d'OpenStreetMap lu ce jou
 
 ## Règles de lecture
 
-Quand plusieurs balises donnent la même valeur (`food` et `dinner`, deux cartes), la date de vérification de l'une d'elles suffit.
+Quand plusieurs balises donnent chacune la même valeur (`food` et `dinner`, deux cartes à `yes`), la date de vérification de l'une d'elles suffit. Un « non » qui tient à deux balises ensemble (les deux cartes à `no`, ni cheminée ni poêle) n'est vérifié que si les deux le sont, à la plus ancienne des deux dates. Aucun objet du cache n'est dans ce cas le 28/12/2026 : aucune balise `check_date:payment:*`, `check_date:fireplace` ni `check_date:stove`.
 
 Règles communes, inchangées : une balise absente ou d'une valeur qui n'est pas dans le tableau ne donne rien, jamais « non ». Chaque valeur garde la date de modification de l'objet ; elle n'est « vérifiée » que par `check_date:<clé entière>` ou, à défaut, `check_date`. La clé entière remplace la partie avant les deux-points : `check_date:capacity` ne confirme pas `capacity:winter_room`.
 
