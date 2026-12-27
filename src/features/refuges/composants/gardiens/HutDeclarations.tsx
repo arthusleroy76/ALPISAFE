@@ -29,7 +29,7 @@ const FOLDS: Array<{ title: string; fields: readonly DeclaredField[] }> = [
 /** Là où un message s'affiche et où le clavier revient : un champ, les périodes à venir ou les propositions. */
 type Zone = DeclaredField | "avenir" | "attente";
 type Result = { outcome: DeclarationOutcome; done: string; warn?: boolean };
-type Conflict = { draft: Draft; closures: OwnDeclaration[] };
+type Conflict = { draft: Draft; closures: OwnDeclaration[]; replaced: OwnDeclaration[] };
 
 type Props = {
   hut: GuardedHut;
@@ -58,12 +58,21 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
   const opener = useRef<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const latest = useRef(sources);
+  useEffect(() => {
+    latest.current = sources;
+  }, [sources]);
 
   const read = useCallback(
     () =>
       Promise.all(sources.split(",").map((id) => ownDeclarations(id).catch(() => ({ outcome: "panne" as const, declarations: [] }))))
         .then(async (results) => {
-          if (results.some((result) => result.outcome === "non-habilite") && (await onRefused(structure)) === null) return false;
+          // Sources dépassées (droit retiré sur une fiche réunie) : cette lecture ne dit plus rien.
+          if (latest.current !== sources) return false;
+          if (results.some((result) => result.outcome === "non-habilite")) {
+            const still = await onRefused(structure);
+            if (still === null || (still !== "failed" && still.sources.join(",") !== sources)) return false;
+          }
           const ok = results.every((result) => result.outcome === "ok");
           setFailed(!ok);
           // La base rend les lignes de la dernière déclarée à la première : des fiches réunies gardent cet ordre.
@@ -104,7 +113,7 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
   }, [focus]);
 
   /** Un geste à la fois ; la base est relue ensuite, et rien n'est annoncé avant sa réponse. */
-  async function run(zone: Zone, work: () => Promise<Result>) {
+  async function run(zone: Zone, refusal: string, work: () => Promise<Result>) {
     if (inFlight.current) return false;
     inFlight.current = true;
     const trigger = document.activeElement;
@@ -118,7 +127,7 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
       if (still === "failed") text = declarationErrors.panne;
       else {
         const demoted = hut.directs.some((id) => still.sources.includes(id) && !still.directs.includes(id));
-        text = demoted ? t.directLost : declarationErrors.close;
+        text = demoted ? t.directLost : refusal;
       }
     }
     await read();
@@ -135,7 +144,7 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
   /** La nouvelle valeur d'abord, le retrait ensuite : une panne entre les deux laisse la fermeture affichée. */
   async function save(draft: Draft, closures: OwnDeclaration[]) {
     setConflict(null);
-    const saved = await run(draft.field, async () => {
+    const saved = await run(draft.field, t.targetRefused, async () => {
       const { outcome, pending } = await declare(target, draft);
       if (outcome !== "ok") return { outcome, done: "" };
       // Publication directe perdue en route : rien à retirer, rien n'est publié.
@@ -157,16 +166,17 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
 
   function submit(draft: Draft) {
     const closures = conflicts(declarations ?? [], draft);
+    const replaced = replacedBy(draft, declarations ?? [], target);
     setMessage(null);
-    if (!closures.length) void save(draft, []);
+    if (!closures.length && !replaced.length) void save(draft, []);
     else if (direct && replacesPresence(draft, closures, parisDay(new Date()))) void save(draft, closures);
-    else setConflict({ draft, closures });
+    else setConflict({ draft, closures, replaced });
   }
 
   const confirm = (item: OwnDeclaration, zone: Zone) =>
-    run(zone, async () => ({ outcome: await confirmDeclaration(item.id), done: t.confirmed(declaredFields[item.field].label) }));
+    run(zone, t.actRefused, async () => ({ outcome: await confirmDeclaration(item.id), done: t.confirmed(declaredFields[item.field].label) }));
   const withdraw = (item: OwnDeclaration, zone: Zone) =>
-    run(zone, async () => ({ outcome: await withdrawDeclaration(item.id), done: t.withdrawn(declaredFields[item.field].label) }));
+    run(zone, t.actRefused, async () => ({ outcome: await withdrawDeclaration(item.id), done: t.withdrawn(declaredFields[item.field].label) }));
 
   function openForm(field: DeclaredField, button: HTMLElement) {
     opener.current = button;
@@ -215,7 +225,6 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
         <ConflictQuestion
           conflict={conflict}
           today={today}
-          target={target}
           direct={direct}
           sending={sending}
           onSave={(closures) => void save(conflict.draft, closures)}
@@ -383,7 +392,6 @@ function Gestes({ item, describedBy, sending, onWithdraw, children }: GestesProp
 type QuestionProps = {
   conflict: Conflict;
   today: string;
-  target: string;
   direct: boolean;
   sending: boolean;
   onSave: (withdraw: OwnDeclaration[]) => void;
@@ -393,31 +401,34 @@ type QuestionProps = {
 const inSentence = (start: string, end: string | null) => declaredPeriod(start, end).replace(/^./, (first) => first.toLowerCase());
 
 /** Une fermeture datée chevauche la saisie : rien ne part avant la réponse. */
-function ConflictQuestion({ conflict, today, target, direct, sending, onSave, onCancel }: QuestionProps) {
+function ConflictQuestion({ conflict, today, direct, sending, onSave, onCancel }: QuestionProps) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.focus(), [conflict]);
-  const { draft, closures } = conflict;
-  const replaced = replacedBy(draft, closures, target);
+  const text = useId();
+  const { draft, closures, replaced } = conflict;
   const others = closures.filter((closure) => !replaced.includes(closure));
   const opening = draft.field === "ouverture";
-  const said = (value: string, start: string, end: string | null) => `« ${declaredValue(draft.field, value)} » ${inSentence(start, end)}`;
+  const said = (value: string, start: string, end: string | null) =>
+    `« ${declaredValue(draft.field, value)} » ${end === null ? t.noEnd(start <= today, declaredDay(start)) : inSentence(start, end)}`;
 
   return (
-    <div ref={box} tabIndex={-1} role="group" aria-label={t.question} className="notice notice-warn gardien-question">
-      {replaced.map((closure) => (
-        <p key={closure.id}>{t.replaces(direct, said(closure.value, closure.start, closure.end), said(draft.value, draft.start, draft.end))}</p>
-      ))}
-      {others.map((closure) => {
-        const value = declaredValue(closure.field, closure.value);
-        return (
-          <p key={closure.id}>
-            {closure.start <= today
-              ? t.conflictStarted(opening, declaredDay(closure.end!), value)
-              : t.conflictComing(opening, inSentence(closure.start, closure.end), value)}
-          </p>
-        );
-      })}
-      {others.length > 0 && <p>{!direct ? t.proposeWarning(opening) : replaced.length ? t.otherWarning(opening) : t.keepWarning(opening)}</p>}
+    <div ref={box} tabIndex={-1} role="group" aria-label={t.question} aria-describedby={text} className="notice notice-warn gardien-question">
+      <div id={text}>
+        {replaced.map((closure) => (
+          <p key={closure.id}>{t.replaces(direct, said(closure.value, closure.start, closure.end), said(draft.value, draft.start, draft.end))}</p>
+        ))}
+        {others.map((closure) => {
+          const value = declaredValue(closure.field, closure.value);
+          return (
+            <p key={closure.id}>
+              {closure.start <= today
+                ? t.conflictStarted(opening, declaredDay(closure.end!), value)
+                : t.conflictComing(opening, inSentence(closure.start, closure.end), value)}
+            </p>
+          );
+        })}
+        {others.length > 0 && <p>{!direct ? t.proposeWarning(opening) : replaced.length ? t.otherWarning(opening) : t.keepWarning(opening)}</p>}
+      </div>
       <div className="gardien-gestes">
         {direct && others.length > 0 && (
           <button type="button" className="button" disabled={sending} onClick={() => onSave(others)}>{(replaced.length ? t.withdrawOthers : t.withdrawAndSave)(others.length > 1)}</button>

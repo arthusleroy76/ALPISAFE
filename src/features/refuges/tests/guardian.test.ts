@@ -37,12 +37,17 @@ describe("espace gardien", () => {
 
   it("dit ce que la base remplacera : une fermeture datée de même début, sur le même identifiant", () => {
     const closure = declaration({ value: "ferme", start: TODAY, end: "2027-02-15" });
+    const open = declaration({ value: "ferme", start: TODAY });
     const draft = { field: "ouverture" as const, value: "ferme", start: TODAY, end: "2027-01-25" };
-    expect(replacedBy(draft, [closure], "r000000000001")).toEqual([closure]);
-    expect(replacedBy({ ...draft, start: "2027-01-16" }, [closure], "r000000000001")).toEqual([]);
-    expect(replacedBy({ ...draft, end: null }, [closure], "r000000000001")).toEqual([]);
+    expect(replacedBy(draft, [closure, open], "r000000000001")).toEqual([closure, open]);
+    expect(replacedBy({ ...draft, start: "2027-01-16" }, [closure, open], "r000000000001")).toEqual([]);
+    expect(replacedBy({ ...draft, end: null }, [closure, open], "r000000000001")).toEqual([]);
     expect(replacedBy({ ...draft, value: "ouvert" }, [closure], "r000000000001")).toEqual([]);
     expect(replacedBy(draft, [closure], "r000000000002")).toEqual([]);
+    // Ni une valeur contraire, ni la même déclaration, ni un texte libre : la base empile les textes.
+    expect(replacedBy(draft, [declaration({ start: TODAY }), { ...closure, end: draft.end }], "r000000000001")).toEqual([]);
+    const text = declaration({ field: "restrictions", value: "Fictif", start: TODAY });
+    expect(replacedBy({ field: "restrictions", value: "Autre", start: TODAY, end: TODAY }, [text], "r000000000001")).toEqual([]);
   });
 
   it("une touche déclare à partir d'aujourd'hui, sans fin ; la présence pour aujourd'hui seulement", () => {

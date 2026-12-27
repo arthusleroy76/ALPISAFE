@@ -65,10 +65,12 @@ export const replacesPresence = (draft: Draft, closures: Declaration[], today: s
   && closures.length > 0 && closures.every((closure) => closure.start === today && closure.end === today);
 
 /**
- * Les fermetures que la base remplacera par la saisie : même refuge, même début, et la nouvelle est elle aussi une
- * fermeture datée (`refuge_remplacer`). Les garder toutes deux est alors impossible.
+ * Ce que la base remplacera par la saisie et qui avertissait (`refuge_remplacer`) : une fermeture datée prend la place
+ * de toute valeur restrictive du même refuge, du même champ et de même début, avec ou sans fin. Les textes s'empilent.
  */
-export const replacedBy = <T extends Declaration>(draft: Draft, closures: T[], target: string): T[] =>
-  draft.end !== null && isRestrictive(draft.field, draft.value)
-    ? closures.filter((closure) => closure.structure === target && closure.start === draft.start)
+export const replacedBy = <T extends Declaration>(draft: Draft, declarations: T[], target: string): T[] =>
+  draft.end !== null && draft.field !== "restrictions" && draft.field !== "information" && isRestrictive(draft.field, draft.value)
+    ? declarations.filter((d) =>
+      (!("state" in d) || d.state === "publiee") && d.structure === target && d.field === draft.field && d.start === draft.start
+      && isRestrictive(d.field, d.value) && !(d.value === draft.value && d.end === draft.end))
     : [];

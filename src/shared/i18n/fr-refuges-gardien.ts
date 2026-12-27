@@ -17,7 +17,9 @@ export const gardien = {
   noneHelp: (email: string) =>
     `Si tu gardes ou gères un refuge, AlpiSafe doit d’abord rattacher ton compte (${email}) à ce refuge, à la main. Sans ce rattachement, rien ne peut être déclaré ici, et le site ne permet pas encore de le demander.`,
   choose: "Choisis un refuge",
-  lost: (name: string) => `Tu n’as plus le droit de modifier « ${name} ».`,
+  lost: (name: string, place: string) => `Tu n’as plus le droit de modifier « ${name} »${place ? ` (${place})` : ""}.`,
+  targetRefused: "Rien n’a été enregistré : ton droit sur cette fiche a changé. Vérifie ce qui est affiché.",
+  actRefused: "Tu ne peux plus modifier cette déclaration : elle a pu être publiée, refusée ou remplacée. Vérifie ce qui est affiché.",
   nameLoading: (id: string) => `Nom en cours de chargement (${id})`,
   nameFailed: (id: string) => `Refuge ${id}`,
   absent: (id: string) => `Fiche absente du catalogue (${id})`,
@@ -60,6 +62,7 @@ export const gardien = {
   cancel: "Annuler",
   conflictStarted: (opening: boolean, end: string, value: string) => `${opening ? "Une fermeture" : "Une déclaration"} court jusqu’au ${end} (« ${value} »).`,
   conflictComing: (opening: boolean, period: string, value: string) => `${opening ? "Une fermeture" : "Une déclaration"} est annoncée ${period} (« ${value} »).`,
+  noEnd: (started: boolean, day: string) => `${started ? "depuis le" : "à partir du"} ${day}, sans date de fin,`,
   replaces: (direct: boolean, before: string, after: string) =>
     `${direct ? "La" : "Si AlpiSafe valide, la"} nouvelle période remplace l’ancienne : ${before} devient ${after}.`,
   keepWarning: (opening: boolean) => `Si tu gardes les deux, la ${opening ? "fermeture" : "déclaration"} datée reste affichée jusqu’à sa fin face à une valeur contraire.`,

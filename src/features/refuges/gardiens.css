@@ -35,7 +35,7 @@
 .gardien-dates { display: flex; flex-wrap: wrap; gap: .75rem; }
 .gardien-dates > label { flex: 1 1 12rem; }
 .gardien textarea { width: 100%; padding: .6rem .8rem; border: 1px solid var(--as-ink-muted); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font: 400 1rem var(--as-font-text); resize: vertical; }
-.gardien-question { display: grid; gap: .6rem; }
+.gardien-question, .gardien-question > div:first-child { display: grid; gap: .6rem; }
 .page-text .gardien ul.gardien-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .page-text .gardien .gardien-liste li { margin: 0; }
 .gardien-liste button { display: grid; gap: .15rem; width: 100%; min-height: 44px; padding: .8rem 1rem; text-align: left; border: 1px solid transparent; border-radius: 1rem; background: var(--as-surface-alt); color: var(--as-ink); font: inherit; }

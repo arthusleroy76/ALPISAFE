@@ -22,18 +22,16 @@ type Catalogue =
 function useCatalogue() {
   const files = useMemo(() => createCatalogue(), []);
   const [catalogue, setCatalogue] = useState<Catalogue>({ status: "loading" });
-  const load = useCallback(() => {
-    files.points().then((result) =>
-      setCatalogue(result.status === "ok"
-        ? { status: "ok", points: new Map(result.points.map((point) => [point.id, point])), labels: placeLabels(result.points), moved: result.moved }
-        : { status: "failed" }));
+  // Pendant une relance, l'échec reste affiché : le bouton « Réessayer » garde le clavier.
+  const load = useCallback((onSuccess?: () => void) => {
+    files.points().then((result) => {
+      if (result.status !== "ok") return setCatalogue({ status: "failed" });
+      onSuccess?.();
+      setCatalogue({ status: "ok", points: new Map(result.points.map((point) => [point.id, point])), labels: placeLabels(result.points), moved: result.moved });
+    });
   }, [files]);
-  useEffect(load, [load]);
-  const retry = () => {
-    setCatalogue({ status: "loading" });
-    load();
-  };
-  return [catalogue, retry] as const;
+  useEffect(() => load(), [load]);
+  return [catalogue, load] as const;
 }
 
 /** Nom et lieu d'un refuge : en chargement, catalogue en échec et fiche absente ne se confondent pas. */
@@ -49,7 +47,9 @@ function Huts({ email }: { email: string }) {
   const [catalogue, retryCatalogue] = useCatalogue();
   const [space, setSpace] = useState<Space>({ status: "loading" });
   const [selected, setSelected] = useState<string | null>(null);
-  /** Le nom du refuge dont le droit vient d'être perdu. */
+  // Change à chaque refuge ouvert : ni l'arrivée du catalogue ni un droit réduit ne remontent l'écran.
+  const [visit, setVisit] = useState(0);
+  /** Le refuge dont le droit vient d'être perdu. */
   const [lost, setLost] = useState<string | null>(null);
   // Après un choix, un retour, une relance ou un droit perdu : le clavier va au titre du contenu.
   const wantsTitle = useRef(false);
@@ -80,9 +80,12 @@ function Huts({ email }: { email: string }) {
       if (outcome !== "ok") return "failed" as const;
       const still = guardedHuts(habilitations, movedIn(catalogue)).find((hut) => hut.structure === structure);
       if (!still) {
-        setLost(describe(catalogue, structure).name);
+        setLost(structure);
         setSelected(null);
+        setVisit((count) => count + 1);
         wantsTitle.current = true;
+      } else {
+        setSelected((id) => (id === null || still.sources.includes(id) ? id : still.target));
       }
       setSpace({ status: "ok", habilitations });
       return still ?? null;
@@ -92,19 +95,21 @@ function Huts({ email }: { email: string }) {
   const onDone = () => setLost(null);
 
   const huts: GuardedHut[] = space.status === "ok" ? guardedHuts(space.habilitations, movedIn(catalogue)) : [];
-  const open = huts.length === 1 ? huts[0] : huts.find((hut) => hut.structure === selected);
+  const open = huts.length === 1 ? huts[0] : huts.find((hut) => selected !== null && hut.sources.includes(selected));
+  const gone = lost === null ? null : describe(catalogue, movedIn(catalogue)[lost] ?? lost);
   const go = (structure: string | null) => {
     wantsTitle.current = true;
     setSelected(structure);
+    setVisit((count) => count + 1);
   };
 
   return (
     <div ref={root} className="gardien-contenu">
-      <div aria-live="polite">{lost && <p className="notice notice-warn">{t.lost(lost)}</p>}</div>
+      <div aria-live="polite">{gone && <p className="notice notice-warn">{t.lost(gone.name, gone.place)}</p>}</div>
       {catalogue.status === "failed" && huts.length > 0 && (
         <div>
           <p role="alert">{t.catalogueFailed}</p>
-          <button type="button" className="button" onClick={() => { wantsTitle.current = true; retryCatalogue(); }}>{t.retry}</button>
+          <button type="button" className="button" onClick={() => retryCatalogue(() => { wantsTitle.current = true; })}>{t.retry}</button>
         </div>
       )}
       {space.status === "loading" ? (
@@ -112,7 +117,7 @@ function Huts({ email }: { email: string }) {
       ) : space.status === "failed" ? (
         <>
           <p role="alert">{space.outcome === "non-connecte" ? declarationErrors["non-connecte"] : t.spaceFailed}</p>
-          <button type="button" className="button" onClick={() => { wantsTitle.current = true; setSpace({ status: "loading" }); load(); }}>{t.retry}</button>
+          <button type="button" className="button" onClick={() => { wantsTitle.current = true; load(); }}>{t.retry}</button>
         </>
       ) : huts.length === 0 ? (
         <>
@@ -124,7 +129,7 @@ function Huts({ email }: { email: string }) {
           {huts.length > 1 && (
             <button type="button" className="button button-quiet gardien-retour" onClick={() => go(null)}>{t.back}</button>
           )}
-          <HutDeclarations key={open.structure} hut={open} {...describe(catalogue, open.structure)} onRefused={onRefused} onDone={onDone} />
+          <HutDeclarations key={visit} hut={open} {...describe(catalogue, open.structure)} onRefused={onRefused} onDone={onDone} />
         </>
       ) : (
         <>
@@ -135,7 +140,7 @@ function Huts({ email }: { email: string }) {
               return (
                 <li key={hut.structure}>
                   {/* Sans les noms, on choisirait au hasard : attendre leur arrivée. */}
-                  <button type="button" disabled={catalogue.status === "loading"} onClick={() => go(hut.structure)}>
+                  <button type="button" disabled={catalogue.status === "loading"} onClick={() => go(hut.sources[0])}>
                     <b>{name}</b>
                     {place && <span>{place}</span>}
                     <span>{t.role(hut.roles.map((role) => declaredRoles[role]).join(", "))}</span>
