@@ -171,6 +171,7 @@ describe("date de la source à l'écran", () => {
   it("écrit un vrai jour en toutes lettres", () => {
     expect(sourceDay("2020-11-06")).toBe("6 novembre 2020");
     expect(sourceDay("2024-02-29")).toBe("29 février 2024");
+    expect(sourceDay("2022-12-01")).toBe("1er décembre 2022");
   });
 
   it("ne lève jamais pour un jour impossible ou absent : rien à afficher", () => {

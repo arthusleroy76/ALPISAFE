@@ -48,7 +48,7 @@ export const frConditions = {
   frost: {
     title: "Repère de gel, calculé d’après un modèle",
     intro: "Température de l’air calculée par le modèle météo à l’altitude du départ, sur les 7 derniers jours. C’est un calcul, pas une mesure, et pas l’état de la glace.",
-    sent: "Au clic, le point et l’altitude partent vers Open-Meteo, comme pour l’onglet Météo.",
+    sent: "Au clic, le point et l’altitude partent vers Open-Meteo, comme pour la page Météo.",
     button: "Calculer le repère de gel",
     asking: "Calcul en cours…",
     failed: "Open-Meteo n’a pas répondu. Aucun repère n’est affiché à la place : réessaie plus tard.",

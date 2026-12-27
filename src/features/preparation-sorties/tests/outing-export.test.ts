@@ -361,7 +361,7 @@ describe("« À vérifier »", () => {
   it("dit la date de modification d'un itinéraire en ligne, ancienne ou non, ou son absence", () => {
     const licence = { name: "CC BY-SA", url: "https://creativecommons.org/licenses/by-sa/3.0/", attributionUrl: "https://www.camptocamp.org/routes/history/1/fr" };
     const origin: RouteOrigin = { source: "c2c", id: 1, name: "X", pageUrl: "https://www.camptocamp.org/routes/1", licence, modified: "2024-01-01", copied: "2026-01-01", grades: [], cut: false, gaps: false };
-    expect(read(buildSheet({ ...input, gpx: { ...climb, origin } }))).toMatch(/Itinéraire en ligne : fiche d’origine modifiée le.*1 janvier 2024(?!.*ancienne)/);
+    expect(read(buildSheet({ ...input, gpx: { ...climb, origin } }))).toMatch(/Itinéraire en ligne : fiche d’origine modifiée le.*1er janvier 2024(?!.*ancienne)/);
     expect(read(buildSheet({ ...input, gpx: { ...climb, origin: { ...origin, modified: "2018-01-01" } } }))).toContain("ancienne");
     expect(read(buildSheet({ ...input, gpx: { ...climb, origin: { ...origin, modified: null } } }))).toContain("Itinéraire en ligne : date de la dernière modification de la fiche d’origine inconnue.");
   });

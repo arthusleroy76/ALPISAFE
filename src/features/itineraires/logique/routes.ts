@@ -55,7 +55,7 @@ const DAY = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", ye
 
 /** « 6 novembre 2020 » ; `null` pour un jour absent ou impossible, qui ne doit jamais faire tomber l'écran. */
 export function sourceDay(day: string | null): string | null {
-  return isDay(day) ? DAY.format(new Date(`${day}T00:00:00Z`)) : null;
+  return isDay(day) ? DAY.format(new Date(`${day}T00:00:00Z`)).replace(/^1 /, "1er ") : null;
 }
 
 /** Un `trkseg` par segment, jamais reliés ; la provenance reste dans le fichier. */

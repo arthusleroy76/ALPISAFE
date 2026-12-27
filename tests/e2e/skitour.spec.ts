@@ -47,6 +47,7 @@ test("topos de Skitour au clic, sources distinctes, dates de sorties sans texte"
   await bare.click();
   await expect(block.getByText("Auteur du topo : Jeroen")).toBeVisible();
   await expect(block.getByRole("link", { name: /Sortie du 2 décembre 2022/ })).toHaveAttribute("href", /^https:\/\/skitour\.fr\/sorties\/\d+$/);
+  await expect(block.getByRole("link", { name: /Sortie du 1er décembre 2022/ })).toBeVisible();
   await expect(block.getByRole("link", { name: /Lire le topo sur Skitour/ })).toHaveAttribute("href", "https://skitour.fr/topos/1");
   await expect(block).toContainText("Une sortie récente ne dit rien des conditions du jour.");
   const text = (await block.innerText()).toLowerCase();
