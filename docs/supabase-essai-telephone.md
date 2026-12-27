@@ -27,7 +27,8 @@ En HTTP, tu peux être déconnecté au bout d'environ une heure : les cookies re
 
 - [ ] Onglet « À valider » : la proposition « matelas » du contributeur est là. « Accepter ». Tu dois voir « Proposition acceptée ».
 - [ ] Onglet « Habilitations » : la liste montre les habilitations d'essai. Elle se lit et se touche du pouce.
-- [ ] Les quatre onglets tiennent dans l'écran ou se font défiler.
+- [ ] Onglet « Publiées » : choisis un refuge fictif. Ses déclarations en cours et à venir sont là, chacune avec « Retirer ». Ne retire rien : la suite s'en sert.
+- [ ] Les cinq onglets tiennent dans l'écran ou se font défiler.
 
 ## Espace gardien (`/fr/refuges/gardien`)
 

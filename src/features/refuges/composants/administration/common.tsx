@@ -30,7 +30,7 @@ export type PartProps = {
   catalogue: Catalogue;
   /** Session expirée ou droit retiré : `true`, et l'écran entier change. */
   lost: (outcome: DeclarationOutcome) => boolean;
-  /** Écriture en cours, commune aux quatre parties. */
+  /** Écriture en cours, commune à toutes les parties. */
   sending: string | null;
   send: ReturnType<typeof useSend>["send"];
 };
@@ -93,9 +93,20 @@ export function useLoad<T>(load: () => Promise<{ outcome: DeclarationOutcome } &
       live = false;
     };
   }, [load, lost, version]);
+  // Écran quitté avant ou pendant une relecture : qui l'attend est libéré, sinon le verrou d'envoi resterait pris.
+  const mounted = useRef(false);
+  useEffect(() => {
+    const queue = waiting.current;
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      queue.splice(0).forEach((done) => done());
+    };
+  }, []);
 
   /** Résolue quand la liste fraîche est arrivée, ou que sa lecture a échoué. */
   const reload = useCallback(() => new Promise<void>((done) => {
+    if (!mounted.current) return done();
     waiting.current.push(done);
     setResult((previous) => ({ data: previous.data, failed: null }));
     setVersion((n) => n + 1);
@@ -231,6 +242,30 @@ export function StructureSearch({ catalogue, label, action, onPick }: {
 export function showConfirm(warning: HTMLElement | null) {
   warning?.focus();
   warning?.parentElement?.scrollIntoView({ block: "nearest" });
+}
+
+/** « Retirer » en deux temps : l'avertissement prend le clavier, « Annuler » le rend au bouton. */
+export function Withdraw({ id, warning, busy, onConfirm }: { id: string; warning: string; busy: boolean; onConfirm: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const text = useRef<HTMLParagraphElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
+
+  useEffect(() => {
+    if (asking) showConfirm(text.current);
+    else if (cancelled.current) opener.current?.focus();
+  }, [asking]);
+
+  if (!asking) return <button ref={opener} type="button" className="button" onClick={() => setAsking(true)}>{t.outdated.withdraw}</button>;
+  return (
+    <div className="radm-confirm">
+      <p className="notice notice-warn" id={id} ref={text} tabIndex={-1}>{warning}</p>
+      <div className="radm-actions">
+        <button type="button" className="button button-primary" disabled={busy} aria-describedby={id} onClick={onConfirm}>{t.grants.revokeConfirm}</button>
+        <button type="button" className="button" disabled={busy} aria-describedby={id} onClick={() => { cancelled.current = true; setAsking(false); }}>{t.grants.cancel}</button>
+      </div>
+    </div>
+  );
 }
 
 export function Place({ catalogue, id }: { catalogue: Catalogue; id: string }) {
