@@ -6,6 +6,8 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 
 `cf7a9be` (27/12/2026, Refuges & Abris en cinq langues, #113). Le réseau des gardiens (#115), encore en cours, sera à relire après sa fusion.
 
+#124 (lot 15, « Mes sorties ») est relu à part, le 27/12/2026. **Restent à relire** depuis `cf7a9be` : #115, #118, #120, #122 et #123 (réseau des gardiens, éteint, et comptes). Le commit ci-dessus ne bouge pas avant ce passage.
+
 ## Passages
 
 ### 22/12/2026 (chef d'orchestre, avant la création de l'agent)
@@ -228,3 +230,25 @@ Signalé, non corrigé :
 - « Refuge de Tête Routesse » : faute de la liste swisstopo, reprise telle quelle.
 
 Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, vraies réponses de refuges.info et de camptocamp, traductions lues par une personne qui parle la langue.
+
+### 27/12/2026 (agent `refonte`), #124 seul (`c68dff7`, lot 15 « Mes sorties »)
+
+Écrans vus sur un build à part, sorties fictives, à 412, 768 et 1280 px (clair et sombre) et à 320 px (débordement : aucun) : `/fr/sorties` vide, une sortie, page remplie, date passée, période en cours, titre et note très longs, stockage illisible, gestes ouverts, conflit de copie, copie trop grosse (taille des fichiers simulée) ; `/fr/preparer` sans sortie à reprendre ; « Relire » et `/fr/hors-ligne` d'une sortie faite. La carte (« Reprendre », en-tête, liste) n'a pas été regardée, seulement rejouée par les parcours.
+
+Corrigé (affichage et textes, tests dans `carnet.spec.ts` et `carnet-mobile.spec.ts`, vus échouer) :
+
+- Date passée au téléphone : « Plus » tombait seul sur une quatrième ligne et les trois réponses collaient au lieu. « Plus » est à côté du nom, comme sur les autres lignes, les réponses tiennent sur une ligne à 360 px, et le clavier suit le même ordre.
+- Lignes : le nom était plus loin de sa date que la date du lieu.
+- « Je l’ai faite » restait affiché sous la question du jour qu'il venait d'ouvrir.
+- Suppression : rien ne disait que la trace et les notes partaient, et le clavier arrivait sur « Confirmer » (Entrée deux fois supprimait). La phrase se lit avant les boutons, le clavier attend sur « Annuler ».
+- Reprise d'une copie : la réponse arrivait sous la fenêtre (bloc des conflits à 858 px pour 812). Elle est amenée à l'écran.
+- Conflit : les deux versions l'une sous l'autre, heure écrite « à 10 h 30 » (et « à une date inconnue », au lieu de « le date inconnue »).
+- « Noter » se lisait comme « mettre une note » : « Ajouter une note ».
+- « Garder une copie » : la phrase sur l'application ajoutée à l'écran d'accueil passe derrière un « i » ; l'avertissement sur le contenu du fichier a sa ligne, au-dessus des boutons.
+- « Préparer », première page : sans sortie à reprendre, un titre « Reprendre » coiffait une liste vide.
+
+Signalé, non corrigé (logique, agent `sortie`) : « Relire » d'une sortie faite affiche encore « À vérifier », propose « Reprendre : Météo » en action principale et « Donner le programme » avec un retour prévu à une date passée.
+
+Laissé : à 320 px, « Annulée » et le « Plus » de la prochaine sortie passent à la ligne, sans débordement ; un titre de 90 caractères prend sept lignes dans « Prochaine sortie », l'action principale reste dans le premier écran à 812 px de haut.
+
+Non vérifiable ici : Safari (téléchargement, reprise, effacement après sept jours), vrai téléphone, vrai fichier de plus de 100 Mo.
