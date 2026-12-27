@@ -1,9 +1,6 @@
 /** Ce que l'espace gardien range avant de l'afficher. Les règles des déclarations restent dans `declarations.ts`. */
 import { declaredToday, isRestrictive, type Declaration, type DeclaredField, type DeclaredStatus, type Draft, type OwnDeclaration, type Role } from "./declarations";
 
-const PARIS = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
-export const parisDay = (now: Date) => PARIS.format(now);
-
 export type GuardedHut = {
   /** L'identifiant courant de la fiche. */
   structure: string;
@@ -11,6 +8,8 @@ export type GuardedHut = {
   target: string;
   /** Les identifiants habilités, dont les déclarations sont lues. */
   sources: string[];
+  /** Les autres identifiants de la même fiche : le compte n'y a pas de droit, la fiche publique montre ce qu'ils publient. */
+  others: string[];
   /** Ceux d'entre eux à publication directe. */
   directs: string[];
   roles: Role[];
@@ -31,8 +30,26 @@ export function guardedHuts(habilitations: Array<{ structure: string; role: Role
   return [...groups].map(([structure, group]) => {
     const sources = [...new Set(group.map((h) => h.structure))].sort((a, b) => Number(b === structure) - Number(a === structure));
     const directs = sources.filter((id) => group.some((h) => h.structure === id && h.directPublication));
-    return { structure, target: sources[0], sources, directs, roles: [...new Set(group.map((h) => h.role))], directPublication: directs.includes(sources[0]) };
+    const others = [structure, ...Object.keys(moved).filter((old) => moved[old] === structure)].filter((id) => !sources.includes(id));
+    return { structure, target: sources[0], sources, others, directs, roles: [...new Set(group.map((h) => h.role))], directPublication: directs.includes(sources[0]) };
   });
+}
+
+const signature = ({ structure, field, value, start, end }: Declaration) => [structure, field, value, start, end].join("|");
+
+/**
+ * Fiches réunies : les déclarations lues sous chaque identifiant habilité, rangées comme la lecture publique, qui les
+ * prend toutes ensemble de la dernière déclarée à la première, et complétées par ce que publient les autres identifiants.
+ */
+export function mergeDeclarations(own: OwnDeclaration[], published: Declaration[], sources: string[]): OwnDeclaration[] {
+  const left = own.filter((item) => item.state === "publiee");
+  const ordered = published.flatMap((declaration, rank): OwnDeclaration[] => {
+    if (!sources.includes(declaration.structure)) return [{ ...declaration, id: `autre-${rank}`, state: "publiee", mine: false }];
+    const index = left.findIndex((item) => signature(item) === signature(declaration));
+    return index < 0 ? [] : left.splice(index, 1);
+  });
+  // Restent les propositions, et ce qui a été publié entre les deux lectures : plus récent que tout le reste.
+  return [...own.filter((item) => !ordered.includes(item)), ...ordered].sort((a, b) => b.declaredOn.localeCompare(a.declaredOn));
 }
 
 /** La déclaration d'une touche : à partir d'aujourd'hui, sans fin ; une présence ne vaut que pour le jour. */

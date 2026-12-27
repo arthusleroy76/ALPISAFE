@@ -2,9 +2,10 @@
 
 import { adminDeclarations, withdrawDeclaration } from "@/features/refuges/donnees/declarations";
 import { declaredToday, type AdminDeclaration } from "@/features/refuges/logique/declarations";
+import { parisDay } from "@/features/refuges/logique/paris-day";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors, declaredDay, declaredFields, declaredPeriod, declaredRoles, declaredValue } from "@/shared/i18n/fr-refuges-declarations";
-import { Facts, ListState, parisToday, Place, useAnnounce, useLoad, Withdraw, type Catalogue, type PartProps } from "./common";
+import { Facts, ListState, Place, useAnnounce, useLoad, Withdraw, type Catalogue, type PartProps } from "./common";
 
 const o = t.outdated;
 const outdated = () => adminDeclarations("perimees");
@@ -48,7 +49,7 @@ function Stale({ item, catalogue, busy, onWithdraw }: {
   busy: boolean;
   onWithdraw: (item: AdminDeclaration) => void;
 }) {
-  const today = parisToday();
+  const today = parisDay();
   const shown = declaredToday([item], today)[0]?.status;
   const title = `radm-stale-${item.id}`;
   return (

@@ -6,11 +6,9 @@ import { placeLabels } from "@/features/refuges/logique/catalogue/homonymes";
 import type { Point } from "@/features/refuges/logique/catalogue/points";
 import { searchByName } from "@/features/refuges/logique/catalogue/recherche-nom";
 import type { DeclarationOutcome } from "@/features/refuges/logique/declarations";
+import { parisDay } from "@/features/refuges/logique/paris-day";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors } from "@/shared/i18n/fr-refuges-declarations";
-
-/** Jour de Paris, comme la base, au format AAAA-MM-JJ. */
-export const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
 export type Catalogue = {
   ready: boolean;
@@ -190,7 +188,7 @@ export function StructureSearch({ catalogue, label, action, onPick }: {
   const [picked, setPicked] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
-  const found = searchByName(catalogue.points, query, parisToday());
+  const found = searchByName(catalogue.points, query, parisDay());
 
   useEffect(() => {
     if (revealed !== null) list.current?.querySelectorAll("button")[revealed]?.focus();

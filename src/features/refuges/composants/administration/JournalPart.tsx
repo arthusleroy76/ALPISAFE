@@ -109,8 +109,9 @@ function valueOf(line: JournalLine): string | null {
   return field ? declaredValue(field, line.value) : line.value;
 }
 
-/** La base ne nomme un destinataire que pour les habilitations et les décisions. */
-const hasTarget = (action: string) => action.startsWith("habilitation_") || action === "declaration_acceptee" || action === "declaration_refusee";
+/** La base ne nomme un destinataire que pour les habilitations, les décisions et les reconfirmations annulées. */
+const TARGETED = ["declaration_acceptee", "declaration_refusee", "confirmation_retiree"];
+const hasTarget = (action: string) => action.startsWith("habilitation_") || TARGETED.includes(action);
 
 function Line({ line, catalogue }: { line: JournalLine; catalogue: Catalogue }) {
   const field = line.field && declaredFields[line.field] ? declaredFields[line.field].label : null;

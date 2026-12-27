@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Declaration } from "@/features/refuges/logique/declarations";
-import { currentByField, directDraft, foldCount, guardedHuts, needsConfirmation, parisDay, replacedBy, replacesPresence } from "@/features/refuges/logique/guardian";
+import type { Declaration, OwnDeclaration } from "@/features/refuges/logique/declarations";
+import { currentByField, directDraft, foldCount, guardedHuts, mergeDeclarations, needsConfirmation, replacedBy, replacesPresence } from "@/features/refuges/logique/guardian";
+import { parisDay } from "@/features/refuges/logique/paris-day";
 
 // Déclarations et refuges fictifs.
 const TODAY = "2027-01-15";
@@ -21,8 +22,8 @@ describe("espace gardien", () => {
       { structure: "r000000000001", role: "gardien", directPublication: true },
       { structure: "r000000000002", role: "contributeur", directPublication: false },
     ])).toEqual([
-      { structure: "r000000000001", target: "r000000000001", sources: ["r000000000001"], directs: ["r000000000001"], roles: ["contributeur", "gardien"], directPublication: true },
-      { structure: "r000000000002", target: "r000000000002", sources: ["r000000000002"], directs: [], roles: ["contributeur"], directPublication: false },
+      { structure: "r000000000001", target: "r000000000001", sources: ["r000000000001"], others: [], directs: ["r000000000001"], roles: ["contributeur", "gardien"], directPublication: true },
+      { structure: "r000000000002", target: "r000000000002", sources: ["r000000000002"], others: [], directs: [], roles: ["contributeur"], directPublication: false },
     ]);
   });
 
@@ -30,9 +31,46 @@ describe("espace gardien", () => {
     const moved = { r000000000009: "r000000000001" };
     const old = { structure: "r000000000009", role: "gardien", directPublication: true } as const;
     expect(guardedHuts([old, { structure: "r000000000001", role: "gardien", directPublication: false }], moved)).toEqual([
-      { structure: "r000000000001", target: "r000000000001", sources: ["r000000000001", "r000000000009"], directs: ["r000000000009"], roles: ["gardien"], directPublication: false },
+      { structure: "r000000000001", target: "r000000000001", sources: ["r000000000001", "r000000000009"], others: [], directs: ["r000000000009"], roles: ["gardien"], directPublication: false },
     ]);
     expect(guardedHuts([old], moved)[0]).toMatchObject({ structure: "r000000000001", target: "r000000000009", directPublication: true });
+  });
+
+  it("nomme les identifiants de la même fiche sur lesquels le compte n'a pas de droit", () => {
+    const moved = { r000000000009: "r000000000001", r000000000008: "r000000000001", r000000000007: "r000000000002" };
+    const at = (structure: string) => guardedHuts([{ structure, role: "gardien", directPublication: true }], moved)[0].others;
+    expect(at("r000000000001")).toEqual(["r000000000009", "r000000000008"]);
+    expect(at("r000000000009")).toEqual(["r000000000001", "r000000000008"]);
+  });
+
+  describe("fiches réunies : ce que la fiche publique montre, dans son ordre", () => {
+    const FICHE = "r000000000001";
+    const OLD = "r000000000009";
+    const own = (id: string, over: Partial<OwnDeclaration> = {}): OwnDeclaration => ({ ...declaration(), id, state: "publiee", mine: true, ...over });
+
+    it("ajoute les déclarations d'un identifiant non habilité, qui ne sont pas les siennes", () => {
+      const mine = own("a");
+      const other = declaration({ structure: OLD, value: "ferme", end: "2027-02-01" });
+      const merged = mergeDeclarations([mine], [other, declaration()], [FICHE]);
+      expect(merged).toHaveLength(2);
+      expect(merged[0]).toMatchObject({ ...other, state: "publiee", mine: false });
+      expect(merged[1]).toBe(mine);
+    });
+
+    it("à jour égal, suit l'ordre commun de la base, pas celui des identifiants", () => {
+      const first = own("a", { value: "ouvert" });
+      const second = own("b", { structure: OLD, value: "ferme" });
+      const order = [declaration({ structure: OLD, value: "ferme" }), declaration({ value: "ouvert" })];
+      expect(mergeDeclarations([first, second], order, [FICHE, OLD]).map((item) => item.id)).toEqual(["b", "a"]);
+      expect(mergeDeclarations([first, second], order.toReversed(), [FICHE, OLD]).map((item) => item.id)).toEqual(["a", "b"]);
+    });
+
+    it("garde les propositions en attente et une publication arrivée entre les deux lectures, sans rien inventer", () => {
+      const waiting = own("w", { state: "en_attente" });
+      const fresh = own("f", { field: "eau", value: "oui" });
+      const merged = mergeDeclarations([waiting, fresh], [declaration({ field: "repas", value: "oui" })], [FICHE]);
+      expect(merged.map((item) => item.id).sort()).toEqual(["f", "w"]);
+    });
   });
 
   it("dit ce que la base remplacera : une fermeture datée de même début, sur le même identifiant", () => {

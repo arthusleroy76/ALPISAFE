@@ -61,12 +61,13 @@ export function AdminRefuges({ notFoundScreen }: { notFoundScreen: ReactNode }) 
         account.current = user;
       });
       stop = () => data.subscription.unsubscribe();
-    });
+      // Bibliothèque non chargée : l'écran le dit déjà, et « Réessayer » relance aussi cette écoute.
+    }).catch(() => {});
     return () => {
       live = false;
       stop?.();
     };
-  }, []);
+  }, [attempt]);
 
   const lost = useCallback((outcome: DeclarationOutcome) => {
     if (outcome === "non-connecte") {

@@ -310,6 +310,16 @@ describe("validation", () => {
     expect(await stateOf(old.id)).toBe("refusee");
   });
 
+  it("dit « plus récente », sans erreur d'index, quand la plus récente de même début est déjà finie", async () => {
+    await grant("gardien", { role: "contributeur" });
+    await grant("voisine");
+    const old = await declare(gardien, { field: "eau", value: "oui", end: 5 });
+    const newer = await declare(voisine, { field: "eau", value: "oui", end: 1 });
+    await base.admin("update public.refuge_declarations set debut = $1", [await day(-3)]);
+    await base.admin("update public.refuge_declarations set fin = $1 where id = $2", [await day(-1), newer.id]);
+    await expect(call(chef, "refuge_admin_decider", old.id, true, null)).rejects.toEqual(refused("plus_recente", "P0001"));
+  });
+
   it("ne remplace pas une déclaration plus récente en acceptant une ancienne proposition", async () => {
     await grant("gardien", { role: "contributeur" });
     await grant("voisine");
@@ -384,6 +394,93 @@ describe("validation", () => {
     await call(chef, "refuge_admin_retirer", await habilitationOf(voisine), true);
     expect(await stateOf(kept.id)).toBe("retiree");
     await expect(call(chef, "refuge_admin_retirer", "00000000-0000-4000-8000-000000000000", false)).rejects.toEqual(refused("habilitation_introuvable", "P0001"));
+  });
+
+  describe("reconfirmations d'un compte retiré avec ses déclarations", () => {
+    let shared: { id: string };
+    /** Une déclaration de la voisine, vieille de dix jours. */
+    beforeEach(async () => {
+      await grant("gardien");
+      await grant("voisine");
+      shared = await declare(voisine, { field: "eau", value: "oui" });
+      await base.admin("update public.refuge_declarations set confirme_le = confirme_le - interval '10 days', declare_le = declare_le - interval '10 days'");
+    });
+    const confirmedOn = async () => (await published())[0];
+
+    it("tombent : la déclaration d'un autre reste, à sa date d'avant, et le journal le dit", async () => {
+      await call(gardien, "refuge_confirmer", shared.id);
+      await call(chef, "refuge_admin_retirer", await habilitationOf(gardien), true);
+      expect(await stateOf(shared.id)).toBe("publiee");
+      expect(await confirmedOn()).toMatchObject({ confirme_le: await day(-10) });
+      expect((await journal()).at(-1)).toMatchObject({ action: "confirmation_retiree", acteur: chef, cible: gardien, champ: "eau" });
+    });
+
+    it("restent si on garde ses déclarations", async () => {
+      await call(gardien, "refuge_confirmer", shared.id);
+      await call(chef, "refuge_admin_retirer", await habilitationOf(gardien), false);
+      expect(await confirmedOn()).toMatchObject({ confirme_le: await day(0) });
+    });
+
+    it("laissent place à la dernière reconfirmation d'un autre, jamais à celle d'un compte déjà retiré", async () => {
+      const confirmed = (user: string, days: number) => base.admin(
+        `insert into public.refuge_journal (le, acteur, action, structure, champ, valeur, detail)
+         values (now() - make_interval(days => $1), $2, 'declaration_confirmee', $3, 'eau', 'oui', jsonb_build_object('declaration', $4::text))`, [days, user, HUT, shared.id]);
+      await confirmed(voisine, 6);
+      await grant("passant");
+      await call(passant, "refuge_confirmer", shared.id);
+      await call(chef, "refuge_admin_retirer", await habilitationOf(passant), true);
+      expect(await confirmedOn()).toMatchObject({ confirme_le: await day(-6) });
+      await call(gardien, "refuge_confirmer", shared.id);
+      await call(chef, "refuge_admin_retirer", await habilitationOf(gardien), true);
+      expect(await confirmedOn()).toMatchObject({ confirme_le: await day(-6) });
+    });
+
+    it("tombent même si leur retrait ne change pas la date : elles ne reviennent pas quand la suivante tombe", async () => {
+      await grant("passant");
+      await call(gardien, "refuge_confirmer", shared.id);
+      // Cinq jours passent, puis un autre compte reconfirme.
+      await base.admin("update public.refuge_declarations set confirme_le = confirme_le - interval '5 days'");
+      await base.admin("alter table public.refuge_journal disable trigger user");
+      await base.admin("update public.refuge_journal set le = le - interval '5 days' where action = 'declaration_confirmee'");
+      await base.admin("alter table public.refuge_journal enable trigger user");
+      await call(passant, "refuge_confirmer", shared.id);
+      await call(chef, "refuge_admin_retirer", await habilitationOf(gardien), true);
+      expect(await confirmedOn()).toMatchObject({ confirme_le: await day(0) });
+      await call(chef, "refuge_admin_retirer", await habilitationOf(passant), true);
+      expect(await confirmedOn()).toMatchObject({ confirme_le: await day(-10) });
+    });
+
+    it("celle d'un autre compte reste valable une fois les deux comptes supprimés", async () => {
+      await grant("passant");
+      await base.admin(
+        `insert into public.refuge_journal (le, acteur, action, structure, champ, valeur, detail)
+         values (now() - interval '3 days', $1, 'declaration_confirmee', $2, 'eau', 'oui', jsonb_build_object('declaration', $3::text))`, [passant, HUT, shared.id]);
+      await call(gardien, "refuge_confirmer", shared.id);
+      await call(chef, "refuge_admin_retirer", await habilitationOf(gardien), true);
+      expect(await confirmedOn()).toMatchObject({ confirme_le: await day(-3) });
+      await base.admin("delete from auth.users where id in ($1, $2)", [gardien, passant]);
+      await call(voisine, "refuge_confirmer", shared.id);
+      const [{ id }] = await base.admin<{ id: string }>("select id from public.refuge_habilitations where user_id = $1", [voisine]);
+      // La déclaration change d'auteur : le retrait de la voisine n'emporte alors que sa reconfirmation.
+      await base.admin("update public.refuge_declarations set auteur = null where id = $1", [shared.id]);
+      await call(chef, "refuge_admin_retirer", id, true);
+      expect(await confirmedOn()).toMatchObject({ confirme_le: await day(-3) });
+    });
+
+    it("ne tombent qu'une fois : un compte rétabli puis retiré sans reconfirmer n'ajoute rien", async () => {
+      await call(gardien, "refuge_confirmer", shared.id);
+      await call(chef, "refuge_admin_retirer", await habilitationOf(gardien), true);
+      await grant("gardien");
+      await call(chef, "refuge_admin_retirer", await habilitationOf(gardien), true);
+      expect((await journal()).filter((line) => line.action === "confirmation_retiree")).toHaveLength(1);
+    });
+
+    it("ne touchent pas une date posée après elles par un autre", async () => {
+      await call(gardien, "refuge_confirmer", shared.id);
+      await call(voisine, "refuge_confirmer", shared.id);
+      await call(chef, "refuge_admin_retirer", await habilitationOf(gardien), true);
+      expect(await confirmedOn()).toMatchObject({ confirme_le: await day(0) });
+    });
   });
 
   it("filtre les déclarations de l'administration", async () => {
@@ -682,6 +779,28 @@ describe("ce que le site recopie", () => {
     ["Entre 2 700 m et 3 000 m.", true],
     ["Refuge fermé.Accès par le col.", true],
     ["Eau coupée.Chèvres au pré.", true],
+    ["Ouvert les 1, 2, 3, 4, 5, 6, 7, 8, 9 et 10 mai.", true],
+    ["Repas à 7:00, 12:30 et 19:00, coucher à 22:00.", true],
+    ["Cols à 2 100 m, 2 350 m et 2 800 m.", true],
+    ["Refuge ouvert.Me prévenir du nombre.", true],
+    ["Refuge ouvert.WC/douche fermés.", true],
+    ["Voir exemple.be", false],
+    ["Voir exemple.co.uk", false],
+    ["Voir exemple.ovh pour réserver.", false],
+    ["Voir bit.ly/fictif", false],
+    ["Écrire sur wa.me/fictif", false],
+    ["Voir t.me/fictif", false],
+    ["Réserver sur linktr.ee/fictif", false],
+    ["Voir instagr.am/fictif", false],
+    ["Voir lnkd.in/fictif", false],
+    ["Voir http:exemple", false],
+    ["Appeler le 06·00·00·00·00", false],
+    ["Appeler le 06 • 00 • 00 • 00 • 00", false],
+    ["Appeler le 06\u201400\u201400\u201400\u201400", false],
+    ["Appeler le 06\u221200\u221200\u221200\u221200", false],
+    ["Appeler le 06\u200700\u200700\u200700\u200700", false],
+    ["Appeler le 06\u200b00\u200b00\u200b00\u200b00", false],
+    ["Appeler le 06*00*00*00*00", false],
     ["Voir exemple.fr", false],
     ["Voir Exemple.COM pour réserver.", false],
     ["Voir mon-refuge.ch/reserver", false],

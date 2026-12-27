@@ -166,8 +166,9 @@ as $$
 $$;
 
 -- Texte libre : 3 à 500 caractères, sans adresse e-mail, lien, domaine nu ni numéro de téléphone (9 chiffres ou
--- plus séparés seulement par des blancs ou . - / ( ) _), les dates JJ/MM/AAAA mises à part. Un point collé entre
--- deux mots n'est pris pour un domaine que devant une extension courante. La valeur est attendue déjà rognée.
+-- plus séparés seulement par des blancs, des tirets ou . / ( ) _ · • * |), les dates JJ/MM/AAAA mises à part. Un
+-- point collé entre deux mots n'est pris pour un domaine que devant une extension courante ; une extension qui est
+-- aussi un mot (« bit.ly », « wa.me ») demande une barre derrière elle. La valeur est attendue déjà rognée.
 create or replace function public.refuge_valeur_valide(p_champ text, p_valeur text)
 returns boolean
 language sql
@@ -187,11 +188,15 @@ as $$
       char_length(p_valeur) between 3 and 500
       and strpos(p_valeur, '@') = 0
       and strpos(p_valeur, '://') = 0
+      and strpos(lower(p_valeur), 'http') = 0
       and strpos(lower(p_valeur), 'www.') = 0
-      and p_valeur !~* '[a-z0-9àâäéèêëîïôöùûüçœæÀÂÄÉÈÊËÎÏÔÖÙÛÜÇŒÆ-]\.(fr|com|org|net|ch|it|es|de|at|eu|info|io)(?![a-z0-9àâäéèêëîïôöùûüçœæÀÂÄÉÈÊËÎÏÔÖÙÛÜÇŒÆ])'
-      -- Les dates sortent d'abord. Séparateurs ensuite : blancs, insécables (160, 8239, 8201), tirets (8209, 8211).
+      and p_valeur !~* '[a-z0-9àâäéèêëîïôöùûüçœæÀÂÄÉÈÊËÎÏÔÖÙÛÜÇŒÆ-]\.(fr|com|org|net|ch|it|es|de|at|eu|info|io|be|uk|lu|nl|app|biz|mobi|ovh|bzh|cat|cloud|online|shop|swiss|tirol)(?![a-z0-9àâäéèêëîïôöùûüçœæÀÂÄÉÈÊËÎÏÔÖÙÛÜÇŒÆ])'
+      and p_valeur !~* '[a-z0-9-]\.(me|ly|gl|gg|co|to|ee|am|in|gd|gy|link|page)/'
+      -- Les dates sortent d'abord. Séparateurs ensuite : blancs, espaces typographiques (160, 8192 à 8203, 8239),
+      -- tirets (8208 à 8213) et signe moins (8722).
       and regexp_replace(p_valeur, '(?<![0-9])(0?[1-9]|[12][0-9]|3[01])([/.-])(0?[1-9]|1[0-2])\2(19|20)[0-9]{2}(?![0-9])', 'x', 'g')
-        !~ ('[0-9]([. /()_' || chr(9) || chr(10) || chr(13) || chr(160) || chr(8201) || chr(8239) || chr(8209) || chr(8211) || '-]*[0-9]){8}')
+        !~ ('[0-9]([. /()_·•*|' || chr(9) || chr(10) || chr(13) || chr(160) || chr(8192) || '-' || chr(8203)
+          || chr(8208) || '-' || chr(8213) || chr(8239) || chr(8722) || '-]*[0-9]){8}')
   end, false);
 $$;
 
@@ -642,7 +647,24 @@ begin
 end;
 $$;
 
--- Coupe l'accès aussitôt. Les propositions en attente tombent toujours ; les publiées, seulement sur demande.
+-- Dernière reconfirmation encore valable d'une déclaration, lue au journal : de ce compte, ou de tous.
+create or replace function public.refuge_reconfirmee_le(p_declaration uuid, p_compte uuid default null)
+returns timestamptz
+language sql
+volatile
+set search_path = ''
+as $$
+  select max(j.le) from public.refuge_journal as j
+    where j.action = 'declaration_confirmee' and j.detail ->> 'declaration' = p_declaration::text
+      and j.structure = (select x.structure from public.refuge_declarations as x where x.id = p_declaration)
+      and (p_compte is null or j.acteur = p_compte)
+      and not exists (select 1 from public.refuge_journal as r
+        where r.structure = j.structure and r.action = 'confirmation_retiree' and r.detail -> 'confirmations' @> to_jsonb(j.id));
+$$;
+
+-- Coupe l'accès aussitôt. Les propositions en attente tombent toujours ; les publiées, seulement sur demande. Ses
+-- reconfirmations des déclarations d'un autre tombent alors aussi : la date revient à la dernière reconfirmation d'un
+-- compte dont elles valent encore, lue au journal, sinon au jour de la déclaration.
 create or replace function public.refuge_admin_retirer(p_habilitation uuid, p_retirer_declarations boolean default false)
 returns jsonb
 language plpgsql
@@ -665,7 +687,9 @@ begin
   perform public.refuge_noter('habilitation_retiree', h.structure, null, h.role, h.user_id, jsonb_build_object('habilitation', h.id));
   for v_champ in
     select distinct x.champ from public.refuge_declarations as x
-      where x.auteur = h.user_id and x.structure = h.structure and x.etat in ('en_attente', 'publiee')
+      where x.structure = h.structure and x.etat in ('en_attente', 'publiee')
+        and (x.auteur = h.user_id
+          or coalesce(p_retirer_declarations, false) and public.refuge_reconfirmee_le(x.id, h.user_id) is not null)
       order by x.champ
   loop
     perform public.refuge_verrou_champ(h.structure, v_champ);
@@ -679,6 +703,26 @@ begin
     perform public.refuge_noter('declaration_retiree', h.structure, d.champ, d.valeur, null, jsonb_build_object('declaration', d.id));
     v_retirees := v_retirees + 1;
   end loop;
+  if coalesce(p_retirer_declarations, false) then
+    -- Verrouillées avant le calcul : une reconfirmation d'un autre, passée entre-temps, compte.
+    for d in
+      select y.id, y.champ, y.valeur, y.declare_le from public.refuge_declarations as y
+        where y.structure = h.structure and y.etat = 'publiee' and public.refuge_reconfirmee_le(y.id, h.user_id) is not null
+        order by y.id
+        for update
+    loop
+      -- Notée même si la date ne bouge pas : sinon elle reviendrait au retrait du compte qui a reconfirmé après.
+      -- Les lignes annulées sont désignées par leur numéro : le compte, lui, peut être supprimé plus tard.
+      perform public.refuge_noter('confirmation_retiree', h.structure, d.champ, d.valeur, h.user_id, jsonb_build_object(
+        'declaration', d.id,
+        'confirmations', (select jsonb_agg(j.id) from public.refuge_journal as j
+          where j.structure = h.structure and j.action = 'declaration_confirmee' and j.acteur = h.user_id
+            and j.detail ->> 'declaration' = d.id::text)));
+      update public.refuge_declarations as x
+        set confirme_le = least(x.confirme_le, greatest(d.declare_le, public.refuge_reconfirmee_le(d.id)))
+        where x.id = d.id;
+    end loop;
+  end if;
   return jsonb_build_object('retirees', v_retirees);
 end;
 $$;
@@ -707,7 +751,8 @@ end;
 $$;
 
 -- Accepter demande que l'auteur soit encore habilité sur ce refuge. « Plus récente » ne compare que des
--- déclarations de même nature : entre fermetures datées, à même début ; entre les autres, quel que soit le début.
+-- déclarations de même nature : entre fermetures datées, à même début ; entre les autres, quel que soit le début
+-- si la plus récente n'est pas finie.
 create or replace function public.refuge_admin_decider(p_declaration uuid, p_accepter boolean, p_motif text default null)
 returns void
 language plpgsql
@@ -747,7 +792,8 @@ begin
     if d.champ not in ('restrictions', 'information') and exists (select 1 from public.refuge_declarations as x
         where x.structure = d.structure and x.champ = d.champ and x.etat = 'publiee' and x.declare_le >= d.declare_le
           and (x.fin is not null and public.refuge_restrictive(x.champ, x.valeur)) = v_ferme
-          and case when v_ferme then x.debut = d.debut else x.fin is null or x.fin >= public.refuge_aujourdhui() end) then
+          -- Même début : l'index unique refuserait la publication, même si l'autre est déjà finie.
+          and (x.debut = d.debut or not v_ferme and (x.fin is null or x.fin >= public.refuge_aujourdhui()))) then
       raise exception using errcode = 'P0001', message = 'plus_recente';
     end if;
     -- Remplacer avant de publier : l'index unique n'admet qu'une publication de même début.
@@ -839,6 +885,7 @@ revoke execute on function public.refuge_verrou_champ(text, text) from public, a
 revoke execute on function public.refuge_limiter() from public, anon, authenticated;
 revoke execute on function public.refuge_plafonner(text, text) from public, anon, authenticated;
 revoke execute on function public.refuge_remplacer(uuid, boolean) from public, anon, authenticated;
+revoke execute on function public.refuge_reconfirmee_le(uuid, uuid) from public, anon, authenticated;
 
 revoke execute on function public.refuge_declarations_publiques(text[]) from public, anon, authenticated;
 revoke execute on function public.refuge_mon_espace() from public, anon, authenticated;
