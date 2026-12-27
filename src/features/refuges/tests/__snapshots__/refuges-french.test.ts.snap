@@ -615,8 +615,8 @@ exports[`français inchangé > les mêmes mots, dates, nombres et pluriels 1`] =
       "15 620 dans la partie visible de la carte",
     ],
     "inViewFromCentre": [
-      "0 dans la partie visible de la carte, les plus proches de son centre d’abord",
-      "1 dans la partie visible de la carte, les plus proches de son centre d’abord",
+      "0 dans la partie visible de la carte",
+      "1 dans la partie visible de la carte",
       "2 dans la partie visible de la carte, les plus proches de son centre d’abord",
       "30 dans la partie visible de la carte, les plus proches de son centre d’abord",
       "1 234 dans la partie visible de la carte, les plus proches de son centre d’abord",

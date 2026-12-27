@@ -50,6 +50,13 @@ test("la liste suit la carte, trente lignes puis la suite ; une recherche porte 
   await expect(page.getByText("Ce n’est pas la preuve")).toBeVisible();
 });
 
+test("les écartées faute d'altitude forment leur propre phrase", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: /^Filtres/ }).click();
+  await page.getByRole("textbox", { name: "Altitude minimale (m)" }).fill("1000");
+  await expect(page.getByRole("status").filter({ hasText: "dans la partie visible" })).toHaveText(/d’abord\. [\d\s]+ écartées? faute d’altitude connue\.$/);
+});
+
 test("filtre par pays ; les états inconnus sont dits, sans filtre qui viderait la carte", async ({ page }) => {
   await open(page);
   await search(page).fill("refuge");

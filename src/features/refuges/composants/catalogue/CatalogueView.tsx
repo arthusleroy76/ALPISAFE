@@ -317,7 +317,7 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
               <h2 ref={listHeading} tabIndex={-1}>{t.list}</h2>
               <p role="status" className="hint">
                 {!area ? t.everywhere(rows.length) : position ? t.inView(rows.length) : t.inViewFromCentre(rows.length)}
-                {noAltitude > 0 && ` ${t.unknownAltitude(noAltitude)}`}
+                {noAltitude > 0 && `. ${t.unknownAltitude(noAltitude)}`}
               </p>
               {rows.length === 0 && <p>{uncovered ? t.outside : t.empty}</p>}
               <ul className="catalogue-list">
