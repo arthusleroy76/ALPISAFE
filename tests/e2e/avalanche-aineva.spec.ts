@@ -203,5 +203,7 @@ test.describe("zones italiennes lentes ou absentes", () => {
     await expect(block(page).getByRole("button", { name: /Voir le bulletin/ })).toHaveCount(0);
     await page.getByLabel("Source du bulletin").selectOption({ label: "Piémont, Italie (AINEVA)" });
     await expect(block(page).getByRole("button", { name: "Voir le bulletin AINEVA pour ce point" })).toBeVisible();
+    await expect(block(page)).not.toContainText("aucune source n’est proposée");
+    await expect(block(page)).toContainText("AlpiSafe n’a pas pu vérifier que cette source est celle de ton point");
   });
 });

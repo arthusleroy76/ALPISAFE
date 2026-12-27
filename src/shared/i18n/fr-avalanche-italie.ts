@@ -12,6 +12,7 @@ export const italyAranTexts = {
   button: { aineva: "Voir le bulletin AINEVA pour ce point", aran: "Voir le bulletin du Val d’Aran pour ce point" },
   searching: "Recherche de la zone du bulletin…",
   searchFailed: "Les zones d’Italie et du Val d’Aran n’ont pas chargé : aucune source n’est proposée pour ce point. Choisis-la dans « Source du bulletin », ou recharge la page.",
+  searchFailedChosen: "Les zones d’Italie et du Val d’Aran n’ont pas chargé : AlpiSafe n’a pas pu vérifier que cette source est celle de ton point.",
   loading: "Chargement du bulletin…",
   unloaded: "Cette partie de la page n’a pas chargé. Recharge la page, ou lis le bulletin sur le site officiel.",
   service: "Bulletin officiel de",

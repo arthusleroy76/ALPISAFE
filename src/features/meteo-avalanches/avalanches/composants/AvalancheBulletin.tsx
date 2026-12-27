@@ -79,7 +79,8 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
       </div>
       {!point && !current && <p role="status" className="hint">{noPoint}</p>}
       {search === "pending" && !current && <p role="status" className="hint">{italyAranTexts.searching}</p>}
-      {search === "failed" && (
+      {search === "failed" && current && <p role="status" className="notice notice-warn">{italyAranTexts.searchFailedChosen}</p>}
+      {search === "failed" && !current && (
         <div className="stack">
           <p role="status" className="notice notice-warn">{italyAranTexts.searchFailed} {texts.uncoveredHelp}</p>
           <p><a href={EAWS_MEMBERS} rel="noopener">{texts.directory}</a></p>
