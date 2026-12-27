@@ -1,3 +1,4 @@
+import type { AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
 import type { BulletinAnswer } from "@/features/meteo-avalanches/avalanches/donnees/avalanche-server";
 
 async function askRelay(path: string): Promise<BulletinAnswer> {
@@ -15,3 +16,6 @@ async function askRelay(path: string): Promise<BulletinAnswer> {
 export const fetchBulletin = () => askRelay("/api/avalanche/ch");
 /** Bulletin de l'Euregio et de Carinthie : même relais, même garde côté serveur. */
 export const fetchEuregioBulletin = () => askRelay("/api/avalanche/euregio");
+/** Seul le numéro de la région part : le point reste sur l'appareil. */
+export const fetchAinevaBulletin = (region: AinevaRegion) => askRelay(`/api/avalanche/it?region=${region}`);
+export const fetchAranBulletin = () => askRelay("/api/avalanche/aran");

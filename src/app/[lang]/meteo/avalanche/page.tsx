@@ -7,7 +7,7 @@ import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 export const metadata: Metadata = pageMetadata({
   path: "/fr/meteo/avalanche",
   title: "Bulletins d’avalanche officiels d’un lieu",
-  description: "Le bulletin d’avalanche officiel qui couvre un lieu ou un massif : SLF, Météo-France ou Euregio, avec sa source et sa validité.",
+  description: "Le bulletin d’avalanche officiel qui couvre un lieu ou un massif : SLF, Météo-France, Euregio, AINEVA (Italie) ou Val d’Aran, avec sa source et sa validité.",
 });
 
 export default function MeteoAvalanchePage() {
