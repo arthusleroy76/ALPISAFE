@@ -142,7 +142,7 @@ describe("itinéraires en ligne", () => {
 
 describe("catalogue Refuges & Abris", () => {
   it("allumé par défaut, coupé par sa variable", () => {
-    expect(createProviders({}).catalogue).toEqual({ enabled: true });
-    expect(createProviders({ NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).catalogue).toEqual({ enabled: false });
+    expect(createProviders({}).catalogue).toEqual({ enabled: true, languages: [] });
+    expect(createProviders({ NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).catalogue).toEqual({ enabled: false, languages: [] });
   });
 });

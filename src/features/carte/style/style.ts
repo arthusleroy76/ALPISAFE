@@ -45,12 +45,19 @@ export type StyleInput = {
   structures?: boolean;
   /** Trace du suivi GPS en cours (onglet Trace) : ses segments, coupures comprises, et la dernière position acceptée. */
   live?: { segments: TrackSegment[]; position: { lon: number; lat: number } | null };
+  /** Langue des noms, des nombres et des mots écrits sur la carte ; français sans elle. */
+  names?: { language: string; tag: string; spots: SpotWords };
+};
+
+export type SpotWords = { bus: string; station: string; liftStation: string; shelter: string; water: string };
+
+const FRENCH_NAMES: NonNullable<StyleInput["names"]> = {
+  language: "fr", tag: "fr-FR", spots: { bus: "Bus", station: "Gare", liftStation: "Station", shelter: "Abri", water: "Eau" },
 };
 
 const REGULAR = ["Noto Sans Regular"];
 const BOLD = ["Noto Sans Bold"];
 const ITALIC = ["Noto Sans Italic"];
-const NAME: ExpressionSpecification = ["coalesce", ["get", "name:fr"], ["get", "name:latin"], ["get", "name"]];
 const classIn = (...values: string[]): FilterSpecification => ["match", ["get", "class"], values, true, false];
 const width = (stops: Array<[number, number]>): ExpressionSpecification =>
   ["interpolate", ["linear"], ["zoom"], ...stops.flat()] as ExpressionSpecification;
@@ -58,6 +65,8 @@ const width = (stops: Array<[number, number]>): ExpressionSpecification =>
 /** Style complet de la carte, calculé à partir de l'état : MapLibre n'applique ensuite que les différences. */
 export function buildStyle(input: StyleInput): StyleSpecification {
   const { palette, providers, basemap, layers: on, demTiles, contourTiles } = input;
+  const { language, tag, spots } = input.names ?? FRENCH_NAMES;
+  const NAME: ExpressionSpecification = ["coalesce", ["get", `name:${language}`], ["get", "name:latin"], ["get", "name"]];
   const c = palette.map;
   const topo = basemap === "topo-alpes";
   const photo = basemap === "photo" && providers.ignPhoto.enabled;
@@ -166,7 +175,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     const contour = { source: "contours", "source-layer": "contours" } as const;
     list.push(
       base({ id: "contour-line", type: "line", ...contour, minzoom: 11, paint: { "line-color": ["match", ["get", "level"], 1, c.contourStrong, c.contour], "line-width": ["match", ["get", "level"], 1, 1.1, 0.55], "line-opacity": 0.85 } }, "contours"),
-      base({ id: "contour-label", type: "symbol", ...contour, minzoom: 12, filter: [">", ["get", "level"], 0], layout: { "symbol-placement": "line", "text-field": ["concat", ["number-format", ["get", "ele"], { locale: "fr-FR" }], " m"], "text-font": REGULAR, "text-size": 10 }, paint: { "text-color": c.contourStrong, "text-halo-color": c.labelHalo, "text-halo-width": 1.4 } }, "contours"),
+      base({ id: "contour-label", type: "symbol", ...contour, minzoom: 12, filter: [">", ["get", "level"], 0], layout: { "symbol-placement": "line", "text-field": ["concat", ["number-format", ["get", "ele"], { locale: tag }], " m"], "text-font": REGULAR, "text-size": 10 }, paint: { "text-color": c.contourStrong, "text-halo-color": c.labelHalo, "text-halo-width": 1.4 } }, "contours"),
     );
   }
 
@@ -231,11 +240,11 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     base({ id: "peak", type: "symbol", ...omt, "source-layer": "mountain_peak", filter: classIn("peak", "volcano"), minzoom: 9, layout: { "text-field": ["case", ["has", "ele"], ["concat", "▲ ", NAME, "\n", ["to-string", ["get", "ele"]], " m"], ["concat", "▲ ", NAME]], "text-font": BOLD, "text-size": width([[9, 10], [14, 13]]), "symbol-sort-key": ["-", 9000, ["coalesce", ["get", "ele"], 0]] }, paint: label }, "peaks"),
     base({ id: "hut", type: "symbol", ...omt, "source-layer": "poi", filter: ["match", ["get", "subclass"], ["alpine_hut", "wilderness_hut"], true, false], minzoom: 11, layout: { "text-field": ["concat", "⌂ ", NAME], "text-font": BOLD, "text-size": 12 }, paint: { ...label, "text-color": c.label } }, "huts"),
     base({ id: "ridge-name", type: "symbol", ...omt, "source-layer": "mountain_peak", filter: classIn("ridge", "arete"), minzoom: 13, layout: { "symbol-placement": "line-center", "text-field": NAME, "text-font": ITALIC, "text-size": 12, "text-max-angle": 80, "text-offset": [0, 0.9] }, paint: label }, "ridges"),
-    spot("bus-stop", "bus", ["bus_stop", "bus_station"], "Bus", 14, "transit"),
-    spot("station", "railway", ["station", "halt"], "Gare", 12, "transit"),
-    spot("lift-station", "aerialway", ["station"], "Station", 14, "lifts"),
-    spot("shelter", "shelter", ["shelter"], "Abri", 14, "shelters"),
-    spot("water-point", "drinking_water", ["drinking_water"], "Eau", 14, "water-points"),
+    spot("bus-stop", "bus", ["bus_stop", "bus_station"], spots.bus, 14, "transit"),
+    spot("station", "railway", ["station", "halt"], spots.station, 12, "transit"),
+    spot("lift-station", "aerialway", ["station"], spots.liftStation, 14, "lifts"),
+    spot("shelter", "shelter", ["shelter"], spots.shelter, 14, "shelters"),
+    spot("water-point", "drinking_water", ["drinking_water"], spots.water, 14, "water-points"),
     ...([["city", 5], ["town", 8.5], ["village", 11]] as const).map(([place, minzoom]) =>
       base({ id: `place-${place}`, type: "symbol", ...omt, "source-layer": "place", filter: classIn(place), minzoom, layout: { "text-field": NAME, "text-font": REGULAR, "text-size": width([[7, 11], [14, 15]]), "text-max-width": 8 }, paint: label }),
     ),
@@ -286,7 +295,7 @@ export function buildStyle(input: StyleInput): StyleSpecification {
     sources.structures = { type: "geojson", data: emptyCollection(), cluster: true, clusterRadius: 44, clusterMaxZoom: 11 };
     list.push(
       { id: "structures-group", type: "circle", source: "structures", filter: ["has", "point_count"], paint: { "circle-radius": ["step", ["get", "point_count"], 14, 25, 17, 100, 21, 1000, 24], "circle-color": halo, "circle-stroke-color": ink, "circle-stroke-width": 2 } },
-      { id: "structures-count", type: "symbol", source: "structures", filter: ["has", "point_count"], layout: { "text-field": ["number-format", ["get", "point_count"], { locale: "fr-FR" }], "text-font": BOLD, "text-size": 12, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": ink } },
+      { id: "structures-count", type: "symbol", source: "structures", filter: ["has", "point_count"], layout: { "text-field": ["number-format", ["get", "point_count"], { locale: tag }], "text-font": BOLD, "text-size": 12, "text-allow-overlap": true, "text-ignore-placement": true }, paint: { "text-color": ink } },
       { id: "structures-point", type: "symbol", source: "structures", filter: ["!", ["has", "point_count"]], layout: { "icon-image": ["concat", "structure:", ["get", "category"], `:${ink}:${halo}`], "icon-allow-overlap": true, "icon-ignore-placement": true } },
     );
   }

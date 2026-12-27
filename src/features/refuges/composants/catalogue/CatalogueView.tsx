@@ -6,7 +6,8 @@ import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/Map
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
 import { applyFilters, availableFilters, NO_FILTER, unknownAltitudes, type Filters } from "@/features/refuges/logique/catalogue/filters";
 import { covers, inBounds, listed, toFeatures } from "@/features/refuges/logique/catalogue/view";
-import { catalogueTexts as t, refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
+import type { RefugesWords } from "@/shared/i18n/refuges/fr";
+import { LOCALE_TAGS, type RefugeLocale } from "@/shared/i18n/refuges/locales";
 import { useMedia, WIDE_BAR } from "@/shared/hooks/useMedia";
 import { providers } from "@/shared/providers";
 import { Icon } from "@/ui/composants/Icon";
@@ -14,12 +15,18 @@ import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
 import { FicheUrl } from "./FicheUrl";
 import { FiltersForm } from "./FiltersForm";
+import { LanguageNav } from "./LanguageNav";
 import { OfficialCredits } from "./OfficialSources";
 import { ShapeIcon } from "./ShapeIcon";
 import { StructureSheet } from "./StructureSheet";
+import { TextsProvider, useTexts } from "./texts";
 import { usePoints, useStructure } from "./useCatalogue";
 
-const MapCanvas = dynamic(() => import("@/features/carte/composants/MapCanvas"), { ssr: false, loading: () => <p className="map-loading">{t.mapLoading}</p> });
+const MapCanvas = dynamic(() => import("@/features/carte/composants/MapCanvas"), { ssr: false, loading: () => <MapLoading /> });
+
+function MapLoading() {
+  return <p className="map-loading">{useTexts().catalogueTexts.mapLoading}</p>;
+}
 
 const NONE: never[] = [];
 const noop = () => {};
@@ -38,7 +45,24 @@ const subscribeNever = () => () => {};
 /** « AAAA-MM-JJ » à l'heure de la personne. */
 const localDay = () => new Date().toLocaleDateString("sv-SE");
 
-export function CatalogueView({ intro }: { intro: ReactNode }) {
+type Props = {
+  intro: ReactNode;
+  words: RefugesWords;
+  locale: RefugeLocale;
+  /** Les langues proposées, la française comprise ; vide tant que le français est seul. */
+  languages: RefugeLocale[];
+};
+
+export function CatalogueView({ words, locale, ...props }: Props) {
+  return (
+    <TextsProvider words={words} locale={locale}>
+      <Catalogue locale={locale} {...props} />
+    </TextsProvider>
+  );
+}
+
+function Catalogue({ intro, locale, languages }: Omit<Props, "words">) {
+  const { catalogueTexts: t, refugeLabels, frame } = useTexts();
   const theme = useEffectiveTheme();
   const wide = useMedia(WIDE_BAR);
   const { data, retry } = usePoints();
@@ -92,7 +116,7 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
   else if (!target && reunited && reunited !== fiche) setReunited(null);
   useEffect(() => {
     if (target) window.history.replaceState(null, "", refugeLabels.sheetHref(target));
-  }, [target]);
+  }, [target, refugeLabels]);
 
   const point = useMemo(() => (shown ? points.find((p) => p.id === shown) : undefined), [points, shown]);
   const { sheet, retry: retrySheet } = useStructure(shown, point, data);
@@ -116,7 +140,7 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
       opened.current = lastView.current;
       window.history.pushState(null, "", href);
     }
-  }, []);
+  }, [refugeLabels]);
   const onFiche = useCallback((id: string | null) => {
     setFiche(id);
     // Ouverte par son adresse, la fiche n'a pas de vue où revenir : la liste suit la carte affichée.
@@ -168,17 +192,23 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
 
   const styleInput = useMemo(
     () => ({
-      palette: getDirection(ACTIVE_DIRECTION)[theme], providers, basemap: "topo-alpes" as const, terrain: false,
+      palette: getDirection(ACTIVE_DIRECTION)[theme], basemap: "topo-alpes" as const, terrain: false,
+      providers: { ...providers, terrain: { ...providers.terrain, attribution: providers.terrain.attribution.replace(/^Relief : /, frame.reliefCredit) } },
       layers: DEFAULT_LAYERS, segments: NONE, waypoints: NONE, variant: NONE, preview: NONE, structures: true,
+      names: { language: locale, tag: LOCALE_TAGS[locale], spots: frame.mapSpots },
     }),
-    [theme],
+    [theme, locale, frame],
   );
-  const marked = useMemo(() => (point ? { lng: point.lng, lat: point.lat, name: point.name ?? refugeLabels.unnamed(point.category) } : null), [point]);
-  const me = useMemo(() => (position ? { ...position, name: t.you } : null), [position]);
+  const marked = useMemo(() => (point ? { lng: point.lng, lat: point.lat, name: point.name ?? refugeLabels.unnamed(point.category) } : null), [point, refugeLabels]);
+  const me = useMemo(() => (position ? { ...position, name: t.you } : null), [position, t]);
+  const mapWords = useMemo(() => ({ title: frame.mapTitle, sources: frame.mapSources, marker: (name: string) => frame.marker.replace("{name}", () => name) }), [frame]);
 
   return (
     <div className="catalogue" data-status={status} data-zoom={zoom.toFixed(2)}>
-      <div className="catalogue-intro">{intro}</div>
+      <div className="catalogue-intro">
+        {intro}
+        {languages.length > 0 && <LanguageNav label={frame.languages} locales={languages} current={locale} fiche={shown} />}
+      </div>
       <div className="catalogue-map">
         <div className="map-area">
           {status === "no-webgl" ? (
@@ -188,7 +218,7 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
               styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} parking={me} weatherPoint={null}
               huts={NONE} onHut={noop} structures={features} onStructure={open}
               onApi={onApi} onStatus={setStatus} onView={onView} onTile={noop} onDataError={() => setMapDown(true)} onOverlayError={noop}
-              onWeatherError={noop} onTrackPoint={noop} drawing={false} onPick={noop} compactCredit={!wide}
+              onWeatherError={noop} onTrackPoint={noop} drawing={false} onPick={noop} compactCredit={!wide} words={mapWords}
             />
           )}
           {status === "ready" && (
@@ -257,7 +287,7 @@ export function CatalogueView({ intro }: { intro: ReactNode }) {
                       <ShapeIcon category={p.category} />
                       <strong>{p.name ?? refugeLabels.unnamed(p.category)}</strong>
                       <span>
-                        {[refugeLabels.categories[p.category], refugeLabels.altitude(p.altitude), p.massif ?? p.countries.map(t.countryName).join(" et "), distanceM === null ? null : t.distance(distanceM)].filter(Boolean).join(" · ")}
+                        {[refugeLabels.categories[p.category], refugeLabels.altitude(p.altitude), p.massif ?? t.countries(p.countries), distanceM === null ? null : t.distance(distanceM)].filter(Boolean).join(" · ")}
                       </span>
                       {p.missing && <span className="catalogue-gone">{t.missing}</span>}
                     </button>

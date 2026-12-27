@@ -16,16 +16,18 @@ export function useEffectiveTheme(): "light" | "dark" {
   return choice === "auto" ? (systemDark ? "dark" : "light") : choice;
 }
 
-const LABELS: Record<ThemeChoice, string> = { auto: "automatique", light: "clair", dark: "sombre" };
+export type ThemeLabels = Record<ThemeChoice, string> & { change: string };
 
-export function ThemeToggle() {
+const FRENCH: ThemeLabels = { auto: "Thème automatique", light: "Thème clair", dark: "Thème sombre", change: "Changer de thème" };
+
+export function ThemeToggle({ labels = FRENCH }: { labels?: ThemeLabels }) {
   const [choice, setChoice] = useStoredValue(THEME_KEY, parseTheme);
   useEffect(() => {
     if (choice === "auto") delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = choice;
   }, [choice]);
   return (
-    <button type="button" className="theme-toggle" onClick={() => setChoice(stepTheme(choice))} aria-label={`Thème ${LABELS[choice]}. Changer de thème`} title={`Thème ${LABELS[choice]}`}>
+    <button type="button" className="theme-toggle" onClick={() => setChoice(stepTheme(choice))} aria-label={`${labels[choice]}. ${labels.change}`} title={labels[choice]}>
       <Icon name={choice === "light" ? "themeLight" : choice === "dark" ? "themeDark" : "themeAuto"} />
     </button>
   );

@@ -1,11 +1,13 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { fr } from "@/shared/i18n/refuges/fr";
+import { TextsProvider } from "@/features/refuges/composants/catalogue/texts";
 import { describe, expect, it } from "vitest";
 import { StructureSheet } from "@/features/refuges/composants/catalogue/StructureSheet";
 import { claim, structure, TODAY } from "./fixtures-catalogue";
 
 const render = (...claims: ReturnType<typeof claim>[]) =>
-  renderToStaticMarkup(createElement(StructureSheet, { structure: structure({ claims }), today: TODAY, heading: null }));
+  renderToStaticMarkup(createElement(TextsProvider, { words: fr, locale: "fr" }, createElement(StructureSheet, { structure: structure({ claims }), today: TODAY, heading: null })));
 const imported = { level: "importe", confirmedOn: null, sourceDate: "2026-03-01" } as const;
 
 describe("fiche affichée", () => {

@@ -1,4 +1,5 @@
 import type { Metadata, MetadataRoute } from "next";
+import { LOCALE_TAGS, type RefugeLocale, type TranslatedLocale } from "@/shared/i18n/refuges/locales";
 import { providers } from "@/shared/providers";
 
 export type SiteConfig = { url: string; indexable: boolean };
@@ -31,15 +32,25 @@ const CATALOGUE_PATH = "/fr/refuges";
 /** Chemin du sitemap qui n'existe que si Hub'Eau ou la météo est branché : exclu sinon. */
 const CONDITIONS_PATH = "/fr/outils/debits-et-glace";
 
-export function pageMetadata(page: { path: string; title: string; description: string }, config: SiteConfig = siteConfig): Metadata {
+/** `hreflang` de Refuges & Abris : rien tant qu'aucune langue n'est ouverte en plus du français. */
+export function refugesAlternates(languages: RefugeLocale[] = providers.catalogue.languages, config: SiteConfig = siteConfig) {
+  const open = languages.filter((locale) => locale !== "fr");
+  if (!open.length) return undefined;
+  const entries = (["fr", ...open] as const).map((locale) => [locale, `${config.url}/${locale}/refuges`]);
+  return { ...Object.fromEntries(entries), "x-default": `${config.url}${CATALOGUE_PATH}` } as Record<string, string>;
+}
+
+type Page = { path: string; title: string; description: string; locale?: RefugeLocale; imageAlt?: string; languages?: Record<string, string> };
+
+export function pageMetadata(page: Page, config: SiteConfig = siteConfig): Metadata {
   const url = `${config.url}${page.path}`;
   // Déclarée explicitement : un objet `openGraph` de page remplace l'image héritée du segment de langue.
-  const image = { url: `${config.url}/fr/opengraph-image`, width: 1200, height: 630, alt: "AlpiSafe : carte des Alpes" };
+  const image = { url: `${config.url}/fr/opengraph-image`, width: 1200, height: 630, alt: page.imageAlt ?? "AlpiSafe : carte des Alpes" };
   return {
     title: page.title,
     description: page.description,
-    alternates: { canonical: url },
-    openGraph: { type: "website", url, siteName: SITE_NAME, locale: "fr_FR", title: page.title, description: page.description, images: [image] },
+    alternates: { canonical: url, ...(page.languages && { languages: page.languages }) },
+    openGraph: { type: "website", url, siteName: SITE_NAME, locale: LOCALE_TAGS[page.locale ?? "fr"].replace("-", "_"), title: page.title, description: page.description, images: [image] },
     twitter: { card: "summary_large_image", title: page.title, description: page.description, images: [image] },
     robots: { index: config.indexable, follow: config.indexable },
   };
@@ -51,10 +62,12 @@ export function sitemapFor(
   refugesEnabled: boolean = providers.refuges.enabled,
   conditionsEnabled: boolean = providers.hubeau.enabled || providers.weather.enabled,
   catalogueEnabled: boolean = providers.catalogue.enabled,
+  languages: TranslatedLocale[] = providers.catalogue.languages,
 ): MetadataRoute.Sitemap {
   if (!config.indexable) return [];
   const paths = PUBLIC_PATHS.filter((path) => (!WEATHER_PATHS.includes(path) || weatherEnabled) && (path !== REFUGES_PATH || refugesEnabled) && (path !== CONDITIONS_PATH || conditionsEnabled) && (path !== CATALOGUE_PATH || catalogueEnabled));
-  return paths.map((path) => ({ url: `${config.url}${path}` }));
+  const translated = catalogueEnabled ? languages.map((locale) => `/${locale}/refuges`) : [];
+  return [...paths, ...translated].map((path) => ({ url: `${config.url}${path}` }));
 }
 
 export function robotsFor(config: SiteConfig = siteConfig): MetadataRoute.Robots {

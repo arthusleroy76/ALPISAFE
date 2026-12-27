@@ -101,6 +101,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Refuges & Abris, sources officielles (25/12/2026, branche `itineraires-refuges/sources-officielles`)** : sur la fiche d'un lieu, bloc « Selon les organismes publics » (nom, nature, altitude, distance, date, lien) d'après l'IGN (BD TOPO, Licence Ouverte 2.0), la Province de Trente (CC0 1.0), la Région de Vénétie (IODL 2.0) et swisstopo avec le Club Alpin Suisse (hébergements d'hiver, Opendata BY). Base à part dans `public/data/refuges-officiels/` : le catalogue OpenStreetMap n'est ni modifié ni complété. Import à la main par `scripts/refuges-officiels.mjs`, à relancer après chaque import du catalogue (un test signale les liens devenus faux) ; comptes, altitudes divergentes et poids dans `docs/refuges/rapport-officiel.md`. Reste à faire : décider si les 661 fiches sans lieu du catalogue peuvent être montrées à part (licences à lire avec l'ODbL) ; la date des données de Vénétie (créées le 02/01/2019, aucune mise à jour prévue) et de Trente (2021) est ancienne ; la zone de Trente est approchée par l'emprise de sa liste (la région du catalogue réunit Trente et Bolzano) ; aucune liste pour l'Autriche, l'Allemagne, la Slovénie, l'Espagne, l'Andorre ni le reste de l'Italie.
 
+**Refuges & Abris en cinq langues (27/12/2026, branche `itineraires-refuges/quatre-langues`)** : `/en`, `/it`, `/es` et `/de/refuges` avec leurs textes, leurs dates et les noms de la carte, choix de la langue dans la page, `hreflang` et sitemap (conception `superpowers/specs/2026-12-27-refuges-langues-design.md`). Fermées par défaut : `NEXT_PUBLIC_REFUGES_LANGUES=en,it,es,de` les ouvre. **Reste** : faire relire chaque fichier `src/shared/i18n/refuges/<langue>.ts` par une personne qui la parle avant de l'ouvrir ; l'image de partage (`/fr/opengraph-image`) porte un titre en français ; le manifeste et la page hors ligne restent en français.
+
 **Refuges & Abris, bilan du cahier des charges au 27/12/2026** : 7 807 lieux des Alpes et des Pyrénées, 1 566 liaisons avec quatre organismes publics.
 
 | Partie du cahier des charges | État |
@@ -114,7 +116,7 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 | Phase 4, e-mails analysés, relances, notifications | À développer, après la phase 3 |
 | Phase 5, signalements modérés, alertes terrain, suivi d'un refuge | À développer, après la phase 3, avec une personne qui modère |
 | Phase 6, autres massifs d'Europe, import planifié | À développer ; l'import se lance à la main |
-| Cinq langues (section 17) | Français seulement ; anglais, italien, espagnol et allemand à écrire et à faire relire |
+| Cinq langues (section 17) | Page Refuges & Abris écrite en cinq langues, fermées en ligne tant que la relecture manque ; le reste du site en français |
 | Scénarios d'acceptation 4, 5, 6 et 9 | Impossibles à essayer avant les phases 3 à 5 |
 
 ## Documents jamais écrits (à créer au fil des lots, jamais vides)

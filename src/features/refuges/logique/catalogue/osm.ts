@@ -94,7 +94,7 @@ function categoryOf(tags: Raw): Category | null {
 }
 
 /** Clubs et organismes rendus sous leur nom usuel : le texte d'origine, qui peut nommer quelqu'un, n'est pas gardé. */
-const OPERATORS: [RegExp, string][] = [
+export const OPERATORS: [RegExp, string][] = [
   [/Club Alpin Français|FFCAM|(?<!\p{L})CAF(?!\p{L})/u, "Club alpin français (FFCAM)"],
   [/Alpenverein Südtirol|(?<!\p{L})AVS(?!\p{L})/u, "Alpenverein Südtirol (AVS)"],
   [/Österreichische[rn]? Alpenverein|(?<!\p{L})ÖAV(?!\p{L})/u, "Club alpin autrichien (ÖAV)"],

@@ -17,9 +17,9 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: { baseURL: `http://localhost:${PORT}`, locale: "fr-FR", trace: "retain-on-failure" },
   projects: [
-    { name: "ordinateur", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, launchOptions: webgl }, testIgnore: /(mobile|sans-camptocamp)\.spec\.ts/ },
+    { name: "ordinateur", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, launchOptions: webgl }, testIgnore: /(mobile|sans-camptocamp|langues)\.spec\.ts/ },
     { name: "mobile", use: { ...devices["Pixel 7"], launchOptions: webgl }, testMatch: /mobile\.spec\.ts/ },
-    { name: "sans-camptocamp", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, launchOptions: webgl, baseURL: `http://localhost:${PORT_SANS_C2C}` }, testMatch: /sans-camptocamp\.spec\.ts/ },
+    { name: "sans-camptocamp", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, launchOptions: webgl, baseURL: `http://localhost:${PORT_SANS_C2C}` }, testMatch: /(sans-camptocamp|langues)\.spec\.ts/ },
   ],
   webServer: [
     {
@@ -32,7 +32,7 @@ export default defineConfig({
     },
     {
       // Construit à part (build/parcours-sans-c2c), pour ne pas toucher au build principal.
-      // Sert aussi à tester les comptes allumés (interrupteur + Supabase factice) sans un troisième build.
+      // Sert aussi à tester les comptes allumés (interrupteur + Supabase factice) et les langues des refuges, sans autre build.
       command: `npm run build && npm run start -- --port ${PORT_SANS_C2C}`,
       url: `http://localhost:${PORT_SANS_C2C}/fr`,
       timeout: 240_000,
@@ -42,6 +42,7 @@ export default defineConfig({
         WINDY_WEBCAMS_API_KEY: "cle-factice-des-parcours", METEOFRANCE_API_KEY: "cle-factice-meteo-france",
         // Vide : ce serveur tient lieu de site sans clé Skitour, même si un `.env.local` en a une.
         SKITOUR_API_KEY: "",
+        NEXT_PUBLIC_REFUGES_LANGUES: "en,it,es,de",
         NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle-factice-supabase",
       },
     },

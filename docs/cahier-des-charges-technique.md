@@ -98,7 +98,7 @@ Comptes Supabase Auth (`@supabase/ssr`), derrière un drapeau (`NEXT_PUBLIC_ACCO
 
 ### 3.6 Internationalisation (i18n)
 
-Le routage prévoit un segment `[lang]`, mais `generateStaticParams` ne renvoie que `{ lang: "fr" }` et toute autre valeur donne une page 404 (`src/app/[lang]/layout.tsx`) : **seul le français est actif à cette date**, malgré la structure prête à accueillir d'autres langues. L'anglais et d'autres langues alpines sont une échéance à 12 mois (`docs/roadmap.md`), non commencée.
+Le routage prévoit un segment `[lang]`, mais `generateStaticParams` ne renvoie que `{ lang: "fr" }` et toute autre valeur donne une page 404 (`src/app/[lang]/layout.tsx`) : **seul le français est actif à cette date** (depuis le 27/12/2026, la page Refuges & Abris est écrite en quatre autres langues, fermées jusqu'à leur relecture), malgré la structure prête à accueillir d'autres langues. L'anglais et d'autres langues alpines sont une échéance à 12 mois (`docs/roadmap.md`), non commencée.
 
 ## 4. Sources et licences
 

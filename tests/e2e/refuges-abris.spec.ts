@@ -50,7 +50,7 @@ test("filtre par pays ; les états inconnus sont dits, sans filtre qui viderait 
   await page.getByRole("combobox", { name: "Pays" }).selectOption("AD");
   await expect(rows(page).first()).toContainText("Andorre");
   for (const text of await rows(page).allTextContents()) expect(text).toContain("Andorre");
-  await expect(page.getByText("sont connus pour aucune structure aujourd’hui.")).toBeVisible();
+  await expect(page.getByText("Information inconnue aujourd’hui pour toutes les structures")).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Ouverture" })).toHaveCount(0);
   await page.getByRole("button", { name: "Effacer les filtres" }).click();
   await expect(page.getByRole("combobox", { name: "Pays" })).toHaveValue("");
@@ -365,4 +365,11 @@ test("captures", async ({ page }) => {
       await page.screenshot({ path: `${folder}/fiche-${width}-${colorScheme}.png`, fullPage: true });
     }
   }
+});
+
+test("français seul : les autres langues répondent 404 et la page n'en propose aucune", async ({ page }) => {
+  for (const locale of ["en", "it", "es", "de"]) expect((await page.request.get(`/${locale}/refuges`)).status(), locale).toBe(404);
+  await open(page);
+  await expect(page.getByRole("navigation", { name: "Langue" })).toHaveCount(0);
+  await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
 });

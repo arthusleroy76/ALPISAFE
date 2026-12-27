@@ -8,7 +8,7 @@ Ce document décrit ce qui existe réellement dans le code à cette date. Tout c
 
 ## 1. Arborescence des pages
 
-Routage Next.js 16, App Router, un seul segment de langue `[lang]` qui n'accepte que `fr` (`generateStaticParams` ne renvoie que `{ lang: "fr" }` ; toute autre valeur donne une page 404, `src/app/[lang]/layout.tsx:14,34`). Les adresses ci-dessous s'écrivent donc toutes `/fr/...`. L'**anglais et les autres langues alpines sont prévus** (`docs/roadmap.md`, échéance 12 mois) mais la structure `[lang]` n'est câblée que pour le français aujourd'hui.
+Routage Next.js 16, App Router, un seul segment de langue `[lang]` qui n'accepte que `fr` (`generateStaticParams` ne renvoie que `{ lang: "fr" }` ; toute autre valeur donne une page 404, `src/app/[lang]/layout.tsx`). Exception : la page Refuges & Abris a aussi ses routes `src/app/{en,it,es,de}/refuges`, fermées tant que `NEXT_PUBLIC_REFUGES_LANGUES` ne les ouvre pas. Les adresses ci-dessous s'écrivent donc toutes `/fr/...`. L'**anglais et les autres langues alpines sont prévus** (`docs/roadmap.md`, échéance 12 mois) mais la structure `[lang]` n'est câblée que pour le français aujourd'hui.
 
 ```
 /fr                         Accueil (scène 3D, défilement, présentation)

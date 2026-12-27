@@ -2,6 +2,8 @@
  * Adaptateurs des fournisseurs cartographiques. Aucun identifiant secret : tout ce qui arrive ici est public.
  * Conditions, quotas et attributions : `docs/sources-et-licences.md`.
  */
+import { openLanguages, type TranslatedLocale } from "../i18n/refuges/switch";
+
 export type Providers = {
   vector: { tilejson: string; glyphs: string };
   terrain: { enabled: boolean; tiles: string; maxzoom: number; tileSize: number; attribution: string };
@@ -54,8 +56,8 @@ export type Providers = {
    * pas en place (`docs/superpowers/specs/2026-12-17-comptes-design.md`).
    */
   accounts: { enabled: boolean; url: string; publicKey: string };
-  /** Onglet et page Refuges & Abris : catalogue en fichiers servis par le site, rien n'est envoyé à un tiers. */
-  catalogue: { enabled: boolean };
+  /** Onglet et page Refuges & Abris : catalogue en fichiers servis par le site, rien n'est envoyé à un tiers. `languages` : langues ouvertes en plus du français. */
+  catalogue: { enabled: boolean; languages: TranslatedLocale[] };
 };
 
 const DEFAULT_OPENFREEMAP = "https://tiles.openfreemap.org";
@@ -225,8 +227,13 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     rainviewer: service(env.NEXT_PUBLIC_RAINVIEWER_URL || DEFAULT_RAINVIEWER),
     eumetview: wmsService(env.NEXT_PUBLIC_EUMETVIEW_WMS_URL || DEFAULT_EUMETVIEW),
     accounts: accounts(env),
-    catalogue: { enabled: env.NEXT_PUBLIC_CATALOGUE_ENABLED !== "false" },
+    catalogue: catalogue(env),
   };
+}
+
+function catalogue(env: Record<string, string | undefined>): Providers["catalogue"] {
+  const enabled = env.NEXT_PUBLIC_CATALOGUE_ENABLED !== "false";
+  return { enabled, languages: enabled ? openLanguages(env.NEXT_PUBLIC_REFUGES_LANGUES) : [] };
 }
 
 /** Allumé seulement si les trois valeurs sont là : sinon, ni l'URL ni la clé ne sortent d'ici. */
@@ -252,6 +259,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_PHOTON_URL: process.env.NEXT_PUBLIC_PHOTON_URL,
   NEXT_PUBLIC_OPEN_METEO_URL: process.env.NEXT_PUBLIC_OPEN_METEO_URL,
   NEXT_PUBLIC_CATALOGUE_ENABLED: process.env.NEXT_PUBLIC_CATALOGUE_ENABLED,
+  NEXT_PUBLIC_REFUGES_LANGUES: process.env.NEXT_PUBLIC_REFUGES_LANGUES,
   NEXT_PUBLIC_SLF_BULLETIN_URL: process.env.NEXT_PUBLIC_SLF_BULLETIN_URL,
   NEXT_PUBLIC_METEOSWISS_SMN_URL: process.env.NEXT_PUBLIC_METEOSWISS_SMN_URL,
   NEXT_PUBLIC_HUBEAU_URL: process.env.NEXT_PUBLIC_HUBEAU_URL,

@@ -3,17 +3,18 @@
 import { Fragment, useEffect, useState } from "react";
 import { createOfficial, type OfficialAnswer, type Place } from "@/features/refuges/donnees/officiel";
 import { OFFICIAL_SOURCES, type OfficialRecord } from "@/features/refuges/logique/catalogue/officiel";
-import { catalogueTexts, officialTexts as t } from "@/shared/i18n/fr-refuges-catalogue";
+import { useTexts } from "./texts";
 
 const official = createOfficial();
 
 type Answer = OfficialAnswer | { status: "loading" };
 
 function Entry({ record }: { record: OfficialRecord }) {
+  const { officialTexts: t } = useTexts();
   const note = t.natureNote(record);
   return (
     <li>
-      <span className="hint">{OFFICIAL_SOURCES[record.source].name}</span>
+      <span className="hint">{t.sourceName(record.source)}</span>
       <strong>{record.name}</strong>
       <span>{[t.nature(record), record.altitude === null ? null : t.altitude(record.altitude), t.distance(record.distanceM)].filter(Boolean).join(" · ")}</span>
       {note && <span className="hint">{note}</span>}
@@ -25,6 +26,7 @@ function Entry({ record }: { record: OfficialRecord }) {
 }
 
 export function OfficialBlock({ answer, retry }: { answer: Answer; retry: () => void }) {
+  const { officialTexts: t, catalogueTexts } = useTexts();
   return (
     <section className="sheet-block">
       <h3>{t.title}</h3>
@@ -59,12 +61,13 @@ export function OfficialSources({ structure }: { structure: Place }) {
 }
 
 export function OfficialCredits() {
+  const { officialTexts: t, catalogueTexts } = useTexts();
   return (
     <p className="hint">
       {t.credits}{" "}
       {Object.values(OFFICIAL_SOURCES).map((source, i) => (
         <Fragment key={source.attribution}>
-          {i > 0 && " ; "}
+          {i > 0 && catalogueTexts.separator}
           {source.attribution} (<a href={source.licenceUrl} target="_blank" rel="noopener noreferrer">{source.licence}</a>)
         </Fragment>
       ))}.
