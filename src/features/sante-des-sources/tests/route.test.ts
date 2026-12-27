@@ -52,4 +52,12 @@ describe("route /api/sources/etat", () => {
     expect(states.webcams).toBe("off");
     expect(asked.filter((url) => url.includes("id-massif"))).toEqual([]);
   });
+
+  it("dit éteinte une source coupée dans le registre, sans rien lui demander", async () => {
+    vi.stubEnv("NEXT_PUBLIC_TYROL_STATIONS_URL", "off");
+    const { asked, states } = await call("", "");
+    expect(states.tyrol).toBe("off");
+    expect(states["slf-neige"]).toBe("failed");
+    expect(asked.filter((url) => url.includes("wiski.tirol.gv.at"))).toEqual([]);
+  });
 });
