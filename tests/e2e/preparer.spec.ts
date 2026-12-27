@@ -998,6 +998,7 @@ test("refuges autour de la trace : deux groupes, rayon au choix, choix pour la n
   // Jamais « à 0 km » : tout près, la distance est dite comme dans la liste du catalogue.
   await expect(hut).toContainText(/Gîte d'étape · 2\s100\sm · à moins de 100 m du tracé/);
   await expect(hut.getByText("Choisir", { exact: true })).toBeVisible();
+  await expect(hut).toHaveAccessibleDescription(/2\s100\sm · à moins de 100 m du tracé/);
   await expect(page.getByRole("button", { name: "Choisir Cabane Inventée" })).toContainText("État indiqué : Fermée");
 });
 

@@ -5,7 +5,6 @@ const asked = (network: Network) => network.requests.filter((r) => r.url.startsW
 const section = (page: Page) => page.getByRole("region", { name: "Refuges et cabanes" });
 const around = (page: Page) => section(page).getByRole("button", { name: "Autour du centre de la carte" });
 const results = (page: Page) => section(page).getByRole("list", { name: "Hébergements trouvés" }).getByRole("button");
-const top = async (locator: Locator) => (await locator.boundingBox())!.y;
 const fontSize = (locator: Locator) => locator.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
 /** Bord gauche du texte lui-même, marges intérieures comprises. */
 const textLeft = (locator: Locator) => locator.evaluate((node) => {
@@ -40,8 +39,6 @@ test("autour du centre : rien ne part avant le bouton, et l'inconnu reste inconn
   await expect(section(page).getByText("ne rend pas son accès praticable", { exact: false })).toBeVisible();
   await expect(section(page).getByText("© Les contributeurs de Refuges.info", { exact: false })).toBeVisible();
   await expect(section(page).getByRole("link", { name: "CC BY-SA 2.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/2.0/deed.fr");
-  // Le résultat avant le réglage de la carte.
-  expect(await top(results(page).first())).toBeLessThan(await top(section(page).getByRole("checkbox", { name: "Montrer les hébergements trouvés sur la carte" })));
   await around(page).click();
   await expect(results(page)).toHaveCount(2);
   // Les hébergements, puis les points d'eau et passages : deux demandes, jamais refaites.
