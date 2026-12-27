@@ -366,7 +366,7 @@ export const fr = {
     auto: (name: string) => `Selon le point : ${name}`,
     autoNone: "Selon le point : aucune",
     names: { slf: "Suisse et Liechtenstein (SLF)", euregio: "Tyrol, Haut-Adige, Trentin, Carinthie (Euregio)", france: "France (Météo-France)" },
-    how: "AlpiSafe propose la source d’après un contour grossier autour de ton point ; c’est la réponse du service qui dit si son bulletin couvre vraiment le point. Tu peux choisir une autre source. Pour Météo-France, le massif est proposé d’après ses contours, cherchés sur ton appareil.",
+    how: "AlpiSafe propose la source d’après un contour grossier autour de ton point ; c’est la réponse du service qui dit si son bulletin couvre vraiment le point. En Italie et au Val d’Aran, les zones officielles des micro-régions sont lues sur ton appareil. Tu peux choisir une autre source. Pour Météo-France, le massif est proposé d’après ses contours, cherchés sur ton appareil.",
     noPoint: "Pose un point sur la carte : la source du bulletin se choisit d’après lui.",
     uncovered: (area: string | null) => `Aucun bulletin branché pour ce point${area ? ` (${area})` : ""}.`,
     uncoveredHelp: "Ce n’est pas une absence de danger : lis le bulletin du service officiel de la région.",

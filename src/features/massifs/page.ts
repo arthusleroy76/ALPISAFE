@@ -11,7 +11,7 @@ export { EAWS_MEMBERS };
 
 export type Bulletin = { countries: string[]; service: "Météo-France" | "SLF" | null; href: string; inApp: boolean };
 export type Coverage = { ign: boolean; slopes: boolean; bulletins: Bulletin[] };
-export type Available = { ign: boolean; slopes: boolean; braAvailable: boolean; slfAvailable: boolean };
+export type Available = { ign: boolean; slopes: boolean; braAvailable: boolean; slfAvailable: boolean; italyAvailable: boolean };
 
 export const massifBySlug = (slug: string): Massif | null => MASSIFS.find((m) => m.slug === slug) ?? null;
 export const massifMapHref = (massif: Massif) => `/fr/carte?massif=${massif.slug}`;
@@ -27,7 +27,10 @@ export function massifCoverage(massif: Massif, available: Available): Coverage {
   const bulletins: Bulletin[] = [];
   const others = countries.filter((c) => c !== "France" && c !== "Suisse");
   if (france) bulletins.push({ countries: ["France"], service: "Météo-France", href: OFFICIAL_BRA, inApp: available.braAvailable });
-  if (others.length > 0) bulletins.push({ countries: others, service: null, href: EAWS_MEMBERS, inApp: false });
+  // L'Italie à part : ses Alpes ont toutes un bulletin lu dans AlpiSafe (AINEVA, Euregio), les autres pays non.
+  const elsewhere = others.filter((c) => c !== "Italie");
+  if (elsewhere.length > 0) bulletins.push({ countries: elsewhere, service: null, href: EAWS_MEMBERS, inApp: false });
+  if (others.includes("Italie")) bulletins.push({ countries: ["Italie"], service: null, href: EAWS_MEMBERS, inApp: available.italyAvailable });
   if (countries.includes("Suisse")) bulletins.push({ countries: ["Suisse"], service: "SLF", href: OFFICIAL_BULLETIN, inApp: available.slfAvailable });
   return { ign: france && available.ign, slopes: france && available.slopes, bulletins };
 }

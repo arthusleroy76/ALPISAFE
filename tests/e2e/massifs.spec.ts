@@ -28,8 +28,15 @@ test("une page de massif dit ce qu'AlpiSafe montre là et renvoie aux bulletins 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
 });
 
-test("hors de France et de Suisse, aucun bulletin n'est annoncé dans AlpiSafe", async ({ page }) => {
+test("un massif italien renvoie à la page Avalanche d'AlpiSafe et à la liste officielle", async ({ page }) => {
   await page.goto("/fr/massifs/dolomites");
+  const main = page.getByRole("main");
+  await expect(main).toContainText("les bulletins des Alpes italiennes se lisent aussi sur la page Avalanche d’AlpiSafe");
+  await expect(main.getByRole("link", { name: /services officiels.*Italie/ })).toHaveAttribute("href", "https://www.avalanches.org/about/#members");
+});
+
+test("en Autriche, aucun bulletin n'est annoncé dans AlpiSafe", async ({ page }) => {
+  await page.goto("/fr/massifs/hohe-tauern");
   const main = page.getByRole("main");
   await expect(main).toContainText("le Plan IGN ne couvre que la France");
   await expect(main).not.toContainText("Carte des pentes");
