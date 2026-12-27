@@ -2,6 +2,8 @@
 import { declaredDay } from "./fr-refuges-declarations";
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
+const vanishes = (place: string, field: string, period?: string) =>
+  `sur ${place}, champ «\u00a0${field}\u00a0»${period ? `, ${period.charAt(0).toLowerCase()}${period.slice(1)}` : ""}. La déclaration disparaît de la fiche. Elle reste au journal.`;
 const account = (email: string | null) => (email ? `Compte ${email}` : "Compte supprimé");
 
 export const frAdministration = {
@@ -15,7 +17,7 @@ export const frAdministration = {
   loading: "Lecture en cours…",
   retry: "Réessayer",
   readFailed: "La base n’a pas répondu. Réessaie dans un instant.",
-  tabs: { valider: "À valider", habilitations: "Habilitations", actualiser: "À actualiser", journal: "Journal" },
+  tabs: { valider: "À valider", habilitations: "Habilitations", publiees: "Publiées", actualiser: "À actualiser", journal: "Journal" },
 
   catalogueFailed: "Le catalogue des refuges n’a pas pu être lu : les noms manquent.",
   unknownStructure: (id: string) => `${id} (absent du catalogue)`,
@@ -95,6 +97,15 @@ export const frAdministration = {
     revoked: (email: string, name: string) => `Habilitation retirée : ${email}, ${name}.`,
   },
 
+  published: {
+    lede: "Choisis un refuge pour voir ses déclarations publiées, en cours ou à venir, et en retirer une.",
+    search: "Chercher un refuge",
+    empty: "Rien de publié pour ce refuge, en cours ou à venir.",
+    current: "En cours.",
+    confirmedOn: (day: string) => `Confirmée le ${day}.`,
+    warning: (role: string, place: string, field: string, period: string) => `${role}, ${vanishes(place, field, period)}`,
+  },
+
   outdated: {
     lede: "Déclarations publiées dont la durée est passée.",
     empty: "Aucune déclaration à actualiser.",
@@ -103,8 +114,7 @@ export const frAdministration = {
     announced: "Annonce datée : la fiche l’affiche encore comme annoncée.",
     upcoming: "La période n’a pas commencé.",
     withdraw: "Retirer",
-    warning: (email: string | null, place: string, field: string) =>
-      `${account(email)}, sur ${place}, champ «\u00a0${field}\u00a0». La déclaration disparaît de la fiche. Elle reste au journal.`,
+    warning: (email: string | null, place: string, field: string) => `${account(email)}, ${vanishes(place, field)}`,
     withdrawn: (what: string) => `Déclaration retirée : ${what}.`,
   },
 

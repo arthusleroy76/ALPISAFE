@@ -47,6 +47,19 @@ describe("createProviders", () => {
   it("lit les fichiers des stations de MétéoSuisse, qu'on peut couper", () => {
     expect(createProviders({}).meteoSwiss).toEqual({ enabled: true, url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn" });
     expect(createProviders({ NEXT_PUBLIC_METEOSWISS_SMN_URL: "off" }).meteoSwiss.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_TYROL_STATIONS_URL: "off" }).tyrolStations.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_BOLZANO_METEO_URL: "off" }).bolzano.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_PIEMONTE_METEO_URL: "off" }).piemonte.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_METEOTRENTINO_URL: "off" }).trentino.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_GEOSPHERE_URL: "off" }).geosphere.enabled).toBe(false);
+  });
+  it("donne les adresses par défaut des stations d'Autriche et d'Italie", () => {
+    const { tyrolStations, geosphere, bolzano, piemonte, trentino } = createProviders({});
+    expect(tyrolStations).toEqual({ enabled: true, url: "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson" });
+    expect(geosphere).toEqual({ enabled: true, url: "https://dataset.api.hub.geosphere.at/v1/station" });
+    expect(bolzano).toEqual({ enabled: true, url: "https://geoservices.buergernetz.bz.it/services/meteo/v1" });
+    expect(piemonte).toEqual({ enabled: true, url: "https://utility.arpa.piemonte.it/api_realtime" });
+    expect(trentino).toEqual({ enabled: true, url: "https://dati.meteotrentino.it/service.asmx" });
   });
   it("relaie les mesures de neige du SLF, qu'on peut couper", () => {
     expect(createProviders({}).snowStations).toEqual({ enabled: true, url: "https://measurement-api.slf.ch/public/api/imis" });
@@ -60,6 +73,13 @@ describe("createProviders", () => {
     expect(createProviders({}).avalanche).toEqual({ enabled: true, url: "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson" });
     expect(createProviders({ NEXT_PUBLIC_SLF_BULLETIN_URL: "off" }).avalanche.enabled).toBe(false);
   });
+  it("relaie les bulletins d'AINEVA et du Val d'Aran, qu'on peut couper", () => {
+    expect(createProviders({}).aineva).toEqual({ enabled: true, url: "https://bollettini.aineva.it/albina_files/latest" });
+    expect(createProviders({}).aran).toEqual({ enabled: true, url: "https://static.lauegi.report/albina_files/latest/ES-CT-L_fr_CAAMLv6.json" });
+    expect(createProviders({ NEXT_PUBLIC_AINEVA_BULLETIN_URL: "off" }).aineva.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_ARAN_BULLETIN_URL: "off" }).aran.enabled).toBe(false);
+  });
+
   it("relaie le bulletin d'avalanche de l'Euregio, qu'on peut couper", () => {
     expect(createProviders({}).euregio).toEqual({ enabled: true, url: "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json" });
     expect(createProviders({ NEXT_PUBLIC_EUREGIO_BULLETIN_URL: "off" }).euregio.enabled).toBe(false);

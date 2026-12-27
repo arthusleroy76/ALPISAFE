@@ -1,0 +1,5 @@
+[
+{"_note":"Données fictives — ne pas utiliser pour une sortie.","station_code":"900","name":"COLLE FITTIZIO","lat":45.21,"lng":7.11,"quote":2305.0},
+{"station_code":"901","name":"ALPE MUTA","lat":45.19,"lng":7.09,"quote":1800.0},
+{"station_code":"902","name":"PIANURA","lat":45.0,"lng":7.6,"quote":250.0}
+]

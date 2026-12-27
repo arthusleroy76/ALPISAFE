@@ -59,6 +59,12 @@ describe("politique de sécurité du contenu (CSP)", () => {
     for (const origin of ["https://api3.geo.admin.ch", "https://apicarto.ign.fr"]) expect(off["connect-src"]).not.toContain(origin);
   });
 
+  it("ouvre l'hôte des ensembles d'Open-Meteo à connect-src seulement, et le ferme avec « off »", () => {
+    expect(policy["connect-src"]).toContain("https://ensemble-api.open-meteo.com");
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_OPEN_METEO_ENSEMBLE_URL: "off" }), { dev: false }));
+    expect(off["connect-src"].join(" ")).not.toContain("ensemble-api.open-meteo.com");
+  });
+
   it("coupe l'hôte des tuiles du radar avec RainViewer", () => {
     const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_RAINVIEWER_URL: "off" }), { dev: false }));
     expect(off["connect-src"]).not.toContain("https://tilecache.rainviewer.com");
