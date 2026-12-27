@@ -2,7 +2,7 @@
 export const frProgramme = {
   meta: { title: "Programme d’une sortie", description: "Le programme d’une sortie en montagne, reçu par un lien : lieu, départ, retour prévu et personne à prévenir." },
   untitled: "Sortie sans nom",
-  status: { reportee: "Sortie reportée.", annulee: "Sortie annulée." },
+  status: { reportee: "Sortie reportée.", annulee: "Sortie annulée.", faite: "Sortie faite." },
   past: "Cette date est passée.",
   noDate: "Date non notée",
   period: (from: string, to: string) => `Du ${from} au ${to}`,

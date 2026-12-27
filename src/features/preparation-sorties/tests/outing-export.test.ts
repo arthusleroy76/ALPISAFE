@@ -108,6 +108,12 @@ const input: SheetInput = {
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 describe("fiche de préparation", () => {
+  it("écrit « Faite », jamais « Reportée », pour une sortie faite", () => {
+    const text = read(buildSheet({ ...input, status: "faite" }));
+    expect(text).toContain("État Faite");
+    expect(text).not.toContain("Reportée");
+  });
+
   it("reprend la checklist avec l'état de chaque ligne, sans jamais la dire complète", () => {
     const html = buildSheet({ ...input, checklist: [{ label: "Frontale <b>", done: true }, { label: "Eau", done: true }, { label: "Carte", done: false }] });
     const text = read(html);

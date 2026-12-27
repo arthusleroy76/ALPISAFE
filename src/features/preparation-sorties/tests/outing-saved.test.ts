@@ -24,10 +24,24 @@ const outing: SavedOuting = {
   nights: ["ajout-1"],
   dayStarts: ["07:30", "06:45"],
   prep: null,
+  done: null,
   huts: [{ id: 7, name: "Refuge <fictif>", kind: "refuge gardé", altitude: 2450, places: 40, state: null, link: "https://www.refuges.info/point/7/", keptOn: "2026-12-01" }],
 };
 
 describe("sortie enregistrée", () => {
+  it("repose la question quand une sortie dite faite n'a pas de jour lisible", () => {
+    for (const done of [null, undefined, { on: "hier", note: "" }]) expect(readSavedOuting({ ...outing, status: "faite", done })?.status).toBe("preparation");
+    expect(readSavedOuting({ ...outing, status: "faite", done: { on: "2026-12-05", note: "" } })?.status).toBe("faite");
+  });
+
+  it("relit le jour fait et la note, et les tient pour vides sur les anciennes sorties", () => {
+    const { done, ...older } = outing;
+    expect(done).toBeNull();
+    expect(readSavedOuting(older)?.done).toBeNull();
+    expect(readSavedOuting({ ...outing, done: { on: "2026-12-05", note: "x".repeat(900) } })?.done).toEqual({ on: "2026-12-05", note: "x".repeat(600) });
+    for (const bad of [4, "faite", { note: "sans jour" }, { on: "2026-02-30", note: "" }]) expect(readSavedOuting({ ...outing, done: bad })?.done).toBeNull();
+  });
+
   it("se relit à l'identique après un aller-retour", () => {
     expect(readSavedOuting(JSON.parse(JSON.stringify(outing)))).toEqual(outing);
   });
