@@ -4,7 +4,7 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 
 ## Dernier commit de `main` relu
 
-`b01b41a` (27/12/2026, derniers doublons des refuges, #112). L'onglet Refuges & Abris (#97, #101 à #105, #108, #112) reste à relire : une autre session le modifiait ce jour-là.
+`cf7a9be` (27/12/2026, Refuges & Abris en cinq langues, #113). Le réseau des gardiens (#115), encore en cours, sera à relire après sa fusion.
 
 ## Passages
 
@@ -196,7 +196,7 @@ Signalé, non corrigé :
 - `/fr/sources` annonce des vérifications « du 29 novembre au 8 décembre 2026 », alors que `docs/sources-et-licences.md` en note jusqu'au 26/12 : à revoir source par source.
 - Relire avec une trace OpenStreetMap : « mountain_hiking · sac_scale » tel quel (`RouteSourceBlock.tsx`). Le traduire touche une cotation : agent `itineraires-refuges`, avec `mountain-expert`.
 - Relire : « Donner le programme » commence 3,5 écrans plus bas à 375 px, sans rien qui l'annonce. Un nom de sortie long y est coupé et n'est écrit en entier nulle part.
-- `/fr/outils/refuges` ne mène pas à l'onglet Refuges & Abris.
+- **Corrigé le même jour** : `/fr/outils/refuges` ne mène pas à l'onglet Refuges & Abris.
 - Légende swisstopo : « sens recommandé », mot exclu par nos règles, décrit ici un symbole officiel (`SwissLegends.tsx`). À trancher avec `mountain-expert`.
 - Ajout à une sortie, téléphone : les boutons de confirmation viennent plus d'un écran après les tableaux.
 - Sans station de neige à moins de 40 km, l'écran ne dit pas quoi faire ensuite.
@@ -204,3 +204,26 @@ Signalé, non corrigé :
 - Heures « 01:48 » au lieu de « à 1 h 48 » (`OfflineOutings.tsx`, `SavedOutings.tsx`), déjà noté le 23/12.
 
 Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, contraste forcé, impression, vraies réponses des services. Non regardés à l'écran : l'échec de chargement d'un bloc de la carte (#48) et le comparateur, couverts par leurs parcours.
+
+### 27/12/2026 (chef d'orchestre et agent `refonte`), Refuges & Abris, jusqu'à `cf7a9be`
+
+Relu : #97, #101 à #105, #108, #112, #113, et les refuges de #92 dans Explorer. Écrans vus à 375, 768 et 1280 px, sombre à 375, débordements mesurés dès 320, avec le catalogue publié : liste, filtres et fiche de l'onglet, pages anglaise et allemande, refuges d'Explorer, refuges autour du tracé dans Préparer, `/fr/outils/refuges`. Code et dossier partenaires relus, rien à reprendre.
+
+Corrigé (tests vus échouer d'abord, sauf la note de position) :
+
+- Fiche : « Aucune information » répétait chaque « Inconnu », et neuf services inconnus prenaient neuf lignes. Les six états restent, chacun dit une fois ; les services inconnus sont tous nommés sur une ligne, après ceux que la source donne.
+- Fiche, « Sources » : le site du refuge flottait à 170 px des autres liens.
+- Liste : un guillemet en tête de nom (« "là de Gàvet" ») passait devant tous les autres.
+- Note de position : la première phrase redisait le bouton. Il reste ce qui part et ce qui n'est pas gardé, dans les cinq langues.
+- Pages traduites, téléphone : le lien vers le reste du site chassait le bouton de thème sur le titre.
+- Explorer : nom de la fiche plus petit que ses faits, boutons en retrait, « Noter dans ma sortie » après « Voir sur la carte », « 2 100 m · 0 m » sans dire d'où la distance est comptée.
+- Préparer : rien ne disait qu'un refuge trouvé se choisit ; « à 0 km du tracé », « Fermée » sans son sujet, deux lignes « aucune information » par lieu.
+- `/fr/outils/refuges` mène à Refuges & Abris.
+
+Signalé, non corrigé :
+
+- Cases rondes des filtres : vides, elles portent un point et se lisent comme cochées. Le 23/12, la personne n'a accepté la case carrée que pour les deux listes de matériel ; à elle de dire si les filtres la prennent aussi.
+- Sans position ni recherche, la liste, des milliers de lieux à l’ouverture, est alphabétique. La trier depuis le centre de la carte serait plus utile, mais change le classement (agent `itineraires-refuges`).
+- « Refuge de Tête Routesse » : faute de la liste swisstopo, reprise telle quelle.
+
+Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, vraies réponses de refuges.info et de camptocamp, traductions lues par une personne qui parle la langue.

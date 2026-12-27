@@ -97,7 +97,7 @@ export const de: RefugesWords = {
     aroundMe: "In meiner Nähe",
     locating: "Dein Standort wird gesucht…",
     forget: "Meinen Standort vergessen",
-    positionNote: "Dein Standort dient dazu, die Karte zu zentrieren und die Liste zu sortieren. AlpiSafe sendet und speichert ihn nicht; die Kartenbilder der Gegend werden bei den Kartendiensten angefragt.",
+    positionNote: "AlpiSafe sendet und speichert deinen Standort nicht; die Kartenbilder der Gegend werden bei den Kartendiensten angefragt.",
     positionRefused: "Standort abgelehnt. Du kannst ihn in den Browsereinstellungen erlauben, oder die Karte verschieben und nach Namen suchen.",
     positionFailed: "Dein Standort ist gerade nicht zu finden. Versuche es erneut, oder verschiebe die Karte.",
     you: "Dein Standort",
