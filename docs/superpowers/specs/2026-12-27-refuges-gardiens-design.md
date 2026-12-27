@@ -77,6 +77,10 @@ Parmi les déclarations publiées d'un champ qui couvrent le jour :
 2. une valeur restrictive **sans fin** l'emporte sur une valeur contraire qui a commencé avant elle, même déclarée après : « gardé », déclaré aujourd'hui, ne masque pas « non gardé à partir du 5 janvier » le jour venu ;
 3. sinon, la dernière **déclarée** l'emporte. « Toujours vrai » ne change pas cet ordre.
 
+Quand la valeur qui l'emporte est restrictive, les autres valeurs restrictives en cours du même champ s'affichent aussi, chacune avec ses dates et son statut, la dernière déclarée en tête après elle : aucune fermeture n'en cache une autre. Exception : une restriction sans fin déjà levée, c'est-à-dire suivie d'une valeur contraire commencée et déclarée après elle. La contradiction avec « État » est dite une fois par champ.
+
+Une période à venir dont la durée du champ est passée reste sous « À venir » et se dit « Annoncé …, déclaré le …, pas reconfirmé depuis », qu'elle ferme ou qu'elle ouvre. Elle n'est jamais « à actualiser » avant son début.
+
 `restrictions` et `information` ne se remplacent pas : toutes celles du jour s'affichent.
 
 Le formulaire signale une fermeture datée qui chevauche la nouvelle valeur et propose de la retirer. Rouvrir au milieu d'une longue fermeture demande de la retirer, puis d'en déclarer une plus courte.

@@ -24,6 +24,8 @@ export const fr = {
   announcedDay: "Annoncé le {start}, déclaré le {declared}, pas reconfirmé depuis",
   announcedSince: "Annoncé du {start} au {end}, déclaré le {declared}, pas reconfirmé depuis le {confirmed}",
   announcedDaySince: "Annoncé le {start}, déclaré le {declared}, pas reconfirmé depuis le {confirmed}",
+  announcedFrom: "Annoncé à partir du {start}, déclaré le {declared}, pas reconfirmé depuis",
+  announcedFromSince: "Annoncé à partir du {start}, déclaré le {declared}, pas reconfirmé depuis le {confirmed}",
   from: "À partir du {start}",
   on: "Le {start}",
   between: "Du {start} au {end}",

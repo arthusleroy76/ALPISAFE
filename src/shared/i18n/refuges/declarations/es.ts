@@ -21,6 +21,8 @@ export const es: DeclaredWords = {
   announcedDay: "Anunciado para el {start}, declarado el {declared}, sin reconfirmar desde entonces",
   announcedSince: "Anunciado del {start} al {end}, declarado el {declared}, sin reconfirmar desde el {confirmed}",
   announcedDaySince: "Anunciado para el {start}, declarado el {declared}, sin reconfirmar desde el {confirmed}",
+  announcedFrom: "Anunciado a partir del {start}, declarado el {declared}, sin reconfirmar desde entonces",
+  announcedFromSince: "Anunciado a partir del {start}, declarado el {declared}, sin reconfirmar desde el {confirmed}",
   from: "A partir del {start}",
   on: "El {start}",
   between: "Del {start} al {end}",

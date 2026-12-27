@@ -19,9 +19,9 @@ const declaration = (over: Partial<Declaration> = {}): Declaration => ({
   start: "2027-01-10", end: null, declaredOn: "2027-01-10", confirmedOn: "2027-01-10", validDays: 14, ...over,
 });
 
-const render = (read: DeclaredRead, sheet = structure()) =>
+const render = (read: DeclaredRead, sheet = structure(), retried = false) =>
   renderToStaticMarkup(createElement(TextsProvider, { words: fr, locale: "fr" },
-    createElement(DeclaredView, { read, structure: sheet, today: TODAY, sheetDay: TODAY, words, retry: () => {}, retried: false })));
+    createElement(DeclaredView, { read, structure: sheet, today: TODAY, sheetDay: TODAY, words, retry: () => {}, retried })));
 const declared = (...declarations: Declaration[]) => render({ status: "ok", declarations });
 
 describe("bloc « Déclaré par le refuge »", () => {
@@ -108,10 +108,39 @@ describe("bloc « Déclaré par le refuge »", () => {
       expect(render(read)).toContain('role="status"');
     }
     expect(render({ status: "failed" })).not.toContain("Recharger la page");
+    expect(render({ status: "failed" }, structure(), true)).toContain("Recharger la page");
+  });
+
+  it("deux fermetures en cours : chacune avec ses dates et son statut, la contradiction dite une seule fois", () => {
+    const sheet = structure({ claims: [claim({ field: "ouverture", value: "ouvert", confirmedOn: "2027-01-12", sourceDate: "2027-01-12" })] });
+    const long = declaration({ value: "ferme", start: "2027-01-01", end: "2027-01-31", declaredOn: "2026-12-01", confirmedOn: "2026-12-01" });
+    const short = declaration({ value: "ferme", start: "2027-01-14", end: "2027-01-16", declaredOn: "2027-01-14", confirmedOn: "2027-01-14" });
+    const html = render({ status: "ok", declarations: [short, long] }, sheet);
+    expect(html.match(/<strong>Refuge fermé<\/strong>/g)).toHaveLength(2);
+    expect(html).toContain("Du 14 janvier 2027 au 16 janvier 2027");
+    expect(html).toContain("Annoncé du 1er janvier 2027 au 31 janvier 2027, déclaré le 1er décembre 2026, pas reconfirmé depuis");
+    expect(html.match(/Ne concorde pas/g)).toHaveLength(1);
+  });
+
+  it("à venir et durée passée : annoncé, non reconfirmé, jamais « À actualiser » avant le début", () => {
+    const old = { declaredOn: "2026-11-01", confirmedOn: "2026-11-01" };
+    const later = (over: Partial<Declaration>) => declared(declaration({ start: "2027-06-01", ...old, ...over }));
+    for (const value of ["ferme", "ouvert"]) {
+      const html = later({ value, end: "2027-06-30" });
+      expect(html).toContain("À venir");
+      expect(html).toContain("Annoncé du 1er juin 2027 au 30 juin 2027, déclaré le 1er novembre 2026, pas reconfirmé depuis<");
+      expect(html).not.toContain("À actualiser");
+    }
+    expect(later({})).toContain("Annoncé à partir du 1er juin 2027, déclaré le 1er novembre 2026, pas reconfirmé depuis<");
+    expect(later({ confirmedOn: "2026-12-05" })).toContain("déclaré le 1er novembre 2026, pas reconfirmé depuis le 5 décembre 2026");
+    // Durée pas encore passée : la période seule.
+    expect(later({ confirmedOn: "2027-01-10" })).not.toContain("Annoncé");
   });
 
   it("italien : aucune date précédée d'un article ou d'une préposition contractable", () => {
-    expect(JSON.stringify(italian)).not.toMatch(/(?<![\p{L}])(il|al|dal|del|nel|per il) \{/u);
+    const contractable = /(?<![\p{L}])(il|al|dal|del|nel|per il) \{/iu;
+    expect("Il {start}").toMatch(contractable);
+    expect(JSON.stringify(italian)).not.toMatch(contractable);
   });
 
   it("aucun compte affiché, texte libre rendu en texte simple", () => {

@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { publicDeclarations } from "@/features/refuges/donnees/declarations";
-import { readState, STATE_VALUES, type StateField } from "@/features/refuges/logique/catalogue/claims";
+import { readState, STATE_VALUES, type State, type StateField } from "@/features/refuges/logique/catalogue/claims";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { declaredToday, reconfirmAfter, upcoming, type Declaration, type DeclaredStatus } from "@/features/refuges/logique/declarations";
 import type { DeclaredWords } from "@/shared/i18n/refuges/declarations/fr";
@@ -30,13 +30,21 @@ type EntryProps = {
   declaration: Declaration;
   /** `null` : période à venir. */
   status: DeclaredStatus | null;
-  structure: Structure;
-  /** Le jour du bloc « État », celui de l'appareil. */
-  sheetDay: string;
+  /** Le jour de Paris. */
+  today: string;
   words: DeclaredWords;
+  /** L'état du bloc « État » que cette déclaration contredit, à dire ici. */
+  differs: State | null;
 };
 
-function Entry({ declaration, status, structure, sheetDay, words }: EntryProps) {
+/** Le bloc « État » garde sa valeur : la différence est dite, sans choisir. */
+function contradicted({ field, value }: Declaration, status: DeclaredStatus, structure: Structure, sheetDay: string): State | null {
+  if ((status !== "actuel" && status !== "annonce") || !(field in STATE_VALUES)) return null;
+  const state = readState(structure, field as StateField, sheetDay);
+  return state.claim && state.value !== "inconnu" && state.value !== value ? state : null;
+}
+
+function Entry({ declaration, status, today, words, differs }: EntryProps) {
   const { catalogueTexts, refugeLabels } = useTexts();
   const day = catalogueTexts.date;
   const { field, value, role, start, end, declaredOn, confirmedOn } = declaration;
@@ -54,15 +62,15 @@ function Entry({ declaration, status, structure, sheetDay, words }: EntryProps) 
     ? start === declaredOn && status !== null ? null : fill(words.from, { start: day(start) })
     : start === end ? fill(words.on, { start: day(start) }) : fill(words.between, { start: day(start), end: day(end) });
 
-  // Le bloc « État » garde sa valeur : la différence est dite, sans choisir.
-  const holds = status === "actuel" || status === "annonce";
-  const sheetState = holds && field in STATE_VALUES ? readState(structure, field as StateField, sheetDay) : null;
-  const differs = sheetState?.claim && sheetState.value !== "inconnu" && sheetState.value !== value ? sheetState : null;
-
   const reconfirmBy = status === "actuel" ? reconfirmAfter(declaration) : null;
-  const announced = confirmedOn === declaredOn
-    ? start === end ? words.announcedDay : words.announced
-    : start === end ? words.announcedDaySince : words.announcedSince;
+  // Une fermeture en cours ou une période à venir que sa durée n'a pas attendue : annoncée, pas « à actualiser ».
+  const unconfirmed = status === null ? today > reconfirmAfter(declaration) : status === "annonce";
+  const since = confirmedOn !== declaredOn;
+  const announced = end === null
+    ? since ? words.announcedFromSince : words.announcedFrom
+    : start === end
+      ? since ? words.announcedDaySince : words.announcedDay
+      : since ? words.announcedSince : words.announced;
   const Title = status === null ? "h5" : "h4";
 
   return (
@@ -75,8 +83,8 @@ function Entry({ declaration, status, structure, sheetDay, words }: EntryProps) 
         </>
       ) : <Value>{shown}</Value>}
       {free && <span className="hint">{words.asWritten}</span>}
-      {status === "annonce" && end !== null
-        ? <span>{fill(announced, { start: day(start), end: day(end), declared: day(declaredOn), confirmed: day(confirmedOn) })}</span>
+      {unconfirmed
+        ? <span>{fill(announced, { start: day(start), end: end === null ? "" : day(end), declared: day(declaredOn), confirmed: day(confirmedOn) })}</span>
         : period && <span className="hint">{period}</span>}
       <span className="hint">{words.roles[role]}</span>
       <span className="hint">{fill(words.confirmed, { date: day(confirmedOn) })}</span>
@@ -117,7 +125,14 @@ export function DeclaredView({ read, structure, today, sheetDay, words, retry, r
       .flatMap(({ status, declarations }) => declarations.map((declaration) => ({ declaration, status })))
     : [];
   const later = read.status === "ok" ? upcoming(read.declarations, today) : [];
-  const shared = { structure, sheetDay, words };
+  const shared = { today, words };
+  // Une seule fois par champ, sur la première déclaration qui diffère.
+  const said = new Set<string>();
+  const entries = current.map(({ declaration, status }) => {
+    const differs = said.has(declaration.field) ? null : contradicted(declaration, status, structure, sheetDay);
+    if (differs) said.add(declaration.field);
+    return { declaration, status, differs };
+  });
   const listed = current.length + later.length;
   return (
     <section className="sheet-block">
@@ -140,14 +155,14 @@ export function DeclaredView({ read, structure, today, sheetDay, words, retry, r
       )}
       {current.length > 0 && (
         <ul className="sheet-official">
-          {current.map(({ declaration, status }, n) => <Entry key={n} declaration={declaration} status={status} {...shared} />)}
+          {entries.map((entry, n) => <Entry key={n} {...entry} {...shared} />)}
         </ul>
       )}
       {later.length > 0 && (
         <>
           <h4 style={{ fontWeight: 600 }}>{words.upcoming}</h4>
           <ul className="sheet-official">
-            {later.map((declaration, n) => <Entry key={n} declaration={declaration} status={null} {...shared} />)}
+            {later.map((declaration, n) => <Entry key={n} declaration={declaration} status={null} differs={null} {...shared} />)}
           </ul>
         </>
       )}
