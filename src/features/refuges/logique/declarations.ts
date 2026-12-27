@@ -135,8 +135,10 @@ function statusOn(declaration: Declaration, today: string): DeclaredStatus {
 /**
  * Ce qui vaut aujourd'hui, champ par champ. Une fermeture datée l'emporte sur une valeur déclarée après elle ; une
  * valeur restrictive sans fin, sur une valeur contraire commencée avant elle ; sinon la dernière déclarée. La base
- * rend les lignes de la dernière déclarée à la première : à jour égal, cet ordre départage. Les textes libres
- * s'affichent tous, groupés par état (un champ peut donc paraître plusieurs fois).
+ * rend les lignes de la dernière déclarée à la première : à jour égal, cet ordre départage. Derrière une valeur
+ * restrictive, les autres valeurs restrictives en cours du champ suivent, sauf une restriction sans fin déjà levée :
+ * une fermeture jusqu'au 30 ne disparaît pas derrière une fermeture du 10 au 12 déclarée après. Les textes libres
+ * s'affichent tous, groupés par état. Un champ peut donc paraître plusieurs fois.
  */
 export function declaredToday<T extends Declaration>(declarations: T[], today: string): DeclaredToday<T>[] {
   const current = declarations.filter((d) => published(d) && d.start <= today && (d.end === null || d.end >= today));
@@ -149,11 +151,16 @@ export function declaredToday<T extends Declaration>(declarations: T[], today: s
         return group.length ? [{ field, status, declarations: group }] : [];
       });
     }
-    const closures = pool.filter(isClosure);
-    const open = pool.filter((d) => d.end === null && isRestrictive(field, d.value));
-    const standing = pool.filter((d) => isRestrictive(field, d.value) || !open.some((restriction) => restriction.start > d.start));
-    const [winner] = (closures.length ? closures : standing).toSorted((a, b) => b.declaredOn.localeCompare(a.declaredOn));
-    return [{ field, status: statusOn(winner, today), declarations: [winner] }];
+    const ordered = pool.toSorted((a, b) => b.declaredOn.localeCompare(a.declaredOn));
+    const closures = ordered.filter(isClosure);
+    const open = ordered.filter((d) => d.end === null && isRestrictive(field, d.value));
+    const standing = ordered.filter((d) => isRestrictive(field, d.value) || !open.some((restriction) => restriction.start > d.start));
+    const winner = (closures.length ? closures : standing)[0];
+    if (!isRestrictive(field, winner.value)) return [{ field, status: statusOn(winner, today), declarations: [winner] }];
+    // Déjà levée : une valeur contraire, commencée et déclarée après elle, est en cours.
+    const lifted = (d: T, rank: number) => d.end === null && ordered.slice(0, rank).some((later) => !isRestrictive(field, later.value) && later.start > d.start);
+    const others = ordered.filter((d, rank) => d !== winner && isRestrictive(field, d.value) && !lifted(d, rank));
+    return [winner, ...others].map((d) => ({ field, status: statusOn(d, today), declarations: [d] }));
   });
 }
 

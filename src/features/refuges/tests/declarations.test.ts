@@ -64,6 +64,27 @@ describe("déclaration qui vaut aujourd'hui", () => {
     expect(declaredToday([sameDay, second], TODAY)[0].declarations).toEqual([sameDay]);
   });
 
+  it("ne cache aucune valeur restrictive en cours derrière la dernière déclarée", () => {
+    const long = declaration({ value: "ferme", start: "2027-01-01", end: "2027-01-31", declaredOn: "2026-12-01", confirmedOn: "2026-12-01" });
+    const short = declaration({ value: "ferme", start: "2027-01-14", end: "2027-01-16", declaredOn: "2027-01-12", confirmedOn: "2027-01-12" });
+    expect(declaredToday([short, long], TODAY)).toEqual([
+      { field: "ouverture", status: "actuel", declarations: [short] },
+      { field: "ouverture", status: "annonce", declarations: [long] },
+    ]);
+    const lasting = declaration({ field: "acces", value: "restreint", start: "2027-01-02", declaredOn: "2027-01-02", confirmedOn: "2027-01-14" });
+    const dated = declaration({ field: "acces", value: "perturbe", start: "2027-01-14", end: "2027-01-16", declaredOn: "2027-01-13", confirmedOn: "2027-01-13" });
+    expect(declaredToday([dated, lasting], TODAY).flatMap((group) => group.declarations)).toEqual([dated, lasting]);
+    // Une valeur non restrictive masquée par une fermeture reste masquée.
+    expect(declaredToday([declaration({ declaredOn: "2027-01-14" }), short, long], TODAY).flatMap((group) => group.declarations)).toEqual([short, long]);
+    // Une fermeture sans fin, levée par une réouverture commencée et déclarée après elle, ne revient pas.
+    const closedSince = declaration({ value: "ferme", start: "2027-01-02", declaredOn: "2027-01-02", confirmedOn: "2027-01-02" });
+    const reopened = declaration({ start: "2027-01-10", end: "2027-01-20", declaredOn: "2027-01-09", confirmedOn: "2027-01-09" });
+    expect(declaredToday([short, reopened, closedSince], TODAY).flatMap((group) => group.declarations)).toEqual([short]);
+    // Annoncée avant la fermeture sans fin, la même réouverture ne la lève pas.
+    const planned = { ...reopened, declaredOn: "2027-01-01", confirmedOn: "2027-01-01" };
+    expect(declaredToday([short, closedSince, planned], TODAY).flatMap((group) => group.declarations)).toEqual([short, closedSince]);
+  });
+
   it("montre toutes les restrictions et informations du jour, les périmées à part", () => {
     const fresh = declaration({ field: "information", value: "Eau coupée.", validDays: 7, confirmedOn: "2027-01-12" });
     const stale = declaration({ field: "information", value: "Passerelle retirée.", validDays: 7, confirmedOn: "2027-01-01" });
