@@ -1,6 +1,7 @@
 /**
  * Retire les données d'essai. Avec `--supprimer-les-comptes`, chacun des six comptes fictifs se supprime
- * lui-même juste après s'être reconnecté.
+ * lui-même juste après s'être reconnecté. Si le ménage ne peut pas être fait, les comptes restent, sauf avec
+ * `--sans-menage`.
  */
 import { fileURLToPath } from "node:url";
 import { connecter, mondeReel } from "./comptes.mjs";
@@ -18,11 +19,21 @@ export async function main(env, creerClient, ecrire, options = process.argv.slic
   const administrateur = await connecter(porte, "administrateur", { creer: false });
   const monde = administrateur && mondeReel(porte, { administrateur });
   const espace = monde && (await monde.appeler("administrateur", "refuge_mon_espace"));
-  if (espace?.data?.administrateur) {
+  if (espace?.erreur) {
+    throw new Arret(`refuge_mon_espace : ${espace.erreur.message}. Rien n'a été retiré ni supprimé. Relance la commande.`);
+  }
+  if (espace?.data.administrateur) {
     const retire = await menage(monde);
     ecrire(`Ménage : ${retire.habilitations} habilitations et ${retire.declarations} déclarations retirées.`);
   } else {
-    ecrire("Pas de compte administrateur : les habilitations et les déclarations d'essai n'ont pas été retirées.");
+    const constat = "Pas de compte administrateur : les habilitations et les déclarations d'essai n'ont pas été retirées.";
+    if (supprimer && !options.includes("--sans-menage")) {
+      throw new Arret(
+        `${constat} Les comptes sont gardés. Pour les supprimer quand même : ` +
+          "npm run essai-supabase:menage -- --supprimer-les-comptes --sans-menage",
+      );
+    }
+    ecrire(constat);
   }
 
   if (supprimer) {

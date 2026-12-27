@@ -187,7 +187,7 @@ describe("ménage des comptes", () => {
     const sans = await jouer(menage, ENV, reponses());
     expect(sans.client.appels).not.toContain("rpc:supprimer_mon_compte");
     expect(sans.client.appels).not.toContain("inscription");
-    const avec = await jouer((env, creer, ecrire) => menage(env, creer, ecrire, ["--supprimer-les-comptes"]), ENV, reponses());
+    const avec = await jouer((env, creer, ecrire) => menage(env, creer, ecrire, ["--supprimer-les-comptes", "--sans-menage"]), ENV, reponses());
     expect(avec.client.appels.filter((a) => a === "rpc:supprimer_mon_compte")).toHaveLength(6);
     expect(avec.client.appels).not.toContain("inscription");
     expect(avec.texte).toContain("remise-a-zero.sql");

@@ -49,11 +49,16 @@ async function faire(monde, role, fonction, args) {
   return data;
 }
 
-/** Sans `message` : refus de droit de la base. Avec : le refus précis d'une fonction. */
+/**
+ * Sans `message` : refus de droit de la base. Le code 42501 ne suffit pas, les fonctions le lèvent aussi une fois
+ * appelées. Avec : le refus précis d'une fonction.
+ */
 function refuse({ erreur }, quoi, message) {
-  const attendu = message ?? "42501";
-  const recu = message ? erreur?.message : erreur?.code;
-  verifier(recu === attendu, `${quoi} : ${attendu} attendu, reçu ${erreur ? `${erreur.code} ${erreur.message}` : "une réponse"}`);
+  const attendu = message ?? "42501 permission denied";
+  const conforme = message
+    ? erreur?.message === message
+    : erreur?.code === "42501" && erreur.message.startsWith("permission denied");
+  verifier(conforme, `${quoi} : ${attendu} attendu, reçu ${erreur ? `${erreur.code} ${erreur.message}` : "une réponse"}`);
 }
 
 const declaration = (structure, champ, valeur, debut = jour(), fin = null) =>
@@ -223,11 +228,11 @@ function essais(monde, repere) {
       verifier((await faire(monde, "second-gardien", "refuge_mon_espace")).habilitations.length === 0, "l'espace devrait être vide");
     }],
 
-    ["Période passée : refusée à la déclaration, et la lecture publique ne rend que des périodes non terminées, datées", async () => {
+    ["Période passée : refusée à la déclaration, et les déclarations publiques sont datées", async (notes) => {
+      notes.push("Non éprouvé ici : une période terminée sort de la lecture publique (voir les tests PGlite du réseau).");
       refuse(await essayer(monde, "gardien", "refuge_declarer", declaration(ICI, "toilettes", "oui", jour(-1), jour(-1))),
         "période terminée", "periode_invalide");
       for (const d of await publiques(monde)) {
-        verifier(d.fin === null || d.fin >= jour(), "période terminée dans la lecture publique");
         verifier(d.declare_le && d.confirme_le && d.validite_jours > 0, "date de déclaration ou durée de validité absente");
       }
     }],

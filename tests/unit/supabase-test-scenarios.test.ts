@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { main as essais } from "../../scripts/supabase-test/essais.mjs";
 import { lancer, MARQUE } from "../../scripts/supabase-test/garde.mjs";
+import { main as menageSeul } from "../../scripts/supabase-test/menage.mjs";
 import { jouer, menage, REFUGES, ROLES } from "../../scripts/supabase-test/scenarios.mjs";
 import { createDatabase, type Caller } from "./refuges-gardiens-pglite";
 
@@ -51,6 +52,89 @@ const monde = {
 
 const rates = (resultats: { reussi: boolean; nom: string; raison?: string }[]) => resultats.filter((r) => !r.reussi).map((r) => `${r.nom} : ${r.raison}`);
 
+const ENV = {
+  ALPISAFE_TEST_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
+  ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_FictiveFictive123",
+  ALPISAFE_TEST_PROJET: "abcdefghijklmnopqrst",
+  ALPISAFE_TEST_MOT_DE_PASSE: "Fictif-MotDePasse-42",
+};
+
+/** Un faux client supabase-js branché sur PGlite. `reponses` remplace des fonctions, `appels` les note. */
+function clientPGlite(reponses: Record<string, Reponse> = {}, appels: string[] = []) {
+  // Une seule connexion : les appels font la queue.
+  let file: Promise<unknown> = Promise.resolve();
+  const enFile = async (appel: () => Promise<Reponse>) => {
+    const suite = file.then(appel);
+    file = suite;
+    const { data, erreur } = await suite;
+    return { data, error: erreur };
+  };
+  return () => {
+    let role: string | null = null;
+    return {
+      auth: {
+        signInWithPassword: async ({ email }: { email: string }) => {
+          role = email.split(".alpisafe@")[0];
+          return { data: { session: {}, user: { id: comptes[role] } }, error: null };
+        },
+        signOut: async () => ({ error: null }),
+      },
+      rpc: (nom: string, args?: Record<string, unknown>) => {
+        appels.push(nom);
+        if (nom === "alpisafe_projet_de_test") return Promise.resolve({ data: MARQUE, error: null });
+        const forcee = reponses[nom];
+        if (forcee) return Promise.resolve({ data: forcee.data, error: forcee.erreur });
+        // La suppression de compte vient d'une autre migration, absente ici.
+        if (nom === "supprimer_mon_compte") return Promise.resolve({ data: null, error: null });
+        return enFile(() => monde.appeler(role, nom, args));
+      },
+      from: (table: string) => ({ select: () => ({ limit: () => enFile(() => monde.lire(role, table)) }) }),
+    };
+  };
+}
+
+async function lancerMenage(options: string[], reponses: Record<string, Reponse> = {}) {
+  const appels: string[] = [];
+  const sorties: string[] = [];
+  const code = await lancer((env, creerClient, ecrire) => menageSeul(env, creerClient, ecrire, options), {
+    env: ENV, charger: () => {}, creerClient: clientPGlite(reponses, appels), ecrire: (ligne: string) => sorties.push(ligne),
+  });
+  return { code, texte: sorties.join("\n"), suppressions: appels.filter((nom) => nom === "supprimer_mon_compte").length };
+}
+
+describe("ménage", () => {
+  const PANNE = { refuge_mon_espace: { data: null, erreur: { message: "503 Service Unavailable" } } };
+  const PAS_ADMIN = { refuge_mon_espace: { data: { administrateur: false, habilitations: [] }, erreur: null } };
+
+  it("s'arrête sur une erreur de la base, sans supprimer de compte", async () => {
+    for (const options of [[], ["--supprimer-les-comptes"]]) {
+      const { code, texte, suppressions } = await lancerMenage(options, PANNE);
+      expect(code).toBe(1);
+      expect(texte).toContain("503 Service Unavailable");
+      expect(texte).not.toContain("Pas de compte administrateur");
+      expect(suppressions).toBe(0);
+    }
+  });
+
+  it("garde les comptes quand le ménage n'a pas pu être fait, sauf demande explicite", async () => {
+    const refus = await lancerMenage(["--supprimer-les-comptes"], PAS_ADMIN);
+    expect(refus.code).toBe(1);
+    expect(refus.suppressions).toBe(0);
+    expect(refus.texte).toContain("--sans-menage");
+
+    const force = await lancerMenage(["--supprimer-les-comptes", "--sans-menage"], PAS_ADMIN);
+    expect(force.code).toBe(0);
+    expect(force.suppressions).toBe(ROLES.length);
+  });
+
+  it("fait le ménage puis supprime les six comptes", async () => {
+    const { code, texte, suppressions } = await lancerMenage(["--supprimer-les-comptes"]);
+    expect(code).toBe(0);
+    expect(texte).toContain("Ménage : ");
+    expect(suppressions).toBe(ROLES.length);
+  }, 60_000);
+});
+
 describe("essais à blanc sur PGlite", () => {
   it("les refuges fictifs ont la forme attendue et ne sont pas au catalogue", () => {
     const catalogue = new Set<string>(JSON.parse(readFileSync("public/data/refuges/points.json", "utf8")).id);
@@ -87,6 +171,19 @@ describe("essais à blanc sur PGlite", () => {
     expect(rate[0]).toContain("refuge_journal");
   }, 60_000);
 
+  it("rate l'essai quand une fonction de compte s'ouvre aux visiteurs sans compte", async () => {
+    await base.db.exec("grant execute on all functions in schema public to anon");
+    const rate = rates(await jouer(monde));
+    expect(rate).toHaveLength(1);
+    expect(rate[0]).toContain("Sans compte : les autres fonctions du réseau sont refusées");
+  }, 60_000);
+
+  it("ne promet pas de vérifier qu'une période terminée sort de la lecture publique, et le dit", async () => {
+    const resultat = (await jouer(monde)).find((r) => r.nom.startsWith("Période passée"));
+    expect(resultat?.nom).not.toContain("lecture publique");
+    expect(resultat?.notes.join(" ")).toContain("tests PGlite");
+  }, 60_000);
+
   it("s'arrête et dit quoi faire à la limite horaire", async () => {
     const limite = { ...monde, appeler: async (role: string | null, nom: string, args?: Record<string, unknown>) =>
       nom === "refuge_declarer" && role === "gardien"
@@ -100,38 +197,8 @@ describe("essais à blanc sur PGlite", () => {
   }, 60_000);
 
   it("la commande entière, avec un client branché sur PGlite, affiche le bilan sans adresse", async () => {
-    // Une seule connexion : les appels font la queue.
-    let file: Promise<unknown> = Promise.resolve();
-    const enFile = async (appel: () => Promise<Reponse>) => {
-      const suite = file.then(appel);
-      file = suite;
-      const { data, erreur } = await suite;
-      return { data, error: erreur };
-    };
-    const creerClient = () => {
-      let role: string | null = null;
-      return {
-        auth: {
-          signInWithPassword: async ({ email }: { email: string }) => {
-            role = email.split(".alpisafe@")[0];
-            return { data: { session: {}, user: { id: comptes[role] } }, error: null };
-          },
-        },
-        rpc: (nom: string, args?: Record<string, unknown>) =>
-          nom === "alpisafe_projet_de_test"
-            ? Promise.resolve({ data: MARQUE, error: null })
-            : enFile(() => monde.appeler(role, nom, args)),
-        from: (table: string) => ({ select: () => ({ limit: () => enFile(() => monde.lire(role, table)) }) }),
-      };
-    };
-    const env = {
-      ALPISAFE_TEST_SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co",
-      ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_FictiveFictive123",
-      ALPISAFE_TEST_PROJET: "abcdefghijklmnopqrst",
-      ALPISAFE_TEST_MOT_DE_PASSE: "Fictif-MotDePasse-42",
-    };
     const sorties: string[] = [];
-    const code = await lancer(essais, { env, charger: () => {}, creerClient, ecrire: (ligne: string) => sorties.push(ligne) });
+    const code = await lancer(essais, { env: ENV, charger: () => {}, creerClient: clientPGlite(), ecrire: (ligne: string) => sorties.push(ligne) });
     const texte = sorties.join("\n");
     expect(texte).toContain("Bilan : 14 réussis, 0 ratés.");
     expect(texte).toContain("Ménage : ");
