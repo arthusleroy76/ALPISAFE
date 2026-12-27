@@ -5,7 +5,7 @@ import { adminDeclarations, withdrawDeclaration } from "@/features/refuges/donne
 import { declaredToday, type AdminDeclaration } from "@/features/refuges/logique/declarations";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors, declaredDay, declaredFields, declaredPeriod, declaredRoles, declaredValue } from "@/shared/i18n/fr-refuges-declarations";
-import { Facts, ListState, parisToday, Place, useAnnounce, useLoad, type Catalogue, type PartProps } from "./common";
+import { Facts, ListState, parisToday, Place, showConfirm, useAnnounce, useLoad, type Catalogue, type PartProps } from "./common";
 
 const o = t.outdated;
 const outdated = () => adminDeclarations("perimees");
@@ -55,7 +55,7 @@ function Stale({ item, catalogue, busy, onWithdraw }: {
   const cancelled = useRef(false);
 
   useEffect(() => {
-    if (asking) warning.current?.focus();
+    if (asking) showConfirm(warning.current);
     else if (cancelled.current) opener.current?.focus();
   }, [asking]);
 
@@ -75,7 +75,7 @@ function Stale({ item, catalogue, busy, onWithdraw }: {
       {asking ? (
         <div className="radm-confirm">
           <p className="notice notice-warn" id={`${title}-warning`} ref={warning} tabIndex={-1}>
-            {o.warning(item.email ?? t.noAccount, catalogue.full(item.structure), declaredFields[item.field].label)}
+            {o.warning(item.email, catalogue.full(item.structure), declaredFields[item.field].label)}
           </p>
           <div className="radm-actions">
             <button type="button" className="button button-primary" disabled={busy} aria-describedby={`${title}-warning`} onClick={() => onWithdraw(item)}>{t.grants.revokeConfirm}</button>

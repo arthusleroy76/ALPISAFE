@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { frAdministration as t } from "../../src/shared/i18n/fr-refuges-administration";
 import { declarationErrors } from "../../src/shared/i18n/fr-refuges-declarations";
@@ -101,6 +101,9 @@ async function open(page: Page, db: Fake, tab?: string) {
   if (tab) await page.getByRole("tab", { name: tab }).click();
   return page.getByRole("tabpanel");
 }
+
+/** Le formulaire d'habilitation est replié tant qu'on ne l'ouvre pas. */
+const openGrant = (panel: Locator) => panel.getByRole("button", { name: t.grants.formTitle }).click();
 
 /** Retient les réponses d'une fonction jusqu'à `release()`. */
 function hold(db: Fake, name: string) {
@@ -205,7 +208,8 @@ test("panne : dite, puis « Réessayer »", async ({ page }) => {
 test("habilitations : plusieurs refuges accordés d'un coup, après un résumé", async ({ page }) => {
   const db = fake();
   const panel = await open(page, db, "Habilitations");
-  await expect(panel).toContainText("Aucune habilitation en cours.");
+  await expect(panel).toContainText("Aucune habilitation accordée.");
+  await openGrant(panel);
   const form = panel.getByRole("form", { name: "Accorder une habilitation" });
   await form.getByLabel("Adresse du compte").fill(GARDIENNE);
   await form.getByLabel("Rôle").selectOption("contributeur");
@@ -239,6 +243,7 @@ test("habilitations : plusieurs refuges accordés d'un coup, après un résumé"
 test("habilitations : compte introuvable, rien n'est annoncé", async ({ page }) => {
   const db = fake({ errors: { refuge_admin_accorder: "compte_introuvable" } });
   const panel = await open(page, db, "Habilitations");
+  await openGrant(panel);
   await panel.getByLabel("Adresse du compte").fill("personne@exemple.test");
   await panel.getByLabel("Ajouter un refuge").fill("lac");
   await panel.getByRole("button", { name: /^Ajouter Refuge fictif du Lac/ }).click();
@@ -379,6 +384,7 @@ test("homonymes : altitude, pays et massif départagent partout", async ({ page 
   await page.getByRole("tab", { name: "Habilitations" }).click();
   await expect(panel.getByRole("article").nth(0)).toContainText(/2.100 m · FR · Massif fictif/);
   await expect(panel.getByRole("article").nth(1)).toContainText(/3.010 m · FR · Massif fictif/);
+  await openGrant(panel);
   await panel.getByLabel("Adresse du compte").fill(GARDIENNE);
   await panel.getByLabel("Ajouter un refuge").fill("cabane");
   await panel.getByRole("button", { name: /^Ajouter Cabane fictive.*3.010/ }).click();
@@ -462,6 +468,7 @@ const catalogueOf = (names: string[]): typeof POINTS => ({
 test("recherche : le nom exact d'abord, « Voir plus » jusqu'au dernier, le choix annoncé", async ({ page }) => {
   const names = [...Array.from({ length: 20 }, (_, i) => `Chalet de la Pra ${i + 1}`), "Refuge de La Pra"];
   const panel = await open(page, fake({ points: catalogueOf(names) }), "Habilitations");
+  await openGrant(panel);
   await panel.getByLabel("Ajouter un refuge").fill("Refuge de La Pra");
   const results = panel.getByRole("button", { name: /^Ajouter / });
   await expect(results).toHaveCount(8);
@@ -480,6 +487,7 @@ test("recherche : le nom exact d'abord, « Voir plus » jusqu'au dernier, le cho
 
 test("homonymes de même altitude et massif : les coordonnées les départagent", async ({ page }) => {
   const panel = await open(page, fake({ points: catalogueOf(["Cabane jumelle", "Cabane jumelle"]) }), "Habilitations");
+  await openGrant(panel);
   await panel.getByLabel("Ajouter un refuge").fill("jumelle");
   await expect(panel.getByRole("button", { name: /^Ajouter .*45,000° N/ })).toHaveCount(1);
   await expect(panel.getByRole("button", { name: /^Ajouter .*45,010° N/ })).toHaveCount(1);
@@ -544,4 +552,104 @@ test("journal filtré : le titre départage ; fermeture ou non, « annonce daté
   await expect(panel.getByRole("article")).toContainText("Annonce datée");
   await page.getByRole("tab", { name: "Habilitations" }).click();
   await expect(panel).toContainText("Seules les 500 habilitations les plus récentes sont affichées et cherchées.");
+});
+
+/** Compte, refuge et dates d'une habilitation inventée, telle que la base la rend. */
+const habilitation = (over: Record<string, unknown> = {}) => ({
+  id: "h1", adresse: GARDIENNE, structure: LAC, role: "gardien", publication_directe: true, expire_le: null, accordee_le: day(-30), ...over,
+});
+const staleDeclaration = (over: Record<string, unknown> = {}) =>
+  declaration({ etat: "publiee", role: "gardien", debut: day(-40), declare_le: day(-40), confirme_le: day(-40), ...over });
+const frenchDay = (offset: number) =>
+  new Date(`${day(offset)}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(/^1 /, "1er ");
+
+for (const [width, height] of [[375, 812], [1280, 800]]) {
+  test(`habilitations à ${width} px : la liste dans le premier écran, le formulaire replié`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const panel = await open(page, fake({ habilitations: [habilitation()] }), "Habilitations");
+    await expect(panel.getByRole("heading", { level: 2, name: t.grants.listTitle })).toBeVisible();
+    await expect(panel.getByRole("article").getByRole("heading")).toBeInViewport({ ratio: 1 });
+    await expect(panel.getByLabel("Adresse du compte")).toBeHidden();
+    const toggle = panel.getByRole("button", { name: t.grants.formTitle });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(panel.getByLabel("Adresse du compte")).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("habilitations à 375 px : une panne de lecture se dit dans le premier écran", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const panel = await open(page, fake({ down: new Set(["refuge_admin_habilitations"]) }), "Habilitations");
+  await expect(panel.getByText(t.readFailed)).toBeInViewport({ ratio: 1 });
+});
+
+test("habilitations : accordée, le formulaire se referme et la liste revient à l'écran", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const db = fake({ habilitations: [habilitation()] });
+  const panel = await open(page, db, "Habilitations");
+  await openGrant(panel);
+  await panel.getByLabel("Adresse du compte").fill(GARDIENNE);
+  await panel.getByLabel("Ajouter un refuge").fill("lac");
+  await panel.getByRole("button", { name: /^Ajouter Refuge fictif du Lac/ }).click();
+  await panel.getByRole("button", { name: "Vérifier avant d’accorder" }).click();
+  await panel.getByRole("button", { name: "Accorder", exact: true }).click();
+  await expect(panel.getByRole("status").filter({ hasText: "Habilitation accordée" })).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByLabel("Adresse du compte")).toBeHidden();
+  await expect(panel.getByRole("article").getByRole("heading")).toBeInViewport({ ratio: 1 });
+});
+
+test("habilitations : une habilitation expirée dit son dernier jour valable, sous un titre qui ne la dit pas en cours", async ({ page }) => {
+  const panel = await open(page, fake({ habilitations: [habilitation({ expire_le: day(-1) })] }), "Habilitations");
+  await expect(panel.getByRole("article")).toContainText(`Expirée : valait jusqu’au ${frenchDay(-1)} inclus.`);
+  await expect(panel.getByRole("article")).not.toContainText("depuis");
+  await expect(panel.getByRole("heading", { level: 2 }).last()).toHaveText("Habilitations accordées");
+});
+
+test("retrait d'une déclaration d'un compte supprimé : « compte » n'est dit qu'une fois", async ({ page }) => {
+  const panel = await open(page, fake({ outdated: [staleDeclaration({ adresse: null })] }), "À actualiser");
+  await panel.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Confirmer le retrait" })).toHaveAccessibleDescription(/^Compte supprimé, sur Refuge fictif du Lac/);
+});
+
+test("retrait à 375 px : la confirmation entière vient à l'écran", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const panel = await open(page, fake({ outdated: [staleDeclaration(), staleDeclaration({ id: "v2", structure: COL })] }), "À actualiser");
+  const withdraw = panel.getByRole("button", { name: "Retirer", exact: true }).first();
+  await withdraw.evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().top - 690));
+  await withdraw.click();
+  await expect(panel.getByRole("button", { name: "Confirmer le retrait" })).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByRole("button", { name: "Annuler" })).toBeInViewport({ ratio: 1 });
+});
+
+test("« Annoncé ensuite » : chaque période dit qui l'a déclarée et quand", async ({ page }) => {
+  const published = [declaration({ valeur: "non", role: "gestionnaire", debut: day(20), fin: day(40), declare_le: day(-60), confirme_le: day(-50) })];
+  const panel = await open(page, fake({ pending: [declaration({})], published }));
+  await expect(panel.getByRole("article")).toContainText(t.pending.confirmed("Gestionnaire", frenchDay(-50)));
+});
+
+test("lecture du publié en panne : un seul message, avec « Réessayer »", async ({ page }) => {
+  const panel = await open(page, fake({ pending: [declaration({})], down: new Set(["refuge_declarations_publiques"]) }));
+  const item = panel.getByRole("article");
+  await expect(item).toContainText(t.pending.publishedFailed);
+  await expect(item.locator(".notice")).toHaveCount(1);
+  await expect(item.getByRole("button", { name: "Réessayer" })).toBeVisible();
+});
+
+test("faits à 375 px : l'adresse et « Publication directe » tiennent sur une ligne", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const oneLine = (element: Element) => element.getBoundingClientRect().height < 1.6 * parseFloat(getComputedStyle(element).lineHeight);
+  const panel = await open(page, fake({ pending: [declaration({})], habilitations: [habilitation()] }));
+  expect(await panel.locator("dd", { hasText: GARDIENNE }).evaluate(oneLine)).toBe(true);
+  await page.getByRole("tab", { name: "Habilitations" }).click();
+  expect(await panel.locator("dt", { hasText: t.grants.direct }).evaluate(oneLine)).toBe(true);
+});
+
+test("recherche : l'arrivée des résultats est annoncée", async ({ page }) => {
+  const panel = await open(page, fake(), "Journal");
+  const announced = panel.locator("[aria-live]").filter({ hasText: /lieux? trouvés?/ });
+  await panel.getByLabel("Filtrer par refuge").fill("fictif");
+  await expect(announced).toHaveText("1 lieu trouvé.");
+  await panel.getByLabel("Filtrer par refuge").fill("fi");
+  await expect(announced).toHaveText("2 lieux trouvés.");
 });
