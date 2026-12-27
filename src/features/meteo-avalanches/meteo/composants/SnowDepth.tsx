@@ -52,7 +52,7 @@ export function SnowDepth({ forecast, askedAt, point, day, timezone, label }: {
       <div className="stack">
         <p className="hint">{texts.intro}</p>
         <Model forecast={forecast} askedAt={askedAt} day={day} timezone={timezone} label={label} />
-        {(providers.snowStations.enabled || providers.nivoFr.enabled || providers.meteoSwiss.enabled) && <SnowMeasures point={point} timezone={timezone} />}
+        {(providers.snowStations.enabled || providers.nivoFr.enabled || providers.meteoSwiss.enabled || providers.tyrolStations.enabled || providers.geosphere.enabled || providers.bolzano.enabled || providers.piemonte.enabled || providers.trentino.enabled) && <SnowMeasures point={point} timezone={timezone} />}
       </div>
     </details>
   );

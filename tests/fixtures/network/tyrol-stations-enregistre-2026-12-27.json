@@ -1,0 +1,197 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "id": "028f3167-5aa0-3ca4-b63b-52e0621f3a32",
+   "geometry": {
+    "coordinates": [
+     11.1109,
+     46.9772,
+     3160.0
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "Beobachtungsbeginn": "2012",
+    "LT": -8.0,
+    "LT_MAX": -2.2,
+    "LT_MIN": -8.0,
+    "LWD-Nummer": "NSGS1",
+    "LWD-Region": "AT-07-22 Stubaier Alpen Mitte",
+    "RH": 98.1,
+    "TD": -8.246,
+    "WG": 14.288,
+    "WG_BOE": 59.472,
+    "WR": 87.827,
+    "date": "2026-12-27T11:50:00+01:00",
+    "name": "Schaufeljoch",
+    "operator": "LWD Tirol",
+    "operatorLink": "https://lawine.tirol.gv.at/",
+    "plot": "schaufeljoch"
+   },
+   "type": "Feature"
+  },
+  {
+   "id": "02cc5845-5c98-46fb-04e2-d9b2a7678a53",
+   "geometry": {
+    "coordinates": [
+     11.751717,
+     47.181266,
+     2020.0
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "Beobachtungsbeginn": "1994",
+    "HS": 105.8,
+    "HSD24": -9.059,
+    "HSD48": -18.343,
+    "HSD72": 33.319,
+    "LT": -1.9,
+    "LT_MAX": 5.1,
+    "LT_MIN": -4.0,
+    "LWD-Nummer": "TLAE2",
+    "LWD-Region": "AT-07-16 Tuxer Alpen Ost",
+    "OFT": -3.4,
+    "RH": 80.2,
+    "TD": -4.846,
+    "date": "2026-12-27T11:50:00+01:00",
+    "name": "Lämmerbichlalm",
+    "operator": "LWD Tirol",
+    "operatorLink": "https://lawine.tirol.gv.at/",
+    "plot": "laemmerbichlalm"
+   },
+   "type": "Feature"
+  },
+  {
+   "id": "0541f1ca-e329-9bf9-09e0-a67ad313b535",
+   "geometry": {
+    "coordinates": [
+     10.928658,
+     46.923988,
+     3370.0
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "Beobachtungsbeginn": "1999",
+    "LT": -9.9,
+    "LT_MAX": -3.7,
+    "LT_MIN": -10.5,
+    "LWD-Nummer": "SRET1",
+    "LWD-Region": "AT-07-20 Weißkugelgruppe",
+    "RH": 95.8,
+    "TD": -10.44,
+    "WG": 0.0,
+    "WG_BOE": 0.0,
+    "WR": 0.0,
+    "date": "2026-12-27T11:40:00+01:00",
+    "name": "Schwarze Schneid",
+    "operator": "LWD Tirol",
+    "operatorLink": "https://lawine.tirol.gv.at/",
+    "plot": "rettenbach"
+   },
+   "type": "Feature"
+  },
+  {
+   "id": "4f3056f6-8d54-88be-5abd-1cdbbda66c0b",
+   "geometry": {
+    "coordinates": [
+     11.2880109778398,
+     47.1801049847685,
+     2103.0
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "Beobachtungsbeginn": "2019",
+    "GS_O": 91.0,
+    "HS": 86.7,
+    "HSD24": 0.089,
+    "HSD48": -5.75,
+    "HSD72": 21.679,
+    "LT": -4.2,
+    "LT_MAX": 5.2,
+    "LT_MIN": -4.2,
+    "LWD-Nummer": "AXLIZ1",
+    "LWD-Region": "AT-07-14-04 Kalkkögel",
+    "N24": 64.73,
+    "N48": 122.94,
+    "N6": 0.49,
+    "N72": 136.43,
+    "OFT": -3.94,
+    "RH": 99.6,
+    "TD": -4.253,
+    "WG": 1.67,
+    "WG_BOE": 3.16,
+    "date": "2026-12-27T11:40:00+01:00",
+    "name": "Speicherteich Axamer Lizum",
+    "operator": "LWD Tirol",
+    "operatorLink": "https://lawine.tirol.gv.at/",
+    "plot": "axamer_lizum"
+   },
+   "type": "Feature"
+  },
+  {
+   "id": "034270c2-12eb-4d7c-6a54-510d9cd97a1c",
+   "geometry": {
+    "coordinates": [
+     12.3749783181498,
+     47.0175648750152,
+     1340.0
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "Beobachtungsbeginn": "1895",
+    "LT": 3.967,
+    "LT_MAX": 3.967,
+    "LT_MIN": -1.767,
+    "LWD-Region": "AT-07-24 Venedigergruppe Süd",
+    "N24": 0.0,
+    "N48": 10.57,
+    "N6": 0.0,
+    "N72": 66.45,
+    "TD": 0.251,
+    "date": "2026-12-27T11:45:00+01:00",
+    "name": "Prägraten am Großvenediger",
+    "operator": "HD Tirol",
+    "operatorLink": "https://www.tirol.gv.at/umwelt/wasserwirtschaft/wasserkreislauf/",
+    "plot": "praegraten"
+   },
+   "type": "Feature"
+  },
+  {
+   "id": "22688125-5a8c-f666-fac3-4bbc3e6c31a3",
+   "geometry": {
+    "coordinates": [
+     10.7950000100758,
+     47.1000000304375,
+     2097.0
+    ],
+    "type": "Point"
+   },
+   "properties": {
+    "Beobachtungsbeginn": "2015",
+    "GS_O": 52.0,
+    "HS": 79.6,
+    "HSD24": -3.5,
+    "HSD48": -10.0,
+    "HSD72": 12.25,
+    "LT": -2.7,
+    "LT_MAX": 9.0,
+    "LT_MIN": -2.7,
+    "LWD-Nummer": "SLBU2",
+    "LWD-Region": "AT-07-14-01 Kaunergrat",
+    "OFT": -2.6,
+    "RH": 97.3,
+    "TD": -3.067,
+    "date": "2026-12-27T11:50:00+01:00",
+    "name": "Burgbach Mauchele",
+    "operator": "LWD Tirol/WLV",
+    "plot": "burgbach"
+   },
+   "type": "Feature"
+  }
+ ]
+}
