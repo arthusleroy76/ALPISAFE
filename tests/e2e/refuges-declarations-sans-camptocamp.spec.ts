@@ -123,7 +123,7 @@ test("téléphone : « À venir » est plus détaché que deux déclarations ent
     const title = [...section.querySelectorAll("h4")].find((h4) => h4.textContent === "À venir")!.getBoundingClientRect();
     return { between: second.top - first.bottom, before: title.top - section.querySelector("ul")!.getBoundingClientRect().bottom };
   });
-  expect(gaps.before).toBeGreaterThanOrEqual(gaps.between - 0.5);
+  expect(gaps.before).toBeGreaterThan(gaps.between + 2);
 });
 
 test("téléphone, deuxième échec : « Réessayer » reste l'action, « Recharger la page » est discret et aligné sur le texte", async ({ page }) => {

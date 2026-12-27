@@ -33,7 +33,7 @@ export const frAdministration = {
 
   pending: {
     reminder:
-      "Valider porte sur l’auteur, pas sur le terrain : la fiche dira « Déclaré », pas « Confirmé ».",
+      "Valider porte sur l’auteur, pas sur le terrain : la fiche dira «\u00a0Déclaré\u00a0», pas «\u00a0Confirmé\u00a0».",
     empty: "Aucune proposition à valider.",
     today: "Publié aujourd’hui pour ce champ",
     nothing: "Rien de publié aujourd’hui.",
@@ -70,7 +70,7 @@ export const frAdministration = {
     expiryPast: "La fin ne peut pas être passée.",
     check: "Vérifier avant d’accorder",
     summaryTitle: "Résumé avant d’accorder",
-    summary: (email: string, role: string, count: number) => `${email} reçoit le rôle « ${role} » sur ${plural(count, "refuge")} :`,
+    summary: (email: string, role: string, count: number) => `${email} reçoit le rôle «\u00a0${role}\u00a0» sur ${plural(count, "refuge")} :`,
     directYes: "Publication directe : oui.",
     directNo: "Publication directe : non, chaque proposition attend une validation.",
     until: (day: string | null) => (day ? `Jusqu’au ${declaredDay(day)} inclus.` : "Jusqu’au retrait, sans date de fin."),
@@ -104,7 +104,7 @@ export const frAdministration = {
     upcoming: "La période n’a pas commencé.",
     withdraw: "Retirer",
     warning: (email: string | null, place: string, field: string) =>
-      `${account(email)}, sur ${place}, champ « ${field} ». La déclaration disparaît de la fiche. Elle reste au journal.`,
+      `${account(email)}, sur ${place}, champ «\u00a0${field}\u00a0». La déclaration disparaît de la fiche. Elle reste au journal.`,
     withdrawn: (what: string) => `Déclaration retirée : ${what}.`,
   },
 

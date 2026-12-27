@@ -620,6 +620,8 @@ test("retrait à 375 px : la confirmation entière vient à l'écran", async ({ 
   await withdraw.click();
   await expect(panel.getByRole("button", { name: "Confirmer le retrait" })).toBeInViewport({ ratio: 1 });
   await expect(panel.getByRole("button", { name: "Annuler" })).toBeInViewport({ ratio: 1 });
+  // Le guillemet fermant ne passe pas seul à la ligne.
+  await expect(panel.locator(".radm-confirm .notice")).toHaveText(/champ «\u00a0Eau au refuge\u00a0»/);
 });
 
 test("« Annoncé ensuite » : chaque période dit qui l'a déclarée et quand", async ({ page }) => {

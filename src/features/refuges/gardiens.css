@@ -10,8 +10,8 @@
 .page-text .gardien h2 { margin: 2.25rem 0 .5rem; font-size: 1.35rem; font-weight: 500; letter-spacing: -.01em; }
 .page-text .gardien .gardien-nom { margin: 0 0 .25rem; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 300; }
 .page-text .gardien .notice { margin: .5rem 0; }
-/* Amené à l'écran, un message ne passe ni sous l'avertissement collé en haut ni contre le bord. */
-.gardien [data-retour] { scroll-margin: 9rem 0 1rem; }
+/* Amené à l'écran, un message ne se colle pas au bord. */
+.gardien [data-retour] { scroll-margin: 1rem 0; }
 .gardien h3 { margin: 0; font-size: 1rem; font-weight: 600; }
 .page-text .gardien .fold h2 { margin: 1.5rem 0 0; }
 .gardien .fold-title { font-size: 1.35rem; font-weight: 500; }
@@ -30,6 +30,8 @@
 .gardien .button-quiet { padding-inline: 0; border: 0; border-radius: .25rem; }
 /* Relecture en échec : l'avertissement suit le défilement, au-dessus des valeurs qu'il concerne. */
 .gardien-releve:has(.notice-warn) { position: sticky; top: 0; z-index: 2; background: var(--as-surface); }
+/* Un bouton atteint au clavier, ou un message amené à l'écran, s'arrête sous cet avertissement. */
+:root:has(.gardien-releve .notice-warn) { scroll-padding-top: 9rem; }
 .gardien-form { display: grid; gap: .9rem; padding: 1rem; border-radius: 1rem; background: var(--as-surface-alt); border: 1px solid transparent; }
 .gardien-choix { margin: 0; padding: 0; border: 0; display: grid; }
 .gardien-choix legend { padding: 0; font-size: .875rem; font-weight: 500; }

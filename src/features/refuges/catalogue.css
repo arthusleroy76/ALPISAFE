@@ -52,7 +52,7 @@
 .sheet-block li a { display: inline-flex; align-items: center; min-height: 44px; }
 .sheet-block .sheet-official { display: grid; gap: .9rem; }
 /* « À venir » se détache plus que deux déclarations entre elles ; « Recharger » s'aligne sur le texte à la ligne. */
-.sheet-block .sheet-upcoming { margin-top: .4rem; font-weight: 600; }
+.sheet-block .sheet-upcoming { margin-top: .8rem; font-weight: 600; }
 .sheet-block .catalogue-around .button-quiet { padding-inline: 0; }
 .sheet-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .9rem; }
 .sheet-state { display: grid; gap: .1rem; align-content: start; }

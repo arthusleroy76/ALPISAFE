@@ -17,7 +17,7 @@ export const gardien = {
   noneHelp: (email: string) =>
     `Si tu gardes ou gères un refuge, AlpiSafe doit d’abord rattacher ton compte (${email}) à ce refuge, à la main. Sans ce rattachement, rien ne peut être déclaré ici, et le site ne permet pas encore de le demander.`,
   choose: "Choisis un refuge",
-  lost: (name: string, place: string) => `Tu n’as plus le droit de modifier « ${name} »${place ? ` (${place})` : ""}.`,
+  lost: (name: string, place: string) => `Tu n’as plus le droit de modifier «\u00a0${name}\u00a0»${place ? ` (${place})` : ""}.`,
   targetRefused: "Rien n’a été enregistré : ton droit sur cette fiche a changé. Vérifie ce qui est affiché.",
   actRefused: "Tu ne peux plus modifier cette déclaration : elle a pu être publiée, refusée ou remplacée. Vérifie ce qui est affiché.",
   nameLoading: (id: string) => `Nom en cours de chargement (${id})`,
@@ -30,7 +30,7 @@ export const gardien = {
   badDate: "Date incomplète ou impossible. Corrige-la, ou vide la case.",
   noChoice: "Coche une valeur.",
   badPlaces: "Nombre refusé. Écris un entier de 0 à 999.",
-  tooManyWaiting: "Trop de propositions en attente pour ce refuge, tous champs confondus. Retires-en une sous « En attente de validation » avant d’en envoyer une autre.",
+  tooManyWaiting: "Trop de propositions en attente pour ce refuge, tous champs confondus. Retires-en une sous «\u00a0En attente de validation\u00a0» avant d’en envoyer une autre.",
   question: "Avant d’enregistrer",
   unnamed: (id: string) => `Refuge sans nom (${id})`,
   role: (roles: string) => `Rôle : ${roles}`,
@@ -65,8 +65,8 @@ export const gardien = {
   propose: "Envoyer à AlpiSafe",
   sending: "Enregistrement…",
   cancel: "Annuler",
-  conflictStarted: (opening: boolean, end: string, value: string) => `${opening ? "Une fermeture" : "Une déclaration"} court jusqu’au ${end} (« ${value} »).`,
-  conflictComing: (opening: boolean, period: string, value: string) => `${opening ? "Une fermeture" : "Une déclaration"} est annoncée ${period} (« ${value} »).`,
+  conflictStarted: (opening: boolean, end: string, value: string) => `${opening ? "Une fermeture" : "Une déclaration"} court jusqu’au ${end} («\u00a0${value}\u00a0»).`,
+  conflictComing: (opening: boolean, period: string, value: string) => `${opening ? "Une fermeture" : "Une déclaration"} est annoncée ${period} («\u00a0${value}\u00a0»).`,
   noEnd: (started: boolean, day: string) => `${started ? "depuis le" : "à partir du"} ${day}, sans date de fin,`,
   replaces: (direct: boolean, before: string, after: string) =>
     `${direct ? "La" : "Si AlpiSafe valide, la"} nouvelle période remplace l’ancienne : ${before} devient ${after}.`,

@@ -942,6 +942,20 @@ test.describe("au téléphone, 375 px", () => {
     await expect(page.getByText("ce qui est affiché n’est peut-être plus à jour")).toBeInViewport({ ratio: 1 });
   });
 
+  test("relecture en panne : l'avertissement collé ne cache pas le bouton qui prend le clavier", async ({ page }) => {
+    const base = await open(page, { rows: [row("presence", "absent", { fin: day(), validite_jours: 1 })] });
+    await expect(field(page, "Gardien sur place")).toContainText("Actuel");
+    base.down.add("refuge_declarer").add("refuge_mes_declarations");
+    await press(page, "Gardien sur place", "Sur place");
+    await expect(page.getByText("ce qui est affiché n’est peut-être plus à jour")).toBeInViewport({ ratio: 1 });
+    // Un bouton amené sous l'avertissement, comme en remontant la page au clavier.
+    const button = field(page, "Réservation").getByRole("button", { name: "Obligatoire", exact: true });
+    await button.evaluate((node) => window.scrollTo(0, node.getBoundingClientRect().top + window.scrollY - 20));
+    await button.focus();
+    const warning = (await page.locator(".gardien-releve").boundingBox())!;
+    expect((await button.boundingBox())!.y).toBeGreaterThanOrEqual(warning.y + warning.height);
+  });
+
   test("texte long : la réponse tient dans l'écran, sans recopier le texte", async ({ page }) => {
     await open(page, { rows: [row("restrictions", LONG.slice(0, 450), { validite_jours: 14 })] });
     const group = field(page, "Restriction");
