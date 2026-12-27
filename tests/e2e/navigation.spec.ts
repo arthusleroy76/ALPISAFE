@@ -106,3 +106,42 @@ test("le parcours en quatre cases ; « Lieux et couches » hors du parcours, et 
     await explorerShown(page);
   }
 });
+
+for (const width of [768, 900, 1280]) {
+  test(`à ${width} px, chaque entrée de l'en-tête tient sur une ligne : le trait ne barre aucun libellé`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/fr/preparer");
+    const lines = await page.locator(".site-header nav a").evaluateAll((links) => links.map((link) => {
+      // Les seuls textes : la boîte d'un `span` fausserait le compte. Ce qui n'est lu que par les lecteurs d'écran mesure 1 px.
+      const texts = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);
+      const tops = new Set<number>();
+      for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+        if (node.parentElement!.getBoundingClientRect().width <= 1) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) tops.add(Math.round(rect.top));
+      }
+      return { name: link.textContent, lines: tops.size };
+    }));
+    for (const { name, lines: count } of lines) expect(count, name ?? "").toBe(1);
+  });
+}
+
+// 1100 px : le panneau passe tout juste sa largeur minimale, les cases restent serrées.
+for (const width of [412, 768, 1100, 1280]) {
+  test(`à ${width} px, aucun libellé des quatre cases ne dépasse de la sienne`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/fr/carte?onglet=sortie");
+    const cells = page.getByRole("tablist", { name: "Parcours de la sortie" }).getByRole("tab");
+    await expect(cells).toHaveCount(4);
+    for (const cell of await cells.all()) {
+      const over = await cell.evaluate((button) => [...button.children].map((label) => {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        const box = button.getBoundingClientRect();
+        return Math.max(...[...range.getClientRects()].map((rect) => Math.max(rect.right - box.right, box.left - rect.left)));
+      }));
+      expect(Math.max(...over), (await cell.textContent()) ?? "").toBeLessThanOrEqual(0);
+    }
+  });
+}
