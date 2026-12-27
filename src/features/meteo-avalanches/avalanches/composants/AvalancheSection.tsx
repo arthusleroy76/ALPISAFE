@@ -28,9 +28,14 @@ export type AvalancheSource = {
   timezoneLabel: string;
   texts: { asking: string; failed: string; none: string; outside: string; expired: string; upcoming: string; noRating: string; regional: string };
   official: { href: string; label: string };
-  /** Pied de section : `credit` (source et licence) se lit toujours ; `layout` (ce qu'AlpiSafe a changé) se replie tant qu'aucun bulletin n'est affiché. */
-  footer: (bulletin: Bulletin | null) => { credit: ReactNode; layout: string };
+  /**
+   * Pied de section : `credit` (source) et `licence` se lisent toujours ; `layout` (ce qu'AlpiSafe a changé) se replie tant
+   * qu'aucun bulletin n'est affiché. La licence est à part pour que le « i » ne passe pas seul à la ligne.
+   */
+  footer: (bulletin: Bulletin | null) => { credit: ReactNode; licence: ReactNode; layout: string };
 };
+
+const ccBy = <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>;
 
 export const SLF_SOURCE: AvalancheSource = {
   scope: fr.avalanche.scope,
@@ -42,9 +47,9 @@ export const SLF_SOURCE: AvalancheSource = {
     credit: (
       <>
         Source : <a href="https://www.slf.ch" rel="noopener">WSL Institut pour l’étude de la neige et des avalanches SLF</a>, licence{" "}
-        <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>.
       </>
     ),
+    licence: ccBy,
     layout: "Présenté par AlpiSafe : balisage retiré, sans la carte ni la tendance.",
   }),
 };
@@ -62,9 +67,9 @@ export const EUREGIO_SOURCE: AvalancheSource = {
       <>
         Source : {bulletin?.attribution?.length ? bulletin.attribution.map((service) => service.name).join(" et ") : EUREGIO_SERVICES},{" "}
         <a href={OFFICIAL_EUREGIO_BULLETIN} rel="noopener">avalanche.report</a>, licence{" "}
-        <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>.
       </>
     ),
+    licence: ccBy,
     layout: fr.avalancheEuregio.layout,
   }),
 };
@@ -135,7 +140,13 @@ export function AvalancheSection({ avalanche, point, source = SLF_SOURCE }: { av
       {state === "a-venir" && <p role="status" className="notice notice-warn">{source.texts.upcoming}</p>}
       {bulletin && state !== "expire" && <Valid bulletin={bulletin} source={source} />}
       <p><a href={source.official.href} rel="noopener">{source.official.label}</a></p>
-      <p className="hint">{footer.credit} {showing ? footer.layout : <More label="Présentation du bulletin">{footer.layout}</More>}</p>
+      <p className="hint">
+        {footer.credit}
+        <span className="tip-end">
+          {footer.licence}.{!showing && <> <More label="Présentation du bulletin">{footer.layout}</More></>}
+        </span>
+        {showing && ` ${footer.layout}`}
+      </p>
     </div>
   );
 }

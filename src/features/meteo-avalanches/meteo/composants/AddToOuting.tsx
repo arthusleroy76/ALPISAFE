@@ -30,6 +30,7 @@ function Offer({ outing }: { outing: SavedOuting }) {
   const latest = useRef(0);
   const box = useRef<HTMLDivElement>(null);
   const preview = useRef<HTMLDivElement>(null);
+  const fresh = useRef<HTMLDivElement>(null);
   const request = useRef<HTMLButtonElement>(null);
   const openLink = useRef<HTMLAnchorElement>(null);
   const opened = openInPrep(outing);
@@ -39,12 +40,17 @@ function Offer({ outing }: { outing: SavedOuting }) {
   const newId = useId();
   const keptLine = read ? t.keptAt(momentText(read.askedAt), longDate(read.day)) : t.keptNone;
 
-  /** Le bouton utilisé disparaît : le focus va à ce qui le remplace, sauf si la personne est partie ailleurs dans la page. */
+  /**
+   * Le bouton utilisé disparaît : le focus va à ce qui le remplace, sauf si la personne est partie ailleurs dans la page.
+   * Empilée sous la prévision gardée, la nouvelle serait hors de l'écran : la page défile jusqu'à elle.
+   */
   const show = (next: Step) => {
     const active = document.activeElement;
     const follow = !active || active === document.body || !!box.current?.contains(active);
     flushSync(() => setStep(next));
-    if (follow) (preview.current ?? openLink.current ?? request.current)?.focus({ preventScroll: next.name === "ready" });
+    if (!follow) return;
+    (preview.current ?? openLink.current ?? request.current)?.focus({ preventScroll: next.name === "ready" });
+    fresh.current?.scrollIntoView({ block: "nearest" });
   };
 
   const ask = async (wanted: Ask) => {
@@ -97,7 +103,7 @@ function Offer({ outing }: { outing: SavedOuting }) {
                 )}
               </div>
             )}
-            <div className="stack" role="group" aria-labelledby={newId}>
+            <div className="stack" ref={fresh} role="group" aria-labelledby={newId}>
               <p id={newId}>{t.newAt(momentText(step.askedAt), longDate(step.plan.day))}</p>
               <div className="prep-copy"><ForecastTable copy={step.copy} day={step.plan.day} /></div>
             </div>

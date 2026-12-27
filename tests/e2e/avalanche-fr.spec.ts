@@ -102,3 +102,10 @@ test("les rubriques du bulletin sont datées, avec unités, sans déborder à 37
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
+
+test("sur la carte, le « i » de la source est à côté de son libellé, pas seul sous la liste", async ({ page }) => {
+  await openWeather(page);
+  const list = (await page.getByLabel("Source du bulletin").boundingBox())!;
+  const info = (await page.getByRole("button", { name: /^Choix de la source/ }).boundingBox())!;
+  expect(info.y + info.height / 2).toBeLessThan(list.y);
+});

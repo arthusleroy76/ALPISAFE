@@ -178,6 +178,42 @@ test("7. textes du parcours : ni feu vert, ni incitation, ni capitales de rempli
   }
 });
 
+for (const width of [360, 375, 412]) {
+  test(`à ${width} px, l’heure de la prévision demandée se lit en entier dans la barre du bas`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 812 });
+    await openMap(page);
+    await page.getByRole("tab", { name: "Conditions" }).click();
+    await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+    await page.getByRole("button", { name: "Demander la prévision" }).click();
+    const state = page.getByRole("tab", { name: /^Conditions/ }).locator(".rail-state");
+    await expect(state).toContainText("Prévision demandée à");
+    expect(await state.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+    const [tab, text] = [(await page.getByRole("tab", { name: /^Conditions/ }).boundingBox())!, (await state.boundingBox())!];
+    expect(text.y + text.height).toBeLessThanOrEqual(tab.y + tab.height);
+    // « 14 h 05 » ne se coupe pas en fin de ligne.
+    const lines = await state.evaluate((element) => {
+      const time = /\d+\sh\s\d\d/.exec(element.textContent!)!;
+      const range = document.createRange();
+      range.setStart(element.firstChild!, time.index);
+      range.setEnd(element.firstChild!, time.index + time[0].length);
+      return range.getClientRects().length;
+    });
+    expect(lines).toBe(1);
+  });
+}
+
+test("sur tablette, le nom de chaque case de la barre tient dans sa case", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await openMap(page);
+  const spilling = await page.locator(".rail button").evaluateAll((tabs) => tabs.flatMap((tab) => {
+    const box = tab.getBoundingClientRect();
+    const name = document.createRange();
+    name.selectNodeContents(tab.querySelector(".rail-label")!);
+    return [...name.getClientRects()].some((line) => line.right > box.right - 2) ? [tab.textContent] : [];
+  }));
+  expect(spilling).toEqual([]);
+});
+
 for (const width of [360, 375]) {
   test(`à ${width} px, avec une trace, chaque case de la barre du bas montre son état en entier`, async ({ page }) => {
     await page.setViewportSize({ width, height: 812 });
