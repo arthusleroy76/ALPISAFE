@@ -614,6 +614,14 @@ exports[`français inchangé > les mêmes mots, dates, nombres et pluriels 1`] =
       "1 234 dans la partie visible de la carte",
       "15 620 dans la partie visible de la carte",
     ],
+    "inViewFromCentre": [
+      "0 dans la partie visible de la carte",
+      "1 dans la partie visible de la carte",
+      "2 dans la partie visible de la carte, les plus proches de son centre d’abord",
+      "30 dans la partie visible de la carte, les plus proches de son centre d’abord",
+      "1 234 dans la partie visible de la carte, les plus proches de son centre d’abord",
+      "15 620 dans la partie visible de la carte, les plus proches de son centre d’abord",
+    ],
     "missingSince": "Depuis le 1er février 2026, la source ne donne plus cette structure.",
     "otherNames": [
       "Autres noms : A",

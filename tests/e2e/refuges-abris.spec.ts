@@ -31,16 +31,30 @@ test("l'onglet mène à la page, qui le signale et dit qu'un abri n'est pas gara
 
 test("la liste suit la carte, trente lignes puis la suite ; une recherche porte sur tout le catalogue", async ({ page }) => {
   await open(page);
-  await expect(page.getByText(/dans la partie visible de la carte/)).toBeVisible();
+  await expect(page.getByText(/dans la partie visible de la carte, les plus proches de son centre d’abord/)).toBeVisible();
   await expect(rows(page)).toHaveCount(30);
   await page.getByRole("button", { name: "Afficher la suite" }).click();
   await expect(rows(page)).toHaveCount(60);
   await search(page).fill("gouter");
   await expect(page.getByText(/dans tout le catalogue/)).toBeVisible();
+  await expect(page.getByText(/les plus proches de son centre/)).toHaveCount(0);
   await expect(row(page, GOUTER.name)).toBeVisible();
+  // Avec une recherche, la liste reste par nom, où que soit la carte.
+  await search(page).fill("refuge");
+  await expect(rows(page)).toHaveCount(30);
+  const names = await rows(page).locator("strong").allTextContents();
+  const sortName = (name: string) => name.replace(/^[^\p{L}\p{N}]+/u, "");
+  expect(names).toEqual([...names].sort((a, b) => sortName(a).localeCompare(sortName(b), "fr")));
   await search(page).fill("zzzz introuvable");
   await expect(rows(page)).toHaveCount(0);
   await expect(page.getByText("Ce n’est pas la preuve")).toBeVisible();
+});
+
+test("les écartées faute d'altitude forment leur propre phrase", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: /^Filtres/ }).click();
+  await page.getByRole("textbox", { name: "Altitude minimale (m)" }).fill("1000");
+  await expect(page.getByRole("status").filter({ hasText: "dans la partie visible" })).toHaveText(/d’abord\. [\d\s]+ écartées? faute d’altitude connue\.$/);
 });
 
 test("filtre par pays ; les états inconnus sont dits, sans filtre qui viderait la carte", async ({ page }) => {
@@ -148,6 +162,8 @@ test("fiche ouverte par son adresse puis fermée : la liste suit la carte affich
   await page.getByRole("button", { name: "Revenir à la liste" }).click();
   await expect(page.getByText(/dans la partie visible de la carte/)).toBeVisible();
   await expect(row(page, GOUTER.name)).toBeFocused();
+  // La carte est centrée sur ce refuge : il ouvre la liste.
+  await expect(rows(page).first()).toContainText(GOUTER.name);
 });
 
 test("carte hors du catalogue : la zone est dite non couverte, pas « aucune structure »", async ({ page, context }) => {
@@ -265,9 +281,15 @@ test("« Autour de moi » : rien sans le bouton, puis la liste au plus près", a
   await expect(rows(page).first()).not.toContainText("à vol d’oiseau");
   await page.getByRole("button", { name: "Autour de moi" }).click();
   await expect(rows(page).first()).toContainText("à vol d’oiseau");
+  await expect(page.getByText(/dans la partie visible de la carte/)).toBeVisible();
+  await expect(page.getByText(/les plus proches de son centre/)).toHaveCount(0);
   await expect(page.getByRole("img", { name: "Repère : Ta position" })).toBeVisible();
+  const nearest = (await rows(page).first().locator("strong").textContent())!;
   await page.getByRole("button", { name: "Oublier ma position" }).click();
   await expect(rows(page).first()).not.toContainText("à vol d’oiseau");
+  // La carte est restée sur la position : la liste part de son centre, donc du même lieu, et le dit.
+  await expect(rows(page).first().locator("strong")).toHaveText(nearest);
+  await expect(page.getByText(/les plus proches de son centre/)).toBeVisible();
 });
 
 test("géolocalisation refusée : c'est dit, la liste reste", async ({ page }) => {

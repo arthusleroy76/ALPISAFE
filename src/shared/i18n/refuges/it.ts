@@ -102,6 +102,7 @@ export const it: RefugesWords = {
     positionFailed: "Posizione non trovata per il momento. Riprova, oppure sposta la mappa.",
     you: "La tua posizione",
     inView: "{count} nella parte visibile della mappa",
+    inViewFromCentre: "{count} nella parte visibile della mappa, prima i più vicini al suo centro",
     everywhere: "{count} in tutto il catalogo",
     unknownAltitude: { one: "{count} esclusa perché la quota non è nota.", other: "{count} escluse perché la quota non è nota." },
     empty: "Nessuna struttura del catalogo corrisponde qui alla richiesta. Non è la prova che sul posto non ci sia nulla.",

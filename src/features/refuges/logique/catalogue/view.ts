@@ -15,18 +15,24 @@ export type Listed = { point: Point; distanceM: number | null };
 export const inBounds = (points: Point[], bounds: Bbox | null) =>
   bounds ? points.filter(({ lat, lng }) => lng >= bounds[0] && lat >= bounds[1] && lng <= bounds[2] && lat <= bounds[3]) : points;
 
+const byName = ({ name: a }: Point, { name: b }: Point) =>
+  Number(a === null) - Number(b === null) || sortName(a ?? "").localeCompare(sortName(b ?? ""), "fr");
+
+type LatLng = { lat: number; lng: number };
+
 /**
- * `bounds` : la partie visible de la carte, `null` pour tout garder. `position` : au plus près d'abord ; sans elle,
- * par nom, les sans-nom à la fin. Aucun autre classement.
+ * `bounds` : la partie visible de la carte, `null` pour tout garder. Au plus près de `position` d'abord ; sans elle,
+ * au plus près de `center`, le centre de la carte ; sans les deux, par nom, les sans-nom à la fin. Le nom départage
+ * les distances égales. `distanceM` n'est rempli que depuis la position de la personne. Aucun autre classement.
  */
-export function listed(points: Point[], bounds: Bbox | null, position: { lat: number; lng: number } | null): Listed[] {
+export function listed(points: Point[], bounds: Bbox | null, position: LatLng | null, center: LatLng | null = null): Listed[] {
+  const from = position ?? center;
   const rows = inBounds(points, bounds).map((point) => ({
     point,
-    distanceM: position ? haversineM({ lat: position.lat, lon: position.lng }, { lat: point.lat, lon: point.lng }) : null,
+    distanceM: from ? haversineM({ lat: from.lat, lon: from.lng }, { lat: point.lat, lon: point.lng }) : null,
   }));
-  if (position) return rows.sort((a, b) => a.distanceM! - b.distanceM!);
-  return rows.sort(({ point: a }, { point: b }) =>
-    Number(a.name === null) - Number(b.name === null) || sortName(a.name ?? "").localeCompare(sortName(b.name ?? ""), "fr"));
+  rows.sort((a, b) => (from ? a.distanceM! - b.distanceM! : 0) || byName(a.point, b.point));
+  return position ? rows : rows.map(({ point }) => ({ point, distanceM: null }));
 }
 
 export const toFeatures = (points: Point[]): GeoJSON.FeatureCollection => ({
