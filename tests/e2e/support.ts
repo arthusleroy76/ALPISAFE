@@ -128,6 +128,17 @@ function snowBody(url: URL) {
   return { status: "ok", readings, receivedAt: Date.now() };
 }
 
+/** Stations du Tyrol inventées près du Stubai : une de neige, une de vent ancienne. Données fictives. */
+function tyrolBody() {
+  const now = Math.floor(Date.now() / 1000);
+  const empty = { depth: null, depthChange24: null, fresh24: null, fresh72: null, air: null, windKmh: null, gustKmh: null, windFrom: null };
+  const stations = [
+    { ...empty, id: "t1", name: "Alpage fictif", lat: 47.0, lng: 11.11, elevation: 2100, measuredAt: now - 20 * 60, depth: 95.4, depthChange24: -3.2, fresh72: 24, air: -5.6 },
+    { ...empty, id: "t2", name: "Arête fictive", lat: 47.01, lng: 11.1, elevation: 3000, measuredAt: now - 5 * 3600, air: -9, windKmh: 32, gustKmh: 58, windFrom: 225 },
+  ];
+  return { status: "ok", stations, receivedAt: Date.now(), lastModified: null };
+}
+
 function plotsBody() {
   const measuredAt = Math.floor(Date.now() / 1000) - 6 * 3600;
   return { status: "ok", posts: [{ code: "FICP", label: "Site de mesure fictif", lat: 46.0, lng: 9.6, elevation: 1600, measuredAt, depth: 40, fresh: null }], receivedAt: Date.now() };
@@ -140,7 +151,7 @@ function nivoBody() {
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr" | "meteoswiss">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr" | "snow-at" | "meteoswiss">; unexpected: string[] };
 
 /** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
 function meteoSwissCsv(url: URL) {
@@ -369,6 +380,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             if (network.down.has("osm-busy")) return route.fulfill({ status: 429, json: { status: "busy" } });
             const asked = overpassRequest(url.searchParams);
             return asked ? route.fulfill({ json: { status: "ok", data: overpassBody(overpassQuery(asked)) } }) : route.fulfill({ status: 400, json: { status: "failed" } });
+          }
+          if (url.pathname === "/api/neige/at") {
+            return network.down.has("snow") || network.down.has("snow-at") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: tyrolBody() });
           }
           if (url.pathname === "/api/neige/fr") {
             return network.down.has("snow") || network.down.has("snow-fr") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: nivoBody() });

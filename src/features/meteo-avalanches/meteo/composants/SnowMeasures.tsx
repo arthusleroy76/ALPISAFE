@@ -6,6 +6,7 @@ import { SWISS_INTERVAL_MINUTES, type SwissStationView } from "@/features/meteo-
 import { compass, formatMoment, formatWhole, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { NearPost, Post } from "@/features/meteo-avalanches/meteo/logique/nivo";
 import { SNOW_EXPIRED_SECONDS, SNOW_FAR_KM, SNOW_MAX_KM, SNOW_OLD_SECONDS, type SnowNote, type SnowStationView } from "@/features/meteo-avalanches/meteo/logique/snow";
+import type { TyrolStationView, TyrolValues } from "@/features/meteo-avalanches/meteo/logique/tyrol";
 import { fetchNearbySnow, type NearbySnow } from "@/features/meteo-avalanches/meteo/donnees/snow";
 import { snowTexts } from "@/shared/i18n/fr-neige";
 import { providers } from "@/shared/providers";
@@ -93,6 +94,46 @@ function SwissStation({ station, timezone }: { station: SwissStationView; timezo
   );
 }
 
+const change = (value: number | null) =>
+  value === null ? absentFeminine : `${Math.round(value) > 0 ? "+" : ""}${formatWhole(value)} cm`;
+
+function TyrolSnow({ values }: { values: TyrolValues }) {
+  return (
+    <>
+      <span>{texts.tyrolSnow(amount(values.depth, "cm", absentFeminine), change(values.depthChange24))}</span>
+      {(values.fresh24 !== null || values.fresh72 !== null) && (
+        <span>{texts.tyrolFresh(amount(values.fresh24, "cm", absentFeminine), amount(values.fresh72, "cm", absentFeminine))}</span>
+      )}
+    </>
+  );
+}
+
+function TyrolStation({ station, kind, timezone }: { station: TyrolStationView; kind: "snow" | "wind"; timezone: string }) {
+  const { values } = station;
+  const weather = values && [values.air, values.windKmh, values.gustKmh].some((value) => value !== null);
+  return (
+    <li>
+      <strong>{texts.tyrolPlace(station.name, formatWhole(station.elevation), distance(station.km))}</strong>
+      <span>{texts.measuredAt(formatMoment(station.measuredAt, timezone), ago(station.ageSeconds))}</span>
+      {values && kind === "snow" && <TyrolSnow values={values} />}
+      {values && (
+        <span>
+          {weather
+            ? texts.tyrolWeather(amount(values.air, "°C"), wind(values.windKmh, values.windFrom), amount(values.gustKmh, "km/h", absentFeminine))
+            : texts.tyrolNoWeather}
+        </span>
+      )}
+      {station.notes.map((note) => (
+        <span key={note}>
+          {note === "far" ? (kind === "wind" ? texts.notes.farWind(SNOW_FAR_KM) : texts.notes.far(SNOW_FAR_KM))
+            : note === "old" ? texts.tyrolOld(SNOW_OLD_SECONDS / 3600)
+              : texts.notes.expired(SNOW_EXPIRED_SECONDS / 3600)}
+        </span>
+      ))}
+    </li>
+  );
+}
+
 function PostEntry({ near, timezone, children }: { near: NearPost; timezone: string; children: ReactNode }) {
   const { post } = near;
   return (
@@ -131,6 +172,12 @@ function Results({ answer, timezone }: { answer: Extract<NearbySnow, { status: "
       <Group title={texts.groups.swiss} empty={!answer.swiss.length}>
         <ul className="forecast-models">{answer.swiss.map((entry) => <SwissStation key={entry.code} station={entry} timezone={timezone} />)}</ul>
       </Group>
+      <Group title={texts.groups.tyrol} empty={!answer.tyrol.length}>
+        <ul className="forecast-models">{answer.tyrol.map((entry) => <TyrolStation key={entry.id} station={entry} kind="snow" timezone={timezone} />)}</ul>
+      </Group>
+      <Group title={texts.groups.tyrolWind} empty={!answer.tyrolWind.length}>
+        <ul className="forecast-models">{answer.tyrolWind.map((entry) => <TyrolStation key={entry.id} station={entry} kind="wind" timezone={timezone} />)}</ul>
+      </Group>
       <Group title={texts.groups.plots} empty={!answer.plots.length}>
         <ul className="forecast-models">
           {answer.plots.map((near) => (
@@ -166,10 +213,11 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
   const slf = providers.snowStations.enabled;
   const france = providers.nivoFr.enabled;
   const swiss = providers.meteoSwiss.enabled ? providers.meteoSwiss.url : undefined;
+  const tyrol = providers.tyrolStations.enabled;
   const ask = async () => {
     const request = (latest.current += 1);
     setStep("asking");
-    const result = await fetchNearbySnow(point, { slf, france, meteoSwiss: swiss });
+    const result = await fetchNearbySnow(point, { slf, france, meteoSwiss: swiss, tyrol });
     if (request !== latest.current) return;
     setAnswer(result.status === "failed" ? null : result);
     setStep(result.status === "failed" ? "failed" : "idle");
@@ -179,6 +227,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
       <h4 id="snow-measure-title" ref={heading} tabIndex={-1}>{texts.title}</h4>
       {!answer && <p className="hint">{texts.send}</p>}
       {!answer && swiss && <p className="hint">{texts.swissSend}</p>}
+      {!answer && tyrol && <p className="hint">{texts.tyrolSend}</p>}
       {!answer && <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>}
       {step === "failed" && <p role="alert" className="notice">{texts.failed}</p>}
       <p role="status" className="hint">{step === "asking" ? texts.asking : ""}</p>
@@ -202,6 +251,12 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
         <p className="hint">
           <a href="https://opendatadocs.meteoswiss.ch/a-data-groundbased/a1-automatic-weather-stations" rel="noopener">{texts.swissSource}</a>{texts.licenceWord}
           <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>{texts.swissSourceEnd}
+        </p>
+      )}
+      {tyrol && (
+        <p className="hint">
+          {texts.tyrolSource}<a href="https://lawinen.report" rel="noopener">{texts.tyrolSourceName}</a>{texts.licenceWord}
+          <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>{texts.tyrolSourceEnd}
         </p>
       )}
       {france && (

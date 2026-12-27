@@ -47,6 +47,7 @@ describe("createProviders", () => {
   it("lit les fichiers des stations de MétéoSuisse, qu'on peut couper", () => {
     expect(createProviders({}).meteoSwiss).toEqual({ enabled: true, url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn" });
     expect(createProviders({ NEXT_PUBLIC_METEOSWISS_SMN_URL: "off" }).meteoSwiss.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_TYROL_STATIONS_URL: "off" }).tyrolStations.enabled).toBe(false);
   });
   it("relaie les mesures de neige du SLF, qu'on peut couper", () => {
     expect(createProviders({}).snowStations).toEqual({ enabled: true, url: "https://measurement-api.slf.ch/public/api/imis" });

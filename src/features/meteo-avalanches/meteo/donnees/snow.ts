@@ -6,16 +6,18 @@ import {
 import {
   describeSwissStation, nearestSwissStations, parseSwissReading, type SwissStationView,
 } from "@/features/meteo-avalanches/meteo/logique/meteosuisse";
+import { describeTyrolStation, nearestTyrolStations, type TyrolStationView } from "@/features/meteo-avalanches/meteo/logique/tyrol";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { PostsAnswer, ReadingsAnswer, StationsAnswer } from "@/features/meteo-avalanches/meteo/donnees/snow-server";
+import type { TyrolAnswer } from "@/features/meteo-avalanches/meteo/donnees/tyrol-server";
 
-export type SnowSource = "stations" | "plots" | "france" | "meteoswiss";
+export type SnowSource = "stations" | "plots" | "france" | "meteoswiss" | "tyrol";
 export type NearbySnow =
-  | { status: "ok"; stations: SnowStationView[]; wind: SnowStationView[]; swiss: SwissStationView[]; plots: NearPost[]; french: NearPost[]; failed: SnowSource[]; askedAt: number }
+  | { status: "ok"; stations: SnowStationView[]; wind: SnowStationView[]; swiss: SwissStationView[]; plots: NearPost[]; french: NearPost[]; tyrol: TyrolStationView[]; tyrolWind: TyrolStationView[]; failed: SnowSource[]; askedAt: number }
   | { status: "none" }
   | { status: "failed" };
 
-type Options = { fetcher?: (path: string, init?: RequestInit) => Promise<Response>; now?: () => number; slf?: boolean; france?: boolean; meteoSwiss?: string };
+type Options = { fetcher?: (path: string, init?: RequestInit) => Promise<Response>; now?: () => number; slf?: boolean; france?: boolean; meteoSwiss?: string; tyrol?: boolean };
 
 async function askRelay<T>(fetcher: NonNullable<Options["fetcher"]>, path: string): Promise<T | null> {
   try {
@@ -75,28 +77,41 @@ async function askSwiss(fetcher: Fetcher, base: string, point: Point, now: () =>
   return { swiss, failed: swiss.length < answers.length };
 }
 
+/** La liste entière du relais, sans rien envoyer du point : les stations proches sont choisies ici. `null` : panne. */
+async function askTyrol(fetcher: Fetcher, point: Point, now: () => number) {
+  const answer = await askRelay<Extract<TyrolAnswer, { status: "ok" }>>(fetcher, "/api/neige/at");
+  if (!answer || !Array.isArray(answer.stations)) return null;
+  const near = nearestTyrolStations(answer.stations, point);
+  const at = now();
+  return { snow: near.snow.map((entry) => describeTyrolStation(entry, at)), wind: near.wind.map((entry) => describeTyrolStation(entry, at)) };
+}
+
 /**
  * Demande aux relais d'AlpiSafe les listes de stations et de relevés, choisit ici les plus proches du point :
  * le point choisi reste sur l'appareil. Une source en panne n'efface pas les autres.
  */
 export async function fetchNearbySnow(point: Point, options: Options = {}): Promise<NearbySnow> {
-  const { fetcher = fetch, now = Date.now, slf = true, france = true, meteoSwiss } = options;
-  const [stations, plots, french, swiss] = await Promise.all([
+  const { fetcher = fetch, now = Date.now, slf = true, france = true, meteoSwiss, tyrol = false } = options;
+  const [stations, plots, french, swiss, austria] = await Promise.all([
     slf ? askStations(fetcher, point, now) : undefined,
     slf ? askPosts(fetcher, "/api/neige/ch/releves") : undefined,
     france ? askPosts(fetcher, "/api/neige/fr") : undefined,
     meteoSwiss ? askSwiss(fetcher, meteoSwiss, point, now) : undefined,
+    tyrol ? askTyrol(fetcher, point, now) : undefined,
   ]);
   const failed: SnowSource[] = [];
   if (stations === null) failed.push("stations");
   if (plots === null) failed.push("plots");
   if (french === null) failed.push("france");
   if (swiss?.failed) failed.push("meteoswiss");
+  if (austria === null) failed.push("tyrol");
   const at = now();
   const found = {
     stations: stations?.snow ?? [],
     wind: stations?.wind ?? [],
     swiss: swiss?.swiss ?? [],
+    tyrol: austria?.snow ?? [],
+    tyrolWind: austria?.wind ?? [],
     plots: nearestPosts(plots ?? [], point, at, PLOT_MAX_AGE_SECONDS, PLOTS_SHOWN),
     french: nearestPosts(french ?? [], point, at, NIVO_MAX_AGE_SECONDS, POSTS_SHOWN),
   };
