@@ -97,7 +97,7 @@ export const es: RefugesWords = {
     aroundMe: "Cerca de mí",
     locating: "Buscando tu posición…",
     forget: "Olvidar mi posición",
-    positionNote: "Tu posición sirve para centrar el mapa y ordenar la lista. AlpiSafe no la envía ni la guarda; las imágenes de la zona se piden a los servicios de mapas.",
+    positionNote: "AlpiSafe no envía ni guarda tu posición; las imágenes de la zona se piden a los servicios de mapas.",
     positionRefused: "Posición rechazada. Puedes autorizarla en los ajustes del navegador, o mover el mapa y buscar por nombre.",
     positionFailed: "No se encuentra tu posición por ahora. Reinténtalo, o mueve el mapa.",
     you: "Tu posición",

@@ -96,7 +96,7 @@ export const en: RefugesWords = {
     aroundMe: "Around me",
     locating: "Finding your position…",
     forget: "Forget my position",
-    positionNote: "Your position is used to centre the map and sort the list. AlpiSafe neither sends nor keeps it; map images of the area are requested from the map services.",
+    positionNote: "AlpiSafe neither sends nor keeps your position; map images of the area are requested from the map services.",
     positionRefused: "Position refused. You can allow it in your browser settings, or move the map and search by name.",
     positionFailed: "Your position cannot be found right now. Try again, or move the map.",
     you: "Your position",

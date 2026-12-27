@@ -56,6 +56,24 @@ test("filtre par pays ; les états inconnus sont dits, sans filtre qui viderait 
   await expect(page.getByRole("combobox", { name: "Pays" })).toHaveValue("");
 });
 
+test("filtres : case carrée, vide tant qu'elle n'est pas cochée, avec une coche ensuite", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: /^Filtres/ }).click();
+  const shape = (box: ReturnType<Page["locator"]>) => box.evaluate((node) => {
+    const { width, height } = node.getBoundingClientRect();
+    return { square: Math.abs(width - height) < 1, corner: parseFloat(getComputedStyle(node).borderTopLeftRadius) < 8, mark: getComputedStyle(node, "::after").content !== "none" };
+  });
+  for (const name of ["Refuge", "Bivouac", "Local d’hiver signalé"]) {
+    const box = page.getByRole("checkbox", { name, exact: true });
+    // Vide, la case ne porte aucun point : elle ne se lit pas comme déjà cochée.
+    expect(await shape(box), name).toEqual({ square: true, corner: true, mark: false });
+    await box.focus();
+    await page.keyboard.press("Space");
+    await expect(box).toBeChecked();
+    expect(await shape(box), name).toEqual({ square: true, corner: true, mark: true });
+  }
+});
+
 test("fiche ouverte depuis la liste : six états, source et date ; retour à la ligne, et « précédent » respecté", async ({ page }) => {
   await open(page);
   await search(page).fill("gouter");
@@ -199,6 +217,16 @@ test("organismes publics : leur fiche, leur date, et la seule case utile lue à 
   await expect(sheet.locator(".sheet-official li").filter({ hasText: "IGN, BD TOPO" })).toContainText("Confirmé par l’IGN le 25 avril 2024.");
   expect(read).toEqual(["index.json", "N45E006.json"]);
   await expect(page.locator(".catalogue-panel").getByRole("link", { name: "Licence Ouverte 2.0" })).toBeVisible();
+});
+
+test("à 1280 px : dans « Sources », le site du refuge s'aligne sur les autres liens", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "/fr/refuges?fiche=rf48133cc8e00");
+  const block = page.locator(".sheet-block").filter({ has: page.getByRole("heading", { name: "Sources", exact: true }) });
+  const site = block.locator(".sheet-facts a").first();
+  await expect(site).toBeVisible();
+  const left = async (link: ReturnType<Page["locator"]>) => (await link.boundingBox())!.x;
+  expect(Math.abs((await left(site)) - (await left(block.locator("li a").first())))).toBeLessThan(2);
 });
 
 test("organismes publics : zone sans liste, c'est dit", async ({ page }) => {

@@ -36,14 +36,14 @@ function factValue(t: Texts, fact: Fact): ReactNode {
     if (!LINKS.has(fact.field)) return t.contradiction(fact.claims.map((claim) => `${t.valueOf(claim)} (${t.when(claim)})`).join(t.separator));
     return <>{t.severalSites}{distinctValues(fact.claims).map((claim) => <div key={claim.value}>{sourced(t, claim)}</div>)}</>;
   }
-  if (fact.status === "inconnu") return t.unknown;
   return <>{t.unknown}<small>{lastKnown(t, distinctValues(fact.claims))}</small></>;
 }
 
 function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
   const { catalogueTexts: t } = useTexts();
-  const shown = all ? facts : facts.filter((fact) => fact.status !== "inconnu");
-  if (!shown.length) return null;
+  const shown = facts.filter((fact) => fact.status !== "inconnu");
+  const unknown = all ? facts.filter((fact) => fact.status === "inconnu") : [];
+  if (!shown.length && !unknown.length) return null;
   return (
     <dl className="sheet-facts">
       {shown.map((fact) => (
@@ -55,6 +55,12 @@ function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
           </dd>
         </div>
       ))}
+      {unknown.length > 0 && (
+        <div className="sheet-unknown">
+          <dt>{t.unknown}</dt>
+          <dd>{t.unknownFacts(unknown.map((fact) => fact.field))}</dd>
+        </div>
+      )}
     </dl>
   );
 }
@@ -67,7 +73,7 @@ function State({ row }: { row: Extract<SheetRow, { state: unknown }> }) {
       <h4>{refugeLabels.states[row.row]}</h4>
       <p>
         <strong>{t.state(row.row, state)}</strong>
-        <span className="hint">{refugeLabels.reliability[state.reliability]}</span>
+        {state.reliability !== "inconnu" && <span className="hint">{refugeLabels.reliability[state.reliability]}</span>}
       </p>
       {state.claim && <p className="hint">{t.when(state.claim)}</p>}
       {row.lastKnown.length > 0 && <p className="hint">{lastKnown(t, row.lastKnown)}</p>}
