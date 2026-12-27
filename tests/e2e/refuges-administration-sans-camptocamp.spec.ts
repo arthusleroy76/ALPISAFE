@@ -37,11 +37,13 @@ type Fake = {
   admin: boolean; calls: Call[]; errors: Record<string, string>; down: Set<string>;
   /** Réponses retenues : le parcours les libère quand il veut. */
   gates: Record<string, Promise<void>>; published: Record<string, unknown>[] | null; points: typeof POINTS; moved: Record<string, string>; catalogueDown: boolean;
+  /** Ce que la base rend pour un refuge : publié en cours ou à venir, et propositions en attente. */
+  declared: Record<string, unknown>[];
   pending: Record<string, unknown>[]; outdated: Record<string, unknown>[]; habilitations: Record<string, unknown>[]; journal: Record<string, unknown>[];
 };
 
 const fake = (over: Partial<Fake> = {}): Fake => ({
-  admin: true, calls: [], errors: {}, down: new Set(), gates: {}, published: null, points: POINTS, moved: {}, catalogueDown: false, pending: [], outdated: [], habilitations: [], journal: [], ...over,
+  admin: true, calls: [], errors: {}, down: new Set(), gates: {}, published: null, points: POINTS, moved: {}, catalogueDown: false, declared: [], pending: [], outdated: [], habilitations: [], journal: [], ...over,
 });
 
 const json = async (route: Route, status: number, body: unknown) => {
@@ -67,6 +69,7 @@ async function mock(page: Page, db: Fake) {
     if (db.errors[name]) return json(route, 400, { code: "P0001", message: db.errors[name] });
     if (name === "refuge_mon_espace") return json(route, 200, { administrateur: db.admin, habilitations: [] });
     if (name === "refuge_admin_declarations") return json(route, 200, args.p_filtre === "perimees" ? db.outdated : db.pending);
+    if (name === "refuge_mes_declarations") return json(route, 200, db.declared.filter((row) => row.structure === args.p_structure));
     if (name === "refuge_declarations_publiques") {
       const [first] = args.p_structures as string[];
       return json(route, 200, db.published ?? [declaration({ structure: first, valeur: "oui", role: "gardien" })]);
@@ -77,7 +80,10 @@ async function mock(page: Page, db: Fake) {
       return json(route, 200, db.journal.filter((row) => (row.id as number) < before && (!args.p_structure || row.structure === args.p_structure)).slice(0, 50));
     }
     if (name === "refuge_admin_decider") db.pending = db.pending.filter((row) => row.id !== args.p_declaration);
-    if (name === "refuge_retirer_declaration") db.outdated = db.outdated.filter((row) => row.id !== args.p_declaration);
+    if (name === "refuge_retirer_declaration") {
+      db.outdated = db.outdated.filter((row) => row.id !== args.p_declaration);
+      db.declared = db.declared.filter((row) => row.id !== args.p_declaration);
+    }
     if (name === "refuge_admin_retirer") db.habilitations = db.habilitations.filter((row) => row.id !== args.p_habilitation);
     return json(route, 200, {});
   });
@@ -654,4 +660,117 @@ test("recherche : l'arrivée des résultats est annoncée", async ({ page }) => 
   await expect(announced).toHaveText("1 lieu trouvé.");
   await panel.getByLabel("Filtrer par refuge").fill("fi");
   await expect(announced).toHaveText("2 lieux trouvés.");
+});
+
+const publishedDeclaration = (over: Record<string, unknown> = {}) => declaration({ etat: "publiee", role: "gardien", adresse: undefined, de_moi: false, ...over });
+async function choose(panel: Locator, query: string, name: RegExp) {
+  await panel.getByLabel("Chercher un refuge").fill(query);
+  await panel.getByRole("button", { name }).click();
+}
+const LAC_CHOICE = /^Voir Refuge fictif du Lac/;
+const COL_CHOICE = /^Voir Cabane fictive du Col/;
+
+test("publiées : une déclaration encore valable se retire, ancien identifiant et période à venir compris", async ({ page }) => {
+  const OLD = "r0000000000aa";
+  const db = fake({
+    moved: { [OLD]: LAC },
+    declared: [
+      publishedDeclaration({ id: "p1", valeur: "oui" }),
+      publishedDeclaration({ id: "p2", structure: OLD, champ: "ouverture", valeur: "ferme", debut: day(20), fin: day(30) }),
+      publishedDeclaration({ id: "p3", champ: "acces", valeur: "restreint", debut: day(-40), declare_le: day(-40), confirme_le: day(-40), validite_jours: 7 }),
+      declaration({ id: "p4", champ: "repas", valeur: "oui" }),
+      publishedDeclaration({ id: "p5", structure: COL }),
+    ],
+  });
+  const panel = await open(page, db, "Publiées");
+  expect(db.calls.filter((call) => call.name === "refuge_mes_declarations")).toEqual([]);
+  await choose(panel, "lac", LAC_CHOICE);
+  await expect(panel.getByRole("heading", { level: 2 })).toContainText("Refuge fictif du Lac");
+  const items = panel.getByRole("article");
+  await expect(items).toHaveCount(3);
+  const water = items.filter({ hasText: "Eau disponible" });
+  await expect(water).toContainText(`En cours. Confirmée le ${frenchDay(-2)}.`);
+  await expect(items.filter({ hasText: "Ouverture du refuge" })).toContainText("La période n’a pas commencé.");
+  await expect(items.filter({ hasText: "Accès" })).toContainText("Sa durée est passée.");
+  await noViolation(page);
+  await water.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(water.getByRole("button", { name: "Confirmer le retrait" })).toHaveAccessibleDescription(/Refuge fictif du Lac.*Eau au refuge.*disparaît de la fiche/);
+  const closing = items.filter({ hasText: "Ouverture du refuge" });
+  await closing.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(closing.getByRole("button", { name: "Confirmer le retrait" })).toHaveAccessibleDescription(new RegExp(`Ouverture du refuge.*, du ${frenchDay(20)} au ${frenchDay(30)}\\.`));
+  await water.getByRole("button", { name: "Annuler" }).click();
+  await expect(water.getByRole("button", { name: "Retirer", exact: true })).toBeFocused();
+  await water.getByRole("button", { name: "Retirer", exact: true }).click();
+  await water.getByRole("button", { name: "Confirmer le retrait" }).click();
+  await expect(panel.getByRole("status")).toContainText("Déclaration retirée : Refuge fictif du Lac");
+  await expect(panel.getByRole("status")).toBeFocused();
+  await expect(items).toHaveCount(2);
+  expect(db.calls.filter((call) => call.name === "refuge_retirer_declaration").map((call) => call.args)).toEqual([{ p_declaration: "p1" }]);
+});
+
+test("publiées : rien pour ce refuge, puis une panne avec « Réessayer »", async ({ page }) => {
+  const db = fake();
+  const panel = await open(page, db, "Publiées");
+  await choose(panel, "lac", LAC_CHOICE);
+  await expect(panel).toContainText("Rien de publié pour ce refuge, en cours ou à venir.");
+  db.down.add("refuge_mes_declarations");
+  await choose(panel, "col", COL_CHOICE);
+  await expect(panel).toContainText(t.readFailed);
+  await expect(panel).not.toContainText("Rien de publié");
+  db.down.clear();
+  db.declared = [publishedDeclaration({ structure: COL })];
+  await panel.getByRole("button", { name: "Réessayer" }).click();
+  await expect(panel.getByRole("article")).toHaveCount(1);
+});
+
+test("publiées : un autre refuge choisi avant la réponse du retrait, l'écran ne reste pas bloqué", async ({ page }) => {
+  const db = fake({ declared: [publishedDeclaration({ id: "p1" }), publishedDeclaration({ id: "p2", structure: COL })] });
+  const panel = await open(page, db, "Publiées");
+  await choose(panel, "lac", LAC_CHOICE);
+  await panel.getByRole("button", { name: "Retirer", exact: true }).click();
+  const release = hold(db, "refuge_retirer_declaration");
+  await panel.getByRole("button", { name: "Confirmer le retrait" }).click();
+  await choose(panel, "col", COL_CHOICE);
+  await expect(panel.getByRole("heading", { level: 2 })).toContainText("Cabane fictive du Col");
+  release();
+  await expect(panel.getByRole("status")).toContainText("Déclaration retirée : Refuge fictif du Lac");
+  await panel.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Confirmer le retrait" })).toBeEnabled();
+});
+
+test("publiées : un autre refuge choisi pendant la relecture qui suit, l'écran ne reste pas bloqué", async ({ page }) => {
+  const db = fake({ declared: [publishedDeclaration({ id: "p1" }), publishedDeclaration({ id: "p2", structure: COL })] });
+  const panel = await open(page, db, "Publiées");
+  await choose(panel, "lac", LAC_CHOICE);
+  await panel.getByRole("button", { name: "Retirer", exact: true }).click();
+  await panel.getByLabel("Chercher un refuge").fill("col");
+  const release = hold(db, "refuge_mes_declarations");
+  await panel.getByRole("button", { name: "Confirmer le retrait" }).click();
+  // Le retrait est écrit, la liste du Lac est en cours de relecture.
+  await expect(panel.getByRole("status")).toContainText("Déclaration retirée");
+  await panel.getByRole("button", { name: COL_CHOICE }).click();
+  release();
+  await expect(panel.getByRole("heading", { level: 2 })).toContainText("Cabane fictive du Col");
+  await panel.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Confirmer le retrait" })).toBeEnabled();
+  await expect(page.getByRole("tab", { name: "Journal" })).not.toHaveAttribute("aria-disabled", "true");
+});
+
+test("publiées : droit d'administrateur retiré en cours d'usage, l'écran redevient introuvable", async ({ page }) => {
+  const db = fake({ errors: { refuge_mes_declarations: "refuge_non_habilite" } });
+  const panel = await open(page, db, "Publiées");
+  await choose(panel, "lac", LAC_CHOICE);
+  await expect(page.getByRole("heading", { level: 1, name: "Cette page n’est pas sur la carte." })).toBeVisible();
+});
+
+test("publiées à 375 px : les onglets tiennent, la confirmation entière vient à l'écran", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const db = fake({ declared: ["eau", "douche", "repas"].map((champ) => publishedDeclaration({ id: champ, champ, valeur: "oui" })) });
+  const panel = await open(page, db, "Publiées");
+  await choose(panel, "lac", LAC_CHOICE);
+  const withdraw = panel.getByRole("button", { name: "Retirer", exact: true }).first();
+  await withdraw.evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().top - 690));
+  await withdraw.click();
+  for (const name of ["Confirmer le retrait", "Annuler"]) await expect(panel.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });

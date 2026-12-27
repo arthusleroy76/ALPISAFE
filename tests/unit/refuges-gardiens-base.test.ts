@@ -265,6 +265,25 @@ describe("validation", () => {
     await expect(call(chef, "refuge_admin_decider", mine.id, true, null)).rejects.toEqual(refused("declaration_introuvable", "P0001"));
   });
 
+  it("rend à l'administrateur, sans habilitation, ce qu'un refuge publie, et lui laisse retirer une déclaration encore valable", async () => {
+    await grant("gardien");
+    const valid = await declare(gardien, { field: "eau", value: "oui" });
+    const coming = await declare(gardien, { value: "ferme", start: 20, end: 30 });
+    const list = () => call<{ id: string }[]>(chef, "refuge_mes_declarations", HUT).then((rows) => rows.map((row) => row.id).sort());
+    expect(await list()).toEqual([valid.id, coming.id].sort());
+    await call(chef, "refuge_retirer_declaration", valid.id);
+    expect(await list()).toEqual([coming.id]);
+    expect((await published()).map((row) => row.champ)).toEqual(["ouverture"]);
+  });
+
+  it("laisse reconfirmer une période qui n'a pas commencé", async () => {
+    await grant("gardien");
+    const coming = await declare(gardien, { value: "ferme", start: 20, end: 30 });
+    await base.admin("update public.refuge_declarations set confirme_le = confirme_le - interval '40 days', declare_le = declare_le - interval '40 days'");
+    await call(gardien, "refuge_confirmer", coming.id);
+    expect(await published()).toMatchObject([{ declare_le: await day(-40), confirme_le: await day(0), debut: await day(20) }]);
+  });
+
   it("garde la date de confirmation d'origine et le motif hors de la lecture publique", async () => {
     await grant("gardien", { role: "contributeur" });
     const proposal = await declare(gardien, { start: -1 });
