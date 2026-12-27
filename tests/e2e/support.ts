@@ -131,9 +131,9 @@ function snowBody(url: URL) {
 /** Stations du Tyrol inventées près du Stubai : une de neige, une de vent ancienne. Données fictives. */
 function tyrolBody() {
   const now = Math.floor(Date.now() / 1000);
-  const empty = { depth: null, depthChange24: null, fresh24: null, fresh72: null, air: null, windKmh: null, gustKmh: null, windFrom: null };
+  const empty = { depth: null, depthChange24: null, air: null, windKmh: null, gustKmh: null, windFrom: null };
   const stations = [
-    { ...empty, id: "t1", name: "Alpage fictif", lat: 47.0, lng: 11.11, elevation: 2100, measuredAt: now - 20 * 60, depth: 95.4, depthChange24: -3.2, fresh72: 24, air: -5.6 },
+    { ...empty, id: "t1", name: "Alpage fictif", lat: 47.0, lng: 11.11, elevation: 2100, measuredAt: now - 20 * 60, depth: 95.4, depthChange24: -3.2, air: -5.6 },
     { ...empty, id: "t2", name: "Arête fictive", lat: 47.01, lng: 11.1, elevation: 3000, measuredAt: now - 5 * 3600, air: -9, windKmh: 32, gustKmh: 58, windFrom: 225 },
   ];
   return { status: "ok", stations, receivedAt: Date.now(), lastModified: null };

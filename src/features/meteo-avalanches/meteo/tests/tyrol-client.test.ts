@@ -7,7 +7,7 @@ const now = () => (measuredAt + 600) * 1000;
 const stubai = { lat: 47.0, lng: 11.1 };
 const station: TyrolStation = {
   id: "1", name: "Station fictive", lat: 47.0, lng: 11.11, elevation: 2300, measuredAt, depth: 90, depthChange24: -2,
-  fresh24: null, fresh72: null, air: -5, windKmh: 10, gustKmh: 20, windFrom: 180,
+  air: -5, windKmh: 10, gustKmh: 20, windFrom: 180,
 };
 const only = { slf: false, france: false, tyrol: true, now };
 const relay = (status = 200, stations = [station]) =>

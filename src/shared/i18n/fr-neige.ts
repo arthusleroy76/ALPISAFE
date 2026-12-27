@@ -68,7 +68,6 @@ export const snowTexts = {
     swissNoValue: "Aucune mesure dans le fichier du jour de cette station.",
     tyrolPlace: (name: string, elevation: string, km: string) => `Mesuré à ${name} (${elevation} m, à ${km} km du point)`,
     tyrolSnow: (depth: string, change: string) => `Hauteur de neige ${depth} · variation de la hauteur sur 24 h ${change}`,
-    tyrolFresh: (day: string, threeDays: string) => `Neige fraîche calculée par le service : ${day} sur 24 h, ${threeDays} sur 72 h`,
     tyrolWeather: (air: string, wind: string, gust: string) => `Air ${air} · vent moyen ${wind} · rafale ${gust}`,
     tyrolNoWeather: "Air et vent : non fournis par cette station.",
     tyrolOld: (hours: number) => `Mesure au-delà de ${hours} h : le service annonce une mise à jour au moins toutes les heures.`,

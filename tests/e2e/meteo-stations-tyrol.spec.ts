@@ -21,7 +21,7 @@ async function openSnow(page: Page) {
   return page.getByTestId("snow-measure");
 }
 
-test("stations du Tyrol : au clic, sans coordonnée, avec heure, distance, calcul dit et source", async ({ page, network }) => {
+test("stations du Tyrol : au clic, sans coordonnée, avec heure, distance, et source", async ({ page, network }) => {
   const measure = await openSnow(page);
   await expect(measure).toContainText("aucune coordonnée ne part");
   const asked = () => network.requests.filter((r) => r.url.includes("/api/neige/at"));
@@ -32,7 +32,7 @@ test("stations du Tyrol : au clic, sans coordonnée, avec heure, distance, calcu
   await expect(snow).toContainText(/Mesuré à Alpage fictif \(2\s100 m, à [\d,]+ km du point\)/);
   await expect(snow).toContainText("il y a 2");
   await expect(snow).toContainText("Hauteur de neige 95 cm · variation de la hauteur sur 24 h −3 cm");
-  await expect(snow).toContainText("Neige fraîche calculée par le service : non fournie sur 24 h, 24 cm sur 72 h");
+  await expect(snow).not.toContainText("Neige fraîche");
   await expect(snow).toContainText("Air −6 °C · vent moyen non fourni · rafale non fournie");
   const wind = measure.getByRole("listitem").filter({ hasText: "Arête fictive" });
   await expect(wind).toContainText("vent moyen 32 km/h de SO · rafale 58 km/h");

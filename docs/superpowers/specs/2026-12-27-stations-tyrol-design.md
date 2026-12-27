@@ -11,13 +11,12 @@ Ajout au bloc « Neige au sol et mesures de stations », à côté du SLF, de M�
 ## Choix
 
 - Seul `operator` = « LWD Tirol » (140 stations) est repris. « HD Tirol » (78) et les exploitations partagées (5) restent hors de l'écran : la page « Open Data » d'avalanche.report exclut des exploitants tiers, rien n'est confirmé pour eux.
-- Relais `/api/neige/at` : fichier entier lu au plus une fois par 10 minutes (1 minute après un échec), liste compacte arrondie au dixième (38 Ko, environ 9 Ko compressés), sans paramètre. Le navigateur choisit les stations : aucune coordonnée ne part.
+- Relais `/api/neige/at` : fichier entier lu au plus une fois par 10 minutes (1 minute après un échec), liste compacte arrondie au dixième (34 Ko, environ 9 Ko compressés), sans paramètre. Le navigateur choisit les stations : aucune coordonnée ne part.
 - Comme pour le SLF, deux groupes : les 2 stations les plus proches qui mesurent la neige, puis les 2 de vent sans neige les plus proches ; 40 km au plus. Loin au-delà de 15 km, ancienne au-delà de 3 h, valeurs retirées au-delà de 48 h.
-- La neige fraîche (`N24`, `N72`) est annoncée « calculée par le service » ; la ligne n'apparaît que si la station en donne une (3 stations le 27/12). Valeur absente : « non fourni », jamais zéro ; valeur de neige négative écartée.
+- La neige fraîche calculée (`N24`, `N72`) n’est pas reprise : trois stations seulement la donnaient le 27/12, dont Axamer Lizum avec 64,7 cm en 24 h alors que sa hauteur n’avait pas bougé, et la fiche ne définit pas le calcul. Valeur absente : « non fourni », jamais zéro ; hauteur négative écartée.
 - Aucune interpolation, aucune déduction de danger.
 - Coupure : `NEXT_PUBLIC_TYROL_STATIONS_URL=off`.
 
 ## Limites
 
 - Le fichier ne dit pas la qualité des mesures : un capteur givré peut donner un vent nul.
-- La définition du calcul de neige fraîche n'est pas décrite dans la fiche.

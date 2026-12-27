@@ -98,14 +98,7 @@ const change = (value: number | null) =>
   value === null ? absentFeminine : `${Math.round(value) > 0 ? "+" : ""}${formatWhole(value)} cm`;
 
 function TyrolSnow({ values }: { values: TyrolValues }) {
-  return (
-    <>
-      <span>{texts.tyrolSnow(amount(values.depth, "cm", absentFeminine), change(values.depthChange24))}</span>
-      {(values.fresh24 !== null || values.fresh72 !== null) && (
-        <span>{texts.tyrolFresh(amount(values.fresh24, "cm", absentFeminine), amount(values.fresh72, "cm", absentFeminine))}</span>
-      )}
-    </>
-  );
+  return <span>{texts.tyrolSnow(amount(values.depth, "cm", absentFeminine), change(values.depthChange24))}</span>;
 }
 
 function TyrolStation({ station, kind, timezone }: { station: TyrolStationView; kind: "snow" | "wind"; timezone: string }) {

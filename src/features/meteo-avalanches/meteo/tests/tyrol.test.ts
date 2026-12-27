@@ -9,7 +9,7 @@ const stubai = { lat: 47.0, lng: 11.1 };
 
 const station = (over: Partial<TyrolStation>): TyrolStation => ({
   id: "a", name: "A", lat: 47, lng: 11.1, elevation: 2000, measuredAt: 1000, depth: null, depthChange24: null,
-  fresh24: null, fresh72: null, air: null, windKmh: null, gustKmh: null, windFrom: null, ...over,
+  air: null, windKmh: null, gustKmh: null, windFrom: null, ...over,
 });
 
 describe("lecture des stations du Tyrol", () => {
@@ -20,10 +20,11 @@ describe("lecture des stations du Tyrol", () => {
   it("lit l'altitude, l'heure avec son fuseau et le vent déjà en km/h, arrondis au dixième", () => {
     expect(named("Schaufeljoch")).toMatchObject({
       lat: 46.9772, lng: 11.1109, elevation: 3160, measuredAt: Date.parse("2026-12-27T11:50:00+01:00") / 1000,
-      air: -8, windKmh: 14.3, gustKmh: 59.5, windFrom: 87.8, depth: null, depthChange24: null, fresh24: null, fresh72: null,
+      air: -8, windKmh: 14.3, gustKmh: 59.5, windFrom: 87.8, depth: null, depthChange24: null,
     });
     expect(named("Lämmerbichlalm")).toMatchObject({ depth: 105.8, depthChange24: -9.1, windKmh: null });
-    expect(named("Speicherteich Axamer Lizum")).toMatchObject({ fresh24: 64.7, fresh72: 136.4 });
+    expect(named("Speicherteich Axamer Lizum")).not.toHaveProperty("fresh24");
+    expect(named("Speicherteich Axamer Lizum")).not.toHaveProperty("fresh72");
   });
 
   it("écarte une entrée sans date, sans position ou sans nom, et rend absente une valeur nulle ou une neige négative", () => {
@@ -33,10 +34,10 @@ describe("lecture des stations du Tyrol", () => {
     });
     const parsed = parseTyrolStations({ features: [
       feature({ date: "hier" }), feature({}, [11, 47]), feature({ name: undefined }), null,
-      feature({ HS: -2, N24: -1, LT: null, WG: "12", HSD24: -4 }),
+      feature({ HS: -2, LT: null, WG: "12", HSD24: -4 }),
     ] })!;
     expect(parsed).toHaveLength(1);
-    expect(parsed[0]).toMatchObject({ depth: null, fresh24: null, air: null, windKmh: null, depthChange24: -4 });
+    expect(parsed[0]).toMatchObject({ depth: null, air: null, windKmh: null, depthChange24: -4 });
   });
 
   it("rend null quand la réponse n'est pas une collection", () => {

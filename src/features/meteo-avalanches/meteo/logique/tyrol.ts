@@ -15,9 +15,6 @@ export type TyrolValues = {
   depth: number | null;
   /** Différence de hauteur sur 24 h, cm. */
   depthChange24: number | null;
-  /** Neige fraîche sur 24 h et 72 h, cm : calculée par le service, pas mesurée. */
-  fresh24: number | null;
-  fresh72: number | null;
   air: number | null;
   windKmh: number | null;
   gustKmh: number | null;
@@ -29,7 +26,7 @@ const tenth = (value: unknown) => {
   const read = number(value);
   return read === null ? null : Math.round(read * 10) / 10;
 };
-/** Une hauteur négative est un bruit de capteur ou de calcul : elle ne s'affiche pas. */
+/** Une hauteur négative est un bruit de capteur : elle ne s'affiche pas. */
 const snow = (value: unknown) => {
   const read = tenth(value);
   return read === null || read < 0 ? null : read;
@@ -52,7 +49,6 @@ export function parseTyrolStations(raw: unknown): TyrolStation[] | null {
       id: typeof feature?.id === "string" ? feature.id : `${lat},${lng}`,
       name, lat, lng, elevation, measuredAt: stamp / 1000,
       depth: snow(properties.HS), depthChange24: tenth(properties.HSD24),
-      fresh24: snow(properties.N24), fresh72: snow(properties.N72),
       air: tenth(properties.LT), windKmh: tenth(properties.WG), gustKmh: tenth(properties.WG_BOE), windFrom: tenth(properties.WR),
     });
   }
@@ -61,7 +57,7 @@ export function parseTyrolStations(raw: unknown): TyrolStation[] | null {
 
 export type NearTyrolStation = { station: TyrolStation; km: number };
 
-const hasSnow = ({ depth, depthChange24, fresh24, fresh72 }: TyrolValues) => [depth, depthChange24, fresh24, fresh72].some((value) => value !== null);
+const hasSnow = ({ depth, depthChange24 }: TyrolValues) => [depth, depthChange24].some((value) => value !== null);
 
 /** Comme pour le SLF : les stations qui mesurent la neige d'un côté, celles de vent de l'autre, les plus proches d'abord. */
 export function nearestTyrolStations(stations: TyrolStation[], point: Point) {
@@ -84,7 +80,7 @@ export type TyrolStationView = {
 };
 
 export function describeTyrolStation({ station, km }: NearTyrolStation, nowMs: number): TyrolStationView {
-  const { id, name, elevation, measuredAt, depth, depthChange24, fresh24, fresh72, air, windKmh, gustKmh, windFrom } = station;
+  const { id, name, elevation, measuredAt, depth, depthChange24, air, windKmh, gustKmh, windFrom } = station;
   const ageSeconds = Math.max(0, Math.round(nowMs / 1000 - measuredAt));
   const expired = ageSeconds > SNOW_EXPIRED_SECONDS;
   const notes: TyrolNote[] = [];
@@ -93,6 +89,6 @@ export function describeTyrolStation({ station, km }: NearTyrolStation, nowMs: n
   else if (ageSeconds > SNOW_OLD_SECONDS) notes.push("old");
   return {
     id, name, km, elevation, measuredAt, ageSeconds, notes,
-    values: expired ? null : { depth, depthChange24, fresh24, fresh72, air, windKmh, gustKmh, windFrom },
+    values: expired ? null : { depth, depthChange24, air, windKmh, gustKmh, windFrom },
   };
 }
