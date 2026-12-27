@@ -8,6 +8,7 @@ import { compass, formatMoment, formatWhole, type Point } from "@/features/meteo
 import type { NearPost, Post } from "@/features/meteo-avalanches/meteo/logique/nivo";
 import { SNOW_EXPIRED_SECONDS, SNOW_FAR_KM, SNOW_MAX_KM, SNOW_OLD_SECONDS, type SnowNote, type SnowStationView } from "@/features/meteo-avalanches/meteo/logique/snow";
 import type { TyrolStationView, TyrolValues } from "@/features/meteo-avalanches/meteo/logique/tyrol";
+import { coversPoint } from "@/features/meteo-avalanches/meteo/logique/station-coverage";
 import { fetchNearbySnow, type AlpineSource, type NearbySnow } from "@/features/meteo-avalanches/meteo/donnees/snow";
 import { snowTexts } from "@/shared/i18n/fr-neige";
 import { providers } from "@/shared/providers";
@@ -202,7 +203,7 @@ function Results({ answer, timezone }: { answer: Extract<NearbySnow, { status: "
           <Group title={texts.alpine[source].snow} empty={!snow.length}>
             <ul className="forecast-models">{snow.map((entry) => <AlpineStation key={entry.id} station={entry} kind="snow" timezone={timezone} daily={source === "piemonte"} />)}</ul>
           </Group>
-          <Group title={texts.alpine[source].wind} empty={!wind.length}>
+          <Group title={texts.alpine[source].wind ?? ""} empty={!wind.length}>
             <ul className="forecast-models">{wind.map((entry) => <AlpineStation key={entry.id} station={entry} kind="wind" timezone={timezone} daily={source === "piemonte"} />)}</ul>
           </Group>
         </Fragment>
@@ -242,8 +243,10 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
   const slf = providers.snowStations.enabled;
   const france = providers.nivoFr.enabled;
   const swiss = providers.meteoSwiss.enabled ? providers.meteoSwiss.url : undefined;
-  const tyrol = providers.tyrolStations.enabled;
-  const alpine = (["geosphere", "bolzano", "piemonte", "trentino"] as const satisfies readonly AlpineSource[]).filter((source) => providers[source].enabled);
+  const tyrol = providers.tyrolStations.enabled && coversPoint("tyrol", point);
+  const alpine = (["geosphere", "bolzano", "piemonte", "trentino"] as const satisfies readonly AlpineSource[]).filter((source) => providers[source].enabled && coversPoint(source, point));
+  const wholeLists = [...(tyrol ? [texts.networks.tyrol] : []), ...alpine.flatMap((source) => (source === "trentino" ? [] : [texts.networks[source]]))];
+  const trentino = alpine.includes("trentino");
   const ask = async () => {
     const request = (latest.current += 1);
     setStep("asking");
@@ -257,9 +260,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
       <h4 id="snow-measure-title" ref={heading} tabIndex={-1}>{texts.title}</h4>
       {!answer && <p className="hint">{texts.send}</p>}
       {!answer && swiss && <p className="hint">{texts.swissSend}</p>}
-      {!answer && tyrol && <p className="hint">{texts.tyrolSend}</p>}
-      {!answer && alpine.length > 0 && <p className="hint">{texts.alpineSend}</p>}
-      {!answer && providers.trentino.enabled && <p className="hint">{texts.trentinoSend}</p>}
+      {!answer && (wholeLists.length > 0 || trentino) && <p className="hint">{texts.otherSend(wholeLists, trentino)}</p>}
       {!answer && <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>}
       {step === "failed" && <p role="alert" className="notice">{texts.failed}</p>}
       <p role="status" className="hint">{step === "asking" ? texts.asking : ""}</p>

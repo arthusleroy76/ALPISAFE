@@ -12,6 +12,7 @@ import type { AlpineAnswer } from "@/features/meteo-avalanches/meteo/donnees/geo
 import type { TrentinoAnswer } from "@/features/meteo-avalanches/meteo/donnees/trentino-server";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { PostsAnswer, ReadingsAnswer, StationsAnswer } from "@/features/meteo-avalanches/meteo/donnees/snow-server";
+import { coversPoint } from "@/features/meteo-avalanches/meteo/logique/station-coverage";
 import type { TyrolAnswer } from "@/features/meteo-avalanches/meteo/donnees/tyrol-server";
 
 export type AlpineSource = "geosphere" | "bolzano" | "piemonte" | "trentino";
@@ -129,7 +130,9 @@ function describeAlpine(source: AlpineSource, stations: AlpineStation[], point: 
  * le point choisi reste sur l'appareil. Une source en panne n'efface pas les autres.
  */
 export async function fetchNearbySnow(point: Point, options: Options = {}): Promise<NearbySnow> {
-  const { fetcher = fetch, now = Date.now, slf = true, france = true, meteoSwiss, tyrol = false, alpine = [] } = options;
+  const { fetcher = fetch, now = Date.now, slf = true, france = true, meteoSwiss } = options;
+  const tyrol = options.tyrol === true && coversPoint("tyrol", point);
+  const alpine = (options.alpine ?? []).filter((source) => coversPoint(source, point));
   const [stations, plots, french, swiss, austria, others] = await Promise.all([
     slf ? askStations(fetcher, point, now) : undefined,
     slf ? askPosts(fetcher, "/api/neige/ch/releves") : undefined,

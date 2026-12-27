@@ -44,8 +44,9 @@ describe("stations d'Autriche et d'Italie vues du navigateur", () => {
 describe("relevés quotidiens du Piémont vus du navigateur", () => {
   it("un relevé de la veille n'est pas dit ancien", async () => {
     const daily = { ...station, measuredAt: measuredAt - 26 * 3600, air: null, windKmh: null, gustKmh: null, windFrom: null };
-    const fetcher = vi.fn(async () => Response.json({ status: "ok", stations: [daily], receivedAt: 1 }));
-    const answer = await fetchNearbySnow(salzburg, { ...none, alpine: ["piemonte"], fetcher });
+    const susa = { lat: 45.2, lng: 7.1 };
+    const fetcher = vi.fn(async () => Response.json({ status: "ok", stations: [{ ...daily, ...susa }], receivedAt: 1 }));
+    const answer = await fetchNearbySnow(susa, { ...none, alpine: ["piemonte"], fetcher });
     expect(fetcher.mock.calls.map((call) => (call as unknown[])[0])).toEqual(["/api/neige/it-pie"]);
     expect(answer.status === "ok" && answer.alpine[0].snow[0].notes).toEqual([]);
   });

@@ -18,6 +18,10 @@ const AVALANCHE_ASPECT = [
   "versant nord", "sans orientation privilégiée",
 ];
 
+type AlpineNetwork = "geosphere" | "bolzano" | "piemonte" | "trentino";
+/** `wind` absent : le réseau ne donne ni vent ni rafale. */
+type AlpineText = { snow: string; wind?: string; credit: { before: string; name: string; href: string; licence: string; licenceHref: string; end: string } };
+
 export const snowTexts = {
   summary: "Neige au sol et mesures de stations",
   hour: "Heure",
@@ -36,9 +40,12 @@ export const snowTexts = {
     title: "Mesure",
     send: "Quand tu demandes, ton navigateur lit sur le serveur d’AlpiSafe les stations et relevés du SLF (Suisse et Liechtenstein) et les derniers relevés des postes de Météo-France, puis choisit lui-même les plus proches du point. Le SLF ne reçoit aucune coordonnée, Météo-France non plus.",
     swissSend: "Ton navigateur lit aussi, sur data.geo.admin.ch, le fichier des deux stations de MétéoSuisse les plus proches : ce serveur voit leurs codes et ton adresse IP, pas ton point.",
-    tyrolSend: "Il lit aussi sur le serveur d’AlpiSafe la liste des stations du Lawinenwarndienst Tirol (Autriche) et choisit les plus proches : aucune coordonnée ne part.",
-    alpineSend: "Il lit aussi sur le serveur d’AlpiSafe les listes de stations d’Autriche et d’Italie du Nord et choisit les plus proches : aucune coordonnée ne part.",
-    trentinoSend: "Pour le Trentin, seuls les codes des stations proches partent vers le serveur d’AlpiSafe, qui les demande à Meteotrentino.",
+    networks: { tyrol: "Tyrol", geosphere: "GeoSphere Austria", bolzano: "Haut-Adige", piemonte: "Piémont" },
+    otherSend: (lists: string[], trentino: boolean) => {
+      const codes = "les codes de deux stations proches au plus, qu’il demande à Meteotrentino";
+      if (!lists.length) return `Ton navigateur lit aussi, sur le serveur d’AlpiSafe, des stations du Trentin : il n’envoie que ${codes}. Aucune coordonnée ne part.`;
+      return `Ton navigateur lit aussi, sur le serveur d’AlpiSafe, des listes de stations (${lists.join(", ")}) et choisit les plus proches : aucune coordonnée ne part, le serveur voit seulement quelles listes sont demandées.${trentino ? ` Pour le Trentin, il lui envoie ${codes}.` : ""}`;
+    },
     button: "Voir les mesures de stations proches",
     asking: "Demande en cours…",
     failed: "Les mesures des stations ne répondent pas : aucune valeur à afficher.",
@@ -85,7 +92,6 @@ export const snowTexts = {
       },
       piemonte: {
         snow: "Relevés de neige quotidiens (Arpa Piemonte)",
-        wind: "Stations de vent (Arpa Piemonte)",
         credit: {
           before: "Fonte: ", name: "Arpa Piemonte - www.arpa.piemonte.it", href: "https://www.arpa.piemonte.it",
           licence: "CC BY 4.0", licenceHref: "https://creativecommons.org/licenses/by/4.0/",
@@ -101,7 +107,7 @@ export const snowTexts = {
           end: ". Mesures automatiques ; vent converti de m/s en km/h et valeurs arrondies par AlpiSafe.",
         },
       },
-    },
+    } as Record<AlpineNetwork, AlpineText>,
     place: (km: string, elevation: string, kind: "station" | "poste" = "station") => `à ${km} km du point, ${kind} à ${elevation} m`,
     reading: (depth: string, moment: string, age: string) => `${depth} cm, mesurés le ${moment} (${age})`,
     stationWeather: (air: string, wind: string, gust: string, moment: string, age: string, minutes = 30) =>

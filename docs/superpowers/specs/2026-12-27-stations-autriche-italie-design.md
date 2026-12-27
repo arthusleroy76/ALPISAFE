@@ -55,3 +55,7 @@ Vénétie (ARPAV) et Vallée d’Aoste : aucune interface lisible trouvée (rech
 | `it-tn` (3 codes) | 3 | 3 | 0,6 Ko | 11 h 15 |
 
 **Reste** : essai sur un vrai téléphone. La garde de 10 minutes est par instance du serveur : sur un hébergement à plusieurs instances, le nombre de demandes à un service se multiplie d’autant.
+
+## Couverture (relecture du 27/12/2026)
+
+Une boîte de latitude et de longitude par réseau (`logique/station-coverage.ts`), tirée des positions lues le 27/12/2026. Le navigateur n’interroge un relais, ne l’annonce et ne cite sa source que si le point est à moins de 40 km de la boîte : une panne en Italie ne s’annonce pas en France. Une station ouverte hors de sa boîte ne serait pas vue avant sa mise à jour. Avant la demande, un seul paragraphe dit ce que le navigateur lit.

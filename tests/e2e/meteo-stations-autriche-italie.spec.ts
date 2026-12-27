@@ -9,7 +9,7 @@ const trace = (lat: number, lon: number) => `<?xml version="1.0" encoding="UTF-8
 <trkpt lat="${lat + 0.005}" lon="${lon}"><ele>2600</ele></trkpt>
 </trkseg></trk></gpx>`;
 
-async function askMeasures(page: Page, lat: number, lon: number) {
+async function openSnow(page: Page, lat: number, lon: number) {
   await openMap(page);
   await page.locator('input[type="file"]').first().setInputFiles({ name: "fictif.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(trace(lat, lon)) });
   await page.getByRole("tab", { name: "Conditions" }).click();
@@ -18,7 +18,11 @@ async function askMeasures(page: Page, lat: number, lon: number) {
   await page.locator("summary", { hasText: "Par étages d’altitude" }).click();
   await page.getByRole("button", { name: "Voir par étage d’altitude" }).click();
   await page.getByText("Neige au sol et mesures de stations", { exact: true }).click();
-  const measure = page.getByTestId("snow-measure");
+  return page.getByTestId("snow-measure");
+}
+
+async function askMeasures(page: Page, lat: number, lon: number) {
+  const measure = await openSnow(page, lat, lon);
   await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
   return measure;
 }
@@ -38,11 +42,27 @@ test("Salzbourg : stations de GeoSphere Austria, avec heure, distance, vent en k
   await expect(measure).not.toContainText(/skiable|\bsûre?s?\b|feu vert/i);
 });
 
-test("GeoSphere en panne : c'est dit, les autres sources restent", async ({ page, network }) => {
-  network.down.add("geosphere");
-  const measure = await askMeasures(page, 47.1, 12.8);
-  await expect(measure).toContainText(/Les stations de GeoSphere Austria ne répondent pas|Les mesures des stations ne répondent pas/);
-  await expect(measure.getByText("Alpe fictive de Salzbourg")).toHaveCount(0);
+test("Bolzano en panne : c'est dit, les stations des autres sources restent", async ({ page, network }) => {
+  network.down.add("bolzano");
+  const measure = await askMeasures(page, 46.6, 11.3);
+  await expect(measure).toContainText("Les stations du Haut-Adige ne répondent pas.");
+  await expect(measure.getByRole("listitem").filter({ hasText: "Station fictive du Trentin" })).toBeVisible();
+  await expect(measure.getByText("Alpage fictif du Haut-Adige")).toHaveCount(0);
+});
+
+test("avant la demande, un seul paragraphe dit ce que le navigateur lit, selon le point", async ({ page }) => {
+  const measure = await openSnow(page, 46.6, 11.3);
+  const sent = measure.getByText(/^Ton navigateur lit aussi, sur le serveur d’AlpiSafe/);
+  await expect(sent).toHaveCount(1);
+  await expect(sent).toContainText("aucune coordonnée ne part");
+  await expect(sent).toContainText("Haut-Adige");
+  await expect(sent).toContainText("codes de deux stations proches");
+  await expect(sent).not.toContainText("Piémont");
+  await expect(measure).not.toContainText("Arpa Piemonte");
+});
+
+test("Meteotrentino : un code inconnu est refusé", async ({ request }) => {
+  expect((await request.get("/api/neige/it-tn?stations=T9999")).status()).toBe(400);
 });
 
 test("Haut-Adige : station de la Province de Bolzano, avec sa source", async ({ page }) => {
