@@ -16,25 +16,33 @@ summary.carnet-kicker { display: list-item; min-height: 44px; margin: 0; padding
 .carnet-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
 .carnet-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; row-gap: .15rem; min-width: 0; }
 .carnet-row > * { grid-column: 1 / -1; }
-.carnet-row > .carnet-name { grid-column: 1; grid-row: 1; }
+.carnet-row > .carnet-name { grid-column: 1; grid-row: 1; padding-block: .4rem; }
 /* « Plus » seul tient à côté du nom ; une date passée garde ses réponses sous la sortie. */
 .carnet-row > .carnet-actions:has(> :only-child) { grid-column: 2; grid-row: 1; }
+/* La cible garde ses 44 px sans éloigner le nom de ses faits. */
+.carnet-row > :is(.carnet-name, .carnet-actions:has(> :only-child)) { margin-bottom: -.25rem; }
 .carnet-name { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; color: var(--as-ink); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
 .carnet-name:hover { text-decoration: underline; text-underline-offset: .2em; }
 
 .carnet-actions, .carnet-rare, .carnet-ask { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; row-gap: .5rem; min-width: 0; }
 .carnet-rare[hidden] { display: none; }
 .carnet-ask { align-items: end; margin-top: .5rem; }
+/* Les trois réponses d'une date passée tiennent sur une ligne de téléphone. */
+.carnet-answers { margin-top: .5rem; column-gap: .5rem; }
+.carnet-answers .button { padding-inline: 1rem; }
+.carnet-warning { flex-basis: 100%; margin: .5rem 0 0; font-size: .92rem; }
 .carnet .button { min-height: 44px; }
 .carnet .button-quiet { padding-inline: 0; }
 
 .carnet-note { display: grid; justify-items: start; gap: .25rem; min-width: 0; }
-.carnet-note .field { justify-self: stretch; }
+.carnet-note .field { justify-self: stretch; margin-block: .25rem; }
 .carnet-note .field textarea { background: var(--as-surface-alt); }
 .carnet-note-text { margin: .25rem 0 0; max-width: 40rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
 .carnet-note > .hint { margin: 0; }
 
 .carnet-copy { display: grid; gap: .75rem; min-width: 0; }
+.carnet-outcome { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; min-width: 0; scroll-margin-block: 1rem; }
+.carnet-outcome:not(:has(> :not(.sr-only))) { margin-top: -.75rem; }
 .carnet-conflicts ul { list-style: none; margin: .25rem 0 0; padding: 0; display: grid; gap: 1rem; }
 .carnet-conflicts li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; row-gap: .25rem; overflow-wrap: anywhere; }
 .carnet-conflicts li > :is(strong, p) { flex-basis: 100%; }

@@ -23,3 +23,40 @@ test("au doigt : cibles de 44 px, noms longs sans débordement, et une date pass
   await page.getByRole("button", { name: "Faite : Course passée" }).tap();
   await expect(page.getByRole("heading", { name: "Faites (2)" })).toBeVisible();
 });
+
+test("au doigt : « Plus » reste à côté du nom, les trois réponses sur une ligne, et le nom tient à ses faits", async ({ page }) => {
+  await seed(page, [outing({ id: "a", title: "Passée", date: day(-2) }), outing({ id: "b", title: "Souhaitée" })]);
+  const box = async (name: string, role: "button" | "link" = "button") => (await page.getByRole(role, { name, exact: true }).boundingBox())!;
+  const middle = ({ y, height }: { y: number; height: number }) => y + height / 2;
+  for (const width of [360, 412]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const title of ["Passée", "Souhaitée"]) {
+      expect(Math.abs(middle(await box(`Plus : ${title}`)) - middle(await box(title, "link"))), `${title}, ${width} px`).toBeLessThan(4);
+    }
+    const [done, later, off] = [await box("Faite : Passée"), await box("Reportée : Passée"), await box("Annulée : Passée")];
+    expect([later.y, off.y], `${width} px`).toEqual([done.y, done.y]);
+    // Les boutons ne collent pas au texte, et le nom ne s'éloigne pas de ce qui le décrit.
+    const row = page.locator("#sortie-a");
+    const [when, where] = [(await row.locator(".carnet-meta").first().boundingBox())!, (await row.locator(".carnet-meta").last().boundingBox())!];
+    expect(done.y - (where.y + where.height)).toBeGreaterThanOrEqual(8);
+    const name = await box("Passée", "link");
+    expect(when.y - middle(name)).toBeLessThanOrEqual(22);
+  }
+});
+
+test("un nom sur plusieurs lignes et le champ de la note ne collent pas à ce qui suit", async ({ page }) => {
+  await seed(page, [outing({ id: "a", title: "Traversée fictive des arêtes au nom bien trop long pour une ligne", status: "faite", date: day(-3), done: { on: day(-3), note: "" } })]);
+  const row = page.locator("#sortie-a");
+  const text = await row.locator(".carnet-name").evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return { bottom: range.getBoundingClientRect().bottom + scrollY, lines: range.getBoundingClientRect().height / 24 };
+  });
+  expect(text.lines).toBeGreaterThan(1.5);
+  const when = await row.locator(".carnet-meta").first().evaluate((node) => node.getBoundingClientRect().top + scrollY);
+  expect(when - text.bottom).toBeGreaterThanOrEqual(3);
+
+  await page.getByRole("button", { name: /^Ajouter une note/ }).tap();
+  const [field, close] = [(await page.getByRole("textbox").boundingBox())!, (await page.getByRole("button", { name: "Terminé" }).boundingBox())!];
+  expect(close.y - (field.y + field.height)).toBeGreaterThanOrEqual(8);
+});

@@ -86,7 +86,7 @@ test("une date passée se dit faite ; la note reste après rechargement", async 
   await expect(page.getByRole("link", { name: "Course passée" })).toBeFocused();
   expect((await stored(page)).find((item) => item.id === "passee")).toMatchObject({ status: "faite", done: { on: day(-4), note: "" } });
 
-  await page.getByRole("button", { name: "Noter : Course passée" }).click();
+  await page.getByRole("button", { name: "Ajouter une note : Course passée" }).click();
   await page.getByLabel("Ce que tu retiens de Course passée").fill("Partir plus tôt.\nVent au col.");
   await expect.poll(async () => (await stored(page)).find((item) => item.id === "passee")?.done?.note).toBe("Partir plus tôt.\nVent au col.");
   await page.getByRole("button", { name: "Terminé" }).click();
@@ -159,6 +159,11 @@ test("une copie se télécharge puis se reprend, sans rien remplacer sans le dem
   await seed(page, ALL());
   await expect(page.getByText(/Safari peut les effacer après sept jours d’utilisation sans que tu te serves/)).toBeVisible();
   await expect(page.getByText("Le fichier contient tes traces et les prénoms notés.")).toBeVisible();
+  const app = page.getByText("L’application ajoutée à l’écran d’accueil n’est pas concernée");
+  await expect(app).toBeHidden();
+  await page.getByRole("button", { name: "Application sur l’écran d’accueil : plus d’infos" }).click();
+  await expect(app).toBeVisible();
+  await page.keyboard.press("Escape");
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Télécharger une copie" }).click();
   const file = await download;
@@ -212,7 +217,7 @@ test("un enregistrement depuis la carte garde le jour fait et la note", async ({
   await page.getByRole("button", { name: `Je l’ai faite : ${title}` }).click();
   await page.getByLabel("Jour de la sortie").fill(day(-1));
   await page.getByRole("button", { name: "Noter comme faite" }).click();
-  await page.getByRole("button", { name: `Noter : ${title}` }).click();
+  await page.getByRole("button", { name: `Ajouter une note : ${title}` }).click();
   await page.getByLabel(`Ce que tu retiens de ${title}`).fill("Gardée par la carte");
   await expect.poll(async () => (await stored(page))[0].done?.note).toBe("Gardée par la carte");
 
@@ -264,7 +269,7 @@ test("une période n'a pas de compte à rebours", async ({ page }) => {
 
 test("une note qui ne s'écrit pas reste dans le champ, et le dit", async ({ page }) => {
   await seed(page, [outing({ id: "a", status: "faite", date: day(-3), done: { on: day(-3), note: "" } })]);
-  await page.getByRole("button", { name: "Noter : a" }).click();
+  await page.getByRole("button", { name: "Ajouter une note : a" }).click();
   await page.evaluate(() => {
     const put = IDBObjectStore.prototype.put;
     (window as unknown as { heal: () => void }).heal = () => { IDBObjectStore.prototype.put = put; };
@@ -275,7 +280,8 @@ test("une note qui ne s'écrit pas reste dans le champ, et le dit", async ({ pag
   await page.getByRole("button", { name: "Terminé" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "La note n’est pas gardée." })).toBeVisible();
   await expect(field).toHaveValue("Texte à ne pas perdre");
-  await page.evaluate(() => (window as unknown as { heal: () => void }).heal());
+  // La place ne revient qu'au second appui : une écriture du premier encore en route ne doit pas fermer le champ avant.
+  await page.evaluate(() => addEventListener("pointerdown", (window as unknown as { heal: () => void }).heal, { once: true, capture: true }));
   await page.getByRole("button", { name: "Terminé" }).click();
   await expect(field).toHaveCount(0);
   expect((await stored(page))[0].done?.note).toBe("Texte à ne pas perdre");
@@ -284,7 +290,7 @@ test("une note qui ne s'écrit pas reste dans le champ, et le dit", async ({ pag
 test("la note s'écrit quand la page est cachée, sans attendre", async ({ page }) => {
   await page.clock.install();
   await seed(page, [outing({ id: "a", status: "faite", date: day(-3), done: { on: day(-3), note: "" } })]);
-  await page.getByRole("button", { name: "Noter : a" }).click();
+  await page.getByRole("button", { name: "Ajouter une note : a" }).click();
   await page.clock.pauseAt(Date.now() + 60_000);
   await page.getByLabel("Ce que tu retiens de a").fill("Avant de fermer");
   await page.evaluate(() => {
@@ -318,8 +324,10 @@ test("un conflit de copie donne les deux dates, et le clavier passe au suivant",
   const file = { app: "alpisafe", format: 1, madeAt: "2027-01-16T00:00:00.000Z", outings: [later("a", "Nom du fichier"), { ...later("b", "Seconde"), details: { area: "Autre", date: "", days: "", participants: [], checks: {} } }] };
   await page.getByLabel("Reprendre une copie").setInputFiles({ name: "copie.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
   const conflicts = page.locator(".carnet-conflicts li");
-  await expect(conflicts.first()).toContainText("Dans le fichier : enregistrée le 15/01/2027");
-  await expect(conflicts.first()).toContainText("Ici : enregistrée le 01/12/2026");
+  // Les deux versions l'une sous l'autre, à l'heure écrite comme partout sur le site.
+  const [inFile, here] = await conflicts.first().locator("p").all();
+  await expect(inFile).toHaveText(/^Dans le fichier : enregistrée le 15\/01\/2027 à \d\d h 30\.$/);
+  await expect(here).toContainText(/^Ici : enregistrée le 01\/12\/2026 à \d\d h 00/);
   await expect(conflicts.first()).toContainText("sous le nom « Nom d'ici »");
   await expect(conflicts.nth(1)).not.toContainText("sous le nom");
   await page.getByRole("button", { name: "Laisser : Nom du fichier" }).click();
@@ -362,4 +370,61 @@ test("la carte ne propose pas de reporter une sortie faite, et la page hors lign
   await page.getByRole("button", { name: `Ouvrir ${title}` }).click();
   await expect(page.locator(".outing-header .pill")).toHaveText("Faite");
   await expect(page.getByRole("button", { name: "Reporter ou annuler" })).toHaveCount(0);
+});
+
+test("supprimer dit ce qui part, et le clavier attend sur « Annuler »", async ({ page }) => {
+  await seed(page, [outing({ id: "a", title: "Gardée" })]);
+  await more(page, "Gardée").click();
+  await page.getByRole("button", { name: "Supprimer : Gardée" }).click();
+  const keep = page.getByRole("button", { name: "Annuler" });
+  await expect(keep).toBeFocused();
+  await expect(keep).toHaveAccessibleDescription("La trace et les notes partent avec la sortie. C’est définitif.");
+  const warning = (await page.getByText("C’est définitif.").boundingBox())!;
+  expect(warning.y).toBeLessThan((await page.getByRole("button", { name: "Confirmer la suppression : Gardée" }).boundingBox())!.y);
+  // Entrée deux fois de suite ne supprime rien.
+  await page.keyboard.press("Enter");
+  await expect(more(page, "Gardée")).toBeFocused();
+  expect(await stored(page)).toHaveLength(1);
+});
+
+test("la question du jour remplace les gestes rares, qui reviennent si on renonce", async ({ page }) => {
+  await seed(page, [outing({ id: "a", title: "Sans date" })]);
+  await more(page, "Sans date").click();
+  const did = page.getByRole("button", { name: "Je l’ai faite : Sans date" });
+  await did.click();
+  await expect(page.getByLabel("Jour de la sortie")).toBeFocused();
+  await expect(did).toBeHidden();
+  await expect(page.getByRole("button", { name: "Supprimer : Sans date" })).toBeHidden();
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(did).toBeVisible();
+  await expect(more(page, "Sans date")).toBeFocused();
+});
+
+test("au clavier, une date passée se lit dans l'ordre : nom, « Plus », puis les réponses", async ({ page }) => {
+  await seed(page, [outing({ id: "a", title: "Passée", date: day(-2) })]);
+  await page.getByRole("link", { name: "Passée", exact: true }).focus();
+  for (const name of ["Plus : Passée", "Faite : Passée", "Reportée : Passée", "Annulée : Passée"]) {
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name })).toBeFocused();
+  }
+});
+
+test("la réponse à une copie reprise arrive à l'écran", async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 800 });
+  await seed(page, ALL());
+  const give = async (content: string) => {
+    await page.getByText("Reprendre une copie").evaluate((node) => node.scrollIntoView({ block: "end" }));
+    await page.getByLabel("Reprendre une copie").setInputFiles({ name: "copie.json", mimeType: "application/json", buffer: Buffer.from(content) });
+  };
+  await give("{ abîmé");
+  await expect(page.getByRole("alert").filter({ hasText: "Ce fichier est abîmé." })).toBeInViewport({ ratio: 1 });
+  await give(JSON.stringify({ app: "alpisafe", format: 1, madeAt: "2027-01-16T00:00:00.000Z", outings: [{ ...outing({ id: "reve", title: "Autre nom" }), savedAt: "2027-01-15T09:30:00.000Z" }] }));
+  await expect(page.getByRole("button", { name: "Prendre la version du fichier : Autre nom" })).toBeInViewport({ ratio: 1 });
+});
+
+test("sans sortie à reprendre, « Préparer » ne titre pas une liste vide", async ({ page }) => {
+  await seed(page, [outing({ id: "a", status: "faite", date: day(-5), done: { on: day(-5), note: "" } }), outing({ id: "b", status: "annulee" })]);
+  await page.goto("/fr/preparer");
+  await expect(page.getByRole("link", { name: "Toutes mes sorties" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reprendre" })).toHaveCount(0);
 });
