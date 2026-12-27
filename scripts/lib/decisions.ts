@@ -52,9 +52,11 @@ export function readOfficialDecisions(json: unknown): OfficialDecision[] {
     if (!SOURCES.includes(entry.source as string)) throw stop("source inconnue");
     if (typeof entry.ref !== "string" || !entry.ref) throw stop("référence de fiche absente");
     if (entry.structure !== null && !osmRef(entry.structure)) throw stop("structure invalide");
-    const keys = [`fiche ${entry.source} ${entry.ref}`, ...(entry.structure ? [`structure ${entry.source} ${entry.structure}`] : [])];
-    if (keys.some((key) => seen.has(key))) throw stop("paire en double");
-    keys.forEach((key) => seen.add(key));
+    // Une fiche peut réunir deux lieux voisins, mais pas être reliée et « jamais reliée ».
+    const fiche = `fiche ${entry.source} ${entry.ref}`;
+    const target = entry.structure === null ? `jamais ${fiche}` : `structure ${entry.source} ${entry.structure}`;
+    if (seen.has(target) || seen.has(entry.structure === null ? fiche : `jamais ${fiche}`)) throw stop("paire en double");
+    seen.add(fiche).add(target);
     return entry as unknown as OfficialDecision;
   });
 }
