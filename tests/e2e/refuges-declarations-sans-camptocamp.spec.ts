@@ -111,29 +111,33 @@ test("page traduite : le bloc est dans la langue affichée", async ({ page }) =>
   await expect(page.getByText("Die Hütte hat hier nichts angegeben.")).toBeVisible();
 });
 
-/** Le paquet du bloc, reconnu à la fonction qu'il appelle. */
+/** Le paquet du bloc, reconnu à la fonction qu'il appelle. Rend de quoi relâcher les paquets encore en route à la fin du parcours. */
 async function holdBundle(page: Page, act: (route: Route) => unknown) {
   await page.route("**/_next/static/chunks/*.js", async (route) => {
     const response = await route.fetch();
     if ((await response.text()).includes("refuge_declarations_publiques")) return act(route);
     return route.fulfill({ response });
   });
+  // Sans cela, un paquet lu après la dernière vérification fait échouer le parcours : sa réponse n'existe plus.
+  return () => page.unrouteAll({ behavior: "ignoreErrors" });
 }
 
 test("paquet du bloc en route : la lecture en cours est déjà dite", async ({ page }) => {
   await mock(page, (route) => route.fulfill({ json: [] }));
-  await holdBundle(page, () => {});
+  const release = await holdBundle(page, () => {});
   await open(page, FIRST);
   await expect(block(page)).toContainText("Lecture des déclarations…");
+  await release();
 });
 
 test("paquet du bloc non chargé : les déclarations ne sont pas lues, et la page se recharge", async ({ page }) => {
   await mock(page, (route) => route.fulfill({ json: [] }));
-  await holdBundle(page, (route) => route.abort());
+  const release = await holdBundle(page, (route) => route.abort());
   await open(page, FIRST);
   await expect(block(page).getByRole("alert")).toContainText("Les déclarations du refuge n’ont pas pu être lues. Cela ne veut pas dire qu’il n’a rien déclaré.");
   await expect(block(page).getByRole("button", { name: "Recharger la page" })).toBeVisible();
   await expect(sheet(page)).not.toContainText("La fiche n’a pas pu être chargée");
+  await release();
 });
 
 test.describe("appareil en avance sur Paris", () => {
