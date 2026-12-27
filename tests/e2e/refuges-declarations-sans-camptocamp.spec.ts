@@ -68,14 +68,21 @@ test("base en panne : jamais « rien déclaré », puis « Réessayer »", async
   let down = true;
   await mock(page, (route) => (down ? route.fulfill({ status: 500, json: { message: "panne fictive" } }) : route.fulfill({ json: [row(FIRST.id, "eau", "non")] })));
   await open(page, FIRST);
-  await expect(block(page).getByRole("alert")).toContainText("n’ont pas pu être lues");
+  await expect(block(page).getByRole("status")).toContainText("n’ont pas pu être lues");
   await expect(block(page)).not.toContainText("rien déclaré ici");
+  await expect(block(page).getByRole("button", { name: "Recharger la page" })).toHaveCount(0);
+  const heading = page.getByRole("heading", { level: 3, name: "Déclaré par le refuge" });
+  await block(page).getByRole("button", { name: "Réessayer" }).click();
+  await expect(block(page).getByRole("button", { name: "Recharger la page" })).toBeVisible();
+  await expect(heading).toBeFocused();
   down = false;
   await block(page).getByRole("button", { name: "Réessayer" }).click();
   await expect(block(page)).toContainText("Pas d’eau");
+  await expect(heading).toBeFocused();
+  await expect(block(page).getByRole("status")).toContainText("Déclarations lues.");
 });
 
-test("changer de fiche : la réponse de la précédente ne s'affiche jamais", async ({ page }) => {
+test("revenir à la liste puis ouvrir une autre fiche : la réponse tardive de la précédente ne s'affiche pas", async ({ page }) => {
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   let lateAnswered = false;
@@ -102,4 +109,44 @@ test("page traduite : le bloc est dans la langue affichée", async ({ page }) =>
   await page.goto(`/de/refuges?fiche=${FIRST.id}`);
   await expect(page.getByRole("heading", { level: 3, name: "Angaben der Hütte" })).toBeVisible();
   await expect(page.getByText("Die Hütte hat hier nichts angegeben.")).toBeVisible();
+});
+
+/** Le paquet du bloc, reconnu à la fonction qu'il appelle. */
+async function holdBundle(page: Page, act: (route: Route) => unknown) {
+  await page.route("**/_next/static/chunks/*.js", async (route) => {
+    const response = await route.fetch();
+    if ((await response.text()).includes("refuge_declarations_publiques")) return act(route);
+    return route.fulfill({ response });
+  });
+}
+
+test("paquet du bloc en route : la lecture en cours est déjà dite", async ({ page }) => {
+  await mock(page, (route) => route.fulfill({ json: [] }));
+  await holdBundle(page, () => {});
+  await open(page, FIRST);
+  await expect(block(page)).toContainText("Lecture des déclarations…");
+});
+
+test("paquet du bloc non chargé : les déclarations ne sont pas lues, et la page se recharge", async ({ page }) => {
+  await mock(page, (route) => route.fulfill({ json: [] }));
+  await holdBundle(page, (route) => route.abort());
+  await open(page, FIRST);
+  await expect(block(page).getByRole("alert")).toContainText("Les déclarations du refuge n’ont pas pu être lues. Cela ne veut pas dire qu’il n’a rien déclaré.");
+  await expect(block(page).getByRole("button", { name: "Recharger la page" })).toBeVisible();
+  await expect(sheet(page)).not.toContainText("La fiche n’a pas pu être chargée");
+});
+
+test.describe("appareil en avance sur Paris", () => {
+  test.use({ timezoneId: "Pacific/Auckland" });
+
+  test("le bloc compte les jours à l'heure de Paris", async ({ page }) => {
+    // 11 janvier à Auckland, encore le 10 à Paris.
+    await page.clock.setFixedTime("2027-01-10T15:00:00Z");
+    await mock(page, (route) => route.fulfill({ json: [
+      row(FIRST.id, "eau", "non", { debut: "2027-01-11", declare_le: "2027-01-10", confirme_le: "2027-01-10" }),
+    ] }));
+    await open(page, FIRST);
+    await expect(block(page).getByRole("heading", { level: 4, name: "À venir" })).toBeVisible();
+    await expect(block(page)).toContainText("À partir du 11 janvier 2027");
+  });
 });

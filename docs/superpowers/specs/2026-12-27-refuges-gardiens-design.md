@@ -134,7 +134,7 @@ Une habilitation retirée ou expirée ne donne plus rien, dès l'appel suivant :
 - **`/fr/refuges/gardien`** : ses refuges, puis pour chacun les six états avec leur valeur, leur date et trois gestes (changer, « Toujours vrai », retirer). Un formulaire court par champ : valeur, « à partir de », « jusqu'au » facultatif. Les périodes à venir sont listées à part.
 - **`/fr/refuges/administration`** : à valider, habilitations, données périmées, journal. Un compte ordinaire voit « Page introuvable » et aucune fonction d'administration ne lui répond.
 - **Fiche publique** : bloc « Déclaré par le refuge », distinct de « État » et de « Selon les organismes publics ». Il ne change aucune valeur des autres blocs. Un champ sans déclaration n'y figure pas ; aucun champ n'est déduit d'un autre. Périmé : « À actualiser », avec la dernière information et sa date.
-- Le bloc précède « État ». Un texte libre reste dans la langue de son auteur. Quand une déclaration actuelle diffère d'un état connu du bloc « État », une ligne le dit sans trancher.
+- Le bloc précède « État ». Un texte libre reste dans la langue de son auteur. Quand une déclaration actuelle, ou une fermeture datée en cours annoncée et non reconfirmée, diffère d'un état connu du bloc « État », une ligne le dit sans trancher. Le bloc compte les jours à l'heure de Paris. « À reconfirmer après » n'est pas écrit quand la période finit avant. Ses mots viennent de la page, pour dire la lecture en cours, ou son échec, avant même que le paquet du bloc soit arrivé.
 - La fiabilité affichée est « Déclaré », jamais « Confirmé » : une validation par AlpiSafe porte sur l'auteur, pas sur le terrain.
 
 ## Lots
