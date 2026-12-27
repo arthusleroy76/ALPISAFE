@@ -1,13 +1,14 @@
 "use client";
 
 /** Mesures de stations et relevés de postes les plus proches du point, au clic. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import type { AlpineStationView } from "@/features/meteo-avalanches/meteo/logique/alpine-stations";
 import { SWISS_INTERVAL_MINUTES, type SwissStationView } from "@/features/meteo-avalanches/meteo/logique/meteosuisse";
 import { compass, formatMoment, formatWhole, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { NearPost, Post } from "@/features/meteo-avalanches/meteo/logique/nivo";
 import { SNOW_EXPIRED_SECONDS, SNOW_FAR_KM, SNOW_MAX_KM, SNOW_OLD_SECONDS, type SnowNote, type SnowStationView } from "@/features/meteo-avalanches/meteo/logique/snow";
 import type { TyrolStationView, TyrolValues } from "@/features/meteo-avalanches/meteo/logique/tyrol";
-import { fetchNearbySnow, type NearbySnow } from "@/features/meteo-avalanches/meteo/donnees/snow";
+import { fetchNearbySnow, type AlpineSource, type NearbySnow } from "@/features/meteo-avalanches/meteo/donnees/snow";
 import { snowTexts } from "@/shared/i18n/fr-neige";
 import { providers } from "@/shared/providers";
 
@@ -127,6 +128,25 @@ function TyrolStation({ station, kind, timezone }: { station: TyrolStationView; 
   );
 }
 
+function AlpineStation({ station, kind, timezone }: { station: AlpineStationView; kind: "snow" | "wind"; timezone: string }) {
+  const { values } = station;
+  return (
+    <li>
+      <strong>{texts.tyrolPlace(station.name, formatWhole(station.elevation), distance(station.km))}</strong>
+      <span>{texts.measuredAt(formatMoment(station.measuredAt, timezone), ago(station.ageSeconds))}</span>
+      {values && kind === "snow" && <span>{texts.swissDepth(amount(values.depth, "cm", absentFeminine))}</span>}
+      {values && <span>{texts.tyrolWeather(amount(values.air, "°C"), wind(values.windKmh, values.windFrom), amount(values.gustKmh, "km/h", absentFeminine))}</span>}
+      {station.notes.map((note) => (
+        <span key={note}>
+          {note === "far" ? (kind === "wind" ? texts.notes.farWind(SNOW_FAR_KM) : texts.notes.far(SNOW_FAR_KM))
+            : note === "old" ? texts.alpineOld(SNOW_OLD_SECONDS / 3600)
+              : texts.notes.expired(SNOW_EXPIRED_SECONDS / 3600)}
+        </span>
+      ))}
+    </li>
+  );
+}
+
 function PostEntry({ near, timezone, children }: { near: NearPost; timezone: string; children: ReactNode }) {
   const { post } = near;
   return (
@@ -171,6 +191,16 @@ function Results({ answer, timezone }: { answer: Extract<NearbySnow, { status: "
       <Group title={texts.groups.tyrolWind} empty={!answer.tyrolWind.length}>
         <ul className="forecast-models">{answer.tyrolWind.map((entry) => <TyrolStation key={entry.id} station={entry} kind="wind" timezone={timezone} />)}</ul>
       </Group>
+      {answer.alpine.map(({ source, snow, wind }) => (
+        <Fragment key={source}>
+          <Group title={texts.alpine[source].snow} empty={!snow.length}>
+            <ul className="forecast-models">{snow.map((entry) => <AlpineStation key={entry.id} station={entry} kind="snow" timezone={timezone} />)}</ul>
+          </Group>
+          <Group title={texts.alpine[source].wind} empty={!wind.length}>
+            <ul className="forecast-models">{wind.map((entry) => <AlpineStation key={entry.id} station={entry} kind="wind" timezone={timezone} />)}</ul>
+          </Group>
+        </Fragment>
+      ))}
       <Group title={texts.groups.plots} empty={!answer.plots.length}>
         <ul className="forecast-models">
           {answer.plots.map((near) => (
@@ -207,10 +237,11 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
   const france = providers.nivoFr.enabled;
   const swiss = providers.meteoSwiss.enabled ? providers.meteoSwiss.url : undefined;
   const tyrol = providers.tyrolStations.enabled;
+  const alpine = (["geosphere"] as const satisfies readonly AlpineSource[]).filter((source) => providers[source].enabled);
   const ask = async () => {
     const request = (latest.current += 1);
     setStep("asking");
-    const result = await fetchNearbySnow(point, { slf, france, meteoSwiss: swiss, tyrol });
+    const result = await fetchNearbySnow(point, { slf, france, meteoSwiss: swiss, tyrol, alpine });
     if (request !== latest.current) return;
     setAnswer(result.status === "failed" ? null : result);
     setStep(result.status === "failed" ? "failed" : "idle");
@@ -221,6 +252,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
       {!answer && <p className="hint">{texts.send}</p>}
       {!answer && swiss && <p className="hint">{texts.swissSend}</p>}
       {!answer && tyrol && <p className="hint">{texts.tyrolSend}</p>}
+      {!answer && alpine.length > 0 && <p className="hint">{texts.alpineSend}</p>}
       {!answer && <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>}
       {step === "failed" && <p role="alert" className="notice">{texts.failed}</p>}
       <p role="status" className="hint">{step === "asking" ? texts.asking : ""}</p>
@@ -252,6 +284,15 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
           <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>{texts.tyrolSourceEnd}
         </p>
       )}
+      {alpine.map((source) => {
+        const credit = texts.alpine[source].credit;
+        return (
+          <p key={source} className="hint">
+            {credit.before}<a href={credit.href} rel="noopener">{credit.name}</a>{texts.licenceWord}
+            <a href={credit.licenceHref} rel="license noopener">{credit.licence}</a>{credit.end}
+          </p>
+        );
+      })}
       {france && (
         <p className="hint">
           {texts.franceSource}<a href="https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique" rel="noopener">{texts.franceSourceName}</a>{", "}

@@ -1,0 +1,51 @@
+import type { Page } from "@playwright/test";
+import { expect, openMap, test } from "./support";
+
+/** Trace fictive de trois points autour d'un lieu : le point des mesures est celui de l'étage du milieu. */
+const trace = (lat: number, lon: number) => `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Fictif</name><trkseg>
+<trkpt lat="${lat - 0.005}" lon="${lon}"><ele>2000</ele></trkpt>
+<trkpt lat="${lat}" lon="${lon}"><ele>2300</ele></trkpt>
+<trkpt lat="${lat + 0.005}" lon="${lon}"><ele>2600</ele></trkpt>
+</trkseg></trk></gpx>`;
+
+async function askMeasures(page: Page, lat: number, lon: number) {
+  await openMap(page);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "fictif.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(trace(lat, lon)) });
+  await page.getByRole("tab", { name: "Conditions" }).click();
+  await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  await page.getByRole("button", { name: "Demander la prévision" }).click();
+  await page.locator("summary", { hasText: "Par étages d’altitude" }).click();
+  await page.getByRole("button", { name: "Voir par étage d’altitude" }).click();
+  await page.getByText("Neige au sol et mesures de stations", { exact: true }).click();
+  const measure = page.getByTestId("snow-measure");
+  await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
+  return measure;
+}
+
+test("Salzbourg : stations de GeoSphere Austria, avec heure, distance, vent en km/h et source", async ({ page, network }) => {
+  const measure = await askMeasures(page, 47.1, 12.8);
+  const snow = measure.getByRole("listitem").filter({ hasText: "Alpe fictive de Salzbourg" });
+  await expect(snow).toContainText(/Mesuré à Alpe fictive de Salzbourg \(2\s100 m, à [\d,]+ km du point\)/);
+  await expect(snow).toContainText("Hauteur de neige 119 cm");
+  await expect(snow).toContainText("vent moyen 18 km/h de O · rafale 36 km/h");
+  const wind = measure.getByRole("listitem").filter({ hasText: "Sommet fictif de Salzbourg" });
+  await expect(wind).toContainText("Mesure au-delà de 3 h");
+  await expect(wind).not.toContainText("Hauteur de neige");
+  await expect(measure.getByRole("link", { name: "GeoSphere Austria", exact: true })).toHaveAttribute("href", "https://doi.org/10.60669/5ebv-gm29");
+  const asked = network.requests.filter((r) => r.url.includes("/api/neige/at-geosphere"));
+  expect(asked.map((r) => new URL(r.url).search)).toEqual([""]);
+  await expect(measure).not.toContainText(/skiable|\bsûre?s?\b|feu vert/i);
+});
+
+test("GeoSphere en panne : c'est dit, les autres sources restent", async ({ page, network }) => {
+  network.down.add("geosphere");
+  const measure = await askMeasures(page, 47.1, 12.8);
+  await expect(measure).toContainText(/Les stations de GeoSphere Austria ne répondent pas|Les mesures des stations ne répondent pas/);
+  await expect(measure.getByText("Alpe fictive de Salzbourg")).toHaveCount(0);
+});
+
+test("la page des sources cite les stations d'Autriche et d'Italie", async ({ page }) => {
+  await page.goto("/fr/sources");
+  await expect(page.getByRole("row", { name: /GeoSphere Austria/ })).toContainText("aucune coordonnée ne part");
+});

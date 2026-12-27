@@ -139,6 +139,19 @@ function tyrolBody() {
   return { status: "ok", stations, receivedAt: Date.now(), lastModified: null };
 }
 
+/** Stations d'Autriche inventées près du Grossglockner. Données fictives. */
+function alpineBody(source: "geosphere") {
+  const now = Math.floor(Date.now() / 1000);
+  const empty = { depth: null, air: null, windKmh: null, gustKmh: null, windFrom: null };
+  const sites = {
+    geosphere: [
+      { ...empty, id: "g1", name: "Alpe fictive de Salzbourg", lat: 47.1, lng: 12.81, elevation: 2100, measuredAt: now - 20 * 60, depth: 119.4, air: -4.4, windKmh: 18, gustKmh: 36, windFrom: 270 },
+      { ...empty, id: "g2", name: "Sommet fictif de Salzbourg", lat: 47.11, lng: 12.8, elevation: 2900, measuredAt: now - 4 * 3600, air: -9, windKmh: 29, gustKmh: 54 },
+    ],
+  };
+  return { status: "ok", stations: sites[source], receivedAt: Date.now() };
+}
+
 function plotsBody() {
   const measuredAt = Math.floor(Date.now() / 1000) - 6 * 3600;
   return { status: "ok", posts: [{ code: "FICP", label: "Site de mesure fictif", lat: 46.0, lng: 9.6, elevation: 1600, measuredAt, depth: 40, fresh: null }], receivedAt: Date.now() };
@@ -151,7 +164,7 @@ function nivoBody() {
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr" | "snow-at" | "meteoswiss">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "meteoswiss">; unexpected: string[] };
 
 /** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
 function meteoSwissCsv(url: URL) {
@@ -383,6 +396,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           }
           if (url.pathname === "/api/neige/at") {
             return network.down.has("snow") || network.down.has("snow-at") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: tyrolBody() });
+          }
+          if (url.pathname === "/api/neige/at-geosphere") {
+            return network.down.has("snow") || network.down.has("geosphere") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: alpineBody("geosphere") });
           }
           if (url.pathname === "/api/neige/fr") {
             return network.down.has("snow") || network.down.has("snow-fr") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: nivoBody() });

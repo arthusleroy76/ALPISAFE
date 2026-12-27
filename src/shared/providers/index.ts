@@ -30,6 +30,8 @@ export type Providers = {
   meteoSwiss: { enabled: boolean; url: string };
   /** Stations de mesure du Lawinenwarndienst Tirol (fichier public du Land), lues par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   tyrolStations: { enabled: boolean; url: string };
+  /** Stations TAWES de GeoSphere Austria, lues par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
+  geosphere: { enabled: boolean; url: string };
   /** Hauteur et débit des cours d'eau français (Hub'Eau), lus par le serveur d'AlpiSafe : Hub'Eau ne reçoit qu'un point arrondi à environ 1 km. */
   hubeau: { enabled: boolean; url: string };
   /** Bulletin d'avalanche de l'Euregio et de Carinthie, lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
@@ -107,6 +109,7 @@ const DEFAULT_SLF_SNOW = "https://measurement-api.slf.ch/public/api/imis";
 const DEFAULT_MF_NIVO = "https://meteofrance.s3.sbg.io.cloud.ovh.net/data/OBS/NIVOSE";
 const DEFAULT_METEOSWISS_SMN = "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn";
 const DEFAULT_TYROL_STATIONS = "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson";
+const DEFAULT_GEOSPHERE = "https://dataset.api.hub.geosphere.at/v1/station";
 const DEFAULT_HUBEAU = "https://hubeau.eaufrance.fr/api/v2/hydrometrie";
 const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json";
 
@@ -212,6 +215,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     nivoFr: service(env.NEXT_PUBLIC_MF_NIVO_URL || DEFAULT_MF_NIVO),
     meteoSwiss: service(env.NEXT_PUBLIC_METEOSWISS_SMN_URL || DEFAULT_METEOSWISS_SMN),
     tyrolStations: service(env.NEXT_PUBLIC_TYROL_STATIONS_URL || DEFAULT_TYROL_STATIONS),
+    geosphere: service(env.NEXT_PUBLIC_GEOSPHERE_URL || DEFAULT_GEOSPHERE),
     hubeau: service(env.NEXT_PUBLIC_HUBEAU_URL || DEFAULT_HUBEAU),
     euregio: service(env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL || DEFAULT_EUREGIO_BULLETIN),
     refuges: service(env.NEXT_PUBLIC_REFUGES_URL || DEFAULT_REFUGES),
@@ -267,6 +271,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_SLF_BULLETIN_URL: process.env.NEXT_PUBLIC_SLF_BULLETIN_URL,
   NEXT_PUBLIC_METEOSWISS_SMN_URL: process.env.NEXT_PUBLIC_METEOSWISS_SMN_URL,
   NEXT_PUBLIC_TYROL_STATIONS_URL: process.env.NEXT_PUBLIC_TYROL_STATIONS_URL,
+  NEXT_PUBLIC_GEOSPHERE_URL: process.env.NEXT_PUBLIC_GEOSPHERE_URL,
   NEXT_PUBLIC_HUBEAU_URL: process.env.NEXT_PUBLIC_HUBEAU_URL,
   NEXT_PUBLIC_EUREGIO_BULLETIN_URL: process.env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL,
   NEXT_PUBLIC_REFUGES_URL: process.env.NEXT_PUBLIC_REFUGES_URL,

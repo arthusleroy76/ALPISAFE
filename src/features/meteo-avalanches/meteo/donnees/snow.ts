@@ -7,17 +7,21 @@ import {
   describeSwissStation, nearestSwissStations, parseSwissReading, type SwissStationView,
 } from "@/features/meteo-avalanches/meteo/logique/meteosuisse";
 import { describeTyrolStation, nearestTyrolStations, type TyrolStationView } from "@/features/meteo-avalanches/meteo/logique/tyrol";
+import { describeAlpineStation, nearestAlpineStations, type AlpineStationView } from "@/features/meteo-avalanches/meteo/logique/alpine-stations";
+import type { AlpineAnswer } from "@/features/meteo-avalanches/meteo/donnees/geosphere-server";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { PostsAnswer, ReadingsAnswer, StationsAnswer } from "@/features/meteo-avalanches/meteo/donnees/snow-server";
 import type { TyrolAnswer } from "@/features/meteo-avalanches/meteo/donnees/tyrol-server";
 
-export type SnowSource = "stations" | "plots" | "france" | "meteoswiss" | "tyrol";
+export type AlpineSource = "geosphere";
+export type AlpineGroup = { source: AlpineSource; snow: AlpineStationView[]; wind: AlpineStationView[] };
+export type SnowSource = "stations" | "plots" | "france" | "meteoswiss" | "tyrol" | AlpineSource;
 export type NearbySnow =
-  | { status: "ok"; stations: SnowStationView[]; wind: SnowStationView[]; swiss: SwissStationView[]; plots: NearPost[]; french: NearPost[]; tyrol: TyrolStationView[]; tyrolWind: TyrolStationView[]; failed: SnowSource[]; askedAt: number }
+  | { status: "ok"; stations: SnowStationView[]; wind: SnowStationView[]; swiss: SwissStationView[]; plots: NearPost[]; french: NearPost[]; tyrol: TyrolStationView[]; tyrolWind: TyrolStationView[]; alpine: AlpineGroup[]; failed: SnowSource[]; askedAt: number }
   | { status: "none" }
   | { status: "failed" };
 
-type Options = { fetcher?: (path: string, init?: RequestInit) => Promise<Response>; now?: () => number; slf?: boolean; france?: boolean; meteoSwiss?: string; tyrol?: boolean };
+type Options = { fetcher?: (path: string, init?: RequestInit) => Promise<Response>; now?: () => number; slf?: boolean; france?: boolean; meteoSwiss?: string; tyrol?: boolean; alpine?: AlpineSource[] };
 
 async function askRelay<T>(fetcher: NonNullable<Options["fetcher"]>, path: string): Promise<T | null> {
   try {
@@ -86,18 +90,30 @@ async function askTyrol(fetcher: Fetcher, point: Point, now: () => number) {
   return { snow: near.snow.map((entry) => describeTyrolStation(entry, at)), wind: near.wind.map((entry) => describeTyrolStation(entry, at)) };
 }
 
+const ALPINE_PATHS: Record<AlpineSource, string> = { geosphere: "/api/neige/at-geosphere" };
+
+/** La liste entière d'un relais d'Autriche ou d'Italie, sans rien envoyer du point. `null` : panne. */
+async function askAlpine(fetcher: Fetcher, source: AlpineSource, point: Point, now: () => number): Promise<AlpineGroup | null> {
+  const answer = await askRelay<Extract<AlpineAnswer, { status: "ok" }>>(fetcher, ALPINE_PATHS[source]);
+  if (!answer || !Array.isArray(answer.stations)) return null;
+  const near = nearestAlpineStations(answer.stations, point);
+  const at = now();
+  return { source, snow: near.snow.map((entry) => describeAlpineStation(entry, at)), wind: near.wind.map((entry) => describeAlpineStation(entry, at)) };
+}
+
 /**
  * Demande aux relais d'AlpiSafe les listes de stations et de relevés, choisit ici les plus proches du point :
  * le point choisi reste sur l'appareil. Une source en panne n'efface pas les autres.
  */
 export async function fetchNearbySnow(point: Point, options: Options = {}): Promise<NearbySnow> {
-  const { fetcher = fetch, now = Date.now, slf = true, france = true, meteoSwiss, tyrol = false } = options;
-  const [stations, plots, french, swiss, austria] = await Promise.all([
+  const { fetcher = fetch, now = Date.now, slf = true, france = true, meteoSwiss, tyrol = false, alpine = [] } = options;
+  const [stations, plots, french, swiss, austria, others] = await Promise.all([
     slf ? askStations(fetcher, point, now) : undefined,
     slf ? askPosts(fetcher, "/api/neige/ch/releves") : undefined,
     france ? askPosts(fetcher, "/api/neige/fr") : undefined,
     meteoSwiss ? askSwiss(fetcher, meteoSwiss, point, now) : undefined,
     tyrol ? askTyrol(fetcher, point, now) : undefined,
+    Promise.all(alpine.map((source) => askAlpine(fetcher, source, point, now))),
   ]);
   const failed: SnowSource[] = [];
   if (stations === null) failed.push("stations");
@@ -105,6 +121,7 @@ export async function fetchNearbySnow(point: Point, options: Options = {}): Prom
   if (french === null) failed.push("france");
   if (swiss?.failed) failed.push("meteoswiss");
   if (austria === null) failed.push("tyrol");
+  others.forEach((group, index) => { if (group === null) failed.push(alpine[index]); });
   const at = now();
   const found = {
     stations: stations?.snow ?? [],
@@ -112,6 +129,7 @@ export async function fetchNearbySnow(point: Point, options: Options = {}): Prom
     swiss: swiss?.swiss ?? [],
     tyrol: austria?.snow ?? [],
     tyrolWind: austria?.wind ?? [],
+    alpine: others.filter((group): group is AlpineGroup => group !== null && group.snow.length + group.wind.length > 0),
     plots: nearestPosts(plots ?? [], point, at, PLOT_MAX_AGE_SECONDS, PLOTS_SHOWN),
     french: nearestPosts(french ?? [], point, at, NIVO_MAX_AGE_SECONDS, POSTS_SHOWN),
   };
