@@ -12,7 +12,7 @@ export const gardien = {
   spaceFailed: "Tes refuges n’ont pas pu être chargés.",
   declarationsLoading: "Lecture des déclarations…",
   declarationsFailed: "Les déclarations n’ont pas pu être lues.",
-  declarationsStale: "La liste n’a pas pu être relue : elle peut dater d’avant ton dernier geste.",
+  declarationsStale: "La base n’a pas pu être relue : ce qui est affiché n’est peut-être plus à jour.",
   retry: "Réessayer",
   none: "Aucun refuge n’est rattaché à ce compte.",
   noneHelp: (email: string) =>
@@ -25,13 +25,18 @@ export const gardien = {
   validationNotice: "Rien de ce que tu envoies n’est publié avant la validation d’AlpiSafe.",
   validationShort: "Validé par AlpiSafe avant publication.",
   today: "Aujourd’hui",
-  groups: { state: "État", services: "Eau et services", capacity: "Places", texts: "Restrictions et informations" },
+  groups: { services: "Eau et services", capacity: "Places", texts: "Restrictions et informations" },
+  foldHint: (declared: number, stale: number) =>
+    declared === 0
+      ? "Rien de déclaré"
+      : `${declared} champ${declared > 1 ? "s" : ""} déclaré${declared > 1 ? "s" : ""}${stale ? `, ${stale} à actualiser` : ""}`,
   nothing: "Rien de déclaré",
   status: { actuel: "Actuel", annonce: "Annoncé, pas reconfirmé depuis", "a-actualiser": "À actualiser" } satisfies Record<DeclaredStatus, string>,
   declaredOn: (day: string) => `déclaré le ${day}`,
   confirmedOn: (day: string) => `reconfirmé le ${day}`,
   still: "Toujours vrai",
   withdraw: "Retirer",
+  withdrawConfirm: "Retirer cette annonce",
   dated: "Avec des dates",
   enter: "Saisir",
   add: "Ajouter",
@@ -55,7 +60,7 @@ export const gardien = {
   sent: (value: string) => `Envoyé à AlpiSafe pour validation : ${value}.`,
   confirmed: (field: string) => `Reconfirmé : ${field}.`,
   withdrawn: (field: string) => `Retiré : ${field}.`,
-  notWithdrawn: (error: string) => `La nouvelle valeur est enregistrée, mais la fermeture n’a pas été retirée. ${error}`,
+  notWithdrawn: (error: string) => `La nouvelle valeur est enregistrée, mais le retrait de la fermeture n’est pas confirmé. ${error}`,
   coming: "À venir",
   comingEmpty: "Aucune période annoncée.",
   waiting: "En attente de validation",

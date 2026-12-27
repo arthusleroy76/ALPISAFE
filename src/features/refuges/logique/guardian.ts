@@ -1,5 +1,5 @@
 /** Ce que l'espace gardien range avant de l'afficher. Les règles des déclarations restent dans `declarations.ts`. */
-import { declaredToday, type Declaration, type DeclaredField, type DeclaredStatus, type Draft, type Role } from "./declarations";
+import { declaredToday, isRestrictive, type Declaration, type DeclaredField, type DeclaredStatus, type Draft, type OwnDeclaration, type Role } from "./declarations";
 
 const PARIS = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" });
 export const parisDay = (now: Date) => PARIS.format(now);
@@ -35,3 +35,18 @@ export function currentByField<T extends Declaration>(declarations: T[], today: 
   }
   return fields;
 }
+
+/** Ce qu'un bloc replié dit sans l'ouvrir : les champs qui ont une valeur, dont ceux à actualiser. */
+export function foldCount(fields: Map<DeclaredField, Current<Declaration>[]>, names: readonly DeclaredField[]) {
+  const filled = names.flatMap((name) => (fields.has(name) ? [fields.get(name)!] : []));
+  return { declared: filled.length, stale: filled.filter((current) => current.some(({ status }) => status === "a-actualiser")).length };
+}
+
+/** Retirer une fermeture datée ou une restriction publiée fait disparaître un avertissement : on le redemande. */
+export const needsConfirmation = (item: OwnDeclaration) =>
+  item.state === "publiee" && (item.field === "restrictions" || (item.end !== null && isRestrictive(item.field, item.value)));
+
+/** La présence se redit dans la journée : une présence du jour remplace l'absence du jour sans question. */
+export const replacesPresence = (draft: Draft, closures: Declaration[], today: string) =>
+  draft.field === "presence" && draft.start === today && draft.end === today
+  && closures.length > 0 && closures.every((closure) => closure.start === today && closure.end === today);

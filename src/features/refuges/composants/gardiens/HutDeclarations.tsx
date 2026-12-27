@@ -13,16 +13,17 @@ import {
   type Draft,
   type OwnDeclaration,
 } from "@/features/refuges/logique/declarations";
-import { currentByField, directDraft, parisDay, type Current, type GuardedHut } from "@/features/refuges/logique/guardian";
+import { currentByField, directDraft, foldCount, needsConfirmation, parisDay, replacesPresence, type Current, type GuardedHut } from "@/features/refuges/logique/guardian";
 import { declarationErrors, declaredDay, declaredFields, declaredPeriod, declaredRoles, declaredValue } from "@/shared/i18n/fr-refuges-declarations";
 import { gardien as t } from "@/shared/i18n/fr-refuges-gardien";
+import { Fold } from "@/ui/composants/Fold";
 
 const STATES = Object.keys(STATE_VALUES) as StateField[];
-const GROUPS: Array<{ title: string; fields: readonly DeclaredField[] }> = [
-  { title: t.groups.state, fields: STATES },
+const TEXTS: DeclaredField[] = ["restrictions", "information"];
+/** Repliés au départ : on les touche moins souvent que les états et les annonces. */
+const FOLDS: Array<{ title: string; fields: readonly DeclaredField[] }> = [
   { title: t.groups.services, fields: ["eau", ...SERVICE_FIELDS] },
   { title: t.groups.capacity, fields: ["capacite", "capaciteHiver"] },
-  { title: t.groups.texts, fields: ["restrictions", "information"] },
 ];
 
 /** Là où un message s'affiche et où le clavier revient : un champ, les périodes à venir ou les propositions. */
@@ -40,6 +41,7 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<{ zone: Zone; text: string; warn: boolean } | null>(null);
   const [form, setForm] = useState<DeclaredField | null>(null);
+  const [unfolded, setUnfolded] = useState<string[]>([]);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [focus, setFocus] = useState<{ zone: Zone; element: Element | null } | null>(null);
   const inFlight = useRef(false);
@@ -112,8 +114,9 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
   function submit(draft: Draft) {
     const closures = conflicts(declarations ?? [], draft);
     setMessage(null);
-    if (closures.length) setConflict({ draft, closures });
-    else void save(draft, []);
+    if (!closures.length) void save(draft, []);
+    else if (direct && replacesPresence(draft, closures, today)) void save(draft, closures);
+    else setConflict({ draft, closures });
   }
 
   const confirm = (item: OwnDeclaration, zone: Zone) =>
@@ -135,9 +138,54 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
   const coming = upcoming(declarations ?? [], today);
   const waiting = (declarations ?? []).filter((item) => item.state === "en_attente");
 
+  const row = (field: DeclaredField) => (
+    <Field
+      key={field}
+      field={field}
+      current={fields?.get(field) ?? []}
+      direct={direct}
+      sending={sending}
+      onChoice={(value) => submit(directDraft(field, value, today))}
+      onForm={(button) => openForm(field, button)}
+      formOpen={form === field}
+      onConfirm={(item) => void confirm(item, field)}
+      onWithdraw={(item) => void withdraw(item, field)}
+    >
+      {form === field && (
+        <DeclareForm
+          field={field}
+          today={today}
+          direct={direct}
+          sending={sending}
+          onSubmit={submit}
+          onEdit={() => setConflict(null)}
+          onCancel={() => {
+            setForm(null);
+            setConflict(null);
+            opener.current?.focus();
+          }}
+        />
+      )}
+      {conflict?.draft.field === field && (
+        <ConflictQuestion
+          conflict={conflict}
+          today={today}
+          direct={direct}
+          sending={sending}
+          onSave={(closures) => void save(conflict.draft, closures)}
+          onCancel={() => {
+            setConflict(null);
+            setFocus({ zone: field, element: null });
+          }}
+        />
+      )}
+      {messageFor(field)}
+    </Field>
+  );
+
   return (
     <div ref={root}>
-      <h2 ref={title} tabIndex={-1}>{name}</h2>
+      <h2 ref={title} className="gardien-nom" tabIndex={-1}>{name}</h2>
       <p className="gardien-meta">{t.role(hut.roles.map((role) => declaredRoles[role]).join(", "))}</p>
       <p className="gardien-meta">{t.publicNotice}</p>
       {!direct && <p className="notice">{t.validationNotice}</p>}
@@ -154,56 +202,27 @@ export function HutDeclarations({ hut, name, takeFocus, onLost }: Props) {
 
       {fields && (
         <>
-          <h3 className="gardien-jour">{t.today}</h3>
-          {GROUPS.map((group) => (
-            <section key={group.title} className="gardien-groupe" aria-label={group.title}>
-              <p className="gardien-rubrique">{group.title}</p>
-              {group.fields.map((field) => (
-                <Field
-                  key={field}
-                  field={field}
-                  current={fields.get(field) ?? []}
-                  direct={direct}
-                  sending={sending}
-                  onChoice={(value) => submit(directDraft(field, value, today))}
-                  onForm={(button) => openForm(field, button)}
-                  formOpen={form === field}
-                  onConfirm={(item) => void confirm(item, field)}
-                  onWithdraw={(item) => void withdraw(item, field)}
-                >
-                  {form === field && (
-                    <DeclareForm
-                      field={field}
-                      today={today}
-                      direct={direct}
-                      sending={sending}
-                      onSubmit={submit}
-                      onEdit={() => setConflict(null)}
-                      onCancel={() => {
-                        setForm(null);
-                        setConflict(null);
-                        opener.current?.focus();
-                      }}
-                    />
-                  )}
-                  {conflict?.draft.field === field && (
-                    <ConflictQuestion
-                      conflict={conflict}
-                      today={today}
-                      direct={direct}
-                      sending={sending}
-                      onSave={(closures) => void save(conflict.draft, closures)}
-                      onCancel={() => {
-                        setConflict(null);
-                        setFocus({ zone: field, element: null });
-                      }}
-                    />
-                  )}
-                  {messageFor(field)}
-                </Field>
-              ))}
-            </section>
-          ))}
+          <h2>{t.today}</h2>
+          {STATES.map(row)}
+          <h2>{t.groups.texts}</h2>
+          {TEXTS.map(row)}
+          {FOLDS.map((group) => {
+            // Un message ou une question ne reste jamais dans un bloc fermé.
+            const attention = group.fields.some((field) => message?.zone === field || conflict?.draft.field === field);
+            const open = attention || unfolded.includes(group.title);
+            const { declared, stale } = foldCount(fields, group.fields);
+            const toggle = () => {
+              setUnfolded((titles) => (open ? titles.filter((title) => title !== group.title) : [...titles, group.title]));
+              if (!open) return;
+              setMessage((shown) => (shown && (group.fields as Zone[]).includes(shown.zone) ? null : shown));
+              setConflict((asked) => (asked && group.fields.includes(asked.draft.field) ? null : asked));
+            };
+            return (
+              <Fold key={group.title} title={group.title} hint={t.foldHint(declared, stale)} open={open} onToggle={toggle}>
+                {group.fields.map(row)}
+              </Fold>
+            );
+          })}
 
           <Periods zone="avenir" title={t.coming} empty={t.comingEmpty} items={coming} sending={sending}
             canWithdraw={() => direct} onWithdraw={(item) => void withdraw(item, "avenir")}>
@@ -249,17 +268,16 @@ function Field({ field, current, direct, sending, formOpen, onChoice, onForm, on
 
   return (
     <div className="gardien-champ" role="group" aria-labelledby={id} tabIndex={-1} data-zone={field}>
-      <h4 id={id}>{label}</h4>
+      <h3 id={id}>{label}</h3>
       {current.length === 0 && <p className="gardien-meta">{t.nothing}</p>}
       {current.map(({ declaration, status }) => (
         <div key={declaration.id} className="gardien-valeur">
           <p className="gardien-dit" id={`${id}-${declaration.id}`}>{declaredValue(field, declaration.value)}</p>
           <p className="gardien-meta"><b>{t.status[status]}</b> · {dates(declaration)}</p>
           {direct && (
-            <div className="gardien-gestes">
+            <Gestes item={declaration} describedBy={`${id}-${declaration.id}`} sending={sending} onWithdraw={onWithdraw}>
               <button type="button" className="button button-quiet" aria-describedby={`${id}-${declaration.id}`} disabled={sending} onClick={() => onConfirm(declaration)}>{t.still}</button>
-              <button type="button" className="button button-quiet" aria-describedby={`${id}-${declaration.id}`} disabled={sending} onClick={() => onWithdraw(declaration)}>{t.withdraw}</button>
-            </div>
+            </Gestes>
           )}
         </div>
       ))}
@@ -273,6 +291,44 @@ function Field({ field, current, direct, sending, formOpen, onChoice, onForm, on
       </div>
       {(help || !direct) && <p className="gardien-meta">{[help, direct ? null : t.validationShort].filter(Boolean).join(" ")}</p>}
       {children}
+    </div>
+  );
+}
+
+type GestesProps = {
+  item: OwnDeclaration;
+  describedBy: string;
+  sending: boolean;
+  onWithdraw: (item: OwnDeclaration) => void;
+  children?: ReactNode;
+};
+
+/** « Retirer » et ce qui l'accompagne. Une annonce qui avertit se retire en deux temps, sur place. */
+function Gestes({ item, describedBy, sending, onWithdraw, children }: GestesProps) {
+  const [asking, setAsking] = useState(false);
+  const cancel = useRef<HTMLButtonElement>(null);
+  const withdraw = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
+  useEffect(() => {
+    if (asking) cancel.current?.focus();
+    else if (cancelled.current) withdraw.current?.focus();
+    cancelled.current = false;
+  }, [asking]);
+
+  return (
+    <div className="gardien-gestes">
+      {asking ? (
+        <>
+          <button type="button" className="button" aria-describedby={describedBy} disabled={sending} onClick={() => onWithdraw(item)}>{t.withdrawConfirm}</button>
+          <button ref={cancel} type="button" className="button button-quiet" onClick={() => { cancelled.current = true; setAsking(false); }}>{t.cancel}</button>
+        </>
+      ) : (
+        <>
+          {children}
+          <button ref={withdraw} type="button" className="button button-quiet" aria-describedby={describedBy} disabled={sending}
+            onClick={() => (needsConfirmation(item) ? setAsking(true) : onWithdraw(item))}>{t.withdraw}</button>
+        </>
+      )}
     </div>
   );
 }
@@ -326,15 +382,13 @@ function Periods({ zone, title, empty, items, sending, canWithdraw, onWithdraw, 
   const id = useId();
   return (
     <div className="gardien-periodes" role="group" aria-labelledby={id} tabIndex={-1} data-zone={zone}>
-      <h3 id={id}>{title}</h3>
+      <h2 id={id}>{title}</h2>
       {items.length === 0 && <p className="gardien-meta">{empty}</p>}
       {items.map((item) => (
         <div key={item.id} className="gardien-valeur">
           <p className="gardien-dit" id={`${id}-${item.id}`}>{declaredFields[item.field].label} : {declaredValue(item.field, item.value)}</p>
           <p className="gardien-meta">{declaredPeriod(item.start, item.end)} · {t.declaredOn(declaredDay(item.declaredOn))} · {declaredRoles[item.role]}</p>
-          {canWithdraw(item) && (
-            <button type="button" className="button button-quiet" aria-describedby={`${id}-${item.id}`} disabled={sending} onClick={() => onWithdraw(item)}>{t.withdraw}</button>
-          )}
+          {canWithdraw(item) && <Gestes item={item} describedBy={`${id}-${item.id}`} sending={sending} onWithdraw={onWithdraw} />}
         </div>
       ))}
       {children}

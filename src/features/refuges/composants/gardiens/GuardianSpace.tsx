@@ -78,7 +78,7 @@ function Huts({ email }: { email: string }) {
         </>
       ) : (
         <>
-          <h2>{t.choose}</h2>
+          <h2 className="gardien-nom">{t.choose}</h2>
           <ul className="gardien-liste">
             {huts.map((hut) => (
               <li key={hut.structure}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Declaration } from "@/features/refuges/logique/declarations";
-import { currentByField, directDraft, guardedHuts, hutName, parisDay } from "@/features/refuges/logique/guardian";
+import { currentByField, directDraft, foldCount, guardedHuts, hutName, needsConfirmation, parisDay, replacesPresence } from "@/features/refuges/logique/guardian";
 
 // Déclarations et refuges fictifs.
 const TODAY = "2027-01-15";
@@ -46,5 +46,32 @@ describe("espace gardien", () => {
     expect(fields.get("ouverture")).toEqual([{ declaration: declaration(), status: "actuel" }]);
     expect(fields.get("information")).toEqual([{ declaration: fresh, status: "actuel" }, { declaration: old, status: "a-actualiser" }]);
     expect(fields.get("eau")).toBeUndefined();
+  });
+
+  it("compte les champs déclarés d'un bloc replié, et ceux à actualiser", () => {
+    const stale = declaration({ field: "douche", value: "oui", confirmedOn: "2026-11-01", validDays: 30 });
+    const fields = currentByField([declaration({ field: "eau", value: "oui" }), stale], TODAY);
+    expect(foldCount(fields, ["eau", "douche", "repas"])).toEqual({ declared: 2, stale: 1 });
+    expect(foldCount(fields, ["capacite"])).toEqual({ declared: 0, stale: 0 });
+  });
+
+  it("ne confirme le retrait que d'une fermeture datée ou d'une restriction publiée", () => {
+    const own = { id: "a", state: "publiee" as const, mine: true };
+    expect(needsConfirmation({ ...declaration({ value: "ferme", end: TODAY }), ...own })).toBe(true);
+    expect(needsConfirmation({ ...declaration({ field: "restrictions", value: "Fictif" }), ...own })).toBe(true);
+    expect(needsConfirmation({ ...declaration({ value: "ferme" }), ...own })).toBe(false);
+    expect(needsConfirmation({ ...declaration({ end: TODAY }), ...own })).toBe(false);
+    expect(needsConfirmation({ ...declaration({ value: "ferme", end: TODAY }), ...own, state: "en_attente" })).toBe(false);
+  });
+
+  it("remplace sans question la seule absence du jour par une présence du jour", () => {
+    const absent = declaration({ field: "presence", value: "absent", start: TODAY, end: TODAY });
+    const draft = directDraft("presence", "present", TODAY);
+    expect(replacesPresence(draft, [absent], TODAY)).toBe(true);
+    expect(replacesPresence(draft, [{ ...absent, end: "2027-01-20" }], TODAY)).toBe(false);
+    expect(replacesPresence(draft, [{ ...absent, start: "2027-01-14" }], TODAY)).toBe(false);
+    expect(replacesPresence({ ...draft, end: "2027-01-20" }, [absent], TODAY)).toBe(false);
+    expect(replacesPresence(directDraft("acces", "normal", TODAY), [absent], TODAY)).toBe(false);
+    expect(replacesPresence(draft, [], TODAY)).toBe(false);
   });
 });

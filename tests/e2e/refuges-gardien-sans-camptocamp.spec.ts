@@ -38,6 +38,8 @@ type Base = {
   rows: Row[];
   calls: Array<{ name: string; args: Record<string, unknown> }>;
   down: Set<string>;
+  /** Écrit, puis la réponse se perd. */
+  lost: Set<string>;
   revoked: boolean;
   delay: number;
 };
@@ -51,7 +53,7 @@ async function json(route: Route, status: number, body: unknown, delay = 0) {
 
 /** Fausse base et faux catalogue. */
 async function mock(page: Page, over: Partial<Base> = {}): Promise<Base> {
-  const base: Base = { habilitations: [habilitation()], rows: [], calls: [], down: new Set(), revoked: false, delay: 0, ...over };
+  const base: Base = { habilitations: [habilitation()], rows: [], calls: [], down: new Set(), lost: new Set(), revoked: false, delay: 0, ...over };
   const points = packPoints([hut(FIRST, "Refuge Fictif des Essais"), hut(SECOND, "Cabane Imaginaire")]);
   await page.route("**/data/refuges/points.json", (route) => route.fulfill({ json: points }));
   await page.route("**/data/refuges/index.json", (route) => route.fulfill({ json: { cells: { N45E006: 2 }, dataDate: "2026-12-23", moved: {} } }));
@@ -81,6 +83,7 @@ async function mock(page: Page, over: Partial<Base> = {}): Promise<Base> {
       base.rows.unshift(row(args.p_champ, args.p_valeur, {
         id: `d-${base.calls.length}`, etat, structure: args.p_structure, debut: args.p_debut, fin: args.p_fin, role: own.role,
       }));
+      if (base.lost.has(name)) return json(route, 500, { message: "réponse perdue" });
       return json(route, 200, { id: base.rows[0].id, etat }, base.delay);
     }
     const target = base.rows.find((r) => r.id === args.p_declaration)!;
@@ -159,8 +162,10 @@ test("un refuge : ouvert d'office, rôle, les six états d'abord ; une touche d�
   await expect(page.getByRole("heading", { level: 2, name: "Refuge Fictif des Essais" })).toBeVisible();
   await expect(page.getByText("Rôle : Gardien")).toBeVisible();
   await expect(page.getByText("avec ton rôle mais pas ton nom")).toBeVisible();
-  const titles = await page.locator(".gardien-champ h4").allTextContents();
-  expect(titles.slice(0, 8)).toEqual(["Ouverture du refuge", "Gardiennage", "Gardien sur place", "Local hors gardiennage (local d’hiver)", "Réservation", "Accès", "Eau au refuge", "Douche"]);
+  expect(await page.locator(".gardien h2").allInnerTexts()).toEqual(
+    ["Refuge Fictif des Essais", "Aujourd’hui", "Restrictions et informations", expect.stringContaining("Eau et services"), expect.stringContaining("Places"), "À venir"]);
+  expect(await page.locator(".gardien-champ:visible h3").allInnerTexts()).toEqual(
+    ["Ouverture du refuge", "Gardiennage", "Gardien sur place", "Local hors gardiennage (local d’hiver)", "Réservation", "Accès", "Restriction", "Information exceptionnelle"]);
   await press(page, "Ouverture du refuge", "Refuge fermé");
   await expect(field(page, "Ouverture du refuge")).toContainText("Déclaré : Refuge fermé.");
   await expect(field(page, "Ouverture du refuge").locator(".gardien-dit")).toHaveText("Refuge fermé");
@@ -202,7 +207,8 @@ test("avec des dates : annoncée dans « À venir », puis retirée", async ({ p
   await expect(field(page, "Gardiennage")).toContainText("Rien de déclaré");
   const coming = page.getByRole("group", { name: "À venir" });
   await expect(coming).toContainText("Hors gardiennage, aucun gardien en poste");
-  await coming.getByRole("button", { name: "Retirer" }).click();
+  await coming.getByRole("button", { name: "Retirer", exact: true }).click();
+  await coming.getByRole("button", { name: "Retirer cette annonce" }).click();
   await expect(coming).toContainText("Aucune période annoncée.");
   await expect(coming).toContainText("Retiré : Gardiennage.");
   await expect(coming).toBeFocused();
@@ -247,6 +253,69 @@ test("périmée : jamais dite actuelle ; « Toujours vrai » la reconfirme, « R
   ]);
 });
 
+const fold = (page: Page, name: string) => page.locator(".gardien .fold-toggle", { hasText: name });
+
+test("eau, services et places repliés : ce qui est déclaré et à actualiser se lit sans ouvrir", async ({ page }) => {
+  const old = day(-40);
+  await open(page, { rows: [row("douche", "oui", { validite_jours: 30, debut: old, declare_le: old, confirme_le: old }), row("eau", "oui")] });
+  await expect(fold(page, "Eau et services")).toHaveAttribute("aria-expanded", "false");
+  await expect(fold(page, "Eau et services")).toContainText("2 champs déclarés, 1 à actualiser");
+  await expect(fold(page, "Places")).toContainText("Rien de déclaré");
+  await expect(fold(page, "Places")).toHaveAttribute("aria-expanded", "false");
+  await expect(field(page, "Eau au refuge")).toBeHidden();
+  await fold(page, "Eau et services").click();
+  await expect(field(page, "Eau au refuge")).toBeVisible();
+});
+
+test("replié pendant l'envoi ou avec une question : le bloc se rouvre, rien ne se perd de vue", async ({ page }) => {
+  await open(page, { delay: 600, rows: [row("eau", "non", { fin: day(10) })] });
+  await fold(page, "Eau et services").click();
+  await press(page, "Repas", "Oui");
+  await fold(page, "Eau et services").click();
+  await expect(field(page, "Repas")).toContainText("Déclaré : Oui.");
+  await press(page, "Eau au refuge", "Eau disponible");
+  await expect(field(page, "Eau au refuge")).toContainText("Une fermeture court jusqu’au");
+  await fold(page, "Eau et services").click();
+  await expect(fold(page, "Eau et services")).toHaveAttribute("aria-expanded", "false");
+  await fold(page, "Eau et services").click();
+  await expect(field(page, "Eau au refuge")).not.toContainText("Une fermeture court jusqu’au");
+});
+
+test("retirer une fermeture datée ou une restriction : confirmation en place, les autres valeurs d'un geste", async ({ page }) => {
+  const base = await open(page, { rows: [row("ouverture", "ferme", { id: "close", fin: day(30) }), row("restrictions", "Passerelle fictive retirée", { id: "texte" }), row("acces", "normal", { id: "acces" })] });
+  for (const [name, id] of [["Ouverture du refuge", "close"], ["Restriction", "texte"]]) {
+    const group = field(page, name);
+    await group.getByRole("button", { name: "Retirer", exact: true }).click();
+    await expect(group.getByRole("button", { name: "Annuler" })).toBeFocused();
+    await group.getByRole("button", { name: "Annuler" }).click();
+    await expect(group.getByRole("button", { name: "Retirer", exact: true })).toBeFocused();
+    expect(writes(base).filter((c) => c.args.p_declaration === id)).toEqual([]);
+    await group.getByRole("button", { name: "Retirer", exact: true }).click();
+    await group.getByRole("button", { name: "Retirer cette annonce" }).click();
+    await expect(group).toContainText("Rien de déclaré");
+  }
+  await press(page, "Accès", "Retirer");
+  await expect(field(page, "Accès")).toContainText("Rien de déclaré");
+  expect(writes(base).map((c) => c.args.p_declaration)).toEqual(["close", "texte", "acces"]);
+});
+
+test("présence : d'« Absent » à « Sur place » le même jour, sans question", async ({ page }) => {
+  const base = await open(page, { rows: [row("presence", "absent", { id: "absent", fin: day(), validite_jours: 1 })] });
+  await press(page, "Gardien sur place", "Sur place");
+  const group = field(page, "Gardien sur place");
+  await expect(group).toContainText("Déclaré : Sur place.");
+  await expect(group.locator(".gardien-dit")).toHaveText("Sur place");
+  await expect(group).not.toContainText("Une fermeture");
+  expect(writes(base).map((c) => c.name)).toEqual(["refuge_declarer", "refuge_retirer_declaration"]);
+});
+
+test("présence : une absence annoncée sur plusieurs jours pose toujours la question", async ({ page }) => {
+  const base = await open(page, { rows: [row("presence", "absent", { fin: day(5), validite_jours: 1 })] });
+  await press(page, "Gardien sur place", "Sur place");
+  await expect(field(page, "Gardien sur place")).toContainText("Une fermeture court jusqu’au");
+  expect(writes(base)).toEqual([]);
+});
+
 test("contributeur : validation annoncée avant l'envoi, ni « Toujours vrai » ni retrait du publié", async ({ page }) => {
   const base = await open(page, { habilitations: [habilitation(FIRST, "contributeur", false)], rows: [row("acces", "restreint", { id: "pub", de_moi: false, fin: day(10) })] });
   await expect(page.getByText("Rien de ce que tu envoies n’est publié avant la validation d’AlpiSafe.")).toBeVisible();
@@ -274,7 +343,8 @@ test("panne à l'envoi : la saisie reste, aucun succès annoncé, un seul envoi 
   await send.click();
   await expect(send).toBeDisabled();
   await expect(field(page, "Gardiennage").getByRole("button", { name: "Période gardée" })).toBeDisabled();
-  await expect(field(page, "Information exceptionnelle")).toContainText("La base ne répond pas.");
+  await expect(field(page, "Information exceptionnelle")).toContainText("La base n’a pas répondu. Vérifie ce qui est affiché avant de recommencer.");
+  expect(base.calls.at(-1)!.name).toBe("refuge_mes_declarations");
   await expect(field(page, "Information exceptionnelle")).not.toContainText("Déclaré :");
   await expect(form.locator("textarea")).toHaveValue(LONG.slice(0, 200));
   await expect(send).toBeFocused();
@@ -283,6 +353,26 @@ test("panne à l'envoi : la saisie reste, aucun succès annoncé, un seul envoi 
   await expect(field(page, "Information exceptionnelle")).toContainText("Déclaré :");
   await expect(form).toHaveCount(0);
   expect(writes(base)).toHaveLength(2);
+});
+
+test("réponse perdue après l'écriture : la base est relue, ce qui est enregistré s'affiche", async ({ page }) => {
+  await open(page, { lost: new Set(["refuge_declarer"]) });
+  await press(page, "Ouverture du refuge", "Refuge fermé");
+  const group = field(page, "Ouverture du refuge");
+  await expect(group).toContainText("La base n’a pas répondu.");
+  await expect(group).not.toContainText("Rien n’a été enregistré");
+  await expect(group.locator(".gardien-dit")).toHaveText("Refuge fermé");
+});
+
+test("envoi et relecture en panne : l'écran dit qu'il n'est peut-être plus à jour", async ({ page }) => {
+  const base = await open(page);
+  await expect(field(page, "Ouverture du refuge")).toContainText("Rien de déclaré");
+  base.down.add("refuge_declarer").add("refuge_mes_declarations");
+  await press(page, "Ouverture du refuge", "Refuge fermé");
+  await expect(page.getByText("ce qui est affiché n’est peut-être plus à jour")).toBeVisible();
+  base.down.clear();
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByText("ce qui est affiché n’est peut-être plus à jour")).toHaveCount(0);
 });
 
 test("droit retiré pendant l'usage : retour à la liste, dit", async ({ page }) => {
@@ -314,12 +404,18 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.setViewportSize({ width: 412, height: 900 });
       await open(page, { rows: full() });
       await press(page, "Ouverture du refuge", "Bâtiment ouvert au public");
+      await fold(page, "Eau et services").click();
+      await fold(page, "Places").click();
       await press(page, "Places", "Saisir");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
       for (const target of await page.locator(".gardien").locator("button, input:not([type=radio]), textarea, .gardien-choix label").all()) {
         expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
       await settled(page);
+      // « Retirer » tient sur une ligne, même seul sous une période à venir.
+      for (const button of await page.locator(".gardien").getByRole("button", { name: "Retirer", exact: true }).all()) {
+        expect((await button.boundingBox())!.height).toBeLessThan(56);
+      }
       const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
     });
@@ -344,6 +440,12 @@ test("captures de l'espace gardien", async ({ page }) => {
   await press(page, "Restriction", "Ajouter");
   await press(page, "Ouverture du refuge", "Bâtiment ouvert au public");
   await shot("refuge");
+  await fold(page, "Eau et services").click();
+  await fold(page, "Places").click();
+  await shot("refuge-deplie");
+  await page.reload();
+  await expect(field(page, "Ouverture du refuge")).toBeVisible();
+  await shot("refuge-ferme");
   await field(page, "Ouverture du refuge").screenshot({ path: `${folder}/chevauchement.png` });
   base.habilitations = [habilitation(), habilitation(SECOND, "contributeur", false)];
   await page.reload();
