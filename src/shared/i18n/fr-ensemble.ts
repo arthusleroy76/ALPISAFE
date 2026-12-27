@@ -5,8 +5,10 @@ export const ensembleTexts = {
   cells: { beyond: "hors portée du modèle", "not-provided": "non fourni par ce modèle", uncovered: "—", missing: "n. f." },
   uncovered: "ne couvre pas ce point",
   /** Température et rafales : toujours avec le nombre de modèles qui ont une valeur à l'heure citée. */
-  diverge: (range: string, count: number, total: number) => `les modèles divergent (${range}), avec ${count} modèles sur ${total} qui ont une valeur à cette heure`,
-  close: (range: string, count: number, total: number) => `écart faible entre les ${count} modèles sur ${total} qui ont une valeur à cette heure (${range}) ; ils peuvent se tromper ensemble`,
+  diverge: (range: string, count: number, total: number) =>
+    count === total ? `les ${count} modèles divergent (${range})` : `les modèles divergent (${range}), avec ${count} modèles sur ${total} qui ont une valeur à cette heure`,
+  close: (range: string, count: number, total: number) =>
+    `écart faible entre les ${count} modèles${count === total ? "" : ` sur ${total} qui ont une valeur à cette heure`} (${range}) ; ils peuvent se tromper ensemble`,
   atWidest: (value: string, hour: string) => `${value}, à ${hour}, écart le plus grand du jour`,
   at: (value: string, hour: string) => `${value}, à ${hour}`,
   /** Journée coupée : les heures passées du jour en cours, ou la fin de la prévision, manquent. */

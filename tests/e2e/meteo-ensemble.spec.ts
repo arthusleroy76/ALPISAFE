@@ -53,7 +53,7 @@ test("modèles à maille fine : une demande au clic, cinq colonnes, hors portée
   await expect(comparison).toContainText("Neige fraîche, cumul du jour : de 7,2 cm à 7,2 cm selon les 4 modèles qui couvrent les 24 h.");
   await expect(comparison).not.toContainText(/écart faible|divergent|Seuils d’affichage/);
   await page.getByRole("combobox", { name: "Valeur" }).selectOption({ label: "Rafales" });
-  await expect(comparison).toContainText("les modèles divergent (de 30 km/h à 78 km/h), avec 5 modèles sur 5 qui ont une valeur à cette heure");
+  await expect(comparison).toContainText("les 5 modèles divergent (de 30 km/h à 78 km/h)");
   await expect(comparison).toContainText("Seuils d’affichage fixés par AlpiSafe : 3 °C et 20 km/h.");
   await page.getByRole("combobox", { name: "Valeur" }).selectOption({ label: "Température" });
   await expect(comparison).toContainText("les 5 modèles donnent la même valeur sur les heures comparées (−4 °C) ; ils peuvent se tromper ensemble");

@@ -90,3 +90,13 @@ describe("des modèles qui donnent la même valeur", () => {
     );
   });
 });
+
+describe("tous les modèles ont une valeur à l'heure citée", () => {
+  it("donne leur nombre sans répéter « 5 modèles sur 5 »", () => {
+    const apart = notes("wind_gusts_10m", comparison("wind_gusts_10m", (model) => 30 + 12 * model));
+    expect(apart).toContain("les 5 modèles divergent (de 30 km/h à 78 km/h)");
+    expect(apart).not.toContain("sur 5");
+    const near = notes("wind_gusts_10m", comparison("wind_gusts_10m", (model) => 30 + model));
+    expect(near).toContain("écart faible entre les 5 modèles (de 30 km/h à 34 km/h) ; ils peuvent se tromper ensemble");
+  });
+});
