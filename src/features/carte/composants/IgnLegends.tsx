@@ -39,7 +39,7 @@ export function TracesLegend() {
 export function ReliefLegend() {
   return (
     <section aria-labelledby="relief-title" className="stack">
-      <h2 id="relief-title">Relief fin (LiDAR HD)</h2>
+      <h2 id="relief-title" className="sr-only">Relief fin (LiDAR HD)</h2>
       <ul className="limits" aria-label="Ce que le relief fin ne dit pas">
         <li>Ombrage du sol d’après le modèle LiDAR HD de l’IGN : barres, ravines et couloirs s’y lisent mieux, à partir du zoom 12.</li>
         <li>La lumière est artificielle : un versant sombre n’est pas forcément raide, ni à l’ombre.</li>
@@ -52,7 +52,7 @@ export function ReliefLegend() {
 export function PhotoLegend() {
   return (
     <section aria-labelledby="photo-title" className="stack">
-      <h2 id="photo-title">Photo aérienne (IGN)</h2>
+      <h2 id="photo-title" className="sr-only">Photo aérienne (IGN)</h2>
       <ul className="limits" aria-label="Ce que la photo ne dit pas">
         <li>La neige et les glaciers visibles datent de la prise de vue, entre avril et octobre selon la fiche IGN : pas l’enneigement d’aujourd’hui.</li>
         <li>La date change d’un département à l’autre : <a href={PHOTO_DATES} target="_blank" rel="noopener">dates des prises de vue (PDF de l’IGN)</a>.</li>

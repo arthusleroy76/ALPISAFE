@@ -16,9 +16,10 @@ const texts = snowTexts.measure;
 const ago = (seconds: number) =>
   seconds < 3600 ? texts.ago.minutes(Math.max(1, Math.round(seconds / 60))) : texts.ago.hours(Math.round(seconds / 3600));
 
-/** Une valeur absente s'écrit « non fourni », jamais zéro. */
-const amount = (value: number | null | undefined, unit: string) =>
-  value === null || value === undefined ? snowTexts.absent : `${formatWhole(value)} ${unit}`;
+/** Une valeur absente s'écrit « non fourni », accordé avec ce qu'elle mesure, jamais zéro. */
+const amount = (value: number | null | undefined, unit: string, absent: string = snowTexts.absent) =>
+  value === null || value === undefined ? absent : `${formatWhole(value)} ${unit}`;
+const { absentFeminine } = snowTexts;
 const wind = (speed: number | null | undefined, direction: number | null | undefined) =>
   texts.from(amount(speed, "km/h"), speed ? compass(direction ?? null) : null);
 const distance = (km: number) => (Math.round(km * 10) / 10).toLocaleString("fr-FR");
@@ -53,7 +54,7 @@ function Station({ station, kind, timezone, askedAt }: { station: SnowStationVie
       )}
       <span>
         {weather
-          ? texts.stationWeather(amount(weather.air, "°C"), wind(weather.windKmh, weather.windFrom), amount(weather.gustKmh, "km/h"), formatMoment(weather.at, timezone), ago(Math.max(0, askedAt / 1000 - weather.at)))
+          ? texts.stationWeather(amount(weather.air, "°C"), wind(weather.windKmh, weather.windFrom), amount(weather.gustKmh, "km/h", absentFeminine), formatMoment(weather.at, timezone), ago(Math.max(0, askedAt / 1000 - weather.at)))
           : texts.noWeather}
       </span>
       {notes.map((note) => <span key={note}>{kind === "wind" ? texts.notes.farWind(SNOW_FAR_KM) : noteText(note)}</span>)}
@@ -62,7 +63,7 @@ function Station({ station, kind, timezone, askedAt }: { station: SnowStationVie
 }
 
 const millimetres = (value: number | null | undefined) =>
-  value === null || value === undefined ? snowTexts.absent : `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mm`;
+  value === null || value === undefined ? `${absentFeminine}s` : `${value.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} mm`;
 
 function SwissStation({ station, timezone }: { station: SwissStationView; timezone: string }) {
   const { reading, measuredAt, ageSeconds } = station;
@@ -72,11 +73,11 @@ function SwissStation({ station, timezone }: { station: SwissStationView; timezo
       <span>{texts.place(distance(station.km), formatWhole(station.elevation))}</span>
       {reading && measuredAt !== null && ageSeconds !== null && (
         <>
-          <span>{texts.stationWeather(amount(reading.air, "°C"), wind(reading.windKmh, reading.windFrom), amount(reading.gustKmh, "km/h"), formatMoment(measuredAt, timezone), ago(ageSeconds), SWISS_INTERVAL_MINUTES)}</span>
-          {station.measuresSnow && <span>{texts.swissDepth(amount(reading.depth, "cm"))}</span>}
+          <span>{texts.stationWeather(amount(reading.air, "°C"), wind(reading.windKmh, reading.windFrom), amount(reading.gustKmh, "km/h", absentFeminine), formatMoment(measuredAt, timezone), ago(ageSeconds), SWISS_INTERVAL_MINUTES)}</span>
+          {station.measuresSnow && <span>{texts.swissDepth(amount(reading.depth, "cm", absentFeminine))}</span>}
           <details>
             <summary>{texts.swissMore}</summary>
-            <span>{texts.swissDetails(amount(reading.humidity, "%"), millimetres(reading.rain), amount(reading.sunshine, "min"))}</span>
+            <span>{texts.swissDetails(amount(reading.humidity, "%", absentFeminine), millimetres(reading.rain), amount(reading.sunshine, "min"))}</span>
           </details>
         </>
       )}
@@ -108,8 +109,8 @@ function PostEntry({ near, timezone, children }: { near: NearPost; timezone: str
 function FrenchValues({ post }: { post: Post }) {
   return (
     <>
-      <span>{texts.postSnow(amount(post.depth, "cm"), amount(post.fresh, "cm"))}</span>
-      <span>{texts.postWeather(amount(post.air, "°C"), wind(post.windKmh, post.windFrom), amount(post.snowSurface, "°C"))}</span>
+      <span>{texts.postSnow(amount(post.depth, "cm", absentFeminine), amount(post.fresh, "cm", absentFeminine))}</span>
+      <span>{texts.postWeather(amount(post.air, "°C"), wind(post.windKmh, post.windFrom), amount(post.snowSurface, "°C", absentFeminine))}</span>
       <span>{texts.drift(post.drift ?? null)}</span>
       {post.avalanche && <span>{texts.avalanche(post.avalanche.kind, post.avalanche.altitude, post.avalanche.aspect)}</span>}
     </>
@@ -134,7 +135,7 @@ function Results({ answer, timezone }: { answer: Extract<NearbySnow, { status: "
         <ul className="forecast-models">
           {answer.plots.map((near) => (
             <PostEntry key={near.post.code} near={near} timezone={timezone}>
-              <span>{texts.plot(amount(near.post.depth, "cm"), amount(near.post.fresh, "cm"))}</span>
+              <span>{texts.plot(amount(near.post.depth, "cm", absentFeminine), amount(near.post.fresh, "cm", absentFeminine))}</span>
             </PostEntry>
           ))}
         </ul>

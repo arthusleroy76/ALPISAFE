@@ -106,3 +106,17 @@ test("la page Sources nomme les trois couches", async ({ page }) => {
   await expect(page.getByRole("row", { name: /Photographies aériennes/ })).toContainText("Licence Ouverte");
   await expect(page.getByRole("row", { name: /Relief LiDAR HD/ })).toContainText("France seulement");
 });
+
+test("le titre d’une couche affichée n’est pas répété par sa légende", async ({ page }) => {
+  await openMap(page);
+  await ecrins(page);
+  await openLayers(page, GROUP);
+  await page.getByRole("checkbox", { name: /^Relief fin/ }).check();
+  await page.getByRole("checkbox", { name: /^Photo aérienne/ }).check();
+  for (const region of ["Relief fin (LiDAR HD)", "Photo aérienne (IGN)"]) {
+    const legend = page.getByRole("region", { name: region });
+    await expect(legend).toHaveCount(1);
+    // Le titre reste pour les lecteurs d'écran, sans reprendre à l'écran celui de la ligne.
+    expect((await legend.getByRole("heading").boundingBox())!.width).toBeLessThanOrEqual(1);
+  }
+});

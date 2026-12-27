@@ -22,7 +22,7 @@ export type RailInput = {
 
 const clock = (time: number) => {
   const at = new Date(time);
-  return `${at.getHours()} h ${String(at.getMinutes()).padStart(2, "0")}`;
+  return `${at.getHours()}\u00a0h\u00a0${String(at.getMinutes()).padStart(2, "0")}`;
 };
 
 /**

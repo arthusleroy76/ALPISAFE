@@ -157,6 +157,8 @@ test("repère de gel : tableau du modèle étiqueté, altitude retenue, limites,
 
 test("repère de gel : service occupé ou en panne, aucun repère inventé", async ({ page, network }) => {
   await chooseStart(page);
+  // La météo est une page du site : plus un onglet des outils de la carte.
+  await expect(page.getByText("partent vers Open-Meteo, comme pour la page Météo.", { exact: false })).toBeVisible();
   network.down.add("weather-busy");
   await page.getByRole("button", { name: "Calculer le repère de gel" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "trop de demandes" })).toBeVisible();

@@ -23,6 +23,7 @@ export const snowTexts = {
   hour: "Heure",
   missing: "n. f.",
   absent: "non fourni",
+  absentFeminine: "non fournie",
   intro: "Deux sources séparées : un calcul de modèle et des mesures sur le terrain. Elles ne sont ni moyennées ni comparées, et chaque valeur dit ce qu’elle est.",
   model: {
     title: "Modèle",
@@ -61,7 +62,7 @@ export const snowTexts = {
     swissMore: "Humidité, précipitations, soleil",
     swissDetails: (humidity: string, rain: string, sun: string) => `Humidité de l’air ${humidity} · précipitations sur 10 min ${rain} · soleil sur 10 min ${sun}`,
     swissNoValue: "Aucune mesure dans le fichier du jour de cette station.",
-    noWeather: "Air et vent : non fourni depuis 48 h.",
+    noWeather: "Air et vent : non fournis depuis 48 h.",
     plot: (depth: string, fresh: string) => `Hauteur de neige ${depth} · neige fraîche sur 24 h ${fresh}`,
     postSnow: (depth: string, fresh: string) => `Hauteur de neige ${depth} · neige fraîche ${fresh}`,
     postWeather: (air: string, wind: string, surface: string) => `Air ${air} · vent ${wind} · surface de la neige ${surface}`,

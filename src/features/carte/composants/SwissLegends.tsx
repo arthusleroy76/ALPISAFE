@@ -32,7 +32,7 @@ export function SwissRoutesLegend() {
 export function SwissPhotoLegend() {
   return (
     <section aria-labelledby="swiss-photo-title" className="stack">
-      <h2 id="swiss-photo-title">Photo aérienne (swisstopo)</h2>
+      <h2 id="swiss-photo-title" className="sr-only">Photo aérienne (swisstopo)</h2>
       <ul className="limits" aria-label="Ce que la photo ne dit pas">
         <li>La neige et les glaciers visibles datent de la prise de vue, pas l’enneigement d’aujourd’hui.</li>
         <li>L’année change d’une région à l’autre et n’est pas écrite sur l’image.</li>

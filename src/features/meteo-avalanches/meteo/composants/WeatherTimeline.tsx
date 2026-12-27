@@ -65,9 +65,9 @@ export function WeatherTimeline({ day, forecast, window, passage, pick, onHour }
       <fieldset className="wx-frise">
         <legend>{texts.legend(day.label)}</legend>
         <div ref={scroller} className="wx-scroll">
-          <div className="wx-strip">
+          <div className="wx-strip" data-bare={window ? undefined : "true"}>
             <div className="wx-keys" aria-hidden="true">
-              <span>{texts.outing}</span><span>Heure</span><span>Temps</span><span>Air</span><span>Rafales</span><span /><span>Précip.</span>
+              <span>{window && texts.outing}</span><span>Heure</span><span>Temps</span><span>Air</span><span>Rafales</span><span /><span>Précip.</span>
             </div>
             {day.hours.map((hour) => {
               const share = top > 0 && hour.gusts !== null ? Math.round((hour.gusts / top) * 100) : 0;
