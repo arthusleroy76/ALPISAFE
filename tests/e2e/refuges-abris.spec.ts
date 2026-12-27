@@ -56,6 +56,24 @@ test("filtre par pays ; les états inconnus sont dits, sans filtre qui viderait 
   await expect(page.getByRole("combobox", { name: "Pays" })).toHaveValue("");
 });
 
+test("filtres : case carrée, vide tant qu'elle n'est pas cochée, avec une coche ensuite", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: /^Filtres/ }).click();
+  const shape = (box: ReturnType<Page["locator"]>) => box.evaluate((node) => {
+    const { width, height } = node.getBoundingClientRect();
+    return { square: Math.abs(width - height) < 1, corner: parseFloat(getComputedStyle(node).borderTopLeftRadius) < 8, mark: getComputedStyle(node, "::after").content !== "none" };
+  });
+  for (const name of ["Refuge", "Bivouac", "Local d’hiver signalé"]) {
+    const box = page.getByRole("checkbox", { name, exact: true });
+    // Vide, la case ne porte aucun point : elle ne se lit pas comme déjà cochée.
+    expect(await shape(box), name).toEqual({ square: true, corner: true, mark: false });
+    await box.focus();
+    await page.keyboard.press("Space");
+    await expect(box).toBeChecked();
+    expect(await shape(box), name).toEqual({ square: true, corner: true, mark: true });
+  }
+});
+
 test("fiche ouverte depuis la liste : six états, source et date ; retour à la ligne, et « précédent » respecté", async ({ page }) => {
   await open(page);
   await search(page).fill("gouter");

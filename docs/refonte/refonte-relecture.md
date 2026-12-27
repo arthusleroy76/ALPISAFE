@@ -222,7 +222,8 @@ Corrigé (tests vus échouer d'abord, sauf la note de position) :
 
 Signalé, non corrigé :
 
-- Cases rondes des filtres : vides, elles portent un point et se lisent comme cochées. Le 23/12, la personne n'a accepté la case carrée que pour les deux listes de matériel ; à elle de dire si les filtres la prennent aussi.
+- **Corrigé le même jour, à la demande de la personne** (branche `refonte/refuges-cases-carrees`) : cases rondes des filtres, qui portaient un point une fois vides et se lisaient comme cochées. Elles prennent la case carrée des listes de matériel, vide puis avec une coche. Vu à 412 px clair et sombre, 768 px clair, 1280 px sombre, et essayé au clavier.
+- Filtres ouverts : le libellé « Fiabilité » colle à la note du local d'hiver, sans l'écart qui sépare les autres champs.
 - Sans position ni recherche, la liste, des milliers de lieux à l’ouverture, est alphabétique. La trier depuis le centre de la carte serait plus utile, mais change le classement (agent `itineraires-refuges`).
 - « Refuge de Tête Routesse » : faute de la liste swisstopo, reprise telle quelle.
 
