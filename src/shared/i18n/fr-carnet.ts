@@ -62,7 +62,7 @@ export const frCarnet = {
     conflicts: "Gardées ici dans une autre version, pas remplacées :",
     moment: (day: string, hour: string) => `le ${day} à ${hour}`,
     inFile: (moment: string) => `Dans le fichier : enregistrée ${moment}.`,
-    here: (moment: string, title: string) => `Ici : enregistrée ${moment}${title && `, sous le nom « ${title} »`}.`,
+    here: (moment: string, title: string) => `Ici : enregistrée ${moment}${title && `, sous le nom «\u00a0${title}\u00a0»`}.`,
     hereUnreadable: "Ici : illisible.",
     unknownDate: "à une date inconnue",
     take: "Prendre la version du fichier",

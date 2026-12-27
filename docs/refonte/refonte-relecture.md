@@ -246,6 +246,7 @@ Corrigé (affichage et textes, tests dans `carnet.spec.ts` et `carnet-mobile.spe
 - « Noter » se lisait comme « mettre une note » : « Ajouter une note ».
 - « Garder une copie » : la phrase sur l'application ajoutée à l'écran d'accueil passe derrière un « i » ; l'avertissement sur le contenu du fichier a sa ligne, au-dessus des boutons.
 - « Préparer », première page : sans sortie à reprendre, un titre « Reprendre » coiffait une liste vide.
+- Vu à la vérification (chef d'orchestre), à 412 px : un nom sur deux lignes touchait sa date, « Terminé » touchait le champ de la note, et un guillemet restait seul en fin de ligne dans un conflit.
 
 Signalé, non corrigé (logique, agent `sortie`) : « Relire » d'une sortie faite affiche encore « À vérifier », propose « Reprendre : Météo » en action principale et « Donner le programme » avec un retour prévu à une date passée.
 

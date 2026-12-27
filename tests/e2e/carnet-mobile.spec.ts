@@ -43,3 +43,20 @@ test("au doigt : « Plus » reste à côté du nom, les trois réponses sur une 
     expect(when.y - middle(name)).toBeLessThanOrEqual(22);
   }
 });
+
+test("un nom sur plusieurs lignes et le champ de la note ne collent pas à ce qui suit", async ({ page }) => {
+  await seed(page, [outing({ id: "a", title: "Traversée fictive des arêtes au nom bien trop long pour une ligne", status: "faite", date: day(-3), done: { on: day(-3), note: "" } })]);
+  const row = page.locator("#sortie-a");
+  const text = await row.locator(".carnet-name").evaluate((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return { bottom: range.getBoundingClientRect().bottom + scrollY, lines: range.getBoundingClientRect().height / 24 };
+  });
+  expect(text.lines).toBeGreaterThan(1.5);
+  const when = await row.locator(".carnet-meta").first().evaluate((node) => node.getBoundingClientRect().top + scrollY);
+  expect(when - text.bottom).toBeGreaterThanOrEqual(3);
+
+  await page.getByRole("button", { name: /^Ajouter une note/ }).tap();
+  const [field, close] = [(await page.getByRole("textbox").boundingBox())!, (await page.getByRole("button", { name: "Terminé" }).boundingBox())!];
+  expect(close.y - (field.y + field.height)).toBeGreaterThanOrEqual(8);
+});
