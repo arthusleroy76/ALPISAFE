@@ -1,6 +1,6 @@
 /** Modèles à maille fine et écart entre scénarios : textes à part de `fr.ts`. */
 export const ensembleTexts = {
-  fine: "Modèles à maille fine (2 jours)",
+  fine: "Modèles à maille fine (33 h à 5 jours selon le modèle)",
   fineNote: "Mailles de 1 à 2 km, portées courtes. Une maille fine reste une moyenne de zone, pas la mesure d’une crête ou d’un couloir.",
   cells: { beyond: "hors portée du modèle", "not-provided": "non fourni par ce modèle", uncovered: "—", missing: "n. f." },
   uncovered: "ne couvre pas ce point",

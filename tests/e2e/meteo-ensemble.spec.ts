@@ -3,7 +3,7 @@ import { expect, openMap, test, type Network } from "./support";
 
 const ensembleCalls = (network: Network) => network.requests.filter((r) => r.url.includes("ensemble-api.open-meteo.com"));
 const fineCalls = (network: Network) => network.requests.filter((r) => r.url.includes("meteofrance_arome_france_hd%2C"));
-const fineToggle = (page: Page) => page.getByRole("checkbox", { name: "Modèles à maille fine (2 jours)" });
+const fineToggle = (page: Page) => page.getByRole("checkbox", { name: "Modèles à maille fine (33 h à 5 jours selon le modèle)" });
 const compare = (page: Page) => page.getByRole("button", { name: "Comparer les modèles" });
 const table = (page: Page) => page.getByRole("table", { name: /Comparaison heure par heure/ });
 const scenarios = (page: Page) => page.getByRole("button", { name: "Voir l’écart entre les scénarios d’ICON-EU (DWD)" });

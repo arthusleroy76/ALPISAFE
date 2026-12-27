@@ -4,7 +4,7 @@ Recherche : `2026-12-27-sources-meteo-modeles.md`, section 1. Aucun nouvel écra
 
 ## Modèles à maille fine
 
-Un interrupteur « Modèles à maille fine (2 jours) » dans le comparateur : il remplace les quatre modèles au lieu de les compléter, parce que neuf colonnes ne se lisent pas sur un téléphone. Quatre modèles restent le choix par défaut. Chaque groupe est demandé au clic, puis gardé.
+Un interrupteur « Modèles à maille fine (33 h à 5 jours selon le modèle) » dans le comparateur : il remplace les quatre modèles au lieu de les compléter, parce que neuf colonnes ne se lisent pas sur un téléphone. Quatre modèles restent le choix par défaut. Chaque groupe est demandé au clic, puis gardé.
 
 | Modèle | `models=` | Maille, portée | Heure du calcul (`meta.json`) |
 |---|---|---|---|
