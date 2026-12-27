@@ -1,10 +1,18 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, goToStep, importTrack, info, openMap, openSearch, readCenter, test, type Network } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.startsWith("https://www.refuges.info")).map((r) => new URL(r.url));
 const section = (page: Page) => page.getByRole("region", { name: "Refuges et cabanes" });
 const around = (page: Page) => section(page).getByRole("button", { name: "Autour du centre de la carte" });
 const results = (page: Page) => section(page).getByRole("list", { name: "Hébergements trouvés" }).getByRole("button");
+const top = async (locator: Locator) => (await locator.boundingBox())!.y;
+const fontSize = (locator: Locator) => locator.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
+/** Bord gauche du texte lui-même, marges intérieures comprises. */
+const textLeft = (locator: Locator) => locator.evaluate((node) => {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return range.getBoundingClientRect().left;
+});
 
 async function openPlaces(page: Page) {
   await openMap(page);
@@ -32,6 +40,8 @@ test("autour du centre : rien ne part avant le bouton, et l'inconnu reste inconn
   await expect(section(page).getByText("ne rend pas son accès praticable", { exact: false })).toBeVisible();
   await expect(section(page).getByText("© Les contributeurs de Refuges.info", { exact: false })).toBeVisible();
   await expect(section(page).getByRole("link", { name: "CC BY-SA 2.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/2.0/deed.fr");
+  // Le résultat avant le réglage de la carte.
+  expect(await top(results(page).first())).toBeLessThan(await top(section(page).getByRole("checkbox", { name: "Montrer les hébergements trouvés sur la carte" })));
   await around(page).click();
   await expect(results(page)).toHaveCount(2);
   // Les hébergements, puis les points d'eau et passages : deux demandes, jamais refaites.
@@ -45,6 +55,11 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
   const sheet = section(page).getByRole("article", { name: "Gîte Imaginaire" });
   await expect(sheet).toContainText("Commune fictive");
+  const heading = sheet.getByRole("heading", { level: 3 });
+  expect(await fontSize(heading)).toBeGreaterThan(await fontSize(sheet.getByText("12 places indiquées")));
+  expect(await textLeft(sheet.getByRole("button", { name: "Revenir à la liste" }))).toBeCloseTo(await textLeft(heading), 0);
+  const firstComment = sheet.getByRole("list", { name: "Commentaires de refuges.info" }).getByRole("listitem").first();
+  expect(await textLeft(firstComment.getByRole("link"))).toBeCloseTo(await textLeft(firstComment.getByText("Par Pseudo Inventé")), 0);
   // Le texte est montré tel quel : aucun balisage n'est interprété.
   await expect(sheet).toContainText("Par le sentier fictif <b>sans balisage</b>.");
   await expect(sheet).toContainText("Eau à moins de 100m");
@@ -86,6 +101,8 @@ test("points d'eau et passages délicats : à part des hébergements, datés, av
   await expect(points).toContainText("Fiche modifiée le 5 juin 2025");
   await expect(points.getByRole("link", { name: /Voir la fiche sur refuges.info/ }).first()).toHaveAttribute("href", "https://www.refuges.info/point/21/fictif/");
   await expect(points).toContainText("Passage délicat : Passage Fictif");
+  // Deux longueurs côte à côte : la distance dit d'où elle est comptée.
+  await expect(points.locator("summary").first()).toContainText(/· à \d.*du centre/);
   await expect(results(page)).toHaveCount(2);
 });
 
@@ -96,12 +113,20 @@ test("camptocamp : rien avant son bouton, fiche à la demande, inconnu dit non r
   await expect(block.getByRole("button", { name: "camptocamp autour du centre" })).toBeVisible();
   expect(relay()).toEqual([]);
   await block.getByRole("button", { name: "camptocamp autour du centre" }).click();
-  await block.getByRole("list", { name: "Points de passage camptocamp" }).getByRole("button", { name: /Refuge Camptocamp Inventé/ }).click();
+  const found = block.getByRole("list", { name: "Points de passage camptocamp" }).getByRole("button", { name: /Refuge Camptocamp Inventé/ });
+  await expect(found).toContainText(/· à \d.*du centre · camptocamp/);
+  // Le pictogramme tient sur la ligne du nom.
+  const name = (await found.locator("strong").boundingBox())!;
+  expect(name.height).toBeLessThan(2 * await fontSize(found.locator("strong")));
+  await found.click();
   const sheet = block.getByRole("article", { name: "Refuge Camptocamp Inventé" });
   await expect(sheet).toContainText("clé nécessaire");
   await expect(sheet).toContainText("non renseigné");
   await expect(sheet).toContainText("Fiche modifiée le 2 mars 2025");
   await expect(sheet).toContainText("Contributeurs : Autrice Inventée.");
+  const heading = sheet.getByRole("heading", { level: 4 });
+  expect(await fontSize(heading)).toBeGreaterThan(await fontSize(sheet.getByText("Refuge · 2 100 m")));
+  expect(await textLeft(sheet.getByRole("button", { name: "Revenir à la liste camptocamp" }))).toBeCloseTo(await textLeft(heading), 0);
   await expect(sheet.getByRole("link", { name: /Voir ou corriger sur camptocamp/ })).toHaveAttribute("href", "https://www.camptocamp.org/waypoints/301");
   expect(relay()).toHaveLength(2);
   expect(network.unexpected).toEqual([]);
@@ -220,6 +245,8 @@ test("noter un refuge dans la sortie : sans trace rien à noter, avec une trace 
   await openSearch(page, "Refuges et cabanes");
   await around(page).click();
   await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
+  // L'action principale vient en premier.
+  await expect(sheet.getByRole("button", { name: /^(Noter dans ma sortie|Voir sur la carte)$/ })).toHaveText(["Noter dans ma sortie", "Voir sur la carte"]);
   await sheet.getByRole("button", { name: "Noter dans ma sortie" }).click();
   await expect(sheet.getByText("Noté dans ma sortie")).toBeVisible();
 
@@ -230,6 +257,8 @@ test("noter un refuge dans la sortie : sans trace rien à noter, avec une trace 
   await expect(kept.getByRole("listitem")).toContainText("Gîte Imaginaire");
   await expect(kept.getByRole("listitem")).toContainText("copié le");
   await expect(kept).toContainText("n’est pas un refuge ouvert");
+  // Sous « Retirer », pas de trait : arrondi par le bouton, il dessinait un arc sous le mot.
+  await expect(kept.getByRole("button", { name: "Retirer Gîte Imaginaire" })).toHaveCSS("border-bottom-width", "0px");
 
   await goToStep(page, "Fiche");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger la fiche" }).click()]);

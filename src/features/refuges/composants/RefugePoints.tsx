@@ -10,6 +10,7 @@ import { LICENCE_URLS } from "@/shared/validation/links";
 import { sourceDay } from "@/features/itineraires/logique/routes";
 import type { WaypointDetails, WaypointType } from "@/features/itineraires/logique/waypoints";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
+import { fr } from "@/shared/i18n/fr";
 import { frPoints } from "@/shared/i18n/fr-points";
 import { providers } from "@/shared/providers";
 import type { Refuges } from "./useRefuges";
@@ -44,7 +45,7 @@ export function TerrainPoints({ refuges, onShow }: { refuges: Refuges; onShow: S
                 return (
                   <li key={point.id}>
                     <details className="more">
-                      <summary>{t.kind[point.type]} : {point.name} · {altitude(point.altitude)} · {formatDistance(point.distanceM)}</summary>
+                      <summary>{t.kind[point.type]} : {point.name} · {altitude(point.altitude)} · {fr.refuges.distance(formatDistance(point.distanceM), search.kind)}</summary>
                       {point.texts.map((block) => <p key={block.title} className="hut-text">{block.title} : {block.text}</p>)}
                       <p className="hint">{modified ? t.modified(modified) : t.noDate}</p>
                       <button type="button" className="button button-quiet" onClick={() => onShow({ id: point.id, name: point.name, kind: t.kind[point.type], lng: point.lng, lat: point.lat })}>{frPoints.show}</button>
@@ -161,7 +162,7 @@ export function C2cPoints({ refuges, center, segments, onShow }: { refuges: Refu
               <li key={point.id}>
                 <button type="button" onClick={() => void refuges.showWaypoint(point)}>
                   <strong>{picto && <Icon name={picto} size={16} />} {point.name}</strong>
-                  <span>{t.types[point.type]} · {altitude(point.altitude)} · {formatDistance(point.distanceM)} · camptocamp</span>
+                  <span>{t.types[point.type]} · {altitude(point.altitude)} · {fr.refuges.distance(formatDistance(point.distanceM), search.kind)} · camptocamp</span>
                 </button>
               </li>
             );
