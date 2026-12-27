@@ -77,6 +77,10 @@ Parmi les déclarations publiées d'un champ qui couvrent le jour :
 2. une valeur restrictive **sans fin** l'emporte sur une valeur contraire qui a commencé avant elle, même déclarée après : « gardé », déclaré aujourd'hui, ne masque pas « non gardé à partir du 5 janvier » le jour venu ;
 3. sinon, la dernière **déclarée** l'emporte. « Toujours vrai » ne change pas cet ordre.
 
+Quand la valeur qui l'emporte est restrictive, les autres valeurs restrictives en cours du même champ s'affichent aussi, chacune avec ses dates et son statut, la dernière déclarée en tête après elle : aucune fermeture n'en cache une autre. Exception : une restriction sans fin déjà levée, c'est-à-dire suivie d'une valeur contraire commencée et déclarée après elle. La contradiction avec « État » est dite une fois par champ.
+
+Une période à venir dont la durée du champ est passée reste sous « À venir » et se dit « Annoncé …, déclaré le …, pas reconfirmé depuis », qu'elle ferme ou qu'elle ouvre. Elle n'est jamais « à actualiser » avant son début.
+
 `restrictions` et `information` ne se remplacent pas : toutes celles du jour s'affichent.
 
 Le formulaire signale une fermeture datée qui chevauche la nouvelle valeur et propose de la retirer. Rouvrir au milieu d'une longue fermeture demande de la retirer, puis d'en déclarer une plus courte.
@@ -134,6 +138,7 @@ Une habilitation retirée ou expirée ne donne plus rien, dès l'appel suivant :
 - **`/fr/refuges/gardien`** : ses refuges, puis pour chacun les six états avec leur valeur, leur date et trois gestes (changer, « Toujours vrai », retirer). Un formulaire court par champ : valeur, « à partir de », « jusqu'au » facultatif. Les périodes à venir sont listées à part.
 - **`/fr/refuges/administration`** : à valider, habilitations, données périmées, journal. Un compte ordinaire voit « Page introuvable » et aucune fonction d'administration ne lui répond.
 - **Fiche publique** : bloc « Déclaré par le refuge », distinct de « État » et de « Selon les organismes publics ». Il ne change aucune valeur des autres blocs. Un champ sans déclaration n'y figure pas ; aucun champ n'est déduit d'un autre. Périmé : « À actualiser », avec la dernière information et sa date.
+- Le bloc précède « État ». Un texte libre reste dans la langue de son auteur. Quand une déclaration actuelle, ou une fermeture datée en cours annoncée et non reconfirmée, diffère d'un état connu du bloc « État », une ligne le dit sans trancher. Le bloc compte les jours à l'heure de Paris. « À reconfirmer après » n'est pas écrit quand la période finit avant. Ses mots viennent de la page, pour dire la lecture en cours, ou son échec, avant même que le paquet du bloc soit arrivé.
 - La fiabilité affichée est « Déclaré », jamais « Confirmé » : une validation par AlpiSafe porte sur l'auteur, pas sur le terrain.
 
 ## Lots
@@ -156,7 +161,7 @@ Ni Docker, ni CLI Supabase, ni PostgreSQL sur la machine. Les essais tournent da
 - Fiches, catégories, imports et sources dans l'administration : le catalogue est en fichiers, relus par Git. Les modifier depuis le site demanderait de le passer en base.
 - Liens personnels, e-mails, relances : phase 4. Un lien reçu par e-mail ne remplacera jamais la connexion.
 - Signalements, suivi, alertes : phase 5.
-- Espace gardien en d'autres langues que le français.
+- Espace gardien en d'autres langues que le français (la fiche publique dit les déclarations dans les cinq).
 
 ## Retour arrière
 
