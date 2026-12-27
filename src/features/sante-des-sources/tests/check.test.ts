@@ -1,0 +1,62 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createHealthCheck, type Probe } from "@/features/sante-des-sources/donnees/check";
+
+const answering = (status: string, receivedAt?: number) => () => Promise.resolve({ status, receivedAt });
+const states = (sources: Array<{ id: string; state: string }>) => Object.fromEntries(sources.map(({ id, state }) => [id, state]));
+
+describe("vérification des sources relayées", () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("traduit la réponse d’un relais en l’un des quatre états", async () => {
+    const off = vi.fn(answering("ok"));
+    const check = createHealthCheck({
+      now: () => 5_000,
+      probes: [
+        { id: "slf-bulletin", enabled: true, read: answering("ok", 1_000) },
+        { id: "meteofrance-bulletin", enabled: true, read: answering("none") },
+        { id: "euregio", enabled: true, read: answering("failed") },
+        { id: "aran", enabled: false, read: off },
+        { id: "webcams", enabled: true },
+      ],
+    });
+    const report = await check();
+    expect(report).toEqual({
+      checkedAt: 5_000,
+      sources: [
+        { id: "slf-bulletin", state: "ok", receivedAt: 1_000 },
+        { id: "meteofrance-bulletin", state: "ok" },
+        { id: "euregio", state: "failed" },
+        { id: "aran", state: "off" },
+        { id: "webcams", state: "untested" },
+      ],
+    });
+    expect(off).not.toHaveBeenCalled();
+  });
+
+  it("un relais qui rejette ou dépasse le délai n’empêche pas les autres", async () => {
+    vi.useFakeTimers();
+    const probes: Probe[] = [
+      { id: "slf-bulletin", enabled: true, read: () => Promise.reject(new Error("https://exemple.invalid ?cle=secret")) },
+      { id: "euregio", enabled: true, read: () => new Promise(() => {}) },
+      { id: "aran", enabled: true, read: answering("ok", 1) },
+    ];
+    const pending = createHealthCheck({ probes, now: () => 0 })();
+    await vi.advanceTimersByTimeAsync(8_000);
+    const report = await pending;
+    expect(states(report.sources)).toEqual({ "slf-bulletin": "failed", euregio: "failed", aran: "ok" });
+    expect(JSON.stringify(report)).not.toContain("secret");
+  });
+
+  it("garde sa réponse entière une minute, y compris entre deux demandes simultanées", async () => {
+    let time = 0;
+    const read = vi.fn(answering("ok", 1));
+    const check = createHealthCheck({ probes: [{ id: "aran", enabled: true, read }], now: () => time });
+    await Promise.all([check(), check()]);
+    time = 59_999;
+    expect((await check()).checkedAt).toBe(0);
+    expect(read).toHaveBeenCalledTimes(1);
+    time = 60_000;
+    expect((await check()).checkedAt).toBe(60_000);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+});
