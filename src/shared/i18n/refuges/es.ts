@@ -105,7 +105,7 @@ export const es: RefugesWords = {
     altitudeMin: "Altitud mínima (m)",
     altitudeMax: "Altitud máxima (m)",
     winterRoom: "Refugio de invierno indicado",
-    winterRoomHint: "Indicado por la fuente: que existe, no que esté disponible. Se descartan las indicaciones sin fecha o de más de 2 años; el local puede existir de todos modos.",
+    winterRoomHint: "Indicado por la fuente: que existe, no que esté disponible. Se descartan las indicaciones sin fecha o de más de 2 años; el local puede existir de todos modos. Este filtro no tiene en cuenta una capacidad indicada sin esa mención.",
     anyValue: "Indiferente",
     reliability: "Fiabilidad",
     unknownStates: "Información hoy desconocida para todos los lugares: {states}.",

@@ -90,7 +90,7 @@ export const fr = {
     altitudeMin: "Altitude minimale (m)",
     altitudeMax: "Altitude maximale (m)",
     winterRoom: "Local d’hiver signalé",
-    winterRoomHint: "Signalé par la source : son existence, pas sa disponibilité. Un signalement sans date ou de plus de 2 ans est écarté ; le local peut exister quand même.",
+    winterRoomHint: "Signalé par la source : son existence, pas sa disponibilité. Un signalement sans date ou de plus de 2 ans est écarté ; le local peut exister quand même. Une capacité écrite sans signalement n’est pas prise par ce filtre.",
     anyValue: "Peu importe",
     reliability: "Fiabilité",
     unknownStates: "Information inconnue aujourd’hui pour toutes les structures : {states}.",

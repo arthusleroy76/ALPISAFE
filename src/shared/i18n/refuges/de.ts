@@ -105,7 +105,7 @@ export const de: RefugesWords = {
     altitudeMin: "Mindesthöhe (m)",
     altitudeMax: "Höchsthöhe (m)",
     winterRoom: "Winterraum gemeldet",
-    winterRoomHint: "Von der Quelle gemeldet: dass es ihn gibt, nicht dass er verfügbar ist. Meldungen ohne Datum oder älter als 2 Jahre werden weggelassen; den Raum kann es trotzdem geben.",
+    winterRoomHint: "Von der Quelle gemeldet: dass es ihn gibt, nicht dass er verfügbar ist. Meldungen ohne Datum oder älter als 2 Jahre werden weggelassen; den Raum kann es trotzdem geben. Eine Platzzahl ohne diese Meldung berücksichtigt der Filter nicht.",
     anyValue: "Egal",
     reliability: "Verlässlichkeit",
     unknownStates: "Heute für keinen Ort bekannt: {states}.",

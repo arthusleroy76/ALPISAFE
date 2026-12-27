@@ -75,7 +75,7 @@ L'état « Réservation » garde la valeur `non-necessaire` : un gardien peut la
 
 - **Services et équipements** : après les lignes actuelles, dans cet ordre quand la source dit quelque chose : Lits indiqués (juste après Capacité), Cuisine, Chiens, Espèces, Carte bancaire, Nuitée. Une valeur trop ancienne s'affiche comme aujourd'hui (« Inconnu », puis la dernière information et sa date). Les nouveaux champs n'entrent pas dans la phrase « Inconnu : … » : la fiche a été raccourcie le 27/12/2026 et un bivouac n'a pas à lister « carte bancaire ».
 - **Ouverture** : « Fermé à clé », après la période habituelle. L'état « Ouverture » n'en est jamais déduit.
-- **Espace hiver** : « Capacité du local d'hiver ». Le filtre « Local d'hiver signalé » retient un lieu quand `winter_room=yes` est en cours de validité, ou quand une capacité du local d'hiver l'est (730 jours, comme sur la fiche ; deux capacités différentes comptent aussi) et qu'aucune source n'écrit « pas de local d'hiver », même autrefois. La fiche n'en déduit aucun « Local d'hiver signalé : Oui ».
+- **Espace hiver** : « Capacité du local d'hiver ». Le filtre « Local d'hiver signalé » ne lit que `winter_room=yes` : son aide dit qu'une capacité écrite sans signalement n'est pas prise.
 - **Réservation** : « Réservation possible : Oui », « Non » ou « Pour les membres seulement ».
 - Une phrase de limite sous une valeur actuelle, par le même mécanisme que « Cela ne dit pas qu'il est disponible » pour le local d'hiver, rangé en table plutôt qu'écrit dans le composant.
 
@@ -114,15 +114,13 @@ Les quatre autres langues (`en`, `it`, `es`, `de`) reçoivent les mêmes mots. A
 - « Places en hiver » devient « Capacité du local d'hiver », et 253 fiches de plus l'affichent (5 avant, 258 après).
 - 163 fiches ne montrent plus « Non nécessaire » à la réservation (162 en dernière information, 1 comme valeur actuelle), mais « Réservation possible : Non » (au 28/12/2026 : 21 valeurs actuelles, 142 en dernière information).
 - Un « Repas : Oui » dont l'objet n'a pas été modifié depuis plus de 365 jours devient une dernière information.
-- Le filtre « Local d'hiver signalé » retient 206 lieux de plus (138 avant, 344 après, comptés au 28/12/2026).
-- Les fichiers des cases grossissent ; `points.json` garde son format, et sa colonne `winterRoom` porte aussi les capacités (610 067 à 657 246 octets, 194 228 à 196 670 compressé).
+- Les fichiers des cases grossissent ; `points.json` garde son format.
 
 ## Vérifications attendues
 
 - Chaque règle a son test, vu échouer avant le code : valeurs lues, valeurs ignorées, natures, carte bancaire (toutes les combinaisons du paragraphe), deux capacités d'hiver différentes, `dinner`, `reservation=no` et `members_only`.
 - Fiche : place de chaque ligne, phrase de limite sous une valeur actuelle seulement, phrase « Inconnu » inchangée.
 - Import relancé depuis le cache, sans réseau, puis l'import des organismes publics : mêmes identifiants, comptes du rapport cohérents avec le tableau « Ce que la source contient ».
-- Filtre du local d'hiver : capacité seule en cours ou trop ancienne, avec un « non » en cours ou ancien, deux capacités différentes, « oui » seul, « oui » trop ancien et capacité en cours ; colonne `winterRoom` de `points.json`.
 - Les cinq langues ont les mêmes clés.
 - `npm run typecheck`, `eslint`, `vitest`, `npm run build`, parcours `refuges-abris`, `refuges`, `outil-refuges`, `langues`, `panneau` et `performance`.
 - Fiche regardée à 412, 768 et 1280 px, en clair et en sombre.
