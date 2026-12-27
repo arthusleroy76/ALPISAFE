@@ -13,6 +13,13 @@ const note = (id: string, observedOn: string) => ({ id, kind: "terrain" as const
 const night = (booking: "a-faire" | "complet") => ({ planned: true, hut: "Refuge fictif", booking, bookedFor: "", bookedHut: "" });
 
 describe("relire la préparation", () => {
+  it("dit une sortie faite, sans mettre sa date passée « à vérifier »", () => {
+    const outing = { ...withWhen(draft(), { date: "2026-12-01" }), status: "faite" as const, done: { on: "2026-12-01", note: "" } };
+    const review = buildReview(outing, now);
+    expect(review.filled.find((line) => line.id === "etat")?.text).toBe("Sortie faite. Tout ce qui est noté reste là.");
+    expect(ids(review, "toCheck")).not.toContain("date");
+  });
+
   it("liste ce qui manque à un brouillon vide", () => {
     const review = buildReview(draft(), now);
     expect(ids(review, "toCheck")).toEqual(["date", "meteo", "terrain", "depart", "repli"]);

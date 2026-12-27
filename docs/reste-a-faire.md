@@ -150,6 +150,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Massif du bulletin français proposé d’après le lieu, fait le 24/12/2026** (conception `superpowers/specs/2026-12-24-massif-du-lieu-design.md`) : contours de Météo-France, recherche sur l’appareil, 35 massifs dans la liste « Ou un massif » (Pyrénées et Corse comprises), Andorre retirée, contours grossiers de `coverage.ts` élargis pour couvrir tous les massifs. **Reste** : vérification à l’écran ; relancer `scripts/bra-massifs.mjs` si Météo-France publie une nouvelle liste ; le croisement trace et bulletin et le suivi gardent le massif choisi à la main ; renvoi vers le service andorran (page à lire d’abord).
 
+**Mes sorties, lot 15, version sans compte faite le 27/12/2026** (page `/fr/sorties` : prochaine sortie, date passée, à venir, « Un jour », faites avec une note, annulées, copie en fichier ; état « faite » ; conception `superpowers/specs/2026-12-27-mes-sorties-design.md`). **Reste** : essai sur un vrai téléphone (Safari : téléchargement et reprise du fichier, effacement après sept jours) ; validation de la personne à l'écran ; synchronisation et liens partagés avec les comptes.
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 

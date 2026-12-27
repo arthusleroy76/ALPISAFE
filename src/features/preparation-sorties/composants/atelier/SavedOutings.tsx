@@ -64,7 +64,7 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
             <li key={outing.id}>
               <p>
                 <strong>{outing.title}</strong>
-                {outing.status !== "preparation" && <> · <span className="pill">{outing.status === "annulee" ? fr.saved.statusCancelled : fr.saved.statusReported}</span></>}
+                {outing.status !== "preparation" && <> · <span className="pill">{fr.saved.status[outing.status]}</span></>}
               </p>
               {outing.details.area.trim() && <p className="hint">{outing.details.area.trim()}</p>}
               {planned(outing) && <p className="hint">{planned(outing)}</p>}
@@ -92,7 +92,7 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
                   <button type="button" className="button button-quiet" onClick={() => setDoomed(outing.id)} aria-label={`Supprimer ${outing.title}`}>Supprimer</button>
                 )}
                 {outing.main && accountAction?.(outing)}
-                {outing.main && outing.status !== "annulee" && <FollowButton outing={outing} />}
+                {outing.main && outing.status !== "annulee" && outing.status !== "faite" && <FollowButton outing={outing} />}
                 {!outing.main && follows[outing.id] && (
                   <>
                     <button type="button" className="button button-quiet" onClick={() => stopFollow(outing.id)} aria-label={`${fr.alerts.unfollow} : ${outing.title}`}>{fr.alerts.unfollow}</button>

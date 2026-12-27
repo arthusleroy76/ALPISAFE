@@ -1,9 +1,9 @@
 import type { SavedOuting } from "./saved";
 
 /** Où en est le projet : la personne le dit elle-même, AlpiSafe n'en déduit rien. */
-export type OutingStatus = "preparation" | "reportee" | "annulee";
+export type OutingStatus = "preparation" | "reportee" | "annulee" | "faite";
 
-const STATUSES: readonly OutingStatus[] = ["preparation", "reportee", "annulee"];
+const STATUSES: readonly OutingStatus[] = ["preparation", "reportee", "annulee", "faite"];
 
 /** Absent ou inconnu : la sortie est en préparation, comme avant l'ajout de l'état. */
 export const readStatus = (value: unknown): OutingStatus => STATUSES.find((status) => status === value) ?? "preparation";

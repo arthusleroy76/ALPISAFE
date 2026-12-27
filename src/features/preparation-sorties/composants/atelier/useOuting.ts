@@ -8,7 +8,7 @@ import type { KeptHut } from "@/features/preparation-sorties/logique/sortie/huts
 import type { Line } from "@/features/preparation-sorties/logique/sortie/pack";
 import { EMPTY_DETAILS, type Details } from "@/features/preparation-sorties/logique/sortie/details";
 import { EMPTY_RATING, type Rating, type TrackRating } from "@/features/preparation-sorties/logique/sortie/rating";
-import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import type { Done, SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { readFromDevice } from "@/features/preparation-sorties/donnees/outing-store";
 import { DEFAULT_TIMING, type Timing } from "@/features/preparation-sorties/logique/sortie/schedule";
 import type { TrackPrep } from "@/features/preparation-sorties/logique/sortie/swap";
@@ -27,8 +27,10 @@ export type OutingState = {
   base: SavedOuting | null;
   /** Compte les ouvertures d'une sortie gardée : la référence des changements repart à chacune. */
   opened: number;
-  /** Où en est le projet : en préparation, reporté ou annulé. */
+  /** Où en est le projet : en préparation, reporté, annulé ou fait. */
   status: OutingStatus;
+  /** Noté depuis « Mes sorties » : la carte le transporte sans y toucher. */
+  done: Done | null;
   timing: Timing;
   checkpoints: Checkpoint[];
   /** Repères du fichier trop éloignés de la trace pour avoir une heure de passage. */
@@ -53,7 +55,7 @@ export type OutingState = {
 };
 
 const EMPTY: OutingState = {
-  title: "", savedId: null, base: null, opened: 0, status: "preparation", timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
+  title: "", savedId: null, base: null, opened: 0, status: "preparation", done: null, timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0, variant: null, variantError: null, planB: EMPTY_PLAN_B, rating: EMPTY_RATING,
   details: EMPTY_DETAILS, checklist: [], pack: [], huts: [], nights: [], dayStarts: [], prep: null, step: "objectif",
 };
 

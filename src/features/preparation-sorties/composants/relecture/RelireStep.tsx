@@ -66,6 +66,7 @@ function Body() {
       <RouteRatings outing={outing} credit />
       <RouteSourceBlock outing={outing} />
       <ShareProgramme key={outing.id} outing={outing} />
+      <p className="prep-links"><Link href="/fr/sorties" prefetch={false}>{t.mine}</Link></p>
       <Remove />
     </>
   );

@@ -1,4 +1,5 @@
 /** « Relire » : ce qu'il reste à vérifier, ce que personne n'a évalué, ce qui est noté. Aucun verdict. */
+import { fr } from "@/shared/i18n/fr";
 import { SIGN_LABELS } from "@/shared/i18n/fr-pictos";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
@@ -69,11 +70,11 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   const { night } = prep;
 
   if (outing.status !== "preparation") {
-    note("lieu", "etat", "État de la sortie", outing.status === "annulee" ? "Sortie annulée. Tout ce qui est noté reste là." : "Sortie reportée.");
+    note("lieu", "etat", "État de la sortie", fr.prepare.status[outing.status]);
   }
 
   if (!when) check("lieu", "date", "Date", outing.status === "reportee" ? "Sortie reportée : aucune nouvelle date." : "Date pas encore fixée.", "Compléter");
-  else if (range.status === "past") check("lieu", "date", "Date", `Date passée : ${whenText(when)}.`, "Modifier");
+  else if (range.status === "past" && outing.status !== "faite") check("lieu", "date", "Date", `Date passée : ${whenText(when)}.`, "Modifier");
   else if (!date) check("lieu", "date", "Date", `Jour pas encore choisi, ${whenText(when)}.`, "Compléter");
 
   states.lieu.reasons.forEach((reason, i) => check("lieu", `trace-${i}`, "Lieu et date", reason, "Revoir"));

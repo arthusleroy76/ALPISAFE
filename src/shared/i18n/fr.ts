@@ -83,8 +83,7 @@ export const fr = {
       resumeTitle: "Reprendre",
       resume: "Reprendre",
       noDate: "sans date",
-      postponed: "reportée",
-      cancelled: "annulée",
+      allOutings: "Toutes mes sorties",
     },
     date: {
       legend: "Date",
@@ -150,7 +149,9 @@ export const fr = {
     status: {
       reportee: "Sortie reportée, sans nouvelle date.",
       annulee: "Sortie annulée. Tout ce qui est noté reste là.",
+      faite: "Sortie faite. Tout ce qui est noté reste là.",
       resume: "Reprendre cette sortie",
+      notDone: "Pas faite, finalement",
     },
     map: {
       label: "Petite carte du lieu",
@@ -275,6 +276,7 @@ export const fr = {
       confirm: "La suppression retire la sortie, sa trace et tes notes de cet appareil. Elle est définitive.",
       confirmYes: "Oui, supprimer",
       confirmNo: "Garder",
+      mine: "Voir mes sorties",
       removeFailed: "La suppression a échoué. La sortie est toujours là.",
       notesTitle: "Retours et notes",
       noNotes: "Aucun retour de terrain ni note. Cela ne dit rien de l’état du terrain.",
@@ -762,8 +764,7 @@ export const fr = {
     beforeStart: "Ta limite tombe avant l’heure de départ : vérifie les deux heures.",
   },
   saved: {
-    statusReported: "Reportée",
-    statusCancelled: "Annulée",
+    status: { reportee: "Reportée", annulee: "Annulée", faite: "Faite" },
     resumePrep: "Reprendre la préparation",
     noTrack: "sans tracé",
     done: "Sortie enregistrée sur cet appareil. Pense à enregistrer de nouveau après tes changements.",
