@@ -52,6 +52,9 @@ type Base = {
   /** Retient le catalogue tant que la promesse dure. */
   catalogueHeld?: Promise<void>;
   delay: number;
+  /** Retient le refus d'une déclaration sur le premier refuge, ou la relecture du droit qui le suit. */
+  heldWrite?: Promise<void>;
+  heldSpace?: Promise<void>;
 };
 
 const habilitation = (structure = FIRST, role = "gardien", direct = true) => ({ id: `h-${structure}`, structure, role, publication_directe: direct, expire_le: null });
@@ -80,6 +83,11 @@ async function mock(page: Page, over: Partial<Base> = {}): Promise<Base> {
     base.calls.push({ name, args });
     if (base.down.has(name)) return json(route, 500, { message: "panne fictive" }, base.delay);
     const refused = () => json(route, 403, { code: "42501", message: "refuge_non_habilite" });
+    if (name === "refuge_declarer" && base.heldWrite && args.p_structure === FIRST) {
+      await base.heldWrite;
+      return refused();
+    }
+    if (name === "refuge_mon_espace") await base.heldSpace;
     if (name === "refuge_mon_espace") return json(route, 200, { administrateur: false, habilitations: base.revoked ? [] : base.habilitations });
     const habilitated = (structure: string) => base.habilitations.some((h) => h.structure === structure);
     if (base.revoked || base.refuse.has(name)) return refused();
@@ -724,6 +732,45 @@ test("« Tous mes refuges » : le clavier va au titre de la liste", async ({ pag
 });
 
 /** Les couleurs et les apparitions ont fini de bouger. */
+for (const held of ["écriture", "relecture du droit"] as const) {
+  for (const [how, left] of [["publication directe retirée", [habilitation(FIRST, "gardien", false), habilitation(SECOND)]], ["droit perdu", [habilitation(SECOND)]]] as const) {
+    test(`refus sur un refuge quitté, ${held} en retard, ${how} : l'autre refuge garde sa saisie`, async ({ page }) => {
+      const base = await open(page, { habilitations: [habilitation(), habilitation(SECOND)] });
+      await page.getByRole("button", { name: /Refuge Fictif des Essais/ }).click();
+      await expect(field(page, "Ouverture du refuge")).toBeVisible();
+      let release = () => {};
+      const wait = new Promise<void>((resolve) => { release = resolve; });
+      if (held === "écriture") base.heldWrite = wait;
+      else {
+        base.heldSpace = wait;
+        base.refuse.add("refuge_declarer");
+      }
+      base.habilitations = [...left];
+      const asked = page.waitForRequest(held === "écriture" ? /rpc\/refuge_declarer/ : /rpc\/refuge_mon_espace/);
+      await press(page, "Ouverture du refuge", "Refuge fermé");
+      await asked;
+      base.refuse.clear();
+
+      await page.getByRole("button", { name: "Tous mes refuges" }).click();
+      await page.getByRole("button", { name: /Cabane Imaginaire/ }).click();
+      await press(page, "Restriction", "Ajouter");
+      const text = page.getByRole("form", { name: "Restriction" }).locator("textarea");
+      await text.fill("Passerelle fictive retirée");
+
+      const answered = page.waitForResponse(held === "écriture" ? /rpc\/refuge_declarer/ : /rpc\/refuge_mon_espace/);
+      release();
+      await answered;
+      await page.waitForTimeout(500);
+      await expect(page.getByRole("heading", { level: 2, name: "Cabane Imaginaire" })).toBeVisible();
+      await expect(text).toHaveValue("Passerelle fictive retirée");
+
+      await page.getByRole("form", { name: "Restriction" }).getByRole("button", { name: "Enregistrer" }).click();
+      await expect(field(page, "Restriction")).toContainText("Déclaré");
+      expect(writes(base).at(-1)?.args).toMatchObject({ p_structure: SECOND, p_champ: "restrictions" });
+    });
+  }
+}
+
 const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));
 
 const full = (): Row[] => [

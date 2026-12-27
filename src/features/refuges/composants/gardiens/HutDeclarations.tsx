@@ -59,6 +59,18 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
   const root = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const latest = useRef(sources);
+  // Un écran fermé (retour à la liste, autre refuge) ne commande plus son parent.
+  const shown = useRef(false);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
+  const lostRight = useCallback(
+    () => (shown.current ? onRefused(structure) : Promise.resolve(null)),
+    [onRefused, structure],
+  );
   useEffect(() => {
     latest.current = sources;
   }, [sources]);
@@ -70,7 +82,7 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
           // Sources dépassées (droit retiré sur une fiche réunie) : cette lecture ne dit plus rien.
           if (latest.current !== sources) return false;
           if (results.some((result) => result.outcome === "non-habilite")) {
-            const still = await onRefused(structure);
+            const still = await lostRight();
             if (still === null || (still !== "failed" && still.sources.join(",") !== sources)) return false;
           }
           const ok = results.every((result) => result.outcome === "ok");
@@ -79,7 +91,7 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
           if (ok) setDeclarations(results.flatMap((result) => result.declarations).sort((a, b) => b.declaredOn.localeCompare(a.declaredOn)));
           return ok;
         }),
-    [sources, structure, onRefused],
+    [sources, lostRight],
   );
 
   useEffect(() => {
@@ -87,17 +99,17 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
   }, [read]);
   // Au retour sur l'onglet et au changement de jour : l'écran suit la date, la base est relue.
   useEffect(() => {
-    let shown = parisDay(new Date());
+    let seen = parisDay(new Date());
     const refresh = () => {
-      shown = parisDay(new Date());
-      setToday(shown);
+      seen = parisDay(new Date());
+      setToday(seen);
       void read();
     };
     const back = () => {
       if (document.visibilityState === "visible") refresh();
     };
     const timer = setInterval(() => {
-      if (parisDay(new Date()) !== shown) refresh();
+      if (parisDay(new Date()) !== seen) refresh();
     }, 30_000);
     document.addEventListener("visibilitychange", back);
     return () => {
@@ -120,9 +132,10 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
     setSending(true);
     setMessage(null);
     const { outcome, done, warn } = await work().catch((): Result => ({ outcome: "panne", done: "" }));
+    if (!shown.current) return false;
     let text = outcome === "ok" ? done : declarationErrors[outcome];
     if (outcome === "non-habilite") {
-      const still = await onRefused(structure);
+      const still = await lostRight();
       if (still === null) return false;
       if (still === "failed") text = declarationErrors.panne;
       else {
@@ -131,6 +144,7 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
       }
     }
     await read();
+    if (!shown.current) return false;
     inFlight.current = false;
     setSending(false);
     setToday(parisDay(new Date()));
@@ -149,7 +163,7 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
       if (outcome !== "ok") return { outcome, done: "" };
       // Publication directe perdue en route : rien à retirer, rien n'est publié.
       if (pending && direct) {
-        await onRefused(structure);
+        await lostRight();
         return { outcome, done: t.sentInstead(closures.length > 0), warn: true };
       }
       const value = declaredValue(draft.field, draft.value);

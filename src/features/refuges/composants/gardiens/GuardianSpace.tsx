@@ -54,6 +54,10 @@ function Huts({ email }: { email: string }) {
   // Après un choix, un retour, une relance ou un droit perdu : le clavier va au titre du contenu.
   const wantsTitle = useRef(false);
   const root = useRef<HTMLDivElement>(null);
+  const chosen = useRef(selected);
+  useEffect(() => {
+    chosen.current = selected;
+  }, [selected]);
 
   const read = useCallback(
     () => guardianSpace().catch(() => ({ outcome: "panne" as const, habilitations: [] })),
@@ -78,14 +82,20 @@ function Huts({ email }: { email: string }) {
     async (structure: string) => {
       const { outcome, habilitations } = await read();
       if (outcome !== "ok") return "failed" as const;
-      const still = guardedHuts(habilitations, movedIn(catalogue)).find((hut) => hut.structure === structure);
+      const moved = movedIn(catalogue);
+      const still = guardedHuts(habilitations, moved).find((hut) => hut.structure === structure);
+      // Le gardien a pu ouvrir un autre refuge pendant la relecture : son écran et sa saisie restent.
+      const id = chosen.current;
+      const concerned = id === null || (moved[id] ?? id) === (moved[structure] ?? structure);
       if (!still) {
         setLost(structure);
-        setSelected(null);
-        setVisit((count) => count + 1);
-        wantsTitle.current = true;
-      } else {
-        setSelected((id) => (id === null || still.sources.includes(id) ? id : still.target));
+        if (concerned) {
+          setSelected(null);
+          setVisit((count) => count + 1);
+          wantsTitle.current = true;
+        }
+      } else if (concerned && id !== null && !still.sources.includes(id)) {
+        setSelected(still.target);
       }
       setSpace({ status: "ok", habilitations });
       return still ?? null;
