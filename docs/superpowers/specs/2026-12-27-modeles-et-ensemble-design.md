@@ -30,7 +30,7 @@ Sous le choix de la valeur, une phrase sur l'heure du jour où les modèles affi
 
 Bloc replié dans « À approfondir » (carte) et sur `/fr/meteo`, au clic : `ensemble-api.open-meteo.com/v1/ensemble`, `models=icon_eu`, `wind_gusts_10m,precipitation`, 5 jours. **Coût relevé : 8 appels.** Par jour : la rafale la plus forte et le cumul de chaque scénario, puis les 10e et 90e centiles (« 8 scénarios sur 10 entre… ») et les extrêmes. Une journée incomplète ne donne rien. Mention fixe : « Un écart entre scénarios n'est pas une probabilité vérifiée : les scénarios peuvent se tromper ensemble. » Ni pourcentage, ni indice de confiance, ni moyenne. Previous Runs n'est pas affiché.
 
-La réponse ne porte pas l'heure du calcul : elle est lue dans `data/dwd_icon_eu_eps_native/static/meta.json`, sans coordonnées.
+ICON-EU-EPS : environ 6,5 km, 40 membres, 5 jours, toutes les 6 heures (https://open-meteo.com/en/docs/ensemble-api, lu le 27/12/2026). La réponse ne porte pas l'heure du calcul : elle est lue dans `data/dwd_icon_eu_eps_native/static/meta.json`, sans coordonnées.
 
 `NEXT_PUBLIC_OPEN_METEO_ENSEMBLE_URL=off` retire le bloc et l'hôte de la CSP.
 

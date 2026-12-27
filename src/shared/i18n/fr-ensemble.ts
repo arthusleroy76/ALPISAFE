@@ -23,5 +23,5 @@ export const ensembleTexts = {
   run: (run: string) => `Dernier calcul : ${run}`,
   unknownRun: "heure inconnue",
   asked: (moment: string) => `Demandée le ${moment}`,
-  model: "ICON-EU (Deutscher Wetterdienst), maille d’environ 13 km pour les scénarios",
+  model: "ICON-EU (Deutscher Wetterdienst), 40 scénarios, maille d’environ 6,5 km",
 };
