@@ -296,7 +296,8 @@ test("eau, services et places repliés : ce qui est déclaré et à actualiser s
 });
 
 test("replié pendant l'envoi ou avec une question : le bloc se rouvre, rien ne se perd de vue", async ({ page }) => {
-  await open(page, { delay: 600, rows: [row("eau", "non", { fin: day(10) })] });
+  // Réponse lente : le bloc doit être replié avant qu'elle arrive, même sur une machine chargée.
+  await open(page, { delay: 3000, rows: [row("eau", "non", { fin: day(10) })] });
   await fold(page, "Eau et services").click();
   await press(page, "Repas", "Oui");
   await fold(page, "Eau et services").click();
@@ -693,6 +694,30 @@ test("deux fiches réunies choisies sans catalogue : la saisie reste quand elles
   await page.getByRole("button", { name: "Réessayer" }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Refuge Fictif des Essais" })).toBeVisible();
   await expect(page.locator("textarea")).toHaveValue("Texte fictif gardé");
+});
+
+test("fiche réunie, catalogue relancé pendant l'écriture : le refuge encore habilité n'est pas dit perdu, la saisie reste", async ({ page }) => {
+  let release = () => {};
+  const base = await open(page, {
+    moved: { [OLD]: FIRST }, habilitations: [habilitation(OLD), habilitation()], catalogueDown: true,
+    heldWrite: new Promise<void>((resolve) => { release = resolve; }),
+  });
+  await page.getByRole("button", { name: new RegExp(FIRST) }).click();
+  await press(page, "Information exceptionnelle", "Ajouter");
+  const text = page.getByRole("form", { name: "Information exceptionnelle" }).locator("textarea");
+  await text.fill("Texte fictif gardé");
+  const asked = page.waitForRequest(/rpc\/refuge_declarer/);
+  await press(page, "Ouverture du refuge", "Refuge fermé");
+  await asked;
+  // Le catalogue arrive pendant l'écriture ; le droit sur la fiche courante est retiré, celui sur l'ancienne reste.
+  base.catalogueDown = false;
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Refuge Fictif des Essais" })).toBeVisible();
+  base.habilitations = [habilitation(OLD)];
+  release();
+  await expect(field(page, "Ouverture du refuge")).toContainText("Rien n’a été enregistré : ton droit sur cette fiche a changé.");
+  await expect(page.getByText("Tu n’as plus le droit de modifier")).toHaveCount(0);
+  await expect(text).toHaveValue("Texte fictif gardé");
 });
 
 test("droit perdu : l'annonce suit l'arrivée du catalogue, avec le lieu", async ({ page }) => {

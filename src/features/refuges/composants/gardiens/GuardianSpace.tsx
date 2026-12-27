@@ -57,10 +57,13 @@ function Huts({ email }: { email: string }) {
   // Après un choix, un retour, une relance ou un droit perdu : le clavier va au titre du contenu.
   const wantsTitle = useRef(false);
   const root = useRef<HTMLDivElement>(null);
+  // Lus à la réponse de la base, pas au geste : le gardien a pu changer de refuge, le catalogue a pu arriver.
   const chosen = useRef(selected);
+  const places = useRef(catalogue);
   useEffect(() => {
     chosen.current = selected;
-  }, [selected]);
+    places.current = catalogue;
+  }, [selected, catalogue]);
 
   const read = useCallback(
     () => guardianSpace().catch(() => ({ outcome: "panne" as const, habilitations: [] })),
@@ -85,7 +88,7 @@ function Huts({ email }: { email: string }) {
     async (structure: string) => {
       const { outcome, habilitations } = await read();
       if (outcome !== "ok") return "failed" as const;
-      const moved = movedIn(catalogue);
+      const moved = movedIn(places.current);
       const next = guardedHuts(habilitations, moved);
       const still = next.find((hut) => designates(hut, structure, moved));
       // Le refuge regardé n'est pas forcément celui qui a été refusé : le gardien a pu en ouvrir un autre.
@@ -99,7 +102,7 @@ function Huts({ email }: { email: string }) {
       setSpace({ status: "ok", habilitations });
       return still ?? null;
     },
-    [read, catalogue],
+    [read],
   );
   const onDone = () => setLost(null);
 
