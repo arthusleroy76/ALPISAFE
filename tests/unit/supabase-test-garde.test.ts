@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { parseEnv } from "node:util";
 import { describe, expect, it } from "vitest";
 import { main as comptes } from "../../scripts/supabase-test/comptes.mjs";
 import { main as essais } from "../../scripts/supabase-test/essais.mjs";
@@ -90,22 +91,37 @@ describe("garde : refus sans réseau", () => {
 });
 
 describe("garde : preuve distante", () => {
-  const MAUVAISES: [string, () => unknown][] = [
-    ["la fonction manque", () => ({ data: null, error: { message: `Could not find the function at ${URL_TEST} with key ${CLE}` } })],
-    ["le texte diffère", () => ({ data: "projet de test", error: null })],
+  const erreur = (status: number, code: string, message: string) => () => ({ data: null, status, error: { code, message } });
+  const MARQUE_ABSENTE = "marquer-projet-de-test.sql";
+  const API = "API de données";
+  const INJOIGNABLE = "injoignable";
+  const CLE_REFUSEE = "clé est refusée";
+  const MOTIFS = [MARQUE_ABSENTE, API, INJOIGNABLE, CLE_REFUSEE];
+  const fuite = `${URL_TEST} apikey=${CLE} password=${MOT_DE_PASSE} qui@domaine.fr`;
+
+  const MAUVAISES: [string, () => unknown, string][] = [
+    ["la fonction manque", erreur(404, "PGRST202", `Could not find the function at ${fuite}`), MARQUE_ABSENTE],
+    ["le droit d'exécution manque", erreur(401, "42501", `permission denied for function ${fuite}`), MARQUE_ABSENTE],
+    ["le texte diffère", () => ({ data: "projet de test", status: 200, error: null }), MARQUE_ABSENTE],
+    ["le schéma n'est pas exposé", erreur(406, "PGRST106", `The schema must be one of the following: ${fuite}`), API],
+    ["l'API de données ne répond pas", erreur(503, "PGRST002", `Could not query the database ${fuite}`), API],
+    ["l'adresse de l'API rend 404", erreur(404, "", fuite), API],
+    ["la requête ne part pas", erreur(0, "", `TypeError: fetch failed ${fuite}`), INJOIGNABLE],
     ["la bibliothèque lève une erreur", () => {
-      throw new Error(`fetch failed ${URL_TEST} apikey=${CLE} password=${MOT_DE_PASSE} qui@domaine.fr`);
-    }],
+      throw new Error(`fetch failed ${fuite}`);
+    }, INJOIGNABLE],
+    ["la clé est refusée", erreur(401, "", `Invalid API key ${fuite}`), CLE_REFUSEE],
   ];
   const COMMANDES = { comptes, essais, menage };
 
-  for (const [cas, repondre] of MAUVAISES) {
-    it.each(Object.entries(COMMANDES))(`${cas} : %s n'écrit rien`, async (_, commande) => {
+  for (const [cas, repondre, attendu] of MAUVAISES) {
+    it.each(Object.entries(COMMANDES))(`${cas} : %s n'écrit rien et nomme la cause`, async (_, commande) => {
       const { code, texte, client } = await jouer(commande, ENV, faux(repondre));
       expect(code).toBe(1);
       expect(client.appels).toEqual(["rpc:alpisafe_projet_de_test"]);
       expect(client.clients()).toBe(1);
-      expect(texte).toContain("marquer-projet-de-test.sql");
+      expect(texte).toContain("Rien n'a été écrit");
+      expect(MOTIFS.filter((motif) => texte.includes(motif))).toEqual([attendu]);
       sansValeur(texte, ENV);
       expect(texte).not.toContain("qui@domaine.fr");
     });
@@ -146,6 +162,23 @@ function projet(reponses: Partial<Record<"connexion" | "inscription", unknown>>)
 }
 const SESSION = { data: { session: {}, user: { id: "00000000-0000-4000-8000-000000000001" } }, error: null };
 const INCONNU = { data: { session: null, user: null }, error: { code: "invalid_credentials", message: "Invalid login credentials" } };
+
+describe("modèle .env.supabase-test.example", () => {
+  it("garde entières des valeurs qui contiennent « # »", () => {
+    const factices: Record<string, string> = {
+      ALPISAFE_TEST_SUPABASE_URL: "https://factice.exemple.test/#ancre",
+      ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_factice#1",
+      ALPISAFE_TEST_PROJET: "factice#projet",
+      ALPISAFE_TEST_MOT_DE_PASSE: "abc#def-factice",
+      ALPISAFE_TEST_ADRESSES: "nom#factice@exemple.test",
+    };
+    const rempli = readFileSync(".env.supabase-test.example", "utf8").replace(
+      /^(ALPISAFE_TEST_\w+=)("?)("?)$/gm,
+      (_, debut: string, ouvrant: string, fermant: string) => `${debut}${ouvrant}${factices[debut.slice(0, -1)]}${fermant}`,
+    );
+    expect(parseEnv(rempli)).toEqual(factices);
+  });
+});
 
 describe("comptes fictifs", () => {
   it("inscrit les six rôles et donne la ligne SQL, sans adresse ni mot de passe", async () => {

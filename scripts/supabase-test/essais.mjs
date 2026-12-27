@@ -1,11 +1,14 @@
-/** Les essais du réseau gardiens contre le projet de test, puis le ménage des données d'essai. */
+/**
+ * Les essais du réseau gardiens contre le projet de test, puis le ménage des données d'essai. Avec `--garder`,
+ * des habilitations et deux déclarations d'exemple restent sur les refuges fictifs, pour l'essai sur téléphone.
+ */
 import { fileURLToPath } from "node:url";
 import { connecterTous, ligneAdministrateur, mondeReel } from "./comptes.mjs";
 import { Arret, lancer, ouvrir } from "./garde.mjs";
-import { jouer, menage } from "./scenarios.mjs";
+import { GARDES, installer, jouer, menage } from "./scenarios.mjs";
 
-/** @type {import("./garde.mjs").Commande} */
-export async function main(env, creerClient, ecrire) {
+/** @param {import("./garde.mjs").Env} env @param {import("./garde.mjs").CreerClient} creerClient @param {(texte: string) => void} ecrire */
+export async function main(env, creerClient, ecrire, options = process.argv.slice(2)) {
   const porte = await ouvrir(env, creerClient);
   const comptes = await connecterTous(porte);
   const monde = mondeReel(porte, comptes);
@@ -25,8 +28,16 @@ export async function main(env, creerClient, ecrire) {
     ecrire(reussi ? `Réussi  ${nom}` : `Raté    ${nom} : ${raison}`);
     for (const note of notes) ecrire(`        ${note}`);
   }
-  const retire = await menage(monde);
-  ecrire(`Ménage : ${retire.habilitations} habilitations et ${retire.declarations} déclarations retirées.`);
+  if (options.includes("--garder")) {
+    await installer(monde);
+    ecrire("Gardé en base, sur les refuges fictifs :");
+    for (const [role, sorte, structures] of GARDES) ecrire(`  compte « ${role} » : habilitation « ${sorte} » sur ${structures.join(" et ")}`);
+    ecrire(`  sur ${GARDES[0][2][0]} : « eau : oui » publiée par le gardien, « matelas : oui » proposée par le contributeur, en attente`);
+    ecrire("Pour l'enlever : npm run essai-supabase:menage");
+  } else {
+    const retire = await menage(monde);
+    ecrire(`Ménage : ${retire.habilitations} habilitations et ${retire.declarations} déclarations retirées.`);
+  }
   const rates = resultats.filter((r) => !r.reussi).length;
   ecrire(`Bilan : ${resultats.length - rates} réussis, ${rates} ratés.`);
   return rates ? 1 : 0;

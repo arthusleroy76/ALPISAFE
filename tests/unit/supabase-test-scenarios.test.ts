@@ -48,7 +48,15 @@ const monde = {
     return requete(role, `select public.${nom}(${places}) as r`, Object.values(args));
   },
   lire: (role: string | null, table: string) => requete(role, `select count(*) as r from public.${table}`, []),
+  ecrire: (role: string | null, table: string, { geste, cle, valeur, pose }: Ecriture) => {
+    if (geste === "insert") return requete(role, `insert into public.${table} default values`, []);
+    if (geste === "delete") return requete(role, `delete from public.${table} where ${cle} = $1`, [valeur]);
+    const [colonne, nouvelle] = Object.entries(pose ?? {})[0];
+    return requete(role, `update public.${table} set ${colonne} = $1 where ${cle} = $2`, [nouvelle, valeur]);
+  },
 };
+
+type Ecriture = { geste: "insert" | "update" | "delete"; cle: string; valeur: string | number; pose?: Record<string, unknown> };
 
 const rates = (resultats: { reussi: boolean; nom: string; raison?: string }[]) => resultats.filter((r) => !r.reussi).map((r) => `${r.nom} : ${r.raison}`);
 
@@ -88,7 +96,17 @@ function clientPGlite(reponses: Record<string, Reponse> = {}, appels: string[] =
         if (nom === "supprimer_mon_compte") return Promise.resolve({ data: null, error: null });
         return enFile(() => monde.appeler(role, nom, args));
       },
-      from: (table: string) => ({ select: () => ({ limit: () => enFile(() => monde.lire(role, table)) }) }),
+      from: (table: string) => {
+        const filtre = (geste: "update" | "delete", pose?: Record<string, unknown>) => ({
+          eq: (cle: string, valeur: string | number) => enFile(() => monde.ecrire(role, table, { geste, cle, valeur, pose })),
+        });
+        return {
+          select: () => ({ limit: () => enFile(() => monde.lire(role, table)) }),
+          insert: () => enFile(() => monde.ecrire(role, table, { geste: "insert", cle: "", valeur: "" })),
+          update: (pose: Record<string, unknown>) => filtre("update", pose),
+          delete: () => filtre("delete"),
+        };
+      },
     };
   };
 }
@@ -150,7 +168,7 @@ describe("essais à blanc sur PGlite", () => {
     for (let passage = 0; passage < 2; passage += 1) {
       const resultats = await jouer(monde);
       expect(rates(resultats)).toEqual([]);
-      expect(resultats).toHaveLength(14);
+      expect(resultats).toHaveLength(18);
       const notes = resultats.flatMap((r) => r.notes);
       expect(notes.some((note) => note.includes("l'un après l'autre"))).toBe(true);
       // Les deux ordres sont passés.
@@ -178,6 +196,85 @@ describe("essais à blanc sur PGlite", () => {
     expect(rate[0]).toContain("Sans compte : les autres fonctions du réseau sont refusées");
   }, 60_000);
 
+  const ADMINISTRATION = "Fonctions d'administration : refusées aux comptes ordinaire, contributeur, gardien et gestionnaire";
+
+  /** Réécrit une fonction de la migration sans l'un de ses contrôles. Le rollback de fin d'essai la remet. */
+  async function neutraliser(fonction: string, controle: string) {
+    const [{ source }] = await base.admin<{ source: string }>("select pg_get_functiondef($1::regproc) as source", [`public.${fonction}`]);
+    expect(source).toContain(controle);
+    await base.db.exec(source.replace(controle, "false"));
+  }
+
+  it("rate l'essai quand le contrôle d'administration saute", async () => {
+    await neutraliser("refuge_exiger_admin", "auth.uid() is null or not public.refuge_est_administrateur()");
+    const rate = rates(await jouer(monde)).join("\n");
+    expect(rate).toContain(ADMINISTRATION);
+    expect(rate).toContain("refuge_reserve attendu");
+  }, 60_000);
+
+  it("rate l'essai quand la confirmation ne demande plus la publication directe", async () => {
+    await neutraliser("refuge_confirmer", "not h.publication_directe");
+    const rate = rates(await jouer(monde));
+    expect(rate).toHaveLength(1);
+    expect(rate[0]).toContain("Contributeur : ne décide ni ne confirme");
+  }, 60_000);
+
+  // Filtrer une modification demande aussi le droit de lire : sans « select », la base refuse avant l'écriture.
+  it.each(["insert", "update", "delete"])("rate l'essai quand le droit « %s » s'ouvre sur une table", async (droit) => {
+    await base.db.exec(`grant select, ${droit} on public.refuge_declarations to authenticated`);
+    const rate = rates(await jouer(monde)).find((r) => r.startsWith("Écriture directe"));
+    expect(rate).toContain(`${droit} refuge_declarations (ordinaire)`);
+  }, 60_000);
+
+  async function enBase() {
+    const habilitations = await base.admin<{ qui: string; structure: string }>(
+      "select u.email as qui, h.structure from public.refuge_habilitations as h join auth.users as u on u.id = h.user_id where h.retiree_le is null order by 1, 2");
+    const declarations = await base.admin<{ champ: string; etat: string; structure: string }>(
+      "select champ, etat, structure from public.refuge_declarations where etat in ('publiee', 'en_attente') order by champ");
+    return { habilitations: habilitations.map((h) => `${h.qui.split(".alpisafe@")[0]} ${h.structure}`), declarations };
+  }
+
+  async function lancerEssais(options: string[]) {
+    const sorties: string[] = [];
+    const code = await lancer((env, creerClient, ecrire) => essais(env, creerClient, ecrire, options), {
+      env: ENV, charger: () => {}, creerClient: clientPGlite(), ecrire: (ligne: string) => sorties.push(ligne),
+    });
+    return { code, texte: sorties.join("\n") };
+  }
+
+  it("--garder laisse les habilitations et deux déclarations d'exemple, et le dit", async () => {
+    const { code, texte } = await lancerEssais(["--garder"]);
+    expect(code).toBe(0);
+    expect(texte).not.toContain("Ménage : ");
+    expect(texte).toContain("Gardé en base");
+    expect(texte).toContain("npm run essai-supabase:menage");
+    for (const refuge of REFUGES) expect(texte).toContain(refuge);
+    expect(texte).not.toContain("@exemple");
+
+    const [ici, ailleurs] = REFUGES;
+    const reste = await enBase();
+    expect(reste.habilitations).toEqual(
+      [`contributeur ${ici}`, `gardien ${ici}`, `gestionnaire ${ici}`, `gestionnaire ${ailleurs}`, `second-gardien ${ici}`]);
+    expect(reste.declarations).toEqual([
+      { champ: "eau", etat: "publiee", structure: ici },
+      { champ: "matelas", etat: "en_attente", structure: ici },
+    ]);
+  }, 60_000);
+
+  it("sans --garder, rien ne reste en cours", async () => {
+    expect((await lancerEssais([])).texte).toContain("Ménage : ");
+    expect(await enBase()).toEqual({ habilitations: [], declarations: [] });
+  }, 60_000);
+
+  it("reste sous 60 écritures par heure et par compte, --garder compris, même lancé deux fois", async () => {
+    for (let passage = 0; passage < 2; passage += 1) expect((await lancerEssais(["--garder"])).code).toBe(0);
+    const comptees = await base.admin<{ qui: string; n: number }>(
+      `select u.email as qui, count(*)::int as n from public.refuge_journal as j join auth.users as u on u.id = j.acteur
+        where j.action in ('declaration_ajoutee', 'declaration_confirmee', 'declaration_retiree') group by 1`);
+    for (const { qui, n } of comptees) expect(n, qui).toBeLessThanOrEqual(60);
+    console.log(comptees.map(({ qui, n }) => `${qui.split(".alpisafe@")[0]} ${n / 2}`).join(", "));
+  }, 120_000);
+
   it("ne promet pas de vérifier qu'une période terminée sort de la lecture publique, et le dit", async () => {
     const resultat = (await jouer(monde)).find((r) => r.nom.startsWith("Période passée"));
     expect(resultat?.nom).not.toContain("lecture publique");
@@ -193,14 +290,14 @@ describe("essais à blanc sur PGlite", () => {
     const dernier = resultats[resultats.length - 1];
     expect(dernier.reussi).toBe(false);
     expect(dernier.raison).toContain("Attends une heure");
-    expect(resultats.length).toBeLessThan(14);
+    expect(resultats.length).toBeLessThan(18);
   }, 60_000);
 
   it("la commande entière, avec un client branché sur PGlite, affiche le bilan sans adresse", async () => {
     const sorties: string[] = [];
     const code = await lancer(essais, { env: ENV, charger: () => {}, creerClient: clientPGlite(), ecrire: (ligne: string) => sorties.push(ligne) });
     const texte = sorties.join("\n");
-    expect(texte).toContain("Bilan : 14 réussis, 0 ratés.");
+    expect(texte).toContain("Bilan : 18 réussis, 0 ratés.");
     expect(texte).toContain("Ménage : ");
     expect(texte).not.toContain("@exemple");
     expect(code).toBe(0);

@@ -1,6 +1,6 @@
 /**
  * Les essais du réseau gardiens, écrits contre un « monde » : `appeler(role, fonction, args)`, `lire(role, table)`,
- * `adresse(role)` et `simultane`. Le même code tourne contre le projet de test et dans PGlite. `role` nul : sans compte.
+ * `ecrire(role, table, { geste, cle, valeur, pose })`, `adresse(role)` et `simultane`. Le même code tourne contre le projet de test et dans PGlite. `role` nul : sans compte.
  * Les écritures simultanées ne le sont que si le monde a plusieurs connexions.
  */
 export const ROLES = ["ordinaire", "contributeur", "gardien", "second-gardien", "gestionnaire", "administrateur"];
@@ -10,6 +10,16 @@ export const REFUGES = ["r00000000e5a1", "r00000000e5a2"];
 const [ICI, AILLEURS] = REFUGES;
 
 const TABLES = ["refuge_administrateurs", "refuge_habilitations", "refuge_declarations", "refuge_journal"];
+
+// Écritures directes à refuser. Le filtre ne vise aucune ligne : un droit ouvert par erreur ne détruit rien.
+const AUCUN = "00000000-0000-0000-0000-000000000000";
+const CIBLES = {
+  refuge_administrateurs: { cle: "user_id", valeur: AUCUN, pose: { user_id: AUCUN } },
+  refuge_habilitations: { cle: "id", valeur: AUCUN, pose: { id: AUCUN } },
+  refuge_declarations: { cle: "id", valeur: AUCUN, pose: { id: AUCUN } },
+  // L'identifiant du journal ne se modifie pas : la base le refuserait avant de regarder les droits.
+  refuge_journal: { cle: "id", valeur: -1, pose: { action: "essai" } },
+};
 const FONCTIONS_DE_COMPTE = {
   refuge_mon_espace: [],
   refuge_mes_declarations: ["p_structure"],
@@ -189,6 +199,27 @@ function essais(monde, repere) {
       }
     }],
 
+    ["Fonctions d'administration : refusées aux comptes ordinaire, contributeur, gardien et gestionnaire", async () => {
+      const administration = Object.entries(FONCTIONS_DE_COMPTE).filter(([fonction]) => fonction.startsWith("refuge_admin_"));
+      for (const role of ["ordinaire", "contributeur", "gardien", "gestionnaire"]) {
+        for (const [fonction, noms] of administration) {
+          // Des arguments vides : un contrôle absent ne change rien en base.
+          const args = Object.fromEntries(noms.map((nom) => [nom, null]));
+          refuse(await essayer(monde, role, fonction, args), `${fonction} (${role})`, "refuge_reserve");
+        }
+      }
+    }],
+
+    ["Écriture directe : refusée sur les quatre tables, avec et sans compte", async () => {
+      for (const role of [null, "ordinaire"]) {
+        for (const table of TABLES) {
+          for (const geste of ["insert", "update", "delete"]) {
+            refuse(await monde.ecrire(role, table, { geste, ...CIBLES[table] }), `${geste} ${table} (${role ?? "sans compte"})`);
+          }
+        }
+      }
+    }],
+
     ["Gardien : publie, confirme, retire, et ne peut pas déclarer sur l'autre refuge", async () => {
       const eau = await declarer("gardien", ICI, "eau", "oui");
       verifier(eau.etat === "publiee", "la déclaration devrait être publiée");
@@ -217,6 +248,24 @@ function essais(monde, repere) {
       await decider(douche.id, false);
       const champs = (await publiques(monde)).map((d) => d.champ);
       verifier(champs.includes("matelas") && !champs.includes("douche"), "seule la proposition acceptée devrait être publique");
+    }],
+
+    ["Contributeur : ne décide ni ne confirme sa proposition, et ne retire pas la déclaration d'un autre", async () => {
+      const proposition = await declarer("contributeur", ICI, "fauteuil", "oui");
+      refuse(await essayer(monde, "contributeur", "refuge_admin_decider", { p_declaration: proposition.id, p_accepter: true, p_motif: null }),
+        "décider sa proposition", "refuge_reserve");
+      refuse(await essayer(monde, "contributeur", "refuge_confirmer", { p_declaration: proposition.id }),
+        "confirmer sa proposition", "refuge_non_habilite");
+      const publiee = await declarer("gardien", ICI, "repas", "oui");
+      refuse(await essayer(monde, "contributeur", "refuge_retirer_declaration", { p_declaration: publiee.id }),
+        "retirer la déclaration d'un autre", "refuge_non_habilite");
+    }],
+
+    ["Gardien : ne confirme ni ne retire une déclaration d'un autre refuge", async () => {
+      const ailleurs = await declarer("gestionnaire", AILLEURS, "eau", "oui");
+      for (const fonction of ["refuge_confirmer", "refuge_retirer_declaration"]) {
+        refuse(await essayer(monde, "gardien", fonction, { p_declaration: ailleurs.id }), fonction, "refuge_non_habilite");
+      }
     }],
 
     ["Habilitation retirée : l'accès est coupé au geste suivant", async () => {
@@ -327,4 +376,21 @@ export async function jouer(monde) {
     }
   }
   return resultats;
+}
+
+/** Qui reste habilité, et sur quoi, après `installer`. */
+export const GARDES = [
+  ["contributeur", "contributeur", [ICI]],
+  ["gardien", "gardien", [ICI]],
+  ["second-gardien", "gardien", [ICI]],
+  ["gestionnaire", "gestionnaire", REFUGES],
+];
+
+/** Pour l'essai sur téléphone : repart de refuges fictifs vides, habilite et pose deux déclarations d'exemple. */
+export async function installer(monde) {
+  await menage(monde);
+  const { accorder, declarer } = outils(monde);
+  for (const [role, sorte, structures] of GARDES) await accorder(role, sorte, structures);
+  await declarer("gardien", ICI, "eau", "oui");
+  await declarer("contributeur", ICI, "matelas", "oui");
 }

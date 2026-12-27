@@ -81,6 +81,26 @@ export function lireConfig(env) {
   return { url, cle, reference, motDePasse, adresses: base };
 }
 
+const COLLER_LA_MARQUE =
+  "La marque du projet de test est absente. Colle supabase/essais/marquer-projet-de-test.sql dans l'éditeur SQL du projet de TEST, jamais dans un autre.";
+const API_FERMEE =
+  "L'API de données est coupée, ou le schéma « public » n'est pas exposé. Vérifie ce réglage du projet de test (Data API), puis relance.";
+const INJOIGNABLE =
+  "L'adresse du projet est injoignable. Vérifie ta connexion, ALPISAFE_TEST_SUPABASE_URL, et que le projet n'est pas en pause.";
+const CLE_REFUSEE =
+  "La clé est refusée. Recopie la clé publique du projet de test dans ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY.";
+
+/** La cause d'une preuve ratée, sans rien reprendre du message reçu : il peut porter une valeur. */
+function causeDuRefus({ error, status }) {
+  if (!error) return COLLER_LA_MARQUE;
+  const { code } = error;
+  if (code === "PGRST202" || code === "42501") return COLLER_LA_MARQUE;
+  if (!status) return INJOIGNABLE;
+  if (status === 401 || status === 403) return CLE_REFUSEE;
+  if (code === "PGRST106" || code === "PGRST002" || [404, 406, 503].includes(status)) return API_FERMEE;
+  return `La preuve a échoué (réponse ${status}). Vérifie l'état du projet de test dans le tableau de bord.`;
+}
+
 /**
  * Lit la configuration, prouve que le projet est le projet de test, puis seulement donne des clients.
  * @param {Env} env @param {CreerClient} [creerClient]
@@ -95,11 +115,7 @@ export async function ouvrir(env, creerClient = createClient) {
     reponse = { data: null, error: erreur };
   }
   if (reponse.error || reponse.data !== MARQUE) {
-    const detail = reponse.error ? ` Réponse reçue : ${masquer(reponse.error.message, env)}` : "";
-    throw new Arret(
-      "Ce projet n'a pas prouvé qu'il est le projet de test. Rien n'a été écrit. " +
-        `Colle supabase/essais/marquer-projet-de-test.sql dans l'éditeur SQL du projet de TEST, jamais dans un autre.${detail}`,
-    );
+    throw new Arret(`Ce projet n'a pas prouvé qu'il est le projet de test. Rien n'a été écrit. ${causeDuRefus(reponse)}`);
   }
   return { config, nouveauClient };
 }

@@ -65,6 +65,11 @@ export function mondeReel(porte, comptes) {
     adresse: (role) => adresse(porte.config, role),
     appeler: async (role, nom, args) => rendre(await client(role).rpc(nom, args)),
     lire: async (role, table) => rendre(await client(role).from(table).select("*").limit(1)),
+    ecrire: async (role, table, { geste, cle, valeur, pose }) => {
+      const cible = client(role).from(table);
+      if (geste === "insert") return rendre(await cible.insert({}));
+      return rendre(await (geste === "update" ? cible.update(pose) : cible.delete()).eq(cle, valeur));
+    },
   };
 }
 
