@@ -5,23 +5,40 @@ import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "rea
 import { IncidentCredit } from "./IncidentCredit";
 import type { MapApi, MapView } from "@/features/carte/composants/MapCanvas";
 import { fetchIncidents, type IncidentReading } from "@/features/meteo-avalanches/avalanches/donnees/incidents";
-import { fitsOnMap, INCIDENT_REGIONS, incidentsSince, mergeFailed, regionsInView, type Incident, type IncidentRegion } from "@/features/meteo-avalanches/avalanches/logique/incidents";
+import { fitsOnMap, INCIDENT_REGIONS, incidentsSince, mergeFailed, regionsInView, samePosition, type Incident, type IncidentRegion } from "@/features/meteo-avalanches/avalanches/logique/incidents";
 import { observedTexts as t } from "@/shared/i18n/fr-avalanches-observees";
 
 /** Plus loin, les points s'empilent et l'arc entier demanderait les quatre régions pour rien. */
 const MIN_ZOOM = 7;
 
-function Bubble({ incident, onClose }: { incident: Incident; onClose: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => box.current?.focus(), [incident]);
+function Record({ incident }: { incident: Incident }) {
   return (
-    <div ref={box} className="map-bubble stack" role="dialog" aria-label={t.layer.marker(incident.place)} tabIndex={-1} onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
-      <button type="button" className="button button-quiet" onClick={onClose}>{t.layer.close}</button>
-      <p>{t.layer.bubble}</p>
+    <>
       <p>{t.line(incident)}</p>
       {incident.publishedAt !== null && <p className="hint">{t.publishedOn(incident.publishedAt)}</p>}
-      <IncidentCredit regions={[incident.region]} />
       <p><a href={incident.url} rel="noopener">{t.record}</a></p>
+    </>
+  );
+}
+
+/** `incidents` : toutes les avalanches posées à la même position, la plus récente en premier. */
+function Bubble({ incidents, onClose }: { incidents: Incident[]; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const count = incidents.length;
+  const label = count > 1 ? t.layer.samePosition(count) : t.layer.marker(incidents[0].place);
+  const shown = incidents.map((incident) => incident.id).join();
+  useEffect(() => box.current?.focus(), [shown]);
+  return (
+    <div ref={box} className="map-bubble stack" role="dialog" aria-label={label} tabIndex={-1} onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
+      <button type="button" className="button button-quiet" onClick={onClose}>{t.layer.close}</button>
+      <p>{t.layer.bubble(count)}</p>
+      {count > 1 ? (
+        <>
+          <p><strong>{label}</strong></p>
+          <ul>{incidents.map((incident) => <li key={incident.id}><Record incident={incident} /></li>)}</ul>
+        </>
+      ) : <Record incident={incidents[0]} />}
+      <IncidentCredit regions={[...new Set(incidents.map((incident) => incident.region))]} />
     </div>
   );
 }
@@ -122,10 +139,12 @@ export default function IncidentsLayer({ api, view, onStatus, panelOpen, onBubbl
     return () => notify(false);
   }, [open]);
 
+  const posed = Object.values(read).flatMap((region) => region.incidents).filter(fitsOnMap);
+  const bubbled = selected ? samePosition(posed, selected) : [];
   const status = statusWords(inView, read, failed);
   useEffect(() => onStatus(status), [onStatus, status]);
 
-  return selected && <Bubble incident={selected} onClose={() => { markers.current.get(selected.id)?.element.focus(); setSelected(null); }} />;
+  return selected && <Bubble incidents={bubbled} onClose={() => { markers.current.get(selected.id)?.element.focus(); setSelected(null); }} />;
 }
 
 function statusWords(inView: IncidentRegion[], read: Read, failed: IncidentRegion[]) {

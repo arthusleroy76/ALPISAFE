@@ -91,7 +91,9 @@ export const observedTexts = {
     group: "Avalanches signalées",
     marker: (place: string | null) => `Avalanche signalée : ${place ?? "lieu non nommé"}`,
     hint: (from: number) => `Des avalanches passées, pas une carte du danger. Depuis le ${since(from)}. Touche un point pour le détail.`,
-    bubble: "Avalanche passée. Ce point n’est ni le bulletin d’avalanche ni une indication du danger. Un versant sans point n’est pas un versant sans avalanche.",
+    bubble: (count: number) =>
+      `${count > 1 ? "Avalanches passées" : "Avalanche passée"}. Ce point n’est ni le bulletin d’avalanche ni une indication du danger. Un versant sans point n’est pas un versant sans avalanche.`,
+    samePosition: (count: number) => `${count} avalanches signalées à la même position`,
     zoom: "Approche la carte des quatre régions (zoom 7 ou plus) pour voir les points.",
     none: (from: number) => `Rien de publié dans cette source pour les régions à l’écran depuis le ${since(from)}. ${nothingSaid}`,
     noneFor: (areas: string) => `Rien de publié dans cette source pour : ${areas}.`,

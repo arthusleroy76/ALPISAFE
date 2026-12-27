@@ -125,6 +125,10 @@ export function boxIncidentRegions({ lat, lng }: Point) {
   return regionsInView([lng - dLng, lat - dLat, lng + dLng, lat + dLat]);
 }
 
+/** Les avalanches posées au même endroit exactement, la plus récente en premier : un seul disque les montre. */
+export const samePosition = (incidents: Incident[], { lat, lng }: Point) =>
+  incidents.filter((incident) => incident.lat === lat && incident.lng === lng).sort((a, b) => b.at - a.at);
+
 /** Couche : deux lectures peuvent être en vol, chacune ne change que les échecs de ses propres régions. */
 export const mergeFailed = (now: IncidentRegion[], asked: IncidentRegion[], failed: IncidentRegion[]) =>
   [...now.filter((region) => !asked.includes(region)), ...failed];

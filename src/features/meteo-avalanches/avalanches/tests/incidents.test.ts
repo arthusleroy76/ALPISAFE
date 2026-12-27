@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { IncidentList } from "@/features/meteo-avalanches/avalanches/composants/IncidentList";
-import { boxIncidentRegions, incidentRegionAt, incidentsNear, incidentsSince, mergeFailed, parseIncidents, regionsInView, seasonYear } from "@/features/meteo-avalanches/avalanches/logique/incidents";
+import { boxIncidentRegions, incidentRegionAt, fitsOnMap, incidentsNear, incidentsSince, mergeFailed, samePosition, parseIncidents, regionsInView, seasonYear } from "@/features/meteo-avalanches/avalanches/logique/incidents";
 import eaws from "@/features/meteo-avalanches/avalanches/donnees/eaws-regions.json";
 import { parseContours } from "@/features/meteo-avalanches/avalanches/logique/caaml";
 import { observedTexts as t } from "@/shared/i18n/fr-avalanches-observees";
@@ -21,7 +21,7 @@ describe("lecture des avalanches signalées", () => {
     expect(seasonYear(Date.parse("2027-09-30T12:00:00Z"))).toBe(2026);
     expect(seasonYear(Date.parse("2027-10-01T12:00:00Z"))).toBe(2027);
     expect(incidentsSince(Date.parse("2026-05-01T00:00:00Z"))).toBe(Date.parse("2026-10-01T00:00:00Z"));
-    expect(read().map((i) => i.id)).toEqual(["fictif-1", "fictif-2", "fictif-3", "fictif-4"]);
+    expect(read().map((i) => i.id)).toEqual(["fictif-1", "fictif-2", "fictif-3", "fictif-4", "fictif-6", "fictif-7", "fictif-5"]);
   });
 
   it("garde les champs de la liste, avec leur précision ; l'inconnu reste inconnu", () => {
@@ -101,6 +101,18 @@ describe("lecture des avalanches signalées", () => {
     const afterFirst = mergeFailed([], ["IT-32-BZ", "IT-32-TN"], ["IT-32-BZ", "IT-32-TN"]);
     expect(mergeFailed(afterFirst, ["AT-07"], [])).toEqual(["IT-32-BZ", "IT-32-TN"]);
     expect(mergeFailed(afterFirst, ["IT-32-BZ"], [])).toEqual(["IT-32-TN"]);
+  });
+
+  it("à la même position : toutes, la plus récente en premier", () => {
+    const all = read();
+    const one = all.find((i) => i.id === "fictif-7")!;
+    expect(samePosition(all, one).map((i) => i.id)).toEqual(["fictif-6", "fictif-7", "fictif-5"]);
+    expect(samePosition(all, all[0]).map((i) => i.id)).toEqual(["fictif-1"]);
+    expect(samePosition(all, { ...one, lng: one.lng + 0.00001 })).toEqual([]);
+  });
+
+  it("carte : posée jusqu’à 500 m de précision, plus à 501 m ; précision non dite, posée", () => {
+    expect([0, 500, 501, null].map((locationAccuracyM) => fitsOnMap({ locationAccuracyM }))).toEqual([true, true, false, true]);
   });
 
   it("déclenchement lu dans la valeur brute : texte libre, inconnu, absent", () => {

@@ -1085,11 +1085,13 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 /* Avalanches signalées (couche de la carte) : repère neutre, sans couleur de danger. */
 .incident-older > summary { min-height: 44px; padding-block: .65rem; cursor: pointer; }
 /* Le repère fait 44 px pour le doigt ; seul le disque de 18 px se voit. */
-.incident-marker { width: 44px; height: 44px; display: grid; place-content: center; cursor: pointer; }
+.incident-marker { z-index: 1; width: 44px; height: 44px; display: grid; place-content: center; cursor: pointer; }
 .incident-marker::before { content: ""; width: 18px; height: 18px; border: 2px solid var(--as-ink); border-radius: 50%; background: var(--as-surface); box-shadow: inset 0 0 0 4px var(--as-ink-muted); }
 .incident-marker:focus-visible { outline: none; }
 .incident-marker:focus-visible::before { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .map-bubble { position: absolute; z-index: 4; top: calc(var(--map-top) + 4.2rem); left: calc(var(--panel-w) + .6rem); width: min(20rem, calc(100% - var(--panel-w) - 4.6rem)); max-height: 45%; overflow: auto; padding: .75rem; background: var(--as-surface); color: var(--as-ink); box-shadow: 0 .3rem 1rem rgb(0 0 0 / .2); }
+.map-bubble ul { margin: 0; padding: 0; list-style: none; }
+.map-bubble li { padding-block: .5rem; border-top: 1px solid var(--as-line); }
 .map-bubble a { color: var(--as-ink); text-decoration: underline; }
 /* Téléphone : la bulle s’arrête au-dessus du panneau et des sources de la carte. */
 @media (max-width: 767px) { .map-bubble { max-height: calc(100% - var(--map-top) - 4.2rem - var(--sheet-h) - var(--tabs-h) - 3rem); } }
