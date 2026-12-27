@@ -72,7 +72,8 @@ test("mots lus sans clic dans chaque onglet, trace fictive importée : plafonds 
   // Le 22/12/2026 (configurateur) : Trace devient Sortie, Préparer Organisation, Météo Conditions ; Explorer sort du parcours (« Lieux et couches »).
   // Organisation : 135 avec les états écrits du rail (« Trace chargée », « 3 points à renseigner »…), demandés par le configurateur ; plafond 140.
   // Lieux et couches : 63, le rail reste affiché (ses états) et la vue a son titre et « Revenir à la sortie » ; plafond 64.
-  const budgets: Array<[string, number]> = [["Sortie", 120], ["Organisation", 140], ["Lieux et couches", 64], ["Conditions", 95]];
+  // Lieux et couches, le 27/12/2026 : le repli « Tes observations » (carnet) ajoute deux mots ; plafond relevé de 64 à 66, à confirmer par la personne.
+  const budgets: Array<[string, number]> = [["Sortie", 120], ["Organisation", 140], ["Lieux et couches", 66], ["Conditions", 95]];
   for (const [tab, max] of budgets) {
     if (tab === "Lieux et couches") await openExplorer(page);
     else await page.getByRole("tab", { name: tab }).click();

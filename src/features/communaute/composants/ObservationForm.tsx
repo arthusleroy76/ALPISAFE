@@ -6,7 +6,6 @@ import { ScreenFindings } from "./ScreenFindings";
 import { ScreenPhotos } from "./ScreenPhotos";
 import { ScreenWhen } from "./ScreenWhen";
 import { ScreenWhere } from "./ScreenWhere";
-import { massifName, reliefAt } from "./point-context";
 import { clearDraft, keepObservation, saveDraft, SCREENS, type Draft } from "@/features/communaute/donnees/carnet";
 import { roundAltitude, roundSpot, toObservation, validate, warnings, type Missing, type ObservationInput, type Spot } from "@/features/communaute/logique/observation";
 import { observationTexts as t } from "@/shared/i18n/fr-observations";
@@ -47,10 +46,13 @@ export function ObservationForm({ initial, arrived, onSaved, onClose }: {
     update((current) => ({ ...current, reliefM: null, input: { ...current.input, point, altitudeM: null, massif: null } }));
     const ifStillThere = (change: (current: Draft) => Draft) =>
       setDraft((current) => (current.input.point?.lat === point.lat && current.input.point.lng === point.lng ? change(current) : current));
-    void massifName(point).then((massif) => ifStillThere((current) => ({ ...current, input: { ...current.input, massif } })));
-    void reliefAt(point).then((metres) => {
-      if (metres === null) return;
-      ifStillThere((current) => ({ ...current, reliefM: metres, input: { ...current.input, altitudeM: current.input.altitudeM ?? roundAltitude(metres) } }));
+    // Chargé au premier point : la page du carnet n'embarque ni les massifs ni la lecture du relief.
+    void import("./point-context").then(({ massifName, reliefAt }) => {
+      void massifName(point).then((massif) => ifStillThere((current) => ({ ...current, input: { ...current.input, massif } })));
+      void reliefAt(point).then((metres) => {
+        if (metres === null) return;
+        ifStillThere((current) => ({ ...current, reliefM: metres, input: { ...current.input, altitudeM: current.input.altitudeM ?? roundAltitude(metres) } }));
+      }, () => {});
     }, () => {});
   };
 

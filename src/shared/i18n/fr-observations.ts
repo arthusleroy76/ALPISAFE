@@ -1,8 +1,5 @@
 /** Observations de terrain (carnet sur l'appareil). Libellés des phénomènes fixés le 27/12/2026 : voir la conception. */
 
-/** À part : les écrans d'entrée n'embarquent que ce libellé. */
-export const observationEntryLabel = "Ajouter une observation";
-
 export const observationTexts = {
   meta: {
     title: "Ton carnet d’observations de terrain",
@@ -219,10 +216,5 @@ export const observationTexts = {
     open: "Voir ton carnet",
     at: (distance: string) => `à ${distance}`,
   },
-  layer: {
-    title: "Tes observations",
-    none: "Rien à placer : seuls les « oui » et les difficultés font un repère.",
-    old: "Contour pointillé : ancienne.",
-    marker: (when: string, what: string, old: boolean) => `Ton observation du ${when}${old ? ", ancienne" : ""} : ${what}`,
-  },
+  marker: (when: string, what: string, old: boolean) => `Ton observation du ${when}${old ? ", ancienne" : ""} : ${what}`,
 };

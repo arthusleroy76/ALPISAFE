@@ -22,7 +22,7 @@ export default function CarnetLayer({ api }: { api: RefObject<MapApi | null> }) 
       pin.className = "obs-pin";
       if (old) pin.dataset.old = "";
       const what = findingLines(observation, now, kinds).map((line) => line.text).join(" ; ");
-      pin.setAttribute("aria-label", observationTexts.layer.marker(whenText(observation.observedAt, now), what, old));
+      pin.setAttribute("aria-label", observationTexts.marker(whenText(observation.observedAt, now), what, old));
       pin.title = pin.getAttribute("aria-label")!;
       return api.current?.pin([observation.point.lng, observation.point.lat], pin) ?? [];
     });
