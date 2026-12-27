@@ -1,0 +1,7 @@
+[
+{"station_code":"900","date":"2026-12-26T08:00:00+01:00","validated_snow_height":44},
+{"station_code":"900","date":"2026-12-27T08:00:00+01:00","validated_snow_height":43},
+{"station_code":"901","date":"2026-12-26T08:00:00+01:00","validated_snow_height":12},
+{"station_code":"901","date":"2026-12-27T08:00:00+01:00","validated_snow_height":null},
+{"station_code":"999","date":"2026-12-27T08:00:00+01:00","validated_snow_height":5}
+]

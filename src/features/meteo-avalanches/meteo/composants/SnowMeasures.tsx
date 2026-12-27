@@ -1,17 +1,22 @@
 "use client";
 
 /** Mesures de stations et relevés de postes les plus proches du point, au clic. */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { DAILY_TIMEZONE, type AlpineStationView, type AlpineValues, type Field } from "@/features/meteo-avalanches/meteo/logique/alpine-stations";
 import { SWISS_INTERVAL_MINUTES, type SwissStationView } from "@/features/meteo-avalanches/meteo/logique/meteosuisse";
-import { compass, formatMoment, formatWhole, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { compass, formatClock, formatMoment, formatWhole, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { NearPost, Post } from "@/features/meteo-avalanches/meteo/logique/nivo";
 import { SNOW_EXPIRED_SECONDS, SNOW_FAR_KM, SNOW_MAX_KM, SNOW_OLD_SECONDS, type SnowNote, type SnowStationView } from "@/features/meteo-avalanches/meteo/logique/snow";
-import { fetchNearbySnow, type NearbySnow } from "@/features/meteo-avalanches/meteo/donnees/snow";
+import type { TyrolStationView, TyrolValues } from "@/features/meteo-avalanches/meteo/logique/tyrol";
+import { coversPoint } from "@/features/meteo-avalanches/meteo/logique/station-coverage";
+import { fetchNearbySnow, type AlpineSource, type NearbySnow } from "@/features/meteo-avalanches/meteo/donnees/snow";
 import { snowTexts } from "@/shared/i18n/fr-neige";
 import { providers } from "@/shared/providers";
 
 type Step = "idle" | "asking" | "failed";
 const texts = snowTexts.measure;
+/** Heure d’une valeur en retard sur la mesure de sa station ; rien sinon. */
+const late = (time: number | undefined, timezone: string) => (time === undefined ? "" : ` (${texts.atClock(formatClock(time, timezone))})`);
 
 const ago = (seconds: number) =>
   seconds < 3600 ? texts.ago.minutes(Math.max(1, Math.round(seconds / 60))) : texts.ago.hours(Math.round(seconds / 3600));
@@ -93,6 +98,80 @@ function SwissStation({ station, timezone }: { station: SwissStationView; timezo
   );
 }
 
+const change = (value: number | null) =>
+  value === null ? absentFeminine : `${Math.round(value) > 0 ? "+" : ""}${formatWhole(value)} cm`;
+
+function TyrolSnow({ values }: { values: TyrolValues }) {
+  return <span>{texts.tyrolSnow(amount(values.depth, "cm", absentFeminine), change(values.depthChange24))}</span>;
+}
+
+function TyrolStation({ station, kind, timezone }: { station: TyrolStationView; kind: "snow" | "wind"; timezone: string }) {
+  const { values } = station;
+  const weather = values && [values.air, values.windKmh, values.gustKmh].some((value) => value !== null);
+  return (
+    <li>
+      <strong>{texts.stationPlace(station.name, formatWhole(station.elevation), distance(station.km))}</strong>
+      <span>{texts.measuredAt(formatMoment(station.measuredAt, timezone), ago(station.ageSeconds))}</span>
+      {values && kind === "snow" && <TyrolSnow values={values} />}
+      {values?.noDepth && <span>{texts.noDepth}</span>}
+      {values && (
+        <span>
+          {weather
+            ? texts.airWind(amount(values.air, "°C"), wind(values.windKmh, values.windFrom), amount(values.gustKmh, "km/h", absentFeminine))
+            : texts.tyrolNoWeather}
+        </span>
+      )}
+      {station.notes.map((note) => (
+        <span key={note}>
+          {note === "far" ? (kind === "wind" ? texts.notes.farWind(SNOW_FAR_KM) : texts.notes.far(SNOW_FAR_KM))
+            : note === "old" ? texts.tyrolOld(SNOW_OLD_SECONDS / 3600)
+              : texts.notes.expired(SNOW_EXPIRED_SECONDS / 3600)}
+        </span>
+      ))}
+    </li>
+  );
+}
+
+/** Les valeurs d'une station, chacune datée seulement quand elle est plus ancienne que la mesure de la station. */
+function AlpineAirWind({ values, timezone }: { values: AlpineValues; timezone: string }) {
+  const at = (field: Field) => late(values.times?.[field], timezone);
+  const direction = values.windKmh ? compass(values.windFrom) : null;
+  const directionTime = values.times?.windFrom;
+  // Même heure pour la vitesse et la direction : une seule mention ; sinon la direction en retard est nommée.
+  const together = !direction || directionTime === values.times?.windKmh;
+  const speed = amount(values.windKmh, "km/h");
+  const mean = together
+    ? `${texts.from(speed, direction)}${at("windKmh")}`
+    : `${texts.from(`${speed}${at("windKmh")}`, direction)}${directionTime === undefined ? "" : ` (${texts.directionAt(formatClock(directionTime, timezone))})`}`;
+  return <span>{texts.airWind(`${amount(values.air, "°C")}${at("air")}`, mean, `${amount(values.gustKmh, "km/h", absentFeminine)}${at("gustKmh")}`)}</span>;
+}
+
+function AlpineStation({ station, kind, timezone, daily }: { station: AlpineStationView; kind: "snow" | "wind"; timezone: string; daily: boolean }) {
+  const { values } = station;
+  return (
+    <li>
+      <strong>{texts.stationPlace(station.name, formatWhole(station.elevation), distance(station.km))}</strong>
+      <span>
+        {daily
+          ? texts.dailyReading(formatMoment(station.measuredAt, DAILY_TIMEZONE), ago(station.ageSeconds))
+          : texts.measuredAt(formatMoment(station.measuredAt, timezone), ago(station.ageSeconds))}
+      </span>
+      {values && kind === "snow" && <span>{texts.swissDepth(amount(values.depth, "cm", absentFeminine))}{late(values.times?.depth, timezone)}</span>}
+      {values?.noDepth && <span>{texts.noDepth}</span>}
+      {values && !daily && <AlpineAirWind values={values} timezone={timezone} />}
+      {station.notes.map((note) => (
+        <span key={note}>
+          {note === "far" ? (kind === "wind" ? texts.notes.farWind(SNOW_FAR_KM) : texts.notes.far(SNOW_FAR_KM))
+            : note === "old" ? texts.alpineOld(SNOW_OLD_SECONDS / 3600)
+              : note === "yesterday" ? texts.yesterday
+                : note === "day-before" ? texts.dayBefore
+                  : texts.notes.expired(SNOW_EXPIRED_SECONDS / 3600)}
+        </span>
+      ))}
+    </li>
+  );
+}
+
 function PostEntry({ near, timezone, children }: { near: NearPost; timezone: string; children: ReactNode }) {
   const { post } = near;
   return (
@@ -131,6 +210,22 @@ function Results({ answer, timezone }: { answer: Extract<NearbySnow, { status: "
       <Group title={texts.groups.swiss} empty={!answer.swiss.length}>
         <ul className="forecast-models">{answer.swiss.map((entry) => <SwissStation key={entry.code} station={entry} timezone={timezone} />)}</ul>
       </Group>
+      <Group title={texts.groups.tyrol} empty={!answer.tyrol.length}>
+        <ul className="forecast-models">{answer.tyrol.map((entry) => <TyrolStation key={entry.id} station={entry} kind="snow" timezone={timezone} />)}</ul>
+      </Group>
+      <Group title={texts.groups.tyrolWind} empty={!answer.tyrolWind.length}>
+        <ul className="forecast-models">{answer.tyrolWind.map((entry) => <TyrolStation key={entry.id} station={entry} kind="wind" timezone={timezone} />)}</ul>
+      </Group>
+      {answer.alpine.map(({ source, snow, wind }) => (
+        <Fragment key={source}>
+          <Group title={texts.alpine[source].snow} empty={!snow.length}>
+            <ul className="forecast-models">{snow.map((entry) => <AlpineStation key={entry.id} station={entry} kind="snow" timezone={timezone} daily={source === "piemonte"} />)}</ul>
+          </Group>
+          <Group title={texts.alpine[source].wind ?? ""} empty={!wind.length}>
+            <ul className="forecast-models">{wind.map((entry) => <AlpineStation key={entry.id} station={entry} kind="wind" timezone={timezone} daily={source === "piemonte"} />)}</ul>
+          </Group>
+        </Fragment>
+      ))}
       <Group title={texts.groups.plots} empty={!answer.plots.length}>
         <ul className="forecast-models">
           {answer.plots.map((near) => (
@@ -166,10 +261,14 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
   const slf = providers.snowStations.enabled;
   const france = providers.nivoFr.enabled;
   const swiss = providers.meteoSwiss.enabled ? providers.meteoSwiss.url : undefined;
+  const tyrol = providers.tyrolStations.enabled && coversPoint("tyrol", point);
+  const alpine = (["geosphere", "bolzano", "piemonte", "trentino"] as const satisfies readonly AlpineSource[]).filter((source) => providers[source].enabled && coversPoint(source, point));
+  const wholeLists = [...(tyrol ? [texts.networks.tyrol] : []), ...alpine.flatMap((source) => (source === "trentino" ? [] : [texts.networks[source]]))];
+  const trentino = alpine.includes("trentino");
   const ask = async () => {
     const request = (latest.current += 1);
     setStep("asking");
-    const result = await fetchNearbySnow(point, { slf, france, meteoSwiss: swiss });
+    const result = await fetchNearbySnow(point, { slf, france, meteoSwiss: swiss, tyrol, alpine });
     if (request !== latest.current) return;
     setAnswer(result.status === "failed" ? null : result);
     setStep(result.status === "failed" ? "failed" : "idle");
@@ -179,6 +278,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
       <h4 id="snow-measure-title" ref={heading} tabIndex={-1}>{texts.title}</h4>
       {!answer && <p className="hint">{texts.send}</p>}
       {!answer && swiss && <p className="hint">{texts.swissSend}</p>}
+      {!answer && (wholeLists.length > 0 || trentino) && <p className="hint">{texts.otherSend(wholeLists, trentino)}</p>}
       {!answer && <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>}
       {step === "failed" && <p role="alert" className="notice">{texts.failed}</p>}
       <p role="status" className="hint">{step === "asking" ? texts.asking : ""}</p>
@@ -191,7 +291,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
       )}
       {france && <p className="hint">{texts.frenchLimits}</p>}
       <p className="hint">{texts.limits}</p>
-      <p className="hint">{texts.thresholds(SNOW_FAR_KM, SNOW_OLD_SECONDS / 3600, SNOW_MAX_KM)}</p>
+      <p className="hint">{texts.thresholds(SNOW_FAR_KM, SNOW_OLD_SECONDS / 3600, SNOW_MAX_KM, { abroad: tyrol || alpine.length > 0, piemonte: alpine.includes("piemonte") })}</p>
       {slf && (
         <p className="hint">
           {texts.source}<a href="https://www.slf.ch" rel="noopener">{texts.sourceName}</a>{texts.licenceWord}
@@ -204,6 +304,21 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
           <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>{texts.swissSourceEnd}
         </p>
       )}
+      {tyrol && (
+        <p className="hint">
+          {texts.tyrolSource}<a href="https://lawinen.report" rel="noopener">{texts.tyrolSourceName}</a>{texts.licenceWord}
+          <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>{texts.tyrolSourceEnd}
+        </p>
+      )}
+      {alpine.map((source) => {
+        const credit = texts.alpine[source].credit;
+        return (
+          <p key={source} className="hint">
+            {credit.before}<a href={credit.href} rel="noopener">{credit.name}</a>{texts.licenceWord}
+            <a href={credit.licenceHref} rel="license noopener">{credit.licence}</a>{credit.end}
+          </p>
+        );
+      })}
       {france && (
         <p className="hint">
           {texts.franceSource}<a href="https://www.data.gouv.fr/datasets/archive-reseau-nivo-meteorologique" rel="noopener">{texts.franceSourceName}</a>{", "}
