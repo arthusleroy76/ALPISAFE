@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, isUncovered, openLayers, openMap, test, type Network } from "./support";
+import { choose, expect, importTrack, isUncovered, openLayers, openMap, test, type Network } from "./support";
 
 const gibsTiles = (network: Network) => network.requests.filter((r) => r.url.includes("gibs.earthdata.nasa.gov"));
 const askedDays = (network: Network) => [...new Set(gibsTiles(network).map((r) => r.url.match(/default\/(\d{4}-\d{2}-\d{2})\//)![1]))];
@@ -101,8 +101,42 @@ for (const viewport of [{ width: 412, height: 839 }, { width: 360, height: 640 }
   });
 }
 
+// Trois rangées de commandes (trace chargée, vue 3D) : la pile descend plus bas, la barre ne doit pas passer dessous.
+for (const mode of ["2D", "3D"] as const) {
+  test(`360x640, trace chargée en ${mode}, légende ouverte : commandes de la carte et « Sans couleur » sans chevauchement`, async ({ page }) => {
+    test.slow(mode === "3D", "relief rendu sans carte graphique");
+    await openMap(page);
+    // Le choix 2D/3D se fait avant de passer en format téléphone, où il est dans un menu.
+    if (mode === "3D") await choose(page, "Vue en deux ou trois dimensions", "3D");
+    await page.setViewportSize({ width: 360, height: 640 });
+    await importTrack(page, "deux-segments-fictif.gpx");
+    await openLayers(page, "Météo animée");
+    await page.getByRole("radio", { name: "Neige vue du satellite (VIIRS, NASA)" }).check();
+    const bar = page.getByRole("group", { name: "Barre de temps" });
+    const legend = bar.getByRole("button", { name: "Légende" });
+    await legend.click();
+    await expect(legend).toHaveAttribute("aria-expanded", "true");
+    // La barre défile : le clic a pu la faire descendre, on revient en haut.
+    await bar.evaluate((element) => element.scrollTo(0, 0));
+    const sentence = bar.getByText("Sans couleur : aucune neige vue", { exact: false });
+    await expect(sentence).toBeInViewport({ ratio: 1 });
+    expect(await isUncovered(sentence)).toBe(true);
+    const buttons = page.getByRole("group", { name: "Commandes de la carte" }).getByRole("button");
+    await expect(buttons).toHaveCount(mode === "3D" ? 8 : 3);
+    const box = (await bar.boundingBox())!;
+    for (const button of await buttons.all()) {
+      const name = (await button.getAttribute("aria-label"))!;
+      const other = (await button.boundingBox())!;
+      const apart = other.y + other.height <= box.y || other.y >= box.y + box.height || other.x + other.width <= box.x || other.x >= box.x + box.width;
+      expect(apart, `${name} ne recouvre pas la barre`).toBe(true);
+      expect(await isUncovered(button), name).toBe(true);
+    }
+  });
+}
+
 test("page Sources : la ligne NASA GIBS est là", async ({ page }) => {
   await page.goto("/fr/sources");
   await expect(page.getByRole("link", { name: "Neige vue du satellite (NASA GIBS)" })).toBeVisible();
   await expect(page.getByRole("row", { name: /NASA GIBS/ })).toContainText("une ombre ou le bord d’un nuage peut passer pour de la neige");
+  await expect(page.getByRole("row", { name: /NASA GIBS/ })).toContainText("La neige mince est moins bien détectée. L’image du jour peut manquer");
 });

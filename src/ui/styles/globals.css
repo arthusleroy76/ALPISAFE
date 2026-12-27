@@ -714,8 +714,9 @@
   .overlay-center { bottom: calc(var(--sheet-h) + var(--tabs-h) + 5.6rem); left: .5rem; }
   /* Entre les commandes du haut (en-tête, fonds et 2D/3D, rappel du fond, zoom : 9,6 rem sous le rappel) et les sources, qui restent visibles. */
   .weather-time-bar { left: .5rem; right: .5rem; bottom: calc(var(--sheet-h) + var(--tabs-h) + 4.2rem); max-height: calc(100% - var(--header-h) - 4.2rem - 9.6rem - var(--sheet-h) - var(--tabs-h) - 4.2rem); font-size: .78rem; }
-  /* Neige vue du satellite : la phrase « Sans couleur… » tient sur trois lignes ; la barre monte jusque sous le zoom. */
-  .weather-time-bar[data-layer="snowcover"] { max-height: calc(100% - var(--header-h) - 4.2rem - 6.6rem - var(--sheet-h) - var(--tabs-h) - 4.2rem); }
+  /* Neige vue du satellite : la barre monte jusque sous le zoom pour montrer phrase et crédit. Pas avec une troisième
+     commande (3D, trace chargée) : la pile descend plus bas, la barre garde sa hauteur et défile. */
+  .explorer:not(:has(.overlay-camera > button:nth-of-type(3))) .weather-time-bar[data-layer="snowcover"] { max-height: calc(100% - var(--header-h) - 4.2rem - 6.6rem - var(--sheet-h) - var(--tabs-h) - 4.2rem); }
   /* Pas de place pour la barre quand le panneau est ouvert : elle revient avec le panneau replié. Le repère de centre et l'échelle lui cèdent la place. */
   .explorer:not([data-sheet="peek"]) .weather-time-bar { display: none; }
   .explorer[data-weather] .overlay-center, .explorer[data-weather] .maplibregl-ctrl-bottom-left { display: none; }
