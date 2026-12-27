@@ -123,6 +123,15 @@ describe("liaisons relues à la main", () => {
     expect(result.dismissed).toEqual([record]);
   });
 
+  it("une fiche qui réunit deux bivouacs est reliée aux deux", () => {
+    const both = official("FELTRE e BODO Walter", 0, { source: "venetie", nature: "Bivacco" });
+    const pair = [at("way/1", { id: "r1" }), at("way/2", { id: "r2", lat: north(12) })];
+    const decide = (ref: string): OfficialDecision => ({ source: "venetie", ref: both.ref, structure: ref });
+    const result = linkOfficial([both], pair, [decide("way/1"), decide("way/2")]);
+    expect(result.links.map((link) => link.structureId)).toEqual(["r1", "r2"]);
+    expect(result.review).toEqual([]);
+  });
+
   it("une structure prise par une décision ne peut pas être réclamée par une autre fiche de la même source", () => {
     const decided = official("Cabane Ailleurs", 100);
     const claimer = official("Refuge du Goûter", 5);
@@ -158,12 +167,18 @@ describe("fichier des liaisons", () => {
     expect(readOfficialDecisions([entry, { ...entry, ref: "B", structure: null }])).toHaveLength(2);
   });
 
+  it("accepte une fiche qui réunit deux lieux", () => {
+    expect(readOfficialDecisions([entry, { ...entry, structure: "way/2" }])).toHaveLength(2);
+  });
+
   it.each([
     ["source inconnue", [{ ...entry, source: "osm" }]],
     ["référence vide", [{ ...entry, ref: "" }]],
     ["structure mal écrite", [{ ...entry, structure: "r1" }]],
     ["structure absente", [{ source: "ign", ref: "A" }]],
-    ["fiche en double", [entry, { ...entry, structure: null }]],
+    ["fiche reliée et jamais reliée", [entry, { ...entry, structure: null }]],
+    ["jamais reliée, puis reliée", [{ ...entry, structure: null }, entry]],
+    ["paire en double", [entry, { ...entry }]],
     ["structure donnée deux fois à une source", [entry, { ...entry, ref: "B" }]],
   ])("%s : arrêt", (_, json) => {
     expect(() => readOfficialDecisions(json)).toThrow(/decisions-officiel/);

@@ -7,7 +7,7 @@ Brouillons du 25/12/2026. **Rien n'est envoyé, et rien ne part sans l'accord de
 - **Le site est fermé derrière une connexion Vercel** : un destinataire ne peut pas l'ouvrir. Choisir entre joindre des captures, proposer une démonstration ou ouvrir le site. Les messages ne donnent donc aucune adresse.
 - **L'espace pour les gardiens n'existe pas encore.** Il dépend des comptes (phase 3). Les messages disent « prévu », jamais « disponible ».
 - Vérifier que ces phrases sont toujours vraies : projet personnel sans structure juridique, sans publicité ni paiement, offres payantes envisagées.
-- Vérifier le nombre de lieux du catalogue (7 844 le 25/12/2026).
+- Vérifier le nombre de lieux du catalogue (7 807 le 27/12/2026).
 - Relire l'adresse du destinataire à sa source, notée dans l'annuaire. Un seul message par organisme, écrit pour lui.
 - **Engagements pris dans ces textes, à confirmer par la personne** : gratuit pour les gardiens et les gestionnaires, aucune commission sur leurs réservations, données jamais vendues, retrait sur simple demande, écarts avec OpenStreetMap transmis, données gardées dans un fichier séparé si leur licence l'exige.
 - Ne citer aucun autre organisme comme partenaire tant qu'aucun n'a donné son accord écrit.
@@ -114,7 +114,7 @@ Bien à vous,
 
 **AlpiSafe, page « Refuges & Abris »**
 
-AlpiSafe aide à préparer une sortie en montagne : carte, tracé, horaire, météo, bulletin d'avalanche officiel, matériel. La page « Refuges & Abris » réunit 7 844 refuges, cabanes, abris et bivouacs des Alpes et des Pyrénées (25/12/2026), d'après OpenStreetMap.
+AlpiSafe aide à préparer une sortie en montagne : carte, tracé, horaire, météo, bulletin d'avalanche officiel, matériel. La page « Refuges & Abris » réunit 7 807 refuges, cabanes, abris et bivouacs des Alpes et des Pyrénées (27/12/2026), d'après OpenStreetMap.
 
 **Ce qui fonctionne**
 - Une carte, une recherche et une fiche par lieu.

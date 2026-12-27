@@ -6,10 +6,10 @@
 
 | Source | Licence | Données du | Téléchargé le | Lues | Dans nos cases | Reliées | À relire | Nommées sans structure à 300 m (dans nos cases) | Sans nom (dans nos cases) |
 |---|---|---|---|---|---|---|---|---|---|
-| IGN, BD TOPO | Licence Ouverte 2.0 | 2026-11-12 | 2026-12-25 | 2571 | 1859 | 951 | 29 | 495 | 379 |
-| Province autonome de Trente, refuges et bivouacs | CC0 1.0 | 2021-01-01 | 2026-12-25 | 191 | 191 | 161 | 4 | 20 | 0 |
-| Région de Vénétie, bivouacs et casere de montagne | IODL 2.0 | 2019-01-02 | 2026-12-25 | 79 | 79 | 64 | 6 | 9 | 0 |
-| swisstopo et Club Alpin Suisse, hébergements d’hiver | Opendata BY | 2026-11-10 | 2026-12-25 | 503 | 501 | 354 | 7 | 137 | 0 |
+| IGN, BD TOPO | Licence Ouverte 2.0 | 2026-11-12 | 2026-12-25 | 2571 | 1859 | 974 | 0 | 495 | 379 |
+| Province autonome de Trente, refuges et bivouacs | CC0 1.0 | 2021-01-01 | 2026-12-25 | 191 | 191 | 164 | 0 | 20 | 0 |
+| Région de Vénétie, bivouacs et casere de montagne | IODL 2.0 | 2019-01-02 | 2026-12-25 | 79 | 79 | 71 | 0 | 9 | 0 |
+| swisstopo et Club Alpin Suisse, hébergements d’hiver | Opendata BY | 2026-11-10 | 2026-12-25 | 503 | 501 | 357 | 0 | 137 | 0 |
 
 ## Règle
 
@@ -17,22 +17,19 @@ Reliée si une seule structure convient et n'est réclamée que par une fiche de
 
 ## Décisions relues à la main
 
-`decisions-officiel.json` : 183 décisions. Une structure désignée est reliée malgré le nom ou la nature, à 300 m au plus, et aucune autre fiche de la même source ne peut la réclamer ; « jamais reliée » retire la fiche de la liste à relire.
+`decisions-officiel.json` : 231 décisions. Une structure désignée est reliée malgré le nom ou la nature, à 300 m au plus, et aucune autre fiche de la même source ne peut la réclamer ; « jamais reliée » retire la fiche de la liste à relire.
 
 | Source | Au fichier | Reliées par décision | Jamais reliées | Sans objet |
 |---|---|---|---|---|
-| IGN, BD TOPO | 108 | 103 | 5 | 0 |
-| Province autonome de Trente, refuges et bivouacs | 20 | 14 | 6 | 0 |
-| Région de Vénétie, bivouacs et casere de montagne | 16 | 16 | 0 | 0 |
-| swisstopo et Club Alpin Suisse, hébergements d’hiver | 39 | 36 | 3 | 0 |
+| IGN, BD TOPO | 137 | 126 | 11 | 0 |
+| Province autonome de Trente, refuges et bivouacs | 24 | 17 | 7 | 0 |
+| Région de Vénétie, bivouacs et casere de montagne | 24 | 23 | 1 | 0 |
+| swisstopo et Club Alpin Suisse, hébergements d’hiver | 46 | 39 | 7 | 0 |
 
 ## À relire (`officiel-a-relire.json`)
 
 | Motif | Nombre |
 |---|---|
-| nom différent | 38 |
-| nom inclus, à plus de 50 m ou autre sorte de lieu | 6 |
-| plusieurs candidats | 2 |
 
 ## Altitudes qui diffèrent de plus de 50 m (13)
 
@@ -56,4 +53,4 @@ Aucune n'est corrigée : la fiche montre les deux.
 
 ## Poids
 
-30 fichiers de cases, 359.9 Ko au total ; la plus grosse, 55.9 Ko. `index.json` : 1.7 Ko. Une fiche ouverte charge l'index et au plus une case.
+30 fichiers de cases, 368.0 Ko au total ; la plus grosse, 56.4 Ko. `index.json` : 1.7 Ko. Une fiche ouverte charge l'index et au plus une case.
