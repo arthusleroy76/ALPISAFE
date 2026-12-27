@@ -3,6 +3,9 @@
 import { AvalancheBulletin } from "./AvalancheBulletin";
 import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
+import { ElsewhereLinks } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
+import { elsewhere } from "@/features/preparation-sorties/logique/sortie/elsewhere";
+import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 import { meteoTexts as t } from "@/shared/i18n/fr-meteo";
 import { fetchEuregioBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche";
 import { useMeteo, type MeteoPlace } from "@/features/meteo-avalanches/meteo/composants/MeteoShell";
@@ -19,11 +22,26 @@ function Bulletin({ place, braAvailable }: { place: MeteoPlace | null; braAvaila
   );
 }
 
+/** Relevés d'avalanches et d'accidents, chez leurs auteurs : aucune licence ne permet de les reprendre ici. */
+function PastAvalanches({ place }: { place: MeteoPlace }) {
+  const links = elsewhere({ lat: place.lat, lng: place.lng }).find((group) => group.need === "past")?.links;
+  return links ? (
+    <details className="prep-hourly" data-testid="past-avalanches">
+      <summary>{elsewhereTexts.needs.past}</summary>
+      <div className="stack meteo-stories">
+        <p className="hint">{elsewhereTexts.pastLimit}</p>
+        <ElsewhereLinks links={links} />
+      </div>
+    </details>
+  ) : null;
+}
+
 export function AvalancheView({ braAvailable }: { braAvailable: boolean }) {
   const { place } = useMeteo();
   return (
     <>
       <Bulletin key={place ? `${place.lat},${place.lng}` : ""} place={place} braAvailable={braAvailable} />
+      {place && <PastAvalanches place={place} />}
       <OutingLinks id="meteo-keep-title" title={t.bulletinTitle} label={t.bulletinIn} empty={t.bulletinNew} />
     </>
   );

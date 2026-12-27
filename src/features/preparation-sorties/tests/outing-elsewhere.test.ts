@@ -9,6 +9,7 @@ const DOLOMITES = { lat: 46.41, lng: 11.84 };
 const PYRENEES_OUEST = { lat: 42.9, lng: -0.1372 };
 const BALLON_ALSACE = { lat: 47.8217, lng: 6.8411 };
 const FORET_DE_LA_JOUX = { lat: 46.84, lng: 5.94 };
+const CINTO = { lat: 42.3797, lng: 8.9457 };
 const CHAUX_DE_FONDS = { lat: 47.1, lng: 6.83 };
 
 const links = (point: { lat: number; lng: number }) => elsewhere(point).flatMap((group) => group.links);
@@ -77,6 +78,13 @@ describe("liens d'« Ailleurs pour ta sortie »", () => {
     const pyrenees: ElsewhereId[] = ["topopyrenees", "topopyreneesWinter", "topopyreneesHuts"];
     expect(ids(PYRENEES_OUEST)).toEqual(expect.arrayContaining(pyrenees));
     for (const point of [BELLEDONNE, CHAMONIX, BALLON_ALSACE]) for (const id of pyrenees) expect(ids(point)).not.toContain(id);
+  });
+
+  it("range à part les avalanches passées : en France, et les relevés de l'INRAE dans les Alpes et les Pyrénées seulement", () => {
+    const past = (point: { lat: number; lng: number }) => elsewhere(point).find((group) => group.need === "past")?.links.map((link) => link.id);
+    for (const point of [BELLEDONNE, CHAMONIX, PYRENEES_OUEST]) expect(past(point)).toEqual(["clpa", "epa", "anenaSeason", "anenaArchives"]);
+    for (const point of [CINTO, BALLON_ALSACE]) expect(past(point)).toEqual(["anenaSeason", "anenaArchives"]);
+    for (const point of [ZERMATT, DOLOMITES]) expect(past(point)).toBeUndefined();
   });
 
   it("ne donne aucune adresse en http, aucun site exclu et aucun besoin vide", () => {
