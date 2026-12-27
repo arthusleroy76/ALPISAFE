@@ -195,6 +195,66 @@ test("carte : deux repères serrés, toucher le disque de l’un ouvre bien le s
   await expect(page.locator(".map-bubble")).toContainText("Cime Ouest");
 });
 
+test("carte : trois avalanches à la même position, toutes dans la bulle, chacune avec son bouton", async ({ page }) => {
+  const day = 86_400_000;
+  await serveSouth(page, [
+    southEvent("fictif-ancienne", "Couloir Répété", { at: Date.now() - 20 * day, size: "small" }),
+    southEvent("fictif-recente", "Couloir Répété", { at: Date.now() - day, size: "large" }),
+    southEvent("fictif-moyenne", "Couloir Répété", { at: Date.now() - 10 * day, size: "medium" }),
+  ]);
+  await openMap(page);
+  await atOrtles(page);
+  await openLayers(page, "Avalanches signalées");
+  await toggleIn(page).check();
+  await expect(page.getByRole("status").filter({ hasText: "posée" })).toContainText("3 avalanches signalées posées.");
+  const buttons = page.getByRole("button", { name: "Avalanche signalée : Couloir Répété" });
+  await expect(buttons).toHaveCount(3);
+  const disc = (await buttons.first().boundingBox())!;
+  await page.mouse.click(disc.x + disc.width / 2, disc.y + disc.height / 2);
+  const bubble = page.getByRole("dialog", { name: "3 avalanches signalées à la même position" });
+  await expect(bubble.getByRole("listitem")).toHaveText([/taille 3 \(grande\)/, /taille 2 \(moyenne\)/, /taille 1 \(petite\)/]);
+  await expect(bubble.getByRole("link", { name: "Voir la fiche" })).toHaveCount(3);
+  await expect(bubble).toContainText("Avalanches passées. Ce point n’est ni le bulletin d’avalanche");
+  expect((await bubble.innerText()).split("Avalanches passées.")).toHaveLength(2);
+  await bubble.getByRole("button", { name: "Fermer" }).click();
+
+  await buttons.nth(2).focus();
+  await page.keyboard.press("Enter");
+  await expect(bubble.getByRole("listitem")).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(buttons.nth(2)).toBeFocused();
+});
+
+test("carte : le point météo posé à côté ne prend pas l’appui destiné à l’avalanche", async ({ page }) => {
+  // Une vingtaine de pixels au nord du centre de la carte : sous le libellé du point météo posé au centre.
+  await serveSouth(page, [southEvent("fictif-bz", "Cime Fictive", { lat: 46.4947, lng: 10.57 })]);
+  await openMap(page);
+  await atOrtles(page);
+  await openLayers(page, "Avalanches signalées");
+  await toggleIn(page).check();
+  await expect(cime(page)).toBeAttached();
+  await page.getByRole("button", { name: "Revenir à la sortie" }).click();
+  await page.getByRole("tab", { name: "Conditions" }).click();
+  await page.getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  const weather = page.getByRole("img", { name: "Repère : Point météo" });
+  await expect(weather).toBeVisible();
+  // Le cas n’a de sens que si le libellé recouvre le centre du disque, une fois les repères en place.
+  await expect.poll(async () => {
+    const label = (await weather.boundingBox())!;
+    const disc = (await cime(page).boundingBox())!;
+    const x = disc.x + disc.width / 2;
+    const y = disc.y + disc.height / 2;
+    return x > label.x && x < label.x + label.width && y > label.y && y < label.y + label.height;
+  }).toBe(true);
+  // La pastille apparaît en grandissant : on attend qu’elle ait sa taille avant de regarder ce qui est dessus.
+  await page.waitForTimeout(1500);
+  const disc = (await cime(page).boundingBox())!;
+  const [x, y] = [disc.x + disc.width / 2, disc.y + disc.height / 2];
+  expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.className, [x, y])).toContain("incident-marker");
+  await page.mouse.click(x, y);
+  await expect(page.locator(".map-bubble")).toContainText("Cime Fictive");
+});
+
 test("carte : sous le zoom 7 la bulle se ferme et ne revient pas seule", async ({ page }) => {
   await southTyrolEvents(page);
   await openMap(page);
