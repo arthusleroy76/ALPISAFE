@@ -57,6 +57,7 @@ function Entry({ declaration, status, today, words, differs }: EntryProps) {
   // Un texte libre reste dans la langue de son auteur, que la base ne dit pas. Jusqu'à 500 caractères : pas en gras.
   const shown = free ? <span lang="" style={{ whiteSpace: "pre-line" }}>{written}</span> : written;
   const Value = free ? "span" : "strong";
+  const limit = words.limits[field]?.[value];
 
   const period = end === null
     ? start === declaredOn && status !== null ? null : fill(words.from, { start: day(start) })
@@ -82,6 +83,7 @@ function Entry({ declaration, status, today, words, differs }: EntryProps) {
           <span>{words.lastKnown} {shown}</span>
         </>
       ) : <Value>{shown}</Value>}
+      {limit && <span className="hint">{limit}</span>}
       {free && <span className="hint">{words.asWritten}</span>}
       {unconfirmed
         ? <span>{fill(announced, { start: day(start), end: end === null ? "" : day(end), declared: day(declaredOn), confirmed: day(confirmedOn) })}</span>
@@ -150,7 +152,7 @@ export function DeclaredView({ read, structure, today, sheetDay, words, retry, r
           >
             {catalogueTexts.retry}
           </button>
-          {retried && <button type="button" className="button" onClick={() => window.location.reload()}>{words.reload}</button>}
+          {retried && <button type="button" className="button button-quiet" onClick={() => window.location.reload()}>{words.reload}</button>}
         </div>
       )}
       {current.length > 0 && (
@@ -160,7 +162,7 @@ export function DeclaredView({ read, structure, today, sheetDay, words, retry, r
       )}
       {later.length > 0 && (
         <>
-          <h4 style={{ fontWeight: 600 }}>{words.upcoming}</h4>
+          <h4 className="sheet-upcoming">{words.upcoming}</h4>
           <ul className="sheet-official">
             {later.map((declaration, n) => <Entry key={n} declaration={declaration} status={null} differs={null} {...shared} />)}
           </ul>
