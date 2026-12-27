@@ -3,16 +3,24 @@
  * Les contours ci-dessous sont des esquisses faites pour AlpiSafe (quelques dizaines de sommets, aucune donnée
  * recopiée) : ils servent à proposer une source, jamais à dire qu'un bulletin couvre le point. C'est la réponse
  * de la source (zones SLF, micro-régions Euregio) qui tranche, et l'écran l'affiche telle quelle.
+ * L'Italie (AINEVA) et le Val d'Aran n'ont pas d'esquisse : leurs micro-régions se lisent dans `donnees/italy-aran-at.ts`,
+ * qui passe avant cette fonction.
  * Le massif du bulletin français, lui, se lit dans les contours publiés par Météo-France (`massif-at.ts`).
  */
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import type { AinevaRegion } from "./aineva";
 import { inside, type Ring } from "./common";
 
 /** Liste des services membres de l'EAWS et de leur bulletin officiel (lue le 10/12/2026). */
 export const EAWS_MEMBERS = "https://www.avalanches.org/about/#members";
 
-export type BulletinSource = "slf" | "euregio" | "france";
-export type Coverage = { source: BulletinSource; area: string } | { source: null; area: string | null };
+export type BulletinSource = "slf" | "euregio" | "france" | "aineva" | "aran";
+export type Coverage =
+  | { source: Exclude<BulletinSource, "aineva">; area: string }
+  | { source: "aineva"; area: string; region: AinevaRegion }
+  | { source: null; area: string | null };
+
+export const EUREGIO_AREA = "Tyrol, Haut-Adige, Trentin ou Carinthie";
 
 const ring = (...points: Array<[number, number]>): Ring => points;
 
@@ -45,20 +53,17 @@ const FRANCE = [
 
 /** Régions voisines sans bulletin branché, en boîtes grossières [ouest, sud, est, nord] : seulement pour nommer. */
 const UNCOVERED: Array<[string, [number, number, number, number]]> = [
-  ["Vallée d’Aoste", [6.8, 45.5, 7.9, 45.99]],
-  ["Piémont", [6.6, 44.0, 8.5, 46.45]],
-  ["Lombardie", [8.5, 45.0, 10.6, 46.65]],
-  ["Vénétie", [10.6, 45.2, 12.7, 46.7]],
-  ["Frioul-Vénétie Julienne", [12.7, 45.6, 13.95, 46.65]],
-  ["Slovénie", [13.4, 45.4, 16.6, 46.88]],
+  ["Slovénie", [13.65, 45.4, 16.6, 46.88]],
+  ["Autriche (hors Tyrol et Carinthie)", [13.0, 46.6, 17.2, 49.0]],
   ["Bavière", [9.5, 47.3, 13.9, 50.0]],
+  ["Autriche (hors Tyrol et Carinthie)", [9.53, 46.85, 10.25, 47.6]],
 ];
 
 const within = (shape: Ring, point: Point) => inside(shape, point);
 
 export function coverageOf(point: Point): Coverage {
   if (within(SWITZERLAND, point)) return { source: "slf", area: "Suisse" };
-  if (within(EUREGIO, point)) return { source: "euregio", area: "Tyrol, Haut-Adige, Trentin ou Carinthie" };
+  if (within(EUREGIO, point)) return { source: "euregio", area: EUREGIO_AREA };
   if (FRANCE.some((shape) => within(shape, point))) return { source: "france", area: "France" };
   const named = UNCOVERED.find(([, [west, south, east, north]]) => point.lng >= west && point.lng <= east && point.lat >= south && point.lat <= north);
   return { source: null, area: named?.[0] ?? null };

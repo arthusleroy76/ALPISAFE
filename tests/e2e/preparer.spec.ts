@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, test, c2cTrace, osmTrace } from "./support";
+import { outing as carnetOuting, seed as seedCarnet } from "./carnet-support";
 
 const day = (offset: number) => {
   const date = new Date();
@@ -970,6 +971,8 @@ test("refuges autour de la trace : deux groupes, rayon au choix, choix pour la n
   await expect(first).toContainText("Ouverture : Inconnue (aucune information)");
   await expect(block.getByRole("listitem").filter({ hasText: "Cabane du Détour" })).toContainText("environ 600 m à vol d’oiseau");
   await expect(block.getByRole("listitem").filter({ hasText: "Abri sans nom" })).toContainText("Altitude inconnue");
+  // Deux états sans aucune information : une seule ligne le dit.
+  await expect(block.getByRole("listitem").filter({ hasText: "Abri sans nom" })).toContainText("Ouverture et gardiennage : inconnus (aucune information)");
   await expect(block.getByText("Refuge Lointain")).toHaveCount(0);
   await expect(block).toContainText("jamais une solution de secours garantie");
   await expect(block).toContainText("données du 23 décembre 2026");
@@ -992,7 +995,12 @@ test("refuges autour de la trace : deux groupes, rayon au choix, choix pour la n
   await expect(block.getByText("Noté pour la nuit : Refuge du Trait.")).toBeVisible();
 
   await page.getByRole("button", { name: "Chercher un refuge" }).click();
-  await expect(page.getByText(/à .+ km du tracé/).first()).toBeVisible();
+  const hut = page.getByRole("button", { name: "Choisir Gîte Imaginaire" });
+  // Jamais « à 0 km » : tout près, la distance est dite comme dans la liste du catalogue.
+  await expect(hut).toContainText(/Gîte d'étape · 2\s100\sm · à moins de 100 m du tracé/);
+  await expect(hut.getByText("Choisir", { exact: true })).toBeVisible();
+  await expect(hut).toHaveAccessibleDescription(/2\s100\sm · à moins de 100 m du tracé/);
+  await expect(page.getByRole("button", { name: "Choisir Cabane Inventée" })).toContainText("État indiqué : Fermée");
 });
 
 test("plus de huit lieux : la suite s'affiche à la demande et prend le focus", async ({ page }) => {
@@ -1051,4 +1059,34 @@ test("trace illisible : la recherche part du lieu, et la page le dit", async ({ 
   await expect(around(page)).toContainText("Refuge du Col");
   await expect(around(page)).toContainText("La trace jointe n’a pas pu être lue");
   await expect(page.getByRole("button", { name: "Chercher un refuge" })).toBeEnabled();
+});
+
+test("sortie faite : Relire se lit au passé ; en préparation, rien ne change", async ({ page }) => {
+  await seedCarnet(page, [
+    carnetOuting({ id: "faite", status: "faite", done: { on: day(-3), note: "" } }),
+    carnetOuting({ id: "temoin" }),
+  ]);
+  await page.goto("/fr/preparer/relire?sortie=faite");
+  await expect(page.getByText("Ce que tu as noté, et ce qu’AlpiSafe n’évalue pas.")).toBeVisible();
+  await expect(page.getByRole("region", { name: /À vérifier/ })).toHaveCount(0);
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  const filled = page.getByRole("region", { name: "Renseigné" });
+  await expect(filled).toContainText("Prévision, retour de terrain, heure de départ, repli.");
+  await expect(page.locator(".prep-sheet-title")).not.toContainText("date pas encore fixée");
+  await expect(page.getByRole("region", { name: "Pas évalué" })).not.toContainText("Lis le bulletin");
+  await expect(bulletinPart(page)).not.toContainText("Lis-le");
+  await expect(step(page, "Météo")).toContainText("Non noté");
+  await expect(bar(page)).not.toContainText(/À compléter|À revoir/);
+  await expect(page.getByRole("link", { name: /^Reprendre/ })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Donner le programme" })).toHaveCount(0);
+  const mine = page.getByRole("link", { name: "Voir mes sorties" });
+  await expect(mine).toHaveCount(1);
+  await expect(mine).toHaveClass("button button-primary");
+  await expect(mine).toHaveAttribute("href", "/fr/sorties");
+
+  await page.goto("/fr/preparer/relire?sortie=temoin");
+  await expect(page.getByRole("region", { name: /À vérifier/ })).toContainText("Prévision pas lue.");
+  await expect(page.getByRole("link", { name: "Reprendre : Météo" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Donner le programme" })).toBeVisible();
+  await expect(page.getByText("ce qu’il reste à vérifier", { exact: false })).toBeVisible();
 });

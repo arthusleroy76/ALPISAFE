@@ -136,3 +136,19 @@ test("hors de la page des refuges, rien n’est traduit", async ({ page }) => {
   await page.goto("/fr/sources");
   await expect(page.locator(".catalogue-languages")).toHaveCount(0);
 });
+
+for (const width of [320, 375]) {
+  test(`à ${width} px, l'en-tête traduit tient sur une ligne : le bouton de thème ne passe pas sur le titre`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    for (const locale of Object.keys(LANGUAGES)) {
+      await page.goto(`/${locale}/refuges`);
+      const header = page.locator(".site-header");
+      const middle = async (selector: string) => {
+        const box = (await header.locator(selector).boundingBox())!;
+        return box.y + box.height / 2;
+      };
+      expect(Math.abs((await middle(".theme-toggle")) - (await middle(".wordmark"))), locale).toBeLessThan(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), locale).toBeLessThanOrEqual(0);
+    }
+  });
+}

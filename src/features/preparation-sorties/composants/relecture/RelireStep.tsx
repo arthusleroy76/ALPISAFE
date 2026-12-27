@@ -65,7 +65,13 @@ function Body() {
       />
       <RouteRatings outing={outing} credit />
       <RouteSourceBlock outing={outing} />
-      <ShareProgramme key={outing.id} outing={outing} />
+      {/* Faite : plus de programme à donner, et « Voir mes sorties » est l'action de la barre. */}
+      {outing.status !== "faite" && (
+        <>
+          <ShareProgramme key={outing.id} outing={outing} />
+          <p className="prep-links"><Link href="/fr/sorties" prefetch={false}>{t.mine}</Link></p>
+        </>
+      )}
       <Remove />
     </>
   );

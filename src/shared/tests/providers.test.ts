@@ -73,6 +73,13 @@ describe("createProviders", () => {
     expect(createProviders({}).avalanche).toEqual({ enabled: true, url: "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson" });
     expect(createProviders({ NEXT_PUBLIC_SLF_BULLETIN_URL: "off" }).avalanche.enabled).toBe(false);
   });
+  it("relaie les bulletins d'AINEVA et du Val d'Aran, qu'on peut couper", () => {
+    expect(createProviders({}).aineva).toEqual({ enabled: true, url: "https://bollettini.aineva.it/albina_files/latest" });
+    expect(createProviders({}).aran).toEqual({ enabled: true, url: "https://static.lauegi.report/albina_files/latest/ES-CT-L_fr_CAAMLv6.json" });
+    expect(createProviders({ NEXT_PUBLIC_AINEVA_BULLETIN_URL: "off" }).aineva.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_ARAN_BULLETIN_URL: "off" }).aran.enabled).toBe(false);
+  });
+
   it("relaie le bulletin d'avalanche de l'Euregio, qu'on peut couper", () => {
     expect(createProviders({}).euregio).toEqual({ enabled: true, url: "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json" });
     expect(createProviders({ NEXT_PUBLIC_EUREGIO_BULLETIN_URL: "off" }).euregio.enabled).toBe(false);
@@ -157,5 +164,16 @@ describe("catalogue Refuges & Abris", () => {
   it("allumé par défaut, coupé par sa variable", () => {
     expect(createProviders({}).catalogue).toEqual({ enabled: true, languages: [] });
     expect(createProviders({ NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).catalogue).toEqual({ enabled: false, languages: [] });
+  });
+});
+
+describe("réseau gardiens", () => {
+  const accounts = { NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle" };
+  it("éteint par défaut, allumé seulement avec son drapeau, les comptes et le catalogue", () => {
+    expect(createProviders({}).guardians.enabled).toBe(false);
+    expect(createProviders(accounts).guardians.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_REFUGES_GARDIENS: "true" }).guardians.enabled).toBe(false);
+    expect(createProviders({ ...accounts, NEXT_PUBLIC_REFUGES_GARDIENS: "true", NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).guardians.enabled).toBe(false);
+    expect(createProviders({ ...accounts, NEXT_PUBLIC_REFUGES_GARDIENS: "true" }).guardians).toEqual({ enabled: true });
   });
 });

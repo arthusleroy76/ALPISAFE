@@ -31,6 +31,7 @@ export function browserOrigins(providers: Providers): string[] {
     providers.slopes.enabled && providers.slopes.tiles,
     ...[providers.ignPhoto, providers.ignTraces, providers.ignRelief, providers.swissMap, providers.swissPhoto, providers.swissSki, providers.swissSnowshoe].map((layer) => layer.enabled && layer.tiles),
     providers.weather.enabled && providers.weather.url,
+    providers.ensemble.enabled && providers.ensemble.url,
     providers.refuges.enabled && providers.refuges.url,
     providers.zones.ch.enabled && providers.zones.ch.url,
     providers.zones.fr.enabled && providers.zones.fr.url,

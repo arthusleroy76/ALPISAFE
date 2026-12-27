@@ -7,7 +7,7 @@ import { TextPage } from "@/ui/layout/TextPage";
 import { MASSIFS } from "@/features/massifs/massifs";
 import { massifBySlug, massifCoverage, massifMapHref, massifPagePath, type Bulletin } from "@/features/massifs/page";
 import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
-import { bulletinAvailable, providers } from "@/shared/providers";
+import { ainevaAvailable, euregioAvailable, bulletinAvailable, providers } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 /**
@@ -36,13 +36,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/massifs/[s
 function bulletinText(bulletin: Bulletin) {
   if (bulletin.service === "Météo-France") return { label: "Bulletin de Météo-France (BRA), par massif", where: bulletin.inApp ? "aussi lisible sur la page Avalanche d’AlpiSafe : tu choisis le massif de Météo-France." : null };
   if (bulletin.service === "SLF") return { label: "Bulletin du SLF, Suisse", where: bulletin.inApp ? "aussi lisible sur la page Avalanche d’AlpiSafe : la zone du point choisi est cherchée sur ton appareil." : null };
-  return { label: `Liste des services officiels (EAWS), pour ${bulletin.countries.join(" et ")}`, where: "AlpiSafe n’affiche pas ces bulletins. Choisis sur la liste le service de la région où tu vas." };
+  const label = `Liste des services officiels (EAWS), pour ${bulletin.countries.join(" et ")}`;
+  if (bulletin.inApp) return { label, where: "les bulletins des Alpes italiennes se lisent aussi sur la page Avalanche d’AlpiSafe : la région du point choisi est cherchée sur ton appareil." };
+  return { label, where: "AlpiSafe n’affiche pas ces bulletins. Choisis sur la liste le service de la région où tu vas." };
 }
 
 export default async function MassifPage({ params }: PageProps<"/[lang]/massifs/[slug]">) {
   const massif = massifBySlug((await params).slug);
   if (!massif) notFound();
-  const coverage = massifCoverage(massif, { ign: providers.ign.enabled, slopes: providers.slopes.enabled, braAvailable: braConfigured, slfAvailable: bulletinAvailable });
+  const coverage = massifCoverage(massif, { ign: providers.ign.enabled, slopes: providers.slopes.enabled, braAvailable: braConfigured, slfAvailable: bulletinAvailable, italyAvailable: ainevaAvailable && euregioAvailable });
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Massifs", path: "/fr/massifs" }, { name: massif.name, path: massifPagePath(massif) }])} />
@@ -69,7 +71,7 @@ export default async function MassifPage({ params }: PageProps<"/[lang]/massifs/
             {coverage.bulletins.map((bulletin) => {
               const text = bulletinText(bulletin);
               return (
-                <li key={bulletin.href}>
+                <li key={bulletin.countries.join()}>
                   <a href={bulletin.href} target="_blank" rel="noopener">{text.label}</a>
                   {text.where && <> : {text.where}</>}
                 </li>

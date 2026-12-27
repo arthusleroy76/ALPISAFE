@@ -4,7 +4,7 @@
  * Conception, limites observées de la correction d'altitude et coût en appels : `docs/superpowers/specs/2026-12-21-meteo-etages-d-altitude-design.md`.
  */
 import type { TrackSegment } from "@/shared/gpx/types";
-import { COMPARE_VALUES, COMPARE_MODELS, type CompareValueId, type Comparison } from "./compare";
+import { COMPARE_VALUES, COMPARE_MODELS, type CompareValueId, type Comparison, type ModelKey } from "./compare";
 import { FORECAST_DAYS, isTimezone, number, record, roundPoint, type Point } from "./forecast";
 
 export type LevelRole = "low" | "mid" | "high" | "ground" | "above";
@@ -166,4 +166,52 @@ export function modelSpread(comparison: Comparison, times: number[]): Spread[] {
     }
     return { value: id, threshold: SPREAD_THRESHOLDS[id], maxSpread, hoursOver, hoursCompared };
   });
+}
+
+export type HourSpread = {
+  /** Heures où deux modèles au moins ont une valeur, et le plus petit et plus grand nombre de modèles à ces heures. */
+  compared: number; fewest: number; most: number;
+  /** L'heure comparée où les modèles s'éloignent le plus ; `count` : les modèles qui y ont une valeur. */
+  widest: { low: number; high: number; time: number; count: number; diverge: boolean } | null;
+};
+
+const column = <Id extends ModelKey>(comparison: Comparison<Id>, model: Id, value: CompareValueId, times: number[]) => {
+  const indexOf = new Map(comparison.times.map((time, index) => [time, index]));
+  return times.map((time) => comparison.series[model][value]?.[indexOf.get(time) ?? -1] ?? null);
+};
+
+/** Écart heure par heure : pour la température et les rafales, jamais pour un cumul. */
+export function hourlySpread<Id extends ModelKey>(comparison: Comparison<Id>, models: readonly Id[], value: CompareValueId, times: number[]): HourSpread {
+  const series = models.map((model) => column(comparison, model, value, times));
+  const spread: HourSpread = { compared: 0, fewest: 0, most: 0, widest: null };
+  times.forEach((time, index) => {
+    const values = series.map((entries) => entries[index]).filter((v): v is number => v !== null);
+    if (values.length < 2) return;
+    spread.fewest = spread.compared ? Math.min(spread.fewest, values.length) : values.length;
+    spread.most = Math.max(spread.most, values.length);
+    spread.compared += 1;
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    if (!spread.widest || high - low > spread.widest.high - spread.widest.low) {
+      spread.widest = { low, high, time, count: values.length, diverge: high - low > SPREAD_THRESHOLDS[value] };
+    }
+  });
+  return spread;
+}
+
+export type TotalSpread = { hours: number; models: number; low: number; high: number };
+
+/**
+ * Cumul de précipitations ou de neige par modèle, sur les mêmes heures pour tous : les modèles qui couvrent toute
+ * la journée s'ils sont au moins deux, sinon tous ceux qui ont une valeur, sur leurs seules heures communes.
+ */
+export function cumulSpread<Id extends ModelKey>(comparison: Comparison<Id>, models: readonly Id[], value: CompareValueId, times: number[]): TotalSpread | null {
+  const series = models.map((model) => column(comparison, model, value, times));
+  const full = series.filter((entries) => entries.every((v) => v !== null));
+  const chosen = full.length >= 2 ? full : series.filter((entries) => entries.some((v) => v !== null));
+  if (chosen.length < 2) return null;
+  const common = times.map((_, index) => index).filter((index) => chosen.every((entries) => entries[index] !== null));
+  if (!common.length) return null;
+  const totals = chosen.map((entries) => Math.round(common.reduce((sum, index) => sum + entries[index]!, 0) * 100) / 100);
+  return { hours: common.length, models: chosen.length, low: Math.min(...totals), high: Math.max(...totals) };
 }

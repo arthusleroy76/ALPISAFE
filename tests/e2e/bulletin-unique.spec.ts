@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { chooseSource, expect, openMap, openSearch, seeWholeArc, test, type Network, openExplorer } from "./support";
+import { chooseSource, expect, openMap, openSearch, test, type Network, openExplorer } from "./support";
 
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche"));
 const block = (page: Page) => page.getByRole("region", { name: "Bulletin d’avalanche" });
@@ -23,13 +23,12 @@ test("au départ, la carte est sur les Alpes françaises du Nord : la source pro
   await expect(page.getByTestId("bulletin-uncovered")).toHaveCount(0);
 });
 
-test("un seul bloc de bulletin, et la vue de tout l'arc (Lombardie) dit nettement qu'aucun bulletin n'est branché", async ({ page, network }) => {
+test("un seul bloc de bulletin, et les Alpes juliennes côté slovène disent nettement qu'aucun bulletin n'est branché", async ({ page, network }) => {
   await openMap(page);
-  await seeWholeArc(page);
-  await takeCenter(page);
+  await takeMassif(page, /Alpes juliennes/, "46.3700, 13.7900");
   await expect(page.getByRole("region", { name: /Bulletin d’avalanche/ })).toHaveCount(1);
   const uncovered = page.getByTestId("bulletin-uncovered");
-  await expect(uncovered).toContainText("Aucun bulletin branché pour ce point (Lombardie).");
+  await expect(uncovered).toContainText("Aucun bulletin branché pour ce point (Slovénie).");
   await expect(uncovered).toContainText("Ce n’est pas une absence de danger");
   await expect(uncovered.getByRole("link", { name: /Annuaire officiel des bulletins européens/ })).toHaveAttribute("href", "https://www.avalanches.org/about/#members");
   // Ni chargement, ni erreur : aucun bouton de demande tant qu'aucune source n'est choisie, et rien n'est parti.

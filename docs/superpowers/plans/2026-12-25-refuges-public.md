@@ -88,7 +88,7 @@ Fichiers : `src/app/[lang]/refuges/page.tsx`, `src/features/refuges/composants/c
 
 - Onglet « Refuges & Abris », court « Refuges », entre Météo et Marketplace. Mesurer à 320 et 375 px.
 - `MapCanvas` : propriété facultative `structures` et `onStructure`. Source GeoJSON groupée, cercles et comptes dans les gris du thème, forme différente par catégorie. Un groupe touché zoome. Sans la propriété, rien ne change pour les autres cartes.
-- Page : carte à droite, recherche, filtres et liste à gauche ; sur téléphone, carte puis liste. Sans recherche, la liste suit la partie visible de la carte ; avec une recherche, elle porte sur tout le catalogue. 30 lignes, puis « Afficher la suite ».
+- Page : carte à droite, recherche, filtres et liste à gauche ; sur téléphone, carte puis liste. Sans recherche, la liste suit la partie visible de la carte ; avec une recherche, elle porte sur tout le catalogue. Ordre (27/12/2026) : au plus près de la position si elle est connue ; sinon, quand la liste suit la carte, au plus près de son centre, sans distance affichée ; sinon par nom. La ligne d’état le dit quand l’ordre part du centre et porte sur au moins deux lieux. 30 lignes, puis « Afficher la suite ».
 - Bouton « Autour de moi » : géolocalisation au geste, refus expliqué.
 - Fiche : focus sur le titre, retour à la ligne d'origine à la fermeture, bouton précédent du navigateur respecté. Liens vers OpenStreetMap, refuges.info et le site du refuge.
 - Budget : ajouter `/fr/refuges` à `performance.spec.ts` d'après la mesure ; les autres budgets ne bougent pas. `points.json` se charge après l'affichage.

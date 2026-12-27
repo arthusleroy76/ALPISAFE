@@ -149,7 +149,7 @@ export function buildSheet(input: SheetInput): string {
     table(null, [
       ["Activité", activity ?? "non précisée"],
       ...(details.area.trim() ? [["Secteur", details.area.trim()]] : []),
-      ...(input.status === "reportee" || input.status === "annulee" ? [["État", input.status === "annulee" ? fr.saved.statusCancelled : fr.saved.statusReported]] : []),
+      ...(input.status && input.status !== "preparation" ? [["État", fr.saved.status[input.status]]] : []),
       ["Date de départ", date ? date.label : "non précisée"],
       ["Nombre de jours", String(parseDays(details.days) ?? "à vérifier")],
       ["Participants", party ?? "non précisés"],
