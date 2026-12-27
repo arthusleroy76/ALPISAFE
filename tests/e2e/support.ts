@@ -199,8 +199,8 @@ function bulletinBody(expired: boolean) {
 function incidentsBody(region: string) {
   const at = (days: number) => Date.now() - days * 86_400_000;
   const event = (id: string, days: number, place: string, lat: number, lng: number) => ({
-    id, region, at: at(days), timeAccuracy: "PT1H", place, lat, lng, locationAccuracy: "within100m", elevation: 2450, elevationAccuracy: "within50m",
-    aspect: "NO", aspectUncertain: false, type: "slab", size: "medium", trigger: "spontane", publishedAt: at(days - 0.5), url: `https://avalanche.report/incidents?incident=${id}`,
+    id, region, at: at(days), timeAccuracy: "PT1H", place, lat, lng, locationAccuracyM: 100, elevation: 2450, elevationAccuracyM: 50,
+    aspect: "NO", aspectUncertain: false, type: "slab", size: "medium", trigger: "spontane", remote: false, status: null, publishedAt: at(days - 0.5), url: `https://avalanche.report/incidents?incident=${id}`,
   });
   const incidents = region === "AT-07" ? [event("fictif-1", 2, "Pointe Fictive", 47.11, 11.12), event("fictif-2", 30, "Col Inventé", 47.13, 11.05)] : [];
   return { status: "ok", receivedAt: Date.now(), incidents };

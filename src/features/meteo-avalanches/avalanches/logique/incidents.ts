@@ -38,18 +38,28 @@ export function seasonYear(now: number) {
 
 export const incidentsSince = (now: number) => Math.max(LICENCE_START, Date.UTC(seasonYear(now), 9, 1));
 
-const TYPES = ["slab", "loose", "glide"] as const;
-const SIZES = ["small", "small_medium", "medium", "medium_large", "large", "very_large", "extreme"] as const;
-const TIME_ACCURACIES = ["exact", "PT15M", "PT30M", "PT1H", "PT2H", "PT4H", "PT6H", "P1D"] as const;
-const DISTANCE_ACCURACIES = ["exact", "within15m", "within30m", "within50m", "within100m", "within250m", "within500m"] as const;
-const TRIGGERS: Record<string, "spontane" | "declenche"> = { natural: "spontane", person: "declenche" };
+const TYPES = ["slab", "loose", "glide", "cornice"] as const;
+const SIZES = ["small", "small_medium", "medium", "medium_large", "large", "large_very_large", "very_large", "very_large_extreme", "extreme"] as const;
+const TIME_ACCURACIES = ["exact", "PT15M", "PT30M", "PT1H", "PT2H", "PT4H", "PT6H", "PT12H", "P1D", "P2D", "P3D"] as const;
+/** Codes d’AlpiSafe : ceux de la source ne sortent pas du relais. */
+const TRIGGERS: Record<string, "spontane" | "humain" | "explosif" | "engin"> = { natural: "spontane", person: "humain", explosives: "explosif", vehicle: "engin" };
+const STATUSES = ["InReview", "Incomplete"] as const;
+/** Au-delà, un point pourrait tomber sur un autre versant : l'avalanche reste dans la liste, pas sur la carte. */
+const MAX_POSITION_M = 500;
 
 export type Incident = {
   id: string; region: IncidentRegion; at: number; timeAccuracy: (typeof TIME_ACCURACIES)[number] | null;
-  place: string | null; lat: number; lng: number; locationAccuracy: (typeof DISTANCE_ACCURACIES)[number] | null;
-  elevation: number | null; elevationAccuracy: (typeof DISTANCE_ACCURACIES)[number] | null;
+  place: string | null; lat: number; lng: number;
+  /** Précisions en mètres ; 0 : indiquée exacte ; `null` : non dite. */
+  locationAccuracyM: number | null;
+  elevation: number | null; elevationAccuracyM: number | null;
   aspect: string | null; aspectUncertain: boolean;
-  type: (typeof TYPES)[number] | null; size: (typeof SIZES)[number] | null; trigger: "spontane" | "declenche" | null;
+  type: (typeof TYPES)[number] | null; size: (typeof SIZES)[number] | null;
+  /** « autre » : un texte libre, qui n'est pas repris. */
+  trigger: "spontane" | "humain" | "explosif" | "engin" | "autre" | null;
+  remote: boolean;
+  /** `null` : vérifiée, ou statut non dit. */
+  status: (typeof STATUSES)[number] | null;
   publishedAt: number | null; url: string;
 };
 export type NearIncident = Incident & { distanceM: number };
@@ -57,25 +67,44 @@ export type NearIncident = Incident & { distanceM: number };
 const known = <T extends string>(values: readonly T[], value: unknown) => values.find((one) => one === value) ?? null;
 const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
 
+/** « within250m », « 2km » : des mètres. */
+function meters(value: unknown) {
+  if (value === "exact") return 0;
+  const found = /^(?:within)?(\d+)(m|km)$/.exec(text(value));
+  return found ? Number(found[1]) * (found[2] === "km" ? 1000 : 1) : null;
+}
+
+function triggerOf(value: unknown): Incident["trigger"] {
+  const written = text(value).trim();
+  return !written || written === "unknown" ? null : Object.hasOwn(TRIGGERS, written) ? TRIGGERS[written] : "autre";
+}
+
+export const fitsOnMap = ({ locationAccuracyM }: Pick<Incident, "locationAccuracyM">) => locationAccuracyM === null || locationAccuracyM <= MAX_POSITION_M;
+
 /** `null` : la réponse n'a pas la forme attendue. Un événement sans date ou sans position est écarté. */
 export function parseIncidents(raw: unknown, region: IncidentRegion, since: number): Incident[] | null {
   if (!Array.isArray(raw)) return null;
-  return list(raw).flatMap((event) => {
+  let readable = 0;
+  const incidents = list(raw).flatMap((event) => {
     const data = object(event.publicData);
     const [id, at, lat, lng] = [text(event.id), time(data.dateTime), number(data.latitude), number(data.longitude)];
-    if (!id || at === null || at < since || lat === null || lng === null) return [];
+    if (!id || at === null || lat === null || lng === null) return [];
+    readable += 1;
+    if (at < since) return [];
     const aspect = text(data.startZoneAspect);
     return [{
       id, region, at, timeAccuracy: known(TIME_ACCURACIES, data.timeAccuracy),
-      place: text(data.location).trim() || null, lat, lng, locationAccuracy: known(DISTANCE_ACCURACIES, data.locationAccuracy),
-      elevation: number(data.startZoneElevation), elevationAccuracy: known(DISTANCE_ACCURACIES, data.startZoneElevationAccuracy),
+      place: text(data.location).trim() || null, lat, lng, locationAccuracyM: meters(data.locationAccuracy),
+      elevation: number(data.startZoneElevation), elevationAccuracyM: meters(data.startZoneElevationAccuracy),
       aspect: Object.hasOwn(COMPASS_LABELS, aspect) ? COMPASS_LABELS[aspect as Compass] : null,
       aspectUncertain: data.startZoneAspectAccuracy === "Uncertain",
       type: known(TYPES, data.avalancheType), size: known(SIZES, data.avalancheSize),
-      trigger: TRIGGERS[text(data.trigger)] ?? null,
+      trigger: triggerOf(data.trigger), remote: data.remoteTriggering === "Yes", status: known(STATUSES, data.reportStatus),
       publishedAt: time(event.publishedAt), url: `${OFFICIAL_INCIDENTS}?incident=${encodeURIComponent(id)}`,
     }];
   }).sort((a, b) => b.at - a.at);
+  // Des événements dont aucun ne se lit : le format a changé, ce n'est pas une liste vide.
+  return raw.length > 0 && readable === 0 ? null : incidents;
 }
 
 const distance = (from: Point, to: Point) => haversineM({ lat: from.lat, lon: from.lng }, { lat: to.lat, lon: to.lng });

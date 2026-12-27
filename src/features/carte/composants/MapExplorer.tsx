@@ -312,6 +312,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     setSheet("peek");
   };
   const backToPanel = () => setSheet(sheetBefore.current === "peek" ? "full" : sheetBefore.current);
+  /** La bulle d’une avalanche signalée a besoin de la carte : sur téléphone, le panneau se replie le temps de la lire. */
+  const onObservedBubble = (open: boolean) => {
+    if (desktop || (open ? sheet === "peek" : sheet !== "peek")) return;
+    if (open) seeMapOnPhone();
+    else backToPanel();
+  };
   // La carte n’est créée qu’après l’hydratation : ses réglages mémorisés (3D, thème) sont alors connus.
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
@@ -1124,7 +1130,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             drawing={drawing} onPick={pick} compactCredit={compact}
           />
         )}
-        {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} />}
+        {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} onBubble={onObservedBubble} />}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
         {weatherLayerDef && mapStatus !== "no-webgl" && (
           <WeatherTimeBar

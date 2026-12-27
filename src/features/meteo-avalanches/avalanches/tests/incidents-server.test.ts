@@ -31,6 +31,7 @@ describe("relais des avalanches signalées", () => {
   it("ne renvoie jamais un champ sur les personnes, ni degré, ni récit, ni photo", async () => {
     const text = JSON.stringify(await source()("AT-07"));
     expect(text).toContain("Pointe Fictive");
+    expect(text).toContain('"remote":true,"status":"InReview"');
     expect(text).not.toMatch(/SENTINELLE|victim|person|group|fatalit|danger|considerable|attachment/i);
   });
 

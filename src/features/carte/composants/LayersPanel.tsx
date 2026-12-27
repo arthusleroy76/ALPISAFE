@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Fold } from "@/ui/composants/Fold";
 import { LAYER_GROUPS, type LayerGroupId, type LayerVisibility } from "@/features/carte/style/layers";
 import { ASPECT_MIN_SLOPE, ASPECT_MIN_ZOOM } from "@/features/carte/relief/aspect";
@@ -17,7 +17,7 @@ import { swissTexts } from "@/shared/i18n/fr-swiss";
 import { ComputedSlopesLegend, SlopesLegend } from "./SlopesLegend";
 import { bulletinAvailable, providers } from "@/shared/providers";
 import { IncidentCredit } from "@/features/meteo-avalanches/avalanches/composants/IncidentCredit";
-import { INCIDENT_REGION_IDS } from "@/features/meteo-avalanches/avalanches/logique/incidents";
+import { INCIDENT_REGION_IDS, incidentsSince } from "@/features/meteo-avalanches/avalanches/logique/incidents";
 import { observedTexts } from "@/shared/i18n/fr-avalanches-observees";
 
 const t = fr.explore;
@@ -48,6 +48,7 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
   /** Absent quand Overpass est coupé. Ouvre la recherche : aucune demande ne part ici. */
   onFindSki?: () => void;
 }) {
+  const [since] = useState(() => incidentsSince(Date.now()));
   const remove = (id: ShownLayer["id"]) => (id === "photo" ? onPhoto(false) : id === "weather" ? onWeatherLayer("none") : id === "pistes" ? onRemovePistes() : onToggle(id, false));
   const group = (key: string, title: string, children: ReactNode) => (
     <Fold title={title} open={isOpen(key)} onToggle={() => onFold(key)}>{children}</Fold>
@@ -111,8 +112,7 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
             {observed.on && (
               <>
                 <p role="status">{observed.status}</p>
-                <p>{observedTexts.limit}</p>
-                <p className="hint">{observedTexts.layer.hint}</p>
+                <p className="hint">{observedTexts.layer.hint(since)}</p>
                 <IncidentCredit regions={INCIDENT_REGION_IDS} />
               </>
             )}
