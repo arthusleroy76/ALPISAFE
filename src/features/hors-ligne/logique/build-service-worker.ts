@@ -28,12 +28,15 @@ export function buildServiceWorkerScript(version: string): string {
  * et ce ne sont de toute façon pas des requêtes de ce site).
  *
  * \`install\` échoue (et le navigateur retente plus tard) si la page de repli ou l'une de ses ressources
- * ne répond pas : jamais de version à moitié installée. \`activate\` supprime tout cache d'une version
- * précédente ; \`skipWaiting\` et \`clients.claim\` font prendre la main dès le prochain rechargement.
+ * ne répond pas : jamais de version à moitié installée. La page du programme est prise en plus, sans
+ * exigence. \`activate\` supprime tout cache d'une version précédente ; \`skipWaiting\` et \`clients.claim\`
+ * font prendre la main dès le prochain rechargement.
  */
 const VERSION = "${version}";
 const CACHE = "alpisafe-" + VERSION;
 const OFFLINE_URL = "/fr/hors-ligne";
+// Le programme reçu par un lien se relit sans réseau : sa page ne contient aucune donnée, tout est dans le fragment.
+const PROGRAMME_URL = "/fr/programme";
 // Le réseau d'une navigation a 4 s pour répondre : passé ce délai, la page de repli vaut mieux qu'une
 // attente qui ne finit jamais (réseau très faible, ni en ligne ni franchement coupé).
 const NAVIGATION_TIMEOUT_MS = 4000;
@@ -45,42 +48,48 @@ const ASSET_IN_HTML = /(?:src|href)="(\\/_next\\/static\\/[^"]+)"/g;
 const FONT_IN_CSS = /url\\((\\/_next\\/static\\/[^)]+\\.woff2?)\\)/g;
 const NEVER_CACHE = [/^\\/api\\//, /^\\/fr\\/compte/, /^\\/fr\\/suivi/];
 
+// Une page qui doit s'hydrater sans réseau : on prend aussi son JavaScript et son style, trouvés dans le
+// document lui-même plutôt que devinés (pas de liste d'actifs à tenir à jour). La page n'entre dans le cache
+// qu'une fois ses ressources là.
+async function precache(cache, url) {
+  const page = await fetch(url);
+  if (!page.ok) throw new Error("page illisible : " + page.status);
+  const html = await page.clone().text();
+  const assets = [...new Set([...html.matchAll(ASSET_IN_HTML)].map((match) => match[1]))];
+  const responses = await Promise.all(
+    assets.map(async (asset) => {
+      const response = await fetch(asset);
+      if (!response.ok) throw new Error("ressource manquante : " + asset);
+      return { asset, response };
+    }),
+  );
+  // Les polices d'une feuille de style ne sont jamais citées par la page : il faut lire le CSS.
+  const fonts = new Set();
+  await Promise.all(
+    responses.map(async ({ asset, response }) => {
+      const copy = response.clone();
+      await cache.put(asset, response);
+      if (!asset.endsWith(".css")) return;
+      const css = await copy.text();
+      for (const match of css.matchAll(FONT_IN_CSS)) fonts.add(match[1]);
+    }),
+  );
+  await Promise.all(
+    [...fonts].map(async (font) => {
+      const response = await fetch(font);
+      if (response.ok) await cache.put(font, response);
+    }),
+  );
+  await cache.put(url, page);
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      const page = await fetch(OFFLINE_URL);
-      if (!page.ok) throw new Error("page de repli illisible : " + page.status);
-      await cache.put(OFFLINE_URL, page.clone());
-      // La page de repli doit s'hydrater sans réseau : on prend aussi son JavaScript et son style,
-      // trouvés dans le document lui-même plutôt que devinés (pas de liste d'actifs à tenir à jour).
-      const html = await page.text();
-      const assets = [...html.matchAll(ASSET_IN_HTML)].map((match) => match[1]);
-      const unique = [...new Set(assets)];
-      const responses = await Promise.all(
-        unique.map(async (asset) => {
-          const response = await fetch(asset);
-          if (!response.ok) throw new Error("ressource manquante : " + asset);
-          return { asset, response };
-        }),
-      );
-      // Les polices d'une feuille de style ne sont jamais citées par la page : il faut lire le CSS.
-      const fonts = new Set();
-      await Promise.all(
-        responses.map(async ({ asset, response }) => {
-          const copy = response.clone();
-          await cache.put(asset, response);
-          if (!asset.endsWith(".css")) return;
-          const css = await copy.text();
-          for (const match of css.matchAll(FONT_IN_CSS)) fonts.add(match[1]);
-        }),
-      );
-      await Promise.all(
-        [...fonts].map(async (font) => {
-          const response = await fetch(font);
-          if (response.ok) await cache.put(font, response);
-        }),
-      );
+      await precache(cache, OFFLINE_URL);
+      // Le programme est un plus : sa panne ne prive pas l'appareil de la page de repli ni de la mise à jour.
+      await precache(cache, PROGRAMME_URL).catch(() => {});
     })(),
   );
   self.skipWaiting();
@@ -122,7 +131,8 @@ self.addEventListener("fetch", (event) => {
       try {
         return await fetch(request, controller ? { signal: controller.signal } : undefined);
       } catch {
-        const cached = await caches.match(navigation ? OFFLINE_URL : request);
+        const fallback = url.pathname === PROGRAMME_URL ? PROGRAMME_URL : OFFLINE_URL;
+        const cached = navigation ? (await caches.match(fallback)) || (await caches.match(OFFLINE_URL)) : await caches.match(request);
         return cached || Response.error();
       } finally {
         if (timer) clearTimeout(timer);

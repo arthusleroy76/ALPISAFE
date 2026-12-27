@@ -42,7 +42,7 @@ Restent attachés au P0, non encore levés : la clé Météo-France (BRA France 
 | 12 | Pentes et orientations croisées avec le BERA | `carte-trace` | 2 à 3 jours | Pentes/orientations existantes | Semaines 3-4 de janvier 2027 (après lot 9) |
 | 13 | Checklist par activité et saison, affinée | `sortie` | 1 à 2 jours | Checklist existante | Semaines 3-4 de janvier 2027 (après lot 10) |
 | 4 | Alertes sur une sortie enregistrée | `partage-comptes` + `meteo` | 5 à 8 jours (les deux agents) | **Ouverture des comptes** ; choix du canal de notification | Février 2027, sous réserve de la décision comptes |
-| 11 | Lien de lecture de la sortie pour le groupe | `partage-comptes` | 3 à 5 jours | **Ouverture des comptes** | Février 2027 |
+| 11 | Lien de lecture de la sortie pour le groupe : version sans compte faite le 26/12/2026 (`sortie`) ; reste le lien qu'on éteint | `partage-comptes` | 3 à 5 jours | **Ouverture des comptes** | Février 2027 |
 | 14 | Partage en direct : allumage en ligne, essai sur appareils physiques | `partage-comptes` | 2 à 3 jours de code + essais réels | **Ouverture des comptes** ; vrais téléphones | Mars 2027 |
 
 Parallélisme janvier : `carte-trace` (lot 9 puis 12) et `sortie` (lot 10 puis 13) tournent en même temps sur des fichiers distincts — 2 agents sur 3 possibles. Parallélisme février : `partage-comptes` et `meteo` sur le lot 4 — 2 agents. `seo-contenu` peut tourner en continu à côté (contenu éditorial, sprint 7 de `roadmap.md`), ce qui reste sous la limite de 3.

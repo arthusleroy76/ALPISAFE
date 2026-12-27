@@ -1,0 +1,29 @@
+/* Le programme reçu : un seul bloc, téléphone d'abord. L'espace et des nappes arrondies séparent, jamais un filet. */
+.programme { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; width: calc(100% - 1rem); max-width: 46rem; margin: .5rem auto 2rem; padding: 1rem; border: 1px solid transparent; border-radius: 1.5rem; background: var(--as-surface); overflow-wrap: anywhere; }
+.programme article { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.programme header { display: grid; gap: .5rem; }
+.programme h1 { font-size: clamp(2rem, 7vw, 3.25rem); font-weight: 400; line-height: 1.05; letter-spacing: -.045em; }
+.programme h2 { font-size: 1.05rem; font-weight: 500; }
+.programme h3 { font-size: .82rem; font-weight: 400; color: var(--as-ink-muted); }
+.programme h3 ~ h3 { margin-top: .75rem; }
+.programme ul { margin: 0; padding: 0; list-style: none; }
+.programme-when { font-size: 1.15rem; }
+.programme-status { font-size: 1.15rem; font-weight: 600; }
+.programme-place { margin-top: .5rem; }
+.programme-links { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
+.programme-links a, .programme-tel { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--as-ink); }
+.programme-times { display: grid; gap: 1rem; margin: 0; padding: 1rem; border: 1px solid transparent; border-radius: 1rem; background: var(--as-surface-alt); }
+.programme-times dt { font-size: .82rem; color: var(--as-ink-muted); }
+.programme-times dd { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; margin: 0; font-size: 1.35rem; letter-spacing: -.02em; }
+.programme-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem 1.5rem; }
+.programme-part p { white-space: pre-line; }
+.programme-late { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: 1rem .75rem; border: 1px solid transparent; border-radius: 1rem; background: var(--as-surface-alt); }
+.programme-late li { display: grid; grid-template-columns: 6.5rem 2.75rem minmax(0, 1fr); align-items: center; column-gap: .25rem; }
+.programme-exception { font-size: .9rem; }
+.programme-late details li { grid-template-columns: 6.5rem minmax(0, 1fr); }
+
+@media (min-width: 768px) {
+  .programme { margin-block: 1rem 3rem; padding: 2.5rem; }
+  .programme-late li { grid-template-columns: 8rem 3.5rem minmax(0, 1fr); column-gap: .5rem; }
+  .programme-part { grid-template-columns: 11rem minmax(0, 1fr); }
+}

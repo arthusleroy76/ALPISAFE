@@ -16,11 +16,11 @@ Besoins : synthèse sourcée, alertes, refuges, hors ligne, fiche pour le groupe
 | Scénario | Étapes | Résultat attendu | Appareil |
 |---|---|---|---|
 | Lire la synthèse de sortie en moins de 2 minutes | Ouvrir une sortie préparée avec un tracé ; lire météo, BERA, neige, refuges, webcams sans changer d'onglet | Chaque bloc affiche sa source et sa date ; aucune donnée sans l'un des deux ; un bloc « à vérifier par toi » liste ce qui reste incertain | Ordinateur et mobile |
-| Partager la fiche au groupe | Préparer une sortie, générer la fiche ou le lien de lecture | Un participant sans compte peut ouvrir la sortie sur son téléphone | Mobile (lien de lecture : lot 11, pas encore livré au 22/12/2026) |
+| Partager la fiche au groupe | Préparer une sortie, générer la fiche ou le lien de lecture | Un participant sans compte peut ouvrir la sortie sur son téléphone | Mobile (lien de lecture : lot 11, `tests/e2e/programme.spec.ts` et `programme-mobile.spec.ts`) |
 | Garder la sortie hors ligne | Ouvrir une sortie gardée, couper le réseau (mode avion), relire la sortie | La sortie s'ouvre avec sa date de mise à jour visible | Mobile, réseau coupé |
 
 Couverture e2e existante : `tests/e2e/synthese.spec.ts` (synthèse de sortie), `tests/e2e/hors-ligne.spec.ts` (coupure complète), `tests/e2e/refuges.spec.ts` et `tests/e2e/outil-refuges.spec.ts` (bloc refuges), `tests/e2e/avalanche.spec.ts` et `tests/e2e/avalanche-fr.spec.ts` (BERA), `tests/e2e/webcams.spec.ts` (bloc webcams).
-Reste manuel : le lien de lecture pour le groupe (lot 11, non livré) ; la lecture en moins de 2 minutes (critère de temps humain, non automatisable) ; l'usage réel sur un téléphone en sortie, écran plein soleil.
+Reste manuel : ouvrir un vrai lien de programme depuis WhatsApp, Messages et un SMS (iPhone et Android), puis le relire sans réseau ; la lecture en moins de 2 minutes (critère de temps humain, non automatisable) ; l'usage réel sur un téléphone en sortie, écran plein soleil.
 
 ## P2 — L'expert autonome multi-activités
 

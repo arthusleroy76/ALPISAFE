@@ -170,6 +170,12 @@
 .prep-extract .avalanche-problems li { border-top: 0; padding-top: .25rem; }
 .prep-extract .risk-altitude { width: 2.2rem; height: 2.2rem; }
 .prep-extract li .risk-altitude { width: 1.5rem; height: 1.5rem; }
+.prep-share { --prep-field: var(--as-surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); }
+.prep-share h2 { font-size: 1.05rem; font-weight: 500; }
+.prep-share-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .75rem; align-items: end; }
+.prep-share-fields .prep-checks { grid-column: 1 / -1; }
+.prep-share-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.prep-share > [role="status"]:empty { display: none; }
 .prep-remove { display: grid; gap: .75rem; justify-items: start; }
 .prep-remove > .button-quiet { padding-inline: 0; }
 .prep-copy { display: grid; gap: .6rem; min-width: 0; }
@@ -237,6 +243,7 @@
   .prep-slots dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: .5rem; }
   .prep-slots dd { font-size: .92rem; }
   .prep-facts { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+  .prep-share-actions { display: grid; }
   .prep-facts > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); align-items: baseline; gap: .5rem; }
   .prep-day { gap: .75rem; }
   .prep-reading { padding: .75rem; }
@@ -312,7 +319,7 @@
 
 /* La feuille « Relire » s'imprime aussi depuis la page de repli, hors du parcours : d'où les deux racines. */
 @media print {
-  .site-header, .site-footer, .skip-link, .prep-bar, .prep-actions, .prep-remove, .prep-print, .prep-lines a, .prep-relire .prep-head .row { display: none; }
+  .site-header, .site-footer, .skip-link, .prep-bar, .prep-actions, .prep-remove, .prep-share, .prep-print, .prep-lines a, .prep-relire .prep-head .row { display: none; }
   .prep { padding: 0; }
   /* Feuille blanche même en thème sombre. */
   :root:has(.prep, .prep-relire), :root:has(.prep, .prep-relire) body { color-scheme: light !important; background: Canvas !important; color: CanvasText !important; }

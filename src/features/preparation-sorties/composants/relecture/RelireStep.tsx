@@ -6,6 +6,7 @@ import { useState } from "react";
 import { checkStep, uncheckStep } from "@/features/preparation-sorties/logique/parcours/draft";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { fr } from "@/shared/i18n/fr";
+import { ShareProgramme } from "@/features/programme/composants/ShareProgramme";
 import { Gate } from "@/features/preparation-sorties/composants/parcours/Gate";
 import { useParcours, useStepVisit } from "@/features/preparation-sorties/composants/parcours/PrepContext";
 import { reviewOf, ReviewSheet } from "./ReviewSheet";
@@ -64,6 +65,7 @@ function Body() {
       />
       <RouteRatings outing={outing} credit />
       <RouteSourceBlock outing={outing} />
+      <ShareProgramme key={outing.id} outing={outing} />
       <Remove />
     </>
   );

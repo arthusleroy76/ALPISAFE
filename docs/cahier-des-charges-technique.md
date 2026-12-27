@@ -53,7 +53,7 @@ Repris de la matrice (analyse, section 7) et du tableau de suivi (lots 9 à 20 n
 |---|---|---|---|
 | 9 | Accès et parking (parkings OSM, temps d'accès, fermetures si source ouverte) | P1 | Source des fermetures de routes à vérifier |
 | 10 | Comparateur de 2 à 4 itinéraires, sans classement | P1 | Lots 1 et 2 |
-| 11 | Lien de lecture de la sortie pour le groupe, contact d'urgence | P1 | Ouverture des comptes |
+| 11 | Lien de lecture de la sortie pour le groupe, contact d'urgence | P1 | Version sans compte faite le 26/12/2026 (programme dans le lien) ; lien qu'on éteint : ouverture des comptes |
 | 12 | Pentes et orientations croisées avec le BERA | P1 | — |
 | 13 | Checklist par activité et saison (affiner l'existant) | P1 | — |
 | 14 | Partage en direct de position (existe, éteint en ligne) | P1 | Comptes ouverts ; essai sur appareils physiques |
