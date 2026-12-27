@@ -85,6 +85,17 @@ describe("déclaration qui vaut aujourd'hui", () => {
     expect(declaredToday([short, closedSince, planned], TODAY).flatMap((group) => group.declarations)).toEqual([short, closedSince]);
   });
 
+  it("ne ressort pas une restriction sans fin déjà levée, même en tête", () => {
+    const access = (over: Partial<Declaration>) => declaration({ field: "acces", ...over });
+    const restricted = access({ value: "restreint", start: "2027-01-14", declaredOn: "2027-01-01", confirmedOn: "2027-01-14" });
+    const disrupted = access({ value: "perturbe", start: "2027-01-02", declaredOn: "2027-01-02", confirmedOn: "2027-01-14" });
+    const normal = access({ value: "normal", start: "2027-01-05", declaredOn: "2027-01-03", confirmedOn: "2027-01-14" });
+    const shown = (today: string) => declaredToday([normal, disrupted, restricted], today).flatMap((group) => group.declarations);
+    expect(shown("2027-01-04")).toEqual([disrupted]);
+    expect(shown("2027-01-06")).toEqual([normal]);
+    expect(shown(TODAY)).toEqual([restricted]);
+  });
+
   it("montre toutes les restrictions et informations du jour, les périmées à part", () => {
     const fresh = declaration({ field: "information", value: "Eau coupée.", validDays: 7, confirmedOn: "2027-01-12" });
     const stale = declaration({ field: "information", value: "Passerelle retirée.", validDays: 7, confirmedOn: "2027-01-01" });
