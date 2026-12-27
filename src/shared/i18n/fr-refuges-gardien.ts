@@ -28,6 +28,9 @@ export const gardien = {
   sentInstead: (kept: boolean) =>
     `Ta publication directe a été retirée : la valeur est partie à AlpiSafe pour validation, elle n’est pas publiée.${kept ? " La déclaration précédente n’a pas été retirée." : ""}`,
   badDate: "Date incomplète ou impossible. Corrige-la, ou vide la case.",
+  noChoice: "Coche une valeur.",
+  badPlaces: "Nombre refusé. Écris un entier de 0 à 999.",
+  tooManyWaiting: "Trop de propositions en attente pour ce refuge, tous champs confondus. Retires-en une sous « En attente de validation » avant d’en envoyer une autre.",
   question: "Avant d’enregistrer",
   unnamed: (id: string) => `Refuge sans nom (${id})`,
   role: (roles: string) => `Rôle : ${roles}`,
@@ -45,6 +48,8 @@ export const gardien = {
   status: { actuel: "Actuel", annonce: "Annoncé, pas reconfirmé depuis", "a-actualiser": "À actualiser" } satisfies Record<DeclaredStatus, string>,
   declaredOn: (day: string) => `déclaré le ${day}`,
   confirmedOn: (day: string) => `reconfirmé le ${day}`,
+  reconfirmAfter: (day: string) => `à reconfirmer après le ${day}`,
+  unconfirmed: "pas reconfirmé depuis",
   still: "Toujours vrai",
   withdraw: "Retirer",
   withdrawConfirm: "Retirer cette annonce",
@@ -75,6 +80,9 @@ export const gardien = {
   proposeAnyway: "Proposer quand même",
   saved: (value: string) => `Déclaré : ${value}.`,
   sent: (value: string) => `Envoyé à AlpiSafe pour validation : ${value}.`,
+  // Un texte libre s'affiche déjà au-dessus : le recopier repoussait la réponse hors de l'écran.
+  savedText: "Déclaré : ton texte est enregistré.",
+  sentText: "Envoyé à AlpiSafe pour validation : ton texte.",
   confirmed: (field: string) => `Reconfirmé : ${field}.`,
   withdrawn: (field: string) => `Retiré : ${field}.`,
   notWithdrawn: (opening: boolean, error: string) => `La nouvelle valeur est enregistrée, mais le retrait de la ${opening ? "fermeture" : "déclaration précédente"} n’est pas confirmé. ${error}`,

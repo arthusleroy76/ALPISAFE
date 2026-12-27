@@ -7,9 +7,11 @@ import { SERVICE_FIELDS, STATE_VALUES, type StateField } from "@/features/refuge
 import {
   choicesFor,
   conflicts,
+  reconfirmAfter,
   upcoming,
   type DeclarationOutcome,
   type DeclaredField,
+  type DeclaredStatus,
   type Draft,
   type OwnDeclaration,
 } from "@/features/refuges/logique/declarations";
@@ -28,7 +30,7 @@ const FOLDS: Array<{ title: string; fields: readonly DeclaredField[] }> = [
 
 /** Là où un message s'affiche et où le clavier revient : un champ, les périodes à venir ou les propositions. */
 type Zone = DeclaredField | "avenir" | "attente";
-type Result = { outcome: DeclarationOutcome; done: string; warn?: boolean };
+type Result = { outcome: DeclarationOutcome; done: string; error?: string; warn?: boolean };
 type Conflict = { draft: Draft; closures: OwnDeclaration[]; replaced: OwnDeclaration[] };
 
 type Props = {
@@ -120,8 +122,11 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
   // Après l'affichage : les boutons bloqués pendant l'envoi sont de nouveau utilisables.
   useEffect(() => {
     if (!focus) return;
-    const element = focus.element?.isConnected ? focus.element : root.current?.querySelector(`[data-zone="${focus.zone}"]`);
+    const zone = root.current?.querySelector(`[data-zone="${focus.zone}"]`);
+    const element = focus.element?.isConnected ? focus.element : zone;
     (element as HTMLElement | null | undefined)?.focus();
+    // La réponse peut être loin sous le geste (deux textes longs) : elle vient à l'écran.
+    zone?.querySelector("[data-retour]")?.scrollIntoView({ block: "nearest" });
   }, [focus]);
 
   /** Un geste à la fois ; la base est relue ensuite, et rien n'est annoncé avant sa réponse. */
@@ -131,9 +136,9 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
     const trigger = document.activeElement;
     setSending(true);
     setMessage(null);
-    const { outcome, done, warn } = await work().catch((): Result => ({ outcome: "panne", done: "" }));
+    const { outcome, done, error, warn } = await work().catch((): Result => ({ outcome: "panne", done: "" }));
     if (!shown.current) return false;
-    let text = outcome === "ok" ? done : declarationErrors[outcome];
+    let text = outcome === "ok" ? done : error ?? declarationErrors[outcome];
     if (outcome === "non-habilite") {
       const still = await lostRight();
       if (still === null) return false;
@@ -160,7 +165,8 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
     setConflict(null);
     const saved = await run(draft.field, t.targetRefused, async () => {
       const { outcome, pending } = await declare(target, draft);
-      if (outcome !== "ok") return { outcome, done: "" };
+      // Sans publication directe, la base plafonne les propositions du refuge, pas celles d'un champ.
+      if (outcome !== "ok") return { outcome, done: "", error: outcome === "trop" && !direct ? t.tooManyWaiting : undefined };
       // Publication directe perdue en route : rien à retirer, rien n'est publié.
       if (pending && direct) {
         await lostRight();
@@ -173,7 +179,9 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
           return { outcome, done: t.notWithdrawn(draft.field === "ouverture", declarationErrors[withdrawn]), warn: true };
         }
       }
-      return { outcome, done: pending ? t.sent(value) : t.saved(value) };
+      const written = TEXTS.includes(draft.field);
+      if (pending) return { outcome, done: written ? t.sentText : t.sent(value) };
+      return { outcome, done: written ? t.savedText : t.saved(value) };
     });
     if (saved) setForm((open) => (open === draft.field ? null : open));
   }
@@ -199,7 +207,7 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
   }
 
   const messageFor = (zone: Zone) => (
-    <div aria-live="polite">{message?.zone === zone && <p className={message.warn ? "notice notice-warn" : "notice"}>{message.text}</p>}</div>
+    <div aria-live="polite">{message?.zone === zone && <p data-retour className={message.warn ? "notice notice-warn" : "notice"}>{message.text}</p>}</div>
   );
 
   const fields = declarations ? currentByField(declarations, today) : null;
@@ -260,7 +268,7 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
       <p className="gardien-meta">{t.publicNotice}</p>
       {!direct && <p className="notice">{t.validationNotice}</p>}
 
-      <div aria-live="polite">
+      <div className="gardien-releve" aria-live="polite">
         {failed && (
           <p className="notice notice-warn">
             {declarations ? t.declarationsStale : t.declarationsFailed}{" "}
@@ -294,12 +302,12 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
             );
           })}
 
-          <Periods zone="avenir" title={t.coming} empty={t.comingEmpty} items={coming} sending={sending}
+          <Periods zone="avenir" title={t.coming} empty={t.comingEmpty} items={coming} today={today} sending={sending}
             canWithdraw={canPublish} onWithdraw={(item) => void withdraw(item, "avenir")}>
             {messageFor("avenir")}
           </Periods>
           {(!direct || waiting.length > 0 || message?.zone === "attente") && (
-            <Periods zone="attente" title={t.waiting} empty={t.waitingEmpty} items={waiting} sending={sending}
+            <Periods zone="attente" title={t.waiting} empty={t.waitingEmpty} items={waiting} today={today} sending={sending}
               canWithdraw={(item) => canPublish(item) || item.mine} onWithdraw={(item) => void withdraw(item, "attente")}>
               {messageFor("attente")}
             </Periods>
@@ -324,11 +332,14 @@ type FieldProps = {
   children: ReactNode;
 };
 
-/** « Déclaré le », la période si elle en dit plus, la reconfirmation. */
-function dates(item: OwnDeclaration) {
+/** « Déclaré le », la période si elle en dit plus, la reconfirmation faite et celle qui sera due. */
+function dates(item: OwnDeclaration, status: DeclaredStatus) {
   const period = item.end !== null || item.start !== item.declaredOn ? declaredPeriod(item.start, item.end) : null;
   const confirmed = item.confirmedOn !== item.declaredOn ? t.confirmedOn(declaredDay(item.confirmedOn)) : null;
-  return [period, t.declaredOn(declaredDay(item.declaredOn)), confirmed, declaredRoles[item.role]].filter(Boolean).join(" · ");
+  const last = reconfirmAfter(item);
+  // Comme la fiche publique : rien si la période finit avant.
+  const due = status === "actuel" && (item.end === null || last < item.end) ? t.reconfirmAfter(declaredDay(last)) : null;
+  return [period, t.declaredOn(declaredDay(item.declaredOn)), confirmed, declaredRoles[item.role], due].filter(Boolean).join(" · ");
 }
 
 function Field({ field, current, direct, canPublish, sending, formOpen, onChoice, onForm, onConfirm, onWithdraw, children }: FieldProps) {
@@ -344,7 +355,7 @@ function Field({ field, current, direct, canPublish, sending, formOpen, onChoice
       {current.map(({ declaration, status }) => (
         <div key={declaration.id} className="gardien-valeur">
           <p className="gardien-dit" id={`${id}-${declaration.id}`}>{declaredValue(field, declaration.value)}</p>
-          <p className="gardien-meta" id={`${id}-${declaration.id}-dates`}><b>{t.status[status]}</b> · {dates(declaration)}</p>
+          <p className="gardien-meta" id={`${id}-${declaration.id}-dates`}><b>{t.status[status]}</b> · {dates(declaration, status)}</p>
           {canPublish(declaration) && (
             <Gestes item={declaration} describedBy={`${id}-${declaration.id} ${id}-${declaration.id}-dates`} sending={sending} onWithdraw={onWithdraw}>
               <button type="button" className="button button-quiet" aria-describedby={`${id}-${declaration.id} ${id}-${declaration.id}-dates`} disabled={sending} onClick={() => onConfirm(declaration)}>{t.still}</button>
@@ -352,6 +363,7 @@ function Field({ field, current, direct, canPublish, sending, formOpen, onChoice
           )}
         </div>
       ))}
+      {(help || !direct) && <p className="gardien-meta">{[help, direct ? null : t.validationShort].filter(Boolean).join(" ")}</p>}
       <div className="gardien-gestes">
         {choices?.map((choice) => (
           <button key={choice} type="button" className="button" disabled={sending} onClick={() => onChoice(choice)}>{values[choice]}</button>
@@ -360,7 +372,6 @@ function Field({ field, current, direct, canPublish, sending, formOpen, onChoice
           {choices ? t.dated : free ? t.add : t.enter}
         </button>
       </div>
-      {(help || !direct) && <p className="gardien-meta">{[help, direct ? null : t.validationShort].filter(Boolean).join(" ")}</p>}
       {children}
     </div>
   );
@@ -461,13 +472,14 @@ type PeriodsProps = {
   title: string;
   empty: string;
   items: OwnDeclaration[];
+  today: string;
   sending: boolean;
   canWithdraw: (item: OwnDeclaration) => boolean;
   onWithdraw: (item: OwnDeclaration) => void;
   children: ReactNode;
 };
 
-function Periods({ zone, title, empty, items, sending, canWithdraw, onWithdraw, children }: PeriodsProps) {
+function Periods({ zone, title, empty, items, today, sending, canWithdraw, onWithdraw, children }: PeriodsProps) {
   const id = useId();
   return (
     <div className="gardien-periodes" role="group" aria-labelledby={id} tabIndex={-1} data-zone={zone}>
@@ -476,7 +488,10 @@ function Periods({ zone, title, empty, items, sending, canWithdraw, onWithdraw, 
       {items.map((item) => (
         <div key={item.id} className="gardien-valeur">
           <p className="gardien-dit" id={`${id}-${item.id}`}>{declaredFields[item.field].label} : {declaredValue(item.field, item.value)}</p>
-          <p className="gardien-meta">{declaredPeriod(item.start, item.end)} · {t.declaredOn(declaredDay(item.declaredOn))} · {declaredRoles[item.role]}</p>
+          <p className="gardien-meta">
+            {declaredPeriod(item.start, item.end)} · {t.declaredOn(declaredDay(item.declaredOn))} · {declaredRoles[item.role]}
+            {item.state === "publiee" && today > reconfirmAfter(item) && ` · ${t.unconfirmed}`}
+          </p>
           {canWithdraw(item) && <Gestes item={item} describedBy={`${id}-${item.id}`} sending={sending} onWithdraw={onWithdraw} />}
         </div>
       ))}

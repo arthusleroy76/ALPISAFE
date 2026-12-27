@@ -53,6 +53,8 @@ type Base = {
   /** Retient le catalogue tant que la promesse dure. */
   catalogueHeld?: Promise<void>;
   delay: number;
+  /** Fonctions qui répondent que le plafond de la base est atteint. */
+  capped: Set<string>;
   /** Retient le refus d'une déclaration sur le premier refuge, ou la relecture du droit qui le suit. */
   heldWrite?: Promise<void>;
   heldSpace?: Promise<void>;
@@ -67,7 +69,7 @@ async function json(route: Route, status: number, body: unknown, delay = 0) {
 
 /** Fausse base et faux catalogue. */
 async function mock(page: Page, over: Partial<Base> = {}): Promise<Base> {
-  const base: Base = { habilitations: [habilitation()], rows: [], calls: [], down: new Set(), lost: new Set(), refuse: new Set(), moved: {}, catalogueDown: false, revoked: false, delay: 0, ...over };
+  const base: Base = { habilitations: [habilitation()], rows: [], calls: [], down: new Set(), lost: new Set(), refuse: new Set(), capped: new Set(), moved: {}, catalogueDown: false, revoked: false, delay: 0, ...over };
   const points = packPoints([hut(FIRST, "Refuge Fictif des Essais"), hut(SECOND, "Cabane Imaginaire"), hut(THIRD, "Gîte Inventé")]);
   await page.route("**/data/refuges/points.json", async (route) => {
     await base.catalogueHeld;
@@ -83,6 +85,7 @@ async function mock(page: Page, over: Partial<Base> = {}): Promise<Base> {
     const args = (route.request().postDataJSON() ?? {}) as Record<string, string>;
     base.calls.push({ name, args });
     if (base.down.has(name)) return json(route, 500, { message: "panne fictive" }, base.delay);
+    if (base.capped.has(name)) return json(route, 400, { code: "P0001", message: "refuge_trop" });
     const refused = () => json(route, 403, { code: "42501", message: "refuge_non_habilite" });
     if (name === "refuge_declarer" && base.heldWrite && args.p_structure === FIRST) {
       await base.heldWrite;
@@ -221,7 +224,7 @@ test("avec des dates : annoncée dans « À venir », puis retirée", async ({ p
   await press(page, "Gardiennage", "Avec des dates");
   const form = page.getByRole("form", { name: "Gardiennage" });
   await form.getByRole("button", { name: "Enregistrer" }).click();
-  await expect(form).toContainText("Valeur refusée");
+  await expect(form).toContainText("Coche une valeur.");
   await form.getByLabel("Hors gardiennage, aucun gardien en poste").check();
   await form.getByLabel("À partir du").fill(day(10));
   await form.getByLabel("Jusqu’au (facultatif)").fill(day(5));
@@ -879,6 +882,110 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+test("saisie refusée : le message dit ce qu'il faut pour ce champ", async ({ page }) => {
+  const base = await open(page);
+  await press(page, "Gardiennage", "Avec des dates");
+  const choice = page.getByRole("form", { name: "Gardiennage" });
+  await choice.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(choice.locator(".notice")).toHaveText("Coche une valeur.");
+  await fold(page, "Places").click();
+  await press(page, "Places", "Saisir");
+  const places = page.getByRole("form", { name: "Places", exact: true });
+  await places.locator("input[type=number]").fill("1000");
+  await places.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(places.locator(".notice")).toHaveText("Nombre refusé. Écris un entier de 0 à 999.");
+  await press(page, "Restriction", "Ajouter");
+  const text = page.getByRole("form", { name: "Restriction" });
+  await text.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(text.locator(".notice")).toContainText("Un texte fait 3 à 500 caractères");
+  expect(writes(base)).toEqual([]);
+});
+
+for (const [who, direct, said] of [
+  ["publication directe : le plafond est celui du champ", true, "Trop de déclarations en cours pour ce champ. Retires-en une avant d’en ajouter."],
+  ["contributeur : le plafond est celui des propositions en attente du refuge", false, "Trop de propositions en attente pour ce refuge, tous champs confondus. Retires-en une sous « En attente de validation » avant d’en envoyer une autre."],
+] as const) {
+  test(`plafond atteint, ${who}`, async ({ page }) => {
+    await open(page, { habilitations: [habilitation(FIRST, direct ? "gardien" : "contributeur", direct)], capped: new Set(["refuge_declarer"]) });
+    await press(page, "Accès", "Restreint");
+    await expect(field(page, "Accès").locator(".notice")).toHaveText(said);
+  });
+}
+
+test("jusqu'à quand : la date à reconfirmer est dite, une période passée de sa durée se dit non reconfirmée", async ({ page }) => {
+  const old = day(-40);
+  await open(page, { rows: [
+    row("reservation", "obligatoire", { validite_jours: 90 }),
+    row("acces", "restreint", { validite_jours: 7, fin: day(3) }),
+    row("gardiennage", "garde", { validite_jours: 30, debut: old, declare_le: old, confirme_le: old }),
+    row("ouverture", "ferme", { validite_jours: 14, debut: day(20), fin: day(30), declare_le: old, confirme_le: old }),
+  ] });
+  await expect(field(page, "Réservation")).toContainText(`à reconfirmer après le ${declaredDay(day(90))}`);
+  // La période finit avant : rien à reconfirmer. Périmée : « À actualiser » le dit déjà.
+  await expect(field(page, "Accès")).toContainText("Actuel");
+  await expect(field(page, "Accès")).not.toContainText("à reconfirmer");
+  await expect(field(page, "Gardiennage")).toContainText("À actualiser");
+  await expect(field(page, "Gardiennage")).not.toContainText("à reconfirmer");
+  await expect(page.getByRole("group", { name: "À venir" })).toContainText("pas reconfirmé depuis");
+});
+
+test.describe("au téléphone, 375 px", () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  test("relecture en panne après un geste : « peut-être plus à jour » reste à l'écran", async ({ page }) => {
+    const base = await open(page, { rows: [row("presence", "absent", { fin: day(), validite_jours: 1 })] });
+    await expect(field(page, "Gardien sur place")).toContainText("Actuel");
+    base.down.add("refuge_declarer").add("refuge_mes_declarations");
+    await press(page, "Gardien sur place", "Sur place");
+    await expect(field(page, "Gardien sur place")).toContainText("La base n’a pas répondu.");
+    await expect(page.getByText("ce qui est affiché n’est peut-être plus à jour")).toBeInViewport({ ratio: 1 });
+  });
+
+  test("texte long : la réponse tient dans l'écran, sans recopier le texte", async ({ page }) => {
+    await open(page, { rows: [row("restrictions", LONG.slice(0, 450), { validite_jours: 14 })] });
+    const group = field(page, "Restriction");
+    await press(page, "Restriction", "Ajouter");
+    const form = page.getByRole("form", { name: "Restriction" });
+    await form.locator("textarea").fill(LONG.slice(0, 440));
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    const answer = group.locator("[data-retour]");
+    await expect(answer).toHaveText("Déclaré : ton texte est enregistré.");
+    await expect(answer).toBeInViewport({ ratio: 1 });
+    // Depuis la première des deux valeurs, loin au-dessus du message.
+    await group.getByRole("button", { name: "Toujours vrai" }).first().click();
+    await expect(answer).toHaveText("Reconfirmé : Restriction.");
+    await expect(answer).toBeInViewport({ ratio: 1 });
+  });
+
+  test("la limite d'un champ se lit avant ses boutons, les actions discrètes s'alignent sur le texte", async ({ page }) => {
+    await open(page, { habilitations: [habilitation(), habilitation(SECOND)], rows: [row("gardiennage", "non-garde")] });
+    await page.getByRole("button", { name: /Refuge Fictif des Essais/ }).click();
+    const top = async (name: string, selector: string) => (await field(page, name).locator(selector).first().boundingBox())!;
+    for (const [name, limit, button] of [
+      ["Gardien sur place", "À redire chaque jour.", "Sur place"],
+      ["Local hors gardiennage (local d’hiver)", "Accessible ne promet pas une place.", "Accessible"],
+    ]) {
+      const help = (await field(page, name).getByText(limit).boundingBox())!;
+      expect(help.y, name).toBeLessThan((await field(page, name).getByRole("button", { name: button, exact: true }).boundingBox())!.y);
+    }
+    const left = (await top("Gardiennage", "h3")).x;
+    for (const name of ["Toujours vrai", "Avec des dates"]) {
+      const link = field(page, "Gardiennage").getByRole("button", { name, exact: true });
+      expect((await link.boundingBox())!.x, name).toBeCloseTo(left, 0);
+      // Sans marge intérieure, un contour en pastille mordrait sur la première lettre.
+      await expect(link).toHaveCSS("border-radius", "4px");
+    }
+    expect((await page.getByRole("button", { name: "Tous mes refuges" }).boundingBox())!.x).toBeCloseTo(left, 0);
+    await field(page, "Gardiennage").getByRole("button", { name: "Retirer", exact: true }).click();
+    const ask = (await field(page, "Gardiennage").getByRole("button", { name: "Retirer cette annonce" }).boundingBox())!;
+    const cancel = (await field(page, "Gardiennage").getByRole("button", { name: "Annuler" }).boundingBox())!;
+    // Passé à la ligne, le bouton de retrait repart du bord du texte.
+    if (ask.y > cancel.y) expect(ask.x).toBeCloseTo(left, 0);
+    const gap = (await field(page, "Gardiennage").getByRole("button", { name: "Toujours vrai" }).boundingBox())!;
+    expect(cancel.x - (gap.x + gap.width)).toBeGreaterThanOrEqual(16);
+  });
+});
 
 test("captures de l'espace gardien", async ({ page }) => {
   const folder = process.env.GARDIEN_CAPTURES;
