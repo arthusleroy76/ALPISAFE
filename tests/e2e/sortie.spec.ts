@@ -18,7 +18,7 @@ test("sans trace, l'onglet Sortie explique quoi faire", async ({ page }) => {
 
 test("horaire estimé : durée, heure d'arrivée, pauses, vitesses et méthode affichée", async ({ page }) => {
   await openOuting(page);
-  // 4 km à plat : 1 h ; 600 m de montée (2 h) et 250 m de descente (30 min) : 2 h 30 + 30 min.
+  // Montée : 2 km (30 min) et 600 m (2 h), soit 2 h 15. Descente et replat : 2 km (30 min) et 250 m (30 min), soit 45 min.
   await expect(page.getByTestId("schedule-duration")).toHaveText("3 h");
   await expect(page.getByTestId("schedule-arrival")).toHaveCount(0);
   await page.getByLabel("Heure de départ").fill("07:00");

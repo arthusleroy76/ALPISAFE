@@ -134,7 +134,7 @@ Pièges rencontrés : dans les shaders, jamais de `pow()` sur un nombre qui peut
 ## Carte et préparation de sortie (faites le 30/11)
 Conception : `refonte/2026-11-30-carte-a-meme-la-page-et-preparation-design.md`.
 - Carte : toute la fenêtre, en-tête et panneau posés sur un voile (`--veil`, `--fade` dans `globals.css`, voir `design-system.md`) ; cadrage sur la partie dégagée (`src/features/carte/logique/frame.ts`).
-- Onglet « Sortie » : horaire estimé (DIN 33466, `schedule.ts`), points de passage (`checkpoints.ts`), plan B (`turnaround.ts`, des alertes seulement), variante (`compare.ts`, trait mixte), cotation saisie (`rating.ts`, sans couleur), sortie enregistrée en IndexedDB sur demande (`saved.ts`, `src/features/preparation-sorties/donnees/outing-store.ts`). Interface : `src/features/preparation-sorties/composants/atelier`, état dans `useOuting`.
+- Onglet « Sortie » : horaire estimé (DIN 33466, montée et descente calculées séparément puis additionnées, `schedule.ts`), points de passage (`checkpoints.ts`), plan B (`turnaround.ts`, des alertes seulement), variante (`compare.ts`, trait mixte), cotation saisie (`rating.ts`, sans couleur), sortie enregistrée en IndexedDB sur demande (`saved.ts`, `src/features/preparation-sorties/donnees/outing-store.ts`). Interface : `src/features/preparation-sorties/composants/atelier`, état dans `useOuting`.
 - Textes de l’accueil et de la page Sécurité ajustés pour dire ce qui existe (le défilement n’a pas été touché).
 
 ## Recherche, détails et export (faits le 30/11 en fin de journée)

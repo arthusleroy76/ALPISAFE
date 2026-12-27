@@ -1,11 +1,11 @@
 import type { TrackSegment } from "@/shared/gpx/types";
-import { buildProfile } from "@/shared/trace/profile";
-import { climbAlong } from "@/shared/trace/stats";
+import { buildProfile, type ProfileSample } from "@/shared/trace/profile";
+import { climbAlong, type Climb } from "@/shared/trace/stats";
 
 /** Vitesses de marche : à plat (km/h), en montée et en descente (mètres de dénivelé par heure). */
 export type Pace = { flatKmH: number; ascentMH: number; descentMH: number };
 
-/** Valeurs de la norme DIN 33466, reprise par les clubs alpins pour la randonnée. */
+/** Valeurs de la norme DIN 33466, reprise par le Club alpin allemand pour la randonnée. */
 export const DEFAULT_PACE: Pace = { flatKmH: 4, ascentMH: 300, descentMH: 500 };
 export const PACE_LIMITS: Record<keyof Pace, [number, number]> = { flatKmH: [1, 8], ascentMH: [50, 1500], descentMH: [50, 2500] };
 export const PAUSE_LIMITS: [number, number] = [0, 720];
@@ -13,8 +13,9 @@ export const PAUSE_LIMITS: [number, number] = [0, 720];
 const STEP_MIN = 5;
 
 /**
- * Temps de marche en minutes : on calcule le temps à plat et le temps vertical (montée et descente
- * additionnées), puis on prend le plus grand des deux et la moitié du plus petit.
+ * Temps de marche en minutes d'une montée ou d'une descente : le plus grand du temps à plat et du temps
+ * vertical, plus la moitié du plus petit. Pour une trace qui monte et descend, passer par `buildSchedule` :
+ * appliquée aux totaux, la règle raccourcit l'horaire.
  */
 export function walkingMinutes(distanceM: number, ascentM: number, descentM: number, pace: Pace): number {
   const flat = (distanceM / 1000 / pace.flatKmH) * 60;
@@ -30,12 +31,40 @@ export type Schedule = {
   minutesAt: (index: number) => number;
 };
 
+type Slope = "up" | "down" | "flat";
+
+/**
+ * Distance parcourue en montée et en descente à chaque point. Un replat compte avec la pente qui suit,
+ * ou avec la dernière en fin de trace.
+ */
+function distanceByDirection(samples: ProfileSample[], climbs: Climb[]): Array<{ upM: number; downM: number }> {
+  const slopes = climbs.map((climb, i): Slope => {
+    if (i > 0 && climb.descentM > climbs[i - 1].descentM) return "down";
+    return i > 0 && climb.ascentM > climbs[i - 1].ascentM ? "up" : "flat";
+  });
+  let coming: Slope = slopes.filter((slope) => slope !== "flat").at(-1) ?? "flat";
+  for (let i = slopes.length - 1; i > 0; i -= 1) {
+    if (slopes[i] === "flat") slopes[i] = coming;
+    else coming = slopes[i];
+  }
+  let upM = 0;
+  let downM = 0;
+  return samples.map((sample, i) => {
+    const stepM = i === 0 ? 0 : sample.d - samples[i - 1].d;
+    if (slopes[i] === "down") downM += stepM;
+    else upM += stepM;
+    return { upM, downM };
+  });
+}
+
 /** Horaire estimé le long de la trace, ou `null` quand le fichier n'a pas d'altitude. */
 export function buildSchedule(segments: TrackSegment[], pace: Pace, pauseMinutes: number): Schedule | null {
   if (!segments.some((segment) => segment.points.some((point) => point.ele !== null))) return null;
   const samples = buildProfile(segments);
   const climbs = climbAlong(segments);
-  const walkAt = (i: number) => walkingMinutes(samples[i].d, climbs[i].ascentM, climbs[i].descentM, pace);
+  const distances = distanceByDirection(samples, climbs);
+  const walkAt = (i: number) =>
+    walkingMinutes(distances[i].upM, climbs[i].ascentM, 0, pace) + walkingMinutes(distances[i].downM, 0, climbs[i].descentM, pace);
   const walkMinutes = samples.length ? walkAt(samples.length - 1) : 0;
   const stretch = walkMinutes > 0 ? 1 + pauseMinutes / walkMinutes : 1;
   return {
