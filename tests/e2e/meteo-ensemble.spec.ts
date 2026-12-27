@@ -43,15 +43,20 @@ test("modèles à maille fine : une demande au clic, cinq colonnes, hors portée
 
   const days = page.getByRole("combobox", { name: "Jour" });
   await days.selectOption({ index: (await days.locator("option").count()) - 1 });
+  await expect(page.getByTestId("model-comparison")).toContainText(/Comparaison possible sur 0 h sur \d+ seulement\./);
   await expect(table(page).locator("tbody tr").first().locator("td").first()).toHaveText("hors portée du modèle");
   await days.selectOption({ index: 1 });
   await page.getByRole("combobox", { name: "Valeur" }).selectOption({ label: "Neige" });
   await expect(table(page).locator("tbody tr").first().locator("td").first()).toHaveText("non fourni par ce modèle");
 
+  const comparison = page.getByTestId("model-comparison");
+  await expect(comparison).toContainText("Neige fraîche, cumul du jour : de 7,2 cm à 7,2 cm selon les 4 modèles qui couvrent les 24 h.");
+  await expect(comparison).not.toContainText(/écart faible|divergent|Seuils d’affichage/);
   await page.getByRole("combobox", { name: "Valeur" }).selectOption({ label: "Rafales" });
-  await expect(page.getByTestId("model-comparison")).toContainText("les modèles divergent (de 30 km/h à 78 km/h)");
+  await expect(comparison).toContainText("les modèles divergent (de 30 km/h à 78 km/h), avec 5 modèles sur 5 qui ont une valeur à cette heure");
+  await expect(comparison).toContainText("Seuils d’affichage fixés par AlpiSafe : 3 °C et 20 km/h.");
   await page.getByRole("combobox", { name: "Valeur" }).selectOption({ label: "Température" });
-  await expect(page.getByTestId("model-comparison")).toContainText("écart faible entre les modèles (de −4 °C à −4 °C) ; ils peuvent se tromper ensemble");
+  await expect(comparison).toContainText("écart faible entre les 5 modèles sur 5 qui ont une valeur à cette heure (de −4 °C à −4 °C) ; ils peuvent se tromper ensemble");
 
   // Revenir aux quatre modèles, puis aux modèles fins : la réponse déjà lue ne repart pas.
   await fineToggle(page).uncheck();
@@ -85,15 +90,17 @@ test("écart entre scénarios : rien avant le clic, puis des intervalles datés,
   await scenarios(page).focus();
   await page.keyboard.press("Enter");
   await expect(section.getByRole("heading", { name: "Écart entre les scénarios" })).toBeFocused();
-  await expect(section).toContainText("Rafales : de 24 à 55 km/h selon les scénarios du modèle (40 membres)");
+  await expect(section).toContainText("Prévu : de 20 à 59 km/h selon les 40 scénarios du modèle.");
   expect(ensembleCalls(network).filter((r) => r.url.includes("/v1/ensemble"))).toHaveLength(1);
   const sent = new URL(ensembleCalls(network)[0].url).searchParams;
   expect([sent.get("models"), sent.get("hourly")]).toEqual(["icon_eu", "wind_gusts_10m,precipitation"]);
   for (const words of [
-    "Précipitations : de 0 mm à 2,4 mm", "8 scénarios sur 10 entre 24 et 55 km/h ; tous : de 20 à 59 km/h",
+    "Rafales, la plus forte du jour", "Sans les 4 plus bas et les 4 plus hauts : de 24 à 55 km/h.",
+    "Précipitations, cumul du jour", "Prévu : de 0 mm à 2,4 mm selon les 40 scénarios du modèle.",
+    "ils ne disent pas l’écart avec les autres modèles", "ni une crête ni un couloir",
     "Un écart entre scénarios n’est pas une probabilité vérifiée", "Dernier calcul", "Demandée le", "Weather data by Open-Meteo.com", "CC BY 4.0",
   ]) await expect(section).toContainText(words);
-  await expect(section).not.toContainText(/%|\bsûre?s?\b|feu vert|confiance/i);
+  await expect(section).not.toContainText(/%|sur 10|\bsûre?s?\b|feu vert|confiance/i);
 });
 
 test("écart entre scénarios : service occupé et point hors du modèle", async ({ page, network }) => {
@@ -115,7 +122,7 @@ test("sur la page Météo, le bloc des scénarios s'ouvre et donne les rafales a
   await expect(scenarios(page)).toBeVisible();
   expect(ensembleCalls(network)).toEqual([]);
   await scenarios(page).click();
-  await expect(page.getByTestId("ensemble-range")).toContainText("Rafales : de 24 à 55 km/h selon les scénarios du modèle (40 membres)");
+  await expect(page.getByTestId("ensemble-range")).toContainText("Prévu : de 20 à 59 km/h selon les 40 scénarios du modèle.");
 });
 
 for (const scheme of ["light", "dark"] as const) {

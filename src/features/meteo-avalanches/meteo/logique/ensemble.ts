@@ -1,6 +1,6 @@
 /**
  * Écart entre les scénarios d'ICON-EU (ensemble du DWD, par Open-Meteo) : demande et lecture, par jour.
- * Un intervalle entre scénarios n'est pas une probabilité vérifiée. Coût et licence : `docs/sources-et-licences.md`.
+ * Un écart entre scénarios n'est pas une probabilité vérifiée. Coût et licence : `docs/sources-et-licences.md`.
  */
 import { groupByDay, isTimezone, number, record, roundPoint, type Point } from "./forecast";
 
@@ -25,16 +25,18 @@ export function ensembleUrl(base: string, point: Point): string {
 /** Heure du calcul, sans coordonnées : la réponse de l'ensemble ne la porte pas. */
 export const ensembleMetaUrl = (base: string) => `${base}/data/dwd_icon_eu_eps_native/static/meta.json`;
 
-/** Interpolation linéaire entre les valeurs triées ; `part` de 0 à 1. */
-export function percentile(values: number[], part: number): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const at = (sorted.length - 1) * part;
-  const below = Math.floor(at);
-  return sorted[below] + (sorted[Math.ceil(at)] - sorted[below]) * (at - below);
-}
+/**
+ * `min`/`max` : les deux scénarios extrêmes. `trimmed` : les extrêmes qui restent une fois retirés `cut` scénarios
+ * de chaque côté (un dixième), des valeurs réelles et non des centiles interpolés. `null` : moins de dix scénarios.
+ */
+export type Range = { min: number; max: number; trimmed: { cut: number; low: number; high: number } | null };
 
-/** `low`/`high` : 10e et 90e centiles des scénarios ; `min`/`max` : les deux scénarios extrêmes. */
-export type Range = { low: number; high: number; min: number; max: number };
+function range(totals: number[]): Range {
+  const sorted = [...totals].sort((a, b) => a - b);
+  const cut = Math.floor(sorted.length / 10);
+  const last = sorted.length - 1;
+  return { min: sorted[0], max: sorted[last], trimmed: cut ? { cut, low: sorted[cut], high: sorted[last - cut] } : null };
+}
 export type EnsembleDay = { key: string; label: string } & Record<Key, Range | null>;
 export type Ensemble = { timezone: string; members: number; days: EnsembleDay[] };
 
@@ -71,7 +73,7 @@ export function parseEnsemble(raw: unknown): Ensemble | null {
       // Rafales : la plus forte du jour ; précipitations : le cumul du jour.
       const totals = (perMember as number[][]).map((values) =>
         key === "gusts" ? Math.max(...values) : Math.round(values.reduce((sum, v) => sum + v, 0) * 100) / 100);
-      ranges[key] = { low: percentile(totals, 0.1), high: percentile(totals, 0.9), min: Math.min(...totals), max: Math.max(...totals) };
+      ranges[key] = range(totals);
     }
     return { key: day.key, label: day.label, ...ranges };
   });

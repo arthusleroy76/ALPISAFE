@@ -22,13 +22,17 @@ Une case vide dit pourquoi : « hors portée du modèle », « non fourni par ce
 
 L'isotherme 0 °C n'est pas comparée par ce tableau : rien à écrire « non fourni » ici.
 
-## Écarts
+## Écarts (avis de `mountain-expert`, 27/12/2026)
 
-Sous le choix de la valeur, une phrase sur l'heure du jour où les modèles affichés s'éloignent le plus : « les modèles divergent (de X à Y) » au-dessus de `SPREAD_THRESHOLDS`, sinon « écart faible entre les modèles (de X à Y) ; ils peuvent se tromper ensemble ». Rien n'est dit avec moins de deux valeurs.
+**Température et rafales**, heure par heure : la phrase porte sur l'heure où les modèles s'éloignent le plus et dit combien de modèles affichés y ont une valeur : « les modèles divergent (de X à Y) » au-dessus des seuils d'affichage, sinon « écart faible entre les N modèles sur M… ; ils peuvent se tromper ensemble ». Sous la phrase : « Seuils d'affichage fixés par AlpiSafe : 3 °C et 20 km/h. » Si toutes les heures affichées n'ont pas au moins deux modèles : « Comparaison possible sur N h sur 24 seulement. », la divergence reste dite, jamais « écart faible » ni « du jour ». Raison : la phrase sortait avec deux modèles devant un tableau de cinq colonnes, et parlait du jour quand deux heures sur 24 se comparaient.
+
+**Précipitations et neige fraîche** : ni qualificatif ni seuil horaire, seulement l'étendue des cumuls, sur les modèles qui couvrent toute la journée affichée, sinon sur les heures communes, sans combler une heure manquante. Raison : 0,9 cm chaque heure pendant 24 h contre 0 cm donnait « écart faible ».
+
+La comparaison par étages d'altitude garde ses seuils horaires (`modelSpread`), y compris pour les précipitations et la neige : à revoir dans un autre lot.
 
 ## Écart entre les scénarios
 
-Bloc replié dans « À approfondir » (carte) et sur `/fr/meteo`, au clic : `ensemble-api.open-meteo.com/v1/ensemble`, `models=icon_eu`, `wind_gusts_10m,precipitation`, 5 jours. **Coût relevé : 8 appels.** Par jour : la rafale la plus forte et le cumul de chaque scénario, puis les 10e et 90e centiles (« 8 scénarios sur 10 entre… ») et les extrêmes. Une journée incomplète ne donne rien. Mention fixe : « Un écart entre scénarios n'est pas une probabilité vérifiée : les scénarios peuvent se tromper ensemble. » Ni pourcentage, ni indice de confiance, ni moyenne. Previous Runs n'est pas affiché.
+Bloc replié dans « À approfondir » (carte) et sur `/fr/meteo`, au clic : `ensemble-api.open-meteo.com/v1/ensemble`, `models=icon_eu`, `wind_gusts_10m,precipitation`, 5 jours. **Coût relevé : 8 appels.** Par jour : la rafale la plus forte et le cumul de chaque scénario. Titre sans chiffre, puis « Prévu : de MIN à MAX selon les 40 scénarios du modèle. », puis « Sans les 4 plus bas et les 4 plus hauts : de X à Y. » (un dixième des scénarios, arrondi vers le bas ; valeurs réelles, pas de centile interpolé ; pas de seconde ligne en dessous de dix scénarios). Une journée incomplète ne donne rien. Sous le bloc : « Ces scénarios viennent tous d'ICON-EU : ils ne disent pas l'écart avec les autres modèles. Maille d'environ 6,5 km : ni une crête ni un couloir. » et « Un écart entre scénarios n'est pas une probabilité vérifiée : les scénarios peuvent se tromper ensemble. » Raison (avis du 27/12) : les centiles en tête passaient pour l'étendue de tous les scénarios, et un compte en proportion se lisait comme une probabilité. Ni pourcentage, ni indice de confiance, ni moyenne. Previous Runs n'est pas affiché.
 
 ICON-EU-EPS : environ 6,5 km, 40 membres, 5 jours, toutes les 6 heures (https://open-meteo.com/en/docs/ensemble-api, lu le 27/12/2026). La réponse ne porte pas l'heure du calcul : elle est lue dans `data/dwd_icon_eu_eps_native/static/meta.json`, sans coordonnées.
 

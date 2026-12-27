@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fetchEnsemble } from "@/features/meteo-avalanches/meteo/donnees/weather";
-import { ensembleMetaUrl, ensembleUrl, parseEnsemble, percentile } from "@/features/meteo-avalanches/meteo/logique/ensemble";
+import { ensembleMetaUrl, ensembleUrl, parseEnsemble } from "@/features/meteo-avalanches/meteo/logique/ensemble";
 
 const base = "https://ensemble.exemple.test";
 /** Données fictives — ne pas utiliser pour une sortie : réponse réelle réduite à 48 heures, gardée pour les tests. */
@@ -41,24 +41,28 @@ describe("la demande d'ensemble", () => {
   });
 });
 
-describe("les centiles entre membres", () => {
-  it("interpolent entre les valeurs triées", () => {
-    const values = [50, 10, 20, 40, 30];
-    expect(percentile(values, 0)).toBe(10);
-    expect(percentile(values, 0.1)).toBeCloseTo(14);
-    expect(percentile(values, 0.9)).toBeCloseTo(46);
-    expect(percentile(values, 1)).toBe(50);
-  });
-});
-
 describe("la réponse lue", () => {
   it("donne par jour la rafale la plus forte et le cumul de chaque membre, puis l'intervalle", () => {
     const ensemble = parseEnsemble(body({ 3: 90 }))!;
     expect(ensemble.members).toBe(3);
     expect(ensemble.days.map((day) => day.key)).toEqual(["2026-12-27", "2026-12-28"]);
     // Rafales du premier jour par membre : 90, 20, 30.
-    expect(ensemble.days[0].gusts).toEqual({ low: expect.closeTo(22), high: expect.closeTo(78), min: 20, max: 90 });
-    expect(ensemble.days[0].precipitation).toEqual({ low: expect.closeTo(0.48), high: expect.closeTo(10.08), min: 0, max: 12 });
+    expect(ensemble.days[0].gusts).toEqual({ min: 20, max: 90, trimmed: null });
+    expect(ensemble.days[0].precipitation).toEqual({ min: 0, max: 12, trimmed: null });
+  });
+
+  /** Données fictives : 40 scénarios, 36 à 40 km/h et 4 à 110 km/h. */
+  it("donne les deux extrêmes, puis les valeurs réelles restantes sans un dixième de chaque côté", () => {
+    const time = Array.from({ length: 24 }, (_, i) => T0 + i * 3600);
+    const columns = Array.from({ length: 40 }, (_, member) => [
+      member ? `wind_gusts_10m_member${String(member).padStart(2, "0")}` : "wind_gusts_10m", time.map(() => (member < 36 ? 40 : 110)),
+    ] as const);
+    const ensemble = parseEnsemble({
+      timezone: "Europe/Paris",
+      hourly_units: Object.fromEntries(columns.map(([name]) => [name, "km/h"])),
+      hourly: { time, ...Object.fromEntries(columns) },
+    })!;
+    expect(ensemble.days[0].gusts).toEqual({ min: 40, max: 110, trimmed: { cut: 4, low: 40, high: 40 } });
   });
 
   it("ne donne rien pour un jour où il manque une heure à un membre", () => {
@@ -93,9 +97,10 @@ describe("la réponse lue", () => {
     expect(ensemble.days).toHaveLength(2);
     for (const day of ensemble.days) {
       for (const range of [day.gusts!, day.precipitation!]) {
-        expect(range.min).toBeLessThanOrEqual(range.low);
-        expect(range.low).toBeLessThanOrEqual(range.high);
-        expect(range.high).toBeLessThanOrEqual(range.max);
+        expect(range.trimmed!.cut).toBe(4);
+        expect(range.min).toBeLessThanOrEqual(range.trimmed!.low);
+        expect(range.trimmed!.low).toBeLessThanOrEqual(range.trimmed!.high);
+        expect(range.trimmed!.high).toBeLessThanOrEqual(range.max);
       }
     }
   });

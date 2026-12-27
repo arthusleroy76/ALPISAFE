@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { modelSpread, widestSpread } from "@/features/meteo-avalanches/meteo/logique/levels";
+import { cumulSpread, hourlySpread, modelSpread } from "@/features/meteo-avalanches/meteo/logique/levels";
 import { cellState, compareMetaUrl, compareUrl, COMPARE_MODELS, COMPARE_VALUES, FINE_MODELS, parseComparison } from "@/features/meteo-avalanches/meteo/logique/compare";
 
 const base = "https://meteo.exemple.test";
@@ -141,20 +141,74 @@ describe("les modèles à maille fine", () => {
   });
 });
 
-describe("l'écart le plus grand entre modèles", () => {
+const gustsOnly = (columns: Partial<Record<string, (number | null)[]>>, value: "wind_gusts_10m" | "precipitation" | "snowfall" = "wind_gusts_10m") => {
+  const hours = Math.max(...Object.values(columns).map((column) => column!.length));
+  const times = Array.from({ length: hours }, (_, i) => T0 + i * 3600);
+  const entries = Object.entries(columns);
+  return parseComparison(
+    {
+      timezone: "Europe/Paris",
+      hourly_units: Object.fromEntries(entries.map(([model]) => [`${value}_${model}`, UNIT[value]])),
+      hourly: { time: times, ...Object.fromEntries(entries.map(([model, column]) => [`${value}_${model}`, column])) },
+    },
+    FINE_MODELS,
+  )!;
+};
+const fineIds = FINE_MODELS.map((model) => model.id);
+const [AROME, CH1, CH2] = fineIds;
+const day = (value: number | null, hours = 24) => Array.from({ length: hours }, () => value);
+
+describe("l'écart d'une heure à l'autre", () => {
   const comparison = parseComparison(body())!;
   const ids = COMPARE_MODELS.map((model) => model.id);
 
-  it("donne le plus petit et le plus grand à l'heure où ils s'éloignent le plus", () => {
-    expect(widestSpread(comparison, ids, "wind_gusts_10m", comparison.times)).toEqual({ low: 28, high: 40, time: T0, diverge: false });
+  it("donne le plus petit et le plus grand à l'heure où ils s'éloignent le plus, et combien de modèles y ont une valeur", () => {
+    expect(hourlySpread(comparison, ids, "wind_gusts_10m", comparison.times)).toEqual({
+      compared: 3, fewest: 3, most: 4, widest: { low: 28, high: 40, time: T0, count: 4, diverge: false },
+    });
   });
 
   it("dit la divergence au-dessus du seuil seulement", () => {
     const wide = parseComparison(body({}, { wind_gusts_10m_ecmwf_ifs: [40, 85, 44] }))!;
-    expect(widestSpread(wide, ids, "wind_gusts_10m", wide.times)).toEqual({ low: 31, high: 85, time: T0 + 3600, diverge: true });
+    expect(hourlySpread(wide, ids, "wind_gusts_10m", wide.times).widest).toEqual({ low: 31, high: 85, time: T0 + 3600, count: 3, diverge: true });
   });
 
-  it("ne dit rien avec une seule valeur", () => {
-    expect(widestSpread(comparison, ["ecmwf_ifs"], "wind_gusts_10m", comparison.times)).toBeNull();
+  it("compte deux modèles sur cinq quand les trois autres se taisent", () => {
+    const two = gustsOnly({ [AROME]: day(30), [CH2]: day(40) });
+    expect(hourlySpread(two, fineIds, "wind_gusts_10m", two.times)).toMatchObject({ compared: 24, fewest: 2, most: 2, widest: { count: 2 } });
+  });
+
+  it("compte les seules heures où deux modèles au moins parlent", () => {
+    const partial = gustsOnly({ [AROME]: day(30), [CH1]: [40, 70, ...day(null, 22)] });
+    expect(hourlySpread(partial, fineIds, "wind_gusts_10m", partial.times)).toMatchObject({
+      compared: 2, widest: { low: 30, high: 70, time: T0 + 3600, diverge: true },
+    });
+  });
+
+  it("n'a pas d'écart avec une seule valeur", () => {
+    expect(hourlySpread(comparison, ["ecmwf_ifs"], "wind_gusts_10m", comparison.times)).toEqual({ compared: 0, fewest: 0, most: 0, widest: null });
+  });
+});
+
+describe("l'écart sur le cumul", () => {
+  it("voit un cumul qui diverge alors que chaque heure reste sous l'ancien seuil", () => {
+    const snow = gustsOnly({ [AROME]: day(0.9), [CH1]: day(0) }, "snowfall");
+    expect(cumulSpread(snow, fineIds, "snowfall", snow.times)).toEqual({ hours: 24, models: 2, low: 0, high: 21.6 });
+  });
+
+  it("ne garde que les modèles qui couvrent toutes les heures quand ils sont au moins deux", () => {
+    const rain = gustsOnly({ [AROME]: day(1), [CH1]: day(0.5), [CH2]: [9, 9, ...day(null, 22)] }, "precipitation");
+    expect(cumulSpread(rain, fineIds, "precipitation", rain.times)).toEqual({ hours: 24, models: 2, low: 12, high: 24 });
+  });
+
+  it("sinon cumule les seules heures communes, sans combler les autres", () => {
+    const rain = gustsOnly({ [AROME]: [1, 1, 1, null, ...day(null, 20)], [CH1]: [null, 2, 2, 2, ...day(null, 20)] }, "precipitation");
+    expect(cumulSpread(rain, fineIds, "precipitation", rain.times)).toEqual({ hours: 2, models: 2, low: 2, high: 4 });
+  });
+
+  it("ne dit rien avec un seul modèle ou sans heure commune", () => {
+    const alone = gustsOnly({ [AROME]: day(1) }, "precipitation");
+    const apart = gustsOnly({ [AROME]: [1, null], [CH1]: [null, 1] }, "precipitation");
+    for (const comparison of [alone, apart]) expect(cumulSpread(comparison, fineIds, "precipitation", comparison.times)).toBeNull();
   });
 });

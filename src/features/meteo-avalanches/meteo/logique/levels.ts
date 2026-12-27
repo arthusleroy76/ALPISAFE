@@ -168,20 +168,50 @@ export function modelSpread(comparison: Comparison, times: number[]): Spread[] {
   });
 }
 
-export type WidestSpread = { low: number; high: number; time: number; diverge: boolean };
+export type HourSpread = {
+  /** Heures où deux modèles au moins ont une valeur, et le plus petit et plus grand nombre de modèles à ces heures. */
+  compared: number; fewest: number; most: number;
+  /** L'heure comparée où les modèles s'éloignent le plus ; `count` : les modèles qui y ont une valeur. */
+  widest: { low: number; high: number; time: number; count: number; diverge: boolean } | null;
+};
 
-/** Le plus petit et le plus grand à l'heure où les modèles s'éloignent le plus. `null` : jamais deux valeurs à la même heure. */
-export function widestSpread<Id extends ModelKey>(comparison: Comparison<Id>, models: readonly Id[], value: CompareValueId, times: number[]): WidestSpread | null {
+const column = <Id extends ModelKey>(comparison: Comparison<Id>, model: Id, value: CompareValueId, times: number[]) => {
   const indexOf = new Map(comparison.times.map((time, index) => [time, index]));
-  let widest: WidestSpread | null = null;
-  for (const time of times) {
-    const index = indexOf.get(time);
-    if (index === undefined) continue;
-    const values = models.map((model) => comparison.series[model][value]?.[index]).filter((v): v is number => typeof v === "number");
-    if (values.length < 2) continue;
+  return times.map((time) => comparison.series[model][value]?.[indexOf.get(time) ?? -1] ?? null);
+};
+
+/** Écart heure par heure : pour la température et les rafales, jamais pour un cumul. */
+export function hourlySpread<Id extends ModelKey>(comparison: Comparison<Id>, models: readonly Id[], value: CompareValueId, times: number[]): HourSpread {
+  const series = models.map((model) => column(comparison, model, value, times));
+  const spread: HourSpread = { compared: 0, fewest: 0, most: 0, widest: null };
+  times.forEach((time, index) => {
+    const values = series.map((entries) => entries[index]).filter((v): v is number => v !== null);
+    if (values.length < 2) return;
+    spread.fewest = spread.compared ? Math.min(spread.fewest, values.length) : values.length;
+    spread.most = Math.max(spread.most, values.length);
+    spread.compared += 1;
     const low = Math.min(...values);
     const high = Math.max(...values);
-    if (!widest || high - low > widest.high - widest.low) widest = { low, high, time, diverge: high - low > SPREAD_THRESHOLDS[value] };
-  }
-  return widest;
+    if (!spread.widest || high - low > spread.widest.high - spread.widest.low) {
+      spread.widest = { low, high, time, count: values.length, diverge: high - low > SPREAD_THRESHOLDS[value] };
+    }
+  });
+  return spread;
+}
+
+export type TotalSpread = { hours: number; models: number; low: number; high: number };
+
+/**
+ * Cumul de précipitations ou de neige par modèle, sur les mêmes heures pour tous : les modèles qui couvrent toute
+ * la journée s'ils sont au moins deux, sinon tous ceux qui ont une valeur, sur leurs seules heures communes.
+ */
+export function cumulSpread<Id extends ModelKey>(comparison: Comparison<Id>, models: readonly Id[], value: CompareValueId, times: number[]): TotalSpread | null {
+  const series = models.map((model) => column(comparison, model, value, times));
+  const full = series.filter((entries) => entries.every((v) => v !== null));
+  const chosen = full.length >= 2 ? full : series.filter((entries) => entries.some((v) => v !== null));
+  if (chosen.length < 2) return null;
+  const common = times.map((_, index) => index).filter((index) => chosen.every((entries) => entries[index] !== null));
+  if (!common.length) return null;
+  const totals = chosen.map((entries) => Math.round(common.reduce((sum, index) => sum + entries[index]!, 0) * 100) / 100);
+  return { hours: common.length, models: chosen.length, low: Math.min(...totals), high: Math.max(...totals) };
 }

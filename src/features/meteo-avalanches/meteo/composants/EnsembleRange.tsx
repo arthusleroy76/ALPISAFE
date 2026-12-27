@@ -12,15 +12,15 @@ type Step = "idle" | "asking" | "busy" | "failed" | "outside";
 type Answer = Extract<EnsembleAnswer, { status: "ok" }>;
 
 const gustSpan = (low: number, high: number) => `de ${formatWhole(low)} à ${formatWhole(high)} km/h`;
-const gustPair = (low: number, high: number) => `${formatWhole(low)} et ${formatWhole(high)} km/h`;
 const amountSpan = (low: number, high: number) => `de ${formatAmount(low, "mm")} à ${formatAmount(high, "mm")}`;
-const amountPair = (low: number, high: number) => `${formatAmount(low, "mm")} et ${formatAmount(high, "mm")}`;
 
-function Lines({ range, title, pair, span }: { range: Range; title: string; pair: typeof gustPair; span: typeof gustSpan }) {
+/** Les extrêmes d'abord : la ligne resserrée ne doit jamais passer pour l'étendue de tous les scénarios. */
+function Lines({ range, title, members, span }: { range: Range; title: string; members: number; span: typeof gustSpan }) {
   return (
     <>
       <span>{title}</span>
-      <span>{texts.spread(pair(range.low, range.high), span(range.min, range.max))}</span>
+      <span>{texts.extremes(span(range.min, range.max), members)}</span>
+      {range.trimmed && <span>{texts.trimmed(range.trimmed.cut, span(range.trimmed.low, range.trimmed.high))}</span>}
     </>
   );
 }
@@ -68,12 +68,13 @@ export function EnsembleRange({ point }: { point: Point }) {
             {answer.ensemble.days.map((day) => (
               <li key={day.key}>
                 <strong>{day.label}</strong>
-                {day.gusts && <Lines range={day.gusts} title={texts.gusts(gustSpan(day.gusts.low, day.gusts.high), members)} pair={gustPair} span={gustSpan} />}
-                {day.precipitation && <Lines range={day.precipitation} title={texts.precipitation(amountSpan(day.precipitation.low, day.precipitation.high), members)} pair={amountPair} span={amountSpan} />}
+                {day.gusts && <Lines range={day.gusts} title={texts.gusts} members={members} span={gustSpan} />}
+                {day.precipitation && <Lines range={day.precipitation} title={texts.precipitation} members={members} span={amountSpan} />}
                 {!day.gusts && !day.precipitation && <span>{texts.noDay}</span>}
               </li>
             ))}
           </ul>
+          <p className="hint">{texts.limits}</p>
           <p className="hint">{texts.method}</p>
           <p className="hint">{texts.model}. {texts.run(answer.run ? moment(answer.run.initialised) : texts.unknownRun)}. {texts.asked(moment(answer.askedAt / 1000))}.</p>
           <p className="hint">
