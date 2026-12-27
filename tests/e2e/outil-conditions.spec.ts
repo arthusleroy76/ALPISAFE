@@ -69,7 +69,7 @@ test("les stations : valeur, date et heure de la mesure, source, lien officiel, 
   await page.getByRole("button", { name: "Chercher les stations proches" }).click();
   const list = page.getByTestId("hydro-list");
   await expect(list).toContainText("La Guisane au Monêtier-les-Bains");
-  await expect(list).toContainText("9,8 km du point choisi");
+  await expect(list).toContainText("9,8 km du départ");
   await expect(list).toContainText("Hauteur d’eau : 0,41 m, mesure du");
   await expect(list).toContainText("Débit : 1,17 m³/s, mesure du");
   await expect(list).toContainText("(calculée)");

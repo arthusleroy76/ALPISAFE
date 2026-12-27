@@ -4,7 +4,7 @@
  * son alimentation en eau et le vent, que ce repère ne voit pas.
  * Conception et conditions : `docs/superpowers/specs/2026-12-22-conditions-hors-neige-design.md`.
  */
-import { number, record, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { number, record, roundPoint, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 
 export const ICE_DAYS = 7;
 /** Même assemblage de modèles que la prévision du point. */
@@ -17,9 +17,10 @@ export type IceSeries = { elevation: number | null; hours: IceHour[] };
 export type FrostBlock = { start: number; end: number; min: number | null; max: number | null; hoursBelowZero: number; hoursKnown: number; incomplete: boolean };
 
 export function iceUrl(base: string, point: Point, elevation: number | null): string {
+  const { lat, lng } = roundPoint(point);
   const url = new URL(`${base}/v1/forecast`);
   const params: Record<string, string> = {
-    latitude: String(point.lat), longitude: String(point.lng), hourly: "temperature_2m", models: SEAMLESS,
+    latitude: lat, longitude: lng, hourly: "temperature_2m", models: SEAMLESS,
     timeformat: "unixtime", timezone: "GMT", past_days: String(ICE_DAYS), forecast_days: "1",
   };
   if (elevation !== null) params.elevation = String(Math.round(elevation));

@@ -15,6 +15,11 @@ describe("repère de gel d'après le modèle", () => {
     expect(url.searchParams.get("timezone")).toBe("GMT");
     expect(url.searchParams.get("latitude")).toBe("45.0549");
   });
+  it("arrondit le point à environ 11 m avant l'envoi, comme la prévision météo", () => {
+    const url = new URL(iceUrl(BASE, { lat: 45.05494321, lng: 6.40512987 }, null));
+    expect(url.searchParams.get("latitude")).toBe("45.0549");
+    expect(url.searchParams.get("longitude")).toBe("6.4051");
+  });
   it("sans altitude, laisse le service retenir celle de son relief", () => {
     expect(new URL(iceUrl(BASE, { lat: 45, lng: 6 }, null)).searchParams.has("elevation")).toBe(false);
   });
