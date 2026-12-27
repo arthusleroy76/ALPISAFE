@@ -84,6 +84,7 @@ test("mots lus sans clic dans chaque onglet, trace fictive importée : plafonds 
 
 test("onglet Météo avec une prévision affichée : au moins 30 % de mots en moins qu'avant le lot du bulletin unique", async ({ page }) => {
   // Avant (même mesure, 1440×900, centre par défaut, 3 blocs de bulletin) : 492 mots. Après : 293 (France choisie) à 294 ; cible du lot : 344 ou moins ; plafond tenu à 310.
+  // Le 27/12/2026 : 307 avant l'entrée « Écart entre les scénarios » de « À approfondir », 311 avec elle ; plafond relevé de 310 à 312.
   await page.setViewportSize({ width: 1440, height: 900 });
   await openMap(page);
   await page.getByRole("tab", { name: "Conditions" }).click();
@@ -92,7 +93,7 @@ test("onglet Météo avec une prévision affichée : au moins 30 % de mots en mo
   await expect(page.getByTestId("weather-read")).toBeVisible();
   await page.waitForTimeout(800);
   const count = await seen(page);
-  expect(count, `Météo avec résultat : ${count} mots, plafond 310`).toBeLessThanOrEqual(310);
+  expect(count, `Météo avec résultat : ${count} mots, plafond 312`).toBeLessThanOrEqual(312);
 });
 
 test("la bulle d'info garde le texte déplacé : l'envoi de la météo se lit dans le (i)", async ({ page }) => {

@@ -366,7 +366,7 @@ export const fr = {
     auto: (name: string) => `Selon le point : ${name}`,
     autoNone: "Selon le point : aucune",
     names: { slf: "Suisse et Liechtenstein (SLF)", euregio: "Tyrol, Haut-Adige, Trentin, Carinthie (Euregio)", france: "France (Météo-France)" },
-    how: "AlpiSafe propose la source d’après un contour grossier autour de ton point ; c’est la réponse du service qui dit si son bulletin couvre vraiment le point. Tu peux choisir une autre source. Pour Météo-France, le massif est proposé d’après ses contours, cherchés sur ton appareil.",
+    how: "AlpiSafe propose la source d’après un contour grossier autour de ton point ; c’est la réponse du service qui dit si son bulletin couvre vraiment le point. En Italie et au Val d’Aran, les zones officielles des micro-régions sont lues sur ton appareil. Tu peux choisir une autre source. Pour Météo-France, le massif est proposé d’après ses contours, cherchés sur ton appareil.",
     noPoint: "Pose un point sur la carte : la source du bulletin se choisit d’après lui.",
     uncovered: (area: string | null) => `Aucun bulletin branché pour ce point${area ? ` (${area})` : ""}.`,
     uncoveredHelp: "Ce n’est pas une absence de danger : lis le bulletin du service officiel de la région.",
@@ -556,7 +556,7 @@ export const fr = {
     models: "Modèles du service météo allemand (Deutscher Wetterdienst), assemblés par Open-Meteo : le plus fin disponible sert en premier, sans que le service dise lequel pour chaque heure. Pour ICON-EU et ICON mondial, au-delà de 78 heures, des valeurs calculées toutes les trois heures sont interpolées heure par heure.",
     compare: {
       title: "Comparer les modèles",
-      note: "Ces quatre modèles ne calculent pas la même chose : l’écart entre eux montre une incertitude, pas une meilleure réponse. Aucun n’est désigné comme le bon, rien n’est moyenné ni classé. Une fenêtre météo n’est pas un feu vert.",
+      note: "Ces modèles ne calculent pas la même chose : l’écart entre eux montre une incertitude, pas une meilleure réponse. Aucun n’est désigné comme le bon, rien n’est moyenné ni classé. Une fenêtre météo n’est pas un feu vert.",
       button: "Comparer les modèles",
       asking: "Demande en cours…",
       busy: "Trop de demandes pour le service météo gratuit. Attends un moment avant de recommencer.",

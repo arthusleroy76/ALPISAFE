@@ -1,0 +1,138 @@
+{
+  "_avertissement": "Données fictives — ne pas utiliser pour une sortie",
+  "bulletins": [
+    {
+      "publicationTime": "2030-01-10T16:00:00Z",
+      "validTime": {
+        "startTime": "2030-01-10T23:00:00Z",
+        "endTime": "2030-01-11T23:00:00Z"
+      },
+      "unscheduled": false,
+      "weatherForecast": {},
+      "avalancheActivity": {
+        "highlights": "Point fictif.",
+        "comment": "Activité fictive.<br/> Suite."
+      },
+      "snowpackStructure": {
+        "comment": "Manteau fictif."
+      },
+      "travelAdvisory": {
+        "comment": "conseil fictif"
+      },
+      "tendency": [
+        {
+          "highlights": "Tendance fictive.",
+          "tendencyType": "steady"
+        }
+      ],
+      "customData": {},
+      "avalancheProblems": [
+        {
+          "problemType": "wind_slab",
+          "elevation": {
+            "lowerBound": "treeline"
+          },
+          "validTimePeriod": "all_day",
+          "snowpackStability": "poor",
+          "frequency": "some",
+          "avalancheSize": 2,
+          "aspects": [
+            "N",
+            "NE"
+          ]
+        }
+      ],
+      "bulletinID": "fictif-aineva",
+      "dangerRatings": [
+        {
+          "mainValue": "moderate",
+          "elevation": {
+            "upperBound": "2000"
+          },
+          "validTimePeriod": "all_day"
+        },
+        {
+          "mainValue": "considerable",
+          "elevation": {
+            "lowerBound": "2000"
+          },
+          "validTimePeriod": "all_day"
+        }
+      ],
+      "lang": "fr",
+      "regions": [
+        {
+          "name": "Zone fictive du Piémont",
+          "regionID": "IT-21-TO-01"
+        }
+      ]
+    },
+    {
+      "publicationTime": "2030-01-10T16:00:00Z",
+      "validTime": {
+        "startTime": "2030-01-10T23:00:00Z",
+        "endTime": "2030-01-11T23:00:00Z"
+      },
+      "unscheduled": false,
+      "weatherForecast": {},
+      "avalancheActivity": {
+        "highlights": "Point fictif.",
+        "comment": "⚠ Error: Incomplete joker sentence"
+      },
+      "snowpackStructure": {
+        "comment": "Manteau fictif. ⚠ Error: Incomplete joker sentence"
+      },
+      "travelAdvisory": {
+        "comment": "conseil fictif"
+      },
+      "tendency": [
+        {
+          "highlights": "Tendance fictive.",
+          "tendencyType": "steady"
+        }
+      ],
+      "customData": {},
+      "avalancheProblems": [
+        {
+          "problemType": "wind_slab",
+          "elevation": {
+            "lowerBound": "treeline"
+          },
+          "validTimePeriod": "all_day",
+          "snowpackStability": "poor",
+          "frequency": "some",
+          "avalancheSize": 2,
+          "aspects": [
+            "N",
+            "NE"
+          ],
+          "comment": "⚠ Error: Incomplete joker sentence"
+        }
+      ],
+      "bulletinID": "fictif-texte-casse",
+      "dangerRatings": [
+        {
+          "mainValue": "moderate",
+          "elevation": {
+            "upperBound": "2000"
+          },
+          "validTimePeriod": "all_day"
+        },
+        {
+          "mainValue": "considerable",
+          "elevation": {
+            "lowerBound": "2000"
+          },
+          "validTimePeriod": "all_day"
+        }
+      ],
+      "lang": "fr",
+      "regions": [
+        {
+          "name": "Zone fictive de Lombardie",
+          "regionID": "IT-25-VA-01"
+        }
+      ]
+    }
+  ]
+}

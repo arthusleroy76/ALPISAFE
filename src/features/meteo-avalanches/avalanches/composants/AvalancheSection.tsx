@@ -28,6 +28,12 @@ export type AvalancheSource = {
   timezoneLabel: string;
   texts: { asking: string; failed: string; none: string; outside: string; expired: string; upcoming: string; noRating: string; regional: string };
   official: { href: string; label: string };
+  /** Intitulé de la ligne des auteurs, à la place de « Service ». */
+  serviceLabel?: string;
+  /** Intitulé de l'heure de publication ; absent : elle n'est pas affichée. */
+  publishedLabel?: string;
+  /** Phrase d'expiration avec les dates de validité, à la place de `texts.expired`. */
+  expiredSince?: (from: string, to: string) => string;
   /**
    * Pied de section : `credit` (source) et `licence` se lisent toujours ; `layout` (ce qu'AlpiSafe a changé) se replie tant
    * qu'aucun bulletin n'est affiché. La licence est à part pour que le « i » ne passe pas seul à la ligne.
@@ -35,7 +41,7 @@ export type AvalancheSource = {
   footer: (bulletin: Bulletin | null) => { credit: ReactNode; licence: ReactNode; layout: string };
 };
 
-const ccBy = <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>;
+export const ccBy = <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>;
 
 export const SLF_SOURCE: AvalancheSource = {
   scope: fr.avalanche.scope,
@@ -79,8 +85,9 @@ function Valid({ bulletin, source }: { bulletin: Bulletin; source: AvalancheSour
     <>
       <dl className="forecast-facts">
         {bulletin.attribution && bulletin.attribution.length > 0 && (
-          <div><dt>Service</dt><dd>{bulletin.attribution.map((service) => service.name).join(" et ")}</dd></div>
+          <div><dt>{source.serviceLabel ?? "Service"}</dt><dd>{bulletin.attribution.map((service) => service.name).join(" et ")}</dd></div>
         )}
+        {source.publishedLabel && bulletin.publishedAt !== null && <div><dt>{source.publishedLabel}</dt><dd>{moment(bulletin.publishedAt)}</dd></div>}
         <div><dt>Zone</dt><dd>{bulletin.regions.join(", ") || "non nommée"}</dd></div>
         <div><dt>Validité</dt><dd>Valable du {moment(bulletin.validFrom)} au {moment(bulletin.validTo)}, {source.timezoneLabel}</dd></div>
         {bulletin.nextUpdate !== null && <div><dt>Prochaine édition</dt><dd>annoncée le {moment(bulletin.nextUpdate)}</dd></div>}
@@ -136,7 +143,11 @@ export function AvalancheSection({ avalanche, point, source = SLF_SOURCE }: { av
       <p role="status" className="hint">{step === "asking" ? source.texts.asking : ""}</p>
       {shown && shown.bulletins.length === 0 && <p role="status" className="notice notice-warn">{source.texts.none}</p>}
       {shown && shown.bulletins.length > 0 && !bulletin && <p role="status" className="notice notice-warn">{source.texts.outside}</p>}
-      {state === "expire" && <p role="status" className="notice notice-warn">{source.texts.expired} Sa validité a pris fin le {moment(bulletin!.validTo)}.</p>}
+      {state === "expire" && (
+        <p role="status" className="notice notice-warn">
+          {source.expiredSince?.(moment(bulletin!.validFrom), moment(bulletin!.validTo)) ?? `${source.texts.expired} Sa validité a pris fin le ${moment(bulletin!.validTo)}.`}
+        </p>
+      )}
       {state === "a-venir" && <p role="status" className="notice notice-warn">{source.texts.upcoming}</p>}
       {bulletin && state !== "expire" && <Valid bulletin={bulletin} source={source} />}
       <p><a href={source.official.href} rel="noopener">{source.official.label}</a></p>
