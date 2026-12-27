@@ -6,24 +6,57 @@
 --   * regarde d'abord la dernière ligne, « Bilan » ;
 --   * OK : ce qui est trouvé correspond à ce que les migrations posent ;
 --   * À CORRIGER : écart avec les migrations. Ces lignes sont en tête. Relance les cinq fichiers dans l'ordre
---     du nom, puis ce contrôle ;
+--     du nom, puis ce contrôle. Une table qui existe déjà n'est pas refaite : si les lignes « Colonnes » ou
+--     « Contraintes » restent à corriger, la table nommée est à supprimer puis recréer (projet de TEST seulement) ;
 --   * À REGARDER : une chose que les migrations ne connaissent pas, souvent posée par Supabase ou à la main.
 --
--- Ce contrôle ne voit pas tout : ni les réglages de Authentication, ni le contenu des règles d'une politique,
--- ni le corps des fonctions (sauf le mot de passe redemandé avant une suppression de compte).
+-- Ce contrôle ne voit pas tout : ni les réglages de Authentication, ni les autres schémas que public, ni le corps
+-- des fonctions (sauf le mot de passe redemandé avant une suppression de compte).
+--
+-- Colonnes, contraintes et index sont comparés par une empreinte de leur définition : le tableau nomme la table
+-- qui diffère, pas le détail. Les empreintes viennent de la base d'essai du dépôt (PostgreSQL 19). Elles n'ont pas
+-- été comparées à la version de Supabase, qui peut écrire une définition autrement : si ces lignes sont à corriger
+-- sur un projet neuf, signale-le avant de toucher aux tables.
 
 with
-tables_attendues(nom, droits_authenticated, politiques) as (
+tables_attendues(nom, droits_authenticated, colonnes, contraintes, index_) as (
   values
-    ('sorties', 'DELETE, INSERT, SELECT, UPDATE',
-      'sorties_delete_own pour authenticated ; sorties_insert_own pour authenticated ; sorties_select_own pour authenticated ; sorties_update_own pour authenticated'),
-    ('partages', 'DELETE, SELECT',
-      'partages_fonctions pour postgres ; partages_proprietaire_lecture pour authenticated ; partages_proprietaire_suppression pour authenticated'),
-    ('positions_partagees', 'aucun', 'positions_fonctions pour postgres'),
-    ('refuge_administrateurs', 'aucun', 'refuge_administrateurs_fonctions pour postgres'),
-    ('refuge_habilitations', 'aucun', 'refuge_habilitations_fonctions pour postgres'),
-    ('refuge_declarations', 'aucun', 'refuge_declarations_fonctions pour postgres'),
-    ('refuge_journal', 'aucun', 'refuge_journal_fonctions pour postgres')
+    ('sorties', 'DELETE, INSERT, SELECT, UPDATE', 'c0111e5cc80318d97d89962a0130db05', 'c5f9700e46784da5464c6a7d0e64ed6a', 'bf7ea5b6ab151425a783e32107602d8d'),
+    ('partages', 'DELETE, SELECT', 'dbff8632e857e26e085767df787da1d1', 'c9b47a2c981b158c8bded4661bae2310', '56b5bb517fb62e95638411d7e2f3c873'),
+    ('positions_partagees', 'aucun', 'dad9eaacb8de5ab1e12cee144905b143', 'a1b8ec1e77d56589206bc3f93311dee6', 'ac84689ae4416c7c5c6659c515e034e8'),
+    ('refuge_administrateurs', 'aucun', '4a39c23fc88e18c8bfe531c7f98ff572', '0589b1c965746153c8c894474578cf14', '9260409cf5fc4abcb2a62752464baccc'),
+    ('refuge_habilitations', 'aucun', 'a087ec203c0fa19c5eabbd6580b1bc7d', 'f050c14b09a2d39be1f8bf73e7d40689', '67f43662494975229c8135bbe9cccb12'),
+    ('refuge_declarations', 'aucun', '1dd1508bd1da3da229383f2de3ed183a', '261c878bc9e08b2e86e69cbe8572d0d6', 'e67c497e09a18ce1a343bd15ff7219af'),
+    ('refuge_journal', 'aucun', 'b6e4c41b51bad598ec3410c840034f47', '38646ebee2663162c5b17a3c177e43a3', 'f191e586538485d0712081b1628639d1')
+),
+-- lignes_visees : la condition « using ». lignes_ecrites : la condition « with check ».
+politiques_attendues(table_nom, nom, role, commande, lignes_visees, lignes_ecrites) as (
+  values
+    ('sorties', 'sorties_select_own', 'authenticated', 'SELECT', '(( SELECT auth.uid() AS uid) = user_id)', null),
+    ('sorties', 'sorties_insert_own', 'authenticated', 'INSERT', null, '(( SELECT auth.uid() AS uid) = user_id)'),
+    ('sorties', 'sorties_update_own', 'authenticated', 'UPDATE', '(( SELECT auth.uid() AS uid) = user_id)', '(( SELECT auth.uid() AS uid) = user_id)'),
+    ('sorties', 'sorties_delete_own', 'authenticated', 'DELETE', '(( SELECT auth.uid() AS uid) = user_id)', null),
+    ('partages', 'partages_proprietaire_lecture', 'authenticated', 'SELECT', '(( SELECT auth.uid() AS uid) = user_id)', null),
+    ('partages', 'partages_proprietaire_suppression', 'authenticated', 'DELETE', '(( SELECT auth.uid() AS uid) = user_id)', null),
+    ('partages', 'partages_fonctions', 'postgres', 'ALL', 'true', 'true'),
+    ('positions_partagees', 'positions_fonctions', 'postgres', 'ALL', 'true', 'true'),
+    ('refuge_administrateurs', 'refuge_administrateurs_fonctions', 'postgres', 'ALL', 'true', 'true'),
+    ('refuge_habilitations', 'refuge_habilitations_fonctions', 'postgres', 'ALL', 'true', 'true'),
+    ('refuge_declarations', 'refuge_declarations_fonctions', 'postgres', 'ALL', 'true', 'true'),
+    ('refuge_journal', 'refuge_journal_fonctions', 'postgres', 'ALL', 'true', 'true')
+),
+politiques_decrites as (
+  select origine, table_nom, string_agg(
+    concat_ws(', ', nom || ' pour ' || role, commande, 'lignes visées : ' || lignes_visees, 'lignes écrites : ' || lignes_ecrites),
+    ' ; ' order by nom) as texte
+  from (
+    select 'attendue' as origine, table_nom, nom, role, commande, lignes_visees, lignes_ecrites from politiques_attendues
+    union all
+    select 'trouvée', tablename, policyname, array_to_string(roles, ', '),
+      cmd || case when permissive = 'PERMISSIVE' then '' else ' restrictive' end, qual, with_check
+    from pg_policies where schemaname = 'public'
+  ) as p
+  group by origine, table_nom
 ),
 -- proprietaire : la fonction s'exécute avec les droits de son propriétaire (security definer).
 fonctions_attendues(signature, proprietaire, anon, compte) as (
@@ -65,17 +98,60 @@ fonctions_attendues(signature, proprietaire, anon, compte) as (
     ('refuge_plafonner(text,text)', false, false, false),
     ('refuge_remplacer(uuid,boolean)', false, false, false)
 ),
-declencheurs_attendus(nom, table_nom, fonction) as (
+-- moment : le code pg_trigger.tgtype (avant ou après, quelles écritures, par ligne ou par requête).
+declencheurs_attendus(nom, table_nom, fonction, moment) as (
   values
-    ('sorties_limite_avant_insertion', 'sorties', 'sorties_verifier_limite()'),
-    ('sorties_mise_a_jour_avant_modification', 'sorties', 'sorties_poser_mise_a_jour()'),
-    ('refuge_journal_lignes_figees', 'refuge_journal', 'refuge_journal_fige()'),
-    ('refuge_journal_sans_vidage', 'refuge_journal', 'refuge_journal_fige()')
+    ('sorties_limite_avant_insertion', 'sorties', 'sorties_verifier_limite()', 7),
+    ('sorties_mise_a_jour_avant_modification', 'sorties', 'sorties_poser_mise_a_jour()', 19),
+    ('refuge_journal_lignes_figees', 'refuge_journal', 'refuge_journal_fige()', 27),
+    ('refuge_journal_sans_vidage', 'refuge_journal', 'refuge_journal_fige()', 34)
 ),
 tables_vues as (
   select t.*, c.oid, c.relrowsecurity, c.relforcerowsecurity
   from tables_attendues as t
   left join pg_class as c on c.oid = to_regclass('public.' || t.nom)
+),
+-- Une ligne par colonne, contrainte et index. « public. » est retiré : son écriture dépend du chemin de recherche.
+definitions as (
+  select t.nom, 'colonnes' as sorte, concat_ws(' ', a.attname, format_type(a.atttypid, a.atttypmod),
+    a.attnotnull::text, nullif(a.attidentity::text, ''), pg_get_expr(d.adbin, d.adrelid)) as texte
+  from tables_vues as t
+  join pg_attribute as a on a.attrelid = t.oid and a.attnum > 0 and not a.attisdropped
+  left join pg_attrdef as d on d.adrelid = a.attrelid and d.adnum = a.attnum
+  union all
+  select t.nom, 'contraintes', concat_ws(' ', c.conname, pg_get_constraintdef(c.oid))
+  from tables_vues as t
+  -- PostgreSQL 18 range aussi les « not null » ici : ils sont déjà comptés avec les colonnes.
+  join pg_constraint as c on c.conrelid = t.oid and c.contype <> 'n'
+  union all
+  select t.nom, 'index', concat_ws(' ', pg_get_indexdef(i.indexrelid), case when not i.indisvalid then 'non valide' end)
+  from tables_vues as t
+  join pg_index as i on i.indrelid = t.oid
+),
+empreintes as (
+  select nom, sorte, md5(string_agg(replace(texte, 'public.', ''), '|' order by texte collate "C")) as empreinte
+  from definitions
+  group by nom, sorte
+),
+structure as (
+  select s.sorte, string_agg(t.nom, ', ' order by t.nom) filter (where e.empreinte is distinct from s.attendue) as differentes
+  from tables_vues as t
+  cross join lateral (values ('colonnes', t.colonnes), ('contraintes', t.contraintes), ('index', t.index_)) as s(sorte, attendue)
+  left join empreintes as e on e.nom = t.nom and e.sorte = s.sorte
+  group by s.sorte
+),
+relations_inconnues as (
+  select c.relname as nom,
+    exists (
+      select 1 from (values ('anon'), ('authenticated')) as r(role)
+      where has_any_column_privilege(r.role, c.oid, 'select, insert, update, references')
+        or has_table_privilege(r.role, c.oid, 'delete, truncate, trigger')
+    ) as ouverte
+  from pg_class as c
+  where c.relnamespace = to_regnamespace('public')
+    and c.relkind in ('r', 'p', 'v', 'm', 'f')
+    and c.relname not in (select nom from tables_attendues)
+    and not exists (select 1 from pg_depend as d where d.classid = 'pg_class'::regclass and d.objid = c.oid and d.deptype = 'e')
 ),
 droits as (
   select t.nom, r.role,
@@ -138,16 +214,26 @@ constats(rang, controle, attendu, trouve, ecart) as (
   union all
   select 2, format('Table %s : droits de %s', nom, role), attendu, trouve, 'À CORRIGER' from droits
   union all
-  select 3, format('Table %s : politiques', t.nom), t.politiques,
-    coalesce((select string_agg(p.policyname || ' pour ' || array_to_string(p.roles, ', '), ' ; ' order by p.policyname)
-      from pg_policies as p where p.schemaname = 'public' and p.tablename = t.nom), 'aucune'), 'À CORRIGER'
-  from tables_attendues as t
+  select 3, format('Table %s : politiques', a.table_nom), a.texte, coalesce(t.texte, 'aucune'), 'À CORRIGER'
+  from politiques_decrites as a
+  left join politiques_decrites as t on t.table_nom = a.table_nom and t.origine = 'trouvée'
+  where a.origine = 'attendue'
+  union all
+  select 3, format('%s des 7 tables', initcap(sorte)), 'conformes aux migrations',
+    coalesce('différentes : ' || differentes, 'conformes aux migrations'), 'À CORRIGER'
+  from structure
+  union all
+  select 3, 'Tables et vues hors migrations', 'aucune',
+    coalesce(string_agg(nom || case when ouverte then ' (ouverte aux visiteurs)' else '' end, ', ' order by nom), 'aucune'),
+    case when bool_or(ouverte) then 'À CORRIGER' else 'À REGARDER' end
+  from relations_inconnues
   union all
   select 4, 'Fonction public.' || signature, attendu, trouve, 'À CORRIGER' from fonctions_decrites
   union all
   select 5, format('Déclencheur %s (table %s)', d.nom, d.table_nom), 'actif',
     case when t.oid is null then 'absent'
       when t.tgfoid is distinct from to_regprocedure('public.' || d.fonction)::oid then 'relié à une autre fonction'
+      when t.tgtype <> d.moment or t.tgqual is not null or t.tgattr::text <> '' then 'moment ou condition modifiés'
       when t.tgenabled in ('O', 'A') then 'actif'
       else 'désactivé' end, 'À CORRIGER'
   from declencheurs_attendus as d
@@ -155,6 +241,10 @@ constats(rang, controle, attendu, trouve, ecart) as (
   union all
   select 6, format('Schéma public : accès de %s', role), 'oui',
     case when has_schema_privilege(role, 'public', 'usage') then 'oui' else 'non' end, 'À CORRIGER'
+  from (values ('anon'), ('authenticated')) as r(role)
+  union all
+  select 6, format('Schéma public : création par %s', role), 'non',
+    case when has_schema_privilege(role, 'public', 'create') then 'oui' else 'non' end, 'À CORRIGER'
   from (values ('anon'), ('authenticated')) as r(role)
   union all
   select 7, 'Compteur du journal (refuge_journal_id_seq) : droits des visiteurs', 'aucun',

@@ -62,6 +62,26 @@ describe("controle-apres-migration.sql", () => {
     ["tâche de purge absente", "delete from cron.job", "Purge horaire des partages expirés"],
     ["schéma cron absent", "drop schema cron cascade", "Purge horaire des partages expirés"],
     ["table manquante", "drop table public.positions_partagees", "Table positions_partagees : sécurité par ligne"],
+    ["vue ajoutée sur le journal", "create view public.v_journal as select * from public.refuge_journal", "Tables et vues hors migrations"],
+    ["copie d'une table ouverte aux visiteurs", "create table public.copie as select * from public.refuge_habilitations", "Tables et vues hors migrations"],
+    ["vue matérialisée ouverte sur une colonne", "create materialized view public.m as select 1 as a; revoke all on public.m from anon, authenticated; grant select (a) on public.m to anon", "Tables et vues hors migrations"],
+    ["index des habilitations supprimé", "drop index public.refuge_habilitations_active_idx", "Index des 7 tables"],
+    ["index de publication supprimé", "drop index public.refuge_declarations_publiee_idx", "Index des 7 tables"],
+    ["unicité du jeton retirée", "alter table public.partages drop constraint partages_jeton_empreinte_key", "Contraintes des 7 tables"],
+    ["suppression en cascade perdue", "alter table public.sorties drop constraint sorties_user_id_fkey", "Contraintes des 7 tables"],
+    ["vérification retirée", "alter table public.refuge_habilitations drop constraint refuge_habilitations_role_check", "Contraintes des 7 tables"],
+    ["colonne retirée", "alter table public.partages drop column mapshare_url", "Colonnes des 7 tables"],
+    ["valeur par défaut retirée", "alter table public.sorties alter column user_id drop default", "Colonnes des 7 tables"],
+    ["journal protégé contre le seul effacement", "create or replace trigger refuge_journal_lignes_figees before delete on public.refuge_journal for each row execute function public.refuge_journal_fige()", "Déclencheur refuge_journal_lignes_figees"],
+    ["limite des sorties après effacement", "create or replace trigger sorties_limite_avant_insertion after delete on public.sorties for each row execute function public.sorties_verifier_limite()", "Déclencheur sorties_limite_avant_insertion"],
+    ["déclencheur sous condition", "create or replace trigger sorties_limite_avant_insertion before insert on public.sorties for each row when (false) execute function public.sorties_verifier_limite()", "Déclencheur sorties_limite_avant_insertion"],
+    ["déclencheur limité à une colonne", "create or replace trigger sorties_mise_a_jour_avant_modification before update of title on public.sorties for each row execute function public.sorties_poser_mise_a_jour()", "Déclencheur sorties_mise_a_jour_avant_modification"],
+    ["politique de lecture ouverte à tous les comptes", "drop policy sorties_select_own on public.sorties; create policy sorties_select_own on public.sorties for all to authenticated using (true) with check (true)", "Table sorties : politiques"],
+    ["règle de lecture élargie", "alter policy sorties_select_own on public.sorties using (true)", "Table sorties : politiques"],
+    ["règle d'écriture élargie", "alter policy sorties_insert_own on public.sorties with check (true)", "Table sorties : politiques"],
+    ["politique devenue restrictive", "drop policy partages_fonctions on public.partages; create policy partages_fonctions on public.partages as restrictive for all to postgres using (true) with check (true)", "Table partages : politiques"],
+    ["création permise à anon", "grant create on schema public to anon", "Schéma public : création par anon"],
+    ["création permise aux comptes", "grant create on schema public to authenticated", "Schéma public : création par authenticated"],
   ])("dit À CORRIGER : %s", async (_defaut, sql, controle) => {
     await db.exec(sql);
     const lignes = await aCorriger();
@@ -79,6 +99,18 @@ describe("controle-apres-migration.sql", () => {
     const lignes = await controler(db);
     expect(lignes[0]).toMatchObject({ resultat: "À REGARDER", trouve: "essai_inconnu()" });
     expect(lignes.at(-1)).toMatchObject({ resultat: "À REGARDER", trouve: "0 à corriger, 1 à regarder" });
+  });
+
+  it("signale une table hors migrations fermée aux visiteurs sans la compter en échec", async () => {
+    await db.exec("create table public.notes (a int); revoke all on public.notes from anon, authenticated");
+    const lignes = await controler(db);
+    expect(lignes[0]).toMatchObject({ controle: "Tables et vues hors migrations", resultat: "À REGARDER", trouve: "notes" });
+    expect(lignes.at(-1)).toMatchObject({ trouve: "0 à corriger, 1 à regarder" });
+  });
+
+  it("lit les mêmes définitions quel que soit le chemin de recherche de l'éditeur", async () => {
+    await db.exec("set local search_path = pg_catalog");
+    expect((await controler(db)).filter((ligne) => ligne.resultat !== "OK")).toEqual([]);
   });
 
   it("indique la marque du projet de test sans la traiter en défaut", async () => {
