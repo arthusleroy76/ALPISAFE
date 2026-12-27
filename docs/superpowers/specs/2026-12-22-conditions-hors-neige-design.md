@@ -28,9 +28,17 @@ Lot 20 du suivi du questionnaire. Besoin : canyonistes, randonneurs et grimpeurs
 - Les débits « calculés » viennent d'une conversion de la hauteur par la source ; l'affichage reprend son libellé.
 - Pas de bloc Suisse en valeurs : accès sur compte seulement.
 
-## Brancher dans la synthèse de sortie
+## Dans la synthèse de sortie (branché le 27/12/2026)
 
-Le composant `OffSnowConditions` (`src/components/conditions/OffSnowConditions.tsx`) n'a aucune dépendance à la carte. Il prend `point: { lat, lng }` et `elevation: number | null` (point de départ de la trace et son altitude) ; donner une autre `key` (par exemple les coordonnées) change de départ et efface les réponses. Il affiche deux blocs repliables par le parent si besoin, chacun avec son bouton et ses limites. Aucune clé à poser, aucune CSP à changer (le relais est local, Open-Meteo est déjà autorisé).
+Le bloc « Débits et repère de gel, à la demande » est replié dans la synthèse de la sortie (`src/features/preparation-sorties/composants/relecture/SynthesisSection.tsx`), sous les rubriques. Il montre `OffSnowConditions` avec le départ de la trace et son altitude dans le fichier. Une autre trace efface les réponses ; replier le bloc ou changer d'étape les garde.
+
+- **Hors de « Rassembler les infos »** : la plupart des sorties n'ont besoin ni d'un débit ni d'un repère de gel. Chaque demande garde donc son bouton, et rien ne part vers Hub'Eau ou Open-Meteo sans lui. Le bloc n'est pas compté dans les « rubriques non chargées ».
+- **Limites à côté des valeurs** : le bloc reprend le composant de l'outil, avec ses listes « Ce que ces valeurs ne disent pas » et « Ce que ce repère ne dit pas ».
+- **Poids** : le composant n'est téléchargé qu'à l'ouverture du bloc. S'il n'arrive pas (réseau coupé), un message le dit et le reste de la synthèse tient.
+- **Liens dans un nouvel onglet**, ici et sur la page de l'outil : dans le même onglet, une préparation pas encore enregistrée serait perdue.
+- **Point arrondi** : le repère de gel envoie maintenant un point à quatre décimales (environ 11 m), comme la prévision. Avant, le premier point d'un GPX partait tel quel.
+- **Fiche imprimable inchangée** : elle ne reprend ni débit ni repère de gel. Une mesure vieillit en quelques heures.
+- **Parcours guidé `/fr/preparer`** : pas de synthèse de la sortie à cet endroit, donc pas de bloc.
 
 ## Reste à faire
 

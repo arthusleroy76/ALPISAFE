@@ -25,7 +25,7 @@ export function HydroResult({ answer, askedAt }: { answer: HydroAnswer; askedAt:
       <div className="stack" data-testid="hydro-out">
         <p className="notice">{t.out}</p>
         <p className="hint">{t.outSwitzerland}</p>
-        <p><a href="https://www.hydrodaten.admin.ch/fr/seen-und-fluesse" rel="noopener">{t.outLink}</a></p>
+        <p><a href="https://www.hydrodaten.admin.ch/fr/seen-und-fluesse" target="_blank" rel="noopener noreferrer">{t.outLink}</a></p>
       </div>
     );
   }
@@ -42,7 +42,7 @@ export function HydroResult({ answer, askedAt }: { answer: HydroAnswer; askedAt:
             <Reading kind={t.heightKind} reading={station.height} format={(v) => formatHeight(v)} missing={t.missingHeight} nowSeconds={nowSeconds} />
             <Reading kind={t.flowKind} reading={station.flow} format={(v) => formatFlow(v)} missing={t.missingFlow} nowSeconds={nowSeconds} />
             {station.influenceNote && <span className="hint">{t.influence(station.influenceNote)}</span>}
-            <a href={stationPageUrl(station.code)} rel="noopener" aria-label={t.officialLabel(station.label)}>{t.officialLink}</a>
+            <a href={stationPageUrl(station.code)} target="_blank" rel="noopener noreferrer" aria-label={t.officialLabel(station.label)}>{t.officialLink}</a>
           </li>
         ))}
       </ul>

@@ -56,7 +56,7 @@ export function OffSnowConditions({ point, elevation }: Props) {
           {hydro && <HydroResult answer={hydro.answer} askedAt={hydro.askedAt} />}
           <h4>{t.hydro.limitsTitle}</h4>
           <ul>{t.hydro.limits.map((line) => <li key={line}>{line}</li>)}</ul>
-          <p className="hint">{t.hydro.vigilance} <a href="https://www.vigicrues.gouv.fr" rel="noopener">{t.hydro.vigilanceLink}</a></p>
+          <p className="hint">{t.hydro.vigilance} <a href="https://www.vigicrues.gouv.fr" target="_blank" rel="noopener noreferrer">{t.hydro.vigilanceLink}</a></p>
           <p className="hint">{t.hydro.credit}</p>
         </section>
       )}
@@ -72,8 +72,8 @@ export function OffSnowConditions({ point, elevation }: Props) {
           {ice?.answer.status === "ok" && <FrostResult series={ice.answer.series} askedAt={ice.answer.askedAt} askedElevation={ice.elevation} />}
           <h4>{t.frost.limitsTitle}</h4>
           <ul>{t.frost.limits.map((line) => <li key={line}>{line}</li>)}</ul>
-          <p><a href="https://www.camptocamp.org/outings" rel="noopener">{t.frost.storiesLink}</a></p>
-          <p className="hint">{t.frost.credit} <a href="https://open-meteo.com" rel="noopener">Weather data by Open-Meteo.com</a></p>
+          <p><a href="https://www.camptocamp.org/outings" target="_blank" rel="noopener noreferrer">{t.frost.storiesLink}</a></p>
+          <p className="hint">{t.frost.credit} <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a></p>
         </section>
       )}
     </div>

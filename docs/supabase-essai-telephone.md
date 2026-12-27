@@ -1,6 +1,6 @@
 # Essai sur un vrai téléphone : réseau gardiens
 
-Avant : suis le [guide du projet de test](supabase-projet-de-test.md) jusqu'à l'étape 10. L'étape 9 doit avoir été lancée avec `--garder`. Le téléphone est sur le même Wi-Fi que l'ordinateur, qui reste allumé avec le site lancé.
+Avant : suis le [guide du projet de test](supabase-projet-de-test.md) jusqu'à l'étape 10. L'étape 9 doit avoir été lancée avec `--garder`. Le téléphone est sur le même Wi-Fi que l'ordinateur, qui reste allumé avec le site lancé. Si ce Wi-Fi isole les appareils entre eux, branche l'ordinateur sur le partage de connexion du téléphone (fait le 27/12/2026).
 
 Comptes : `administrateur.alpisafe@exemple.test`, `gardien.alpisafe@exemple.test`, `gestionnaire.alpisafe@exemple.test` et `contributeur.alpisafe@exemple.test` (ou ton adresse `+rôle`), avec le mot de passe des essais.
 
@@ -19,7 +19,7 @@ Au moins un iPhone (Safari) ou un Android (Chrome).
 
 En HTTP, tu peux être déconnecté au bout d'environ une heure : les cookies renouvelés par le serveur sont réservés au HTTPS. Ce n'est pas un défaut du site, reconnecte-toi (déduit du code, non essayé).
 
-- [ ] Ouvre l'adresse notée ci-dessus, suivie de `/fr/compte`. Tu dois voir la page Compte. Sinon : même Wi-Fi ? le Mac a-t-il demandé d'autoriser les connexions entrantes ?
+- [ ] Ouvre l'adresse notée ci-dessus, suivie de `/fr/compte`. Tu dois voir la page Compte. Sinon : même Wi-Fi ? le Mac a-t-il demandé d'autoriser les connexions entrantes ? Toujours rien : passe par le partage de connexion du téléphone et redemande l'adresse à Claude.
 - [ ] Onglet « Se connecter », compte administrateur. Tu dois voir « Connecté avec … » et « Mes refuges ».
 - [ ] Ferme le navigateur, rouvre la page. Tu dois rester connecté.
 
