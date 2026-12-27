@@ -15,7 +15,7 @@ export default function SourceHealthReport({ report, browserEnabled }: { report:
           <li key={id} className={state === "failed" ? "notice-warn" : undefined}>
             <b>{RELAYED_SOURCES.find((source) => source.id === id)?.name}</b>
             {" : "}
-            {state === "ok" ? t.state.ok(clock(receivedAt ?? report.checkedAt)) : state === "failed" ? t.state.failed(clock(report.checkedAt)) : t.state[state]}
+            {state === "ok" ? (receivedAt === undefined ? t.state.okUndated : t.state.ok(clock(receivedAt))) : state === "failed" ? t.state.failed(clock(report.checkedAt)) : t.state[state]}
           </li>
         ))}
       </ul>

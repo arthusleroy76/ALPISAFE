@@ -2,8 +2,8 @@
 export const sourceHealthTexts = {
   summaryLabel: "État des sources",
   title: "État des sources relayées",
-  intro: "AlpiSafe redemande ici chaque source qu’il relaie, par le même chemin que tes lectures. Une réponse reçue dit que le service a répondu, pas que sa donnée est juste ni récente : la date de chaque bulletin et de chaque mesure reste écrite à côté de la donnée.",
-  scope: "Ce test porte sur la météo, la neige, les avalanches et les webcams : ni les fonds de carte, ni la recherche, ni les itinéraires, ni les refuges, ni les cours d’eau n’y sont.",
+  intro: "AlpiSafe interroge ici ses relais de météo, de neige et d’avalanches, par le même chemin que tes lectures. Une réponse reçue dit que le service a répondu, pas que sa donnée est juste ni récente : la date de chaque bulletin et de chaque mesure reste écrite à côté de la donnée.",
+  scope: "Ni les fonds de carte, ni la recherche, ni les itinéraires, ni les refuges, ni les cours d’eau ne sont testés ici.",
   button: "Tester les sources maintenant",
   loading: "Test des sources en cours…",
   failed: "L’état des sources n’a pas pu être lu. Réessaie dans une minute.",
@@ -11,6 +11,7 @@ export const sourceHealthTexts = {
   browser: "Lues par ton navigateur",
   state: {
     ok: (time: string) => `a répondu à ${time}`,
+    okUndated: "a répondu",
     failed: (time: string) => `n’a pas répondu (essai à ${time})`,
     off: "éteinte dans AlpiSafe",
     untested: "non testée ici, pour ne pas entamer son quota",

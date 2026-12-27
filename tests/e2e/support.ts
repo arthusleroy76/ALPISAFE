@@ -218,7 +218,8 @@ function healthBody(down: Set<string>) {
   const checkedAt = Date.now();
   const sources = RELAYED_SOURCES.map(({ id }) => {
     const state = id === "webcams" ? "untested" : id === "slf-neige" && down.has("snow") ? "failed" : "ok";
-    return state === "ok" ? { id, state, receivedAt: checkedAt - 5 * 60_000 } : { id, state };
+    // Comme la vraie route hors saison : « aucun bulletin » est une réponse sans heure de réception.
+    return state === "ok" && id !== "meteofrance-bulletin" ? { id, state, receivedAt: checkedAt - 5 * 60_000 } : { id, state };
   });
   return { checkedAt, sources };
 }

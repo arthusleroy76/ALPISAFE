@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createHealthCheck, type Probe } from "@/features/sante-des-sources/donnees/check";
+import type { HealthReport } from "@/features/sante-des-sources/logique/sources";
 
 const answering = (status: string, receivedAt?: number) => () => Promise.resolve({ status, receivedAt });
 const states = (sources: Array<{ id: string; state: string }>) => Object.fromEntries(sources.map(({ id, state }) => [id, state]));
 
 describe("vérification des sources relayées", () => {
-  afterEach(() => { vi.useRealTimers(); });
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
   it("traduit la réponse d’un relais en l’un des quatre états", async () => {
     const off = vi.fn(answering("ok"));
@@ -33,17 +34,33 @@ describe("vérification des sources relayées", () => {
     expect(off).not.toHaveBeenCalled();
   });
 
-  it("un relais qui rejette ou dépasse le délai n’empêche pas les autres", async () => {
+  it("interroge les relais ensemble, et rend le rapport à 8 s, pas avant, malgré ceux qui ne répondent jamais", async () => {
     vi.useFakeTimers();
+    const hanging = vi.fn(() => new Promise<never>(() => {}));
+    const fast = vi.fn(answering("ok", 1));
+    const probes: Probe[] = [
+      { id: "slf-bulletin", enabled: true, read: hanging },
+      { id: "euregio", enabled: true, read: hanging },
+      { id: "aran", enabled: true, read: fast },
+    ];
+    let report: HealthReport | undefined;
+    void createHealthCheck({ probes, now: () => 0 })().then((done) => { report = done; });
+    expect(hanging).toHaveBeenCalledTimes(2);
+    expect(fast).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(7_999);
+    expect(report).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(states(report!.sources)).toEqual({ "slf-bulletin": "failed", euregio: "failed", aran: "ok" });
+  });
+
+  it("un relais qui rejette est dit sans réponse, sans recopier son message", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
     const probes: Probe[] = [
       { id: "slf-bulletin", enabled: true, read: () => Promise.reject(new Error("https://exemple.invalid ?cle=secret")) },
-      { id: "euregio", enabled: true, read: () => new Promise(() => {}) },
       { id: "aran", enabled: true, read: answering("ok", 1) },
     ];
-    const pending = createHealthCheck({ probes, now: () => 0 })();
-    await vi.advanceTimersByTimeAsync(8_000);
-    const report = await pending;
-    expect(states(report.sources)).toEqual({ "slf-bulletin": "failed", euregio: "failed", aran: "ok" });
+    const report = await createHealthCheck({ probes, now: () => 0 })();
+    expect(states(report.sources)).toEqual({ "slf-bulletin": "failed", aran: "ok" });
     expect(JSON.stringify(report)).not.toContain("secret");
   });
 

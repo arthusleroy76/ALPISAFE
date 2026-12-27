@@ -11,11 +11,18 @@ const row = (page: Page, name: string) => relayed(page).filter({ has: page.getBy
 const TIME = "\\d{2}\\sh\\s\\d{2}";
 
 test("rien n’est demandé avant le bouton ; ensuite la liste, le résumé et la limite", async ({ page, network }) => {
+  const scripts: Array<Promise<string>> = [];
+  page.on("response", (response) => {
+    if (new URL(response.url()).pathname.endsWith(".js")) scripts.push(response.text().catch(() => ""));
+  });
+  const listText = async () => (await Promise.all(scripts)).some((source) => source.includes("Lues par ton navigateur"));
   await page.goto("/fr/sources");
   await expect(button(page)).toBeVisible();
   await page.waitForTimeout(600);
   expect(asked(network)).toEqual([]);
   await expect(relayed(page)).toHaveCount(0);
+  expect(scripts.length).toBeGreaterThan(0);
+  expect(await listText(), "la liste n’est pas chargée avant le clic").toBe(false);
 
   await button(page).click();
   await expect(summary(page)).toHaveText("13 sources ont répondu, 1 n’est pas testée.");
@@ -26,11 +33,25 @@ test("rien n’est demandé avant le bouton ; ensuite la liste, le résumé et l
   await expect(browser(page).first()).toHaveText("Open-Meteo : lue par ton navigateur : AlpiSafe ne voit pas son état");
   await expect(section(page)).toContainText("Test fait par le serveur qui a répondu à cette page");
   expect(asked(network)).toHaveLength(1);
+  expect(await listText(), "la liste est chargée au clic").toBe(true);
 
   // Les mêmes noms que le tableau du haut de la page.
   const table = await page.locator("#tableau tbody th").allTextContents();
   const listed = await section(page).locator("li b").allTextContents();
   for (const name of listed) expect(table).toContain(name);
+});
+
+test("chaque ligne porte l’heure de sa lecture, pas celle du test ; sans heure reçue, aucune", async ({ page }) => {
+  await page.goto("/fr/sources");
+  await button(page).click();
+  await expect(row(page, "Météo-France")).toHaveText("Météo-France : a répondu");
+  const minutes = async (text: Promise<string | null>) => {
+    const [, hour, minute] = (await text)!.match(/(\d{2})\sh\s(\d{2})/)!;
+    return Number(hour) * 60 + Number(minute);
+  };
+  const read = await minutes(row(page, "SLF").textContent());
+  const tested = await minutes(section(page).getByText("Test fait par le serveur").textContent());
+  expect((tested - read + 1440) % 1440).toBe(5);
 });
 
 test("une source coupée est dite en panne pendant que les autres répondent", async ({ page, network }) => {

@@ -12,7 +12,8 @@ Rien ne disait si une source relayée répond. La réponse tient dans la page `/
 - Les vérifications partent en parallèle, chacune bornée à 8 s. Un rejet ou un délai dépassé devient « n'a pas répondu ».
 - La réponse entière est gardée 60 s.
 - Réponse : `checkedAt` et, par source, `id`, `state` (`ok`, `failed`, `off`, `untested`) et `receivedAt` quand le relais le donne. Aucune adresse, clé, erreur ni en-tête du service. En-têtes `cache-control: no-store` et `x-robots-tag: noindex`.
-- « Aucun bulletin » (Météo-France hors saison) compte comme une réponse.
+- « Aucun bulletin » (Météo-France hors saison) compte comme une réponse. Sans heure de réception, l'écran dit « a répondu », sans heure.
+- Le Trentin garde chaque station dix minutes : sa réponse porte l'heure de la plus ancienne lecture rendue.
 - À l'écran : bouton « Tester les sources maintenant ». La liste et ses textes sont chargés à ce moment. Le résumé reçoit le focus. Un échec prend le fond d'avertissement, aucune autre couleur.
 
 ## Ce qu'un test demande
@@ -36,16 +37,27 @@ Rien ne disait si une source relayée répond. La réponse tient dans la page `/
 
 « 0 appel » quand la garde est encore valable. Un échec n'est retenu qu'une minute, comme pour les lectures ordinaires : une source en panne reçoit au plus un essai par minute et par serveur.
 
-Le quota de la clé Météo-France n'a pas été lu (`docs/sources-et-licences.md`). Le test demande un seul massif, avec la même garde qu'un visiteur ; si le portail annonce un quota serré, le passer en « non testée ».
+## Sources à quota
+
+Règle : une source est testée quand la garde de son relais borne les appels loin sous le quota écrit. Elle n'est pas testée quand chaque appel entame un quota compté. Les chiffres valent par serveur, lectures ordinaires et tests confondus, puisqu'ils partagent la même garde.
+
+| Source | Quota écrit | Au plus, avec la garde | Pendant une panne | Testée |
+|---|---|---|---|---|
+| Météo-France, bulletin (massif demandé par le test) | 100 requêtes par minute (`docs/sources-et-licences.md`, lu le 24/12/2026) | 6 par heure | 60 par heure | oui |
+| GeoSphere Austria | 5 par seconde et 240 par heure (`geosphere-server.ts`) | 6 par heure, plus l'annuaire une fois par jour | 60 par heure | oui |
+| Windy Webcams | quota de la clé, chaque demande compte | | | non |
+
+Les autres sources n'ont pas de quota chiffré dans `docs/sources-et-licences.md`.
 
 ## Limites
 
-- L'état est celui vu par un seul serveur, à un instant. Un autre serveur a ses propres gardes.
+- L'état est celui vu par un seul serveur. Un autre serveur a ses propres gardes.
+- Une lecture encore gardée (10 min à 1 h) compte comme une réponse, même si le service est tombé depuis.
 - Pas d'historique, pas d'alerte.
 - Les sources lues par le navigateur (Open-Meteo, DWD, EUMETSAT, NASA GIBS, RainViewer, MétéoSuisse) ne sont pas vues : la liste dit seulement si elles sont allumées.
 - Une réponse ne dit rien de la date du contenu : un fichier ancien mais lisible compte comme une réponse.
 - Une seule lecture par source : ni les mesures par station du SLF, ni les relevés à la main, ni les autres stations du Trentin, régions AINEVA ou massifs.
-- Le test coupe à 8 s alors que les bulletins en attendent 15 : un service lent peut être dit en panne ici et répondre à une lecture ordinaire.
+- Le test coupe à 8 s alors que les bulletins attendent 15 s et que certains relais font deux appels de suite : un service lent peut être dit sans réponse ici et répondre à une lecture ordinaire.
 - Les relais des itinéraires (camptocamp, Skitour), d'OpenStreetMap et des cours d'eau ne sont pas testés ; la section le dit.
 - Le texte de limite prévu disait « dix minutes » ; la liste du SLF et les postes nivo sont gardés une heure, le texte le précise.
 
