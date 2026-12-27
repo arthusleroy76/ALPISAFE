@@ -107,6 +107,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Refuges & Abris, réseau gardiens, lot 1 (27/12/2026, branche `partage-comptes/refuges-base-droits`)** : migration `supabase/migrations/20261227000000_refuges_gardiens.sql` (habilitations, déclarations, journal en ajout seul, fonctions seules portes d’entrée), interrupteur `NEXT_PUBLIC_REFUGES_GARDIENS` (éteint en ligne), lecture et appels côté site, essais dans un vrai PostgreSQL (PGlite). **La migration n’est appliquée dans aucun projet Supabase.** **Reste** : l’espace gardien (lot 2), l’administration (lot 3), le bloc de la fiche publique (lot 4), puis l’essai dans un projet Supabase de test.
 
+**Refuges & Abris, réseau gardiens, lot 3 (27/12/2026, branche `partage-comptes/refuges-administration`)** : page `/fr/refuges/administration` (éteinte en ligne, `noindex`, absente du menu, de robots.txt et du sitemap) avec propositions à valider et ce qui est publié aujourd'hui pour le champ, habilitations (plusieurs refuges d'un coup, résumé avant d'accorder, retrait confirmé), déclarations à actualiser et journal. Parcours sur un Supabase simulé. **Reste** : essayer dans un projet Supabase de test avec un vrai administrateur ; la base s'arrête à 200 déclarations et 500 habilitations par lecture (dit à l'écran, sans page suivante) ; `refuge_admin_accorder` ne renvoie que le nombre d'habilitations changées, l'écran annonce le nombre de refuges choisis.
+
 **Refuges & Abris, bilan du cahier des charges au 27/12/2026** : 7 807 lieux des Alpes et des Pyrénées, 1 566 liaisons avec quatre organismes publics.
 
 | Partie du cahier des charges | État |
