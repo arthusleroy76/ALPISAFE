@@ -9,13 +9,25 @@ export const ensembleTexts = {
   close: (range: string, count: number, total: number) => `écart faible entre les ${count} modèles sur ${total} qui ont une valeur à cette heure (${range}) ; ils peuvent se tromper ensemble`,
   atWidest: (value: string, hour: string) => `${value}, à ${hour}, écart le plus grand du jour`,
   at: (value: string, hour: string) => `${value}, à ${hour}`,
+  /** Journée coupée : les heures passées du jour en cours, ou la fin de la prévision, manquent. */
+  cut: {
+    left: (hours: number) => (hours === 1 ? "de l’heure restante" : `des ${hours} h restantes`),
+    shown: (hours: number) => (hours === 1 ? "de l’heure affichée" : `des ${hours} h affichées`),
+  },
+  atWidestCut: (value: string, hour: string, cut: string) => `${value}, à ${hour}, écart le plus grand ${cut}`,
+  cutTotal: (label: string, cut: string, range: string, models: number) => `${label}, cumul ${cut} : ${range} selon les ${models} modèles.`,
+  varyingValue: (range: string) => `${range} selon l’heure`,
+  /** `count` nul : le nombre de modèles change d'une heure à l'autre. */
+  same: (count: number | null, total: number, value: string) =>
+    `les ${count === null ? "modèles" : count === total ? `${count} modèles` : `${count} modèles sur ${total}`} donnent la même valeur sur les heures comparées (${value}) ; ils peuvent se tromper ensemble`,
   partial: (compared: number, hours: number) => `Comparaison possible sur ${compared} h sur ${hours} seulement.`,
   varying: (fewest: number, most: number) => `De ${fewest} à ${most} modèles selon l’heure.`,
   thresholds: (temperature: number, gusts: number) => `Seuils d’affichage fixés par AlpiSafe : ${temperature} °C et ${gusts} km/h.`,
   totalLabel: { precipitation: "Précipitations", snowfall: "Neige fraîche" },
   total: (label: string, range: string, models: number, hours: number) => `${label}, cumul du jour : ${range} selon les ${models} modèles qui couvrent les ${hours} h.`,
-  commonTotal: (label: string, common: number, hours: number, models: number, range: string) =>
+  commonTotal: (label: string, common: number, hours: string, models: number, range: string) =>
     `${label}, cumul sur ${common} h sur ${hours}, heures communes à ${models} modèles : ${range}.`,
+  outOf: { left: (hours: number) => `les ${hours} h restantes`, shown: (hours: number) => `les ${hours} h affichées` },
   title: "Écart entre les scénarios",
   button: "Voir l’écart entre les scénarios d’ICON-EU (DWD)",
   sent: (lat: string, lng: string) => `Au clic, ces coordonnées partent chez Open-Meteo : ${lat}, ${lng}.`,

@@ -3,21 +3,15 @@
 /** Comparaison de modèles (quatre par défaut, ou ceux à maille fine), pour le jour déjà choisi dans la prévision. Rien ne part avant le clic. */
 import { useRef, useState } from "react";
 import { cellState, COMPARE_VALUES, GROUP_MODELS, type CompareGroup, type CompareValueId, type ModelKey } from "@/features/meteo-avalanches/meteo/logique/compare";
-import { formatAmount, formatHour, formatMoment, formatWhole, type Day, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { formatHour, formatMoment, type Day, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { fetchComparison, type ComparisonAnswer } from "@/features/meteo-avalanches/meteo/donnees/weather";
-import { cumulSpread, hourlySpread, SPREAD_THRESHOLDS } from "@/features/meteo-avalanches/meteo/logique/levels";
+import { SPREAD_THRESHOLDS } from "@/features/meteo-avalanches/meteo/logique/levels";
+import { formatValue, spreadNotes } from "@/features/meteo-avalanches/meteo/logique/spread-text";
 import { fr } from "@/shared/i18n/fr";
 import { ensembleTexts } from "@/shared/i18n/fr-ensemble";
 
 type Step = "idle" | "asking" | "busy" | "failed";
 type Answer = Extract<ComparisonAnswer<ModelKey>, { status: "ok" }>;
-
-function formatValue(valueId: CompareValueId, raw: number | null): string {
-  if (valueId === "precipitation") return formatAmount(raw, "mm");
-  if (valueId === "snowfall") return formatAmount(raw, "cm");
-  if (raw === null) return formatWhole(raw);
-  return `${formatWhole(raw)} ${valueId === "temperature_2m" ? "°C" : "km/h"}`;
-}
 
 /** `compact` : avant le clic, le bouton seul ; le titre et l'avertissement arrivent avec les résultats. */
 export function ModelComparison({ point, day, timezone, compact = false }: { point: Point; day: Day; timezone: string; compact?: boolean }) {
@@ -56,33 +50,9 @@ export function ModelComparison({ point, day, timezone, compact = false }: { poi
     if (fine) return ensembleTexts.cells[found.state];
     return formatValue(valueId, null);
   };
-  const span = (low: number, high: number) => `de ${formatValue(valueId, low)} à ${formatValue(valueId, high)}`;
-
-  /** Ce que l'écart permet de dire pour le jour affiché, sur les seules heures et les seuls modèles qui ont une valeur. */
-  const spreadNotes = (): string[] => {
-    const ids = models.map((model) => model.id);
-    const times = day.hours.map((hour) => hour.time);
-    const hours = times.length;
-    if (valueId === "precipitation" || valueId === "snowfall") {
-      const total = cumulSpread(answer!.comparison, ids, valueId, times);
-      if (!total) return [ensembleTexts.partial(0, hours)];
-      const label = ensembleTexts.totalLabel[valueId];
-      return [total.hours === hours
-        ? ensembleTexts.total(label, span(total.low, total.high), total.models, hours)
-        : ensembleTexts.commonTotal(label, total.hours, hours, total.models, span(total.low, total.high))];
-    }
-    const { compared, fewest, most, widest } = hourlySpread(answer!.comparison, ids, valueId, times);
-    const complete = compared === hours;
-    const notes = complete ? [] : [ensembleTexts.partial(compared, hours)];
-    // Sur une journée couverte en partie, rien ne permet de dire que l'écart est faible.
-    if (widest && (complete || widest.diverge)) {
-      const at = (complete ? ensembleTexts.atWidest : ensembleTexts.at)(valueLabel, formatHour(widest.time, timezone));
-      const sentence = (widest.diverge ? ensembleTexts.diverge : ensembleTexts.close)(span(widest.low, widest.high), widest.count, ids.length);
-      notes.push(`${at} : ${sentence}.`);
-    }
-    if (complete && fewest !== most) notes.push(ensembleTexts.varying(fewest, most));
-    return notes;
-  };
+  const notes = answer
+    ? spreadNotes(answer.comparison, models.map((model) => model.id), valueId, valueLabel, day.hours.map((hour) => hour.time), timezone)
+    : [];
 
   return (
     <section className="stack" aria-label={texts.title} data-testid="model-comparison">
@@ -110,7 +80,7 @@ export function ModelComparison({ point, day, timezone, compact = false }: { poi
               </select>
             </label>
           </div>
-          <div className="notice">{spreadNotes().map((note) => <p key={note}>{note}</p>)}</div>
+          <div className="notice">{notes.map((note) => <p key={note}>{note}</p>)}</div>
           {(valueId === "temperature_2m" || valueId === "wind_gusts_10m") && (
             <p className="hint">{ensembleTexts.thresholds(SPREAD_THRESHOLDS.temperature_2m, SPREAD_THRESHOLDS.wind_gusts_10m)}</p>
           )}

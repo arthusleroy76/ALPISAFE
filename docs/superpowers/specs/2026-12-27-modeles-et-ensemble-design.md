@@ -26,6 +26,12 @@ L'isotherme 0 °C n'est pas comparée par ce tableau : rien à écrire « non fo
 
 **Température et rafales**, heure par heure : la phrase porte sur l'heure où les modèles s'éloignent le plus et dit combien de modèles affichés y ont une valeur : « les modèles divergent (de X à Y) » au-dessus des seuils d'affichage, sinon « écart faible entre les N modèles sur M… ; ils peuvent se tromper ensemble ». Sous la phrase : « Seuils d'affichage fixés par AlpiSafe : 3 °C et 20 km/h. » Si toutes les heures affichées n'ont pas au moins deux modèles : « Comparaison possible sur N h sur 24 seulement. », la divergence reste dite, jamais « écart faible » ni « du jour ». Raison : la phrase sortait avec deux modèles devant un tableau de cinq colonnes, et parlait du jour quand deux heures sur 24 se comparaient.
 
+**Journée coupée** (le jour en cours ne garde que les heures à venir, ou la prévision s'arrête avant 23 h) : jamais « du jour ». « cumul des N h restantes : de X à Y selon les M modèles », « écart le plus grand des N h restantes » (« affichées » quand c'est la fin qui manque), sans rien ajouter des heures passées. Raison : après les pluies du matin, l'écran annonçait un cumul du jour de 0 mm.
+
+**Valeurs identiques** : aucune heure citée, « les N modèles donnent la même valeur sur les heures comparées (X) ; ils peuvent se tromper ensemble ».
+
+Ces phrases sont construites par `logique/spread-text.ts`.
+
 **Précipitations et neige fraîche** : ni qualificatif ni seuil horaire, seulement l'étendue des cumuls, sur les modèles qui couvrent toute la journée affichée, sinon sur les heures communes, sans combler une heure manquante. Raison : 0,9 cm chaque heure pendant 24 h contre 0 cm donnait « écart faible ».
 
 La comparaison par étages d'altitude garde ses seuils horaires (`modelSpread`), y compris pour les précipitations et la neige : à revoir dans un autre lot.

@@ -52,7 +52,7 @@ export function EnsembleRange({ point }: { point: Point }) {
 
   return (
     <section className="stack" aria-labelledby={titleId} data-testid="ensemble-range">
-      <h4 id={titleId} ref={heading} tabIndex={-1}>{texts.title}</h4>
+      <h4 id={titleId} ref={heading} tabIndex={-1} className="sr-only">{texts.title}</h4>
       {!answer && (
         <>
           <p className="hint">{texts.sent(lat, lng)}</p>

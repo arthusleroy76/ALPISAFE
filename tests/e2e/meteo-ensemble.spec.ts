@@ -56,7 +56,7 @@ test("modèles à maille fine : une demande au clic, cinq colonnes, hors portée
   await expect(comparison).toContainText("les modèles divergent (de 30 km/h à 78 km/h), avec 5 modèles sur 5 qui ont une valeur à cette heure");
   await expect(comparison).toContainText("Seuils d’affichage fixés par AlpiSafe : 3 °C et 20 km/h.");
   await page.getByRole("combobox", { name: "Valeur" }).selectOption({ label: "Température" });
-  await expect(comparison).toContainText("écart faible entre les 5 modèles sur 5 qui ont une valeur à cette heure (de −4 °C à −4 °C) ; ils peuvent se tromper ensemble");
+  await expect(comparison).toContainText("les 5 modèles donnent la même valeur sur les heures comparées (−4 °C) ; ils peuvent se tromper ensemble");
 
   // Revenir aux quatre modèles, puis aux modèles fins : la réponse déjà lue ne repart pas.
   await fineToggle(page).uncheck();
@@ -89,7 +89,10 @@ test("écart entre scénarios : rien avant le clic, puis des intervalles datés,
 
   await scenarios(page).focus();
   await page.keyboard.press("Enter");
-  await expect(section.getByRole("heading", { name: "Écart entre les scénarios" })).toBeFocused();
+  const title = section.getByRole("heading", { name: "Écart entre les scénarios" });
+  await expect(title).toBeFocused();
+  // Le titre replié le dit déjà à l'écran : celui-ci n'est là que pour le clavier et le lecteur d'écran.
+  expect((await title.boundingBox())!.width).toBeLessThanOrEqual(1);
   await expect(section).toContainText("Prévu : de 20 à 59 km/h selon les 40 scénarios du modèle.");
   expect(ensembleCalls(network).filter((r) => r.url.includes("/v1/ensemble"))).toHaveLength(1);
   const sent = new URL(ensembleCalls(network)[0].url).searchParams;
