@@ -105,6 +105,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Refuges & Abris en cinq langues (27/12/2026, branche `itineraires-refuges/quatre-langues`)** : `/en`, `/it`, `/es` et `/de/refuges` avec leurs textes, leurs dates et les noms de la carte, choix de la langue dans la page, `hreflang` et sitemap (conception `superpowers/specs/2026-12-27-refuges-langues-design.md`). Fermées par défaut : `NEXT_PUBLIC_REFUGES_LANGUES=en,it,es,de` les ouvre. **Reste** : faire relire chaque fichier `src/shared/i18n/refuges/<langue>.ts` par une personne qui la parle avant de l'ouvrir ; l'image de partage (`/fr/opengraph-image`) porte un titre en français ; le manifeste et la page hors ligne restent en français.
 
+**Refuges & Abris, réseau gardiens, lot 1 (27/12/2026, branche `partage-comptes/refuges-base-droits`)** : migration `supabase/migrations/20261227000000_refuges_gardiens.sql` (habilitations, déclarations, journal en ajout seul, fonctions seules portes d’entrée), interrupteur `NEXT_PUBLIC_REFUGES_GARDIENS` (éteint en ligne), lecture et appels côté site, essais dans un vrai PostgreSQL (PGlite). **La migration n’est appliquée dans aucun projet Supabase.** **Reste** : l’espace gardien (lot 2), l’administration (lot 3), le bloc de la fiche publique (lot 4), puis l’essai dans un projet Supabase de test.
+
 **Refuges & Abris, bilan du cahier des charges au 27/12/2026** : 7 807 lieux des Alpes et des Pyrénées, 1 566 liaisons avec quatre organismes publics.
 
 | Partie du cahier des charges | État |
@@ -114,7 +116,7 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 | Sources et partenaires (sections 14 et 15) | Inventaire et messages écrits, rien d'envoyé |
 | Champs du modèle (section 5) | Téléphones et e-mails écartés exprès (données personnelles). Manquent : description, adresse, couvertures, cuisine, paiement, animaux, conditions particulières, dates exceptionnelles. Massif connu pour 1 441 lieux, en France |
 | Historique des changements d'une fiche (section 18) | À développer ; seul Git garde les versions des fichiers |
-| Phase 3, gardiens et gestionnaires, et administration (section 16) | À développer. Attend Supabase Pro, le DPA, la confidentialité relue, l'envoi d'e-mails et un CAPTCHA |
+| Phase 3, gardiens et gestionnaires, et administration (section 16) | Base et droits écrits (lot 1), migration non appliquée, aucune page, éteinte en ligne. Ouverture : attend Supabase Pro, le DPA, la confidentialité relue, l'envoi d'e-mails et un CAPTCHA |
 | Phase 4, e-mails analysés, relances, notifications | À développer, après la phase 3 |
 | Phase 5, signalements modérés, alertes terrain, suivi d'un refuge | À développer, après la phase 3, avec une personne qui modère |
 | Phase 6, autres massifs d'Europe, import planifié | À développer ; l'import se lance à la main |
