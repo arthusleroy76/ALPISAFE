@@ -53,6 +53,14 @@ describe("createProviders", () => {
     expect(createProviders({ NEXT_PUBLIC_METEOTRENTINO_URL: "off" }).trentino.enabled).toBe(false);
     expect(createProviders({ NEXT_PUBLIC_GEOSPHERE_URL: "off" }).geosphere.enabled).toBe(false);
   });
+  it("donne les adresses par défaut des stations d'Autriche et d'Italie", () => {
+    const { tyrolStations, geosphere, bolzano, piemonte, trentino } = createProviders({});
+    expect(tyrolStations).toEqual({ enabled: true, url: "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson" });
+    expect(geosphere).toEqual({ enabled: true, url: "https://dataset.api.hub.geosphere.at/v1/station" });
+    expect(bolzano).toEqual({ enabled: true, url: "https://geoservices.buergernetz.bz.it/services/meteo/v1" });
+    expect(piemonte).toEqual({ enabled: true, url: "https://utility.arpa.piemonte.it/api_realtime" });
+    expect(trentino).toEqual({ enabled: true, url: "https://dati.meteotrentino.it/service.asmx" });
+  });
   it("relaie les mesures de neige du SLF, qu'on peut couper", () => {
     expect(createProviders({}).snowStations).toEqual({ enabled: true, url: "https://measurement-api.slf.ch/public/api/imis" });
     expect(createProviders({ NEXT_PUBLIC_SLF_SNOW_URL: "off" }).snowStations.enabled).toBe(false);

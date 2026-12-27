@@ -13,7 +13,7 @@ const service = () => vi.fn(async (url: string) => new Response(url.endsWith("/m
 
 describe("stations TAWES de GeoSphere Austria", () => {
   it("garde les stations actives de 800 m et plus ou des Länder de l'ouest alpin", () => {
-    expect(directory.map((s) => s.id)).toEqual(["90001", "90002", "90004"]);
+    expect(directory.map((s) => s.id)).toEqual(["90001", "90002", "90004", "90006"]);
   });
 
   it("lit la dernière heure, convertit les m/s en km/h et ne complète rien", () => {
@@ -37,7 +37,7 @@ describe("stations TAWES de GeoSphere Austria", () => {
     expect(urls.filter((url) => !url.endsWith("/metadata"))).toHaveLength(2);
     const asked = new URL(urls[1]);
     expect(asked.pathname).toBe("/v1/station/historical/tawes-v1-10min");
-    expect(asked.searchParams.get("station_ids")).toBe("90001,90002,90004");
+    expect(asked.searchParams.get("station_ids")).toBe("90001,90002,90004,90006");
     expect(asked.searchParams.get("parameters")).toBe("TL,FF,FFX,DD,SCHNEE");
     expect(asked.searchParams.get("start")).toBe("2026-12-27T06:05");
     expect(asked.searchParams.get("end")).toBe("2026-12-27T10:05");

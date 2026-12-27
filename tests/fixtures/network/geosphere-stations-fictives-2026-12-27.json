@@ -4,5 +4,6 @@
 {"id":"90002","name":"SOMMET FICTIF","state":"Steiermark","lat":47.09,"lon":12.79,"altitude":2900.0,"is_active":true},
 {"id":"90003","name":"VILLE FICTIVE","state":"Wien","lat":48.2,"lon":16.36,"altitude":170.0,"is_active":true},
 {"id":"90004","name":"MUETTE FICTIVE","state":"Tirol","lat":47.12,"lon":12.8,"altitude":900.0,"is_active":true},
-{"id":"90005","name":"FERMEE FICTIVE","state":"Tirol","lat":47.12,"lon":12.8,"altitude":900.0,"is_active":false}
+{"id":"90005","name":"FERMEE FICTIVE","state":"Tirol","lat":47.12,"lon":12.8,"altitude":900.0,"is_active":false},
+{"id":"90006","name":"VALLEE FICTIVE","state":"Tirol","lat":47.26,"lon":11.35,"altitude":580.0,"is_active":true}
 ]}
