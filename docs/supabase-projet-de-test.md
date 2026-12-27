@@ -9,16 +9,18 @@ Dans chaque étape, **Toi** désigne tes gestes, et **Claude** ce qu'une session
 - Aucune donnée réelle : pas de compte d'un proche ou d'un gardien, pas de sortie, pas de position. Seule exception, facultative : ta propre adresse (étapes 8 et 11).
 - Aucune clé secrète copiée où que ce soit. La clé secrète (`sb_secret_…`, ou l'ancienne `service_role`) donne tous les droits sur la base. Ces essais n'en ont pas besoin.
 - Aucune clé ni aucun mot de passe dans la conversation avec Claude.
+- Claude ne lit ni `.env.local` ni `.env.supabase-test`. Il les crée et les ouvre, toi seul les remplis.
 
 ## 2. Créer le projet
 
-L'offre gratuite donne deux projets actifs, comptés par personne ([facturation](https://supabase.com/docs/guides/platform/billing-on-supabase), lu le 27/12/2026). Le projet du site en est déjà un. Si tu en as deux autres actifs, arrête-toi et demande à Claude. Ne mets jamais en pause le projet du site.
+L'offre gratuite donne deux projets actifs, comptés par personne ([facturation](https://supabase.com/docs/guides/platform/billing-on-supabase), lu le 27/12/2026). Le projet du site en est déjà un. Si tu as déjà un autre projet actif en plus du site, arrête-toi et demande à Claude. Ne mets jamais en pause le projet du site.
 
 1. **Toi** : ouvre `supabase.com/dashboard` et demande un nouveau projet (« New project »). Tu dois voir un formulaire.
-2. **Toi** : donne un nom qui contient « test », par exemple `alpisafe-test`, et choisis l'offre **Free**.
+2. **Toi** : choisis une organisation dont l'offre est **Free** (l'offre se règle par organisation, pas par projet). Donne un nom qui contient « test », par exemple `alpisafe-test`. Si l'écran affiche un prix, ne valide pas et demande à Claude.
 3. **Toi** : invente le mot de passe de la base de données demandé par le formulaire, et range-le dans ton gestionnaire de mots de passe. Il ne sert à aucune étape d'ici.
 4. **Toi** : choisis la région **West EU (Paris), `eu-west-3`**, pas la région générale « Europe », qui peut te placer à Londres ou Zurich, hors de l'Union ([régions](https://supabase.com/docs/guides/platform/regions), lu le 27/12/2026). La région ne se change plus ensuite.
-5. **Toi** : valide. Tu dois arriver sur la page du projet. Les libellés exacts de ce formulaire ne figurent pas dans les pages lues.
+5. **Toi** : si le formulaire propose de couper l'API de données (« Data API »), laisse-la activée. Les essais et le site passent par elle, avec le schéma `public` exposé, ce qui est le réglage par défaut ([sécuriser l'API](https://supabase.com/docs/guides/api/securing-your-api), lu le 27/12/2026). Pour vérifier ensuite : **Integrations > Data API**, puis **Exposed schemas**.
+6. **Toi** : valide. Tu dois arriver sur la page du projet. Les libellés exacts de ce formulaire ne figurent pas dans les pages lues.
 
 Un projet gratuit peu utilisé pendant une semaine est mis en pause. Pour le relancer : ouvre-le et clique **Resume project** (possible pendant un an) ([pause](https://supabase.com/docs/guides/platform/free-project-pausing), lu le 27/12/2026).
 
@@ -30,9 +32,7 @@ Un projet gratuit peu utilisé pendant une semaine est mis en pause. Pour le rel
    **Ceci ne vaut que pour ce projet de test.** Sans confirmation, n'importe qui peut s'inscrire avec l'adresse d'un autre, par exemple celle d'un gardien ([essais](https://supabase.com/docs/guides/auth/testing-auth-flows), lu le 27/12/2026). Sur le projet du site, ce réglage reste activé.
 2. **Toi** : au même endroit, mets la longueur minimale du mot de passe à **10** ([mots de passe](https://supabase.com/docs/guides/auth/password-security), lu le 27/12/2026). La doc ne donne pas le libellé exact du champ.
 3. **Toi** : ne touche pas à **Enable CAPTCHA protection**, qui reste éteint ([captcha](https://supabase.com/docs/guides/auth/auth-captcha), lu le 27/12/2026). Allumé, il bloquerait les essais.
-4. **Toi** : **Authentication > URL Configuration**. Mets `http://localhost:3000` dans **Site URL** (`localhost` veut dire « cet ordinateur »).
-5. **Claude** : demande-lui « donne-moi l'adresse de mon ordinateur sur le réseau local ». Il répond quelque chose comme `192.168.1.20`.
-6. **Toi** : ajoute dans **Redirect URLs** ces deux lignes, la seconde avec ton adresse écrite en entier : `http://localhost:3000/**` et `http://192.168.1.20:3000/**` ([adresses de retour](https://supabase.com/docs/guides/auth/redirect-urls), lu le 27/12/2026). Ces adresses ne servent qu'aux liens reçus par e-mail. Pour une adresse chiffrée comme la seconde, la doc ne dit rien : non vérifié.
+4. **Toi** : **Authentication > URL Configuration**. Mets `http://localhost:3000` dans **Site URL** (`localhost` veut dire « cet ordinateur »), et ajoute `http://localhost:3000/**` dans **Redirect URLs** ([adresses de retour](https://supabase.com/docs/guides/auth/redirect-urls), lu le 27/12/2026). Ces adresses ne servent qu'aux liens reçus par e-mail (étape 11).
 
 ## 4. Construire la base : cinq fichiers, dans l'ordre
 
@@ -61,14 +61,17 @@ Pour chacun, un par un :
 
 ## 5. Contrôler
 
+Ni ce contrôle ni les essais n'ont encore tourné contre un vrai projet Supabase. Ils n'ont tourné que dans PGlite, un PostgreSQL 19 embarqué dans le dépôt. Le premier passage peut montrer des surprises.
+
 1. **Claude** : « copie `supabase/essais/controle-apres-migration.sql` ».
 2. **Toi** : colle-le dans le **SQL Editor** et clique **Run**. Ce fichier lit seulement, il ne change rien.
-3. Lis d'abord la dernière ligne, **Bilan**. Tu veux voir `0 à corriger, 0 à regarder`.
+3. Lis d'abord la ligne **Bilan**. Tu veux voir `0 à corriger, 0 à regarder`.
 
-| Colonne `resultat` | Que faire |
+| Ce que tu vois | Que faire |
 |---|---|
 | `OK` | Rien |
-| `À CORRIGER` (en tête du tableau) | Rejoue les cinq fichiers dans l'ordre, puis ce contrôle. Si la ligne reste, envoie-la à Claude |
+| `À CORRIGER` sur une ligne `Table … : colonnes`, `contraintes`, `index` ou `politiques` | Au premier passage, l'écart peut venir de la version de PostgreSQL. Ne rejoue rien, ne supprime rien. Copie le tableau et montre-le à Claude |
+| Autre `À CORRIGER` | Montre la ligne à Claude. S'il te le demande, rejoue les cinq fichiers dans l'ordre, puis ce contrôle |
 | `À REGARDER` | Envoie la ligne à Claude. Supabase peut avoir ajouté un objet de son côté |
 
 ## 6. Marquer le projet de test
@@ -80,39 +83,51 @@ La marque est ce qui permet aux essais et à la remise à zéro de s'exécuter. 
 
 ## 7. Remplir le fichier des essais
 
-1. **Claude** : « crée `.env.supabase-test` à partir de `.env.supabase-test.example` et ouvre-le ». Claude ne le relit jamais ensuite.
-2. **Toi** : remplis les quatre lignes, sans guillemets, puis enregistre.
+1. **Claude** : « crée `.env.supabase-test` à partir de `.env.supabase-test.example` et ouvre-le, sans le lire ».
+2. **Toi** : remplis les quatre premières lignes **entre les guillemets droits déjà là**, sans les effacer, puis enregistre. Sans eux, tout ce qui suit un `#` est perdu. Dans le mot de passe, n'utilise ni guillemet droit (`"`) ni barre oblique inversée.
 
 | Ligne | Ce que tu y mets |
 |---|---|
 | `ALPISAFE_TEST_SUPABASE_URL` | L'adresse du projet, `https://…supabase.co`, sans rien après. Bouton **Connect** du projet |
-| `ALPISAFE_TEST_PROJET` | La « référence » : la partie avant `.supabase.co`, retapée à la main. C'est ta déclaration que ce projet est le bon |
 | `ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY` | La clé **publique**, qui commence par `sb_publishable_`. **Settings > API Keys** ([clés](https://supabase.com/docs/guides/getting-started/api-keys), lu le 27/12/2026) |
+| `ALPISAFE_TEST_PROJET` | La « référence » : la partie avant `.supabase.co`, retapée à la main. C'est ta déclaration que ce projet est le bon |
 | `ALPISAFE_TEST_MOT_DE_PASSE` | Un mot de passe inventé pour les comptes fictifs, 10 caractères au moins, jamais un des tiens |
 
-Ne copie jamais la clé marquée **Secret**. S'il n'y a pas de clé `sb_publishable_`, crée-la sur la même page.
+Laisse `ALPISAFE_TEST_ADRESSES=""` vide pour l'instant. Ne copie jamais la clé marquée **Secret**. S'il n'y a pas de clé `sb_publishable_`, crée-la sur la même page.
 
 ## 8. Créer les comptes fictifs
 
 1. **Claude** : `npm run essai-supabase:comptes`. Tu dois voir « Comptes fictifs prêts » (six rôles), puis une ligne qui commence par `insert into public.refuge_administrateurs`.
 2. **Toi** : colle cette ligne dans le **SQL Editor** et clique **Run**. Le premier administrateur est ajouté.
 
-Si la commande s'arrête, son message dit quoi faire. Les deux cas probables :
+Si la commande s'arrête, son message dit quoi faire :
 
-- **Confirm email resté activé** : refais l'étape 3, supprime les comptes non confirmés (**Authentication > Users**), relance.
-- **Adresses `…@exemple.test` refusées** : soit tu ajoutes une ligne `ALPISAFE_TEST_ADRESSES=` avec une adresse à toi (le script en tire `nom+rôle@domaine`), soit tu crées les six comptes toi-même dans **Authentication > Users > Add user**, avec la case **Auto confirm user** cochée. Cette case est connue par le [code du tableau de bord](https://github.com/supabase/supabase/blob/master/apps/studio/components/interfaces/Auth/Users/CreateUserModal.tsx), pas par la doc (lu le 27/12/2026). Les adresses à utiliser sont décrites dans `.env.supabase-test.example`.
+| Message | Que faire |
+|---|---|
+| `Variable manquante : …` | Remplis la ligne nommée (étape 7) |
+| `La marque du projet de test est absente` | Refais l'étape 6, sur le projet de test |
+| `L'API de données est coupée…` | Étape 2, point 5 |
+| `L'adresse du projet est injoignable` | Connexion, adresse, projet en pause |
+| `La clé est refusée` | Recopie la clé publique |
+| `« Confirm email » est resté activé` | Refais l'étape 3, supprime les comptes non confirmés (**Authentication > Users**), relance |
+| `Supabase refuse les adresses fictives` | Voir ci-dessous |
+
+**Adresses refusées**, première issue : remplis la ligne `ALPISAFE_TEST_ADRESSES=""` déjà présente en bas du fichier, entre les guillemets, avec une adresse à toi. Le script en tire `nom+rôle@domaine`.
+
+Seconde issue : crée les six comptes dans **Authentication > Users > Add user**. Choisis la création d'un compte (fenêtre « Create a new user »), pas **Send invitation**, qui laisse le compte non confirmé. Garde la case **Auto confirm user?** cochée et tape le mot de passe de l'étape 7. Les six adresses sont `ordinaire.alpisafe@exemple.test`, `contributeur.alpisafe@exemple.test`, `gardien.alpisafe@exemple.test`, `second-gardien.alpisafe@exemple.test`, `gestionnaire.alpisafe@exemple.test` et `administrateur.alpisafe@exemple.test`. Puis **Claude** relance `npm run essai-supabase:comptes`, qui affiche la ligne à coller. Cette issue n'a pas été essayée : la fenêtre est connue par le [code du tableau de bord](https://github.com/supabase/supabase/blob/master/apps/studio/components/interfaces/Auth/Users/CreateUserModal.tsx) (lu le 27/12/2026), et rien ne dit qu'elle accepte une adresse en `.test`.
 
 ## 9. Lancer les essais
 
-1. **Claude** : `npm run essai-supabase`.
-2. Lis le compte rendu : une ligne `Réussi` ou `Raté` par essai, puis le ménage, puis `Bilan : … réussis, … ratés`. Les essais emploient deux refuges inventés.
+1. **Claude** : `npm run essai-supabase -- --garder`.
+2. Lis le compte rendu : une ligne `Réussi` ou `Raté` par essai, puis `Gardé en base, sur les refuges fictifs`, puis `Bilan : … réussis, … ratés`. Les essais emploient deux refuges inventés. `--garder` y laisse des habilitations, une déclaration publiée et une proposition en attente, pour le téléphone. Sans cette option, un ménage retire tout.
 3. S'il y a un `Raté`, demande à Claude d'expliquer la ligne. Si le message parle de `refuge_frequence`, la limite de 60 écritures par heure est atteinte : attends une heure, ou fais la remise à zéro (étape 12).
 
 ## 10. Voir le site en local, sur ce projet
 
 `.env.local` est le fichier de réglages du site sur ton ordinateur. Toi seul le remplis.
 
-1. **Toi** : ouvre ou crée `.env.local` à la racine du projet (demande à Claude où). S'il contient déjà des lignes Supabase, celles du vrai projet, mets un `#` devant pour les garder de côté.
+1. **Claude** : « ouvre `.env.local` sans le lire, et crée-le s'il manque ». Ce fichier est caché : passe par Claude plutôt que par le Finder.
+   **Toi** : s'il contient déjà des lignes Supabase, celles du vrai projet, mets un `#` devant pour les garder de côté.
 2. **Toi** : ajoute, avec les noms exacts de `.env.example` :
 
 ```
@@ -122,9 +137,9 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 NEXT_PUBLIC_REFUGES_GARDIENS=true
 ```
 
-L'adresse et la clé publique sont celles de l'étape 7. **Ces interrupteurs s'allument en local seulement. Ne les ajoute jamais dans Vercel**, qui héberge le site en ligne.
+Recopie toi-même l'adresse et la clé publique de l'étape 7, puis enregistre. **Ces interrupteurs s'allument en local seulement. Ne les ajoute jamais dans Vercel**, qui héberge le site en ligne.
 
-3. **Claude** : `npm run build && npm run start`. Le site répond sur `http://localhost:3000`, et sur `http://192.168.1.20:3000` (ton adresse) depuis un téléphone du même Wi-Fi. Après tout changement dans `.env.local`, il faut relancer cette commande.
+3. **Claude** : `npm run build && npm run start`, puis « donne-moi l'adresse de mon ordinateur sur le réseau local ». Il répond quelque chose comme `192.168.1.20`. Le site répond sur `http://localhost:3000`, et sur `http://192.168.1.20:3000` (ton adresse) depuis un téléphone du même Wi-Fi. Après tout changement dans `.env.local`, il faut relancer cette commande.
 4. **Toi** : connecte-toi avec `administrateur.alpisafe@exemple.test` (ou ton adresse `+administrateur`) et le mot de passe de l'étape 7. La page `/fr/refuges/administration` doit s'afficher.
 5. Pour le téléphone : [liste à cocher](supabase-essai-telephone.md).
 
@@ -132,7 +147,7 @@ Ce qui a été vu le 27/12/2026, sur l'ordinateur seul, avec une fausse adresse 
 
 ## 11. Facultatif : essayer les vrais e-mails
 
-Sur l'**ordinateur** seulement. Sur le téléphone, le lien reçu renvoie vers `localhost`, donc nulle part (vu le 27/12/2026 sur la page de retour).
+Sur l'**ordinateur** seulement, pas sur le téléphone : les liens des e-mails de confirmation reviennent vers `http://localhost` (vu le 27/12/2026 sur la page de retour).
 
 Le service d'e-mail fourni envoie **2 messages par heure**, et seulement aux membres de ton organisation Supabase (onglet **Team**) ([e-mails](https://supabase.com/docs/guides/auth/auth-smtp), lu le 27/12/2026). Aucune adresse de tiers, aucun service d'envoi (SMTP) payant.
 
@@ -142,18 +157,22 @@ Le service d'e-mail fourni envoie **2 messages par heure**, et seulement aux mem
 4. **Toi** : essaie « Mot de passe oublié ? » si tu veux.
 5. **Toi** : supprime ce compte (« Supprimer mon compte »), puis désactive de nouveau **Confirm email** si tu relances les essais.
 
-## 12. Remise à zéro
+## 12. Ménage et remise à zéro
 
-1. **Claude** : `npm run essai-supabase:menage` retire les habilitations et déclarations d'essai. Avec `npm run essai-supabase:menage -- --supprimer-les-comptes`, les six comptes partent aussi.
-2. Le journal et les déclarations retirées restent. Pour tout vider : **Claude** copie `supabase/essais/remise-a-zero.sql`, **toi** vérifie le nom du projet, colle et clique **Run**. Sans la marque, il refuse et n'efface rien. Il retire aussi l'administrateur : recolle la ligne de l'étape 8 avant de nouveaux essais.
+1. **Claude** : `npm run essai-supabase:menage` retire les habilitations et les déclarations des deux refuges fictifs, y compris celles faites au téléphone. Ce qui a été saisi sur un autre refuge reste.
+2. Avec `npm run essai-supabase:menage -- --supprimer-les-comptes`, les six comptes partent aussi. Sans administrateur, la commande les garde et le dit ; son message donne l'option `--sans-menage` pour les supprimer quand même.
+3. Le journal et les déclarations retirées restent. Pour tout vider : **Claude** copie `supabase/essais/remise-a-zero.sql`, **toi** vérifie le nom du projet, colle et clique **Run**. Sans la marque, il refuse et n'efface rien. Il retire aussi l'administrateur : recolle la ligne de l'étape 8 avant de nouveaux essais.
 
 ## 13. À la fin
 
-1. **Toi** : mets le projet en pause (**Settings > General > Project availability > Pause Project**) ou supprime-le pour de bon (**Settings > General > Delete project**, sans retour possible) ([suppression](https://supabase.com/docs/guides/platform/delete-project), lu le 27/12/2026). Vérifie le nom deux fois.
-2. **Toi** : retire les quatre lignes de `.env.local`, ou remets tes anciennes lignes. Supprime `.env.supabase-test` si le projet n'existe plus.
+1. **Claude** : arrête le site lancé à l'étape 10.
+2. **Toi** : retire les quatre lignes ajoutées dans `.env.local`, et enlève le `#` devant tes anciennes lignes. N'ajoute rien dans Vercel.
+3. **Toi** : mets le projet de test en pause (**Settings > General > Project availability > Pause Project**) ou supprime-le pour de bon (**Settings > General > Delete project**, sans retour possible) ([suppression](https://supabase.com/docs/guides/platform/delete-project), lu le 27/12/2026). Vérifie le nom deux fois.
+4. Si le projet n'existe plus, supprime `.env.supabase-test`.
 
 ## Ce que ces essais ne prouvent pas
 
+- Que le contrôle SQL et les essais scriptés sont justes sur un vrai projet Supabase : avant ton premier passage, ils n'ont tourné que dans PGlite (PostgreSQL 19 embarqué).
 - Que le projet du site se comporte pareil : ses réglages, ses données et son historique diffèrent.
 - La tenue sous beaucoup de personnes en même temps. Deux envois lancés ensemble ne prouvent pas qu'ils se sont croisés dans la base.
 - Le CAPTCHA, un vrai service d'envoi d'e-mails, les sauvegardes, la pause d'un projet.
