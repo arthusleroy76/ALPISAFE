@@ -140,3 +140,27 @@ describe("demande notée sans date", () => {
     expect(state(confirmStep(dated, "organisation"), "organisation").state).toBe("renseignee");
   });
 });
+
+describe("sortie faite", () => {
+  const done = (outing: SavedOuting): SavedOuting => ({ ...outing, status: "faite", done: { on: "2027-01-02", note: "" } });
+
+  it("ne demande plus rien : une étape vide est « Non noté », une étape écrite reste renseignée", () => {
+    const outing = done(markLater(visit(draft(), "conditions"), "meteo"));
+    for (const step of ["meteo", "conditions", "organisation", "repli"] as const) expect(state(outing, step)).toMatchObject({ state: "jamais", word: "Non noté", detail: "" });
+    expect(state(outing, "lieu")).toMatchObject({ state: "renseignee", word: "Renseignée" });
+    expect(state(outing, "relire")).toMatchObject({ state: "jamais", word: "", detail: "Ce qui est noté." });
+  });
+
+  it("donne le jour fait quand la sortie n'a jamais eu de date", () => {
+    expect(state(done(draft()), "lieu").detail).toMatch(/ · Samedi 2 janvier$/);
+  });
+
+  it("n'écrit ni « À revoir » ni « À compléter », les raisons restent", () => {
+    const moved = state(done(withWhen(withForecastRead(dated(), 1000, "2027-01-02"), { date: "2027-01-09" })), "meteo");
+    expect(moved).toMatchObject({ state: "renseignee", word: "Renseignée" });
+    expect(moved.reasons).toHaveLength(1);
+    const full = withContent(dated(), "organisation", { prep: { night: { planned: true, hut: "Refuge fictif", booking: "complet", bookedFor: "", bookedHut: "" } } });
+    expect(state(done(full), "organisation").state).toBe("renseignee");
+    expect(state(done(checkStep(withContent(dated(), "repli", { prep: { triggers: "Vent" } }), "repli", at)), "repli").state).toBe("verifiee");
+  });
+});

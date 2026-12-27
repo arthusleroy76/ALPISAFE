@@ -38,6 +38,7 @@ describe("onglets du haut", () => {
   });
   it("signale l'entrée courante d'après la page et l'onglet", () => {
     expect(currentNavId("/fr/carte", null)).toBe("carte");
+    expect(currentNavId("/fr/sorties", null)).toBe("preparer");
     expect(currentNavId("/fr/carte", "couches")).toBe("carte");
     expect(currentNavId("/fr/carte", "sortie")).toBe("carte");
     expect(currentNavId("/fr/carte/outils", "sortie")).toBe("preparer");

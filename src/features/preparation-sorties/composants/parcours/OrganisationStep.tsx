@@ -16,6 +16,7 @@ import type { HutArea } from "@/features/refuges/logique/refuges";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
+import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { providers } from "@/shared/providers";
 import { Gate, NeedPlace } from "./Gate";
 import { MiniMap } from "./MiniMap";
@@ -28,7 +29,6 @@ const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalog
 const t = fr.prepare.organisation;
 const SHOWN = 8;
 const BOOKINGS = ["a-faire", "demandee", "confirmee", "complet"] as const;
-const kilometres = (metres: number) => (metres / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 });
 
 /** `area` à `null` : la trace jointe n'est pas encore lue. */
 function Huts({ area, onPick }: { area: HutArea | null; onPick: (name: string) => void }) {
@@ -47,9 +47,10 @@ function Huts({ area, onPick }: { area: HutArea | null; onPick: (name: string) =
           <ul className="prep-list">
             {search.answer.huts.slice(0, SHOWN).map((hut) => (
               <li key={hut.id}>
-                <button type="button" aria-label={t.choose(hut.name)} onClick={() => onPick(hut.name.slice(0, HUT_MAX))}>
+                <button type="button" aria-label={t.choose(hut.name)} aria-describedby={`refuge-${hut.id}`} onClick={() => onPick(hut.name.slice(0, HUT_MAX))}>
                   <strong>{hut.name}</strong>
-                  <span>{[hut.kind, hut.altitude !== null && `${hut.altitude} m`, t.distance(kilometres(hut.distanceM), along), hut.state].filter(Boolean).join(" · ")}</span>
+                  <span id={`refuge-${hut.id}`}>{[hut.kind, hut.altitude !== null && formatElevation(hut.altitude), t.distance(hut.distanceM < 100 ? t.closer : formatDistance(hut.distanceM), along), hut.state && fr.refuges.state(hut.state)].filter(Boolean).join(" · ")}</span>
+                  <em aria-hidden="true">{t.around.choose}</em>
                 </button>
               </li>
             ))}

@@ -1,0 +1,48 @@
+/* Espace gardien : un seul bloc, les champs séparés par l'espace, aucun filet. */
+.gardien { display: grid; gap: 1rem; justify-items: start; min-width: 0; padding: clamp(1rem, 4vw, 2rem); border: 1px solid transparent; border-radius: 1.5rem; background: var(--as-surface); overflow-wrap: anywhere; }
+.gardien > *, .gardien-contenu > * { justify-self: stretch; min-width: 0; }
+.gardien-contenu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; justify-items: start; }
+/* La zone d'annonce vide ne prend pas de place, mais reste là pour les lecteurs d'écran. */
+.gardien-contenu > [aria-live]:empty { margin-bottom: -1rem; }
+.gardien-contenu > div > .button { margin-top: .75rem; }
+.gardien > .button, .gardien-contenu > .button, .gardien-contenu > div > .button { justify-self: start; }
+.page-text .gardien p { margin: 0; font-size: 1rem; }
+.page-text .gardien h2 { margin: 2.25rem 0 .5rem; font-size: 1.35rem; font-weight: 500; letter-spacing: -.01em; }
+.page-text .gardien .gardien-nom { margin: 0 0 .25rem; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 300; }
+.page-text .gardien .notice { margin: .5rem 0; }
+/* Amené à l'écran, un message ne se colle pas au bord. */
+.gardien [data-retour] { scroll-margin: 1rem 0; }
+.gardien h3 { margin: 0; font-size: 1rem; font-weight: 600; }
+.page-text .gardien .fold h2 { margin: 1.5rem 0 0; }
+.gardien .fold-title { font-size: 1.35rem; font-weight: 500; }
+.gardien .fold-body:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; padding-top: .75rem; }
+.page-text .gardien .gardien-meta { font-size: .875rem; color: var(--as-ink-muted); }
+.gardien-meta b { color: var(--as-ink); font-weight: 600; }
+.gardien-champ, .gardien-periodes { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.gardien-champ + .gardien-champ { margin-top: 2rem; }
+.page-text .gardien .gardien-dit { font-size: 1.125rem; font-weight: 500; white-space: pre-line; }
+.page-text .gardien [data-zone="restrictions"] .gardien-dit, .page-text .gardien [data-zone="information"] .gardien-dit { font-size: 1rem; font-weight: 400; }
+.gardien-valeur { display: grid; justify-items: start; gap: .15rem; }
+.gardien-valeur + .gardien-valeur { margin-top: .75rem; }
+.gardien-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.gardien .button { min-height: 44px; max-width: 100%; white-space: normal; text-align: center; }
+/* Les actions discrètes partent du bord du texte, même passées à la ligne. */
+.gardien .button-quiet { padding-inline: 0; border: 0; border-radius: .25rem; }
+/* Relecture en échec : l'avertissement suit le défilement, au-dessus des valeurs qu'il concerne. */
+.gardien-releve:has(.notice-warn) { position: sticky; top: 0; z-index: 2; background: var(--as-surface); }
+/* Un bouton atteint au clavier, ou un message amené à l'écran, s'arrête sous cet avertissement. */
+:root:has(.gardien-releve .notice-warn) { scroll-padding-top: 9rem; }
+.gardien-form { display: grid; gap: .9rem; padding: 1rem; border-radius: 1rem; background: var(--as-surface-alt); border: 1px solid transparent; }
+.gardien-choix { margin: 0; padding: 0; border: 0; display: grid; }
+.gardien-choix legend { padding: 0; font-size: .875rem; font-weight: 500; }
+.gardien-choix label { display: flex; align-items: center; gap: .6rem; min-height: 44px; cursor: pointer; }
+.gardien-choix input { flex: none; width: 1.1rem; height: 1.1rem; }
+.gardien-dates { display: flex; flex-wrap: wrap; gap: .75rem; }
+.gardien-dates > label { flex: 1 1 12rem; }
+.gardien textarea { width: 100%; padding: .6rem .8rem; border: 1px solid var(--as-ink-muted); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font: 400 1rem var(--as-font-text); resize: vertical; }
+.gardien-question, .gardien-question > div:first-child { display: grid; gap: .6rem; }
+.page-text .gardien ul.gardien-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.page-text .gardien .gardien-liste li { margin: 0; }
+.gardien-liste button { display: grid; gap: .15rem; width: 100%; min-height: 44px; padding: .8rem 1rem; text-align: left; border: 1px solid transparent; border-radius: 1rem; background: var(--as-surface-alt); color: var(--as-ink); font: inherit; }
+.gardien-liste button:hover { border-color: var(--as-accent); }
+.gardien-liste span { font-size: .875rem; }

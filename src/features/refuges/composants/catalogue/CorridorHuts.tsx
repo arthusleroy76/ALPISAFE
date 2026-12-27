@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { createCatalogue } from "@/features/refuges/donnees/catalogue";
+import { readState } from "@/features/refuges/logique/catalogue/claims";
 import { aroundScope, distanceText, fullDay, inArea, stateLine } from "@/features/refuges/logique/catalogue/around";
 import { CORRIDOR_RADII_M, nearby, type Nearby } from "@/features/refuges/logique/catalogue/corridor";
 import type { TrackSegment } from "@/shared/gpx/types";
@@ -24,12 +25,13 @@ type OnPick = ((name: string) => void) | null;
 function Row({ found, today, onPick }: { found: Nearby; today: string; onPick: OnPick }) {
   const label = found.name ?? refugeLabels.unnamed(found.category);
   const facts = [found.name && refugeLabels.categories[found.category], refugeLabels.altitude(found.altitude), distanceText(found.distanceM)];
+  const states = ["ouverture", "gardiennage"] as const;
+  const bothUnknown = states.every((field) => readState(found, field, today).reliability === "inconnu");
   return (
     <li>
       <strong>{label}</strong>
       <span>{facts.filter(Boolean).join(" · ")}</span>
-      <span>{stateLine(found, "ouverture", today)}</span>
-      <span>{stateLine(found, "gardiennage", today)}</span>
+      {bothUnknown ? <span>{a.unknownStates}</span> : states.map((field) => <span key={field}>{stateLine(found, field, today)}</span>)}
       {found.missingSince && <span>{a.missing(fullDay(found.missingSince))}</span>}
       <div className="prep-links">
         <a href={refugeLabels.sheetHref(found.id)} target="_blank" rel="noopener" aria-label={fr.routes.newTab(`${refugeLabels.sheet} : ${label}`)}>{fr.routes.newTab(refugeLabels.sheet)}</a>

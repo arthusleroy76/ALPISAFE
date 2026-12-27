@@ -461,5 +461,8 @@ Décision de la personne (4/12/2026) : **Supabase, région UE**, pour la future 
 - **Limites à connaître** ([liste de mise en production](https://supabase.com/docs/guides/platform/going-into-prod)) : sécurité par lignes (RLS) obligatoire côté base, sauvegardes non téléchargeables sur Free, limites d'envoi d'e-mails d'authentification (deux chiffres contradictoires sur la page : 2 par heure et 30 nouveaux utilisateurs par heure ; à vérifier dans le tableau de bord), CAPTCHA disponible à l'inscription.
 - **Verdict pour le prototype** : l'offre Free ne convient pas à des données d'utilisateurs (pas de sauvegarde, pause) ; la marketplace exige au moins Pro. **Coût et DPA à confirmer avant de brancher quoi que ce soit.** Aucun identifiant secret côté client.
 
+## Outil d’essai : PGlite (développement seulement, ajouté le 27/12/2026)
+PostgreSQL compilé en WebAssembly ([`@electric-sql/pglite`](https://github.com/electric-sql/pglite) 0.6.4), **licence Apache 2.0** (champ `license` du paquet installé), gratuit. Sert à essayer la migration des refuges et ses droits sur la machine et en CI, sans réseau ni serveur. Jamais envoyé au navigateur. Ne remplace pas un essai dans un projet Supabase.
+
 ## Hébergement (séparé des données terrain)
 Vercel (hébergement) et Supabase (base, comptes, stockage, temps réel) sont envisagés. Offres, quotas, coûts et région des données : à vérifier. Rien n'est branché.

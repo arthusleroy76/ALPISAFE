@@ -15,6 +15,11 @@ describe("liste et carte", () => {
     expect(ids(listed(points, null, null))).toEqual(["a", "z", "sans"]);
   });
 
+  it("un guillemet ou une parenthèse en tête de nom ne le fait pas passer devant", () => {
+    const quoted = [point("z", "Zed", 45, 6), point("l", "\"Là de Gàvet\"", 45, 6), point("m", "(Mir)", 45, 6), point("a", "Alpha", 46, 7)];
+    expect(ids(listed(quoted, null, null))).toEqual(["a", "l", "m", "z"]);
+  });
+
   it("seulement la partie visible de la carte quand elle est donnée", () => {
     expect(ids(listed(points, [5.9, 44.9, 6.2, 45.2], null))).toEqual(["z", "sans"]);
   });
@@ -24,6 +29,23 @@ describe("liste et carte", () => {
     expect(ids(rows)).toEqual(["sans", "z", "a"]);
     expect(rows[0].distanceM).toBe(0);
     expect(listed(points, null, null)[0].distanceM).toBeNull();
+  });
+
+  it("depuis le centre de la carte, au plus près de lui, sans distance à afficher", () => {
+    const rows = listed(points, null, null, { lat: 45.1, lng: 6.1 });
+    expect(ids(rows)).toEqual(["sans", "z", "a"]);
+    expect(rows.map((row) => row.distanceM)).toEqual([null, null, null]);
+  });
+
+  it("la position de la personne l'emporte sur le centre de la carte", () => {
+    const rows = listed(points, null, { lat: 46, lng: 7 }, { lat: 45, lng: 6 });
+    expect(ids(rows)).toEqual(["a", "sans", "z"]);
+    expect(rows[0].distanceM).toBe(0);
+  });
+
+  it("à égale distance du centre, le nom départage", () => {
+    const same = [point("sans", null, 45, 6), point("z", "Zed", 45, 6), point("a", "Alpha", 45, 6)];
+    expect(ids(listed(same, null, null, { lat: 45.5, lng: 6.5 }))).toEqual(["a", "z", "sans"]);
   });
 
   it("points de la carte : position, identifiant et catégorie seulement", () => {

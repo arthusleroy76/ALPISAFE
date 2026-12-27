@@ -60,6 +60,11 @@ export type Providers = {
   accounts: { enabled: boolean; url: string; publicKey: string };
   /** Onglet et page Refuges & Abris : catalogue en fichiers servis par le site, rien n'est envoyé à un tiers. `languages` : langues ouvertes en plus du français. */
   catalogue: { enabled: boolean; languages: TranslatedLocale[] };
+  /**
+   * Réseau gardiens de Refuges & Abris : déclarations d'un refuge gardées dans la base. Demande les comptes et le
+   * catalogue ; éteint en ligne (`docs/superpowers/specs/2026-12-27-refuges-gardiens-design.md`).
+   */
+  guardians: { enabled: boolean };
 };
 
 const DEFAULT_OPENFREEMAP = "https://tiles.openfreemap.org";
@@ -232,6 +237,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     gibs: wmsService(env.NEXT_PUBLIC_GIBS_WMTS_URL || DEFAULT_GIBS),
     accounts: accounts(env),
     catalogue: catalogue(env),
+    guardians: { enabled: env.NEXT_PUBLIC_REFUGES_GARDIENS === "true" && accounts(env).enabled && catalogue(env).enabled },
   };
 }
 
@@ -264,6 +270,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_OPEN_METEO_URL: process.env.NEXT_PUBLIC_OPEN_METEO_URL,
   NEXT_PUBLIC_CATALOGUE_ENABLED: process.env.NEXT_PUBLIC_CATALOGUE_ENABLED,
   NEXT_PUBLIC_REFUGES_LANGUES: process.env.NEXT_PUBLIC_REFUGES_LANGUES,
+  NEXT_PUBLIC_REFUGES_GARDIENS: process.env.NEXT_PUBLIC_REFUGES_GARDIENS,
   NEXT_PUBLIC_SLF_BULLETIN_URL: process.env.NEXT_PUBLIC_SLF_BULLETIN_URL,
   NEXT_PUBLIC_METEOSWISS_SMN_URL: process.env.NEXT_PUBLIC_METEOSWISS_SMN_URL,
   NEXT_PUBLIC_HUBEAU_URL: process.env.NEXT_PUBLIC_HUBEAU_URL,

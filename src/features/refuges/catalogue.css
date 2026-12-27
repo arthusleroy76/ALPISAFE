@@ -20,6 +20,15 @@
 .catalogue-panel .fold .field :is(input, select) { background: var(--as-surface); }
 .catalogue-panel .checks { border: 0; padding: 0; margin: 0; }
 .catalogue-panel .checks label { border-bottom: 0; }
+/* Filtres : case carrée, vide tant qu’elle n’est pas cochée, comme les listes de matériel de Préparer. La pilule du site, avec son point, s’y lisait comme déjà cochée. */
+.catalogue-panel .checks input[type="checkbox"] { position: static; display: grid; place-content: center; width: 1.5rem; height: 1.5rem; border: 1.5px solid var(--as-ink); border-radius: .3rem; background: var(--as-surface); }
+.catalogue-panel .checks input[type="checkbox"]::after { content: none; }
+.catalogue-panel .checks input[type="checkbox"]:checked { background: var(--as-ink); }
+.catalogue-panel .checks input[type="checkbox"]:checked::after { content: ""; position: static; width: .4rem; height: .8rem; margin: -.15rem 0 0; border: solid var(--as-surface); border-width: 0 2px 2px 0; border-radius: 0; background: none; transform: rotate(45deg); }
+@media (forced-colors: active), print {
+  .catalogue-panel .checks input[type="checkbox"] { appearance: auto; }
+  .catalogue-panel .checks input[type="checkbox"]:checked::after { content: none; }
+}
 /* Hauteur gardée pendant la lecture : la liste ou la fiche qui arrive ne pousse pas les crédits hors de l’écran. */
 .catalogue-loading { min-height: 100dvh; }
 .catalogue-types { display: flex; flex-wrap: wrap; column-gap: 1rem; }
@@ -42,6 +51,9 @@
 .sheet-block li { display: grid; justify-items: start; }
 .sheet-block li a { display: inline-flex; align-items: center; min-height: 44px; }
 .sheet-block .sheet-official { display: grid; gap: .9rem; }
+/* « À venir » se détache plus que deux déclarations entre elles ; « Recharger » s'aligne sur le texte à la ligne. */
+.sheet-block .sheet-upcoming { margin-top: .8rem; font-weight: 600; }
+.sheet-block .catalogue-around .button-quiet { padding-inline: 0; }
 .sheet-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .9rem; }
 .sheet-state { display: grid; gap: .1rem; align-content: start; }
 .sheet-state h4 { font-size: .82rem; font-weight: 400; color: var(--as-ink-muted); }
@@ -52,6 +64,9 @@
 .sheet-facts dt { color: var(--as-ink-muted); }
 .sheet-facts dd { text-align: right; }
 .sheet-facts small { display: block; font-size: .78rem; color: var(--as-ink-muted); }
+/* « Inconnu : … » et le site du refuge, sous les liens des sources, se lisent depuis la gauche. */
+.sheet-facts > .sheet-unknown, .sheet-block ul + .sheet-facts > div { display: block; }
+.sheet-unknown dd, .sheet-block ul + .sheet-facts dd { text-align: left; }
 .sheet-state .sheet-facts { margin-top: .35rem; font-size: .85rem; }
 .sheet-state .sheet-facts > div { display: block; }
 .sheet-state .sheet-facts dd { text-align: left; }

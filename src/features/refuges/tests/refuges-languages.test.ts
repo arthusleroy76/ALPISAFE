@@ -116,6 +116,14 @@ describe("textes par langue", () => {
     expect(at("en").catalogueTexts.unknownAltitude(1)).toContain("its altitude");
   });
 
+  it("l'ordre depuis le centre ne se dit qu'à partir de deux lieux", () => {
+    for (const locale of LOCALES) {
+      const { inView, inViewFromCentre } = at(locale).catalogueTexts;
+      expect([0, 1].map(inViewFromCentre), locale).toEqual([0, 1].map(inView));
+      expect(inViewFromCentre(2), locale).not.toBe(inView(2));
+    }
+  });
+
   it("états inconnus : en allemand les noms gardent leur majuscule", () => {
     expect(at("de").catalogueTexts.unknownStates(["ouverture"])).toContain(`${de.states.gardiennage} und ${de.states.espaceHiver}`);
     expect(at("en").catalogueTexts.unknownStates(["ouverture"])).toContain("staffing and winter room");
