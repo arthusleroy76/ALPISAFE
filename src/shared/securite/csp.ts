@@ -39,6 +39,7 @@ export function browserOrigins(providers: Providers): string[] {
     providers.search.osm.enabled && providers.search.osm.url,
     providers.dwdWms.enabled && providers.dwdWms.url,
     providers.rainviewer.enabled && providers.rainviewer.url,
+    providers.gibs.enabled && providers.gibs.url,
   ];
   const origins = addresses.flatMap((address) => (address ? [originOf(address)] : [])).filter((origin): origin is string => !!origin && origin !== "null");
   return [...new Set(origins)];

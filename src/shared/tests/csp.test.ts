@@ -78,6 +78,12 @@ describe("politique de sécurité du contenu (CSP)", () => {
     for (const name of ["connect-src", "img-src"]) expect(off[name]).not.toContain("https://view.eumetsat.int");
   });
 
+  it("ouvre NASA GIBS à connect-src et img-src, et le ferme avec « off »", () => {
+    for (const name of ["connect-src", "img-src"]) expect(policy[name]).toContain("https://gibs.earthdata.nasa.gov");
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_GIBS_WMTS_URL: "off" }), { dev: false }));
+    for (const name of ["connect-src", "img-src"]) expect(off[name]).not.toContain("https://gibs.earthdata.nasa.gov");
+  });
+
   it("accepte les images des webcams de Windy, et les cartes dessinées par la page", () => {
     expect(policy["img-src"]).toEqual(expect.arrayContaining(["'self'", "data:", "blob:", "https://imgproxy.windy.com"]));
     expect(policy["worker-src"]).toEqual(expect.arrayContaining(["'self'", "blob:"]));
