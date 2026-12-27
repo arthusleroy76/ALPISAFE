@@ -111,6 +111,8 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
   const prep = readPrep(data.prep);
   if (data.version !== SAVED_VERSION || !isText(data.id) || !data.id || !isText(data.savedAt) || (!track && !prep?.place)) return null;
   const rating = readRating(data.rating);
+  const done = readDone(data.done);
+  const status = readStatus(data.status);
   const checkpoints = readCheckpoints(data.checkpoints);
   const planB = data.planB && typeof data.planB === "object" ? node(data.planB) : null;
   return {
@@ -118,8 +120,9 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     id: data.id,
     savedAt: data.savedAt,
     title: text(data.title, TITLE_MAX) || "Sortie sans nom",
-    status: readStatus(data.status),
-    done: readDone(data.done),
+    // Faite sans jour lisible : la question est reposée à la personne.
+    status: status === "faite" && !done ? "preparation" : status,
+    done,
     main: track,
     variant: readVariant(data.variant, rating.activity),
     timing: readTiming(data.timing),

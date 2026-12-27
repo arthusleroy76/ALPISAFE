@@ -30,7 +30,7 @@ Pas de statistique, de cumul de dénivelé, de série ni de comparaison : ce ser
 
 ## Règles
 
-- **Dernier jour** = date + nombre de jours − 1 (`parseDays`, 1 si vide ou illisible) ; pour une période, sa fin. Une sortie est passée quand son dernier jour est avant aujourd'hui, heure de l'appareil. En cours : aujourd'hui entre les deux. Une période compte à son premier jour pour le tri.
+- **Dernier jour** = date + nombre de jours − 1 (`parseDays`, 1 si vide ou illisible) ; pour une période, sa fin. Une sortie est passée quand son dernier jour est avant aujourd'hui, heure de l'appareil. En cours : aujourd'hui entre les deux, pour une sortie datée seulement. Une période dit quand on pourrait partir, pas qu'on est parti : elle s'affiche sans compte à rebours et se trie à son premier jour, puis à sa fin une fois commencée, pour ne pas passer devant une sortie datée de demain.
 - **La personne le dit elle-même.** Une date passée ne rend jamais une sortie « faite » toute seule.
 - Nouvel état `faite` dans `OutingStatus`, et nouveau champ `done: { on: string; note: string } | null` dans `SavedOuting` : jour où la course a été faite, et ce qu'on en retient (600 caractères). `null` pour toutes les sorties enregistrées avant.
 - « Faite » : le jour est la date de la sortie. Sans date (ou avec une période), le jour est demandé, au plus tard aujourd'hui.
@@ -48,12 +48,12 @@ Crée une nouvelle sortie sans date, en préparation, avec un nouvel identifiant
 
 ### Garder une copie
 
-Les sorties ne sont que dans ce navigateur. Safari les efface après sept jours d'utilisation sans visite du site, sauf si AlpiSafe est ajouté à l'écran d'accueil ([WebKit](https://webkit.org/tracking-prevention/), lu le 27/12/2026). Un carnet de plusieurs saisons ne peut pas dépendre de ça.
+Les sorties ne sont que dans ce navigateur. Safari les efface après sept jours d'utilisation sans interaction avec le site ; l'application ajoutée à l'écran d'accueil n'est pas concernée, mais garde ses données à part ([WebKit](https://webkit.org/tracking-prevention/), lu le 27/12/2026). Un carnet de plusieurs saisons ne peut pas dépendre de ça.
 
 - « Télécharger une copie » : `alpisafe-sorties-AAAA-MM-JJ.json`, toutes les sorties de l'appareil. La page dit que le fichier contient les traces et les prénoms notés.
 - « Reprendre une copie » : lit le fichier sur l'appareil, rien n'est envoyé. Chaque sortie passe par `readSavedOuting`, comme le stockage.
-- Une sortie absente de l'appareil est ajoutée, avec son identifiant et sa date d'enregistrement. Une sortie identique est laissée. Une sortie présente dans une autre version n'est **pas** remplacée : la page la nomme et propose « Prendre la version du fichier », ou de laisser.
-- Le résultat est dit en chiffres : ajoutées, déjà là, illisibles. Un fichier d'un autre genre, trop gros ou abîmé le dit, et rien ne change.
+- Une sortie absente de l'appareil est ajoutée, avec son identifiant et sa date d'enregistrement. Une sortie identique est laissée. Une sortie présente dans une autre version n'est **pas** remplacée : la page la nomme, donne la date d'enregistrement des deux versions et propose « Prendre la version du fichier », ou de laisser.
+- Le résultat est dit en chiffres : ajoutées, déjà là, illisibles. Un fichier d'un autre genre, trop gros ou abîmé le dit, et rien ne change. Une copie trop grosse pour être reprise le dit dès le téléchargement.
 
 ## Où on y arrive
 

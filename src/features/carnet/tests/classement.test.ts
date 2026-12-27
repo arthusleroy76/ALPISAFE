@@ -32,9 +32,10 @@ describe("classement du carnet", () => {
     expect(found.next?.id).toBe("encours");
     expect(ids(found.past)).toEqual(["hier", "vieille"]);
   });
-  it("trie une période à son premier jour", () => {
-    const found = arrange([sortie("date", { date: "2027-04-05" }), period("2027-04-01", "2027-04-10")], TODAY);
-    expect(found.next?.id).toBe("periode");
+  it("trie une période à son premier jour, puis à sa fin une fois commencée", () => {
+    expect(arrange([sortie("date", { date: "2027-04-05" }), period("2027-04-01", "2027-04-10")], TODAY).next?.id).toBe("periode");
+    const started = arrange([period("2027-03-01", "2027-05-31"), sortie("demain", { date: "2027-03-28" })], TODAY);
+    expect([started.next?.id, ...ids(started.upcoming)]).toEqual(["demain", "periode"]);
   });
   it("met dans « Un jour » les sorties sans date, reportées comprises", () => {
     const found = arrange([sortie("sans"), sortie("reportee", { status: "reportee" }), sortie("illisible", { date: "n'importe" })], TODAY);
@@ -63,5 +64,9 @@ describe("compte à rebours", () => {
     expect(countdown(sortie("a", { date: "2027-03-30" }), TODAY)).toEqual({ kind: "dans", days: 3 });
     expect(countdown(sortie("a", { date: "2027-11-01" }), "2027-10-30")).toEqual({ kind: "dans", days: 2 });
     expect(countdown(sortie("a", { date: "2027-03-26", days: "2" }), TODAY)).toEqual({ kind: "encours" });
+  });
+  it("ne compte rien pour une période : elle ne dit pas quand on part", () => {
+    expect(countdown(period("2027-03-01", "2027-05-31"), TODAY)).toBeNull();
+    expect(countdown(period("2027-04-01", "2027-04-10"), TODAY)).toBeNull();
   });
 });

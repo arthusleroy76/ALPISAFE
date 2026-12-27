@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
+import { flushSync } from "react-dom";
 import { COPY_MAX_BYTES, readCopy, writeCopy } from "@/features/carnet/logique/copie";
-import { replaceOuting, restoreOutings } from "@/features/preparation-sorties/donnees/outing-store";
+import { replaceOuting, restoreOutings, type Conflict } from "@/features/preparation-sorties/donnees/outing-store";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { frCarnet } from "@/shared/i18n/fr-carnet";
 import { downloadFile } from "@/shared/stockage/files";
@@ -11,15 +12,21 @@ const t = frCarnet.copy;
 
 type Said = { text: string; failed: boolean };
 
+const moment = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short" });
+const momentOf = (savedAt: string) => (Number.isNaN(Date.parse(savedAt)) ? t.unknownDate : moment.format(new Date(savedAt)));
+
 /** Le fichier est lu et écrit sur l'appareil. Une version différente d'une sortie gardée attend une réponse. */
 export function CopySection({ outings }: { outings: SavedOuting[] }) {
   const [said, setSaid] = useState<Said | null>(null);
-  const [conflicts, setConflicts] = useState<SavedOuting[]>([]);
+  const [conflicts, setConflicts] = useState<Conflict[]>([]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const refuse = (text: string) => setSaid({ text, failed: true });
 
   const download = () => {
-    const { name, text } = writeCopy(outings, new Date());
+    const { name, text, tooBig } = writeCopy(outings, new Date());
     downloadFile(new File([text], name, { type: "application/json" }));
+    setSaid(tooBig ? { text: t.tooBig, failed: true } : null);
   };
 
   const restore = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -44,7 +51,12 @@ export function CopySection({ outings }: { outings: SavedOuting[] }) {
     }
   };
 
-  const settle = (outing: SavedOuting) => setConflicts((list) => list.filter((other) => other.id !== outing.id));
+  /** La ligne traitée disparaît : le clavier va au conflit suivant, sinon au titre. */
+  const settle = (outing: SavedOuting) => {
+    const next = conflicts[conflicts.findIndex(({ file }) => file.id === outing.id) + 1]?.file.id;
+    flushSync(() => setConflicts((all) => all.filter(({ file }) => file.id !== outing.id)));
+    (next ? list.current?.querySelector<HTMLElement>(`[data-conflict="${CSS.escape(next)}"] button`) : heading.current)?.focus();
+  };
   const take = async (outing: SavedOuting) => {
     try {
       await replaceOuting(outing);
@@ -58,8 +70,8 @@ export function CopySection({ outings }: { outings: SavedOuting[] }) {
 
   return (
     <section className="carnet-group carnet-copy" aria-labelledby="carnet-copy-title">
-      <h2 id="carnet-copy-title" className="carnet-kicker">{t.title}</h2>
-      <p className="carnet-meta">{t.where} {t.holds}</p>
+      <h2 ref={heading} id="carnet-copy-title" tabIndex={-1} className="carnet-kicker">{t.title}</h2>
+      <p className="carnet-meta">{t.where}{outings.length > 0 && ` ${t.holds}`}</p>
       <div className="carnet-actions">
         {outings.length > 0 && <button type="button" className="button" onClick={download}>{t.download}</button>}
         <label className="button button-quiet">
@@ -72,12 +84,15 @@ export function CopySection({ outings }: { outings: SavedOuting[] }) {
       {conflicts.length > 0 && (
         <div className="carnet-conflicts">
           <p>{t.conflicts}</p>
-          <ul>
-            {conflicts.map((outing) => (
-              <li key={outing.id}>
-                <strong>{outing.title}</strong>
-                <button type="button" className="button" onClick={() => void take(outing)} aria-label={t.takeFor(outing.title)}>{t.take}</button>
-                <button type="button" className="button button-quiet" onClick={() => settle(outing)} aria-label={t.leaveFor(outing.title)}>{t.leave}</button>
+          <ul ref={list}>
+            {conflicts.map(({ file, kept }) => (
+              <li key={file.id} data-conflict={file.id}>
+                <strong>{file.title}</strong>
+                <p className="carnet-meta">
+                  {t.inFile(momentOf(file.savedAt))} {kept ? t.here(momentOf(kept.savedAt), kept.title === file.title ? "" : kept.title) : t.hereUnreadable}
+                </p>
+                <button type="button" className="button" onClick={() => void take(file)} aria-label={t.takeFor(file.title)}>{t.take}</button>
+                <button type="button" className="button button-quiet" onClick={() => settle(file)} aria-label={t.leaveFor(file.title)}>{t.leave}</button>
               </li>
             ))}
           </ul>

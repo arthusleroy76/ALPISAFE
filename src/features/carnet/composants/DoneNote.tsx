@@ -16,12 +16,22 @@ export function DoneNote({ title, note, save }: { title: string; note: string; s
   const pending = useRef<{ text: string; timer: number } | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
-  const flush = async () => {
+  /** Les écritures se suivent : fermer attend celle qui est en route. */
+  const writing = useRef(Promise.resolve(true));
+
+  const flush = () => {
     const waiting = pending.current;
-    if (!waiting) return;
+    if (!waiting) return writing.current;
     pending.current = null;
     window.clearTimeout(waiting.timer);
-    setKept(await save(waiting.text));
+    writing.current = writing.current.then(async () => {
+      const ok = await save(waiting.text);
+      // Un texte refusé reste à écrire, sauf si la personne a tapé depuis.
+      if (!ok) pending.current ??= { text: waiting.text, timer: 0 };
+      setKept(ok);
+      return ok;
+    });
+    return writing.current;
   };
   const latest = useRef(flush);
   useEffect(() => {
@@ -30,9 +40,12 @@ export function DoneNote({ title, note, save }: { title: string; note: string; s
   // La ligne peut disparaître ou la page se fermer avant la fin de l'attente.
   useEffect(() => {
     const leave = () => void latest.current();
+    const hidden = () => document.visibilityState === "hidden" && leave();
     window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", hidden);
     return () => {
       window.removeEventListener("pagehide", leave);
+      document.removeEventListener("visibilitychange", hidden);
       leave();
     };
   }, []);
@@ -43,8 +56,9 @@ export function DoneNote({ title, note, save }: { title: string; note: string; s
     if (pending.current) window.clearTimeout(pending.current.timer);
     pending.current = { text, timer: window.setTimeout(() => void latest.current(), WAIT_MS) };
   };
-  const close = () => {
-    void flush();
+  const close = async () => {
+    // Rien ne se ferme tant que le texte n'est pas gardé.
+    if (!(await flush())) return;
     flushSync(() => setDraft(null));
     toggle.current?.focus();
   };
@@ -66,10 +80,11 @@ export function DoneNote({ title, note, save }: { title: string; note: string; s
               <textarea autoFocus rows={5} maxLength={NOTE_MAX} value={draft} onChange={(event) => write(event.target.value)} onBlur={() => void flush()} />
             </label>
           </div>
-          <button type="button" className="button" onClick={close}>{t.closeNote}</button>
+          <button type="button" className="button" onClick={() => void close()}>{t.closeNote}</button>
         </>
       )}
-      <p role="status" className="hint">{kept === null ? "" : kept ? t.noteKept : t.said.failed}</p>
+      <p role="status" className={kept ? "hint" : "sr-only"}>{kept ? t.noteKept : ""}</p>
+      {kept === false && <p role="alert" className="notice notice-warn">{t.noteFailed}</p>}
     </div>
   );
 }

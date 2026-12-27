@@ -83,7 +83,10 @@ function List({ status, outings, onRead }: ListProps) {
             const sheet = isOpen ? sheetFromSaved(outing, { includeNames: false }) : null;
             return (
               <li key={outing.id}>
-                <p><strong>{outing.title}</strong></p>
+                <p>
+                  <strong>{outing.title}</strong>
+                  {outing.status !== "preparation" && <> · <span className="pill">{fr.saved.status[outing.status]}</span></>}
+                </p>
                 <p className="hint">{t.savedOn(formatSavedAt(outing.savedAt, when))}{outing.main?.demo ? " · trace fictive" : ""}</p>
                 {!outing.main && <p className="hint">{t.needsTrack}</p>}
                 {(outing.prep || outing.main) && (

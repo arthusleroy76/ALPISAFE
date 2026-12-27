@@ -29,6 +29,11 @@ const outing: SavedOuting = {
 };
 
 describe("sortie enregistrée", () => {
+  it("repose la question quand une sortie dite faite n'a pas de jour lisible", () => {
+    for (const done of [null, undefined, { on: "hier", note: "" }]) expect(readSavedOuting({ ...outing, status: "faite", done })?.status).toBe("preparation");
+    expect(readSavedOuting({ ...outing, status: "faite", done: { on: "2026-12-05", note: "" } })?.status).toBe("faite");
+  });
+
   it("relit le jour fait et la note, et les tient pour vides sur les anciennes sorties", () => {
     const { done, ...older } = outing;
     expect(done).toBeNull();

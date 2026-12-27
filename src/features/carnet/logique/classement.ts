@@ -31,7 +31,9 @@ export function arrange(outings: SavedOuting[], today: string): Carnet {
     else (last < today ? carnet.past : carnet.upcoming).push(outing);
   }
   const first = (outing: SavedOuting) => datesOf(outing).first;
-  carnet.upcoming.sort((a, b) => first(a).localeCompare(first(b)));
+  // Une période commencée dit seulement jusqu'à quand : elle ne passe pas devant une sortie datée de demain.
+  const soonest = (outing: SavedOuting) => (!outing.details.date && first(outing) < today ? datesOf(outing).last : first(outing));
+  carnet.upcoming.sort((a, b) => soonest(a).localeCompare(soonest(b)));
   carnet.past.sort((a, b) => first(b).localeCompare(first(a)));
   carnet.done.sort((a, b) => doneDay(b).localeCompare(doneDay(a)));
   carnet.next = carnet.upcoming.shift() ?? null;
@@ -40,8 +42,9 @@ export function arrange(outings: SavedOuting[], today: string): Carnet {
 
 export type Countdown = { kind: "aujourdhui" | "demain" | "encours" } | { kind: "dans"; days: number };
 
-/** Pour une sortie à venir ou en cours. */
-export function countdown(outing: SavedOuting, today: string): Countdown {
+/** Pour une sortie datée, à venir ou en cours. `null` pour une période : elle dit quand on pourrait partir. */
+export function countdown(outing: SavedOuting, today: string): Countdown | null {
+  if (!isDay(outing.details.date)) return null;
   const days = daysBetween(today, datesOf(outing).first);
   if (days < 0) return { kind: "encours" };
   return days === 0 ? { kind: "aujourdhui" } : days === 1 ? { kind: "demain" } : { kind: "dans", days };

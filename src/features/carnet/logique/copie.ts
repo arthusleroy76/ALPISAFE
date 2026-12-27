@@ -7,17 +7,18 @@ const FORMAT = 1;
 /** Une trace pèse au plus 10 Mo : la borne laisse plusieurs saisons et arrête un fichier qui figerait le téléphone. */
 export const COPY_MAX_BYTES = 100 * 1024 * 1024;
 
-export function writeCopy(outings: SavedOuting[], now: Date): { name: string; text: string } {
-  return {
-    name: `alpisafe-sorties-${localDay(now)}.json`,
-    text: JSON.stringify({ app: APP, format: FORMAT, madeAt: now.toISOString(), outings }),
-  };
+/** `tooBig` : le fichier se télécharge, mais dépasse ce que la reprise accepte. */
+export function writeCopy(outings: SavedOuting[], now: Date, max = COPY_MAX_BYTES): { name: string; text: string; tooBig: boolean } {
+  const text = JSON.stringify({ app: APP, format: FORMAT, madeAt: now.toISOString(), outings });
+  return { name: `alpisafe-sorties-${localDay(now)}.json`, text, tooBig: new Blob([text]).size > max };
 }
+
+const isMoment = (value: unknown): value is string => typeof value === "string" && !Number.isNaN(Date.parse(value));
 
 export type CopyRead = { status: "ok"; outings: SavedOuting[]; unreadable: number } | { status: "trop-gros" | "abime" | "autre" };
 
 /** Chaque sortie passe par la même lecture que le stockage. Un identifiant répété ne compte qu'une fois. */
-export function readCopy(text: string, bytes = text.length): CopyRead {
+export function readCopy(text: string, bytes = text.length, now = new Date()): CopyRead {
   if (bytes > COPY_MAX_BYTES) return { status: "trop-gros" };
   let data: unknown;
   try {
@@ -25,14 +26,16 @@ export function readCopy(text: string, bytes = text.length): CopyRead {
   } catch {
     return { status: "abime" };
   }
-  const { app, format, outings } = (data ?? {}) as Record<string, unknown>;
+  const { app, format, madeAt, outings } = (data ?? {}) as Record<string, unknown>;
   if (app !== APP || format !== FORMAT || !Array.isArray(outings)) return { status: "autre" };
+  // Une heure d'enregistrement illisible ferait planter les listes qui l'affichent.
+  const fallback = isMoment(madeAt) ? madeAt : now.toISOString();
   const found = new Map<string, SavedOuting>();
   let unreadable = 0;
   for (const raw of outings) {
     const outing = readSavedOuting(raw);
     if (!outing) unreadable += 1;
-    else if (!found.has(outing.id)) found.set(outing.id, outing);
+    else if (!found.has(outing.id)) found.set(outing.id, isMoment(outing.savedAt) ? outing : { ...outing, savedAt: fallback });
   }
   return { status: "ok", outings: [...found.values()], unreadable };
 }

@@ -18,8 +18,8 @@ export function OutingRow({ outing, today, actions, past }: { outing: SavedOutin
       <Link className="carnet-name" href={prepHref(done ? "relire" : (outing.prep?.step ?? "lieu"), outing.id)} prefetch={false}>{outing.title}</Link>
       {when && <p className="carnet-meta">{when}</p>}
       {where && <p className="carnet-meta">{where}</p>}
-      {done && <DoneNote title={outing.title} note={outing.done?.note ?? ""} save={(note) => actions.note(outing.id, note)} />}
       <OutingActions outing={outing} today={today} actions={actions} past={past} />
+      {done && <DoneNote title={outing.title} note={outing.done?.note ?? ""} save={(note) => actions.note(outing.id, note)} />}
     </li>
   );
 }

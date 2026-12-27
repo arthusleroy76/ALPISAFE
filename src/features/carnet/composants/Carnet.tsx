@@ -38,7 +38,7 @@ function Outings({ outings, actions }: { outings: SavedOuting[]; actions: Carnet
   const shared = { today, actions };
   return (
     <>
-      {next && <NextOuting outing={next} {...shared} />}
+      {next && <NextOuting key={next.id} outing={next} {...shared} />}
       <Group id="carnet-past" title={t.groups.past} outings={past} past {...shared} />
       <Group id="carnet-upcoming" title={t.groups.upcoming} outings={upcoming} {...shared} />
       <Group id="carnet-someday" title={t.groups.someday} outings={someday} {...shared} />

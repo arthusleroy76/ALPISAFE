@@ -1,4 +1,5 @@
 /** « Relire » : ce qu'il reste à vérifier, ce que personne n'a évalué, ce qui est noté. Aucun verdict. */
+import { fr } from "@/shared/i18n/fr";
 import { SIGN_LABELS } from "@/shared/i18n/fr-pictos";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
@@ -26,11 +27,6 @@ const SOURCES: Record<PrepPlace["source"], string> = {
   alpisafe: "massif AlpiSafe", ign: "IGN", osm: "OpenStreetMap", c2c: "camptocamp.org", gpx: "ton fichier GPX", carte: "point pris sur la carte",
 };
 
-const STATE_LINES = {
-  reportee: "Sortie reportée.",
-  annulee: "Sortie annulée. Tout ce qui est noté reste là.",
-  faite: "Sortie faite. Tout ce qui est noté reste là.",
-};
 const daysSince = (day: string, now: Date) => Math.round((Date.parse(localDay(now)) - Date.parse(day)) / 86_400_000);
 
 /** L'âge d'une observation, écrit sans le juger. */
@@ -74,7 +70,7 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   const { night } = prep;
 
   if (outing.status !== "preparation") {
-    note("lieu", "etat", "État de la sortie", STATE_LINES[outing.status]);
+    note("lieu", "etat", "État de la sortie", fr.prepare.status[outing.status]);
   }
 
   if (!when) check("lieu", "date", "Date", outing.status === "reportee" ? "Sortie reportée : aucune nouvelle date." : "Date pas encore fixée.", "Compléter");

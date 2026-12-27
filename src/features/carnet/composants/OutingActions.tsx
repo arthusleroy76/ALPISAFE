@@ -4,6 +4,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { dayFor } from "@/features/carnet/logique/gestes";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { fr } from "@/shared/i18n/fr";
 import { frCarnet as t } from "@/shared/i18n/fr-carnet";
 import { DayAsk } from "./DayAsk";
 import type { CarnetActions } from "./useCarnet";
@@ -21,6 +22,7 @@ export function OutingActions({ outing, today, actions, past = false, children }
   const toggle = useRef<HTMLButtonElement>(null);
   const panel = useId();
   const { title, status } = outing;
+  const words = fr.saved.status;
 
   const did = () => {
     const day = dayFor(outing, today);
@@ -39,9 +41,9 @@ export function OutingActions({ outing, today, actions, past = false, children }
         {children}
         {past && (
           <>
-            <button type="button" className="button" onClick={did} aria-label={t.answer(t.done, title)}>{t.done}</button>
-            <button type="button" className="button" onClick={() => void actions.postpone(outing)} aria-label={t.answer(t.postponed, title)}>{t.postponed}</button>
-            <button type="button" className="button" onClick={() => void actions.cancel(outing)} aria-label={t.answer(t.cancelled, title)}>{t.cancelled}</button>
+            <button type="button" className="button" onClick={did} aria-label={t.answer(words.faite, title)}>{words.faite}</button>
+            <button type="button" className="button" onClick={() => void actions.postpone(outing)} aria-label={t.answer(words.reportee, title)}>{words.reportee}</button>
+            <button type="button" className="button" onClick={() => void actions.cancel(outing)} aria-label={t.answer(words.annulee, title)}>{words.annulee}</button>
           </>
         )}
         <button ref={toggle} type="button" className="button button-quiet carnet-more" aria-expanded={open} aria-controls={panel} aria-label={t.moreFor(title)}
@@ -57,11 +59,11 @@ export function OutingActions({ outing, today, actions, past = false, children }
         ) : (
           <>
             {status === "faite" ? (
-              <button type="button" className="button button-quiet" onClick={() => void actions.notDone(outing)}>{t.notDone}</button>
+              <button type="button" className="button button-quiet" onClick={() => void actions.notDone(outing)} aria-label={t.answer(t.notDone, title)}>{t.notDone}</button>
             ) : (
-              !past && <button type="button" className="button button-quiet" onClick={did}>{t.didIt}</button>
+              !past && <button type="button" className="button button-quiet" onClick={did} aria-label={t.answer(t.didIt, title)}>{t.didIt}</button>
             )}
-            <button type="button" className="button button-quiet" onClick={() => void actions.again(outing)}>{t.again}</button>
+            <button type="button" className="button button-quiet" onClick={() => void actions.again(outing)} aria-label={t.answer(t.again, title)}>{t.again}</button>
             <button type="button" className="button button-quiet" onClick={() => setDoomed(true)} aria-label={t.answer(t.remove, title)}>{t.remove}</button>
           </>
         )}

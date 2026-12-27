@@ -28,6 +28,7 @@ test("carnet vide : une phrase, un bouton, aucune partie, hors des moteurs de re
   await expect(page.getByRole("link", { name: "Préparer une sortie", exact: true }).and(page.locator(".button"))).toHaveAttribute("href", "/fr/preparer");
   await expect(heading(page, "Garder une copie")).toBeVisible();
   await expect(page.getByRole("button", { name: "Télécharger une copie" })).toHaveCount(0);
+  await expect(page.getByText("Le fichier contient")).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("heading", { level: 2 })).toHaveCount(1);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.locator(".site-header").getByRole("link", { name: /^Préparer/ })).toHaveAttribute("aria-current", "page");
@@ -94,7 +95,7 @@ test("une date passée se dit faite ; la note reste après rechargement", async 
   await expect(page.getByText("Partir plus tôt.")).toBeVisible();
 
   await more(page, "Course passée").click();
-  await page.getByRole("button", { name: "Pas faite, finalement" }).click();
+  await page.getByRole("button", { name: "Pas faite, finalement : Course passée" }).click();
   await expect(heading(page, "Date passée")).toBeVisible();
   await page.getByRole("button", { name: "Faite : Course passée" }).click();
   await expect(page.getByText("Partir plus tôt.")).toBeVisible();
@@ -104,7 +105,7 @@ test("sans date ou avant sa date, le jour de la course est demandé, au plus tar
   await seed(page, [outing({ id: "reve", title: "Sans date" }), outing({ id: "demain", title: "Plus tard", date: day(1) })]);
   for (const title of ["Sans date", "Plus tard"]) {
     await more(page, title).click();
-    await page.getByRole("button", { name: "Je l’ai faite" }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: `Je l’ai faite : ${title}` }).click();
     const field = page.getByLabel("Jour de la sortie");
     await expect(field).toBeFocused();
     await expect(field).toHaveAttribute("max", day(0));
@@ -132,7 +133,7 @@ test("une date passée se reporte ou s'annule", async ({ page }) => {
 test("repartir d'une sortie en crée une sans date, et laisse l'ancienne", async ({ page }) => {
   await seed(page, ALL());
   await more(page, "Course faite").click();
-  await page.getByRole("button", { name: "Repartir de cette sortie" }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Repartir de cette sortie : Course faite" }).click();
   await expect(said(page)).toHaveText("Nouvelle préparation de Course faite, sans date, dans « Un jour ».");
   await expect(part(page, "Un jour").getByRole("link", { name: "Course faite" })).toBeFocused();
   const both = (await stored(page)).filter((item) => item.title === "Course faite");
@@ -156,7 +157,8 @@ test("la suppression se confirme, puis s'annonce", async ({ page }) => {
 
 test("une copie se télécharge puis se reprend, sans rien remplacer sans le demander", async ({ page }) => {
   await seed(page, ALL());
-  await expect(page.getByText(/Safari peut les effacer après sept jours/)).toBeVisible();
+  await expect(page.getByText(/Safari peut les effacer après sept jours d’utilisation sans que tu te serves/)).toBeVisible();
+  await expect(page.getByText("Le fichier contient tes traces et les prénoms notés.")).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Télécharger une copie" }).click();
   const file = await download;
@@ -207,7 +209,7 @@ test("un enregistrement depuis la carte garde le jour fait et la note", async ({
   const [{ title }] = await stored(page);
   await page.goto("/fr/sorties");
   await more(page, title).click();
-  await page.getByRole("button", { name: "Je l’ai faite" }).click();
+  await page.getByRole("button", { name: `Je l’ai faite : ${title}` }).click();
   await page.getByLabel("Jour de la sortie").fill(day(-1));
   await page.getByRole("button", { name: "Noter comme faite" }).click();
   await page.getByRole("button", { name: `Noter : ${title}` }).click();
@@ -241,4 +243,123 @@ test("la préparation d'une sortie faite le dit, et « Relire » mène au carnet
   await expect(page.getByRole("main")).not.toContainText("Date passée : le");
   await page.getByRole("link", { name: "Voir mes sorties" }).click();
   await expect(page).toHaveURL(/\/fr\/sorties$/);
+});
+
+test("supprimer la prochaine sortie ne laisse aucune confirmation ouverte sur la suivante", async ({ page }) => {
+  await seed(page, [outing({ id: "a", title: "Première", date: day(1) }), outing({ id: "b", title: "Suivante", date: day(5) })]);
+  await more(page, "Première").click();
+  await page.getByRole("button", { name: "Supprimer : Première" }).click();
+  await page.getByRole("button", { name: "Confirmer la suppression : Première" }).click();
+  await expect(part(page, "Prochaine sortie").getByRole("heading", { level: 3 })).toHaveText("Suivante");
+  await expect(page.getByRole("button", { name: /^Confirmer la suppression/ })).toHaveCount(0);
+  await expect(more(page, "Suivante")).toHaveAttribute("aria-expanded", "false");
+});
+
+test("une période n'a pas de compte à rebours", async ({ page }) => {
+  await seed(page, [outing({ id: "a", period: { from: day(-10), to: day(40) } })]);
+  const next = part(page, "Prochaine sortie");
+  await expect(next.locator(".carnet-date")).toHaveText(/^Entre le .+ et le .+$/);
+  await expect(next.getByText("En cours")).toHaveCount(0);
+});
+
+test("une note qui ne s'écrit pas reste dans le champ, et le dit", async ({ page }) => {
+  await seed(page, [outing({ id: "a", status: "faite", date: day(-3), done: { on: day(-3), note: "" } })]);
+  await page.getByRole("button", { name: "Noter : a" }).click();
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    (window as unknown as { heal: () => void }).heal = () => { IDBObjectStore.prototype.put = put; };
+    IDBObjectStore.prototype.put = () => { throw new DOMException("plein", "QuotaExceededError"); };
+  });
+  const field = page.getByLabel("Ce que tu retiens de a");
+  await field.fill("Texte à ne pas perdre");
+  await page.getByRole("button", { name: "Terminé" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "La note n’est pas gardée." })).toBeVisible();
+  await expect(field).toHaveValue("Texte à ne pas perdre");
+  await page.evaluate(() => (window as unknown as { heal: () => void }).heal());
+  await page.getByRole("button", { name: "Terminé" }).click();
+  await expect(field).toHaveCount(0);
+  expect((await stored(page))[0].done?.note).toBe("Texte à ne pas perdre");
+});
+
+test("la note s'écrit quand la page est cachée, sans attendre", async ({ page }) => {
+  await page.clock.install();
+  await seed(page, [outing({ id: "a", status: "faite", date: day(-3), done: { on: day(-3), note: "" } })]);
+  await page.getByRole("button", { name: "Noter : a" }).click();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.getByLabel("Ce que tu retiens de a").fill("Avant de fermer");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect.poll(async () => (await stored(page))[0].done?.note).toBe("Avant de fermer");
+});
+
+test("un geste qui échoue laisse le clavier où il est", async ({ page }) => {
+  await seed(page, [outing({ id: "a", title: "Passée", date: day(-2) })]);
+  await page.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException("plein", "QuotaExceededError"); }; });
+  const button = page.getByRole("button", { name: "Faite : Passée" });
+  await button.click();
+  await expect(page.getByRole("alert").filter({ hasText: "Rien n’a changé." })).toBeVisible();
+  await expect(button).toBeFocused();
+});
+
+test("une sortie supprimée ailleurs quitte la liste", async ({ page }) => {
+  await seed(page, [outing({ id: "a", title: "Partie ailleurs", date: day(-2) })]);
+  await expect(page.getByRole("link", { name: "Partie ailleurs" })).toBeVisible();
+  await clearOutings(page);
+  await page.getByRole("button", { name: "Faite : Partie ailleurs" }).click();
+  await expect(said(page)).toHaveText("Cette sortie a été supprimée ailleurs.");
+  await expect(page.getByRole("link", { name: "Partie ailleurs" })).toHaveCount(0);
+});
+
+test("un conflit de copie donne les deux dates, et le clavier passe au suivant", async ({ page }) => {
+  await seed(page, [outing({ id: "a", title: "Nom d'ici" }), outing({ id: "b", title: "Seconde" })]);
+  const later = (id: string, title: string) => ({ ...outing({ id, title }), savedAt: "2027-01-15T09:30:00.000Z" });
+  const file = { app: "alpisafe", format: 1, madeAt: "2027-01-16T00:00:00.000Z", outings: [later("a", "Nom du fichier"), { ...later("b", "Seconde"), details: { area: "Autre", date: "", days: "", participants: [], checks: {} } }] };
+  await page.getByLabel("Reprendre une copie").setInputFiles({ name: "copie.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  const conflicts = page.locator(".carnet-conflicts li");
+  await expect(conflicts.first()).toContainText("Dans le fichier : enregistrée le 15/01/2027");
+  await expect(conflicts.first()).toContainText("Ici : enregistrée le 01/12/2026");
+  await expect(conflicts.first()).toContainText("sous le nom « Nom d'ici »");
+  await expect(conflicts.nth(1)).not.toContainText("sous le nom");
+  await page.getByRole("button", { name: "Laisser : Nom du fichier" }).click();
+  await expect(page.getByRole("button", { name: "Prendre la version du fichier : Seconde" })).toBeFocused();
+  await page.getByRole("button", { name: "Prendre la version du fichier : Seconde" }).click();
+  await expect(page.getByRole("heading", { name: "Garder une copie" })).toBeFocused();
+});
+
+test("au clavier, « Plus » et son panneau viennent avant la note", async ({ page }) => {
+  await seed(page, [outing({ id: "a", status: "faite", date: day(-3), done: { on: day(-3), note: "Une note." } })]);
+  await page.getByRole("link", { name: "a", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(more(page, "a")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Pas faite, finalement : a" })).toBeFocused();
+  const panel = (await page.getByRole("button", { name: "Pas faite, finalement : a" }).boundingBox())!;
+  const note = (await page.getByText("Une note.").boundingBox())!;
+  expect(panel.y).toBeLessThan(note.y);
+});
+
+test("la carte ne propose pas de reporter une sortie faite, et la page hors ligne dit l'état", async ({ page }) => {
+  await page.goto("/fr/preparer");
+  await page.getByText("Importer un GPX").click();
+  await page.getByLabel("Fichier .gpx").setInputFiles("tests/fixtures/montee-fictive.gpx");
+  await expect.poll(async () => (await stored(page)).length).toBe(1);
+  const [{ title }] = await stored(page);
+  await page.goto("/fr/sorties");
+  await more(page, title).click();
+  await page.getByRole("button", { name: `Je l’ai faite : ${title}` }).click();
+  await page.getByLabel("Jour de la sortie").fill(day(-1));
+  await page.getByRole("button", { name: "Noter comme faite" }).click();
+  await expect(part(page, "Faites (1)")).toBeVisible();
+
+  await page.goto("/fr/hors-ligne");
+  await expect(page.getByRole("list", { name: "Sorties gardées sur cet appareil" }).locator(".pill")).toHaveText("Faite");
+
+  await page.goto("/fr/carte/outils?onglet=sortie");
+  await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
+  await page.getByRole("button", { name: `Ouvrir ${title}` }).click();
+  await expect(page.locator(".outing-header .pill")).toHaveText("Faite");
+  await expect(page.getByRole("button", { name: "Reporter ou annuler" })).toHaveCount(0);
 });

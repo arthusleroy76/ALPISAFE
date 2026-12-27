@@ -66,7 +66,9 @@ export function OutingHeader({ track, outing, section }: { track: LoadedTrack; o
       <div className="outing-header-top">
         <p className="outing-header-name">{name}</p>
         {status !== "preparation" && <><span className="sr-only">, </span><span className="pill">{fr.saved.status[status]}</span></>}
-        <button ref={toggle} type="button" className="button" aria-expanded={open} aria-controls="outing-report" onClick={() => setOpen((now) => !now)}>{fr.outingHeader.openReport}</button>
+        {status !== "faite" && (
+          <button ref={toggle} type="button" className="button" aria-expanded={open} aria-controls="outing-report" onClick={() => setOpen((now) => !now)}>{fr.outingHeader.openReport}</button>
+        )}
       </div>
       <p className="outing-header-meta">
         <span>{area || `${fr.outingHeader.areaMissing}${start ? ` · ${fr.outingHeader.start(`${coordinates.format(start.lat)}, ${coordinates.format(start.lon)}`)}` : ""}`}</span>
@@ -86,7 +88,7 @@ export function OutingHeader({ track, outing, section }: { track: LoadedTrack; o
           {note.undo && <button type="button" className="button" disabled={saving} onClick={() => void restore(note.undo!)}>{fr.outingHeader.undo}</button>}
         </div>
       )}
-      {open && (
+      {open && status !== "faite" && (
         <div id="outing-report" role="group" aria-labelledby="outing-report-title" className="outing-report">
           <h2 id="outing-report-title">{fr.outingHeader.reportTitle}</h2>
           <p className="hint">{fr.outingHeader.reportNote}</p>

@@ -24,7 +24,10 @@ export function NextOuting({ outing, today, actions }: { outing: SavedOuting; to
     <section id={`sortie-${outing.id}`} className="carnet-next" aria-labelledby="carnet-next-title">
       <h2 id="carnet-next-title" className="carnet-kicker">{t.groups.next}</h2>
       <h3><Link className="carnet-name" href={resume} prefetch={false}>{outing.title}</Link></h3>
-      <p className="carnet-date"><strong>{left.kind === "dans" ? t.countdown.dans(left.days) : t.countdown[left.kind]}</strong> · {whenLine(outing)}</p>
+      <p className="carnet-date">
+        {left && <><strong>{left.kind === "dans" ? t.countdown.dans(left.days) : t.countdown[left.kind]}</strong> · </>}
+        {whenLine(outing)}
+      </p>
       {where && <p className="carnet-meta">{where}</p>}
       {entry?.alert && (
         <AlertDetail entry={entry} onOpen={() => router.push(resume)} onDismiss={() => setFollow(outing.id, { ...entry, alert: null })} onStop={() => stopFollow(outing.id)} />

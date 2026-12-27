@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { stopFollow } from "@/features/alertes/donnees/follow-store";
 import { cancel, markDone, postpone, resume, withDoneNote } from "@/features/carnet/logique/gestes";
 import { startAgain } from "@/features/carnet/logique/repartir";
-import { deleteOuting, getOuting, newOutingId, writeOuting } from "@/features/preparation-sorties/donnees/outing-store";
+import { deleteOuting, getOuting, newOutingId, reloadOutings, writeOuting } from "@/features/preparation-sorties/donnees/outing-store";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { frCarnet } from "@/shared/i18n/fr-carnet";
 
@@ -24,7 +24,8 @@ export function useCarnet() {
 
   // Le bouton utilisé a disparu avec sa ligne : le clavier la suit là où elle est rangée.
   useEffect(() => {
-    if (!said) return;
+    // Après un échec, le bouton est toujours là : le clavier y reste.
+    if (!said || said.failed) return;
     const row = said.focus ? document.querySelector<HTMLElement>(`#${CSS.escape(`sortie-${said.focus}`)} a`) : null;
     row?.focus();
     if (!row || document.activeElement !== row) message.current?.focus();
@@ -43,11 +44,16 @@ export function useCarnet() {
     }
   };
 
+  const gone = async () => {
+    await reloadOutings();
+    return { text: t.gone, focus: null };
+  };
+
   const change = (outing: SavedOuting, next: (kept: SavedOuting) => SavedOuting, text: string) =>
     run(async () => {
       const kept = await getOuting(outing.id);
       const written = kept && (await writeOuting(next(kept), kept));
-      if (!written) return { text: t.gone, focus: null };
+      if (!written) return gone();
       if (written.status === "faite" || written.status === "annulee") stopFollow(written.id);
       return { text, focus: written.id };
     });
@@ -63,7 +69,7 @@ export function useCarnet() {
       run(async () => {
         const kept = await getOuting(outing.id);
         const written = kept && (await writeOuting(startAgain(kept, newOutingId(), new Date()), null));
-        return written ? { text: t.again(written.title), focus: written.id } : { text: t.gone, focus: null };
+        return written ? { text: t.again(written.title), focus: written.id } : gone();
       }),
     remove: (outing: SavedOuting) =>
       run(async () => {
@@ -75,7 +81,9 @@ export function useCarnet() {
     note: async (id: string, note: string): Promise<boolean> => {
       try {
         const kept = await getOuting(id);
-        return !!kept && !!(await writeOuting(withDoneNote(kept, note), kept));
+        const written = kept && (await writeOuting(withDoneNote(kept, note), kept));
+        if (!written) setSaid({ ...(await gone()), failed: false });
+        return !!written;
       } catch (error) {
         console.warn("Note non enregistrée", error);
         return false;

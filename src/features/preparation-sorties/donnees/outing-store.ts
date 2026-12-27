@@ -78,6 +78,9 @@ function subscribe(listener: () => void) {
 
 const onVisible = () => void (document.visibilityState === "visible" && refresh());
 
+/** Relit la liste : une sortie supprimée ailleurs en sort. */
+export const reloadOutings = () => refresh();
+
 export const useSavedOutings = () => useSyncExternalStore(subscribe, () => current, () => LOADING);
 
 /** Au moins une sortie gardée ici : une seule lecture, sans s'abonner à la liste. */
@@ -119,7 +122,9 @@ export async function writeOuting(mine: SavedOuting, base: SavedOuting | null): 
   return written;
 }
 
-export type Restored = { added: number; same: number; conflicts: SavedOuting[] };
+/** `kept` : la version de l'appareil, `null` si elle est illisible. */
+export type Conflict = { file: SavedOuting; kept: SavedOuting | null };
+export type Restored = { added: number; same: number; conflicts: Conflict[] };
 
 /**
  * Reprise d'une copie, en une seule transaction : une sortie absente est ajoutée avec la date d'enregistrement du
@@ -142,7 +147,7 @@ export async function restoreOutings(outings: SavedOuting[]): Promise<Restored> 
         // Une version gardée illisible ne s'écrase pas sans le dire.
         const stored = readSavedOuting(raw);
         if (stored && sameContent(stored, outing)) result.same += 1;
-        else result.conflicts.push(outing);
+        else result.conflicts.push({ file: outing, kept: stored });
       }
     };
     return request;
