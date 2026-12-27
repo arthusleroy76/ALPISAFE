@@ -25,3 +25,10 @@ Ajout au bloc « Neige au sol et mesures de stations ». Pas de nouvel écran. R
 - `/sensors` toutes les 10 minutes au plus, `/stations` une fois par jour. `WG` et `WG.BOE` en m/s, convertis. Heures « CET » ou « CEST ».
 - Nom affiché : allemand, suivi de l’italien quand il diffère.
 - Coupure : `NEXT_PUBLIC_BOLZANO_METEO_URL=off`.
+
+## Arpa Piemonte
+
+- `/api/neige/it-pie` : `pie_neve` (7 derniers jours, on garde le dernier relevé non vide) toutes les 10 minutes au plus, `pie_anag` une fois par jour.
+- Relevé quotidien affiché « Relevé quotidien du … à 8 h, heure italienne » : pas de signalement « ancien » après 3 h, valeur retirée après 48 h.
+- Air et vent : `/data_pie` les donne station par station ; non repris, le relais se limite au jeu validé de neige.
+- Coupure : `NEXT_PUBLIC_PIEMONTE_METEO_URL=off`.

@@ -53,8 +53,18 @@ test("Haut-Adige : station de la Province de Bolzano, avec sa source", async ({ 
   await expect(measure.getByRole("link", { name: "Provincia autonoma di Bolzano, Open Data" })).toBeVisible();
 });
 
+test("Piémont : relevé quotidien daté, sans air ni vent, avec la formule d'Arpa Piemonte", async ({ page }) => {
+  const measure = await askMeasures(page, 45.2, 7.1);
+  const snow = measure.getByRole("listitem").filter({ hasText: "Colle fictif du Piémont" });
+  await expect(snow).toContainText("Hauteur de neige 43 cm");
+  await expect(snow).toContainText(/Relevé quotidien du \d\d\/\d\d à .+, heure italienne/);
+  await expect(snow).not.toContainText(/Air|Mesure au-delà/);
+  await expect(measure.getByRole("link", { name: "Arpa Piemonte - www.arpa.piemonte.it" })).toBeVisible();
+});
+
 test("la page des sources cite les stations d'Autriche et d'Italie", async ({ page }) => {
   await page.goto("/fr/sources");
   await expect(page.getByRole("row", { name: /GeoSphere Austria/ })).toContainText("aucune coordonnée ne part");
   await expect(page.getByRole("row", { name: /Stations du Haut-Adige/ })).toContainText("CC0");
+  await expect(page.getByRole("row", { name: /Relevés de neige du Piémont/ })).toContainText("Fonte: Arpa Piemonte");
 });
