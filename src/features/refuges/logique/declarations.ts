@@ -126,9 +126,14 @@ export type DeclaredToday<T extends Declaration = Declaration> = { field: Declar
 
 const isClosure = (declaration: Declaration) => declaration.end !== null && isRestrictive(declaration.field, declaration.value);
 
+/** Dernier jour où la déclaration vaut sans nouvelle confirmation. */
+export function reconfirmAfter(declaration: Declaration): string {
+  const days = Math.min(declaration.validDays, DECLARED_DAYS[declaration.field]);
+  return new Date(Date.parse(declaration.confirmedOn) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
 function statusOn(declaration: Declaration, today: string): DeclaredStatus {
-  const limit = Math.min(declaration.validDays, DECLARED_DAYS[declaration.field]);
-  if (daysBetween(declaration.confirmedOn, today) <= limit) return "actuel";
+  if (today <= reconfirmAfter(declaration)) return "actuel";
   return isClosure(declaration) ? "annonce" : "a-actualiser";
 }
 
