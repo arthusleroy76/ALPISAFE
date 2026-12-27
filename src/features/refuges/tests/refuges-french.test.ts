@@ -33,7 +33,7 @@ function sample() {
     texts: {
       strings: strings(t, TEXTS),
       facts: t.facts,
-      filtersActive: COUNTS.map(t.filtersActive), inView: COUNTS.map(t.inView), everywhere: COUNTS.map(t.everywhere), unknownAltitude: COUNTS.map(t.unknownAltitude),
+      filtersActive: COUNTS.map(t.filtersActive), inView: COUNTS.map(t.inView), inViewFromCentre: COUNTS.map(t.inViewFromCentre), everywhere: COUNTS.map(t.everywhere), unknownAltitude: COUNTS.map(t.unknownAltitude),
       countries: ["AD", "AT", "CH", "DE", "ES", "FR", "IT", "LI", "SI"].map(t.countryName),
       distance: [0, 4, 995, 999, 1000, 1549, 12345, 1234567].map(t.distance),
       otherNames: [t.otherNames(["A"]), t.otherNames(["A", "B", "C"])], coordinates: t.coordinates(45.123456, 6.5),

@@ -24,3 +24,7 @@ test("comptes éteints : aucune requête ne part vers Supabase, même en visitan
   await page.goto("/fr/compte");
   expect(urls.some((url) => url.includes("supabase") || url.includes("54321"))).toBe(false);
 });
+
+test("réseau gardiens éteint : l'espace gardien répond 404", async ({ request }) => {
+  expect((await request.get("/fr/refuges/gardien")).status()).toBe(404);
+});

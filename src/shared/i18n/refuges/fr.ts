@@ -85,6 +85,7 @@ export const fr = {
     positionFailed: "Position introuvable pour le moment. Réessaie, ou déplace la carte.",
     you: "Ta position",
     inView: "{count} dans la partie visible de la carte",
+    inViewFromCentre: "{count} dans la partie visible de la carte, les plus proches de son centre d’abord",
     everywhere: "{count} dans tout le catalogue",
     unknownAltitude: { one: "{count} écartée faute d’altitude connue.", other: "{count} écartées faute d’altitude connue." },
     empty: "Aucune structure du catalogue ne répond à cette demande ici. Ce n’est pas la preuve qu’il n’y a rien sur place.",
