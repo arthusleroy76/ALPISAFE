@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { IncidentList } from "@/features/meteo-avalanches/avalanches/composants/IncidentList";
-import { boxIncidentRegions, incidentRegionAt, incidentsNear, incidentsSince, parseIncidents, regionsInView, seasonYear } from "@/features/meteo-avalanches/avalanches/logique/incidents";
+import { boxIncidentRegions, incidentRegionAt, incidentsNear, incidentsSince, mergeFailed, parseIncidents, regionsInView, seasonYear } from "@/features/meteo-avalanches/avalanches/logique/incidents";
 import eaws from "@/features/meteo-avalanches/avalanches/donnees/eaws-regions.json";
 import { parseContours } from "@/features/meteo-avalanches/avalanches/logique/caaml";
 import { observedTexts as t } from "@/shared/i18n/fr-avalanches-observees";
@@ -21,7 +21,7 @@ describe("lecture des avalanches signalées", () => {
     expect(seasonYear(Date.parse("2027-09-30T12:00:00Z"))).toBe(2026);
     expect(seasonYear(Date.parse("2027-10-01T12:00:00Z"))).toBe(2027);
     expect(incidentsSince(Date.parse("2026-05-01T00:00:00Z"))).toBe(Date.parse("2026-10-01T00:00:00Z"));
-    expect(read().map((i) => i.id)).toEqual(["fictif-1", "fictif-2", "fictif-3"]);
+    expect(read().map((i) => i.id)).toEqual(["fictif-1", "fictif-2", "fictif-3", "fictif-4"]);
   });
 
   it("garde les champs de la liste, avec leur précision ; l'inconnu reste inconnu", () => {
@@ -46,7 +46,7 @@ describe("lecture des avalanches signalées", () => {
   it("lit déclenchement, distance, statut de la fiche et précisions, sans inventer d'inconnu", () => {
     const third = read()[2];
     expect(third).toMatchObject({ type: "cornice", size: "large_very_large", trigger: "spontane", remote: true, status: "InReview", timeAccuracy: "P3D", locationAccuracyM: 2000, elevationAccuracyM: 200 });
-    expect(plain(t.line(third))).toBe("20 novembre 2026 (à 3 jours près), Cime Lointaine (position à 2 km près), 2 100 m (à 200 m près), orientation non dite, rupture de corniche, taille 3 à 4 (grande à très grande), spontanée à distance, fiche en cours de vérification");
+    expect(plain(t.line(third))).toBe("20 novembre 2026 (à 3 jours près), Cime Lointaine (position à 2 km près), 2 100 m (à 200 m près), orientation non dite, rupture de corniche, taille 3 à 4 (grande à très grande), spontanée, à distance, fiche en cours de vérification");
     const words = (over: Partial<typeof third>) => plain(t.line({ ...third, ...over }));
     expect(words({ size: "extreme" })).toContain("taille 5 (d’ampleur exceptionnelle)");
     expect(words({ size: "very_large_extreme" })).toContain("taille 4 à 5 (très grande à d’ampleur exceptionnelle)");
@@ -84,6 +84,23 @@ describe("lecture des avalanches signalées", () => {
     expect(plain(t.line(first))).toBe("22 décembre 2026 à 15:24 (à 1 h près), Pointe Fictive (à 1,9 km, position à 100 m près), 2 450 m (à 50 m près), versant NO, avalanche de plaque, taille 2 (moyenne), déclenchée par une personne");
     expect(plain(t.line(second))).toContain("1 décembre 2026 (heure non précisée, à un jour près)");
     expect(plain(t.line(second))).toContain("altitude non dite, versant O (orientation incertaine), type inconnu, taille non dite, déclenchement inconnu");
+  });
+
+  it("à distance : les deux champs rendus tels quels", () => {
+    const [, , third, fourth] = read();
+    expect(t.line(fourth)).toContain("déclenchement à distance, origine inconnue");
+    const words = (trigger: typeof third.trigger) => t.line({ ...third, type: "slab", trigger, remote: true });
+    expect(words("humain")).toContain("déclenchée par une personne, à distance");
+    expect(words("explosif")).toContain("déclenchée à l’explosif, à distance");
+    expect(words("engin")).toContain("déclenchée par un engin, à distance");
+    expect(words("autre")).toContain("autre déclenchement, à distance (voir la fiche)");
+    expect(t.line({ ...third, type: "glide", trigger: null })).not.toContain("à distance");
+  });
+
+  it("couche : chaque lecture ne change que les échecs de ses propres régions", () => {
+    const afterFirst = mergeFailed([], ["IT-32-BZ", "IT-32-TN"], ["IT-32-BZ", "IT-32-TN"]);
+    expect(mergeFailed(afterFirst, ["AT-07"], [])).toEqual(["IT-32-BZ", "IT-32-TN"]);
+    expect(mergeFailed(afterFirst, ["IT-32-BZ"], [])).toEqual(["IT-32-TN"]);
   });
 
   it("déclenchement lu dans la valeur brute : texte libre, inconnu, absent", () => {

@@ -24,6 +24,12 @@ const triggers = {
   spontane: "spontanée", humain: "déclenchée par une personne", explosif: "déclenchée à l’explosif",
   engin: "déclenchée par un engin", autre: "autre déclenchement (voir la fiche)",
 };
+/** Les deux champs de la source rendus tels quels : déclenchement et distance. */
+function triggerWords(trigger: Incident["trigger"], remote: boolean) {
+  if (!remote) return trigger ? triggers[trigger] : "déclenchement inconnu";
+  if (!trigger) return "déclenchement à distance, origine inconnue";
+  return trigger === "autre" ? "autre déclenchement, à distance (voir la fiche)" : `${triggers[trigger]}, à distance`;
+}
 const statuses = { InReview: "fiche en cours de vérification", Incomplete: "fiche incomplète" };
 
 function when({ at, timeAccuracy }: Incident) {
@@ -46,7 +52,7 @@ function line(incident: Incident | NearIncident) {
     type ? types[type] : "type inconnu",
     size ? sizes[size] : "taille non dite",
     // Une avalanche de glissement part d’elle-même : rien n’est écrit sur son déclenchement.
-    type !== "glide" && `${trigger ? triggers[trigger] : "déclenchement inconnu"}${remote ? " à distance" : ""}`,
+    type !== "glide" && triggerWords(trigger, remote),
     status && statuses[status],
   ].filter(Boolean).join(", ");
 }

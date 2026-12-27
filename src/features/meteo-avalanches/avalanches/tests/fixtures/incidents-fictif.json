@@ -63,6 +63,18 @@
    }
   },
   {
+   "id": "fictif-4",
+   "publishedAt": "2026-11-11T12:00:00Z",
+   "publicData": {
+    "dateTime": "2026-11-10T09:00:00.000Z",
+    "location": "Combe Lointaine",
+    "latitude": 47.5,
+    "longitude": 12.45,
+    "trigger": "unknown",
+    "remoteTriggering": "Yes"
+   }
+  },
+  {
    "id": "fictif-ancien",
    "publishedAt": "2026-12-23T12:00:00Z",
    "publicData": {

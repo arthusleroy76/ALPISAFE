@@ -74,6 +74,25 @@ test("une seule région en panne : aucune phrase « rien », la voisine vide ne 
   await expect(block(page)).not.toContainText(/Rien de publié|Aucune/);
 });
 
+test("région du point en panne, voisine avec un événement ancien et proche : il est listé, aucune phrase « rien »", async ({ page }) => {
+  await page.route("**/api/avalanche/observations?region=AT-07", (route) => route.fulfill({ status: 502, json: { status: "failed" } }));
+  await page.route("**/api/avalanche/observations?region=IT-32-BZ", (route) => route.fulfill({ json: {
+    status: "ok", receivedAt: Date.now(), incidents: [southEvent("fictif-ancien", "Arête Ancienne", { at: Date.now() - 20 * 86_400_000, lat: 47.05, lng: 11.1 })],
+  } }));
+  await placeAt(page, "Pic Fictif du Tyrol", 47.1, 11.1);
+  await block(page).locator("summary").first().click();
+  await expect(block(page).getByRole("alert")).toContainText("(Tyrol)");
+  await expect(block(page).getByText("Plus anciennes, depuis le 1er octobre (1)")).toBeVisible();
+  await expect(block(page)).not.toContainText(/Rien de publié|Aucune/);
+});
+
+test("des événements dans la région, aucun à moins de 25 km : la phrase des 25 km", async ({ page }) => {
+  await placeAt(page, "Pic Fictif de Kitzbühel", 47.45, 12.35);
+  await block(page).locator("summary").first().click();
+  await expect(block(page)).toContainText(`Rien de publié à moins de 25 km de ce point dans cette source depuis le 1er octobre. ${NOT_SAID}`);
+  await expect(block(page)).not.toContainText("Rien de publié par le service");
+});
+
 test("région sans rien de publié (Trentin) : la phrase le dit sans conclure", async ({ page }) => {
   await placeAt(page, "Pic Fictif du Trentin", 46.07, 11.12);
   await block(page).locator("summary").first().click();
@@ -90,17 +109,22 @@ const TOGGLE = "Avalanches signalées (Euregio, Carinthie)";
 const toggleIn = (page: Page) => page.getByRole("checkbox", { name: TOGGLE });
 const cime = (page: Page) => page.getByRole("button", { name: "Avalanche signalée : Cime Fictive" });
 
-/** Deux événements fictifs au Haut-Adige, au centre de la vue des massifs d’Ortles : un précis, un trop imprécis. */
-async function southTyrolEvents(page: Page) {
-  const event = (id: string, place: string, locationAccuracyM: number) => ({
+/** Un événement fictif du Haut-Adige, à la forme relayée. */
+function southEvent(id: string, place: string, changes: Record<string, unknown> = {}) {
+  return {
     id, region: "IT-32-BZ", at: Date.now() - 86_400_000, timeAccuracy: "PT1H", place, lat: 46.495, lng: 10.578,
-    locationAccuracyM, elevation: 2900, elevationAccuracyM: null, aspect: "NO", aspectUncertain: false, type: "slab", size: "medium",
-    trigger: null, remote: false, status: "InReview", publishedAt: null, url: `https://avalanche.report/incidents?incident=${id}`,
-  });
-  await page.route("**/api/avalanche/observations?region=IT-32-BZ", (route) => route.fulfill({ json: {
-    status: "ok", receivedAt: Date.now(), incidents: [event("fictif-bz", "Cime Fictive", 100), event("fictif-flou", "Crête Floue", 2000)],
-  } }));
+    locationAccuracyM: 100, elevation: 2900, elevationAccuracyM: null, aspect: "NO", aspectUncertain: false, type: "slab", size: "medium",
+    trigger: null, remote: false, status: "InReview", publishedAt: null, url: `https://avalanche.report/incidents?incident=${id}`, ...changes,
+  };
 }
+
+async function serveSouth(page: Page, incidents: ReturnType<typeof southEvent>[]) {
+  await page.route("**/api/avalanche/observations?region=IT-32-BZ", (route) => route.fulfill({ json: { status: "ok", receivedAt: Date.now(), incidents } }));
+}
+
+/** Au centre de la vue des massifs d’Ortles : un événement précis, un trop imprécis. */
+const southTyrolEvents = (page: Page) =>
+  serveSouth(page, [southEvent("fictif-bz", "Cime Fictive"), southEvent("fictif-flou", "Crête Floue", { locationAccuracyM: 2000 })]);
 
 async function atOrtles(page: Page) {
   await openSearch(page, "Massifs");
@@ -152,6 +176,77 @@ test("carte : relais en panne, rien n’est dit « vide », et un déplacement r
   await expect(page.getByRole("status").filter({ hasText: "Liste lue le" })).toContainText(`Rien de publié dans cette source pour les régions à l’écran depuis le 1er octobre. ${NOT_SAID}`);
 });
 
+test("carte : deux repères serrés, toucher le disque de l’un ouvre bien le sien", async ({ page }) => {
+  // À ce zoom, 0,0055° de longitude font une quinzaine de pixels.
+  await serveSouth(page, [southEvent("fictif-ouest", "Cime Ouest"), southEvent("fictif-est", "Cime Est", { lng: 10.5835 })]);
+  await openMap(page);
+  await atOrtles(page);
+  await openLayers(page, "Avalanches signalées");
+  await toggleIn(page).check();
+  for (const name of ["Cime Ouest", "Cime Est"]) {
+    const box = (await page.getByRole("button", { name: `Avalanche signalée : ${name}` }).boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator(".map-bubble")).toContainText(name);
+  }
+});
+
+test("carte : sous le zoom 7 la bulle se ferme et ne revient pas seule", async ({ page }) => {
+  await southTyrolEvents(page);
+  await openMap(page);
+  await atOrtles(page);
+  await openLayers(page, "Avalanches signalées");
+  await toggleIn(page).check();
+  await cime(page).click();
+  const bubble = page.locator(".map-bubble");
+  await expect(bubble).toBeVisible();
+  const zoom = async (name: "Zoomer" | "Dézoomer", until: number) => {
+    for (let step = 0; step < 8; step += 1) {
+      const now = Number((await page.getByTestId("map-center").textContent())!.split("zoom ")[1]);
+      if (name === "Dézoomer" ? now <= until : now >= until) return;
+      await page.getByRole("button", { name, exact: true }).click();
+      await page.waitForTimeout(400);
+    }
+  };
+  await zoom("Dézoomer", 6);
+  await expect(cime(page)).toHaveCount(0);
+  await zoom("Zoomer", 10);
+  await expect(cime(page)).toBeAttached();
+  await expect(bubble).toHaveCount(0);
+});
+
+test("carte : deux lectures en vol, la seconde n’efface pas l’échec de la première", async ({ page }) => {
+  let failSouth = () => {};
+  let answerTyrol = () => {};
+  const south = new Promise<void>((resolve) => { failSouth = resolve; });
+  const tyrol = new Promise<void>((resolve) => { answerTyrol = resolve; });
+  await page.route("**/api/avalanche/observations?region=IT-32-*", async (route) => {
+    await south;
+    await route.fulfill({ status: 502, json: { status: "failed" } });
+  });
+  let tyrolAsked = false;
+  await page.route("**/api/avalanche/observations?region=AT-07", async (route) => {
+    tyrolAsked = true;
+    await tyrol;
+    await route.fulfill({ json: { status: "ok", receivedAt: Date.now(), incidents: [] } });
+  });
+  await openMap(page);
+  await atOrtles(page);
+  await openLayers(page, "Avalanches signalées");
+  await toggleIn(page).check();
+  for (let step = 0; step < 4 && !tyrolAsked; step += 1) {
+    await page.getByRole("button", { name: "Dézoomer", exact: true }).click();
+    await page.waitForTimeout(600);
+  }
+  expect(tyrolAsked).toBe(true);
+  failSouth();
+  const status = page.getByRole("status").filter({ hasText: /Liste|Lecture/ });
+  await expect(status).toContainText("Liste indisponible");
+  answerTyrol();
+  await expect(status).toContainText("Liste lue le");
+  await expect(status).toContainText("Liste indisponible pour le moment (Haut-Adige");
+  await expect(status).not.toContainText("Lecture des avalanches");
+});
+
 for (const [width, height] of [[412, 839], [360, 740]] as const) {
   test.describe(`${width} px`, () => {
     test.use({ viewport: { width, height }, hasTouch: true });
@@ -186,6 +281,17 @@ for (const [width, height] of [[412, 839], [360, 740]] as const) {
       }
       await bubble.getByRole("button", { name: "Fermer" }).tap();
       await expect(page.getByRole("list", { name: "Points du tracé" }).getByRole("listitem")).toHaveCount(0);
+      // La personne avait replié le panneau elle-même : fermer la bulle ne le rouvre pas.
+      const explorer = page.locator(".explorer");
+      await page.waitForTimeout(400);
+      await expect(explorer).toHaveAttribute("data-sheet", "peek");
+
+      // Panneau déplié bulle ouverte : la bulle se ferme au lieu de rester invisible.
+      await cime(page).tap();
+      await expect(bubble).toBeVisible();
+      await page.getByRole("button", { name: "Revenir à la sortie" }).click();
+      await expect(explorer).not.toHaveAttribute("data-sheet", "peek");
+      await expect(bubble).toHaveCount(0);
     });
   });
 }

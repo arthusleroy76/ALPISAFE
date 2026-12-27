@@ -4,7 +4,7 @@ Lot du 27/12/2026, avis de `mountain-expert` du même jour. Source et licence : 
 
 ## Ce qu'on voit
 - **Page Avalanche** : bloc replié « Avalanches signalées aux services autour de ce point » quand le point tombe dans une micro-région EAWS du Tyrol, du Haut-Adige, du Trentin ou de Carinthie. La demande part à l'ouverture du bloc. Événements à moins de 25 km, avec la distance ; 7 derniers jours devant (choix d'AlpiSafe, attribué à aucun service), les autres sous « Plus anciennes », datées. Quand plusieurs régions sont lues, chaque ligne dit la sienne.
-- **Carte** (`/fr/carte/outils`, panneau Couches, ligne « Avalanches signalées ») : couche éteinte par défaut, non gardée. Repère rond sans couleur de danger (cible de 44 px), bulle au toucher ou au clavier ; sur téléphone le panneau se replie le temps de la bulle. Demande seulement couche allumée, zoom 7 ou plus et vue sur l'une des régions ; sous le zoom 7, aucun repère.
+- **Carte** (`/fr/carte/outils`, panneau Couches, ligne « Avalanches signalées ») : couche éteinte par défaut, non gardée. Repère rond sans couleur de danger (cible de 44 px), bulle au toucher ou au clavier ; sur téléphone le panneau se replie le temps de la bulle et ne se rouvre que si c’est elle qui l’a replié ; le déplier ferme la bulle. Demande seulement couche allumée, zoom 7 ou plus et vue sur l'une des régions ; sous le zoom 7, aucun repère.
 - Limites écrites à l'écran : « Avalanches connues des services depuis le 1er octobre. La liste n’est pas complète : un versant sans avalanche signalée n’est pas un versant sans avalanche. » ; bulle : « Avalanche passée. Ce point n’est ni le bulletin d’avalanche ni une indication du danger. » La date vient du calcul de saison.
 - Une région non lue : aucune phrase « rien » ou « aucune », ni pour 25 km, ni pour 7 jours, ni sur la carte.
 - Jamais : degré déduit, « confirmé », couleur de danger, nom de personne, nombre de victimes. Le point n'est jamais présenté comme le départ : le sens exact de la position n'est pas établi.
@@ -19,7 +19,7 @@ Lot du 27/12/2026, avis de `mountain-expert` du même jour. Source et licence : 
 ## Libellés (avis de `mountain-expert` du 27/12/2026, modèle ALBINA et définitions EAWS)
 - Taille : 1 petite, 2 moyenne, 3 grande, 4 très grande, 5 d'ampleur exceptionnelle, et les intermédiaires.
 - Type : plaque, neige sans cohésion, glissement, rupture de corniche, inconnu.
-- Déclenchement : spontanée, par une personne, à l'explosif, par un engin, autre (texte libre non repris), inconnu ; « à distance » avec `remoteTriggering: Yes` ; rien pour un glissement. Les codes du relais sont ceux d'AlpiSafe.
+- Déclenchement : spontanée, par une personne, à l'explosif, par un engin, autre (texte libre non repris), inconnu ; avec `remoteTriggering: Yes`, « …, à distance », « déclenchement à distance, origine inconnue » si l'origine est inconnue, « autre déclenchement, à distance (voir la fiche) » ; rien pour un glissement. Les codes du relais sont ceux d'AlpiSafe.
 - Statut : « fiche en cours de vérification » (`InReview`), « fiche incomplète » (`Incomplete`), rien sinon.
 - **Position au-delà de 500 m** : pas de point sur la carte (il peut tomber sur un autre versant), l'événement reste dans la liste, la couche dit combien. Ce seuil est un jugement de l'expert, sans norme. Précision non dite : le point reste.
 

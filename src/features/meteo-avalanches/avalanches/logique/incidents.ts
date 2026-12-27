@@ -125,6 +125,10 @@ export function boxIncidentRegions({ lat, lng }: Point) {
   return regionsInView([lng - dLng, lat - dLat, lng + dLng, lat + dLat]);
 }
 
+/** Couche : deux lectures peuvent être en vol, chacune ne change que les échecs de ses propres régions. */
+export const mergeFailed = (now: IncidentRegion[], asked: IncidentRegion[], failed: IncidentRegion[]) =>
+  [...now.filter((region) => !asked.includes(region)), ...failed];
+
 /** La région du point, lue dans les contours des micro-régions EAWS ; `null` hors des quatre. */
 export function incidentRegionAt(point: Point, contours: Contours): IncidentRegion | null {
   const found = Object.entries(contours).find(([, polygons]) =>

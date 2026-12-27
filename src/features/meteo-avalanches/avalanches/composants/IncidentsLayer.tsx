@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "rea
 import { IncidentCredit } from "./IncidentCredit";
 import type { MapApi, MapView } from "@/features/carte/composants/MapCanvas";
 import { fetchIncidents, type IncidentReading } from "@/features/meteo-avalanches/avalanches/donnees/incidents";
-import { fitsOnMap, INCIDENT_REGIONS, incidentsSince, regionsInView, type Incident, type IncidentRegion } from "@/features/meteo-avalanches/avalanches/logique/incidents";
+import { fitsOnMap, INCIDENT_REGIONS, incidentsSince, mergeFailed, regionsInView, type Incident, type IncidentRegion } from "@/features/meteo-avalanches/avalanches/logique/incidents";
 import { observedTexts as t } from "@/shared/i18n/fr-avalanches-observees";
 
 /** Plus loin, les points s'empilent et l'arc entier demanderait les quatre régions pour rien. */
@@ -34,18 +34,30 @@ const kept = (regions: IncidentRegion[], { incidents, receivedAt, failed }: Inci
 
 type Props = {
   api: RefObject<MapApi | null>; view: MapView; onStatus: (status: string) => void;
+  /** Sur téléphone, le panneau couvre la carte : le déplier ferme la bulle, qui n’aurait plus de place. */
+  panelOpen: boolean;
   /** Sur téléphone, le panneau laisse la place à la bulle, puis la reprend. */
   onBubble: (open: boolean) => void;
 };
 
-export default function IncidentsLayer({ api, view, onStatus, onBubble }: Props) {
+export default function IncidentsLayer({ api, view, onStatus, panelOpen, onBubble }: Props) {
   const [read, setRead] = useState<Read>({});
   const [failed, setFailed] = useState<IncidentRegion[]>([]);
-  const [selected, setSelected] = useState<{ incident: Incident; marker: HTMLElement } | null>(null);
+  const [selected, setSelected] = useState<Incident | null>(null);
+  /** Les repères sont recréés à chaque lecture : le focus se rend à celui du moment. */
+  const markers = useRef(new Map<string, HTMLElement>());
   const asked = useRef(new Set<IncidentRegion>());
   const close = view.zoom >= MIN_ZOOM;
   const inView = close && view.bounds ? regionsInView(view.bounds) : [];
   const wanted = inView.join();
+
+  // Sous le zoom voulu, les repères partent et la bulle avec eux : elle ne revient pas seule.
+  if (!close && selected) setSelected(null);
+  const [panelWasOpen, setPanelWasOpen] = useState(panelOpen);
+  if (panelOpen !== panelWasOpen) {
+    setPanelWasOpen(panelOpen);
+    if (panelOpen) setSelected(null);
+  }
 
   // Relancé à chaque déplacement : une région en échec est alors redemandée, une région lue ne l’est plus.
   useEffect(() => {
@@ -53,37 +65,46 @@ export default function IncidentsLayer({ api, view, onStatus, onBubble }: Props)
     if (missing.length === 0) return;
     for (const region of missing) asked.current.add(region);
     void fetchIncidents(missing).then((reading) => {
-      // Deux lectures peuvent être en vol : chacune ne change que ses propres régions.
-      setFailed((now) => [...now.filter((region) => !missing.includes(region)), ...reading.failed]);
+      setFailed((now) => mergeFailed(now, missing, reading.failed));
       for (const region of reading.failed) asked.current.delete(region);
-      setRead((now) => ({ ...now, ...kept(missing, reading) }));
+      // Rien de lu : les repères en place ne sont pas recréés.
+      const added = kept(missing, reading);
+      if (Object.keys(added).length > 0) setRead((now) => ({ ...now, ...added }));
     });
   }, [wanted, view.lng, view.lat, view.zoom]);
 
   useEffect(() => {
     const map = api.current;
     if (!map || !close) return;
-    const removals = Object.values(read).flatMap((region) => region.incidents).filter(fitsOnMap).map((incident) => {
+    const shownMarkers = markers.current;
+    const removals = Object.values(read).flatMap((region) => region.incidents).filter(fitsOnMap).flatMap((incident) => {
+      // La carte ne doit pas prendre l’appui sur un repère pour un point à poser.
+      const open = (event: Event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        setSelected(incident);
+      };
+      // La cible de 44 px est un repère à part, sous tous les disques : elle ne recouvre pas le voisin.
+      const halo = document.createElement("div");
+      halo.className = "incident-halo";
+      halo.setAttribute("aria-hidden", "true");
+      halo.addEventListener("click", open);
       const element = document.createElement("div");
       element.className = "incident-marker";
       element.tabIndex = 0;
       element.setAttribute("role", "button");
       element.setAttribute("aria-label", t.layer.marker(incident.place));
-      // La carte ne doit pas prendre l’appui sur un repère pour un point à poser.
-      const open = (event: Event) => {
-        event.stopPropagation();
-        event.preventDefault();
-        setSelected({ incident, marker: element });
-      };
       element.addEventListener("click", open);
       element.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") open(event); });
-      return map.pin([incident.lng, incident.lat], element);
+      shownMarkers.set(incident.id, element);
+      const position: [number, number] = [incident.lng, incident.lat];
+      return [map.pin(position, halo), map.pin(position, element), () => void shownMarkers.delete(incident.id)];
     });
     return () => removals.forEach((remove) => remove());
   }, [api, read, close]);
 
   // Un booléen : passer d’un repère à l’autre ne déplie pas le panneau.
-  const open = close && !!selected;
+  const open = !!selected;
   const notify = useEffectEvent(onBubble);
   useEffect(() => {
     if (!open) return;
@@ -94,7 +115,7 @@ export default function IncidentsLayer({ api, view, onStatus, onBubble }: Props)
   const status = statusWords(inView, read, failed);
   useEffect(() => onStatus(status), [onStatus, status]);
 
-  return close && selected && <Bubble incident={selected.incident} onClose={() => { selected.marker.focus(); setSelected(null); }} />;
+  return selected && <Bubble incident={selected} onClose={() => { markers.current.get(selected.id)?.focus(); setSelected(null); }} />;
 }
 
 function statusWords(inView: IncidentRegion[], read: Read, failed: IncidentRegion[]) {

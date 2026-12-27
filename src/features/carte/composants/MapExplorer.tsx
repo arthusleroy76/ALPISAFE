@@ -313,10 +313,18 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   };
   const backToPanel = () => setSheet(sheetBefore.current === "peek" ? "full" : sheetBefore.current);
   /** La bulle d’une avalanche signalée a besoin de la carte : sur téléphone, le panneau se replie le temps de la lire. */
+  const collapsedByBubble = useRef(false);
   const onObservedBubble = (open: boolean) => {
-    if (desktop || (open ? sheet === "peek" : sheet !== "peek")) return;
-    if (open) seeMapOnPhone();
-    else backToPanel();
+    if (desktop) return;
+    if (open) {
+      if (sheet === "peek") return;
+      collapsedByBubble.current = true;
+      seeMapOnPhone();
+      return;
+    }
+    // Seul un panneau replié par la bulle se rouvre : pas celui que la personne a replié elle-même.
+    if (collapsedByBubble.current && sheet === "peek") backToPanel();
+    collapsedByBubble.current = false;
   };
   // La carte n’est créée qu’après l’hydratation : ses réglages mémorisés (3D, thème) sont alors connus.
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
@@ -1130,7 +1138,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             drawing={drawing} onPick={pick} compactCredit={compact}
           />
         )}
-        {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} onBubble={onObservedBubble} />}
+        {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} panelOpen={!desktop && sheet !== "peek"} onBubble={onObservedBubble} />}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
         {weatherLayerDef && mapStatus !== "no-webgl" && (
           <WeatherTimeBar
