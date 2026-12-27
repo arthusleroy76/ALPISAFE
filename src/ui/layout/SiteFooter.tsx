@@ -28,6 +28,7 @@ export function SiteFooter({ className, prefetch }: {
             {mainNav(providers.weather.enabled, providers.catalogue.enabled).map(({ id, href, label }) => (
               <li key={id}><Link href={href} prefetch={prefetch}>{label}</Link></li>
             ))}
+            <li><Link href="/fr/sorties" prefetch={false}>Mes sorties</Link></li>
           </ul>
         </nav>
         <nav aria-label="À propos">

@@ -58,7 +58,7 @@ function Content({ extract }: { extract: BulletinExtract }) {
   );
 }
 
-function Extract({ extract, date, now }: { extract: BulletinExtract; date: string; now: number }) {
+function Extract({ extract, date, now, done }: { extract: BulletinExtract; date: string; now: number; done: boolean }) {
   const { service, publishedAt, validFrom, validTo } = extract;
   const time = momentIn(service);
   const moment = (at: number) => `${time(at)}, ${t.zones[service]}`;
@@ -67,9 +67,9 @@ function Extract({ extract, date, now }: { extract: BulletinExtract; date: strin
   return (
     <div className="prep-extract">
       <h3>{t.services[service]}</h3>
-      {state === "expire" && <p className="notice notice-warn">{t.expired(moment(validTo))}</p>}
+      {state === "expire" && <p className="notice notice-warn">{(done ? t.expiredDone : t.expired)(moment(validTo))}</p>}
       {state === "a-venir" && <p className="notice notice-warn">{t.upcoming}</p>}
-      {covers === false && <p className="notice notice-warn">{t.notCovered(longDate(date))}</p>}
+      {covers === false && <p className="notice notice-warn">{(done ? t.notCoveredDone : t.notCovered)(longDate(date))}</p>}
       <dl>
         <div><dt>{service === "france" ? t.massif : t.zone}</dt><dd>{extract.zone || t.noZone}</dd></div>
         <div><dt>{t.published}</dt><dd>{publishedAt === null ? t.unknown : moment(publishedAt)}</dd></div>
@@ -84,14 +84,14 @@ function Extract({ extract, date, now }: { extract: BulletinExtract; date: strin
 }
 
 /** Les extraits gardés, les mêmes en ligne, hors ligne et sur papier. AlpiSafe n'en tire ni avis ni résumé. */
-export function ReviewBulletins({ bulletins: { shown, elsewhere }, date, now }: { bulletins: Review["bulletins"]; date: string; now: number }) {
+export function ReviewBulletins({ bulletins: { shown, elsewhere }, date, now, done }: { bulletins: Review["bulletins"]; date: string; now: number; done: boolean }) {
   return (
     <section className="prep-part" aria-labelledby="prep-bulletin">
       <h2 id="prep-bulletin">{t.title}</h2>
       <div className="prep-extracts">
-        {elsewhere && <p className="notice notice-warn">{t.elsewhere}</p>}
-        {!elsewhere && shown.length === 0 && <p>{t.none}</p>}
-        {shown.map((extract) => <Extract key={extract.service} extract={extract} date={date} now={now} />)}
+        {elsewhere && <p className="notice notice-warn">{done ? t.elsewhereDone : t.elsewhere}</p>}
+        {!elsewhere && shown.length === 0 && <p>{done ? t.noneDone : t.none}</p>}
+        {shown.map((extract) => <Extract key={extract.service} extract={extract} date={date} now={now} done={done} />)}
         {shown.length > 0 && <p className="hint">{t.extract}</p>}
       </div>
     </section>

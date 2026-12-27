@@ -27,6 +27,7 @@ Routage Next.js 16, App Router, un seul segment de langue `[lang]` qui n'accepte
 /fr/marketplace             Vitrine « pas encore ouverte », hors index des moteurs (robots: noindex)
 /fr/securite                Limites, confidentialité, ce qu'AlpiSafe ne remplace pas
 /fr/sources                 Registre des sources, licences, fraîcheur (public, sert de preuve de fiabilité)
+/fr/sorties                 Mes sorties : prochaine, à venir, faites, copie en fichier ; propre à l'appareil, hors index
 /fr/hors-ligne              Page de repli du service worker : sorties gardées sur l'appareil, hors index
 /fr/mentions-legales        Mentions légales
 /fr/design                  Document de travail interne (directions visuelles), hors index
@@ -36,7 +37,6 @@ Routage Next.js 16, App Router, un seul segment de langue `[lang]` qui n'accepte
 ```
 
 Pages prévues, non trouvées dans `src/app/[lang]/` à cette date :
-- **Tableau de bord et carnet** (lot 15, `docs/suivi-questionnaire.md`) : aucune page `/fr/compte/sorties` ou équivalent au-delà du bloc `AccountOutings` déjà dans l'onglet Préparer.
 - **Espace club** (lot 19) : aucune page.
 - **Comparateur d'itinéraires** (lot 10) : aucune page ni composant dédié trouvé sous ce nom.
 - **Lien de lecture qu'on peut éteindre** (suite du lot 11) : `/fr/programme` lit un programme écrit dans le lien lui-même, sans serveur ; le lien donné ne se reprend pas.
@@ -162,11 +162,11 @@ flowchart TD
   Compte --> CompteMdp["/fr/compte/nouveau-mot-de-passe"]
 
   HorsLigne["/fr/hors-ligne\n(repli du service worker)"]
+  MesSorties["/fr/sorties\n(sur l'appareil)"]
   Suivi["/fr/suivi\n(privé)"]
 
   classDef prevu stroke-dasharray: 5 5
   EspaceClub["Espace club (prévu, lot 19)"]:::prevu
-  TableauDeBord["Tableau de bord + carnet (prévu, lot 15)"]:::prevu
   Comparateur["Comparateur d'itinéraires (prévu, lot 10)"]:::prevu
   LienGroupe["/fr/programme\n(reçu par un lien)"]
 ```

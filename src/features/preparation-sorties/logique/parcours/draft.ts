@@ -19,6 +19,7 @@ export function newDraft(place: PrepPlace, now: Date, id: string): SavedOuting {
     savedAt: now.toISOString(),
     title: place.name.slice(0, TITLE_MAX),
     status: "preparation",
+    done: null,
     main: null,
     variant: null,
     timing: DEFAULT_TIMING,

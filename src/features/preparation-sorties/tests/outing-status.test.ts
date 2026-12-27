@@ -10,14 +10,15 @@ import { EMPTY_DETAILS } from "@/features/preparation-sorties/logique/sortie/det
 const outing: SavedOuting = {
   version: 1, id: "s1", savedAt: "2026-12-18T10:00:00.000Z", title: "Boucle fictive", status: "preparation",
   main: { fileName: "a.gpx", text: "<gpx>grand</gpx>", demo: false }, variant: null, timing: DEFAULT_TIMING, checkpoints: [], tooFar: 0,
-  planB: EMPTY_PLAN_B, rating: EMPTY_RATING, details: { ...EMPTY_DETAILS, date: "2026-12-20" }, checklist: [], pack: [], huts: [], nights: [], dayStarts: [], prep: null,
+  planB: EMPTY_PLAN_B, rating: EMPTY_RATING, details: { ...EMPTY_DETAILS, date: "2026-12-20" }, checklist: [], pack: [], huts: [], nights: [], dayStarts: [], prep: null, done: null,
 };
 
 describe("état de la sortie", () => {
-  it("lit les trois états, et prend « en préparation » pour tout le reste", () => {
+  it("lit les quatre états, et prend « en préparation » pour tout le reste", () => {
     expect(readStatus("reportee")).toBe("reportee");
     expect(readStatus("annulee")).toBe("annulee");
     expect(readStatus("preparation")).toBe("preparation");
+    expect(readStatus("faite")).toBe("faite");
     for (const bad of [undefined, null, 4, "", "terminee", {}]) expect(readStatus(bad)).toBe("preparation");
   });
 

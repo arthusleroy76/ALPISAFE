@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
+import { mergeOutings, sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 
 /**
@@ -78,6 +78,9 @@ function subscribe(listener: () => void) {
 
 const onVisible = () => void (document.visibilityState === "visible" && refresh());
 
+/** Relit la liste : une sortie supprimée ailleurs en sort. */
+export const reloadOutings = () => refresh();
+
 export const useSavedOutings = () => useSyncExternalStore(subscribe, () => current, () => LOADING);
 
 /** Au moins une sortie gardée ici : une seule lecture, sans s'abonner à la liste. */
@@ -117,6 +120,45 @@ export async function writeOuting(mine: SavedOuting, base: SavedOuting | null): 
   if (written) local.add(written);
   await refresh();
   return written;
+}
+
+/** `kept` : la version de l'appareil, `null` si elle est illisible. */
+export type Conflict = { file: SavedOuting; kept: SavedOuting | null };
+export type Restored = { added: number; same: number; conflicts: Conflict[] };
+
+/**
+ * Reprise d'une copie, en une seule transaction : une sortie absente est ajoutée avec la date d'enregistrement du
+ * fichier, une sortie gardée dans une autre version n'est pas touchée. `replaceOuting` la remplace sur demande.
+ * Ce qui est écrit ici ne sert pas de base à une fusion tant qu'il n'a pas été relu du stockage.
+ */
+export async function restoreOutings(outings: SavedOuting[]): Promise<Restored> {
+  const result: Restored = { added: 0, same: 0, conflicts: [] };
+  await run("readwrite", (store) => {
+    const request = store.getAll();
+    request.onsuccess = () => {
+      const kept = new Map((request.result as SavedOuting[]).map((raw) => [raw.id, raw]));
+      for (const outing of outings) {
+        const raw = kept.get(outing.id);
+        if (raw === undefined) {
+          store.put(outing);
+          result.added += 1;
+          continue;
+        }
+        // Une version gardée illisible ne s'écrase pas sans le dire.
+        const stored = readSavedOuting(raw);
+        if (stored && sameContent(stored, outing)) result.same += 1;
+        else result.conflicts.push({ file: outing, kept: stored });
+      }
+    };
+    return request;
+  });
+  await refresh();
+  return result;
+}
+
+export async function replaceOuting(outing: SavedOuting) {
+  await run("readwrite", (store) => store.put(outing));
+  await refresh();
 }
 
 /** `randomUUID` n'existe que sur une page sécurisée (https ou localhost). */

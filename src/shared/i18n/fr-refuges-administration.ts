@@ -2,6 +2,7 @@
 import { declaredDay } from "./fr-refuges-declarations";
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? "s" : ""}`;
+const account = (email: string | null) => (email ? `Compte ${email}` : "Compte supprimé");
 
 export const frAdministration = {
   title: "Administration des refuges",
@@ -32,7 +33,7 @@ export const frAdministration = {
 
   pending: {
     reminder:
-      "Valider porte sur l’auteur, pas sur le terrain : la fiche dira « Déclaré », pas « Confirmé ».",
+      "Valider porte sur l’auteur, pas sur le terrain : la fiche dira «\u00a0Déclaré\u00a0», pas «\u00a0Confirmé\u00a0».",
     empty: "Aucune proposition à valider.",
     today: "Publié aujourd’hui pour ce champ",
     nothing: "Rien de publié aujourd’hui.",
@@ -69,7 +70,7 @@ export const frAdministration = {
     expiryPast: "La fin ne peut pas être passée.",
     check: "Vérifier avant d’accorder",
     summaryTitle: "Résumé avant d’accorder",
-    summary: (email: string, role: string, count: number) => `${email} reçoit le rôle « ${role} » sur ${plural(count, "refuge")} :`,
+    summary: (email: string, role: string, count: number) => `${email} reçoit le rôle «\u00a0${role}\u00a0» sur ${plural(count, "refuge")} :`,
     directYes: "Publication directe : oui.",
     directNo: "Publication directe : non, chaque proposition attend une validation.",
     until: (day: string | null) => (day ? `Jusqu’au ${declaredDay(day)} inclus.` : "Jusqu’au retrait, sans date de fin."),
@@ -79,15 +80,15 @@ export const frAdministration = {
     sending: "Envoi…",
     done: (email: string, count: number) => `Habilitation accordée : ${email}, ${plural(count, "refuge")}.`,
 
-    listTitle: "Habilitations en cours",
+    listTitle: "Habilitations accordées",
     search: "Chercher une adresse ou un refuge",
-    empty: "Aucune habilitation en cours.",
+    empty: "Aucune habilitation accordée.",
     noMatch: "Aucune habilitation ne correspond.",
     grantedOn: (day: string) => `Accordée le ${declaredDay(day)}`,
-    expired: (day: string) => `Expirée depuis le ${declaredDay(day)}`,
+    expired: (day: string) => `Expirée : valait jusqu’au ${declaredDay(day)} inclus.`,
     revoke: "Retirer l’habilitation",
     capped: "Seules les 500 habilitations les plus récentes sont affichées et cherchées.",
-    revokeWarning: (who: string, place: string) => `Compte ${who}, sur ${place}. L’accès tombe aussitôt. Ses propositions en attente sont retirées.`,
+    revokeWarning: (email: string | null, place: string) => `${account(email)}, sur ${place}. L’accès tombe aussitôt. Ses propositions en attente sont retirées.`,
     revokePublished: "Retirer aussi ses déclarations publiées",
     revokeConfirm: "Confirmer le retrait",
     cancel: "Annuler",
@@ -102,8 +103,8 @@ export const frAdministration = {
     announced: "Annonce datée : la fiche l’affiche encore comme annoncée.",
     upcoming: "La période n’a pas commencé.",
     withdraw: "Retirer",
-    warning: (who: string, place: string, field: string) =>
-      `Compte ${who}, sur ${place}, champ « ${field} ». La déclaration disparaît de la fiche. Elle reste au journal.`,
+    warning: (email: string | null, place: string, field: string) =>
+      `${account(email)}, sur ${place}, champ «\u00a0${field}\u00a0». La déclaration disparaît de la fiche. Elle reste au journal.`,
     withdrawn: (what: string) => `Déclaration retirée : ${what}.`,
   },
 
@@ -131,6 +132,7 @@ export const frAdministration = {
 
   search: {
     none: "Aucun lieu à ce nom dans le catalogue.",
+    found: (count: number) => (count > 1 ? `${count} lieux trouvés.` : "1 lieu trouvé."),
     more: (count: number) => `Voir plus (${count} ${count > 1 ? "autres lieux" : "autre lieu"})`,
     picked: (name: string) => `Refuge choisi : ${name}.`,
   },

@@ -196,6 +196,7 @@ export function StructureSearch({ catalogue, label, action, onPick }: {
       </label>
       <div aria-live="polite">
         {query.trim() && catalogue.ready && found.length === 0 && <p className="hint">{t.search.none}</p>}
+        {query.trim() && found.length > 0 && <p className="sr-only">{t.search.found(found.length)}</p>}
         {picked && <p className="sr-only">{t.search.picked(picked)}</p>}
       </div>
       {found.length > 0 && (
@@ -224,6 +225,12 @@ export function StructureSearch({ catalogue, label, action, onPick }: {
       )}
     </div>
   );
+}
+
+/** La demande de confirmation prend le clavier et vient entière à l'écran, boutons compris. */
+export function showConfirm(warning: HTMLElement | null) {
+  warning?.focus();
+  warning?.parentElement?.scrollIntoView({ block: "nearest" });
 }
 
 export function Place({ catalogue, id }: { catalogue: Catalogue; id: string }) {
