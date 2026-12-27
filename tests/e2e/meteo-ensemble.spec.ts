@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, openMap, test, type Network } from "./support";
 
 const ensembleCalls = (network: Network) => network.requests.filter((r) => r.url.includes("ensemble-api.open-meteo.com"));
@@ -7,6 +7,16 @@ const fineToggle = (page: Page) => page.getByRole("checkbox", { name: "Modèles 
 const compare = (page: Page) => page.getByRole("button", { name: "Comparer les modèles" });
 const table = (page: Page) => page.getByRole("table", { name: /Comparaison heure par heure/ });
 const scenarios = (page: Page) => page.getByRole("button", { name: "Voir l’écart entre les scénarios d’ICON-EU (DWD)" });
+
+/** Le fond de la colonne figée est celui sur lequel le tableau est posé : les autres colonnes passent dessous. */
+async function expectSameBackground(cell: Locator) {
+  const [fixed, behind] = await cell.evaluate((element) => {
+    let parent = element.closest(".table-scroll")!;
+    while (getComputedStyle(parent).backgroundColor === "rgba(0, 0, 0, 0)" && parent.parentElement) parent = parent.parentElement;
+    return [getComputedStyle(element).backgroundColor, getComputedStyle(parent).backgroundColor];
+  });
+  expect(fixed).toBe(behind);
+}
 
 async function openDeeper(page: Page, title: string) {
   await openMap(page);
@@ -27,6 +37,7 @@ test("modèles à maille fine : une demande au clic, cinq colonnes, hors portée
   expect(fineCalls(network)).toHaveLength(1);
   const headers = table(page).locator("thead th");
   await expect(headers).toHaveCount(6);
+  await expectSameBackground(table(page).locator("tbody th").first());
   for (const words of ["AROME HD", "ICON-CH1", "ICON-CH2", "ICON-D2", "ICON-2I"]) await expect(table(page).locator("thead")).toContainText(words);
   await expect(table(page).locator("thead")).not.toContainText("IFS");
 
@@ -71,7 +82,9 @@ test("écart entre scénarios : rien avant le clic, puis des intervalles datés,
   await page.waitForTimeout(500);
   expect(ensembleCalls(network)).toEqual([]);
 
-  await scenarios(page).click();
+  await scenarios(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(section.getByRole("heading", { name: "Écart entre les scénarios" })).toBeFocused();
   await expect(section).toContainText("Rafales : de 24 à 55 km/h selon les scénarios du modèle (40 membres)");
   expect(ensembleCalls(network).filter((r) => r.url.includes("/v1/ensemble"))).toHaveLength(1);
   const sent = new URL(ensembleCalls(network)[0].url).searchParams;
@@ -93,3 +106,35 @@ test("écart entre scénarios : service occupé et point hors du modèle", async
   await scenarios(page).click();
   await expect(page.getByTestId("ensemble-range").getByRole("alert")).toHaveText("ICON-EU ne couvre pas ce point.");
 });
+
+test("sur la page Météo, le bloc des scénarios s'ouvre et donne les rafales après le clic", async ({ page, network }) => {
+  await page.goto("/fr/meteo");
+  await page.getByLabel("Ou un massif").selectOption({ label: "Haute-Bigorre" });
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await page.locator("summary", { hasText: "Écart entre les scénarios" }).click();
+  await expect(scenarios(page)).toBeVisible();
+  expect(ensembleCalls(network)).toEqual([]);
+  await scenarios(page).click();
+  await expect(page.getByTestId("ensemble-range")).toContainText("Rafales : de 24 à 55 km/h selon les scénarios du modèle (40 membres)");
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`à 360 px, la colonne « Heure » reste à l'écran quand le tableau fin défile (${scheme})`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/fr/meteo");
+    await page.getByLabel("Ou un massif").selectOption({ label: "Haute-Bigorre" });
+    await page.getByRole("button", { name: "Lire la prévision" }).click();
+    await fineToggle(page).check();
+    await compare(page).click();
+    const scroller = page.getByRole("region", { name: "Tableau, défilement horizontal" });
+    const hour = table(page).locator("tbody th").first();
+    await expect(hour).toBeVisible();
+    expect(await scroller.evaluate((element) => (element.scrollLeft = 200))).toBeGreaterThan(100);
+    // Sans colonne figée, l'heure partirait 200 px à gauche du tableau.
+    const edge = (await scroller.boundingBox())!.x;
+    expect((await hour.boundingBox())!.x).toBeGreaterThanOrEqual(edge - 0.5);
+    await expectSameBackground(hour);
+    await testInfo.attach(`fin-360-${scheme}`, { body: await scroller.screenshot(), contentType: "image/png" });
+  });
+}

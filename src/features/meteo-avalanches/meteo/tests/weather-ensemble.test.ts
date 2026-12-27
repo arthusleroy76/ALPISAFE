@@ -68,6 +68,25 @@ describe("la réponse lue", () => {
     expect(ensemble.days[1].precipitation).not.toBeNull();
   });
 
+  it("ne donne rien pour une journée tronquée par la fin de la réponse", () => {
+    const short = body();
+    for (const [name, column] of Object.entries(short.hourly)) (short.hourly as Record<string, unknown[]>)[name] = column.slice(0, 30);
+    const ensemble = parseEnsemble(short)!;
+    expect(ensemble.days[0].gusts).not.toBeNull();
+    expect(ensemble.days[1]).toMatchObject({ gusts: null, precipitation: null });
+  });
+
+  it("ne donne aucun intervalle pour une variable à laquelle il manque un scénario entier", () => {
+    const partial = body();
+    delete (partial.hourly as Record<string, unknown>).precipitation_member02;
+    const ensemble = parseEnsemble(partial)!;
+    expect(ensemble.members).toBe(3);
+    for (const day of ensemble.days) {
+      expect(day.precipitation).toBeNull();
+      expect(day.gusts).not.toBeNull();
+    }
+  });
+
   it("lit la réponse réelle enregistrée : 40 membres, deux jours", () => {
     const ensemble = parseEnsemble(recorded)!;
     expect(ensemble.members).toBe(40);

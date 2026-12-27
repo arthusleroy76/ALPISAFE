@@ -1,7 +1,7 @@
 "use client";
 
 /** Écart entre les scénarios d'ICON-EU, jour par jour. Rien ne part avant le clic ; aucune probabilité n'est affichée. */
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { fetchEnsemble, type EnsembleAnswer } from "@/features/meteo-avalanches/meteo/donnees/weather";
 import type { Range } from "@/features/meteo-avalanches/meteo/logique/ensemble";
 import { formatAmount, formatMoment, formatWhole, roundPoint, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
@@ -29,6 +29,12 @@ export function EnsembleRange({ point }: { point: Point }) {
   const [step, setStep] = useState<Step>("idle");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const latest = useRef(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const titleId = useId();
+  // Après la demande, le lecteur d'écran et le clavier arrivent sur le résultat, pas sur un bouton disparu.
+  useEffect(() => {
+    if (answer || step === "failed" || step === "busy" || step === "outside") heading.current?.focus();
+  }, [answer, step]);
   if (!providers.ensemble.enabled) return null;
 
   const ask = async () => {
@@ -45,7 +51,8 @@ export function EnsembleRange({ point }: { point: Point }) {
   const members = answer?.ensemble.members ?? 0;
 
   return (
-    <section className="stack" aria-label={texts.title} data-testid="ensemble-range">
+    <section className="stack" aria-labelledby={titleId} data-testid="ensemble-range">
+      <h4 id={titleId} ref={heading} tabIndex={-1}>{texts.title}</h4>
       {!answer && (
         <>
           <p className="hint">{texts.sent(lat, lng)}</p>
