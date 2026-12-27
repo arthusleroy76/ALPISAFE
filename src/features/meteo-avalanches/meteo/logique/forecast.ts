@@ -129,6 +129,11 @@ function parts(time: number, timeZone: string) {
 
 export const formatHour = (time: number, timeZone: string) => `${parts(time, timeZone).hour} h`;
 
+export function formatClock(time: number, timeZone: string) {
+  const p = parts(time, timeZone);
+  return `${p.hour} h ${p.minute}`;
+}
+
 export function formatMoment(time: number, timeZone: string) {
   const p = parts(time, timeZone);
   return `${p.day}/${p.month} à ${p.hour} h ${p.minute}`;

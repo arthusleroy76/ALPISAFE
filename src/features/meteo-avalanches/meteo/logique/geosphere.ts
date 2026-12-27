@@ -2,13 +2,15 @@
  * Stations TAWES de GeoSphere Austria, jeu `tawes-v1-10min` : air (TL, °C), vent moyen sur 10 minutes (FF, m/s),
  * rafale (FFX, m/s), direction (DD, degrés), hauteur de neige (SCHNEE, cm).
  */
-import { fromMs, latestValues, snowDepth, tenth, type AlpineStation, type Sample } from "./alpine-stations";
+import { fromMs, latestValues, tenth, type AlpineStation, type Sample } from "./alpine-stations";
 import { number, record } from "./forecast";
 
+/** `latestValues` juge la hauteur de neige, négative comprise. */
+const raw = (value: number | null) => value;
 const MIN_ELEVATION = 800;
 const ALPINE_STATES = new Set(["Vorarlberg", "Tirol", "Salzburg", "Kärnten"]);
 const FIELDS = [
-  ["TL", "air", tenth], ["FF", "windKmh", fromMs], ["FFX", "gustKmh", fromMs], ["DD", "windFrom", tenth], ["SCHNEE", "depth", snowDepth],
+  ["TL", "air", tenth], ["FF", "windKmh", fromMs], ["FFX", "gustKmh", fromMs], ["DD", "windFrom", tenth], ["SCHNEE", "depth", raw],
 ] as const;
 export const GEOSPHERE_PARAMETERS = FIELDS.map(([parameter]) => parameter).join(",");
 

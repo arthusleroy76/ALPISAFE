@@ -13,7 +13,7 @@ const service = () => vi.fn(async (url: string) => new Response(url.endsWith("/s
 describe("stations de la Province de Bolzano", () => {
   it("réunit capteurs et stations, lit CET et CEST, convertit le vent et écarte un capteur en retard", () => {
     expect(parseBolzanoStations(JSON.parse(sites), JSON.parse(sensors))).toEqual([
-      { id: "90000SF", name: "Fiktive Alm / Malga fittizia", lat: 46.61, lng: 11.31, elevation: 2100, measuredAt: Date.parse("2026-12-27T10:50Z") / 1000, depth: 68.8, air: -3.2, windKmh: 9, gustKmh: 36, windFrom: null },
+      { id: "90000SF", name: "Fiktive Alm / Malga fittizia", lat: 46.61, lng: 11.31, elevation: 2100, measuredAt: Date.parse("2026-12-27T10:50Z") / 1000, depth: 68.8, air: -3.2, windKmh: 9, gustKmh: 36, windFrom: null, times: { depth: Date.parse("2026-12-27T10:30Z") / 1000 } },
       { id: "90001SF", name: "Fiktiver Gipfel", lat: 46.59, lng: 11.29, elevation: 2900, measuredAt: Date.parse("2026-07-27T09:50Z") / 1000, depth: null, air: null, windKmh: 18, gustKmh: null, windFrom: null },
     ]);
     expect(parseBolzanoStations({}, [])).toBeNull();

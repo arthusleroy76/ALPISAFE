@@ -37,7 +37,7 @@ describe("lecture des stations du Tyrol", () => {
       feature({ HS: -2, LT: null, WG: "12", HSD24: -4 }),
     ] })!;
     expect(parsed).toHaveLength(1);
-    expect(parsed[0]).toMatchObject({ depth: null, air: null, windKmh: null, depthChange24: -4 });
+    expect(parsed[0]).toMatchObject({ depth: null, air: null, windKmh: null, depthChange24: null, noDepth: true });
   });
 
   it("rend null quand la réponse n'est pas une collection", () => {
@@ -52,9 +52,31 @@ describe("choix des stations proches", () => {
       station({ id: "n3", depth: 10, lat: 47.3 }), station({ id: "n1", depth: 10, lat: 47.01 }), station({ id: "n2", depth: 10, lat: 47.1 }),
       station({ id: "loin", depth: 10, lat: 48 }), station({ id: "v", windKmh: 0, lat: 47.02 }), station({ id: "air", air: -3 }),
     ];
-    const found = nearestTyrolStations(list, stubai);
+    const found = nearestTyrolStations(list, stubai, 1_600_000);
     expect(found.snow.map((e) => e.station.id)).toEqual(["n1", "n2"]);
     expect(found.wind.map((e) => e.station.id)).toEqual(["v"]);
+  });
+
+  it("une hauteur négative ou absente retire la variation sur 24 h et sort la station du groupe neige", () => {
+    const feature = (properties: object) => ({
+      type: "Feature", id: "x", geometry: { type: "Point", coordinates: [11.1, 47, 2000] },
+      properties: { name: "X", operator: "LWD Tirol", date: "2026-12-27T11:00:00+01:00", WG: 12, ...properties },
+    });
+    const parsed = parseTyrolStations({ features: [feature({ HS: -0.04, HSD24: 2 }), feature({ HSD24: -4 }), feature({})] })!;
+    expect(parsed.map((s) => [s.depth, s.depthChange24, s.noDepth])).toEqual([[null, null, true], [null, null, true], [null, null, undefined]]);
+    const found = nearestTyrolStations(parsed, stubai, parsed[0].measuredAt * 1000);
+    expect(found.snow).toEqual([]);
+    expect(describeTyrolStation(found.wind[0], parsed[0].measuredAt * 1000).values).toMatchObject({ depth: null, noDepth: true });
+  });
+
+  it("une station muette depuis plus de 48 h passe derrière une station à jour plus lointaine", () => {
+    const now = 1_000_000;
+    const list = [
+      station({ id: "muette", depth: 10, lat: 47.001, measuredAt: now - 49 * 3600 }),
+      station({ id: "a", depth: 10, lat: 47.05, measuredAt: now }), station({ id: "b", depth: 10, lat: 47.1, measuredAt: now }),
+    ];
+    expect(nearestTyrolStations(list, stubai, now * 1000).snow.map((e) => e.station.id)).toEqual(["a", "b"]);
+    expect(nearestTyrolStations(list.slice(0, 2), stubai, now * 1000).snow.map((e) => e.station.id)).toEqual(["a", "muette"]);
   });
 
   it("signale une station loin ou une mesure ancienne, et retire les valeurs au-delà de 48 h", () => {

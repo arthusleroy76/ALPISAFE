@@ -20,6 +20,11 @@ describe("stations de neige d'Arpa Piemonte", () => {
     expect(parsePiemonteStations({}, [])).toBeNull();
   });
 
+  it("un dernier relevé négatif ne se remplace pas par celui de la veille", () => {
+    const readings = [["26", 12], ["27", -1]].map(([day, depth]) => ({ station_code: "900", date: `2026-12-${day}T08:00:00+01:00`, validated_snow_height: depth }));
+    expect(parsePiemonteStations(JSON.parse(registry), readings)).toEqual([]);
+  });
+
   it("lit les hauteurs toutes les dix minutes au plus, la liste une fois par jour, sans coordonnée", async () => {
     let time = 0;
     const fetcher = service();

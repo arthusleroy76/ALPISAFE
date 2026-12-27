@@ -2,10 +2,12 @@
  * Stations de la Province de Bolzano (`/meteo/v1/stations` et `/sensors`) : hauteur de neige (HS, cm), air (LT, °C),
  * vent (WG, m/s), rafale (WG.BOE, m/s), direction (WR, degrés). Les heures portent la mention CET ou CEST.
  */
-import { fromMs, latestValues, snowDepth, tenth, type AlpineStation, type Sample } from "./alpine-stations";
+import { fromMs, latestValues, tenth, type AlpineStation, type Sample } from "./alpine-stations";
 import { number, record } from "./forecast";
 
-const SENSORS = { HS: ["depth", snowDepth], LT: ["air", tenth], WG: ["windKmh", fromMs], "WG.BOE": ["gustKmh", fromMs], WR: ["windFrom", tenth] } as const;
+/** `latestValues` juge la hauteur de neige, négative comprise. */
+const raw = (value: number | null) => value;
+const SENSORS = { HS: ["depth", raw], LT: ["air", tenth], WG: ["windKmh", fromMs], "WG.BOE": ["gustKmh", fromMs], WR: ["windFrom", tenth] } as const;
 
 const seconds = (value: unknown) => (typeof value === "string" ? Date.parse(value.replace("CEST", "+02:00").replace("CET", "+01:00")) / 1000 : NaN);
 

@@ -17,12 +17,20 @@ describe("stations TAWES de GeoSphere Austria", () => {
   });
 
   it("lit la dernière heure, convertit les m/s en km/h et ne complète rien", () => {
+    const at = (hour: string) => Date.parse(`2026-12-27T${hour}Z`) / 1000;
     const stations = parseGeosphereStations(JSON.parse(data), directory)!;
     expect(stations).toEqual([
-      { id: "90001", name: "ALPE FICTIVE", lat: 47.11, lng: 12.81, elevation: 2100, measuredAt: Date.parse("2026-12-27T10:00Z") / 1000, depth: 119.4, air: -4.4, windKmh: 18, gustKmh: 36, windFrom: 270 },
-      { id: "90002", name: "SOMMET FICTIF", lat: 47.09, lng: 12.79, elevation: 2900, measuredAt: Date.parse("2026-12-27T10:00Z") / 1000, depth: null, air: -9, windKmh: 28.8, gustKmh: 54, windFrom: 225 },
+      { id: "90001", name: "ALPE FICTIVE", lat: 47.11, lng: 12.81, elevation: 2100, measuredAt: Date.parse("2026-12-27T10:00Z") / 1000, depth: 119.4, air: -4.4, windKmh: 18, gustKmh: 36, windFrom: 270, times: { depth: at("09:50"), windKmh: at("09:50"), gustKmh: at("09:50"), windFrom: at("09:50") } },
+      { id: "90002", name: "SOMMET FICTIF", lat: 47.09, lng: 12.79, elevation: 2900, measuredAt: Date.parse("2026-12-27T10:00Z") / 1000, depth: null, air: -9, windKmh: 28.8, gustKmh: 54, windFrom: 225, noDepth: true },
     ]);
     expect(parseGeosphereStations({ features: "x" }, directory)).toBeNull();
+  });
+
+  it("5 cm puis -1 : la hauteur est non fournie, jamais celle d'avant", () => {
+    const answer = { timestamps: ["2026-12-27T09:50+00:00", "2026-12-27T10:00+00:00"], features: [
+      { properties: { station: "90001", parameters: { SCHNEE: { data: [5, -1] }, FF: { data: [2, 2] } } } },
+    ] };
+    expect(parseGeosphereStations(answer, directory)![0]).toMatchObject({ depth: null, noDepth: true });
   });
 
   it("une demande de mesures pour toutes les stations toutes les dix minutes, la liste une fois par jour", async () => {

@@ -12,7 +12,7 @@ const service = () => vi.fn(async () => new Response(xml));
 
 describe("stations de Meteotrentino", () => {
   it("lit la dernière heure du XML, heure de Rome, vent converti en km/h", () => {
-    expect(parseTrentinoReading(xml)).toEqual({ measuredAt: Date.parse("2026-12-27T11:00Z") / 1000, depth: 61, air: -4.4, windKmh: 18, gustKmh: 36, windFrom: 270 });
+    expect(parseTrentinoReading(xml)).toEqual({ measuredAt: Date.parse("2026-12-27T11:00Z") / 1000, depth: 61, air: -4.4, windKmh: 18, gustKmh: 36, windFrom: 270, times: { depth: Date.parse("2026-12-27T10:45Z") / 1000 } });
     expect(parseTrentinoReading("<html>")).toBeNull();
     expect(parseTrentinoReading("<lastData><snow_depth_list /></lastData>")).toBeNull();
   });

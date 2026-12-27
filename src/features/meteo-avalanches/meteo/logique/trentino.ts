@@ -2,13 +2,15 @@
  * Meteotrentino, `getLastDataOfMeteoStation` (XML, deux jours de mesures) : hauteur de neige (cm), air (°C),
  * vent et rafale à 10 m (m/s), direction. Heures données avec leur décalage (« +01 »).
  */
-import { fromMs, latestValues, snowDepth, tenth, type AlpineValues, type Sample } from "./alpine-stations";
+import { fromMs, latestValues, tenth, type AlpineValues, type Sample } from "./alpine-stations";
 
+/** `latestValues` juge la hauteur de neige, négative comprise. */
+const raw = (value: number | null) => value;
 /** La liste des stations ne dit pas qui mesure la neige : celles de `trentino-stations.json` en donnaient le 27/12/2026. */
 export const TRENTINO_MAX_CODES = 3;
 
 const FIELDS = [
-  ["snow_depth", "value", "depth", snowDepth],
+  ["snow_depth", "value", "depth", raw],
   ["air_temperature", "value", "air", tenth],
   ["wind10m", "speed_value", "windKmh", fromMs],
   ["wind10m", "windgust", "gustKmh", fromMs],

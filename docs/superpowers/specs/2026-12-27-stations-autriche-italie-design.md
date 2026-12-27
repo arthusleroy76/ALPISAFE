@@ -7,7 +7,9 @@ Ajout au bloc « Neige au sol et mesures de stations ». Pas de nouvel écran. R
 - Un relais par source, sans paramètre de position : le navigateur choisit les stations proches.
 - Réponse gardée 10 minutes côté serveur (1 minute après un échec).
 - Deux stations de neige puis deux stations de vent sans neige au plus, 40 km au plus ; loin au-delà de 15 km, ancienne au-delà de 3 h, valeurs retirées au-delà de 48 h.
-- Toutes les valeurs d’une station portent l’heure de sa mesure la plus récente ; un capteur en retard de plus d’une heure sur elle n’est pas repris.
+- La station porte l’heure de sa mesure la plus récente ; une valeur plus ancienne est datée à part (« à 11 h 30 »). Une valeur plus vieille d’une heure que cette mesure n’est pas reprise : c’est un choix d’affichage d’AlpiSafe, pas une règle des services.
+- Dernier relevé de neige négatif : jamais remplacé par un relevé antérieur, jamais traduit en « pas de neige » ni en 0 cm. La station sort du groupe neige ; si elle reste pour le vent, « Hauteur de neige : non fournie ». Sans aucun relevé de neige, rien n’est dit de la neige. Au Piémont, qui n’a ni air ni vent ici, la station n’est pas affichée.
+- Une station muette depuis plus de 48 h passe après les stations à jour, même plus proche.
 - Valeur absente : « non fourni ». Aucune interpolation, aucun champ calculé, aucune déduction.
 - Une source en panne est nommée et n’efface pas les autres.
 
@@ -15,7 +17,7 @@ Ajout au bloc « Neige au sol et mesures de stations ». Pas de nouvel écran. R
 
 - `/api/neige/at-geosphere`. Liste par `/current/tawes-v1-10min/metadata` (24 h de garde), puis une seule demande `/historical/tawes-v1-10min` des 4 dernières heures pour toutes les stations retenues (6 demandes par heure ; limite 240).
 - Retenues : stations actives à 800 m et plus, ou en Vorarlberg, Tirol, Salzburg ou Kärnten.
-- Vent `FF` et rafale `FFX` publiés en m/s, convertis en km/h. `SCHNEE` négatif (-1 observé le 27/12, sens non documenté sur la page du jeu) : « non fourni ».
+- Vent `FF` et rafale `FFX` publiés en m/s, convertis en km/h. `SCHNEE` négatif (-1 observé le 27/12) : la fiche `tawes-v1-10min` n’en dit rien ; la fiche `klima-v2-1d` écrit « -1=kein Schnee », mais c’est un autre jeu, donc le sens n’est pas vérifiable pour TAWES (fiches lues le 27/12). Traité comme un relevé négatif (règle commune).
 - Coupure : `NEXT_PUBLIC_GEOSPHERE_URL=off`.
 - Limites : données brutes (« Rohdaten ») ; une station qui n’a rien transmis depuis 4 h disparaît de la liste.
 
@@ -29,7 +31,7 @@ Ajout au bloc « Neige au sol et mesures de stations ». Pas de nouvel écran. R
 ## Arpa Piemonte
 
 - `/api/neige/it-pie` : `pie_neve` (7 derniers jours, on garde le dernier relevé non vide) toutes les 10 minutes au plus, `pie_anag` une fois par jour.
-- Relevé quotidien affiché « Relevé quotidien du … à 8 h, heure italienne » : pas de signalement « ancien » après 3 h, valeur retirée après 48 h.
+- Relevé quotidien affiché « Relevé quotidien du … à 8 h, heure italienne ». Jours comptés au calendrier `Europe/Rome` : rien de plus pour le jour même, « Relevé d’hier. », « Relevé d’avant-hier. » (avant 8 h seulement) ; jamais « ancien » ; valeur retirée après 48 h.
 - Air et vent : `/data_pie` les donne station par station ; non repris, le relais se limite au jeu validé de neige.
 - Coupure : `NEXT_PUBLIC_PIEMONTE_METEO_URL=off`.
 

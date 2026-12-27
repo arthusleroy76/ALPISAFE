@@ -87,8 +87,8 @@ async function askSwiss(fetcher: Fetcher, base: string, point: Point, now: () =>
 async function askTyrol(fetcher: Fetcher, point: Point, now: () => number) {
   const answer = await askRelay<Extract<TyrolAnswer, { status: "ok" }>>(fetcher, "/api/neige/at");
   if (!answer || !Array.isArray(answer.stations)) return null;
-  const near = nearestTyrolStations(answer.stations, point);
   const at = now();
+  const near = nearestTyrolStations(answer.stations, point, at);
   return { snow: near.snow.map((entry) => describeTyrolStation(entry, at)), wind: near.wind.map((entry) => describeTyrolStation(entry, at)) };
 }
 
@@ -120,7 +120,7 @@ async function askTrentino(fetcher: Fetcher, point: Point, now: () => number): P
 }
 
 function describeAlpine(source: AlpineSource, stations: AlpineStation[], point: Point, at: number): AlpineGroup {
-  const near = nearestAlpineStations(stations, point);
+  const near = nearestAlpineStations(stations, point, at);
   const describe = (entry: (typeof near.snow)[number]) => describeAlpineStation(entry, at, source === "piemonte");
   return { source, snow: near.snow.map(describe), wind: near.wind.map(describe) };
 }

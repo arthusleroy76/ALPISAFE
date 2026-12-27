@@ -35,7 +35,7 @@ test("Salzbourg : stations de GeoSphere Austria, avec heure, distance, vent en k
   await expect(snow).toContainText("vent moyen 18 km/h de O · rafale 36 km/h");
   const wind = measure.getByRole("listitem").filter({ hasText: "Sommet fictif de Salzbourg" });
   await expect(wind).toContainText("Mesure au-delà de 3 h");
-  await expect(wind).not.toContainText("Hauteur de neige");
+  await expect(wind).toContainText("Hauteur de neige : non fournie");
   await expect(measure.getByRole("link", { name: "GeoSphere Austria", exact: true })).toHaveAttribute("href", "https://doi.org/10.60669/5ebv-gm29");
   const asked = network.requests.filter((r) => r.url.includes("/api/neige/at-geosphere"));
   expect(asked.map((r) => new URL(r.url).search)).toEqual([""]);
@@ -69,7 +69,7 @@ test("Haut-Adige : station de la Province de Bolzano, avec sa source", async ({ 
   const measure = await askMeasures(page, 46.6, 11.3);
   const snow = measure.getByRole("listitem").filter({ hasText: "Alpage fictif du Haut-Adige" });
   await expect(snow).toContainText("Hauteur de neige 69 cm");
-  await expect(snow).toContainText("vent moyen 9 km/h · rafale 36 km/h");
+  await expect(snow).toContainText(/vent moyen 9 km\/h · rafale 36 km\/h \(à \d\d h \d\d\)/);
   await expect(measure.getByRole("link", { name: "Provincia autonoma di Bolzano, Open Data" })).toBeVisible();
   const trentino = measure.getByRole("listitem").filter({ hasText: "Station fictive du Trentin" });
   await expect(trentino).toContainText("Hauteur de neige 85 cm");
@@ -82,6 +82,8 @@ test("Piémont : relevé quotidien daté, sans air ni vent, avec la formule d'Ar
   await expect(snow).toContainText("Hauteur de neige 43 cm");
   await expect(snow).toContainText(/Relevé quotidien du \d\d\/\d\d à .+, heure italienne/);
   await expect(snow).not.toContainText(/Air|Mesure au-delà/);
+  await expect(snow).toContainText(/Relevé d’(avant-)?hier\./);
+  await expect(measure).toContainText("Relevé quotidien du Piémont : signalé dès qu’il date d’avant aujourd’hui.");
   await expect(measure.getByRole("link", { name: "Arpa Piemonte - www.arpa.piemonte.it" })).toBeVisible();
 });
 

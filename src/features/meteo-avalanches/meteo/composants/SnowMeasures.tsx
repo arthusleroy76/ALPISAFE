@@ -2,9 +2,9 @@
 
 /** Mesures de stations et relevés de postes les plus proches du point, au clic. */
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import type { AlpineStationView } from "@/features/meteo-avalanches/meteo/logique/alpine-stations";
+import { DAILY_TIMEZONE, type AlpineStationView, type AlpineValues, type Field } from "@/features/meteo-avalanches/meteo/logique/alpine-stations";
 import { SWISS_INTERVAL_MINUTES, type SwissStationView } from "@/features/meteo-avalanches/meteo/logique/meteosuisse";
-import { compass, formatMoment, formatWhole, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { compass, formatClock, formatMoment, formatWhole, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { NearPost, Post } from "@/features/meteo-avalanches/meteo/logique/nivo";
 import { SNOW_EXPIRED_SECONDS, SNOW_FAR_KM, SNOW_MAX_KM, SNOW_OLD_SECONDS, type SnowNote, type SnowStationView } from "@/features/meteo-avalanches/meteo/logique/snow";
 import type { TyrolStationView, TyrolValues } from "@/features/meteo-avalanches/meteo/logique/tyrol";
@@ -15,8 +15,8 @@ import { providers } from "@/shared/providers";
 
 type Step = "idle" | "asking" | "failed";
 const texts = snowTexts.measure;
-/** Les relevés quotidiens du Piémont sont datés à l’heure italienne. */
-const ITALY = "Europe/Rome";
+/** Heure d’une valeur en retard sur la mesure de sa station ; rien sinon. */
+const late = (time: number | undefined, timezone: string) => (time === undefined ? "" : ` (${texts.atClock(formatClock(time, timezone))})`);
 
 const ago = (seconds: number) =>
   seconds < 3600 ? texts.ago.minutes(Math.max(1, Math.round(seconds / 60))) : texts.ago.hours(Math.round(seconds / 3600));
@@ -113,6 +113,7 @@ function TyrolStation({ station, kind, timezone }: { station: TyrolStationView; 
       <strong>{texts.stationPlace(station.name, formatWhole(station.elevation), distance(station.km))}</strong>
       <span>{texts.measuredAt(formatMoment(station.measuredAt, timezone), ago(station.ageSeconds))}</span>
       {values && kind === "snow" && <TyrolSnow values={values} />}
+      {values?.noDepth && <span>{texts.noDepth}</span>}
       {values && (
         <span>
           {weather
@@ -131,6 +132,16 @@ function TyrolStation({ station, kind, timezone }: { station: TyrolStationView; 
   );
 }
 
+/** Les valeurs d'une station, chacune datée seulement quand elle est plus ancienne que la mesure de la station. */
+function AlpineAirWind({ values, timezone }: { values: AlpineValues; timezone: string }) {
+  const at = (field: Field) => late(values.times?.[field], timezone);
+  const direction = values.windKmh ? compass(values.windFrom) : null;
+  const sameTime = values.times?.windKmh === values.times?.windFrom;
+  const speed = `${amount(values.windKmh, "km/h")}${direction && sameTime ? "" : at("windKmh")}`;
+  const mean = `${texts.from(speed, direction)}${direction ? at("windFrom") : ""}`;
+  return <span>{texts.airWind(`${amount(values.air, "°C")}${at("air")}`, mean, `${amount(values.gustKmh, "km/h", absentFeminine)}${at("gustKmh")}`)}</span>;
+}
+
 function AlpineStation({ station, kind, timezone, daily }: { station: AlpineStationView; kind: "snow" | "wind"; timezone: string; daily: boolean }) {
   const { values } = station;
   return (
@@ -138,16 +149,19 @@ function AlpineStation({ station, kind, timezone, daily }: { station: AlpineStat
       <strong>{texts.stationPlace(station.name, formatWhole(station.elevation), distance(station.km))}</strong>
       <span>
         {daily
-          ? texts.dailyReading(formatMoment(station.measuredAt, ITALY), ago(station.ageSeconds))
+          ? texts.dailyReading(formatMoment(station.measuredAt, DAILY_TIMEZONE), ago(station.ageSeconds))
           : texts.measuredAt(formatMoment(station.measuredAt, timezone), ago(station.ageSeconds))}
       </span>
-      {values && kind === "snow" && <span>{texts.swissDepth(amount(values.depth, "cm", absentFeminine))}</span>}
-      {values && !daily && <span>{texts.airWind(amount(values.air, "°C"), wind(values.windKmh, values.windFrom), amount(values.gustKmh, "km/h", absentFeminine))}</span>}
+      {values && kind === "snow" && <span>{texts.swissDepth(amount(values.depth, "cm", absentFeminine))}{late(values.times?.depth, timezone)}</span>}
+      {values?.noDepth && <span>{texts.noDepth}</span>}
+      {values && !daily && <AlpineAirWind values={values} timezone={timezone} />}
       {station.notes.map((note) => (
         <span key={note}>
           {note === "far" ? (kind === "wind" ? texts.notes.farWind(SNOW_FAR_KM) : texts.notes.far(SNOW_FAR_KM))
             : note === "old" ? texts.alpineOld(SNOW_OLD_SECONDS / 3600)
-              : texts.notes.expired(SNOW_EXPIRED_SECONDS / 3600)}
+              : note === "yesterday" ? texts.yesterday
+                : note === "day-before" ? texts.dayBefore
+                  : texts.notes.expired(SNOW_EXPIRED_SECONDS / 3600)}
         </span>
       ))}
     </li>
