@@ -732,6 +732,9 @@
   .site-header { padding: 0 .5rem; }
   .site-header nav a { min-width: 44px; justify-content: center; padding: 0 .3rem; font-size: .8125rem; }
   .site-header nav a::after { left: .3rem; right: .3rem; }
+  /* Pages traduites : un seul lien, qui passe sur deux lignes plutôt que de chasser le bouton de thème. */
+  .site-header-translated { flex-wrap: nowrap; }
+  .site-header-translated nav a { white-space: normal; text-align: right; }
   .nav-main { order: 1; flex-basis: 100%; }
   .nav-main ul { justify-content: space-between; }
   .nav-main li { flex: 1 0 auto; }
