@@ -60,6 +60,7 @@
 .prep-massifs { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem .5rem; list-style: none; margin-inline: -.6rem; padding: 0; }
 .prep-massifs button { width: 100%; min-height: 44px; padding: 0 .6rem; border: 1px solid transparent; border-radius: var(--prep-r-s); color: var(--as-ink); text-align: left; }
 .prep-massifs button[aria-pressed="true"] { border-color: var(--as-ink); background: var(--as-surface-alt); font-weight: 600; }
+.prep-zone-results .notice + .notice { margin-top: .5rem; }
 .prep-list { list-style: none; margin-inline: -.6rem; padding: 0; }
 .prep-list a, .prep-list button { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; width: 100%; min-height: 56px; padding: .5rem .6rem; border-radius: var(--prep-r-s); color: var(--as-ink); text-align: left; text-decoration: none; }
 .prep-list a.prep-fiche { display: inline-flex; width: auto; min-height: 44px; margin-left: 0; font-size: .82rem; text-decoration: underline; text-underline-offset: .2em; white-space: nowrap; }

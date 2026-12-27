@@ -287,6 +287,17 @@ test("copie de la prévision dans Relire, avec sa date", async ({ page }) => {
   const copy = page.getByRole("region", { name: "Prévision gardée" });
   await expect(copy).toContainText("Copie de la prévision lue le");
   await expect(copy.getByRole("columnheader")).toHaveCount(4);
+  // Sur tablette, « 0 °C » reste d'un seul tenant dans la colonne étroite des intitulés.
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const lines = await copy.getByRole("rowheader", { name: /Isotherme/ }).evaluate((header) => {
+    const text = header.firstChild!;
+    const start = text.textContent!.indexOf("0");
+    const range = document.createRange();
+    range.setStart(text, start);
+    range.setEnd(text, text.textContent!.length);
+    return range.getClientRects().length;
+  });
+  expect(lines).toBe(1);
 });
 
 for (const width of [1200, 1280]) {
@@ -653,6 +664,9 @@ test("zone sans réponse : les sources sont nommées, jamais « aucun itinérair
   await expect(zone).toContainText("OpenStreetMap n’a pas répondu");
   await expect(zone).toContainText(/Demandé le .+ à \d+\sh\s\d\d · camptocamp et OpenStreetMap\./);
   await expect(zone).not.toContainText("Aucun itinéraire");
+  // Deux avis, deux nappes séparées : collés, ils se lisaient comme un seul.
+  const [first, second] = await Promise.all((await zone.getByRole("alert").all()).map((alert) => alert.boundingBox()));
+  expect(second!.y - (first!.y + first!.height)).toBeGreaterThanOrEqual(8);
 });
 
 test("zone : une source manque, la liste de l'autre reste et la manquante est nommée", async ({ page, network }) => {
