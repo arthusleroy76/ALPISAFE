@@ -32,6 +32,8 @@ export type Providers = {
   hubeau: { enabled: boolean; url: string };
   /** Bulletin d'avalanche de l'Euregio et de Carinthie, lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   euregio: { enabled: boolean; url: string };
+  /** Avalanches signalées aux services de l'Euregio et de Carinthie, relayées par le serveur : seule la région lui est envoyée. */
+  incidents: { enabled: boolean; url: string };
   /** Bulletins AINEVA (Italie), un fichier par région, lus par le serveur d'AlpiSafe : aucune coordonnée ne leur est envoyée. */
   aineva: { enabled: boolean; url: string };
   /** Bulletin du Val d'Aran (Lauegi), lu de même. */
@@ -112,6 +114,7 @@ const DEFAULT_HUBEAU = "https://hubeau.eaufrance.fr/api/v2/hydrometrie";
 const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json";
 
 const DEFAULT_AINEVA_BULLETIN = "https://bollettini.aineva.it/albina_files/latest";
+const DEFAULT_INCIDENTS = "https://avalanche.report/api/incidents";
 const DEFAULT_ARAN_BULLETIN = "https://static.lauegi.report/albina_files/latest/ES-CT-L_fr_CAAMLv6.json";
 
 const DEFAULT_DWD_WMS = "https://maps.dwd.de/geoserver/dwd/wms";
@@ -217,6 +220,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     meteoSwiss: service(env.NEXT_PUBLIC_METEOSWISS_SMN_URL || DEFAULT_METEOSWISS_SMN),
     hubeau: service(env.NEXT_PUBLIC_HUBEAU_URL || DEFAULT_HUBEAU),
     euregio: service(env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL || DEFAULT_EUREGIO_BULLETIN),
+    incidents: service(env.NEXT_PUBLIC_INCIDENTS_URL || DEFAULT_INCIDENTS),
     aineva: service(env.NEXT_PUBLIC_AINEVA_BULLETIN_URL || DEFAULT_AINEVA_BULLETIN),
     aran: service(env.NEXT_PUBLIC_ARAN_BULLETIN_URL || DEFAULT_ARAN_BULLETIN),
     refuges: service(env.NEXT_PUBLIC_REFUGES_URL || DEFAULT_REFUGES),
@@ -273,6 +277,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_METEOSWISS_SMN_URL: process.env.NEXT_PUBLIC_METEOSWISS_SMN_URL,
   NEXT_PUBLIC_HUBEAU_URL: process.env.NEXT_PUBLIC_HUBEAU_URL,
   NEXT_PUBLIC_EUREGIO_BULLETIN_URL: process.env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL,
+  NEXT_PUBLIC_INCIDENTS_URL: process.env.NEXT_PUBLIC_INCIDENTS_URL,
   NEXT_PUBLIC_AINEVA_BULLETIN_URL: process.env.NEXT_PUBLIC_AINEVA_BULLETIN_URL,
   NEXT_PUBLIC_ARAN_BULLETIN_URL: process.env.NEXT_PUBLIC_ARAN_BULLETIN_URL,
   NEXT_PUBLIC_REFUGES_URL: process.env.NEXT_PUBLIC_REFUGES_URL,

@@ -17,6 +17,7 @@
 | Recherche de lieux | — | IGN ou Photon (komoot), seulement au lancement de la recherche : texte tapé | trouver un lieu |
 | Prévision météo | — | Open-Meteo (Suisse), à la demande : coordonnées arrondies à ~10 m ; leurs journaux peuvent les garder (90 jours selon leurs conditions lues le 30/11/2026) | prévision d'un point |
 | Bulletin d'avalanche | — | **ton navigateur demande à AlpiSafe**, qui lit le SLF au plus toutes les dix minutes ; le point n'est pas envoyé | bulletin de la zone |
+| Avalanches signalées (Euregio, Carinthie) | — | **ton navigateur demande à AlpiSafe**, qui lit avalanche.report au plus toutes les 30 min par région ; seul le numéro de région part, aucune coordonnée ; aucune donnée sur les personnes n’est relayée | liste et points des avalanches signalées |
 | Refuges | — | refuges.info, à la demande : un rectangle autour de la zone ; ouvrir une fiche envoie son numéro | hébergements trouvés |
 | Webcams (si activées) | — | AlpiSafe puis Windy : un rectangle autour du centre de la carte, jamais ta trace | images de webcams |
 | Journaux techniques de l'hébergeur | Vercel | — | exploitation, sécurité (durée à vérifier chez Vercel) |
