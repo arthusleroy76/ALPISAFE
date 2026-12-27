@@ -277,6 +277,7 @@ export const fr = {
       confirmYes: "Oui, supprimer",
       confirmNo: "Garder",
       mine: "Voir mes sorties",
+      donePhrase: "Ce que tu as noté, et ce qu’AlpiSafe n’évalue pas.",
       removeFailed: "La suppression a échoué. La sortie est toujours là.",
       notesTitle: "Retours et notes",
       noNotes: "Aucun retour de terrain ni note. Cela ne dit rien de l’état du terrain.",
@@ -286,7 +287,9 @@ export const fr = {
       bulletin: {
         title: "Bulletin d’avalanche",
         none: "Aucun bulletin d’avalanche lu. Lis-le à l’étape Conditions.",
+        noneDone: "Aucun bulletin d’avalanche lu.",
         elsewhere: "Un bulletin lu pour un autre lieu n’est pas repris. Relis le bulletin à l’étape Conditions.",
+        elsewhereDone: "Un bulletin lu pour un autre lieu n’est pas repris.",
         services: { slf: "SLF, Suisse", euregio: "Euregio et Carinthie", france: "Météo-France" } as const,
         zones: { slf: "heure suisse", euregio: "heure d’Europe centrale", france: "heure de Paris" } as const,
         credits: {
@@ -295,8 +298,10 @@ export const fr = {
           france: "Source : Météo-France, Licence Ouverte 2.0.",
         },
         expired: (when: string) => `Ce bulletin a expiré le ${when} : AlpiSafe n’affiche plus son contenu. Relis le bulletin à l’étape Conditions.`,
+        expiredDone: (when: string) => `Ce bulletin a expiré le ${when} : AlpiSafe n’affiche plus son contenu.`,
         upcoming: "Ce bulletin n’est pas encore en vigueur : regarde ses dates.",
         notCovered: (day: string) => `Ce bulletin ne couvre pas le jour de ta sortie, le ${day}. Relis-le plus près du départ.`,
+        notCoveredDone: (day: string) => `Ce bulletin ne couvre pas le jour de ta sortie, le ${day}.`,
         massif: "Massif lu",
         zone: "Zone",
         noZone: "non nommée",

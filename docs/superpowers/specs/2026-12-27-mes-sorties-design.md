@@ -39,6 +39,20 @@ Pas de statistique, de cumul de dénivelé, de série ni de comparaison : ce ser
 - Partout où le site écrit « Reportée » ou « Annulée », il écrit aussi « Faite » : l'état ne doit jamais tomber dans le cas « sinon » d'un choix à deux branches (en-tête et liste de la carte, fiche, « Relire », bandeau du parcours, liste « Reprendre », programme partagé).
 - La carte réenregistre la sortie depuis son propre état : elle doit y porter `done`, sinon un enregistrement l'effacerait.
 
+### Relire une sortie faite
+
+Ajouté le 27/12/2026, après la relecture du lot : « Relire » traitait une sortie faite comme une préparation en cours. La feuille se lit maintenant comme une sortie passée, en ligne, sans réseau et sur papier.
+
+- Pas de liste « À vérifier », de compteur ni de cases « j'ai vérifié ». Ce qui n'a pas été noté tient en une ligne, « Non noté », à la fin de « Renseigné », sans lien.
+- Les limites de ce qui est noté restent écrites : prévision lue pour une autre date, notes écrites pour un autre lieu, réservation sans confirmation notée.
+- Pas de « Donner le programme ». L'action principale est « Voir mes sorties ».
+- « Pas évalué », les bulletins et la prévision gardés restent, avec source et date, sans consigne de relire. Un bulletin expiré ne montre toujours pas son contenu.
+- Le tracé des étapes écrit « Non noté » au lieu de « À compléter » et « À revoir ».
+- Sans date ni période, la feuille donne le jour où la sortie a été faite.
+- « Modifier » reste sur ce qui est noté.
+
+Une sortie annulée garde « À vérifier » et le programme : elle peut être reprise, et le programme sert à dire au groupe qu'elle est annulée (`2026-12-26-programme-a-partager-design.md`).
+
 ### Repartir de cette sortie
 
 Crée une nouvelle sortie sans date, en préparation, avec un nouvel identifiant. L'ancienne ne change pas.

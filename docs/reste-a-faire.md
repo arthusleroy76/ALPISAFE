@@ -152,6 +152,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Mes sorties, lot 15, version sans compte faite le 27/12/2026** (page `/fr/sorties` : prochaine sortie, date passée, à venir, « Un jour », faites avec une note, annulées, copie en fichier ; état « faite » ; conception `superpowers/specs/2026-12-27-mes-sorties-design.md`). **Relu le 27/12/2026** (agent `refonte`, détail dans `refonte/refonte-relecture.md`). **Reste** : « Relire » d'une sortie faite propose encore de compléter la préparation et de donner le programme (logique, agent `sortie`) ; essai sur un vrai téléphone (Safari : téléchargement et reprise du fichier, effacement après sept jours) ; validation de la personne à l'écran ; synchronisation et liens partagés avec les comptes.
 
+**« Relire » d'une sortie faite, corrigé le 27/12/2026** (lot 15, suite de la relecture ; même conception, « Relire une sortie faite ») : plus rien à compléter, à reprendre ni à donner, « Voir mes sorties » en action principale. Une sortie annulée ne change pas. **Reste** : validation de la personne à l'écran.
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 
