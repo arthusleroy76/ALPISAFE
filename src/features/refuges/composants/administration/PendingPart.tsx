@@ -5,7 +5,7 @@ import { adminDeclarations, decideDeclaration, publicDeclarations } from "@/feat
 import { declaredToday, isAcceptableText, upcoming, type AdminDeclaration } from "@/features/refuges/logique/declarations";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors, declaredDay, declaredFields, declaredPeriod, declaredRoles, declaredValue } from "@/shared/i18n/fr-refuges-declarations";
-import { Facts, ListState, parisToday, Place, useAnnounce, useLoad, type PartProps } from "./common";
+import { Facts, Failure, ListState, parisToday, Place, useAnnounce, useLoad, type PartProps } from "./common";
 
 const waiting = () => adminDeclarations("en_attente");
 
@@ -123,8 +123,7 @@ function Published({ item, ids, token, lost, onRead }: {
   return (
     <div className="radm-published">
       <h3>{t.pending.today}</h3>
-      {failed && <p className="notice notice-warn">{t.pending.publishedFailed}</p>}
-      <ListState failed={failed} loading={!data && !failed} onRetry={reload} />
+      {failed ? <Failure text={t.pending.publishedFailed} onRetry={reload} /> : <ListState failed={null} loading={!data} onRetry={reload} />}
       {data && current.length === 0 && <p>{t.pending.nothing}</p>}
       {current.flatMap(({ status, declarations }, group) =>
         declarations.map((d, i) => (
@@ -138,7 +137,10 @@ function Published({ item, ids, token, lost, onRead }: {
         <>
           <h3>{t.pending.upcoming}</h3>
           {next.map((d, i) => (
-            <p key={i}><b>{declaredValue(d.field, d.value)}</b><span className="hint">{declaredPeriod(d.start, d.end)}</span></p>
+            <p key={i}>
+              <b>{declaredValue(d.field, d.value)}</b>
+              <span className="hint">{declaredPeriod(d.start, d.end)} · {t.pending.confirmed(declaredRoles[d.role], declaredDay(d.confirmedOn))}</span>
+            </p>
           ))}
         </>
       )}

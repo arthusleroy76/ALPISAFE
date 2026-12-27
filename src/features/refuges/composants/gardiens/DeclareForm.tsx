@@ -41,6 +41,10 @@ export function DeclareForm({ field, today, direct, sending, onSubmit, onEdit, o
     onEdit();
   };
 
+  // Le message commun de « valeur » ne parle que des textes libres.
+  const refusal = (invalid: NonNullable<ReturnType<typeof checkDraft>>) =>
+    invalid !== "valeur" || free ? declarationErrors[invalid] : choices ? t.noChoice : t.badPlaces;
+
   function submit(event: FormEvent) {
     event.preventDefault();
     // Une date à moitié saisie se lit vide : sans ce contrôle, elle deviendrait « sans fin ».
@@ -48,7 +52,7 @@ export function DeclareForm({ field, today, direct, sending, onSubmit, onEdit, o
     const now = parisDay(new Date());
     const draft = { field, value: free ? value.trim() : value, start: start ?? now, end: (end ?? defaultEnd(now)) || null };
     const invalid = checkDraft(draft, now);
-    setError(invalid && declarationErrors[invalid]);
+    setError(invalid && refusal(invalid));
     if (!invalid) onSubmit(draft);
   }
 

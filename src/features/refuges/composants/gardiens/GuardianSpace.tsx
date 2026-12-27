@@ -141,7 +141,7 @@ function Huts({ email }: { email: string }) {
       ) : open ? (
         <>
           {huts.length > 1 && (
-            <button type="button" className="button button-quiet gardien-retour" onClick={() => go(null)}>{t.back}</button>
+            <button type="button" className="button button-quiet" onClick={() => go(null)}>{t.back}</button>
           )}
           {/* Une instance ne sert jamais à deux refuges : saisie et envoi restent sur le sien. */}
           <HutDeclarations key={selected !== null && designates(open, selected, moved) ? selected : open.sources[0]} hut={open} {...describe(catalogue, open.structure)} onRefused={onRefused} onDone={onDone} />

@@ -29,6 +29,7 @@ export const en: DeclaredWords = {
   contradiction: "Does not match the “{block}” block of this page, which says “{value}” ({source}). AlpiSafe does not decide between them.",
   asWritten: "Declarant’s text, as written.",
   places: { one: "{count} place", other: "{count} places" },
+  limits: { eau: { oui: "Does not say whether it is drinkable." }, espaceHiver: { disponible: "“Accessible” does not promise a place." } },
   fields: {
     ouverture: { label: "Hut opening", values: { ouvert: "Building open to the public", ferme: "Hut closed" } },
     gardiennage: { label: "Staffing", values: { garde: "Staffed period", "non-garde": "Outside the staffed period, no warden on duty" } },

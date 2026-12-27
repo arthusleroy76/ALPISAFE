@@ -17,7 +17,7 @@ export const gardien = {
   noneHelp: (email: string) =>
     `Si tu gardes ou gères un refuge, AlpiSafe doit d’abord rattacher ton compte (${email}) à ce refuge, à la main. Sans ce rattachement, rien ne peut être déclaré ici, et le site ne permet pas encore de le demander.`,
   choose: "Choisis un refuge",
-  lost: (name: string, place: string) => `Tu n’as plus le droit de modifier « ${name} »${place ? ` (${place})` : ""}.`,
+  lost: (name: string, place: string) => `Tu n’as plus le droit de modifier «\u00a0${name}\u00a0»${place ? ` (${place})` : ""}.`,
   targetRefused: "Rien n’a été enregistré : ton droit sur cette fiche a changé. Vérifie ce qui est affiché.",
   actRefused: "Tu ne peux plus modifier cette déclaration : elle a pu être publiée, refusée ou remplacée. Vérifie ce qui est affiché.",
   nameLoading: (id: string) => `Nom en cours de chargement (${id})`,
@@ -28,6 +28,9 @@ export const gardien = {
   sentInstead: (kept: boolean) =>
     `Ta publication directe a été retirée : la valeur est partie à AlpiSafe pour validation, elle n’est pas publiée.${kept ? " La déclaration précédente n’a pas été retirée." : ""}`,
   badDate: "Date incomplète ou impossible. Corrige-la, ou vide la case.",
+  noChoice: "Coche une valeur.",
+  badPlaces: "Nombre refusé. Écris un entier de 0 à 999.",
+  tooManyWaiting: "Trop de propositions en attente pour ce refuge, tous champs confondus. Retires-en une sous «\u00a0En attente de validation\u00a0» avant d’en envoyer une autre.",
   question: "Avant d’enregistrer",
   unnamed: (id: string) => `Refuge sans nom (${id})`,
   role: (roles: string) => `Rôle : ${roles}`,
@@ -45,6 +48,8 @@ export const gardien = {
   status: { actuel: "Actuel", annonce: "Annoncé, pas reconfirmé depuis", "a-actualiser": "À actualiser" } satisfies Record<DeclaredStatus, string>,
   declaredOn: (day: string) => `déclaré le ${day}`,
   confirmedOn: (day: string) => `reconfirmé le ${day}`,
+  reconfirmAfter: (day: string) => `à reconfirmer après le ${day}`,
+  unconfirmed: "pas reconfirmé depuis",
   still: "Toujours vrai",
   withdraw: "Retirer",
   withdrawConfirm: "Retirer cette annonce",
@@ -60,8 +65,8 @@ export const gardien = {
   propose: "Envoyer à AlpiSafe",
   sending: "Enregistrement…",
   cancel: "Annuler",
-  conflictStarted: (opening: boolean, end: string, value: string) => `${opening ? "Une fermeture" : "Une déclaration"} court jusqu’au ${end} (« ${value} »).`,
-  conflictComing: (opening: boolean, period: string, value: string) => `${opening ? "Une fermeture" : "Une déclaration"} est annoncée ${period} (« ${value} »).`,
+  conflictStarted: (opening: boolean, end: string, value: string) => `${opening ? "Une fermeture" : "Une déclaration"} court jusqu’au ${end} («\u00a0${value}\u00a0»).`,
+  conflictComing: (opening: boolean, period: string, value: string) => `${opening ? "Une fermeture" : "Une déclaration"} est annoncée ${period} («\u00a0${value}\u00a0»).`,
   noEnd: (started: boolean, day: string) => `${started ? "depuis le" : "à partir du"} ${day}, sans date de fin,`,
   replaces: (direct: boolean, before: string, after: string) =>
     `${direct ? "La" : "Si AlpiSafe valide, la"} nouvelle période remplace l’ancienne : ${before} devient ${after}.`,
@@ -75,6 +80,9 @@ export const gardien = {
   proposeAnyway: "Proposer quand même",
   saved: (value: string) => `Déclaré : ${value}.`,
   sent: (value: string) => `Envoyé à AlpiSafe pour validation : ${value}.`,
+  // Un texte libre s'affiche déjà au-dessus : le recopier repoussait la réponse hors de l'écran.
+  savedText: "Déclaré : ton texte est enregistré.",
+  sentText: "Envoyé à AlpiSafe pour validation : ton texte.",
   confirmed: (field: string) => `Reconfirmé : ${field}.`,
   withdrawn: (field: string) => `Retiré : ${field}.`,
   notWithdrawn: (opening: boolean, error: string) => `La nouvelle valeur est enregistrée, mais le retrait de la ${opening ? "fermeture" : "déclaration précédente"} n’est pas confirmé. ${error}`,

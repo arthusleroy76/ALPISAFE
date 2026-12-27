@@ -4,9 +4,7 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 
 ## Dernier commit de `main` relu
 
-`cf7a9be` (27/12/2026, Refuges & Abris en cinq langues, #113). Le réseau des gardiens (#115), encore en cours, sera à relire après sa fusion.
-
-#124 (lot 15, « Mes sorties ») est relu à part, le 27/12/2026. **Restent à relire** depuis `cf7a9be` : #115, #118, #120, #122 et #123 (réseau des gardiens, éteint, et comptes). Le commit ci-dessus ne bouge pas avant ce passage.
+`067c1f4` (27/12/2026, relecture de « Mes sorties », #125). Le réseau des gardiens (#115, #118, #120, #122), le chargeur des comptes (#123) et « Mes sorties » (#124) sont relus.
 
 ## Passages
 
@@ -253,3 +251,32 @@ Signalé, non corrigé (logique, agent `sortie`) : « Relire » d'une sortie fai
 Laissé : à 320 px, « Annulée » et le « Plus » de la prochaine sortie passent à la ligne, sans débordement ; un titre de 90 caractères prend sept lignes dans « Prochaine sortie », l'action principale reste dans le premier écran à 812 px de haut.
 
 Non vérifiable ici : Safari (téléchargement, reprise, effacement après sept jours), vrai téléphone, vrai fichier de plus de 100 Mo.
+
+### 27/12/2026 (chef d'orchestre et trois agents `refonte`), de `cf7a9be` à `067c1f4` : réseau des gardiens
+
+Relu : #115 (base et droits), #118 (administration), #120 (bloc « Déclaré par le refuge »), #122 (espace gardien), #123 (chargeur Supabase, rien à reprendre). #119 et #121 sont des suites de relecture, #124 a son passage ci-dessus. Le réseau est éteint en ligne : les trois écrans ont été vus sur un build à part, base simulée et déclarations fictives, à 375, 768 et 1280 px en clair, à 375 px en sombre.
+
+Corrigé (affichage et textes, tests vus échouer d'abord) :
+
+- Administration : le formulaire d'accord, ouvert d'office, passait avant la liste des habilitations. Il est replié et se referme après « Accorder ». La confirmation d'un retrait vient à l'écran entière. Une habilitation expirée dit jusqu'à quel jour elle valait. Une seule alerte quand la lecture des déclarations publiées échoue. Le nombre de lieux trouvés est annoncé.
+- Espace gardien : chaque refus dit quoi faire (« Nombre refusé. Écris un entier de 0 à 999. »), la date à reconfirmer est écrite, les limites se lisent avant les boutons. Après un geste, si la relecture échoue, « peut-être plus à jour » reste en haut de l'écran sans cacher le bouton atteint au clavier.
+- Fiche publique : « Ne dit pas si elle est potable. » et « Accessible ne promet pas une place. » dans les cinq langues, « À venir » détaché des déclarations en cours, « Recharger la page » plus discret.
+- Partout : un guillemet fermant passait seul à la ligne à 375 px.
+
+Signalé, non corrigé (logique, droits et base) :
+
+- **À régler avant d'allumer le réseau** : une fiche publique laissée ouverte ne recalcule pas le jour et ne relit pas la base. Une déclaration périmée y reste affichée comme actuelle (`DeclaredBlock.tsx`).
+- Espace gardien : une relecture lente peut écraser celle qui suit un envoi (`HutDeclarations.tsx`).
+- Administration : une déclaration publiée encore valable ne peut pas être retirée, alors que la conception le prévoit.
+- « À venir » n'offre pas « Toujours vrai » au gardien, alors que la base l'accepte.
+- Bibliothèque des comptes non chargée : l'espace gardien dit « non connecté », sans « Réessayer ».
+- Texte libre : certains liens et numéros de téléphone passent le filtre.
+- Proposition acceptée en même temps qu'une autre : l'erreur de la base s'affiche comme une panne.
+- Habilitation retirée « avec ses déclarations » : ses reconfirmations des déclarations d'un autre restent.
+- Fiches fusionnées : l'espace gardien ne lit que les identifiants habilités, et l'ordre d'un même jour suit la source.
+- « Gardien sur place » : la fin proposée reste aujourd'hui quand le début passe à une date future.
+- Le jour de Paris est calculé à trois endroits du code.
+
+Laissé : au téléphone, « Retirer cette annonce » passe sous « Toujours vrai » et « Annuler » ; la case ronde de « Retirer aussi ses déclarations publiées » porte un point avant d'être cochée ; un texte long s'affiche en gras dans « À valider ».
+
+Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, vrai projet Supabase, traductions lues par une personne qui parle la langue.

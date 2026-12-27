@@ -10,6 +10,8 @@
 .page-text .gardien h2 { margin: 2.25rem 0 .5rem; font-size: 1.35rem; font-weight: 500; letter-spacing: -.01em; }
 .page-text .gardien .gardien-nom { margin: 0 0 .25rem; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 300; }
 .page-text .gardien .notice { margin: .5rem 0; }
+/* Amené à l'écran, un message ne se colle pas au bord. */
+.gardien [data-retour] { scroll-margin: 1rem 0; }
 .gardien h3 { margin: 0; font-size: 1rem; font-weight: 600; }
 .page-text .gardien .fold h2 { margin: 1.5rem 0 0; }
 .gardien .fold-title { font-size: 1.35rem; font-weight: 500; }
@@ -22,11 +24,14 @@
 .page-text .gardien [data-zone="restrictions"] .gardien-dit, .page-text .gardien [data-zone="information"] .gardien-dit { font-size: 1rem; font-weight: 400; }
 .gardien-valeur { display: grid; justify-items: start; gap: .15rem; }
 .gardien-valeur + .gardien-valeur { margin-top: .75rem; }
-.gardien-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.gardien-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .gardien .button { min-height: 44px; max-width: 100%; white-space: normal; text-align: center; }
-.gardien .button-quiet { padding-inline: .5rem; }
-.gardien-valeur .gardien-gestes { margin-left: -.5rem; }
-.gardien-retour { margin-left: -.5rem; }
+/* Les actions discrètes partent du bord du texte, même passées à la ligne. */
+.gardien .button-quiet { padding-inline: 0; border: 0; border-radius: .25rem; }
+/* Relecture en échec : l'avertissement suit le défilement, au-dessus des valeurs qu'il concerne. */
+.gardien-releve:has(.notice-warn) { position: sticky; top: 0; z-index: 2; background: var(--as-surface); }
+/* Un bouton atteint au clavier, ou un message amené à l'écran, s'arrête sous cet avertissement. */
+:root:has(.gardien-releve .notice-warn) { scroll-padding-top: 9rem; }
 .gardien-form { display: grid; gap: .9rem; padding: 1rem; border-radius: 1rem; background: var(--as-surface-alt); border: 1px solid transparent; }
 .gardien-choix { margin: 0; padding: 0; border: 0; display: grid; }
 .gardien-choix legend { padding: 0; font-size: .875rem; font-weight: 500; }
