@@ -17,6 +17,10 @@ export type Catalogue = {
   points: Point[];
   /** Nom d'un lieu, ou son identifiant s'il n'est pas au catalogue. */
   name: (id: string) => string;
+  /** Altitude, pays et massif connus : ce qui départage les homonymes. */
+  where: (id: string) => string;
+  /** Nom suivi de `where`, pour les messages et les libellés. */
+  full: (id: string) => string;
   /** Les identifiants d'un même lieu : quand deux fiches sont réunies, l'ancien et le nouveau. */
   related: (id: string) => string[];
 };
@@ -25,6 +29,9 @@ export type PartProps = {
   catalogue: Catalogue;
   /** Session expirée ou droit retiré : `true`, et l'écran entier change. */
   lost: (outcome: DeclarationOutcome) => boolean;
+  /** Écriture en cours, commune aux quatre parties. */
+  sending: string | null;
+  send: ReturnType<typeof useSend>["send"];
 };
 
 export function useCatalogue(): { catalogue: Catalogue; retry: () => void } {
@@ -46,15 +53,23 @@ export function useCatalogue(): { catalogue: Catalogue; retry: () => void } {
     const moved = ready ? loaded.moved : {};
     const byId = new Map(points.map((point) => [point.id, point]));
     const current = (id: string) => moved[id] ?? id;
+    const name = (id: string) => {
+      const point = byId.get(current(id));
+      if (point) return point.name ?? `${t.unnamed} (${id})`;
+      return ready ? t.unknownStructure(id) : id;
+    };
+    const where = (id: string) => {
+      const point = byId.get(current(id));
+      if (!point) return "";
+      return [point.altitude === null ? null : t.altitude(point.altitude), point.countries.join(", "), point.massif].filter(Boolean).join(" · ");
+    };
     return {
       ready,
       failed: loaded === "failed",
       points,
-      name: (id) => {
-        const point = byId.get(current(id));
-        if (point) return point.name ?? `${t.unnamed} (${id})`;
-        return ready ? t.unknownStructure(id) : id;
-      },
+      name,
+      where,
+      full: (id) => [name(id), where(id)].filter(Boolean).join(", "),
       related: (id) => [...new Set([id, current(id), ...Object.keys(moved).filter((old) => moved[old] === current(id))])],
     };
   }, [loaded]);
@@ -66,12 +81,14 @@ export function useCatalogue(): { catalogue: Catalogue; retry: () => void } {
 export function useLoad<T>(load: () => Promise<{ outcome: DeclarationOutcome } & T>, lost: PartProps["lost"]) {
   const [result, setResult] = useState<{ data: T | null; failed: DeclarationOutcome | null }>({ data: null, failed: null });
   const [version, setVersion] = useState(0);
+  const waiting = useRef<Array<() => void>>([]);
 
   useEffect(() => {
     let live = true;
     const apply = (outcome: DeclarationOutcome, data: T | null) => {
-      if (!live || lost(outcome)) return;
-      setResult({ data, failed: outcome === "ok" ? null : outcome });
+      if (!live) return;
+      if (!lost(outcome)) setResult({ data, failed: outcome === "ok" ? null : outcome });
+      waiting.current.splice(0).forEach((done) => done());
     };
     load().then((answer) => apply(answer.outcome, answer.outcome === "ok" ? answer : null), () => apply("panne", null));
     return () => {
@@ -79,10 +96,12 @@ export function useLoad<T>(load: () => Promise<{ outcome: DeclarationOutcome } &
     };
   }, [load, lost, version]);
 
-  const reload = useCallback(() => {
+  /** Résolue quand la liste fraîche est arrivée, ou que sa lecture a échoué. */
+  const reload = useCallback(() => new Promise<void>((done) => {
+    waiting.current.push(done);
     setResult((previous) => ({ data: previous.data, failed: null }));
     setVersion((n) => n + 1);
-  }, []);
+  }), []);
   return { ...result, reload };
 }
 
@@ -102,35 +121,47 @@ export function useAnnounce() {
   return { say, status };
 }
 
-/** Une seule écriture à la fois ; aucun message de réussite avant la réponse. */
-export function useSend(lost: PartProps["lost"], say: (text: string) => void) {
+/**
+ * Une seule écriture à la fois ; aucun message de réussite avant la réponse. Le verrou vit au-dessus des onglets et
+ * ne se lève qu'après `after`, donc après la liste relue.
+ */
+export function useSend(lost: PartProps["lost"]) {
   const [sending, setSending] = useState<string | null>(null);
   const busy = useRef(false);
-  const send = async (key: string, write: () => Promise<DeclarationOutcome>, after: (outcome: DeclarationOutcome) => void) => {
+  const send = useCallback(async (key: string, write: () => Promise<DeclarationOutcome>, after: (outcome: DeclarationOutcome) => unknown) => {
     if (busy.current) return;
     busy.current = true;
     setSending(key);
-    say("");
     const outcome = await write().catch((): DeclarationOutcome => "panne");
+    if (!lost(outcome)) await after(outcome);
     busy.current = false;
     setSending(null);
-    if (!lost(outcome)) after(outcome);
-  };
+  }, [lost]);
   return { sending, send };
 }
 
-export function Failure({ text = declarationErrors.panne, onRetry }: { text?: string; onRetry: () => void }) {
+export function Failure({ text = t.readFailed, focus = false, onRetry }: { text?: string; focus?: boolean; onRetry: () => void }) {
   return (
     <div className="radm-failure">
       <p className="notice notice-warn">{text}</p>
-      <button type="button" className="button" onClick={() => { document.getElementById("radm-panel")?.focus(); onRetry(); }}>{t.retry}</button>
+      <button
+        type="button" className="button" autoFocus={focus}
+        onClick={(event) => { event.currentTarget.closest<HTMLElement>("[data-focus]")?.focus(); onRetry(); }}
+      >
+        {t.retry}
+      </button>
     </div>
   );
 }
 
 /** Lecture : rien n'est écrit, le message ne parle donc pas d'enregistrement. */
-export function ListState({ failed, loading, onRetry }: { failed: DeclarationOutcome | null; loading: boolean; onRetry: () => void }) {
-  if (failed && failed !== "ok") return <Failure text={failed === "panne" ? t.readFailed : declarationErrors[failed]} onRetry={onRetry} />;
+export function ListState({ failed, loading, focusRetry, onRetry }: {
+  failed: DeclarationOutcome | null;
+  loading: boolean;
+  focusRetry?: boolean;
+  onRetry: () => void;
+}) {
+  if (failed && failed !== "ok") return <Failure text={failed === "panne" ? t.readFailed : declarationErrors[failed]} focus={focusRetry} onRetry={onRetry} />;
   return loading ? <p className="hint" aria-live="polite">{t.loading}</p> : null;
 }
 
@@ -163,11 +194,11 @@ export function StructureSearch({ catalogue, label, action, onPick }: {
       {found.length > 0 && (
         <ul className="radm-results">
           {found.slice(0, RESULTS).map((point) => {
-            const where = [point.altitude === null ? null : t.altitude(point.altitude), point.countries.join(", "), point.massif].filter(Boolean).join(" · ");
+            const where = catalogue.where(point.id);
             return (
               <li key={point.id}>
                 <button
-                  type="button" aria-label={action(`${catalogue.name(point.id)}, ${where}`)}
+                  type="button" aria-label={action(catalogue.full(point.id))}
                   onClick={() => { onPick(point.id); setQuery(""); input.current?.focus(); }}
                 >
                   <b>{catalogue.name(point.id)}</b>
@@ -179,6 +210,16 @@ export function StructureSearch({ catalogue, label, action, onPick }: {
         </ul>
       )}
     </div>
+  );
+}
+
+export function Place({ catalogue, id }: { catalogue: Catalogue; id: string }) {
+  const where = catalogue.where(id);
+  return (
+    <>
+      {catalogue.name(id)}
+      {where && <span className="radm-where">{where}</span>}
+    </>
   );
 }
 

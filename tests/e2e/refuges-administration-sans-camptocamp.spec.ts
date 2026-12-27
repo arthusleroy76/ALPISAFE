@@ -1,5 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { frAdministration as t } from "../../src/shared/i18n/fr-refuges-administration";
+import { declarationErrors } from "../../src/shared/i18n/fr-refuges-declarations";
 import { expect, test } from "./support";
 
 /**
@@ -33,11 +35,13 @@ const line = (id: number, over: Record<string, unknown> = {}) => ({
 type Call = { name: string; args: Record<string, unknown> };
 type Fake = {
   admin: boolean; calls: Call[]; errors: Record<string, string>; down: Set<string>;
+  /** Réponses retenues : le parcours les libère quand il veut. */
+  gates: Record<string, Promise<void>>; points: typeof POINTS; moved: Record<string, string>; catalogueDown: boolean;
   pending: Record<string, unknown>[]; outdated: Record<string, unknown>[]; habilitations: Record<string, unknown>[]; journal: Record<string, unknown>[];
 };
 
 const fake = (over: Partial<Fake> = {}): Fake => ({
-  admin: true, calls: [], errors: {}, down: new Set(), pending: [], outdated: [], habilitations: [], journal: [], ...over,
+  admin: true, calls: [], errors: {}, down: new Set(), gates: {}, points: POINTS, moved: {}, catalogueDown: false, pending: [], outdated: [], habilitations: [], journal: [], ...over,
 });
 
 const json = async (route: Route, status: number, body: unknown) => {
@@ -46,18 +50,19 @@ const json = async (route: Route, status: number, body: unknown) => {
 };
 
 async function mock(page: Page, db: Fake) {
-  await page.route("**/data/refuges/points.json", (route) => route.fulfill({ json: POINTS }));
-  await page.route("**/data/refuges/index.json", (route) => route.fulfill({ json: { cells: {}, dataDate: day(0), moved: {} } }));
+  await page.route("**/data/refuges/points.json", (route) => (db.catalogueDown ? route.fulfill({ status: 500, body: "" }) : route.fulfill({ json: db.points })));
+  await page.route("**/data/refuges/index.json", (route) => route.fulfill({ json: { cells: {}, dataDate: day(0), moved: db.moved } }));
   await page.route(`${SUPABASE}/auth/v1/logout*`, (route) => route.fulfill({ status: 204, body: "" }));
   await page.route(`${SUPABASE}/auth/v1/token*`, (route) => json(route, 200, {
     access_token: "jeton-factice", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600,
     refresh_token: "rafraichissement-factice", user: { id: "11111111-1111-1111-1111-111111111111", aud: "authenticated", role: "authenticated", email: ADMIN },
   }));
-  await page.route(`${SUPABASE}/rest/v1/rpc/*`, (route) => {
+  await page.route(`${SUPABASE}/rest/v1/rpc/*`, async (route) => {
     const name = new URL(route.request().url()).pathname.split("/").pop()!;
     const args = (route.request().postDataJSON() ?? {}) as Record<string, unknown>;
     if (route.request().headers().authorization !== "Bearer jeton-factice") return json(route, 401, { code: "42501", message: "permission denied" });
     db.calls.push({ name, args });
+    await db.gates[name];
     if (db.down.has(name)) return json(route, 500, { code: "XX000", message: "panne" });
     if (db.errors[name]) return json(route, 400, { code: "P0001", message: db.errors[name] });
     if (name === "refuge_mon_espace") return json(route, 200, { administrateur: db.admin, habilitations: [] });
@@ -94,6 +99,16 @@ async function open(page: Page, db: Fake, tab?: string) {
   await expect(page.getByRole("heading", { level: 1, name: "Administration des refuges" })).toBeVisible();
   if (tab) await page.getByRole("tab", { name: tab }).click();
   return page.getByRole("tabpanel");
+}
+
+/** Retient les réponses d'une fonction jusqu'à `release()`. */
+function hold(db: Fake, name: string) {
+  let release!: () => void;
+  db.gates[name] = new Promise<void>((resolve) => (release = resolve));
+  return () => {
+    delete db.gates[name];
+    release();
+  };
 }
 
 const adminCalls = (db: Fake, name?: string) => db.calls.filter((call) => (name ? call.name === name : call.name.startsWith("refuge_admin")));
@@ -178,7 +193,7 @@ test("à valider : « plus récente » dite, aucun succès annoncé", async ({ p
 test("panne : dite, puis « Réessayer »", async ({ page }) => {
   const db = fake({ pending: [declaration({})], down: new Set(["refuge_admin_declarations"]) });
   const panel = await open(page, db);
-  await expect(panel).toContainText("La base ne répond pas.");
+  await expect(panel).toContainText(t.readFailed);
   await expect(panel).not.toContainText("Aucune proposition");
   db.down.clear();
   await panel.getByRole("button", { name: "Réessayer" }).click();
@@ -302,4 +317,134 @@ test("droit retiré en cours d'usage : l'écran redevient introuvable", async ({
   await panel.getByRole("button", { name: "Accepter" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Cette page n’est pas sur la carte." })).toBeVisible();
   await expect(page.getByRole("tab")).toHaveCount(0);
+});
+
+test("« Accepter » attend la relecture du publié après une décision, même si une réponse tarde", async ({ page }) => {
+  const db = fake({ pending: [declaration({}), declaration({ id: "d2", structure: COL })] });
+  const release = hold(db, "refuge_mes_declarations");
+  const panel = await open(page, db);
+  await expect(panel.getByRole("article")).toHaveCount(2);
+  const second = panel.getByRole("article").nth(1);
+  await expect(second.getByRole("button", { name: "Accepter" })).toBeDisabled();
+  release();
+  await expect(second.getByRole("button", { name: "Accepter" })).toBeEnabled();
+  const releaseNext = hold(db, "refuge_mes_declarations");
+  await panel.getByRole("article").first().getByRole("button", { name: "Refuser" }).click();
+  await expect(panel.getByRole("article")).toHaveCount(1);
+  const left = panel.getByRole("article");
+  await expect(left.getByRole("button", { name: "Refuser" })).toBeEnabled();
+  await expect(left.getByRole("button", { name: "Accepter" })).toBeDisabled();
+  releaseNext();
+  await expect(left.getByRole("button", { name: "Accepter" })).toBeEnabled();
+});
+
+test("envoi en cours : les onglets ne bougent pas, la ligne reste désactivée jusqu'à la liste fraîche", async ({ page }) => {
+  const db = fake({ pending: [declaration({})] });
+  const panel = await open(page, db);
+  const accept = panel.getByRole("button", { name: "Accepter" });
+  await expect(accept).toBeEnabled();
+  const releaseWrite = hold(db, "refuge_admin_decider");
+  const releaseList = hold(db, "refuge_admin_declarations");
+  await accept.click();
+  const journal = page.getByRole("tab", { name: "Journal" });
+  await expect(journal).toHaveAttribute("aria-disabled", "true");
+  await journal.click({ force: true });
+  await journal.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "À valider" })).toHaveAttribute("aria-selected", "true");
+  releaseWrite();
+  await expect(panel.getByRole("status")).toContainText("Proposition acceptée");
+  await expect(panel.getByRole("button", { name: "Refuser" })).toBeDisabled();
+  await expect(journal).toHaveAttribute("aria-disabled", "true");
+  releaseList();
+  await expect(panel).toContainText(t.pending.empty);
+  await expect(journal).not.toHaveAttribute("aria-disabled", "true");
+});
+
+test("envoi en panne : dit avec les mots communs, et la liste est relue", async ({ page }) => {
+  const db = fake({ pending: [declaration({})], down: new Set(["refuge_admin_decider"]) });
+  const panel = await open(page, db);
+  await panel.getByRole("button", { name: "Refuser" }).click();
+  await expect(panel.getByRole("status")).toContainText(declarationErrors.panne);
+  await expect.poll(() => adminCalls(db, "refuge_admin_declarations").length).toBe(2);
+  await expect(panel.getByRole("button", { name: "Refuser" })).toBeEnabled();
+});
+
+test("homonymes : altitude, pays et massif départagent partout", async ({ page }) => {
+  const points = { ...POINTS, name: ["Cabane fictive", "Cabane fictive"], altitude: [2100, 3010] };
+  const row = (id: string, structure: string) => ({ id, adresse: GARDIENNE, structure, role: "gardien", publication_directe: true, expire_le: null, accordee_le: day(-1) });
+  const db = fake({ points, pending: [declaration({ structure: COL })], habilitations: [row("h1", LAC), row("h2", COL)] });
+  const panel = await open(page, db);
+  await expect(panel.getByRole("article")).toContainText(/3.010 m · FR · Massif fictif/);
+  await page.getByRole("tab", { name: "Habilitations" }).click();
+  await expect(panel.getByRole("article").nth(0)).toContainText(/2.100 m · FR · Massif fictif/);
+  await expect(panel.getByRole("article").nth(1)).toContainText(/3.010 m · FR · Massif fictif/);
+  await panel.getByLabel("Adresse du compte").fill(GARDIENNE);
+  await panel.getByLabel("Ajouter un refuge").fill("cabane");
+  await panel.getByRole("button", { name: /^Ajouter Cabane fictive.*3.010/ }).click();
+  await expect(panel.getByRole("list", { name: "Refuges choisis" })).toContainText(/3.010 m · FR · Massif fictif/);
+  await panel.getByRole("button", { name: "Vérifier avant d’accorder" }).click();
+  await expect(panel.getByRole("group", { name: "Résumé avant d’accorder" })).toContainText(/3.010 m · FR · Massif fictif/);
+});
+
+test("sans catalogue : rien n'est dit « publié », « Accepter » attend et dit pourquoi", async ({ page }) => {
+  const db = fake({ pending: [declaration({})], catalogueDown: true });
+  const panel = await open(page, db);
+  const item = panel.getByRole("article");
+  await expect(item).toContainText(t.pending.noCatalogue);
+  await expect(item).not.toContainText(t.pending.nothing);
+  await expect(item.getByRole("button", { name: "Accepter" })).toBeDisabled();
+  await expect(item.getByRole("button", { name: "Refuser" })).toBeEnabled();
+  db.catalogueDown = false;
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(item.getByRole("button", { name: "Accepter" })).toBeEnabled();
+});
+
+test("journal filtré : anciens identifiants compris, dans l'ordre, sans ligne sautée", async ({ page }) => {
+  const OLD = "r0000000000aa";
+  // 120 lignes, une sur trois sous l'ancien identifiant, et des lignes d'un autre refuge entre elles.
+  const journal = Array.from({ length: 180 }, (_, i) => 180 - i).map((id) => line(id, { structure: id % 3 === 0 ? COL : id % 3 === 1 ? OLD : LAC, valeur: "non" }));
+  const db = fake({ journal, moved: { [OLD]: LAC } });
+  const panel = await open(page, db, "Journal");
+  await panel.getByLabel("Filtrer par refuge").fill("lac");
+  await panel.getByRole("button", { name: /^Voir Refuge fictif du Lac/ }).click();
+  const items = panel.getByRole("article");
+  const expected = journal.filter((row) => row.structure !== COL).map((row) => String(row.id));
+  const shown = () => items.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-line")));
+  await expect(items).toHaveCount(50);
+  expect(await shown()).toEqual(expected.slice(0, 50));
+  await panel.getByRole("button", { name: t.journal.more }).click();
+  await expect(items).toHaveCount(100);
+  await panel.getByRole("button", { name: t.journal.more }).click();
+  await expect(items).toHaveCount(120);
+  expect(await shown()).toEqual(expected);
+  await expect(panel.getByRole("button", { name: t.journal.more })).toHaveCount(0);
+});
+
+test("à actualiser : « sa durée est passée », sans dire ce que la fiche affiche", async ({ page }) => {
+  const db = fake({ outdated: [declaration({ etat: "publiee", role: "gardien", debut: day(-40), declare_le: day(-40), confirme_le: day(-40) })] });
+  const panel = await open(page, db, "À actualiser");
+  await expect(panel.getByRole("article")).toContainText("Sa durée est passée.");
+  await expect(panel.getByRole("article")).not.toContainText("La fiche dit");
+});
+
+test("clavier : « Réessayer » au premier écran et après « plus anciennes » ; zone d'annonce jamais retirée", async ({ page }) => {
+  const db = fake({ journal: Array.from({ length: 60 }, (_, i) => line(60 - i)), down: new Set(["refuge_mon_espace"]) });
+  await mock(page, db);
+  await signIn(page);
+  await page.goto("/fr/refuges/administration");
+  await expect(page.getByText(t.readFailed)).toBeVisible();
+  db.down.clear();
+  await page.getByRole("button", { name: "Réessayer" }).press("Enter");
+  const panel = page.getByRole("tabpanel");
+  await expect(panel).toBeFocused();
+  await expect(panel.getByRole("status")).not.toHaveCSS("display", "none");
+  await page.getByRole("tab", { name: "Journal" }).click();
+  await expect(panel.getByRole("article")).toHaveCount(50);
+  db.down.add("refuge_admin_journal");
+  await panel.getByRole("button", { name: t.journal.more }).press("Enter");
+  await expect(panel.getByRole("button", { name: "Réessayer" })).toBeFocused();
+  db.down.clear();
+  await panel.getByRole("button", { name: "Réessayer" }).press("Enter");
+  await expect(panel.getByRole("article")).toHaveCount(60);
+  await expect(panel.getByRole("article").nth(50)).toBeFocused();
 });

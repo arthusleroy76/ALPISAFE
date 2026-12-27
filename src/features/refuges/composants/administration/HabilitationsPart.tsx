@@ -6,21 +6,21 @@ import { allHabilitations, grantHabilitations, revokeHabilitation, type AdminHab
 import { ROLES, type Role } from "@/features/refuges/logique/declarations";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors, declaredRoles } from "@/shared/i18n/fr-refuges-declarations";
-import { Facts, ListState, parisToday, StructureSearch, useAnnounce, useLoad, useSend, type Catalogue, type PartProps } from "./common";
+import { Facts, ListState, parisToday, Place, StructureSearch, useAnnounce, useLoad, type Catalogue, type PartProps } from "./common";
 
 const g = t.grants;
 
-export function HabilitationsPart({ catalogue, lost }: PartProps) {
-  const { data, failed, reload } = useLoad(allHabilitations, lost);
+export function HabilitationsPart(props: PartProps) {
+  const { data, failed, reload } = useLoad(allHabilitations, props.lost);
   return (
     <>
-      <GrantForm catalogue={catalogue} lost={lost} onGranted={reload} />
-      <List catalogue={catalogue} lost={lost} habilitations={data?.habilitations ?? null} failed={failed} reload={reload} />
+      <GrantForm {...props} onReload={reload} />
+      <List {...props} habilitations={data?.habilitations ?? null} failed={failed} reload={reload} />
     </>
   );
 }
 
-function GrantForm({ catalogue, lost, onGranted }: PartProps & { onGranted: () => void }) {
+function GrantForm({ catalogue, sending, send, onReload }: PartProps & { onReload: () => Promise<void> }) {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Role>("gardien");
   const [direct, setDirect] = useState(true);
@@ -28,7 +28,6 @@ function GrantForm({ catalogue, lost, onGranted }: PartProps & { onGranted: () =
   const [structures, setStructures] = useState<string[]>([]);
   const [reviewing, setReviewing] = useState(false);
   const { say, status } = useAnnounce();
-  const { sending, send } = useSend(lost, say);
   const summary = useRef<HTMLHeadingElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const edited = useRef(false);
@@ -52,14 +51,16 @@ function GrantForm({ catalogue, lost, onGranted }: PartProps & { onGranted: () =
 
   function grant() {
     const request = { email: account, role, structures, directPublication: publishes, expiresOn: expiry || null };
+    say("");
     void send("grant", () => grantHabilitations(request), (outcome) => {
-      if (outcome !== "ok") return say(declarationErrors[outcome]);
-      say(g.done(account, structures.length));
-      setReviewing(false);
-      setEmail("");
-      setStructures([]);
-      setExpiry("");
-      onGranted();
+      if (outcome === "ok") {
+        say(g.done(account, structures.length));
+        setReviewing(false);
+        setEmail("");
+        setStructures([]);
+        setExpiry("");
+      } else say(declarationErrors[outcome]);
+      return onReload();
     });
   }
 
@@ -88,8 +89,8 @@ function GrantForm({ catalogue, lost, onGranted }: PartProps & { onGranted: () =
             <ul className="radm-chosen" aria-label={g.selected}>
               {structures.map((id) => (
                 <li key={id}>
-                  <span>{catalogue.name(id)}</span>
-                  <button type="button" className="button" aria-label={g.remove(catalogue.name(id))} onClick={() => {
+                  <span><Place catalogue={catalogue} id={id} /></span>
+                  <button type="button" className="button" aria-label={g.remove(catalogue.full(id))} onClick={() => {
                     setStructures((list) => list.filter((other) => other !== id));
                     form.current?.querySelector<HTMLInputElement>("input[type=search]")?.focus();
                   }}>×</button>
@@ -113,11 +114,11 @@ function GrantForm({ catalogue, lost, onGranted }: PartProps & { onGranted: () =
         <div role="group" aria-labelledby="radm-summary-title" className="radm-summary">
           <h3 id="radm-summary-title" ref={summary} tabIndex={-1}>{g.summaryTitle}</h3>
           <p>{g.summary(account, declaredRoles[role], structures.length)}</p>
-          <ul>{structures.map((id) => <li key={id}>{catalogue.name(id)}</li>)}</ul>
+          <ul>{structures.map((id) => <li key={id}><Place catalogue={catalogue} id={id} /></li>)}</ul>
           <p>{publishes ? g.directYes : g.directNo} {g.until(expiry || null)}</p>
           <p className="hint">{g.replaces}</p>
           <div className="radm-actions">
-            <button type="button" className="button button-primary" disabled={sending !== null} onClick={grant}>{sending ? g.sending : g.confirm}</button>
+            <button type="button" className="button button-primary" disabled={sending !== null} onClick={grant}>{sending === "grant" ? g.sending : g.confirm}</button>
             <button type="button" className="button" disabled={sending !== null} onClick={() => { edited.current = true; setReviewing(false); }}>{g.edit}</button>
           </div>
         </div>
@@ -128,22 +129,22 @@ function GrantForm({ catalogue, lost, onGranted }: PartProps & { onGranted: () =
 
 const plain = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
-function List({ catalogue, lost, habilitations, failed, reload }: PartProps & {
+function List({ catalogue, sending, send, habilitations, failed, reload }: PartProps & {
   habilitations: AdminHabilitation[] | null;
   failed: Parameters<typeof ListState>[0]["failed"];
-  reload: () => void;
+  reload: () => Promise<void>;
 }) {
   const [query, setQuery] = useState("");
   const { say, status } = useAnnounce();
-  const { sending, send } = useSend(lost, say);
   const wanted = plain(query.trim());
   const shown = habilitations?.filter((h) => !wanted || plain(`${h.email ?? ""} ${catalogue.name(h.structure)}`).includes(wanted));
 
   function revoke(item: AdminHabilitation, withdrawPublished: boolean) {
     const who = item.email ?? t.noAccount;
+    say("");
     void send(item.id, () => revokeHabilitation(item.id, withdrawPublished), (outcome) => {
-      say(outcome === "ok" ? g.revoked(who, catalogue.name(item.structure)) : declarationErrors[outcome]);
-      if (outcome !== "panne") reload();
+      say(outcome === "ok" ? g.revoked(who, catalogue.full(item.structure)) : declarationErrors[outcome]);
+      return reload();
     });
   }
 
@@ -194,7 +195,7 @@ function Grant({ item, catalogue, busy, onRevoke }: {
   return (
     <article aria-labelledby={title}>
       <h3 id={title}>{item.email ?? t.noAccount}</h3>
-      <p className="radm-value"><b>{catalogue.name(item.structure)}</b></p>
+      <p className="radm-value"><b><Place catalogue={catalogue} id={item.structure} /></b></p>
       <Facts rows={[
         [t.role, declaredRoles[item.role]],
         [g.direct, item.directPublication ? t.yes : t.no],

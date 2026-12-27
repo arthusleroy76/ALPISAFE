@@ -9,7 +9,7 @@ import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors } from "@/shared/i18n/fr-refuges-declarations";
 import { loadSupabaseBrowserClient } from "@/shared/supabase/supabase-browser-lazy";
 import { TextPage } from "@/ui/layout/TextPage";
-import { Failure, useCatalogue, type PartProps } from "./common";
+import { Failure, useCatalogue, useSend, type PartProps } from "./common";
 import { HabilitationsPart } from "./HabilitationsPart";
 import { JournalPart } from "./JournalPart";
 import { OutdatedPart } from "./OutdatedPart";
@@ -77,10 +77,10 @@ export function AdminRefuges({ notFoundScreen }: { notFoundScreen: ReactNode }) 
   }, []);
 
   if (view === "denied") return notFoundScreen;
-  if (view === "admin") return <Administration lost={lost} />;
+  if (view === "admin") return <Administration lost={lost} retried={attempt > 0} />;
   return (
     <TextPage title={t.neutralTitle}>
-      <div className="radm" aria-live="polite">
+      <div className="radm" aria-live="polite" tabIndex={-1} data-focus>
         {view === "checking" && <p className="hint">{t.checking}</p>}
         {view === "failed" && <Failure onRetry={() => { setView("checking"); setAttempt((n) => n + 1); }} />}
         {view === "signin" && (
@@ -94,25 +94,39 @@ export function AdminRefuges({ notFoundScreen }: { notFoundScreen: ReactNode }) 
   );
 }
 
-function Administration({ lost }: Pick<PartProps, "lost">) {
+function Administration({ lost, retried }: Pick<PartProps, "lost"> & { retried: boolean }) {
   const [tab, setTab] = useState<TabId>("valider");
   const { catalogue, retry } = useCatalogue();
+  const { sending, send } = useSend(lost);
+  const panel = useRef<HTMLDivElement>(null);
   const Part = PARTS[tab];
+
+  // Après un « Réessayer » au premier écran, son bouton n'existe plus : le clavier reprend au contenu.
+  useEffect(() => {
+    if (retried) panel.current?.focus();
+  }, [retried]);
+
+  /** Pendant un envoi, l'onglet ne change pas : la réponse doit arriver à l'écran qui l'a demandée. */
+  const choose = (next: TabId) => {
+    if (sending !== null) return false;
+    setTab(next);
+    return true;
+  };
 
   return (
     <TextPage title={t.title}>
-      <div className="radm">
+      <div className="radm" tabIndex={-1} data-focus>
         <div role="tablist" aria-label={t.title} className="radm-tabs">
           {TABS.map((id) => (
             <button
               key={id} type="button" role="tab" id={`radm-tab-${id}`} aria-selected={tab === id} aria-controls="radm-panel" tabIndex={tab === id ? 0 : -1}
-              onClick={() => setTab(id)}
+              aria-disabled={sending !== null || undefined}
+              onClick={() => choose(id)}
               onKeyDown={(event) => {
                 const move = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
                 if (!move) return;
                 const next = TABS[(TABS.indexOf(id) + move + TABS.length) % TABS.length];
-                setTab(next);
-                document.getElementById(`radm-tab-${next}`)?.focus();
+                if (choose(next)) document.getElementById(`radm-tab-${next}`)?.focus();
               }}
             >
               {t.tabs[id]}
@@ -120,8 +134,8 @@ function Administration({ lost }: Pick<PartProps, "lost">) {
           ))}
         </div>
         {catalogue.failed && <Failure text={t.catalogueFailed} onRetry={retry} />}
-        <div role="tabpanel" id="radm-panel" tabIndex={-1} aria-labelledby={`radm-tab-${tab}`} className="radm-panel">
-          <Part catalogue={catalogue} lost={lost} />
+        <div ref={panel} role="tabpanel" id="radm-panel" tabIndex={-1} data-focus aria-labelledby={`radm-tab-${tab}`} className="radm-panel">
+          <Part catalogue={catalogue} lost={lost} sending={sending} send={send} />
         </div>
       </div>
     </TextPage>

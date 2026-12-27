@@ -5,23 +5,23 @@ import { adminDeclarations, withdrawDeclaration } from "@/features/refuges/donne
 import { declaredToday, type AdminDeclaration } from "@/features/refuges/logique/declarations";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors, declaredDay, declaredFields, declaredPeriod, declaredRoles, declaredValue } from "@/shared/i18n/fr-refuges-declarations";
-import { Facts, ListState, parisToday, useAnnounce, useLoad, useSend, type Catalogue, type PartProps } from "./common";
+import { Facts, ListState, parisToday, Place, useAnnounce, useLoad, type Catalogue, type PartProps } from "./common";
 
 const o = t.outdated;
 const outdated = () => adminDeclarations("perimees");
 const age = (since: string, today: string) => Math.round((Date.parse(today) - Date.parse(since)) / 86_400_000);
 
-export function OutdatedPart({ catalogue, lost }: PartProps) {
+export function OutdatedPart({ catalogue, lost, sending, send }: PartProps) {
   const { data, failed, reload } = useLoad(outdated, lost);
   const { say, status } = useAnnounce();
-  const { sending, send } = useSend(lost, say);
   const list = data?.declarations.toSorted((a, b) => a.confirmedOn.localeCompare(b.confirmedOn));
 
   function withdraw(item: AdminDeclaration) {
-    const what = `${catalogue.name(item.structure)}, ${declaredFields[item.field].label}`;
+    const what = `${catalogue.full(item.structure)}, ${declaredFields[item.field].label}`;
+    say("");
     void send(item.id, () => withdrawDeclaration(item.id), (outcome) => {
       say(outcome === "ok" ? o.withdrawn(what) : `${what} : ${declarationErrors[outcome]}`);
-      if (outcome !== "panne") reload();
+      return reload();
     });
   }
 
@@ -64,7 +64,7 @@ function Stale({ item, catalogue, busy, onWithdraw }: {
   const title = `radm-stale-${item.id}`;
   return (
     <article aria-labelledby={title}>
-      <h2 id={title}>{catalogue.name(item.structure)}</h2>
+      <h2 id={title}><Place catalogue={catalogue} id={item.structure} /></h2>
       <p className="radm-value"><span>{declaredFields[item.field].label}</span> <b>{declaredValue(item.field, item.value)}</b></p>
       <p><b>{o.age(age(item.confirmedOn, today))}</b>, le {declaredDay(item.confirmedOn)}. {shown === "annonce" ? o.announced : shown ? o.stale : o.upcoming}</p>
       <Facts rows={[
