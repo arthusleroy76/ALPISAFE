@@ -44,10 +44,10 @@ export default function FollowAlerts() {
 
   useEffect(() => {
     if (status !== "ready") return;
-    // Une sortie supprimée ou annulée n'est plus suivie.
+    // Une sortie supprimée, annulée ou faite n'est plus suivie.
     for (const id of Object.keys(getFollows())) {
       const outing = outings.find((item) => item.id === id);
-      if (!outing || outing.status === "annulee") stopFollow(id);
+      if (!outing || outing.status === "annulee" || outing.status === "faite") stopFollow(id);
     }
     const due = () => {
       const list = outings.filter((outing) => getFollows()[outing.id]).map((outing) => ({ id: outing.id, outing }));

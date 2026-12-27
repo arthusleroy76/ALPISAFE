@@ -26,6 +26,11 @@ const SOURCES: Record<PrepPlace["source"], string> = {
   alpisafe: "massif AlpiSafe", ign: "IGN", osm: "OpenStreetMap", c2c: "camptocamp.org", gpx: "ton fichier GPX", carte: "point pris sur la carte",
 };
 
+const STATE_LINES = {
+  reportee: "Sortie reportée.",
+  annulee: "Sortie annulée. Tout ce qui est noté reste là.",
+  faite: "Sortie faite. Tout ce qui est noté reste là.",
+};
 const daysSince = (day: string, now: Date) => Math.round((Date.parse(localDay(now)) - Date.parse(day)) / 86_400_000);
 
 /** L'âge d'une observation, écrit sans le juger. */
@@ -69,11 +74,11 @@ export function buildReview(outing: SavedOuting, now: Date): Review {
   const { night } = prep;
 
   if (outing.status !== "preparation") {
-    note("lieu", "etat", "État de la sortie", outing.status === "annulee" ? "Sortie annulée. Tout ce qui est noté reste là." : "Sortie reportée.");
+    note("lieu", "etat", "État de la sortie", STATE_LINES[outing.status]);
   }
 
   if (!when) check("lieu", "date", "Date", outing.status === "reportee" ? "Sortie reportée : aucune nouvelle date." : "Date pas encore fixée.", "Compléter");
-  else if (range.status === "past") check("lieu", "date", "Date", `Date passée : ${whenText(when)}.`, "Modifier");
+  else if (range.status === "past" && outing.status !== "faite") check("lieu", "date", "Date", `Date passée : ${whenText(when)}.`, "Modifier");
   else if (!date) check("lieu", "date", "Date", `Jour pas encore choisi, ${whenText(when)}.`, "Compléter");
 
   states.lieu.reasons.forEach((reason, i) => check("lieu", `trace-${i}`, "Lieu et date", reason, "Revoir"));

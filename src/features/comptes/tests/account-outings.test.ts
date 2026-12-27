@@ -21,7 +21,7 @@ const minimal: SavedOuting = {
   pack: [],
   huts: [],
   nights: [],
-  dayStarts: [], prep: null,
+  dayStarts: [], prep: null, done: null,
 };
 
 describe("saveSortieOutcome", () => {

@@ -34,6 +34,7 @@ import { useTrack } from "./useTrack";
 
 const t = fr.prepare.place;
 const ZONE_SHOWN = 12;
+const RESUME_SHOWN = 3;
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
 const ROUTE_SOURCES = (["c2c", "osm"] as const).filter((source) => providers.routes[source].enabled).map((source) => fr.routes.sources[source]).join(" et ");
 
@@ -42,16 +43,17 @@ function Resume({ current }: { current: string | null }) {
   if (status === "error") return <p role="alert" className="notice notice-warn">{fr.prepare.unreadable}</p>;
   const others = outings.filter((outing) => outing.id !== current);
   if (!others.length) return null;
+  const open = others.filter((outing) => outing.status !== "faite" && outing.status !== "annulee").slice(0, RESUME_SHOWN);
   const line = (outing: SavedOuting) => {
     const when = whenText(basisOf(outing).when) || t.noDate;
-    const state = outing.status === "annulee" ? t.cancelled : outing.status === "reportee" ? t.postponed : "";
+    const state = outing.status === "preparation" ? "" : fr.saved.status[outing.status].toLocaleLowerCase("fr");
     return [outing.prep?.place?.name, when, state].filter(Boolean).join(" · ");
   };
   return (
     <section className="prep-section" aria-labelledby="prep-resume">
       <h2 id="prep-resume" className="prep-kicker">{t.resumeTitle}</h2>
       <ul className="prep-list">
-        {others.map((outing) => (
+        {open.map((outing) => (
           <li key={outing.id}>
             <Link href={prepHref(outing.prep?.step ?? "lieu", outing.id)} aria-label={`${t.resume} : ${outing.title}, ${line(outing)}`}>
               <strong>{outing.title}</strong>
@@ -61,6 +63,7 @@ function Resume({ current }: { current: string | null }) {
           </li>
         ))}
       </ul>
+      <p className="prep-links"><Link href="/fr/sorties" prefetch={false}>{t.allOutings}</Link></p>
     </section>
   );
 }

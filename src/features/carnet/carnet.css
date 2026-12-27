@@ -1,0 +1,44 @@
+/* « Mes sorties » : un seul bloc, des tons pour ranger, aucun filet. */
+/* La hauteur est prise dès la lecture : le pied de page ne saute pas quand la liste arrive. */
+.carnet { max-width: 52rem; width: calc(100% - 2 * clamp(.5rem, 2vw, 1.5rem)); min-height: 100svh; margin: clamp(.5rem, 1.5vw, 1rem) auto; padding: clamp(1rem, 4vw, 2.5rem); border: 1px solid transparent; border-radius: 1.5rem; background: var(--as-surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; align-content: start; }
+.carnet h1 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; }
+.carnet-kicker { margin: 0 0 .25rem; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
+summary.carnet-kicker { display: list-item; min-height: 44px; margin: 0; padding-block: .6rem; cursor: pointer; }
+.carnet-said { margin: 0; color: var(--as-ink-muted); font-size: .92rem; }
+.carnet-meta { margin: 0; color: var(--as-ink-muted); font-size: .85rem; overflow-wrap: anywhere; }
+
+.carnet-next { display: grid; gap: .5rem; min-width: 0; padding: clamp(1rem, 3vw, 1.75rem); border: 1px solid transparent; border-radius: 1rem; background: var(--as-surface-alt); }
+.carnet-next h3 { margin: 0; font-size: clamp(2rem, 7vw, 3.25rem); font-weight: 400; line-height: 1.05; letter-spacing: -.035em; }
+.carnet-next h3 .carnet-name { font-weight: inherit; }
+.carnet-date { margin: 0; font-size: 1.125rem; }
+.carnet-next .carnet-actions { margin-top: .75rem; }
+
+.carnet-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.5rem; }
+.carnet-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 1rem; row-gap: .15rem; min-width: 0; }
+.carnet-row > * { grid-column: 1 / -1; }
+.carnet-row > .carnet-name { grid-column: 1; grid-row: 1; }
+/* « Plus » seul tient à côté du nom ; une date passée garde ses réponses sous la sortie. */
+.carnet-row > .carnet-actions:has(> :only-child) { grid-column: 2; grid-row: 1; }
+.carnet-name { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; color: var(--as-ink); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.carnet-name:hover { text-decoration: underline; text-underline-offset: .2em; }
+
+.carnet-actions, .carnet-rare, .carnet-ask { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; row-gap: .5rem; min-width: 0; }
+.carnet-rare[hidden] { display: none; }
+.carnet-ask { align-items: end; margin-top: .5rem; }
+.carnet .button { min-height: 44px; }
+.carnet .button-quiet { padding-inline: 0; }
+
+.carnet-note { display: grid; justify-items: start; gap: .25rem; min-width: 0; }
+.carnet-note .field { justify-self: stretch; }
+.carnet-note .field textarea { background: var(--as-surface-alt); }
+.carnet-note-text { margin: .25rem 0 0; max-width: 40rem; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .92rem; }
+.carnet-note > .hint { margin: 0; }
+.carnet-note > .hint:empty { display: none; }
+
+.carnet-copy { display: grid; gap: .75rem; min-width: 0; }
+.carnet-conflicts ul { list-style: none; margin: .25rem 0 0; padding: 0; }
+.carnet-conflicts li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1rem; row-gap: .25rem; overflow-wrap: anywhere; }
+
+@media (max-width: 30rem) {
+  .carnet-next .button-primary { flex-basis: 100%; }
+}

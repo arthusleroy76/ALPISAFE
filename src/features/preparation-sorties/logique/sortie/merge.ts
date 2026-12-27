@@ -65,6 +65,9 @@ function mergePrep(base: Prep | null, mine: Prep | null, stored: Prep | null): P
 /** Une version telle qu'elle se relit du stockage, pour comparer ce qui est comparable. */
 const asStored = (outing: SavedOuting) => readSavedOuting(outing) ?? outing;
 
+/** Deux versions qui ne diffèrent que par l'heure d'enregistrement. */
+export const sameContent = (a: SavedOuting, b: SavedOuting) => sameValue({ ...asStored(a), savedAt: "" }, { ...asStored(b), savedAt: "" });
+
 /** Rend `mine` quand personne d'autre n'a écrit. `savedAt` est celui du moment de l'écriture. */
 export function mergeOutings(from: SavedOuting, wanted: SavedOuting, kept: SavedOuting, savedAt: string): SavedOuting {
   const base = asStored(from);

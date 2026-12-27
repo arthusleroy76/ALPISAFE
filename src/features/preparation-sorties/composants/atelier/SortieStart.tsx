@@ -16,12 +16,13 @@ const t = fr.traceStart;
  */
 export function SortieStart({ onOpen, onMassif }: { onOpen: (saved: SavedOuting) => void; onMassif: (massif: Massif) => void }) {
   const { outings } = useSavedOutings();
-  const last = outings[0];
+  const open = outings.filter((outing) => outing.status !== "faite" && outing.status !== "annulee");
+  const last = open[0];
   return (
     <div className="stack sortie-start">
       {last && (
         <section aria-labelledby="sortie-resume" className="plain resume">
-          <h2 id="sortie-resume" className="trace-question">{t.resumeTitle(outings.length)}</h2>
+          <h2 id="sortie-resume" className="trace-question">{t.resumeTitle(open.length)}</h2>
           <p><strong>{last.title}</strong></p>
           <p className="hint">Enregistrée le {when.format(new Date(last.savedAt))}{!last.main ? ` · ${fr.saved.noTrack}` : last.main.demo ? " · trace fictive" : ""}</p>
           {last.main ? (

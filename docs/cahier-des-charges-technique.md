@@ -57,7 +57,7 @@ Repris de la matrice (analyse, section 7) et du tableau de suivi (lots 9 à 20 n
 | 12 | Pentes et orientations croisées avec le BERA | P1 | — |
 | 13 | Checklist par activité et saison (affiner l'existant) | P1 | — |
 | 14 | Partage en direct de position (existe, éteint en ligne) | P1 | Comptes ouverts ; essai sur appareils physiques |
-| 15 | Tableau de bord et carnet de courses | P2 | Comptes |
+| 15 | Tableau de bord et carnet de courses | P2 | Version sans compte faite le 27/12/2026 (`/fr/sorties`, sur l'appareil, copie en fichier) ; synchronisation : comptes |
 | 16 | Retours datés AlpiSafe, modérés, séparés des données officielles | P2 | Comptes, modération |
 | 17 | Recherche de partenaires | P2 | Comptes, modération |
 | 18 | Restrictions d'accès (sites d'escalade, faune, chasse) | P2 | Sources à rechercher |

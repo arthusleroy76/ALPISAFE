@@ -4,7 +4,7 @@ import { readDetails, type Details } from "./details";
 import { readStatus, type OutingStatus } from "./status";
 import { readHuts, type KeptHut } from "./huts";
 import { readNights, readStarts } from "./stages";
-import { readPrep, type Prep } from "@/features/preparation-sorties/logique/parcours/prep";
+import { isDay, NOTE_MAX, readPrep, type Prep } from "@/features/preparation-sorties/logique/parcours/prep";
 import { readLines, type Line } from "./pack";
 import { ACTIVITIES, EMPTY_RATING, GRADE_MAX, scaleOf, SOURCE_MAX, YEAR_MAX, type ActivityId, type Rating, type TrackRating } from "./rating";
 import { DEFAULT_TIMING, type Timing } from "./schedule";
@@ -14,6 +14,9 @@ import { EMPTY_PLAN_B, PLAN_B_NOTE_MAX, type PlanB } from "./turnaround";
 export const SAVED_VERSION = 1;
 export const TITLE_MAX = 120;
 
+/** Le jour où la course a été faite, et ce que la personne en retient. */
+export type Done = { on: string; note: string };
+
 /** Une sortie gardée sur l'appareil : ses fichiers GPX s'il y en a et ce que la personne a saisi. */
 export type SavedOuting = {
   version: typeof SAVED_VERSION;
@@ -22,6 +25,8 @@ export type SavedOuting = {
   title: string;
   /** Absent des sorties enregistrées avant son ajout : elles sont en préparation. */
   status: OutingStatus;
+  /** `null` : jamais dite faite. La note reste quand la sortie ne l'est finalement pas. */
+  done: Done | null;
   /** `null` : brouillon du parcours « Préparer », sans tracé. */
   main: { fileName: string; text: string; demo: boolean } | null;
   /** `prep` et `demo` : présents quand la variante a déjà été le plan principal. `rating` : sa cotation. */
@@ -67,6 +72,11 @@ function readCheckpoint(value: unknown): Checkpoint[] {
 const readCount = (value: unknown) => (Number.isInteger(value) && (value as number) >= 0 ? (value as number) : 0);
 const readCheckpoints = (value: unknown) => (Array.isArray(value) ? value.flatMap(readCheckpoint) : []);
 
+function readDone(value: unknown): Done | null {
+  const { on, note } = node(value);
+  return isDay(on) ? { on, note: text(note, NOTE_MAX) } : null;
+}
+
 function readTrackRating(value: unknown, activity: ActivityId | ""): TrackRating {
   const { scale, grade, source, year } = node(value);
   return { scale: scaleOf(activity, scale), grade: text(grade, GRADE_MAX), source: text(source, SOURCE_MAX), year: text(year, YEAR_MAX) };
@@ -109,6 +119,7 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     savedAt: data.savedAt,
     title: text(data.title, TITLE_MAX) || "Sortie sans nom",
     status: readStatus(data.status),
+    done: readDone(data.done),
     main: track,
     variant: readVariant(data.variant, rating.activity),
     timing: readTiming(data.timing),
