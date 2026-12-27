@@ -58,4 +58,23 @@ describe("source proposée en Italie et au Val d'Aran", () => {
   ])("garde sa source : %s", async (_, lat, lng, expected) => {
     expect(await proposed(lat, lng)).toBe(expected);
   });
+
+  it.each([["Valfurva côté Trentin", 46.279, 10.578], ["Val di Fumo", 45.827, 10.586]])(
+    "%s, hors des esquisses mais dans une micro-région de l'Euregio : Euregio", async (_, lat, lng) => {
+      expect(await proposed(lat, lng)).toBe("euregio");
+    },
+  );
+
+  it.each([["Marches", 42.92, 13.32], ["Ancône", 43.62, 13.51], ["Imperia", 43.89, 8.03], ["Aoste", 45.737, 7.32]])(
+    "%s, dans aucune micro-région du dépôt : la recherche dit « hors des zones de bulletin »", async (_, lat, lng) => {
+      expect(await findCoverage({ lat, lng })).toEqual({ source: null, area: "hors des zones de bulletin" });
+    },
+  );
+
+  // Ces deux points sont à la fois dans un massif de Météo-France et dans une micro-région italienne.
+  it.each([["IT-21-TO-05", 45.215, 7.08], ["IT-21-CN-03", 44.315, 6.955]])("un massif français reste français (%s)", async (id, lat, lng) => {
+    const region = eaws.regions.find((r) => r.id === id)!;
+    expect((region.rings as unknown as Ring[][]).some(([outline]) => inside(outline, { lng, lat }))).toBe(true);
+    expect(await proposed(lat, lng)).toBe("france");
+  });
 });

@@ -27,7 +27,7 @@ describe("source de bulletin d'après la position", () => {
     expect(at(46.25, 14.6)).toEqual({ source: null, area: "Slovénie" });
     expect(at(47.8, 13.04)).toEqual({ source: null, area: "Autriche (hors Tyrol et Carinthie)" });
     expect(at(47.25, 9.9)).toEqual({ source: null, area: "Autriche (hors Tyrol et Carinthie)" });
-    expect(at(46.5, 13.58)).toEqual({ source: null, area: "Italie, hors des zones de bulletin" });
+    expect(at(46.5, 13.58)).toEqual({ source: null, area: null });
     expect(at(40.4, -3.7)).toEqual({ source: null, area: null });
   });
 });

@@ -4,8 +4,9 @@ import { coverageOf, type Coverage } from "@/features/meteo-avalanches/avalanche
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 
 /**
- * La source proposée pour un point. L'esquisse répond tout de suite ; près de l'Italie ou du Val d'Aran, leurs
- * micro-régions sont ensuite lues et passent devant. `search` : la lecture est en cours ou a échoué.
+ * La source proposée pour un point. Loin de l'Italie et du Val d'Aran, l'esquisse répond tout de suite. Près d'eux,
+ * rien n'est proposé tant que leurs micro-régions ne sont pas lues, ni si elles ne chargent pas (`search`) : une
+ * esquisse seule désignerait parfois la France ou la Suisse pour un point italien.
  */
 export function useCoverage(point: Point | null): { coverage: Coverage | null; search: "pending" | "failed" | null } {
   const [found, setFound] = useState<{ key: string; coverage: Coverage | null; failed: boolean } | null>(null);
@@ -24,5 +25,5 @@ export function useCoverage(point: Point | null): { coverage: Coverage | null; s
   if (!point) return { coverage: null, search: null };
   const answer = found?.key === key ? found : null;
   const search = answer ? (answer.failed ? "failed" : null) : mayBeItalyOrAran(point) ? "pending" : null;
-  return { coverage: answer?.coverage ?? coverageOf(point), search };
+  return { coverage: search ? null : (answer?.coverage ?? coverageOf(point)), search };
 }

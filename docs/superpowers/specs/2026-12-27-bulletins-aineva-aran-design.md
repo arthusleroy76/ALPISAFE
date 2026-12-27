@@ -13,7 +13,8 @@ Suite de `2026-12-27-sources-avalanche-europe.md` (sections 2.1 et 2.2) et de `2
 - Relais `/api/avalanche/it?region=…` (liste blanche, 400 sinon) et `/api/avalanche/aran`. Garde de 10 minutes par région, User-Agent propre, aucune coordonnée envoyée.
 - Contours des micro-régions (CC0) : `eaws-regions-italie-aran.json`, écrit par `node scripts/eaws-regions.mjs italie-aran`.
 - Administration citée : le CAAML lu ne la nomme pas ; table par région dans `avalanches/logique/aineva.ts`.
-- Choix de la source : pas d'esquisse pour l'Italie ni Aran. `donnees/italy-aran-at.ts` charge les micro-régions côté appareil quand le point est dans leur boîte, et leur réponse passe devant les esquisses (CH, Euregio, France inchangées). Un point situé dans un massif de Météo-France reste français. Chargement en échec : la proposition des esquisses vaut, et l'écran le dit.
+- Choix de la source : pas d'esquisse pour l'Italie ni Aran. `donnees/italy-aran-at.ts` charge les micro-régions côté appareil quand le point est dans leur boîte, et leur réponse passe devant les esquisses (CH, Euregio, France inchangées). Un point situé dans un massif de Météo-France reste français. Pendant la recherche, et si le chargement échoue, aucune source n'est proposée près de ces zones ; le choix à la main reste. Un point hors des esquisses et dans une micro-région de l'Euregio reçoit l'Euregio ; dans aucune micro-région, il est dit « hors des zones de bulletin », sans nom de pays (aucune donnée du dépôt ne le donne).
+- Les réponses AINEVA (par région) et Aran sont gardées dans le bloc, au-dessus de la section.
 - Affiché : « Bulletin officiel de », publication, zone, validité, degrés par altitude, problèmes, textes, lien officiel, licence.
 - Expiré : « Bulletin expiré depuis le … » avec le début de validité, aucun contenu. Panne ou vide : l'état, rien à la place.
 - Non repris : accroche générale, météo, conseils de comportement (`travelAdvisory`), motifs de danger, taille et fréquence des avalanches, photos.
@@ -24,3 +25,4 @@ Suite de `2026-12-27-sources-avalanche-europe.md` (sections 2.1 et 2.2) et de `2
 - Bulletin du soir : après la publication (vers 17 h), `latest` porte celui du lendemain, annoncé « pas encore en vigueur ».
 - Non branchés à ces deux sources : extraits gardés avec la préparation, synthèse, croisement avec la trace, alertes locales.
 - Un point hors de toute micro-région (fond de la Vallée d'Aoste autour d'Aoste, plaine) n'a pas de région proposée : la source se choisit à la main.
+- Connu, laissé pour plus tard : Suse (45.136, 7.048), en Italie et hors micro-région, propose encore « France », comme avant ce lot.

@@ -11,7 +11,7 @@ import { italyAranTexts } from "@/shared/i18n/fr-avalanche-italie";
 import { providers } from "@/shared/providers";
 import { AvalancheSection, EUREGIO_SOURCE, SLF_SOURCE } from "./AvalancheSection";
 import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
-import type { Avalanche } from "./useAvalanche";
+import { useItalyAranBulletins, type Avalanche } from "./useAvalanche";
 import { useCoverage } from "./useCoverage";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
 
@@ -51,6 +51,7 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
 }) {
   const [chosen, setChosen] = useState<Choice | null>(null);
   const { coverage, search } = useCoverage(point);
+  const italyAran = useItalyAranBulletins();
   const enabled: Record<BulletinSource, boolean> = {
     slf: providers.avalanche.enabled, euregio: providers.euregio.enabled, france: !!french, aineva: providers.aineva.enabled, aran: providers.aran.enabled,
   };
@@ -78,7 +79,12 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
       </div>
       {!point && !current && <p role="status" className="hint">{noPoint}</p>}
       {search === "pending" && !current && <p role="status" className="hint">{italyAranTexts.searching}</p>}
-      {search === "failed" && <p role="status" className="notice notice-warn">{italyAranTexts.searchFailed}</p>}
+      {search === "failed" && (
+        <div className="stack">
+          <p role="status" className="notice notice-warn">{italyAranTexts.searchFailed} {texts.uncoveredHelp}</p>
+          <p><a href={EAWS_MEMBERS} rel="noopener">{texts.directory}</a></p>
+        </div>
+      )}
       {uncovered && (
         <div className="stack" data-testid="bulletin-uncovered">
           <p role="status" className="notice notice-warn"><strong>{texts.uncovered(coverage?.area ?? null)}</strong> {texts.uncoveredHelp}</p>
@@ -88,7 +94,7 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
       {current === "slf" && point && <AvalancheSection avalanche={slf} point={point} source={readLabel ? { ...SLF_SOURCE, button: readLabel } : SLF_SOURCE} />}
       {current === "euregio" && point && <AvalancheSection avalanche={euregio} point={point} source={readLabel ? { ...EUREGIO_SOURCE, button: readLabel } : EUREGIO_SOURCE} />}
       {current && point && (current === "aran" || isAinevaRegion(current)) && (
-        <ItalyAranSection key={current} region={current === "aran" ? null : current} point={point} readLabel={readLabel} />
+        <ItalyAranSection key={current} region={current === "aran" ? null : current} avalanche={italyAran(current === "aran" ? null : current)} point={point} readLabel={readLabel} />
       )}
       {current === "france" && french && <FrenchAvalancheSection french={french} readLabel={readLabel} />}
       {current && current !== "france" && !point && <p role="status" className="hint">{noPoint}</p>}

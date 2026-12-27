@@ -20,6 +20,8 @@ export type Coverage =
   | { source: "aineva"; area: string; region: AinevaRegion }
   | { source: null; area: string | null };
 
+export const EUREGIO_AREA = "Tyrol, Haut-Adige, Trentin ou Carinthie";
+
 const ring = (...points: Array<[number, number]>): Ring => points;
 
 const SWITZERLAND = ring(
@@ -50,14 +52,8 @@ const FRANCE = [
 ];
 
 /** Régions voisines sans bulletin branché, en boîtes grossières [ouest, sud, est, nord] : seulement pour nommer. */
-const OUTSIDE_ITALY = "Italie, hors des zones de bulletin";
 const UNCOVERED: Array<[string, [number, number, number, number]]> = [
-  [OUTSIDE_ITALY, [6.8, 45.5, 7.9, 45.99]],
-  [OUTSIDE_ITALY, [6.6, 44.0, 8.5, 46.45]],
-  [OUTSIDE_ITALY, [8.5, 45.0, 10.6, 46.65]],
-  [OUTSIDE_ITALY, [10.6, 45.2, 12.7, 46.7]],
-  [OUTSIDE_ITALY, [12.7, 45.6, 13.65, 46.65]],
-  ["Slovénie", [13.4, 45.4, 16.6, 46.88]],
+  ["Slovénie", [13.65, 45.4, 16.6, 46.88]],
   ["Autriche (hors Tyrol et Carinthie)", [13.0, 46.6, 17.2, 49.0]],
   ["Bavière", [9.5, 47.3, 13.9, 50.0]],
   ["Autriche (hors Tyrol et Carinthie)", [9.53, 46.85, 10.25, 47.6]],
@@ -67,7 +63,7 @@ const within = (shape: Ring, point: Point) => inside(shape, point);
 
 export function coverageOf(point: Point): Coverage {
   if (within(SWITZERLAND, point)) return { source: "slf", area: "Suisse" };
-  if (within(EUREGIO, point)) return { source: "euregio", area: "Tyrol, Haut-Adige, Trentin ou Carinthie" };
+  if (within(EUREGIO, point)) return { source: "euregio", area: EUREGIO_AREA };
   if (FRANCE.some((shape) => within(shape, point))) return { source: "france", area: "France" };
   const named = UNCOVERED.find(([, [west, south, east, north]]) => point.lng >= west && point.lng <= east && point.lat >= south && point.lat <= north);
   return { source: null, area: named?.[0] ?? null };
