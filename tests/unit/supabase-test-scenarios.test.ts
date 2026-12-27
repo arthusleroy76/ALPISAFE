@@ -68,7 +68,7 @@ const ENV = {
 };
 
 /** Un faux client supabase-js branché sur PGlite. `reponses` remplace des fonctions, `appels` les note. */
-function clientPGlite(reponses: Record<string, Reponse> = {}, appels: string[] = []) {
+function clientPGlite(reponses: Record<string, Reponse | (() => Reponse | undefined)> = {}, appels: string[] = []) {
   // Une seule connexion : les appels font la queue.
   let file: Promise<unknown> = Promise.resolve();
   const enFile = async (appel: () => Promise<Reponse>) => {
@@ -90,7 +90,8 @@ function clientPGlite(reponses: Record<string, Reponse> = {}, appels: string[] =
       rpc: (nom: string, args?: Record<string, unknown>) => {
         appels.push(nom);
         if (nom === "alpisafe_projet_de_test") return Promise.resolve({ data: MARQUE, error: null });
-        const forcee = reponses[nom];
+        const reponse = reponses[nom];
+        const forcee = typeof reponse === "function" ? reponse() : reponse;
         if (forcee) return Promise.resolve({ data: forcee.data, error: forcee.erreur });
         // La suppression de compte vient d'une autre migration, absente ici.
         if (nom === "supprimer_mon_compte") return Promise.resolve({ data: null, error: null });
@@ -111,7 +112,7 @@ function clientPGlite(reponses: Record<string, Reponse> = {}, appels: string[] =
   };
 }
 
-async function lancerMenage(options: string[], reponses: Record<string, Reponse> = {}) {
+async function lancerMenage(options: string[], reponses: Parameters<typeof clientPGlite>[0] = {}) {
   const appels: string[] = [];
   const sorties: string[] = [];
   const code = await lancer((env, creerClient, ecrire) => menageSeul(env, creerClient, ecrire, options), {
@@ -234,10 +235,10 @@ describe("essais à blanc sur PGlite", () => {
     return { habilitations: habilitations.map((h) => `${h.qui.split(".alpisafe@")[0]} ${h.structure}`), declarations };
   }
 
-  async function lancerEssais(options: string[]) {
+  async function lancerEssais(options: string[], reponses: Parameters<typeof clientPGlite>[0] = {}, appels: string[] = []) {
     const sorties: string[] = [];
     const code = await lancer((env, creerClient, ecrire) => essais(env, creerClient, ecrire, options), {
-      env: ENV, charger: () => {}, creerClient: clientPGlite(), ecrire: (ligne: string) => sorties.push(ligne),
+      env: ENV, charger: () => {}, creerClient: clientPGlite(reponses, appels), ecrire: (ligne: string) => sorties.push(ligne),
     });
     return { code, texte: sorties.join("\n") };
   }
@@ -259,6 +260,42 @@ describe("essais à blanc sur PGlite", () => {
       { champ: "eau", etat: "publiee", structure: ici },
       { champ: "matelas", etat: "en_attente", structure: ici },
     ]);
+  }, 60_000);
+
+  const LIMITE: Reponse = { data: null, erreur: { code: "P0001", message: "refuge_frequence" } };
+
+  function verifierLimite(code: number, texte: string) {
+    expect(code).toBe(1);
+    expect(texte).toContain("Bilan : ");
+    expect(texte).toContain("L'installation pour le téléphone n'est pas faite");
+    expect(texte).toContain("60 écritures par heure et par compte");
+    expect(texte).toContain("Attends une heure");
+    expect(texte).toContain("remise-a-zero.sql");
+    expect(texte).not.toContain("Erreur inattendue");
+    expect(texte).not.toContain("Gardé en base");
+  }
+
+  it("--garder : limite horaire pendant les essais, le bilan et la suite à donner sortent", async () => {
+    const { code, texte } = await lancerEssais(["--garder"], { refuge_declarer: LIMITE });
+    verifierLimite(code, texte);
+  }, 60_000);
+
+  it("--garder : limite horaire pendant l'installation seulement, même compte rendu", async () => {
+    const appels: string[] = [];
+    await lancerEssais([], {}, appels);
+    const pendantLesEssais = appels.filter((nom) => nom === "refuge_declarer").length;
+    let envois = 0;
+    const { code, texte } = await lancerEssais(["--garder"], { refuge_declarer: () => (++envois > pendantLesEssais ? LIMITE : undefined) });
+    verifierLimite(code, texte);
+    expect(texte).toContain("Bilan : 18 réussis, 0 ratés.");
+  }, 120_000);
+
+  it.each([[[]], [["--garder"]]])("limite horaire dès le premier ménage (%s) : le bilan sort quand même", async (options) => {
+    const { code, texte } = await lancerEssais(options, { refuge_admin_habilitations: LIMITE });
+    expect(code).toBe(1);
+    expect(texte).toContain("Bilan : ");
+    expect(texte).toContain("Attends une heure");
+    expect(texte).not.toContain("Erreur inattendue");
   }, 60_000);
 
   it("sans --garder, rien ne reste en cours", async () => {

@@ -34,7 +34,7 @@ const FONCTIONS_DE_COMPTE = {
   refuge_admin_journal: ["p_structure", "p_avant"],
 };
 
-class Frequence extends Error {
+export class Frequence extends Error {
   constructor() {
     super("La base répond refuge_frequence (60 écritures par heure et par compte). Attends une heure, ou remets à zéro avec supabase/essais/remise-a-zero.sql.");
   }
@@ -359,7 +359,7 @@ function essais(monde, repere) {
 
 /**
  * Remet les refuges fictifs à vide, joue chaque essai et rend son résultat.
- * @returns {Promise<{ nom: string, reussi: boolean, raison?: string, notes: string[] }[]>}
+ * @returns {Promise<{ nom: string, reussi: boolean, raison?: string, notes: string[], frequence?: boolean }[]>}
  */
 export async function jouer(monde) {
   await menage(monde);
@@ -371,7 +371,7 @@ export async function jouer(monde) {
       await essai(notes);
       resultats.push({ nom, reussi: true, notes });
     } catch (erreur) {
-      resultats.push({ nom, reussi: false, raison: erreur.message, notes });
+      resultats.push({ nom, reussi: false, raison: erreur.message, notes, frequence: erreur instanceof Frequence });
       if (erreur instanceof Frequence) break;
     }
   }

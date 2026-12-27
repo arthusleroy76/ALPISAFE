@@ -89,7 +89,7 @@ La marque est ce qui permet aux essais et à la remise à zéro de s'exécuter. 
 | Ligne | Ce que tu y mets |
 |---|---|
 | `ALPISAFE_TEST_SUPABASE_URL` | L'adresse du projet, `https://…supabase.co`, sans rien après. Bouton **Connect** du projet |
-| `ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY` | La clé **publique**, qui commence par `sb_publishable_`. **Settings > API Keys** ([clés](https://supabase.com/docs/guides/getting-started/api-keys), lu le 27/12/2026) |
+| `ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY` | La clé **publique** (« Publishable key »), qui commence par `sb_publishable_`, sans espace avant ni après. Toute autre forme est refusée, sauf l'ancienne clé `anon`. **Settings > API Keys** ([clés](https://supabase.com/docs/guides/getting-started/api-keys), lu le 27/12/2026) |
 | `ALPISAFE_TEST_PROJET` | La « référence » : la partie avant `.supabase.co`, retapée à la main. C'est ta déclaration que ce projet est le bon |
 | `ALPISAFE_TEST_MOT_DE_PASSE` | Un mot de passe inventé pour les comptes fictifs, 10 caractères au moins, jamais un des tiens |
 
@@ -120,7 +120,7 @@ Seconde issue : crée les six comptes dans **Authentication > Users > Add user**
 
 1. **Claude** : `npm run essai-supabase -- --garder`.
 2. Lis le compte rendu : une ligne `Réussi` ou `Raté` par essai, puis `Gardé en base, sur les refuges fictifs`, puis `Bilan : … réussis, … ratés`. Les essais emploient deux refuges inventés. `--garder` y laisse des habilitations, une déclaration publiée et une proposition en attente, pour le téléphone. Sans cette option, un ménage retire tout.
-3. S'il y a un `Raté`, demande à Claude d'expliquer la ligne. Si le message parle de `refuge_frequence`, la limite de 60 écritures par heure est atteinte : attends une heure, ou fais la remise à zéro (étape 12).
+3. S'il y a un `Raté`, demande à Claude d'expliquer la ligne. Si le message parle de `refuge_frequence`, la limite de 60 écritures par heure est atteinte : attends une heure, ou fais la remise à zéro (étape 12), puis relance. Avec `--garder`, rien n'est alors installé pour le téléphone.
 
 ## 10. Voir le site en local, sur ce projet
 
@@ -140,7 +140,7 @@ NEXT_PUBLIC_REFUGES_GARDIENS=true
 Recopie toi-même l'adresse et la clé publique de l'étape 7, puis enregistre. **Ces interrupteurs s'allument en local seulement. Ne les ajoute jamais dans Vercel**, qui héberge le site en ligne.
 
 3. **Claude** : `npm run build && npm run start`, puis « donne-moi l'adresse de mon ordinateur sur le réseau local ». Il répond quelque chose comme `192.168.1.20`. Le site répond sur `http://localhost:3000`, et sur `http://192.168.1.20:3000` (ton adresse) depuis un téléphone du même Wi-Fi. Après tout changement dans `.env.local`, il faut relancer cette commande.
-4. **Toi** : connecte-toi avec `administrateur.alpisafe@exemple.test` (ou ton adresse `+administrateur`) et le mot de passe de l'étape 7. La page `/fr/refuges/administration` doit s'afficher.
+4. **Toi** : connecte-toi avec `administrateur.alpisafe@exemple.test` (ou ton adresse `+administrateur`) et le mot de passe de l'étape 7. La page `/fr/refuges/administration` doit s'afficher. Sur le téléphone, en HTTP, tu peux être déconnecté au bout d'environ une heure : les cookies renouvelés par le serveur sont réservés au HTTPS. Ce n'est pas un défaut du site, reconnecte-toi (déduit du code, non essayé).
 5. Pour le téléphone : [liste à cocher](supabase-essai-telephone.md).
 
 Ce qui a été vu le 27/12/2026, sur l'ordinateur seul, avec une fausse adresse Supabase : `next start` écoute sur le réseau sans option d'hôte ; les pages Compte, Mes refuges, Administration, Refuges et une fiche répondent par l'adresse réseau, dans un Chromium qui imite un Pixel 7. Sans HTTPS, le navigateur coupe le mode hors ligne (service worker) et la géolocalisation : ne les juge pas là. L'accès depuis un vrai téléphone et le pare-feu du Mac ne sont pas vérifiés. La commande `npm run dev` n'a pas été essayée depuis le réseau (la doc de Next.js dit qu'elle bloque les autres adresses sans réglage `allowedDevOrigins`).

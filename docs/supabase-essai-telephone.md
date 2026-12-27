@@ -17,6 +17,8 @@ Au moins un iPhone (Safari) ou un Android (Chrome).
 
 ## Accès et connexion
 
+En HTTP, tu peux être déconnecté au bout d'environ une heure : les cookies renouvelés par le serveur sont réservés au HTTPS. Ce n'est pas un défaut du site, reconnecte-toi (déduit du code, non essayé).
+
 - [ ] Ouvre l'adresse notée ci-dessus, suivie de `/fr/compte`. Tu dois voir la page Compte. Sinon : même Wi-Fi ? le Mac a-t-il demandé d'autoriser les connexions entrantes ?
 - [ ] Onglet « Se connecter », compte administrateur. Tu dois voir « Connecté avec … » et « Mes refuges ».
 - [ ] Ferme le navigateur, rouvre la page. Tu dois rester connecté.

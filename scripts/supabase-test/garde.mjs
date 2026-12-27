@@ -47,10 +47,15 @@ export function masquer(texte, env) {
     .replace(/[a-z0-9]+\.supabase\.co/gi, "«projet».supabase.co");
 }
 
-function cleSecrete(cle) {
-  if (cle.startsWith("sb_secret_")) return true;
+/**
+ * Liste blanche, sans rien nettoyer : un blanc devant une clé secrète passerait un contrôle de préfixe, puis
+ * serait retiré de l'en-tête HTTP, et la clé partirait.
+ */
+function clePublique(cle) {
+  if (/^sb_publishable_[A-Za-z0-9_-]+$/.test(cle)) return true;
+  if (!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(cle)) return false;
   try {
-    return JSON.parse(Buffer.from(cle.split(".")[1], "base64url").toString()).role === "service_role";
+    return JSON.parse(Buffer.from(cle.split(".")[1], "base64url").toString()).role === "anon";
   } catch {
     return false;
   }
@@ -71,8 +76,11 @@ export function lireConfig(env) {
   if (env.ALPISAFE_TEST_PROJET !== reference) {
     throw new Arret("ALPISAFE_TEST_PROJET ne correspond pas à la référence de l'adresse. Retape la référence du projet de test.");
   }
-  if (cleSecrete(cle)) {
-    throw new Arret("ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY contient une clé secrète. Mets la clé publique du projet de test, et révoque la clé secrète si elle a circulé.");
+  if (!clePublique(cle)) {
+    throw new Arret(
+      "ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY n'est pas une clé publique. Mets la clé « Publishable key » (sb_publishable_…) " +
+        "du projet de test, sans espace avant ni après. Si c'est une clé secrète et qu'elle a circulé, révoque-la.",
+    );
   }
   if (motDePasse.length < 10) throw new Arret("ALPISAFE_TEST_MOT_DE_PASSE doit faire au moins 10 caractères.");
   if (base && !/^[^@\s+]+@[^@\s]+\.[^@\s]+$/.test(base)) {

@@ -63,6 +63,18 @@ const REFUS: [string, Env, string][] = [
   ["référence différente", { ...ENV, ALPISAFE_TEST_PROJET: "zyxwvutsrqponmlkjihg" }, "ALPISAFE_TEST_PROJET"],
   ["clé secrète", { ...ENV, ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY: "sb_secret_FictiveFictive123" }, "ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY"],
   ["jeton service_role", { ...ENV, ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY: jeton("service_role") }, "ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY"],
+  ...(
+    [
+      ["espace devant une clé secrète", " sb_secret_FictiveFictive123"],
+      ["tabulation devant une clé secrète", "\tsb_secret_FictiveFictive123"],
+      ["espace devant un jeton service_role", ` ${jeton("service_role")}`],
+      ["espace devant une clé publique", ` ${CLE}`],
+      ["saut de ligne après une clé publique", `${CLE}\n`],
+      ["jeton illisible", "abc.def-illisible.ghi"],
+      ["jeton anon suivi d'une partie", `${jeton("anon")}.suite`],
+      ["chaîne quelconque", "une-chaine-quelconque"],
+    ] as const
+  ).map(([cas, cle]): [string, Env, string] => [cas, { ...ENV, ALPISAFE_TEST_SUPABASE_PUBLISHABLE_KEY: cle }, "Publishable key"]),
   ["intégration continue", { ...ENV, CI: "1" }, "CI"],
   ["CI vide mais présente", { ...ENV, CI: "" }, "CI"],
   ["mot de passe court", { ...ENV, ALPISAFE_TEST_MOT_DE_PASSE: "Court-123" }, "ALPISAFE_TEST_MOT_DE_PASSE"],

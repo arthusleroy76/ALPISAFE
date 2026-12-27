@@ -5,9 +5,8 @@
 -- Comment lire le tableau :
 --   * regarde d'abord la dernière ligne, « Bilan » ;
 --   * OK : ce qui est trouvé correspond à ce que les migrations posent ;
---   * À CORRIGER : écart avec les migrations. Ces lignes sont en tête. Relance les cinq fichiers dans l'ordre
---     du nom, puis ce contrôle. Une table qui existe déjà n'est pas refaite : si les lignes « Colonnes » ou
---     « Contraintes » restent à corriger, la table nommée est à supprimer puis recréer (projet de TEST seulement) ;
+--   * À CORRIGER : écart avec les migrations. Ces lignes sont en tête. Au premier passage, l'écart peut venir de
+--     la version de PostgreSQL. Ne rejoue rien, ne supprime rien : copie le tableau et montre-le à Claude ;
 --   * À REGARDER : une chose que les migrations ne connaissent pas, souvent posée par Supabase ou à la main.
 --
 -- Ce contrôle ne voit pas tout : ni les réglages de Authentication, ni les autres schémas que public, ni le corps
@@ -15,8 +14,7 @@
 --
 -- Colonnes, contraintes et index sont comparés par une empreinte de leur définition : le tableau nomme la table
 -- qui diffère, pas le détail. Les empreintes viennent de la base d'essai du dépôt (PostgreSQL 19). Elles n'ont pas
--- été comparées à la version de Supabase, qui peut écrire une définition autrement : si ces lignes sont à corriger
--- sur un projet neuf, signale-le avant de toucher aux tables.
+-- été comparées à la version de Supabase, qui peut écrire une définition autrement.
 
 with
 tables_attendues(nom, droits_authenticated, colonnes, contraintes, index_) as (
