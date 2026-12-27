@@ -16,7 +16,7 @@ export type TrentinoAnswer =
   | { status: "refused" };
 
 type Options = { url: string; fetcher?: (url: string, init?: RequestInit) => Promise<Response>; now?: () => number };
-type Reading = { status: "ok"; station: AlpineStation | null } | { status: "failed" };
+type Reading = { status: "ok"; station: AlpineStation | null; receivedAt: number } | { status: "failed" };
 
 export function createTrentinoRelay({ url, fetcher = fetch, now = Date.now }: Options) {
   const readers = new Map(list.stations.map(({ code, name, lat, lng, elevation }) => [code, keepAnswer<Reading>(async () => {
@@ -25,7 +25,7 @@ export function createTrentinoRelay({ url, fetcher = fetch, now = Date.now }: Op
       const xml = response.ok ? await response.text() : "";
       if (!xml.includes("<lastData")) return { status: "failed" };
       const values = parseTrentinoReading(xml);
-      return { status: "ok", station: values && { id: code, name, lat, lng, elevation, ...values } };
+      return { status: "ok", station: values && { id: code, name, lat, lng, elevation, ...values }, receivedAt: now() };
     } catch (error) {
       console.warn("Station de Meteotrentino injoignable", code, error);
       return { status: "failed" };
@@ -38,7 +38,7 @@ export function createTrentinoRelay({ url, fetcher = fetch, now = Date.now }: Op
     const readings = await Promise.all(codes.map((code) => readers.get(code)!()));
     const read = readings.filter((reading) => reading.status === "ok");
     if (read.length === 0) return { status: "failed" };
-    return { status: "ok", stations: read.flatMap((reading) => (reading.station ? [reading.station] : [])), partial: read.length < codes.length, receivedAt: now() };
+    return { status: "ok", stations: read.flatMap((reading) => (reading.station ? [reading.station] : [])), partial: read.length < codes.length, receivedAt: Math.min(...read.map((reading) => reading.receivedAt)) };
   };
 }
 
