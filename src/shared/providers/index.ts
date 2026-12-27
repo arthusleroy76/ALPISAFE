@@ -50,6 +50,8 @@ export type Providers = {
   rainviewer: { enabled: boolean; url: string };
   /** Images satellite Meteosat d'EUMETSAT (WMS EUMETView) : éteintes par défaut, demandées seulement au choix de la couche. */
   eumetview: { enabled: boolean; url: string };
+  /** Neige vue par satellite (NASA GIBS, WMTS) : éteinte par défaut, demandée seulement au choix de la couche. */
+  gibs: { enabled: boolean; url: string };
   /**
    * Comptes d'utilisateur (Supabase Auth). Allumé seulement si le drapeau, l'URL du projet et la clé publique
    * sont tous les trois présents : éteint en ligne tant que l'offre Pro, le DPA et la confidentialité ne sont
@@ -110,6 +112,7 @@ const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/late
 const DEFAULT_DWD_WMS = "https://maps.dwd.de/geoserver/dwd/wms";
 const DEFAULT_EUMETVIEW = "https://view.eumetsat.int/geoserver/wms";
 const DEFAULT_RAINVIEWER = "https://api.rainviewer.com/public/weather-maps.json";
+const DEFAULT_GIBS = "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best";
 
 /** WMTS public de la Géoplateforme, sans clé. Le SCAN 25 (clé et licence) n'est pas branché. */
 const ignTiles = (layer: string, format = "image/png") =>
@@ -226,6 +229,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     dwdWms: service(env.NEXT_PUBLIC_DWD_WMS_URL || DEFAULT_DWD_WMS),
     rainviewer: service(env.NEXT_PUBLIC_RAINVIEWER_URL || DEFAULT_RAINVIEWER),
     eumetview: wmsService(env.NEXT_PUBLIC_EUMETVIEW_WMS_URL || DEFAULT_EUMETVIEW),
+    gibs: wmsService(env.NEXT_PUBLIC_GIBS_WMTS_URL || DEFAULT_GIBS),
     accounts: accounts(env),
     catalogue: catalogue(env),
   };
@@ -270,6 +274,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_DWD_WMS_URL: process.env.NEXT_PUBLIC_DWD_WMS_URL,
   NEXT_PUBLIC_RAINVIEWER_URL: process.env.NEXT_PUBLIC_RAINVIEWER_URL,
   NEXT_PUBLIC_EUMETVIEW_WMS_URL: process.env.NEXT_PUBLIC_EUMETVIEW_WMS_URL,
+  NEXT_PUBLIC_GIBS_WMTS_URL: process.env.NEXT_PUBLIC_GIBS_WMTS_URL,
   NEXT_PUBLIC_ACCOUNTS_ENABLED: process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED,
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,

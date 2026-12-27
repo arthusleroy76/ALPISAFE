@@ -146,3 +146,11 @@ describe("catalogue Refuges & Abris", () => {
     expect(createProviders({ NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).catalogue).toEqual({ enabled: false, languages: [] });
   });
 });
+
+describe("NASA GIBS (neige vue du satellite)", () => {
+  it("est branché par défaut, se coupe avec « off », et n'accepte qu'une adresse https", () => {
+    expect(createProviders({}).gibs).toEqual({ enabled: true, url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best" });
+    expect(createProviders({ NEXT_PUBLIC_GIBS_WMTS_URL: "off" }).gibs.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_GIBS_WMTS_URL: "http://tuiles.exemple.test" }).gibs.enabled).toBe(false);
+  });
+});

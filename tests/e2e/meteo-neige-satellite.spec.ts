@@ -1,0 +1,92 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, isUncovered, openLayers, openMap, test, type Network } from "./support";
+
+const gibsTiles = (network: Network) => network.requests.filter((r) => r.url.includes("gibs.earthdata.nasa.gov"));
+const askedDays = (network: Network) => [...new Set(gibsTiles(network).map((r) => r.url.match(/default\/(\d{4}-\d{2}-\d{2})\//)![1]))];
+const dayBefore = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+const START = new Date("2026-12-27T12:00:00Z");
+
+async function chooseSnow(page: import("@playwright/test").Page) {
+  await openMap(page);
+  await openLayers(page, "Météo animée");
+  await page.getByRole("radio", { name: "Neige vue du satellite (VIIRS, NASA)" }).check();
+}
+
+test("éteinte par défaut : rien ne part vers la NASA avant le choix ; ensuite les tuiles de la veille", async ({ page, network }) => {
+  await openMap(page);
+  await openLayers(page, "Météo animée");
+  await page.waitForTimeout(800);
+  expect(gibsTiles(network)).toEqual([]);
+
+  await page.getByRole("radio", { name: "Neige vue du satellite (VIIRS, NASA)" }).check();
+  await expect.poll(() => gibsTiles(network).length).toBeGreaterThan(0);
+  expect(askedDays(network)).toEqual([dayBefore(1)]);
+  for (const tile of gibsTiles(network)) expect(tile.url).toMatch(/VIIRS_NOAA20_NDSI_Snow_Cover\/default\/[\d-]+\/GoogleMapsCompatible_Level8\/[0-8]\/\d+\/\d+\.png$/);
+});
+
+test("la barre donne le jour sans heure, dit ce qu'on ne sait pas, et la NASA est créditée", async ({ page }) => {
+  await page.clock.install({ time: START });
+  await chooseSnow(page);
+  const bar = page.getByRole("group", { name: "Barre de temps" });
+  await expect(page.getByTestId("weather-time-validity")).toHaveText("26 décembre · observation satellite");
+  await expect(bar).toContainText("Sans couleur : rien vu, ou on ne sait pas.");
+  await expect(bar.getByRole("slider", { name: "Jour de l’image" })).toHaveAttribute("aria-valuetext", "26 décembre");
+  await expect(bar.getByRole("link", { name: "Imagerie : NASA GIBS (ESDIS)" })).toBeVisible();
+  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("NASA GIBS (ESDIS)");
+
+  await bar.getByRole("button", { name: "Légende" }).click();
+  for (const text of ["Neige vue par satellite le 26 décembre.", "nuages, nuit, eau ou pas d’image", "Ne dit ni l’épaisseur ni la tenue de la neige", "En forêt et pour la neige mince", "recule d’un jour", "Ni une hauteur de neige ni un danger", "We acknowledge the use of imagery"]) {
+    await expect(bar).toContainText(text);
+  }
+});
+
+test("de J-5 à J : reculer et avancer changent le jour demandé ; « Aucune » éteint", async ({ page, network }) => {
+  await chooseSnow(page);
+  const slider = page.getByRole("slider", { name: "Jour de l’image" });
+  await expect(slider).toHaveValue("4");
+  await expect(slider).toHaveAttribute("max", "5");
+  await page.getByRole("button", { name: "Image précédente" }).click();
+  await expect.poll(() => askedDays(network)).toContain(dayBefore(2));
+  await slider.fill("5");
+  await expect.poll(() => askedDays(network)).toContain(dayBefore(0));
+  await slider.fill("0");
+  await expect.poll(() => askedDays(network)).toContain(dayBefore(5));
+  await page.getByRole("radio", { name: "Aucune" }).check();
+  await expect(page.getByRole("group", { name: "Barre de temps" })).toHaveCount(0);
+});
+
+test("service muet : « pas d'image pour ce jour », la carte reste là", async ({ page, network }) => {
+  network.down.add("gibs");
+  await chooseSnow(page);
+  await expect(page.getByTestId("weather-image-error")).toHaveText("Pas d’image pour ce jour.");
+  await expect(page.locator("canvas").first()).toBeVisible();
+});
+
+for (const viewport of [{ width: 412, height: 839 }, { width: 360, height: 640 }, { width: 768, height: 1024 }]) {
+  test(`${viewport.width}x${viewport.height} : la barre de la neige tient dans l'écran, commandes libres, sans défaut d'accessibilité`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await chooseSnow(page);
+    const bar = page.getByRole("group", { name: "Barre de temps" });
+    await expect(page.getByTestId("weather-time-validity")).toBeInViewport({ ratio: 1 });
+    await expect(bar.getByText("Sans couleur : rien vu, ou on ne sait pas.")).toBeInViewport({ ratio: 1 });
+    await expect(bar.getByRole("link", { name: "Imagerie : NASA GIBS (ESDIS)" })).toBeInViewport({ ratio: 1 });
+    for (const name of ["Image précédente", "Lecture", "Image suivante", "Légende"]) expect(await isUncovered(bar.getByRole("button", { name })), name).toBe(true);
+    const box = (await bar.boundingBox())!;
+    const top = (await page.locator(".overlay-top").first().boundingBox())!;
+    expect(top.y + top.height).toBeLessThanOrEqual(box.y + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    // Le crédit de la carte ne remonte pas sur la barre.
+    const credit = (await page.locator(".maplibregl-ctrl-attrib").boundingBox())!;
+    expect(credit.y >= box.y + box.height - 1 || credit.x >= box.x + box.width - 1 || credit.y + credit.height <= box.y + 1, "crédit hors de la barre").toBe(true);
+
+    await bar.getByRole("button", { name: "Légende" }).click();
+    await expect(bar).toContainText("Ne dit ni l’épaisseur ni la tenue de la neige");
+    const result = await new AxeBuilder({ page }).include(".weather-time-bar").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(result.violations).toEqual([]);
+  });
+}
+
+test("page Sources : la ligne NASA GIBS est là", async ({ page }) => {
+  await page.goto("/fr/sources");
+  await expect(page.getByRole("link", { name: "Neige vue du satellite (NASA GIBS)" })).toBeVisible();
+});

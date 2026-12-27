@@ -140,7 +140,7 @@ function nivoBody() {
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr" | "meteoswiss">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "meteoswiss">; unexpected: string[] };
 
 /** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
 function meteoSwissCsv(url: URL) {
@@ -451,6 +451,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         }
         if (url.hostname === "view.eumetsat.int") {
           return network.down.has("eumetsat") ? route.abort() : route.fulfill({ headers, body: eumetviewTile, contentType: "image/jpeg" });
+        }
+        if (url.hostname === "gibs.earthdata.nasa.gov") {
+          return network.down.has("gibs") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
         if (url.hostname === "api.rainviewer.com") {
           return network.down.has("rainviewer") ? route.abort() : route.fulfill({ headers, json: rainviewerBody() });

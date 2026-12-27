@@ -13,13 +13,18 @@ export function timeLabel(time: number, approximate: boolean): string {
   return approximate ? `${day.format(time)}, ${fr.weatherLayers.approx} ${hour.format(time)}` : `${day.format(time)} à ${hour.format(time)}`;
 }
 
+const utcDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
+
+/** Jour d'une image quotidienne : le jour UTC demandé au service, quel que soit le fuseau de l'appareil. */
+export const dayLabel = (time: number): string => utcDay.format(time);
+
 /** Entre deux images : un rythme qu'on peut suivre, pas une animation continue. */
 const PLAY_INTERVAL_MS = 1200;
 
 /**
  * Barre de temps posée sur la carte, au choix d'une couche météo animée. Jamais de lecture automatique :
  * la personne doit toucher « Lecture ». Compacte : commandes, heure et nature, crédit ; le reste est dans « Légende ».
- * `legend` : image de légende (DWD) ; sans elle, un texte (RainViewer, EUMETSAT).
+ * `legend` : image de légende (DWD) ; sans elle, un texte (RainViewer, EUMETSAT, NASA).
  */
 export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serviceFailed, legend, onIndex, onTogglePlay, onChangeLayer }: {
   layer: WeatherLayerDef;
@@ -41,7 +46,8 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
   const current = times[index];
   const [open, setOpen] = useState(false);
   const moreId = useId();
-  const label = current !== undefined ? timeLabel(current, layer.source === "eumetsat") : "heure inconnue";
+  const daily = layer.source === "gibs";
+  const label = current === undefined ? "heure inconnue" : daily ? dayLabel(current) : timeLabel(current, layer.source === "eumetsat");
 
   // Avance d'une image à la fois, à un rythme fixe ; se met en pause à la dernière image.
   useEffect(() => {
@@ -63,15 +69,17 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
         {/* Dans la rangée des commandes : une rangée de plus couperait le crédit sur un petit écran. */}
         <button type="button" className="weather-time-bar-change" onClick={onChangeLayer} aria-label={fr.explore.changeLayer} title={fr.explore.changeLayer}><Icon name="layers" /></button>
         <input
-          type="range" min={0} max={last} step={1} value={index} aria-label={fr.weatherLayers.cursor} aria-valuetext={label}
+          type="range" min={0} max={last} step={1} value={index} aria-label={daily ? fr.weatherLayers.dayCursor : fr.weatherLayers.cursor} aria-valuetext={label}
           onChange={(event) => onIndex(Number(event.target.value))}
         />
       </div>
       <p data-testid="weather-time-validity">
-        {label} (heure de ton appareil) · {fr.weatherLayers.nature[layer.nature]}
+        {label}{daily ? "" : " (heure de ton appareil)"} · {fr.weatherLayers.nature[layer.nature]}
       </p>
+      {/* Visible sans ouvrir la légende : une zone nuageuse est aussi transparente qu'un sol sans neige. */}
+      {daily && <p className="hint">{fr.weatherLayers.snowUnknown}</p>}
       {serviceFailed && <p className="banner" data-testid="weather-service-error">{fr.weatherLayers.radarFailed}</p>}
-      {!serviceFailed && imageFailed && <p className="banner" data-testid="weather-image-error">{fr.weatherLayers.noImage}</p>}
+      {!serviceFailed && imageFailed && <p className="banner" data-testid="weather-image-error">{daily ? fr.weatherLayers.noImageDay : fr.weatherLayers.noImage}</p>}
       <div className="weather-time-bar-foot">
         <p className="hint">
           <a href={layer.attributionUrl} target="_blank" rel="noopener">
@@ -83,13 +91,14 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
       <div id={moreId} className="weather-time-bar-more" hidden={!open}>
         {layer.source === "eumetsat"
           ? <p className="hint">{layer.mesh} · {WEATHER_LIMITS.satellite}</p>
-          : <p className="hint">{layer.mesh} · {WEATHER_LIMITS[layer.nature]}</p>}
+          : <p className="hint">{daily && current !== undefined ? `${fr.weatherLayers.snowSeen(dayLabel(current))} ` : ""}{layer.mesh} · {WEATHER_LIMITS[layer.nature]}</p>}
         {layer.source === "dwd"
           ? legend && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={legend} alt={fr.weatherLayers.legendAlt(layer.label)} className="weather-legend-image" />
             )
-          : <p className="hint">{layer.source === "eumetsat" ? fr.weatherLayers.cloudsLegend : fr.weatherLayers.rainviewerLegend}</p>}
+          : <p className="hint">{daily ? fr.weatherLayers.snowLegend : layer.source === "eumetsat" ? fr.weatherLayers.cloudsLegend : fr.weatherLayers.rainviewerLegend}</p>}
+        {layer.acknowledgement && <p className="hint">{layer.acknowledgement}</p>}
         <p className="hint">{fr.weatherLayers.caution}</p>
       </div>
     </div>

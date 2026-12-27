@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, eumetviewFrames, eumetviewRefresh, eumetviewTileUrl, EUMETVIEW_FRAME_COUNT,
-  parseRainviewer, rainviewerTileUrl, RAINVIEWER_HOST, WEATHER_LAYERS, weatherLayerById,
+  GIBS_DEFAULT_FRAME, GIBS_SNOW_LAYER, gibsFrames, gibsTileUrl, parseRainviewer, rainviewerTileUrl, RAINVIEWER_HOST, WEATHER_LAYERS, weatherLayerById,
 } from "@/features/meteo-avalanches/meteo/logique/layers";
 
 describe("couches météo animées", () => {
-  it("liste 6 couches, chacune avec sa nature et sa source", () => {
-    expect(WEATHER_LAYERS).toHaveLength(6);
-    expect(WEATHER_LAYERS.map((l) => l.id)).toEqual(["clouds", "radar", "rain", "snow", "wind", "temp"]);
+  it("liste 7 couches, chacune avec sa nature et sa source", () => {
+    expect(WEATHER_LAYERS).toHaveLength(7);
+    expect(WEATHER_LAYERS.map((l) => l.id)).toEqual(["clouds", "snowcover", "radar", "rain", "snow", "wind", "temp"]);
     expect(weatherLayerById("clouds")).toMatchObject({ source: "eumetsat", nature: "satellite", label: "Nuages (satellite)" });
     expect(weatherLayerById("radar").source).toBe("rainviewer");
     expect(weatherLayerById("radar").nature).toBe("observation");
@@ -154,5 +154,29 @@ describe("eumetviewRefresh", () => {
     const next = eumetviewRefresh([], 0, new Date("2026-12-18T10:35:00Z"));
     expect(next.times).toEqual(first);
     expect(next.index).toBe(last);
+  });
+});
+
+describe("neige vue du satellite (NASA GIBS)", () => {
+  it("est une observation par satellite, au niveau 8 au maximum, créditée comme la NASA le demande", () => {
+    expect(weatherLayerById("snowcover")).toMatchObject({ source: "gibs", nature: "satellite-neige", label: "Neige vue du satellite (VIIRS, NASA)", maxzoom: 8 });
+    expect(weatherLayerById("snowcover").acknowledgement).toContain("NASA's Global Imagery Browse Services (GIBS)");
+    expect(weatherLayerById("snowcover").attributionText.length, "le crédit sur la carte reste court").toBeLessThan(40);
+  });
+
+  it("donne les jours UTC de J-5 à J, et ouvre sur la veille", () => {
+    const days = gibsFrames(new Date("2026-12-27T23:59:59Z"));
+    expect(days).toEqual(["2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"]);
+    expect(days[GIBS_DEFAULT_FRAME]).toBe("2026-12-26");
+  });
+
+  it("passe d'une année à l'autre", () => {
+    expect(gibsFrames(new Date("2027-01-02T00:00:00Z"))[0]).toBe("2026-12-28");
+  });
+
+  it("bâtit la tuile dans l'ordre WMTS : niveau, ligne, colonne", () => {
+    expect(gibsTileUrl("https://gibs.earthdata.nasa.gov/wmts/epsg3857/best", GIBS_SNOW_LAYER, "2026-12-26")).toBe(
+      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_NOAA20_NDSI_Snow_Cover/default/2026-12-26/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png",
+    );
   });
 });

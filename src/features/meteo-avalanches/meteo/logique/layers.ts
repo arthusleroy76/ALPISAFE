@@ -1,16 +1,17 @@
 /**
- * Couches météo animées de la carte : prévisions du DWD (WMS), radar RainViewer et nuages vus du satellite (EUMETView). Éteintes par défaut,
+ * Couches météo animées de la carte : prévisions du DWD (WMS), radar RainViewer, nuages vus du satellite (EUMETView)
+ * et neige vue du satellite (NASA GIBS, `2026-12-27-neige-satellite-design.md`). Éteintes par défaut,
  * une à la fois. Conception : `docs/superpowers/specs/2026-12-14-couches-meteo-animees-design.md`.
  */
 
-export type WeatherLayerId = "clouds" | "radar" | "rain" | "snow" | "wind" | "temp";
+export type WeatherLayerId = "clouds" | "snowcover" | "radar" | "rain" | "snow" | "wind" | "temp";
 
 export type WeatherLayerDef = {
   id: WeatherLayerId;
   label: string;
-  source: "dwd" | "rainviewer" | "eumetsat";
-  nature: "observation" | "prevision" | "satellite";
-  /** Nom de la couche WMS du DWD ; absent pour RainViewer et EUMETView. */
+  source: "dwd" | "rainviewer" | "eumetsat" | "gibs";
+  nature: "observation" | "prevision" | "satellite" | "satellite-neige";
+  /** Nom de la couche WMS du DWD ; absent pour les autres services. */
   layer?: string;
   /** Côté des tuiles demandées, 256 par défaut. */
   tileSize?: number;
@@ -22,12 +23,15 @@ export type WeatherLayerDef = {
   mesh: string;
   attributionText: string;
   attributionUrl: string;
+  /** Mention longue demandée par le fournisseur : dite dans « Légende » quand le crédit sur la carte doit rester court. */
+  acknowledgement?: string;
 };
 
 /** Pourquoi une image ne dit pas tout, selon la nature de la couche : dit dans la barre de temps. */
 export const WEATHER_LIMITS: Record<WeatherLayerDef["nature"], string> = {
   prevision: "Calcul de modèle sur une maille de plusieurs kilomètres : pas une valeur sur une crête, et une valeur à la maille, pas au point.",
   satellite: "Images satellite des 6 dernières heures, pas une prévision. De jour, la neige au sol peut ressembler à un nuage. L’image ne donne pas la hauteur des nuages, et sa maille va de quelques centaines de mètres à quelques kilomètres.",
+  "satellite-neige": "Zones sans couleur : pas de neige détectée, ou nuages, nuit, eau ou pas d’image ; là, on ne sait pas. Ne dit ni l’épaisseur ni la tenue de la neige. En forêt et pour la neige mince, la détection est moins fiable. L’image du jour peut manquer : recule d’un jour.",
   observation: "Observation passée, pas une prévision. Le relief masque le faisceau dans les vallées alpines, et le zoom est limité. Données radar : disponibilité non garantie par le service.",
 };
 
@@ -36,8 +40,16 @@ const RAINVIEWER_ATTRIBUTION = { attributionText: "Weather data by RainViewer", 
 
 const EUMETSAT_ATTRIBUTION = { attributionText: "Contient des données Meteosat modifiées d’EUMETSAT", attributionUrl: "https://www-cdn.eumetsat.int/files/2026-01/45173%20-%20Data_Policy.pdf" };
 
+/** `acknowledgement` : mot pour mot la mention demandée par la documentation de GIBS (lue le 27/12/2026) ; trop longue pour le crédit d'un téléphone. */
+const GIBS_ATTRIBUTION = {
+  attributionText: "Imagerie : NASA GIBS (ESDIS)",
+  acknowledgement: "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).",
+  attributionUrl: "https://nasa-gibs.github.io/gibs-api-docs/",
+};
+
 export const WEATHER_LAYERS: WeatherLayerDef[] = [
   { id: "clouds", label: "Nuages (satellite)", source: "eumetsat", nature: "satellite", tileSize: 512, opacity: 0.6, maxzoom: 7, mesh: "Satellite Meteosat MTG, image Geo Colour", ...EUMETSAT_ATTRIBUTION },
+  { id: "snowcover", label: "Neige vue du satellite (VIIRS, NASA)", source: "gibs", nature: "satellite-neige", tileSize: 256, opacity: 0.7, maxzoom: 8, mesh: "VIIRS NOAA-20, ≈ 375 m au capteur, ≈ 600 m à l’écran", ...GIBS_ATTRIBUTION },
   { id: "radar", label: "Radar des précipitations, 2 dernières heures (RainViewer)", source: "rainviewer", nature: "observation", mesh: "Mailles du radar RainViewer", ...RAINVIEWER_ATTRIBUTION },
   { id: "rain", label: "Pluie sur 1 h, prévision ICON-EU (DWD)", source: "dwd", nature: "prevision", layer: "dwd:Icon-eu_reg00625_fd_sl_TOTPREC01H", mesh: "ICON-EU, maille 6,5 km", ...DWD_ATTRIBUTION },
   { id: "snow", label: "Neige cumulée depuis le dernier calcul, prévision ICON-EU (DWD)", source: "dwd", nature: "prevision", layer: "dwd:Icon-eu_reg00625_fd_sl_TOTSNOW", mesh: "ICON-EU, maille 6,5 km", ...DWD_ATTRIBUTION },
@@ -130,4 +142,21 @@ export function eumetviewRefresh(times: string[], index: number, now: Date): { t
   if (times.length === 0 || index >= times.length - 1) return { times: next, index: next.length - 1 };
   const kept = next.indexOf(times[index]);
   return { times: next, index: kept === -1 ? 0 : kept };
+}
+
+/** Couche GIBS lue. NOAA-21 publie la même, non branchée : le navigateur ne sait pas qu'une image est vide. */
+export const GIBS_SNOW_LAYER = "VIIRS_NOAA20_NDSI_Snow_Cover";
+/** Une image par jour, de J-5 à J (jours UTC). */
+export const GIBS_FRAME_COUNT = 6;
+/** On ouvre sur la veille : l'image du jour est souvent encore vide. */
+export const GIBS_DEFAULT_FRAME = GIBS_FRAME_COUNT - 2;
+
+/** Jours des images, du plus ancien au plus récent : `AAAA-MM-JJ`. */
+export function gibsFrames(now: Date): string[] {
+  return Array.from({ length: GIBS_FRAME_COUNT }, (_, i) => new Date(now.getTime() - (GIBS_FRAME_COUNT - 1 - i) * 86_400_000).toISOString().slice(0, 10));
+}
+
+/** Tuile WMTS de GIBS en EPSG:3857, PNG transparent. Le gabarit WMTS range la ligne (y) avant la colonne (x). */
+export function gibsTileUrl(base: string, layer: string, date: string): string {
+  return `${base}/${layer}/default/${date}/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png`;
 }
