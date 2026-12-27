@@ -29,6 +29,16 @@ describe("stations de Meteotrentino", () => {
     expect(fetcher.mock.calls.map((call) => (call as unknown[])[0])).toEqual([first, second, first].map((code) => `${BASE}/getLastDataOfMeteoStation?codice=${code}`));
   });
 
+  it("date sa réponse de la plus ancienne lecture gardée, pas de la demande", async () => {
+    let time = 1_000;
+    const relay = createTrentinoRelay({ url: BASE, fetcher: service(), now: () => time });
+    await relay([first]);
+    time += 9 * 60_000;
+    expect(await relay([first])).toMatchObject({ receivedAt: 1_000 });
+    expect(await relay([second, first])).toMatchObject({ receivedAt: 1_000 });
+    expect(await relay([second])).toMatchObject({ receivedAt: 1_000 + 9 * 60_000 });
+  });
+
   it("refuse un code hors de la liste, plus de trois codes ou aucun", async () => {
     const fetcher = service();
     const relay = createTrentinoRelay({ url: BASE, fetcher });
