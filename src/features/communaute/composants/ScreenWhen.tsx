@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Choices, entries } from "./Choices";
+import { Choices, entries, invalidProps } from "./Choices";
+import type { ErrorOf } from "./errors";
 import type { Change } from "./ScreenFindings";
 import type { Timing } from "@/features/communaute/donnees/carnet";
 import { MODES, type ObservationInput } from "@/features/communaute/logique/observation";
@@ -18,7 +19,9 @@ function fieldValue(timing: Timing | null, iso: string | null) {
   return timing === "earlier" ? clock(date) : `${localDay(date)}T${clock(date)}`;
 }
 
-export function ScreenWhen({ input, timing, onTiming, onChange }: { input: ObservationInput; timing: Timing | null; onTiming: (timing: Timing) => void; onChange: Change }) {
+export function ScreenWhen({ input, timing, errorOf, onTiming, onChange }: { input: ObservationInput; timing: Timing | null; errorOf: ErrorOf; onTiming: (timing: Timing) => void; onChange: Change }) {
+  const dated = timing === "earlier" || timing === "other";
+  const timeError = errorOf("time") ?? errorOf("future");
   const [typed, setTyped] = useState(() => fieldValue(timing, input.observedAt));
   const pick = (next: Timing) => {
     onTiming(next);
@@ -32,16 +35,16 @@ export function ScreenWhen({ input, timing, onTiming, onChange }: { input: Obser
   };
   return (
     <>
-      <Choices legend={t.when.legend} value={timing} options={entries(t.when.choices)} onChange={pick} />
-      {(timing === "earlier" || timing === "other") && (
+      <Choices legend={t.when.legend} value={timing} options={entries(t.when.choices)} onChange={pick} error={dated ? undefined : timeError} />
+      {dated && (
         <div className="field">
           <label>
             <span>{timing === "earlier" ? t.when.hour : t.when.date}</span>
-            <input type={timing === "earlier" ? "time" : "datetime-local"} value={typed} onChange={(event) => type(event.target.value)} />
+            <input type={timing === "earlier" ? "time" : "datetime-local"} value={typed} onChange={(event) => type(event.target.value)} {...invalidProps(timeError)} />
           </label>
         </div>
       )}
-      <Choices legend={t.how} value={input.mode} options={MODES.map((mode) => [mode, t.modes[mode]] as const)} onChange={(mode) => onChange({ mode })} />
+      <Choices legend={t.how} value={input.mode} options={MODES.map((mode) => [mode, t.modes[mode]] as const)} onChange={(mode) => onChange({ mode })} error={errorOf("mode")} />
     </>
   );
 }

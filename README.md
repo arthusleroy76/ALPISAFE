@@ -28,6 +28,7 @@ Next.js (App Router), TypeScript, Tailwind CSS, MapLibre, npm.
 | Webcams, parkings, zones protégées, domaines skiables | `src/features/webcams/`, `parkings/`, `zones-protegees/`, `domaines-skiables/` |
 | Débits et glace | [`src/features/debits-et-glace/`](src/features/debits-et-glace/) |
 | Massifs (liste et pages) | [`src/features/massifs/`](src/features/massifs/) |
+| Le carnet d’observations de terrain (`/fr/observation`, gardé sur l’appareil) | [`src/features/communaute/`](src/features/communaute/), textes dans [`fr-observations.ts`](src/shared/i18n/fr-observations.ts) |
 | Alertes sur une sortie suivie | [`src/features/alertes/`](src/features/alertes/) |
 | Lecture sans réseau | [`src/features/hors-ligne/`](src/features/hors-ligne/) |
 | Comptes, partage GPS (éteints par défaut) | [`src/features/comptes/`](src/features/comptes/), [`src/features/partage-gps/`](src/features/partage-gps/), base dans [`supabase/`](supabase/) |

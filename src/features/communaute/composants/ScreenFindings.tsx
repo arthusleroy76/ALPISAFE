@@ -42,7 +42,7 @@ function Details({ sign, input, onChange }: { sign: Sign; input: ObservationInpu
   );
 }
 
-export function ScreenFindings({ input, onChange }: { input: ObservationInput; onChange: Change }) {
+export function ScreenFindings({ input, error, onChange }: { input: ObservationInput; error?: string; onChange: Change }) {
   const answer = (sign: Sign, value: "yes" | "no" | "none") => {
     const signs = { ...input.signs };
     if (value === "none") delete signs[sign];
@@ -54,7 +54,7 @@ export function ScreenFindings({ input, onChange }: { input: ObservationInput; o
       {SIGNS.map((sign) => (
         <Choices
           key={sign} legend={t.signs[sign]} help={sign === "avalanche" ? t.avalancheHelp : undefined} inline
-          value={input.signs[sign] ?? "none"} options={ANSWERS} onChange={(value) => answer(sign, value)}
+          value={input.signs[sign] ?? "none"} options={ANSWERS} onChange={(value) => answer(sign, value)} error={sign === SIGNS[0] ? error : undefined}
         >
           {input.signs[sign] === "yes" && <div className="obs-details"><Details sign={sign} input={input} onChange={onChange} /></div>}
         </Choices>

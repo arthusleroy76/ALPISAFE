@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, useSyncExternalStore } from "react";
-import { Choices } from "./Choices";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Choices, invalidProps } from "./Choices";
+import type { ErrorOf } from "./errors";
 import type { Change } from "./ScreenFindings";
 import { coordinates } from "@/features/communaute/logique/resume";
 import { ASPECTS, type ObservationInput, type Spot } from "@/features/communaute/logique/observation";
@@ -24,18 +25,24 @@ const subscribeOnline = (listener: () => void) => {
   };
 };
 
-export function ScreenWhere({ input, fromRelief, onPoint, onChange }: { input: ObservationInput; fromRelief: boolean; onPoint: (point: Spot) => void; onChange: Change }) {
+export function ScreenWhere({ input, fromRelief, errorOf, onPoint, onChange }: { input: ObservationInput; fromRelief: boolean; errorOf: ErrorOf; onPoint: (point: Spot) => void; onChange: Change }) {
   const [locating, setLocating] = useState<"asking" | "failed" | null>(null);
   const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  /** Une position attendue ne vaut plus dès qu'un point est choisi autrement, ou que l'écran est quitté. */
+  const request = useRef(0);
+  useEffect(() => () => void request.current++, []);
+  const pick = (point: Spot) => {
+    request.current++;
+    setLocating(null);
+    onPoint(point);
+  };
   const locate = () => {
     if (!("geolocation" in navigator)) return setLocating("failed");
     setLocating("asking");
+    const asked = ++request.current;
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocating(null);
-        onPoint({ lat: coords.latitude, lng: coords.longitude });
-      },
-      () => setLocating("failed"),
+      ({ coords }) => asked === request.current && pick({ lat: coords.latitude, lng: coords.longitude }),
+      () => asked === request.current && setLocating("failed"),
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 60_000 },
     );
   };
@@ -43,19 +50,19 @@ export function ScreenWhere({ input, fromRelief, onPoint, onChange }: { input: O
     <>
       <h3>{t.touch}</h3>
       {!online && <p className="notice">{t.offline}</p>}
-      <PointMap point={input.point} onPick={onPoint} />
-      <button type="button" className="button" disabled={locating === "asking"} onClick={locate}>{t.position}</button>
+      <PointMap point={input.point} onPick={pick} />
+      <button type="button" className="button" disabled={locating === "asking"} onClick={locate} data-invalid={errorOf("point") ? "" : undefined} aria-describedby={errorOf("point")}>{t.position}</button>
       <p role="status" className="hint">{locating === "asking" ? t.locating : locating === "failed" ? t.denied : ""}</p>
       <p role="status">{input.point ? t.point(coordinates(input.point)) : t.noPoint}</p>
       {input.massif && <p>{t.massif(input.massif)}</p>}
       <div className="field">
         <label>
           <span>{t.altitude}</span>
-          <input type="number" inputMode="numeric" min={0} max={5000} step={50} value={input.altitudeM ?? ""} onChange={(event) => onChange({ altitudeM: event.target.value === "" ? null : Number(event.target.value) })} />
+          <input type="number" inputMode="numeric" min={0} max={5000} step={50} value={input.altitudeM ?? ""} onChange={(event) => onChange({ altitudeM: event.target.value === "" ? null : Number(event.target.value) })} {...invalidProps(errorOf("altitude"))} />
         </label>
         {fromRelief && <p className="hint">{t.fromRelief}</p>}
       </div>
-      <Choices legend={t.aspect} value={input.aspect} options={ASPECTS.map((aspect) => [aspect, aspect === "flat" ? t.flat : aspect] as const)} onChange={(aspect) => onChange({ aspect })} inline />
+      <Choices legend={t.aspect} value={input.aspect} options={ASPECTS.map((aspect) => [aspect, aspect === "flat" ? t.flat : aspect] as const)} onChange={(aspect) => onChange({ aspect })} error={errorOf("aspect")} inline />
     </>
   );
 }

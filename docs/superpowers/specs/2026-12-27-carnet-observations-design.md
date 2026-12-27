@@ -12,6 +12,16 @@ Un carnet gardé sur l'appareil : sans compte, sans envoi, sans table Supabase. 
 
 Code : `src/features/communaute/` (`logique`, `donnees/carnet.ts`, `composants`, `tests`), textes `src/shared/i18n/fr-observations.ts`, parcours `tests/e2e/communaute-carnet.spec.ts`.
 
+## Comportements ajoutés après relecture (27/12/2026)
+
+- Un brouillon a un lieu et un lien d'entrée en apporte un autre : rien ne s'applique, l'écran demande « Reprendre le brouillon » ou « Nouvelle observation à cet endroit » (confirmée, le brouillon est effacé). Un brouillon sans point reçoit celui du lien.
+- Repris un autre jour, « maintenant » et « plus tôt aujourd'hui » s'affichent comme « autre date ».
+- Avant l'enregistrement, la carte s'intitule « Aperçu : pas encore gardé sur cet appareil ».
+- Un brouillon qui ne peut pas s'écrire est signalé, et « Fermer » demande confirmation.
+- Les rappels des pages Avalanche et Météo montrent les trois plus récentes, puis « Ouvrir le carnet ».
+- Sur la carte, le repère est un bouton qui ouvre une bulle ; les observations au même point arrondi la partagent.
+- La page ne précharge pas les pages liées en pied de page.
+
 ## Ce qui est enregistré
 
 Base IndexedDB `alpisafe-carnet` (magasins `observations` et `brouillon`). Position à 3 décimales, altitude au pas de 50 m, heure au quart d'heure entamé : la valeur précise n'est jamais écrite, brouillon compris. Le lot 2 partagera ce format. Photos : 3 au plus, redessinées dans le navigateur (1 600 px de grand côté, JPEG, 600 000 octets au plus), ce qui retire les métadonnées. Description : 500 caractères. Le point d'un lien d'entrée voyage dans le fragment, puis est retiré de l'adresse. La position de l'appareil n'est lue que sur le bouton. Seules des tuiles de carte et de relief (`z/x/y`) sont demandées.
@@ -36,7 +46,7 @@ Aucune illustration n'est reprise. « Très grande » s'enregistre « 4 ou 5 »,
 - Le gabarit du texte copié.
 - Quatre tailles proposées au lieu de cinq.
 
-Choix d'écriture du lot : un brouillard (« visibilité mauvaise ») change en « rien vu » les « non » sur l'avalanche, la neige soufflée et les fentes ; une classe (visibilité, vent) ou une difficulté cochée compte comme ligne renseignée, au même titre qu'un « oui » ou un « non » ; seuls les « oui » et les difficultés font un repère sur la carte.
+Choix d'écriture du lot : un brouillard (« visibilité mauvaise ») change en « rien vu » les « non » sur l'avalanche, la neige soufflée et les fentes ; une classe (visibilité, vent) ou une difficulté cochée suffit comme ligne renseignée, sans « oui » ni « non » (choix accepté le 27/12/2026) ; seuls les « oui » et les difficultés font un repère sur la carte.
 
 ## Limites
 

@@ -15,7 +15,7 @@ export default function Page() {
   return (
     <>
       <ObservationPage />
-      <SiteFooter />
+      <SiteFooter prefetch={false} />
     </>
   );
 }

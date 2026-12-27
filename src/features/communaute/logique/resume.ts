@@ -1,20 +1,25 @@
 /** La carte d'observation et le texte à copier, à partir des mêmes champs. */
 import { observationTexts as t } from "@/shared/i18n/fr-observations";
 import { daysAgo, isRecent, kindsOf, type Kind } from "./fraicheur";
-import { SIGNS, type Observation, type Sign } from "./observation";
+import { SIGNS, type Observation, type Sign, type Spot } from "./observation";
 
 /** Ce qu'un brouillard peut cacher : un « non » n'y vaut rien. */
 const HIDDEN_BY_WEATHER: readonly Sign[] = ["avalanche", "windSlab", "glide"];
 
 const pad = (value: number) => String(value).padStart(2, "0");
 
-export function whenText(iso: string, now: number): string {
+export function dayText(iso: string, now: number): string {
   const date = new Date(iso);
   const year = date.getFullYear() === new Date(now).getFullYear() ? "" : `/${date.getFullYear()}`;
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}${year} vers ${date.getHours()} h ${pad(date.getMinutes())}`;
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}${year}`;
 }
 
-export const coordinates = ({ lat, lng }: Observation["point"]) => `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
+export function whenText(iso: string, now: number): string {
+  const date = new Date(iso);
+  return `${dayText(iso, now)} vers ${date.getHours()} h ${pad(date.getMinutes())}`;
+}
+
+export const coordinates = ({ lat, lng }: Spot) => `${lat.toFixed(3)}, ${lng.toFixed(3)}`;
 export const altitudeText = (metres: number) => `env. ${metres} m`;
 export const aspectText = (aspect: Observation["aspect"]) => (aspect === "flat" ? t.flat : `pente ${aspect}`);
 export const distanceText = (metres: number) =>

@@ -1140,7 +1140,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           />
         )}
         {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} panelOpen={!desktop && sheet !== "peek"} onBubble={onObservedBubble} />}
-        {carnetOn && ready && <CarnetLayer api={api} />}
+        {carnetOn && ready && <CarnetLayer api={api} panelOpen={!desktop && sheet !== "peek"} onBubble={onObservedBubble} />}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
         {weatherLayerDef && mapStatus !== "no-webgl" && (
           <WeatherTimeBar

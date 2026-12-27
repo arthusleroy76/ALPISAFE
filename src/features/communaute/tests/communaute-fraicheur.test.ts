@@ -15,6 +15,7 @@ describe("durées de mise en avant", () => {
     ["newSnow", 2], ["ice", 2], ["deepSnow", 2],
     ["windSlab", 3], ["woum", 3], ["cracks", 3], ["wet", 3],
     ["glide", 7], ["pathCut", 7], ["hut", 7], ["closure", 7], ["avalanche", 7],
+    ["carrying", 7], ["rockfall", 7], ["crevasse", 7], ["water", 7], ["cable", 7],
   ] as const)("%s : %i jours, borne comprise", (kind, days) => {
     expect(isRecent(kind, seen, at(10 + days))).toBe(true);
     expect(isRecent(kind, seen, at(10 + days, 10, 30))).toBe(false);

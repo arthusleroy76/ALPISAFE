@@ -12,6 +12,8 @@ import { observationTexts } from "@/shared/i18n/fr-observations";
 import "@/features/communaute/communaute.css";
 
 const t = observationTexts.recall;
+/** Sur les pages Avalanche et Météo, le reste se lit dans le carnet. */
+const PAGE_MAX = 3;
 const WEATHER_KINDS: readonly Kind[] = ["newSnow", "visibility", "wind"];
 
 export type RecallProps =
@@ -41,7 +43,8 @@ export default function Recall(props: RecallProps) {
   const near = props.kind === "outing" ? nearOuting(list, props.lines, now) : nearPoint(list, props.point);
   const shown = near
     .map((item) => ({ item, kinds: kindsOf(item.observation).filter((kind) => props.kind !== "weather" || WEATHER_KINDS.includes(kind)) }))
-    .filter(({ kinds }) => kinds.length > 0);
+    .filter(({ kinds }) => kinds.length > 0)
+    .slice(0, props.kind === "outing" ? undefined : PAGE_MAX);
   const outing = props.kind === "outing";
   if (!outing && shown.length === 0) return null;
   const heading = props.kind === "outing" ? (props.lines.flat().length > 1 ? t.track : t.start) : t[props.kind];

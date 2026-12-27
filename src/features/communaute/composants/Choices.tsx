@@ -3,25 +3,29 @@
 import { useId, type ReactNode } from "react";
 
 /** Un choix par toucher : des boutons radio natifs, clavier compris. */
-export function Choices<T extends string>({ legend, value, options, onChange, help, inline, invalid, children }: {
+/** Marques d'un champ refusé : le formulaire y porte le focus, le message le décrit. */
+export const invalidProps = (error: string | undefined) => ({ "aria-invalid": error ? true : undefined, "aria-describedby": error });
+
+export function Choices<T extends string>({ legend, value, options, onChange, help, inline, error, children }: {
   legend: string;
   value: T | null;
   options: ReadonlyArray<readonly [T, string]>;
   onChange: (value: T) => void;
   help?: string;
   inline?: boolean;
-  invalid?: boolean;
+  /** Identifiant du message qui refuse ce choix. */
+  error?: string;
   children?: ReactNode;
 }) {
   const name = useId();
   return (
-    <fieldset className="obs-group" aria-invalid={invalid || undefined}>
+    <fieldset className="obs-group" aria-describedby={error}>
       <legend>{legend}</legend>
       {help && <p className="hint">{help}</p>}
       <div className={inline ? "obs-choices obs-inline" : "obs-choices"}>
         {options.map(([option, label]) => (
           <label key={option}>
-            <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} />
+            <input type="radio" name={name} checked={value === option} onChange={() => onChange(option)} {...invalidProps(error)} />
             <span>{label}</span>
           </label>
         ))}

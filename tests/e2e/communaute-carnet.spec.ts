@@ -29,21 +29,20 @@ async function noSharing(page: Page) {
   await expect(page.getByRole("button", { name: /Envoyer|Publier/ })).toHaveCount(0);
 }
 
-/** Photo fabriquée dans la page, à laquelle on ajoute un bloc EXIF portant une latitude GPS. */
+/** Photo de bruit fabriquée dans la page, à laquelle on ajoute un bloc EXIF portant une latitude GPS. */
 async function photoWithGps(page: Page) {
-  const base64 = await page.evaluate(() => {
+  const { base64, lowest } = await page.evaluate(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = 2400;
-    canvas.height = 1800;
+    canvas.width = 1600;
+    canvas.height = 1200;
     const context = canvas.getContext("2d")!;
-    for (let x = 0; x < 2400; x += 40) {
-      for (let y = 0; y < 1800; y += 40) {
-        context.fillStyle = `hsl(${(x * 7 + y * 13) % 360} 60% 50%)`;
-        context.fillRect(x, y, 40, 40);
-      }
-    }
-    return canvas.toDataURL("image/jpeg", 0.95).split(",")[1];
+    const noise = context.createImageData(1600, 1200);
+    for (let i = 0; i < noise.data.length; i++) noise.data[i] = i % 4 === 3 ? 255 : Math.floor(Math.random() * 256);
+    context.putImageData(noise, 0, 0);
+    // Encore trop lourd à la qualité la plus basse : la réduction d'échelle doit servir aussi.
+    return { base64: canvas.toDataURL("image/jpeg", 0.95).split(",")[1], lowest: (canvas.toDataURL("image/jpeg", 0.55).length * 3) / 4 };
   });
+  expect(lowest, "la qualité seule ne suffit pas").toBeGreaterThan(600_000);
   const jpeg = Buffer.from(base64, "base64");
   // TIFF petit-boutiste : un répertoire avec un pointeur GPS, puis la référence de latitude « N ».
   const tiff = Buffer.from([
@@ -96,12 +95,15 @@ async function seed(page: Page, list: Seed[]) {
   }), list);
 }
 
-/** La recherche de lieu rend un seul lieu inventé. */
-async function searchPlace(page: Page, path: string, lat: number, lng: number) {
-  await page.route(/data\.geopf\.fr\/geocodage|photon\.komoot\.io/, (route) => route.fulfill({
+/** La recherche de lieu rend un seul lieu inventé, au point demandé. */
+const routePlace = (page: Page, lat: number, lng: number) =>
+  page.route(/data\.geopf\.fr\/geocodage|photon\.komoot\.io/, (route) => route.fulfill({
     headers: { "access-control-allow-origin": "*" },
     json: { features: [{ geometry: { type: "Point", coordinates: [lng, lat] }, properties: { toponym: "Col Fictif", name: "Col Fictif", category: ["sommet"], osm_key: "natural", osm_value: "peak" } }] },
   }));
+
+async function searchPlace(page: Page, path: string, lat: number, lng: number) {
+  await routePlace(page, lat, lng);
   await page.goto(path);
   await page.getByRole("searchbox").fill("Col Fictif");
   await page.getByRole("searchbox").press("Enter");
@@ -114,7 +116,7 @@ function recallScripts(page: Page) {
   page.on("response", (response) => {
     if (!response.url().endsWith(".js")) return;
     void response.text().then((text) => {
-      if (text.includes("Voir ton carnet")) found.push(response.url());
+      if (text.includes("Ouvrir le carnet")) found.push(response.url());
     }, () => {});
   });
   return found;
@@ -172,7 +174,12 @@ test("cinq écrans jusqu'à « Garder sur cet appareil », sans que le point par
   await group(page, "Vent ressenti").getByText("Fort : il siffle", { exact: false }).click();
   for (const label of await form(page).locator(".obs-choices label").all()) {
     expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(45);
+    // Aucun libellé ne déborde sur le choix voisin.
+    expect(await label.evaluate((element) => element.scrollWidth - element.clientWidth), await label.innerText()).toBeLessThanOrEqual(0);
   }
+  // Une case vide ne porte aucune marque : le point de la pilule du site se lisait « déjà coché ».
+  const empty = group(page, "Difficulté sur l’itinéraire").getByRole("checkbox", { name: "portage" });
+  expect(await empty.evaluate((box) => getComputedStyle(box, "::after").opacity)).toBe("0");
   expect(await overflow(page)).toBeLessThanOrEqual(0);
   await next(page);
 
@@ -185,8 +192,10 @@ test("cinq écrans jusqu'à « Garder sur cet appareil », sans que le point par
   await next(page);
 
   await expect(screenTitle(page)).toHaveText("Relire");
-  await expect(card(page)).toBeVisible();
-  await expect(card(page).getByRole("listitem")).toHaveText([
+  const preview = page.getByRole("article", { name: "Aperçu : pas encore gardé sur cet appareil" });
+  await expect(preview).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  await expect(preview.getByRole("listitem")).toHaveText([
     "Avalanche récente : plaque, moyenne, partie toute seule, aujourd’hui",
     "« Woum » : pas entendu sur mon passage",
     "Fissures : pas vu sur mon passage",
@@ -194,9 +203,9 @@ test("cinq écrans jusqu'à « Garder sur cet appareil », sans que le point par
     "Visibilité : moyenne",
     "Vent ressenti : fort",
   ]);
-  await expect(card(page)).toContainText("observé le 27/12 vers 10 h 15");
-  await expect(card(page)).toContainText("Mont-Blanc · 45.923, 6.870");
-  await expect(card(page)).toContainText("env. 2350 m · pente NE · vu de loin");
+  await expect(preview).toContainText("observé le 27/12 vers 10 h 15");
+  await expect(preview).toContainText("Mont-Blanc · 45.923, 6.870");
+  await expect(preview).toContainText("env. 2350 m · pente NE · vu de loin");
   await expect(form(page).getByText("L’altitude s’écarte de plus de 200 m de celle du relief au point.")).toBeVisible();
   await noSharing(page);
 
@@ -213,7 +222,8 @@ test("cinq écrans jusqu'à « Garder sur cet appareil », sans que le point par
   const photos = await storedPhotos(page);
   expect(photos).toHaveLength(1);
   expect(photos[0].exif).toBe(false);
-  expect(photos[0].side).toBeLessThanOrEqual(1600);
+  // Réduite sous 1 600 px : la qualité seule n'a pas suffi.
+  expect(photos[0].side).toBeLessThan(1600);
   expect(photos[0].size).toBeLessThanOrEqual(600_000);
 
   await card(page).getByRole("button", { name: "Copier le texte" }).click();
@@ -232,6 +242,8 @@ test("cinq écrans jusqu'à « Garder sur cet appareil », sans que le point par
 
   page.once("dialog", (dialog) => void dialog.accept());
   await card(page).getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Observation supprimée." })).toBeFocused();
+  await expect(page.getByText("Observation gardée sur cet appareil.")).toHaveCount(0);
   await expect(page.getByText("Ton carnet est vide.")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Ton carnet est vide.")).toBeVisible();
@@ -329,7 +341,9 @@ test("tout le formulaire au clavier", async ({ page, context }) => {
   await expect(card(page)).toContainText("Avalanche récente : pas vu sur mon passage");
 });
 
-test("entrées depuis quatre écrans, carnet vide : un lien, et le rappel n'est pas téléchargé", async ({ page }) => {
+test("entrées depuis quatre écrans : le rappel n'est téléchargé que si le carnet n'est pas vide", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => void (request.url().endsWith(".js") && asked.push(request.url())));
   const scripts = recallScripts(page);
   const entry = page.getByRole("link", { name: "Ajouter une observation" });
   await searchPlace(page, "/fr/meteo/avalanche", 45.93, 6.86);
@@ -347,8 +361,14 @@ test("entrées depuis quatre écrans, carnet vide : un lien, et le rappel n'est 
   await page.getByRole("button", { name: /^Synthèse de la sortie/ }).click();
   await expect(page.getByTestId("synthesis").getByRole("link", { name: "Ajouter une observation" })).toBeVisible();
   await expect(page.getByText(RECALL_LIMIT)).toHaveCount(0);
-  await page.waitForTimeout(500);
-  expect(scripts).toEqual([]);
+  const withoutCarnet = new Set(asked);
+
+  // Témoin : le même repérage trouve bien le morceau dès que le carnet n'est pas vide.
+  await seed(page, [{ id: "proche", hoursAgo: 1, lat: 45.923, lng: 6.87 }]);
+  await searchPlace(page, "/fr/meteo/avalanche", 45.93, 6.86);
+  await expect(page.getByText(RECALL_LIMIT)).toBeVisible();
+  await expect.poll(() => scripts.length).toBeGreaterThan(0);
+  expect(scripts.filter((url) => withoutCarnet.has(url))).toEqual([]);
 });
 
 test("page Avalanche et page Météo : les observations proches, à part", async ({ page }) => {
@@ -407,4 +427,242 @@ test("synthèse sans rien à proximité : le carnet ne dit rien des conditions",
   await page.getByRole("tab", { name: "Organisation" }).click();
   await page.getByRole("button", { name: /^Synthèse de la sortie/ }).click();
   await expect(page.getByText("Rien dans ton carnet à moins de 2 km depuis 7 jours. Ce n’est pas une information sur les conditions.")).toBeVisible();
+});
+
+const POINT_A = { lat: 45.93, lng: 6.86 };
+
+
+/** Une saisie commencée en A par le lien d'entrée. */
+async function startDraftAtA(page: Page) {
+  await page.goto(`/fr/observation#${POINT_A.lat},${POINT_A.lng}`);
+  await group(page, "Quand as-tu observé ?").getByText("maintenant").click();
+  await group(page, "Comment ?").getByText("vu de près").click();
+  await next(page);
+  await expect(form(page).getByText("Point : 45.930, 6.860")).toBeVisible();
+  await expect.poll(() => draftScreen(page)).toBe(1);
+}
+
+const question = (page: Page) => page.getByText(/^Tu as un brouillon en cours \(.+, commencé le \d{2}\/\d{2}\)\.$/);
+
+test("un point reçu ne déplace pas un brouillon sans demander", async ({ page }) => {
+  await startDraftAtA(page);
+  await page.goto("/fr/observation#45.800,6.700");
+  await expect(question(page)).toBeVisible();
+  await expect(question(page)).toContainText("Mont-Blanc");
+  await expect(form(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Reprendre le brouillon" }).click();
+  await expect(form(page).getByText("Point : 45.930, 6.860")).toBeVisible();
+
+  await page.goto("/fr/observation#45.800,6.700");
+  let asked = "";
+  page.once("dialog", (dialog) => {
+    asked = dialog.message();
+    void dialog.accept();
+  });
+  await page.getByRole("button", { name: "Nouvelle observation à cet endroit" }).click();
+  await expect(screenTitle(page)).toHaveText("Quand et comment");
+  expect(asked).toBe("Le brouillon sera effacé.");
+  await group(page, "Quand as-tu observé ?").getByText("maintenant").click();
+  await group(page, "Comment ?").getByText("vu de près").click();
+  await next(page);
+  await expect(form(page).getByText("Point : 45.800, 6.700")).toBeVisible();
+});
+
+test("un brouillon sans point reçoit celui du lien", async ({ page }) => {
+  await page.goto("/fr/observation");
+  await page.getByRole("button", { name: "Nouvelle observation" }).click();
+  await group(page, "Comment ?").getByText("vu de près").click();
+  await group(page, "Quand as-tu observé ?").getByText("maintenant").click();
+  await next(page);
+  await expect.poll(() => draftScreen(page)).toBe(1);
+  await page.goto("/fr/observation#45.800,6.700");
+  await expect(form(page).getByText("Point : 45.800, 6.700")).toBeVisible();
+  await expect(question(page)).toHaveCount(0);
+});
+
+test("formulaire resté ouvert : un second point d'entrée par les liens du site pose la question", async ({ page }) => {
+  await searchPlace(page, "/fr/meteo", POINT_A.lat, POINT_A.lng);
+  const entry = page.getByRole("link", { name: "Ajouter une observation" });
+  await entry.click();
+  await group(page, "Quand as-tu observé ?").getByText("maintenant").click();
+  await group(page, "Comment ?").getByText("vu de près").click();
+  await next(page);
+  await expect(form(page).getByText("Point : 45.930, 6.860")).toBeVisible();
+
+  await page.getByRole("banner").getByRole("link", { name: "Météo" }).click();
+  await page.unroute(/data\.geopf\.fr\/geocodage|photon\.komoot\.io/);
+  await routePlace(page, 45.8, 6.7);
+  await page.getByRole("button", { name: "Changer de lieu" }).click();
+  await page.getByRole("searchbox").fill("Autre col fictif");
+  await page.getByRole("searchbox").press("Enter");
+  await page.getByRole("button", { name: /^Col Fictif/ }).first().click();
+  await expect(entry).toHaveAttribute("href", "/fr/observation#45.800,6.700");
+  await entry.click();
+  await expect(question(page)).toBeVisible();
+  await page.getByRole("button", { name: "Reprendre le brouillon" }).click();
+  await expect(form(page).getByText("Point : 45.930, 6.860")).toBeVisible();
+});
+
+test("repris un autre jour, « maintenant » s'affiche comme une date", async ({ page }) => {
+  await page.clock.setFixedTime(NOW);
+  await startDraftAtA(page);
+  await page.clock.setFixedTime(new Date(2026, 11, 29, 9, 0));
+  await page.reload();
+  await form(page).getByRole("button", { name: "Retour" }).click();
+  await expect(group(page, "Quand as-tu observé ?").getByRole("radio", { name: "autre date" })).toBeChecked();
+  await expect(form(page).getByLabel("Date et heure de l’observation")).toHaveValue("2026-12-27T10:15");
+});
+
+test("chaque refus de « Suivant » mène au champ en erreur et se réannonce", async ({ page }) => {
+  await page.goto("/fr/observation");
+  await page.getByRole("button", { name: "Nouvelle observation" }).click();
+  const nextButton = form(page).getByRole("button", { name: "Suivant" });
+  const first = group(page, "Quand as-tu observé ?").getByRole("radio", { name: "maintenant" });
+  await nextButton.click();
+  await expect(first).toBeFocused();
+  await expect(first).toHaveAttribute("aria-invalid", "true");
+  await expect(group(page, "Quand as-tu observé ?")).toHaveAccessibleDescription("Indique quand tu as observé.");
+  const message = form(page).getByRole("alert").getByText("Indique quand tu as observé.");
+  await message.evaluate((element) => element.setAttribute("data-deja-annonce", ""));
+  await nextButton.click();
+  await expect(first).toBeFocused();
+  await expect(message).not.toHaveAttribute("data-deja-annonce");
+
+  await first.check();
+  await group(page, "Comment ?").getByText("vu de près").click();
+  await nextButton.click();
+  await nextButton.click();
+  await expect(form(page).getByRole("button", { name: "Utiliser ma position" })).toBeFocused();
+  await form(page).getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  await form(page).getByLabel("Altitude (m)").fill("9000");
+  await group(page, "Orientation de la pente").getByText("NE", { exact: true }).click();
+  await nextButton.click();
+  await expect(form(page).getByLabel("Altitude (m)")).toBeFocused();
+  await expect(form(page).getByLabel("Altitude (m)")).toHaveAccessibleDescription(/Indique l’altitude/);
+});
+
+test("« Fermer » et « Abandonner » rendent le focus au bouton du carnet", async ({ page }) => {
+  await page.goto("/fr/observation");
+  await page.getByRole("button", { name: "Nouvelle observation" }).click();
+  await group(page, "Comment ?").getByText("vu de près").click();
+  await form(page).getByRole("button", { name: "Fermer" }).click();
+  await expect(page.getByRole("button", { name: "Reprendre l’observation en cours" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  page.once("dialog", (dialog) => void dialog.accept());
+  await form(page).getByRole("button", { name: "Abandonner" }).click();
+  await expect(page.getByRole("button", { name: "Nouvelle observation" })).toBeFocused();
+});
+
+test("brouillon impossible à écrire : c'est dit, et « Fermer » demande", async ({ page }) => {
+  await page.addInitScript(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args: Parameters<typeof put>) {
+      if (this.name === "brouillon") throw new DOMException("plein", "QuotaExceededError");
+      return put.apply(this, args);
+    };
+  });
+  await page.goto("/fr/observation");
+  await page.getByRole("button", { name: "Nouvelle observation" }).click();
+  await group(page, "Comment ?").getByText("vu de près").click();
+  await expect(form(page).getByText("Le brouillon n’a pas pu être gardé (navigation privée, stockage plein ou refusé).")).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.dismiss());
+  await form(page).getByRole("button", { name: "Fermer" }).click();
+  await expect(screenTitle(page)).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await form(page).getByRole("button", { name: "Fermer" }).click();
+  await expect(form(page)).toHaveCount(0);
+});
+
+test("une position arrivée trop tard n'écrase pas le point choisi sur la carte", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.geolocation.getCurrentPosition = (success) => {
+      (window as unknown as { answer: () => void }).answer = () => success({ coords: { latitude: 45.8, longitude: 6.7 } } as GeolocationPosition);
+    };
+  });
+  await page.goto("/fr/observation");
+  await page.getByRole("button", { name: "Nouvelle observation" }).click();
+  await group(page, "Quand as-tu observé ?").getByText("maintenant").click();
+  await group(page, "Comment ?").getByText("vu de près").click();
+  await next(page);
+  await expect(form(page).locator(".obs-map")).toHaveAttribute("data-status", "ready", { timeout: 30_000 });
+  await form(page).getByRole("button", { name: "Utiliser ma position" }).click();
+  await form(page).getByRole("button", { name: "Prendre le centre de la carte" }).click();
+  const chosen = await form(page).getByText(/^Point : /).textContent();
+  await page.evaluate(() => (window as unknown as { answer: () => void }).answer());
+  await expect(form(page).getByRole("button", { name: "Utiliser ma position" })).toBeEnabled();
+  await expect(form(page).getByText(/^Point : /)).toHaveText(chosen!);
+});
+
+test("photos en cours de réduction : on attend, et un abandon ne laisse aucun brouillon", async ({ page }) => {
+  await page.addInitScript(() => {
+    const decode = window.createImageBitmap.bind(window);
+    // Seules les photos choisies attendent : la lecture du relief passe par la même fonction.
+    window.createImageBitmap = (async (source: ImageBitmapSource) => {
+      if (source instanceof File) await new Promise<void>((resolve) => Object.assign(window, { release: resolve }));
+      return decode(source);
+    }) as typeof window.createImageBitmap;
+  });
+  await startDraftAtA(page);
+  await expect(form(page).getByLabel("Altitude (m)")).toHaveValue("1500");
+  await group(page, "Orientation de la pente").getByText("NE", { exact: true }).click();
+  await next(page);
+  await group(page, /Woum/).getByText("oui", { exact: true }).click();
+  await next(page);
+  const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await form(page).getByLabel("Ajouter des photos (3 au plus)").setInputFiles({ name: "point.png", mimeType: "image/png", buffer: pixel });
+  await expect(form(page).getByRole("status").filter({ hasText: "Réduction des photos en cours…" })).toBeVisible();
+  await expect(form(page).getByRole("button", { name: "Suivant" })).toBeDisabled();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await form(page).getByRole("button", { name: "Abandonner" }).click();
+  await expect(page.getByRole("button", { name: "Nouvelle observation" })).toBeVisible();
+  await page.evaluate(() => (window as unknown as { release: () => void }).release());
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Nouvelle observation" })).toBeVisible();
+  expect(await draftScreen(page)).toBe(-1);
+});
+
+test("rappel : trois au plus, les plus récentes, puis le lien vers le carnet", async ({ page }) => {
+  await seed(page, [1, 2, 3, 4, 5].map((hours) => ({ id: `n${hours}`, hoursAgo: hours * 24, lat: 45.923, lng: 6.87 })));
+  await searchPlace(page, "/fr/meteo/avalanche", 45.93, 6.86);
+  const recall = page.getByRole("region", { name: "Tes observations à moins de 10 km de ce point" });
+  await expect(recall.locator(".obs-recalls > li")).toHaveCount(3);
+  await expect(recall.locator(".obs-recalls > li").first()).toContainText("il y a 1 jour");
+  await expect(recall.locator(".obs-recalls > li").last()).toContainText("il y a 3 jours");
+  await expect(recall.getByRole("link", { name: "Ouvrir le carnet" })).toBeVisible();
+});
+
+test("carte : le repère est un bouton qui ouvre une bulle, sans recharger", async ({ page }) => {
+  await seed(page, [
+    // Au centre de la carte à son ouverture : le repère n'est sous aucun bouton.
+    { id: "recente", hoursAgo: 1, lat: 45.55, lng: 6.55 },
+    { id: "ancienne", hoursAgo: 24 * 30, lat: 45.55, lng: 6.55 },
+  ]);
+  await openMap(page);
+  await openExplorer(page);
+  await page.getByRole("button", { name: /^Couches/ }).click();
+  await openFold(page, "Tes observations");
+  await page.getByRole("checkbox", { name: "Tes observations" }).check();
+  const pin = page.locator(".obs-pin");
+  await expect(pin).toHaveCount(1);
+  // Sur téléphone, on replie le panneau pour voir la carte.
+  await page.getByRole("button", { name: "Voir la carte", exact: true }).click();
+  await expect(pin).toHaveJSProperty("tagName", "BUTTON");
+  const box = (await pin.boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(46);
+
+  await page.evaluate(() => Object.assign(window, { stayed: true }));
+  await pin.click();
+  const bubble = page.getByRole("dialog", { name: "Ton observation, gardée sur cet appareil" });
+  await expect(bubble).toBeFocused();
+  await expect(bubble.getByRole("listitem").filter({ hasText: "observé le" })).toHaveCount(2);
+  await expect(bubble).toContainText("« Woum » : oui");
+  await expect(bubble).not.toContainText("pas vu");
+  await expect(bubble).toContainText("Ancienne : la situation peut durer, ou avoir changé.");
+  await page.keyboard.press("Escape");
+  await expect(bubble).toHaveCount(0);
+  await expect(pin).toBeFocused();
+  await page.keyboard.press("Enter");
+  await bubble.getByRole("link", { name: "Ouvrir le carnet" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tes observations, gardées sur cet appareil");
+  expect(await page.evaluate(() => (window as unknown as { stayed?: boolean }).stayed)).toBe(true);
 });

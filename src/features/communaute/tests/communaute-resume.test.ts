@@ -56,6 +56,37 @@ describe("texte copié", () => {
   });
 });
 
+describe("gabarit entier", () => {
+  const kept = observation({
+    massif: "Mont-Blanc",
+    signs: { newSnow: "yes", wet: "yes", avalanche: "no", woum: "no" },
+    snow: { cm: 30, since: "2d" },
+    wet: ["rain"],
+    visibility: "bad",
+    wind: "moderate",
+    difficulties: ["ice", "ford"],
+    note: "Pont fictif noyé",
+  });
+
+  it("écrit chaque ligne, à sa place", () => {
+    expect(copyText(kept, now).split("\n")).toEqual([
+      "Observation perso, non vérifiée. Pas un bulletin d’avalanche.",
+      "Observé le 27/12 vers 10 h 15 (vu de loin)",
+      "Mont-Blanc 45.923, 6.870, env. 2350 m, pente NE",
+      "Vu : neige humide (pluie sur la neige) ; neige fraîche (environ 30 cm, estimation ; depuis 2 jours) ; verglas ou neige dure ; gué difficile ou eau en crue",
+      "Rien vu (visibilité mauvaise) : avalanche",
+      "Pas vu ni entendu : woum",
+      "Visibilité mauvaise, vent modéré (ressenti)",
+      "Mot : Pont fictif noyé",
+      "Le reste n’a pas été regardé.",
+    ]);
+  });
+
+  it("écrit une difficulté en toutes lettres sur la carte", () => {
+    expect(findingLines(observation({ signs: {}, difficulties: ["ford"] }), now).map((line) => line.text)).toEqual(["gué difficile ou eau en crue"]);
+  });
+});
+
 describe("lignes de la carte d'observation", () => {
   const texts = (kept: typeof full) => findingLines(kept, now).map((line) => line.text);
 

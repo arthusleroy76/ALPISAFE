@@ -9,14 +9,20 @@ import { Photo } from "./Photo";
 
 const t = observationTexts.card;
 
-export function ObservationCard({ observation, now, actions }: { observation: Observation; now: number; actions?: ReactNode }) {
+export function ObservationCard({ observation, now, actions, preview }: {
+  observation: Observation;
+  now: number;
+  actions?: ReactNode;
+  /** Relecture avant enregistrement : la carte ne se dit pas gardée. */
+  preview?: boolean;
+}) {
   const title = useId();
   const lines = findingLines(observation, now);
   const allOld = isOld(observation, now);
   const when = whenText(observation.observedAt, now);
   return (
     <article className="obs-card" aria-labelledby={title}>
-      <h3 id={title}>{t.title}</h3>
+      <h3 id={title}>{preview ? t.preview : t.title}</h3>
       <ul className="obs-findings">
         {lines.map((line) => <li key={line.kind}>{line.text}{line.old && !allOld && ` ${t.oldLine}`}</li>)}
       </ul>

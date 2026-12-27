@@ -7,14 +7,26 @@ import { shrinkPhoto } from "./photos";
 import { NOTE_MAX, PHOTOS_MAX, type ObservationInput } from "@/features/communaute/logique/observation";
 import { observationTexts as t } from "@/shared/i18n/fr-observations";
 
-export function ScreenPhotos({ input, photos, onPhotos, onChange }: { input: ObservationInput; photos: Blob[]; onPhotos: (change: (photos: Blob[]) => Blob[]) => void; onChange: Change }) {
+export function ScreenPhotos({ input, photos, busy, onBusy, onPhotos, onChange }: {
+  input: ObservationInput;
+  photos: Blob[];
+  busy: boolean;
+  onBusy: (busy: boolean) => void;
+  onPhotos: (change: (photos: Blob[]) => Blob[]) => void;
+  onChange: Change;
+}) {
   const [refused, setRefused] = useState<string[]>([]);
   const add = async (files: File[]) => {
     const unreadable: string[] = [];
-    for (const file of files.slice(0, PHOTOS_MAX - photos.length)) {
-      const photo = await shrinkPhoto(file);
-      if (photo) onPhotos((now) => [...now, photo].slice(0, PHOTOS_MAX));
-      else unreadable.push(file.name);
+    onBusy(true);
+    try {
+      for (const file of files.slice(0, PHOTOS_MAX - photos.length)) {
+        const photo = await shrinkPhoto(file);
+        if (photo) onPhotos((now) => [...now, photo].slice(0, PHOTOS_MAX));
+        else unreadable.push(file.name);
+      }
+    } finally {
+      onBusy(false);
     }
     setRefused(unreadable);
   };
@@ -24,7 +36,7 @@ export function ScreenPhotos({ input, photos, onPhotos, onChange }: { input: Obs
         <label>
           <span>{t.photos.add}</span>
           <input
-            type="file" accept="image/*" multiple disabled={photos.length >= PHOTOS_MAX}
+            type="file" accept="image/*" multiple disabled={busy || photos.length >= PHOTOS_MAX}
             onChange={(event) => {
               void add([...(event.target.files ?? [])]);
               event.target.value = "";

@@ -17,6 +17,14 @@ export const observationTexts = {
   notKept: "Cette observation n’a pas pu être gardée sur cet appareil (navigation privée, stockage plein ou refusé). Elle reste à l’écran.",
   alert: "Ceci n’alerte personne. Accident ou personne ensevelie : appelle le",
   form: "Nouvelle observation",
+  draft: {
+    pending: (place: string, day: string) => `Tu as un brouillon en cours (${place}, commencé le ${day}).`,
+    resume: "Reprendre le brouillon",
+    restart: "Nouvelle observation à cet endroit",
+    restartAsk: "Le brouillon sera effacé.",
+    notKept: "Le brouillon n’a pas pu être gardé (navigation privée, stockage plein ou refusé).",
+    closeAsk: "Le brouillon n’a pas pu être gardé : fermer efface ta saisie. Fermer quand même ?",
+  },
   screens: ["Quand et comment", "Où", "Ce que tu as observé", "Photos et mot (facultatif)", "Relire"],
   step: (at: number) => `Écran ${at} sur 5`,
   next: "Suivant",
@@ -25,6 +33,7 @@ export const observationTexts = {
   discard: "Abandonner",
   discardAsk: "Abandonner cette observation ? Ce que tu as saisi et ses photos sont effacés.",
   save: "Garder sur cet appareil",
+  deleted: "Observation supprimée.",
   missing: {
     time: "Indique quand tu as observé.",
     future: "Cette heure est dans le futur : corrige-la.",
@@ -159,6 +168,7 @@ export const observationTexts = {
   },
   closureNote: "Vérifie l’arrêté ou le panneau : lui seul donne les dates.",
   photos: {
+    busy: "Réduction des photos en cours…",
     add: "Ajouter des photos (3 au plus)",
     advice: "Évite les visages et les plaques d’immatriculation. La position enregistrée dans la photo est retirée.",
     unreadable: (name: string) => `« ${name} » : ce navigateur ne lit pas ce format.`,
@@ -169,6 +179,8 @@ export const observationTexts = {
   trained: "J’ai une formation à l’observation nivologique",
   card: {
     title: "Ton observation, gardée sur cet appareil",
+    preview: "Aperçu : pas encore gardé sur cet appareil",
+    close: "Fermer",
     observed: (when: string) => `observé le ${when}`,
     trained: "formation déclarée par l’auteur",
     old: (when: string) => `Ancienne : la situation peut durer, ou avoir changé. Observée le ${when}.`,
@@ -213,7 +225,7 @@ export const observationTexts = {
     start: "Tes observations à moins de 2 km du départ, de moins de 7 jours",
     limit: "D’après ton carnet seul. S’il n’y a rien, ça ne veut pas dire qu’il ne s’est rien passé.",
     nothing: "Rien dans ton carnet à moins de 2 km depuis 7 jours. Ce n’est pas une information sur les conditions.",
-    open: "Voir ton carnet",
+    open: "Ouvrir le carnet",
     at: (distance: string) => `à ${distance}`,
   },
   marker: (when: string, what: string, old: boolean) => `Ton observation du ${when}${old ? ", ancienne" : ""} : ${what}`,
