@@ -43,6 +43,13 @@ function servicesFor(regionIds: string[]): Service[] {
   return [...found.values()];
 }
 
+/** Quand une traduction échoue, le producteur publie son message d'erreur à la place du texte (vu le 27/12/2026, IT-25). */
+const PRODUCER_ERROR = /⚠\s*Error|Incomplete joker sentence/i;
+function published(value: unknown) {
+  const read = plainText(value);
+  return PRODUCER_ERROR.test(read) ? "Texte non disponible en français : lis le bulletin officiel." : read;
+}
+
 /** `null` : la réponse n'a pas la forme attendue. Un bulletin sans validité ou sans zone connue est écarté. */
 export function parseCaaml(raw: unknown, contours: Contours): Bulletin[] | null {
   const { bulletins } = object(raw);
@@ -58,15 +65,15 @@ export function parseCaaml(raw: unknown, contours: Contours): Bulletin[] | null 
     const snowpack = object(bulletin.snowpackStructure);
     const tendency = list(bulletin.tendency)[0];
     const sections = [
-      plainText(activity.comment) ? { heading: "Activité avalancheuse", text: plainText(activity.comment) } : null,
-      plainText(snowpack.comment) ? { heading: "Manteau neigeux", text: plainText(snowpack.comment) } : null,
-      tendency && plainText(tendency.highlights) ? { heading: "Tendance", text: plainText(tendency.highlights) } : null,
+      published(activity.comment) ? { heading: "Activité avalancheuse", text: published(activity.comment) } : null,
+      published(snowpack.comment) ? { heading: "Manteau neigeux", text: published(snowpack.comment) } : null,
+      tendency && published(tendency.highlights) ? { heading: "Tendance", text: published(tendency.highlights) } : null,
     ].filter((section): section is Section => section !== null);
 
     return [{
       id: text(bulletin.bulletinID), publishedAt: time(bulletin.publicationTime), validFrom, validTo, nextUpdate: time(bulletin.nextUpdate),
       regions: list(bulletin.regions).map((region) => text(region.name)).filter(Boolean),
-      summary: plainText(activity.highlights) || undefined,
+      summary: published(activity.highlights) || undefined,
       attribution: servicesFor(regionIds),
       ratings: list(bulletin.dangerRatings).map((rating) => {
         const known = LEVELS[text(rating.mainValue)] ?? { level: null, word: "degré non reconnu" };
@@ -79,7 +86,7 @@ export function parseCaaml(raw: unknown, contours: Contours): Bulletin[] | null 
         elevation: describeElevation(problem.elevation),
         elevationRange: elevationRange(problem.elevation),
         aspects: (Array.isArray(problem.aspects) ? problem.aspects : []).flatMap((aspect) => ASPECTS[text(aspect)] ?? []),
-        text: plainText(problem.comment),
+        text: published(problem.comment),
       })),
       sections,
       rings,

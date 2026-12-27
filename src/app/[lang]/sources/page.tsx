@@ -192,7 +192,7 @@ export default function SourcesPage() {
         {(ainevaAvailable || aranAvailable) && (
           <>
             <h2>Comment les bulletins d’Italie et du Val d’Aran arrivent</h2>
-            <p>Le serveur d’AlpiSafe lit les bulletins chez <a href="https://bollettini.aineva.it" rel="noopener">AINEVA</a> et <a href="https://lauegi.report" rel="noopener">Lauegi</a>, au plus une fois toutes les dix minutes, et les transmet à ta demande. Ton point ne part nulle part : sa zone est cherchée sur ton appareil. Le bulletin officiel fait foi ; un bulletin expiré n’est pas affiché. <More label="Bulletins d’Italie et du Val d’Aran">AlpiSafe retire le balisage du texte, sans la météo ni les photos du bulletin. Les zones viennent des contours des micro-régions (licence CC0, <a href="https://gitlab.com/eaws/eaws-regions" rel="noopener">EAWS</a>, simplifiés dans le code d’AlpiSafe).</More></p>
+            <p>Le serveur d’AlpiSafe lit les bulletins chez <a href="https://bollettini.aineva.it" rel="noopener">AINEVA</a> et <a href="https://lauegi.report" rel="noopener">Lauegi</a>, au plus une fois toutes les dix minutes, et les transmet à ta demande. Ton point ne part nulle part : sa zone est cherchée sur ton appareil. Le bulletin officiel fait foi ; un bulletin expiré n’est pas affiché. <More label="Bulletins d’Italie et du Val d’Aran">AlpiSafe retire le balisage du texte, sans l’accroche générale, la météo, les conseils de comportement, les motifs de danger, la taille et la fréquence des avalanches ni les photos. Les zones viennent des contours des micro-régions (licence CC0, <a href="https://gitlab.com/eaws/eaws-regions" rel="noopener">EAWS</a>, simplifiés dans le code d’AlpiSafe).</More></p>
           </>
         )}
         {euregioAvailable && (

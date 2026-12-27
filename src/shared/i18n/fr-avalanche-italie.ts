@@ -10,10 +10,14 @@ const state = {
 export const italyAranTexts = {
   choice: { aineva: (area: string) => `${area}, Italie (AINEVA)`, aran: "Val d’Aran (Lauegi)" },
   button: { aineva: "Voir le bulletin AINEVA pour ce point", aran: "Voir le bulletin du Val d’Aran pour ce point" },
+  searching: "Recherche de la zone du bulletin…",
+  searchFailed: "Les zones d’Italie et du Val d’Aran n’ont pas chargé : la source proposée peut être fausse ici. Choisis-la dans « Source du bulletin », ou recharge la page.",
+  loading: "Chargement du bulletin…",
+  unloaded: "Cette partie de la page n’a pas chargé. Recharge la page, ou lis le bulletin sur le site officiel.",
   service: "Bulletin officiel de",
   published: "Publié le",
   expiredSince: (from: string, to: string) => `Bulletin expiré depuis le ${to}. Il était valable à partir du ${from}. AlpiSafe n’affiche pas son contenu.`,
-  layout: "Mise en page par AlpiSafe, textes repris sans les modifier. Non repris : accroche, météo, taille et fréquence des avalanches, photos.",
+  layout: "Mise en page par AlpiSafe, textes repris sans les modifier. Non repris : accroche générale, météo, conseils de comportement, motifs de danger, taille et fréquence des avalanches, photos.",
   aineva: {
     ...state,
     scope: (area: string) => `${area} seulement, bulletin officiel publié par AINEVA. La demande ne contient que le numéro de la région : la zone est cherchée sur ton appareil.`,

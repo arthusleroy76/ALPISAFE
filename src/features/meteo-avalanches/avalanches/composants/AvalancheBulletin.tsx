@@ -3,8 +3,8 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { More } from "@/ui/composants/More";
-import { AINEVA_REGION_IDS, AINEVA_REGIONS, isAinevaRegion, type AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
-import { coverageOf, EAWS_MEMBERS, type BulletinSource } from "@/features/meteo-avalanches/avalanches/logique/coverage";
+import { AINEVA_REGION_IDS, AINEVA_REGIONS, isAinevaRegion, OFFICIAL_AINEVA, OFFICIAL_ARAN, type AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
+import { EAWS_MEMBERS, type BulletinSource } from "@/features/meteo-avalanches/avalanches/logique/coverage";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { fr } from "@/shared/i18n/fr";
 import { italyAranTexts } from "@/shared/i18n/fr-avalanche-italie";
@@ -12,10 +12,23 @@ import { providers } from "@/shared/providers";
 import { AvalancheSection, EUREGIO_SOURCE, SLF_SOURCE } from "./AvalancheSection";
 import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
 import type { Avalanche } from "./useAvalanche";
+import { useCoverage } from "./useCoverage";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
 
 /** Chargée seulement quand une de ces sources est choisie : la carte reste sous son budget de poids. */
-const ItalyAranSection = dynamic(() => import("./ItalyAranSection").then((module) => module.ItalyAranSection));
+const ItalyAranSection = dynamic(() => import("./ItalyAranSection").then((module) => module.ItalyAranSection).catch(() => Unloaded), {
+  loading: () => <p role="status" className="hint">{italyAranTexts.loading}</p>,
+});
+
+/** La section n'a pas chargé (réseau, nouvelle version du site) : le lien officiel reste, rien d'autre ne tombe. */
+function Unloaded({ region }: { region: AinevaRegion | null }) {
+  return (
+    <div className="stack">
+      <p role="alert" className="notice notice-warn">{italyAranTexts.unloaded}</p>
+      <p><a href={region ? OFFICIAL_AINEVA : OFFICIAL_ARAN} rel="noopener">Lire le bulletin officiel</a></p>
+    </div>
+  );
+}
 const texts = fr.avalancheBulletin;
 /** AINEVA se choisit région par région : chacune a son fichier. */
 type Choice = Exclude<BulletinSource, "aineva"> | AinevaRegion;
@@ -37,6 +50,7 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
   titleClass?: string;
 }) {
   const [chosen, setChosen] = useState<Choice | null>(null);
+  const { coverage, search } = useCoverage(point);
   const enabled: Record<BulletinSource, boolean> = {
     slf: providers.avalanche.enabled, euregio: providers.euregio.enabled, france: !!french, aineva: providers.aineva.enabled, aran: providers.aran.enabled,
   };
@@ -44,11 +58,10 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
   const sources = ORDER.filter(available);
   if (sources.length === 0) return null;
 
-  const coverage = point ? coverageOf(point) : null;
   const suggested = coverage?.source === "aineva" ? coverage.region : (coverage?.source ?? null);
   const proposed = suggested && available(suggested) ? suggested : null;
   const current = chosen && available(chosen) ? chosen : proposed;
-  const uncovered = !!point && !current;
+  const uncovered = !!point && !current && !search;
 
   return (
     <section className="stack" aria-labelledby="bulletin-title" id="weather-bulletins-block">
@@ -64,6 +77,8 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
         {" "}<More label="Choix de la source">{texts.how}</More>
       </div>
       {!point && !current && <p role="status" className="hint">{noPoint}</p>}
+      {search === "pending" && !current && <p role="status" className="hint">{italyAranTexts.searching}</p>}
+      {search === "failed" && <p role="status" className="notice notice-warn">{italyAranTexts.searchFailed}</p>}
       {uncovered && (
         <div className="stack" data-testid="bulletin-uncovered">
           <p role="status" className="notice notice-warn"><strong>{texts.uncovered(coverage?.area ?? null)}</strong> {texts.uncoveredHelp}</p>
