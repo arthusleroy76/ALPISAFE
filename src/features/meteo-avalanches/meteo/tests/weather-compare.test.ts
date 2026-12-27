@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { modelSpread } from "@/features/meteo-avalanches/meteo/logique/levels";
-import { compareMetaUrl, compareUrl, COMPARE_MODELS, COMPARE_VALUES, parseComparison } from "@/features/meteo-avalanches/meteo/logique/compare";
+import { modelSpread, widestSpread } from "@/features/meteo-avalanches/meteo/logique/levels";
+import { cellState, compareMetaUrl, compareUrl, COMPARE_MODELS, COMPARE_VALUES, FINE_MODELS, parseComparison } from "@/features/meteo-avalanches/meteo/logique/compare";
 
 const base = "https://meteo.exemple.test";
 const T0 = Date.UTC(2026, 10, 30, 21, 0) / 1000;
@@ -92,5 +92,69 @@ describe("la réponse lue", () => {
   it("refuse une réponse en erreur, sans heures ou sans fuseau lisible", () => {
     for (const bad of [null, "texte", { error: true }, body({}, { time: [] }), body({ timezone: "Nulle/Part" }), body({ hourly: undefined })])
       expect(parseComparison(bad)).toBeNull();
+  });
+});
+
+/** Réponses réelles du 27/12/2026 : hors zone, un modèle disparaît ; s'il n'en reste qu'un, ses clés n'ont plus de suffixe. */
+const fineBody = (models: string[], hourly: Record<string, unknown> = {}) => ({
+  timezone: "Europe/Paris",
+  hourly_units: Object.fromEntries(models.flatMap((model) => COMPARE_VALUES.map((value) => [`${value.id}_${model}`, UNIT[value.id]]))),
+  hourly: {
+    time: [T0, T0 + 3600, T0 + 7200],
+    ...Object.fromEntries(models.flatMap((model) => COMPARE_VALUES.map((value) => [`${value.id}_${model}`, [1, 2, 3]]))),
+    ...hourly,
+  },
+});
+
+describe("les modèles à maille fine", () => {
+  it("sont cinq, sur cinq jours, avec ECMWF en plus pour que la réponse garde un nom par colonne", () => {
+    const url = new URL(compareUrl(base, { lat: 45.92, lng: 6.87 }, undefined, "fine"));
+    expect(url.searchParams.get("models")).toBe("meteofrance_arome_france_hd,meteoswiss_icon_ch1,meteoswiss_icon_ch2,icon_d2,italia_meteo_arpae_icon_2i,ecmwf_ifs");
+    expect(url.searchParams.get("forecast_days")).toBe("5");
+    expect(FINE_MODELS.map((model) => model.metaId)).toEqual([
+      "meteofrance_arome_france_hd", "meteoswiss_icon_ch1", "meteoswiss_icon_ch2", "dwd_icon_d2_native", "italia_meteo_arpae_icon_2i",
+    ]);
+  });
+
+  it("disent hors portée, non fourni et hors zone, jamais zéro", () => {
+    const comparison = parseComparison(
+      fineBody(["meteofrance_arome_france_hd", "ecmwf_ifs"], {
+        temperature_2m_meteofrance_arome_france_hd: [4, 5, null], wind_gusts_10m_meteofrance_arome_france_hd: [4, 5, null],
+        precipitation_meteofrance_arome_france_hd: [0, 0, null], snowfall_meteofrance_arome_france_hd: [null, null, null],
+      }),
+      FINE_MODELS,
+    )!;
+    const arome = "meteofrance_arome_france_hd";
+    expect(cellState(comparison, arome, "temperature_2m", T0)).toEqual({ state: "value", value: 4 });
+    expect(cellState(comparison, arome, "temperature_2m", T0 + 7200)).toEqual({ state: "beyond" });
+    expect(cellState(comparison, arome, "temperature_2m", T0 + 100 * 3600)).toEqual({ state: "beyond" });
+    expect(cellState(comparison, arome, "snowfall", T0)).toEqual({ state: "not-provided" });
+    expect(cellState(comparison, "icon_d2", "temperature_2m", T0)).toEqual({ state: "uncovered" });
+  });
+
+  it("toutes hors zone quand seul ECMWF répond, sans suffixe", () => {
+    const comparison = parseComparison(
+      { timezone: "GMT", hourly_units: { temperature_2m: "°C" }, hourly: { time: [T0], temperature_2m: [3] } },
+      FINE_MODELS,
+    )!;
+    for (const model of FINE_MODELS) expect(comparison.lastTime[model.id]).toBeNull();
+  });
+});
+
+describe("l'écart le plus grand entre modèles", () => {
+  const comparison = parseComparison(body())!;
+  const ids = COMPARE_MODELS.map((model) => model.id);
+
+  it("donne le plus petit et le plus grand à l'heure où ils s'éloignent le plus", () => {
+    expect(widestSpread(comparison, ids, "wind_gusts_10m", comparison.times)).toEqual({ low: 28, high: 40, time: T0, diverge: false });
+  });
+
+  it("dit la divergence au-dessus du seuil seulement", () => {
+    const wide = parseComparison(body({}, { wind_gusts_10m_ecmwf_ifs: [40, 85, 44] }))!;
+    expect(widestSpread(wide, ids, "wind_gusts_10m", wide.times)).toEqual({ low: 31, high: 85, time: T0 + 3600, diverge: true });
+  });
+
+  it("ne dit rien avec une seule valeur", () => {
+    expect(widestSpread(comparison, ["ecmwf_ifs"], "wind_gusts_10m", comparison.times)).toBeNull();
   });
 });

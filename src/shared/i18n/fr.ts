@@ -547,7 +547,7 @@ export const fr = {
     models: "Modèles du service météo allemand (Deutscher Wetterdienst), assemblés par Open-Meteo : le plus fin disponible sert en premier, sans que le service dise lequel pour chaque heure. Pour ICON-EU et ICON mondial, au-delà de 78 heures, des valeurs calculées toutes les trois heures sont interpolées heure par heure.",
     compare: {
       title: "Comparer les modèles",
-      note: "Ces quatre modèles ne calculent pas la même chose : l’écart entre eux montre une incertitude, pas une meilleure réponse. Aucun n’est désigné comme le bon, rien n’est moyenné ni classé. Une fenêtre météo n’est pas un feu vert.",
+      note: "Ces modèles ne calculent pas la même chose : l’écart entre eux montre une incertitude, pas une meilleure réponse. Aucun n’est désigné comme le bon, rien n’est moyenné ni classé. Une fenêtre météo n’est pas un feu vert.",
       button: "Comparer les modèles",
       asking: "Demande en cours…",
       busy: "Trop de demandes pour le service météo gratuit. Attends un moment avant de recommencer.",

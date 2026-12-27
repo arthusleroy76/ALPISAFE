@@ -4,8 +4,11 @@ import type { TrackSegment } from "@/shared/gpx/types";
 import { fr } from "@/shared/i18n/fr";
 import { aloftTexts } from "@/shared/i18n/fr-aloft";
 import { altitudeTexts } from "@/shared/i18n/fr-altitude";
+import { ensembleTexts } from "@/shared/i18n/fr-ensemble";
+import { providers } from "@/shared/providers";
 import { AloftSection } from "./AloftSection";
 import { AltitudeLevels } from "./AltitudeLevels";
+import { EnsembleRange } from "./EnsembleRange";
 import { ModelComparison } from "./ModelComparison";
 import { Row } from "./WeatherCells";
 import type { ShownForecast } from "./useWeather";
@@ -44,6 +47,12 @@ export function WeatherDeeper({ shown, day, point, now, segments }: { shown: Sho
             <summary>{labels.compare}</summary>
             <ModelComparison point={point} day={day} timezone={timezone} />
           </details>
+          {providers.ensemble.enabled && (
+            <details className="more wx-details">
+              <summary>{ensembleTexts.title}</summary>
+              <EnsembleRange key={`${point.lat},${point.lng}`} point={point} />
+            </details>
+          )}
         </>
       )}
       <details className="more wx-details">

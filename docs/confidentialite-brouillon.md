@@ -16,6 +16,7 @@
 | Images de carte (fond, relief, pentes) | — | fournisseurs de tuiles (OpenFreeMap, Mapterhorn, IGN Géoplateforme) : zone affichée, adresse IP et informations techniques habituelles | afficher la carte |
 | Recherche de lieux | — | IGN ou Photon (komoot), seulement au lancement de la recherche : texte tapé | trouver un lieu |
 | Prévision météo | — | Open-Meteo (Suisse), à la demande : coordonnées arrondies à ~10 m ; leurs journaux peuvent les garder (90 jours selon leurs conditions lues le 30/11/2026) | prévision d'un point |
+| Modèles à maille fine, écart entre scénarios | — | Open-Meteo (Suisse), au clic : mêmes coordonnées arrondies à ~10 m, les scénarios sur `ensemble-api.open-meteo.com`, mêmes journaux | comparaison de modèles |
 | Bulletin d'avalanche | — | **ton navigateur demande à AlpiSafe**, qui lit le SLF au plus toutes les dix minutes ; le point n'est pas envoyé | bulletin de la zone |
 | Refuges | — | refuges.info, à la demande : un rectangle autour de la zone ; ouvrir une fiche envoie son numéro | hébergements trouvés |
 | Webcams (si activées) | — | AlpiSafe puis Windy : un rectangle autour du centre de la carte, jamais ta trace | images de webcams |

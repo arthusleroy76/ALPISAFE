@@ -14,6 +14,8 @@ import { zonedTime } from "@/features/meteo-avalanches/meteo/logique/passage";
 import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
 import { fr } from "@/shared/i18n/fr";
 import { aloftTexts } from "@/shared/i18n/fr-aloft";
+import { ensembleTexts } from "@/shared/i18n/fr-ensemble";
+import { providers } from "@/shared/providers";
 import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 import { meteoTexts } from "@/shared/i18n/fr-meteo";
 import { useMeteo, type MeteoPlace } from "./MeteoShell";
@@ -22,6 +24,7 @@ const t = fr.prepare.weather;
 const loading = () => <p role="status" className="hint">{meteoTexts.loading}</p>;
 const WeatherTimeline = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/WeatherTimeline").then((module) => module.WeatherTimeline), { loading });
 const AloftSection = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/AloftSection").then((module) => module.AloftSection), { loading });
+const EnsembleRange = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/EnsembleRange").then((module) => module.EnsembleRange), { loading });
 const ModelComparison = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/ModelComparison").then((module) => module.ModelComparison), { loading });
 
 const shortDay = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -40,6 +43,7 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
   const { weather } = useMeteo();
   const [hourly, setHourly] = useState(false);
   const [aloft, setAloft] = useState(false);
+  const [scenarios, setScenarios] = useState(false);
   const now = useMinute();
   const { forecast, point } = shown;
   const { timezone } = forecast;
@@ -89,6 +93,12 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
           <summary>{aloftTexts.title}</summary>
           {aloft && <AloftSection key={`${lat},${lng},${shown.askedAt}`} point={point} day={day} timezone={timezone} now={now} />}
         </details>
+        {providers.ensemble.enabled && (
+          <details className="prep-hourly" onToggle={(event) => event.currentTarget.open && setScenarios(true)}>
+            <summary>{ensembleTexts.title}</summary>
+            {scenarios && <EnsembleRange key={`${lat},${lng},${shown.askedAt}`} point={point} />}
+          </details>
+        )}
         <div className="prep-compare">
           <p>{t.oneModel}</p>
           <ModelComparison compact key={`${lat},${lng}`} point={point} day={day} timezone={timezone} />

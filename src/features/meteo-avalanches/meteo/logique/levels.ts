@@ -4,7 +4,7 @@
  * Conception, limites observées de la correction d'altitude et coût en appels : `docs/superpowers/specs/2026-12-21-meteo-etages-d-altitude-design.md`.
  */
 import type { TrackSegment } from "@/shared/gpx/types";
-import { COMPARE_VALUES, COMPARE_MODELS, type CompareValueId, type Comparison } from "./compare";
+import { COMPARE_VALUES, COMPARE_MODELS, type CompareValueId, type Comparison, type ModelKey } from "./compare";
 import { FORECAST_DAYS, isTimezone, number, record, roundPoint, type Point } from "./forecast";
 
 export type LevelRole = "low" | "mid" | "high" | "ground" | "above";
@@ -166,4 +166,22 @@ export function modelSpread(comparison: Comparison, times: number[]): Spread[] {
     }
     return { value: id, threshold: SPREAD_THRESHOLDS[id], maxSpread, hoursOver, hoursCompared };
   });
+}
+
+export type WidestSpread = { low: number; high: number; time: number; diverge: boolean };
+
+/** Le plus petit et le plus grand à l'heure où les modèles s'éloignent le plus. `null` : jamais deux valeurs à la même heure. */
+export function widestSpread<Id extends ModelKey>(comparison: Comparison<Id>, models: readonly Id[], value: CompareValueId, times: number[]): WidestSpread | null {
+  const indexOf = new Map(comparison.times.map((time, index) => [time, index]));
+  let widest: WidestSpread | null = null;
+  for (const time of times) {
+    const index = indexOf.get(time);
+    if (index === undefined) continue;
+    const values = models.map((model) => comparison.series[model][value]?.[index]).filter((v): v is number => typeof v === "number");
+    if (values.length < 2) continue;
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    if (!widest || high - low > widest.high - widest.low) widest = { low, high, time, diverge: high - low > SPREAD_THRESHOLDS[value] };
+  }
+  return widest;
 }
