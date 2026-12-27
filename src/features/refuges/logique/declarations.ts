@@ -151,15 +151,15 @@ export function declaredToday<T extends Declaration>(declarations: T[], today: s
         return group.length ? [{ field, status, declarations: group }] : [];
       });
     }
-    const ordered = pool.toSorted((a, b) => b.declaredOn.localeCompare(a.declaredOn));
+    const byDeclared = pool.toSorted((a, b) => b.declaredOn.localeCompare(a.declaredOn));
+    // Une restriction sans fin est levée par une valeur contraire en cours, commencée et déclarée après elle.
+    const ordered = byDeclared.filter((d, rank) => !(d.end === null && isRestrictive(field, d.value)
+      && byDeclared.slice(0, rank).some((later) => !isRestrictive(field, later.value) && later.start > d.start)));
     const closures = ordered.filter(isClosure);
     const open = ordered.filter((d) => d.end === null && isRestrictive(field, d.value));
     const standing = ordered.filter((d) => isRestrictive(field, d.value) || !open.some((restriction) => restriction.start > d.start));
     const winner = (closures.length ? closures : standing)[0];
-    if (!isRestrictive(field, winner.value)) return [{ field, status: statusOn(winner, today), declarations: [winner] }];
-    // Déjà levée : une valeur contraire, commencée et déclarée après elle, est en cours.
-    const lifted = (d: T, rank: number) => d.end === null && ordered.slice(0, rank).some((later) => !isRestrictive(field, later.value) && later.start > d.start);
-    const others = ordered.filter((d, rank) => d !== winner && isRestrictive(field, d.value) && !lifted(d, rank));
+    const others = isRestrictive(field, winner.value) ? ordered.filter((d) => d !== winner && isRestrictive(field, d.value)) : [];
     return [winner, ...others].map((d) => ({ field, status: statusOn(d, today), declarations: [d] }));
   });
 }
