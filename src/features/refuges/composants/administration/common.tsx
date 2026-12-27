@@ -1,0 +1,196 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createCatalogue } from "@/features/refuges/donnees/catalogue";
+import { applyFilters, NO_FILTER } from "@/features/refuges/logique/catalogue/filters";
+import type { Point } from "@/features/refuges/logique/catalogue/points";
+import type { DeclarationOutcome } from "@/features/refuges/logique/declarations";
+import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
+import { declarationErrors } from "@/shared/i18n/fr-refuges-declarations";
+
+/** Jour de Paris, comme la base, au format AAAA-MM-JJ. */
+export const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+
+export type Catalogue = {
+  ready: boolean;
+  failed: boolean;
+  points: Point[];
+  /** Nom d'un lieu, ou son identifiant s'il n'est pas au catalogue. */
+  name: (id: string) => string;
+  /** Les identifiants d'un même lieu : quand deux fiches sont réunies, l'ancien et le nouveau. */
+  related: (id: string) => string[];
+};
+
+export type PartProps = {
+  catalogue: Catalogue;
+  /** Session expirée ou droit retiré : `true`, et l'écran entier change. */
+  lost: (outcome: DeclarationOutcome) => boolean;
+};
+
+export function useCatalogue(): { catalogue: Catalogue; retry: () => void } {
+  const [client] = useState(() => createCatalogue());
+  const [loaded, setLoaded] = useState<{ points: Point[]; moved: Record<string, string> } | "failed" | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    client.points().then((result) => live && setLoaded(result.status === "ok" ? result : "failed"));
+    return () => {
+      live = false;
+    };
+  }, [client, attempt]);
+
+  const catalogue = useMemo((): Catalogue => {
+    const ready = loaded !== null && loaded !== "failed";
+    const points = ready ? loaded.points : [];
+    const moved = ready ? loaded.moved : {};
+    const byId = new Map(points.map((point) => [point.id, point]));
+    const current = (id: string) => moved[id] ?? id;
+    return {
+      ready,
+      failed: loaded === "failed",
+      points,
+      name: (id) => {
+        const point = byId.get(current(id));
+        if (point) return point.name ?? `${t.unnamed} (${id})`;
+        return ready ? t.unknownStructure(id) : id;
+      },
+      related: (id) => [...new Set([id, current(id), ...Object.keys(moved).filter((old) => moved[old] === current(id))])],
+    };
+  }, [loaded]);
+
+  return { catalogue, retry: () => { setLoaded(null); setAttempt((n) => n + 1); } };
+}
+
+/** Lecture d'une liste : `data` reste affichée pendant une relecture, une panne se dit et se réessaie. */
+export function useLoad<T>(load: () => Promise<{ outcome: DeclarationOutcome } & T>, lost: PartProps["lost"]) {
+  const [result, setResult] = useState<{ data: T | null; failed: DeclarationOutcome | null }>({ data: null, failed: null });
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    const apply = (outcome: DeclarationOutcome, data: T | null) => {
+      if (!live || lost(outcome)) return;
+      setResult({ data, failed: outcome === "ok" ? null : outcome });
+    };
+    load().then((answer) => apply(answer.outcome, answer.outcome === "ok" ? answer : null), () => apply("panne", null));
+    return () => {
+      live = false;
+    };
+  }, [load, lost, version]);
+
+  const reload = useCallback(() => {
+    setResult((previous) => ({ data: previous.data, failed: null }));
+    setVersion((n) => n + 1);
+  }, []);
+  return { ...result, reload };
+}
+
+/** Le message d'après une action : zone présente avant le texte, qui reçoit le clavier à chaque réponse. */
+export function useAnnounce() {
+  const [message, setMessage] = useState<{ text: string; count: number }>({ text: "", count: 0 });
+  const zone = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (message.text) zone.current?.focus();
+  }, [message]);
+  const say = useCallback((text: string) => setMessage((previous) => ({ text, count: previous.count + 1 })), []);
+  const status = (
+    <div ref={zone} role="status" tabIndex={-1} className="radm-status">
+      {message.text && <p className="notice">{message.text}</p>}
+    </div>
+  );
+  return { say, status };
+}
+
+/** Une seule écriture à la fois ; aucun message de réussite avant la réponse. */
+export function useSend(lost: PartProps["lost"], say: (text: string) => void) {
+  const [sending, setSending] = useState<string | null>(null);
+  const busy = useRef(false);
+  const send = async (key: string, write: () => Promise<DeclarationOutcome>, after: (outcome: DeclarationOutcome) => void) => {
+    if (busy.current) return;
+    busy.current = true;
+    setSending(key);
+    say("");
+    const outcome = await write().catch((): DeclarationOutcome => "panne");
+    busy.current = false;
+    setSending(null);
+    if (!lost(outcome)) after(outcome);
+  };
+  return { sending, send };
+}
+
+export function Failure({ text = declarationErrors.panne, onRetry }: { text?: string; onRetry: () => void }) {
+  return (
+    <div className="radm-failure">
+      <p className="notice notice-warn">{text}</p>
+      <button type="button" className="button" onClick={() => { document.getElementById("radm-panel")?.focus(); onRetry(); }}>{t.retry}</button>
+    </div>
+  );
+}
+
+/** Lecture : rien n'est écrit, le message ne parle donc pas d'enregistrement. */
+export function ListState({ failed, loading, onRetry }: { failed: DeclarationOutcome | null; loading: boolean; onRetry: () => void }) {
+  if (failed && failed !== "ok") return <Failure text={failed === "panne" ? t.readFailed : declarationErrors[failed]} onRetry={onRetry} />;
+  return loading ? <p className="hint" aria-live="polite">{t.loading}</p> : null;
+}
+
+const RESULTS = 8;
+
+/** Recherche par nom dans le catalogue ; chaque résultat dit altitude, pays et massif pour départager les homonymes. */
+export function StructureSearch({ catalogue, label, action, onPick }: {
+  catalogue: Catalogue;
+  label: string;
+  action: (name: string) => string;
+  onPick: (id: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const found = query.trim() ? applyFilters(catalogue.points, { ...NO_FILTER, query }, parisToday()) : [];
+  return (
+    <div className="radm-search">
+      <label className="radm-field">
+        <span>{label}</span>
+        <input
+          ref={input} type="search" autoComplete="off" value={query} disabled={!catalogue.ready}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
+        />
+      </label>
+      <div aria-live="polite">
+        {query.trim() && catalogue.ready && found.length === 0 && <p className="hint">{t.search.none}</p>}
+        {found.length > RESULTS && <p className="hint">{t.search.more(found.length - RESULTS)}</p>}
+      </div>
+      {found.length > 0 && (
+        <ul className="radm-results">
+          {found.slice(0, RESULTS).map((point) => {
+            const where = [point.altitude === null ? null : t.altitude(point.altitude), point.countries.join(", "), point.massif].filter(Boolean).join(" · ");
+            return (
+              <li key={point.id}>
+                <button
+                  type="button" aria-label={action(`${catalogue.name(point.id)}, ${where}`)}
+                  onClick={() => { onPick(point.id); setQuery(""); input.current?.focus(); }}
+                >
+                  <b>{catalogue.name(point.id)}</b>
+                  <span>{where}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export function Facts({ rows }: { rows: Array<[string, string]> }) {
+  return (
+    <dl className="radm-facts">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
