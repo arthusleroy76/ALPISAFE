@@ -1,0 +1,104 @@
+{
+ "note": "Données fictives — ne pas utiliser pour une sortie. Forme réduite de /api/incidents, champs de personnes retirés.",
+ "events": [
+  {
+   "id": "fictif-1",
+   "publishedAt": "2026-12-23T12:00:00Z",
+   "publicData": {
+    "dateTime": "2026-12-22T14:24:00.000Z",
+    "location": "Pointe Fictive",
+    "latitude": 47.11,
+    "longitude": 11.12,
+    "avalancheRegion": "AT-07-23-01",
+    "dangerRating": "considerable",
+    "reportStatus": "Verified",
+    "timeAccuracy": "PT1H",
+    "locationAccuracy": "within100m",
+    "startZoneElevation": 2450,
+    "startZoneElevationAccuracy": "within50m",
+    "startZoneAspect": "NW",
+    "startZoneAspectAccuracy": "Accurate",
+    "avalancheType": "slab",
+    "avalancheSize": "medium",
+    "trigger": "person"
+   }
+  },
+  {
+   "id": "fictif-2",
+   "publishedAt": "2026-12-23T12:00:00Z",
+   "publicData": {
+    "dateTime": "2026-12-01T09:00:00.000Z",
+    "location": "Col Inventé",
+    "latitude": 47.13,
+    "longitude": 11.05,
+    "avalancheRegion": "AT-07-23-01",
+    "dangerRating": "considerable",
+    "reportStatus": "Verified",
+    "timeAccuracy": "P1D",
+    "locationAccuracy": "unknown",
+    "avalancheType": "unknown",
+    "avalancheSize": "unknown",
+    "trigger": "unknown",
+    "startZoneAspect": "W",
+    "startZoneAspectAccuracy": "Uncertain"
+   }
+  },
+  {
+   "id": "fictif-3",
+   "publishedAt": "2026-11-21T12:00:00Z",
+   "publicData": {
+    "dateTime": "2026-11-20T09:00:00.000Z",
+    "location": "Cime Lointaine",
+    "latitude": 47.5,
+    "longitude": 12.4,
+    "avalancheType": "cornice",
+    "avalancheSize": "large_very_large",
+    "trigger": "natural",
+    "remoteTriggering": "Yes",
+    "reportStatus": "InReview",
+    "timeAccuracy": "P3D",
+    "locationAccuracy": "within2km",
+    "startZoneElevationAccuracy": "within200m",
+    "startZoneElevation": 2100
+   }
+  },
+  {
+   "id": "fictif-4",
+   "publishedAt": "2026-11-11T12:00:00Z",
+   "publicData": {
+    "dateTime": "2026-11-10T09:00:00.000Z",
+    "location": "Combe Lointaine",
+    "latitude": 47.5,
+    "longitude": 12.45,
+    "trigger": "unknown",
+    "remoteTriggering": "Yes"
+   }
+  },
+  {
+   "id": "fictif-ancien",
+   "publishedAt": "2026-12-23T12:00:00Z",
+   "publicData": {
+    "dateTime": "2026-09-15T09:00:00.000Z",
+    "location": "Import Fictif",
+    "latitude": 47.1,
+    "longitude": 11.1,
+    "avalancheRegion": "AT-07-23-01",
+    "dangerRating": "considerable",
+    "reportStatus": "Verified"
+   }
+  },
+  {
+   "id": "fictif-sans-point",
+   "publishedAt": "2026-12-23T12:00:00Z",
+   "publicData": {
+    "dateTime": "2026-12-20T09:00:00.000Z",
+    "location": "Sans position",
+    "latitude": null,
+    "longitude": null,
+    "avalancheRegion": "AT-07-23-01",
+    "dangerRating": "considerable",
+    "reportStatus": "Verified"
+   }
+  }
+ ]
+}

@@ -1,8 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { AvalancheBulletin } from "./AvalancheBulletin";
 import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
+import { boxIncidentRegions } from "@/features/meteo-avalanches/avalanches/logique/incidents";
+import { providers } from "@/shared/providers";
 import { ElsewhereLinks } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
 import { elsewhere } from "@/features/preparation-sorties/logique/sortie/elsewhere";
 import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
@@ -10,6 +13,8 @@ import { meteoTexts as t } from "@/shared/i18n/fr-meteo";
 import { fetchEuregioBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche";
 import { useMeteo, type MeteoPlace } from "@/features/meteo-avalanches/meteo/composants/MeteoShell";
 import { OutingLinks } from "@/features/meteo-avalanches/meteo/composants/OutingLinks";
+
+const ObservedAvalanches = dynamic(() => import("./ObservedAvalanches"), { loading: () => null });
 
 function Bulletin({ place, braAvailable }: { place: MeteoPlace | null; braAvailable: boolean }) {
   const slf = useAvalanche();
@@ -41,6 +46,7 @@ export function AvalancheView({ braAvailable }: { braAvailable: boolean }) {
   return (
     <>
       <Bulletin key={place ? `${place.lat},${place.lng}` : ""} place={place} braAvailable={braAvailable} />
+      {place && providers.incidents.enabled && boxIncidentRegions(place).length > 0 && <ObservedAvalanches key={`${place.lat},${place.lng}`} point={place} />}
       {place && <PastAvalanches place={place} />}
       <OutingLinks id="meteo-keep-title" title={t.bulletinTitle} label={t.bulletinIn} empty={t.bulletinNew} />
     </>

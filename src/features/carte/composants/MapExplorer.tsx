@@ -87,6 +87,7 @@ import { dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, EUMETVIE
 import { fetchRainviewer, type RainviewerAnswer } from "@/features/meteo-avalanches/meteo/donnees/rainviewer";
 import { makeGpxWorker } from "@/shared/gpx/gpx-worker";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
+import { bubblePanel } from "@/features/carte/logique/bubble-panel";
 
 // Absents du premier écran : chargés à leur première ouverture, et redemandables après un échec (`deferred`).
 const outingBlock = deferred(() => import("@/features/preparation-sorties/composants/atelier/OutingPanel"));
@@ -97,6 +98,7 @@ const preloadBlocks = () => [outingBlock, weatherBlock, exploreBlock, routesBloc
 const FIRST_GESTURES = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
 const loading = () => <p role="status" className="hint">Chargement…</p>;
+const IncidentsLayer = dynamic(() => import("@/features/meteo-avalanches/avalanches/composants/IncidentsLayer"), { loading: () => null });
 const ParkingsSection = dynamic(() => import("@/features/parkings/composants/ParkingsSection"), { loading });
 const ZonesSection = dynamic(() => import("@/features/zones-protegees/composants/ZonesSection"), { loading });
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
@@ -211,6 +213,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const ski = useSki();
   const startParkings = useParkings();
   const centerParkings = useParkings();
+  /** Avalanches signalées : éteintes par défaut, rien n'est gardé après la page. */
+  const [observedOn, setObservedOn] = useState(false);
+  const [observedStatus, setObservedStatus] = useState("");
   const zones = useZones();
   /** Parking pointé sur la carte, à côté du repère d'un lieu. Il appartient à la trace à l'écran quand il est posé. */
   const [parked, setParked] = useState<{ lng: number; lat: number; name: string; kind: "parking" | "zone"; track: LoadedTrack | null } | null>(null);
@@ -308,6 +313,14 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     setSheet("peek");
   };
   const backToPanel = () => setSheet(sheetBefore.current === "peek" ? "full" : sheetBefore.current);
+  /** La bulle d’une avalanche signalée a besoin de la carte : sur téléphone, le panneau se replie le temps de la lire. */
+  const collapsedByBubble = useRef(false);
+  const onObservedBubble = (open: boolean) => {
+    const { collapsed, action } = bubblePanel(collapsedByBubble.current, { open, desktop, peek: sheet === "peek" });
+    collapsedByBubble.current = collapsed;
+    if (action === "collapse") seeMapOnPhone();
+    else if (action === "restore") backToPanel();
+  };
   // La carte n’est créée qu’après l’hydratation : ses réglages mémorisés (3D, thème) sont alors connus.
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
@@ -1055,7 +1068,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                 <div className="explore-views" role="group" aria-label={fr.explore.views}>
                   {(["chercher", "couches"] as const).map((view) => (
                     <button key={view} type="button" className="button" aria-pressed={exploreView === view} onClick={() => setExploreView(view)}>
-                      {view === "chercher" ? fr.explore.search : fr.explore.layers(layersShown.length)}
+                      {view === "chercher" ? fr.explore.search : fr.explore.layers(layersShown.length + Number(observedOn))}
                     </button>
                   ))}
                 </div>
@@ -1093,6 +1106,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                     layers={prefs.layers} shown={layersShown} ignActive={basemap.active !== "topo-alpes"} inSwitzerland={inSwitzerland} photoOn={prefs.basemap === "photo"} onPhoto={(on) => chooseBasemap(on ? "photo" : beforePhoto.current)} slopesAvailable={providers.slopes.enabled} aspectsAvailable={providers.terrain.enabled}
                     weatherLayer={weatherLayerId} weatherValidity={weatherValidity} onWeatherLayer={chooseWeatherLayer} isOpen={isOpen} onFold={toggleFold}
                     onRemovePistes={ski.clear}
+                    observed={providers.incidents.enabled ? { on: observedOn, status: observedStatus, onChange: setObservedOn } : undefined}
                     onFindSki={providers.routes.osm.enabled ? () => {
                       flushSync(() => { setExploreView("chercher"); openFold("ski"); });
                       panel.current?.querySelector<HTMLElement>("[data-fold=ski] .fold-toggle")?.focus();
@@ -1121,6 +1135,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             drawing={drawing} onPick={pick} compactCredit={compact}
           />
         )}
+        {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} panelOpen={!desktop && sheet !== "peek"} onBubble={onObservedBubble} />}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
         {weatherLayerDef && mapStatus !== "no-webgl" && (
           <WeatherTimeBar

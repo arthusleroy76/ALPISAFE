@@ -1,0 +1,26 @@
+import type { IncidentAnswer } from "@/features/meteo-avalanches/avalanches/donnees/incidents-server";
+import type { Incident, IncidentRegion } from "@/features/meteo-avalanches/avalanches/logique/incidents";
+
+export type IncidentReading = { incidents: Incident[]; receivedAt: number | null; failed: IncidentRegion[] };
+
+async function askRelay(region: IncidentRegion): Promise<IncidentAnswer> {
+  try {
+    const response = await fetch(`/api/avalanche/observations?region=${region}`, { credentials: "same-origin", signal: AbortSignal.timeout(20_000) });
+    const body = (await response.json()) as IncidentAnswer;
+    return response.ok && body.status === "ok" ? body : { status: "failed" };
+  } catch (error) {
+    console.warn("Avalanches signalées impossibles à demander", error);
+    return { status: "failed" };
+  }
+}
+
+/** Seuls les numéros de région partent vers le relais : le point reste sur l'appareil. */
+export async function fetchIncidents(regions: IncidentRegion[]): Promise<IncidentReading> {
+  const answers = await Promise.all(regions.map(askRelay));
+  const read = answers.flatMap((answer) => (answer.status === "ok" ? [answer] : []));
+  return {
+    incidents: read.flatMap((answer) => answer.incidents),
+    receivedAt: read.length ? Math.min(...read.map((answer) => answer.receivedAt)) : null,
+    failed: regions.filter((_, index) => answers[index].status === "failed"),
+  };
+}
