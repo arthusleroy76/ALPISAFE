@@ -47,7 +47,7 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     if (claim.value === "oui" || claim.value === "non") return claim.value === "oui" ? words.yes : words.no;
     if (claim.field === "exploitant") return words.operators[claim.value] ?? claim.value;
     if (claim.field === "periodeHabituelle") return openingHours(claim.value) ?? claim.value;
-    return claim.field === "capacite" || claim.field === "capaciteHiver" ? fill(words.places, { value: claim.value }) : claim.value;
+    return claim.field === "capacite" || claim.field === "capaciteHiver" ? plural(words.places, Number(claim.value), claim.value) : claim.value;
   };
 
   /** Une date de modification chez la source n'est pas une vérification. */

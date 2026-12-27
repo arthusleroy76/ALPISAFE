@@ -300,6 +300,17 @@ describe("champs du modèle", () => {
     expect(at({ fee: "yes", check_date: "2026-03-01" })).toEqual({ nuitee: "2026-03-01" });
   });
 
+  it.each([
+    [{ food: "yes", dinner: "yes", "check_date:dinner": "2026-06-01" }, "repas", "oui"],
+    [{ fireplace: "no", stove: "no", "check_date:stove": "2026-06-01" }, "chauffage", "non"],
+    [{ "payment:credit_cards": "yes", "payment:debit_cards": "yes", "check_date:payment:debit_cards": "2026-06-01" }, "carte", "oui"],
+    [{ "payment:credit_cards": "no", "payment:debit_cards": "no", "check_date:payment:debit_cards": "2026-06-01" }, "carte", "non"],
+    [{ "payment:credit_cards": "no", "payment:debit_cards": "no", "payment:cash": "only", "check_date:payment:cash": "2026-06-01" }, "carte", "non"],
+  ])("la date de la deuxième balise qui donne la même valeur confirme : %o", (tags, field, value) => {
+    const claims = read({ tourism: "alpine_hut", ...tags }).claims.filter((c) => c.field === field);
+    expect(claims.map((c) => [c.value, c.confirmedOn])).toEqual([[value, "2026-06-01"]]);
+  });
+
   it("durées de validité", () => {
     expect(VALID_DAYS).toMatchObject({
       lits: 730, capaciteHiver: 730, cuisine: 730, chiens: 365, especes: 365, carte: 365, nuitee: 365, fermeACle: 365, repas: 365, reservationPossible: 180, reservation: 180,

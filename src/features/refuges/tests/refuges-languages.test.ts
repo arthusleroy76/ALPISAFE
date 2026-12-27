@@ -38,6 +38,25 @@ describe("mots des cinq langues", () => {
   });
 });
 
+describe("mots qui trompaient", () => {
+  it("de : ni « Ort » (le village) ni « Bankkarte » (la carte de débit)", () => {
+    expect(de.facts.carte).toBe("Kartenzahlung");
+    expect(Object.values(de.limits.chiens).join()).toContain("Regeln in der Umgebung");
+    expect(de.limits.fermeACle.non).toBe("Das heißt nicht, dass die Unterkunft geöffnet ist.");
+  });
+
+  it("en : paiement par carte et règles des environs", () => {
+    expect(en.facts.carte).toBe("Card payment");
+    for (const limit of Object.values(en.limits.chiens)) expect(limit).toBe("This says nothing about the dormitories or about rules in the surrounding area.");
+  });
+
+  it.each(LOCALES)("%s : une place s'écrit au singulier", (locale) => {
+    const { catalogueTexts } = refugesTexts(WORDS[locale], locale);
+    const one = { fr: "1 place", en: "1 place", it: "1 posto", es: "1 plaza", de: "1 Platz" };
+    expect(catalogueTexts.valueOf(claim({ field: "capacite", value: "1" }))).toBe(one[locale]);
+  });
+});
+
 const read = (folder: string) =>
   readdirSync(path.join("public/data", folder)).filter((name) => name.endsWith(".json")).map((name) => JSON.parse(readFileSync(path.join("public/data", folder, name), "utf8")) as unknown);
 

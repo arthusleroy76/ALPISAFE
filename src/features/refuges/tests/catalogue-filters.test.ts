@@ -85,4 +85,5 @@ describe("filtres du catalogue", () => {
 it("l'aide du local d'hiver dit l'âge à partir duquel un signalement est écarté", () => {
   expect(VALID_DAYS.espaceHiverExistant).toBe(2 * 365);
   expect(catalogueTexts.winterRoomHint).toContain("plus de 2 ans");
+  expect(catalogueTexts.winterRoomHint).toContain("Une capacité écrite sans signalement n’est pas prise par ce filtre.");
 });

@@ -117,6 +117,20 @@ describe("champs du modèle", () => {
     expect(html).not.toContain("comment obtenir la clé");
   });
 
+  it("capacité d'hiver à une place : au singulier", () => {
+    expect(label("capaciteHiver", "1")).toContain("<dd>1 place<small>");
+  });
+
+  it("local d'hiver « Non » avec une capacité : la contradiction est dite sous la capacité", () => {
+    const denied = "La source se contredit : elle écrit aussi qu’il n’y a pas de local d’hiver.";
+    const capacity = claim({ field: "capaciteHiver", value: "12", ...imported });
+    const room = (value: string) => claim({ field: "espaceHiverExistant", value, ...imported });
+    expect(render(capacity, room("non"))).toContain(`12 places${"<small>OpenStreetMap, fiche modifiée le 1er mars 2026</small>"}<small>${denied}</small>`);
+    expect(render(capacity, room("oui"))).not.toContain(denied);
+    expect(render(capacity)).not.toContain(denied);
+    expect(render(room("non"))).not.toContain(denied);
+  });
+
   it("les champs ajoutés n'entrent pas dans la phrase « Inconnu »", () => {
     expect(render()).toContain("<dt>Inconnu</dt><dd>capacité, eau potable, douche, toilettes, poêle ou cheminée, matelas, repas, électricité et accès en fauteuil</dd>");
   });

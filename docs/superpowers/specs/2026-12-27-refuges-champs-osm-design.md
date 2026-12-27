@@ -45,6 +45,8 @@ Demandé avant de coder (27/12/2026), d'après le wiki d'OpenStreetMap lu ce jou
 
 ## Règles de lecture
 
+Quand plusieurs balises donnent la même valeur (`food` et `dinner`, deux cartes), la date de vérification de l'une d'elles suffit.
+
 Règles communes, inchangées : une balise absente ou d'une valeur qui n'est pas dans le tableau ne donne rien, jamais « non ». Chaque valeur garde la date de modification de l'objet ; elle n'est « vérifiée » que par `check_date:<clé entière>` ou, à défaut, `check_date`. La clé entière remplace la partie avant les deux-points : `check_date:capacity` ne confirme pas `capacity:winter_room`.
 
 | Champ | Balises | Lecture | Natures | Validité |
@@ -73,7 +75,7 @@ L'état « Réservation » garde la valeur `non-necessaire` : un gardien peut la
 
 - **Services et équipements** : après les lignes actuelles, dans cet ordre quand la source dit quelque chose : Lits indiqués (juste après Capacité), Cuisine, Chiens, Espèces, Carte bancaire, Nuitée. Une valeur trop ancienne s'affiche comme aujourd'hui (« Inconnu », puis la dernière information et sa date). Les nouveaux champs n'entrent pas dans la phrase « Inconnu : … » : la fiche a été raccourcie le 27/12/2026 et un bivouac n'a pas à lister « carte bancaire ».
 - **Ouverture** : « Fermé à clé », après la période habituelle. L'état « Ouverture » n'en est jamais déduit.
-- **Espace hiver** : « Capacité du local d'hiver ».
+- **Espace hiver** : « Capacité du local d'hiver ». Le filtre « Local d'hiver signalé » ne lit que `winter_room=yes` : son aide dit qu'une capacité écrite sans signalement n'est pas prise.
 - **Réservation** : « Réservation possible : Oui », « Non » ou « Pour les membres seulement ».
 - Une phrase de limite sous une valeur actuelle, par le même mécanisme que « Cela ne dit pas qu'il est disponible » pour le local d'hiver, rangé en table plutôt qu'écrit dans le composant.
 
@@ -82,7 +84,7 @@ Textes français :
 | Champ | Libellé | Valeurs | Phrase de limite |
 |---|---|---|---|
 | `lits` | Lits indiqués | le nombre | aucune |
-| `capaciteHiver` | Capacité du local d'hiver | « N places » | aucune |
+| `capaciteHiver` | Capacité du local d'hiver | « N places », « 1 place » | si la source écrit aussi « pas de local d'hiver » : La source se contredit : elle écrit aussi qu'il n'y a pas de local d'hiver. |
 | `cuisine` | Cuisine | Oui, Non | sous « Oui » : La source ne dit pas si elle est en libre usage ni ce qu'elle contient. |
 | `chiens` | Chiens | Admis, Non admis, Tenus en laisse, Sur demande | sauf « Non admis » : Cela ne dit rien des dortoirs ni des règles autour du lieu. |
 | `especes` | Espèces | Acceptées, Uniquement | aucune |
@@ -110,7 +112,7 @@ Les quatre autres langues (`en`, `it`, `es`, `de`) reçoivent les mêmes mots. A
 
 - Les fiches gagnent les lignes ci-dessus quand la source les écrit.
 - « Places en hiver » devient « Capacité du local d'hiver », et 253 fiches de plus l'affichent (5 avant, 258 après).
-- 163 fiches ne montrent plus « Dernière information : Non nécessaire » à la réservation, mais « Réservation possible : Non ».
+- 163 fiches ne montrent plus « Non nécessaire » à la réservation (162 en dernière information, 1 comme valeur actuelle), mais « Réservation possible : Non » (au 28/12/2026 : 21 valeurs actuelles, 142 en dernière information).
 - Un « Repas : Oui » dont l'objet n'a pas été modifié depuis plus de 365 jours devient une dernière information.
 - Les fichiers des cases grossissent ; `points.json` garde son format.
 
@@ -127,7 +129,7 @@ Les quatre autres langues (`en`, `it`, `es`, `de`) reçoivent les mêmes mots. A
 
 Écrits par Claude. Chaque langue reste fermée en ligne tant qu'une personne qui la parle ne les a pas relus.
 
-- **Anglais** : « Beds listed », « Overnight stay » (Paid, Free), « Locked », « Cash » avec la valeur « Cash only », « On a lead », les phrases de limite de la cuisine et de la participation.
+- **Anglais** : « Card payment », « Beds listed », « Overnight stay » (Paid, Free), « Locked », « Cash » avec la valeur « Cash only », « On a lead », les phrases de limite de la cuisine et de la participation.
 - **Italien** : « Posti letto indicati », « Capienza del locale invernale », « Pernottamento » (A pagamento, Gratuito), « Solo contanti », « Al guinzaglio », « Solo per i soci ».
 - **Espagnol** : « Pernocta » (De pago, Gratuita), « Capacidad del refugio de invierno », « Atados », « Bajo petición », « Solo para socios ».
-- **Allemand** : « Angegebene Betten », « Abgeschlossen », « Wird angenommen » et « Nur Bargeld », « An der Leine », la phrase de limite de la cuisine.
+- **Allemand** : « Kartenzahlung », « Angegebene Betten », « Abgeschlossen », « Wird angenommen » et « Nur Bargeld », « An der Leine », la phrase de limite de la cuisine.

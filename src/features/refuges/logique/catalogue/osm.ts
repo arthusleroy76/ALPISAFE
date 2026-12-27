@@ -132,12 +132,13 @@ const SERVICES: { field: ServiceField; tags: [string, (value: string) => string 
   { field: "fauteuil", tags: [["wheelchair", yesNo]] },
 ];
 
-function readService({ tags: keys, everyNo }: (typeof SERVICES)[number], tags: Raw): { key: string; value: string } | null {
+/** Toutes les balises qui donnent la valeur retenue : la date de vérification peut ne porter que sur l'une d'elles. */
+function readService({ tags: keys, everyNo }: (typeof SERVICES)[number], tags: Raw): { key: string; value: string }[] {
   const read = keys.map(([key, value]) => ({ key, value: value(text(tags[key])) }));
-  const yes = read.find((entry) => entry.value === "oui");
-  if (yes) return { key: yes.key, value: "oui" };
+  const yes = read.filter((entry) => entry.value === "oui");
   const no = read.filter((entry) => entry.value === "non");
-  return no.length && (!everyNo || no.length === read.length) ? { key: no[0].key, value: "non" } : null;
+  const kept = yes.length ? yes : everyNo && no.length < read.length ? [] : no;
+  return kept.map(({ key }) => ({ key, value: yes.length ? "oui" : "non" }));
 }
 
 const EMAIL = /[\w.+-]+@[\w-]+\.\w/;
@@ -185,11 +186,13 @@ const CARD_TAGS = ["payment:credit_cards", "payment:debit_cards", "payment:cards
 function readCard(tags: Raw): { key: string; value: string }[] {
   const is = (key: string, value: string) => text(tags[key]) === value;
   const [credit, debit, any] = CARD_TAGS;
-  const yes = CARD_TAGS.find((key) => is(key, "yes"));
-  const no = is(any, "no") ? any
-    : is(credit, "no") && is(debit, "no") ? credit
-    : is("payment:cash", "only") ? "payment:cash" : undefined;
-  return [...(yes ? [{ key: yes, value: "oui" }] : []), ...(no ? [{ key: no, value: "non" }] : [])];
+  const yes = CARD_TAGS.filter((key) => is(key, "yes"));
+  const no = [
+    ...(is(any, "no") ? [any] : []),
+    ...(is(credit, "no") && is(debit, "no") ? [credit, debit] : []),
+    ...(is("payment:cash", "only") ? ["payment:cash"] : []),
+  ];
+  return [...yes.map((key) => ({ key, value: "oui" })), ...no.map((key) => ({ key, value: "non" }))];
 }
 
 function namesOf(tags: Raw, main: string | null): OtherName[] {
@@ -233,10 +236,7 @@ export function readStructure({ element, countries, region }: Found, collectedOn
       return found?.value ? [claim(field, found.key, found.value)] : [];
     }),
     ...readCard(tags).map(({ key, value }) => claim("carte", key, value)),
-    ...SERVICES.flatMap((service) => {
-      const found = readService(service, tags);
-      return found ? [claim(service.field, found.key, found.value)] : [];
-    }),
+    ...SERVICES.flatMap((service) => readService(service, tags).map(({ key, value }) => claim(service.field, key, value))),
   ];
   // Une même valeur lue deux fois : une seule information, la confirmée de préférence.
   const same = (a: Claim) => (b: Claim) => a.field === b.field && a.value === b.value;

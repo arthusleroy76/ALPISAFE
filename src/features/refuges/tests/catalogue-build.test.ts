@@ -35,6 +35,11 @@ describe("assemblage du catalogue", () => {
     expect(values(object(1, { tourism: "alpine_hut", fee: "yes", locked: "yes" }))).toEqual([["refuge", ["fermeACle=oui", "nuitee=payante"]]]);
     expect(values(object(1, { tourism: "wilderness_hut", ...free })))
       .toEqual([["cabane", ["cuisine=oui", "fermeACle=non", "lits=20", "nuitee=gratuite"]]]);
+    const place = (tags: Record<string, string>) => ({ type: "node", id: 3, lat: 45.3, lon: 6.3, tags: { name: "Lieu H", ...tags } as Record<string, string> });
+    const kept = { kitchen: "yes", fee: "no", locked: "no" };
+    const all = ["cuisine=oui", "fermeACle=non", "nuitee=gratuite"];
+    expect(values(place({ amenity: "shelter", shelter_type: "basic_hut", ...kept }))).toEqual([["abri", all]]);
+    expect(values(place({ amenity: "shelter", shelter_type: "bivouac", ...kept }))).toEqual([["bivouac", all]]);
     // La cabane réunie à un refuge ne lui apporte pas ce que sa nature interdit.
     const merged = buildCatalogue({
       read: [cell("N45E006", response("FR", object(1, { tourism: "alpine_hut" }), object(2, { tourism: "wilderness_hut", ...free })))],

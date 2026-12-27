@@ -46,6 +46,7 @@ function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
   const shown = facts.filter((fact) => fact.status !== "inconnu");
   const unknown = all ? facts.filter((fact) => fact.status === "inconnu" && !QUIET.includes(fact.field)) : [];
   if (!shown.length && !unknown.length) return null;
+  const noWinterRoom = facts.some((fact) => fact.field === "espaceHiverExistant" && fact.claims.some((claim) => claim.value === "non"));
   return (
     <dl className="sheet-facts">
       {shown.map((fact) => {
@@ -56,6 +57,7 @@ function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
             <dd>
               {factValue(t, fact)}
               {limit && <small>{limit}</small>}
+              {noWinterRoom && fact.field === "capaciteHiver" && <small>{t.winterRoomDenied}</small>}
             </dd>
           </div>
         );
