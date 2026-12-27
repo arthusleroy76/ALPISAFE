@@ -40,7 +40,6 @@ function Valid({ bulletin }: { bulletin: Bra }) {
   return (
     <>
       <dl className="forecast-facts">
-        <div><dt>Massif</dt><dd>{bulletin.massif}</dd></div>
         {bulletin.publishedAt !== null && <div><dt>Diffusion</dt><dd>le {moment(bulletin.publishedAt)}, heure de Paris{bulletin.amended ? " (bulletin modifié)" : ""}</dd></div>}
         <div><dt>Validité</dt><dd>jusqu’au {moment(bulletin.validTo)}, heure de Paris</dd></div>
       </dl>
@@ -108,8 +107,12 @@ export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin d
       {bulletin && state === "valable" && <Valid bulletin={bulletin} />}
       <p><a href={OFFICIAL_BRA} rel="noopener">Lire le bulletin officiel sur meteofrance.com</a></p>
       <p className="hint">
-        Source : <a href="https://meteofrance.com" rel="noopener">Météo-France</a>, <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence" rel="license noopener">Licence Ouverte 2.0</a>.
-        {" "}{bulletin && state === "valable" ? presented : <More label="Présentation du bulletin">{presented}</More>}
+        Source : <a href="https://meteofrance.com" rel="noopener">Météo-France</a>,{" "}
+        <span className="tip-end">
+          <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence" rel="license noopener">Licence Ouverte 2.0</a>.
+          {!(bulletin && state === "valable") && <> <More label="Présentation du bulletin">{presented}</More></>}
+        </span>
+        {bulletin && state === "valable" && ` ${presented}`}
       </p>
     </div>
   );
