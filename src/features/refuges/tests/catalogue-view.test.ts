@@ -31,6 +31,23 @@ describe("liste et carte", () => {
     expect(listed(points, null, null)[0].distanceM).toBeNull();
   });
 
+  it("depuis le centre de la carte, au plus près de lui, sans distance à afficher", () => {
+    const rows = listed(points, null, null, { lat: 45.1, lng: 6.1 });
+    expect(ids(rows)).toEqual(["sans", "z", "a"]);
+    expect(rows.map((row) => row.distanceM)).toEqual([null, null, null]);
+  });
+
+  it("la position de la personne l'emporte sur le centre de la carte", () => {
+    const rows = listed(points, null, { lat: 46, lng: 7 }, { lat: 45, lng: 6 });
+    expect(ids(rows)).toEqual(["a", "sans", "z"]);
+    expect(rows[0].distanceM).toBe(0);
+  });
+
+  it("à égale distance du centre, le nom départage", () => {
+    const same = [point("sans", null, 45, 6), point("z", "Zed", 45, 6), point("a", "Alpha", 45, 6)];
+    expect(ids(listed(same, null, null, { lat: 45.5, lng: 6.5 }))).toEqual(["a", "z", "sans"]);
+  });
+
   it("points de la carte : position, identifiant et catégorie seulement", () => {
     expect(toFeatures(points.slice(0, 1)).features).toEqual([
       { type: "Feature", properties: { id: "z", category: "cabane" }, geometry: { type: "Point", coordinates: [6, 45] } },

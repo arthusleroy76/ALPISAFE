@@ -97,7 +97,8 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [fiche, setFiche] = useState<string | null>(null);
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
-  const [bounds, setBounds] = useState<MapView["bounds"]>();
+  /** La vue dont la liste prend la zone et le centre. */
+  const [listView, setListView] = useState<MapView>();
   const [zoom, setZoom] = useState(INITIAL.zoom);
   const [position, setPosition] = useState<Position | null>(null);
   const [locating, setLocating] = useState<"" | "asking" | "refused" | "failed">("");
@@ -131,8 +132,9 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
   const features = useMemo(() => toFeatures(found), [found]);
   const available = useMemo(() => availableFilters(points, today), [points, today]);
   // Sans recherche, la liste suit la carte ; avec une recherche, elle porte sur tout le catalogue.
-  const area = deferred.query.trim() ? null : bounds ?? null;
-  const rows = useMemo(() => listed(found, area, position), [found, area, position]);
+  const area = deferred.query.trim() ? null : listView?.bounds ?? null;
+  const center = (area && listView) || null;
+  const rows = useMemo(() => listed(found, area, position, center), [found, area, position, center]);
   const noAltitude = useMemo(() => unknownAltitudes(inBounds(points, area), deferred, today), [points, area, deferred, today]);
 
   // Ancienne adresse d'une fiche réunie à une autre : la nouvelle prend sa place.
@@ -156,7 +158,7 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
     lastView.current = next;
     setZoom(next.zoom);
     // Fiche ouverte, la carte va sur son point : la liste garde la zone d'où l'on vient.
-    if (!shownInAddress()) setBounds(next.bounds);
+    if (!shownInAddress()) setListView(next);
   };
 
   const open = useCallback((id: string) => {
@@ -171,7 +173,7 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
   const onFiche = useCallback((id: string | null) => {
     setFiche(id);
     // Ouverte par son adresse, la fiche n'a pas de vue où revenir : la liste suit la carte affichée.
-    if (!id && !opened.current) setBounds(lastView.current.bounds);
+    if (!id && !opened.current) setListView(lastView.current);
   }, []);
   const close = () => {
     if (opened.current) window.history.back();
@@ -314,7 +316,7 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
 
               <h2 ref={listHeading} tabIndex={-1}>{t.list}</h2>
               <p role="status" className="hint">
-                {area ? t.inView(rows.length) : t.everywhere(rows.length)}
+                {!area ? t.everywhere(rows.length) : position ? t.inView(rows.length) : t.inViewFromCentre(rows.length)}
                 {noAltitude > 0 && ` ${t.unknownAltitude(noAltitude)}`}
               </p>
               {rows.length === 0 && <p>{uncovered ? t.outside : t.empty}</p>}

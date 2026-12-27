@@ -102,6 +102,7 @@ export const de: RefugesWords = {
     positionFailed: "Dein Standort ist gerade nicht zu finden. Versuche es erneut, oder verschiebe die Karte.",
     you: "Dein Standort",
     inView: "{count} im sichtbaren Teil der Karte",
+    inViewFromCentre: "{count} im sichtbaren Teil der Karte, nach Abstand zu ihrer Mitte sortiert",
     everywhere: "{count} im ganzen Katalog",
     unknownAltitude: { one: "{count} weggelassen, weil die Höhe nicht bekannt ist.", other: "{count} weggelassen, weil die Höhe nicht bekannt ist." },
     empty: "Hier passt nichts im Katalog zu dieser Anfrage. Das beweist nicht, dass es vor Ort nichts gibt.",

@@ -85,6 +85,7 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
       return unknown.length ? fill(page.unknownStates, { states: list(unknown) }) : "";
     },
     inView: (count: number) => fill(page.inView, { count: number(count) }),
+    inViewFromCentre: (count: number) => fill(page.inViewFromCentre, { count: number(count) }),
     everywhere: (count: number) => fill(page.everywhere, { count: number(count) }),
     unknownAltitude: (count: number) => plural(page.unknownAltitude, count),
     distance: (metres: number) =>
