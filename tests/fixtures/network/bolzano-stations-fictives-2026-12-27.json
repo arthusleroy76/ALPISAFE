@@ -1,0 +1,5 @@
+{"_note":"Données fictives — ne pas utiliser pour une sortie. Forme de /meteo/v1/stations.","type":"FeatureCollection","features":[
+{"type":"Feature","geometry":{"type":"Point","coordinates":[680000,5160000]},"properties":{"SCODE":"90000SF","NAME_D":"Fiktive Alm","NAME_I":"Malga fittizia","ALT":2100.4,"LONG":11.31,"LAT":46.61}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[680100,5160100]},"properties":{"SCODE":"90001SF","NAME_D":"Fiktiver Gipfel","NAME_I":"Fiktiver Gipfel","ALT":2900,"LONG":11.29,"LAT":46.59}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[680200,5160200]},"properties":{"SCODE":"90002PG","NAME_D":"Fiktiver Bach","NAME_I":"Rio fittizio","ALT":300,"LONG":11.3,"LAT":46.6}}
+]}

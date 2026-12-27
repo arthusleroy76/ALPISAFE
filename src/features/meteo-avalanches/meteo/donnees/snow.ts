@@ -13,7 +13,7 @@ import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { PostsAnswer, ReadingsAnswer, StationsAnswer } from "@/features/meteo-avalanches/meteo/donnees/snow-server";
 import type { TyrolAnswer } from "@/features/meteo-avalanches/meteo/donnees/tyrol-server";
 
-export type AlpineSource = "geosphere";
+export type AlpineSource = "geosphere" | "bolzano";
 export type AlpineGroup = { source: AlpineSource; snow: AlpineStationView[]; wind: AlpineStationView[] };
 export type SnowSource = "stations" | "plots" | "france" | "meteoswiss" | "tyrol" | AlpineSource;
 export type NearbySnow =
@@ -90,7 +90,7 @@ async function askTyrol(fetcher: Fetcher, point: Point, now: () => number) {
   return { snow: near.snow.map((entry) => describeTyrolStation(entry, at)), wind: near.wind.map((entry) => describeTyrolStation(entry, at)) };
 }
 
-const ALPINE_PATHS: Record<AlpineSource, string> = { geosphere: "/api/neige/at-geosphere" };
+const ALPINE_PATHS: Record<AlpineSource, string> = { geosphere: "/api/neige/at-geosphere", bolzano: "/api/neige/it-bz" };
 
 /** La liste entière d'un relais d'Autriche ou d'Italie, sans rien envoyer du point. `null` : panne. */
 async function askAlpine(fetcher: Fetcher, source: AlpineSource, point: Point, now: () => number): Promise<AlpineGroup | null> {

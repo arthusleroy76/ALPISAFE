@@ -45,7 +45,16 @@ test("GeoSphere en panne : c'est dit, les autres sources restent", async ({ page
   await expect(measure.getByText("Alpe fictive de Salzbourg")).toHaveCount(0);
 });
 
+test("Haut-Adige : station de la Province de Bolzano, avec sa source", async ({ page }) => {
+  const measure = await askMeasures(page, 46.6, 11.3);
+  const snow = measure.getByRole("listitem").filter({ hasText: "Alpage fictif du Haut-Adige" });
+  await expect(snow).toContainText("Hauteur de neige 69 cm");
+  await expect(snow).toContainText("vent moyen 9 km/h · rafale 36 km/h");
+  await expect(measure.getByRole("link", { name: "Provincia autonoma di Bolzano, Open Data" })).toBeVisible();
+});
+
 test("la page des sources cite les stations d'Autriche et d'Italie", async ({ page }) => {
   await page.goto("/fr/sources");
   await expect(page.getByRole("row", { name: /GeoSphere Austria/ })).toContainText("aucune coordonnée ne part");
+  await expect(page.getByRole("row", { name: /Stations du Haut-Adige/ })).toContainText("CC0");
 });

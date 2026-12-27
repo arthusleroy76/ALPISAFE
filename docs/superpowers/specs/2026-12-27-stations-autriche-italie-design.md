@@ -18,3 +18,10 @@ Ajout au bloc « Neige au sol et mesures de stations ». Pas de nouvel écran. R
 - Vent `FF` et rafale `FFX` publiés en m/s, convertis en km/h. `SCHNEE` négatif (-1 observé le 27/12, sens non documenté sur la page du jeu) : « non fourni ».
 - Coupure : `NEXT_PUBLIC_GEOSPHERE_URL=off`.
 - Limites : données brutes (« Rohdaten ») ; une station qui n’a rien transmis depuis 4 h disparaît de la liste.
+
+## Province de Bolzano
+
+- `/api/neige/it-bz`. `geoservices.buergernetz.bz.it/services/meteo/v1` retenu plutôt que `api-weather.services.siag.it` : valeurs numériques, une heure par capteur, altitude et position en degrés.
+- `/sensors` toutes les 10 minutes au plus, `/stations` une fois par jour. `WG` et `WG.BOE` en m/s, convertis. Heures « CET » ou « CEST ».
+- Nom affiché : allemand, suivi de l’italien quand il diffère.
+- Coupure : `NEXT_PUBLIC_BOLZANO_METEO_URL=off`.

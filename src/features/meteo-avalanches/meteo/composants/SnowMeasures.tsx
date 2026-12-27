@@ -237,7 +237,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
   const france = providers.nivoFr.enabled;
   const swiss = providers.meteoSwiss.enabled ? providers.meteoSwiss.url : undefined;
   const tyrol = providers.tyrolStations.enabled;
-  const alpine = (["geosphere"] as const satisfies readonly AlpineSource[]).filter((source) => providers[source].enabled);
+  const alpine = (["geosphere", "bolzano"] as const satisfies readonly AlpineSource[]).filter((source) => providers[source].enabled);
   const ask = async () => {
     const request = (latest.current += 1);
     setStep("asking");

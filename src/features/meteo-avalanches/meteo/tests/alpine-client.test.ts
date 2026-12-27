@@ -12,18 +12,18 @@ const station: AlpineStation = {
 };
 const none = { slf: false, france: false, now };
 const list = () => Response.json({ status: "ok", stations: [station], receivedAt: 1 });
-const paths = (fetcher: ReturnType<typeof vi.fn>) => fetcher.mock.calls.map((call) => call[0]);
+const paths = (fetcher: ReturnType<typeof vi.fn>) => fetcher.mock.calls.map((call) => (call as unknown[])[0]);
 
 describe("stations d'Autriche et d'Italie vues du navigateur", () => {
   it("demande la liste de GeoSphere sans coordonnée et choisit sur place", async () => {
-    const fetcher = vi.fn(async (_path: string) => list());
+    const fetcher = vi.fn(async () => list());
     const answer = await fetchNearbySnow(salzburg, { ...none, alpine: ["geosphere"], fetcher });
     expect(paths(fetcher)).toEqual(["/api/neige/at-geosphere"]);
     expect(answer.status === "ok" && answer.alpine.map((a) => [a.source, a.snow.map((s) => s.name)])).toEqual([["geosphere", ["Station fictive"]]]);
   });
 
   it("au-delà de 40 km : rien ; une source en panne n'efface pas les autres", async () => {
-    const far = vi.fn(async (_path: string) => list());
+    const far = vi.fn(async () => list());
     expect(await fetchNearbySnow({ lat: 45, lng: 6 }, { ...none, alpine: ["geosphere"], fetcher: far })).toEqual({ status: "none" });
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const mixed = vi.fn(async (path: string) =>
@@ -35,7 +35,7 @@ describe("stations d'Autriche et d'Italie vues du navigateur", () => {
   });
 
   it("ne demande rien quand aucune source n'est ouverte", async () => {
-    const fetcher = vi.fn(async (_path: string) => list());
+    const fetcher = vi.fn(async () => list());
     await fetchNearbySnow(salzburg, { ...none, fetcher });
     expect(fetcher).not.toHaveBeenCalled();
   });
