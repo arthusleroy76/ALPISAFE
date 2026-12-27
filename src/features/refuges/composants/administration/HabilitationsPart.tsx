@@ -161,7 +161,7 @@ function List({ catalogue, sending, send, habilitations, failed, reload }: PartP
         {habilitations?.length === 0 && <p>{g.empty}</p>}
         {habilitations && habilitations.length > 0 && shown?.length === 0 && <p>{g.noMatch}</p>}
       </div>
-      {habilitations && habilitations.length >= 500 && <p className="hint">{t.capped(500)}</p>}
+      {habilitations && habilitations.length >= 500 && <p className="hint">{g.capped}</p>}
       <ul className="radm-list">
         {shown?.map((item) => (
           <li key={item.id}>
@@ -204,14 +204,14 @@ function Grant({ item, catalogue, busy, onRevoke }: {
       {item.grantedOn && <p className="hint">{g.grantedOn(item.grantedOn)}</p>}
       {asking ? (
         <div className="radm-confirm">
-          <p className="notice notice-warn" ref={warning} tabIndex={-1}>{g.revokeWarning}</p>
+          <p className="notice notice-warn" id={`${title}-warning`} ref={warning} tabIndex={-1}>{g.revokeWarning(item.email ?? t.noAccount, catalogue.full(item.structure))}</p>
           <label className="radm-check">
             <input type="checkbox" checked={withdraw} onChange={(e) => setWithdraw(e.target.checked)} />
             <span>{g.revokePublished}</span>
           </label>
           <div className="radm-actions">
-            <button type="button" className="button button-primary" disabled={busy} onClick={() => onRevoke(item, withdraw)}>{g.revokeConfirm}</button>
-            <button type="button" className="button" disabled={busy} onClick={() => { cancelled.current = true; setAsking(false); }}>{g.cancel}</button>
+            <button type="button" className="button button-primary" disabled={busy} aria-describedby={`${title}-warning`} onClick={() => onRevoke(item, withdraw)}>{g.revokeConfirm}</button>
+            <button type="button" className="button" disabled={busy} aria-describedby={`${title}-warning`} onClick={() => { cancelled.current = true; setWithdraw(false); setAsking(false); }}>{g.cancel}</button>
           </div>
         </div>
       ) : (

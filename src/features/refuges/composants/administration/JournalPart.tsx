@@ -32,7 +32,7 @@ export function JournalPart({ catalogue, lost }: PartProps) {
       <StructureSearch catalogue={catalogue} label={j.filter} action={j.see} onPick={setStructure} />
       {structure && (
         <div className="radm-filtered">
-          <p>{j.filtered(catalogue.name(structure))}</p>
+          <p>{j.filtered(catalogue.full(structure))}</p>
           <button type="button" className="button" onClick={(event) => {
             event.currentTarget.closest("[role=tabpanel]")?.querySelector<HTMLInputElement>("input[type=search]")?.focus();
             setStructure(null);

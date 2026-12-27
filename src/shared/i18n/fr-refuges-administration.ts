@@ -19,7 +19,6 @@ export const frAdministration = {
   catalogueFailed: "Le catalogue des refuges n’a pas pu être lu : les noms manquent.",
   unknownStructure: (id: string) => `${id} (absent du catalogue)`,
   unnamed: "Lieu sans nom",
-  altitude: (metres: number) => `${metres.toLocaleString("fr-FR")} m`,
   noAccount: "compte supprimé",
   capped: (count: number) => `La liste s’arrête aux ${count} premières lignes : traite-les pour voir la suite.`,
 
@@ -87,7 +86,8 @@ export const frAdministration = {
     grantedOn: (day: string) => `Accordée le ${declaredDay(day)}`,
     expired: (day: string) => `Expirée depuis le ${declaredDay(day)}`,
     revoke: "Retirer l’habilitation",
-    revokeWarning: "L’accès tombe aussitôt. Ses propositions en attente sont retirées.",
+    capped: "Seules les 500 habilitations les plus récentes sont affichées et cherchées.",
+    revokeWarning: (who: string, place: string) => `Compte ${who}, sur ${place}. L’accès tombe aussitôt. Ses propositions en attente sont retirées.`,
     revokePublished: "Retirer aussi ses déclarations publiées",
     revokeConfirm: "Confirmer le retrait",
     cancel: "Annuler",
@@ -99,10 +99,11 @@ export const frAdministration = {
     empty: "Aucune déclaration à actualiser.",
     age: (days: number) => `Confirmée il y a ${plural(days, "jour")}`,
     stale: "Sa durée est passée.",
-    announced: "Fermeture datée : la fiche l’affiche encore comme annoncée.",
+    announced: "Annonce datée : la fiche l’affiche encore comme annoncée.",
     upcoming: "La période n’a pas commencé.",
     withdraw: "Retirer",
-    warning: "La déclaration disparaît de la fiche. Elle reste au journal.",
+    warning: (who: string, place: string, field: string) =>
+      `Compte ${who}, sur ${place}, champ « ${field} ». La déclaration disparaît de la fiche. Elle reste au journal.`,
     withdrawn: (what: string) => `Déclaration retirée : ${what}.`,
   },
 
@@ -130,6 +131,7 @@ export const frAdministration = {
 
   search: {
     none: "Aucun lieu à ce nom dans le catalogue.",
-    more: (count: number) => `${count} autres lieux : précise le nom.`,
+    more: (count: number) => `Voir plus (${count} ${count > 1 ? "autres lieux" : "autre lieu"})`,
+    picked: (name: string) => `Refuge choisi : ${name}.`,
   },
 };

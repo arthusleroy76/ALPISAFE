@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createCatalogue } from "@/features/refuges/donnees/catalogue";
-import { applyFilters, NO_FILTER } from "@/features/refuges/logique/catalogue/filters";
+import { placeLabels } from "@/features/refuges/logique/catalogue/homonymes";
 import type { Point } from "@/features/refuges/logique/catalogue/points";
+import { searchByName } from "@/features/refuges/logique/catalogue/recherche-nom";
 import type { DeclarationOutcome } from "@/features/refuges/logique/declarations";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors } from "@/shared/i18n/fr-refuges-declarations";
@@ -17,7 +18,7 @@ export type Catalogue = {
   points: Point[];
   /** Nom d'un lieu, ou son identifiant s'il n'est pas au catalogue. */
   name: (id: string) => string;
-  /** Altitude, pays et massif connus : ce qui départage les homonymes. */
+  /** Ce qui départage les homonymes : altitude, pays, massif, et les coordonnées au besoin. */
   where: (id: string) => string;
   /** Nom suivi de `where`, pour les messages et les libellés. */
   full: (id: string) => string;
@@ -58,11 +59,8 @@ export function useCatalogue(): { catalogue: Catalogue; retry: () => void } {
       if (point) return point.name ?? `${t.unnamed} (${id})`;
       return ready ? t.unknownStructure(id) : id;
     };
-    const where = (id: string) => {
-      const point = byId.get(current(id));
-      if (!point) return "";
-      return [point.altitude === null ? null : t.altitude(point.altitude), point.countries.join(", "), point.massif].filter(Boolean).join(" · ");
-    };
+    const places = placeLabels(points);
+    const where = (id: string) => places.get(current(id)) ?? "";
     return {
       ready,
       failed: loaded === "failed",
@@ -175,39 +173,54 @@ export function StructureSearch({ catalogue, label, action, onPick }: {
   onPick: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(RESULTS);
+  /** Rang du premier résultat découvert par « Voir plus » : le clavier y va, le bouton pouvant disparaître. */
+  const [revealed, setRevealed] = useState<number | null>(null);
+  const [picked, setPicked] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const found = query.trim() ? applyFilters(catalogue.points, { ...NO_FILTER, query }, parisToday()) : [];
+  const list = useRef<HTMLUListElement>(null);
+  const found = searchByName(catalogue.points, query, parisToday());
+
+  useEffect(() => {
+    if (revealed !== null) list.current?.querySelectorAll("button")[revealed]?.focus();
+  }, [revealed]);
   return (
     <div className="radm-search">
       <label className="radm-field">
         <span>{label}</span>
         <input
           ref={input} type="search" autoComplete="off" value={query} disabled={!catalogue.ready}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { setQuery(event.target.value); setShown(RESULTS); setRevealed(null); setPicked(""); }}
           onKeyDown={(event) => { if (event.key === "Enter") event.preventDefault(); }}
         />
       </label>
       <div aria-live="polite">
         {query.trim() && catalogue.ready && found.length === 0 && <p className="hint">{t.search.none}</p>}
-        {found.length > RESULTS && <p className="hint">{t.search.more(found.length - RESULTS)}</p>}
+        {picked && <p className="sr-only">{t.search.picked(picked)}</p>}
       </div>
       {found.length > 0 && (
-        <ul className="radm-results">
-          {found.slice(0, RESULTS).map((point) => {
+        <ul className="radm-results" ref={list}>
+          {found.slice(0, shown).map((point) => {
             const where = catalogue.where(point.id);
             return (
               <li key={point.id}>
                 <button
                   type="button" aria-label={action(catalogue.full(point.id))}
-                  onClick={() => { onPick(point.id); setQuery(""); input.current?.focus(); }}
+                  onClick={() => { onPick(point.id); setPicked(catalogue.full(point.id)); setQuery(""); input.current?.focus(); }}
                 >
-                  <b>{catalogue.name(point.id)}</b>
+                  {/* L'espace compte : sans lui, le texte visible colle le nom au lieu et ne figure plus dans le libellé. */}
+                  <b>{catalogue.name(point.id)}</b>{" "}
                   <span>{where}</span>
                 </button>
               </li>
             );
           })}
         </ul>
+      )}
+      {found.length > shown && (
+        <button type="button" className="button" onClick={() => { setRevealed(shown); setShown(shown + RESULTS); }}>
+          {t.search.more(found.length - shown)}
+        </button>
       )}
     </div>
   );

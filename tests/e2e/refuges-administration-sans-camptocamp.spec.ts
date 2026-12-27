@@ -36,12 +36,12 @@ type Call = { name: string; args: Record<string, unknown> };
 type Fake = {
   admin: boolean; calls: Call[]; errors: Record<string, string>; down: Set<string>;
   /** Réponses retenues : le parcours les libère quand il veut. */
-  gates: Record<string, Promise<void>>; points: typeof POINTS; moved: Record<string, string>; catalogueDown: boolean;
+  gates: Record<string, Promise<void>>; published: Record<string, unknown>[] | null; points: typeof POINTS; moved: Record<string, string>; catalogueDown: boolean;
   pending: Record<string, unknown>[]; outdated: Record<string, unknown>[]; habilitations: Record<string, unknown>[]; journal: Record<string, unknown>[];
 };
 
 const fake = (over: Partial<Fake> = {}): Fake => ({
-  admin: true, calls: [], errors: {}, down: new Set(), gates: {}, points: POINTS, moved: {}, catalogueDown: false, pending: [], outdated: [], habilitations: [], journal: [], ...over,
+  admin: true, calls: [], errors: {}, down: new Set(), gates: {}, published: null, points: POINTS, moved: {}, catalogueDown: false, pending: [], outdated: [], habilitations: [], journal: [], ...over,
 });
 
 const json = async (route: Route, status: number, body: unknown) => {
@@ -67,8 +67,9 @@ async function mock(page: Page, db: Fake) {
     if (db.errors[name]) return json(route, 400, { code: "P0001", message: db.errors[name] });
     if (name === "refuge_mon_espace") return json(route, 200, { administrateur: db.admin, habilitations: [] });
     if (name === "refuge_admin_declarations") return json(route, 200, args.p_filtre === "perimees" ? db.outdated : db.pending);
-    if (name === "refuge_mes_declarations") {
-      return json(route, 200, [declaration({ id: "p1", etat: "publiee", structure: args.p_structure, valeur: "oui", role: "gardien", de_moi: false })]);
+    if (name === "refuge_declarations_publiques") {
+      const [first] = args.p_structures as string[];
+      return json(route, 200, db.published ?? [declaration({ structure: first, valeur: "oui", role: "gardien" })]);
     }
     if (name === "refuge_admin_habilitations") return json(route, 200, db.habilitations);
     if (name === "refuge_admin_journal") {
@@ -321,14 +322,14 @@ test("droit retiré en cours d'usage : l'écran redevient introuvable", async ({
 
 test("« Accepter » attend la relecture du publié après une décision, même si une réponse tarde", async ({ page }) => {
   const db = fake({ pending: [declaration({}), declaration({ id: "d2", structure: COL })] });
-  const release = hold(db, "refuge_mes_declarations");
+  const release = hold(db, "refuge_declarations_publiques");
   const panel = await open(page, db);
   await expect(panel.getByRole("article")).toHaveCount(2);
   const second = panel.getByRole("article").nth(1);
   await expect(second.getByRole("button", { name: "Accepter" })).toBeDisabled();
   release();
   await expect(second.getByRole("button", { name: "Accepter" })).toBeEnabled();
-  const releaseNext = hold(db, "refuge_mes_declarations");
+  const releaseNext = hold(db, "refuge_declarations_publiques");
   await panel.getByRole("article").first().getByRole("button", { name: "Refuser" }).click();
   await expect(panel.getByRole("article")).toHaveCount(1);
   const left = panel.getByRole("article");
@@ -447,4 +448,100 @@ test("clavier : « Réessayer » au premier écran et après « plus anciennes �
   await panel.getByRole("button", { name: "Réessayer" }).press("Enter");
   await expect(panel.getByRole("article")).toHaveCount(60);
   await expect(panel.getByRole("article").nth(50)).toBeFocused();
+});
+
+/** Catalogue fictif d'une liste de noms, tous à la même altitude et dans le même massif. */
+const catalogueOf = (names: string[]): typeof POINTS => ({
+  ...POINTS,
+  id: names.map((_, i) => `r${String(i + 1).padStart(12, "0")}`),
+  name: names,
+  category: names.map(() => 0), lat: names.map((_, i) => 45 + i / 100), lng: names.map(() => 6.1),
+  altitude: names.map(() => 2000), countries: names.map(() => "FR"), massif: names.map(() => 0),
+});
+
+test("recherche : le nom exact d'abord, « Voir plus » jusqu'au dernier, le choix annoncé", async ({ page }) => {
+  const names = [...Array.from({ length: 20 }, (_, i) => `Chalet de la Pra ${i + 1}`), "Refuge de La Pra"];
+  const panel = await open(page, fake({ points: catalogueOf(names) }), "Habilitations");
+  await panel.getByLabel("Ajouter un refuge").fill("Refuge de La Pra");
+  const results = panel.getByRole("button", { name: /^Ajouter / });
+  await expect(results).toHaveCount(8);
+  await expect(results.first()).toHaveAccessibleName(/^Ajouter Refuge de La Pra,/);
+  await noViolation(page);
+  const more = panel.getByRole("button", { name: /^Voir plus/ });
+  await more.press("Enter");
+  await expect(results).toHaveCount(16);
+  await expect(results.nth(8)).toBeFocused();
+  await more.click();
+  await expect(results).toHaveCount(21);
+  await expect(more).toHaveCount(0);
+  await results.last().click();
+  await expect(panel.locator("[aria-live]").filter({ hasText: "Refuge choisi : Chalet de la Pra 20" })).toBeAttached();
+});
+
+test("homonymes de même altitude et massif : les coordonnées les départagent", async ({ page }) => {
+  const panel = await open(page, fake({ points: catalogueOf(["Cabane jumelle", "Cabane jumelle"]) }), "Habilitations");
+  await panel.getByLabel("Ajouter un refuge").fill("jumelle");
+  await expect(panel.getByRole("button", { name: /^Ajouter .*45,000° N/ })).toHaveCount(1);
+  await expect(panel.getByRole("button", { name: /^Ajouter .*45,010° N/ })).toHaveCount(1);
+});
+
+test("publié d'un refuge réuni : un seul appel, la dernière déclarée l'emporte", async ({ page }) => {
+  const OLD = "r0000000000aa";
+  const db = fake({
+    moved: { [OLD]: LAC }, pending: [declaration({})],
+    // Même jour : seul l'ordre rendu par la base les départage.
+    published: [declaration({ structure: OLD, valeur: "non", role: "gardien" }), declaration({ valeur: "oui", role: "gardien" })],
+  });
+  const panel = await open(page, db);
+  const item = panel.getByRole("article");
+  await expect(item.getByRole("button", { name: "Accepter" })).toBeEnabled();
+  await expect(item).not.toContainText("Eau disponible");
+  await expect(item).toContainText("Pas d’eau");
+  expect(db.calls.filter((call) => call.name === "refuge_declarations_publiques").map((call) => call.args)).toEqual([{ p_structures: [LAC, OLD] }]);
+});
+
+test("plus de cinq identifiants : toutes les valeurs publiées du champ sont montrées", async ({ page }) => {
+  const moved = Object.fromEntries(["a", "b", "c", "d", "e"].map((letter) => [`r0000000000a${letter}`, LAC]));
+  const db = fake({ moved, pending: [declaration({})], published: [declaration({ valeur: "non", role: "gardien" }), declaration({ valeur: "oui", role: "gardien" })] });
+  const panel = await open(page, db);
+  const item = panel.getByRole("article");
+  await expect(item.getByRole("button", { name: "Accepter" })).toBeEnabled();
+  await expect(item).toContainText("Eau disponible");
+  const asked = db.calls.filter((call) => call.name === "refuge_declarations_publiques").map((call) => (call.args.p_structures as string[]).length);
+  expect(asked.sort()).toEqual([1, 5]);
+});
+
+test("retraits : l'avertissement nomme le compte, le refuge et le champ ; « Annuler » décoche", async ({ page }) => {
+  const db = fake({
+    habilitations: [{ id: "h1", adresse: GARDIENNE, structure: LAC, role: "gardien", publication_directe: true, expire_le: null, accordee_le: day(-1) }],
+    outdated: [declaration({ etat: "publiee", role: "gardien", debut: day(-40), declare_le: day(-40), confirme_le: day(-40) })],
+  });
+  const panel = await open(page, db, "Habilitations");
+  const item = panel.getByRole("article");
+  await item.getByRole("button", { name: "Retirer l’habilitation" }).click();
+  for (const name of ["Confirmer le retrait", "Annuler"]) {
+    await expect(item.getByRole("button", { name })).toHaveAccessibleDescription(new RegExp(`${GARDIENNE}.*Refuge fictif du Lac`));
+  }
+  await item.getByLabel("Retirer aussi ses déclarations publiées").check();
+  await item.getByRole("button", { name: "Annuler" }).click();
+  await item.getByRole("button", { name: "Retirer l’habilitation" }).click();
+  await expect(item.getByLabel("Retirer aussi ses déclarations publiées")).not.toBeChecked();
+  await page.getByRole("tab", { name: "À actualiser" }).click();
+  await panel.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Confirmer le retrait" })).toHaveAccessibleDescription(new RegExp(`${GARDIENNE}.*Refuge fictif du Lac.*Eau au refuge`));
+});
+
+test("journal filtré : le titre départage ; fermeture ou non, « annonce datée » ; plafond des habilitations", async ({ page }) => {
+  const db = fake({
+    outdated: [declaration({ etat: "publiee", role: "gardien", debut: day(-40), fin: day(10), declare_le: day(-40), confirme_le: day(-40) })],
+    habilitations: Array.from({ length: 500 }, (_, i) => ({ id: `h${i}`, adresse: `g${i}@exemple.test`, structure: LAC, role: "gardien", publication_directe: true, expire_le: null, accordee_le: day(-1) })),
+  });
+  const panel = await open(page, db, "Journal");
+  await panel.getByLabel("Filtrer par refuge").fill("lac");
+  await panel.getByRole("button", { name: /^Voir Refuge fictif du Lac/ }).click();
+  await expect(panel.getByText(/^Refuge affiché : Refuge fictif du Lac, 2.100 m/)).toBeVisible();
+  await page.getByRole("tab", { name: "À actualiser" }).click();
+  await expect(panel.getByRole("article")).toContainText("Annonce datée");
+  await page.getByRole("tab", { name: "Habilitations" }).click();
+  await expect(panel).toContainText("Seules les 500 habilitations les plus récentes sont affichées et cherchées.");
 });

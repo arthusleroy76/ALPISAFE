@@ -74,10 +74,12 @@ function Stale({ item, catalogue, busy, onWithdraw }: {
       ]} />
       {asking ? (
         <div className="radm-confirm">
-          <p className="notice notice-warn" ref={warning} tabIndex={-1}>{o.warning}</p>
+          <p className="notice notice-warn" id={`${title}-warning`} ref={warning} tabIndex={-1}>
+            {o.warning(item.email ?? t.noAccount, catalogue.full(item.structure), declaredFields[item.field].label)}
+          </p>
           <div className="radm-actions">
-            <button type="button" className="button button-primary" disabled={busy} onClick={() => onWithdraw(item)}>{t.grants.revokeConfirm}</button>
-            <button type="button" className="button" disabled={busy} onClick={() => { cancelled.current = true; setAsking(false); }}>{t.grants.cancel}</button>
+            <button type="button" className="button button-primary" disabled={busy} aria-describedby={`${title}-warning`} onClick={() => onWithdraw(item)}>{t.grants.revokeConfirm}</button>
+            <button type="button" className="button" disabled={busy} aria-describedby={`${title}-warning`} onClick={() => { cancelled.current = true; setAsking(false); }}>{t.grants.cancel}</button>
           </div>
         </div>
       ) : (

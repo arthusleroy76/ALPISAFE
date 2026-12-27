@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { adminDeclarations, decideDeclaration, ownDeclarations } from "@/features/refuges/donnees/declarations";
-import { declaredToday, isAcceptableText, upcoming, type AdminDeclaration, type OwnDeclaration } from "@/features/refuges/logique/declarations";
+import { adminDeclarations, decideDeclaration, publicDeclarations } from "@/features/refuges/donnees/declarations";
+import { declaredToday, isAcceptableText, upcoming, type AdminDeclaration } from "@/features/refuges/logique/declarations";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors, declaredDay, declaredFields, declaredPeriod, declaredRoles, declaredValue } from "@/shared/i18n/fr-refuges-declarations";
 import { Facts, ListState, parisToday, Place, useAnnounce, useLoad, type PartProps } from "./common";
@@ -84,7 +84,14 @@ function Proposal({ item, catalogue, lost, round, busy, onDecide }: Pick<PartPro
   );
 }
 
-/** Ce que la fiche montre pour ce champ, lu par la fonction des gardiens, ouverte à l'administrateur. */
+/** La lecture publique prend 5 identifiants au plus. */
+const MERGEABLE = 5;
+
+/**
+ * Ce que la fiche montre pour ce champ, par la lecture publique : un seul appel rend les lignes de tous les
+ * identifiants de la dernière déclarée à la première, l'ordre qui départage. Au-delà de 5 identifiants, les appels
+ * ne sont plus comparables : toutes les valeurs publiées sont montrées, sans en choisir une.
+ */
 function Published({ item, ids, token, lost, onRead }: {
   item: AdminDeclaration;
   ids: string[];
@@ -94,7 +101,9 @@ function Published({ item, ids, token, lost, onRead }: {
 }) {
   const key = ids.join(" ");
   const load = useCallback(async () => {
-    const answers = await Promise.all(key.split(" ").map(ownDeclarations));
+    const all = key.split(" ");
+    const chunks = Array.from({ length: Math.ceil(all.length / MERGEABLE) }, (_, i) => all.slice(i * MERGEABLE, (i + 1) * MERGEABLE));
+    const answers = await Promise.all(chunks.map(publicDeclarations));
     const outcome = answers.find((answer) => answer.outcome !== "ok")?.outcome ?? "ok";
     return { outcome, declarations: answers.flatMap((answer) => answer.declarations) };
   }, [key]);
@@ -106,9 +115,10 @@ function Published({ item, ids, token, lost, onRead }: {
 
   const { current, next } = useMemo(() => {
     const today = parisToday();
-    const same: OwnDeclaration[] = (data?.declarations ?? []).filter((d) => d.field === item.field);
-    return { current: declaredToday(same, today), next: upcoming(same, today) };
-  }, [data, item.field]);
+    const same = (data?.declarations ?? []).filter((d) => d.field === item.field);
+    const groups = ids.length > MERGEABLE ? same.map((d) => [d]) : [same];
+    return { current: groups.flatMap((group) => declaredToday(group, today)), next: upcoming(same, today) };
+  }, [data, item.field, ids.length]);
 
   return (
     <div className="radm-published">
@@ -116,9 +126,9 @@ function Published({ item, ids, token, lost, onRead }: {
       {failed && <p className="notice notice-warn">{t.pending.publishedFailed}</p>}
       <ListState failed={failed} loading={!data && !failed} onRetry={reload} />
       {data && current.length === 0 && <p>{t.pending.nothing}</p>}
-      {current.flatMap(({ status, declarations }) =>
-        declarations.map((d) => (
-          <p key={d.id}>
+      {current.flatMap(({ status, declarations }, group) =>
+        declarations.map((d, i) => (
+          <p key={`${group}-${i}`}>
             <b>{declaredValue(d.field, d.value)}</b>
             {status === "a-actualiser" ? `, ${t.pending.stale}` : status === "annonce" ? `, ${t.pending.announced}` : ""}
             <span className="hint">{declaredPeriod(d.start, d.end)} · {t.pending.confirmed(declaredRoles[d.role], declaredDay(d.confirmedOn))}</span>
@@ -127,8 +137,8 @@ function Published({ item, ids, token, lost, onRead }: {
       {next.length > 0 && (
         <>
           <h3>{t.pending.upcoming}</h3>
-          {next.map((d) => (
-            <p key={d.id}><b>{declaredValue(d.field, d.value)}</b><span className="hint">{declaredPeriod(d.start, d.end)}</span></p>
+          {next.map((d, i) => (
+            <p key={i}><b>{declaredValue(d.field, d.value)}</b><span className="hint">{declaredPeriod(d.start, d.end)}</span></p>
           ))}
         </>
       )}
