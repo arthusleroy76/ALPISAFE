@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
+import { watchDay } from "@/features/refuges/composants/watch-day";
 import { applyFilters, availableFilters, NO_FILTER, unknownAltitudes, type Filters } from "@/features/refuges/logique/catalogue/filters";
 import { covers, inBounds, listed, toFeatures } from "@/features/refuges/logique/catalogue/view";
 import type { DeclaredWords } from "@/shared/i18n/refuges/declarations/fr";
@@ -66,9 +67,9 @@ type Position = { lat: number; lng: number };
 
 /** `?fiche=` vide compte comme aucune fiche. */
 const shownInAddress = () => !!new URLSearchParams(window.location.search).get("fiche");
-const subscribeNever = () => () => {};
 /** « AAAA-MM-JJ » à l'heure de la personne. */
 const localDay = () => new Date().toLocaleDateString("sv-SE");
+const subscribeDay = (changed: () => void) => watchDay(localDay, changed);
 
 type Props = {
   intro: ReactNode;
@@ -104,7 +105,7 @@ function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "wor
   const [locating, setLocating] = useState<"" | "asking" | "refused" | "failed">("");
   const [mapDown, setMapDown] = useState(false);
   // Le jour de la personne : une page gardée en cache ne doit pas vieillir une information d'un jour sur l'autre.
-  const today = useSyncExternalStore(subscribeNever, localDay, () => "");
+  const today = useSyncExternalStore(subscribeDay, localDay, () => "");
 
   const api = useRef<MapApi | null>(null);
   const list = useRef<HTMLDivElement>(null);

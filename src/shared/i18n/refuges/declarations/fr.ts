@@ -11,6 +11,7 @@ export const fr = {
   title: "Déclaré par le refuge",
   loading: "Lecture des déclarations…",
   failed: "Les déclarations du refuge n’ont pas pu être lues. Cela ne veut pas dire qu’il n’a rien déclaré.",
+  outdated: "Les déclarations du refuge n’ont pas pu être relues : ce qui est affiché n’est peut-être plus à jour.",
   reload: "Recharger la page",
   read: "Déclarations lues.",
   none: "Le refuge n’a rien déclaré ici. Cela ne dit pas qu’il est ouvert ou fermé.",

@@ -4,7 +4,8 @@
  * Bloc « Déclaré par le refuge » de la fiche publique. Chargé seulement si le réseau gardiens est allumé ; ses mots
  * viennent de la page, qui les a avant lui.
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { watchDay } from "@/features/refuges/composants/watch-day";
 import { publicDeclarations } from "@/features/refuges/donnees/declarations";
 import { readState, STATE_VALUES, type State, type StateField } from "@/features/refuges/logique/catalogue/claims";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
@@ -17,6 +18,9 @@ const fill = (template: string, values: Record<string, string>) => template.repl
 /** Les jours des déclarations sont ceux de Paris, quel que soit le fuseau de l'appareil. */
 const parisDay = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
+/** Au-delà, la lecture passe pour ratée ; une réponse plus tardive s'affiche quand même. */
+const ANSWER_MS = 10_000;
+
 /** Les champs sous « À venir » descendent d'un niveau et gardent l'allure des autres. */
 const LATER_TITLE = { margin: 0, fontSize: ".82rem", fontWeight: 400, color: "var(--as-ink-muted)" };
 
@@ -24,7 +28,11 @@ const LATER_TITLE = { margin: 0, fontSize: ".82rem", fontWeight: 400, color: "va
 export const declarationIds = (id: string, moved: Record<string, string>): string[] =>
   [id, ...Object.keys(moved).filter((old) => moved[old] === id)].slice(0, 5);
 
-export type DeclaredRead = { status: "loading" } | { status: "failed" } | { status: "ok"; declarations: Declaration[] };
+export type DeclaredRead =
+  | { status: "loading" }
+  | { status: "failed" }
+  /** `reread` : une relecture a échoué, ou est redemandée après un échec. Les déclarations déjà lues restent affichées. */
+  | { status: "ok"; declarations: Declaration[]; reread?: "loading" | "failed" };
 
 type EntryProps = {
   declaration: Declaration;
@@ -119,6 +127,10 @@ type ViewProps = {
 export function DeclaredView({ read, structure, today, sheetDay, words, retry, retried }: ViewProps) {
   const { catalogueTexts } = useTexts();
   const title = useRef<HTMLHeadingElement>(null);
+  // Une relecture réussie retire les boutons, même quand le clavier est sur l'un d'eux : le focus reste sur le bloc.
+  const keepFocus = useCallback((actions: HTMLDivElement) => () => {
+    if (actions.contains(document.activeElement)) title.current?.focus({ preventScroll: true });
+  }, []);
   // Dans l'ordre de l'espace gardien, pas dans celui des durées de validité.
   const order = Object.keys(words.fields);
   const current = read.status === "ok"
@@ -136,15 +148,20 @@ export function DeclaredView({ read, structure, today, sheetDay, words, retry, r
     return { declaration, status, differs };
   });
   const listed = current.length + later.length;
+  const reread = read.status === "ok" ? read.reread : undefined;
+  const failed = read.status === "failed" || reread === "failed";
+  const message = read.status === "loading" || reread === "loading" ? words.loading
+    : failed ? (listed > 0 ? words.outdated : words.failed)
+      : listed > 0 ? words.read : words.none;
   return (
     <section className="sheet-block">
       <h3 ref={title} tabIndex={-1}>{words.title}</h3>
       {/* Toujours montée : un lecteur d'écran n'annonce que les changements d'une zone déjà là. */}
-      <div role="status" className={listed > 0 ? "sr-only" : undefined}>
-        <p>{read.status === "loading" ? words.loading : read.status === "failed" ? words.failed : listed > 0 ? words.read : words.none}</p>
+      <div role="status" className={listed === 0 ? undefined : failed ? "notice notice-warn" : reread ? undefined : "sr-only"}>
+        <p>{message}</p>
       </div>
-      {read.status === "failed" && (
-        <div className="catalogue-around">
+      {failed && (
+        <div className="catalogue-around" ref={keepFocus}>
           <button
             type="button" className="button"
             // Le bouton disparaît pendant la lecture : le focus reste sur le bloc.
@@ -185,22 +202,42 @@ export type DeclaredBlockProps = {
 export function DeclaredBlock({ structure, moved = {}, sheetDay, words }: DeclaredBlockProps) {
   const [read, setRead] = useState<DeclaredRead>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
+  const [retried, setRetried] = useState(false);
+  const [today, setToday] = useState(parisDay);
   const asked = declarationIds(structure.id, moved).join(",");
 
   useEffect(() => {
     let dropped = false;
+    const failed = () => setRead((before) => (before.status === "ok" ? { ...before, reread: "failed" } : { status: "failed" }));
+    const timer = setTimeout(failed, ANSWER_MS);
     void publicDeclarations(asked.split(","))
-      .then(({ outcome, declarations }): DeclaredRead => (outcome === "ok" ? { status: "ok", declarations } : { status: "failed" }))
-      .catch((): DeclaredRead => ({ status: "failed" }))
-      .then((result) => !dropped && setRead(result));
-    return () => void (dropped = true);
+      .then(({ outcome, declarations }) => (outcome === "ok" ? declarations : null))
+      .catch(() => null)
+      .then((declarations) => {
+        if (dropped) return;
+        clearTimeout(timer);
+        if (!declarations) return failed();
+        setRetried(false);
+        setRead({ status: "ok", declarations });
+      });
+    return () => {
+      dropped = true;
+      clearTimeout(timer);
+    };
   }, [asked, attempt]);
 
+  // Fiche laissée ouverte : le jour suit, et la base est relue sans vider le bloc.
+  useEffect(() => watchDay(parisDay, () => {
+    setToday(parisDay());
+    setAttempt((n) => n + 1);
+  }), []);
+
   const retry = () => {
-    setRead({ status: "loading" });
+    setRead((before) => (before.status === "ok" ? { ...before, reread: "loading" } : { status: "loading" }));
+    setRetried(true);
     setAttempt((n) => n + 1);
   };
   return (
-    <DeclaredView read={read} structure={structure} today={parisDay()} sheetDay={sheetDay} words={words} retry={retry} retried={attempt > 0} />
+    <DeclaredView read={read} structure={structure} today={today} sheetDay={sheetDay} words={words} retry={retry} retried={retried} />
   );
 }

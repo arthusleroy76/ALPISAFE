@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { DeclareForm } from "./DeclareForm";
+import { watchDay } from "@/features/refuges/composants/watch-day";
 import { confirmDeclaration, declare, ownDeclarations, withdrawDeclaration } from "@/features/refuges/donnees/declarations";
 import { SERVICE_FIELDS, STATE_VALUES, type StateField } from "@/features/refuges/logique/catalogue/claims";
 import {
@@ -101,23 +102,11 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
   }, [read]);
   // Au retour sur l'onglet et au changement de jour : l'écran suit la date, la base est relue.
   useEffect(() => {
-    let seen = parisDay(new Date());
-    const refresh = () => {
-      seen = parisDay(new Date());
-      setToday(seen);
+    const day = () => parisDay(new Date());
+    return watchDay(day, () => {
+      setToday(day());
       void read();
-    };
-    const back = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    const timer = setInterval(() => {
-      if (parisDay(new Date()) !== seen) refresh();
-    }, 30_000);
-    document.addEventListener("visibilitychange", back);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", back);
-    };
+    });
   }, [read]);
   // Après l'affichage : les boutons bloqués pendant l'envoi sont de nouveau utilisables.
   useEffect(() => {

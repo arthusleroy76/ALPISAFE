@@ -8,6 +8,7 @@ export const it: DeclaredWords = {
   title: "Dichiarato dal rifugio",
   loading: "Lettura delle dichiarazioni…",
   failed: "Non è stato possibile leggere le dichiarazioni del rifugio. Questo non vuol dire che non abbia dichiarato nulla.",
+  outdated: "Non è stato possibile rileggere le dichiarazioni del rifugio: quanto mostrato potrebbe non essere più aggiornato.",
   reload: "Ricarica la pagina",
   read: "Dichiarazioni lette.",
   none: "Il rifugio non ha dichiarato nulla qui. Questo non dice se è aperto o chiuso.",

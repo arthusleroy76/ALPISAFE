@@ -8,6 +8,7 @@ export const en: DeclaredWords = {
   title: "Declared by the hut",
   loading: "Reading the declarations…",
   failed: "The hut’s declarations could not be read. This does not mean it has declared nothing.",
+  outdated: "The hut’s declarations could not be read again: what is shown may be out of date.",
   reload: "Reload the page",
   read: "Declarations read.",
   none: "The hut has declared nothing here. This does not say whether it is open or closed.",

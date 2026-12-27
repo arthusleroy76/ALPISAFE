@@ -8,6 +8,7 @@ export const es: DeclaredWords = {
   title: "Declarado por el refugio",
   loading: "Leyendo las declaraciones…",
   failed: "No se han podido leer las declaraciones del refugio. Eso no quiere decir que no haya declarado nada.",
+  outdated: "No se han podido volver a leer las declaraciones del refugio: lo que se muestra puede no estar al día.",
   reload: "Recargar la página",
   read: "Declaraciones leídas.",
   none: "El refugio no ha declarado nada aquí. Eso no dice si está abierto o cerrado.",
