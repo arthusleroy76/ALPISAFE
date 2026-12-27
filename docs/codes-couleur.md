@@ -1,6 +1,6 @@
 # Codes couleur des cotations
 
-**23/12/2026 : les crans passent en gris** avec la palette « Nuances de gris » (demande de la personne). Le principe de l'option B ne change pas : une seule teinte, qui se renforce avec la place du degré. L'accueil garde le bleu ardoise.
+**23/12/2026 : les crans passent en gris** avec la palette « Nuances de gris » (demande de la personne). Le principe de l'option B ne change pas : une seule teinte, qui se renforce avec la place du degré. L'accueil garde le bleu ardoise. Inchangé avec « Braise » (26/12/2026).
 
 30/11/2026. **Option B validée par la personne (« B, bleu ardoise ») et appliquée** : onglet « Sortie », comparaison et fiche. La teinte la plus pâle du thème clair a été légèrement foncée (`#5f80aa`) pour garder un contraste d'au moins 3:1 dans les trois directions (`src/ui/tests/tokens.test.ts`). Les crans apparaissent dès qu'un degré est reconnu, même si sa source reste « à vérifier » ; ils restent absents pour « non coté » ou un degré non reconnu. La FFRandonnée suit le même code (proposition non contredite) ; ses couleurs ne sont pas reprises.
 
