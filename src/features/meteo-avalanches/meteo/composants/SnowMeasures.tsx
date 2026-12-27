@@ -136,9 +136,13 @@ function TyrolStation({ station, kind, timezone }: { station: TyrolStationView; 
 function AlpineAirWind({ values, timezone }: { values: AlpineValues; timezone: string }) {
   const at = (field: Field) => late(values.times?.[field], timezone);
   const direction = values.windKmh ? compass(values.windFrom) : null;
-  const sameTime = values.times?.windKmh === values.times?.windFrom;
-  const speed = `${amount(values.windKmh, "km/h")}${direction && sameTime ? "" : at("windKmh")}`;
-  const mean = `${texts.from(speed, direction)}${direction ? at("windFrom") : ""}`;
+  const directionTime = values.times?.windFrom;
+  // Même heure pour la vitesse et la direction : une seule mention ; sinon la direction en retard est nommée.
+  const together = !direction || directionTime === values.times?.windKmh;
+  const speed = amount(values.windKmh, "km/h");
+  const mean = together
+    ? `${texts.from(speed, direction)}${at("windKmh")}`
+    : `${texts.from(`${speed}${at("windKmh")}`, direction)}${directionTime === undefined ? "" : ` (${texts.directionAt(formatClock(directionTime, timezone))})`}`;
   return <span>{texts.airWind(`${amount(values.air, "°C")}${at("air")}`, mean, `${amount(values.gustKmh, "km/h", absentFeminine)}${at("gustKmh")}`)}</span>;
 }
 
@@ -287,7 +291,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
       )}
       {france && <p className="hint">{texts.frenchLimits}</p>}
       <p className="hint">{texts.limits}</p>
-      <p className="hint">{texts.thresholds(SNOW_FAR_KM, SNOW_OLD_SECONDS / 3600, SNOW_MAX_KM)}</p>
+      <p className="hint">{texts.thresholds(SNOW_FAR_KM, SNOW_OLD_SECONDS / 3600, SNOW_MAX_KM, { abroad: tyrol || alpine.length > 0, piemonte: alpine.includes("piemonte") })}</p>
       {slf && (
         <p className="hint">
           {texts.source}<a href="https://www.slf.ch" rel="noopener">{texts.sourceName}</a>{texts.licenceWord}

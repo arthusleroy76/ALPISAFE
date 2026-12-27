@@ -42,9 +42,10 @@ export const snowTexts = {
     swissSend: "Ton navigateur lit aussi, sur data.geo.admin.ch, le fichier des deux stations de MétéoSuisse les plus proches : ce serveur voit leurs codes et ton adresse IP, pas ton point.",
     networks: { tyrol: "Tyrol", geosphere: "GeoSphere Austria", bolzano: "Haut-Adige", piemonte: "Piémont" },
     otherSend: (lists: string[], trentino: boolean) => {
-      const codes = "les codes de deux stations proches au plus, qu’il demande à Meteotrentino";
+      const codes = "les codes de trois stations proches au plus, qu’il demande à Meteotrentino";
       if (!lists.length) return `Ton navigateur lit aussi, sur le serveur d’AlpiSafe, des stations du Trentin : il n’envoie que ${codes}. Aucune coordonnée ne part.`;
-      return `Ton navigateur lit aussi, sur le serveur d’AlpiSafe, des listes de stations (${lists.join(", ")}) et choisit les plus proches : aucune coordonnée ne part, le serveur voit seulement quelles listes sont demandées.${trentino ? ` Pour le Trentin, il lui envoie ${codes}.` : ""}`;
+      const [what, asked] = lists.length === 1 ? ["la liste des stations", "quelle liste est demandée"] : ["des listes de stations", "quelles listes sont demandées"];
+      return `Ton navigateur lit aussi, sur le serveur d’AlpiSafe, ${what} (${lists.join(", ")}) et choisit les plus proches : aucune coordonnée ne part, le serveur voit seulement ${asked}.${trentino ? ` Pour le Trentin, il lui envoie ${codes}.` : ""}`;
     },
     button: "Voir les mesures de stations proches",
     asking: "Demande en cours…",
@@ -123,6 +124,7 @@ export const snowTexts = {
     tyrolOld: (hours: number) => `Mesure au-delà de ${hours} h : le service annonce une mise à jour au moins toutes les heures.`,
     dailyReading: (moment: string, age: string) => `Relevé quotidien du ${moment}, heure italienne (${age}).`,
     atClock: (clock: string) => `à ${clock}`,
+    directionAt: (clock: string) => `direction à ${clock}`,
     noDepth: "Hauteur de neige : non fournie",
     yesterday: "Relevé d’hier.",
     dayBefore: "Relevé d’avant-hier.",
@@ -150,8 +152,8 @@ export const snowTexts = {
       expired: (hours: number) => `Mesure de plus de ${hours} h : sa valeur n’est pas affichée.`,
       "no-value": "Aucune hauteur lue sur cette station.",
     },
-    thresholds: (far: number, old: number, max: number) =>
-      `Ces seuils d’affichage sont fixés par AlpiSafe, pas par les services ni par la science : station signalée loin au-delà de ${far} km, mesure automatique signalée ancienne au-delà de ${old} h, aucune station cherchée au-delà de ${max} km, relevé à la main écarté après 48 h et relevé français après 72 h. Relevé quotidien du Piémont : signalé dès qu’il date d’avant aujourd’hui. Une valeur plus vieille d’une heure que la dernière mesure n’est pas reprise.`,
+    thresholds: (far: number, old: number, max: number, covered: { abroad: boolean; piemonte: boolean }) =>
+      `Ces seuils d’affichage sont fixés par AlpiSafe, pas par les services ni par la science : station signalée loin au-delà de ${far} km, mesure automatique signalée ancienne au-delà de ${old} h, aucune station cherchée au-delà de ${max} km, relevé à la main écarté après 48 h et relevé français après 72 h.${covered.piemonte ? " Relevé quotidien du Piémont : signalé dès qu’il date d’avant aujourd’hui." : ""}${covered.abroad ? " Stations d’Autriche et d’Italie : une valeur plus vieille d’une heure que leur dernière mesure n’est pas reprise." : ""}`,
     limits: "Une station mesure à un seul endroit : elle ne dit rien d’une crête voisine, d’un autre versant ou d’une autre altitude, ni de l’état de la neige ou du danger d’avalanche. AlpiSafe ne juge ni de la skiabilité ni de l’état de la neige.",
     source: "Mesures suisses : ",
     sourceName: "WSL-Institut pour l’étude de la neige et des avalanches SLF",

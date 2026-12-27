@@ -149,7 +149,7 @@ function alpineBody(source: "geosphere" | "bolzano" | "piemonte" | "trentino") {
       { ...empty, id: "g2", name: "Sommet fictif de Salzbourg", lat: 47.11, lng: 12.8, elevation: 2900, measuredAt: now - 4 * 3600, air: -9, windKmh: 29, gustKmh: 54, noDepth: true },
     ],
     bolzano: [
-      { ...empty, id: "b1", name: "Alpage fictif du Haut-Adige", lat: 46.6, lng: 11.31, elevation: 2100, measuredAt: now - 20 * 60, depth: 68.8, air: -3.2, windKmh: 9, gustKmh: 36, times: { gustKmh: now - 65 * 60 } },
+      { ...empty, id: "b1", name: "Alpage fictif du Haut-Adige", lat: 46.6, lng: 11.31, elevation: 2100, measuredAt: now - 20 * 60, depth: 68.8, air: -3.2, windKmh: 9, gustKmh: 36, windFrom: 270, times: { gustKmh: now - 65 * 60, windFrom: now - 70 * 60 } },
     ],
     piemonte: [
       { ...empty, id: "p1", name: "Colle fictif du Piémont", lat: 45.2, lng: 7.11, elevation: 2305, measuredAt: now - 26 * 3600, depth: 43 },

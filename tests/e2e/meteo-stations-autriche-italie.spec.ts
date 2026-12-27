@@ -56,9 +56,26 @@ test("avant la demande, un seul paragraphe dit ce que le navigateur lit, selon l
   await expect(sent).toHaveCount(1);
   await expect(sent).toContainText("aucune coordonnée ne part");
   await expect(sent).toContainText("Haut-Adige");
-  await expect(sent).toContainText("codes de deux stations proches");
+  await expect(sent).toContainText("des listes de stations (Tyrol, GeoSphere Austria, Haut-Adige)");
+  await expect(sent).toContainText("codes de trois stations proches");
   await expect(sent).not.toContainText("Piémont");
   await expect(measure).not.toContainText("Arpa Piemonte");
+  await expect(measure).toContainText("Stations d’Autriche et d’Italie : une valeur plus vieille d’une heure que leur dernière mesure n’est pas reprise.");
+  await expect(measure).not.toContainText("Relevé quotidien du Piémont");
+});
+
+test("un seul réseau : la liste au singulier, avec la règle du relevé quotidien au Piémont", async ({ page }) => {
+  const measure = await openSnow(page, 45.2, 7.1);
+  const sent = measure.getByText(/^Ton navigateur lit aussi, sur le serveur d’AlpiSafe/);
+  await expect(sent).toContainText("la liste des stations (Piémont)");
+  await expect(sent).toContainText("quelle liste est demandée");
+  await expect(measure).toContainText("Relevé quotidien du Piémont : signalé dès qu’il date d’avant aujourd’hui.");
+});
+
+test("Pyrénées : ni phrase ni seuil propres à l'Autriche ou à l'Italie", async ({ page }) => {
+  const measure = await openSnow(page, 42.8, 0.5);
+  await expect(measure).toContainText("Ces seuils d’affichage sont fixés par AlpiSafe");
+  await expect(measure).not.toContainText(/Autriche et d’Italie|Piémont|listes? de(s)? stations/);
 });
 
 test("Meteotrentino : un code inconnu est refusé", async ({ request }) => {
@@ -69,7 +86,7 @@ test("Haut-Adige : station de la Province de Bolzano, avec sa source", async ({ 
   const measure = await askMeasures(page, 46.6, 11.3);
   const snow = measure.getByRole("listitem").filter({ hasText: "Alpage fictif du Haut-Adige" });
   await expect(snow).toContainText("Hauteur de neige 69 cm");
-  await expect(snow).toContainText(/vent moyen 9 km\/h · rafale 36 km\/h \(à \d\d h \d\d\)/);
+  await expect(snow).toContainText(/vent moyen 9 km\/h de O \(direction à \d\d h \d\d\) · rafale 36 km\/h \(à \d\d h \d\d\)/);
   await expect(measure.getByRole("link", { name: "Provincia autonoma di Bolzano, Open Data" })).toBeVisible();
   const trentino = measure.getByRole("listitem").filter({ hasText: "Station fictive du Trentin" });
   await expect(trentino).toContainText("Hauteur de neige 85 cm");

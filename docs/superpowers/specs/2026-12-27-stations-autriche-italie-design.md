@@ -7,7 +7,7 @@ Ajout au bloc « Neige au sol et mesures de stations ». Pas de nouvel écran. R
 - Un relais par source, sans paramètre de position : le navigateur choisit les stations proches.
 - Réponse gardée 10 minutes côté serveur (1 minute après un échec).
 - Deux stations de neige puis deux stations de vent sans neige au plus, 40 km au plus ; loin au-delà de 15 km, ancienne au-delà de 3 h, valeurs retirées au-delà de 48 h.
-- La station porte l’heure de sa mesure la plus récente ; une valeur plus ancienne est datée à part (« à 11 h 30 »). Une valeur plus vieille d’une heure que cette mesure n’est pas reprise : c’est un choix d’affichage d’AlpiSafe, pas une règle des services.
+- La station porte l’heure de sa mesure la plus récente ; une valeur plus ancienne est datée à part (« à 11 h 30 »). Une valeur plus vieille d’une heure que cette mesure n’est pas reprise : c’est un choix d’affichage d’AlpiSafe, pas une règle des services. Le texte des seuils ne dit cette règle, et celle du relevé quotidien du Piémont, que si un de ces réseaux couvre le point.
 - Dernier relevé de neige négatif : jamais remplacé par un relevé antérieur, jamais traduit en « pas de neige » ni en 0 cm. La station sort du groupe neige ; si elle reste pour le vent, « Hauteur de neige : non fournie ». Sans aucun relevé de neige, rien n’est dit de la neige. Au Piémont, qui n’a ni air ni vent ici, la station n’est pas affichée.
 - Une station muette depuis plus de 48 h passe après les stations à jour, même plus proche.
 - Valeur absente : « non fourni ». Aucune interpolation, aucun champ calculé, aucune déduction.
@@ -38,7 +38,7 @@ Ajout au bloc « Neige au sol et mesures de stations ». Pas de nouvel écran. R
 ## Meteotrentino
 
 - Le service répond une station à la fois et la liste ne dit pas qui mesure la neige. Liste figée de 32 stations (`donnees/trentino-stations.json`), établie en lisant une fois les 112 stations actives le 27/12/2026.
-- Le navigateur choisit dans cette liste les 2 stations les plus proches (40 km) et envoie leurs codes à `/api/neige/it-tn` (3 au plus, refusés hors liste). Aucun appel quand le point est loin. Comme pour le SLF, les codes disent à peu près le secteur.
+- Le navigateur choisit dans cette liste les 3 stations les plus proches (40 km) et envoie leurs codes à `/api/neige/it-tn` (3 au plus, refusés hors liste), puis affiche 2 stations de neige au plus, les muettes depuis plus de 48 h en dernier. Aucun appel quand le point est loin. Comme pour le SLF, les codes disent à peu près le secteur.
 - Chaque station lue est gardée 10 minutes. Vent en m/s converti en km/h.
 - Coupure : `NEXT_PUBLIC_METEOTRENTINO_URL=off`.
 - Limite : une station à neige apparue après le 27/12 n’est pas vue.

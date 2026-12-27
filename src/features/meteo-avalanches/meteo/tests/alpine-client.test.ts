@@ -53,13 +53,21 @@ describe("relevés quotidiens du Piémont vus du navigateur", () => {
 });
 
 describe("stations du Trentin vues du navigateur", () => {
+  it("demande trois codes et affiche les deux retenues : une station à jour passe devant des muettes plus proches", async () => {
+    const at = (id: string, lat: number, age: number) => ({ ...station, id, lat, lng: 10.715, measuredAt: measuredAt - age });
+    const stations = [at("muette-1", 46.424, 49 * 3600), at("muette-2", 46.43, 50 * 3600), at("a-jour", 46.45, 0)];
+    const fetcher = vi.fn(async () => Response.json({ status: "ok", stations, partial: false, receivedAt: 1 }));
+    const answer = await fetchNearbySnow({ lat: 46.423, lng: 10.715 }, { ...none, alpine: ["trentino"], fetcher });
+    expect(answer.status === "ok" && answer.alpine[0].snow.map((s) => s.id)).toEqual(["a-jour", "muette-1"]);
+  });
+
   it("n'envoie que les codes des stations proches, et rien quand le point est loin", async () => {
     const trento = { lat: 46.423, lng: 10.715 };
     const fetcher = vi.fn(async () => Response.json({ status: "ok", stations: [{ ...station, lat: 46.42, lng: 10.72 }], partial: true, receivedAt: 1 }));
     const answer = await fetchNearbySnow(trento, { ...none, alpine: ["trentino"], fetcher });
     const paths = fetcher.mock.calls.map((call) => (call as unknown[])[0] as string);
     expect(paths).toHaveLength(1);
-    expect(paths[0]).toMatch(/^\/api\/neige\/it-tn\?stations=T0066(,T\d{4})?$/);
+    expect(paths[0]).toMatch(/^\/api\/neige\/it-tn\?stations=T0066(,T\d{4}){2}$/);
     expect(answer.status === "ok" && answer.failed).toEqual(["trentino"]);
     expect(answer.status === "ok" && answer.alpine[0].snow).toHaveLength(1);
     fetcher.mockClear();

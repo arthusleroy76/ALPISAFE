@@ -7,12 +7,13 @@ import {
   describeSwissStation, nearestSwissStations, parseSwissReading, type SwissStationView,
 } from "@/features/meteo-avalanches/meteo/logique/meteosuisse";
 import { describeTyrolStation, nearestTyrolStations, type TyrolStationView } from "@/features/meteo-avalanches/meteo/logique/tyrol";
-import { ALPINE_SNOW_STATIONS_SHOWN, describeAlpineStation, nearestAlpineStations, type AlpineStation, type AlpineStationView } from "@/features/meteo-avalanches/meteo/logique/alpine-stations";
+import { describeAlpineStation, nearestAlpineStations, type AlpineStation, type AlpineStationView } from "@/features/meteo-avalanches/meteo/logique/alpine-stations";
 import type { AlpineAnswer } from "@/features/meteo-avalanches/meteo/donnees/geosphere-server";
 import type { TrentinoAnswer } from "@/features/meteo-avalanches/meteo/donnees/trentino-server";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { PostsAnswer, ReadingsAnswer, StationsAnswer } from "@/features/meteo-avalanches/meteo/donnees/snow-server";
 import { coversPoint } from "@/features/meteo-avalanches/meteo/logique/station-coverage";
+import { TRENTINO_MAX_CODES } from "@/features/meteo-avalanches/meteo/logique/trentino";
 import type { TyrolAnswer } from "@/features/meteo-avalanches/meteo/donnees/tyrol-server";
 
 export type AlpineSource = "geosphere" | "bolzano" | "piemonte" | "trentino";
@@ -104,14 +105,17 @@ async function askAlpine(fetcher: Fetcher, source: AlpineSource, point: Point, n
   return { group: describeAlpine(source, answer.stations, point, now()), partial: false };
 }
 
-/** Meteotrentino se lit station par station : seuls les codes des plus proches partent, choisis dans la liste figée. */
+/**
+ * Meteotrentino se lit station par station : seuls les codes des plus proches partent, choisis dans la liste figée.
+ * Une de plus que ce qui s'affiche, pour qu'une station muette n'en cache pas une à jour.
+ */
 async function askTrentino(fetcher: Fetcher, point: Point, now: () => number): Promise<AlpineResult | null> {
   const { default: list } = await import("./trentino-stations.json");
   const codes = list.stations
     .map((station) => ({ code: station.code, km: distanceKm(point, station) }))
     .filter((entry) => entry.km <= SNOW_MAX_KM)
     .sort((a, b) => a.km - b.km)
-    .slice(0, ALPINE_SNOW_STATIONS_SHOWN)
+    .slice(0, TRENTINO_MAX_CODES)
     .map((entry) => entry.code);
   if (codes.length === 0) return { group: { source: "trentino", snow: [], wind: [] }, partial: false };
   const answer = await askRelay<Extract<TrentinoAnswer, { status: "ok" }>>(fetcher, `/api/neige/it-tn?stations=${codes.join(",")}`);
