@@ -13,6 +13,7 @@ const SUPABASE = "http://127.0.0.1:54321";
 const USER = { id: "11111111-1111-1111-1111-111111111111", aud: "authenticated", role: "authenticated", email: "gardienne@exemple.test" };
 const FIRST = "r000000000001";
 const SECOND = "r000000000002";
+const THIRD = "r000000000003";
 const OLD = "r000000000009";
 const LONG = "Passerelle fictive retirée au lieu-dit des Trois Cailloux Imaginaires, la traversée se fait plus haut par le sentier de rive droite jusqu’à nouvel ordre, compter plus de temps pour monter au refuge avec des enfants ou un sac chargé. ".repeat(2).trim();
 
@@ -67,7 +68,7 @@ async function json(route: Route, status: number, body: unknown, delay = 0) {
 /** Fausse base et faux catalogue. */
 async function mock(page: Page, over: Partial<Base> = {}): Promise<Base> {
   const base: Base = { habilitations: [habilitation()], rows: [], calls: [], down: new Set(), lost: new Set(), refuse: new Set(), moved: {}, catalogueDown: false, revoked: false, delay: 0, ...over };
-  const points = packPoints([hut(FIRST, "Refuge Fictif des Essais"), hut(SECOND, "Cabane Imaginaire")]);
+  const points = packPoints([hut(FIRST, "Refuge Fictif des Essais"), hut(SECOND, "Cabane Imaginaire"), hut(THIRD, "Gîte Inventé")]);
   await page.route("**/data/refuges/points.json", async (route) => {
     await base.catalogueHeld;
     return base.catalogueDown ? route.abort() : route.fulfill({ json: points });
@@ -769,6 +770,42 @@ for (const held of ["écriture", "relecture du droit"] as const) {
       expect(writes(base).at(-1)?.args).toMatchObject({ p_structure: SECOND, p_champ: "restrictions" });
     });
   }
+}
+
+for (const [how, after, remaining, name] of [
+  ["les deux droits perdus, un troisième refuge reste", [habilitation(THIRD)], THIRD, "Gîte Inventé"],
+  ["premier refuge rétrogradé par une réponse « en attente », second perdu", [habilitation(FIRST, "gardien", false)], FIRST, "Refuge Fictif des Essais"],
+] as const) {
+  test(`relecture tardive, ${how} : la saisie ne change pas de refuge`, async ({ page }) => {
+    const demoted = remaining === FIRST;
+    const before = [habilitation(), habilitation(SECOND), ...(demoted ? [] : [habilitation(THIRD)])];
+    const base = await open(page, { habilitations: before });
+    await page.getByRole("button", { name: /Refuge Fictif des Essais/ }).click();
+    await expect(field(page, "Ouverture du refuge")).toBeVisible();
+    let release = () => {};
+    base.heldSpace = new Promise<void>((resolve) => { release = resolve; });
+    // Rétrogradé : la base accepte mais met en attente. Sinon elle refuse.
+    if (demoted) base.habilitations = [...after, habilitation(SECOND)];
+    else base.refuse.add("refuge_declarer");
+    const asked = page.waitForRequest(/rpc\/refuge_mon_espace/);
+    await press(page, "Ouverture du refuge", "Refuge fermé");
+    await asked;
+    base.refuse.clear();
+
+    await page.getByRole("button", { name: "Tous mes refuges" }).click();
+    await page.getByRole("button", { name: /Cabane Imaginaire/ }).click();
+    await press(page, "Restriction", "Ajouter");
+    await page.getByRole("form", { name: "Restriction" }).locator("textarea").fill("Passerelle fictive retirée");
+    base.habilitations = [...after];
+    const sent = writes(base).length;
+
+    release();
+    await expect(page.getByText("Tu n’as plus le droit de modifier « Cabane Imaginaire » (2 500 m · FR).")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name })).toBeFocused();
+    await expect(page.locator("textarea")).toHaveCount(0);
+    await expect(field(page, "Restriction")).toBeVisible();
+    expect(writes(base)).toHaveLength(sent);
+  });
 }
 
 const settled = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => null))));

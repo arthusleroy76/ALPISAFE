@@ -41,14 +41,17 @@ function describe(catalogue: Catalogue, structure: string) {
   return { name: point ? point.name ?? t.unnamed(structure) : t.absent(structure), place: catalogue.labels.get(structure) ?? "" };
 }
 
-const movedIn = (catalogue: Catalogue) => (catalogue.status === "ok" ? catalogue.moved : {});
+const movedIn = (catalogue: Catalogue): Record<string, string> => (catalogue.status === "ok" ? catalogue.moved : {});
+
+/** Identifiant d'habilitation ou ancienne fiche : désigne-t-il ce refuge ? */
+const designates = (hut: GuardedHut, id: string, moved: Record<string, string>) =>
+  hut.sources.includes(id) || (moved[id] ?? id) === hut.structure;
 
 function Huts({ email }: { email: string }) {
   const [catalogue, retryCatalogue] = useCatalogue();
   const [space, setSpace] = useState<Space>({ status: "loading" });
+  // L'identifiant touché dans la liste, jamais remplacé par un autre : il sert de clé à l'écran du refuge.
   const [selected, setSelected] = useState<string | null>(null);
-  // Change à chaque refuge ouvert : ni l'arrivée du catalogue ni un droit réduit ne remontent l'écran.
-  const [visit, setVisit] = useState(0);
   /** Le refuge dont le droit vient d'être perdu. */
   const [lost, setLost] = useState<string | null>(null);
   // Après un choix, un retour, une relance ou un droit perdu : le clavier va au titre du contenu.
@@ -83,20 +86,16 @@ function Huts({ email }: { email: string }) {
       const { outcome, habilitations } = await read();
       if (outcome !== "ok") return "failed" as const;
       const moved = movedIn(catalogue);
-      const still = guardedHuts(habilitations, moved).find((hut) => hut.structure === structure);
-      // Le gardien a pu ouvrir un autre refuge pendant la relecture : son écran et sa saisie restent.
+      const next = guardedHuts(habilitations, moved);
+      const still = next.find((hut) => designates(hut, structure, moved));
+      // Le refuge regardé n'est pas forcément celui qui a été refusé : le gardien a pu en ouvrir un autre.
       const id = chosen.current;
-      const concerned = id === null || (moved[id] ?? id) === (moved[structure] ?? structure);
-      if (!still) {
-        setLost(structure);
-        if (concerned) {
-          setSelected(null);
-          setVisit((count) => count + 1);
-          wantsTitle.current = true;
-        }
-      } else if (concerned && id !== null && !still.sources.includes(id)) {
-        setSelected(still.target);
-      }
+      const abandoned = id !== null && !next.some((hut) => designates(hut, id, moved));
+      if (abandoned) {
+        setSelected(null);
+        setLost(id);
+      } else if (!still) setLost(structure);
+      if (abandoned || (!still && id === null)) wantsTitle.current = true;
       setSpace({ status: "ok", habilitations });
       return still ?? null;
     },
@@ -105,12 +104,14 @@ function Huts({ email }: { email: string }) {
   const onDone = () => setLost(null);
 
   const huts: GuardedHut[] = space.status === "ok" ? guardedHuts(space.habilitations, movedIn(catalogue)) : [];
-  const open = huts.length === 1 ? huts[0] : huts.find((hut) => selected !== null && hut.sources.includes(selected));
-  const gone = lost === null ? null : describe(catalogue, movedIn(catalogue)[lost] ?? lost);
+  const moved = movedIn(catalogue);
+  const open = huts.length === 1 ? huts[0] : huts.find((hut) => selected !== null && designates(hut, selected, moved));
+  // Un refuge unique s'ouvre d'office : il est choisi lui aussi, et garde sa clé si sa première habilitation est retirée.
+  if (selected === null && huts.length === 1) setSelected(huts[0].sources[0]);
+  const gone = lost === null ? null : describe(catalogue, moved[lost] ?? lost);
   const go = (structure: string | null) => {
     wantsTitle.current = true;
     setSelected(structure);
-    setVisit((count) => count + 1);
   };
 
   return (
@@ -139,7 +140,8 @@ function Huts({ email }: { email: string }) {
           {huts.length > 1 && (
             <button type="button" className="button button-quiet gardien-retour" onClick={() => go(null)}>{t.back}</button>
           )}
-          <HutDeclarations key={visit} hut={open} {...describe(catalogue, open.structure)} onRefused={onRefused} onDone={onDone} />
+          {/* Une instance ne sert jamais à deux refuges : saisie et envoi restent sur le sien. */}
+          <HutDeclarations key={selected !== null && designates(open, selected, moved) ? selected : open.sources[0]} hut={open} {...describe(catalogue, open.structure)} onRefused={onRefused} onDone={onDone} />
         </>
       ) : (
         <>
