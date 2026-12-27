@@ -38,6 +38,7 @@ Quatre tables, sécurité par ligne activée et forcée, **aucun droit direct** 
 - **`refuge_journal`** : qui, quoi, quand, sur quelle structure, avec la valeur. En ajout seul : un déclencheur refuse toute modification et toute suppression, sauf l'effacement du compte dans une ligne quand ce compte est supprimé.
 - **Suppression d'un compte** : ses habilitations partent, ses déclarations et ses lignes de journal restent sans le lien vers lui.
 - **Limites** : 60 écritures par heure et par compte, début au plus tôt hier, période finissant au plus tard dans 550 jours.
+- **Plafonds** (`refuge_trop`) : 10 déclarations publiées non terminées par refuge et par champ, 10 propositions en attente par compte et par refuge. Ils bornent la lecture sans qu'un refuge chasse les lignes d'un autre.
 - « Aujourd'hui » se lit à l'heure de Paris.
 
 ### Champs
@@ -47,7 +48,7 @@ Quatre tables, sécurité par ligne activée et forcée, **aucun droit direct** 
 | `ouverture`, `gardiennage`, `presence`, `espaceHiver`, `reservation`, `acces` | Celles de `STATE_VALUES`, sauf « inconnu » |
 | `eau`, `douche`, `toilettes`, `chauffage`, `matelas`, `repas`, `electricite`, `fauteuil` | `oui`, `non` |
 | `capacite`, `capaciteHiver` | Entier de 0 à 999 |
-| `restrictions`, `information` | Texte de 3 à 500 caractères, sans adresse e-mail, lien ni numéro de téléphone |
+| `restrictions`, `information` | Texte de 3 à 500 caractères, sans adresse e-mail, lien, domaine (« exemple.fr ») ni numéro de téléphone ; les dates passent |
 
 « Je ne sais plus » n'est pas une valeur : on retire la déclaration. `eau` veut dire qu'il y a de l'eau au refuge, pas qu'elle est potable.
 
@@ -73,7 +74,8 @@ Valeurs **restrictives** : `ferme`, `non-garde`, `absent`, `indisponible`, `rest
 Parmi les déclarations publiées d'un champ qui couvrent le jour :
 
 1. une valeur restrictive **avec une date de fin** l'emporte jusqu'à cette date ou son retrait, même si une valeur contraire est déclarée après. Un « ouvert à partir du 15 juin » écrit à l'automne n'efface pas un « fermé du 1er au 30 juin » ;
-2. sinon, la dernière **déclarée** l'emporte. « Toujours vrai » ne change pas cet ordre.
+2. une valeur restrictive **sans fin** l'emporte sur une valeur contraire qui a commencé avant elle, même déclarée après : « gardé », déclaré aujourd'hui, ne masque pas « non gardé à partir du 5 janvier » le jour venu ;
+3. sinon, la dernière **déclarée** l'emporte. « Toujours vrai » ne change pas cet ordre.
 
 `restrictions` et `information` ne se remplacent pas : toutes celles du jour s'affichent.
 
@@ -85,7 +87,7 @@ Ce que lit la fiche :
 
 | Cas | Affichage |
 |---|---|
-| Confirmée depuis moins que sa durée | La valeur, « Déclaré » |
+| Confirmée depuis sa durée au plus (jour de la confirmation non compté) | La valeur, « Déclaré » |
 | Durée passée, valeur restrictive avec une fin | La valeur reste en tête : « Annoncé du 1er au 10 février 2027, déclaré le 12 décembre 2026, pas reconfirmé depuis » |
 | Durée passée, autre cas | « À actualiser », avec la dernière information et sa date |
 | Rien | Le champ n'est pas dans le bloc |
@@ -100,7 +102,7 @@ Sans cette deuxième ligne, une fermeture annoncée se lirait « à actualiser �
 
 | Fonction | Qui | Effet |
 |---|---|---|
-| `refuge_declarations_publiques(p_structures text[])` | tout le monde | Déclarations publiées en cours et à venir, 20 identifiants et 200 lignes au plus. Le site choisit celle qui vaut. Rôle et dates, jamais de compte |
+| `refuge_declarations_publiques(p_structures text[])` | tout le monde | Déclarations publiées en cours et à venir, 5 identifiants au plus. Le site choisit celle qui vaut. Rôle et dates, jamais de compte |
 | `refuge_mon_espace()` | connecté | Administrateur ou non, habilitations actives |
 | `refuge_mes_declarations(p_structure)` | habilité ou administrateur | En cours, à venir et en attente pour ce refuge |
 | `refuge_declarer(p_structure, p_champ, p_valeur, p_debut, p_fin, p_validite)` | habilité | Ajoute une déclaration, publiée ou en attente |
@@ -109,8 +111,8 @@ Sans cette deuxième ligne, une fermeture annoncée se lirait « à actualiser �
 | `refuge_admin_accorder(p_email, p_role, p_structures, p_publication_directe, p_expire_le)` | administrateur | Une habilitation par refuge, pour un compte existant à l'adresse confirmée |
 | `refuge_admin_retirer(p_habilitation, p_retirer_declarations)` | administrateur | Coupe l'accès aussitôt ; les propositions en attente sont retirées, les déclarations publiées aussi si on le demande |
 | `refuge_admin_habilitations()` | administrateur | Liste, avec l'adresse du compte |
-| `refuge_admin_decider(p_declaration, p_accepter, p_motif)` | administrateur | Publie ou refuse une proposition |
-| `refuge_admin_declarations(p_filtre)` | administrateur | `en_attente`, `perimees` ou `toutes` |
+| `refuge_admin_decider(p_declaration, p_accepter, p_motif)` | administrateur | Publie (auteur encore habilité) ou refuse une proposition |
+| `refuge_admin_declarations(p_filtre)` | administrateur | `en_attente` et `perimees` de la plus ancienne à la plus récente, `toutes` à l'inverse |
 | `refuge_admin_journal(p_structure, p_avant)` | administrateur | 50 lignes, de la plus récente à la plus ancienne |
 
 Une habilitation retirée ou expirée ne donne plus rien, dès l'appel suivant : le droit est relu à chaque fonction, jamais dans le jeton.
@@ -121,7 +123,10 @@ Une habilitation retirée ou expirée ne donne plus rien, dès l'appel suivant :
 - Qui ne publie pas directement ne voit, en attente, que ses propres propositions.
 - La limite horaire compte les ajouts, confirmations et retraits ; le retrait par un administrateur n'y est pas soumis.
 - `refuge_admin_decider` refuse aussi un motif qui porte une adresse, un lien ou un numéro : le journal ne doit pas en garder.
-- Au jour où la durée est atteinte, la déclaration n'est plus « actuelle ».
+- La durée compte les jours **après** celui de la confirmation : une présence confirmée hier soir vaut encore ce matin, plus demain.
+- « Plus récente » à l'acceptation : entre fermetures datées, à même début ; entre les autres valeurs, quel que soit le début. Jamais pour les deux champs de texte.
+- Une valeur restrictive sans fin n'est pas remplacée par une valeur contraire commencée avant elle (règle 2 ci-dessus).
+- Ordre des verrous : habilitation, compte, champs d'un refuge, déclarations.
 - Le réglage « Confirm email » de Supabase est indispensable : sans lui, une adresse non vérifiée passe pour confirmée.
 
 ## Écrans

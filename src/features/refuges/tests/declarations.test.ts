@@ -21,13 +21,16 @@ const declaration = (over: Partial<Declaration> = {}): Declaration => ({
 describe("déclaration qui vaut aujourd'hui", () => {
   it("dit « actuel » tant que la durée n'est pas passée, à partir de la confirmation", () => {
     expect(declaredToday([declaration()], TODAY)).toEqual([{ field: "ouverture", status: "actuel", declarations: [declaration()] }]);
-    const old = declaration({ start: "2027-01-14", declaredOn: "2026-11-01", confirmedOn: "2027-01-01" });
+    const old = declaration({ start: "2027-01-14", declaredOn: "2026-11-01", confirmedOn: "2026-12-31" });
     expect(declaredToday([old], TODAY)[0].status).toBe("a-actualiser");
-    expect(declaredToday([declaration({ confirmedOn: "2027-01-02" })], TODAY)[0].status).toBe("actuel");
+    expect(declaredToday([declaration({ confirmedOn: "2027-01-01" })], TODAY)[0].status).toBe("actuel");
   });
 
   it("ne dit jamais « actuel » d'une déclaration périmée, ni au-delà de la durée du champ", () => {
-    const presence = declaration({ field: "presence", value: "present", confirmedOn: "2027-01-14", validDays: 1 });
+    // Présence confirmée hier soir : elle vaut encore ce matin.
+    const yesterday = declaration({ field: "presence", value: "present", confirmedOn: "2027-01-14", validDays: 1 });
+    expect(declaredToday([yesterday], TODAY)[0].status).toBe("actuel");
+    const presence = { ...yesterday, confirmedOn: "2027-01-13" };
     expect(declaredToday([presence], TODAY)[0].status).toBe("a-actualiser");
     expect(declaredToday([{ ...presence, validDays: 365 }], TODAY)[0].status).toBe("a-actualiser");
   });
@@ -42,6 +45,15 @@ describe("déclaration qui vaut aujourd'hui", () => {
     const open = declaration({ declaredOn: "2027-01-14", confirmedOn: "2027-01-14" });
     expect(declaredToday([open, closed], TODAY)[0].declarations).toEqual([closed]);
     expect(declaredToday([open, closed], "2027-02-01")[0].declarations).toEqual([open]);
+  });
+
+  it("fait primer une valeur restrictive sans fin sur une valeur contraire commencée avant elle", () => {
+    const unguarded = declaration({ field: "gardiennage", value: "non-garde", start: "2027-01-05", declaredOn: "2026-12-01", confirmedOn: "2026-12-01" });
+    const guarded = declaration({ field: "gardiennage", value: "garde", start: "2027-01-04", declaredOn: "2027-01-15", confirmedOn: "2027-01-15" });
+    expect(declaredToday([guarded, unguarded], TODAY)[0].declarations).toEqual([unguarded]);
+    expect(declaredToday([guarded, unguarded], "2027-01-04")[0].declarations).toEqual([guarded]);
+    const later = { ...guarded, start: "2027-01-05" };
+    expect(declaredToday([later, unguarded], TODAY)[0].declarations).toEqual([later]);
   });
 
   it("sinon suit la dernière déclarée, pas la dernière confirmée ; à jour égal, la première reçue", () => {
@@ -133,6 +145,7 @@ describe("lecture et erreurs", () => {
     expect(declarationOutcome({ code: "42501", message: "permission denied for function refuge_declarer" })).toBe("non-connecte");
     expect(declarationOutcome({ code: "PGRST301" })).toBe("non-connecte");
     expect(declarationOutcome({ code: "P0001", message: "refuge_frequence" })).toBe("frequence");
+    expect(declarationOutcome({ code: "P0001", message: "refuge_trop" })).toBe("trop");
     expect(declarationOutcome({ code: "22023", message: "periode_invalide" })).toBe("periode");
     expect(declarationOutcome({ code: "P0001", message: "plus_recente" })).toBe("plus-recente");
     expect(declarationOutcome({ message: "Failed to fetch" })).toBe("panne");

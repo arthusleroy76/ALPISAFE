@@ -32,7 +32,7 @@ async function call(name: string, args?: Record<string, unknown>): Promise<{ out
 const rows = (data: unknown): Record<string, unknown>[] => (Array.isArray(data) ? data.map(object) : []);
 const text = (value: unknown) => (typeof value === "string" ? value : null);
 
-/** Sans compte : déclarations publiées en cours et à venir de 20 refuges au plus. */
+/** Sans compte : déclarations publiées en cours et à venir de 5 refuges au plus. */
 export async function publicDeclarations(structures: string[]): Promise<{ outcome: DeclarationOutcome; declarations: Declaration[] }> {
   if (!providers.guardians.enabled || structures.length === 0) return { outcome: "ok", declarations: [] };
   const { outcome, data } = await call("refuge_declarations_publiques", { p_structures: structures });

@@ -10,7 +10,7 @@ export type TextField = "restrictions" | "information";
 export type CapacityField = "capacite" | "capaciteHiver";
 export type DeclaredField = StateField | ServiceField | "eau" | CapacityField | TextField;
 
-/** Durée de validité d'une déclaration depuis sa dernière confirmation, en jours. */
+/** Jours pendant lesquels une déclaration vaut encore après celui de sa dernière confirmation. */
 export const DECLARED_DAYS: Record<DeclaredField, number> = {
   presence: 1, acces: 7, information: 7, ouverture: 14, eau: 14, restrictions: 14,
   gardiennage: 30, espaceHiver: 30, douche: 30, toilettes: 30, chauffage: 30, electricite: 30, repas: 30,
@@ -36,13 +36,18 @@ export function choicesFor(field: DeclaredField): readonly string[] | null {
   return field === "eau" || (SERVICE_FIELDS as readonly string[]).includes(field) ? YES_NO : null;
 }
 
-/** 9 chiffres ou plus, séparés seulement par des blancs, des points ou des tirets. */
-const PHONE = /[0-9](?:[. \t\n\r\u00a0\u2009\u202f\u2011\u2013-]*[0-9]){8}/;
+/** Dates JJ/MM/AAAA, mises à part avant de chercher un numéro. */
+const DATE = /(?<![0-9])(?:0?[1-9]|[12][0-9]|3[01])([/.-])(?:0?[1-9]|1[0-2])\1(?:19|20)[0-9]{2}(?![0-9])/g;
+/** 9 chiffres ou plus, séparés seulement par des blancs ou . - / ( ) _. */
+const PHONE = /[0-9](?:[. /()_\t\n\r\u00a0\u2009\u202f\u2011\u2013-]*[0-9]){8}/;
+/** Domaine nu : un point collé devant une extension courante, en fin de mot. */
+const DOMAIN = /[a-z0-9àâäéèêëîïôöùûüçœæ-]\.(?:fr|com|org|net|ch|it|es|de|at|eu|info|io)(?![a-z0-9àâäéèêëîïôöùûüçœæ])/i;
 
-/** Texte libre déjà rogné : 3 à 500 caractères, sans adresse e-mail, lien ni numéro de téléphone. */
+/** Texte libre déjà rogné : 3 à 500 caractères, sans adresse e-mail, lien, domaine ni numéro de téléphone. */
 export function isAcceptableText(text: string): boolean {
   const length = [...text].length;
-  return length >= 3 && length <= 500 && !text.includes("@") && !text.includes("://") && !text.toLowerCase().includes("www.") && !PHONE.test(text);
+  return length >= 3 && length <= 500 && !text.includes("@") && !text.includes("://") && !text.toLowerCase().includes("www.")
+    && !DOMAIN.test(text) && !PHONE.test(text.replace(DATE, "x"));
 }
 
 export function allowedValue(field: DeclaredField, value: string): boolean {
@@ -123,14 +128,15 @@ const isClosure = (declaration: Declaration) => declaration.end !== null && isRe
 
 function statusOn(declaration: Declaration, today: string): DeclaredStatus {
   const limit = Math.min(declaration.validDays, DECLARED_DAYS[declaration.field]);
-  if (daysBetween(declaration.confirmedOn, today) < limit) return "actuel";
+  if (daysBetween(declaration.confirmedOn, today) <= limit) return "actuel";
   return isClosure(declaration) ? "annonce" : "a-actualiser";
 }
 
 /**
- * Ce qui vaut aujourd'hui, champ par champ. Une fermeture datée l'emporte sur une valeur déclarée après elle ;
- * sinon la dernière déclarée. La base rend les lignes de la dernière déclarée à la première : à jour égal, cet
- * ordre départage. Les textes libres s'affichent tous, groupés par état (un champ peut donc paraître plusieurs fois).
+ * Ce qui vaut aujourd'hui, champ par champ. Une fermeture datée l'emporte sur une valeur déclarée après elle ; une
+ * valeur restrictive sans fin, sur une valeur contraire commencée avant elle ; sinon la dernière déclarée. La base
+ * rend les lignes de la dernière déclarée à la première : à jour égal, cet ordre départage. Les textes libres
+ * s'affichent tous, groupés par état (un champ peut donc paraître plusieurs fois).
  */
 export function declaredToday<T extends Declaration>(declarations: T[], today: string): DeclaredToday<T>[] {
   const current = declarations.filter((d) => published(d) && d.start <= today && (d.end === null || d.end >= today));
@@ -144,7 +150,9 @@ export function declaredToday<T extends Declaration>(declarations: T[], today: s
       });
     }
     const closures = pool.filter(isClosure);
-    const [winner] = (closures.length ? closures : pool).toSorted((a, b) => b.declaredOn.localeCompare(a.declaredOn));
+    const open = pool.filter((d) => d.end === null && isRestrictive(field, d.value));
+    const standing = pool.filter((d) => isRestrictive(field, d.value) || !open.some((restriction) => restriction.start > d.start));
+    const [winner] = (closures.length ? closures : standing).toSorted((a, b) => b.declaredOn.localeCompare(a.declaredOn));
     return [{ field, status: statusOn(winner, today), declarations: [winner] }];
   });
 }
@@ -185,6 +193,7 @@ const RAISED = {
   refuge_non_habilite: "non-habilite",
   refuge_reserve: "reserve",
   refuge_frequence: "frequence",
+  refuge_trop: "trop",
   champ_invalide: "champ",
   valeur_invalide: "valeur",
   periode_invalide: "periode",

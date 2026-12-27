@@ -295,9 +295,58 @@ describe("validation", () => {
     await grant("gardien", { role: "contributeur" });
     await grant("voisine");
     const old = await declare(gardien, { start: -1 });
-    const recent = await declare(voisine, { value: "ferme" });
+    const recent = await declare(voisine, { value: "ferme", end: 10 });
     await call(chef, "refuge_admin_decider", old.id, true, null);
     expect(await stateOf(recent.id)).toBe("publiee");
+  });
+
+  it("refuse une proposition dépassée par une plus récente, quel que soit son début", async () => {
+    await grant("gardien", { role: "contributeur" });
+    await grant("voisine");
+    const old = await declare(gardien);
+    await declare(voisine, { value: "ferme", start: 5 });
+    await expect(call(chef, "refuge_admin_decider", old.id, true, null)).rejects.toEqual(refused("plus_recente", "P0001"));
+  });
+
+  it("ne compare une fermeture datée qu'aux fermetures de même début", async () => {
+    await grant("gardien", { role: "contributeur" });
+    await grant("voisine");
+    const closure = await declare(gardien, { value: "ferme", end: 10 });
+    const second = await declare(gardien, { value: "ferme", start: 1, end: 10 });
+    await declare(voisine);
+    await declare(voisine, { value: "ferme", start: 1, end: 20 });
+    await call(chef, "refuge_admin_decider", closure.id, true, null);
+    await expect(call(chef, "refuge_admin_decider", second.id, true, null)).rejects.toEqual(refused("plus_recente", "P0001"));
+  });
+
+  it("ne dit jamais « plus récente » pour un texte libre", async () => {
+    await grant("gardien", { role: "contributeur" });
+    await grant("voisine");
+    const note = await declare(gardien, { field: "information", value: "Bois rentré." });
+    await declare(voisine, { field: "information", value: "Eau coupée." });
+    await expect(call(chef, "refuge_admin_decider", note.id, true, null)).resolves.toBeDefined();
+  });
+
+  it.each(["expirée", "d'un compte supprimé"])("n'accepte plus la proposition d'une habilitation %s, mais la refuse", async (how) => {
+    await grant("gardien", { role: "contributeur" });
+    const proposal = await declare(gardien);
+    if (how === "expirée") await base.admin("update public.refuge_habilitations set expire_le = $1", [await day(-1)]);
+    else await base.admin("delete from public.refuge_habilitations where user_id = $1", [gardien]);
+    await expect(call(chef, "refuge_admin_decider", proposal.id, true, null)).rejects.toEqual(refused("habilitation_introuvable", "P0001"));
+    await call(chef, "refuge_admin_decider", proposal.id, false, null);
+    expect(await stateOf(proposal.id)).toBe("refusee");
+  });
+
+  it("sert la file à valider et les périmées de la plus ancienne à la plus récente, sans noyer les premières", async () => {
+    await base.admin(
+      `insert into public.refuge_declarations (structure, champ, valeur, debut, validite_jours, role, etat, declare_le, confirme_le)
+       select $1, 'information', 'Note fictive ' || n, $2, 7, 'contributeur', etat, now() - interval '30 days' + n * interval '1 minute', now() - interval '30 days'
+       from generate_series(1, 250) n, unnest(array['en_attente', 'publiee']) etat`, [HUT, await day(0)]);
+    for (const filter of ["en_attente", "perimees"]) {
+      const rows = await call<{ valeur: string }[]>(chef, "refuge_admin_declarations", filter);
+      expect(rows.map((r) => r.valeur).slice(0, 2), filter).toEqual(["Note fictive 1", "Note fictive 2"]);
+      expect(rows).toHaveLength(200);
+    }
   });
 
   it("refuse un motif qui porte une adresse", async () => {
@@ -322,12 +371,14 @@ describe("validation", () => {
     await grant("gardien");
     await grant("voisine", { role: "contributeur" });
     const stale = await declare(gardien, { field: "presence", value: "present" });
-    await base.admin("update public.refuge_declarations set confirme_le = confirme_le - interval '1 day'");
+    await base.admin("update public.refuge_declarations set confirme_le = confirme_le - interval '2 days'");
     await declare(voisine);
+    await declare(gardien, { field: "acces", value: "normal" });
+    await base.admin("update public.refuge_declarations set confirme_le = confirme_le - interval '7 days' where champ = 'acces'");
     const list = (filter: string) => call<{ champ: string; adresse: string }[]>(chef, "refuge_admin_declarations", filter);
     expect(await list("en_attente")).toMatchObject([{ champ: "ouverture", adresse: "voisine@exemple.test" }]);
     expect(await list("perimees")).toMatchObject([{ id: stale.id }]);
-    expect(await list("toutes")).toHaveLength(2);
+    expect(await list("toutes")).toHaveLength(3);
     await expect(list("autres")).rejects.toEqual(refused("filtre_invalide", "22023"));
   });
 });
@@ -362,6 +413,14 @@ describe("remplacement", () => {
     // La corriger reste possible par une autre fermeture datée.
     await declare(gardien, { value: "ferme", end: 10 });
     expect(await stateOf(closed.id)).toBe("remplacee");
+  });
+
+  it("ne remplace pas une valeur restrictive sans fin par une valeur contraire commencée avant elle", async () => {
+    const restriction = await declare(gardien, { field: "gardiennage", value: "non-garde" });
+    await declare(gardien, { field: "gardiennage", value: "garde", start: -1 });
+    expect(await stateOf(restriction.id)).toBe("publiee");
+    await declare(gardien, { field: "gardiennage", value: "garde" });
+    expect(await stateOf(restriction.id)).toBe("remplacee");
   });
 
   it("n'efface jamais une restriction ou une information par une autre", async () => {
@@ -447,15 +506,51 @@ describe("bornes", () => {
     await expect(call(chef, "refuge_retirer_declaration", mine.id)).resolves.toBeDefined();
   });
 
-  it("borne la lecture publique à 20 refuges et garde les fermetures datées sous 200 lignes", async () => {
-    await expect(published(Array(21).fill(HUT))).rejects.toEqual(refused("structure_invalide", "22023"));
-    await declare(gardien, { value: "ferme", end: 20 });
+  it("borne la lecture publique à 5 refuges, sans limite qui mêlerait leurs lignes", async () => {
+    const huts = Array.from({ length: 5 }, (_, i) => `r00000000000${i + 1}`);
+    await expect(published([...huts, "r000000000006"])).rejects.toEqual(refused("structure_invalide", "22023"));
     await base.admin(
       `insert into public.refuge_declarations (structure, champ, valeur, debut, validite_jours, role, etat)
-       select $1, 'information', 'Note fictive ' || n, $2, 7, 'gardien', 'publiee' from generate_series(1, 300) n`, [HUT, await day(0)]);
-    const rows = await published();
-    expect(rows.length).toBeLessThanOrEqual(200);
-    expect(rows.some((r) => r.champ === "ouverture")).toBe(true);
+       select s, 'information', 'Note fictive ' || n, $2, 7, 'gardien', 'publiee' from unnest($1::text[]) s, generate_series(1, 60) n`, [huts, await day(0)]);
+    expect(await published(huts)).toHaveLength(300);
+  });
+
+  it("limite à 10 les publications non terminées d'un champ, après remplacement", async () => {
+    for (let i = 0; i < 12; i++) await declare(gardien, { field: "eau", value: "oui" });
+    for (let i = 0; i < 10; i++) await declare(gardien, { field: "information", value: `Note fictive ${i}` });
+    const before = (await journal()).length;
+    await expect(declare(gardien, { field: "information", value: "Une de trop." })).rejects.toEqual(refused("refuge_trop", "P0001"));
+    expect(await journal()).toHaveLength(before);
+    expect(await values("information")).toHaveLength(10);
+    await base.admin("update public.refuge_declarations set debut = $1, fin = $1 where valeur = 'Note fictive 0'", [await day(-1)]);
+    await expect(declare(gardien, { field: "information", value: "La suivante." })).resolves.toBeDefined();
+  });
+
+  it("limite à 10 les propositions en attente d'un compte sur un refuge", async () => {
+    await grant("voisine", { role: "contributeur", structures: [HUT, OTHER] });
+    await grant("passant", { role: "contributeur" });
+    for (let i = 0; i < 10; i++) await declare(voisine, { field: "information", value: `Note fictive ${i}` });
+    await expect(declare(voisine)).rejects.toEqual(refused("refuge_trop", "P0001"));
+    await expect(declare(voisine, { structure: OTHER })).resolves.toBeDefined();
+    await expect(declare(passant)).resolves.toBeDefined();
+  });
+
+  it("applique le plafond à l'acceptation aussi", async () => {
+    await grant("voisine", { role: "contributeur" });
+    const proposal = await declare(voisine, { field: "information", value: "Proposition fictive." });
+    for (let i = 0; i < 10; i++) await declare(gardien, { field: "information", value: `Note fictive ${i}` });
+    await expect(call(chef, "refuge_admin_decider", proposal.id, true, null)).rejects.toEqual(refused("refuge_trop", "P0001"));
+    expect(await stateOf(proposal.id)).toBe("en_attente");
+  });
+
+  it("borne séparément les publiées et les propositions d'un refuge", async () => {
+    await declare(gardien, { value: "ferme", end: 5 });
+    await base.admin(
+      `insert into public.refuge_declarations (structure, champ, valeur, debut, validite_jours, role, etat)
+       select $1, 'information', 'Note fictive ' || n, $2, 7, 'contributeur', 'en_attente' from generate_series(1, 250) n`, [HUT, await day(0)]);
+    const rows = await call<{ etat: string }[]>(gardien, "refuge_mes_declarations", HUT);
+    expect(rows.filter((r) => r.etat === "publiee")).toHaveLength(1);
+    expect(rows.filter((r) => r.etat === "en_attente")).toHaveLength(200);
   });
 
   it("ne montre ni compte, ni identifiant, ni période passée, ni proposition", async () => {
@@ -468,6 +563,23 @@ describe("bornes", () => {
     expect(rows).toHaveLength(1);
     expect(Object.keys(rows[0]).sort()).toEqual(["champ", "confirme_le", "debut", "declare_le", "fin", "role", "structure", "valeur", "validite_jours"]);
     expect(readDeclarations(rows)).toHaveLength(1);
+  });
+});
+
+describe("ordre des verrous", () => {
+  // PGlite n'a qu'une connexion : l'ordre se lit dans le texte des fonctions.
+  it.each([
+    ["refuge_confirmer", ["refuge_habilitation(", "refuge_verrou_compte(", "for update"]],
+    ["refuge_retirer_declaration", ["refuge_habilitation(", "refuge_verrou_compte(", "for update"]],
+    ["refuge_declarer", ["refuge_habilitation(", "refuge_limiter(", "refuge_verrou_champ(", "insert into public.refuge_declarations"]],
+    ["refuge_admin_decider", ["for share", "refuge_verrou_champ(", "for update"]],
+    ["refuge_admin_retirer", ["update public.refuge_habilitations", "refuge_verrou_champ(", "update public.refuge_declarations"]],
+    ["refuge_limiter", ["refuge_verrou_compte("]],
+  ])("%s", async (name, steps) => {
+    const [{ source }] = await base.admin<{ source: string }>("select prosrc as source from pg_proc where proname = $1", [name]);
+    const positions = steps.map((step) => source.indexOf(step));
+    expect(positions.every((position) => position >= 0), `${positions}`).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 });
 
@@ -545,6 +657,19 @@ describe("ce que le site recopie", () => {
     ["Passerelle retirée à 2 700 m.", true],
     ["Refuge à 2700 m, 45 places, ouvert 7 jours sur 7.", true],
     ["Travaux le 2027-01-15.", true],
+    ["Fermé 15.01.2027-20.01.2027.", true],
+    ["Fermé 15/01/2027 - 20/01/2027.", true],
+    ["Travaux le 15-01-2027.", true],
+    ["Entre 2 700 m et 3 000 m.", true],
+    ["Refuge fermé.Accès par le col.", true],
+    ["Eau coupée.Chèvres au pré.", true],
+    ["Voir exemple.fr", false],
+    ["Voir Exemple.COM pour réserver.", false],
+    ["Voir mon-refuge.ch/reserver", false],
+    ["Appeler le 06/00/00/00/00", false],
+    ["Appeler le +33 (0)6 00 00 00 00", false],
+    ["Appeler le 06_00_00_00_00", false],
+    ["Le 15/01/2027, appeler le 06 00 00 00 00", false],
     ["Écrire à gardien@exemple.test", false],
     ["Voir https://exemple.test", false],
     ["Voir WWW.exemple.test", false],

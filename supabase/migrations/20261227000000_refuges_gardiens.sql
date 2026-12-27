@@ -23,6 +23,7 @@
 --   * Le journal est en ajout seul, et ne porte jamais d'adresse e-mail.
 --   * Politiques réservées au rôle postgres, propriétaire des fonctions (tables en FORCE ROW LEVEL SECURITY).
 --   * « Aujourd'hui » se lit à l'heure de Paris. Aucune tâche planifiée.
+--   * Ordre des verrous, partout : habilitation, puis compte, puis champs d'un refuge (triés), puis déclarations.
 
 create table if not exists public.refuge_administrateurs (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -164,8 +165,9 @@ as $$
   end;
 $$;
 
--- Texte libre : 3 à 500 caractères, sans adresse e-mail, lien ni numéro de téléphone (9 chiffres ou plus séparés
--- seulement par des espaces, des points ou des tirets). La valeur est attendue déjà rognée.
+-- Texte libre : 3 à 500 caractères, sans adresse e-mail, lien, domaine nu ni numéro de téléphone (9 chiffres ou
+-- plus séparés seulement par des blancs ou . - / ( ) _), les dates JJ/MM/AAAA mises à part. Un point collé entre
+-- deux mots n'est pris pour un domaine que devant une extension courante. La valeur est attendue déjà rognée.
 create or replace function public.refuge_valeur_valide(p_champ text, p_valeur text)
 returns boolean
 language sql
@@ -186,8 +188,10 @@ as $$
       and strpos(p_valeur, '@') = 0
       and strpos(p_valeur, '://') = 0
       and strpos(lower(p_valeur), 'www.') = 0
-      -- Séparateurs : blancs, insécables (160, 8239, 8201), points et tirets (8209, 8211).
-      and p_valeur !~ ('[0-9]([. ' || chr(9) || chr(10) || chr(13) || chr(160) || chr(8201) || chr(8239) || chr(8209) || chr(8211) || '-]*[0-9]){8}')
+      and p_valeur !~* '[a-z0-9àâäéèêëîïôöùûüçœæÀÂÄÉÈÊËÎÏÔÖÙÛÜÇŒÆ-]\.(fr|com|org|net|ch|it|es|de|at|eu|info|io)(?![a-z0-9àâäéèêëîïôöùûüçœæÀÂÄÉÈÊËÎÏÔÖÙÛÜÇŒÆ])'
+      -- Les dates sortent d'abord. Séparateurs ensuite : blancs, insécables (160, 8239, 8201), tirets (8209, 8211).
+      and regexp_replace(p_valeur, '(?<![0-9])(0?[1-9]|[12][0-9]|3[01])([/.-])(0?[1-9]|1[0-2])\2(19|20)[0-9]{2}(?![0-9])', 'x', 'g')
+        !~ ('[0-9]([. /()_' || chr(9) || chr(10) || chr(13) || chr(160) || chr(8201) || chr(8239) || chr(8209) || chr(8211) || '-]*[0-9]){8}')
   end, false);
 $$;
 
@@ -285,6 +289,23 @@ as $$
   values (auth.uid(), p_cible, p_action, p_structure, p_champ, p_valeur, p_detail);
 $$;
 
+-- Verrous tenus jusqu'à la fin de la transaction : un par compte, un par champ d'un refuge.
+create or replace function public.refuge_verrou_compte()
+returns void
+language sql
+set search_path = ''
+as $$
+  select pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 3));
+$$;
+
+create or replace function public.refuge_verrou_champ(p_structure text, p_champ text)
+returns void
+language sql
+set search_path = ''
+as $$
+  select pg_advisory_xact_lock(hashtextextended(p_structure || ':' || p_champ, 4));
+$$;
+
 -- 60 ajouts, confirmations et retraits par heure et par compte, comptés au journal. Le verrou par compte empêche
 -- deux appels simultanés de passer ensemble sous la limite.
 create or replace function public.refuge_limiter()
@@ -293,7 +314,7 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 3));
+  perform public.refuge_verrou_compte();
   if (select count(*) from public.refuge_journal as j
         where j.acteur = auth.uid() and j.le > clock_timestamp() - interval '1 hour'
           and j.action in ('declaration_ajoutee', 'declaration_confirmee', 'declaration_retiree')) >= 60 then
@@ -302,9 +323,25 @@ begin
 end;
 $$;
 
+-- 10 publications non terminées au plus par refuge et par champ : la lecture publique reste bornée sans qu'un
+-- refuge chasse les lignes d'un autre. À appeler sous le verrou du champ, après la publication et le remplacement.
+create or replace function public.refuge_plafonner(p_structure text, p_champ text)
+returns void
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if (select count(*) from public.refuge_declarations as x
+        where x.structure = p_structure and x.champ = p_champ and x.etat = 'publiee'
+          and (x.fin is null or x.fin >= public.refuge_aujourdhui())) > 10 then
+    raise exception using errcode = 'P0001', message = 'refuge_trop';
+  end if;
+end;
+$$;
+
 -- À la publication de `p_id` : ses aînées de même début sont remplacées et, si elle est sans fin et commencée, les
 -- autres sans fin commencées. Jamais les textes libres, et une fermeture datée ne cède qu'à une autre fermeture
--- datée. `p_nouvelle` : la déclaration vient d'être écrite, toutes les autres sont ses aînées. Sinon (proposition
+-- datée. Une valeur restrictive sans fin reste face à une valeur contraire commencée avant elle. `p_nouvelle` : la déclaration vient d'être écrite, toutes les autres sont ses aînées. Sinon (proposition
 -- acceptée), seules tombent celles déclarées avant elle.
 create or replace function public.refuge_remplacer(p_id uuid, p_nouvelle boolean)
 returns void
@@ -327,7 +364,8 @@ begin
         and (p_nouvelle or x.declare_le < d.declare_le)
         and (v_ferme or x.fin is null or not public.refuge_restrictive(x.champ, x.valeur))
         and (x.debut = d.debut
-             or (d.fin is null and d.debut <= public.refuge_aujourdhui() and x.fin is null and x.debut <= public.refuge_aujourdhui()))
+             or (d.fin is null and d.debut <= public.refuge_aujourdhui() and x.fin is null and x.debut <= public.refuge_aujourdhui()
+                 and (x.debut < d.debut or public.refuge_restrictive(d.champ, d.valeur) or not public.refuge_restrictive(x.champ, x.valeur))))
       returning x.id, x.valeur
   loop
     perform public.refuge_noter('declaration_remplacee', d.structure, d.champ, o.valeur, null,
@@ -336,8 +374,8 @@ begin
 end;
 $$;
 
--- Lecture sans compte : déclarations publiées en cours et à venir. Sous la limite de 200 lignes, les fermetures
--- datées passent d'abord, puis les plus récentes de chaque champ. Rendues de la dernière déclarée à la première.
+-- Lecture sans compte : déclarations publiées en cours et à venir de 5 refuges au plus, de la dernière déclarée à
+-- la première. Le plafond par champ borne la réponse.
 create or replace function public.refuge_declarations_publiques(p_structures text[])
 returns jsonb
 language plpgsql
@@ -346,24 +384,17 @@ security definer
 set search_path = ''
 as $$
 begin
-  if coalesce(cardinality(p_structures), 0) > 20 then
+  if coalesce(cardinality(p_structures), 0) > 5 then
     raise exception using errcode = '22023', message = 'structure_invalide';
   end if;
   return (
     select coalesce(jsonb_agg(jsonb_build_object(
-        'structure', c.structure, 'champ', c.champ, 'valeur', c.valeur, 'role', c.role, 'debut', c.debut, 'fin', c.fin,
-        'declare_le', public.refuge_jour(c.declare_le), 'confirme_le', public.refuge_jour(c.confirme_le),
-        'validite_jours', c.validite_jours) order by c.declare_le desc, c.id), '[]'::jsonb)
-    from (
-      select r.* from (
-        select d.*, row_number() over (partition by d.structure, d.champ order by d.declare_le desc) as rang
-        from public.refuge_declarations as d
-        where d.structure = any (p_structures) and d.etat = 'publiee'
-          and (d.fin is null or d.fin >= public.refuge_aujourdhui())
-      ) as r
-      order by (r.fin is not null and public.refuge_restrictive(r.champ, r.valeur)) desc, r.rang, r.declare_le desc
-      limit 200
-    ) as c
+        'structure', d.structure, 'champ', d.champ, 'valeur', d.valeur, 'role', d.role, 'debut', d.debut, 'fin', d.fin,
+        'declare_le', public.refuge_jour(d.declare_le), 'confirme_le', public.refuge_jour(d.confirme_le),
+        'validite_jours', d.validite_jours) order by d.declare_le desc, d.id), '[]'::jsonb)
+    from public.refuge_declarations as d
+    where d.structure = any (p_structures) and d.etat = 'publiee'
+      and (d.fin is null or d.fin >= public.refuge_aujourdhui())
   );
 end;
 $$;
@@ -418,12 +449,16 @@ begin
         'declare_le', public.refuge_jour(c.declare_le), 'confirme_le', public.refuge_jour(c.confirme_le),
         'validite_jours', c.validite_jours) order by c.declare_le desc, c.id), '[]'::jsonb)
     from (
-      select d.* from public.refuge_declarations as d
-      where d.structure = p_structure
-        and (d.etat = 'publiee' and (d.fin is null or d.fin >= public.refuge_aujourdhui())
-             or d.etat = 'en_attente' and (v_tout or d.auteur = v_user))
-      order by (d.fin is not null and public.refuge_restrictive(d.champ, d.valeur)) desc, d.declare_le desc
-      limit 200
+      -- Deux bornes séparées : des propositions en nombre ne chassent jamais une déclaration publiée.
+      (select d.* from public.refuge_declarations as d
+        where d.structure = p_structure and d.etat = 'publiee' and (d.fin is null or d.fin >= public.refuge_aujourdhui())
+        order by d.declare_le desc
+        limit 200)
+      union all
+      (select d.* from public.refuge_declarations as d
+        where d.structure = p_structure and d.etat = 'en_attente' and (v_tout or d.auteur = v_user)
+        order by d.declare_le
+        limit 200)
     ) as c
   );
 end;
@@ -467,7 +502,7 @@ begin
   end if;
 
   perform public.refuge_limiter();
-  perform pg_advisory_xact_lock(hashtextextended(p_structure || ':' || p_champ, 4));
+  perform public.refuge_verrou_champ(p_structure, p_champ);
   v_etat := case when h.publication_directe and h.role <> 'contributeur' then 'publiee' else 'en_attente' end;
   insert into public.refuge_declarations (structure, champ, valeur, debut, fin, validite_jours, role, auteur, etat)
   values (p_structure, p_champ, v_valeur, p_debut, p_fin, coalesce(p_validite, v_max), h.role, v_user, 'en_attente')
@@ -478,6 +513,10 @@ begin
   if v_etat = 'publiee' then
     perform public.refuge_remplacer(v_id, true);
     update public.refuge_declarations set etat = 'publiee' where id = v_id;
+    perform public.refuge_plafonner(p_structure, p_champ);
+  elsif (select count(*) from public.refuge_declarations as x
+      where x.auteur = v_user and x.structure = p_structure and x.etat = 'en_attente') > 10 then
+    raise exception using errcode = 'P0001', message = 'refuge_trop';
   end if;
   return jsonb_build_object('id', v_id, 'etat', v_etat);
 end;
@@ -495,8 +534,8 @@ declare
   h public.refuge_habilitations;
 begin
   perform public.refuge_exiger_compte();
-  -- Verrous dans le même ordre que le retrait d'une habilitation : elle d'abord, la déclaration ensuite.
   h := public.refuge_habilitation((select x.structure from public.refuge_declarations as x where x.id = p_declaration));
+  perform public.refuge_verrou_compte();
   select * into d from public.refuge_declarations as x where x.id = p_declaration for update;
   if h.id is null or not h.publication_directe then
     raise exception using errcode = '42501', message = 'refuge_non_habilite';
@@ -526,6 +565,7 @@ declare
   h public.refuge_habilitations;
 begin
   h := public.refuge_habilitation((select x.structure from public.refuge_declarations as x where x.id = p_declaration));
+  perform public.refuge_verrou_compte();
   select * into d from public.refuge_declarations as x where x.id = p_declaration for update;
   if d.id is null or not (v_admin
       or h.id is not null and (h.publication_directe or coalesce(d.auteur = v_user and d.etat = 'en_attente', false))) then
@@ -613,6 +653,7 @@ declare
   v_admin uuid := public.refuge_exiger_admin();
   h public.refuge_habilitations;
   d record;
+  v_champ text;
   v_retirees integer := 0;
 begin
   update public.refuge_habilitations set retiree_le = clock_timestamp(), retiree_par = v_admin
@@ -622,6 +663,13 @@ begin
     raise exception using errcode = 'P0001', message = 'habilitation_introuvable';
   end if;
   perform public.refuge_noter('habilitation_retiree', h.structure, null, h.role, h.user_id, jsonb_build_object('habilitation', h.id));
+  for v_champ in
+    select distinct x.champ from public.refuge_declarations as x
+      where x.auteur = h.user_id and x.structure = h.structure and x.etat in ('en_attente', 'publiee')
+      order by x.champ
+  loop
+    perform public.refuge_verrou_champ(h.structure, v_champ);
+  end loop;
   for d in
     update public.refuge_declarations as x set etat = 'retiree'
       where x.auteur = h.user_id and x.structure = h.structure
@@ -658,6 +706,8 @@ begin
 end;
 $$;
 
+-- Accepter demande que l'auteur soit encore habilité sur ce refuge. « Plus récente » ne compare que des
+-- déclarations de même nature : entre fermetures datées, à même début ; entre les autres, quel que soit le début.
 create or replace function public.refuge_admin_decider(p_declaration uuid, p_accepter boolean, p_motif text default null)
 returns void
 language plpgsql
@@ -667,10 +717,22 @@ as $$
 declare
   d public.refuge_declarations;
   v_motif text := nullif(regexp_replace(p_motif, '^\s+|\s+$', '', 'g'), '');
+  v_ferme boolean;
 begin
   perform public.refuge_exiger_admin();
   if p_accepter is null or v_motif is not null and not public.refuge_valeur_valide('information', v_motif) then
     raise exception using errcode = '22023', message = 'valeur_invalide';
+  end if;
+  select * into d from public.refuge_declarations as x where x.id = p_declaration;
+  if p_accepter and d.etat = 'en_attente' then
+    perform 1 from public.refuge_habilitations as r
+      where r.user_id = d.auteur and r.structure = d.structure and r.retiree_le is null
+        and (r.expire_le is null or r.expire_le >= public.refuge_aujourdhui())
+      for share;
+    if not found then
+      raise exception using errcode = 'P0001', message = 'habilitation_introuvable';
+    end if;
+    perform public.refuge_verrou_champ(d.structure, d.champ);
   end if;
   select * into d from public.refuge_declarations as x where x.id = p_declaration and x.etat = 'en_attente' for update;
   if d.id is null then
@@ -678,18 +740,20 @@ begin
   end if;
 
   if p_accepter then
-    perform pg_advisory_xact_lock(hashtextextended(d.structure || ':' || d.champ, 4));
     if d.fin < public.refuge_aujourdhui() then
       raise exception using errcode = 'P0001', message = 'perimee';
     end if;
-    if exists (select 1 from public.refuge_declarations as x
-        where x.structure = d.structure and x.champ = d.champ and x.debut = d.debut and x.etat = 'publiee'
-          and x.declare_le >= d.declare_le) then
+    v_ferme := d.fin is not null and public.refuge_restrictive(d.champ, d.valeur);
+    if d.champ not in ('restrictions', 'information') and exists (select 1 from public.refuge_declarations as x
+        where x.structure = d.structure and x.champ = d.champ and x.etat = 'publiee' and x.declare_le >= d.declare_le
+          and (x.fin is not null and public.refuge_restrictive(x.champ, x.valeur)) = v_ferme
+          and case when v_ferme then x.debut = d.debut else x.fin is null or x.fin >= public.refuge_aujourdhui() end) then
       raise exception using errcode = 'P0001', message = 'plus_recente';
     end if;
     -- Remplacer avant de publier : l'index unique n'admet qu'une publication de même début.
     perform public.refuge_remplacer(d.id, false);
     update public.refuge_declarations set etat = 'publiee' where id = d.id;
+    perform public.refuge_plafonner(d.structure, d.champ);
   else
     update public.refuge_declarations set etat = 'refusee' where id = d.id;
   end if;
@@ -698,6 +762,7 @@ begin
 end;
 $$;
 
+-- « En attente » et « périmées » : la plus ancienne d'abord, pour que rien ne reste noyé. « Toutes » : l'inverse.
 create or replace function public.refuge_admin_declarations(p_filtre text default 'en_attente')
 returns jsonb
 language plpgsql
@@ -715,16 +780,17 @@ begin
         'id', c.id, 'etat', c.etat, 'adresse', c.email,
         'structure', c.structure, 'champ', c.champ, 'valeur', c.valeur, 'role', c.role, 'debut', c.debut, 'fin', c.fin,
         'declare_le', public.refuge_jour(c.declare_le), 'confirme_le', public.refuge_jour(c.confirme_le),
-        'validite_jours', c.validite_jours) order by c.declare_le desc, c.id), '[]'::jsonb)
+        'validite_jours', c.validite_jours)
+        order by case when p_filtre = 'toutes' then c.declare_le end desc, c.declare_le, c.id), '[]'::jsonb)
     from (
       select d.*, u.email from public.refuge_declarations as d left join auth.users as u on u.id = d.auteur
       where case p_filtre
           when 'en_attente' then d.etat = 'en_attente'
           when 'perimees' then d.etat = 'publiee' and (d.fin is null or d.fin >= public.refuge_aujourdhui())
-            and public.refuge_aujourdhui() - public.refuge_jour(d.confirme_le) >= d.validite_jours
+            and public.refuge_aujourdhui() - public.refuge_jour(d.confirme_le) > d.validite_jours
           else true
         end
-      order by d.declare_le desc
+      order by case when p_filtre = 'toutes' then d.declare_le end desc, d.declare_le
       limit 200
     ) as c
   );
@@ -768,7 +834,10 @@ revoke execute on function public.refuge_exiger_compte() from public, anon, auth
 revoke execute on function public.refuge_exiger_admin() from public, anon, authenticated;
 revoke execute on function public.refuge_habilitation(text) from public, anon, authenticated;
 revoke execute on function public.refuge_noter(text, text, text, text, uuid, jsonb) from public, anon, authenticated;
+revoke execute on function public.refuge_verrou_compte() from public, anon, authenticated;
+revoke execute on function public.refuge_verrou_champ(text, text) from public, anon, authenticated;
 revoke execute on function public.refuge_limiter() from public, anon, authenticated;
+revoke execute on function public.refuge_plafonner(text, text) from public, anon, authenticated;
 revoke execute on function public.refuge_remplacer(uuid, boolean) from public, anon, authenticated;
 
 revoke execute on function public.refuge_declarations_publiques(text[]) from public, anon, authenticated;
