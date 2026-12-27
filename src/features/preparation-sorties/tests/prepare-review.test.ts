@@ -110,4 +110,53 @@ describe("relire la préparation", () => {
     expect(observedAge("2026-12-22", now)).toBe("Observé hier");
     expect(observedAge("", now)).toBe("Date d’observation non notée");
   });
+
+  const done = (outing = draft()) => ({ ...outing, status: "faite" as const, done: { on: "2026-12-01", note: "" } });
+  const text = (review: Review, id: string) => review.filled.find((line) => line.id === id)?.text;
+
+  it("ne laisse rien « à vérifier » sur une sortie faite, et dit d'une ligne ce qui n'est pas noté", () => {
+    const review = buildReview(done(), now);
+    expect(review.toCheck).toEqual([]);
+    expect(text(review, "date")).toBe("Mardi 1er décembre");
+    expect(review.filled.at(-1)).toEqual({ id: "non-note", step: "relire", title: "Non noté", text: "Prévision, retour de terrain, heure de départ, repli.", action: null });
+    expect(review.notAssessed.find((l) => l.id === "avalanche")?.text).toBe("AlpiSafe ne l’évalue pas.");
+  });
+
+  it("n'écrit pas « Non noté » quand rien ne manque, ni deux lignes pour une prévision copiée", () => {
+    let outing = withForecastRead(withWhen(draft(), { date: "2026-12-26" }), read, "2026-12-26", copy);
+    outing = withContent(outing, "organisation", { timing: { start: "07:00" } });
+    outing = withContent(outing, "conditions", { prep: { terrain: [note("n1", "2026-12-11")] } });
+    outing = withContent(outing, "repli", { prep: { triggers: "Vent" } });
+    const review = buildReview(done(checkStep(outing, "repli", read)), now);
+    expect(review.forecast).not.toBeNull();
+    expect(ids(review, "filled")).not.toContain("meteo");
+    expect(ids(review, "filled")).not.toContain("non-note");
+    expect(review.filled.find((l) => l.id === "coche-repli")?.action).toBeNull();
+    const bare = buildReview(done({ ...outing, prep: { ...outing.prep!, basis: {} } }), now);
+    expect(text(bare, "meteo")).toBe("Prévision lue le 23 décembre à 14\u00a0h\u00a005.");
+  });
+
+  it("garde lisibles, sans action, les limites de ce qui est noté sur une sortie faite", () => {
+    const outing = withForecastRead(withWhen(draft(), { date: "2026-12-26" }), read, "2026-12-26", copy);
+    const review = buildReview(done(withWhen(outing, { date: "2026-12-27" })), now);
+    expect(review.filled.find((l) => l.id === "meteo")).toMatchObject({ title: "Météo", action: null, text: "Prévision lue pour le samedi 26 décembre. Ta date est maintenant le dimanche 27 décembre." });
+    expect(review.filled.find((l) => l.id === "non-note")?.text).toBe("Retour de terrain, heure de départ, repli.");
+  });
+
+  it("dit la nuit en refuge d'une sortie faite sans rien demander", () => {
+    const night_ = (booking: "a-faire" | "demandee" | "complet") => buildReview(done(withContent(withWhen(draft(), { date: "2026-12-01" }), "organisation", { prep: { night: { ...night("a-faire"), booking } } })), now);
+    expect(text(night_("complet"), "nuit")).toBe("Refuge fictif : complet pour le mardi 1er décembre.");
+    expect(text(night_("demandee"), "nuit")).toBe("Refuge fictif : réservation demandée, confirmation non notée.");
+    expect(text(night_("a-faire"), "nuit")).toBe("Refuge fictif : réservation non notée.");
+  });
+
+  it("ne renvoie pas vers la prévision d'une sortie faite à venir", () => {
+    expect(ids(buildReview(done(withWhen(draft(), { date: "2027-01-09" })), now), "notAssessed")).not.toContain("portee");
+  });
+
+  it("garde « à vérifier » sur une sortie annulée ou reportée", () => {
+    const dated = withWhen(draft(), { date: "2026-12-26" });
+    expect(ids(buildReview(withOutcome(dated, "cancel"), now), "toCheck")).toEqual(["meteo", "terrain", "depart", "repli"]);
+    expect(ids(buildReview(withOutcome(dated, "no-date"), now), "toCheck")).toEqual(["date", "meteo", "terrain", "depart", "repli"]);
+  });
 });

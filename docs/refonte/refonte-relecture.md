@@ -246,7 +246,7 @@ Corrigé (affichage et textes, tests dans `carnet.spec.ts` et `carnet-mobile.spe
 - « Préparer », première page : sans sortie à reprendre, un titre « Reprendre » coiffait une liste vide.
 - Vu à la vérification (chef d'orchestre), à 412 px : un nom sur deux lignes touchait sa date, « Terminé » touchait le champ de la note, et un guillemet restait seul en fin de ligne dans un conflit.
 
-Signalé, non corrigé (logique, agent `sortie`) : « Relire » d'une sortie faite affiche encore « À vérifier », propose « Reprendre : Météo » en action principale et « Donner le programme » avec un retour prévu à une date passée.
+Signalé, non corrigé (logique, agent `sortie`) : « Relire » d'une sortie faite affiche encore « À vérifier », propose « Reprendre : Météo » en action principale et « Donner le programme » avec un retour prévu à une date passée. **Corrigé le même jour** (branche `sortie/relire-sortie-faite`, agent `sortie`) : la feuille se lit au passé, « Voir mes sorties » est l'action principale.
 
 Laissé : à 320 px, « Annulée » et le « Plus » de la prochaine sortie passent à la ligne, sans débordement ; un titre de 90 caractères prend sept lignes dans « Prochaine sortie », l'action principale reste dans le premier écran à 812 px de haut.
 
