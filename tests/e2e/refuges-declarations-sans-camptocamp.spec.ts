@@ -95,6 +95,8 @@ test("revenir à la liste puis ouvrir une autre fiche : la réponse tardive de l
   await open(page, FIRST);
   await expect(block(page)).toContainText("Lecture des déclarations…");
   await page.getByRole("button", { name: "Revenir à la liste" }).click();
+  // Par la recherche : la carte zoome encore sur la première fiche, et la seconde sort de la zone visible.
+  await page.getByRole("searchbox", { name: "Chercher un refuge ou un abri" }).fill(SECOND.name);
   await page.locator(".catalogue-list li button").filter({ hasText: SECOND.name }).click();
   await expect(block(page)).toContainText("Eau disponible");
   release();
@@ -174,6 +176,142 @@ test("paquet du bloc non chargé : les déclarations ne sont pas lues, et la pag
   await expect(block(page).getByRole("button", { name: "Recharger la page" })).toBeVisible();
   await expect(sheet(page)).not.toContainText("La fiche n’a pas pu être chargée");
   await release();
+});
+
+/** L'onglet redevient visible. */
+const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+const STALE = "ce qui est affiché n’est peut-être plus à jour";
+
+test("fiche laissée ouverte jusqu'au lendemain : la déclaration périmée le dit, la base est relue", async ({ page }) => {
+  // 23 h 59 à Paris. L'eau, confirmée le 1er, vaut jusqu'au 15.
+  await page.clock.install({ time: new Date("2027-01-15T22:59:00Z") });
+  const old = { debut: "2027-01-01", declare_le: "2027-01-01", confirme_le: "2027-01-01", validite_jours: 14 };
+  const calls = await mock(page, (route) => route.fulfill({ json: [
+    row(FIRST.id, "eau", "oui", old), ...(calls.length > 1 ? [row(FIRST.id, "information", "Écrite dans la nuit.", { ...old, confirme_le: "2027-01-16" })] : []),
+  ] }));
+  await open(page, FIRST);
+  await expect(block(page)).toContainText("À reconfirmer après le 15 janvier 2027");
+  await expect(block(page)).not.toContainText("À actualiser");
+  await page.clock.fastForward("02:00");
+  await expect(block(page)).toContainText("À actualiser");
+  await expect(block(page)).toContainText("Écrite dans la nuit.");
+  expect(calls).toHaveLength(2);
+});
+
+test("fiche laissée ouverte : le bloc « État » suit le jour, lui aussi", async ({ page }) => {
+  await page.clock.install({ time: new Date() });
+  await mock(page, (route) => route.fulfill({ json: [] }));
+  await open(page, FIRST);
+  const opening = sheet(page).locator(".sheet-states .sheet-state").first();
+  await expect(opening.locator("strong")).toHaveText("Ouvert");
+  // La carte finit de se poser avant le saut : elle redessinait la page, qui changeait de jour par chance.
+  await page.clock.runFor(10_000);
+  await page.waitForLoadState("networkidle");
+  await page.clock.runFor(5_000);
+  await page.clock.fastForward(400 * 86_400_000);
+  await expect(opening.locator("strong")).not.toHaveText("Ouvert");
+});
+
+test("retour sur l'onglet : une déclaration retirée entre-temps s'en va, sans repasser par « Lecture »", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const calls = await mock(page, async (route) => {
+    if (calls.length === 1) return route.fulfill({ json: [row(FIRST.id, "eau", "oui"), row(FIRST.id, "repas", "oui")] });
+    await held;
+    return route.fulfill({ json: [row(FIRST.id, "repas", "oui")] });
+  });
+  await open(page, FIRST);
+  await expect(block(page)).toContainText("Eau disponible");
+  await comeBack(page);
+  await expect.poll(() => calls.length).toBe(2);
+  await expect(block(page)).toContainText("Eau disponible");
+  await expect(block(page)).not.toContainText("Lecture des déclarations…");
+  release();
+  await expect(block(page)).not.toContainText("Eau disponible");
+  await expect(block(page).locator("li")).toHaveCount(1);
+});
+
+test("deux relectures : la réponse tardive de la première n'écrase pas la seconde", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let lateAnswered = false;
+  const calls = await mock(page, async (route) => {
+    const rank = calls.length;
+    if (rank !== 2) return route.fulfill({ json: [row(FIRST.id, "eau", rank === 1 ? "oui" : "non")] });
+    await held;
+    await route.fulfill({ json: [row(FIRST.id, "eau", "oui")] });
+    lateAnswered = true;
+  });
+  await open(page, FIRST);
+  await expect(block(page)).toContainText("Eau disponible");
+  await comeBack(page);
+  await expect.poll(() => calls.length).toBe(2);
+  await comeBack(page);
+  await expect(block(page)).toContainText("Pas d’eau");
+  release();
+  await expect.poll(() => lateAnswered).toBe(true);
+  await page.waitForTimeout(500);
+  await expect(block(page)).toContainText("Pas d’eau");
+});
+
+test("relecture en panne : ce qui était lu reste, avec un avertissement, puis « Réessayer »", async ({ page }) => {
+  let down = false;
+  await mock(page, (route) => (down ? route.fulfill({ status: 500, json: { message: "panne fictive" } }) : route.fulfill({ json: [row(FIRST.id, "eau", "oui")] })));
+  await open(page, FIRST);
+  await expect(block(page)).toContainText("Eau disponible");
+  down = true;
+  await comeBack(page);
+  await expect(block(page).getByRole("status")).toContainText(STALE);
+  await expect(block(page).getByText(STALE)).toBeInViewport();
+  await expect(block(page)).toContainText("Eau disponible");
+  await expect(block(page).getByRole("button", { name: "Recharger la page" })).toHaveCount(0);
+  await block(page).getByRole("button", { name: "Réessayer" }).click();
+  await expect(block(page).getByRole("button", { name: "Recharger la page" })).toBeVisible();
+  await expect(block(page)).toContainText("Eau disponible");
+  await expect(page.getByRole("heading", { level: 3, name: "Déclaré par le refuge" })).toBeFocused();
+  await settled(page);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map((violation) => `${violation.id} ${violation.nodes[0]?.target}`)).toEqual([]);
+  down = false;
+  await block(page).getByRole("button", { name: "Réessayer" }).click();
+  await expect(block(page)).not.toContainText(STALE);
+  await expect(block(page).getByRole("button", { name: "Réessayer" })).toHaveCount(0);
+  await expect(block(page)).toContainText("Eau disponible");
+});
+
+test("relecture réussie avec le clavier sur « Réessayer » : le focus passe au titre du bloc", async ({ page }) => {
+  let down = false;
+  await mock(page, (route) => (down ? route.fulfill({ status: 500, json: { message: "panne fictive" } }) : route.fulfill({ json: [row(FIRST.id, "eau", "oui")] })));
+  await open(page, FIRST);
+  await expect(block(page)).toContainText("Eau disponible");
+  down = true;
+  await comeBack(page);
+  await block(page).getByRole("button", { name: "Réessayer" }).focus();
+  down = false;
+  await comeBack(page);
+  await expect(block(page).getByRole("button", { name: "Réessayer" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 3, name: "Déclaré par le refuge" })).toBeFocused();
+});
+
+test("relecture sans réponse : l'avertissement vient au bout de dix secondes, la réponse tardive le remplace", async ({ page }) => {
+  await page.clock.install({ time: new Date() });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  const calls = await mock(page, async (route) => {
+    if (calls.length > 1) await held;
+    return route.fulfill({ json: [row(FIRST.id, "eau", calls.length > 1 ? "non" : "oui")] });
+  });
+  await open(page, FIRST);
+  await expect(block(page)).toContainText("Eau disponible");
+  await comeBack(page);
+  await expect.poll(() => calls.length).toBe(2);
+  await expect(block(page)).not.toContainText(STALE);
+  await page.clock.fastForward(11_000);
+  await expect(block(page)).toContainText(STALE);
+  await expect(block(page)).toContainText("Eau disponible");
+  release();
+  await expect(block(page)).toContainText("Pas d’eau");
+  await expect(block(page)).not.toContainText(STALE);
 });
 
 test.describe("appareil en avance sur Paris", () => {

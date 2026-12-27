@@ -8,6 +8,7 @@ export const de: DeclaredWords = {
   title: "Angaben der Hütte",
   loading: "Angaben werden gelesen…",
   failed: "Die Angaben der Hütte konnten nicht gelesen werden. Das heißt nicht, dass sie nichts angegeben hat.",
+  outdated: "Die Angaben der Hütte konnten nicht erneut gelesen werden: Das Angezeigte ist möglicherweise nicht mehr aktuell.",
   reload: "Seite neu laden",
   read: "Angaben gelesen.",
   none: "Die Hütte hat hier nichts angegeben. Das sagt nicht, ob sie geöffnet oder geschlossen ist.",

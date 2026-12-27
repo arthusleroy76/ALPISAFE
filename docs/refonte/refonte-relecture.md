@@ -265,7 +265,7 @@ Corrigé (affichage et textes, tests vus échouer d'abord) :
 
 Signalé, non corrigé (logique, droits et base) :
 
-- **À régler avant d'allumer le réseau** : une fiche publique laissée ouverte ne recalcule pas le jour et ne relit pas la base. Une déclaration périmée y reste affichée comme actuelle (`DeclaredBlock.tsx`).
+- **Corrigé le même jour, à la demande de la personne** (branche `itineraires-refuges/fiche-declaration-a-jour`) : une fiche publique laissée ouverte ne recalculait pas le jour et ne relisait pas la base. Une déclaration périmée y restait affichée comme actuelle, et le bloc « État », en ligne, avait le même défaut de jour. Les deux suivent le jour ; les déclarations sont relues au retour sur l'onglet et au changement de jour. Une fiche gardée à l'écran toute la journée n'est pas relue entre-temps.
 - Espace gardien : une relecture lente peut écraser celle qui suit un envoi (`HutDeclarations.tsx`).
 - Administration : une déclaration publiée encore valable ne peut pas être retirée, alors que la conception le prévoit.
 - « À venir » n'offre pas « Toujours vrai » au gardien, alors que la base l'accepte.

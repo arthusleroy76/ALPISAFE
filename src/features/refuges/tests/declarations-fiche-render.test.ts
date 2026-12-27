@@ -165,6 +165,19 @@ describe("bloc « Déclaré par le refuge »", () => {
     expect(render({ status: "loading" })).not.toContain(none);
   });
 
+  it("relecture ratée : les valeurs lues restent sous l'avertissement ; sans rien à montrer, jamais « rien déclaré »", () => {
+    const stale = "n’est peut-être plus à jour";
+    const html = render({ status: "ok", declarations: [declaration()], reread: "failed" });
+    expect(html).toContain("Bâtiment ouvert au public");
+    expect(html).toContain("Réessayer");
+    expect(html.indexOf(stale)).toBeGreaterThan(0);
+    expect(html.indexOf(stale)).toBeLessThan(html.indexOf("Bâtiment ouvert au public"));
+    const empty = render({ status: "ok", declarations: [], reread: "failed" });
+    expect(empty).toContain("Cela ne veut pas dire qu’il n’a rien déclaré.");
+    expect(empty).not.toContain("Cela ne dit pas qu’il est ouvert ou fermé.");
+    expect(empty).not.toContain(stale);
+  });
+
   it("seulement des périodes à venir : pas de « rien déclaré »", () => {
     expect(declared(declaration({ start: "2027-06-15" }))).not.toContain("rien déclaré");
   });
