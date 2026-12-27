@@ -115,6 +115,15 @@ Sans cette deuxième ligne, une fermeture annoncée se lirait « à actualiser �
 
 Une habilitation retirée ou expirée ne donne plus rien, dès l'appel suivant : le droit est relu à chaque fonction, jamais dans le jeton.
 
+### Précisions du lot 1 (option la plus restrictive retenue)
+
+- Une fermeture datée ne cède qu'à une autre fermeture datée : ni une valeur contraire de même début, ni une restriction sans fin ne la remplacent. Pour l'enlever, la retirer.
+- Qui ne publie pas directement ne voit, en attente, que ses propres propositions.
+- La limite horaire compte les ajouts, confirmations et retraits ; le retrait par un administrateur n'y est pas soumis.
+- `refuge_admin_decider` refuse aussi un motif qui porte une adresse, un lien ou un numéro : le journal ne doit pas en garder.
+- Au jour où la durée est atteinte, la déclaration n'est plus « actuelle ».
+- Le réglage « Confirm email » de Supabase est indispensable : sans lui, une adresse non vérifiée passe pour confirmée.
+
 ## Écrans
 
 - **`/fr/refuges/gardien`** : ses refuges, puis pour chacun les six états avec leur valeur, leur date et trois gestes (changer, « Toujours vrai », retirer). Un formulaire court par champ : valeur, « à partir de », « jusqu'au » facultatif. Les périodes à venir sont listées à part.

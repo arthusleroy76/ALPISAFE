@@ -146,3 +146,14 @@ describe("catalogue Refuges & Abris", () => {
     expect(createProviders({ NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).catalogue).toEqual({ enabled: false, languages: [] });
   });
 });
+
+describe("réseau gardiens", () => {
+  const accounts = { NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle" };
+  it("éteint par défaut, allumé seulement avec son drapeau, les comptes et le catalogue", () => {
+    expect(createProviders({}).guardians.enabled).toBe(false);
+    expect(createProviders(accounts).guardians.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_REFUGES_GARDIENS: "true" }).guardians.enabled).toBe(false);
+    expect(createProviders({ ...accounts, NEXT_PUBLIC_REFUGES_GARDIENS: "true", NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).guardians.enabled).toBe(false);
+    expect(createProviders({ ...accounts, NEXT_PUBLIC_REFUGES_GARDIENS: "true" }).guardians).toEqual({ enabled: true });
+  });
+});
