@@ -201,6 +201,16 @@ test("organismes publics : leur fiche, leur date, et la seule case utile lue à 
   await expect(page.locator(".catalogue-panel").getByRole("link", { name: "Licence Ouverte 2.0" })).toBeVisible();
 });
 
+test("à 1280 px : dans « Sources », le site du refuge s'aligne sur les autres liens", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "/fr/refuges?fiche=rf48133cc8e00");
+  const block = page.locator(".sheet-block").filter({ has: page.getByRole("heading", { name: "Sources", exact: true }) });
+  const site = block.locator(".sheet-facts a").first();
+  await expect(site).toBeVisible();
+  const left = async (link: ReturnType<Page["locator"]>) => (await link.boundingBox())!.x;
+  expect(Math.abs((await left(site)) - (await left(block.locator("li a").first())))).toBeLessThan(2);
+});
+
 test("organismes publics : zone sans liste, c'est dit", async ({ page }) => {
   await open(page, "/fr/refuges?fiche=r00715a808610");
   await expect(page.getByText("Aucune liste d’un organisme public n’est lue pour cette zone.")).toBeVisible();

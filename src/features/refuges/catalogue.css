@@ -52,6 +52,9 @@
 .sheet-facts dt { color: var(--as-ink-muted); }
 .sheet-facts dd { text-align: right; }
 .sheet-facts small { display: block; font-size: .78rem; color: var(--as-ink-muted); }
+/* « Inconnu : … » et le site du refuge, sous les liens des sources, se lisent depuis la gauche. */
+.sheet-facts > .sheet-unknown, .sheet-block ul + .sheet-facts > div { display: block; }
+.sheet-unknown dd, .sheet-block ul + .sheet-facts dd { text-align: left; }
 .sheet-state .sheet-facts { margin-top: .35rem; font-size: .85rem; }
 .sheet-state .sheet-facts > div { display: block; }
 .sheet-state .sheet-facts dd { text-align: left; }

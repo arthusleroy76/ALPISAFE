@@ -18,6 +18,8 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
   const plural = (forms: { one: string; other: string }, count: number, written = number(count)) =>
     fill(new Intl.PluralRules(tag).select(count) === "one" ? forms.one : forms.other, { count: written });
   const list = (items: string[]) => new Intl.ListFormat(tag).format(items);
+  /** Au milieu d'une phrase. En allemand, un nom garde sa majuscule. */
+  const inline = (name: string) => (locale === "de" ? name : name.toLocaleLowerCase(tag));
   const countryNames = new Intl.DisplayNames([locale], { type: "region" });
   const countryName = (code: string) => countryNames.of(code) ?? code;
 
@@ -79,8 +81,7 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     region: (name: string) => words.regions[name] ?? name,
     unknownStates: (known: StateField[]) => {
       const unknown = (["ouverture", "gardiennage", "espaceHiver"] as const).filter((field) => !known.includes(field))
-        // En allemand, un nom garde sa majuscule.
-        .map((field) => (locale === "de" ? words.states[field] : words.states[field].toLocaleLowerCase(tag)));
+        .map((field) => inline(words.states[field]));
       return unknown.length ? fill(page.unknownStates, { states: list(unknown) }) : "";
     },
     inView: (count: number) => fill(page.inView, { count: number(count) }),
@@ -93,6 +94,7 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     state: (field: StateField, state: State) => refugeLabels.values[field][state.value],
     when,
     facts: words.facts,
+    unknownFacts: (fields: ClaimField[]) => list(fields.map((field) => inline(words.facts[field as keyof typeof words.facts]))),
     valueOf,
     contradiction: (values: string) => fill(page.contradiction, { values }),
     confirmedOn: (fields: ClaimField[], value: string) => {

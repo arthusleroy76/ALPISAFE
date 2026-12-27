@@ -15,6 +15,11 @@ describe("liste et carte", () => {
     expect(ids(listed(points, null, null))).toEqual(["a", "z", "sans"]);
   });
 
+  it("un guillemet ou une parenthèse en tête de nom ne le fait pas passer devant", () => {
+    const quoted = [point("z", "Zed", 45, 6), point("l", "\"Là de Gàvet\"", 45, 6), point("m", "(Mir)", 45, 6), point("a", "Alpha", 46, 7)];
+    expect(ids(listed(quoted, null, null))).toEqual(["a", "l", "m", "z"]);
+  });
+
   it("seulement la partie visible de la carte quand elle est donnée", () => {
     expect(ids(listed(points, [5.9, 44.9, 6.2, 45.2], null))).toEqual(["z", "sans"]);
   });

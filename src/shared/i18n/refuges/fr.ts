@@ -80,7 +80,7 @@ export const fr = {
     aroundMe: "Autour de moi",
     locating: "Recherche de ta position…",
     forget: "Oublier ma position",
-    positionNote: "Ta position sert à centrer la carte et à trier la liste. AlpiSafe ne l’envoie ni ne la garde ; les images de carte de la zone sont demandées aux services de cartes.",
+    positionNote: "AlpiSafe n’envoie ni ne garde ta position ; les images de carte de la zone sont demandées aux services de cartes.",
     positionRefused: "Position refusée. Tu peux l’autoriser dans les réglages du navigateur, ou déplacer la carte et chercher par nom.",
     positionFailed: "Position introuvable pour le moment. Réessaie, ou déplace la carte.",
     you: "Ta position",
