@@ -32,3 +32,26 @@ Ajout au bloc « Neige au sol et mesures de stations ». Pas de nouvel écran. R
 - Relevé quotidien affiché « Relevé quotidien du … à 8 h, heure italienne » : pas de signalement « ancien » après 3 h, valeur retirée après 48 h.
 - Air et vent : `/data_pie` les donne station par station ; non repris, le relais se limite au jeu validé de neige.
 - Coupure : `NEXT_PUBLIC_PIEMONTE_METEO_URL=off`.
+
+## Meteotrentino
+
+- Le service répond une station à la fois et la liste ne dit pas qui mesure la neige. Liste figée de 32 stations (`donnees/trentino-stations.json`), établie en lisant une fois les 112 stations actives le 27/12/2026.
+- Le navigateur choisit dans cette liste les 2 stations les plus proches (40 km) et envoie leurs codes à `/api/neige/it-tn` (3 au plus, refusés hors liste). Aucun appel quand le point est loin. Comme pour le SLF, les codes disent à peu près le secteur.
+- Chaque station lue est gardée 10 minutes. Vent en m/s converti en km/h.
+- Coupure : `NEXT_PUBLIC_METEOTRENTINO_URL=off`.
+- Limite : une station à neige apparue après le 27/12 n’est pas vue.
+
+## Non branchées
+
+Vénétie (ARPAV) et Vallée d’Aoste : aucune interface lisible trouvée (recherche du 27/12, section 4).
+
+## Essai réel des relais (27/12/2026, vers 11 h 20 UTC, serveur local)
+
+| Relais | Stations | Avec neige | Réponse (gzip) | Mesure la plus récente (UTC) |
+|---|---|---|---|---|
+| `at-geosphere` | 150 | 84 | 28,5 Ko (5,7 Ko) | 11 h 20 |
+| `it-bz` | 97 | 26 | 18,8 Ko (4,6 Ko) | 11 h 10 |
+| `it-pie` | 76 | 76 | 13,2 Ko (2,2 Ko) | 7 h 00 (relevé de 8 h) |
+| `it-tn` (3 codes) | 3 | 3 | 0,6 Ko | 11 h 15 |
+
+**Reste** : essai sur un vrai téléphone. La garde de 10 minutes est par instance du serveur : sur un hébergement à plusieurs instances, le nombre de demandes à un service se multiplie d’autant.

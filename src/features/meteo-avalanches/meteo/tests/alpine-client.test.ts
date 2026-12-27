@@ -50,3 +50,19 @@ describe("relevés quotidiens du Piémont vus du navigateur", () => {
     expect(answer.status === "ok" && answer.alpine[0].snow[0].notes).toEqual([]);
   });
 });
+
+describe("stations du Trentin vues du navigateur", () => {
+  it("n'envoie que les codes des stations proches, et rien quand le point est loin", async () => {
+    const trento = { lat: 46.423, lng: 10.715 };
+    const fetcher = vi.fn(async () => Response.json({ status: "ok", stations: [{ ...station, lat: 46.42, lng: 10.72 }], partial: true, receivedAt: 1 }));
+    const answer = await fetchNearbySnow(trento, { ...none, alpine: ["trentino"], fetcher });
+    const paths = fetcher.mock.calls.map((call) => (call as unknown[])[0] as string);
+    expect(paths).toHaveLength(1);
+    expect(paths[0]).toMatch(/^\/api\/neige\/it-tn\?stations=T0066(,T\d{4})?$/);
+    expect(answer.status === "ok" && answer.failed).toEqual(["trentino"]);
+    expect(answer.status === "ok" && answer.alpine[0].snow).toHaveLength(1);
+    fetcher.mockClear();
+    expect(await fetchNearbySnow({ lat: 45, lng: 6 }, { ...none, alpine: ["trentino"], fetcher })).toEqual({ status: "none" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});

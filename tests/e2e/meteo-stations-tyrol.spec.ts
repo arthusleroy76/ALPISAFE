@@ -24,7 +24,7 @@ async function openSnow(page: Page) {
 test("stations du Tyrol : au clic, sans coordonnée, avec heure, distance, et source", async ({ page, network }) => {
   const measure = await openSnow(page);
   await expect(measure).toContainText("aucune coordonnée ne part");
-  const asked = () => network.requests.filter((r) => r.url.includes("/api/neige/at"));
+  const asked = () => network.requests.filter((r) => new URL(r.url).pathname === "/api/neige/at");
   expect(asked()).toEqual([]);
   await measure.getByRole("button", { name: "Voir les mesures de stations proches" }).click();
 

@@ -51,6 +51,9 @@ test("Haut-Adige : station de la Province de Bolzano, avec sa source", async ({ 
   await expect(snow).toContainText("Hauteur de neige 69 cm");
   await expect(snow).toContainText("vent moyen 9 km/h · rafale 36 km/h");
   await expect(measure.getByRole("link", { name: "Provincia autonoma di Bolzano, Open Data" })).toBeVisible();
+  const trentino = measure.getByRole("listitem").filter({ hasText: "Station fictive du Trentin" });
+  await expect(trentino).toContainText("Hauteur de neige 85 cm");
+  await expect(measure.getByRole("link", { name: "Meteotrentino, Provincia autonoma di Trento" })).toBeVisible();
 });
 
 test("Piémont : relevé quotidien daté, sans air ni vent, avec la formule d'Arpa Piemonte", async ({ page }) => {
@@ -67,4 +70,5 @@ test("la page des sources cite les stations d'Autriche et d'Italie", async ({ pa
   await expect(page.getByRole("row", { name: /GeoSphere Austria/ })).toContainText("aucune coordonnée ne part");
   await expect(page.getByRole("row", { name: /Stations du Haut-Adige/ })).toContainText("CC0");
   await expect(page.getByRole("row", { name: /Relevés de neige du Piémont/ })).toContainText("Fonte: Arpa Piemonte");
+  await expect(page.getByRole("row", { name: /Stations du Trentin/ })).toContainText("seuls des codes de station partent");
 });

@@ -50,6 +50,7 @@ describe("createProviders", () => {
     expect(createProviders({ NEXT_PUBLIC_TYROL_STATIONS_URL: "off" }).tyrolStations.enabled).toBe(false);
     expect(createProviders({ NEXT_PUBLIC_BOLZANO_METEO_URL: "off" }).bolzano.enabled).toBe(false);
     expect(createProviders({ NEXT_PUBLIC_PIEMONTE_METEO_URL: "off" }).piemonte.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_METEOTRENTINO_URL: "off" }).trentino.enabled).toBe(false);
     expect(createProviders({ NEXT_PUBLIC_GEOSPHERE_URL: "off" }).geosphere.enabled).toBe(false);
   });
   it("relaie les mesures de neige du SLF, qu'on peut couper", () => {

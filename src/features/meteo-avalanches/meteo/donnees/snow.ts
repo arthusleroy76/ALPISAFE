@@ -1,19 +1,20 @@
 import { nearestPosts, NIVO_MAX_AGE_SECONDS, PLOT_MAX_AGE_SECONDS, PLOTS_SHOWN, POSTS_SHOWN, type NearPost, type Post } from "@/features/meteo-avalanches/meteo/logique/nivo";
 import {
-  describeSnowStation, nearestSnowStations, SNOW_CLIENT_TIMEOUT_MS, SNOW_STATIONS_SHOWN, SNOW_WIND_STATIONS_SHOWN,
+  describeSnowStation, distanceKm, nearestSnowStations, SNOW_CLIENT_TIMEOUT_MS, SNOW_MAX_KM, SNOW_STATIONS_SHOWN, SNOW_WIND_STATIONS_SHOWN,
   type SnowReading, type SnowStation, type SnowStationView,
 } from "@/features/meteo-avalanches/meteo/logique/snow";
 import {
   describeSwissStation, nearestSwissStations, parseSwissReading, type SwissStationView,
 } from "@/features/meteo-avalanches/meteo/logique/meteosuisse";
 import { describeTyrolStation, nearestTyrolStations, type TyrolStationView } from "@/features/meteo-avalanches/meteo/logique/tyrol";
-import { describeAlpineStation, nearestAlpineStations, type AlpineStationView } from "@/features/meteo-avalanches/meteo/logique/alpine-stations";
+import { ALPINE_SNOW_STATIONS_SHOWN, describeAlpineStation, nearestAlpineStations, type AlpineStation, type AlpineStationView } from "@/features/meteo-avalanches/meteo/logique/alpine-stations";
 import type { AlpineAnswer } from "@/features/meteo-avalanches/meteo/donnees/geosphere-server";
+import type { TrentinoAnswer } from "@/features/meteo-avalanches/meteo/donnees/trentino-server";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { PostsAnswer, ReadingsAnswer, StationsAnswer } from "@/features/meteo-avalanches/meteo/donnees/snow-server";
 import type { TyrolAnswer } from "@/features/meteo-avalanches/meteo/donnees/tyrol-server";
 
-export type AlpineSource = "geosphere" | "bolzano" | "piemonte";
+export type AlpineSource = "geosphere" | "bolzano" | "piemonte" | "trentino";
 export type AlpineGroup = { source: AlpineSource; snow: AlpineStationView[]; wind: AlpineStationView[] };
 export type SnowSource = "stations" | "plots" | "france" | "meteoswiss" | "tyrol" | AlpineSource;
 export type NearbySnow =
@@ -90,14 +91,35 @@ async function askTyrol(fetcher: Fetcher, point: Point, now: () => number) {
   return { snow: near.snow.map((entry) => describeTyrolStation(entry, at)), wind: near.wind.map((entry) => describeTyrolStation(entry, at)) };
 }
 
-const ALPINE_PATHS: Record<AlpineSource, string> = { geosphere: "/api/neige/at-geosphere", bolzano: "/api/neige/it-bz", piemonte: "/api/neige/it-pie" };
+const ALPINE_PATHS: Record<Exclude<AlpineSource, "trentino">, string> = { geosphere: "/api/neige/at-geosphere", bolzano: "/api/neige/it-bz", piemonte: "/api/neige/it-pie" };
+
+type AlpineResult = { group: AlpineGroup; partial: boolean };
 
 /** La liste entière d'un relais d'Autriche ou d'Italie, sans rien envoyer du point. `null` : panne. */
-async function askAlpine(fetcher: Fetcher, source: AlpineSource, point: Point, now: () => number): Promise<AlpineGroup | null> {
+async function askAlpine(fetcher: Fetcher, source: AlpineSource, point: Point, now: () => number): Promise<AlpineResult | null> {
+  if (source === "trentino") return askTrentino(fetcher, point, now);
   const answer = await askRelay<Extract<AlpineAnswer, { status: "ok" }>>(fetcher, ALPINE_PATHS[source]);
   if (!answer || !Array.isArray(answer.stations)) return null;
-  const near = nearestAlpineStations(answer.stations, point);
-  const at = now();
+  return { group: describeAlpine(source, answer.stations, point, now()), partial: false };
+}
+
+/** Meteotrentino se lit station par station : seuls les codes des plus proches partent, choisis dans la liste figée. */
+async function askTrentino(fetcher: Fetcher, point: Point, now: () => number): Promise<AlpineResult | null> {
+  const { default: list } = await import("./trentino-stations.json");
+  const codes = list.stations
+    .map((station) => ({ code: station.code, km: distanceKm(point, station) }))
+    .filter((entry) => entry.km <= SNOW_MAX_KM)
+    .sort((a, b) => a.km - b.km)
+    .slice(0, ALPINE_SNOW_STATIONS_SHOWN)
+    .map((entry) => entry.code);
+  if (codes.length === 0) return { group: { source: "trentino", snow: [], wind: [] }, partial: false };
+  const answer = await askRelay<Extract<TrentinoAnswer, { status: "ok" }>>(fetcher, `/api/neige/it-tn?stations=${codes.join(",")}`);
+  if (!answer || !Array.isArray(answer.stations)) return null;
+  return { group: describeAlpine("trentino", answer.stations, point, now()), partial: answer.partial === true };
+}
+
+function describeAlpine(source: AlpineSource, stations: AlpineStation[], point: Point, at: number): AlpineGroup {
+  const near = nearestAlpineStations(stations, point);
   const describe = (entry: (typeof near.snow)[number]) => describeAlpineStation(entry, at, source === "piemonte");
   return { source, snow: near.snow.map(describe), wind: near.wind.map(describe) };
 }
@@ -122,7 +144,7 @@ export async function fetchNearbySnow(point: Point, options: Options = {}): Prom
   if (french === null) failed.push("france");
   if (swiss?.failed) failed.push("meteoswiss");
   if (austria === null) failed.push("tyrol");
-  others.forEach((group, index) => { if (group === null) failed.push(alpine[index]); });
+  others.forEach((result, index) => { if (result === null || result.partial) failed.push(alpine[index]); });
   const at = now();
   const found = {
     stations: stations?.snow ?? [],
@@ -130,7 +152,7 @@ export async function fetchNearbySnow(point: Point, options: Options = {}): Prom
     swiss: swiss?.swiss ?? [],
     tyrol: austria?.snow ?? [],
     tyrolWind: austria?.wind ?? [],
-    alpine: others.filter((group): group is AlpineGroup => group !== null && group.snow.length + group.wind.length > 0),
+    alpine: others.flatMap((result) => (result && result.group.snow.length + result.group.wind.length > 0 ? [result.group] : [])),
     plots: nearestPosts(plots ?? [], point, at, PLOT_MAX_AGE_SECONDS, PLOTS_SHOWN),
     french: nearestPosts(french ?? [], point, at, NIVO_MAX_AGE_SECONDS, POSTS_SHOWN),
   };

@@ -36,6 +36,8 @@ export type Providers = {
   bolzano: { enabled: boolean; url: string };
   /** Relevés de neige d'Arpa Piemonte, lus par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   piemonte: { enabled: boolean; url: string };
+  /** Stations de Meteotrentino, lues une par une par le serveur d'AlpiSafe, d'après leur code. */
+  trentino: { enabled: boolean; url: string };
   /** Hauteur et débit des cours d'eau français (Hub'Eau), lus par le serveur d'AlpiSafe : Hub'Eau ne reçoit qu'un point arrondi à environ 1 km. */
   hubeau: { enabled: boolean; url: string };
   /** Bulletin d'avalanche de l'Euregio et de Carinthie, lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
@@ -116,6 +118,7 @@ const DEFAULT_TYROL_STATIONS = "https://wiski.tirol.gv.at/lawine/produkte/ogd.ge
 const DEFAULT_GEOSPHERE = "https://dataset.api.hub.geosphere.at/v1/station";
 const DEFAULT_BOLZANO_METEO = "https://geoservices.buergernetz.bz.it/services/meteo/v1";
 const DEFAULT_PIEMONTE_METEO = "https://utility.arpa.piemonte.it/api_realtime";
+const DEFAULT_METEOTRENTINO = "https://dati.meteotrentino.it/service.asmx";
 const DEFAULT_HUBEAU = "https://hubeau.eaufrance.fr/api/v2/hydrometrie";
 const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json";
 
@@ -224,6 +227,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     geosphere: service(env.NEXT_PUBLIC_GEOSPHERE_URL || DEFAULT_GEOSPHERE),
     bolzano: service(env.NEXT_PUBLIC_BOLZANO_METEO_URL || DEFAULT_BOLZANO_METEO),
     piemonte: service(env.NEXT_PUBLIC_PIEMONTE_METEO_URL || DEFAULT_PIEMONTE_METEO),
+    trentino: service(env.NEXT_PUBLIC_METEOTRENTINO_URL || DEFAULT_METEOTRENTINO),
     hubeau: service(env.NEXT_PUBLIC_HUBEAU_URL || DEFAULT_HUBEAU),
     euregio: service(env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL || DEFAULT_EUREGIO_BULLETIN),
     refuges: service(env.NEXT_PUBLIC_REFUGES_URL || DEFAULT_REFUGES),
@@ -282,6 +286,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_GEOSPHERE_URL: process.env.NEXT_PUBLIC_GEOSPHERE_URL,
   NEXT_PUBLIC_BOLZANO_METEO_URL: process.env.NEXT_PUBLIC_BOLZANO_METEO_URL,
   NEXT_PUBLIC_PIEMONTE_METEO_URL: process.env.NEXT_PUBLIC_PIEMONTE_METEO_URL,
+  NEXT_PUBLIC_METEOTRENTINO_URL: process.env.NEXT_PUBLIC_METEOTRENTINO_URL,
   NEXT_PUBLIC_HUBEAU_URL: process.env.NEXT_PUBLIC_HUBEAU_URL,
   NEXT_PUBLIC_EUREGIO_BULLETIN_URL: process.env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL,
   NEXT_PUBLIC_REFUGES_URL: process.env.NEXT_PUBLIC_REFUGES_URL,

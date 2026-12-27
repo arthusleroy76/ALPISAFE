@@ -109,13 +109,13 @@ function TyrolStation({ station, kind, timezone }: { station: TyrolStationView; 
   const weather = values && [values.air, values.windKmh, values.gustKmh].some((value) => value !== null);
   return (
     <li>
-      <strong>{texts.tyrolPlace(station.name, formatWhole(station.elevation), distance(station.km))}</strong>
+      <strong>{texts.stationPlace(station.name, formatWhole(station.elevation), distance(station.km))}</strong>
       <span>{texts.measuredAt(formatMoment(station.measuredAt, timezone), ago(station.ageSeconds))}</span>
       {values && kind === "snow" && <TyrolSnow values={values} />}
       {values && (
         <span>
           {weather
-            ? texts.tyrolWeather(amount(values.air, "°C"), wind(values.windKmh, values.windFrom), amount(values.gustKmh, "km/h", absentFeminine))
+            ? texts.airWind(amount(values.air, "°C"), wind(values.windKmh, values.windFrom), amount(values.gustKmh, "km/h", absentFeminine))
             : texts.tyrolNoWeather}
         </span>
       )}
@@ -134,14 +134,14 @@ function AlpineStation({ station, kind, timezone, daily }: { station: AlpineStat
   const { values } = station;
   return (
     <li>
-      <strong>{texts.tyrolPlace(station.name, formatWhole(station.elevation), distance(station.km))}</strong>
+      <strong>{texts.stationPlace(station.name, formatWhole(station.elevation), distance(station.km))}</strong>
       <span>
         {daily
           ? texts.dailyReading(formatMoment(station.measuredAt, ITALY), ago(station.ageSeconds))
           : texts.measuredAt(formatMoment(station.measuredAt, timezone), ago(station.ageSeconds))}
       </span>
       {values && kind === "snow" && <span>{texts.swissDepth(amount(values.depth, "cm", absentFeminine))}</span>}
-      {values && !daily && <span>{texts.tyrolWeather(amount(values.air, "°C"), wind(values.windKmh, values.windFrom), amount(values.gustKmh, "km/h", absentFeminine))}</span>}
+      {values && !daily && <span>{texts.airWind(amount(values.air, "°C"), wind(values.windKmh, values.windFrom), amount(values.gustKmh, "km/h", absentFeminine))}</span>}
       {station.notes.map((note) => (
         <span key={note}>
           {note === "far" ? (kind === "wind" ? texts.notes.farWind(SNOW_FAR_KM) : texts.notes.far(SNOW_FAR_KM))
@@ -243,7 +243,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
   const france = providers.nivoFr.enabled;
   const swiss = providers.meteoSwiss.enabled ? providers.meteoSwiss.url : undefined;
   const tyrol = providers.tyrolStations.enabled;
-  const alpine = (["geosphere", "bolzano", "piemonte"] as const satisfies readonly AlpineSource[]).filter((source) => providers[source].enabled);
+  const alpine = (["geosphere", "bolzano", "piemonte", "trentino"] as const satisfies readonly AlpineSource[]).filter((source) => providers[source].enabled);
   const ask = async () => {
     const request = (latest.current += 1);
     setStep("asking");
@@ -259,6 +259,7 @@ export function SnowMeasures({ point, timezone }: { point: Point; timezone: stri
       {!answer && swiss && <p className="hint">{texts.swissSend}</p>}
       {!answer && tyrol && <p className="hint">{texts.tyrolSend}</p>}
       {!answer && alpine.length > 0 && <p className="hint">{texts.alpineSend}</p>}
+      {!answer && providers.trentino.enabled && <p className="hint">{texts.trentinoSend}</p>}
       {!answer && <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>}
       {step === "failed" && <p role="alert" className="notice">{texts.failed}</p>}
       <p role="status" className="hint">{step === "asking" ? texts.asking : ""}</p>
