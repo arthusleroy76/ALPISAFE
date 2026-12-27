@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { COPY_MAX_BYTES, readCopy, writeCopy } from "@/features/carnet/logique/copie";
 import { sameContent } from "@/features/preparation-sorties/logique/sortie/merge";
+import { frCarnet } from "@/shared/i18n/fr-carnet";
 import { sortie } from "./sorties";
 
 const outings = [sortie("a", { date: "2027-02-01", status: "faite", done: { on: "2027-02-01", note: "Note" } }), sortie("b")];
@@ -41,5 +42,14 @@ describe("copie des sorties", () => {
   it("tient pour identiques deux sorties qui ne diffèrent que par l'heure d'enregistrement", () => {
     expect(sameContent(outings[0], { ...outings[0], savedAt: "2030-01-01T00:00:00.000Z" })).toBe(true);
     expect(sameContent(outings[0], { ...outings[0], title: "autre" })).toBe(false);
+  });
+});
+
+describe("résultat d'une reprise", () => {
+  const { result } = frCarnet.copy;
+  it("ne dit que ce qui a eu lieu", () => {
+    expect(result(7, 0, 0)).toBe("7 ajoutées.");
+    expect(result(1, 6, 1)).toBe("1 ajoutée, 6 déjà là, 1 illisible.");
+    expect(result(0, 0, 0)).toBe("Aucune sortie ajoutée.");
   });
 });

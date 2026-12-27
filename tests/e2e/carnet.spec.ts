@@ -169,14 +169,14 @@ test("une copie se télécharge puis se reprend, sans rien remplacer sans le dem
   await clearOutings(page);
   await page.reload();
   await give(text);
-  await expect(page.getByText("7 ajoutées, 0 déjà là, 0 illisible.")).toBeVisible();
+  await expect(page.getByText("7 ajoutées.")).toBeVisible();
   await expect(part(page, "Faites (1)")).toContainText("Neige dure au col.");
 
   const changed = JSON.parse(text);
   changed.outings.find((item: { id: string }) => item.id === "reve").title = "Renommée dans le fichier";
   changed.outings.push({ id: "abimee" });
   await give(JSON.stringify(changed));
-  await expect(page.getByText("0 ajoutée, 6 déjà là, 1 illisible.")).toBeVisible();
+  await expect(page.getByText("6 déjà là, 1 illisible.")).toBeVisible();
   expect((await stored(page)).find((item) => item.id === "reve")?.title).toBe("Un jour peut-être");
   await page.getByRole("button", { name: "Laisser : Renommée dans le fichier" }).click();
   await expect(page.getByText("Gardées ici dans une autre version")).toHaveCount(0);

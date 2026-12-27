@@ -55,7 +55,7 @@ export const frCarnet = {
     tooBig: "Copie téléchargée, mais trop grosse pour être reprise ici.",
     restore: "Reprendre une copie",
     result: (added: number, same: number, unreadable: number) =>
-      `${count(added, "ajoutée", "ajoutées")}, ${same} déjà là, ${count(unreadable, "illisible", "illisibles")}.`,
+      `${[added && count(added, "ajoutée", "ajoutées"), same && `${same} déjà là`, unreadable && count(unreadable, "illisible", "illisibles")].filter(Boolean).join(", ") || "Aucune sortie ajoutée"}.`,
     conflicts: "Gardées ici dans une autre version, pas remplacées :",
     inFile: (moment: string) => `Dans le fichier : enregistrée le ${moment}.`,
     here: (moment: string, title: string) => `Ici : enregistrée le ${moment}${title && `, sous le nom « ${title} »`}.`,
