@@ -44,12 +44,46 @@ Les cases sont des rectangles : elles prennent aussi du relief hors des deux mas
 | Service « toilettes » (oui ou non) | 7444 | 7807 |
 | Service « chauffage » (oui ou non) | 6731 | 7807 |
 | Service « matelas » (oui ou non) | 7551 | 7807 |
-| Service « repas » (oui ou non) | 7580 | 7807 |
+| Service « repas » (oui ou non) | 7570 | 7807 |
 | Service « electricite » (oui ou non) | 7558 | 7807 |
 | Service « fauteuil » (oui ou non) | 7482 | 7807 |
 | Site | 5533 | 7807 |
 | Numéro refuges.info | 618 | 1870 |
-| check_date (aucune information confirmée) | 7589 | 7807 |
+| check_date (aucune information confirmée) | 7573 | 7807 |
+
+## Valeurs lues
+
+Fiches publiées portant chaque valeur. `cuisine`, `nuitee=gratuite` et `fermeACle=non` ne sont gardées que pour les cabanes, abris et bivouacs.
+
+| Champ | Valeur | Fiches |
+|---|---|---|
+| lits | un nombre | 592 |
+| capaciteHiver | un nombre | 258 |
+| cuisine | oui | 49 |
+| cuisine | non | 27 |
+| chiens | sur-demande | 114 |
+| chiens | non-admis | 7 |
+| chiens | admis | 5 |
+| chiens | laisse | 1 |
+| especes | acceptees | 211 |
+| especes | uniquement | 15 |
+| carte | oui | 169 |
+| carte | non | 59 |
+| nuitee | gratuite | 459 |
+| nuitee | payante | 347 |
+| fermeACle | non | 76 |
+| fermeACle | oui | 42 |
+| reservationPossible | non | 163 |
+| reservationPossible | oui | 85 |
+| reservationPossible | membres | 29 |
+
+Un champ qui porte deux valeurs différentes est compté dans chacune ; la fiche dit alors que la source se contredit.
+
+| Champ à deux valeurs | Fiches |
+|---|---|
+| lits | 1 |
+| cuisine | 1 |
+| carte | 1 |
 
 ## Doublons
 
@@ -113,11 +147,10 @@ Paires à relire (`a-relire.json`) : 0. Structures écartées du catalogue : 0. 
 
 ## Depuis l'import précédent
 
-Ajouts : 0. Disparues de la source : 0. Revenues : 0. Fondues ou écartées : 6.
+Ajouts : 0. Disparues de la source : 0. Revenues : 0. Fondues ou écartées : 0.
 
-Fondues ou écartées : r8174c3ed2999, r9da1a3af1ebc, r4ce404dc3fa1, rf340e50aae15, r46f68924ae8d, r56494be62f6f.
 
 ## Poids
 
-48 fichiers de cases, 5154 Ko au total ; la plus grosse, N45E006, 304 Ko.
-`points.json` (carte et recherche) : 598 Ko, 190 Ko compressé (gzip).
+48 fichiers de cases, 5568 Ko au total ; la plus grosse, N45E006, 332 Ko.
+`points.json` (carte et recherche) : 596 Ko, 190 Ko compressé (gzip).

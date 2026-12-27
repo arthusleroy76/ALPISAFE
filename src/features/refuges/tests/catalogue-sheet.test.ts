@@ -16,9 +16,15 @@ describe("lignes de la fiche", () => {
     ]);
     expect(stateOf(rows, "ouverture")).toMatchObject({ value: "inconnu", reliability: "inconnu" });
     expect(row(rows, "services").facts.map((f) => [f.field, f.status])).toEqual(
-      ["capacite", "eau", "douche", "toilettes", "chauffage", "matelas", "repas", "electricite", "fauteuil"].map((field) => [field, "inconnu"]),
+      ["capacite", "lits", "eau", "douche", "toilettes", "chauffage", "matelas", "repas", "electricite", "fauteuil", "cuisine", "chiens", "especes", "carte", "nuitee"].map((field) => [field, "inconnu"]),
     );
     expect(row(rows, "confirmation").checks).toEqual([]);
+  });
+
+  it("« fermé à clé » suit la période habituelle, sans donner d'ouverture", () => {
+    const rows = of(claim({ field: "fermeACle", value: "non" }));
+    expect((rows.find((r) => r.row === "ouverture") as Extract<SheetRow, { facts: unknown }>).facts.map((f) => f.field)).toEqual(["periodeHabituelle", "fermeACle"]);
+    expect(stateOf(rows, "ouverture").value).toBe("inconnu");
   });
 
   it("scénario 1 : fermé, espace hiver disponible", () => {

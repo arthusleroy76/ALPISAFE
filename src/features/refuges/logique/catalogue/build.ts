@@ -1,6 +1,7 @@
 /** Des réponses Overpass au catalogue : lecture, pays, massif, doublons, identifiants, index. Sans réseau. */
 import type { MassifContour } from "@/features/meteo-avalanches/avalanches/logique/massif-at";
 import { cellOf, ZONES } from "./cells";
+import { fitsNature } from "./claims";
 import { mergeDuplicates, refKeys, type Decision } from "./duplicates";
 import { massifName } from "./geography";
 import { NO_COUNTRY, readResponse, readStructure } from "./osm";
@@ -44,7 +45,11 @@ export function buildCatalogue({ read, unread, previous, previousMoved = {}, con
 
   const published = new Set(previous.flatMap(refKeys).filter((key) => key.startsWith("osm:")));
   const { structures: kept, toReview, merges, annexes, decisions: followed } = mergeDuplicates(candidates, published, decisions);
-  for (const structure of kept) structure.massif = massifName(structure, structure.countries, contours);
+  for (const structure of kept) {
+    structure.massif = massifName(structure, structure.countries, contours);
+    // Après la réunion des doublons : la nature est alors celle de la fiche publiée.
+    structure.claims = structure.claims.filter((claim) => fitsNature(claim, structure.category));
+  }
 
   const readCells = new Set(usable.map((entry) => entry.cell));
   const stillListed = [

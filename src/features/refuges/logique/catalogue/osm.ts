@@ -127,7 +127,7 @@ const SERVICES: { field: ServiceField; tags: [string, (value: string) => string 
   { field: "toilettes", tags: [["toilets", yesNo]] },
   { field: "chauffage", tags: [["fireplace", written(["yes", "stove"])], ["stove", written(["yes", "wood"])]], everyNo: true },
   { field: "matelas", tags: [["mattress", (value) => (count(value) ? "oui" : yesNo(value))]] },
-  { field: "repas", tags: [["food", written(["yes", "prepared_meals"])]] },
+  { field: "repas", tags: [["food", written(["yes", "prepared_meals"])], ["dinner", written(["yes"], [])]] },
   { field: "electricite", tags: [["power_supply", yesNo], ["electricity", written(["yes", "solar", "grid"], ["no", "none"])]] },
   { field: "fauteuil", tags: [["wheelchair", yesNo]] },
 ];
@@ -154,19 +154,43 @@ function linkOf(value: string): string | null {
   return link && !EMAIL.test(link.replace(/%40/gi, "@")) ? link : null;
 }
 
-/** Champ, balises lues, lecture. La première balise donne aussi le `check_date:*` qui la confirme. */
+/** Champ, balises lues, lecture. La première valeur lue gagne. */
 const CLAIMS: [ClaimField, string[], (value: string) => string | null][] = [
   ["periodeHabituelle", ["opening_hours"], (value) => (hasContact(value) ? null : value)],
   ["espaceHiverExistant", ["winter_room"], yesNo],
   ["capacite", ["capacity"], count],
+  ["lits", ["beds"], count],
+  // Deux balises, deux lectures : des valeurs différentes restent toutes deux, des valeurs égales une seule.
+  ["capaciteHiver", ["capacity:winter_room"], count],
   ["capaciteHiver", ["winter_room:capacity"], count],
   ["eau", ["drinking_water"], yesNo],
-  ["reservation", ["reservation"], oneOf({ required: "obligatoire", recommended: "conseillee", no: "non-necessaire" })],
-  ["reservationPossible", ["reservation"], oneOf({ yes: "oui" })],
+  ["reservation", ["reservation"], oneOf({ required: "obligatoire", recommended: "conseillee" })],
+  ["reservationPossible", ["reservation"], oneOf({ yes: "oui", no: "non", members_only: "membres" })],
+  ["cuisine", ["kitchen"], yesNo],
+  ["chiens", ["dog"], oneOf({ yes: "admis", no: "non-admis", leashed: "laisse", on_request: "sur-demande" })],
+  ["especes", ["payment:cash"], oneOf({ yes: "acceptees", only: "uniquement" })],
+  ["nuitee", ["fee"], oneOf({ yes: "payante", no: "gratuite" })],
+  ["fermeACle", ["locked"], yesNo],
   ["exploitant", ["operator"], (value) => OPERATORS.find(([pattern]) => pattern.test(value))?.[1] ?? null],
   ["site", ["website", "contact:website"], linkOf],
   ["siteReservation", ["reservation:website", "website:reservation"], linkOf],
 ];
+
+const CARD_TAGS = ["payment:credit_cards", "payment:debit_cards", "payment:cards"] as const;
+
+/**
+ * « non » quand toute carte est refusée : `cards=no`, les deux cartes à `no`, ou espèces seulement. Les deux
+ * lectures peuvent être vraies à la fois : la fiche dit alors que la source se contredit.
+ */
+function readCard(tags: Raw): { key: string; value: string }[] {
+  const is = (key: string, value: string) => text(tags[key]) === value;
+  const [credit, debit, any] = CARD_TAGS;
+  const yes = CARD_TAGS.find((key) => is(key, "yes"));
+  const no = is(any, "no") ? any
+    : is(credit, "no") && is(debit, "no") ? credit
+    : is("payment:cash", "only") ? "payment:cash" : undefined;
+  return [...(yes ? [{ key: yes, value: "oui" }] : []), ...(no ? [{ key: no, value: "non" }] : [])];
+}
 
 function namesOf(tags: Raw, main: string | null): OtherName[] {
   const names: OtherName[] = Object.keys(tags).flatMap((key) => {
@@ -200,19 +224,23 @@ export function readStructure({ element, countries, region }: Found, collectedOn
   const sourceDate = pastDay(text(element.timestamp).slice(0, 10));
   const claim = (field: ClaimField, key: string, value: string): Claim => ({
     field, value, source: "osm", sourceDate, collectedOn,
-    confirmedOn: pastDay(text(tags[`check_date:${key.split(":")[0]}`]) || text(tags.check_date)),
+    confirmedOn: pastDay(text(tags[`check_date:${key}`]) || text(tags.check_date)),
     author: null, level: "importe", validDays: null,
   });
-  const claims = [
+  const stated = [
     ...CLAIMS.flatMap(([field, keys, read]) => {
-      const value = keys.map((key) => text(tags[key])).map((raw) => (raw ? read(raw) : null)).find(Boolean);
-      return value ? [claim(field, keys[0], value)] : [];
+      const found = keys.map((key) => ({ key, value: text(tags[key]) ? read(text(tags[key])) : null })).find((entry) => entry.value);
+      return found?.value ? [claim(field, found.key, found.value)] : [];
     }),
+    ...readCard(tags).map(({ key, value }) => claim("carte", key, value)),
     ...SERVICES.flatMap((service) => {
       const found = readService(service, tags);
       return found ? [claim(service.field, found.key, found.value)] : [];
     }),
   ];
+  // Une même valeur lue deux fois : une seule information, la confirmée de préférence.
+  const same = (a: Claim) => (b: Claim) => a.field === b.field && a.value === b.value;
+  const claims = stated.filter((one) => one === (stated.find((other) => same(one)(other) && other.confirmedOn) ?? stated.find(same(one))));
 
   const ref = `${element.type}/${element.id}`;
   const references: Reference[] = [{ source: "osm", ref, url: `https://www.openstreetmap.org/${ref}`, sourceDate, collectedOn }];

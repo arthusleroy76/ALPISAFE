@@ -5,7 +5,7 @@ import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { structure } from "./fixtures-catalogue";
 
 const TODAY = "2026-12-25";
-const hut = (id: number, lat: number, lon: number, name: string) => ({ type: "node", id, lat, lon, tags: { tourism: "alpine_hut", name } });
+const hut = (id: number, lat: number, lon: number, name: string) => ({ type: "node", id, lat, lon, tags: { tourism: "alpine_hut", name } as Record<string, string> });
 
 function response(country: string, ...huts: ReturnType<typeof hut>[]) {
   return {
@@ -24,6 +24,23 @@ describe("assemblage du catalogue", () => {
     const col = first.structures.filter((s) => s.name === "Refuge du Col");
     expect(col).toHaveLength(1);
     expect(col[0].countries).toEqual(["FR", "IT"]);
+  });
+
+  it("nature refuge : ni cuisine, ni nuitée gratuite, ni « pas fermé à clé », même venus d'un doublon", () => {
+    const object = (id: number, tags: Record<string, string>) => ({ ...hut(id, 45.3, 6.3, "Refuge H"), tags: { name: "Refuge H", ...tags } });
+    const values = (...objects: ReturnType<typeof hut>[]) =>
+      build([cell("N45E006", response("FR", ...objects))]).structures.map((s) => [s.category, s.claims.map((c) => `${c.field}=${c.value}`).sort()]);
+    const free = { kitchen: "yes", fee: "no", locked: "no", beds: "20" };
+    expect(values(object(1, { tourism: "alpine_hut", ...free }))).toEqual([["refuge", ["lits=20"]]]);
+    expect(values(object(1, { tourism: "alpine_hut", fee: "yes", locked: "yes" }))).toEqual([["refuge", ["fermeACle=oui", "nuitee=payante"]]]);
+    expect(values(object(1, { tourism: "wilderness_hut", ...free })))
+      .toEqual([["cabane", ["cuisine=oui", "fermeACle=non", "lits=20", "nuitee=gratuite"]]]);
+    // La cabane réunie à un refuge ne lui apporte pas ce que sa nature interdit.
+    const merged = buildCatalogue({
+      read: [cell("N45E006", response("FR", object(1, { tourism: "alpine_hut" }), object(2, { tourism: "wilderness_hut", ...free })))],
+      unread: [], previous: [], contours: [], today: TODAY, decisions: [{ decision: "meme", garder: "node/1", autre: "node/2" }],
+    });
+    expect(merged.structures.map((s) => [s.category, s.claims.map((c) => c.field)])).toEqual([["refuge", ["lits"]]]);
   });
 
   it("range par case et compte par pays", () => {

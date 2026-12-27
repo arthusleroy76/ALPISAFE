@@ -78,3 +78,46 @@ describe("fiche affichée", () => {
     }
   });
 });
+
+describe("champs du modèle", () => {
+  // Moins de 180 jours : la plus courte durée de validité du tableau.
+  const label = (field: string, value: string) => render(claim({ field: field as "lits", value, ...imported, sourceDate: "2026-10-01" }));
+  const source = "<small>OpenStreetMap, fiche modifiée le 1er octobre 2026</small>";
+
+  it.each([
+    ["lits", "24", "Lits indiqués", "24", null],
+    ["capaciteHiver", "8", "Capacité du local d’hiver", "8 places", null],
+    ["cuisine", "oui", "Cuisine", "Oui", "La source ne dit pas si elle est en libre usage ni ce qu’elle contient."],
+    ["cuisine", "non", "Cuisine", "Non", null],
+    ["chiens", "admis", "Chiens", "Admis", "Cela ne dit rien des dortoirs ni des règles autour du lieu."],
+    ["chiens", "non-admis", "Chiens", "Non admis", null],
+    ["chiens", "laisse", "Chiens", "Tenus en laisse", "Cela ne dit rien des dortoirs ni des règles autour du lieu."],
+    ["chiens", "sur-demande", "Chiens", "Sur demande", "Cela ne dit rien des dortoirs ni des règles autour du lieu."],
+    ["especes", "acceptees", "Espèces", "Acceptées", null],
+    ["especes", "uniquement", "Espèces", "Uniquement", null],
+    ["carte", "oui", "Carte bancaire", "Oui", null],
+    ["carte", "non", "Carte bancaire", "Non", null],
+    ["nuitee", "payante", "Nuitée", "Payante", null],
+    ["nuitee", "gratuite", "Nuitée", "Gratuite", "Une participation ou un don peut être demandé."],
+    ["fermeACle", "oui", "Fermé à clé", "Oui", "La source ne dit pas comment obtenir la clé."],
+    ["fermeACle", "non", "Fermé à clé", "Non", "Cela ne dit pas que le lieu est ouvert."],
+    ["repas", "oui", "Repas", "Oui", "La source ne dit pas à quelles dates."],
+    ["repas", "non", "Repas", "Non", null],
+    ["reservationPossible", "oui", "Réservation possible", "Oui", null],
+    ["reservationPossible", "non", "Réservation possible", "Non", null],
+    ["reservationPossible", "membres", "Réservation possible", "Pour les membres seulement", "Cela ne dit pas que l’accès leur est réservé."],
+    ["espaceHiverExistant", "oui", "Local d’hiver signalé", "Oui", "Cela ne dit pas qu’il est disponible."],
+  ])("%s=%s : libellé, valeur, source, date et limite", (field, value, name, written, limit) => {
+    expect(label(field, value)).toContain(`<dt>${name}</dt><dd>${written}${source}${limit ? `<small>${limit}</small>` : ""}</dd>`);
+  });
+
+  it("une valeur trop ancienne : « Inconnu », la dernière information, et aucune phrase de limite", () => {
+    const html = render(claim({ field: "fermeACle", value: "oui", ...imported, sourceDate: "2024-03-01" }));
+    expect(html).toContain("<dt>Fermé à clé</dt><dd>Inconnu<small>Dernière information : Oui, OpenStreetMap, fiche modifiée le 1er mars 2024.</small></dd>");
+    expect(html).not.toContain("comment obtenir la clé");
+  });
+
+  it("les champs ajoutés n'entrent pas dans la phrase « Inconnu »", () => {
+    expect(render()).toContain("<dt>Inconnu</dt><dd>capacité, eau potable, douche, toilettes, poêle ou cheminée, matelas, repas, électricité et accès en fauteuil</dd>");
+  });
+});

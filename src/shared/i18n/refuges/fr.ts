@@ -23,10 +23,28 @@ export const fr = {
   categories: { refuge: "Refuge", cabane: "Cabane", abri: "Abri", bivouac: "Bivouac", autre: "Autre" },
   unnamed: { refuge: "Refuge sans nom", cabane: "Cabane sans nom", abri: "Abri sans nom", bivouac: "Bivouac sans nom", autre: "Autre sans nom" },
   facts: {
-    periodeHabituelle: "Période habituelle indiquée", espaceHiverExistant: "Local d’hiver signalé", capacite: "Capacité", capaciteHiver: "Places en hiver",
+    periodeHabituelle: "Période habituelle indiquée", espaceHiverExistant: "Local d’hiver signalé", capacite: "Capacité", capaciteHiver: "Capacité du local d’hiver",
     eau: "Eau potable", reservationPossible: "Réservation possible", exploitant: "Exploitant", site: "Site du refuge", siteReservation: "Site de réservation",
     reservation: "Réservation", douche: "Douche", toilettes: "Toilettes", chauffage: "Poêle ou cheminée", matelas: "Matelas", repas: "Repas",
     electricite: "Électricité", fauteuil: "Accès en fauteuil",
+    lits: "Lits indiqués", cuisine: "Cuisine", chiens: "Chiens", especes: "Espèces", carte: "Carte bancaire", nuitee: "Nuitée", fermeACle: "Fermé à clé",
+  },
+  /** Valeurs des champs qui ne sont pas un état ; « oui » et « non » ont leurs mots plus bas. */
+  factValues: {
+    chiens: { admis: "Admis", "non-admis": "Non admis", laisse: "Tenus en laisse", "sur-demande": "Sur demande" },
+    especes: { acceptees: "Acceptées", uniquement: "Uniquement" },
+    nuitee: { payante: "Payante", gratuite: "Gratuite" },
+    reservationPossible: { membres: "Pour les membres seulement" },
+  },
+  /** Ce qu'une valeur actuelle ne dit pas, écrit sous elle. */
+  limits: {
+    espaceHiverExistant: { oui: "Cela ne dit pas qu’il est disponible." },
+    cuisine: { oui: "La source ne dit pas si elle est en libre usage ni ce qu’elle contient." },
+    chiens: { admis: "Cela ne dit rien des dortoirs ni des règles autour du lieu.", laisse: "Cela ne dit rien des dortoirs ni des règles autour du lieu.", "sur-demande": "Cela ne dit rien des dortoirs ni des règles autour du lieu." },
+    nuitee: { gratuite: "Une participation ou un don peut être demandé." },
+    fermeACle: { oui: "La source ne dit pas comment obtenir la clé.", non: "Cela ne dit pas que le lieu est ouvert." },
+    repas: { oui: "La source ne dit pas à quelles dates." },
+    reservationPossible: { membres: "Cela ne dit pas que l’accès leur est réservé." },
   },
   yes: "Oui",
   no: "Non",
@@ -109,7 +127,6 @@ export const fr = {
     undated: "date inconnue",
     unknown: "Inconnu",
     contradiction: "Les sources se contredisent : {values}",
-    winterExists: "Cela ne dit pas qu’il est disponible.",
     services: "Services et équipements",
     confirmation: "Dernière confirmation",
     confirmedOn: "{fields} : vérifié le {date}, selon la source.",

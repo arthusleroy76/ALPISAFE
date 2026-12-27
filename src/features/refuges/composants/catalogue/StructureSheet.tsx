@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode, type Ref } from "react";
-import { distinctValues, type Claim } from "@/features/refuges/logique/catalogue/claims";
+import { distinctValues, EXTRA_FIELDS, type Claim } from "@/features/refuges/logique/catalogue/claims";
 import { sheet, type Fact, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { httpsLink } from "@/features/refuges/logique/opening";
@@ -39,22 +39,27 @@ function factValue(t: Texts, fact: Fact): ReactNode {
   return <>{t.unknown}<small>{lastKnown(t, distinctValues(fact.claims))}</small></>;
 }
 
+const QUIET: readonly string[] = EXTRA_FIELDS;
+
 function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
   const { catalogueTexts: t } = useTexts();
   const shown = facts.filter((fact) => fact.status !== "inconnu");
-  const unknown = all ? facts.filter((fact) => fact.status === "inconnu") : [];
+  const unknown = all ? facts.filter((fact) => fact.status === "inconnu" && !QUIET.includes(fact.field)) : [];
   if (!shown.length && !unknown.length) return null;
   return (
     <dl className="sheet-facts">
-      {shown.map((fact) => (
-        <div key={fact.field}>
-          <dt>{t.facts[fact.field as keyof typeof t.facts]}</dt>
-          <dd>
-            {factValue(t, fact)}
-            {fact.field === "espaceHiverExistant" && fact.value === "oui" && <small>{t.winterExists}</small>}
-          </dd>
-        </div>
-      ))}
+      {shown.map((fact) => {
+        const limit = fact.value !== null && t.limit(fact.field, fact.value);
+        return (
+          <div key={fact.field}>
+            <dt>{t.facts[fact.field as keyof typeof t.facts]}</dt>
+            <dd>
+              {factValue(t, fact)}
+              {limit && <small>{limit}</small>}
+            </dd>
+          </div>
+        );
+      })}
       {unknown.length > 0 && (
         <div className="sheet-unknown">
           <dt>{t.unknown}</dt>

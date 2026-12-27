@@ -97,16 +97,17 @@ describe("objet OpenStreetMap", () => {
   });
 
   it("une donnée absente ou incompréhensible ne devient pas un « non »", () => {
-    expect(claimsOf({ tourism: "alpine_hut", capacity: "environ 20", winter_room: "maybe", reservation: "members_only" })).toEqual({});
+    expect(claimsOf({ tourism: "alpine_hut", capacity: "environ 20", winter_room: "maybe", reservation: "only" })).toEqual({});
   });
 
-  it.each([["required", "obligatoire"], ["recommended", "conseillee"], ["no", "non-necessaire"]])("reservation=%s donne « %s »", (tag, state) => {
+  it.each([["required", "obligatoire"], ["recommended", "conseillee"]])("reservation=%s donne « %s »", (tag, state) => {
     expect(claimsOf({ tourism: "alpine_hut", reservation: tag })).toEqual({ reservation: state });
   });
 
-  it("reservation=yes dit qu'on peut réserver, pas s'il le faut", () => {
-    expect(claimsOf({ tourism: "alpine_hut", reservation: "yes" })).toEqual({ reservationPossible: "oui" });
-  });
+  it.each([["yes", "oui"], ["no", "non"], ["members_only", "membres"]])(
+    "reservation=%s dit si l'on peut réserver (« %s »), pas s'il le faut", (tag, value) => {
+      expect(claimsOf({ tourism: "alpine_hut", reservation: tag })).toEqual({ reservationPossible: value });
+    });
 
   it("date chaque information : modification de l'objet, confirmation seulement par check_date", () => {
     const [plain] = read({ tourism: "alpine_hut", capacity: "10" }).claims;
@@ -221,5 +222,87 @@ describe("services", () => {
     const [claim] = read({ tourism: "alpine_hut", stove: "yes", "check_date:stove": "2026-08-01" }).claims;
     expect(claim).toMatchObject({ field: "chauffage", confirmedOn: "2026-08-01", level: "importe", validDays: null });
     expect(VALID_DAYS.chauffage).toBe(730);
+  });
+});
+
+describe("champs du modèle", () => {
+  const of = (tags: Record<string, string>) => claimsOf({ tourism: "wilderness_hut", ...tags });
+
+  it.each([
+    [{ beds: "1" }, { lits: "1" }],
+    [{ beds: "9999" }, { lits: "9999" }],
+    [{ "capacity:winter_room": "14" }, { capaciteHiver: "14" }],
+    [{ "winter_room:capacity": "12" }, { capaciteHiver: "12" }],
+    [{ kitchen: "yes" }, { cuisine: "oui" }],
+    [{ kitchen: "no" }, { cuisine: "non" }],
+    [{ dog: "yes" }, { chiens: "admis" }],
+    [{ dog: "no" }, { chiens: "non-admis" }],
+    [{ dog: "leashed" }, { chiens: "laisse" }],
+    [{ dog: "on_request" }, { chiens: "sur-demande" }],
+    [{ "payment:cash": "yes" }, { especes: "acceptees" }],
+    [{ fee: "yes" }, { nuitee: "payante" }],
+    [{ fee: "no" }, { nuitee: "gratuite" }],
+    [{ locked: "yes" }, { fermeACle: "oui" }],
+    [{ locked: "no" }, { fermeACle: "non" }],
+    [{ dinner: "yes" }, { repas: "oui" }],
+    [{ dinner: "yes", food: "no" }, { repas: "oui" }],
+  ] as [Record<string, string>, Record<string, string>][])("%o", (tags, expected) => {
+    expect(of(tags)).toEqual(expected);
+  });
+
+  it.each([
+    { beds: "0" }, { beds: "10000" }, { beds: "env. 12" }, { "capacity:winter_room": "0" }, { kitchen: "wood_stove" }, { dog: "ask" },
+    { "payment:cash": "no" }, { "payment:credit_cards": "continue" }, { fee: "donation" }, { fee: "8 euros" }, { locked: "key" },
+    { dinner: "no" }, { breakfast: "yes" }, { reservation: "members_only;required" },
+  ] as Record<string, string>[])("%o ne dit rien", (tags) => {
+    expect(of(tags)).toEqual({});
+  });
+
+  const cards = (tags: Record<string, string>) => read({ tourism: "alpine_hut", ...tags }).claims.filter((c) => c.field === "carte").map((c) => c.value);
+  const CREDIT = "payment:credit_cards", DEBIT = "payment:debit_cards", ANY = "payment:cards", CASH = "payment:cash";
+
+  it.each([
+    [{ [CREDIT]: "yes" }, ["oui"]],
+    [{ [DEBIT]: "yes" }, ["oui"]],
+    [{ [ANY]: "yes" }, ["oui"]],
+    [{ [CREDIT]: "yes", [DEBIT]: "no" }, ["oui"]],
+    [{ [ANY]: "no" }, ["non"]],
+    [{ [CREDIT]: "no", [DEBIT]: "no" }, ["non"]],
+    [{ [CASH]: "only" }, ["non"]],
+    [{ [CREDIT]: "no" }, []],
+    [{ [DEBIT]: "no" }, []],
+    [{ [CASH]: "yes" }, []],
+    [{ [CASH]: "only", [CREDIT]: "yes" }, ["oui", "non"]],
+    [{ [ANY]: "no", [DEBIT]: "yes" }, ["oui", "non"]],
+  ] as [Record<string, string>, string[]][])("carte bancaire, %o : %o", (tags, expected) => {
+    expect(cards(tags)).toEqual(expected);
+  });
+
+  it("espèces seulement : dit aussi pour les espèces", () => {
+    expect(of({ "payment:cash": "only" })).toEqual({ especes: "uniquement", carte: "non" });
+  });
+
+  it("deux capacités d'hiver différentes : deux informations ; égales : une", () => {
+    const winter = (a: string, b: string) => read({ tourism: "alpine_hut", "capacity:winter_room": a, "winter_room:capacity": b })
+      .claims.filter((c) => c.field === "capaciteHiver").map((c) => c.value);
+    expect(winter("10", "12")).toEqual(["10", "12"]);
+    expect(winter("10", "10")).toEqual(["10"]);
+    const confirmed = read({ tourism: "alpine_hut", "capacity:winter_room": "10", "winter_room:capacity": "10", "check_date:winter_room:capacity": "2026-07-01" });
+    expect(confirmed.claims.map((c) => c.confirmedOn)).toEqual(["2026-07-01"]);
+  });
+
+  it("check_date porte la clé entière : « check_date:capacity » ne confirme pas le local d'hiver", () => {
+    const at = (tags: Record<string, string>) => Object.fromEntries(read({ tourism: "alpine_hut", ...tags }).claims.map((c) => [c.field, c.confirmedOn]));
+    expect(at({ capacity: "40", "capacity:winter_room": "8", "check_date:capacity": "2026-08-01" })).toEqual({ capacite: "2026-08-01", capaciteHiver: null });
+    expect(at({ "capacity:winter_room": "8", "check_date:capacity:winter_room": "2026-07-01" })).toEqual({ capaciteHiver: "2026-07-01" });
+    expect(at({ dinner: "yes", "check_date:dinner": "2026-06-01", "check_date:food": "2026-05-01" })).toEqual({ repas: "2026-06-01" });
+    expect(at({ "payment:cards": "yes", "check_date:payment:cards": "2026-04-01" })).toEqual({ carte: "2026-04-01" });
+    expect(at({ fee: "yes", check_date: "2026-03-01" })).toEqual({ nuitee: "2026-03-01" });
+  });
+
+  it("durées de validité", () => {
+    expect(VALID_DAYS).toMatchObject({
+      lits: 730, capaciteHiver: 730, cuisine: 730, chiens: 365, especes: 365, carte: 365, nuitee: 365, fermeACle: 365, repas: 365, reservationPossible: 180, reservation: 180,
+    });
   });
 });

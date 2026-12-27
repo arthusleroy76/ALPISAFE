@@ -118,6 +118,14 @@ const all = catalogue.structures;
 const countries = Object.keys(catalogue.index.counts.byCountry).sort();
 const missing = (label, has, among = all) => [label, among.filter((s) => !has(s)).length, among.length];
 const claimed = (field) => (s) => s.claims.some((claim) => claim.field === field);
+// Lits et capacité d'hiver : des nombres, seules les fiches sont comptées.
+const NUMBERS = ["lits", "capaciteHiver"];
+const READ_FIELDS = [...NUMBERS, "cuisine", "chiens", "especes", "carte", "nuitee", "fermeACle", "reservationPossible"];
+const valuesOf = (s, field) => [...new Set(s.claims.filter((claim) => claim.field === field).map((claim) => claim.value))];
+const readValues = READ_FIELDS.flatMap((field) => (NUMBERS.includes(field)
+  ? [[field, "un nombre", all.filter(claimed(field)).length]]
+  : tally(all.flatMap((s) => valuesOf(s, field))).map(([value, count]) => [field, value, count])));
+const twoValues = READ_FIELDS.map((field) => [field, all.filter((s) => valuesOf(s, field).length > 1).length]).filter(([, count]) => count);
 const ko = (bytes) => `${(bytes / 1024).toFixed(0)} Ko`;
 const [biggestCell, biggest] = [...weights].sort((a, b) => b[1] - a[1])[0] ?? ["aucune", 0];
 const { added, missing: gone, returned, retired } = catalogue.changes;
@@ -159,6 +167,16 @@ ${table(["Champ", "Manquant", "Sur"], [
   missing("Numéro refuges.info", (s) => s.references.some((r) => r.source === "refuges.info"), all.filter((s) => s.countries.includes("FR"))),
   missing("check_date (aucune information confirmée)", (s) => s.claims.some((c) => c.confirmedOn)),
 ])}
+
+## Valeurs lues
+
+Fiches publiées portant chaque valeur. \`cuisine\`, \`nuitee=gratuite\` et \`fermeACle=non\` ne sont gardées que pour les cabanes, abris et bivouacs.
+
+${table(["Champ", "Valeur", "Fiches"], readValues)}
+
+Un champ qui porte deux valeurs différentes est compté dans chacune ; la fiche dit alors que la source se contredit.
+
+${table(["Champ à deux valeurs", "Fiches"], twoValues)}
 
 ## Doublons
 

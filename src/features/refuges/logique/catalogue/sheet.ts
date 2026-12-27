@@ -47,13 +47,13 @@ export function sheet(structure: Structure, today: string): SheetRow[] {
   return [
     { row: "identite", name, otherNames, category },
     { row: "lieu", lat, lng, altitude, countries, region, massif },
-    state("ouverture", "periodeHabituelle"),
+    state("ouverture", "periodeHabituelle", "fermeACle"),
     state("gardiennage", "exploitant"),
     state("presence"),
     state("espaceHiver", "espaceHiverExistant", "capaciteHiver"),
     state("acces"),
     state("reservation", "reservationPossible", "siteReservation"),
-    { row: "services", facts: facts("capacite", "eau", ...SERVICE_FIELDS) },
+    { row: "services", facts: facts("capacite", "lits", "eau", ...SERVICE_FIELDS, "cuisine", "chiens", "especes", "carte", "nuitee") },
     { row: "confirmation", checks },
     { row: "sources", references, missingSince, facts: facts("site") },
   ];

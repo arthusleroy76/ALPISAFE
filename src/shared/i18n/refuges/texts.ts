@@ -41,8 +41,9 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
 
   /** La valeur d'une source telle qu'on la lit : les états ont leurs mots, le reste est repris. */
   const valueOf = (claim: Claim) => {
-    const state = (words.values[claim.field as StateField] as Record<string, string> | undefined)?.[claim.value];
-    if (state) return state;
+    const word = (words.values[claim.field as StateField] as Record<string, string> | undefined)?.[claim.value]
+      ?? (words.factValues as Partial<Record<ClaimField, Record<string, string>>>)[claim.field]?.[claim.value];
+    if (word) return word;
     if (claim.value === "oui" || claim.value === "non") return claim.value === "oui" ? words.yes : words.no;
     if (claim.field === "exploitant") return words.operators[claim.value] ?? claim.value;
     if (claim.field === "periodeHabituelle") return openingHours(claim.value) ?? claim.value;
@@ -96,6 +97,8 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     state: (field: StateField, state: State) => refugeLabels.values[field][state.value],
     when,
     facts: words.facts,
+    /** Ce que la valeur ne dit pas. */
+    limit: (field: ClaimField, value: string) => (words.limits as Partial<Record<ClaimField, Record<string, string>>>)[field]?.[value],
     unknownFacts: (fields: ClaimField[]) => list(fields.map((field) => inline(words.facts[field as keyof typeof words.facts]))),
     valueOf,
     contradiction: (values: string) => fill(page.contradiction, { values }),
