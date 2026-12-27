@@ -33,6 +33,7 @@ yarn-error.log*
 # env files : jamais commités, sauf le modèle sans secret
 .env*
 !.env.example
+!.env.supabase-test.example
 
 # vercel
 .vercel
