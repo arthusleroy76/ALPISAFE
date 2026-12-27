@@ -6,7 +6,7 @@ import type { Category, Structure } from "./structure";
 export type Point = Pick<Structure, "id" | "name" | "category" | "lat" | "lng" | "altitude" | "countries" | "massif"> & {
   /** Autres noms, pour la recherche seulement. */
   aliases: string[];
-  /** Ce que les sources disent du local d'hiver, quand l'une le signale : la date décide, comme sur la fiche. */
+  /** Existence et capacité du local d'hiver, quand une source le signale ou en écrit la capacité : la date décide. */
   winterRoom: Claim[];
   /** La source ne donne plus cette structure. */
   missing: boolean;
@@ -41,8 +41,8 @@ export function packPoints(structures: Structure[]): unknown {
     massif: sorted.map((s) => (s.massif === null ? null : massifs.indexOf(s.massif))),
     aliases: sparse((s) => s.otherNames.map((other) => other.name)),
     winterRoom: sparse((s) => {
-      const room = s.claims.filter((c) => c.field === "espaceHiverExistant");
-      return room.some((c) => c.value === "oui") ? room : [];
+      const room = s.claims.filter((c) => c.field === "espaceHiverExistant" || c.field === "capaciteHiver");
+      return room.some((c) => c.field === "capaciteHiver" || c.value === "oui") ? room : [];
     }),
     missing: sorted.flatMap((s, i) => (s.missingSince ? [i] : [])),
     claims: sparse((s) => s.claims.filter(carried)),

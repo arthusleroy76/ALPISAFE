@@ -261,6 +261,19 @@ for (const { id, name, modified, lines } of FIELDS) {
   });
 }
 
+test("filtre du local d'hiver : une capacité sans signalement est prise, pas celle d'un lieu dit sans local", async ({ page }) => {
+  // Vraies fiches : capacité seule (Tierberglihütte), capacité et « pas de local d'hiver » (Hundsteinhütte).
+  await page.clock.setFixedTime(new Date("2026-09-01T12:00:00Z"));
+  await open(page);
+  await search(page).fill("Hundsteinhütte");
+  await expect(row(page, "Hundsteinhütte SAC")).toBeVisible();
+  await page.getByRole("button", { name: /^Filtres/ }).click();
+  await page.getByRole("checkbox", { name: "Local d’hiver signalé", exact: true }).check();
+  await expect(rows(page).filter({ hasText: "Hundsteinhütte" })).toHaveCount(0);
+  await search(page).fill("Tierberglihütte");
+  await expect(row(page, "Tierberglihütte SAC")).toBeVisible();
+});
+
 test("organismes publics : leur fiche, leur date, et la seule case utile lue à l'ouverture", async ({ page }) => {
   const read: string[] = [];
   page.on("request", (request) => void (request.url().includes("/data/refuges-officiels/") && read.push(request.url().split("/").pop()!)));

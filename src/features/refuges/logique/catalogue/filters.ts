@@ -42,6 +42,14 @@ function matchesState(point: Point, { states, reliability }: Filters, today: str
   });
 }
 
+/** Un « oui » en cours, ou une capacité en cours tant qu'aucune source n'a écrit « non », même autrefois. */
+function winterRoomReported({ winterRoom }: Point, today: string): boolean {
+  const exists = factOf({ claims: winterRoom }, "espaceHiverExistant", today);
+  if (exists.value === "oui") return true;
+  const { status } = factOf({ claims: winterRoom }, "capaciteHiver", today);
+  return (status === "actuel" || status === "contradictoire") && !exists.claims.some((claim) => claim.value === "non");
+}
+
 function withoutAltitude(points: Point[], filters: Filters, today: string): Point[] {
   const { categories, country, massif, winterRoom } = filters;
   const named = matcher(filters.query);
@@ -49,7 +57,7 @@ function withoutAltitude(points: Point[], filters: Filters, today: string): Poin
     (!categories.length || categories.includes(point.category)) &&
     (!country || point.countries.includes(country)) &&
     (!massif || point.massif === massif) &&
-    (!winterRoom || factOf({ claims: point.winterRoom }, "espaceHiverExistant", today).value === "oui") &&
+    (!winterRoom || winterRoomReported(point, today)) &&
     named(point) &&
     matchesState(point, filters, today));
 }

@@ -105,7 +105,7 @@ export const it: RefugesWords = {
     altitudeMin: "Quota minima (m)",
     altitudeMax: "Quota massima (m)",
     winterRoom: "Locale invernale segnalato",
-    winterRoomHint: "Segnalato dalla fonte: che esiste, non che sia disponibile. Le segnalazioni senza data o con più di 2 anni sono escluse; il locale può esistere comunque. Una capienza indicata senza segnalazione non è considerata da questo filtro.",
+    winterRoomHint: "Segnalato dalla fonte: che esiste, non che sia disponibile. Le segnalazioni senza data o con più di 2 anni sono escluse; il locale può esistere comunque.",
     anyValue: "Indifferente",
     reliability: "Affidabilità",
     unknownStates: "Informazione oggi sconosciuta per tutte le strutture: {states}.",

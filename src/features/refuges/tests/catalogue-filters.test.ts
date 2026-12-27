@@ -61,6 +61,24 @@ describe("filtres du catalogue", () => {
     expect(ids({ winterRoom: true }, list)).toEqual(["recent", "confirme", "ancien-non"]);
   });
 
+  it("local d'hiver : une capacité en cours vaut signalement, sauf « non » écrit par une source", () => {
+    const capacity = (part: Partial<Claim> = {}) =>
+      claim({ field: "capaciteHiver", value: "6", level: "importe", confirmedOn: null, sourceDate: "2025-06-01", ...part });
+    const room = (value: string, part: Partial<Claim> = {}) =>
+      claim({ field: "espaceHiverExistant", value, level: "importe", confirmedOn: null, sourceDate: "2025-06-01", ...part });
+    const old = { sourceDate: "2020-01-01" };
+    const list = [
+      point("capacite", { winterRoom: [capacity()] }),
+      point("capacite-vieille", { winterRoom: [capacity(old)] }),
+      point("capacite-non", { winterRoom: [capacity(), room("non")] }),
+      point("capacite-ancien-non", { winterRoom: [capacity(), room("non", old)] }),
+      point("deux-capacites", { winterRoom: [capacity(), capacity({ value: "12", source: "refuges.info" })] }),
+      point("oui-seul", { winterRoom: [room("oui")] }),
+      point("oui-vieux-capacite", { winterRoom: [room("oui", old), capacity()] }),
+    ];
+    expect(ids({ winterRoom: true }, list)).toEqual(["capacite", "deux-capacites", "oui-seul", "oui-vieux-capacite"]);
+  });
+
   const fresh = point("frais", { claims: [claim({ field: "ouverture", value: "ouvert" })] });
   const old = point("vieux", { claims: [claim({ field: "ouverture", value: "ouvert", confirmedOn: "2026-01-01" })] });
 
@@ -85,5 +103,4 @@ describe("filtres du catalogue", () => {
 it("l'aide du local d'hiver dit l'âge à partir duquel un signalement est écarté", () => {
   expect(VALID_DAYS.espaceHiverExistant).toBe(2 * 365);
   expect(catalogueTexts.winterRoomHint).toContain("plus de 2 ans");
-  expect(catalogueTexts.winterRoomHint).toContain("Une capacité écrite sans signalement n’est pas prise par ce filtre.");
 });

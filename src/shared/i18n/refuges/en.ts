@@ -104,7 +104,7 @@ export const en: RefugesWords = {
     altitudeMin: "Minimum altitude (m)",
     altitudeMax: "Maximum altitude (m)",
     winterRoom: "Winter room reported",
-    winterRoomHint: "Reported by the source: that it exists, not that it is available. Reports with no date or more than 2 years old are left out; the room may still exist. A capacity listed without such a report is not picked up by this filter.",
+    winterRoomHint: "Reported by the source: that it exists, not that it is available. Reports with no date or more than 2 years old are left out; the room may still exist.",
     anyValue: "Any",
     reliability: "Reliability",
     unknownStates: "Not known today for any place: {states}.",

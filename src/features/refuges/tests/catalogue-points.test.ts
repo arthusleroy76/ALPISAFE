@@ -36,6 +36,18 @@ describe("points de la carte et de la recherche", () => {
     expect(onlyNo.winterRoom).toEqual([]);
   });
 
+  it("local d'hiver : la colonne porte aussi les capacités, sans ligne pour qui n'a ni « oui » ni capacité", () => {
+    const capacity = claim({ field: "capaciteHiver", value: "6", level: "importe", confirmedOn: null });
+    const no = claim({ field: "espaceHiverExistant", value: "non", source: "refuges.info" });
+    const packed = packPoints([
+      structure({ id: "a", lat: 45, claims: [capacity] }),
+      structure({ id: "b", lat: 46, claims: [capacity, no] }),
+      structure({ id: "c", lat: 47, claims: [no, claim({ field: "capacite", value: "40" })] }),
+    ]) as { winterRoom: Record<string, unknown> };
+    expect(Object.keys(packed.winterRoom)).toEqual(["0", "1"]);
+    expect(readPoints(JSON.parse(JSON.stringify(packed)))!.map((point) => point.winterRoom)).toEqual([[capacity], [capacity, no], []]);
+  });
+
   it("ne garde que les six états, datés ou déclarés", () => {
     const kept = [
       claim({ field: "ouverture", value: "ouvert" }),
