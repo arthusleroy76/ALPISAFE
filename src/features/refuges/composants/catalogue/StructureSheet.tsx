@@ -3,42 +3,45 @@ import { distinctValues, type Claim } from "@/features/refuges/logique/catalogue
 import { sheet, type Fact, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { httpsLink } from "@/features/refuges/logique/opening";
-import { catalogueTexts as t, refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
 import { OfficialSources } from "./OfficialSources";
 import { ShapeIcon } from "./ShapeIcon";
+import { useTexts } from "./texts";
 
 const LINKS = new Set(["site", "siteReservation"]);
 
 const link = (url: string, text: string) => <a href={url} target="_blank" rel="noopener noreferrer">{text}</a>;
 
+type Texts = ReturnType<typeof useTexts>["catalogueTexts"];
+
 /** Une adresse de la source n'est cliquable qu'en https ; sinon elle reste du texte. */
-function claimValue(claim: Claim): ReactNode {
+function claimValue(t: Texts, claim: Claim): ReactNode {
   if (!LINKS.has(claim.field)) return t.valueOf(claim);
   const url = httpsLink(claim.value);
   return url ? link(url, new URL(url).hostname) : claim.value;
 }
 
-const dated = (claim: Claim) => <>{claimValue(claim)}, {t.when(claim)}</>;
+const dated = (t: Texts, claim: Claim) => <>{claimValue(t, claim)}, {t.when(claim)}</>;
 
 /** Dernières valeurs qui ne sont plus à jour : toutes quand elles diffèrent, la plus récente d'abord. */
-function lastKnown(claims: Claim[]): ReactNode {
-  if (claims.length === 1) return <>{t.lastKnownLabel} {dated(claims[0])}.</>;
-  return <>{t.lastKnownSeveral} {claims.map((claim, n) => <Fragment key={n}>{n > 0 && " ; "}{dated(claim)}</Fragment>)}.</>;
+function lastKnown(t: Texts, claims: Claim[]): ReactNode {
+  if (claims.length === 1) return <>{t.lastKnownLabel} {dated(t, claims[0])}.</>;
+  return <>{t.lastKnownSeveral} {claims.map((claim, n) => <Fragment key={n}>{n > 0 && t.separator}{dated(t, claim)}</Fragment>)}.</>;
 }
 
-const sourced = (claim: Claim) => <>{claimValue(claim)}<small>{t.when(claim)}</small></>;
+const sourced = (t: Texts, claim: Claim) => <>{claimValue(t, claim)}<small>{t.when(claim)}</small></>;
 
-function factValue(fact: Fact): ReactNode {
-  if (fact.status === "actuel") return sourced(fact.claims[0]);
+function factValue(t: Texts, fact: Fact): ReactNode {
+  if (fact.status === "actuel") return sourced(t, fact.claims[0]);
   if (fact.status === "contradictoire") {
-    if (!LINKS.has(fact.field)) return `${t.contradiction} : ${fact.claims.map((claim) => `${t.valueOf(claim)} (${t.when(claim)})`).join(" ; ")}`;
-    return <>{t.severalSites}{distinctValues(fact.claims).map((claim) => <div key={claim.value}>{sourced(claim)}</div>)}</>;
+    if (!LINKS.has(fact.field)) return t.contradiction(fact.claims.map((claim) => `${t.valueOf(claim)} (${t.when(claim)})`).join(t.separator));
+    return <>{t.severalSites}{distinctValues(fact.claims).map((claim) => <div key={claim.value}>{sourced(t, claim)}</div>)}</>;
   }
   if (fact.status === "inconnu") return t.unknown;
-  return <>{t.unknown}<small>{lastKnown(distinctValues(fact.claims))}</small></>;
+  return <>{t.unknown}<small>{lastKnown(t, distinctValues(fact.claims))}</small></>;
 }
 
 function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
+  const { catalogueTexts: t } = useTexts();
   const shown = all ? facts : facts.filter((fact) => fact.status !== "inconnu");
   if (!shown.length) return null;
   return (
@@ -47,7 +50,7 @@ function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
         <div key={fact.field}>
           <dt>{t.facts[fact.field as keyof typeof t.facts]}</dt>
           <dd>
-            {factValue(fact)}
+            {factValue(t, fact)}
             {fact.field === "espaceHiverExistant" && fact.value === "oui" && <small>{t.winterExists}</small>}
           </dd>
         </div>
@@ -57,6 +60,7 @@ function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
 }
 
 function State({ row }: { row: Extract<SheetRow, { state: unknown }> }) {
+  const { catalogueTexts: t, refugeLabels } = useTexts();
   const { state, facts } = row;
   return (
     <div className="sheet-state">
@@ -66,13 +70,14 @@ function State({ row }: { row: Extract<SheetRow, { state: unknown }> }) {
         <span className="hint">{refugeLabels.reliability[state.reliability]}</span>
       </p>
       {state.claim && <p className="hint">{t.when(state.claim)}</p>}
-      {row.lastKnown.length > 0 && <p className="hint">{lastKnown(row.lastKnown)}</p>}
+      {row.lastKnown.length > 0 && <p className="hint">{lastKnown(t, row.lastKnown)}</p>}
       <Facts facts={facts} />
     </div>
   );
 }
 
 export function StructureSheet({ structure, today, heading }: { structure: Structure; today: string; heading: Ref<HTMLHeadingElement> }) {
+  const { catalogueTexts: t, refugeLabels } = useTexts();
   const rows = sheet(structure, today);
   const get = <Id extends SheetRow["row"]>(id: Id) => rows.find((row) => row.row === id) as Extract<SheetRow, { row: Id }>;
   const [identity, place, services, confirmation, sources] =
@@ -85,7 +90,7 @@ export function StructureSheet({ structure, today, heading }: { structure: Struc
       <p className="sheet-type"><ShapeIcon category={identity.category} />{refugeLabels.categories[identity.category]}</p>
       {identity.otherNames.length > 0 && <p className="hint">{t.otherNames([...new Set(identity.otherNames.map((other) => other.name))])}</p>}
       {sources.missingSince && <p className="notice notice-warn">{t.missingSince(sources.missingSince)}</p>}
-      <p>{[refugeLabels.altitude(place.altitude), place.massif, place.region, place.countries.map(t.countryName).join(" et ")].filter(Boolean).join(" · ")}</p>
+      <p>{[refugeLabels.altitude(place.altitude), place.massif, place.region && t.region(place.region), t.countries(place.countries)].filter(Boolean).join(" · ")}</p>
       <p className="hint">{t.coordinates(place.lat, place.lng)}</p>
 
       <section className="sheet-block">

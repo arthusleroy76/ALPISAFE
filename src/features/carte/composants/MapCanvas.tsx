@@ -69,6 +69,16 @@ type Props = {
   /** Carte petite : les sources se replient derrière le bouton « i », toujours à portée du doigt et du clavier. */
   compactCredit?: boolean;
   onPick: (position: { lng: number; lat: number }) => void;
+  /** Textes de la carte dans une autre langue ; français sans eux. */
+  words?: MapWords;
+};
+
+export type MapWords = { title: string; sources: string; marker: (name: string) => string };
+
+const FRENCH: MapWords = {
+  title: "Carte des Alpes. Flèches pour se déplacer, plus et moins pour zoomer.",
+  sources: "Afficher les sources",
+  marker: (name) => `Repère : ${name}`,
 };
 
 let dem: { demTiles: string; contourTiles: string } | null = null;
@@ -101,11 +111,11 @@ function fullStyle(input: Props["styleInput"]) {
 }
 
 /** Repère d'un lieu cherché ou du point météo : une forme distincte des traces, avec son nom écrit. */
-function placeMarker(name: string) {
+function placeMarker(name: string, describe: MapWords["marker"] = FRENCH.marker) {
   const element = document.createElement("div");
   element.className = "place-marker";
   element.setAttribute("role", "img");
-  element.setAttribute("aria-label", `Repère : ${name}`);
+  element.setAttribute("aria-label", describe(name));
   const label = document.createElement("span");
   label.textContent = name;
   element.append(label);
@@ -155,6 +165,7 @@ export default function MapCanvas(props: Props) {
   const onStatus = useEffectEvent(props.onStatus);
   const onPick = useEffectEvent(props.onPick);
   const onApi = useEffectEvent(props.onApi);
+  const words = useEffectEvent(() => props.words ?? FRENCH);
   const initial = useEffectEvent(() => ({ ...props.initialView, style: fullStyle(styleInput), pitch: styleInput.terrain ? DEFAULT_3D_PITCH : 0 }));
 
   useEffect(() => {
@@ -166,8 +177,8 @@ export default function MapCanvas(props: Props) {
         maxPitch: 78,
         attributionControl: false,
         locale: {
-          "AttributionControl.ToggleAttribution": "Afficher les sources",
-          "Map.Title": "Carte des Alpes. Flèches pour se déplacer, plus et moins pour zoomer.",
+          "AttributionControl.ToggleAttribution": words().sources,
+          "Map.Title": words().title,
         },
       });
     } catch (error) {
@@ -293,16 +304,16 @@ export default function MapCanvas(props: Props) {
     };
   }, [compactCredit]);
 
-  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer, structures: grouped } = styleInput;
+  const { palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer, structures: grouped, names } = styleInput;
   const liveSegments = styleInput.live?.segments;
   const livePosition = styleInput.live?.position;
   // L'heure affichée (weatherLayer.tiles) change seule, sans dépendre de ceci : voir l'effet `setTiles` plus bas.
   useEffect(() => {
     if (!map.current || !loaded.current) return;
-    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer, structures: grouped, live: liveSegments ? { segments: liveSegments, position: livePosition ?? null } : undefined }), { diff: true });
+    map.current.setStyle(fullStyle({ palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer, structures: grouped, names, live: liveSegments ? { segments: liveSegments, position: livePosition ?? null } : undefined }), { diff: true });
     poseStructures(map.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer?.id, liveSegments, livePosition]);
+  }, [palette, providers, basemap, terrain, layers, segments, waypoints, variant, preview, draft, pistes, bulletinMatch, weatherLayer?.id, liveSegments, livePosition, names]);
 
   useEffect(() => {
     if (map.current && loaded.current) poseStructures(map.current);
@@ -326,15 +337,15 @@ export default function MapCanvas(props: Props) {
   useEffect(() => {
     if (!map.current || !place) return;
     // Le bas de la pointe est posé sur le lieu.
-    const marker = new Marker({ element: placeMarker(place.name), anchor: "bottom" }).setLngLat([place.lng, place.lat]).addTo(map.current);
+    const marker = new Marker({ element: placeMarker(place.name, props.words?.marker), anchor: "bottom" }).setLngLat([place.lng, place.lat]).addTo(map.current);
     return () => void marker.remove();
-  }, [place]);
+  }, [place, props.words]);
 
   useEffect(() => {
     if (!map.current || !parking) return;
-    const marker = new Marker({ element: placeMarker(parking.name), anchor: "bottom" }).setLngLat([parking.lng, parking.lat]).addTo(map.current);
+    const marker = new Marker({ element: placeMarker(parking.name, props.words?.marker), anchor: "bottom" }).setLngLat([parking.lng, parking.lat]).addTo(map.current);
     return () => void marker.remove();
-  }, [parking]);
+  }, [parking, props.words]);
 
   useEffect(() => {
     if (!map.current || !weatherPoint) return;

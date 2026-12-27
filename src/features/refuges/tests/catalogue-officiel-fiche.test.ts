@@ -1,5 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { fr } from "@/shared/i18n/refuges/fr";
+import { TextsProvider } from "@/features/refuges/composants/catalogue/texts";
 import { describe, expect, it, vi } from "vitest";
 import { OfficialBlock } from "@/features/refuges/composants/catalogue/OfficialSources";
 import { createOfficial, type OfficialAnswer } from "@/features/refuges/donnees/officiel";
@@ -39,7 +41,8 @@ describe("lecture des fiches des organismes publics", () => {
   });
 });
 
-const render = (answer: OfficialAnswer | { status: "loading" }) => renderToStaticMarkup(createElement(OfficialBlock, { answer, retry: () => {} }));
+const render = (answer: OfficialAnswer | { status: "loading" }) =>
+  renderToStaticMarkup(createElement(TextsProvider, { words: fr, locale: "fr" }, createElement(OfficialBlock, { answer, retry: () => {} })));
 const found = (part: Partial<OfficialRecord>) => render({ status: "found", records: [{ ...RECORD, ...part }] });
 
 describe("bloc « Selon les organismes publics »", () => {

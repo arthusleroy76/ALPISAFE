@@ -4,9 +4,9 @@ import { useState } from "react";
 import type { Reliability } from "@/features/refuges/logique/catalogue/claims";
 import { STATE_VALUES } from "@/features/refuges/logique/catalogue/claims";
 import { NO_FILTER, type availableFilters, type Filters } from "@/features/refuges/logique/catalogue/filters";
-import { catalogueTexts as t, refugeLabels } from "@/shared/i18n/fr-refuges-catalogue";
 import { Fold } from "@/ui/composants/Fold";
 import { ShapeIcon } from "./ShapeIcon";
+import { useTexts } from "./texts";
 
 const CATEGORIES = ["refuge", "cabane", "abri", "bivouac"] as const;
 
@@ -51,6 +51,7 @@ export function FiltersForm({ filters, available, onChange }: {
   available: ReturnType<typeof availableFilters>;
   onChange: (filters: Filters) => void;
 }) {
+  const { catalogueTexts: t, refugeLabels } = useTexts();
   const [open, setOpen] = useState(false);
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
   const unknown = t.unknownStates(available.states);
