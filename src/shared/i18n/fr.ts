@@ -122,7 +122,7 @@ export const fr = {
       gust: "Rafale max",
       precipitation: "Précipitations",
       snowfall: "Neige",
-      freezing: "Isotherme 0 °C",
+      freezing: "Isotherme 0\u00a0°C",
       notProvided: "non fournie",
       atHour: (hour: string) => `à ${hour}`.replaceAll(" ", "\u00a0"),
       missingHours: (count: number) => `${count} ${count > 1 ? "heures manquantes" : "heure manquante"}`,

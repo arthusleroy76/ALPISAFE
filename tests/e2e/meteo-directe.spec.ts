@@ -297,6 +297,31 @@ test.describe("sur téléphone", () => {
     await expect(level).toBeInViewport({ ratio: 1 });
   });
 
+  test("avalanche : massif au nom long, écrit une fois, degré entier dans le premier écran, « i » à côté de la licence", async ({ page }) => {
+    await page.goto("/fr/meteo/avalanche");
+    await chooseMassif(page, "Belledonne");
+    const licence = page.getByRole("link", { name: "Licence Ouverte 2.0" });
+    const tip = page.getByRole("button", { name: /^Présentation du bulletin/ });
+    const linked = (await licence.boundingBox())!;
+    const info = (await tip.boundingBox())!;
+    expect(info.y + info.height / 2, "le « i » est sur la ligne de la licence").toBeLessThan(linked.y + linked.height);
+    await page.getByRole("button", { name: "Voir le bulletin du massif" }).click();
+    const level = page.locator(".meteo-bulletin .danger-level").first();
+    await expect(level).toBeInViewport({ ratio: 1 });
+    // La liste « Massif », juste au-dessus, le nomme déjà.
+    await expect(page.locator(".meteo-bulletin dt", { hasText: "Massif" })).toHaveCount(0);
+    await expect(page.locator(".meteo-bulletin dt", { hasText: "Validité" })).toHaveCount(1);
+  });
+
+  test("après la demande, la nouvelle prévision est à l’écran avant d’ajouter", async ({ page }) => {
+    const id = await savedOuting(page, day(1));
+    await page.getByRole("button", { name: "Lire la prévision" }).click();
+    await expect.poll(async () => (await kept(page, id)).read?.askedAt ?? 0).toBeGreaterThan(0);
+    await pickOuting(page);
+    await adding(page).getByRole("button", { name: DEMANDER }).click();
+    await expect(newGroup(page).getByRole("table")).toBeInViewport({ ratio: 1 });
+  });
+
   test("demander une prévision à jour tient sur une ligne", async ({ page }) => {
     const id = await savedOuting(page, day(1));
     await page.getByRole("button", { name: "Lire la prévision" }).click();
@@ -306,6 +331,17 @@ test.describe("sur téléphone", () => {
     await expect(button).toHaveText("Demander une prévision à jour");
     expect((await button.boundingBox())!.height).toBeLessThanOrEqual(52);
   });
+});
+
+test("frise sans sortie datée : pas de ligne « Sortie » vide", async ({ page }) => {
+  await page.goto("/fr/meteo");
+  await chooseMassif(page, "Vanoise");
+  await page.getByRole("button", { name: "Lire la prévision" }).click();
+  await page.getByText("Heure par heure", { exact: true }).click();
+  const timeline = page.getByTestId("weather-timeline");
+  await expect(timeline.locator(".wx-keys")).toContainText("Rafales");
+  await expect(timeline.locator(".wx-keys")).not.toContainText("Sortie");
+  expect((await timeline.locator(".wx-names").first().boundingBox())!.height).toBeLessThanOrEqual(1);
 });
 
 test("avant d’ajouter : les valeurs qui seront gardées, leur source et leurs limites, rien d’écrit", async ({ page }) => {

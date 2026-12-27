@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, importTrack, openMap, seeWholeArc, test, type Network } from "./support";
 
 const forecasts = (network: Network) => network.requests.filter((r) => r.url.includes("api.open-meteo.com/v1/forecast"));
@@ -153,18 +153,21 @@ test("neige au sol : mesures de stations au clic, avec distance, date, heure, et
   await expect(far).toContainText("120 cm");
   await expect(far).toContainText("Station au-delà de 15 km du point");
   await expect(far).toContainText("Mesure au-delà de 3 h");
-  await expect(far).toContainText("Air et vent : non fourni");
+  await expect(far).toContainText("Air et vent : non fournis");
   await expect(items(page, "Crête fictive")).toContainText("rafale 58 km/h");
   await expect(items(page, "Crête fictive")).not.toContainText("Aucune hauteur");
   await expect(items(page, "Crête éloignée fictive")).toContainText("ne dit pas le vent de ton itinéraire");
   await expect(items(page, "Crête éloignée fictive")).not.toContainText("la neige de ton itinéraire");
-  await expect(items(page, "Site de mesure fictif")).toContainText("Hauteur de neige 40 cm · neige fraîche sur 24 h non fourni");
+  await expect(items(page, "Site de mesure fictif")).toContainText("Hauteur de neige 40 cm · neige fraîche sur 24 h non fournie");
   const french = items(page, "Poste fictif");
-  await expect(french).toContainText("Hauteur de neige 86 cm · neige fraîche non fourni");
-  await expect(french).toContainText("surface de la neige non fourni");
+  await expect(french).toContainText("Hauteur de neige 86 cm · neige fraîche non fournie");
+  await expect(french).toContainText("surface de la neige non fournie");
   await expect(french).toContainText("modéré, vent du sud");
   await expect(french).toContainText("il y a 30 h");
   await expect(measure).toContainText("Avalanches observées : non fournies dans ces relevés. Une absence d’avalanche observée ne dit rien du danger.");
+  // Les titres de groupe restent sous « Mesure », pas plus gros que lui.
+  const size = (title: Locator) => title.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+  expect(await size(measure.getByRole("heading", { level: 5 }).first())).toBeLessThan(await size(measure.getByRole("heading", { name: "Mesure", exact: true })));
   await expect(measure.getByRole("link", { name: /WSL-Institut/ })).toHaveAttribute("href", "https://www.slf.ch");
   await expect(measure).toContainText("CC BY 4.0");
   const swiss = items(page, "(VIO)");
@@ -174,7 +177,7 @@ test("neige au sol : mesures de stations au clic, avec distance, date, heure, et
   await expect(swiss).toContainText("sa mesure ne dit pas le temps de ton itinéraire");
   await expect(swiss.getByText("précipitations sur 10 min", { exact: false })).toBeHidden();
   await swiss.getByText("Humidité, précipitations, soleil").click();
-  await expect(swiss).toContainText("Humidité de l’air 71 % · précipitations sur 10 min non fourni · soleil sur 10 min 7 min");
+  await expect(swiss).toContainText("Humidité de l’air 71 % · précipitations sur 10 min non fournies · soleil sur 10 min 7 min");
   expect(swissRequests(network).map((r) => r.url)).toEqual(["https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/vio/ogd-smn_vio_t_now.csv"]);
   await expect(measure.getByRole("link", { name: "Source: MeteoSwiss" })).toBeVisible();
   await expect(measure).toContainText("Licence Ouverte 2.0");

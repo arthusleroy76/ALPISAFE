@@ -4,7 +4,7 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 
 ## Dernier commit de `main` relu
 
-`5bbbfd0` (24/12/2026, retrait des signes d'un site fait par une IA, #75).
+`b01b41a` (27/12/2026, derniers doublons des refuges, #112). L'onglet Refuges & Abris (#97, #101 à #105, #108, #112) reste à relire : une autre session le modifiait ce jour-là.
 
 ## Passages
 
@@ -165,3 +165,42 @@ Signalé, non corrigé :
 - Outils de la carte : le « i » de « Source du bulletin » reste seul sous la liste (déjà là avant ces PR).
 - Bulletin français (`FrenchAvalancheSection`, en cours sur une autre branche) : « Massif » écrit deux fois, dans la liste puis dans les faits.
 - Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, vraies réponses des services.
+
+### 27/12/2026 (deux agents `refonte`), de `5bbbfd0` à `b01b41a`
+
+Non relu : Refuges & Abris, modifié au même moment par une autre session, et l'accueil. #96 n'a fait que déplacer des fichiers.
+
+Écrans à 375, 412, 768, 1280 et 1440 px, clair et sombre, version construite et données factices, avec des sources en panne et des listes vides. Débordements mesurés partout, contraste contrôlé par axe, images regardées en partie. L'alerte de contraste relevée sur `/fr/carte` pendant le chargement n'est pas revenue une fois la page posée.
+
+**Météo, avalanche et carte** : #48, #81, #84, #86, #88 à #91, #93, #94, #99, #100, #106 et la palette Braise (#107). Les points du 24/12 sur « Changer de lieu » (« Annuler », focus) et sur l'aperçu avant ajout sont réglés depuis #84.
+
+**Préparer, programme et pages de texte** : #80, #83, #92, #95, #98, #110, #111 et la palette Braise. Les noms d'onglets disparus signalés le 24/12 sont retirés (#83), sauf un, corrigé ici. Les numéros de secours et les phrases qui disent quand appeler n'ont pas été touchés.
+
+Corrigé (tests e2e ou unitaires vus échouer d'abord, sauf celui de la taille des titres de stations) :
+
+- En-tête à 768 px : « Préparer une sortie » sur deux lignes, le trait barrait « sortie ». Libellés courts sous 900 px, sur toutes les pages, accueil compris.
+- Cases de la carte à 768 px : « Organisation » et « Récapitulatif » dépassaient. Resserrées quand le panneau fait 460 px ou moins.
+- Barre du bas de la carte, téléphone : l'heure de la prévision demandée était tronquée.
+- Bulletin français : « Massif » écrit deux fois. Une fois suffit, un changement de massif retire le bulletin affiché. Le degré est entier dans le premier écran à 375 px.
+- Pied des bulletins et choix de la source : le « i » ne passe plus seul à la ligne.
+- Ajout à une sortie, téléphone : la nouvelle prévision restait hors de l'écran après la demande.
+- Légendes « Photo aérienne » et « Relief fin » : titre répété sous la ligne de la couche, gardé pour les lecteurs d'écran.
+- Frise heure par heure : ligne « Sortie » vide quand aucune sortie n'est datée ce jour.
+- Mesures de stations : titres de groupe trop gros, « neige fraîche non fourni » accordé.
+- Page Lieu, deux sources en panne : les deux avis se touchaient.
+- Relire : « 0 » et « °C » séparés. Skitour et fiches : « 1 décembre » au lieu de « 1er décembre ».
+- Débits et gel : renvoi à « l'onglet Météo », qui n'existe plus.
+
+Signalé, non corrigé :
+
+- `/fr/sources` annonce des vérifications « du 29 novembre au 8 décembre 2026 », alors que `docs/sources-et-licences.md` en note jusqu'au 26/12 : à revoir source par source.
+- Relire avec une trace OpenStreetMap : « mountain_hiking · sac_scale » tel quel (`RouteSourceBlock.tsx`). Le traduire touche une cotation : agent `itineraires-refuges`, avec `mountain-expert`.
+- Relire : « Donner le programme » commence 3,5 écrans plus bas à 375 px, sans rien qui l'annonce. Un nom de sortie long y est coupé et n'est écrit en entier nulle part.
+- `/fr/outils/refuges` ne mène pas à l'onglet Refuges & Abris.
+- Légende swisstopo : « sens recommandé », mot exclu par nos règles, décrit ici un symbole officiel (`SwissLegends.tsx`). À trancher avec `mountain-expert`.
+- Ajout à une sortie, téléphone : les boutons de confirmation viennent plus d'un écran après les tableaux.
+- Sans station de neige à moins de 40 km, l'écran ne dit pas quoi faire ensuite.
+- À 375 px : la liste « Source du bulletin » coupe le nom choisi, le « i » de la recherche est seul sous le champ dans les outils de la carte, comme celui de `/fr/securite`.
+- Heures « 01:48 » au lieu de « à 1 h 48 » (`OfflineOutings.tsx`, `SavedOutings.tsx`), déjà noté le 23/12.
+
+Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, contraste forcé, impression, vraies réponses des services. Non regardés à l'écran : l'échec de chargement d'un bloc de la carte (#48) et le comparateur, couverts par leurs parcours.

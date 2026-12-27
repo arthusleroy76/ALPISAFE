@@ -27,7 +27,7 @@
 .site-header { height: var(--header-h); display: flex; align-items: center; gap: .25rem; padding: 0 var(--gutter); background: transparent; }
 .wordmark { display: inline-flex; align-items: center; min-height: 44px; margin-right: auto; padding-right: .5rem; font-family: var(--as-font-display); font-size: 1rem; font-weight: 500; letter-spacing: -.01em; text-transform: lowercase; color: var(--as-ink); text-decoration: none; }
 .site-header ul { display: flex; list-style: none; margin: 0; padding: 0; }
-.site-header nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 .65rem; color: var(--as-ink); text-decoration: none; font-size: .875rem; font-weight: 400; }
+.site-header nav a { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 .65rem; color: var(--as-ink); text-decoration: none; font-size: .875rem; font-weight: 400; white-space: nowrap; }
 /* Un trait fin qui se tire sous l'entrée survolée, et reste sous l'entrée courante. */
 .site-header nav a::after { content: ""; position: absolute; left: .65rem; right: .65rem; bottom: 10px; height: 1px; background: var(--as-icon); transform: scaleX(0); transform-origin: right; }
 .site-header nav a:is(:hover, :focus-visible, [aria-current="page"])::after { transform: scaleX(1); transform-origin: left; }
@@ -199,6 +199,14 @@
 /* Repère (`--as-cta`) sous l'onglet et l'étape ouverts : le fond plein dit déjà l'état, le trait ne fait que l'accompagner. */
 .tabs button[aria-selected="true"], .step[aria-current="step"] { box-shadow: inset 0 -4px 0 var(--as-cta); }
 @media (hover: hover) { .tabs button:not([aria-selected="true"]):hover { background: var(--as-surface-alt); } }
+/* Panneau étroit à côté de la carte (tablette, petit ordinateur) : « Organisation » et « Récapitulatif » dépassaient de leur case. */
+@media (min-width: 768px) {
+  .rail { container: rail / inline-size; }
+  @container rail (max-width: 460px) {
+    .rail button { padding-inline: .3rem; }
+    .rail-label { font-size: .8rem; }
+  }
+}
 /* Contraste forcé : le fond noir disparaît ; la case ouverte prend la couleur de sélection du système. */
 @media (forced-colors: active) {
   .tabs button[aria-selected="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
@@ -241,6 +249,12 @@
 .field-tip-host { position: relative; }
 .field-tip { position: absolute; top: -.75rem; right: 0; display: flex; }
 .field-tip .info-button { margin-block: 0; }
+/* Le « i » reste sur la ligne du dernier mot qu'il complète ; sa bulle, elle, revient à la ligne. */
+.tip-end { white-space: nowrap; }
+.tip-end .info-bubble { white-space: normal; }
+/* Bulletin d'avalanche : le « i » du choix de la source à côté du libellé, panneau de la carte compris. */
+#weather-bulletins-block .field { position: relative; }
+#weather-bulletins-block .field > .info { position: absolute; top: -.25rem; right: 0; }
 .field-error { margin-top: .2rem; font-size: .8rem; font-weight: 600; color: var(--as-warn); }
 .result p { font-size: .95rem; }
 .result strong { font-family: var(--as-font-data); font-size: 1.15rem; }
@@ -518,6 +532,7 @@
 .wx-link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--as-accent); font: inherit; text-decoration: underline; text-underline-offset: 2px; text-align: left; }
 .wx-nf { border: 1px dashed var(--as-ink-muted); padding: 0 .2rem; color: var(--as-ink-muted); }
 .wx-details { border-top: 1px solid var(--as-line); }
+.wx-details h5 { margin-bottom: 0; font-size: .85rem; font-weight: 600; }
 .wx-details[open] { padding-bottom: .5rem; }
 .wx-previous { border-top: 1px solid var(--as-accent); }
 .wx-frise { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -535,6 +550,8 @@
 .wx-names { display: flex; flex-direction: column; gap: .1rem; min-height: 1.6rem; font-size: .75rem; line-height: 1.2; overflow-wrap: anywhere; }
 .wx-names b { font-weight: 600; }
 .wx-names em { font-style: normal; }
+/* Sans sortie datée ce jour, la ligne des noms n'a rien à montrer. */
+.wx-strip[data-bare] .wx-keys > span:first-child, .wx-strip[data-bare] .wx-names { min-height: 0; padding-block: 0; border: 0; }
 .wx-col[data-outing="true"] .wx-names { border-top: 3px solid var(--as-accent); }
 .wx-hour { font-size: .85rem; }
 .wx-sky { font-family: var(--as-font-text); font-size: .68rem; line-height: 1.25; }
@@ -663,12 +680,12 @@
   .sheet-handle button:disabled { opacity: .3; }
   .sheet-handle span { width: 2.5rem; height: 1px; background: var(--as-accent); }
   .tabs { position: fixed; inset: auto 0 0 0; z-index: 6; height: var(--tabs-h); border-bottom: 0; background: var(--as-bg); }
-  /* Quatre cases sur une ligne, chacune assez large pour le doigt ; l'état tient sur deux lignes au plus. */
+  /* Quatre cases sur une ligne, chacune assez large pour le doigt ; l'état tient sur trois lignes au plus. */
   .tabs button { min-width: 44px; height: 100%; min-height: 0; padding: .3rem .35rem; gap: 0; font-size: .75rem; }
   /* Barre du bas validée le 1er/12 : intitulé et état en casse normale. */
   /* Coupure à la française (« RÉCAPITU-LATIF ») plutôt qu'au milieu d'une syllabe sur un écran de 360 px. */
   .rail-label { font-size: .75rem; line-height: 1.1; letter-spacing: 0; hyphens: auto; overflow-wrap: normal; }
-  .rail-state { font-size: .625rem; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rail-state { font-size: .625rem; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   /* Sur la carte courte, la recherche de zone se pose en bas à droite, au-dessus des sources et à côté de l'échelle. */
   .overlay-zone { top: auto; right: .5rem; max-width: calc(100% - 7.75rem); bottom: calc(var(--sheet-h) + var(--tabs-h) + max(2rem, var(--attrib-extra, 0px) + .25rem)); }
   .overlay-zone .map-zone { white-space: normal; line-height: 1.15; }
@@ -719,6 +736,9 @@
   .nav-main ul { justify-content: space-between; }
   .nav-main li { flex: 1 0 auto; }
   .nav-main li a { width: 100%; }
+}
+/* Téléphone et tablette : sur deux lignes, le trait de la page courante barrait le libellé. Le libellé court tient sur une. */
+@media (max-width: 899px) {
   .nav-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 

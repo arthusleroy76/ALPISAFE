@@ -32,7 +32,7 @@ describe("railStates", () => {
   });
   it("donne l'heure de la prévision demandée, jamais un verdict", () => {
     const askedAt = new Date(2026, 11, 22, 14, 5).getTime();
-    expect(railStates({ ...empty, weather: { asking: false, askedAt } }).meteo).toBe("Prévision demandée à 14 h 05");
+    expect(railStates({ ...empty, weather: { asking: false, askedAt } }).meteo).toBe("Prévision demandée à 14\u00a0h\u00a005");
     expect(railStates({ ...empty, weather: { asking: true, askedAt: null } }).meteo).toBe("Demande en cours");
   });
   it("aucun état ne reprend le nom d'une autre case", () => {
