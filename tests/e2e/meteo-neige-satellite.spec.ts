@@ -29,15 +29,26 @@ test("la barre donne le jour sans heure, dit ce qu'on ne sait pas, et la NASA es
   await chooseSnow(page);
   const bar = page.getByRole("group", { name: "Barre de temps" });
   await expect(page.getByTestId("weather-time-validity")).toHaveText("26 décembre · observation satellite");
-  await expect(bar).toContainText("Sans couleur : rien vu, ou on ne sait pas.");
+  await expect(bar).toContainText("Sans couleur : aucune neige vue, ou rien de lisible (nuages, nuit, eau, donnée manquante). La part cachée par les nuages n’est pas connue.");
   await expect(bar.getByRole("slider", { name: "Jour de l’image" })).toHaveAttribute("aria-valuetext", "26 décembre");
   await expect(bar.getByRole("link", { name: "Imagerie : NASA GIBS (ESDIS)" })).toBeVisible();
   await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("NASA GIBS (ESDIS)");
 
   await bar.getByRole("button", { name: "Légende" }).click();
-  for (const text of ["Neige vue par satellite le 26 décembre.", "nuages, nuit, eau ou pas d’image", "Ne dit ni l’épaisseur ni la tenue de la neige", "En forêt et pour la neige mince", "recule d’un jour", "Ni une hauteur de neige ni un danger", "We acknowledge the use of imagery"]) {
+  for (const text of ["Neige vue par satellite le 26 décembre.", "mauve pâle, indice faible ; bleu, indice fort. Ni une hauteur de neige ni un danger.", "une ombre ou le bord d’un nuage peut passer pour de la neige", "Sous la forêt, la neige peut ne pas se voir", "Un pixel couvre environ 375 m : ni un couloir ni un névé", "Ne dit ni l’épaisseur ni la tenue de la neige", "La neige mince est moins bien détectée", "recule d’un jour", "We acknowledge the use of imagery"]) {
     await expect(bar).toContainText(text);
   }
+});
+
+test("la légende et ses limites s'ouvrent au clavier", async ({ page }) => {
+  await chooseSnow(page);
+  const bar = page.getByRole("group", { name: "Barre de temps" });
+  const toggle = bar.getByRole("button", { name: "Légende" });
+  await expect(bar.getByText("La couleur peut se tromper")).toBeHidden();
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(bar.getByText("La couleur peut se tromper")).toBeVisible();
 });
 
 test("de J-5 à J : reculer et avancer changent le jour demandé ; « Aucune » éteint", async ({ page, network }) => {
@@ -68,12 +79,16 @@ for (const viewport of [{ width: 412, height: 839 }, { width: 360, height: 640 }
     await chooseSnow(page);
     const bar = page.getByRole("group", { name: "Barre de temps" });
     await expect(page.getByTestId("weather-time-validity")).toBeInViewport({ ratio: 1 });
-    await expect(bar.getByText("Sans couleur : rien vu, ou on ne sait pas.")).toBeInViewport({ ratio: 1 });
+    await expect(bar.getByText("Sans couleur : aucune neige vue, ou rien de lisible (nuages, nuit, eau, donnée manquante). La part cachée par les nuages n’est pas connue.")).toBeInViewport({ ratio: 1 });
     await expect(bar.getByRole("link", { name: "Imagerie : NASA GIBS (ESDIS)" })).toBeInViewport({ ratio: 1 });
     for (const name of ["Image précédente", "Lecture", "Image suivante", "Légende"]) expect(await isUncovered(bar.getByRole("button", { name })), name).toBe(true);
     const box = (await bar.boundingBox())!;
     const top = (await page.locator(".overlay-top").first().boundingBox())!;
     expect(top.y + top.height).toBeLessThanOrEqual(box.y + 1);
+    for (const name of ["Zoomer", "Dézoomer"]) {
+      const zoom = page.getByRole("button", { name, exact: true });
+      if (await zoom.isVisible()) expect(await isUncovered(zoom), name).toBe(true);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     // Le crédit de la carte ne remonte pas sur la barre.
     const credit = (await page.locator(".maplibregl-ctrl-attrib").boundingBox())!;
@@ -89,4 +104,5 @@ for (const viewport of [{ width: 412, height: 839 }, { width: 360, height: 640 }
 test("page Sources : la ligne NASA GIBS est là", async ({ page }) => {
   await page.goto("/fr/sources");
   await expect(page.getByRole("link", { name: "Neige vue du satellite (NASA GIBS)" })).toBeVisible();
+  await expect(page.getByRole("row", { name: /NASA GIBS/ })).toContainText("une ombre ou le bord d’un nuage peut passer pour de la neige");
 });

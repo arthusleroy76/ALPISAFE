@@ -33,7 +33,7 @@ export type WeatherLayerDef = {
 export const WEATHER_LIMITS: Record<WeatherLayerDef["nature"], string> = {
   prevision: "Calcul de modèle sur une maille de plusieurs kilomètres : pas une valeur sur une crête, et une valeur à la maille, pas au point.",
   satellite: "Images satellite des 6 dernières heures, pas une prévision. De jour, la neige au sol peut ressembler à un nuage. L’image ne donne pas la hauteur des nuages, et sa maille va de quelques centaines de mètres à quelques kilomètres.",
-  "satellite-neige": "Zones sans couleur : pas de neige détectée, ou nuages, nuit, eau ou pas d’image ; là, on ne sait pas. Ne dit ni l’épaisseur ni la tenue de la neige. En forêt et pour la neige mince, la détection est moins fiable. L’image du jour peut manquer : recule d’un jour.",
+  "satellite-neige": "La couleur peut se tromper : une ombre ou le bord d’un nuage peut passer pour de la neige. Sous la forêt, la neige peut ne pas se voir. Un pixel couvre environ 375 m : ni un couloir ni un névé. Ne dit ni l’épaisseur ni la tenue de la neige. La neige mince est moins bien détectée. L’image du jour peut manquer : recule d’un jour.",
   observation: "Observation passée, pas une prévision. Le relief masque le faisceau dans les vallées alpines, et le zoom est limité. Données radar : disponibilité non garantie par le service.",
 };
 

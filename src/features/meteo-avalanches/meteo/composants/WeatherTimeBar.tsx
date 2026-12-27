@@ -61,7 +61,7 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
   }, [playing, index, last, onIndex, onTogglePlay]);
 
   return (
-    <div className="overlay weather-time-bar" role="group" aria-label="Barre de temps">
+    <div className="overlay weather-time-bar" data-layer={layer.id} role="group" aria-label="Barre de temps">
       <div className="weather-time-bar-controls">
         <button type="button" onClick={() => onIndex(Math.max(0, index - 1))} disabled={index === 0} aria-label={fr.weatherLayers.previous}>«</button>
         <button type="button" onClick={onTogglePlay} aria-pressed={playing}>{playing ? fr.weatherLayers.pause : fr.weatherLayers.play}</button>

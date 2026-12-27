@@ -578,7 +578,7 @@ export const fr = {
     rainviewerLegend: "Palette RainViewer : du bleu clair (pluie faible) au violet (pluie forte), blanc pour la neige.",
     dayCursor: "Jour de l’image",
     noImageDay: "Pas d’image pour ce jour.",
-    snowUnknown: "Sans couleur : rien vu, ou on ne sait pas.",
+    snowUnknown: "Sans couleur : aucune neige vue, ou rien de lisible (nuages, nuit, eau, donnée manquante). La part cachée par les nuages n’est pas connue.",
     snowSeen: (day: string) => `Neige vue par satellite le ${day}.`,
     snowLegend: "Indice de neige (NDSI) : mauve pâle, indice faible ; bleu, indice fort. Ni une hauteur de neige ni un danger.",
   },

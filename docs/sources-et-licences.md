@@ -201,6 +201,11 @@ Pages lues le 27/12/2026 :
 - Palette : `https://gibs.earthdata.nasa.gov/colormaps/v1.3/MODIS_NDSI_Snow_Cover.xml` (celle que les capacités donnent aussi pour les couches VIIRS). Indice 1 à 100 : jaune pâle à rouge. Indice 0, données manquantes, indécis, nuit, eau intérieure, océan, **nuages**, saturation et remplissage : **tous transparents**. La carte ne distingue donc pas un sol sans neige détectée d'un ciel nuageux.
 - Politique de données d'earthdata.nasa.gov (`https://www.earthdata.nasa.gov/engage/open-data-services-software-policies`) : **non lue**, réponse 403 aux deux essais du 27/12/2026. À lire depuis un navigateur avant toute ouverture publique.
 
+Limites de la détection (documents lus par l'expert montagne le 27/12/2026, pas par l'auteur du lot) :
+
+- Guide d'utilisation du produit de neige VIIRS de la NASA, collection 2, version 3 (PDF du 16/03/2023), `https://viirsland.gsfc.nasa.gov/PDF/VIIRS%20C2%20Snow%20Cover%20Product%20User%20Guide%20v3.pdf` : fausses neiges dues aux ombres et aux nuages.
+- Document d'algorithme VIIRS de 2015, `https://modis-snow-ice.gsfc.nasa.gov/uploads/VIIRS_snow_cover_ATBD_2015.pdf` : indice de neige abaissé sous la végétation.
+
 Essai réel du 27/12/2026 à midi, tuile des Alpes (niveau 6, ligne 22, colonne 33) : jours J-5 à J-1 servis (3 953 à 18 650 octets), jour J vide (934 octets, réponse 200). En-têtes `Access-Control-Allow-Origin: *` et `Cache-Control: max-age=0, no-store` : AlpiSafe ne recopie ni ne garde les tuiles. Le navigateur les demande directement à la NASA (adresse IP, zone et jour regardés).
 
 ## Stations automatiques de MétéoSuisse (branchées le 25/12/2026)
