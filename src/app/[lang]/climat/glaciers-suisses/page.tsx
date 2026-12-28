@@ -6,11 +6,11 @@ import { JsonLd } from "@/shared/seo/JsonLd";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
 import { formatArea, formatAreaChangePercent, formatSignedMeters, glacierTable, parseGlacierData, yearOf, type GlacierRow } from "@/features/climat-glaciers/glacier-changes";
-import { fr } from "@/shared/i18n/fr";
+import { frPages } from "@/shared/i18n/fr-pages-outils";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 import "@/features/climat-glaciers/glaciers-suisses.css";
 
-const t = fr.glaciersSuissesPage;
+const t = frPages.glaciersSuissesPage;
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/climat/glaciers-suisses",

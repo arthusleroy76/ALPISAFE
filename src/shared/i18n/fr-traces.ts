@@ -31,6 +31,10 @@ export const frClosures = {
 export const frTraces = {
   /** Remplace `fr.routes.lead` quand La Suisse à pied est branchée : tout ne vient pas de contributeurs. */
   lead: "Écrits par des contributeurs ou publiés par leur source, non vérifiés par AlpiSafe.",
+  adviceTitle: "Recommandations du parc",
+  adviceNote: "Texte écrit avec la fiche. Il peut signaler une fermeture de saison. Il ne dit pas l’état du jour.",
+  sentOfficial: ({ paca, hg }: { paca: boolean; hg: boolean }) =>
+    `Quand le rectangle cherché touche la zone de ${[paca && "Chemins des Parcs", hg && "la Haute-Garonne"].filter(Boolean).join(" ou de ")}, il part aussi, par le serveur d’AlpiSafe, chez ${[paca && "DataSud", hg && "le Département de la Haute-Garonne"].filter(Boolean).join(" ou chez ")}.`,
   closuresTitle: "Fermetures et déviations (Suisse)",
   sentSwiss: "En Suisse, au Liechtenstein et près d’eux, France comprise, le rectangle part aussi chez geo.admin.ch, directement depuis ton appareil.",
   /** Ce qui a été demandé à chaque source, pour la phrase de liste vide. */
@@ -48,13 +52,13 @@ export const frTraces = {
     const where = `dans un rectangle de 10 km autour du centre ${[center.lat, center.lng].map((v) => v.toFixed(4).replace(".", ",")).join(", ")}`;
     if (!count) return searched ? `Aucun itinéraire renvoyé par ${searched} ${where}. Ça ne prouve pas qu’il n’y en a pas.` : "";
     const sorted = count > official ? (official ? ", du plus proche au plus loin pour ceux qui ont une position" : ", du plus proche au plus loin") : "";
-    const last = official ? ` Les itinéraires officiels sont ${count > official ? "à la fin, " : ""}par numéro, sans distance au centre.` : "";
+    const last = official ? ` Les itinéraires sans position sont ${count > official ? "à la fin, " : ""}sans distance au centre.` : "";
     return `${count} ${count > 1 ? "itinéraires" : "itinéraire"} dans un carré de 10 km autour du centre${sorted} : l’ordre ne dit rien de leur qualité.${last}`;
   },
   /** Complètent les textes de `fr.routes` pour les chemins seuls et La Suisse à pied. */
-  sheetBusy: { "osm-way": "Le serveur OpenStreetMap est saturé, réessaie dans un moment.", ch: "geo.admin.ch reçoit trop de demandes, réessaie dans un moment." },
-  noTraceSheet: { "osm-way": "Aucun tracé reçu pour ce chemin. Rien n’est dessiné sur la carte.", ch: "Aucun tracé reçu de geo.admin.ch. Rien n’est dessiné sur la carte." },
-  sheetSource: { "osm-way": "Voir le chemin source sur OpenStreetMap (nouvel onglet)", ch: "Voir sur map.geo.admin.ch (nouvel onglet)" },
+  sheetBusy: { "osm-way": "Le serveur OpenStreetMap est saturé, réessaie dans un moment.", ch: "geo.admin.ch reçoit trop de demandes, réessaie dans un moment.", off: "Trop de demandes à la fois pour ce jeu, réessaie dans un moment." },
+  noTraceSheet: { "osm-way": "Aucun tracé reçu pour ce chemin. Rien n’est dessiné sur la carte.", ch: "Aucun tracé reçu de geo.admin.ch. Rien n’est dessiné sur la carte.", off: "Aucun tracé reçu pour ce sentier. Rien n’est dessiné sur la carte." },
+  sheetSource: { "osm-way": "Voir le chemin source sur OpenStreetMap (nouvel onglet)", ch: "Voir sur map.geo.admin.ch (nouvel onglet)", off: "Voir le jeu chez son éditeur (nouvel onglet)" },
   showNoLength: (count: number) => `Montrer aussi les itinéraires sans longueur dans la liste reçue (la fiche peut en donner une) : ${count}`,
   mixedLengths: "Longueurs annoncées ou calculées : elles ne se comparent pas toujours.",
   lengthMin: "Longueur minimum (km)",

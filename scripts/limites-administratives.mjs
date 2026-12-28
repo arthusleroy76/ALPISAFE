@@ -30,6 +30,9 @@ const ZONES = {
   navarre: region("ESP", "Foral de Navarra"),
   aragon: region("ESP", "Aragón"),
   catalogne: region("ESP", "Cataluña"),
+  // Non lues par le fichier des espaces protégés : la synthèse ne doit pas y dire l’Espagne couverte.
+  "pays-basque": region("ESP", "País Vasco"),
+  rioja: region("ESP", "La Rioja"),
   savoie: named("FRA", "Savoie"),
   "haute-savoie": named("FRA", "Haute-Savoie"),
   isere: named("FRA", "Isère"),

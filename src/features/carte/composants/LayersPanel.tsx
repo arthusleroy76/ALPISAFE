@@ -7,7 +7,7 @@ import { LAYER_GROUPS, type LayerGroupId, type LayerVisibility } from "@/feature
 import { ASPECT_MIN_SLOPE, ASPECT_MIN_ZOOM } from "@/features/carte/relief/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/features/carte/relief/slope";
 import { WEATHER_LAYERS, type WeatherLayerId } from "@/features/meteo-avalanches/meteo/logique/layers";
-import { fr } from "@/shared/i18n/fr";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 import { ignTexts } from "@/shared/i18n/fr-ign";
 import { RELIEF_MIN_ZOOM, SWISS_ROUTES_MIN_ZOOM, TRACES_MIN_ZOOM } from "@/features/carte/logique/ign-layers";
 import { AspectsLegend } from "./AspectsLegend";
@@ -22,7 +22,7 @@ import { INCIDENT_REGION_IDS, incidentsSince } from "@/features/meteo-avalanches
 import { observedTexts } from "@/shared/i18n/fr-avalanches-observees";
 import { observationEntryTexts } from "@/shared/i18n/fr-observations-entree";
 
-const t = fr.explore;
+const t = frExplorateur.explore;
 
 export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, onPhoto, slopesAvailable, aspectsAvailable, weatherLayer, weatherValidity, isOpen, onFold, onToggle, onWeatherLayer, onRemovePistes, observed, carnet, onFindSki }: {
   layers: LayerVisibility;
@@ -101,10 +101,10 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
         <h2 id="add-title">{t.add}</h2>
         {group("meteo", t.weather, 
           <fieldset className="checks">
-        <legend className="sr-only">{fr.weatherLayers.legend}</legend>
+        <legend className="sr-only">{frExplorateur.weatherLayers.legend}</legend>
         <label>
           <input type="radio" name="weather-layer" checked={weatherLayer === "none"} onChange={() => onWeatherLayer("none")} />
-          <span>{fr.weatherLayers.none}</span>
+          <span>{frExplorateur.weatherLayers.none}</span>
         </label>
         {WEATHER_LAYERS.filter((layer) => (layer.source !== "eumetsat" || providers.eumetview.enabled) && (layer.source !== "gibs" || providers.gibs.enabled)).map((layer) => (
           <label key={layer.id}>

@@ -1,3 +1,4 @@
+import { buildSynthesis } from "@/features/preparation-sorties/logique/sortie/synthesis";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
@@ -13,7 +14,7 @@ import { buildSheet, type SheetInput } from "@/features/preparation-sorties/logi
 import { EMPTY_PLAN_B } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import { ROUTES_WARNING } from "@/features/itineraires/logique/warning";
 import { buildProfile } from "@/shared/trace/profile";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 
 const fixture = (name: string) => parseGpx(readFileSync(`tests/fixtures/${name}`, "utf8"));
 const climb = fixture("montee-fictive.gpx");
@@ -52,6 +53,17 @@ describe("export GPX", () => {
     expect(html).not.toContain("refuges.info/point");
     expect(html).not.toContain("<a ");
     expect(buildSheet(input)).not.toContain("Refuges et abris notés");
+  });
+  it("fiche imprimable d'un sentier public : attribution, licence et sens de la date", () => {
+    const origin = {
+      source: "off" as const, id: 200000001, name: "Sentier", pageUrl: "https://data.haute-garonne.fr/x#200000001",
+      licence: { name: "Conseil départemental de la Haute-Garonne (Licence Ouverte 2.0)", url: "https://www.etalab.gouv.fr/x", attributionUrl: "https://data.haute-garonne.fr/x#200000001" },
+      modified: "2026-12-27", copied: "2026-12-28", grades: [], cut: false, gaps: false, unordered: true,
+    };
+    const html = buildSheet({ ...input, gpx: { ...climb, origin } });
+    expect(html).toContain("Conseil départemental de la Haute-Garonne (Licence Ouverte 2.0)");
+    expect(html).toContain("Jeu mis à jour le");
+    expect(html.split("la source ne donne ni leur ordre ni leur sens").length).toBe(2);
   });
   it("se relit avec la même trace, les repères du fichier et les points ajoutés", () => {
     const read = parseGpx(buildGpx({ name: "Boucle <fictive> & co", gpx: climb, checkpoints: [...fromFile, added] }));
@@ -106,6 +118,22 @@ const input: SheetInput = {
 };
 /** Le texte tel qu'il se lit, sans les balises. */
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+describe("fiche avec la synthèse : ce qu'elle ne reprend pas", () => {
+  const synthesis = buildSynthesis({
+    gpx: climb, now: 0, available: { weather: false, webcams: false }, weather: null,
+    avalanche: { entries: [], withoutBulletin: [], unreachable: [], frenchMassifMissing: false }, aspects: { status: "unknown" },
+    huts: [], webcams: { step: "not-loaded" }, toVerify: [],
+  });
+  const sentence = "Parkings, transports, routes et zones protégées ne sont pas repris sur cette fiche : vérifie-les avant de partir.";
+
+  it("le dit une fois, près de la note de la synthèse ; rien sans synthèse", () => {
+    const text = read(buildSheet({ ...input, synthesis }));
+    expect(text.split(sentence)).toHaveLength(2);
+    expect(text.indexOf(sentence) - text.indexOf("redemande les infos le jour du départ")).toBeLessThan(100);
+    expect(read(buildSheet(input))).not.toContain(sentence);
+  });
+});
 
 describe("fiche de préparation", () => {
   it("écrit « Faite », jamais « Reportée », pour une sortie faite", () => {
@@ -378,8 +406,8 @@ describe("« À vérifier »", () => {
   });
   it("dit que l'altitude manque ou est partielle", () => {
     const entities = (text: string) => text.replace(/'/g, "&#39;");
-    expect(read(buildSheet({ ...input, gpx: { ...climb, warnings: [{ code: "no-elevation" as const }] } }))).toContain(entities(fr.gpxWarnings["no-elevation"]));
-    expect(read(buildSheet({ ...input, gpx: { ...climb, warnings: [{ code: "partial-elevation" as const }] } }))).toContain(entities(fr.gpxWarnings["partial-elevation"]));
+    expect(read(buildSheet({ ...input, gpx: { ...climb, warnings: [{ code: "no-elevation" as const }] } }))).toContain(entities(frAtelier.gpxWarnings["no-elevation"]));
+    expect(read(buildSheet({ ...input, gpx: { ...climb, warnings: [{ code: "partial-elevation" as const }] } }))).toContain(entities(frAtelier.gpxWarnings["partial-elevation"]));
   });
   it("dit la date de modification d'un itinéraire en ligne, ancienne ou non, ou son absence", () => {
     const licence = { name: "CC BY-SA", url: "https://creativecommons.org/licenses/by-sa/3.0/", attributionUrl: "https://www.camptocamp.org/routes/history/1/fr" };

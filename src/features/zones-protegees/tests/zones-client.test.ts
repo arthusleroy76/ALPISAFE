@@ -29,7 +29,7 @@ const fetcherFor = (answers: Answers) =>
   });
 const provider = {
   ch: { enabled: true, url: "https://api3.geo.admin.ch/rest/services" }, fr: { enabled: true, url: "https://apicarto.ign.fr/api" },
-  frWfs: off, vorarlberg: off, bolzano: off,
+  frWfs: off, vorarlberg: off, bolzano: off, spain: off,
 };
 const ask = (answers: Answers, segments = TRACE) => {
   const fetcher = fetcherFor(answers);

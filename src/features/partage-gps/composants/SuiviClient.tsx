@@ -10,14 +10,14 @@ import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
 import { copyableCoordinates, formatCoordinate, formatInstant } from "@/features/partage-gps/logique/coordinates";
 import { latestSharedPoint, sharedAgeMs, sharedSegments, sharedViewNowMs, sharedViewState, shareTokenFromHash, SHARE_LIMITS, type SharedView } from "@/features/partage-gps/logique/share";
 import { formatElapsed } from "@/shared/trace/format";
-import { fr } from "@/shared/i18n/fr";
+import { frSuivi } from "@/shared/i18n/fr-suivi";
 import { fetchSharedView } from "@/features/partage-gps/donnees/live-share";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
 import { providers } from "@/shared/providers";
 
 const MapCanvas = dynamic(() => import("@/features/carte/composants/MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
-const t = fr.suivi;
+const t = frSuivi.suivi;
 const TERMINAL = ["ended", "expired", "revoked", "unknown"];
 
 /** Le jeton vit dans le fragment (#) de l'adresse : le navigateur ne l'envoie à aucun serveur. */
@@ -90,7 +90,7 @@ export function SuiviClient() {
 
   const reminder = <p className="notice suivi-reminder">{t.reminder}</p>;
   if (!token) return <><p className="notice notice-warn">{t.noToken}</p>{reminder}</>;
-  if (!view || !state) return <><p role="status" className="hint">{failedAt ? fr.partage.failure : t.loading}</p>{reminder}</>;
+  if (!view || !state) return <><p role="status" className="hint">{failedAt ? frSuivi.partage.failure : t.loading}</p>{reminder}</>;
 
   const lost = failedAt !== null && !!snapshot;
   const lostClock = snapshot ? formatInstant(new Date(snapshot.fetchedAt).toISOString(), Math.max(now, snapshot.fetchedAt)) : "";

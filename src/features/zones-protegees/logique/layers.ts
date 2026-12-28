@@ -13,6 +13,8 @@ const VORARLBERG_SHEET = "https://www.data.gv.at/katalog/datasets/05b8c3ca-5fe2-
 const BOLZANO_SHEET = "https://data.civis.bz.it/it/dataset/parchi-naturali-e-parco-nazionale";
 const SHOOTING_BULLETIN = "https://www.armee.ch/avisdetir";
 
+const SPAIN_SHEET = "https://www.miteco.gob.es/es/biodiversidad/servicios/banco-datos-naturaleza/informacion-disponible/enp_descargas.html";
+
 const blank = { status: null, rule: null, period: null, note: null, canton: null };
 
 /** Un contour illisible rend toute la couche illisible : une zone sautée se lirait « pas de zone ». */
@@ -122,3 +124,22 @@ export const parseBolzano = (features: unknown[]) =>
     name: [text(p.NSO_DESC_IT), text(p.NSO_DESC_DE)].filter(Boolean).join(" / ") || null, geometry, date: null,
     link: https(p.NSO_LINK_IT, BOLZANO_SHEET),
   }));
+
+const spanishKind = (designation: string): ZoneKind =>
+  /^parque/i.test(designation) ? "es-parc" : /^monumento/i.test(designation) ? "es-monument" : /^paraje/i.test(designation) ? "es-site" : "es-reserve";
+
+/** Fichier préparé par `scripts/espaces-espagne.mjs`. Vide ou sans ses dates, il est tenu pour illisible. */
+export function parseSpain(file: unknown) {
+  const { zones, dataDate, prepared, tolerance } = object(file);
+  const made = day(prepared);
+  if (!Array.isArray(zones) || !zones.length || !made || !text(dataDate) || typeof tolerance !== "number") return null;
+  return each(zones, (zone, _, geometry) => {
+    const declared = object(zone.declared);
+    const link = https(declared.url, "");
+    return {
+      ...blank, id: `es-${text(zone.id)}`, kind: spanishKind(text(zone.designation)), name: text(zone.name) || null, geometry,
+      status: text(zone.designation) || null, community: text(zone.community), date: { of: "etat", value: text(dataDate) },
+      prepared: made, tolerance, link: link || SPAIN_SHEET, declared: link ? { date: day(declared.date) } : null,
+    };
+  });
+}

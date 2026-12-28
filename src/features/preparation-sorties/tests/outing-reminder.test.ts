@@ -3,7 +3,7 @@ import { ACTIVITIES } from "@/features/preparation-sorties/logique/sortie/rating
 import {
   addReminder, parseTicked, reminderLines, seasonOfDate, showsAvalanche, toggleTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS,
 } from "@/features/preparation-sorties/logique/sortie/reminder";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 
 const ids = (activity: Parameters<typeof reminderLines>[0], season: Parameters<typeof reminderLines>[1]) => reminderLines(activity, season).map((line) => line.id);
 
@@ -47,11 +47,11 @@ describe("rappel par activité et saison", () => {
   });
 
   it("n'emploie jamais un mot de verdict", () => {
-    const text = Object.values(fr.reminder.lines).join(" ") + fr.reminder.note;
+    const text = Object.values(frAtelier.reminder.lines).join(" ") + frAtelier.reminder.note;
     expect(text).not.toMatch(/\bsûr|obligatoire|feu vert|prêt\b/i);
-    expect(Object.values(fr.reminder.lines).join(" ")).not.toMatch(/complète/i);
-    expect(fr.reminder.note).toMatch(/jugement/);
-    expect(fr.reminder.note).toMatch(/club|guide/);
+    expect(Object.values(frAtelier.reminder.lines).join(" ")).not.toMatch(/complète/i);
+    expect(frAtelier.reminder.note).toMatch(/jugement/);
+    expect(frAtelier.reminder.note).toMatch(/club|guide/);
   });
 });
 

@@ -64,8 +64,21 @@ describe("ce qui est enregistré", () => {
     expect(period("Jun-Sep; Dec-Apr", "Dec-Apr, Jun-Sep")).toEqual([]);
     expect(period("Jun 15-30", "Jun 15-Jun 30")).toEqual([]);
     expect(period("Jun-Sep", "Jun-Oct")).toEqual([["periodeHabituelle", ["Jun-Sep"], ["Jun-Oct"]]]);
-    // Illisible d'un côté : le texte tel qu'écrit fait foi.
     expect(period("Jun-Sep", "Jun-Sep 08:00-18:00")).toHaveLength(1);
+    // Une même chose écrite autrement n'est pas une valeur remplacée.
+    expect(period("Mo-Su 8:00-18:00", "Mo-Su 08:00 - 18:00")).toEqual([]);
+    expect(period("Jun-Sep; Aug off", "Jun-Sep; Aug closed")).toEqual([]);
+    expect(period("Mo off", "Mo closed")).toEqual([]);
+    expect(period("Sa,Su", "Su,Sa")).toEqual([]);
+    expect(period("Fr-Su,PH 08:00-18:00", "PH,Fr-Su 08:00-18:00")).toEqual([]);
+    expect(period("Mo-Su 08:00-18:00", "08:00-18:00")).toEqual([]);
+    expect(period("Jun-Sep Mo-Su", "Jun-Sep")).toEqual([]);
+    expect(period("24/7", "Mo-Su 00:00-24:00")).toEqual([]);
+    expect(period("Jun-Aug open", "Jun-Aug")).toEqual([]);
+    expect(period("Mo-Su,PH 08:00-18:00", "08:00-18:00")).toHaveLength(1);
+    // Avec des jours, des heures ou un « fermé », l'ordre des règles compte.
+    expect(period("Jun-Sep; Aug off", "Aug off; Jun-Sep")).toHaveLength(1);
+    // Illisible d'un côté : le texte tel qu'écrit fait foi.
     expect(period("sur demande", "Sur demande")).toHaveLength(1);
   });
 

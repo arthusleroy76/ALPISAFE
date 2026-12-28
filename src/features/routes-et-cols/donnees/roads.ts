@@ -1,6 +1,8 @@
-/** Les trois sources, chacune seule : la panne de l'une n'efface pas les autres. */
+/** Cinq sources, chacune seule : la panne de l'une n'efface pas les autres. */
 import { parseBolzano, bolzanoUrl } from "@/features/routes-et-cols/logique/bolzano";
 import { closuresUrl, parseClosures, type Closures } from "@/features/routes-et-cols/logique/ign";
+import type { NavarreAnswer } from "@/features/routes-et-cols/donnees/navarre-server";
+import { COLS_FILE, colsNear, readColsFile, type ColEntry } from "@/features/routes-et-cols/logique/osm-cols";
 import { sectorsFor, type LatLng, type RoadEvent } from "@/features/routes-et-cols/logique/events";
 import type { BisonAnswer } from "@/features/routes-et-cols/donnees/bison-server";
 import { providers as configured } from "@/shared/providers";
@@ -12,6 +14,8 @@ export type Roads = {
   bison: BisonAnswer | null;
   ign: ({ status: "ok" } & Closures) | Failed | null;
   bolzano: { status: "ok"; events: RoadEvent[] } | Failed | null;
+  navarre: Exclude<NavarreAnswer, { status: "off" }> | null;
+  osm: { status: "ok"; list: ColEntry[]; dataDate: string } | Failed | null;
 };
 
 type Source = { enabled: boolean; url: string };
@@ -49,14 +53,28 @@ export function createRoads({ providers = { bison: configured.bisonFute, ign: co
     return events ? { status: "ok", events } : failed;
   };
 
+  /** La coupure est décidée au serveur : `off` se lit comme une source absente. */
+  const navarre = async (): Promise<Roads["navarre"]> => {
+    const body = object(await json("/api/routes/navarre"));
+    if (body.status === "off") return null;
+    return body.status === "ok" && Array.isArray(body.events) ? (body as Roads["navarre"]) : failed;
+  };
+  /** Fichier du site : aucun point ne part. */
+  const osm = async (from: LatLng): Promise<Roads["osm"]> => {
+    const file = readColsFile(await json(COLS_FILE));
+    return file ? { status: "ok", list: colsNear(file, from), dataDate: file.osm } : failed;
+  };
+
   const find = async (from: LatLng): Promise<Roads> => {
     const sectors = sectorsFor(from);
-    const [fromBison, fromIgn, fromBolzano] = await Promise.all([
+    const [fromBison, fromIgn, fromBolzano, fromNavarre, fromOsm] = await Promise.all([
       sectors.france && providers.bison.enabled ? bison() : null,
       sectors.france && providers.ign.enabled ? ign(from) : null,
       sectors.bolzano && providers.bolzano.enabled ? bolzano() : null,
+      sectors.navarre ? navarre() : null,
+      sectors.osm ? osm(from) : null,
     ]);
-    return { bison: fromBison, ign: fromIgn, bolzano: fromBolzano };
+    return { bison: fromBison, ign: fromIgn, bolzano: fromBolzano, navarre: fromNavarre, osm: fromOsm };
   };
   return { find };
 }

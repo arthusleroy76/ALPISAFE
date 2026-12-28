@@ -63,11 +63,13 @@ function Roads({ roads }: { roads: RoadRestriction[] }) {
 
 type Props = {
   parkings: Parkings; origin: Origin; point: LatLng | Start; onShow: (parking: Parking) => void;
+  /** Date de la sortie, ou vide : le jour proposé pour les départs. */
+  outingDate: string;
   /** Présent quand un repère de parking est posé sur la carte. */
   onUnmark?: () => void;
 };
 
-export default function ParkingsSection({ parkings, origin, point, onShow, onUnmark }: Props) {
+export default function ParkingsSection({ parkings, origin, point, outingDate, onShow, onUnmark }: Props) {
   const { search, find } = parkings;
   // Une réponse sur le départ d'une autre trace ne vaut plus ; autour du centre, elle reste.
   const stale = origin === "start" && search.step !== "idle" && (search.from.lat !== point.lat || search.from.lng !== point.lng);
@@ -100,7 +102,7 @@ export default function ParkingsSection({ parkings, origin, point, onShow, onUnm
       <ul className="limits" aria-label={t.limitsTitle}>
         {t.limits.map((limit) => <li key={limit}>{limit}</li>)}
       </ul>
-      <StopsSection stops={parkings.stops} origin={origin} point={point} />
+      <StopsSection stops={parkings.stops} origin={origin} point={point} outingDate={outingDate} />
       <p className="hint">{t.credit} <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>.</p>
     </>
   );

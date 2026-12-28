@@ -1,0 +1,176 @@
+{
+ "osm3s": {
+  "timestamp_osm_base": "2026-12-27T21:21:36Z"
+ },
+ "elements": [
+  {
+   "type": "way",
+   "id": 53377253,
+   "center": {
+    "lat": 46.5735902,
+    "lon": 8.4037757
+   },
+   "tags": {
+    "access:conditional": "no @ (Oct-May)",
+    "highway": "primary",
+    "name": "Furkastrasse",
+    "ref": "19"
+   }
+  },
+  {
+   "type": "way",
+   "id": 153621916,
+   "center": {
+    "lat": 46.5725829,
+    "lon": 8.3954514
+   },
+   "tags": {
+    "access:conditional": "no @ (Oct-May)",
+    "highway": "primary",
+    "name": "Furkastrasse",
+    "ref": "19"
+   }
+  },
+  {
+   "type": "way",
+   "id": 174451483,
+   "center": {
+    "lat": 46.5717976,
+    "lon": 8.3929734
+   },
+   "tags": {
+    "access:conditional": "no @ (Oct-May)",
+    "highway": "primary",
+    "name": "Furkastrasse",
+    "ref": "19"
+   }
+  },
+  {
+   "type": "way",
+   "id": 8240817,
+   "center": {
+    "lat": 46.7304853,
+    "lon": 8.4494493
+   },
+   "tags": {
+    "access:conditional": "no @ (Nov-May)",
+    "highway": "primary",
+    "ref": "11"
+   }
+  },
+  {
+   "type": "way",
+   "id": 26203346,
+   "center": {
+    "lat": 46.7294208,
+    "lon": 8.4472042
+   },
+   "tags": {
+    "access:conditional": "no @ (Nov-May)",
+    "highway": "primary",
+    "name": "Sustenstrasse",
+    "ref": "11"
+   }
+  },
+  {
+   "type": "way",
+   "id": 26417286,
+   "center": {
+    "lat": 46.7351045,
+    "lon": 8.4525066
+   },
+   "tags": {
+    "access:conditional": "no @ (Nov-May)",
+    "highway": "primary",
+    "name": "Sustenstrasse",
+    "ref": "11"
+   }
+  },
+  {
+   "type": "way",
+   "id": 956406337,
+   "center": {
+    "lat": 46.5815214,
+    "lon": 8.5586915
+   },
+   "tags": {
+    "access:conditional": "no @ (Nov-May)",
+    "highway": "secondary",
+    "name": "Tremolastrasse",
+    "ref": "561"
+   }
+  },
+  {
+   "type": "way",
+   "id": 24545866,
+   "center": {
+    "lat": 46.6648606,
+    "lon": 8.564188
+   },
+   "tags": {
+    "highway": "unclassified",
+    "motor_vehicle:conditional": "no @ (09:50-10:15,10:50-11:15,11:50-12:15,14:20-14:45,15:20-15:45,16:20-16:45,17:20-17:45)",
+    "name": "Göscheneralpstrasse"
+   }
+  },
+  {
+   "type": "way",
+   "id": 28514281,
+   "center": {
+    "lat": 46.6455304,
+    "lon": 8.6256804
+   },
+   "tags": {
+    "access:conditional": "no @ (Dec-Mar Mo-Su 00:00-24:00)",
+    "highway": "primary",
+    "ref": "19"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1457531552,
+   "lat": 46.5726851,
+   "lon": 8.415184,
+   "tags": {
+    "name": "Furkapass",
+    "ele": "2429",
+    "mountain_pass": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 53377253
+  },
+  {
+   "type": "way",
+   "id": 153621916
+  },
+  {
+   "type": "way",
+   "id": 174451483
+  },
+  {
+   "type": "node",
+   "id": 1435921493,
+   "lat": 46.7291199,
+   "lon": 8.4465197,
+   "tags": {
+    "name": "Sustenpass",
+    "ele": "2224",
+    "mountain_pass": "yes"
+   }
+  },
+  {
+   "type": "way",
+   "id": 8240817
+  },
+  {
+   "type": "way",
+   "id": 26203346
+  },
+  {
+   "type": "way",
+   "id": 26417286
+  }
+ ]
+}

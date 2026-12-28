@@ -4,7 +4,7 @@
 import { More } from "@/ui/composants/More";
 import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { Segments } from "@/features/zones-protegees/logique/geometry";
-import { SOURCE_IDS, areaOf, type TouchedZone, type ZoneKind } from "@/features/zones-protegees/logique/zones";
+import { ES_READ, SOURCE_IDS, areaOf, traceBounds, type TouchedZone, type ZoneKind } from "@/features/zones-protegees/logique/zones";
 import { frZones as t } from "@/shared/i18n/fr-zones";
 import type { SourceAnswer } from "@/features/zones-protegees/donnees/zones";
 import type { Zones } from "./useZones";
@@ -24,6 +24,7 @@ function Declared({ zone, given }: { zone: TouchedZone; given: boolean }) {
 
 function Details({ zone, name }: { zone: TouchedZone; name: string }) {
   const vorarlberg = zone.kind === "quietude-vorarlberg";
+  const spanish = zone.kind.startsWith("es-");
   return (
     <details>
       <summary aria-label={t.detailsLabel(name)}>{t.details}</summary>
@@ -31,13 +32,26 @@ function Details({ zone, name }: { zone: TouchedZone; name: string }) {
       {zone.note && <p>{vorarlberg ? t.decision(zone.note) : t.note(zone.note)}</p>}
       <p>{t.origin(zone.kind)}</p>
       {zone.kind !== "avis-tir" && <p>{t.date(zone.date)}</p>}
+      {zone.community && <p>{t.community(zone.community)}</p>}
+      {spanish && <p>{t.outline}</p>}
+      {zone.prepared && zone.tolerance !== undefined && <p>{t.simplified(zone.tolerance, zone.prepared)}</p>}
+      {zone.declared && (
+        <>
+          <p>{t.declared(zone.declared.date)}</p>
+          <p>{t.revised}</p>
+        </>
+      )}
       {vorarlberg && <p><a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">{t.vorarlbergLicence}</a></p>}
+      {spanish && <p><a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">{t.spanishLicence}</a></p>}
     </details>
   );
 }
 
 function Item({ zone, readAt, onShow }: { zone: TouchedZone; readAt: string; onShow: OnShow }) {
   const name = zone.name ?? t.unnamed;
+  const spanish = zone.kind.startsWith("es-");
+  // Deux espaces espagnols peuvent porter le même nom : l’appellation de la source les sépare.
+  const spoken = spanish && zone.status ? `${name}, ${zone.status}` : name;
   return (
     <li>
       <p><strong>{name}</strong> · {t.kind(zone.kind, zone.canton)}</p>
@@ -50,10 +64,11 @@ function Item({ zone, readAt, onShow }: { zone: TouchedZone; readAt: string; onS
           {zone.phone && <p>{t.phone} : <a className="zone-tel" href={`tel:${zone.phone.replace(/[^+\d]/g, "")}`}>{zone.phone}</a></p>}
         </>
       )}
-      <Details zone={zone} name={name} />
+      {spanish && <p>{t.noAccessRule}</p>}
+      <Details zone={zone} name={spoken} />
       <div className="row">
-        <button type="button" className="button button-quiet" onClick={() => onShow(zone)} aria-label={t.showLabel(name)}>{t.show}</button>
-        <a href={zone.link} target="_blank" rel="noopener">{t.link(zone.kind)}</a>
+        <button type="button" className="button button-quiet" onClick={() => onShow(zone)} aria-label={t.showLabel(spoken)}>{t.show}</button>
+        <a href={zone.link} target="_blank" rel="noopener">{t.link(zone.kind, !!zone.declared)}</a>
       </div>
     </li>
   );
@@ -76,6 +91,9 @@ export default function ZonesSection({ zones, segments, onShow, onUnmark }: Prop
   // Un pays n'est dit hors rectangle que si aucune de ses couches n'a été demandée.
   const outside = [...new Set(answers.filter((source) => source.status === "outside").map((source) => t.area[areaOf(source.id)]))].join(", ");
   const hidden = answers.some((source) => source.hidden);
+  // Le fichier espagnol est lu mais s’arrête au 42e parallèle et à la Navarre.
+  const box = traceBounds(segments);
+  const leftOut = answers.some((source) => source.id === "es-enp" && source.status === "ok") && !!box && (box[0] < ES_READ[0] || box[1] < ES_READ[1]);
   const readAt = shown.step === "found" ? formatMoment(shown.askedAt / 1000, Intl.DateTimeFormat().resolvedOptions().timeZone) : "";
   return (
     <>
@@ -94,11 +112,13 @@ export default function ZonesSection({ zones, segments, onShow, onUnmark }: Prop
               <ul className="parking-list" aria-label={t.list}>
                 {items.map((zone) => <Item key={zone.id} zone={zone} readAt={readAt} onShow={onShow} />)}
               </ul>
+              {items.some((zone) => zone.kind.startsWith("es-")) && <p>{t.spanishRules}</p>}
             </>
           ) : (
             /* Avec une zone non affichable touchée, les couches lues sont nommées sans dire « aucun contour ». */
             read && <p role="status">{hidden ? t.read(read) : t.none(read)}</p>
           )}
+          {leftOut && <p className="hint">{t.leftOut}</p>}
           {off && <p className="hint">{t.off(off)}</p>}
           {outside && <p className="hint">{t.outside(outside)}</p>}
           <p className="hint">{t.asked(readAt)}</p>
