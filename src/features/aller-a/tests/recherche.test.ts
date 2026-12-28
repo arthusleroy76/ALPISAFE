@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { destinations, outingDestinations } from "@/features/aller-a/logique/destinations";
-import { search } from "@/features/aller-a/logique/search";
+import { fold, search } from "@/features/aller-a/logique/search";
 
-const ON = { weather: true, catalogue: true, refuges: true, accounts: true, conditions: true };
-const OFF = { weather: false, catalogue: false, refuges: false, accounts: false, conditions: false };
+const ON = { weather: true, catalogue: true, refuges: true, accounts: true, conditions: true, radar: true };
+const OFF = { weather: false, catalogue: false, refuges: false, accounts: false, conditions: false, radar: false };
 const all = destinations(ON);
 const hrefs = (query: string, list = all) => search(list, query).flatMap((group) => group.items.map((item) => item.href));
 const first = (query: string) => hrefs(query)[0];
@@ -28,6 +28,18 @@ describe("recherche « Aller à »", () => {
     expect(hrefs("cie", titles)).toEqual(["/debut", "/dedans"]);
   });
 
+  it("fait passer le titre avant le mot associé", () => {
+    const both = [
+      { group: "pages" as const, href: "/associe", title: "Météo", words: ["neige"] },
+      { group: "pages" as const, href: "/titre", title: "Neige au sol", words: [] },
+    ];
+    expect(hrefs("neige", both)).toEqual(["/titre", "/associe"]);
+  });
+
+  it("lit les lettres liées comme deux lettres", () => {
+    expect(fold("Œil, cœur, Æ")).toBe("oeil coeur ae");
+  });
+
   it("exige chaque mot tapé", () => {
     expect(hrefs("hors ligne")[0]).toBe("/fr/hors-ligne");
     expect(hrefs("ecrins zzz")).toEqual([]);
@@ -42,6 +54,10 @@ describe("recherche « Aller à »", () => {
     expect(hrefs("débit")).toContain("/fr/outils/debits-et-glace");
     expect(hrefs("sac")).toContain("/fr/outils/sac-et-checklist");
     expect(hrefs("checklist")).toContain("/fr/outils/sac-et-checklist");
+    // Les webcams et le radar sont sur la carte, pas sur la page Météo.
+    expect(hrefs("webcam")).toEqual(["/fr/carte/outils?onglet=explorer"]);
+    expect(hrefs("radar")).toEqual(["/fr/carte/outils?onglet=explorer"]);
+    expect(hrefs("radar", destinations({ ...ON, radar: false }))).toEqual([]);
   });
 
   it("garde l'ordre des groupes : pages, outils, massifs, sorties", () => {
@@ -53,6 +69,21 @@ describe("recherche « Aller à »", () => {
   it("reprend une sortie à l'étape où elle en était", () => {
     expect(outingDestinations([{ id: "a b", title: "Sans préparation" }])[0].href).toBe("/fr/preparer?sortie=a%20b");
     expect(outingDestinations([{ id: "x", title: "Avec", prep: { step: "conditions" } }])[0].href).toBe("/fr/preparer/conditions?sortie=x");
+  });
+
+  it("ouvre la relecture d’une sortie faite", () => {
+    expect(outingDestinations([{ id: "x", title: "Faite", status: "faite", prep: { step: "conditions" } }])[0].href).toBe("/fr/preparer/relire?sortie=x");
+  });
+
+  it.each([
+    ["weather", ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/outils/meteo-montagne"]],
+    ["catalogue", ["/fr/refuges"]],
+    ["refuges", ["/fr/outils/refuges"]],
+    ["accounts", ["/fr/suivi", "/fr/compte"]],
+    ["conditions", ["/fr/outils/debits-et-glace"]],
+  ] as const)("ne retire que ses destinations quand « %s » est coupé", (provider, gone) => {
+    const off = destinations({ ...ON, [provider]: false }).map((item) => item.href);
+    expect(all.map((item) => item.href).filter((href) => !off.includes(href)).sort()).toEqual([...gone].sort());
   });
 
   it("sans texte, propose les destinations principales", () => {

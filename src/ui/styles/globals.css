@@ -45,8 +45,7 @@
   .aller-a-open { padding: 0 .9rem; }
   .aller-a-open span { position: static; width: auto; height: auto; clip-path: none; }
 }
-.aller-a-wait { position: fixed; z-index: 20; top: var(--site-header-h); right: var(--gutter); max-width: calc(100% - 2 * var(--gutter)); }
-.aller-a-wait > * { padding: .6rem .9rem; border-radius: .75rem; background: var(--as-surface); }
+.aller-a-wait { position: fixed; z-index: 20; top: var(--site-header-h); right: var(--gutter); max-width: calc(100% - 2 * var(--gutter)); display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .9rem; border: 1px solid transparent; border-radius: .75rem; background: var(--as-surface); }
 @media (scripting: none) { .aller-a-open { display: none; } }
 /* Avec « Compte », une entrée de plus : le bouton tient en resserrant le menu. */
 @media (min-width: 768px) and (max-width: 1099px) {

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { outing, seed } from "./carnet-support";
+import { day, outing, seed } from "./carnet-support";
 import { expect, test } from "./support";
 
 /** « Aller à » : les mêmes parcours sur ordinateur et sur téléphone. */
@@ -76,6 +76,9 @@ export function allerAScenarios() {
   });
 
   test("sans stockage sur l’appareil, le groupe des sorties n’apparaît pas", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await seed(page, [outing({ id: "cachee", title: "Sortie gardée avant la panne" })]);
     await page.addInitScript(() => {
       IDBFactory.prototype.open = () => {
         throw new DOMException("refusé pour le test", "SecurityError");
@@ -85,17 +88,124 @@ export function allerAScenarios() {
     await opener(page).click();
     await field(page).fill("sortie");
     await expect(options(page).first()).toBeVisible();
+    await expect(box(page).getByRole("option", { name: "Sortie gardée avant la panne" })).toHaveCount(0);
     await expect(box(page).getByRole("group", { name: "Mes sorties" })).toHaveCount(0);
     await expect(box(page).getByRole("alert")).toHaveCount(0);
+    expect(errors).toEqual([]);
   });
 
-  test("« / » tapé dans un champ n’ouvre rien", async ({ page }) => {
+  test("une sortie faite s’ouvre sur sa relecture", async ({ page }) => {
+    await seed(page, [outing({ id: "finie", title: "Tour déjà fait", status: "faite", date: day(-3), done: { on: day(-3), note: "" } })]);
+    await visit(page);
+    await opener(page).click();
+    await field(page).fill("deja fait");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/fr\/preparer\/relire\?sortie=finie$/);
+  });
+
+  test("flèche bas puis Entrée ouvre la deuxième option", async ({ page }) => {
+    await visit(page);
+    await opener(page).click();
+    const second = options(page).nth(1);
+    await expect(second).toHaveText("Préparer une sortie");
+    await page.keyboard.press("ArrowDown");
+    await expect(second).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/fr\/preparer$/);
+  });
+
+  test("une saisie modifiée remet la liste en haut", async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 500 });
+    await visit(page);
+    await opener(page).click();
+    await field(page).fill("a");
+    const list = box(page).locator(".aller-a-results");
+    await page.keyboard.press("ArrowUp");
+    await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+    await field(page).fill("al");
+    await expect.poll(() => list.evaluate((node) => node.scrollTop)).toBe(0);
+  });
+
+  test("sur une faible hauteur, le dernier résultat reste atteignable", async ({ page }) => {
+    for (const [width, height] of [[1093, 500], [844, 300]]) {
+      await page.setViewportSize({ width, height });
+      await visit(page);
+      await opener(page).click();
+      await field(page).fill("a");
+      const frame = (await box(page).boundingBox())!;
+      expect(frame.y + frame.height, `${width} x ${height}`).toBeLessThanOrEqual(height);
+      // À la molette, comme une personne : un défilement programmé passerait aussi sur un bloc coupé.
+      await box(page).locator(".aller-a-results").hover({ position: { x: 20, y: 10 }, force: true });
+      for (let turn = 0; turn < 6; turn += 1) await page.mouse.wheel(0, 600);
+      await expect
+        .poll(() => options(page).last().evaluate((node) => {
+          const r = node.getBoundingClientRect();
+          return node.contains(document.elementFromPoint(r.left + 10, r.top + r.height / 2));
+        }), `${width} x ${height}`)
+        .toBe(true);
+    }
+  });
+
+  test("Ctrl+Maj+K n’ouvre rien, et Ctrl+K rend le focus au bouton", async ({ page }) => {
+    await visit(page);
+    await page.keyboard.press("Control+Shift+K");
+    await page.waitForTimeout(500);
+    await expect(box(page)).toHaveCount(0);
+    await page.keyboard.press("Control+k");
+    await expect(field(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(opener(page)).toBeFocused();
+  });
+
+  test("un appui commencé dans la fenêtre et fini sur le voile ne la ferme pas", async ({ page }) => {
+    await visit(page);
+    await opener(page).click();
+    const frame = (await box(page).boundingBox())!;
+    const veil = { x: 5, y: page.viewportSize()!.height - 5 };
+    await page.mouse.move(frame.x + 30, frame.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(veil.x, veil.y);
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    await expect(box(page)).toBeVisible();
+    await page.mouse.click(veil.x, veil.y);
+    await expect(box(page)).toHaveCount(0);
+  });
+
+  test("l’option de l’onglet déjà ouvert remontre le panneau de la carte", async ({ page }) => {
+    await visit(page, "/fr/carte/outils?onglet=explorer");
+    await page.evaluate(() => window.addEventListener("alpisafe:panneau", () => (document.body.dataset.panneau = "demande")));
+    await opener(page).click();
+    await field(page).fill("parking");
+    await page.keyboard.press("Enter");
+    await expect(page.locator("body")).toHaveAttribute("data-panneau", "demande");
+  });
+
+  test("« / » et Ctrl+K ne s’ouvrent ni dans un champ, ni par-dessus une autre fenêtre", async ({ page }) => {
     await visit(page, "/fr/preparer");
+    // La fenêtre est chargée d’abord : un raccourci mal gardé l’ouvrirait aussitôt.
+    await page.keyboard.press("Control+k");
+    await expect(box(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(box(page)).toHaveCount(0);
+
     const search = page.locator('.prep input[type="search"]').filter({ visible: true }).first();
     await search.click();
     await page.keyboard.type("a/b");
     await page.keyboard.press("Control+k");
     await expect(search).toHaveValue("a/b");
+    await expect(box(page)).toHaveCount(0);
+
+    await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", '<textarea aria-label="Note d’essai"></textarea><dialog id="autre"><button>Autre</button></dialog>'));
+    await page.getByRole("textbox", { name: "Note d’essai" }).focus();
+    await page.keyboard.press("/");
+    await page.keyboard.press("Control+k");
+    await expect(box(page)).toHaveCount(0);
+
+    await page.evaluate(() => (document.getElementById("autre") as HTMLDialogElement).showModal());
+    await page.keyboard.press("/");
+    await page.keyboard.press("Control+k");
+    await page.waitForTimeout(300);
     await expect(box(page)).toHaveCount(0);
   });
 
@@ -143,6 +253,67 @@ export function allerAScenarios() {
     }
   });
 
+  test.describe("quand la fenêtre ne se charge pas", () => {
+    // Le service worker servirait le morceau sans passer par le réseau simulé.
+    test.use({ serviceWorkers: "block" });
+    const CHUNKS = "**/_next/static/**/*.js";
+    const wait = (page: Page) => page.locator(".aller-a-wait");
+
+    test("le message, « Réessayer » et « Fermer » ; Échap et le bouton ferment aussi", async ({ page }) => {
+      await visit(page);
+      await page.route(CHUNKS, (route) => route.abort());
+      await opener(page).click();
+      await expect(wait(page).getByRole("alert")).toHaveText("La recherche n’a pas pu se charger.");
+      await expect(wait(page)).not.toContainText("trace");
+      await page.keyboard.press("Escape");
+      await expect(wait(page)).toHaveCount(0);
+      await expect(opener(page)).toBeFocused();
+
+      await opener(page).click();
+      await expect(wait(page).getByRole("alert")).toBeVisible();
+      await opener(page).click();
+      await expect(wait(page)).toHaveCount(0);
+      await expect(opener(page)).toBeFocused();
+
+      await opener(page).click();
+      await wait(page).getByRole("button", { name: "Fermer" }).click();
+      await expect(wait(page)).toHaveCount(0);
+      await expect(opener(page)).toBeFocused();
+
+      await opener(page).click();
+      await expect(wait(page).getByRole("alert")).toBeVisible();
+      await page.unroute(CHUNKS);
+      await wait(page).getByRole("button", { name: "Réessayer" }).click();
+      await expect(field(page)).toBeFocused();
+      await expect(wait(page)).toHaveCount(0);
+    });
+
+    test("pendant l’attente, Échap ferme et rend le focus", async ({ page }) => {
+      await visit(page);
+      let release = () => {};
+      const held = new Promise<void>((resolve) => (release = resolve));
+      await page.route(CHUNKS, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.keyboard.press("Control+k");
+      await expect(wait(page).getByRole("status")).toHaveText("Chargement…");
+      await page.keyboard.press("Escape");
+      await expect(wait(page)).toHaveCount(0);
+      await expect(opener(page)).toBeFocused();
+      release();
+      await page.waitForTimeout(500);
+      await expect(box(page)).toHaveCount(0);
+    });
+  });
+
+  test("« Compte » n’est proposé que si les comptes sont allumés", async ({ page }) => {
+    await visit(page);
+    await opener(page).click();
+    await field(page).fill("compte");
+    await expect(box(page).getByRole("option", { name: "Compte" })).toHaveCount(0);
+  });
+
   headerScenario();
 }
 
@@ -164,5 +335,14 @@ export function headerScenario() {
       const size = (await opener(page).boundingBox())!;
       expect(Math.min(size.width, size.height), `${width} px`).toBeGreaterThanOrEqual(44);
     }
+  });
+}
+
+export function accountScenario() {
+  test("« Compte » se trouve quand les comptes sont allumés", async ({ page }) => {
+    await visit(page);
+    await opener(page).click();
+    await field(page).fill("compte");
+    await expect(box(page).getByRole("option", { name: "Compte" })).toBeVisible();
   });
 }

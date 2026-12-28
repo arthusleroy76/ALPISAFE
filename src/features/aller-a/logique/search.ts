@@ -6,7 +6,7 @@ export type Group = { id: GroupId; items: Destination[] };
 const INSIDE_MIN = 3;
 
 /** Sans accents ni casse, les mots séparés par une seule espace. */
-export const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+export const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("œ", "oe").replaceAll("æ", "ae").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 const startsWord = (text: string, token: string) => ` ${text}`.includes(` ${token}`);
 const inside = (text: string, token: string) => token.length >= INSIDE_MIN && text.includes(token);

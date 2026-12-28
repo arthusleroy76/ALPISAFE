@@ -12,11 +12,12 @@ Lot 24 du suivi du questionnaire. 87 % des répondants passent 30 minutes ou plu
 ## Choix
 - Modèle ARIA « combobox » avec liste groupée ; le nombre de résultats est annoncé.
 - WCAG 2.2, critère 2.1.4 (niveau A, page W3C « Understanding Character Key Shortcuts », lue le 28/12/2026) : un raccourci d'une seule touche doit pouvoir se couper ou se changer. La fenêtre a donc une case « Ouvrir aussi avec la touche / », gardée sur l'appareil.
-- `deferred` (`src/ui/composants/deferred.tsx`) plutôt que `next/dynamic` : après un échec de chargement, on peut réessayer sans recharger la page.
+- La fenêtre est importée par le bouton lui-même, ni par `next/dynamic` (il garde l’échec) ni par `deferred` (son message parle d’une trace à réimporter) : l’encart d’attente propose « Réessayer » et « Fermer », et se ferme aussi par Échap ou un second clic sur le bouton.
+- Une sortie faite s’ouvre sur sa relecture, comme dans le carnet.
 - Le libellé du bouton vient de l'en-tête rendu au serveur, pour ne pas mettre le dictionnaire dans le paquet de chaque page.
 
 ## Poids (mesuré le 28/12/2026)
-Environ 1,1 Ko de JavaScript et 0,2 Ko de styles de plus par page. La fenêtre pèse environ 63 Ko de JavaScript et 1 Ko de styles, chargés à la première ouverture seulement. Aucun plafond relevé. `/fr/preparer` : 559,9 Ko pour un plafond de 560 (arrondi).
+Environ 0,9 Ko de JavaScript et 0,2 à 0,3 Ko de styles de plus par page. La fenêtre pèse environ 63 Ko de JavaScript et 1 Ko de styles, préchargés au survol, au toucher ou au focus du bouton, sinon à l’ouverture. Aucun plafond relevé. `/fr/preparer` : 558,8 Ko avant le lot, 559,7 après, pour un plafond de 560 (arrondi).
 
 ## Limites
 - Hors réseau, la fenêtre ne s'ouvre que si elle a déjà été chargée ; sinon elle propose de réessayer.

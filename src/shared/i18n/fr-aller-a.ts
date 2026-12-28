@@ -1,6 +1,7 @@
 /** Textes de « Aller à », la recherche de l'en-tête. */
 export const frAllerA = {
-  button: "Aller à",
+  /** Ce que l’en-tête montre avant l’arrivée de la fenêtre. */
+  shell: { button: "Aller à", loading: "Chargement…", failed: "La recherche n’a pas pu se charger.", retry: "Réessayer", close: "Fermer" },
   title: "Aller à",
   field: "Page, outil, massif ou sortie",
   close: "Fermer",
@@ -10,12 +11,11 @@ export const frAllerA = {
   empty: "Rien ne correspond. Essaie un autre mot, ou regarde la liste des outils.",
   allTools: "Voir tous les outils",
   slashKey: "Ouvrir aussi avec la touche /",
-  failed: "La recherche n’a pas pu se charger.",
   /** Titre affiché et mots qu'un pratiquant peut taper, par adresse. */
   pages: {
     "/fr/carte": { title: "Carte", words: ["lieu", "sommet", "relief", "plan"] },
     "/fr/preparer": { title: "Préparer une sortie", words: ["itinéraire", "horaire", "demi-tour", "briefing", "fiche", "trace", "parcours"] },
-    "/fr/meteo": { title: "Météo", words: ["prévision", "neige", "vent", "isotherme", "nuages", "orage", "radar", "webcam"] },
+    "/fr/meteo": { title: "Météo", words: ["prévision", "neige", "vent", "isotherme", "nuages", "orage"] },
     "/fr/meteo/avalanche": { title: "Bulletin d’avalanche", words: ["BERA", "BRA", "SLF", "danger", "neige", "risque"] },
     "/fr/meteo/retours": { title: "Retours de sorties", words: ["conditions", "récit", "topo", "neige"] },
     "/fr/refuges": { title: "Refuges & Abris", words: ["cabane", "bivouac", "nuit", "gardien", "hébergement"] },
@@ -31,7 +31,7 @@ export const frAllerA = {
     "/fr/securite": { title: "Sécurité et limites", words: ["confidentialité", "secours", "112", "vie privée"] },
     "/fr/mentions-legales": { title: "Mentions légales", words: ["éditeur", "hébergeur"] },
     "/fr/carte/outils": { title: "Outils de la carte", words: ["gpx", "calques", "tracer", "dessiner", "3D", "profil"] },
-    "/fr/carte/outils?onglet=explorer": { title: "Lieux et couches", words: ["parking", "pentes", "itinéraires", "raquettes", "ski"] },
+    "/fr/carte/outils?onglet=explorer": { title: "Lieux et couches", words: ["parking", "pentes", "itinéraires", "raquettes", "ski", "webcam"] },
     "/fr/outils/gpx": { words: ["trace", "fichier", "dénivelé", "profil", "distance"] },
     "/fr/outils/meteo-montagne": { words: ["prévision", "neige"] },
     "/fr/outils/refuges": { words: ["cabane", "abri", "bivouac"] },

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { PANEL_PARAM, PANEL_SHOW_EVENT, panelHref, parsePanelTab } from "@/features/carte/logique/panel-tab";
 import { destinations, outingDestinations } from "@/features/aller-a/logique/destinations";
 import { search } from "@/features/aller-a/logique/search";
 import { reloadOutings, useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
@@ -19,6 +20,7 @@ const INDEX = destinations({
   refuges: providers.refuges.enabled,
   accounts: providers.accounts.enabled,
   conditions: providers.hubeau.enabled || providers.weather.enabled,
+  radar: providers.rainviewer.enabled,
 });
 
 /** La fenêtre suit le clavier virtuel, qui ne réduit pas la hauteur de la page. */
@@ -37,6 +39,9 @@ export default function AllerAWindow({ onClose }: { onClose: () => void }) {
   const id = useId();
   const box = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLDivElement>(null);
+  /** Un appui commencé dans la fenêtre (sélection de texte, glissé) ne la ferme pas en finissant sur le voile. */
+  const pressedVeil = useRef(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [slash, setSlash] = useStoredValue(SLASH_KEY, parseSlash);
@@ -55,6 +60,12 @@ export default function AllerAWindow({ onClose }: { onClose: () => void }) {
   }, []);
 
   const close = () => box.current?.close();
+  /** La page et l’onglet déjà ouverts ne changent pas d’adresse : le panneau de la carte doit alors se montrer, comme avec le menu. */
+  const choose = (href: string) => {
+    close();
+    const panel = parsePanelTab(new URLSearchParams(location.search).get(PANEL_PARAM), providers.weather.enabled);
+    if (location.pathname === "/fr/carte/outils" && href === panelHref(panel)) window.dispatchEvent(new Event(PANEL_SHOW_EVENT));
+  };
 
   const move = (to: number) => {
     setActive(to);
@@ -70,7 +81,16 @@ export default function AllerAWindow({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <dialog ref={box} className="aller-a" aria-labelledby={`${id}-title`} onClose={onClose} onClick={(event) => event.target === box.current && close()}>
+    <dialog
+      ref={box}
+      className="aller-a"
+      aria-labelledby={`${id}-title`}
+      onClose={onClose}
+      onPointerDown={(event) => {
+        pressedVeil.current = event.target === box.current;
+      }}
+      onClick={(event) => pressedVeil.current && event.target === box.current && close()}
+    >
       <div className="aller-a-inner">
         <div className="aller-a-head">
           <h2 id={`${id}-title`}>{t.title}</h2>
@@ -96,12 +116,13 @@ export default function AllerAWindow({ onClose }: { onClose: () => void }) {
             onChange={(event) => {
               setQuery(event.target.value);
               setActive(0);
+              if (results.current) results.current.scrollTop = 0;
             }}
             onKeyDown={onKeyDown}
           />
         </div>
         <p role="status" className="sr-only">{query.trim() ? t.count(items.length) : ""}</p>
-        <div className="aller-a-results">
+        <div ref={results} className="aller-a-results">
           <div id={`${id}-list`} role="listbox" aria-label={t.results}>
             {groups.map((group) => (
               <div key={group.id} role="group" aria-labelledby={`${id}-${group.id}`}>
@@ -118,7 +139,7 @@ export default function AllerAWindow({ onClose }: { onClose: () => void }) {
                       href={item.href}
                       prefetch={false}
                       onPointerMove={() => setActive(index)}
-                      onClick={close}
+                      onClick={() => choose(item.href)}
                     >
                       {item.title}
                     </Link>

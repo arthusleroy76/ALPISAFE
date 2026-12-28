@@ -17,7 +17,7 @@ export function SiteHeader() {
       <nav aria-label="Informations" className="nav-info">
         <NavLinks items={infoNav(providers.accounts.enabled)} />
       </nav>
-      <AllerAButton label={frAllerA.button} />
+      <AllerAButton texts={frAllerA.shell} />
       <ThemeToggle />
       <NightMarker />
     </header>
