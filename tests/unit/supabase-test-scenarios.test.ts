@@ -10,7 +10,10 @@ let base: Awaited<ReturnType<typeof createDatabase>>;
 let comptes: Record<string, string>;
 
 beforeAll(async () => {
-  base = await createDatabase("supabase/migrations/20261227000000_refuges_gardiens.sql");
+  base = await createDatabase(
+    "supabase/migrations/20261227000000_refuges_gardiens.sql",
+    "supabase/migrations/20261228000000_refuges_demandes.sql",
+  );
 }, 60_000);
 
 beforeEach(async () => {
@@ -146,10 +149,24 @@ describe("ménage", () => {
     expect(force.suppressions).toBe(ROLES.length);
   });
 
+  it("s'arrête avant de rien retirer quand le fichier des demandes manque", async () => {
+    const { code, texte, suppressions } = await lancerMenage(["--supprimer-les-comptes"], {
+      refuge_admin_demandes: { data: null, erreur: { code: "PGRST202", message: "Could not find the function" } },
+      refuge_admin_retirer: { data: null, erreur: { message: "retrait lancé" } },
+      refuge_admin_habilitations: { data: null, erreur: { message: "ménage commencé" } },
+    });
+    expect(code).toBe(1);
+    expect(texte).toContain("six migrations");
+    expect(texte).toContain("Rien n'a été retiré ni supprimé");
+    expect(texte).not.toContain("ménage commencé");
+    expect(suppressions).toBe(0);
+  });
+
   it("fait le ménage puis supprime les six comptes", async () => {
     const { code, texte, suppressions } = await lancerMenage(["--supprimer-les-comptes"]);
     expect(code).toBe(0);
     expect(texte).toContain("Ménage : ");
+    expect(texte).toContain("ni les demandes traitées");
     expect(suppressions).toBe(ROLES.length);
   }, 60_000);
 });
@@ -169,7 +186,7 @@ describe("essais à blanc sur PGlite", () => {
     for (let passage = 0; passage < 2; passage += 1) {
       const resultats = await jouer(monde);
       expect(rates(resultats)).toEqual([]);
-      expect(resultats).toHaveLength(18);
+      expect(resultats).toHaveLength(20);
       const notes = resultats.flatMap((r) => r.notes);
       expect(notes.some((note) => note.includes("l'un après l'autre"))).toBe(true);
       // Les deux ordres sont passés.
@@ -179,7 +196,8 @@ describe("essais à blanc sur PGlite", () => {
     await menage(monde);
     const [{ n }] = await base.admin<{ n: number }>(
       `select (select count(*) from public.refuge_declarations where etat in ('publiee', 'en_attente'))
-            + (select count(*) from public.refuge_habilitations where retiree_le is null) as n`);
+            + (select count(*) from public.refuge_habilitations where retiree_le is null)
+            + (select count(*) from public.refuge_demandes where etat = 'en_attente') as n`);
     expect(Number(n)).toBe(0);
   }, 60_000);
 
@@ -232,7 +250,8 @@ describe("essais à blanc sur PGlite", () => {
       "select u.email as qui, h.structure from public.refuge_habilitations as h join auth.users as u on u.id = h.user_id where h.retiree_le is null order by 1, 2");
     const declarations = await base.admin<{ champ: string; etat: string; structure: string }>(
       "select champ, etat, structure from public.refuge_declarations where etat in ('publiee', 'en_attente') order by champ");
-    return { habilitations: habilitations.map((h) => `${h.qui.split(".alpisafe@")[0]} ${h.structure}`), declarations };
+    const demandes = await base.admin<{ structure: string }>("select structure from public.refuge_demandes where etat = 'en_attente'");
+    return { habilitations: habilitations.map((h) => `${h.qui.split(".alpisafe@")[0]} ${h.structure}`), declarations, demandes };
   }
 
   async function lancerEssais(options: string[], reponses: Parameters<typeof clientPGlite>[0] = {}, appels: string[] = []) {
@@ -243,7 +262,7 @@ describe("essais à blanc sur PGlite", () => {
     return { code, texte: sorties.join("\n") };
   }
 
-  it("--garder laisse les habilitations et deux déclarations d'exemple, et le dit", async () => {
+  it("--garder laisse les habilitations et deux déclarations et une demande d'exemple, et le dit", async () => {
     const { code, texte } = await lancerEssais(["--garder"]);
     expect(code).toBe(0);
     expect(texte).not.toContain("Ménage : ");
@@ -260,6 +279,7 @@ describe("essais à blanc sur PGlite", () => {
       { champ: "eau", etat: "publiee", structure: ici },
       { champ: "matelas", etat: "en_attente", structure: ici },
     ]);
+    expect(reste.demandes).toEqual([{ structure: ici }]);
   }, 60_000);
 
   const LIMITE: Reponse = { data: null, erreur: { code: "P0001", message: "refuge_frequence" } };
@@ -287,7 +307,7 @@ describe("essais à blanc sur PGlite", () => {
     let envois = 0;
     const { code, texte } = await lancerEssais(["--garder"], { refuge_declarer: () => (++envois > pendantLesEssais ? LIMITE : undefined) });
     verifierLimite(code, texte);
-    expect(texte).toContain("Bilan : 18 réussis, 0 ratés.");
+    expect(texte).toContain("Bilan : 20 réussis, 0 ratés.");
   }, 120_000);
 
   it.each([[[]], [["--garder"]]])("limite horaire dès le premier ménage (%s) : le bilan sort quand même", async (options) => {
@@ -298,9 +318,29 @@ describe("essais à blanc sur PGlite", () => {
     expect(texte).not.toContain("Erreur inattendue");
   }, 60_000);
 
+  it("--garder : limite de demandes atteinte, le reste est installé et la demande manquante est dite", async () => {
+    const appels: string[] = [];
+    await lancerEssais([], {}, appels);
+    const pendantLesEssais = appels.filter((nom) => nom === "refuge_demander").length;
+    let envois = 0;
+    const trop: Reponse = { data: null, erreur: { code: "P0001", message: "trop_de_demandes" } };
+    const { code, texte } = await lancerEssais(["--garder"], { refuge_demander: () => (++envois > pendantLesEssais ? trop : undefined) });
+    expect(code).toBe(0);
+    expect(texte).toContain("pas de demande d'exemple");
+    expect((await enBase()).demandes).toEqual([]);
+  }, 120_000);
+
+  it("s'arrête et nomme les six migrations quand le fichier des demandes manque", async () => {
+    const { code, texte } = await lancerEssais([], {
+      refuge_admin_demandes: { data: null, erreur: { code: "PGRST202", message: "Could not find the function" } },
+    });
+    expect(code).toBe(1);
+    expect(texte).toContain("six migrations");
+  }, 60_000);
+
   it("sans --garder, rien ne reste en cours", async () => {
     expect((await lancerEssais([])).texte).toContain("Ménage : ");
-    expect(await enBase()).toEqual({ habilitations: [], declarations: [] });
+    expect(await enBase()).toEqual({ habilitations: [], declarations: [], demandes: [] });
   }, 60_000);
 
   it("reste sous 60 écritures par heure et par compte, --garder compris, même lancé deux fois", async () => {
@@ -327,14 +367,14 @@ describe("essais à blanc sur PGlite", () => {
     const dernier = resultats[resultats.length - 1];
     expect(dernier.reussi).toBe(false);
     expect(dernier.raison).toContain("Attends une heure");
-    expect(resultats.length).toBeLessThan(18);
+    expect(resultats.length).toBeLessThan(20);
   }, 60_000);
 
   it("la commande entière, avec un client branché sur PGlite, affiche le bilan sans adresse", async () => {
     const sorties: string[] = [];
     const code = await lancer(essais, { env: ENV, charger: () => {}, creerClient: clientPGlite(), ecrire: (ligne: string) => sorties.push(ligne) });
     const texte = sorties.join("\n");
-    expect(texte).toContain("Bilan : 18 réussis, 0 ratés.");
+    expect(texte).toContain("Bilan : 20 réussis, 0 ratés.");
     expect(texte).toContain("Ménage : ");
     expect(texte).not.toContain("@exemple");
     expect(code).toBe(0);

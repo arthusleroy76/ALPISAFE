@@ -3,18 +3,20 @@
 import { useState } from "react";
 import { Icon } from "@/ui/composants/Icon";
 import { CHECKPOINT_NAME_MAX, NEAR_TRACK_M, type RoadbookRow } from "@/features/preparation-sorties/logique/sortie/checkpoints";
-import { formatDuration, parseAmount, passageTime } from "@/features/preparation-sorties/logique/sortie/schedule";
+import { durationRange, formatDuration, parseAmount, passageRange } from "@/features/preparation-sorties/logique/sortie/schedule";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { indexAtDistance, type ProfileSample } from "@/shared/trace/profile";
 
 const km = (meters: number) => (meters / 1000).toFixed(1).replace(".", ",");
 const climb = (ascent: number | null, descent: number | null) => (ascent === null || descent === null ? null : `+${formatElevation(ascent)} / −${formatElevation(descent)}`);
 
-function When({ minutes, start }: { minutes: number | null; start: string }) {
-  if (minutes === null) return null;
-  const at = passageTime(start, minutes);
-  if (at) return <span className="when">vers {at.clock}{at.nextDays > 0 ? " (jour suivant)" : ""}</span>;
-  return minutes > 0 ? <span className="when">après {formatDuration(minutes)}</span> : null;
+function When({ low, high, start }: { low: number | null; high: number | null; start: string }) {
+  if (high === null) return null;
+  const at = passageRange(start, low ?? high, high);
+  if (at) return <span className="when">{at.text}{at.nextDays > 0 ? " (jour suivant)" : ""}</span>;
+  if (high <= 0) return null;
+  const one = formatDuration(low ?? high) === formatDuration(high);
+  return <span className="when">{one ? `après ${formatDuration(high)}` : `${durationRange(low ?? high, high)} après le départ`}</span>;
 }
 
 export function CheckpointsSection({ samples, rows, tooFar, start, cursor, onCursor, onAdd, onRemove }: {
@@ -43,11 +45,11 @@ export function CheckpointsSection({ samples, rows, tooFar, start, cursor, onCur
           <li key={row.key}>
             <div className="roadbook-head">
               <button type="button" className="roadbook-name" onClick={() => onCursor(row.index)}>{row.name}</button>
-              <When minutes={row.minutes} start={start} />
+              <When low={row.minutesLow} high={row.minutes} start={start} />
             </div>
             <p className="roadbook-data">km {km(row.distanceM)} · {row.ele === null ? "altitude absente" : formatElevation(row.ele)}{climb(row.ascentM, row.descentM) && row.leg ? ` · ${climb(row.ascentM, row.descentM)} depuis le départ` : ""}</p>
             {row.leg && (
-              <p className="hint">Étape : {[formatDistance(row.leg.distanceM), climb(row.leg.ascentM, row.leg.descentM), row.leg.minutes === null ? null : formatDuration(row.leg.minutes)].filter(Boolean).join(" · ")}</p>
+              <p className="hint">Étape : {[formatDistance(row.leg.distanceM), climb(row.leg.ascentM, row.leg.descentM), row.leg.minutes === null ? null : durationRange(row.leg.minutesLow ?? row.leg.minutes, row.leg.minutes)].filter(Boolean).join(" · ")}</p>
             )}
             {row.checkpoints.map((point) => (
               <button key={point.id} type="button" className="roadbook-remove" onClick={() => onRemove(point.id)} aria-label={`Retirer ${point.name}`}>Retirer{row.checkpoints.length > 1 ? ` « ${point.name} »` : ""}</button>

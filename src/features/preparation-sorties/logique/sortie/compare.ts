@@ -6,7 +6,8 @@ import { steepestSlope } from "@/shared/trace/slope";
 import { computeStats } from "@/shared/trace/stats";
 import { roadbook, type Checkpoint } from "./checkpoints";
 import { describeRating, EMPTY_TRACK_RATING, OLD_AFTER_YEARS, sourceAge, type ActivityId, type Rating, type TrackRating } from "./rating";
-import { estimate, formatDuration, passageTime, type Timing } from "./schedule";
+import { durationRange, estimate, passageRange, type Timing } from "./schedule";
+import { ruleLines } from "./schedule-rules";
 import type { Gauge } from "./scales";
 import type { TrackPrep } from "./swap";
 
@@ -81,11 +82,12 @@ function measure(side: Side, { timing, severalDays, thisYear }: CompareOptions) 
   const height = (value: number | null, missing: string) => (value === null ? unknown(missing) : measured(formatElevation(value), relief));
   const slope = steepestSlope(gpx.segments);
 
-  const result = estimate(gpx.segments, timing);
-  const otherRule = rating.activity && rating.activity !== "randonnee" ? "règle de randonnée" : null;
+  const result = estimate(gpx.segments, timing, rating.activity);
+  const schedule = result.status === "ok" ? result.schedule : null;
+  // Aucune règle publiée pour la partie grimpée ou encordée.
+  const otherRule = schedule?.rule === "marche" && rating.activity ? "règle de marche seule" : null;
   const timeDoubts = kept(otherRule, ...relief);
-  const minutes = result.status === "ok" ? result.schedule.totalMinutes : null;
-  const arrival = minutes === null || severalDays ? null : passageTime(timing.start, minutes);
+  const arrival = !schedule || severalDays ? null : passageRange(timing.start, schedule.lowTotalMinutes, schedule.totalMinutes);
 
   return {
     elevation: stats.elevation,
@@ -95,8 +97,8 @@ function measure(side: Side, { timing, severalDays, thisYear }: CompareOptions) 
     Descente: height(stats.descentM, "Inconnue"),
     "Point haut": height(stats.maxEleM, "Inconnu"),
     slope: slope === null ? unknown("Inconnue", stats.elevation === "absent" ? undefined : "pas deux altitudes à 100 m d’écart") : measured(`${Math.round(slope)}\u00a0%`, relief),
-    duration: minutes === null ? unknown("Non estimée") : measured(formatDuration(minutes), timeDoubts, "estime"),
-    arrival: arrival ? measured(`${arrival.clock}${arrival.nextDays > 0 ? " (jour suivant)" : ""}`, timeDoubts, "estime") : null,
+    duration: schedule ? measured(durationRange(schedule.lowTotalMinutes, schedule.totalMinutes), timeDoubts, "estime") : unknown("Non estimée"),
+    arrival: arrival ? measured(`${arrival.text.replace(/^vers /, "")}${arrival.nextDays > 0 ? " (jour suivant)" : ""}`, timeDoubts, "estime") : null,
     turn: turnCell(side),
   };
 }
@@ -136,6 +138,7 @@ export function compareRoutes(main: Side, variant: Side, options: CompareOptions
   };
 
   const activity = main.rating.activity;
+  const reference = estimate(main.gpx.segments, options.timing, activity);
   const missing: Cell = unknown("Non estimée");
   const time: ComparisonGroup = {
     title: "Horaire et demi-tour",
@@ -145,9 +148,9 @@ export function compareRoutes(main: Side, variant: Side, options: CompareOptions
       row("Demi-tour noté", (s) => s.turn),
     ],
     warnings: texts(
-      activity && activity !== "randonnee" && frAtelier.schedule.otherActivity[activity],
+      ...(reference.status === "ok" ? ruleLines(reference.schedule.rule, activity, options.timing.pace) : []),
       options.severalDays && frAtelier.schedule.severalDays,
-      estimate(main.gpx.segments, options.timing).status === "invalid" && fr.sheet.invalidTiming,
+      reference.status === "invalid" && fr.sheet.invalidTiming,
     ),
   };
 

@@ -101,11 +101,11 @@ describe("comparaison d'une variante", () => {
     expect(row(partial, "Montée")!.main).toMatchObject({ status: "a-verifier", why: "altitude incomplète" });
   });
 
-  it("prévient que la règle de durée est celle de la randonnée", () => {
+  it("dit qu'en alpinisme la durée vient de la règle de marche seule", () => {
     const rating: Rating = { ...EMPTY_RATING, activity: "alpinisme" };
     const result = compare(side(climb, rating), side(short, rating));
-    expect(row(result, "Durée estimée")!.main).toMatchObject({ status: "a-verifier", why: "règle de randonnée" });
-    expect(result.groups[2].warnings.join(" ")).toContain("ne vaut pas pour l’alpinisme");
+    expect(row(result, "Durée estimée")!.main).toMatchObject({ status: "a-verifier", why: "règle de marche seule" });
+    expect(result.groups[2].warnings.join(" ")).toContain("Règle de marche seule (Club alpin allemand)");
   });
 
   it("reprend le demi-tour noté sur chaque trace", () => {

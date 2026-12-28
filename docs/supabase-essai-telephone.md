@@ -7,6 +7,7 @@ Comptes : `administrateur.alpisafe@exemple.test`, `gardien.alpisafe@exemple.test
 Tout est fictif, refuges compris. Ils sont nommés « Fiche absente du catalogue » (espace gardien) ou « absent du catalogue » (administration). C'est attendu. Tu ne pourras donc **pas** voir sur téléphone :
 
 - accorder une habilitation : la recherche de l'administration ne propose que les refuges du catalogue ;
+- envoyer une demande de rattachement : la recherche ne propose, elle aussi, que les refuges du catalogue. La demande d'exemple laissée par `--garder` permet d'essayer la réponse de l'administrateur et ce que lit la personne ;
 - le bloc « Déclaré par le refuge » d'une fiche publique : un refuge fictif n'a pas de fiche.
 
 Téléphone : ________ Système : ________ Navigateur et version : ________ Date : ________
@@ -28,7 +29,24 @@ En HTTP, tu peux être déconnecté au bout d'environ une heure : les cookies re
 - [ ] Onglet « À valider » : la proposition « matelas » du contributeur est là. « Accepter ». Tu dois voir « Proposition acceptée ».
 - [ ] Onglet « Habilitations » : la liste montre les habilitations d'essai. Elle se lit et se touche du pouce.
 - [ ] Onglet « Publiées » : choisis un refuge fictif. Ses déclarations en cours et à venir sont là, chacune avec « Retirer ». Ne retire rien : la suite s'en sert.
-- [ ] Les cinq onglets tiennent dans l'écran ou se font défiler.
+- [ ] Les six onglets tiennent dans l'écran ou se font défiler.
+
+## Demande de rattachement
+
+Il faut le fichier 6 sur le projet de test et l'étape 9 relancée avec `--garder`. Compte demandeur : `ordinaire.alpisafe@exemple.test` (ou ton adresse `+ordinaire`).
+
+- [ ] Administrateur, onglet « Demandes » : la demande du compte ordinaire est là, avec son adresse, le rôle voulu et le message. L'écran dit de vérifier le lien par le contact public officiel du refuge.
+- [ ] Refuse-la avec un motif. Elle quitte la liste.
+- [ ] Compte ordinaire, espace gardien : « Mes demandes » montre le refus et le motif. L'écran dit qu'aucun e-mail n'est envoyé.
+- [ ] Le formulaire de demande est ouvert, puisqu'aucun refuge n'est rattaché. La recherche s'utilise au pouce, le clavier ne cache pas le bouton d'envoi.
+
+Ce qui suit demande un refuge du catalogue (voir la décision en fin de page) : sans elle, passe.
+
+- [ ] Compte ordinaire : envoie une demande avec un message. Elle paraît en attente dans « Mes demandes ».
+- [ ] Renvoie une demande pour le même refuge. Elle est refusée : une seule en attente.
+- [ ] Annule-la. L'état passe à annulée.
+- [ ] Envoie-la de nouveau. En administrateur, accepte-la sans publication directe. Le compte ordinaire voit le refuge dans « Mes refuges », et ce qu'il déclare attend une validation.
+- [ ] Retire ensuite l'habilitation. `npm run essai-supabase:menage` ne touche pas ce refuge : la remise à zéro l'efface.
 
 ## Espace gardien (`/fr/refuges/gardien`)
 
@@ -66,7 +84,7 @@ Non essayable ici, sans HTTPS : mode hors ligne du site et géolocalisation.
 
 ## Une décision qui t'appartient : un refuge du catalogue
 
-Elle n'est pas prise par défaut. Avec UN refuge du catalogue et des déclarations inventées, tu pourrais voir sur téléphone l'octroi d'une habilitation et le bloc « Déclaré par le refuge ». Contrepartie : un vrai refuge porte alors, dans ta base de test, des informations fausses. Sur le site, elles ne se voient que depuis ton serveur local, sur ton réseau. N'en fais aucune capture à partager.
+Elle n'est pas prise par défaut. Avec UN refuge du catalogue et des déclarations inventées, tu pourrais voir sur téléphone l'octroi d'une habilitation, l'envoi d'une demande de rattachement et le bloc « Déclaré par le refuge ». Contrepartie : un vrai refuge porte alors, dans ta base de test, des informations fausses. Sur le site, elles ne se voient que depuis ton serveur local, sur ton réseau. N'en fais aucune capture à partager.
 
 Si tu le décides :
 
