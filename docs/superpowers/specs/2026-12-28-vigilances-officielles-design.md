@@ -12,7 +12,13 @@ Conception du 28/12/2026. Sources et conditions : `docs/sources-et-licences.md`,
 
 ## Trois réponses distinctes
 
-« Aucune vigilance lue », « Vigilances non lues » (panne, avis illisible, réponse trop grosse) et « pas encore jusqu'à ce jour » (au-delà du lendemain). Un flux sans mise à jour depuis 18 heures est dit ancien ; une réponse affichée depuis plus de dix minutes est retirée.
+« Aucune vigilance lue », « Vigilances non lues » et « pas encore jusqu'à ce jour » (au-delà du lendemain).
+
+« Aucune vigilance » ne s'écrit que si chaque avis des départements demandés a été lu et compris, pour les jours écrits dans la phrase. Le moindre doute donne « Vigilances non lues » : entrée sans expiration, sans zone ou d'une zone inconnue, adresse d'avis inattendue (jamais appelée), avis illisible, sans bloc français ou d'un niveau inconnu, flux vide, plus de huit départements. Un avis n'est gardé qu'après lecture. Un avis remplacé ou annulé (`references`) ne s'affiche plus.
+
+Tous les jours de la sortie sont regardés, et le premier jour hors de portée est dit. Une sortie passée ou sans date vaut aujourd'hui et demain. Quand la sortie est demain, un avis en cours aujourd'hui est signalé à part.
+
+Un flux sans mise à jour depuis 18 heures est dit ancien et ne permet pas d'écrire « Aucune vigilance ». Une réponse est retirée de l'écran sept minutes après la lecture du flux, cache compris.
 
 ## Limites
 

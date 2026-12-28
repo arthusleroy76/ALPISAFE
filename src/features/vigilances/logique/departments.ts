@@ -26,11 +26,11 @@ function around({ lat, lng }: LatLng): LatLng[] {
 
 export function departmentsAt(points: LatLng[], departments: Department[]): Department[] {
   const probes = points.flatMap(around);
-  return departments.filter(({ rings }) => rings.some((ring) => probes.some(({ lat, lng }) => inside(ring, lng, lat)))).slice(0, MAX_DEPARTMENTS);
+  return departments.filter(({ rings }) => rings.some((ring) => probes.some(({ lat, lng }) => inside(ring, lng, lat))));
 }
 
-/** Une trace en quelques dizaines de points, départ et arrivée compris : assez pour les départements qu'elle traverse. */
-export function sampled<T>(points: T[], count = 40): T[] {
+/** Une trace en deux cents points au plus, départ et arrivée compris : assez pour les départements qu'elle traverse. */
+export function sampled<T>(points: T[], count = 200): T[] {
   if (points.length <= count) return points;
   return Array.from({ length: count }, (_, index) => points[Math.round((index * (points.length - 1)) / (count - 1))]);
 }

@@ -49,7 +49,7 @@ test("aucune vigilance n'est pas un feu vert ; une panne ne se lit pas comme auc
   await open(page);
   const block = page.getByTestId("vigilances");
   await block.getByRole("button", { name: "Voir les vigilances" }).click();
-  await expect(block).toContainText("Aucune vigilance jaune, orange ou rouge lue pour Haute-Savoie dans le flux MeteoAlarm");
+  await expect(block).toContainText("Aucune vigilance jaune, orange ou rouge lue pour Haute-Savoie, pour le ");
   await expect(block).toContainText("Cela ne dit rien du danger en montagne.");
   await relay(page, { status: "failed" }, 502);
   await block.getByRole("button", { name: "Voir les vigilances" }).click();
@@ -76,4 +76,21 @@ test("synthèse : « Rassembler » les demande ; orange en tête, jaune après l
   await gather.click();
   await expect(page.getByTestId("synthesis-vigilances")).toContainText("Vigilance orange avalanches");
   expect(await lower()).toBe(false);
+});
+
+test("sortie de deux jours partant aujourd'hui : la vigilance orange de demain est dite, en tête", async ({ page }) => {
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
+  await relay(page, ok([warning({ level: 3, onset: Date.now() + 86_400_000, expires: Date.now() + 2 * 86_400_000 })]));
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Organisation" }).click();
+  await page.getByLabel("Date de départ").fill(today);
+  await page.getByLabel("Nombre de jours").fill("2");
+  const synthesis = page.getByTestId("synthesis");
+  const open = synthesis.getByRole("button", { name: /Synthèse de la sortie/ });
+  if ((await open.getAttribute("aria-expanded")) !== "true") await open.click();
+  await synthesis.getByRole("button", { name: "Rassembler les infos" }).click();
+  const block = page.getByTestId("synthesis-vigilances");
+  await expect(block).toContainText("Vigilance orange avalanches");
+  await expect(block).not.toContainText("Aucune vigilance");
 });

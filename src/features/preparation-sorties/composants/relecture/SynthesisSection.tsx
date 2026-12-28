@@ -25,7 +25,8 @@ import { askedPoint } from "@/features/webcams/logique/webcams";
 import { today } from "@/features/climat-glaciers/useGlaciers";
 import type { Outing } from "@/features/preparation-sorties/composants/atelier/useOuting";
 import type { VigilanceResult } from "@/features/vigilances/donnees/vigilance";
-import { hasStrong } from "@/features/vigilances/logique/warnings";
+import { hasStrong, lookedDays } from "@/features/vigilances/logique/warnings";
+import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { vigilanceHeading } from "@/shared/i18n/fr-vigilances-titre";
 
 /** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute la page. */
@@ -112,10 +113,11 @@ export function useSynthesis(track: LoadedTrack | null, outing: Outing, sources:
 }
 
 /** Le bloc de tête de « Préparer » : ce qu'AlpiSafe sait de la sortie, source et date par ligne, et ce qu'il ne sait pas. */
-export function SynthesisSection({ track, synthesis, sources, nearby, onAspects }: {
+export function SynthesisSection({ track, synthesis, sources, outing, nearby, onAspects }: {
   track: LoadedTrack;
   synthesis: Synthesis;
   sources: SynthesisSources | null;
+  outing: Outing;
   nearby: SynthesisNearby;
   onAspects: (result: AspectsUnderTrack) => void;
 }) {
@@ -160,12 +162,12 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
   const trackPoints = () => track.gpx.segments.flatMap((segment) => segment.points.map((point) => ({ lat: point.lat, lng: point.lon })));
   const keepVigilances = (result: VigilanceResult) => setVigilances({ gpx: track.gpx, result });
   const vigilanceResult = vigilances?.gpx === track.gpx ? vigilances.result : null;
-  const day = sources?.passage?.input.date ?? "";
-  const strong = vigilanceResult?.status === "ok" && hasStrong(vigilanceResult.warnings, now, day);
+  const outingDays = { date: outing.details.date, days: parseDays(outing.details.days) };
+  const strong = vigilanceResult?.status === "ok" && (({ today, read }) => read.length > 0 && hasStrong(vigilanceResult.warnings, now, [today, ...read]))(lookedDays(outingDays, vigilanceResult.readAt));
   const vigilanceBlock = providers.meteoalarm.enabled && !!start && (
     <div className="stack" data-testid="synthesis-vigilances">
       <h3>{vigilanceHeading}</h3>
-      <Vigilances points={trackPoints()} day={day} result={vigilanceResult} onResult={keepVigilances} />
+      <Vigilances points={trackPoints()} outing={outingDays} result={vigilanceResult} onResult={keepVigilances} />
     </div>
   );
   const notLoaded = synthesis.lines.filter((line) => line.state === "not-loaded").length;

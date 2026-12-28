@@ -10,7 +10,8 @@ export type Warning = {
   id: string; level: Level; type: number; areas: string[];
   onset: number; expires: number; sent: number; sender: string; description: string; instruction: string;
 };
-export type Entry = { url: string; area: string };
+/** `readable` à faux : l'entrée ne dit pas ce qu'elle est ; `live` : pas encore expirée ; `supersedes` : annonce de mise à jour ou d'annulation. */
+export type Entry = { url: string; area: string; sent: number; live: boolean; supersedes: boolean; readable: boolean };
 export type Feed = { updatedAt: number; entries: Entry[] };
 
 /** Nom de département comparable : sans accents, traits d'union ni casse (« Hautes Alpes » et « Hautes-Alpes »). */
@@ -36,38 +37,54 @@ function read(xml: string, root: string): Node | null {
   }
 }
 
-/** `null` : flux illisible. Restent les avis réels, non verts, non annulés et non expirés. */
+const TRIALS = ["Test", "Exercise", "System", "Draft"];
+const TYPES = ["Alert", "Update", "Cancel"];
+
+/** `null` : flux illisible, ou sans aucune entrée. Les essais du service sont écartés, rien d'autre. */
 export function parseFeed(xml: string, now: number): Feed | null {
   const feed = read(xml, "feed");
   const updatedAt = instant(feed?.updated);
-  if (!feed || updatedAt === null) return null;
+  if (!feed || updatedAt === null || feed.entry === undefined) return null;
   const entries = nodes(feed.entry).flatMap((entry) => {
+    const status = text(entry.status);
+    if (TRIALS.includes(status)) return [];
     const link = nodes(entry.link).find((item) => text(item["@_type"]) === "application/cap+xml");
-    const url = text(link?.["@_href"]);
-    const expires = instant(entry.expires);
-    const kept = text(entry.status) === "Actual" && text(entry.message_type) !== "Cancel" && text(entry.severity) !== "Minor" && expires !== null && expires > now;
-    return kept && url ? [{ url, area: text(entry.areaDesc) }] : [];
+    const [sent, expires, type, area] = [instant(entry.sent), instant(entry.expires), text(entry.message_type), text(entry.areaDesc)];
+    const readable = status === "Actual" && TYPES.includes(type) && sent !== null && expires !== null && !!area;
+    return [{ url: text(link?.["@_href"]), area, sent: sent ?? 0, live: expires !== null && expires > now, supersedes: type !== "Alert", readable }];
   });
   return { updatedAt, entries };
 }
 
-/** `null` : avis à écarter (vert, levé, annulé, expiré). `undefined` : illisible, ce qui n'est pas « aucune vigilance ». */
-export function parseCap(xml: string, now: number): Warning | null | undefined {
+/** `replaces` : identifiants des avis que celui-ci remplace ou annule. */
+export type Cap = { id: string; replaces: string[]; warnings: Warning[] };
+
+/** `undefined` : avis illisible ou douteux, ce qui n'est pas « aucune vigilance ». Les avis verts, levés ou expirés n'en donnent aucune. */
+export function parseCap(xml: string, now: number): Cap | undefined {
   const alert = read(xml, "alert");
-  const infos = nodes(alert?.info);
-  const info = infos.find((item) => text(item.language).startsWith("fr")) ?? infos[0];
-  const sent = instant(alert?.sent);
-  if (!alert || !info || sent === null) return undefined;
-  const parameter = (name: string) => Number.parseInt(text(nodes(info.parameter).find((item) => text(item.valueName) === name)?.value), 10);
-  const level = parameter("awareness_level");
-  const type = parameter("awareness_type");
-  const expires = instant(info.expires);
-  const onset = instant(info.onset) ?? instant(info.effective);
-  if (!Number.isInteger(level) || !Number.isInteger(type) || expires === null || onset === null) return undefined;
-  const lifted = text(alert.msgType) === "Cancel" || [info.responseType].flat().includes("AllClear");
-  if (level < 2 || level > 4 || lifted || expires <= now || text(alert.status) !== "Actual") return null;
-  return {
-    id: text(alert.identifier), level: level as Level, type, areas: nodes(info.area).map((area) => text(area.areaDesc)).filter(Boolean),
-    onset, expires, sent, sender: text(info.senderName), description: text(info.description), instruction: text(info.instruction),
-  };
+  const [id, status, type, sent] = [text(alert?.identifier), text(alert?.status), text(alert?.msgType), instant(alert?.sent)];
+  if (!alert || !id || sent === null || !TYPES.includes(type)) return undefined;
+  if (TRIALS.includes(status)) return { id, replaces: [], warnings: [] };
+  if (status !== "Actual") return undefined;
+  const references = text(alert.references).split(/\s+/).filter(Boolean).map((item) => item.split(",")[1]);
+  if (references.some((item) => !item)) return undefined;
+  const replaces = type === "Alert" ? [] : references;
+  if (type === "Cancel") return replaces.length ? { id, replaces, warnings: [] } : undefined;
+  const french = nodes(alert.info).filter((info) => text(info.language).startsWith("fr"));
+  if (!french.length) return undefined;
+  const warnings: Warning[] = [];
+  for (const [index, info] of french.entries()) {
+    if ([info.responseType].flat().includes("AllClear")) continue;
+    const parameter = (name: string) => Number.parseInt(text(nodes(info.parameter).find((item) => text(item.valueName) === name)?.value), 10);
+    const [level, phenomenon] = [parameter("awareness_level"), parameter("awareness_type")];
+    const [expires, onset] = [instant(info.expires), instant(info.onset) ?? instant(info.effective)];
+    const areas = nodes(info.area).map((area) => text(area.areaDesc)).filter(Boolean);
+    if (![1, 2, 3, 4].includes(level) || !Number.isInteger(phenomenon) || expires === null || onset === null || !areas.length) return undefined;
+    if (level === 1 || expires <= now) continue;
+    warnings.push({
+      id: index ? `${id}#${index}` : id, level: level as Level, type: phenomenon, areas, onset, expires, sent,
+      sender: text(info.senderName), description: text(info.description), instruction: text(info.instruction),
+    });
+  }
+  return { id, replaces, warnings };
 }

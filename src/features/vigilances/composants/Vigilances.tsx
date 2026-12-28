@@ -8,14 +8,12 @@ import { useState } from "react";
 import { askVigilances, type VigilanceResult } from "@/features/vigilances/donnees/vigilance";
 import type { LatLng } from "@/features/vigilances/logique/departments";
 import type { Warning } from "@/features/vigilances/logique/vigilance";
-import { isAvalanche, reaches, warningsFor } from "@/features/vigilances/logique/warnings";
+import { isAvalanche, lookedDays, SHOWN_FOR, warningsOn, type OutingDays } from "@/features/vigilances/logique/warnings";
 import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { useNow } from "@/shared/hooks/useNow";
 import { vigilanceTexts as t } from "@/shared/i18n/fr-vigilances";
 
-/** Après dix minutes à l'écran, une vigilance n'est plus montrée sans être relue. */
-const SHOWN_FOR = 10 * 60_000;
 /** Deux parutions par jour, à 6 h et 16 h : au-delà, le flux est dit ancien. Choix d'AlpiSafe. */
 const OLD_FEED = 18 * 3_600_000;
 const moment = (time: number) => formatMoment(time / 1000, "Europe/Paris");
@@ -34,28 +32,34 @@ function WarningCard({ warning }: { warning: Warning }) {
   );
 }
 
-function Result({ result, day, now }: { result: VigilanceResult; day: string; now: number }) {
+const cards = (warnings: Warning[]) => <ul className="forecast-models">{warnings.map((warning) => <WarningCard key={warning.id} warning={warning} />)}</ul>;
+
+function Result({ result, outing, now }: { result: VigilanceResult; outing: OutingDays | null; now: number }) {
   if (result.status === "outside") return <p role="status" className="notice">{t.outside}</p>;
   if (result.status === "failed") return <p role="alert" className="notice notice-warn">{t.failed}</p>;
   if (now - result.readAt > SHOWN_FOR) return <p role="status" className="notice notice-warn">{t.expired}</p>;
-  if (day && !reaches(day, result.readAt)) return <p role="status" className="notice">{t.tooFar(longDate(day))}</p>;
-  const warnings = warningsFor(result.warnings, now, day);
+  const { today, read, beyond } = lookedDays(outing, result.readAt);
+  if (!read.length) return <p role="status" className="notice">{t.tooFar(longDate(beyond!))}</p>;
+  const area = result.departments.join(", ");
+  const warnings = warningsOn(result.warnings, now, read);
+  // Sortie demain : un avis d'aujourd'hui, fini avant elle, se voit quand même.
+  const ongoing = read.includes(today) ? [] : warningsOn(result.warnings, now, [today]).filter((warning) => !warnings.includes(warning));
+  const old = now - result.updatedAt > OLD_FEED;
   return (
     <>
-      {now - result.updatedAt > OLD_FEED && <p role="status" className="notice notice-warn">{t.oldFeed(moment(result.updatedAt))}</p>}
-      {warnings.length ? (
-        <ul className="forecast-models">{warnings.map((warning) => <WarningCard key={warning.id} warning={warning} />)}</ul>
-      ) : (
-        <p role="status" className="notice">{t.none(result.departments.join(", "), moment(result.readAt))}</p>
-      )}
-      <p className="hint">{t.read(result.departments.join(", "), moment(result.readAt))}</p>
+      {old && <p role="status" className="notice notice-warn">{t.oldFeed(moment(result.updatedAt))}</p>}
+      {warnings.length > 0 && cards(warnings)}
+      {!warnings.length && !old && <p role="status" className="notice">{t.none(area, read.map(longDate), moment(result.readAt))}</p>}
+      {beyond && <p role="status" className="notice">{t.partly(longDate(beyond))}</p>}
+      {ongoing.length > 0 && <><p className="notice notice-warn">{t.ongoing}</p>{cards(ongoing)}</>}
+      <p className="hint">{t.read(area, moment(result.readAt))}</p>
     </>
   );
 }
 
 /** `result` tenu par l'appelant : la synthèse le remonte en tête quand le niveau est orange ou rouge. */
-export function Vigilances({ points, day = "", result, onResult }: {
-  points: LatLng[]; day?: string; result: VigilanceResult | null; onResult: (result: VigilanceResult) => void;
+export function Vigilances({ points, outing = null, result, onResult }: {
+  points: LatLng[]; outing?: OutingDays | null; result: VigilanceResult | null; onResult: (result: VigilanceResult) => void;
 }) {
   const [asking, setAsking] = useState(false);
   const now = useNow();
@@ -69,7 +73,7 @@ export function Vigilances({ points, day = "", result, onResult }: {
       <p className="hint">{t.sent}</p>
       <button type="button" className="button" disabled={asking} onClick={() => void ask()}>{t.button}</button>
       <p role="status" className="hint">{asking ? t.asking : ""}</p>
-      {result && <Result result={result} day={day} now={now} />}
+      {result && <Result result={result} outing={outing} now={now} />}
       <p className="hint">{t.scope}</p>
       <p className="hint" lang="en">{t.disclaimer}</p>
       <p className="hint">{t.disclaimerFr}</p>
