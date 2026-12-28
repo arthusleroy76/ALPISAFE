@@ -2,6 +2,7 @@
  * La Suisse à pied (`ch.astra.wanderland`, geo.admin.ch) : itinéraires officiels nommés, sous Opendata BY.
  * La liste arrive sans géométrie ni valeur chiffrée ; le tracé n'est demandé que pour l'itinéraire choisi.
  */
+import { haversineM } from "@/shared/trace/stats";
 import { boxOf, isDay, number, object, text, type Position } from "@/shared/validation/read";
 import { LICENCE_URLS, pageUrlOf, swissFeatureId } from "@/shared/validation/links";
 import type { RouteDetails, RouteSummary } from "./c2c";
@@ -43,6 +44,9 @@ function readLine(value: unknown): Position[] {
   });
 }
 
+const JOIN_M = 10;
+const joins = (a: Position[], b: Position[]) => [a[0], a[a.length - 1]].some((p) => [b[0], b[b.length - 1]].some((q) => haversineM(p, q) <= JOIN_M));
+
 export function parseSwissRoute(json: unknown, modified: string | null): (RouteDetails & { cut: boolean; gaps: boolean }) | null {
   const feature = object(object(json).feature);
   const summary = read(feature);
@@ -65,6 +69,7 @@ export function parseSwissRoute(json: unknown, modified: string | null): (RouteD
     ],
     segments,
     cut: false,
-    gaps: segments.length > 1,
+    // Les parties d’une même ligne se touchent : seul un écart fait un tracé discontinu.
+    gaps: segments.some((line, i) => i > 0 && !joins(segments[i - 1], line)),
   };
 }

@@ -5,8 +5,8 @@ import { routesNear, type NearRoute } from "@/features/itineraires/logique/route
 import { providers as configured, type Providers } from "@/shared/providers";
 
 type Source = "c2c" | "osm" | "ch";
-/** `copies` : tracés OpenStreetMap recopiés de camptocamp, écartés ; `swissCut` : la liste officielle dépasse le plafond. */
-export type RoutesList = { routes: NearRoute[]; missing: Source[]; busy: Source[]; askedAt: number; asked: Source[]; copies: number; swissCut: number };
+/** `copies` : tracés OpenStreetMap recopiés de camptocamp, masqués ; `swissCut` : la liste officielle dépasse le plafond ; `waysCut` : des chemins seuls manquent à la liste. */
+export type RoutesList = { routes: NearRoute[]; missing: Source[]; busy: Source[]; askedAt: number; asked: Source[]; copies: number; swissCut: number; waysCut: boolean };
 export type RouteSheet = { status: "ok"; route: RouteDetails & { cut?: boolean; gaps?: boolean } } | { status: "failed" | "busy" };
 /** Itinéraires camptocamp cherchés par leur nom. */
 export type RouteNameSearch = { status: "ok"; routes: RouteSummary[] } | { status: "failed" | "busy" };
@@ -28,19 +28,6 @@ const thousandth = (bbox: Bbox): Bbox => {
   const [west, south, east, north] = bbox;
   return [round(west, Math.floor), round(south, Math.floor), round(east, Math.ceil), round(north, Math.ceil)];
 };
-
-/**
- * File d'une demande à la fois : le relais Overpass refuse les demandes simultanées (429), même quand le tableau est refermé puis rouvert.
- * Ce que plus personne n'attend (`wanted` faux à son tour) n'est pas demandé et vaut `null`.
- */
-export function createQueue() {
-  let tail: Promise<unknown> = Promise.resolve();
-  return <T>(task: () => Promise<T>, wanted: () => boolean): Promise<T | null> => {
-    const next = tail.then(() => (wanted() ? task() : null));
-    tail = next.catch(() => undefined);
-    return next;
-  };
-}
 
 /**
  * camptocamp et OpenStreetMap (Overpass) par un relais du serveur, La Suisse à pied directement chez geo.admin.ch.
@@ -97,7 +84,7 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
         wanted.map(async (source) => {
           if (source === "c2c") return relay(relayUrl({ bbox: bbox.join(","), activity }), (body) => (Array.isArray(body.routes) ? (body.routes as RouteSummary[]) : null));
           if (source === "ch") {
-            const answer = await (await traces()).swissList(swissOptions, bbox, known).catch(() => ({ status: "failed" as const }));
+            const answer = await traces().then((module) => module.swissList(swissOptions, bbox, known)).catch(() => ({ status: "failed" as const }));
             if (answer.status !== "ok") return answer;
             return { status: "ok" as const, value: answer.routes, outside: answer.outside };
           }
@@ -113,7 +100,9 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
       const asked: Source[] = [];
       let copies = 0;
       let swissCut = 0;
-      const c2cAnswered = answers[wanted.indexOf("c2c")]?.status === "ok";
+      let waysCut = false;
+      const c2c = answers[wanted.indexOf("c2c")];
+      const c2cList = c2c?.status === "ok" ? (c2c.value as RouteSummary[]) : [];
       for (const [index, source] of wanted.entries()) {
         const answer = answers[index];
         if (answer.status !== "ok") {
@@ -121,18 +110,21 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
           continue;
         }
         if ("outside" in answer && answer.outside) continue;
-        asked.push(source);
-        if (source === "c2c") lists.push(answer.value);
-        else if (source === "ch") {
-          swissCut = (await traces()).cutAt(answer.value);
-          lists.push(answer.value);
-        } else {
-          const split = (await traces()).splitOsm(answer.value, c2cAnswered);
-          copies = split.copies;
-          lists.push(...split.lists);
+        try {
+          if (source === "ch") swissCut = (await traces()).cutAt(answer.value);
+          if (source === "osm") {
+            const split = (await traces()).splitOsm(answer.value, c2cList);
+            copies = split.copies;
+            waysCut = split.waysCut;
+            lists.push(...split.lists);
+          } else lists.push(answer.value);
+          asked.push(source);
+        } catch (error) {
+          console.warn(`Liste ${source} non lue`, error);
+          missing.push(source);
         }
       }
-      return { routes: routesNear(lists, center), missing, busy, asked, copies, swissCut, askedAt: now() };
+      return { routes: routesNear(lists, center), missing, busy, asked, copies, swissCut, waysCut, askedAt: now() };
     },
     /** Itinéraires camptocamp dont le nom correspond au texte, par le relais : jamais OpenStreetMap, jamais sans que la personne l'ait demandé. */
     async search(query: string, activity: RouteActivity | ""): Promise<RouteNameSearch> {
@@ -154,7 +146,8 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
           ? await relay(relayUrl({ id: String(summary.id) }), (body) => (body.route ? (body.route as RouteDetails) : null))
           : await (async () => {
               const bbox = thousandth(area.bbox);
-              const way = summary.source === "osm-way" ? await traces() : null;
+              const way = summary.source === "osm-way" ? await traces().catch(() => null) : null;
+              if (summary.source === "osm-way" && !way) return { status: "failed" as const };
               const params = { kind: "routes", bbox: bbox.join(","), activity: "", id: String(summary.id), ...(way ? { element: "way" } : {}) };
               return overpass(params, (json) => (way ? way.parseOverpassWay(json) : parseOverpassRoute(json, bbox)));
             })();

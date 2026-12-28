@@ -227,7 +227,7 @@ export default function SourcesPage() {
         </section>
         <section aria-labelledby="branche">
         <h2 id="branche">Pas encore branché</h2>
-        <p>Pentes publiées par un institut hors de France, mesures de stations, cartes météo animées, radar, {COVERED_AVALANCHE.length ? `bulletins d’avalanche hors ${COVERED_AVALANCHE.join(", ")}` : "bulletins d’avalanche"}, neige, {webcamsConfigured ? "" : "webcams, "}{providers.refuges.enabled && providers.routes.osm.enabled ? "périodes d’ouverture vérifiées des refuges (seule la période déclarée dans OpenStreetMap est lue), tarifs des refuges" : "périodes d’ouverture et tarifs des refuges"}, {providers.routes.ch.enabled ? "fermetures hors des chemins de randonnée suisses" : "fermetures"} et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
+        <p>Pentes publiées par un institut hors de France, mesures de stations, cartes météo animées, radar, {COVERED_AVALANCHE.length ? `bulletins d’avalanche hors ${COVERED_AVALANCHE.join(", ")}` : "bulletins d’avalanche"}, neige, {webcamsConfigured ? "" : "webcams, "}{providers.refuges.enabled && providers.routes.osm.enabled ? "périodes d’ouverture vérifiées des refuges (seule la période déclarée dans OpenStreetMap est lue), tarifs des refuges" : "périodes d’ouverture et tarifs des refuges"}, {providers.routes.ch.enabled ? "fermetures autres que celles transmises à Suisse Rando pour les chemins de randonnée suisses" : "fermetures"} et fond SCAN 25 ne sont pas disponibles. Aucune de ces informations n’est simulée.</p>
         </section>
       </TextPage>
       <SiteFooter />

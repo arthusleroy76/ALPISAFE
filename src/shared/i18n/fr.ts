@@ -57,6 +57,8 @@ export const fr = {
       zone: "Rechercher dans cette zone",
       zoneTitle: "Itinéraires de la zone",
       zoneAsking: "Recherche en cours…",
+      /** Avant le geste : à qui part le rectangle. */
+      sent: (swiss: boolean) => `La recherche envoie un rectangle autour du point à camptocamp et OpenStreetMap, par notre serveur${swiss ? " ; près de la Suisse, France comprise, aussi à geo.admin.ch, depuis ton appareil" : ""}.`,
       zoneNone: "Aucun itinéraire renvoyé ici. Ça ne prouve pas qu’il n’y en a pas.",
       zoneAsked: (sources: string, moment: string) => `Demandé ${moment} · ${sources}.`,
       zoneCut: (shown: number, total: number) => `${shown} affichés sur ${total} reçus. Déplace la carte pour chercher ailleurs.`,
@@ -937,7 +939,14 @@ export const fr = {
     distance: (value: string) => `à ${value} du centre`,
     noPosition: "position inconnue",
     ungraded: "non coté",
-    grade: (value: string, scale: string) => `${value} · ${scale}`,
+    grade: (value: string, scale: string) => {
+      if (scale === "piste:difficulty (OpenStreetMap)") {
+        const ski = ({ novice: "F", easy: "PD", intermediate: "AD", advanced: "D", expert: "TD", freeride: "ED", extreme: "EX" } as Record<string, string>)[value];
+        return ski ? `${value} (OpenStreetMap) : le wiki OSM le rapproche de ${ski}, échelle à ski du CAS` : `${value} (OpenStreetMap), échelle non identifiée`;
+      }
+      if (scale === "via_ferrata_scale (OpenStreetMap)" && /^[0-6]$/.test(value)) return `${value}, échelle OpenStreetMap de 0 à 6 (via_ferrata_scale)`;
+      return `${value} · ${scale}`;
+    },
     heightDiff: (value: string) => `dénivelé positif ${value}`,
     elevationMax: (value: string) => `altitude la plus haute ${value}`,
     /** Formes courtes de la liste ; la fiche garde les mots entiers. */
@@ -961,9 +970,12 @@ export const fr = {
     sheetBusy: { c2c: "Trop de demandes vers camptocamp à la fois : patiente une minute, puis réessaie.", osm: "Le serveur OpenStreetMap est saturé, réessaie dans un moment." },
     modified: {
       c2c: (date: string) => `Fiche modifiée le ${date}`, osm: (date: string) => `liste des chemins modifiée le ${date} (les chemins eux-mêmes peuvent l'avoir été depuis)`,
-      "osm-way": (date: string) => `Chemin modifié dans OpenStreetMap le ${date}. Ce n’est pas la date d’un relevé sur le terrain`,
-      ch: (date: string) => `Couche à jour au ${date} d’après geo.admin.ch. Ce n’est pas la date d’un relevé sur le terrain`,
+      "osm-way": (date: string) => `Chemin modifié dans OpenStreetMap le ${date}`, ch: (date: string) => `Couche à jour au ${date} d’après geo.admin.ch`,
     },
+    /** Après la date d’un chemin seul ou officiel : une phrase à part, jamais collée à la date. */
+    notSurvey: "Ce n’est pas la date d’un relevé sur le terrain.",
+    swissCut: (shown: number, total: number) => `La Suisse à pied : ${total} itinéraires dans la zone, seuls ${shown} sont dans la liste. Déplace la carte pour chercher ailleurs.`,
+    waysCut: "Via ferrata et traces de ski d’OpenStreetMap : il y en a plus que la liste n’en montre. Déplace la carte pour chercher ailleurs.",
     noDate: "Date de modification inconnue",
     old: "ancienne",
     cut: "seule la partie autour de la zone cherchée est chargée",

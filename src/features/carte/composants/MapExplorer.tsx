@@ -32,10 +32,9 @@ import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/
 import { swapRatings } from "@/features/preparation-sorties/logique/sortie/rating";
 import { swapPlans } from "@/features/preparation-sorties/logique/sortie/swap";
 import type { RouteDetails, RouteSummary } from "@/features/itineraires/logique/c2c";
-import { routeToGpx } from "@/features/itineraires/logique/routes";
+import { routeToGpx } from "@/features/itineraires/logique/route-gpx";
 import { routeFileName } from "@/shared/validation/links";
 import { frTraces } from "@/shared/i18n/fr-traces";
-import { COUNTRY_BOUNDS, overlaps, traceBounds } from "@/features/zones-protegees/logique/zones";
 import type { Place } from "@/shared/recherche-lieux/places";
 import { buildProfile } from "@/shared/trace/profile";
 import { computeStats, trackBounds } from "@/shared/trace/stats";
@@ -51,6 +50,8 @@ import { DrawPanel } from "@/features/preparation-sorties/composants/trace/DrawP
 import { useSki } from "@/features/domaines-skiables/composants/useSki";
 import { useParkings } from "@/features/parkings/composants/useParkings";
 import { useZones } from "@/features/zones-protegees/composants/useZones";
+import { useClosures } from "@/features/itineraires/composants/useClosures";
+import { entersSwitzerland } from "@/features/itineraires/logique/closures";
 import type { TouchedZone } from "@/features/zones-protegees/logique/zones";
 import { trackStart, type Parking } from "@/features/parkings/logique/parkings";
 import { GpxPanel, TraceFooter, type LoadedTrack } from "@/features/preparation-sorties/composants/trace/GpxPanel";
@@ -220,6 +221,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [observedOn, setObservedOn] = useState(false);
   const [observedStatus, setObservedStatus] = useState("");
   const zones = useZones();
+  const closures = useClosures();
+  // Calculé une fois par trace : le contour du pays se compare point par point.
+  const swissTrack = useMemo(() => providers.routes.ch.enabled && !!track && entersSwitzerland(track.gpx.segments.map((segment) => segment.points)), [track]);
   /** Parking pointé sur la carte, à côté du repère d'un lieu. Il appartient à la trace à l'écran quand il est posé. */
   const [parked, setParked] = useState<{ lng: number; lat: number; name: string; kind: "parking" | "zone"; track: LoadedTrack | null } | null>(null);
   if (parked && parked.track !== track) setParked(null);
@@ -887,7 +891,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       {routesCode.status}
       {routesCode.module && (
         <routesCode.module.RoutesSection
-          routes={routes} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} onImport={onFile}
+          routes={routes} closures={closures} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} onImport={onFile}
           backLabel={places.state.step === "found" && routes.search.step !== "found" ? fr.routes.backToResults : undefined}
         />
       )}
@@ -925,11 +929,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       {isOpen("zones") && <ZonesSection zones={zones} segments={track.gpx.segments} onShow={showZone} onUnmark={parked?.kind === "zone" ? () => setParked(null) : undefined} />}
     </Fold>
   );
-  const swissBox = providers.routes.ch.enabled && track ? traceBounds(track.gpx.segments) : null;
-  // Seulement quand la trace touche le rectangle suisse : ailleurs, ni bloc ni mot de plus dans l'onglet.
-  const closuresBlock = onTrace && track && swissBox && overlaps(swissBox, COUNTRY_BOUNDS.ch) && (
+  const closuresBlock = onTrace && track && swissTrack && (
     <Fold key="closures" title={frTraces.closuresTitle} open={isOpen("closures")} onToggle={() => toggleFold("closures")}>
-      {isOpen("closures") && <SwissClosures key={track.fileName + track.stats.pointCount} lines={track.gpx.segments.map((segment) => segment.points)} />}
+      {isOpen("closures") && <SwissClosures closures={closures} search={track.gpx.segments} lines={track.gpx.segments.map((segment) => segment.points)} partial={!!(track.gpx.origin?.cut || track.gpx.origin?.gaps)} title="h3" />}
     </Fold>
   );
   const footer = onTrace && (track || !routes.open) && <TraceFooter key="footer" busy={busy} onDemo={track ? undefined : onDemo} onPlaces={() => openTab("explorer")} />;

@@ -8,6 +8,7 @@ import { isOld, routeWarning, sourceDay } from "@/features/itineraires/logique/r
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { formatAmount, formatMoment, formatWhole } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { fr } from "@/shared/i18n/fr";
+import { routeFacts } from "@/shared/i18n/fr-recherche";
 import { frComparateur as t } from "@/shared/i18n/fr-comparateur";
 import { askHighPointWeather, type PointWeather, type RouteWeather } from "@/features/itineraires/donnees/route-weather";
 import type { RouteSheet } from "@/features/itineraires/donnees/routes";
@@ -155,7 +156,7 @@ export default function RouteComparator({ routes, details, onBack }: {
             {row(t.rows.elevationMax, (route) => (route.elevationMax === null ? t.missing : formatElevation(route.elevationMax)))}
             {fromSheet(t.rows.length, (sheet) => {
               const length = lengthOf(sheet as RouteDetails);
-              return length ? <>{formatDistance(length.meters)}<small>{t.lengthFrom[length.from]}{length.partial && ` ; ${t.lengthPartial}`}{length.from === "trace" && length.announced !== null && ` ; ${t.lengthAnnounced(formatDistance(length.announced))}`}</small></> : t.missing;
+              return length ? <>{formatDistance(length.meters)}<small>{t.lengthFrom[length.from]}{length.partial && ` ; ${t.lengthPartial}`}{length.computed && ` ; ${t.lengthComputed(formatDistance(length.computed.meters))}${length.computed.partial ? ` ; ${t.lengthPartial}` : ""}`}</small></> : t.missing;
             })}
             {fromSheet(t.rows.orientation, (sheet) => sheet.orientations?.map((o) => t.orientations[o] ?? o).join(", ") || t.missing)}
             {fromSheet(t.rows.modified, (sheet) => {
@@ -189,6 +190,11 @@ export default function RouteComparator({ routes, details, onBack }: {
           </tbody>
         </table>
       </div>
+      {routes.some((route) => {
+        const sheet = sheets[routeKey(route)];
+        const length = sheet ? lengthOf(sheet) : null;
+        return !!length && (length.from === "trace" || !!length.computed);
+      }) && <p className="hint">{routeFacts.computedLimits}</p>}
       <div className="stack">
         <h4>{t.weather.title}</h4>
         {!providers.weather.enabled ? (

@@ -42,7 +42,7 @@ export function RoutesFilters({ routes, filters, result, open, onToggle, onChang
   const options = filterOptions(routes);
   const set = (change: Partial<RouteFilters>) => onChange({ ...filters, ...change });
   const values = options.scales.find((item) => item.scale === filters.scale)?.values ?? [];
-  const lacks = (criterion: Criterion) => (criterion === "grade" ? f.lacks.grade(filters.scale) : criterion === "length" ? frTraces.lackLength : f.lacks[criterion]);
+  const lacks = (criterion: Criterion) => (criterion === "grade" ? f.lacks.grade(filters.scale) : f.lacks[criterion as Exclude<Criterion, "grade" | "length">]);
   const hasAny = options.activities.length > 0 || options.scales.length > 0 || options.diffUp || options.elevationMax || options.lengthKm;
   if (!hasAny) return null;
   return (
@@ -101,7 +101,8 @@ export function RoutesFilters({ routes, filters, result, open, onToggle, onChang
           </>
         )}
         <Bounds minLabel={f.diffUpMin} maxLabel={f.diffUpMax} value={filters.diffUp} seen={options.diffUp} onChange={(diffUp) => set({ diffUp })} />
-        <Bounds minLabel={frTraces.lengthMin} maxLabel={frTraces.lengthMax} value={filters.lengthKm} seen={options.lengthKm} step={0.5} onChange={(lengthKm) => set({ lengthKm })} />
+        <Bounds minLabel={frTraces.lengthMin} maxLabel={frTraces.lengthMax} value={filters.lengthKm} seen={options.lengthKm} step={0.1} onChange={(lengthKm) => set({ lengthKm })} />
+        {options.lengthKm && <p className="hint">{frTraces.mixedLengths}</p>}
         <Bounds minLabel={f.elevationMin} maxLabel={f.elevationMax} value={filters.elevationMax} seen={options.elevationMax} onChange={(elevationMax) => set({ elevationMax })} />
       </div>
       {result.active.map((criterion) => {
@@ -114,7 +115,7 @@ export function RoutesFilters({ routes, filters, result, open, onToggle, onChang
               type="checkbox" checked={!!filters.showMissing[criterion]}
               onChange={(event) => set({ showMissing: { ...filters.showMissing, [criterion]: event.target.checked } })}
             />
-            <span>{f.showMissing(lacks(criterion), count ?? 0)}</span>
+            <span>{criterion === "length" ? frTraces.showNoLength(count ?? 0) : f.showMissing(lacks(criterion), count ?? 0)}</span>
           </label>
         );
       })}

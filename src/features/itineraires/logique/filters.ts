@@ -28,6 +28,11 @@ const CRITERIA: Criterion[] = ["activity", "grade", "diffUp", "elevationMax", "l
 
 const LETTERS = ["F", "PD", "AD", "D", "TD", "ED", "EX", "ABO"];
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
+/** Ordre du wiki OpenStreetMap pour `piste:difficulty`, du plus facile au plus difficile. */
+const PISTE = ["novice", "easy", "intermediate", "advanced", "expert", "freeride", "extreme"];
+const PISTE_SCALE = "piste:difficulty (OpenStreetMap)";
+/** Une valeur hors de la liste n'a pas de rang : elle ne passe aucune borne et compte comme non cotée. */
+const ranked = (scale: string, value: string) => scale !== PISTE_SCALE || PISTE.includes(value);
 const collator = new Intl.Collator("fr", { numeric: true });
 
 /** « PD+ » → base « PD », signe 1 ; « T3- » → base « T3 », signe −1. */
@@ -39,7 +44,8 @@ function splitGrade(grade: string): { base: string; sign: number } {
 }
 
 /** Ordre d'une même échelle : lettres (F à ABO), chiffres romains, sinon numérique et alphabétique. Le signe − précède, + suit. */
-export function compareGrades(_scale: string, a: string, b: string): number {
+export function compareGrades(scale: string, a: string, b: string): number {
+  if (scale === PISTE_SCALE) return PISTE.indexOf(a) - PISTE.indexOf(b);
   const left = splitGrade(a);
   const right = splitGrade(b);
   for (const table of [LETTERS, ROMAN]) {
@@ -69,7 +75,7 @@ const spread = (values: Array<number | null>): { min: number; max: number } | nu
 /** Ce que les résultats contiennent, et rien d'autre : les choix des filtres en viennent. */
 export function filterOptions(routes: RouteSummary[]): FilterOptions {
   const scales = new Map<string, Set<string>>();
-  for (const { grades } of routes) for (const g of grades) scales.set(g.scale, (scales.get(g.scale) ?? new Set()).add(g.value));
+  for (const { grades } of routes) for (const g of grades) if (ranked(g.scale, g.value)) scales.set(g.scale, (scales.get(g.scale) ?? new Set()).add(g.value));
   return {
     activities: [...new Set(routes.flatMap((r) => r.activities))].sort(),
     scales: [...scales]
@@ -91,7 +97,7 @@ function check(route: RouteSummary, criterion: Criterion, f: RouteFilters): Chec
     case "activity":
       return route.activities.length === 0 ? "missing" : route.activities.includes(f.activity) ? "yes" : "no";
     case "grade": {
-      const own = route.grades.filter((g) => g.scale === f.scale);
+      const own = route.grades.filter((g) => g.scale === f.scale && ranked(g.scale, g.value));
       if (own.length === 0) return "missing";
       const fits = own.some((g) => (!f.gradeFrom || compareGrades(f.scale, g.value, f.gradeFrom) >= 0) && (!f.gradeTo || compareGrades(f.scale, g.value, f.gradeTo) <= 0));
       return fits ? "yes" : "no";

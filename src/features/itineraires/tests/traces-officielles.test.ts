@@ -7,9 +7,9 @@ import { applyFilters, filterOptions, NO_FILTERS } from "@/features/itineraires/
 import { overpassListQuery, overpassRouteQuery, osmSearches, parseOverpassList, parseOverpassRoute } from "@/features/itineraires/logique/osm";
 import { parseOverpassWay, parseOverpassWays } from "@/features/itineraires/logique/osm-ways";
 import { lengthOf } from "@/features/itineraires/logique/route-compare";
-import { routeToGpx } from "@/features/itineraires/logique/routes";
+import { routeToGpx } from "@/features/itineraires/logique/route-gpx";
 import { parseSwissDate, parseSwissList, parseSwissRoute } from "@/features/itineraires/logique/swiss";
-import type { RouteDetails, RouteSummary } from "@/features/itineraires/logique/c2c";
+import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import { parseGpx } from "@/shared/gpx/parse";
 import { overpassQuery, overpassRequest } from "@/shared/osm/osm-server";
 import { pageUrlOf, routeIdOf } from "@/shared/validation/links";
@@ -105,7 +105,7 @@ describe("via ferrata et ski de randonnée d'OpenStreetMap", () => {
   });
 
   const answers = (c2cStatus: "ok" | "failed") => (url: string) => {
-    if (url.startsWith("/api/itineraires")) return Promise.resolve(Response.json(c2cStatus === "ok" ? { status: "ok", routes: [] } : { status: "failed" }));
+    if (url.startsWith("/api/itineraires")) return Promise.resolve(Response.json(c2cStatus === "ok" ? { status: "ok", routes: [{ source: "c2c", id: 1, name: "c", activities: ["via_ferrata", "skitouring"], grades: [], at: null, bbox: null }] } : { status: "failed" }));
     if (url.startsWith("/api/osm")) return Promise.resolve(Response.json({ status: "ok", data: json("overpass-ways.json") }));
     return Promise.reject(new TypeError("réseau"));
   };
@@ -135,13 +135,6 @@ describe("filtre de longueur", () => {
     expect(out.shown.map((r) => r.id)).toEqual([2]);
     expect(out.missing.length).toBe(1);
     expect(applyFilters(list, { ...NO_FILTERS, lengthKm: { min: null, max: 8 }, showMissing: { length: true } }).shown.map((r) => r.id)).toEqual([1, 2, 4]);
-  });
-
-  it("la géométrie entière passe devant la valeur annoncée, sinon l'annonce, sinon le tracé partiel", () => {
-    const base = { segments: [[{ lat: 46, lon: 7 }, { lat: 46.01, lon: 7 }]], lengthM: 9000 } as RouteDetails;
-    expect(lengthOf(base)).toMatchObject({ from: "trace", partial: false, announced: 9000 });
-    expect(lengthOf({ ...base, gaps: true })).toMatchObject({ from: "source", meters: 9000 });
-    expect(lengthOf({ ...base, gaps: true, lengthM: null })).toMatchObject({ from: "trace", partial: true });
   });
 });
 

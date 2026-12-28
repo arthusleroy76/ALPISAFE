@@ -31,7 +31,7 @@ export function routesDisclosure({ c2c, osm, ch = false }: { c2c: boolean; osm: 
       ? `OpenStreetMap reçoit par Overpass, par le serveur d’AlpiSafe, ${c2c ? "le même rectangle" : `un rectangle d’environ ${SIDE} de côté autour du centre de la carte`} pour les sentiers balisés, les via ferrata et les traces de ski de randonnée, selon l’activité ; pour chaque fiche que tu ouvres, son numéro et ce rectangle élargi de ${MARGIN} de chaque côté, soit environ ${WIDE_SIDE} de côté.`
       : "",
     ch
-      ? "geo.admin.ch reçoit, directement depuis ton appareil et avec l’adresse de connexion comme toute requête web, le rectangle de la recherche quand il touche la Suisse, puis le numéro de l’itinéraire officiel que tu ouvres ; pour les fermetures et déviations, seulement au clic, le rectangle qui entoure l’itinéraire ou ta trace."
+      ? "geo.admin.ch reçoit, directement depuis ton appareil et avec l’adresse de connexion comme toute requête web, le rectangle de la recherche quand il est en Suisse, au Liechtenstein ou près d’eux, France comprise, puis le numéro de l’itinéraire officiel que tu ouvres ; pour les fermetures et déviations, seulement au clic, le rectangle qui entoure un itinéraire ou ta trace passant par ces deux pays."
       : "",
     ch ? "Ni les points de ta trace ni ta position ne sont joints." : "Ni ta trace ni ta position ne sont jointes.",
   ].filter(Boolean).join(" ");
@@ -42,6 +42,9 @@ export function routesDisclosure({ c2c, osm, ch = false }: { c2c: boolean; osm: 
     description: "les itinéraires en ligne",
     sent,
     kept,
-    guarantee: "Un itinéraire en ligne est un tracé de contributeurs, approximatif et non vérifié par AlpiSafe : il peut être ancien, faux, ou passer sur un terrain qui a changé.",
+    guarantee: [
+      c2c || osm ? `Un itinéraire en ligne ${[c2c ? "de camptocamp" : "", osm ? "d’OpenStreetMap" : ""].filter(Boolean).join(" ou ")} est un tracé de contributeurs, approximatif et non vérifié par AlpiSafe : il peut être ancien, faux, ou passer sur un terrain qui a changé.` : "",
+      ch ? "Le tracé de La Suisse à pied est officiel, publié par l’OFROU, les cantons et SuisseMobile : non vérifié par AlpiSafe, il est mis à jour une fois par an." : "",
+    ].filter(Boolean).join(" "),
   };
 }

@@ -2,7 +2,7 @@
  * geo.admin.ch, interrogé par le navigateur : un rectangle, des pages, jamais de quadrillage (règles d'usage).
  * Chargé à la demande : la page « Préparer » n'a pas la place de ce code.
  */
-import { CLOSURES_LAYER, parseClosures, type Closure } from "@/features/itineraires/logique/closures";
+import { CLOSURES_LAYER, entersSwitzerland, parseClosures, type Closure } from "@/features/itineraires/logique/closures";
 import { parseSwissDate, parseSwissList, parseSwissRoute, SWISS_LAYER } from "@/features/itineraires/logique/swiss";
 import type { RouteDetails, RouteSummary } from "@/features/itineraires/logique/c2c";
 import { COUNTRY_BOUNDS, overlaps, traceBounds, type Bounds } from "@/features/zones-protegees/logique/zones";
@@ -12,6 +12,8 @@ import { swissFeatureId } from "@/shared/validation/links";
 /** Plafond du service par demande, et nombre de pages au-delà duquel la liste est tenue pour coupée. */
 const PAGE = 200;
 const PAGES = 5;
+/** En degrés, environ 150 à 200 m : plus large que la distance comparée. */
+const PAD = 0.002;
 
 /** `outside` : le rectangle est hors du pays, rien n'a été demandé. */
 export type SwissList = { status: "ok"; routes: RouteSummary[]; outside?: true } | { status: "busy" | "failed" };
@@ -79,8 +81,10 @@ export function createSwiss({ provider = configured.routes.ch, fetcher = fetch, 
       }
     },
     async closures(lines: Array<Array<{ lat: number; lon: number }>>): Promise<ClosuresAnswer> {
-      const box = traceBounds(lines.map((points) => ({ points })));
-      if (!box || !overlaps(box, COUNTRY_BOUNDS.ch)) return { status: "outside" };
+      // Le rectangle dépasse le tracé d'au moins `PAD` de chaque côté : un signalement au bord est demandé.
+      const corners = lines.flat().flatMap(({ lat, lon }) => [{ lat: lat - PAD, lon: lon - PAD }, { lat: lat + PAD, lon: lon + PAD }]);
+      const box = traceBounds([{ points: corners }]);
+      if (!box || !entersSwitzerland(lines)) return { status: "outside" };
       try {
         const found = await identify(CLOSURES_LAYER, box, true, parseClosures);
         return found ? { status: "ok", closures: found.items, truncated: found.truncated, readAt: now() } : { status: "failed" };

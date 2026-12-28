@@ -2,8 +2,8 @@
  * Fermetures et déviations des chemins suisses signalées à Suisse Rando (`ch.astra.wanderland-sperrungen_umleitungen`).
  * Le texte est celui de la source, en entier. Une liste vide ne dit rien de l'état d'un chemin.
  */
-import { haversineM } from "@/shared/trace/stats";
-import { number, object, text, type Position } from "@/shared/validation/read";
+import { isInSwitzerland } from "@/features/carte/logique/basemap";
+import { isDay, number, object, text, type Position } from "@/shared/validation/read";
 
 export const CLOSURES_LAYER = "ch.astra.wanderland-sperrungen_umleitungen";
 /** En deçà, le signalement est listé comme proche du tracé ; au-delà, il est seulement compté. */
@@ -18,7 +18,12 @@ export type Closure = Wording & {
   link: string;
   /** Page citée par la source, quand elle en donne une. */
   more: string | null;
+  /** État de validation écrit par la source (« validé », « provisoire »), ou vide. */
+  state: string;
+  /** Tronçon fermé. */
   lines: Position[][];
+  /** Déviation publiée avec lui. */
+  detour: Position[][];
 };
 
 const wording = (p: Record<string, unknown>, lang: "fr" | "de"): Wording => ({
@@ -39,11 +44,16 @@ function readLines(geometry: unknown): Position[][] {
   });
 }
 
-/** `null` : réponse illisible, jamais « aucune fermeture ». Un seul signalement sans contour lisible suffit. */
+/**
+ * `null` : réponse illisible, jamais « aucune fermeture ». Un seul signalement sans contour lisible suffit.
+ * La source publie le tronçon fermé (`closed_way`) et sa déviation (`detour`) à part, avec le même texte : ils sont réunis.
+ */
 export function parseClosures(json: unknown): Closure[] | null {
   const results = object(json).results;
   if (!Array.isArray(results)) return null;
   const closures: Closure[] = [];
+  const detours: Array<{ key: string; closure: Closure }> = [];
+  const keys = new Map<Closure, string>();
   for (const result of results) {
     const { featureId, id, geometry, properties } = object(result);
     const own = number(featureId ?? id);
@@ -51,18 +61,59 @@ export function parseClosures(json: unknown): Closure[] | null {
     if (own === null || !lines.length) return null;
     const p = object(properties);
     const more = text(p.url1_link_fr);
-    closures.push({
-      id: own, ...wording(p, "fr"), german: wording(p, "de"), provider: text(p.content_provider_fr), lines,
+    const isDetour = p.label === "detour";
+    const closure: Closure = {
+      id: own, ...wording(p, "fr"), german: wording(p, "de"), provider: text(p.content_provider_fr),
       link: `https://map.geo.admin.ch/?${CLOSURES_LAYER}=${own}&lang=fr`,
       more: more.startsWith("https://") ? more : null,
-    });
+      state: text(p.state_validate_fr),
+      lines: isDetour ? [] : lines,
+      detour: isDetour ? lines : [],
+    };
+    const key = JSON.stringify([closure.german, closure.provider]);
+    if (isDetour) detours.push({ key, closure });
+    else {
+      keys.set(closure, key);
+      closures.push(closure);
+    }
+  }
+  for (const { key, closure } of detours) {
+    const closed = closures.find((other) => keys.get(other) === key && !other.detour.length);
+    if (closed) closed.detour = closure.detour;
+    else closures.push(closure);
   }
   return closures;
 }
 
-const METERS_PER_DEGREE = 111_320;
+const RANGE = /^(\d{2})\.(\d{2})\.(\d{4})\s*[–-]\s*(\d{2})\.(\d{2})\.(\d{4})$/;
 
-function toSegmentM(p: Position, a: Position, b: Position): number {
+/** Ce que la période de la source permet de dire le jour donné, seulement quand elle porte deux dates lisibles. */
+export function periodState(duration: string, today: string): "ended" | "upcoming" | null {
+  const [, d1, m1, y1, d2, m2, y2] = RANGE.exec(duration.trim()) ?? [];
+  const [from, to] = [`${y1}-${m1}-${d1}`, `${y2}-${m2}-${d2}`];
+  if (!isDay(from) || !isDay(to)) return null;
+  return today > to ? "ended" : today < from ? "upcoming" : null;
+}
+
+/** Rectangle du Liechtenstein, que le contour simplifié de la Suisse laisse en partie dehors. */
+const inLiechtenstein = (lat: number, lon: number) => lat >= 47.05 && lat <= 47.27 && lon >= 9.47 && lon <= 9.64;
+/** Pas d'échantillonnage d'un long segment, en degrés (quelques centaines de mètres). */
+const STEP = 0.005;
+
+/** Le tracé entre-t-il en Suisse ou au Liechtenstein ? Contour simplifié, précis à quelques kilomètres. */
+export function entersSwitzerland(lines: Position[][]): boolean {
+  const inside = (lat: number, lon: number) => isInSwitzerland(lon, lat) || inLiechtenstein(lat, lon);
+  return lines.some((line) => line.some((b, i) => {
+    const a = line[i - 1] ?? b;
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(b.lat - a.lat), Math.abs(b.lon - a.lon)) / STEP));
+    return Array.from({ length: steps }, (_, k) => (k + 1) / steps).some((t) => inside(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t));
+  }));
+}
+
+const METERS_PER_DEGREE = 111_320;
+type Segment = [Position, Position];
+
+function toSegmentM(p: Position, [a, b]: Segment): number {
   const k = Math.cos((p.lat * Math.PI) / 180);
   const [ax, ay] = [(a.lon - p.lon) * k, a.lat - p.lat];
   const [dx, dy] = [(b.lon - a.lon) * k, b.lat - a.lat];
@@ -71,21 +122,41 @@ function toSegmentM(p: Position, a: Position, b: Position): number {
   return Math.hypot(ax + t * dx, ay + t * dy) * METERS_PER_DEGREE;
 }
 
-/** Un point de `points` à moins de `meters` d'une des lignes. */
-const touches = (points: Position[], lines: Position[][], meters: number) =>
-  points.some((p) => lines.some((line) =>
-    line.length === 1 ? haversineM(p, line[0]) <= meters : line.some((b, i) => i > 0 && toSegmentM(p, line[i - 1], b) <= meters)));
+/** De quel côté de la droite (a, b) se trouve p. */
+const side = (a: Position, b: Position, p: Position) => Math.sign((b.lon - a.lon) * (p.lat - a.lat) - (b.lat - a.lat) * (p.lon - a.lon));
+const cross = ([a, b]: Segment, [c, d]: Segment) => side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+const close = (s: Segment, t: Segment, meters: number) =>
+  cross(s, t) || toSegmentM(s[0], t) <= meters || toSegmentM(s[1], t) <= meters || toSegmentM(t[0], s) <= meters || toSegmentM(t[1], s) <= meters;
 
-export function closuresNear(closures: Closure[], trace: Position[][], meters = NEAR_TRACE_M): { near: Closure[]; farther: number } {
-  const near = closures.filter(({ lines }) => {
-    const all = lines.flat();
-    const margin = (meters / METERS_PER_DEGREE) * 2;
-    const [south, north] = [Math.min(...all.map((p) => p.lat)) - margin, Math.max(...all.map((p) => p.lat)) + margin];
-    const [west, east] = [Math.min(...all.map((p) => p.lon)) - margin, Math.max(...all.map((p) => p.lon)) + margin];
-    // Les segments de la trace hors du rectangle du signalement ne sont pas comparés.
-    const around = trace.map((line) => line.filter((_, i) => [line[i - 1], line[i], line[i + 1]].some((p) => p && p.lat >= south && p.lat <= north && p.lon >= west && p.lon <= east)));
-    // Dans les deux sens : une ligne peu détaillée peut passer entre deux points de l'autre.
-    return around.some((line) => line.length > 0 && (touches(line, lines, meters) || touches(all, [line], meters)));
-  });
-  return { near, farther: closures.length - near.length };
+/** Un point seul fait un segment de longueur nulle. */
+const segmentsOf = (lines: Position[][]): Segment[] =>
+  lines.flatMap((line) => (line.length === 1 ? [[line[0], line[0]] as Segment] : line.slice(1).map((b, i) => [line[i], b] as Segment)));
+
+function touches(trace: Segment[], lines: Position[][], meters: number): boolean {
+  const marks = segmentsOf(lines);
+  if (!marks.length) return false;
+  const all = lines.flat();
+  // La longitude se resserre avec la latitude : la marge est doublée.
+  const margin = (meters / METERS_PER_DEGREE) * 2;
+  const [south, north] = [Math.min(...all.map((p) => p.lat)) - margin, Math.max(...all.map((p) => p.lat)) + margin];
+  const [west, east] = [Math.min(...all.map((p) => p.lon)) - margin, Math.max(...all.map((p) => p.lon)) + margin];
+  // Chaque paire de points consécutifs est gardée entière : un segment peut traverser sans sommet dans le rectangle.
+  return trace
+    .filter(([a, b]) => Math.max(a.lat, b.lat) >= south && Math.min(a.lat, b.lat) <= north && Math.max(a.lon, b.lon) >= west && Math.min(a.lon, b.lon) <= east)
+    .some((segment) => marks.some((mark) => close(segment, mark, meters)));
+}
+
+/** `detourOnly` : signalements proches par leur seule déviation, le tronçon fermé restant plus loin. */
+export function closuresNear(closures: Closure[], trace: Position[][], meters = NEAR_TRACE_M): { near: Closure[]; farther: number; detourOnly: number[] } {
+  const own = segmentsOf(trace);
+  const near: Closure[] = [];
+  const detourOnly: number[] = [];
+  for (const closure of closures) {
+    if (touches(own, closure.lines, meters)) near.push(closure);
+    else if (touches(own, closure.detour, meters)) {
+      near.push(closure);
+      detourOnly.push(closure.id);
+    }
+  }
+  return { near, farther: closures.length - near.length, detourOnly };
 }

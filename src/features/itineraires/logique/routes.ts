@@ -1,12 +1,10 @@
 /**
- * Liste commune des itinéraires en ligne, et GPX qui garde leur provenance.
+ * Liste commune des itinéraires en ligne. Le GPX est dans `route-gpx.ts`, à part : il pèse sur « Préparer ».
  * Le tri ne dit rien de la qualité d'un tracé : seule la distance compte.
  */
-import type { ParsedGpx, RouteOrigin, TrackSegment } from "@/shared/gpx/types";
-import { buildGpx } from "@/features/preparation-sorties/logique/sortie/export-gpx";
 import { OLD_AFTER_YEARS } from "@/features/preparation-sorties/logique/sortie/rating";
 import { haversineM } from "@/shared/trace/stats";
-import type { RouteDetails, RouteSummary } from "./c2c";
+import type { RouteSummary } from "./c2c";
 import { distanceToBboxM } from "@/shared/geo/geo";
 import { isDay } from "@/shared/validation/read";
 
@@ -22,12 +20,12 @@ function distance(route: RouteSummary, center: { lat: number; lng: number }): nu
   return route.at ? haversineM({ lat: center.lat, lon: center.lng }, route.at) : Number.POSITIVE_INFINITY;
 }
 
-/** Les listes des sources, plafonnées chacune puis triées par distance au centre ; sans position en dernier. */
+/** Les listes des sources, chacune triée par distance puis plafonnée, et le tout trié ; sans position en dernier. */
 export function routesNear(lists: RouteSummary[][], center: { lat: number; lng: number }): NearRoute[] {
+  const byDistance = (a: NearRoute, b: NearRoute) => a.distanceM - b.distanceM;
   return lists
-    .flatMap((list) => list.slice(0, MAX_PER_SOURCE))
-    .map((route) => ({ ...route, distanceM: distance(route, center) }))
-    .sort((a, b) => a.distanceM - b.distanceM);
+    .flatMap((list) => list.map((route) => ({ ...route, distanceM: distance(route, center) })).sort(byDistance).slice(0, MAX_PER_SOURCE))
+    .sort(byDistance);
 }
 
 /**
@@ -56,24 +54,4 @@ const DAY = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", ye
 /** « 6 novembre 2020 » ; `null` pour un jour absent ou impossible, qui ne doit jamais faire tomber l'écran. */
 export function sourceDay(day: string | null): string | null {
   return isDay(day) ? DAY.format(new Date(`${day}T00:00:00Z`)).replace(/^1 /, "1er ") : null;
-}
-
-/** Un `trkseg` par segment, jamais reliés ; la provenance reste dans le fichier. */
-export function routeToGpx(
-  details: RouteDetails & { cut?: boolean; gaps?: boolean },
-  copied: string,
-  elevations: Array<Array<number | null>> = [],
-): string {
-  const segments: TrackSegment[] = details.segments.map((points, s) => ({
-    source: "track",
-    name: details.name,
-    points: points.map((p, i) => ({ lat: p.lat, lon: p.lon, ele: elevations[s]?.[i] ?? null, time: null })),
-  }));
-  const origin: RouteOrigin = {
-    source: details.source, id: details.id, name: details.name, pageUrl: details.pageUrl, licence: details.licence,
-    modified: details.modified, copied, grades: details.grades, cut: details.cut ?? false, gaps: details.gaps ?? false,
-    ...(details.authors?.length ? { authors: details.authors } : {}),
-  };
-  const gpx: ParsedGpx = { name: details.name, segments, waypoints: [], warnings: [], origin };
-  return buildGpx({ name: details.name, gpx, checkpoints: [] });
 }

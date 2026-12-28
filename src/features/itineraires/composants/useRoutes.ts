@@ -4,7 +4,9 @@ import { NO_FILTERS, type RouteFilters } from "@/features/itineraires/logique/fi
 import { areaAround } from "@/shared/geo/geo";
 import { toggleSelection } from "@/features/itineraires/logique/route-compare";
 import type { NearRoute } from "@/features/itineraires/logique/routes";
-import { createQueue, createRoutes, type RouteSheet, type RoutesList } from "@/features/itineraires/donnees/routes";
+import type { RouteSheet, RoutesList } from "@/features/itineraires/donnees/routes";
+import { lazyRoutes } from "@/features/itineraires/donnees/routes-lazy";
+import { createQueue } from "@/features/itineraires/logique/queue";
 
 type Area = ReturnType<typeof areaAround>;
 /** `refreshing` : on redemande les sources qui ont manqué, la liste et la fiche ouverte restent à l'écran. */
@@ -15,7 +17,7 @@ export type OpenRoute = { route: RouteSummary; area: Area; askedAt: number } & (
 
 /** Rien ne part sans un geste, et rien n'est gardé après la page. */
 export function useRoutes() {
-  const [client] = useState(() => createRoutes());
+  const [client] = useState(() => lazyRoutes());
   const [queue] = useState(createQueue);
   const [search, setSearch] = useState<RouteSearch>({ step: "idle" });
   const [open, setOpen] = useState<OpenRoute | null>(null);

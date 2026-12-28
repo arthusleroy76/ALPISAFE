@@ -47,15 +47,22 @@ test("trace en Suisse : rien ne part sans clic, puis le texte entier des signale
   expect(asked).toEqual([]);
   await button.click();
   const block = page.locator(".closures");
-  await expect(block.getByRole("status")).toHaveText("1 signalement à moins de 100 m de ce tracé.");
+  await expect(block.getByRole("status")).toHaveText("1 signalement à moins de 100 m de la ligne de ce tracé.");
+  await expect(button).toBeFocused();
+  await expect(block).toContainText("La partie du tracé hors de Suisse et du Liechtenstein n’est pas couverte.");
   await expect(block).toContainText("La gorge de Choleren n'est pas accessible en hiver.");
   await expect(block).toContainText("jusqu'au printemps");
   await expect(block).toContainText("lue le");
   await expect(block.getByRole("link", { name: /Voir sur map\.geo\.admin\.ch/ }).first()).toHaveAttribute("href", /sperrungen_umleitungen=2123406/);
   await expect(block.getByText("2 autres signalements dans le rectangle du tracé, à plus de 100 m")).toBeVisible();
   expect((await block.getByText("Texte allemand d’origine").first().boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  expect(asked.map((url) => url.searchParams.get("geometry"))).toHaveLength(1);
+  await expect(block.getByRole("heading", { level: 3, name: "Adelboden: Cholerenschlucht" })).toBeVisible();
   await noAxeViolation(page);
+  // Replié puis rouvert : la réponse est là, rien ne repart.
+  await closuresToggle(page).click();
+  await closuresToggle(page).click();
+  await expect(block.getByRole("status")).toContainText("1 signalement");
+  expect(asked.map((url) => url.searchParams.get("geometry"))).toHaveLength(1);
   expect(network.unexpected).toEqual([]);
 });
 
@@ -75,6 +82,20 @@ test("trace hors de Suisse : pas de bloc des fermetures", async ({ page }) => {
   await expect(closuresToggle(page)).toHaveCount(0);
 });
 
+test("trace à Chamonix : dans le rectangle suisse, mais pas en Suisse, donc pas de bloc des fermetures", async ({ page }) => {
+  const asked = await swiss(page);
+  await openMap(page);
+  await importTrack(page, "traces/trace-chamonix.gpx");
+  await expect(page.getByRole("button", { name: "Zones protégées" })).toBeVisible();
+  await expect(closuresToggle(page)).toHaveCount(0);
+  expect(asked).toEqual([]);
+});
+
+test("« Préparer » dit à qui part le rectangle avant la recherche", async ({ page }) => {
+  await page.goto("/fr/preparer");
+  await expect(page.getByText("près de la Suisse, France comprise, aussi à geo.admin.ch")).toBeVisible();
+});
+
 test("La Suisse à pied dans la zone : liste sans tracé, puis fiche officielle datée avec sa longueur", async ({ page }) => {
   const asked = await swiss(page);
   await openSwissTrack(page);
@@ -89,6 +110,7 @@ test("La Suisse à pied dans la zone : liste sans tracé, puis fiche officielle 
   await expect(card).toContainText("Tracé officiel publié par l'OFROU");
   await expect(card).toContainText("Couche à jour au 25 février 2026");
   await expect(card).toContainText("calculée sur le tracé reçu");
+  await expect(card).toContainText("Calculée à plat sur la ligne reçue");
   await expect(card.getByRole("heading", { name: "Fermetures et déviations (Suisse)" })).toBeVisible();
   await expect(card.getByRole("link", { name: "© OFROU, canton, SuisseMobile (Opendata BY)" })).toBeVisible();
   await noAxeViolation(page);
@@ -108,10 +130,11 @@ test("filtre de longueur : les tracés mesurés sont filtrés, les autres compt�
   await searchZone(page);
   const list = section(page).getByRole("list", { name: "Itinéraires trouvés" });
   await expect(list).toContainText("Via Ferrata des Evettes");
-  await expect(list).toContainText("sur le tracé");
-  await expect(section(page).getByText("1 tracé OpenStreetMap recopié de camptocamp n’est pas répété.")).toBeVisible();
+  await expect(list).toContainText("longueur de ce seul chemin, pas de la course entière");
+  await expect(section(page).getByText("Calculée à plat sur la ligne reçue")).toBeVisible();
+  await expect(section(page).getByText("1 tracé OpenStreetMap recopié de camptocamp est masqué.")).toBeVisible();
   await section(page).getByRole("button", { name: /Filtrer les résultats/ }).click();
   await section(page).getByRole("spinbutton", { name: "Longueur maximum (km)" }).fill("0.1");
   await expect(section(page).getByText("Via Ferrata des Evettes")).toHaveCount(0);
-  await expect(section(page).getByRole("checkbox", { name: /sans longueur dans la source/ })).toBeVisible();
+  await expect(section(page).getByRole("checkbox", { name: /sans longueur dans la liste reçue/ })).toBeVisible();
 });
