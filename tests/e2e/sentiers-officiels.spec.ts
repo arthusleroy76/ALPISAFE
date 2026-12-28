@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { parseHgRoute, parsePacaList, parsePacaRoute } from "../../src/features/itineraires/logique/official";
+import { parsePacaList, parsePacaRoute } from "../../src/features/itineraires/logique/official";
 import { expect, importTrack, openMap, readCenter, searchZone, settled, test } from "./support";
 
 const paca = JSON.parse(readFileSync("src/features/itineraires/tests/fixtures/paca-wfs.json", "utf8"));
