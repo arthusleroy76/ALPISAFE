@@ -28,6 +28,7 @@ const ZonesSection = dynamic(() => import("@/features/zones-protegees/composants
 export type SynthesisNearby = {
   /** `null` sans source de parkings. */
   parkings: Parkings | null;
+  outingDate: string;
   roads: RoadsNearby;
   zones: Zones;
   isOpen: (key: string) => boolean;
@@ -90,7 +91,7 @@ export function useNearbyRubrics(track: LoadedTrack, nearby: SynthesisNearby): N
   if (start && parkings) {
     rubrics.push({
       key: "parkings", ...parkingsRubric(parkings.search, parkings.stops.search, start),
-      content: () => <ParkingsSection parkings={parkings} origin="start" point={start} onShow={nearby.onShowParking} onUnmark={nearby.onUnmarkParking} />,
+      content: () => <ParkingsSection parkings={parkings} origin="start" point={start} outingDate={nearby.outingDate} onShow={nearby.onShowParking} onUnmark={nearby.onUnmarkParking} />,
     });
   }
   if (start) rubrics.push({ key: "roads", ...roadsRubric(roads.search, start, now, areas?.[0] ?? null), content: () => <RoutesSection roads={roads} point={start} /> });

@@ -16,7 +16,11 @@ const LINE_ROUTES = "bus|trolleybus|share_taxi|train|light_rail|tram|funicular|f
 
 export type StopKind = "station" | "halt" | "bus_station" | "lift" | "tram" | "ferry" | "bus";
 
+export type LinePage = { lines: string[]; url: string };
+
 export type Stop = LatLng & {
+  /** Toutes les positions réunies sous cet arrêt (deux côtés d'une route), la plus proche d'abord. */
+  positions: LatLng[];
   id: number;
   type: "node" | "way" | "relation";
   kind: StopKind;
@@ -27,6 +31,8 @@ export type Stop = LatLng & {
   networks: string[];
   operators: string[];
   website: string | null;
+  /** Fiches de ligne déclarées sur les relations qui desservent l'arrêt. */
+  pages: LinePage[];
   modified: string | null;
 };
 
@@ -71,8 +77,36 @@ const KINDS: Array<[StopKind, (tags: Record<string, unknown>) => boolean]> = [
 
 const list = (value: unknown) => text(value).split(";").map((part) => part.trim()).filter(Boolean);
 const distinct = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
-/** Une clé peut porter plusieurs adresses (« a ; b ») : la première en http(s), clé par clé. */
-const webAddress = (...values: unknown[]) => values.flatMap(list).find((value) => /^https?:\/\/\S+$/i.test(value)) ?? null;
+/** Une clé peut porter plusieurs adresses (« a ; b ») : toutes celles en http(s), clé par clé. */
+const webAddresses = (...values: unknown[]) => values.flatMap(list).filter((value) => /^https?:\/\/\S+$/i.test(value));
+const webAddress = (...values: unknown[]) => webAddresses(...values)[0] ?? null;
+/** Saison écrite dans un nom de fichier : « 2024_25 », « 2025_2026 », « 2025-26 ». */
+const SEASON = /(?<!\d)20(\d\d)[-_](?:20)?(\d\d)(?!\d)/g;
+
+/** Une saison de deux années est tenue pour finie après le 31 août de la seconde, fin des horaires scolaires. */
+function pastSeason(path: string, today: string) {
+  const name = path.split("/").filter(Boolean).at(-1) ?? "";
+  return [...name.replace(/%20/g, " ").matchAll(SEASON)].some(([, first, second]) => Number(second) === Number(first) + 1 && today > `20${second}-08-31`);
+}
+
+const staleFile = (value: string, today: string) => {
+  try {
+    return pastSeason(new URL(value).pathname, today);
+  } catch {
+    return true;
+  }
+};
+
+/** Une adresse réduite au domaine n'est pas la fiche d'une ligne : le site déclaré la couvre. */
+function linePage(value: string, today: string) {
+  try {
+    const { pathname, search, hash } = new URL(value);
+    return (pathname !== "/" || search !== "" || hash !== "") && !pastSeason(pathname, today);
+  } catch {
+    return false;
+  }
+}
+
 const key = (element: Record<string, unknown>) => `${text(element.type)}/${number(element.id)}`;
 
 function readStop(element: Record<string, unknown>, from: LatLng): Stop[] {
@@ -88,23 +122,27 @@ function readStop(element: Record<string, unknown>, from: LatLng): Stop[] {
   const day = text(element.timestamp).slice(0, 10);
   return [{
     id, type, kind, lat, lng,
+    positions: [{ lat, lng }],
     name: text(tags.name) || null,
     distanceM: haversineM({ lat: from.lat, lon: from.lng }, { lat, lon: lng }),
     lines: list(tags.route_ref),
     networks: list(tags.network),
     operators: list(tags.operator),
     website: webAddress(tags["operator:website"], tags["network:website"], tags.website, tags["contact:website"]),
+    pages: [],
     modified: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null,
   }];
 }
 
 /** `opening_hours` d'une ligne n'est pas repris : il porte souvent des heures de passage. */
-function addLine(stop: Stop, tags: Record<string, unknown>) {
+function addLine(stop: Stop, tags: Record<string, unknown>, today: string) {
   const label = text(tags.ref) || text(tags.name);
   if (label) stop.lines.push(label);
   stop.networks.push(...list(tags.network));
   stop.operators.push(...list(tags.operator));
-  stop.website ??= webAddress(tags["operator:website"], tags["network:website"], tags.website);
+  stop.website ??= webAddresses(tags["operator:website"], tags["network:website"], tags.website).find((value) => !staleFile(value, today)) ?? null;
+  const url = [webAddress(tags.url), webAddress(tags.website)].find((value) => value !== null && linePage(value, today));
+  if (label && url) stop.pages.push({ lines: [label], url });
 }
 
 const sameStop = (kept: Stop, other: Stop) => {
@@ -113,8 +151,14 @@ const sameStop = (kept: Stop, other: Stop) => {
   return kept.name === other.name && kept.name !== null ? apart <= SAME_STOP_M : (kept.name === null || other.name === null) && apart <= SAME_PLATFORM_M;
 };
 
-/** `null` : réponse illisible, à ne pas confondre avec un secteur sans arrêt. */
-export function parseStops(json: unknown, from: LatLng): Stop[] | null {
+/** Une page partagée nomme toutes ses lignes. */
+const byAddress = (pages: LinePage[]) =>
+  [...new Set(pages.map((page) => page.url))]
+    .map((url) => ({ url, lines: distinct(pages.filter((page) => page.url === url).flatMap((page) => page.lines)) }))
+    .sort((a, b) => a.lines[0].localeCompare(b.lines[0], "fr", { numeric: true }));
+
+/** `null` : réponse illisible, à ne pas confondre avec un secteur sans arrêt. `today` (AAAA-MM-JJ) écarte les fiches d'une saison finie. */
+export function parseStops(json: unknown, from: LatLng, today: string): Stop[] | null {
   const { elements } = object(json);
   if (!Array.isArray(elements)) return null;
   const stops = new Map<string, Stop>();
@@ -126,7 +170,7 @@ export function parseStops(json: unknown, from: LatLng): Stop[] | null {
     if (tags.type === "route") line = tags;
     else if (element.tags === undefined) {
       const stop = stops.get(key(element));
-      if (stop && line) addLine(stop, line);
+      if (stop && line) addLine(stop, line, today);
     } else {
       for (const stop of readStop(element, from)) stops.set(key(element), stop);
     }
@@ -141,7 +185,9 @@ export function parseStops(json: unknown, from: LatLng): Stop[] | null {
       kept.lines.push(...stop.lines);
       kept.networks.push(...stop.networks);
       kept.operators.push(...stop.operators);
+      kept.pages.push(...stop.pages);
+      kept.positions.push(...stop.positions);
     }
   }
-  return merged.map((stop) => ({ ...stop, lines: distinct(stop.lines), networks: distinct(stop.networks), operators: distinct(stop.operators) }));
+  return merged.map((stop) => ({ ...stop, lines: distinct(stop.lines), networks: distinct(stop.networks), operators: distinct(stop.operators), pages: byAddress(stop.pages) }));
 }

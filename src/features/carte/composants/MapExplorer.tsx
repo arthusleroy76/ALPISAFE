@@ -945,7 +945,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const start = track && trackStart(track.gpx.segments);
   const parkingBlock = onTrace && start && providers.routes.osm.enabled && (
     <Fold key="parkings" title="Parkings et transports" open={isOpen("parkings-start")} onToggle={() => toggleFold("parkings-start")}>
-      {isOpen("parkings-start") && <ParkingsSection parkings={startParkings} origin="start" point={start} onShow={showParking} onUnmark={unmarkParking} />}
+      {isOpen("parkings-start") && <ParkingsSection parkings={startParkings} origin="start" point={start} outingDate={details.date} onShow={showParking} onUnmark={unmarkParking} />}
     </Fold>
   );
   const roadsBlock = onTrace && start && (
@@ -1095,7 +1095,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
               track={track} outing={outing} cursor={cursor} openError={openError} onCursor={setCursor} onImport={() => openTab("trace")}
               onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={(saved) => void openSaved(saved)} conditions={providers.weather.enabled ? weatherPanel : undefined}
               synthesisSources={{ weather, avalanche, euregio, french: braAvailable ? french : null, webcams: webcamsAvailable ? webcams : null, passage }}
-              nearby={{ parkings: providers.routes.osm.enabled ? startParkings : null, roads: roadEvents, zones, isOpen, toggle: toggleFold, onShowParking: showParking, onShowZone: showZone, onUnmarkParking: unmarkParking, onUnmarkZone: unmarkZone }}
+              nearby={{ parkings: providers.routes.osm.enabled ? startParkings : null, outingDate: details.date, roads: roadEvents, zones, isOpen, toggle: toggleFold, onShowParking: showParking, onShowZone: showZone, onUnmarkParking: unmarkParking, onUnmarkZone: unmarkZone }}
             />
           )}
           {tab === "meteo" && weatherPanel}
@@ -1131,7 +1131,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                     )}
                     {providers.routes.osm.enabled && (
                       <Fold title="Parkings" open={isOpen("parkings")} onToggle={() => toggleFold("parkings")}>
-                        {isOpen("parkings") && <ParkingsSection parkings={centerParkings} origin="center" point={mapView} onShow={showParking} onUnmark={unmarkParking} />}
+                        {isOpen("parkings") && <ParkingsSection parkings={centerParkings} origin="center" point={mapView} outingDate={details.date} onShow={showParking} onUnmark={unmarkParking} />}
                       </Fold>
                     )}
                     {webcamsAvailable && (

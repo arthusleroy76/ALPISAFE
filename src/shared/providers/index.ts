@@ -64,6 +64,8 @@ export type Providers = {
   ignRoads: { enabled: boolean; url: string };
   /** Annonces routières de la province de Bolzano, lues en entier par le navigateur : aucune coordonnée ne part. */
   bolzanoRoads: { enabled: boolean; url: string };
+  /** Départs suisses (transport.opendata.ch), lus par le navigateur au clic : la position d'un arrêt lui est envoyée. */
+  departures: { enabled: boolean; url: string };
   /** Itinéraires en ligne. camptocamp est relayé par le serveur d'AlpiSafe : le rectangle cherché lui est envoyé, seulement à la demande. */
   routes: {
     c2c: { enabled: boolean; url: string };
@@ -147,6 +149,8 @@ const DEFAULT_FR_ZONES_WFS = "https://data.geopf.fr/wfs/ows";
 /** Lu par le serveur seulement : le service n'envoie pas d'en-tête CORS. */
 const DEFAULT_VORARLBERG_ZONES = "https://vogis.cnv.at/geoserver/ows";
 const DEFAULT_BOLZANO_ZONES = "https://geoservices1.civis.bz.it/geoserver/p_bz-TerritorialPlans/ows";
+
+const DEFAULT_TRANSPORT_CH = "https://transport.opendata.ch/v1";
 
 const DEFAULT_BISON_FUTE = "https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/Evenementiel-DIR/grt/RRN/content.xml";
 const DEFAULT_IGN_WFS = "https://data.geopf.fr/wfs/ows";
@@ -293,6 +297,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     bisonFute: service(env.NEXT_PUBLIC_BISON_FUTE_URL || DEFAULT_BISON_FUTE),
     ignRoads: service(env.NEXT_PUBLIC_IGN_WFS_URL || DEFAULT_IGN_WFS),
     bolzanoRoads: service(env.NEXT_PUBLIC_BOLZANO_ROADS_URL || DEFAULT_BOLZANO_ROADS),
+    departures: service(env.NEXT_PUBLIC_TRANSPORT_CH_URL || DEFAULT_TRANSPORT_CH),
     routes: {
       c2c: service(env.NEXT_PUBLIC_C2C_URL || DEFAULT_C2C),
       osm: chained(env.NEXT_PUBLIC_OVERPASS_URL || DEFAULT_OVERPASS),
@@ -373,6 +378,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_BISON_FUTE_URL: process.env.NEXT_PUBLIC_BISON_FUTE_URL,
   NEXT_PUBLIC_IGN_WFS_URL: process.env.NEXT_PUBLIC_IGN_WFS_URL,
   NEXT_PUBLIC_BOLZANO_ROADS_URL: process.env.NEXT_PUBLIC_BOLZANO_ROADS_URL,
+  NEXT_PUBLIC_TRANSPORT_CH_URL: process.env.NEXT_PUBLIC_TRANSPORT_CH_URL,
   NEXT_PUBLIC_C2C_URL: process.env.NEXT_PUBLIC_C2C_URL,
   NEXT_PUBLIC_OVERPASS_URL: process.env.NEXT_PUBLIC_OVERPASS_URL,
   NEXT_PUBLIC_SWISS_ROUTES_URL: process.env.NEXT_PUBLIC_SWISS_ROUTES_URL,
