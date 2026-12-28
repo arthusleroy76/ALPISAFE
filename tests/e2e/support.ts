@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import type { ActivityId } from "../../src/features/preparation-sorties/logique/sortie/rating";
+import { RELAYED_SOURCES } from "../../src/features/sante-des-sources/logique/sources";
 import { massifById, parseBra } from "../../src/features/meteo-avalanches/avalanches/logique/bra";
 import { parseC2cList, parseC2cRoute } from "../../src/features/itineraires/logique/c2c";
 import { overpassQuery, overpassRequest } from "../../src/shared/osm/osm-server";
@@ -210,7 +211,18 @@ function nivoBody() {
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "sources">; unexpected: string[] };
+
+/** État des sources, à la forme de la route d'AlpiSafe : « snow » coupe les mesures du SLF, webcams jamais testées. */
+function healthBody(down: Set<string>) {
+  const checkedAt = Date.now();
+  const sources = RELAYED_SOURCES.map(({ id }) => {
+    const state = id === "webcams" ? "untested" : id === "slf-neige" && down.has("snow") ? "failed" : "ok";
+    // Comme la vraie route hors saison : « aucun bulletin » est une réponse sans heure de réception.
+    return state === "ok" && id !== "meteofrance-bulletin" ? { id, state, receivedAt: checkedAt - 5 * 60_000 } : { id, state };
+  });
+  return { checkedAt, sources };
+}
 
 /** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
 function meteoSwissCsv(url: URL) {
@@ -474,6 +486,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           }
           if (url.pathname === "/api/neige/ch") {
             return network.down.has("snow") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: snowBody(url) });
+          }
+          if (url.pathname === "/api/sources/etat") {
+            return network.down.has("sources") ? route.fulfill({ status: 500, body: "" }) : route.fulfill({ json: healthBody(network.down) });
           }
           if (url.pathname === "/api/avalanche/fr") {
             return network.down.has("bra") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: braBody(url, network.down) });

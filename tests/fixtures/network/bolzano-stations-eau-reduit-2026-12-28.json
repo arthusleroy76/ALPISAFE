@@ -1,0 +1,105 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     659066.4408580256,
+     5170818.305810355
+    ]
+   },
+   "properties": {
+    "SCODE": "19850PG",
+    "NAME_D": "ETSCH BEI TÖLL",
+    "NAME_I": "ADIGE A TEL",
+    "NAME_L": "ETSCH BEI TÖLL",
+    "NAME_E": "ETSCH BEI TÖLL",
+    "ALT": 506.34,
+    "LONG": 11.07961,
+    "LAT": 46.67202
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     676827.8546005826,
+     5150310.857942461
+    ]
+   },
+   "properties": {
+    "SCODE": "29850PG",
+    "NAME_D": "ETSCH BEI SIGMUNDSKRON",
+    "NAME_I": "ADIGE A PONTE ADIGE",
+    "NAME_L": "ETSCH BEI SIGMUNDSKRON",
+    "NAME_E": "ETSCH BEI SIGMUNDSKRON",
+    "ALT": 237.04,
+    "LONG": 11.30381,
+    "LAT": 46.48316
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     740935.0698317462,
+     5197108.721028329
+    ]
+   },
+   "properties": {
+    "SCODE": "47150SE",
+    "NAME_D": "Antholzersee",
+    "NAME_I": "Lago di Anterselva",
+    "NAME_L": "Antholzersee",
+    "NAME_E": "Antholzersee",
+    "ALT": 1640.46,
+    "LONG": 12.162387,
+    "LAT": 46.883812
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     675763.214779695,
+     5143516.876261007
+    ]
+   },
+   "properties": {
+    "SCODE": "89155SE",
+    "NAME_D": "Großer Montiggler See",
+    "NAME_I": "Lago Grande di Monticolo",
+    "NAME_L": "Großer Montiggler See",
+    "NAME_E": "Großer Montiggler See",
+    "ALT": 491.88,
+    "LONG": 11.28739,
+    "LAT": 46.422344
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     733633.9998259697,
+     5205245.995696355
+    ]
+   },
+   "properties": {
+    "SCODE": "54650PG",
+    "NAME_D": "Knuttenbach - Rein",
+    "NAME_I": "Rio Dossi - Riva di Tures",
+    "NAME_L": "Knuttenbach - Rein",
+    "NAME_E": "Knuttenbach - Rein",
+    "ALT": 1675,
+    "LONG": 12.070879,
+    "LAT": 46.9595391
+   }
+  }
+ ]
+}

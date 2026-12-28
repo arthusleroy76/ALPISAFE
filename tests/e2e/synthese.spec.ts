@@ -113,6 +113,10 @@ async function offSnowAnswers(page: Page) {
       },
     });
   });
+  await page.route("**/api/hydro/fr/vigilance**", (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ json: { status: "none", publishedAt: Math.floor(Date.now() / 1000), radiusKm: 15, receivedAt: Date.now() } });
+  });
   await page.route("https://api.open-meteo.com/**", (route) => {
     if (!new URL(route.request().url()).searchParams.has("past_days")) return route.fallback();
     asked.push(route.request().url());
@@ -148,9 +152,10 @@ test("débits et gel : repliés, rien ne part avant leurs boutons, puis le dépa
   // Un lien ouvert dans le même onglet ferait perdre une préparation pas encore enregistrée.
   for (const link of await offSnow(page).getByRole("link").all()) await expect(link).toHaveAttribute("target", "_blank");
 
-  expect(asked).toHaveLength(2);
-  const [hydro, ice] = asked.map((url) => Object.fromEntries(new URL(url).searchParams));
+  expect(asked).toHaveLength(3);
+  const [hydro, vigilance, ice] = asked.map((url) => Object.fromEntries(new URL(url).searchParams));
   expect(hydro).toMatchObject({ lat: "45", lng: "6" });
+  expect(vigilance).toMatchObject({ lat: "45", lng: "6" });
   expect(ice).toMatchObject({ latitude: "45.0000", longitude: "6.0000", elevation: "1000" });
 });
 
@@ -168,7 +173,7 @@ test("débits et gel : les réponses restent quand on replie ou change d'étape 
   await goToStep(page, "Itinéraire");
   await openOffSnow(page);
   await expect(page.getByTestId("hydro-list")).toBeVisible();
-  expect(asked).toHaveLength(1);
+  expect(asked).toHaveLength(2);
 });
 
 test("débits et gel : ouverts avec leurs résultats, accessibles et sans débordement à 375 px", async ({ page }) => {
@@ -226,3 +231,21 @@ for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) 
     expect((await toggle(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 }
+
+test("vigilance crues : une sortie dans trois jours ne reprend pas le niveau du jour", async ({ page }) => {
+  await offSnowAnswers(page);
+  const now = Math.floor(Date.now() / 1000);
+  await page.route("**/api/hydro/fr/vigilance**", (route) =>
+    route.fulfill({ json: { status: "ok", publishedAt: now, radiusKm: 15, receivedAt: Date.now(), sections: [{ code: "AN41", name: "Arc fictif", level: 3, distanceKm: 1.4 }] } }));
+  await openPrepare(page);
+  await openOffSnow(page);
+  await offSnow(page).getByRole("button", { name: "Chercher les stations proches" }).click();
+  const vigilance = page.getByTestId("vigilance-result");
+  await expect(vigilance).toContainText("niveau 3 sur 4 (orange)");
+
+  await goToStep(page, "Objectif");
+  await page.getByLabel("Date de départ").fill(new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10));
+  await expect(vigilance).toContainText("ne couvre pas ton départ");
+  await expect(page.getByTestId("hydro-list")).toContainText("Ta sortie est prévue après ces mesures");
+  await expect(vigilance).not.toContainText(/sur 4|orange/);
+});

@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { samePoint, type ShownForecast } from "@/features/meteo-avalanches/meteo/composants/useWeather";
 import { DayProfile } from "@/features/meteo-avalanches/meteo/composants/DayProfile";
 import { DaySlotsList } from "@/features/meteo-avalanches/meteo/composants/DaySlotsList";
-import { ElsewhereLinks } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
-import { elsewhere } from "@/features/preparation-sorties/logique/sortie/elsewhere";
+import { ElsewhereLinks, ElsewhereStatus } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
+import { useElsewhere } from "@/features/preparation-sorties/composants/atelier/useElsewhere";
 import { copyForDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { formatMoment, groupByDay, isStale, roundPoint } from "@/features/meteo-avalanches/meteo/logique/forecast";
@@ -110,9 +110,11 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
 
 export function ForecastView() {
   const { place, weather } = useMeteo();
+  const [sitesOpened, setSitesOpened] = useState(false);
+  const found = useElsewhere(place && sitesOpened ? { lat: place.lat, lng: place.lng } : null);
   if (!place) return <p className="prep-none">{meteoTexts.noPlace}</p>;
   const point = { lat: place.lat, lng: place.lng };
-  const sites = elsewhere(point).find((group) => group.need === "weather")!.links;
+  const sites = found?.groups.find((group) => group.need === "weather")?.links ?? [];
   const shown = weather.shown && samePoint(weather.shown.point, point) ? weather.shown : null;
   return (
     <>
@@ -124,11 +126,12 @@ export function ForecastView() {
           <p className="hint">{fr.weather.sent}</p>
         </div>
       )}
-      <details className="prep-hourly" data-testid="weather-sites">
+      <details className="prep-hourly" data-testid="weather-sites" onToggle={(event) => event.currentTarget.open && setSitesOpened(true)}>
         <summary>{meteoTexts.otherSites}</summary>
         <div className="stack meteo-stories">
           <p className="hint">{elsewhereTexts.intro}</p>
           <p className="hint">{elsewhereTexts.privacyPlace}</p>
+          <ElsewhereStatus found={found} />
           <ElsewhereLinks links={sites} />
         </div>
       </details>

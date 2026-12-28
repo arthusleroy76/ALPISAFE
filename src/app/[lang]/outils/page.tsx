@@ -4,7 +4,7 @@ import { JsonLd } from "@/shared/seo/JsonLd";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
 import { toolPages } from "@/ui/layout/outils";
-import { providers } from "@/shared/providers";
+import { providers, waterAvailable } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 const TITLE = "Outils pour préparer une sortie en montagne";
@@ -16,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function OutilsPage() {
-  const outils = toolPages({ weather: providers.weather.enabled, refuges: providers.refuges.enabled, conditions: providers.hubeau.enabled || providers.weather.enabled });
+  const outils = toolPages({ weather: providers.weather.enabled, refuges: providers.refuges.enabled, conditions: waterAvailable || providers.weather.enabled });
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }])} />

@@ -59,6 +59,13 @@ describe("politique de sécurité du contenu (CSP)", () => {
     for (const origin of ["https://api3.geo.admin.ch", "https://apicarto.ign.fr"]) expect(off["connect-src"]).not.toContain(origin);
   });
 
+  it("ouvre les couches ajoutées des zones, jamais le service du Vorarlberg, relayé par le serveur", () => {
+    for (const origin of ["https://data.geopf.fr", "https://geoservices1.civis.bz.it"]) expect(policy["connect-src"]).toContain(origin);
+    expect(policy["connect-src"]).not.toContain("https://vogis.cnv.at");
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_BOLZANO_ZONES_URL: "off" }), { dev: false }));
+    expect(off["connect-src"]).not.toContain("https://geoservices1.civis.bz.it");
+  });
+
   it("ouvre l'hôte des ensembles d'Open-Meteo à connect-src seulement, et le ferme avec « off »", () => {
     expect(policy["connect-src"]).toContain("https://ensemble-api.open-meteo.com");
     const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_OPEN_METEO_ENSEMBLE_URL: "off" }), { dev: false }));

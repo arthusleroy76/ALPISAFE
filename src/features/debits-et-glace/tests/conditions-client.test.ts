@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchHydro } from "@/features/debits-et-glace/donnees/hydro";
+import { fetchHydro, fetchVigilance } from "@/features/debits-et-glace/donnees/hydro";
 import { fetchIce } from "@/features/debits-et-glace/donnees/ice";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -8,16 +8,28 @@ const POINT = { lat: 45.0549, lng: 6.4051 };
 describe("demande des stations au relais d'AlpiSafe", () => {
   it("n'envoie que le point arrondi à 0,01°, à AlpiSafe", async () => {
     const fetcher = vi.fn(async () => json({ status: "none", radiusKm: 15 }));
-    expect(await fetchHydro(POINT, { fetcher })).toEqual({ status: "none", radiusKm: 15 });
+    expect(await fetchHydro("fr", POINT, { fetcher })).toEqual({ status: "none", radiusKm: 15 });
     expect(fetcher).toHaveBeenCalledWith("/api/hydro/fr?lat=45.05&lng=6.41", expect.objectContaining({ credentials: "same-origin" }));
   });
   it("rend la réponse « hors de France » telle quelle", async () => {
-    expect(await fetchHydro(POINT, { fetcher: async () => json({ status: "out" }) })).toEqual({ status: "out" });
+    expect(await fetchHydro("fr", POINT, { fetcher: async () => json({ status: "out" }) })).toEqual({ status: "out" });
+  });
+  it("demande chaque pays à son relais", async () => {
+    const fetcher = vi.fn(async () => json({ status: "none", radiusKm: 15 }));
+    await fetchHydro("it-bz", POINT, { fetcher });
+    expect(fetcher).toHaveBeenCalledWith("/api/hydro/it-bz?lat=45.05&lng=6.41", expect.anything());
+  });
+  it("la vigilance crues a son relais ; une réponse mal formée donne « failed »", async () => {
+    const fetcher = vi.fn(async () => json({ status: "none", publishedAt: 1, radiusKm: 15, receivedAt: 2 }));
+    expect(await fetchVigilance(POINT, { fetcher })).toMatchObject({ status: "none" });
+    expect(fetcher).toHaveBeenCalledWith("/api/hydro/fr/vigilance?lat=45.05&lng=6.41", expect.anything());
+    expect(await fetchVigilance(POINT, { fetcher: async () => json({ status: "ok", sections: 3 }) })).toEqual({ status: "failed" });
+    expect(await fetchVigilance(POINT, { fetcher: async () => json({ status: "none", radiusKm: 15 }) })).toEqual({ status: "failed" });
   });
   it("une réponse d'erreur, mal formée ou une panne réseau donnent « failed », sans rien inventer", async () => {
-    expect(await fetchHydro(POINT, { fetcher: async () => json({ status: "failed" }, 502) })).toEqual({ status: "failed" });
-    expect(await fetchHydro(POINT, { fetcher: async () => json({ status: "ok", stations: "x" }) })).toEqual({ status: "failed" });
-    expect(await fetchHydro(POINT, { fetcher: async () => { throw new Error("réseau"); } })).toEqual({ status: "failed" });
+    expect(await fetchHydro("fr", POINT, { fetcher: async () => json({ status: "failed" }, 502) })).toEqual({ status: "failed" });
+    expect(await fetchHydro("fr", POINT, { fetcher: async () => json({ status: "ok", stations: "x" }) })).toEqual({ status: "failed" });
+    expect(await fetchHydro("fr", POINT, { fetcher: async () => { throw new Error("réseau"); } })).toEqual({ status: "failed" });
   });
 });
 
