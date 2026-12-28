@@ -10,16 +10,20 @@ const PEOPLE = /victim|personne impliqu|groupe|décéd|mort|blessé|enseveli/i;
 const asked = (network: Network) => network.requests.filter((r) => r.url.includes("/api/avalanche/observations"));
 const block = (page: Page) => page.getByTestId("observed-avalanches");
 
-async function placeAt(page: Page, name: string, lat: number, lng: number) {
+async function searchPlace(page: Page, name: string, lat: number, lng: number) {
   await page.route(/data\.geopf\.fr\/geocodage|photon\.komoot\.io/, (route) => route.fulfill({
     headers: { "access-control-allow-origin": "*" },
     json: { features: [{ geometry: { type: "Point", coordinates: [lng, lat] }, properties: { toponym: name, name, category: ["sommet"], osm_key: "natural", osm_value: "peak" } }] },
   }));
-  await page.goto("/fr/meteo/avalanche");
   const search = page.getByRole("search");
   await search.getByRole("searchbox").fill(name);
   await search.getByRole("button", { name: "Chercher", exact: true }).click();
   await search.getByRole("list").getByRole("button", { name: new RegExp(name) }).first().click();
+}
+
+async function placeAt(page: Page, name: string, lat: number, lng: number) {
+  await page.goto("/fr/meteo/avalanche");
+  await searchPlace(page, name, lat, lng);
 }
 
 for (const [screen, viewport] of [["ordinateur", { width: 1280, height: 800 }], ["téléphone", { width: 412, height: 839 }], ["tablette", { width: 768, height: 1024 }]] as const) {
@@ -103,6 +107,52 @@ test("hors des quatre régions (Mont-Blanc) : aucun bloc", async ({ page }) => {
   await placeAt(page, "Pic Fictif de Savoie", 45.83, 6.86);
   await expect(page.getByTestId("past-avalanches")).toBeVisible();
   await expect(block(page)).toHaveCount(0);
+});
+
+/** Seul le fichier des limites administratives porte cette clé suivie d'une liste d'arcs. */
+const BOUNDARIES = /pyrenees-atlantiques\\*":\[\d/;
+
+test.describe("chargement des limites", () => {
+  // Sans cela, le service worker de l’application peut servir le fichier sans passer par la coupure.
+  test.use({ serviceWorkers: "block" });
+  // Un fichier encore en route à la fin du test ne le fait pas échouer.
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+  const past = (page: Page) => page.getByTestId("past-avalanches");
+
+  /** Fait passer le fichier des limites par `decide`, qui le coupe (`false`) ou le laisse venir. */
+  const guardBoundaries = (page: Page, decide: () => boolean | Promise<boolean>) =>
+    page.route("**/_next/static/**/*.js", async (route) => {
+      const response = await route.fetch();
+      if (BOUNDARIES.test(await response.text()) && !(await decide())) return route.abort();
+      return route.fulfill({ response });
+    });
+
+  test("en échec : le bloc des avalanches passées reste, le dit, et « Réessayer » amène les liens", async ({ page }) => {
+    let cut = true;
+    await guardBoundaries(page, () => !cut);
+    await placeAt(page, "Pic Fictif de Savoie", 45.83, 6.86);
+    await past(page).locator("summary").click();
+    await expect(past(page).getByRole("status")).toContainText("les relevés d’avalanches passées ne peuvent pas être proposés");
+    cut = false;
+    await past(page).getByRole("button", { name: "Réessayer" }).click();
+    await expect(past(page).getByRole("link")).toHaveCount(4);
+    // Au mont Blanc, tous ces relevés sont français : rien n'annonce ceux du pays voisin.
+    await expect(past(page)).not.toContainText("frontière");
+  });
+
+  test("lieu changé pendant le chargement : seule la réponse du nouveau lieu s'affiche", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<boolean>((resolve) => { release = () => resolve(true); });
+    await guardBoundaries(page, () => held);
+    await placeAt(page, "Pic Fictif de Savoie", 45.83, 6.86);
+    await past(page).locator("summary").click();
+    await expect(past(page).getByRole("status")).toContainText("Chargement des limites");
+    await page.getByRole("button", { name: "Changer de lieu" }).click();
+    await searchPlace(page, "Pic Fictif du Valais", 46.02, 7.75);
+    release();
+    await expect(past(page)).toContainText("Aucun site de cette liste à ce point pour : Avalanches passées.");
+    await expect(past(page).getByRole("link")).toHaveCount(0);
+  });
 });
 
 const TOGGLE = "Avalanches signalées (Euregio, Carinthie)";
@@ -287,6 +337,31 @@ test("carte : sous le zoom 7 la bulle se ferme et ne revient pas seule", async (
   await zoom("Zoomer", 10);
   await expect(cime(page)).toBeAttached();
   await expect(bubble).toHaveCount(0);
+});
+
+test("carte : une région lente ne cache pas l’échec des autres, demandées en même temps", async ({ page }) => {
+  let answerTyrol = () => {};
+  const tyrol = new Promise<void>((resolve) => { answerTyrol = resolve; });
+  await page.route("**/api/avalanche/observations?region=IT-32-*", (route) => route.fulfill({ status: 502, json: { status: "failed" } }));
+  const asked: string[] = [];
+  page.on("request", (request) => { if (request.url().includes("/api/avalanche/observations")) asked.push(request.url().split("region=")[1]); });
+  await page.route("**/api/avalanche/observations?region=AT-07", async (route) => {
+    await tyrol;
+    await route.fulfill({ json: { status: "ok", receivedAt: Date.now(), incidents: [] } });
+  });
+  await openMap(page);
+  await atOrtles(page);
+  // Les deux pays sont à l’écran avant d’allumer la couche : une seule vague de demandes.
+  await page.getByRole("button", { name: "Dézoomer", exact: true }).click();
+  await page.waitForTimeout(600);
+  await openLayers(page, "Avalanches signalées");
+  await toggleIn(page).check();
+  await expect.poll(() => asked).toContain("AT-07");
+  const status = page.getByRole("status").filter({ hasText: /Liste|Lecture/ });
+  await expect(status).toContainText("Liste indisponible pour le moment (Haut-Adige");
+  answerTyrol();
+  await expect(status).toContainText("Liste lue le");
+  await expect(status).toContainText("Liste indisponible pour le moment (Haut-Adige");
 });
 
 test("carte : deux lectures en vol, la seconde n’efface pas l’échec de la première", async ({ page }) => {

@@ -250,7 +250,7 @@ test("retours : ce qu'AlpiSafe ne fait pas des récits est dit une fois, avant l
   await page.goto("/fr/meteo/retours");
   await chooseMassif(page, "Vanoise");
   await expect(page.locator(".meteo-lede")).not.toContainText("AlpiSafe");
-  await expect(page.locator(".meteo-stories")).toContainText("AlpiSafe ne reprend pas leurs données");
+  await expect(page.locator(".meteo-stories")).toContainText("AlpiSafe ne les note pas");
 });
 
 test("changer de lieu puis de catégorie : la recherche se referme, la réponse revient en haut", async ({ page }) => {

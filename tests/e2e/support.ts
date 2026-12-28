@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import type { ActivityId } from "../../src/features/preparation-sorties/logique/sortie/rating";
+import { RELAYED_SOURCES } from "../../src/features/sante-des-sources/logique/sources";
 import { massifById, parseBra } from "../../src/features/meteo-avalanches/avalanches/logique/bra";
 import { parseC2cList, parseC2cRoute } from "../../src/features/itineraires/logique/c2c";
 import { overpassQuery, overpassRequest } from "../../src/shared/osm/osm-server";
@@ -252,7 +253,18 @@ function announcementsBody() {
   };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs" | "roads-bolzano">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs" | "roads-bolzano" | "stops-empty" | "stops-many" | "sources">; unexpected: string[] };
+
+/** État des sources, à la forme de la route d'AlpiSafe : « snow » coupe les mesures du SLF, webcams jamais testées. */
+function healthBody(down: Set<string>) {
+  const checkedAt = Date.now();
+  const sources = RELAYED_SOURCES.map(({ id }) => {
+    const state = id === "webcams" ? "untested" : id === "slf-neige" && down.has("snow") ? "failed" : "ok";
+    // Comme la vraie route hors saison : « aucun bulletin » est une réponse sans heure de réception.
+    return state === "ok" && id !== "meteofrance-bulletin" ? { id, state, receivedAt: checkedAt - 5 * 60_000 } : { id, state };
+  });
+  return { checkedAt, sources };
+}
 
 /** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
 function meteoSwissCsv(url: URL) {
@@ -443,9 +455,13 @@ function c2cBody(url: URL) {
   return listed ? { status: "ok", route: parseC2cRoute(listed, null) } : { status: "failed" };
 }
 
+/** Vingt-cinq arrêts inventés, assez espacés pour n'être jamais réunis. */
+const manyStops = () => Array.from({ length: 25 }, (_, i) => ({ type: "node", id: 921000000 + i, lat: 45.05 + i * 0.003, lon: 6.4, tags: { highway: "bus_stop", name: `Arrêt fictif ${i}` } }));
+
 /** Réponses enregistrées d'Overpass, rendues par le relais `/api/osm` : la liste, ou la relation du GR 54 ; toute autre relation est introuvable. */
 function overpassBody(query: string) {
   if (query.includes("alpine_hut")) return osmHutBody(query);
+  if (query.includes('"highway"="bus_stop"')) return JSON.parse(readFileSync(fixture("parkings/overpass-arrets.json"), "utf8"));
   if (query.includes('"amenity"="parking"')) return JSON.parse(readFileSync(fixture("parkings/overpass-parkings.json"), "utf8"));
   if (query.includes("winter_sports")) return JSON.parse(readFileSync(fixture("ski/overpass-domaines.json"), "utf8"));
   if (!query.includes("relation(")) return routeFixture("overpass-liste");
@@ -494,6 +510,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             if (network.down.has("osm")) return route.abort();
             if (network.down.has("osm-busy")) return route.fulfill({ status: 429, json: { status: "busy" } });
             const asked = overpassRequest(url.searchParams);
+            if (asked?.kind === "stops" && network.down.has("stops-many")) return route.fulfill({ json: { status: "ok", data: { elements: manyStops() } } });
+            if (asked?.kind === "stops" && network.down.has("stops-empty")) return route.fulfill({ json: { status: "ok", data: { elements: [] } } });
             return asked ? route.fulfill({ json: { status: "ok", data: overpassBody(overpassQuery(asked)) } }) : route.fulfill({ status: 400, json: { status: "failed" } });
           }
           if (url.pathname === "/api/neige/at") {
@@ -519,6 +537,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           }
           if (url.pathname === "/api/neige/ch") {
             return network.down.has("snow") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: snowBody(url) });
+          }
+          if (url.pathname === "/api/sources/etat") {
+            return network.down.has("sources") ? route.fulfill({ status: 500, body: "" }) : route.fulfill({ json: healthBody(network.down) });
           }
           if (url.pathname === "/api/avalanche/fr") {
             return network.down.has("bra") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: braBody(url, network.down) });
@@ -599,6 +620,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (overlay) return network.down.has(overlay) ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
           return network.down.has("ign") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
+        // La Suisse à pied et les fermetures : vides par défaut, les parcours qui les montrent simulent leurs réponses.
+        if (url.hostname === "api3.geo.admin.ch" && url.searchParams.get("layers")?.startsWith("all:ch.astra.wanderland")) return route.fulfill({ headers, json: { results: [] } });
         if (url.hostname === "wmts.geo.admin.ch") {
           const down = url.pathname.includes("swisstopo-karto") ? "swiss-routes" : "swisstopo";
           return network.down.has(down) ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });

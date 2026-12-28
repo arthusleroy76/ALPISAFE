@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createQueue } from "@/features/itineraires/donnees/routes";
+import { createQueue } from "@/features/itineraires/logique/queue";
 
 describe("file des fiches comparées", () => {
   it("une demande à la fois, et rien pour un tableau refermé", async () => {

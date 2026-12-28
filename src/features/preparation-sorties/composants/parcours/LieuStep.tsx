@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { makeGpxWorker } from "@/shared/gpx/gpx-worker";
 import { TraceSearch } from "@/features/itineraires/composants/TraceSearch";
 import { usePlaceSearch } from "@/shared/recherche-lieux/usePlaceSearch";
+import type { RoutesList } from "@/features/itineraires/donnees/routes";
 import { useRoutes } from "@/features/itineraires/composants/useRoutes";
 import { MASSIFS, type Massif } from "@/features/massifs/massifs";
 import { readGpxOffThread } from "@/shared/gpx/off-thread";
@@ -16,8 +17,8 @@ import { basisOf, placeKey, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/f
 import { momentText, whenText } from "@/features/preparation-sorties/logique/parcours/states";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
-import { pageUrlOf } from "@/shared/validation/links";
-import { shortList } from "@/features/itineraires/logique/routes";
+import { pageUrlOf, routeFileName } from "@/shared/validation/links";
+import { MAX_PER_SOURCE, shortList } from "@/features/itineraires/logique/routes";
 import type { Place } from "@/shared/recherche-lieux/places";
 import { fr } from "@/shared/i18n/fr";
 import { traceSearch } from "@/shared/i18n/fr-recherche";
@@ -36,7 +37,9 @@ const t = fr.prepare.place;
 const ZONE_SHOWN = 12;
 const RESUME_SHOWN = 3;
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
-const ROUTE_SOURCES = (["c2c", "osm"] as const).filter((source) => providers.routes[source].enabled).map((source) => fr.routes.sources[source]).join(" et ");
+/** Les sources réellement demandées, qu'elles aient répondu ou non. */
+const sourceNames = ({ asked, missing, busy }: RoutesList) =>
+  (["c2c", "osm", "ch"] as const).filter((source) => [...asked, ...missing, ...busy].includes(source)).map((source) => fr.routes.sources[source]).join(", ").replace(/, ([^,]*)$/, " et $1");
 
 function Resume({ current }: { current: string | null }) {
   const { outings, status } = useSavedOutings();
@@ -168,10 +171,10 @@ function Body({ head }: { head: ReactNode }) {
     const next: PrepPlace = { kind: "itineraire", name: details.name.slice(0, PLACE_NAME_MAX), where: "", lat: at.lat, lng: at.lon, zoom: 13, source: details.source, url: details.pageUrl };
     if (details.segments.every((line) => line.length < 2)) pick(next);
     else {
-      const [{ elevateLines }, { routeToGpx }] = await Promise.all([import("@/features/carte/relief/terrain-sampler"), import("@/features/itineraires/logique/routes")]);
+      const [{ elevateLines }, { routeToGpx }] = await Promise.all([import("@/features/carte/relief/terrain-sampler"), import("@/features/itineraires/logique/route-gpx")]);
       const relief = await elevateLines(details.segments, providers.terrain);
       const text = routeToGpx(details, localDay(new Date()), relief.status === "ok" || relief.status === "incomplete" ? relief.elevations : undefined);
-      if (stillWanted()) join({ fileName: `${details.source === "c2c" ? "camptocamp" : "openstreetmap"}-${details.id}.gpx`, text, demo: false }, next);
+      if (stillWanted()) join({ fileName: routeFileName(details.source, details.id), text, demo: false }, next);
     }
     setRoute("idle");
   };
@@ -213,13 +216,19 @@ function Body({ head }: { head: ReactNode }) {
         <section className="prep-zone-results" aria-labelledby="prep-zone">
           <h2 id="prep-zone" className="prep-kicker">{t.zoneTitle}</h2>
           <p role="status" className="hint">
-            {search.step === "asking" ? t.zoneAsking : !search.answer.routes.length && !search.answer.missing.length && !search.answer.busy.length ? t.zoneNone : ""}
+            {search.step === "asking" ? t.zoneAsking : !search.answer.unloaded && !search.answer.routes.length && !search.answer.missing.length && !search.answer.busy.length ? t.zoneNone : ""}
           </p>
           {search.step === "found" && (
             <>
+              {search.answer.unloaded && (
+                <div role="alert" className="notice notice-warn">
+                  <p>{fr.routes.unloaded}</p>
+                  <button type="button" className="button button-quiet" onClick={() => void routes.refresh()}>{fr.routes.retry}</button>
+                </div>
+              )}
               {search.answer.missing.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.missing[source]}</p>)}
               {search.answer.busy.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.busy[source]}</p>)}
-              <p className="hint">{t.zoneAsked(ROUTE_SOURCES, momentText(search.answer.askedAt))}</p>
+              {!search.answer.unloaded && <p className="hint">{t.zoneAsked(sourceNames(search.answer), momentText(search.answer.askedAt))}</p>}
               <ul className="prep-list">
                 {zone.map((found) => (
                   <li key={`${found.source}-${found.id}`}>
@@ -234,6 +243,9 @@ function Body({ head }: { head: ReactNode }) {
                 ))}
               </ul>
               {search.answer.routes.length > zone.length && <p className="hint">{t.zoneCut(zone.length, search.answer.routes.length)}</p>}
+              {search.answer.swissCut > 0 && <p className="hint">{t.swissCut(search.answer.swissCut, MAX_PER_SOURCE)}</p>}
+              {search.answer.copies > 0 && <p className="hint">{fr.routes.copies(search.answer.copies)}</p>}
+              {search.answer.waysCut && <p className="hint">{fr.routes.waysCut}</p>}
               {zone.length > 0 && <p className="hint">{fr.routes.credit([...new Set(zone.map((found) => found.source))])}</p>}
             </>
           )}
@@ -280,6 +292,7 @@ function Body({ head }: { head: ReactNode }) {
             <RouteRatings outing={outing} />
           </>
         )}
+        {ROUTES_ENABLED && <p className="hint">{t.sent({ c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled, ch: providers.routes.ch.enabled })}</p>}
         <div ref={searchBox} className="prep-lieu-search" hidden={!searching}>
           <h2 className="sr-only">{t.searchTitle}</h2>
           <TraceSearch

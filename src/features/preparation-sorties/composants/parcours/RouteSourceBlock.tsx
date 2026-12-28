@@ -1,16 +1,16 @@
 "use client";
 
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { historyUrlOf, LICENCE_URLS, routeIdOf, type RouteSource } from "@/shared/validation/links";
+import { historyUrlOf, isRouteSource, LICENCE_URLS, routeIdOf, type RouteSource } from "@/shared/validation/links";
 import { isOld, sourceDay } from "@/features/itineraires/logique/routes";
-import { ROUTES_WARNING } from "@/features/itineraires/logique/warning";
+import { routeWarning } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { pictoTexts } from "@/shared/i18n/fr-pictos";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { useTrack } from "./useTrack";
 
 const t = fr.routes;
-const licenceText = { c2c: t.licenceText, osm: t.licenceTextOsm };
+const licenceText = { c2c: t.licenceText, osm: t.licenceTextOsm, "osm-way": t.licenceTextOsm, ch: t.licenceTextSwiss };
 
 function Links({ source, historyUrl, pageUrl, licenceUrl }: { source: RouteSource; historyUrl: string; pageUrl: string; licenceUrl: string }) {
   return (
@@ -22,24 +22,26 @@ function Links({ source, historyUrl, pageUrl, licenceUrl }: { source: RouteSourc
   );
 }
 
-/** Une trace OpenStreetMap jointe : les cotations camptocamp ont leur propre bloc, `RouteRatings`. */
-function OsmTrack({ text, gpx }: { text: string; gpx?: ParsedGpx | null }) {
+/** Une trace OpenStreetMap ou officielle jointe : les cotations camptocamp ont leur propre bloc, `RouteRatings`. */
+function OtherTrack({ text, gpx }: { text: string; gpx?: ParsedGpx | null }) {
   const origin = useTrack(text, gpx)?.origin;
-  if (origin?.source !== "osm") return null;
+  if (!origin || origin.source === "c2c") return null;
   const day = sourceDay(origin.modified);
-  const modified = day ? t.modified.osm(day) : t.noDate;
+  const modified = day ? t.modified[origin.source](day) : t.noDate;
   const copied = sourceDay(origin.copied);
   return (
     <section className="risk-ratings" aria-labelledby="prep-route-source">
-      <h2 id="prep-route-source">{t.relire.osmTitle}</h2>
+      <h2 id="prep-route-source">{origin.source === "ch" ? t.relire.swissTitle : t.relire.osmTitle}</h2>
       {origin.grades.length > 0 && <p>{origin.grades.map((grade) => t.grade(grade.value, grade.scale)).join(" ; ")}</p>}
-      <p className="hint">{ROUTES_WARNING}</p>
+      {origin.source === "osm-way" && origin.grades.length > 0 && <p className="hint">{t.contributedGrade}</p>}
+      <p className="hint">{routeWarning(origin.source)}</p>
       <p className="hint">
         {modified.charAt(0).toUpperCase() + modified.slice(1)}
         {isOld(origin.modified, new Date().getFullYear()) && <> (<strong className="pill">{t.old}</strong>)</>}
         {copied && `, ${pictoTexts.copied(copied)}`}.
+        {day && (origin.source === "ch" || origin.source === "osm-way") && ` ${t.notSurvey}`}
       </p>
-      <Links source="osm" historyUrl={origin.licence.attributionUrl} pageUrl={origin.pageUrl} licenceUrl={origin.licence.url} />
+      <Links source={origin.source} historyUrl={origin.licence.attributionUrl} pageUrl={origin.pageUrl} licenceUrl={origin.licence.url} />
     </section>
   );
 }
@@ -64,8 +66,8 @@ function NoTrack({ name, source, url }: { name: string; source: RouteSource; url
 
 /** Sur Relire : d'où vient l'itinéraire gardé, quand le bloc des cotations camptocamp ne le dit pas. */
 export function RouteSourceBlock({ outing, gpx }: { outing: SavedOuting; gpx?: ParsedGpx | null }) {
-  if (outing.main) return <OsmTrack text={outing.main.text} gpx={gpx} />;
+  if (outing.main) return <OtherTrack text={outing.main.text} gpx={gpx} />;
   const place = outing.prep?.place;
-  if (place?.kind !== "itineraire" || (place.source !== "c2c" && place.source !== "osm")) return null;
+  if (place?.kind !== "itineraire" || !isRouteSource(place.source)) return null;
   return <NoTrack name={place.name} source={place.source} url={place.url} />;
 }

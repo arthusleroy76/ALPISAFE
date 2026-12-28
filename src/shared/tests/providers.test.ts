@@ -69,6 +69,14 @@ describe("createProviders", () => {
     expect(createProviders({}).hubeau).toEqual({ enabled: true, url: "https://hubeau.eaufrance.fr/api/v2/hydrometrie" });
     expect(createProviders({ NEXT_PUBLIC_HUBEAU_URL: "off" }).hubeau.enabled).toBe(false);
   });
+  it("relaie les cours d'eau de Suisse et d'Autriche et la vigilance crues, chacun coupable", () => {
+    const p = createProviders({});
+    expect(p.hydroCh).toEqual({ enabled: true, url: "https://lindas.admin.ch/query" });
+    expect(p.hydroAt).toEqual({ enabled: true, url: "https://gis.lfrz.gv.at/api/geodata/i000501/ogc/features/v1" });
+    expect(p.vigicrues).toEqual({ enabled: true, url: "https://www.vigicrues.gouv.fr/services/InfoVigiCru.geojson" });
+    const cut = createProviders({ NEXT_PUBLIC_LINDAS_URL: "off", NEXT_PUBLIC_PEGEL_AT_URL: "off", NEXT_PUBLIC_VIGICRUES_URL: "off" });
+    expect([cut.hydroCh.enabled, cut.hydroAt.enabled, cut.vigicrues.enabled]).toEqual([false, false, false]);
+  });
   it("relaie le bulletin d'avalanche du SLF, qu'on peut couper", () => {
     expect(createProviders({}).avalanche).toEqual({ enabled: true, url: "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson" });
     expect(createProviders({ NEXT_PUBLIC_SLF_BULLETIN_URL: "off" }).avalanche.enabled).toBe(false);
@@ -145,6 +153,7 @@ describe("comptes d'utilisateur", () => {
 describe("itinéraires en ligne", () => {
   it("passent par camptocamp et Overpass, chacun coupable ou remplaçable", () => {
     expect(createProviders({}).routes).toEqual({
+      ch: { enabled: true, url: "https://api3.geo.admin.ch/rest/services" },
       c2c: { enabled: true, url: "https://api.camptocamp.org" },
       osm: {
         enabled: true,

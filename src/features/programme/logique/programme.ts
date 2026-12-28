@@ -10,7 +10,7 @@ import { TITLE_MAX, type SavedOuting } from "@/features/preparation-sorties/logi
 import { readStatus, type OutingStatus } from "@/features/preparation-sorties/logique/sortie/status";
 import { fr } from "@/shared/i18n/fr";
 import { frProgramme as t } from "@/shared/i18n/fr-programme";
-import { historyUrlOf, LICENCE_URLS, pageUrlOf, routeIdOf } from "@/shared/validation/links";
+import { historyUrlOf, isRouteSource, LICENCE_URLS, pageUrlOf, routeIdOf } from "@/shared/validation/links";
 import { NUMBERS_READ_ON, RESCUE } from "./secours";
 
 const VERSION = 1;
@@ -24,7 +24,7 @@ const PLACE_MAX = 120;
 const HUT_NAME_MAX = 120;
 const NOTE_MAX = 600;
 
-const SOURCES: readonly PrepPlace["source"][] = ["alpisafe", "ign", "osm", "c2c", "gpx", "carte"];
+const SOURCES: readonly PrepPlace["source"][] = ["alpisafe", "ign", "osm", "c2c", "gpx", "carte", "osm-way", "ch"];
 const BOOKINGS: readonly Booking[] = ["a-faire", "demandee", "confirmee", "complet"];
 
 export type Programme = {
@@ -74,7 +74,7 @@ function readPlace(value: unknown): Programme["place"] {
   const lat = within(data.la, 90);
   const lng = within(data.lo, 180);
   if (!name || !source || lat === null || lng === null) return null;
-  const id = (source === "c2c" || source === "osm") && Number.isInteger(data.i) && (data.i as number) > 0 ? (data.i as number) : null;
+  const id = isRouteSource(source) && Number.isInteger(data.i) && (data.i as number) > 0 ? (data.i as number) : null;
   return { name, where: line(data.w, AREA_MAX), lat, lng, source, id };
 }
 
@@ -127,7 +127,7 @@ export function buildProgramme(outing: SavedOuting, { madeAt, back, contact, wit
   // Passe par la même lecture que le lien : l'aperçu et le destinataire voient la même chose.
   return read(pack({
     madeAt, title: outing.title, status: outing.status,
-    place: place && { name: place.name, where: place.where, lat: place.lat, lng: place.lng, source: place.source, id: source === "c2c" || source === "osm" ? routeIdOf(source, place.url) : null },
+    place: place && { name: place.name, where: place.where, lat: place.lat, lng: place.lng, source: place.source, id: isRouteSource(source) ? routeIdOf(source, place.url) : null },
     date: details.date, period: prep?.period ?? null, days: days ?? 1,
     // Sur plusieurs jours, le départ noté pour le premier passe avant celui du parcours guidé.
     start: (days !== 1 && outing.dayStarts[0]) || outing.timing.start, back, contact,
@@ -229,9 +229,9 @@ export function placeCoordinates({ lat, lng, source }: NonNullable<Programme["pl
   return source === "alpisafe" ? t.massifCoordinates(lat, lng) : t.coordinates(lat, lng);
 }
 
-/** La source du lieu ; pour camptocamp et OpenStreetMap, son crédit et les adresses reconstruites depuis le numéro. */
+/** La source du lieu ; pour un itinéraire en ligne, son crédit et les adresses reconstruites depuis le numéro. */
 export function creditOf({ source, id }: NonNullable<Programme["place"]>): { text: string; links: { label: string; href: string }[] } {
-  if (source !== "c2c" && source !== "osm") return { text: t.sources[source], links: [] };
+  if (!isRouteSource(source)) return { text: t.sources[source], links: [] };
   const licence = { label: t.licences[source], href: LICENCE_URLS[source] };
   const text = fr.routes.attribution[source];
   if (id === null) return { text, links: [licence] };

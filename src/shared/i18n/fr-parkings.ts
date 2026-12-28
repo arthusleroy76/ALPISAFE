@@ -30,8 +30,8 @@ export const frParkings = {
     center: "Parkings dessinés dans OpenStreetMap à moins de 1,5 km du centre de la carte, à vol d’oiseau.",
   },
   sent: {
-    start: "Quand tu lances la recherche, seul le point de départ de ta trace, arrondi à une dizaine de mètres, part chez Overpass (le service qui lit OpenStreetMap). Seul le point de départ : pas le reste de la trace. Rien n’est gardé après la page.",
-    center: "Quand tu lances la recherche, le centre de la carte, arrondi à une dizaine de mètres, part chez Overpass (le service qui lit OpenStreetMap), jamais ta trace. Rien n’est gardé après la page.",
+    start: "Quand tu lances la recherche, seul le point de départ de ta trace, arrondi à une dizaine de mètres, part chez Overpass (le service qui lit OpenStreetMap). Seul le point de départ : pas le reste de la trace. La page ne garde pas la réponse après sa fermeture ; le serveur d’AlpiSafe la garde pour resservir la même demande pendant 15 minutes.",
+    center: "Quand tu lances la recherche, le centre de la carte, arrondi à une dizaine de mètres, part chez Overpass (le service qui lit OpenStreetMap), jamais ta trace. La page ne garde pas la réponse après sa fermeture ; le serveur d’AlpiSafe la garde pour resservir la même demande pendant 15 minutes.",
   },
   search: "Chercher les parkings",
   asking: "Demande à Overpass…",

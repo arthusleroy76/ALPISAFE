@@ -1,4 +1,4 @@
-import { isAttributionUrl, isLicenceUrl, isPageUrl } from "@/shared/validation/links";
+import { isAttributionUrl, isLicenceUrl, isPageUrl, isRouteSource } from "@/shared/validation/links";
 import { isDay } from "@/shared/validation/read";
 import { haversineM } from "@/shared/trace/stats";
 import { readXml, XmlError } from "@/shared/validation/light";
@@ -51,7 +51,7 @@ function readPoint(value: unknown): TrackPoint | null {
 }
 
 /** Les seuls sites dont AlpiSafe recopie des itinéraires. */
-const ORIGIN_HOSTS = new Set(["www.camptocamp.org", "www.openstreetmap.org"]);
+const ORIGIN_HOSTS = new Set(["www.camptocamp.org", "www.openstreetmap.org", "map.geo.admin.ch"]);
 
 const attr = (node: Node, key: string): string | null => {
   const value = node[`@${key}`];
@@ -71,7 +71,7 @@ function httpsUrl(value: string | null, hosts?: Set<string>): string | null {
 
 /**
  * Relit la provenance d'un itinéraire en ligne. Elle n'est reconnue que pour un fichier écrit par AlpiSafe,
- * avec une extension complète et un lien vers l'un des deux sites : tout le reste est ignoré sans erreur.
+ * avec une extension complète et un lien vers l’un de ces sites : tout le reste est ignoré sans erreur.
  */
 function readOrigin(root: Node): RouteOrigin | undefined {
   if (root["@creator"] !== "AlpiSafe") return undefined;
@@ -92,7 +92,7 @@ function readOrigin(root: Node): RouteOrigin | undefined {
   const copied = attr(node, "copied");
   const cut = attr(node, "cut");
   const gaps = attr(node, "gaps");
-  if ((source !== "c2c" && source !== "osm") || id === null || !Number.isInteger(id) || id <= 0) return undefined;
+  if (!isRouteSource(source) || id === null || !Number.isInteger(id) || id <= 0) return undefined;
   if (!name || !pageUrl || !licenceName || !licenceUrl || !attributionUrl) return undefined;
   // Chaque adresse montrée mène à cet itinéraire chez sa source, ou au texte de sa licence : sinon, aucune provenance.
   if (!isPageUrl(pageUrl, source, id) || !isAttributionUrl(attributionUrl, source, id) || !isLicenceUrl(licenceUrl)) return undefined;

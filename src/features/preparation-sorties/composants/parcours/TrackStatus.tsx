@@ -4,7 +4,8 @@ import type { ParsedGpx } from "@/shared/gpx/types";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { confirmStep, withoutTrack } from "@/features/preparation-sorties/logique/parcours/draft";
 import { prepStates } from "@/features/preparation-sorties/logique/parcours/states";
-import { ROUTES_WARNING } from "@/features/itineraires/logique/warning";
+import { routeWarning } from "@/features/itineraires/logique/warning";
+import { isRouteSource } from "@/shared/validation/links";
 import { fr } from "@/shared/i18n/fr";
 import { useParcours } from "./PrepContext";
 import { RouteCredit } from "./RouteCredit";
@@ -19,7 +20,7 @@ export function TrackStatus({ outing, track }: { outing: SavedOuting; track: Par
   if (!main) {
     if (place?.kind !== "itineraire") return null;
     // La fiche source reste à un clic, avec son crédit, même sans tracé à montrer.
-    const source = place.source === "c2c" || place.source === "osm" ? place.source : null;
+    const source = isRouteSource(place.source) ? place.source : null;
     return (
       <div className="prep-track stack">
         <p>{t.noTrack}</p>
@@ -39,8 +40,8 @@ export function TrackStatus({ outing, track }: { outing: SavedOuting; track: Par
     <div className="prep-track stack">
       {origin ? (
         <>
-          <p className="prep-track-state"><span className="prep-track-line" aria-hidden="true" />{t.contributed}</p>
-          <p className="hint">{ROUTES_WARNING}</p>
+          <p className="prep-track-state"><span className="prep-track-line" aria-hidden="true" />{origin.source === "ch" ? t.official : t.contributed}</p>
+          <p className="hint">{routeWarning(origin.source)}</p>
           <p className="hint prep-links">
             <a href={origin.source === "c2c" ? origin.licence.attributionUrl : origin.pageUrl} target="_blank" rel="noopener">{fr.routes.attribution[origin.source]}</a>
             <a href={origin.pageUrl} target="_blank" rel="noopener">{fr.routes.page[origin.source]}</a>

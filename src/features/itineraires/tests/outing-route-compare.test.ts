@@ -41,8 +41,9 @@ describe("longueur", () => {
   const line = [[{ lat: 45, lon: 6 }, { lat: 45.01, lon: 6 }]];
   const details = (more: Partial<RouteDetails & { cut: boolean }>) => ({ source: "c2c", segments: line, ...more }) as RouteDetails & { cut?: boolean };
 
-  it("préfère celle de la source", () => {
-    expect(lengthOf(details({ lengthM: 13000 }))).toEqual({ meters: 13000, from: "source", partial: false });
+  it("la valeur annoncée passe en premier, même face à un tracé entier", () => {
+    expect(lengthOf(details({ lengthM: 13000 }))).toMatchObject({ meters: 13000, from: "source", computed: { partial: false } });
+    expect(lengthOf(details({ lengthM: 13000, cut: true }))).toMatchObject({ from: "source", computed: { partial: true } });
   });
 
   it("la calcule depuis le tracé quand la source se tait, et dit qu'un tracé coupé est partiel", () => {

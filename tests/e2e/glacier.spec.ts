@@ -56,7 +56,8 @@ test("en-tête : transparent, 66 px, logo en minuscules à gauche, menu en casse
     const style = await link.evaluate((el) => ({ transform: getComputedStyle(el).textTransform, size: parseFloat(getComputedStyle(el).fontSize) }));
     expect(style.transform).toBe("none");
     expect(style.size).toBeLessThanOrEqual(14);
-    expect((await link.boundingBox())!.x, "le menu est à droite").toBeGreaterThan(640 - 200);
+    // 400 px : le bouton « Aller à » occupe une centaine de pixels à droite du menu.
+    expect((await link.boundingBox())!.x, "le menu est à droite").toBeGreaterThan(400);
   }
 });
 

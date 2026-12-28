@@ -55,8 +55,15 @@ describe("politique de sécurité du contenu (CSP)", () => {
 
   it("ouvre les deux services de zones protégées à la seule demande, et les ferme avec « off »", () => {
     for (const origin of ["https://api3.geo.admin.ch", "https://apicarto.ign.fr"]) expect(policy["connect-src"]).toContain(origin);
-    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_SWISS_ZONES_URL: "off", NEXT_PUBLIC_APICARTO_URL: "off" }), { dev: false }));
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_SWISS_ROUTES_URL: "off", NEXT_PUBLIC_SWISS_ZONES_URL: "off", NEXT_PUBLIC_APICARTO_URL: "off" }), { dev: false }));
     for (const origin of ["https://api3.geo.admin.ch", "https://apicarto.ign.fr"]) expect(off["connect-src"]).not.toContain(origin);
+  });
+
+  it("ouvre les couches ajoutées des zones, jamais le service du Vorarlberg, relayé par le serveur", () => {
+    for (const origin of ["https://data.geopf.fr", "https://geoservices1.civis.bz.it"]) expect(policy["connect-src"]).toContain(origin);
+    expect(policy["connect-src"]).not.toContain("https://vogis.cnv.at");
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_BOLZANO_ZONES_URL: "off" }), { dev: false }));
+    expect(off["connect-src"]).not.toContain("https://geoservices1.civis.bz.it");
   });
 
   it("ouvre l'hôte des ensembles d'Open-Meteo à connect-src seulement, et le ferme avec « off »", () => {
