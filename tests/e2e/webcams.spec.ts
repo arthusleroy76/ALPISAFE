@@ -81,6 +81,9 @@ test("« Aller à » mène à la page Météo des webcams ; rien ne part avant l
   await aroundMassif(page).click();
   await expect(items(page)).toHaveCount(2);
   await expect(items(page).nth(0)).toContainText("du centre du massif");
+  // Sur ordinateur, les webcams se rangent côte à côte.
+  const [left, right] = [await items(page).nth(0).boundingBox(), await items(page).nth(1).boundingBox()];
+  expect(right!.x).toBeGreaterThan(left!.x + left!.width);
   await expect(items(page).nth(1)).toContainText("Image ancienne");
   await expect(section(page).getByRole("status")).toContainText("autour du centre du massif Vanoise");
   await expect(section(page)).not.toContainText("carte");

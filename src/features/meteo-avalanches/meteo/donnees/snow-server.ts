@@ -18,8 +18,8 @@ const RETRY_MS = 60_000;
 export const MAX_CODES = SNOW_STATIONS_SHOWN + SNOW_WIND_STATIONS_SHOWN;
 /** La liste puis les mesures se suivent : deux délais de suite restent sous celui du navigateur. */
 export const FETCH_TIMEOUT_MS = 8_000;
-/** Trois jours : la limite des 48 h de la lecture doit pouvoir se déclencher (le service n'accepte que 1, 3 ou 7 jours). */
-const PERIOD_DAYS = 3;
+/** Le service n'accepte que 1, 3 ou 7 jours. La réponse (environ 116 Ko par station) est réduite ici à une hauteur par jour. */
+const PERIOD_DAYS = 7;
 const CODE = /^[A-Z0-9]{3,6}$/;
 
 type Options = { base: string; fetcher?: (url: string, init?: RequestInit) => Promise<Response>; now?: () => number; timeoutMs?: number };
