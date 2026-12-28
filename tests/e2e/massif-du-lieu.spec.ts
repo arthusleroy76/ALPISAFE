@@ -59,7 +59,8 @@ test("la liste des massifs va jusqu'aux Pyrénées et à la Corse, sans l'Andorr
   expect(asked(network)).toEqual([]);
 });
 
-test("un massif choisi avant l'arrivée des scripts de la page est gardé", async ({ page, network }) => {
+/** Ouvre la page avalanche sans ses scripts, comme sur un réseau lent, fait `choose`, puis les laisse arriver. */
+async function chooseBeforeScripts(page: Page, choose: () => Promise<unknown>) {
   let release = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
   await page.route(/\/_next\/static\/.*\.js/, async (route) => {
@@ -68,11 +69,23 @@ test("un massif choisi avant l'arrivée des scripts de la page est gardé", asyn
   });
   // « commit » : la page n'a pas fini de charger tant que ses scripts sont retenus.
   await page.goto("/fr/meteo/avalanche", { waitUntil: "commit" });
-  await page.getByLabel("Ou un massif").selectOption({ label: "Luchonnais" });
+  await choose();
   release();
+}
+
+test("un massif choisi avant l'arrivée des scripts de la page est gardé", async ({ page, network }) => {
+  await chooseBeforeScripts(page, () => page.getByLabel("Ou un massif").selectOption({ label: "Luchonnais" }));
 
   await expect(page.getByRole("heading", { name: "Luchonnais" })).toBeVisible();
   await expect(massif(page)).toHaveValue("68");
+  expect(asked(network)).toEqual([]);
+});
+
+test("une source choisie avant l'arrivée des scripts de la page est gardée", async ({ page, network }) => {
+  await chooseBeforeScripts(page, () => page.getByLabel("Source du bulletin").selectOption("france"));
+
+  await expect(massif(page)).toBeVisible();
+  await expect(page.getByLabel("Source du bulletin")).toHaveValue("france");
   expect(asked(network)).toEqual([]);
 });
 
