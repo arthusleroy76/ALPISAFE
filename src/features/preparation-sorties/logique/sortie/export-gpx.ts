@@ -21,7 +21,16 @@ function point(name: string, at: { lat: number; lon: number; ele: number | null 
   return `<${name} lat="${at.lat}" lon="${at.lon}">${ele}${inner}</${name}>`;
 }
 
-const trackPoints = (name: string, points: TrackPoint[]) => points.map((p) => point(name, p, tag("time", p.time))).join("\n");
+/** L'altitude du fichier, à côté, quand celle du point vient du relief et en diffère. */
+function fileElevation({ ele, fileEle }: TrackPoint) {
+  if (fileEle === undefined || fileEle === ele) return "";
+  return `<extensions><alpisafe:file${fileEle === null ? "" : ` ele="${fileEle}"`}/></extensions>`;
+}
+
+const trackPoints = (name: string, points: TrackPoint[]) => points.map((p) => point(name, p, tag("time", p.time) + fileElevation(p))).join("\n");
+
+const RELIEF_NOTE = "Altitudes des points lues sur le modèle de relief, pas mesurées ; celles du fichier d’origine sont gardées à part.";
+const RELIEF_MARK = '<alpisafe:altitudes source="relief"/>';
 
 /** Les segments de même nom qui se suivent restent dans la même trace, coupures comprises. */
 function tracks(segments: TrackSegment[]) {
@@ -41,7 +50,7 @@ const CONTRIBUTORS = { c2c: "contributeurs de camptocamp.org", osm: OSM_CONTRIBU
 /** Chaque valeur est du texte de contributeur : elle est protégée comme tout le reste. */
 const attribute = (name: string, value: string | number | boolean) => `${name}="${escapeMarkup(String(value))}"`;
 
-function originMetadata(name: string, origin: RouteOrigin): string {
+function originMetadata(name: string, origin: RouteOrigin, relief: boolean): string {
   const attributes = [
     attribute("source", origin.source), attribute("id", origin.id), attribute("name", origin.name),
     attribute("pageUrl", origin.pageUrl), attribute("licenceName", origin.licence.name),
@@ -60,12 +69,12 @@ function originMetadata(name: string, origin: RouteOrigin): string {
   return [
     "<metadata>",
     tag("name", name),
-    tag("desc", [routeWarning(origin.source), trackOrderNotice(origin.source, origin.unordered)].filter(Boolean).join(" ")),
+    tag("desc", [routeWarning(origin.source), trackOrderNotice(origin.source, origin.unordered), relief && RELIEF_NOTE].filter(Boolean).join(" ")),
     // Ordre imposé par GPX 1.1 : name, desc, author, copyright, link, time.
     `<copyright ${attribute("author", credit)}><license>${escapeMarkup(origin.licence.url)}</license></copyright>`,
     `<link ${attribute("href", origin.pageUrl)}/>`,
     tag("time", `${origin.copied}T00:00:00Z`),
-    `<extensions><alpisafe:origin ${attributes}>${grades}${contributors}</alpisafe:origin></extensions>`,
+    `<extensions><alpisafe:origin ${attributes}>${grades}${contributors}</alpisafe:origin>${relief ? RELIEF_MARK : ""}</extensions>`,
     "</metadata>",
   ].join("");
 }
@@ -80,10 +89,12 @@ export function buildGpx({ name, gpx, checkpoints }: { name: string; gpx: Parsed
     .filter((c) => c.origin === "ajout" && samples[c.index])
     .map((c) => ({ lat: samples[c.index].lat, lon: samples[c.index].lon, ele: samples[c.index].ele, name: c.name }));
   const routes = gpx.segments.filter((s) => s.source === "route");
+  const relief = gpx.altitudes === "relief";
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    `<gpx version="1.1" creator="AlpiSafe" xmlns="http://www.topografix.com/GPX/1/1"${gpx.origin ? ` xmlns:alpisafe="${ORIGIN_NAMESPACE}"` : ""}>`,
-    gpx.origin ? originMetadata(name, gpx.origin) : `<metadata>${tag("name", name)}</metadata>`,
+    `<gpx version="1.1" creator="AlpiSafe" xmlns="http://www.topografix.com/GPX/1/1"${gpx.origin || relief ? ` xmlns:alpisafe="${ORIGIN_NAMESPACE}"` : ""}>`,
+    gpx.origin ? originMetadata(name, gpx.origin, relief)
+      : `<metadata>${tag("name", name)}${relief ? `${tag("desc", RELIEF_NOTE)}<extensions>${RELIEF_MARK}</extensions>` : ""}</metadata>`,
     ...[...gpx.waypoints, ...added].map((w) => point("wpt", w, tag("name", w.name))),
     ...routes.map((s) => `<rte>${tag("name", s.name)}${tag("desc", ROUTE_NOTE)}\n${trackPoints("rtept", s.points)}\n</rte>`),
     ...tracks(gpx.segments.filter((s) => s.source === "track")),

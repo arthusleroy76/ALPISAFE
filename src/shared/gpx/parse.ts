@@ -59,6 +59,12 @@ const attr = (node: Node, key: string): string | null => {
   return clean ? clean.slice(0, 500) : null;
 };
 
+/** Sans mention à part, l'altitude du fichier est celle du point ; une mention vide dit qu'il n'en avait pas. */
+function fileElevation(point: unknown, ele: number | null): number | null {
+  const extensions = asNode(asNode(point)?.extensions);
+  return extensions && "file" in extensions ? toNumber(asNode(extensions.file)?.["@ele"]) : ele;
+}
+
 function httpsUrl(value: string | null, hosts?: Set<string>): string | null {
   if (!value) return null;
   try {
@@ -139,13 +145,15 @@ export function parseGpx(text: string, options: { maxBytes?: number; maxPoints?:
 
   let skipped = 0;
   let total = 0;
+  // Choix écrit par AlpiSafe : `ele` est alors lue sur le relief, et l'altitude du fichier est à côté.
+  const relief = root["@creator"] === "AlpiSafe" && asNode(asNode(asNode(root.metadata)?.extensions)?.altitudes)?.["@source"] === "relief";
   const readPoints = (list: unknown[]): TrackPoint[] => {
     total += list.length;
     if (total > maxPoints) throw new GpxError("too-many-points");
     const points: TrackPoint[] = [];
     for (const item of list) {
       const point = readPoint(item);
-      if (point) points.push(point);
+      if (point) points.push(relief ? { ...point, fileEle: fileElevation(item, point.ele) } : point);
       else skipped += 1;
     }
     return points;
@@ -180,7 +188,7 @@ export function parseGpx(text: string, options: { maxBytes?: number; maxPoints?:
 
   const name = toText(asNode(root.metadata)?.name) ?? toText(root.name) ?? trackNames.find(Boolean) ?? "Trace sans nom";
   const origin = readOrigin(root);
-  return { name, segments, waypoints, warnings: collectWarnings(segments, skipped), ...(origin && { origin }) };
+  return { name, segments, waypoints, warnings: collectWarnings(segments, skipped), ...(origin && { origin }), ...(relief && { altitudes: "relief" as const }) };
 }
 
 function collectWarnings(segments: TrackSegment[], skipped: number): GpxWarning[] {

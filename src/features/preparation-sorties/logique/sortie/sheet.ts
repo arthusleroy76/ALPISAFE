@@ -164,6 +164,7 @@ export function buildSheet(input: SheetInput): string {
   const route = section(
     "Parcours",
     p("Calculé depuis le fichier de la trace.", "small"),
+    gpx.altitudes === "relief" ? p("Altitudes lues sur le modèle de relief, au choix de la personne, à la place de celles du fichier.", "small") : "",
     table(null, [
       ["Distance", formatDistance(stats.distanceM)],
       ["Montée", climb(stats.ascentM)],
