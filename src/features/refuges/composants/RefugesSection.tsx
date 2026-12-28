@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 import type { TrackSegment } from "@/shared/gpx/types";
 import { HUTS_MAX, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
 import { areaAlongTrack, areaAroundCenter, type HutArea, type HutComment, type NearHut } from "@/features/refuges/logique/refuges";
+import { closedForBooking } from "@/features/refuges/logique/booking";
 import { providers } from "@/shared/providers";
 import { sourceDay } from "@/features/itineraires/logique/routes";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
@@ -99,7 +100,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
           : <button type="button" className="button button-primary" onClick={() => onKeep(hut)}>{fr.refuges.keep}</button>)}
       <button type="button" className="button" onClick={() => onShow(hut)}>{fr.refuges.show}</button>
       {open.opening && <RefugeOpening opening={open.opening} state={hut.state} />}
-      {providers.catalogue.enabled && <RefugeBooking key={hut.id} hut={hut} />}
+      {providers.catalogue.enabled && !closedForBooking(hut.state) && <RefugeBooking key={hut.id} hut={hut} />}
       {open.step === "asking" && <p role="status" className="hint">{fr.refuges.sheetAsking}</p>}
       {open.step === "failed" && <p role="alert" className="notice">{fr.refuges.sheetFailed}</p>}
       {open.step === "found" && (

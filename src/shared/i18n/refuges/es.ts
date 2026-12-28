@@ -72,7 +72,12 @@ export const es: RefugesWords = {
   booking: {
     action: "Ver plazas y reservar",
     home: "Abrir la web del refugio",
-    places: { refuge: "página de reservas del refugio", site: "web del refugio", bettencheck: "Bettencheck de los clubes alpinos", refusonline: "refusonline", entrepyr: "Entrepyr" },
+    places: { refuge: "página de reservas del refugio", site: "web del refugio", bettencheck: "Bettencheck de los clubes alpinos" },
+    search: {
+      bettencheck: "Buscar este refugio en la herramienta de los clubes alpinos (quizá no esté)",
+      refusonline: "Buscar este refugio en refusonline (quizá no esté)",
+      entrepyr: "Buscar este refugio en Entrepyr (quizá no esté)",
+    },
     unknownPlaces: "AlpiSafe no conoce las plazas libres.",
     notListed: "Un refugio que no aparece en la herramienta no está por eso completo.",
     access: "Un refugio abierto no hace transitable su acceso.",

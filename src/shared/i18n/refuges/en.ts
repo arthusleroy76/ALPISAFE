@@ -72,7 +72,12 @@ export const en: RefugesWords = {
   booking: {
     action: "See availability and book",
     home: "Open the hut’s website",
-    places: { refuge: "the hut’s booking page", site: "the hut’s website", bettencheck: "Alpine clubs’ Bettencheck", refusonline: "refusonline", entrepyr: "Entrepyr" },
+    places: { refuge: "the hut’s booking page", site: "the hut’s website", bettencheck: "Alpine clubs’ Bettencheck" },
+    search: {
+      bettencheck: "Look for this hut in the Alpine clubs’ tool (it may not be there)",
+      refusonline: "Look for this hut on refusonline (it may not be there)",
+      entrepyr: "Look for this hut on Entrepyr (it may not be there)",
+    },
     unknownPlaces: "AlpiSafe does not know how many places are left.",
     notListed: "A hut missing from the tool is not necessarily full.",
     access: "An open hut does not make the way to it passable.",
