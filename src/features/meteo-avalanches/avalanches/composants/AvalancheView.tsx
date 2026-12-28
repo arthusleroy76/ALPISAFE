@@ -7,7 +7,7 @@ import { useFrenchAvalanche } from "./useFrenchAvalanche";
 import { boxIncidentRegions } from "@/features/meteo-avalanches/avalanches/logique/incidents";
 import { providers } from "@/shared/providers";
 import { ElsewhereLinks } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
-import { elsewhere } from "@/features/preparation-sorties/logique/sortie/elsewhere";
+import { useElsewhere } from "@/features/preparation-sorties/composants/atelier/useElsewhere";
 import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 import { meteoTexts as t } from "@/shared/i18n/fr-meteo";
 import { fetchEuregioBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche";
@@ -29,7 +29,7 @@ function Bulletin({ place, braAvailable }: { place: MeteoPlace | null; braAvaila
 
 /** Relevés d'avalanches et d'accidents, chez leurs auteurs : aucune licence ne permet de les reprendre ici. */
 function PastAvalanches({ place }: { place: MeteoPlace }) {
-  const links = elsewhere({ lat: place.lat, lng: place.lng }).find((group) => group.need === "past")?.links;
+  const links = useElsewhere({ lat: place.lat, lng: place.lng })?.groups.find((group) => group.need === "past")?.links;
   return links ? (
     <details className="prep-hourly" data-testid="past-avalanches">
       <summary>{elsewhereTexts.needs.past}</summary>

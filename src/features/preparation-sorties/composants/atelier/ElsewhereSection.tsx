@@ -1,8 +1,12 @@
+"use client";
+
 import Link from "next/link";
-import { elsewhere, type ElsewhereLink } from "@/features/preparation-sorties/logique/sortie/elsewhere";
+import { useState } from "react";
+import { missingNeeds, type ElsewhereLink, type Need } from "@/features/preparation-sorties/logique/sortie/elsewhere";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { elsewhereTexts as t } from "@/shared/i18n/fr-elsewhere";
+import { useElsewhere } from "./useElsewhere";
 
 /** Liens sortants par besoin, replié : un lien ne demande rien au site tant qu'on ne clique pas. */
 export function ElsewhereSection({ gpx }: { gpx: ParsedGpx }) {
@@ -12,25 +16,31 @@ export function ElsewhereSection({ gpx }: { gpx: ParsedGpx }) {
 
 /** Le même bloc pour un simple point ; `privacy` dit lequel part dans les liens marqués. */
 export function ElsewhereAt({ point, privacy = t.privacy }: { point: Point; privacy?: string }) {
+  const [opened, setOpened] = useState(false);
+  const found = useElsewhere(opened ? point : null);
+  const missing = found && !found.failed ? missingNeeds(found.groups) : [];
   return (
-    <details className="more" data-testid="elsewhere">
+    <details className="more" data-testid="elsewhere" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
       <summary>{t.title}</summary>
       <div className="stack">
-        <p className="hint">{t.blockIntro}</p>
+        <p className="hint">{t.intro}</p>
         <p className="hint">{privacy}</p>
+        {!found && <p className="hint">{t.loading}</p>}
+        {found?.failed && <p className="notice notice-warn">{t.failed}</p>}
         <div>
-          {elsewhere(point).map((group) => (
+          {found?.groups.map((group) => (
             <section key={group.need} aria-label={t.needs[group.need]}>
-              <details className="more">
-                <summary>{t.needs[group.need]} ({group.links.length})</summary>
+              <details className="more elsewhere-need">
+                <summary><h3>{t.needs[group.need]} ({group.links.length})</h3></summary>
                 {group.need === "past" && <p className="hint">{t.pastLimit}</p>}
                 <ElsewhereLinks links={group.links} />
               </details>
             </section>
           ))}
         </div>
+        {missing.length > 0 && <p className="hint">{t.missing(missing.map((need: Need) => t.needs[need]).join(", "))}</p>}
         <p>
-          <Link href="/fr/outils/sites-de-montagne" target="_blank">{t.allSites}</Link>
+          <Link className="elsewhere-all" href="/fr/outils/sites-de-montagne" target="_blank">{t.allSites}</Link>
         </p>
       </div>
     </details>

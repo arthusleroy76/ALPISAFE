@@ -23,74 +23,130 @@ export type Country = (typeof COUNTRIES)[number];
 /** Boîtes grossières [ouest, sud, est, nord], faites pour choisir des liens. */
 const MONT_BLANC: Box = [6.7, 45.75, 7.1, 46.05];
 const PYRENEES: Box = [-2.0, 42.3, 3.3, 43.4];
-/** À l'est de ce méridien, un point couvert par Météo-France est en Corse : l'INRAE n'y suit pas les avalanches (pages lues le 26/12/2026). */
+const FRENCH_ALPS: Box = [5.35, 44.0, 7.75, 46.45];
+/** À l'est de ce méridien, un point français est en Corse : l'INRAE n'y suit pas les avalanches (pages lues le 26/12/2026). */
 const CORSICA_WEST = 8;
-/** Massifs français sans bulletin d'avalanche Météo-France : Vosges, Jura (côté suisse exclu), Massif central. */
-const FRANCE_WITHOUT_BRA: Box[] = [
-  [6.4, 47.6, 7.5, 48.7],
-  [5.3, 45.9, 6.9, 47.6],
-  [2.0, 44.6, 3.6, 45.8],
+
+/*
+ * Esquisses faites pour choisir des liens (aucune donnée recopiée). Elles ne servent que là où les contours
+ * publiés (massifs de Météo-France, micro-régions EAWS) ne disent rien : voir `donnees/elsewhere-contour.ts`.
+ */
+/** Frontière franco-espagnole, d'ouest en est ; l'Andorre est testée avant elle. */
+const SPANISH_BORDER: Ring = [
+  [-1.8, 43.38], [-1.62, 43.28], [-1.45, 43.27], [-1.38, 43.02], [-1.25, 43.03], [-1.1, 43.0], [-0.75, 42.95], [-0.53, 42.8], [-0.31, 42.83],
+  [-0.1, 42.72], [0.0, 42.69], [0.17, 42.72], [0.45, 42.69], [0.66, 42.69], [0.66, 42.84], [0.75, 42.85], [0.9, 42.8], [1.07, 42.78],
+  [1.17, 42.72], [1.35, 42.72], [1.45, 42.6], [1.75, 42.6], [1.73, 42.5], [1.96, 42.45], [2.0, 42.36], [2.25, 42.43], [2.6, 42.35],
+  [2.75, 42.42], [3.18, 42.43],
 ];
-/** Esquisses du versant italien des Alpes (et de la péninsule), de l'Autriche et du versant sud des Pyrénées. */
+/** Frontière franco-italienne, du sud au nord ; France et Italie la partagent pour ne laisser aucun vide. */
+const ITALIAN_BORDER: Ring = [
+  [7.53, 43.77], [7.75, 43.95], [7.72, 44.17], [7.4, 44.15], [6.9, 44.4], [7.05, 44.7], [6.7, 44.9], [6.62, 45.05], [6.72, 45.12], [6.85, 45.15],
+  [6.95, 45.22], [7.1, 45.24], [7.13, 45.35], [7.15, 45.5], [7.0, 45.64], [6.81, 45.72], [6.81, 45.755], [6.875, 45.835], [6.99, 45.875], [7.05, 45.93],
+];
+const ANDORRA: Ring = [[1.41, 42.53], [1.43, 42.61], [1.48, 42.65], [1.55, 42.66], [1.73, 42.62], [1.79, 42.57], [1.73, 42.5], [1.6, 42.43], [1.45, 42.43]];
+const FRANCE_OUTLINE: Ring = [
+  ...SPANISH_BORDER, [3.2, 43.1], [4.0, 43.5], [5.0, 43.3], [5.4, 43.15], [5.9, 43.0], [6.9, 43.4], ...ITALIAN_BORDER,
+  [6.8, 46.45], [6.05, 46.3], [6.2, 46.6], [7.0, 47.4], [7.6, 47.6], [8.2, 49.0], [6.1, 49.5], [4.2, 50.2], [2.5, 51.1], [1.6, 50.9],
+  [-1.9, 49.7], [-4.8, 48.4], [-1.8, 46.5],
+];
+const CORSICA: Box = [8.5, 41.3, 9.6, 43.05];
+const SWITZERLAND: Ring = [
+  [5.96, 46.13], [6.05, 46.33], [6.2, 46.6], [6.7, 46.95], [7.0, 47.4], [7.58, 47.6], [8.6, 47.7], [9.55, 47.5], [9.55, 47.05],
+  [10.2, 46.87], [10.3, 46.98], [10.42, 46.96], [10.45, 46.63], [10.1, 46.23], [9.35, 46.35], [9.05, 45.83], [8.85, 45.95], [8.7, 46.05],
+  [8.45, 46.1], [8.15, 46.2], [7.87, 45.93], [7.66, 45.98], [7.17, 45.87], [7.05, 45.93], [7.0, 46.02], [6.92, 46.08], [6.81, 46.2],
+  [6.875, 46.29], [6.8, 46.4], [6.45, 46.43], [6.25, 46.3], [6.25, 46.13],
+];
 const ITALY: Ring = [
-  [6.91, 45.83], [7.02, 45.86], [7.17, 45.87], [7.66, 45.98], [7.87, 45.93], [8.15, 46.2], [8.45, 46.1], [8.85, 45.95], [9.05, 45.83], [9.35, 46.35],
+  ...ITALIAN_BORDER, [7.17, 45.87], [7.66, 45.98], [7.87, 45.93], [8.15, 46.2], [8.45, 46.1], [8.85, 45.95], [9.05, 45.83], [9.35, 46.35],
   [10.1, 46.23], [10.45, 46.63], [10.45, 46.85], [11.0, 46.77], [11.5, 47.0], [12.2, 47.08], [12.4, 46.7], [13.7, 46.52], [13.6, 45.6], [18.5, 40.0],
-  [15.6, 37.9], [10.0, 43.9], [7.55, 43.75], [7.74, 43.95], [7.74, 44.19], [7.4, 44.2], [7.0, 44.4], [7.1, 44.7], [6.95, 45.1], [7.05, 45.1],
-  [7.2, 45.25], [7.21, 45.4], [7.15, 45.5], [7.0, 45.69], [6.9, 45.75],
+  [15.6, 37.9], [10.0, 43.9],
 ];
 const AUSTRIA: Ring = [
   [9.53, 47.5], [9.53, 47.27], [9.6, 46.85], [10.45, 46.85], [11.0, 46.77], [11.5, 47.0], [12.2, 47.08], [12.4, 46.7], [13.7, 46.52], [14.6, 46.4],
   [16.0, 46.65], [16.5, 47.0], [17.1, 48.0], [16.9, 48.7], [15.0, 49.0], [13.8, 48.8], [13.0, 48.3], [12.8, 47.7], [11.2, 47.4], [10.45, 47.55],
   [10.1, 47.3], [9.75, 47.55],
 ];
-const SPAIN_PYRENEES: Ring = [
-  [-1.8, 43.1], [-0.75, 42.76], [-0.35, 42.76], [-0.08, 42.67], [0.15, 42.66], [0.7, 42.67], [1.42, 42.59], [1.7, 42.55], [1.94, 42.4], [2.7, 42.31],
-  [3.2, 42.4], [3.3, 40.5], [-2.0, 40.5],
-];
+const SPAIN_PYRENEES: Ring = [...SPANISH_BORDER, [3.3, 40.5], [-2.5, 40.5], [-2.5, 43.38]];
+
+/** Départements, Länder et régions italiennes en quelques sommets : près d'une limite, le voisin peut apparaître. */
+const AREAS = {
+  savoie: [[5.62, 45.6], [5.83, 45.93], [5.95, 45.85], [6.2, 45.7], [6.45, 45.72], [6.72, 45.75], [7.0, 45.65], [7.18, 45.4], [7.14, 45.2], [6.75, 45.1], [6.5, 45.05], [6.2, 45.2], [6.15, 45.4], [5.95, 45.45], [5.75, 45.4]],
+  "haute-savoie": [[5.82, 45.9], [5.95, 45.85], [6.2, 45.7], [6.45, 45.72], [6.72, 45.75], [6.9, 45.83], [7.05, 45.93], [6.9, 46.1], [6.8, 46.4], [6.25, 46.35], [6.0, 46.2], [5.82, 46.1]],
+  isere: [[4.75, 45.5], [4.9, 45.7], [5.2, 45.8], [5.6, 45.6], [5.75, 45.4], [5.95, 45.45], [6.15, 45.4], [6.2, 45.2], [6.36, 45.1], [6.25, 44.9], [6.0, 44.85], [5.7, 44.7], [5.45, 44.75], [5.5, 45.0], [5.1, 45.1], [4.75, 45.3]],
+  "hautes-alpes": [[5.42, 44.45], [5.7, 44.7], [6.0, 44.85], [6.25, 44.9], [6.36, 45.1], [6.75, 45.05], [6.75, 44.95], [7.05, 44.8], [7.0, 44.65], [6.75, 44.6], [6.5, 44.45], [6.0, 44.45], [5.7, 44.2], [5.42, 44.3]],
+  "alpes-hp": [[5.5, 44.1], [5.7, 44.2], [6.0, 44.45], [6.5, 44.45], [6.75, 44.6], [6.95, 44.45], [6.75, 44.2], [6.95, 44.1], [6.65, 43.9], [6.45, 43.7], [5.95, 43.7], [5.6, 43.75]],
+  "alpes-maritimes": [[6.65, 44.1], [6.75, 44.2], [6.95, 44.35], [7.4, 44.15], [7.72, 44.16], [7.75, 43.95], [7.53, 43.77], [7.0, 43.5], [6.9, 43.5], [6.65, 43.75]],
+  "pyrenees-atlantiques": [[-1.8, 43.38], [-1.5, 43.5], [-1.0, 43.55], [-0.3, 43.55], [0.0, 43.35], [-0.15, 43.0], [-0.31, 42.83], [-0.75, 42.95], [-1.45, 43.1]],
+  "hautes-pyrenees": [[-0.31, 42.83], [-0.15, 43.0], [0.0, 43.35], [-0.05, 43.6], [0.45, 43.4], [0.65, 43.05], [0.45, 42.69], [0.0, 42.69], [-0.1, 42.72]],
+  "haute-garonne": [[0.45, 42.69], [0.65, 43.05], [0.45, 43.4], [1.0, 43.9], [2.0, 43.6], [1.7, 43.3], [1.2, 43.1], [0.95, 42.9], [0.65, 42.8]],
+  ariege: [[0.82, 42.8], [0.95, 42.9], [1.2, 43.1], [1.7, 43.3], [2.0, 43.05], [2.17, 42.65], [1.75, 42.6], [1.45, 42.6], [1.1, 42.75]],
+  "pyrenees-orientales": [[1.72, 42.5], [2.0, 42.65], [2.17, 42.65], [2.5, 42.85], [3.05, 42.9], [3.18, 42.43], [2.0, 42.35]],
+  "region-sud": [[4.65, 43.9], [4.75, 44.4], [5.4, 44.3], [5.7, 44.7], [6.0, 44.85], [6.36, 45.1], [6.75, 45.05], [7.05, 44.8], [6.9, 44.4], [7.4, 44.15], [7.75, 43.95], [7.53, 43.77], [6.9, 43.4], [5.9, 43.0], [5.4, 43.15], [4.65, 43.35]],
+  occitanie: [[-0.33, 42.83], [-0.2, 43.6], [0.0, 43.9], [1.0, 44.2], [1.5, 45.0], [2.5, 44.9], [3.1, 44.9], [4.0, 44.5], [4.65, 44.25], [4.75, 43.9], [4.6, 43.4], [3.2, 43.1], [3.18, 42.43], [2.0, 42.35], [1.45, 42.6], [0.66, 42.69], [0.0, 42.69]],
+  // Les micro-régions EAWS ne couvrent pas les fonds de vallée : ces esquisses prennent alors le relais.
+  "val-aoste": [[6.81, 45.72], [6.875, 45.835], [7.05, 45.93], [7.6, 45.98], [7.9, 45.93], [7.9, 45.62], [7.55, 45.55], [7.13, 45.45], [7.0, 45.64]],
+  piemont: [[6.62, 45.05], [6.95, 45.22], [7.13, 45.35], [7.13, 45.45], [7.55, 45.55], [7.9, 45.62], [7.9, 45.93], [8.45, 46.45], [8.7, 46.1], [8.7, 45.2], [9.0, 44.6], [8.0, 44.1], [7.4, 44.15], [6.9, 44.4], [7.05, 44.7], [6.7, 44.9]],
+  "sud-tyrol": [[10.45, 46.5], [10.45, 46.85], [11.0, 46.77], [11.5, 47.0], [12.2, 47.08], [12.4, 46.7], [11.85, 46.45], [11.2, 46.22], [11.0, 46.45]],
+  trentin: [[10.45, 45.85], [10.45, 46.45], [11.0, 46.45], [11.2, 46.22], [11.85, 46.45], [11.8, 46.0], [11.3, 45.85], [10.85, 45.65]],
+  tyrol: [[10.1, 46.85], [10.1, 47.3], [10.45, 47.55], [11.2, 47.4], [12.2, 47.65], [12.6, 47.65], [12.2, 47.08], [11.5, 47.0], [11.0, 46.77], [10.45, 46.85]],
+  carinthie: [[12.65, 46.65], [12.9, 47.05], [13.8, 47.05], [14.1, 47.0], [15.0, 46.75], [14.6, 46.4], [13.7, 46.52]],
+  vorarlberg: [[9.53, 46.85], [10.2, 46.85], [10.2, 47.4], [9.75, 47.6], [9.53, 47.5]],
+  salzbourg: [[12.1, 47.1], [12.7, 47.65], [12.95, 47.9], [13.1, 48.03], [13.4, 47.8], [13.5, 47.5], [14.0, 47.35], [13.8, 47.05], [13.3, 47.1], [12.4, 47.0]],
+  "haute-autriche": [[12.95, 47.9], [12.8, 48.25], [13.8, 48.6], [14.5, 48.6], [14.9, 48.2], [14.45, 47.8], [14.2, 47.65], [13.5, 47.5], [13.4, 47.8], [13.1, 48.03]],
+  styrie: [[13.5, 47.5], [14.2, 47.65], [14.45, 47.8], [15.4, 47.85], [16.15, 47.5], [16.1, 46.85], [15.0, 46.6], [14.1, 47.0], [13.8, 47.05], [14.0, 47.35]],
+  "basse-autriche": [[14.45, 47.8], [14.9, 48.2], [14.5, 48.6], [15.0, 49.0], [16.9, 48.7], [17.05, 48.1], [16.15, 47.5], [15.4, 47.85]],
+} satisfies Record<string, Ring>;
 
 const EVERYWHERE = [...COUNTRIES];
-/**
- * Où un site sert : le libellé affiché, les pays sous lesquels la page le range et, pour une zone plus petite
- * qu'un pays, la boîte à chercher dans la zone `within`.
- */
+type ZoneInfo = { label: string; countries: Country[] };
+/** Où un site sert : le libellé affiché et les pays sous lesquels la page le range. */
 const ZONES = {
   france: { label: "France", countries: ["france"] },
   "bra-france": { label: "Massifs français à bulletin d’avalanche", countries: ["france"] },
   inrae: { label: "Alpes et Pyrénées françaises", countries: ["france"] },
+  "alpes-fr": { label: "Alpes françaises", countries: ["france"] },
   suisse: { label: "Suisse", countries: ["suisse"] },
   italie: { label: "Italie", countries: ["italie"] },
   autriche: { label: "Autriche", countries: ["autriche"] },
-  espagne: { label: "Espagne (versant sud des Pyrénées) et Andorre", countries: ["espagne"] },
+  espagne: { label: "Espagne (versant sud des Pyrénées)", countries: ["espagne"] },
   "mont-blanc": { label: "Massif du Mont-Blanc", countries: ["france", "suisse", "italie"] },
   pyrenees: { label: "Pyrénées, deux versants", countries: ["france", "espagne"] },
-  savoie: { label: "Savoie", countries: ["france"], within: "france", box: [5.62, 45.05, 7.18, 45.94] },
-  "haute-savoie": { label: "Haute-Savoie", countries: ["france"], within: "france", box: [5.8, 45.68, 7.05, 46.42] },
-  isere: { label: "Isère", countries: ["france"], within: "france", box: [4.74, 44.7, 6.36, 45.89] },
-  "hautes-alpes": { label: "Hautes-Alpes", countries: ["france"], within: "france", box: [5.41, 44.18, 7.08, 45.13] },
-  "alpes-hp": { label: "Alpes-de-Haute-Provence", countries: ["france"], within: "france", box: [5.5, 43.66, 6.97, 44.66] },
-  "alpes-maritimes": { label: "Alpes-Maritimes", countries: ["france"], within: "france", box: [6.63, 43.48, 7.72, 44.36] },
-  "pyrenees-atlantiques": { label: "Pyrénées-Atlantiques", countries: ["france"], within: "france", box: [-1.8, 42.78, 0.03, 43.6] },
-  "hautes-pyrenees": { label: "Hautes-Pyrénées", countries: ["france"], within: "france", box: [-0.33, 42.67, 0.65, 43.62] },
-  "haute-garonne": { label: "Haute-Garonne", countries: ["france"], within: "france", box: [0.44, 42.69, 2.05, 43.92] },
-  ariege: { label: "Ariège", countries: ["france"], within: "france", box: [0.82, 42.57, 2.18, 43.32] },
-  "pyrenees-orientales": { label: "Pyrénées-Orientales", countries: ["france"], within: "france", box: [1.72, 42.33, 3.18, 42.92] },
-  "region-sud": { label: "Région Sud", countries: ["france"], within: "france", box: [4.23, 43.0, 7.72, 45.13] },
-  occitanie: { label: "Occitanie", countries: ["france"], within: "france", box: [-0.33, 42.33, 4.85, 45.05] },
-  vanoise: { label: "Vanoise", countries: ["france"], within: "france", box: [6.5, 45.2, 7.25, 45.7] },
-  ecrins: { label: "Écrins", countries: ["france"], within: "france", box: [5.9, 44.5, 6.65, 45.15] },
-  mercantour: { label: "Mercantour", countries: ["france"], within: "france", box: [6.5, 43.85, 7.75, 44.45] },
-  "parc-pyrenees": { label: "Parc national des Pyrénées", countries: ["france"], within: "france", box: [-0.7, 42.65, 0.25, 43.1] },
-  "val-aoste": { label: "Vallée d’Aoste", countries: ["italie"], within: "italie", box: [6.8, 45.47, 7.95, 45.99] },
-  piemont: { label: "Piémont", countries: ["italie"], within: "italie", box: [6.6, 44.05, 8.5, 46.0] },
-  lombardie: { label: "Lombardie", countries: ["italie"], within: "italie", box: [8.5, 45.2, 10.8, 46.65] },
-  venetie: { label: "Vénétie", countries: ["italie"], within: "italie", box: [10.6, 45.2, 13.1, 46.7] },
-  "sud-tyrol": { label: "Haut-Adige", countries: ["italie"], within: "italie", box: [10.4, 46.2, 12.5, 47.1] },
-  trentin: { label: "Trentin", countries: ["italie"], within: "italie", box: [10.45, 45.65, 11.95, 46.5] },
-  tyrol: { label: "Tyrol", countries: ["autriche"], within: "autriche", box: [10.1, 46.75, 12.95, 47.75] },
-  aragon: { label: "Aragon", countries: ["espagne"], within: "espagne", box: [-2.2, 40.5, 0.8, 42.95] },
-  catalogne: { label: "Catalogne et Val d’Aran", countries: ["espagne"], within: "espagne", box: [0.7, 40.5, 3.35, 42.9] },
-  andorre: { label: "Andorre", countries: ["espagne"], within: "espagne", box: [1.4, 42.43, 1.8, 42.66] },
-} satisfies Record<string, { label: string; countries: Country[]; within?: string; box?: Box }>;
+  savoie: { label: "Savoie", countries: ["france"] },
+  "haute-savoie": { label: "Haute-Savoie", countries: ["france"] },
+  isere: { label: "Isère", countries: ["france"] },
+  "hautes-alpes": { label: "Hautes-Alpes", countries: ["france"] },
+  "alpes-hp": { label: "Alpes-de-Haute-Provence", countries: ["france"] },
+  "alpes-maritimes": { label: "Alpes-Maritimes", countries: ["france"] },
+  "pyrenees-atlantiques": { label: "Pyrénées-Atlantiques", countries: ["france"] },
+  "hautes-pyrenees": { label: "Hautes-Pyrénées", countries: ["france"] },
+  "haute-garonne": { label: "Haute-Garonne", countries: ["france"] },
+  ariege: { label: "Ariège", countries: ["france"] },
+  "pyrenees-orientales": { label: "Pyrénées-Orientales", countries: ["france"] },
+  "region-sud": { label: "Région Sud", countries: ["france"] },
+  occitanie: { label: "Occitanie", countries: ["france"] },
+  vanoise: { label: "Vanoise", countries: ["france"] },
+  ecrins: { label: "Écrins", countries: ["france"] },
+  mercantour: { label: "Mercantour", countries: ["france"] },
+  "parc-pyrenees": { label: "Parc national des Pyrénées", countries: ["france"] },
+  "val-aoste": { label: "Vallée d’Aoste", countries: ["italie"] },
+  piemont: { label: "Piémont", countries: ["italie"] },
+  lombardie: { label: "Lombardie", countries: ["italie"] },
+  venetie: { label: "Vénétie", countries: ["italie"] },
+  "sud-tyrol": { label: "Haut-Adige", countries: ["italie"] },
+  trentin: { label: "Trentin", countries: ["italie"] },
+  tyrol: { label: "Tyrol", countries: ["autriche"] },
+  vorarlberg: { label: "Vorarlberg", countries: ["autriche"] },
+  salzbourg: { label: "Land de Salzbourg", countries: ["autriche"] },
+  "haute-autriche": { label: "Haute-Autriche", countries: ["autriche"] },
+  styrie: { label: "Styrie", countries: ["autriche"] },
+  "basse-autriche": { label: "Basse-Autriche", countries: ["autriche"] },
+  carinthie: { label: "Carinthie", countries: ["autriche"] },
+  navarre: { label: "Navarre", countries: ["espagne"] },
+  aragon: { label: "Aragon", countries: ["espagne"] },
+  catalogne: { label: "Catalogne", countries: ["espagne"] },
+  aran: { label: "Val d’Aran", countries: ["espagne"] },
+  andorre: { label: "Andorre", countries: ["espagne"] },
+} satisfies Record<string, ZoneInfo>;
 
 type Zone = keyof typeof ZONES;
 type Site = { need: Need; mode: Mode; url: string; at?: (at: At) => string; zone?: Zone | Zone[] };
@@ -107,10 +163,11 @@ const SITES = {
   meteoblue: { need: "weather", mode: "recalcule", url: "https://www.meteoblue.com/", at: ({ lat, lng }) => `https://www.meteoblue.com/fr/meteo/semaine/${lat}N${lng}E` },
   windy: { need: "weather", mode: "branche", url: "https://www.windy.com/", at: ({ lat, lng }) => `https://www.windy.com/?${lat},${lng},10` },
   meteofranceMontagne: { need: "weather", mode: "relie", url: "https://meteofrance.com/meteo-montagne", zone: "france" },
+  vigilance: { need: "weather", mode: "relie", url: "https://vigilance.meteofrance.fr/", zone: "france" },
   meteociel: { need: "weather", mode: "recalcule", url: "https://www.meteociel.fr/" },
   meteosuisse: { need: "weather", mode: "branche", url: "https://www.meteosuisse.admin.ch/", zone: "suisse" },
-  meteoChamonix: { need: "weather", mode: "relie", url: "https://meteo-chamonix.org/", zone: "mont-blanc" },
-  chamoniarde: { need: "weather", mode: "relie", url: "https://www.chamoniarde.com/actualites/conditions", zone: "mont-blanc" },
+  meteoChamonix: { need: "weather", mode: "relie", url: "https://meteo-chamonix.org/", zone: "alpes-fr" },
+  chamoniarde: { need: "weather", mode: "relie", url: "https://www.chamoniarde.com/montagne/fil-info", zone: "mont-blanc" },
   lightningmaps: { need: "weather", mode: "relie", url: "https://www.lightningmaps.org/" },
   geosphere: { need: "weather", mode: "branche", url: "https://www.geosphere.at/", zone: "autriche" },
   valleDAostaMeteo: { need: "weather", mode: "relie", url: "https://cf.regione.vda.it/", zone: "val-aoste" },
@@ -124,20 +181,28 @@ const SITES = {
   meteoAndorra: { need: "weather", mode: "relie", url: "https://www.meteo.ad/", zone: "andorre" },
 
   meteofrance: { need: "snow", mode: "branche", url: OFFICIAL_BRA, zone: "bra-france" },
-  whiterisk: { need: "snow", mode: "branche", url: "https://whiterisk.ch/fr/welcome" },
-  eaws: { need: "snow", mode: "relie", url: "https://www.avalanches.org/" },
+  whiterisk: { need: "snow", mode: "branche", url: "https://whiterisk.ch/fr/welcome", zone: "suisse" },
+  eaws: { need: "snow", mode: "branche", url: "https://www.avalanches.org/" },
   whiteriskAvalanches: { need: "snow", mode: "relie", url: "https://whiterisk.ch/fr/conditions/current-avalanches", zone: "suisse" },
   whiteriskSnow: { need: "snow", mode: "branche", url: "https://whiterisk.ch/fr/conditions/snow-maps", zone: "suisse" },
   whiteriskProfiles: { need: "snow", mode: "relie", url: "https://whiterisk.ch/fr/conditions/snow-profiles", zone: "suisse" },
-  avalancheReport: { need: "snow", mode: "branche", url: "https://avalanche.report/", zone: ["autriche", "sud-tyrol", "trentin"] },
+  avalancheReport: { need: "snow", mode: "branche", url: "https://avalanche.report/", zone: ["tyrol", "sud-tyrol", "trentin"] },
   aineva: { need: "snow", mode: "branche", url: "https://bollettini.aineva.it/", zone: "italie" },
+  meteomont: { need: "snow", mode: "relie", url: "https://meteomont.carabinieri.it/", zone: "italie" },
+  lwdSalzburg: { need: "snow", mode: "relie", url: "https://lawine.salzburg.at/", zone: "salzbourg" },
+  lwdVorarlberg: { need: "snow", mode: "relie", url: "https://www.vorarlberg.at/lawine", zone: "vorarlberg" },
+  lwdSteiermark: { need: "snow", mode: "relie", url: "https://lawine-steiermark.at/", zone: "styrie" },
+  lwdKaernten: { need: "snow", mode: "relie", url: "https://lawinenwarndienst.ktn.gv.at/", zone: "carinthie" },
+  lwdOberoesterreich: { need: "snow", mode: "relie", url: "https://oberoesterreich.avalanche-warnings.eu/", zone: "haute-autriche" },
+  lwdNiederoesterreich: { need: "snow", mode: "relie", url: "https://www.noe.gv.at/noe/Katastrophenschutz/Lawinenwarndienst.html", zone: "basse-autriche" },
+  meteoAndorraSnow: { need: "snow", mode: "relie", url: "https://www.meteo.ad/estatneu", zone: "andorre" },
   icgcBulletin: { need: "snow", mode: "relie", url: "https://bpa.icgc.cat/", zone: "catalogne" },
-  lauegi: { need: "snow", mode: "branche", url: "https://www.lauegi.report/", zone: "catalogne" },
-  aemetAvalanches: { need: "snow", mode: "relie", url: "https://www.aemet.es/es/eltiempo/prediccion/montana/boletin_peligro_aludes", zone: "espagne" },
+  lauegi: { need: "snow", mode: "branche", url: "https://www.lauegi.report/", zone: "aran" },
+  aemetAvalanches: { need: "snow", mode: "relie", url: "https://www.aemet.es/es/eltiempo/prediccion/montana/boletin_peligro_aludes", zone: ["aragon", "navarre"] },
   topopyreneesWinter: { need: "snow", mode: "relie", url: "https://www.topopyrenees.com/utiles/carte-hivernale/", zone: "pyrenees" },
   yeti: { need: "snow", mode: "relie", url: "https://www.camptocamp.org/yeti" },
   dataAvalanche: { need: "snow", mode: "relie", url: "https://www.data-avalanche.org/now" },
-  synthesis: { need: "snow", mode: "relie", url: "https://www.data-avalanche.org/synthesis/" },
+  synthesis: { need: "snow", mode: "relie", url: "https://www.data-avalanche.org/synthesis/", zone: ["alpes-fr", "suisse", "italie", "autriche"] },
   skitourenguru: { need: "snow", mode: "relie", url: "https://www.skitourenguru.com/" },
   snowmap: { need: "snow", mode: "relie", url: "https://snowmap.fr/" },
   sentineige: { need: "snow", mode: "relie", url: "https://sentineige.fr/" },
@@ -148,7 +213,7 @@ const SITES = {
   anenaArchives: { need: "past", mode: "relie", url: "https://anena.org/accidents/archives-et-donnees-daccidents-davalanche-en-france/", zone: "france" },
 
   vigicrues: { need: "water", mode: "relie", url: "https://www.vigicrues.gouv.fr/", zone: "france" },
-  iceFall: { need: "water", mode: "relie", url: "https://www.ice-fall.com/", zone: "france" },
+  iceFall: { need: "water", mode: "relie", url: "https://conditions.ice-fall.com/", zone: "france" },
   camptocampIce: { need: "water", mode: "relie", url: "https://www.camptocamp.org/routes?act=ice_climbing" },
   rivermap: { need: "water", mode: "relie", url: "https://rivermap.org/map/" },
   hydrodaten: { need: "water", mode: "relie", url: "https://www.hydrodaten.admin.ch/fr", zone: "suisse" },
@@ -268,30 +333,70 @@ export function countriesOf(id: ElsewhereId): Country[] {
   return zones.length ? [...new Set(zones.flatMap((zone) => ZONES[zone].countries as Country[]))] : EVERYWHERE;
 }
 
-/** Les contours de `coverageOf` et les esquisses ci-dessus choisissent les liens proposés, rien d'autre. */
-function zonesOf(point: Point): Set<Zone> {
-  const zones = new Set<Zone>();
-  const inBox = ([west, south, east, north]: Box) => point.lng >= west && point.lng <= east && point.lat >= south && point.lat <= north;
-  const { source } = coverageOf(point);
-  if (source === "france") zones.add("france").add("bra-france");
-  if (source === "france" && point.lng < CORSICA_WEST) zones.add("inrae");
-  if (source === "slf") zones.add("suisse");
-  if (source === null && FRANCE_WITHOUT_BRA.some(inBox)) zones.add("france");
-  if (source !== "france" && source !== "slf") {
-    if (inside(ITALY, point)) zones.add("italie");
-    else if (inside(AUSTRIA, point)) zones.add("autriche");
-    else if (inside(SPAIN_PYRENEES, point)) zones.add("espagne");
+/** Ce que disent les contours publiés d'un point : un massif du bulletin français, et l'identifiant d'une micro-région EAWS. */
+export type Contour = { massif: boolean; region: string | null };
+
+/** Préfixe d'une micro-région EAWS, puis les zones qu'il désigne. */
+const EAWS_ZONES: Array<[string, Zone[]]> = [
+  ["ES-CT-L", ["espagne", "catalogne", "aran"]],
+  ["IT-21", ["italie", "piemont"]],
+  ["IT-23", ["italie", "val-aoste"]],
+  ["IT-25", ["italie", "lombardie"]],
+  ["IT-32-BZ", ["italie", "sud-tyrol"]],
+  ["IT-32-TN", ["italie", "trentin"]],
+  ["IT-34", ["italie", "venetie"]],
+  ["IT-", ["italie"]],
+  ["AT-07", ["autriche", "tyrol"]],
+  ["AT-02", ["autriche", "carinthie"]],
+];
+
+const inBox = ([west, south, east, north]: Box, { lng, lat }: Point) => lng >= west && lng <= east && lat >= south && lat <= north;
+
+/** Le pays, et ce que les contours disent de la région. L'Andorre passe avant la France, les contours avant les esquisses. */
+function countryZones(point: Point, { massif, region }: Contour): Zone[] {
+  if (inside(ANDORRA, point)) return ["andorre"];
+  const eaws = EAWS_ZONES.find(([prefix]) => region?.startsWith(prefix))?.[1];
+  // Sur la crête frontière, deux contours se touchent : un point dans un massif français reste français.
+  if (massif && !region?.startsWith("ES-")) return ["france"];
+  if (eaws) return eaws;
+  if (inside(SWITZERLAND, point)) return ["suisse"];
+  if (inside(FRANCE_OUTLINE, point) || inBox(CORSICA, point)) return ["france"];
+  if (inside(ITALY, point)) return ["italie"];
+  if (inside(AUSTRIA, point)) return ["autriche"];
+  return inside(SPAIN_PYRENEES, point) ? ["espagne"] : [];
+}
+
+/** Sans contours (`null`), aucune zone : seuls les sites valables partout restent. */
+function zonesOf(point: Point, contour: Contour | null): Set<Zone> {
+  if (!contour) return new Set();
+  const zones = new Set<Zone>(countryZones(point, contour));
+  if (zones.size === 0) return zones;
+  const within = (zone: keyof typeof AREAS) => inside(AREAS[zone], point);
+  const addAreas = (...areas: Array<keyof typeof AREAS>) => areas.filter(within).forEach((area) => zones.add(area));
+  if (zones.has("france")) {
+    addAreas("savoie", "haute-savoie", "isere", "hautes-alpes", "alpes-hp", "alpes-maritimes", "pyrenees-atlantiques", "hautes-pyrenees", "haute-garonne", "ariege", "pyrenees-orientales", "region-sud", "occitanie");
+    if (contour.massif || coverageOf(point).source === "france") zones.add("bra-france");
+    if (inBox(FRENCH_ALPS, point)) zones.add("alpes-fr");
+    if (point.lng < CORSICA_WEST && (inBox(FRENCH_ALPS, point) || inBox(PYRENEES, point))) zones.add("inrae");
+    if (inBox([6.5, 45.2, 7.25, 45.7], point)) zones.add("vanoise");
+    if (inBox([5.9, 44.5, 6.65, 45.05], point)) zones.add("ecrins");
+    if (inBox([6.5, 43.85, 7.75, 44.45], point)) zones.add("mercantour");
+    if (inBox([-0.7, 42.65, 0.25, 43.1], point)) zones.add("parc-pyrenees");
   }
-  if (inBox(MONT_BLANC)) zones.add("mont-blanc");
-  if (inBox(PYRENEES)) zones.add("pyrenees");
-  for (const [zone, area] of Object.entries(ZONES)) {
-    if ("box" in area && zones.has(area.within as Zone) && inBox(area.box as Box)) zones.add(zone as Zone);
+  const regional = () => contour.region !== null && EAWS_ZONES.some(([prefix, [, area]]) => area && contour.region?.startsWith(prefix));
+  if (zones.has("italie") && !regional()) addAreas("val-aoste", "piemont", "sud-tyrol", "trentin");
+  if (zones.has("autriche") && !regional()) addAreas("tyrol", "carinthie", "vorarlberg", "salzbourg", "haute-autriche", "styrie", "basse-autriche");
+  if (zones.has("espagne") && !zones.has("aran")) {
+    if (point.lng < -0.72) zones.add("navarre");
+    else zones.add(point.lng < 0.75 ? "aragon" : "catalogne");
   }
+  if (inBox(MONT_BLANC, point)) zones.add("mont-blanc");
+  if (inBox(PYRENEES, point)) zones.add("pyrenees");
   return zones;
 }
 
-export function elsewhere(point: Point): ElsewhereGroup[] {
-  const zones = zonesOf(point);
+export function elsewhere(point: Point, contour: Contour | null): ElsewhereGroup[] {
+  const zones = zonesOf(point, contour);
   const at = { lat: point.lat.toFixed(2), lng: point.lng.toFixed(2) };
   const sites = ENTRIES.filter(([, site]) => !site.zone || zoneList(site).some((zone) => zones.has(zone)));
   return NEEDS.map((need) => ({
@@ -300,6 +405,11 @@ export function elsewhere(point: Point): ElsewhereGroup[] {
       .filter(([, site]) => site.need === need)
       .map(([id, site]) => (site.at ? { id, url: site.at(at), sendsPoint: true } : { id, url: site.url, sendsPoint: false })),
   })).filter((group) => group.links.length > 0);
+}
+
+/** Les besoins pour lesquels le registre n'a aucun site à ce point. */
+export function missingNeeds(groups: ElsewhereGroup[]): Need[] {
+  return NEEDS.filter((need) => !groups.some((group) => group.need === need));
 }
 
 /** Tout le registre, par besoin, sans point : ce que montre la page des sites. */

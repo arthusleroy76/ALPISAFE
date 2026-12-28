@@ -4,6 +4,7 @@ import { JsonLd } from "@/shared/seo/JsonLd";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
 import { COUNTRIES, siteCatalog } from "@/features/preparation-sorties/logique/sortie/elsewhere";
+import { fr } from "@/shared/i18n/fr";
 import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
@@ -26,15 +27,18 @@ export default function SitesDeMontagnePage() {
               <li key={mode.name}><strong>{mode.name}</strong> : {mode.what}</li>
             ))}
           </ul>
+          <p>{fr.emergency112}</p>
           <p className="hint">{t.checked}</p>
-          <label className="sites-filter">
-            {t.filter}
-            <select defaultValue="tous">
-              {(["tous", ...COUNTRIES] as const).map((country) => (
-                <option key={country} value={country}>{t.countries[country]}</option>
-              ))}
-            </select>
-          </label>
+          <div className="field sites-filter">
+            <label>
+              {t.filter}
+              <select defaultValue="tous">
+                {(["tous", ...COUNTRIES] as const).map((country) => (
+                  <option key={country} value={country}>{t.countries[country]}</option>
+                ))}
+              </select>
+            </label>
+          </div>
           {groups.map(({ need, sites }) => (
             <section key={need} aria-labelledby={t.anchors[need]}>
               <h2 id={t.anchors[need]}>{elsewhereTexts.needs[need]}</h2>

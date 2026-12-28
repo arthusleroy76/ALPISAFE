@@ -27,15 +27,26 @@ test("chaque site dit sa zone et ce qu'AlpiSafe en fait, et s'ouvre dans un nouv
   expect(network.requests.filter((r) => /bison-fute|meteoblue|hut-reservation/.test(r.url))).toEqual([]);
 });
 
+test("dit le numéro d'urgence", async ({ page }) => {
+  await page.goto(PATH);
+  await expect(page.getByRole("article")).toContainText("En cas d’urgence en Europe, appelle le 112.");
+});
+
 test("le filtre par zone garde les sites de la zone et ceux qui servent partout", async ({ page }) => {
   await page.goto(PATH);
   const link = (name: string) => page.getByRole("link", { name, exact: true });
-  await page.getByLabel("Zone").selectOption("suisse");
-  await expect(link("CarPostal")).toBeVisible();
-  await expect(link("meteoblue")).toBeVisible();
-  await expect(link("Bison Futé")).toBeHidden();
-  await expect(link("ÖBB")).toBeHidden();
-  await expect(page.getByRole("region", { name: "Avalanches passées" })).toContainText("Aucun site de cette liste pour cette zone.");
+  const zone = page.getByLabel("Zone");
+  expect((await zone.boundingBox())!.height).toBeGreaterThanOrEqual(46);
+  const own = { france: "Bison Futé", suisse: "CarPostal", italie: "CCISS", autriche: "ÖBB", espagne: "Renfe" };
+  const none = page.getByRole("region", { name: "Avalanches passées" }).getByText("Aucun site de cette liste pour cette zone.");
+  for (const [country, name] of Object.entries(own)) {
+    await zone.selectOption(country);
+    await expect(link(name)).toBeVisible();
+    await expect(link("meteoblue")).toBeVisible();
+    for (const other of Object.values(own).filter((o) => o !== name)) await expect(link(other)).toBeHidden();
+    if (country === "france") await expect(none).toBeHidden();
+    else await expect(none).toBeVisible();
+  }
   await page.getByLabel("Zone").selectOption("tous");
   await expect(link("Bison Futé")).toBeVisible();
   await expect(page.getByText("Aucun site de cette liste").filter({ visible: true })).toHaveCount(0);

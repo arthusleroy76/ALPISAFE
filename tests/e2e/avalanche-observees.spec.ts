@@ -100,7 +100,7 @@ test("région sans rien de publié (Trentin) : la phrase le dit sans conclure", 
 });
 
 test("hors des quatre régions (Mont-Blanc) : aucun bloc", async ({ page }) => {
-  await placeAt(page, "Pic Fictif de Savoie", 45.83, 6.86);
+  await placeAt(page, "Pic Fictif de Savoie", 45.85, 6.85);
   await expect(page.getByTestId("past-avalanches")).toBeVisible();
   await expect(block(page)).toHaveCount(0);
 });

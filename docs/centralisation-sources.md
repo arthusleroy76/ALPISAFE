@@ -74,10 +74,11 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | meteoblue | partout | Recalculé | oui (depuis la sortie) | https://www.meteoblue.com/ |
 | Windy | partout | Branché | oui (depuis la sortie) | https://www.windy.com/ |
 | Météo-France, météo des montagnes | France | Relié | non | https://meteofrance.com/meteo-montagne |
+| Météo-France, vigilance | France | Relié | non | https://vigilance.meteofrance.fr/ |
 | Meteociel | partout | Recalculé | non | https://www.meteociel.fr/ |
 | MétéoSuisse | Suisse | Branché | non | https://www.meteosuisse.admin.ch/ |
-| meteo-chamonix.org | Massif du Mont-Blanc | Relié | non | https://meteo-chamonix.org/ |
-| La Chamoniarde | Massif du Mont-Blanc | Relié | non | https://www.chamoniarde.com/actualites/conditions |
+| meteo-chamonix.org | Alpes françaises | Relié | non | https://meteo-chamonix.org/ |
+| La Chamoniarde | Massif du Mont-Blanc | Relié | non | https://www.chamoniarde.com/montagne/fil-info |
 | LightningMaps | partout | Relié | non | https://www.lightningmaps.org/ |
 | GeoSphere Austria | Autriche | Branché | non | https://www.geosphere.at/ |
 | Centre fonctionnel de la Vallée d’Aoste | Vallée d’Aoste | Relié | non | https://cf.regione.vda.it/ |
@@ -86,8 +87,8 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | Arpa Veneto | Vénétie | Relié | non | https://www.arpa.veneto.it/ |
 | Météo de la province de Bolzano | Haut-Adige | Branché | non | https://meteo.provincia.bz.it/ |
 | Meteotrentino | Trentin | Branché | non | https://www.meteotrentino.it/ |
-| AEMET, météo de montagne | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.aemet.es/es/eltiempo/prediccion/montana |
-| Meteocat | Catalogne et Val d’Aran | Relié | non | https://www.meteo.cat/ |
+| AEMET, météo de montagne | Espagne (versant sud des Pyrénées) | Relié | non | https://www.aemet.es/es/eltiempo/prediccion/montana |
+| Meteocat | Catalogne | Relié | non | https://www.meteo.cat/ |
 | Meteo.ad | Andorre | Relié | non | https://www.meteo.ad/ |
 
 ### Avalanche et neige
@@ -95,20 +96,28 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | Site | Zone | Mode | Envoie le point | Adresse |
 |---|---|---|---|---|
 | Météo-France montagne | Massifs français à bulletin d’avalanche | Branché | non | https://meteofrance.com/meteo-montagne |
-| White Risk | partout | Branché | non | https://whiterisk.ch/fr/welcome |
-| EAWS | partout | Relié | non | https://www.avalanches.org/ |
+| White Risk | Suisse | Branché | non | https://whiterisk.ch/fr/welcome |
+| EAWS | partout | Branché | non | https://www.avalanches.org/ |
 | White Risk, avalanches récentes | Suisse | Relié | non | https://whiterisk.ch/fr/conditions/current-avalanches |
 | White Risk, cartes de neige | Suisse | Branché | non | https://whiterisk.ch/fr/conditions/snow-maps |
 | White Risk, profils de neige | Suisse | Relié | non | https://whiterisk.ch/fr/conditions/snow-profiles |
-| avalanche.report | Autriche, Haut-Adige, Trentin | Branché | non | https://avalanche.report/ |
+| avalanche.report | Tyrol, Haut-Adige, Trentin | Branché | non | https://avalanche.report/ |
 | AINEVA | Italie | Branché | non | https://bollettini.aineva.it/ |
-| ICGC, bulletin d’avalanche | Catalogne et Val d’Aran | Relié | non | https://bpa.icgc.cat/ |
-| Lauegi, Val d’Aran | Catalogne et Val d’Aran | Branché | non | https://www.lauegi.report/ |
-| AEMET, bulletin d’avalanche | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.aemet.es/es/eltiempo/prediccion/montana/boletin_peligro_aludes |
+| Meteomont | Italie | Relié | non | https://meteomont.carabinieri.it/ |
+| Service d’avalanche de Salzbourg | Land de Salzbourg | Relié | non | https://lawine.salzburg.at/ |
+| Service d’avalanche du Vorarlberg | Vorarlberg | Relié | non | https://www.vorarlberg.at/lawine |
+| Service d’avalanche de Styrie | Styrie | Relié | non | https://lawine-steiermark.at/ |
+| Service d’avalanche de Carinthie | Carinthie | Relié | non | https://lawinenwarndienst.ktn.gv.at/ |
+| Service d’avalanche de Haute-Autriche | Haute-Autriche | Relié | non | https://oberoesterreich.avalanche-warnings.eu/ |
+| Service d’avalanche de Basse-Autriche | Basse-Autriche | Relié | non | https://www.noe.gv.at/noe/Katastrophenschutz/Lawinenwarndienst.html |
+| Meteo.ad, bulletin d’avalanche | Andorre | Relié | non | https://www.meteo.ad/estatneu |
+| ICGC, bulletin d’avalanche | Catalogne | Relié | non | https://bpa.icgc.cat/ |
+| Lauegi, Val d’Aran | Val d’Aran | Branché | non | https://www.lauegi.report/ |
+| AEMET, bulletin d’avalanche | Aragon, Navarre | Relié | non | https://www.aemet.es/es/eltiempo/prediccion/montana/boletin_peligro_aludes |
 | Les Topos Pyrénées, carte hivernale | Pyrénées, deux versants | Relié | non | https://www.topopyrenees.com/utiles/carte-hivernale/ |
 | Yeti | partout | Relié | non | https://www.camptocamp.org/yeti |
 | Data-avalanche | partout | Relié | non | https://www.data-avalanche.org/now |
-| SYNTHESIS | partout | Relié | non | https://www.data-avalanche.org/synthesis/ |
+| SYNTHESIS | Alpes françaises, Suisse, Italie, Autriche | Relié | non | https://www.data-avalanche.org/synthesis/ |
 | Skitourenguru | partout | Relié | non | https://www.skitourenguru.com/ |
 | Snowmap | partout | Relié | non | https://snowmap.fr/ |
 | Sentineige | partout | Relié | non | https://sentineige.fr/ |
@@ -127,14 +136,14 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | Site | Zone | Mode | Envoie le point | Adresse |
 |---|---|---|---|---|
 | Vigicrues | France | Relié | non | https://www.vigicrues.gouv.fr/ |
-| Ice-Fall | France | Relié | non | https://www.ice-fall.com/ |
+| Ice-Fall | France | Relié | non | https://conditions.ice-fall.com/ |
 | camptocamp, cascades de glace | partout | Relié | non | https://www.camptocamp.org/routes?act=ice_climbing |
 | Rivermap | partout | Relié | non | https://rivermap.org/map/ |
 | hydrodaten.admin.ch | Suisse | Relié | non | https://www.hydrodaten.admin.ch/fr |
 | Gulliver | Italie | Relié | non | https://www.gulliver.it/ |
 | Hydro Online Tirol | Tyrol | Relié | non | https://hydro.tirol.gv.at/ |
-| SAIH Èbre | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.saihebro.com/ |
-| Agence catalane de l’eau | Catalogne et Val d’Aran | Relié | non | https://aca.gencat.cat/ |
+| SAIH Èbre | Espagne (versant sud des Pyrénées) | Relié | non | https://www.saihebro.com/ |
+| Agence catalane de l’eau | Catalogne | Relié | non | https://aca.gencat.cat/ |
 
 ### Récits et itinéraires
 
@@ -179,7 +188,7 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | ASFINAG | Autriche | Relié | non | https://www.asfinag.at/ |
 | ÖAMTC, trafic | Autriche | Relié | non | https://www.oeamtc.at/verkehrsservice/ |
 | Land Tirol, circulation | Tyrol | Relié | non | https://www.tirol.gv.at/verkehr/ |
-| DGT, trafic | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://etraffic.dgt.es/etrafficWEB/ |
+| DGT, trafic | Espagne (versant sud des Pyrénées) | Relié | non | https://etraffic.dgt.es/etrafficWEB/ |
 | Mobilitat Andorra | Andorre | Relié | non | https://www.mobilitat.ad/ |
 
 ### Transports en commun
@@ -202,8 +211,8 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | Arriva Italia | Italie | Relié | non | https://arriva.it/ |
 | ÖBB | Autriche | Relié | non | https://www.oebb.at/ |
 | VVT | Tyrol | Relié | non | https://www.vvt.at/ |
-| Renfe | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.renfe.com/es/es |
-| Mou-te | Catalogne et Val d’Aran | Relié | non | https://mou-te.gencat.cat/ |
+| Renfe | Espagne (versant sud des Pyrénées) | Relié | non | https://www.renfe.com/es/es |
+| Mou-te | Catalogne | Relié | non | https://mou-te.gencat.cat/ |
 
 ### Réglementation : faune, chasse, escalade
 
@@ -224,7 +233,7 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | Parc national des Hohe Tauern | Autriche | Relié | non | https://hohetauern.at/de/ |
 | Bergwelt Tirol | Tyrol | Relié | non | https://www.bergwelt-miteinander.at/winter.html |
 | Parc national d’Ordesa et Mont-Perdu | Aragon | Relié | non | https://www.miteco.gob.es/es/parques-nacionales-oapn/red-parques-nacionales/parques-nacionales/ordesa.html |
-| Parc d’Aigüestortes | Catalogne et Val d’Aran | Relié | non | https://parcsnaturals.gencat.cat/ca/xarxa-de-parcs/aiguestortes/inici/ |
+| Parc d’Aigüestortes | Catalogne | Relié | non | https://parcsnaturals.gencat.cat/ca/xarxa-de-parcs/aiguestortes/inici/ |
 | Medi Ambient Andorra | Andorre | Relié | non | https://www.govern.ad/ca/tematiques/medi-ambient-i-sostenibilitat |
 
 ### Cartes
@@ -237,7 +246,7 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | map.geo.admin.ch | Suisse | Branché | oui (depuis la sortie) | https://map.geo.admin.ch/ |
 | Géoportail de la Vallée d’Aoste | Vallée d’Aoste | Relié | non | https://geoportale.regione.vda.it/ |
 | basemap.at | Autriche | Relié | non | https://basemap.at/ |
-| Iberpix (IGN espagnol) | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.ign.es/iberpix |
+| Iberpix (IGN espagnol) | Espagne (versant sud des Pyrénées) | Relié | non | https://www.ign.es/iberpix |
 
 ### Refuges
 
@@ -251,5 +260,5 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | Hut Reservation | Suisse, Autriche, Italie | Relié | non | https://www.hut-reservation.org/ |
 | Rifugi VdA | Vallée d’Aoste | Relié | non | https://rifugivda.it/ |
 | Rifugi di Lombardia | Lombardie | Relié | non | https://www.rifugi.lombardia.it/ |
-| FEEC, refuges | Catalogne et Val d’Aran | Relié | non | https://www.feec.cat/fem-muntanya/refugis/ |
-| Albergues y refugios | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.alberguesyrefugios.com/ |
+| FEEC, refuges | Catalogne | Relié | non | https://www.feec.cat/fem-muntanya/refugis/ |
+| Albergues y refugios | Espagne (versant sud des Pyrénées) | Relié | non | https://www.alberguesyrefugios.com/ |

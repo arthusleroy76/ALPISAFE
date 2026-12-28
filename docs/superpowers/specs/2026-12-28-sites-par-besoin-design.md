@@ -6,11 +6,11 @@ Une seule liste des sites utiles à la préparation d'une sortie, lue par le blo
 ## Registre (`logique/sortie/elsewhere.ts`)
 Chaque site : besoin, mode (`branche`, `recalcule`, `relie`), adresse, fonction `at` si le format avec point a été vu, zone ou zones. Les textes (nom, ce qu'on y trouve) sont dans `fr-elsewhere.ts`, écrits par AlpiSafe.
 
-Zones : une table porte le libellé, les pays de la page et, pour une zone plus petite qu'un pays, une boîte grossière cherchée dans la zone parente (départements, parcs, régions italiennes, Tyrol, Catalogne, Aragon, Andorre). La France, la Suisse et les massifs viennent de `coverageOf` ; l'Italie, l'Autriche et le versant sud des Pyrénées d'esquisses écrites pour ce lot. Elles choisissent des liens, rien d'autre : près d'une frontière, les deux voisins peuvent apparaître.
+Choix de la zone : l'Andorre (esquisse) passe d'abord, puis les contours déjà dans le dépôt (massifs du bulletin de Météo-France, micro-régions EAWS d'Italie, du Val d'Aran, du Tyrol, du Haut-Adige, du Trentin et de Carinthie), lus par `donnees/elsewhere-contour.ts` à l'ouverture, le point restant sur l'appareil. Là où les contours ne disent rien, des esquisses propres aux liens (registre) : pays, départements, Länder, régions italiennes dans les fonds de vallée. `coverage.ts` n'est pas changé : il sert au choix du bulletin. Si les contours ne chargent pas, l'écran le dit et ne garde que les sites valables partout. Un besoin sans site au point est nommé.
 
 ## Écrans
 - Bloc : replié ; chaque besoin est replié à son tour avec son nombre de sites ; lien « Voir tous les sites » (nouvel onglet, pour ne pas quitter la préparation).
-- Page : rendue côté serveur, sommaire par besoin, mode expliqué en tête, zone et mode sur chaque ligne. Filtre par pays : `<select>` natif lu par CSS (`:has`), sans JavaScript côté client. Un navigateur sans `:has` montre tout. Un besoin sans site pour le pays le dit.
+- Page : rendue côté serveur, sommaire par besoin, mode expliqué en tête, zone et mode sur chaque ligne. Numéro d'urgence 112 en tête. Filtre par pays : `<select>` natif lu par CSS (`:has`), sans JavaScript côté client. Un navigateur sans `:has` montre tout. Un besoin sans site pour le pays le dit.
 
 ## Limites
 - Adresses vérifiées à la main le 28/12/2026, sans contrôle automatique ensuite.

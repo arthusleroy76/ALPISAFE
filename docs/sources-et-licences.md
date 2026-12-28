@@ -501,6 +501,10 @@ Vérification faite : chaque adresse ouverte en HTTPS (curl, certificat contrôl
 
 Second passage du 28/12 : Openrunner (lien déjà en ligne, ouvert le 23/12) et la page TER de SNCF Voyageurs (ouverte au premier passage) ont répondu 403, contrôle anti-robot ; gardés, à revoir à la main.
 
+Corrections du 28/12 (avis `mountain-expert` et relecture) : La Chamoniarde pointe vers son fil info, Ice-Fall vers ses sorties signalées, et s'ajoutent la vigilance de Météo-France, Meteomont (Carabiniers), les services d'avalanche de Salzbourg, du Vorarlberg, de Styrie, de Carinthie, de Haute et Basse-Autriche, et le bulletin d'Andorre. `lawine.at`, société privée, n'est pas relié. Vérifications du même jour : réponse 200 et page lue (curl ; navigateur pour la plupart). Le navigateur du poste de vérification a reçu un refus pour `vorarlberg.at/lawine` (403) et `meteo.ad/estatneu` (page bloquée) ; les deux répondent en curl avec le bulletin ou son menu, à rouvrir à la main. `regione.vda.it/trasporti` répond en curl mais le filtre du réseau du poste l'a bloqué dans le navigateur : à rouvrir à la main. La page EAWS est classée « branché » parce que les contours de ses micro-régions sont repris (CC0).
+
+Sans site d'information routière relié : Vosges, Jura, Massif central, Corse, Drôme, Ain et les autres départements non listés ; Bison Futé ne couvre que le réseau national.
+
 ### Écartés
 
 | Site | Raison (28/12/2026) |

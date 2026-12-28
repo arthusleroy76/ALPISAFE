@@ -6,7 +6,7 @@ import { samePoint, type ShownForecast } from "@/features/meteo-avalanches/meteo
 import { DayProfile } from "@/features/meteo-avalanches/meteo/composants/DayProfile";
 import { DaySlotsList } from "@/features/meteo-avalanches/meteo/composants/DaySlotsList";
 import { ElsewhereLinks } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
-import { elsewhere } from "@/features/preparation-sorties/logique/sortie/elsewhere";
+import { useElsewhere } from "@/features/preparation-sorties/composants/atelier/useElsewhere";
 import { copyForDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { formatMoment, groupByDay, isStale, roundPoint } from "@/features/meteo-avalanches/meteo/logique/forecast";
@@ -110,9 +110,10 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
 
 export function ForecastView() {
   const { place, weather } = useMeteo();
+  const found = useElsewhere(place ? { lat: place.lat, lng: place.lng } : null);
   if (!place) return <p className="prep-none">{meteoTexts.noPlace}</p>;
   const point = { lat: place.lat, lng: place.lng };
-  const sites = elsewhere(point).find((group) => group.need === "weather")!.links;
+  const sites = found?.groups.find((group) => group.need === "weather")?.links ?? [];
   const shown = weather.shown && samePoint(weather.shown.point, point) ? weather.shown : null;
   return (
     <>
@@ -129,6 +130,7 @@ export function ForecastView() {
         <div className="stack meteo-stories">
           <p className="hint">{elsewhereTexts.intro}</p>
           <p className="hint">{elsewhereTexts.privacyPlace}</p>
+          {found?.failed && <p className="notice notice-warn">{elsewhereTexts.failed}</p>}
           <ElsewhereLinks links={sites} />
         </div>
       </details>
