@@ -99,6 +99,7 @@ const FIRST_GESTURES = ["pointerdown", "keydown", "wheel", "touchstart"] as cons
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
 const loading = () => <p role="status" className="hint">Chargement…</p>;
 const IncidentsLayer = dynamic(() => import("@/features/meteo-avalanches/avalanches/composants/IncidentsLayer"), { loading: () => null });
+const CarnetLayer = dynamic(() => import("@/features/communaute/composants/CarnetLayer"), { loading: () => null });
 const ParkingsSection = dynamic(() => import("@/features/parkings/composants/ParkingsSection"), { loading });
 const ZonesSection = dynamic(() => import("@/features/zones-protegees/composants/ZonesSection"), { loading });
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
@@ -216,6 +217,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   /** Avalanches signalées : éteintes par défaut, rien n'est gardé après la page. */
   const [observedOn, setObservedOn] = useState(false);
   const [observedStatus, setObservedStatus] = useState("");
+  /** Repères du carnet d'observations : éteints par défaut eux aussi. */
+  const [carnetOn, setCarnetOn] = useState(false);
   const zones = useZones();
   /** Parking pointé sur la carte, à côté du repère d'un lieu. Il appartient à la trace à l'écran quand il est posé. */
   const [parked, setParked] = useState<{ lng: number; lat: number; name: string; kind: "parking" | "zone"; track: LoadedTrack | null } | null>(null);
@@ -321,6 +324,18 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     if (action === "collapse") seeMapOnPhone();
     else if (action === "restore") backToPanel();
   };
+  /** Une seule bulle de carte à la fois : celle qui s’ouvre prend la place, et le panneau ne revient qu’après la dernière. */
+  const [bubble, setBubble] = useState<"observed" | "carnet" | null>(null);
+  /** En avance sur l’état : passer d’une bulle à l’autre ouvre puis ferme dans le même rendu. */
+  const bubbleNow = useRef<"observed" | "carnet" | null>(null);
+  const takeBubble = (owner: "observed" | "carnet", open: boolean) => {
+    const before = bubbleNow.current;
+    const after = open ? owner : before === owner ? null : before;
+    bubbleNow.current = after;
+    setBubble(after);
+    if ((before === null) !== (after === null)) onObservedBubble(after !== null);
+  };
+  const panelCovers = !desktop && sheet !== "peek";
   // La carte n’est créée qu’après l’hydratation : ses réglages mémorisés (3D, thème) sont alors connus.
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
@@ -1068,7 +1083,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                 <div className="explore-views" role="group" aria-label={fr.explore.views}>
                   {(["chercher", "couches"] as const).map((view) => (
                     <button key={view} type="button" className="button" aria-pressed={exploreView === view} onClick={() => setExploreView(view)}>
-                      {view === "chercher" ? fr.explore.search : fr.explore.layers(layersShown.length + Number(observedOn))}
+                      {view === "chercher" ? fr.explore.search : fr.explore.layers(layersShown.length + Number(observedOn) + Number(carnetOn))}
                     </button>
                   ))}
                 </div>
@@ -1107,6 +1122,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                     weatherLayer={weatherLayerId} weatherValidity={weatherValidity} onWeatherLayer={chooseWeatherLayer} isOpen={isOpen} onFold={toggleFold}
                     onRemovePistes={ski.clear}
                     observed={providers.incidents.enabled ? { on: observedOn, status: observedStatus, onChange: setObservedOn } : undefined}
+                    carnet={{ on: carnetOn, onChange: setCarnetOn }}
                     onFindSki={providers.routes.osm.enabled ? () => {
                       flushSync(() => { setExploreView("chercher"); openFold("ski"); });
                       panel.current?.querySelector<HTMLElement>("[data-fold=ski] .fold-toggle")?.focus();
@@ -1135,7 +1151,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             drawing={drawing} onPick={pick} compactCredit={compact}
           />
         )}
-        {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} panelOpen={!desktop && sheet !== "peek"} onBubble={onObservedBubble} />}
+        {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} noRoom={panelCovers || bubble === "carnet"} onBubble={(open) => takeBubble("observed", open)} />}
+        {carnetOn && ready && <CarnetLayer api={api} noRoom={panelCovers || bubble === "observed"} onBubble={(open) => takeBubble("carnet", open)} />}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
         {weatherLayerDef && mapStatus !== "no-webgl" && (
           <WeatherTimeBar

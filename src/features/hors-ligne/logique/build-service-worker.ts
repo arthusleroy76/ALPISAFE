@@ -28,8 +28,8 @@ export function buildServiceWorkerScript(version: string): string {
  * et ce ne sont de toute façon pas des requêtes de ce site).
  *
  * \`install\` échoue (et le navigateur retente plus tard) si la page de repli ou l'une de ses ressources
- * ne répond pas : jamais de version à moitié installée. La page du programme est prise en plus, sans
- * exigence. \`activate\` supprime tout cache d'une version précédente ; \`skipWaiting\` et \`clients.claim\`
+ * ne répond pas : jamais de version à moitié installée. Les pages du programme et du carnet d'observations
+ * sont prises en plus, sans exigence. \`activate\` supprime tout cache d'une version précédente ; \`skipWaiting\` et \`clients.claim\`
  * font prendre la main dès le prochain rechargement.
  */
 const VERSION = "${version}";
@@ -37,6 +37,8 @@ const CACHE = "alpisafe-" + VERSION;
 const OFFLINE_URL = "/fr/hors-ligne";
 // Le programme reçu par un lien se relit sans réseau : sa page ne contient aucune donnée, tout est dans le fragment.
 const PROGRAMME_URL = "/fr/programme";
+// Le carnet d'observations se remplit sans réseau : sa page ne contient aucune donnée, tout est sur l'appareil.
+const OBSERVATION_URL = "/fr/observation";
 // Le réseau d'une navigation a 4 s pour répondre : passé ce délai, la page de repli vaut mieux qu'une
 // attente qui ne finit jamais (réseau très faible, ni en ligne ni franchement coupé).
 const NAVIGATION_TIMEOUT_MS = 4000;
@@ -90,6 +92,7 @@ self.addEventListener("install", (event) => {
       await precache(cache, OFFLINE_URL);
       // Le programme est un plus : sa panne ne prive pas l'appareil de la page de repli ni de la mise à jour.
       await precache(cache, PROGRAMME_URL).catch(() => {});
+      await precache(cache, OBSERVATION_URL).catch(() => {});
     })(),
   );
   self.skipWaiting();
@@ -131,7 +134,7 @@ self.addEventListener("fetch", (event) => {
       try {
         return await fetch(request, controller ? { signal: controller.signal } : undefined);
       } catch {
-        const fallback = url.pathname === PROGRAMME_URL ? PROGRAMME_URL : OFFLINE_URL;
+        const fallback = url.pathname === PROGRAMME_URL || url.pathname === OBSERVATION_URL ? url.pathname : OFFLINE_URL;
         const cached = navigation ? (await caches.match(fallback)) || (await caches.match(OFFLINE_URL)) : await caches.match(request);
         return cached || Response.error();
       } finally {
