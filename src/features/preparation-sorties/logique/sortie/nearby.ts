@@ -86,14 +86,14 @@ function fromSources({ answered, failed, missing, at, old, territories, labels, 
 
 export function roadsRubric(search: RoadSearch, start: LatLng, now: number, startAreas: string[] | null): Rubric {
   const sectors = sectorsFor(start);
-  if (!sectors.france && !sectors.bolzano) return rubric("no-source");
+  if (!sectors.france && !sectors.bolzano && !sectors.navarre && !sectors.osm) return rubric("no-source");
   if (search.step === "idle" || elsewhere(search.from, start)) return rubric("not-asked");
   if (search.step !== "found") return rubric(search.step);
-  const { bison, ign, bolzano } = search.roads;
+  const { bison, ign, bolzano, navarre, osm } = search.roads;
   const age = bison?.status === "ok" ? fileAge(bison.publishedAt, Math.max(now, search.askedAt)) : null;
   // Un fichier de Bison Futé trop ancien n'est pas affiché : ce n'est pas une réponse.
   const french = [age === "hidden" ? "failed" : bison?.status, ign?.status];
-  const statuses = [...french, bolzano?.status];
+  const statuses = [...french, bolzano?.status, navarre?.status, osm?.status];
   const territories: Territory[] = [];
   const labels: string[] = [];
   if (french.includes("ok")) {
@@ -104,10 +104,13 @@ export function roadsRubric(search: RoadSearch, start: LatLng, now: number, star
     territories.push("sud-tyrol");
     labels.push(t.bolzanoRoads);
   }
+  // Ni la Navarre ni OpenStreetMap ne valent un pays entier : lus, mais jamais un territoire couvert.
+  if (navarre?.status === "ok") labels.push(t.navarreRoads);
+  if (osm?.status === "ok") labels.push(t.osmRoads);
   return fromSources({
     answered: statuses.filter((status) => status === "ok").length,
     failed: statuses.filter((status) => status === "failed").length,
-    missing: (sectors.france && (!bison || !ign)) || (sectors.bolzano && !bolzano) || (ign?.status === "ok" && ign.truncated),
+    missing: (sectors.france && (!bison || !ign)) || (sectors.bolzano && !bolzano) || (sectors.navarre && !navarre) || (sectors.osm && (!osm || sectors.osmPartial)) || (navarre?.status === "ok" && navarre.unlocated > 0) || (ign?.status === "ok" && ign.truncated),
     at: search.askedAt, old: age === "old", territories, labels, points: startAreas && [startAreas],
   });
 }

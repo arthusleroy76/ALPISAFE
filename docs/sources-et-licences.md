@@ -467,6 +467,21 @@ Liens (lien seul, rien n'est repris ; adresses ouvertes le 28/12/2026, toutes en
 | `https://traffico.provincia.bz.it/` | Secteur de la province de Bolzano | Aucune condition sur les liens trouvée dans la page |
 | `https://www.tcs.ch/fr/tools/inforoute-situation-trafic/cols-en-suisse.php` | Départ en Suisse | Non lues (service privé, aucune reprise) |
 
+### Cols et routes hors de France (lot 31, 28/12/2026)
+
+| Source | Ce qui est repris | Licence lue et adresse | Coût | Qui l'appelle |
+|---|---|---|---|---|
+| OpenStreetMap, lu par Overpass : `access`, `motor_vehicle`, `vehicle`, `motorcar` en `:conditional` et `:winter`, `seasonal`, `winter_service=no`, `snowplowing=no`, sur les voies `trunk` à `unclassified` ; nœuds `mountain_pass` | Fichier `public/data/cols/cols-osm.json` : identifiant OSM, nom et altitude du col, numéro et nom de la route, étiquettes saisonnières brutes, un ou deux points, date de la base et de la préparation | ODbL, `https://www.openstreetmap.org/copyright` (relue le 28/12/2026). L'extrait est une base dérivée : publié dans le dépôt public, sous ODbL, attribution écrite dans le fichier et à l'écran | Gratuit, sans clé ; instances sans garantie | `scripts/cols-osm.mjs`, à la main : 13 carreaux, une requête à la fois, 10 s d'écart, deux reprises au plus, `ovp.dresel.systems` puis `overpass.private.coffee`. Le site ne fait aucun appel à un tiers |
+| Gobierno de Navarra, « Información sobre el estado de las carreteras » (CSV, `datosabiertos.navarra.es`) | Route, lieu, affectation, catégorie, type, texte, date, position, heure de mise à jour | CC BY 4.0 : page du jeu `https://datosabiertos.navarra.es/dataset/informaci-n-sobre-el-estado-de-las-carreteras-de-navarra` (lue le 28/12/2026) | Gratuit, sans clé ; `robots.txt` demande 10 s entre deux requêtes et interdit `/api/` et `/datastore/` | Serveur d'AlpiSafe (`/api/routes/navarre`, pas de CORS), une lecture par quart d'heure et par instance ; aucun point envoyé. `NAVARRA_ROADS_URL=off` coupe la source |
+
+- Aviso legal du portail (`https://gobiernoabierto.navarra.es/es/aviso-legal`) : connexion coupée en direct le 28/12/2026, lu dans la copie d'Internet Archive du 10/05/2026. Il réserve les « usages non autorisés » et exclut toute responsabilité ; aucune clause contraire à la CC BY 4.0 ni clause non commerciale.
+- Le Gobierno de Navarra publie aussi des « Términos de uso » pour sa cartographie (`https://filescartografia.navarra.es/`, lus le 28/12/2026) : CC BY 4.0, citer « Fuente de los datos: Gobierno de Navarra », dire la date de mise à jour, identifier les modifications, ne suggérer aucun soutien. AlpiSafe applique ces quatre points.
+- Modifications signalées à l'écran : coordonnées converties d'EPSG:25830, liste fermée de valeurs traduite, tri par distance. Textes de l'émetteur gardés en espagnol.
+- Le fichier écrit ses heures sans fuseau : elles sont affichées telles quelles, sans calcul d'âge.
+- OpenStreetMap : l'absence d'étiquette ne prouve rien (Port de Larrau sans étiquette, coupé chaque hiver selon la Navarre). L'écran le dit, même quand rien n'est trouvé.
+- ODbL : le fichier des cols reste séparé des autres sources (règle « bases séparées »). Pour le régénérer : `node scripts/cols-osm.mjs --cache=<dossier>` (le dossier évite de redemander les carreaux déjà reçus), relire le compte et le diff, puis commiter. À refaire au moins une fois par an : au-delà de 12 mois l'écran dit que le fichier est ancien.
+- Emprise du fichier : Alpes hors de France, Pyrénées espagnoles, Andorre (carreaux `COLS_TILES`, `logique/events.ts`). Les entrées situées seulement en France (limites Natural Earth, marge de 2 km) sont retirées à la préparation, comme les conditions datées d'une année, les horaires et les jours de la semaine.
+
 ## Restrictions d'accès : couches ajoutées (branchées le 28/12/2026)
 
 Pages lues et appels faits le 28/12/2026 :
