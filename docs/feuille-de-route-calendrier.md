@@ -54,7 +54,7 @@ Parallélisme janvier : `carte-trace` (lot 9 puis 12) et `sortie` (lot 10 puis 1
 | Lot | Fonctionnalité | Agent | Estimation | Dépendances | Période visée |
 |---|---|---|---|---|---|
 | 18 | Restrictions d'accès (sites d'escalade, faune, chasse) | `carte-trace` | 3 à 5 jours | Sources à rechercher (aucune connue au 22/12) | Avril 2027 |
-| 15 | Tableau de bord et carnet de courses | `design` + `partage-comptes` | 4 à 6 jours | Comptes ouverts (lot 11 terminé) | Avril-mai 2027 |
+| 15 | Tableau de bord et carnet de courses (version sans compte faite le 27/12/2026 ; reste la synchronisation) | `design` + `partage-comptes` | 1 à 2 jours pour la synchronisation | Comptes ouverts (lot 11 terminé) | Avril-mai 2027 |
 | 19 | Espace club | `partage-comptes` | 5 à 8 jours | Comptes ouverts, rôles à concevoir | Mai-juin 2027 |
 | 16 | Retours datés AlpiSafe, modérés | `communaute` | 5 à 8 jours | Comptes, `moderation-policy.md` relu et activé | Juin-juillet 2027 |
 | 17 | Recherche de partenaires | `communaute` | 4 à 6 jours | Comptes, modération (même prérequis que le lot 16) | Juillet 2027 |

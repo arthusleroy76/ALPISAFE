@@ -18,6 +18,10 @@ const AVALANCHE_ASPECT = [
   "versant nord", "sans orientation privilégiée",
 ];
 
+type AlpineNetwork = "geosphere" | "bolzano" | "piemonte" | "trentino";
+/** `wind` absent : le réseau ne donne ni vent ni rafale. */
+type AlpineText = { snow: string; wind?: string; credit: { before: string; name: string; href: string; licence: string; licenceHref: string; end: string } };
+
 export const snowTexts = {
   summary: "Neige au sol et mesures de stations",
   hour: "Heure",
@@ -36,6 +40,13 @@ export const snowTexts = {
     title: "Mesure",
     send: "Quand tu demandes, ton navigateur lit sur le serveur d’AlpiSafe les stations et relevés du SLF (Suisse et Liechtenstein) et les derniers relevés des postes de Météo-France, puis choisit lui-même les plus proches du point. Le SLF ne reçoit aucune coordonnée, Météo-France non plus.",
     swissSend: "Ton navigateur lit aussi, sur data.geo.admin.ch, le fichier des deux stations de MétéoSuisse les plus proches : ce serveur voit leurs codes et ton adresse IP, pas ton point.",
+    networks: { tyrol: "Tyrol", geosphere: "GeoSphere Austria", bolzano: "Haut-Adige", piemonte: "Piémont" },
+    otherSend: (lists: string[], trentino: boolean) => {
+      const codes = "les codes de trois stations proches au plus, qu’il demande à Meteotrentino";
+      if (!lists.length) return `Ton navigateur lit aussi, sur le serveur d’AlpiSafe, des stations du Trentin : il n’envoie que ${codes}. Aucune coordonnée ne part.`;
+      const [what, asked] = lists.length === 1 ? ["la liste des stations", "quelle liste est demandée"] : ["des listes de stations", "quelles listes sont demandées"];
+      return `Ton navigateur lit aussi, sur le serveur d’AlpiSafe, ${what} (${lists.join(", ")}) et choisit les plus proches : aucune coordonnée ne part, le serveur voit seulement ${asked}.${trentino ? ` Pour le Trentin, il lui envoie ${codes}.` : ""}`;
+    },
     button: "Voir les mesures de stations proches",
     asking: "Demande en cours…",
     failed: "Les mesures des stations ne répondent pas : aucune valeur à afficher.",
@@ -44,8 +55,13 @@ export const snowTexts = {
       plots: "Les relevés à la main du SLF ne répondent pas.",
       france: "Les postes de Météo-France ne répondent pas.",
       meteoswiss: "Un fichier de station de MétéoSuisse au moins n’a pas pu être lu.",
+      tyrol: "Les stations du Tyrol ne répondent pas.",
+      geosphere: "Les stations de GeoSphere Austria ne répondent pas.",
+      bolzano: "Les stations du Haut-Adige ne répondent pas.",
+      piemonte: "Les relevés de neige du Piémont ne répondent pas.",
+      trentino: "Une station du Trentin au moins ne répond pas.",
     },
-    none: "Aucune station du SLF ou de MétéoSuisse, ni poste de Météo-France avec un relevé récent à moins de 40 km du point : rien n’est affiché à la place.",
+    none: "Aucune station de mesure, ni poste de Météo-France avec un relevé récent à moins de 40 km du point : rien n’est affiché à la place.",
     reference: "Stations cherchées autour du point de l’étage du milieu.",
     groups: {
       stations: "Stations de neige automatiques (SLF)",
@@ -53,7 +69,46 @@ export const snowTexts = {
       swiss: "Stations automatiques (MétéoSuisse)",
       plots: "Relevés à la main (SLF)",
       french: "Postes nivo-météo (Météo-France)",
+      tyrol: "Stations de neige (Lawinenwarndienst Tirol)",
+      tyrolWind: "Stations de vent (Lawinenwarndienst Tirol)",
     },
+    alpine: {
+      geosphere: {
+        snow: "Stations de neige (GeoSphere Austria)",
+        wind: "Stations de vent (GeoSphere Austria)",
+        credit: {
+          before: "Mesures d’Autriche : ", name: "GeoSphere Austria", href: "https://doi.org/10.60669/5ebv-gm29",
+          licence: "CC BY 4.0", licenceHref: "https://creativecommons.org/licenses/by/4.0/",
+          end: ". Stations TAWES, données brutes ; vent converti de m/s en km/h et valeurs arrondies par AlpiSafe.",
+        },
+      },
+      bolzano: {
+        snow: "Stations de neige (Province de Bolzano, Haut-Adige)",
+        wind: "Stations de vent (Province de Bolzano, Haut-Adige)",
+        credit: {
+          before: "Mesures du Haut-Adige : ", name: "Provincia autonoma di Bolzano, Open Data", href: "https://data.civis.bz.it/it/dataset/misure-meteo-e-idrografiche",
+          licence: "CC0", licenceHref: "https://creativecommons.org/publicdomain/zero/1.0/",
+          end: ". Mesures automatiques ; vent converti de m/s en km/h et valeurs arrondies par AlpiSafe.",
+        },
+      },
+      piemonte: {
+        snow: "Relevés de neige quotidiens (Arpa Piemonte)",
+        credit: {
+          before: "Fonte: ", name: "Arpa Piemonte - www.arpa.piemonte.it", href: "https://www.arpa.piemonte.it",
+          licence: "CC BY 4.0", licenceHref: "https://creativecommons.org/licenses/by/4.0/",
+          end: ". Hauteur de neige validée, relevée une fois par jour et arrondie par AlpiSafe ; ce n’est pas une mesure de l’heure. Air et vent non repris.",
+        },
+      },
+      trentino: {
+        snow: "Stations de neige (Meteotrentino, Trentin)",
+        wind: "Stations de vent (Meteotrentino, Trentin)",
+        credit: {
+          before: "Mesures du Trentin : ", name: "Meteotrentino, Provincia autonoma di Trento", href: "https://dati.trentino.it/dataset/meteo-data",
+          licence: "CC BY 4.0", licenceHref: "https://creativecommons.org/licenses/by/4.0/",
+          end: ". Mesures automatiques ; vent converti de m/s en km/h et valeurs arrondies par AlpiSafe.",
+        },
+      },
+    } as Record<AlpineNetwork, AlpineText>,
     place: (km: string, elevation: string, kind: "station" | "poste" = "station") => `à ${km} km du point, ${kind} à ${elevation} m`,
     reading: (depth: string, moment: string, age: string) => `${depth} cm, mesurés le ${moment} (${age})`,
     stationWeather: (air: string, wind: string, gust: string, moment: string, age: string, minutes = 30) =>
@@ -62,6 +117,18 @@ export const snowTexts = {
     swissMore: "Humidité, précipitations, soleil",
     swissDetails: (humidity: string, rain: string, sun: string) => `Humidité de l’air ${humidity} · précipitations sur 10 min ${rain} · soleil sur 10 min ${sun}`,
     swissNoValue: "Aucune mesure dans le fichier du jour de cette station.",
+    stationPlace: (name: string, elevation: string, km: string) => `Mesuré à ${name} (${elevation} m, à ${km} km du point)`,
+    tyrolSnow: (depth: string, change: string) => `Hauteur de neige ${depth} · variation de la hauteur sur 24 h ${change}`,
+    airWind: (air: string, wind: string, gust: string) => `Air ${air} · vent moyen ${wind} · rafale ${gust}`,
+    tyrolNoWeather: "Air et vent : non fournis par cette station.",
+    tyrolOld: (hours: number) => `Mesure au-delà de ${hours} h : le service annonce une mise à jour au moins toutes les heures.`,
+    dailyReading: (moment: string, age: string) => `Relevé quotidien du ${moment}, heure italienne (${age}).`,
+    atClock: (clock: string) => `à ${clock}`,
+    directionAt: (clock: string) => `direction à ${clock}`,
+    noDepth: "Hauteur de neige : non fournie",
+    yesterday: "Relevé d’hier.",
+    dayBefore: "Relevé d’avant-hier.",
+    alpineOld: (hours: number) => `Mesure au-delà de ${hours} h : la station n’a rien transmis de plus récent.`,
     noWeather: "Air et vent : non fournis depuis 48 h.",
     plot: (depth: string, fresh: string) => `Hauteur de neige ${depth} · neige fraîche sur 24 h ${fresh}`,
     postSnow: (depth: string, fresh: string) => `Hauteur de neige ${depth} · neige fraîche ${fresh}`,
@@ -85,13 +152,16 @@ export const snowTexts = {
       expired: (hours: number) => `Mesure de plus de ${hours} h : sa valeur n’est pas affichée.`,
       "no-value": "Aucune hauteur lue sur cette station.",
     },
-    thresholds: (far: number, old: number, max: number) =>
-      `Ces seuils d’affichage sont fixés par AlpiSafe, pas par les services ni par la science : station signalée loin au-delà de ${far} km, mesure automatique signalée ancienne au-delà de ${old} h, aucune station cherchée au-delà de ${max} km, relevé à la main écarté après 48 h et relevé français après 72 h.`,
+    thresholds: (far: number, old: number, max: number, covered: { abroad: boolean; piemonte: boolean }) =>
+      `Ces seuils d’affichage sont fixés par AlpiSafe, pas par les services ni par la science : station signalée loin au-delà de ${far} km, mesure automatique signalée ancienne au-delà de ${old} h, aucune station cherchée au-delà de ${max} km, relevé à la main écarté après 48 h et relevé français après 72 h.${covered.piemonte ? " Relevé quotidien du Piémont : signalé dès qu’il date d’avant aujourd’hui." : ""}${covered.abroad ? " Stations d’Autriche et d’Italie : une valeur plus vieille d’une heure que leur dernière mesure n’est pas reprise." : ""}`,
     limits: "Une station mesure à un seul endroit : elle ne dit rien d’une crête voisine, d’un autre versant ou d’une autre altitude, ni de l’état de la neige ou du danger d’avalanche. AlpiSafe ne juge ni de la skiabilité ni de l’état de la neige.",
     source: "Mesures suisses : ",
     sourceName: "WSL-Institut pour l’étude de la neige et des avalanches SLF",
     licenceWord: ", licence ",
     sourceEnd: ". Données brutes, pas toujours corrigées ni contrôlées.",
+    tyrolSource: "Mesures du Tyrol : ",
+    tyrolSourceName: "Land Tirol, Lawinenwarndienst",
+    tyrolSourceEnd: ". Mesures automatiques, arrondies par AlpiSafe ; seules les stations du Lawinenwarndienst sont reprises.",
     swissSource: "Source: MeteoSwiss",
     swissSourceEnd: ". Mesures automatiques, arrondies par AlpiSafe. Air et humidité à 2 m du sol ; les fichiers ne donnent pas la hauteur du capteur de vent.",
     franceSource: "Relevés français : ",

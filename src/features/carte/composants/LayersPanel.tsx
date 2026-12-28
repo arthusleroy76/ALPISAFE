@@ -96,7 +96,7 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
           <input type="radio" name="weather-layer" checked={weatherLayer === "none"} onChange={() => onWeatherLayer("none")} />
           <span>{fr.weatherLayers.none}</span>
         </label>
-        {WEATHER_LAYERS.filter((layer) => layer.source !== "eumetsat" || providers.eumetview.enabled).map((layer) => (
+        {WEATHER_LAYERS.filter((layer) => (layer.source !== "eumetsat" || providers.eumetview.enabled) && (layer.source !== "gibs" || providers.gibs.enabled)).map((layer) => (
           <label key={layer.id}>
             <input type="radio" name="weather-layer" checked={weatherLayer === layer.id} onChange={() => onWeatherLayer(layer.id)} />
             <span>{layer.label}</span>

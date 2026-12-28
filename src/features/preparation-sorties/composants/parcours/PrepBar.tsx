@@ -47,7 +47,8 @@ function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
     update((now) => markLater(now, step));
     void go(next.id);
   };
-  const resume = outing && step === "relire" ? nextToDo(states) : null;
+  const done = step === "relire" && outing?.status === "faite";
+  const resume = outing && step === "relire" && !done ? nextToDo(states) : null;
   // Une seule action principale par page : sur Lieu et Météo, elle attend que la page ait fait son travail.
   const quiet = (step === "lieu" && !outing) || (step === "meteo" && !outing?.prep?.weather.read && weather.step !== "asking");
 
@@ -58,6 +59,7 @@ function Actions({ step, states }: { step: PrepStepId; states: PrepStates }) {
         {next && <button type="button" className={quiet ? "button" : "button button-primary"} onClick={proceed}>{t.nav.next}</button>}
         {next && <button type="button" className="button button-quiet" onClick={later}>{t.nav.later}</button>}
         {resume && <Link className="button button-primary" href={prepHref(resume, id)}>{t.nav.resume(PREP_STEPS.find((item) => item.id === resume)!.label)}</Link>}
+        {done && <Link className="button button-primary" href="/fr/sorties" prefetch={false}>{t.review.mine}</Link>}
       </div>
       {asked === step && !outing && <p role="alert" className="field-error">{t.needPlace}</p>}
       {!wide && <SavedLine />}

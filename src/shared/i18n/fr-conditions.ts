@@ -10,7 +10,7 @@ const EXPIRED_HOURS = HYDRO_EXPIRED_SECONDS / 3600;
 export const frConditions = {
   hydro: {
     title: "Cours d’eau près du départ",
-    intro: `Hauteur d’eau et débit mesurés par les stations hydrométriques de l’État français, dans un rayon de ${HYDRO_RADIUS_KM} km autour du point choisi. Des valeurs mesurées, pas une prévision.`,
+    intro: `Hauteur d’eau et débit mesurés par les stations hydrométriques de l’État français, dans un rayon de ${HYDRO_RADIUS_KM} km autour du départ. Des valeurs mesurées, pas une prévision.`,
     sent: "Au clic, le point du départ part vers AlpiSafe, qui ne passe à Hub’Eau que ce point arrondi à environ 1 km, sans ton adresse de connexion.",
     button: "Chercher les stations proches",
     asking: "Recherche des stations…",
@@ -21,7 +21,7 @@ export const frConditions = {
     failed: "Hub’Eau n’a pas répondu. Aucune valeur n’est affichée à la place : réessaie, ou ouvre la fiche officielle d’une station.",
     unloaded: "La demande n’a pas pu partir. Aucune valeur n’est affichée.",
     list: "Stations les plus proches",
-    place: (km: string, river: string | null) => `À ${km} km du point choisi${river ? ` · ${river}` : ""}`,
+    place: (km: string, river: string | null) => `À ${km} km du départ${river ? ` · ${river}` : ""}`,
     reading: (kind: string, value: string, moment: string, method: string | null) => `${kind} : ${value}, mesure du ${moment}${method ? ` (${method.toLowerCase()})` : ""}`,
     heightKind: "Hauteur d’eau",
     flowKind: "Débit",

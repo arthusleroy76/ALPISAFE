@@ -17,6 +17,20 @@ describe("fiche affichée", () => {
     expect(html).toContain("Valeurs reprises de la source, non vérifiées par AlpiSafe.");
   });
 
+  it("services inconnus : tous nommés, sur une seule ligne, après les valeurs connues", () => {
+    const html = render(claim({ field: "douche", value: "oui", ...imported }));
+    expect(html).toContain("<dt>Inconnu</dt><dd>capacité, eau potable, toilettes, poêle ou cheminée, matelas, repas, électricité et accès en fauteuil</dd>");
+    expect(html.indexOf("<dt>Douche</dt>")).toBeLessThan(html.indexOf("<dt>Inconnu</dt>"));
+    expect(html).not.toContain("<dt>Capacité</dt>");
+  });
+
+  it("état inconnu : dit une fois ; une fiabilité connue reste écrite", () => {
+    const html = render(claim({ field: "reservation", value: "obligatoire", ...imported }));
+    expect(html.match(/<strong>Inconnue?<\/strong>/g)).toHaveLength(6);
+    expect(html).not.toContain("Aucune information");
+    expect(html).toContain("À actualiser");
+  });
+
   it("dernière confirmation : nomme ce qui a été vérifié", () => {
     const html = render(claim({ field: "douche", value: "oui", confirmedOn: "2026-05-01" }));
     expect(html).toContain("Douche : vérifié le 1er mai 2026, selon la source.");

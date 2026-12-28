@@ -47,6 +47,19 @@ describe("createProviders", () => {
   it("lit les fichiers des stations de MétéoSuisse, qu'on peut couper", () => {
     expect(createProviders({}).meteoSwiss).toEqual({ enabled: true, url: "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn" });
     expect(createProviders({ NEXT_PUBLIC_METEOSWISS_SMN_URL: "off" }).meteoSwiss.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_TYROL_STATIONS_URL: "off" }).tyrolStations.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_BOLZANO_METEO_URL: "off" }).bolzano.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_PIEMONTE_METEO_URL: "off" }).piemonte.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_METEOTRENTINO_URL: "off" }).trentino.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_GEOSPHERE_URL: "off" }).geosphere.enabled).toBe(false);
+  });
+  it("donne les adresses par défaut des stations d'Autriche et d'Italie", () => {
+    const { tyrolStations, geosphere, bolzano, piemonte, trentino } = createProviders({});
+    expect(tyrolStations).toEqual({ enabled: true, url: "https://wiski.tirol.gv.at/lawine/produkte/ogd.geojson" });
+    expect(geosphere).toEqual({ enabled: true, url: "https://dataset.api.hub.geosphere.at/v1/station" });
+    expect(bolzano).toEqual({ enabled: true, url: "https://geoservices.buergernetz.bz.it/services/meteo/v1" });
+    expect(piemonte).toEqual({ enabled: true, url: "https://utility.arpa.piemonte.it/api_realtime" });
+    expect(trentino).toEqual({ enabled: true, url: "https://dati.meteotrentino.it/service.asmx" });
   });
   it("relaie les mesures de neige du SLF, qu'on peut couper", () => {
     expect(createProviders({}).snowStations).toEqual({ enabled: true, url: "https://measurement-api.slf.ch/public/api/imis" });
@@ -151,5 +164,24 @@ describe("catalogue Refuges & Abris", () => {
   it("allumé par défaut, coupé par sa variable", () => {
     expect(createProviders({}).catalogue).toEqual({ enabled: true, languages: [] });
     expect(createProviders({ NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).catalogue).toEqual({ enabled: false, languages: [] });
+  });
+});
+
+describe("NASA GIBS (neige vue du satellite)", () => {
+  it("est branché par défaut, se coupe avec « off », et n'accepte qu'une adresse https", () => {
+    expect(createProviders({}).gibs).toEqual({ enabled: true, url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best" });
+    expect(createProviders({ NEXT_PUBLIC_GIBS_WMTS_URL: "off" }).gibs.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_GIBS_WMTS_URL: "http://tuiles.exemple.test" }).gibs.enabled).toBe(false);
+  });
+});
+
+describe("réseau gardiens", () => {
+  const accounts = { NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle" };
+  it("éteint par défaut, allumé seulement avec son drapeau, les comptes et le catalogue", () => {
+    expect(createProviders({}).guardians.enabled).toBe(false);
+    expect(createProviders(accounts).guardians.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_REFUGES_GARDIENS: "true" }).guardians.enabled).toBe(false);
+    expect(createProviders({ ...accounts, NEXT_PUBLIC_REFUGES_GARDIENS: "true", NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).guardians.enabled).toBe(false);
+    expect(createProviders({ ...accounts, NEXT_PUBLIC_REFUGES_GARDIENS: "true" }).guardians).toEqual({ enabled: true });
   });
 });

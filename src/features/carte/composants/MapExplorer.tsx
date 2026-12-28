@@ -81,9 +81,9 @@ import { useAvalanche } from "@/features/meteo-avalanches/avalanches/composants/
 import { useFrenchAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useFrenchAvalanche";
 import { useNow } from "@/shared/hooks/useNow";
 import { useWeather } from "@/features/meteo-avalanches/meteo/composants/useWeather";
-import { timeLabel, WeatherTimeBar } from "@/features/meteo-avalanches/meteo/composants/WeatherTimeBar";
+import { dayLabel, timeLabel, WeatherTimeBar } from "@/features/meteo-avalanches/meteo/composants/WeatherTimeBar";
 import { weatherNotices } from "@/features/meteo-avalanches/meteo/logique/briefing";
-import { dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, EUMETVIEW_FRAME_COUNT, eumetviewFrames, eumetviewRefresh, eumetviewTileUrl, RAINVIEWER_MAXZOOM, rainviewerTileUrl, weatherLayerById, type WeatherLayerId } from "@/features/meteo-avalanches/meteo/logique/layers";
+import { dwdFrames, dwdLegendUrl, dwdTileUrl, eumetviewAttributionText, EUMETVIEW_FRAME_COUNT, eumetviewFrames, eumetviewRefresh, eumetviewTileUrl, GIBS_DEFAULT_FRAME, GIBS_SNOW_LAYER, gibsFrames, gibsTileUrl, RAINVIEWER_MAXZOOM, rainviewerTileUrl, weatherLayerById, type WeatherLayerId } from "@/features/meteo-avalanches/meteo/logique/layers";
 import { fetchRainviewer, type RainviewerAnswer } from "@/features/meteo-avalanches/meteo/donnees/rainviewer";
 import { makeGpxWorker } from "@/shared/gpx/gpx-worker";
 import type { MapApi, MapStatus, MapView } from "./MapCanvas";
@@ -386,15 +386,16 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     observer.observe(credit);
     return () => observer.disconnect();
   }, [mapStatus, compact]);
-  // Les images du DWD (24 h à venir) et d'EUMETView (6 h passées) partent de l'heure du choix de la couche (jamais du rendu du serveur).
+  // Les images du DWD (24 h à venir), d'EUMETView (6 h passées) et de GIBS (6 jours) partent de l'heure du choix de la couche (jamais du rendu du serveur).
   const [frameTimes, setFrameTimes] = useState<string[]>([]);
   const chooseWeatherLayer = (id: WeatherLayerId | "none") => {
     setWeatherLayerId(id);
     const source = id === "none" ? null : weatherLayerById(id).source;
     if (source === "dwd") setFrameTimes(dwdFrames(new Date()));
     if (source === "eumetsat") setFrameTimes(eumetviewFrames(new Date()));
-    // Les nuages s'ouvrent sur l'image la plus récente, les autres couches sur la première heure.
-    setWeatherFrame(source === "eumetsat" ? EUMETVIEW_FRAME_COUNT - 1 : 0);
+    if (source === "gibs") setFrameTimes(gibsFrames(new Date()));
+    // Les nuages s'ouvrent sur l'image la plus récente, la neige sur la veille, les autres couches sur la première heure.
+    setWeatherFrame(source === "eumetsat" ? EUMETVIEW_FRAME_COUNT - 1 : source === "gibs" ? GIBS_DEFAULT_FRAME : 0);
     setWeatherPlaying(false);
     setWeatherImageFailed(false);
     // Sur téléphone, la barre de temps n'a de place que panneau replié : il se replie au choix d'une couche.
@@ -432,13 +433,14 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     };
   }, [weatherLayerId, radar]);
   const weatherTimes: number[] =
-    weatherLayerDef?.source === "dwd" || weatherLayerDef?.source === "eumetsat" ? frameTimes.map((iso) => new Date(iso).getTime())
+    weatherLayerDef?.source === "dwd" || weatherLayerDef?.source === "eumetsat" || weatherLayerDef?.source === "gibs" ? frameTimes.map((iso) => new Date(iso).getTime())
     : weatherLayerDef?.source === "rainviewer" && radar?.status === "ok" ? radar.frames.map((frame) => frame.time * 1000)
     : [];
   const weatherFrameIndex = Math.min(weatherFrame, Math.max(0, weatherTimes.length - 1));
   const weatherTileUrl =
     weatherLayerDef?.source === "dwd" ? dwdTileUrl(providers.dwdWms.url, weatherLayerDef.layer!, frameTimes[weatherFrameIndex])
     : weatherLayerDef?.source === "eumetsat" && frameTimes[weatherFrameIndex] ? eumetviewTileUrl(providers.eumetview.url, frameTimes[weatherFrameIndex])
+    : weatherLayerDef?.source === "gibs" && frameTimes[weatherFrameIndex] ? gibsTileUrl(providers.gibs.url, GIBS_SNOW_LAYER, frameTimes[weatherFrameIndex])
     : weatherLayerDef?.source === "rainviewer" && radar?.status === "ok" && radar.frames[weatherFrameIndex]
       ? rainviewerTileUrl(radar.host, radar.frames[weatherFrameIndex].path)
       : null;
@@ -446,7 +448,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const weatherLayer = useMemo(
     () => (weatherLayerDef && weatherTileUrl
       ? {
-        id: weatherLayerDef.id, tiles: weatherTileUrl, tileSize: weatherLayerDef.tileSize ?? 256, opacity: weatherLayerDef.opacity,
+        id: weatherLayerDef.id, tiles: weatherTileUrl, tileSize: weatherLayerDef.tileSize ?? 256, opacity: weatherLayerDef.opacity, paint: weatherLayerDef.paint,
         maxzoom: weatherLayerDef.source === "rainviewer" ? RAINVIEWER_MAXZOOM : weatherLayerDef.maxzoom,
         attribution: weatherLayerDef.source === "eumetsat" ? eumetviewAttributionText(frameTimes.at(-1)) : weatherLayerDef.attributionText,
       }
@@ -566,7 +568,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       const variant = saved.variant ? { ...saved.variant, gpx: await readGpxOffThread(saved.variant.text, makeGpxWorker) } : null;
       showTrack(next, "sortie", () =>
         outing.restore({
-          title: saved.title, savedId: saved.id, base: saved, status: saved.status, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, huts: saved.huts, nights: saved.nights, dayStarts: saved.dayStarts, prep: saved.prep, variant,
+          title: saved.title, savedId: saved.id, base: saved, status: saved.status, done: saved.done, timing: saved.timing, tooFar: saved.tooFar, planB: saved.planB, rating: saved.rating, details: saved.details, checklist: saved.checklist, pack: saved.pack, huts: saved.huts, nights: saved.nights, dayStarts: saved.dayStarts, prep: saved.prep, variant,
           checkpoints: saved.checkpoints.filter((c) => c.index < next.samples.length),
         }),
       );
@@ -924,7 +926,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
 
   const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: weatherLayerId, pistes: ski.pistes.length > 0, photo: prefs.basemap === "photo" && (inSwitzerland ? providers.swissPhoto : providers.ignPhoto).enabled, swissPhoto: inSwitzerland });
   const weatherValidity = weatherLayerDef
-    ? `${weatherTimes[weatherFrameIndex] === undefined ? "heure inconnue" : timeLabel(weatherTimes[weatherFrameIndex], weatherLayerDef.source === "eumetsat")} · ${fr.weatherLayers.nature[weatherLayerDef.nature]}`
+    ? `${weatherTimes[weatherFrameIndex] === undefined ? "heure inconnue" : weatherLayerDef.source === "gibs" ? dayLabel(weatherTimes[weatherFrameIndex]) : timeLabel(weatherTimes[weatherFrameIndex], weatherLayerDef.source === "eumetsat")} · ${fr.weatherLayers.nature[weatherLayerDef.nature]}`
     : null;
   /** Depuis la barre de temps, sur téléphone. */
   const changeLayer = () => {

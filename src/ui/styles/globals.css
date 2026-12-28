@@ -432,6 +432,7 @@
 .places button { width: 100%; display: grid; min-height: 52px; align-content: center; padding: .55rem 0; text-align: left; border: 0; border-bottom: 1px solid var(--as-line); background: transparent; color: var(--as-ink); }
 @media (hover: hover) { .places button:hover, .massifs button:hover { background: var(--as-surface-alt); } }
 .places strong { overflow-wrap: anywhere; }
+.places strong svg { display: inline; vertical-align: -.15em; }
 /* Refuges notés : une carte par refuge, le bouton « Retirer » dessous. */
 .places.kept li { display: grid; gap: .15rem; padding: .6rem 0; border-bottom: 1px solid var(--as-line); }
 /* Parkings trouvés : un bloc par parking, actions alignées sur le texte, trait entre deux parkings. */
@@ -439,7 +440,7 @@
 .parking-list li { display: grid; gap: .15rem; padding: .6rem 0; border-bottom: 1px solid var(--as-line); overflow-wrap: anywhere; }
 .parking-list .row { align-items: center; gap: .25rem 1rem; }
 .parking-list .button-quiet { padding-inline: 0; }
-.places.kept .button { width: auto; justify-self: start; margin-top: .3rem; }
+.places.kept .button { width: auto; justify-self: start; margin-top: .3rem; border: 0; }
 .places span { font-size: .78rem; color: var(--as-ink-muted); }
 /* Refuges : l'état écrit par les contributeurs ressort par sa graisse et son libellé, pas par une couleur seule. */
 .places .hut-state, .hut .hut-state { font-size: .82rem; color: var(--as-ink); }
@@ -454,7 +455,8 @@
 .webcam img { max-width: 100%; height: auto; border-radius: var(--as-radius); }
 .webcam span { font-size: .78rem; color: var(--as-ink-muted); }
 .webcam strong { font-size: .86rem; overflow-wrap: anywhere; }
-.hut h4 { font-size: .85rem; }
+.hut h4 { font-size: .85rem; font-weight: 700; }
+.hut > .button-quiet { justify-self: start; align-self: flex-start; padding-inline: 0; border-inline: 0; }
 .hut-text { white-space: pre-line; overflow-wrap: anywhere; font-size: .88rem; }
 /* Commentaires de refuges.info : une carte par commentaire, l'auteur toujours visible (licence CC BY-SA 2.0). */
 .hut-comments { display: grid; gap: .6rem; list-style: none; padding: 0; }
@@ -463,7 +465,7 @@
 .hut-comment-body { min-width: 0; }
 .hut-comment-author { margin: 0 0 .3rem; font-size: .8rem; font-weight: 500; }
 .hut-comment-text summary { margin-top: .2rem; }
-.hut-comment-link { margin-top: .5rem; min-height: 44px; padding: 0 .9rem; font-size: .8rem; }
+.hut-comment-link { margin-top: .5rem; min-height: 44px; padding: 0; border-inline: 0; font-size: .8rem; }
 /* Itinéraires en ligne : la source en texte atténué, les faits ligne à ligne, aucune couleur de verdict. */
 .route-facts { display: grid; gap: .15rem; font-size: .88rem; overflow-wrap: anywhere; }
 /* Comparateur : case à 44 px devant chaque ligne ; tableau qui défile seul, en-têtes de ligne fixes, aucune couleur de verdict. */
@@ -511,6 +513,12 @@
 /* Comparaison de modèles : une colonne par modèle, aussi étroite les unes que les autres. */
 .forecast.compare thead th:first-child { width: 16%; }
 .forecast.compare thead th:not(:first-child) { width: 21%; }
+/* Cinq modèles à maille fine : le tableau défile sur un écran étroit plutôt que de se tasser. */
+.forecast.compare.fine { min-width: 32rem; }
+/* Les heures restent à l'écran quand le tableau défile ; les autres colonnes passent dessous. */
+.forecast.compare.fine tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--fine-bg, var(--as-bg)); }
+.forecast.compare.fine thead th:first-child { width: 10%; }
+.forecast.compare.fine thead th:not(:first-child) { width: 18%; }
 .forecast-models { display: grid; gap: .5rem; list-style: none; padding: 0; font-size: .82rem; }
 .forecast-models li { display: grid; border-top: 1px solid var(--as-line); padding-top: .4rem; }
 .forecast-models span { color: var(--as-ink-muted); }
@@ -570,6 +578,9 @@
   .wx-col { transition: background-color .15s var(--ease); }
 }
 .stack h3 { font-size: .9rem; font-weight: 700; }
+/* Le nom ouvert se lit avant ses faits ; après `.stack h3`, qui sinon l’emporte. */
+.hut > h3 { font-size: 1.35rem; font-weight: 500; letter-spacing: -.02em; }
+.hut > h4 { font-size: 1.15rem; font-weight: 500; }
 
 /* Repère d'un lieu cherché : le nom au-dessus d'un losange, jamais la couleur seule. */
 .place-marker { display: grid; justify-items: center; padding-bottom: 9px; }
@@ -714,6 +725,9 @@
   .overlay-center { bottom: calc(var(--sheet-h) + var(--tabs-h) + 5.6rem); left: .5rem; }
   /* Entre les commandes du haut (en-tête, fonds et 2D/3D, rappel du fond, zoom : 9,6 rem sous le rappel) et les sources, qui restent visibles. */
   .weather-time-bar { left: .5rem; right: .5rem; bottom: calc(var(--sheet-h) + var(--tabs-h) + 4.2rem); max-height: calc(100% - var(--header-h) - 4.2rem - 9.6rem - var(--sheet-h) - var(--tabs-h) - 4.2rem); font-size: .78rem; }
+  /* Neige vue du satellite : la barre monte jusque sous le zoom pour montrer phrase et crédit. Pas avec une troisième
+     commande (3D, trace chargée) : la pile descend plus bas, la barre garde sa hauteur et défile. */
+  .explorer:not(:has(.overlay-camera > button:nth-of-type(3))) .weather-time-bar[data-layer="snowcover"] { max-height: calc(100% - var(--header-h) - 4.2rem - 6.6rem - var(--sheet-h) - var(--tabs-h) - 4.2rem); }
   /* Pas de place pour la barre quand le panneau est ouvert : elle revient avec le panneau replié. Le repère de centre et l'échelle lui cèdent la place. */
   .explorer:not([data-sheet="peek"]) .weather-time-bar { display: none; }
   .explorer[data-weather] .overlay-center, .explorer[data-weather] .maplibregl-ctrl-bottom-left { display: none; }
@@ -732,6 +746,9 @@
   .site-header { padding: 0 .5rem; }
   .site-header nav a { min-width: 44px; justify-content: center; padding: 0 .3rem; font-size: .8125rem; }
   .site-header nav a::after { left: .3rem; right: .3rem; }
+  /* Pages traduites : un seul lien, qui passe sur deux lignes plutôt que de chasser le bouton de thème. */
+  .site-header-translated { flex-wrap: nowrap; }
+  .site-header-translated nav a { white-space: normal; text-align: right; }
   .nav-main { order: 1; flex-basis: 100%; }
   .nav-main ul { justify-content: space-between; }
   .nav-main li { flex: 1 0 auto; }
@@ -755,6 +772,12 @@
 .synthesis-summary { font-weight: 400; color: var(--as-ink-muted); font-size: .875rem; }
 .synthesis-body { padding-top: 1rem; }
 .synthesis-body[hidden] { display: none; }
+/* Repère de gel dans le panneau : même allure que les tableaux du bulletin, sans filets. */
+.synthesis .frost-table { width: 100%; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.synthesis .frost-table caption { padding-bottom: .5rem; text-align: left; }
+.synthesis .frost-table th, .synthesis .frost-table td { padding: .25rem .5rem .25rem 0; text-align: left; vertical-align: top; font-weight: 400; }
+.synthesis .frost-table th { color: var(--as-ink-muted); }
+.synthesis .frost-table tbody th { white-space: nowrap; }
 .stepbar ol { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; padding: 0; list-style: none; }
 .stepbar li + li { border-left: 1px solid var(--as-accent); }
 .step { position: relative; display: flex; flex-direction: column; align-items: center; gap: .15rem; width: 100%; min-height: 56px; padding: 1rem .1rem .5rem; border: 0; background: none; color: var(--as-ink); cursor: pointer; }

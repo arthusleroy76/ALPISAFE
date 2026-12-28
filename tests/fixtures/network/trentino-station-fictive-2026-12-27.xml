@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Données fictives — ne pas utiliser pour une sortie. Forme de getLastDataOfMeteoStation. -->
+<lastData xmlns="http://www.meteotrentino.it/">
+  <temperature_list>
+    <air_temperature UM="°C"><date>2026-12-27T11:45:00+01</date><value>-4.8</value></air_temperature>
+    <air_temperature UM="°C"><date>2026-12-27T12:00:00+01</date><value>-4.4</value></air_temperature>
+  </temperature_list>
+  <precipitation_list>
+    <precipitation UM="mm"><date>2026-12-27T12:00:00+01</date><value>0</value></precipitation>
+  </precipitation_list>
+  <wind_list>
+    <wind10m UM_speed="m/s" UM_windgust="m/s" UM_direction="gN">
+      <date>2026-12-27T12:00:00+01</date>
+      <speed_value>5</speed_value>
+      <windgust>10</windgust>
+      <direction_value>270</direction_value>
+    </wind10m>
+  </wind_list>
+  <snow_depth_list>
+    <snow_depth UM="cm"><date>2026-12-27T11:45:00+01</date><value>61</value></snow_depth>
+  </snow_depth_list>
+</lastData>

@@ -91,6 +91,43 @@ function compareBody() {
 }
 
 /**
+ * Modèles à maille fine, inventés : AROME HD sans neige et 55 heures, les autres 72. Aux Pyrénées (latitude sous 43,5),
+ * seuls AROME HD et ECMWF reviennent, comme observé le 27/12/2026. Données fictives, réservées aux parcours.
+ */
+function fineBody(url: URL) {
+  const body = compareBody();
+  const time = body.hourly.time as number[];
+  const models = Number(url.searchParams.get("latitude")) < 43.5 ? ["meteofrance_arome_france_hd", "ecmwf_ifs"] : url.searchParams.get("models")!.split(",");
+  const column = (value: number | null, until: number) => time.map((_, i) => (i < until ? value : null));
+  const units: Record<string, string> = {};
+  const hourly: Record<string, unknown> = { time };
+  models.forEach((model, index) => {
+    const until = model === "meteofrance_arome_france_hd" ? 55 : 72;
+    units[`temperature_2m_${model}`] = "°C"; units[`wind_gusts_10m_${model}`] = "km/h"; units[`precipitation_${model}`] = "mm"; units[`snowfall_${model}`] = "cm";
+    hourly[`temperature_2m_${model}`] = column(-4, until);
+    hourly[`wind_gusts_10m_${model}`] = column(30 + index * 12, until);
+    hourly[`precipitation_${model}`] = column(0.4, until);
+    hourly[`snowfall_${model}`] = column(model === "meteofrance_arome_france_hd" ? null : 0.3, until);
+  });
+  return { ...body, hourly_units: units, hourly };
+}
+
+/** Scénarios inventés : 40 membres sur cinq jours, rafales étagées de 20 à 59 km/h. Données fictives. */
+function ensembleBody() {
+  const start = Math.floor(Date.now() / 86_400_000) * 86_400 - 3600;
+  const time = Array.from({ length: 120 }, (_, i) => start + i * 3600);
+  const units: Record<string, string> = { time: "unixtime" };
+  const hourly: Record<string, unknown> = { time };
+  for (let member = 0; member < 40; member += 1) {
+    const suffix = member ? `_member${String(member).padStart(2, "0")}` : "";
+    units[`wind_gusts_10m${suffix}`] = "km/h"; units[`precipitation${suffix}`] = "mm";
+    hourly[`wind_gusts_10m${suffix}`] = time.map(() => 20 + member);
+    hourly[`precipitation${suffix}`] = time.map(() => (member < 20 ? 0 : 0.1));
+  }
+  return { latitude: 45.55, longitude: 6.55, timezone: "Europe/Paris", hourly_units: units, hourly };
+}
+
+/**
  * Prévision à plusieurs altitudes, à la forme d'Open-Meteo : une liste, un lieu par altitude demandée. La température vaut
  * moins l'altitude divisée par 100 ; une autre isotherme par étage, comme l'a montré la réponse réelle du 21/12/2026.
  */
@@ -128,6 +165,39 @@ function snowBody(url: URL) {
   return { status: "ok", readings, receivedAt: Date.now() };
 }
 
+/** Stations du Tyrol inventées près du Stubai : une de neige, une de vent ancienne. Données fictives. */
+function tyrolBody() {
+  const now = Math.floor(Date.now() / 1000);
+  const empty = { depth: null, depthChange24: null, air: null, windKmh: null, gustKmh: null, windFrom: null };
+  const stations = [
+    { ...empty, id: "t1", name: "Alpage fictif", lat: 47.0, lng: 11.11, elevation: 2100, measuredAt: now - 20 * 60, depth: 95.4, depthChange24: -3.2, air: -5.6 },
+    { ...empty, id: "t2", name: "Arête fictive", lat: 47.01, lng: 11.1, elevation: 3000, measuredAt: now - 5 * 3600, air: -9, windKmh: 32, gustKmh: 58, windFrom: 225 },
+  ];
+  return { status: "ok", stations, receivedAt: Date.now(), lastModified: null };
+}
+
+/** Stations d'Autriche inventées près du Grossglockner. Données fictives. */
+function alpineBody(source: "geosphere" | "bolzano" | "piemonte" | "trentino") {
+  const now = Math.floor(Date.now() / 1000);
+  const empty = { depth: null, air: null, windKmh: null, gustKmh: null, windFrom: null };
+  const sites = {
+    geosphere: [
+      { ...empty, id: "g1", name: "Alpe fictive de Salzbourg", lat: 47.1, lng: 12.81, elevation: 2100, measuredAt: now - 20 * 60, depth: 119.4, air: -4.4, windKmh: 18, gustKmh: 36, windFrom: 270 },
+      { ...empty, id: "g2", name: "Sommet fictif de Salzbourg", lat: 47.11, lng: 12.8, elevation: 2900, measuredAt: now - 4 * 3600, air: -9, windKmh: 29, gustKmh: 54, noDepth: true },
+    ],
+    bolzano: [
+      { ...empty, id: "b1", name: "Alpage fictif du Haut-Adige", lat: 46.6, lng: 11.31, elevation: 2100, measuredAt: now - 20 * 60, depth: 68.8, air: -3.2, windKmh: 9, gustKmh: 36, windFrom: 270, times: { gustKmh: now - 65 * 60, windFrom: now - 70 * 60 } },
+    ],
+    piemonte: [
+      { ...empty, id: "p1", name: "Colle fictif du Piémont", lat: 45.2, lng: 7.11, elevation: 2305, measuredAt: now - 26 * 3600, depth: 43 },
+    ],
+    trentino: [
+      { ...empty, id: "T0103", name: "Station fictive du Trentin", lat: 46.42, lng: 11.19, elevation: 2012, measuredAt: now - 20 * 60, depth: 85, air: -4.4, windKmh: 18, gustKmh: 36, windFrom: 270 },
+    ],
+  };
+  return { status: "ok", partial: false, stations: sites[source], receivedAt: Date.now() };
+}
+
 function plotsBody() {
   const measuredAt = Math.floor(Date.now() / 1000) - 6 * 3600;
   return { status: "ok", posts: [{ code: "FICP", label: "Site de mesure fictif", lat: 46.0, lng: 9.6, elevation: 1600, measuredAt, depth: 40, fresh: null }], receivedAt: Date.now() };
@@ -140,7 +210,7 @@ function nivoBody() {
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "weather-outside" | "snow-fr" | "meteoswiss" | "incidents">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents">; unexpected: string[] };
 
 /** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
 function meteoSwissCsv(url: URL) {
@@ -381,6 +451,21 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             const asked = overpassRequest(url.searchParams);
             return asked ? route.fulfill({ json: { status: "ok", data: overpassBody(overpassQuery(asked)) } }) : route.fulfill({ status: 400, json: { status: "failed" } });
           }
+          if (url.pathname === "/api/neige/at") {
+            return network.down.has("snow") || network.down.has("snow-at") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: tyrolBody() });
+          }
+          if (url.pathname === "/api/neige/at-geosphere") {
+            return network.down.has("snow") || network.down.has("geosphere") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: alpineBody("geosphere") });
+          }
+          if (url.pathname === "/api/neige/it-bz") {
+            return network.down.has("snow") || network.down.has("bolzano") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: alpineBody("bolzano") });
+          }
+          if (url.pathname === "/api/neige/it-pie") {
+            return network.down.has("snow") || network.down.has("piemonte") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: alpineBody("piemonte") });
+          }
+          if (url.pathname === "/api/neige/it-tn") {
+            return network.down.has("snow") || network.down.has("trentino") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: alpineBody("trentino") });
+          }
           if (url.pathname === "/api/neige/fr") {
             return network.down.has("snow") || network.down.has("snow-fr") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: nivoBody() });
           }
@@ -427,6 +512,15 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (network.down.has("refuges-comments") && url.searchParams.get("detail") === "fiche") return route.abort();
           return route.fulfill({ headers, json: network.down.has("refuges-empty") ? { features: [] } : hutsBody(url, network.down.has("refuges-closed")) });
         }
+        if (url.hostname === "ensemble-api.open-meteo.com") {
+          if (network.down.has("weather-busy")) return route.fulfill({ headers, status: 429, json: { error: true, reason: "Fictif" } });
+          if (url.pathname.endsWith("/meta.json")) {
+            const run = Math.floor(Date.now() / 3_600_000) * 3600 - 6 * 3600;
+            return route.fulfill({ headers, json: { last_run_initialisation_time: run, last_run_availability_time: run + 12_000 } });
+          }
+          if (network.down.has("weather-outside")) return route.fulfill({ headers, status: 400, json: { error: true, reason: "No data is available for this location" } });
+          return route.fulfill({ headers, json: ensembleBody() });
+        }
         if (url.hostname === "api.open-meteo.com") {
           if (network.down.has("weather")) return route.abort();
           if (network.down.has("weather-busy")) return route.fulfill({ headers, status: 429, json: { error: true, reason: "Fictif" } });
@@ -441,6 +535,7 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             return route.fulfill({ headers, json: aloftBody(url) });
           }
           // Comparaison de modèles : plusieurs identifiants séparés par une virgule, jamais pour la prévision d'un point.
+          if (url.searchParams.get("models")?.includes("meteofrance_arome_france_hd")) return route.fulfill({ headers, json: fineBody(url) });
           if (url.searchParams.get("models")?.includes(",")) return route.fulfill({ headers, json: compareBody() });
           return route.fulfill({ headers, json: forecastBody() });
         }
@@ -465,6 +560,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         }
         if (url.hostname === "view.eumetsat.int") {
           return network.down.has("eumetsat") ? route.abort() : route.fulfill({ headers, body: eumetviewTile, contentType: "image/jpeg" });
+        }
+        if (url.hostname === "gibs.earthdata.nasa.gov") {
+          return network.down.has("gibs") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
         if (url.hostname === "api.rainviewer.com") {
           return network.down.has("rainviewer") ? route.abort() : route.fulfill({ headers, json: rainviewerBody() });

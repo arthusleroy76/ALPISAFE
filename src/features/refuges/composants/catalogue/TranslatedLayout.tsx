@@ -16,7 +16,7 @@ export function TranslatedLayout({ locale, children }: { locale: TranslatedLocal
   const { frame } = WORDS[locale];
   return (
     <RootDocument lang={locale} skip={frame.skip}>
-      <header className="site-header">
+      <header className="site-header site-header-translated">
         <Link href="/fr" prefetch={false} hrefLang="fr" className="wordmark">AlpiSafe</Link>
         <nav aria-label={frame.restInFrench} className="nav-info">
           <Link href="/fr" prefetch={false} hrefLang="fr">{frame.restInFrench}</Link>

@@ -1,0 +1,8 @@
+{"_note":"Données fictives — ne pas utiliser pour une sortie. Forme de la réponse de tawes-v1-10min.",
+"timestamps":["2026-12-27T08:00+00:00","2026-12-27T09:50+00:00","2026-12-27T10:00+00:00"],
+"features":[
+{"type":"Feature","geometry":{"type":"Point","coordinates":[12.81,47.11]},"properties":{"station":"90001","parameters":{"TL":{"unit":"°C","data":[-6.0,-4.6,-4.4]},"FF":{"unit":"m/s","data":[2.0,5.0,null]},"FFX":{"unit":"m/s","data":[3.0,10.0,null]},"DD":{"unit":"°","data":[200,270,null]},"SCHNEE":{"unit":"cm","data":[100,119.4,null]}}}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[12.79,47.09]},"properties":{"station":"90002","parameters":{"TL":{"unit":"°C","data":[null,null,-9.0]},"FF":{"unit":"m/s","data":[null,null,8.0]},"FFX":{"unit":"m/s","data":[null,null,15.0]},"DD":{"unit":"°","data":[null,null,225]},"SCHNEE":{"unit":"cm","data":[null,null,-1.0]}}}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[16.36,48.2]},"properties":{"station":"90003","parameters":{"TL":{"unit":"°C","data":[null,null,3.0]},"SCHNEE":{"unit":"cm","data":[null,null,0]}}}},
+{"type":"Feature","geometry":{"type":"Point","coordinates":[12.8,47.12]},"properties":{"station":"90004","parameters":{"TL":{"unit":"°C","data":[null,null,null]},"SCHNEE":{"unit":"cm","data":[null,null,null]}}}}
+]}
