@@ -117,7 +117,7 @@ test("départ en Suisse : col déclaré fermé par OpenStreetMap, source brute, 
   const furka = list.getByRole("listitem").filter({ hasText: "Furkapass, 2429 m" });
   await expect(furka).toContainText("Accès interdit d’octobre à mai");
   await expect(furka).toContainText("access:conditional = no @ (Oct-May)");
-  await expect(block(page).getByRole("status")).toHaveText(/^OpenStreetMap : \d+ restrictions saisonnières déclarées\.$/);
+  await expect(block(page).getByRole("status")).toHaveText(/^OpenStreetMap : \d+ lignes de restrictions saisonnières déclarées\.$/);
   await expect(block(page)).toContainText("Saisi par des contributeurs d’OpenStreetMap, parfois depuis longtemps. Pas l’état du jour. Copie de la base du 27 décembre 2026.");
   await expect(block(page)).toContainText("le Port de Larrau (D26, NA-2011) n’en portait aucune");
   await expect(block(page).getByRole("link", { name: "Cols suisses (TCS)" })).toBeVisible();

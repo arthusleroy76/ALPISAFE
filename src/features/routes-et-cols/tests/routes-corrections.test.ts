@@ -213,10 +213,10 @@ describe("ce que l'écran dit des restrictions déclarées", () => {
 
   it("résumé : compte, rien trouvé, panne, fichier ancien", () => {
     const list = colsNear(build(way(1, { "access:winter": "no" })), furka);
-    expect(status(show({ osm: osm(list) }))).toBe("OpenStreetMap : 1 restriction saisonnière déclarée.");
+    expect(status(show({ osm: osm(list) }))).toBe("OpenStreetMap : 1 ligne de restriction saisonnière déclarée.");
     expect(status(show({ osm: osm() }))).toBe(`OpenStreetMap : aucune restriction saisonnière trouvée. ${open}`);
     expect(status(show({ osm: { status: "failed" } }))).toBe("OpenStreetMap : pas de réponse.");
-    expect(status(show({ osm: osm(list, "2024-01-01T00:00:00Z") }))).toBe("OpenStreetMap : 1 restriction saisonnière déclarée, fichier ancien.");
+    expect(status(show({ osm: osm(list, "2024-01-01T00:00:00Z") }))).toBe("OpenStreetMap : 1 ligne de restriction saisonnière déclarée, fichier ancien.");
   });
 
   it("deux étiquettes qui se lisent pareil : une phrase, les deux valeurs brutes", () => {
@@ -233,5 +233,50 @@ describe("ce que l'écran dit des restrictions déclarées", () => {
   it("filtre Overpass : les deux clés de non-déneigement ; une réponse horodatée mais coupée est refusée", () => {
     expect(tileQuery(TILES[0])).toContain('["snowplowing"="no"]');
     expect(buildCols([{ ...answer([way(1, { "access:winter": "no" })]), remark: "Query timed out" }], boundaries, "2026-12-28")).toBeNull();
+  });
+});
+
+describe("tronçons sans nom ni numéro", () => {
+  const at = (lat: number) => ({ lat, lon: 8.42 });
+  const closed = { "access:winter": "no" };
+  const listed = (...ways: unknown[]) => colsNear(build(...ways), furka);
+
+  it("mêmes étiquettes, de proche en proche à moins de 5 km : une ligne, comptée, au plus proche", () => {
+    const list = listed(way(1, closed, at(46.57)), way(2, closed, at(46.61)), way(3, closed, at(46.65)));
+    expect(list).toMatchObject([{ id: "w1", count: 3 }]);
+    expect(list[0].distanceM).toBeLessThan(100);
+    const html = show({ osm: osm(list) });
+    expect(html).toContain("<strong>3 tronçons sans nom ni numéro</strong> · le plus proche à ");
+    expect(html).toContain("du départ à vol d’oiseau");
+    expect(html).not.toContain("Route sans numéro");
+    expect(status(html)).toBe("OpenStreetMap : 1 ligne de restriction saisonnière déclarée.");
+  });
+
+  it("un seul tronçon : texte inchangé", () => {
+    const html = show({ osm: osm(listed(way(1, closed))) });
+    expect(html).toContain("<strong>Route sans numéro</strong> · à ");
+    expect(html).not.toContain("tronçons");
+  });
+
+  it("étiquettes différentes, ou plus de 5 km : jamais réunis", () => {
+    expect(listed(way(1, closed), way(2, { seasonal: "yes" }, at(46.58)), way(3, { ...closed, seasonal: "yes" }, at(46.59)))).toHaveLength(3);
+    expect(listed(way(1, closed), way(2, closed, at(46.62)))).toMatchObject([{ count: 1 }, { count: 1 }]);
+  });
+
+  it("deux groupes reliés par un tronçon intermédiaire n'en font qu'un", () => {
+    const entry = (id: string, lat: number): Packed => [id, null, null, [], [["seasonal", "yes"]], [[lat, 8.42]]];
+    const file: ColsFile = { osm: BASE, prepared: "2026-12-28", entries: [entry("w1", 46.57), entry("w2", 46.645), entry("w3", 46.61)] };
+    expect(colsNear(file, furka)).toMatchObject([{ id: "w1", count: 3 }]);
+  });
+
+  it("Chamonix, fichier publié : plus de répétition, rien de fondu à tort", () => {
+    const from = { lat: 45.9237, lng: 6.8694 };
+    const list = colsNear(published(), from);
+    const unnamed = list.filter((entry) => !entry.pass && !entry.roads.length);
+    expect(unnamed.some((entry) => entry.count > 1)).toBe(true);
+    expect(unnamed.length).toBeLessThan(5);
+    const inRadius = published().entries.filter(([, pass, , roads, , points]) => !pass && !roads.length && points.some(([lat, lng]) => distanceM(from, { lat, lng }) <= 30_000));
+    expect(unnamed.reduce((sum, entry) => sum + entry.count, 0)).toBe(inRadius.length);
+    expect(new Set(unnamed.map((entry) => JSON.stringify(entry.declarations.map(({ key, value }) => [key, value])))).size).toBe(new Set(inRadius.map((entry) => JSON.stringify(entry[4]))).size);
   });
 });

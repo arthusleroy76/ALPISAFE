@@ -67,7 +67,10 @@ function ClosureItem({ closure }: { closure: Closure }) {
 }
 
 function Declared({ entry }: { entry: ColEntry }) {
-  const title = entry.pass ? [entry.pass, entry.ele && `${entry.ele} m`].filter(Boolean).join(", ") : entry.roads.join(", ") || t.ign.unnamed;
+  const unnamed = !entry.pass && entry.roads.length === 0;
+  const several = unnamed && entry.count > 1;
+  const title = entry.pass ? [entry.pass, entry.ele && `${entry.ele} m`].filter(Boolean).join(", ") : several ? t.osm.unnamed(entry.count) : entry.roads.join(", ") || t.ign.unnamed;
+  const distance = (several ? t.osm.nearest : t.distance)(formatDistance(entry.distanceM));
   // Deux étiquettes qui se lisent pareil : une seule phrase, chaque valeur brute à sa suite.
   const sentences = new Map<string, string[]>();
   for (const { key, value } of entry.declarations) {
@@ -76,7 +79,7 @@ function Declared({ entry }: { entry: ColEntry }) {
   }
   return (
     <li>
-      <p><strong>{title}</strong> · {[entry.pass && entry.roads.join(", "), t.distance(formatDistance(entry.distanceM))].filter(Boolean).join(" · ")}</p>
+      <p><strong>{title}</strong> · {[entry.pass && entry.roads.join(", "), distance].filter(Boolean).join(" · ")}</p>
       {[...sentences].map(([sentence, raw]) => (
         <p key={sentence}>{sentence}{raw.map((one) => <Fragment key={one}> · <code>{one}</code></Fragment>)}</p>
       ))}

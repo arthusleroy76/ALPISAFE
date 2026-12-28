@@ -12,7 +12,7 @@ export type Declaration = { key: string; value: string };
 /** `id` : objet OpenStreetMap, « n… » pour un col, « w… » pour un tronçon. */
 export type Packed = [id: string, pass: string | null, ele: string | null, roads: string[], declarations: [string, string][], points: [number, number][], fromNearby?: 1];
 export type ColsFile = { osm: string; prepared: string; entries: Packed[] };
-export type ColEntry = { id: string; pass: string | null; ele: string | null; roads: string[]; declarations: Declaration[]; distanceM: number; fromNearby: boolean };
+export type ColEntry = { id: string; pass: string | null; ele: string | null; roads: string[]; declarations: Declaration[]; distanceM: number; fromNearby: boolean; count: number };
 export type Month = { month: number; day?: number };
 export type Reading = { kind: "months"; from: Month; to: Month } | { kind: "winter" } | { kind: "seasonal" } | { kind: "unploughed" };
 
@@ -21,7 +21,7 @@ const MONTH_RANGE = /^no\s*@\s*\(?\s*([a-z]{3})(?:\s+(\d{1,2}))?\s*-\s*([a-z]{3}
 const NEIGHBOURS = ["suisse", "italie", "autriche", "espagne", "andorre"];
 const OLD_MS = 365 * 86_400_000;
 const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-/** D'une même route, deux tronçons plus proches que ça ne font qu'une ligne. */
+/** D'une même route, ou sans nom ni numéro : des tronçons plus proches que ça ne font qu'une ligne. */
 const SAME_ROAD_M = 5000;
 
 /** Côté français, la BD TOPO suffit. `areas` porte 2 km de marge : un col frontière n'est pas « seulement en France ». */
@@ -67,29 +67,39 @@ export function readColsFile(json: unknown): ColsFile | null {
 /** « 11 » et « 11 Sustenstrasse » sont la même route. */
 export const roadNames = (names: string[]) => [...new Set(names)].filter((road, _, all) => !all.some((other) => other.startsWith(`${road} `)));
 
-/** Numéros et déclarations ; `null` : col ou route sans numéro, jamais réunis. */
+/** Numéros (aucun pour une route sans nom ni numéro) et déclarations ; `null` : col ou route nommée sans numéro, jamais réunis. */
 const roadKey = ({ pass, roads, declarations }: ColEntry) =>
-  pass === null && roads.length > 0 && roads.every((road) => /^\S*\d/.test(road))
+  pass === null && roads.every((road) => /^\S*\d/.test(road))
     ? JSON.stringify([[...new Set(roads.map((road) => road.split(" ")[0]))].sort(), declarations])
     : null;
 
-/** Les plus proches d'abord, à moins du rayon de recherche ; les tronçons voisins d'un même numéro ne font qu'une ligne. */
+/** Les plus proches d'abord, à moins du rayon de recherche ; les tronçons voisins d'une même clé, de proche en proche, ne font qu'une ligne. */
 export function colsNear(file: ColsFile, from: LatLng): ColEntry[] {
   const near = file.entries
     .flatMap(([id, pass, ele, roads, declared, points, fromNearby]) => {
       const at = points.map(([lat, lng]) => ({ lat, lng }));
       const distance = Math.min(...at.map((point) => distanceM(from, point)));
       if (distance > RADIUS_KM * 1000) return [];
-      const entry: ColEntry = { id, pass, ele, roads, declarations: declared.map(([key, value]) => ({ key, value })), distanceM: distance, fromNearby: fromNearby === 1 };
+      const entry: ColEntry = { id, pass, ele, roads, declarations: declared.map(([key, value]) => ({ key, value })), distanceM: distance, fromNearby: fromNearby === 1, count: 1 };
       return [{ entry, at }];
     })
     .sort((a, b) => a.entry.distanceM - b.entry.distanceM);
   const kept: (typeof near)[number][] = [];
   for (const one of near) {
     const key = roadKey(one.entry);
-    const same = key && kept.find((other) => roadKey(other.entry) === key && other.at.some((a) => one.at.some((b) => distanceM(a, b) < SAME_ROAD_M)));
-    if (same) same.entry.roads = roadNames([...same.entry.roads, ...one.entry.roads]);
-    else kept.push(one);
+    const touches = (other: (typeof near)[number]) => other.at.some((a) => one.at.some((b) => distanceM(a, b) < SAME_ROAD_M));
+    const [same, ...linked] = key === null ? [] : kept.filter((other) => roadKey(other.entry) === key && touches(other));
+    if (!same) {
+      kept.push(one);
+      continue;
+    }
+    // Ce tronçon peut relier deux lignes jusque-là séparées.
+    for (const other of [...linked, one]) {
+      same.entry.roads = roadNames([...same.entry.roads, ...other.entry.roads]);
+      same.entry.count += other.entry.count;
+      same.at.push(...other.at);
+    }
+    for (const other of linked) kept.splice(kept.indexOf(other), 1);
   }
   return kept.map(({ entry }) => entry);
 }
