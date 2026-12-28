@@ -83,12 +83,13 @@ const coordinate = (raw: string | null, max: number) => {
   return Number.isFinite(value) && Math.abs(value) <= max ? value : null;
 };
 
-/** 400 si les coordonnées sont mal formées, 404 si la source est coupée, 502 si Hub'Eau n'a pas répondu. */
-export async function answerHydro(latRaw: string | null, lngRaw: string | null, relay: ReturnType<typeof createHydroRelay>, enabled: boolean) {
-  if (!enabled) return { status: 404, body: { status: "failed" } as HydroAnswer, headers };
+/** 400 si les coordonnées sont mal formées, 404 si la source est coupée, 502 si elle n'a pas répondu. Sert à tous les relais du domaine. */
+export async function answerHydro<T extends { status: string }>(latRaw: string | null, lngRaw: string | null, relay: { read: (point: Point) => Promise<T> }, enabled: boolean) {
+  const failed = { status: "failed" } as const;
+  if (!enabled) return { status: 404, body: failed, headers };
   const lat = coordinate(latRaw, 90);
   const lng = coordinate(lngRaw, 180);
-  if (lat === null || lng === null) return { status: 400, body: { status: "failed" } as HydroAnswer, headers };
+  if (lat === null || lng === null) return { status: 400, body: failed, headers };
   const body = await relay.read({ lat, lng });
   return { status: body.status === "failed" ? 502 : 200, body, headers };
 }

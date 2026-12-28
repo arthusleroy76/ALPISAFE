@@ -42,6 +42,12 @@ export type Providers = {
   trentino: { enabled: boolean; url: string };
   /** Hauteur et débit des cours d'eau français (Hub'Eau), lus par le serveur d'AlpiSafe : Hub'Eau ne reçoit qu'un point arrondi à environ 1 km. */
   hubeau: { enabled: boolean; url: string };
+  /** Débits suisses (OFEV sur LINDAS), lus par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
+  hydroCh: { enabled: boolean; url: string };
+  /** Cours d'eau autrichiens (pegel_aktuell), lus par le serveur d'AlpiSafe : la source reçoit un rectangle autour d'un point arrondi à environ 1 km. */
+  hydroAt: { enabled: boolean; url: string };
+  /** Vigilance crues (Vigicrues), fichier national lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
+  vigicrues: { enabled: boolean; url: string };
   /** Bulletin d'avalanche de l'Euregio et de Carinthie, lu par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
   euregio: { enabled: boolean; url: string };
   /** Avalanches signalées aux services de l'Euregio et de Carinthie, relayées par le serveur : seule la région lui est envoyée. */
@@ -140,6 +146,9 @@ const DEFAULT_BOLZANO_METEO = "https://geoservices.buergernetz.bz.it/services/me
 const DEFAULT_PIEMONTE_METEO = "https://utility.arpa.piemonte.it/api_realtime";
 const DEFAULT_METEOTRENTINO = "https://dati.meteotrentino.it/service.asmx";
 const DEFAULT_HUBEAU = "https://hubeau.eaufrance.fr/api/v2/hydrometrie";
+const DEFAULT_LINDAS = "https://lindas.admin.ch/query";
+const DEFAULT_PEGEL_AT = "https://gis.lfrz.gv.at/api/geodata/i000501/ogc/features/v1";
+const DEFAULT_VIGICRUES = "https://www.vigicrues.gouv.fr/services/InfoVigiCru.geojson";
 const DEFAULT_EUREGIO_BULLETIN = "https://static.avalanche.report/bulletins/latest/EUREGIO_fr_CAAMLv6.json";
 
 const DEFAULT_AINEVA_BULLETIN = "https://bollettini.aineva.it/albina_files/latest";
@@ -255,6 +264,9 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     piemonte: service(env.NEXT_PUBLIC_PIEMONTE_METEO_URL || DEFAULT_PIEMONTE_METEO),
     trentino: service(env.NEXT_PUBLIC_METEOTRENTINO_URL || DEFAULT_METEOTRENTINO),
     hubeau: service(env.NEXT_PUBLIC_HUBEAU_URL || DEFAULT_HUBEAU),
+    hydroCh: service(env.NEXT_PUBLIC_LINDAS_URL || DEFAULT_LINDAS),
+    hydroAt: service(env.NEXT_PUBLIC_PEGEL_AT_URL || DEFAULT_PEGEL_AT),
+    vigicrues: service(env.NEXT_PUBLIC_VIGICRUES_URL || DEFAULT_VIGICRUES),
     euregio: service(env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL || DEFAULT_EUREGIO_BULLETIN),
     incidents: service(env.NEXT_PUBLIC_INCIDENTS_URL || DEFAULT_INCIDENTS),
     aineva: service(env.NEXT_PUBLIC_AINEVA_BULLETIN_URL || DEFAULT_AINEVA_BULLETIN),
@@ -324,6 +336,9 @@ export const providers = createProviders({
   NEXT_PUBLIC_PIEMONTE_METEO_URL: process.env.NEXT_PUBLIC_PIEMONTE_METEO_URL,
   NEXT_PUBLIC_METEOTRENTINO_URL: process.env.NEXT_PUBLIC_METEOTRENTINO_URL,
   NEXT_PUBLIC_HUBEAU_URL: process.env.NEXT_PUBLIC_HUBEAU_URL,
+  NEXT_PUBLIC_LINDAS_URL: process.env.NEXT_PUBLIC_LINDAS_URL,
+  NEXT_PUBLIC_PEGEL_AT_URL: process.env.NEXT_PUBLIC_PEGEL_AT_URL,
+  NEXT_PUBLIC_VIGICRUES_URL: process.env.NEXT_PUBLIC_VIGICRUES_URL,
   NEXT_PUBLIC_EUREGIO_BULLETIN_URL: process.env.NEXT_PUBLIC_EUREGIO_BULLETIN_URL,
   NEXT_PUBLIC_INCIDENTS_URL: process.env.NEXT_PUBLIC_INCIDENTS_URL,
   NEXT_PUBLIC_AINEVA_BULLETIN_URL: process.env.NEXT_PUBLIC_AINEVA_BULLETIN_URL,
@@ -348,3 +363,5 @@ export const bulletinAvailable = providers.weather.enabled && providers.avalanch
 export const euregioAvailable = providers.weather.enabled && providers.euregio.enabled;
 export const ainevaAvailable = providers.weather.enabled && providers.aineva.enabled;
 export const aranAvailable = providers.weather.enabled && providers.aran.enabled;
+/** Le bloc « Cours d'eau » s'affiche dès qu'une de ses sources est ouverte. */
+export const waterAvailable = [providers.hubeau, providers.hydroCh, providers.hydroAt, providers.bolzano, providers.vigicrues].some((source) => source.enabled);

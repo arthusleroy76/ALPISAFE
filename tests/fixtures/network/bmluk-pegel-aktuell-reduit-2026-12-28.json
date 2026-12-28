@@ -1,0 +1,155 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "pegel_aktuell.201392",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     10.97179842,
+     47.04378143
+    ]
+   },
+   "geometry_name": "geometry",
+   "properties": {
+    "hzbnr": 201392,
+    "messstelle": "Huben",
+    "wert": 3.58,
+    "einheit": "m³/s",
+    "zeitpunkt": "2026-12-28T01:45:00+01:00",
+    "hydrodienst": "Tirol",
+    "gewaesser": "Ötztaler Ache",
+    "parameter": "Q",
+    "gesamtcode": 130,
+    "internet": "https://hydro.tirol.gv.at/#/Wasserstand?station=201392"
+   },
+   "bbox": [
+    10.97179842,
+    47.04378143,
+    10.97179842,
+    47.04378143
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "pegel_aktuell.201434",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     10.91055022,
+     47.16309292
+    ]
+   },
+   "geometry_name": "geometry",
+   "properties": {
+    "hzbnr": 201434,
+    "messstelle": "Tumpen",
+    "wert": 6.27,
+    "einheit": "m³/s",
+    "zeitpunkt": "2026-12-28T01:45:00+01:00",
+    "hydrodienst": "Tirol",
+    "gewaesser": "Ötztaler Ache",
+    "parameter": "Q",
+    "gesamtcode": 130,
+    "internet": "https://hydro.tirol.gv.at/#/Wasserstand?station=201434"
+   },
+   "bbox": [
+    10.91055022,
+    47.16309292,
+    10.91055022,
+    47.16309292
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "pegel_aktuell.201772",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     11.89725857,
+     47.23697404
+    ]
+   },
+   "geometry_name": "geometry",
+   "properties": {
+    "hzbnr": 201772,
+    "messstelle": "Rohr",
+    "wert": 72,
+    "einheit": "cm",
+    "zeitpunkt": "2026-12-28T01:30:00+01:00",
+    "hydrodienst": "VHP",
+    "gewaesser": "Gerlosbach",
+    "parameter": "W",
+    "gesamtcode": 130,
+    "internet": "https://hydro.tirol.gv.at/#/Wasserstand?station=201772"
+   },
+   "bbox": [
+    11.89725857,
+    47.23697404,
+    11.89725857,
+    47.23697404
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "pegel_aktuell.200337",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     9.74738585,
+     47.50786853
+    ]
+   },
+   "geometry_name": "geometry",
+   "properties": {
+    "hzbnr": 200337,
+    "messstelle": "Bregenz (Seepegel)",
+    "wert": 394.95,
+    "einheit": "m ü.A",
+    "zeitpunkt": "2026-12-28T01:35:00+01:00",
+    "hydrodienst": "Vorarlberg",
+    "gewaesser": "Bodensee",
+    "parameter": "W",
+    "gesamtcode": 130,
+    "internet": "http://www.vorarlberg.at/seewasserstand"
+   },
+   "bbox": [
+    9.74738585,
+    47.50786853,
+    9.74738585,
+    47.50786853
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "pegel_aktuell.201087",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     10.70967642,
+     47.49701516
+    ]
+   },
+   "geometry_name": "geometry",
+   "properties": {
+    "hzbnr": 201087,
+    "messstelle": "Lechaschau",
+    "wert": null,
+    "einheit": "",
+    "zeitpunkt": null,
+    "hydrodienst": "E-Werk Reutte",
+    "gewaesser": "Lech",
+    "parameter": "Q",
+    "gesamtcode": 930,
+    "internet": "https://hydro.tirol.gv.at/#/Wasserstand?station=201087"
+   },
+   "bbox": [
+    10.70967642,
+    47.49701516,
+    10.70967642,
+    47.49701516
+   ]
+  }
+ ]
+}

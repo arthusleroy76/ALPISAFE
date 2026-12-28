@@ -1,0 +1,191 @@
+{
+ "type": "FeatureCollection",
+ "name": "InfoVigiCru",
+ "bbox": [
+  -4.1486,
+  41.9803,
+  9.5499,
+  50.8871
+ ],
+ "RefInfoVigiCru": "27122026_16",
+ "DtHrInfoVigiCru": "2026-12-27T14:57:20+00:00",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "gid": 0,
+    "CdEntCru": "CO3",
+    "TypEntCru": "8",
+    "LbEntCru": "Tavignano aval",
+    "AcroEntCru": "CO3",
+    "CdDiEnt_1": "FRL",
+    "DhCEntCru": "2020/09/15 09:00:00.000",
+    "DhMEntCru": "2020/09/15 09:00:00.000",
+    "StEntCru": "Validé",
+    "CdTCC": "TCC22",
+    "CdEntSup_1": "26",
+    "TypEnSup_1": "5",
+    "CdInt": "1522",
+    "NivInfViCr": 1
+   },
+   "geometry": {
+    "type": "MultiLineString",
+    "coordinates": [
+     [
+      [
+       9.2449,
+       42.2282
+      ],
+      [
+       9.319,
+       42.2114
+      ],
+      [
+       9.3428,
+       42.1961
+      ],
+      [
+       9.3596,
+       42.19
+      ],
+      [
+       9.3863,
+       42.1833
+      ],
+      [
+       9.4156,
+       42.1716
+      ],
+      [
+       9.4405,
+       42.1469
+      ],
+      [
+       9.4726,
+       42.1204
+      ],
+      [
+       9.4862,
+       42.1139
+      ],
+      [
+       9.5149,
+       42.1126
+      ],
+      [
+       9.5499,
+       42.1044
+      ]
+     ]
+    ]
+   },
+   "id": 0
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "gid": 148,
+    "CdEntCru": "AN41",
+    "TypEntCru": "8",
+    "LbEntCru": "Arc moyen",
+    "AcroEntCru": "AN41",
+    "CdDiEnt_1": "EU35",
+    "DhCEntCru": "2022/06/28 09:00:00.000",
+    "DhMEntCru": "2022/06/28 09:00:00.000",
+    "StEntCru": "Validé",
+    "CdTCC": "TCC19",
+    "CdEntSup_1": "19",
+    "TypEnSup_1": "5",
+    "CdInt": "1523",
+    "NivInfViCr": 1
+   },
+   "geometry": {
+    "type": "MultiLineString",
+    "coordinates": [
+     [
+      [
+       6.7238,
+       45.213
+      ],
+      [
+       6.6678,
+       45.2
+      ],
+      [
+       6.605,
+       45.2
+      ],
+      [
+       6.5362,
+       45.2075
+      ],
+      [
+       6.4605,
+       45.2201
+      ],
+      [
+       6.4249,
+       45.2425
+      ],
+      [
+       6.3574,
+       45.2801
+      ]
+     ]
+    ]
+   },
+   "id": 148
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "gid": 256,
+    "CdEntCru": "AN13",
+    "TypEntCru": "8",
+    "LbEntCru": "Isère-Tarentaise",
+    "AcroEntCru": "AN13",
+    "CdDiEnt_1": "EU35",
+    "DhCEntCru": "2022/06/28 09:00:00.000",
+    "DhMEntCru": "2022/06/28 09:00:00.000",
+    "StEntCru": "Validé",
+    "CdTCC": "TCC19",
+    "CdEntSup_1": "19",
+    "TypEnSup_1": "5",
+    "CdInt": "1523",
+    "NivInfViCr": 1
+   },
+   "geometry": {
+    "type": "MultiLineString",
+    "coordinates": [
+     [
+      [
+       6.5227,
+       45.4871
+      ],
+      [
+       6.4807,
+       45.5228
+      ],
+      [
+       6.4659,
+       45.5616
+      ],
+      [
+       6.4488,
+       45.6101
+      ],
+      [
+       6.4302,
+       45.6546
+      ],
+      [
+       6.3904,
+       45.6617
+      ]
+     ]
+    ]
+   },
+   "id": 256
+  }
+ ]
+}

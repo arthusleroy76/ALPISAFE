@@ -1,6 +1,6 @@
 import type { Metadata, MetadataRoute } from "next";
 import { LOCALE_TAGS, type RefugeLocale, type TranslatedLocale } from "@/shared/i18n/refuges/locales";
-import { providers } from "@/shared/providers";
+import { providers, waterAvailable } from "@/shared/providers";
 
 export type SiteConfig = { url: string; indexable: boolean };
 
@@ -22,7 +22,7 @@ export const siteConfig: SiteConfig = {
 export const SITE_NAME = "AlpiSafe";
 
 /** Seules les pages publiques, utiles et réellement indexables : c'est la liste du sitemap. */
-export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/preparer", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/refuges", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges", "/fr/outils/sac-et-checklist", "/fr/outils/debits-et-glace"] as const;
+export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/preparer", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/refuges", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges", "/fr/outils/sac-et-checklist", "/fr/outils/debits-et-glace", "/fr/outils/sites-de-montagne"] as const;
 /** Chemins du sitemap qui n'existent que si la météo est branchée (`providers.weather.enabled`) : exclus sinon. */
 const WEATHER_PATHS: readonly string[] = ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/outils/meteo-montagne"];
 /** Chemin du sitemap qui n'existe que si les refuges sont branchés (`providers.refuges.enabled`) : exclu sinon. */
@@ -60,7 +60,7 @@ export function sitemapFor(
   config: SiteConfig = siteConfig,
   weatherEnabled: boolean = providers.weather.enabled,
   refugesEnabled: boolean = providers.refuges.enabled,
-  conditionsEnabled: boolean = providers.hubeau.enabled || providers.weather.enabled,
+  conditionsEnabled: boolean = waterAvailable || providers.weather.enabled,
   catalogueEnabled: boolean = providers.catalogue.enabled,
   languages: TranslatedLocale[] = providers.catalogue.languages,
 ): MetadataRoute.Sitemap {
