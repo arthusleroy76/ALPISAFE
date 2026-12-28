@@ -28,7 +28,10 @@ function lastKnown(t: Texts, claims: Claim[]): ReactNode {
   return <>{t.lastKnownSeveral} {claims.map((claim, n) => <Fragment key={n}>{n > 0 && t.separator}{dated(t, claim)}</Fragment>)}.</>;
 }
 
-const sourced = (t: Texts, claim: Claim) => <>{claimValue(t, claim)}<small>{t.when(claim)}</small></>;
+/** Les règles d'un horaire, une par ligne. */
+const openingRules = (t: Texts, raw: string) => t.openingLines(raw).map((line, n) => <div key={n}>{line}</div>);
+
+const sourced = (t: Texts, claim: Claim) => <>{claim.field === "periodeHabituelle" ? openingRules(t, claim.value) : claimValue(t, claim)}<small>{t.when(claim)}</small></>;
 
 function factValue(t: Texts, fact: Fact): ReactNode {
   if (fact.status === "actuel") return sourced(t, fact.claims[0]);

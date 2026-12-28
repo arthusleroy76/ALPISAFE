@@ -2,14 +2,11 @@
 import type { Claim, ClaimField, State, StateField } from "@/features/refuges/logique/catalogue/claims";
 import type { OfficialId, OfficialRecord } from "@/features/refuges/logique/catalogue/officiel";
 import type { Category, Change, SourceId } from "@/features/refuges/logique/catalogue/structure";
-import { parseOpeningHours, readOpeningHours, type Period } from "@/features/refuges/logique/opening";
 import type { RefugesWords } from "./fr";
 import { LOCALE_TAGS, type RefugeLocale } from "./locales";
+import { fill, openingLines, writeOpeningHours } from "./opening-hours";
 
 const SOURCES: Record<SourceId, string> = { osm: "OpenStreetMap", "refuges.info": "refuges.info" };
-
-const fill = (template: string, values: Record<string, string | number>) =>
-  template.replace(/\{(\w+)\}/g, (slot, name: string) => String(values[name] ?? slot));
 
 export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
   const tag = LOCALE_TAGS[locale];
@@ -28,17 +25,6 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     return locale === "fr" ? written.replace(/^1 /, "1er ") : written;
   };
 
-  /** Un jour du mois, ou le mois seul. 2024 : le 29 février s'écrit. */
-  const inYear = (month: number, monthDay: number | null) =>
-    new Intl.DateTimeFormat(tag, { month: "long", day: monthDay === null ? undefined : "numeric", timeZone: "UTC" }).format(Date.UTC(2024, month, monthDay ?? 1));
-  const period = ({ from, fromDay, to, toDay }: Period) => `${inYear(from, fromDay)} – ${inYear(to, toDay)}`;
-  const openingHours = (raw: string) => {
-    if (locale === "fr") return readOpeningHours(raw);
-    const read = parseOpeningHours(raw);
-    if (read === "always") return words.always;
-    return read && read.map(period).join(words.separator);
-  };
-
   /** La valeur d'une source telle qu'on la lit : les états ont leurs mots, le reste est repris. */
   const valueOf = (claim: Pick<Claim, "field" | "value">) => {
     const word = (words.values[claim.field as StateField] as Record<string, string> | undefined)?.[claim.value]
@@ -46,7 +32,7 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     if (word) return word;
     if (claim.value === "oui" || claim.value === "non") return claim.value === "oui" ? words.yes : words.no;
     if (claim.field === "exploitant") return words.operators[claim.value] ?? claim.value;
-    if (claim.field === "periodeHabituelle") return openingHours(claim.value) ?? claim.value;
+    if (claim.field === "periodeHabituelle") return writeOpeningHours(claim.value, words, locale) ?? claim.value;
     return claim.field === "capacite" || claim.field === "capaciteHiver" ? plural(words.places, Number(claim.value), claim.value) : claim.value;
   };
 
@@ -106,6 +92,7 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     },
     unknownFacts: (fields: ClaimField[]) => list(fields.map((field) => inline(words.facts[field as keyof typeof words.facts]))),
     valueOf,
+    openingLines: (raw: string) => openingLines(raw, words, locale) ?? [raw],
     contradiction: (values: string) => fill(page.contradiction, { values }),
     confirmedOn: (fields: ClaimField[], value: string) => {
       const names = new Set(fields.map(fieldName));
