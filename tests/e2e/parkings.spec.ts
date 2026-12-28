@@ -1,7 +1,7 @@
 import { expect, fixture, openMap, openSearch, readCenter, test } from "./support";
 
 type Page = import("@playwright/test").Page;
-const START_FOLD = "Parkings et transports près du départ";
+const START_FOLD = "Parkings et transports";
 const section = (page: Page, name: string) => page.getByRole("region", { name });
 const asked = (page: Page) => {
   const urls: string[] = [];

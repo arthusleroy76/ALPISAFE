@@ -21,16 +21,19 @@ export function toggleSelection(chosen: RouteSummary[], route: RouteSummary): Ro
   return chosen.length >= MAX_COMPARED ? chosen : [...chosen, route];
 }
 
-export type Length = { meters: number; from: "source" | "trace"; partial: boolean };
+/** `computed` : longueur du tracé reçu, gardée à côté quand la source en annonce une. */
+export type Length = { meters: number; from: "source" | "trace"; partial: boolean; computed: { meters: number; partial: boolean } | null };
 
-/** La longueur écrite par la source, sinon celle du tracé reçu : les segments ne sont jamais reliés entre eux. */
+/** La longueur que la source annonce ; sans elle, celle du tracé reçu. Les segments ne sont jamais reliés entre eux. */
 export function lengthOf(details: RouteDetails & { cut?: boolean; gaps?: boolean }): Length | null {
-  if (typeof details.lengthM === "number" && details.lengthM > 0) return { meters: details.lengthM, from: "source", partial: false };
+  const announced = typeof details.lengthM === "number" && details.lengthM > 0 ? details.lengthM : null;
   let meters = 0;
   for (const segment of details.segments) {
     for (let i = 1; i < segment.length; i += 1) meters += haversineM(segment[i - 1], segment[i]);
   }
-  return meters > 0 ? { meters, from: "trace", partial: !!details.cut || !!details.gaps } : null;
+  const computed = meters > 0 ? { meters, partial: !!details.cut || !!details.gaps } : null;
+  if (announced !== null) return { meters: announced, from: "source", partial: false, computed };
+  return computed && { meters: computed.meters, from: "trace", partial: computed.partial, computed: null };
 }
 
 export type HighPoint = { lat: number; lng: number; elevation: number; partial: boolean };

@@ -605,6 +605,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (overlay) return network.down.has(overlay) ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
           return network.down.has("ign") ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         }
+        // La Suisse à pied et les fermetures : vides par défaut, les parcours qui les montrent simulent leurs réponses.
+        if (url.hostname === "api3.geo.admin.ch" && url.searchParams.get("layers")?.startsWith("all:ch.astra.wanderland")) return route.fulfill({ headers, json: { results: [] } });
         if (url.hostname === "wmts.geo.admin.ch") {
           const down = url.pathname.includes("swisstopo-karto") ? "swiss-routes" : "swisstopo";
           return network.down.has(down) ? route.abort() : route.fulfill({ headers, body: ignTile, contentType: "image/png" });

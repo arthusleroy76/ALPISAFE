@@ -17,7 +17,7 @@ export type PrepStepId = (typeof PREP_STEPS)[number]["id"];
 const STEP_IDS: readonly PrepStepId[] = PREP_STEPS.map((step) => step.id);
 
 const KINDS = ["massif", "lieu", "itineraire", "gpx", "carte"] as const;
-const SOURCES = ["alpisafe", "ign", "osm", "c2c", "gpx", "carte"] as const;
+const SOURCES = ["alpisafe", "ign", "osm", "c2c", "gpx", "carte", "osm-way", "ch"] as const;
 export type PrepPlace = {
   kind: (typeof KINDS)[number];
   name: string;

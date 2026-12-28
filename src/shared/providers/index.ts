@@ -69,6 +69,8 @@ export type Providers = {
     c2c: { enabled: boolean; url: string };
     /** Chemins balisés d'OpenStreetMap (Overpass) : le rectangle cherché lui est envoyé, seulement à la demande. */
     osm: { enabled: boolean; url: string; fallbacks?: string[] };
+    /** La Suisse à pied et les fermetures des chemins suisses (geo.admin.ch), lues par le navigateur. */
+    ch: { enabled: boolean; url: string };
   };
   /** Zones protégées d'une trace : le rectangle qui l'entoure est envoyé à ces services, seulement à la demande. */
   zones: Record<"ch" | "fr" | "frWfs" | "vorarlberg" | "bolzano", { enabled: boolean; url: string }>;
@@ -288,6 +290,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     routes: {
       c2c: service(env.NEXT_PUBLIC_C2C_URL || DEFAULT_C2C),
       osm: chained(env.NEXT_PUBLIC_OVERPASS_URL || DEFAULT_OVERPASS),
+      ch: service(env.NEXT_PUBLIC_SWISS_ROUTES_URL || DEFAULT_SWISS_ZONES),
     },
     zones: {
       ch: service(env.NEXT_PUBLIC_SWISS_ZONES_URL || DEFAULT_SWISS_ZONES),
@@ -362,6 +365,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_BOLZANO_ROADS_URL: process.env.NEXT_PUBLIC_BOLZANO_ROADS_URL,
   NEXT_PUBLIC_C2C_URL: process.env.NEXT_PUBLIC_C2C_URL,
   NEXT_PUBLIC_OVERPASS_URL: process.env.NEXT_PUBLIC_OVERPASS_URL,
+  NEXT_PUBLIC_SWISS_ROUTES_URL: process.env.NEXT_PUBLIC_SWISS_ROUTES_URL,
   NEXT_PUBLIC_DWD_WMS_URL: process.env.NEXT_PUBLIC_DWD_WMS_URL,
   NEXT_PUBLIC_RAINVIEWER_URL: process.env.NEXT_PUBLIC_RAINVIEWER_URL,
   NEXT_PUBLIC_EUMETVIEW_WMS_URL: process.env.NEXT_PUBLIC_EUMETVIEW_WMS_URL,

@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { checkQuery, type Place, type QueryProblem, type SearchSource } from "@/shared/recherche-lieux/places";
 import { searchPlaces, type SearchAnswer } from "@/shared/recherche-lieux/place-search";
-import { createRoutes, type RouteNameSearch } from "@/features/itineraires/donnees/routes";
+import type { RouteNameSearch } from "@/features/itineraires/donnees/routes";
+import { lazyRoutes } from "@/features/itineraires/donnees/routes-lazy";
 import { providers } from "@/shared/providers";
 
 export type SearchState =
@@ -20,7 +21,7 @@ export function usePlaceSearch() {
   const [input, setInput] = useState("");
   const [state, setState] = useState<SearchState>({ step: "idle" });
   const [marked, setMarked] = useState<Place | null>(null);
-  const [routesClient] = useState(() => createRoutes());
+  const [routesClient] = useState(() => lazyRoutes());
   /** Réponses déjà reçues : la même recherche n'est pas renvoyée au fournisseur de lieux. */
   const known = useRef(new Map<string, Place[]>());
   /** Seule la dernière demande a le droit de s'afficher. */

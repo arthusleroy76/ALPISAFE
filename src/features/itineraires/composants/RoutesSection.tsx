@@ -8,13 +8,16 @@ import type { ActivityId } from "@/features/preparation-sorties/logique/sortie/r
 import { ROUTE_ACTIVITIES, type RouteActivity, type RouteDetails, type RouteSummary } from "@/features/itineraires/logique/c2c";
 import { activityIconOf } from "@/features/itineraires/logique/activity-icon";
 import { applyFilters } from "@/features/itineraires/logique/filters";
-import { MAX_COMPARED, MIN_COMPARED, routeKey } from "@/features/itineraires/logique/route-compare";
-import { outingsUrlOf, SKITOUR_OUTINGS_URL } from "@/shared/validation/links";
+import { lengthOf, MAX_COMPARED, MIN_COMPARED, routeKey } from "@/features/itineraires/logique/route-compare";
+import { outingsUrlOf, pageUrlOf, SKITOUR_OUTINGS_URL } from "@/shared/validation/links";
 import { osmSearches } from "@/features/itineraires/logique/osm";
 import { skitourOn } from "@/features/itineraires/logique/skitour";
-import { isOld, ROUTES_WARNING, sourceDay } from "@/features/itineraires/logique/routes";
+import { isOld, routeWarning, sourceDay, MAX_PER_SOURCE } from "@/features/itineraires/logique/routes";
+import { entersSwitzerland } from "@/features/itineraires/logique/closures";
+import type { Closures } from "./useClosures";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { fr } from "@/shared/i18n/fr";
+import { frTraces } from "@/shared/i18n/fr-traces";
 import { frChoix } from "@/shared/i18n/fr-comparateur";
 import { routeFacts } from "@/shared/i18n/fr-recherche";
 import { providers } from "@/shared/providers";
@@ -28,16 +31,17 @@ type Loaded = RouteDetails & { cut?: boolean; gaps?: boolean };
 type Segments = RouteDetails["segments"];
 
 const t = fr.routes;
+const sheetBusy = { ...t.sheetBusy, ...frTraces.sheetBusy };
+const noTraceSheet = { ...t.noTraceSheet, ...frTraces.noTraceSheet };
+const sheetSource = { ...t.sheetSource, ...frTraces.sheetSource };
 const RoutePrep = dynamic(() => import("./RoutePrep"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 /** Chargé à l'ouverture seulement : le budget de poids de la carte est presque plein. */
 const RouteComparator = dynamic(() => import("./RouteComparator"), { loading: () => <p role="status" className="hint">Chargement…</p> });
+const SwissClosures = dynamic(() => import("./SwissClosures"), { loading: () => <p role="status" className="hint">Chargement…</p> });
 
-/** Adresse de la page d'origine, connue avant même la fiche. */
-const pageOf = (route: RouteSummary) =>
-  route.source === "c2c" ? `https://www.camptocamp.org/routes/${route.id}` : `https://www.openstreetmap.org/relation/${route.id}`;
 const activitiesOf = (route: RouteSummary) => route.activities.map((a) => t.activities[a] ?? a.replaceAll("_", " ")).join(", ");
 /** Chaque cotation avec son échelle, telle que la source l'écrit ; jamais de note déduite. */
-const gradesOf = (route: RouteSummary) => (route.grades.length ? route.grades.map((g) => t.grade(g.value, g.scale)).join(" ; ") : t.ungraded);
+const gradesOf = (route: RouteSummary, short = false) => (route.grades.length ? route.grades.map((g) => (short ? frTraces.gradeShort : t.grade)(g.value, g.scale)).join(" ; ") : t.ungraded);
 const heightsOf = (route: RouteSummary, short = false) =>
   [
     route.heightDiffUp !== null && (short ? t.heightDiffShort : t.heightDiff)(formatElevation(route.heightDiffUp)),
@@ -46,12 +50,39 @@ const heightsOf = (route: RouteSummary, short = false) =>
     .filter(Boolean)
     .join(" · ");
 
+const enabledSources = () => (["c2c", "osm", "ch"] as const).filter((source) => providers.routes[source].enabled);
+/** Longueur de la liste : ce que la source annonce, ou ce qui se calcule sur le tracé reçu avec elle. */
+const listLength = (route: RouteSummary) => {
+  if (!route.lengthM || !route.lengthFrom) return "";
+  return route.source === "osm-way" ? `${formatDistance(route.lengthM)} ${routeFacts.oneWayShort}` : routeFacts.lengthShort(formatDistance(route.lengthM), route.lengthFrom);
+};
+
+const computedShown = (details: Loaded) => {
+  const length = lengthOf(details);
+  return !!length && (length.from === "trace" || !!length.computed);
+};
+
+/** Dans la fiche : la valeur annoncée d’abord, la valeur calculée à côté quand les deux existent. */
+function LengthFact({ details }: { details: Loaded }) {
+  const length = lengthOf(details);
+  if (!length) return null;
+  return (
+    <li>
+      <Icon name="routeGeneric" size={18} />{" "}
+      {routeFacts.length(formatDistance(length.meters), length.from)}
+      {length.partial && ` ; ${routeFacts.lengthPartial}`}
+      {length.computed && `. ${routeFacts.computed(formatDistance(length.computed.meters))}${length.computed.partial ? ` ; ${routeFacts.lengthPartial}` : ""}`}
+      {details.source === "osm-way" && ` ; ${routeFacts.oneWay}`}
+    </li>
+  );
+}
+
 function Source({ route }: { route: RouteSummary }) {
   return <span className="pill">{t.sources[route.source]}</span>;
 }
 
 /** Une ligne par fait, pictogramme et texte : l'information ne tient jamais au seul dessin. */
-function Facts({ route }: { route: RouteSummary }) {
+function Facts({ route, details }: { route: RouteSummary; details: Loaded | null }) {
   const f = routeFacts;
   return (
     <>
@@ -61,8 +92,11 @@ function Facts({ route }: { route: RouteSummary }) {
       <ul className="route-facts route-facts-list" aria-label={f.list}>
         {route.elevationMax !== null && <li><Icon name="elevationMax" size={18} /> {f.elevationMax(formatElevation(route.elevationMax))}</li>}
         {route.heightDiffUp !== null && <li><Icon name="ascent" size={18} /> {f.ascent(formatElevation(route.heightDiffUp))}</li>}
+        {details && <LengthFact details={details} />}
         <li><Icon name="grade" size={18} /> {route.grades.length ? f.grade(gradesOf(route)) : f.ungraded}</li>
       </ul>
+      {details && computedShown(details) && <p className="hint">{routeFacts.computedLimits}</p>}
+      {route.source === "osm-way" && route.grades.length > 0 && <p className="hint">{t.contributedGrade}</p>}
       <OrientationRose orientations={route.orientations ?? []} />
     </>
   );
@@ -109,8 +143,8 @@ function Returns({ route }: { route: RouteSummary }) {
   );
 }
 
-function Sheet({ open, backLabel, onBack, onRetry, onImport, ...actions }: {
-  open: OpenRoute; backLabel: string; onBack: () => void; onRetry: () => void; hasTrack: boolean; busy: boolean;
+function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...actions }: {
+  open: OpenRoute; closures: Closures; backLabel: string; onBack: () => void; onRetry: () => void; hasTrack: boolean; busy: boolean;
   onPreview: (segments: Segments) => void; onLoad: (details: Loaded) => void; onVariant?: (details: Loaded) => void; onImport?: (file: File) => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -121,31 +155,33 @@ function Sheet({ open, backLabel, onBack, onRetry, onImport, ...actions }: {
   const details = open.step === "found" ? open.answer.route : null;
   const modified = sourceDay(details?.modified ?? null);
   const traced = !!details && details.segments.length > 0;
-  const source = details?.pageUrl ?? pageOf(route);
+  const source = details?.pageUrl ?? pageUrlOf(route.source, route.id);
+  const inSwitzerland = providers.routes.ch.enabled && !!details && details.segments.length > 0 && entersSwitzerland(details.segments);
   // La date dit quand la fiche a été modifiée chez sa source : ni la date d'une sortie, ni la fraîcheur des conditions.
   const dated = details && (
     <p className="hint">
       {modified ? t.modified[details.source](modified) : t.noDate}
       {isOld(details.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}
+      {(details.source === "ch" || details.source === "osm-way") && <>. {t.notSurvey}</>}
     </p>
   );
   return (
     <article className="hut stack route-sheet" aria-labelledby="route-title" data-trace={details ? (traced ? "contributeurs" : "aucun") : undefined}>
       <button type="button" className="button button-quiet route-back" onClick={onBack}>{backLabel}</button>
       <h3 id="route-title" ref={title} tabIndex={-1}>{route.name}</h3>
-      <Facts route={details ?? route} />
+      <Facts route={details ?? route} details={details} />
       {open.step === "asking" && <p role="status" className="hint">{t.sheetAsking}</p>}
       {open.step === "failed" && <p role="alert" className="notice">{t.sheetFailed}</p>}
       {open.step === "busy" && (
         <div role="alert" className="notice">
-          <p>{t.sheetBusy[route.source]}</p>
+          <p>{sheetBusy[route.source]}</p>
           <button type="button" className="button button-quiet" onClick={onRetry}>{t.retry}</button>
         </div>
       )}
       {details && traced && (
         <>
           {/* Un seul message par état : ici, un tracé existe et vient de contributeurs. */}
-          <p className="notice notice-warn">{ROUTES_WARNING}</p>
+          <p className="notice notice-warn">{routeWarning(details.source)}</p>
           {dated}
           {details.cut && <p className="notice">{t.cut}</p>}
           {details.gaps && <p className="notice">{t.gaps}</p>}
@@ -154,11 +190,11 @@ function Sheet({ open, backLabel, onBack, onRetry, onImport, ...actions }: {
       )}
       {details && !traced && (
         <>
-          <p className="notice">{t.noTraceSheet[details.source]}</p>
+          <p className="notice">{noTraceSheet[details.source]}</p>
           {dated}
           <p className="hint">{t.noTraceNext}</p>
           <div className="hut-actions">
-            <a className="button button-primary" href={source} target="_blank" rel="noopener">{t.sheetSource[route.source]}</a>
+            <a className="button button-primary" href={source} target="_blank" rel="noopener">{sheetSource[route.source]}</a>
             {onImport && (
               <label className="button">
                 <Icon name="upload" />
@@ -177,6 +213,12 @@ function Sheet({ open, backLabel, onBack, onRetry, onImport, ...actions }: {
         </>
       )}
       {details?.prep && <RoutePrep prep={details.prep} />}
+      {details && inSwitzerland && (
+        <section aria-labelledby="route-closures" className="stack">
+          <h4 id="route-closures">{frTraces.closuresTitle}</h4>
+          <SwissClosures closures={closures} search={details.segments} lines={details.segments} partial={!!(details.cut || details.gaps)} title="h5" />
+        </section>
+      )}
       <Returns route={route} />
       <ul className="route-links">
         {(!details || traced) && <li><a href={source} target="_blank" rel="noopener">{t.page[route.source]}</a></li>}
@@ -187,6 +229,7 @@ function Sheet({ open, backLabel, onBack, onRetry, onImport, ...actions }: {
           <a href={details.source === "c2c" ? details.licence.attributionUrl : details.pageUrl} target="_blank" rel="noopener">{t.attribution[details.source]}</a>
         </p>
       )}
+      {details?.source === "ch" && <p className="hint"><a href={details.licence.url} target="_blank" rel="noopener">{t.licenceTextSwiss}</a></p>}
       {details?.source === "c2c" && (
         <p className="hint">
           {!!details.authors?.length && <>{t.authors(details.authors)} </>}
@@ -197,8 +240,9 @@ function Sheet({ open, backLabel, onBack, onRetry, onImport, ...actions }: {
   );
 }
 
-export function RoutesSection({ routes, activity, onPreview, onLoad, onVariant, onImport, hasTrack, busy = false, backLabel }: {
+export function RoutesSection({ routes, closures, activity, onPreview, onLoad, onVariant, onImport, hasTrack, busy = false, backLabel }: {
   routes: Routes;
+  closures: Closures;
   /** Activité de la sortie : le filtre part d'elle, et « Toutes » quand elle n'est pas choisie. */
   activity: ActivityId | "";
   onPreview: (segments: Segments) => void;
@@ -215,7 +259,9 @@ export function RoutesSection({ routes, activity, onPreview, onLoad, onVariant, 
   const { search, open } = routes;
   // Le filtre part de l'activité de la sortie ; un choix fait ici tient tant qu'elle ne change pas.
   const chosen = routes.choice && routes.choice.from === activity ? routes.choice.value : activity;
-  const enabled = (["c2c", "osm"] as const).filter((source) => providers.routes[source].enabled);
+  const enabled = enabledSources();
+  /** Sources qui ont répondu, pour la phrase de liste vide. */
+  const searched = search.step === "found" ? search.answer.asked.map((source) => frTraces.searched[source]).join(", ") : "";
   const refreshing = search.step === "found" && !!search.refreshing;
   const all = search.step === "found" ? search.answer.routes : [];
   const filtered = applyFilters(all, routes.filters);
@@ -258,7 +304,7 @@ export function RoutesSection({ routes, activity, onPreview, onLoad, onVariant, 
       {open ? <h2 id="routes-title" className="sr-only">{t.title}</h2> : (
         <>
           <h2 id="routes-title">{t.zoneTitle}</h2>
-          <p className="hint">{t.lead} <More>{t.sent(enabled.map((source) => t.sources[source]).join(" et "), enabled.includes("c2c"))}</More></p>
+          <p className="hint">{enabled.includes("ch") ? frTraces.lead : t.lead} <More>{t.sent(enabled.filter((source) => source !== "ch").map((source) => t.sources[source]).join(" et "), enabled.includes("c2c"))}{enabled.includes("ch") && ` ${frTraces.sentSwiss}`}</More></p>
           <div className="results-filter">
             <div className="field">
               <label>
@@ -278,8 +324,17 @@ export function RoutesSection({ routes, activity, onPreview, onLoad, onVariant, 
       )}
       {search.step === "found" && !open && (
         <>
+          {search.answer.unloaded && (
+            <div role="alert" className="notice">
+              <p>{t.unloaded}</p>
+              <button type="button" className="button button-quiet" disabled={refreshing} onClick={() => void routes.refresh()}>{t.retry}</button>
+            </div>
+          )}
           {search.answer.missing.map((source) => <p key={source} role="alert" className="notice">{t.missing[source]}</p>)}
           {search.answer.busy.map((source) => <p key={source} role="alert" className="notice">{t.busy[source]}</p>)}
+          {search.answer.copies > 0 && <p className="hint">{t.copies(search.answer.copies)}</p>}
+          {search.answer.swissCut > 0 && <p className="hint">{frTraces.swissCut(MAX_PER_SOURCE, search.answer.swissCut)}</p>}
+          {search.answer.waysCut && <p className="hint">{t.waysCut}</p>}
           {search.answer.busy.length > 0 && (
             <div className="hut-actions">
               <button type="button" className="button" disabled={refreshing} onClick={() => void routes.refresh()}>{t.retry}</button>
@@ -289,14 +344,14 @@ export function RoutesSection({ routes, activity, onPreview, onLoad, onVariant, 
       )}
       <p role="status" className="hint">
         {(search.step === "asking" || refreshing) && t.asking}
-        {search.step === "found" && !open && !refreshing && t.found(all.length, search.area.center)}
+        {search.step === "found" && !open && !refreshing && frTraces.found(all.length, search.area.center, searched, all.filter((route) => route.source === "ch").length)}
         {search.step === "found" && !open && !refreshing && filtered.active.length > 0 && (
           <> {filtered.shown.length ? t.filters.count(filtered.shown.length, all.length) : t.filters.none(all.length)}</>
         )}
       </p>
       {open && (
         <Sheet
-          open={open} backLabel={search.step === "found" ? t.back : backLabel ?? t.close} onBack={back} onRetry={() => void routes.retry()}
+          open={open} closures={closures} backLabel={search.step === "found" ? t.back : backLabel ?? t.close} onBack={back} onRetry={() => void routes.retry()}
           hasTrack={hasTrack} busy={busy} onPreview={onPreview} onLoad={onLoad} onVariant={onVariant} onImport={onImport}
         />
       )}
@@ -326,11 +381,12 @@ export function RoutesSection({ routes, activity, onPreview, onLoad, onVariant, 
               )}
             </div>
           )}
+          {!open && filtered.shown.some((route) => route.lengthFrom === "trace") && <p className="hint">{routeFacts.computedLimits}</p>}
           {!open && filtered.shown.length > 0 && (
             <ul className="places" aria-label={t.list} ref={list}>
               {filtered.shown.map((route) => {
                 // Trois lignes au plus : le nom, d'où et quoi, puis cotation et chiffres. Les mots entiers sont dans la fiche.
-                const heights = heightsOf(route, true);
+                const heights = [listLength(route), heightsOf(route, true)].filter(Boolean).join(" · ");
                 return (
                   <li key={`${route.source}-${route.id}`} className="route-pick">
                     <label className="route-check">
@@ -342,10 +398,10 @@ export function RoutesSection({ routes, activity, onPreview, onLoad, onVariant, 
                     <button type="button" className="route-row" data-route={`${route.source}-${route.id}`} onClick={() => void routes.show(route)}>
                       <strong className="route-name"><Icon name={activityIconOf(route.activities)} size={18} /> {route.name}</strong>
                       <span>
-                        <Source route={route} />{route.activities.length > 0 && ` · ${activitiesOf(route)}`} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : t.noPosition}
+                        <Source route={route} />{route.activities.length > 0 && ` · ${activitiesOf(route)}`} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : route.source === "ch" ? frTraces.inArea : t.noPosition}
                         {!route.hasGeometry && <> · <span className="pill">{t.noTrace}</span></>}
                       </span>
-                      <span>{[gradesOf(route), heights].filter(Boolean).join(" · ")}</span>
+                      <span>{[gradesOf(route, true), heights].filter(Boolean).join(" · ")}</span>
                     </button>
                   </li>
                 );

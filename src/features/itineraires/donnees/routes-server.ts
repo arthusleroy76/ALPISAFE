@@ -4,7 +4,7 @@
  * Une réponse est gardée une heure, et 30 demandes au plus partent par minute.
  */
 import {
-  c2cHistoryUrl, c2cLicenceKnown, c2cListUrl, c2cSearchUrl, historyLang, c2cRouteUrl, parseC2cList, parseC2cRoute, type RouteDetails, type RouteSummary,
+  c2cHistoryUrl, c2cLicenceKnown, c2cListUrl, c2cSearchUrl, historyLang, c2cRouteUrl, c2cListCut, parseC2cList, parseC2cRoute, type RouteDetails, type RouteSummary,
 } from "@/features/itineraires/logique/c2c";
 import type { Bbox } from "@/shared/geo/geo";
 import { c2cWaypointsUrl, c2cWaypointUrl, parseC2cWaypoint, parseC2cWaypoints, type Waypoint, type WaypointDetails } from "@/features/itineraires/logique/waypoints";
@@ -19,7 +19,8 @@ const PER_WINDOW = 30;
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 type Options = { url: string; userAgent: string; fetcher?: Fetcher; now?: () => number };
 type Failure = { status: "busy" } | { status: "failed" };
-export type C2cList = { status: "ok"; routes: RouteSummary[] } | Failure;
+/** `cut` : camptocamp en a plus que ce qu’il a rendu. */
+export type C2cList = { status: "ok"; routes: RouteSummary[]; cut?: true } | Failure;
 export type C2cRoute = { status: "ok"; route: RouteDetails } | Failure;
 
 export type C2cPoints = { status: "ok"; points: Waypoint[]; truncated: boolean } | Failure;
@@ -59,8 +60,9 @@ export function createC2cSource({ url, userAgent, fetcher = fetch, now = Date.no
       const address = c2cListUrl(url, area, activity);
       return keep<C2cList>(address, 1, async () => {
         try {
-          const routes = parseC2cList(await get(address), activity);
-          if (routes) return { status: "ok", routes };
+          const json = await get(address);
+          const routes = parseC2cList(json, activity);
+          if (routes) return { status: "ok", routes, ...(c2cListCut(json) ? { cut: true as const } : {}) };
           console.warn("Liste camptocamp illisible");
         } catch (error) {
           console.warn("camptocamp injoignable", error);
