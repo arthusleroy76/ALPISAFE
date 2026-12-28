@@ -7,7 +7,8 @@ import type { Structure } from "./catalogue/structure";
 import { httpsLink } from "./opening";
 
 export type BookingTool = "refuge" | "site" | "home" | "bettencheck" | "refusonline" | "entrepyr";
-export type Booking = { tool: BookingTool; url: string };
+/** `unsure` : rien ne dit que ce refuge est dans l'outil, le libellé ne promet donc rien. */
+export type Booking = { tool: BookingTool; url: string; unsure?: true };
 
 const TOOLS = {
   bettencheck: "https://caa.alpenverein.at/service/bettencheck.html",
@@ -33,14 +34,23 @@ const FFCAM_BOOKING_PAGE_SEEN = new Set([
 /** Système commun des clubs alpins : DAV, ÖAV, CAS et AVS. */
 const BETTENCHECK_COUNTRIES = ["AT", "DE", "CH"];
 const SOUTH_TYROL_OPERATOR = "Alpenverein Südtirol (AVS)";
+const BETTENCHECK_CLUBS = ["Club alpin allemand (DAV)", "Club alpin autrichien (ÖAV)", "Club alpin suisse (CAS)", SOUTH_TYROL_OPERATOR];
+/** États écrits par refuges.info qui excluent toute réservation. */
+const CLOSED_STATE = /^(détruit|fermé|inutilisable)/i;
+
+export const closedForBooking = (state: string | null) => state !== null && CLOSED_STATE.test(state);
 /** Rectangle autour de la chaîne, de la Côte basque au cap de Creus. */
 const inPyrenees = ({ countries, lat, lng }: Structure) =>
   countries.some((code) => code === "FR" || code === "ES" || code === "AD") && lat >= 42.2 && lat <= 43.4 && lng >= -1.9 && lng <= 3.2;
 
-function commonTool(structure: Structure, operator: string | undefined): keyof typeof TOOLS | null {
-  if (operator === SOUTH_TYROL_OPERATOR || structure.countries.some((code) => BETTENCHECK_COUNTRIES.includes(code))) return "bettencheck";
+function commonTool(structure: Structure, operator: string | undefined): { tool: keyof typeof TOOLS; unsure?: true } | null {
+  if (operator === SOUTH_TYROL_OPERATOR || structure.countries.some((code) => BETTENCHECK_COUNTRIES.includes(code))) {
+    if (operator === undefined) return { tool: "bettencheck", unsure: true };
+    return BETTENCHECK_CLUBS.includes(operator) ? { tool: "bettencheck" } : null;
+  }
   if (!inPyrenees(structure)) return null;
-  return structure.countries.includes("ES") && structure.region === "Catalogne" ? "refusonline" : "entrepyr";
+  // Les listes de ces deux outils n'ont pas été lues.
+  return { tool: structure.countries.includes("ES") && structure.region === "Catalogne" ? "refusonline" : "entrepyr", unsure: true };
 }
 
 /** `null` : aucun lien connu, ce qui ne dit pas que le refuge ne se réserve pas. */
@@ -56,6 +66,6 @@ export function bookingLink(structure: Structure, today: string): Booking | null
       ? { tool: "site", url: new URL("/reservation.html", site).href }
       : { tool: "home", url: site };
   }
-  const tool = commonTool(structure, latest("exploitant"));
-  return tool ? { tool, url: TOOLS[tool] } : null;
+  const shared = commonTool(structure, latest("exploitant"));
+  return shared && { ...shared, url: TOOLS[shared.tool] };
 }

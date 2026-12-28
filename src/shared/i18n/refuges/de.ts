@@ -72,7 +72,12 @@ export const de: RefugesWords = {
   booking: {
     action: "Plätze ansehen und reservieren",
     home: "Website der Hütte öffnen",
-    places: { refuge: "Reservierungsseite der Hütte", site: "Website der Hütte", bettencheck: "Bettencheck der Alpenvereine", refusonline: "refusonline", entrepyr: "Entrepyr" },
+    places: { refuge: "Reservierungsseite der Hütte", site: "Website der Hütte", bettencheck: "Bettencheck der Alpenvereine" },
+    search: {
+      bettencheck: "Diese Hütte im Werkzeug der Alpenvereine suchen (vielleicht fehlt sie dort)",
+      refusonline: "Diese Hütte auf refusonline suchen (vielleicht fehlt sie dort)",
+      entrepyr: "Diese Hütte auf Entrepyr suchen (vielleicht fehlt sie dort)",
+    },
     unknownPlaces: "AlpiSafe kennt die freien Plätze nicht.",
     notListed: "Eine Hütte, die im Werkzeug fehlt, ist deshalb nicht voll.",
     access: "Eine offene Hütte heißt nicht, dass der Zustieg begehbar ist.",

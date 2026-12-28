@@ -61,7 +61,12 @@ export const fr = {
   booking: {
     action: "Voir les places et réserver",
     home: "Ouvrir le site du refuge",
-    places: { refuge: "page de réservation du refuge", site: "site du refuge", bettencheck: "Bettencheck des clubs alpins", refusonline: "refusonline", entrepyr: "Entrepyr" },
+    places: { refuge: "page de réservation du refuge", site: "site du refuge", bettencheck: "Bettencheck des clubs alpins" },
+    search: {
+      bettencheck: "Chercher ce refuge dans l’outil des clubs alpins (il n’y est peut-être pas)",
+      refusonline: "Chercher ce refuge sur refusonline (il n’y est peut-être pas)",
+      entrepyr: "Chercher ce refuge sur Entrepyr (il n’y est peut-être pas)",
+    },
     unknownPlaces: "AlpiSafe ne connaît pas les places.",
     notListed: "Un refuge absent de l’outil n’est pas complet pour autant.",
     access: "Un refuge ouvert ne rend pas son accès praticable.",

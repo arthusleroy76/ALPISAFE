@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingLink } from "@/features/refuges/logique/booking";
+import { bookingLink, closedForBooking } from "@/features/refuges/logique/booking";
 import { claim, structure, TODAY } from "./fixtures-catalogue";
 
 const site = (value: string) => claim({ field: "site", value });
@@ -36,19 +36,41 @@ describe("lien de réservation d'un refuge", () => {
     expect(linkOf({ category, claims: [site(value)] })).toBeNull();
   });
 
-  it.each(["AT", "DE", "CH"])("renvoie au Bettencheck pour un refuge en %s", (country) => {
-    expect(linkOf({ countries: [country] })).toEqual({ tool: "bettencheck", url: "https://caa.alpenverein.at/service/bettencheck.html" });
+  const BETTENCHECK = "https://caa.alpenverein.at/service/bettencheck.html";
+
+  it.each(["Club alpin allemand (DAV)", "Club alpin autrichien (ÖAV)", "Club alpin suisse (CAS)", "Alpenverein Südtirol (AVS)"])(
+    "renvoie au Bettencheck pour un refuge tenu par : %s",
+    (club) => {
+      expect(linkOf({ countries: ["AT"], claims: [operator(club)] })).toEqual({ tool: "bettencheck", url: BETTENCHECK });
+    },
+  );
+
+  it.each(["AT", "DE", "CH"])("en %s, exploitant inconnu : le Bettencheck sans rien promettre", (country) => {
+    expect(linkOf({ countries: [country] })).toEqual({ tool: "bettencheck", url: BETTENCHECK, unsure: true });
+  });
+
+  it.each(["Amis de la Nature", "Club alpin italien (CAI)", "Société inventée"])("aucun outil des clubs alpins pour un exploitant connu et autre : %s", (other) => {
+    expect(linkOf({ countries: ["AT"], claims: [operator(other)] })).toBeNull();
   });
 
   it("renvoie au Bettencheck en Italie seulement pour l'Alpenverein Südtirol", () => {
     expect(linkOf({ countries: ["IT"], claims: [operator("Alpenverein Südtirol (AVS)")] })?.tool).toBe("bettencheck");
     expect(linkOf({ countries: ["IT"], claims: [operator("Club alpin italien (CAI)")] })).toBeNull();
+    expect(linkOf({ countries: ["IT"] })).toBeNull();
   });
 
-  it("renvoie à refusonline dans les Pyrénées catalanes et à Entrepyr ailleurs dans les Pyrénées", () => {
-    expect(linkOf({ countries: ["ES"], region: "Catalogne", lat: 42.6, lng: 1.0 })).toEqual({ tool: "refusonline", url: "https://refusonline.com/" });
-    expect(linkOf({ countries: ["ES"], region: "Aragon", lat: 42.65, lng: -0.3 })).toEqual({ tool: "entrepyr", url: "https://entrepyr.eu/" });
+  it("renvoie à refusonline ou à Entrepyr dans les Pyrénées, sans rien promettre : leurs listes n'ont pas été lues", () => {
+    expect(linkOf({ countries: ["ES"], region: "Catalogne", lat: 42.6, lng: 1.0 })).toEqual({ tool: "refusonline", url: "https://refusonline.com/", unsure: true });
+    expect(linkOf({ countries: ["ES"], region: "Aragon", lat: 42.65, lng: -0.3 })).toEqual({ tool: "entrepyr", url: "https://entrepyr.eu/", unsure: true });
     expect(linkOf({ countries: ["FR"], lat: 42.8, lng: -0.1 })?.tool).toBe("entrepyr");
+  });
+
+  it.each(["Détruite", "Fermée", "Inutilisable"])("dit fermé à la réservation l'état écrit : %s", (state) => {
+    expect(closedForBooking(state)).toBe(true);
+  });
+
+  it.each([null, "", "Ouverture sur contact préalable"])("ne dit pas fermé : %s", (state) => {
+    expect(closedForBooking(state)).toBe(false);
   });
 
   it("ne propose pas d'outil commun hors des Pyrénées en France, ni en Slovénie", () => {

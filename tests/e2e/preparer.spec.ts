@@ -1010,9 +1010,9 @@ test("refuges autour de la trace : lien de réservation selon le pays, limites d
   ]);
   await importTrack(page);
   const block = around(page);
-  await expect(block.getByRole("link", { name: "Voir les places et réserver (Bettencheck des clubs alpins) : Hütte fictive" }))
+  await expect(block.getByRole("link", { name: "Chercher ce refuge dans l’outil des clubs alpins (il n’y est peut-être pas) : Hütte fictive" }))
     .toHaveAttribute("href", "https://caa.alpenverein.at/service/bettencheck.html");
-  await expect(block.getByRole("link", { name: /réserver/ })).toHaveCount(1);
+  await expect(block.getByRole("link", { name: /outil des clubs alpins|réserver/ })).toHaveCount(1);
   await expect(block.getByText("AlpiSafe ne connaît pas les places. Un refuge absent de l’outil n’est pas complet pour autant. Un refuge ouvert ne rend pas son accès praticable.")).toHaveCount(1);
 });
 
