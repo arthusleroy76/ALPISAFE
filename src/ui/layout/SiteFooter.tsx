@@ -4,7 +4,11 @@ import { toolPages } from "@/ui/layout/outils";
 import { providers, waterAvailable } from "@/shared/providers";
 
 /** Pied de page en petits blocs : ce qu'est AlpiSafe, ses pages, ses sources. */
-export function SiteFooter({ className }: { className?: string } = {}) {
+export function SiteFooter({ className, prefetch }: {
+  className?: string;
+  /** `false` : une page courte, faite pour le terrain, ne télécharge pas d'avance les pages du pied. */
+  prefetch?: boolean;
+} = {}) {
   const about = [
     { href: "/fr/sources", label: "Sources et données" },
     { href: "/fr/securite", label: "Sécurité et limites" },
@@ -22,7 +26,7 @@ export function SiteFooter({ className }: { className?: string } = {}) {
         <nav aria-label="Pages du site">
           <ul>
             {mainNav(providers.weather.enabled, providers.catalogue.enabled).map(({ id, href, label }) => (
-              <li key={id}><Link href={href}>{label}</Link></li>
+              <li key={id}><Link href={href} prefetch={prefetch}>{label}</Link></li>
             ))}
             <li><Link href="/fr/sorties" prefetch={false}>Mes sorties</Link></li>
           </ul>
@@ -30,7 +34,7 @@ export function SiteFooter({ className }: { className?: string } = {}) {
         <nav aria-label="À propos">
           <ul>
             {about.map(({ href, label }) => (
-              <li key={href}><Link href={href}>{label}</Link></li>
+              <li key={href}><Link href={href} prefetch={prefetch}>{label}</Link></li>
             ))}
           </ul>
         </nav>

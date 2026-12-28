@@ -46,7 +46,7 @@ export default function SafetyPage() {
         <h2 id="trace">Ta trace GPX</h2>
         <p>
           Elle est lue dans ton navigateur : aucun serveur d’AlpiSafe ne la reçoit, et elle disparaît quand tu fermes ou recharges la page, sauf si tu enregistres la sortie. Les fournisseurs de cartes reçoivent les demandes d’images de la zone affichée, avec ton adresse IP et ton navigateur.
-          {" "}<More label="Ce que ton appareil garde">Sur ton appareil sont mémorisés tes choix d’affichage (fond, 2D ou 3D, couches, thème), les préparations de « Préparer une sortie », gardées toutes seules dès qu’un lieu est choisi, et ce que tu choisis de garder : sorties enregistrées depuis la carte (trace comprise), modèles de checklist, objets de ton matériel. Tu peux tout supprimer. Il n’y a ni compte, ni mesure d’audience.</More>
+          {" "}<More label="Ce que ton appareil garde">Sur ton appareil sont mémorisés tes choix d’affichage (fond, 2D ou 3D, couches, thème), les préparations de « Préparer une sortie », gardées toutes seules dès qu’un lieu est choisi, l’observation en cours de saisie (photos comprises), et ce que tu choisis de garder : sorties enregistrées depuis la carte (trace comprise), modèles de checklist, objets de ton matériel, ton carnet d’observations (photos comprises), jamais envoyé. Tu peux tout supprimer. Il n’y a ni compte, ni mesure d’audience.</More>
         </p>
         </section>
       </TextPage>

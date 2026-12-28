@@ -7,6 +7,7 @@ Lot 24 du suivi du questionnaire. 87 % des répondants passent 30 minutes ou plu
 - Ouverture au bouton, à la touche « / » et à Ctrl ou Cmd+K. Jamais pendant qu'on écrit dans un champ, ni par-dessus une autre fenêtre.
 - Résultats groupés : pages, outils, massifs, mes sorties (titre seul, lu sur l'appareil à l'ouverture, rien n'est envoyé). Sans texte : les destinations principales.
 - Recherche sans accents ni casse : chaque mot tapé doit répondre, par début de mot, ou à partir de trois lettres par inclusion. Le titre passe avant les mots associés (`src/shared/i18n/fr-aller-a.ts`).
+- Le carnet d'observations (`/fr/observation`), ajouté le 28/12/2026 : trouvé par son nom ou par « woum », « fissure », « terrain ». Le bulletin d'avalanche reste devant lui pour « avalanche ».
 - Une destination éteinte par configuration n'entre pas dans l'index. Un outil ajouté à `toolPages` y entre seul, sous son libellé ; ses mots associés s'ajoutent dans `fr-aller-a.ts`.
 
 ## Choix

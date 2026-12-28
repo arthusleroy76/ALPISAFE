@@ -1,7 +1,7 @@
 /** Les textes de Refuges & Abris, faits des mots d'une langue. Dates, nombres, pluriels, listes et pays par `Intl`. */
 import type { Claim, ClaimField, State, StateField } from "@/features/refuges/logique/catalogue/claims";
 import type { OfficialId, OfficialRecord } from "@/features/refuges/logique/catalogue/officiel";
-import type { Category, SourceId } from "@/features/refuges/logique/catalogue/structure";
+import type { Category, Change, SourceId } from "@/features/refuges/logique/catalogue/structure";
 import { parseOpeningHours, readOpeningHours, type Period } from "@/features/refuges/logique/opening";
 import type { RefugesWords } from "./fr";
 import { LOCALE_TAGS, type RefugeLocale } from "./locales";
@@ -40,13 +40,14 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
   };
 
   /** La valeur d'une source telle qu'on la lit : les états ont leurs mots, le reste est repris. */
-  const valueOf = (claim: Claim) => {
-    const state = (words.values[claim.field as StateField] as Record<string, string> | undefined)?.[claim.value];
-    if (state) return state;
+  const valueOf = (claim: Pick<Claim, "field" | "value">) => {
+    const word = (words.values[claim.field as StateField] as Record<string, string> | undefined)?.[claim.value]
+      ?? (words.factValues as Partial<Record<ClaimField, Record<string, string>>>)[claim.field]?.[claim.value];
+    if (word) return word;
     if (claim.value === "oui" || claim.value === "non") return claim.value === "oui" ? words.yes : words.no;
     if (claim.field === "exploitant") return words.operators[claim.value] ?? claim.value;
     if (claim.field === "periodeHabituelle") return openingHours(claim.value) ?? claim.value;
-    return claim.field === "capacite" || claim.field === "capaciteHiver" ? fill(words.places, { value: claim.value }) : claim.value;
+    return claim.field === "capacite" || claim.field === "capaciteHiver" ? plural(words.places, Number(claim.value), claim.value) : claim.value;
   };
 
   /** Une date de modification chez la source n'est pas une vérification. */
@@ -56,6 +57,8 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
       : page.undated;
     return `${SOURCES[claim.source]}, ${dated}`;
   };
+
+  const fieldName = (field: ClaimField) => words.facts[field as keyof typeof words.facts] ?? words.states[field as StateField];
 
   /** Partagé par la page Refuges & Abris et par Préparer. */
   const refugeLabels = {
@@ -96,13 +99,25 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     state: (field: StateField, state: State) => refugeLabels.values[field][state.value],
     when,
     facts: words.facts,
+    /** Ce que la valeur ne dit pas. */
+    limit: (field: ClaimField, value: string) => {
+      const limit = (words.limits as Partial<Record<ClaimField, string | Record<string, string>>>)[field];
+      return typeof limit === "string" ? limit : limit?.[value];
+    },
     unknownFacts: (fields: ClaimField[]) => list(fields.map((field) => inline(words.facts[field as keyof typeof words.facts]))),
     valueOf,
     contradiction: (values: string) => fill(page.contradiction, { values }),
     confirmedOn: (fields: ClaimField[], value: string) => {
-      const names = new Set(fields.map((field) => words.facts[field as keyof typeof words.facts] ?? words.states[field as StateField]));
+      const names = new Set(fields.map(fieldName));
       return fill(page.confirmedOn, { fields: [...names].join(", "), date: day(value) });
     },
+    fieldName,
+    /** L'ancienne valeur, puis celle qui la remplace : une ligne chacune. */
+    changeValues: ({ field, from, to }: Change) => {
+      const written = (values: string[]) => values.map((value) => valueOf({ field, value })).join(words.separator);
+      return [fill(page.changeFrom, { from: written(from) }), fill(page.changeTo, { to: written(to) })] as const;
+    },
+    changeDates: ({ source, after, by }: Change) => fill(after ? page.changeBetween : page.changeBy, { source: SOURCES[source], from: after ? day(after) : "", to: day(by) }),
     sourceName: (source: SourceId) => SOURCES[source],
     reference: (modified: string | null, collected: string) =>
       modified ? fill(page.referenceModified, { modified: day(modified), date: day(collected) }) : fill(page.reference, { date: day(collected) }),
