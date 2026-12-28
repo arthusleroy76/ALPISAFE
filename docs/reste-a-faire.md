@@ -131,7 +131,9 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Refuges & Abris, historique des changements d’une fiche (28/12/2026, branche `itineraires-refuges/historique-des-changements`)** : à chaque import, les valeurs qu’OpenStreetMap a remplacées sont gardées sur la fiche (bloc « Valeurs remplacées dans la source », cinq langues, mots revus sur avis de l’expert montagne) et listées dans le rapport d’import (conception `superpowers/specs/2026-12-28-refuges-historique-design.md`). Aucun fichier publié ne change à la livraison. Après un changement des règles de lecture, importer d’abord depuis le cache (`--cache`), puis par le réseau (`--neuf`). L’import refuse une case dont les données sont plus anciennes que la dernière modification OpenStreetMap déjà publiée dans cette case. **Reste** : faire relire les quatre traductions ; relire la liste du rapport au prochain import. Bloc regardé le 28/12/2026 à 412, 768 et 1280 px, en clair et en sombre, avec un historique fabriqué (français ; les autres langues à 412 px en clair, texte lu).
 
-**Refuges & Abris, bilan du cahier des charges au 27/12/2026** : 7 807 lieux des Alpes et des Pyrénées, 1 566 liaisons avec quatre organismes publics.
+**Refuges & Abris, catalogue relu chez OpenStreetMap (28/12/2026, branche `itineraires-refuges/import-garde-fou`)** : données du 27/12/2026, 49 cases lues, 7 806 lieux. Trois identités ou natures corrigées par la source, huit fiches avec une information modifiée, une fiche sans nom réunie au Refuge de Vallonpierre. L’import refuse des données plus anciennes que la dernière modification publiée d’une case ; `--cache` rejoue sans réseau, une option inconnue arrête le script. **Reste** : l’import se lance à la main (49 minutes ce jour-là) ; choisir son rythme.
+
+**Refuges & Abris, bilan du cahier des charges au 28/12/2026** : 7 806 lieux des Alpes et des Pyrénées, 1 566 liaisons avec quatre organismes publics.
 
 | Partie du cahier des charges | État |
 |---|---|
@@ -139,7 +141,7 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 | Ouverture, gardiennage, présence, accès, espace hiver disponible | Affichés, tous « inconnu » : aucune source lue ne donne la situation du jour |
 | Sources et partenaires (sections 14 et 15) | Inventaire et messages écrits, rien d'envoyé |
 | Champs du modèle (section 5) | Téléphones et e-mails écartés exprès (données personnelles). Affichés quand OpenStreetMap les écrit : lits, capacité du local d’hiver, cuisine, chiens, espèces, carte bancaire, nuitée, fermeture à clé, repas, réservation. Manquent : description, adresse, couvertures, conditions particulières, dates exceptionnelles. Massif connu pour 1 441 lieux, en France |
-| Historique des changements d'une fiche (section 18) | Enregistré à chaque import et montré sur la fiche ; rien à afficher avant le prochain import lu chez OpenStreetMap |
+| Historique des changements d'une fiche (section 18) | Enregistré à chaque import et montré sur la fiche ; l’import du 28/12/2026 n’a trouvé aucune valeur remplacée, rien ne s’affiche encore |
 | Phase 3, gardiens et gestionnaires, et administration (section 16) | Quatre lots écrits le 27/12/2026, chacun dans sa PR : base et droits, espace gardien, administration, bloc de la fiche publique. Migration appliquée dans le projet Supabase de test seulement, tout est éteint en ligne. Premier essai sur ce projet et sur téléphone le 27/12/2026, avec des refuges fictifs. Ouverture : attend Supabase Pro, le DPA, la confidentialité relue, l'envoi d'e-mails, un CAPTCHA, le bloc de la fiche vu sur un vrai projet et le choix de qui valide les gardiens |
 | Phase 4, e-mails analysés, relances, notifications | À développer, après la phase 3 |
 | Phase 5, signalements modérés, alertes terrain, suivi d'un refuge | À développer, après la phase 3, avec une personne qui modère |
