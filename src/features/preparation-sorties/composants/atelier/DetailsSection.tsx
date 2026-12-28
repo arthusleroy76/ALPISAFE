@@ -3,7 +3,7 @@
 import { AREA_MAX, DAYS_MAX, describeDate, parseDays, type Details } from "@/features/preparation-sorties/logique/sortie/details";
 import { ACTIVITIES, type ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
 import { More } from "@/ui/composants/More";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 
 /** Date du jour sur l'appareil, au format des champs de date. */
 const today = () => {
@@ -33,10 +33,10 @@ export function DetailsSection({ details, activity, onChange, onActivity }: {
       </div>
       <div className="field field-tip-host">
         <label>
-          <span>{fr.details.area}</span>
+          <span>{frAtelier.details.area}</span>
           <input type="text" autoComplete="off" maxLength={AREA_MAX} value={details.area} onChange={(event) => onChange({ ...details, area: event.target.value })} />
         </label>
-        <span className="field-tip"><More label="Massif, vallée ou sommet">{fr.details.areaHelp}</More></span>
+        <span className="field-tip"><More label="Massif, vallée ou sommet">{frAtelier.details.areaHelp}</More></span>
       </div>
       <div className="fields">
         <div className="field">
@@ -54,7 +54,7 @@ export function DetailsSection({ details, activity, onChange, onActivity }: {
       </div>
       {wrongDays && <p id="days-help" role="alert" className="field-error">Un nombre entier de 1 à {DAYS_MAX}.</p>}
       {date && <p className="hint">{date.label}</p>}
-      {date?.past && <p className="notice notice-warn">{fr.details.pastDate}</p>}
+      {date?.past && <p className="notice notice-warn">{frAtelier.details.pastDate}</p>}
     </section>
   );
 }

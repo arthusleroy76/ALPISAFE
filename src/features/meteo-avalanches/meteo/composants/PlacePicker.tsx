@@ -8,7 +8,7 @@ import { MASSIFS } from "@/features/massifs/massifs";
 import { MASSIFS as BRA_MASSIFS } from "@/features/meteo-avalanches/avalanches/logique/bra";
 import { PLACE_NAME_MAX } from "@/features/preparation-sorties/logique/parcours/prep";
 import type { Place } from "@/shared/recherche-lieux/places";
-import { fr } from "@/shared/i18n/fr";
+import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 import { meteoTexts as t } from "@/shared/i18n/fr-meteo";
 import type { MeteoPlace } from "./MeteoShell";
 
@@ -18,7 +18,7 @@ const BULLETIN = BRA_PLACES.map(({ id, value, center }) => {
   return { value, name, zone, center };
 }).sort((a, b) => ZONES.indexOf(a.zone) - ZONES.indexOf(b.zone));
 const OTHERS = MASSIFS.filter(({ slug }) => !BULLETIN.some((massif) => massif.value === slug))
-  .map(({ slug, name, center }) => ({ value: slug, name, zone: fr.avalancheBulletin.otherMassifs, center }));
+  .map(({ slug, name, center }) => ({ value: slug, name, zone: frAvalanche.avalancheBulletin.otherMassifs, center }));
 const CHOICES = [...BULLETIN, ...OTHERS];
 const GROUPS = [...new Set(CHOICES.map((choice) => choice.zone))];
 

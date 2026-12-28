@@ -9,7 +9,7 @@ import { OFFICIAL_BULLETIN as OFFICIAL_EUREGIO_BULLETIN } from "@/features/meteo
 import { compassOf } from "@/features/meteo-avalanches/avalanches/logique/common";
 import { bulletinAt, bulletinState, OFFICIAL_BULLETIN, type Bulletin, type Rating } from "@/features/meteo-avalanches/avalanches/logique/slf";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
-import { fr } from "@/shared/i18n/fr";
+import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 import type { Avalanche } from "./useAvalanche";
 import { OrientationRose } from "@/ui/composants/OrientationRose";
 import { useNow } from "@/shared/hooks/useNow";
@@ -44,10 +44,10 @@ export type AvalancheSource = {
 export const ccBy = <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>;
 
 export const SLF_SOURCE: AvalancheSource = {
-  scope: fr.avalanche.scope,
+  scope: frAvalanche.avalanche.scope,
   button: "Voir le bulletin pour ce point",
   timezoneLabel: "heure suisse",
-  texts: fr.avalanche,
+  texts: frAvalanche.avalanche,
   official: { href: OFFICIAL_BULLETIN, label: "Lire le bulletin officiel" },
   footer: () => ({
     credit: (
@@ -63,10 +63,10 @@ export const SLF_SOURCE: AvalancheSource = {
 const EUREGIO_SERVICES = "Services d’alerte avalanches du Tyrol, de la province de Bolzano, de la province de Trente et de Carinthie";
 
 export const EUREGIO_SOURCE: AvalancheSource = {
-  scope: fr.avalancheEuregio.scope,
+  scope: frAvalanche.avalancheEuregio.scope,
   button: "Voir le bulletin de l’Euregio pour ce point",
   timezoneLabel: "heure d’Europe centrale",
-  texts: fr.avalancheEuregio,
+  texts: frAvalanche.avalancheEuregio,
   official: { href: OFFICIAL_EUREGIO_BULLETIN, label: "Lire le bulletin officiel" },
   footer: (bulletin) => ({
     credit: (
@@ -76,7 +76,7 @@ export const EUREGIO_SOURCE: AvalancheSource = {
       </>
     ),
     licence: ccBy,
-    layout: fr.avalancheEuregio.layout,
+    layout: frAvalanche.avalancheEuregio.layout,
   }),
 };
 
@@ -131,7 +131,7 @@ export function AvalancheSection({ avalanche, point, source = SLF_SOURCE }: { av
       {step === "failed" && (
         <div className="stack">
           <p role="alert" className="notice notice-warn">{source.texts.failed}</p>
-          <p><button type="button" className="button" onClick={() => void ask()}>{fr.avalancheBulletin.retry}</button></p>
+          <p><button type="button" className="button" onClick={() => void ask()}>{frAvalanche.avalancheBulletin.retry}</button></p>
         </div>
       )}
       {step !== "failed" && (!shown || state === "expire") && (

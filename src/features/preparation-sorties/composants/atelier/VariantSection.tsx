@@ -4,7 +4,7 @@ import { Icon } from "@/ui/composants/Icon";
 import { compareRoutes, STATUS_LABELS, variantSide, type Cell, type Side } from "@/features/preparation-sorties/logique/sortie/compare";
 import { describeRating, type Rating, type TrackRating } from "@/features/preparation-sorties/logique/sortie/rating";
 import type { Timing } from "@/features/preparation-sorties/logique/sortie/schedule";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { RouteOriginNotice } from "@/features/preparation-sorties/composants/trace/GpxPanel";
 import { GradeGauges } from "./GradeGauges";
 import { RatingFields } from "./RatingFields";
@@ -79,17 +79,17 @@ export function VariantSection({ main, variant, error, timing, severalDays, onFi
           </table>
           {variant.gpx.warnings.length > 0 && (
             <ul className="warnings" aria-label="À savoir sur la variante">
-              {variant.gpx.warnings.map((warning) => <li key={warning.code}>{fr.gpxWarnings[warning.code]}</li>)}
+              {variant.gpx.warnings.map((warning) => <li key={warning.code}>{frAtelier.gpxWarnings[warning.code]}</li>)}
             </ul>
           )}
           <div className="stack" role="group" aria-labelledby="unchecked-title">
-            <h3 id="unchecked-title">{fr.compare.uncheckedTitle}</h3>
+            <h3 id="unchecked-title">{frAtelier.compare.uncheckedTitle}</h3>
             <ul className="unchecked">
               {compared.unchecked.map((item) => (
                 <li key={item}><span>{item}</span><span className="status" data-status="indisponible">{STATUS_LABELS.indisponible}</span></li>
               ))}
             </ul>
-            <p className="notice">{fr.compare.noRanking}</p>
+            <p className="notice">{frAtelier.compare.noRanking}</p>
           </div>
           <GradesReminder origin={variant.gpx.origin} />
           <RatingFields of="variant" rating={side.rating} view={describeRating(side.rating, thisYear)} thisYear={thisYear} onChange={rate} />

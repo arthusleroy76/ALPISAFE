@@ -2,9 +2,9 @@ import { DangerIcon } from "@/features/meteo-avalanches/avalanches/composants/Da
 import { RiskIcon } from "@/ui/composants/RiskIcon";
 import { BRA_WORDS, type Bra } from "@/features/meteo-avalanches/avalanches/logique/bra";
 import type { BraDetails as Details, BraSituation, BraSnowDay, BraWind } from "@/features/meteo-avalanches/avalanches/logique/bra-details";
-import { fr } from "@/shared/i18n/fr";
+import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 
-const texts = fr.avalancheFr.details;
+const texts = frAvalanche.avalancheFr.details;
 
 const paris = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", ...options });
 const LONG = paris({ weekday: "long", day: "numeric", month: "long" });

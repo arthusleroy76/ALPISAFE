@@ -4,7 +4,7 @@
  */
 import { addItem, type Item } from "./checklist";
 import { ACTIVITIES } from "./rating";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 
 export const REMINDER_SEASONS = [
   { id: "hiver", label: "Hiver" },
@@ -22,7 +22,7 @@ export const REMINDER_ACTIVITIES = [
 export type ReminderActivity = (typeof REMINDER_ACTIVITIES)[number]["id"];
 
 export type ReminderLine = { id: string; label: string };
-type LineId = keyof typeof fr.reminder.lines;
+type LineId = keyof typeof frAtelier.reminder.lines;
 
 const BASE: LineId[] = ["eau", "frontale", "premiers-secours", "couverture", "telephone", "carte-hors-ligne", "soleil", "couches"];
 
@@ -53,7 +53,7 @@ export function showsAvalanche(activity: ReminderActivity | "", season: Reminder
 
 export function reminderLines(activity: ReminderActivity | "", season: ReminderSeason): ReminderLine[] {
   const ids: LineId[] = [...BASE, ...(activity ? BY_ACTIVITY[activity] : []), ...BY_SEASON[season], ...(showsAvalanche(activity, season) ? (["avalanche"] as LineId[]) : [])];
-  return [...new Set(ids)].map((id) => ({ id, label: fr.reminder.lines[id] }));
+  return [...new Set(ids)].map((id) => ({ id, label: frAtelier.reminder.lines[id] }));
 }
 
 /** La saison d'une date « AAAA-MM-JJ » : hiver de décembre à février, printemps de mars à mai. `null` si la date n'est pas lisible. */

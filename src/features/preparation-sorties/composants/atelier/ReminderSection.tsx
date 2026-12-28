@@ -4,7 +4,7 @@ import { useState } from "react";
 import { addReminder, parseTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS, reminderLines, seasonOfDate, toggleTicked, type ReminderActivity, type ReminderSeason } from "@/features/preparation-sorties/logique/sortie/reminder";
 import type { Item } from "@/features/preparation-sorties/logique/sortie/checklist";
 import type { ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { today } from "@/features/climat-glaciers/useGlaciers";
 
@@ -46,20 +46,20 @@ export function ReminderSection({ items, activity, date, onChange }: {
 
   return (
     <section aria-labelledby="reminder-title" className="stack">
-      <h2 id="reminder-title">{fr.reminder.title}</h2>
+      <h2 id="reminder-title">{frAtelier.reminder.title}</h2>
       <div className="fields">
         <div className="field">
           <label>
-            <span>{fr.reminder.activity}</span>
+            <span>{frAtelier.reminder.activity}</span>
             <select value={chosenActivity} onChange={(event) => setActivityPick(event.target.value as ReminderActivity | "")}>
-              <option value="">{fr.reminder.noActivity}</option>
+              <option value="">{frAtelier.reminder.noActivity}</option>
               {REMINDER_ACTIVITIES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
           </label>
         </div>
         <div className="field">
           <label>
-            <span>{fr.reminder.season}</span>
+            <span>{frAtelier.reminder.season}</span>
             <select value={season} onChange={(event) => setSeasonPick(event.target.value as ReminderSeason)}>
               {REMINDER_SEASONS.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
@@ -67,13 +67,13 @@ export function ReminderSection({ items, activity, date, onChange }: {
         </div>
       </div>
       {derivedSeason === null && seasonPick === null
-        ? <p className="hint">{fr.reminder.noDate}</p>
-        : followsOuting && <p className="hint">{fr.reminder.fromSortie}</p>}
-      <p className="hint">{fr.reminder.note}</p>
+        ? <p className="hint">{frAtelier.reminder.noDate}</p>
+        : followsOuting && <p className="hint">{frAtelier.reminder.fromSortie}</p>}
+      <p className="hint">{frAtelier.reminder.note}</p>
       <div className="row">
-        <button type="button" className="button" onClick={() => onChange(addReminder(items, lines))}>{fr.reminder.add}</button>
+        <button type="button" className="button" onClick={() => onChange(addReminder(items, lines))}>{frAtelier.reminder.add}</button>
       </div>
-      {notKept && <p role="alert" className="notice notice-warn">{fr.reminder.notKept}</p>}
+      {notKept && <p role="alert" className="notice notice-warn">{frAtelier.reminder.notKept}</p>}
       <ul className="checks checklist reminder-lines" aria-label="Lignes du rappel">
         {lines.map((line) => (
           <li key={line.id}>
@@ -84,7 +84,7 @@ export function ReminderSection({ items, activity, date, onChange }: {
           </li>
         ))}
       </ul>
-      <p className="hint">{fr.reminder.count(done, lines.length)}</p>
+      <p className="hint">{frAtelier.reminder.count(done, lines.length)}</p>
     </section>
   );
 }
