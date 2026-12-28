@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { elsewhere, type ElsewhereId } from "@/features/preparation-sorties/logique/sortie/elsewhere";
+import { countriesOf, elsewhere, siteCatalog, type ElsewhereId } from "@/features/preparation-sorties/logique/sortie/elsewhere";
 import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 
 const CHAMONIX = { lat: 45.9231, lng: 6.8697 };
@@ -100,6 +100,59 @@ describe("liens d'« Ailleurs pour ta sortie »", () => {
       expect(elsewhereTexts.sites[id].name).toBeTruthy();
       expect(elsewhereTexts.sites[id].what).toBeTruthy();
     }
+    expect(JSON.stringify(elsewhereTexts.sites)).not.toMatch(/\bsûr|feu vert|meilleur|fiable|recommand/i);
+  });
+});
+
+const SAVOIE = { lat: 45.45, lng: 6.75 };
+const VERBIER = { lat: 46.1, lng: 7.23 };
+const AOSTE = { lat: 45.737, lng: 7.32 };
+const OETZTAL = { lat: 47.0, lng: 11.0 };
+const PYRENEES_ARAGON = { lat: 42.6, lng: 0.0 };
+const PYRENEES_CATALANES = { lat: 42.55, lng: 1.0 };
+
+const EVERY_NEED = ["weather", "snow", "water", "stories", "roads", "transit", "rules", "maps", "huts"];
+
+describe("besoins et zones ajoutés (lot 23)", () => {
+  const cases = [
+    { name: "en Savoie", point: SAVOIE, country: "france", expected: ["savoieRoute", "altibus", "vanoiseRules", "vigicrues", "ffcamHuts"] },
+    { name: "en Valais", point: VERBIER, country: "suisse", expected: ["tcsPasses", "postauto", "respecter", "hydrodaten", "hutReservation"] },
+    { name: "en Vallée d’Aoste", point: AOSTE, country: "italie", expected: ["cciss", "svap", "granParadiso", "gulliver", "rifugiVda", "aineva"] },
+    { name: "au Tyrol", point: OETZTAL, country: "autriche", expected: ["tirolRoads", "vvt", "bergweltTirol", "hydroTirol", "avalancheReport"] },
+    { name: "dans les Pyrénées françaises", point: PYRENEES_OUEST, country: "france", expected: ["hautesPyreneesRoads", "lio", "pyreneesPark", "vigicrues", "pyreneesRefuges"] },
+    { name: "dans les Pyrénées aragonaises", point: PYRENEES_ARAGON, country: "espagne", expected: ["dgtTraffic", "renfe", "ordesa", "saihEbro", "aemetAvalanches"] },
+    { name: "dans les Pyrénées catalanes", point: PYRENEES_CATALANES, country: "espagne", expected: ["dgtTraffic", "mouTe", "aiguestortes", "acaCatalunya", "icgcBulletin"] },
+  ] as const;
+
+  it.each(cases)("$name : un lien par besoin, aucun d'un autre pays", ({ point, country, expected }) => {
+    const groups = elsewhere(point);
+    for (const need of EVERY_NEED) expect(groups.find((group) => group.need === need)?.links.length, need).toBeGreaterThan(0);
+    expect(ids(point)).toEqual(expect.arrayContaining([...expected]));
+    for (const id of ids(point)) expect(countriesOf(id), id).toContain(country);
+  });
+
+  it("donne l'information routière du département, pas celle d'un département éloigné", () => {
+    expect(ids(SAVOIE)).not.toContain("inforoutes06");
+    expect(ids(SAVOIE)).not.toContain("hautesPyreneesRoads");
+    expect(ids(PYRENEES_OUEST)).not.toContain("savoieRoute");
+    expect(ids(AOSTE)).not.toContain("savoieRoute");
+  });
+
+  it("liste chaque site une fois dans le catalogue, en https, sans adresse en double", () => {
+    const sites = siteCatalog().flatMap((group) => group.sites);
+    expect(sites.length).toBeGreaterThan(100);
+    expect(new Set(sites.map((site) => site.id)).size).toBe(sites.length);
+    const repeated = sites.map((site) => site.url).filter((url, index, all) => all.indexOf(url) !== index);
+    // Une seule page sert deux besoins : la météo des montagnes de Météo-France porte aussi le bulletin d’avalanche.
+    expect(repeated).toEqual(["https://meteofrance.com/meteo-montagne"]);
+    for (const site of sites) {
+      expect(site.url, site.id).toMatch(/^https:\/\//);
+      expect(["branche", "recalcule", "relie"]).toContain(site.mode);
+      expect(site.countries.length, site.id).toBeGreaterThan(0);
+      expect(elsewhereTexts.sites[site.id].name, site.id).toBeTruthy();
+      expect(elsewhereTexts.sites[site.id].what, site.id).toBeTruthy();
+    }
+    expect(Object.keys(elsewhereTexts.sites).sort()).toEqual(sites.map((site) => site.id).sort());
     expect(JSON.stringify(elsewhereTexts.sites)).not.toMatch(/\bsûr|feu vert|meilleur|fiable|recommand/i);
   });
 });

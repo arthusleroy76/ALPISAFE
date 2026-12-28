@@ -10,7 +10,15 @@ test("« Ailleurs pour ta sortie » : replié, des liens sortants, rien n'est en
   const block = page.getByTestId("elsewhere");
   const link = block.getByRole("link", { name: "meteoblue" });
   await expect(link).toBeHidden();
-  await block.locator("summary").click();
+  await block.locator("summary").first().click();
+  // Chaque besoin est replié : le bloc reste court.
+  await expect(link).toBeHidden();
+  for (const need of ["Glace et eau vive", "Routes et cols", "Transports en commun", "Réglementation : faune, chasse, escalade"]) {
+    await expect(block.getByRole("region", { name: need }).locator("summary")).toBeVisible();
+  }
+  await expect(block.getByRole("link", { name: "Voir tous les sites" })).toHaveAttribute("href", "/fr/outils/sites-de-montagne");
+  await block.getByRole("region", { name: "Météo" }).locator("summary").click();
+  await block.getByRole("region", { name: "Récits et itinéraires" }).locator("summary").click();
   await expect(link).toHaveAttribute("href", "https://www.meteoblue.com/fr/meteo/semaine/45.00N6.00E");
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");

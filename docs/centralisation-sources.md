@@ -62,3 +62,194 @@ Sites météo relus le 24/12/2026, réponses libres comprises : aucun autre site
 - Les trois sites les plus cités (camptocamp, Météo-France, meteoblue) sont couverts : branché, en attente de clé, ou couvert par une autre source ouverte. Skitour, quatrième, n'est que relié tant que sa clé d'API n'est pas posée : le code est prêt.
 - Plus de vingt sites sont classés « relié » dans le registre, mais l'application n'en reliait presque aucun au 23/12/2026. Le bloc « Ailleurs pour ta sortie » (lot du 23/12) les rassemble dans l'onglet Préparer.
 - Le manque le plus cité, l'état réel de l'itinéraire, ne se centralise qu'avec les récits datés de camptocamp et de Skitour : c'est là que l'accord et la clé comptent le plus.
+
+## Registre des sites reliés (lot 23, 28/12/2026)
+
+La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.ts` ; la page `/fr/outils/sites-de-montagne` et le bloc « Ailleurs pour ta sortie » la lisent. Ce tableau en est la copie au 28/12/2026. Adresses ouvertes le 28/12/2026 (conditions et sites écartés : `sources-et-licences.md`, « Sites reliés »). « Branché » veut dire qu'AlpiSafe affiche une partie des données de ce producteur, pas tout le site. Le tableau « Sites cités » plus haut reste la référence pour ce que les pratiquants ont cité ; les mentions « Relié prévu » qu'il contient sont désormais faites, sauf pour les sites écartés.
+
+### Météo
+
+| Site | Zone | Mode | Envoie le point | Adresse |
+|---|---|---|---|---|
+| meteoblue | partout | Recalculé | oui (depuis la sortie) | https://www.meteoblue.com/ |
+| Windy | partout | Branché | oui (depuis la sortie) | https://www.windy.com/ |
+| Météo-France, météo des montagnes | France | Relié | non | https://meteofrance.com/meteo-montagne |
+| Meteociel | partout | Recalculé | non | https://www.meteociel.fr/ |
+| MétéoSuisse | Suisse | Branché | non | https://www.meteosuisse.admin.ch/ |
+| meteo-chamonix.org | Massif du Mont-Blanc | Relié | non | https://meteo-chamonix.org/ |
+| La Chamoniarde | Massif du Mont-Blanc | Relié | non | https://www.chamoniarde.com/actualites/conditions |
+| LightningMaps | partout | Relié | non | https://www.lightningmaps.org/ |
+| GeoSphere Austria | Autriche | Branché | non | https://www.geosphere.at/ |
+| Centre fonctionnel de la Vallée d’Aoste | Vallée d’Aoste | Relié | non | https://cf.regione.vda.it/ |
+| Arpa Piemonte | Piémont | Branché | non | https://www.arpa.piemonte.it/ |
+| Arpa Lombardia | Lombardie | Relié | non | https://www.arpalombardia.it/ |
+| Arpa Veneto | Vénétie | Relié | non | https://www.arpa.veneto.it/ |
+| Météo de la province de Bolzano | Haut-Adige | Branché | non | https://meteo.provincia.bz.it/ |
+| Meteotrentino | Trentin | Branché | non | https://www.meteotrentino.it/ |
+| AEMET, météo de montagne | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.aemet.es/es/eltiempo/prediccion/montana |
+| Meteocat | Catalogne et Val d’Aran | Relié | non | https://www.meteo.cat/ |
+| Meteo.ad | Andorre | Relié | non | https://www.meteo.ad/ |
+
+### Avalanche et neige
+
+| Site | Zone | Mode | Envoie le point | Adresse |
+|---|---|---|---|---|
+| Météo-France montagne | Massifs français à bulletin d’avalanche | Branché | non | https://meteofrance.com/meteo-montagne |
+| White Risk | partout | Branché | non | https://whiterisk.ch/fr/welcome |
+| EAWS | partout | Relié | non | https://www.avalanches.org/ |
+| White Risk, avalanches récentes | Suisse | Relié | non | https://whiterisk.ch/fr/conditions/current-avalanches |
+| White Risk, cartes de neige | Suisse | Branché | non | https://whiterisk.ch/fr/conditions/snow-maps |
+| White Risk, profils de neige | Suisse | Relié | non | https://whiterisk.ch/fr/conditions/snow-profiles |
+| avalanche.report | Autriche, Haut-Adige, Trentin | Branché | non | https://avalanche.report/ |
+| AINEVA | Italie | Branché | non | https://bollettini.aineva.it/ |
+| ICGC, bulletin d’avalanche | Catalogne et Val d’Aran | Relié | non | https://bpa.icgc.cat/ |
+| Lauegi, Val d’Aran | Catalogne et Val d’Aran | Branché | non | https://www.lauegi.report/ |
+| AEMET, bulletin d’avalanche | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.aemet.es/es/eltiempo/prediccion/montana/boletin_peligro_aludes |
+| Les Topos Pyrénées, carte hivernale | Pyrénées, deux versants | Relié | non | https://www.topopyrenees.com/utiles/carte-hivernale/ |
+| Yeti | partout | Relié | non | https://www.camptocamp.org/yeti |
+| Data-avalanche | partout | Relié | non | https://www.data-avalanche.org/now |
+| SYNTHESIS | partout | Relié | non | https://www.data-avalanche.org/synthesis/ |
+| Skitourenguru | partout | Relié | non | https://www.skitourenguru.com/ |
+| Snowmap | partout | Relié | non | https://snowmap.fr/ |
+| Sentineige | partout | Relié | non | https://sentineige.fr/ |
+
+### Avalanches passées
+
+| Site | Zone | Mode | Envoie le point | Adresse |
+|---|---|---|---|---|
+| Carte des avalanches connues (CLPA, INRAE) | Alpes et Pyrénées françaises | Relié | non | https://map.avalanches.fr/?nom=clpa |
+| Enquête permanente sur les avalanches (EPA, INRAE) | Alpes et Pyrénées françaises | Relié | non | https://www.avalanches.fr/donnees-publiques-epa/ |
+| ANENA, accidents de la saison | France | Relié | non | https://anena.org/accidents/accidents-avalanche-de-la-saison/ |
+| ANENA, bilans des accidents | France | Relié | non | https://anena.org/accidents/archives-et-donnees-daccidents-davalanche-en-france/ |
+
+### Glace et eau vive
+
+| Site | Zone | Mode | Envoie le point | Adresse |
+|---|---|---|---|---|
+| Vigicrues | France | Relié | non | https://www.vigicrues.gouv.fr/ |
+| Ice-Fall | France | Relié | non | https://www.ice-fall.com/ |
+| camptocamp, cascades de glace | partout | Relié | non | https://www.camptocamp.org/routes?act=ice_climbing |
+| Rivermap | partout | Relié | non | https://rivermap.org/map/ |
+| hydrodaten.admin.ch | Suisse | Relié | non | https://www.hydrodaten.admin.ch/fr |
+| Gulliver | Italie | Relié | non | https://www.gulliver.it/ |
+| Hydro Online Tirol | Tyrol | Relié | non | https://hydro.tirol.gv.at/ |
+| SAIH Èbre | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.saihebro.com/ |
+| Agence catalane de l’eau | Catalogne et Val d’Aran | Relié | non | https://aca.gencat.cat/ |
+
+### Récits et itinéraires
+
+| Site | Zone | Mode | Envoie le point | Adresse |
+|---|---|---|---|---|
+| camptocamp | partout | Branché | oui (depuis la sortie) | https://www.camptocamp.org/outings |
+| Skitour | partout | Relié | non | https://skitour.fr/sorties |
+| Altituderando | partout | Relié | non | https://www.altituderando.com/ |
+| Visorando | partout | Relié | non | https://www.visorando.com/ |
+| Les Topos Pyrénées | Pyrénées, deux versants | Relié | non | https://www.topopyrenees.com/ |
+| Whympr | partout | Relié | non | https://get.whympr.com/ |
+| Outdooractive | partout | Relié | non | https://www.outdooractive.com/fr/ |
+| Komoot | partout | Relié | non | https://www.komoot.com/fr-fr |
+| Openrunner | partout | Relié | non | https://www.openrunner.com/ |
+| Visugpx | partout | Relié | non | https://www.visugpx.com/ |
+| Gipfelbuch | Suisse | Relié | non | https://www.gipfelbuch.ch/ |
+| alpenvereinaktiv | Suisse, Autriche, Italie | Relié | non | https://www.alpenvereinaktiv.com/ |
+| Gulliver, itinéraires | Italie | Relié | non | https://www.gulliver.it/itinerari/ |
+| Sentres | Haut-Adige | Relié | non | https://www.sentres.com/ |
+
+### Routes et cols
+
+| Site | Zone | Mode | Envoie le point | Adresse |
+|---|---|---|---|---|
+| Savoie Route | Savoie | Relié | non | https://savoie-route.fr/ |
+| Inforoute 74 | Haute-Savoie | Relié | non | https://www.inforoute74.fr/ |
+| Itinisère | Isère | Relié | non | https://itinisere.fr/ |
+| Inforoute 05 | Hautes-Alpes | Relié | non | https://www.inforoute05.fr/ |
+| Inforoute 04 | Alpes-de-Haute-Provence | Relié | non | https://www.inforoute04.fr/ |
+| Inforoutes 06 | Alpes-Maritimes | Relié | non | https://www.inforoutes06.fr/ |
+| Inforoute 64 | Pyrénées-Atlantiques | Relié | non | https://www.le64.fr/inforoute64 |
+| InfoRoute 65 | Hautes-Pyrénées | Relié | non | https://inforoute.ha-py.fr/ |
+| Inforoute 31 | Haute-Garonne | Relié | non | https://www.inforoute31.fr/ |
+| Inforoute 09 | Ariège | Relié | non | https://www.inforoute09.fr/ |
+| Inforoute 66 | Pyrénées-Orientales | Relié | non | https://www.inforoute66.fr/ |
+| Bison Futé | France | Relié | non | https://www.bison-fute.gouv.fr/ |
+| TCS, cols suisses | Suisse | Relié | non | https://www.tcs.ch/fr/tools/inforoute-situation-trafic/cols-en-suisse.php |
+| alpen-paesse.ch | Suisse | Relié | non | https://alpen-paesse.ch/ |
+| CCISS | Italie | Relié | non | https://www.cciss.it/ |
+| Anas | Italie | Relié | non | https://www.stradeanas.it/ |
+| Info trafic du Haut-Adige | Haut-Adige | Relié | non | https://verkehr.provinz.bz.it/ |
+| ASFINAG | Autriche | Relié | non | https://www.asfinag.at/ |
+| ÖAMTC, trafic | Autriche | Relié | non | https://www.oeamtc.at/verkehrsservice/ |
+| Land Tirol, circulation | Tyrol | Relié | non | https://www.tirol.gv.at/verkehr/ |
+| DGT, trafic | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://etraffic.dgt.es/etrafficWEB/ |
+| Mobilitat Andorra | Andorre | Relié | non | https://www.mobilitat.ad/ |
+
+### Transports en commun
+
+| Site | Zone | Mode | Envoie le point | Adresse |
+|---|---|---|---|---|
+| TER SNCF | France | Relié | non | https://www.sncf-voyageurs.com/fr/voyagez-avec-nous/en-france/ter/ |
+| Changer d’approche | France | Relié | non | https://www.changerdapproche.org/ |
+| Altibus | Savoie, Haute-Savoie | Relié | non | https://www.altibus.com/ |
+| ZOU ! | Région Sud | Relié | non | https://zou.maregionsud.fr/ |
+| liO | Occitanie | Relié | non | https://www.lio-occitanie.fr/ |
+| CarPostal | Suisse | Relié | non | https://www.postauto.ch/fr |
+| Bus alpin | Suisse | Relié | non | https://busalpin.ch/fr/ |
+| search.ch, horaires | Suisse | Relié | non | https://search.ch/horaire/ |
+| SVAP | Vallée d’Aoste | Relié | non | https://www.svap.it/ |
+| Transports de la Vallée d’Aoste | Vallée d’Aoste | Relié | non | https://www.regione.vda.it/trasporti/ |
+| südtirolmobil | Haut-Adige | Relié | non | https://www.suedtirolmobil.info/ |
+| Trentino Trasporti | Trentin | Relié | non | https://www.trentinotrasporti.it/ |
+| Dolomiti Bus | Vénétie | Relié | non | https://dolomitibus.it/ |
+| Arriva Italia | Italie | Relié | non | https://arriva.it/ |
+| ÖBB | Autriche | Relié | non | https://www.oebb.at/ |
+| VVT | Tyrol | Relié | non | https://www.vvt.at/ |
+| Renfe | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.renfe.com/es/es |
+| Mou-te | Catalogne et Val d’Aran | Relié | non | https://mou-te.gencat.cat/ |
+
+### Réglementation : faune, chasse, escalade
+
+| Site | Zone | Mode | Envoie le point | Adresse |
+|---|---|---|---|---|
+| Biodiv’Sports | France | Relié | non | https://biodiv-sports.fr/ |
+| ONF, calendriers de chasse | France | Relié | non | https://www.onf.fr/chasse/les-calendriers-de-chasse-en-foret-domaniale |
+| FFME, sites naturels d’escalade | France | Relié | non | https://www.ffme.fr/escalade/site-naturel/les-falaises-et-sites-naturels/sites-naturels-descalade-liste/ |
+| Parc national de la Vanoise | Vanoise | Relié | non | https://vanoise-parcnational.fr/votre-visite/preparer-sa-visite/la-reglementation-dans-le-coeur-du-parc |
+| Parc national des Écrins | Écrins | Relié | non | https://www.ecrins-parcnational.fr/votre-visite/la-reglementation-dans-le-coeur-du-parc-national |
+| Parc national du Mercantour | Mercantour | Relié | non | https://mercantour-parcnational.fr/votre-visite/la-reglementation |
+| Parc national des Pyrénées | Parc national des Pyrénées | Relié | non | https://pyrenees-parcnational.fr/qui-sommes-nous/la-reglementation-du-parc-national-des-pyrenees |
+| Respecter, c’est protéger | Suisse | Relié | non | https://www.respecter-cest-proteger.ch/ |
+| Zones de tranquillité | Suisse | Branché | non | https://wildruhezonen.ch/ |
+| Parc national du Grand-Paradis | Vallée d’Aoste, Piémont | Relié | non | https://www.pngp.it/visita-il-parco |
+| Alpenverein Südtirol | Haut-Adige | Relié | non | https://alpenverein.it/ |
+| Parks.it | Italie | Relié | non | https://www.parks.it/ |
+| Parc national des Hohe Tauern | Autriche | Relié | non | https://hohetauern.at/de/ |
+| Bergwelt Tirol | Tyrol | Relié | non | https://www.bergwelt-miteinander.at/winter.html |
+| Parc national d’Ordesa et Mont-Perdu | Aragon | Relié | non | https://www.miteco.gob.es/es/parques-nacionales-oapn/red-parques-nacionales/parques-nacionales/ordesa.html |
+| Parc d’Aigüestortes | Catalogne et Val d’Aran | Relié | non | https://parcsnaturals.gencat.cat/ca/xarxa-de-parcs/aiguestortes/inici/ |
+| Medi Ambient Andorra | Andorre | Relié | non | https://www.govern.ad/ca/tematiques/medi-ambient-i-sostenibilitat |
+
+### Cartes
+
+| Site | Zone | Mode | Envoie le point | Adresse |
+|---|---|---|---|---|
+| cartes.gouv.fr (ex-Géoportail) | France | Branché | oui (depuis la sortie) | https://cartes.gouv.fr/explorer-les-cartes/ |
+| Iphigénie | partout | Relié | non | https://www.iphigen.ie/ |
+| OpenTopoMap | partout | Relié | non | https://www.opentopomap.org/ |
+| map.geo.admin.ch | Suisse | Branché | oui (depuis la sortie) | https://map.geo.admin.ch/ |
+| Géoportail de la Vallée d’Aoste | Vallée d’Aoste | Relié | non | https://geoportale.regione.vda.it/ |
+| basemap.at | Autriche | Relié | non | https://basemap.at/ |
+| Iberpix (IGN espagnol) | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.ign.es/iberpix |
+
+### Refuges
+
+| Site | Zone | Mode | Envoie le point | Adresse |
+|---|---|---|---|---|
+| refuges.info | partout | Branché | oui (depuis la sortie) | https://www.refuges.info/ |
+| Les Topos Pyrénées, carte des bivouacs | Pyrénées, deux versants | Relié | non | https://www.topopyrenees.com/utiles/cartographie-topopyrenees/carte-des-bivouacs/ |
+| Pyrénées-refuges | Pyrénées, deux versants | Relié | non | https://www.pyrenees-refuges.com/ |
+| FFCAM, réservation | France | Relié | non | https://centrale.ffcam.fr/index.php |
+| Portail du CAS | Suisse | Relié | non | https://www.sac-cas.ch/fr/cabanes-et-courses/portail-des-courses-du-cas/ |
+| Hut Reservation | Suisse, Autriche, Italie | Relié | non | https://www.hut-reservation.org/ |
+| Rifugi VdA | Vallée d’Aoste | Relié | non | https://rifugivda.it/ |
+| Rifugi di Lombardia | Lombardie | Relié | non | https://www.rifugi.lombardia.it/ |
+| FEEC, refuges | Catalogne et Val d’Aran | Relié | non | https://www.feec.cat/fem-muntanya/refugis/ |
+| Albergues y refugios | Espagne (versant sud des Pyrénées) et Andorre | Relié | non | https://www.alberguesyrefugios.com/ |

@@ -97,6 +97,22 @@
 .page-text ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 1.4rem; }
 .page-text li { margin-bottom: .5rem; }
 .page-text ul.page-titles { list-style: none; padding-left: 0; }
+/* Page des sites de montagne : le filtre par zone est lu par `:has`, sans JavaScript. */
+.sites-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: 1.5rem 2.5rem; }
+.page-text .sites > section + section { margin-top: clamp(2.75rem, 5vw, 4rem); }
+.page-text .sites li { overflow-wrap: anywhere; }
+.sites-facts { display: block; font-size: .82rem; color: var(--as-ink-muted); }
+.sites-empty { display: none; }
+.sites:has(option[value="france"]:checked) li[data-countries]:not([data-countries~="france"]) { display: none; }
+.sites:has(option[value="france"]:checked) .sites-empty[data-empty~="france"] { display: block; }
+.sites:has(option[value="suisse"]:checked) li[data-countries]:not([data-countries~="suisse"]) { display: none; }
+.sites:has(option[value="suisse"]:checked) .sites-empty[data-empty~="suisse"] { display: block; }
+.sites:has(option[value="italie"]:checked) li[data-countries]:not([data-countries~="italie"]) { display: none; }
+.sites:has(option[value="italie"]:checked) .sites-empty[data-empty~="italie"] { display: block; }
+.sites:has(option[value="autriche"]:checked) li[data-countries]:not([data-countries~="autriche"]) { display: none; }
+.sites:has(option[value="autriche"]:checked) .sites-empty[data-empty~="autriche"] { display: block; }
+.sites:has(option[value="espagne"]:checked) li[data-countries]:not([data-countries~="espagne"]) { display: none; }
+.sites:has(option[value="espagne"]:checked) .sites-empty[data-empty~="espagne"] { display: block; }
 /* La phrase d'ouverture : poids léger seulement en grand. */
 .page-text .lede { margin: 0 0 2rem; font-size: clamp(1.4rem, 2.2vw, 1.85rem); font-weight: 300; line-height: 1.25; letter-spacing: -.02em; }
 .page-text .notice { margin-bottom: 2.5rem; }

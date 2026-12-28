@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { elsewhere, type ElsewhereLink } from "@/features/preparation-sorties/logique/sortie/elsewhere";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
@@ -15,15 +16,22 @@ export function ElsewhereAt({ point, privacy = t.privacy }: { point: Point; priv
     <details className="more" data-testid="elsewhere">
       <summary>{t.title}</summary>
       <div className="stack">
-        <p className="hint">{t.intro}</p>
+        <p className="hint">{t.blockIntro}</p>
         <p className="hint">{privacy}</p>
-        {elsewhere(point).map((group) => (
-          <section key={group.need} aria-label={t.needs[group.need]}>
-            <h3>{t.needs[group.need]}</h3>
-            {group.need === "past" && <p className="hint">{t.pastLimit}</p>}
-            <ElsewhereLinks links={group.links} />
-          </section>
-        ))}
+        <div>
+          {elsewhere(point).map((group) => (
+            <section key={group.need} aria-label={t.needs[group.need]}>
+              <details className="more">
+                <summary>{t.needs[group.need]} ({group.links.length})</summary>
+                {group.need === "past" && <p className="hint">{t.pastLimit}</p>}
+                <ElsewhereLinks links={group.links} />
+              </details>
+            </section>
+          ))}
+        </div>
+        <p>
+          <Link href="/fr/outils/sites-de-montagne" target="_blank">{t.allSites}</Link>
+        </p>
       </div>
     </details>
   );

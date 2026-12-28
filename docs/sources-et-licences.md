@@ -493,6 +493,30 @@ Code : `src/features/preparation-sorties/logique/sortie/checklist.ts`. **Rien n�
 - Non trouvé (recherche partielle) : liste pour l’alpinisme, l’escalade, la via ferrata ; les fiches CAS de 2018 répondent 404.
 - Reprendre leurs lignes : seulement après leur accord écrit, demandé par la personne.
 
+## Sites reliés (lot 23, adresses ouvertes le 28/12/2026)
+
+Des liens seulement : aucune donnée reprise, aucune clé, aucun compte, aucune lettre. La liste et le mode de chaque site sont dans `centralisation-sources.md`, « Registre des sites reliés ».
+
+Vérification faite : chaque adresse ouverte en HTTPS (curl, certificat contrôlé ; navigateur Chromium pour les cas douteux), réponse 200 et titre de page lu. Aucune donnée personnelle envoyée. **Conditions sur les liens** : recherche automatique d'une page de mentions légales et d'une interdiction de lien. Aucune interdiction trouvée ; pour beaucoup de sites, la page n'a pas été trouvée ou pas lue mot à mot, et les conditions ne sont donc **pas vérifiées une par une**. Liens expressément autorisés, lus au passage : Vigicrues, Bison Futé, Inforoute 31, Iphigénie. Outdooractive interdit à ses utilisateurs de poser des liens dans leurs offres sur sa plateforme, pas de lier le site. Un éditeur qui demande le retrait d'un lien : on le retire.
+
+Second passage du 28/12 : Openrunner (lien déjà en ligne, ouvert le 23/12) et la page TER de SNCF Voyageurs (ouverte au premier passage) ont répondu 403, contrôle anti-robot ; gardés, à revoir à la main.
+
+### Écartés
+
+| Site | Raison (28/12/2026) |
+|---|---|
+| CFF (sbb.ch), sncf-connect, Trenitalia, SAVDA, Hikr, Oùra, eauxvives.org, bergfex | 403 à l'ouverture automatique : page non vue, non entrée. À ouvrir à la main avant de les ajouter |
+| Cars Région Auvergne-Rhône-Alpes | Les adresses essayées mènent à une page « Erreur 404 » |
+| OFB | « Requête non autorisée » |
+| lovevda.it | Bloqué par le réseau du poste de vérification : page non vue |
+| meteomont.gov.it | Page « en construction » |
+| gps-tracks.com, andorrabus.com, enneigement-pyrenees.com | Certificat ou connexion HTTPS en échec |
+| lawinenwarndienst.at, parcs-nationaux.fr, parquesnacionales.gob.es | Connexion coupée ou nom introuvable |
+| www.savoie-route.fr, www.biodiv-sports.fr | Certificat invalide avec « www » ; les adresses sans « www » sont retenues |
+| alsa.es | Contrôle anti-robot : page restée vide, contenu non vu ; Renfe est relié à la place |
+| ordesa.net | Site privé avec publicité, pas le gestionnaire du parc ; la page du ministère est reliée à la place |
+| Page des transports de Mobilitat Andorra | 404 ; la page d'accueil est reliée (routes et cols) |
+
 ## Base de données : Supabase (relevé du 4/12/2026, rien n'est branché)
 Décision de la personne (4/12/2026) : **Supabase, région UE**, pour la future marketplace et le suivi GPS. Séparé des sources terrain.
 - **Offres lues le 4/12/2026 sur [la page des tarifs](https://supabase.com/pricing)** : Free 0 USD (500 Mo de base, 50 000 utilisateurs actifs par mois, 1 Go de fichiers, 5 Go de sortie de données, **sans sauvegarde incluse**, **projet mis en pause après une semaine sans activité**, 2 projets actifs) ; Pro à partir de 25 USD/mois (8 Go de disque, 100 000 utilisateurs, 100 Go de fichiers, sauvegardes quotidiennes gardées 7 jours, pas de pause) ; Team à partir de 599 USD/mois ; Enterprise sur devis. Sauvegarde à l'instant : 100 USD/mois par 7 jours de conservation.
