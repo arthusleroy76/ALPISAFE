@@ -384,7 +384,7 @@ test("la page Sources nomme les deux sources, leurs licences et ce qui part", as
   await expect(sent).toContainText("rectangle d’environ 10 km de côté");
   await expect(sent).toContainText("élargi de 2 km de chaque côté, soit environ 14 km de côté");
   await expect(sent).not.toContainText("Un rectangle de 10 km de côté autour du centre de la carte est envoyé");
-  await expect(page.getByRole("listitem").filter({ hasText: "Un itinéraire en ligne est un tracé de contributeurs" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "est un tracé de contributeurs" })).toBeVisible();
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /itinéraires en ligne/);
   await expectNoGreenLightIn(sent);
 });

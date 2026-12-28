@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { daySummary, forecastDates, lengthOf, routeKey, type DaySummary, type Span } from "@/features/itineraires/logique/route-compare";
 import type { RouteDetails, RouteSummary } from "@/features/itineraires/logique/c2c";
 import { outingsUrlOf, pageUrlOf, SKITOUR_OUTINGS_URL } from "@/shared/validation/links";
-import { isOld, ROUTES_WARNING, sourceDay } from "@/features/itineraires/logique/routes";
+import { isOld, routeWarning, sourceDay } from "@/features/itineraires/logique/routes";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { formatAmount, formatMoment, formatWhole } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { fr } from "@/shared/i18n/fr";
+import { routeFacts } from "@/shared/i18n/fr-recherche";
 import { frComparateur as t } from "@/shared/i18n/fr-comparateur";
 import { askHighPointWeather, type PointWeather, type RouteWeather } from "@/features/itineraires/donnees/route-weather";
 import type { RouteSheet } from "@/features/itineraires/donnees/routes";
@@ -124,7 +125,7 @@ export default function RouteComparator({ routes, details, onBack }: {
     <div className="stack route-comparator">
       <button type="button" className="button button-quiet" onClick={onBack}>{t.back}</button>
       <h3 ref={title} tabIndex={-1}>{t.title}</h3>
-      <p className="notice notice-warn">{ROUTES_WARNING}</p>
+      {[...new Set(routes.map((route) => routeWarning(route.source)))].map((warning) => <p key={warning} className="notice notice-warn">{warning}</p>)}
       <p className="hint">{t.lead}</p>
       <p role="status" className="hint">{asking && t.asking}</p>
       {!asking && failed.length > 0 && (
@@ -153,9 +154,9 @@ export default function RouteComparator({ routes, details, onBack }: {
             })}
             {row(t.rows.diffUp, (route) => (route.heightDiffUp === null ? t.missing : formatElevation(route.heightDiffUp)))}
             {row(t.rows.elevationMax, (route) => (route.elevationMax === null ? t.missing : formatElevation(route.elevationMax)))}
-            {fromSheet(t.rows.length, (sheet) => {
+            {fromSheet(t.rows.length, (sheet, route) => {
               const length = lengthOf(sheet as RouteDetails);
-              return length ? <>{formatDistance(length.meters)}<small>{t.lengthFrom[length.from]}{length.partial && ` ; ${t.lengthPartial}`}</small></> : t.missing;
+              return length ? <>{formatDistance(length.meters)}<small>{t.lengthFrom[length.from]}{length.partial && ` ; ${t.lengthPartial}`}{length.computed && ` ; ${t.lengthComputed(formatDistance(length.computed.meters))}${length.computed.partial ? ` ; ${t.lengthPartial}` : ""}`}{route.source === "osm-way" && ` ; ${routeFacts.oneWay}`}</small></> : t.missing;
             })}
             {fromSheet(t.rows.orientation, (sheet) => sheet.orientations?.map((o) => t.orientations[o] ?? o).join(", ") || t.missing)}
             {fromSheet(t.rows.modified, (sheet) => {
@@ -189,6 +190,12 @@ export default function RouteComparator({ routes, details, onBack }: {
           </tbody>
         </table>
       </div>
+      {routes.some((route) => route.source === "osm-way" && route.grades.length > 0) && <p className="hint">{fr.routes.contributedGrade}</p>}
+      {routes.some((route) => {
+        const sheet = sheets[routeKey(route)];
+        const length = sheet ? lengthOf(sheet) : null;
+        return !!length && (length.from === "trace" || !!length.computed);
+      }) && <p className="hint">{routeFacts.computedLimits}</p>}
       <div className="stack">
         <h4>{t.weather.title}</h4>
         {!providers.weather.enabled ? (
@@ -217,7 +224,7 @@ export default function RouteComparator({ routes, details, onBack }: {
       <ul className="route-links hint">
         {t.limits.map((limit) => <li key={limit}>{limit}</li>)}
       </ul>
-      <p className="hint">{fr.routes.credit((["c2c", "osm"] as const).filter((source) => providers.routes[source].enabled))}</p>
+      <p className="hint">{fr.routes.credit(routes.map((route) => route.source))}</p>
     </div>
   );
 }

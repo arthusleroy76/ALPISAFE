@@ -32,7 +32,9 @@ import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/
 import { swapRatings } from "@/features/preparation-sorties/logique/sortie/rating";
 import { swapPlans } from "@/features/preparation-sorties/logique/sortie/swap";
 import type { RouteDetails, RouteSummary } from "@/features/itineraires/logique/c2c";
-import { routeToGpx } from "@/features/itineraires/logique/routes";
+import { routeToGpx } from "@/features/itineraires/logique/route-gpx";
+import { routeFileName } from "@/shared/validation/links";
+import { frTraces } from "@/shared/i18n/fr-traces";
 import type { Place } from "@/shared/recherche-lieux/places";
 import { buildProfile } from "@/shared/trace/profile";
 import { computeStats, trackBounds } from "@/shared/trace/stats";
@@ -48,6 +50,8 @@ import { DrawPanel } from "@/features/preparation-sorties/composants/trace/DrawP
 import { useSki } from "@/features/domaines-skiables/composants/useSki";
 import { useParkings } from "@/features/parkings/composants/useParkings";
 import { useZones } from "@/features/zones-protegees/composants/useZones";
+import { useClosures } from "@/features/itineraires/composants/useClosures";
+import { entersSwitzerland } from "@/features/itineraires/logique/closures";
 import type { TouchedZone } from "@/features/zones-protegees/logique/zones";
 import { trackStart, type Parking } from "@/features/parkings/logique/parkings";
 import { GpxPanel, TraceFooter, type LoadedTrack } from "@/features/preparation-sorties/composants/trace/GpxPanel";
@@ -101,6 +105,7 @@ const loading = () => <p role="status" className="hint">Chargement…</p>;
 const IncidentsLayer = dynamic(() => import("@/features/meteo-avalanches/avalanches/composants/IncidentsLayer"), { loading: () => null });
 const CarnetLayer = dynamic(() => import("@/features/communaute/composants/CarnetLayer"), { loading: () => null });
 const ParkingsSection = dynamic(() => import("@/features/parkings/composants/ParkingsSection"), { loading });
+const SwissClosures = dynamic(() => import("@/features/itineraires/composants/SwissClosures"), { loading });
 const ZonesSection = dynamic(() => import("@/features/zones-protegees/composants/ZonesSection"), { loading });
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
@@ -135,7 +140,6 @@ const today = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 };
-const routeFileName = (details: LoadedRoute) => `${details.source === "c2c" ? "camptocamp" : "openstreetmap"}-${details.id}.gpx`;
 /** Le GPX d'un itinéraire, avec les altitudes du relief quand elles se lisent ; sans altitude sinon. */
 async function routeGpx(details: LoadedRoute) {
   const relief = await elevateLines(details.segments, providers.terrain);
@@ -220,6 +224,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   /** Repères du carnet d'observations : éteints par défaut eux aussi. */
   const [carnetOn, setCarnetOn] = useState(false);
   const zones = useZones();
+  const closures = useClosures();
+  // Calculé une fois par trace : le contour du pays se compare point par point.
+  const swissTrack = useMemo(() => providers.routes.ch.enabled && !!track && entersSwitzerland(track.gpx.segments.map((segment) => segment.points)), [track]);
   /** Parking pointé sur la carte, à côté du repère d'un lieu. Il appartient à la trace à l'écran quand il est posé. */
   const [parked, setParked] = useState<{ lng: number; lat: number; name: string; kind: "parking" | "zone"; track: LoadedTrack | null } | null>(null);
   if (parked && parked.track !== track) setParked(null);
@@ -804,7 +811,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   };
   /** Comme l'import d'un fichier : la préparation repart de zéro. L'aperçu ne part qu'une fois la trace chargée. */
   const loadRoute = async (details: LoadedRoute) => {
-    if (await readTrack(() => routeGpx(details), routeFileName(details))) setRoutePreview(null);
+    if (await readTrack(() => routeGpx(details), routeFileName(details.source, details.id))) setRoutePreview(null);
   };
   /** Même GPX, posé en variante : la préparation en cours est gardée. */
   const addRouteVariant = async (details: LoadedRoute) => {
@@ -815,7 +822,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       const text = await routeGpx(details);
       // La trace a été retirée ou remplacée pendant la lecture du relief : il n'y a plus rien à côté de quoi la poser.
       if (!base || shownTrack.current !== base) return;
-      posed = await setVariantFromText(text, routeFileName(details));
+      posed = await setVariantFromText(text, routeFileName(details.source, details.id));
     } catch {
       outing.update({ variantError: fr.gpxUnreadable });
     } finally {
@@ -899,7 +906,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       {routesCode.status}
       {routesCode.module && (
         <routesCode.module.RoutesSection
-          routes={routes} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} onImport={onFile}
+          routes={routes} closures={closures} activity={outing.rating.activity} onPreview={previewRoute} onLoad={(details) => void loadRoute(details)} onVariant={(details) => void addRouteVariant(details)} hasTrack={!!track} busy={busy} onImport={onFile}
           backLabel={places.state.step === "found" && routes.search.step !== "found" ? fr.routes.backToResults : undefined}
         />
       )}
@@ -935,6 +942,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const zonesBlock = onTrace && track && (
     <Fold key="zones" title="Zones protégées" open={isOpen("zones")} onToggle={() => toggleFold("zones")}>
       {isOpen("zones") && <ZonesSection zones={zones} segments={track.gpx.segments} onShow={showZone} onUnmark={parked?.kind === "zone" ? () => setParked(null) : undefined} />}
+    </Fold>
+  );
+  const closuresBlock = onTrace && track && swissTrack && (
+    <Fold key="closures" title={frTraces.closuresTitle} open={isOpen("closures")} onToggle={() => toggleFold("closures")}>
+      {isOpen("closures") && <SwissClosures closures={closures} search={track.gpx.segments} lines={track.gpx.segments.map((segment) => segment.points)} partial={!!(track.gpx.origin?.cut || track.gpx.origin?.gaps)} title="h3" />}
     </Fold>
   );
   const footer = onTrace && (track || !routes.open) && <TraceFooter key="footer" busy={busy} onDemo={track ? undefined : onDemo} onPlaces={() => openTab("explorer")} />;
@@ -1054,7 +1066,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         <div role="tabpanel" id="panel-content" aria-labelledby={tab === "explorer" ? "explorer-title" : `tab-${railFor(tab, outing.step)}`} className="panel-content" onScroll={onPanelScroll}>
           {/* Les clés gardent chaque bloc monté quand le suivi passe en tête. */}
           <div className="stack trace-tab">
-            {tracking ? [liveBlock, shareBlock, !track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, footer] : [!track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, liveBlock, shareBlock, footer]}
+            {tracking ? [liveBlock, shareBlock, !track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, closuresBlock, footer] : [!track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, closuresBlock, liveBlock, shareBlock, footer]}
           </div>
           {tab === "trace" && draft && (
             <DrawPanel

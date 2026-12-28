@@ -4,7 +4,8 @@ import { parseGpx } from "@/shared/gpx/parse";
 import { buildGpx } from "@/features/preparation-sorties/logique/sortie/export-gpx";
 import { parseC2cRoute, type RouteDetails, type RouteSummary } from "@/features/itineraires/logique/c2c";
 import { parseOverpassRoute } from "@/features/itineraires/logique/osm";
-import { ROUTES_WARNING, isOld, routeToGpx, routesNear, shortList, sourceDay } from "@/features/itineraires/logique/routes";
+import { routeToGpx } from "@/features/itineraires/logique/route-gpx";
+import { ROUTES_WARNING, isOld, routesNear, shortList, sourceDay } from "@/features/itineraires/logique/routes";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/routes/${name}.json`, "utf8"));
 const details = parseC2cRoute(fixture("c2c-itineraire"), fixture("c2c-historique")) as RouteDetails;

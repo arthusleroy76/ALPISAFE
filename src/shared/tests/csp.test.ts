@@ -55,7 +55,7 @@ describe("politique de sécurité du contenu (CSP)", () => {
 
   it("ouvre les deux services de zones protégées à la seule demande, et les ferme avec « off »", () => {
     for (const origin of ["https://api3.geo.admin.ch", "https://apicarto.ign.fr"]) expect(policy["connect-src"]).toContain(origin);
-    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_SWISS_ZONES_URL: "off", NEXT_PUBLIC_APICARTO_URL: "off" }), { dev: false }));
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_SWISS_ROUTES_URL: "off", NEXT_PUBLIC_SWISS_ZONES_URL: "off", NEXT_PUBLIC_APICARTO_URL: "off" }), { dev: false }));
     for (const origin of ["https://api3.geo.admin.ch", "https://apicarto.ign.fr"]) expect(off["connect-src"]).not.toContain(origin);
   });
 

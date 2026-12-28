@@ -1,4 +1,4 @@
-import { ROUTES_WARNING } from "@/features/itineraires/logique/warning";
+import { routeWarning } from "@/features/itineraires/logique/warning";
 import type { ParsedGpx, RouteOrigin, TrackPoint, TrackSegment } from "@/shared/gpx/types";
 import { buildProfile } from "@/shared/trace/profile";
 import { escapeMarkup } from "./markup";
@@ -33,7 +33,8 @@ function tracks(segments: TrackSegment[]) {
 }
 
 export const ORIGIN_NAMESPACE = "https://alpisafe.fr/gpx/1";
-const CONTRIBUTORS = { c2c: "contributeurs de camptocamp.org", osm: "contributeurs OpenStreetMap" } as const;
+const OSM_CONTRIBUTORS = "contributeurs OpenStreetMap";
+const CONTRIBUTORS = { c2c: "contributeurs de camptocamp.org", osm: OSM_CONTRIBUTORS, "osm-way": OSM_CONTRIBUTORS, ch: "OFROU, canton, SuisseMobile" } as const;
 
 /** Chaque valeur est du texte de contributeur : elle est protégée comme tout le reste. */
 const attribute = (name: string, value: string | number | boolean) => `${name}="${escapeMarkup(String(value))}"`;
@@ -49,13 +50,13 @@ function originMetadata(name: string, origin: RouteOrigin): string {
   const authors = origin.authors ?? [];
   const contributors = authors.map((name) => `<alpisafe:contributor ${attribute("name", name)}/>`).join("");
   // camptocamp demande de nommer chaque contributeur ; sans les noms, la page qui les liste.
-  const credit = origin.source === "osm" ? CONTRIBUTORS.osm
+  const credit = origin.source !== "c2c" ? CONTRIBUTORS[origin.source]
     : authors.length > 0 ? `${authors.join(", ")} (${CONTRIBUTORS.c2c})` : "contributeurs : voir la page camptocamp";
   const grades = origin.grades.map((g) => `<alpisafe:grade ${attribute("scale", g.scale)} ${attribute("value", g.value)}/>`).join("");
   return [
     "<metadata>",
     tag("name", name),
-    tag("desc", ROUTES_WARNING),
+    tag("desc", routeWarning(origin.source)),
     // Ordre imposé par GPX 1.1 : name, desc, author, copyright, link, time.
     `<copyright ${attribute("author", credit)}><license>${escapeMarkup(origin.licence.url)}</license></copyright>`,
     `<link ${attribute("href", origin.pageUrl)}/>`,

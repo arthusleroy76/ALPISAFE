@@ -7,7 +7,7 @@
  */
 import { isRouteActivity, type RouteActivity } from "@/features/itineraires/logique/c2c";
 import { askedRoutesArea, type Bbox } from "@/shared/geo/geo";
-import { osmSearches, overpassListQuery, overpassRouteQuery, overpassTimedOut } from "@/features/itineraires/logique/osm";
+import { osmSearches, osmWanted, overpassListQuery, overpassRouteQuery, overpassTimedOut } from "@/features/itineraires/logique/osm";
 import { object, text } from "@/shared/validation/read";
 import { openingQuery } from "@/features/refuges/logique/opening";
 import { parkingQuery } from "@/features/parkings/logique/parkings";
@@ -16,7 +16,7 @@ import { providers } from "@/shared/providers";
 import { siteConfig } from "@/shared/seo/site";
 
 export type OsmRequest =
-  | { kind: "routes"; bbox: Bbox; activity: RouteActivity | ""; id?: number }
+  | { kind: "routes"; bbox: Bbox; activity: RouteActivity | ""; id?: number; way?: boolean }
   | { kind: "ski"; bbox: Bbox }
   | { kind: "parkings"; lat: number; lng: number }
   | { kind: "refuge-opening"; lat: number; lng: number };
@@ -51,7 +51,8 @@ export function overpassRequest(asked: URLSearchParams): OsmRequest | null {
     if (!osmSearches(activity)) return null;
     const id = asked.get("id");
     if (id === null) return { kind, bbox, activity };
-    return /^[1-9]\d{0,11}$/.test(id) ? { kind, bbox, activity, id: Number(id) } : null;
+    if (!/^[1-9]\d{0,11}$/.test(id)) return null;
+    return { kind, bbox, activity, id: Number(id), ...(asked.get("element") === "way" ? { way: true } : {}) };
   }
   if (kind === "parkings" || kind === "refuge-opening") {
     const lat = coordinate(asked.get("lat"), 90);
@@ -63,7 +64,7 @@ export function overpassRequest(asked: URLSearchParams): OsmRequest | null {
 
 export function overpassQuery(request: OsmRequest): string {
   switch (request.kind) {
-    case "routes": return request.id === undefined ? overpassListQuery(request.bbox, request.activity) : overpassRouteQuery(request.id, request.bbox);
+    case "routes": return request.id === undefined ? overpassListQuery(request.bbox, request.activity) : overpassRouteQuery(request.id, request.bbox, request.way);
     case "ski": return skiQuery(request.bbox);
     case "parkings": return parkingQuery(request);
     case "refuge-opening": return openingQuery(request);
@@ -72,7 +73,7 @@ export function overpassQuery(request: OsmRequest): string {
 
 /** Overpass hors délai répond 200 avec une `remark` : une liste tronquée n'est pas une zone vide. */
 function timedOut(request: OsmRequest, json: unknown): boolean {
-  if (request.kind === "routes") return overpassTimedOut(json, request.id === undefined ? "relation" : "way");
+  if (request.kind === "routes") return overpassTimedOut(json, request.id === undefined ? osmWanted(request.activity) : "way");
   if (request.kind === "ski") return overpassTimedOut(json, "way");
   return text(object(json).remark) !== "";
 }

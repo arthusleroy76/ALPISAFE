@@ -129,6 +129,7 @@ describe("zone demandée", () => {
 describe("variables des fournisseurs d'itinéraires", () => {
   it("sont branchées par défaut et se coupent avec « off »", () => {
     expect(createProviders({}).routes).toEqual({
+      ch: { enabled: true, url: "https://api3.geo.admin.ch/rest/services" },
       c2c: { enabled: true, url: "https://api.camptocamp.org" },
       osm: {
         enabled: true,
