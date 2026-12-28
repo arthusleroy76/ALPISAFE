@@ -6,7 +6,7 @@ import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { describeGlacierChanges, type GlacierChanges, type GlacierData, type InventoryId } from "@/features/climat-glaciers/glacier-changes";
 import type { ParsedGpx } from "@/shared/gpx/types";
-import { isOld, sourceDay } from "@/features/itineraires/logique/routes";
+import { isOld, sourceDay, modifiedLabel } from "@/features/itineraires/logique/routes";
 import { parseDays, type Details } from "./details";
 import { describeRating, type Rating } from "./rating";
 import type { PlanB } from "./turnaround";
@@ -52,8 +52,12 @@ export function buildBriefing({
       !gpx.origin.modified
         ? fr.sheet.verify.originNoDate
         : isOld(gpx.origin.modified, thisYear)
-          ? fr.sheet.verify.originModifiedOld(day(gpx.origin.modified))
-          : fr.sheet.verify.originModified(day(gpx.origin.modified)),
+          ? gpx.origin.source === "off"
+            ? fr.sheet.verify.originPublicOld(modifiedLabel("off", gpx.origin.id, day(gpx.origin.modified)))
+            : fr.sheet.verify.originModifiedOld(day(gpx.origin.modified))
+          : gpx.origin.source === "off"
+            ? fr.sheet.verify.originPublic(modifiedLabel("off", gpx.origin.id, day(gpx.origin.modified)))
+            : fr.sheet.verify.originModified(day(gpx.origin.modified)),
     );
   }
   if (parseDays(details.days) === null) toVerify.push(fr.sheet.verify.unreadableDays);

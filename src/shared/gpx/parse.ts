@@ -51,7 +51,7 @@ function readPoint(value: unknown): TrackPoint | null {
 }
 
 /** Les seuls sites dont AlpiSafe recopie des itinéraires. */
-const ORIGIN_HOSTS = new Set(["www.camptocamp.org", "www.openstreetmap.org", "map.geo.admin.ch"]);
+const ORIGIN_HOSTS = new Set(["www.camptocamp.org", "www.openstreetmap.org", "map.geo.admin.ch", "www.data.gouv.fr", "data.haute-garonne.fr", "idena.navarra.es"]);
 
 const attr = (node: Node, key: string): string | null => {
   const value = node[`@${key}`];
@@ -111,6 +111,7 @@ function readOrigin(root: Node): RouteOrigin | undefined {
   return {
     source, id, name, pageUrl, licence: { name: licenceName, url: licenceUrl, attributionUrl },
     modified, copied, grades, cut: cut === "true", gaps: gaps === "true",
+    ...(attr(node, "unordered") === "true" && { unordered: true }),
     ...(authors.length > 0 && { authors }),
   };
 }

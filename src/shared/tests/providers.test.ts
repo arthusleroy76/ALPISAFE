@@ -155,6 +155,9 @@ describe("itinéraires en ligne", () => {
     expect(createProviders({}).routes).toEqual({
       ch: { enabled: true, url: "https://api3.geo.admin.ch/rest/services" },
       c2c: { enabled: true, url: "https://api.camptocamp.org" },
+      paca: { enabled: true, url: "https://www.datasud.fr/geoserver/parcs-naturels-regionaux-de-provence-alpes-cote-dazur/ows" },
+      hg: { enabled: true, url: "https://data.haute-garonne.fr/api/explore/v2.1/catalog/datasets/itineraires-promenades-randonnees-haute-garonne" },
+      nav: { enabled: true, url: "/data/sentiers-officiels/navarre-gr11.json" },
       osm: {
         enabled: true,
         url: "https://ovp.dresel.systems/api/interpreter",

@@ -71,6 +71,10 @@ export type Providers = {
     osm: { enabled: boolean; url: string; fallbacks?: string[] };
     /** La Suisse à pied et les fermetures des chemins suisses (geo.admin.ch), lues par le navigateur. */
     ch: { enabled: boolean; url: string };
+    /** Sentiers officiels : Chemins des Parcs et Haute-Garonne lus par le serveur, GR 11 de Navarre en fichier du site. */
+    paca?: { enabled: boolean; url: string };
+    hg?: { enabled: boolean; url: string };
+    nav?: { enabled: boolean; url: string };
   };
   /** Zones protégées d'une trace : le rectangle qui l'entoure est envoyé à ces services, seulement à la demande. */
   zones: Record<"ch" | "fr" | "frWfs" | "vorarlberg" | "bolzano" | "spain", { enabled: boolean; url: string }>;
@@ -293,6 +297,9 @@ export function createProviders(env: Record<string, string | undefined>): Provid
       c2c: service(env.NEXT_PUBLIC_C2C_URL || DEFAULT_C2C),
       osm: chained(env.NEXT_PUBLIC_OVERPASS_URL || DEFAULT_OVERPASS),
       ch: service(env.NEXT_PUBLIC_SWISS_ROUTES_URL || DEFAULT_SWISS_ZONES),
+      paca: service(env.NEXT_PUBLIC_PACA_ROUTES_URL || "https://www.datasud.fr/geoserver/parcs-naturels-regionaux-de-provence-alpes-cote-dazur/ows"),
+      hg: service(env.NEXT_PUBLIC_HG_ROUTES_URL || "https://data.haute-garonne.fr/api/explore/v2.1/catalog/datasets/itineraires-promenades-randonnees-haute-garonne"),
+      nav: service(env.NEXT_PUBLIC_NAVARRE_ROUTES_URL || "/data/sentiers-officiels/navarre-gr11.json"),
     },
     zones: {
       ch: service(env.NEXT_PUBLIC_SWISS_ZONES_URL || DEFAULT_SWISS_ZONES),

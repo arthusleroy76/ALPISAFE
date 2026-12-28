@@ -54,6 +54,17 @@ describe("export GPX", () => {
     expect(html).not.toContain("<a ");
     expect(buildSheet(input)).not.toContain("Refuges et abris notés");
   });
+  it("fiche imprimable d'un sentier public : attribution, licence et sens de la date", () => {
+    const origin = {
+      source: "off" as const, id: 200000001, name: "Sentier", pageUrl: "https://data.haute-garonne.fr/x#200000001",
+      licence: { name: "Conseil départemental de la Haute-Garonne (Licence Ouverte 2.0)", url: "https://www.etalab.gouv.fr/x", attributionUrl: "https://data.haute-garonne.fr/x#200000001" },
+      modified: "2026-12-27", copied: "2026-12-28", grades: [], cut: false, gaps: false, unordered: true,
+    };
+    const html = buildSheet({ ...input, gpx: { ...climb, origin } });
+    expect(html).toContain("Conseil départemental de la Haute-Garonne (Licence Ouverte 2.0)");
+    expect(html).toContain("Jeu mis à jour le");
+    expect(html.split("la source ne donne ni leur ordre ni leur sens").length).toBe(2);
+  });
   it("se relit avec la même trace, les repères du fichier et les points ajoutés", () => {
     const read = parseGpx(buildGpx({ name: "Boucle <fictive> & co", gpx: climb, checkpoints: [...fromFile, added] }));
     expect(read.name).toBe("Boucle <fictive> & co");
