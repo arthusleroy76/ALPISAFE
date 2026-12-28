@@ -5,6 +5,9 @@ import { readSavedOuting, type SavedOuting } from "@/features/preparation-sortie
  * réseau en résultats compréhensibles, sans jamais confondre une vraie panne avec une limite atteinte.
  */
 
+/** Limite de la colonne `data` d'une sortie (migration `20261217000000_sorties.sql`). */
+export const ACCOUNT_OUTING_MAX_BYTES = 2_097_152;
+
 /** Forme d'une erreur de `@supabase/postgrest-js`, ou d'un échec réseau renvoyé par `fetch`. */
 export type SortieErrorLike = { message?: string; code?: string; status?: number } | null | undefined;
 

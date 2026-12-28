@@ -689,6 +689,13 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     if (result.status === "ok") loadDrawn(draftToGpx(resumable, result.elevated));
     else setElevateError(result.status === "incomplete" ? frExplorateur.draw.incomplete(result.missing) : result.status === "too-wide" ? frExplorateur.draw.tooWide : frExplorateur.draw.reliefOff);
   };
+  /** Mêmes points, autres altitudes : la préparation en cours est gardée. */
+  const applyAltitudes = async (text: string) => {
+    const base = track;
+    if (!base) return;
+    const next = await readGpx(text, base.fileName, base.demo);
+    if (shownTrack.current === base) setTrack(next);
+  };
   const showParking = (parking: Parking) => {
     setParked({ lng: parking.lng, lat: parking.lat, name: parking.name ?? "Parking sans nom", kind: "parking", track });
     flyFromPanel([parking.lng, parking.lat], 16);
@@ -928,9 +935,9 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const gpxPanel = onTrace && (track || !routes.open || gpxError) && (
     <GpxPanel
       key="gpx" isOpen={isOpen} onToggle={toggleFold}
-      onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} reliefAltitudes={!!track?.gpx.origin && track.stats.elevation !== "absent"} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onRecenter={recenter} onPrepare={() => openTab("sortie")}
+      onDraw={() => startDrawing([])} onResume={resumable ? () => startDrawing(resumable) : undefined} onElevate={resumable && providers.terrain.enabled ? () => void addElevations() : undefined} onAltitudes={providers.terrain.enabled ? (text) => void applyAltitudes(text) : undefined} variantText={outing.variant?.text} elevating={elevating} elevateError={elevateError} elevated={track?.gpx.segments[0]?.name === ELEVATED_NAME} reliefAltitudes={!!track?.gpx.origin && track.stats.elevation !== "absent"} track={track} error={gpxError} busy={busy} cursor={cursor} onCursor={setCursor} onFile={onFile} onRecenter={recenter} onPrepare={() => openTab("sortie")}
       onRemove={() => { setTrack(null); setCursor(null); setGpxError(null); toggleFold("change"); outing.clear(); }}
-      bulletin={track && providers.terrain.enabled ? <BulletinCrossing key={track.fileName + track.stats.pointCount} track={track} avalanche={avalanche} euregio={euregio} onPortions={setBulletinMatch} /> : undefined}
+      bulletin={track && providers.terrain.enabled ? <BulletinCrossing key={track.fileName + track.stats.pointCount + track.gpx.altitudes} track={track} avalanche={avalanche} euregio={euregio} onPortions={setBulletinMatch} /> : undefined}
       onConditions={providers.weather.enabled ? () => openTab("meteo") : undefined}
       routes={<>{track && searchBlock}{routesSection}</>}
     />

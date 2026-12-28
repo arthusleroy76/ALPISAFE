@@ -184,7 +184,7 @@ function avalancheLine(input: SynthesisInput): SynthesisLine {
   if (frenchMassifMissing) facts.push(t.noFrance);
 
   const altitudes = trackAltitudes(input.gpx);
-  facts.push(altitudes ? t.track(altitudes.min, altitudes.max) : t.trackNoElevation);
+  facts.push(altitudes ? t.track(altitudes.min, altitudes.max, input.gpx.altitudes === "relief") : t.trackNoElevation);
   const { aspects } = input;
   if (aspects.status === "ok") {
     const at = `calculé le ${deviceMoment(aspects.at)}`;
