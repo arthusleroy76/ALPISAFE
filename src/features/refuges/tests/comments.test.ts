@@ -40,6 +40,17 @@ describe("commentaires de refuges.info", () => {
     expect(parseComments({ features: [] })).toBeNull();
   });
 
+  it("garde un commentaire à la date illisible, en dernier, sans date inventée", () => {
+    const broken = { ...real[0], id_commentaire: 1, date_commentaire: "2026-13-45 10:00:00+02" };
+    const absent = { ...real[0], id_commentaire: 2, date_commentaire: undefined };
+    const parsed = parseComments({ 0: broken, 1: absent, 2: real[2], copyright: real.copyright })!;
+    expect(parsed.map((c) => [c.id, c.day])).toEqual([[47693, "2024-11-03"], [1, null], [2, null]]);
+  });
+
+  it("ne compte jamais un âge négatif : une date à venir pour cet appareil vaut aujourd'hui", () => {
+    expect(commentAge("2026-12-29", "2026-12-28")).toBe(0);
+  });
+
   it("compte l'âge en jours, changement d'heure compris", () => {
     expect(commentAge("2026-12-28", "2026-12-28")).toBe(0);
     expect(commentAge("2026-03-28", "2026-03-30")).toBe(2);

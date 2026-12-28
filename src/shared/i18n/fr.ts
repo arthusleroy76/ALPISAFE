@@ -547,7 +547,7 @@ export const fr = {
     link: "Voir la fiche sur refuges.info (nouvel onglet)",
     commentsTitle: "Commentaires de refuges.info",
     commentsCredit: "Écrit par un visiteur, non vérifié. La date est celle du commentaire, pas forcément celle de la visite. refuges.info, CC BY-SA 2.0.",
-    commentWritten: (date: string, days: number) => `écrit le ${date} (${days === 0 ? "aujourd’hui" : `il y a ${days} jour${days > 1 ? "s" : ""}`})`,
+    commentWritten: (date: string | null, days: number) => (date === null ? "date illisible" : `écrit le ${date} (${days === 0 ? "aujourd’hui" : `il y a ${days} jour${days > 1 ? "s" : ""}`})`),
     commentsAsking: "Demande des commentaires…",
     commentsFailed: "Les commentaires n’ont pas pu être lus.",
     commentsNone: "Aucun commentaire.",

@@ -49,7 +49,7 @@ function CommentCard({ comment, link }: { comment: HutComment; link: string | nu
       <div className="hut-comment-body">
         <p className="hut-comment-author">{fr.refuges.commentsBy(comment.author)}</p>
         <p className="hint">
-          {fr.refuges.commentWritten(sourceDay(comment.day) ?? comment.day, commentAge(comment.day, localDay(new Date())))} · <a href={LICENCE} target="_blank" rel="noopener">CC BY-SA 2.0</a>
+          {fr.refuges.commentWritten(sourceDay(comment.day), comment.day ? commentAge(comment.day, localDay(new Date())) : 0)} · <a href={LICENCE} target="_blank" rel="noopener">CC BY-SA 2.0</a>
         </p>
         {long ? (
           <details className="more hut-comment-text">

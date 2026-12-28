@@ -2,9 +2,11 @@
  * Commentaires de refuges.info (CC BY-SA 2.0), datés par `/api/commentaires`. La date est celle de l'écriture :
  * un commentaire ne prouve pas une visite ce jour-là.
  */
+import { isDay } from "@/shared/validation/read";
 import { LIST_LIMIT, object, number, prose, text, type Bbox } from "./refuges";
 
-export type HutComment = { id: number; pointId: number; day: string; text: string; author: string | null };
+/** `day` à `null` : date absente ou illisible, le commentaire reste. */
+export type HutComment = { id: number; pointId: number; day: string | null; text: string; author: string | null };
 
 /** Rayon autour de la trace, à vol d'oiseau. Choix d'affichage d'AlpiSafe : aucune source ne le fixe. */
 export const RECENT_RADIUS_M = 5_000;
@@ -37,12 +39,14 @@ export function parseComments(json: unknown): HutComment[] | null {
       const c = object(raw);
       return { id: number(c.id_commentaire), pointId: number(c.id_point), written: text(c.date_commentaire), text: prose(c.texte_commentaire), author: text(c.auteur_commentaire) || null };
     })
-    .filter((c): c is typeof c & { id: number; pointId: number } => c.id !== null && c.pointId !== null && c.text !== "" && /^\d{4}-\d{2}-\d{2}/.test(c.written))
-    .sort((a, b) => b.written.localeCompare(a.written))
-    .map(({ written, ...comment }) => ({ ...comment, day: written.slice(0, 10) }));
+    .filter((c): c is typeof c & { id: number; pointId: number } => c.id !== null && c.pointId !== null && c.text !== "")
+    .map(({ written, ...comment }) => ({ written, comment: { ...comment, day: isDay(written.slice(0, 10)) ? written.slice(0, 10) : null } }))
+    // Les dates illisibles en dernier : rien ne dit qu'elles sont récentes.
+    .sort((a, b) => Number(!!b.comment.day) - Number(!!a.comment.day) || b.written.localeCompare(a.written))
+    .map(({ comment }) => comment);
 }
 
-/** Jours entiers entre deux dates « AAAA-MM-JJ ». */
+/** Jours entiers entre deux dates « AAAA-MM-JJ ». Jamais négatif : l'appareil peut retarder sur le service. */
 export function commentAge(day: string, today: string): number {
-  return Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000);
+  return Math.max(0, Math.round((Date.parse(today) - Date.parse(day)) / 86_400_000));
 }

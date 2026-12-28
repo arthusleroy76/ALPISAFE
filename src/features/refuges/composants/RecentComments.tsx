@@ -14,17 +14,22 @@ const refuges = createRefuges();
 
 function Found({ answer }: { answer: Extract<Answer, { status: "ok" }> }) {
   const today = localDay(new Date());
-  const latest = answer.comments[0];
+  // La liste met les dates illisibles en dernier : la première lisible est la plus récente.
+  const latest = answer.comments[0]?.day;
   const date = (day: string) => sourceDay(day) ?? day;
+  const age = (day: string) => commentAge(day, today);
+  const partial = answer.cut || answer.pointsRead < answer.pointsNear;
+  const read = partial ? answer.pointsRead : null;
+  const written = (day: string | null) => (day ? fr.refuges.commentWritten(date(day), age(day)) : `(${fr.refuges.commentWritten(null, 0)})`);
   return (
     <>
-      {!latest && <p>{t.none}</p>}
-      {latest && commentAge(latest.day, today) > RECENT_QUIET_DAYS && <p>{t.quiet(date(latest.day))}</p>}
-      {latest && (
+      {!answer.comments.length && read !== 0 && <p>{t.none(read)}</p>}
+      {latest && age(latest) > RECENT_QUIET_DAYS && <p>{t.quiet(date(latest), read)}</p>}
+      {answer.comments.length > 0 && (
         <ul className="stack">
           {answer.comments.slice(0, RECENT_SHOWN_MAX).map((comment) => (
             <li key={comment.id}>
-              <p>{t.one(comment.point, fr.refuges.commentWritten(date(comment.day), commentAge(comment.day, today)), comment.author)}</p>
+              <p>{t.one(comment.point, written(comment.day), comment.author)}</p>
               <p className="hut-text">{comment.text}</p>
               {comment.link && <p><a href={comment.link} target="_blank" rel="noopener noreferrer">{t.link}</a></p>}
             </li>
