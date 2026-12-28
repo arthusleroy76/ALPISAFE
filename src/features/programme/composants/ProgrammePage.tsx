@@ -8,6 +8,8 @@ import { frProgramme as t } from "@/shared/i18n/fr-programme";
 import { useNow } from "@/shared/hooks/useNow";
 import { backOf, bookingText, creditOf, isPastProgramme, limitText, madeText, numbersReadOn, placeCoordinates, readProgramme, telHref, timeText, whenOf, type Programme } from "../logique/programme";
 import { RESCUE } from "../logique/secours";
+// Pas de chargement à la demande : cette page se relit sans réseau.
+import ProgrammeAgenda from "./ProgrammeAgenda";
 
 /** « 18 h 30 » ne se coupe pas en fin de ligne. */
 const unbroken = (text: string) => text.replace(" h ", "\u00a0h\u00a0");
@@ -68,6 +70,7 @@ function Read({ programme, weather }: { programme: Programme; weather: boolean }
         {place && <Place place={place} />}
       </header>
       <p className="hint">{t.written(madeText(programme.madeAt))}</p>
+      {programme.date && <ProgrammeAgenda programme={programme} weather={weather} />}
       <dl className="programme-times">
         <div><dt>{t.departure}</dt><dd>{start ? unbroken(timeText(start)) : t.notNoted}</dd></div>
         <div><dt>{t.back}</dt><dd>{unbroken(backOf(programme))}</dd></div>

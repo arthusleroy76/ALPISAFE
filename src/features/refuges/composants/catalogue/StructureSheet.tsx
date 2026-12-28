@@ -1,8 +1,10 @@
 import { Fragment, type ReactNode, type Ref } from "react";
+import { bookingLink } from "@/features/refuges/logique/booking";
 import { distinctValues, EXTRA_FIELDS, type Claim } from "@/features/refuges/logique/catalogue/claims";
 import { sheet, type Fact, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
 import type { Change, Structure } from "@/features/refuges/logique/catalogue/structure";
 import { httpsLink } from "@/features/refuges/logique/opening";
+import { BookingLink } from "./BookingLink";
 import { OfficialSources } from "./OfficialSources";
 import { ShapeIcon } from "./ShapeIcon";
 import { useTexts } from "./texts";
@@ -75,7 +77,7 @@ function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
   );
 }
 
-function State({ row }: { row: Extract<SheetRow, { state: unknown }> }) {
+function State({ row, children }: { row: Extract<SheetRow, { state: unknown }>; children?: ReactNode }) {
   const { catalogueTexts: t, refugeLabels } = useTexts();
   const { state, facts } = row;
   return (
@@ -88,6 +90,7 @@ function State({ row }: { row: Extract<SheetRow, { state: unknown }> }) {
       {state.claim && <p className="hint">{t.when(state.claim)}</p>}
       {row.lastKnown.length > 0 && <p className="hint">{lastKnown(t, row.lastKnown)}</p>}
       <Facts facts={facts} />
+      {children}
     </div>
   );
 }
@@ -132,6 +135,7 @@ export function StructureSheet({ structure, today, heading, declared }: Props) {
     [get("identite"), get("lieu"), get("services"), get("confirmation"), get("sources")];
   const history = rows.find((row) => row.row === "changements");
   const states = rows.filter((row): row is Extract<SheetRow, { state: unknown }> => "state" in row);
+  const booking = bookingLink(structure, today);
 
   return (
     <>
@@ -145,7 +149,13 @@ export function StructureSheet({ structure, today, heading, declared }: Props) {
       {declared}
       <section className="sheet-block">
         <h3>{t.statesTitle}</h3>
-        <div className="sheet-states">{states.map((row) => <State key={row.row} row={row} />)}</div>
+        <div className="sheet-states">
+          {states.map((row) => (
+            <State key={row.row} row={row}>
+              {row.row === "reservation" && booking && <BookingLink booking={booking} words={refugeLabels.booking} limits />}
+            </State>
+          ))}
+        </div>
       </section>
       <section className="sheet-block">
         <h3>{t.services}</h3>

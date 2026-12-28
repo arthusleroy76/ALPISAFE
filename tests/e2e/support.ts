@@ -60,14 +60,19 @@ function aloftBody(url: URL) {
   const column = (value: number, until = 168) => time.map((_, i) => (i < until ? value : null));
   return {
     ...body,
+    // Sans descente d'échelle, l'altitude rendue est celle de la maille.
+    ...(url.searchParams.get("elevation") === "nan" && { elevation: 1200 }),
     hourly_units: {
       time: "unixtime", cloud_cover_low: "%", cloud_cover_mid: "%", cloud_cover_high: "%", sunshine_duration: "s", precipitation_probability: "%",
-      snowfall_height: "m", cape: "J/kg", wind_speed_700hPa: "km/h", wind_direction_700hPa: "°", geopotential_height_700hPa: "m",
+      snowfall_height: "m", cape: "J/kg",
+      ...Object.fromEntries(asked.flatMap((name) => name.endsWith("hPa") ? [[name, name.startsWith("wind_speed") ? "km/h" : name.startsWith("wind_direction") ? "°" : "m"]] : [])),
     },
     hourly: Object.fromEntries(Object.entries({
       time, cloud_cover_low: column(low), cloud_cover_mid: column(45), cloud_cover_high: column(70), sunshine_duration: column(1800),
-      precipitation_probability: column(35), snowfall_height: column(2350, 134), cape: column(120), wind_speed_700hPa: column(38),
-      wind_direction_700hPa: column(315), geopotential_height_700hPa: column(3087),
+      precipitation_probability: column(35), snowfall_height: column(2350, 134), cape: column(120),
+      wind_speed_850hPa: column(12), wind_direction_850hPa: column(315), geopotential_height_850hPa: column(1508),
+      wind_speed_600hPa: column(71), wind_direction_600hPa: column(315), geopotential_height_600hPa: column(4278),
+      wind_speed_700hPa: column(38), wind_direction_700hPa: column(315), geopotential_height_700hPa: column(3087),
     }).filter(([name]) => name === "time" || asked.includes(name))),
   };
 }
@@ -130,6 +135,18 @@ function ensembleBody() {
   return { latitude: 45.55, longitude: 6.55, timezone: "Europe/Paris", hourly_units: units, hourly };
 }
 
+/** Neige des scénarios, inventée : le membre n donne n mm (n/10 cm) par heure les heures paires. CH1 sur 2 jours, les autres sur 5. */
+function scenarioSnowBody(model: string) {
+  const [members, days, elevation] = model === "meteoswiss_icon_ch1" ? [11, 2, 1051] : [21, 5, 1381];
+  const start = Math.floor(Date.now() / 86_400_000) * 86_400 - 3600;
+  const time = Array.from({ length: days * 24 }, (_, i) => start + i * 3600);
+  const names = Array.from({ length: members }, (_, member) => (member ? `snowfall_member${String(member).padStart(2, "0")}` : "snowfall"));
+  return {
+    timezone: "Europe/Paris", elevation, hourly_units: Object.fromEntries(names.map((name) => [name, "cm"])),
+    hourly: { time, ...Object.fromEntries(names.map((name, member) => [name, time.map((_, i) => (i % 2 ? 0 : member / 10))])) },
+  };
+}
+
 /**
  * Prévision à plusieurs altitudes, à la forme d'Open-Meteo : une liste, un lieu par altitude demandée. La température vaut
  * moins l'altitude divisée par 100 ; une autre isotherme par étage, comme l'a montré la réponse réelle du 21/12/2026.
@@ -148,6 +165,20 @@ function levelsBody(url: URL) {
   });
 }
 
+/** 14 jours inventés : 3 cm de neige à midi trois jours de suite, le reste sec et sous 0 °C. Données fictives. */
+function pastBody(url: URL) {
+  const start = Math.floor(Date.now() / 86_400_000) * 86_400 - 13 * 86_400;
+  const time = Array.from({ length: 14 * 24 }, (_, i) => start + i * 3600);
+  return (url.searchParams.get("elevation") ?? "").split(",").map((elevation) => ({
+    latitude: 45, longitude: 6, elevation: Number(elevation), timezone: "UTC",
+    hourly_units: { time: "unixtime", temperature_2m: "°C", snowfall: "cm", rain: "mm", showers: "mm", wind_gusts_10m: "km/h", wind_direction_10m: "°", freezing_level_height: "m" },
+    hourly: {
+      time, temperature_2m: time.map(() => -5), snowfall: time.map((_, i) => ([84, 108, 132].includes(i) ? 3 : 0)), rain: time.map(() => 0), showers: time.map(() => 0),
+      wind_gusts_10m: time.map((_, i) => (i === 110 ? 80 : 20)), wind_direction_10m: time.map(() => 315), freezing_level_height: time.map(() => 900),
+    },
+  }));
+}
+
 /** Stations et mesures de neige inventées, à la forme du relais d'AlpiSafe. Données fictives, réservées aux parcours. */
 function snowBody(url: URL) {
   const stations = [
@@ -164,7 +195,7 @@ function snowBody(url: URL) {
   const now = Math.floor(Date.now() / 1000);
   const weather = { at: now - 20 * 60, air: -6.4, windKmh: 32, gustKmh: 58, windFrom: 225 };
   const readings = requested.split(",").map((code) =>
-    wind.some((station) => station.code === code) ? { code, measuredAt: null, depth: null, weather } : { code, measuredAt: now - ages[code][0], depth: ages[code][1], ...(code === "FIC1" ? { weather } : {}) });
+    wind.some((station) => station.code === code) ? { code, measuredAt: null, depth: null, weather } : { code, measuredAt: now - ages[code][0], depth: ages[code][1], ...(code === "FIC1" ? { weather, history: [{ at: now - 2 * 86400, depth: 70 }, { at: now - 86400, depth: 92 }, { at: now - ages[code][0], depth: 85 }] } : {}) });
   return { status: "ok", readings, receivedAt: Date.now() };
 }
 
@@ -209,7 +240,7 @@ function plotsBody() {
 /** Poste français fictif, placé au même endroit que les stations fictives pour que les parcours le trouvent. */
 function nivoBody() {
   const measuredAt = Math.floor(Date.now() / 1000) - 30 * 3600;
-  const post = { code: "9999", label: "Poste fictif", lat: 46.0, lng: 9.61, elevation: 2080, measuredAt, depth: 86, fresh: null, air: -11.5, windKmh: 0, windFrom: null, snowSurface: null, drift: 3, avalanche: null };
+  const post = { code: "9999", label: "Poste fictif", lat: 46.0, lng: 9.61, elevation: 2080, measuredAt, depth: 86, fresh: null, air: -11.5, windKmh: 0, windFrom: null, snowSurface: null, drift: 3, avalanche: null, history: [{ at: measuredAt - 86400, depth: 80 }, { at: measuredAt, depth: 86 }] };
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 
@@ -371,15 +402,13 @@ function hutsBody(url: URL, closed: boolean) {
   const hut = (id: number, nom: string, type: string, lng: number, lat: number, properties: Record<string, unknown>) => ({
     ...place([lng, lat], { id, nom, type: { valeur: type }, lien: `https://www.refuges.info/point/${id}/fictif/`, ...properties }),
   });
-  if (url.pathname === "/api/point" && url.searchParams.get("detail") === "fiche") {
+  if (url.pathname === "/api/commentaires") {
+    const comment = (id: number, texte: string, auteur: string, written: string) => ({ id_point: 1, id_commentaire: id, date_commentaire: `${written} 10:00:00+02`, texte_commentaire: texte, auteur_commentaire: auteur });
     return {
-      features: [hut(1, "Gîte Imaginaire", "gîte d'étape", 9.6, 46.005, {
-        commentaires: [
-          { id: 48086, id_point: 1, texte: "Bon accueil, [color=red]à refaire[/color] un jour.", auteur: "Pseudo Inventé" },
-          { id: 48087, id_point: 1, texte: "Message sans auteur indiqué.", auteur: "" },
-          { id: 48088, id_point: 1, texte: "Texte long inventé. ".repeat(20).trim(), auteur: "Quelqu'un" },
-        ],
-      })],
+      0: comment(48086, "Bon accueil, [color=red]à refaire[/color] un jour.", "Pseudo Inventé", "2026-08-12"),
+      1: comment(48087, "Message sans auteur indiqué.", "", "2026-08-02"),
+      2: comment(48088, "Texte long inventé. ".repeat(20).trim(), "Quelqu'un", "2025-07-03"),
+      copyright: "Données inventées.",
     };
   }
   if (url.pathname === "/api/point") {
@@ -593,7 +622,7 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         if (url.hostname === "imgproxy.windy.com") return route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         if (url.hostname === "www.refuges.info") {
           if (network.down.has("refuges")) return route.abort();
-          if (network.down.has("refuges-comments") && url.searchParams.get("detail") === "fiche") return route.abort();
+          if (network.down.has("refuges-comments") && url.pathname === "/api/commentaires") return route.abort();
           return route.fulfill({ headers, json: network.down.has("refuges-empty") ? { features: [] } : hutsBody(url, network.down.has("refuges-closed")) });
         }
         if (url.hostname === "ensemble-api.open-meteo.com") {
@@ -603,7 +632,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             return route.fulfill({ headers, json: { last_run_initialisation_time: run, last_run_availability_time: run + 12_000 } });
           }
           if (network.down.has("weather-outside")) return route.fulfill({ headers, status: 400, json: { error: true, reason: "No data is available for this location" } });
-          return route.fulfill({ headers, json: ensembleBody() });
+          const snow = url.searchParams.get("hourly") === "snowfall";
+          return route.fulfill({ headers, json: snow ? scenarioSnowBody(url.searchParams.get("models")!) : ensembleBody() });
         }
         if (url.hostname === "api.open-meteo.com") {
           if (network.down.has("weather")) return route.abort();
@@ -612,9 +642,10 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             const run = Math.floor(Date.now() / 3_600_000) * 3600 - 3 * 3600;
             return route.fulfill({ headers, json: { last_run_initialisation_time: run, last_run_availability_time: run + 5400 } });
           }
+          if (url.searchParams.has("past_days") && url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: pastBody(url) });
           // Étages d'altitude : plusieurs lieux, donc plusieurs latitudes séparées par une virgule.
           if (url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: levelsBody(url) });
-          if (url.searchParams.get("hourly")?.includes("cloud_cover_low")) {
+          if (/cloud_cover_low|hPa/.test(url.searchParams.get("hourly") ?? "")) {
             if (network.down.has("weather-outside")) return route.fulfill({ headers, status: 400, json: { error: true, reason: "No data is available for this location" } });
             return route.fulfill({ headers, json: aloftBody(url) });
           }

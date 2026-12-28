@@ -46,3 +46,9 @@
 .gardien-liste button { display: grid; gap: .15rem; width: 100%; min-height: 44px; padding: .8rem 1rem; text-align: left; border: 1px solid transparent; border-radius: 1rem; background: var(--as-surface-alt); color: var(--as-ink); font: inherit; }
 .gardien-liste button:hover { border-color: var(--as-accent); }
 .gardien-liste span { font-size: .875rem; }
+.gardien-demandes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; justify-items: start; }
+.gardien-demandes > * { justify-self: stretch; min-width: 0; }
+.gardien-demandes > .button { justify-self: start; }
+.gardien-demandes > [role="status"]:empty, .gardien-demandes > [hidden] { margin-bottom: -1rem; }
+.page-text .gardien .gardien-form h2 { margin: 0; }
+.page-text .gardien .gardien-demande { display: grid; justify-items: start; gap: .15rem; padding: .8rem 1rem; border-radius: 1rem; background: var(--as-surface-alt); }

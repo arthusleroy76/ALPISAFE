@@ -422,7 +422,7 @@ export const fr = {
     legend: "Température à 2 m ; 0 °C : altitude de l’isotherme au-dessus du niveau de la mer. Vent à 10 m, d’où il vient ; « raf. » : rafale maximale de l’heure précédente. Précipitations et neige fraîche : cumul de l’heure précédente. « n. f. » : non fourni, rien n’est complété.",
     passage: {
       title: "Aux heures de passage",
-      note: "Une seule prévision, celle du point choisi : pas celle de chaque point de passage. Altitude, exposition et relief changent beaucoup les conditions entre deux points. Les heures de passage sont estimées, elles aussi.",
+      note: "Une seule prévision, celle du point choisi : pas celle de chaque point de passage. Altitude, exposition et relief changent beaucoup les conditions entre deux points. Les heures de passage sont estimées, elles aussi : entre deux durées, la plus longue est lue.",
       "no-date": "Pas de date de départ dans « Objectif » : aucune heure de passage à lire.",
       "no-start": "Pas d’heure de départ valable dans « Itinéraire » : aucune heure de passage à lire.",
       "several-days": "Sortie sur plusieurs jours : AlpiSafe ne sait pas où tu t’arrêtes, aucune heure de passage n’est donnée.",
@@ -546,7 +546,8 @@ export const fr = {
     sentOpening: "Ouvrir une fiche envoie aussi la position du refuge à Overpass (le service qui lit OpenStreetMap), pour y chercher la période d’ouverture déclarée.",
     link: "Voir la fiche sur refuges.info (nouvel onglet)",
     commentsTitle: "Commentaires de refuges.info",
-    commentsCredit: "Écrits par des contributeurs, sans date, non vérifiés par AlpiSafe. CC BY-SA 2.0.",
+    commentsCredit: "Écrit par un visiteur, non vérifié. La date est celle du commentaire, pas forcément celle de la visite. refuges.info, CC BY-SA 2.0.",
+    commentWritten: (date: string | null, days: number) => (date === null ? "date illisible" : `écrit le ${date} (${days === 0 ? "aujourd’hui" : `il y a ${days} jour${days > 1 ? "s" : ""}`})`),
     commentsAsking: "Demande des commentaires…",
     commentsFailed: "Les commentaires n’ont pas pu être lus.",
     commentsNone: "Aucun commentaire.",
