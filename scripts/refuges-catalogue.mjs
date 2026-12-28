@@ -2,8 +2,10 @@
 // puis écrit `public/data/refuges/`, `docs/refuges/rapport-import.md` et `docs/refuges/a-relire.json`.
 // Usage : node scripts/refuges-catalogue.mjs        (reprend là où le cache de build/refuges-cache/ s'est arrêté)
 //         node scripts/refuges-catalogue.mjs --neuf (oublie le cache et relit tout : environ une demi-heure au moins)
-// Après un changement des règles de lecture, lancer d'abord sans --neuf (depuis le cache), puis seulement avec --neuf :
-// sinon l'historique des fiches prendrait l'effet de nos règles pour un changement de la source.
+//         node scripts/refuges-catalogue.mjs --cache (cache seul, sans réseau : une case absente arrête l'import)
+// Après un changement des règles de lecture, importer d'abord avec --cache, puis seulement avec --neuf : sinon
+// l'historique des fiches prendrait l'effet de nos règles pour un changement de la source.
+// Des données plus anciennes que le catalogue publié sont refusées (réseau) ou arrêtent l'import (cache).
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -17,7 +19,8 @@ const { packPoints } = await import("@/features/refuges/logique/catalogue/points
 const { catalogueQuery, readResponse, withoutPersonalData } = await import("@/features/refuges/logique/catalogue/osm");
 const { providers } = await import("@/shared/providers");
 const { readDuplicateDecisions, readExclusions } = await import("./lib/decisions.ts");
-const { readCell } = await import("./lib/overpass-cells.ts");
+const { dataLimits } = await import("@/features/refuges/logique/catalogue/freshness");
+const { readCell, readOptions } = await import("./lib/overpass-cells.ts");
 const { readMoved, readPrevious, replaceFolder } = await import("./lib/catalogue-files.ts");
 
 const at = (path) => new URL(`../${path}`, import.meta.url);
@@ -36,7 +39,15 @@ const readJson = (url) => {
 };
 const log = (line) => console.log(`${new Date().toISOString().slice(11, 19)} ${line}`);
 
-if (process.argv.includes("--neuf")) rmSync(at(CACHE), { recursive: true, force: true });
+// Avant tout effacement : une faute de frappe ne doit ni vider le cache ni appeler le réseau.
+let options;
+try {
+  options = readOptions(process.argv.slice(2));
+} catch (error) {
+  console.error(error.message);
+  process.exit(2);
+}
+if (options.fresh) rmSync(at(CACHE), { recursive: true, force: true });
 for (const dir of [CACHE, "public/data/", "docs/refuges/"]) mkdirSync(at(dir), { recursive: true });
 const out = fileURLToPath(at(OUT)).replace(/\/$/, "");
 // Lu avant tout appel réseau : un catalogue incomplet arrête l'import tout de suite.
@@ -72,6 +83,7 @@ async function ask(instance, query) {
   }
 }
 
+const limits = dataLimits(previous);
 const read = [];
 const unread = [];
 for (const zone of ZONES) {
@@ -82,7 +94,9 @@ for (const zone of ZONES) {
       ask,
       query: (bbox) => catalogueQuery(bbox, zone.countries),
       clean: withoutPersonalData,
-      readable: (data) => readResponse(data) !== null,
+      read: readResponse,
+      notBefore: limits.get(cell),
+      offline: options.offline,
       cache: {
         read: (key) => readJson(at(`${CACHE}${key}.json`)),
         write: (key, value) => writeFileSync(at(`${CACHE}${key}.json`), JSON.stringify(value)),
