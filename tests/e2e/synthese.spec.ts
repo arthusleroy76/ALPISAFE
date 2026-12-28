@@ -88,6 +88,61 @@ test("récits : un lien de recherche camptocamp, aucun récit recopié ni date i
   await expect(stories).toContainText("Lien seulement");
 });
 
+test("récits : les commentaires de refuges.info près de la trace, lus à la demande, datés", async ({ page, network }) => {
+  await page.clock.setFixedTime(new Date("2026-12-28T12:00:00Z"));
+  await openPrepare(page);
+  const stories = line(page, "stories");
+  const button = stories.getByRole("button", { name: "Lire les commentaires de refuges.info" });
+  await expect(button).toBeVisible();
+  expect(network.requests.filter((r) => r.url.includes("refuges.info/api"))).toEqual([]);
+
+  await button.click();
+  await expect(stories.getByRole("heading", { name: "Derniers commentaires sur refuges.info à moins de 5 km de ta trace, à vol d’oiseau" })).toBeVisible();
+  await expect(stories).toContainText("Aucun commentaire daté sur refuges.info, à moins de 5 km de ta trace, depuis le 12 août 2026. Cela ne dit rien du terrain.");
+  await expect(stories).toContainText("Gîte Imaginaire : commentaire écrit le 12 août 2026 (il y a 138 jours) par Pseudo Inventé.");
+  await expect(stories).toContainText("à refaire un jour.");
+  await expect(stories.getByRole("link", { name: "Voir le message sur refuges.info (nouvel onglet)" }).first()).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/#C48086");
+  await expect(stories).toContainText("pas forcément celle de la visite");
+  await expect(stories).not.toContainText(/passage écrit|derniers passages/i);
+  await expect(button).toHaveCount(0);
+});
+
+test("récits : refuges.info en panne n'est pas « aucun commentaire », et le bouton reste", async ({ page, network }) => {
+  network.down.add("refuges-comments");
+  await openPrepare(page);
+  const stories = line(page, "stories");
+  const button = stories.getByRole("button", { name: "Lire les commentaires de refuges.info" });
+  await button.click();
+  await expect(stories.getByRole("alert")).toHaveText("refuges.info n’a pas répondu : les commentaires ne sont pas lus.");
+  await expect(stories).not.toContainText("Aucun commentaire");
+  await expect(button).toBeEnabled();
+});
+
+/** 61 points inventés au départ de la trace : un de plus que ce qui est lu. */
+for (const [what, comments, phrase] of [
+  ["aucun commentaire", {}, "Aucun commentaire sur refuges.info dans les 60 points lus."],
+  ["des commentaires anciens et une date illisible", {
+    0: { id_point: 1, id_commentaire: 1, date_commentaire: "2026-08-12 10:00:00+02", texte_commentaire: "Texte inventé.", auteur_commentaire: "" },
+    1: { id_point: 1, id_commentaire: 2, date_commentaire: "", texte_commentaire: "Autre texte inventé.", auteur_commentaire: "" },
+  }, "Aucun commentaire daté sur refuges.info, dans les 60 points lus, depuis le 12 août 2026. Cela ne dit rien du terrain."],
+] as const) {
+  test(`récits : tous les points ne sont pas lus, ${what} : la phrase ne parle que des points lus`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-28T12:00:00Z"));
+    await page.route("https://www.refuges.info/api/**", (route) => {
+      const points = Array.from({ length: 61 }, (_, i) => ({ geometry: { coordinates: [6, 45] }, properties: { id: i + 1, nom: `Point inventé ${i + 1}` } }));
+      const json = route.request().url().includes("/api/bbox") ? { features: points } : { ...comments, copyright: "Données inventées." };
+      return route.fulfill({ headers: { "access-control-allow-origin": "*" }, json });
+    });
+    await openPrepare(page);
+    const stories = line(page, "stories");
+    await stories.getByRole("button", { name: "Lire les commentaires de refuges.info" }).click();
+    await expect(stories).toContainText(phrase);
+    await expect(stories).not.toContainText("à moins de 5 km de ta trace.");
+    await expect(stories).not.toContainText("à moins de 5 km de ta trace, depuis");
+    if (what !== "aucun commentaire") await expect(stories).toContainText("Point inventé 1 : commentaire (date illisible), auteur non indiqué.");
+  });
+}
+
 test("une recherche de webcams faite ailleurs ne s'affiche pas comme celle du départ de la trace", async ({ page }) => {
   await openPrepare(page);
   await openSearch(page, "Webcams");

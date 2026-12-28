@@ -56,14 +56,14 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   expect(await fontSize(heading)).toBeGreaterThan(await fontSize(sheet.getByText("12 places indiquées")));
   expect(await textLeft(sheet.getByRole("button", { name: "Revenir à la liste" }))).toBeCloseTo(await textLeft(heading), 0);
   const firstComment = sheet.getByRole("list", { name: "Commentaires de refuges.info" }).getByRole("listitem").first();
-  expect(await textLeft(firstComment.getByRole("link"))).toBeCloseTo(await textLeft(firstComment.getByText("Par Pseudo Inventé")), 0);
+  expect(await textLeft(firstComment.getByRole("link", { name: "Voir le message sur refuges.info" }))).toBeCloseTo(await textLeft(firstComment.getByText("Par Pseudo Inventé")), 0);
   // Le texte est montré tel quel : aucun balisage n'est interprété.
   await expect(sheet).toContainText("Par le sentier fictif <b>sans balisage</b>.");
   await expect(sheet).toContainText("Eau à moins de 100m");
   await expect(sheet).toContainText("Fiche modifiée le 11 juin 2025");
   await expect(sheet).toContainText("Les tarifs n’ont pas de champ");
   await expect(sheet.getByRole("link", { name: /Voir la fiche sur refuges.info/ })).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/");
-  expect(asked(network).map((url) => url.searchParams.get("id"))).toEqual([null, null, "1", "1"]);
+  expect(asked(network).map((url) => url.searchParams.get("id") ?? url.searchParams.get("id_point"))).toEqual([null, null, "1", "1"]);
 
   // Commentaires de refuges.info : auteur toujours visible, BBCode retiré sans être interprété, long texte replié.
   const comments = sheet.getByRole("list", { name: "Commentaires de refuges.info" });
@@ -71,6 +71,9 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   await expect(comments.locator(".hut-comment-avatar").first()).toHaveAttribute("aria-hidden", "true");
   await expect(comments).toContainText("Par Pseudo Inventé");
   await expect(comments).toContainText("Auteur non indiqué");
+  const first = comments.getByRole("listitem").first();
+  await expect(first).toContainText(/écrit le 12 août 2026 \((aujourd’hui|il y a \d+ jours?)\)/);
+  await expect(first.getByRole("link", { name: "CC BY-SA 2.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/2.0/deed.fr");
   await expect(comments).not.toContainText("[color=red]");
   await expect(comments.getByRole("link", { name: "Voir le message sur refuges.info" }).first()).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/#C48086");
   const longComment = comments.getByRole("listitem").nth(2);
