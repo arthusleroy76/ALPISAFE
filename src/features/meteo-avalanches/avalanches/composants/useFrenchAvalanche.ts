@@ -38,12 +38,16 @@ export function useFrenchAvalanche(place: BulletinPlace | null, fetchFromRelay: 
     if (massif !== undefined) setFound({ key: keyOf({ lat, lng }), massif });
   }, [byContour, lat, lng]);
 
-  /** `at` : un point posé dans le même geste (l'état n'est pas encore à jour). Un massif choisi à la main y est emporté. */
-  const ask = async (at?: Point) => {
+  /**
+   * `at` : un point posé dans le même geste (l'état n'est pas encore à jour). Un massif choisi à la main y est emporté.
+   * `wanted` : un massif choisi et demandé d'un seul geste.
+   */
+  const ask = async (at?: Point, wanted?: number) => {
     const target = at ? keyOf(at) : key;
     const request = (latest.current += 1);
-    let id = massif;
-    if (at && target !== key) {
+    let id = wanted ?? massif;
+    if (wanted !== undefined) setChoice({ key: target, massif: wanted });
+    else if (at && target !== key) {
       if (chosen) setChoice({ key: target, massif: id });
       else {
         id = (await findMassif(at)) ?? null;

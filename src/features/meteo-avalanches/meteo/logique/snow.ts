@@ -3,6 +3,7 @@
  * moyennées ni comparées ici : une valeur dit « mesure » ou « modèle », jamais les deux.
  * Conditions des sources et seuils : `docs/superpowers/specs/2026-12-21-hauteur-de-neige-design.md`.
  */
+import { dailyDepths, type DayDepth } from "./depth-history";
 import { number, record, type Point } from "./forecast";
 import type { LevelForecast, LevelsForecast } from "./levels";
 
@@ -10,7 +11,7 @@ export type SnowStation = { code: string; label: string; lat: number; lng: numbe
 /** Air et vent d'une même ligne de mesure ; vent en km/h. */
 export type StationWeather = { at: number; air: number | null; windKmh: number | null; gustKmh: number | null; windFrom: number | null };
 /** `null` : aucune hauteur lue. Rien n'est complété. */
-export type SnowReading = { code: string; measuredAt: number | null; depth: number | null; weather?: StationWeather };
+export type SnowReading = { code: string; measuredAt: number | null; depth: number | null; history?: DayDepth[]; weather?: StationWeather };
 
 /** Seuils d'affichage fixés par AlpiSafe, pas des seuils scientifiques. */
 export const SNOW_MAX_KM = 40;
@@ -44,6 +45,7 @@ export function parseSnowStations(raw: unknown): SnowStation[] | null {
 export function parseSnowReading(raw: unknown, code: string): SnowReading | null {
   if (!Array.isArray(raw)) return null;
   const last: SnowReading = { code, measuredAt: null, depth: null };
+  const depths: DayDepth[] = [];
   for (const entry of raw) {
     const row = record(entry);
     const stamp = typeof row?.measure_date === "string" ? Date.parse(row.measure_date) : NaN;
@@ -51,9 +53,12 @@ export function parseSnowReading(raw: unknown, code: string): SnowReading | null
     const at = stamp / 1000;
     const depth = number(row.HS);
     // Une hauteur négative est un bruit de capteur : elle ne s'affiche pas en « −0 cm ».
-    if (depth !== null && depth >= 0 && (last.measuredAt === null || at > last.measuredAt)) {
-      last.measuredAt = at;
-      last.depth = depth;
+    if (depth !== null && depth >= 0) {
+      depths.push({ at, depth });
+      if (last.measuredAt === null || at > last.measuredAt) {
+        last.measuredAt = at;
+        last.depth = depth;
+      }
     }
     const air = number(row.TA_30MIN_MEAN);
     const wind = number(row.VW_30MIN_MEAN);
@@ -67,6 +72,8 @@ export function parseSnowReading(raw: unknown, code: string): SnowReading | null
       };
     }
   }
+  const days = dailyDepths(depths, "Europe/Zurich");
+  if (days.length > 1) last.history = days;
   return last;
 }
 
@@ -100,6 +107,8 @@ export type SnowStationView = {
   measuredAt: number | null;
   ageSeconds: number | null;
   notes: SnowNote[];
+  /** Un relevé par jour, seulement quand la dernière hauteur est montrée. */
+  history?: DayDepth[];
   /** Absent quand la station n'a rien mesuré ou depuis plus de 48 h. */
   weather?: StationWeather;
 };
@@ -114,7 +123,7 @@ export function describeSnowStation({ station, km }: NearStation, reading: SnowR
   const ageSeconds = Math.max(0, Math.round(nowMs / 1000 - reading.measuredAt));
   if (ageSeconds > SNOW_EXPIRED_SECONDS) return { ...base, depth: null, measuredAt: reading.measuredAt, ageSeconds, notes: [...notes, "expired"] };
   if (ageSeconds > SNOW_OLD_SECONDS) notes.push("old");
-  return { ...base, depth: reading.depth, measuredAt: reading.measuredAt, ageSeconds, notes };
+  return { ...base, depth: reading.depth, measuredAt: reading.measuredAt, ageSeconds, notes, history: reading.history };
 }
 
 export type ModelSnowDepth = { level: LevelForecast["level"]; cell: LevelForecast["cell"]; depth: number | null };

@@ -104,7 +104,7 @@ export const frPages = {
       "Refuges gardés, gîtes d’étape, cabanes non gardées et abris.",
       `Au plus ${limit} hébergements par recherche : au-delà, la liste renvoyée est annoncée incomplète.`,
       "Un repère sur la carte pour chaque hébergement trouvé.",
-      `La fiche de chacun : altitude, places, état indiqué, textes des contributeurs, et ${commentsMax} commentaires au plus, avec leur auteur.`,
+      `La fiche de chacun : altitude, places, état indiqué, textes des contributeurs, et ${commentsMax} commentaires au plus, avec leur date et leur auteur.`,
       `Noter jusqu’à ${hutsMax} refuges dans ta sortie, avec leurs faits copiés le jour de la note.`,
       "Une fiche imprimable avec les refuges notés, sans aucun lien.",
     ],

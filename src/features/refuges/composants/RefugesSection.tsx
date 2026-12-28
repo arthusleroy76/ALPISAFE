@@ -5,7 +5,11 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef } from "react";
 import type { TrackSegment } from "@/shared/gpx/types";
 import { HUTS_MAX, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
-import { areaAlongTrack, areaAroundCenter, type HutArea, type HutComment, type NearHut } from "@/features/refuges/logique/refuges";
+import { areaAlongTrack, areaAroundCenter, type HutArea, type NearHut } from "@/features/refuges/logique/refuges";
+import { closedForBooking } from "@/features/refuges/logique/booking";
+import { providers } from "@/shared/providers";
+import { commentAge, type HutComment } from "@/features/refuges/logique/comments";
+import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { sourceDay } from "@/features/itineraires/logique/routes";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { fr } from "@/shared/i18n/fr";
@@ -18,8 +22,10 @@ const OpeningMissing = () => <p role="alert" className="notice">{fr.refuges.open
 const loading = () => null;
 const TerrainPoints = dynamic(() => import("./RefugePoints").then((module) => module.TerrainPoints).catch(() => OpeningMissing), { loading });
 const C2cPoints = dynamic(() => import("./RefugePoints").then((module) => module.C2cPoints).catch(() => OpeningMissing), { loading });
+const RefugeBooking = dynamic(() => import("./RefugeBooking").catch(() => ({ default: () => null })), { loading });
 const RefugeOpening = dynamic(() => import("./RefugeOpening").catch(() => ({ default: OpeningMissing })), { loading });
 const HOME = "https://www.refuges.info/";
+const LICENCE = "https://creativecommons.org/licenses/by-sa/2.0/deed.fr";
 /** Au-delà, le commentaire se replie : la fiche reste courte à l'ouverture. */
 const COMMENT_FOLD_AT = 280;
 
@@ -42,6 +48,9 @@ function CommentCard({ comment, link }: { comment: HutComment; link: string | nu
       <span className="hut-comment-avatar" aria-hidden="true">{initial(comment.author)}</span>
       <div className="hut-comment-body">
         <p className="hut-comment-author">{fr.refuges.commentsBy(comment.author)}</p>
+        <p className="hint">
+          {fr.refuges.commentWritten(sourceDay(comment.day), comment.day ? commentAge(comment.day, localDay(new Date())) : 0)} · <a href={LICENCE} target="_blank" rel="noopener">CC BY-SA 2.0</a>
+        </p>
         {long ? (
           <details className="more hut-comment-text">
             <summary>{fr.refuges.commentsMore}</summary>
@@ -97,6 +106,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
           : <button type="button" className="button button-primary" onClick={() => onKeep(hut)}>{fr.refuges.keep}</button>)}
       <button type="button" className="button" onClick={() => onShow(hut)}>{fr.refuges.show}</button>
       {open.opening && <RefugeOpening opening={open.opening} state={hut.state} />}
+      {providers.catalogue.enabled && !closedForBooking(hut.state) && <RefugeBooking key={hut.id} hut={hut} />}
       {open.step === "asking" && <p role="status" className="hint">{fr.refuges.sheetAsking}</p>}
       {open.step === "failed" && <p role="alert" className="notice">{fr.refuges.sheetFailed}</p>}
       {open.step === "found" && (
@@ -184,7 +194,7 @@ export function RefugesSection({ refuges, center, segments, onShow, kept = null,
           {!open && <TerrainPoints refuges={refuges} onShow={onShow} />}
           <p className="hint">{fr.refuges.access}</p>
           <p className="hint">
-            {fr.refuges.credit} <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 2.0</a>.
+            {fr.refuges.credit} <a href={LICENCE} target="_blank" rel="noopener">CC BY-SA 2.0</a>.
           </p>
         </>
       )}

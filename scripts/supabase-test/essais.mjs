@@ -1,6 +1,6 @@
 /**
  * Les essais du réseau gardiens contre le projet de test, puis le ménage des données d'essai. Avec `--garder`,
- * des habilitations et deux déclarations d'exemple restent sur les refuges fictifs, pour l'essai sur téléphone.
+ * des habilitations, deux déclarations et une demande d'exemple restent sur les refuges fictifs, pour l'essai sur téléphone.
  */
 import { fileURLToPath } from "node:url";
 import { connecterTous, ligneAdministrateur, mondeReel } from "./comptes.mjs";
@@ -13,15 +13,17 @@ export async function main(env, creerClient, ecrire, options = process.argv.slic
   const comptes = await connecterTous(porte);
   const monde = mondeReel(porte, comptes);
   const espace = await monde.appeler("administrateur", "refuge_mon_espace");
-  if (espace.erreur) {
-    throw new Arret(`refuge_mon_espace : ${espace.erreur.message}. Vérifie que les cinq migrations sont appliquées, avec supabase/essais/controle-apres-migration.sql.`);
-  }
+  const sixMigrations = "Vérifie que les six migrations sont appliquées, avec supabase/essais/controle-apres-migration.sql.";
+  if (espace.erreur) throw new Arret(`refuge_mon_espace : ${espace.erreur.message}. ${sixMigrations}`);
   if (!espace.data.administrateur) {
     throw new Arret(
       "Le compte « administrateur » n'est pas encore administrateur. Colle cette ligne dans l'éditeur SQL du projet de test, puis relance :\n" +
         ligneAdministrateur(comptes.administrateur.id),
     );
   }
+
+  const demandes = await monde.appeler("administrateur", "refuge_admin_demandes");
+  if (demandes.erreur) throw new Arret(`refuge_admin_demandes : ${demandes.erreur.message}. ${sixMigrations}`);
 
   const garder = options.includes("--garder");
   let resultats = [];
@@ -36,15 +38,18 @@ export async function main(env, creerClient, ecrire, options = process.argv.slic
     if (garder) {
       // À la limite, installer lèverait à son tour et laisserait les refuges fictifs à moitié préparés.
       if (!limite) {
-        await installer(monde);
+        const demandee = await installer(monde);
         ecrire("Gardé en base, sur les refuges fictifs :");
         for (const [role, sorte, structures] of GARDES) ecrire(`  compte « ${role} » : habilitation « ${sorte} » sur ${structures.join(" et ")}`);
         ecrire(`  sur ${GARDES[0][2][0]} : « eau : oui » publiée par le gardien, « matelas : oui » proposée par le contributeur, en attente`);
+        ecrire(demandee
+          ? `  sur ${GARDES[0][2][0]} : demande de rattachement « gardien » du compte « ordinaire », en attente`
+          : "  pas de demande d'exemple : limite de 10 demandes par compte sur 24 heures");
         ecrire("Pour l'enlever : npm run essai-supabase:menage");
       }
     } else {
       const retire = await menage(monde);
-      ecrire(`Ménage : ${retire.habilitations} habilitations et ${retire.declarations} déclarations retirées.`);
+      ecrire(`Ménage : ${retire.habilitations} habilitations et ${retire.declarations} déclarations retirées, ${retire.demandes} demandes refusées.`);
     }
   } catch (erreur) {
     if (!(erreur instanceof Frequence)) throw erreur;
