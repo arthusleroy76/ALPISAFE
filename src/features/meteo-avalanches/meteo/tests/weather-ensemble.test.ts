@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { fetchEnsemble } from "@/features/meteo-avalanches/meteo/donnees/weather";
-import { ensembleMetaUrl, ensembleUrl, parseEnsemble } from "@/features/meteo-avalanches/meteo/logique/ensemble";
+import { ensembleMetaUrl, ensembleUrl, parseEnsemble, parseSnow, SNOW_MODELS, snowUrl } from "@/features/meteo-avalanches/meteo/logique/ensemble";
 
 const base = "https://ensemble.exemple.test";
 /** Données fictives — ne pas utiliser pour une sortie : réponse réelle réduite à 48 heures, gardée pour les tests. */
@@ -110,6 +110,96 @@ describe("la réponse lue", () => {
     for (const column of Object.keys(other.hourly_units).filter((name) => name !== "time")) (other.hourly_units as Record<string, string>)[column] = "inch";
     const alone = { timezone: "GMT", hourly_units: { precipitation: "mm" }, hourly: { time: [T0], precipitation: [1] } };
     for (const bad of [null, { error: true }, other, alone]) expect(parseEnsemble(bad)).toBeNull();
+  });
+});
+
+const recordedSnow = JSON.parse(readFileSync("tests/fixtures/network/open-meteo-neige-scenarios-enregistre-2026-12-28.json", "utf8"));
+
+/** Données fictives — ne pas utiliser pour une sortie. `days` jours, trois membres, `cm` de neige par heure et par membre. */
+function snow(days: number, cm: [number, number, number], elevation = 1381) {
+  const time = Array.from({ length: days * 24 }, (_, i) => T0 + i * 3600);
+  const names = ["snowfall", "snowfall_member01", "snowfall_member02"];
+  return {
+    timezone: "Europe/Paris", elevation,
+    hourly_units: Object.fromEntries(names.map((name) => [name, "cm"])),
+    hourly: { time, ...Object.fromEntries(names.map((name, i) => [name, time.map(() => cm[i])])) },
+  };
+}
+
+describe("la neige fraîche des scénarios", () => {
+  it("demande la neige seule, à l'altitude de la maille, les modèles les plus fins d'abord", () => {
+    expect(SNOW_MODELS.map(({ id }) => id)).toEqual(["meteoswiss_icon_ch1", "meteoswiss_icon_ch2", "icon_d2", "icon_eu"]);
+    expect(Object.fromEntries(new URL(snowUrl(base, { lat: 45.92, lng: 6.87 }, SNOW_MODELS[0])).searchParams)).toEqual({
+      latitude: "45.9200", longitude: "6.8700", hourly: "snowfall", models: "meteoswiss_icon_ch1", forecast_days: "2",
+      elevation: "nan", timeformat: "unixtime", timezone: "auto",
+    });
+  });
+
+  it("donne le cumul du jour en centimètres et l'altitude de la maille", () => {
+    expect(parseSnow(snow(1, [0, 0.5, 1]))).toEqual({ elevation: 1381, members: 3, days: { "2026-12-27": { min: 0, max: 24, trimmed: null } } });
+  });
+
+  it("lit les réponses réelles : 11 scénarios sur une journée pour CH1, 21 sur deux jours pour CH2", () => {
+    const ch1 = parseSnow(recordedSnow.meteoswiss_icon_ch1)!;
+    const ch2 = parseSnow(recordedSnow.meteoswiss_icon_ch2)!;
+    expect([ch1.members, ch1.elevation, Object.keys(ch1.days).length]).toEqual([11, 1051, 1]);
+    expect([ch2.members, ch2.elevation, Object.keys(ch2.days).length]).toEqual([21, 1381, 2]);
+  });
+
+  it("sans journée complète, sans altitude ou dans une autre unité : rien", () => {
+    const short = snow(1, [1, 1, 1]);
+    for (const [name, column] of Object.entries(short.hourly)) (short.hourly as Record<string, unknown[]>)[name] = column.slice(0, 20);
+    expect(parseSnow(short)).toBeNull();
+    expect(parseSnow({ ...snow(1, [1, 1, 1]), elevation: undefined })!.elevation).toBeNull();
+    expect(parseSnow({ ...snow(1, [1, 1, 1]), hourly_units: {} })).toBeNull();
+  });
+});
+
+describe("fetchEnsemble, la neige", () => {
+  const point = { lat: 45.92, lng: 6.87 };
+  const provider = { enabled: true, url: base };
+  const outside = () => new Response(JSON.stringify({ reason: "No data is available for this location" }), { status: 400 });
+  const serve = (models: Record<string, () => Response>) => {
+    const asked: string[] = [];
+    const fetcher = async (url: string) => {
+      if (url.endsWith("meta.json")) return new Response("{}");
+      const params = new URL(url).searchParams;
+      if (params.get("hourly") !== "snowfall") return new Response(JSON.stringify(body()));
+      asked.push(params.get("models")!);
+      return (models[params.get("models")!] ?? outside)();
+    };
+    return { asked, fetcher };
+  };
+  const ok = (json: unknown) => () => new Response(JSON.stringify(json));
+
+  it("prend le plus fin pour chaque jour et s'arrête quand tous les jours sont remplis", async () => {
+    const { asked, fetcher } = serve({ meteoswiss_icon_ch1: ok(snow(1, [0, 0, 1], 1051)), meteoswiss_icon_ch2: ok(snow(2, [0, 0, 2])) });
+    const result = await fetchEnsemble(point, { provider, fetcher });
+    expect(asked).toEqual(["meteoswiss_icon_ch1", "meteoswiss_icon_ch2"]);
+    expect(result).toMatchObject({
+      status: "ok",
+      snow: {
+        failed: false,
+        days: {
+          "2026-12-27": { model: "meteoswiss_icon_ch1", elevation: 1051, members: 3, range: { max: 24 } },
+          "2026-12-28": { model: "meteoswiss_icon_ch2", elevation: 1381, range: { max: 48 } },
+        },
+      },
+    });
+  });
+
+  it("un modèle qui ne couvre pas le point n'est pas une panne : le suivant répond", async () => {
+    const { asked, fetcher } = serve({ icon_eu: ok(snow(2, [1, 1, 1])) });
+    const result = await fetchEnsemble(point, { provider, fetcher });
+    expect(asked).toEqual(SNOW_MODELS.map(({ id }) => id));
+    expect(result).toMatchObject({ status: "ok", snow: { failed: false, days: { "2026-12-27": { model: "icon_eu" } } } });
+  });
+
+  it("une panne sur la neige garde les rafales, le dit, et n'insiste pas", async () => {
+    const { asked, fetcher } = serve({ meteoswiss_icon_ch1: () => new Response("", { status: 502 }) });
+    const result = await fetchEnsemble(point, { provider, fetcher });
+    expect(asked).toEqual(["meteoswiss_icon_ch1"]);
+    expect(result).toMatchObject({ status: "ok", snow: { failed: true, days: {} } });
   });
 });
 
