@@ -2,6 +2,8 @@
 export const altitudeTexts = {
   title: "Par étages d’altitude",
   intro: "Trois altitudes côte à côte, avec le même modèle que la prévision ci-dessus. Rien ne part avant ton clic.",
+  pastDays: "Les 14 derniers jours, d’après le modèle",
+  pastDaysNotLoaded: "Ce bloc n’a pas pu se charger. Retrouve du réseau, puis recharge la page.",
   sendTrace: (coordinates: string) => `Quand tu demandes, des points de ta trace partent chez Open-Meteo (Suisse), avec l’adresse de connexion comme toute requête web : ${coordinates}. Le point choisi, lui, ne part pas dans cette demande.`,
   sendPoint: (coordinates: string) => `Quand tu demandes, les coordonnées du point choisi (${coordinates}) repartent chez Open-Meteo (Suisse), avec trois altitudes et l’adresse de connexion comme toute requête web.`,
   fallback: {
