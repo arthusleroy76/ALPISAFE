@@ -8,4 +8,6 @@ const SWISS_WARNING =
 /** Via ferrata et ski de randonnée d'OpenStreetMap. */
 const WAY_WARNING =
   "Chemin dessiné par des contributeurs, non vérifié par AlpiSafe. À ski, cette ligne ne tient compte ni de la neige, ni des avalanches, ni des crevasses du jour. En via ferrata, elle ne dit rien de l'état des câbles et des échelons, ni de l'ouverture.";
-export const routeWarning = (source: string) => (source === "ch" ? SWISS_WARNING : source === "osm-way" ? WAY_WARNING : ROUTES_WARNING);
+const OFFICIAL_WARNING =
+  "Tracé publié par un organisme public, non vérifié par AlpiSafe. La date est celle de la fiche, pas d’un relevé sur le terrain. Le balisage et l’état du sentier ne sont pas connus ici.";
+export const routeWarning = (source: string) => (source === "off" ? OFFICIAL_WARNING : source === "ch" ? SWISS_WARNING : source === "osm-way" ? WAY_WARNING : ROUTES_WARNING);

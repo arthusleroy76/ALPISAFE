@@ -42,7 +42,7 @@ export const frComparateur = {
     page: "Page de l’itinéraire",
     returns: "Retours récents",
   },
-  page: { c2c: "Voir ou corriger sur camptocamp", osm: "Voir sur OpenStreetMap", "osm-way": "Voir sur OpenStreetMap", ch: "Voir sur map.geo.admin.ch" },
+  page: { c2c: "Voir ou corriger sur camptocamp", osm: "Voir sur OpenStreetMap", "osm-way": "Voir sur OpenStreetMap", ch: "Voir sur map.geo.admin.ch", off: "Voir le jeu chez son éditeur" },
   returnsC2c: "Sorties sur camptocamp",
   returnsSki: "Sorties sur Skitour (tout le site)",
   lengthFrom: { source: "annoncée par la source, sans préciser aller simple ou aller-retour", trace: "calculée sur le tracé reçu" },

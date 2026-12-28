@@ -10,13 +10,16 @@ import { isDay } from "@/shared/validation/read";
 
 export { ROUTES_WARNING, routeWarning } from "./warning";
 
+/** Sources dont la date est celle d’une fiche ou d’une couche, pas d’un passage sur place. */
+export const isDatedLayer = (source: string) => source === "ch" || source === "off" || source === "osm-way";
+
 /** Itinéraires gardés par source et par recherche. */
 export const MAX_PER_SOURCE = 50;
 
 export type NearRoute = RouteSummary & { distanceM: number };
 
 function distance(route: RouteSummary, center: { lat: number; lng: number }): number {
-  if (route.source === "osm" || route.source === "osm-way") return route.bbox ? distanceToBboxM(center, route.bbox) : Number.POSITIVE_INFINITY;
+  if (route.source === "osm" || route.source === "osm-way" || (route.source === "off" && route.bbox)) return route.bbox ? distanceToBboxM(center, route.bbox) : Number.POSITIVE_INFINITY;
   return route.at ? haversineM({ lat: center.lat, lon: center.lng }, route.at) : Number.POSITIVE_INFINITY;
 }
 

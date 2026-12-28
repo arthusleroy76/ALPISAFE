@@ -12,7 +12,7 @@ import { lengthOf, MAX_COMPARED, MIN_COMPARED, routeKey } from "@/features/itine
 import { outingsUrlOf, pageUrlOf, SKITOUR_OUTINGS_URL } from "@/shared/validation/links";
 import { osmSearches } from "@/features/itineraires/logique/osm";
 import { skitourOn } from "@/features/itineraires/logique/skitour";
-import { isOld, routeWarning, sourceDay, MAX_PER_SOURCE } from "@/features/itineraires/logique/routes";
+import { isOld, routeWarning, sourceDay, MAX_PER_SOURCE, isDatedLayer } from "@/features/itineraires/logique/routes";
 import { entersSwitzerland } from "@/features/itineraires/logique/closures";
 import type { Closures } from "./useClosures";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
@@ -78,7 +78,7 @@ function LengthFact({ details }: { details: Loaded }) {
 }
 
 function Source({ route }: { route: RouteSummary }) {
-  return <span className="pill">{t.sources[route.source]}</span>;
+  return <span className="pill">{route.publisher ?? t.sources[route.source]}</span>;
 }
 
 /** Une ligne par fait, pictogramme et texte : l'information ne tient jamais au seul dessin. */
@@ -162,7 +162,7 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
     <p className="hint">
       {modified ? t.modified[details.source](modified) : t.noDate}
       {isOld(details.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}
-      {modified && (details.source === "ch" || details.source === "osm-way") && <>. {t.notSurvey}</>}
+      {modified && isDatedLayer(details.source) && <>. {t.notSurvey}</>}
     </p>
   );
   return (
@@ -212,6 +212,14 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
           </div>
         </>
       )}
+      {details?.note && <p className="hint">{details.note}</p>}
+      {details?.advice && (
+        <section aria-labelledby="route-advice" className="stack">
+          <h4 id="route-advice">{frTraces.adviceTitle}</h4>
+          <p>{details.advice}</p>
+          <p className="hint">{frTraces.adviceNote}</p>
+        </section>
+      )}
       {details?.prep && <RoutePrep prep={details.prep} />}
       {details && inSwitzerland && (
         <section aria-labelledby="route-closures" className="stack">
@@ -226,9 +234,10 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
       </ul>
       {details && (
         <p className="hint">
-          <a href={details.source === "c2c" ? details.licence.attributionUrl : details.pageUrl} target="_blank" rel="noopener">{t.attribution[details.source]}</a>
+          <a href={details.source === "c2c" ? details.licence.attributionUrl : details.pageUrl} target="_blank" rel="noopener">{details.source === "off" ? details.licence.name : t.attribution[details.source]}</a>
         </p>
       )}
+      {details?.source === "off" && <p className="hint"><a href={details.licence.url} target="_blank" rel="noopener">{t.licenceTextOfficial}</a></p>}
       {details?.source === "ch" && <p className="hint"><a href={details.licence.url} target="_blank" rel="noopener">{t.licenceTextSwiss}</a></p>}
       {details?.source === "c2c" && (
         <p className="hint">
@@ -261,7 +270,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
   const chosen = routes.choice && routes.choice.from === activity ? routes.choice.value : activity;
   const enabled = enabledSources();
   /** Sources qui ont répondu, pour la phrase de liste vide. */
-  const searched = search.step === "found" ? search.answer.asked.map((source) => frTraces.searched[source]).join(", ") : "";
+  const searched = search.step === "found" ? [...search.answer.asked.map((source) => frTraces.searched[source]), ...(search.answer.officialAsked ?? [])].join(", ") : "";
   const refreshing = search.step === "found" && !!search.refreshing;
   const all = search.step === "found" ? search.answer.routes : [];
   const filtered = applyFilters(all, routes.filters);
@@ -304,7 +313,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
       {open ? <h2 id="routes-title" className="sr-only">{t.title}</h2> : (
         <>
           <h2 id="routes-title">{t.zoneTitle}</h2>
-          <p className="hint">{enabled.includes("ch") ? frTraces.lead : t.lead} <More>{t.sent(enabled.filter((source) => source !== "ch").map((source) => t.sources[source]).join(" et "), enabled.includes("c2c"))}{enabled.includes("ch") && ` ${frTraces.sentSwiss}`}</More></p>
+          <p className="hint">{enabled.includes("ch") ? frTraces.lead : t.lead} <More>{t.sent(enabled.filter((source) => source !== "ch").map((source) => t.sources[source]).join(" et "), enabled.includes("c2c"))}{enabled.includes("ch") && ` ${frTraces.sentSwiss}`}{(providers.routes.paca?.enabled || providers.routes.hg?.enabled) && ` ${frTraces.sentOfficial}`}</More></p>
           <div className="results-filter">
             <div className="field">
               <label>
@@ -332,6 +341,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
           )}
           {search.answer.missing.map((source) => <p key={source} role="alert" className="notice">{t.missing[source]}</p>)}
           {search.answer.busy.map((source) => <p key={source} role="alert" className="notice">{t.busy[source]}</p>)}
+          {search.answer.notes?.map((note) => <p key={note} role="alert" className="notice">{note}</p>)}
           {search.answer.copies > 0 && <p className="hint">{t.copies(search.answer.copies)}</p>}
           {search.answer.swissCut > 0 && <p className="hint">{frTraces.swissCut(MAX_PER_SOURCE, search.answer.swissCut)}</p>}
           {search.answer.waysCut && <p className="hint">{t.waysCut}</p>}
@@ -344,7 +354,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
       )}
       <p role="status" className="hint">
         {(search.step === "asking" || refreshing) && t.asking}
-        {search.step === "found" && !open && !refreshing && frTraces.found(all.length, search.area.center, searched, all.filter((route) => route.source === "ch").length)}
+        {search.step === "found" && !open && !refreshing && frTraces.found(all.length, search.area.center, searched, all.filter((route) => !Number.isFinite(route.distanceM)).length)}
         {search.step === "found" && !open && !refreshing && filtered.active.length > 0 && (
           <> {filtered.shown.length ? t.filters.count(filtered.shown.length, all.length) : t.filters.none(all.length)}</>
         )}
@@ -398,7 +408,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
                     <button type="button" className="route-row" data-route={`${route.source}-${route.id}`} onClick={() => void routes.show(route)}>
                       <strong className="route-name"><Icon name={activityIconOf(route.activities)} size={18} /> {route.name}</strong>
                       <span>
-                        <Source route={route} />{route.activities.length > 0 && ` · ${activitiesOf(route)}`} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : route.source === "ch" ? frTraces.inArea : t.noPosition}
+                        <Source route={route} />{route.activities.length > 0 && ` · ${activitiesOf(route)}`} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : route.source === "ch" || route.source === "off" ? frTraces.inArea : t.noPosition}
                         {!route.hasGeometry && <> · <span className="pill">{t.noTrace}</span></>}
                       </span>
                       <span>{[gradesOf(route, true), heights].filter(Boolean).join(" · ")}</span>

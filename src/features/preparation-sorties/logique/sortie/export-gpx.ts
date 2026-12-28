@@ -50,7 +50,7 @@ function originMetadata(name: string, origin: RouteOrigin): string {
   const authors = origin.authors ?? [];
   const contributors = authors.map((name) => `<alpisafe:contributor ${attribute("name", name)}/>`).join("");
   // camptocamp demande de nommer chaque contributeur ; sans les noms, la page qui les liste.
-  const credit = origin.source !== "c2c" ? CONTRIBUTORS[origin.source]
+  const credit = origin.source === "off" ? origin.licence.name : origin.source !== "c2c" ? CONTRIBUTORS[origin.source]
     : authors.length > 0 ? `${authors.join(", ")} (${CONTRIBUTORS.c2c})` : "contributeurs : voir la page camptocamp";
   const grades = origin.grades.map((g) => `<alpisafe:grade ${attribute("scale", g.scale)} ${attribute("value", g.value)}/>`).join("");
   return [

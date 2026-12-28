@@ -1,12 +1,13 @@
 import type { RouteActivity, RouteDetails, RouteSummary } from "@/features/itineraires/logique/c2c";
 import { areaAround, type Bbox } from "@/shared/geo/geo";
 import { osmSearches, parseOverpassList, parseOverpassRoute } from "@/features/itineraires/logique/osm";
-import { routesNear, type NearRoute } from "@/features/itineraires/logique/routes";
+import { navarreSummaries, officialKeyOf, officialTouched, OFFICIAL, parseNavarre, type OfficialKey } from "@/features/itineraires/logique/official";
+import { MAX_PER_SOURCE, routesNear, type NearRoute } from "@/features/itineraires/logique/routes";
 import { providers as configured, type Providers } from "@/shared/providers";
 
 type Source = "c2c" | "osm" | "ch";
 /** `copies` : tracés OpenStreetMap recopiés de camptocamp, masqués ; `swissCut` : la liste officielle dépasse le plafond ; `waysCut` : des chemins seuls manquent à la liste ; `unloaded` : la recherche n’a pas pu se charger, rien n’est parti. */
-export type RoutesList = { routes: NearRoute[]; missing: Source[]; busy: Source[]; askedAt: number; asked: Source[]; copies: number; swissCut: number; waysCut: boolean; unloaded?: true };
+export type RoutesList = { routes: NearRoute[]; missing: Source[]; busy: Source[]; askedAt: number; asked: Source[]; copies: number; swissCut: number; waysCut: boolean; unloaded?: true; officialAsked?: string[]; notes?: string[] };
 export type RouteSheet = { status: "ok"; route: RouteDetails & { cut?: boolean; gaps?: boolean } } | { status: "failed" | "busy" };
 /** Itinéraires camptocamp cherchés par leur nom. */
 export type RouteNameSearch = { status: "ok"; routes: RouteSummary[] } | { status: "failed" | "busy" };
@@ -20,6 +21,9 @@ type Options = {
 type Answer<T> = { status: "ok"; value: T } | { status: "busy" | "failed" };
 
 const RELAY = "/api/itineraires/c2c";
+const OFFICIAL_RELAY = "/api/itineraires/officiels";
+/** Une source officielle lente ne retient pas la liste plus longtemps. */
+const OFFICIAL_LIMIT_MS = 25_000;
 /** Overpass, par le relais du serveur : deux essais de 25 s au plus de son côté. */
 const OSM_RELAY = "/api/osm";
 /** Au millième de degré, vers l'extérieur : des recherches voisines tombent sur les mêmes réponses gardées. */
@@ -30,7 +34,8 @@ const thousandth = (bbox: Bbox): Bbox => {
 };
 
 /**
- * camptocamp et OpenStreetMap (Overpass) par un relais du serveur, La Suisse à pied directement chez geo.admin.ch.
+ * camptocamp, OpenStreetMap (Overpass), Chemins des Parcs et la Haute-Garonne par un relais du serveur, La Suisse à pied
+ * directement chez geo.admin.ch, le GR 11 de Navarre dans un fichier du site.
  * Gardé le temps de la page, sauf les échecs.
  */
 export function createRoutes({ provider = configured.routes, fetcher = fetch, now = Date.now, timeoutMs }: Options = {}) {
@@ -63,6 +68,33 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
   const overpass = <T>(params: Record<string, string>, parse: (json: unknown) => T | null) =>
     relayed(`${OSM_RELAY}?${new URLSearchParams(params)}`, 60_000, "le relais OpenStreetMap", (body) => parse(body.data));
   const relayUrl = (params: Record<string, string>) => `${RELAY}?${new URLSearchParams(params)}`;
+  const officialUrl = (params: Record<string, string>) => `${OFFICIAL_RELAY}?${new URLSearchParams(params)}`;
+  /** Le GR 11 de Navarre est un fichier du site, préparé par script : rien ne part chez l'éditeur. */
+  const navarre = () =>
+    ask<NonNullable<ReturnType<typeof parseNavarre>>>(provider.nav!.url, OFFICIAL_LIMIT_MS, "le fichier du GR 11", async (response) => {
+      const routes = response.ok ? parseNavarre(await response.json()) : null;
+      return routes ? { status: "ok" as const, value: routes } : { status: "failed" as const };
+    });
+  const officialList = async (key: OfficialKey, bbox: Bbox): Promise<Answer<RouteSummary[]>> => {
+    if (key === "nav") {
+      const answer = await navarre();
+      return answer.status === "ok" ? { status: "ok", value: navarreSummaries(answer.value, bbox) } : answer;
+    }
+    return relayed(officialUrl({ source: key, bbox: bbox.join(",") }), OFFICIAL_LIMIT_MS, OFFICIAL[key].label, (body) =>
+      Array.isArray(body.routes) ? (body.routes as RouteSummary[]) : null);
+  };
+  const officialSheet = async (summary: RouteSummary): Promise<RouteSheet> => {
+    const key = officialKeyOf(summary.id);
+    if (!key) return { status: "failed" };
+    if (key === "nav") {
+      const answer = await navarre();
+      const route = answer.status === "ok" ? answer.value.find((known) => known.id === summary.id) : undefined;
+      return route ? { status: "ok", route } : { status: "failed" };
+    }
+    const params: Record<string, string> = key === "hg" ? { source: key, name: summary.name } : { source: key, id: String(summary.id) };
+    const answer = await relayed(officialUrl(params), OFFICIAL_LIMIT_MS, OFFICIAL[key].label, (body) => (body.route ? (body.route as RouteDetails) : null));
+    return answer.status === "ok" ? { status: "ok", route: answer.value } : { status: answer.status };
+  };
   /** La Suisse à pied et les chemins seuls, chargés à la demande. */
   const traces = () => import("./traces");
   const swissOptions = { provider: provider.ch, fetcher, now, timeoutMs };
@@ -77,6 +109,9 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
       // Chargé avant tout envoi : s'il manque, rien ne part et aucune source n'est dite muette.
       const readers = wanted.some((source) => source !== "c2c") ? await traces().catch(() => null) : undefined;
       if (readers === null) return { routes: [], missing: [], busy: [], asked: [], copies: 0, swissCut: 0, waysCut: false, unloaded: true, askedAt: now() };
+      // Randonnée seulement, et seulement les sources dont le territoire touche la zone.
+      const officials = activity === "" || activity === "randonnee" ? officialTouched(bbox).filter((key) => provider[key]?.enabled) : [];
+      const officialAnswers = Promise.all(officials.map((key) => officialList(key, bbox)));
       const answers = await Promise.all(
         wanted.map(async (source) => {
           if (source === "c2c") return relay(relayUrl({ bbox: bbox.join(","), activity }), (body) => (Array.isArray(body.routes) ? { routes: body.routes as RouteSummary[], cut: body.cut === true } : null));
@@ -120,7 +155,19 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
           lists.push(...split.lists);
         }
       }
-      return { routes: routesNear(lists, center), missing, busy, asked, copies, swissCut, waysCut, askedAt: now() };
+      const officialAsked: string[] = [];
+      const notes: string[] = [];
+      for (const [index, answer] of (await officialAnswers).entries()) {
+        const { label } = OFFICIAL[officials[index]];
+        if (answer.status !== "ok") {
+          notes.push(answer.status === "busy" ? `${label} : trop de demandes à la fois, ses itinéraires manquent à la liste. Réessaie dans un moment.` : `${label} : pas de réponse lisible, ses itinéraires manquent à la liste.`);
+          continue;
+        }
+        officialAsked.push(label);
+        if (answer.value.length > MAX_PER_SOURCE) notes.push(`${label} : ${answer.value.length} itinéraires dans la zone, seuls ${MAX_PER_SOURCE} sont dans la liste.`);
+        lists.push(answer.value);
+      }
+      return { routes: routesNear(lists, center), missing, busy, asked, copies, swissCut, waysCut, officialAsked, notes, askedAt: now() };
     },
     /** Itinéraires camptocamp dont le nom correspond au texte, par le relais : jamais OpenStreetMap, jamais sans que la personne l'ait demandé. */
     async search(query: string, activity: RouteActivity | ""): Promise<RouteNameSearch> {
@@ -129,6 +176,7 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
       return answer.status === "ok" ? { status: "ok", routes: answer.value } : { status: answer.status };
     },
     async details(summary: RouteSummary, area: { bbox: Bbox }): Promise<RouteSheet> {
+      if (summary.source === "off") return officialSheet(summary);
       if (summary.source === "ch") {
         try {
           return await (await traces()).createSwiss(swissOptions).route(summary.id);

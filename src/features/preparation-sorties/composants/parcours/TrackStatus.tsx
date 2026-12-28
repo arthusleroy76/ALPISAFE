@@ -40,10 +40,10 @@ export function TrackStatus({ outing, track }: { outing: SavedOuting; track: Par
     <div className="prep-track stack">
       {origin ? (
         <>
-          <p className="prep-track-state"><span className="prep-track-line" aria-hidden="true" />{origin.source === "ch" ? t.official : t.contributed}</p>
+          <p className="prep-track-state"><span className="prep-track-line" aria-hidden="true" />{origin.source === "ch" || origin.source === "off" ? t.official : t.contributed}</p>
           <p className="hint">{routeWarning(origin.source)}</p>
           <p className="hint prep-links">
-            <a href={origin.source === "c2c" ? origin.licence.attributionUrl : origin.pageUrl} target="_blank" rel="noopener">{fr.routes.attribution[origin.source]}</a>
+            <a href={origin.source === "c2c" ? origin.licence.attributionUrl : origin.pageUrl} target="_blank" rel="noopener">{origin.source === "off" ? origin.licence.name : fr.routes.attribution[origin.source]}</a>
             <a href={origin.pageUrl} target="_blank" rel="noopener">{fr.routes.page[origin.source]}</a>
           </p>
           {origin.source === "c2c" && <RouteCredit origin={origin} />}

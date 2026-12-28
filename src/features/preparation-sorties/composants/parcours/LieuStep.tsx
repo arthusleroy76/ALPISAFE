@@ -38,8 +38,8 @@ const ZONE_SHOWN = 12;
 const RESUME_SHOWN = 3;
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
 /** Les sources réellement demandées, qu'elles aient répondu ou non. */
-const sourceNames = ({ asked, missing, busy }: RoutesList) =>
-  (["c2c", "osm", "ch"] as const).filter((source) => [...asked, ...missing, ...busy].includes(source)).map((source) => fr.routes.sources[source]).join(", ").replace(/, ([^,]*)$/, " et $1");
+const sourceNames = ({ asked, missing, busy, officialAsked = [] }: RoutesList) =>
+  (["c2c", "osm", "ch"] as const).filter((source) => [...asked, ...missing, ...busy].includes(source)).map((source): string => fr.routes.sources[source]).concat(officialAsked).join(", ").replace(/, ([^,]*)$/, " et $1");
 
 function Resume({ current }: { current: string | null }) {
   const { outings, status } = useSavedOutings();
@@ -216,7 +216,7 @@ function Body({ head }: { head: ReactNode }) {
         <section className="prep-zone-results" aria-labelledby="prep-zone">
           <h2 id="prep-zone" className="prep-kicker">{t.zoneTitle}</h2>
           <p role="status" className="hint">
-            {search.step === "asking" ? t.zoneAsking : !search.answer.unloaded && !search.answer.routes.length && !search.answer.missing.length && !search.answer.busy.length ? t.zoneNone : ""}
+            {search.step === "asking" ? t.zoneAsking : !search.answer.unloaded && !search.answer.routes.length && !search.answer.missing.length && !search.answer.busy.length && !search.answer.notes?.length ? t.zoneNone : ""}
           </p>
           {search.step === "found" && (
             <>
@@ -244,6 +244,7 @@ function Body({ head }: { head: ReactNode }) {
               </ul>
               {search.answer.routes.length > zone.length && <p className="hint">{t.zoneCut(zone.length, search.answer.routes.length)}</p>}
               {search.answer.swissCut > 0 && <p className="hint">{t.swissCut(search.answer.swissCut, MAX_PER_SOURCE)}</p>}
+              {search.answer.notes?.map((note) => <p key={note} role="alert" className="notice notice-warn">{note}</p>)}
               {search.answer.copies > 0 && <p className="hint">{fr.routes.copies(search.answer.copies)}</p>}
               {search.answer.waysCut && <p className="hint">{fr.routes.waysCut}</p>}
               {zone.length > 0 && <p className="hint">{fr.routes.credit([...new Set(zone.map((found) => found.source))])}</p>}

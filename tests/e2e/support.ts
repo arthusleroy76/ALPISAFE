@@ -487,6 +487,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (url.pathname === "/api/routes/bison") {
             return network.down.has("bison") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: bisonBody(network.down) });
           }
+          // Sentiers officiels : aucune zone des parcours n'en attend, sauf ceux qui remplacent ce simulacre.
+          if (url.pathname === "/api/itineraires/officiels") return route.fulfill({ json: { status: "ok", routes: [] } });
           if (url.pathname === "/api/webcams") {
             return network.down.has("webcams") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: webcamsBody(network.down.has("webcams-empty")) });
           }

@@ -39,6 +39,8 @@ export type RouteSummary = {
   /** Longueur en mètres, et d'où elle vient : annoncée par la source, ou calculée sur le tracé reçu. Absente : inconnue. */
   lengthM?: number | null;
   lengthFrom?: "source" | "trace";
+  /** Sentier officiel : le nom court de son jeu. */
+  publisher?: string;
 };
 /** Ce qui sert à préparer, tel que la fiche l'écrit ; `null` ou vide : non renseigné. */
 export type RoutePrep = {
@@ -59,6 +61,9 @@ export type RouteDetails = RouteSummary & {
   licence: { name: string; url: string; attributionUrl: string };
   /** Contributeurs de la fiche chez camptocamp, à nommer (CC BY-SA) ; absent ou vide : non lus. */
   authors?: string[];
+  /** Sentier officiel : conseil permanent de l'éditeur, et précision sur la date. */
+  advice?: string;
+  note?: string;
   links: Array<{ label: string; url: string }>;
   segments: Position[][];
 };

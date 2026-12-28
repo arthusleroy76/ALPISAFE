@@ -3,7 +3,7 @@ import { fr } from "@/shared/i18n/fr";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
 import type { GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
-import { isOld, sourceDay } from "@/features/itineraires/logique/routes";
+import { isOld, sourceDay, isDatedLayer } from "@/features/itineraires/logique/routes";
 import { routeWarning } from "@/features/itineraires/logique/warning";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { computeStats } from "@/shared/trace/stats";
@@ -110,10 +110,10 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
     table(null, [
       ["Source", t.sources[origin.source]],
       ["Itinéraire", origin.name],
-      ["Date de la source", `${modified}${isOld(origin.modified, thisYear) ? ` (${t.old})` : ""}${origin.modified && (origin.source === "ch" || origin.source === "osm-way") ? `. ${t.notSurvey}` : ""}`],
+      ["Date de la source", `${modified}${isOld(origin.modified, thisYear) ? ` (${t.old})` : ""}${origin.modified && isDatedLayer(origin.source) ? `. ${t.notSurvey}` : ""}`],
       ["Copié dans AlpiSafe le", day(origin.copied)],
       ["Cotations de la source", origin.grades.length ? origin.grades.map((g) => t.grade(g.value, g.scale)).join(" ; ") : t.ungraded],
-      ["Attribution", t.attribution[origin.source]],
+      ["Attribution", origin.source === "off" ? origin.licence.name : t.attribution[origin.source]],
       ...(origin.source === "c2c" ? [["Contributeurs", origin.authors?.join(", ") || t.noAuthors], ["Historique et auteurs", origin.licence.attributionUrl]] : []),
       ["Licence", origin.licence.url],
       ["Page d’origine", origin.pageUrl],

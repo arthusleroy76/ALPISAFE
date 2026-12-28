@@ -606,3 +606,21 @@ Vercel (hébergement) et Supabase (base, comptes, stockage, temps réel) sont en
 ## Via ferrata et ski de randonnée d’OpenStreetMap (branchés le 28/12/2026)
 
 Même source, mêmes instances et même licence ODbL que les sentiers balisés : chemins `highway=via_ferrata` et `piste:type=skitour`, par le relais `/api/osm`, avec l’activité « via ferrata », « ski de randonnée » ou « toutes ». Cotation (`via_ferrata_scale`, `piste:difficulty`) reprise telle quelle, seulement quand elle est écrite. Un chemin qui porte `source=c2c` est masqué quand la liste camptocamp, entière, porte un itinéraire de la même activité. Les valeurs de cotation sont expliquées à l’écran d’après les pages `Key:piste:difficulty` et `Key:via_ferrata_scale` du wiki OpenStreetMap et les échelles à ski et de via ferrata du CAS, lues le 28/12/2026 (adresses dans `superpowers/specs/2026-12-28-longueur-et-traces-design.md`). La relation donne aussi sa balise `distance` (longueur annoncée), lue seulement quand elle est écrite en kilomètres.
+
+## Sentiers officiels (branchés le 28/12/2026)
+
+| Jeu | Adresse lue | Licence lue | Attribution affichée | Date montrée | Coût et limites |
+|---|---|---|---|---|---|
+| Chemins des Parcs, PNR de Provence-Alpes-Côte d'Azur (WFS DataSud, couche `itineraires-de-randonnees-a-pied-a-velo-a-vtt-et-a-cheval`), relais du serveur | https://www.datasud.fr/fr/indexer/service/ckan/api/3/action/package_show?id=parcs-naturels-regionaux-region-sud-itineraires-randonnees (`license_id` `lov2`) | Licence Ouverte 2.0 | Parcs naturels régionaux de Provence-Alpes-Côte d'Azur, Chemins des Parcs, nom du parc | `date_update` de la fiche | Gratuit, sans clé ; `X-Concurrent-Limit-User: 6` et deux cookies posés, d'où le relais ; réponses lentes le jour de la lecture (11 Mo jamais reçus entiers en 600 s) |
+| PDIPR de la Haute-Garonne (Opendatasoft), relais du serveur | https://data.haute-garonne.fr/api/explore/v2.1/catalog/datasets/itineraires-promenades-randonnees-haute-garonne (`license` « Licence Ouverte v2.0 (Etalab) ») | Licence Ouverte 2.0 | Conseil départemental de la Haute-Garonne, Direction de la transition écologique | `modified` du jeu entier | Gratuit, sans clé ; 50 000 appels par jour annoncés en en-tête |
+| GR 11 en Navarre (WFS IDENA, `IDENA:DOTACI_Lin_GR11`), fichier préparé par `scripts/sentiers-officiels.mjs` | https://idena.navarra.es/metadata/spaSITNADOTACI_Lin_GR11.xml et https://geoportal.navarra.es/es/aviso-legal (fiche de la couche : information fournie par la Federación Navarra de Deportes de Montaña y Escalada) | CC BY 4.0 | « Fuente de los datos: SITNA – Gobierno de Navarra », « Información geográfica propiedad del Gobierno de Navarra » (formule de la fiche) et la fédération | `BEGINLIFE` de la couche (23/10/2024) | Gratuit, sans clé ; `robots.txt` n'exclut pas `/ogc/wfs` ni cette fiche ; 58 s pour la couche. Coordonnées arrondies à 5 décimales (environ 1 m). Liens `senderos.nafarmendi.org` : licence non lue, lien seulement |
+
+Aucun de ces jeux ne dit le balisage ni l'état du sentier.
+
+### Non branchés (lot 33)
+
+- **Vénétie, sentiers alpins** (`rv:c1013172_sentalpini`, IODL 2.0) : un essai sans zone, 2,3 Mo reçus en 300 s pour 889 sentiers. Trop lent pour le relais comme pour un fichier préparé ce jour-là. À reprendre par paquets.
+- **Isère, Vorarlberg** : tronçons sans nom d'itinéraire.
+- **Haute-Savoie, Vercors, Piémont, Lombardie, Vallée d'Aoste** : archives à préparer, millésimes à lire.
+- **Tyrol** : la licence demande un courriel que seule la personne peut envoyer.
+- **Trentin** : accord à demander.

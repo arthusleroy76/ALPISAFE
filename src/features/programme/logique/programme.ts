@@ -24,7 +24,7 @@ const PLACE_MAX = 120;
 const HUT_NAME_MAX = 120;
 const NOTE_MAX = 600;
 
-const SOURCES: readonly PrepPlace["source"][] = ["alpisafe", "ign", "osm", "c2c", "gpx", "carte", "osm-way", "ch"];
+const SOURCES: readonly PrepPlace["source"][] = ["alpisafe", "ign", "osm", "c2c", "gpx", "carte", "osm-way", "ch", "off"];
 const BOOKINGS: readonly Booking[] = ["a-faire", "demandee", "confirmee", "complet"];
 
 export type Programme = {
@@ -232,11 +232,12 @@ export function placeCoordinates({ lat, lng, source }: NonNullable<Programme["pl
 /** La source du lieu ; pour un itinéraire en ligne, son crédit et les adresses reconstruites depuis le numéro. */
 export function creditOf({ source, id }: NonNullable<Programme["place"]>): { text: string; links: { label: string; href: string }[] } {
   if (!isRouteSource(source)) return { text: t.sources[source], links: [] };
-  const licence = { label: t.licences[source], href: LICENCE_URLS[source] };
+  // Sentiers officiels : la licence dépend du jeu, sa page la dit.
+  const licences = LICENCE_URLS[source] ? [{ label: t.licences[source], href: LICENCE_URLS[source] }] : [];
   const text = fr.routes.attribution[source];
-  if (id === null) return { text, links: [licence] };
+  if (id === null) return { text, links: licences };
   const authors = source === "c2c" ? [{ label: t.authors, href: historyUrlOf(source, id) }] : [];
-  return { text, links: [...authors, { label: t.pages[source], href: pageUrlOf(source, id) }, licence] };
+  return { text, links: [...authors, { label: t.pages[source], href: pageUrlOf(source, id) }, ...licences] };
 }
 
 export function programmeText(programme: Programme): string {
