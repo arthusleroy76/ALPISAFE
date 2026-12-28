@@ -6,7 +6,7 @@ import { JsonLd } from "@/shared/seo/JsonLd";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
 import { frConditions } from "@/shared/i18n/fr-conditions";
-import { providers } from "@/shared/providers";
+import { providers, waterAvailable } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
 const t = frConditions.tool;
@@ -18,7 +18,7 @@ export const metadata: Metadata = pageMetadata({
 });
 
 export default function OutilConditionsPage() {
-  if (!providers.hubeau.enabled && !providers.weather.enabled) notFound();
+  if (!waterAvailable && !providers.weather.enabled) notFound();
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: frConditions.page.label, path: "/fr/outils/debits-et-glace" }])} />
