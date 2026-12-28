@@ -1,13 +1,23 @@
 /**
- * Zones protégées lues pour une trace : zones de tranquillité de la faune (Suisse et Liechtenstein, OFEV et cantons),
- * réserves naturelles et cœurs de parcs nationaux (France, MNHN). Conditions : `docs/sources-et-licences.md`.
+ * Zones lues pour une trace : réserves, arrêtés de protection et cœurs de parcs (France), faune et avis de tir (Suisse),
+ * faune (Vorarlberg), parcs (Tyrol du Sud). Conditions : `docs/sources-et-licences.md`.
  * `null` : réponse illisible. Elle ne doit jamais se lire « aucune zone ».
  */
 import { object, text } from "@/shared/validation/read";
 import { firstContact, type MultiPolygon, type Point, type Segments } from "./geometry";
 
 export type Bounds = [number, number, number, number];
-export type ZoneKind = "tranquillite" | "reserve-nationale" | "perimetre-reserve" | "reserve-corse" | "coeur-parc" | "reserve-integrale";
+export type ZoneKind =
+  | "tranquillite" | "reserve-nationale" | "perimetre-reserve" | "reserve-corse" | "coeur-parc" | "reserve-integrale"
+  | "biotope" | "reserve-regionale" | "reserve-chasse" | "reserve-biologique" | "district-franc" | "avis-tir"
+  | "quietude-vorarlberg" | "parc-naturel-bolzano" | "parc-national-bolzano";
+
+export const SOURCE_IDS = [
+  "fr-mnhn", "fr-apb", "fr-rnr", "fr-rncfs", "fr-rb", "ch-tranquillite", "ch-districts", "ch-tirs", "at-vorarlberg", "it-bolzano",
+] as const;
+export type SourceId = (typeof SOURCE_IDS)[number];
+export type Area = "fr" | "ch" | "at" | "it";
+export const areaOf = (id: SourceId) => id.slice(0, 2) as Area;
 
 export type Zone = {
   id: string;
@@ -20,6 +30,11 @@ export type Zone = {
   note: string | null;
   canton: string | null;
   link: string;
+  /** Date portée par la donnée, et ce qu'elle date ; absente ou `null` quand la source n'en donne pas. */
+  date?: { of: "contour" | "creation" | "decision" | "revision"; value: string } | null;
+  /** Avis de tir seulement : les jours annoncés avec tir dans la réponse. Une liste vide ne dit pas qu'il n'y en a pas. */
+  shots?: string[];
+  phone?: string | null;
 };
 export type Candidate = Zone & { geometry: MultiPolygon };
 /** Zone que le tracé touche, avec le premier point de contact. */
@@ -33,8 +48,10 @@ export type TouchedZone = Zone & { at: Point };
 const OPEN_CANTONS = new Set(["AR", "BE", "BL", "FL", "FR", "GL", "GR", "LU", "SO", "SZ", "TI", "UR", "VS", "ZG"]);
 const SWISS_MAP = "https://map.geo.admin.ch/?lang=fr&layers=ch.bafu.wrz-wildruhezonen_portal";
 
-/** Rectangles larges des deux pays : ils évitent une demande inutile, ils ne disent pas dans quel pays on est. */
-export const COUNTRY_BOUNDS: Record<"ch" | "fr", Bounds> = { ch: [5.9, 45.8, 10.7, 47.9], fr: [-5.6, 41.2, 9.8, 51.2] };
+/** Rectangles larges : ils évitent une demande inutile, ils ne disent pas dans quel pays on est. */
+export const AREA_BOUNDS: Record<Area, Bounds> = {
+  fr: [-5.6, 41.2, 9.8, 51.2], ch: [5.9, 45.8, 10.7, 47.9], at: [9.52, 46.84, 10.24, 47.6], it: [10.38, 46.21, 12.48, 47.1],
+};
 export const overlaps = (a: Bounds, b: Bounds) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 
 /** Rectangle de la trace, élargi au centième de degré (environ 1 km) : c'est tout ce qui est envoyé. */
@@ -62,14 +79,14 @@ export function traceBounds(segments: Segments): Bounds | null {
 }
 
 const isPoint = (value: unknown) => Array.isArray(value) && Number.isFinite(value[0]) && Number.isFinite(value[1]);
-function polygons(geometry: unknown): MultiPolygon | null {
+export function polygons(geometry: unknown): MultiPolygon | null {
   const { type, coordinates } = object(geometry);
   const all = type === "Polygon" ? [coordinates] : type === "MultiPolygon" ? coordinates : null;
   const readable = Array.isArray(all) && all.length > 0 && all.every((rings) => Array.isArray(rings) && rings.every((ring) => Array.isArray(ring) && ring.every(isPoint)));
   return readable ? (all as MultiPolygon) : null;
 }
 
-const https = (value: unknown, fallback: string) => (text(value).startsWith("https://") ? text(value) : fallback);
+export const https = (value: unknown, fallback: string) => (text(value).startsWith("https://") ? text(value) : fallback);
 
 /** `hidden` : contours de cantons non repris. Ils servent à dire qu'une zone est touchée, jamais à la décrire. */
 export type Candidates = { zones: Candidate[]; hidden: MultiPolygon[] };
