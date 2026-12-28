@@ -135,4 +135,10 @@ describe("nombres incohérents", () => {
     expect(mixed.claims).toEqual([other]);
     expect(mixed.withheld.map((c) => c.value)).toEqual(["4", "5"]);
   });
+
+  it("deux capacités dont une seule est dépassée : les trois nombres sont retirés", () => {
+    const { claims, withheld } = withoutIncoherentPlaces([places("capacite", "10"), places("capacite", "40"), places("capaciteHiver", "30")]);
+    expect(claims).toEqual([]);
+    expect(withheld.map((c) => c.value)).toEqual(["10", "40", "30"]);
+  });
 });

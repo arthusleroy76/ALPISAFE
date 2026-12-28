@@ -71,7 +71,7 @@ Règles communes, inchangées : une balise absente ou d'une valeur qui n'est pas
 
 L'égalité (61 fiches, dont 52 refuges) n'est pas traitée par une règle, car elle est normale pour une cabane ouverte toute l'année sans gardien. Le rapport liste les refuges concernés, à vérifier à la source.
 
-Deux nombres douteux ont été repérés sans être retenus : Rifugio Bosio-Galli (OpenStreetMap : 50 et 50 ; la page <https://www.bergwelten.com/h/rifugio-bosio-galli>, sans date, lue le 28/12/2026, donne un local d'hiver de 6 places) et Rifugio Gerli Porro (60 et 60 ; aucun autre chiffre lu directement). Les retenir demanderait une liste de valeurs écartées à la main, un mécanisme qui n'existe pas : la décision est laissée à la personne.
+Deux nombres douteux restent publiés : Rifugio Bosio-Galli (OpenStreetMap : 50 et 50 ; la page <https://www.bergwelten.com/h/rifugio-bosio-galli>, sans date, lue le 28/12/2026, donne un local d'hiver de 6 places) et Rifugio Gerli Porro (60 et 60 ; aucun autre chiffre lu directement). Les retirer demanderait une liste de valeurs écartées à la main, un mécanisme qui n'existe pas : la décision est laissée à la personne.
 
 **Doublons et identifiants.** Les nouveaux champs ne changent pas le choix de la fiche gardée dans une paire. Après l'import : mêmes 7 807 identifiants, aucun ajout, aucune disparition, aucune fiche fondue.
 
