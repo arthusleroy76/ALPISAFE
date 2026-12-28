@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { createZones } from "@/features/zones-protegees/donnees/zones";
 import { parseSpain } from "@/features/zones-protegees/logique/layers";
+import { touched } from "@/features/zones-protegees/logique/zones";
 
 /** Carré autour d'un point réel du parc : le fichier préparé n'est pas lu ici. */
 const square = (lng: number, lat: number, half = 0.02) => ({
@@ -75,5 +77,23 @@ describe("espaces protégés des Pyrénées espagnoles", () => {
   it("sans date de préparation ou tolérance, le fichier est tenu pour illisible", () => {
     expect(parseSpain({ ...FILE, prepared: undefined })).toBeNull();
     expect(parseSpain({ ...FILE, tolerance: undefined })).toBeNull();
+  });
+});
+
+describe("fichier livré", () => {
+  const text = readFileSync("public/zones/pyrenees-espagne.json", "utf8");
+  const zones = parseSpain(JSON.parse(text))!;
+  const at = (lon: number, lat: number) => touched(zones, line([lon, lat], [lon + 0.001, lat])).map((zone) => zone.name);
+
+  it("reste sous 1,5 Mo", () => {
+    expect(text.length).toBeLessThan(1_500_000);
+  });
+
+  it("place Ordesa, Aigüestortes et Larra là où ils sont, et rien à Chamonix ni à Jaca", () => {
+    expect(at(0.041, 42.648)).toContain("Ordesa y Monte Perdido");
+    expect(at(1.0, 42.585)).toContain("Aigüestortes i Estany de Sant Maurici");
+    expect(at(-0.77, 42.96)).toContain("Larra");
+    expect(at(6.87, 45.92)).toEqual([]);
+    expect(at(-0.549, 42.57)).toEqual([]);
   });
 });

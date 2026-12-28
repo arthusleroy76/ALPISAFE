@@ -12,8 +12,8 @@ seulement si le rectangle de la trace atteint l'emprise. Rien de la trace n'est 
 - **Emprise** : de -2 à 3,35 de longitude, de 42 à 43,35 de latitude. Elle prend les Pyrénées et leurs avant-monts
   (Montsec, Guara, Cadí) et laisse Montseny, Montserrat et Moncayo. Un espace qui la touche est gardé entier.
 - **Espaces gardés** : appellations commençant par « Parque Nacional », « Parque Natural », « Parque Regional »,
-  « Reserva Natural », « Reserva Integral » ou « Monumento Natural ». Écartés : paysages protégés, zones
-  périphériques, enclaves naturelles, Natura 2000, PEIN.
+  « Reserva Natural », « Reserva Integral » ou « Monumento Natural ». Écartés : paysages protégés, « Paraje
+  Natural de Interés Nacional » de Catalogne, zones périphériques, enclaves naturelles, Natura 2000, PEIN.
 - **Contours** : simplifiés à 20 m, reprojetés de l'EPSG:25830, arrondis à 5 décimales.
 - **Navarre** : le lien IDENA vers le texte de déclaration s'ajoute à la ligne MITECO de même code de site. Un seul
   espace, une seule ligne. Les réserves IDENA absentes de MITECO ne sont pas ajoutées.

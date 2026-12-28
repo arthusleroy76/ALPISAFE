@@ -109,7 +109,7 @@ export const frZones = {
   limits: [
     "Cette liste n’est pas un feu vert : un accès peut être fermé sans contour ici.",
     "Non couverts : fermetures de sites d’escalade, jours de chasse, arrêtés communaux ou préfectoraux, Tyrol, Salzbourg, le reste de l’Autriche et de l’Italie, les autres pays.",
-    "Espagne : seuls les parcs, réserves et monuments naturels des Pyrénées de Navarre, d’Aragon et de Catalogne, au nord du 42e parallèle, sont lus. Ni paysages protégés, ni zones périphériques de protection, ni sites Natura 2000, ni plan PEIN ; le Pays basque et l’Andorre ne sont pas lus.",
+    "Espagne : seuls les parcs, réserves et monuments naturels de Navarre, d’Aragon et de Catalogne, au nord du 42e parallèle, sont lus. Ni paysages protégés, ni sites naturels d’intérêt national de Catalogne, ni zones périphériques de protection, ni sites Natura 2000, ni plan PEIN ; le Pays basque et l’Andorre ne sont pas lus.",
     "Non lus non plus : les espaces protégés du Vorarlberg et les zones de tranquillité du Tyrol du Sud (couches non branchées).",
     "Des rapaces nichent en falaise une partie de l’année. Renseigne-toi pour ta falaise auprès du gestionnaire, de la mairie ou d’un club.",
     "AlpiSafe ne sait pas s’il y a une battue aujourd’hui. Regarde les panneaux et demande à la mairie ou à la fédération départementale des chasseurs.",

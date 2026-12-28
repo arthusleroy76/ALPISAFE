@@ -94,7 +94,8 @@ export function buildFile({ features, reserves, dataDate, prepared }) {
     else {
       const link = declared.get(p.SITE_CODE_);
       zones.set(id, {
-        id, name: p.SITE_NAME, designation: p.ODESIGNATE, community,
+        // La source écrit certaines apostrophes catalanes avec un accent grave.
+        id, name: p.SITE_NAME.replaceAll("`", "’"), designation: p.ODESIGNATE, community,
         ...(community === "Navarra" && link?.url ? { declared: link } : {}),
         geometry: { type: "MultiPolygon", coordinates: polygons },
       });

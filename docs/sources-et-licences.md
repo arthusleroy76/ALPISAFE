@@ -492,7 +492,8 @@ Non branchés : les espaces protégés du Vorarlberg (`vogis:schutzgebiete_natur
 - L’avis du portail interdit les mécanismes qui modifient l’accès au portail contre paiement ; à relire avant toute offre payante.
 - Le jeu mêle des relevés de dates différentes (Navarre : décembre 2017, revue en 2024 ; Aragon : décembre 2016, revue en 2024 ; Catalogne : décembre 2024). Il ne porte aucune règle d’accès ni lien vers un gestionnaire.
 - Simplification : Douglas-Peucker à 20 m dans l’EPSG:25830, puis reprojection, arrondi à 5 décimales.
-- Non repris : paysages protégés, zones périphériques de protection, enclaves naturelles, sites Natura 2000, plan PEIN, Pays basque, Andorre.
+- Fichier préparé le 28/12/2026 : 147 espaces, 31 avec texte de déclaration, 410 Ko. Archive lue : `Enp2025_geojson.zip`, SHA-256 `5fa1f2adc6ccb47d52d4d503be5674d664a5c29799af71e17b4b9b15d2cc8969`.
+- Non repris : paysages protégés, « Paraje Natural de Interés Nacional » de Catalogne, zones périphériques de protection, enclaves naturelles, sites Natura 2000, plan PEIN, Pays basque, Andorre.
 - Non branchés au même lot : espaces protégés du Tyrol et de Salzbourg (confirmations que seule la personne peut demander, `demandes-en-attente.md` 2.10 et 2.11), parcs de Vénétie (licence de la couche non lue, 2.12).
 
 ## Parkings OpenStreetMap par Overpass (branchés le 22/12/2026)
