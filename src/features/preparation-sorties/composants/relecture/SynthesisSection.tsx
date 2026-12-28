@@ -17,7 +17,7 @@ import { buildBriefing } from "@/features/preparation-sorties/logique/sortie/bri
 import { braEntry, buildSynthesis, eawsEntry, type AvalancheEntry, type Synthesis, type SynthesisInput, type WebcamsInput } from "@/features/preparation-sorties/logique/sortie/synthesis";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
 import { aspectsUnderTrack, type AspectsUnderTrack } from "@/features/preparation-sorties/donnees/track-aspects";
-import { providers } from "@/shared/providers";
+import { providers, waterAvailable } from "@/shared/providers";
 import { askedPoint } from "@/features/webcams/logique/webcams";
 import { today } from "@/features/climat-glaciers/useGlaciers";
 import type { Outing } from "@/features/preparation-sorties/composants/atelier/useOuting";
@@ -179,10 +179,10 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
           </li>
         ))}
       </ul>
-      {start && (providers.hubeau.enabled || providers.weather.enabled) && (
+      {start && (waterAvailable || providers.weather.enabled) && (
         <details className="more" data-testid="synthesis-off-snow" onToggle={(event) => event.currentTarget.open && setOffSnow(true)}>
           <summary>{t.offSnow}</summary>
-          {offSnow && <OffSnowConditions key={`${start.lat},${start.lon}`} point={{ lat: start.lat, lng: start.lon }} elevation={start.ele} />}
+          {offSnow && <OffSnowConditions key={`${start.lat},${start.lon}`} point={{ lat: start.lat, lng: start.lon }} elevation={start.ele} outing={sources?.passage?.input} />}
         </details>
       )}
       <h3>{t.unknownTitle}</h3>

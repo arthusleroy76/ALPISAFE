@@ -57,6 +57,10 @@ Sites météo relus le 24/12/2026, réponses libres comprises : aucun autre site
 | « TGN rando » (sans doute IGNrando’) | 1 | Randonnées de l’IGN | Rien à relier : `ignrando.fr` renvoie vers une page de fermeture de la boutique IGN (vu le 24/12/2026) | Aucune | — |
 | « SLS » (sans doute SLF) | 1 | Bulletin et neige en Suisse | Voir White Risk (SLF) | Aucune | — |
 
+## Cours d'eau (hors sites cités, 28/12/2026)
+
+Branchés dans le bloc « Cours d'eau près du départ » : Hub'Eau et la vigilance Vigicrues (France), l'OFEV sur LINDAS (Suisse, débits), pegel_aktuell (Autriche), la province de Bolzano. Pas branchés : niveaux du Land Tirol (`OGD_W.csv`, CC BY 4.0, pour montrer une tendance plus tard), Catalogne (licence à lire par la personne), SAIH Èbre (compte à créer), ARPA Lombardia (CC0, niveaux seuls, à reprendre), Vallée d'Aoste (PDF, licence non lue).
+
 ## Ce que ce tableau dit
 
 - Les trois sites les plus cités (camptocamp, Météo-France, meteoblue) sont couverts : branché, en attente de clé, ou couvert par une autre source ouverte. Skitour, quatrième, n'est que relié tant que sa clé d'API n'est pas posée : le code est prêt.

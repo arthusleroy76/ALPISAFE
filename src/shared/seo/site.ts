@@ -1,6 +1,6 @@
 import type { Metadata, MetadataRoute } from "next";
 import { LOCALE_TAGS, type RefugeLocale, type TranslatedLocale } from "@/shared/i18n/refuges/locales";
-import { providers } from "@/shared/providers";
+import { providers, waterAvailable } from "@/shared/providers";
 
 export type SiteConfig = { url: string; indexable: boolean };
 
@@ -60,7 +60,7 @@ export function sitemapFor(
   config: SiteConfig = siteConfig,
   weatherEnabled: boolean = providers.weather.enabled,
   refugesEnabled: boolean = providers.refuges.enabled,
-  conditionsEnabled: boolean = providers.hubeau.enabled || providers.weather.enabled,
+  conditionsEnabled: boolean = waterAvailable || providers.weather.enabled,
   catalogueEnabled: boolean = providers.catalogue.enabled,
   languages: TranslatedLocale[] = providers.catalogue.languages,
 ): MetadataRoute.Sitemap {
