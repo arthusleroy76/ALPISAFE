@@ -52,6 +52,8 @@ test("en-tête : transparent, 66 px, logo en minuscules à gauche, menu en casse
   const logo = page.locator(".wordmark");
   expect(await logo.evaluate((el) => getComputedStyle(el).textTransform)).toBe("lowercase");
   expect((await logo.boundingBox())!.x).toBeLessThan(80);
+  // Les liens d'avant la lecture de l'adresse sont remplacés d'un coup : lu à ce moment-là, un lien détaché n'a ni style ni place.
+  await expect(page.locator('.site-header [aria-current="page"]')).toBeVisible();
   for (const link of await page.locator(".site-header nav a").all()) {
     const style = await link.evaluate((el) => ({ transform: getComputedStyle(el).textTransform, size: parseFloat(getComputedStyle(el).fontSize) }));
     expect(style.transform).toBe("none");
