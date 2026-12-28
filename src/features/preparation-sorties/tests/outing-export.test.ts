@@ -1,6 +1,6 @@
 import { buildSynthesis } from "@/features/preparation-sorties/logique/sortie/synthesis";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
 import { SWISS_INVENTORY, type GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import { parseGpx } from "@/shared/gpx/parse";
@@ -22,12 +22,17 @@ const samples = buildProfile(climb.segments);
 const fromFile = checkpointsFromFile(samples, climb.waypoints).checkpoints;
 const added = { id: "ajout-1", index: 3, name: "Lac <fictif> & \"vue\"", origin: "ajout" as const };
 
+// Les heures du soleil de la fiche sont celles de l'appareil : le test les fixe.
+const zone = process.env.TZ;
+beforeAll(() => { process.env.TZ = "Europe/Paris"; });
+afterAll(() => { process.env.TZ = zone; });
+
 describe("export GPX", () => {
   it("sur plusieurs jours, ajoute les étapes par jour avec leurs durées, sans rien dire du repos", () => {
     const html = buildSheet({ ...input, details: { ...input.details, days: "2" }, nights: [fromFile[0].id] });
     expect(html).toContain("<h2>Étapes par jour</h2>");
     expect(html).toContain("Col fictif");
-    expect(html).toContain("Durée estimée");
+    expect(html).toContain("Marche estimée");
     expect(html).toContain("Départ noté");
     expect(html).toContain("Arrivée estimée");
     expect(buildSheet({ ...input, details: { ...input.details, days: "2" } })).toContain("sont calculées");
@@ -187,7 +192,7 @@ describe("fiche de préparation", () => {
     expect(text).toContain("Montée fictive");
     expect(text).toContain("samedi 5 décembre 2026");
     expect(text).toContain("Calculé depuis le fichier");
-    expect(text).toContain("Durée estimée 3 h");
+    expect(text).toContain("Marche estimée : 3 h, hors pauses et manipulations.");
     expect(text).toContain("Arrivée estimée vers 10 h 00");
     expect(text).toContain("Col fictif");
     expect(text).toContain("vers 9 h 15");

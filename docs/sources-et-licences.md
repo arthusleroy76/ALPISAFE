@@ -140,6 +140,13 @@ Code : `src/features/preparation-sorties/logique/sortie/scales.ts`. AlpiSafe ré
 
 Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planification-de-la-course/echelles-de-difficulte/. Non repris : échelle UIAA (le tableau de comparaison proposé par le CAS n'est pas daté et présente des doublons), échelles de ski Toponeige et Labande, échelle autrichienne des via ferrata, raquettes : non vérifiées ou hors activités, la saisie libre reste possible.
 
+## Règles d'horaire et calcul du soleil (lot 36, lus le 28/12/2026)
+Aucune donnée ni texte repris : des valeurs publiées, redites avec les mots d'AlpiSafe, et un lien vers la page.
+- Club alpin allemand, randonnée (https://www.alpenverein.de/artikel/tourenplanung-so-planst-du-deine-bergwanderung_33b4c02b-bb81-492e-be09-8213b2d00649) et hiver (https://www.alpenverein.de/artikel/so-geht-das-tourenplanung-basic-fuer-den-winter_fbf65d15-e68d-455b-99d9-3bf88208c5e3).
+- swisstopo, « time management » (https://www.swisstopo.admin.ch/en/time-management).
+- Lever, coucher, crépuscule : équations de la NOAA (https://gml.noaa.gov/grad/solcalc/calcdetails.html), calculées sur l'appareil ; contrôlées contre l'US Naval Observatory (https://aa.usno.navy.mil/data/api), jamais appelé par le site.
+- Coût nul, aucune clé, aucune requête depuis le site.
+
 ## Non branchées
 
 | Source | Constat au 29/11/2026 | Statut |
