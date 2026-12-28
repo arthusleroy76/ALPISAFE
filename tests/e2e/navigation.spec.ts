@@ -4,6 +4,8 @@ import type { Page } from "@playwright/test";
 const main = (page: Page) => page.getByRole("navigation", { name: "Navigation principale" });
 const info = (page: Page) => page.getByRole("navigation", { name: "Informations" });
 const current = (page: Page) => page.locator('.site-header [aria-current="page"]');
+/** Les liens d'avant la lecture de l'adresse sont remplacés d'un coup : mesurés à ce moment-là, ils sont détachés et font 0 px. */
+const settledHeader = (page: Page) => expect(current(page)).toBeVisible();
 const tab = (page: Page, name: string) => page.getByRole("tab", { name });
 
 test("les onglets du haut ouvrent leur page et signalent la page courante", async ({ page }) => {
@@ -83,6 +85,7 @@ for (const width of [768, 900, 1280]) {
   test(`à ${width} px de large, l'en-tête tient sur une ligne sans rien recouvrir`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/fr/sources");
+    await settledHeader(page);
     const boxes = await page.locator(".site-header :is(a, .theme-toggle)").evaluateAll((nodes) => nodes.map((n) => n.getBoundingClientRect().toJSON()));
     expect(boxes).toHaveLength(9);
     for (const [i, box] of boxes.entries()) {
@@ -111,6 +114,7 @@ for (const width of [768, 900, 1280]) {
   test(`à ${width} px, chaque entrée de l'en-tête tient sur une ligne : le trait ne barre aucun libellé`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/fr/preparer");
+    await settledHeader(page);
     const lines = await page.locator(".site-header nav a").evaluateAll((links) => links.map((link) => {
       // Les seuls textes : la boîte d'un `span` fausserait le compte. Ce qui n'est lu que par les lecteurs d'écran mesure 1 px.
       const texts = document.createTreeWalker(link, NodeFilter.SHOW_TEXT);

@@ -5,6 +5,7 @@ export const gardien = {
   title: "Mes refuges",
   lede: "Déclare l’état du refuge que tu gardes ou que tu gères.",
   checking: "Vérification de ta session…",
+  sessionFailed: "Ta session n’a pas pu être vérifiée. Regarde ta connexion, puis réessaie.",
   signedOut: "Connecte-toi avec le compte rattaché à ton refuge.",
   signIn: "Aller à la page Compte",
   loading: "Chargement de tes refuges…",
@@ -45,6 +46,8 @@ export const gardien = {
       ? "Rien de déclaré"
       : `${declared} champ${declared > 1 ? "s" : ""} déclaré${declared > 1 ? "s" : ""}${stale ? `, ${stale} à actualiser` : ""}`,
   nothing: "Rien de déclaré",
+  otherSheet: "Déclaré sous l’autre fiche de ce refuge : tu ne peux pas la modifier d’ici.",
+  otherSheetConflict: "Déclarée sous l’autre fiche de ce refuge, elle ne se retire pas d’ici : elle reste affichée jusqu’à sa fin face à une valeur contraire.",
   status: { actuel: "Actuel", annonce: "Annoncé, pas reconfirmé depuis", "a-actualiser": "À actualiser" } satisfies Record<DeclaredStatus, string>,
   declaredOn: (day: string) => `déclaré le ${day}`,
   confirmedOn: (day: string) => `reconfirmé le ${day}`,

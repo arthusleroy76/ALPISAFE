@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { adminDeclarations, withdrawDeclaration } from "@/features/refuges/donnees/declarations";
 import { declaredToday, type AdminDeclaration } from "@/features/refuges/logique/declarations";
+import { parisDay } from "@/features/refuges/logique/paris-day";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors, declaredDay, declaredFields, declaredPeriod, declaredRoles, declaredValue } from "@/shared/i18n/fr-refuges-declarations";
-import { Facts, ListState, parisToday, Place, showConfirm, useAnnounce, useLoad, type Catalogue, type PartProps } from "./common";
+import { Facts, ListState, Place, useAnnounce, useLoad, Withdraw, type Catalogue, type PartProps } from "./common";
 
 const o = t.outdated;
 const outdated = () => adminDeclarations("perimees");
@@ -49,17 +49,7 @@ function Stale({ item, catalogue, busy, onWithdraw }: {
   busy: boolean;
   onWithdraw: (item: AdminDeclaration) => void;
 }) {
-  const [asking, setAsking] = useState(false);
-  const warning = useRef<HTMLParagraphElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
-  const cancelled = useRef(false);
-
-  useEffect(() => {
-    if (asking) showConfirm(warning.current);
-    else if (cancelled.current) opener.current?.focus();
-  }, [asking]);
-
-  const today = parisToday();
+  const today = parisDay();
   const shown = declaredToday([item], today)[0]?.status;
   const title = `radm-stale-${item.id}`;
   return (
@@ -72,19 +62,10 @@ function Stale({ item, catalogue, busy, onWithdraw }: {
         [t.role, declaredRoles[item.role]],
         [t.account, item.email ?? t.noAccount],
       ]} />
-      {asking ? (
-        <div className="radm-confirm">
-          <p className="notice notice-warn" id={`${title}-warning`} ref={warning} tabIndex={-1}>
-            {o.warning(item.email, catalogue.full(item.structure), declaredFields[item.field].label)}
-          </p>
-          <div className="radm-actions">
-            <button type="button" className="button button-primary" disabled={busy} aria-describedby={`${title}-warning`} onClick={() => onWithdraw(item)}>{t.grants.revokeConfirm}</button>
-            <button type="button" className="button" disabled={busy} aria-describedby={`${title}-warning`} onClick={() => { cancelled.current = true; setAsking(false); }}>{t.grants.cancel}</button>
-          </div>
-        </div>
-      ) : (
-        <button ref={opener} type="button" className="button" onClick={() => setAsking(true)}>{o.withdraw}</button>
-      )}
+      <Withdraw
+        id={`${title}-warning`} busy={busy} onConfirm={() => onWithdraw(item)}
+        warning={o.warning(item.email, catalogue.full(item.structure), declaredFields[item.field].label)}
+      />
     </article>
   );
 }

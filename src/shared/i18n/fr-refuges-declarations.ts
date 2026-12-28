@@ -33,6 +33,7 @@ export const declaredRoles: Record<Role, string> = { gestionnaire: "Gestionnaire
 /** Une réponse de la base, dite à la personne. « ok » n'a pas de message ici : chaque écran dit ce qu'il a fait. */
 export const declarationErrors: Record<Exclude<DeclarationOutcome, "ok">, string> = {
   panne: "La base n’a pas répondu. Vérifie ce qui est affiché avant de recommencer.",
+  concurrence: "Une autre écriture est passée en même temps. Vérifie ce qui est affiché, puis recommence.",
   "non-connecte": "Ta session a expiré. Reconnecte-toi, puis recommence.",
   "non-habilite": "Tu n’as pas, ou plus, le droit de modifier ce refuge.",
   reserve: "Cette page est réservée à l’administration.",

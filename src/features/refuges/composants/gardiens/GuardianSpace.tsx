@@ -173,24 +173,44 @@ function Huts({ email }: { email: string }) {
 export function GuardianSpace() {
   // `undefined` : la session n'est pas encore lue.
   const [email, setEmail] = useState<string | null | undefined>(undefined);
+  // Bibliothèque des comptes non chargée : on ne sait pas si la personne est connectée. Dit jusqu'à une relance réussie.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let stop = () => {};
     let gone = false;
     loadSupabaseBrowserClient().then(async (supabase) => {
       if (!supabase || gone) return;
-      const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => setEmail(session?.user.email ?? null));
+      const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+        setFailed(false);
+        setEmail(session?.user.email ?? null);
+      });
       stop = () => subscription.subscription.unsubscribe();
-    }).catch(() => setEmail(null));
+    }).catch(() => !gone && setFailed(true));
     return () => {
       gone = true;
       stop();
     };
-  }, []);
+  }, [attempt]);
+  // Après une relance réussie, le bouton « Réessayer » n'existe plus : le clavier va au titre.
+  const known = !failed && email !== undefined;
+  useEffect(() => {
+    if (!known || attempt === 0) return;
+    const title = document.querySelector<HTMLElement>("h1");
+    if (!title) return;
+    title.tabIndex = -1;
+    title.focus();
+  }, [known, attempt]);
 
   return (
     <div className="gardien">
-      {email === undefined ? (
+      {failed ? (
+        <>
+          <p role="alert">{t.sessionFailed}</p>
+          <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>{t.retry}</button>
+        </>
+      ) : email === undefined ? (
         <p aria-live="polite">{t.checking}</p>
       ) : email === null ? (
         <>

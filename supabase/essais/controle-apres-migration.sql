@@ -94,6 +94,7 @@ fonctions_attendues(signature, proprietaire, anon, compte) as (
     ('refuge_verrou_champ(text,text)', false, false, false),
     ('refuge_limiter()', false, false, false),
     ('refuge_plafonner(text,text)', false, false, false),
+    ('refuge_reconfirmee_le(uuid,uuid)', false, false, false),
     ('refuge_remplacer(uuid,boolean)', false, false, false)
 ),
 -- moment : le code pg_trigger.tgtype (avant ou après, quelles écritures, par ligne ou par requête).

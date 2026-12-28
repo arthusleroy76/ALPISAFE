@@ -266,9 +266,11 @@ Corrigé (affichage et textes, tests vus échouer d'abord) :
 Signalé, non corrigé (logique, droits et base) :
 
 - **Corrigé le même jour, à la demande de la personne** (branche `itineraires-refuges/fiche-declaration-a-jour`) : une fiche publique laissée ouverte ne recalculait pas le jour et ne relisait pas la base. Une déclaration périmée y restait affichée comme actuelle, et le bloc « État », en ligne, avait le même défaut de jour. Les deux suivent le jour ; les déclarations sont relues au retour sur l'onglet et au changement de jour. Une fiche gardée à l'écran toute la journée n'est pas relue entre-temps.
+- **Corrigés le même jour, à la demande de la personne** (branche `itineraires-refuges/gardiens-trois-defauts`), les trois points suivants. L'écran garde la réponse de la lecture partie en dernier ; l'administration a un onglet « Publiées », par refuge ; « À venir » offre « Toujours vrai » et dit la date de reconfirmation.
 - Espace gardien : une relecture lente peut écraser celle qui suit un envoi (`HutDeclarations.tsx`).
 - Administration : une déclaration publiée encore valable ne peut pas être retirée, alors que la conception le prévoit.
 - « À venir » n'offre pas « Toujours vrai » au gardien, alors que la base l'accepte.
+- **Corrigés le même jour, à la demande de la personne** (branche `itineraires-refuges/gardiens-defauts-mineurs`), les sept points suivants. Ce qui a été choisi est écrit dans la conception (`docs/superpowers/specs/2026-12-27-refuges-gardiens-design.md`, « Précisions des défauts mineurs »).
 - Bibliothèque des comptes non chargée : l'espace gardien dit « non connecté », sans « Réessayer ».
 - Texte libre : certains liens et numéros de téléphone passent le filtre.
 - Proposition acceptée en même temps qu'une autre : l'erreur de la base s'affiche comme une panne.
@@ -276,6 +278,8 @@ Signalé, non corrigé (logique, droits et base) :
 - Fiches fusionnées : l'espace gardien ne lit que les identifiants habilités, et l'ordre d'un même jour suit la source.
 - « Gardien sur place » : la fin proposée reste aujourd'hui quand le début passe à une date future.
 - Le jour de Paris est calculé à trois endroits du code.
+
+Signalé, non corrigé : fiches réunies, droit perdu sur l'une pendant un envoi. Les boutons se réactivent avant la relecture avec les bons identifiants, le relevé affiché reste l'ancien un court instant (`HutDeclarations.tsx`, `run`).
 
 Laissé : au téléphone, « Retirer cette annonce » passe sous « Toujours vrai » et « Annuler » ; la case ronde de « Retirer aussi ses déclarations publiées » porte un point avant d'être cochée ; un texte long s'affiche en gras dans « À valider ».
 

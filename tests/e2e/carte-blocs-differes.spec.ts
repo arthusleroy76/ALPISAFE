@@ -36,6 +36,18 @@ for (const { name, open, ready } of Object.values(BLOCKS)) {
   });
 }
 
+test("synthèse de la sortie : le bloc « Débits et repère de gel » introuvable est dit, le reste de la synthèse tient", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Organisation" }).click();
+  const synthesis = page.getByTestId("synthesis");
+  await synthesis.getByRole("button", { name: /^Synthèse de la sortie/ }).click();
+  await page.route("**/_next/static/**/*.js", (route) => route.abort());
+  await synthesis.getByText("Débits et repère de gel, à la demande").click();
+  await expect(synthesis.getByRole("alert")).toContainText("n’a pas pu se charger");
+  await expect(synthesis.getByRole("button", { name: "Rassembler les infos" })).toBeVisible();
+});
+
 /** Coupe tout nouveau morceau de code, puis ouvre chaque bloc : son contenu doit déjà être là. */
 async function opensOffline(page: Page, blocks: Array<keyof typeof BLOCKS>) {
   await page.route("**/_next/static/**/*.js", (route) => route.abort());

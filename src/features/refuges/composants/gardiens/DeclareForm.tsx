@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { checkDraft, choicesFor, type DeclaredField, type Draft } from "@/features/refuges/logique/declarations";
-import { parisDay } from "@/features/refuges/logique/guardian";
+import { parisDay } from "@/features/refuges/logique/paris-day";
 import { declarationErrors, declaredFields } from "@/shared/i18n/fr-refuges-declarations";
 import { gardien as t } from "@/shared/i18n/fr-refuges-gardien";
 
@@ -27,7 +27,8 @@ export function DeclareForm({ field, today, direct, sending, onSubmit, onEdit, o
   // `null` : pas touché, la case suit le jour même après minuit.
   const [start, setStart] = useState<string | null>(null);
   const [end, setEnd] = useState<string | null>(null);
-  const defaultEnd = (day: string) => (field === "presence" ? day : "");
+  /** Une présence ne vaut que pour son jour : la fin suit le début, sans passer avant aujourd'hui. */
+  const defaultEnd = (day: string) => (field !== "presence" ? "" : start && start > day ? start : day);
   const [error, setError] = useState<string | null>(null);
   const choices = choicesFor(field);
   const { label, values } = declaredFields[field];
@@ -49,7 +50,7 @@ export function DeclareForm({ field, today, direct, sending, onSubmit, onEdit, o
     event.preventDefault();
     // Une date à moitié saisie se lit vide : sans ce contrôle, elle deviendrait « sans fin ».
     if ([...form.current!.querySelectorAll<HTMLInputElement>('input[type="date"]')].some((input) => input.validity.badInput)) return setError(t.badDate);
-    const now = parisDay(new Date());
+    const now = parisDay();
     const draft = { field, value: free ? value.trim() : value, start: start ?? now, end: (end ?? defaultEnd(now)) || null };
     const invalid = checkDraft(draft, now);
     setError(invalid && refusal(invalid));

@@ -61,7 +61,7 @@ Pour chacun, un par un :
 
 ## 5. Contrôler
 
-Ni ce contrôle ni les essais n'ont encore tourné contre un vrai projet Supabase. Ils n'ont tourné que dans PGlite, un PostgreSQL 19 embarqué dans le dépôt. Le premier passage peut montrer des surprises.
+Ce contrôle et les essais ont tourné une fois contre un vrai projet Supabase, le 27/12/2026, sans rien à corriger ([résultats](#premier-essai-le-27122026)). Avant, seulement dans PGlite, un PostgreSQL 19 embarqué dans le dépôt. Sur un nouveau projet, un écart reste possible.
 
 1. **Claude** : « copie `supabase/essais/controle-apres-migration.sql` ».
 2. **Toi** : colle-le dans le **SQL Editor** et clique **Run**. Ce fichier lit seulement, il ne change rien.
@@ -70,7 +70,7 @@ Ni ce contrôle ni les essais n'ont encore tourné contre un vrai projet Supabas
 | Ce que tu vois | Que faire |
 |---|---|
 | `OK` | Rien |
-| `À CORRIGER` sur une ligne `Table … : colonnes`, `contraintes`, `index` ou `politiques` | Au premier passage, l'écart peut venir de la version de PostgreSQL. Ne rejoue rien, ne supprime rien. Copie le tableau et montre-le à Claude |
+| `À CORRIGER` sur une ligne `Table … : colonnes`, `contraintes`, `index` ou `politiques` | Sur un nouveau projet, l'écart peut venir de la version de PostgreSQL. Ne rejoue rien, ne supprime rien. Copie le tableau et montre-le à Claude |
 | Autre `À CORRIGER` | Montre la ligne à Claude. S'il te le demande, rejoue les cinq fichiers dans l'ordre, puis ce contrôle |
 | `À REGARDER` | Envoie la ligne à Claude. Supabase peut avoir ajouté un objet de son côté |
 
@@ -139,11 +139,11 @@ NEXT_PUBLIC_REFUGES_GARDIENS=true
 
 Recopie toi-même l'adresse et la clé publique de l'étape 7, puis enregistre. **Ces interrupteurs s'allument en local seulement. Ne les ajoute jamais dans Vercel**, qui héberge le site en ligne.
 
-3. **Claude** : `npm run build && npm run start`, puis « donne-moi l'adresse de mon ordinateur sur le réseau local ». Il répond quelque chose comme `192.168.1.20`. Le site répond sur `http://localhost:3000`, et sur `http://192.168.1.20:3000` (ton adresse) depuis un téléphone du même Wi-Fi. Après tout changement dans `.env.local`, il faut relancer cette commande.
+3. **Claude** : `npm run build && npm run start`, puis « donne-moi l'adresse de mon ordinateur sur le réseau local ». Il répond quelque chose comme `192.168.1.20`. Le site répond sur `http://localhost:3000`, et sur `http://192.168.1.20:3000` (ton adresse) depuis un téléphone du même Wi-Fi. Si le téléphone ne joint pas l'ordinateur, le Wi-Fi isole peut-être les appareils entre eux : branche l'ordinateur sur le partage de connexion du téléphone et redemande l'adresse à Claude, elle a changé. Les échanges passent alors par ton forfait. Après tout changement dans `.env.local`, il faut relancer cette commande.
 4. **Toi** : connecte-toi avec `administrateur.alpisafe@exemple.test` (ou ton adresse `+administrateur`) et le mot de passe de l'étape 7. La page `/fr/refuges/administration` doit s'afficher. Sur le téléphone, en HTTP, tu peux être déconnecté au bout d'environ une heure : les cookies renouvelés par le serveur sont réservés au HTTPS. Ce n'est pas un défaut du site, reconnecte-toi (déduit du code, non essayé).
 5. Pour le téléphone : [liste à cocher](supabase-essai-telephone.md).
 
-Ce qui a été vu le 27/12/2026, sur l'ordinateur seul, avec une fausse adresse Supabase : `next start` écoute sur le réseau sans option d'hôte ; les pages Compte, Mes refuges, Administration, Refuges et une fiche répondent par l'adresse réseau, dans un Chromium qui imite un Pixel 7. Sans HTTPS, le navigateur coupe le mode hors ligne (service worker) et la géolocalisation : ne les juge pas là. L'accès depuis un vrai téléphone et le pare-feu du Mac ne sont pas vérifiés. La commande `npm run dev` n'a pas été essayée depuis le réseau (la doc de Next.js dit qu'elle bloque les autres adresses sans réglage `allowedDevOrigins`).
+Ce qui a été vu le 27/12/2026, sur l'ordinateur seul, avec une fausse adresse Supabase : `next start` écoute sur le réseau sans option d'hôte ; les pages Compte, Mes refuges, Administration, Refuges et une fiche répondent par l'adresse réseau, dans un Chromium qui imite un Pixel 7. Sans HTTPS, le navigateur coupe le mode hors ligne (service worker) et la géolocalisation : ne les juge pas là. Depuis un vrai téléphone, l'accès a marché le 27/12/2026 par son partage de connexion ; le Wi-Fi employé ce jour-là isolait les appareils. Le pare-feu du Mac n'a pas été regardé. La commande `npm run dev` n'a pas été essayée depuis le réseau (la doc de Next.js dit qu'elle bloque les autres adresses sans réglage `allowedDevOrigins`).
 
 ## 11. Facultatif : essayer les vrais e-mails
 
@@ -170,9 +170,34 @@ Le service d'e-mail fourni envoie **2 messages par heure**, et seulement aux mem
 3. **Toi** : mets le projet de test en pause (**Settings > General > Project availability > Pause Project**) ou supprime-le pour de bon (**Settings > General > Delete project**, sans retour possible) ([suppression](https://supabase.com/docs/guides/platform/delete-project), lu le 27/12/2026). Vérifie le nom deux fois.
 4. Si le projet n'existe plus, supprime `.env.supabase-test`.
 
+## Premier essai, le 27/12/2026
+
+Tu l'as mené avec une session Claude, sur un projet gratuit en West EU (Paris), séparé de celui du site.
+
+- **Base** : les cinq fichiers collés dans l'ordre. Le premier a été joué deux fois, sans effet. `pg_cron` a été accepté : le repli de l'étape 4 n'a pas servi.
+- **Contrôle** : 82 lignes, bilan « 0 à corriger, 0 à regarder ». PGlite rend le même nombre de lignes.
+- **Comptes** : les six comptes fictifs en `@exemple.test` ont été créés, « Confirm email » désactivé : Supabase a accepté ces adresses.
+- **Essais** : `npm run essai-supabase -- --garder`, 18 réussis, 0 raté.
+- **Site en local** : essayé sur l'ordinateur, puis sur ton téléphone par son partage de connexion. Connexion, administration et espace gardien : tu les as trouvés bons.
+- **Ménage** : 5 habilitations et 2 déclarations retirées. Les comptes fictifs, l'administrateur et le journal sont restés.
+
+Pas essayé ce jour-là : un lecteur d'écran (VoiceOver, TalkBack), le bloc « Déclaré par le refuge » d'une fiche (les refuges étaient fictifs), l'avis de gardiens sur les écrans.
+
+Le projet de test est resté actif, « Confirm email » désactivé. Il occupe le second de tes deux projets gratuits. L'étape 13 reste à faire quand tu n'en as plus besoin.
+
+### Depuis : le fichier 5 a changé (28/12/2026)
+
+Les défauts mineurs relevés à la relecture des gardiens ont été corrigés dans le fichier 5 lui-même. Le projet de test porte encore la version du 27/12/2026. Tant que tu ne l'as pas recollé, le contrôle de l'étape 5 rend 83 lignes, dont une `À CORRIGER` : `Fonction public.refuge_reconfirmee_le(uuid,uuid)`, « fonction absente ».
+
+1. **Claude** : « copie le fichier 5 dans le presse-papiers ».
+2. **Toi** : **SQL Editor**, nouvelle requête vide, colle, clique **Run**.
+3. Relance le contrôle de l'étape 5 : 83 lignes, bilan `0 à corriger, 0 à regarder`.
+
+Essayé dans PGlite seulement, pas sur ton projet : le nouveau fichier collé sur l'ancien garde les déclarations, les habilitations et le journal. Un texte déjà publié que le nouveau filtre refuserait reste publié : le filtre ne juge que ce qui s'écrit ensuite.
+
 ## Ce que ces essais ne prouvent pas
 
-- Que le contrôle SQL et les essais scriptés sont justes sur un vrai projet Supabase : avant ton premier passage, ils n'ont tourné que dans PGlite (PostgreSQL 19 embarqué).
+- Que le contrôle SQL et les essais scriptés voient chaque défaut d'un vrai projet Supabase : ils n'y ont tourné qu'une fois, le 27/12/2026. Avant, seulement dans PGlite (PostgreSQL 19 embarqué).
 - Que le projet du site se comporte pareil : ses réglages, ses données et son historique diffèrent.
 - La tenue sous beaucoup de personnes en même temps. Deux envois lancés ensemble ne prouvent pas qu'ils se sont croisés dans la base.
 - Le CAPTCHA, un vrai service d'envoi d'e-mails, les sauvegardes, la pause d'un projet.

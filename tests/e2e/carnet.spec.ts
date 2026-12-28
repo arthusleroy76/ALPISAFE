@@ -325,6 +325,8 @@ test("un conflit de copie donne les deux dates, et le clavier passe au suivant",
   await page.getByLabel("Reprendre une copie").setInputFiles({ name: "copie.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
   const conflicts = page.locator(".carnet-conflicts li");
   // Les deux versions l'une sous l'autre, à l'heure écrite comme partout sur le site.
+  // `all()` n'attend pas : la liste doit être là avant d'en prendre les lignes.
+  await expect(conflicts).toHaveCount(2);
   const [inFile, here] = await conflicts.first().locator("p").all();
   await expect(inFile).toHaveText(/^Dans le fichier : enregistrée le 15\/01\/2027 à \d\d h 30\.$/);
   await expect(here).toContainText(/^Ici : enregistrée le 01\/12\/2026 à \d\d h 00/);

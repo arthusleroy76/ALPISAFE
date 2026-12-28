@@ -167,6 +167,14 @@ describe("catalogue Refuges & Abris", () => {
   });
 });
 
+describe("NASA GIBS (neige vue du satellite)", () => {
+  it("est branché par défaut, se coupe avec « off », et n'accepte qu'une adresse https", () => {
+    expect(createProviders({}).gibs).toEqual({ enabled: true, url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best" });
+    expect(createProviders({ NEXT_PUBLIC_GIBS_WMTS_URL: "off" }).gibs.enabled).toBe(false);
+    expect(createProviders({ NEXT_PUBLIC_GIBS_WMTS_URL: "http://tuiles.exemple.test" }).gibs.enabled).toBe(false);
+  });
+});
+
 describe("réseau gardiens", () => {
   const accounts = { NEXT_PUBLIC_ACCOUNTS_ENABLED: "true", NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "cle" };
   it("éteint par défaut, allumé seulement avec son drapeau, les comptes et le catalogue", () => {
@@ -175,13 +183,5 @@ describe("réseau gardiens", () => {
     expect(createProviders({ NEXT_PUBLIC_REFUGES_GARDIENS: "true" }).guardians.enabled).toBe(false);
     expect(createProviders({ ...accounts, NEXT_PUBLIC_REFUGES_GARDIENS: "true", NEXT_PUBLIC_CATALOGUE_ENABLED: "false" }).guardians.enabled).toBe(false);
     expect(createProviders({ ...accounts, NEXT_PUBLIC_REFUGES_GARDIENS: "true" }).guardians).toEqual({ enabled: true });
-  });
-});
-
-describe("NASA GIBS (neige vue du satellite)", () => {
-  it("est branché par défaut, se coupe avec « off », et n'accepte qu'une adresse https", () => {
-    expect(createProviders({}).gibs).toEqual({ enabled: true, url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best" });
-    expect(createProviders({ NEXT_PUBLIC_GIBS_WMTS_URL: "off" }).gibs.enabled).toBe(false);
-    expect(createProviders({ NEXT_PUBLIC_GIBS_WMTS_URL: "http://tuiles.exemple.test" }).gibs.enabled).toBe(false);
   });
 });

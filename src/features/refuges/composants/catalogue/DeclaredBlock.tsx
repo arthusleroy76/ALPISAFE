@@ -10,13 +10,11 @@ import { publicDeclarations } from "@/features/refuges/donnees/declarations";
 import { readState, STATE_VALUES, type State, type StateField } from "@/features/refuges/logique/catalogue/claims";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { declaredToday, reconfirmAfter, upcoming, type Declaration, type DeclaredStatus } from "@/features/refuges/logique/declarations";
+import { parisDay } from "@/features/refuges/logique/paris-day";
 import type { DeclaredWords } from "@/shared/i18n/refuges/declarations/fr";
 import { useTexts } from "./texts";
 
 const fill = (template: string, values: Record<string, string>) => template.replace(/\{(\w+)\}/g, (slot, name: string) => values[name] ?? slot);
-
-/** Les jours des déclarations sont ceux de Paris, quel que soit le fuseau de l'appareil. */
-const parisDay = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" });
 
 /** Au-delà, la lecture passe pour ratée ; une réponse plus tardive s'affiche quand même. */
 const ANSWER_MS = 10_000;
@@ -203,7 +201,7 @@ export function DeclaredBlock({ structure, moved = {}, sheetDay, words }: Declar
   const [read, setRead] = useState<DeclaredRead>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
   const [retried, setRetried] = useState(false);
-  const [today, setToday] = useState(parisDay);
+  const [today, setToday] = useState(() => parisDay());
   const asked = declarationIds(structure.id, moved).join(",");
 
   useEffect(() => {
@@ -227,7 +225,7 @@ export function DeclaredBlock({ structure, moved = {}, sheetDay, words }: Declar
   }, [asked, attempt]);
 
   // Fiche laissée ouverte : le jour suit, et la base est relue sans vider le bloc.
-  useEffect(() => watchDay(parisDay, () => {
+  useEffect(() => watchDay(() => parisDay(), () => {
     setToday(parisDay());
     setAttempt((n) => n + 1);
   }), []);

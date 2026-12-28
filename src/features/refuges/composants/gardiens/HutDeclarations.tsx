@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { DeclareForm } from "./DeclareForm";
 import { watchDay } from "@/features/refuges/composants/watch-day";
-import { confirmDeclaration, declare, ownDeclarations, withdrawDeclaration } from "@/features/refuges/donnees/declarations";
+import { confirmDeclaration, declare, ownDeclarations, sheetDeclarations, withdrawDeclaration } from "@/features/refuges/donnees/declarations";
 import { SERVICE_FIELDS, STATE_VALUES, type StateField } from "@/features/refuges/logique/catalogue/claims";
 import {
   choicesFor,
@@ -16,7 +16,8 @@ import {
   type Draft,
   type OwnDeclaration,
 } from "@/features/refuges/logique/declarations";
-import { currentByField, directDraft, foldCount, needsConfirmation, parisDay, replacedBy, replacesPresence, type Current, type GuardedHut } from "@/features/refuges/logique/guardian";
+import { currentByField, directDraft, foldCount, mergeDeclarations, needsConfirmation, replacedBy, replacesPresence, type Current, type GuardedHut } from "@/features/refuges/logique/guardian";
+import { parisDay } from "@/features/refuges/logique/paris-day";
 import { declarationErrors, declaredDay, declaredFields, declaredPeriod, declaredRoles, declaredValue } from "@/shared/i18n/fr-refuges-declarations";
 import { gardien as t } from "@/shared/i18n/fr-refuges-gardien";
 import { Fold } from "@/ui/composants/Fold";
@@ -47,8 +48,10 @@ type Props = {
 export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) {
   const { structure, target, directPublication: direct } = hut;
   const sources = hut.sources.join(",");
+  const others = hut.others.join(",");
+  const elsewhere = (item: OwnDeclaration) => !hut.sources.includes(item.structure);
   const canPublish = (item: OwnDeclaration) => hut.directs.includes(item.structure);
-  const [today, setToday] = useState(() => parisDay(new Date()));
+  const [today, setToday] = useState(() => parisDay());
   const [declarations, setDeclarations] = useState<OwnDeclaration[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
@@ -61,7 +64,12 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
   const opener = useRef<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const latest = useRef(sources);
+  /** Les identifiants à lire : une lecture partie avec d'autres ne dit plus rien. */
+  const wanted = `${sources}|${others}`;
+  const latest = useRef(wanted);
+  /** Rang de la dernière lecture partie, puis rang et issue de la plus récente qui a répondu. */
+  const started = useRef(0);
+  const answered = useRef({ rank: 0, ok: false });
   // Un écran fermé (retour à la liste, autre refuge) ne commande plus son parent.
   const shown = useRef(false);
   useEffect(() => {
@@ -75,34 +83,47 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
     [onRefused, structure],
   );
   useEffect(() => {
-    latest.current = sources;
-  }, [sources]);
+    latest.current = wanted;
+  }, [wanted]);
 
-  const read = useCallback(
-    () =>
-      Promise.all(sources.split(",").map((id) => ownDeclarations(id).catch(() => ({ outcome: "panne" as const, declarations: [] }))))
-        .then(async (results) => {
-          // Sources dépassées (droit retiré sur une fiche réunie) : cette lecture ne dit plus rien.
-          if (latest.current !== sources) return false;
-          if (results.some((result) => result.outcome === "non-habilite")) {
-            const still = await lostRight();
-            if (still === null || (still !== "failed" && still.sources.join(",") !== sources)) return false;
-          }
-          const ok = results.every((result) => result.outcome === "ok");
-          setFailed(!ok);
-          // La base rend les lignes de la dernière déclarée à la première : des fiches réunies gardent cet ordre.
-          if (ok) setDeclarations(results.flatMap((result) => result.declarations).sort((a, b) => b.declaredOn.localeCompare(a.declaredOn)));
-          return ok;
-        }),
-    [sources, lostRight],
-  );
+  const read = useCallback(() => {
+    const rank = ++started.current;
+    const failure = () => ({ outcome: "panne" as const, declarations: [] });
+    const ids = sources.split(",");
+    const sheet = others ? [...ids, ...others.split(",")] : ids;
+    return Promise.all([
+      Promise.all(ids.map((id) => ownDeclarations(id).catch(failure))),
+      // Fiches réunies : la lecture publique donne l'ordre commun et ce que publient les autres identifiants.
+      sheet.length > 1 ? sheetDeclarations(sheet).catch(failure) : null,
+    ])
+      .then(async ([results, published]) => {
+        // Identifiants dépassés : droit retiré sur une fiche réunie, ou catalogue arrivé depuis.
+        if (latest.current !== wanted) return false;
+        // Doublée par une lecture partie après elle, par exemple celle qui suit un envoi : l'écran garde la plus récente.
+        if (rank < answered.current.rank) return answered.current.ok;
+        if (results.some((result) => result.outcome === "non-habilite")) {
+          const still = await lostRight();
+          if (still === null || (still !== "failed" && still.sources.join(",") !== sources)) return false;
+          if (rank < answered.current.rank) return answered.current.ok;
+        }
+        const ok = results.every((result) => result.outcome === "ok") && (published === null || published.outcome === "ok");
+        answered.current = { rank, ok };
+        setFailed(!ok);
+        const own = results.flatMap((result) => result.declarations);
+        if (ok) setDeclarations(published ? mergeDeclarations(own, published.declarations, ids) : own);
+        return ok;
+      });
+  }, [sources, others, wanted, lostRight]);
+  // Un geste relit avec les identifiants du moment, pas ceux d'avant son envoi.
+  const reader = useRef(read);
 
   useEffect(() => {
+    reader.current = read;
     void read();
   }, [read]);
   // Au retour sur l'onglet et au changement de jour : l'écran suit la date, la base est relue.
   useEffect(() => {
-    const day = () => parisDay(new Date());
+    const day = () => parisDay();
     return watchDay(day, () => {
       setToday(day());
       void read();
@@ -137,11 +158,11 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
         text = demoted ? t.directLost : refusal;
       }
     }
-    await read();
+    await reader.current();
     if (!shown.current) return false;
     inFlight.current = false;
     setSending(false);
-    setToday(parisDay(new Date()));
+    setToday(parisDay());
     const ok = outcome === "ok";
     if (ok) onDone();
     setMessage({ zone, text, warn: warn ?? !ok });
@@ -180,7 +201,7 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
     const replaced = replacedBy(draft, declarations ?? [], target);
     setMessage(null);
     if (!closures.length && !replaced.length) void save(draft, []);
-    else if (direct && replacesPresence(draft, closures, parisDay(new Date()))) void save(draft, closures);
+    else if (direct && closures.every(canPublish) && replacesPresence(draft, closures, parisDay())) void save(draft, closures);
     else setConflict({ draft, closures, replaced });
   }
 
@@ -210,8 +231,9 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
       current={fields?.get(field) ?? []}
       direct={direct}
       canPublish={canPublish}
+      elsewhere={elsewhere}
       sending={sending}
-      onChoice={(value) => submit(directDraft(field, value, parisDay(new Date())))}
+      onChoice={(value) => submit(directDraft(field, value, parisDay()))}
       onForm={(button) => openForm(field, button)}
       formOpen={form === field}
       onConfirm={(item) => void confirm(item, field)}
@@ -237,6 +259,7 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
           conflict={conflict}
           today={today}
           direct={direct}
+          canPublish={canPublish}
           sending={sending}
           onSave={(closures) => void save(conflict.draft, closures)}
           onCancel={() => {
@@ -291,7 +314,8 @@ export function HutDeclarations({ hut, name, place, onRefused, onDone }: Props) 
             );
           })}
 
-          <Periods zone="avenir" title={t.coming} empty={t.comingEmpty} items={coming} today={today} sending={sending}
+          <Periods zone="avenir" title={t.coming} empty={t.comingEmpty} items={coming} today={today} sending={sending} elsewhere={elsewhere}
+            canConfirm={canPublish} onConfirm={(item) => void confirm(item, "avenir")}
             canWithdraw={canPublish} onWithdraw={(item) => void withdraw(item, "avenir")}>
             {messageFor("avenir")}
           </Periods>
@@ -312,6 +336,8 @@ type FieldProps = {
   current: Current<OwnDeclaration>[];
   direct: boolean;
   canPublish: (item: OwnDeclaration) => boolean;
+  /** Publiée sous un identifiant de la fiche où le compte n'a pas de droit. */
+  elsewhere: (item: OwnDeclaration) => boolean;
   sending: boolean;
   formOpen: boolean;
   onChoice: (value: string) => void;
@@ -321,17 +347,18 @@ type FieldProps = {
   children: ReactNode;
 };
 
+const confirmedOn = (item: OwnDeclaration) => (item.confirmedOn !== item.declaredOn ? t.confirmedOn(declaredDay(item.confirmedOn)) : null);
+
 /** « Déclaré le », la période si elle en dit plus, la reconfirmation faite et celle qui sera due. */
 function dates(item: OwnDeclaration, status: DeclaredStatus) {
   const period = item.end !== null || item.start !== item.declaredOn ? declaredPeriod(item.start, item.end) : null;
-  const confirmed = item.confirmedOn !== item.declaredOn ? t.confirmedOn(declaredDay(item.confirmedOn)) : null;
   const last = reconfirmAfter(item);
   // Comme la fiche publique : rien si la période finit avant.
   const due = status === "actuel" && (item.end === null || last < item.end) ? t.reconfirmAfter(declaredDay(last)) : null;
-  return [period, t.declaredOn(declaredDay(item.declaredOn)), confirmed, declaredRoles[item.role], due].filter(Boolean).join(" · ");
+  return [period, t.declaredOn(declaredDay(item.declaredOn)), confirmedOn(item), declaredRoles[item.role], due].filter(Boolean).join(" · ");
 }
 
-function Field({ field, current, direct, canPublish, sending, formOpen, onChoice, onForm, onConfirm, onWithdraw, children }: FieldProps) {
+function Field({ field, current, direct, canPublish, elsewhere, sending, formOpen, onChoice, onForm, onConfirm, onWithdraw, children }: FieldProps) {
   const id = useId();
   const { label, values, help } = declaredFields[field];
   const choices = choicesFor(field);
@@ -345,9 +372,10 @@ function Field({ field, current, direct, canPublish, sending, formOpen, onChoice
         <div key={declaration.id} className="gardien-valeur">
           <p className="gardien-dit" id={`${id}-${declaration.id}`}>{declaredValue(field, declaration.value)}</p>
           <p className="gardien-meta" id={`${id}-${declaration.id}-dates`}><b>{t.status[status]}</b> · {dates(declaration, status)}</p>
+          {elsewhere(declaration) && <p className="gardien-meta">{t.otherSheet}</p>}
           {canPublish(declaration) && (
             <Gestes item={declaration} describedBy={`${id}-${declaration.id} ${id}-${declaration.id}-dates`} sending={sending} onWithdraw={onWithdraw}>
-              <button type="button" className="button button-quiet" aria-describedby={`${id}-${declaration.id} ${id}-${declaration.id}-dates`} disabled={sending} onClick={() => onConfirm(declaration)}>{t.still}</button>
+              <Still item={declaration} describedBy={`${id}-${declaration.id} ${id}-${declaration.id}-dates`} sending={sending} onConfirm={onConfirm} />
             </Gestes>
           )}
         </div>
@@ -364,6 +392,10 @@ function Field({ field, current, direct, canPublish, sending, formOpen, onChoice
       {children}
     </div>
   );
+}
+
+function Still({ item, describedBy, sending, onConfirm }: { item: OwnDeclaration; describedBy: string; sending: boolean; onConfirm: (item: OwnDeclaration) => void }) {
+  return <button type="button" className="button button-quiet" aria-describedby={describedBy} disabled={sending} onClick={() => onConfirm(item)}>{t.still}</button>;
 }
 
 type GestesProps = {
@@ -407,6 +439,7 @@ type QuestionProps = {
   conflict: Conflict;
   today: string;
   direct: boolean;
+  canPublish: (item: OwnDeclaration) => boolean;
   sending: boolean;
   onSave: (withdraw: OwnDeclaration[]) => void;
   onCancel: () => void;
@@ -415,12 +448,13 @@ type QuestionProps = {
 const inSentence = (start: string, end: string | null) => declaredPeriod(start, end).replace(/^./, (first) => first.toLowerCase());
 
 /** Une fermeture datée chevauche la saisie : rien ne part avant la réponse. */
-function ConflictQuestion({ conflict, today, direct, sending, onSave, onCancel }: QuestionProps) {
+function ConflictQuestion({ conflict, today, direct, canPublish, sending, onSave, onCancel }: QuestionProps) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => box.current?.focus(), [conflict]);
   const text = useId();
   const { draft, closures, replaced } = conflict;
   const others = closures.filter((closure) => !replaced.includes(closure));
+  const removable = others.filter(canPublish);
   const opening = draft.field === "ouverture";
   const said = (value: string, start: string, end: string | null) =>
     `« ${declaredValue(draft.field, value)} » ${end === null ? t.noEnd(start <= today, declaredDay(start)) : inSentence(start, end)}`;
@@ -438,14 +472,16 @@ function ConflictQuestion({ conflict, today, direct, sending, onSave, onCancel }
               {closure.start <= today
                 ? t.conflictStarted(opening, declaredDay(closure.end!), value)
                 : t.conflictComing(opening, inSentence(closure.start, closure.end), value)}
+              {direct && !canPublish(closure) && ` ${t.otherSheetConflict}`}
             </p>
           );
         })}
-        {others.length > 0 && <p>{!direct ? t.proposeWarning(opening) : replaced.length ? t.otherWarning(opening) : t.keepWarning(opening)}</p>}
+        {!direct && others.length > 0 && <p>{t.proposeWarning(opening)}</p>}
+        {direct && removable.length > 0 && <p>{replaced.length ? t.otherWarning(opening) : t.keepWarning(opening)}</p>}
       </div>
       <div className="gardien-gestes">
-        {direct && others.length > 0 && (
-          <button type="button" className="button" disabled={sending} onClick={() => onSave(others)}>{(replaced.length ? t.withdrawOthers : t.withdrawAndSave)(others.length > 1)}</button>
+        {direct && removable.length > 0 && (
+          <button type="button" className="button" disabled={sending} onClick={() => onSave(removable)}>{(replaced.length ? t.withdrawOthers : t.withdrawAndSave)(removable.length > 1)}</button>
         )}
         <button type="button" className="button" disabled={sending} onClick={() => onSave([])}>
           {!direct ? t.proposeAnyway : replaced.length ? t.replaceAndSave : t.keepBoth}
@@ -463,12 +499,16 @@ type PeriodsProps = {
   items: OwnDeclaration[];
   today: string;
   sending: boolean;
+  /** Absents sous « En attente » : la base ne reconfirme que le publié. */
+  canConfirm?: (item: OwnDeclaration) => boolean;
+  onConfirm?: (item: OwnDeclaration) => void;
+  elsewhere?: (item: OwnDeclaration) => boolean;
   canWithdraw: (item: OwnDeclaration) => boolean;
   onWithdraw: (item: OwnDeclaration) => void;
   children: ReactNode;
 };
 
-function Periods({ zone, title, empty, items, today, sending, canWithdraw, onWithdraw, children }: PeriodsProps) {
+function Periods({ zone, title, empty, items, today, sending, canConfirm, onConfirm, elsewhere, canWithdraw, onWithdraw, children }: PeriodsProps) {
   const id = useId();
   return (
     <div className="gardien-periodes" role="group" aria-labelledby={id} tabIndex={-1} data-zone={zone}>
@@ -477,11 +517,16 @@ function Periods({ zone, title, empty, items, today, sending, canWithdraw, onWit
       {items.map((item) => (
         <div key={item.id} className="gardien-valeur">
           <p className="gardien-dit" id={`${id}-${item.id}`}>{declaredFields[item.field].label} : {declaredValue(item.field, item.value)}</p>
-          <p className="gardien-meta">
-            {declaredPeriod(item.start, item.end)} · {t.declaredOn(declaredDay(item.declaredOn))} · {declaredRoles[item.role]}
+          <p className="gardien-meta" id={`${id}-${item.id}-dates`}>
+            {[declaredPeriod(item.start, item.end), t.declaredOn(declaredDay(item.declaredOn)), confirmedOn(item), declaredRoles[item.role]].filter(Boolean).join(" · ")}
             {item.state === "publiee" && today > reconfirmAfter(item) && ` · ${t.unconfirmed}`}
           </p>
-          {canWithdraw(item) && <Gestes item={item} describedBy={`${id}-${item.id}`} sending={sending} onWithdraw={onWithdraw} />}
+          {elsewhere?.(item) && <p className="gardien-meta">{t.otherSheet}</p>}
+          {canWithdraw(item) && (
+            <Gestes item={item} describedBy={`${id}-${item.id} ${id}-${item.id}-dates`} sending={sending} onWithdraw={onWithdraw}>
+              {onConfirm && canConfirm?.(item) && <Still item={item} describedBy={`${id}-${item.id} ${id}-${item.id}-dates`} sending={sending} onConfirm={onConfirm} />}
+            </Gestes>
+          )}
         </div>
       ))}
       {children}
