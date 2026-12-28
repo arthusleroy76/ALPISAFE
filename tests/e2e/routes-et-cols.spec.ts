@@ -95,7 +95,7 @@ test("départ dans le Haut-Adige : seules les annonces de la province sont deman
   network.down.add("roads-bolzano");
   await search(page);
   await expect(block(page)).toContainText("Les annonces de la province de Bolzano n’ont pas répondu.");
-  await expect(block(page).getByRole("status")).toContainText("Province de Bolzano : pas de réponse.");
+  await expect(block(page).getByRole("status")).toHaveText("Province de Bolzano : pas de réponse. OpenStreetMap : aucune restriction saisonnière trouvée. Ça ne veut pas dire que la route est ouverte.");
   await expect(block(page)).not.toContainText("Aucune annonce reprise ici");
 });
 
@@ -117,6 +117,7 @@ test("départ en Suisse : col déclaré fermé par OpenStreetMap, source brute, 
   const furka = list.getByRole("listitem").filter({ hasText: "Furkapass, 2429 m" });
   await expect(furka).toContainText("Accès interdit d’octobre à mai");
   await expect(furka).toContainText("access:conditional = no @ (Oct-May)");
+  await expect(block(page).getByRole("status")).toHaveText(/^OpenStreetMap : \d+ restrictions saisonnières déclarées\.$/);
   await expect(block(page)).toContainText("Saisi par des contributeurs d’OpenStreetMap, parfois depuis longtemps. Pas l’état du jour. Copie de la base du 27 décembre 2026.");
   await expect(block(page)).toContainText("le Port de Larrau (D26, NA-2011) n’en portait aucune");
   await expect(block(page).getByRole("link", { name: "Cols suisses (TCS)" })).toBeVisible();
@@ -129,6 +130,7 @@ test("fichier des restrictions non chargé : dit, jamais lu comme « rien trouv�
   network.down.add("cols-file");
   await declare(page);
   await expect(block(page)).toContainText("Le fichier des restrictions déclarées n’a pas chargé.");
+  await expect(block(page).getByRole("status")).toHaveText("OpenStreetMap : pas de réponse.");
   await expect(block(page)).not.toContainText("Aucune restriction saisonnière trouvée");
 });
 
@@ -139,6 +141,7 @@ test("départ en Navarre : incidents en espagnol, valeurs connues traduites ; so
   await expect(list).toContainText("Carretera cortada (route coupée)");
   await expect(list.getByText("Port de Larrau", { exact: false })).toHaveAttribute("lang", "es");
   await expect(block(page)).toContainText("Fuente de los datos: Gobierno de Navarra");
+  await expect(block(page).getByRole("status")).toHaveText(/^Navarre : \d+ incidents(, fichier ancien)?\. OpenStreetMap : /);
   await expect(block(page)).toContainText("fuseau non précisé");
   network.down.add("navarre");
   await search(page);

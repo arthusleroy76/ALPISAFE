@@ -4,7 +4,7 @@
  */
 import { zonesAt, type Boundaries } from "@/features/preparation-sorties/logique/sortie/zones-at";
 import { COLS_TILES, distanceM, type LatLng } from "@/features/routes-et-cols/logique/events";
-import { MONTH_NAMES, onlyFrance, type ColsFile, type Declaration, type Packed } from "@/features/routes-et-cols/logique/osm-cols";
+import { MONTH_NAMES, onlyFrance, roadNames, type ColsFile, type Declaration, type Packed } from "@/features/routes-et-cols/logique/osm-cols";
 import { number, object, text } from "@/shared/validation/read";
 
 export const TILES = COLS_TILES;
@@ -13,8 +13,22 @@ const MODES = ["access", "motor_vehicle", "vehicle", "motorcar"];
 /** Clés dont seule la valeur `no` compte : route déclarée non déneigée. */
 const UNPLOUGHED = ["winter_service", "snowplowing"];
 const KEYS = [...MODES.map((mode) => `${mode}:conditional`), ...MODES.map((mode) => `${mode}:winter`), "seasonal", ...UNPLOUGHED];
-/** Une condition d'horaire ou de poids n'est pas saisonnière. */
+/** Une condition de poids seule n'est pas saisonnière. */
 const SEASONAL = new RegExp(`winter|summer|snow|season|\\b(${MONTH_NAMES.join("|")})\\b`, "i");
+/** Une année : fermeture ponctuelle ou travaux, pas une condition qui revient. */
+const DATED = /\b(19|20)\d\d\b/;
+const HOURS = /\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}/;
+const WEEKDAYS = /\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|SH)\b/;
+/** Toute la journée et toute la semaine : ce n'est pas un horaire. */
+const ALWAYS = /00:00\s*-\s*24:00|Mo-Su/g;
+
+/** Vrai si une des règles de la valeur revient chaque année, sans horaire ni jours de la semaine. */
+const recurs = (value: string) =>
+  value.split(";").some((rule) => {
+    const rest = rule.replace(ALWAYS, "");
+    return SEASONAL.test(rule) && !DATED.test(rule) && !HOURS.test(rest) && !WEEKDAYS.test(rest);
+  });
+
 /** Tronçons d'une même route réunis : au-delà de cet écart, c'est une autre entrée. */
 const GROUP_M = 4000;
 
@@ -28,7 +42,7 @@ export function tileQuery(box: (typeof TILES)[number]) {
 }
 
 function isSeasonal({ key, value }: Declaration) {
-  if (key.endsWith(":conditional")) return SEASONAL.test(value);
+  if (key.endsWith(":conditional")) return recurs(value);
   if (UNPLOUGHED.includes(key)) return value === "no";
   return value !== (key === "seasonal" ? "no" : "yes");
 }
@@ -38,9 +52,6 @@ const declarations = (tags: Record<string, unknown>) =>
 
 const unique = (list: Declaration[]): [string, string][] =>
   [...new Map(list.map(({ key, value }) => [`${key}=${value}`, [key, value] as [string, string]])).values()];
-
-/** « 11 » et « 11 Sustenstrasse » sont la même route. */
-const roadNames = (names: string[]) => [...new Set(names)].filter((road, _, all) => !all.some((other) => other.startsWith(`${road} `)));
 
 type Way = { id: number; point: LatLng; road: string; ref: string; declarations: Declaration[] };
 type Pass = { id: number; point: LatLng; name: string | null; ele: string | null; own: Declaration[]; ways: Set<number> };

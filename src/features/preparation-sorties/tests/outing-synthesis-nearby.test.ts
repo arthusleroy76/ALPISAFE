@@ -84,7 +84,18 @@ describe("routes et cols", () => {
   });
 
   it("secteur sans source routière : ni « pas demandé » ni réponse", () => {
-    expect(roadsRubric(idle, { lat: 48.2, lng: 16.4 }, at, null)).toEqual({ state: "no-source", summary: "aucune source lue pour ce secteur" });
+    expect(roadsRubric(idle, { lat: 48.6, lng: 16.4 }, at, null)).toEqual({ state: "no-source", summary: "aucune source lue pour ce secteur" });
+  });
+
+  it("rayon cherché en partie, annonces sans position, Navarre absente : réponse partielle", () => {
+    const vic = { lat: 41.93, lng: 2.25 };
+    expect(roadsRubric({ ...roads({ osm: "ok" }), from: vic }, vic, at, ["espagne"]).summary).toMatch(/^réponse partielle le /);
+    const near = { lat: 43.1, lng: -1.2 };
+    const asked = { ...roads({ bison: "ok", ign: "ok", osm: "ok", navarre: "ok" }), from: near };
+    expect(roadsRubric(asked, near, at, ["france"]).state).toBe("answered");
+    (asked.roads.navarre as { unlocated: number }).unlocated = 2;
+    expect(roadsRubric(asked, near, at, ["france"]).state).toBe("partial");
+    expect(roadsRubric({ ...roads({ bison: "ok", ign: "ok", osm: "ok" }), from: near }, near, at, ["france"]).state).toBe("partial");
   });
 
   it("Suisse et Navarre : lues sans jamais couvrir un pays, et la phrase nomme ce qui a été lu", () => {
@@ -97,9 +108,10 @@ describe("routes et cols", () => {
 
     const navarre = { lat: 42.91, lng: -1.09 };
     const both = { ...roads({ bison: "ok", ign: "ok", navarre: "ok", osm: "failed" }), from: navarre };
-    // Départ français près d’une frontière : le fichier n’est pas chargé, rien ne manque.
+    // Départ français près d’une frontière : le fichier est cherché, sa panne ou son absence se disent.
     const border = { lat: 45.05, lng: 6.4 };
-    expect(roadsRubric({ ...roads({ bison: "ok", ign: "ok" }), from: border }, border, at, ["france"]).state).toBe("answered");
+    expect(roadsRubric({ ...roads({ bison: "ok", ign: "ok", osm: "ok" }), from: border }, border, at, ["france"]).state).toBe("answered");
+    expect(roadsRubric({ ...roads({ bison: "ok", ign: "ok" }), from: border }, border, at, ["france"]).state).toBe("partial");
     expect(roadsRubric(both, navarre, at, ["espagne"]).summary).toMatch(/France et Navarre seulement$/);
   });
 });
@@ -153,7 +165,7 @@ describe("ce qu'AlpiSafe ne sait pas sur l'accès", () => {
 
   it("reprend les phrases relues, hiver et zones compris", () => {
     for (const line of [
-      "Les routes : AlpiSafe ne connaît pas leur état, il reprend seulement des annonces publiées. Les fermetures du moment ne sont pas lues pour les autoroutes concédées, la plupart des routes départementales et communales, ni hors de France, de la province de Bolzano et de la Navarre. Hors de ces secteurs, AlpiSafe cherche seulement, à ta demande, les restrictions saisonnières déclarées dans OpenStreetMap, et il en manque.",
+      "Les routes : AlpiSafe ne connaît pas leur état, il reprend seulement des annonces publiées. Les fermetures du moment ne sont pas lues pour les autoroutes concédées, la plupart des routes départementales et communales, ni hors de France, de la province de Bolzano et de la Navarre. Dans les Alpes hors de France, les Pyrénées espagnoles et en Andorre, AlpiSafe cherche seulement, à ta demande, les restrictions saisonnières déclarées dans OpenStreetMap, et il en manque. Ailleurs, rien n’est lu.",
       "Les accès fermés par décision locale (arrêté, ordonnance), les fermetures de sites d’escalade, les jours de chasse.",
       "Les transports et le stationnement : heures de passage, navettes saisonnières en service, places libres.",
       "La neige sur ton itinéraire : les mesures de stations proches, à demander dans la météo, ne sont pas reprises ici et ne disent pas ce qu’il y a sur tes pentes.",

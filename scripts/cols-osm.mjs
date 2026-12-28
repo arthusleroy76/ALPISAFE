@@ -1,6 +1,6 @@
 // Prépare les restrictions saisonnières des cols et des routes (OpenStreetMap, ODbL) pour les Alpes hors de France,
 // les Pyrénées espagnoles et l'Andorre, puis écrit `public/data/cols/cols-osm.json`.
-// Une requête à la fois, au moins 5 s d'écart, chaque carreau repris deux fois au plus : s'il en manque un, rien n'est écrit.
+// Une requête à la fois, 10 s d'écart, chaque carreau repris deux fois au plus : s'il en manque un, rien n'est écrit.
 // Usage : node scripts/cols-osm.mjs [--cache=dossier]   (le dossier garde les réponses, pour ne pas les redemander)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";

@@ -8,7 +8,6 @@ import type { ParkingList } from "@/features/parkings/donnees/parkings";
 import type { StopList } from "@/features/parkings/donnees/stops";
 import type { RoadSearch } from "@/features/routes-et-cols/composants/useRoads";
 import { fileAge, sectorsFor, type LatLng } from "@/features/routes-et-cols/logique/events";
-import { onlyFrance } from "@/features/routes-et-cols/logique/osm-cols";
 import type { ZoneSearch } from "@/features/zones-protegees/composants/useZones";
 import type { Segments } from "@/features/zones-protegees/logique/geometry";
 import { AREA_BOUNDS, SOURCE_IDS, areaOf, overlaps, traceBounds, type Area } from "@/features/zones-protegees/logique/zones";
@@ -102,7 +101,7 @@ export function roadsRubric(search: RoadSearch, start: LatLng, now: number, star
   return fromSources({
     answered: statuses.filter((status) => status === "ok").length,
     failed: statuses.filter((status) => status === "failed").length,
-    missing: (sectors.france && (!bison || !ign)) || (sectors.bolzano && !bolzano) || (sectors.navarre && !navarre) || (sectors.osm && !osm && !(startAreas && onlyFrance(startAreas))) || (ign?.status === "ok" && ign.truncated),
+    missing: (sectors.france && (!bison || !ign)) || (sectors.bolzano && !bolzano) || (sectors.navarre && !navarre) || (sectors.osm && (!osm || sectors.osmPartial)) || (navarre?.status === "ok" && navarre.unlocated > 0) || (ign?.status === "ok" && ign.truncated),
     at: search.askedAt, old: age === "old", territories, labels, points: startAreas && [startAreas],
   });
 }

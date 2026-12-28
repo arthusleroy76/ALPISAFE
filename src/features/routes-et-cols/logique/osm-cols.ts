@@ -20,6 +20,9 @@ export const MONTH_NAMES = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "au
 const MONTH_RANGE = /^no\s*@\s*\(?\s*([a-z]{3})(?:\s+(\d{1,2}))?\s*-\s*([a-z]{3})(?:\s+(\d{1,2}))?\s*\)?$/i;
 const NEIGHBOURS = ["suisse", "italie", "autriche", "espagne", "andorre"];
 const OLD_MS = 365 * 86_400_000;
+const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/** D'une même route, deux tronçons plus proches que ça ne font qu'une ligne. */
+const SAME_ROAD_M = 5000;
 
 /** Côté français, la BD TOPO suffit. `areas` porte 2 km de marge : un col frontière n'est pas « seulement en France ». */
 export const onlyFrance = (areas: string[]) => areas.includes("france") && !areas.some((area) => NEIGHBOURS.includes(area));
@@ -30,7 +33,8 @@ export const isOldBase = (dataDate: string, now: number) => now - Date.parse(dat
 function monthOf(name: string, day: string | undefined): Month | null {
   const month = MONTH_NAMES.indexOf(name.toLowerCase()) + 1;
   if (!month) return null;
-  return day ? { month, day: Number(day) } : { month };
+  if (!day) return { month };
+  return Number(day) >= 1 && Number(day) <= MONTH_DAYS[month - 1] ? { month, day: Number(day) } : null;
 }
 
 /** `null` : forme non comprise, à montrer telle quelle. */
@@ -42,7 +46,8 @@ export function readDeclaration(key: string, value: string): Reading | null {
   const [, first, firstDay, last, lastDay] = MONTH_RANGE.exec(value.trim()) ?? [];
   const from = first ? monthOf(first, firstDay) : null;
   const to = last ? monthOf(last, lastDay) : null;
-  return from && to ? { kind: "months", from, to } : null;
+  // Un jour d'un seul côté donnerait une phrase fausse : le texte brut est montré.
+  return from && to && !from.day === !to.day ? { kind: "months", from, to } : null;
 }
 
 const strings = (value: unknown) => Array.isArray(value) && value.every((item) => typeof item === "string");
@@ -59,19 +64,32 @@ export function readColsFile(json: unknown): ColsFile | null {
   return { osm: text(osm), prepared: text(prepared), entries };
 }
 
-/** Une route numérotée se reconnaît à son numéro : « 19 » et « 19 Furkastrasse » sont la même. */
-const roadKey = ({ id, pass, roads, declarations }: ColEntry) =>
-  pass !== null || roads.length === 0 ? id : JSON.stringify([roads.map((road) => (/^\S*\d/.test(road) ? road.split(" ")[0] : road)), declarations]);
+/** « 11 » et « 11 Sustenstrasse » sont la même route. */
+export const roadNames = (names: string[]) => [...new Set(names)].filter((road, _, all) => !all.some((other) => other.startsWith(`${road} `)));
 
-/** Les plus proches d'abord, à moins du rayon de recherche ; d'une même route, seul le tronçon le plus proche. */
+/** Numéros et déclarations ; `null` : col ou route sans numéro, jamais réunis. */
+const roadKey = ({ pass, roads, declarations }: ColEntry) =>
+  pass === null && roads.length > 0 && roads.every((road) => /^\S*\d/.test(road))
+    ? JSON.stringify([[...new Set(roads.map((road) => road.split(" ")[0]))].sort(), declarations])
+    : null;
+
+/** Les plus proches d'abord, à moins du rayon de recherche ; les tronçons voisins d'un même numéro ne font qu'une ligne. */
 export function colsNear(file: ColsFile, from: LatLng): ColEntry[] {
   const near = file.entries
-    .flatMap(([id, pass, ele, roads, declared, points, fromNearby]): ColEntry[] => {
-      const distance = Math.min(...points.map(([lat, lng]) => distanceM(from, { lat, lng })));
+    .flatMap(([id, pass, ele, roads, declared, points, fromNearby]) => {
+      const at = points.map(([lat, lng]) => ({ lat, lng }));
+      const distance = Math.min(...at.map((point) => distanceM(from, point)));
       if (distance > RADIUS_KM * 1000) return [];
-      return [{ id, pass, ele, roads, declarations: declared.map(([key, value]) => ({ key, value })), distanceM: distance, fromNearby: fromNearby === 1 }];
+      const entry: ColEntry = { id, pass, ele, roads, declarations: declared.map(([key, value]) => ({ key, value })), distanceM: distance, fromNearby: fromNearby === 1 };
+      return [{ entry, at }];
     })
-    .sort((a, b) => a.distanceM - b.distanceM);
-  const seen = new Set<string>();
-  return near.filter((entry) => seen.size < seen.add(roadKey(entry)).size);
+    .sort((a, b) => a.entry.distanceM - b.entry.distanceM);
+  const kept: (typeof near)[number][] = [];
+  for (const one of near) {
+    const key = roadKey(one.entry);
+    const same = key && kept.find((other) => roadKey(other.entry) === key && other.at.some((a) => one.at.some((b) => distanceM(a, b) < SAME_ROAD_M)));
+    if (same) same.entry.roads = roadNames([...same.entry.roads, ...one.entry.roads]);
+    else kept.push(one);
+  }
+  return kept.map(({ entry }) => entry);
 }

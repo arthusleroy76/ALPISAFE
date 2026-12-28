@@ -1,9 +1,8 @@
 /** Cinq sources, chacune seule : la panne de l'une n'efface pas les autres. */
 import { parseBolzano, bolzanoUrl } from "@/features/routes-et-cols/logique/bolzano";
 import { closuresUrl, parseClosures, type Closures } from "@/features/routes-et-cols/logique/ign";
-import { findAreas } from "@/features/preparation-sorties/donnees/elsewhere-contour";
 import type { NavarreAnswer } from "@/features/routes-et-cols/donnees/navarre-server";
-import { COLS_FILE, colsNear, onlyFrance, readColsFile, type ColEntry } from "@/features/routes-et-cols/logique/osm-cols";
+import { COLS_FILE, colsNear, readColsFile, type ColEntry } from "@/features/routes-et-cols/logique/osm-cols";
 import { sectorsFor, type LatLng, type RoadEvent } from "@/features/routes-et-cols/logique/events";
 import type { BisonAnswer } from "@/features/routes-et-cols/donnees/bison-server";
 import { providers as configured } from "@/shared/providers";
@@ -60,10 +59,8 @@ export function createRoads({ providers = { bison: configured.bisonFute, ign: co
     if (body.status === "off") return null;
     return body.status === "ok" && Array.isArray(body.events) ? (body as Roads["navarre"]) : failed;
   };
-  /** Fichier du site : aucun point ne part. Un départ situé seulement en France ne le charge pas. */
+  /** Fichier du site : aucun point ne part. */
   const osm = async (from: LatLng): Promise<Roads["osm"]> => {
-    const areas = (await findAreas([from]))?.[0];
-    if (areas && onlyFrance(areas)) return null;
     const file = readColsFile(await json(COLS_FILE));
     return file ? { status: "ok", list: colsNear(file, from), dataDate: file.osm } : failed;
   };

@@ -480,7 +480,7 @@ Liens (lien seul, rien n'est repris ; adresses ouvertes le 28/12/2026, toutes en
 - Le fichier écrit ses heures sans fuseau : elles sont affichées telles quelles, sans calcul d'âge.
 - OpenStreetMap : l'absence d'étiquette ne prouve rien (Port de Larrau sans étiquette, coupé chaque hiver selon la Navarre). L'écran le dit, même quand rien n'est trouvé.
 - ODbL : le fichier des cols reste séparé des autres sources (règle « bases séparées »). Pour le régénérer : `node scripts/cols-osm.mjs --cache=<dossier>` (le dossier évite de redemander les carreaux déjà reçus), relire le compte et le diff, puis commiter. À refaire au moins une fois par an : au-delà de 12 mois l'écran dit que le fichier est ancien.
-- Emprise du fichier : Alpes hors de France, Pyrénées espagnoles, Andorre (carreaux `COLS_TILES`, `logique/events.ts`). Les entrées situées seulement en France (limites Natural Earth, marge de 2 km) sont retirées à la préparation.
+- Emprise du fichier : Alpes hors de France, Pyrénées espagnoles, Andorre (carreaux `COLS_TILES`, `logique/events.ts`). Les entrées situées seulement en France (limites Natural Earth, marge de 2 km) sont retirées à la préparation, comme les conditions datées d'une année, les horaires et les jours de la semaine.
 
 ## Restrictions d'accès : couches ajoutées (branchées le 28/12/2026)
 

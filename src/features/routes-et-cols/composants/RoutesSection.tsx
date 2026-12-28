@@ -1,7 +1,7 @@
 "use client";
 
 /** Chargé seulement à l'ouverture de la ligne : la carte n'en porte pas le poids avant. */
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { More } from "@/ui/composants/More";
 import { isInSwitzerland } from "@/features/carte/logique/basemap";
 import { useNow } from "@/shared/hooks/useNow";
@@ -23,6 +23,17 @@ const DAY_MS = 86_400_000;
 const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: TIME_ZONE });
 const moment = (at: number) => formatMoment(at / 1000, TIME_ZONE);
 
+/** Valeurs de l'émetteur, en espagnol, chacune suivie de sa traduction quand elle est connue. */
+function Terms({ values }: { values: string[] }) {
+  return values.map((value, index) => (
+    <Fragment key={value}>
+      {index > 0 && " · "}
+      <span lang="es">{value}</span>
+      {t.navarre.term(value) && ` (${t.navarre.term(value)})`}
+    </Fragment>
+  ));
+}
+
 function Event({ event }: { event: NearbyEvent }) {
   const validity = [
     event.start !== null && (event.planned ? t.from : t.since)(day.format(event.start)),
@@ -34,7 +45,7 @@ function Event({ event }: { event: NearbyEvent }) {
   ].filter(Boolean).join(" · ");
   return (
     <li>
-      <p>{event.planned && <><strong>{t.planned}</strong> · </>}<strong>{event.terms ? event.terms.map(t.navarre.term).join(" · ") : event.natures.map((nature) => t.natures[nature]).join(" · ")}</strong></p>
+      <p>{event.planned && <><strong>{t.planned}</strong> · </>}<strong>{event.terms?.length ? <Terms values={event.terms} /> : event.natures.map((nature) => t.natures[nature]).join(" · ")}</strong></p>
       <p>{[event.road ?? t.unknownRoad, event.place, t.distance(formatDistance(event.distanceM))].filter(Boolean).join(" · ")}</p>
       {event.text.map((paragraph) => <p key={paragraph} lang={event.lang}>{paragraph}</p>)}
       <p>{validity.charAt(0).toUpperCase() + validity.slice(1)}{event.periods ? ` · ${event.periods}` : ""}</p>
@@ -56,12 +67,18 @@ function ClosureItem({ closure }: { closure: Closure }) {
 }
 
 function Declared({ entry }: { entry: ColEntry }) {
-  const title = entry.pass ? [entry.pass, entry.ele && `${entry.ele} m`].filter(Boolean).join(", ") : entry.roads[0] ?? t.ign.unnamed;
+  const title = entry.pass ? [entry.pass, entry.ele && `${entry.ele} m`].filter(Boolean).join(", ") : entry.roads.join(", ") || t.ign.unnamed;
+  // Deux étiquettes qui se lisent pareil : une seule phrase, chaque valeur brute à sa suite.
+  const sentences = new Map<string, string[]>();
+  for (const { key, value } of entry.declarations) {
+    const sentence = t.osm.declaration(key, readDeclaration(key, value));
+    sentences.set(sentence, [...(sentences.get(sentence) ?? []), `${key} = ${value}`]);
+  }
   return (
     <li>
       <p><strong>{title}</strong> · {[entry.pass && entry.roads.join(", "), t.distance(formatDistance(entry.distanceM))].filter(Boolean).join(" · ")}</p>
-      {entry.declarations.map(({ key, value }) => (
-        <p key={`${key}=${value}`}>{t.osm.declaration(key, readDeclaration(key, value))} · <code>{key} = {value}</code></p>
+      {[...sentences].map(([sentence, raw]) => (
+        <p key={sentence}>{sentence}{raw.map((one) => <Fragment key={one}> · <code>{one}</code></Fragment>)}</p>
       ))}
       {entry.fromNearby && <p className="hint">{t.osm.nearby}</p>}
     </li>
@@ -105,15 +122,15 @@ function read({ bison, ign, bolzano, navarre, osm }: Roads, from: LatLng, now: n
 }
 
 /** Le résultat dit en une phrase, pour les lecteurs d'écran comme pour l'œil. */
-function summary({ bison, ign, bolzano, navarre, osm, age, french, italian, spanish, oldNavarre }: ReturnType<typeof read>) {
+function summary({ bison, ign, bolzano, navarre, osm, age, french, italian, spanish, oldCols, oldNavarre, sectors }: ReturnType<typeof read>) {
   const s = t.summary;
   const nothing = (bison?.status === "ok" && age !== "hidden" && french.length === 0) || (bolzano?.status === "ok" && italian.length === 0) || (ign?.status === "ok" && ign.list.length === 0) || (navarre?.status === "ok" && spanish.length === 0) || (osm?.status === "ok" && osm.list.length === 0);
   return [
     bison && (bison.status === "failed" ? s.failed(s.bison) : age === "hidden" ? s.hidden : s.events(french.length) + (age === "old" ? s.old : "")),
     bolzano && (bolzano.status === "failed" ? s.failed(s.bolzano) : s.announcements(italian.length)),
     ign && (ign.status === "failed" ? s.failed(s.ign) : s.closures(ign.list.length)),
-    navarre && (navarre.status === "failed" ? s.failed(s.navarre) : s.navarreLines(spanish.length) + (oldNavarre ? s.old : "")),
-    osm && (osm.status === "ok" ? s.declared(osm.list.length) : s.failed(s.osm)),
+    navarre && (navarre.status === "failed" ? s.failed(s.navarre) : s.navarreLines(spanish.length) + (navarre.unlocated > 0 ? s.unlocated(navarre.unlocated) : "") + (oldNavarre ? s.old : "")),
+    osm && (osm.status === "ok" ? s.declared(osm.list.length) + (sectors.osmPartial ? s.partial : "") + (oldCols ? s.old : "") : s.failed(s.osm)),
     nothing && s.empty,
   ].filter(Boolean).map((line) => `${line}.`).join(" ");
 }
@@ -150,8 +167,9 @@ function Results({ bison, ign, bolzano, navarre, osm, age, french, italian, span
             <>
               <p className="hint">{t.navarre.stamp(navarre.updated, moment(navarre.readAt))}</p>
               {oldNavarre && <p className="notice">{t.navarre.old}</p>}
+              {navarre.unlocated > 0 && <p className="notice">{t.navarre.unlocated(navarre.unlocated)}</p>}
               {events(t.navarre.title, spanish, t.navarre.none)}
-              <p className="hint">{t.navarre.limit}</p>
+              <p className="hint">{spanish.length === 0 ? t.navarre.limit : t.navarre.absent}</p>
               <p className="hint">{t.navarre.credit} <a href={t.navarre.licence} target="_blank" rel="noopener">CC BY 4.0</a>.</p>
             </>
           )}
@@ -163,8 +181,10 @@ function Results({ bison, ign, bolzano, navarre, osm, age, french, italian, span
             <>
               <p className="hint">{t.osm.intro(sourceDay(osm.dataDate.slice(0, 10)))}</p>
               {oldCols && <p className="notice">{t.osm.old}</p>}
+              {sectors.osmPartial && <p className="notice">{t.osm.partial}</p>}
               {(sectors.france || sectors.bolzano || sectors.navarre) && <p className="hint">{t.osm.notYourRoute}</p>}
-              {osm.list.length === 0 ? <p>{t.osm.none}{sectors.france && ` ${t.osm.frenchSide}`}</p> : <Capped label={t.osm.title} items={osm.list.map((entry) => <Declared key={entry.id} entry={entry} />)} />}
+              {osm.list.length === 0 ? <p>{t.osm.none}</p> : <Capped label={t.osm.title} items={osm.list.map((entry) => <Declared key={entry.id} entry={entry} />)} />}
+              {sectors.france && <p className="hint">{t.osm.frenchSide}</p>}
               <p className="hint">{t.osm.credit} <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap.org/copyright</a></p>
             </>
           )}

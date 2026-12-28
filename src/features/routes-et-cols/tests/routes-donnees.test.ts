@@ -85,7 +85,7 @@ describe("lecture des sources", () => {
     const fetcher = vi.fn(async (url: string) => reply(url));
     const off = { enabled: false, url: "" };
     const roads = createRoads({ providers: { bison: off, ign: off, bolzano: off }, fetcher });
-    expect(await roads.find({ lat: 45.0458, lng: 6.405 })).toEqual({ bison: null, ign: null, bolzano: null, navarre: null, osm: null });
+    expect(await roads.find({ lat: 45.19, lng: 5.72 })).toEqual({ bison: null, ign: null, bolzano: null, navarre: null, osm: null });
     expect(fetcher).not.toHaveBeenCalled();
   });
 });

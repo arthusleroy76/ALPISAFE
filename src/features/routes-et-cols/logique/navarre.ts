@@ -5,7 +5,8 @@
  */
 import { clip, type NatureKey, type RoadEvent } from "@/features/routes-et-cols/logique/events";
 
-export type NavarreFile = { updated: string | null; events: RoadEvent[] };
+/** `unlocated` : annonces sans position lisible, qu'on ne peut pas placer par rapport au départ. */
+export type NavarreFile = { updated: string | null; unlocated: number; events: RoadEvent[] };
 
 /** Au-delà, ce n'est plus le fichier attendu (10 Ko le 28/12/2026). */
 const MAX_CHARS = 2_000_000;
@@ -95,5 +96,5 @@ export function parseNavarre(csv: string): NavarreFile | null {
   });
   if (records.length && !events.length) return null;
   const updated = records[0]?.Ultima_actualizacion ?? "";
-  return { updated: /^\d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}$/.test(updated) ? updated : null, events };
+  return { updated: /^\d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}$/.test(updated) ? updated : null, unlocated: records.length - events.length, events };
 }

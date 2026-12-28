@@ -80,7 +80,7 @@ describe("restrictions saisonnières d'OpenStreetMap", () => {
     const at = (lat: number) => ({ lat, lon: 8.42 });
     const file = build(answer([
       way(1, { ref: "19", name: "Furkastrasse", "access:winter": "no" }, at(46.57)),
-      way(2, { ref: "19", "access:winter": "no" }, at(46.65)),
+      way(2, { ref: "19", "access:winter": "no" }, at(46.6)),
       way(3, { ref: "19", seasonal: "yes" }, at(46.7)),
       way(4, { "access:winter": "no" }, at(46.6)), way(5, { "access:winter": "no" }, at(46.66)),
     ]));
@@ -120,7 +120,7 @@ describe("restrictions saisonnières d'OpenStreetMap", () => {
   });
 
   it("hors de l'emprise du fichier : rien n'est annoncé", () => {
-    for (const from of [{ lat: 48.2, lng: 16.4 }, { lat: 44, lng: 12 }]) expect(sectorsFor(from).osm).toBe(false);
+    for (const from of [{ lat: 48.6, lng: 16.4 }, { lat: 44, lng: 12 }]) expect(sectorsFor(from).osm).toBe(false);
   });
 
   it("réponse ou fichier illisibles : null", () => {
@@ -231,10 +231,10 @@ describe("lecture hors de France", () => {
     expect(urls.sort()).toEqual(["/api/routes/navarre", "/data/cols/cols-osm.json"]);
   });
 
-  it("départ français, même près d'une frontière : le fichier n'est pas chargé", async () => {
+  it("départ loin de tout secteur couvert : le fichier n'est pas chargé", async () => {
     const urls: string[] = [];
     const roads = createRoads({ providers, fetcher: async (url) => { urls.push(url); return published(); } });
-    for (const from of [grenoble, { lat: 45.05, lng: 6.4 }]) expect((await roads.find(from)).osm).toBeNull();
+    expect((await roads.find(grenoble)).osm).toBeNull();
     expect(urls).toEqual([]);
   });
 
@@ -289,13 +289,11 @@ describe("ce que l'écran dit hors de France", () => {
   it("Navarre : espagnol gardé, traduction des seules valeurs connues, heure lue sans fraîcheur", () => {
     const read = parseNavarre(csv())!;
     const html = show({ navarre: { status: "ok", ...read, readAt: NOW } }, larrau);
-    expect(html).toContain("Carretera cortada (route coupée)");
-    expect(html).toContain("NIEVE EN CALZADA (neige sur la chaussée)");
     expect(html).toContain('lang="es"');
     expect(html).toContain("28 Dec 2026 06:34");
     expect(html).toContain("fuseau non précisé");
     expect(html).toContain("Fuente de los datos: Gobierno de Navarra");
-    expect(html).toContain("Ça ne veut pas dire que la route est ouverte.");
+    expect(html).toContain("Une route absente de cette liste n’est pas dite ouverte.");
     expect(html).toContain("une « route coupée » peut ne viser que certains véhicules");
     expect(show({ navarre: { status: "ok", ...read, readAt: NOW }, osm: { status: "ok", list: [], dataDate: "2026-12-27T21:21:36Z" } }, larrau)).toContain("Ce n’est pas ton trajet");
     expect(html).not.toContain("plus d’un jour");
