@@ -371,15 +371,13 @@ function hutsBody(url: URL, closed: boolean) {
   const hut = (id: number, nom: string, type: string, lng: number, lat: number, properties: Record<string, unknown>) => ({
     ...place([lng, lat], { id, nom, type: { valeur: type }, lien: `https://www.refuges.info/point/${id}/fictif/`, ...properties }),
   });
-  if (url.pathname === "/api/point" && url.searchParams.get("detail") === "fiche") {
+  if (url.pathname === "/api/commentaires") {
+    const comment = (id: number, texte: string, auteur: string, written: string) => ({ id_point: 1, id_commentaire: id, date_commentaire: `${written} 10:00:00+02`, texte_commentaire: texte, auteur_commentaire: auteur });
     return {
-      features: [hut(1, "Gîte Imaginaire", "gîte d'étape", 9.6, 46.005, {
-        commentaires: [
-          { id: 48086, id_point: 1, texte: "Bon accueil, [color=red]à refaire[/color] un jour.", auteur: "Pseudo Inventé" },
-          { id: 48087, id_point: 1, texte: "Message sans auteur indiqué.", auteur: "" },
-          { id: 48088, id_point: 1, texte: "Texte long inventé. ".repeat(20).trim(), auteur: "Quelqu'un" },
-        ],
-      })],
+      0: comment(48086, "Bon accueil, [color=red]à refaire[/color] un jour.", "Pseudo Inventé", "2026-08-12"),
+      1: comment(48087, "Message sans auteur indiqué.", "", "2026-08-02"),
+      2: comment(48088, "Texte long inventé. ".repeat(20).trim(), "Quelqu'un", "2025-07-03"),
+      copyright: "Données inventées.",
     };
   }
   if (url.pathname === "/api/point") {
@@ -593,7 +591,7 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         if (url.hostname === "imgproxy.windy.com") return route.fulfill({ headers, body: ignTile, contentType: "image/png" });
         if (url.hostname === "www.refuges.info") {
           if (network.down.has("refuges")) return route.abort();
-          if (network.down.has("refuges-comments") && url.searchParams.get("detail") === "fiche") return route.abort();
+          if (network.down.has("refuges-comments") && url.pathname === "/api/commentaires") return route.abort();
           return route.fulfill({ headers, json: network.down.has("refuges-empty") ? { features: [] } : hutsBody(url, network.down.has("refuges-closed")) });
         }
         if (url.hostname === "ensemble-api.open-meteo.com") {

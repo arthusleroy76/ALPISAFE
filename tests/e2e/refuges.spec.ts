@@ -63,7 +63,7 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   await expect(sheet).toContainText("Fiche modifiée le 11 juin 2025");
   await expect(sheet).toContainText("Les tarifs n’ont pas de champ");
   await expect(sheet.getByRole("link", { name: /Voir la fiche sur refuges.info/ })).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/");
-  expect(asked(network).map((url) => url.searchParams.get("id"))).toEqual([null, null, "1", "1"]);
+  expect(asked(network).map((url) => url.searchParams.get("id") ?? url.searchParams.get("id_point"))).toEqual([null, null, "1", "1"]);
 
   // Commentaires de refuges.info : auteur toujours visible, BBCode retiré sans être interprété, long texte replié.
   const comments = sheet.getByRole("list", { name: "Commentaires de refuges.info" });
@@ -71,6 +71,9 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   await expect(comments.locator(".hut-comment-avatar").first()).toHaveAttribute("aria-hidden", "true");
   await expect(comments).toContainText("Par Pseudo Inventé");
   await expect(comments).toContainText("Auteur non indiqué");
+  const first = comments.getByRole("listitem").first();
+  await expect(first).toContainText(/écrit le 12 août 2026 \((aujourd’hui|il y a \d+ jours?)\)/);
+  await expect(first.getByRole("link", { name: "CC BY-SA 2.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/2.0/deed.fr");
   await expect(comments).not.toContainText("[color=red]");
   await expect(comments.getByRole("link", { name: "Voir le message sur refuges.info" }).first()).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/#C48086");
   const longComment = comments.getByRole("listitem").nth(2);

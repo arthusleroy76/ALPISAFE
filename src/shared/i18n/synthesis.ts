@@ -86,7 +86,7 @@ export const synthesisTexts = {
     source: "camptocamp.org (liens seulement)",
     linkC2c: (name: string) => `Sorties et commentaires de « ${name} » sur camptocamp (nouvel onglet)`,
     linkSearch: "Chercher des retours récents sur camptocamp (nouvel onglet)",
-    note: "AlpiSafe ne recopie aucun récit et n’en donne pas la date : lis la date sur chaque récit, et méfie-toi d’un retour ancien.",
+    note: "AlpiSafe ne recopie aucun récit de camptocamp et n’en donne pas la date : lis la date sur chaque récit, et méfie-toi d’un retour ancien.",
     noteSearch: "Cet itinéraire ne vient pas de camptocamp : la recherche est générique, vérifie qu’il s’agit bien de ton itinéraire.",
   },
   offSnow: "Débits et repère de gel, à la demande",

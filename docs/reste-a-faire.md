@@ -147,6 +147,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Réserver un refuge : le bon lien par pays (28/12/2026, branche `itineraires/reserver-un-refuge`)** : « Voir les places et réserver » sur la fiche du catalogue, sur les refuges autour du tracé et sur la fiche de l’onglet Explorer. Liens seulement (détail et ordre dans `sources-et-licences.md`). **Reste** : essayer Bettencheck, Entrepyr et refusonline sur téléphone ; vérifier les sites FFCAM un à un ; les numéros de refuge des clubs (lettre 2.9) mèneraient droit à la fiche de chaque refuge ; faire relire les textes en, de, it, es.
 
+**Commentaires datés de refuges.info (28/12/2026, branche `itineraires/passages-dates`)** : date, âge, auteur, lien et licence sur chaque commentaire des fiches ; dans la synthèse, sous « Récits », les cinq commentaires les plus récents à moins de 5 km de la trace, à la demande. Choix d’AlpiSafe, sans source : le rayon de 5 km, et la phrase « depuis le … » au-delà de 7 jours. **Reste** : le téléphone du refuge gardé proche n’est pas affiché, le catalogue ne garde aucun téléphone (balises personnelles écartées à l’import) ; les derniers commentaires d’un massif sur les pages massifs.
+
 **Refuges & Abris, bilan du cahier des charges au 28/12/2026** : 7 806 lieux des Alpes et des Pyrénées, 1 566 liaisons avec quatre organismes publics.
 
 | Partie du cahier des charges | État |

@@ -62,13 +62,11 @@ describe("demandes à refuges.info", () => {
   });
 
   it("lit les commentaires dans une demande séparée de la fiche", async () => {
-    const commented = {
-      features: [{ geometry: { coordinates: [6.9, 45.9] }, properties: { id: 1, nom: "Refuge Fictif", commentaires: [{ id: 7, texte: "Bon accueil", auteur: "Quelqu'un" }] } }],
-    };
+    const commented = { 0: { id_point: 1, id_commentaire: 7, date_commentaire: "2026-05-02 10:00:00+02", texte_commentaire: "Bon accueil", auteur_commentaire: "Quelqu'un" }, copyright: "refuges.info" };
     const { calls, fetcher } = replies(() => Response.json(commented));
     const refuges = createRefuges({ provider, fetcher });
-    expect(await refuges.comments(1)).toMatchObject({ status: "ok", truncated: false, comments: [{ id: 7, text: "Bon accueil", author: "Quelqu'un" }] });
-    expect(new URL(calls[0].url).searchParams.get("detail")).toBe("fiche");
+    expect(await refuges.comments(1)).toMatchObject({ status: "ok", truncated: false, comments: [{ id: 7, text: "Bon accueil", author: "Quelqu'un", day: "2026-05-02" }] });
+    expect(new URL(calls[0].url).pathname).toBe("/api/commentaires");
   });
 
   it("une panne des commentaires ne dit rien de la fiche", async () => {

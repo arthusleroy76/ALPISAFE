@@ -37,6 +37,9 @@ const sameCenter = (a: { lat: number; lng: number }, b: { lat: number; lng: numb
   return !!x && !!y && x.lat === y.lat && x.lng === y.lng;
 };
 
+// À la demande, comme le bloc hors neige : rien n'est chargé tant que la synthèse ne montre pas les récits.
+const RecentComments = dynamic(() => import("@/features/refuges/composants/RecentComments").catch(() => OffSnowMissing), { loading: () => null });
+
 /** Les demandes déjà faites ailleurs dans l'application : la synthèse les lance ensemble, elle n'en invente aucune. */
 export type SynthesisSources = {
   weather: Weather;
@@ -203,6 +206,7 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
             <ul>{line.facts.map((fact, index) => <li key={`${index}-${fact}`}>{fact}</li>)}</ul>
             {line.link && <p><a href={line.link.href} target="_blank" rel="noopener noreferrer">{line.link.label}</a></p>}
             <p className="hint">{t.sheetSource} : {line.source}</p>
+            {line.id === "stories" && providers.refuges.enabled && <RecentComments segments={track.gpx.segments} />}
           </li>
         ))}
       </ul>
