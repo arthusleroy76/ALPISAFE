@@ -33,6 +33,8 @@ export function browserOrigins(providers: Providers): string[] {
     providers.weather.enabled && providers.weather.url,
     providers.ensemble.enabled && providers.ensemble.url,
     providers.refuges.enabled && providers.refuges.url,
+    providers.ignRoads.enabled && providers.ignRoads.url,
+    providers.bolzanoRoads.enabled && providers.bolzanoRoads.url,
     providers.zones.ch.enabled && providers.zones.ch.url,
     providers.zones.fr.enabled && providers.zones.fr.url,
     providers.search.ign.enabled && providers.search.ign.url,

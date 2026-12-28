@@ -51,7 +51,7 @@ Sites météo relus le 24/12/2026, réponses libres comprises : aucun autre site
 | Soulane | 1 | Carte de montagne | Rien à reprendre (appli concurrente, extraction interdite) | Aucune | — |
 | Metaskirando | 1 | Moteur de recherche de ski de rando | Non relié : certificat HTTPS invalide | Revoir plus tard | — |
 | Descente-canyon | 1 | Canyons | Non relié : canyon hors périmètre, base en NC | Aucune pour l'instant | — |
-| Offices de tourisme, sites des départements | 2 | Accès, routes, réglementation | Non branché (DATAtourisme : clé à demander) | Étudier DATAtourisme et les routes départementales | Demander la clé DATAtourisme |
+| Offices de tourisme, sites des départements | 2 | Accès, routes, réglementation | Routes : **branché** le 28/12/2026 (Bison Futé, fermetures saisonnières de l’IGN, province de Bolzano) ; **relié** : sites des routes de Savoie, Haute-Savoie, Isère et Hautes-Alpes, centrale routière de la province de Bolzano, cols du TCS. Offices de tourisme : non branché (DATAtourisme : clé à demander) | Étudier DATAtourisme ; lettre aux départements si voulue | Demander la clé DATAtourisme |
 | Webcams | 3 (réponses libres) | Voir les conditions | **Branché** : webcams Windy près du point | — | — |
 | Randomarche | 1 | — | Non identifié (recherches du 22 et du 23/12/2026) | Aucune | Donner l’adresse exacte si tu la connais |
 | « TGN rando » (sans doute IGNrando’) | 1 | Randonnées de l’IGN | Rien à relier : `ignrando.fr` renvoie vers une page de fermeture de la boutique IGN (vu le 24/12/2026) | Aucune | — |
