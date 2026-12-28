@@ -30,7 +30,7 @@ export const frStops = {
   failed: "Overpass n’a pas répondu, ou sa réponse est illisible. Réessaie plus tard.",
   none: { start: none("du départ"), center: none("du centre cherché") },
   found: (n: number) => (n === 1 ? "1 arrêt trouvé" : `${n} arrêts trouvés`),
-  more: (shown: number, n: number) => `Seuls les ${shown} plus proches sont listés, sur ${n}.`,
+  more: (shown: number, n: number) => `${shown} arrêts listés sur ${n} : toutes les gares, haltes et gares routières, puis les arrêts les plus proches.`,
   list: "Arrêts trouvés",
   unnamed: "Arrêt sans nom",
   kind: (kind: StopKind) => KINDS[kind],

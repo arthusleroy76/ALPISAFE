@@ -1,6 +1,6 @@
 import { More } from "@/ui/composants/More";
 import type { LatLng } from "@/features/parkings/logique/parkings";
-import { STOPS_SHOWN, type Stop } from "@/features/parkings/logique/stops";
+import { listedStops, STOPS_SHOWN, type Stop } from "@/features/parkings/logique/stops";
 import { sourceDay } from "@/features/itineraires/logique/routes";
 import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { formatDistance } from "@/shared/trace/format";
@@ -52,7 +52,7 @@ export function StopsSection({ stops, origin, point }: { stops: Parkings["stops"
           <p role="status">{shown.list.stops.length === 0 ? t.none[origin] : t.found(shown.list.stops.length)}</p>
           {shown.list.stops.length > 0 && (
             <ul className="parking-list" aria-label={t.list}>
-              {shown.list.stops.slice(0, STOPS_SHOWN).map((stop) => <Item key={`${stop.type}-${stop.id}`} stop={stop} origin={origin} />)}
+              {listedStops(shown.list.stops).map((stop) => <Item key={`${stop.type}-${stop.id}`} stop={stop} origin={origin} />)}
             </ul>
           )}
           {shown.list.stops.length > STOPS_SHOWN && <p className="hint">{t.more(STOPS_SHOWN, shown.list.stops.length)}</p>}

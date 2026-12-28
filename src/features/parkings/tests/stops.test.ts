@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createStops } from "@/features/parkings/donnees/stops";
-import { parseStops, stopsQuery, STOPS_SHOWN } from "@/features/parkings/logique/stops";
+import { listedStops, parseStops, stopsQuery, STOPS_SHOWN } from "@/features/parkings/logique/stops";
 import { overpassQuery, overpassRequest } from "@/shared/osm/osm-server";
 import { frStops } from "@/shared/i18n/fr-arrets";
 
@@ -177,7 +177,19 @@ describe("createStops", () => {
     for (const word of ["bus", "tram", "gare", "halte", "gare routière", "remontée", "embarcadère"]) expect(frStops.none.start).toContain(word);
   });
 
-  it("plafonne l'affichage à vingt", () => {
-    expect(STOPS_SHOWN).toBe(20);
+  it("plafonne la liste à vingt sans écarter la gare, la halte ni la gare routière derrière les arrêts de bus", () => {
+    const buses = Array.from({ length: 25 }, (_, index) => busStop(index + 1, 45.0502 + index * 0.0003, { name: `Bus ${index + 1}` }));
+    const stops = parse(
+      ...buses,
+      node(100, 45.0595, { railway: "station", name: "Gare" }),
+      node(101, 45.0605, { railway: "halt", name: "Halte" }),
+      node(102, 45.0615, { amenity: "bus_station", name: "Gare routière" }),
+    );
+    const listed = listedStops(stops);
+    expect(stops).toHaveLength(28);
+    expect(listed).toHaveLength(STOPS_SHOWN);
+    expect(listed.slice(-3).map((stop) => stop.name)).toEqual(["Gare", "Halte", "Gare routière"]);
+    expect(listed.slice(0, 17).map((stop) => stop.name)).toEqual(buses.slice(0, 17).map((bus) => bus.tags.name));
+    expect(listedStops(stops.slice(0, 3))).toEqual(stops.slice(0, 3));
   });
 });

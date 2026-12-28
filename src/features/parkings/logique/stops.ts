@@ -30,6 +30,16 @@ export type Stop = LatLng & {
   modified: string | null;
 };
 
+/** En ville, les arrêts de bus rempliraient la liste : à Grenoble, la gare n'arrive qu'au 44e rang. */
+const ALWAYS_LISTED: StopKind[] = ["station", "halt", "bus_station"];
+
+/** Les gares d'abord, complétées par les arrêts les plus proches, le tout dans l'ordre reçu (par distance). */
+export function listedStops(stops: Stop[]) {
+  const isMain = ({ kind }: Stop) => ALWAYS_LISTED.includes(kind);
+  const listed = new Set([...stops.filter(isMain), ...stops.filter((stop) => !isMain(stop))].slice(0, STOPS_SHOWN));
+  return stops.filter((stop) => listed.has(stop));
+}
+
 /**
  * Une seule requête : les arrêts, puis pour chaque ligne ses étiquettes et les identifiants des arrêts trouvés
  * qu'elle dessert. Demander les membres entiers des lignes pèserait vingt fois plus (2,2 Mo à Chamonix).

@@ -8,7 +8,7 @@ Lot 25 du suivi du questionnaire. 72 % des répondants cherchent l'accès et le 
 - Types : gare, halte ferroviaire, gare routière, gare de remontée mécanique, arrêt de tram, embarcadère, arrêt de bus.
 - Par arrêt : nom ou « Arrêt sans nom », type, distance à vol d'oiseau, lignes rattachées, réseau, exploitant, site déclaré, date de l'objet, lien « Voir ou corriger dans OpenStreetMap ». Liens d'au moins 44 px de haut.
 - Sans ligne rattachée : un arrêt de bus, de tram ou une gare routière le dit (« Aucune ligne rattachée à cet arrêt dans OpenStreetMap ») ; une gare, une halte, une remontée ou un embarcadère ne dit rien, car les relations référencent souvent d'autres points (quais, points d'arrêt) et une remontée n'est pas une ligne au sens d'OpenStreetMap.
-- Tri par distance, les 20 plus proches, avec le nombre total. Date de la demande, attribution ODbL commune au bloc.
+- Tri par distance, 20 arrêts au plus, avec le nombre total. Gares, haltes et gares routières passent toujours, les arrêts les plus proches complètent. Date de la demande, attribution ODbL commune au bloc.
 - Limites écrites sous la liste : pas d'horaires, navette saisonnière ou bus des neiges possiblement absent, remontée possiblement fermée, lignes de train souvent pas rattachées à la gare, distance qui ne suit pas le chemin.
 - Liste vide : « Aucun arrêt de bus ou de tram, gare, halte, gare routière, gare de remontée ni embarcadère déclaré dans OpenStreetMap à moins de 1,5 km du départ » (ou du centre cherché). Panne ou service occupé : message et bouton « Réessayer », les parkings restent affichés.
 
@@ -25,7 +25,7 @@ Lot 25 du suivi du questionnaire. 72 % des répondants cherchent l'accès et le 
 
 - La recherche part du même rayon que les parkings : un arrêt de fond de vallée à plus de 1,5 km n'apparaît pas.
 - Une ligne dont la relation ne référence ni le point ni le chemin de l'arrêt (seulement un autre point voisin) n'est pas rattachée.
-- En ville, la gare peut sortir des 20 premiers : à Grenoble, elle est 44e sur 97, à 873 m, donc non listée (le total est dit).
+- En ville, les arrêts de bus et de tram rempliraient la liste : à Grenoble, la gare est 44e sur 97, à 873 m. D'où la règle ci-dessus.
 
 ## Ce qui part et ce qui est gardé
 

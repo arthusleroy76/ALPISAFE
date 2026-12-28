@@ -192,7 +192,7 @@ test("arrêts : vingt au plus sont listés, avec le total ; la carte déplacée 
   const stops = section(page, "Transports en commun");
   await stops.getByRole("button", { name: "Chercher les arrêts" }).click();
   await expect(stops.getByRole("list", { name: "Arrêts trouvés" }).getByRole("listitem")).toHaveCount(20);
-  await expect(stops).toContainText("Seuls les 20 plus proches sont listés, sur 25.");
+  await expect(stops).toContainText("20 arrêts listés sur 25 : toutes les gares, haltes et gares routières, puis les arrêts les plus proches.");
   await expect(stops).not.toContainText("La carte a bougé");
 
   const parkings = section(page, "Parkings");
