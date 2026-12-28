@@ -339,6 +339,31 @@ test("carte : sous le zoom 7 la bulle se ferme et ne revient pas seule", async (
   await expect(bubble).toHaveCount(0);
 });
 
+test("carte : une région lente ne cache pas l’échec des autres, demandées en même temps", async ({ page }) => {
+  let answerTyrol = () => {};
+  const tyrol = new Promise<void>((resolve) => { answerTyrol = resolve; });
+  await page.route("**/api/avalanche/observations?region=IT-32-*", (route) => route.fulfill({ status: 502, json: { status: "failed" } }));
+  const asked: string[] = [];
+  page.on("request", (request) => { if (request.url().includes("/api/avalanche/observations")) asked.push(request.url().split("region=")[1]); });
+  await page.route("**/api/avalanche/observations?region=AT-07", async (route) => {
+    await tyrol;
+    await route.fulfill({ json: { status: "ok", receivedAt: Date.now(), incidents: [] } });
+  });
+  await openMap(page);
+  await atOrtles(page);
+  // Les deux pays sont à l’écran avant d’allumer la couche : une seule vague de demandes.
+  await page.getByRole("button", { name: "Dézoomer", exact: true }).click();
+  await page.waitForTimeout(600);
+  await openLayers(page, "Avalanches signalées");
+  await toggleIn(page).check();
+  await expect.poll(() => asked).toContain("AT-07");
+  const status = page.getByRole("status").filter({ hasText: /Liste|Lecture/ });
+  await expect(status).toContainText("Liste indisponible pour le moment (Haut-Adige");
+  answerTyrol();
+  await expect(status).toContainText("Liste lue le");
+  await expect(status).toContainText("Liste indisponible pour le moment (Haut-Adige");
+});
+
 test("carte : deux lectures en vol, la seconde n’efface pas l’échec de la première", async ({ page }) => {
   let failSouth = () => {};
   let answerTyrol = () => {};

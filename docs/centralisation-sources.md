@@ -34,7 +34,7 @@ Sites météo relus le 24/12/2026, réponses libres comprises : aucun autre site
 | MétéoSuisse | 2 | Météo suisse | **Branché** via Open-Meteo (ICON-CH). **24/12/2026, PR 91, en ligne** : nuages, ensoleillement, probabilité de précipitations, limite pluie-neige et CAPE d’ICON-CH, au choix dans le même bloc (Alpes seulement) ; **relié** en Suisse. **25/12/2026** : mesures des stations automatiques (`ogd-smn`) branchées, au clic, avec les mesures de neige, pas en ligne. Prévision locale : non branchée | Proposition écrite : `superpowers/specs/2026-12-24-meteosuisse-donnees-ouvertes-proposition.md` | — |
 | Whympr | 2 | Topos, conditions | **Relié** prévu (reprise interdite sans accord) | Lien | Partenariat seulement si voulu |
 | Windy | 2 | Météo, webcams | **Branché** : webcams (clé en place). **Équivalent calculé**, en tableau et non en carte : nuages par couche, CAPE, vent à 700 hPa. **Relié** au point, sur `/fr/meteo` et dans « Ailleurs pour ta sortie » ; pas de carte intégrée (module interdit aux applications météo). 24/12/2026, PR 91, en ligne | — | — |
-| swisstopo (« Swiss map ») | 2 | Carte suisse | **Branché** : zones de tranquillité ; carte nationale, photo SWISSIMAGE et itinéraires à ski et à raquettes (avec le CAS) en Suisse (25/12/2026). Carte des pentes suisse non reprise : AlpiSafe la calcule déjà | Lien vers le point sur map.geo.admin.ch | — |
+| swisstopo (« Swiss map ») | 2 | Carte suisse | **Branché** : zones de tranquillité, districts francs et avis de tir ; carte nationale, photo SWISSIMAGE et itinéraires à ski et à raquettes (avec le CAS) en Suisse (25/12/2026). Carte des pentes suisse non reprise : AlpiSafe la calcule déjà | Lien vers le point sur map.geo.admin.ch | — |
 | OpenStreetMap | 2 | Carte, surcouches | **Branché** : fond de carte, itinéraires, parkings, refuges | — | — |
 | Topos papier | 2 | Itinéraires | Hors ligne par nature | Aucune | — |
 | Data-avalanche, SYNTHESIS | 1 | Avalanches observées, synthèse | **Relié** : « conditions actuelles » et SYNTHESIS (reprise à demander) | — | Demande à l'association si reprise voulue |
@@ -56,6 +56,10 @@ Sites météo relus le 24/12/2026, réponses libres comprises : aucun autre site
 | Randomarche | 1 | — | Non identifié (recherches du 22 et du 23/12/2026) | Aucune | Donner l’adresse exacte si tu la connais |
 | « TGN rando » (sans doute IGNrando’) | 1 | Randonnées de l’IGN | Rien à relier : `ignrando.fr` renvoie vers une page de fermeture de la boutique IGN (vu le 24/12/2026) | Aucune | — |
 | « SLS » (sans doute SLF) | 1 | Bulletin et neige en Suisse | Voir White Risk (SLF) | Aucune | — |
+
+## Cours d'eau (hors sites cités, 28/12/2026)
+
+Branchés dans le bloc « Cours d'eau près du départ » : Hub'Eau et la vigilance Vigicrues (France), l'OFEV sur LINDAS (Suisse, débits), pegel_aktuell (Autriche), la province de Bolzano. Pas branchés : niveaux du Land Tirol (`OGD_W.csv`, CC BY 4.0, pour montrer une tendance plus tard), Catalogne (licence à lire par la personne), SAIH Èbre (compte à créer), ARPA Lombardia (CC0, niveaux seuls, à reprendre), Vallée d'Aoste (PDF, licence non lue).
 
 ## Ce que ce tableau dit
 
