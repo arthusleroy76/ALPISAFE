@@ -11,7 +11,7 @@ const BASE = "https://slf.exemple.test/imis";
 function service(options: { failStations?: boolean; failMeasures?: boolean; failCode?: string } = {}) {
   return vi.fn(async (url: string) => {
     if (url === `${BASE}/stations`) return new Response(stations, { status: options.failStations ? 503 : 200 });
-    if (url.includes("/station/") && url.endsWith("/measurements?period_in_days=3")) {
+    if (url.includes("/station/") && url.endsWith("/measurements?period_in_days=7")) {
       return new Response(dav2, { status: options.failMeasures || (options.failCode && url.includes(`/station/${options.failCode}/`)) ? 503 : 200 });
     }
     return new Response("{}", { status: 404 });

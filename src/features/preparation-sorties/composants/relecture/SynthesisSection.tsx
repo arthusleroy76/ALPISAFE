@@ -32,6 +32,11 @@ const OffSnowConditions = dynamic(() => import("@/features/debits-et-glace/compo
   loading: () => <p role="status" className="hint">{synthesisTexts.offSnowLoading}</p>,
 });
 
+const SnowMissing = () => <p role="alert" className="notice">{synthesisTexts.nearby.notLoaded}</p>;
+const OutingSnow = dynamic(() => import("./OutingSnow").then((module) => module.OutingSnow).catch(() => SnowMissing), {
+  loading: () => <p role="status" className="hint">{synthesisTexts.offSnowLoading}</p>,
+});
+
 const sameCenter = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const [x, y] = [askedPoint(a.lat, a.lng), askedPoint(b.lat, b.lng)];
   return !!x && !!y && x.lat === y.lat && x.lng === y.lng;
@@ -153,6 +158,8 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
   };
   const notLoaded = synthesis.lines.filter((line) => line.state === "not-loaded").length;
   const hasOffSnow = !!start && (waterAvailable || providers.weather.enabled);
+  const french = sources?.french ?? null;
+  const snowOpen = nearby.isOpen("synthesis-snow");
   const toggleOffSnow = () => setOffSnow((now) => (now === "open" ? "closed" : "open"));
 
   /** Ouvre la rubrique repliée, puis y amène l'écran et le clavier : seul le panneau défile. */
@@ -160,6 +167,7 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
     flushSync(() => {
       if (rubrics.some((rubric) => rubric.key === key) && !nearby.isOpen(`synthesis-${key}`)) nearby.toggle(`synthesis-${key}`);
       if (key === "offSnow") setOffSnow("open");
+      if (key === "snow" && !snowOpen) nearby.toggle("synthesis-snow");
     });
     const heading = document.getElementById(headingId(key));
     heading?.focus({ preventScroll: true });
@@ -167,6 +175,7 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
   };
   const entries = [
     ...synthesis.lines.map((line) => ({ key: line.id, label: t.toc[line.id], state: t.state[line.state] })),
+    ...(french && start ? [{ key: "snow", label: t.toc.snow }] : []),
     ...rubrics.map((rubric) => ({ key: rubric.key, label: t.toc[rubric.key], state: t.nearby.state[rubric.state] })),
     ...(hasOffSnow ? [{ key: "offSnow", label: t.toc.offSnow, state: t.toc.offSnowState }] : []),
     { key: "unknown", label: t.toc.unknown },
@@ -210,6 +219,11 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
           </li>
         ))}
       </ul>
+      {french && start && (
+        <Disclosure id="snow" testId="synthesis-snow" title={t.toc.snow} open={snowOpen} onToggle={() => nearby.toggle("synthesis-snow")}>
+          {snowOpen && <OutingSnow french={french} start={{ lat: start.lat, lng: start.lon }} startElevation={start.ele} samples={track.samples} />}
+        </Disclosure>
+      )}
       {rubrics.map(({ key, summary, content }) => (
         <Disclosure key={key} id={key} testId={`synthesis-${key}`} title={t.nearby[key]} summary={summary} open={nearby.isOpen(`synthesis-${key}`)} onToggle={() => nearby.toggle(`synthesis-${key}`)}>
           {nearby.isOpen(`synthesis-${key}`) && content()}
