@@ -6,6 +6,7 @@ import { useState } from "react";
 import { checkStep, uncheckStep } from "@/features/preparation-sorties/logique/parcours/draft";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { fr } from "@/shared/i18n/fr";
+import { LazyGiveOuting } from "@/features/carnet/composants/LazyGiveOuting";
 import { ShareProgramme } from "@/features/programme/composants/ShareProgramme";
 import { Gate } from "@/features/preparation-sorties/composants/parcours/Gate";
 import { useParcours, useStepVisit } from "@/features/preparation-sorties/composants/parcours/PrepContext";
@@ -65,6 +66,7 @@ function Body() {
       />
       <RouteRatings outing={outing} credit />
       <RouteSourceBlock outing={outing} />
+      <div className="prep-print"><LazyGiveOuting outing={outing} /></div>
       {/* Faite : plus de programme à donner, et « Voir mes sorties » est l'action de la barre. */}
       {outing.status !== "faite" && (
         <>

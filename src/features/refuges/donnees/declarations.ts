@@ -20,7 +20,7 @@ import {
 } from "@/features/refuges/logique/declarations";
 import { providers } from "@/shared/providers";
 import { loadSupabaseBrowserClient } from "@/shared/supabase/supabase-browser-lazy";
-import { object } from "@/shared/validation/read";
+import { isDay, object } from "@/shared/validation/read";
 
 async function call(name: string, args?: Record<string, unknown>): Promise<{ outcome: DeclarationOutcome; data: unknown }> {
   const supabase = providers.guardians.enabled ? await loadSupabaseBrowserClient() : null;
@@ -118,6 +118,84 @@ export type AdminFilter = "en_attente" | "perimees" | "toutes";
 export async function adminDeclarations(filter: AdminFilter): Promise<{ outcome: DeclarationOutcome; declarations: AdminDeclaration[] }> {
   const { outcome, data } = await call("refuge_admin_declarations", { p_filtre: filter });
   return { outcome, declarations: readAdminDeclarations(data) };
+}
+
+/** Les rôles qu'un compte peut demander ; « contributeur » ne se demande pas. */
+export const REQUESTABLE_ROLES = ["gardien", "gestionnaire"] as const;
+export type RequestableRole = (typeof REQUESTABLE_ROLES)[number];
+
+const REQUEST_STATES = ["en_attente", "acceptee", "refusee", "annulee"] as const;
+export type RequestState = (typeof REQUEST_STATES)[number];
+
+export type AttachmentRequest = {
+  id: string;
+  structure: string;
+  role: RequestableRole;
+  state: RequestState;
+  requestedOn: string;
+  processedOn: string | null;
+  reason: string | null;
+};
+
+const day = (value: unknown) => (isDay(value) ? value : null);
+
+function readRequest(row: Record<string, unknown>) {
+  const role = REQUESTABLE_ROLES.find((known) => known === row.role);
+  const requestedOn = day(row.demandee_le);
+  return typeof row.id === "string" && typeof row.structure === "string" && role && requestedOn
+    ? { id: row.id, structure: row.structure, role, requestedOn }
+    : null;
+}
+
+export async function requestAttachment(structure: string, role: RequestableRole, message: string | null): Promise<DeclarationOutcome> {
+  return (await call("refuge_demander", { p_structure: structure, p_role: role, p_message: message })).outcome;
+}
+
+export async function ownRequests(): Promise<{ outcome: DeclarationOutcome; requests: AttachmentRequest[] }> {
+  const { outcome, data } = await call("refuge_mes_demandes");
+  const requests = rows(data).flatMap((row): AttachmentRequest[] => {
+    const request = readRequest(row);
+    const state = REQUEST_STATES.find((known) => known === row.etat);
+    return request && state ? [{ ...request, state, processedOn: day(row.traitee_le), reason: text(row.motif) }] : [];
+  });
+  return { outcome, requests };
+}
+
+export async function cancelRequest(id: string): Promise<DeclarationOutcome> {
+  return (await call("refuge_annuler_demande", { p_demande: id })).outcome;
+}
+
+export type AdminRequest = {
+  id: string;
+  email: string | null;
+  structure: string;
+  role: RequestableRole;
+  /** Écrit par la personne, jamais vérifié. */
+  message: string | null;
+  requestedOn: string;
+  /** Ce qu'elle a déjà sur ce refuge, et qu'une acceptation remplace en entier. */
+  current: { role: Role; directPublication: boolean; expiresOn: string | null } | null;
+};
+
+export async function adminRequests(): Promise<{ outcome: DeclarationOutcome; requests: AdminRequest[] }> {
+  const { outcome, data } = await call("refuge_admin_demandes");
+  const requests = rows(data).flatMap((row): AdminRequest[] => {
+    const request = readRequest(row);
+    if (!request) return [];
+    const role = ROLES.find((known) => known === row.role_actuel);
+    const current = role ? { role, directPublication: row.publication_directe_actuelle === true, expiresOn: day(row.expire_le_actuel) } : null;
+    return [{ ...request, email: text(row.adresse), message: text(row.message), current }];
+  });
+  return { outcome, requests };
+}
+
+export type RequestDecision = { directPublication?: boolean; expiresOn?: string | null; reason?: string };
+
+export async function decideRequest(id: string, accept: boolean, decision: RequestDecision = {}): Promise<DeclarationOutcome> {
+  return (await call("refuge_admin_traiter_demande", {
+    p_demande: id, p_accepter: accept, p_publication_directe: decision.directPublication ?? false,
+    p_expire_le: decision.expiresOn ?? null, p_motif: decision.reason || null,
+  })).outcome;
 }
 
 export type JournalLine = {

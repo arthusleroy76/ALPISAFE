@@ -182,5 +182,9 @@ describe("lecture et erreurs", () => {
     expect(declarationOutcome({ code: "P0001", message: "plus_recente" })).toBe("plus-recente");
     expect(declarationOutcome({ code: "23505", message: "duplicate key value violates unique constraint" })).toBe("concurrence");
     expect(declarationOutcome({ message: "Failed to fetch" })).toBe("panne");
+    expect(declarationOutcome({ code: "P0001", message: "demande_en_cours" })).toBe("demande-en-cours");
+    expect(declarationOutcome({ code: "P0001", message: "deja_habilite" })).toBe("deja-habilite");
+    expect(declarationOutcome({ code: "P0001", message: "trop_de_demandes" })).toBe("trop-demandes");
+    expect(declarationOutcome({ code: "P0001", message: "demande_introuvable" })).toBe("demande-introuvable");
   });
 });

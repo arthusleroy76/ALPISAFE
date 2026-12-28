@@ -104,13 +104,13 @@ function Lines({ ids, catalogue, lost }: Pick<PartProps, "catalogue" | "lost"> &
 
 function valueOf(line: JournalLine): string | null {
   if (!line.value) return null;
-  if (line.action.startsWith("habilitation_")) return ROLES.includes(line.value as Role) ? declaredRoles[line.value as Role] : line.value;
+  if (/^(habilitation|demande)_/.test(line.action)) return ROLES.includes(line.value as Role) ? declaredRoles[line.value as Role] : line.value;
   const field = DECLARED_FIELDS.find((known) => known === line.field);
   return field ? declaredValue(field, line.value) : line.value;
 }
 
-/** La base ne nomme un destinataire que pour les habilitations, les décisions et les reconfirmations annulées. */
-const TARGETED = ["declaration_acceptee", "declaration_refusee", "confirmation_retiree"];
+/** La base ne nomme un destinataire que pour les habilitations, les décisions, les demandes traitées et les reconfirmations annulées. */
+const TARGETED = ["declaration_acceptee", "declaration_refusee", "confirmation_retiree", "demande_acceptee", "demande_refusee"];
 const hasTarget = (action: string) => action.startsWith("habilitation_") || TARGETED.includes(action);
 
 function Line({ line, catalogue }: { line: JournalLine; catalogue: Catalogue }) {
