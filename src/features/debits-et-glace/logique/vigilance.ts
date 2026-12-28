@@ -44,7 +44,7 @@ const DAY_S = 24 * 3600;
 const PUBLICATIONS = ["10:00", "16:00"];
 const MARGIN_S = 3600;
 
-const parisDay = (seconds: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(seconds * 1000);
+export const parisDay = (seconds: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(seconds * 1000);
 
 /** « expired » : plus de 24 h, fin de validité officielle. « old » : une publication attendue depuis n'est pas arrivée. */
 export function bulletinAge(publishedAt: number, nowSeconds: number): "current" | "old" | "expired" {
@@ -58,12 +58,12 @@ export function bulletinAge(publishedAt: number, nowSeconds: number): "current" 
 export const validUntil = (publishedAt: number) => publishedAt + DAY_S;
 
 /**
- * Le niveau vaut 24 h : il ne se montre que si le départ tombe dans ce délai. Sans heure de départ, seulement pour une
- * sortie le jour de la publication ; sans date de sortie, rien à comparer.
+ * Le niveau vaut 24 h. Il se montre pour une sortie du jour de la publication, même partie avant (elle est peut-être en
+ * cours), ou quand le départ tombe dans ces 24 h. « unknown » : le bulletin finit ce jour-là et l'heure de départ manque.
  */
-export function coversOuting(publishedAt: number, outing: { date: string; start: string } | undefined): boolean {
-  if (!outing?.date) return true;
+export function outingCoverage(publishedAt: number, outing: { date: string; start: string } | undefined): "covered" | "outside" | "unknown" {
+  if (!outing?.date || outing.date === parisDay(publishedAt)) return "covered";
   const departure = zonedTime(outing.date, outing.start, 0, "Europe/Paris");
-  if (departure === null) return outing.date === parisDay(publishedAt);
-  return departure >= publishedAt && departure <= validUntil(publishedAt);
+  if (departure === null) return outing.date === parisDay(validUntil(publishedAt)) ? "unknown" : "outside";
+  return departure >= publishedAt && departure <= validUntil(publishedAt) ? "covered" : "outside";
 }

@@ -177,6 +177,7 @@ test("loin de tous les territoires couverts : rien n'est demandé et la page le 
   await chooseAbroad(page, 41.39, 2.17);
   await search(page);
   await expect(page.getByTestId("hydro-out")).toContainText("rien n’a été demandé");
+  await expect(page.getByTestId("hydro-section").getByRole("status")).toHaveText("Aucune demande envoyée, l’explication est ci-dessous.");
   expect(asked).toEqual([]);
 });
 
@@ -222,6 +223,7 @@ test("aucun tronçon surveillé près du point : dit sans conclure, la panne de 
   await relays(page, { fr: { json: { status: "none", radiusKm: 15 } } });
   await search(page);
   await expect(page.getByTestId("vigilance-failed")).toContainText("Vigicrues n’a pas répondu");
+  await expect(page.getByTestId("hydro-section").getByRole("status")).toHaveText("Réponses affichées ci-dessous. Sans réponse : Vigicrues.");
 });
 
 test("la source ne répond pas : message net, aucune valeur à la place", async ({ page }) => {
@@ -353,15 +355,17 @@ test("en Autriche, une panne se dit avec la bonne préposition, et l'arrivée de
   await expect(page.getByTestId("hydro-section").getByRole("status")).toHaveText("Réponses affichées ci-dessous. Sans réponse : Autriche.");
 });
 
-test("en Suisse : débit seul, et pourquoi ; unité non vérifiée : aucune valeur", async ({ page }) => {
+test("en Suisse : débit seul, et pourquoi ; unité non établie : aucune valeur", async ({ page }) => {
   await relays(page, { ch: { json: abroad({ label: "Station sans unité", flow: null, unverified: { measuredAt: hours(0.5) } }) } });
   await chooseAbroad(page, 46.02, 7.75);
   await search(page);
   const swiss = page.getByTestId("hydro-list-ch");
   await expect(swiss).toContainText("débit seul");
-  await expect(swiss).toContainText("Débit : unité non vérifiée, valeur non affichée.");
+  await expect(swiss).toContainText("Débit : valeur non affichée, AlpiSafe n’a pas pu établir comment la lire pour cette station.");
   await expect(swiss).not.toContainText(/m³\/s|\d l\/s/);
-  await expect(swiss.getByRole("link", { name: /Station sans unité/ })).toBeVisible();
+  const sheet = swiss.getByRole("link", { name: /Station sans unité/ });
+  await expect(sheet).toBeVisible();
+  expect((await sheet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
 
 test("une source lente ne retient pas les autres", async ({ page }) => {

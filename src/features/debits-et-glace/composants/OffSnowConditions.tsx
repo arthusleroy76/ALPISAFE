@@ -25,7 +25,7 @@ const OPEN: Record<Country, boolean> = {
   fr: providers.hubeau.enabled, ch: providers.hydroCh.enabled, at: providers.hydroAt.enabled, "it-bz": providers.bolzano.enabled,
 };
 
-/** `outing` : jour, heure et durée de la sortie quand ils sont connus, pour ne pas montrer une vigilance qui ne la couvre pas. */
+/** `outing` : jour, heure et durée de la sortie quand ils sont connus, pour dire ce que le bulletin et les mesures ne couvrent pas. */
 type Props = { point: Point; elevation: number | null; outing?: PassageInput };
 /** Les réponses arrivent une à une : `stations` et `vigilance` se remplissent au fil de l'eau. */
 type Water = { near: Country[]; stations: Partial<Record<Country, HydroAnswer>>; vigilance: VigilanceAnswer | null; askedAt: number };
@@ -65,6 +65,8 @@ export function OffSnowConditions({ point, elevation, outing }: Props) {
     setAskingIce(false);
   };
 
+  const vigilanceAsked = providers.vigicrues.enabled && hydro?.near.includes("fr");
+  const anyAsked = vigilanceAsked || hydro?.near.some((country) => OPEN[country]);
   const silent = [
     ...(hydro?.vigilance?.status === "failed" ? [t.vigilance.source] : []),
     ...(hydro?.near.filter((country) => hydro.stations[country]?.status === "failed").map((country) => t.hydro.countries[country].name) ?? []),
@@ -78,14 +80,16 @@ export function OffSnowConditions({ point, elevation, outing }: Props) {
           <p className="hint">{t.hydro.intro}</p>
           <p className="hint">{t.hydro.sent}</p>
           <button type="button" className="button" disabled={askingHydro} onClick={() => void askHydro()}>{t.hydro.button}</button>
-          <p role="status" className="hint">{askingHydro ? t.hydro.asking : hydro ? t.hydro.done(silent) : ""}</p>
+          <p role="status" className="hint">{askingHydro ? t.hydro.asking : !hydro ? "" : anyAsked ? t.hydro.done(silent) : t.hydro.notAsked}</p>
           {hydro?.vigilance && <VigilanceResult answer={hydro.vigilance} askedAt={hydro.askedAt} outing={outing} />}
+          {hydro?.near.includes("fr") && !vigilanceAsked && <p className="notice" data-testid="vigilance-closed">{t.vigilance.closed}</p>}
           {hydro && (
             <HydroResult
               answers={hydro.near.flatMap((country) => { const answer = hydro.stations[country]; return answer ? [{ country, answer }] : []; })}
               closed={hydro.near.filter((country) => !OPEN[country])}
               nowhere={hydro.near.length === 0}
               askedAt={hydro.askedAt}
+              outing={outing}
             />
           )}
           <h4>{t.hydro.limitsTitle}</h4>

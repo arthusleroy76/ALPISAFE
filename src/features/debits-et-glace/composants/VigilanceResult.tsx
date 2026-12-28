@@ -1,4 +1,4 @@
-import { bulletinAge, coversOuting, validUntil, type NearSection, type VigilanceAnswer } from "@/features/debits-et-glace/logique/vigilance";
+import { bulletinAge, outingCoverage, validUntil, type NearSection, type VigilanceAnswer } from "@/features/debits-et-glace/logique/vigilance";
 import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { PassageInput } from "@/features/meteo-avalanches/meteo/logique/passage";
 import { frConditions } from "@/shared/i18n/fr-conditions";
@@ -14,12 +14,12 @@ export function VigilanceResult({ answer, askedAt, outing }: Props) {
   const moment = formatMoment(answer.publishedAt, "Europe/Paris");
   const age = bulletinAge(answer.publishedAt, askedAt / 1000);
   const until = formatMoment(validUntil(answer.publishedAt), "Europe/Paris");
-  const covered = coversOuting(answer.publishedAt, outing);
+  const coverage = outingCoverage(answer.publishedAt, outing);
 
   const line = ({ name, level, distanceKm }: NearSection) => {
     const km = (Math.round(distanceKm * 10) / 10).toLocaleString("fr-FR");
     if (age === "expired") return <p className="notice">{t.expired(name, km, moment)}</p>;
-    if (!covered) return <p className="notice">{t.notCovered(name, km, moment)}</p>;
+    if (coverage !== "covered") return <p className="notice">{(coverage === "unknown" ? t.startMissing : t.notCovered)(name, km, moment, until)}</p>;
     const raised = level !== null && level > 1;
     return (
       <>
@@ -37,7 +37,7 @@ export function VigilanceResult({ answer, askedAt, outing }: Props) {
       ) : (
         <>
           {answer.sections.map((section) => <div className="stack" key={section.code}>{line(section)}</div>)}
-          {outing?.severalDays && outing.date && covered && age !== "expired" && <p className="notice">{t.firstDayOnly}</p>}
+          {outing?.severalDays && outing.date && coverage === "covered" && age !== "expired" && <p className="notice">{t.severalDays(until)}</p>}
           {age === "old" && <p className="notice notice-warn">{t.old}</p>}
           <p>{t.scope}</p>
         </>

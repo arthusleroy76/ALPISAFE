@@ -4,7 +4,7 @@ import { createVigilanceRelay } from "@/features/debits-et-glace/donnees/vigilan
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { VigilanceResult } from "@/features/debits-et-glace/composants/VigilanceResult";
-import { bulletinAge, coversOuting, parseVigicrues, sectionsNear } from "@/features/debits-et-glace/logique/vigilance";
+import { bulletinAge, outingCoverage, parseVigicrues, sectionsNear } from "@/features/debits-et-glace/logique/vigilance";
 
 const fixture = readFileSync("tests/fixtures/network/vigicrues-infovigicru-reduit-2026-12-28.json", "utf8");
 const at = (iso: string) => Date.parse(iso) / 1000;
@@ -71,20 +71,22 @@ describe("fraîcheur du bulletin (publications à 10 h et 16 h, heure de Paris)"
   });
 });
 
-describe("sortie couverte par le bulletin : départ dans les 24 h qui suivent la publication", () => {
+describe("sortie couverte par le bulletin : le jour de la publication, ou départ dans les 24 h qui la suivent", () => {
   const morning = at("2026-12-27T10:00:00+01:00");
   it.each([
-    ["sans sortie", undefined, true],
-    ["sans date", { date: "", start: "08:00" }, true],
-    ["le jour même, l'après-midi", { date: "2026-12-27", start: "14:00" }, true],
-    ["le lendemain avant la fin de validité", { date: "2026-12-28", start: "09:00" }, true],
-    ["le lendemain après la fin de validité", { date: "2026-12-28", start: "14:00" }, false],
-    ["départ avant la publication", { date: "2026-12-27", start: "06:00" }, false],
-    ["sans heure, le jour de la publication", { date: "2026-12-27", start: "" }, true],
-    ["sans heure, le lendemain", { date: "2026-12-28", start: "" }, false],
-    ["dans six jours", { date: "2027-01-02", start: "08:00" }, false],
+    ["sans sortie", undefined, "covered"],
+    ["sans date", { date: "", start: "08:00" }, "covered"],
+    ["le jour même, l'après-midi", { date: "2026-12-27", start: "14:00" }, "covered"],
+    ["le lendemain avant la fin de validité", { date: "2026-12-28", start: "09:00" }, "covered"],
+    ["le lendemain après la fin de validité", { date: "2026-12-28", start: "14:00" }, "outside"],
+    ["le jour même, départ avant la publication", { date: "2026-12-27", start: "06:00" }, "covered"],
+    ["la veille de la publication", { date: "2026-12-26", start: "08:00" }, "outside"],
+    ["sans heure, le jour de la publication", { date: "2026-12-27", start: "" }, "covered"],
+    ["sans heure, le jour où le bulletin finit", { date: "2026-12-28", start: "" }, "unknown"],
+    ["sans heure, plus tard", { date: "2026-12-29", start: "" }, "outside"],
+    ["dans six jours", { date: "2027-01-02", start: "08:00" }, "outside"],
   ])("%s", (_name, outing, expected) => {
-    expect(coversOuting(morning, outing)).toBe(expected);
+    expect(outingCoverage(morning, outing)).toBe(expected);
   });
 });
 
@@ -97,15 +99,24 @@ describe("affichage de la vigilance", () => {
     const html = render();
     expect(html).toContain("niveau 3 sur 4 (orange)");
     expect(html).toContain("valable jusqu’au 28/12 à 10 h 00");
-    expect(html).not.toContain("premier jour");
+    expect(html).not.toContain("plusieurs jours");
   });
   it("sortie dans six jours : ni niveau, ni couleur, ni définition", () => {
     const html = render({ date: "2027-01-02", start: "08:00", severalDays: false });
-    expect(html).toContain("ne couvre pas le jour de ta sortie");
+    expect(html).toContain("le bulletin du 27/12 à 10 h 00 s’arrête le 28/12 à 10 h 00 et ne couvre pas ton départ");
     expect(html).not.toMatch(/sur 4|orange|débordements/);
   });
-  it("sortie de plusieurs jours : seul le premier est couvert", () => {
-    expect(render({ date: "2026-12-27", start: "14:00", severalDays: true })).toContain("seul le premier jour est couvert");
+  it("départ avant la publication du jour même : le niveau reste", () => {
+    expect(render({ date: "2026-12-27", start: "07:00", severalDays: false })).toContain("niveau 3 sur 4 (orange)");
+  });
+  it("sans heure de départ, le jour où le bulletin finit : l'heure manque, le niveau n'est pas donné", () => {
+    const html = render({ date: "2026-12-28", start: "", severalDays: false });
+    expect(html).toContain("Sans heure de départ");
+    expect(html).not.toMatch(/sur 4|orange|débordements/);
+  });
+  it("sortie de plusieurs jours : la suite n'est pas couverte ; rien de tel pour un seul jour", () => {
+    expect(render({ date: "2026-12-27", start: "14:00", severalDays: true })).toContain("s’arrête le 28/12 à 10 h 00 : la suite n’est pas couverte");
+    expect(render({ date: "2026-12-27", start: "14:00", severalDays: false })).not.toContain("la suite n’est pas couverte");
   });
 });
 

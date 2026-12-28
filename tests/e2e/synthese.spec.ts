@@ -245,6 +245,7 @@ test("vigilance crues : une sortie dans trois jours ne reprend pas le niveau du 
 
   await goToStep(page, "Objectif");
   await page.getByLabel("Date de départ").fill(new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10));
-  await expect(vigilance).toContainText("ne couvre pas le jour de ta sortie");
+  await expect(vigilance).toContainText("ne couvre pas ton départ");
+  await expect(page.getByTestId("hydro-list")).toContainText("Ta sortie est prévue après ces mesures");
   await expect(vigilance).not.toContainText(/sur 4|orange/);
 });

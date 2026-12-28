@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { countriesNear } from "@/features/debits-et-glace/logique/countries";
 import { describeReading } from "@/features/debits-et-glace/logique/hydro";
+import { CH_CUBIC_METRES_PER_SECOND, CH_LITRES_PER_SECOND } from "@/features/debits-et-glace/logique/units-ch";
 import { parseBmluk, parseBolzanoWater, parseLindas, stationsAround } from "@/features/debits-et-glace/logique/hydro-abroad";
 
 const read = (name: string) => JSON.parse(readFileSync(`tests/fixtures/network/${name}`, "utf8")) as unknown;
@@ -48,11 +49,20 @@ describe("OFEV sur LINDAS", () => {
     expect(byCode("2414").flow?.value).toBeLessThan(1000);
     expect(byCode("2492").flow?.value).toBe(750);
   });
-  it("unité non vérifiée : aucune valeur, la station reste 48 h avec son lien", () => {
-    const unknown = byCode("2041");
-    expect(unknown).toMatchObject({ flow: null, height: null, url: expect.stringContaining("/2041"), unverified: { measuredAt: at("2026-12-28T03:00:00+01:00") } });
-    expect(stationsAround(unknown, stations, at("2026-12-28T03:15:00+01:00")).map((s) => s.code)).toContain("2041");
-    expect(stationsAround(unknown, stations, at("2026-12-31T03:15:00+01:00")).map((s) => s.code)).not.toContain("2041");
+  it("les stations en l/s sont fixées une par une, aucune n'est aussi en m³/s", () => {
+    expect([...CH_LITRES_PER_SECOND]).toEqual(["2206", "2251", "2252", "2282", "2283", "2384", "2414", "2437", "2492"]);
+    expect([...CH_LITRES_PER_SECOND].filter((id) => CH_CUBIC_METRES_PER_SECOND.has(id))).toEqual([]);
+    expect(CH_CUBIC_METRES_PER_SECOND.size).toBe(176);
+    expect(byCode("2041").flow?.value).toBe(80943);
+  });
+  it("unité non établie : aucune valeur, la station reste 48 h avec son lien", () => {
+    const raw = read("ofev-lindas-rivieres-reduit-2026-12-28.json") as { results: { bindings: Array<{ id: { value: string } }> } };
+    raw.results.bindings.find(({ id }) => id.value === "2041")!.id.value = "2356";
+    const withUnknown = parseLindas(raw)!;
+    const unknown = withUnknown.find((s) => s.code === "2356")!;
+    expect(unknown).toMatchObject({ flow: null, height: null, url: expect.stringContaining("/2356"), unverified: { measuredAt: at("2026-12-28T03:00:00+01:00") } });
+    expect(stationsAround(unknown, withUnknown, at("2026-12-28T03:15:00+01:00")).map((s) => s.code)).toContain("2356");
+    expect(stationsAround(unknown, withUnknown, at("2026-12-31T03:15:00+01:00")).map((s) => s.code)).not.toContain("2356");
   });
   it("écarte la station arrêtée : Blatten garde une mesure de mai 2025", () => {
     expect(stations.some((s) => s.code === "2269")).toBe(true);

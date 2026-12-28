@@ -1,6 +1,8 @@
 import type { Country } from "@/features/debits-et-glace/logique/countries";
 import { describeReading, formatFlow, formatHeight, stationPageUrl, type HydroAnswer, type HydroReading, type HydroStationReading } from "@/features/debits-et-glace/logique/hydro";
+import { parisDay } from "@/features/debits-et-glace/logique/vigilance";
 import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import type { PassageInput } from "@/features/meteo-avalanches/meteo/logique/passage";
 import { frConditions } from "@/shared/i18n/fr-conditions";
 
 const t = frConditions.hydro;
@@ -34,7 +36,7 @@ function Station({ country, station, nowSeconds }: { country: Country; station: 
       {station.flow ? <Reading kind={t.flowKind} reading={station.flow} format={formatFlow} nowSeconds={nowSeconds} /> : missing(t.missingFlow)}
       {station.unverified && <span>{t.unverifiedUnit}</span>}
       {station.influenceNote && <span className="hint">{t.influence(station.influenceNote)}</span>}
-      {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={country === "fr" ? t.officialLabel(station.label) : `${linkText} : ${station.label}`}>{linkText}</a>}
+      {href && <a className="button button-quiet" href={href} target="_blank" rel="noopener noreferrer" aria-label={country === "fr" ? t.officialLabel(station.label) : `${linkText} : ${station.label}`}>{linkText}</a>}
     </li>
   );
 }
@@ -78,10 +80,12 @@ function CountryResult({ country, answer, nowSeconds }: CountryAnswer & { nowSec
 }
 
 /** `closed` : les pays proches dont la source est coupée sur ce site. `nowhere` : aucun pays couvert n'est proche. */
-export function HydroResult({ answers, closed, nowhere, askedAt }: { answers: CountryAnswer[]; closed: Country[]; nowhere: boolean; askedAt: number }) {
+export function HydroResult({ answers, closed, nowhere, askedAt, outing }: { answers: CountryAnswer[]; closed: Country[]; nowhere: boolean; askedAt: number; outing?: PassageInput }) {
   if (nowhere) return <p className="notice" data-testid="hydro-out">{t.out}</p>;
+  const measuredBefore = outing !== undefined && outing.date > parisDay(askedAt / 1000) && answers.some(({ answer }) => answer.status === "ok");
   return (
     <div className="stack" data-testid="hydro-list">
+      {measuredBefore && <p className="notice">{t.measuredBefore}</p>}
       {closed.map((country) => (
         <div className="stack" data-testid={`hydro-closed-${country}`} key={country}>
           <p className="notice">{t.closed(t.countries[country].name)}</p>
