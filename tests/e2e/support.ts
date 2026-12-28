@@ -210,7 +210,7 @@ function nivoBody() {
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents">; unexpected: string[] };
 
 /** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
 function meteoSwissCsv(url: URL) {
@@ -263,6 +263,17 @@ function bulletinBody(expired: boolean) {
       rings: [[[[8.6, 45.0], [10.6, 45.0], [10.6, 47.0], [8.6, 47.0], [8.6, 45.0]]], [[[6.3, 45.3], [6.8, 45.3], [6.8, 45.8], [6.3, 45.8], [6.3, 45.3]]]],
     }],
   };
+}
+
+/** Avalanches inventées, à la forme relayée par AlpiSafe (aucun champ de personne). Données fictives. */
+function incidentsBody(region: string) {
+  const at = (days: number) => Date.now() - days * 86_400_000;
+  const event = (id: string, days: number, place: string, lat: number, lng: number) => ({
+    id, region, at: at(days), timeAccuracy: "PT1H", place, lat, lng, locationAccuracyM: 100, elevation: 2450, elevationAccuracyM: 50,
+    aspect: "NO", aspectUncertain: false, type: "slab", size: "medium", trigger: "spontane", remote: false, status: null, publishedAt: at(days - 0.5), url: `https://avalanche.report/incidents?incident=${id}`,
+  });
+  const incidents = region === "AT-07" ? [event("fictif-1", 2, "Pointe Fictive", 47.11, 11.12), event("fictif-2", 30, "Col Inventé", 47.13, 11.05)] : [];
+  return { status: "ok", receivedAt: Date.now(), incidents };
 }
 
 /**
@@ -466,6 +477,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           }
           if (url.pathname === "/api/avalanche/fr") {
             return network.down.has("bra") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: braBody(url, network.down) });
+          }
+          if (url.pathname === "/api/avalanche/observations") {
+            return network.down.has("incidents") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: incidentsBody(url.searchParams.get("region")!) });
           }
           if (url.pathname === "/api/avalanche/euregio") {
             return network.down.has("euregio") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: euregioBody(network.down.has("euregio-expired")) });
