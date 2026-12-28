@@ -34,6 +34,8 @@ export type Zone = {
   date?: { of: "contour" | "creation" | "decision" | "revision"; value: string } | null;
   /** Avis de tir seulement : les jours annoncés avec tir dans la réponse. Une liste vide ne dit pas qu'il n'y en a pas. */
   shots?: string[];
+  /** Avis de tir : dernier jour couvert par la réponse, jours sans tir compris. */
+  until?: string | null;
   phone?: string | null;
 };
 export type Candidate = Zone & { geometry: MultiPolygon };

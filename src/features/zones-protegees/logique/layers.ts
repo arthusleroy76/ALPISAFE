@@ -30,15 +30,19 @@ function each(items: unknown[], read: (item: Record<string, unknown>, properties
 /** « 2014-08-12Z » devient « 12/08/2014 ». */
 const day = (value: unknown) => /^(\d{4})-(\d{2})-(\d{2})/.exec(text(value))?.slice(1).reverse().join("/") ?? null;
 
-export const parseFrenchWfs = (layer: FrenchWfsLayer, features: unknown[]) =>
-  each(features, (feature, p, geometry) => {
+export function parseFrenchWfs(layer: FrenchWfsLayer, features: unknown[]) {
+  // Deux réserves biologiques portent parfois le même nom : leur code les sépare. Le sens des préfixes n'est pas prouvé.
+  const names = features.map((feature) => text(object(object(feature).properties).nom_site));
+  const siteName = (name: string, code: string) => (layer === "rb" && code && names.indexOf(name) !== names.lastIndexOf(name) ? `${name} (${code})` : name);
+  return each(features, (feature, p, geometry) => {
     const [contour, creation] = [day(p.modif_geo), day(p.date_crea)];
     return {
-      ...blank, id: `fr-${layer}-${String(feature.id)}`, kind: WFS_KINDS[layer], name: text(p.nom_site) || null, geometry,
+      ...blank, id: `fr-${layer}-${String(feature.id)}`, kind: WFS_KINDS[layer], name: siteName(text(p.nom_site), text(p.id_mnhn)) || null, geometry,
       date: contour ? { of: "contour", value: contour } : creation ? { of: "creation", value: creation } : null,
       link: https(p.url_fiche, "https://inpn.mnhn.fr"),
     };
   });
+}
 
 /** La couche porte aussi des périmètres de dégâts de gibier et des itinéraires : ni l'un ni l'autre ne protège la faune. */
 export const parseDistricts = (results: unknown[]) =>
@@ -60,20 +64,25 @@ function firingDays(p: Record<string, unknown>): string[] {
   if (!Array.isArray(dates) || !Array.isArray(none) || none.length !== dates.length) return [];
   const hour = (value: unknown) => /^(\d{2})(\d{2})$/.exec(text(value))?.slice(1).join(":");
   return dates.flatMap((date, i) => {
-    const written = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(text(date))?.slice(1).join("/");
-    if (!written || none[i] !== false) return [];
+    const listed = written(date);
+    if (!listed || none[i] !== false) return [];
     const [start, end] = [hour(Array.isArray(from) && from[i]), hour(Array.isArray(to) && to[i])];
-    return [start && end ? `${written} ${start}-${end}` : written];
+    return [start && end ? `${listed} ${start}-${end}` : listed];
   });
 }
 
+/** `JJ.MM.AAAA` de la source, écrit `JJ/MM/AAAA`. */
+const written = (date: unknown) => /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(text(date))?.slice(1).join("/");
 const chronological = (shot: string) => `${shot.slice(6, 10)}${shot.slice(3, 5)}${shot.slice(0, 2)}${shot.slice(10)}`;
+
+const latest = (days: string[]) => days.sort((a, b) => chronological(a).localeCompare(chronological(b))).at(-1) ?? null;
+const publishedDays = (dates: unknown) => (Array.isArray(dates) ? dates.flatMap((date) => written(date) ?? []) : []);
 
 /** Une place de tir a un contour par emplacement : ils sont réunis en une seule ligne, avec tous ses jours. */
 export function parseShooting(results: unknown[]): Candidate[] | null {
   const ranges = each(results.filter((result) => !isPath(result)), (feature, p, geometry) => ({
     ...blank, id: `ch-tir-${text(p.belplan_id) || String(feature.featureId)}`, kind: "avis-tir", name: text(p.bezeichnung) || null, geometry,
-    date: null, shots: firingDays(p), phone: text(p.infotelefonnr) || null, link: https(p.url_fr, SHOOTING_BULLETIN),
+    date: null, shots: firingDays(p), until: latest(publishedDays(p.belegungsdatum)), phone: text(p.infotelefonnr) || null, link: https(p.url_fr, SHOOTING_BULLETIN),
   }));
   if (!ranges) return null;
   const places = new Map<string, Candidate>();
@@ -83,9 +92,17 @@ export function parseShooting(results: unknown[]): Candidate[] | null {
     else {
       place.geometry = [...place.geometry, ...range.geometry];
       place.shots = [...new Set([...(place.shots ?? []), ...(range.shots ?? [])])];
+      place.until = latest([place.until, range.until].filter((day): day is string => !!day));
     }
   }
   return [...places.values()].map((place) => ({ ...place, shots: [...(place.shots ?? [])].sort((a, b) => chronological(a).localeCompare(chronological(b))) }));
+}
+
+/** Un tiret se lit comme un intervalle : seulement entre deux dates jour.mois, sinon les deux textes sont juxtaposés. */
+function asWritten(parts: unknown[]): string | null {
+  const written = parts.map((part) => text(part).trim()).filter(Boolean);
+  const range = written.every((part) => /^\d{1,2}\.\d{1,2}\.?$/.test(part));
+  return written.join(range ? " – " : " ; ") || null;
 }
 
 /** Période en texte libre, parfois une phrase, parfois vide : recopiée telle quelle. */
@@ -94,7 +111,7 @@ export const parseVorarlberg = (features: unknown[]) =>
     const decided = text(p.bescheid_d).trim();
     return {
       ...blank, id: `at-${String(feature.id)}`, kind: "quietude-vorarlberg", name: text(p.name) || null, geometry,
-      period: [p.befristet_, p.befristet1].map((part) => text(part).trim()).filter(Boolean).join(" – ") || null,
+      period: asWritten([p.befristet_, p.befristet1]),
       note: text(p.zahl).trim() || null, date: decided ? { of: "decision", value: decided } : null, link: VORARLBERG_SHEET,
     };
   });

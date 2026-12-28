@@ -14,6 +14,7 @@ describe("relais des zones de repos du Vorarlberg", () => {
     const url = new URL(fetcher.mock.calls[0][0]);
     expect(url.searchParams.get("typeName")).toBe("vogis:wildruhezone");
     expect(url.searchParams.has("bbox")).toBe(false);
+    expect(body?.features[0]).toMatchObject({ id: zone.id, geometry: zone.geometry });
     expect(body?.features[0].properties).toEqual({ name: "Muttwald", befristet_: "01.11.", befristet1: "30.04.", bescheid_d: "12.02.2018", zahl: "X" });
   });
 

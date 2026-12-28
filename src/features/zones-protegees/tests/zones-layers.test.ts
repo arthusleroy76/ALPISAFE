@@ -113,6 +113,13 @@ describe("couches ajoutées", () => {
     expect(answer["fr-rb"].zones[0]).toMatchObject({ kind: "reserve-biologique", link: "https://inpn.mnhn.fr" });
   });
 
+  it("réserves biologiques de même nom : le code du site les distingue, sans dire leur nature", async () => {
+    const twin = (code: string) => ({ ...patrinat("Haut-Chéran (du)", FR, { id_mnhn: code }), id: `rb.${code}` });
+    const { answer } = await ask({ rb: { features: [twin("FR2300178"), twin("FR2400178"), patrinat("Malissard (de)", FR, { id_mnhn: "FR2300203" })] } }, FR);
+    expect(answer["fr-rb"].zones.map((zone) => zone.name)).toEqual(["Haut-Chéran (du) (FR2300178)", "Haut-Chéran (du) (FR2400178)", "Malissard (de)"]);
+    expect(JSON.stringify(answer)).not.toMatch(/intégrale|dirigée/);
+  });
+
   it("Suisse : district franc avec sa fiche ; un périmètre de dégâts de gibier et un chemin ne sont pas des zones", async () => {
     const damage = district(CH, { typ_de: "Wildschadenperimeter", typ_fr: "Périmètre de dégâts causés par le gibier" });
     const path = { featureId: 9, geometry: { type: "LineString", coordinates: [[7, 46], [7.2, 46.2]] }, properties: {} };
@@ -125,14 +132,14 @@ describe("couches ajoutées", () => {
   it("avis de tir : une place par ligne, les seuls jours annoncés avec tir, le téléphone, jamais le courriel", async () => {
     const { answer } = await ask({
       tirs: { results: [
-        range("a", CH, [["27.12.2026", "", "", true], ["05.01.2027", "0730", "2200", false]]),
-        range("b", CH, [["04.01.2027", "0730", "1800", false], ["05.01.2027", "0730", "2200", false]]),
+        range("a", [CH[0] + 0.1, CH[1]], [["28.12.2026", "0800", "1700", false], ["05.01.2027", "0730", "2200", false]]),
+        range("b", CH, [["05.01.2027", "0730", "2200", false], ["06.01.2027", "", "", true]]),
       ] },
     }, CH);
     expect(answer["ch-tirs"].zones).toHaveLength(1);
     expect(answer["ch-tirs"].zones[0]).toMatchObject({
       kind: "avis-tir", name: "La Rosseline/Dailly", phone: "058 483 37 61", link: "https://www.armee.ch/avisdetir/1202.160",
-      shots: ["04/01/2027 07:30-18:00", "05/01/2027 07:30-22:00"],
+      shots: ["28/12/2026 08:00-17:00", "05/01/2027 07:30-22:00"], until: "06/01/2027",
     });
     expect(JSON.stringify(answer)).not.toContain("exemple.invalid");
   });
@@ -144,12 +151,16 @@ describe("couches ajoutées", () => {
       const { answer } = await ask({ tirs: { results: [result] } }, CH);
       expect(answer["ch-tirs"].zones[0].shots).toEqual([]);
     }
+    const none = await ask({ tirs: { results: [range("a", CH, null)] } }, CH);
+    expect(none.answer["ch-tirs"].zones[0].until).toBeNull();
   });
 
   it("Vorarlberg : période recopiée telle quelle, rien de déduit d'un champ vide", async () => {
-    const { answer } = await ask({ vorarlberg: { features: [quiet("Muttwald", "01.11.", "30.04.", AT), quiet("Weg", "während der Fütterungsperiode", "Forstweg gesperrt", AT), quiet("Mittagsjoch", null, " ", AT)] } }, AT);
+    const { answer } = await ask({ vorarlberg: { features: [quiet("Muttwald", "01.11.", "30.04.", AT), quiet("Weg", "während der Fütterungsperiode", "Forstweg gesperrt", AT), quiet("Mittagsjoch", null, " ", AT), quiet("Allmein", "20.9.-26.10 / 19:00 - 08:00", "16.12.2028", AT), quiet("Argen", "01. Juli", "31. Oktober", AT)] } }, AT);
     const zones = answer["at-vorarlberg"].zones;
-    expect(zones.map((zone) => zone.period)).toEqual(["01.11. – 30.04.", "während der Fütterungsperiode – Forstweg gesperrt", null]);
+    expect(zones.map((zone) => zone.period)).toEqual([
+      "01.11. – 30.04.", "während der Fütterungsperiode ; Forstweg gesperrt", null, "20.9.-26.10 / 19:00 - 08:00 ; 16.12.2028", "01. Juli ; 31. Oktober",
+    ]);
     expect(zones[0]).toMatchObject({ kind: "quietude-vorarlberg", date: { of: "decision", value: "12.02.2018" }, note: "BHBL-II-5320-30//-15" });
     expect(zones[0].link).toContain("https://www.data.gv.at/");
   });

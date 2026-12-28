@@ -30,6 +30,11 @@ const firingRange = {
 };
 
 /** Une trace inventée à la frontière : les deux services sont interrogés. */
+const undatedRange = {
+  featureId: "2", geometry: square(6.95, 46.04),
+  properties: { belplan_id: "2", bezeichnung: "Place Sans Date Fictive", infotelefonnr: "058 111 11 11", belegungsdatum: null, kein_schiessen: null },
+};
+
 const GPX = `<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Trace fictive frontière</name><trkseg>
 <trkpt lat="46.00123" lon="6.90123"/><trkpt lat="46.04" lon="6.95"/></trkseg></trk></gpx>`;
 
@@ -40,7 +45,7 @@ async function services(page: Page, down: Set<string> = new Set(), swissZones?: 
     const url = decodeURIComponent(route.request().url());
     asked.push(url);
     if (url.includes("jagdbanngebiete")) return route.fulfill({ headers, json: { results: [] } });
-    if (url.includes("schiessanzeigen")) return route.fulfill({ headers, json: { results: [firingRange] } });
+    if (url.includes("schiessanzeigen")) return route.fulfill({ headers, json: { results: [firingRange, undatedRange] } });
     if (down.has("ch")) return route.fulfill({ headers, status: 500, json: {} });
     return route.fulfill({ headers, json: { results: swissZones ?? [
       swiss(1, "Tranquillité Fictive", "VS", 6.95, 46.04),
@@ -79,33 +84,43 @@ test("rien ne part sans geste, puis zones touchées avec leurs limites et repèr
 
   await zones.getByRole("button", { name: "Chercher les zones" }).click();
   const items = zones.getByRole("list", { name: "Zones traversées ou touchées" }).getByRole("listitem");
-  await expect(items).toHaveCount(4);
+  await expect(items).toHaveCount(5);
   await expect(items.first()).toContainText("Réserve Fictive");
   await expect(items.first()).toContainText("Réserve naturelle nationale");
   await expect(items.first()).toContainText("Règle : non fournie par la source");
   await expect(items.first().getByRole("link", { name: "Fiche et réglementation" })).toHaveAttribute("href", "https://inpn.mnhn.fr/espace/protege/FR3600999");
   await expect(items.nth(1)).toContainText("Biotope Fictif");
   await expect(items.nth(1)).toContainText("Arrêté de protection de biotope");
-  await expect(items.nth(1)).toContainText("Contour du 02/03/2018");
   await expect(items.nth(1)).not.toContainText("Règle :");
   await expect(items.nth(2)).toContainText("Tranquillité Fictive");
-  await expect(items.nth(2)).toContainText("Statut : contraignant");
-  await expect(items.nth(2)).toContainText("Règle : Interdiction fictive.");
-  await expect(items.nth(2)).toContainText("Période déclarée : 10.01. - 31.07.");
+  // Statut, règle et période donnés par la source se lisent sans geste.
+  for (const line of ["Statut : contraignant", "Règle : Interdiction fictive.", "Période déclarée : 10.01. - 31.07."]) await expect(items.nth(2).getByText(line)).toBeVisible();
+  await expect(items.first().getByText("Statut : protection réglementaire")).toBeVisible();
+  await expect(items.first().getByText("Règle : non fournie par la source")).toBeHidden();
   await expect(items.nth(3)).toContainText("Tirs annoncés : 05/01/2027 07:30-18:00.");
+  await expect(items.nth(3).getByText("Publié jusqu’au 05/01/2027. Un jour absent de cette liste ne veut pas dire sans tir.")).toBeVisible();
   await expect(items.nth(3)).not.toContainText("04/01/2027");
-  await expect(items.nth(3).getByRole("link", { name: "058 000 00 00" })).toHaveAttribute("href", "tel:0580000000");
+  const phone = items.nth(3).getByRole("link", { name: "058 000 00 00" });
+  await expect(phone).toHaveAttribute("href", "tel:0580000000");
+  expect((await phone.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect(items.nth(3).getByRole("link", { name: "Bulletin officiel des tirs" })).toHaveAttribute("href", "https://www.armee.ch/avisdetir/1");
+  await expect(items.nth(4).getByText("Aucune date de tir dans la réponse lue : cela ne veut pas dire aucun tir.")).toBeVisible();
+  await expect(items.nth(4).getByText(/^Lu le \d{2}\/\d{2} à .*Le bulletin officiel fait foi\.$/)).toBeVisible();
+  await expect(items.nth(4).getByRole("link", { name: "058 111 11 11" })).toBeVisible();
+  await expect(items.nth(4)).not.toContainText("Publié jusqu’au");
   for (const hidden of ["Zone Vaudoise", "Zone Éloignée", "Aire D'Adhésion"]) await expect(zones).not.toContainText(hidden);
-  for (const words of [/pas un feu vert/, /escalade/, /battue/, /arrêtés communaux/, /Vaud, Nidwald, Obwald et Saint-Gall/, /périmètre et les règles qui comptent/, /hors du rectangle : Vorarlberg, Tyrol du Sud/, /Demandé le \d{2}\/\d{2} à/]) await expect(zones).toContainText(words);
-  expect((await zones.innerText()).toLowerCase()).not.toMatch(/\bsûr\b|autorisé|hors zone/);
+  for (const words of [/pas un feu vert/, /escalade/, /battue/, /arrêtés communaux/, /Vaud, Nidwald, Obwald et Saint-Gall/, /périmètre et les règles qui comptent/, /hors du rectangle : Vorarlberg, Tyrol du Sud/, /espaces protégés du Vorarlberg/, /zones de tranquillité du Tyrol du Sud/, /Demandé le \d{2}\/\d{2} à/]) await expect(zones).toContainText(words);
+  // textContent : la garde lit aussi les détails repliés.
+  expect(((await zones.textContent()) ?? "").toLowerCase()).not.toMatch(/\bsûr\b|autorisé|hors zone/);
   expect(asked).toHaveLength(10);
   expect(asked.join(" ")).not.toContain("6.90123");
 
   // Le détail s'ouvre au clavier.
   const detail = items.nth(1).locator("summary");
+  await expect(detail).toHaveAccessibleName("Détail et source : Biotope Fictif");
   await detail.press("Enter");
   await expect(items.nth(1).getByText("Contour du 02/03/2018")).toBeVisible();
+  await expect(items.nth(1).getByText("Source : Muséum national d’Histoire naturelle (PatriNat), via la Géoplateforme de l’IGN")).toBeVisible();
 
   await items.first().getByRole("button", { name: "Voir Réserve Fictive sur la carte" }).click();
   await expect(page.locator(".place-marker")).toContainText("Réserve Fictive");
@@ -118,7 +133,7 @@ test("une source en échec est dite, jamais lue comme « aucune zone »", async 
   const zones = await loadTrace(page);
   await zones.getByRole("button", { name: "Chercher les zones" }).click();
   await expect(zones.getByRole("alert")).toContainText("Sans réponse complète : zones de tranquillité (Suisse, Liechtenstein).");
-  await expect(zones.getByRole("list", { name: "Zones traversées ou touchées" }).getByRole("listitem")).toHaveCount(3);
+  await expect(zones.getByRole("list", { name: "Zones traversées ou touchées" }).getByRole("listitem")).toHaveCount(4);
 });
 
 test("une zone d'un canton non affiché est signalée sans détail, jamais « aucune zone »", async ({ page }) => {
@@ -130,6 +145,8 @@ test("une zone d'un canton non affiché est signalée sans détail, jamais « au
   await zones.getByRole("button", { name: "Chercher les zones" }).click();
   await expect(zones.getByRole("alert")).toContainText("une zone d’un canton non affiché est touchée, ouvre la carte officielle");
   await expect(zones).not.toContainText("Aucun contour trouvé");
+  await expect(zones.getByRole("status")).toContainText("Couches lues : ");
+  await expect(zones.getByRole("status")).toContainText("arrêtés de protection de biotope (France)");
   await expect(zones).not.toContainText("Zone Vaudoise");
   await expect(zones.getByRole("link", { name: "Carte officielle suisse des zones de tranquillité" })).toBeVisible();
 });
@@ -154,4 +171,37 @@ test("liste vide : les couches interrogées sont nommées, sans dire que l'accè
   await expect(zones.getByRole("status")).toContainText("Aucun contour trouvé dans les couches interrogées (");
   await expect(zones.getByRole("status")).toContainText("arrêtés de protection de biotope (France)");
   await expect(zones.getByRole("status")).toContainText("Ça ne veut pas dire que l’accès est libre.");
+});
+
+test("liste vide et une couche en panne : la couche manquante n'est pas comptée comme lue", async ({ page }) => {
+  await services(page);
+  const zones = await loadTrace(page);
+  const headers = { "access-control-allow-origin": "*" };
+  for (const all of ["https://apicarto.ign.fr/**", "https://data.geopf.fr/wfs/**", "https://api3.geo.admin.ch/**"]) {
+    await page.route(all, (route) => (route.request().url().includes("patrinat_apb") ? route.fulfill({ headers, status: 500, json: {} }) : route.fulfill({ headers, json: { features: [], results: [] } })));
+  }
+  await zones.getByRole("button", { name: "Chercher les zones" }).click();
+  await expect(zones.getByRole("alert")).toContainText("arrêtés de protection de biotope (France)");
+  await expect(zones.getByRole("status")).toContainText("Aucun contour trouvé");
+  await expect(zones.getByRole("status")).not.toContainText("biotope");
+});
+
+test("au Vorarlberg : période recopiée, source, décision et licence", async ({ page }) => {
+  await services(page);
+  await page.route("**/api/zones/vorarlberg", (route) => route.fulfill({ json: { features: [{
+    id: "wildruhezone.1", geometry: square(10.01, 47.1),
+    properties: { name: "Muttwald Fictif", befristet_: "01.11.", befristet1: "30.04.", bescheid_d: "12.02.2018", zahl: "X-1" },
+  }] } }));
+  await openMap(page);
+  const trace = GPX.replace('lat="46.00123" lon="6.90123"', 'lat="47.099" lon="10.009"').replace('lat="46.04" lon="6.95"', 'lat="47.101" lon="10.011"');
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "vorarlberg.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(trace) });
+  await page.getByRole("button", { name: "Zones protégées" }).click();
+  const zones = page.getByRole("region", { name: "Zones protégées" });
+  await zones.getByRole("button", { name: "Chercher les zones" }).click();
+  const item = zones.getByRole("listitem").filter({ hasText: "Muttwald Fictif" });
+  await expect(item.getByText("Période, recopiée de la source : 01.11. – 30.04.")).toBeVisible();
+  await item.locator("summary").click();
+  await expect(item.getByText("Source : Land Vorarlberg, CC BY 4.0")).toBeVisible();
+  await expect(item.getByText("Décision du 12.02.2018")).toBeVisible();
+  await expect(item.getByRole("link", { name: "Licence CC BY 4.0 (Vorarlberg)" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/deed.fr");
 });

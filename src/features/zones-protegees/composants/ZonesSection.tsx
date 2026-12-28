@@ -16,20 +16,18 @@ const DECLARES: Partial<Record<ZoneKind, true>> = {
   tranquillite: true, "reserve-nationale": true, "perimetre-reserve": true, "reserve-corse": true, "coeur-parc": true, "reserve-integrale": true,
 };
 
-function Details({ zone }: { zone: TouchedZone }) {
+/** Ce que la source donne se lit sans geste ; la provenance et ce qu'elle ne donne pas sont repliés. */
+function Declared({ zone, given }: { zone: TouchedZone; given: boolean }) {
+  const fields = DECLARES[zone.kind] ? ([["status", zone.status], ["rule", zone.rule], ["period", zone.period]] as const) : ([["status", zone.status]] as const);
+  return fields.filter(([, value]) => !!value === given && (given || DECLARES[zone.kind])).map(([field, value]) => <p key={field}>{t[field](value)}</p>);
+}
+
+function Details({ zone, name }: { zone: TouchedZone; name: string }) {
   const vorarlberg = zone.kind === "quietude-vorarlberg";
   return (
     <details>
-      <summary>{t.details}</summary>
-      {DECLARES[zone.kind] ? (
-        <>
-          <p>{t.status(zone.status)}</p>
-          <p>{t.rule(zone.rule)}</p>
-          <p>{t.period(zone.period)}</p>
-        </>
-      ) : (
-        zone.status && <p>{t.status(zone.status)}</p>
-      )}
+      <summary aria-label={t.detailsLabel(name)}>{t.details}</summary>
+      <Declared zone={zone} given={false} />
       {zone.note && <p>{vorarlberg ? t.decision(zone.note) : t.note(zone.note)}</p>}
       <p>{t.origin(zone.kind)}</p>
       {zone.kind !== "avis-tir" && <p>{t.date(zone.date)}</p>}
@@ -43,15 +41,16 @@ function Item({ zone, readAt, onShow }: { zone: TouchedZone; readAt: string; onS
   return (
     <li>
       <p><strong>{name}</strong> · {t.kind(zone.kind, zone.canton)}</p>
-      {zone.kind === "quietude-vorarlberg" && <p>{t.periodAsWritten(zone.period)}</p>}
+      {zone.kind === "quietude-vorarlberg" ? <p>{t.periodAsWritten(zone.period)}</p> : <Declared zone={zone} given />}
       {zone.shots && (
         <>
           <p>{t.shots(zone.shots)}</p>
+          {zone.until && <p>{t.publishedUntil(zone.until)}</p>}
           <p>{t.shotsRead(readAt)}</p>
-          {zone.phone && <p>{t.phone} : <a href={`tel:${zone.phone.replace(/[^+\d]/g, "")}`}>{zone.phone}</a></p>}
+          {zone.phone && <p>{t.phone} : <a className="zone-tel" href={`tel:${zone.phone.replace(/[^+\d]/g, "")}`}>{zone.phone}</a></p>}
         </>
       )}
-      <Details zone={zone} />
+      <Details zone={zone} name={name} />
       <div className="row">
         <button type="button" className="button button-quiet" onClick={() => onShow(zone)} aria-label={t.showLabel(name)}>{t.show}</button>
         <a href={zone.link} target="_blank" rel="noopener">{t.link(zone.kind)}</a>
@@ -97,7 +96,8 @@ export default function ZonesSection({ zones, segments, onShow, onUnmark }: Prop
               </ul>
             </>
           ) : (
-            read && !hidden && <p role="status">{t.none(read)}</p>
+            /* Avec une zone non affichable touchée, les couches lues sont nommées sans dire « aucun contour ». */
+            read && <p role="status">{hidden ? t.read(read) : t.none(read)}</p>
           )}
           {off && <p className="hint">{t.off(off)}</p>}
           {outside && <p className="hint">{t.outside(outside)}</p>}

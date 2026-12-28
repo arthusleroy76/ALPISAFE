@@ -54,7 +54,7 @@ const DATES = { contour: "Contour du", creation: "Créée le", decision: "Décis
 
 export const frZones = {
   intro: "Cherche les contours officiels que ton tracé traverse ou touche : protections et réserves (France), faune et tirs de l’armée (Suisse), faune (Vorarlberg), parcs (Tyrol du Sud).",
-  sent: "Envoyé au clic : le rectangle qui entoure ta trace, arrondi à environ 1 km, à l’IGN pour la France, à geo.admin.ch pour la Suisse et à la province de Bolzano pour le Tyrol du Sud, avec ton adresse de connexion comme toute requête web. Pour le Vorarlberg, AlpiSafe demande la couche entière à son propre serveur : rien de ta trace ne part. Jamais les points de ta trace : le tri se fait sur ton appareil.",
+  sent: "Envoyé au clic : le rectangle qui entoure ta trace, arrondi à environ 1 km, à l’IGN pour la France, à geo.admin.ch pour la Suisse et à la province de Bolzano pour le Tyrol du Sud, avec ton adresse de connexion comme toute requête web. Pour le Vorarlberg, AlpiSafe demande la couche entière à son propre serveur : rien de ta trace ne part. L’envoi suit des rectangles larges autour de chaque pays : une trace près d’une frontière part aussi vers le service du pays voisin. Jamais les points de ta trace : le tri se fait sur ton appareil.",
   search: "Chercher les zones",
   asking: "Recherche des zones…",
   unloaded: "La recherche n’a pas pu démarrer. Aucune réponse : cela ne veut pas dire aucune zone.",
@@ -64,6 +64,7 @@ export const frZones = {
   outside: (areas: string) => `Non demandé, ta trace est hors du rectangle : ${areas}.`,
   off: (sources: string) => `Non branché ici : ${sources}.`,
   none: (sources: string) => `Aucun contour trouvé dans les couches interrogées (${sources}). Ça ne veut pas dire que l’accès est libre.`,
+  read: (sources: string) => `Couches lues : ${sources}.`,
   hidden: "Attention : une zone d’un canton non affiché est touchée, ouvre la carte officielle.",
   found: (count: number) => (count === 1 ? "1 contour traversé ou touché." : `${count} contours traversés ou touchés.`),
   indicative: "Un contour est indicatif : le périmètre et les règles qui comptent sont ceux de l’arrêté. Les règles changent d’un site à l’autre et selon la période : lis l’arrêté et les panneaux, et demande au gestionnaire, à la mairie ou à la préfecture.",
@@ -71,6 +72,7 @@ export const frZones = {
   unnamed: "Zone sans nom",
   kind: (kind: ZoneKind, canton: string | null) => (canton ? `${KINDS[kind]} (${canton})` : KINDS[kind]),
   details: "Détail et source",
+  detailsLabel: (name: string) => `Détail et source : ${name}`,
   status: (status: string | null) => `Statut : ${status ?? "non indiqué par la source"}`,
   rule: (rule: string | null) => `Règle : ${rule ?? "non fournie par la source, lis la réglementation"}`,
   period: (period: string | null) => `Période déclarée : ${period ?? "non fournie par la source"}`,
@@ -81,6 +83,7 @@ export const frZones = {
   date: (date: Zone["date"]) => (date ? `${DATES[date.of]} ${date.value}` : "Date de la donnée : non donnée par la source"),
   shots: (days: string[]) =>
     days.length > 0 ? `Tirs annoncés : ${days.join(" ; ")}.` : "Aucune date de tir dans la réponse lue : cela ne veut pas dire aucun tir.",
+  publishedUntil: (day: string) => `Publié jusqu’au ${day}. Un jour absent de cette liste ne veut pas dire sans tir.`,
   shotsRead: (moment: string) => `Lu le ${moment}. Le bulletin officiel fait foi.`,
   phone: "Renseignements",
   link: (kind: ZoneKind) => (kind === "tranquillite" ? "Voir la carte officielle" : kind === "avis-tir" ? "Bulletin officiel des tirs" : kind === "district-franc" ? "Fiche officielle" : kind === "quietude-vorarlberg" ? "Fiche du jeu de données" : kind.endsWith("bolzano") ? "Texte officiel" : "Fiche et réglementation"),
@@ -92,6 +95,7 @@ export const frZones = {
   limits: [
     "Cette liste n’est pas un feu vert : un accès peut être fermé sans contour ici.",
     "Non couverts : fermetures de sites d’escalade, jours de chasse, arrêtés communaux ou préfectoraux, Tyrol, Salzbourg, le reste de l’Autriche et de l’Italie, les autres pays.",
+    "Non lus non plus : les espaces protégés du Vorarlberg et les zones de tranquillité du Tyrol du Sud (couches non branchées).",
     "Des rapaces nichent en falaise une partie de l’année. Renseigne-toi pour ta falaise auprès du gestionnaire, de la mairie ou d’un club.",
     "AlpiSafe ne sait pas s’il y a une battue aujourd’hui. Regarde les panneaux et demande à la mairie ou à la fédération départementale des chasseurs.",
     "Suisse : les zones de tranquillité des cantons de Vaud, Nidwald, Obwald et Saint-Gall ne sont pas affichées (conditions de reprise différentes) : AlpiSafe dit seulement si ton tracé en touche une. La saisie varie d’un canton à l’autre et certains n’ont aucune donnée.",
