@@ -65,7 +65,7 @@ export type Providers = {
     osm: { enabled: boolean; url: string; fallbacks?: string[] };
   };
   /** Zones protégées d'une trace : le rectangle qui l'entoure est envoyé à ces services, seulement à la demande. */
-  zones: Record<"ch" | "fr", { enabled: boolean; url: string }>;
+  zones: Record<"ch" | "fr" | "frWfs" | "vorarlberg" | "bolzano", { enabled: boolean; url: string }>;
   /** Recherche de lieux : le texte tapé est envoyé au service choisi, seulement à la demande. */
   search: Record<"ign" | "osm", { enabled: boolean; url: string }>;
   /** Couches météo animées du DWD (WMS) : éteintes par défaut, demandées seulement au choix d'une couche. */
@@ -131,6 +131,10 @@ const DEFAULT_OVERPASS = "https://ovp.dresel.systems/api/interpreter,https://ove
 
 const DEFAULT_SWISS_ZONES = "https://api3.geo.admin.ch/rest/services";
 const DEFAULT_APICARTO = "https://apicarto.ign.fr/api";
+const DEFAULT_FR_ZONES_WFS = "https://data.geopf.fr/wfs/ows";
+/** Lu par le serveur seulement : le service n'envoie pas d'en-tête CORS. */
+const DEFAULT_VORARLBERG_ZONES = "https://vogis.cnv.at/geoserver/ows";
+const DEFAULT_BOLZANO_ZONES = "https://geoservices1.civis.bz.it/geoserver/p_bz-TerritorialPlans/ows";
 
 const DEFAULT_BISON_FUTE = "https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/Evenementiel-DIR/grt/RRN/content.xml";
 const DEFAULT_IGN_WFS = "https://data.geopf.fr/wfs/ows";
@@ -276,6 +280,9 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     zones: {
       ch: service(env.NEXT_PUBLIC_SWISS_ZONES_URL || DEFAULT_SWISS_ZONES),
       fr: service(env.NEXT_PUBLIC_APICARTO_URL || DEFAULT_APICARTO),
+      frWfs: service(env.NEXT_PUBLIC_FR_ZONES_WFS_URL || DEFAULT_FR_ZONES_WFS),
+      vorarlberg: service(env.NEXT_PUBLIC_VORARLBERG_ZONES_URL || DEFAULT_VORARLBERG_ZONES),
+      bolzano: service(env.NEXT_PUBLIC_BOLZANO_ZONES_URL || DEFAULT_BOLZANO_ZONES),
     },
     search: {
       ign: service(env.NEXT_PUBLIC_IGN_SEARCH_URL || DEFAULT_IGN_SEARCH),
@@ -347,6 +354,9 @@ export const providers = createProviders({
   NEXT_PUBLIC_ACCOUNTS_ENABLED: process.env.NEXT_PUBLIC_ACCOUNTS_ENABLED,
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  NEXT_PUBLIC_FR_ZONES_WFS_URL: process.env.NEXT_PUBLIC_FR_ZONES_WFS_URL,
+  NEXT_PUBLIC_VORARLBERG_ZONES_URL: process.env.NEXT_PUBLIC_VORARLBERG_ZONES_URL,
+  NEXT_PUBLIC_BOLZANO_ZONES_URL: process.env.NEXT_PUBLIC_BOLZANO_ZONES_URL,
 });
 
 /** Le bulletin se lit dans l'onglet Météo : sans lui, rien ne l'affiche. */
