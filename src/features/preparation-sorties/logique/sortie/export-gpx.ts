@@ -1,4 +1,5 @@
 import { routeWarning } from "@/features/itineraires/logique/warning";
+import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { modifiedLabel, sourceDay } from "@/features/itineraires/logique/routes";
 import type { ParsedGpx, RouteOrigin, TrackPoint, TrackSegment } from "@/shared/gpx/types";
 import { buildProfile } from "@/shared/trace/profile";
@@ -59,7 +60,7 @@ function originMetadata(name: string, origin: RouteOrigin): string {
   return [
     "<metadata>",
     tag("name", name),
-    tag("desc", routeWarning(origin.source)),
+    tag("desc", [routeWarning(origin.source), trackOrderNotice(origin.source, origin.unordered)].filter(Boolean).join(" ")),
     // Ordre imposé par GPX 1.1 : name, desc, author, copyright, link, time.
     `<copyright ${attribute("author", credit)}><license>${escapeMarkup(origin.licence.url)}</license></copyright>`,
     `<link ${attribute("href", origin.pageUrl)}/>`,

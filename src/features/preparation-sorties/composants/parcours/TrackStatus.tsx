@@ -4,7 +4,7 @@ import type { ParsedGpx } from "@/shared/gpx/types";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { confirmStep, withoutTrack } from "@/features/preparation-sorties/logique/parcours/draft";
 import { prepStates } from "@/features/preparation-sorties/logique/parcours/states";
-import { routeWarning } from "@/features/itineraires/logique/warning";
+import { routeWarning, trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { setOf } from "@/features/itineraires/logique/official-sets";
 import { modifiedLabel, sourceDay } from "@/features/itineraires/logique/routes";
 import { isRouteSource } from "@/shared/validation/links";
@@ -44,7 +44,7 @@ export function TrackStatus({ outing, track }: { outing: SavedOuting; track: Par
         <>
           <p className="prep-track-state"><span className="prep-track-line" aria-hidden="true" />{origin.source === "ch" ? t.official : origin.source === "off" ? t.published : t.contributed}</p>
           <p className="hint">{routeWarning(origin.source)}</p>
-          {origin.unordered && <p className="notice notice-warn">{fr.routes.unordered}</p>}
+          {trackOrderNotice(origin.source, origin.unordered) && <p className="notice notice-warn">{trackOrderNotice(origin.source, origin.unordered)}</p>}
           {origin.source === "off" && sourceDay(origin.modified) && <p className="hint">{modifiedLabel("off", origin.id, sourceDay(origin.modified)!)}. {setOf(origin.id)?.dateNote}</p>}
           <p className="hint prep-links">
             <a href={origin.source === "c2c" ? origin.licence.attributionUrl : origin.pageUrl} target="_blank" rel="noopener">{origin.source === "off" ? origin.licence.name : fr.routes.attribution[origin.source]}</a>

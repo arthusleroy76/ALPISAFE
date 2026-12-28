@@ -1,4 +1,5 @@
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
@@ -122,7 +123,7 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
     origin.source === "osm-way" && origin.grades.length ? p(t.contributedGrade) : "",
     origin.cut ? p(t.cut, "warn") : "",
     origin.gaps ? p(t.gaps, "warn") : "",
-    origin.unordered ? p(fr.routes.unordered, "warn") : "",
+    trackOrderNotice(origin.source, origin.unordered) ? p(trackOrderNotice(origin.source, origin.unordered)!, "warn") : "",
   ].join("");
 };
 
@@ -196,7 +197,8 @@ export function buildSheet(input: SheetInput): string {
       p(`Durée estimée ${formatDuration(totalMinutes)}${pauseMinutes > 0 ? `, dont ${formatDuration(pauseMinutes)} de pauses` : ""}.`),
       departure ? p(`Départ prévu à ${departure.clock}.`) : "",
       arrival ? p(`Arrivée estimée vers ${arrival.clock}${arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}.`) : "",
-      list(scheduleCautions(gpx, stats, rating.activity, severalDays)),
+      // La provenance, plus haut sur la fiche, dit déjà le sens ou l’ordre inconnu.
+      list(scheduleCautions(gpx, stats, rating.activity, severalDays).filter((text) => text !== trackOrderNotice(gpx.origin?.source, gpx.origin?.unordered))),
       p(frAtelier.schedule.caution, "note"),
       p(`${frAtelier.schedule.method} Vitesses utilisées : ${timing.pace.flatKmH} km/h à plat, ${timing.pace.ascentMH} m/h en montée, ${timing.pace.descentMH} m/h en descente (départ de la règle : ${DEFAULT_PACE.flatKmH}, ${DEFAULT_PACE.ascentMH} et ${DEFAULT_PACE.descentMH}).`, "small"),
     ].join("");

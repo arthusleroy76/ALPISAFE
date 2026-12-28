@@ -17,6 +17,7 @@ Sources, licences et métadonnées lues le 28/12/2026 : `docs/sources-et-licence
 - Relais : réponses gardées une heure, 30 demandes par minute et 4 simultanées par instance **et par source**, délai de 20 s ; côté navigateur 25 s. Une source en échec est nommée, les autres restent.
 - Liste : les sources officielles ont une seconde après les autres. Ensuite la liste s'affiche, dit « réponse attendue », et ajoute leurs lignes à la fin sans déplacer les précédentes.
 - Ordre des morceaux : raccordés et orientés par leurs extrémités à 10 m près (`logique/chain.ts`). Embranchement ou plusieurs groupes : aucun ordre forcé, et un avertissement suit la trace (fiche, « Préparer », « Relire », fiche imprimable, GPX). Des morceaux qui ne se touchent pas sont dits « à trous ».
+- Sens : aucun des trois jeux ne dit que l’ordre des points est le sens de marche. La fiche, « Préparer », « Relire », l’horaire, la fiche imprimable, le GPX et le programme le disent ; pour un tracé en morceaux, leur avertissement le remplace. Les lignes arrivées en retard sont dites hors du classement par distance.
 - Attribution, licence avec son lien et date avec son sens (fiche, jeu, couche) : liste, fiche, comparateur, GPX, « Préparer », fiche imprimable, programme partagé. Un ancien lien de programme, sans date, reste lisible.
 
 ## Limites

@@ -1,5 +1,6 @@
 "use client";
 
+import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { Fold } from "@/ui/composants/Fold";
 import { More } from "@/ui/composants/More";
 import type { ReactNode } from "react";
@@ -35,7 +36,7 @@ export function RouteOriginNotice({ origin }: { origin: RouteOrigin }) {
       </p>
       {origin.cut && <p className="notice">{t.cut}</p>}
       {origin.gaps && <p className="notice">{t.gaps}</p>}
-      {origin.unordered && <p className="notice">{fr.routes.unordered}</p>}
+      {trackOrderNotice(origin.source, origin.unordered) && <p className="notice">{trackOrderNotice(origin.source, origin.unordered)}</p>}
       <ul className="route-links">
         <li><a href={origin.source === "c2c" ? origin.licence.attributionUrl : origin.pageUrl} target="_blank" rel="noopener">{origin.source === "off" ? origin.licence.name : t.attribution[origin.source]}</a></li>
         <li><a href={origin.pageUrl} target="_blank" rel="noopener">{t.page[origin.source]}</a></li>

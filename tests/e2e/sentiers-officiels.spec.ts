@@ -38,6 +38,9 @@ test("un sentier officiel : éditeur, date de la fiche, conseil permanent, et at
   const card = section(page).getByRole("article");
   await expect(card).toContainText("Le balisage et l’état du sentier ne sont pas connus ici.");
   await expect(card).toContainText("Fiche datée du 12 novembre 2025");
+  // La fiche 25657 arrive en plusieurs morceaux : leur avertissement suffit, sans la mention du sens.
+  await expect(card).toContainText("la source ne donne ni leur ordre ni leur sens");
+  await expect(card).not.toContainText("La source ne dit pas le sens de parcours");
   await expect(card).toContainText("Ce n’est pas la date d’un relevé sur le terrain.");
   await expect(card).toContainText("Recommandations du parc");
   await expect(card.getByRole("link", { name: /PNR Queyras \(Licence Ouverte 2\.0\)/ })).toBeVisible();

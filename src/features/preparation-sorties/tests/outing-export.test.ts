@@ -63,7 +63,7 @@ describe("export GPX", () => {
     const html = buildSheet({ ...input, gpx: { ...climb, origin } });
     expect(html).toContain("Conseil départemental de la Haute-Garonne (Licence Ouverte 2.0)");
     expect(html).toContain("Jeu mis à jour le");
-    expect(html).toContain("l’ordre n’est pas donné par la source");
+    expect(html.split("la source ne donne ni leur ordre ni leur sens").length).toBe(2);
   });
   it("se relit avec la même trace, les repères du fichier et les points ajoutés", () => {
     const read = parseGpx(buildGpx({ name: "Boucle <fictive> & co", gpx: climb, checkpoints: [...fromFile, added] }));

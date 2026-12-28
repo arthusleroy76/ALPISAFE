@@ -1,5 +1,6 @@
 "use client";
 
+import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { Icon } from "@/ui/composants/Icon";
 import { More } from "@/ui/composants/More";
 import dynamic from "next/dynamic";
@@ -196,7 +197,7 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
           {dated}
           {details.cut && <p className="notice">{t.cut}</p>}
           {details.gaps && <p className="notice">{t.gaps}</p>}
-          {details.unordered && <p className="notice notice-warn">{t.unordered}</p>}
+          {trackOrderNotice(details.source, details.unordered) && <p className="notice notice-warn">{trackOrderNotice(details.source, details.unordered)}</p>}
           <Actions details={details} {...actions} />
         </>
       )}
