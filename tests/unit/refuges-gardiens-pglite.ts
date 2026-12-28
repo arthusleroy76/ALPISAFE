@@ -24,13 +24,11 @@ const SUPABASE = `
 /** `null` : visiteur sans compte (rôle `anon`). Sinon l'identifiant d'un compte connecté. */
 export type Caller = string | null;
 
-export async function createDatabase(migration: string) {
+export async function createDatabase(...migrations: string[]) {
   const db = await PGlite.create();
   await db.exec(SUPABASE);
-  const sql = readFileSync(migration, "utf8");
-  // Deux fois : la migration doit pouvoir être rejouée.
-  await db.exec(sql);
-  await db.exec(sql);
+  // Deux fois : les migrations doivent pouvoir être rejouées.
+  for (const migration of [...migrations, ...migrations]) await db.exec(readFileSync(migration, "utf8"));
 
   /** Requête du propriétaire de la base (hors des droits des visiteurs). */
   const admin = async <T = Record<string, unknown>>(query: string, params: unknown[] = []) => (await db.query<T>(query, params)).rows;

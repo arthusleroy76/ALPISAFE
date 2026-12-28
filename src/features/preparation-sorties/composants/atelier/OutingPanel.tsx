@@ -8,6 +8,8 @@ import { withActivity } from "@/features/preparation-sorties/logique/sortie/rati
 import { nextStep, previousStep, STEP_PARAM, stepGaps, STEPS, type StepId } from "@/features/preparation-sorties/logique/sortie/steps";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { estimate } from "@/features/preparation-sorties/logique/sortie/schedule";
+import { outingDays } from "@/features/preparation-sorties/logique/sortie/soleil";
+import { DaylightSection } from "./DaylightSection";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { AccountHint, AccountOutingsList, AccountOutingsProvider, KeepInAccountButton } from "@/features/comptes/composants/AccountOutings";
 import { BriefingSection } from "./BriefingSection";
@@ -93,7 +95,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
     );
   }
   const { timing, checkpoints } = outing;
-  const result = estimate(track.gpx.segments, timing);
+  const result = estimate(track.gpx.segments, timing, outing.rating.activity);
   const rows = roadbook(track.gpx.segments, checkpoints, result.status === "ok" ? result.schedule : null);
   const { rating } = outing;
   // Sur plusieurs jours, on ignore où la personne s'arrête : aucune heure de passage, seulement des durées cumulées.
@@ -143,6 +145,10 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
             <ScheduleSection
               gpx={track.gpx} stats={track.stats} timing={timing} estimate={result} activity={rating.activity} severalDays={severalDays}
               onChange={(next) => outing.update({ timing: next })}
+            />
+            <DaylightSection
+              date={outing.details.date}
+              days={outingDays({ samples: track.samples, rows, days, nights: outing.nights, starts: outing.dayStarts, start: clockStart, schedule: result.status === "ok" ? result.schedule : null })}
             />
             <CheckpointsSection
               samples={track.samples} rows={rows} tooFar={outing.tooFar} start={clockStart} cursor={cursor} onCursor={onCursor}

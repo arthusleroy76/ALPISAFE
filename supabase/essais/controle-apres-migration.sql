@@ -1,4 +1,4 @@
--- Contrôle après les cinq migrations de supabase/migrations/. Lecture seule : rien n'est créé ni modifié.
+-- Contrôle après les six migrations de supabase/migrations/. Lecture seule : rien n'est créé ni modifié.
 --
 -- Comment l'utiliser : tableau de bord Supabase -> SQL Editor -> coller tout ce fichier -> Run.
 --
@@ -25,7 +25,8 @@ tables_attendues(nom, droits_authenticated, colonnes, contraintes, index_) as (
     ('refuge_administrateurs', 'aucun', '4a39c23fc88e18c8bfe531c7f98ff572', '0589b1c965746153c8c894474578cf14', '9260409cf5fc4abcb2a62752464baccc'),
     ('refuge_habilitations', 'aucun', 'a087ec203c0fa19c5eabbd6580b1bc7d', 'f050c14b09a2d39be1f8bf73e7d40689', '67f43662494975229c8135bbe9cccb12'),
     ('refuge_declarations', 'aucun', '1dd1508bd1da3da229383f2de3ed183a', '261c878bc9e08b2e86e69cbe8572d0d6', 'e67c497e09a18ce1a343bd15ff7219af'),
-    ('refuge_journal', 'aucun', 'b6e4c41b51bad598ec3410c840034f47', '38646ebee2663162c5b17a3c177e43a3', 'f191e586538485d0712081b1628639d1')
+    ('refuge_journal', 'aucun', 'b6e4c41b51bad598ec3410c840034f47', '38646ebee2663162c5b17a3c177e43a3', 'f191e586538485d0712081b1628639d1'),
+    ('refuge_demandes', 'aucun', 'd8bc49bc71343bf8e77035226d2e44fe', 'cbbfcd381fbc5caa3dceb2acc9b9277a', 'c01508c7973864503086636447e628f4')
 ),
 -- lignes_visees : la condition « using ». lignes_ecrites : la condition « with check ».
 politiques_attendues(table_nom, nom, role, commande, lignes_visees, lignes_ecrites) as (
@@ -41,7 +42,8 @@ politiques_attendues(table_nom, nom, role, commande, lignes_visees, lignes_ecrit
     ('refuge_administrateurs', 'refuge_administrateurs_fonctions', 'postgres', 'ALL', 'true', 'true'),
     ('refuge_habilitations', 'refuge_habilitations_fonctions', 'postgres', 'ALL', 'true', 'true'),
     ('refuge_declarations', 'refuge_declarations_fonctions', 'postgres', 'ALL', 'true', 'true'),
-    ('refuge_journal', 'refuge_journal_fonctions', 'postgres', 'ALL', 'true', 'true')
+    ('refuge_journal', 'refuge_journal_fonctions', 'postgres', 'ALL', 'true', 'true'),
+    ('refuge_demandes', 'refuge_demandes_fonctions', 'postgres', 'ALL', 'true', 'true')
 ),
 politiques_decrites as (
   select origine, table_nom, string_agg(
@@ -76,6 +78,11 @@ fonctions_attendues(signature, proprietaire, anon, compte) as (
     ('refuge_admin_decider(uuid,boolean,text)', true, false, true),
     ('refuge_admin_declarations(text)', true, false, true),
     ('refuge_admin_journal(text,bigint)', true, false, true),
+    ('refuge_demander(text,text,text)', true, false, true),
+    ('refuge_mes_demandes()', true, false, true),
+    ('refuge_annuler_demande(uuid)', true, false, true),
+    ('refuge_admin_demandes()', true, false, true),
+    ('refuge_admin_traiter_demande(uuid,boolean,boolean,date,text)', true, false, true),
     ('purger_partages_expires()', true, false, false),
     ('refuge_journal_fige()', true, false, false),
     ('sorties_verifier_limite()', false, false, false),
@@ -218,7 +225,7 @@ constats(rang, controle, attendu, trouve, ecart) as (
   left join politiques_decrites as t on t.table_nom = a.table_nom and t.origine = 'trouvée'
   where a.origine = 'attendue'
   union all
-  select 3, format('%s des 7 tables', initcap(sorte)), 'conformes aux migrations',
+  select 3, format('%s des 8 tables', initcap(sorte)), 'conformes aux migrations',
     coalesce('différentes : ' || differentes, 'conformes aux migrations'), 'À CORRIGER'
   from structure
   union all

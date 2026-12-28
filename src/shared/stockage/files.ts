@@ -11,8 +11,26 @@ export function downloadFile(file: File) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** Vrai si l'appareil sait partager une page en fichier par son propre menu. */
-export function canShareFile(): boolean {
+/** Vrai si l'appareil sait partager ce fichier par son propre menu ; sans fichier, une page HTML. */
+export function canShareFile(file?: File): boolean {
   if (typeof navigator === "undefined" || typeof navigator.canShare !== "function") return false;
-  return navigator.canShare({ files: [new File(["x"], "fiche.html", { type: "text/html" })] });
+  return navigator.canShare({ files: [file ?? new File(["x"], "fiche.html", { type: "text/html" })] });
+}
+
+/**
+ * Le menu de partage, sinon le téléchargement. `canShare` peut répondre oui et `share` refuser quand même
+ * (`NotAllowedError`) : tout échec autre qu'un menu fermé finit en fichier téléchargé.
+ */
+export async function shareOrDownload(file: File, title: string): Promise<"shared" | "downloaded" | "cancelled"> {
+  if (canShareFile(file)) {
+    try {
+      await navigator.share({ title, files: [file] });
+      return "shared";
+    } catch (error) {
+      if ((error as Error).name === "AbortError") return "cancelled";
+      console.warn("Partage refusé", error);
+    }
+  }
+  downloadFile(file);
+  return "downloaded";
 }

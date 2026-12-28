@@ -1,6 +1,7 @@
 import type { OsmHut } from "@/features/refuges/logique/opening";
 import type { TerrainPoint } from "@/features/refuges/logique/points";
-import { hutCommentsUrl, hutsNear, hutUrl, listUrl, parseHut, parseHutComments, parseHuts, type HutArea, type HutComment, type HutDetails, type NearHut } from "@/features/refuges/logique/refuges";
+import type { HutComment } from "@/features/refuges/logique/comments";
+import { hutsNear, hutUrl, listUrl, parseHut, parseHuts, type HutArea, type HutDetails, type NearHut } from "@/features/refuges/logique/refuges";
 import { providers as configured, type Providers } from "@/shared/providers";
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object";
@@ -9,6 +10,13 @@ export type HutList = { status: "ok"; huts: NearHut[]; truncated: boolean; asked
 export type HutSheet = { status: "ok"; hut: HutDetails; askedAt: number } | { status: "failed" };
 export type HutComments = { status: "ok"; comments: HutComment[]; truncated: boolean; askedAt: number } | { status: "failed" };
 
+export type RecentComments =
+  | {
+      status: "ok"; comments: Array<HutComment & { point: string; link: string | null }>;
+      /** Points à moins du rayon, et combien ont été lus. `cut` : la liste des points a été coupée par le service. */
+      pointsNear: number; pointsRead: number; cut: boolean;
+    }
+  | { status: "failed" };
 export type TerrainList = { status: "ok"; points: Array<TerrainPoint & { distanceM: number }>; truncated: boolean } | { status: "failed" };
 export type HutOpening = { status: "ok"; match: OsmHut | null } | { status: "failed" };
 
@@ -80,8 +88,34 @@ export function createRefuges({ provider = configured.refuges, overpass = config
     },
     /** Demande distincte de la fiche : son échec ne doit pas cacher la fiche. */
     async comments(id: number): Promise<HutComments> {
-      const answer = await read(hutCommentsUrl(provider.url, id), parseHutComments);
-      return answer ? { status: "ok", comments: answer.value.comments, truncated: answer.value.truncated, askedAt: answer.askedAt } : { status: "failed" };
+      try {
+        const { commentsUrl, parseComments, HUT_COMMENTS_MAX } = await import("@/features/refuges/logique/comments");
+        const answer = await read(commentsUrl(provider.url, [id]), parseComments);
+        return answer ? { status: "ok", comments: answer.value.slice(0, HUT_COMMENTS_MAX), truncated: answer.value.length > HUT_COMMENTS_MAX, askedAt: answer.askedAt } : { status: "failed" };
+      } catch (error) {
+        console.warn("Lecture des commentaires impossible à charger", error);
+        return { status: "failed" };
+      }
+    },
+    /** Deux demandes au plus : les points du rectangle (jamais la trace), puis les commentaires des plus proches. */
+    async recentComments(area: HutArea): Promise<RecentComments> {
+      try {
+        const { commentsUrl, parseComments, recentPointsUrl, RECENT_POINTS_MAX } = await import("@/features/refuges/logique/comments");
+        const list = await read(recentPointsUrl(provider.url, area.bbox), parseHuts);
+        if (!list) return { status: "failed" };
+        const near = hutsNear(list.value.huts, area);
+        const asked = near.slice(0, RECENT_POINTS_MAX);
+        const answer = asked.length ? await read(commentsUrl(provider.url, asked.map((point) => point.id)), parseComments) : { value: [] };
+        if (!answer) return { status: "failed" };
+        const comments = answer.value.flatMap((comment) => {
+          const point = asked.find(({ id }) => id === comment.pointId);
+          return point ? [{ ...comment, point: point.name, link: point.link && `${point.link}#C${comment.id}` }] : [];
+        });
+        return { status: "ok", comments, pointsNear: near.length, pointsRead: asked.length, cut: list.value.truncated };
+      } catch (error) {
+        console.warn("Lecture des commentaires impossible à charger", error);
+        return { status: "failed" };
+      }
     },
   };
 }

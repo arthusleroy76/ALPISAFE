@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
+import { BookingLink, bookingLimits } from "./BookingLink";
 import { createCatalogue } from "@/features/refuges/donnees/catalogue";
+import { bookingLink } from "@/features/refuges/logique/booking";
 import { readState } from "@/features/refuges/logique/catalogue/claims";
 import { aroundScope, distanceText, fullDay, inArea, stateLine } from "@/features/refuges/logique/catalogue/around";
 import { CORRIDOR_RADII_M, nearby, type Nearby } from "@/features/refuges/logique/catalogue/corridor";
@@ -27,6 +29,7 @@ function Row({ found, today, onPick }: { found: Nearby; today: string; onPick: O
   const facts = [found.name && refugeLabels.categories[found.category], refugeLabels.altitude(found.altitude), distanceText(found.distanceM)];
   const states = ["ouverture", "gardiennage"] as const;
   const bothUnknown = states.every((field) => readState(found, field, today).reliability === "inconnu");
+  const booking = bookingLink(found, today);
   return (
     <li>
       <strong>{label}</strong>
@@ -35,6 +38,7 @@ function Row({ found, today, onPick }: { found: Nearby; today: string; onPick: O
       {found.missingSince && <span>{a.missing(fullDay(found.missingSince))}</span>}
       <div className="prep-links">
         <a href={refugeLabels.sheetHref(found.id)} target="_blank" rel="noopener" aria-label={fr.routes.newTab(`${refugeLabels.sheet} : ${label}`)}>{fr.routes.newTab(refugeLabels.sheet)}</a>
+        {booking && <BookingLink booking={booking} words={refugeLabels.booking} limits={false} label={label} />}
         {onPick && found.name && <button type="button" className="prep-link" aria-label={t.choose(found.name)} onClick={() => onPick(found.name!)}>{a.choose}</button>}
       </div>
     </li>
@@ -109,6 +113,8 @@ export default function CorridorHuts({ place, attached, unreadable, segments, at
     heading.current?.focus();
   };
 
+  const booked = (list ?? []).flatMap((found) => bookingLink(found, today)?.tool ?? []);
+
   const status = scope.kind === "waiting" ? a.reading
     : !area ? ""
     : !answer ? a.loading
@@ -151,6 +157,7 @@ export default function CorridorHuts({ place, attached, unreadable, segments, at
       )}
       {list && scope.kind === "center" && group(a.near, list)}
       <p role="status" className={noted ? "hint" : "sr-only"}>{noted ? a.picked(picked) : ""}</p>
+      {booked.length > 0 && <p className="hint">{bookingLimits(refugeLabels.booking, booked)}</p>}
       <p className="hint">{refugeLabels.notRescue}</p>
       {answer?.status === "ok" && <p className="hint">{refugeLabels.credit(answer.dataDate && fullDay(answer.dataDate))}</p>}
     </section>
