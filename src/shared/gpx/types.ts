@@ -36,6 +36,8 @@ export type RouteOrigin = {
   cut: boolean;
   /** Le tracé a des trous : les segments ne sont pas reliés. */
   gaps: boolean;
+  /** Morceaux dont la source ne donne pas l’ordre. */
+  unordered?: boolean;
   /** Contributeurs de la fiche camptocamp, à nommer (CC BY-SA) ; absent : non lus. */
   authors?: string[];
 };

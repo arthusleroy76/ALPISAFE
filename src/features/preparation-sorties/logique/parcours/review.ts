@@ -24,7 +24,7 @@ export type Review = {
 };
 
 const SOURCES: Record<PrepPlace["source"], string> = {
-  alpisafe: "massif AlpiSafe", ign: "IGN", osm: "OpenStreetMap", c2c: "camptocamp.org", "osm-way": "OpenStreetMap", ch: "La Suisse à pied", gpx: "ton fichier GPX", carte: "point pris sur la carte",
+  alpisafe: "massif AlpiSafe", ign: "IGN", osm: "OpenStreetMap", c2c: "camptocamp.org", "osm-way": "OpenStreetMap", ch: "La Suisse à pied", off: "sentier publié par un organisme public", gpx: "ton fichier GPX", carte: "point pris sur la carte",
 };
 
 const daysSince = (day: string, now: Date) => Math.round((Date.parse(localDay(now)) - Date.parse(day)) / 86_400_000);

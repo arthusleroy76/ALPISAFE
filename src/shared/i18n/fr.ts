@@ -41,7 +41,7 @@ export const fr = {
       none: "Aucun lieu choisi.",
       searchLabel: "Sommet, lieu ou itinéraire",
       searchExample: "Ex. : Col du Galibier",
-      sources: { alpisafe: "massif AlpiSafe", ign: "IGN", osm: "OpenStreetMap", "osm-way": "OpenStreetMap", ch: "La Suisse à pied", c2c: "camptocamp.org", gpx: "ton fichier GPX", carte: "point pris sur la carte" },
+      sources: { alpisafe: "massif AlpiSafe", ign: "IGN", osm: "OpenStreetMap", "osm-way": "OpenStreetMap", ch: "La Suisse à pied", off: "sentier publié par un organisme public", c2c: "camptocamp.org", gpx: "ton fichier GPX", carte: "point pris sur la carte" },
       chosen: "Ton lieu",
       source: (source: string) => `Source : ${source}`,
       searchTitle: "Recherche",
@@ -56,8 +56,8 @@ export const fr = {
       zoneTitle: "Itinéraires de la zone",
       zoneAsking: "Recherche en cours…",
       /** Avant le geste : à qui part le rectangle. */
-      sent: ({ c2c, osm, ch }: { c2c: boolean; osm: boolean; ch: boolean }) =>
-        `Autour d’un point : un rectangle part à ${[c2c && "camptocamp", osm && "OpenStreetMap"].filter(Boolean).join(" et ")}, par notre serveur${ch ? " ; près de la Suisse, France comprise, aussi à geo.admin.ch, depuis ton appareil" : ""}. Par nom : le texte tapé part à l’IGN ou à Photon${c2c ? " et à camptocamp" : ""}.`,
+      sent: ({ c2c, osm, ch, paca, hg }: { c2c: boolean; osm: boolean; ch: boolean; paca?: boolean; hg?: boolean }) =>
+        `Autour d’un point : un rectangle part à ${[c2c && "camptocamp", osm && "OpenStreetMap"].filter(Boolean).join(" et ")}, par notre serveur${paca || hg ? `, et, quand il touche leur zone, à ${[paca && "DataSud (Chemins des Parcs)", hg && "au Département de la Haute-Garonne"].filter(Boolean).join(" et ")}` : ""}${ch ? " ; près de la Suisse, France comprise, aussi à geo.admin.ch, depuis ton appareil" : ""}. Par nom : le texte tapé part à l’IGN ou à Photon${c2c ? " et à camptocamp" : ""}.`,
       swissCut: (total: number, received: number) => `La Suisse à pied : ${total} itinéraires dans la zone, ${received} reçus.`,
       zoneNone: "Aucun itinéraire renvoyé ici. Ça ne prouve pas qu’il n’y en a pas.",
       zoneAsked: (sources: string, moment: string) => `Demandé ${moment} · ${sources}.`,
@@ -78,6 +78,7 @@ export const fr = {
       replaceTrack: "Remplacer la trace jointe ? Ses points de passage et la variante seront retirés.",
       contributed: "Tracé contributif, à vérifier",
       official: "Tracé officiel, à vérifier",
+      published: "Tracé publié par un organisme public, à vérifier",
       fileTrack: (name: string) => `Trace de ton fichier : ${name}`,
       noTrack: "Aucun tracé fourni. La carte montre seulement son point.",
       keepTrack: "Garder la trace",
@@ -478,6 +479,8 @@ export const fr = {
       unreadableDays: "Nombre de jours illisible : corrige-le dans « Ta sortie ».",
       noDate: "Date de départ non précisée.",
       noTurnaround: "Aucun point de demi-tour choisi.",
+      originPublic: (label: string) => `Itinéraire en ligne : ${label}.`,
+      originPublicOld: (label: string) => `Itinéraire en ligne : ${label} (ancienne).`,
       originModified: (date: string) => `Itinéraire en ligne : fiche d’origine modifiée le ${date}.`,
       originModifiedOld: (date: string) => `Itinéraire en ligne : fiche d’origine modifiée le ${date} (ancienne).`,
       originNoDate: "Itinéraire en ligne : date de la dernière modification de la fiche d’origine inconnue.",
@@ -557,7 +560,7 @@ export const fr = {
     lead: "Écrits par des contributeurs, non vérifiés par AlpiSafe.",
     sent: (sources: string, viaServer: boolean) =>
       `Quand tu lances la recherche, un rectangle autour du centre part chez ${sources}, jamais ta trace ; ouvrir une fiche leur envoie son numéro.${viaServer ? " camptocamp passe par le serveur d’AlpiSafe." : ""}`,
-    sources: { c2c: "camptocamp", osm: "OpenStreetMap", "osm-way": "OpenStreetMap", ch: "La Suisse à pied" },
+    sources: { c2c: "camptocamp", osm: "OpenStreetMap", "osm-way": "OpenStreetMap", ch: "La Suisse à pied", off: "Sentier publié" },
     activity: "Activité cherchée",
     all: "Toutes",
     osmHikingOnly: "OpenStreetMap n’est pas demandé pour cette activité.",
@@ -574,6 +577,9 @@ export const fr = {
     close: "Fermer la fiche",
     missing: { c2c: "camptocamp n’a pas répondu, ou sa réponse est illisible : ses itinéraires manquent à la liste.", osm: "OpenStreetMap n’a pas répondu, ou sa réponse est illisible : ses sentiers manquent à la liste.", ch: "geo.admin.ch n’a pas répondu, ou sa réponse est illisible : les itinéraires de La Suisse à pied manquent à la liste." },
     busy: { c2c: "Trop de demandes vers camptocamp à la fois : ses itinéraires manquent à la liste. Patiente une minute, puis réessaie.", osm: "Le serveur OpenStreetMap est saturé, réessaie dans un moment. Ses sentiers manquent à la liste.", ch: "geo.admin.ch reçoit trop de demandes : les itinéraires de La Suisse à pied manquent à la liste. Réessaie dans un moment." },
+    pendingSource: (source: string) => `${source} : réponse attendue…`,
+    lateAdded: (count: number) => `${count} ${count > 1 ? "itinéraires ajoutés" : "itinéraire ajouté"} à la fin de la liste, hors du classement par distance.`,
+    publicCredit: (credit: string) => `© ${credit}.`,
     retry: "Réessayer",
     distance: (value: string) => `à ${value} du centre`,
     noPosition: "position inconnue",
@@ -599,8 +605,8 @@ export const fr = {
       ice_climbing: "cascade de glace", skitouring: "ski de randonnée", rock_climbing: "escalade", via_ferrata: "via ferrata", mountain_biking: "VTT",
     } as Record<string, string>,
     /** Seulement les sources branchées : une source coupée n'est pas citée. */
-    credit: (sources: Array<"c2c" | "osm" | "osm-way" | "ch">) => {
-      const credits = { c2c: "© contributeurs de camptocamp.org (CC BY-SA)", osm: "© contributeurs OpenStreetMap (ODbL)", "osm-way": "© contributeurs OpenStreetMap (ODbL)", ch: "© OFROU, cantons, SuisseMobile (Opendata BY)" };
+    credit: (sources: Array<"c2c" | "osm" | "osm-way" | "ch" | "off">) => {
+      const credits = { c2c: "© contributeurs de camptocamp.org (CC BY-SA)", osm: "© contributeurs OpenStreetMap (ODbL)", "osm-way": "© contributeurs OpenStreetMap (ODbL)", ch: "© OFROU, cantons, SuisseMobile (Opendata BY)", off: "sentiers publiés par des organismes publics (attribution sur chaque fiche)" };
       return `Listes : ${[...new Set(sources.map((source) => credits[source]))].join(" et ")}.`;
     },
     back: "Revenir à la liste",
@@ -609,9 +615,9 @@ export const fr = {
     sheetBusy: { c2c: "Trop de demandes vers camptocamp à la fois : patiente une minute, puis réessaie.", osm: "Le serveur OpenStreetMap est saturé, réessaie dans un moment." },
     modified: {
       c2c: (date: string) => `Fiche modifiée le ${date}`, osm: (date: string) => `liste des chemins modifiée le ${date} (les chemins eux-mêmes peuvent l'avoir été depuis)`,
-      "osm-way": (date: string) => `Chemin modifié dans OpenStreetMap le ${date}`, ch: (date: string) => `Couche à jour au ${date} d’après geo.admin.ch`,
+      "osm-way": (date: string) => `Chemin modifié dans OpenStreetMap le ${date}`, ch: (date: string) => `Couche à jour au ${date} d’après geo.admin.ch`, off: (date: string) => `Fiche datée du ${date}`,
     },
-    /** Après la date d’un chemin seul ou officiel : une phrase à part, jamais collée à la date. */
+    /** Après la date d’un chemin seul ou d’un sentier public : une phrase à part, jamais collée à la date. */
     notSurvey: "Ce n’est pas la date d’un relevé sur le terrain.",
     copies: (count: number) => `${count} ${count > 1 ? "tracés OpenStreetMap recopiés de camptocamp sont masqués" : "tracé OpenStreetMap recopié de camptocamp est masqué"}.`,
     unloaded: "La recherche n’a pas pu se charger, rien n’a été envoyé.",
@@ -626,18 +632,20 @@ export const fr = {
     noTraceNext: "Lis l’itinéraire chez sa source. Avec ton propre GPX, l’horaire, les points de passage et le demi-tour se préparent ici ; la météo d’un point se demande sans tracé.",
     importGpx: "Importer un GPX",
     sheetSource: { c2c: "Voir ou corriger sur camptocamp (nouvel onglet)", osm: "Voir la relation source sur OpenStreetMap (nouvel onglet)" },
-    page: { c2c: "Voir ou corriger sur camptocamp (nouvel onglet)", osm: "Voir la relation sur OpenStreetMap (nouvel onglet)", "osm-way": "Voir le chemin sur OpenStreetMap (nouvel onglet)", ch: "Voir sur map.geo.admin.ch (nouvel onglet)" },
+    page: { c2c: "Voir ou corriger sur camptocamp (nouvel onglet)", osm: "Voir la relation sur OpenStreetMap (nouvel onglet)", "osm-way": "Voir le chemin sur OpenStreetMap (nouvel onglet)", ch: "Voir sur map.geo.admin.ch (nouvel onglet)", off: "Voir le jeu chez son éditeur (nouvel onglet)" },
     newTab: (label: string) => `${label} (nouvel onglet)`,
-    attribution: { c2c: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA", osm: "© contributeurs OpenStreetMap, ODbL", "osm-way": "© contributeurs OpenStreetMap, ODbL", ch: "© OFROU, canton, SuisseMobile (Opendata BY)" },
+    attribution: { c2c: "Itinéraire © contributeurs de camptocamp.org, CC BY-SA", osm: "© contributeurs OpenStreetMap, ODbL", "osm-way": "© contributeurs OpenStreetMap, ODbL", ch: "© OFROU, canton, SuisseMobile (Opendata BY)", off: "Attribution : voir la page du jeu" },
     authors: (names: string[]) => `Contributeurs : ${names.join(", ")}.`,
     noAuthors: "noms non lus, voir « Historique et auteurs »",
     authorsOnPage: "Contributeurs : voir la page camptocamp.",
     licenceText: "Texte de la licence CC BY-SA (nouvel onglet)",
     licenceTextOsm: "Texte de la licence ODbL (nouvel onglet)",
+    licenceTextOfficial: "Texte de la licence (nouvel onglet)",
     licenceTextSwiss: "Conditions des géodonnées de swisstopo (nouvel onglet)",
     relire: {
       osmTitle: "Trace lue sur OpenStreetMap",
       swissTitle: "Trace de La Suisse à pied",
+      officialTitle: "Trace d’un sentier publié par un organisme public",
       noTrackTitle: "Itinéraire sans tracé",
       noTrack: (name: string) => `${name} : aucun tracé joint.`,
       noTrackDate: "Date de mise à jour : voir la page source.",

@@ -6,7 +6,7 @@
  */
 import { distinctive } from "@/features/refuges/logique/opening";
 import { haversineM } from "@/shared/trace/stats";
-import { SERVICE_FIELDS } from "./claims";
+import { EXTRA_FIELDS, SERVICE_FIELDS } from "./claims";
 import type { Category, Reference, Structure } from "./structure";
 
 const MERGE_M = 150;
@@ -51,8 +51,10 @@ const sameKind = (a: Structure, b: Structure) => a.category === b.category && is
 
 const CATEGORY_RANK: Record<Category, number> = { refuge: 0, cabane: 1, bivouac: 2, abri: 3, autre: 4 };
 
-/** Les équipements ne comptent pas : les lire n'a pas à changer quelle fiche reste. */
-const detail = (structure: Structure) => structure.claims.filter((claim) => !(SERVICE_FIELDS as readonly string[]).includes(claim.field)).length;
+const UNCOUNTED: readonly string[] = [...SERVICE_FIELDS, ...EXTRA_FIELDS];
+
+/** Équipements et champs ajoutés ne comptent pas : les lire n'a pas à changer quelle fiche reste. */
+const detail = (structure: Structure) => structure.claims.filter((claim) => !UNCOUNTED.includes(claim.field)).length;
 
 /** La fiche la mieux renseignée d'abord : c'est elle qui reste. L'ordre ne dépend pas de celui de la lecture. */
 const byPriority = (a: Structure, b: Structure) =>

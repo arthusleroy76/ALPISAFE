@@ -19,7 +19,9 @@ test("camptocamp coupé : seule OpenStreetMap est cherchée et annoncée, rien n
   const told = section(page).getByText("OpenStreetMap", { exact: false }).first();
   await expect(told).toBeVisible();
   await expect(section(page)).not.toContainText("camptocamp");
-  await expect(section(page)).not.toContainText("par le serveur");
+  // Le serveur n'est cité que pour les sentiers publiés par des organismes publics, jamais pour cette recherche-ci.
+  const announced = (await section(page).innerText()).split(/(?<=\.)\s/).filter((sentence) => sentence.includes("par le serveur"));
+  for (const sentence of announced) expect(sentence).toMatch(/^Quand le rectangle cherché touche la zone de .*(DataSud|Haute-Garonne)/);
   for (const pill of await results(page).locator(".pill").allTextContents()) expect(pill).toBe("OpenStreetMap");
   expect(asked(network).map((url) => url.pathname)).toEqual(["/api/osm"]);
 });

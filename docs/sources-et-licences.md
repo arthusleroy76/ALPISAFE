@@ -468,6 +468,21 @@ Liens (lien seul, rien n'est repris ; adresses ouvertes le 28/12/2026, toutes en
 | `https://traffico.provincia.bz.it/` | Secteur de la province de Bolzano | Aucune condition sur les liens trouvée dans la page |
 | `https://www.tcs.ch/fr/tools/inforoute-situation-trafic/cols-en-suisse.php` | Départ en Suisse | Non lues (service privé, aucune reprise) |
 
+### Cols et routes hors de France (lot 31, 28/12/2026)
+
+| Source | Ce qui est repris | Licence lue et adresse | Coût | Qui l'appelle |
+|---|---|---|---|---|
+| OpenStreetMap, lu par Overpass : `access`, `motor_vehicle`, `vehicle`, `motorcar` en `:conditional` et `:winter`, `seasonal`, `winter_service=no`, `snowplowing=no`, sur les voies `trunk` à `unclassified` ; nœuds `mountain_pass` | Fichier `public/data/cols/cols-osm.json` : identifiant OSM, nom et altitude du col, numéro et nom de la route, étiquettes saisonnières brutes, un ou deux points, date de la base et de la préparation | ODbL, `https://www.openstreetmap.org/copyright` (relue le 28/12/2026). L'extrait est une base dérivée : publié dans le dépôt public, sous ODbL, attribution écrite dans le fichier et à l'écran | Gratuit, sans clé ; instances sans garantie | `scripts/cols-osm.mjs`, à la main : 13 carreaux, une requête à la fois, 10 s d'écart, deux reprises au plus, `ovp.dresel.systems` puis `overpass.private.coffee`. Le site ne fait aucun appel à un tiers |
+| Gobierno de Navarra, « Información sobre el estado de las carreteras » (CSV, `datosabiertos.navarra.es`) | Route, lieu, affectation, catégorie, type, texte, date, position, heure de mise à jour | CC BY 4.0 : page du jeu `https://datosabiertos.navarra.es/dataset/informaci-n-sobre-el-estado-de-las-carreteras-de-navarra` (lue le 28/12/2026) | Gratuit, sans clé ; `robots.txt` demande 10 s entre deux requêtes et interdit `/api/` et `/datastore/` | Serveur d'AlpiSafe (`/api/routes/navarre`, pas de CORS), une lecture par quart d'heure et par instance ; aucun point envoyé. `NAVARRA_ROADS_URL=off` coupe la source |
+
+- Aviso legal du portail (`https://gobiernoabierto.navarra.es/es/aviso-legal`) : connexion coupée en direct le 28/12/2026, lu dans la copie d'Internet Archive du 10/05/2026. Il réserve les « usages non autorisés » et exclut toute responsabilité ; aucune clause contraire à la CC BY 4.0 ni clause non commerciale.
+- Le Gobierno de Navarra publie aussi des « Términos de uso » pour sa cartographie (`https://filescartografia.navarra.es/`, lus le 28/12/2026) : CC BY 4.0, citer « Fuente de los datos: Gobierno de Navarra », dire la date de mise à jour, identifier les modifications, ne suggérer aucun soutien. AlpiSafe applique ces quatre points.
+- Modifications signalées à l'écran : coordonnées converties d'EPSG:25830, liste fermée de valeurs traduite, tri par distance. Textes de l'émetteur gardés en espagnol.
+- Le fichier écrit ses heures sans fuseau : elles sont affichées telles quelles, sans calcul d'âge.
+- OpenStreetMap : l'absence d'étiquette ne prouve rien (Port de Larrau sans étiquette, coupé chaque hiver selon la Navarre). L'écran le dit, même quand rien n'est trouvé.
+- ODbL : le fichier des cols reste séparé des autres sources (règle « bases séparées »). Pour le régénérer : `node scripts/cols-osm.mjs --cache=<dossier>` (le dossier évite de redemander les carreaux déjà reçus), relire le compte et le diff, puis commiter. À refaire au moins une fois par an : au-delà de 12 mois l'écran dit que le fichier est ancien.
+- Emprise du fichier : Alpes hors de France, Pyrénées espagnoles, Andorre (carreaux `COLS_TILES`, `logique/events.ts`). Les entrées situées seulement en France (limites Natural Earth, marge de 2 km) sont retirées à la préparation, comme les conditions datées d'une année, les horaires et les jours de la semaine.
+
 ## Restrictions d'accès : couches ajoutées (branchées le 28/12/2026)
 
 Pages lues et appels faits le 28/12/2026 :
@@ -479,6 +494,23 @@ Pages lues et appels faits le 28/12/2026 :
 - Tyrol du Sud : https://data.civis.bz.it/api/3/action/package_show?id=parchi-naturali-e-parco-nazionale (CC0). Cette couche seulement.
 
 Non branchés : les espaces protégés du Vorarlberg (`vogis:schutzgebiete_naturschutz`, hors du lot, à ajouter avec sa propre lecture), les zones de tranquillité du Tyrol du Sud (aucun jeu ouvert lu), Tyrol (licence CC0 sur la fiche du jeu, CC BY 4.0 avec clauses sur la page du Land, qui demande aussi un courriel d'information : `demandes-en-attente.md` 2.10), Salzbourg (fichier du 06/03/2020, licence non portée par la fiche du jeu), Biodiv'Sports (aucune licence, lettre 9), étiquettes d'accès des falaises d'OpenStreetMap (presque toujours vides : le vide se lirait comme une permission).
+
+## Espaces protégés des Pyrénées espagnoles : MITECO et IDENA (branchés le 28/12/2026)
+
+| Source | Ce qui est repris | Licence lue et adresse | Coût | Qui l'appelle |
+|---|---|---|---|---|
+| MITECO, « Espacios Naturales Protegidos » 2025 (`Enp2025_geojson.zip`, 66 Mo), page `https://www.miteco.gob.es/es/biodiversidad/servicios/banco-datos-naturaleza/informacion-disponible/enp_descargas.html` | Parcs, réserves et monuments naturels de Navarre, d’Aragon et de Catalogne, et sites naturels d’intérêt national de Catalogne, qui atteignent le 42e parallèle : nom, appellation, contour | CC BY 4.0 sur la fiche de métadonnées du jeu (`https://idee.es/csw-codsi-idee/srv/api/records/cb550555-548b-450f-bee1-4435a4c40b6c`, lue le 28/12/2026 ; identifiant repris du lien « Metadatos » de la page de téléchargement, dont le serveur d’origine ne répondait pas) ; avis légal du portail (`https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html`, lu le 28/12/2026) | Gratuit, sans clé, aucun quota publié vu ; `Crawl-delay: 10` | Personne en ligne : fichier préparé une fois par `scripts/espaces-espagne.mjs`, servi par AlpiSafe |
+| IDENA (Gouvernement de Navarre), `IDENA:BIODIV_Pol_ReservasNat` | Le seul lien `URLDECLARA` vers le texte de déclaration et sa date `BEGINLIFE`, ajoutés à la ligne MITECO de même code (`IDEPES` = `SITE_CODE_`) | CC BY 4.0 (`https://geoportal.navarra.es/es/aviso-legal`, lu le 28/12/2026) | Gratuit, sans clé (`Fees: NONE`) | Personne en ligne : lu par le script |
+
+- Mention : « Ministerio para la Transición Ecológica y el Reto Demográfico », « SITNA – Gobierno de Navarra », CC BY 4.0, modifications dites (contour reprojeté et simplifié). Ne pas laisser croire que le ministère soutient AlpiSafe ; garder la date des données.
+- La fiche ajoute un avertissement, pas une restriction de reprise : « La información perimetral es a título informativo y a efectos estadísticos » (la délimitation officielle est celle du texte de déclaration). Il est repris à l’écran.
+- La fiche du service WMS du même jeu dit CC BY-SA 3.0 : AlpiSafe n’utilise pas ce service.
+- L’avis du portail interdit les mécanismes qui modifient l’accès au portail contre paiement ; à relire avant toute offre payante.
+- Le jeu mêle des relevés de dates différentes (Navarre : décembre 2017, revue en 2024 ; Aragon : décembre 2016, revue en 2024 ; Catalogne : décembre 2024). Il ne porte aucune règle d’accès ni lien vers un gestionnaire.
+- Simplification : Douglas-Peucker à 20 m dans l’EPSG:25830, puis reprojection, arrondi à 5 décimales ; la tolérance est réduite pour un contour qui se croiserait.
+- Fichier préparé le 28/12/2026 : 169 espaces, 37 avec texte de déclaration, 581 Ko. Archive lue : `Enp2025_geojson.zip`, SHA-256 `5fa1f2adc6ccb47d52d4d503be5674d664a5c29799af71e17b4b9b15d2cc8969`.
+- Non repris : paysages protégés, zones périphériques de protection, enclaves naturelles, sites Natura 2000, plan PEIN, Pays basque, Andorre.
+- Non branchés au même lot : espaces protégés du Tyrol et de Salzbourg (confirmations que seule la personne peut demander, `demandes-en-attente.md`, ligne 2.10 et lettres à rédiger), parcs de Vénétie (licence de la couche non lue).
 
 ## Parkings OpenStreetMap par Overpass (branchés le 22/12/2026)
 - Pages lues le 22/12/2026 (skill `verifier-une-source`) : `https://www.openstreetmap.org/copyright` (ODbL, créditer OpenStreetMap et ses contributeurs, dire la licence) ; `https://dev.overpass-api.de/overpass-doc/en/preface/commons.html` (repère d'environ 10 000 requêtes et 1 Go par jour ; une application grand public adossée aux instances publiques est rangée parmi les usages problématiques) ; `https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dparking` (sens de `access`, `fee`, `capacity` ; la page ne dit rien de `maxheight` ni `ele`, recopiés tels quels).
@@ -607,6 +639,24 @@ Vercel (hébergement) et Supabase (base, comptes, stockage, temps réel) sont en
 ## Via ferrata et ski de randonnée d’OpenStreetMap (branchés le 28/12/2026)
 
 Même source, mêmes instances et même licence ODbL que les sentiers balisés : chemins `highway=via_ferrata` et `piste:type=skitour`, par le relais `/api/osm`, avec l’activité « via ferrata », « ski de randonnée » ou « toutes ». Cotation (`via_ferrata_scale`, `piste:difficulty`) reprise telle quelle, seulement quand elle est écrite. Un chemin qui porte `source=c2c` est masqué quand la liste camptocamp, entière, porte un itinéraire de la même activité. Les valeurs de cotation sont expliquées à l’écran d’après les pages `Key:piste:difficulty` et `Key:via_ferrata_scale` du wiki OpenStreetMap et les échelles à ski et de via ferrata du CAS, lues le 28/12/2026 (adresses dans `superpowers/specs/2026-12-28-longueur-et-traces-design.md`). La relation donne aussi sa balise `distance` (longueur annoncée), lue seulement quand elle est écrite en kilomètres.
+
+## Sentiers officiels (branchés le 28/12/2026)
+
+| Jeu | Adresse lue | Licence lue | Attribution affichée | Date montrée | Coût et limites |
+|---|---|---|---|---|---|
+| Chemins des Parcs, PNR de Provence-Alpes-Côte d'Azur (WFS DataSud, couche `itineraires-de-randonnees-a-pied-a-velo-a-vtt-et-a-cheval`), relais du serveur | https://www.datasud.fr/fr/indexer/service/ckan/api/3/action/package_show?id=parcs-naturels-regionaux-region-sud-itineraires-randonnees (`license_id` `lov2`) | Licence Ouverte 2.0 | Parcs naturels régionaux de Provence-Alpes-Côte d'Azur, Chemins des Parcs, nom du parc | `date_update` de la fiche | Gratuit, sans clé ; `X-Concurrent-Limit-User: 6` et deux cookies posés, d'où le relais ; réponses lentes le jour de la lecture (11 Mo jamais reçus entiers en 600 s) |
+| PDIPR de la Haute-Garonne (Opendatasoft), relais du serveur | https://data.haute-garonne.fr/api/explore/v2.1/catalog/datasets/itineraires-promenades-randonnees-haute-garonne (`license` « Licence Ouverte v2.0 (Etalab) ») | Licence Ouverte 2.0 | Conseil départemental de la Haute-Garonne, Direction de la transition écologique | `modified` du jeu entier | Gratuit, sans clé ; 50 000 appels par jour annoncés en en-tête |
+| GR 11 en Navarre (WFS IDENA, `IDENA:DOTACI_Lin_GR11`), fichier préparé par `scripts/sentiers-officiels.mjs` | https://idena.navarra.es/metadata/spaSITNADOTACI_Lin_GR11.xml et https://geoportal.navarra.es/es/aviso-legal (fiche de la couche : information fournie par la Federación Navarra de Deportes de Montaña y Escalada) | CC BY 4.0 | « Fuente de los datos: SITNA – Gobierno de Navarra », « Información geográfica propiedad del Gobierno de Navarra » (formule de la fiche) et la fédération | `BEGINLIFE` de la couche (23/10/2024) | Gratuit, sans clé ; `robots.txt` n'exclut pas `/ogc/wfs` ni cette fiche ; 58 s pour la couche. Coordonnées arrondies à 5 décimales (environ 1 m). Liens `senderos.nafarmendi.org` : licence non lue, lien seulement |
+
+Aucun de ces jeux ne dit le balisage ni l'état du sentier.
+
+### Non branchés (lot 33)
+
+- **Vénétie, sentiers alpins** (`rv:c1013172_sentalpini`, IODL 2.0) : un essai sans zone, 2,3 Mo reçus en 300 s pour 889 sentiers. Trop lent pour le relais comme pour un fichier préparé ce jour-là. À reprendre par paquets.
+- **Isère, Vorarlberg** : tronçons sans nom d'itinéraire.
+- **Haute-Savoie, Vercors, Piémont, Lombardie, Vallée d'Aoste** : archives à préparer, millésimes à lire.
+- **Tyrol** : la licence demande un courriel que seule la personne peut envoyer.
+- **Trentin** : accord à demander.
 
 ## Départs suisses : transport.opendata.ch (branchés le 28/12/2026)
 

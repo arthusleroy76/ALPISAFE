@@ -7,6 +7,7 @@ import { Disclosure, headingId, Toc, useNearbyRubrics, type SynthesisNearby } fr
 import type { Passage } from "@/features/meteo-avalanches/meteo/composants/WeatherPanel";
 import type { Avalanche } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
 import type { FrenchAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useFrenchAvalanche";
+import { ObservationEntry } from "@/features/communaute/composants/ObservationEntry";
 import { useNow } from "@/shared/hooks/useNow";
 import type { Webcams } from "@/features/webcams/composants/useWebcams";
 import { samePoint, type Weather } from "@/features/meteo-avalanches/meteo/composants/useWeather";
@@ -219,6 +220,7 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
       <ul className="limits">{synthesis.unknown.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
       <h3 id={headingId("verify")} tabIndex={-1}>{t.verifyTitle}</h3>
       {synthesis.toVerify.length > 0 ? <ul className="limits">{synthesis.toVerify.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul> : <p>{t.verifyNone}</p>}
+      <ObservationEntry recall={{ kind: "outing", lines: track.gpx.segments.map((segment) => segment.points) }} />
     </div>
     </section>
   );

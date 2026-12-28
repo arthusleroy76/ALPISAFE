@@ -36,6 +36,8 @@ test("sur téléphone, le panneau inférieur change de hauteur en laissant la ca
 test("au doigt : bascule 3D, point du profil et cibles assez grandes", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "deux-segments-fictif.gpx");
+  // Le menu « Vue » n'existe qu'une fois la trace affichée, panneau à mi-hauteur : `choose` regarde tout de suite s'il est là.
+  await expect(explorer(page)).toHaveAttribute("data-sheet", "half");
   await choose(page, "Vue en deux ou trois dimensions", "3D");
   await expect(explorer(page)).toHaveAttribute("data-mode", "3d");
   const slider = page.getByRole("slider");
@@ -269,14 +271,21 @@ for (const width of [320, 375, 412]) {
     await page.setViewportSize({ width, height: 700 });
     for (const path of ["/fr", "/fr/carte", "/fr/marketplace"]) {
       await page.goto(path);
-      const links = page.locator(".site-header nav a");
-      await expect(links).toHaveCount(7);
-      for (const link of await links.all()) {
-        const box = (await link.boundingBox())!;
-        expect(Math.min(box.width, box.height), `${path} ${await link.textContent()}`).toBeGreaterThanOrEqual(44);
-        expect(box.x).toBeGreaterThanOrEqual(0);
-        expect(box.x + box.width).toBeLessThanOrEqual(width);
-        expect(await isUncovered(link), `${path} ${await link.textContent()}`).toBe(true);
+      await expect(page.locator(".site-header nav a")).toHaveCount(7);
+      // Les liens d'avant la lecture de l'adresse sont remplacés d'un coup. L'accueil n'a pas d'onglet courant à attendre.
+      if (path !== "/fr") await expect(page.locator('.site-header [aria-current="page"]')).toBeVisible();
+      // Une seule lecture pour les sept : pris puis mesuré en deux temps, un lien remplacé entre les deux fait 0 px.
+      const links = await page.evaluate(() => [...document.querySelectorAll(".site-header nav a")].map((link) => {
+        const box = link.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return { name: link.textContent, left: box.left, right: box.right, side: Math.min(box.width, box.height), uncovered: !!hit && (link === hit || link.contains(hit)) };
+      }));
+      expect(links).toHaveLength(7);
+      for (const link of links) {
+        expect(link.side, `${path} ${link.name}`).toBeGreaterThanOrEqual(44);
+        expect(link.left).toBeGreaterThanOrEqual(0);
+        expect(link.right).toBeLessThanOrEqual(width);
+        expect(link.uncovered, `${path} ${link.name}`).toBe(true);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
       await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Préparer une sortie" })).toBeVisible();

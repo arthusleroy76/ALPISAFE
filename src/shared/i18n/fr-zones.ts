@@ -16,6 +16,10 @@ const KINDS: Record<ZoneKind, string> = {
   "quietude-vorarlberg": "Zone de tranquillité de la faune (Vorarlberg)",
   "parc-naturel-bolzano": "Parc naturel provincial",
   "parc-national-bolzano": "Parc national",
+  "es-parc": "Parc (Espagne)",
+  "es-reserve": "Réserve naturelle (Espagne)",
+  "es-monument": "Monument naturel (Espagne)",
+  "es-site": "Site naturel d’intérêt national (Espagne)",
 };
 
 const SOURCES: Record<SourceId, string> = {
@@ -29,9 +33,11 @@ const SOURCES: Record<SourceId, string> = {
   "ch-tirs": "avis de tir de l’armée (Suisse)",
   "at-vorarlberg": "zones de tranquillité du Vorarlberg",
   "it-bolzano": "parcs du Tyrol du Sud",
+  "es-enp": "parcs, réserves, monuments et sites naturels (Pyrénées espagnoles)",
 };
 
 const PATRINAT = "Muséum national d’Histoire naturelle (PatriNat), via la Géoplateforme de l’IGN";
+const MITECO = "Ministère espagnol de la Transition écologique (MITECO), CC BY 4.0, contour reprojeté et simplifié par AlpiSafe";
 const ORIGINS: Record<ZoneKind, string> = {
   tranquillite: "OFEV et cantons (geo.admin.ch)",
   "reserve-nationale": "Muséum national d’Histoire naturelle, via API Carto de l’IGN",
@@ -48,22 +54,26 @@ const ORIGINS: Record<ZoneKind, string> = {
   "quietude-vorarlberg": "Land Vorarlberg, CC BY 4.0",
   "parc-naturel-bolzano": "Provincia autonoma di Bolzano, CC0",
   "parc-national-bolzano": "Provincia autonoma di Bolzano, CC0",
+  "es-parc": MITECO,
+  "es-reserve": MITECO,
+  "es-monument": MITECO,
+  "es-site": MITECO,
 };
 
-const DATES = { contour: "Contour du", creation: "Créée le", decision: "Décision du", revision: "Fiches de la révision" };
+const DATES = { contour: "Contour du", creation: "Créée le", decision: "Décision du", revision: "Fiches de la révision", etat: "Espaces déclarés jusqu’à" };
 
 export const frZones = {
-  intro: "Cherche les contours officiels que ton tracé traverse ou touche : protections et réserves (France), faune et tirs de l’armée (Suisse), faune (Vorarlberg), parcs (Tyrol du Sud).",
-  sent: "Envoyé au clic : le rectangle qui entoure ta trace, arrondi à environ 1 km, à l’IGN pour la France, à geo.admin.ch pour la Suisse et à la province de Bolzano pour le Tyrol du Sud, avec ton adresse de connexion comme toute requête web. L’envoi suit des rectangles larges autour de chaque pays : le tien peut partir aussi vers le service d’un autre pays, même loin de sa frontière. La couche du Vorarlberg est demandée entière au serveur d’AlpiSafe : cette demande-là ne dit rien de ta trace. Jamais les points de ta trace : le tri se fait sur ton appareil.",
+  intro: "Cherche les contours officiels que ton tracé traverse ou touche : protections et réserves (France), faune et tirs de l’armée (Suisse), faune (Vorarlberg), parcs (Tyrol du Sud), parcs, réserves, monuments et sites naturels (Pyrénées espagnoles).",
+  sent: "Envoyé au clic : le rectangle qui entoure ta trace, arrondi à environ 1 km, à l’IGN pour la France, à geo.admin.ch pour la Suisse et à la province de Bolzano pour le Tyrol du Sud, avec ton adresse de connexion comme toute requête web. L’envoi suit des rectangles larges autour de chaque pays : le tien peut partir aussi vers le service d’un autre pays, même loin de sa frontière. La couche du Vorarlberg et le fichier des Pyrénées espagnoles sont demandés entiers à AlpiSafe, et seulement si le rectangle de ta trace touche leur secteur : la demande le révèle, rien de plus précis. Jamais les points de ta trace : le tri se fait sur ton appareil.",
   search: "Chercher les zones",
   asking: "Recherche des zones…",
   unloaded: "La recherche n’a pas pu démarrer. Aucune réponse : cela ne veut pas dire aucune zone.",
-  area: { fr: "France", ch: "Suisse", at: "Vorarlberg", it: "Tyrol du Sud" } satisfies Record<Area, string>,
+  area: { fr: "France", ch: "Suisse", at: "Vorarlberg", it: "Tyrol du Sud", es: "Pyrénées espagnoles" } satisfies Record<Area, string>,
   source: (id: SourceId) => SOURCES[id],
   failed: (sources: string) => `Sans réponse complète : ${sources}. Rien n’en est listé : cela ne veut pas dire qu’il n’y a rien. Réessaie ou consulte la source officielle.`,
   outside: (areas: string) => `Non demandé, ta trace est hors du rectangle : ${areas}.`,
   off: (sources: string) => `Non branché ici : ${sources}.`,
-  none: (sources: string) => `Aucun contour trouvé dans les couches interrogées (${sources}). Ça ne veut pas dire que l’accès est libre.`,
+  none: (sources: string) => `Aucun contour trouvé dans les couches interrogées (${sources}). Ça ne veut pas dire que l’accès est libre, ni qu’aucune règle ne s’applique.`,
   read: (sources: string) => `Couches lues : ${sources}.`,
   hidden: "Attention : une zone d’un canton non affiché est touchée, ouvre la carte officielle.",
   found: (count: number) => (count === 1 ? "1 contour traversé ou touché." : `${count} contours traversés ou touchés.`),
@@ -86,7 +96,18 @@ export const frZones = {
   publishedUntil: (day: string) => `Dernier jour publié pour cette place : ${day}. Un jour non annoncé ne veut pas dire sans tir.`,
   shotsRead: (moment: string) => `Lu le ${moment}. Le bulletin officiel fait foi.`,
   phone: "Renseignements",
-  link: (kind: ZoneKind) => (kind === "tranquillite" ? "Voir la carte officielle" : kind === "avis-tir" ? "Bulletin officiel des tirs" : kind === "district-franc" ? "Fiche officielle" : kind === "quietude-vorarlberg" ? "Fiche du jeu de données" : kind.endsWith("bolzano") ? "Texte officiel" : "Fiche et réglementation"),
+  community: (community: string) => `Communauté : ${community}`,
+  noAccessRule: "Les règles d’accès ne sont pas dans ces données : demande au gestionnaire de l’espace.",
+  spanishRules: "Dans ces espaces, le bivouac, les chiens, l’accès en voiture, l’escalade ou le ski de randonnée peuvent être limités ou interdits, parfois à certaines dates. AlpiSafe n’a pas ces règles : vérifie-les avant de partir.",
+  revised: "Ce texte a pu être modifié depuis, et les règles peuvent être dans d’autres textes.",
+  leftOut: "Une partie de ton tracé est au sud du 42e parallèle ou à l’ouest de la Navarre : pour l’Espagne, elle n’a pas été examinée.",
+  outline: "Selon le ministère, ce contour est donné à titre d’information : la délimitation officielle est dans le texte de déclaration.",
+  simplified: (metres: number, day: string) =>
+    `Contour simplifié par AlpiSafe, à ${metres} m près. La précision du contour d’origine n’est pas donnée : près d’un bord, ne conclus ni que tu es dedans ni que tu es dehors. Fichier préparé le ${day}.`,
+  declared: (day: string | null) =>
+    `Lien vers le texte de déclaration relevé dans IDENA (Gouvernement de Navarre, CC BY 4.0), ${day ? `donnée du ${day}` : "date non donnée"}.`,
+  spanishLicence: "Licence CC BY 4.0 (Espagne)",
+  link: (kind: ZoneKind, declared = false) => (kind.startsWith("es-") ? (declared ? "Texte de déclaration" : "Page du jeu de données") : kind === "tranquillite" ? "Voir la carte officielle" : kind === "avis-tir" ? "Bulletin officiel des tirs" : kind === "district-franc" ? "Fiche officielle" : kind === "quietude-vorarlberg" ? "Fiche du jeu de données" : kind.endsWith("bolzano") ? "Texte officiel" : "Fiche et réglementation"),
   show: "Voir sur la carte",
   showLabel: (name: string) => `Voir ${name} sur la carte`,
   unmark: "Retirer le repère de la zone",
@@ -95,6 +116,7 @@ export const frZones = {
   limits: [
     "Cette liste n’est pas un feu vert : un accès peut être fermé sans contour ici.",
     "Non couverts : fermetures de sites d’escalade, jours de chasse, arrêtés communaux ou préfectoraux, Tyrol, Salzbourg, le reste de l’Autriche et de l’Italie, les autres pays.",
+    "Espagne : seuls les parcs, réserves et monuments naturels de Navarre, d’Aragon et de Catalogne, et les sites naturels d’intérêt national de Catalogne, au nord du 42e parallèle, sont lus. Ne sont pas lus : les paysages protégés, les enclaves naturelles, les zones périphériques de protection, les sites Natura 2000, le plan PEIN, le Pays basque et l’Andorre. Des règles peuvent aussi s’y appliquer.",
     "Non lus non plus : les espaces protégés du Vorarlberg et les zones de tranquillité du Tyrol du Sud (couches non branchées).",
     "Des rapaces nichent en falaise une partie de l’année. Renseigne-toi pour ta falaise auprès du gestionnaire, de la mairie ou d’un club.",
     "AlpiSafe ne sait pas s’il y a une battue aujourd’hui. Regarde les panneaux et demande à la mairie ou à la fédération départementale des chasseurs.",
@@ -103,6 +125,6 @@ export const frZones = {
   ],
   swissMap: "Carte officielle suisse des zones de tranquillité",
   biodiv: "Zones de sensibilité de la faune (Biodiv’Sports, LPO), non reprises ici",
-  credit: "Sources : Muséum national d’Histoire naturelle, via l’IGN, Licence Ouverte (France) ; OFEV, cantons et Armée suisse, geo.admin.ch (Suisse) ; Land Vorarlberg, CC BY 4.0 ; Provincia autonoma di Bolzano, CC0.",
+  credit: "Sources : Muséum national d’Histoire naturelle, via l’IGN, Licence Ouverte (France) ; OFEV, cantons et Armée suisse, geo.admin.ch (Suisse) ; Land Vorarlberg, CC BY 4.0 ; Provincia autonoma di Bolzano, CC0 ; Ministerio para la Transición Ecológica y el Reto Demográfico, CC BY 4.0, et SITNA – Gobierno de Navarra, CC BY 4.0 (Espagne).",
   vorarlbergLicence: "Licence CC BY 4.0 (Vorarlberg)",
 };

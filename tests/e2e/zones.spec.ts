@@ -170,7 +170,7 @@ test("liste vide : les couches interrogées sont nommées, sans dire que l'accè
   await zones.getByRole("button", { name: "Chercher les zones" }).click();
   await expect(zones.getByRole("status")).toContainText("Aucun contour trouvé dans les couches interrogées (");
   await expect(zones.getByRole("status")).toContainText("arrêtés de protection de biotope (France)");
-  await expect(zones.getByRole("status")).toContainText("Ça ne veut pas dire que l’accès est libre.");
+  await expect(zones.getByRole("status")).toContainText("Ça ne veut pas dire que l’accès est libre, ni qu’aucune règle ne s’applique.");
 });
 
 test("liste vide et une couche en panne : la couche manquante n'est pas comptée comme lue", async ({ page }) => {
@@ -205,3 +205,76 @@ test("au Vorarlberg : période recopiée, source, décision et licence", async (
   await expect(item.getByText("Décision du 12.02.2018")).toBeVisible();
   await expect(item.getByRole("link", { name: "Licence CC BY 4.0 (Vorarlberg)" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/deed.fr");
 });
+
+const spanish = (id: string, name: string, designation: string, community: string, extra = {}) => ({ id, name, designation, community, geometry: square(0.0, 42.65), ...extra });
+const spanishFile = {
+  dataDate: "décembre 2025", prepared: "2026-12-28", tolerance: 20,
+  zones: [
+    spanish("ES1", "Parc Fictif d’Aragon", "Parque Nacional", "Aragón"),
+    spanish("ES2", "Réserve Fictive de Navarre", "Reserva Natural", "Navarra", { declared: { url: "https://www.lexnavarra.navarra.es/detalle.asp?r=1", date: "2009-05-08" } }),
+    spanish("ES3", "Cap Fictif", "Reserva Natural Integral", "Cataluña"),
+    spanish("ES4", "Cap Fictif", "Reserva Natural Parcial", "Cataluña"),
+  ],
+};
+const UNDER_LIST = "Dans ces espaces, le bivouac, les chiens, l’accès en voiture, l’escalade ou le ski de randonnée peuvent être limités ou interdits, parfois à certaines dates. AlpiSafe n’a pas ces règles : vérifie-les avant de partir.";
+const REVISED = "Ce texte a pu être modifié depuis, et les règles peuvent être dans d’autres textes.";
+
+async function loadSpanishTrace(page: Page, file: "served" | "missing" | "offline", south = 42.649) {
+  await services(page);
+  const headers = { "access-control-allow-origin": "*" };
+  for (const elsewhere of ["https://apicarto.ign.fr/**", "https://data.geopf.fr/wfs/**"]) {
+    await page.route(elsewhere, (route) => route.fulfill({ headers, json: { type: "FeatureCollection", features: [] } }));
+  }
+  await page.route("**/zones/pyrenees-espagne.json", (route) =>
+    file === "served" ? route.fulfill({ json: spanishFile }) : file === "offline" ? route.abort("internetdisconnected") : route.fulfill({ status: 404, body: "" }),
+  );
+  await openMap(page);
+  const trace = GPX.replace('lat="46.00123" lon="6.90123"', `lat="${south}" lon="-0.001"`).replace('lat="46.04" lon="6.95"', 'lat="42.651" lon="0.001"');
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "ordesa.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(trace) });
+  await page.getByRole("button", { name: "Zones protégées" }).click();
+  const zones = page.getByRole("region", { name: "Zones protégées" });
+  await zones.getByRole("button", { name: "Chercher les zones" }).click();
+  return zones;
+}
+
+test("dans les Pyrénées espagnoles : appellation, règles absentes dites, tolérance, dates et licence", async ({ page }) => {
+  const zones = await loadSpanishTrace(page, "served");
+  const item = zones.getByRole("listitem").filter({ hasText: "Parc Fictif d’Aragon" });
+  await expect(item).toContainText("Parc (Espagne)");
+  await expect(item.getByText("Statut : Parque Nacional")).toBeVisible();
+  await expect(item.getByText("Les règles d’accès ne sont pas dans ces données : demande au gestionnaire de l’espace.")).toBeVisible();
+  await expect(zones.getByText(UNDER_LIST)).toHaveCount(1);
+  await item.locator("summary").click();
+  await expect(item.getByText("Espaces déclarés jusqu’à décembre 2025")).toBeVisible();
+  await expect(item.getByText("Contour simplifié par AlpiSafe, à 20 m près. La précision du contour d’origine n’est pas donnée : près d’un bord, ne conclus ni que tu es dedans ni que tu es dehors. Fichier préparé le 28/12/2026.")).toBeVisible();
+  await expect(item.getByRole("link", { name: "Licence CC BY 4.0 (Espagne)" })).toBeVisible();
+  await expect(item.getByRole("link", { name: "Page du jeu de données" })).toHaveAttribute("href", /miteco\.gob\.es/);
+  await expect(item).not.toContainText(REVISED);
+  await expect(zones).not.toContainText("elle n’a pas été examinée");
+});
+
+test("en Navarre : texte de déclaration, sa limite et la mention d’IDENA ; homonymes distincts", async ({ page }) => {
+  const zones = await loadSpanishTrace(page, "served");
+  const item = zones.getByRole("listitem").filter({ hasText: "Réserve Fictive de Navarre" });
+  await expect(item.getByRole("link", { name: "Texte de déclaration" })).toHaveAttribute("href", "https://www.lexnavarra.navarra.es/detalle.asp?r=1");
+  await item.locator("summary").click();
+  await expect(item.getByText(REVISED)).toBeVisible();
+  await expect(item.getByText("Lien vers le texte de déclaration relevé dans IDENA (Gouvernement de Navarre, CC BY 4.0), donnée du 08/05/2009.")).toBeVisible();
+  for (const designation of ["Integral", "Parcial"]) {
+    await expect(zones.getByRole("button", { name: `Voir Cap Fictif, Reserva Natural ${designation} sur la carte` })).toHaveCount(1);
+    await expect(zones.locator(`summary[aria-label="Détail et source : Cap Fictif, Reserva Natural ${designation}"]`)).toHaveCount(1);
+  }
+});
+
+test("trace qui passe sous le 42e parallèle : la partie non examinée est dite", async ({ page }) => {
+  const zones = await loadSpanishTrace(page, "served", 41.95);
+  await expect(zones).toContainText("Une partie de ton tracé est au sud du 42e parallèle ou à l’ouest de la Navarre : pour l’Espagne, elle n’a pas été examinée.");
+});
+
+for (const [file, cas] of [["missing", "qui ne charge pas"], ["offline", "hors ligne"]] as const) {
+  test(`fichier d’Espagne ${cas} : dit, jamais « aucune zone »`, async ({ page }) => {
+    const zones = await loadSpanishTrace(page, file);
+    await expect(zones.getByRole("alert")).toContainText("Sans réponse complète : parcs, réserves, monuments et sites naturels (Pyrénées espagnoles).");
+    await expect(zones.getByRole("status")).not.toContainText("Pyrénées espagnoles");
+  });
+}

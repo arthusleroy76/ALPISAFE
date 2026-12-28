@@ -1,10 +1,11 @@
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
 import type { GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
-import { isOld, sourceDay } from "@/features/itineraires/logique/routes";
+import { isOld, sourceDay, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
 import { routeWarning } from "@/features/itineraires/logique/warning";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { computeStats } from "@/shared/trace/stats";
@@ -105,16 +106,16 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
   const t = fr.routes;
   // Comme dans l'application : « 6 novembre 2020 », sans jour de la semaine (ce n'est pas le jour de la sortie).
   const day = (date: string) => sourceDay(date) ?? date;
-  const modified = origin.modified ? t.modified[origin.source](day(origin.modified)) : t.noDate;
+  const modified = origin.modified ? modifiedLabel(origin.source, origin.id, day(origin.modified)) : t.noDate;
   return [
     p(routeWarning(origin.source), "warn"),
     table(null, [
       ["Source", t.sources[origin.source]],
       ["Itinéraire", origin.name],
-      ["Date de la source", `${modified}${isOld(origin.modified, thisYear) ? ` (${t.old})` : ""}${origin.modified && (origin.source === "ch" || origin.source === "osm-way") ? `. ${t.notSurvey}` : ""}`],
+      ["Date de la source", `${modified}${isOld(origin.modified, thisYear) ? ` (${t.old})` : ""}${origin.modified && isDatedLayer(origin.source) ? `. ${t.notSurvey}` : ""}`],
       ["Copié dans AlpiSafe le", day(origin.copied)],
       ["Cotations de la source", origin.grades.length ? origin.grades.map((g) => t.grade(g.value, g.scale)).join(" ; ") : t.ungraded],
-      ["Attribution", t.attribution[origin.source]],
+      ["Attribution", origin.source === "off" ? origin.licence.name : t.attribution[origin.source]],
       ...(origin.source === "c2c" ? [["Contributeurs", origin.authors?.join(", ") || t.noAuthors], ["Historique et auteurs", origin.licence.attributionUrl]] : []),
       ["Licence", origin.licence.url],
       ["Page d’origine", origin.pageUrl],
@@ -122,6 +123,7 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
     origin.source === "osm-way" && origin.grades.length ? p(t.contributedGrade) : "",
     origin.cut ? p(t.cut, "warn") : "",
     origin.gaps ? p(t.gaps, "warn") : "",
+    trackOrderNotice(origin.source, origin.unordered) ? p(trackOrderNotice(origin.source, origin.unordered)!, "warn") : "",
   ].join("");
 };
 
@@ -195,7 +197,8 @@ export function buildSheet(input: SheetInput): string {
       p(`Durée estimée ${formatDuration(totalMinutes)}${pauseMinutes > 0 ? `, dont ${formatDuration(pauseMinutes)} de pauses` : ""}.`),
       departure ? p(`Départ prévu à ${departure.clock}.`) : "",
       arrival ? p(`Arrivée estimée vers ${arrival.clock}${arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}.`) : "",
-      list(scheduleCautions(gpx, stats, rating.activity, severalDays)),
+      // La provenance, plus haut sur la fiche, dit déjà le sens ou l’ordre inconnu.
+      list(scheduleCautions(gpx, stats, rating.activity, severalDays).filter((text) => text !== trackOrderNotice(gpx.origin?.source, gpx.origin?.unordered))),
       p(frAtelier.schedule.caution, "note"),
       p(`${frAtelier.schedule.method} Vitesses utilisées : ${timing.pace.flatKmH} km/h à plat, ${timing.pace.ascentMH} m/h en montée, ${timing.pace.descentMH} m/h en descente (départ de la règle : ${DEFAULT_PACE.flatKmH}, ${DEFAULT_PACE.ascentMH} et ${DEFAULT_PACE.descentMH}).`, "small"),
     ].join("");

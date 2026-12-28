@@ -9,7 +9,7 @@ export const ROLES = ["ordinaire", "contributeur", "gardien", "second-gardien", 
 export const REFUGES = ["r00000000e5a1", "r00000000e5a2"];
 const [ICI, AILLEURS] = REFUGES;
 
-const TABLES = ["refuge_administrateurs", "refuge_habilitations", "refuge_declarations", "refuge_journal"];
+const TABLES = ["refuge_administrateurs", "refuge_habilitations", "refuge_declarations", "refuge_journal", "refuge_demandes"];
 
 // Écritures directes à refuser. Le filtre ne vise aucune ligne : un droit ouvert par erreur ne détruit rien.
 const AUCUN = "00000000-0000-0000-0000-000000000000";
@@ -19,6 +19,7 @@ const CIBLES = {
   refuge_declarations: { cle: "id", valeur: AUCUN, pose: { id: AUCUN } },
   // L'identifiant du journal ne se modifie pas : la base le refuserait avant de regarder les droits.
   refuge_journal: { cle: "id", valeur: -1, pose: { action: "essai" } },
+  refuge_demandes: { cle: "id", valeur: AUCUN, pose: { id: AUCUN } },
 };
 const FONCTIONS_DE_COMPTE = {
   refuge_mon_espace: [],
@@ -32,6 +33,11 @@ const FONCTIONS_DE_COMPTE = {
   refuge_admin_decider: ["p_declaration", "p_accepter", "p_motif"],
   refuge_admin_declarations: ["p_filtre"],
   refuge_admin_journal: ["p_structure", "p_avant"],
+  refuge_demander: ["p_structure", "p_role", "p_message"],
+  refuge_mes_demandes: [],
+  refuge_annuler_demande: ["p_demande"],
+  refuge_admin_demandes: [],
+  refuge_admin_traiter_demande: ["p_demande", "p_accepter", "p_publication_directe", "p_expire_le", "p_motif"],
 };
 
 export class Frequence extends Error {
@@ -55,7 +61,9 @@ async function essayer(monde, role, fonction, args = {}) {
 
 async function faire(monde, role, fonction, args) {
   const { data, erreur } = await essayer(monde, role, fonction, args);
-  verifier(!erreur, `${fonction} (${role ?? "sans compte"}) : ${erreur?.message}`);
+  const limite = erreur?.message === "trop_de_demandes"
+    ? ". 10 demandes par compte sur 24 heures : attends, ou remets à zéro avec supabase/essais/remise-a-zero.sql." : "";
+  verifier(!erreur, `${fonction} (${role ?? "sans compte"}) : ${erreur?.message}${limite}`);
   return data;
 }
 
@@ -83,7 +91,16 @@ async function habilitations(monde) {
   return toutes.filter((h) => REFUGES.includes(h.structure));
 }
 
-/** Retire ce que les essais ont posé sur les deux refuges fictifs. Les lignes restent, à l'état retiré. */
+const MESSAGE = "Message fictif pour les essais";
+const traitement = (demande, accepter, motif = null) =>
+  ({ p_demande: demande, p_accepter: accepter, p_publication_directe: false, p_expire_le: null, p_motif: motif });
+
+async function demandesEnAttente(monde) {
+  const toutes = await faire(monde, "administrateur", "refuge_admin_demandes");
+  return toutes.filter((d) => REFUGES.includes(d.structure));
+}
+
+/** Retire ce que les essais ont posé sur les deux refuges fictifs. Les lignes restent, à l'état retiré ou refusé. */
 export async function menage(monde) {
   let retirees = 0;
   const actives = await habilitations(monde);
@@ -97,7 +114,9 @@ export async function menage(monde) {
       retirees += 1;
     }
   }
-  return { habilitations: actives.length, declarations: retirees };
+  const demandes = await demandesEnAttente(monde);
+  for (const { id } of demandes) await faire(monde, "administrateur", "refuge_admin_traiter_demande", traitement(id, false));
+  return { habilitations: actives.length, declarations: retirees, demandes: demandes.length };
 }
 
 async function journalDepuis(monde, repere) {
@@ -157,19 +176,31 @@ function outils(monde) {
     noter(accepter ? "declaration_acceptee" : "declaration_refusee", id);
   };
 
-  return { ecritures, noter, declarer, accorder, retirer, decider };
+  const demander = async (role, structure, message = null) => {
+    const { id } = await faire(monde, role, "refuge_demander", { p_structure: structure, p_role: "gardien", p_message: message });
+    noter("demande_ajoutee", id);
+    return id;
+  };
+
+  const traiter = async (id, accepter, motif) => {
+    await faire(monde, "administrateur", "refuge_admin_traiter_demande", traitement(id, accepter, motif));
+    noter(accepter ? "demande_acceptee" : "demande_refusee", id);
+  };
+
+  return { ecritures, noter, declarer, accorder, retirer, decider, demander, traiter };
 }
 
 /** @returns {[string, (notes: string[]) => Promise<void>][]} */
 function essais(monde, repere) {
-  const { ecritures, noter, declarer, accorder, retirer, decider } = outils(monde);
+  const { ecritures, noter, declarer, accorder, retirer, decider, demander, traiter } = outils(monde);
+  const mienne = async (role, id) => (await faire(monde, role, "refuge_mes_demandes")).find((d) => d.id === id);
 
   return [
     ["Sans compte : la lecture publique répond", async () => {
       verifier(Array.isArray(await publiques(monde)), "liste attendue");
     }],
 
-    ["Sans compte : les quatre tables sont refusées", async () => {
+    ["Sans compte : les cinq tables sont refusées", async () => {
       for (const table of TABLES) refuse(await monde.lire(null, table), table);
     }],
 
@@ -210,7 +241,7 @@ function essais(monde, repere) {
       }
     }],
 
-    ["Écriture directe : refusée sur les quatre tables, avec et sans compte", async () => {
+    ["Écriture directe : refusée sur les cinq tables, avec et sans compte", async () => {
       for (const role of [null, "ordinaire"]) {
         for (const table of TABLES) {
           for (const geste of ["insert", "update", "delete"]) {
@@ -344,13 +375,52 @@ function essais(monde, repere) {
       }
     }],
 
-    ["Journal : chaque écriture y a sa ligne, sans adresse e-mail", async (notes) => {
+    ["Demande de rattachement : envoyée, vue, annulée, refusée avec un motif ; fermée aux autres comptes", async () => {
+      const annulee = await demander("gardien", AILLEURS, MESSAGE);
+      verifier((await mienne("gardien", annulee))?.etat === "en_attente", "la demande devrait être en attente");
+      refuse(await essayer(monde, "gardien", "refuge_demander", { p_structure: AILLEURS, p_role: "gestionnaire", p_message: null }),
+        "deuxième demande", "demande_en_cours");
+      verifier(!(await mienne("ordinaire", annulee)), "la demande d'un autre compte est visible");
+      refuse(await essayer(monde, "ordinaire", "refuge_annuler_demande", { p_demande: annulee }), "annuler la demande d'un autre", "demande_introuvable");
+      refuse(await essayer(monde, "ordinaire", "refuge_admin_traiter_demande", traitement(annulee, true)),
+        "traiter la demande d'un autre", "refuge_reserve");
+      await faire(monde, "gardien", "refuge_annuler_demande", { p_demande: annulee });
+      noter("demande_annulee", annulee);
+      verifier((await mienne("gardien", annulee))?.etat === "annulee", "la demande devrait être annulée");
+
+      const refusee = await demander("second-gardien", AILLEURS, MESSAGE);
+      const recue = (await demandesEnAttente(monde)).find((d) => d.id === refusee);
+      verifier(recue?.message === MESSAGE && recue.adresse.toLowerCase() === monde.adresse("second-gardien").toLowerCase(),
+        "l'administrateur devrait lire l'adresse et le message");
+      await traiter(refusee, false, "Refus fictif pour les essais");
+      const reponse = await mienne("second-gardien", refusee);
+      verifier(reponse?.etat === "refusee" && reponse.motif === "Refus fictif pour les essais", "le refus et son motif devraient être lus");
+      refuse(await essayer(monde, "administrateur", "refuge_admin_traiter_demande", traitement(refusee, true)),
+        "traiter deux fois", "demande_introuvable");
+    }],
+
+    ["Demande de rattachement : acceptée, le compte déclare, sans publication directe", async () => {
+      const demande = await demander("ordinaire", AILLEURS);
+      await traiter(demande, true);
+      const { habilitations: siennes } = await faire(monde, "ordinaire", "refuge_mon_espace");
+      verifier(siennes.length === 1 && siennes[0].structure === AILLEURS && siennes[0].role === "gardien", "habilitation absente");
+      noter("habilitation_accordee", siennes[0].id);
+      const declaree = await declarer("ordinaire", AILLEURS, "repas", "oui");
+      verifier(declaree.etat === "en_attente", "la déclaration devrait attendre une validation");
+      refuse(await essayer(monde, "ordinaire", "refuge_demander", { p_structure: AILLEURS, p_role: "gardien", p_message: null }),
+        "demander un rôle déjà tenu", "deja_habilite");
+      await retirer(siennes[0].id);
+    }],
+
+    ["Journal : chaque écriture y a sa ligne, sans adresse e-mail ni message", async (notes) => {
       const lignes = await journalDepuis(monde, repere);
       for (const { action, cle } of ecritures) {
-        verifier(lignes.some((l) => l.action === action && (l.detail?.declaration ?? l.detail?.habilitation) === cle), `ligne « ${action} » absente`);
+        verifier(lignes.some((l) => l.action === action && (l.detail?.declaration ?? l.detail?.habilitation ?? l.detail?.demande) === cle), `ligne « ${action} » absente`);
       }
       for (const { action, structure, champ, valeur, detail } of lignes) {
-        verifier(!JSON.stringify({ action, structure, champ, valeur, detail }).includes("@"), `une ligne « ${action} » porte un « @ »`);
+        const ligne = JSON.stringify({ action, structure, champ, valeur, detail });
+        verifier(!ligne.includes("@"), `une ligne « ${action} » porte un « @ »`);
+        verifier(!ligne.includes(MESSAGE), `une ligne « ${action} » porte le message d'une demande`);
       }
       notes.push(`${ecritures.length} écritures retrouvées au journal`);
     }],
@@ -386,11 +456,21 @@ export const GARDES = [
   ["gestionnaire", "gestionnaire", REFUGES],
 ];
 
-/** Pour l'essai sur téléphone : repart de refuges fictifs vides, habilite et pose deux déclarations d'exemple. */
+/**
+ * Pour l'essai sur téléphone : repart de refuges fictifs vides, habilite, pose deux déclarations et une demande
+ * d'exemple. Rend `false` si la limite de demandes sur 24 heures empêche la demande.
+ */
 export async function installer(monde) {
   await menage(monde);
-  const { accorder, declarer } = outils(monde);
+  const { accorder, declarer, demander } = outils(monde);
   for (const [role, sorte, structures] of GARDES) await accorder(role, sorte, structures);
   await declarer("gardien", ICI, "eau", "oui");
   await declarer("contributeur", ICI, "matelas", "oui");
+  try {
+    await demander("ordinaire", ICI, MESSAGE);
+  } catch (erreur) {
+    if (!erreur.message.includes("trop_de_demandes")) throw erreur;
+    return false;
+  }
+  return true;
 }

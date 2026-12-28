@@ -5,13 +5,14 @@ import { applyMigration, controler, createEmptyDatabase, createMigratedDatabase,
 const problemes = async (db: PGlite) => (await controler(db)).filter((ligne) => ligne.resultat !== "OK").map((ligne) => ligne.controle);
 
 describe("les migrations sur une base Supabase neuve", () => {
-  it("sont les cinq attendues, dans l'ordre du nom", () => {
+  it("sont les six attendues, dans l'ordre du nom", () => {
     expect(MIGRATIONS.map((file) => file.replace("supabase/migrations/", ""))).toEqual([
       "20261217000000_sorties.sql",
       "20261217010000_supprimer_mon_compte.sql",
       "20261217020000_suppression_mot_de_passe_recent.sql",
       "20261218000000_partage_en_direct.sql",
       "20261227000000_refuges_gardiens.sql",
+      "20261228000000_refuges_demandes.sql",
     ]);
   });
 

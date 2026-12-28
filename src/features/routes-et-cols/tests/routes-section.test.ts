@@ -16,7 +16,7 @@ const event = (id: string, extra: Partial<RoadEvent> = {}): RoadEvent => ({
 type Found = Partial<Extract<RoadsNearby["search"], { step: "found" }>["roads"]>;
 const show = (search: RoadsNearby["search"], at = point) => renderToStaticMarkup(createElement(RoutesSection, { point: at, roads: { find: async () => {}, search } }));
 const render = (roads: Found, { from = point, at = point } = {}) =>
-  show({ step: "found", from, askedAt: NOW, roads: { bison: null, ign: null, bolzano: null, ...roads } }, at);
+  show({ step: "found", from, askedAt: NOW, roads: { bison: null, ign: null, bolzano: null, navarre: null, osm: null, ...roads } }, at);
 const bison = (events: RoadEvent[], publishedAt = NOW) => ({ status: "ok" as const, publishedAt, events });
 const status = (html: string) => /<p role="status"[^>]*>(.*?)<\/p>/.exec(html)?.[1];
 

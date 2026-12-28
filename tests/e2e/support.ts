@@ -6,6 +6,8 @@ import { RELAYED_SOURCES } from "../../src/features/sante-des-sources/logique/so
 import { massifById, parseBra } from "../../src/features/meteo-avalanches/avalanches/logique/bra";
 import { parseC2cList, parseC2cRoute } from "../../src/features/itineraires/logique/c2c";
 import { overpassQuery, overpassRequest } from "../../src/shared/osm/osm-server";
+import { buildCols } from "../../src/features/routes-et-cols/logique/cols-build";
+import { parseNavarre } from "../../src/features/routes-et-cols/logique/navarre";
 import { ACTIVE_DIRECTION, getDirection } from "../../src/ui/styles/tokens";
 
 const { light, dark } = getDirection(ACTIVE_DIRECTION);
@@ -253,7 +255,7 @@ function announcementsBody() {
   };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "stops-empty" | "stops-many" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs" | "roads-bolzano" | "sources">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "stops-empty" | "stops-many" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs" | "roads-bolzano" | "navarre" | "cols-file" | "sources">; unexpected: string[] };
 
 /** État des sources, à la forme de la route d'AlpiSafe : « snow » coupe les mesures du SLF, webcams jamais testées. */
 function healthBody(down: Set<string>) {
@@ -496,9 +498,19 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         network.requests.push({ method: request.method(), url: request.url() });
         if (url.origin === new URL(baseURL!).origin) {
           // Les relais du serveur sont simulés ici : les parcours ne sollicitent jamais le SLF, Windy ni camptocamp.
+          if (url.pathname === "/data/cols/cols-osm.json") {
+            const file = buildCols([JSON.parse(readFileSync(fixture("routes-et-cols/osm-cols-furka.json"), "utf8"))], { arcs: [], zones: {} }, "2026-12-28");
+            return network.down.has("cols-file") ? route.fulfill({ status: 500, body: "" }) : route.fulfill({ json: file });
+          }
+          if (url.pathname === "/api/routes/navarre") {
+            const file = parseNavarre(readFileSync(fixture("routes-et-cols/navarre.csv"), "utf8"));
+            return network.down.has("navarre") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: { status: "ok", ...file, readAt: Date.now() } });
+          }
           if (url.pathname === "/api/routes/bison") {
             return network.down.has("bison") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: bisonBody(network.down) });
           }
+          // Sentiers officiels : aucune zone des parcours n'en attend, sauf ceux qui remplacent ce simulacre.
+          if (url.pathname === "/api/itineraires/officiels") return route.fulfill({ json: { status: "ok", routes: [] } });
           if (url.pathname === "/api/webcams") {
             return network.down.has("webcams") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: webcamsBody(network.down.has("webcams-empty")) });
           }
@@ -686,7 +698,10 @@ export async function choose(page: Page, group: string, label: string) {
   await page.getByRole("group", { name: group }).getByRole("radio", { name: label }).check();
 }
 
-/** Carte petite (fenêtre, téléphone avec le panneau ouvert) : fond et 2D/3D sont dans le menu « Vue ». Sans effet sur une grande carte. */
+/**
+ * Carte petite (fenêtre, téléphone avec le panneau ouvert) : fond et 2D/3D sont dans le menu « Vue ». Sans effet sur une grande carte.
+ * Regarde l'écran tel qu'il est : après un geste qui change la taille de la carte (trace importée sur téléphone), attendre d'abord son effet.
+ */
 export async function openViewMenu(page: Page) {
   const button = page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" });
   if ((await button.count()) && (await button.getAttribute("aria-expanded")) === "false") await button.click();
