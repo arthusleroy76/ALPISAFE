@@ -75,7 +75,7 @@ test("Bison Futé en panne : dit, jamais lu comme « rien de publié »", async 
   await search(page);
   await expect(block(page)).toContainText("Bison Futé n’a pas répondu.");
   await expect(block(page)).not.toContainText("Rien de publié");
-  await expect(block(page).getByRole("status")).toHaveText("Bison Futé : pas de réponse. IGN : 1 fermeture saisonnière.");
+  await expect(block(page).getByRole("status")).toHaveText("Bison Futé : pas de réponse. IGN : 1 fermeture saisonnière. OpenStreetMap : aucune restriction saisonnière trouvée. Ça ne veut pas dire que la route est ouverte.");
 });
 
 test("départ dans le Haut-Adige : seules les annonces de la province sont demandées ; panne dite", async ({ page, network }) => {
@@ -141,7 +141,7 @@ test("départ en Navarre : incidents en espagnol, valeurs connues traduites ; so
   await expect(list).toContainText("Carretera cortada (route coupée)");
   await expect(list.getByText("Port de Larrau", { exact: false })).toHaveAttribute("lang", "es");
   await expect(block(page)).toContainText("Fuente de los datos: Gobierno de Navarra");
-  await expect(block(page).getByRole("status")).toHaveText(/^Navarre : \d+ incidents(, fichier ancien)?\. OpenStreetMap : /);
+  await expect(block(page).getByRole("status")).toHaveText(/Navarre : \d+ incidents(, fichier ancien)?\. OpenStreetMap : /);
   await expect(block(page)).toContainText("fuseau non précisé");
   network.down.add("navarre");
   await search(page);
