@@ -231,3 +231,20 @@ for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) 
     expect((await toggle(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   });
 }
+
+test("vigilance crues : une sortie dans trois jours ne reprend pas le niveau du jour", async ({ page }) => {
+  await offSnowAnswers(page);
+  const now = Math.floor(Date.now() / 1000);
+  await page.route("**/api/hydro/fr/vigilance**", (route) =>
+    route.fulfill({ json: { status: "ok", publishedAt: now, radiusKm: 15, receivedAt: Date.now(), sections: [{ code: "AN41", name: "Arc fictif", level: 3, distanceKm: 1.4 }] } }));
+  await openPrepare(page);
+  await openOffSnow(page);
+  await offSnow(page).getByRole("button", { name: "Chercher les stations proches" }).click();
+  const vigilance = page.getByTestId("vigilance-result");
+  await expect(vigilance).toContainText("niveau 3 sur 4 (orange)");
+
+  await goToStep(page, "Objectif");
+  await page.getByLabel("Date de départ").fill(new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10));
+  await expect(vigilance).toContainText("ne couvre pas le jour de ta sortie");
+  await expect(vigilance).not.toContainText(/sur 4|orange/);
+});

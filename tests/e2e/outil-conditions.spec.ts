@@ -100,7 +100,7 @@ test("une mesure ancienne est signalée, une mesure trop ancienne ne montre pas 
   await page.getByRole("button", { name: "Chercher les stations proches" }).click();
   const list = page.getByTestId("hydro-list");
   await expect(list).toContainText("Mesure ancienne (plus de 3 h)");
-  await expect(list).toContainText("Dernière mesure vieille de plus de 48 h : la valeur n’est pas affichée.");
+  await expect(list).toContainText("Hauteur d’eau : dernière mesure vieille de plus de 48 h, la valeur n’est pas affichée.");
   await expect(list).not.toContainText("0,78 m");
   await expect(list).toContainText("Débit : aucune mesure lue");
 });
@@ -343,4 +343,40 @@ test("lancer le gel pendant la recherche de stations ne rend pas le bouton des s
   release();
   await expect(page.getByTestId("hydro-list")).toBeVisible();
   await expect(stations).toBeEnabled();
+});
+
+test("en Autriche, une panne se dit avec la bonne préposition, et l'arrivée des réponses est annoncée", async ({ page }) => {
+  await relays(page, { at: { status: 502, json: { status: "failed" } }, "it-bz": { json: abroad({}) } });
+  await chooseAbroad(page, 46.97, 11.01);
+  await search(page);
+  await expect(page.getByTestId("hydro-failed-at")).toContainText("Aucune réponse lisible du service hydrographique autrichien");
+  await expect(page.getByTestId("hydro-section").getByRole("status")).toHaveText("Réponses affichées ci-dessous. Sans réponse : Autriche.");
+});
+
+test("en Suisse : débit seul, et pourquoi ; unité non vérifiée : aucune valeur", async ({ page }) => {
+  await relays(page, { ch: { json: abroad({ label: "Station sans unité", flow: null, unverified: { measuredAt: hours(0.5) } }) } });
+  await chooseAbroad(page, 46.02, 7.75);
+  await search(page);
+  const swiss = page.getByTestId("hydro-list-ch");
+  await expect(swiss).toContainText("débit seul");
+  await expect(swiss).toContainText("Débit : unité non vérifiée, valeur non affichée.");
+  await expect(swiss).not.toContainText(/m³\/s|\d l\/s/);
+  await expect(swiss.getByRole("link", { name: /Station sans unité/ })).toBeVisible();
+});
+
+test("une source lente ne retient pas les autres", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/hydro/fr**", (route) => route.fulfill({ json: { status: "ok", radiusKm: 15, receivedAt: Date.now(), stations: [station()] } }));
+  await page.route("**/api/hydro/fr/vigilance**", async (route) => {
+    await held;
+    await route.fulfill({ json: bulletin(1) });
+  });
+  await chooseStart(page);
+  await search(page);
+  await expect(page.getByTestId("hydro-list-fr")).toContainText("La Guisane");
+  await expect(page.getByRole("button", { name: "Chercher les stations proches" })).toBeDisabled();
+  release();
+  await expect(page.getByTestId("vigilance-result")).toContainText("niveau 1 sur 4");
+  await expect(page.getByRole("button", { name: "Chercher les stations proches" })).toBeEnabled();
 });

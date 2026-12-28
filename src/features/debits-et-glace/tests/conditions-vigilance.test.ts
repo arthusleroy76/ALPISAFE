@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { createVigilanceRelay } from "@/features/debits-et-glace/donnees/vigilance-server";
-import { bulletinAge, coversDay, parseVigicrues, sectionsNear } from "@/features/debits-et-glace/logique/vigilance";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { VigilanceResult } from "@/features/debits-et-glace/composants/VigilanceResult";
+import { bulletinAge, coversOuting, parseVigicrues, sectionsNear } from "@/features/debits-et-glace/logique/vigilance";
 
 const fixture = readFileSync("tests/fixtures/network/vigicrues-infovigicru-reduit-2026-12-28.json", "utf8");
 const at = (iso: string) => Date.parse(iso) / 1000;
@@ -23,6 +26,17 @@ describe("lecture du flux de Vigicrues", () => {
     expect(near[0].distanceKm).toBeLessThan(2);
     expect(near[0]).not.toHaveProperty("lines");
     expect(sectionsNear({ lat: 48.85, lng: 2.35 }, bulletin.sections)).toEqual([]);
+  });
+  it("rend tous les tronçons du rayon, du plus proche au plus loin : le plus haut niveau n'est pas coupé", () => {
+    const along = (name: string, lng: number, level: 1 | 3) => ({ code: name, name, level, lines: [[[lng, 44.9], [lng, 45.1]]] });
+    const near = sectionsNear({ lat: 45, lng: 6 }, [along("d", 6.15, 3), along("b", 6.05, 1), along("a", 6.01, 1), along("c", 6.1, 1)]);
+    expect(near.map((s) => [s.name, s.level])).toEqual([["a", 1], ["b", 1], ["c", 1], ["d", 3]]);
+  });
+  it("aucun tronçon lisible : une panne, pas une liste vide", () => {
+    expect(parseVigicrues({ DtHrInfoVigiCru: "2026-12-27T14:57:20+00:00", features: [] })).toBeNull();
+    const raw = JSON.parse(fixture) as { features: Array<{ properties: { LbEntCru?: string } }> };
+    for (const feature of raw.features) delete feature.properties.LbEntCru;
+    expect(parseVigicrues(raw)).toBeNull();
   });
   it("mesure la distance au segment, pas seulement aux sommets", () => {
     const [near] = sectionsNear({ lat: 45.0, lng: 6.5 }, [{ code: "X", name: "X", level: 1, lines: [[[6, 45], [7, 45]]] }]);
@@ -48,11 +62,50 @@ describe("fraîcheur du bulletin (publications à 10 h et 16 h, heure de Paris)"
   ])("%s", (_name, now, expected) => {
     expect(bulletinAge(PUBLISHED, at(now))).toBe(expected);
   });
-  it("ne couvre que le jour de la publication et le lendemain", () => {
-    expect(coversDay(PUBLISHED, undefined)).toBe(true);
-    expect(coversDay(PUBLISHED, "")).toBe(true);
-    expect(coversDay(PUBLISHED, "2026-12-28")).toBe(true);
-    expect(coversDay(PUBLISHED, "2026-12-29")).toBe(false);
+  const morning = at("2026-12-27T10:00:00+01:00");
+  it.each([
+    ["celle de 16 h manque le soir même", "2026-12-27T17:30:00+01:00"],
+    ["celle de 16 h de la veille manque au matin", "2026-12-28T09:00:00+01:00"],
+  ])("%s", (_name, now) => {
+    expect(bulletinAge(morning, at(now))).toBe("old");
+  });
+});
+
+describe("sortie couverte par le bulletin : départ dans les 24 h qui suivent la publication", () => {
+  const morning = at("2026-12-27T10:00:00+01:00");
+  it.each([
+    ["sans sortie", undefined, true],
+    ["sans date", { date: "", start: "08:00" }, true],
+    ["le jour même, l'après-midi", { date: "2026-12-27", start: "14:00" }, true],
+    ["le lendemain avant la fin de validité", { date: "2026-12-28", start: "09:00" }, true],
+    ["le lendemain après la fin de validité", { date: "2026-12-28", start: "14:00" }, false],
+    ["départ avant la publication", { date: "2026-12-27", start: "06:00" }, false],
+    ["sans heure, le jour de la publication", { date: "2026-12-27", start: "" }, true],
+    ["sans heure, le lendemain", { date: "2026-12-28", start: "" }, false],
+    ["dans six jours", { date: "2027-01-02", start: "08:00" }, false],
+  ])("%s", (_name, outing, expected) => {
+    expect(coversOuting(morning, outing)).toBe(expected);
+  });
+});
+
+describe("affichage de la vigilance", () => {
+  const answer = { status: "ok" as const, publishedAt: at("2026-12-27T10:00:00+01:00"), radiusKm: 15, receivedAt: 0, sections: [{ code: "A", name: "Arc fictif", level: 3 as const, distanceKm: 1 }] };
+  const render = (outing?: { date: string; start: string; severalDays: boolean }) =>
+    renderToStaticMarkup(createElement(VigilanceResult, { answer, askedAt: at("2026-12-27T11:00:00+01:00") * 1000, outing }));
+
+  it("niveau avec sa fin de validité", () => {
+    const html = render();
+    expect(html).toContain("niveau 3 sur 4 (orange)");
+    expect(html).toContain("valable jusqu’au 28/12 à 10 h 00");
+    expect(html).not.toContain("premier jour");
+  });
+  it("sortie dans six jours : ni niveau, ni couleur, ni définition", () => {
+    const html = render({ date: "2027-01-02", start: "08:00", severalDays: false });
+    expect(html).toContain("ne couvre pas le jour de ta sortie");
+    expect(html).not.toMatch(/sur 4|orange|débordements/);
+  });
+  it("sortie de plusieurs jours : seul le premier est couvert", () => {
+    expect(render({ date: "2026-12-27", start: "14:00", severalDays: true })).toContain("seul le premier jour est couvert");
   });
 });
 
@@ -70,6 +123,15 @@ describe("relais de Vigicrues", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher.mock.calls[0][0]).toBe("https://vigicrues.exemple.test/InfoVigiCru.geojson");
     time += 2 * 60_000;
+    await relay.read(POINT);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+  it("un échec n'est retenu qu'une minute", async () => {
+    let time = PUBLISHED * 1000;
+    const fetcher = service(503);
+    const relay = createVigilanceRelay({ url: "https://v.exemple.test", fetcher, now: () => time });
+    await relay.read(POINT);
+    time += 61_000;
     await relay.read(POINT);
     expect(fetcher).toHaveBeenCalledTimes(2);
   });

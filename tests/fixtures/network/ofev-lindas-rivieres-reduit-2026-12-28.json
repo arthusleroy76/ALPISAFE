@@ -160,6 +160,96 @@
      "type": "literal",
      "value": "2.937"
     }
+   },
+   {
+    "id": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2414"
+    },
+    "name": {
+     "type": "literal",
+     "value": "Mosnang, Rietholz"
+    },
+    "river": {
+     "type": "literal",
+     "value": "Rietholzbach"
+    },
+    "wkt": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "POINT(9.012280905931773 47.37607218089855)"
+    },
+    "time": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2026-12-28T03:00:00+01:00"
+    },
+    "flow": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+     "type": "literal",
+     "value": "178.860"
+    }
+   },
+   {
+    "id": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2492"
+    },
+    "name": {
+     "type": "literal",
+     "value": "Buerglen, EW Altdorf"
+    },
+    "river": {
+     "type": "literal",
+     "value": "Dorfbachableitung"
+    },
+    "wkt": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "POINT(8.659155937961566 46.87575981223467)"
+    },
+    "time": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2026-12-28T03:00:00+01:00"
+    },
+    "flow": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+     "type": "literal",
+     "value": "750.000"
+    }
+   },
+   {
+    "id": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2041"
+    },
+    "name": {
+     "type": "literal",
+     "value": "Oberriet, Blatten"
+    },
+    "river": {
+     "type": "literal",
+     "value": "Rhein"
+    },
+    "wkt": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "POINT(9.570759749752309 47.30691759428839)"
+    },
+    "time": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2026-12-28T03:00:00+01:00"
+    },
+    "flow": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+     "type": "literal",
+     "value": "80.943"
+    }
    }
   ]
  }

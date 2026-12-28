@@ -27,7 +27,8 @@ export function parseVigicrues(raw: unknown): Bulletin | null {
     if (typeof code !== "string" || typeof name !== "string" || geometry?.type !== "MultiLineString" || !Array.isArray(geometry.coordinates)) return [];
     return [{ code, name, level: level === 1 || level === 2 || level === 3 || level === 4 ? level : null, lines: geometry.coordinates as number[][][] }];
   });
-  return { publishedAt: published, sections };
+  // Le flux couvre toute la France : sans aucun tronçon lisible, c'est son format qui a changé, pas une absence de tronçon.
+  return sections.length ? { publishedAt: published, sections } : null;
 }
 
 /** Tous les tronçons dans le rayon, les plus proches d'abord : en couper un pourrait cacher le plus haut niveau. */
@@ -54,5 +55,15 @@ export function bulletinAge(publishedAt: number, nowSeconds: number): "current" 
   return publishedAt < Math.max(...due) - MARGIN_S ? "old" : "current";
 }
 
-/** Le niveau vaut 24 h : une sortie datée après le lendemain de la publication n'est pas couverte. */
-export const coversDay = (publishedAt: number, day: string | undefined) => !day || day <= parisDay(publishedAt + DAY_S);
+export const validUntil = (publishedAt: number) => publishedAt + DAY_S;
+
+/**
+ * Le niveau vaut 24 h : il ne se montre que si le départ tombe dans ce délai. Sans heure de départ, seulement pour une
+ * sortie le jour de la publication ; sans date de sortie, rien à comparer.
+ */
+export function coversOuting(publishedAt: number, outing: { date: string; start: string } | undefined): boolean {
+  if (!outing?.date) return true;
+  const departure = zonedTime(outing.date, outing.start, 0, "Europe/Paris");
+  if (departure === null) return outing.date === parisDay(publishedAt);
+  return departure >= publishedAt && departure <= validUntil(publishedAt);
+}

@@ -16,14 +16,18 @@ export const frConditions = {
     asking: "Recherche des stations…",
     out: "AlpiSafe lit des mesures de cours d’eau en France, en Suisse, en Autriche et dans la province de Bolzano. Ce point n’est proche d’aucun de ces territoires : rien n’a été demandé.",
     countries: {
-      fr: { name: "France", source: "Hub’Eau", site: "https://www.vigicrues.gouv.fr", siteLabel: "Mesures sur vigicrues.gouv.fr" },
-      ch: { name: "Suisse", source: "l’OFEV", site: "https://www.hydrodaten.admin.ch/fr/seen-und-fluesse", siteLabel: "Stations de l’OFEV (hydrodaten.admin.ch)" },
-      at: { name: "Autriche", source: "le service hydrographique autrichien", site: "https://ehyd.gv.at", siteLabel: "Stations sur ehyd.gv.at" },
-      "it-bz": { name: "Province de Bolzano", source: "la province de Bolzano", site: "https://meteo.provincia.bz.it/it/stazioni-idrometriche", siteLabel: "Stations de rivière sur le site de la province" },
+      fr: { name: "France", source: "Hub’Eau", from: "de Hub’Eau", site: "https://www.vigicrues.gouv.fr", siteLabel: "Mesures sur vigicrues.gouv.fr" },
+      ch: { name: "Suisse", source: "l’OFEV", from: "de l’OFEV", site: "https://www.hydrodaten.admin.ch/fr/seen-und-fluesse", siteLabel: "Stations de l’OFEV (hydrodaten.admin.ch)" },
+      at: { name: "Autriche", source: "le service hydrographique autrichien", from: "du service hydrographique autrichien", site: "https://ehyd.gv.at", siteLabel: "Stations sur ehyd.gv.at" },
+      "it-bz": { name: "Province de Bolzano", source: "la province de Bolzano", from: "de la province de Bolzano", site: "https://meteo.provincia.bz.it/it/stazioni-idrometriche", siteLabel: "Stations de rivière sur le site de la province" },
     },
     listTitle: (country: string) => `${country} : stations les plus proches`,
     none: (source: string, radiusKm: number) => `Cherché chez ${source} dans un rayon de ${radiusKm} km autour de ce point : aucune station avec une mesure à montrer. Cela ne dit rien des cours d’eau.`,
-    failed: (source: string) => `Aucune réponse lisible de ${source}. Aucune valeur n’est affichée à la place : réessaie, ou ouvre le site officiel.`,
+    failed: (from: string) => `Aucune réponse lisible ${from}. Aucune valeur n’est affichée à la place : réessaie, ou ouvre le site officiel.`,
+    closed: (country: string) => `${country} : la source de ce pays est coupée sur ce site, rien ne lui a été demandé.`,
+    done: (silent: string[]) => `Réponses affichées ci-dessous.${silent.length ? ` Sans réponse : ${silent.join(", ")}.` : ""}`,
+    swissFlowOnly: "En Suisse, AlpiSafe montre le débit seul : le niveau publié est l’altitude de la surface de l’eau, pas une hauteur d’eau.",
+    unverifiedUnit: "Débit : unité non vérifiée, valeur non affichée.",
     place: (km: string, river: string | null) => `À ${km} km du départ${river ? ` · ${river}` : ""}`,
     reading: (kind: string, value: string, moment: string, method: string | null) => `${kind} : ${value}, mesure du ${moment}${method ? ` (${method.toLowerCase()})` : ""}`,
     heightKind: "Hauteur d’eau",
@@ -32,14 +36,14 @@ export const frConditions = {
     missingHeight: "Hauteur d’eau : aucune mesure lue.",
     missingFlow: "Débit : aucune mesure lue (la station ne le donne pas, ou la source n’a pas répondu).",
     old: `Mesure ancienne (plus de ${OLD_HOURS} h) : elle ne dit pas l’état d’aujourd’hui.`,
-    expired: `Dernière mesure vieille de plus de ${EXPIRED_HOURS} h : la valeur n’est pas affichée.`,
+    expired: (kind: string) => `${kind} : dernière mesure vieille de plus de ${EXPIRED_HOURS} h, la valeur n’est pas affichée.`,
     influence: (note: string) => `Remarque de la source : ${note}`,
     officialLink: "Fiche officielle de la station",
     officialLabel: (label: string) => `Fiche officielle de la station ${label} (HydroPortail)`,
     asked: (moment: string) => `Demandé le ${moment}. Les heures sont celles de Paris, les mêmes en Suisse, en Autriche et en Italie.`,
     credits: {
       fr: "Source : Hub’Eau (Office français de la biodiversité, SCHAPI/Vigicrues, BRGM), Licence Ouverte Etalab 2.0 ; mesures brutes des stations de l’État et de leurs exploitants, service sans garantie.",
-      ch: "Source : OFEV / BAFU, « Current hydrological monitoring data from the FOEN » sur LINDAS, utilisation libre (Open use). Mesures brutes non contrôlées, converties en l/s par AlpiSafe ; l’OFEV marque ce jeu comme provisoire.",
+      ch: "Source : OFEV / BAFU, « Current hydrological monitoring data from the FOEN » sur LINDAS, utilisation libre (Open use). Mesures brutes non contrôlées, converties par AlpiSafe d’après l’unité de chaque station lue sur hydrodaten.admin.ch ; l’OFEV marque ce jeu comme provisoire.",
       at: "BMLUK et services hydrographiques des Länder, CC BY 4.0. Valeurs brutes non contrôlées, converties par AlpiSafe.",
       "it-bz": "Source : province autonome de Bolzano, données ouvertes (CC0). Mesures brutes, converties par AlpiSafe.",
     },
@@ -52,6 +56,7 @@ export const frConditions = {
     limitsTitle: "Ce que ces valeurs ne disent pas",
     limits: [
       "Une station en aval ne dit pas le débit dans le canyon ou le torrent que tu vises : les affluents, la pente et ce qui se passe entre les deux changent tout.",
+      "Une station dans une autre vallée ou sur un autre bassin ne dit rien du torrent que tu traverses.",
       "Un orage ou une fonte en amont peut changer le débit en quelques minutes ; une mesure d’il y a une heure ne le voit pas.",
       "En été, sous un glacier ou un névé, l’eau peut être nettement plus haute l’après-midi que le matin. La mesure ne vaut que pour son heure.",
       "En aval d’une centrale ou d’un barrage, l’eau peut monter en quelques minutes, même par beau temps, de jour comme de nuit.",
@@ -64,7 +69,9 @@ export const frConditions = {
   },
   vigilance: {
     title: "Vigilance crues (France)",
-    line: (name: string, km: string, level: string, moment: string) => `Vigilance crues du tronçon ${name}, à ${km} km : ${level}, publié le ${moment} par Vigicrues.`,
+    source: "Vigicrues",
+    line: (name: string, km: string, level: string, moment: string, until: string) => `Vigilance crues du tronçon ${name}, à ${km} km : ${level}, publié le ${moment} par Vigicrues, valable jusqu’au ${until}.`,
+    firstDayOnly: "Ta sortie dure plusieurs jours : seul le premier jour est couvert par ce bulletin.",
     levels: { 1: "niveau 1 sur 4", 2: "niveau 2 sur 4 (jaune)", 3: "niveau 3 sur 4 (orange)", 4: "niveau 4 sur 4 (rouge)" },
     unknownLevel: "niveau non reconnu, à lire sur Vigicrues",
     /** Définitions officielles de la nomenclature Sandre 837, recopiées sans changement. */
@@ -116,7 +123,7 @@ export const frConditions = {
   },
   tool: {
     title: "Débits et repère de gel pour une sortie hors neige",
-    lede: "Hauteur et débit des cours d’eau les plus proches d’un départ (France, Suisse, Autriche, province de Bolzano), et un repère de gel calculé pour la cascade de glace : des valeurs datées avec leur source et leurs limites, jamais un feu vert.",
+    lede: "Hauteur et débit des cours d’eau les plus proches d’un départ (France, Suisse en débit seul, Autriche, province de Bolzano), et un repère de gel calculé pour la cascade de glace : des valeurs datées avec leur source et leurs limites, jamais un feu vert.",
     summary: [
       { id: "choisir", label: "Choisir le départ" },
       { id: "conditions", label: "Voir les conditions" },
@@ -168,7 +175,7 @@ export const frConditions = {
   },
   page: {
     title: "Débits et repère de gel pour une sortie hors neige",
-    description: "Hauteur et débit des cours d’eau les plus proches d’un départ (France, Suisse, Autriche, Bolzano) et repère de gel calculé : valeurs datées, sources et limites.",
+    description: "Hauteur et débit des cours d’eau les plus proches d’un départ (France, Suisse en débit seul, Autriche, Bolzano), repère de gel calculé : valeurs datées et sources.",
     label: "Voir les débits et le gel d’un départ",
   },
 } as const;

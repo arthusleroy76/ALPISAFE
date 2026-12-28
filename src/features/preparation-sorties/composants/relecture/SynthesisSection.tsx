@@ -182,7 +182,7 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
       {start && (waterAvailable || providers.weather.enabled) && (
         <details className="more" data-testid="synthesis-off-snow" onToggle={(event) => event.currentTarget.open && setOffSnow(true)}>
           <summary>{t.offSnow}</summary>
-          {offSnow && <OffSnowConditions key={`${start.lat},${start.lon}`} point={{ lat: start.lat, lng: start.lon }} elevation={start.ele} day={sources?.passage?.input.date} />}
+          {offSnow && <OffSnowConditions key={`${start.lat},${start.lon}`} point={{ lat: start.lat, lng: start.lon }} elevation={start.ele} outing={sources?.passage?.input} />}
         </details>
       )}
       <h3>{t.unknownTitle}</h3>

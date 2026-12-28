@@ -18,9 +18,12 @@ export type HydroStation = { code: string; label: string; river: string | null; 
  * `flaggedOld` : la source signale elle-même une valeur de plus de 24 h, quelle que soit l'heure d'envoi.
  */
 export type HydroReading = { value: number; measuredAt: number; method: string | null; flaggedOld?: boolean };
-/** `url` : page officielle quand le pays n'est pas la France ; `tyrol` : station du service hydrographique du Land Tirol. */
-export type AbroadStation = { code: string; label: string; river: string | null; lat: number; lng: number; height: HydroReading | null; flow: HydroReading | null; url: string | null; tyrol?: boolean };
-export type HydroStationReading = { code: string; label: string; river: string | null; commune?: string | null; lat: number; lng: number; influenceNote?: string | null; url?: string | null; tyrol?: boolean; distanceKm: number; height: HydroReading | null; flow: HydroReading | null };
+/**
+ * `url` : page officielle quand le pays n'est pas la France ; `tyrol` : station du service hydrographique du Land Tirol ;
+ * `unverified` : la station publie un débit dont l'unité n'est pas établie, la valeur n'est pas reprise.
+ */
+export type AbroadStation = { code: string; label: string; river: string | null; lat: number; lng: number; height: HydroReading | null; flow: HydroReading | null; url: string | null; tyrol?: boolean; unverified?: { measuredAt: number } };
+export type HydroStationReading = { code: string; label: string; river: string | null; commune?: string | null; lat: number; lng: number; influenceNote?: string | null; url?: string | null; tyrol?: boolean; unverified?: { measuredAt: number }; distanceKm: number; height: HydroReading | null; flow: HydroReading | null };
 export type HydroAnswer =
   | { status: "ok"; stations: HydroStationReading[]; radiusKm: number; receivedAt: number }
   | { status: "none"; radiusKm: number }

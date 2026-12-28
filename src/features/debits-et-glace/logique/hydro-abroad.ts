@@ -2,7 +2,8 @@
  * Lecture des stations de Suisse (OFEV sur LINDAS), d'Autriche (pegel_aktuell) et de la province de Bolzano, ramenées aux
  * unités de la France : débit en litres par seconde, niveau en millimètres. Conditions : `docs/sources-et-licences.md`.
  */
-import { describeReading, nearestStations, type AbroadStation, type HydroReading, type HydroStationReading } from "./hydro";
+import { describeReading, HYDRO_EXPIRED_SECONDS, nearestStations, type AbroadStation, type HydroReading, type HydroStationReading } from "./hydro";
+import { CH_CUBIC_METRES_PER_SECOND, CH_LITRES_PER_SECOND } from "./units-ch";
 import { number, record, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 
 const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : null);
@@ -16,12 +17,14 @@ const times = (factor: number, value: number) => Math.round(value * factor * 100
  */
 export function stationsAround(point: Point, stations: AbroadStation[], nowSeconds: number): HydroStationReading[] {
   const alive = (reading: HydroReading | null) => reading !== null && describeReading(reading, nowSeconds) !== "expired";
-  return nearestStations(point, stations.filter((station) => alive(station.height) || alive(station.flow)));
+  const listed = ({ height, flow, unverified }: AbroadStation) =>
+    alive(height) || alive(flow) || (unverified !== undefined && nowSeconds - unverified.measuredAt <= HYDRO_EXPIRED_SECONDS);
+  return nearestStations(point, stations.filter(listed));
 }
 
 /**
  * Débit seul : le niveau publié par l'OFEV est l'altitude de la surface de l'eau, qui se lirait comme une profondeur.
- * L'unité (m³/s) est celle que déclare la forme du cube (`qudt:hasUnit`), pas le champ `isLiter`, vrai partout.
+ * L'unité du débit se lit station par station (`units-ch.ts`) : la forme du cube et le champ `isLiter` ne la donnent pas.
  */
 export const LINDAS_QUERY = `PREFIX cube: <https://cube.link/>
 PREFIX dim: <https://environment.ld.admin.ch/foen/hydro/dimension/>
@@ -46,9 +49,10 @@ export function parseLindas(raw: unknown): AbroadStation[] | null {
     const [id, label, time, flow] = [value("id"), value("name"), seconds(value("time")), Number(value("flow") ?? NaN)];
     const point = /^POINT\((-?[\d.]+) (-?[\d.]+)\)$/.exec(value("wkt") ?? "");
     if (!id || !label || !point || !Number.isFinite(time) || !Number.isFinite(flow)) continue;
+    const factor = CH_CUBIC_METRES_PER_SECOND.has(id) ? 1000 : CH_LITRES_PER_SECOND.has(id) ? 1 : null;
     stations.set(id, {
       code: id, label, river: value("river"), lat: Number(point[2]), lng: Number(point[1]), height: null,
-      flow: { value: times(1000, flow), measuredAt: time, method: null },
+      ...(factor === null ? { flow: null, unverified: { measuredAt: time } } : { flow: { value: times(factor, flow), measuredAt: time, method: null } }),
       url: `https://www.hydrodaten.admin.ch/fr/seen-und-fluesse/stationen-und-daten/${encodeURIComponent(id)}`,
     });
   }
@@ -72,8 +76,7 @@ const officialLink = (value: unknown) => {
 export function parseBmluk(raw: unknown): AbroadStation[] | null {
   const features = record(raw)?.features;
   if (!Array.isArray(features)) return null;
-  const stations = new Map<string, AbroadStation>();
-  for (const entry of features) {
+  return features.flatMap((entry): AbroadStation[] => {
     const feature = record(entry);
     const row = record(feature?.properties);
     const coordinates = record(feature?.geometry)?.coordinates;
@@ -82,17 +85,14 @@ export function parseBmluk(raw: unknown): AbroadStation[] | null {
     const value = number(row?.wert);
     const time = seconds(row?.zeitpunkt);
     const kind = row?.parameter === "Q" && row.einheit === "m³/s" ? "flow" : row?.parameter === "W" && row.einheit === "cm" ? "height" : null;
-    if (!row || !label || lat === null || lng === null || value === null || !Number.isFinite(time) || !kind) continue;
-    const code = String(row.hzbnr);
-    const station = stations.get(code) ?? {
-      code, label, river: text(row.gewaesser), lat, lng, height: null, flow: null, url: officialLink(row.internet),
-      ...(row.hydrodienst === "Tirol" && { tyrol: true }),
-    };
+    if (!row || !label || lat === null || lng === null || value === null || !Number.isFinite(time) || !kind) return [];
     const flaggedOld = number(row.gesamtcode) !== null && (row.gesamtcode as number) % 10 === 1;
-    station[kind] = { value: times(kind === "flow" ? 1000 : 10, value), measuredAt: time, method: null, ...(flaggedOld && { flaggedOld }) };
-    stations.set(code, station);
-  }
-  return [...stations.values()];
+    const reading: HydroReading = { value: times(kind === "flow" ? 1000 : 10, value), measuredAt: time, method: null, ...(flaggedOld && { flaggedOld }) };
+    return [{
+      code: String(row.hzbnr), label, river: text(row.gewaesser), lat, lng, height: null, flow: null, [kind]: reading,
+      url: officialLink(row.internet), ...(row.hydrodienst === "Tirol" && { tyrol: true }),
+    }];
+  });
 }
 
 const BOLZANO_STATIONS_PAGE = "https://meteo.provincia.bz.it/it/stazioni-idrometriche";

@@ -85,7 +85,8 @@ export function createBolzanoWaterRelay({ url, fetcher = fetch, now = Date.now }
     if (!directory || now() >= directory.until) directory = { body: getJson(fetcher, `${url}/stations`), until: now() + DIRECTORY_KEEP_MS };
     const current = directory;
     const body = await current.body.catch(() => null);
-    if (!body) current.until = now() + RETRY_MS;
+    // Un 200 sans liste (page de maintenance) ne se garde pas un jour.
+    if (!Array.isArray((body as { features?: unknown } | null)?.features)) current.until = now() + RETRY_MS;
     return body;
   };
   const all = kept(async () => {

@@ -9,7 +9,10 @@ Le bloc « Cours d'eau près du départ » (page `/fr/outils/debits-et-glace` et
 - Seuls les pays proches du point sont interrogés. Près d'une frontière, plusieurs répondent ; la panne de l'un laisse les autres.
 - Chaque pays a son bloc : stations, source, licence. Trois stations au plus **par pays** dans 15 km : une liste unique de trois aurait pu effacer un pays entier à la frontière.
 - Ancienne après 3 h (ou quand l'Autriche signale plus de 24 h), valeur cachée après 48 h. Hors de France, une station sans mesure de moins de 48 h est écartée (station arrêtée).
-- Suisse : débit seul. Autriche et Bolzano : débit et « niveau à l'échelle ». La limite « ce n'est pas la profondeur » est écrite une fois.
+- Suisse : débit seul, et l'écran dit pourquoi. L'unité se lit station par station (`logique/units-ch.ts`) : le cube annonce des m³/s partout alors que huit stations publient des l/s. Unité non établie : pas de valeur, le nom, la distance et le lien.
+- Chaque réponse s'affiche dès son arrivée ; la fin de la recherche est annoncée, avec les sources restées muettes.
+- Une source coupée sur le site se dit ; « rien n'a été demandé » ne vaut que loin de tous les pays couverts.
+- Autriche et Bolzano : débit et « niveau à l'échelle ». La limite « ce n'est pas la profondeur » est écrite une fois.
 - Les limites ajoutées (fonte l'après-midi, centrales et barrages, débit réservé) apparaissent une fois. La phrase du Tyrol (orages) suit les stations du service du Tyrol.
 - Liste vide : la source et le rayon cherchés, et « cela ne dit rien des cours d'eau ».
 
@@ -17,7 +20,9 @@ Le bloc « Cours d'eau près du départ » (page `/fr/outils/debits-et-glace` et
 
 - Tronçons de Vigicrues à 15 km au plus du point, tous (en couper un pourrait cacher le plus haut niveau).
 - Niveau en mots. Couleur écrite de 2 à 4 seulement, avec la définition officielle ; au niveau 1, ni « vert » ni « pas de vigilance ». Aucune pastille.
-- Rien après 24 h, ni pour une sortie datée après le lendemain de la publication.
+- Rien après 24 h. Pour une sortie datée, le niveau ne se montre que si le départ tombe dans les 24 h qui suivent la publication ; sans heure de départ, seulement pour une sortie le jour de la publication.
+- La fin de validité est écrite à côté du niveau. Pour une sortie de plusieurs jours, l'écran dit que seul le premier est couvert.
+- Un fichier sans aucun tronçon lisible est une panne.
 - « Ancien » quand une publication de 10 h ou 16 h manque depuis plus d'une heure.
 - Mention « © VIGICRUES » avec la date, lien vers vigicrues.gouv.fr.
 

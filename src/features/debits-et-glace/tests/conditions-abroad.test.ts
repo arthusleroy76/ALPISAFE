@@ -39,6 +39,21 @@ describe("OFEV sur LINDAS", () => {
       url: "https://www.hydrodaten.admin.ch/fr/seen-und-fluesse/stationen-und-daten/2109",
     });
   });
+  const byCode = (code: string) => stations.find((s) => s.code === code)!;
+  it("une station en m³/s est convertie en l/s : Bâle", () => {
+    expect(byCode("2289").flow?.value).toBe(620431);
+  });
+  it("une station en l/s n'est pas multipliée par mille : Rietholzbach et la dérivation de Bürglen", () => {
+    expect(byCode("2414").flow?.value).toBeGreaterThan(100);
+    expect(byCode("2414").flow?.value).toBeLessThan(1000);
+    expect(byCode("2492").flow?.value).toBe(750);
+  });
+  it("unité non vérifiée : aucune valeur, la station reste 48 h avec son lien", () => {
+    const unknown = byCode("2041");
+    expect(unknown).toMatchObject({ flow: null, height: null, url: expect.stringContaining("/2041"), unverified: { measuredAt: at("2026-12-28T03:00:00+01:00") } });
+    expect(stationsAround(unknown, stations, at("2026-12-28T03:15:00+01:00")).map((s) => s.code)).toContain("2041");
+    expect(stationsAround(unknown, stations, at("2026-12-31T03:15:00+01:00")).map((s) => s.code)).not.toContain("2041");
+  });
   it("écarte la station arrêtée : Blatten garde une mesure de mai 2025", () => {
     expect(stations.some((s) => s.code === "2269")).toBe(true);
     expect(stationsAround({ lat: 46.42, lng: 7.82 }, stations, NOW).map((s) => s.code)).not.toContain("2269");
@@ -102,6 +117,11 @@ describe("province de Bolzano", () => {
       height: { value: 1140, measuredAt: at("2026-12-28T02:00:00+01:00"), method: null },
       url: "https://meteo.provincia.bz.it/it/stazioni-idrometriche",
     });
+  });
+  it("lit l'heure d'été (CEST) à deux heures de l'UTC", () => {
+    const sensors = [{ SCODE: "19850PG", TYPE: "Q", UNIT: "m³/s", DATE: "2026-07-01T14:00:00CEST", VALUE: 20 }];
+    const [station] = parseBolzanoWater(read("bolzano-stations-eau-reduit-2026-12-28.json"), sensors)!;
+    expect(station.flow?.measuredAt).toBe(at("2026-07-01T12:00:00Z"));
   });
   it("une réponse mal formée donne null", () => {
     expect(parseBolzanoWater(null, [])).toBeNull();

@@ -20,7 +20,10 @@ describe("relais suisse (LINDAS)", () => {
     expect((await relay.read({ lat: 46.49, lng: 9.9 })).status).toBe("ok");
     expect(fetcher).toHaveBeenCalledTimes(1);
     const url = new URL(fetcher.mock.calls[0][0]);
-    expect(url.searchParams.get("query")).toContain("https://lindas.admin.ch/foen/hydro");
+    const query = url.searchParams.get("query")!;
+    expect(query).toContain("https://lindas.admin.ch/foen/hydro");
+    expect(query).toContain("dim:discharge ?flow");
+    expect(query).toContain('FILTER(STRSTARTS(STR(?obs), "https://environment.ld.admin.ch/foen/hydro/river/observation/"))');
     expect(url.search).not.toMatch(/46\.6|7\.87/);
     time += 2 * 60_000;
     await relay.read({ lat: 46.68, lng: 7.87 });
@@ -63,6 +66,22 @@ describe("relais autrichien", () => {
     await relay.read({ lat: 47.0501, lng: 10.9699 });
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+  it("un point éloigné a son propre rectangle", async () => {
+    const fetcher = fixed(bmluk);
+    const relay = createAustriaRelay({ url: "https://at.exemple.test/v1", fetcher, now: () => NOW });
+    await relay.read({ lat: 46.97, lng: 11.01 });
+    await relay.read({ lat: 47.8, lng: 13.04 });
+    expect(new Set(fetcher.mock.calls.map(([url]) => new URL(url).searchParams.get("bbox"))).size).toBe(2);
+  });
+  it("un échec n'est retenu qu'une minute", async () => {
+    let time = NOW;
+    const fetcher = fixed("{}", 503);
+    const relay = createAustriaRelay({ url: "https://at.exemple.test/v1", fetcher, now: () => time });
+    await relay.read({ lat: 47.05, lng: 10.97 });
+    time += 61_000;
+    await relay.read({ lat: 47.05, lng: 10.97 });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
   it("échec : « failed »", async () => {
     expect(await createAustriaRelay({ url: "https://at.exemple.test/v1", fetcher: fixed("{}", 500) }).read({ lat: 47.05, lng: 10.97 })).toEqual({ status: "failed" });
   });
@@ -70,6 +89,29 @@ describe("relais autrichien", () => {
 
 describe("relais de Bolzano", () => {
   const service = () => vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async (url) => new Response(url.endsWith("/stations") ? bzStations : bzSensors));
+  it.each([
+    ["une erreur", 503, "{}"],
+    ["un 200 mal formé", 200, '{"error":"maintenance"}'],
+  ])("annuaire : après %s, redemandé au bout d'une minute, pas le lendemain", async (_name, status, body) => {
+    let time = NOW;
+    const fetcher = service();
+    // Le premier appel est celui de l'annuaire.
+    fetcher.mockImplementationOnce(async () => new Response(body, { status }));
+    const relay = createBolzanoWaterRelay({ url: "https://bz.exemple.test/v1", fetcher, now: () => time });
+    expect(await relay.read({ lat: 46.48, lng: 11.3 })).toEqual({ status: "failed" });
+    time += 61_000;
+    expect((await relay.read({ lat: 46.48, lng: 11.3 })).status).toBe("ok");
+  });
+  it("capteurs en panne : redemandés au bout d'une minute", async () => {
+    let time = NOW;
+    let status = 503;
+    const fetcher = vi.fn(async (url: string) => (url.endsWith("/stations") ? new Response(bzStations) : new Response(bzSensors, { status })));
+    const relay = createBolzanoWaterRelay({ url: "https://bz.exemple.test/v1", fetcher, now: () => time });
+    expect((await relay.read({ lat: 46.48, lng: 11.3 })).status).toBe("failed");
+    status = 200;
+    time += 61_000;
+    expect((await relay.read({ lat: 46.48, lng: 11.3 })).status).toBe("ok");
+  });
   it("lit capteurs et stations sans aucune coordonnée, capteurs gardés 10 minutes, stations un jour", async () => {
     let time = NOW;
     const fetcher = service();

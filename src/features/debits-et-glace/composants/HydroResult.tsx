@@ -10,7 +10,7 @@ export type CountryAnswer = { country: Country; answer: HydroAnswer };
 
 function Reading({ kind, reading, format, nowSeconds }: { kind: string; reading: HydroReading; format: (value: number) => string; nowSeconds: number }) {
   const age = describeReading(reading, nowSeconds);
-  if (age === "expired") return <span className="notice notice-warn">{t.expired}</span>;
+  if (age === "expired") return <span className="notice notice-warn">{t.expired(kind)}</span>;
   return (
     <>
       <span>{t.reading(kind, format(reading.value), formatMoment(reading.measuredAt, ZONE), reading.method)}</span>
@@ -32,27 +32,34 @@ function Station({ country, station, nowSeconds }: { country: Country; station: 
         ? <Reading kind={country === "fr" ? t.heightKind : t.gaugeKind} reading={station.height} format={formatHeight} nowSeconds={nowSeconds} />
         : missing(t.missingHeight)}
       {station.flow ? <Reading kind={t.flowKind} reading={station.flow} format={formatFlow} nowSeconds={nowSeconds} /> : missing(t.missingFlow)}
+      {station.unverified && <span>{t.unverifiedUnit}</span>}
       {station.influenceNote && <span className="hint">{t.influence(station.influenceNote)}</span>}
       {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={country === "fr" ? t.officialLabel(station.label) : `${linkText} : ${station.label}`}>{linkText}</a>}
     </li>
   );
 }
 
+function OfficialSite({ country }: { country: Country }) {
+  const { site, siteLabel } = t.countries[country];
+  return <p><a className="button button-quiet" href={site} target="_blank" rel="noopener noreferrer">{siteLabel}</a></p>;
+}
+
 /** La réponse d'un pays : ses stations avec sa source et sa licence, ou ce qui a été cherché, ou sa panne. Rien n'est qualifié ni complété. */
 function CountryResult({ country, answer, nowSeconds }: CountryAnswer & { nowSeconds: number }) {
-  const { name, source, site, siteLabel } = t.countries[country];
-  const official = <p><a href={site} target="_blank" rel="noopener noreferrer">{siteLabel}</a></p>;
+  const { name, source, from } = t.countries[country];
+  const flowOnly = country === "ch" && <p className="hint">{t.swissFlowOnly}</p>;
   if (answer.status === "out") return null;
   if (answer.status === "none") {
-    return <div className="stack" data-testid={`hydro-none-${country}`}><p className="notice">{t.none(source, answer.radiusKm)}</p>{official}</div>;
+    return <div className="stack" data-testid={`hydro-none-${country}`}><p className="notice">{t.none(source, answer.radiusKm)}</p>{flowOnly}<OfficialSite country={country} /></div>;
   }
   if (answer.status === "failed") {
-    return <div className="stack" data-testid={`hydro-failed-${country}`}><p role="alert" className="notice notice-warn">{t.failed(source)}</p>{official}</div>;
+    return <div className="stack" data-testid={`hydro-failed-${country}`}><p role="alert" className="notice notice-warn">{t.failed(from)}</p>{flowOnly}<OfficialSite country={country} /></div>;
   }
   const creditLink = country === "ch" || country === "at" ? t.creditLinks[country] : null;
   return (
     <div className="stack" data-testid={`hydro-list-${country}`}>
       <h4>{t.listTitle(name)}</h4>
+      {flowOnly}
       <ul className="forecast-models">
         {answer.stations.map((station) => <Station key={station.code} country={country} station={station} nowSeconds={nowSeconds} />)}
       </ul>
@@ -70,10 +77,17 @@ function CountryResult({ country, answer, nowSeconds }: CountryAnswer & { nowSec
   );
 }
 
-export function HydroResult({ answers, askedAt }: { answers: CountryAnswer[]; askedAt: number }) {
-  if (answers.every(({ answer }) => answer.status === "out")) return <p className="notice" data-testid="hydro-out">{t.out}</p>;
+/** `closed` : les pays proches dont la source est coupée sur ce site. `nowhere` : aucun pays couvert n'est proche. */
+export function HydroResult({ answers, closed, nowhere, askedAt }: { answers: CountryAnswer[]; closed: Country[]; nowhere: boolean; askedAt: number }) {
+  if (nowhere) return <p className="notice" data-testid="hydro-out">{t.out}</p>;
   return (
     <div className="stack" data-testid="hydro-list">
+      {closed.map((country) => (
+        <div className="stack" data-testid={`hydro-closed-${country}`} key={country}>
+          <p className="notice">{t.closed(t.countries[country].name)}</p>
+          <OfficialSite country={country} />
+        </div>
+      ))}
       {answers.map((entry) => <CountryResult key={entry.country} {...entry} nowSeconds={askedAt / 1000} />)}
     </div>
   );
