@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
 import { PLACE_SEARCH_ENABLED, PlaceSearch } from "@/shared/recherche-lieux/PlaceSearch";
 import { BRA_PLACES } from "@/features/meteo-avalanches/avalanches/donnees/bra-centres";
@@ -8,7 +8,7 @@ import { MASSIFS } from "@/features/massifs/massifs";
 import { MASSIFS as BRA_MASSIFS } from "@/features/meteo-avalanches/avalanches/logique/bra";
 import { PLACE_NAME_MAX } from "@/features/preparation-sorties/logique/parcours/prep";
 import type { Place } from "@/shared/recherche-lieux/places";
-import { fr } from "@/shared/i18n/fr";
+import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 import { meteoTexts as t } from "@/shared/i18n/fr-meteo";
 import type { MeteoPlace } from "./MeteoShell";
 
@@ -18,7 +18,7 @@ const BULLETIN = BRA_PLACES.map(({ id, value, center }) => {
   return { value, name, zone, center };
 }).sort((a, b) => ZONES.indexOf(a.zone) - ZONES.indexOf(b.zone));
 const OTHERS = MASSIFS.filter(({ slug }) => !BULLETIN.some((massif) => massif.value === slug))
-  .map(({ slug, name, center }) => ({ value: slug, name, zone: fr.avalancheBulletin.otherMassifs, center }));
+  .map(({ slug, name, center }) => ({ value: slug, name, zone: frAvalanche.avalancheBulletin.otherMassifs, center }));
 const CHOICES = [...BULLETIN, ...OTHERS];
 const GROUPS = [...new Set(CHOICES.map((choice) => choice.zone))];
 
@@ -26,6 +26,14 @@ export function PlacePicker({ place, onPick, titleRef }: { place: MeteoPlace | n
   const [changing, setChanging] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const fields = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLSelectElement>(null);
+  useEffect(() => {
+    // Choisi avant l'arrivée des scripts, un massif reste affiché dans la liste sans que React l'ait su : l'événement est rejoué.
+    // Après l'effet seulement : `onPick` rend tout de suite (flushSync), ce que React refuse pendant un effet.
+    queueMicrotask(() => {
+      if (list.current?.value) list.current.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  }, []);
   const toggleSearch = () => {
     flushSync(() => setChanging(!changing));
     // Le bouton reprend le focus explicitement : Safari ne le donne pas à un bouton cliqué.
@@ -56,7 +64,7 @@ export function PlacePicker({ place, onPick, titleRef }: { place: MeteoPlace | n
           <div className="field">
             <label>
               {t.massif}
-              <select value="" onChange={(event) => massif(event.target.value)}>
+              <select ref={list} value="" onChange={(event) => massif(event.target.value)}>
                 <option value="">{t.chooseMassif}</option>
                 {GROUPS.map((group) => (
                   <optgroup key={group} label={group}>

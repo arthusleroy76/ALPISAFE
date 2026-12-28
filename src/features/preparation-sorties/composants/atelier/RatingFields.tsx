@@ -4,7 +4,7 @@ import { useId } from "react";
 import { GRADE_MAX, scaleOf, SOURCE_MAX, sourceAge, YEAR_MAX, type Rating, type RatingView } from "@/features/preparation-sorties/logique/sortie/rating";
 import { scalesFor } from "@/features/preparation-sorties/logique/sortie/scales";
 import { More } from "@/ui/composants/More";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 
 const LABELS = {
   main: { scale: "Référentiel", grade: "Cotation de ta source", source: "D’où elle vient", year: "Année de la source" },
@@ -31,13 +31,13 @@ export function RatingFields({ of, rating, view, thisYear, onChange }: {
           <label>
             <span>{labels.scale}</span>
             <select value={scale?.id ?? ""} onChange={(event) => onChange({ ...rating, scale: scaleOf(rating.activity, event.target.value) })}>
-              <option value="">{fr.rating.noScale}</option>
+              <option value="">{frAtelier.rating.noScale}</option>
               {choices.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
           </label>
         </div>
       ) : (
-        <p className="hint">{fr.rating.pickActivity}</p>
+        <p className="hint">{frAtelier.rating.pickActivity}</p>
       )}
       <div className="field">
         <label>
@@ -53,12 +53,12 @@ export function RatingFields({ of, rating, view, thisYear, onChange }: {
         </label>
       </div>
       <div className="field field-tip-host">
-        <span className="field-tip"><More label="Âge de la source">{fr.rating.age}</More></span>
+        <span className="field-tip"><More label="Âge de la source">{frAtelier.rating.age}</More></span>
         <label>
           <span>{labels.year}</span>
           <input type="text" inputMode="numeric" value={rating.year} maxLength={YEAR_MAX} autoComplete="off" aria-invalid={badYear} aria-describedby={badYear ? `${id}-year` : undefined} onChange={(event) => onChange({ ...rating, year: event.target.value })} />
         </label>
-        {badYear && <p id={`${id}-year`} role="alert" className="field-error">{fr.rating.badYear}</p>}
+        {badYear && <p id={`${id}-year`} role="alert" className="field-error">{frAtelier.rating.badYear}</p>}
       </div>
     </>
   );

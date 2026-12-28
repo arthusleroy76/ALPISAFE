@@ -3,6 +3,7 @@
  * Même calcul pour la fiche imprimable et pour l'écran : un seul endroit décide des textes.
  */
 import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { describeGlacierChanges, type GlacierChanges, type GlacierData, type InventoryId } from "@/features/climat-glaciers/glacier-changes";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { isOld, sourceDay } from "@/features/itineraires/logique/routes";
@@ -43,8 +44,8 @@ export function buildBriefing({
   else if (!rating.source.trim()) toVerify.push(fr.sheet.verify.noSource);
   if (shown.old) toVerify.push(shown.old);
   if (shown.warning) toVerify.push(shown.warning);
-  if (gpx.warnings.some((warning) => warning.code === "no-elevation")) toVerify.push(fr.gpxWarnings["no-elevation"]);
-  if (gpx.warnings.some((warning) => warning.code === "partial-elevation")) toVerify.push(fr.gpxWarnings["partial-elevation"]);
+  if (gpx.warnings.some((warning) => warning.code === "no-elevation")) toVerify.push(frAtelier.gpxWarnings["no-elevation"]);
+  if (gpx.warnings.some((warning) => warning.code === "partial-elevation")) toVerify.push(frAtelier.gpxWarnings["partial-elevation"]);
   if (gpx.origin) {
     const day = (value: string) => sourceDay(value) ?? value;
     toVerify.push(

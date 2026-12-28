@@ -5,7 +5,7 @@ import { scheduleCautions } from "@/features/preparation-sorties/logique/sortie/
 import type { ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
 import { DEFAULT_TIMING, formatDuration, PACE_LIMITS, parseAmount, passageTime, PAUSE_LIMITS, type Estimate, type Pace, type Timing } from "@/features/preparation-sorties/logique/sortie/schedule";
 import type { TrackStats } from "@/shared/trace/stats";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 
 const SPEEDS: Array<{ id: keyof Pace; label: string }> = [
   { id: "flatKmH", label: "À plat (km/h)" },
@@ -40,7 +40,7 @@ export function ScheduleSection({ gpx, stats, timing, estimate, activity, severa
   const arrival = estimate.status === "ok" && !severalDays ? passageTime(timing.start, estimate.schedule.totalMinutes) : null;
   const cautions = scheduleCautions(gpx, stats, activity, severalDays);
 
-  if (estimate.status === "no-elevation") return <p className="notice notice-warn">{fr.schedule.noElevation}</p>;
+  if (estimate.status === "no-elevation") return <p className="notice notice-warn">{frAtelier.schedule.noElevation}</p>;
   return (
     <section aria-labelledby="schedule-title" className="stack">
       <h2 id="schedule-title">Horaire estimé</h2>
@@ -70,10 +70,10 @@ export function ScheduleSection({ gpx, stats, timing, estimate, activity, severa
         )}
       </div>
       {cautions.length > 0 && <ul className="warnings" aria-label="Limites de cet horaire">{cautions.map((text) => <li key={text}>{text}</li>)}</ul>}
-      <p className="notice">{fr.schedule.caution}</p>
+      <p className="notice">{frAtelier.schedule.caution}</p>
       <details className="method">
         <summary>Méthode et vitesses</summary>
-        <p>{fr.schedule.method}</p>
+        <p>{frAtelier.schedule.method}</p>
         <div className="fields fields-3">
           {SPEEDS.map(({ id, label }) => (
             <Amount key={id} label={label} value={timing.pace[id]} limits={PACE_LIMITS[id]} onChange={(value) => onChange({ ...timing, pace: { ...timing.pace, [id]: value } })} />

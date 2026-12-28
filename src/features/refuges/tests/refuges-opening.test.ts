@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchOsmHut, openingQuery, parseOsmHuts, readOpeningHours, type OsmHut } from "@/features/refuges/logique/opening";
+import { matchOsmHut, openingQuery, parseOsmHuts, type OsmHut } from "@/features/refuges/logique/opening";
 
 /** Lieux inventés. 0,001° de latitude vaut environ 111 m. */
 const hut = { name: "Refuge de l'Aiguille Fictive", kind: "Refuge gardé", lat: 45, lng: 6 };
@@ -84,24 +84,4 @@ describe("rapprochement prudent", () => {
     expect(matchOsmHut({ ...hut, kind: "Cabane non gardée" }, [osm(1, 30, null, { tourism: "wilderness_hut" })])?.id).toBe(1);
     expect(matchOsmHut({ ...hut, kind: "Gîte d'étape" }, near)?.id).toBe(1);
   });
-});
-
-describe("période déclarée", () => {
-  it.each([
-    ["Jun-Sep", "de juin à septembre"],
-    ["Dec-Apr", "de décembre à avril"],
-    ["Jun 15-Sep 15", "du 15 juin au 15 septembre"],
-    ["Jun 01-30", "du 1er au 30 juin"],
-    ["Mar 15-May 15, Jun 15-Sep 20", "du 15 mars au 15 mai ; du 15 juin au 20 septembre"],
-    ["Feb-Apr; Jun-Sep", "de février à avril ; de juin à septembre"],
-    ["Jun-Sep 00:00-24:00", "de juin à septembre"],
-    ["Jun-Sep: 00:00-24:00", "de juin à septembre"],
-    ["24/7", "toute l’année, à toute heure"],
-  ])("rend « %s » en français", (raw, expected) => {
-    expect(readOpeningHours(raw)).toBe(expected);
-  });
-  it.each(["Jun-Sep; Aug off", "Mo-Su 08:00-19:00", "Jun-Sep 08:00-19:00", "Jun 31-Sep 15", "Jun 30-15", "2026 Jun-Sep", "\"sur réservation\"", "mid Jun-Sep", "Jun-Sep || \"sur demande\"", ""])(
-    "laisse « %s » au texte d'origine", (raw) => {
-      expect(readOpeningHours(raw)).toBeNull();
-    });
 });

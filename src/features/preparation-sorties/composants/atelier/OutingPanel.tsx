@@ -8,7 +8,7 @@ import { withActivity } from "@/features/preparation-sorties/logique/sortie/rati
 import { nextStep, previousStep, STEP_PARAM, stepGaps, STEPS, type StepId } from "@/features/preparation-sorties/logique/sortie/steps";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { estimate } from "@/features/preparation-sorties/logique/sortie/schedule";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { AccountHint, AccountOutingsList, AccountOutingsProvider, KeepInAccountButton } from "@/features/comptes/composants/AccountOutings";
 import { BriefingSection } from "./BriefingSection";
 import { ChecklistSection } from "./ChecklistSection";
@@ -85,7 +85,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
     return (
       <AccountOutingsProvider>
         <div className="stack">
-          <p>{fr.outing.empty}</p>
+          <p>{frAtelier.outing.empty}</p>
           <button type="button" className="button button-primary" onClick={onImport}>Aller à l’import</button>
           {saved}
         </div>
@@ -108,19 +108,19 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
   return (
     <AccountOutingsProvider>
       <div className="stack outing">
-        {track.demo && <p className="notice notice-warn">{fr.demoNotice}</p>}
+        {track.demo && <p className="notice notice-warn">{frAtelier.demoNotice}</p>}
         <StepBar step={step} gaps={gaps} onStep={goTo} />
         {synthesis && (
           <SynthesisSection track={track} synthesis={synthesis} sources={synthesisSources} nearby={nearby} onAspects={(result) => setAspectsFound({ gpx: track.gpx, result })} />
         )}
         {here.length > 0 && (
           <div className="step-gaps" data-testid="step-gaps">
-            <h2>{fr.steps.gapsTitle}</h2>
+            <h2>{frAtelier.steps.gapsTitle}</h2>
             <ul>{here.map((gap) => <li key={gap}>{gap}</li>)}</ul>
-            <p className="hint">{fr.steps.gapsNote}</p>
+            <p className="hint">{frAtelier.steps.gapsNote}</p>
           </div>
         )}
-        {here.length === 0 && step !== "conditions" && step !== "fiche" && <p className="hint" data-testid="step-gaps">{fr.steps.nothingToAsk}</p>}
+        {here.length === 0 && step !== "conditions" && step !== "fiche" && <p className="hint" data-testid="step-gaps">{frAtelier.steps.nothingToAsk}</p>}
         {step === "objectif" && (
           <>
             <DetailsSection
@@ -133,7 +133,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
         {step === "conditions" && (
           <section aria-labelledby="conditions-title" className="stack">
             <h2 id="conditions-title">Conditions</h2>
-            <p>{fr.steps.conditions}</p>
+            <p>{frAtelier.steps.conditions}</p>
             {conditions}
             <ElsewhereSection gpx={track.gpx} />
           </section>
@@ -197,8 +197,8 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
           </div>
         )}
         <div className="step-nav">
-          {before ? <button type="button" className="button" onClick={() => goTo(before)}>{fr.steps.previous(label(before))}</button> : <span />}
-          {after && <button type="button" className="button button-primary" onClick={() => goTo(after)}>{fr.steps.next(label(after))}</button>}
+          {before ? <button type="button" className="button" onClick={() => goTo(before)}>{frAtelier.steps.previous(label(before))}</button> : <span />}
+          {after && <button type="button" className="button button-primary" onClick={() => goTo(after)}>{frAtelier.steps.next(label(after))}</button>}
         </div>
       </div>
     </AccountOutingsProvider>

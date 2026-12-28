@@ -5,7 +5,7 @@ import type { LoadedTrack } from "@/features/preparation-sorties/composants/trac
 import { mergeOutings, sameValue } from "@/features/preparation-sorties/logique/sortie/merge";
 import { SAVED_VERSION, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { changedSince, snapshotOf, type OutingStatus, type Snapshot } from "@/features/preparation-sorties/logique/sortie/status";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { getOuting, useSavedOutings, writeOuting } from "@/features/preparation-sorties/donnees/outing-store";
 import type { Outing, OutingState } from "./useOuting";
 
@@ -157,10 +157,10 @@ export function useSaveOuting(track: LoadedTrack, outing: Outing) {
   const changed = !!savedId && baseline?.id === savedId && changedSince(baseline.snapshot, current);
   const savedAt = outings.find((item) => item.id === savedId)?.savedAt;
 
-  const label = phase === "saving" ? fr.outingHeader.saving
-    : !savedId ? fr.outingHeader.never
-    : changed ? fr.outingHeader.unsaved
-    : savedAt ? fr.outingHeader.savedAt(whenSaved(savedAt)) : fr.outingHeader.savedNoTime;
+  const label = phase === "saving" ? frAtelier.outingHeader.saving
+    : !savedId ? frAtelier.outingHeader.never
+    : changed ? frAtelier.outingHeader.unsaved
+    : savedAt ? frAtelier.outingHeader.savedAt(whenSaved(savedAt)) : frAtelier.outingHeader.savedNoTime;
   const failed = phase === "failed" && failedFor === savedId;
 
   /** Enregistre sur l'appareil, puis seulement après applique `patch` à l'écran. `null` : rien à annoncer. */
@@ -192,6 +192,6 @@ export function useSaveOuting(track: LoadedTrack, outing: Outing) {
       return false;
     }
   };
-  const notice = elsewhere?.opened !== opened ? null : elsewhere.kind === "deleted" ? fr.outingHeader.deletedElsewhere : fr.outingHeader.trackElsewhere;
+  const notice = elsewhere?.opened !== opened ? null : elsewhere.kind === "deleted" ? frAtelier.outingHeader.deletedElsewhere : frAtelier.outingHeader.trackElsewhere;
   return { save, saving: phase === "saving", label, failed, changed, notice };
 }

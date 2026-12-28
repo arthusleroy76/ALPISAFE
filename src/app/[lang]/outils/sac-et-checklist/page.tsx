@@ -7,11 +7,13 @@ import { panelHref } from "@/features/carte/logique/panel-tab";
 import { ITEMS_MAX, MODELS_MAX, publishedListsFor } from "@/features/preparation-sorties/logique/sortie/checklist";
 import { COUNT_MAX, GEAR_MAX, GRAMS_MAX, LINES_MAX } from "@/features/preparation-sorties/logique/sortie/pack";
 import { PIECES } from "@/features/preparation-sorties/logique/sortie/party-check";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
+import { frPages } from "@/shared/i18n/fr-pages-outils";
 import { providers } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
-const t = fr.outilSacPage;
+const t = frPages.outilSacPage;
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/outils/sac-et-checklist",
@@ -24,11 +26,11 @@ const listLabel = (labels: readonly string[]) =>
   labels.length > 1 ? `${labels.slice(0, -1).join(", ")} et ${labels[labels.length - 1]}` : labels[0];
 
 export default function OutilSacPage() {
-  const sac = [...t.sac(COUNT_MAX, GRAMS_MAX, LINES_MAX, GEAR_MAX), fr.pack.gear];
-  const checklist = [...t.checklist(ITEMS_MAX, MODELS_MAX), fr.checklist.models];
+  const sac = [...t.sac(COUNT_MAX, GRAMS_MAX, LINES_MAX, GEAR_MAX), frAtelier.pack.gear];
+  const checklist = [...t.checklist(ITEMS_MAX, MODELS_MAX), frAtelier.checklist.models];
   const published = publishedListsFor("");
-  const avalanche = [t.avalanche(listLabel(PIECES.map((piece) => piece.label.charAt(0).toLowerCase() + piece.label.slice(1)))), fr.party.declaration, fr.party.sheetNote, t.avalancheSheet];
-  const limites = [fr.pack.unknown, fr.checklist.unknown, t.limitesNoList];
+  const avalanche = [t.avalanche(listLabel(PIECES.map((piece) => piece.label.charAt(0).toLowerCase() + piece.label.slice(1)))), frAtelier.party.declaration, frAtelier.party.sheetNote, t.avalancheSheet];
+  const limites = [frAtelier.pack.unknown, frAtelier.checklist.unknown, t.limitesNoList];
   return (
     <>
       <JsonLd
@@ -67,7 +69,7 @@ export default function OutilSacPage() {
               <li key={item}>{item}</li>
             ))}
           </ul>
-          <p>{fr.checklist.published}</p>
+          <p>{frAtelier.checklist.published}</p>
           <ul>
             {published.map((list) => (
               <li key={list.url}>
@@ -97,7 +99,7 @@ export default function OutilSacPage() {
           <ul>
             <li>{t.confidentialiteNothing}</li>
             <li>{t.confidentialiteCleanup}</li>
-            <li>{fr.privacy} {fr.privacyMore}</li>
+            <li>{frExplorateur.privacy} {frExplorateur.privacyMore}</li>
           </ul>
         </section>
         <section aria-labelledby="sources">

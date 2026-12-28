@@ -207,6 +207,20 @@ describe("programme d'une sortie", () => {
     expect(await offline("/fr/carte")).toBe(html["/fr/hors-ligne"]);
   });
 
+  it("précharge aussi le carnet d'observations et le sert à sa seule adresse", async () => {
+    const pages: Record<string, string> = { ...html, "/fr/observation": "<html>carnet</html>" };
+    const worker = runServiceWorker(buildServiceWorkerScript("v-test"), async (url) => (url in pages ? page(pages[url]) : asset()));
+    await worker.fire("install");
+    const offlineWorker = runServiceWorker(buildServiceWorkerScript("v-test"), async () => {
+      throw new Error("hors ligne");
+    });
+    offlineWorker.cacheRegistry.set("alpisafe-v-test", worker.cacheRegistry.get("alpisafe-v-test")!);
+    const read = async (path: string) =>
+      (await offlineWorker.fire("fetch", { request: { method: "GET", url: `http://localhost:3200${path}`, mode: "navigate" } }))!.text();
+    expect(await read("/fr/observation")).toBe(pages["/fr/observation"]);
+    expect(await read("/fr/observations")).toBe(pages["/fr/hors-ligne"]);
+  });
+
   for (const [what, broken] of [["la page de lecture", "/fr/programme"], ["une de ses ressources", "/_next/static/p.js"]]) {
     it(`s'installe quand ${what} ne répond pas, et sert alors la page de repli`, async () => {
       const worker = runServiceWorker(buildServiceWorkerScript("v-test"), async (url) => (url === broken ? new Response("non", { status: 500 }) : url in html ? page(html[url]) : asset()));

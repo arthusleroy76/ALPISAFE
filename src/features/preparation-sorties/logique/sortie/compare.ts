@@ -1,4 +1,5 @@
 import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { steepestSlope } from "@/shared/trace/slope";
@@ -114,7 +115,7 @@ export function compareRoutes(main: Side, variant: Side, options: CompareOptions
     title: "Difficulté publiée",
     rows: [row("Cotation publiée", (s) => s.rating.cell)],
     warnings: texts(
-      !a.rating.scale || !b.rating.scale ? fr.compare.notRated : a.rating.scale !== b.rating.scale && fr.compare.otherScale,
+      !a.rating.scale || !b.rating.scale ? frAtelier.compare.notRated : a.rating.scale !== b.rating.scale && frAtelier.compare.otherScale,
     ),
   };
 
@@ -129,8 +130,8 @@ export function compareRoutes(main: Side, variant: Side, options: CompareOptions
       row("Pente la plus forte (sur 100 m)", (s) => s.slope),
     ],
     warnings: texts(
-      flatSides.length > 0 && fr.compare.noElevation(flatSides.length > 1 ? "both" : (flatSides[0] as "main" | "variant")),
-      fr.compare.slope,
+      flatSides.length > 0 && frAtelier.compare.noElevation(flatSides.length > 1 ? "both" : (flatSides[0] as "main" | "variant")),
+      frAtelier.compare.slope,
     ),
   };
 
@@ -144,11 +145,11 @@ export function compareRoutes(main: Side, variant: Side, options: CompareOptions
       row("Demi-tour noté", (s) => s.turn),
     ],
     warnings: texts(
-      activity && activity !== "randonnee" && fr.schedule.otherActivity[activity],
-      options.severalDays && fr.schedule.severalDays,
+      activity && activity !== "randonnee" && frAtelier.schedule.otherActivity[activity],
+      options.severalDays && frAtelier.schedule.severalDays,
       estimate(main.gpx.segments, options.timing).status === "invalid" && fr.sheet.invalidTiming,
     ),
   };
 
-  return { groups: [difficulty, terrain, time], unchecked: fr.compare.unchecked };
+  return { groups: [difficulty, terrain, time], unchecked: frAtelier.compare.unchecked };
 }

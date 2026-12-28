@@ -6,9 +6,10 @@ import { MASSIFS, type Massif } from "@/features/massifs/massifs";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { fr } from "@/shared/i18n/fr";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 import { useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 
-const t = fr.traceStart;
+const t = frExplorateur.traceStart;
 
 /**
  * Points de départ réels sous la recherche : la dernière préparation enregistrée sur l'appareil, puis les massifs

@@ -39,6 +39,8 @@ import type { Place } from "@/shared/recherche-lieux/places";
 import { buildProfile } from "@/shared/trace/profile";
 import { computeStats, trackBounds } from "@/shared/trace/stats";
 import { fr } from "@/shared/i18n/fr";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
+import { frSuivi } from "@/shared/i18n/fr-suivi";
 import { hasSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { parsePreferences } from "@/shared/stockage/preferences";
@@ -104,6 +106,7 @@ const FIRST_GESTURES = ["pointerdown", "keydown", "wheel", "touchstart"] as cons
 // La carte (MapLibre et ses calques) n'est chargée qu'ensuite, dans le navigateur.
 const loading = () => <p role="status" className="hint">Chargement…</p>;
 const IncidentsLayer = dynamic(() => import("@/features/meteo-avalanches/avalanches/composants/IncidentsLayer"), { loading: () => null });
+const CarnetLayer = dynamic(() => import("@/features/communaute/composants/CarnetLayer"), { loading: () => null });
 const ParkingsSection = dynamic(() => import("@/features/parkings/composants/ParkingsSection"), { loading });
 const RoutesSection = dynamic(() => import("@/features/routes-et-cols/composants/RoutesSection"), { loading });
 const SwissClosures = dynamic(() => import("@/features/itineraires/composants/SwissClosures"), { loading });
@@ -222,6 +225,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   /** Avalanches signalées : éteintes par défaut, rien n'est gardé après la page. */
   const [observedOn, setObservedOn] = useState(false);
   const [observedStatus, setObservedStatus] = useState("");
+  /** Repères du carnet d'observations : éteints par défaut eux aussi. */
+  const [carnetOn, setCarnetOn] = useState(false);
   const zones = useZones();
   const roadEvents = useRoads();
   const closures = useClosures();
@@ -331,6 +336,18 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     if (action === "collapse") seeMapOnPhone();
     else if (action === "restore") backToPanel();
   };
+  /** Une seule bulle de carte à la fois : celle qui s’ouvre prend la place, et le panneau ne revient qu’après la dernière. */
+  const [bubble, setBubble] = useState<"observed" | "carnet" | null>(null);
+  /** En avance sur l’état : passer d’une bulle à l’autre ouvre puis ferme dans le même rendu. */
+  const bubbleNow = useRef<"observed" | "carnet" | null>(null);
+  const takeBubble = (owner: "observed" | "carnet", open: boolean) => {
+    const before = bubbleNow.current;
+    const after = open ? owner : before === owner ? null : before;
+    bubbleNow.current = after;
+    setBubble(after);
+    if ((before === null) !== (after === null)) onObservedBubble(after !== null);
+  };
+  const panelCovers = !desktop && sheet !== "peek";
   // La carte n’est créée qu’après l’hydratation : ses réglages mémorisés (3D, thème) sont alors connus.
   const hydrated = useSyncExternalStore(subscribeNothing, () => true, () => false);
 
@@ -670,7 +687,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     const result = await elevateFromRelief(resumable, providers.terrain);
     setElevating(false);
     if (result.status === "ok") loadDrawn(draftToGpx(resumable, result.elevated));
-    else setElevateError(result.status === "incomplete" ? fr.draw.incomplete(result.missing) : result.status === "too-wide" ? fr.draw.tooWide : fr.draw.reliefOff);
+    else setElevateError(result.status === "incomplete" ? frExplorateur.draw.incomplete(result.missing) : result.status === "too-wide" ? frExplorateur.draw.tooWide : frExplorateur.draw.reliefOff);
   };
   const showParking = (parking: Parking) => {
     setParked({ lng: parking.lng, lat: parking.lat, name: parking.name ?? "Parking sans nom", kind: "parking", track });
@@ -919,7 +936,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     />
   );
   const liveBlock = tab === "trace" && (!draft || tracking) && (
-    <Fold key="live" title={tracking || track ? fr.liveTrack.title : fr.traceStart.gps} hint={track ? undefined : fr.traceStart.gpsHint} open={isOpen("gps")} onToggle={() => toggleFold("gps")} pinned={tracking}>
+    <Fold key="live" title={tracking || track ? frSuivi.liveTrack.title : frExplorateur.traceStart.gps} hint={track ? undefined : frExplorateur.traceStart.gpsHint} open={isOpen("gps")} onToggle={() => toggleFold("gps")} pinned={tracking}>
       <LiveTrackPanel live={live} hasOpenTrack={!!track} hasDraft={!!draft?.length} onOpenAsTrack={(text, fileName) => void readTrack(() => Promise.resolve(text), fileName)} />
     </Fold>
   );
@@ -951,7 +968,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
 
   const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: weatherLayerId, pistes: ski.pistes.length > 0, photo: prefs.basemap === "photo" && (inSwitzerland ? providers.swissPhoto : providers.ignPhoto).enabled, swissPhoto: inSwitzerland });
   const weatherValidity = weatherLayerDef
-    ? `${weatherTimes[weatherFrameIndex] === undefined ? "heure inconnue" : weatherLayerDef.source === "gibs" ? dayLabel(weatherTimes[weatherFrameIndex]) : timeLabel(weatherTimes[weatherFrameIndex], weatherLayerDef.source === "eumetsat")} · ${fr.weatherLayers.nature[weatherLayerDef.nature]}`
+    ? `${weatherTimes[weatherFrameIndex] === undefined ? "heure inconnue" : weatherLayerDef.source === "gibs" ? dayLabel(weatherTimes[weatherFrameIndex]) : timeLabel(weatherTimes[weatherFrameIndex], weatherLayerDef.source === "eumetsat")} · ${frExplorateur.weatherLayers.nature[weatherLayerDef.nature]}`
     : null;
   /** Depuis la barre de temps, sur téléphone. */
   const changeLayer = () => {
@@ -985,7 +1002,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const basemapSwitch = (
     <Segmented<BasemapId>
       legend="Fond de carte" value={prefs.basemap} onChange={chooseBasemap}
-      options={[{ value: "topo-alpes", label: fr.basemaps["topo-alpes"] }, { value: "ign", label: inSwitzerland && providers.swissMap.enabled ? fr.basemaps["swiss-map"] : fr.basemaps.ign }, ...(providers.ignPhoto.enabled ? [{ value: "photo" as const, label: fr.basemaps.photo }] : [])]}
+      options={[{ value: "topo-alpes", label: frExplorateur.basemaps["topo-alpes"] }, { value: "ign", label: inSwitzerland && providers.swissMap.enabled ? frExplorateur.basemaps["swiss-map"] : frExplorateur.basemaps.ign }, ...(providers.ignPhoto.enabled ? [{ value: "photo" as const, label: frExplorateur.basemaps.photo }] : [])]}
     />
   );
   const modeSwitch = (
@@ -1004,12 +1021,12 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         menu.current?.querySelector<HTMLElement>(".map-menu-button")?.focus();
       }}
     >
-      <button type="button" className="map-control map-menu-button" aria-expanded={menuOpened} aria-controls="map-menu" aria-label={fr.mapMenu.label} onClick={() => setMenuOpen(!menuOpened)}>{fr.mapMenu.short}</button>
+      <button type="button" className="map-control map-menu-button" aria-expanded={menuOpened} aria-controls="map-menu" aria-label={frExplorateur.mapMenu.label} onClick={() => setMenuOpen(!menuOpened)}>{frExplorateur.mapMenu.short}</button>
       {menuOpened && (
-        <div id="map-menu" className="map-menu" role="group" aria-label={fr.mapMenu.popup}>
+        <div id="map-menu" className="map-menu" role="group" aria-label={frExplorateur.mapMenu.popup}>
           {basemapSwitch}
           {modeSwitch}
-          <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>
+          <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{frExplorateur.basemaps[basemap.active]}</strong></p>
           <p className="map-menu-center">{centerText}</p>
         </div>
       )}
@@ -1045,11 +1062,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     >
       <section ref={panel} className="panel" aria-label="Panneau de la carte" hidden={desktop && size === "large"} onScroll={onPanelScroll}>
         {size === "hidden" && (
-          <div className="map-bar"><button type="button" className="map-control" data-map-control="reopen" onClick={reopenMap}>{fr.mapSize.reopen}</button></div>
+          <div className="map-bar"><button type="button" className="map-control" data-map-control="reopen" onClick={reopenMap}>{frExplorateur.mapSize.reopen}</button></div>
         )}
         <div className="sheet-handle" {...sheetDrag}>
           <button type="button" onClick={() => step(1)} disabled={sheet === "full"} aria-label="Agrandir le panneau"><Icon name="up" /></button>
-          <button type="button" className="map-control sheet-handle-map" onClick={sheet === "peek" ? backToPanel : seeMapOnPhone}>{sheet === "peek" ? fr.mapSize.backTo[tab] : fr.mapSize.seeMap}</button>
+          <button type="button" className="map-control sheet-handle-map" onClick={sheet === "peek" ? backToPanel : seeMapOnPhone}>{sheet === "peek" ? frExplorateur.mapSize.backTo[tab] : frExplorateur.mapSize.seeMap}</button>
           <button type="button" onClick={() => step(-1)} disabled={sheet === "peek"} aria-label="Réduire le panneau"><Icon name="down" /></button>
         </div>
         {track && (tab === "sortie" || tab === "meteo") ? (
@@ -1085,23 +1102,23 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
           {tab === "explorer" && (
             <div className="stack">
               <div className="explore-head">
-                <h2 id="explorer-title">{fr.explore.title}</h2>
-                <button type="button" className="button button-quiet" onClick={() => openTab("trace")}>{fr.explore.back}</button>
+                <h2 id="explorer-title">{frExplorateur.explore.title}</h2>
+                <button type="button" className="button button-quiet" onClick={() => openTab("trace")}>{frExplorateur.explore.back}</button>
               </div>
               {exploreCode.status}
               {exploreCode.module && ((blocks) => (
                 <div className="stack">
-                <div className="explore-views" role="group" aria-label={fr.explore.views}>
+                <div className="explore-views" role="group" aria-label={frExplorateur.explore.views}>
                   {(["chercher", "couches"] as const).map((view) => (
                     <button key={view} type="button" className="button" aria-pressed={exploreView === view} onClick={() => setExploreView(view)}>
-                      {view === "chercher" ? fr.explore.search : fr.explore.layers(layersShown.length + Number(observedOn))}
+                      {view === "chercher" ? frExplorateur.explore.search : frExplorateur.explore.layers(layersShown.length + Number(observedOn) + Number(carnetOn))}
                     </button>
                   ))}
                 </div>
                 <div className="stack" hidden={exploreView !== "chercher"}>
                   <blocks.PlacesPanel search={places} onPick={showPlace} onPickRoute={(route) => void showSearchedRoute(route)} />
                   <section aria-labelledby="around-title" className="folds">
-                    <h2 id="around-title">{fr.explore.around}</h2>
+                    <h2 id="around-title">{frExplorateur.explore.around}</h2>
                     {providers.refuges.enabled && (
                       <Fold title={fr.refuges.title} open={isOpen("refuges")} onToggle={() => toggleFold("refuges")}>
                         <blocks.RefugesSection refuges={refuges} center={mapView} segments={segments} onShow={showHut} kept={track ? outing.huts : null} onKeep={(hut) => outing.update((now) => ({ huts: keepHut(now.huts, hut, new Date().toISOString().slice(0, 10)) }))} />
@@ -1118,11 +1135,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                       </Fold>
                     )}
                     {webcamsAvailable && (
-                      <Fold title={fr.webcams.title} open={isOpen("webcams")} onToggle={() => toggleFold("webcams")}>
+                      <Fold title={frExplorateur.webcams.title} open={isOpen("webcams")} onToggle={() => toggleFold("webcams")}>
                         <blocks.WebcamsSection webcams={webcams} center={mapView} />
                       </Fold>
                     )}
-                    <Fold title={fr.explore.massifs} open={isOpen("massifs")} onToggle={() => toggleFold("massifs")}>
+                    <Fold title={frExplorateur.explore.massifs} open={isOpen("massifs")} onToggle={() => toggleFold("massifs")}>
                       <blocks.MassifsPanel onSelect={(massif) => flyFromPanel(massif.center, massif.zoom)} onAll={() => flyFromPanel(ALPS_VIEW.center, ALPS_VIEW.zoom)} />
                     </Fold>
                   </section>
@@ -1133,6 +1150,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
                     weatherLayer={weatherLayerId} weatherValidity={weatherValidity} onWeatherLayer={chooseWeatherLayer} isOpen={isOpen} onFold={toggleFold}
                     onRemovePistes={ski.clear}
                     observed={providers.incidents.enabled ? { on: observedOn, status: observedStatus, onChange: setObservedOn } : undefined}
+                    carnet={{ on: carnetOn, onChange: setCarnetOn }}
                     onFindSki={providers.routes.osm.enabled ? () => {
                       flushSync(() => { setExploreView("chercher"); openFold("ski"); });
                       panel.current?.querySelector<HTMLElement>("[data-fold=ski] .fold-toggle")?.focus();
@@ -1161,7 +1179,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             drawing={drawing} onPick={pick} compactCredit={compact}
           />
         )}
-        {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} panelOpen={!desktop && sheet !== "peek"} onBubble={onObservedBubble} />}
+        {observedOn && ready && <IncidentsLayer api={api} view={mapView} onStatus={setObservedStatus} noRoom={panelCovers || bubble === "carnet"} onBubble={(open) => takeBubble("observed", open)} />}
+        {carnetOn && ready && <CarnetLayer api={api} noRoom={panelCovers || bubble === "observed"} onBubble={(open) => takeBubble("carnet", open)} />}
         {mapStatus === "no-webgl" && <p role="alert" className="map-fallback">{fr.noWebgl}</p>}
         {weatherLayerDef && mapStatus !== "no-webgl" && (
           <WeatherTimeBar
@@ -1189,7 +1208,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         )}
         <div className="overlay overlay-status" role="status">
           {noticesShown && <MapNotices notices={notices} onDetail={seeNotices} />}
-          {!compact && <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{fr.basemaps[basemap.active]}</strong></p>}
+          {!compact && <p className="chip" data-testid="active-basemap">Fond affiché : <strong>{frExplorateur.basemaps[basemap.active]}</strong></p>}
           {basemap.reason && (inSwitzerland && basemap.reason === "unavailable" ? (
             <p className="banner">
               {swissTexts.down}
@@ -1213,11 +1232,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             </p>
           )}
           {dataError && (
-            <p className="banner">{fr.mapDataSlow}<button type="button" onClick={() => { setDataError(false); api.current?.reload(["openmaptiles"]); }}>Réessayer</button></p>
+            <p className="banner">{frExplorateur.mapDataSlow}<button type="button" onClick={() => { setDataError(false); api.current?.reload(["openmaptiles"]); }}>Réessayer</button></p>
           )}
           {slopes && (
             <p className="banner" data-testid="slopes-notice">
-              {fr.slopes[slopes]}
+              {frExplorateur.slopes[slopes]}
               {slopes === "incomplete" && <button type="button" onClick={() => { setOverlayFailed((failed) => ({ ...failed, slopes: false })); api.current?.reload(["slopes"]); }}>Recharger les pentes</button>}
             </p>
           )}
@@ -1257,10 +1276,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
             {track && <button type="button" disabled={!ready} onClick={recenter} aria-label="Recentrer la carte sur la trace"><Icon name="target" /></button>}
           </div>
         )}
-        <div className="overlay overlay-map-controls" role="group" aria-label={fr.mapSize.controls}>
-          <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" onClick={() => { focusNext.current = "enlarge"; if (size === "large") leaveLarge(); else enlarge(); }}>{size === "large" ? fr.mapSize.backTo[tab] : fr.mapSize.enlarge}</button>
-          {reading && size === "side" && <button type="button" className="map-control" data-map-control="hide" onClick={hideMap}>{fr.mapSize.hide}</button>}
-          {tab !== "explorer" && size !== "large" && <button type="button" className="map-control" onClick={() => openTab("explorer")}><Icon name="layers" /><span>{fr.explore.open}</span></button>}
+        <div className="overlay overlay-map-controls" role="group" aria-label={frExplorateur.mapSize.controls}>
+          <button type="button" className="map-control overlay-panel-toggle" data-map-control="enlarge" onClick={() => { focusNext.current = "enlarge"; if (size === "large") leaveLarge(); else enlarge(); }}>{size === "large" ? frExplorateur.mapSize.backTo[tab] : frExplorateur.mapSize.enlarge}</button>
+          {reading && size === "side" && <button type="button" className="map-control" data-map-control="hide" onClick={hideMap}>{frExplorateur.mapSize.hide}</button>}
+          {tab !== "explorer" && size !== "large" && <button type="button" className="map-control" onClick={() => openTab("explorer")}><Icon name="layers" /><span>{frExplorateur.explore.open}</span></button>}
         </div>
         {compact
           ? <span className="sr-only" data-testid="map-center">{centerText}</span>
