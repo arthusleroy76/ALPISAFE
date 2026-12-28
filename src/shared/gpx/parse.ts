@@ -2,6 +2,7 @@ import { isAttributionUrl, isLicenceUrl, isPageUrl, isRouteSource } from "@/shar
 import { isDay } from "@/shared/validation/read";
 import { haversineM } from "@/shared/trace/stats";
 import { readXml, XmlError } from "@/shared/validation/light";
+import { readReliefBlock } from "./relief-block";
 import type { GpxWarning, ParsedGpx, RouteOrigin, TrackPoint, TrackSegment, Waypoint } from "./types";
 
 export type GpxErrorCode = "too-large" | "unsafe-xml" | "not-xml" | "not-gpx" | "no-track" | "too-many-points";
@@ -58,6 +59,14 @@ const attr = (node: Node, key: string): string | null => {
   const clean = typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim() : "";
   return clean ? clean.slice(0, 500) : null;
 };
+
+/** La personne a choisi le relief : chaque point prend son altitude et garde à côté celle du fichier. */
+function applyRelief(segments: TrackSegment[], relief: number[]) {
+  let index = 0;
+  for (const segment of segments) {
+    segment.points = segment.points.map((point) => ({ ...point, ele: relief[index++], fileEle: point.ele }));
+  }
+}
 
 function httpsUrl(value: string | null, hosts?: Set<string>): string | null {
   if (!value) return null;
@@ -178,9 +187,12 @@ export function parseGpx(text: string, options: { maxBytes?: number; maxPoints?:
     else skipped += 1;
   }
 
+  const relief = readReliefBlock(text, segments);
+  if (relief) applyRelief(segments, relief);
+
   const name = toText(asNode(root.metadata)?.name) ?? toText(root.name) ?? trackNames.find(Boolean) ?? "Trace sans nom";
   const origin = readOrigin(root);
-  return { name, segments, waypoints, warnings: collectWarnings(segments, skipped), ...(origin && { origin }) };
+  return { name, segments, waypoints, warnings: collectWarnings(segments, skipped), ...(origin && { origin }), ...(relief && { altitudes: "relief" as const }) };
 }
 
 function collectWarnings(segments: TrackSegment[], skipped: number): GpxWarning[] {

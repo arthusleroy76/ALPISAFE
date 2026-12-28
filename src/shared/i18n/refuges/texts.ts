@@ -55,6 +55,7 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     unnamed: (category: Category) => words.unnamed[category],
     altitude: (metres: number | null) => (metres === null ? words.altitudeUnknown : fill(words.altitude, { metres: number(metres) })),
     notRescue: words.notRescue,
+    booking: words.booking,
     credit: (date: string | null) => (date ? fill(words.creditDated, { date }) : words.credit),
     sheet: words.sheet,
     sheetHref: (id: string) => `/${locale}/refuges?fiche=${id}`,

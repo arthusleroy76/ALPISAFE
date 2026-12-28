@@ -1,9 +1,10 @@
 "use client";
 
 import { trackOrderNotice } from "@/features/itineraires/logique/warning";
+import { deferred } from "@/ui/composants/deferred";
 import { Fold } from "@/ui/composants/Fold";
 import { More } from "@/ui/composants/More";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Icon } from "@/ui/composants/Icon";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
 import { isOld, routeWarning, sourceDay, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
@@ -18,6 +19,7 @@ import { ElevationProfile } from "./ElevationProfile";
 
 const t = fr.routes;
 const t2 = frExplorateur.traceStart;
+const reliefBlock = deferred(() => import("./ReliefCompare"));
 
 /**
  * D'où vient un tracé d'itinéraire en ligne : l'avertissement, toujours là et jamais refermable,
@@ -71,6 +73,10 @@ type Props = {
   elevated?: boolean;
   /** Altitudes lues sur le relief au chargement d'un itinéraire en ligne : seule la pastille le dit. */
   reliefAltitudes?: boolean;
+  /** Reçoit le GPX avec les altitudes choisies après comparaison ; absent sans relief. */
+  onAltitudes?: (text: string) => void;
+  /** GPX de la variante : il compte dans la taille de la sortie. */
+  variantText?: string;
   /** Section des itinéraires en ligne, dans « Changer » avec une trace. */
   routes?: ReactNode;
   /** Croisement avec le bulletin d'avalanche, chargé à la demande. */
@@ -80,7 +86,14 @@ type Props = {
   onToggle: (key: string) => void;
 };
 
-export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecenter, onPrepare, onConditions, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, routes, bulletin, isOpen, onToggle }: Props) {
+export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecenter, onPrepare, onConditions, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, onAltitudes, variantText, routes, bulletin, isOpen, onToggle }: Props) {
+  // La comparaison reste ouverte quand on change d'altitudes, pas quand on change de tracé.
+  const traceKey = track && `${track.fileName} ${track.stats.pointCount} ${track.stats.distanceM}`;
+  const [comparing, setComparing] = useState<string | null>(null);
+  const reliefCode = reliefBlock.use(!!traceKey && comparing === traceKey);
+  const usesRelief = elevated || reliefAltitudes || track?.gpx.altitudes === "relief";
+  // Un tracé fait ici, ou déjà lu sur le relief, n'a pas d'autre altitude à lui opposer.
+  const comparable = !!onAltitudes && (track?.gpx.altitudes === "relief" || !(elevated || reliefAltitudes || onResume || onElevate));
   const fileInput = (
     <input
       type="file" accept=".gpx,application/gpx+xml" className="sr-only" disabled={busy}
@@ -92,7 +105,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
     />
   );
 
-  const source = elevated || reliefAltitudes ? "du relief" : "du fichier";
+  const source = usesRelief ? "du relief" : "du fichier";
   /** « Raideur et altitudes » : les altitudes en une ligne, puis la légende et le tableau du profil. */
   const detail = (content: ReactNode) => track && (
     <Fold title={t2.detail} open={isOpen("detail")} onToggle={() => onToggle("detail")}>
@@ -156,8 +169,16 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
             <div><dt>Point haut <small className="pill">{source}</small></dt><dd data-testid="stat-high">{track.stats.maxEleM === null ? "Inconnu" : formatElevation(track.stats.maxEleM)}</dd></div>
           </dl>
           {track.stats.elevation !== "absent"
-            ? <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={elevated || reliefAltitudes} detail={detail} />
+            ? <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={usesRelief} detail={detail} />
             : detail(null)}
+          {/* Hors du pli : le profil qui apparaît ou disparaît le reconstruit, et le clavier perdrait le choix. */}
+          {comparable && isOpen("detail") && (
+            <div className="stack">
+              <button type="button" className="button" aria-expanded={comparing === traceKey} onClick={() => setComparing(comparing === traceKey ? null : traceKey)}>{frExplorateur.compareRelief}</button>
+              {comparing === traceKey && reliefCode.status}
+              {reliefCode.module && <reliefCode.module.ReliefCompare key={traceKey} gpx={track.gpx} stats={track.stats} text={track.text} variantText={variantText} onApply={onAltitudes} />}
+            </div>
+          )}
           {bulletin && (
             <Fold title={frAvalanche.bulletinCrossing.title} open={isOpen("bulletin")} onToggle={() => onToggle("bulletin")}>{bulletin}</Fold>
           )}

@@ -7,6 +7,7 @@ import { replaceOuting, restoreOutings, type Conflict } from "@/features/prepara
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { More } from "@/ui/composants/More";
 import { frCarnet } from "@/shared/i18n/fr-carnet";
+import { frDonner } from "@/shared/i18n/fr-donner";
 import { downloadFile } from "@/shared/stockage/files";
 
 const t = frCarnet.copy;
@@ -55,7 +56,8 @@ export function CopySection({ outings }: { outings: SavedOuting[] }) {
       const read = file.size > COPY_MAX_BYTES ? ({ status: "trop-gros" } as const) : readCopy(await file.text(), file.size);
       if (read.status !== "ok") return refuse(t.refused[read.status]);
       const { added, same, conflicts } = await restoreOutings(read.outings);
-      show({ text: t.result(added, same, read.unreadable), failed: false }, conflicts);
+      const result = t.result(added, same, read.unreadable);
+      show({ text: read.given ? `${result} ${frDonner.received}` : result, failed: false }, conflicts);
     } catch (error) {
       console.warn("Copie non reprise", error);
       refuse(t.failed);

@@ -1,7 +1,7 @@
 import type { GradientPoint } from "./gradient";
 import { decimate, type ProfileSample } from "./profile";
 
-export type ChartBox = { width: number; height: number; left: number; right: number; top: number; bottom: number };
+export type ChartBox = { width: number; height: number; left: number; right: number; top: number; bottom: number; include?: number[] };
 export type Chart = {
   x: (distance: number) => number;
   y: (elevation: number) => number;
@@ -25,6 +25,8 @@ export function buildChart(samples: ProfileSample[], box: ChartBox): Chart | nul
     max = Math.max(max, ele);
   }
   if (min > max) return null;
+  min = Math.min(min, ...(box.include ?? []));
+  max = Math.max(max, ...(box.include ?? []));
 
   const spread = Math.max(max - min, MIN_SPAN_M);
   const step = spread > 1200 ? 500 : spread > 500 ? 200 : spread > 200 ? 100 : 50;

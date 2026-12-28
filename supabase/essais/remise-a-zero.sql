@@ -4,7 +4,7 @@
 -- L'éditeur peut te prévenir que la requête efface des données : c'est son but.
 --
 -- Sans la marque (marquer-projet-de-test.sql), le fichier s'arrête avec une erreur et n'efface rien.
--- Il vide les 7 tables, journal compris. Il garde les tables, les fonctions et les comptes.
+-- Il vide les 8 tables, journal compris. Il garde les tables, les fonctions et les comptes.
 -- Il retire aussi l'administrateur : ajoute-le de nouveau après.
 
 do $$
@@ -26,7 +26,8 @@ begin
     public.refuge_administrateurs,
     public.refuge_habilitations,
     public.refuge_declarations,
-    public.refuge_journal;
+    public.refuge_journal,
+    public.refuge_demandes;
   alter table public.refuge_journal enable trigger refuge_journal_sans_vidage;
 end;
 $$;

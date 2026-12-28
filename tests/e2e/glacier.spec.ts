@@ -250,7 +250,7 @@ test.describe("carte Glacier", () => {
     const duration = await style(page, '[data-testid="schedule-duration"]');
     expect(duration.size).toBeGreaterThanOrEqual(56);
     expect(duration.weight).toBe("300");
-    const label = page.locator(".figure-label").filter({ hasText: "Durée de la sortie" });
+    const label = page.locator(".figure-label").filter({ hasText: "Marche estimée" });
     await expect(label.locator(".pill")).toHaveText("estimé");
     const pill = await style(page, ".figure-label .pill");
     expect([pill.radius, pill.top, pill.transform]).toEqual(["0px", "0px", "none"]);

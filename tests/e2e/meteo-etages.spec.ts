@@ -159,6 +159,9 @@ test("neige au sol : mesures de stations au clic, avec distance, date, heure, et
   await expect(items(page, "Crête éloignée fictive")).toContainText("ne dit pas le vent de ton itinéraire");
   await expect(items(page, "Crête éloignée fictive")).not.toContainText("la neige de ton itinéraire");
   await expect(items(page, "Site de mesure fictif")).toContainText("Hauteur de neige 40 cm · neige fraîche sur 24 h non fournie");
+  await expect(near.first()).toContainText(/Hauteur de neige au sol mesurée à Station fictive \(\d[\d\s]* m\) : 70 cm le .+, 92 cm le .+, 85 cm le /);
+  await expect(near.first().getByRole("img", { name: /^Courbe de la hauteur de neige à Station fictive, entre 70 et 92 cm/ })).toBeVisible();
+  await expect(page.getByText("Une hausse n’est pas la quantité de neige tombée.", { exact: false })).toContainText("Une station mesure un seul point");
   const french = items(page, "Poste fictif");
   await expect(french).toContainText("Hauteur de neige 86 cm · neige fraîche non fournie");
   await expect(french).toContainText("surface de la neige non fournie");
