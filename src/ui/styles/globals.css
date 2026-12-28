@@ -37,6 +37,28 @@
 .theme-toggle { width: 44px; height: 44px; display: grid; place-content: center; flex: none; margin-left: .35rem; border: 1px solid color-mix(in srgb, var(--as-ink) 30%, transparent); border-radius: 75px; background: transparent; color: var(--as-ink); }
 .theme-toggle:hover { border-color: var(--as-accent); }
 
+/* « Aller à » : le pictogramme seul, le mot à partir de 1100 px (lu à toutes les largeurs). La fenêtre a sa propre feuille. */
+.aller-a-open { min-width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; flex: none; margin-left: .35rem; border: 1px solid color-mix(in srgb, var(--as-ink) 30%, transparent); border-radius: 75px; background: transparent; color: var(--as-ink); font-size: .875rem; }
+.aller-a-open:hover { border-color: var(--as-accent); }
+.aller-a-open span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (min-width: 1100px) {
+  .aller-a-open { padding: 0 .9rem; }
+  .aller-a-open span { position: static; width: auto; height: auto; clip-path: none; }
+}
+.aller-a-wait { position: fixed; z-index: 20; top: var(--site-header-h); right: var(--gutter); max-width: calc(100% - 2 * var(--gutter)); display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .9rem; border: 1px solid transparent; border-radius: .75rem; background: var(--as-surface); }
+@media (scripting: none) { .aller-a-open { display: none; } }
+/* Avec « Compte », une entrée de plus : le bouton tient en resserrant le menu. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .site-header:has(.nav-info li:nth-child(3)) nav a { padding-inline: .3rem; }
+  .site-header:has(.nav-info li:nth-child(3)) nav a::after { left: .3rem; right: .3rem; }
+}
+@media (max-width: 374px) {
+  .site-header:has(.nav-info li:nth-child(3)) { padding-inline: .25rem; gap: 0; }
+  .site-header:has(.nav-info li:nth-child(3)) .wordmark { padding-right: .25rem; }
+  .site-header:has(.nav-info li:nth-child(3)) .nav-info a { padding-inline: .15rem; font-size: .75rem; }
+  .site-header:has(.nav-info li:nth-child(3)) > button { margin-left: 0; }
+}
+
 /* Pied de page : petits blocs gris côte à côte. */
 .site-footer { border-top: 1px solid var(--as-line); color: var(--as-ink-muted); font-size: .75rem; line-height: 1.45; }
 .site-footer > div { max-width: calc(1078px + 2 * var(--gutter)); margin: 0 auto; padding: 4rem var(--gutter); display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 1.75rem; align-items: start; }
