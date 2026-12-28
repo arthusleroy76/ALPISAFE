@@ -3,6 +3,7 @@
  * `{…}` est rempli par `texts.ts`. Les noms des lieux et les textes des sources ne sont jamais traduits.
  */
 import { OFFICIAL_SOURCES } from "@/features/refuges/logique/catalogue/officiel";
+import { frHours, frHoursLimit } from "./fr-hours";
 
 export const fr = {
   states: {
@@ -38,6 +39,7 @@ export const fr = {
   },
   /** Ce qu'une valeur actuelle ne dit pas, écrit sous elle : par valeur, ou une phrase pour tout le champ (un nombre). */
   limits: {
+    periodeHabituelle: frHoursLimit,
     espaceHiverExistant: { oui: "Cela ne dit pas qu’il est disponible." },
     capaciteHiver: "Cela ne dit ni quand il est ouvert ni s’il y reste de la place.",
     cuisine: { oui: "La source ne dit pas si elle est en libre usage ni ce qu’elle contient." },
@@ -50,8 +52,9 @@ export const fr = {
   yes: "Oui",
   no: "Non",
   places: { one: "{count} place", other: "{count} places" },
-  always: "toute l’année, à toute heure",
-  separator: " ; ",
+  always: frHours.always,
+  separator: frHours.separator,
+  hours: frHours.hours,
   altitude: "{metres} m",
   altitudeUnknown: "Altitude inconnue",
   notRescue: "Un refuge ou un abri n’est jamais une solution de secours garantie : il peut être fermé, plein ou inaccessible.",
