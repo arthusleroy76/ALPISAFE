@@ -372,7 +372,7 @@ Couverture par massif, champs du bulletin non affichés, marche à suivre pour l
 
 ## Refuges.info (branché le 1er/12/2026)
 - Lu le 1er/12/2026 : [licence](https://www.refuges.info/wiki/licence) (CC BY-SA 2.0 pour les fiches ; citer « © Les contributeurs de Refuges.info » ; commentaires repris avec leur auteur, sans date ; photos **non reprises** ; contenu modifié sous la même licence), [documentation de l’API](https://www.refuges.info/api/doc/) (lecture seule, sans clé ; prudence demandée sur les grandes exportations), mentions légales (site édité à titre non professionnel), `robots.txt`.
-- Période d’ouverture et réservation (21/12/2026) : absentes de refuges.info, lues dans OpenStreetMap (ODbL), conception `superpowers/specs/2026-12-21-refuges-ouverture-design.md`. Écartés : DATAtourisme (clé attendue, France seulement), FFCAM (`robots.txt` `Disallow: /`, jamais lu), hut-reservation.org (ni API publique ni conditions trouvées).
+- Période d’ouverture et réservation (21/12/2026) : absentes de refuges.info, lues dans OpenStreetMap (ODbL), conception `superpowers/specs/2026-12-21-refuges-ouverture-design.md`. Écartés : DATAtourisme (clé attendue, France seulement), FFCAM (`robots.txt` `Disallow: /`, jamais lu ce jour-là ; pour les sites de refuge et les liens du 28/12/2026, voir « Réserver un refuge »), hut-reservation.org (ni API publique ni conditions trouvées).
 - Observé : réponses ouvertes au navigateur (`access-control-allow-origin: *`, `cache-control: max-age=60`). Type 7 cabane non gardée, 9 gîte d’étape, 10 refuge gardé, 29 abri naturel. État le plus souvent vide ; valeurs écrites vues : « Détruite », « Fermée », « Inutilisable », « Ouverture sur contact préalable ». « 0 place » fréquent, sens non garanti.
 - Couverture : fournie en Vanoise (81 points demandés) et au Mont-Blanc ; très mince sur trois petits rectangles essayés dans les Grisons (3), les Dolomites (1) et les Alpes juliennes (8). Une absence ne prouve rien.
 - Envois : un rectangle (jamais la trace), puis le numéro des fiches ouvertes : une demande `detail=complet` pour la fiche, une seconde `detail=fiche` pour ses commentaires (dix au plus, sans date). Une demande par zone et par fiche pendant la page, 200 points au plus.
@@ -396,6 +396,21 @@ Règles retenues :
 - Le classement « refuge gardé » de l'IGN et la liste d'hiver de swisstopo ne changent aucun état de la fiche.
 
 Avant l'ouverture publique : relancer l'import, vérifier que les licences n'ont pas changé.
+
+## Réserver un refuge : liens seulement (28/12/2026)
+
+Aucune place, aucun tarif et aucun numéro de refuge ne sont lus : AlpiSafe écrit un lien, la personne l’ouvre. Lire les disponibilités serait un contournement du système de réservation, écarté. Règle : `src/features/refuges/logique/booking.ts`.
+
+| Ordre | Lien | Quand | Lu le 28/12/2026 |
+|---|---|---|---|
+| 1 | Adresse de réservation propre au refuge (OpenStreetMap, `reservation:website`, ODbL) | Toujours, si elle est en `https` | 162 fiches, `hut-reservation.org` pour la plupart |
+| 2 | `reservation.html` du site FFCAM, pour les sites contrôlés seulement | Refuge dont le catalogue porte un de ces sites | Contrôlés (code 200) : `chaletdescontamines`, `chaletlestuffes`, `refugedelarribet`, `refugedenice`, `refugedescortalets`, `refugedesecrins`, `refugeducouvercle` (tous en `.ffcam.fr`) |
+| 2 | Site du refuge tel que le catalogue le donne, sous le libellé « Ouvrir le site du refuge » | Autre site `refuge….ffcam.fr` ou `chalet….ffcam.fr` d’un refuge ; ni cabane, ni site de club | Sites **non contrôlés**, aucune page n’est devinée. Vers 16 h 25, le serveur coupait la connexion aux lectures automatiques (« Empty reply from server », trois sites sur trois) : ne pas réessayer ni contourner. `robots.txt` de `refugedesecrins.ffcam.fr`, lu plus tôt : `Disallow: /admin/`, `Crawl-delay: 30`. `refugedenohedes.ffcam.fr/reservation.html` (cabane, hors règle) a répondu 404 |
+| 3 | [Bettencheck](https://caa.alpenverein.at/service/bettencheck.html) | Refuge en Autriche, Allemagne ou Suisse tenu par le DAV, l’ÖAV, le CAS ou l’AVS (AVS : partout) ; exploitant inconnu : même lien sous « Chercher ce refuge dans l’outil des clubs alpins (il n’y est peut-être pas) » ; autre exploitant connu : aucun lien | [Présentation](https://www.alpenverein.de/artikel/huettentouren-planung-bettencheck_ab9568eb-135a-4bfb-a0ce-297c34b9186a) : seuls les refuges du système commun y sont. [Système](https://www.alpenverein.de/artikel/onlinereservierungssystem-der-alpenvereinshutten_c060cfdc-a751-43ae-adc2-0d3e3e640bda) : DAV, ÖAV, CAS et AVS, « über 500 Hütten » |
+| 3 | [refusonline](https://refusonline.com/) | Refuge des Pyrénées en Catalogne (Val d’Aran compris), libellé « Chercher ce refuge… (il n’y est peut-être pas) » | Centrale de réservation, 16 refuges listés sur l’accueil ; aucune condition sur les liens lue sur l’accueil |
+| 3 | [Entrepyr](https://entrepyr.eu/) | Autre refuge des Pyrénées, même libellé prudent | Accueil seulement : la liste des refuges couverts et les conditions n’ont pas été lues |
+
+Pas de lien sur la fiche Explorer d’un refuge que refuges.info dit « Détruite », « Fermée » ou « Inutilisable », ni quand la source dit qu’on ne réserve pas, pour un abri ou un bivouac sans adresse propre, ni pour les refuges d’Italie (hors AVS), de Slovénie et de France hors FFCAM et Pyrénées.
 
 ## Itinéraires en ligne : camptocamp et Overpass (branchés le 8/12/2026)
 - Lu et observé le 8/12/2026 :

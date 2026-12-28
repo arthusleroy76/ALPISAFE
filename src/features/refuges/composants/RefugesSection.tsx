@@ -6,6 +6,8 @@ import { useEffect, useRef } from "react";
 import type { TrackSegment } from "@/shared/gpx/types";
 import { HUTS_MAX, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
 import { areaAlongTrack, areaAroundCenter, type HutArea, type HutComment, type NearHut } from "@/features/refuges/logique/refuges";
+import { closedForBooking } from "@/features/refuges/logique/booking";
+import { providers } from "@/shared/providers";
 import { sourceDay } from "@/features/itineraires/logique/routes";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { fr } from "@/shared/i18n/fr";
@@ -18,6 +20,7 @@ const OpeningMissing = () => <p role="alert" className="notice">{fr.refuges.open
 const loading = () => null;
 const TerrainPoints = dynamic(() => import("./RefugePoints").then((module) => module.TerrainPoints).catch(() => OpeningMissing), { loading });
 const C2cPoints = dynamic(() => import("./RefugePoints").then((module) => module.C2cPoints).catch(() => OpeningMissing), { loading });
+const RefugeBooking = dynamic(() => import("./RefugeBooking").catch(() => ({ default: () => null })), { loading });
 const RefugeOpening = dynamic(() => import("./RefugeOpening").catch(() => ({ default: OpeningMissing })), { loading });
 const HOME = "https://www.refuges.info/";
 /** Au-delà, le commentaire se replie : la fiche reste courte à l'ouverture. */
@@ -97,6 +100,7 @@ function Sheet({ open, onBack, onShow, kept, onKeep }: { open: OpenHut; onBack: 
           : <button type="button" className="button button-primary" onClick={() => onKeep(hut)}>{fr.refuges.keep}</button>)}
       <button type="button" className="button" onClick={() => onShow(hut)}>{fr.refuges.show}</button>
       {open.opening && <RefugeOpening opening={open.opening} state={hut.state} />}
+      {providers.catalogue.enabled && !closedForBooking(hut.state) && <RefugeBooking key={hut.id} hut={hut} />}
       {open.step === "asking" && <p role="status" className="hint">{fr.refuges.sheetAsking}</p>}
       {open.step === "failed" && <p role="alert" className="notice">{fr.refuges.sheetFailed}</p>}
       {open.step === "found" && (

@@ -190,6 +190,36 @@ test.describe("réseau coupé en cours de page", () => {
   });
 });
 
+/** Catalogue inventé : la même fiche que le gîte de refuges.info, avec sa page de réservation. */
+async function catalogueWithBooking(page: Page) {
+  const hut = {
+    id: "r1", name: "Gîte Imaginaire", otherNames: [], category: "refuge", lat: 46.005, lng: 9.6, altitude: 2100, countries: ["CH"], region: null, massif: null,
+    references: [{ source: "refuges.info", ref: "1", url: null, sourceDate: null, collectedOn: "2026-12-20" }],
+    claims: [{ field: "siteReservation", value: "https://exemple.invalid/resa", source: "osm", sourceDate: "2026-12-20", collectedOn: "2026-12-20", confirmedOn: null, author: null, level: "declare", validDays: null }],
+    missingSince: null,
+  };
+  await page.route("**/data/refuges/**", (route) => {
+    const file = new URL(route.request().url()).pathname.split("/").pop()!;
+    return route.fulfill({ json: file === "index.json" ? { cells: { N46E009: 1 }, dataDate: "2026-12-23" } : { structures: [hut] } });
+  });
+}
+
+for (const closed of [false, true]) {
+  test(`fiche d'un refuge ${closed ? "fermé : aucun lien de réservation" : "sans état : le lien de réservation"}`, async ({ page, network }) => {
+    await catalogueWithBooking(page);
+    if (closed) network.down.add("refuges-closed");
+    await openPlaces(page);
+    await around(page).click();
+    await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
+    const sheet = section(page).getByRole("article", { name: "Gîte Imaginaire" });
+    await expect(sheet).toContainText("Commune fictive");
+    const link = sheet.getByRole("link", { name: /réserver/ });
+    if (!closed) return expect(link).toHaveAttribute("href", "https://exemple.invalid/resa");
+    await page.waitForTimeout(800);
+    await expect(link).toHaveCount(0);
+  });
+}
+
 test("les commentaires en panne ne cachent pas la fiche", async ({ page, network }) => {
   await openPlaces(page);
   network.down.add("refuges-comments");
