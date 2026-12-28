@@ -240,12 +240,14 @@ export function readStructure({ element, countries, region }: Found, collectedOn
       const found = keys.map((key) => ({ key, value: text(tags[key]) ? read(text(tags[key])) : null })).find((entry) => entry.value);
       return found?.value ? [claim(field, { keys: [found.key], value: found.value })] : [];
     }),
-    ...readCard(tags).map((stated) => claim("carte", stated)),
-    ...SERVICES.flatMap((service) => readService(service, tags).map((stated) => claim(service.field, stated))),
+    ...readCard(tags).map((reading) => claim("carte", reading)),
+    ...SERVICES.flatMap((service) => readService(service, tags).map((reading) => claim(service.field, reading))),
   ];
-  // Une même valeur lue deux fois : une seule information, la confirmée de préférence.
-  const same = (a: Claim) => (b: Claim) => a.field === b.field && a.value === b.value;
-  const claims = stated.filter((one) => one === (stated.find((other) => same(one)(other) && other.confirmedOn) ?? stated.find(same(one))));
+  // Une même valeur lue plusieurs fois : une seule information, la confirmation la plus récente ; à égalité, la première.
+  const latest = (one: Claim) => stated
+    .filter((other) => other.field === one.field && other.value === one.value)
+    .reduce((kept, other) => ((other.confirmedOn ?? "") > (kept.confirmedOn ?? "") ? other : kept));
+  const claims = stated.filter((one) => one === latest(one));
 
   const ref = `${element.type}/${element.id}`;
   const references: Reference[] = [{ source: "osm", ref, url: `https://www.openstreetmap.org/${ref}`, sourceDate, collectedOn }];

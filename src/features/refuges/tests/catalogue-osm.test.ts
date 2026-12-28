@@ -310,6 +310,17 @@ describe("champs du modèle", () => {
   });
 
   it.each([
+    [{ "payment:credit_cards": "no", "check_date:payment:credit_cards": "2026-06-01", "payment:debit_cards": "no", "check_date:payment:debit_cards": "2024-01-01", "payment:cash": "only", "check_date:payment:cash": "2026-05-01" }, "carte", "non", "2026-05-01"],
+    [{ "payment:cards": "no", "check_date:payment:cards": "2024-01-01", "payment:cash": "only", "check_date:payment:cash": "2026-05-01" }, "carte", "non", "2026-05-01"],
+    [{ food: "yes", "check_date:food": "2026-06-01", dinner: "yes", "check_date:dinner": "2026-05-01" }, "repas", "oui", "2026-06-01"],
+    [{ food: "yes", "check_date:food": "2026-05-01", dinner: "yes", "check_date:dinner": "2026-06-01" }, "repas", "oui", "2026-06-01"],
+    [{ fireplace: "yes", "check_date:fireplace": "2026-03-01", stove: "yes", "check_date:stove": "2026-06-01" }, "chauffage", "oui", "2026-06-01"],
+  ] as [Record<string, string>, string, string, string][])("la même valeur lue plusieurs fois garde la confirmation la plus récente : %o", (tags, field, value, date) => {
+    const claims = read({ tourism: "alpine_hut", ...tags }).claims.filter((c) => c.field === field);
+    expect(claims.map((c) => [c.value, c.confirmedOn])).toEqual([[value, date]]);
+  });
+
+  it.each([
     ["chauffage", "fireplace", "stove"],
     ["carte", "payment:credit_cards", "payment:debit_cards"],
   ])("%s : un « non » qui tient à deux balises n'est vérifié que si les deux le sont, à la plus ancienne des deux dates", (field, first, second) => {
@@ -319,6 +330,13 @@ describe("champs du modèle", () => {
     expect(confirmedOn({ [`check_date:${first}`]: "2026-06-01", [`check_date:${second}`]: "2026-03-01" })).toEqual([["non", "2026-03-01"]]);
     expect(confirmedOn({ check_date: "2026-05-01" })).toEqual([["non", "2026-05-01"]]);
     expect(confirmedOn({ check_date: "2026-05-01", [`check_date:${first}`]: "2026-06-01" })).toEqual([["non", "2026-05-01"]]);
+    expect(confirmedOn({ [`check_date:${first}`]: "2026-03-01", [`check_date:${second}`]: "2026-06-01" })).toEqual([["non", "2026-03-01"]]);
+    // Une date postérieure à la collecte, ou illisible, ne vérifie rien, et ne retombe pas sur la date globale.
+    for (const unusable of ["2027-01-01", "2026-13-45"]) {
+      for (const [bad, good] of [[first, second], [second, first]]) {
+        expect(confirmedOn({ check_date: "2026-05-01", [`check_date:${bad}`]: unusable, [`check_date:${good}`]: "2026-06-01" })).toEqual([["non", null]]);
+      }
+    }
   });
 
   it("durées de validité", () => {
