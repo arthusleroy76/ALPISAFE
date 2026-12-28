@@ -2,6 +2,7 @@
  * Les valeurs qu'OpenStreetMap a remplacées d'un import au suivant. Ni une apparition ni une disparition : une valeur
  * qui n'est plus écrite n'est pas un « non », et une de nos règles de lecture peut l'avoir retirée.
  */
+import { parseOpeningHours } from "@/features/refuges/logique/opening";
 import { isDay } from "@/shared/validation/read";
 import { fitsNature, SERVICE_FIELDS, STATE_VALUES, type Claim, type ClaimField, type StateField } from "./claims";
 import type { Change, Structure } from "./structure";
@@ -15,7 +16,19 @@ const TRACKED: ClaimField[] = [
 const valuesOf = (claims: Claim[], field: ClaimField) =>
   [...new Set(claims.filter((claim) => claim.source === "osm" && claim.field === field && claim.value !== "inconnu").map((claim) => claim.value))].sort();
 
-const same = (a: string[], b: string[]) => a.length === b.length && a.every((value, n) => value === b[n]);
+/** Pour la période habituelle, les périodes lues ; le texte écrit quand elles ne sont pas lisibles. */
+function meaningOf(field: ClaimField, value: string): string {
+  const read = field === "periodeHabituelle" ? parseOpeningHours(value) : null;
+  if (read === null) return value;
+  if (read === "always") return "toujours";
+  return read.map(({ from, fromDay, to, toDay }) => `${from}.${fromDay}-${to}.${toDay}`).sort().join(";");
+}
+
+/** Vrai quand un ensemble contient l'autre : des valeurs ajoutées ou retirées, aucune remplacée. */
+function nested(field: ClaimField, a: string[], b: string[]): boolean {
+  const [x, y] = [a, b].map((values) => new Set(values.map((value) => meaningOf(field, value))));
+  return x.size > 0 && y.size > 0 && ([...x].every((value) => y.has(value)) || [...y].every((value) => x.has(value)));
+}
 
 const osmDates = ({ references }: Structure) =>
   new Map(references.filter((reference) => reference.source === "osm").map((reference) => [reference.ref, reference.sourceDate]));
@@ -48,7 +61,7 @@ export function changesBetween(before: Structure, now: Structure): Change[] {
   const publishable = before.claims.filter((claim) => fitsNature(claim, now.category));
   return TRACKED.flatMap((field): Change[] => {
     const [from, to] = [valuesOf(before.claims, field), valuesOf(now.claims, field)];
-    if (!from.length || !to.length || same(from, to) || same(valuesOf(publishable, field), to)) return [];
+    if (!from.length || !to.length || nested(field, from, to) || nested(field, valuesOf(publishable, field), to)) return [];
     return [{ field, source: "osm", from, to, ...dates }];
   });
 }

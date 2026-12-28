@@ -26,6 +26,10 @@ const moved = (before: Structure, now: Structure) => {
   return distanceM(before, now) <= MOVED_M && sameName(before, now);
 };
 
+/** La première borne ne compte pas : elle dépend de l'ancienneté des données relues. */
+const sameChange = (a: Change, b: Change) =>
+  a.field === b.field && a.by === b.by && a.to.join("\n") === b.to.join("\n");
+
 /** Case non relue : ce que le candidat ne porte pas n'est pas perdu. */
 const keeping = (now: Structure, before: Structure): Structure => ({
   ...now,
@@ -69,7 +73,8 @@ export function applyRegistry(
     if (before?.missingSince) returned.push(before.id);
     if (before) {
       // Comparé au candidat tel que lu : complété par `keeping`, il mêlerait valeurs relues et non relues.
-      const changes = changesBetween(before, now);
+      // Une relecture de données plus anciennes, puis des récentes, redonne un changement déjà noté.
+      const changes = changesBetween(before, now).filter((change) => !before.history?.some((noted) => sameChange(noted, change)));
       recorded.push(...changes.map((change) => ({ id: before.id, name: now.name, ...change })));
       const history = newestFirst([...changes, ...(before.history ?? [])]);
       return { ...(isRead(before) ? now : keeping(now, before)), id: before.id, missingSince: null, ...(history.length && { history }) };

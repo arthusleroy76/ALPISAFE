@@ -39,6 +39,9 @@ type Change = {
 - Les objets sont comparés un à un par leur référence. Seuls ceux dont la date a avancé bornent le changement : `after` est la plus ancienne de leurs dates d'avant, `by` la plus récente de leurs dates d'après. Un objet resté tel quel, même plus récent, ne borne rien. Avec un seul objet, ce sont ses deux dates.
 - Une date absente ou mal formée ne permet pas de dire qu'elle a avancé. Si aucune date connue n'a avancé, rien n'est enregistré. Si une date a avancé mais qu'un autre objet de la fiche n'avait pas de date avant, `after` vaut `null` (« au plus tard le »), puisque le changement peut venir de cet objet.
 - La valeur `inconnu` compte comme une valeur absente.
+- Quand l'ensemble d'avant contient celui d'après, ou l'inverse, des valeurs ont seulement été ajoutées ou retirées : rien n'est enregistré, le bloc dirait « remplacée » à tort (relecture du 28/12/2026).
+- La période habituelle se compare sur les périodes lues, sans leur ordre ni leur écriture (« Jun-Sep » et « Jun-Sep 00:00-24:00 » sont les mêmes). Un texte illisible se compare tel qu'écrit.
+- Un changement déjà noté (même champ, mêmes nouvelles valeurs, même date `by`) n'est pas noté une seconde fois : cela arrive quand des données plus anciennes (cache, miroir en retard) sont relues entre deux imports récents. La première borne gardée est celle de la première note.
 - Une valeur que la règle sur la nature du lieu ne laisserait plus publier (cuisine, nuitée gratuite, pas fermé à clé sur un refuge) ne fait pas à elle seule un changement, même à côté d'une autre valeur gardée.
 - Case non relue : la fiche d'avant est comparée à ce qui vient d'être lu, avant d'être complétée. Un objet resté dans la case non lue fait donc échouer la condition 1.
 

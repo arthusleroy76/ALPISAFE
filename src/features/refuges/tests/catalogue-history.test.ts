@@ -50,7 +50,23 @@ describe("ce qui est enregistré", () => {
     const list = (...values: string[]) => values.map((value) => of("capacite", value));
     expect(changed(list("40", "52"), list("52", "40", "40"))).toEqual([]);
     expect(changed(list("52", "40"), list("60", "40"))).toEqual([["capacite", ["40", "52"], ["40", "60"]]]);
-    expect(changed(list("40", "52"), list("52"))).toEqual([["capacite", ["40", "52"], ["52"]]]);
+  });
+
+  it("une valeur seulement ajoutée ou retirée d'un ensemble : rien n'a été remplacé", () => {
+    const list = (...values: string[]) => values.map((value) => of("capacite", value));
+    expect(changed(list("6"), list("6", "97"))).toEqual([]);
+    expect(changed(list("40", "52"), list("52"))).toEqual([]);
+  });
+
+  it("période habituelle : les périodes comptent, pas leur ordre ni leur écriture", () => {
+    const period = (from: string, to: string) => changed([of("periodeHabituelle", from)], [of("periodeHabituelle", to)]);
+    expect(period("Jun-Sep", "Jun-Sep 00:00-24:00")).toEqual([]);
+    expect(period("Jun-Sep; Dec-Apr", "Dec-Apr, Jun-Sep")).toEqual([]);
+    expect(period("Jun 15-30", "Jun 15-Jun 30")).toEqual([]);
+    expect(period("Jun-Sep", "Jun-Oct")).toEqual([["periodeHabituelle", ["Jun-Sep"], ["Jun-Oct"]]]);
+    // Illisible d'un côté : le texte tel qu'écrit fait foi.
+    expect(period("Jun-Sep", "Jun-Sep 08:00-18:00")).toHaveLength(1);
+    expect(period("sur demande", "Sur demande")).toHaveLength(1);
   });
 
   it("une autre source qu'OpenStreetMap n'est pas suivie", () => {
@@ -101,6 +117,9 @@ describe("ce qui est enregistré", () => {
   it("un objet sans date avant : la première borne est inconnue ; si aucune date connue n'avance, rien", () => {
     expect(changesBetween(pair("2026-01-01", null, "40"), pair("2026-05-01", "2026-06-01", "52")))
       .toMatchObject([{ after: null, by: "2026-06-01" }]);
+    // Un objet sans date ni avant ni après ne donne pas la seconde borne.
+    expect(changesBetween(pair("2026-01-01", null, "40"), pair("2026-05-01", null, "52")))
+      .toMatchObject([{ after: null, by: "2026-05-01" }]);
     expect(changesBetween(pair("2026-01-01", null, "40"), pair("2026-01-01", "2026-06-01", "52"))).toEqual([]);
   });
 
@@ -131,6 +150,22 @@ describe("registre", () => {
     const again = run([now], first.structures);
     expect(again.structures[0].history).toEqual(first.structures[0].history);
     expect(again.recorded).toEqual([]);
+  });
+
+  it.each([["40", BEFORE], ["40", "2026-05-01"], ["30", "2026-05-01"]])(
+    "données plus anciennes (%s au %s) puis relecture : le changement n'est pas noté deux fois", (capacity, date) => {
+      const old = run([at(date, [of("capacite", capacity), of("eau", "oui")])], first.structures);
+      const again = run([now], old.structures);
+      expect(again.structures[0].history).toEqual(first.structures[0].history);
+      expect(again.recorded).toEqual([]);
+    });
+
+  it("une seconde valeur sous la même date de la source reste notée", () => {
+    const one = structure({ id: "r000000000001", references: [object("node/1", BEFORE), object("node/2", BEFORE)], claims: [of("capacite", "40")] });
+    const step = (two: string, value: string) =>
+      structure({ references: [object("node/1", AFTER), object("node/2", two)], claims: [of("capacite", value)] });
+    const next = run([step(AFTER, "60")], run([step(BEFORE, "52")], [one]).structures);
+    expect(next.structures[0].history!.map((c) => c.to)).toEqual([["60"], ["52"]]);
   });
 
   it("le plus récent d'abord, à dates égales dans l'ordre des champs", () => {
