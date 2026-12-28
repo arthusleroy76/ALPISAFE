@@ -1,5 +1,5 @@
 /**
- * Hauteur et débit des cours d'eau : stations hydrométriques françaises de Hub'Eau, lues par le serveur d'AlpiSafe.
+ * Hauteur et débit des cours d'eau : règles communes à tous les pays, et stations françaises de Hub'Eau, lues par le serveur d'AlpiSafe.
  * Seuils d'affichage fixés par AlpiSafe, pas des seuils scientifiques ; aucune valeur n'est qualifiée (« normal », « fort »).
  * Conditions de la source et conception : `docs/sources-et-licences.md`, `docs/superpowers/specs/2026-12-22-conditions-hors-neige-design.md`.
  */
@@ -13,9 +13,14 @@ export const HYDRO_EXPIRED_SECONDS = 48 * 3600;
 export const HYDRO_CLIENT_TIMEOUT_MS = 25_000;
 
 export type HydroStation = { code: string; label: string; river: string | null; commune: string | null; lat: number; lng: number; influenceNote: string | null };
-/** Hauteur en millimètres, débit en litres par seconde, `measuredAt` en secondes UTC ; `method` : « Mesurée » ou « Calculée » d'après la source. */
-export type HydroReading = { value: number; measuredAt: number; method: string | null };
-export type HydroStationReading = HydroStation & { distanceKm: number; height: HydroReading | null; flow: HydroReading | null };
+/**
+ * Hauteur en millimètres, débit en litres par seconde, `measuredAt` en secondes UTC ; `method` : « Mesurée » ou « Calculée » d'après la source.
+ * `flaggedOld` : la source signale elle-même une valeur de plus de 24 h, quelle que soit l'heure d'envoi.
+ */
+export type HydroReading = { value: number; measuredAt: number; method: string | null; flaggedOld?: boolean };
+/** `url` : page officielle quand le pays n'est pas la France ; `tyrol` : station du service hydrographique du Land Tirol. */
+export type AbroadStation = { code: string; label: string; river: string | null; lat: number; lng: number; height: HydroReading | null; flow: HydroReading | null; url: string | null; tyrol?: boolean };
+export type HydroStationReading = { code: string; label: string; river: string | null; commune?: string | null; lat: number; lng: number; influenceNote?: string | null; url?: string | null; tyrol?: boolean; distanceKm: number; height: HydroReading | null; flow: HydroReading | null };
 export type HydroAnswer =
   | { status: "ok"; stations: HydroStationReading[]; radiusKm: number; receivedAt: number }
   | { status: "none"; radiusKm: number }
@@ -95,7 +100,7 @@ export function distanceKm(a: Point, b: Point): number {
 }
 
 /** Les plus proches d'abord, dans le rayon : la liste de la source n'est pas triée. */
-export function nearestStations(point: Point, stations: HydroStation[], shown = HYDRO_SHOWN, radiusKm = HYDRO_RADIUS_KM): Array<HydroStation & { distanceKm: number }> {
+export function nearestStations<T extends Point>(point: Point, stations: T[], shown = HYDRO_SHOWN, radiusKm = HYDRO_RADIUS_KM): Array<T & { distanceKm: number }> {
   return stations
     .map((station) => ({ ...station, distanceKm: distanceKm(point, station) }))
     .filter((station) => station.distanceKm <= radiusKm)
@@ -103,12 +108,27 @@ export function nearestStations(point: Point, stations: HydroStation[], shown = 
     .slice(0, shown);
 }
 
+/** Distance au plus proche segment d'une ligne de points `[longitude, latitude]`, à plat autour du point : juste à quelques dizaines de kilomètres. */
+export function distanceToLineKm(point: Point, line: ReadonlyArray<readonly number[]>): number {
+  const kmPerDegree = radians(1) * EARTH_KM;
+  const flat = ([lng, lat]: readonly number[]) => [(lng - point.lng) * kmPerDegree * Math.cos(radians(point.lat)), (lat - point.lat) * kmPerDegree];
+  let best = Infinity;
+  for (let i = 0; i < line.length; i += 1) {
+    const [ax, ay] = flat(line[i]);
+    const [bx, by] = flat(line[i + 1] ?? line[i]);
+    const length = (bx - ax) ** 2 + (by - ay) ** 2;
+    const along = length === 0 ? 0 : Math.min(Math.max(-(ax * (bx - ax) + ay * (by - ay)) / length, 0), 1);
+    best = Math.min(best, Math.hypot(ax + along * (bx - ax), ay + along * (by - ay)));
+  }
+  return best;
+}
+
 export type ReadingAge = "recent" | "old" | "expired" | "none";
 export function describeReading(reading: HydroReading | null, nowSeconds: number): ReadingAge {
   if (!reading) return "none";
   const age = nowSeconds - reading.measuredAt;
   if (age > HYDRO_EXPIRED_SECONDS) return "expired";
-  return age > HYDRO_OLD_SECONDS ? "old" : "recent";
+  return age > HYDRO_OLD_SECONDS || reading.flaggedOld ? "old" : "recent";
 }
 
 const FR = (value: number, digits: number) => value.toLocaleString("fr-FR", { minimumFractionDigits: digits, maximumFractionDigits: digits });

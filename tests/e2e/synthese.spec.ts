@@ -113,6 +113,10 @@ async function offSnowAnswers(page: Page) {
       },
     });
   });
+  await page.route("**/api/hydro/fr/vigilance**", (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ json: { status: "none", publishedAt: Math.floor(Date.now() / 1000), radiusKm: 15, receivedAt: Date.now() } });
+  });
   await page.route("https://api.open-meteo.com/**", (route) => {
     if (!new URL(route.request().url()).searchParams.has("past_days")) return route.fallback();
     asked.push(route.request().url());
@@ -148,9 +152,10 @@ test("débits et gel : repliés, rien ne part avant leurs boutons, puis le dépa
   // Un lien ouvert dans le même onglet ferait perdre une préparation pas encore enregistrée.
   for (const link of await offSnow(page).getByRole("link").all()) await expect(link).toHaveAttribute("target", "_blank");
 
-  expect(asked).toHaveLength(2);
-  const [hydro, ice] = asked.map((url) => Object.fromEntries(new URL(url).searchParams));
+  expect(asked).toHaveLength(3);
+  const [hydro, vigilance, ice] = asked.map((url) => Object.fromEntries(new URL(url).searchParams));
   expect(hydro).toMatchObject({ lat: "45", lng: "6" });
+  expect(vigilance).toMatchObject({ lat: "45", lng: "6" });
   expect(ice).toMatchObject({ latitude: "45.0000", longitude: "6.0000", elevation: "1000" });
 });
 
@@ -168,7 +173,7 @@ test("débits et gel : les réponses restent quand on replie ou change d'étape 
   await goToStep(page, "Itinéraire");
   await openOffSnow(page);
   await expect(page.getByTestId("hydro-list")).toBeVisible();
-  expect(asked).toHaveLength(1);
+  expect(asked).toHaveLength(2);
 });
 
 test("débits et gel : ouverts avec leurs résultats, accessibles et sans débordement à 375 px", async ({ page }) => {

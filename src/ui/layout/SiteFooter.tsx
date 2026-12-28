@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { mainNav } from "@/ui/layout/nav";
 import { toolPages } from "@/ui/layout/outils";
-import { providers } from "@/shared/providers";
+import { providers, waterAvailable } from "@/shared/providers";
 
 /** Pied de page en petits blocs : ce qu'est AlpiSafe, ses pages, ses sources. */
 export function SiteFooter({ className }: { className?: string } = {}) {
@@ -9,7 +9,7 @@ export function SiteFooter({ className }: { className?: string } = {}) {
     { href: "/fr/sources", label: "Sources et données" },
     { href: "/fr/securite", label: "Sécurité et limites" },
     { href: "/fr/outils", label: "Tous les outils" },
-    ...toolPages({ weather: providers.weather.enabled, refuges: providers.refuges.enabled, conditions: providers.hubeau.enabled || providers.weather.enabled }).map(({ path, label }) => ({ href: path, label })),
+    ...toolPages({ weather: providers.weather.enabled, refuges: providers.refuges.enabled, conditions: waterAvailable || providers.weather.enabled }).map(({ path, label }) => ({ href: path, label })),
     { href: "/fr/mentions-legales", label: "Mentions légales" },
   ];
   return (

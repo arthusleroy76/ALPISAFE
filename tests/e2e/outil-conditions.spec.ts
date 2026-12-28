@@ -17,6 +17,7 @@ async function hydro(page: Page, body: unknown, status = 200) {
     asked.push(route.request().url());
     return route.fulfill({ status, json: body });
   });
+  await page.route("**/api/hydro/fr/vigilance**", (route) => route.fulfill({ json: { status: "none", publishedAt: hours(0), radiusKm: 15, receivedAt: Date.now() } }));
   return asked;
 }
 
@@ -77,7 +78,8 @@ test("les stations : valeur, date et heure de la mesure, source, lien officiel, 
   const section = page.getByTestId("hydro-section");
   await expect(section).toContainText("Une station en aval ne dit pas le débit dans le canyon");
   await expect(section).toContainText("Un orage ou une fonte en amont");
-  await expect(section).toContainText("Les lâchers d’eau des barrages");
+  await expect(section).toContainText("En aval d’une centrale ou d’un barrage, l’eau peut monter en quelques minutes");
+  await expect(section).toContainText("Sous une prise d’eau, le lit peut être presque vide");
   await expect(section).toContainText("Licence Ouverte Etalab 2.0");
   expect(asked).toHaveLength(1);
   const url = new URL(asked[0]);
@@ -114,24 +116,120 @@ test("aucune station proche : on le dit, sans rien afficher à la place", async 
   await hydro(page, { status: "none", radiusKm: 15 });
   await chooseStart(page);
   await page.getByRole("button", { name: "Chercher les stations proches" }).click();
-  await expect(page.getByTestId("hydro-none")).toContainText("Aucune station hydrométrique en service dans un rayon de 15 km");
-  await expect(page.getByTestId("hydro-list")).toHaveCount(0);
+  await expect(page.getByTestId("hydro-none-fr")).toContainText("Cherché chez Hub’Eau dans un rayon de 15 km");
+  await expect(page.getByTestId("hydro-list-fr")).toHaveCount(0);
 });
 
-test("hors de France : le dit, avec le lien de l'OFEV pour la Suisse", async ({ page }) => {
-  await hydro(page, { status: "out" });
-  await chooseStart(page);
-  await page.getByRole("button", { name: "Chercher les stations proches" }).click();
-  await expect(page.getByTestId("hydro-out")).toContainText("hors de France");
+/** Un départ fictif hors de France, donné par une trace GPX d'un seul point. */
+async function chooseAbroad(page: Page, lat: number, lng: number) {
+  await page.goto(PATH);
+  const gpx = `<?xml version="1.0"?><gpx version="1.1" creator="test"><trk><name>Départ fictif</name><trkseg><trkpt lat="${lat}" lon="${lng}"></trkpt><trkpt lat="${lat}" lon="${lng + 0.001}"></trkpt></trkseg></trk></gpx>`;
+  await page.getByLabel("Ou une trace GPX").setInputFiles({ name: "depart-fictif.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(gpx) });
+  await expect(page.getByTestId("chosen-start")).toContainText("Départ fictif");
+}
+
+async function relays(page: Page, bodies: Record<string, { status?: number; json: unknown }>) {
+  const asked: string[] = [];
+  await page.route("**/api/hydro/**", (route) => {
+    const path = new URL(route.request().url()).pathname.replace("/api/hydro/", "");
+    asked.push(path);
+    return route.fulfill(bodies[path] ?? { status: 500, json: {} });
+  });
+  return asked;
+}
+
+const abroad = (over: Record<string, unknown>) => ({ status: "ok", radiusKm: 15, receivedAt: Date.now(), stations: [{
+  code: "F1", label: "Station fictive", river: "Torrent fictif", lat: 46.97, lng: 11.01, distanceKm: 4.2, height: null, flow: { value: 3580, measuredAt: hours(0.5), method: null },
+  url: "https://ehyd.gv.at", ...over,
+}] });
+
+const search = (page: Page) => page.getByRole("button", { name: "Chercher les stations proches" }).click();
+
+test("près d'une frontière : les deux pays répondent, chacun avec sa source, et la panne de l'un n'efface pas l'autre", async ({ page }) => {
+  const asked = await relays(page, { at: { json: abroad({ tyrol: true, height: { value: 720, measuredAt: hours(0.5), method: null } }) }, "it-bz": { status: 502, json: { status: "failed" } } });
+  await chooseAbroad(page, 46.97, 11.01);
+  expect(asked).toEqual([]);
+  await search(page);
+  const austria = page.getByTestId("hydro-list-at");
+  await expect(austria).toContainText("Autriche : stations les plus proches");
+  await expect(austria).toContainText("Débit : 3,58 m³/s, mesure du");
+  await expect(austria).toContainText("Niveau à l’échelle : 0,72 m");
+  await expect(austria.getByRole("link", { name: "Datenquelle: ehyd.gv.at" })).toBeVisible();
+  await expect(austria).toContainText("CC BY 4.0");
+  await expect(austria).toContainText("ne peut pas avertir des crues locales dues aux orages");
+  await expect(page.getByTestId("hydro-failed-it-bz")).toContainText("Aucune réponse lisible de la province de Bolzano");
+  await expect(page.getByTestId("hydro-section")).toContainText("ce n’est pas la profondeur de l’eau");
+  expect(asked.sort()).toEqual(["at", "it-bz"]);
+});
+
+test("en Suisse : liste vide, on dit où l'on a cherché, sans vigilance française", async ({ page }) => {
+  const asked = await relays(page, { ch: { json: { status: "none", radiusKm: 15 } } });
+  await chooseAbroad(page, 46.02, 7.75);
+  await search(page);
+  await expect(page.getByTestId("hydro-none-ch")).toContainText("Cherché chez l’OFEV dans un rayon de 15 km");
   await expect(page.getByRole("link", { name: "Stations de l’OFEV (hydrodaten.admin.ch)" })).toBeVisible();
+  await expect(page.getByTestId("vigilance-result")).toHaveCount(0);
+  expect(asked).toEqual(["ch"]);
+});
+
+test("loin de tous les territoires couverts : rien n'est demandé et la page le dit", async ({ page }) => {
+  const asked = await relays(page, {});
+  await chooseAbroad(page, 41.39, 2.17);
+  await search(page);
+  await expect(page.getByTestId("hydro-out")).toContainText("rien n’a été demandé");
+  expect(asked).toEqual([]);
+});
+
+const bulletin = (level: number, publishedAt = hours(0)) => ({
+  status: "ok", publishedAt, radiusKm: 15, receivedAt: Date.now(), sections: [{ code: "AN41", name: "Arc fictif", level, distanceKm: 1.4 }],
+});
+
+test("vigilance crues : niveau en mots, définition officielle, portée, © VIGICRUES", async ({ page }) => {
+  await relays(page, { fr: { json: { status: "none", radiusKm: 15 } }, "fr/vigilance": { json: bulletin(2) } });
+  await chooseStart(page);
+  await search(page);
+  const result = page.getByTestId("vigilance-result");
+  await expect(result).toContainText("Vigilance crues du tronçon Arc fictif, à 1,4 km : niveau 2 sur 4 (jaune), publié le");
+  await expect(result).toContainText("Risque de crue génératrice de débordements et de dommages localisés");
+  await expect(result).toContainText("pas pour les torrents ni les ravins autour");
+  await expect(result).toContainText("© VIGICRUES, dernière mise à jour le");
+});
+
+test("vigilance au niveau 1 : ni couleur verte ni « pas de vigilance »", async ({ page }) => {
+  await relays(page, { fr: { json: { status: "none", radiusKm: 15 } }, "fr/vigilance": { json: bulletin(1) } });
+  await chooseStart(page);
+  await search(page);
+  const result = page.getByTestId("vigilance-result");
+  await expect(result).toContainText("niveau 1 sur 4, publié le");
+  await expect(result).not.toContainText(/\bvert\b|pas de vigilance/i);
+});
+
+test("vigilance de plus de 24 h : le niveau n'est pas affiché", async ({ page }) => {
+  await relays(page, { fr: { json: { status: "none", radiusKm: 15 } }, "fr/vigilance": { json: bulletin(3, hours(30)) } });
+  await chooseStart(page);
+  await search(page);
+  const result = page.getByTestId("vigilance-result");
+  await expect(result).toContainText("a plus de 24 h, son niveau n’est plus affiché");
+  await expect(result).not.toContainText("orange");
+});
+
+test("aucun tronçon surveillé près du point : dit sans conclure, la panne de Vigicrues se dit aussi", async ({ page }) => {
+  await relays(page, { fr: { json: { status: "none", radiusKm: 15 } }, "fr/vigilance": { json: { status: "none", publishedAt: hours(0), radiusKm: 15, receivedAt: Date.now() } } });
+  await chooseStart(page);
+  await search(page);
+  await expect(page.getByTestId("vigilance-result")).toContainText("Ça ne dit rien sur les crues.");
+  await page.unroute("**/api/hydro/**");
+  await relays(page, { fr: { json: { status: "none", radiusKm: 15 } } });
+  await search(page);
+  await expect(page.getByTestId("vigilance-failed")).toContainText("Vigicrues n’a pas répondu");
 });
 
 test("la source ne répond pas : message net, aucune valeur à la place", async ({ page }) => {
   await hydro(page, { status: "failed" }, 502);
   await chooseStart(page);
   await page.getByRole("button", { name: "Chercher les stations proches" }).click();
-  await expect(page.getByTestId("hydro-failed")).toContainText("Hub’Eau n’a pas répondu");
-  await expect(page.getByTestId("hydro-list")).toHaveCount(0);
+  await expect(page.getByTestId("hydro-failed-fr")).toContainText("Aucune réponse lisible de Hub’Eau");
+  await expect(page.getByTestId("hydro-list-fr")).toHaveCount(0);
 });
 
 test("repère de gel : tableau du modèle étiqueté, altitude retenue, limites, aucun verdict sur la glace", async ({ page }) => {

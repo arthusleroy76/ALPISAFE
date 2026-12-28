@@ -1,0 +1,166 @@
+{
+ "head": {
+  "vars": [
+   "id",
+   "name",
+   "river",
+   "wkt",
+   "time",
+   "flow"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "id": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2289"
+    },
+    "name": {
+     "type": "literal",
+     "value": "Basel, Rheinhalle"
+    },
+    "river": {
+     "type": "literal",
+     "value": "Rhein"
+    },
+    "wkt": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "POINT(7.61667541986706 47.559425547598934)"
+    },
+    "time": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2026-12-28T02:00:00+01:00"
+    },
+    "flow": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+     "type": "literal",
+     "value": "620.431"
+    }
+   },
+   {
+    "id": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2269"
+    },
+    "name": {
+     "type": "literal",
+     "value": "Blatten"
+    },
+    "river": {
+     "type": "literal",
+     "value": "Lonza"
+    },
+    "wkt": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "POINT(7.817540212689666 46.41890575063785)"
+    },
+    "time": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2025-05-28T14:20:00+01:00"
+    },
+    "flow": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+     "type": "literal",
+     "value": "4.705"
+    }
+   },
+   {
+    "id": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2019"
+    },
+    "name": {
+     "type": "literal",
+     "value": "Brienzwiler"
+    },
+    "river": {
+     "type": "literal",
+     "value": "Aare"
+    },
+    "wkt": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "POINT(8.092031848446195 46.74573701982401)"
+    },
+    "time": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2026-12-28T02:00:00+01:00"
+    },
+    "flow": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+     "type": "literal",
+     "value": "10.977"
+    }
+   },
+   {
+    "id": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2109"
+    },
+    "name": {
+     "type": "literal",
+     "value": "Gsteig"
+    },
+    "river": {
+     "type": "literal",
+     "value": "Lütschine"
+    },
+    "wkt": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "POINT(7.871526412008137 46.66420605490735)"
+    },
+    "time": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2026-12-28T02:00:00+01:00"
+    },
+    "flow": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+     "type": "literal",
+     "value": "4.085"
+    }
+   },
+   {
+    "id": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+     "type": "literal",
+     "value": "2256"
+    },
+    "name": {
+     "type": "literal",
+     "value": "Pontresina"
+    },
+    "river": {
+     "type": "literal",
+     "value": "Rosegbach"
+    },
+    "wkt": {
+     "datatype": "http://www.opengis.net/ont/geosparql#wktLiteral",
+     "type": "literal",
+     "value": "POINT(9.898147559961213 46.489891077335876)"
+    },
+    "time": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2026-12-28T02:00:00+01:00"
+    },
+    "flow": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#decimal",
+     "type": "literal",
+     "value": "2.937"
+    }
+   }
+  ]
+ }
+}
