@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AttachRequests } from "./AttachRequests";
 import { HutDeclarations } from "./HutDeclarations";
 import { createCatalogue } from "@/features/refuges/donnees/catalogue";
 import { guardianSpace } from "@/features/refuges/donnees/declarations";
@@ -106,6 +107,10 @@ function Huts({ email }: { email: string }) {
   );
   const onDone = () => setLost(null);
 
+  /** Relit le droit sans repasser par « Chargement… » ; en échec, l'écran garde ce qu'il montre. */
+  const refresh = () => void read().then(({ outcome, habilitations }) => {
+    if (outcome === "ok") setSpace({ status: "ok", habilitations });
+  });
   const huts: GuardedHut[] = space.status === "ok" ? guardedHuts(space.habilitations, movedIn(catalogue)) : [];
   const moved = movedIn(catalogue);
   const open = huts.length === 1 ? huts[0] : huts.find((hut) => selected !== null && designates(hut, selected, moved));
@@ -136,7 +141,7 @@ function Huts({ email }: { email: string }) {
       ) : huts.length === 0 ? (
         <>
           <p>{t.none}</p>
-          <p className="gardien-meta">{t.noneHelp(email)}</p>
+          <p className="gardien-meta">{t.noneHelp}</p>
         </>
       ) : open ? (
         <>
@@ -165,6 +170,22 @@ function Huts({ email }: { email: string }) {
             })}
           </ul>
         </>
+      )}
+      {space.status === "ok" && (
+        <AttachRequests
+          email={email}
+          folded={huts.length > 0}
+          rights={{
+            holds: (structure, role) => space.habilitations.some((h) => h.role === role && (moved[h.structure] ?? h.structure) === (moved[structure] ?? structure)),
+            refresh,
+          }}
+          catalogue={{
+            status: catalogue.status,
+            points: catalogue.status === "ok" ? [...catalogue.points.values()] : [],
+            describe: (structure) => describe(catalogue, moved[structure] ?? structure),
+            retry: () => retryCatalogue(() => { wantsTitle.current = true; }),
+          }}
+        />
       )}
     </div>
   );

@@ -33,6 +33,7 @@ export const frExplorateur = {
   privacy: "Ton fichier reste sur ton appareil.",
   privacyMore: "AlpiSafe ne l'envoie nulle part. La carte, elle, demande aux fournisseurs les images de la zone affichée.",
   imported: "Trace chargée sur la carte.",
+  compareRelief: "Comparer avec le relief",
   webcams: {
     title: "Webcams",
     sent: "Webcams recensées par Windy, dans les Alpes et les Pyrénées. Quand tu lances la recherche, le centre de la carte, arrondi à environ 1 km, part chez Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit ton adresse de connexion.",

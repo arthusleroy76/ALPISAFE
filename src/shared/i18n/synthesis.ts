@@ -51,7 +51,7 @@ export const synthesisTexts = {
     none: (source: string) => `${source} : aucun bulletin pour ce point. Rien n’est comblé à la place.`,
     unreachable: (source: string) => `${source} : le bulletin n’a pas pu être lu pour l’instant. Rien n’est comblé à la place.`,
     noFrance: "Bulletin français : choisis un massif pour le lire.",
-    track: (min: number, max: number) => `Ta trace va de ${min} à ${max} m (altitudes du fichier).`,
+    track: (min: number, max: number, relief: boolean) => `Ta trace va de ${min} à ${max} m (altitudes ${relief ? "du relief" : "du fichier"}).`,
     trackNoElevation: "Altitudes de ta trace : inconnues, le fichier n’en a pas.",
     trackAspects: (list: string[], at: string, slope: number) => `Versants à ${slope}° ou plus sous ta trace, d’après le modèle de relief (${at}) : ${list.join(", ")}.`,
     trackAspectsNone: (at: string, slope: number) => `Non repéré par ce calcul (un point tous les 100 m, sous la trace seulement, versants à ${slope}° ou plus, ${at}) : un couloir court ou une pente au-dessus de la trace peut échapper au calcul.`,

@@ -57,6 +57,8 @@ Dernier contrôle : **29 novembre 2026** ; recherche de lieux, échelles de cota
 | Meteotrentino (`dati.meteotrentino.it/service.asmx/getLastDataOfMeteoStation`), relayé par `/api/neige/it-tn`, branché le 27/12/2026 | Hauteur de neige (cm), air (°C), vent et rafale (m/s, convertis en km/h), direction ; 32 stations à neige de la liste figée ; XML d’environ 120 Ko par station (deux jours) | Toutes les 15 minutes | Gratuit, sans clé, aucun quota lu | « Meteotrentino, Provincia autonoma di Trento », CC BY 4.0, avec lien | Une station lue gardée 10 min en mémoire du serveur | `NEXT_PUBLIC_METEOTRENTINO_URL=off` ; panne : message, les autres sources restent |
 | Land Tirol, « Wetterstationsdaten Tirol » (`wiski.tirol.gv.at/lawine/produkte/ogd.geojson`), relayé par `/api/neige/at`, branché le 27/12/2026 | Stations du Lawinenwarndienst Tirol seulement : hauteur de neige et différence sur 24 h, air, vent et rafales (km/h) ; GeoJSON de 184 Ko | Annoncée horaire ; dates par station, à 10 minutes près le 27/12 | Gratuit, sans clé, aucun quota lu | « Land Tirol, Lawinenwarndienst », CC BY 4.0, avec lien | Liste gardée 10 min en mémoire du serveur, rien d’autre | `NEXT_PUBLIC_TYROL_STATIONS_URL=off` ; panne : message, les autres sources restent |
 
+Mapterhorn, usage ajouté le 28/12/2026 (lot 43) : au clic sur « Comparer avec le relief », lecture des tuiles de zoom 12 sous un GPX importé (24 tuiles au plus) ; les altitudes lues peuvent, au choix de la personne, être écrites dans sa sortie et son export GPX. Aucune nouvelle source ni nouvelle condition. L’altimétrie de l’IGN (`data.geopf.fr/altimetrie`) a été étudiée et n’est pas branchée.
+
 Fichiers dérivés versionnés (lecture partagée dans `scripts/lib/terrarium.mjs`) :
 - `scripts/make-visuals.mjs` : `src/ui/composants/hero-contours.json` (illustration) et `public/demo/boucle-fictive.gpx` (**fictif**, altitudes du modèle Mapterhorn).
 - `scripts/make-relief.mjs` : `src/features/accueil/logique/relief-ecrins.json`, relief 3D de l'accueil (secteur de la Barre des Écrins, 6,19 à 6,53 E et 44,83 à 45,05 N, grille 256 × 234 d'environ 105 m, tuiles Mapterhorn au zoom 11, 29/11/2026). Illustration : hauteurs accentuées (× 1,35), annoncées sur la page.
@@ -139,6 +141,13 @@ Code : `src/features/preparation-sorties/logique/sortie/scales.ts`. AlpiSafe ré
 | FFRandonnée effort, technicité, risque | « Guide pratique de cotation des randonnées pédestres », non daté (fichier « 2020 ») ; page publiée le 3/02/2025 | https://www.ffrandonnee.fr/Media/Default/Documents/randonner/Guide-cotation-ffrandonnee-2020.pdf | trois critères de 1 à 5 ; effort par indice IBP (non calculé ici) ; l'écriture « E4 T2 R3 » est la nôtre |
 
 Page d'index du CAS : https://www.sac-cas.ch/fr/formation-et-securite/planification-de-la-course/echelles-de-difficulte/. Non repris : échelle UIAA (le tableau de comparaison proposé par le CAS n'est pas daté et présente des doublons), échelles de ski Toponeige et Labande, échelle autrichienne des via ferrata, raquettes : non vérifiées ou hors activités, la saisie libre reste possible.
+
+## Règles d'horaire et calcul du soleil (lot 36, lus le 28/12/2026)
+Aucune donnée ni texte repris : des valeurs publiées, redites avec les mots d'AlpiSafe, et un lien vers la page.
+- Club alpin allemand, randonnée (https://www.alpenverein.de/artikel/tourenplanung-so-planst-du-deine-bergwanderung_33b4c02b-bb81-492e-be09-8213b2d00649) et hiver (https://www.alpenverein.de/artikel/so-geht-das-tourenplanung-basic-fuer-den-winter_fbf65d15-e68d-455b-99d9-3bf88208c5e3).
+- swisstopo, « time management » (https://www.swisstopo.admin.ch/en/time-management).
+- Lever, coucher, crépuscule : équations de la NOAA (https://gml.noaa.gov/grad/solcalc/calcdetails.html), calculées sur l'appareil ; contrôlées contre l'US Naval Observatory (https://aa.usno.navy.mil/data/api), jamais appelé par le site.
+- Coût nul, aucune clé, aucune requête depuis le site.
 
 ## Non branchées
 
