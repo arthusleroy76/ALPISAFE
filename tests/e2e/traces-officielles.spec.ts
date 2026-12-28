@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { parseOverpassWay } from "../../src/features/itineraires/logique/osm-ways";
+import { routeToGpx } from "../../src/features/itineraires/logique/route-gpx";
 import { expect, importTrack, openMap, searchZone, settled, test } from "./support";
 
 const file = (name: string) => readFileSync(`tests/fixtures/traces/${name}`, "utf8");
@@ -157,4 +159,54 @@ test("filtre de longueur : les tracés mesurés sont filtrés, les autres compt�
   await section(page).getByRole("spinbutton", { name: "Longueur maximum (km)" }).fill("0.1");
   await expect(section(page).getByText("Via Ferrata des Evettes")).toHaveCount(0);
   await expect(section(page).getByRole("checkbox", { name: /sans longueur dans la liste reçue/ })).toBeVisible();
+});
+
+const SKI_WAY = 441792850;
+const SKI_GRADE = "intermediate (OpenStreetMap) : le wiki OSM le rapproche de AD, échelle à ski du CAS";
+const CONTRIBUTED = "Cotation saisie par un contributeur. Elle ne dit rien de la neige ni du danger d’avalanche.";
+type Overpass = { elements: Array<{ type: string; id: number }> };
+const ways = (id?: string | null): Overpass => {
+  const all = JSON.parse(file("overpass-ways.json")) as Overpass;
+  return id ? { ...all, elements: all.elements.filter((element) => element.type === "way" && element.id === Number(id)) } : all;
+};
+
+test("chemins OpenStreetMap cotés, côte à côte : ce seul chemin, échelle et limites écrites", async ({ page }) => {
+  await page.route("**/api/osm?**", (route) => route.fulfill({ json: { status: "ok", data: ways(new URL(route.request().url()).searchParams.get("id")) } }));
+  await openMap(page);
+  await searchZone(page);
+  const list = section(page).getByRole("list", { name: "Itinéraires trouvés" });
+  await list.getByRole("button").filter({ hasText: "Sauce Myrtille" }).click();
+  const fact = section(page).getByRole("article").locator(".route-facts > span").first();
+  // Le pictogramme de l’activité est sur la ligne de son texte, pas seul au-dessus.
+  const [icon, line] = [await fact.locator("svg").boundingBox(), await fact.boundingBox()];
+  expect(line!.height).toBeLessThan(icon!.height * 2);
+  await section(page).getByRole("button", { name: "Revenir à la liste" }).click();
+
+  for (const name of ["Sauce Myrtille", "Via Ferrata des Evettes"]) await list.getByRole("checkbox", { name: `Comparer : ${name}`, exact: true }).check();
+  await section(page).getByRole("button", { name: "Comparer ces 2 itinéraires" }).click();
+  const table = page.getByRole("table", { name: "Itinéraires côte à côte" });
+  const cells = (label: string) => table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: label, exact: true }) }).getByRole("cell");
+  await expect(cells("Cotation (échelle de la source)").nth(0)).toContainText(SKI_GRADE);
+  await expect(cells("Cotation (échelle de la source)").nth(1)).toContainText("3, échelle OpenStreetMap de 0 à 6");
+  await expect(cells("Distance de l’itinéraire").nth(0)).toContainText("longueur de ce seul chemin, pas de la course entière");
+  await expect(cells("Distance de l’itinéraire").nth(1)).toContainText("longueur de ce seul chemin, pas de la course entière");
+  await expect(section(page).getByText(CONTRIBUTED)).toBeVisible();
+  await expect(section(page).getByText("Calculée à plat sur la ligne reçue")).toBeVisible();
+  await expect(section(page).getByText("À ski, cette ligne ne tient compte ni de la neige")).toHaveCount(1);
+  await noAxeViolation(page);
+});
+
+test("chemin OpenStreetMap coté joint à la préparation : « Relire » garde l’échelle et ses limites", async ({ page }) => {
+  const details = parseOverpassWay(ways(String(SKI_WAY)))!;
+  await page.goto("/fr/preparer");
+  await page.getByText("Importer un GPX").click();
+  await page.getByLabel("Fichier .gpx").setInputFiles({ name: "openstreetmap-441792850.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(routeToGpx(details, "2026-12-28")) });
+  await expect(page.getByText("Sauce Myrtille").first()).toBeVisible();
+  await page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: /Relire/ }).click();
+  const block = page.getByRole("region", { name: "Trace lue sur OpenStreetMap" });
+  await expect(block).toContainText(SKI_GRADE);
+  await expect(block).toContainText(CONTRIBUTED);
+  await expect(block).toContainText("À ski, cette ligne ne tient compte ni de la neige");
+  await expect(block).toContainText("Ce n’est pas la date d’un relevé sur le terrain.");
+  await expect(block.getByRole("link", { name: "Voir le chemin sur OpenStreetMap (nouvel onglet)" })).toHaveAttribute("href", "https://www.openstreetmap.org/way/441792850");
 });

@@ -1030,7 +1030,7 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .trace-search .search-line .button { min-height: 44px; }
 .trace-search input[type="search"] { min-height: 44px; min-width: 0; }
 .route-name { display: flex; align-items: center; gap: .4rem; }
-.route-name svg, .route-facts svg { flex: none; vertical-align: -.2em; }
+.route-name svg, .route-facts svg { display: inline; flex: none; vertical-align: -.2em; }
 .route-facts-list { list-style: none; padding: 0; margin: 0; }
 .route-facts-list li { display: flex; align-items: center; gap: .45rem; min-height: 1.6rem; }
 .route-rose { display: flex; align-items: center; gap: .6rem; margin: 0; font-size: .88rem; }

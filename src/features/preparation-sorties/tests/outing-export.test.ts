@@ -241,6 +241,20 @@ describe("fiche de préparation", () => {
     expect(osm).toContain("Date de modification inconnue");
     expect(osm).toContain("seule la partie autour de la zone cherchée est chargée");
   });
+  it("chemin OpenStreetMap coté : échelle, limites et date écrites dans la fiche", () => {
+    const origin: RouteOrigin = {
+      source: "osm-way", id: 441792850, name: "Sauce Myrtille", pageUrl: "https://www.openstreetmap.org/way/441792850",
+      licence: { name: "ODbL", url: "https://opendatacommons.org/licenses/odbl/1-0/", attributionUrl: "https://www.openstreetmap.org/copyright" },
+      modified: "2024-05-02", copied: "2026-12-28", grades: [{ scale: "piste:difficulty (OpenStreetMap)", value: "intermediate" }], cut: false, gaps: false,
+    };
+    const sheetFor = (changes: Partial<RouteOrigin> = {}) => read(buildSheet({ ...input, gpx: { ...climb, origin: { ...origin, ...changes } } }));
+    const contributed = "Cotation saisie par un contributeur. Elle ne dit rien de la neige ni du danger d’avalanche.";
+    expect(sheetFor()).toContain("intermediate (OpenStreetMap) : le wiki OSM le rapproche de AD, échelle à ski du CAS");
+    expect(sheetFor()).toContain(contributed);
+    expect(sheetFor()).toContain("Chemin modifié dans OpenStreetMap le 2 mai 2024. Ce n’est pas la date d’un relevé sur le terrain.");
+    expect(sheetFor()).toContain("À ski, cette ligne ne tient compte ni de la neige");
+    expect(sheetFor({ grades: [] })).not.toContain(contributed);
+  });
   it("nomme les contributeurs camptocamp, sinon renvoie vers la page", () => {
     const origin: RouteOrigin = {
       source: "c2c", id: 845733, name: "Refuge", pageUrl: "https://www.camptocamp.org/routes/845733",
