@@ -1,4 +1,5 @@
 /** Textes propres à l'espace gardien (`/fr/refuges/gardien`). Les champs et les valeurs sont dans `fr-refuges-declarations.ts`. */
+import type { RequestState } from "@/features/refuges/donnees/declarations";
 import type { DeclaredStatus } from "@/features/refuges/logique/declarations";
 
 export const gardien = {
@@ -6,7 +7,7 @@ export const gardien = {
   lede: "Déclare l’état du refuge que tu gardes ou que tu gères.",
   checking: "Vérification de ta session…",
   sessionFailed: "Ta session n’a pas pu être vérifiée. Regarde ta connexion, puis réessaie.",
-  signedOut: "Connecte-toi avec le compte rattaché à ton refuge.",
+  signedOut: "Connecte-toi pour déclarer l’état de ton refuge ou demander ton rattachement.",
   signIn: "Aller à la page Compte",
   loading: "Chargement de tes refuges…",
   spaceFailed: "Tes refuges n’ont pas pu être chargés.",
@@ -15,8 +16,45 @@ export const gardien = {
   declarationsStale: "La base n’a pas pu être relue : ce qui est affiché n’est peut-être plus à jour.",
   retry: "Réessayer",
   none: "Aucun refuge n’est rattaché à ce compte.",
-  noneHelp: (email: string) =>
-    `Si tu gardes ou gères un refuge, AlpiSafe doit d’abord rattacher ton compte (${email}) à ce refuge, à la main. Sans ce rattachement, rien ne peut être déclaré ici, et le site ne permet pas encore de le demander.`,
+  noneHelp: "Si tu gardes ou gères un refuge, demande son rattachement à ton compte. AlpiSafe répond à la main ; sans ce rattachement, rien ne peut être déclaré ici.",
+  attach: {
+    title: "Demander mon rattachement",
+    another: "Demander un autre refuge",
+    search: "Chercher ton refuge",
+    choose: (name: string) => `Choisir ${name}`,
+    chosen: (name: string) => `Refuge choisi : ${name}`,
+    catalogueLoading: "Chargement du catalogue…",
+    catalogueFailed: "Le catalogue des refuges n’a pas pu être chargé : aucun refuge ne peut être choisi.",
+    role: "Ton rôle",
+    message: "Ton lien avec le refuge (facultatif)",
+    messageHelp: "3 à 500 caractères, sans adresse e-mail, lien ni numéro de téléphone.",
+    seen: (email: string) =>
+      `AlpiSafe voit ton adresse e-mail (${email}), le refuge, le rôle et ton message. Le message est effacé après la réponse. Aucun e-mail n’est envoyé : la réponse se lit ici.`,
+    noStructure: "Choisis un refuge dans la liste.",
+    noRole: "Coche ton rôle.",
+    badMessage: "Message refusé : 3 à 500 caractères, sans adresse e-mail, lien ni numéro de téléphone.",
+    send: "Envoyer ma demande",
+    sending: "Envoi…",
+    sent: "Demande envoyée. La réponse se lira ici, dans «\u00a0Mes demandes\u00a0».",
+    mine: "Mes demandes",
+    loading: "Chargement de tes demandes…",
+    loadFailed: "Tes demandes n’ont pas pu être lues.",
+    states: { en_attente: "En attente", acceptee: "Acceptée", refusee: "Refusée", annulee: "Annulée" } satisfies Record<RequestState, string>,
+    requestedOn: (day: string) => `demandé le ${day}`,
+    answeredOn: (day: string) => `réponse le ${day}`,
+    cancelledOn: (day: string) => `annulée le ${day}`,
+    reason: (reason: string) => `Motif : ${reason}`,
+    cancelRequest: "Annuler la demande",
+    keep: "Garder la demande",
+    confirmCancel: "Confirmer l’annulation",
+    cancelled: "Demande annulée.",
+  },
+  search: {
+    none: "Aucun lieu à ce nom dans le catalogue.",
+    found: (count: number) => (count > 1 ? `${count} lieux trouvés.` : "1 lieu trouvé."),
+    more: (count: number) => `Voir plus (${count} ${count > 1 ? "autres lieux" : "autre lieu"})`,
+    picked: (name: string) => `Refuge choisi : ${name}.`,
+  },
   choose: "Choisis un refuge",
   lost: (name: string, place: string) => `Tu n’as plus le droit de modifier «\u00a0${name}\u00a0»${place ? ` (${place})` : ""}.`,
   targetRefused: "Rien n’a été enregistré : ton droit sur cette fiche a changé. Vérifie ce qui est affiché.",
