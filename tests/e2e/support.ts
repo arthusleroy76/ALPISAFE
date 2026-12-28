@@ -148,6 +148,20 @@ function levelsBody(url: URL) {
   });
 }
 
+/** 14 jours inventés : 3 cm de neige à midi trois jours de suite, le reste sec et sous 0 °C. Données fictives. */
+function pastBody(url: URL) {
+  const start = Math.floor(Date.now() / 86_400_000) * 86_400 - 13 * 86_400;
+  const time = Array.from({ length: 14 * 24 }, (_, i) => start + i * 3600);
+  return (url.searchParams.get("elevation") ?? "").split(",").map((elevation) => ({
+    latitude: 45, longitude: 6, elevation: Number(elevation), timezone: "UTC",
+    hourly_units: { time: "unixtime", temperature_2m: "°C", snowfall: "cm", rain: "mm", showers: "mm", wind_gusts_10m: "km/h", wind_direction_10m: "°", freezing_level_height: "m" },
+    hourly: {
+      time, temperature_2m: time.map(() => -5), snowfall: time.map((_, i) => ([84, 108, 132].includes(i) ? 3 : 0)), rain: time.map(() => 0), showers: time.map(() => 0),
+      wind_gusts_10m: time.map((_, i) => (i === 110 ? 80 : 20)), wind_direction_10m: time.map(() => 315), freezing_level_height: time.map(() => 900),
+    },
+  }));
+}
+
 /** Stations et mesures de neige inventées, à la forme du relais d'AlpiSafe. Données fictives, réservées aux parcours. */
 function snowBody(url: URL) {
   const stations = [
@@ -612,6 +626,7 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             const run = Math.floor(Date.now() / 3_600_000) * 3600 - 3 * 3600;
             return route.fulfill({ headers, json: { last_run_initialisation_time: run, last_run_availability_time: run + 5400 } });
           }
+          if (url.searchParams.has("past_days") && url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: pastBody(url) });
           // Étages d'altitude : plusieurs lieux, donc plusieurs latitudes séparées par une virgule.
           if (url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: levelsBody(url) });
           if (url.searchParams.get("hourly")?.includes("cloud_cover_low")) {
