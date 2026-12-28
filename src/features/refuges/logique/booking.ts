@@ -6,7 +6,7 @@ import { factOf } from "./catalogue/sheet";
 import type { Structure } from "./catalogue/structure";
 import { httpsLink } from "./opening";
 
-export type BookingTool = "refuge" | "site" | "bettencheck" | "refusonline" | "entrepyr";
+export type BookingTool = "refuge" | "site" | "home" | "bettencheck" | "refusonline" | "entrepyr";
 export type Booking = { tool: BookingTool; url: string };
 
 const TOOLS = {
@@ -17,6 +17,19 @@ const TOOLS = {
 
 /** Un sous-domaine par refuge ; les sites de clubs (`chalon-sur-saone.ffcam.fr`) n'ont pas ce préfixe. */
 const FFCAM_HUT_SITE = /^(refuge|chalet)[a-z0-9-]*\.ffcam\.fr$/;
+/**
+ * Sites dont la page `/reservation.html` a répondu (code 200) le 28/12/2026. Pour les autres, aucune page
+ * n'est devinée : le serveur coupe désormais les lectures automatiques.
+ */
+const FFCAM_BOOKING_PAGE_SEEN = new Set([
+  "chaletdescontamines.ffcam.fr",
+  "chaletlestuffes.ffcam.fr",
+  "refugedelarribet.ffcam.fr",
+  "refugedenice.ffcam.fr",
+  "refugedescortalets.ffcam.fr",
+  "refugedesecrins.ffcam.fr",
+  "refugeducouvercle.ffcam.fr",
+]);
 /** Système commun des clubs alpins : DAV, ÖAV, CAS et AVS. */
 const BETTENCHECK_COUNTRIES = ["AT", "DE", "CH"];
 const SOUTH_TYROL_OPERATOR = "Alpenverein Südtirol (AVS)";
@@ -38,7 +51,11 @@ export function bookingLink(structure: Structure, today: string): Booking | null
   if (own) return { tool: "refuge", url: own };
   if (structure.category !== "refuge" || latest("reservationPossible") === "non") return null;
   const site = httpsLink(latest("site"));
-  if (site && FFCAM_HUT_SITE.test(new URL(site).hostname)) return { tool: "site", url: new URL("/reservation.html", site).href };
+  if (site && FFCAM_HUT_SITE.test(new URL(site).hostname)) {
+    return FFCAM_BOOKING_PAGE_SEEN.has(new URL(site).hostname)
+      ? { tool: "site", url: new URL("/reservation.html", site).href }
+      : { tool: "home", url: site };
+  }
   const tool = commonTool(structure, latest("exploitant"));
   return tool ? { tool, url: TOOLS[tool] } : null;
 }

@@ -71,6 +71,7 @@ export const en: RefugesWords = {
   notRescue: "A hut or shelter is never a guaranteed fallback in an emergency: it may be closed, full or out of reach.",
   booking: {
     action: "See availability and book",
+    home: "Open the hut’s website",
     places: { refuge: "the hut’s booking page", site: "the hut’s website", bettencheck: "Alpine clubs’ Bettencheck", refusonline: "refusonline", entrepyr: "Entrepyr" },
     unknownPlaces: "AlpiSafe does not know how many places are left.",
     notListed: "A hut missing from the tool is not necessarily full.",

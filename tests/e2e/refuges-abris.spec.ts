@@ -270,6 +270,13 @@ test("fiche d'un refuge FFCAM : lien vers sa page de réservation, sans annoncer
   await expect(sheet).not.toContainText("absent de l’outil");
 });
 
+test("site FFCAM non contrôlé : le lien mène au site du refuge, sans page de réservation devinée", async ({ page }) => {
+  await open(page, "/fr/refuges?fiche=r9944305839c9");
+  const sheet = page.getByRole("region", { name: "Voir la fiche" });
+  await expect(sheet.getByRole("link", { name: "Ouvrir le site du refuge" })).toHaveAttribute("href", "https://refugealbert1er.ffcam.fr/");
+  await expect(sheet.getByRole("link", { name: /réserver/ })).toHaveCount(0);
+});
+
 test("organismes publics : leur fiche, leur date, et la seule case utile lue à l'ouverture", async ({ page }) => {
   const read: string[] = [];
   page.on("request", (request) => void (request.url().includes("/data/refuges-officiels/") && read.push(request.url().split("/").pop()!)));
