@@ -190,6 +190,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Tous les sites, par besoin et par pays, faits le 28/12/2026** (lot 23, PR 147, en ligne le 28/12/2026 ; conception `superpowers/specs/2026-12-28-sites-par-besoin-design.md`) : page `/fr/outils/sites-de-montagne` et bloc « Ailleurs pour ta sortie » par besoin. Reste : ouvrir à la main les sites refusés à la vérification automatique (CFF, Trenitalia, Hikr…), lire les conditions site par site, relire les descriptions en langue étrangère par quelqu'un qui connaît le terrain, revérifier les adresses de temps en temps (aucun contrôle automatique), trouver les sites routiers des départements sans lien (Vosges, Jura, Massif central, Corse, Drôme, Ain). Les zones viennent de Natural Earth 1:10m avec une marge de 2 km : près d'une limite, les sites des deux côtés sont proposés, et la donnée peut s'écarter du terrain. Parcs, massifs et Val d'Aran restent des boîtes.
 
+**Donner sa préparation, lot 44, fait le 28/12/2026** (« Donner la préparation » sur « Mes sorties » et « Relire » ; « Ajouter à mon agenda » aussi sur `/fr/programme` ; conception `superpowers/specs/2026-12-28-donner-sa-preparation-design.md`). **Reste** : essai sur de vrais téléphones (menu de partage, où arrive un `.json` reçu par messagerie, ouverture du `.ics` sur iPhone et Android, respect du rappel) ; ouverture du fichier d'un geste dans l'application installée non étudiée.
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 

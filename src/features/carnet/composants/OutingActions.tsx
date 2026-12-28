@@ -7,6 +7,7 @@ import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/
 import { fr } from "@/shared/i18n/fr";
 import { frCarnet as t } from "@/shared/i18n/fr-carnet";
 import { DayAsk } from "./DayAsk";
+import { LazyGiveOuting } from "./LazyGiveOuting";
 import type { CarnetActions } from "./useCarnet";
 
 type Props = { outing: SavedOuting; today: string; actions: CarnetActions; past?: boolean; children?: ReactNode };
@@ -72,6 +73,7 @@ export function OutingActions({ outing, today, actions, past = false, children }
           </>
         )}
       </div>
+      {open && !asking && !doomed && <LazyGiveOuting outing={outing} />}
     </>
   );
 }

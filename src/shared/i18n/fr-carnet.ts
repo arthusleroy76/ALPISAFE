@@ -26,6 +26,7 @@ export const frCarnet = {
   didIt: "Je l’ai faite",
   notDone: "Pas faite, finalement",
   again: "Repartir de cette sortie",
+  giveMissing: "Donner la préparation n’a pas pu se charger : recharge la page avec du réseau.",
   remove: "Supprimer",
   confirmRemove: "Confirmer la suppression",
   removeWarning: "La trace et les notes partent avec la sortie. C’est définitif.",

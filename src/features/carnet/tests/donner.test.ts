@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { readCopy } from "@/features/carnet/logique/copie";
+import { agendaOf, writeGiven } from "@/features/carnet/logique/donner";
+import { EMPTY_PREP } from "@/features/preparation-sorties/logique/parcours/prep";
+import { parseGpx } from "@/shared/gpx/parse";
+import { PLACE, sortie } from "./sorties";
+
+const gpx = (label: string) => `<?xml version="1.0"?>
+<gpx version="1.1" creator="Montre de PRIVE-montre" xmlns="http://www.topografix.com/GPX/1/1">
+<metadata><name>${label}</name><desc>PRIVE-desc</desc><author><name>PRIVE-auteur</name><email id="PRIVE-mail" domain="example.org"/></author><time>2025-06-01T06:00:00Z</time></metadata>
+<wpt lat="45.01" lon="6.01"><ele>1500</ele><time>2025-06-01T07:00:00Z</time><name>Refuge</name><cmt>PRIVE-cmt</cmt></wpt>
+<trk><name>Montée</name><trkseg>
+<trkpt lat="45" lon="6"><ele>1000</ele><time>2025-06-01T06:00:00Z</time><extensions><hr>PRIVE-coeur</hr></extensions></trkpt>
+<trkpt lat="45.02" lon="6.02"><ele>1800</ele><time>2025-06-01T08:00:00Z</time></trkpt>
+</trkseg></trk></gpx>`;
+
+const full = () => sortie("origine", {
+  title: "Pointe fictive",
+  date: "2027-02-14",
+  status: "faite",
+  done: { on: "2027-02-14", note: "PRIVE-note" },
+  main: { fileName: "PRIVE-fichier.gpx", text: gpx("Aller"), demo: false },
+  variant: { fileName: "PRIVE-variante.gpx", text: gpx("Variante"), prep: { checkpoints: [], tooFar: 0, turn: { checkpoint: "", limit: "" } } },
+  details: { area: "Vanoise", date: "2027-02-14", days: "2", participants: ["PRIVE-Lea"], checks: { "PRIVE-Lea": { dva: true, pelle: true, sonde: true } } as never },
+  checklist: [{ label: "Crampons", done: true }],
+  checkpoints: [{ id: "c1", index: 1, name: "Col", origin: "ajout" }],
+  planB: { checkpoint: "c1", limit: "11:30", note: "Repli par la piste" },
+  prep: {
+    ...EMPTY_PREP,
+    place: PLACE,
+    access: "Car jusqu’au pont",
+    triggers: "Vent fort",
+    period: null,
+    step: "relire",
+    visited: ["lieu", "relire"],
+    weather: { read: { askedAt: 1, day: "2027-02-13", copy: null }, note: "PRIVE-meteo" },
+    terrain: [{ id: "t", kind: "perso", text: "PRIVE-terrain", observedOn: "2027-02-10", area: "PRIVE-zone", source: "PRIVE-source", addedOn: "", signs: [] }],
+    night: { planned: true, hut: "Refuge fictif", booking: "confirmee", bookedFor: "2027-02-14", bookedHut: "PRIVE-reservation" },
+    checked: { repli: 1_800_000_000_000 },
+    checkedFor: { repli: "PRIVE-coche" },
+  },
+});
+
+const now = new Date("2027-03-01T09:00:00Z");
+
+describe("donner une préparation", () => {
+  it("ne laisse partir ni prénom, ni réservation, ni coche, ni note, ni horodatage de la trace", () => {
+    const { name, text } = writeGiven(full(), "neuf", now);
+    expect(name).toBe("alpisafe-preparation-pointe-fictive.json");
+    expect(text).not.toContain("PRIVE");
+    expect(text).not.toContain("2027-02-1");
+    expect(text).not.toContain("2025-06-01");
+    expect(text).not.toContain("confirmee");
+    expect(text).not.toContain('"done":true');
+    expect(text).not.toContain('"origine"');
+  });
+  it("garde la préparation et la trace, et arrive dans « Un jour » chez le destinataire", () => {
+    const read = readCopy((writeGiven(full(), "neuf", now)).text);
+    expect(read).toMatchObject({ status: "ok", given: true, unreadable: 0 });
+    if (read.status !== "ok") return;
+    const [outing] = read.outings;
+    expect(outing).toMatchObject({
+      id: "neuf", title: "Pointe fictive", status: "preparation", done: null,
+      details: { date: "", days: "2", participants: [], checks: {} },
+      checklist: [{ label: "Crampons", done: false }],
+      planB: { note: "Repli par la piste", limit: "11:30" },
+      checkpoints: [{ name: "Col", index: 1 }],
+      prep: { access: "Car jusqu’au pont", triggers: "Vent fort", night: { planned: true, hut: "Refuge fictif", booking: "a-faire" }, period: null },
+    });
+    const track = parseGpx(outing.main!.text);
+    expect(track.segments[0].points).toEqual([{ lat: 45, lon: 6, ele: 1000, time: null }, { lat: 45.02, lon: 6.02, ele: 1800, time: null }]);
+    expect(track.waypoints).toEqual([{ lat: 45.01, lon: 6.01, ele: 1500, name: "Refuge" }]);
+    expect(parseGpx(outing.variant!.text).name).toBe("Variante");
+  });
+  it("refuse de donner une trace illisible plutôt que de la copier telle quelle", () => {
+    expect(() => writeGiven({ ...full(), main: { fileName: "a.gpx", text: "PRIVE", demo: false } }, "neuf", now)).toThrow();
+  });
+  it("laisse l'original intact", () => {
+    const outing = full();
+    const before = structuredClone(outing);
+    writeGiven(outing, "neuf", now);
+    expect(outing).toEqual(before);
+  });
+});
+
+describe("événement d'agenda d'une sortie", () => {
+  const today = "2027-02-01";
+  const dated = sortie("a", { date: "2027-02-14", title: "Pointe fictive" });
+  it("porte la date, l'heure de départ, le lieu et le lien vers la météo de la sortie", () => {
+    expect(agendaOf({ ...dated, timing: { ...dated.timing, start: "07:00" } }, today, "https://a.example")).toMatchObject({
+      uid: "a@alpisafe", title: "Pointe fictive", day: "2027-02-14", days: 1, start: "07:00", location: "Vanoise, France",
+      url: "https://a.example/fr/preparer/meteo?sortie=a",
+    });
+  });
+  it("prend sur plusieurs jours le départ noté pour le premier", () => {
+    expect(agendaOf({ ...dated, details: { ...dated.details, days: "2" }, dayStarts: ["05:30"], timing: { ...dated.timing, start: "07:00" } }, today, "")).toMatchObject({ days: 2, start: "05:30" });
+  });
+  it("n'en fait pas sans date, pour une date passée, ni pour une sortie faite ou annulée", () => {
+    expect(agendaOf(sortie("b"), today, "")).toBeNull();
+    expect(agendaOf(dated, "2027-02-15", "")).toBeNull();
+    expect(agendaOf({ ...dated, status: "annulee" }, today, "")).toBeNull();
+    expect(agendaOf({ ...dated, status: "faite", done: { on: "2027-02-14", note: "" } }, today, "")).toBeNull();
+  });
+});

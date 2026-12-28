@@ -11,8 +11,8 @@ export function downloadFile(file: File) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-/** Vrai si l'appareil sait partager une page en fichier par son propre menu. */
-export function canShareFile(): boolean {
+/** Vrai si l'appareil sait partager ce fichier par son propre menu ; sans fichier, une page HTML. */
+export function canShareFile(file?: File): boolean {
   if (typeof navigator === "undefined" || typeof navigator.canShare !== "function") return false;
-  return navigator.canShare({ files: [new File(["x"], "fiche.html", { type: "text/html" })] });
+  return navigator.canShare({ files: [file ?? new File(["x"], "fiche.html", { type: "text/html" })] });
 }
