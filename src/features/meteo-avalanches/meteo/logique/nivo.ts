@@ -3,6 +3,7 @@
  * Le degré de danger estimé par l'observateur (`aval_risque`) n'est pas lu : il se confondrait avec le bulletin officiel.
  * Champs et unités : descriptif de Météo-France du 22/04/2026, voir `docs/superpowers/specs/2026-12-24-mesures-neige-stations-design.md`.
  */
+import { dailyDepths, type DayDepth } from "./depth-history";
 import { number, record, type Point } from "./forecast";
 import { distanceKm, KMH_PER_MS, SNOW_FAR_KM, SNOW_MAX_KM } from "./snow";
 
@@ -14,6 +15,8 @@ export type Post = {
   /** cm. */
   depth: number | null;
   fresh: number | null;
+  /** Une hauteur par jour : postes français seulement. */
+  history?: DayDepth[];
   /** °C, km/h, degrés : postes français seulement. */
   air?: number | null;
   windKmh?: number | null;
@@ -48,6 +51,7 @@ export function parseNivo(csv: string): Post[] | null {
   const names = header.split(";");
   if (!COLUMNS.every((column) => names.includes(column))) return null;
   const latest = new Map<string, Post>();
+  const depths = new Map<string, DayDepth[]>();
   for (const line of lines) {
     const cells = line.split(";");
     const cell = (column: string) => cells[names.indexOf(column)];
@@ -57,12 +61,14 @@ export function parseNivo(csv: string): Post[] | null {
     const lng = value(cell("lon"));
     const elevation = value(cell("Altitude"));
     if (!id || !Number.isFinite(stamp) || lat === null || lng === null || elevation === null) continue;
+    const depth = height(value(cell("ht_neige")));
+    if (depth !== null) depths.set(id, [...(depths.get(id) ?? []), { at: stamp, depth }]);
     if (stamp <= (latest.get(id)?.measuredAt ?? -Infinity)) continue;
     const wind = value(cell("ff"));
     const kind = code(value(cell("aval_genre")));
     latest.set(id, {
       code: id, label: cell("name"), lat, lng, elevation, measuredAt: stamp,
-      depth: height(value(cell("ht_neige"))),
+      depth,
       fresh: height(value(cell("ssfrai"))),
       air: celsius(value(cell("t"))),
       windKmh: wind === null ? null : Math.round(wind * KMH_PER_MS * 10) / 10,
@@ -73,7 +79,10 @@ export function parseNivo(csv: string): Post[] | null {
       avalanche: kind === null ? null : { kind, altitude: code(value(cell("aval_depart"))), aspect: code(value(cell("aval_expo"))) },
     });
   }
-  return [...latest.values()];
+  return [...latest.values()].map((post) => {
+    const days = dailyDepths(depths.get(post.code) ?? [], "Europe/Paris");
+    return days.length > 1 ? { ...post, history: days } : post;
+  });
 }
 
 /** Sites de mesure à la main du SLF : hauteur et neige des 24 h, dernier relevé de chaque site. */

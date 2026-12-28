@@ -48,6 +48,13 @@ export const snowTexts = {
       return `Ton navigateur lit aussi, sur le serveur d’AlpiSafe, ${what} (${lists.join(", ")}) et choisit les plus proches : aucune coordonnée ne part, le serveur voit seulement ${asked}.${trentino ? ` Pour le Trentin, il lui envoie ${codes}.` : ""}`;
     },
     button: "Voir les mesures de stations proches",
+    history: {
+      sentence: (station: string, altitude: string, values: string) => `Hauteur de neige au sol mesurée à ${station} (${altitude} m) : ${values}.`,
+      value: (depth: string, date: string) => `${depth} cm le ${date}`,
+      curve: (station: string, low: string, high: string, from: string, to: string) => `Courbe de la hauteur de neige à ${station}, entre ${low} et ${high} cm, du ${from} au ${to}.`,
+      change: "Une hausse n’est pas la quantité de neige tombée. Une baisse peut venir du tassement, de la fonte ou du vent : la mesure ne dit pas lequel.",
+      point: "Une station mesure un point, sur un replat abrité. Données brutes, pas toutes contrôlées.",
+    },
     asking: "Demande en cours…",
     failed: "Les mesures des stations ne répondent pas : aucune valeur à afficher.",
     sourceFailed: {

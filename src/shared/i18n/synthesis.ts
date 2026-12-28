@@ -96,6 +96,7 @@ export const synthesisTexts = {
     label: "Sommaire de la synthèse",
     weather: "Météo",
     avalanche: "Avalanche",
+    snow: "Neige",
     huts: "Refuges",
     webcams: "Webcams",
     stories: "Récits",

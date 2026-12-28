@@ -3,6 +3,7 @@
  * La demande du navigateur ne porte aucune coordonnée : il reçoit les derniers relevés et choisit les postes proches lui-même.
  */
 import { gunzipSync } from "node:zlib";
+import { dailyDepths, HISTORY_DAYS } from "@/features/meteo-avalanches/meteo/logique/depth-history";
 import { NIVO_MAX_AGE_SECONDS, parseNivo, type Post } from "@/features/meteo-avalanches/meteo/logique/nivo";
 import type { PostsAnswer } from "@/features/meteo-avalanches/meteo/donnees/snow-server";
 import { providers } from "@/shared/providers";
@@ -25,13 +26,15 @@ export function createNivoRelay({ base, fetcher = fetch, now = Date.now }: Optio
   const load = async (): Promise<PostsAnswer> => {
     const time = now();
     const year = new Date(time).getUTCFullYear();
-    const oldest = new Date(time - NIVO_MAX_AGE_SECONDS * 1000).getUTCFullYear();
+    const oldest = new Date(time - HISTORY_DAYS * 86_400_000).getUTCFullYear();
     try {
       const files = await Promise.all((oldest < year ? [year, oldest] : [year]).map(file));
       if (files.every((posts) => posts === null)) return { status: "failed" };
       const latest = new Map<string, Post>();
       for (const post of files.flatMap((posts) => posts ?? [])) {
-        if (post.measuredAt > (latest.get(post.code)?.measuredAt ?? -Infinity)) latest.set(post.code, post);
+        const other = latest.get(post.code);
+        const newer = !other || post.measuredAt > other.measuredAt ? post : other;
+        latest.set(post.code, other ? { ...newer, history: dailyDepths([...(other.history ?? []), ...(post.history ?? [])], "Europe/Paris") } : newer);
       }
       const posts = [...latest.values()].filter((post) => time / 1000 - post.measuredAt <= NIVO_MAX_AGE_SECONDS);
       return { status: "ok", posts, receivedAt: time };

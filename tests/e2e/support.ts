@@ -164,7 +164,7 @@ function snowBody(url: URL) {
   const now = Math.floor(Date.now() / 1000);
   const weather = { at: now - 20 * 60, air: -6.4, windKmh: 32, gustKmh: 58, windFrom: 225 };
   const readings = requested.split(",").map((code) =>
-    wind.some((station) => station.code === code) ? { code, measuredAt: null, depth: null, weather } : { code, measuredAt: now - ages[code][0], depth: ages[code][1], ...(code === "FIC1" ? { weather } : {}) });
+    wind.some((station) => station.code === code) ? { code, measuredAt: null, depth: null, weather } : { code, measuredAt: now - ages[code][0], depth: ages[code][1], ...(code === "FIC1" ? { weather, history: [{ at: now - 2 * 86400, depth: 70 }, { at: now - 86400, depth: 92 }, { at: now - ages[code][0], depth: 85 }] } : {}) });
   return { status: "ok", readings, receivedAt: Date.now() };
 }
 
@@ -209,7 +209,7 @@ function plotsBody() {
 /** Poste français fictif, placé au même endroit que les stations fictives pour que les parcours le trouvent. */
 function nivoBody() {
   const measuredAt = Math.floor(Date.now() / 1000) - 30 * 3600;
-  const post = { code: "9999", label: "Poste fictif", lat: 46.0, lng: 9.61, elevation: 2080, measuredAt, depth: 86, fresh: null, air: -11.5, windKmh: 0, windFrom: null, snowSurface: null, drift: 3, avalanche: null };
+  const post = { code: "9999", label: "Poste fictif", lat: 46.0, lng: 9.61, elevation: 2080, measuredAt, depth: 86, fresh: null, air: -11.5, windKmh: 0, windFrom: null, snowSurface: null, drift: 3, avalanche: null, history: [{ at: measuredAt - 86400, depth: 80 }, { at: measuredAt, depth: 86 }] };
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 

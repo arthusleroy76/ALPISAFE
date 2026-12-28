@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { DAILY_TIMEZONE, type AlpineStationView, type AlpineValues, type Field } from "@/features/meteo-avalanches/meteo/logique/alpine-stations";
 import { SWISS_INTERVAL_MINUTES, type SwissStationView } from "@/features/meteo-avalanches/meteo/logique/meteosuisse";
 import { compass, formatClock, formatMoment, formatWhole, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { DepthHistory } from "./DepthHistory";
 import type { NearPost, Post } from "@/features/meteo-avalanches/meteo/logique/nivo";
 import { SNOW_EXPIRED_SECONDS, SNOW_FAR_KM, SNOW_MAX_KM, SNOW_OLD_SECONDS, type SnowNote, type SnowStationView } from "@/features/meteo-avalanches/meteo/logique/snow";
 import type { TyrolStationView, TyrolValues } from "@/features/meteo-avalanches/meteo/logique/tyrol";
@@ -57,6 +58,7 @@ function Station({ station, kind, timezone, askedAt }: { station: SnowStationVie
       {station.depth !== null && station.measuredAt !== null && station.ageSeconds !== null && (
         <span>{texts.reading(formatWhole(station.depth), formatMoment(station.measuredAt, timezone), ago(station.ageSeconds))}</span>
       )}
+      {kind === "snow" && station.history && <DepthHistory station={station.label} elevation={station.elevation} days={station.history} timezone={timezone} />}
       <span>
         {weather
           ? texts.stationWeather(amount(weather.air, "°C"), wind(weather.windKmh, weather.windFrom), amount(weather.gustKmh, "km/h", absentFeminine), formatMoment(weather.at, timezone), ago(Math.max(0, askedAt / 1000 - weather.at)))
@@ -237,13 +239,21 @@ function Results({ answer, timezone }: { answer: Extract<NearbySnow, { status: "
       </Group>
       <Group title={texts.groups.french} empty={!answer.french.length}>
         <ul className="forecast-models">
-          {answer.french.map((near) => <PostEntry key={near.post.code} near={near} timezone={timezone}><FrenchValues post={near.post} /></PostEntry>)}
+          {answer.french.map((near) => (
+            <PostEntry key={near.post.code} near={near} timezone={timezone}>
+              <FrenchValues post={near.post} />
+              {near.post.history && <DepthHistory station={near.post.label} elevation={near.post.elevation} days={near.post.history} timezone={timezone} />}
+            </PostEntry>
+          ))}
         </ul>
         <p className="hint">
           {answer.french.every((near) => !near.post.avalanche) && `${texts.noAvalanche} `}
           {texts.avalancheCaveat}
         </p>
       </Group>
+      {(answer.stations.some((station) => station.history) || answer.french.some((near) => near.post.history)) && (
+        <p className="hint">{texts.history.change} {texts.history.point}</p>
+      )}
       <p className="hint">{texts.asked(formatMoment(answer.askedAt / 1000, timezone))}</p>
     </>
   );

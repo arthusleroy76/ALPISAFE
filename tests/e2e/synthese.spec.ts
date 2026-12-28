@@ -70,6 +70,26 @@ test("rassembler les infos : chaque rubrique dit sa source, sa date, et ce qu'el
   expect(Object.fromEntries(new URL(forecasts[0].url).searchParams)).toMatchObject({ latitude: "45.0000", longitude: "6.0000" });
 });
 
+test("neige : les altitudes du bulletin à côté du départ, sans comparaison, et rien sans bulletin en cours", async ({ page, network }) => {
+  await openPrepare(page);
+  await synthesis(page).getByLabel("Massif pour le bulletin français").selectOption({ label: "Belledonne" });
+  await gather(page).click();
+  await expect(line(page, "avalanche")).toContainText("Degré 3 sur 5");
+  const snow = line(page, "snow");
+  await snow.getByRole("button", { name: "Neige" }).click();
+  await expect(snow).toContainText(/Ton départ est à 1000 m\. Bulletin Belledonne du .+ : altitude d’enneigement continu \d+ m en versant nord/);
+  await expect(snow).toContainText("épaisseur moyenne hors piste");
+  await expect(snow).toContainText("Elles ne disent pas si l’on peut chausser");
+  await expect(snow.getByRole("img", { name: /^Profil de ta trace/ })).toBeVisible();
+  await expect(snow).not.toContainText(/à pied|portage/);
+  expect((await new AxeBuilder({ page }).include("[data-testid=synthesis-snow]").analyze()).violations).toEqual([]);
+
+  network.down.add("bra-none");
+  await gather(page).click();
+  await expect(snow).toContainText("Aucun bulletin en cours pour ce massif.");
+  await expect(snow.getByRole("img")).toHaveCount(0);
+});
+
 test("bulletin périmé : dit périmé, sans reprendre le niveau", async ({ page, network }) => {
   network.down.add("bra-expired");
   await openPrepare(page);
@@ -325,7 +345,7 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 900 }, {
     await page.setViewportSize(size);
     await openPrepare(page);
     const items = toc(page).getByRole("button");
-    await expect(items).toHaveText([/^Météo/, /^Avalanche/, /^Refuges/, /^Webcams/, /^Récits/, /^Parkings/, /^Routes/, /^Zones/, /^Débits/, /^Inconnues/, /^À vérifier/]);
+    await expect(items).toHaveText([/^Météo/, /^Avalanche/, /^Refuges/, /^Webcams/, /^Récits/, /^Neige/, /^Parkings/, /^Routes/, /^Zones/, /^Débits/, /^Inconnues/, /^À vérifier/]);
     for (const item of await items.all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     expect((await toc(page).boundingBox())!.height).toBeLessThanOrEqual(260);
 
