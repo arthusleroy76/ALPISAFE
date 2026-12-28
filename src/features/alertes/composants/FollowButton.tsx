@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { at } from "@/features/alertes/composants/AlertDetail";
 import { FollowMassif } from "@/features/alertes/composants/FollowMassif";
 import { More } from "@/ui/composants/More";
 import { frCompte } from "@/shared/i18n/fr-compte";
@@ -11,7 +12,8 @@ const t = frCompte.alerts;
 
 /** « Suivre les changements » : la sortie gardée est comparée à chaque ouverture du site. Rien n'est demandé avant le clic. */
 export function FollowButton({ outing }: { outing: SavedOuting }) {
-  const followed = !!useFollows()[outing.id];
+  const entry = useFollows()[outing.id];
+  const followed = !!entry;
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -41,8 +43,11 @@ export function FollowButton({ outing }: { outing: SavedOuting }) {
       {followed && (
         <>
           <p className="hint" data-testid="follow-hint">{t.followedHint}</p>
+          {entry.same?.map(({ source, publishedAt }) => (
+            <p key={source} className="hint" data-testid="follow-same">{t.same(source, publishedAt === null ? t.publishedUnknown : at(publishedAt))}</p>
+          ))}
           <FollowMassif outing={outing} />
-          <More label={t.moreLabel}>{t.sentHint} {!outing.details.date && t.noDateHint} {t.settingsNote}</More>
+          <More label={t.moreLabel}>{t.compared} {t.sentHint} {!outing.details.date && t.noDateHint} {t.settingsNote}</More>
         </>
       )}
     </>

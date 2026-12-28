@@ -1,4 +1,5 @@
 import { forecastDayOf, type DayLevel, type Observation } from "@/features/alertes/logique/changes";
+import { braDigest, bulletinDigest, type Digest } from "@/features/alertes/logique/digest";
 import { braLevelForDay } from "@/features/meteo-avalanches/avalanches/logique/bra-bulletin";
 import { bulletinAt } from "@/features/meteo-avalanches/avalanches/logique/common";
 import { parseGpx } from "@/shared/gpx/parse";
@@ -13,23 +14,30 @@ import { fetchForecast } from "@/features/meteo-avalanches/meteo/donnees/weather
  * L'état actuel des sources pour une sortie suivie : les mêmes demandes que la synthèse de la sortie, vers les
  * mêmes fournisseurs, et rien d'autre. Une source en panne ou qui ne couvre pas le départ reste absente.
  * Le bulletin de Météo-France ne se déduit pas d'un point (aucun contour de massif) : il n'est suivi que pour le massif
- * que la personne a choisi, et seul son niveau du jour de la sortie est comparé.
+ * que la personne a choisi.
  */
 export const FRENCH_SOURCE = "Météo-France";
 
-/** Niveau du bulletin du massif pour le jour de la sortie ; `null` sans date, sans bulletin ou hors de ce jour. */
-export async function observeFrenchLevel(massif: number, date: string, ask: (massif: number) => Promise<BraAnswer> = fetchBra, now = Date.now()): Promise<DayLevel | null> {
-  if (!date) return null;
+/**
+ * Le bulletin du massif : ses champs, et son niveau pour le jour de la sortie (`level` nul sans date ou hors de ce jour).
+ * `null` : la source n'a pas répondu.
+ */
+export async function observeFrench(
+  massif: number, date: string, ask: (massif: number) => Promise<BraAnswer> = fetchBra, now = Date.now(),
+): Promise<{ digest: Digest | null; level: DayLevel | null } | null> {
   try {
     const answer = await ask(massif);
-    return answer.status === "ok" ? braLevelForDay(answer.bulletin, date, now) : null;
+    if (answer.status === "none") return { digest: null, level: null };
+    if (answer.status !== "ok") return null;
+    return { digest: braDigest(answer.bulletin), level: date ? braLevelForDay(answer.bulletin, date, now) : null };
   } catch {
     return null;
   }
 }
 
 export async function observeOuting(outing: SavedOuting, massif: number | null = null): Promise<Observation> {
-  const observation: Observation = { bulletins: {}, forecast: null };
+  const digests: NonNullable<Observation["digests"]> = {};
+  const observation: Observation = { bulletins: {}, forecast: null, digests };
   let start: { lat: number; lng: number };
   if (!outing.main) return observation;
   try {
@@ -44,13 +52,16 @@ export async function observeOuting(outing: SavedOuting, massif: number | null =
     ...([["SLF", providers.avalanche.enabled, fetchBulletin], ["Euregio", providers.euregio.enabled, fetchEuregioBulletin]] as const).map(async ([name, enabled, ask]) => {
       if (!enabled) return;
       const answer = await ask();
-      const found = answer.status === "ok" ? bulletinAt(answer.bulletins, start) : null;
+      if (answer.status !== "ok") return;
+      const found = bulletinAt(answer.bulletins, start);
+      digests[name] = found && bulletinDigest(found);
       if (found) observation.bulletins[name] = found.publishedAt;
     }),
     (async () => {
-      if (massif === null || !date) return;
-      const level = await observeFrenchLevel(massif, date);
-      if (level) observation.levels = { [FRENCH_SOURCE]: level };
+      if (massif === null) return;
+      const french = await observeFrench(massif, date);
+      if (french) digests[FRENCH_SOURCE] = french.digest;
+      if (french?.level) observation.levels = { [FRENCH_SOURCE]: french.level };
     })(),
     (async () => {
       if (!providers.weather.enabled || !date) return;

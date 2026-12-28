@@ -101,10 +101,9 @@ export const frConditions = {
     failed: "Open-Meteo n’a pas répondu. Aucun repère n’est affiché à la place : réessaie plus tard.",
     busy: "Open-Meteo reçoit trop de demandes pour le moment. Aucun repère n’est affiché à la place : réessaie dans quelques minutes.",
     disabled: "Le repère de gel est coupé sur ce site.",
-    elevation: (asked: number | null, used: number | null) =>
-      asked === null
-        ? `Altitude non donnée : le modèle retient ${used ?? "?"} m, celle de son relief (maille de 90 m).`
-        : `Altitude demandée : ${asked} m ; le modèle a retenu ${used ?? "?"} m.`,
+    atStart: (metres: number) => `Température calculée à ${metres} m, l’altitude de ton départ. Si la cascade est plus haute ou plus basse, ces valeurs ne la décrivent pas.`,
+    atTyped: (metres: number) => `Température calculée à ${metres} m, l’altitude demandée.`,
+    modelElevation: (used: number | null) => `Altitude non donnée : le modèle retient ${used ?? "?"} m, celle de son relief (maille de 90 m).`,
     caption: "Température de l’air du modèle, par tranche de 24 h, jusqu’à maintenant (heure de Paris)",
     scrollLabel: "Températures du modèle, défilement horizontal",
     until: "Tranche finissant le",

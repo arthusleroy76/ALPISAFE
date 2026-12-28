@@ -240,7 +240,7 @@ test("repère de gel : tableau du modèle étiqueté, altitude retenue, limites,
   await page.getByLabel("Altitude du départ en mètres (facultative)").fill("2200");
   await page.getByRole("button", { name: "Calculer le repère de gel" }).click();
   const result = page.getByTestId("frost-result");
-  await expect(result).toContainText("Altitude demandée : 2200 m ; le modèle a retenu 2150 m.");
+  await expect(result).toContainText("Température calculée à 2150 m, l’altitude demandée.");
   await expect(result.locator("tbody tr")).toHaveCount(7);
   await expect(result).toContainText("−6 °C");
   await expect(result).toContainText("Sur les 72 dernières heures du modèle : 36 heures sous 0 °C sur 72 heures connues.");

@@ -51,8 +51,17 @@ const FRANCE = [
   ring([8.5, 42.9], [9.6, 43.0], [9.6, 41.65], [8.7, 41.65]),
 ];
 
+/** Massifs français hors du bulletin d'avalanche de Météo-France, qui ne couvre que Alpes, Pyrénées et Corse. */
+const FRENCH_WITHOUT_BULLETIN = ["Vosges", "Jura", "Massif central"];
+export const hasNoFrenchBulletin = (area: string | null | undefined) => FRENCH_WITHOUT_BULLETIN.includes(area ?? "");
+/** Bulletin Sécurité Montagne, qui reprend les avertissements « coulée de neige » (page lue le 28/12/2026). */
+export const MOUNTAIN_SAFETY_BULLETIN = "https://meteofrance.com/la-fabrique-prototypes/bulletin-securite-montagne";
+
 /** Régions voisines sans bulletin branché, en boîtes grossières [ouest, sud, est, nord] : seulement pour nommer. */
 const UNCOVERED: Array<[string, [number, number, number, number]]> = [
+  ["Vosges", [6.5, 47.7, 7.45, 48.75]],
+  ["Jura", [5.2, 46.1, 6.9, 47.5]],
+  ["Massif central", [1.7, 43.6, 4.7, 46.4]],
   ["Slovénie", [13.65, 45.4, 16.6, 46.88]],
   ["Autriche (hors Tyrol et Carinthie)", [13.0, 46.6, 17.2, 49.0]],
   ["Bavière", [9.5, 47.3, 13.9, 50.0]],

@@ -15,13 +15,24 @@ export function FollowMassif({ outing }: { outing: SavedOuting }) {
   if (!entry) return null;
 
   const choose = async (massif: number | null) => {
-    setFollow(outing.id, { ...entry, massif, observation: { bulletins: entry.observation.bulletins, forecast: entry.observation.forecast } });
-    if (massif === null || !outing.details.date) return;
-    // Premier instantané du niveau : il sert de point de comparaison, sans alerte.
-    const { observeFrenchLevel, FRENCH_SOURCE } = await import("@/features/alertes/donnees/follow-observe");
-    const level = await observeFrenchLevel(massif, outing.details.date);
+    // Rien de l'ancien massif ne se compare au nouveau.
+    const { bulletins, forecast, digests } = entry.observation;
+    const others = Object.fromEntries(Object.entries(digests ?? {}).filter(([source]) => source !== "Météo-France"));
+    setFollow(outing.id, { ...entry, massif, same: entry.same?.filter((item) => item.source !== "Météo-France"), observation: { bulletins, forecast, digests: others } });
+    if (massif === null) return;
+    // Premier instantané du massif : il sert de point de comparaison, sans alerte.
+    const { observeFrench, FRENCH_SOURCE } = await import("@/features/alertes/donnees/follow-observe");
+    const french = await observeFrench(massif, outing.details.date);
     const current = getFollows()[outing.id];
-    if (level && current && current.massif === massif) setFollow(outing.id, { ...current, observation: { ...current.observation, levels: { [FRENCH_SOURCE]: level } } });
+    if (!french || !current || current.massif !== massif) return;
+    setFollow(outing.id, {
+      ...current,
+      observation: {
+        ...current.observation,
+        digests: { ...current.observation.digests, [FRENCH_SOURCE]: french.digest },
+        ...(french.level ? { levels: { [FRENCH_SOURCE]: french.level } } : {}),
+      },
+    });
   };
 
   return (

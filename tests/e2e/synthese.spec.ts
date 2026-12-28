@@ -146,7 +146,7 @@ test("débits et gel : repliés, rien ne part avant leurs boutons, puis le dépa
   await expect(page.getByTestId("hydro-list")).toContainText("Débit : 1,17 m³/s, mesure du");
   await expect(page.getByTestId("hydro-section")).toContainText("Une station en aval ne dit pas le débit dans le canyon");
   await offSnow(page).getByRole("button", { name: "Calculer le repère de gel" }).click();
-  await expect(page.getByTestId("frost-result")).toContainText("Altitude demandée : 1000 m ; le modèle a retenu 1010 m.");
+  await expect(page.getByTestId("frost-result")).toContainText("Température calculée à 1010 m, l’altitude de ton départ. Si la cascade est plus haute ou plus basse");
   await expect(page.getByTestId("frost-section")).toContainText("Il ne dit pas si la glace est formée, ni si elle tient");
 
   // Un lien ouvert dans le même onglet ferait perdre une préparation pas encore enregistrée.

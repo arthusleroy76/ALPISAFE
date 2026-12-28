@@ -1,12 +1,29 @@
 import { describe, expect, it } from "vitest";
+import { braDigest, bulletinDigest } from "@/features/alertes/logique/digest";
+import type { Bulletin } from "@/features/meteo-avalanches/avalanches/logique/common";
+import type { Bra } from "@/features/meteo-avalanches/avalanches/logique/bra";
 import { ALERT_SETTINGS, checkFollow, detectChanges, forecastDayOf, readFollows, type FollowEntry, type Observation } from "@/features/alertes/logique/changes";
 import type { Forecast, Hour } from "@/features/meteo-avalanches/meteo/logique/forecast";
 
 const DAY = "2026-12-24";
+/** Données fictives — ne pas utiliser pour une sortie. */
+const bulletin = (overrides: Partial<Bulletin> = {}): Bulletin => ({
+  id: "b", publishedAt: 100, validFrom: 0, validTo: 1000, nextUpdate: null, regions: ["Région Fictive"], rings: [],
+  ratings: [{ level: 2, word: "limité", subdivision: "=", period: "all_day", elevation: "au-dessus de 2000 m" }],
+  problems: [{ type: "wind_slab", label: "Neige soufflée", period: "all_day", elevation: "au-dessus de 2000 m", aspects: ["N", "NE"], text: "Texte fictif." }],
+  ...overrides,
+});
+const digest = (overrides: Partial<Bulletin> = {}) => bulletinDigest(bulletin(overrides));
+const rating = (level: 2 | 3, subdivision = "=", period = "all_day", elevation = "au-dessus de 2000 m") => ({ level, word: "", subdivision, period, elevation });
+const problem = (overrides: Partial<Bulletin["problems"][number]> = {}) => ({ ...bulletin().problems[0], ...overrides });
 const forecast = (overrides: Partial<NonNullable<Observation["forecast"]>> = {}): Observation["forecast"] => ({
   day: DAY, freezingMax: 2700, gustsMax: 40, precipitation: 2, askedAt: 1000, ...overrides,
 });
-const observation = (overrides: Partial<Observation> = {}): Observation => ({ bulletins: { SLF: 100 }, forecast: forecast(), ...overrides });
+const observation = (overrides: Partial<Observation> = {}): Observation => ({ bulletins: { SLF: 100 }, digests: { SLF: digest() }, forecast: forecast(), ...overrides });
+/** Un bulletin SLF republié plus tard, avec ce contenu. */
+const republished = (overrides: Partial<Bulletin> = {}, publishedAt = 200) =>
+  observation({ bulletins: { SLF: publishedAt }, digests: { SLF: digest({ publishedAt, ...overrides }) } });
+const higher = (publishedAt = 200) => republished({ ratings: [rating(3)] }, publishedAt);
 const entry = (overrides: Partial<FollowEntry> = {}): FollowEntry => ({
   title: "Sortie", followedAt: 0, checkedAt: 0, observation: observation(), lastAlertDay: null, alert: null, ...overrides,
 });
@@ -16,19 +33,53 @@ describe("detectChanges", () => {
     expect(detectChanges(observation(), observation())).toEqual([]);
   });
 
-  it("signale un bulletin dont la date de publication a changé, avec sa source et sa date", () => {
-    const changes = detectChanges(observation(), observation({ bulletins: { SLF: 200 } }));
-    expect(changes).toEqual([{ kind: "bulletin", source: "SLF", publishedAt: 200 }]);
+  it("ne dit rien d'un bulletin republié au contenu identique, textes mis à part", () => {
+    expect(detectChanges(observation(), republished({ problems: [problem({ text: "Autre texte." })], summary: "Autre." }))).toEqual([]);
   });
 
-  it("signale un bulletin apparu après une réponse sans bulletin pour la zone", () => {
-    expect(detectChanges(observation({ bulletins: { SLF: null } }), observation({ bulletins: { SLF: 300 } }))).toHaveLength(1);
+  it.each([
+    ["degre", { ratings: [rating(3)] }, true],
+    ["degre", { ratings: [{ ...rating(2), level: 1 as const }] }, false],
+    ["sous-degre", { ratings: [rating(2, "+")] }, true],
+    ["sous-degre", { ratings: [rating(2, "−")] }, false],
+    ["problemes", { problems: [problem({ type: "wet_snow" })] }, false],
+    ["orientations", { problems: [problem({ aspects: ["N"] })] }, false],
+    ["altitudes", { problems: [problem({ elevation: "au-dessus de 2400 m" })] }, false],
+  ])("signale un changement de %s", (field, overrides, rose) => {
+    expect(detectChanges(observation(), republished(overrides))).toEqual([{ kind: "bulletin", source: "SLF", publishedAt: 200, fields: [field], rose }]);
   });
 
-  it("ne dit rien d'un bulletin inconnu avant ou maintenant (source en panne, zone non couverte)", () => {
-    expect(detectChanges(observation({ bulletins: {} }), observation({ bulletins: { SLF: 300 } }))).toEqual([]);
-    expect(detectChanges(observation(), observation({ bulletins: {} }))).toEqual([]);
-    expect(detectChanges(observation(), observation({ bulletins: { SLF: null } }))).toEqual([]);
+  it("signale l'altitude d'un degré et l'évolution dans la journée", () => {
+    const fields = (ratings: Bulletin["ratings"]) => detectChanges(observation(), republished({ ratings })).map((c) => c.kind === "bulletin" && c.fields);
+    expect(fields([rating(2, "=", "all_day", "au-dessus de 2400 m")])).toEqual([["altitudes"]]);
+    expect(fields([rating(2, "=", "earlier"), rating(2, "=", "later")])).toEqual([["evolution"]]);
+  });
+
+  it("voit monter un étage même quand le degré le plus haut ne bouge pas", () => {
+    const two = (low: 2 | 3): Bulletin["ratings"] => [rating(3), rating(low, "=", "all_day", "en dessous de 2000 m")];
+    const before = observation({ digests: { SLF: digest({ ratings: two(2) }) } });
+    expect(detectChanges(before, republished({ ratings: two(3) }))).toMatchObject([{ fields: ["degre"], rose: true }]);
+  });
+
+  it("signale un bulletin apparu là où il n'y en avait pas", () => {
+    expect(detectChanges(observation({ bulletins: {}, digests: { SLF: null } }), republished())).toEqual([
+      { kind: "bulletin", source: "SLF", publishedAt: 200, fields: ["paru"], rose: false },
+    ]);
+  });
+
+  it("ne dit rien d'un bulletin inconnu avant ou maintenant, ni d'un suivi noté avant la comparaison du contenu", () => {
+    expect(detectChanges(observation({ digests: {} }), higher())).toEqual([]);
+    expect(detectChanges(observation({ digests: undefined }), higher())).toEqual([]);
+    expect(detectChanges(observation(), observation({ digests: {} }))).toEqual([]);
+    expect(detectChanges(observation(), observation({ digests: { SLF: null } }))).toEqual([]);
+  });
+
+  it("ne répète pas le degré quand le degré du jour de la sortie est déjà annoncé", () => {
+    const french = (value: 2 | 3): Observation => observation({
+      bulletins: {}, digests: { "Météo-France": digest({ publishedAt: value, ratings: [rating(value)] }) },
+      levels: { "Météo-France": { day: DAY, level: value, publishedAt: value } },
+    });
+    expect(detectChanges(french(2), french(3)).map((c) => c.kind)).toEqual(["level"]);
   });
 
   it("applique les seuils : en dessous rien, au seuil un changement", () => {
@@ -61,13 +112,14 @@ describe("niveau du bulletin français", () => {
     expect(detectChanges(withLevel(undefined), withLevel(level(DAY, 4)))).toEqual([]);
     expect(detectChanges(withLevel(level(DAY, 2)), withLevel({}))).toEqual([]);
   });
-  it("même limite : une alerte par jour, l'instantané n'avance pas quand elle attend", () => {
-    const base = entry({ observation: withLevel(level(DAY, 2)!) });
+  it("même limite pour une baisse, qui attend le lendemain ; une nouvelle hausse passe", () => {
+    const base = entry({ observation: withLevel(level(DAY, 2)) });
     const first = checkFollow(base, withLevel(level(DAY, 3)), { today: DAY, now: 5000 });
     expect(first.alert?.changes[0]).toMatchObject({ kind: "level", before: 2, after: 3 });
-    const waits = checkFollow({ ...first, alert: null }, withLevel(level(DAY, 4)), { today: DAY, now: 6000 });
+    const waits = checkFollow({ ...first, alert: null }, withLevel(level(DAY, 1)), { today: DAY, now: 6000 });
     expect(waits.alert).toBeNull();
     expect(waits.observation.levels?.["Météo-France"]?.level).toBe(3);
+    expect(checkFollow(waits, withLevel(level(DAY, 4)), { today: DAY, now: 7000 }).alert?.changes).toMatchObject([{ before: 3, after: 4 }]);
   });
   it("le stockage relit le niveau, le massif et le changement ; ignore un massif abîmé", () => {
     const stored = JSON.stringify({ a: { ...entry({ observation: withLevel(level(DAY, 2)), massif: 8, alert: { day: DAY, at: 1, changes: [{ kind: "level", source: "Météo-France", day: DAY, before: 2, after: 3, publishedAt: 5 }] } }) }, b: { ...entry(), massif: "huit" } });
@@ -79,6 +131,28 @@ describe("niveau du bulletin français", () => {
   });
 });
 
+describe("empreinte du bulletin français", () => {
+  /** Données fictives — ne pas utiliser pour une sortie. */
+  const bra = (overrides: Partial<Bra> = {}): Bra => ({
+    massifId: 8, massif: "Massif fictif", amended: false, writtenAt: 1, publishedAt: 2, validTo: 3, maxLevel: 2, summary: "Fictif.",
+    levels: [{ level: 2, where: "au-dessus de 2000 m", evolution: null }], aspects: ["N"], aspectsNote: "", warning: "", text: "", stability: "", trend: null,
+    details: { situations: [{ type: "wind_slab", label: "neige ventée" }], quality: "", depth: null, fresh: null, weather: null, week: null },
+    ...overrides,
+  });
+  const fields = (after: Partial<Bra>) => detectChanges(
+    observation({ bulletins: {}, digests: { "Météo-France": braDigest(bra()) } }),
+    observation({ bulletins: {}, digests: { "Météo-France": braDigest(bra({ publishedAt: 9, ...after })) } }),
+  ).map((c) => c.kind === "bulletin" && c.fields);
+
+  it("ignore les textes, et compare degré, évolution, problèmes, orientations et amendement", () => {
+    expect(fields({ summary: "Autre.", text: "Autre." })).toEqual([]);
+    expect(fields({ levels: [{ level: 2, where: "au-dessus de 2000 m", evolution: 3 }] })).toEqual([["degre", "evolution"]]);
+    expect(fields({ details: { ...bra().details!, situations: [{ type: "wet_snow", label: "neige humide" }] } })).toEqual([["problemes"]]);
+    expect(fields({ aspects: ["S"] })).toEqual([["orientations"]]);
+    expect(fields({ amended: true })).toEqual([["amende"]]);
+  });
+});
+
 describe("checkFollow", () => {
   it("garde l'état et n'alerte pas quand rien n'a changé", () => {
     const result = checkFollow(entry(), observation(), { today: DAY, now: 5000 });
@@ -87,26 +161,52 @@ describe("checkFollow", () => {
   });
 
   it("émet une alerte, la garde et avance l'instantané", () => {
-    const result = checkFollow(entry(), observation({ bulletins: { SLF: 200 } }), { today: DAY, now: 5000 });
+    const result = checkFollow(entry(), higher(), { today: DAY, now: 5000 });
     expect(result.alert).toMatchObject({ day: DAY, at: 5000 });
     expect(result.alert?.changes).toHaveLength(1);
     expect(result.lastAlertDay).toBe(DAY);
     expect(result.observation.bulletins.SLF).toBe(200);
   });
 
+  const windier = (gustsMax: number) => observation({ forecast: forecast({ gustsMax }) });
+
   it("au plus une alerte par jour : le changement suivant du même jour attend, instantané inchangé", () => {
-    const first = checkFollow(entry(), observation({ bulletins: { SLF: 200 } }), { today: DAY, now: 5000 });
-    const second = checkFollow({ ...first, alert: null }, observation({ bulletins: { SLF: 300 } }), { today: DAY, now: 6000 });
+    const first = checkFollow(entry(), windier(100), { today: DAY, now: 5000 });
+    const second = checkFollow({ ...first, alert: null }, windier(140), { today: DAY, now: 6000 });
     expect(second.alert).toBeNull();
-    expect(second.observation.bulletins.SLF).toBe(200);
-    const nextDay = checkFollow({ ...second }, observation({ bulletins: { SLF: 300 } }), { today: "2026-12-25", now: 90_000_000 });
-    expect(nextDay.alert?.changes).toEqual([{ kind: "bulletin", source: "SLF", publishedAt: 300 }]);
+    expect(second.observation.forecast?.gustsMax).toBe(100);
+    const nextDay = checkFollow(second, windier(140), { today: "2026-12-25", now: 90_000_000 });
+    expect(nextDay.alert?.changes).toMatchObject([{ kind: "forecast", before: 100, after: 140 }]);
+  });
+
+  it("une hausse de degré passe malgré l'alerte déjà émise ce jour-là", () => {
+    const first = checkFollow(entry(), windier(100), { today: DAY, now: 5000 });
+    const second = checkFollow(first, { ...higher(), forecast: first.observation.forecast }, { today: DAY, now: 6000 });
+    expect(second.alert?.changes).toMatchObject([{ kind: "bulletin", fields: ["degre"], rose: true }]);
+    expect(second.observation.digests?.SLF?.publishedAt).toBe(200);
   });
 
   it("garde l'alerte non lue tant qu'elle n'est pas remplacée ou fermée", () => {
-    const first = checkFollow(entry(), observation({ bulletins: { SLF: 200 } }), { today: DAY, now: 5000 });
-    const again = checkFollow(first, observation({ bulletins: { SLF: 200 } }), { today: "2026-12-25", now: 90_000_000 });
+    const first = checkFollow(entry(), higher(), { today: DAY, now: 5000 });
+    const again = checkFollow(first, higher(), { today: "2026-12-25", now: 90_000_000 });
     expect(again.alert).toEqual(first.alert);
+  });
+
+  it("note sans alerte un bulletin republié au même contenu, jusqu'au prochain changement", () => {
+    const same = checkFollow(entry(), republished(), { today: DAY, now: 5000 });
+    expect(same.alert).toBeNull();
+    expect(same.same).toEqual([{ source: "SLF", publishedAt: 200 }]);
+    expect(checkFollow(same, republished(), { today: DAY, now: 6000 }).same).toEqual(same.same);
+    expect(checkFollow(same, higher(300), { today: DAY, now: 7000 }).same).toEqual([]);
+  });
+
+  it("premier passage sur un suivi déjà enregistré : aucune alerte, même à une date de publication différente", () => {
+    const stored = JSON.stringify({ a: entry({ observation: { bulletins: { SLF: 100 }, forecast: null } }) });
+    const old = readFollows(stored).a;
+    const result = checkFollow(old, higher(), { today: DAY, now: 5000 });
+    expect(result.alert).toBeNull();
+    expect(result.observation.digests?.SLF).toEqual(digest({ publishedAt: 200, ratings: [rating(3)] }));
+    expect(readFollows(JSON.stringify({ a: result })).a.observation.digests).toEqual(result.observation.digests);
   });
 
   it("complète sans alerte une donnée jusque-là inconnue, et garde l'ancienne si la source manque", () => {
@@ -114,6 +214,7 @@ describe("checkFollow", () => {
     const filled = checkFollow(base, observation(), { today: DAY, now: 5000 });
     expect(filled.alert).toBeNull();
     expect(filled.observation.bulletins).toEqual({ SLF: 100 });
+    expect(filled.observation.digests).toEqual({ SLF: digest() });
     const missing = checkFollow(entry(), { bulletins: {}, forecast: null }, { today: DAY, now: 5000 });
     expect(missing.observation).toEqual(observation());
   });

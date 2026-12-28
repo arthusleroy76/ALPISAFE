@@ -9,10 +9,11 @@ const hourFormat = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "
 const dayLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 const figure = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 
-const at = (time: number) => `le ${dateFormat.format(time)} à ${hourFormat.format(time).replace(":", " h ")}`;
+export const at = (time: number) => `le ${dateFormat.format(time)} à ${hourFormat.format(time).replace(":", " h ")}`;
 
 function describe(change: Change): string {
   if (change.kind === "bulletin") {
+    if (change.fields && change.publishedAt !== null) return t.bulletinFields(change.source, at(change.publishedAt), change.fields.map((field) => t.fields[field]).join(", "));
     return change.publishedAt === null ? t.bulletinNoDate(change.source) : t.bulletin(change.source, at(change.publishedAt));
   }
   if (change.kind === "level") return t.level(change.source, dayLabel.format(new Date(`${change.day}T12:00:00`)), change.before, change.after, change.after > change.before ? t.rose : t.fell, change.publishedAt === null ? t.publishedUnknown : at(change.publishedAt));
