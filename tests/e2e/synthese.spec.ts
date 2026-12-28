@@ -130,7 +130,7 @@ async function offSnowAnswers(page: Page) {
   return asked;
 }
 const offSnow = (page: Page) => page.getByTestId("synthesis-off-snow");
-const openOffSnow = (page: Page) => offSnow(page).locator("summary").click();
+const openOffSnow = (page: Page) => offSnow(page).getByRole("button", { name: "Débits et repère de gel, à la demande" }).click();
 
 test("débits et gel : repliés, rien ne part avant leurs boutons, puis le départ de la trace et son altitude", async ({ page }) => {
   const asked = await offSnowAnswers(page);
@@ -248,4 +248,144 @@ test("vigilance crues : une sortie dans trois jours ne reprend pas le niveau du 
   await expect(vigilance).toContainText("ne couvre pas ton départ");
   await expect(page.getByTestId("hydro-list")).toContainText("Ta sortie est prévue après ces mesures");
   await expect(vigilance).not.toContainText(/sur 4|orange/);
+});
+
+const PARKINGS = "Parkings et transports";
+const ROADS = "Routes et cols";
+const ZONES = "Zones protégées";
+const rubric = (page: Page, key: "parkings" | "roads" | "zones") => page.getByTestId(`synthesis-${key}`);
+const head = (page: Page, key: "parkings" | "roads" | "zones", title: string) => rubric(page, key).getByRole("button", { name: new RegExp(`^${title}`) });
+const toc = (page: Page) => page.getByRole("navigation", { name: "Sommaire de la synthèse" });
+const nearbyAsked = (network: Network) => network.requests.filter((r) => /\/api\/osm|\/api\/routes\/|\/wfs\/|opendatahub|geo\.admin\.ch\/rest/.test(r.url));
+const searchParkings = (scope: ReturnType<Page["getByTestId"]>) => scope.getByRole("button", { name: "Chercher les parkings" }).click();
+
+test("accès, routes et zones : repliés, « pas demandé », rien ne part à l'ouverture ni avec « Rassembler les infos »", async ({ page, network }) => {
+  await openPrepare(page);
+  // Le compte ne porte que sur les rubriques d'origine : météo, avalanche, webcams.
+  await expect(toggle(page)).toContainText("3 rubriques non chargées");
+  for (const [key, title] of [["parkings", PARKINGS], ["roads", ROADS], ["zones", ZONES]] as const) {
+    await expect(head(page, key, title)).toHaveAttribute("aria-expanded", "false");
+    await expect(head(page, key, title)).toContainText("pas demandé");
+    await head(page, key, title).click();
+    await expect(head(page, key, title)).toHaveAttribute("aria-expanded", "true");
+  }
+  await expect(rubric(page, "parkings").getByRole("button", { name: "Chercher les parkings" })).toBeVisible();
+  await expect(rubric(page, "roads").getByRole("button", { name: "Chercher les événements routiers" })).toBeVisible();
+  await expect(rubric(page, "zones").getByRole("list", { name: "Ce que cette liste ne couvre pas" })).toBeVisible();
+  await gather(page).click();
+  await expect(line(page, "weather")).toContainText("Derniers calculs des modèles");
+  expect(nearbyAsked(network)).toEqual([]);
+  await expect(toggle(page)).not.toContainText("non chargée");
+});
+
+test("une recherche faite dans l'onglet Sortie s'affiche dans la synthèse sans nouvelle demande, et inversement", async ({ page, network }) => {
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("button", { name: PARKINGS }).click();
+  await page.getByRole("region", { name: PARKINGS }).getByRole("button", { name: "Chercher les parkings" }).click();
+  await expect(page.getByRole("list", { name: "Parkings trouvés" })).toBeVisible();
+  const asked = nearbyAsked(network).length;
+
+  await page.getByRole("tab", { name: "Organisation" }).click();
+  await openSynthesis(page);
+  await expect(head(page, "parkings", PARKINGS)).toContainText(/Parkings : réponse le .+ à \d{2}:\d{2} · Transports : pas demandé/);
+  await head(page, "parkings", PARKINGS).click();
+  await expect(rubric(page, "parkings").getByRole("list", { name: "Parkings trouvés" })).toBeVisible();
+  expect(nearbyAsked(network)).toHaveLength(asked);
+
+  await head(page, "roads", ROADS).click();
+  await rubric(page, "roads").getByRole("button", { name: "Chercher les événements routiers" }).click();
+  await expect(head(page, "roads", ROADS)).toContainText(/réponse le .+ à \d{2}:\d{2}/);
+  const after = nearbyAsked(network).length;
+  await page.getByRole("tab", { name: "Sortie" }).click();
+  await page.getByRole("button", { name: ROADS }).click();
+  await expect(page.getByRole("region", { name: "Événements publiés par Bison Futé" })).toBeVisible();
+  expect(nearbyAsked(network)).toHaveLength(after);
+  // La synthèse et ses rubriques restent ouvertes au retour.
+  await page.getByRole("tab", { name: "Organisation" }).click();
+  await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(head(page, "roads", ROADS)).toHaveAttribute("aria-expanded", "true");
+});
+
+test("échec des sources : dit « échec », jamais une liste vide ni un compte", async ({ page, network }) => {
+  for (const source of ["bison", "ign-wfs", "osm"] as const) network.down.add(source);
+  await openPrepare(page);
+  await head(page, "roads", ROADS).click();
+  await rubric(page, "roads").getByRole("button", { name: "Chercher les événements routiers" }).click();
+  await expect(head(page, "roads", ROADS)).toContainText("échec");
+  await head(page, "parkings", PARKINGS).click();
+  await searchParkings(rubric(page, "parkings"));
+  await expect(head(page, "parkings", PARKINGS)).toContainText("Parkings : échec · Transports : pas demandé");
+  await expect(toc(page).getByRole("button", { name: /^Routes/ })).toContainText("Échec");
+});
+
+for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 900 }, { width: 412, height: 839 }]) {
+  test(`sommaire au clavier à ${size.width} px : ouvre la rubrique, place le titre sous la barre des étapes`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openPrepare(page);
+    const items = toc(page).getByRole("button");
+    await expect(items).toHaveText([/^Météo/, /^Avalanche/, /^Refuges/, /^Webcams/, /^Récits/, /^Parkings/, /^Routes/, /^Zones/, /^Débits/, /^Inconnues/, /^À vérifier/]);
+    for (const item of await items.all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await toc(page).boundingBox())!.height).toBeLessThanOrEqual(260);
+
+    for (const [entry, title] of [["Avalanche", "Bulletin d’avalanche"], ["Routes", ROADS], ["Débits", "Débits et repère de gel"], ["Zones", ZONES]]) {
+      await toc(page).getByRole("button", { name: new RegExp(`^${entry}`) }).focus();
+      await page.keyboard.press("Enter");
+      const heading = synthesis(page).getByRole("heading", { level: 3, name: new RegExp(`^${title}`) }).first();
+      await expect(heading).toBeFocused();
+      const bar = (await page.getByRole("navigation", { name: "Étapes de la préparation" }).boundingBox())!;
+      await expect.poll(async () => (await heading.boundingBox())!.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+      await expect(heading).toBeInViewport();
+    }
+    await expect(head(page, "roads", ROADS)).toHaveAttribute("aria-expanded", "true");
+    await expect(head(page, "zones", ZONES)).toHaveAttribute("aria-expanded", "true");
+    await expect(head(page, "parkings", PARKINGS)).toHaveAttribute("aria-expanded", "false");
+    // Le focus ne fait défiler que le panneau : la page et la carte ne bougent pas.
+    expect(await page.evaluate(() => [window.scrollY, document.querySelector(".explorer")!.scrollTop, document.documentElement.scrollWidth - window.innerWidth])).toEqual([0, 0, 0]);
+  });
+
+  test(`montrer un parking depuis la synthèse à ${size.width} px : la carte se voit, et le retour retrouve la rubrique`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openPrepare(page);
+    // À l'étape Équipe, la carte est masquée.
+    await goToStep(page, "Équipe");
+    await head(page, "parkings", PARKINGS).click();
+    await searchParkings(rubric(page, "parkings"));
+    await rubric(page, "parkings").getByRole("button", { name: /Voir Parking fictif du Pré sur la carte/ }).click();
+    await expect(page.locator(".place-marker")).toBeInViewport();
+    if (size.width < 768) await page.getByRole("button", { name: "Revenir à la préparation" }).first().click();
+    await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
+    await expect(rubric(page, "parkings").getByRole("list", { name: "Parkings trouvés" })).toBeVisible();
+  });
+}
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`synthèse avec ses rubriques ouvertes, thème ${scheme === "light" ? "clair" : "sombre"} : accessible`, async ({ page, network }) => {
+    network.down.add("osm");
+    await page.emulateMedia({ colorScheme: scheme });
+    await openPrepare(page);
+    for (const [key, title] of [["parkings", PARKINGS], ["roads", ROADS], ["zones", ZONES]] as const) await head(page, key, title).click();
+    await searchParkings(rubric(page, "parkings"));
+    await rubric(page, "roads").getByRole("button", { name: "Chercher les événements routiers" }).click();
+    await expect(head(page, "roads", ROADS)).toContainText("réponse le");
+    await expect(head(page, "parkings", PARKINGS)).toContainText("échec");
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity));
+    const results = await new AxeBuilder({ page }).include("[data-testid=synthesis]").analyze();
+    expect(results.violations).toEqual([]);
+  });
+}
+
+test("montrer une zone depuis la synthèse, carte masquée : la carte revient avec son repère", async ({ page }) => {
+  const [lng, lat] = [6, 45];
+  const ring = [[lng - 0.01, lat - 0.01], [lng + 0.01, lat - 0.01], [lng + 0.01, lat + 0.01], [lng - 0.01, lat + 0.01], [lng - 0.01, lat - 0.01]];
+  const biotope = { id: "apb.1", geometry: { type: "MultiPolygon", coordinates: [[ring]] }, properties: { nom_site: "Biotope Fictif", modif_geo: "2018-03-02Z", url_fiche: "https://inpn.mnhn.fr/espace/protege/FR3800999" } };
+  await page.route("https://data.geopf.fr/wfs/**", (route) =>
+    route.fulfill({ headers: { "access-control-allow-origin": "*" }, json: { type: "FeatureCollection", features: route.request().url().includes("patrinat_apb") ? [biotope] : [] } }));
+  await openPrepare(page);
+  await goToStep(page, "Équipe");
+  await head(page, "zones", ZONES).click();
+  await rubric(page, "zones").getByRole("button", { name: /Chercher/ }).click();
+  await rubric(page, "zones").getByRole("button", { name: /Voir Biotope Fictif sur la carte/ }).click();
+  await expect(page.getByRole("img", { name: "Repère : Biotope Fictif" })).toBeInViewport();
+  await expect(rubric(page, "zones").getByRole("button", { name: "Retirer le repère de la zone" })).toBeVisible();
 });

@@ -2,6 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
+import { Disclosure, headingId, Toc, useNearbyRubrics, type SynthesisNearby } from "./SynthesisRubrics";
 import type { Passage } from "@/features/meteo-avalanches/meteo/composants/WeatherPanel";
 import type { Avalanche } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
 import type { FrenchAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useFrenchAvalanche";
@@ -104,16 +106,19 @@ export function useSynthesis(track: LoadedTrack | null, outing: Outing, sources:
 }
 
 /** Le bloc de tête de « Préparer » : ce qu'AlpiSafe sait de la sortie, source et date par ligne, et ce qu'il ne sait pas. */
-export function SynthesisSection({ track, synthesis, sources, onAspects }: {
+export function SynthesisSection({ track, synthesis, sources, nearby, onAspects }: {
   track: LoadedTrack;
   synthesis: Synthesis;
   sources: SynthesisSources | null;
+  nearby: SynthesisNearby;
   onAspects: (result: AspectsUnderTrack) => void;
 }) {
   const [gathering, setGathering] = useState(false);
-  const [open, setOpen] = useState(false);
   const [askedAt, setAskedAt] = useState<number | null>(null);
-  const [offSnow, setOffSnow] = useState(false);
+  /** « never » tant que le bloc n'a pas été ouvert : son code et ses réponses n'existent qu'après. */
+  const [offSnow, setOffSnow] = useState<"never" | "open" | "closed">("never");
+  const rubrics = useNearbyRubrics(track, nearby);
+  const open = nearby.isOpen("synthesis");
   const start = track.gpx.segments[0]?.points[0];
   const t = synthesisTexts;
 
@@ -143,16 +148,37 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
     }
   };
   const notLoaded = synthesis.lines.filter((line) => line.state === "not-loaded").length;
+  const hasOffSnow = !!start && (waterAvailable || providers.weather.enabled);
+  const toggleOffSnow = () => setOffSnow((now) => (now === "open" ? "closed" : "open"));
+
+  /** Ouvre la rubrique repliée, puis y amène l'écran et le clavier : seul le panneau défile. */
+  const goTo = (key: string) => {
+    flushSync(() => {
+      if (rubrics.some((rubric) => rubric.key === key) && !nearby.isOpen(`synthesis-${key}`)) nearby.toggle(`synthesis-${key}`);
+      if (key === "offSnow") setOffSnow("open");
+    });
+    const heading = document.getElementById(headingId(key));
+    heading?.focus({ preventScroll: true });
+    heading?.scrollIntoView({ block: "start" });
+  };
+  const entries = [
+    ...synthesis.lines.map((line) => ({ key: line.id, label: t.toc[line.id], state: t.state[line.state] })),
+    ...rubrics.map((rubric) => ({ key: rubric.key, label: t.toc[rubric.key], state: t.nearby.state[rubric.state] })),
+    ...(hasOffSnow ? [{ key: "offSnow", label: t.toc.offSnow, state: t.toc.offSnowState }] : []),
+    { key: "unknown", label: t.toc.unknown },
+    { key: "verify", label: t.toc.verify },
+  ];
 
   return (
     <section aria-labelledby="synthesis-title" className="synthesis" data-testid="synthesis">
       <h2 id="synthesis-title" className="synthesis-heading">
-        <button type="button" className="synthesis-toggle" aria-expanded={open} aria-controls="synthesis-body" onClick={() => setOpen((value) => !value)}>
+        <button type="button" className="synthesis-toggle" aria-expanded={open} aria-controls="synthesis-body" onClick={() => nearby.toggle("synthesis")}>
           <span>{t.title}</span>
           <span className="synthesis-summary">{t.summary(notLoaded, askedAt)}</span>
         </button>
       </h2>
       <div id="synthesis-body" className="stack synthesis-body" hidden={!open}>
+      <Toc entries={entries} onGo={goTo} />
       <p>{t.intro}</p>
       {sources?.french && (
         <div className="field">
@@ -172,22 +198,26 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
       <ul className="synthesis-lines">
         {synthesis.lines.map((line) => (
           <li key={line.id} data-testid={`synthesis-${line.id}`} className="stack">
-            <h3>{line.title} : <span className="pill">{t.state[line.state]}</span></h3>
+            <h3 id={headingId(line.id)} tabIndex={-1}>{line.title} : <span className="pill">{t.state[line.state]}</span></h3>
             <ul>{line.facts.map((fact, index) => <li key={`${index}-${fact}`}>{fact}</li>)}</ul>
             {line.link && <p><a href={line.link.href} target="_blank" rel="noopener noreferrer">{line.link.label}</a></p>}
             <p className="hint">{t.sheetSource} : {line.source}</p>
           </li>
         ))}
       </ul>
-      {start && (waterAvailable || providers.weather.enabled) && (
-        <details className="more" data-testid="synthesis-off-snow" onToggle={(event) => event.currentTarget.open && setOffSnow(true)}>
-          <summary>{t.offSnow}</summary>
-          {offSnow && <OffSnowConditions key={`${start.lat},${start.lon}`} point={{ lat: start.lat, lng: start.lon }} elevation={start.ele} outing={sources?.passage?.input} />}
-        </details>
+      {rubrics.map(({ key, summary, content }) => (
+        <Disclosure key={key} id={key} testId={`synthesis-${key}`} title={t.nearby[key]} summary={summary} open={nearby.isOpen(`synthesis-${key}`)} onToggle={() => nearby.toggle(`synthesis-${key}`)}>
+          {nearby.isOpen(`synthesis-${key}`) && content()}
+        </Disclosure>
+      ))}
+      {hasOffSnow && (
+        <Disclosure id="offSnow" testId="synthesis-off-snow" title={t.offSnow} open={offSnow === "open"} onToggle={toggleOffSnow}>
+          {offSnow !== "never" && <OffSnowConditions key={`${start.lat},${start.lon}`} point={{ lat: start.lat, lng: start.lon }} elevation={start.ele} outing={sources?.passage?.input} />}
+        </Disclosure>
       )}
-      <h3>{t.unknownTitle}</h3>
+      <h3 id={headingId("unknown")} tabIndex={-1}>{t.unknownTitle}</h3>
       <ul>{synthesis.unknown.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
-      <h3>{t.verifyTitle}</h3>
+      <h3 id={headingId("verify")} tabIndex={-1}>{t.verifyTitle}</h3>
       {synthesis.toVerify.length > 0 ? <ul>{synthesis.toVerify.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul> : <p>{t.verifyNone}</p>}
     </div>
     </section>
