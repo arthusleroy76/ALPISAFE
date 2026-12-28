@@ -58,6 +58,12 @@ export type Providers = {
   aran: { enabled: boolean; url: string };
   /** Refuges et cabanes de refuges.info : le rectangle cherché lui est envoyé, seulement à la demande. */
   refuges: { enabled: boolean; url: string };
+  /** Événements routiers de Bison Futé, lus par le serveur d'AlpiSafe : aucune coordonnée ne lui est envoyée. */
+  bisonFute: { enabled: boolean; url: string };
+  /** Fermetures saisonnières de la BD TOPO : le navigateur envoie un rectangle autour du départ, au clic. */
+  ignRoads: { enabled: boolean; url: string };
+  /** Annonces routières de la province de Bolzano, lues en entier par le navigateur : aucune coordonnée ne part. */
+  bolzanoRoads: { enabled: boolean; url: string };
   /** Itinéraires en ligne. camptocamp est relayé par le serveur d'AlpiSafe : le rectangle cherché lui est envoyé, seulement à la demande. */
   routes: {
     c2c: { enabled: boolean; url: string };
@@ -137,6 +143,10 @@ const DEFAULT_FR_ZONES_WFS = "https://data.geopf.fr/wfs/ows";
 /** Lu par le serveur seulement : le service n'envoie pas d'en-tête CORS. */
 const DEFAULT_VORARLBERG_ZONES = "https://vogis.cnv.at/geoserver/ows";
 const DEFAULT_BOLZANO_ZONES = "https://geoservices1.civis.bz.it/geoserver/p_bz-TerritorialPlans/ows";
+
+const DEFAULT_BISON_FUTE = "https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/Evenementiel-DIR/grt/RRN/content.xml";
+const DEFAULT_IGN_WFS = "https://data.geopf.fr/wfs/ows";
+const DEFAULT_BOLZANO_ROADS = "https://tourism.api.opendatahub.com/v1/Announcement";
 
 const DEFAULT_SLF_BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson";
 const DEFAULT_SLF_SNOW = "https://measurement-api.slf.ch/public/api/imis";
@@ -274,6 +284,9 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     aineva: service(env.NEXT_PUBLIC_AINEVA_BULLETIN_URL || DEFAULT_AINEVA_BULLETIN),
     aran: service(env.NEXT_PUBLIC_ARAN_BULLETIN_URL || DEFAULT_ARAN_BULLETIN),
     refuges: service(env.NEXT_PUBLIC_REFUGES_URL || DEFAULT_REFUGES),
+    bisonFute: service(env.NEXT_PUBLIC_BISON_FUTE_URL || DEFAULT_BISON_FUTE),
+    ignRoads: service(env.NEXT_PUBLIC_IGN_WFS_URL || DEFAULT_IGN_WFS),
+    bolzanoRoads: service(env.NEXT_PUBLIC_BOLZANO_ROADS_URL || DEFAULT_BOLZANO_ROADS),
     routes: {
       c2c: service(env.NEXT_PUBLIC_C2C_URL || DEFAULT_C2C),
       osm: chained(env.NEXT_PUBLIC_OVERPASS_URL || DEFAULT_OVERPASS),
@@ -347,6 +360,9 @@ export const providers = createProviders({
   NEXT_PUBLIC_AINEVA_BULLETIN_URL: process.env.NEXT_PUBLIC_AINEVA_BULLETIN_URL,
   NEXT_PUBLIC_ARAN_BULLETIN_URL: process.env.NEXT_PUBLIC_ARAN_BULLETIN_URL,
   NEXT_PUBLIC_REFUGES_URL: process.env.NEXT_PUBLIC_REFUGES_URL,
+  NEXT_PUBLIC_BISON_FUTE_URL: process.env.NEXT_PUBLIC_BISON_FUTE_URL,
+  NEXT_PUBLIC_IGN_WFS_URL: process.env.NEXT_PUBLIC_IGN_WFS_URL,
+  NEXT_PUBLIC_BOLZANO_ROADS_URL: process.env.NEXT_PUBLIC_BOLZANO_ROADS_URL,
   NEXT_PUBLIC_C2C_URL: process.env.NEXT_PUBLIC_C2C_URL,
   NEXT_PUBLIC_OVERPASS_URL: process.env.NEXT_PUBLIC_OVERPASS_URL,
   NEXT_PUBLIC_SWISS_ROUTES_URL: process.env.NEXT_PUBLIC_SWISS_ROUTES_URL,

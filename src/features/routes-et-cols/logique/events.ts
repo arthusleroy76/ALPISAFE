@@ -1,0 +1,91 @@
+/**
+ * Événements routiers publiés par les gestionnaires : ni l'état d'une route, ni une liste complète.
+ * Une absence d'événement ne dit rien.
+ */
+import { isInIgnCoverage } from "@/features/carte/logique/basemap";
+import { haversineM } from "@/shared/trace/stats";
+
+/** Choix d'AlpiSafe, écrit à l'écran : aucune source ne dit jusqu'où regarder. */
+export const RADIUS_KM = 30;
+/** Seuils de fraîcheur du fichier Bison Futé : choix d'AlpiSafe, non sourcés. */
+export const FILE_OLD_MS = 2 * 3_600_000;
+export const FILE_HIDDEN_MS = 6 * 3_600_000;
+
+export type LatLng = { lat: number; lng: number };
+
+export type NatureKey =
+  | "winterClosed" | "closed" | "laneClosed" | "alternating" | "contraflow" | "narrowed" | "weight" | "detour" | "entryClosed" | "exitClosed"
+  | "speed" | "works" | "stoppedVehicle" | "accident" | "snowBlocked" | "weather" | "rockfall" | "subsidence" | "surface" | "obstacle"
+  | "animals" | "overtaking" | "event" | "pass" | "roadState" | "restriction" | "nightClosed" | "severalPasses" | "hindrance" | "other";
+
+export type RoadEvent = {
+  id: string;
+  source: "bison" | "bolzano";
+  natures: NatureKey[];
+  road: string | null;
+  place: string | null;
+  /** Textes de l'émetteur, dans sa langue, un paragraphe chacun. */
+  text: string[];
+  lang: "fr" | "it" | "de";
+  start: number | null;
+  /** Instant après lequel l'événement est fini ; `null` : aucune fin publiée. */
+  end: number | null;
+  /** Fin telle que publiée, pour l'affichage. */
+  endAt: number | null;
+  /** Créneaux écrits par l'émetteur (« uniquement de jour »). */
+  periods: string | null;
+  published: number | null;
+  emitter: string | null;
+  points: LatLng[];
+};
+
+export type NearbyEvent = RoadEvent & { distanceM: number; planned: boolean };
+
+/** Au-delà, un texte d'émetteur est coupé au mot, et l'écran le dit. */
+const TEXT_MAX = 1500;
+
+export function clip(text: string) {
+  if (text.length <= TEXT_MAX) return text;
+  const head = text.slice(0, TEXT_MAX);
+  return `${head.slice(0, Math.max(head.lastIndexOf(" "), head.lastIndexOf("\n")) || TEXT_MAX).trimEnd()}… (texte coupé)`;
+}
+
+export const distanceM = (from: LatLng, to: LatLng) => haversineM({ lat: from.lat, lon: from.lng }, { lat: to.lat, lon: to.lng });
+
+export const isOver = (event: { end: number | null }, now: number) => event.end !== null && event.end <= now;
+
+const YEAR_MS = 365 * 86_400_000;
+const CLOSURES: NatureKey[] = ["closed", "winterClosed", "nightClosed", "severalPasses"];
+/** L'étiquette ne suffit pas : une fermeture est parfois publiée comme une gêne ou un simple col. */
+const CLOSED = /chius|gesperrt|sperre/i;
+
+/** Une restriction permanente de Bolzano, vieille d'années, ne doit pas passer devant ce qui vient d'arriver. */
+const isLongStanding = (event: RoadEvent, now: number) =>
+  event.source === "bolzano" && event.end === null && event.start !== null && event.start < now - YEAR_MS && !event.natures.some((nature) => CLOSURES.includes(nature)) && !event.text.some((paragraph) => CLOSED.test(paragraph));
+
+export function nearbyEvents(events: RoadEvent[], from: LatLng, now: number): NearbyEvent[] {
+  return events
+    .filter((event) => !isOver(event, now))
+    .map((event) => ({ ...event, distanceM: Math.min(...event.points.map((point) => distanceM(from, point))), planned: event.start !== null && event.start > now }))
+    .filter((event) => event.distanceM <= RADIUS_KM * 1000)
+    .sort((a, b) => Number(isLongStanding(a, now)) - Number(isLongStanding(b, now)) || a.distanceM - b.distanceM);
+}
+
+export function fileAge(publishedAt: number, now: number): "fresh" | "old" | "hidden" {
+  const age = now - publishedAt;
+  return age > FILE_HIDDEN_MS ? "hidden" : age > FILE_OLD_MS ? "old" : "fresh";
+}
+
+/** La province de Bolzano, élargie d'environ le rayon de recherche. */
+const BOLZANO = { south: 45.95, north: 47.37, west: 9.99, east: 12.87 };
+
+export type Sectors = { france: boolean; bolzano: boolean };
+
+/** Sources à interroger : la France si le point ou son voisinage y touche, pour ne pas perdre l'autre côté d'un col frontière. */
+export function sectorsFor({ lat, lng }: LatLng): Sectors {
+  const dLat = RADIUS_KM / 111;
+  const dLng = dLat / Math.cos((lat * Math.PI) / 180);
+  const france = [-1, 0, 1].some((y) => [-1, 0, 1].some((x) => isInIgnCoverage(lng + x * dLng, lat + y * dLat)));
+  const bolzano = lat >= BOLZANO.south && lat <= BOLZANO.north && lng >= BOLZANO.west && lng <= BOLZANO.east;
+  return { france, bolzano };
+}

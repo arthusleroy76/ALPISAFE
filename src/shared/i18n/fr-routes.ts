@@ -1,0 +1,127 @@
+/** Bloc « Routes et cols près du départ » : ce que les gestionnaires ont publié, jamais l'état d'une route. */
+import { RADIUS_KM, type NatureKey } from "@/features/routes-et-cols/logique/events";
+import type { Period } from "@/features/routes-et-cols/logique/ign";
+
+const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+const dayOfMonth = (day: number, month: number) => `${day === 1 ? "1er" : day} ${MONTHS[month - 1]}`;
+
+/** « M12D1 » ou « 01/07 » ; tout autre texte de l'IGN est repris tel quel. */
+function date(value: string) {
+  const coded = /^M(\d{1,2})(?:D(\d{1,2}))?$/.exec(value);
+  const slashed = /^(\d{2})\/(\d{2})$/.exec(value);
+  const [day, month] = coded ? [Number(coded[2] ?? 0), Number(coded[1])] : slashed ? [Number(slashed[1]), Number(slashed[2])] : [0, 0];
+  if (month < 1 || month > 12) return value;
+  return day ? dayOfMonth(day, month) : MONTHS[month - 1];
+}
+
+const of = (word: string) => (/^[ao]/.test(word) ? `d’${word}` : `de ${word}`);
+
+function range(from: string, to: string) {
+  const [start, end] = [date(from), date(to)];
+  if (MONTHS.includes(start)) return `${of(start)} à ${end}`;
+  // « 1er avril » prend « du … au » ; une heure ou un jour de semaine, « de … à ».
+  return /^\d(?!\d?h)/.test(start) ? `du ${start} au ${end}` : `de ${start} à ${end}`;
+}
+
+/** Codes de jours et d'heures de l'IGN (« J6-J7 », « H09h30-H18h30 ») : repris tels quels, jamais interprétés. */
+function named({ cycle, periode, debut, fin }: Period) {
+  const dates = debut && fin ? range(debut, fin) : null;
+  if (periode && /^[HJ]\d/.test(periode)) return [cycle?.toLowerCase(), `${periode} (code de l’IGN)`, dates].filter(Boolean).join(", ");
+  const coded = /^(M\d+D?\d*)-(M\d+D?\d*)$/.exec(periode ?? "");
+  const name = (coded ? cycle : periode ?? cycle)?.toLowerCase();
+  if (coded) return `${name ?? "période"}, ${range(coded[1], coded[2])}`;
+  if (dates) return `${name ?? "période"}, ${dates}`;
+  if (name === "hiver") return "hiver, dates non précisées";
+  return name ?? "période non précisée";
+}
+
+const period = (read: Period) => (read.activite ? `${named(read)} (${read.activite})` : named(read));
+
+const natures: Record<NatureKey, string> = {
+  winterClosed: "Fermeture hivernale", closed: "Route fermée ou coupée", nightClosed: "Fermeture de nuit", laneClosed: "Voie fermée",
+  alternating: "Circulation en alternat", contraflow: "Circulation à double sens sur une chaussée", narrowed: "Voies rétrécies",
+  weight: "Limite de poids", detour: "Déviation", entryClosed: "Entrée fermée", exitClosed: "Sortie fermée", speed: "Vitesse limitée",
+  works: "Travaux", stoppedVehicle: "Véhicule immobilisé", accident: "Accident", snowBlocked: "Neige sur la route, passage impossible",
+  weather: "Conditions météo sur la route", rockfall: "Éboulement", subsidence: "Affaissement", surface: "Chaussée abîmée",
+  obstacle: "Obstacle sur la route", animals: "Animaux sur la route", overtaking: "Interdiction de dépasser", event: "Manifestation",
+  pass: "Col ou route de montagne", severalPasses: "État de plusieurs cols", roadState: "État de la route", restriction: "Restriction de circulation",
+  hindrance: "Gêne à la circulation", other: "Mesure de circulation",
+};
+
+export const frRoutes = {
+  title: "Routes et cols",
+  intro: `Événements publiés à moins de ${RADIUS_KM} km du départ, à vol d’oiseau (rayon choisi par AlpiSafe). Ce que les gestionnaires ont publié, pas l’état des routes.`,
+  sent: {
+    france: "Au clic : AlpiSafe lit le fichier national de Bison Futé sans recevoir ton point, et ton navigateur envoie à l’IGN un rectangle d’environ 60 km autour du départ, arrondi à environ 1 km.",
+    bolzano: "Au clic, ton navigateur lit les annonces de toute la province de Bolzano chez Open Data Hub : aucun point ne part.",
+  },
+  outside: "AlpiSafe ne lit aucune source routière pour ce secteur. Ça ne dit rien sur les routes.",
+  search: "Chercher les événements routiers",
+  asking: "Lecture des sources…",
+  failed: "La recherche n’a pas pu se charger. Réessaie.",
+  bison: {
+    title: "Événements publiés par Bison Futé",
+    from: (at: string) => `Routes nationales non concédées, et quelques routes départementales. Fichier du ${at}. Ni les autoroutes concédées, ni la plupart des routes départementales et communales.`,
+    old: "Fichier ancien (plus de 2 h) : la situation a pu changer.",
+    hidden: "Fichier de plus de 6 h : la liste n’est pas affichée. Lis Bison Futé directement.",
+    failed: "Bison Futé n’a pas répondu.",
+    credit: "Bison Futé et directions des routes, Licence Ouverte 2.0.",
+  },
+  bolzano: {
+    title: "Annonces de la province de Bolzano",
+    note: "Textes de l’émetteur, en italien ou en allemand. Les annonces sur les pistes cyclables ne sont pas reprises.",
+    none: "Aucune annonce reprise ici. Ça ne veut pas dire que la route est ouverte.",
+    failed: "Les annonces de la province de Bolzano n’ont pas répondu.",
+    emitter: "Province autonome de Bolzano",
+    credit: "Province autonome de Bolzano, par Open Data Hub, CC0.",
+  },
+  ign: {
+    title: "Fermetures saisonnières habituelles (IGN)",
+    intro: "Ce que la carte de l’IGN note d’une année sur l’autre, souvent sans date. Pas l’état du jour. Une route absente de cette liste peut fermer l’hiver.",
+    none: "Aucune fermeture saisonnière notée ici. Ça ne veut pas dire que la route est ouverte.",
+    failed: "L’IGN n’a pas répondu.",
+    truncated: "Réponse de l’IGN coupée : des tronçons manquent.",
+    unnamed: "Route sans numéro",
+    modified: (day: string) => `Tronçon modifié le ${day}`,
+    credit: "IGN, BD TOPO, Licence Ouverte 2.0.",
+  },
+  none: "Rien de publié ici dans ce flux. Ça ne veut pas dire que la route est ouverte : beaucoup de routes de col sont gérées par les départements.",
+  winter: "Fermeture hivernale publiée. La date de réouverture est prévisionnelle.",
+  planned: "Prévu",
+  distance: (distance: string) => `à ${distance} du départ à vol d’oiseau`,
+  unknownRoad: "Route non précisée",
+  from: (day: string) => `à partir du ${day}`,
+  since: (day: string) => `depuis le ${day}`,
+  until: (day: string) => `jusqu’au ${day}`,
+  noEnd: "sans date de fin publiée",
+  published: (at: string) => `Publié le ${at}`,
+  changed: (at: string) => `Modifié le ${at}`,
+  more: (count: number) => (count === 1 ? "Voir l’autre" : `Voir les ${count} autres`),
+  summary: {
+    events: (count: number) => `Bison Futé : ${count === 0 ? "rien de publié à moins de 30 km" : `${count} ${count === 1 ? "événement" : "événements"}`}`,
+    announcements: (count: number) => `Province de Bolzano : ${count === 0 ? "aucune annonce reprise ici" : `${count} ${count === 1 ? "annonce" : "annonces"}`}`,
+    old: ", fichier ancien",
+    hidden: "Bison Futé : liste non affichée, fichier de plus de 6 h",
+    failed: (source: string) => `${source} : pas de réponse`,
+    closures: (count: number) => `IGN : ${count === 0 ? "aucune fermeture saisonnière notée" : `${count} ${count === 1 ? "fermeture saisonnière" : "fermetures saisonnières"}`}`,
+    empty: "Ça ne veut pas dire que la route est ouverte",
+    bison: "Bison Futé",
+    bolzano: "Province de Bolzano",
+    ign: "IGN",
+  },
+  natures,
+  period,
+  always: "Une route de montagne peut fermer à tout moment, y compris pour des avalanches. Vérifie auprès de son gestionnaire.",
+  elsewhere: "Les routes de col dépendent souvent du département : cherche son site d’information routière.",
+  links: {
+    france: { label: "Bison Futé", href: "https://www.bison-fute.gouv.fr/" },
+    departments: {
+      savoie: { label: "Routes de Savoie", href: "https://savoie-route.fr/" },
+      hauteSavoie: { label: "Routes de Haute-Savoie", href: "https://www.inforoute74.fr/" },
+      isere: { label: "Routes de l’Isère", href: "https://itinisere.fr/" },
+      hautesAlpes: { label: "Routes des Hautes-Alpes", href: "https://inforoute.hautes-alpes.fr/" },
+    },
+    bolzano: { label: "Circulation dans la province de Bolzano", href: "https://traffico.provincia.bz.it/" },
+    switzerland: { label: "Cols suisses (TCS)", href: "https://www.tcs.ch/fr/tools/inforoute-situation-trafic/cols-en-suisse.php" },
+  },
+};

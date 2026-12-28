@@ -1,0 +1,194 @@
+{
+ "type": "FeatureCollection",
+ "numberMatched": 6,
+ "numberReturned": 6,
+ "features": [
+  {
+   "type": "Feature",
+   "id": "troncon_de_route.2210890",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      6.7667433,
+      45.67104138,
+      1417.5
+     ],
+     [
+      6.76709751,
+      45.67099347,
+      1416.9
+     ],
+     [
+      6.76725471,
+      45.67099812,
+      1415.9
+     ]
+    ]
+   },
+   "geometry_name": "geometrie",
+   "properties": {
+    "nature": "Route à 1 chaussée",
+    "date_modification": "2026-02-17T19:06:35.836Z",
+    "periode_de_fermeture": "[{\"cycle\": \"Hiver\"}]",
+    "cpx_numero": "D902",
+    "cpx_toponyme_route_nommee": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "troncon_de_route.2210891",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      6.77175928,
+      45.6688495,
+      1316.5
+     ],
+     [
+      6.77177448,
+      45.66880842,
+      1317
+     ],
+     [
+      6.77183709,
+      45.66878379,
+      1316.3
+     ]
+    ]
+   },
+   "geometry_name": "geometrie",
+   "properties": {
+    "nature": "Route à 1 chaussée",
+    "date_modification": "2026-02-17T19:06:35.836Z",
+    "periode_de_fermeture": "[{\"cycle\": \"Hiver\"}]",
+    "cpx_numero": "D902",
+    "cpx_toponyme_route_nommee": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "troncon_de_route.2209057",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      6.88320879,
+      45.67962381,
+      2188.7
+     ],
+     [
+      6.88323885,
+      45.67964892,
+      2188.7
+     ],
+     [
+      6.88327134,
+      45.67967214,
+      2188.7
+     ]
+    ]
+   },
+   "geometry_name": "geometrie",
+   "properties": {
+    "nature": "Route à 1 chaussée",
+    "date_modification": "2023-08-26T06:48:30.650Z",
+    "periode_de_fermeture": "[{\"cycle\": \"Hiver\"}]",
+    "cpx_numero": "D1090",
+    "cpx_toponyme_route_nommee": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "troncon_de_route.2256452",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      6.73980617,
+      45.52397309,
+      1769.9
+     ],
+     [
+      6.7397395,
+      45.52422051,
+      1769.5
+     ]
+    ]
+   },
+   "geometry_name": "geometrie",
+   "properties": {
+    "nature": "Route à 1 chaussée",
+    "date_modification": "2025-12-07T15:28:10.271Z",
+    "periode_de_fermeture": "[{\"cycle\": \"Hiver\", \"periode\": \"M12D1-M4D30\"}]",
+    "cpx_numero": null,
+    "cpx_toponyme_route_nommee": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "troncon_de_route.2254384",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      7.09044076,
+      45.38094136,
+      2029
+     ],
+     [
+      7.09040837,
+      45.38090107,
+      2029.6
+     ],
+     [
+      7.09034435,
+      45.38079611,
+      2029.1
+     ]
+    ]
+   },
+   "geometry_name": "geometrie",
+   "properties": {
+    "nature": "Route empierrée",
+    "date_modification": "2025-12-07T15:28:10.271Z",
+    "periode_de_fermeture": "[{\"cycle\": \"été\", \"restriction\": \"péage\"}]",
+    "cpx_numero": null,
+    "cpx_toponyme_route_nommee": null
+   }
+  },
+  {
+   "type": "Feature",
+   "id": "troncon_de_route.2214531",
+   "geometry": {
+    "type": "LineString",
+    "coordinates": [
+     [
+      6.69993084,
+      45.58585475,
+      1487.3
+     ],
+     [
+      6.69989541,
+      45.5858433,
+      1486.9
+     ],
+     [
+      6.69979231,
+      45.58579892,
+      1485.7
+     ]
+    ]
+   },
+   "geometry_name": "geometrie",
+   "properties": {
+    "nature": "Route à 1 chaussée",
+    "date_modification": "2025-11-07T15:17:56.355Z",
+    "periode_de_fermeture": "[{\"fin\": \"M3\", \"debut\": \"M12\", \"periode\": \"hiver\", \"restriction\": \"fermeture\"}]",
+    "cpx_numero": null,
+    "cpx_toponyme_route_nommee": null
+   }
+  }
+ ]
+}
