@@ -219,6 +219,10 @@ Liens sortants météo, relus le 24/12/2026 (liens seulement, aucun contenu repr
 - **Météo Alpes** : `meteo-alpes.org`, certificat valide, redirige vers `https://meteo-chamonix.org/`. `meteo-alpes.fr`, certificat auto-signé, toujours refusé : non relié.
 - **MétéoSuisse, données ouvertes** : fichiers mesurés le 24/12/2026 dans `superpowers/specs/2026-12-24-meteosuisse-donnees-ouvertes-proposition.md`.
 
+## Second écran pour les couches météo : page « Cartes » (29/12/2026)
+
+`/fr/meteo/cartes` affiche les mêmes images que la carte complète : mêmes adresses, mêmes demandes au choix d'une couche seulement, mêmes crédits, rien de recopié ni gardé. Les conditions notées plus haut pour le DWD, RainViewer, EUMETSAT et NASA GIBS portent sur l'usage et la mention, aucune sur le nombre d'écrans : aucun point bloquant. Vérification faite sur ces notes, pages des services non relues le 29/12. Restent les réserves déjà écrites : RainViewer réservé à un usage personnel et éducatif (à revoir avant toute ouverture publique) et politique de données d'earthdata.nasa.gov non lue.
+
 ## Neige vue du satellite : NASA GIBS (branchée le 27/12/2026)
 
 Pages lues le 27/12/2026 :
