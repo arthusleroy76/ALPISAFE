@@ -30,7 +30,7 @@ async function search(page: Page, track = "traces/trace-queyras.gpx", latitude =
   await searchZone(page);
 }
 
-test("un sentier officiel : éditeur, date de la fiche, conseil permanent, puis chargé et relu", async ({ page, network }) => {
+test("un sentier officiel : éditeur, date de la fiche, conseil permanent, et attribution", async ({ page, network }) => {
   const asked = await official(page);
   await search(page);
   await expect(row(page, NAME).locator(".pill")).toHaveText("Chemins des Parcs");
@@ -62,4 +62,34 @@ test("GR 11 de Navarre : lu dans un fichier du site, rien ne part chez l'éditeu
   await row(page, "Isaba").first().click();
   await expect(section(page).getByRole("article")).toContainText("Fuente de los datos: SITNA – Gobierno de Navarra");
   expect(network.requests.filter((r) => r.url.includes("idena.navarra.es"))).toEqual([]);
+});
+
+test("Préparer puis Relire : le tracé officiel garde son attribution et sa date", async ({ page }) => {
+  await official(page);
+  await page.goto("/fr/preparer");
+  await expect(page.getByText("Aucun lieu choisi.")).toBeVisible();
+  // Une sortie posée dans le Queyras : la recherche « autour de » part de ce point.
+  await page.evaluate(() => new Promise<void>((resolve, reject) => {
+    const request = indexedDB.open("alpisafe", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("sorties", { keyPath: "id" });
+    request.onsuccess = () => {
+      const place = { kind: "lieu", name: "Col Fictif", where: "", lat: 44.7, lng: 6.87, zoom: 11, source: "ign", url: null };
+      const transaction = request.result.transaction("sorties", "readwrite");
+      transaction.objectStore("sorties").put({ version: 1, id: "posee", savedAt: "2026-11-02T10:00:00.000Z", title: "Sortie fictive", prep: { place } });
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    };
+  }));
+  await page.goto("/fr/preparer?sortie=posee");
+  await page.getByRole("button", { name: /autour de Col Fictif/ }).click();
+  const zone = page.getByRole("region", { name: "Itinéraires de la zone" });
+  await zone.getByRole("button", { name: /Grand circuit de la mine/ }).click();
+  await expect(page.getByText("Tracé officiel, à vérifier").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /PNR Queyras \(Licence Ouverte 2\.0\)/ }).first()).toBeVisible();
+  // Par la barre d’étapes : un rechargement partirait avant l’enregistrement.
+  await page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: /^Relire/ }).click();
+  const source = page.getByRole("region", { name: "Trace d’un sentier officiel" });
+  await expect(source).toContainText("Fiche datée du 12 novembre 2025");
+  await expect(source).toContainText("Ce n’est pas la date d’un relevé sur le terrain.");
+  await expect(source.getByRole("link", { name: /PNR Queyras/ })).toBeVisible();
 });
