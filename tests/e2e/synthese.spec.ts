@@ -97,7 +97,7 @@ test("récits : les commentaires de refuges.info près de la trace, lus à la de
   expect(network.requests.filter((r) => r.url.includes("refuges.info/api"))).toEqual([]);
 
   await button.click();
-  await expect(stories.getByRole("heading", { name: "Commentaires récents sur refuges.info à moins de 5 km de ta trace, à vol d’oiseau" })).toBeVisible();
+  await expect(stories.getByRole("heading", { name: "Derniers commentaires sur refuges.info à moins de 5 km de ta trace, à vol d’oiseau" })).toBeVisible();
   await expect(stories).toContainText("Aucun commentaire daté sur refuges.info, à moins de 5 km de ta trace, depuis le 12 août 2026. Cela ne dit rien du terrain.");
   await expect(stories).toContainText("Gîte Imaginaire : commentaire écrit le 12 août 2026 (il y a 138 jours) par Pseudo Inventé.");
   await expect(stories).toContainText("à refaire un jour.");

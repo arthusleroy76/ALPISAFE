@@ -3,7 +3,7 @@ export const commentTexts = {
   read: "Lire les commentaires de refuges.info",
   sent: "À ta demande, un rectangle autour de ta trace, élargi de 5 km, part chez refuges.info, puis les numéros des points proches. Jamais ta trace.",
   asking: "Demande des commentaires…",
-  title: "Commentaires récents sur refuges.info à moins de 5 km de ta trace, à vol d’oiseau",
+  title: "Derniers commentaires sur refuges.info à moins de 5 km de ta trace, à vol d’oiseau",
   failed: "refuges.info n’a pas répondu : les commentaires ne sont pas lus.",
   none: "Aucun commentaire sur refuges.info à moins de 5 km de ta trace.",
   quiet: (date: string) => `Aucun commentaire daté sur refuges.info, à moins de 5 km de ta trace, depuis le ${date}. Cela ne dit rien du terrain.`,
