@@ -58,6 +58,8 @@ type Change = {
 
 Un bloc « Valeurs remplacées dans la source » après « Dernière confirmation », seulement s'il y a au moins un changement. Une ligne par changement : le champ, l'ancienne valeur et la nouvelle avec les mêmes mots que la fiche, puis la source et les deux dates. Une phrase sous le titre dit la limite : il peut s'agir d'une correction, et cela ne dit ni que le lieu a changé, ni ce qu'il en est aujourd'hui. La valeur qui remplace garde la limite que la fiche écrit déjà sous elle (« Cela ne dit pas que le lieu est ouvert. »), sauf quand la source en donne deux.
 
+Un champ dont la dernière valeur notée n'est plus celle de la fiche n'a aucune ligne, ni la dernière ni les plus anciennes : le bloc republierait une valeur que la source ou une de nos règles a retirée, ou que des données plus anciennes ont remplacée. Il reste dans les données et revient si la fiche reprend cette valeur. Proposé par l'expert montagne, retenu le 28/12/2026.
+
 Mots revus sur avis de l'expert montagne (28/12/2026), dans les cinq langues ; les quatre traductions restent à relire par des locuteurs :
 
 | Clé | Français |

@@ -69,3 +69,15 @@ export function changesBetween(before: Structure, now: Structure): Change[] {
 /** Le plus récent d'abord, à dates égales dans l'ordre des champs. */
 export const newestFirst = (changes: Change[]) =>
   [...changes].sort((a, b) => b.by.localeCompare(a.by) || TRACKED.indexOf(a.field) - TRACKED.indexOf(b.field));
+
+/**
+ * Les lignes à montrer. Quand la dernière valeur notée d'un champ n'est plus celle de la fiche (retirée par la source ou
+ * par une de nos règles, données plus anciennes relues), « remplacée par » la republierait : le champ n'en a aucune.
+ */
+export function changesToShow({ claims, history = [] }: Pick<Structure, "claims" | "history">): Change[] {
+  const meanings = (field: ClaimField, values: string[]) => [...new Set(values.map((value) => meaningOf(field, value)))].sort().join("\n");
+  return history.filter(({ field }) => {
+    const latest = history.find((change) => change.field === field)!;
+    return meanings(field, latest.to) === meanings(field, valuesOf(claims, field));
+  });
+}

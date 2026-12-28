@@ -194,9 +194,15 @@ const change = (part: Partial<Change> = {}): Change => ({ field: "capacite", sou
 const render = (one: Structure, words = fr, locale: "fr" | "en" | "it" | "es" | "de" = "fr") =>
   renderToStaticMarkup(createElement(TextsProvider, { words, locale }, createElement(StructureSheet, { structure: one, today: "2027-02-01", heading: null })));
 
+/** Une fiche qui porte encore les dernières valeurs de son historique. */
+const replaced = (...history: Change[]) => {
+  const latest = history.filter((one, i) => history.findIndex((other) => other.field === one.field) === i);
+  return structure({ history, claims: latest.flatMap(({ field, to }) => to.map((value) => of(field, value))) });
+};
+
 describe("sur la fiche", () => {
   it("une ligne « changements » après la confirmation, seulement s'il y en a", () => {
-    const rows = (history?: Change[]) => sheet(structure({ history }), TODAY).map((row) => row.row);
+    const rows = (history?: Change[]) => sheet(history?.length ? replaced(...history) : structure({ history }), TODAY).map((row) => row.row);
     expect(rows([change()]).slice(-3)).toEqual(["confirmation", "changements", "sources"]);
     expect(rows()).not.toContain("changements");
     expect(rows([])).not.toContain("changements");
@@ -207,17 +213,17 @@ describe("sur la fiche", () => {
   });
 
   it("le champ, les deux valeurs, la source, les dates et la limite", () => {
-    const html = render(structure({ history: [change()] }));
+    const html = render(replaced(change()));
     expect(html).toContain("<h3>Valeurs remplacées dans la source</h3><p class=\"hint\">Ce peut être une correction. Cela ne dit ni que le lieu a changé, ni ce qu’il en est aujourd’hui.</p>");
     expect(html).toContain("<dt>Capacité</dt><dd>Ancienne valeur : 40 places. Remplacée par : 52 places.<small>OpenStreetMap : remplacée entre le 3 août 2026 et le 12 janvier 2027</small></dd>");
     expect(html.indexOf("<h3>Dernière confirmation</h3>")).toBeLessThan(html.indexOf("<h3>Valeurs remplacées dans la source</h3>"));
   });
 
   it("première date inconnue, état et valeurs multiples : les mots de la fiche", () => {
-    const html = render(structure({ history: [
+    const html = render(replaced(
       change({ field: "ouverture", from: ["ouvert"], to: ["ferme"], after: null }),
       change({ field: "chiens", from: ["admis", "laisse"], to: ["non-admis"] }),
-    ] }));
+    ));
     expect(html).toContain("<dt>Ouverture</dt><dd>Ancienne valeur : Ouvert. Remplacée par : Fermé.<small>OpenStreetMap : remplacée au plus tard le 12 janvier 2027</small></dd>");
     expect(html).toContain("<dt>Chiens</dt><dd>Ancienne valeur : Admis ; Tenus en laisse. Remplacée par : Non admis.");
   });
@@ -232,17 +238,34 @@ describe("sur la fiche", () => {
     ["de", de, "In der Quelle ersetzte Angaben", "Es kann eine Korrektur sein. Das heißt nicht, dass sich die Unterkunft geändert hat, und sagt nicht, wie es heute ist.",
       "Frühere Angabe: 40 Plätze. Ersetzt durch: 52 Plätze.", "OpenStreetMap: ersetzt zwischen dem 3. August 2026 und dem 12. Januar 2027", "OpenStreetMap: spätestens am 12. Januar 2027 ersetzt"],
   ] as const)("%s : les mots du bloc", (locale, words, title, limit, values, between, noLaterThan) => {
-    const html = render(structure({ history: [change(), change({ field: "lits", after: null })] }), words, locale);
+    const html = render(replaced(change(), change({ field: "lits", after: null })), words, locale);
     expect(html).toContain(`<h3>${title}</h3><p class="hint">${limit}</p>`);
     expect(html).toContain(`<dd>${values}<small>${between}</small></dd>`);
     expect(html).toContain(`<small>${noLaterThan}</small>`);
   });
 
   it("la valeur qui remplace garde la limite que la fiche écrit sous elle ; pas quand la source se contredit", () => {
-    const block = (part: Partial<Change>) => render(structure({ history: [change(part)] })).split("Valeurs remplacées dans la source")[1].split("</dl>")[0];
+    const block = (part: Partial<Change>) => render(replaced(change(part))).split("Valeurs remplacées dans la source")[1].split("</dl>")[0];
     expect(block({ field: "fermeACle", from: ["oui"], to: ["non"] })).toContain("Remplacée par : Non.<small>Cela ne dit pas que le lieu est ouvert.</small><small>OpenStreetMap");
     expect(block({ field: "espaceHiverExistant", from: ["non"], to: ["oui"] })).toContain("<small>Cela ne dit pas qu’il est disponible.</small>");
     expect(block({ field: "fermeACle", from: ["oui"], to: ["non", "oui"] })).not.toContain("Cela ne dit pas que le lieu est ouvert");
+  });
+
+  it("un champ dont la dernière valeur notée n'est plus celle de la fiche n'a aucune ligne", () => {
+    const shown = (claims: Claim[], ...history: Change[]) =>
+      sheet(structure({ claims, history }), TODAY).flatMap((row) => (row.row === "changements" ? row.changes.map(({ field, to }) => [field, ...to]) : []));
+    const twice = [change({ from: ["52"], to: ["60"], after: AFTER, by: "2027-06-01" }), change()];
+    expect(shown([of("capacite", "60")], ...twice)).toEqual([["capacite", "60"], ["capacite", "52"]]);
+    expect(shown([of("capacite", "52")], ...twice)).toEqual([]);
+    expect(shown([], change())).toEqual([]);
+    expect(shown([of("capacite", "52", { source: "refuges.info" })], change())).toEqual([]);
+    expect(shown([of("capacite", "52")], change(), change({ field: "cuisine", from: ["non"], to: ["oui"] }))).toEqual([["capacite", "52"]]);
+    expect(render(structure({ history: [change()] }))).not.toContain("Valeurs remplacées");
+  });
+
+  it("une période réécrite autrement reste celle de la fiche", () => {
+    const history = [change({ field: "periodeHabituelle", from: ["Jul-Aug"], to: ["Jun-Sep"] })];
+    expect(sheet(structure({ claims: [of("periodeHabituelle", "Jun-Sep 00:00-24:00")], history }), TODAY).map((row) => row.row)).toContain("changements");
   });
 
   it("points.json ne porte pas l'historique", () => {

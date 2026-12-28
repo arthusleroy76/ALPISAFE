@@ -1,6 +1,7 @@
 /** Les lignes d'une fiche, dans l'ordre d'affichage. Les textes sont choisis par le composant. */
 import { isDay } from "@/shared/validation/read";
 import { lastKnownValues, readState, SERVICE_FIELDS, VALID_DAYS, valueKey, type Claim, type ClaimField, type State } from "./claims";
+import { changesToShow } from "./history";
 import type { Change, Reference, Structure } from "./structure";
 
 /** `value` n'est donnée que si l'information est assez récente et que les sources ne se contredisent pas. */
@@ -17,7 +18,7 @@ export type SheetRow =
   | { row: "services"; facts: Fact[] }
   /** Ce qui a été vérifié, par jour, le plus récent d'abord. */
   | { row: "confirmation"; checks: { day: string; fields: ClaimField[] }[] }
-  /** Absente tant que la source n'a rien remplacé. */
+  /** Absente quand il n'y a aucun changement à montrer. */
   | { row: "changements"; changes: Change[] }
   | { row: "sources"; references: Reference[]; missingSince: string | null; facts: Fact[] };
 
@@ -34,7 +35,7 @@ export function factOf({ claims }: Pick<Structure, "claims">, field: ClaimField,
 }
 
 export function sheet(structure: Structure, today: string): SheetRow[] {
-  const { name, otherNames, category, lat, lng, altitude, countries, region, massif, references, missingSince, history } = structure;
+  const { name, otherNames, category, lat, lng, altitude, countries, region, massif, references, missingSince } = structure;
   const facts = (...fields: ClaimField[]) => fields.map((field) => factOf(structure, field, today));
   const state = (row: "ouverture" | "gardiennage" | "presence" | "espaceHiver" | "acces" | "reservation", ...fields: ClaimField[]): SheetRow => {
     const read = readState(structure, row, today);
@@ -46,6 +47,7 @@ export function sheet(structure: Structure, today: string): SheetRow[] {
   }
   const checks = [...new Set(confirmed.values())].sort().reverse()
     .map((day) => ({ day, fields: [...confirmed.keys()].filter((field) => confirmed.get(field) === day) }));
+  const changes = changesToShow(structure);
   return [
     { row: "identite", name, otherNames, category },
     { row: "lieu", lat, lng, altitude, countries, region, massif },
@@ -57,7 +59,7 @@ export function sheet(structure: Structure, today: string): SheetRow[] {
     state("reservation", "reservationPossible", "siteReservation"),
     { row: "services", facts: facts("capacite", "lits", "eau", ...SERVICE_FIELDS, "cuisine", "chiens", "especes", "carte", "nuitee") },
     { row: "confirmation", checks },
-    ...(history?.length ? [{ row: "changements" as const, changes: history }] : []),
+    ...(changes.length ? [{ row: "changements" as const, changes }] : []),
     { row: "sources", references, missingSince, facts: facts("site") },
   ];
 }
