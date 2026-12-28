@@ -17,6 +17,20 @@ describe("fiche affichée", () => {
     expect(html).toContain("Valeurs reprises de la source, non vérifiées par AlpiSafe.");
   });
 
+  it("services inconnus : tous nommés, sur une seule ligne, après les valeurs connues", () => {
+    const html = render(claim({ field: "douche", value: "oui", ...imported }));
+    expect(html).toContain("<dt>Inconnu</dt><dd>capacité, eau potable, toilettes, poêle ou cheminée, matelas, repas, électricité et accès en fauteuil</dd>");
+    expect(html.indexOf("<dt>Douche</dt>")).toBeLessThan(html.indexOf("<dt>Inconnu</dt>"));
+    expect(html).not.toContain("<dt>Capacité</dt>");
+  });
+
+  it("état inconnu : dit une fois ; une fiabilité connue reste écrite", () => {
+    const html = render(claim({ field: "reservation", value: "obligatoire", ...imported }));
+    expect(html.match(/<strong>Inconnue?<\/strong>/g)).toHaveLength(6);
+    expect(html).not.toContain("Aucune information");
+    expect(html).toContain("À actualiser");
+  });
+
   it("dernière confirmation : nomme ce qui a été vérifié", () => {
     const html = render(claim({ field: "douche", value: "oui", confirmedOn: "2026-05-01" }));
     expect(html).toContain("Douche : vérifié le 1er mai 2026, selon la source.");
@@ -62,5 +76,71 @@ describe("fiche affichée", () => {
     for (const sourceDate of ["2026-03-01", "2020-03-01"]) {
       expect(render(claim({ field: "site", value: "http://exemple.test", ...imported, sourceDate }))).not.toContain("href");
     }
+  });
+});
+
+describe("champs du modèle", () => {
+  // Moins de 180 jours : la plus courte durée de validité du tableau.
+  const label = (field: string, value: string) => render(claim({ field: field as "lits", value, ...imported, sourceDate: "2026-10-01" }));
+  const source = "<small>OpenStreetMap, fiche modifiée le 1er octobre 2026</small>";
+
+  it.each([
+    ["lits", "24", "Lits indiqués", "24", null],
+    ["capaciteHiver", "8", "Capacité du local d’hiver", "8 places", "Cela ne dit ni quand il est ouvert ni s’il y reste de la place."],
+    ["cuisine", "oui", "Cuisine", "Oui", "La source ne dit pas si elle est en libre usage ni ce qu’elle contient."],
+    ["cuisine", "non", "Cuisine", "Non", null],
+    ["chiens", "admis", "Chiens", "Admis", "Cela ne dit rien des dortoirs ni des règles autour du lieu."],
+    ["chiens", "non-admis", "Chiens", "Non admis", null],
+    ["chiens", "laisse", "Chiens", "Tenus en laisse", "Cela ne dit rien des dortoirs ni des règles autour du lieu."],
+    ["chiens", "sur-demande", "Chiens", "Sur demande", "Cela ne dit rien des dortoirs ni des règles autour du lieu."],
+    ["especes", "acceptees", "Espèces", "Acceptées", null],
+    ["especes", "uniquement", "Espèces", "Uniquement", null],
+    ["carte", "oui", "Carte bancaire", "Oui", null],
+    ["carte", "non", "Carte bancaire", "Non", null],
+    ["nuitee", "payante", "Nuitée", "Payante", null],
+    ["nuitee", "gratuite", "Nuitée", "Gratuite", "Une participation ou un don peut être demandé."],
+    ["fermeACle", "oui", "Fermé à clé", "Oui", "La source ne dit pas comment obtenir la clé."],
+    ["fermeACle", "non", "Fermé à clé", "Non", "Cela ne dit pas que le lieu est ouvert."],
+    ["repas", "oui", "Repas", "Oui", "La source ne dit pas à quelles dates."],
+    ["repas", "non", "Repas", "Non", null],
+    ["reservationPossible", "oui", "Réservation possible", "Oui", null],
+    ["reservationPossible", "non", "Réservation possible", "Non", null],
+    ["reservationPossible", "membres", "Réservation possible", "Pour les membres seulement", "Cela ne dit pas que l’accès leur est réservé."],
+    ["espaceHiverExistant", "oui", "Local d’hiver signalé", "Oui", "Cela ne dit pas qu’il est disponible."],
+  ])("%s=%s : libellé, valeur, source, date et limite", (field, value, name, written, limit) => {
+    expect(label(field, value)).toContain(`<dt>${name}</dt><dd>${written}${source}${limit ? `<small>${limit}</small>` : ""}</dd>`);
+  });
+
+  it("une valeur trop ancienne : « Inconnu », la dernière information, et aucune phrase de limite", () => {
+    const html = render(claim({ field: "fermeACle", value: "oui", ...imported, sourceDate: "2024-03-01" }));
+    expect(html).toContain("<dt>Fermé à clé</dt><dd>Inconnu<small>Dernière information : Oui, OpenStreetMap, fiche modifiée le 1er mars 2024.</small></dd>");
+    expect(html).not.toContain("comment obtenir la clé");
+  });
+
+  it("capacité d'hiver à une place : au singulier", () => {
+    expect(label("capaciteHiver", "1")).toContain("<dd>1 place<small>");
+  });
+
+  it("capacité d'hiver trop ancienne ou contredite : aucune phrase de limite", () => {
+    const at = (value: string, sourceDate: string) => claim({ field: "capaciteHiver", value, ...imported, sourceDate });
+    for (const html of [render(at("12", "2023-03-01")), render(at("12", "2026-03-01"), at("8", "2026-03-01"))]) {
+      expect(html).toContain("<dt>Capacité du local d’hiver</dt>");
+      expect(html).not.toContain("ni quand il est ouvert");
+    }
+  });
+
+  it("local d'hiver « Non » avec une capacité : la contradiction est dite sous la capacité", () => {
+    const denied = "La source se contredit : elle écrit aussi qu’il n’y a pas de local d’hiver.";
+    const limit = "<small>Cela ne dit ni quand il est ouvert ni s’il y reste de la place.</small>";
+    const capacity = claim({ field: "capaciteHiver", value: "12", ...imported });
+    const room = (value: string) => claim({ field: "espaceHiverExistant", value, ...imported });
+    expect(render(capacity, room("non"))).toContain(`12 places<small>OpenStreetMap, fiche modifiée le 1er mars 2026</small>${limit}<small>${denied}</small>`);
+    expect(render(capacity, room("oui"))).not.toContain(denied);
+    expect(render(capacity)).not.toContain(denied);
+    expect(render(room("non"))).not.toContain(denied);
+  });
+
+  it("les champs ajoutés n'entrent pas dans la phrase « Inconnu »", () => {
+    expect(render()).toContain("<dt>Inconnu</dt><dd>capacité, eau potable, douche, toilettes, poêle ou cheminée, matelas, repas, électricité et accès en fauteuil</dd>");
   });
 });

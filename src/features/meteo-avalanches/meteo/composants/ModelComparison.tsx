@@ -1,43 +1,58 @@
 "use client";
 
-/** Comparaison de quatre modèles, pour le jour déjà choisi dans la prévision. Rien ne part avant le clic. */
+/** Comparaison de modèles (quatre par défaut, ou ceux à maille fine), pour le jour déjà choisi dans la prévision. Rien ne part avant le clic. */
 import { useRef, useState } from "react";
-import { COMPARE_MODELS, COMPARE_VALUES, type CompareValueId } from "@/features/meteo-avalanches/meteo/logique/compare";
-import { formatAmount, formatHour, formatMoment, formatWhole, type Day, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { cellState, COMPARE_VALUES, GROUP_MODELS, type CompareGroup, type CompareValueId, type ModelKey } from "@/features/meteo-avalanches/meteo/logique/compare";
+import { formatHour, formatMoment, type Day, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { fetchComparison, type ComparisonAnswer } from "@/features/meteo-avalanches/meteo/donnees/weather";
+import { SPREAD_THRESHOLDS } from "@/features/meteo-avalanches/meteo/logique/levels";
+import { formatValue, spreadNotes } from "@/features/meteo-avalanches/meteo/logique/spread-text";
 import { fr } from "@/shared/i18n/fr";
+import { ensembleTexts } from "@/shared/i18n/fr-ensemble";
 
 type Step = "idle" | "asking" | "busy" | "failed";
-type Answer = Extract<ComparisonAnswer, { status: "ok" }>;
-
-function formatValue(valueId: CompareValueId, raw: number | null): string {
-  if (valueId === "precipitation") return formatAmount(raw, "mm");
-  if (valueId === "snowfall") return formatAmount(raw, "cm");
-  if (raw === null) return formatWhole(raw);
-  return `${formatWhole(raw)} ${valueId === "temperature_2m" ? "°C" : "km/h"}`;
-}
+type Answer = Extract<ComparisonAnswer<ModelKey>, { status: "ok" }>;
 
 /** `compact` : avant le clic, le bouton seul ; le titre et l'avertissement arrivent avec les résultats. */
 export function ModelComparison({ point, day, timezone, compact = false }: { point: Point; day: Day; timezone: string; compact?: boolean }) {
   const [step, setStep] = useState<Step>("idle");
-  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [group, setGroup] = useState<CompareGroup>("main");
+  /** Une réponse par groupe : revenir à un groupe déjà demandé ne renvoie rien. */
+  const [answers, setAnswers] = useState<Partial<Record<CompareGroup, Answer>>>({});
   const [valueId, setValueId] = useState<CompareValueId>(COMPARE_VALUES[0].id);
   /** Seule la dernière demande a le droit de s'afficher. */
   const latest = useRef(0);
   const texts = fr.weather.compare;
+  const answer = answers[group] ?? null;
+  const models = GROUP_MODELS[group];
+  const fine = group === "fine";
 
   const ask = async () => {
     const request = (latest.current += 1);
     setStep("asking");
-    const result = await fetchComparison(point);
+    const result = await fetchComparison<ModelKey>(point, { group });
     if (request !== latest.current) return;
-    if (result.status === "ok") setAnswer(result);
+    if (result.status === "ok") setAnswers((known) => ({ ...known, [group]: result }));
     setStep(result.status === "ok" ? "idle" : result.status);
   };
 
   const moment = (time: number) => formatMoment(time, timezone);
   const valueLabel = texts.values[valueId];
-  const byTime = answer ? new Map(answer.comparison.times.map((time, index) => [time, index])) : null;
+  const choose = (next: CompareGroup) => {
+    latest.current += 1;
+    setStep("idle");
+    setGroup(next);
+  };
+
+  const cell = (model: ModelKey, time: number) => {
+    const found = cellState(answer!.comparison, model, valueId, time);
+    if (found.state === "value") return formatValue(valueId, found.value);
+    if (fine) return ensembleTexts.cells[found.state];
+    return formatValue(valueId, null);
+  };
+  const notes = answer
+    ? spreadNotes(answer.comparison, models.map((model) => model.id), valueId, valueLabel, day.hours.map((hour) => hour.time), timezone)
+    : [];
 
   return (
     <section className="stack" aria-label={texts.title} data-testid="model-comparison">
@@ -47,10 +62,15 @@ export function ModelComparison({ point, day, timezone, compact = false }: { poi
           <p className="notice notice-warn">{texts.note}</p>
         </>
       )}
+      <label className="check-line">
+        <input type="checkbox" checked={fine} onChange={(event) => choose(event.target.checked ? "fine" : "main")} />
+        {ensembleTexts.fine}
+      </label>
+      {fine && answer && <p className="hint">{ensembleTexts.fineNote}</p>}
       {!answer && <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{texts.button}</button>}
       {(step === "busy" || step === "failed") && <p role="alert" className="notice notice-warn">{texts[step]}</p>}
       <p role="status" className="hint">{step === "asking" ? texts.asking : ""}</p>
-      {answer && byTime && (
+      {answer && (
         <>
           <div className="field">
             <label>
@@ -60,36 +80,37 @@ export function ModelComparison({ point, day, timezone, compact = false }: { poi
               </select>
             </label>
           </div>
-          <table className="forecast compare">
-            <caption>Comparaison heure par heure, {valueLabel}, {day.label}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Heure</th>
-                {COMPARE_MODELS.map((model) => (
-                  <th key={model.id} scope="col">
-                    {model.name}
-                    <small>{model.producer}</small>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {day.hours.map((hour) => {
-                const index = byTime.get(hour.time);
-                return (
+          <div className="notice">{notes.map((note) => <p key={note}>{note}</p>)}</div>
+          {(valueId === "temperature_2m" || valueId === "wind_gusts_10m") && (
+            <p className="hint">{ensembleTexts.thresholds(SPREAD_THRESHOLDS.temperature_2m, SPREAD_THRESHOLDS.wind_gusts_10m)}</p>
+          )}
+          <div className={fine ? "table-scroll" : undefined} {...(fine ? { tabIndex: 0, role: "region", "aria-label": "Tableau, défilement horizontal" } : {})}>
+            <table className={fine ? "forecast compare fine" : "forecast compare"}>
+              <caption>Comparaison heure par heure, {valueLabel}, {day.label}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Heure</th>
+                  {models.map((model) => (
+                    <th key={model.id} scope="col">
+                      {model.name}
+                      <small>{model.producer}</small>
+                      {answer.comparison.lastTime[model.id] === null && <small>{ensembleTexts.uncovered}</small>}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {day.hours.map((hour) => (
                   <tr key={hour.time}>
                     <th scope="row">{formatHour(hour.time, timezone)}</th>
-                    {COMPARE_MODELS.map((model) => {
-                      const raw = index === undefined ? null : (answer.comparison.series[model.id][valueId]?.[index] ?? null);
-                      return <td key={model.id}>{formatValue(valueId, raw)}</td>;
-                    })}
+                    {models.map((model) => <td key={model.id}>{cell(model.id, hour.time)}</td>)}
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <ul className="forecast-models">
-            {COMPARE_MODELS.map((model) => {
+            {models.map((model) => {
               const run = answer.runs[model.id];
               const last = answer.comparison.lastTime[model.id];
               return (
@@ -98,7 +119,7 @@ export function ModelComparison({ point, day, timezone, compact = false }: { poi
                   <span>{model.producer}</span>
                   <span>{model.mesh}</span>
                   <span>Dernier calcul : {run ? `${moment(run.initialised)}, publié le ${moment(run.available)}` : texts.unknownRun}</span>
-                  <span>{last === null ? texts.none : texts.until(moment(last))}</span>
+                  <span>{last === null ? (fine ? ensembleTexts.uncovered : texts.none) : texts.until(moment(last))}</span>
                   {model.notes && <span>{model.notes}</span>}
                 </li>
               );

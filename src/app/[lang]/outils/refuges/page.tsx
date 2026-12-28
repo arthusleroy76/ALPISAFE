@@ -42,6 +42,11 @@ export default function OutilRefugesPage() {
         <p>
           <Link href={`${panelHref("explorer")}&section=refuges`} className="button button-primary">{t.cta}</Link>
         </p>
+        {providers.catalogue.enabled && (
+          <p>
+            <Link href="/fr/refuges">{t.catalogueLink}</Link>
+          </p>
+        )}
         <section aria-labelledby="fait">
           <h2 id="fait">{t.faitTitle}</h2>
           <ul>

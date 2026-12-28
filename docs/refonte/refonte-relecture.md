@@ -4,7 +4,7 @@ Tenu par l'agent `refonte` (`.claude/agents/refonte.md`). Chaque passage part du
 
 ## Dernier commit de `main` relu
 
-`b01b41a` (27/12/2026, derniers doublons des refuges, #112). L'onglet Refuges & Abris (#97, #101 à #105, #108, #112) reste à relire : une autre session le modifiait ce jour-là.
+`067c1f4` (27/12/2026, relecture de « Mes sorties », #125). Le réseau des gardiens (#115, #118, #120, #122), le chargeur des comptes (#123) et « Mes sorties » (#124) sont relus.
 
 ## Passages
 
@@ -196,7 +196,7 @@ Signalé, non corrigé :
 - `/fr/sources` annonce des vérifications « du 29 novembre au 8 décembre 2026 », alors que `docs/sources-et-licences.md` en note jusqu'au 26/12 : à revoir source par source.
 - Relire avec une trace OpenStreetMap : « mountain_hiking · sac_scale » tel quel (`RouteSourceBlock.tsx`). Le traduire touche une cotation : agent `itineraires-refuges`, avec `mountain-expert`.
 - Relire : « Donner le programme » commence 3,5 écrans plus bas à 375 px, sans rien qui l'annonce. Un nom de sortie long y est coupé et n'est écrit en entier nulle part.
-- `/fr/outils/refuges` ne mène pas à l'onglet Refuges & Abris.
+- **Corrigé le même jour** : `/fr/outils/refuges` ne mène pas à l'onglet Refuges & Abris.
 - Légende swisstopo : « sens recommandé », mot exclu par nos règles, décrit ici un symbole officiel (`SwissLegends.tsx`). À trancher avec `mountain-expert`.
 - Ajout à une sortie, téléphone : les boutons de confirmation viennent plus d'un écran après les tableaux.
 - Sans station de neige à moins de 40 km, l'écran ne dit pas quoi faire ensuite.
@@ -204,3 +204,83 @@ Signalé, non corrigé :
 - Heures « 01:48 » au lieu de « à 1 h 48 » (`OfflineOutings.tsx`, `SavedOutings.tsx`), déjà noté le 23/12.
 
 Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, contraste forcé, impression, vraies réponses des services. Non regardés à l'écran : l'échec de chargement d'un bloc de la carte (#48) et le comparateur, couverts par leurs parcours.
+
+### 27/12/2026 (chef d'orchestre et agent `refonte`), Refuges & Abris, jusqu'à `cf7a9be`
+
+Relu : #97, #101 à #105, #108, #112, #113, et les refuges de #92 dans Explorer. Écrans vus à 375, 768 et 1280 px, sombre à 375, débordements mesurés dès 320, avec le catalogue publié : liste, filtres et fiche de l'onglet, pages anglaise et allemande, refuges d'Explorer, refuges autour du tracé dans Préparer, `/fr/outils/refuges`. Code et dossier partenaires relus, rien à reprendre.
+
+Corrigé (tests vus échouer d'abord, sauf la note de position) :
+
+- Fiche : « Aucune information » répétait chaque « Inconnu », et neuf services inconnus prenaient neuf lignes. Les six états restent, chacun dit une fois ; les services inconnus sont tous nommés sur une ligne, après ceux que la source donne.
+- Fiche, « Sources » : le site du refuge flottait à 170 px des autres liens.
+- Liste : un guillemet en tête de nom (« "là de Gàvet" ») passait devant tous les autres.
+- Note de position : la première phrase redisait le bouton. Il reste ce qui part et ce qui n'est pas gardé, dans les cinq langues.
+- Pages traduites, téléphone : le lien vers le reste du site chassait le bouton de thème sur le titre.
+- Explorer : nom de la fiche plus petit que ses faits, boutons en retrait, « Noter dans ma sortie » après « Voir sur la carte », « 2 100 m · 0 m » sans dire d'où la distance est comptée.
+- Préparer : rien ne disait qu'un refuge trouvé se choisit ; « à 0 km du tracé », « Fermée » sans son sujet, deux lignes « aucune information » par lieu.
+- `/fr/outils/refuges` mène à Refuges & Abris.
+
+Signalé, non corrigé :
+
+- **Corrigé le même jour, à la demande de la personne** (branche `refonte/refuges-cases-carrees`) : cases rondes des filtres, qui portaient un point une fois vides et se lisaient comme cochées. Elles prennent la case carrée des listes de matériel, vide puis avec une coche. Vu à 412 px clair et sombre, 768 px clair, 1280 px sombre, et essayé au clavier.
+- Filtres ouverts : le libellé « Fiabilité » colle à la note du local d'hiver, sans l'écart qui sépare les autres champs.
+- **Corrigé le même jour, à la demande de la personne** (branche `itineraires-refuges/liste-depuis-le-centre`, agent `itineraires-refuges`, relu par deux relecteurs) : sans position ni recherche, la liste, des milliers de lieux à l’ouverture, était alphabétique. Elle part du lieu le plus proche du centre de la carte, et la ligne d'état le dit à partir de deux lieux. Avec une position ou une recherche, rien ne change. Vu à 320 et 768 px en clair, 412 px en sombre, 1280 px après un zoom. Tri mesuré sur les 7 807 lieux : 3,7 ms depuis le centre, 12,5 ms par nom.
+- « Refuge de Tête Routesse » : faute de la liste swisstopo, reprise telle quelle.
+
+Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, vraies réponses de refuges.info et de camptocamp, traductions lues par une personne qui parle la langue.
+
+### 27/12/2026 (agent `refonte`), #124 seul (`c68dff7`, lot 15 « Mes sorties »)
+
+Écrans vus sur un build à part, sorties fictives, à 412, 768 et 1280 px (clair et sombre) et à 320 px (débordement : aucun) : `/fr/sorties` vide, une sortie, page remplie, date passée, période en cours, titre et note très longs, stockage illisible, gestes ouverts, conflit de copie, copie trop grosse (taille des fichiers simulée) ; `/fr/preparer` sans sortie à reprendre ; « Relire » et `/fr/hors-ligne` d'une sortie faite. La carte (« Reprendre », en-tête, liste) n'a pas été regardée, seulement rejouée par les parcours.
+
+Corrigé (affichage et textes, tests dans `carnet.spec.ts` et `carnet-mobile.spec.ts`, vus échouer) :
+
+- Date passée au téléphone : « Plus » tombait seul sur une quatrième ligne et les trois réponses collaient au lieu. « Plus » est à côté du nom, comme sur les autres lignes, les réponses tiennent sur une ligne à 360 px, et le clavier suit le même ordre.
+- Lignes : le nom était plus loin de sa date que la date du lieu.
+- « Je l’ai faite » restait affiché sous la question du jour qu'il venait d'ouvrir.
+- Suppression : rien ne disait que la trace et les notes partaient, et le clavier arrivait sur « Confirmer » (Entrée deux fois supprimait). La phrase se lit avant les boutons, le clavier attend sur « Annuler ».
+- Reprise d'une copie : la réponse arrivait sous la fenêtre (bloc des conflits à 858 px pour 812). Elle est amenée à l'écran.
+- Conflit : les deux versions l'une sous l'autre, heure écrite « à 10 h 30 » (et « à une date inconnue », au lieu de « le date inconnue »).
+- « Noter » se lisait comme « mettre une note » : « Ajouter une note ».
+- « Garder une copie » : la phrase sur l'application ajoutée à l'écran d'accueil passe derrière un « i » ; l'avertissement sur le contenu du fichier a sa ligne, au-dessus des boutons.
+- « Préparer », première page : sans sortie à reprendre, un titre « Reprendre » coiffait une liste vide.
+- Vu à la vérification (chef d'orchestre), à 412 px : un nom sur deux lignes touchait sa date, « Terminé » touchait le champ de la note, et un guillemet restait seul en fin de ligne dans un conflit.
+
+Signalé, non corrigé (logique, agent `sortie`) : « Relire » d'une sortie faite affiche encore « À vérifier », propose « Reprendre : Météo » en action principale et « Donner le programme » avec un retour prévu à une date passée. **Corrigé le même jour** (branche `sortie/relire-sortie-faite`, agent `sortie`) : la feuille se lit au passé, « Voir mes sorties » est l'action principale.
+
+Laissé : à 320 px, « Annulée » et le « Plus » de la prochaine sortie passent à la ligne, sans débordement ; un titre de 90 caractères prend sept lignes dans « Prochaine sortie », l'action principale reste dans le premier écran à 812 px de haut.
+
+Non vérifiable ici : Safari (téléchargement, reprise, effacement après sept jours), vrai téléphone, vrai fichier de plus de 100 Mo.
+
+### 27/12/2026 (chef d'orchestre et trois agents `refonte`), de `cf7a9be` à `067c1f4` : réseau des gardiens
+
+Relu : #115 (base et droits), #118 (administration), #120 (bloc « Déclaré par le refuge »), #122 (espace gardien), #123 (chargeur Supabase, rien à reprendre). #119 et #121 sont des suites de relecture, #124 a son passage ci-dessus. Le réseau est éteint en ligne : les trois écrans ont été vus sur un build à part, base simulée et déclarations fictives, à 375, 768 et 1280 px en clair, à 375 px en sombre.
+
+Corrigé (affichage et textes, tests vus échouer d'abord) :
+
+- Administration : le formulaire d'accord, ouvert d'office, passait avant la liste des habilitations. Il est replié et se referme après « Accorder ». La confirmation d'un retrait vient à l'écran entière. Une habilitation expirée dit jusqu'à quel jour elle valait. Une seule alerte quand la lecture des déclarations publiées échoue. Le nombre de lieux trouvés est annoncé.
+- Espace gardien : chaque refus dit quoi faire (« Nombre refusé. Écris un entier de 0 à 999. »), la date à reconfirmer est écrite, les limites se lisent avant les boutons. Après un geste, si la relecture échoue, « peut-être plus à jour » reste en haut de l'écran sans cacher le bouton atteint au clavier.
+- Fiche publique : « Ne dit pas si elle est potable. » et « Accessible ne promet pas une place. » dans les cinq langues, « À venir » détaché des déclarations en cours, « Recharger la page » plus discret.
+- Partout : un guillemet fermant passait seul à la ligne à 375 px.
+
+Signalé, non corrigé (logique, droits et base) :
+
+- **Corrigé le même jour, à la demande de la personne** (branche `itineraires-refuges/fiche-declaration-a-jour`) : une fiche publique laissée ouverte ne recalculait pas le jour et ne relisait pas la base. Une déclaration périmée y restait affichée comme actuelle, et le bloc « État », en ligne, avait le même défaut de jour. Les deux suivent le jour ; les déclarations sont relues au retour sur l'onglet et au changement de jour. Une fiche gardée à l'écran toute la journée n'est pas relue entre-temps.
+- **Corrigés le même jour, à la demande de la personne** (branche `itineraires-refuges/gardiens-trois-defauts`), les trois points suivants. L'écran garde la réponse de la lecture partie en dernier ; l'administration a un onglet « Publiées », par refuge ; « À venir » offre « Toujours vrai » et dit la date de reconfirmation.
+- Espace gardien : une relecture lente peut écraser celle qui suit un envoi (`HutDeclarations.tsx`).
+- Administration : une déclaration publiée encore valable ne peut pas être retirée, alors que la conception le prévoit.
+- « À venir » n'offre pas « Toujours vrai » au gardien, alors que la base l'accepte.
+- **Corrigés le même jour, à la demande de la personne** (branche `itineraires-refuges/gardiens-defauts-mineurs`), les sept points suivants. Ce qui a été choisi est écrit dans la conception (`docs/superpowers/specs/2026-12-27-refuges-gardiens-design.md`, « Précisions des défauts mineurs »).
+- Bibliothèque des comptes non chargée : l'espace gardien dit « non connecté », sans « Réessayer ».
+- Texte libre : certains liens et numéros de téléphone passent le filtre.
+- Proposition acceptée en même temps qu'une autre : l'erreur de la base s'affiche comme une panne.
+- Habilitation retirée « avec ses déclarations » : ses reconfirmations des déclarations d'un autre restent.
+- Fiches fusionnées : l'espace gardien ne lit que les identifiants habilités, et l'ordre d'un même jour suit la source.
+- « Gardien sur place » : la fin proposée reste aujourd'hui quand le début passe à une date future.
+- Le jour de Paris est calculé à trois endroits du code.
+
+Signalé, non corrigé : fiches réunies, droit perdu sur l'une pendant un envoi. Les boutons se réactivent avant la relecture avec les bons identifiants, le relevé affiché reste l'ancien un court instant (`HutDeclarations.tsx`, `run`).
+
+Laissé : au téléphone, « Retirer cette annonce » passe sous « Toujours vrai » et « Annuler » ; la case ronde de « Retirer aussi ses déclarations publiées » porte un point avant d'être cochée ; un texte long s'affiche en gras dans « À valider ».
+
+Non vérifiable ici : vrais téléphones, Safari et Firefox, lecteur d'écran, vrai projet Supabase, traductions lues par une personne qui parle la langue.

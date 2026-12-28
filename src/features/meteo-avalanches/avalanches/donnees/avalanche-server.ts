@@ -3,8 +3,10 @@
  * servir chaque visiteur d'un site, AlpiSafe les sollicite donc au plus une fois toutes les dix minutes
  * par serveur. `parse` : lecture propre à chaque source (SLF, Euregio…).
  */
+import { AINEVA_REGION_IDS, type AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
 import { parseCaaml, parseContours } from "@/features/meteo-avalanches/avalanches/logique/caaml";
 import eawsRegions from "@/features/meteo-avalanches/avalanches/donnees/eaws-regions.json";
+import eawsItalyAran from "@/features/meteo-avalanches/avalanches/donnees/eaws-regions-italie-aran.json";
 import { parseBulletins, type Bulletin } from "@/features/meteo-avalanches/avalanches/logique/slf";
 import { providers } from "@/shared/providers";
 import { siteConfig } from "@/shared/seo/site";
@@ -51,10 +53,16 @@ export function createBulletinSource({ url, label = "du SLF", parse = parseBulle
 
 export const readSwissBulletin = createBulletinSource({ url: providers.avalanche.enabled ? providers.avalanche.url : "off" });
 
-const eawsContours = parseContours(eawsRegions);
-export const readEuregioBulletin = createBulletinSource({
-  url: providers.euregio.enabled ? providers.euregio.url : "off",
-  label: "de l’Euregio",
-  parse: (body) => parseCaaml(body, eawsContours),
-  userAgent: `AlpiSafe (+${siteConfig.url})`,
-});
+const eawsContours = { ...parseContours(eawsRegions), ...parseContours(eawsItalyAran) };
+
+/** Relais d'un fichier CAAML v6 : mêmes règles d'usage pour avalanche.report, AINEVA et Lauegi. */
+const caamlSource = (url: string, label: string) =>
+  createBulletinSource({ url, label, parse: (body) => parseCaaml(body, eawsContours), userAgent: `AlpiSafe (+${siteConfig.url})` });
+
+export const readEuregioBulletin = caamlSource(providers.euregio.enabled ? providers.euregio.url : "off", "de l’Euregio");
+export const readAranBulletin = caamlSource(providers.aran.enabled ? providers.aran.url : "off", "du Val d’Aran");
+/** Une garde par région. */
+export const readAinevaBulletin = Object.fromEntries(AINEVA_REGION_IDS.map((region) => [
+  region,
+  caamlSource(providers.aineva.enabled ? `${providers.aineva.url}/${region}_fr_CAAMLv6.json` : "off", `d’AINEVA (${region})`),
+])) as Record<AinevaRegion, () => Promise<BulletinAnswer>>;

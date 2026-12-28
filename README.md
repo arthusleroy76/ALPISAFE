@@ -20,6 +20,7 @@ Next.js (App Router), TypeScript, Tailwind CSS, MapLibre, npm.
 | L'accueil et son relief 3D | [`src/features/accueil/`](src/features/accueil/), textes de la page dans [`src/app/[lang]/page.tsx`](<src/app/[lang]/page.tsx>) |
 | Les couleurs, polices et styles globaux | [`tokens.ts`](src/ui/styles/tokens.ts) et [`globals.css`](src/ui/styles/globals.css) |
 | L'en-tête, le menu, le pied de page | [`src/ui/layout/`](src/ui/layout/) (entrées du menu : `nav.ts`) |
+| « Aller à », la recherche de l’en-tête | [`src/features/aller-a/`](src/features/aller-a/) : index et recherche dans `logique/`, mots qui mènent aux pages dans [`fr-aller-a.ts`](src/shared/i18n/fr-aller-a.ts) |
 | Les boutons, icônes et éléments communs | [`src/ui/composants/`](src/ui/composants/) |
 | Les textes de l'interface | [`src/shared/i18n/`](src/shared/i18n/) |
 | Une source de données (adresse, coupure) | [`src/shared/providers/index.ts`](src/shared/providers/index.ts), puis [`docs/sources-et-licences.md`](docs/sources-et-licences.md) |
@@ -28,6 +29,7 @@ Next.js (App Router), TypeScript, Tailwind CSS, MapLibre, npm.
 | Webcams, parkings, zones protégées, domaines skiables | `src/features/webcams/`, `parkings/`, `zones-protegees/`, `domaines-skiables/` |
 | Débits et glace | [`src/features/debits-et-glace/`](src/features/debits-et-glace/) |
 | Massifs (liste et pages) | [`src/features/massifs/`](src/features/massifs/) |
+| Le carnet d’observations de terrain (`/fr/observation`, gardé sur l’appareil) | [`src/features/communaute/`](src/features/communaute/), textes dans [`fr-observations.ts`](src/shared/i18n/fr-observations.ts) |
 | Alertes sur une sortie suivie | [`src/features/alertes/`](src/features/alertes/) |
 | Lecture sans réseau | [`src/features/hors-ligne/`](src/features/hors-ligne/) |
 | Comptes, partage GPS (éteints par défaut) | [`src/features/comptes/`](src/features/comptes/), [`src/features/partage-gps/`](src/features/partage-gps/), base dans [`supabase/`](supabase/) |
@@ -90,10 +92,10 @@ Aucune n'est obligatoire. Modèle commenté : [`.env.example`](.env.example), à
 
 - **Clés secrètes, lues par le serveur seulement** : `METEOFRANCE_API_KEY` (bulletin français), `WINDY_WEBCAMS_API_KEY` (webcams), `SKITOUR_API_KEY` (topos Skitour). Sans clé, la section n'existe pas. Adresse du bulletin français : `METEOFRANCE_BRA_URL`.
 - **Site** : `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ALLOW_INDEXING`, `NEXT_PUBLIC_SW`.
-- **Comptes** : `NEXT_PUBLIC_ACCOUNTS_ENABLED`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+- **Comptes** : `NEXT_PUBLIC_ACCOUNTS_ENABLED`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Pour les essayer avec le réseau gardiens : [projet Supabase de test](docs/supabase-projet-de-test.md).
 - **Fonds et relief** : `NEXT_PUBLIC_OPENFREEMAP_URL`, `NEXT_PUBLIC_TERRAIN_TILES`, `NEXT_PUBLIC_TERRAIN_ATTRIBUTION`, `NEXT_PUBLIC_IGN_ENABLED`, `NEXT_PUBLIC_IGN_SLOPES_ENABLED`, `NEXT_PUBLIC_IGN_PHOTO_ENABLED`, `NEXT_PUBLIC_IGN_TRACES_ENABLED`, `NEXT_PUBLIC_IGN_RELIEF_ENABLED`, `NEXT_PUBLIC_SWISSTOPO_MAP_ENABLED`, `NEXT_PUBLIC_SWISSTOPO_PHOTO_ENABLED`, `NEXT_PUBLIC_SWISSTOPO_ROUTES_ENABLED`.
 - **Recherche, refuges, itinéraires** : `NEXT_PUBLIC_IGN_SEARCH_URL`, `NEXT_PUBLIC_PHOTON_URL`, `NEXT_PUBLIC_REFUGES_URL`, `NEXT_PUBLIC_C2C_URL`, `NEXT_PUBLIC_OVERPASS_URL`.
-- **Météo, neige, eau** : `NEXT_PUBLIC_OPEN_METEO_URL`, `NEXT_PUBLIC_SLF_BULLETIN_URL`, `NEXT_PUBLIC_EUREGIO_BULLETIN_URL`, `NEXT_PUBLIC_HUBEAU_URL`, `NEXT_PUBLIC_DWD_WMS_URL`, `NEXT_PUBLIC_RAINVIEWER_URL`, `NEXT_PUBLIC_EUMETVIEW_WMS_URL`.
+- **Météo, neige, eau** : `NEXT_PUBLIC_OPEN_METEO_URL`, `NEXT_PUBLIC_SLF_BULLETIN_URL`, `NEXT_PUBLIC_EUREGIO_BULLETIN_URL`, `NEXT_PUBLIC_INCIDENTS_URL`, `NEXT_PUBLIC_HUBEAU_URL`, `NEXT_PUBLIC_LINDAS_URL`, `NEXT_PUBLIC_PEGEL_AT_URL`, `NEXT_PUBLIC_VIGICRUES_URL`, `NEXT_PUBLIC_DWD_WMS_URL`, `NEXT_PUBLIC_RAINVIEWER_URL`, `NEXT_PUBLIC_EUMETVIEW_WMS_URL`, `NEXT_PUBLIC_GIBS_WMTS_URL`.
 - **Lues mais sans effet dans l'application aujourd'hui** ([feuille de route, n° 1](docs/prompt-maitre/feuille-de-route.md#à-corriger)) : `NEXT_PUBLIC_SLF_SNOW_URL`, `NEXT_PUBLIC_MF_NIVO_URL`, `NEXT_PUBLIC_SWISS_ZONES_URL`, `NEXT_PUBLIC_APICARTO_URL`.
 - **Tests** : `E2E_PORT`, `ALPISAFE_DIST_DIR`.
 

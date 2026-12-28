@@ -27,6 +27,8 @@ export type MapApi = {
   /** Marges recouvertes par l'en-tête et le panneau : le centre de la carte devient celui de la partie visible. */
   pad: (padding: Padding) => void;
   reload: (sources: string[]) => void;
+  /** Repère d’une couche chargée à la demande (qui n’importe pas MapLibre, pour ne pas le découper en deux). Rend son retrait. */
+  pin: (position: [number, number], element: HTMLElement) => () => void;
 };
 
 export type OverlayId = "slopes" | "ignTraces" | "ignRelief" | "swissRoutes";
@@ -242,6 +244,10 @@ export default function MapCanvas(props: Props) {
     instance.on("mouseleave", "gpx-hit", () => (instance.getCanvas().style.cursor = ""));
 
     onApi({
+      pin: (position, element) => {
+        const marker = new Marker({ element, anchor: "center" }).setLngLat(position).addTo(instance);
+        return () => void marker.remove();
+      },
       camera: () => ({ pitch: instance.getPitch(), bearing: instance.getBearing() }),
       // MapLibre supprime de lui-même l'animation quand « réduire les animations » est actif.
       ease: (camera) => instance.easeTo({ ...camera, duration: 700 }),

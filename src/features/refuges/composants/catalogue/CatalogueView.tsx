@@ -1,11 +1,13 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { MapApi, MapStatus, MapView } from "@/features/carte/composants/MapCanvas";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
+import { watchDay } from "@/features/refuges/composants/watch-day";
 import { applyFilters, availableFilters, NO_FILTER, unknownAltitudes, type Filters } from "@/features/refuges/logique/catalogue/filters";
 import { covers, inBounds, listed, toFeatures } from "@/features/refuges/logique/catalogue/view";
+import type { DeclaredWords } from "@/shared/i18n/refuges/declarations/fr";
 import type { RefugesWords } from "@/shared/i18n/refuges/fr";
 import { LOCALE_TAGS, type RefugeLocale } from "@/shared/i18n/refuges/locales";
 import { useMedia, WIDE_BAR } from "@/shared/hooks/useMedia";
@@ -13,6 +15,7 @@ import { providers } from "@/shared/providers";
 import { Icon } from "@/ui/composants/Icon";
 import { useEffectiveTheme } from "@/ui/composants/ThemeToggle";
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
+import type { DeclaredBlockProps } from "./DeclaredBlock";
 import { FicheUrl } from "./FicheUrl";
 import { FiltersForm } from "./FiltersForm";
 import { LanguageNav } from "./LanguageNav";
@@ -28,6 +31,29 @@ function MapLoading() {
   return <p className="map-loading">{useTexts().catalogueTexts.mapLoading}</p>;
 }
 
+/** Le bloc des déclarations tant que son paquet arrive, ou s'il n'arrive pas : jamais un vide. */
+function DeclaredStandIn({ words, failed }: { words: DeclaredWords; failed?: boolean }) {
+  return (
+    <section className="sheet-block">
+      <h3>{words.title}</h3>
+      <p role={failed ? "alert" : "status"}>{failed ? words.failed : words.loading}</p>
+      {failed && (
+        <div className="catalogue-around">
+          <button type="button" className="button" onClick={() => window.location.reload()}>{words.reload}</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// Interrupteur éteint, le paquet du bloc n'est pas demandé.
+const DeclaredBlock = providers.guardians.enabled
+  ? lazy(() => import("./DeclaredBlock").then(
+    (module) => ({ default: module.DeclaredBlock }),
+    () => ({ default: ({ words }: DeclaredBlockProps) => <DeclaredStandIn words={words} failed /> }),
+  ))
+  : null;
+
 const NONE: never[] = [];
 const noop = () => {};
 const PAGE_SIZE = 30;
@@ -41,9 +67,9 @@ type Position = { lat: number; lng: number };
 
 /** `?fiche=` vide compte comme aucune fiche. */
 const shownInAddress = () => !!new URLSearchParams(window.location.search).get("fiche");
-const subscribeNever = () => () => {};
 /** « AAAA-MM-JJ » à l'heure de la personne. */
 const localDay = () => new Date().toLocaleDateString("sv-SE");
+const subscribeDay = (changed: () => void) => watchDay(localDay, changed);
 
 type Props = {
   intro: ReactNode;
@@ -51,6 +77,8 @@ type Props = {
   locale: RefugeLocale;
   /** Les langues proposées, la française comprise ; vide tant que le français est seul. */
   languages: RefugeLocale[];
+  /** Mots des déclarations ; absents quand le réseau gardiens est éteint. */
+  declaredWords?: DeclaredWords;
 };
 
 export function CatalogueView({ words, locale, ...props }: Props) {
@@ -61,7 +89,7 @@ export function CatalogueView({ words, locale, ...props }: Props) {
   );
 }
 
-function Catalogue({ intro, locale, languages }: Omit<Props, "words">) {
+function Catalogue({ intro, locale, languages, declaredWords }: Omit<Props, "words">) {
   const { catalogueTexts: t, refugeLabels, frame } = useTexts();
   const theme = useEffectiveTheme();
   const wide = useMedia(WIDE_BAR);
@@ -70,13 +98,14 @@ function Catalogue({ intro, locale, languages }: Omit<Props, "words">) {
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [fiche, setFiche] = useState<string | null>(null);
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
-  const [bounds, setBounds] = useState<MapView["bounds"]>();
+  /** La vue dont la liste prend la zone et le centre. */
+  const [listView, setListView] = useState<MapView>();
   const [zoom, setZoom] = useState(INITIAL.zoom);
   const [position, setPosition] = useState<Position | null>(null);
   const [locating, setLocating] = useState<"" | "asking" | "refused" | "failed">("");
   const [mapDown, setMapDown] = useState(false);
   // Le jour de la personne : une page gardée en cache ne doit pas vieillir une information d'un jour sur l'autre.
-  const today = useSyncExternalStore(subscribeNever, localDay, () => "");
+  const today = useSyncExternalStore(subscribeDay, localDay, () => "");
 
   const api = useRef<MapApi | null>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -104,8 +133,9 @@ function Catalogue({ intro, locale, languages }: Omit<Props, "words">) {
   const features = useMemo(() => toFeatures(found), [found]);
   const available = useMemo(() => availableFilters(points, today), [points, today]);
   // Sans recherche, la liste suit la carte ; avec une recherche, elle porte sur tout le catalogue.
-  const area = deferred.query.trim() ? null : bounds ?? null;
-  const rows = useMemo(() => listed(found, area, position), [found, area, position]);
+  const area = deferred.query.trim() ? null : listView?.bounds ?? null;
+  const center = (area && listView) || null;
+  const rows = useMemo(() => listed(found, area, position, center), [found, area, position, center]);
   const noAltitude = useMemo(() => unknownAltitudes(inBounds(points, area), deferred, today), [points, area, deferred, today]);
 
   // Ancienne adresse d'une fiche réunie à une autre : la nouvelle prend sa place.
@@ -129,7 +159,7 @@ function Catalogue({ intro, locale, languages }: Omit<Props, "words">) {
     lastView.current = next;
     setZoom(next.zoom);
     // Fiche ouverte, la carte va sur son point : la liste garde la zone d'où l'on vient.
-    if (!shownInAddress()) setBounds(next.bounds);
+    if (!shownInAddress()) setListView(next);
   };
 
   const open = useCallback((id: string) => {
@@ -144,7 +174,7 @@ function Catalogue({ intro, locale, languages }: Omit<Props, "words">) {
   const onFiche = useCallback((id: string | null) => {
     setFiche(id);
     // Ouverte par son adresse, la fiche n'a pas de vue où revenir : la liste suit la carte affichée.
-    if (!id && !opened.current) setBounds(lastView.current.bounds);
+    if (!id && !opened.current) setListView(lastView.current);
   }, []);
   const close = () => {
     if (opened.current) window.history.back();
@@ -236,7 +266,18 @@ function Catalogue({ intro, locale, languages }: Omit<Props, "words">) {
           <section className="catalogue-sheet" aria-label={refugeLabels.sheet}>
             <button type="button" className="button" onClick={close}>{t.back}</button>
             {sheet.status === "ok" && reunited === shown && <p className="hint">{t.reunited}</p>}
-            {sheet.status === "ok" && <StructureSheet structure={sheet.structure} today={today} heading={sheetHeading} />}
+            {sheet.status === "ok" && (
+              <StructureSheet
+                structure={sheet.structure} today={today} heading={sheetHeading}
+                declared={DeclaredBlock && declaredWords && (
+                  // Une clé par fiche : la réponse de la précédente ne s'affiche jamais ici. Préfixée : la fiche monte un
+                  // autre bloc sous la clé de l'identifiant seul, et deux voisins de même clé se dédoublent.
+                  <Suspense key={`declare:${sheet.structure.id}`} fallback={<DeclaredStandIn words={declaredWords} />}>
+                    <DeclaredBlock structure={sheet.structure} moved={data.status === "ok" ? data.moved : undefined} sheetDay={today} words={declaredWords} />
+                  </Suspense>
+                )}
+              />
+            )}
             {sheet.status === "loading" && <p role="status" className="catalogue-loading">{t.opening}</p>}
             {sheet.status === "missing" && <h2 ref={sheetHeading} tabIndex={-1}>{t.unknownSheet}</h2>}
             {sheet.status === "failed" && (
@@ -276,8 +317,8 @@ function Catalogue({ intro, locale, languages }: Omit<Props, "words">) {
 
               <h2 ref={listHeading} tabIndex={-1}>{t.list}</h2>
               <p role="status" className="hint">
-                {area ? t.inView(rows.length) : t.everywhere(rows.length)}
-                {noAltitude > 0 && ` ${t.unknownAltitude(noAltitude)}`}
+                {!area ? t.everywhere(rows.length) : position ? t.inView(rows.length) : t.inViewFromCentre(rows.length)}
+                {noAltitude > 0 && `. ${t.unknownAltitude(noAltitude)}`}
               </p>
               {rows.length === 0 && <p>{uncovered ? t.outside : t.empty}</p>}
               <ul className="catalogue-list">

@@ -31,13 +31,17 @@ export function browserOrigins(providers: Providers): string[] {
     providers.slopes.enabled && providers.slopes.tiles,
     ...[providers.ignPhoto, providers.ignTraces, providers.ignRelief, providers.swissMap, providers.swissPhoto, providers.swissSki, providers.swissSnowshoe].map((layer) => layer.enabled && layer.tiles),
     providers.weather.enabled && providers.weather.url,
+    providers.ensemble.enabled && providers.ensemble.url,
     providers.refuges.enabled && providers.refuges.url,
     providers.zones.ch.enabled && providers.zones.ch.url,
     providers.zones.fr.enabled && providers.zones.fr.url,
+    providers.zones.frWfs.enabled && providers.zones.frWfs.url,
+    providers.zones.bolzano.enabled && providers.zones.bolzano.url,
     providers.search.ign.enabled && providers.search.ign.url,
     providers.search.osm.enabled && providers.search.osm.url,
     providers.dwdWms.enabled && providers.dwdWms.url,
     providers.rainviewer.enabled && providers.rainviewer.url,
+    providers.gibs.enabled && providers.gibs.url,
   ];
   const origins = addresses.flatMap((address) => (address ? [originOf(address)] : [])).filter((origin): origin is string => !!origin && origin !== "null");
   return [...new Set(origins)];

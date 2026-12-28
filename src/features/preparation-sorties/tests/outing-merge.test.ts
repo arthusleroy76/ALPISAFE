@@ -23,6 +23,13 @@ describe("égalité de valeurs", () => {
 });
 
 describe("fusion à trois voies", () => {
+  it("garde le jour fait et la note écrits ailleurs, comme ceux écrits ici", () => {
+    const done = { on: "2027-01-01", note: "Note du carnet" };
+    const mine = { ...base, title: "Renommée ici" };
+    expect(merge(mine, { ...base, status: "faite", done })).toMatchObject({ title: "Renommée ici", status: "faite", done });
+    expect(merge({ ...base, done }, { ...base, title: "Ailleurs" })).toMatchObject({ title: "Ailleurs", done });
+  });
+
   it("garde la mienne quand personne n'a écrit entre-temps, avec une date neuve", () => {
     const mine = { ...base, title: "" };
     expect(merge(mine, base)).toEqual({ ...mine, savedAt: AT });

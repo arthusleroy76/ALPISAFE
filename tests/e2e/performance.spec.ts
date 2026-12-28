@@ -19,6 +19,12 @@ const BUDGET_KO: Record<string, { js: number; css: number; font: number }> = {
   "/fr/refuges": { js: 560, css: 35, font: 64 },
   // La page de repli, préchargée par le service worker : mesurée à 235 Ko de JavaScript le 25/12/2026, crédits des itinéraires compris.
   "/fr/hors-ligne": { js: 260, css: 35, font: 64 },
+  // Le carnet d’observations, sans la carte (MapLibre n’arrive qu’au deuxième écran) ni préchargement du pied de page :
+  // mesuré à 164 Ko de JavaScript le 27/12/2026.
+  "/fr/observation": { js: 170, css: 30, font: 64 },
+  // Le carnet ne charge ni carte ni feuille de relecture. Les styles comptent ceux de « Préparer », que Next précharge
+  // pour le lien du pied de page : mesuré à 26 Ko le 27/12/2026.
+  "/fr/sorties": { js: 300, css: 30, font: 64 },
   "/fr/sources": { js: 300, css: 24, font: 64 },
   "/fr/securite": { js: 300, css: 24, font: 64 },
 };

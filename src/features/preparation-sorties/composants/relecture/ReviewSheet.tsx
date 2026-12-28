@@ -78,8 +78,11 @@ function useSheetTime() {
 
 /** La feuille « Relire », la même en ligne et sans réseau. Aucune dépendance au parcours. */
 export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; review: Review; edit?: ReviewEdit }) {
-  // En lecture seule, les cases ne sont pas là : leur date reste dans « Renseigné ».
-  const filled = edit ? review.filled.filter((line) => !line.id.startsWith("coche-")) : review.filled;
+  const done = outing.status === "faite";
+  // Sans cases (lecture seule, sortie faite), leur date reste dans « Renseigné ».
+  const checks = !!edit && !done;
+  const filled = checks ? review.filled.filter((line) => !line.id.startsWith("coche-")) : review.filled;
+  const when = basisOf(outing).when || (done && outing.done?.on) || "";
   const at = useSheetTime();
   return (
     <>
@@ -90,7 +93,7 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
             <input type="text" maxLength={TITLE_MAX} value={outing.title} onChange={(event) => edit.rename(event.target.value)} />
           </label>
         </div> : <p className="prep-sheet-name">{outing.title}</p>}
-        <p>{[outing.prep?.place?.name, dateTitle(basisOf(outing).when) || fr.prepare.date.modes.none].filter(Boolean).join(" · ")}</p>
+        <p>{[outing.prep?.place?.name, dateTitle(when) || fr.prepare.date.modes.none].filter(Boolean).join(" · ")}</p>
         <p className="prep-printed">{t.printedOn(printedDate.format(at).replace(":", "\u00a0h\u00a0").replace(/^1 /, "1er "))}</p>
       </div>
       <div className="prep-print">
@@ -98,15 +101,17 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
         <p className="hint">{t.printNotes}</p>
       </div>
 
-      <section className="prep-part" aria-labelledby="prep-to-check">
-        <h2 id="prep-to-check">{t.toCheck}<span className="prep-count">{review.toCheck.length}</span></h2>
-        {review.toCheck.length ? <Lines lines={review.toCheck} edit={edit} /> : <p>{t.nothingToCheck}</p>}
-      </section>
+      {!done && (
+        <section className="prep-part" aria-labelledby="prep-to-check">
+          <h2 id="prep-to-check">{t.toCheck}<span className="prep-count">{review.toCheck.length}</span></h2>
+          {review.toCheck.length ? <Lines lines={review.toCheck} edit={edit} /> : <p>{t.nothingToCheck}</p>}
+        </section>
+      )}
       <section className="prep-part" aria-labelledby="prep-unknown">
         <h2 id="prep-unknown">{t.notAssessed}</h2>
         <Lines lines={review.notAssessed} edit={edit} />
       </section>
-      <ReviewBulletins bulletins={review.bulletins} date={outing.details.date} now={at} />
+      <ReviewBulletins bulletins={review.bulletins} date={outing.details.date} now={at} done={done} />
       <section className="prep-part" aria-labelledby="prep-notes">
         <h2 id="prep-notes">{t.notesTitle}</h2>
         {review.notes.length ? <Lines lines={review.notes} edit={edit} /> : <p>{t.noNotes}</p>}
@@ -114,7 +119,7 @@ export function ReviewSheet({ outing, review, edit }: { outing: SavedOuting; rev
       <section className="prep-part" aria-labelledby="prep-filled">
         <h2 id="prep-filled">{t.filled}</h2>
         <div>
-          {edit && <Checks outing={outing} edit={edit} />}
+          {checks && <Checks outing={outing} edit={edit} />}
           {filled.length ? <Lines lines={filled} edit={edit} /> : <p>{t.nothingFilled}</p>}
         </div>
       </section>

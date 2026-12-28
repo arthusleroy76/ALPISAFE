@@ -5,9 +5,9 @@ import { createRefuges, type HutComments, type HutList, type HutOpening, type Hu
 import type { createWaypoints, WaypointSheet } from "@/features/itineraires/donnees/waypoints";
 
 export type HutSearch = { step: "idle" } | { step: "asking" } | { step: "failed" } | { step: "found"; area: HutArea; answer: Extract<HutList, { status: "ok" }> };
-export type TerrainSearch = { step: "idle" } | { step: "asking" } | { step: "failed" } | { step: "found"; answer: Extract<TerrainList, { status: "ok" }> };
+export type TerrainSearch = { step: "idle" } | { step: "asking" } | { step: "failed" } | { step: "found"; kind: HutArea["kind"]; answer: Extract<TerrainList, { status: "ok" }> };
 type NearWaypoint = Waypoint & { distanceM: number };
-export type WaypointSearch = { step: "idle" | "asking" | "busy" | "failed" } | { step: "found"; points: NearWaypoint[]; truncated: boolean };
+export type WaypointSearch = { step: "idle" | "asking" | "busy" | "failed" } | { step: "found"; kind: HutArea["kind"]; points: NearWaypoint[]; truncated: boolean };
 export type OpenWaypoint = { point: NearWaypoint } & ({ step: "asking" | "busy" | "failed" } | { step: "found"; answer: Extract<WaypointSheet, { status: "ok" }> });
 /** Demandée en même temps que la fiche, mais jamais à sa place : une panne des commentaires ne cache pas la fiche. */
 export type OpenComments = { step: "asking" } | { step: "failed" } | { step: "found"; answer: Extract<HutComments, { status: "ok" }> };
@@ -41,7 +41,7 @@ export function useRefuges() {
     setTerrain({ step: "asking" });
     const answer = await client.points(area);
     if (request !== latest.current.terrain) return;
-    setTerrain(answer.status === "ok" ? { step: "found", answer } : { step: "failed" });
+    setTerrain(answer.status === "ok" ? { step: "found", kind: area.kind, answer } : { step: "failed" });
   };
   const findWaypoints = async (area: HutArea) => {
     const request = (latest.current.waypoints += 1);
@@ -52,7 +52,7 @@ export function useRefuges() {
     if (request !== latest.current.waypoints) return;
     if (answer?.status !== "ok") return setWaypoints({ step: answer?.status ?? "failed" });
     const { hutsNear } = await import("@/features/refuges/logique/refuges");
-    setWaypoints({ step: "found", points: hutsNear(answer.points, area), truncated: answer.truncated });
+    setWaypoints({ step: "found", kind: area.kind, points: hutsNear(answer.points, area), truncated: answer.truncated });
   };
   const showWaypoint = async (point: NearWaypoint) => {
     const request = (latest.current.waypoint += 1);

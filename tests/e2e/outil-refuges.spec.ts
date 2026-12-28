@@ -28,6 +28,11 @@ test("le bouton ouvre la recherche de refuges, prête à l'emploi", async ({ pag
   await expect(page.getByRole("region", { name: "Refuges et cabanes" }).getByRole("button", { name: "Autour du centre de la carte" })).toBeVisible({ timeout: 30_000 });
 });
 
+test("la page mène aussi à Refuges & Abris, l'autre liste de refuges du site", async ({ page }) => {
+  await page.goto(PATH);
+  await expect(page.getByRole("article").getByRole("link", { name: /Refuges & Abris/ })).toHaveAttribute("href", "/fr/refuges");
+});
+
 test("les liens vers Sources, Sécurité et GPX sont présents", async ({ page }) => {
   await page.goto(PATH);
   const article = page.getByRole("article");

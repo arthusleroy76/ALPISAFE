@@ -20,6 +20,7 @@ export function toSave(track: LoadedTrack, outing: OutingState, id: string, now 
     savedAt: now.toISOString(),
     title: outing.title.trim() || track.gpx.name,
     status: outing.status,
+    done: outing.done,
     main: { fileName: track.fileName, text: track.text, demo: track.demo },
     variant: variant ? { fileName: variant.fileName, text: variant.text, demo: variant.demo, prep: variant.prep, rating: variant.rating } : null,
     timing: outing.timing,
@@ -81,8 +82,8 @@ const content = (outing: SavedOuting) => ({ ...outing, savedAt: "" });
  */
 function adopt(track: LoadedTrack, now: OutingState, before: SavedOuting, stored: SavedOuting): Partial<OutingState> {
   const merged = mergeOutings(before, toSave(track, now, before.id), stored, stored.savedAt);
-  const { title, status, timing, rating, details, checklist, pack, huts, prep } = merged;
-  const fields = { title, status, timing, rating, details, checklist, pack, huts, prep };
+  const { title, status, done, timing, rating, details, checklist, pack, huts, prep } = merged;
+  const fields = { title, status, done, timing, rating, details, checklist, pack, huts, prep };
   if (!sameValue(trackTexts(merged), [track.text, now.variant?.text ?? null])) {
     const { main, variant, checkpoints, tooFar, nights, dayStarts } = before;
     const planB = { ...stored.planB, checkpoint: before.planB.checkpoint };

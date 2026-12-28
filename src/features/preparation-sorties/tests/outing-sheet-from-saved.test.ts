@@ -27,7 +27,7 @@ const saved: SavedOuting = {
   pack: [],
   huts: [],
   nights: [],
-  dayStarts: [], prep: null,
+  dayStarts: [], prep: null, done: null,
 };
 
 describe("fiche rejouée depuis une sortie gardée sur l'appareil (hors ligne)", () => {

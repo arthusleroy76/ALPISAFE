@@ -20,7 +20,7 @@ describe("sitemap et robots", () => {
     expect(sitemapFor(site).map((e) => e.url)).toEqual([
       "https://exemple.test/fr", "https://exemple.test/fr/carte", "https://exemple.test/fr/preparer", "https://exemple.test/fr/meteo", "https://exemple.test/fr/meteo/avalanche", "https://exemple.test/fr/meteo/retours", "https://exemple.test/fr/refuges", "https://exemple.test/fr/sources", "https://exemple.test/fr/securite", "https://exemple.test/fr/climat/glaciers-suisses",
       "https://exemple.test/fr/outils", "https://exemple.test/fr/outils/gpx", "https://exemple.test/fr/outils/meteo-montagne", "https://exemple.test/fr/outils/refuges",
-      "https://exemple.test/fr/outils/sac-et-checklist", "https://exemple.test/fr/outils/debits-et-glace",
+      "https://exemple.test/fr/outils/sac-et-checklist", "https://exemple.test/fr/outils/debits-et-glace", "https://exemple.test/fr/outils/sites-de-montagne",
     ]);
   });
   it("exclut la page météo quand la météo est éteinte", () => {
@@ -41,7 +41,7 @@ describe("sitemap et robots", () => {
     const closed = { ...site, indexable: false };
     expect(sitemapFor(closed)).toEqual([]);
     expect(robotsFor(closed)).toEqual({ rules: { userAgent: "*", disallow: "/" } });
-    expect(robotsFor(site)).toEqual({ rules: { userAgent: "*", allow: "/", disallow: ["/fr/design", "/fr/compte", "/fr/suivi", "/fr/hors-ligne", "/fr/programme"] }, sitemap: "https://exemple.test/sitemap.xml" });
+    expect(robotsFor(site)).toEqual({ rules: { userAgent: "*", allow: "/", disallow: ["/fr/design", "/fr/compte", "/fr/suivi", "/fr/hors-ligne", "/fr/programme", "/fr/sorties"] }, sitemap: "https://exemple.test/sitemap.xml" });
   });
 });
 

@@ -31,16 +31,30 @@ test("l'onglet mène à la page, qui le signale et dit qu'un abri n'est pas gara
 
 test("la liste suit la carte, trente lignes puis la suite ; une recherche porte sur tout le catalogue", async ({ page }) => {
   await open(page);
-  await expect(page.getByText(/dans la partie visible de la carte/)).toBeVisible();
+  await expect(page.getByText(/dans la partie visible de la carte, les plus proches de son centre d’abord/)).toBeVisible();
   await expect(rows(page)).toHaveCount(30);
   await page.getByRole("button", { name: "Afficher la suite" }).click();
   await expect(rows(page)).toHaveCount(60);
   await search(page).fill("gouter");
   await expect(page.getByText(/dans tout le catalogue/)).toBeVisible();
+  await expect(page.getByText(/les plus proches de son centre/)).toHaveCount(0);
   await expect(row(page, GOUTER.name)).toBeVisible();
+  // Avec une recherche, la liste reste par nom, où que soit la carte.
+  await search(page).fill("refuge");
+  await expect(rows(page)).toHaveCount(30);
+  const names = await rows(page).locator("strong").allTextContents();
+  const sortName = (name: string) => name.replace(/^[^\p{L}\p{N}]+/u, "");
+  expect(names).toEqual([...names].sort((a, b) => sortName(a).localeCompare(sortName(b), "fr")));
   await search(page).fill("zzzz introuvable");
   await expect(rows(page)).toHaveCount(0);
   await expect(page.getByText("Ce n’est pas la preuve")).toBeVisible();
+});
+
+test("les écartées faute d'altitude forment leur propre phrase", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: /^Filtres/ }).click();
+  await page.getByRole("textbox", { name: "Altitude minimale (m)" }).fill("1000");
+  await expect(page.getByRole("status").filter({ hasText: "dans la partie visible" })).toHaveText(/d’abord\. [\d\s]+ écartées? faute d’altitude connue\.$/);
 });
 
 test("filtre par pays ; les états inconnus sont dits, sans filtre qui viderait la carte", async ({ page }) => {
@@ -54,6 +68,24 @@ test("filtre par pays ; les états inconnus sont dits, sans filtre qui viderait 
   await expect(page.getByRole("combobox", { name: "Ouverture" })).toHaveCount(0);
   await page.getByRole("button", { name: "Effacer les filtres" }).click();
   await expect(page.getByRole("combobox", { name: "Pays" })).toHaveValue("");
+});
+
+test("filtres : case carrée, vide tant qu'elle n'est pas cochée, avec une coche ensuite", async ({ page }) => {
+  await open(page);
+  await page.getByRole("button", { name: /^Filtres/ }).click();
+  const shape = (box: ReturnType<Page["locator"]>) => box.evaluate((node) => {
+    const { width, height } = node.getBoundingClientRect();
+    return { square: Math.abs(width - height) < 1, corner: parseFloat(getComputedStyle(node).borderTopLeftRadius) < 8, mark: getComputedStyle(node, "::after").content !== "none" };
+  });
+  for (const name of ["Refuge", "Bivouac", "Local d’hiver signalé"]) {
+    const box = page.getByRole("checkbox", { name, exact: true });
+    // Vide, la case ne porte aucun point : elle ne se lit pas comme déjà cochée.
+    expect(await shape(box), name).toEqual({ square: true, corner: true, mark: false });
+    await box.focus();
+    await page.keyboard.press("Space");
+    await expect(box).toBeChecked();
+    expect(await shape(box), name).toEqual({ square: true, corner: true, mark: true });
+  }
 });
 
 test("fiche ouverte depuis la liste : six états, source et date ; retour à la ligne, et « précédent » respecté", async ({ page }) => {
@@ -130,6 +162,8 @@ test("fiche ouverte par son adresse puis fermée : la liste suit la carte affich
   await page.getByRole("button", { name: "Revenir à la liste" }).click();
   await expect(page.getByText(/dans la partie visible de la carte/)).toBeVisible();
   await expect(row(page, GOUTER.name)).toBeFocused();
+  // La carte est centrée sur ce refuge : il ouvre la liste.
+  await expect(rows(page).first()).toContainText(GOUTER.name);
 });
 
 test("carte hors du catalogue : la zone est dite non couverte, pas « aucune structure »", async ({ page, context }) => {
@@ -187,6 +221,47 @@ test("fiche en échec, puis « Réessayer »", async ({ page }) => {
   await expect(title(page, GOUTER.name)).toBeVisible();
 });
 
+/**
+ * Deux vraies fiches du catalogue publié, modifiées à la source le 19 avril et le 3 août 2026. L'horloge est fixée :
+ * sinon leurs valeurs dépasseraient leur durée de validité et le parcours changerait avec le temps.
+ */
+const FIELDS = [
+  {
+    id: "r19999f2d9de6", name: "Cabane de l'Essaure", modified: "19 avril 2026",
+    lines: [
+      ["Fermé à clé", "Non", "Cela ne dit pas que le lieu est ouvert."],
+      ["Réservation possible", "Non", null],
+      ["Nuitée", "Gratuite", "Une participation ou un don peut être demandé."],
+    ],
+  },
+  {
+    id: "r6ce9d3bc8055", name: "Tierberglihütte SAC", modified: "3 août 2026",
+    lines: [
+      ["Lits indiqués", "70", null],
+      ["Capacité du local d’hiver", "6 places", "Cela ne dit ni quand il est ouvert ni s’il y reste de la place."],
+      ["Repas", "Oui", "La source ne dit pas à quelles dates."],
+      ["Chiens", "Sur demande", "Cela ne dit rien des dortoirs ni des règles autour du lieu."],
+      ["Espèces", "Acceptées", null],
+      ["Carte bancaire", "Oui", null],
+      ["Nuitée", "Payante", null],
+    ],
+  },
+] as const;
+
+for (const { id, name, modified, lines } of FIELDS) {
+  test(`${name} : champs lus dans la source, avec source, date et ce qu'ils ne disent pas`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-09-01T12:00:00Z"));
+    await open(page, `/fr/refuges?fiche=${id}`);
+    await expect(title(page, name)).toBeVisible();
+    const sheet = page.getByRole("region", { name: "Voir la fiche" });
+    for (const [label, value, limit] of lines) {
+      const line = sheet.locator(".sheet-facts > div").filter({ has: page.locator("dt").getByText(label, { exact: true }) });
+      await expect(line.locator("dd"), label).toHaveText(`${value}OpenStreetMap, fiche modifiée le ${modified}${limit ?? ""}`);
+    }
+    await expect(sheet.locator(".sheet-unknown")).not.toContainText(/lits|cuisine|chiens|espèces|carte|nuitée|clé/);
+  });
+}
+
 test("organismes publics : leur fiche, leur date, et la seule case utile lue à l'ouverture", async ({ page }) => {
   const read: string[] = [];
   page.on("request", (request) => void (request.url().includes("/data/refuges-officiels/") && read.push(request.url().split("/").pop()!)));
@@ -199,6 +274,16 @@ test("organismes publics : leur fiche, leur date, et la seule case utile lue à 
   await expect(sheet.locator(".sheet-official li").filter({ hasText: "IGN, BD TOPO" })).toContainText("Confirmé par l’IGN le 25 avril 2024.");
   expect(read).toEqual(["index.json", "N45E006.json"]);
   await expect(page.locator(".catalogue-panel").getByRole("link", { name: "Licence Ouverte 2.0" })).toBeVisible();
+});
+
+test("à 1280 px : dans « Sources », le site du refuge s'aligne sur les autres liens", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, "/fr/refuges?fiche=rf48133cc8e00");
+  const block = page.locator(".sheet-block").filter({ has: page.getByRole("heading", { name: "Sources", exact: true }) });
+  const site = block.locator(".sheet-facts a").first();
+  await expect(site).toBeVisible();
+  const left = async (link: ReturnType<Page["locator"]>) => (await link.boundingBox())!.x;
+  expect(Math.abs((await left(site)) - (await left(block.locator("li a").first())))).toBeLessThan(2);
 });
 
 test("organismes publics : zone sans liste, c'est dit", async ({ page }) => {
@@ -237,9 +322,15 @@ test("« Autour de moi » : rien sans le bouton, puis la liste au plus près", a
   await expect(rows(page).first()).not.toContainText("à vol d’oiseau");
   await page.getByRole("button", { name: "Autour de moi" }).click();
   await expect(rows(page).first()).toContainText("à vol d’oiseau");
+  await expect(page.getByText(/dans la partie visible de la carte/)).toBeVisible();
+  await expect(page.getByText(/les plus proches de son centre/)).toHaveCount(0);
   await expect(page.getByRole("img", { name: "Repère : Ta position" })).toBeVisible();
+  const nearest = (await rows(page).first().locator("strong").textContent())!;
   await page.getByRole("button", { name: "Oublier ma position" }).click();
   await expect(rows(page).first()).not.toContainText("à vol d’oiseau");
+  // La carte est restée sur la position : la liste part de son centre, donc du même lieu, et le dit.
+  await expect(rows(page).first().locator("strong")).toHaveText(nearest);
+  await expect(page.getByText(/les plus proches de son centre/)).toBeVisible();
 });
 
 test("géolocalisation refusée : c'est dit, la liste reste", async ({ page }) => {

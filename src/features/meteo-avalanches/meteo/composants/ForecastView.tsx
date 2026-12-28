@@ -3,10 +3,11 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { samePoint, type ShownForecast } from "@/features/meteo-avalanches/meteo/composants/useWeather";
+import { ObservationEntry } from "@/features/communaute/composants/ObservationEntry";
 import { DayProfile } from "@/features/meteo-avalanches/meteo/composants/DayProfile";
 import { DaySlotsList } from "@/features/meteo-avalanches/meteo/composants/DaySlotsList";
-import { ElsewhereLinks } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
-import { elsewhere } from "@/features/preparation-sorties/logique/sortie/elsewhere";
+import { ElsewhereLinks, ElsewhereStatus } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
+import { useElsewhere } from "@/features/preparation-sorties/composants/atelier/useElsewhere";
 import { copyForDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { formatMoment, groupByDay, isStale, roundPoint } from "@/features/meteo-avalanches/meteo/logique/forecast";
@@ -14,6 +15,8 @@ import { zonedTime } from "@/features/meteo-avalanches/meteo/logique/passage";
 import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
 import { fr } from "@/shared/i18n/fr";
 import { aloftTexts } from "@/shared/i18n/fr-aloft";
+import { ensembleTexts } from "@/shared/i18n/fr-ensemble";
+import { providers } from "@/shared/providers";
 import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 import { meteoTexts } from "@/shared/i18n/fr-meteo";
 import { useMeteo, type MeteoPlace } from "./MeteoShell";
@@ -22,6 +25,7 @@ const t = fr.prepare.weather;
 const loading = () => <p role="status" className="hint">{meteoTexts.loading}</p>;
 const WeatherTimeline = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/WeatherTimeline").then((module) => module.WeatherTimeline), { loading });
 const AloftSection = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/AloftSection").then((module) => module.AloftSection), { loading });
+const EnsembleRange = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/EnsembleRange").then((module) => module.EnsembleRange), { loading });
 const ModelComparison = dynamic(() => import("@/features/meteo-avalanches/meteo/composants/ModelComparison").then((module) => module.ModelComparison), { loading });
 
 const shortDay = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", timeZone: "UTC" });
@@ -40,6 +44,7 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
   const { weather } = useMeteo();
   const [hourly, setHourly] = useState(false);
   const [aloft, setAloft] = useState(false);
+  const [scenarios, setScenarios] = useState(false);
   const now = useMinute();
   const { forecast, point } = shown;
   const { timezone } = forecast;
@@ -89,6 +94,12 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
           <summary>{aloftTexts.title}</summary>
           {aloft && <AloftSection key={`${lat},${lng},${shown.askedAt}`} point={point} day={day} timezone={timezone} now={now} />}
         </details>
+        {providers.ensemble.enabled && (
+          <details className="prep-hourly" onToggle={(event) => event.currentTarget.open && setScenarios(true)}>
+            <summary>{ensembleTexts.title}</summary>
+            {scenarios && <EnsembleRange key={`${lat},${lng},${shown.askedAt}`} point={point} />}
+          </details>
+        )}
         <div className="prep-compare">
           <p>{t.oneModel}</p>
           <ModelComparison compact key={`${lat},${lng}`} point={point} day={day} timezone={timezone} />
@@ -100,9 +111,18 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
 
 export function ForecastView() {
   const { place, weather } = useMeteo();
-  if (!place) return <p className="prep-none">{meteoTexts.noPlace}</p>;
+  const [sitesOpened, setSitesOpened] = useState(false);
+  const found = useElsewhere(place && sitesOpened ? { lat: place.lat, lng: place.lng } : null);
+  if (!place) {
+    return (
+      <>
+        <p className="prep-none">{meteoTexts.noPlace}</p>
+        <ObservationEntry />
+      </>
+    );
+  }
   const point = { lat: place.lat, lng: place.lng };
-  const sites = elsewhere(point).find((group) => group.need === "weather")!.links;
+  const sites = found?.groups.find((group) => group.need === "weather")?.links ?? [];
   const shown = weather.shown && samePoint(weather.shown.point, point) ? weather.shown : null;
   return (
     <>
@@ -114,14 +134,17 @@ export function ForecastView() {
           <p className="hint">{fr.weather.sent}</p>
         </div>
       )}
-      <details className="prep-hourly" data-testid="weather-sites">
+      <details className="prep-hourly" data-testid="weather-sites" onToggle={(event) => event.currentTarget.open && setSitesOpened(true)}>
         <summary>{meteoTexts.otherSites}</summary>
         <div className="stack meteo-stories">
           <p className="hint">{elsewhereTexts.intro}</p>
           <p className="hint">{elsewhereTexts.privacyPlace}</p>
+          <ElsewhereStatus found={found} />
           <ElsewhereLinks links={sites} />
         </div>
       </details>
+      {/* Le centre d'un massif n'est pas un lieu d'observation : il n'est pas proposé au formulaire. */}
+      <ObservationEntry point={place.kind === "massif" ? null : point} recall={{ kind: "weather", point }} />
     </>
   );
 }

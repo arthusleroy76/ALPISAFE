@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode, type Ref } from "react";
-import { distinctValues, type Claim } from "@/features/refuges/logique/catalogue/claims";
+import { distinctValues, EXTRA_FIELDS, type Claim } from "@/features/refuges/logique/catalogue/claims";
 import { sheet, type Fact, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { httpsLink } from "@/features/refuges/logique/opening";
@@ -36,25 +36,38 @@ function factValue(t: Texts, fact: Fact): ReactNode {
     if (!LINKS.has(fact.field)) return t.contradiction(fact.claims.map((claim) => `${t.valueOf(claim)} (${t.when(claim)})`).join(t.separator));
     return <>{t.severalSites}{distinctValues(fact.claims).map((claim) => <div key={claim.value}>{sourced(t, claim)}</div>)}</>;
   }
-  if (fact.status === "inconnu") return t.unknown;
   return <>{t.unknown}<small>{lastKnown(t, distinctValues(fact.claims))}</small></>;
 }
 
+const QUIET: readonly string[] = EXTRA_FIELDS;
+
 function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
   const { catalogueTexts: t } = useTexts();
-  const shown = all ? facts : facts.filter((fact) => fact.status !== "inconnu");
-  if (!shown.length) return null;
+  const shown = facts.filter((fact) => fact.status !== "inconnu");
+  const unknown = all ? facts.filter((fact) => fact.status === "inconnu" && !QUIET.includes(fact.field)) : [];
+  if (!shown.length && !unknown.length) return null;
+  const noWinterRoom = facts.some((fact) => fact.field === "espaceHiverExistant" && fact.claims.some((claim) => claim.value === "non"));
   return (
     <dl className="sheet-facts">
-      {shown.map((fact) => (
-        <div key={fact.field}>
-          <dt>{t.facts[fact.field as keyof typeof t.facts]}</dt>
-          <dd>
-            {factValue(t, fact)}
-            {fact.field === "espaceHiverExistant" && fact.value === "oui" && <small>{t.winterExists}</small>}
-          </dd>
+      {shown.map((fact) => {
+        const limit = fact.value !== null && t.limit(fact.field, fact.value);
+        return (
+          <div key={fact.field}>
+            <dt>{t.facts[fact.field as keyof typeof t.facts]}</dt>
+            <dd>
+              {factValue(t, fact)}
+              {limit && <small>{limit}</small>}
+              {noWinterRoom && fact.field === "capaciteHiver" && <small>{t.winterRoomDenied}</small>}
+            </dd>
+          </div>
+        );
+      })}
+      {unknown.length > 0 && (
+        <div className="sheet-unknown">
+          <dt>{t.unknown}</dt>
+          <dd>{t.unknownFacts(unknown.map((fact) => fact.field))}</dd>
         </div>
-      ))}
+      )}
     </dl>
   );
 }
@@ -67,7 +80,7 @@ function State({ row }: { row: Extract<SheetRow, { state: unknown }> }) {
       <h4>{refugeLabels.states[row.row]}</h4>
       <p>
         <strong>{t.state(row.row, state)}</strong>
-        <span className="hint">{refugeLabels.reliability[state.reliability]}</span>
+        {state.reliability !== "inconnu" && <span className="hint">{refugeLabels.reliability[state.reliability]}</span>}
       </p>
       {state.claim && <p className="hint">{t.when(state.claim)}</p>}
       {row.lastKnown.length > 0 && <p className="hint">{lastKnown(t, row.lastKnown)}</p>}
@@ -76,7 +89,15 @@ function State({ row }: { row: Extract<SheetRow, { state: unknown }> }) {
   );
 }
 
-export function StructureSheet({ structure, today, heading }: { structure: Structure; today: string; heading: Ref<HTMLHeadingElement> }) {
+type Props = {
+  structure: Structure;
+  today: string;
+  heading: Ref<HTMLHeadingElement>;
+  /** Ce que le refuge a déclaré : à part, il ne change aucune valeur des autres blocs. */
+  declared?: ReactNode;
+};
+
+export function StructureSheet({ structure, today, heading, declared }: Props) {
   const { catalogueTexts: t, refugeLabels } = useTexts();
   const rows = sheet(structure, today);
   const get = <Id extends SheetRow["row"]>(id: Id) => rows.find((row) => row.row === id) as Extract<SheetRow, { row: Id }>;
@@ -93,6 +114,7 @@ export function StructureSheet({ structure, today, heading }: { structure: Struc
       <p>{[refugeLabels.altitude(place.altitude), place.massif, place.region && t.region(place.region), t.countries(place.countries)].filter(Boolean).join(" · ")}</p>
       <p className="hint">{t.coordinates(place.lat, place.lng)}</p>
 
+      {declared}
       <section className="sheet-block">
         <h3>{t.statesTitle}</h3>
         <div className="sheet-states">{states.map((row) => <State key={row.row} row={row} />)}</div>

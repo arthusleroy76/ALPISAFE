@@ -18,6 +18,8 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
   const plural = (forms: { one: string; other: string }, count: number, written = number(count)) =>
     fill(new Intl.PluralRules(tag).select(count) === "one" ? forms.one : forms.other, { count: written });
   const list = (items: string[]) => new Intl.ListFormat(tag).format(items);
+  /** Au milieu d'une phrase. En allemand, un nom garde sa majuscule. */
+  const inline = (name: string) => (locale === "de" ? name : name.toLocaleLowerCase(tag));
   const countryNames = new Intl.DisplayNames([locale], { type: "region" });
   const countryName = (code: string) => countryNames.of(code) ?? code;
 
@@ -39,12 +41,13 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
 
   /** La valeur d'une source telle qu'on la lit : les états ont leurs mots, le reste est repris. */
   const valueOf = (claim: Claim) => {
-    const state = (words.values[claim.field as StateField] as Record<string, string> | undefined)?.[claim.value];
-    if (state) return state;
+    const word = (words.values[claim.field as StateField] as Record<string, string> | undefined)?.[claim.value]
+      ?? (words.factValues as Partial<Record<ClaimField, Record<string, string>>>)[claim.field]?.[claim.value];
+    if (word) return word;
     if (claim.value === "oui" || claim.value === "non") return claim.value === "oui" ? words.yes : words.no;
     if (claim.field === "exploitant") return words.operators[claim.value] ?? claim.value;
     if (claim.field === "periodeHabituelle") return openingHours(claim.value) ?? claim.value;
-    return claim.field === "capacite" || claim.field === "capaciteHiver" ? fill(words.places, { value: claim.value }) : claim.value;
+    return claim.field === "capacite" || claim.field === "capaciteHiver" ? plural(words.places, Number(claim.value), claim.value) : claim.value;
   };
 
   /** Une date de modification chez la source n'est pas une vérification. */
@@ -79,11 +82,12 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     region: (name: string) => words.regions[name] ?? name,
     unknownStates: (known: StateField[]) => {
       const unknown = (["ouverture", "gardiennage", "espaceHiver"] as const).filter((field) => !known.includes(field))
-        // En allemand, un nom garde sa majuscule.
-        .map((field) => (locale === "de" ? words.states[field] : words.states[field].toLocaleLowerCase(tag)));
+        .map((field) => inline(words.states[field]));
       return unknown.length ? fill(page.unknownStates, { states: list(unknown) }) : "";
     },
     inView: (count: number) => fill(page.inView, { count: number(count) }),
+    // Zéro ou un lieu : aucun ordre à annoncer.
+    inViewFromCentre: (count: number) => fill(count < 2 ? page.inView : page.inViewFromCentre, { count: number(count) }),
     everywhere: (count: number) => fill(page.everywhere, { count: number(count) }),
     unknownAltitude: (count: number) => plural(page.unknownAltitude, count),
     distance: (metres: number) =>
@@ -93,6 +97,12 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     state: (field: StateField, state: State) => refugeLabels.values[field][state.value],
     when,
     facts: words.facts,
+    /** Ce que la valeur ne dit pas. */
+    limit: (field: ClaimField, value: string) => {
+      const limit = (words.limits as Partial<Record<ClaimField, string | Record<string, string>>>)[field];
+      return typeof limit === "string" ? limit : limit?.[value];
+    },
+    unknownFacts: (fields: ClaimField[]) => list(fields.map((field) => inline(words.facts[field as keyof typeof words.facts]))),
     valueOf,
     contradiction: (values: string) => fill(page.contradiction, { values }),
     confirmedOn: (fields: ClaimField[], value: string) => {

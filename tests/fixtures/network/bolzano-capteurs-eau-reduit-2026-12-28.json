@@ -1,0 +1,90 @@
+[
+ {
+  "SCODE": "19850PG",
+  "TYPE": "Q",
+  "DESC_D": "Durchfluss",
+  "DESC_I": "Portata",
+  "DESC_L": "Ega passeda",
+  "UNIT": "m³/s",
+  "DATE": "2026-12-28T02:00:00CET",
+  "VALUE": 12.5
+ },
+ {
+  "SCODE": "29850PG",
+  "TYPE": "Q",
+  "DESC_D": "Durchfluss",
+  "DESC_I": "Portata",
+  "DESC_L": "Ega passeda",
+  "UNIT": "m³/s",
+  "DATE": "2026-12-28T02:00:00CET",
+  "VALUE": 44.4
+ },
+ {
+  "SCODE": "19850PG",
+  "TYPE": "W",
+  "DESC_D": "Wasserstand",
+  "DESC_I": "Livello idrometrico",
+  "DESC_L": "Livel dl’ega",
+  "UNIT": "cm",
+  "DATE": "2026-12-28T02:00:00CET",
+  "VALUE": 114.0
+ },
+ {
+  "SCODE": "29850PG",
+  "TYPE": "W",
+  "DESC_D": "Wasserstand",
+  "DESC_I": "Livello idrometrico",
+  "DESC_L": "Livel dl’ega",
+  "UNIT": "cm",
+  "DATE": "2026-12-28T02:00:00CET",
+  "VALUE": 191.0
+ },
+ {
+  "SCODE": "19850PG",
+  "TYPE": "WT",
+  "DESC_D": "Wassertemperatur",
+  "DESC_I": "Temperatura acqua",
+  "DESC_L": "Temperatura dl’ega",
+  "UNIT": "°C",
+  "DATE": "2026-12-28T02:00:00CET",
+  "VALUE": 4.1
+ },
+ {
+  "SCODE": "29850PG",
+  "TYPE": "WT",
+  "DESC_D": "Wassertemperatur",
+  "DESC_I": "Temperatura acqua",
+  "DESC_L": "Temperatura dl’ega",
+  "UNIT": "°C",
+  "DATE": "2026-12-28T02:00:00CET",
+  "VALUE": 4.7
+ },
+ {
+  "SCODE": "47150SE",
+  "TYPE": "W",
+  "DESC_D": "Wasserstand",
+  "DESC_I": "Livello idrometrico",
+  "DESC_L": "Livel dl’ega",
+  "UNIT": "cm",
+  "DATE": "2026-12-28T00:00:00CET",
+  "VALUE": 46.5
+ },
+ {
+  "SCODE": "89155SE",
+  "TYPE": "W",
+  "DESC_D": "Wasserstand",
+  "DESC_I": "Livello idrometrico",
+  "DESC_L": "Livel dl’ega",
+  "UNIT": "cm"
+ },
+ {
+  "SCODE": "54650PG",
+  "TYPE": "W",
+  "DESC_D": "Wasserstand",
+  "DESC_I": "Livello idrometrico",
+  "DESC_L": "Livel dl’ega",
+  "UNIT": "cm",
+  "DATE": "2026-12-28T02:00:00CET",
+  "VALUE": 8.0
+ }
+]

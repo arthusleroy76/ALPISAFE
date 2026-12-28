@@ -9,7 +9,7 @@ const HOURS = ["24/7", "Jun-Sep", "Jun 15-Sep 15", "Jun 15-30", "Apr-Oct", "Aug-
 const COUNTS = [0, 1, 2, 30, 1234, 15620];
 
 /** Les phrases fixes d'avant : celles venues depuis (gabarits de `texts.ts`) ne se comparent pas ici. */
-const TEXTS = ["allCountries", "allMassifs", "altitudeMax", "altitudeMin", "anyValue", "aroundMe", "back", "categories", "confirmation", "country", "empty", "failed", "filters", "forget", "fromSource", "intro", "lastKnownLabel", "lastKnownSeveral", "list", "loading", "locating", "mapDown", "mapLoading", "massif", "missing", "more", "neverConfirmed", "noScript", "noWebgl", "opening", "outside", "positionFailed", "positionNote", "positionRefused", "reliability", "reset", "retry", "reunited", "search", "searchHint", "services", "severalSites", "sheetFailed", "sources", "statesTitle", "title", "unknown", "unknownSheet", "winterExists", "winterRoom", "winterRoomHint", "you", "zoomIn", "zoomOut"] as const;
+const TEXTS = ["allCountries", "allMassifs", "altitudeMax", "altitudeMin", "anyValue", "aroundMe", "back", "categories", "confirmation", "country", "empty", "failed", "filters", "forget", "fromSource", "intro", "lastKnownLabel", "lastKnownSeveral", "list", "loading", "locating", "mapDown", "mapLoading", "massif", "missing", "more", "neverConfirmed", "noScript", "noWebgl", "opening", "outside", "positionFailed", "positionNote", "positionRefused", "reliability", "reset", "retry", "reunited", "search", "searchHint", "services", "severalSites", "sheetFailed", "sources", "statesTitle", "title", "unknown", "unknownSheet", "winterRoom", "winterRoomHint", "you", "zoomIn", "zoomOut"] as const;
 const OFFICIAL = ["credits", "failed", "loading", "none", "sacSheet", "title", "uncovered", "unusable"] as const;
 const strings = <T extends object>(from: T, keys: readonly (keyof T)[]) => Object.fromEntries(keys.map((key) => [key, from[key]]));
 
@@ -33,7 +33,7 @@ function sample() {
     texts: {
       strings: strings(t, TEXTS),
       facts: t.facts,
-      filtersActive: COUNTS.map(t.filtersActive), inView: COUNTS.map(t.inView), everywhere: COUNTS.map(t.everywhere), unknownAltitude: COUNTS.map(t.unknownAltitude),
+      filtersActive: COUNTS.map(t.filtersActive), inView: COUNTS.map(t.inView), inViewFromCentre: COUNTS.map(t.inViewFromCentre), everywhere: COUNTS.map(t.everywhere), unknownAltitude: COUNTS.map(t.unknownAltitude),
       countries: ["AD", "AT", "CH", "DE", "ES", "FR", "IT", "LI", "SI"].map(t.countryName),
       distance: [0, 4, 995, 999, 1000, 1549, 12345, 1234567].map(t.distance),
       otherNames: [t.otherNames(["A"]), t.otherNames(["A", "B", "C"])], coordinates: t.coordinates(45.123456, 6.5),
@@ -66,5 +66,9 @@ describe("français inchangé", () => {
     expect(t.unknownStates([])).toBe("Information inconnue aujourd’hui pour toutes les structures : ouverture, gardiennage et espace hiver.");
     expect(t.unknownStates(["gardiennage", "espaceHiver"])).toBe("Information inconnue aujourd’hui pour toutes les structures : ouverture.");
     expect(t.unknownStates(["ouverture", "gardiennage", "espaceHiver"])).toBe("");
+  });
+
+  it("la limite de la capacité d’hiver vaut pour tout nombre", () => {
+    expect([1, 6, 176].map((count) => t.limit("capaciteHiver", String(count)))).toEqual(Array(3).fill("Cela ne dit ni quand il est ouvert ni s’il y reste de la place."));
   });
 });

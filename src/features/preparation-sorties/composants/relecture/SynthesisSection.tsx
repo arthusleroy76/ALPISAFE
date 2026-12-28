@@ -1,9 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import type { Passage } from "@/features/meteo-avalanches/meteo/composants/WeatherPanel";
 import type { Avalanche } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
 import type { FrenchAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useFrenchAvalanche";
+import { ObservationEntry } from "@/features/communaute/composants/ObservationEntry";
 import { useNow } from "@/shared/hooks/useNow";
 import type { Webcams } from "@/features/webcams/composants/useWebcams";
 import { samePoint, type Weather } from "@/features/meteo-avalanches/meteo/composants/useWeather";
@@ -16,10 +18,17 @@ import { buildBriefing } from "@/features/preparation-sorties/logique/sortie/bri
 import { braEntry, buildSynthesis, eawsEntry, type AvalancheEntry, type Synthesis, type SynthesisInput, type WebcamsInput } from "@/features/preparation-sorties/logique/sortie/synthesis";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
 import { aspectsUnderTrack, type AspectsUnderTrack } from "@/features/preparation-sorties/donnees/track-aspects";
-import { providers } from "@/shared/providers";
+import { providers, waterAvailable } from "@/shared/providers";
 import { askedPoint } from "@/features/webcams/logique/webcams";
 import { today } from "@/features/climat-glaciers/useGlaciers";
 import type { Outing } from "@/features/preparation-sorties/composants/atelier/useOuting";
+
+/** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute la page. */
+const OffSnowMissing = () => <p role="alert" className="notice">{synthesisTexts.offSnowNotLoaded}</p>;
+// Téléchargé à l'ouverture du bloc : la plupart des sorties n'ont besoin ni d'un débit ni d'un repère de gel.
+const OffSnowConditions = dynamic(() => import("@/features/debits-et-glace/composants/OffSnowConditions").then((module) => module.OffSnowConditions).catch(() => OffSnowMissing), {
+  loading: () => <p role="status" className="hint">{synthesisTexts.offSnowLoading}</p>,
+});
 
 const sameCenter = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const [x, y] = [askedPoint(a.lat, a.lng), askedPoint(b.lat, b.lng)];
@@ -105,6 +114,7 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
   const [gathering, setGathering] = useState(false);
   const [open, setOpen] = useState(false);
   const [askedAt, setAskedAt] = useState<number | null>(null);
+  const [offSnow, setOffSnow] = useState(false);
   const start = track.gpx.segments[0]?.points[0];
   const t = synthesisTexts;
 
@@ -170,10 +180,17 @@ export function SynthesisSection({ track, synthesis, sources, onAspects }: {
           </li>
         ))}
       </ul>
+      {start && (waterAvailable || providers.weather.enabled) && (
+        <details className="more" data-testid="synthesis-off-snow" onToggle={(event) => event.currentTarget.open && setOffSnow(true)}>
+          <summary>{t.offSnow}</summary>
+          {offSnow && <OffSnowConditions key={`${start.lat},${start.lon}`} point={{ lat: start.lat, lng: start.lon }} elevation={start.ele} outing={sources?.passage?.input} />}
+        </details>
+      )}
       <h3>{t.unknownTitle}</h3>
       <ul>{synthesis.unknown.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
       <h3>{t.verifyTitle}</h3>
       {synthesis.toVerify.length > 0 ? <ul>{synthesis.toVerify.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul> : <p>{t.verifyNone}</p>}
+      <ObservationEntry recall={{ kind: "outing", lines: track.gpx.segments.map((segment) => segment.points) }} />
     </div>
     </section>
   );

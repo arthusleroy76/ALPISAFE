@@ -59,6 +59,19 @@ describe("politique de sécurité du contenu (CSP)", () => {
     for (const origin of ["https://api3.geo.admin.ch", "https://apicarto.ign.fr"]) expect(off["connect-src"]).not.toContain(origin);
   });
 
+  it("ouvre les couches ajoutées des zones, jamais le service du Vorarlberg, relayé par le serveur", () => {
+    for (const origin of ["https://data.geopf.fr", "https://geoservices1.civis.bz.it"]) expect(policy["connect-src"]).toContain(origin);
+    expect(policy["connect-src"]).not.toContain("https://vogis.cnv.at");
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_BOLZANO_ZONES_URL: "off" }), { dev: false }));
+    expect(off["connect-src"]).not.toContain("https://geoservices1.civis.bz.it");
+  });
+
+  it("ouvre l'hôte des ensembles d'Open-Meteo à connect-src seulement, et le ferme avec « off »", () => {
+    expect(policy["connect-src"]).toContain("https://ensemble-api.open-meteo.com");
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_OPEN_METEO_ENSEMBLE_URL: "off" }), { dev: false }));
+    expect(off["connect-src"].join(" ")).not.toContain("ensemble-api.open-meteo.com");
+  });
+
   it("coupe l'hôte des tuiles du radar avec RainViewer", () => {
     const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_RAINVIEWER_URL: "off" }), { dev: false }));
     expect(off["connect-src"]).not.toContain("https://tilecache.rainviewer.com");
@@ -70,6 +83,12 @@ describe("politique de sécurité du contenu (CSP)", () => {
     expect(policy["img-src"]).not.toContain("https://view.eumetsat.int");
     const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_EUMETVIEW_WMS_URL: "off" }), { dev: false }));
     for (const name of ["connect-src", "img-src"]) expect(off[name]).not.toContain("https://view.eumetsat.int");
+  });
+
+  it("ouvre NASA GIBS à connect-src et img-src, et le ferme avec « off »", () => {
+    for (const name of ["connect-src", "img-src"]) expect(policy[name]).toContain("https://gibs.earthdata.nasa.gov");
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_GIBS_WMTS_URL: "off" }), { dev: false }));
+    for (const name of ["connect-src", "img-src"]) expect(off[name]).not.toContain("https://gibs.earthdata.nasa.gov");
   });
 
   it("accepte les images des webcams de Windy, et les cartes dessinées par la page", () => {

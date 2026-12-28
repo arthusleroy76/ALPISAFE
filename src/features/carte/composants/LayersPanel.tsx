@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Fold } from "@/ui/composants/Fold";
+import { ObservationEntry } from "@/features/communaute/composants/ObservationEntry";
 import { LAYER_GROUPS, type LayerGroupId, type LayerVisibility } from "@/features/carte/style/layers";
 import { ASPECT_MIN_SLOPE, ASPECT_MIN_ZOOM } from "@/features/carte/relief/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/features/carte/relief/slope";
@@ -16,10 +17,14 @@ import { SwissPhotoLegend, SwissRoutesLegend } from "./SwissLegends";
 import { swissTexts } from "@/shared/i18n/fr-swiss";
 import { ComputedSlopesLegend, SlopesLegend } from "./SlopesLegend";
 import { bulletinAvailable, providers } from "@/shared/providers";
+import { IncidentCredit } from "@/features/meteo-avalanches/avalanches/composants/IncidentCredit";
+import { INCIDENT_REGION_IDS, incidentsSince } from "@/features/meteo-avalanches/avalanches/logique/incidents";
+import { observedTexts } from "@/shared/i18n/fr-avalanches-observees";
+import { observationEntryTexts } from "@/shared/i18n/fr-observations-entree";
 
 const t = fr.explore;
 
-export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, onPhoto, slopesAvailable, aspectsAvailable, weatherLayer, weatherValidity, isOpen, onFold, onToggle, onWeatherLayer, onRemovePistes, onFindSki }: {
+export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, onPhoto, slopesAvailable, aspectsAvailable, weatherLayer, weatherValidity, isOpen, onFold, onToggle, onWeatherLayer, onRemovePistes, observed, carnet, onFindSki }: {
   layers: LayerVisibility;
   shown: ShownLayer[];
   ignActive: boolean;
@@ -40,9 +45,14 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
   onToggle: (id: LayerGroupId, visible: boolean) => void;
   onWeatherLayer: (id: WeatherLayerId | "none") => void;
   onRemovePistes: () => void;
+  /** Avalanches signalées aux services ; absent quand le relais est coupé. */
+  observed?: { on: boolean; status: string; onChange: (on: boolean) => void };
+  /** Repères du carnet d'observations gardé sur l'appareil. */
+  carnet: { on: boolean; onChange: (on: boolean) => void };
   /** Absent quand Overpass est coupé. Ouvre la recherche : aucune demande ne part ici. */
   onFindSki?: () => void;
 }) {
+  const [since] = useState(() => incidentsSince(Date.now()));
   const remove = (id: ShownLayer["id"]) => (id === "photo" ? onPhoto(false) : id === "weather" ? onWeatherLayer("none") : id === "pistes" ? onRemovePistes() : onToggle(id, false));
   const group = (key: string, title: string, children: ReactNode) => (
     <Fold title={title} open={isOpen(key)} onToggle={() => onFold(key)}>{children}</Fold>
@@ -51,7 +61,19 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
     <div className="stack">
       <section aria-labelledby="shown-title" className="stack">
         <h2 id="shown-title">{t.shown}</h2>
-        {shown.length === 0 && <p className="hint">{t.noneShown}</p>}
+        {shown.length === 0 && !observed?.on && !carnet.on && <p className="hint">{t.noneShown}</p>}
+        {observed?.on && (
+          <div className="shown-head">
+            <strong>{observedTexts.layer.label}</strong>
+            <button type="button" className="button button-quiet" aria-label={t.removeName(observedTexts.layer.label)} onClick={() => observed.onChange(false)}>{t.remove}</button>
+          </div>
+        )}
+        {carnet.on && (
+          <div className="shown-head">
+            <strong>{observationEntryTexts.layer.title}</strong>
+            <button type="button" className="button button-quiet" aria-label={t.removeName(observationEntryTexts.layer.title)} onClick={() => carnet.onChange(false)}>{t.remove}</button>
+          </div>
+        )}
         {shown.length > 0 && (
           <ul className="shown-layers" aria-labelledby="shown-title">
             {shown.map((layer) => (
@@ -84,13 +106,38 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
           <input type="radio" name="weather-layer" checked={weatherLayer === "none"} onChange={() => onWeatherLayer("none")} />
           <span>{fr.weatherLayers.none}</span>
         </label>
-        {WEATHER_LAYERS.filter((layer) => layer.source !== "eumetsat" || providers.eumetview.enabled).map((layer) => (
+        {WEATHER_LAYERS.filter((layer) => (layer.source !== "eumetsat" || providers.eumetview.enabled) && (layer.source !== "gibs" || providers.gibs.enabled)).map((layer) => (
           <label key={layer.id}>
             <input type="radio" name="weather-layer" checked={weatherLayer === layer.id} onChange={() => onWeatherLayer(layer.id)} />
             <span>{layer.label}</span>
           </label>
         ))}
       </fieldset>)}
+        {observed && group("observed", observedTexts.layer.group, (
+          <div className="stack">
+            <div className="checks"><label>
+              <input type="checkbox" checked={observed.on} onChange={(event) => observed.onChange(event.target.checked)} />
+              <span>{observedTexts.layer.label}</span>
+            </label></div>
+            {observed.on && (
+              <>
+                <p role="status">{observed.status}</p>
+                <p className="hint">{observedTexts.layer.hint(since)}</p>
+                <IncidentCredit regions={INCIDENT_REGION_IDS} />
+              </>
+            )}
+          </div>
+        ))}
+        {group("carnet", observationEntryTexts.layer.title, (
+          <div className="stack">
+            <div className="checks"><label>
+              <input type="checkbox" checked={carnet.on} onChange={(event) => carnet.onChange(event.target.checked)} />
+              <span>{observationEntryTexts.layer.title}</span>
+            </label></div>
+            {carnet.on && <p className="hint">{observationEntryTexts.layer.hint}</p>}
+            <ObservationEntry />
+          </div>
+        ))}
         {inSwitzerland && [providers.swissSki, providers.swissPhoto].some((layer) => layer.enabled) && group("ign", swissTexts.group, (
           <fieldset className="checks">
             <legend className="sr-only">{swissTexts.group}</legend>
