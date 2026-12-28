@@ -43,7 +43,7 @@ function Station({ country, station, nowSeconds }: { country: Country; station: 
 
 function OfficialSite({ country }: { country: Country }) {
   const { site, siteLabel } = t.countries[country];
-  return <p><a className="button button-quiet" href={site} target="_blank" rel="noopener noreferrer">{siteLabel}</a></p>;
+  return <p><a className="button button-quiet water-site" href={site} target="_blank" rel="noopener noreferrer">{siteLabel}</a></p>;
 }
 
 /** La réponse d'un pays : ses stations avec sa source et sa licence, ou ce qui a été cherché, ou sa panne. Rien n'est qualifié ni complété. */

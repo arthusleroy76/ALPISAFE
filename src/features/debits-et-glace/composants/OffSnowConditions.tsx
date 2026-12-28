@@ -93,8 +93,8 @@ export function OffSnowConditions({ point, elevation, outing }: Props) {
             />
           )}
           <h4>{t.hydro.limitsTitle}</h4>
-          <ul>{t.hydro.limits.map((line) => <li key={line}>{line}</li>)}</ul>
-          <p><a className="button button-quiet" href="https://www.vigicrues.gouv.fr" target="_blank" rel="noopener noreferrer">{t.hydro.vigilanceLink}</a></p>
+          <ul className="limits">{t.hydro.limits.map((line) => <li key={line}>{line}</li>)}</ul>
+          <p><a className="button button-quiet water-site" href="https://www.vigicrues.gouv.fr" target="_blank" rel="noopener noreferrer">{t.hydro.vigilanceLink}</a></p>
         </section>
       )}
       {providers.weather.enabled && (
@@ -108,7 +108,7 @@ export function OffSnowConditions({ point, elevation, outing }: Props) {
           {ice?.answer.status === "busy" && <p role="alert" className="notice notice-warn">{t.frost.busy}</p>}
           {ice?.answer.status === "ok" && <FrostResult series={ice.answer.series} askedAt={ice.answer.askedAt} askedElevation={ice.elevation} />}
           <h4>{t.frost.limitsTitle}</h4>
-          <ul>{t.frost.limits.map((line) => <li key={line}>{line}</li>)}</ul>
+          <ul className="limits">{t.frost.limits.map((line) => <li key={line}>{line}</li>)}</ul>
           <p><a href="https://www.camptocamp.org/outings" target="_blank" rel="noopener noreferrer">{t.frost.storiesLink}</a></p>
           <p className="hint">{t.frost.credit} <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Weather data by Open-Meteo.com</a></p>
         </section>
