@@ -77,7 +77,13 @@ test("neige : les altitudes du bulletin à côté du départ, sans comparaison, 
   await expect(line(page, "avalanche")).toContainText("Degré 3 sur 5");
   const snow = line(page, "snow");
   await snow.getByRole("button", { name: "Neige" }).click();
-  await expect(snow).toContainText(/Ton départ est à 1000 m\. Bulletin Belledonne du .+ : altitude d’enneigement continu \d+ m en versant nord/);
+  // Le départ de la trace est en Oisans : le bulletin de Belledonne est dit tel, sans comparaison ni profil.
+  await expect(snow).toContainText("Ton départ est dans le massif Oisans : les valeurs ci-dessous sont celles du massif Belledonne.");
+  await expect(snow).not.toContainText("Ton départ est à");
+  await expect(snow.getByRole("img")).toHaveCount(0);
+  await snow.getByRole("button", { name: "Lire le bulletin du massif Oisans" }).click();
+  await expect(snow).toContainText(/Ton départ est à 1000 m\. Bulletin Oisans du .+ : altitude d’enneigement continu \d+ m en versant nord/);
+  await expect(snow).toContainText("Enneigement : situation du");
   await expect(snow).toContainText("épaisseur moyenne hors piste");
   await expect(snow).toContainText("Elles ne disent pas si l’on peut chausser");
   await expect(snow.getByRole("img", { name: /^Profil de ta trace/ })).toBeVisible();

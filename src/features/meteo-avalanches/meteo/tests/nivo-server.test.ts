@@ -51,4 +51,19 @@ describe("relais des postes nivo de Météo-France", () => {
     expect(await createNivoRelay({ base: "off", fetcher })()).toEqual({ status: "failed" });
     expect(fetcher).not.toHaveBeenCalled();
   });
+
+  it("au début de l'année, réunit les hauteurs des deux fichiers avant d'en faire un historique", async () => {
+    const file = (...rows: string[]) => new Response(new Uint8Array(gzipSync(["lat;lon;geo_id_wmo;Altitude;name;validity_time;ht_neige;ssfrai", ...rows].join("\n"))));
+    const row = (id: string, time: string, depth: string) => `45;6;${id};2000;Poste ${id};${time};${depth};0`;
+    const fetcher = async (url: string) =>
+      url.endsWith("nivo_2027.csv.gz")
+        ? file(row("A", "2027-01-02T07:00:00Z", "0.9"), row("B", "2027-01-02T07:00:00Z", "mq"))
+        : file(row("A", "2026-12-31T07:00:00Z", "0.6"), row("B", "2026-12-31T07:00:00Z", "mq"));
+    const answer = await createNivoRelay({ base: BASE, fetcher, now: () => Date.UTC(2027, 0, 2, 12) })();
+    if (answer.status !== "ok") throw new Error(answer.status);
+    const byCode = new Map(answer.posts.map((post) => [post.code, post]));
+    expect(byCode.get("A")!.history!.map((day) => day.depth)).toEqual([60, 90]);
+    expect(byCode.get("B")!.history).toBeUndefined();
+  });
 });
+

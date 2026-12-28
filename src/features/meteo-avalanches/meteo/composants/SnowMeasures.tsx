@@ -252,7 +252,11 @@ function Results({ answer, timezone }: { answer: Extract<NearbySnow, { status: "
         </p>
       </Group>
       {(answer.stations.some((station) => station.history) || answer.french.some((near) => near.post.history)) && (
-        <p className="hint">{texts.history.change} {texts.history.point}</p>
+        <p className="hint">
+          {texts.history.change} {texts.history.point}
+          {/* La mention ne vaut que pour les réseaux dont la source la porte : le SLF, pas le fichier français. */}
+          {answer.stations.some((station) => station.history) && ` ${texts.history.unchecked}`}
+        </p>
       )}
       <p className="hint">{texts.asked(formatMoment(answer.askedAt / 1000, timezone))}</p>
     </>
