@@ -83,6 +83,8 @@ test("neige : les altitudes du bulletin à côté du départ, sans comparaison, 
   await expect(snow.getByRole("img")).toHaveCount(0);
   await snow.getByRole("button", { name: "Lire le bulletin du massif Oisans" }).click();
   await expect(snow).toContainText(/Ton départ est à 1000 m\. Bulletin Oisans du .+ : altitude d’enneigement continu \d+ m en versant nord/);
+  // Le bouton a disparu : le clavier reste sur les valeurs qu'il vient de changer.
+  await expect(snow.getByRole("list")).toBeFocused();
   await expect(snow).toContainText("Enneigement : situation du");
   await expect(snow).toContainText("épaisseur moyenne hors piste");
   await expect(snow).toContainText("Elles ne disent pas si l’on peut chausser");

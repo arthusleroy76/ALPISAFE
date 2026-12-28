@@ -1,7 +1,7 @@
 "use client";
 
 /** Contenu de la rubrique « Neige » : il relit le bulletin français déjà demandé, sans nouvelle demande. */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FrenchAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useFrenchAvalanche";
 import { findMassif } from "@/features/meteo-avalanches/avalanches/donnees/bra-massifs";
 import { axisLabels, snowRubric } from "@/features/preparation-sorties/logique/sortie/outing-snow";
@@ -43,6 +43,7 @@ export function OutingSnow({ french, start, startElevation, samples }: {
   samples: ProfileSample[];
 }) {
   const now = useNow();
+  const values = useRef<HTMLUListElement>(null);
   const [startMassif, setStartMassif] = useState<number | null | undefined>(undefined);
   useEffect(() => {
     let live = true;
@@ -53,11 +54,16 @@ export function OutingSnow({ french, start, startElevation, samples }: {
     };
   }, [start.lat, start.lng]);
   const { facts, lines, propose } = snowRubric({ massif: french.massif, answer: french.answer, startMassif, startElevation, now });
+  function readStartMassif(id: number) {
+    // Le bouton disparaît avec la réponse : le clavier passe aux valeurs, annoncées quand elles changent.
+    values.current?.focus();
+    void french.ask(undefined, id);
+  }
   return (
     <>
-      <ul>{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
+      <ul ref={values} tabIndex={-1} aria-live="polite">{facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
       {propose && (
-        <button type="button" className="button" disabled={french.step === "asking"} onClick={() => void french.ask(undefined, propose.id)}>
+        <button type="button" className="button" disabled={french.step === "asking"} onClick={() => readStartMassif(propose.id)}>
           {t.read(propose.name)}
         </button>
       )}
