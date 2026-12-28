@@ -3,7 +3,8 @@
  * distance. Une structure que la source ne donne plus reste, marquée du jour où elle a disparu.
  */
 import { distanceM, refKey, refKeys, sameName } from "./duplicates";
-import type { Structure } from "./structure";
+import { changesBetween, newestFirst } from "./history";
+import type { Change, Structure } from "./structure";
 
 /** Objet redessiné : distance tolérée avec le même nom, et sans nom. */
 const MOVED_M = 150;
@@ -24,6 +25,10 @@ const moved = (before: Structure, now: Structure) => {
   if (before.name === null && now.name === null) return distanceM(before, now) < MOVED_UNNAMED_M;
   return distanceM(before, now) <= MOVED_M && sameName(before, now);
 };
+
+/** La première borne ne compte pas : elle dépend de l'ancienneté des données relues. */
+const sameChange = (a: Change, b: Change) =>
+  a.field === b.field && a.by === b.by && a.to.join("\n") === b.to.join("\n");
 
 /** Case non relue : ce que le candidat ne porte pas n'est pas perdu. */
 const keeping = (now: Structure, before: Structure): Structure => ({
@@ -61,10 +66,19 @@ export function applyRegistry(
   const ids = new Set(previous.map((before) => before.id));
   const added: string[] = [];
   const returned: string[] = [];
+  /** Les changements notés par cet import, pour le rapport. */
+  const recorded: (Change & Pick<Structure, "id" | "name">)[] = [];
   const structures = current.map((now) => {
     const before = matched.get(now);
     if (before?.missingSince) returned.push(before.id);
-    if (before) return { ...(isRead(before) ? now : keeping(now, before)), id: before.id, missingSince: null };
+    if (before) {
+      // Comparé au candidat tel que lu : complété par `keeping`, il mêlerait valeurs relues et non relues.
+      // Une relecture de données plus anciennes, puis des récentes, redonne un changement déjà noté.
+      const changes = changesBetween(before, now).filter((change) => !before.history?.some((noted) => sameChange(noted, change)));
+      recorded.push(...changes.map((change) => ({ id: before.id, name: now.name, ...change })));
+      const history = newestFirst([...changes, ...(before.history ?? [])]);
+      return { ...(isRead(before) ? now : keeping(now, before)), id: before.id, missingSince: null, ...(history.length && { history }) };
+    }
     let id = newId(refKey(now.references[0]));
     for (let n = 2; ids.has(id); n++) id = newId(`${refKey(now.references[0])}#${n}`);
     ids.add(id);
@@ -83,7 +97,8 @@ export function applyRegistry(
       structures.push({ ...before, missingSince: before.missingSince ?? today });
     }
   }
-  return { structures, added, missing, returned, retired };
+  recorded.sort((a, b) => a.id.localeCompare(b.id));
+  return { structures, added, missing, returned, retired, recorded };
 }
 
 /**

@@ -1,7 +1,8 @@
 /** Les lignes d'une fiche, dans l'ordre d'affichage. Les textes sont choisis par le composant. */
 import { isDay } from "@/shared/validation/read";
 import { lastKnownValues, readState, SERVICE_FIELDS, VALID_DAYS, valueKey, type Claim, type ClaimField, type State } from "./claims";
-import type { Reference, Structure } from "./structure";
+import { changesToShow } from "./history";
+import type { Change, Reference, Structure } from "./structure";
 
 /** `value` n'est donnée que si l'information est assez récente et que les sources ne se contredisent pas. */
 export type Fact = {
@@ -17,6 +18,8 @@ export type SheetRow =
   | { row: "services"; facts: Fact[] }
   /** Ce qui a été vérifié, par jour, le plus récent d'abord. */
   | { row: "confirmation"; checks: { day: string; fields: ClaimField[] }[] }
+  /** Absente quand il n'y a aucun changement à montrer. */
+  | { row: "changements"; changes: Change[] }
   | { row: "sources"; references: Reference[]; missingSince: string | null; facts: Fact[] };
 
 const DAY_MS = 86_400_000;
@@ -44,6 +47,7 @@ export function sheet(structure: Structure, today: string): SheetRow[] {
   }
   const checks = [...new Set(confirmed.values())].sort().reverse()
     .map((day) => ({ day, fields: [...confirmed.keys()].filter((field) => confirmed.get(field) === day) }));
+  const changes = changesToShow(structure);
   return [
     { row: "identite", name, otherNames, category },
     { row: "lieu", lat, lng, altitude, countries, region, massif },
@@ -55,6 +59,7 @@ export function sheet(structure: Structure, today: string): SheetRow[] {
     state("reservation", "reservationPossible", "siteReservation"),
     { row: "services", facts: facts("capacite", "lits", "eau", ...SERVICE_FIELDS, "cuisine", "chiens", "especes", "carte", "nuitee") },
     { row: "confirmation", checks },
+    ...(changes.length ? [{ row: "changements" as const, changes }] : []),
     { row: "sources", references, missingSince, facts: facts("site") },
   ];
 }
