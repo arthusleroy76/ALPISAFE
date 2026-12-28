@@ -14,7 +14,7 @@ export const frAllerA = {
   /** Titre affiché et mots qu'un pratiquant peut taper, par adresse. */
   pages: {
     "/fr/carte": { title: "Carte", words: ["lieu", "sommet", "relief", "plan"] },
-    "/fr/preparer": { title: "Préparer une sortie", words: ["itinéraire", "horaire", "demi-tour", "briefing", "fiche", "trace", "parcours"] },
+    "/fr/preparer": { title: "Préparer une sortie", words: ["itinéraires", "horaire", "demi-tour", "briefing", "fiche", "trace", "parcours", "ski de rando", "raquettes"] },
     "/fr/meteo": { title: "Météo", words: ["prévision", "neige", "vent", "isotherme", "nuages", "orage"] },
     "/fr/meteo/avalanche": { title: "Bulletin d’avalanche", words: ["BERA", "BRA", "SLF", "danger", "neige", "risque"] },
     "/fr/meteo/retours": { title: "Retours de sorties", words: ["conditions", "récit", "topo", "neige"] },
@@ -32,8 +32,6 @@ export const frAllerA = {
     "/fr/sources": { title: "Sources", words: ["données", "licence", "crédits"] },
     "/fr/securite": { title: "Sécurité et limites", words: ["confidentialité", "secours", "112", "vie privée"] },
     "/fr/mentions-legales": { title: "Mentions légales", words: ["éditeur", "hébergeur"] },
-    "/fr/carte/outils": { title: "Outils de la carte", words: ["gpx", "calques", "tracer", "dessiner", "3D", "profil"] },
-    "/fr/carte/outils?onglet=explorer": { title: "Lieux et couches", words: ["parking", "pentes", "itinéraires", "raquettes", "ski"] },
     "/fr/outils/gpx": { words: ["trace", "fichier", "dénivelé", "profil", "distance"] },
     "/fr/outils/meteo-montagne": { words: ["prévision", "neige"] },
     "/fr/outils/refuges": { words: ["cabane", "abri", "bivouac"] },

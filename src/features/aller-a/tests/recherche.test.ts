@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { destinations, outingDestinations } from "@/features/aller-a/logique/destinations";
 import { fold, search } from "@/features/aller-a/logique/search";
 
-const ON = { weather: true, catalogue: true, refuges: true, accounts: true, conditions: true, radar: true, webcams: true };
-const OFF = { weather: false, catalogue: false, refuges: false, accounts: false, conditions: false, radar: false, webcams: false };
+const ON = { weather: true, catalogue: true, refuges: true, accounts: true, conditions: true, webcams: true };
+const OFF = { weather: false, catalogue: false, refuges: false, accounts: false, conditions: false, webcams: false };
 const all = destinations(ON);
 const hrefs = (query: string, list = all) => search(list, query).flatMap((group) => group.items.map((item) => item.href));
 const first = (query: string) => hrefs(query)[0];
@@ -49,18 +49,28 @@ describe("recherche « Aller à »", () => {
     expect(first("BERA")).toBe("/fr/meteo/avalanche");
     expect(hrefs("neige")).toContain("/fr/meteo");
     expect(hrefs("gpx")).toContain("/fr/outils/gpx");
-    expect(hrefs("parking")).toContain("/fr/carte/outils?onglet=explorer");
+    expect(hrefs("profil")).toContain("/fr/outils/gpx");
     expect(hrefs("refuge")).toContain("/fr/refuges");
     expect(hrefs("débit")).toContain("/fr/outils/debits-et-glace");
     expect(hrefs("sac")).toContain("/fr/outils/sac-et-checklist");
     expect(hrefs("checklist")).toContain("/fr/outils/sac-et-checklist");
-    // Les webcams ont leur page dans Météo ; le radar reste une couche de la carte.
+    // Les webcams ont leur page dans Météo.
     expect(hrefs("webcam")).toEqual(["/fr/meteo/webcams"]);
     expect(hrefs("caméra")).toEqual(["/fr/meteo/webcams"]);
     expect(hrefs("webcam", destinations({ ...ON, webcams: false }))).toEqual([]);
     expect(hrefs("webcam", destinations({ ...ON, weather: false }))).toEqual([]);
-    expect(hrefs("radar")).toEqual(["/fr/carte/outils?onglet=explorer"]);
-    expect(hrefs("radar", destinations({ ...ON, radar: false }))).toEqual([]);
+  });
+
+  it.each(["itinéraire", "itinéraires", "ski", "ski de rando", "raquette", "raquettes"])("« %s » mène à la préparation, qui cherche les itinéraires", (query) => {
+    expect(hrefs(query)).toEqual(["/fr/preparer"]);
+  });
+
+  it.each(["parking", "pentes", "radar", "3D", "calques", "tracer", "dessiner"])("« %s » n'a pas encore d'écran : aucun résultat", (query) => {
+    expect(hrefs(query)).toEqual([]);
+  });
+
+  it("ne propose jamais l'ancienne carte", () => {
+    for (const enabled of [ON, OFF]) expect(destinations(enabled).filter((item) => item.href.startsWith("/fr/carte/outils"))).toEqual([]);
   });
 
   it("mène au carnet d'observations sans prendre la place du bulletin ni des sorties", () => {
