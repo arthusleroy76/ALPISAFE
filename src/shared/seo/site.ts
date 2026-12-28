@@ -22,7 +22,7 @@ export const siteConfig: SiteConfig = {
 export const SITE_NAME = "AlpiSafe";
 
 /** Seules les pages publiques, utiles et réellement indexables : c'est la liste du sitemap. */
-export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/preparer", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/refuges", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges", "/fr/outils/sac-et-checklist", "/fr/outils/debits-et-glace"] as const;
+export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/preparer", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/refuges", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges", "/fr/outils/sac-et-checklist", "/fr/outils/debits-et-glace", "/fr/outils/sites-de-montagne"] as const;
 /** Chemins du sitemap qui n'existent que si la météo est branchée (`providers.weather.enabled`) : exclus sinon. */
 const WEATHER_PATHS: readonly string[] = ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/outils/meteo-montagne"];
 /** Chemin du sitemap qui n'existe que si les refuges sont branchés (`providers.refuges.enabled`) : exclu sinon. */
