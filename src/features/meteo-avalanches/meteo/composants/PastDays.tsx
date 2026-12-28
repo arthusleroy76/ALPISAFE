@@ -2,12 +2,13 @@
 
 /** Les 14 derniers jours d'après le modèle, aux altitudes de la trace. Rien ne part avant le clic. */
 import { useRef, useState } from "react";
-import { compass, formatAmount, formatMoment, formatWhole, roundPoint } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { compass, formatAmount, formatClock, formatMoment, formatWhole, roundPoint } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import type { Level } from "@/features/meteo-avalanches/meteo/logique/levels";
-import { summarisePast, type Gust, type PastDay } from "@/features/meteo-avalanches/meteo/logique/past-days";
+import { dateIn, summarisePast, type Gust, type PastDay, type PastSummary } from "@/features/meteo-avalanches/meteo/logique/past-days";
 import { fetchPastDays, type PastAnswer } from "@/features/meteo-avalanches/meteo/donnees/past-days";
 import { altitudeTexts } from "@/shared/i18n/fr-altitude";
 import { pastDaysTexts as t } from "@/shared/i18n/fr-quatorze-jours";
+import { useNow } from "@/shared/hooks/useNow";
 
 type Step = "idle" | "asking" | "busy" | "failed";
 type Shown = Extract<PastAnswer, { status: "ok" }>;
@@ -27,11 +28,27 @@ function values(day: PastDay) {
   ].join(" · ");
 }
 
+function LastSnow({ snow, hour }: { snow: PastSummary["snow"]; hour: string }) {
+  if (snow.status === "unknown") return <p className="notice">{t.snowUnknown}</p>;
+  if (snow.status === "none") return <><p>{t.noSnow}</p>{snow.partial && <p className="notice">{t.partialNone}</p>}</>;
+  const { from, to, partial, started, ongoing } = snow;
+  return (
+    <>
+      <p>{t.lastSnow({ total: formatWhole(snow.total), from: date(from), to: date(to), atLeast: partial || started, started, hour: ongoing ? hour : null })}</p>
+      {partial && <p className="notice">{t.partialTotal}</p>}
+      {snow.during && <p>{t.during(...gustFacts(snow.during))}</p>}
+      {snow.since && <p>{t.since(...gustFacts(snow.since))}</p>}
+      <p className="hint">{t.windCaveat}</p>
+    </>
+  );
+}
+
 export function PastDays({ levels }: { levels: Level[] }) {
   const [step, setStep] = useState<Step>("idle");
   const [shown, setShown] = useState<Shown | null>(null);
   const [picked, setPicked] = useState(levels.length - 1);
   const latest = useRef(0);
+  const now = useNow();
 
   const ask = async () => {
     const request = (latest.current += 1);
@@ -46,6 +63,8 @@ export function PastDays({ levels }: { levels: Level[] }) {
   const level = shown?.past.levels[picked] ?? null;
   const summary = shown && level ? summarisePast(level, shown.past.times, shown.past.timezone, shown.askedAt) : null;
   const altitude = level ? formatWhole(level.level.elevation) : "";
+  const hour = shown ? formatClock(shown.askedAt / 1000, shown.past.timezone) : "";
+  const dayChanged = !!shown && now > shown.askedAt && dateIn(shown.past.timezone).format(now) !== dateIn(shown.past.timezone).format(shown.askedAt);
 
   return (
     <div className="stack" data-testid="past-days">
@@ -56,6 +75,12 @@ export function PastDays({ levels }: { levels: Level[] }) {
       <p role="status" className="hint">{step === "asking" ? t.asking : ""}</p>
       {shown && summary && (
         <>
+          {dayChanged && (
+            <>
+              <p className="notice notice-warn">{t.dateChanged}</p>
+              <button type="button" className="button" disabled={step === "asking"} onClick={() => void ask()}>{t.again}</button>
+            </>
+          )}
           <div className="field">
             <label>
               <span>{t.pick}</span>
@@ -64,22 +89,16 @@ export function PastDays({ levels }: { levels: Level[] }) {
               </select>
             </label>
           </div>
-          {summary.snow ? (
-            <>
-              <p>{t.lastSnow(formatWhole(summary.snow.total), date(summary.snow.from), date(summary.snow.to))}</p>
-              {summary.snow.during && <p>{t.during(...gustFacts(summary.snow.during))}</p>}
-              {summary.snow.since && <p>{t.since(...gustFacts(summary.snow.since))}</p>}
-              <p className="hint">{t.windCaveat}</p>
-            </>
-          ) : <p>{t.noSnow}</p>}
+          <LastSnow snow={summary.snow} hour={hour} />
           <p>{t.nights(summary.nights.below, summary.nights.counted)}</p>
+          {summary.nights.ongoing && <p className="hint">{t.nightOngoing}</p>}
           {summary.nights.uncounted > 0 && <p className="hint">{t.uncounted(summary.nights.uncounted)}</p>}
           {summary.missing > 0 && <p className="notice">{t.missing(summary.missing)}</p>}
           <h4>{t.list(altitude)}</h4>
           <ul className="forecast-models">
             {summary.days.map((day, index) => (
               <li key={day.key}>
-                <strong>{date(day.key)}{index === summary.days.length - 1 ? `, ${t.today}` : ""}</strong>
+                <strong>{date(day.key)}{index === summary.days.length - 1 ? `, ${t.until(hour)}` : ""}</strong>
                 <span>{values(day)}</span>
               </li>
             )).reverse()}

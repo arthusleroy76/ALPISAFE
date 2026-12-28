@@ -8,8 +8,20 @@ export const pastDaysTexts = {
   pick: "Altitude",
   roles: { low: "Point bas", mid: "Intermédiaire", high: "Point haut", ground: "Point", above: "Au-dessus" },
   level: (role: string, altitude: string) => `${role}, ${altitude} m`,
-  lastSnow: (total: string, from: string, to: string) =>
-    `Dernière chute d’après le modèle : ${total} cm ${from === to ? `le ${from}` : `du ${from} au ${to}`}. Compte les jours avec au moins 1 cm (seuil d’AlpiSafe).`,
+  lastSnow: ({ total, from, to, atLeast, started, hour }: { total: string; from: string; to: string; atLeast: boolean; started: boolean; hour: string | null }) => {
+    const amount = `${atLeast ? "au moins " : ""}${total} cm`;
+    const running = hour && `en cours ou partielle, jusqu’à ${hour}`;
+    const period = started
+      ? `${amount}, chute peut-être commencée avant le ${from}, ${running ?? `dernier jour compté le ${to}`}`
+      : running ? `${amount} depuis le ${from}, ${running}` : `${amount} ${from === to ? `le ${from}` : `du ${from} au ${to}`}`;
+    return `Dernière chute d’après le modèle : ${period}. Compte les jours avec au moins 1 cm (seuil d’AlpiSafe).`;
+  },
+  snowUnknown: "La dernière chute ne peut pas être établie : la neige manque.",
+  partialTotal: "Total partiel : la neige manque pour certaines heures, pendant ces jours ou depuis. Il a pu neiger davantage, ou plus tard.",
+  partialNone: "La neige manque pour certaines heures : ce constat est partiel.",
+  nightOngoing: "La nuit en cours n’est pas comptée.",
+  dateChanged: "La date a changé depuis cette demande.",
+  again: "Relire les 14 derniers jours",
   noSnow: "Aucun jour avec au moins 1 cm de neige dans ce calcul sur 14 jours. Cela ne dit pas l’état de la neige au sol.",
   during: (speed: string, date: string, from: string | null) => `Pendant ces jours : rafale la plus forte calculée ${speed} km/h, le ${date}${from ? `, venant de ${from}` : ""}.`,
   since: (speed: string, date: string, from: string | null) => `Depuis : rafale la plus forte calculée ${speed} km/h, le ${date}${from ? `, venant de ${from}` : ""}.`,
@@ -18,7 +30,7 @@ export const pastDaysTexts = {
   uncounted: (n: number) => (n > 1 ? `${n} nuits ne sont pas comptées : des heures manquent.` : "1 nuit n’est pas comptée : des heures manquent."),
   missing: (n: number) => `Heures manquantes à cette altitude : ${n}. Elles ne sont pas remplacées.`,
   list: (altitude: string) => `Jour par jour à ${altitude} m, du plus récent au plus ancien`,
-  today: "jusqu’à maintenant",
+  until: (hour: string) => `jusqu’à ${hour}`,
   snow: (amount: string) => `neige ${amount}`,
   rain: (amount: string) => `pluie ${amount}`,
   air: (min: string, max: string) => `mini ${min} °C, maxi ${max} °C`,

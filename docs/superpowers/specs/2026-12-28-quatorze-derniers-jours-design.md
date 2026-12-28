@@ -13,7 +13,11 @@
 ## Données manquantes
 
 - Une heure sans valeur est comptée et dite, jamais remplacée par zéro. Un jour sans aucune valeur d'un type l'écrit « non fournie ».
-- Une nuit incomplète n'entre dans le compte que si une heure connue est déjà sous 0 °C ; sinon elle est dite non comptée.
+- Les heures attendues d'un jour sont celles de la date au lieu (23 ou 25 aux changements d'heure). Open-Meteo applique un seul décalage à toute la série : seules les 14 dernières dates sont gardées, et une date incomplète est dite comme les autres heures manquantes.
+- Neige absente sur toute la série : la dernière chute n'est pas établie. Heures de neige absentes pendant la chute ou après : total dit partiel, « au moins ». Aucun jour de neige mais des heures absentes : constat dit partiel.
+- Chute qui touche le premier jour lu, ou précédée d'un jour aux heures manquantes : « peut-être commencée avant ». Chute qui inclut aujourd'hui : « en cours ou partielle », avec l'heure de la demande.
+- La ligne du jour porte l'heure de la demande ; quand la date a changé, le bloc propose de relire.
+- Une nuit incomplète n'entre dans le compte que si une heure connue est déjà sous 0 °C ; sinon elle est dite non comptée. La nuit en cours est dite non comptée.
 
 ## Refusé
 

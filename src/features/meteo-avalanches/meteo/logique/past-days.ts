@@ -69,18 +69,30 @@ export function parsePast(raw: unknown, levels: Level[]): Past | null {
 export type Gust = { speed: number; direction: number | null; day: string };
 export type PastDay = {
   key: string;
-  /** Heures écoulées du jour, et celles où une valeur manque. */
-  hours: number; missing: number;
+  /** Heures lues, celles du jour écoulé où une valeur manque, et celles où la neige manque. */
+  hours: number; missing: number; snowMissing: number;
   snowfall: number | null; rain: number | null; min: number | null; max: number | null; gust: Gust | null;
   freezing: { min: number; max: number } | null;
 };
+export type SnowFall =
+  | { status: "unknown" }
+  /** `partial` : des heures de neige manquent, le total ou le constat ne vaut que pour les heures lues. */
+  | { status: "none"; partial: boolean }
+  | {
+      status: "fall"; total: number; from: string; to: string; partial: boolean;
+      /** La chute touche le premier jour lu, ou un jour aux heures manquantes : elle a pu commencer avant. */
+      started: boolean;
+      ongoing: boolean; during: Gust | null; since: Gust | null;
+    };
 export type PastSummary = {
   days: PastDay[];
   /** Dernière suite de jours avec au moins `SNOW_DAY_CM` de neige. */
-  snow: { total: number; from: string; to: string; during: Gust | null; since: Gust | null } | null;
-  nights: { below: number; counted: number; uncounted: number };
+  snow: SnowFall;
+  nights: { below: number; counted: number; uncounted: number; ongoing: boolean };
   missing: number;
 };
+
+export const dateIn = (timeZone: string) => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
 
 type Timed = PastHour & { time: number; day: string };
 
@@ -93,14 +105,27 @@ function strongest(hours: Timed[]): Gust | null {
   return found;
 }
 
-function dayOf(key: string, hours: Timed[]): PastDay {
+/** Heures pleines de la date au lieu, jusqu'à `nowMs` : 23 ou 25 les jours de changement d'heure. */
+function elapsedHours(key: string, format: Intl.DateTimeFormat, nowMs: number) {
+  const midnight = Date.parse(key);
+  let count = 0;
+  for (let offset = -14; offset < 38; offset += 1) {
+    const at = midnight + offset * 3_600_000;
+    if (at <= nowMs && format.format(at) === key) count += 1;
+  }
+  return count;
+}
+
+function dayOf(key: string, hours: Timed[], expected: number): PastDay {
   const values = (field: keyof PastHour) => known(hours.map((hour) => hour[field]));
   const temperatures = values("temperature");
   const freezing = values("freezing");
   // La direction et l'isotherme ne comptent pas : tous les modèles de l'assemblage ne les donnent pas.
-  const missing = hours.filter((hour) => [hour.temperature, hour.snowfall, hour.rain, hour.showers, hour.gusts].includes(null)).length;
+  const complete = hours.filter((hour) => ![hour.temperature, hour.snowfall, hour.rain, hour.showers, hour.gusts].includes(null)).length;
   return {
-    key, hours: hours.length, missing,
+    key, hours: hours.length,
+    missing: Math.max(0, expected - complete),
+    snowMissing: Math.max(0, expected - values("snowfall").length),
     snowfall: sum(values("snowfall")),
     rain: sum([...values("rain"), ...values("showers")]),
     min: temperatures.length ? Math.min(...temperatures) : null,
@@ -110,16 +135,21 @@ function dayOf(key: string, hours: Timed[]): PastDay {
   };
 }
 
-function lastSnow(days: PastDay[], hours: Timed[]): PastSummary["snow"] {
+function lastSnow(days: PastDay[], hours: Timed[]): SnowFall {
+  if (days.every((day) => day.snowfall === null)) return { status: "unknown" };
   const snowy = (day: PastDay | undefined) => (day?.snowfall ?? 0) >= SNOW_DAY_CM;
   let end = days.length - 1;
   while (end >= 0 && !snowy(days[end])) end -= 1;
-  if (end < 0) return null;
+  if (end < 0) return { status: "none", partial: days.some((day) => day.snowMissing > 0) };
   let start = end;
   while (snowy(days[start - 1])) start -= 1;
   const [from, to] = [days[start].key, days[end].key];
   return {
-    total: days.slice(start, end + 1).reduce((total, day) => total + day.snowfall!, 0), from, to,
+    status: "fall", from, to,
+    total: days.slice(start, end + 1).reduce((total, day) => total + day.snowfall!, 0),
+    partial: days.slice(start).some((day) => day.snowMissing > 0),
+    started: start === 0 || days[start - 1].snowMissing > 0,
+    ongoing: end === days.length - 1,
     during: strongest(hours.filter((hour) => hour.day >= from && hour.day <= to)),
     since: strongest(hours.filter((hour) => hour.day > to)),
   };
@@ -127,11 +157,17 @@ function lastSnow(days: PastDay[], hours: Timed[]): PastSummary["snow"] {
 
 /** Du coucher au lever suivant, au point de l'étage. Une nuit incomplète n'est comptée que si elle est déjà passée sous 0 °C. */
 function nightsBelowZero(keys: string[], hours: Timed[], { lat, lng }: Level, nowMs: number): PastSummary["nights"] {
-  const nights = { below: 0, counted: 0, uncounted: 0 };
+  const nights = { below: 0, counted: 0, uncounted: 0, ongoing: false };
+  const lastSet = sunTimes(keys[keys.length - 1], lat, lng).set;
+  nights.ongoing = !!lastSet && lastSet.getTime() <= nowMs;
   for (let i = 0; i + 1 < keys.length; i += 1) {
     const set = sunTimes(keys[i], lat, lng).set;
     const rise = sunTimes(keys[i + 1], lat, lng).rise;
-    if (!set || !rise || rise.getTime() > nowMs) continue;
+    if (!set || !rise) continue;
+    if (rise.getTime() > nowMs) {
+      if (set.getTime() <= nowMs) nights.ongoing = true;
+      continue;
+    }
     const night = hours.filter((hour) => hour.time * 1000 >= set.getTime() && hour.time * 1000 <= rise.getTime());
     const temperatures = known(night.map((hour) => hour.temperature));
     const below = temperatures.some((value) => value < 0);
@@ -143,12 +179,14 @@ function nightsBelowZero(keys: string[], hours: Timed[], { lat, lng }: Level, no
 }
 
 export function summarisePast({ level, hours }: PastLevel, times: number[], timeZone: string, nowMs: number): PastSummary {
-  const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
-  const elapsed: Timed[] = times
-    .map((time, index) => ({ ...hours[index], time, day: dayKey.format(time * 1000) }))
+  const format = dateIn(timeZone);
+  const read: Timed[] = times
+    .map((time, index) => ({ ...hours[index], time, day: format.format(time * 1000) }))
     .filter((hour) => hour.time * 1000 <= nowMs);
-  const keys = [...new Set(elapsed.map((hour) => hour.day))];
-  const days = keys.map((key) => dayOf(key, elapsed.filter((hour) => hour.day === key)));
+  // Le service applique un seul décalage à toute la série : après un changement d'heure, elle peut déborder d'une date.
+  const keys = [...new Set(read.map((hour) => hour.day))].slice(-PAST_DAYS);
+  const elapsed = read.filter((hour) => hour.day >= keys[0]);
+  const days = keys.map((key) => dayOf(key, elapsed.filter((hour) => hour.day === key), elapsedHours(key, format, nowMs)));
   return {
     days,
     snow: lastSnow(days, elapsed),

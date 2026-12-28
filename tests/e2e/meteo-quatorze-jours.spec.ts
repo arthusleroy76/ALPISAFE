@@ -35,6 +35,7 @@ for (const width of [412, 1280]) {
     await expect(block).toContainText(/Dernière chute d’après le modèle : 9 cm du .+ au .+\. Compte les jours avec au moins 1 cm \(seuil d’AlpiSafe\)\./);
     await expect(block).toContainText(/Pendant ces jours : rafale la plus forte calculée 80 km\/h, le .+, venant de NO\./);
     await expect(block).toContainText(/Nuits avec un minimum sous 0 °C \(du coucher au lever du soleil\) : (\d+) sur \1\./);
+    await expect(block).toContainText(/jusqu’à \d{2} h \d{2}/);
     await expect(block).toContainText("Calcul d’un modèle, pas une mesure.");
     await expect(block).not.toContainText(/dégel|regel|qualité/i);
     await block.getByLabel("Altitude").selectOption({ index: 0 });
@@ -46,3 +47,19 @@ for (const width of [412, 1280]) {
     expect(pastRequests(network)).toHaveLength(1);
   });
 }
+
+test("le lendemain de la demande, le dit et propose de relire", async ({ page, network }) => {
+  await page.clock.install();
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await askForecast(page);
+  await fold(page).click();
+  const block = page.getByTestId("past-days");
+  await block.getByRole("button", { name: "Voir les 14 derniers jours" }).click();
+  await expect(block).toContainText("Dernière chute");
+  await expect(block).not.toContainText("La date a changé");
+  await page.clock.fastForward("25:00:00");
+  await expect(block).toContainText("La date a changé depuis cette demande.");
+  await block.getByRole("button", { name: "Relire les 14 derniers jours" }).click();
+  await expect.poll(() => pastRequests(network).length).toBe(2);
+});
