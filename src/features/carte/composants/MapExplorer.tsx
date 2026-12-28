@@ -913,7 +913,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const shareBlock = providers.accounts.enabled && <ShareSection key="share" live={live} visible={tab === "trace" && (!draft || tracking)} unfolded={tracking || isOpen("gps")} />;
   const start = track && trackStart(track.gpx.segments);
   const parkingBlock = onTrace && start && providers.routes.osm.enabled && (
-    <Fold key="parkings" title="Parkings et transports près du départ" open={isOpen("parkings-start")} onToggle={() => toggleFold("parkings-start")}>
+    <Fold key="parkings" title="Parkings et transports" open={isOpen("parkings-start")} onToggle={() => toggleFold("parkings-start")}>
       {isOpen("parkings-start") && <ParkingsSection parkings={startParkings} origin="start" point={start} onShow={showParking} onUnmark={unmarkParking} />}
     </Fold>
   );
