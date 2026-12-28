@@ -1,13 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import { AvalancheBulletin } from "./AvalancheBulletin";
 import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
 import { boxIncidentRegions } from "@/features/meteo-avalanches/avalanches/logique/incidents";
 import { providers } from "@/shared/providers";
-import { ElsewhereLinks } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
-import { elsewhere } from "@/features/preparation-sorties/logique/sortie/elsewhere";
+import { ElsewhereLinks, ElsewhereStatus } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
+import { useElsewhere } from "@/features/preparation-sorties/composants/atelier/useElsewhere";
 import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 import { meteoTexts as t } from "@/shared/i18n/fr-meteo";
 import { fetchEuregioBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche";
@@ -29,16 +30,24 @@ function Bulletin({ place, braAvailable }: { place: MeteoPlace | null; braAvaila
 
 /** Relevés d'avalanches et d'accidents, chez leurs auteurs : aucune licence ne permet de les reprendre ici. */
 function PastAvalanches({ place }: { place: MeteoPlace }) {
-  const links = elsewhere({ lat: place.lat, lng: place.lng }).find((group) => group.need === "past")?.links;
-  return links ? (
-    <details className="prep-hourly" data-testid="past-avalanches">
+  const [opened, setOpened] = useState(false);
+  const found = useElsewhere(opened ? { lat: place.lat, lng: place.lng } : null);
+  const links = found?.groups.find((group) => group.need === "past")?.links;
+  return (
+    <details className="prep-hourly" data-testid="past-avalanches" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
       <summary>{elsewhereTexts.needs.past}</summary>
       <div className="stack meteo-stories">
-        <p className="hint">{elsewhereTexts.pastLimit}</p>
-        <ElsewhereLinks links={links} />
+        <ElsewhereStatus found={found} failed={elsewhereTexts.pastFailed} />
+        {links && (
+          <>
+            <p className="hint">{elsewhereTexts.pastLimit}</p>
+            <ElsewhereLinks links={links} />
+          </>
+        )}
+        {found?.status === "ready" && !links && <p className="hint">{elsewhereTexts.missing(elsewhereTexts.needs.past)}</p>}
       </div>
     </details>
-  ) : null;
+  );
 }
 
 export function AvalancheView({ braAvailable }: { braAvailable: boolean }) {

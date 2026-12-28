@@ -4,7 +4,7 @@ import { synthesisTexts } from "@/shared/i18n/synthesis";
 import type { GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
 import { isOld, sourceDay } from "@/features/itineraires/logique/routes";
-import { ROUTES_WARNING } from "@/features/itineraires/logique/warning";
+import { routeWarning } from "@/features/itineraires/logique/warning";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { computeStats } from "@/shared/trace/stats";
 import type { Synthesis } from "./synthesis";
@@ -105,11 +105,11 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
   const day = (date: string) => sourceDay(date) ?? date;
   const modified = origin.modified ? t.modified[origin.source](day(origin.modified)) : t.noDate;
   return [
-    p(ROUTES_WARNING, "warn"),
+    p(routeWarning(origin.source), "warn"),
     table(null, [
       ["Source", t.sources[origin.source]],
       ["Itinéraire", origin.name],
-      ["Date de la source", `${modified}${isOld(origin.modified, thisYear) ? ` (${t.old})` : ""}`],
+      ["Date de la source", `${modified}${isOld(origin.modified, thisYear) ? ` (${t.old})` : ""}${origin.modified && (origin.source === "ch" || origin.source === "osm-way") ? `. ${t.notSurvey}` : ""}`],
       ["Copié dans AlpiSafe le", day(origin.copied)],
       ["Cotations de la source", origin.grades.length ? origin.grades.map((g) => t.grade(g.value, g.scale)).join(" ; ") : t.ungraded],
       ["Attribution", t.attribution[origin.source]],
@@ -117,6 +117,7 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
       ["Licence", origin.licence.url],
       ["Page d’origine", origin.pageUrl],
     ]),
+    origin.source === "osm-way" && origin.grades.length ? p(t.contributedGrade) : "",
     origin.cut ? p(t.cut, "warn") : "",
     origin.gaps ? p(t.gaps, "warn") : "",
   ].join("");

@@ -16,23 +16,44 @@ const round = (degrees: number) => Number(degrees.toFixed(5));
 /** Overpass attend (sud, ouest, nord, est). */
 const overpassBox = ([west, south, east, north]: Bbox) => [south, west, north, east].map(round).join(",");
 
+/** Chemins seuls, hors relation : via ferrata et ski de randonnée. */
+const OSM_WAYS: Partial<Record<RouteActivity | "", string[]>> = {
+  "": ['"highway"="via_ferrata"', '"piste:type"="skitour"'], "via-ferrata": ['"highway"="via_ferrata"'], ski: ['"piste:type"="skitour"'],
+};
 /** Sentiers balisés pour la randonnée, circuits VTT pour le VTT, les deux pour « toutes ». */
 const OSM_ROUTES: Partial<Record<RouteActivity | "", string>> = { "": "hiking|foot|mtb", randonnee: "hiking|foot", vtt: "mtb" };
-export const osmSearches = (activity: RouteActivity | "") => activity in OSM_ROUTES;
+export const osmSearches = (activity: RouteActivity | "") => activity in OSM_ROUTES || activity in OSM_WAYS;
+/** Ce que la réponse doit porter pour n'être pas un hors délai : des relations, ou seulement des chemins. */
+export const osmWanted = (activity: RouteActivity | "") => (activity in OSM_ROUTES ? ("relation" as const) : ("way" as const));
 
-export const overpassListQuery = (area: Bbox, activity: RouteActivity | "") =>
-  `[out:json][timeout:25];relation["type"="route"]["route"~"^(${OSM_ROUTES[activity] ?? OSM_ROUTES.randonnee})$"](${overpassBox(area)});out tags bb 50;`;
+export function overpassListQuery(area: Bbox, activity: RouteActivity | "") {
+  const box = overpassBox(area);
+  const routes = OSM_ROUTES[activity];
+  const ways = OSM_WAYS[activity];
+  return [
+    "[out:json][timeout:25];",
+    routes ? `relation["type"="route"]["route"~"^(${routes})$"](${box});out tags bb 50;` : "",
+    // La géométrie entière des chemins : leur longueur se calcule, et la fiche n'en annonce aucune.
+    ways ? `(${ways.map((filter) => `way[${filter}](${box});`).join("")});out body geom 100;` : "",
+  ].join("");
+}
 
 const isMtb = (tags: Record<string, unknown>) => text(tags.route) === "mtb";
 
 /** La relation (ordre des chemins), puis seulement ses chemins dans la zone élargie : le GR 54 en compte 462. */
-export const overpassRouteQuery = (id: number, area: Bbox) =>
-  `[out:json][timeout:25];relation(${id});out meta;way(r)(${overpassBox(widen(area, CLIP_MARGIN_M))});out geom;`;
+export const overpassRouteQuery = (id: number, area: Bbox, way = false) =>
+  way ? `[out:json][timeout:25];way(${id});out meta geom;` : `[out:json][timeout:25];relation(${id});out meta;way(r)(${overpassBox(widen(area, CLIP_MARGIN_M))});out geom;`;
 
 export const overpassUrl = (base: string, query: string) => `${base}?${new URLSearchParams({ data: query })}`;
 
 /** « GR 54 · Tour de l'Oisans et Écrins » : la réf, puis le nom. */
 const nameOf = (tags: Record<string, unknown>) => [text(tags.ref), text(tags.name)].filter(Boolean).join(" · ");
+
+/** La balise `distance`, en kilomètres par convention ; toute autre écriture est laissée de côté. */
+function announced(value: unknown): { lengthM?: number; lengthFrom?: "source" } {
+  const km = Number(/^(\d+(?:\.\d+)?)(?: ?km)?$/.exec(text(value).trim())?.[1]);
+  return km > 0 ? { lengthM: km * 1000, lengthFrom: "source" } : {};
+}
 
 function summaryOf(id: number, name: string, bbox: Bbox | null, mtb: boolean): RouteSummary {
   return { source: "osm", id, name, activities: [mtb ? "mountain_biking" : "hiking"], grades: [], heightDiffUp: null, elevationMax: null, hasGeometry: true, bbox, at: null };
@@ -66,7 +87,7 @@ export function parseOverpassList(json: unknown): RouteSummary[] | null {
     const tags = object(element.tags);
     const name = nameOf(tags);
     if (element.type !== "relation" || id === null || !name) return [];
-    return [summaryOf(id, name, readBounds(element.bounds), isMtb(tags))];
+    return [{ ...summaryOf(id, name, readBounds(element.bounds), isMtb(tags)), ...announced(tags.distance) }];
   });
 }
 
@@ -164,6 +185,7 @@ export function parseOverpassRoute(json: unknown, area: Bbox): (RouteDetails & {
   const name = nameOf(tags) || `Relation OpenStreetMap n° ${id}`;
   return {
     ...summaryOf(id, name, boxOf(clipped.segments), isMtb(tags)),
+    ...announced(tags.distance),
     hasGeometry: clipped.segments.length > 0,
     modified: isDay(day) ? day : null,
     pageUrl,
