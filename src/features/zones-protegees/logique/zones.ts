@@ -1,6 +1,6 @@
 /**
  * Zones lues pour une trace : réserves, arrêtés de protection et cœurs de parcs (France), faune et avis de tir (Suisse),
- * faune (Vorarlberg), parcs (Tyrol du Sud). Conditions : `docs/sources-et-licences.md`.
+ * faune (Vorarlberg), parcs (Tyrol du Sud), parcs, réserves et monuments (Pyrénées espagnoles). Conditions : `docs/sources-et-licences.md`.
  * `null` : réponse illisible. Elle ne doit jamais se lire « aucune zone ».
  */
 import { object, text } from "@/shared/validation/read";
@@ -10,13 +10,13 @@ export type Bounds = [number, number, number, number];
 export type ZoneKind =
   | "tranquillite" | "reserve-nationale" | "perimetre-reserve" | "reserve-corse" | "coeur-parc" | "reserve-integrale"
   | "biotope" | "reserve-regionale" | "reserve-chasse" | "reserve-biologique" | "district-franc" | "avis-tir"
-  | "quietude-vorarlberg" | "parc-naturel-bolzano" | "parc-national-bolzano";
+  | "quietude-vorarlberg" | "parc-naturel-bolzano" | "parc-national-bolzano" | "es-parc" | "es-reserve" | "es-monument" | "es-site";
 
 export const SOURCE_IDS = [
-  "fr-mnhn", "fr-apb", "fr-rnr", "fr-rncfs", "fr-rb", "ch-tranquillite", "ch-districts", "ch-tirs", "at-vorarlberg", "it-bolzano",
+  "fr-mnhn", "fr-apb", "fr-rnr", "fr-rncfs", "fr-rb", "ch-tranquillite", "ch-districts", "ch-tirs", "at-vorarlberg", "it-bolzano", "es-enp",
 ] as const;
 export type SourceId = (typeof SOURCE_IDS)[number];
-export type Area = "fr" | "ch" | "at" | "it";
+export type Area = "fr" | "ch" | "at" | "it" | "es";
 export const areaOf = (id: SourceId) => id.slice(0, 2) as Area;
 
 export type Zone = {
@@ -31,12 +31,18 @@ export type Zone = {
   canton: string | null;
   link: string;
   /** Date portée par la donnée, et ce qu'elle date ; absente ou `null` quand la source n'en donne pas. */
-  date?: { of: "contour" | "creation" | "decision" | "revision"; value: string } | null;
+  date?: { of: "contour" | "creation" | "decision" | "revision" | "etat"; value: string } | null;
   /** Avis de tir seulement : les jours annoncés avec tir dans la réponse. Une liste vide ne dit pas qu'il n'y en a pas. */
   shots?: string[];
   /** Avis de tir : dernier jour couvert par la réponse, jours sans tir compris. */
   until?: string | null;
   phone?: string | null;
+  /** Fichier préparé par AlpiSafe (Espagne) : communauté, jour de préparation et tolérance de simplification en mètres. */
+  community?: string;
+  prepared?: string;
+  tolerance?: number;
+  /** Navarre : le lien est le texte de déclaration relevé dans IDENA ; `date` de cette donnée. */
+  declared?: { date: string | null } | null;
 };
 export type Candidate = Zone & { geometry: MultiPolygon };
 /** Zone que le tracé touche, avec le premier point de contact. */
@@ -53,7 +59,12 @@ const SWISS_MAP = "https://map.geo.admin.ch/?lang=fr&layers=ch.bafu.wrz-wildruhe
 /** Rectangles larges : ils évitent une demande inutile, ils ne disent pas dans quel pays on est. */
 export const AREA_BOUNDS: Record<Area, Bounds> = {
   fr: [-5.6, 41.2, 9.8, 51.2], ch: [5.9, 45.8, 10.7, 47.9], at: [9.52, 46.84, 10.24, 47.6], it: [10.38, 46.21, 12.48, 47.1],
+  /** Pyrénées espagnoles : contient tous les contours du fichier préparé, certains descendent sous le 42e parallèle. */
+  es: [-2.55, 41.9, 3.35, 43.35],
 };
+/** Ce que le fichier espagnol a lu : au nord du 42e parallèle, sur toute la largeur de la Navarre au cap de Creus. */
+export const ES_READ: Bounds = [-2.55, 42, 3.35, 43.35];
+
 export const overlaps = (a: Bounds, b: Bounds) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 
 /** Rectangle de la trace, élargi au centième de degré (environ 1 km) : c'est tout ce qui est envoyé. */
