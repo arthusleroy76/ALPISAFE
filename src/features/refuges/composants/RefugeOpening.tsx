@@ -4,7 +4,7 @@
 import type { OsmHut } from "@/features/refuges/logique/opening";
 import { sourceDay } from "@/features/itineraires/logique/routes";
 import { frOuverture } from "@/shared/i18n/fr-refuges-ouverture";
-import { frHours } from "@/shared/i18n/refuges/fr-hours";
+import { frHours, frHoursLimit } from "@/shared/i18n/refuges/fr-hours";
 import { writeOpeningHours } from "@/shared/i18n/refuges/opening-hours";
 import type { OpenOpening } from "./useRefuges";
 
@@ -26,6 +26,7 @@ function Declared({ osm, state }: { osm: OsmHut; state: string | null }) {
         {t.reservation(osm.reservation)}
       </p>
       {read !== null && <p className="hint">{t.written(osm.openingHours!)}</p>}
+      {osm.openingHours !== null && <p className="hint">{frHoursLimit}</p>}
       {osm.website && <p><a href={osm.website} target="_blank" rel="noopener noreferrer">{t.website(hostOf(osm.website))}</a></p>}
       {osm.reservationUrl && <p><a href={osm.reservationUrl} target="_blank" rel="noopener noreferrer">{t.booking(hostOf(osm.reservationUrl))}</a></p>}
       <p className="hint">

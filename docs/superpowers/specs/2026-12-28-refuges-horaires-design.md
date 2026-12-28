@@ -19,16 +19,23 @@ Une valeur est une suite de règles, séparées par « ; ». Une virgule commenc
 | Partie | Écritures lues | Français |
 |---|---|---|
 | Mois et dates, en liste | `Jun-Sep`, `Aug`, `Jun 15-Sep 15`, `Jun 15-30`, `Aug 10` | de juin à septembre ; août ; du 15 juin au 15 septembre ; du 15 au 30 juin ; 10 août |
-| Jours, en liste | `Mo-Su`, `Fr-Su`, `Sa-Su`, `Sa,Su`, `Tu`, `PH`, `SH`, `PH -1 day` | tous les jours ; du vendredi au dimanche ; samedi et dimanche ; mardi ; jours fériés ; vacances scolaires ; veilles de jours fériés |
-| Heures, en liste | `09:00-17:30`, `10:00+`, `sunrise-sunset`, `24/7` | de 9 h à 17 h 30 ; à partir de 10 h, heure de fin non précisée ; du lever au coucher du soleil ; à toute heure |
-| Mot | `open` ; `off`, `closed` | rien ; fermé |
-| Commentaire entre guillemets | `"nur im Sommer"` | recopié entre guillemets, dans sa langue |
+| Jours, en liste | `Mo-Su`, `Fr-Su`, `Sa-Su`, `Sa,Su`, `Tu`, `PH`, `SH`, `PH -1 day` | tous les jours ; du vendredi au dimanche ; samedi et dimanche ; mardi ; jours fériés sur place ; vacances scolaires sur place ; veilles de jours fériés sur place |
+| Heures, en liste | `09:00-17:30`, `10:00+`, `sunrise-sunset`, `24/7` | de 9 h à 17 h 30 ; de 10 h à 2 h le lendemain (fin qui n’est pas après le début) ; à partir de 10 h, heure de fin non précisée ; du lever au coucher du soleil ; à toute heure |
+| Mot | `open` ; `off`, `closed` | rien, sauf « ouvert » ; fermé |
+| Commentaire entre guillemets | `"nur im Sommer"` | précision de la source : « nur im Sommer », recopié dans sa langue ; vide, il est ignoré |
 
 - Espaces en trop autour des tirets et « : » après les mois : acceptés.
-- `00:00-24:00` à côté d'un mois ou d'un jour ne s'écrit pas : selon la spécification, un jour sans heure est un jour entier. Seul, il s'écrit comme `24/7`.
-- Les périodes déjà traduites avant ce lot gardent leur texte exact : une règle faite seulement de mois et de dates les énumère avec « ; ». Dès qu'elle a des jours, des heures, un « fermé » ou un commentaire, ses listes se disent avec « et ».
+- `00:00-24:00` à côté d'un mois seul ne s'écrit pas : selon la spécification, un mois sans heure est entier. Après des jours, il s'écrit « à toute heure » : entre d'autres règles, « samedi » seul se lisait comme une phrase inachevée. Seul, il s'écrit comme `24/7`.
+- « Toute l'année » n'est dit que d'un `24/7` sans rien d'autre : avec un commentaire, seulement « à toute heure ».
+- `PH` et `SH` dépendent du lieu : « sur place », pour qu'on ne les prenne pas pour les fériés de la personne qui lit. `Mo-Su` et `PH` dans la même liste : « tous les jours, jours fériés sur place compris ».
+- « ouvert » n'est écrit que si la source écrit `open` sur une règle sans heures et que la valeur dit « fermé » ailleurs. Jamais ajouté à une règle sans mot.
+- Les périodes déjà traduites avant ce lot gardent leur texte exact : une règle faite seulement de mois et de dates les énumère avec « ; ». Dès qu'elle a des jours, des heures, un mot ou un commentaire, ses listes se disent avec « et », et un intervalle de deux mois qui se suivent y devient deux mois (« janvier, février et avril », pas « de janvier à février et avril »).
 - Un intervalle de deux jours qui se suivent (`Sa-Su`) s'écrit comme la liste (`Sa,Su`).
 - Hors français : « Friday – Sunday », heures « 09:00–17:30 », parties d'une règle séparées par des virgules.
+
+## Limite écrite sous la période
+
+L'horaire ne dit pas ce qu'il vise : des valeurs de journée sont parfois des heures de bar ou de cuisine. Sous la période habituelle de la fiche (`limits.periodeHabituelle`, cinq langues) et sous « Ouverture déclarée » de Préparer : « La source ne dit pas si cela concerne les nuits, le gardien ou seulement le service en journée. »
 
 ## Ce qui reste tel quel
 
@@ -41,7 +48,7 @@ Une valeur est une suite de règles, séparées par « ; ». Une virgule commenc
 
 - `src/features/refuges/logique/opening-hours.ts` : lecture seule, sans langue. `opening.ts` garde le rapprochement des refuges.
 - `src/shared/i18n/refuges/` : une seule écriture pour les cinq langues, avec les mots de chaque langue ; jours, mois et listes par `Intl`. Le bloc « Ouverture déclarée » de Préparer s'en sert aussi et montre toujours le texte d'origine dessous.
-- `history.ts` compare les horaires lus : une écriture différente de la même chose n'est pas une valeur remplacée. L'ordre ne compte pas entre de simples périodes ; il compte dès qu'une règle a des jours, des heures, un « fermé » ou un commentaire.
+- `history.ts` compare les horaires lus : une écriture différente de la même chose n'est pas une valeur remplacée. Dans une règle, ni l'ordre d'une liste, ni `Mo-Su` à côté de dates, d'heures ou d'un « fermé », ni le mot `open` ne comptent ; `Mo-Su 00:00-24:00` vaut `24/7`. L'ordre des règles ne compte pas entre de simples périodes ; il compte dès qu'une règle a des jours, des heures, un « fermé » ou un commentaire.
 
 Aucun changement de données : le catalogue publié garde le texte d'origine.
 

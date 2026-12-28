@@ -11,7 +11,8 @@ export type Dates = { from: Moment; to: Moment | null; sameMonth: boolean };
 export type Day = number | { from: number; to: number } | "PH" | "SH" | "PH-1";
 /** `to` à `null` : heure de fin non précisée. */
 export type Time = { from: string; to: string | null } | "daylight" | "anytime";
-export type Rule = { dates: Dates[]; days: Day[]; times: Time[]; closed: boolean; comment: string | null };
+/** `open` : le mot est écrit dans la source. */
+export type Rule = { dates: Dates[]; days: Day[]; times: Time[]; open: boolean; closed: boolean; comment: string | null };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const LAST_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -75,6 +76,8 @@ function parseTime(text: string): Time | null {
   return from && (end === undefined || to) ? { from, to } : null;
 }
 
+export const isEveryDay = (day: Day) => typeof day === "object" && day.from === 0 && day.to === 6;
+
 const allRead = <T>(items: (T | null)[]) => (items.every((item) => item !== null) ? (items as T[]) : null);
 const split = (list: string | undefined) => list?.split(",") ?? [];
 
@@ -88,13 +91,14 @@ function parseRule(text: string, comments: string[]): Rule | null {
   if (!dates || !days || !times) return null;
   if (times.includes("anytime") && times.length > 1) return null;
   const [first] = times;
-  // Un mois ou un jour sans heure est déjà un jour entier.
+  // Un mois sans heure est déjà un jour entier. Après des jours, la journée entière se dit : sans elle, la phrase reste en suspens.
   if (times.length === 1 && typeof first === "object" && first.from === "00:00" && first.to === "24:00") {
-    times = dates.length || days.length ? [] : ["anytime"];
+    times = dates.length && !days.length ? [] : ["anytime"];
   }
-  const closed = word !== undefined && word.toLowerCase() !== "open";
-  const comment = commentAt === undefined ? null : comments[Number(commentAt)];
-  return dates.length || days.length || times.length || closed || comment ? { dates, days, times, closed, comment } : null;
+  const open = word?.toLowerCase() === "open";
+  const closed = word !== undefined && !open;
+  const comment = (commentAt !== undefined && comments[Number(commentAt)]) || null;
+  return dates.length || days.length || times.length || closed || comment ? { dates, days, times, open, closed, comment } : null;
 }
 
 /** Une virgule commence une règle quand la précédente a déjà des heures ou un mot, et que la suite n'est pas une heure. */

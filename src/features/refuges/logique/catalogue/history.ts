@@ -2,7 +2,7 @@
  * Les valeurs qu'OpenStreetMap a remplacées d'un import au suivant. Ni une apparition ni une disparition : une valeur
  * qui n'est plus écrite n'est pas un « non », et une de nos règles de lecture peut l'avoir retirée.
  */
-import { parseOpeningHours, type Dates } from "@/features/refuges/logique/opening-hours";
+import { isEveryDay, parseOpeningHours, type Dates, type Rule } from "@/features/refuges/logique/opening-hours";
 import { isDay } from "@/shared/validation/read";
 import { fitsNature, SERVICE_FIELDS, STATE_VALUES, type Claim, type ClaimField, type StateField } from "./claims";
 import type { Change, Structure } from "./structure";
@@ -17,6 +17,16 @@ const valuesOf = (claims: Claim[], field: ClaimField) =>
   [...new Set(claims.filter((claim) => claim.source === "osm" && claim.field === field && claim.value !== "inconnu").map((claim) => claim.value))].sort();
 
 const datesKey = ({ from, to }: Dates) => `${from.month}.${from.day}-${to?.month}.${to?.day}`;
+/** La clé de « à toute heure » écrit avec des jours (« Mo-Su 00:00-24:00 ») : la même chose que « 24/7 ». */
+const ALWAYS = JSON.stringify([{ dates: [], days: [], times: ['"anytime"'], closed: false, comment: null }]);
+
+const sorted = <T>(items: T[]) => items.map((item) => JSON.stringify(item)).sort();
+
+/** Une règle sans ses écritures équivalentes : l'ordre dans une liste, « Mo-Su » à côté d'heures, le mot « open ». */
+function ruleKey({ dates, days, times, closed, comment }: Rule) {
+  const everyDay = days.length === 1 && isEveryDay(days[0]) && (dates.length > 0 || times.length > 0 || closed);
+  return { dates: dates.map(datesKey).sort(), days: everyDay ? [] : sorted(days), times: sorted(times), closed, comment };
+}
 
 /**
  * Pour la période habituelle, les règles lues ; le texte écrit quand elles ne sont pas lisibles. Entre de simples
@@ -26,10 +36,12 @@ function meaningOf(field: ClaimField, value: string): string {
   const read = field === "periodeHabituelle" ? parseOpeningHours(value) : null;
   if (read === null) return value;
   if (read === "always") return "toujours";
-  if (read.every((rule) => !rule.days.length && !rule.times.length && !rule.closed && rule.comment === null)) {
-    return read.flatMap((rule) => rule.dates.map(datesKey)).sort().join(";");
+  const rules = read.map(ruleKey);
+  if (rules.every((rule) => !rule.days.length && !rule.times.length && !rule.closed && rule.comment === null)) {
+    return rules.flatMap((rule) => rule.dates).sort().join(";");
   }
-  return JSON.stringify(read.map((rule) => ({ ...rule, dates: rule.dates.map(datesKey) })));
+  const meaning = JSON.stringify(rules);
+  return meaning === ALWAYS ? "toujours" : meaning;
 }
 
 /** Vrai quand un ensemble contient l'autre : des valeurs ajoutées ou retirées, aucune remplacée. */
