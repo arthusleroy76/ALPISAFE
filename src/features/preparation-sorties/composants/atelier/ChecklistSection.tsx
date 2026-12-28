@@ -6,7 +6,7 @@ import {
   removeModel, saveModel, SEASONS, sortModels, toggleItem, type Item, type Model, type Season,
 } from "@/features/preparation-sorties/logique/sortie/checklist";
 import type { ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 
 const KEY = "alpisafe.modeles-checklist";
@@ -90,14 +90,14 @@ export function ChecklistSection({ items, activity, days, onChange }: {
         </div>
         <button type="submit" className="button" disabled={full || !label.trim()}>Ajouter</button>
       </form>
-      {full && <p className="hint">{fr.checklist.full}</p>}
-      {items.length > 0 && <p className="hint">{fr.checklist.count(countDone(items), items.length)}</p>}
-      <p className="hint">{fr.checklist.unknown}</p>
+      {full && <p className="hint">{frAtelier.checklist.full}</p>}
+      {items.length > 0 && <p className="hint">{frAtelier.checklist.count(countDone(items), items.length)}</p>}
+      <p className="hint">{frAtelier.checklist.unknown}</p>
 
       <details className="method">
-        <summary>{fr.checklist.modelsTitle(models.length)}</summary>
+        <summary>{frAtelier.checklist.modelsTitle(models.length)}</summary>
         {models.length === 0 ? (
-          <p className="hint">{fr.checklist.noModel}</p>
+          <p className="hint">{frAtelier.checklist.noModel}</p>
         ) : (
           <>
             <div className="field">
@@ -146,14 +146,14 @@ export function ChecklistSection({ items, activity, days, onChange }: {
             <button type="submit" className="button" disabled={!name.trim() || !items.length || noRoom}>{replaced ? "Remplacer le modèle" : "Garder comme modèle"}</button>
           </div>
         </form>
-        {noRoom && <p className="hint">{fr.checklist.modelsFull}</p>}
-        <p className="hint">{fr.checklist.models}</p>
+        {noRoom && <p className="hint">{frAtelier.checklist.modelsFull}</p>}
+        <p className="hint">{frAtelier.checklist.models}</p>
       </details>
-      {notKept && <p role="alert" className="notice notice-warn">{fr.checklist.notKept}</p>}
+      {notKept && <p role="alert" className="notice notice-warn">{frAtelier.checklist.notKept}</p>}
 
       {published.length ? (
         <>
-          <p className="hint">{fr.checklist.published}</p>
+          <p className="hint">{frAtelier.checklist.published}</p>
           <ul className="published">
             {published.map((list) => (
               <li key={list.url}>
@@ -163,7 +163,7 @@ export function ChecklistSection({ items, activity, days, onChange }: {
           </ul>
         </>
       ) : (
-        <p className="hint">{fr.checklist.noPublished}</p>
+        <p className="hint">{frAtelier.checklist.noPublished}</p>
       )}
     </section>
   );

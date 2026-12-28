@@ -4,11 +4,11 @@ import { useState } from "react";
 import { LIVE_TRACK_FILE, LIVE_TRACK_NAME } from "@/features/partage-gps/logique/live";
 import { fileSlug } from "@/features/preparation-sorties/logique/sortie/export-gpx";
 import { formatDistance, formatElapsed } from "@/shared/trace/format";
-import { fr } from "@/shared/i18n/fr";
+import { frSuivi } from "@/shared/i18n/fr-suivi";
 import { downloadFile } from "@/shared/stockage/files";
 import type { LiveTrack } from "./useLiveTrack";
 
-const t = fr.liveTrack;
+const t = frSuivi.liveTrack;
 
 /** Ce que dit la zone de statut, toujours montée : un lecteur d'écran doit suivre l'enregistrement sans qu'elle apparaisse ou disparaisse. */
 function statusText(live: LiveTrack): string {

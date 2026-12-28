@@ -1,5 +1,6 @@
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
 import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
 import type { GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
@@ -168,7 +169,7 @@ export function buildSheet(input: SheetInput): string {
       ["Point haut", climb(stats.maxEleM)],
       ["Point bas", climb(stats.minEleM)],
     ]),
-    list(gpx.warnings.map((warning) => fr.gpxWarnings[warning.code])),
+    list(gpx.warnings.map((warning) => frAtelier.gpxWarnings[warning.code])),
   );
 
   const thisYear = Number(input.madeOn.slice(0, 4));
@@ -195,11 +196,11 @@ export function buildSheet(input: SheetInput): string {
       departure ? p(`Départ prévu à ${departure.clock}.`) : "",
       arrival ? p(`Arrivée estimée vers ${arrival.clock}${arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}.`) : "",
       list(scheduleCautions(gpx, stats, rating.activity, severalDays)),
-      p(fr.schedule.caution, "note"),
-      p(`${fr.schedule.method} Vitesses utilisées : ${timing.pace.flatKmH} km/h à plat, ${timing.pace.ascentMH} m/h en montée, ${timing.pace.descentMH} m/h en descente (départ de la règle : ${DEFAULT_PACE.flatKmH}, ${DEFAULT_PACE.ascentMH} et ${DEFAULT_PACE.descentMH}).`, "small"),
+      p(frAtelier.schedule.caution, "note"),
+      p(`${frAtelier.schedule.method} Vitesses utilisées : ${timing.pace.flatKmH} km/h à plat, ${timing.pace.ascentMH} m/h en montée, ${timing.pace.descentMH} m/h en descente (départ de la règle : ${DEFAULT_PACE.flatKmH}, ${DEFAULT_PACE.ascentMH} et ${DEFAULT_PACE.descentMH}).`, "small"),
     ].join("");
   } else {
-    schedule = p(result.status === "no-elevation" ? fr.schedule.noElevation : fr.sheet.invalidTiming, "warn");
+    schedule = p(result.status === "no-elevation" ? frAtelier.schedule.noElevation : fr.sheet.invalidTiming, "warn");
   }
 
   const stops = section(
@@ -216,7 +217,7 @@ export function buildSheet(input: SheetInput): string {
     "Plan B",
     turn ? p(`Point de demi-tour : ${turn.name}.`) : p("Aucun point de demi-tour choisi."),
     planB.limit ? p(`Heure limite à ce point : ${planB.limit.replace(":", " h ")}.`) : "",
-    status === "late" ? p(fr.turnaround.late, "warn") : status === "before-start" ? p(fr.turnaround.beforeStart, "warn") : "",
+    status === "late" ? p(frAtelier.turnaround.late, "warn") : status === "before-start" ? p(frAtelier.turnaround.beforeStart, "warn") : "",
     planB.note.trim() ? p(planB.note.trim(), "note") : "",
   );
 
@@ -237,10 +238,10 @@ export function buildSheet(input: SheetInput): string {
           list(group.warnings),
         ].join(""),
       ),
-      list(variant.gpx.warnings.map((warning) => fr.gpxWarnings[warning.code])),
-      `<h3>${esc(fr.compare.uncheckedTitle)}</h3>`,
+      list(variant.gpx.warnings.map((warning) => frAtelier.gpxWarnings[warning.code])),
+      `<h3>${esc(frAtelier.compare.uncheckedTitle)}</h3>`,
       list(unchecked.map((item) => `${item} : ${STATUS_LABELS.indisponible}`)),
-      p(fr.compare.noRanking, "note"),
+      p(frAtelier.compare.noRanking, "note"),
       p(fr.sheet.variantNotIncluded, "small"),
     );
   }
@@ -251,8 +252,8 @@ export function buildSheet(input: SheetInput): string {
     ? section(
         "Checklist",
         `<ul class="liste">${input.checklist.map((item) => `<li><span aria-hidden="true">${item.done ? "☒" : "☐"}</span> ${esc(item.label)} · ${item.done ? "cochée" : "à cocher"}</li>`).join("")}</ul>`,
-        p(fr.checklist.count(done, input.checklist.length)),
-        p(fr.checklist.unknown, "note"),
+        p(frAtelier.checklist.count(done, input.checklist.length)),
+        p(frAtelier.checklist.unknown, "note"),
       )
     : "";
   const pack = input.pack.length
@@ -266,7 +267,7 @@ export function buildSheet(input: SheetInput): string {
           })
           .join("")}</tbody></table>`,
         p(totalsText(packTotals(input.pack))),
-        p(fr.pack.unknown, "note"),
+        p(frAtelier.pack.unknown, "note"),
       )
     : "";
   const days = parseDays(details.days) ?? 1;
@@ -276,7 +277,7 @@ export function buildSheet(input: SheetInput): string {
       : [];
   const stagesSection = stages.length
     ? section(
-        fr.stages.title,
+        frAtelier.stages.title,
         `<table><thead><tr><th scope="col">Jour</th><th scope="col">De</th><th scope="col">À</th><th scope="col">Distance</th><th scope="col">Montée</th><th scope="col">Descente</th><th scope="col">Durée estimée</th><th scope="col">Départ noté</th><th scope="col">Arrivée estimée</th></tr></thead><tbody>${stages
           .map((s) => {
             const clock = stageClock(s, input.dayStarts[s.day - 1] ?? "");
@@ -284,8 +285,8 @@ export function buildSheet(input: SheetInput): string {
             return `<tr><td>${s.day}</td><td>${esc(s.from)}</td><td>${esc(s.to)}</td><td>${formatDistance(s.distanceM)}</td><td>${climb(s.ascentM)}</td><td>${climb(s.descentM)}</td><td>${s.minutes === null ? "non estimée" : formatDuration(s.minutes)}</td><td>${clock.start ?? "non noté"}</td><td>${arrival}</td></tr>`;
           })
           .join("")}</tbody></table>`,
-        stages.length !== days ? p(fr.stages.mismatch(stages.length, days), "warn") : "",
-        p(fr.stages.note, "note"),
+        stages.length !== days ? p(frAtelier.stages.mismatch(stages.length, days), "warn") : "",
+        p(frAtelier.stages.note, "note"),
       )
     : "";
   const huts = input.huts.length
@@ -301,7 +302,7 @@ export function buildSheet(input: SheetInput): string {
     ? section(
         "Matériel d’avalanche déclaré",
         list(details.participants.map((name, index) => `${input.includeNames ? name : `Personne ${index + 1}`} : ${describeChecks(details.checks[name])}`)),
-        p(fr.party.sheetNote, "note"),
+        p(frAtelier.party.sheetNote, "note"),
       )
     : "";
   return [
@@ -312,7 +313,7 @@ export function buildSheet(input: SheetInput): string {
     `<title>${esc(input.title)} · fiche AlpiSafe</title><style>${STYLE}</style></head><body>`,
     `<p class="small">AlpiSafe · fiche de préparation faite le ${esc(describeDate(input.madeOn, input.madeOn)?.label ?? input.madeOn)}</p>`,
     `<h1>${esc(input.title)}</h1>`,
-    input.demo ? p(fr.demoNotice, "warn") : "",
+    input.demo ? p(frAtelier.demoNotice, "warn") : "",
     p(fr.sheet.unchecked, "warn"),
     outing,
     route,
