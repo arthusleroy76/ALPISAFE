@@ -108,6 +108,73 @@ test("au centre de la carte, une réponse est signalée périmée quand le centr
   await expect(parkings).toContainText("La carte a bougé");
 });
 
+const askedStops = (page: Page) => {
+  const urls: string[] = [];
+  page.on("request", (request) => { if (request.url().includes("/api/osm?kind=stops")) urls.push(decodeURIComponent(request.url())); });
+  return urls;
+};
+
+test("arrêts près du départ : rien ne part avant le bouton, puis liste par distance avec ses limites", async ({ page }) => {
+  const urls = askedStops(page);
+  await openMap(page);
+  await page.getByRole("button", { name: "Essayer avec une trace fictive" }).click();
+  await page.getByRole("button", { name: "Parkings près du départ" }).click();
+  const stops = section(page, "Transports en commun");
+  await expect(stops).toBeVisible();
+  await stops.getByRole("button", { name: "Chercher les arrêts" }).scrollIntoViewIfNeeded();
+  expect(urls).toEqual([]);
+
+  await stops.getByRole("button", { name: "Chercher les arrêts" }).click();
+  const items = stops.getByRole("list", { name: "Arrêts trouvés" }).getByRole("listitem");
+  await expect(items).toHaveCount(3);
+  await expect(items.first()).toContainText("Arrêt fictif du Hameau");
+  await expect(items.first()).toContainText("Arrêt de bus");
+  await expect(items.first()).toContainText("du départ à vol d’oiseau");
+  await expect(items.first()).toContainText("Lignes déclarées : N2 (période déclarée : Jul-Aug), S7");
+  await expect(items.first()).toContainText("Réseau : Réseau fictif");
+  await expect(items.first()).toContainText("Exploitant : Autocars fictifs");
+  await expect(items.first()).toContainText("Objet modifié le 7 avril 2025");
+  await expect(items.nth(1)).toContainText("Arrêt sans nom");
+  await expect(items.nth(1)).toContainText("Aucune ligne déclarée");
+  await expect(items.nth(2)).toContainText("Halte ferroviaire");
+  await expect(items.nth(2)).toContainText("TER fictif");
+  const site = items.first().getByRole("link", { name: /Site déclaré/ });
+  await expect(site).toHaveAttribute("href", "https://autocars.example/");
+  const osm = items.first().getByRole("link", { name: "Voir ou corriger dans OpenStreetMap" });
+  await expect(osm).toHaveAttribute("href", "https://www.openstreetmap.org/node/920000001");
+  for (const link of [site, osm]) {
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  for (const words of [/pas d’horaires/, /navette saisonnière/, /ne suit pas le chemin/]) await expect(stops).toContainText(words);
+  await expect(stops).toContainText(/Demandé le \d{2}\/\d{2} à \d{2} h \d{2}/);
+  expect((await stops.innerText()).toLowerCase()).not.toMatch(/sûr |tu peux y aller/);
+  expect(urls).toHaveLength(1);
+  expect(new URL(urls[0]).searchParams.get("lat")).toBe("45.0458");
+  // Un nom très long ne fait pas défiler le panneau de côté.
+  expect(await stops.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test("arrêts : source en panne puis nouvel essai, le reste du bloc tient ; liste vide", async ({ page, network }) => {
+  await openMap(page);
+  await openSearch(page, "Parkings");
+  const parkings = section(page, "Parkings");
+  await parkings.getByRole("button", { name: "Chercher les parkings" }).click();
+  await expect(parkings.getByRole("list", { name: "Parkings trouvés" })).toBeVisible();
+
+  network.down.add("osm-busy");
+  const stops = section(page, "Transports en commun");
+  await stops.getByRole("button", { name: "Chercher les arrêts" }).click();
+  await expect(stops.getByRole("alert")).toContainText("Overpass est occupé");
+  await expect(parkings.getByRole("list", { name: "Parkings trouvés" })).toBeVisible();
+
+  network.down.delete("osm-busy");
+  network.down.add("stops-empty");
+  await stops.getByRole("button", { name: "Réessayer" }).click();
+  await expect(stops).toContainText("Aucun arrêt déclaré dans OpenStreetMap à moins de 1,5 km du centre cherché.");
+  expect(await stops.innerText()).not.toMatch(/aucun transport/i);
+});
+
 test("sur téléphone, chaque parking se lit d'un bloc : actions sur une ligne, séparées du parking suivant", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openMap(page);

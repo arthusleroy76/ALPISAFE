@@ -210,7 +210,7 @@ function nivoBody() {
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "stops-empty" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents">; unexpected: string[] };
 
 /** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
 function meteoSwissCsv(url: URL) {
@@ -404,6 +404,7 @@ function c2cBody(url: URL) {
 /** Réponses enregistrées d'Overpass, rendues par le relais `/api/osm` : la liste, ou la relation du GR 54 ; toute autre relation est introuvable. */
 function overpassBody(query: string) {
   if (query.includes("alpine_hut")) return osmHutBody(query);
+  if (query.includes('"highway"="bus_stop"')) return JSON.parse(readFileSync(fixture("parkings/overpass-arrets.json"), "utf8"));
   if (query.includes('"amenity"="parking"')) return JSON.parse(readFileSync(fixture("parkings/overpass-parkings.json"), "utf8"));
   if (query.includes("winter_sports")) return JSON.parse(readFileSync(fixture("ski/overpass-domaines.json"), "utf8"));
   if (!query.includes("relation(")) return routeFixture("overpass-liste");
@@ -449,6 +450,7 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             if (network.down.has("osm")) return route.abort();
             if (network.down.has("osm-busy")) return route.fulfill({ status: 429, json: { status: "busy" } });
             const asked = overpassRequest(url.searchParams);
+            if (asked?.kind === "stops" && network.down.has("stops-empty")) return route.fulfill({ json: { status: "ok", data: { elements: [] } } });
             return asked ? route.fulfill({ json: { status: "ok", data: overpassBody(overpassQuery(asked)) } }) : route.fulfill({ status: 400, json: { status: "failed" } });
           }
           if (url.pathname === "/api/neige/at") {

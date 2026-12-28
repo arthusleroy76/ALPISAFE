@@ -1,0 +1,133 @@
+/**
+ * Arrêts de transport déclarés dans OpenStreetMap (ODbL), lus par Overpass à la demande.
+ * OpenStreetMap ne donne pas d'horaires : un arrêt dessiné ne dit pas qu'un véhicule passe.
+ */
+import { PARKING_RADIUS_M, type LatLng } from "@/features/parkings/logique/parkings";
+import { number, object, text } from "@/shared/validation/read";
+import { haversineM } from "@/shared/trace/stats";
+
+export const STOPS_SHOWN = 20;
+/** Sous ce nom et ce type, deux points aussi proches sont les deux côtés d'une route ou un doublon. */
+const SAME_STOP_M = 200;
+/** Un point sans nom collé à un arrêt du même type est son quai. */
+const SAME_PLATFORM_M = 30;
+/** Les seules relations lues comme des lignes : un sentier qui passe par une gare n'en est pas une. */
+const LINE_ROUTES = "bus|trolleybus|share_taxi|train|light_rail|tram|funicular|ferry";
+
+export type StopKind = "station" | "halt" | "bus_station" | "lift" | "bus";
+
+export type Stop = LatLng & {
+  id: number;
+  type: "node" | "way" | "relation";
+  kind: StopKind;
+  name: string | null;
+  /** À vol d'oiseau, depuis le point cherché. */
+  distanceM: number;
+  lines: string[];
+  networks: string[];
+  operators: string[];
+  website: string | null;
+  modified: string | null;
+};
+
+/**
+ * Une seule requête : les arrêts, puis pour chaque ligne ses étiquettes et les identifiants des arrêts trouvés
+ * qu'elle dessert. Demander les membres entiers des lignes pèserait vingt fois plus (2,2 Mo à Chamonix).
+ */
+export const stopsQuery = ({ lat, lng }: LatLng) => {
+  const around = `around:${PARKING_RADIUS_M},${Number(lat.toFixed(4))},${Number(lng.toFixed(4))}`;
+  const stops = [
+    `node(${around})["highway"="bus_stop"]`,
+    `nwr(${around})["public_transport"="platform"]["bus"="yes"]`,
+    `nwr(${around})["amenity"="bus_station"]`,
+    `nwr(${around})["railway"~"^(station|halt)$"]`,
+    `nwr(${around})["aerialway"="station"]`,
+  ].join(";");
+  const lines = `["type"="route"]["route"~"^(${LINE_ROUTES})$"]`;
+  return `[out:json][timeout:25];(${stops};)->.stops;.stops out meta center;(rel(bn.stops)${lines};rel(bw.stops)${lines};)->.lines;foreach.lines->.line(.line out tags;(node.stops(r.line);way.stops(r.line););out ids;);`;
+};
+
+const KINDS: Array<[StopKind, (tags: Record<string, unknown>) => boolean]> = [
+  ["station", (tags) => tags.railway === "station"],
+  ["halt", (tags) => tags.railway === "halt"],
+  ["bus_station", (tags) => tags.amenity === "bus_station"],
+  ["lift", (tags) => tags.aerialway === "station"],
+  ["bus", (tags) => tags.highway === "bus_stop" || (tags.public_transport === "platform" && tags.bus === "yes")],
+];
+
+const list = (value: unknown) => text(value).split(";").map((part) => part.trim()).filter(Boolean);
+const distinct = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+const webAddress = (...values: unknown[]) => values.map(text).find((value) => /^https?:\/\/\S+$/i.test(value)) ?? null;
+const key = (element: Record<string, unknown>) => `${text(element.type)}/${number(element.id)}`;
+
+function readStop(element: Record<string, unknown>, from: LatLng): Stop[] {
+  const tags = object(element.tags);
+  const { type } = element;
+  const id = number(element.id);
+  if ((type !== "node" && type !== "way" && type !== "relation") || id === null) return [];
+  const position = object(type === "node" ? element : element.center);
+  const lat = number(position.lat);
+  const lng = number(position.lon);
+  const kind = KINDS.find(([, matches]) => matches(tags))?.[0];
+  if (!kind || lat === null || lng === null || ["private", "no"].includes(text(tags.access)) || tags.station === "miniature") return [];
+  const day = text(element.timestamp).slice(0, 10);
+  return [{
+    id, type, kind, lat, lng,
+    name: text(tags.name) || null,
+    distanceM: haversineM({ lat: from.lat, lon: from.lng }, { lat, lon: lng }),
+    lines: list(tags.route_ref),
+    networks: list(tags.network),
+    operators: list(tags.operator),
+    website: webAddress(tags["operator:website"], tags["network:website"], tags.website, tags["contact:website"]),
+    modified: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null,
+  }];
+}
+
+/** Une ligne saisonnière le dit parfois elle-même : sa période est recopiée telle quelle. */
+function addLine(stop: Stop, tags: Record<string, unknown>) {
+  const label = text(tags.ref) || text(tags.name);
+  const period = text(tags.opening_hours);
+  if (label) stop.lines.push(period ? `${label} (période déclarée : ${period})` : label);
+  stop.networks.push(...list(tags.network));
+  stop.operators.push(...list(tags.operator));
+  stop.website ??= webAddress(tags["operator:website"], tags["network:website"], tags.website);
+}
+
+const sameStop = (kept: Stop, other: Stop) => {
+  if (kept.kind !== other.kind) return false;
+  const apart = haversineM({ lat: kept.lat, lon: kept.lng }, { lat: other.lat, lon: other.lng });
+  return kept.name === other.name && kept.name !== null ? apart <= SAME_STOP_M : (kept.name === null || other.name === null) && apart <= SAME_PLATFORM_M;
+};
+
+/** `null` : réponse illisible, à ne pas confondre avec un secteur sans arrêt. */
+export function parseStops(json: unknown, from: LatLng): Stop[] | null {
+  const { elements } = object(json);
+  if (!Array.isArray(elements)) return null;
+  const stops = new Map<string, Stop>();
+  let line: Record<string, unknown> | null = null;
+  // Les arrêts viennent d'abord ; puis chaque ligne, suivie des identifiants (sans étiquettes) qu'elle dessert.
+  for (const raw of elements) {
+    const element = object(raw);
+    const tags = object(element.tags);
+    if (tags.type === "route") line = tags;
+    else if (element.tags === undefined) {
+      const stop = stops.get(key(element));
+      if (stop && line) addLine(stop, line);
+    } else {
+      for (const stop of readStop(element, from)) stops.set(key(element), stop);
+    }
+  }
+  const merged: Stop[] = [];
+  for (const stop of [...stops.values()].sort((a, b) => a.distanceM - b.distanceM)) {
+    const kept = merged.find((candidate) => sameStop(candidate, stop));
+    if (!kept) merged.push(stop);
+    else {
+      kept.name ??= stop.name;
+      kept.website ??= stop.website;
+      kept.lines.push(...stop.lines);
+      kept.networks.push(...stop.networks);
+      kept.operators.push(...stop.operators);
+    }
+  }
+  return merged.map((stop) => ({ ...stop, lines: distinct(stop.lines), networks: distinct(stop.networks), operators: distinct(stop.operators) }));
+}

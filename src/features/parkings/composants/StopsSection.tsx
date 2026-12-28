@@ -1,0 +1,64 @@
+import { More } from "@/ui/composants/More";
+import type { LatLng } from "@/features/parkings/logique/parkings";
+import { STOPS_SHOWN, type Stop } from "@/features/parkings/logique/stops";
+import { sourceDay } from "@/features/itineraires/logique/routes";
+import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { formatDistance } from "@/shared/trace/format";
+import { haversineM } from "@/shared/trace/stats";
+import { frParkings, type Origin } from "@/shared/i18n/fr-parkings";
+import { frStops as t } from "@/shared/i18n/fr-arrets";
+import type { Parkings } from "./useParkings";
+
+/** Au-delà, la réponse ne vaut plus pour le centre de la carte. */
+const MOVED_M = 500;
+
+function Item({ stop, origin }: { stop: Stop; origin: Origin }) {
+  const modified = sourceDay(stop.modified);
+  return (
+    <li>
+      <p><strong>{stop.name ?? t.unnamed}</strong> · {frParkings.distance[origin](formatDistance(stop.distanceM))}</p>
+      <p>{t.kind(stop.kind)} · {t.lines(stop.lines)}</p>
+      {stop.networks.length > 0 && <p>{t.networks(stop.networks)}</p>}
+      {stop.operators.length > 0 && <p>{t.operators(stop.operators)}</p>}
+      <p className="hint">{modified ? frParkings.modified(modified) : frParkings.noDate}</p>
+      <div className="row">
+        {stop.website && <a href={stop.website} target="_blank" rel="noopener noreferrer">{t.site}</a>}
+        <a href={`https://www.openstreetmap.org/${stop.type}/${stop.id}`} target="_blank" rel="noopener noreferrer">{t.link}</a>
+      </div>
+    </li>
+  );
+}
+
+export function StopsSection({ stops, origin, point }: { stops: Parkings["stops"]; origin: Origin; point: LatLng }) {
+  const { search, find } = stops;
+  // Une réponse sur le départ d'une autre trace ne vaut plus ; autour du centre, elle reste.
+  const stale = origin === "start" && search.step !== "idle" && (search.from.lat !== point.lat || search.from.lng !== point.lng);
+  const shown = stale ? { step: "idle" as const } : search;
+  const movedM = origin === "center" && shown.step === "found" ? haversineM({ lat: shown.from.lat, lon: shown.from.lng }, { lat: point.lat, lon: point.lng }) : 0;
+  return (
+    <section className="stack" aria-label={t.title}>
+      <h3>{t.title}</h3>
+      <p className="hint">{t.intro[origin]} <More label={t.sentLabel}>{frParkings.sent[origin]}</More></p>
+      <button type="button" className="button" disabled={shown.step === "asking"} onClick={() => void find({ lat: point.lat, lng: point.lng })}>
+        {shown.step === "busy" || shown.step === "failed" ? t.retry : t.search}
+      </button>
+      {shown.step === "asking" && <p role="status" className="hint">{t.asking}</p>}
+      {shown.step === "busy" && <p role="alert" className="notice">{t.busy}</p>}
+      {shown.step === "failed" && <p role="alert" className="notice">{t.failed}</p>}
+      {shown.step === "found" && (
+        <>
+          {movedM > MOVED_M && <p role="status" className="notice">{frParkings.moved(formatDistance(movedM))}</p>}
+          <p role="status">{shown.list.stops.length === 0 ? t.none[origin] : t.found(shown.list.stops.length)}</p>
+          {shown.list.stops.length > 0 && (
+            <ul className="parking-list" aria-label={t.list}>
+              {shown.list.stops.slice(0, STOPS_SHOWN).map((stop) => <Item key={`${stop.type}-${stop.id}`} stop={stop} origin={origin} />)}
+            </ul>
+          )}
+          {shown.list.stops.length > STOPS_SHOWN && <p className="hint">{t.more(STOPS_SHOWN, shown.list.stops.length)}</p>}
+          <p className="hint">{t.limits}</p>
+          <p className="hint">{frParkings.asked(formatMoment(shown.askedAt / 1000, Intl.DateTimeFormat().resolvedOptions().timeZone))}</p>
+        </>
+      )}
+    </section>
+  );
+}
