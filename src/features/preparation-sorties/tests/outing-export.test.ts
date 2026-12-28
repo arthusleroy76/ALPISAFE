@@ -254,6 +254,9 @@ describe("fiche de préparation", () => {
     expect(sheetFor()).toContain("Chemin modifié dans OpenStreetMap le 2 mai 2024. Ce n’est pas la date d’un relevé sur le terrain.");
     expect(sheetFor()).toContain("À ski, cette ligne ne tient compte ni de la neige");
     expect(sheetFor({ grades: [] })).not.toContain(contributed);
+    // Sans date, rien à préciser sur elle.
+    expect(sheetFor({ modified: null })).toContain("Date de modification inconnue");
+    expect(sheetFor({ modified: null })).not.toContain("la date d’un relevé");
   });
   it("nomme les contributeurs camptocamp, sinon renvoie vers la page", () => {
     const origin: RouteOrigin = {
