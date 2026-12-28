@@ -221,6 +221,10 @@ const RAISED = {
   compte_introuvable: "compte-introuvable",
   perimee: "perimee",
   plus_recente: "plus-recente",
+  demande_en_cours: "demande-en-cours",
+  deja_habilite: "deja-habilite",
+  trop_de_demandes: "trop-demandes",
+  demande_introuvable: "demande-introuvable",
 } as const;
 
 export type DeclarationOutcome = "ok" | "panne" | "concurrence" | (typeof RAISED)[keyof typeof RAISED];

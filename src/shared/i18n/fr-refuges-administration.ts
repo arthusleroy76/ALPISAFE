@@ -17,7 +17,7 @@ export const frAdministration = {
   loading: "Lecture en cours…",
   retry: "Réessayer",
   readFailed: "La base n’a pas répondu. Réessaie dans un instant.",
-  tabs: { valider: "À valider", habilitations: "Habilitations", publiees: "Publiées", actualiser: "À actualiser", journal: "Journal" },
+  tabs: { valider: "À valider", demandes: "Demandes", habilitations: "Habilitations", publiees: "Publiées", actualiser: "À actualiser", journal: "Journal" },
 
   catalogueFailed: "Le catalogue des refuges n’a pas pu être lu : les noms manquent.",
   unknownStructure: (id: string) => `${id} (absent du catalogue)`,
@@ -53,6 +53,31 @@ export const frAdministration = {
     accepted: (what: string) => `Proposition acceptée : ${what}.`,
     refused: (what: string) => `Proposition refusée : ${what}.`,
     refuseNewer: "Tu peux refuser cette proposition.",
+  },
+
+  requests: {
+    reminder:
+      "Le message ne prouve rien : vérifie le lien avec le refuge par son contact public officiel. Aucun e-mail n’est envoyé : la personne lit la réponse dans son espace gardien.",
+    empty: "Aucune demande en attente.",
+    wanted: "Rôle voulu",
+    requestedOn: "Demandée le",
+    message: "Message, affirmé par la personne",
+    noMessage: "Aucun message.",
+    directNo: "Publication directe : non.",
+    inPlace: (current: string) => `En place : ${current} Accepter remplace tout par les choix faits ici.`,
+    sameRole: (current: string) =>
+      `A déjà ce rôle : ${current} Pour le changer, va dans l’onglet «\u00a0Habilitations\u00a0» ; cette demande peut être refusée.`,
+    held: "Ce rôle est déjà tenu, ou une habilitation a été accordée depuis la demande. La demande reste en attente : vérifie l’onglet «\u00a0Habilitations\u00a0».",
+    unconfirmed: "L’adresse de ce compte n’est pas confirmée, ou deux comptes l’emploient. La demande reste en attente.",
+    noCatalogue: "Catalogue non lu : accepter attend le catalogue.",
+    reasonHelp: "La personne le lit, et il reste au journal. Sans adresse e-mail, lien ni numéro de téléphone.",
+    summaryTitle: "Résumé avant d’accepter",
+    summary: (email: string, role: string) => `${email} reçoit le rôle «\u00a0${role}\u00a0» sur :`,
+    replaces: (current: string) => `Remplace : ${current}`,
+    reason: (reason: string) => `Motif : ${reason}`,
+    confirm: "Confirmer l’acceptation",
+    accepted: (email: string, place: string) => `Demande acceptée : ${email}, ${place}.`,
+    refused: (place: string) => `Demande refusée : ${place}.`,
   },
 
   grants: {
@@ -138,6 +163,10 @@ export const frAdministration = {
       declaration_refusee: "Proposition refusée",
       habilitation_accordee: "Habilitation accordée",
       habilitation_retiree: "Habilitation retirée",
+      demande_ajoutee: "Demande de rattachement envoyée",
+      demande_annulee: "Demande de rattachement annulée",
+      demande_acceptee: "Demande de rattachement acceptée",
+      demande_refusee: "Demande de rattachement refusée",
     } as Record<string, string>,
   },
 

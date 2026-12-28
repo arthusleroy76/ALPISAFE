@@ -15,8 +15,9 @@ import { JournalPart } from "./JournalPart";
 import { OutdatedPart } from "./OutdatedPart";
 import { PendingPart } from "./PendingPart";
 import { PublishedPart } from "./PublishedPart";
+import { RequestsPart } from "./RequestsPart";
 
-const PARTS = { valider: PendingPart, habilitations: HabilitationsPart, publiees: PublishedPart, actualiser: OutdatedPart, journal: JournalPart };
+const PARTS = { valider: PendingPart, demandes: RequestsPart, habilitations: HabilitationsPart, publiees: PublishedPart, actualiser: OutdatedPart, journal: JournalPart };
 type TabId = keyof typeof PARTS;
 const TABS = Object.keys(PARTS) as TabId[];
 

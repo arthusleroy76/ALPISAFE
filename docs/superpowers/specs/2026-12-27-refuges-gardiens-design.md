@@ -149,6 +149,33 @@ Une habilitation retirée ou expirée ne donne plus rien, dès l'appel suivant :
 - Le bloc précède « État ». Un texte libre reste dans la langue de son auteur. Quand une déclaration actuelle, ou une fermeture datée en cours annoncée et non reconfirmée, diffère d'un état connu du bloc « État », une ligne le dit sans trancher. Le bloc compte les jours à l'heure de Paris. « À reconfirmer après » n'est pas écrit quand la période finit avant. Ses mots viennent de la page, pour dire la lecture en cours, ou son échec, avant même que le paquet du bloc soit arrivé.
 - La fiabilité affichée est « Déclaré », jamais « Confirmé » : une validation par AlpiSafe porte sur l'auteur, pas sur le terrain.
 
+## Demande de rattachement (28/12/2026)
+
+Demandée par la personne le 28/12/2026. Une personne connectée demande à être rattachée à un refuge ; un administrateur accepte ou refuse. Même interrupteur que le reste du réseau, donc éteint en ligne.
+
+**Base** : migration à part, `supabase/migrations/20261228000000_refuges_demandes.sql`, à coller après celle des gardiens. Table `refuge_demandes` : compte, refuge, rôle voulu (`gardien` ou `gestionnaire`), message facultatif, état (`en_attente`, `acceptee`, `refusee`, `annulee`), dates, motif de la réponse. RLS forcée, aucun droit direct, comme les autres tables.
+
+| Fonction | Qui | Ce qu'elle fait |
+|---|---|---|
+| `refuge_demander(p_structure, p_role, p_message)` | compte connecté | crée la demande, rend `{id}` |
+| `refuge_mes_demandes()` | compte connecté | ses 20 dernières demandes : `id, structure, role, etat, demandee_le, traitee_le, motif` |
+| `refuge_annuler_demande(p_demande)` | son auteur | annule une demande en attente |
+| `refuge_admin_demandes()` | administrateur | les 200 plus anciennes en attente : `id, adresse, structure, role, message, demandee_le, role_actuel, publication_directe_actuelle, expire_le_actuel` |
+| `refuge_admin_traiter_demande(p_demande, p_accepter, p_publication_directe, p_expire_le, p_motif)` | administrateur | accepte (accorde l'habilitation) ou refuse |
+
+Règles :
+
+- Une demande en attente au plus par compte et par refuge, 5 en attente par compte, 10 demandes par compte sur 24 heures (comptées au journal, annulées comprises).
+- Refusée d'emblée si le compte a déjà ce rôle, en cours, sur ce refuge. Un autre rôle se demande : le rôle, la publication directe et la fin en place disent à l'administrateur ce que l'acceptation remplace.
+- Accepter passe par `refuge_admin_accorder` : même contrôle d'adresse confirmée, même remplacement, même journal. Sans choix de l'administrateur, pas de publication directe.
+- L'acceptation recontrôle l'habilitation : même rôle en cours, ou habilitation active accordée après la demande, rend `deja_habilite` et la demande reste en attente (elle peut être refusée).
+- Message et motif suivent la règle des textes libres (3 à 500 caractères, sans adresse, lien ni téléphone). Le message est effacé dès que la demande est traitée ou annulée, et n'entre jamais au journal, qui ne s'efface pas. Le motif est montré à la personne qui a demandé.
+- Compte supprimé : ses demandes partent avec lui.
+- Le message ne prouve rien. L'écran d'administration dit de vérifier le lien par le contact public officiel du refuge.
+- Aucun e-mail : la réponse se lit dans l'espace gardien, et l'administrateur voit les demandes dans son onglet. Les deux écrans le disent.
+
+**Écrans** : dans l'espace gardien, formulaire ouvert quand aucun refuge n'est rattaché, replié sous la liste ou le refuge sinon, puis « Mes demandes » avec l'état, le motif et l'annulation. Dans l'administration, un onglet « Demandes ».
+
 ## Lots
 
 | Lot | Branche | Contenu |

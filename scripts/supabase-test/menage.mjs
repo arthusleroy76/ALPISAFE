@@ -23,10 +23,17 @@ export async function main(env, creerClient, ecrire, options = process.argv.slic
     throw new Arret(`refuge_mon_espace : ${espace.erreur.message}. Rien n'a été retiré ni supprimé. Relance la commande.`);
   }
   if (espace?.data.administrateur) {
+    const demandes = await monde.appeler("administrateur", "refuge_admin_demandes");
+    if (demandes.erreur) {
+      throw new Arret(
+        `refuge_admin_demandes : ${demandes.erreur.message}. Rien n'a été retiré ni supprimé. ` +
+          "Vérifie que les six migrations sont appliquées, avec supabase/essais/controle-apres-migration.sql.",
+      );
+    }
     const retire = await menage(monde);
-    ecrire(`Ménage : ${retire.habilitations} habilitations et ${retire.declarations} déclarations retirées.`);
+    ecrire(`Ménage : ${retire.habilitations} habilitations et ${retire.declarations} déclarations retirées, ${retire.demandes} demandes refusées.`);
   } else {
-    const constat = "Pas de compte administrateur : les habilitations et les déclarations d'essai n'ont pas été retirées.";
+    const constat = "Pas de compte administrateur : les habilitations et les déclarations d'essai n'ont pas été retirées, ni les demandes refusées.";
     if (supprimer && !options.includes("--sans-menage")) {
       throw new Arret(
         `${constat} Les comptes sont gardés. Pour les supprimer quand même : ` +
@@ -53,7 +60,7 @@ export async function main(env, creerClient, ecrire, options = process.argv.slic
   }
 
   ecrire(
-    "Sans clé secrète, le ménage ne peut pas effacer le journal ni les lignes des déclarations retirées. " +
+    "Sans clé secrète, le ménage ne peut pas effacer le journal, les lignes des déclarations retirées ni les demandes traitées. " +
       (supprimer
         ? "La ligne de l'administrateur part avec son compte."
         : "La ligne de l'administrateur reste tant que son compte existe.") +

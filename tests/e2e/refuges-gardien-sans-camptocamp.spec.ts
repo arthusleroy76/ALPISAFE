@@ -60,9 +60,19 @@ type Base = {
   heldSpace?: Promise<void>;
   /** Retient la prochaine lecture des déclarations ; elle rend ce que la base contenait à la demande. */
   heldRead?: Promise<void>;
+  /** Retient la lecture des demandes. */
+  heldRequests?: Promise<void>;
+  /** Les demandes de rattachement du compte, dans l'ordre où la base les rend. */
+  requests: Array<Record<string, unknown>>;
+  /** Erreur que la base lève pour une fonction. */
+  errors: Record<string, string>;
 };
 
 const habilitation = (structure = FIRST, role = "gardien", direct = true) => ({ id: `h-${structure}`, structure, role, publication_directe: direct, expire_le: null });
+
+const request = (over: Record<string, unknown> = {}) => ({
+  id: "q1", structure: SECOND, role: "gardien", etat: "en_attente", demandee_le: day(), traitee_le: null, motif: null, ...over,
+});
 
 async function json(route: Route, status: number, body: unknown, delay = 0) {
   await new Promise((resolve) => setTimeout(resolve, delay));
@@ -71,7 +81,7 @@ async function json(route: Route, status: number, body: unknown, delay = 0) {
 
 /** Fausse base et faux catalogue. */
 async function mock(page: Page, over: Partial<Base> = {}): Promise<Base> {
-  const base: Base = { habilitations: [habilitation()], rows: [], calls: [], down: new Set(), lost: new Set(), refuse: new Set(), capped: new Set(), moved: {}, catalogueDown: false, revoked: false, delay: 0, ...over };
+  const base: Base = { habilitations: [habilitation()], rows: [], calls: [], down: new Set(), lost: new Set(), refuse: new Set(), capped: new Set(), moved: {}, catalogueDown: false, revoked: false, delay: 0, requests: [], errors: {}, ...over };
   const points = packPoints([hut(FIRST, "Refuge Fictif des Essais"), hut(SECOND, "Cabane Imaginaire"), hut(THIRD, "Gîte Inventé")]);
   await page.route("**/data/refuges/points.json", async (route) => {
     await base.catalogueHeld;
@@ -88,6 +98,18 @@ async function mock(page: Page, over: Partial<Base> = {}): Promise<Base> {
     base.calls.push({ name, args });
     if (base.down.has(name)) return json(route, 500, { message: "panne fictive" }, base.delay);
     if (base.capped.has(name)) return json(route, 400, { code: "P0001", message: "refuge_trop" });
+    if (base.errors[name]) return json(route, 400, { code: "P0001", message: base.errors[name] });
+    if (name === "refuge_mes_demandes") await base.heldRequests;
+    if (name === "refuge_mes_demandes") return json(route, 200, base.requests);
+    if (name === "refuge_demander") {
+      base.requests.unshift(request({ id: `q-${base.calls.length}`, structure: args.p_structure, role: args.p_role }));
+      if (base.lost.has(name)) return json(route, 500, { message: "réponse perdue" });
+      return json(route, 200, { id: base.requests[0].id }, base.delay);
+    }
+    if (name === "refuge_annuler_demande") {
+      Object.assign(base.requests.find((r) => r.id === args.p_demande)!, { etat: "annulee", traitee_le: day() });
+      return json(route, 200, null, base.delay);
+    }
     const refused = () => json(route, 403, { code: "42501", message: "refuge_non_habilite" });
     if (name === "refuge_declarer" && base.heldWrite && args.p_structure === FIRST) {
       await base.heldWrite;
@@ -152,7 +174,7 @@ async function open(page: Page, over: Partial<Base> = {}) {
 }
 
 const field = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
-const writes = (base: Base) => base.calls.filter((c) => !["refuge_mon_espace", "refuge_mes_declarations", "refuge_declarations_publiques"].includes(c.name));
+const writes = (base: Base) => base.calls.filter((c) => !["refuge_mon_espace", "refuge_mes_declarations", "refuge_declarations_publiques", "refuge_mes_demandes"].includes(c.name));
 const press = (page: Page, group: string, name: string) => field(page, group).getByRole("button", { name, exact: true }).click();
 
 test("non connecté : un lien vers le compte, aucune demande à la base, page hors des moteurs", async ({ page }) => {
@@ -160,6 +182,7 @@ test("non connecté : un lien vers le compte, aucune demande à la base, page ho
   await page.goto("/fr/refuges/gardien");
   await expect(page.getByRole("heading", { level: 1, name: "Mes refuges" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Aller à la page Compte" })).toHaveAttribute("href", "/fr/compte");
+  await expect(page.getByText("Connecte-toi pour déclarer l’état de ton refuge ou demander ton rattachement.")).toBeVisible();
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   expect(base.calls).toEqual([]);
 });
@@ -178,7 +201,221 @@ test("connecté sans habilitation : ce qu'il faut, sans promesse", async ({ page
   await open(page, { habilitations: [] });
   await expect(page.getByText("Aucun refuge n’est rattaché à ce compte.")).toBeVisible();
   await expect(page.getByText(USER.email, { exact: false })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Demander mon rattachement" })).toBeVisible();
+  await expect(page.getByText("le site ne permet pas")).toHaveCount(0);
 });
+
+const ask = (page: Page) => page.getByRole("form", { name: "Demander mon rattachement" });
+const send = (page: Page) => ask(page).getByRole("button", { name: "Envoyer ma demande" });
+
+async function fill(page: Page, name = "imaginaire", role = "Gardien") {
+  const form = ask(page);
+  await form.getByLabel("Chercher ton refuge").fill(name);
+  await form.getByRole("button", { name: /^Choisir Cabane Imaginaire/ }).click();
+  await form.getByRole("radio", { name: role }).check();
+}
+
+test("demande : rien de coché d'avance, ce qui est vu dit avant l'envoi, puis elle apparaît dans « Mes demandes »", async ({ page }) => {
+  const base = await open(page, { habilitations: [] });
+  const form = ask(page);
+  await expect(form.getByRole("radio", { checked: true })).toHaveCount(0);
+  for (const text of [USER.email, "Le message est effacé après la réponse.", "Aucun e-mail n’est envoyé"]) await expect(form).toContainText(text);
+  await send(page).click();
+  await expect(form).toContainText("Choisis un refuge dans la liste.");
+  await form.getByLabel("Chercher ton refuge").fill("imaginaire");
+  await form.getByRole("button", { name: /^Choisir Cabane Imaginaire/ }).click();
+  await expect(form).toContainText("Refuge choisi : Cabane Imaginaire");
+  await send(page).click();
+  await expect(form).toContainText("Coche ton rôle.");
+  await form.getByRole("radio", { name: "Gestionnaire" }).check();
+  await form.getByLabel("Ton lien avec le refuge (facultatif)").fill("Appelle-moi au 06 12 34 56 78.");
+  await send(page).click();
+  await expect(form).toContainText("Message refusé");
+  expect(writes(base)).toEqual([]);
+  await form.getByLabel("Ton lien avec le refuge (facultatif)").fill("  Je garde ce refuge fictif l’été.  ");
+  await send(page).click();
+  await expect(page.getByRole("status").filter({ hasText: "Demande envoyée" })).toBeFocused();
+  expect(writes(base).map((c) => [c.name, c.args])).toEqual([
+    ["refuge_demander", { p_structure: SECOND, p_role: "gestionnaire", p_message: "Je garde ce refuge fictif l’été." }],
+  ]);
+  const mine = page.getByRole("region", { name: "Mes demandes" }).getByRole("listitem");
+  for (const text of ["Cabane Imaginaire", "Gestionnaire", "En attente", declaredDay(day())]) await expect(mine).toContainText(text);
+  await expect(form.getByRole("radio", { checked: true })).toHaveCount(0);
+  await expect(form.getByLabel("Ton lien avec le refuge (facultatif)")).toHaveValue("");
+});
+
+test("demande sans message : envoyée avec null", async ({ page }) => {
+  const base = await open(page, { habilitations: [] });
+  await fill(page);
+  await send(page).click();
+  await expect(page.getByRole("status").filter({ hasText: "Demande envoyée" })).toBeVisible();
+  expect(writes(base)[0].args).toEqual({ p_structure: SECOND, p_role: "gardien", p_message: null });
+});
+
+for (const [code, text] of [
+  ["demande_en_cours", "Une demande est déjà en attente pour ce refuge."],
+  ["deja_habilite", "Ce compte a déjà ce rôle sur ce refuge."],
+  ["trop_de_demandes", "Trop de demandes : 5 en attente au plus, 10 sur 24 heures."],
+]) {
+  test(`demande refusée par la base (${code}) : dit, la saisie reste`, async ({ page }) => {
+    await open(page, { habilitations: [], errors: { refuge_demander: code } });
+    await fill(page);
+    await send(page).click();
+    await expect(page.getByRole("status").filter({ hasText: text })).toBeFocused();
+    await expect(page.getByText("Demande envoyée")).toHaveCount(0);
+    await expect(ask(page).getByRole("radio", { name: "Gardien" })).toBeChecked();
+    await expect(ask(page)).toContainText("Refuge choisi : Cabane Imaginaire");
+  });
+}
+
+test("demande : réponse perdue, « Mes demandes » est relue et montre ce qui est parti", async ({ page }) => {
+  await open(page, { habilitations: [], lost: new Set(["refuge_demander"]) });
+  await fill(page);
+  await send(page).click();
+  await expect(page.getByRole("status").filter({ hasText: "La base n’a pas répondu" })).toBeFocused();
+  await expect(page.getByRole("region", { name: "Mes demandes" }).getByRole("listitem")).toContainText("En attente");
+});
+
+test("annuler une demande en deux temps, au clavier", async ({ page }) => {
+  const base = await open(page, { habilitations: [], requests: [request()] });
+  const item = page.getByRole("region", { name: "Mes demandes" }).getByRole("listitem");
+  const cancel = item.getByRole("button", { name: "Annuler la demande" });
+  await cancel.focus();
+  await page.keyboard.press("Enter");
+  await expect(item.getByRole("button", { name: "Garder la demande" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(cancel).toBeFocused();
+  expect(writes(base)).toEqual([]);
+  await cancel.click();
+  await item.getByRole("button", { name: "Confirmer l’annulation" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Demande annulée." })).toBeFocused();
+  await expect(item).toContainText("Annulée");
+  await expect(item.getByRole("button")).toHaveCount(0);
+  expect(writes(base).map((c) => [c.name, c.args])).toEqual([["refuge_annuler_demande", { p_demande: "q1" }]]);
+});
+
+test("demandes traitées : état, date et motif", async ({ page }) => {
+  await open(page, {
+    habilitations: [],
+    requests: [request({ etat: "refusee", traitee_le: day(), motif: "Lien fictif non vérifié." }), request({ id: "q2", structure: THIRD, etat: "acceptee", traitee_le: day() })],
+  });
+  const items = page.getByRole("region", { name: "Mes demandes" }).getByRole("listitem");
+  for (const text of ["Cabane Imaginaire", "Refusée", "Motif : Lien fictif non vérifié."]) await expect(items.first()).toContainText(text);
+  await expect(items.nth(1)).toContainText("Acceptée");
+  await expect(items.getByRole("button")).toHaveCount(0);
+});
+
+test("demandes illisibles : dit, puis « Réessayer »", async ({ page }) => {
+  const base = await open(page, { habilitations: [], requests: [request()], down: new Set(["refuge_mes_demandes"]) });
+  await expect(page.getByText("Tes demandes n’ont pas pu être lues.")).toBeVisible();
+  base.down.clear();
+  await page.getByRole("button", { name: "Réessayer" }).press("Enter");
+  await expect(page.getByRole("region", { name: "Mes demandes" }).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Mes demandes" })).toBeFocused();
+});
+
+test("demandes illisibles puis liste vide : le clavier va au titre de la page", async ({ page }) => {
+  const base = await open(page, { habilitations: [], down: new Set(["refuge_mes_demandes"]) });
+  await expect(page.getByText("Tes demandes n’ont pas pu être lues.")).toBeVisible();
+  base.down.clear();
+  await page.getByRole("button", { name: "Réessayer" }).press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+test("demandes en cours de lecture : dit", async ({ page }) => {
+  let release!: () => void;
+  await open(page, { habilitations: [], requests: [request()], heldRequests: new Promise<void>((resolve) => (release = resolve)) });
+  await expect(page.getByText("Chargement de tes demandes…")).toBeVisible();
+  release();
+  await expect(page.getByRole("region", { name: "Mes demandes" })).toBeVisible();
+  await expect(page.getByText("Chargement de tes demandes…")).toHaveCount(0);
+});
+
+test("demande acceptée pendant que la page est ouverte : le refuge arrive sans recharger", async ({ page }) => {
+  const base = await open(page, { habilitations: [], requests: [request({ structure: FIRST }), request({ id: "q2", structure: THIRD })] });
+  const items = page.getByRole("region", { name: "Mes demandes" }).getByRole("listitem");
+  await expect(items).toHaveCount(2);
+  Object.assign(base.requests[0], { etat: "acceptee", traitee_le: day() });
+  base.habilitations = [habilitation()];
+  await items.nth(1).getByRole("button", { name: "Annuler la demande" }).click();
+  await items.nth(1).getByRole("button", { name: "Confirmer l’annulation" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Refuge Fictif des Essais" })).toBeVisible();
+  await expect(page.getByText("Aucun refuge n’est rattaché à ce compte.")).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Demande annulée." })).toBeFocused();
+  await expect(ask(page)).toBeVisible();
+});
+
+test("demande : un refus du formulaire efface le dernier envoi et donne le clavier au champ", async ({ page }) => {
+  await open(page, { habilitations: [] });
+  await fill(page);
+  await send(page).click();
+  await expect(page.getByRole("status").filter({ hasText: "Demande envoyée" })).toBeFocused();
+  await expect(ask(page)).not.toContainText("Refuge choisi");
+  await send(page).click();
+  await expect(ask(page)).toContainText("Choisis un refuge dans la liste.");
+  await expect(page.getByText("Demande envoyée")).toHaveCount(0);
+  await expect(ask(page).getByLabel("Chercher ton refuge")).toBeFocused();
+  await ask(page).getByLabel("Chercher ton refuge").fill("imaginaire");
+  await ask(page).getByRole("button", { name: /^Choisir Cabane Imaginaire/ }).click();
+  await send(page).click();
+  await expect(ask(page).getByRole("radio", { name: "Gardien" })).toBeFocused();
+  await ask(page).getByRole("radio", { name: "Gardien" }).check();
+  await ask(page).getByLabel("Ton lien avec le refuge (facultatif)").fill("ok");
+  await send(page).click();
+  await expect(ask(page).getByLabel("Ton lien avec le refuge (facultatif)")).toBeFocused();
+});
+
+test("demande : le rôle tenu sous l'ancienne fiche d'un refuge réuni ne se redemande pas", async ({ page }) => {
+  const base = await open(page, { habilitations: [habilitation(OLD)], moved: { [OLD]: SECOND } });
+  await page.getByRole("button", { name: "Demander un autre refuge" }).click();
+  await fill(page);
+  await send(page).click();
+  await expect(ask(page)).toContainText("Ce compte a déjà ce rôle sur ce refuge.");
+  expect(writes(base)).toEqual([]);
+  await ask(page).getByRole("radio", { name: "Gestionnaire" }).check();
+  await send(page).click();
+  await expect(page.getByRole("status").filter({ hasText: "Demande envoyée" })).toBeVisible();
+});
+
+test("demande sans catalogue : dit, jamais de formulaire muet, puis « Réessayer »", async ({ page }) => {
+  const base = await open(page, { habilitations: [], catalogueDown: true });
+  await expect(page.getByText("Le catalogue des refuges n’a pas pu être chargé : aucun refuge ne peut être choisi.")).toBeVisible();
+  await expect(ask(page)).toHaveCount(0);
+  base.catalogueDown = false;
+  await page.getByRole("button", { name: "Réessayer" }).click();
+  await expect(ask(page)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+test("avec un refuge : la demande est repliée sous le contenu", async ({ page }) => {
+  await open(page);
+  await expect(field(page, "Ouverture du refuge")).toBeVisible();
+  await expect(ask(page)).toHaveCount(0);
+  const unfold = page.getByRole("button", { name: "Demander un autre refuge" });
+  await expect(unfold).toHaveAttribute("aria-expanded", "false");
+  await unfold.click();
+  await expect(unfold).toHaveAttribute("aria-expanded", "true");
+  await expect(ask(page)).toBeVisible();
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`demande, écran ${colorScheme}`, () => {
+    test.use({ colorScheme });
+    test("axe sans violation, cibles de 44 px, aucun défilement horizontal à 360 px", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await open(page, { habilitations: [], requests: [request(), request({ id: "q2", structure: THIRD, etat: "refusee", traitee_le: day(), motif: LONG.slice(0, 300) })] });
+      await ask(page).getByLabel("Chercher ton refuge").fill("i");
+      await expect(ask(page).getByRole("button", { name: /^Choisir / }).first()).toBeVisible();
+      for (const target of await page.locator(".gardien").locator("button, input[type=search], .gardien-choix label, textarea").all()) {
+        expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+      await settled(page);
+      const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      expect(result.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
+    });
+  });
+}
 
 test("base en panne : dit, puis « Réessayer »", async ({ page }) => {
   const base = await open(page, { down: new Set(["refuge_mon_espace"]) });
@@ -1237,6 +1474,12 @@ test("captures de l'espace gardien", async ({ page }) => {
   await page.reload();
   await expect(page.getByText("Aucun refuge n’est rattaché à ce compte.")).toBeVisible();
   await shot("sans-droit");
+  base.requests = [request(), request({ id: "q2", structure: THIRD, etat: "refusee", traitee_le: day(), motif: "Lien fictif non vérifié." })];
+  await page.reload();
+  await ask(page).getByLabel("Chercher ton refuge").fill("i");
+  await expect(ask(page).getByRole("button", { name: /^Choisir / }).first()).toBeVisible();
+  await shot("demande");
+  base.requests = [];
   // Deux fermetures en cours, puis une saisie de même début que l'une : la base la remplacerait.
   base.habilitations = [habilitation()];
   base.rows = [row("ouverture", "ferme", { id: "longue", debut: day(-5), fin: day(30) }), row("ouverture", "ferme", { id: "jour", fin: day(3) })];
