@@ -86,7 +86,7 @@ describe("champs du modèle", () => {
 
   it.each([
     ["lits", "24", "Lits indiqués", "24", null],
-    ["capaciteHiver", "8", "Capacité du local d’hiver", "8 places", null],
+    ["capaciteHiver", "8", "Capacité du local d’hiver", "8 places", "Cela ne dit ni quand il est ouvert ni s’il y reste de la place."],
     ["cuisine", "oui", "Cuisine", "Oui", "La source ne dit pas si elle est en libre usage ni ce qu’elle contient."],
     ["cuisine", "non", "Cuisine", "Non", null],
     ["chiens", "admis", "Chiens", "Admis", "Cela ne dit rien des dortoirs ni des règles autour du lieu."],
@@ -121,11 +121,20 @@ describe("champs du modèle", () => {
     expect(label("capaciteHiver", "1")).toContain("<dd>1 place<small>");
   });
 
+  it("capacité d'hiver trop ancienne ou contredite : aucune phrase de limite", () => {
+    const at = (value: string, sourceDate: string) => claim({ field: "capaciteHiver", value, ...imported, sourceDate });
+    for (const html of [render(at("12", "2023-03-01")), render(at("12", "2026-03-01"), at("8", "2026-03-01"))]) {
+      expect(html).toContain("<dt>Capacité du local d’hiver</dt>");
+      expect(html).not.toContain("ni quand il est ouvert");
+    }
+  });
+
   it("local d'hiver « Non » avec une capacité : la contradiction est dite sous la capacité", () => {
     const denied = "La source se contredit : elle écrit aussi qu’il n’y a pas de local d’hiver.";
+    const limit = "<small>Cela ne dit ni quand il est ouvert ni s’il y reste de la place.</small>";
     const capacity = claim({ field: "capaciteHiver", value: "12", ...imported });
     const room = (value: string) => claim({ field: "espaceHiverExistant", value, ...imported });
-    expect(render(capacity, room("non"))).toContain(`12 places${"<small>OpenStreetMap, fiche modifiée le 1er mars 2026</small>"}<small>${denied}</small>`);
+    expect(render(capacity, room("non"))).toContain(`12 places<small>OpenStreetMap, fiche modifiée le 1er mars 2026</small>${limit}<small>${denied}</small>`);
     expect(render(capacity, room("oui"))).not.toContain(denied);
     expect(render(capacity)).not.toContain(denied);
     expect(render(room("non"))).not.toContain(denied);

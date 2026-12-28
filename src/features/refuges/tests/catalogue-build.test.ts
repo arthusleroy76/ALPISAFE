@@ -48,6 +48,34 @@ describe("assemblage du catalogue", () => {
     expect(merged.structures.map((s) => [s.category, s.claims.map((c) => c.field)])).toEqual([["refuge", ["lits"]]]);
   });
 
+  it("capacité d'hiver plus grande que la capacité : aucun des deux nombres n'est publié, la fiche est listée", () => {
+    const one = (tags: Record<string, string>) =>
+      build([cell("N45E006", response("FR", { ...hut(1, 45.3, 6.3, "Refuge G"), tags: { tourism: "alpine_hut", name: "Refuge G", ...tags } }))]);
+    const values = (result: ReturnType<typeof one>) => result.structures[0].claims.map((c) => `${c.field}=${c.value}`).sort();
+    const over = one({ capacity: "4", "capacity:winter_room": "176", beds: "20" });
+    expect(values(over)).toEqual(["lits=20"]);
+    expect(over.withheld).toEqual([{ id: over.structures[0].id, name: "Refuge G", refs: ["node/1"], capacite: ["4"], capaciteHiver: ["176"] }]);
+    // Une seule des deux capacités d'hiver dépasse : tout est retiré.
+    const two = one({ capacity: "20", "capacity:winter_room": "12", "winter_room:capacity": "27" });
+    expect(values(two)).toEqual([]);
+    expect(two.withheld).toMatchObject([{ capacite: ["20"], capaciteHiver: ["12", "27"] }]);
+    const equal = one({ capacity: "60", "capacity:winter_room": "60" });
+    expect(values(equal)).toEqual(["capacite=60", "capaciteHiver=60"]);
+    const alone = one({ "capacity:winter_room": "12" });
+    expect(values(alone)).toEqual(["capaciteHiver=12"]);
+    expect([...equal.withheld, ...alone.withheld]).toEqual([]);
+  });
+
+  it("la règle vient après la réunion des doublons", () => {
+    const object = (id: number, tags: Record<string, string>) => ({ ...hut(id, 45.3, 6.3, "Refuge H"), tags: { name: "Refuge H", tourism: "alpine_hut", ...tags } });
+    const merged = buildCatalogue({
+      read: [cell("N45E006", response("FR", object(1, { capacity: "10" }), object(2, { "capacity:winter_room": "30" })))],
+      unread: [], previous: [], contours: [], today: TODAY, decisions: [{ decision: "meme", garder: "node/1", autre: "node/2" }],
+    });
+    expect(merged.structures.map((s) => s.claims)).toEqual([[]]);
+    expect(merged.withheld).toMatchObject([{ refs: ["node/1", "node/2"], capacite: ["10"], capaciteHiver: ["30"] }]);
+  });
+
   it("range par case et compte par pays", () => {
     expect(first.index.cells).toEqual({ N45E006: 1, N45E007: 1 });
     expect(first.index.counts).toEqual({ total: 2, missing: 0, byCountry: { FR: 1, IT: 2 } });

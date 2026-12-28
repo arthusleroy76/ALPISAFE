@@ -129,6 +129,12 @@ const twoValues = READ_FIELDS.map((field) => [field, all.filter((s) => valuesOf(
 const ko = (bytes) => `${(bytes / 1024).toFixed(0)} Ko`;
 const [biggestCell, biggest] = [...weights].sort((a, b) => b[1] - a[1])[0] ?? ["aucune", 0];
 const { added, missing: gone, returned, retired } = catalogue.changes;
+const placesOf = (s, field) => s.claims.filter((claim) => claim.source === "osm" && claim.field === field).map((claim) => claim.value);
+const osmRefs = (s) => s.references.filter((r) => r.source === "osm").map((r) => r.ref);
+const equalPlaces = all.filter((s) => s.category === "refuge").flatMap((s) => {
+  const same = placesOf(s, "capaciteHiver").filter((value) => placesOf(s, "capacite").includes(value));
+  return same.length ? [[s.name ?? "sans nom", osmRefs(s).join(", "), same.join(", ")]] : [];
+}).sort((a, b) => a[0].localeCompare(b[0], "fr"));
 
 writeWhole("docs/refuges/rapport-import.md", `# Catalogue des refuges et abris : rapport d'import du ${today}
 
@@ -177,6 +183,17 @@ ${table(["Champ", "Valeur", "Fiches"], readValues)}
 Un champ qui porte deux valeurs différentes est compté dans chacune ; la fiche dit alors que la source se contredit.
 
 ${table(["Champ à deux valeurs", "Fiches"], twoValues)}
+
+## Nombres retenus pour vérification
+
+Quand une capacité du local d'hiver lue dans OpenStreetMap dépasse la capacité lue dans OpenStreetMap pour la même fiche, aucun des deux nombres n'est publié : la source se contredit et rien ne dit lequel est faux. Le reste de la fiche est gardé.
+
+${catalogue.withheld.length ? table(["Fiche", "Objet OpenStreetMap", "Capacité", "Capacité du local d'hiver"], catalogue.withheld.map((entry) =>
+  [`${entry.id} ${entry.name ?? "sans nom"}`, entry.refs.join(", "), entry.capacite.join(", "), entry.capaciteHiver.join(", ")])) : "Aucune fiche."}
+
+Fiches de nature « refuge » dont la capacité du local d'hiver égale la capacité : ${equalPlaces.length}. Rien n'est retiré. Une telle égalité est plausible pour une cabane ouverte toute l'année sans gardien, à vérifier à la source pour un refuge gardé en saison.
+
+${table(["Nom", "Objet OpenStreetMap", "Nombre"], equalPlaces)}
 
 ## Doublons
 

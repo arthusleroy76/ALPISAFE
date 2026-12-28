@@ -238,6 +238,7 @@ const FIELDS = [
     id: "r6ce9d3bc8055", name: "Tierberglihütte SAC", modified: "3 août 2026",
     lines: [
       ["Lits indiqués", "70", null],
+      ["Capacité du local d’hiver", "6 places", "Cela ne dit ni quand il est ouvert ni s’il y reste de la place."],
       ["Repas", "Oui", "La source ne dit pas à quelles dates."],
       ["Chiens", "Sur demande", "Cela ne dit rien des dortoirs ni des règles autour du lieu."],
       ["Espèces", "Acceptées", null],

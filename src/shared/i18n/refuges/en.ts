@@ -34,6 +34,7 @@ export const en: RefugesWords = {
   },
   limits: {
     espaceHiverExistant: { oui: "This does not mean it is available." },
+    capaciteHiver: "This does not say when it is open or whether any places are left.",
     cuisine: { oui: "The source does not say whether anyone may use it, or what is in it." },
     chiens: { admis: "This says nothing about the dormitories or about rules in the surrounding area.", laisse: "This says nothing about the dormitories or about rules in the surrounding area.", "sur-demande": "This says nothing about the dormitories or about rules in the surrounding area." },
     nuitee: { gratuite: "A contribution or a donation may be asked for." },

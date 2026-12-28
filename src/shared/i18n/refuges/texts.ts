@@ -98,7 +98,10 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     when,
     facts: words.facts,
     /** Ce que la valeur ne dit pas. */
-    limit: (field: ClaimField, value: string) => (words.limits as Partial<Record<ClaimField, Record<string, string>>>)[field]?.[value],
+    limit: (field: ClaimField, value: string) => {
+      const limit = (words.limits as Partial<Record<ClaimField, string | Record<string, string>>>)[field];
+      return typeof limit === "string" ? limit : limit?.[value];
+    },
     unknownFacts: (fields: ClaimField[]) => list(fields.map((field) => inline(words.facts[field as keyof typeof words.facts]))),
     valueOf,
     contradiction: (values: string) => fill(page.contradiction, { values }),

@@ -36,9 +36,10 @@ export const fr = {
     nuitee: { payante: "Payante", gratuite: "Gratuite" },
     reservationPossible: { membres: "Pour les membres seulement" },
   },
-  /** Ce qu'une valeur actuelle ne dit pas, écrit sous elle. */
+  /** Ce qu'une valeur actuelle ne dit pas, écrit sous elle : par valeur, ou une phrase pour tout le champ (un nombre). */
   limits: {
     espaceHiverExistant: { oui: "Cela ne dit pas qu’il est disponible." },
+    capaciteHiver: "Cela ne dit ni quand il est ouvert ni s’il y reste de la place.",
     cuisine: { oui: "La source ne dit pas si elle est en libre usage ni ce qu’elle contient." },
     chiens: { admis: "Cela ne dit rien des dortoirs ni des règles autour du lieu.", laisse: "Cela ne dit rien des dortoirs ni des règles autour du lieu.", "sur-demande": "Cela ne dit rien des dortoirs ni des règles autour du lieu." },
     nuitee: { gratuite: "Une participation ou un don peut être demandé." },

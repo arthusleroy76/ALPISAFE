@@ -62,6 +62,17 @@ const UNSTAFFED: Category[] = ["cabane", "abri", "bivouac"];
 export const fitsNature = ({ field, value }: Pick<Claim, "field" | "value">, category: Category) =>
   UNSTAFFED.includes(category) || !(field === "cuisine" || (field === "nuitee" && value === "gratuite") || (field === "fermeACle" && value === "non"));
 
+/**
+ * Dans une fiche, une capacité du local d'hiver plus grande qu'une capacité, lues toutes deux dans OpenStreetMap : la
+ * source se contredit et rien ne dit quel nombre est faux, aucun des deux n'est publié.
+ */
+export function withoutIncoherentPlaces(claims: Claim[]): { claims: Claim[]; withheld: Claim[] } {
+  const places = (claim: Claim) => claim.source === "osm" && (claim.field === "capacite" || claim.field === "capaciteHiver");
+  const numbers = (field: ClaimField) => claims.filter((claim) => places(claim) && claim.field === field).map((claim) => Number(claim.value));
+  if (!(Math.max(...numbers("capaciteHiver")) > Math.min(...numbers("capacite")))) return { claims, withheld: [] };
+  return { claims: claims.filter((claim) => !places(claim)), withheld: claims.filter(places) };
+}
+
 export type Reliability = "confirme" | "declare" | "a-actualiser" | "signalement" | "inconnu";
 
 export type State = { value: string; reliability: Reliability; claim: Claim | null; lastKnown: Claim | null };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readState, STATE_VALUES, VALID_DAYS, type Claim } from "@/features/refuges/logique/catalogue/claims";
+import { readState, STATE_VALUES, VALID_DAYS, type Claim, withoutIncoherentPlaces } from "@/features/refuges/logique/catalogue/claims";
 import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 
 const TODAY = "2026-12-25";
@@ -121,5 +121,18 @@ describe("état d'une structure", () => {
 
   it("une valeur hors liste est ignorée", () => {
     expect(readState(hut(claim({ field: "ouverture", value: "peut-etre" })), "ouverture", TODAY).reliability).toBe("inconnu");
+  });
+});
+
+describe("nombres incohérents", () => {
+  const places = (field: "capacite" | "capaciteHiver", value: string, source: "osm" | "refuges.info" = "osm") => claim({ field, value, source });
+
+  it("une capacité d'une autre source n'est ni comparée ni retirée", () => {
+    const outside = [places("capacite", "4", "refuges.info"), places("capaciteHiver", "176")];
+    expect(withoutIncoherentPlaces(outside)).toEqual({ claims: outside, withheld: [] });
+    const other = places("capaciteHiver", "99", "refuges.info");
+    const mixed = withoutIncoherentPlaces([other, places("capacite", "4"), places("capaciteHiver", "5")]);
+    expect(mixed.claims).toEqual([other]);
+    expect(mixed.withheld.map((c) => c.value)).toEqual(["4", "5"]);
   });
 });

@@ -50,6 +50,17 @@ describe("mots qui trompaient", () => {
     for (const limit of Object.values(en.limits.chiens)) expect(limit).toBe("This says nothing about the dormitories or about rules in the surrounding area.");
   });
 
+  it.each(LOCALES)("%s : sous la capacité d'hiver, ni période ni places libres promises", (locale) => {
+    const sentence = {
+      fr: "Cela ne dit ni quand il est ouvert ni s’il y reste de la place.",
+      en: "This does not say when it is open or whether any places are left.",
+      it: "Questo non dice quando è aperto né se restano posti.",
+      es: "Esto no dice cuándo está abierto ni si quedan plazas.",
+      de: "Das sagt nicht, wann er offen ist und ob noch Plätze frei sind.",
+    };
+    expect(refugesTexts(WORDS[locale], locale).catalogueTexts.limit("capaciteHiver", "6")).toBe(sentence[locale]);
+  });
+
   it.each(LOCALES)("%s : une place s'écrit au singulier", (locale) => {
     const { catalogueTexts } = refugesTexts(WORDS[locale], locale);
     const one = { fr: "1 place", en: "1 place", it: "1 posto", es: "1 plaza", de: "1 Platz" };

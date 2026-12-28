@@ -67,6 +67,12 @@ Règles communes, inchangées : une balise absente ou d'une valeur qui n'est pas
 
 **Nature.** La restriction de nature vaut pour la fiche publiée, après réunion des doublons : aucune fiche de nature « refuge » ne porte `cuisine`, `nuitee=gratuite` ni `fermeACle=non`. Sur un refuge gardé, `kitchen` peut désigner la cuisine du gardien, et « gratuit » ou « non fermé » tromperaient.
 
+**Nombres incohérents.** Quand, dans une même fiche, une capacité du local d'hiver lue dans OpenStreetMap dépasse strictement une capacité lue dans OpenStreetMap, toutes les informations `capacite` et `capaciteHiver` venues d'OpenStreetMap sont retirées : la source se contredit et rien ne dit quel nombre est faux. Le reste de la fiche est gardé. L'égalité n'est pas touchée, ni une capacité d'hiver sans capacité ; une capacité d'une autre source n'est ni comparée ni retirée ; `lits` n'est pas concerné. La règle s'applique après la réunion des doublons, au même endroit que la restriction de nature. L'import liste les fiches touchées dans `docs/refuges/rapport-import.md`, section « Nombres retenus pour vérification ». Au 28/12/2026, trois fiches : Rifugio Capanna Giovanni Gnifetti (4 et 176), Rifugio Tomeo (20 et 27), Rifugio Marco e Rosa (48 et 50).
+
+L'égalité (61 fiches, dont 52 refuges) n'est pas traitée par une règle, car elle est normale pour une cabane ouverte toute l'année sans gardien. Le rapport liste les refuges concernés, à vérifier à la source.
+
+Deux nombres douteux ont été repérés sans être retenus : Rifugio Bosio-Galli (OpenStreetMap : 50 et 50 ; la page <https://www.bergwelten.com/h/rifugio-bosio-galli>, sans date, lue le 28/12/2026, donne un local d'hiver de 6 places) et Rifugio Gerli Porro (60 et 60 ; aucun autre chiffre lu directement). Les retenir demanderait une liste de valeurs écartées à la main, un mécanisme qui n'existe pas : la décision est laissée à la personne.
+
 **Doublons et identifiants.** Les nouveaux champs ne changent pas le choix de la fiche gardée dans une paire. Après l'import : mêmes 7 807 identifiants, aucun ajout, aucune disparition, aucune fiche fondue.
 
 L'état « Réservation » garde la valeur `non-necessaire` : un gardien peut la déclarer. Seule la lecture d'OpenStreetMap change.
@@ -75,7 +81,13 @@ L'état « Réservation » garde la valeur `non-necessaire` : un gardien peut la
 
 - **Services et équipements** : après les lignes actuelles, dans cet ordre quand la source dit quelque chose : Lits indiqués (juste après Capacité), Cuisine, Chiens, Espèces, Carte bancaire, Nuitée. Une valeur trop ancienne s'affiche comme aujourd'hui (« Inconnu », puis la dernière information et sa date). Les nouveaux champs n'entrent pas dans la phrase « Inconnu : … » : la fiche a été raccourcie le 27/12/2026 et un bivouac n'a pas à lister « carte bancaire ».
 - **Ouverture** : « Fermé à clé », après la période habituelle. L'état « Ouverture » n'en est jamais déduit.
-- **Espace hiver** : « Capacité du local d'hiver ». Le filtre « Local d'hiver signalé » ne lit que `winter_room=yes` : son aide dit qu'une capacité écrite sans signalement n'est pas prise.
+- **Espace hiver** : « Capacité du local d'hiver ». Sous une valeur actuelle : « Cela ne dit ni quand il est ouvert ni s’il y reste de la place. » Le filtre « Local d'hiver signalé » ne lit que `winter_room=yes` : son aide dit qu'une capacité écrite sans signalement n'est pas prise. Une capacité seule n'entre pas dans ce filtre, car la balise donne un nombre, pas les mois d'ouverture :
+  - la page <https://wiki.openstreetmap.org/wiki/SAC_hut_metadata_update_process> (modifiée le 25 juin 2026, relue le 28/12/2026) décrit une synchronisation unique des métadonnées d'environ 429 cabanes du Club alpin suisse vers des objets OpenStreetMap existants, avec les correspondances « shelterSleeps | capacity:winter_room | Number of winter room beds » et « hutSleeps | capacity | Number of beds », et aucune information de mois ou de saison ;
+  - la page <https://www.sac-cas.ch/de/huetten-und-touren/sac-tourenportal/tierberglihuette-sac-2147000269/> (sans date, relue le 28/12/2026) donne « Schlafplätze 78, Schutzraum 6 » ; les lignes « Hütte bewartet » et « Schutzraum offen » portent les mêmes mois : fermé en janvier, février, novembre et décembre, partiellement ouvert en mars et octobre, ouvert d'avril à septembre.
+
+  Avant la règle des nombres incohérents, les données du lot comptaient 258 fiches avec une capacité du local d'hiver (CH 204, IT 30, FR 10, AT 6, DE 5, CH et IT 2, LI 1), dont 207 sans aucun signalement `winter_room` ; 113 de ces nombres datent d'une modification de janvier 2025. Après la règle : 255 fiches (CH 203, IT 28, FR 10, AT 6, DE 5, CH et IT 2, LI 1), dont 204 sans signalement et 112 datées de janvier 2025.
+
+  L'avis de l'expert montagne et de son contradicteur (28/12/2026) : la phrase de limite ci-dessus, et le libellé « Capacité du local d'hiver » reste juste (le « Schutzraum » du Club alpin suisse est son local d'hiver).
 - **Réservation** : « Réservation possible : Oui », « Non » ou « Pour les membres seulement ».
 - Une phrase de limite sous une valeur actuelle, par le même mécanisme que « Cela ne dit pas qu'il est disponible » pour le local d'hiver, rangé en table plutôt qu'écrit dans le composant.
 
@@ -84,7 +96,7 @@ Textes français :
 | Champ | Libellé | Valeurs | Phrase de limite |
 |---|---|---|---|
 | `lits` | Lits indiqués | le nombre | aucune |
-| `capaciteHiver` | Capacité du local d'hiver | « N places », « 1 place » | si la source écrit aussi « pas de local d'hiver » : La source se contredit : elle écrit aussi qu'il n'y a pas de local d'hiver. |
+| `capaciteHiver` | Capacité du local d'hiver | « N places », « 1 place » | Cela ne dit ni quand il est ouvert ni s’il y reste de la place. Puis, si la source écrit aussi « pas de local d'hiver » : La source se contredit : elle écrit aussi qu'il n'y a pas de local d'hiver. |
 | `cuisine` | Cuisine | Oui, Non | sous « Oui » : La source ne dit pas si elle est en libre usage ni ce qu'elle contient. |
 | `chiens` | Chiens | Admis, Non admis, Tenus en laisse, Sur demande | sauf « Non admis » : Cela ne dit rien des dortoirs ni des règles autour du lieu. |
 | `especes` | Espèces | Acceptées, Uniquement | aucune |
@@ -111,7 +123,8 @@ Les quatre autres langues (`en`, `it`, `es`, `de`) reçoivent les mêmes mots. A
 ## Ce qui change en ligne
 
 - Les fiches gagnent les lignes ci-dessus quand la source les écrit.
-- « Places en hiver » devient « Capacité du local d'hiver », et 253 fiches de plus l'affichent (5 avant, 258 après).
+- « Places en hiver » devient « Capacité du local d'hiver », et 255 fiches portent une capacité du local d'hiver au lieu de 258 avant la règle des nombres incohérents (5 en ligne avant le lot), chacune avec sa phrase de limite quand la valeur est actuelle.
+- Trois fiches perdent leur capacité, déjà affichée en ligne : Rifugio Capanna Giovanni Gnifetti (4), Rifugio Tomeo (20), Rifugio Marco e Rosa (48). Aucune des trois n'affiche de capacité du local d'hiver.
 - 163 fiches ne montrent plus « Non nécessaire » à la réservation (162 en dernière information, 1 comme valeur actuelle), mais « Réservation possible : Non » (au 28/12/2026 : 21 valeurs actuelles, 142 en dernière information).
 - Un « Repas : Oui » dont l'objet n'a pas été modifié depuis plus de 365 jours devient une dernière information.
 - Les fichiers des cases grossissent ; `points.json` garde son format.
@@ -129,6 +142,12 @@ Les quatre autres langues (`en`, `it`, `es`, `de`) reçoivent les mêmes mots. A
 
 Écrits par Claude. Chaque langue reste fermée en ligne tant qu'une personne qui la parle ne les a pas relus.
 
+- **Limite sous la capacité du local d'hiver** :
+  - français : « Cela ne dit ni quand il est ouvert ni s’il y reste de la place. »
+  - anglais : « This does not say when it is open or whether any places are left. »
+  - italien : « Questo non dice quando è aperto né se restano posti. »
+  - espagnol : « Esto no dice cuándo está abierto ni si quedan plazas. »
+  - allemand : « Das sagt nicht, wann er offen ist und ob noch Plätze frei sind. »
 - **Anglais** : « Card payment », « Beds listed », « Overnight stay » (Paid, Free), « Locked », « Cash » avec la valeur « Cash only », « On a lead », les phrases de limite de la cuisine et de la participation.
 - **Italien** : « Posti letto indicati », « Capienza del locale invernale », « Pernottamento » (A pagamento, Gratuito), « Solo contanti », « Al guinzaglio », « Solo per i soci ».
 - **Espagnol** : « Pernocta » (De pago, Gratuita), « Capacidad del refugio de invierno », « Atados », « Bajo petición », « Solo para socios ».

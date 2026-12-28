@@ -67,4 +67,8 @@ describe("français inchangé", () => {
     expect(t.unknownStates(["gardiennage", "espaceHiver"])).toBe("Information inconnue aujourd’hui pour toutes les structures : ouverture.");
     expect(t.unknownStates(["ouverture", "gardiennage", "espaceHiver"])).toBe("");
   });
+
+  it("la limite de la capacité d’hiver vaut pour tout nombre", () => {
+    expect([1, 6, 176].map((count) => t.limit("capaciteHiver", String(count)))).toEqual(Array(3).fill("Cela ne dit ni quand il est ouvert ni s’il y reste de la place."));
+  });
 });
