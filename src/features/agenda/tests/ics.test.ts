@@ -72,7 +72,8 @@ describe("heure proposée le matin", () => {
 });
 
 describe("rappel avant de créer le fichier", () => {
-  const now = new Date(2027, 1, 13, 19, 0);
+  // Écrit avec son décalage : cette ligne est lue avant que `beforeAll` ne fixe le fuseau.
+  const now = new Date("2027-02-13T19:00:00+01:00");
   it("signale une heure vidée ou illisible", () => {
     expect(reminderProblem("veille", "2027-02-14", "", "07:00", now)).toBe("vide");
     expect(reminderProblem("matin", "2027-02-14", "25:00", "07:00", now)).toBe("vide");
