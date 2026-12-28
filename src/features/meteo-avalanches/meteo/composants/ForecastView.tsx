@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { samePoint, type ShownForecast } from "@/features/meteo-avalanches/meteo/composants/useWeather";
+import { ObservationEntry } from "@/features/communaute/composants/ObservationEntry";
 import { DayProfile } from "@/features/meteo-avalanches/meteo/composants/DayProfile";
 import { DaySlotsList } from "@/features/meteo-avalanches/meteo/composants/DaySlotsList";
 import { ElsewhereLinks, ElsewhereStatus } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
@@ -112,7 +113,14 @@ export function ForecastView() {
   const { place, weather } = useMeteo();
   const [sitesOpened, setSitesOpened] = useState(false);
   const found = useElsewhere(place && sitesOpened ? { lat: place.lat, lng: place.lng } : null);
-  if (!place) return <p className="prep-none">{meteoTexts.noPlace}</p>;
+  if (!place) {
+    return (
+      <>
+        <p className="prep-none">{meteoTexts.noPlace}</p>
+        <ObservationEntry />
+      </>
+    );
+  }
   const point = { lat: place.lat, lng: place.lng };
   const sites = found?.groups.find((group) => group.need === "weather")?.links ?? [];
   const shown = weather.shown && samePoint(weather.shown.point, point) ? weather.shown : null;
@@ -135,6 +143,8 @@ export function ForecastView() {
           <ElsewhereLinks links={sites} />
         </div>
       </details>
+      {/* Le centre d'un massif n'est pas un lieu d'observation : il n'est pas proposé au formulaire. */}
+      <ObservationEntry point={place.kind === "massif" ? null : point} recall={{ kind: "weather", point }} />
     </>
   );
 }

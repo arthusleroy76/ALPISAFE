@@ -61,6 +61,12 @@ describe("filtres du catalogue", () => {
     expect(ids({ winterRoom: true }, list)).toEqual(["recent", "confirme", "ancien-non"]);
   });
 
+  // Conception, « Espace hiver » : la balise donne un nombre de places, pas les mois d'ouverture du local.
+  it("local d'hiver : une capacité seule, même à jour, n'est pas retenue", () => {
+    const list = [point("places", { winterRoom: [claim({ field: "capaciteHiver", value: "8" })] })];
+    expect(ids({ winterRoom: true }, list)).toEqual([]);
+  });
+
   const fresh = point("frais", { claims: [claim({ field: "ouverture", value: "ouvert" })] });
   const old = point("vieux", { claims: [claim({ field: "ouverture", value: "ouvert", confirmedOn: "2026-01-01" })] });
 
@@ -85,4 +91,5 @@ describe("filtres du catalogue", () => {
 it("l'aide du local d'hiver dit l'âge à partir duquel un signalement est écarté", () => {
   expect(VALID_DAYS.espaceHiverExistant).toBe(2 * 365);
   expect(catalogueTexts.winterRoomHint).toContain("plus de 2 ans");
+  expect(catalogueTexts.winterRoomHint).toContain("Une capacité écrite sans signalement n’est pas prise par ce filtre.");
 });
