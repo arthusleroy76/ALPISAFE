@@ -11,7 +11,7 @@ type Options = {
   timeoutMs?: number;
 };
 
-/** Overpass, par le relais du serveur d'AlpiSafe ; rien n'est gardé après la page. */
+/** Overpass, par le relais du serveur d'AlpiSafe, qui garde la réponse 15 min ; la page ne la garde pas après sa fermeture. */
 export function createStops({ provider = configured.routes.osm, fetcher = fetch, timeoutMs = 60_000 }: Options = {}) {
   const find = async (from: LatLng): Promise<StopList> => {
     if (!provider.enabled) return { status: "failed" };

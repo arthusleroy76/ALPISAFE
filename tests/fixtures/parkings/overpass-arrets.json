@@ -2,8 +2,11 @@
 {"type":"node","id":920000001,"lat":45.0461,"lon":6.405,"timestamp":"2025-04-07T10:00:00Z","tags":{"highway":"bus_stop","name":"Arrêt fictif du Hameau des Trois Fontaines et de la Grande Traversée des Alpages Supérieurs, côté route départementale","route_ref":"S7","network":"Réseau fictif","operator":"Autocars fictifs","operator:website":"https://autocars.example/"}},
 {"type":"node","id":920000002,"lat":45.0485,"lon":6.405,"timestamp":"2025-01-15T10:00:00Z","tags":{"highway":"bus_stop"}},
 {"type":"node","id":920000003,"lat":45.052,"lon":6.405,"timestamp":"2024-11-02T10:00:00Z","tags":{"railway":"halt","name":"Halte fictive"}},
+{"type":"way","id":920000004,"center":{"lat":45.056,"lon":6.405},"timestamp":"2025-02-01T10:00:00Z","tags":{"public_transport":"platform","bus":"yes","name":"Quai fictif"}},
 {"type":"relation","id":930000001,"tags":{"type":"route","route":"bus","ref":"N2","opening_hours":"Jul-Aug","network":"Réseau fictif"}},
 {"type":"node","id":920000001},
 {"type":"relation","id":930000002,"tags":{"type":"route","route":"train","ref":"TER fictif","operator":"Chemins de fer fictifs"}},
-{"type":"node","id":920000003}
+{"type":"node","id":920000003},
+{"type":"relation","id":930000003,"tags":{"type":"route","route":"bus","ref":"Q4"}},
+{"type":"way","id":920000004}
 ]}

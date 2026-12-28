@@ -14,7 +14,7 @@ const SAME_PLATFORM_M = 30;
 /** Les seules relations lues comme des lignes : un sentier qui passe par une gare n'en est pas une. */
 const LINE_ROUTES = "bus|trolleybus|share_taxi|train|light_rail|tram|funicular|ferry";
 
-export type StopKind = "station" | "halt" | "bus_station" | "lift" | "bus";
+export type StopKind = "station" | "halt" | "bus_station" | "lift" | "tram" | "ferry" | "bus";
 
 export type Stop = LatLng & {
   id: number;
@@ -42,6 +42,8 @@ export const stopsQuery = ({ lat, lng }: LatLng) => {
     `nwr(${around})["amenity"="bus_station"]`,
     `nwr(${around})["railway"~"^(station|halt)$"]`,
     `nwr(${around})["aerialway"="station"]`,
+    `nwr(${around})["railway"="tram_stop"]`,
+    `nwr(${around})["amenity"="ferry_terminal"]`,
   ].join(";");
   const lines = `["type"="route"]["route"~"^(${LINE_ROUTES})$"]`;
   return `[out:json][timeout:25];(${stops};)->.stops;.stops out meta center;(rel(bn.stops)${lines};rel(bw.stops)${lines};)->.lines;foreach.lines->.line(.line out tags;(node.stops(r.line);way.stops(r.line););out ids;);`;
@@ -52,12 +54,15 @@ const KINDS: Array<[StopKind, (tags: Record<string, unknown>) => boolean]> = [
   ["halt", (tags) => tags.railway === "halt"],
   ["bus_station", (tags) => tags.amenity === "bus_station"],
   ["lift", (tags) => tags.aerialway === "station"],
+  ["tram", (tags) => tags.railway === "tram_stop"],
+  ["ferry", (tags) => tags.amenity === "ferry_terminal"],
   ["bus", (tags) => tags.highway === "bus_stop" || (tags.public_transport === "platform" && tags.bus === "yes")],
 ];
 
 const list = (value: unknown) => text(value).split(";").map((part) => part.trim()).filter(Boolean);
 const distinct = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
-const webAddress = (...values: unknown[]) => values.map(text).find((value) => /^https?:\/\/\S+$/i.test(value)) ?? null;
+/** Une clé peut porter plusieurs adresses (« a ; b ») : la première en http(s), clé par clé. */
+const webAddress = (...values: unknown[]) => values.flatMap(list).find((value) => /^https?:\/\/\S+$/i.test(value)) ?? null;
 const key = (element: Record<string, unknown>) => `${text(element.type)}/${number(element.id)}`;
 
 function readStop(element: Record<string, unknown>, from: LatLng): Stop[] {
@@ -83,11 +88,10 @@ function readStop(element: Record<string, unknown>, from: LatLng): Stop[] {
   }];
 }
 
-/** Une ligne saisonnière le dit parfois elle-même : sa période est recopiée telle quelle. */
+/** `opening_hours` d'une ligne n'est pas repris : il porte souvent des heures de passage. */
 function addLine(stop: Stop, tags: Record<string, unknown>) {
   const label = text(tags.ref) || text(tags.name);
-  const period = text(tags.opening_hours);
-  if (label) stop.lines.push(period ? `${label} (période déclarée : ${period})` : label);
+  if (label) stop.lines.push(label);
   stop.networks.push(...list(tags.network));
   stop.operators.push(...list(tags.operator));
   stop.website ??= webAddress(tags["operator:website"], tags["network:website"], tags.website);

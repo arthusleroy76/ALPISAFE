@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createStops } from "@/features/parkings/donnees/stops";
 import { parseStops, stopsQuery, STOPS_SHOWN } from "@/features/parkings/logique/stops";
 import { overpassQuery, overpassRequest } from "@/shared/osm/osm-server";
+import { frStops } from "@/shared/i18n/fr-arrets";
 
 const from = { lat: 45.05, lng: 6.4 };
 const provider = { enabled: true, url: "https://overpass.example/api/interpreter" };
@@ -19,7 +20,7 @@ describe("stopsQuery", () => {
   it("reprend le rayon et l'arrondi des parkings, en une seule requête bornée", () => {
     expect(query).toContain("around:1500,45.05,6.4)");
     expect(query.match(/\[out:json\]\[timeout:25\]/g)).toHaveLength(1);
-    for (const filter of ['["highway"="bus_stop"]', '["public_transport"="platform"]["bus"="yes"]', '["amenity"="bus_station"]', '["railway"~"^(station|halt)$"]', '["aerialway"="station"]']) {
+    for (const filter of ['["highway"="bus_stop"]', '["public_transport"="platform"]["bus"="yes"]', '["amenity"="bus_station"]', '["railway"~"^(station|halt)$"]', '["aerialway"="station"]', '["railway"="tram_stop"]', '["amenity"="ferry_terminal"]']) {
       expect(query).toContain(filter);
     }
   });
@@ -49,8 +50,10 @@ describe("parseStops", () => {
       node(3, 45.052, { railway: "halt", name: "Halte du Pré" }),
       { type: "way", id: 4, center: { lat: 45.053, lon: 6.4 }, tags: { amenity: "bus_station", name: "Gare routière" } },
       node(5, 45.054, { aerialway: "station", name: "Télécabine" }),
+      node(6, 45.07, { railway: "tram_stop", name: "Tram" }),
+      node(7, 45.08, { amenity: "ferry_terminal", name: "Quai" }),
     );
-    expect(list.map((stop) => [stop.id, stop.kind])).toEqual([[2, "station"], [3, "halt"], [4, "bus_station"], [5, "lift"], [1, "bus"]]);
+    expect(list.map((stop) => [stop.id, stop.kind])).toEqual([[2, "station"], [3, "halt"], [4, "bus_station"], [5, "lift"], [1, "bus"], [6, "tram"], [7, "ferry"]]);
     expect(list[4]).toMatchObject({ name: null, lines: [], networks: [], operators: [], website: null, modified: "2024-05-02" });
     expect(list[0].distanceM).toBeGreaterThan(100);
     expect(list[0].distanceM).toBeLessThan(125);
@@ -73,10 +76,12 @@ describe("parseStops", () => {
       line(100, { ref: "2", network: "Réseau fictif", operator: "Transporteur fictif" }), member(1),
       line(101, { ref: "2", network: "Réseau fictif", operator: "Transporteur fictif" }), member(1),
       line(102, { ref: "N1", opening_hours: "Jul-Aug" }), member(1),
+      line(105, { ref: "N1", opening_hours: "Mo-Fr 07:12,08:42" }), member(1),
       line(103, { name: "Navette du col" }), member(1),
       line(104, { ref: "99" }), member(77),
     );
-    expect(stop.lines).toEqual(["2", "10", "N1 (période déclarée : Jul-Aug)", "Navette du col", "S1"]);
+    // `opening_hours` d'une ligne porte souvent des heures de passage : jamais recopié.
+    expect(stop.lines).toEqual(["2", "10", "N1", "Navette du col", "S1"]);
     expect(stop.networks).toEqual(["Réseau fictif"]);
     expect(stop.operators).toEqual(["Transporteur fictif"]);
   });
@@ -104,6 +109,40 @@ describe("parseStops", () => {
     expect(third.website).toBe("https://ligne.example/");
   });
 
+  it("découpe les adresses multiples et passe à la clé suivante quand la première ne donne rien", () => {
+    const [first, second] = parse(
+      busStop(1, 45.0501, { name: "A", website: "https://un.example/; https://deux.example/" }),
+      busStop(2, 45.0502, { name: "B", "operator:website": "www.sans-protocole.example", website: "https://repli.example/" }),
+    );
+    expect(first.website).toBe("https://un.example/");
+    expect(second.website).toBe("https://repli.example/");
+  });
+
+  it("lit un quai dessiné en chemin, membre d'une ligne", () => {
+    const [stop] = parse(
+      { type: "way", id: 8, center: { lat: 45.051, lon: 6.4 }, tags: { public_transport: "platform", bus: "yes", name: "Quai" } },
+      line(100, { ref: "5" }), member(8, "way"),
+    );
+    expect(stop).toMatchObject({ type: "way", kind: "bus", name: "Quai", lines: ["5"] });
+  });
+
+  // 0,00018 degré de latitude : environ 20 m.
+  it("réunit un point sans nom à 20 m, le garde à 50 m", () => {
+    expect(parse(busStop(1, 45.05, { name: "Mairie" }), busStop(2, 45.05018)).map((s) => s.id)).toEqual([1]);
+    expect(parse(busStop(1, 45.05, { name: "Mairie" }), busStop(2, 45.05045)).map((s) => s.id)).toEqual([1, 2]);
+  });
+
+  it("reprend le nom du voisin quand le plus proche n'en a pas", () => {
+    expect(parse(busStop(1, 45.05), busStop(2, 45.05018, { name: "Mairie" }))).toMatchObject([{ id: 1, name: "Mairie" }]);
+  });
+
+  it("réunit le même nom à 150 m, le sépare à 250 m, et jamais une gare avec un arrêt de bus", () => {
+    const named = (id: number, lat: number) => busStop(id, lat, { name: "Gare" });
+    expect(parse(named(1, 45.05), named(2, 45.05135))).toHaveLength(1);
+    expect(parse(named(1, 45.05), named(2, 45.05225))).toHaveLength(2);
+    expect(parse(named(1, 45.05), node(3, 45.0501, { railway: "station", name: "Gare" }))).toHaveLength(2);
+  });
+
   it("rend null pour une réponse illisible", () => {
     expect(parseStops({}, from)).toBeNull();
   });
@@ -121,6 +160,21 @@ describe("createStops", () => {
     expect(await createStops({ provider, fetcher: reply(429, { status: "busy" }) }).find(from)).toEqual({ status: "busy" });
     expect(await createStops({ provider, fetcher: reply(502, { status: "failed" }) }).find(from)).toEqual({ status: "failed" });
     expect(await createStops({ provider: { ...provider, enabled: false } }).find(from)).toEqual({ status: "failed" });
+  });
+
+  it("dit en échec une réponse illisible ou un relais injoignable", async () => {
+    expect(await createStops({ provider, fetcher: reply(200, { status: "ok", data: {} }) }).find(from)).toEqual({ status: "failed" });
+    expect(await createStops({ provider, fetcher: async () => { throw new TypeError("réseau coupé"); } }).find(from)).toEqual({ status: "failed" });
+  });
+
+  it("ne dit rien des lignes d'une gare, d'une remontée ou d'un embarcadère quand aucune n'est rattachée", () => {
+    for (const kind of ["station", "halt", "lift", "ferry"] as const) expect(frStops.lines([], kind)).toBeNull();
+    for (const kind of ["bus", "tram", "bus_station"] as const) expect(frStops.lines([], kind)).toBe("Aucune ligne rattachée à cet arrêt dans OpenStreetMap");
+    expect(frStops.lines(["TER"], "station")).toBe("Lignes déclarées : TER");
+  });
+
+  it("nomme dans la liste vide tout ce qui a été cherché", () => {
+    for (const word of ["bus", "tram", "gare", "halte", "gare routière", "remontée", "embarcadère"]) expect(frStops.none.start).toContain(word);
   });
 
   it("plafonne l'affichage à vingt", () => {

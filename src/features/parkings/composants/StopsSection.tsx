@@ -14,14 +14,15 @@ const MOVED_M = 500;
 
 function Item({ stop, origin }: { stop: Stop; origin: Origin }) {
   const modified = sourceDay(stop.modified);
+  const lines = t.lines(stop.lines, stop.kind);
   return (
     <li>
       <p><strong>{stop.name ?? t.unnamed}</strong> · {frParkings.distance[origin](formatDistance(stop.distanceM))}</p>
-      <p>{t.kind(stop.kind)} · {t.lines(stop.lines)}</p>
+      <p>{[t.kind(stop.kind), lines].filter(Boolean).join(" · ")}</p>
       {stop.networks.length > 0 && <p>{t.networks(stop.networks)}</p>}
       {stop.operators.length > 0 && <p>{t.operators(stop.operators)}</p>}
       <p className="hint">{modified ? frParkings.modified(modified) : frParkings.noDate}</p>
-      <div className="row">
+      <div className="row stop-links">
         {stop.website && <a href={stop.website} target="_blank" rel="noopener noreferrer">{t.site}</a>}
         <a href={`https://www.openstreetmap.org/${stop.type}/${stop.id}`} target="_blank" rel="noopener noreferrer">{t.link}</a>
       </div>

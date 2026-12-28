@@ -1,6 +1,7 @@
-import { expect, openMap, openSearch, readCenter, test } from "./support";
+import { expect, fixture, openMap, openSearch, readCenter, test } from "./support";
 
 type Page = import("@playwright/test").Page;
+const START_FOLD = "Parkings et transports près du départ";
 const section = (page: Page, name: string) => page.getByRole("region", { name });
 const asked = (page: Page) => {
   const urls: string[] = [];
@@ -12,9 +13,9 @@ test("avec une trace : rien ne part sans geste, puis liste triée depuis le dép
   const urls = asked(page);
   await openMap(page);
   await page.getByRole("button", { name: "Essayer avec une trace fictive" }).click();
-  const fold = page.getByRole("button", { name: "Parkings près du départ" });
+  const fold = page.getByRole("button", { name: START_FOLD });
   await fold.click();
-  const parkings = section(page, "Parkings près du départ");
+  const parkings = section(page, START_FOLD);
   await expect(parkings).toContainText("Seul le point de départ");
   expect(urls).toEqual([]);
 
@@ -76,8 +77,8 @@ test("repère du parking : à côté de celui d'un lieu, retirable, effacé avec
 
   await page.getByRole("tab", { name: "Sortie" }).click();
   await page.getByRole("button", { name: "Essayer avec une trace fictive" }).click();
-  await page.getByRole("button", { name: "Parkings près du départ" }).click();
-  const parkings = section(page, "Parkings près du départ");
+  await page.getByRole("button", { name: START_FOLD }).click();
+  const parkings = section(page, START_FOLD);
   await parkings.getByRole("button", { name: "Chercher les parkings" }).click();
   const show = parkings.getByRole("button", { name: /Voir Parking fictif du Pré/ });
   const marker = page.getByRole("img", { name: "Repère : Parking fictif du Pré" });
@@ -118,7 +119,7 @@ test("arrêts près du départ : rien ne part avant le bouton, puis liste par di
   const urls = askedStops(page);
   await openMap(page);
   await page.getByRole("button", { name: "Essayer avec une trace fictive" }).click();
-  await page.getByRole("button", { name: "Parkings près du départ" }).click();
+  await page.getByRole("button", { name: START_FOLD }).click();
   const stops = section(page, "Transports en commun");
   await expect(stops).toBeVisible();
   await stops.getByRole("button", { name: "Chercher les arrêts" }).scrollIntoViewIfNeeded();
@@ -126,18 +127,21 @@ test("arrêts près du départ : rien ne part avant le bouton, puis liste par di
 
   await stops.getByRole("button", { name: "Chercher les arrêts" }).click();
   const items = stops.getByRole("list", { name: "Arrêts trouvés" }).getByRole("listitem");
-  await expect(items).toHaveCount(3);
+  await expect(items).toHaveCount(4);
   await expect(items.first()).toContainText("Arrêt fictif du Hameau");
   await expect(items.first()).toContainText("Arrêt de bus");
   await expect(items.first()).toContainText("du départ à vol d’oiseau");
-  await expect(items.first()).toContainText("Lignes déclarées : N2 (période déclarée : Jul-Aug), S7");
+  await expect(items.first()).toContainText("Lignes déclarées : N2, S7");
+  await expect(stops).not.toContainText("Jul-Aug");
   await expect(items.first()).toContainText("Réseau : Réseau fictif");
   await expect(items.first()).toContainText("Exploitant : Autocars fictifs");
   await expect(items.first()).toContainText("Objet modifié le 7 avril 2025");
   await expect(items.nth(1)).toContainText("Arrêt sans nom");
-  await expect(items.nth(1)).toContainText("Aucune ligne déclarée");
+  await expect(items.nth(1)).toContainText("Aucune ligne rattachée à cet arrêt dans OpenStreetMap");
   await expect(items.nth(2)).toContainText("Halte ferroviaire");
   await expect(items.nth(2)).toContainText("TER fictif");
+  await expect(items.nth(3)).toContainText("Quai fictif");
+  await expect(items.nth(3)).toContainText("Lignes déclarées : Q4");
   const site = items.first().getByRole("link", { name: /Site déclaré/ });
   await expect(site).toHaveAttribute("href", "https://autocars.example/");
   const osm = items.first().getByRole("link", { name: "Voir ou corriger dans OpenStreetMap" });
@@ -146,8 +150,14 @@ test("arrêts près du départ : rien ne part avant le bouton, puis liste par di
     await expect(link).toHaveAttribute("target", "_blank");
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   }
-  for (const words of [/pas d’horaires/, /navette saisonnière/, /ne suit pas le chemin/]) await expect(stops).toContainText(words);
+  for (const words of [/pas d’horaires/, /navette saisonnière/, /ne suit pas le chemin/, /lignes de train ne sont souvent pas rattachées à la gare/]) await expect(stops).toContainText(words);
   await expect(stops).toContainText(/Demandé le \d{2}\/\d{2} à \d{2} h \d{2}/);
+  // Cibles tactiles des liens d'un arrêt, à la largeur d'un téléphone.
+  await page.setViewportSize({ width: 412, height: 915 });
+  for (const link of [site, osm]) {
+    await link.scrollIntoViewIfNeeded();
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
   expect((await stops.innerText()).toLowerCase()).not.toMatch(/sûr |tu peux y aller/);
   expect(urls).toHaveLength(1);
   expect(new URL(urls[0]).searchParams.get("lat")).toBe("45.0458");
@@ -171,16 +181,46 @@ test("arrêts : source en panne puis nouvel essai, le reste du bloc tient ; list
   network.down.delete("osm-busy");
   network.down.add("stops-empty");
   await stops.getByRole("button", { name: "Réessayer" }).click();
-  await expect(stops).toContainText("Aucun arrêt déclaré dans OpenStreetMap à moins de 1,5 km du centre cherché.");
+  await expect(stops).toContainText("Aucun arrêt de bus ou de tram, gare, halte, gare routière, gare de remontée ni embarcadère déclaré dans OpenStreetMap à moins de 1,5 km du centre cherché.");
   expect(await stops.innerText()).not.toMatch(/aucun transport/i);
+});
+
+test("arrêts : vingt au plus sont listés, avec le total ; la carte déplacée le dit", async ({ page, network }) => {
+  network.down.add("stops-many");
+  await openMap(page);
+  await openSearch(page, "Parkings");
+  const stops = section(page, "Transports en commun");
+  await stops.getByRole("button", { name: "Chercher les arrêts" }).click();
+  await expect(stops.getByRole("list", { name: "Arrêts trouvés" }).getByRole("listitem")).toHaveCount(20);
+  await expect(stops).toContainText("Seuls les 20 plus proches sont listés, sur 25.");
+  await expect(stops).not.toContainText("La carte a bougé");
+
+  const parkings = section(page, "Parkings");
+  await parkings.getByRole("button", { name: "Chercher les parkings" }).click();
+  await parkings.getByRole("button", { name: /Voir Parking fictif du Pré/ }).click();
+  await expect(stops).toContainText("La carte a bougé");
+});
+
+test("arrêts : une autre trace efface la réponse de la précédente", async ({ page }) => {
+  await openMap(page);
+  await page.getByRole("button", { name: "Essayer avec une trace fictive" }).click();
+  await page.getByRole("button", { name: START_FOLD }).click();
+  const stops = section(page, "Transports en commun");
+  await stops.getByRole("button", { name: "Chercher les arrêts" }).click();
+  await expect(stops.getByRole("list", { name: "Arrêts trouvés" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Changer", exact: true }).click();
+  await page.locator('input[type="file"]').first().setInputFiles(fixture("montee-fictive.gpx"));
+  await expect(stops.getByRole("list", { name: "Arrêts trouvés" })).toHaveCount(0);
+  await expect(stops.getByRole("button", { name: "Chercher les arrêts" })).toBeVisible();
 });
 
 test("sur téléphone, chaque parking se lit d'un bloc : actions sur une ligne, séparées du parking suivant", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await openMap(page);
   await page.getByRole("button", { name: "Essayer avec une trace fictive" }).click();
-  await page.getByRole("button", { name: "Parkings près du départ" }).click();
-  const parkings = section(page, "Parkings près du départ");
+  await page.getByRole("button", { name: START_FOLD }).click();
+  const parkings = section(page, START_FOLD);
   await parkings.getByRole("button", { name: "Chercher les parkings" }).click();
   const items = parkings.getByRole("list", { name: "Parkings trouvés" }).getByRole("listitem");
   await expect(items).toHaveCount(2);
