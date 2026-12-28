@@ -87,12 +87,12 @@ describe("lecture des jeux", () => {
     expect(route.segments).toEqual([line([0], [1])]);
     expect(route.gaps).toBe(false);
   });
-  it("Navarre : la seule zone demandée, et l'altitude maximale annoncée", () => {
+  it("Navarre : la seule zone demandée, sans altitude tant que son unité n'est pas écrite par la source", () => {
     const routes = parseNavarre(navarre)!;
     const zone = navarreSummaries(routes, [-0.98, 42.815, -0.86, 42.905]);
     expect(zone.map((r) => r.name).sort()).toEqual(routes.filter((r) => r.name.includes("Isaba")).map((r) => r.name).sort());
     expect(routes.length).toBeGreaterThan(zone.length);
-    expect(zone[0].elevationMax).toBeGreaterThan(1000);
+    expect(zone[0].elevationMax).toBeNull();
     expect(routes[0].note).toContain("La date est la même pour toutes les étapes");
   });
   it("chacun des quatre parcs est demandé, et rien juste hors emprise", () => {

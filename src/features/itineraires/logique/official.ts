@@ -132,8 +132,8 @@ function pacaFeature(feature: Record<string, unknown>): Sheet | null {
 
 /** La part d'une fiche qui va dans la liste. */
 const asSummary = (route: Sheet): RouteSummary => ({
-  source: route.source, id: route.id, name: route.name, activities: route.activities, grades: route.grades, heightDiffUp: null,
-  hasGeometry: route.hasGeometry, bbox: route.bbox, at: null, publisher: route.publisher, modified: route.modified, elevationMax: route.elevationMax, lengthM: route.lengthM, lengthFrom: route.lengthFrom,
+  source: route.source, id: route.id, name: route.name, activities: route.activities, grades: route.grades, heightDiffUp: null, elevationMax: null,
+  hasGeometry: route.hasGeometry, bbox: route.bbox, at: null, publisher: route.publisher, modified: route.modified, lengthM: route.lengthM, lengthFrom: route.lengthFrom,
 });
 
 /** `null` : réponse illisible, à ne pas confondre avec une zone sans itinéraire. */
@@ -195,12 +195,9 @@ function navarreFeature(feature: Record<string, unknown>): Sheet | null {
   const length = number(properties.GEOM_LONG);
   const [, d, month, year] = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(properties.BEGINLIFE)) ?? [];
   const modified = day(`${year}-${month}-${d}`);
-  // Altitude maximale annoncée par la source, en mètres.
-  const top = number(properties.ALTITUDMAX);
   const base = summary("nav", officialId("nav", name), name, lines, {
     modified,
     ...(length && length > 0 ? { lengthM: length, lengthFrom: "source" as const } : {}),
-    ...(top !== null && top > 0 && top < 9000 ? { elevationMax: Math.round(top) } : {}),
   });
   const url = String(properties.URL ?? "").replace(/^http:/, "https:");
   const links = URL.canParse(url) && new URL(url).host === NAFARMENDI ? [{ label: `Fiche de l’étape sur ${NAFARMENDI}`, url }] : [];
