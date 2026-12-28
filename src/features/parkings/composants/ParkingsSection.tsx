@@ -9,6 +9,7 @@ import { formatDistance } from "@/shared/trace/format";
 import { haversineM } from "@/shared/trace/stats";
 import { frParkings as t, type Origin } from "@/shared/i18n/fr-parkings";
 import type { Parkings } from "./useParkings";
+import { StopsSection } from "./StopsSection";
 
 /** Dans une grande ville, des centaines d'objets : la liste s'arrête aux plus proches et le dit. */
 const SHOWN = 20;
@@ -99,6 +100,7 @@ export default function ParkingsSection({ parkings, origin, point, onShow, onUnm
       <ul className="limits" aria-label={t.limitsTitle}>
         {t.limits.map((limit) => <li key={limit}>{limit}</li>)}
       </ul>
+      <StopsSection stops={parkings.stops} origin={origin} point={point} />
       <p className="hint">{t.credit} <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>.</p>
     </>
   );

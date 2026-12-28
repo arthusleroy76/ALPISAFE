@@ -11,6 +11,7 @@ import { osmSearches, osmWanted, overpassListQuery, overpassRouteQuery, overpass
 import { object, text } from "@/shared/validation/read";
 import { openingQuery } from "@/features/refuges/logique/opening";
 import { parkingQuery } from "@/features/parkings/logique/parkings";
+import { stopsQuery } from "@/features/parkings/logique/stops";
 import { skiQuery } from "@/features/domaines-skiables/logique/areas";
 import { providers } from "@/shared/providers";
 import { siteConfig } from "@/shared/seo/site";
@@ -19,11 +20,12 @@ export type OsmRequest =
   | { kind: "routes"; bbox: Bbox; activity: RouteActivity | ""; id?: number; way?: boolean }
   | { kind: "ski"; bbox: Bbox }
   | { kind: "parkings"; lat: number; lng: number }
+  | { kind: "stops"; lat: number; lng: number }
   | { kind: "refuge-opening"; lat: number; lng: number };
 export type OsmAnswer = { status: "ok"; data: unknown } | { status: "busy" } | { status: "failed" };
 
 /** Durée de garde des réponses réussies, en secondes : plus longue pour ce qui change peu. */
-export const KEEP_SECONDS: Record<OsmRequest["kind"], number> = { routes: 600, ski: 900, parkings: 900, "refuge-opening": 900 };
+export const KEEP_SECONDS: Record<OsmRequest["kind"], number> = { routes: 600, ski: 900, parkings: 900, stops: 900, "refuge-opening": 900 };
 const OVERLOADED = new Set([429, 502, 503, 504]);
 const RETRY_AFTER_MS = 2_000;
 /** Le tout reste sous `maxDuration` de la route, et sous l'attente du navigateur. */
@@ -54,7 +56,7 @@ export function overpassRequest(asked: URLSearchParams): OsmRequest | null {
     if (!/^[1-9]\d{0,11}$/.test(id)) return null;
     return { kind, bbox, activity, id: Number(id), ...(asked.get("element") === "way" ? { way: true } : {}) };
   }
-  if (kind === "parkings" || kind === "refuge-opening") {
+  if (kind === "parkings" || kind === "stops" || kind === "refuge-opening") {
     const lat = coordinate(asked.get("lat"), 90);
     const lng = coordinate(asked.get("lng"), 180);
     return lat === null || lng === null ? null : { kind, lat, lng };
@@ -67,6 +69,7 @@ export function overpassQuery(request: OsmRequest): string {
     case "routes": return request.id === undefined ? overpassListQuery(request.bbox, request.activity) : overpassRouteQuery(request.id, request.bbox, request.way);
     case "ski": return skiQuery(request.bbox);
     case "parkings": return parkingQuery(request);
+    case "stops": return stopsQuery(request);
     case "refuge-opening": return openingQuery(request);
   }
 }
