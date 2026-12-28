@@ -190,7 +190,7 @@ describe("attribution partout", () => {
       expect(gpx).toContain(route.licence.url);
       expect(author).toMatch(/(Fiche datée du|Jeu mis à jour le|Couche datée du) \d/);
     }
-    expect(routeFileName("off", sheets()[0].id)).toBe(`sentier-officiel-${sheets()[0].id}.gpx`);
+    expect(routeFileName("off", sheets()[0].id)).toBe(`sentier-publie-${sheets()[0].id}.gpx`);
   });
   it("le programme partagé nomme l'éditeur, la licence et la date ; un ancien lien reste lisible", () => {
     for (const route of sheets()) {

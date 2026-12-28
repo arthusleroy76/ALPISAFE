@@ -52,7 +52,7 @@ export const pageUrlOf = (source: RouteSource, id: number) => {
 export const swissFeatureId = (id: number) => `${Math.floor(id / 100)}.${String(id % 100).padStart(2, "0")}`;
 
 /** Nom du fichier GPX d'un itinéraire : il dit d'où il vient. */
-export const routeFileName = (source: RouteSource, id: number) => `${source === "c2c" ? "camptocamp" : source === "ch" ? "suisse-a-pied" : source === "off" ? "sentier-officiel" : "openstreetmap"}-${id}.gpx`;
+export const routeFileName = (source: RouteSource, id: number) => `${source === "c2c" ? "camptocamp" : source === "ch" ? "suisse-a-pied" : source === "off" ? "sentier-publie" : "openstreetmap"}-${id}.gpx`;
 
 /** Sorties récentes de cet itinéraire chez camptocamp (sorties sous CC BY-NC-ND : lien seulement). */
 export const outingsUrlOf = (id: number) => `${SITES.c2c}/outings?r=${id}`;
