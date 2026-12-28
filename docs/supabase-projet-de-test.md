@@ -34,17 +34,18 @@ Un projet gratuit peu utilisé pendant une semaine est mis en pause. Pour le rel
 3. **Toi** : ne touche pas à **Enable CAPTCHA protection**, qui reste éteint ([captcha](https://supabase.com/docs/guides/auth/auth-captcha), lu le 27/12/2026). Allumé, il bloquerait les essais.
 4. **Toi** : **Authentication > URL Configuration**. Mets `http://localhost:3000` dans **Site URL** (`localhost` veut dire « cet ordinateur »), et ajoute `http://localhost:3000/**` dans **Redirect URLs** ([adresses de retour](https://supabase.com/docs/guides/auth/redirect-urls), lu le 27/12/2026). Ces adresses ne servent qu'aux liens reçus par e-mail (étape 11).
 
-## 4. Construire la base : cinq fichiers, dans l'ordre
+## 4. Construire la base : six fichiers, dans l'ordre
 
 Une « migration » est un fichier qui crée des tables et des règles. L'éditeur SQL (**SQL Editor**) est la page du tableau de bord où on colle ce texte.
 
-Les cinq fichiers de `supabase/migrations/`, dans cet ordre exact :
+Les six fichiers de `supabase/migrations/`, dans cet ordre exact :
 
 1. `20261217000000_sorties.sql`
 2. `20261217010000_supprimer_mon_compte.sql`
 3. `20261217020000_suppression_mot_de_passe_recent.sql`
 4. `20261218000000_partage_en_direct.sql`
 5. `20261227000000_refuges_gardiens.sql`
+6. `20261228000000_refuges_demandes.sql` (demandes de rattachement, après le 5)
 
 Pour chacun, un par un :
 
@@ -71,7 +72,7 @@ Ce contrôle et les essais ont tourné une fois contre un vrai projet Supabase, 
 |---|---|
 | `OK` | Rien |
 | `À CORRIGER` sur une ligne `Table … : colonnes`, `contraintes`, `index` ou `politiques` | Sur un nouveau projet, l'écart peut venir de la version de PostgreSQL. Ne rejoue rien, ne supprime rien. Copie le tableau et montre-le à Claude |
-| Autre `À CORRIGER` | Montre la ligne à Claude. S'il te le demande, rejoue les cinq fichiers dans l'ordre, puis ce contrôle |
+| Autre `À CORRIGER` | Montre la ligne à Claude. S'il te le demande, rejoue les six fichiers dans l'ordre, puis ce contrôle |
 | `À REGARDER` | Envoie la ligne à Claude. Supabase peut avoir ajouté un objet de son côté |
 
 ## 6. Marquer le projet de test
@@ -119,8 +120,8 @@ Seconde issue : crée les six comptes dans **Authentication > Users > Add user**
 ## 9. Lancer les essais
 
 1. **Claude** : `npm run essai-supabase -- --garder`.
-2. Lis le compte rendu : une ligne `Réussi` ou `Raté` par essai, puis `Gardé en base, sur les refuges fictifs`, puis `Bilan : … réussis, … ratés`. Les essais emploient deux refuges inventés. `--garder` y laisse des habilitations, une déclaration publiée et une proposition en attente, pour le téléphone. Sans cette option, un ménage retire tout.
-3. S'il y a un `Raté`, demande à Claude d'expliquer la ligne. Si le message parle de `refuge_frequence`, la limite de 60 écritures par heure est atteinte : attends une heure, ou fais la remise à zéro (étape 12), puis relance. Avec `--garder`, rien n'est alors installé pour le téléphone.
+2. Lis le compte rendu : une ligne `Réussi` ou `Raté` par essai, puis `Gardé en base, sur les refuges fictifs`, puis `Bilan : … réussis, … ratés`. Les essais emploient deux refuges inventés. `--garder` y laisse des habilitations, une déclaration publiée, une proposition et une demande de rattachement en attente, pour le téléphone. Sans cette option, un ménage retire les habilitations et les déclarations, et refuse les demandes restantes.
+3. S'il y a un `Raté`, demande à Claude d'expliquer la ligne. Si le message parle de `refuge_frequence`, la limite de 60 écritures par heure est atteinte : attends une heure, ou fais la remise à zéro (étape 12), puis relance. Avec `--garder`, rien n'est alors installé pour le téléphone. Un message `trop_de_demandes` veut dire qu'un compte fictif a envoyé 10 demandes en 24 heures : attends, ou fais la remise à zéro.
 
 ## 10. Voir le site en local, sur ce projet
 
@@ -159,9 +160,9 @@ Le service d'e-mail fourni envoie **2 messages par heure**, et seulement aux mem
 
 ## 12. Ménage et remise à zéro
 
-1. **Claude** : `npm run essai-supabase:menage` retire les habilitations et les déclarations des deux refuges fictifs, y compris celles faites au téléphone. Ce qui a été saisi sur un autre refuge reste.
+1. **Claude** : `npm run essai-supabase:menage` retire les habilitations et les déclarations des deux refuges fictifs, y compris celles faites au téléphone, et refuse les demandes restées en attente sur eux. Ce qui a été saisi sur un autre refuge reste.
 2. Avec `npm run essai-supabase:menage -- --supprimer-les-comptes`, les six comptes partent aussi. Sans administrateur, la commande les garde et le dit ; son message donne l'option `--sans-menage` pour les supprimer quand même.
-3. Le journal et les déclarations retirées restent. Pour tout vider : **Claude** copie `supabase/essais/remise-a-zero.sql`, **toi** vérifie le nom du projet, colle et clique **Run**. Sans la marque, il refuse et n'efface rien. Il retire aussi l'administrateur : recolle la ligne de l'étape 8 avant de nouveaux essais.
+3. Le journal, les déclarations retirées et les demandes traitées restent. Pour tout vider : **Claude** copie `supabase/essais/remise-a-zero.sql`, **toi** vérifie le nom du projet, colle et clique **Run**. Sans la marque, il refuse et n'efface rien. Il retire aussi l'administrateur : recolle la ligne de l'étape 8 avant de nouveaux essais.
 
 ## 13. À la fin
 
@@ -187,13 +188,15 @@ Le projet de test est resté actif, « Confirm email » désactivé. Il occupe l
 
 ### Depuis : le fichier 5 a changé (28/12/2026)
 
-Les défauts mineurs relevés à la relecture des gardiens ont été corrigés dans le fichier 5 lui-même. Le projet de test porte encore la version du 27/12/2026. Tant que tu ne l'as pas recollé, le contrôle de l'étape 5 rend 83 lignes, dont une `À CORRIGER` : `Fonction public.refuge_reconfirmee_le(uuid,uuid)`, « fonction absente ».
+Les défauts mineurs relevés à la relecture des gardiens ont été corrigés dans le fichier 5 lui-même. Un fichier 6, les demandes de rattachement, s'ajoute ensuite. Le projet de test porte encore le 5 du 27/12/2026 et pas le 6. Tant que tu n'as pas collé les deux, le contrôle de l'étape 5 rend 92 lignes, avec un bilan `13 à corriger` : `Fonction public.refuge_reconfirmee_le(uuid,uuid)` pour le 5, douze lignes sur `refuge_demandes` et ses fonctions (table, `8 tables`) pour le 6. La remise à zéro et les essais scriptés demandent aussi le 6.
 
 1. **Claude** : « copie le fichier 5 dans le presse-papiers ».
 2. **Toi** : **SQL Editor**, nouvelle requête vide, colle, clique **Run**.
-3. Relance le contrôle de l'étape 5 : 83 lignes, bilan `0 à corriger, 0 à regarder`.
+3. **Claude** : « copie le fichier 6 dans le presse-papiers ».
+4. **Toi** : nouvelle requête vide, colle, **Run**. Le 5 d'abord, le 6 ensuite.
+5. Relance le contrôle de l'étape 5 : 92 lignes, bilan `0 à corriger, 0 à regarder`.
 
-Essayé dans PGlite seulement, pas sur ton projet : le nouveau fichier collé sur l'ancien garde les déclarations, les habilitations et le journal. Un texte déjà publié que le nouveau filtre refuserait reste publié : le filtre ne juge que ce qui s'écrit ensuite.
+Essayé dans PGlite seulement, pas sur ton projet : le nouveau 5 collé sur l'ancien, puis le 6, gardent les déclarations, les habilitations et le journal. Un texte déjà publié que le nouveau filtre refuserait reste publié : le filtre ne juge que ce qui s'écrit ensuite.
 
 ## Ce que ces essais ne prouvent pas
 

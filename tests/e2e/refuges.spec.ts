@@ -56,14 +56,14 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   expect(await fontSize(heading)).toBeGreaterThan(await fontSize(sheet.getByText("12 places indiquées")));
   expect(await textLeft(sheet.getByRole("button", { name: "Revenir à la liste" }))).toBeCloseTo(await textLeft(heading), 0);
   const firstComment = sheet.getByRole("list", { name: "Commentaires de refuges.info" }).getByRole("listitem").first();
-  expect(await textLeft(firstComment.getByRole("link"))).toBeCloseTo(await textLeft(firstComment.getByText("Par Pseudo Inventé")), 0);
+  expect(await textLeft(firstComment.getByRole("link", { name: "Voir le message sur refuges.info" }))).toBeCloseTo(await textLeft(firstComment.getByText("Par Pseudo Inventé")), 0);
   // Le texte est montré tel quel : aucun balisage n'est interprété.
   await expect(sheet).toContainText("Par le sentier fictif <b>sans balisage</b>.");
   await expect(sheet).toContainText("Eau à moins de 100m");
   await expect(sheet).toContainText("Fiche modifiée le 11 juin 2025");
   await expect(sheet).toContainText("Les tarifs n’ont pas de champ");
   await expect(sheet.getByRole("link", { name: /Voir la fiche sur refuges.info/ })).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/");
-  expect(asked(network).map((url) => url.searchParams.get("id"))).toEqual([null, null, "1", "1"]);
+  expect(asked(network).map((url) => url.searchParams.get("id") ?? url.searchParams.get("id_point"))).toEqual([null, null, "1", "1"]);
 
   // Commentaires de refuges.info : auteur toujours visible, BBCode retiré sans être interprété, long texte replié.
   const comments = sheet.getByRole("list", { name: "Commentaires de refuges.info" });
@@ -71,6 +71,9 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   await expect(comments.locator(".hut-comment-avatar").first()).toHaveAttribute("aria-hidden", "true");
   await expect(comments).toContainText("Par Pseudo Inventé");
   await expect(comments).toContainText("Auteur non indiqué");
+  const first = comments.getByRole("listitem").first();
+  await expect(first).toContainText(/écrit le 12 août 2026 \((aujourd’hui|il y a \d+ jours?)\)/);
+  await expect(first.getByRole("link", { name: "CC BY-SA 2.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/2.0/deed.fr");
   await expect(comments).not.toContainText("[color=red]");
   await expect(comments.getByRole("link", { name: "Voir le message sur refuges.info" }).first()).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/#C48086");
   const longComment = comments.getByRole("listitem").nth(2);
@@ -189,6 +192,36 @@ test.describe("réseau coupé en cours de page", () => {
     await expect(sheet.getByText("Demande à OpenStreetMap", { exact: false })).toHaveCount(0);
   });
 });
+
+/** Catalogue inventé : la même fiche que le gîte de refuges.info, avec sa page de réservation. */
+async function catalogueWithBooking(page: Page) {
+  const hut = {
+    id: "r1", name: "Gîte Imaginaire", otherNames: [], category: "refuge", lat: 46.005, lng: 9.6, altitude: 2100, countries: ["CH"], region: null, massif: null,
+    references: [{ source: "refuges.info", ref: "1", url: null, sourceDate: null, collectedOn: "2026-12-20" }],
+    claims: [{ field: "siteReservation", value: "https://exemple.invalid/resa", source: "osm", sourceDate: "2026-12-20", collectedOn: "2026-12-20", confirmedOn: null, author: null, level: "declare", validDays: null }],
+    missingSince: null,
+  };
+  await page.route("**/data/refuges/**", (route) => {
+    const file = new URL(route.request().url()).pathname.split("/").pop()!;
+    return route.fulfill({ json: file === "index.json" ? { cells: { N46E009: 1 }, dataDate: "2026-12-23" } : { structures: [hut] } });
+  });
+}
+
+for (const closed of [false, true]) {
+  test(`fiche d'un refuge ${closed ? "fermé : aucun lien de réservation" : "sans état : le lien de réservation"}`, async ({ page, network }) => {
+    await catalogueWithBooking(page);
+    if (closed) network.down.add("refuges-closed");
+    await openPlaces(page);
+    await around(page).click();
+    await results(page).filter({ hasText: "Gîte Imaginaire" }).click();
+    const sheet = section(page).getByRole("article", { name: "Gîte Imaginaire" });
+    await expect(sheet).toContainText("Commune fictive");
+    const link = sheet.getByRole("link", { name: /réserver/ });
+    if (!closed) return expect(link).toHaveAttribute("href", "https://exemple.invalid/resa");
+    await page.waitForTimeout(800);
+    await expect(link).toHaveCount(0);
+  });
+}
 
 test("les commentaires en panne ne cachent pas la fiche", async ({ page, network }) => {
   await openPlaces(page);

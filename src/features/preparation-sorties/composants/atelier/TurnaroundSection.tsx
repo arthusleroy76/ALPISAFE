@@ -1,7 +1,7 @@
 "use client";
 
 import type { RoadbookRow } from "@/features/preparation-sorties/logique/sortie/checkpoints";
-import { passageTime } from "@/features/preparation-sorties/logique/sortie/schedule";
+import { passageRange } from "@/features/preparation-sorties/logique/sortie/schedule";
 import { checkTurnaround, PLAN_B_NOTE_MAX, type PlanB } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 
@@ -12,7 +12,7 @@ export function TurnaroundSection({ rows, start, planB, onChange }: {
   onChange: (planB: PlanB) => void;
 }) {
   const point = rows.slice(1).find((row) => row.key === planB.checkpoint) ?? null;
-  const at = point && point.minutes !== null ? passageTime(start, point.minutes) : null;
+  const at = point && point.minutes !== null ? passageRange(start, point.minutesLow ?? point.minutes, point.minutes) : null;
   const { status } = checkTurnaround(planB.limit, start, point?.minutes ?? null);
   return (
     <section aria-labelledby="planb-title" className="stack">
@@ -35,8 +35,9 @@ export function TurnaroundSection({ rows, start, planB, onChange }: {
         </div>
       </div>
       <div data-testid="turnaround" role="status" className="stack">
-        {at && <p>Passage estimé vers <strong>{at.clock}</strong>{at.nextDays > 0 ? " (jour suivant)" : ""}.</p>}
+        {at && <p>Passage estimé <strong>{at.text}</strong>{at.nextDays > 0 ? " (jour suivant)" : ""}.</p>}
         {status === "late" && <p className="notice notice-warn">{frAtelier.turnaround.late}</p>}
+        {status === "late" && <p className="hint">{frAtelier.turnaround.longest}</p>}
         {status === "before-start" && <p className="notice notice-warn">{frAtelier.turnaround.beforeStart}</p>}
       </div>
       <div className="field">

@@ -2,7 +2,7 @@
 
 import type { RoadbookRow } from "@/features/preparation-sorties/logique/sortie/checkpoints";
 import { buildStages, stageClock } from "@/features/preparation-sorties/logique/sortie/stages";
-import { formatDuration } from "@/features/preparation-sorties/logique/sortie/schedule";
+import { durationRange } from "@/features/preparation-sorties/logique/sortie/schedule";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 
@@ -55,7 +55,7 @@ export function StagesSection({ rows, days, nights, starts, onToggle, onStart }:
               <td>De {stage.from} à {stage.to}</td>
               <td>{formatDistance(stage.distanceM)}</td>
               <td>{formatElevation(stage.ascentM)}</td>
-              <td>{stage.minutes === null ? "non estimée" : formatDuration(stage.minutes)}</td>
+              <td>{stage.minutes === null ? "non estimée" : durationRange(stage.minutesLow ?? stage.minutes, stage.minutes)}</td>
             </tr>
           ))}
         </tbody>
