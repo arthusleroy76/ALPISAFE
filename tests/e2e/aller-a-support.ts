@@ -9,9 +9,10 @@ const box = (page: Page) => page.getByRole("dialog", { name: "Aller à" });
 const field = (page: Page) => box(page).getByRole("combobox");
 const options = (page: Page) => box(page).getByRole("option");
 
-/** La page est prête quand ses raccourcis le sont : React a posé ses écouteurs. */
+/** Un réseau calme ne suffit pas : sur une machine chargée, React pose ses écouteurs après, et une touche pressée avant se perd. */
 async function visit(page: Page, path = "/fr/sources") {
   await page.goto(path, { waitUntil: "networkidle" });
+  await expect.poll(() => opener(page).evaluate((button) => Object.keys(button).some((key) => key.startsWith("__reactProps")))).toBe(true);
 }
 
 const LONG = "Traversée fictive du col au nom interminable par la combe nord puis le long retour en forêt jusqu’au hameau d’en bas";

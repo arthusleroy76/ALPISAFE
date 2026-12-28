@@ -8,6 +8,8 @@
 .aller-a-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .aller-a-head h2 { font-size: 1.25rem; }
 .aller-a-head .button { padding-inline: 0; }
+/* Le champ a le focus dès l'ouverture : sans cet écart, son contour couvre le bas de l'étiquette. */
+.aller-a .field label { margin-bottom: .4rem; }
 /* Débordement repris en marge : le fond du choix courant n’est pas rogné. */
 .aller-a-inner > .aller-a-results { flex: 0 1 auto; min-height: 6rem; margin: .5rem -.6rem; padding-inline: .6rem; overflow-y: auto; overscroll-behavior: contain; }
 .aller-a-group { margin: .75rem 0 .15rem; font-size: .78rem; color: var(--as-ink-muted); }
