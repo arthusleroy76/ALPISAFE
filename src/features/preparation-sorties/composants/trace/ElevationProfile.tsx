@@ -5,7 +5,7 @@ import { buildChart, buildGradientRuns } from "@/shared/trace/chart";
 import { formatDistance, formatElevation, formatGradient } from "@/shared/trace/format";
 import { GRADIENT_CLASSES, trackSteepness } from "@/shared/trace/gradient";
 import { indexAtDistance, type ProfileSample } from "@/shared/trace/profile";
-import { fr } from "@/shared/i18n/fr";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 
 const HEIGHT = 168;
 const MARGIN = { left: 46, right: 10, top: 12, bottom: 22 };
@@ -133,7 +133,7 @@ export function ElevationProfile({ samples, cursor, onCursor, relief = false, de
       </div>
       <p className="readout" data-testid="profile-readout">{readout}</p>
       {chart && chart.breaks.length > 0 && <p className="hint">Les traits verticaux en tirets marquent une coupure : elle n’est ni dessinée ni comptée.</p>}
-      {hasSteepness && detail && <p className="hint">{fr.traceStart.steepnessNote}</p>}
+      {hasSteepness && detail && <p className="hint">{frExplorateur.traceStart.steepnessNote}</p>}
       {detail ? detail(legendAndTable) : legendAndTable}
     </figure>
   );

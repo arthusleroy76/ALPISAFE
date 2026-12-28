@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
-import { fr } from "@/shared/i18n/fr";
+import { frSuivi } from "@/shared/i18n/fr-suivi";
 import { providers } from "@/shared/providers";
 import { pageMetadata } from "@/shared/seo/site";
 import { SuiviClient } from "@/features/partage-gps/composants/SuiviClient";
 
-const t = fr.suivi;
+const t = frSuivi.suivi;
 
 export const metadata: Metadata = {
   ...pageMetadata({ path: "/fr/suivi", title: t.title, description: t.lede }),
