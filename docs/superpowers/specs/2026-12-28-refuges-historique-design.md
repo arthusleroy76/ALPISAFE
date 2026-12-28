@@ -54,6 +54,14 @@ type Change = {
 - L'historique d'une fiche réunie à une autre : celui de la fiche gardée reste, l'autre est perdu.
 - Un import qui change à la fois nos règles de lecture et les données : changer une règle se fait depuis le cache, avant l'import par le réseau. Règle à écrire dans le script.
 
+## Données plus anciennes que le catalogue publié
+
+Une instance Overpass en retard, ou un cache plus vieux que le catalogue, ferait revenir d'anciennes valeurs sur les fiches. Pour chaque case, la date des données de la réponse (`timestamp_osm_base`, au jour) doit être au moins égale à la plus récente date de modification OpenStreetMap des fiches déjà publiées dans la case, fiches marquées absentes comprises. Une case sans fiche publiée ou sans date n'a pas de limite ; sans date de données lisible, une réponse est refusée s'il y a une limite. Une réponse du réseau trop ancienne n'est pas gardée et l'instance suivante est essayée. Un retard ne dit pas que la demande est trop lourde : le découpage se décide sur la réponse de la première instance qui n'est pas en retard. Si toutes sont en retard, la case est non lue, sans découpage. Une réponse trop ancienne déjà au cache arrête l'import avant toute écriture du catalogue. `--cache` importe sans réseau.
+
+La règle couvre toute modification publiée, puisque la limite est la plus récente de la case. Deux retards lui échappent : un objet que la source a supprimé depuis peut réapparaître, et les dates étant au jour près, une seconde modification du même jour peut manquer.
+
+À l'inverse, une fiche réunie à cheval sur deux cases compte toutes ses références dans la case de la fiche. La limite de cette case peut alors venir d'un objet lu dans la case voisine, à une date plus récente : `--cache` s'arrête à tort et demande `--neuf`. La position de chaque objet n'est pas publiée, la limite ne peut donc pas l'écarter.
+
 ## Fiche
 
 Un bloc « Valeurs remplacées dans la source » après « Dernière confirmation », seulement s'il y a au moins un changement. Une ligne par changement : le champ, l'ancienne valeur et la nouvelle avec les mêmes mots que la fiche, puis la source et les deux dates. Une phrase sous le titre dit la limite : il peut s'agir d'une correction, et cela ne dit ni que le lieu a changé, ni ce qu'il en est aujourd'hui. La valeur qui remplace garde la limite que la fiche écrit déjà sous elle (« Cela ne dit pas que le lieu est ouvert. »), sauf quand la source en donne deux.

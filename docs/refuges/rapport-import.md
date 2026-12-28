@@ -1,6 +1,6 @@
 # Catalogue des refuges et abris : rapport d'import du 2026-12-28
 
-Écrit par `scripts/refuges-catalogue.mjs`. Source : OpenStreetMap (ODbL), données du 2026-12-23, lues à partir du 2026-12-25.
+Écrit par `scripts/refuges-catalogue.mjs`. Source : OpenStreetMap (ODbL), données du 2026-12-27, lues à partir du 2026-12-28.
 
 ## Zones
 
@@ -9,7 +9,7 @@ Les cases sont des rectangles : elles prennent aussi du relief hors des deux mas
 
 ## Comptes
 
-7807 structures, dont 0 marquées absentes de la source. Une structure frontalière compte dans chacun de ses pays.
+7806 structures, dont 0 marquées absentes de la source. Une structure frontalière compte dans chacun de ses pays.
 « bivouac » vient de la balise `shelter_type=bivouac` ou du nom (« Bivacco », « Biwak ») d'une cabane ou d'un abri. Une balise de refuge n'est jamais contredite par le nom.
 
 | Pays | refuge | cabane | abri | bivouac | total |
@@ -18,38 +18,38 @@ Les cases sont des rectangles : elles prennent aussi du relief hors des deux mas
 | AT | 1382 | 113 | 50 | 29 | 1574 |
 | CH | 629 | 217 | 36 | 22 | 904 |
 | DE | 143 | 62 | 53 | 4 | 262 |
-| ES | 109 | 264 | 50 | 0 | 423 |
-| FR | 511 | 802 | 550 | 7 | 1870 |
+| ES | 107 | 266 | 50 | 0 | 423 |
+| FR | 510 | 802 | 550 | 7 | 1869 |
 | IT | 1320 | 474 | 112 | 569 | 2475 |
 | LI | 2 | 1 | 0 | 0 | 3 |
 | SI | 211 | 17 | 11 | 31 | 270 |
 
 |  | refuge | cabane | abri | bivouac | total |
 |---|---|---|---|---|---|
-| Toutes | 4306 | 1978 | 863 | 660 | 7807 |
+| Toutes | 4303 | 1980 | 863 | 660 | 7806 |
 
 ## Champs manquants
 
 | Champ | Manquant | Sur |
 |---|---|---|
-| Nom | 607 | 7807 |
-| Altitude | 2940 | 7807 |
-| Région | 320 | 7807 |
-| Massif (France seulement) | 429 | 1870 |
-| Période habituelle | 7181 | 7807 |
-| Capacité | 5906 | 7807 |
-| Espace hiver (oui ou non) | 7587 | 7807 |
-| Exploitant reconnu | 6662 | 7807 |
-| Service « douche » (oui ou non) | 7229 | 7807 |
-| Service « toilettes » (oui ou non) | 7444 | 7807 |
-| Service « chauffage » (oui ou non) | 6731 | 7807 |
-| Service « matelas » (oui ou non) | 7551 | 7807 |
-| Service « repas » (oui ou non) | 7570 | 7807 |
-| Service « electricite » (oui ou non) | 7558 | 7807 |
-| Service « fauteuil » (oui ou non) | 7482 | 7807 |
-| Site | 5533 | 7807 |
-| Numéro refuges.info | 618 | 1870 |
-| check_date (aucune information confirmée) | 7573 | 7807 |
+| Nom | 606 | 7806 |
+| Altitude | 2939 | 7806 |
+| Région | 320 | 7806 |
+| Massif (France seulement) | 429 | 1869 |
+| Période habituelle | 7181 | 7806 |
+| Capacité | 5905 | 7806 |
+| Espace hiver (oui ou non) | 7586 | 7806 |
+| Exploitant reconnu | 6661 | 7806 |
+| Service « douche » (oui ou non) | 7228 | 7806 |
+| Service « toilettes » (oui ou non) | 7443 | 7806 |
+| Service « chauffage » (oui ou non) | 6729 | 7806 |
+| Service « matelas » (oui ou non) | 7550 | 7806 |
+| Service « repas » (oui ou non) | 7569 | 7806 |
+| Service « electricite » (oui ou non) | 7556 | 7806 |
+| Service « fauteuil » (oui ou non) | 7481 | 7806 |
+| Site | 5529 | 7806 |
+| Numéro refuges.info | 617 | 1869 |
+| check_date (aucune information confirmée) | 7571 | 7806 |
 
 ## Valeurs lues
 
@@ -69,7 +69,7 @@ Fiches publiées portant chaque valeur. `cuisine`, `nuitee=gratuite` et `fermeAC
 | especes | uniquement | 15 |
 | carte | oui | 169 |
 | carte | non | 59 |
-| nuitee | gratuite | 459 |
+| nuitee | gratuite | 460 |
 | nuitee | payante | 347 |
 | fermeACle | non | 76 |
 | fermeACle | oui | 42 |
@@ -156,7 +156,7 @@ Fiches de nature « refuge » dont la capacité du local d'hiver égale la capac
 
 | Fusions automatiques | Nombre |
 |---|---|
-| même nom, même nature, 150 m au plus | 52 |
+| même nom, même nature, 150 m au plus | 53 |
 | décision relue | 49 |
 | même référence | 1 |
 
@@ -202,7 +202,7 @@ Paires à relire (`a-relire.json`) : 0. Structures écartées du catalogue : 0. 
 
 ## Anciennes adresses
 
-27 identifiants retirés mènent à la fiche qui les réunit (`moved` dans `index.json`). À chaque import, un identifiant retiré dont une référence OpenStreetMap est portée par une autre fiche y entre ; il en sort si cette fiche n'existe plus ou s'il est republié. Sans fiche qui porte sa référence (objet écarté ou annexe), aucune entrée.
+28 identifiants retirés mènent à la fiche qui les réunit (`moved` dans `index.json`). À chaque import, un identifiant retiré dont une référence OpenStreetMap est portée par une autre fiche y entre ; il en sort si cette fiche n'existe plus ou s'il est republié. Sans fiche qui porte sa référence (objet écarté ou annexe), aucune entrée.
 
 ## Rejets
 
@@ -214,8 +214,9 @@ Paires à relire (`a-relire.json`) : 0. Structures écartées du catalogue : 0. 
 
 ## Depuis l'import précédent
 
-Ajouts : 0. Disparues de la source : 0. Revenues : 0. Fondues ou écartées : 0.
+Ajouts : 0. Disparues de la source : 0. Revenues : 0. Fondues ou écartées : 1.
 
+Fondues ou écartées : r6dc132d9000c.
 
 ## Changements enregistrés
 
@@ -223,5 +224,5 @@ Aucun.
 
 ## Poids
 
-48 fichiers de cases, 5567 Ko au total ; la plus grosse, N45E006, 332 Ko.
+48 fichiers de cases, 5568 Ko au total ; la plus grosse, N45E006, 332 Ko.
 `points.json` (carte et recherche) : 596 Ko, 190 Ko compressé (gzip).
