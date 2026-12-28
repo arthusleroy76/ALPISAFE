@@ -124,7 +124,7 @@ export const synthesisTexts = {
     both: (parkings: string, stops: string) => `Parkings : ${parkings} · Transports : ${stops}`,
     noLayer: "aucune couche lue pour ce tracé",
     oldFile: "fichier ancien",
-    territory: { france: "France", suisse: "Suisse", vorarlberg: "Vorarlberg", "sud-tyrol": "Tyrol du Sud" },
+    territory: { france: "France", suisse: "Suisse", vorarlberg: "Vorarlberg", "sud-tyrol": "Tyrol du Sud", "pyrenees-es": "Pyrénées espagnoles" },
     bolzanoRoads: "province de Bolzano",
     only: (read: string[]) => `${new Intl.ListFormat("fr-FR").format(read)} seulement`,
   },

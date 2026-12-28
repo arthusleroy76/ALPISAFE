@@ -29,6 +29,15 @@ describe("doublons", () => {
     expect(refs(structures[0])).toEqual(["node/1", "node/2"]);
   });
 
+  it("les champs ajoutés au modèle ne changent pas la fiche qui reste", () => {
+    const one = (field: Claim["field"]): Claim => ({ field, value: "oui", source: "osm", sourceDate: null, collectedOn: TODAY, confirmedOn: null, author: null, level: "importe", validDays: null });
+    const { structures } = mergeDuplicates([
+      structure("node/1", "Cabane Rossi", 0, "cabane", { claims: [one("eau")] }),
+      structure("node/2", "Cabane Rossi", 50, "cabane", { claims: (["lits", "cuisine", "chiens", "especes", "carte", "nuitee", "fermeACle"] as const).map(one) }),
+    ]);
+    expect(refs(structures[0])).toEqual(["node/1", "node/2"]);
+  });
+
   it("même objet lu dans deux cases : un seul enregistrement, les deux pays", () => {
     const { structures, toReview } = mergeDuplicates([structure("way/1", "Cabane", 0, "cabane"), structure("way/1", "Cabane", 0, "cabane", { countries: ["CH"] })]);
     expect(structures).toHaveLength(1);

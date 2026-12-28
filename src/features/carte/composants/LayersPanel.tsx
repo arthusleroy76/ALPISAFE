@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Fold } from "@/ui/composants/Fold";
+import { ObservationEntry } from "@/features/communaute/composants/ObservationEntry";
 import { LAYER_GROUPS, type LayerGroupId, type LayerVisibility } from "@/features/carte/style/layers";
 import { ASPECT_MIN_SLOPE, ASPECT_MIN_ZOOM } from "@/features/carte/relief/aspect";
 import { COMPUTED_SLOPES_MIN_ZOOM } from "@/features/carte/relief/slope";
@@ -19,10 +20,11 @@ import { bulletinAvailable, providers } from "@/shared/providers";
 import { IncidentCredit } from "@/features/meteo-avalanches/avalanches/composants/IncidentCredit";
 import { INCIDENT_REGION_IDS, incidentsSince } from "@/features/meteo-avalanches/avalanches/logique/incidents";
 import { observedTexts } from "@/shared/i18n/fr-avalanches-observees";
+import { observationEntryTexts } from "@/shared/i18n/fr-observations-entree";
 
 const t = frExplorateur.explore;
 
-export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, onPhoto, slopesAvailable, aspectsAvailable, weatherLayer, weatherValidity, isOpen, onFold, onToggle, onWeatherLayer, onRemovePistes, observed, onFindSki }: {
+export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, onPhoto, slopesAvailable, aspectsAvailable, weatherLayer, weatherValidity, isOpen, onFold, onToggle, onWeatherLayer, onRemovePistes, observed, carnet, onFindSki }: {
   layers: LayerVisibility;
   shown: ShownLayer[];
   ignActive: boolean;
@@ -45,6 +47,8 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
   onRemovePistes: () => void;
   /** Avalanches signalées aux services ; absent quand le relais est coupé. */
   observed?: { on: boolean; status: string; onChange: (on: boolean) => void };
+  /** Repères du carnet d'observations gardé sur l'appareil. */
+  carnet: { on: boolean; onChange: (on: boolean) => void };
   /** Absent quand Overpass est coupé. Ouvre la recherche : aucune demande ne part ici. */
   onFindSki?: () => void;
 }) {
@@ -57,11 +61,17 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
     <div className="stack">
       <section aria-labelledby="shown-title" className="stack">
         <h2 id="shown-title">{t.shown}</h2>
-        {shown.length === 0 && !observed?.on && <p className="hint">{t.noneShown}</p>}
+        {shown.length === 0 && !observed?.on && !carnet.on && <p className="hint">{t.noneShown}</p>}
         {observed?.on && (
           <div className="shown-head">
             <strong>{observedTexts.layer.label}</strong>
             <button type="button" className="button button-quiet" aria-label={t.removeName(observedTexts.layer.label)} onClick={() => observed.onChange(false)}>{t.remove}</button>
+          </div>
+        )}
+        {carnet.on && (
+          <div className="shown-head">
+            <strong>{observationEntryTexts.layer.title}</strong>
+            <button type="button" className="button button-quiet" aria-label={t.removeName(observationEntryTexts.layer.title)} onClick={() => carnet.onChange(false)}>{t.remove}</button>
           </div>
         )}
         {shown.length > 0 && (
@@ -116,6 +126,16 @@ export function LayersPanel({ layers, shown, ignActive, inSwitzerland, photoOn, 
                 <IncidentCredit regions={INCIDENT_REGION_IDS} />
               </>
             )}
+          </div>
+        ))}
+        {group("carnet", observationEntryTexts.layer.title, (
+          <div className="stack">
+            <div className="checks"><label>
+              <input type="checkbox" checked={carnet.on} onChange={(event) => carnet.onChange(event.target.checked)} />
+              <span>{observationEntryTexts.layer.title}</span>
+            </label></div>
+            {carnet.on && <p className="hint">{observationEntryTexts.layer.hint}</p>}
+            <ObservationEntry />
           </div>
         ))}
         {inSwitzerland && [providers.swissSki, providers.swissPhoto].some((layer) => layer.enabled) && group("ign", swissTexts.group, (

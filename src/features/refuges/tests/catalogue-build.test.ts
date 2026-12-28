@@ -5,7 +5,7 @@ import type { Structure } from "@/features/refuges/logique/catalogue/structure";
 import { structure } from "./fixtures-catalogue";
 
 const TODAY = "2026-12-25";
-const hut = (id: number, lat: number, lon: number, name: string) => ({ type: "node", id, lat, lon, tags: { tourism: "alpine_hut", name } });
+const hut = (id: number, lat: number, lon: number, name: string) => ({ type: "node", id, lat, lon, tags: { tourism: "alpine_hut", name } as Record<string, string> });
 
 function response(country: string, ...huts: ReturnType<typeof hut>[]) {
   return {
@@ -24,6 +24,56 @@ describe("assemblage du catalogue", () => {
     const col = first.structures.filter((s) => s.name === "Refuge du Col");
     expect(col).toHaveLength(1);
     expect(col[0].countries).toEqual(["FR", "IT"]);
+  });
+
+  it("nature refuge : ni cuisine, ni nuitée gratuite, ni « pas fermé à clé », même venus d'un doublon", () => {
+    const object = (id: number, tags: Record<string, string>) => ({ ...hut(id, 45.3, 6.3, "Refuge H"), tags: { name: "Refuge H", ...tags } });
+    const values = (...objects: ReturnType<typeof hut>[]) =>
+      build([cell("N45E006", response("FR", ...objects))]).structures.map((s) => [s.category, s.claims.map((c) => `${c.field}=${c.value}`).sort()]);
+    const free = { kitchen: "yes", fee: "no", locked: "no", beds: "20" };
+    expect(values(object(1, { tourism: "alpine_hut", ...free }))).toEqual([["refuge", ["lits=20"]]]);
+    expect(values(object(1, { tourism: "alpine_hut", fee: "yes", locked: "yes" }))).toEqual([["refuge", ["fermeACle=oui", "nuitee=payante"]]]);
+    expect(values(object(1, { tourism: "wilderness_hut", ...free })))
+      .toEqual([["cabane", ["cuisine=oui", "fermeACle=non", "lits=20", "nuitee=gratuite"]]]);
+    const place = (tags: Record<string, string>) => ({ type: "node", id: 3, lat: 45.3, lon: 6.3, tags: { name: "Lieu H", ...tags } as Record<string, string> });
+    const kept = { kitchen: "yes", fee: "no", locked: "no" };
+    const all = ["cuisine=oui", "fermeACle=non", "nuitee=gratuite"];
+    expect(values(place({ amenity: "shelter", shelter_type: "basic_hut", ...kept }))).toEqual([["abri", all]]);
+    expect(values(place({ amenity: "shelter", shelter_type: "bivouac", ...kept }))).toEqual([["bivouac", all]]);
+    // La cabane réunie à un refuge ne lui apporte pas ce que sa nature interdit.
+    const merged = buildCatalogue({
+      read: [cell("N45E006", response("FR", object(1, { tourism: "alpine_hut" }), object(2, { tourism: "wilderness_hut", ...free })))],
+      unread: [], previous: [], contours: [], today: TODAY, decisions: [{ decision: "meme", garder: "node/1", autre: "node/2" }],
+    });
+    expect(merged.structures.map((s) => [s.category, s.claims.map((c) => c.field)])).toEqual([["refuge", ["lits"]]]);
+  });
+
+  it("capacité d'hiver plus grande que la capacité : aucun des deux nombres n'est publié, la fiche est listée", () => {
+    const one = (tags: Record<string, string>) =>
+      build([cell("N45E006", response("FR", { ...hut(1, 45.3, 6.3, "Refuge G"), tags: { tourism: "alpine_hut", name: "Refuge G", ...tags } }))]);
+    const values = (result: ReturnType<typeof one>) => result.structures[0].claims.map((c) => `${c.field}=${c.value}`).sort();
+    const over = one({ capacity: "4", "capacity:winter_room": "176", beds: "20" });
+    expect(values(over)).toEqual(["lits=20"]);
+    expect(over.withheld).toEqual([{ id: over.structures[0].id, name: "Refuge G", refs: ["node/1"], capacite: ["4"], capaciteHiver: ["176"] }]);
+    // Une seule des deux capacités d'hiver dépasse : tout est retiré.
+    const two = one({ capacity: "20", "capacity:winter_room": "12", "winter_room:capacity": "27" });
+    expect(values(two)).toEqual([]);
+    expect(two.withheld).toMatchObject([{ capacite: ["20"], capaciteHiver: ["12", "27"] }]);
+    const equal = one({ capacity: "60", "capacity:winter_room": "60" });
+    expect(values(equal)).toEqual(["capacite=60", "capaciteHiver=60"]);
+    const alone = one({ "capacity:winter_room": "12" });
+    expect(values(alone)).toEqual(["capaciteHiver=12"]);
+    expect([...equal.withheld, ...alone.withheld]).toEqual([]);
+  });
+
+  it("la règle vient après la réunion des doublons", () => {
+    const object = (id: number, tags: Record<string, string>) => ({ ...hut(id, 45.3, 6.3, "Refuge H"), tags: { name: "Refuge H", tourism: "alpine_hut", ...tags } });
+    const merged = buildCatalogue({
+      read: [cell("N45E006", response("FR", object(1, { capacity: "10" }), object(2, { "capacity:winter_room": "30" })))],
+      unread: [], previous: [], contours: [], today: TODAY, decisions: [{ decision: "meme", garder: "node/1", autre: "node/2" }],
+    });
+    expect(merged.structures.map((s) => s.claims)).toEqual([[]]);
+    expect(merged.withheld).toMatchObject([{ refs: ["node/1", "node/2"], capacite: ["10"], capaciteHiver: ["30"] }]);
   });
 
   it("range par case et compte par pays", () => {

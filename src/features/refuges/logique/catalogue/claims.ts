@@ -3,7 +3,7 @@
  * Aucun état n'est déduit d'un autre : un refuge fermé peut avoir son espace hiver disponible.
  */
 import { isDay } from "@/shared/validation/read";
-import type { SourceId, Structure } from "./structure";
+import type { Category, SourceId, Structure } from "./structure";
 
 export const STATE_VALUES = {
   ouverture: ["ouvert", "ferme", "inconnu"],
@@ -21,9 +21,18 @@ export const SERVICE_FIELDS = ["douche", "toilettes", "chauffage", "matelas", "r
 
 export type ServiceField = (typeof SERVICE_FIELDS)[number];
 
+/**
+ * Lus dans la source en plus des services. Absents, ils ne sont pas listés parmi les inconnus ; présents, ils ne
+ * changent pas la fiche gardée d'une paire. Le réseau des gardiens ne les déclare pas.
+ */
+export const EXTRA_FIELDS = ["lits", "cuisine", "chiens", "especes", "carte", "nuitee", "fermeACle"] as const;
+
+export type ExtraField = (typeof EXTRA_FIELDS)[number];
+
 export type ClaimField =
   | StateField
   | ServiceField
+  | ExtraField
   | "periodeHabituelle" | "espaceHiverExistant" | "capacite" | "capaciteHiver" | "eau"
   | "reservationPossible" | "exploitant" | "site" | "siteReservation";
 
@@ -32,7 +41,8 @@ export const VALID_DAYS: Record<ClaimField, number> = {
   presence: 2, acces: 7, ouverture: 14, espaceHiver: 60, gardiennage: 120, reservation: 180,
   periodeHabituelle: 730, espaceHiverExistant: 730, capacite: 730, capaciteHiver: 730, eau: 730,
   reservationPossible: 180, exploitant: 730, site: 730, siteReservation: 730,
-  douche: 730, toilettes: 730, chauffage: 730, matelas: 730, repas: 730, electricite: 730, fauteuil: 730,
+  douche: 730, toilettes: 730, chauffage: 730, matelas: 730, repas: 365, electricite: 730, fauteuil: 730,
+  lits: 730, cuisine: 730, chiens: 365, especes: 365, carte: 365, nuitee: 365, fermeACle: 365,
 };
 
 export type Claim = {
@@ -42,6 +52,26 @@ export type Claim = {
   /** `null` : la durée par défaut du champ. */
   validDays: number | null;
 };
+
+const UNSTAFFED: Category[] = ["cabane", "abri", "bivouac"];
+
+/**
+ * Sur un refuge gardé, `kitchen` peut désigner la cuisine du gardien, et « gratuit » ou « non fermé » tromperaient :
+ * ces valeurs ne sont publiées que pour les lieux sans gardien par nature.
+ */
+export const fitsNature = ({ field, value }: Pick<Claim, "field" | "value">, category: Category) =>
+  UNSTAFFED.includes(category) || !(field === "cuisine" || (field === "nuitee" && value === "gratuite") || (field === "fermeACle" && value === "non"));
+
+/**
+ * Dans une fiche, une capacité du local d'hiver plus grande qu'une capacité, lues toutes deux dans OpenStreetMap : la
+ * source se contredit et rien ne dit quel nombre est faux, aucun des deux n'est publié.
+ */
+export function withoutIncoherentPlaces(claims: Claim[]): { claims: Claim[]; withheld: Claim[] } {
+  const places = (claim: Claim) => claim.source === "osm" && (claim.field === "capacite" || claim.field === "capaciteHiver");
+  const numbers = (field: ClaimField) => claims.filter((claim) => places(claim) && claim.field === field).map((claim) => Number(claim.value));
+  if (!(Math.max(...numbers("capaciteHiver")) > Math.min(...numbers("capacite")))) return { claims, withheld: [] };
+  return { claims: claims.filter((claim) => !places(claim)), withheld: claims.filter(places) };
+}
 
 export type Reliability = "confirme" | "declare" | "a-actualiser" | "signalement" | "inconnu";
 

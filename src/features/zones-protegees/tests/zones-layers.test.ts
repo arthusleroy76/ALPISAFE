@@ -11,6 +11,7 @@ const provider = {
   fr: { enabled: true, url: "https://apicarto.ign.fr/api" },
   frWfs: { enabled: true, url: "https://data.geopf.fr/wfs/ows" },
   vorarlberg: { enabled: true, url: "https://vogis.cnv.at/geoserver/ows" },
+  spain: { enabled: false, url: "off" },
   bolzano: { enabled: true, url: "https://geoservices1.civis.bz.it/geoserver/p_bz-TerritorialPlans/ows" },
 };
 

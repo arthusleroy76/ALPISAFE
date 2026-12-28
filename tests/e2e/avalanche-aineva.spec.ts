@@ -178,6 +178,8 @@ test("un bulletin lu reste quand le nouveau point tombe dans la même région", 
 
 test.describe("zones italiennes lentes ou absentes", () => {
   test.use({ serviceWorkers: "block" });
+  // Un fichier encore relayé quand le parcours finit ferait échouer un test dont toutes les attentes sont passées.
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 
   test("pendant la recherche, aucune source n'est proposée et rien ne se lit", async ({ page }) => {
     let release = () => {};

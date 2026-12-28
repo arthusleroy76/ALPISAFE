@@ -60,6 +60,16 @@ describe("recherche « Aller à »", () => {
     expect(hrefs("radar", destinations({ ...ON, radar: false }))).toEqual([]);
   });
 
+  it("mène au carnet d'observations sans prendre la place du bulletin ni des sorties", () => {
+    expect(first("observation")).toBe("/fr/observation");
+    expect(hrefs("woum")).toEqual(["/fr/observation"]);
+    expect(hrefs("fissure")).toEqual(["/fr/observation"]);
+    expect(first("avalanche")).toBe("/fr/meteo/avalanche");
+    expect(first("neige")).toBe("/fr/meteo");
+    expect(hrefs("carnet")).toEqual(expect.arrayContaining(["/fr/observation", "/fr/sorties"]));
+    expect(hrefs("observation", destinations(OFF))).toEqual(["/fr/observation"]);
+  });
+
   it("garde l'ordre des groupes : pages, outils, massifs, sorties", () => {
     const list = [...outingDestinations([{ id: "a b", title: "Refuge des Écrins", prep: null }]), ...all];
     expect(search(list, "ecrins").map((group) => group.id)).toEqual(["massifs", "sorties"]);
