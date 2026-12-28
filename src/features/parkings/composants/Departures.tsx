@@ -63,7 +63,7 @@ export default function Departures({ stop, outingDate }: { stop: Stop; outingDat
     <div className="stack">
       <p className="hint">{t.sent}</p>
       <div className="row">
-        <label>{t.day} <input type="date" min={today} value={day} onChange={(event) => { setDay(event.target.value); setShown({ status: "idle" }); }} /></label>
+        <label className="departure-day">{t.day} <input type="date" min={today} value={day} onChange={(event) => { setDay(event.target.value); setShown({ status: "idle" }); }} /></label>
         <button type="button" className="button" disabled={shown.status === "asking"} onClick={() => void ask()}>
           {shown.status === "failed" ? t.retry : t.ask}
         </button>

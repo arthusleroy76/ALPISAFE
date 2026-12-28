@@ -1,4 +1,4 @@
-import { expect, fixture, openMap, openSearch, readCenter, test } from "./support";
+import { expect, fixture, importTrack, openMap, openSearch, readCenter, test } from "./support";
 
 type Page = import("@playwright/test").Page;
 const START_FOLD = "Parkings et transports";
@@ -289,13 +289,36 @@ test("arrêt suisse : fiche de la ligne, puis passages du jour à la demande, av
   for (const words of [/pas une garantie de passage/, /se réservent, parfois la veille/, /opentransportdata\.swiss, via transport\.opendata\.ch\. Demandé le/]) await expect(stops).toContainText(words);
   expect(sent.every((url) => url.origin === "https://transport.opendata.ch")).toBe(true);
 
-  await stops.getByLabel("Jour").fill("2035-07-01");
+  await stops.getByLabel("Jour", { exact: true }).fill("2035-07-01");
   await stops.getByRole("button", { name: "Demander les départs" }).click();
   await expect(stops).toContainText("Date à plus de 80 jours : AlpiSafe ne demande pas ces horaires.");
   await page.setViewportSize({ width: 412, height: 915 });
   expect(await stops.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
-  for (const control of [stops.getByRole("button", { name: /Départs du jour/ }), stops.getByRole("button", { name: "Demander les départs" }), stops.getByLabel("Jour")]) {
+  for (const control of [stops.getByRole("button", { name: /Départs du jour/ }), stops.getByRole("button", { name: "Demander les départs" }), stops.getByLabel("Jour", { exact: true })]) {
     await control.scrollIntoViewIfNeeded();
     expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
+});
+
+test("arrêt suisse dans la synthèse de sortie : mêmes départs, au jour proposé", async ({ page }) => {
+  await swissStops(page);
+  const days: string[] = [];
+  await page.route("https://transport.opendata.ch/**", async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname.endsWith("/locations")) return route.fulfill({ json: { stations: [{ id: "1", name: "Arolla, poste", icon: "bus", coordinate: { x: 46.0246, y: 7.4811 } }] } });
+    days.push(url.searchParams.get("datetime")!);
+    await route.fulfill({ json: { station: { name: "Arolla, poste" }, stationboard: [] } });
+  });
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Organisation" }).click();
+  const synthesis = page.getByTestId("synthesis");
+  await synthesis.getByRole("button", { name: /^Synthèse de la sortie/ }).click();
+  const rubric = page.getByTestId("synthesis-parkings");
+  await rubric.getByRole("button", { name: /^Parkings et transports/ }).click();
+  await rubric.getByRole("button", { name: "Chercher les arrêts" }).click();
+  await rubric.getByRole("button", { name: "Départs du jour : Arolla, poste" }).click();
+  await rubric.getByRole("button", { name: "Demander les départs" }).click();
+  await expect(rubric).toContainText("Aucun départ renvoyé pour ce jour. Cela ne dit pas s’il en passe : vérifie auprès de l’exploitant.");
+  expect(days[0]).toMatch(/^\d{4}-\d{2}-\d{2} 04:00$/);
 });

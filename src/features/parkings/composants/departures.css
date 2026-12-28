@@ -1,2 +1,5 @@
 .departure-list { list-style: none; margin: 0; padding: 0; }
-.departure-list li { padding-block: .35rem; font-variant-numeric: tabular-nums; }
+/* La liste est dans un arrêt de `.parking-list`, dont les lignes sont des grilles : ici, une phrase par passage. */
+.departure-list li, .parking-list .departure-list li { display: block; padding-block: .35rem; font-variant-numeric: tabular-nums; }
+.departure-day { display: flex; align-items: center; gap: .5rem; }
+.departure-day input { min-height: 44px; min-width: 0; padding: .4rem .6rem; border: 1px solid var(--as-ink-muted); border-radius: var(--as-radius); background: var(--as-surface); color: var(--as-ink); font: 400 .95rem var(--as-font-text); }
