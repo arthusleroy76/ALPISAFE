@@ -232,3 +232,70 @@ test("sur téléphone, chaque parking se lit d'un bloc : actions sur une ligne, 
   expect(Math.abs(show.x - (await first.boundingBox())!.x)).toBeLessThan(2);
   await expect(first).toHaveCSS("border-bottom-style", "solid");
 });
+
+/** Un arrêt suisse (Arolla) et un arrêt français, pour le même point cherché. */
+async function swissStops(page: Page) {
+  await page.route("**/api/osm?kind=stops*", (route) => route.fulfill({ json: { status: "ok", data: { elements: [
+    { type: "node", id: 930000001, lat: 46.0246, lon: 7.4811, tags: { highway: "bus_stop", name: "Arolla, poste" } },
+    { type: "node", id: 930000002, lat: 45.9237, lon: 6.8694, tags: { highway: "bus_stop", name: "Arrêt français" } },
+    { type: "relation", id: 930000003, tags: { type: "route", route: "bus", ref: "382", url: "https://autocars.example/lignes/382" } },
+    { type: "node", id: 930000001 },
+  ] } } }));
+}
+
+test("arrêt suisse : fiche de la ligne, puis passages du jour à la demande, avec leurs limites", async ({ page }) => {
+  await swissStops(page);
+  const sent: URL[] = [];
+  let down = true;
+  await page.route("https://transport.opendata.ch/**", async (route) => {
+    const url = new URL(route.request().url());
+    sent.push(url);
+    if (down) return route.fulfill({ status: 503, json: {} });
+    if (url.pathname.endsWith("/locations")) {
+      return route.fulfill({ json: { stations: [{ id: "1", name: "Arolla, poste (horaire)", icon: "bus", coordinate: { x: 46.0246, y: 7.4811 } }] } });
+    }
+    const day = url.searchParams.get("datetime")!.slice(0, 10);
+    const name = "Arolla, poste (horaire)";
+    const row = (time: string, to: string, extra: object = {}) => ({ stop: { departure: `${day}T${time}:00+0100`, delay: null }, category: "B", number: "382", to, cancelled: false, ...extra });
+    const stationboard = url.searchParams.get("type") === "arrival" ? [row("09:00", name)] : [row("09:11", "Les Haudères, centre"), row("16:15", "Les Haudères, centre", { cancelled: true }), row("18:11", "Sion, poste/gare")];
+    await route.fulfill({ json: { station: { name }, stationboard } });
+  });
+  await openMap(page);
+  await openSearch(page, "Parkings");
+  const stops = section(page, "Transports en commun");
+  await stops.getByRole("button", { name: "Chercher les arrêts" }).click();
+  const list = stops.getByRole("list", { name: "Arrêts trouvés" });
+  await expect(list).toContainText("Fiche de la ligne 382, déclarée dans OpenStreetMap : vérifie ses dates.");
+  await expect(list.getByRole("link", { name: "Fiche de la ligne 382" })).toHaveAttribute("href", "https://autocars.example/lignes/382");
+  await expect(stops).toContainText("Les départs ne sont affichés que pour la Suisse.");
+  // Un seul bouton : l'arrêt français n'en a pas.
+  await expect(stops.getByRole("button", { name: /Départs du jour/ })).toHaveCount(1);
+  await stops.getByRole("button", { name: "Départs du jour : Arolla, poste" }).click();
+  await expect(stops).toContainText("La position de cet arrêt part vers transport.opendata.ch, qui garde les demandes 30 jours.");
+  expect(sent).toEqual([]);
+
+  await stops.getByRole("button", { name: "Demander les départs" }).click();
+  await expect(stops.getByRole("alert")).toContainText("n’a pas répondu");
+  await expect(stops.getByRole("link", { name: "Voir sur search.ch" })).toHaveAttribute("href", "https://search.ch/fahrplan/Arolla%2C%20poste");
+  down = false;
+  await stops.getByRole("button", { name: "Réessayer" }).click();
+  const passages = stops.getByRole("list", { name: "Passages" }).getByRole("listitem");
+  await expect(passages).toHaveCount(4);
+  await expect(passages.nth(0)).toContainText("09:00 · Bus 382 · arrivée");
+  await expect(passages.nth(1)).toContainText("09:11 · Bus 382 · vers Les Haudères, centre");
+  await expect(passages.nth(2)).toContainText("supprimé");
+  await expect(passages.nth(3)).toContainText("vers Sion, poste/gare");
+  await expect(stops).toContainText("Arrêt retenu dans l’horaire suisse : Arolla, poste (horaire)");
+  for (const words of [/pas une garantie de passage/, /se réservent, parfois la veille/, /opentransportdata\.swiss, via transport\.opendata\.ch\. Demandé le/]) await expect(stops).toContainText(words);
+  expect(sent.every((url) => url.origin === "https://transport.opendata.ch")).toBe(true);
+
+  await stops.getByLabel("Jour").fill("2035-07-01");
+  await stops.getByRole("button", { name: "Demander les départs" }).click();
+  await expect(stops).toContainText("Date à plus de 80 jours : AlpiSafe ne demande pas ces horaires.");
+  await page.setViewportSize({ width: 412, height: 915 });
+  expect(await stops.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+  for (const control of [stops.getByRole("button", { name: /Départs du jour/ }), stops.getByRole("button", { name: "Demander les départs" }), stops.getByLabel("Jour")]) {
+    await control.scrollIntoViewIfNeeded();
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+});

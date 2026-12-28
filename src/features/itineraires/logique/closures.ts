@@ -133,7 +133,7 @@ const apart = ([a, b]: Segment, [c, d]: Segment, margin: number) =>
   Math.min(a.lat, b.lat) - margin > Math.max(c.lat, d.lat) || Math.max(a.lat, b.lat) + margin < Math.min(c.lat, d.lat) ||
   Math.min(a.lon, b.lon) - margin > Math.max(c.lon, d.lon) || Math.max(a.lon, b.lon) + margin < Math.min(c.lon, d.lon);
 
-function inOutline({ lat, lon }: Position): boolean {
+export function inOutline({ lat, lon }: Position): boolean {
   return BORDER.reduce((inside, [a, b]) => (a.lat > lat !== b.lat > lat && lon < a.lon + ((lat - a.lat) / (b.lat - a.lat)) * (b.lon - a.lon) ? !inside : inside), false);
 }
 

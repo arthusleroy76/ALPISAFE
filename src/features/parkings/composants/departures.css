@@ -1,0 +1,2 @@
+.departure-list { list-style: none; margin: 0; padding: 0; }
+.departure-list li { padding-block: .35rem; font-variant-numeric: tabular-nums; }

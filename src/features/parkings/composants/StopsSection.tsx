@@ -1,13 +1,21 @@
+import dynamic from "next/dynamic";
+import { useState } from "react";
 import { More } from "@/ui/composants/More";
+import { inSwitzerland } from "@/features/parkings/logique/departures";
 import type { LatLng } from "@/features/parkings/logique/parkings";
 import { listedStops, STOPS_SHOWN, type LinePage, type Stop } from "@/features/parkings/logique/stops";
 import { sourceDay } from "@/features/itineraires/logique/routes";
 import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { providers } from "@/shared/providers";
 import { formatDistance } from "@/shared/trace/format";
 import { haversineM } from "@/shared/trace/stats";
 import { frParkings, type Origin } from "@/shared/i18n/fr-parkings";
 import { frStops as t } from "@/shared/i18n/fr-arrets";
 import type { Parkings } from "./useParkings";
+
+/** Sans ce repli, un code introuvable (réseau coupé) ferait tomber tout le panneau. */
+const Missing = () => <p role="alert" className="notice">{t.departuresMissing}</p>;
+const Departures = dynamic(() => import("./Departures").catch(() => ({ default: Missing })));
 
 /** Au-delà, la réponse ne vaut plus pour le centre de la carte. */
 const MOVED_M = 500;
@@ -22,7 +30,9 @@ function LinePages({ pages }: { pages: LinePage[] }) {
   return pages.length > PAGES_SHOWN ? <details><summary>{t.linePages(pages.length)}</summary>{items}</details> : items;
 }
 
-function Item({ stop, origin }: { stop: Stop; origin: Origin }) {
+function Item({ stop, origin, outingDate }: { stop: Stop; origin: Origin; outingDate: string }) {
+  const [departures, setDepartures] = useState(false);
+  const swiss = providers.departures.enabled && inSwitzerland(stop);
   const modified = sourceDay(stop.modified);
   const lines = t.lines(stop.lines, stop.kind);
   return (
@@ -37,11 +47,17 @@ function Item({ stop, origin }: { stop: Stop; origin: Origin }) {
         {stop.website && !stop.pages.some((page) => page.url === stop.website) && <a href={stop.website} target="_blank" rel="noopener noreferrer">{t.site}</a>}
         <a href={`https://www.openstreetmap.org/${stop.type}/${stop.id}`} target="_blank" rel="noopener noreferrer">{t.link}</a>
       </div>
+      {swiss && (
+        <button type="button" className="button button-quiet" aria-expanded={departures} aria-label={t.departuresFor(stop.name ?? t.unnamed)} onClick={() => setDepartures((open) => !open)}>
+          {t.departures}
+        </button>
+      )}
+      {departures && <Departures stop={stop} outingDate={outingDate} />}
     </li>
   );
 }
 
-export function StopsSection({ stops, origin, point }: { stops: Parkings["stops"]; origin: Origin; point: LatLng }) {
+export function StopsSection({ stops, origin, point, outingDate }: { stops: Parkings["stops"]; origin: Origin; point: LatLng; outingDate: string }) {
   const { search, find } = stops;
   // Une réponse sur le départ d'une autre trace ne vaut plus ; autour du centre, elle reste.
   const stale = origin === "start" && search.step !== "idle" && (search.from.lat !== point.lat || search.from.lng !== point.lng);
@@ -63,7 +79,7 @@ export function StopsSection({ stops, origin, point }: { stops: Parkings["stops"
           <p role="status">{shown.list.stops.length === 0 ? t.none[origin] : t.found(shown.list.stops.length)}</p>
           {shown.list.stops.length > 0 && (
             <ul className="parking-list" aria-label={t.list}>
-              {listedStops(shown.list.stops).map((stop) => <Item key={`${stop.type}-${stop.id}`} stop={stop} origin={origin} />)}
+              {listedStops(shown.list.stops).map((stop) => <Item key={`${stop.type}-${stop.id}`} stop={stop} origin={origin} outingDate={outingDate} />)}
             </ul>
           )}
           {shown.list.stops.length > STOPS_SHOWN && <p className="hint">{t.more(STOPS_SHOWN, shown.list.stops.length)}</p>}

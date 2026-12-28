@@ -43,6 +43,9 @@ export const frStops = {
   site: "Site déclaré (arrêt ou ligne)",
   linePage: { before: (line: string) => `Fiche de la ligne ${line}`, after: ", déclarée dans OpenStreetMap : vérifie ses dates." },
   linePages: (n: number) => `Fiches des lignes (${n})`,
+  departures: "Départs du jour",
+  departuresFor: (name: string) => `Départs du jour : ${name}`,
+  departuresMissing: "Ce bloc n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.",
   link: "Voir ou corriger dans OpenStreetMap",
-  limits: "OpenStreetMap déclare des arrêts, pas d’horaires : rien ne dit qu’un véhicule passe le jour de ta sortie. Une navette saisonnière ou un bus des neiges peut manquer, une remontée peut être fermée. Les lignes de train ne sont souvent pas rattachées à la gare dans OpenStreetMap. La distance est à vol d’oiseau : elle ne suit pas le chemin.",
+  limits: "OpenStreetMap déclare des arrêts, pas d’horaires : rien ne dit qu’un véhicule passe le jour de ta sortie. Les départs ne sont affichés que pour la Suisse. Une navette saisonnière ou un bus des neiges peut manquer, une remontée peut être fermée. Les lignes de train ne sont souvent pas rattachées à la gare dans OpenStreetMap. La distance est à vol d’oiseau : elle ne suit pas le chemin.",
 };

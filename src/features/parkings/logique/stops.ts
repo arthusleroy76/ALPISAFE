@@ -19,6 +19,8 @@ export type StopKind = "station" | "halt" | "bus_station" | "lift" | "tram" | "f
 export type LinePage = { line: string; url: string };
 
 export type Stop = LatLng & {
+  /** Toutes les positions réunies sous cet arrêt (deux côtés d'une route), la plus proche d'abord. */
+  positions: LatLng[];
   id: number;
   type: "node" | "way" | "relation";
   kind: StopKind;
@@ -111,6 +113,7 @@ function readStop(element: Record<string, unknown>, from: LatLng): Stop[] {
   const day = text(element.timestamp).slice(0, 10);
   return [{
     id, type, kind, lat, lng,
+    positions: [{ lat, lng }],
     name: text(tags.name) || null,
     distanceM: haversineM({ lat: from.lat, lon: from.lng }, { lat, lon: lng }),
     lines: list(tags.route_ref),
@@ -171,6 +174,7 @@ export function parseStops(json: unknown, from: LatLng, today: string): Stop[] |
       kept.networks.push(...stop.networks);
       kept.operators.push(...stop.operators);
       kept.pages.push(...stop.pages);
+      kept.positions.push(...stop.positions);
     }
   }
   return merged.map((stop) => ({ ...stop, lines: distinct(stop.lines), networks: distinct(stop.networks), operators: distinct(stop.operators), pages: byAddress(stop.pages) }));
