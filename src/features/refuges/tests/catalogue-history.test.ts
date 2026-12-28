@@ -215,7 +215,7 @@ describe("sur la fiche", () => {
   it("le champ, les deux valeurs, la source, les dates et la limite", () => {
     const html = render(replaced(change()));
     expect(html).toContain("<h3>Valeurs remplacées dans la source</h3><p class=\"hint\">Ce peut être une correction. Cela ne dit ni que le lieu a changé, ni ce qu’il en est aujourd’hui.</p>");
-    expect(html).toContain("<dt>Capacité</dt><dd>Ancienne valeur : 40 places. Remplacée par : 52 places.<small>OpenStreetMap : remplacée entre le 3 août 2026 et le 12 janvier 2027</small></dd>");
+    expect(html).toContain("<dt>Capacité</dt><dd>Ancienne valeur : 40 places.<br/>Remplacée par : 52 places.<small>OpenStreetMap : remplacée entre le 3 août 2026 et le 12 janvier 2027</small></dd>");
     expect(html.indexOf("<h3>Dernière confirmation</h3>")).toBeLessThan(html.indexOf("<h3>Valeurs remplacées dans la source</h3>"));
   });
 
@@ -224,19 +224,19 @@ describe("sur la fiche", () => {
       change({ field: "ouverture", from: ["ouvert"], to: ["ferme"], after: null }),
       change({ field: "chiens", from: ["admis", "laisse"], to: ["non-admis"] }),
     ));
-    expect(html).toContain("<dt>Ouverture</dt><dd>Ancienne valeur : Ouvert. Remplacée par : Fermé.<small>OpenStreetMap : remplacée au plus tard le 12 janvier 2027</small></dd>");
-    expect(html).toContain("<dt>Chiens</dt><dd>Ancienne valeur : Admis ; Tenus en laisse. Remplacée par : Non admis.");
+    expect(html).toContain("<dt>Ouverture</dt><dd>Ancienne valeur : Ouvert.<br/>Remplacée par : Fermé.<small>OpenStreetMap : remplacée au plus tard le 12 janvier 2027</small></dd>");
+    expect(html).toContain("<dt>Chiens</dt><dd>Ancienne valeur : Admis ; Tenus en laisse.<br/>Remplacée par : Non admis.");
   });
 
   it.each([
     ["en", en, "Values replaced in the source", "This may be a correction. It does not say that the place has changed, or how things are today.",
-      "Old value: 40 places. Replaced by: 52 places.", "OpenStreetMap: replaced between 3 August 2026 and 12 January 2027", "OpenStreetMap: replaced no later than 12 January 2027"],
+      "Old value: 40 places.<br/>Replaced by: 52 places.", "OpenStreetMap: replaced between 3 August 2026 and 12 January 2027", "OpenStreetMap: replaced no later than 12 January 2027"],
     ["it", italian, "Valori sostituiti nella fonte", "Può trattarsi di una correzione. Questo non dice che il luogo sia cambiato, né come stiano le cose oggi.",
-      "Valore precedente: 40 posti. Sostituito con: 52 posti.", "OpenStreetMap: sostituito tra le date 3 agosto 2026 e 12 gennaio 2027", "OpenStreetMap: sostituito al più tardi in data 12 gennaio 2027"],
+      "Valore precedente: 40 posti.<br/>Sostituito con: 52 posti.", "OpenStreetMap: sostituito tra le date 3 agosto 2026 e 12 gennaio 2027", "OpenStreetMap: sostituito al più tardi in data 12 gennaio 2027"],
     ["es", es, "Valores sustituidos en la fuente", "Puede ser una corrección. Esto no dice que el lugar haya cambiado, ni cómo está hoy.",
-      "Valor anterior: 40 plazas. Sustituido por: 52 plazas.", "OpenStreetMap: sustituido entre el 3 de agosto de 2026 y el 12 de enero de 2027", "OpenStreetMap: sustituido el 12 de enero de 2027 a más tardar"],
+      "Valor anterior: 40 plazas.<br/>Sustituido por: 52 plazas.", "OpenStreetMap: sustituido entre el 3 de agosto de 2026 y el 12 de enero de 2027", "OpenStreetMap: sustituido el 12 de enero de 2027 a más tardar"],
     ["de", de, "In der Quelle ersetzte Angaben", "Es kann eine Korrektur sein. Das heißt nicht, dass sich die Unterkunft geändert hat, und sagt nicht, wie es heute ist.",
-      "Frühere Angabe: 40 Plätze. Ersetzt durch: 52 Plätze.", "OpenStreetMap: ersetzt zwischen dem 3. August 2026 und dem 12. Januar 2027", "OpenStreetMap: spätestens am 12. Januar 2027 ersetzt"],
+      "Frühere Angabe: 40 Plätze.<br/>Ersetzt durch: 52 Plätze.", "OpenStreetMap: ersetzt zwischen dem 3. August 2026 und dem 12. Januar 2027", "OpenStreetMap: spätestens am 12. Januar 2027 ersetzt"],
   ] as const)("%s : les mots du bloc", (locale, words, title, limit, values, between, noLaterThan) => {
     const html = render(replaced(change(), change({ field: "lits", after: null })), words, locale);
     expect(html).toContain(`<h3>${title}</h3><p class="hint">${limit}</p>`);
@@ -303,7 +303,7 @@ describe("d'un import au suivant", () => {
       const read = await served.structure(first.id, first);
       if (read.status !== "ok") throw new Error(read.status);
       expect(read.structure.history).toEqual([change()]);
-      expect(render(read.structure)).toContain("Ancienne valeur : 40 places. Remplacée par : 52 places.");
+      expect(render(read.structure)).toContain("Ancienne valeur : 40 places.<br/>Remplacée par : 52 places.");
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }

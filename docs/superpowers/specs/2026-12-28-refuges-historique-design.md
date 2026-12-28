@@ -66,7 +66,7 @@ Mots revus sur avis de l'expert montagne (28/12/2026), dans les cinq langues ; l
 |---|---|
 | titre | Valeurs remplacées dans la source |
 | limite | Ce peut être une correction. Cela ne dit ni que le lieu a changé, ni ce qu’il en est aujourd’hui. |
-| valeurs | « Ancienne valeur : 40 places. Remplacée par : 52 places. » |
+| valeurs | « Ancienne valeur : 40 places. », puis à la ligne « Remplacée par : 52 places. » |
 | dates | « OpenStreetMap : remplacée entre le 3 août 2026 et le 12 janvier 2027 », ou « OpenStreetMap : remplacée au plus tard le 12 janvier 2027 » si la première date est inconnue |
 
 « Remplacée par » et non « Maintenant » : la phrase parle de la donnée, et la valeur a pu changer encore depuis. « Changements » seul se lirait « le lieu a changé ».

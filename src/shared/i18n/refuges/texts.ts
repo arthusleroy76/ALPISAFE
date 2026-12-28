@@ -112,9 +112,10 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
       return fill(page.confirmedOn, { fields: [...names].join(", "), date: day(value) });
     },
     fieldName,
+    /** L'ancienne valeur, puis celle qui la remplace : une ligne chacune. */
     changeValues: ({ field, from, to }: Change) => {
       const written = (values: string[]) => values.map((value) => valueOf({ field, value })).join(words.separator);
-      return fill(page.changeValues, { from: written(from), to: written(to) });
+      return [fill(page.changeFrom, { from: written(from) }), fill(page.changeTo, { to: written(to) })] as const;
     },
     changeDates: ({ source, after, by }: Change) => fill(after ? page.changeBetween : page.changeBy, { source: SOURCES[source], from: after ? day(after) : "", to: day(by) }),
     sourceName: (source: SourceId) => SOURCES[source],

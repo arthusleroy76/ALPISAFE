@@ -100,10 +100,11 @@ function Changes({ changes }: { changes: Change[] }) {
         {changes.map((change) => {
           // Deux valeurs : la source se contredit, aucune limite n'est à choisir.
           const limit = change.to.length === 1 && t.limit(change.field, change.to[0]);
+          const [from, to] = t.changeValues(change);
           return (
             <div key={`${change.field}:${change.by}:${change.to.join()}`}>
               <dt>{t.fieldName(change.field)}</dt>
-              <dd>{t.changeValues(change)}{limit && <small>{limit}</small>}<small>{t.changeDates(change)}</small></dd>
+              <dd>{from}<br />{to}{limit && <small>{limit}</small>}<small>{t.changeDates(change)}</small></dd>
             </div>
           );
         })}
