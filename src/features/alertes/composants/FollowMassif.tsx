@@ -18,7 +18,9 @@ export function FollowMassif({ outing }: { outing: SavedOuting }) {
     // Rien de l'ancien massif ne se compare au nouveau.
     const { bulletins, forecast, digests } = entry.observation;
     const others = Object.fromEntries(Object.entries(digests ?? {}).filter(([source]) => source !== "Météo-France"));
-    setFollow(outing.id, { ...entry, massif, same: entry.same?.filter((item) => item.source !== "Météo-France"), observation: { bulletins, forecast, digests: others } });
+    // La date de l'ancien massif part aussi : sans son contenu, elle passerait pour un suivi d'avant la comparaison.
+    const dates = Object.fromEntries(Object.entries(bulletins).filter(([source]) => source !== "Météo-France"));
+    setFollow(outing.id, { ...entry, massif, same: entry.same?.filter((item) => item.source !== "Météo-France"), observation: { bulletins: dates, forecast, digests: others } });
     if (massif === null) return;
     // Premier instantané du massif : il sert de point de comparaison, sans alerte.
     const { observeFrench, FRENCH_SOURCE } = await import("@/features/alertes/donnees/follow-observe");

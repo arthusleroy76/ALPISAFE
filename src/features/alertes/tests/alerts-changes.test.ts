@@ -63,13 +63,13 @@ describe("detectChanges", () => {
 
   it("signale un bulletin apparu là où il n'y en avait pas", () => {
     expect(detectChanges(observation({ bulletins: {}, digests: { SLF: null } }), republished())).toEqual([
-      { kind: "bulletin", source: "SLF", publishedAt: 200, fields: ["paru"], rose: false },
+      { kind: "bulletin", source: "SLF", publishedAt: 200, fields: ["paru"], rose: true },
     ]);
   });
 
-  it("ne dit rien d'un bulletin inconnu avant ou maintenant, ni d'un suivi noté avant la comparaison du contenu", () => {
-    expect(detectChanges(observation({ digests: {} }), higher())).toEqual([]);
-    expect(detectChanges(observation({ digests: undefined }), higher())).toEqual([]);
+  it("ne dit rien d'un bulletin inconnu avant ou maintenant", () => {
+    expect(detectChanges(observation({ bulletins: {}, digests: {} }), higher())).toEqual([]);
+    expect(detectChanges(observation({ bulletins: {}, digests: undefined }), higher())).toEqual([]);
     expect(detectChanges(observation(), observation({ digests: {} }))).toEqual([]);
     expect(detectChanges(observation(), observation({ digests: { SLF: null } }))).toEqual([]);
   });
@@ -128,6 +128,46 @@ describe("niveau du bulletin français", () => {
     expect(read.a.observation.levels?.["Météo-France"]).toEqual({ day: DAY, level: 2, publishedAt: 10 });
     expect(read.a.alert?.changes).toHaveLength(1);
     expect(read.b.massif ?? null).toBeNull();
+  });
+});
+
+describe("une hausse n'est jamais cachée", () => {
+  const two = (morning: 2 | 3, evening: 2 | 3) => [rating(morning, "=", "earlier"), rating(evening, "=", "later")];
+
+  it("le degré du jour de la sortie baisse, celui du bulletin monte : les deux sont dits", () => {
+    const at = (day: 2 | 3, shown: 2 | 3, publishedAt: number) => observation({
+      bulletins: {}, digests: { "Météo-France": digest({ publishedAt, ratings: [rating(shown)] }) },
+      levels: { "Météo-France": { day: DAY, level: day, publishedAt } },
+    });
+    const changes = detectChanges(at(3, 2, 100), at(2, 3, 200));
+    expect(changes).toMatchObject([{ kind: "level", before: 3, after: 2 }, { kind: "bulletin", fields: ["degre"], rose: true }]);
+    expect(checkFollow(entry({ observation: at(3, 2, 100), lastAlertDay: DAY }), at(2, 3, 200), { today: DAY, now: 1 }).alert).not.toBeNull();
+  });
+
+  it("le matin monte alors que l'après-midi était déjà à ce degré", () => {
+    const before = observation({ digests: { SLF: digest({ ratings: two(2, 3) }) } });
+    expect(detectChanges(before, republished({ ratings: two(3, 3) }))).toMatchObject([{ rose: true }]);
+  });
+
+  it("une tranche d'altitude monte alors qu'une autre était déjà à ce degré", () => {
+    const bands = (low: 2 | 3) => [rating(3), rating(low, "=", "all_day", "en dessous de 2000 m")];
+    expect(detectChanges(observation({ digests: { SLF: digest({ ratings: bands(2) }) } }), republished({ ratings: bands(3) }))).toMatchObject([{ rose: true }]);
+  });
+
+  it("« aucun degré » vers un degré est une hausse", () => {
+    const none = { level: null, word: "aucun degré publié", subdivision: "", period: "all_day", elevation: null };
+    const before = observation({ digests: { SLF: digest({ ratings: [none] }) } });
+    expect(detectChanges(before, republished({ ratings: [rating(3)] }))).toMatchObject([{ rose: true }]);
+  });
+
+  it("un découpage qui change sans rien monter ne passe pas la limite", () => {
+    expect(detectChanges(observation(), republished({ ratings: two(2, 2) }))).toMatchObject([{ fields: ["evolution"], rose: false }]);
+    const whole = [{ ...rating(2), elevation: null as unknown as string }];
+    expect(detectChanges(observation({ digests: { SLF: digest({ ratings: whole }) } }), republished())).toMatchObject([{ rose: false }]);
+  });
+
+  it("la période d'un problème est comparée", () => {
+    expect(detectChanges(observation(), republished({ problems: [problem({ period: "later" })] }))).toMatchObject([{ fields: ["evolution"], rose: false }]);
   });
 });
 
@@ -200,13 +240,22 @@ describe("checkFollow", () => {
     expect(checkFollow(same, higher(300), { today: DAY, now: 7000 }).same).toEqual([]);
   });
 
-  it("premier passage sur un suivi déjà enregistré : aucune alerte, même à une date de publication différente", () => {
+  it("premier passage sur un suivi noté avant la comparaison : une dernière fois « nouvelle publication » si la date diffère", () => {
     const stored = JSON.stringify({ a: entry({ observation: { bulletins: { SLF: 100 }, forecast: null } }) });
     const old = readFollows(stored).a;
     const result = checkFollow(old, higher(), { today: DAY, now: 5000 });
-    expect(result.alert).toBeNull();
+    expect(result.alert?.changes).toEqual([{ kind: "bulletin", source: "SLF", publishedAt: 200 }]);
     expect(result.observation.digests?.SLF).toEqual(digest({ publishedAt: 200, ratings: [rating(3)] }));
     expect(readFollows(JSON.stringify({ a: result })).a.observation.digests).toEqual(result.observation.digests);
+    expect(checkFollow(old, observation(), { today: DAY, now: 5000 }).alert).toBeNull();
+    expect(checkFollow(result, higher(), { today: "2026-12-25", now: 90_000_000 }).alert).toEqual(result.alert);
+  });
+
+  it("un changement différé retire la mention « republié, mêmes champs »", () => {
+    const noted = entry({ lastAlertDay: DAY, same: [{ source: "SLF", publishedAt: 100 }] });
+    const deferred = checkFollow(noted, republished({ problems: [problem({ type: "wet_snow" })] }), { today: DAY, now: 5000 });
+    expect(deferred.alert).toBeNull();
+    expect(deferred.same ?? []).toEqual([]);
   });
 
   it("complète sans alerte une donnée jusque-là inconnue, et garde l'ancienne si la source manque", () => {
