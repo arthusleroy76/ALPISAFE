@@ -194,6 +194,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Horaire par activité, lot 36, fait le 28/12/2026** (fourchette à ski et en randonnée, règle de marche seule en alpinisme, escalade et via ferrata, lever, coucher et crépuscule face à l'arrivée ; conception `superpowers/specs/2026-12-28-horaire-par-activite-design.md`). **Reste** : validation à l'écran ; aucune durée pour les raquettes ni la cascade de glace (pas d'activité de ce nom) ; la marche d'approche depuis un parking reste comptée à pied ; « Relire » n'affiche ni horaire ni heures du soleil ; horizon réel (relief) non calculé.
 
+**Donner sa préparation, lot 44, fait le 28/12/2026** (« Donner la préparation » sur « Mes sorties » et « Relire » ; « Ajouter à mon agenda » aussi sur `/fr/programme` ; conception `superpowers/specs/2026-12-28-donner-sa-preparation-design.md`). **Reste** : essai sur de vrais téléphones (menu de partage, où arrive un `.json` reçu par messagerie, ouverture du `.ics` sur iPhone et Android, respect du rappel) ; ouverture du fichier d'un geste dans l'application installée non étudiée.
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 
