@@ -49,6 +49,8 @@ test("à ski, une fourchette, puis le coucher du soleil face à la durée la plu
   await goToStep(page, "Itinéraire");
   await expect(page.getByTestId("schedule-duration")).toHaveText(/^entre .+ et .+$/);
   await expect(page.getByText("Descente comptée au tiers", { exact: false })).toBeVisible();
+  // La trace d'essai monte puis redescend : rien à dire sur le retour.
+  await expect(page.getByTestId("schedule-one-way")).toHaveCount(0);
   const sun = page.getByTestId("daylight");
   await expect(sun).toContainText(/Samedi 28 décembre, au point .+ : lever .+, coucher .+, fin du crépuscule civil/);
   await expect(sun).toContainText("horizon plat");

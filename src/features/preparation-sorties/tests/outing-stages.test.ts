@@ -3,7 +3,7 @@ import type { Checkpoint, RoadbookRow } from "@/features/preparation-sorties/log
 import { buildStages, readNights, readStarts, setStart, stageClock, toggleNight } from "@/features/preparation-sorties/logique/sortie/stages";
 
 const row = (key: string, name: string, index: number, distanceM: number, ascentM: number | null, descentM: number | null, minutes: number | null): RoadbookRow => ({
-  key, name, index, distanceM, ascentM, descentM, minutes, minutesLow: minutes, checkpoints: [], ele: null, leg: null,
+  key, name, index, distanceM, ascentM, descentM, minutes, minutesLow: minutes, checkpoints: [], ele: null, leg: null, byRule: minutes === null ? [] : [minutes],
 });
 const rows = [
   row("depart", "Départ", 0, 0, 0, 0, 0),

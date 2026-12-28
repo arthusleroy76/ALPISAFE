@@ -12,8 +12,18 @@ const RAD = Math.PI / 180;
 /** Distance au zénith du centre du Soleil : réfraction et demi-disque au lever, 6° sous l'horizon au crépuscule civil. */
 const HORIZON = 90.833;
 const CIVIL = 96;
-/** Au-delà, les heures de l'appareil ne sont plus celles du lieu (en Europe, l'écart reste sous 3 h). */
+/** Hors des emprises, au-delà de cet écart avec la longitude, les heures de l'appareil ne sont plus celles du lieu. */
 const FAR_HOURS = 3;
+/**
+ * Emprises où le site couvre la montagne et où l'heure légale est celle de Paris : [sud, nord, ouest, est].
+ * Alpes, Pyrénées, Corse, puis Massif central, Vosges et Jura.
+ */
+const PARIS_AREAS = [[43.4, 48.3, 4.8, 16.6], [41.9, 43.6, -2.2, 3.4], [41.3, 43.1, 8.4, 9.7], [43.4, 49.2, 1.8, 8.3]] as const;
+const PARIS = "Europe/Paris";
+const parisClock = new Intl.DateTimeFormat("en-GB", { timeZone: PARIS, hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const DEVICE_HOURS = "Ces heures sont celles de ton appareil.";
+
+const inParisArea = (lat: number, lon: number) => PARIS_AREAS.some(([south, north, west, east]) => lat >= south && lat <= north && lon >= west && lon <= east);
 
 export type SunTimes = { rise: Date | null; set: Date | null; dusk: Date | null };
 
@@ -58,7 +68,12 @@ export type Daylight = { lines: string[]; warnings: string[]; note: string; miss
 const longDay = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const capital = (text: string) => text.replace(/^./, (first) => first.toLocaleUpperCase("fr-FR"));
 const two = (value: number) => String(value).padStart(2, "0");
-const minuteOf = (at: Date) => at.getHours() * 60 + at.getMinutes() + at.getSeconds() / 60;
+/** Minutes depuis minuit, à l'heure de Paris ou à celle de l'appareil. */
+function minuteOf(at: Date, paris: boolean): number {
+  if (!paris) return at.getHours() * 60 + at.getMinutes() + at.getSeconds() / 60;
+  const [hours, minutes, seconds] = parisClock.format(at).split(":").map(Number);
+  return hours * 60 + minutes + seconds / 60;
+}
 const clockOf = (minutes: number) => `${Math.floor(minutes / 60) % 24} h ${two(minutes % 60)}`;
 
 export const DAYLIGHT_NOTE = "Heures calculées pour un horizon plat : en montagne, le soleil peut disparaître bien plus tôt et apparaître bien plus tard.";
@@ -79,13 +94,13 @@ export function outingDays({ samples, rows, days, nights, starts, start, schedul
 }
 
 /** Ne dit rien quand l'arrivée estimée tombe avant le coucher : ce ne serait pas une information, mais un accord. */
-function warningOf({ start, low, high }: Day, { set, dusk }: SunTimes): string | null {
+function warningOf({ start, low, high }: Day, { set, dusk }: SunTimes, paris: boolean): string | null {
   const departure = passageTime(start, 0);
   if (!departure || low === null || high === null || !set || !dusk) return null;
   const begin = Number(start.slice(0, 2)) * 60 + Number(start.slice(3));
   const arrival = roundToStep(begin + high);
-  const sunset = Math.round(minuteOf(set));
-  const civil = Math.round(minuteOf(dusk));
+  const sunset = Math.round(minuteOf(set, paris));
+  const civil = Math.round(minuteOf(dusk, paris));
   if (arrival > civil) return `La durée la plus longue arrive après la fin du crépuscule civil (${clockOf(civil)}).`;
   if (arrival <= sunset) return null;
   return `Arrivée estimée ${passageRange(start, low, high)!.text}. Le coucher du soleil est à ${clockOf(sunset)} : la durée la plus longue arrive ${arrival - sunset} min après.`;
@@ -97,13 +112,16 @@ export function daylight(date: string, days: Day[]): Daylight {
   const found: Daylight = { lines: [], warnings: [], note: DAYLIGHT_NOTE, missing: null };
   for (const [i, entry] of days.entries()) {
     const current = new Date(Date.parse(`${date}T00:00:00Z`) + i * 86_400_000).toISOString().slice(0, 10);
-    const noon = new Date(`${current}T12:00:00`);
-    if (Math.abs(entry.point.lon / 15 + noon.getTimezoneOffset() / 60) > FAR_HOURS) return none(ELSEWHERE);
+    const paris = inParisArea(entry.point.lat, entry.point.lon);
+    if (!paris) {
+      if (Math.abs(entry.point.lon / 15 + new Date(`${current}T12:00:00`).getTimezoneOffset() / 60) > FAR_HOURS) return none(ELSEWHERE);
+      found.note = `${DAYLIGHT_NOTE} ${DEVICE_HOURS}`;
+    }
     const times = sunTimes(current, entry.point.lat, entry.point.lon);
     if (!times.rise || !times.set || !times.dusk) continue;
-    const at = (value: Date) => clockOf(Math.round(minuteOf(value)));
+    const at = (value: Date) => clockOf(Math.round(minuteOf(value, paris)));
     found.lines.push(`${capital(longDay.format(new Date(`${current}T00:00:00Z`)))}, au point ${entry.point.name} : lever ${at(times.rise)}, coucher ${at(times.set)}, fin du crépuscule civil ${at(times.dusk)}.`);
-    const warning = warningOf(entry, times);
+    const warning = warningOf(entry, times, paris);
     if (warning) found.warnings.push(days.length > 1 ? `Jour ${i + 1} : ${warning.replace(/^./, (first) => first.toLocaleLowerCase("fr-FR"))}` : warning);
   }
   return found;

@@ -24,7 +24,7 @@ import { shadeOf, type Gauge } from "./scales";
 import { describeHut, type KeptHut } from "./huts";
 import { buildStages, stageClock } from "./stages";
 import { durationRange, estimate, formatDuration, passageRange, passageTime, type Timing } from "./schedule";
-import { PAUSES_NOTE, RULE_SOURCES, RULES_READ_ON, ruleLines } from "./schedule-rules";
+import { oneWayLine, PAUSES_NOTE, RULE_SOURCES, RULES_READ_ON, ruleLines } from "./schedule-rules";
 import { daylight, outingDays } from "./soleil";
 import { buildProfile } from "@/shared/trace/profile";
 import type { OutingStatus } from "./status";
@@ -200,9 +200,14 @@ export function buildSheet(input: SheetInput): string {
     const departure = start ? passageTime(start, 0) : null;
     schedule = [
       p(`Marche estimée : ${durationRange(lowWalkMinutes, walkMinutes)}, hors pauses et manipulations.`),
-      p(`Montée : ${durationRange(up.low, up.high)}. Descente : ${durationRange(down.low, down.high)}. Pauses saisies : ${pauseMinutes > 0 ? formatDuration(pauseMinutes) : "aucune"}.`),
+      p([
+        up.high > 0 && `Montée : ${durationRange(up.low, up.high)}.`,
+        down.high > 0 && `Descente : ${durationRange(down.low, down.high)}.`,
+        `Pauses saisies : ${pauseMinutes > 0 ? formatDuration(pauseMinutes) : "aucune"}.`,
+      ].filter(Boolean).join(" ")),
       departure ? p(`Départ prévu à ${departure.clock}.`) : "",
       arrival ? p(`Arrivée estimée ${arrival.text}${arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}.`) : "",
+      oneWayLine(result.schedule) ? p(oneWayLine(result.schedule)!, "warn") : "",
       ...ruleLines(rule, rating.activity, timing.pace).map((line) => p(line)),
       p(PAUSES_NOTE),
       // La provenance, plus haut sur la fiche, dit déjà le sens ou l’ordre inconnu.

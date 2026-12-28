@@ -4,7 +4,7 @@ import type { ParsedGpx } from "@/shared/gpx/types";
 import { scheduleCautions } from "@/features/preparation-sorties/logique/sortie/cautions";
 import type { ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
 import { DEFAULT_TIMING, durationRange, formatDuration, PACE_LIMITS, parseAmount, passageRange, PAUSE_LIMITS, type Estimate, type Pace, type Timing } from "@/features/preparation-sorties/logique/sortie/schedule";
-import { PAUSES_NOTE, RULE_SOURCES, RULES_READ_ON, ruleLines } from "@/features/preparation-sorties/logique/sortie/schedule-rules";
+import { oneWayLine, PAUSES_NOTE, RULE_SOURCES, RULES_READ_ON, ruleLines } from "@/features/preparation-sorties/logique/sortie/schedule-rules";
 import type { TrackStats } from "@/shared/trace/stats";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 
@@ -16,6 +16,9 @@ const SPEEDS: Array<{ id: keyof Pace; label: string }> = [
 
 /** « 2 h 35 » reste d'un bloc : la fourchette ne se coupe qu'entre ses mots. */
 const unbroken = (text: string) => text.replace(/(\d) (h|min)\b( (?=\d\d))?/g, (_, digit, unit, gap) => `${digit}\u00a0${unit}${gap ? "\u00a0" : ""}`);
+
+/** Une sortie enregistrée ne dit pas sous quelle règle elle l'a été : le changement est daté ici. */
+const CHANGED = "Une vitesse changée remplace la règle de l’activité. Depuis le 28/12/2026, l’horaire suit l’activité : les heures d’une sortie enregistrée avant peuvent avoir changé.";
 
 /** Champ numérique dont la saisie est gardée telle quelle ; hors bornes, il le dit. */
 function Amount({ label, value, limits, onChange }: { label: string; value: string; limits: [number, number]; onChange: (value: string) => void }) {
@@ -44,6 +47,7 @@ export function ScheduleSection({ gpx, stats, timing, estimate, activity, severa
   const schedule = estimate.status === "ok" ? estimate.schedule : null;
   const arrival = schedule && !severalDays ? passageRange(timing.start, schedule.lowTotalMinutes, schedule.totalMinutes) : null;
   const cautions = scheduleCautions(gpx, stats, severalDays);
+  const oneWay = schedule && oneWayLine(schedule);
 
   if (estimate.status === "no-elevation") return <p className="notice notice-warn">{frAtelier.schedule.noElevation}</p>;
   return (
@@ -65,11 +69,16 @@ export function ScheduleSection({ gpx, stats, timing, estimate, activity, severa
             <p className="figure"><strong data-testid="schedule-duration">{unbroken(durationRange(schedule.lowWalkMinutes, schedule.walkMinutes))}</strong></p>
             <p className="hint">hors pauses et manipulations.</p>
             <p data-testid="schedule-parts">
-              Montée : {durationRange(schedule.up.low, schedule.up.high)}. Descente : {durationRange(schedule.down.low, schedule.down.high)}. Pauses saisies : {schedule.pauseMinutes > 0 ? formatDuration(schedule.pauseMinutes) : "aucune"}.
+              {[
+                schedule.up.high > 0 && `Montée : ${durationRange(schedule.up.low, schedule.up.high)}.`,
+                schedule.down.high > 0 && `Descente : ${durationRange(schedule.down.low, schedule.down.high)}.`,
+                `Pauses saisies : ${schedule.pauseMinutes > 0 ? formatDuration(schedule.pauseMinutes) : "aucune"}.`,
+              ].filter(Boolean).join(" ")}
             </p>
             {arrival && (
               <p data-testid="schedule-arrival">Arrivée estimée <strong>{arrival.text}</strong>{arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}</p>
             )}
+            {oneWay && <p data-testid="schedule-one-way">{oneWay}</p>}
           </div>
         ) : (
           <p className="notice notice-warn">Corrige la saisie signalée pour revoir l’horaire.</p>
@@ -83,7 +92,7 @@ export function ScheduleSection({ gpx, stats, timing, estimate, activity, severa
         <summary>Méthode et vitesses</summary>
         <p>{frAtelier.schedule.method}</p>
         <p className="hint">Règles lues le {RULES_READ_ON} : {RULE_SOURCES.map((source) => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer">{source.label}{" "}</a>)}</p>
-        <p className="hint">Une vitesse changée remplace la règle de l’activité.</p>
+        <p className="hint">{CHANGED}</p>
         <div className="fields fields-3">
           {SPEEDS.map(({ id, label }) => (
             <Amount key={id} label={label} value={timing.pace[id]} limits={PACE_LIMITS[id]} onChange={(value) => onChange({ ...timing, pace: { ...timing.pace, [id]: value } })} />

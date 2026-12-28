@@ -25,11 +25,17 @@ Valeurs, combinaisons et phrases : avis montagne du 28/12/2026. Pages lues ce jo
 | Parkings (marche d'approche) | Inchangé : règle de marche, à pied |
 | Relire, synthèse, programme, briefing, suivi | Ne lisent aucune durée : inchangés |
 
+## Relecture du 28/12/2026
+- Durée d'une étape : chaque règle est cumulée puis soustraite à elle-même ; la plus courte et la plus longue ensuite. Deux cumuls pris dans des règles différentes pouvaient donner « entre 2 h et 1 h 40 ».
+- Météo aux heures de passage : même horaire que la sortie, durée la plus longue.
+- Trace à sens unique : « Aucune descente (ou montée) dans cette trace : le retour n'est pas compté. », près de l'arrivée.
+- Sorties d'avant ce lot : pas reconnaissables sans changer le format (la date d'enregistrement change à chaque sauvegarde) ; le changement est daté dans « Méthode et vitesses ».
+
 ## Lever, coucher, crépuscule
 Équations solaires de la NOAA (https://gml.noaa.gov/grad/solcalc/calcdetails.html), sur l'appareil, donc sans réseau. Centre du Soleil à 0,833° sous l'horizon pour le lever et le coucher, 6° pour la fin du crépuscule civil. Horizon plat, dit à l'écran.
 
 - Contrôle : valeurs de l'US Naval Observatory (https://aa.usno.navy.mil/data/api) pour Chamonix les 28/12/2026, 21/06, 27/03, 28/03 et 31/10/2027, à deux minutes près (`outing-soleil.test.ts`). La recherche donnait 8 h 13 et 16 h 54 (Open-Meteo), l'observatoire 8 h 14 et 16 h 55.
 - Point : l'arrivée de la journée. Raid : une ligne par jour ; sans les nuits choisies, aucune arrivée n'est comparée.
-- Heures de l'appareil. Si le lieu est à plus de 3 h de ce fuseau, aucune heure n'est donnée.
+- Fuseau : `Europe/Paris` dans les emprises Alpes, Pyrénées, Corse, Massif central, Vosges et Jura (une seule heure légale), quel que soit le réglage du téléphone. Ailleurs, l'heure de l'appareil, et c'est écrit ; à plus de 3 h de la longitude, aucune heure. Les heures saisies sont celles du lieu.
 - Arrivée avant le coucher : rien n'est ajouté.
 - Affiché sous l'horaire et dans la fiche. Pas sur « Relire », qui n'a pas d'horaire.

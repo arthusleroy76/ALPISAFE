@@ -1,4 +1,4 @@
-import type { Checkpoint, RoadbookRow } from "./checkpoints";
+import { between, type Checkpoint, type RoadbookRow } from "./checkpoints";
 import { DAYS_MAX } from "./details";
 import { passageRange, passageTime } from "./schedule";
 
@@ -33,8 +33,7 @@ export function buildStages(rows: RoadbookRow[], nights: string[]): Stage[] {
       distanceM: end.distanceM - start.distanceM,
       ascentM: gap(end.ascentM, start.ascentM),
       descentM: gap(end.descentM, start.descentM),
-      minutes: gap(end.minutes, start.minutes),
-      minutesLow: gap(end.minutesLow, start.minutesLow),
+      ...between(start.byRule, end.byRule),
       endIndex: end.index,
     };
   });

@@ -36,6 +36,12 @@ export function addCheckpoint(list: Checkpoint[], samples: ProfileSample[], inde
 /** `minutes` : la durée la plus longue ; `minutesLow` : la plus courte, égale quand la règle n'en donne qu'une. */
 export type Leg = { distanceM: number; ascentM: number | null; descentM: number | null; minutes: number | null; minutesLow: number | null };
 
+/** Durée entre deux lignes : la différence se prend dans chaque règle, puis la plus courte et la plus longue. */
+export function between(from: number[], to: number[]): Pick<Leg, "minutes" | "minutesLow"> {
+  const gaps = to.map((minutes, i) => minutes - from[i]);
+  return gaps.length ? { minutes: Math.max(...gaps), minutesLow: Math.min(...gaps) } : { minutes: null, minutesLow: null };
+}
+
 /** Une ligne de la feuille de route : valeurs cumulées depuis le départ, et l'étape qui y mène. */
 export type RoadbookRow = Leg & {
   key: string;
@@ -45,6 +51,8 @@ export type RoadbookRow = Leg & {
   checkpoints: Checkpoint[];
   ele: number | null;
   leg: Leg | null;
+  /** Minutes depuis le départ, règle par règle ; vide sans horaire. */
+  byRule: number[];
 };
 
 export function roadbook(segments: TrackSegment[], checkpoints: Checkpoint[], schedule: Schedule | null): RoadbookRow[] {
@@ -70,11 +78,12 @@ export function roadbook(segments: TrackSegment[], checkpoints: Checkpoint[], sc
       descentM: known ? climbs[stop.index].descentM : null,
       minutes: schedule ? schedule.minutesAt(stop.index) : null,
       minutesLow: schedule ? schedule.lowMinutesAt(stop.index) : null,
+      byRule: schedule ? schedule.ruleMinutesAt(stop.index) : [],
     };
     const from = rows.at(-1);
     const since = (now: number | null, before: number | null) => (now === null || before === null ? null : now - before);
     const leg: Leg | null = from
-      ? { distanceM: here.distanceM - from.distanceM, ascentM: since(here.ascentM, from.ascentM), descentM: since(here.descentM, from.descentM), minutes: since(here.minutes, from.minutes), minutesLow: since(here.minutesLow, from.minutesLow) }
+      ? { distanceM: here.distanceM - from.distanceM, ascentM: since(here.ascentM, from.ascentM), descentM: since(here.descentM, from.descentM), ...between(from.byRule, here.byRule) }
       : null;
     rows.push({ ...stop, ...here, ele: samples[stop.index].ele, leg });
   }

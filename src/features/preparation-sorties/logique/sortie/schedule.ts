@@ -48,6 +48,8 @@ export type Schedule = {
   /** Minutes écoulées depuis le départ au point d'indice donné, pauses réparties au prorata de la marche. */
   minutesAt: (index: number) => number;
   lowMinutesAt: (index: number) => number;
+  /** Les mêmes minutes pour chaque règle à part : la durée d'une étape se soustrait d'une règle à elle-même. */
+  ruleMinutesAt: (index: number) => number[];
 };
 
 export function ruleOf(activity: ActivityId | "", pace: Pace): Rule {
@@ -55,22 +57,17 @@ export function ruleOf(activity: ActivityId | "", pace: Pace): Rule {
   return activity === "ski" || activity === "randonnee" ? activity : "marche";
 }
 
-const between = (a: number, b: number): Range => ({ low: Math.min(a, b), high: Math.max(a, b) });
 const summed = (distanceM: number, climbM: number, climbMH: number) => (distanceM / 1000 / SWISSTOPO.flatKmH + climbM / climbMH) * 60;
 
-/** Temps de la montée et de la descente déjà parcourues, selon la règle. */
-function directions(rule: Rule, pace: Pace, upM: number, downM: number, { ascentM, descentM }: Climb): { up: Range; down: Range } {
+/** Temps de la montée et de la descente déjà parcourues, pour chaque règle retenue (une ou deux). */
+function byRule(rule: Rule, pace: Pace, upM: number, downM: number, { ascentM, descentM }: Climb): Array<{ up: number; down: number }> {
   if (rule === "ski") {
     // La descente vaut le tiers du temps qu'il faudrait pour la remonter : sur un aller-retour, le tiers de la montée.
-    return {
-      up: between(walkingMinutes(upM, ascentM, 0, WINTER_FAST), walkingMinutes(upM, ascentM, 0, WINTER_SLOW)),
-      down: between(walkingMinutes(downM, descentM, 0, WINTER_FAST) / 3, walkingMinutes(downM, descentM, 0, WINTER_SLOW) / 3),
-    };
+    return [WINTER_FAST, WINTER_SLOW].map((winter) => ({ up: walkingMinutes(upM, ascentM, 0, winter), down: walkingMinutes(downM, descentM, 0, winter) / 3 }));
   }
-  const up = walkingMinutes(upM, ascentM, 0, pace);
-  const down = walkingMinutes(downM, 0, descentM, pace);
-  if (rule !== "randonnee") return { up: between(up, up), down: between(down, down) };
-  return { up: between(up, summed(upM, ascentM, SWISSTOPO.ascentMH)), down: between(down, summed(downM, descentM, SWISSTOPO.descentMH)) };
+  const walked = { up: walkingMinutes(upM, ascentM, 0, pace), down: walkingMinutes(downM, 0, descentM, pace) };
+  if (rule !== "randonnee") return [walked];
+  return [walked, { up: summed(upM, ascentM, SWISSTOPO.ascentMH), down: summed(downM, descentM, SWISSTOPO.descentMH) }];
 }
 
 type Slope = "up" | "down" | "flat";
@@ -106,16 +103,16 @@ export function buildSchedule(segments: TrackSegment[], pace: Pace, pauseMinutes
   const climbs = climbAlong(segments);
   const distances = distanceByDirection(samples, climbs);
   const rule = ruleOf(activity, pace);
-  const at = (i: number) => directions(rule, pace, distances[i].upM, distances[i].downM, climbs[i]);
-  const none = { up: between(0, 0), down: between(0, 0) };
-  const { up, down } = samples.length ? at(samples.length - 1) : none;
+  const at = (i: number) => byRule(rule, pace, distances[i].upM, distances[i].downM, climbs[i]);
+  const end = samples.length ? at(samples.length - 1) : [{ up: 0, down: 0 }];
+  const range = (values: number[]): Range => ({ low: Math.min(...values), high: Math.max(...values) });
+  const up = range(end.map((time) => time.up));
+  const down = range(end.map((time) => time.down));
   const walk = { low: up.low + down.low, high: up.high + down.high };
-  const along = (bound: keyof Range) => {
-    const stretch = walk[bound] > 0 ? 1 + pauseMinutes / walk[bound] : 1;
-    return (index: number) => {
-      const here = at(index);
-      return (here.up[bound] + here.down[bound]) * stretch;
-    };
+  const stretch = (walked: number) => (walked > 0 ? 1 + pauseMinutes / walked : 1);
+  const along = (bound: keyof Range) => (index: number) => {
+    const here = at(index);
+    return (range(here.map((time) => time.up))[bound] + range(here.map((time) => time.down))[bound]) * stretch(walk[bound]);
   };
   return {
     rule,
@@ -128,6 +125,7 @@ export function buildSchedule(segments: TrackSegment[], pace: Pace, pauseMinutes
     lowTotalMinutes: walk.low + pauseMinutes,
     minutesAt: along("high"),
     lowMinutesAt: along("low"),
+    ruleMinutesAt: (index) => at(index).map((time, i) => (time.up + time.down) * stretch(end[i].up + end[i].down)),
   };
 }
 
