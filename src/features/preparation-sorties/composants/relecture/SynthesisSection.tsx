@@ -216,9 +216,9 @@ export function SynthesisSection({ track, synthesis, sources, nearby, onAspects 
         </Disclosure>
       )}
       <h3 id={headingId("unknown")} tabIndex={-1}>{t.unknownTitle}</h3>
-      <ul>{synthesis.unknown.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
+      <ul className="limits">{synthesis.unknown.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul>
       <h3 id={headingId("verify")} tabIndex={-1}>{t.verifyTitle}</h3>
-      {synthesis.toVerify.length > 0 ? <ul>{synthesis.toVerify.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul> : <p>{t.verifyNone}</p>}
+      {synthesis.toVerify.length > 0 ? <ul className="limits">{synthesis.toVerify.map((item, index) => <li key={`${index}-${item}`}>{item}</li>)}</ul> : <p>{t.verifyNone}</p>}
     </div>
     </section>
   );
