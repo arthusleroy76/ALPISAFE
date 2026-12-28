@@ -4,7 +4,7 @@
  */
 import { object, text } from "@/shared/validation/read";
 import type { MultiPolygon } from "./geometry";
-import { https, isPath, polygons, type Candidate, type ZoneKind } from "./zones";
+import { https, isPath, polygons, type Candidate, type Zone, type ZoneKind } from "./zones";
 
 export type FrenchWfsLayer = "apb" | "rnr" | "rncfs" | "rb";
 const WFS_KINDS: Record<FrenchWfsLayer, ZoneKind> = { apb: "biotope", rnr: "reserve-regionale", rncfs: "reserve-chasse", rb: "reserve-biologique" };
@@ -58,17 +58,18 @@ export const parseDistricts = (results: unknown[]) =>
     },
   );
 
-/** Jours annoncés avec tir. `kein_schiessen` marque les jours sans tir ; des listes qui ne concordent pas ne disent rien. */
-function firingDays(p: Record<string, unknown>): string[] {
+/** Jours annoncés avec tir, et dernier jour publié. `kein_schiessen` marque les jours sans tir ; des listes qui ne concordent pas ne disent rien. */
+function firingDays(p: Record<string, unknown>): Pick<Zone, "shots" | "until"> {
   const { belegungsdatum: dates, zeit_von: from, zeit_bis: to, kein_schiessen: none } = p;
-  if (!Array.isArray(dates) || !Array.isArray(none) || none.length !== dates.length) return [];
+  if (!Array.isArray(dates) || !Array.isArray(none) || none.length !== dates.length) return { shots: [], until: null };
   const hour = (value: unknown) => /^(\d{2})(\d{2})$/.exec(text(value))?.slice(1).join(":");
-  return dates.flatMap((date, i) => {
+  const shots = dates.flatMap((date, i) => {
     const listed = written(date);
     if (!listed || none[i] !== false) return [];
     const [start, end] = [hour(Array.isArray(from) && from[i]), hour(Array.isArray(to) && to[i])];
     return [start && end ? `${listed} ${start}-${end}` : listed];
   });
+  return { shots, until: latest(dates.flatMap((date) => written(date) ?? [])) };
 }
 
 /** `JJ.MM.AAAA` de la source, écrit `JJ/MM/AAAA`. */
@@ -76,13 +77,12 @@ const written = (date: unknown) => /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(text(date)
 const chronological = (shot: string) => `${shot.slice(6, 10)}${shot.slice(3, 5)}${shot.slice(0, 2)}${shot.slice(10)}`;
 
 const latest = (days: string[]) => days.sort((a, b) => chronological(a).localeCompare(chronological(b))).at(-1) ?? null;
-const publishedDays = (dates: unknown) => (Array.isArray(dates) ? dates.flatMap((date) => written(date) ?? []) : []);
 
 /** Une place de tir a un contour par emplacement : ils sont réunis en une seule ligne, avec tous ses jours. */
 export function parseShooting(results: unknown[]): Candidate[] | null {
   const ranges = each(results.filter((result) => !isPath(result)), (feature, p, geometry) => ({
     ...blank, id: `ch-tir-${text(p.belplan_id) || String(feature.featureId)}`, kind: "avis-tir", name: text(p.bezeichnung) || null, geometry,
-    date: null, shots: firingDays(p), until: latest(publishedDays(p.belegungsdatum)), phone: text(p.infotelefonnr) || null, link: https(p.url_fr, SHOOTING_BULLETIN),
+    date: null, ...firingDays(p), phone: text(p.infotelefonnr) || null, link: https(p.url_fr, SHOOTING_BULLETIN),
   }));
   if (!ranges) return null;
   const places = new Map<string, Candidate>();

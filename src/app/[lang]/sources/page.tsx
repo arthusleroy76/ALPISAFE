@@ -167,7 +167,7 @@ export default function SourcesPage() {
         {Object.values(providers.zones).some((source) => source.enabled) && (
           <>
             <h2>Ce qui part quand tu cherches les zones protégées</h2>
-            <p>Rien ne part sans que tu lances la recherche. Le rectangle qui entoure ta trace, arrondi à environ 1 km, est envoyé à l’IGN (couches françaises), à geo.admin.ch (couches suisses) et à la province de Bolzano (Tyrol du Sud), pas les points de ta trace. L’envoi suit des rectangles larges autour de chaque pays : une trace près d’une frontière part aussi vers le service du pays voisin, même si elle n’y entre pas. Pour le Vorarlberg, la couche entière est demandée par le serveur d’AlpiSafe : rien de ta trace ne part. Si ta trace commence à ta porte, ce rectangle contient ton domicile.</p>
+            <p>Rien ne part sans que tu lances la recherche. Le rectangle qui entoure ta trace, arrondi à environ 1 km, est envoyé à l’IGN (couches françaises), à geo.admin.ch (couches suisses) et à la province de Bolzano (Tyrol du Sud), pas les points de ta trace. L’envoi suit des rectangles larges autour de chaque pays : une trace peut partir aussi vers le service d’un autre pays, même loin de sa frontière. L’IGN reçoit ainsi presque toutes les traces de Suisse, et geo.admin.ch celles du Vorarlberg. La couche du Vorarlberg, elle, est demandée entière par le serveur d’AlpiSafe : cette demande-là ne dit rien de ta trace. Si ta trace commence à ta porte, ce rectangle contient ton domicile.</p>
           </>
         )}
         {routes && (

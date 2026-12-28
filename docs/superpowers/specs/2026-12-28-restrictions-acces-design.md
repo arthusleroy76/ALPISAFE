@@ -12,7 +12,7 @@ Envoyé : le rectangle arrondi à 0,01°. Pour le Vorarlberg, dont le service n'
 
 - Une fois, au-dessus de la liste : le contour est indicatif, l'arrêté et les panneaux font foi.
 - Par zone : nom, type, lien officiel, bouton vers la carte. Statut, règle et période se lisent sans geste quand la source les donne ; source, date, précision et mentions « non fournie » sont repliés (« Détail et source »).
-- Restent visibles : la période du Vorarlberg, recopiée telle quelle ; les jours de tir annoncés, le dernier jour publié (« un jour absent de cette liste ne veut pas dire sans tir »), leur date de lecture et le téléphone.
+- Restent visibles : la période du Vorarlberg, recopiée telle quelle ; les jours de tir annoncés, le dernier jour publié pour la place, tous emplacements réunis (« Un jour non annoncé ne veut pas dire sans tir »), leur date de lecture et le téléphone.
 - Liste vide : les couches qui ont répondu sont nommées, « Ça ne veut pas dire que l'accès est libre ».
 - Limites communes : une fois, en bas (escalade, rapaces, battues, arrêtés, pays non couverts).
 
@@ -21,7 +21,7 @@ Envoyé : le rectangle arrondi à 0,01°. Pour le Vorarlberg, dont le service n'
 - Avis de tir : un contour par emplacement, réunis par place de tir. Seuls les jours `kein_schiessen: false` sont annoncés ; des listes qui ne concordent pas ne donnent aucune date.
 - Vorarlberg : « – » seulement entre deux dates jour.mois, sinon « ; ».
 - Réserves biologiques de même nom : le code du site est affiché, sans dire « intégrale » ni « dirigée ».
-- Envoi : les rectangles des pays sont larges, une trace frontalière part aussi chez le voisin.
+- Envoi : les rectangles des pays sont larges, une trace part souvent aussi vers le service d'un autre pays, même loin de sa frontière (Berne et Zurich vers l'IGN, le Vorarlberg vers geo.admin.ch). La page des sources le dit.
 - Districts francs : les périmètres de dégâts de gibier sont écartés.
 - Vorarlberg : une couche vide est traitée comme une panne.
 - Aucune traduction d'un type de protection en permission ou interdiction.

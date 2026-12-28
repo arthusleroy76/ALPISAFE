@@ -98,7 +98,7 @@ test("rien ne part sans geste, puis zones touchées avec leurs limites et repèr
   await expect(items.first().getByText("Statut : protection réglementaire")).toBeVisible();
   await expect(items.first().getByText("Règle : non fournie par la source")).toBeHidden();
   await expect(items.nth(3)).toContainText("Tirs annoncés : 05/01/2027 07:30-18:00.");
-  await expect(items.nth(3).getByText("Publié jusqu’au 05/01/2027. Un jour absent de cette liste ne veut pas dire sans tir.")).toBeVisible();
+  await expect(items.nth(3).getByText("Dernier jour publié pour cette place : 05/01/2027. Un jour non annoncé ne veut pas dire sans tir.")).toBeVisible();
   await expect(items.nth(3)).not.toContainText("04/01/2027");
   const phone = items.nth(3).getByRole("link", { name: "058 000 00 00" });
   await expect(phone).toHaveAttribute("href", "tel:0580000000");
@@ -107,11 +107,11 @@ test("rien ne part sans geste, puis zones touchées avec leurs limites et repèr
   await expect(items.nth(4).getByText("Aucune date de tir dans la réponse lue : cela ne veut pas dire aucun tir.")).toBeVisible();
   await expect(items.nth(4).getByText(/^Lu le \d{2}\/\d{2} à .*Le bulletin officiel fait foi\.$/)).toBeVisible();
   await expect(items.nth(4).getByRole("link", { name: "058 111 11 11" })).toBeVisible();
-  await expect(items.nth(4)).not.toContainText("Publié jusqu’au");
+  await expect(items.nth(4)).not.toContainText("Dernier jour publié");
   for (const hidden of ["Zone Vaudoise", "Zone Éloignée", "Aire D'Adhésion"]) await expect(zones).not.toContainText(hidden);
   for (const words of [/pas un feu vert/, /escalade/, /battue/, /arrêtés communaux/, /Vaud, Nidwald, Obwald et Saint-Gall/, /périmètre et les règles qui comptent/, /hors du rectangle : Vorarlberg, Tyrol du Sud/, /espaces protégés du Vorarlberg/, /zones de tranquillité du Tyrol du Sud/, /Demandé le \d{2}\/\d{2} à/]) await expect(zones).toContainText(words);
-  // textContent : la garde lit aussi les détails repliés.
-  expect(((await zones.textContent()) ?? "").toLowerCase()).not.toMatch(/\bsûr\b|autorisé|hors zone/);
+  // Paragraphe par paragraphe, détails repliés compris : le texte entier colle les phrases et cacherait un mot en bout de ligne.
+  for (const said of await zones.locator("p, li, summary, a, button").allTextContents()) expect(said.toLowerCase()).not.toMatch(/\bsûr\b|autorisé|hors zone/);
   expect(asked).toHaveLength(10);
   expect(asked.join(" ")).not.toContain("6.90123");
 

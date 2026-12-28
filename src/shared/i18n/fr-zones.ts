@@ -54,7 +54,7 @@ const DATES = { contour: "Contour du", creation: "Créée le", decision: "Décis
 
 export const frZones = {
   intro: "Cherche les contours officiels que ton tracé traverse ou touche : protections et réserves (France), faune et tirs de l’armée (Suisse), faune (Vorarlberg), parcs (Tyrol du Sud).",
-  sent: "Envoyé au clic : le rectangle qui entoure ta trace, arrondi à environ 1 km, à l’IGN pour la France, à geo.admin.ch pour la Suisse et à la province de Bolzano pour le Tyrol du Sud, avec ton adresse de connexion comme toute requête web. Pour le Vorarlberg, AlpiSafe demande la couche entière à son propre serveur : rien de ta trace ne part. L’envoi suit des rectangles larges autour de chaque pays : une trace près d’une frontière part aussi vers le service du pays voisin. Jamais les points de ta trace : le tri se fait sur ton appareil.",
+  sent: "Envoyé au clic : le rectangle qui entoure ta trace, arrondi à environ 1 km, à l’IGN pour la France, à geo.admin.ch pour la Suisse et à la province de Bolzano pour le Tyrol du Sud, avec ton adresse de connexion comme toute requête web. L’envoi suit des rectangles larges autour de chaque pays : le tien peut partir aussi vers le service d’un autre pays, même loin de sa frontière. La couche du Vorarlberg est demandée entière au serveur d’AlpiSafe : cette demande-là ne dit rien de ta trace. Jamais les points de ta trace : le tri se fait sur ton appareil.",
   search: "Chercher les zones",
   asking: "Recherche des zones…",
   unloaded: "La recherche n’a pas pu démarrer. Aucune réponse : cela ne veut pas dire aucune zone.",
@@ -83,7 +83,7 @@ export const frZones = {
   date: (date: Zone["date"]) => (date ? `${DATES[date.of]} ${date.value}` : "Date de la donnée : non donnée par la source"),
   shots: (days: string[]) =>
     days.length > 0 ? `Tirs annoncés : ${days.join(" ; ")}.` : "Aucune date de tir dans la réponse lue : cela ne veut pas dire aucun tir.",
-  publishedUntil: (day: string) => `Publié jusqu’au ${day}. Un jour absent de cette liste ne veut pas dire sans tir.`,
+  publishedUntil: (day: string) => `Dernier jour publié pour cette place : ${day}. Un jour non annoncé ne veut pas dire sans tir.`,
   shotsRead: (moment: string) => `Lu le ${moment}. Le bulletin officiel fait foi.`,
   phone: "Renseignements",
   link: (kind: ZoneKind) => (kind === "tranquillite" ? "Voir la carte officielle" : kind === "avis-tir" ? "Bulletin officiel des tirs" : kind === "district-franc" ? "Fiche officielle" : kind === "quietude-vorarlberg" ? "Fiche du jeu de données" : kind.endsWith("bolzano") ? "Texte officiel" : "Fiche et réglementation"),

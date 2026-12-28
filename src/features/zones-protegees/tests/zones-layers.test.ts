@@ -144,15 +144,23 @@ describe("couches ajoutées", () => {
     expect(JSON.stringify(answer)).not.toContain("exemple.invalid");
   });
 
+  it("avis de tir : l'horizon est le dernier jour publié pour la place, quel que soit l'ordre des emplacements", async () => {
+    const [far, undated] = [range("a", CH, [["06.01.2027", "", "", true]]), range("b", CH, null)];
+    for (const results of [[far, undated], [undated, far]]) {
+      const { answer } = await ask({ tirs: { results } }, CH);
+      expect(answer["ch-tirs"].zones).toHaveLength(1);
+      // Que des jours sans tir : aucune date annoncée, mais l'horizon reste dit.
+      expect(answer["ch-tirs"].zones[0]).toMatchObject({ shots: [], until: "06/01/2027" });
+    }
+  });
+
   it("avis de tir sans date, ou aux listes qui ne concordent pas : aucune date, la place reste listée", async () => {
     const broken = range("a", CH, [["05.01.2027", "0730", "2200", false]]);
     broken.properties.kein_schiessen = [];
     for (const result of [range("a", CH, null), broken]) {
       const { answer } = await ask({ tirs: { results: [result] } }, CH);
-      expect(answer["ch-tirs"].zones[0].shots).toEqual([]);
+      expect(answer["ch-tirs"].zones[0]).toMatchObject({ shots: [], until: null });
     }
-    const none = await ask({ tirs: { results: [range("a", CH, null)] } }, CH);
-    expect(none.answer["ch-tirs"].zones[0].until).toBeNull();
   });
 
   it("Vorarlberg : période recopiée telle quelle, rien de déduit d'un champ vide", async () => {
