@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { createZones } from "@/features/zones-protegees/donnees/zones";
 import { parseSpain } from "@/features/zones-protegees/logique/layers";
-import { touched } from "@/features/zones-protegees/logique/zones";
+import { AREA_BOUNDS, touched } from "@/features/zones-protegees/logique/zones";
+import { crossings } from "../../../../scripts/lib/espaces-espagne.mjs";
 
 /** Carré autour d'un point réel du parc : le fichier préparé n'est pas lu ici. */
 const square = (lng: number, lat: number, half = 0.02) => ({
@@ -14,10 +15,11 @@ const zone = (id: string, name: string, designation: string, community: string, 
 });
 const ORDESA = zone("ES1", "Ordesa y Monte Perdido", "Parque Nacional", "Aragón", 0.0, 42.65);
 const AIGUES = zone("ES2", "Aigüestortes i Estany de Sant Maurici", "Parque Nacional", "Cataluña", 0.95, 42.57);
-const LARRA = zone("ES3", "Larra", "Reserva Natural", "Navarra", -0.77, 42.96, {
-  declared: { url: "https://www.lexnavarra.navarra.es/detalle.asp?r=1", date: "2009-05-08" },
-});
-const FILE = { dataDate: "décembre 2025", prepared: "2026-12-28", tolerance: 20, zones: [ORDESA, AIGUES, LARRA] };
+const DECLARATION = "https://www.lexnavarra.navarra.es/detalle.asp?r=1";
+const LARRA = { ...zone("ES3", "Larra", "Reserva Natural", "Navarra", -0.77, 42.96), declared: { url: DECLARATION, date: "2009-05-08" } };
+const MONUMENT = zone("ES4", "Mallos", "Monumento Natural", "Aragón", -0.73, 42.35);
+const SITE = zone("ES5", "L’Albera", "Paraje Natural de Interés Nacional", "Cataluña", 2.95, 42.48);
+const FILE = { dataDate: "décembre 2025", prepared: "2026-12-28", tolerance: 20, zones: [ORDESA, AIGUES, LARRA, MONUMENT, SITE] };
 
 const line = (...points: Array<[number, number]>) => [{ points: points.map(([lon, lat]) => ({ lon, lat })) }];
 const off = { enabled: false, url: "off" };
@@ -51,7 +53,29 @@ describe("espaces protégés des Pyrénées espagnoles", () => {
   it("Navarre : le texte de déclaration est le lien, sur la seule ligne de la réserve", async () => {
     const { spain } = await ask(line([-0.77, 42.96], [-0.76, 42.96]));
     expect(spain.zones).toHaveLength(1);
-    expect(spain.zones[0]).toMatchObject({ kind: "es-reserve", link: "https://www.lexnavarra.navarra.es/detalle.asp?r=1", declared: "08/05/2009" });
+    expect(spain.zones[0]).toMatchObject({ kind: "es-reserve", link: DECLARATION, declared: { date: "08/05/2009" } });
+  });
+
+  it("un texte de déclaration sans date reste un texte de déclaration", () => {
+    const read = parseSpain({ ...FILE, zones: [{ ...LARRA, declared: { url: DECLARATION } }] })!;
+    expect(read[0]).toMatchObject({ link: DECLARATION, declared: { date: null } });
+  });
+
+  it("monument naturel et site d’intérêt national gardent leur type", () => {
+    const read = parseSpain(FILE)!;
+    expect(read.map((found) => found.kind)).toEqual(["es-parc", "es-parc", "es-reserve", "es-monument", "es-site"]);
+  });
+
+  it("trace qui dépasse l’emprise : le fichier est lu", async () => {
+    const { spain } = await ask(line([0.0, 43.6], [0.0, 42.65]));
+    expect(spain.status).toBe("ok");
+    expect(spain.zones.map((found) => found.name)).toEqual(["Ordesa y Monte Perdido"]);
+  });
+
+  it("hors ligne : échec, jamais « aucune zone »", async () => {
+    const fetcher = vi.fn(async () => Promise.reject(new TypeError("Failed to fetch")));
+    const answer = await createZones({ provider, fetcher }).find(line([0.0, 42.65], [0.01, 42.65]));
+    expect(answer["es-enp"]).toEqual({ status: "failed", zones: [], hidden: false });
   });
 
   it("trace à cheval sur la frontière : le fichier est lu dès que le rectangle l'atteint", async () => {
@@ -83,6 +107,37 @@ describe("espaces protégés des Pyrénées espagnoles", () => {
 describe("fichier livré", () => {
   const text = readFileSync("public/zones/pyrenees-espagne.json", "utf8");
   const zones = parseSpain(JSON.parse(text))!;
+  const found = async (...points: Array<[number, number]>) => {
+    const { spain } = await ask(line(...points), JSON.parse(text));
+    return { status: spain.status, names: spain.zones.map((zone) => zone.name) };
+  };
+
+  it("l’emprise qui déclenche la lecture contient tous les contours livrés", () => {
+    const [west, south, east, north] = AREA_BOUNDS.es;
+    const outside = zones.filter(({ geometry }) => geometry.flat(2).some(([lon, lat]) => lon < west || lon > east || lat < south || lat > north));
+    expect(outside.map((zone) => zone.name)).toEqual([]);
+  });
+
+  it("lit l’ouest de la Navarre : Urederra, Basaura, Putxerri, Urbasa", async () => {
+    expect((await found([-2.15, 42.8], [-1.99, 42.8])).names).toContain("Nacedero del Urederra");
+    expect((await found([-2.122, 42.753], [-1.99, 42.753])).names).toContain("Basaura");
+    expect((await found([-2.054, 42.966], [-1.99, 42.966])).names).toContain("Putxerri");
+    expect((await found([-2.17, 42.84], [-2.13, 42.845])).names).toContain("Sierras de Urbasa y Andía");
+  });
+
+  // Le sommet du Puig Neulós est sur la frontière, à quelques dizaines de mètres hors du contour officiel.
+  it("l’Albera sous le Puig Neulós", () => {
+    expect(at(2.9466, 42.479)).toContain("Massís de l’Albera");
+  });
+
+  it("garde les trous : une enclave n’est pas dans le parc", () => {
+    expect(at(1.2083, 42.4256)).not.toContain("Alt Pirineu");
+  });
+
+  it("n’a aucun contour qui se croise", () => {
+    const crossed = zones.filter(({ geometry }) => geometry.some((polygon) => crossings(polygon) > 0));
+    expect(crossed.map((zone) => zone.name)).toEqual([]);
+  });
   const at = (lon: number, lat: number) => touched(zones, line([lon, lat], [lon + 0.001, lat])).map((zone) => zone.name);
 
   it("reste sous 1,5 Mo", () => {

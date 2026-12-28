@@ -10,7 +10,7 @@ import type { RoadSearch } from "@/features/routes-et-cols/composants/useRoads";
 import { fileAge, sectorsFor, type LatLng } from "@/features/routes-et-cols/logique/events";
 import type { ZoneSearch } from "@/features/zones-protegees/composants/useZones";
 import type { Segments } from "@/features/zones-protegees/logique/geometry";
-import { AREA_BOUNDS, SOURCE_IDS, areaOf, overlaps, traceBounds, type Area, type Bounds } from "@/features/zones-protegees/logique/zones";
+import { AREA_BOUNDS, ES_READ, SOURCE_IDS, areaOf, overlaps, traceBounds, type Area, type Bounds } from "@/features/zones-protegees/logique/zones";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
 
 export type AskState = keyof typeof synthesisTexts.nearby.state;
@@ -43,8 +43,9 @@ export function parkingsRubric(parkings: Search<ParkingList>, stops: Search<Stop
 
 type Territory = keyof typeof t.territory;
 
-/** Communautés lues par le fichier espagnol ; le Val d’Aran est en Catalogne. */
+/** Communautés lues par le fichier espagnol (le Val d’Aran est en Catalogne), et leurs voisines qui ne le sont pas. */
 const SPANISH = ["navarre", "aragon", "catalogne"];
+const NOT_READ = ["pays-basque", "rioja"];
 
 /**
  * Vrai si chaque pays du point (et ceux à moins de 2 km) est lu. Vorarlberg, Tyrol du Sud et Pyrénées espagnoles
@@ -55,7 +56,7 @@ function covered(areas: string[], read: Territory[], inPyrenees = false) {
     france: read.includes("france"), suisse: read.includes("suisse"),
     italie: read.includes("sud-tyrol") && areas.includes("sud-tyrol"),
     autriche: read.includes("vorarlberg") && areas.includes("vorarlberg"),
-    espagne: inPyrenees && read.includes("pyrenees-es") && areas.some((area) => SPANISH.includes(area)),
+    espagne: inPyrenees && read.includes("pyrenees-es") && areas.some((area) => SPANISH.includes(area)) && !areas.some((area) => NOT_READ.includes(area)),
     andorre: false,
   };
   const countries = areas.filter((area) => area in reads);
@@ -126,7 +127,7 @@ export function zonesRubric(search: ZoneSearch, segments: Segments, trackAreas: 
     failed: answers.filter((source) => source.status === "failed").length,
     missing: answers.some((source) => source.hidden || (source.status === "off" && !!box && overlaps(box, AREA_BOUNDS[source.area]))),
     at: search.askedAt, territories, labels: territories.map((territory) => t.territory[territory]), points: trackAreas,
-    inPyrenees: !!box && within(box, AREA_BOUNDS.es),
+    inPyrenees: !!box && within(box, ES_READ),
   });
   return read.state === "no-source" ? { state: "no-source", summary: t.noLayer } : read;
 }

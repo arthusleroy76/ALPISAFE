@@ -125,7 +125,8 @@ export const parseBolzano = (features: unknown[]) =>
     link: https(p.NSO_LINK_IT, BOLZANO_SHEET),
   }));
 
-const spanishKind = (designation: string): ZoneKind => (/^parque/i.test(designation) ? "es-parc" : /^monumento/i.test(designation) ? "es-monument" : "es-reserve");
+const spanishKind = (designation: string): ZoneKind =>
+  /^parque/i.test(designation) ? "es-parc" : /^monumento/i.test(designation) ? "es-monument" : /^paraje/i.test(designation) ? "es-site" : "es-reserve";
 
 /** Fichier préparé par `scripts/espaces-espagne.mjs`. Vide ou sans ses dates, il est tenu pour illisible. */
 export function parseSpain(file: unknown) {
@@ -138,7 +139,7 @@ export function parseSpain(file: unknown) {
     return {
       ...blank, id: `es-${text(zone.id)}`, kind: spanishKind(text(zone.designation)), name: text(zone.name) || null, geometry,
       status: text(zone.designation) || null, community: text(zone.community), date: { of: "etat", value: text(dataDate) },
-      prepared: made, tolerance, link: link || SPAIN_SHEET, declared: link ? day(declared.date) : null,
+      prepared: made, tolerance, link: link || SPAIN_SHEET, declared: link ? { date: day(declared.date) } : null,
     };
   });
 }

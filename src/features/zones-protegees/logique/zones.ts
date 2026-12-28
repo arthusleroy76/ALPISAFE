@@ -10,7 +10,7 @@ export type Bounds = [number, number, number, number];
 export type ZoneKind =
   | "tranquillite" | "reserve-nationale" | "perimetre-reserve" | "reserve-corse" | "coeur-parc" | "reserve-integrale"
   | "biotope" | "reserve-regionale" | "reserve-chasse" | "reserve-biologique" | "district-franc" | "avis-tir"
-  | "quietude-vorarlberg" | "parc-naturel-bolzano" | "parc-national-bolzano" | "es-parc" | "es-reserve" | "es-monument";
+  | "quietude-vorarlberg" | "parc-naturel-bolzano" | "parc-national-bolzano" | "es-parc" | "es-reserve" | "es-monument" | "es-site";
 
 export const SOURCE_IDS = [
   "fr-mnhn", "fr-apb", "fr-rnr", "fr-rncfs", "fr-rb", "ch-tranquillite", "ch-districts", "ch-tirs", "at-vorarlberg", "it-bolzano", "es-enp",
@@ -41,8 +41,8 @@ export type Zone = {
   community?: string;
   prepared?: string;
   tolerance?: number;
-  /** Navarre : date de la donnée d'IDENA d'où vient le lien. */
-  declared?: string | null;
+  /** Navarre : le lien est le texte de déclaration relevé dans IDENA ; `date` de cette donnée. */
+  declared?: { date: string | null } | null;
 };
 export type Candidate = Zone & { geometry: MultiPolygon };
 /** Zone que le tracé touche, avec le premier point de contact. */
@@ -59,9 +59,12 @@ const SWISS_MAP = "https://map.geo.admin.ch/?lang=fr&layers=ch.bafu.wrz-wildruhe
 /** Rectangles larges : ils évitent une demande inutile, ils ne disent pas dans quel pays on est. */
 export const AREA_BOUNDS: Record<Area, Bounds> = {
   fr: [-5.6, 41.2, 9.8, 51.2], ch: [5.9, 45.8, 10.7, 47.9], at: [9.52, 46.84, 10.24, 47.6], it: [10.38, 46.21, 12.48, 47.1],
-  /** Pyrénées espagnoles : l'emprise du fichier préparé (`scripts/lib/espaces-espagne.mjs`). */
-  es: [-2, 42, 3.35, 43.35],
+  /** Pyrénées espagnoles : contient tous les contours du fichier préparé, certains descendent sous le 42e parallèle. */
+  es: [-2.55, 41.9, 3.35, 43.35],
 };
+/** Ce que le fichier espagnol a lu : au nord du 42e parallèle, sur toute la largeur de la Navarre au cap de Creus. */
+export const ES_READ: Bounds = [-2.55, 42, 3.35, 43.35];
+
 export const overlaps = (a: Bounds, b: Bounds) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 
 /** Rectangle de la trace, élargi au centième de degré (environ 1 km) : c'est tout ce qui est envoyé. */
