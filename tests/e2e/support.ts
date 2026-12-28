@@ -5,6 +5,7 @@ import type { ActivityId } from "../../src/features/preparation-sorties/logique/
 import { massifById, parseBra } from "../../src/features/meteo-avalanches/avalanches/logique/bra";
 import { parseC2cList, parseC2cRoute } from "../../src/features/itineraires/logique/c2c";
 import { overpassQuery, overpassRequest } from "../../src/shared/osm/osm-server";
+import { buildCols } from "../../src/features/routes-et-cols/logique/cols-build";
 import { parseNavarre } from "../../src/features/routes-et-cols/logique/navarre";
 import { ACTIVE_DIRECTION, getDirection } from "../../src/ui/styles/tokens";
 
@@ -253,7 +254,7 @@ function announcementsBody() {
   };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "stops-empty" | "stops-many" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs" | "roads-bolzano" | "navarre">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "stops-empty" | "stops-many" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs" | "roads-bolzano" | "navarre" | "cols-file">; unexpected: string[] };
 
 /** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
 function meteoSwissCsv(url: URL) {
@@ -450,7 +451,6 @@ const manyStops = () => Array.from({ length: 25 }, (_, i) => ({ type: "node", id
 /** Réponses enregistrées d'Overpass, rendues par le relais `/api/osm` : la liste, ou la relation du GR 54 ; toute autre relation est introuvable. */
 function overpassBody(query: string) {
   if (query.includes("alpine_hut")) return osmHutBody(query);
-  if (query.includes('"mountain_pass"')) return JSON.parse(readFileSync(fixture("routes-et-cols/osm-cols-furka.json"), "utf8"));
   if (query.includes('"highway"="bus_stop"')) return JSON.parse(readFileSync(fixture("parkings/overpass-arrets.json"), "utf8"));
   if (query.includes('"amenity"="parking"')) return JSON.parse(readFileSync(fixture("parkings/overpass-parkings.json"), "utf8"));
   if (query.includes("winter_sports")) return JSON.parse(readFileSync(fixture("ski/overpass-domaines.json"), "utf8"));
@@ -486,6 +486,10 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         network.requests.push({ method: request.method(), url: request.url() });
         if (url.origin === new URL(baseURL!).origin) {
           // Les relais du serveur sont simulés ici : les parcours ne sollicitent jamais le SLF, Windy ni camptocamp.
+          if (url.pathname === "/data/cols/cols-osm.json") {
+            const file = buildCols([JSON.parse(readFileSync(fixture("routes-et-cols/osm-cols-furka.json"), "utf8"))], { arcs: [], zones: {} }, "2026-12-28");
+            return network.down.has("cols-file") ? route.fulfill({ status: 500, body: "" }) : route.fulfill({ json: file });
+          }
           if (url.pathname === "/api/routes/navarre") {
             const file = parseNavarre(readFileSync(fixture("routes-et-cols/navarre.csv"), "utf8"));
             return network.down.has("navarre") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: { status: "ok", ...file, readAt: Date.now() } });

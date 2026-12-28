@@ -8,6 +8,7 @@ import type { ParkingList } from "@/features/parkings/donnees/parkings";
 import type { StopList } from "@/features/parkings/donnees/stops";
 import type { RoadSearch } from "@/features/routes-et-cols/composants/useRoads";
 import { fileAge, sectorsFor, type LatLng } from "@/features/routes-et-cols/logique/events";
+import { onlyFrance } from "@/features/routes-et-cols/logique/osm-cols";
 import type { ZoneSearch } from "@/features/zones-protegees/composants/useZones";
 import type { Segments } from "@/features/zones-protegees/logique/geometry";
 import { AREA_BOUNDS, SOURCE_IDS, areaOf, overlaps, traceBounds, type Area } from "@/features/zones-protegees/logique/zones";
@@ -84,8 +85,7 @@ export function roadsRubric(search: RoadSearch, start: LatLng, now: number, star
   const age = bison?.status === "ok" ? fileAge(bison.publishedAt, Math.max(now, search.askedAt)) : null;
   // Un fichier de Bison Futé trop ancien n'est pas affiché : ce n'est pas une réponse.
   const french = [age === "hidden" ? "failed" : bison?.status, ign?.status];
-  const declared = osm?.status === "busy" ? "failed" : osm?.status;
-  const statuses = [...french, bolzano?.status, navarre?.status, declared];
+  const statuses = [...french, bolzano?.status, navarre?.status, osm?.status];
   const territories: Territory[] = [];
   const labels: string[] = [];
   if (french.includes("ok")) {
@@ -98,11 +98,11 @@ export function roadsRubric(search: RoadSearch, start: LatLng, now: number, star
   }
   // Ni la Navarre ni OpenStreetMap ne valent un pays entier : lus, mais jamais un territoire couvert.
   if (navarre?.status === "ok") labels.push(t.navarreRoads);
-  if (declared === "ok") labels.push(t.osmRoads);
+  if (osm?.status === "ok") labels.push(t.osmRoads);
   return fromSources({
     answered: statuses.filter((status) => status === "ok").length,
     failed: statuses.filter((status) => status === "failed").length,
-    missing: (sectors.france && (!bison || !ign)) || (sectors.bolzano && !bolzano) || (sectors.navarre && !navarre) || (sectors.osm && !osm) || (ign?.status === "ok" && ign.truncated),
+    missing: (sectors.france && (!bison || !ign)) || (sectors.bolzano && !bolzano) || (sectors.navarre && !navarre) || (sectors.osm && !osm && !(startAreas && onlyFrance(startAreas))) || (ign?.status === "ok" && ign.truncated),
     at: search.askedAt, old: age === "old", territories, labels, points: startAreas && [startAreas],
   });
 }

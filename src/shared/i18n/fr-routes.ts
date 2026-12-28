@@ -53,12 +53,13 @@ const monthDay = ({ month, day }: Month) => (day ? dayOfMonth(day, month) : MONT
 const span = (from: Month, to: Month) => (from.day ? `du ${monthDay(from)} au ${monthDay(to)}` : `${of(monthDay(from))} à ${monthDay(to)}`);
 
 /** Clés d'OpenStreetMap : `access` vaut pour tous, les autres pour les véhicules. */
-const who = (key: string) => (key.startsWith("access") ? "accès interdit" : key === "vehicle:conditional" || key === "vehicle:winter" ? "interdit aux véhicules" : "interdit aux véhicules à moteur");
+const WHO: Record<string, string> = { access: "accès interdit", vehicle: "interdit aux véhicules, vélos compris,", motor_vehicle: "interdit aux véhicules à moteur", motorcar: "interdit aux voitures" };
 
 function declaration(key: string, read: Reading | null) {
   if (!read) return "Forme non interprétée";
-  if (read.kind === "seasonal") return "Voie déclarée saisonnière, sans dates";
-  const said = `${who(key)} ${read.kind === "winter" ? "en hiver (mois non précisés)" : span(read.from, read.to)}`;
+  if (read.kind === "seasonal") return "Route déclarée saisonnière, sans dates";
+  if (read.kind === "unploughed") return "Déclarée non déneigée dans OpenStreetMap";
+  const said = `${WHO[key.split(":")[0]]} ${read.kind === "winter" ? "en hiver (mois non précisés)" : span(read.from, read.to)}`;
   return said.charAt(0).toUpperCase() + said.slice(1);
 }
 
@@ -66,7 +67,7 @@ function declaration(key: string, read: Reading | null) {
 const SPANISH: Record<string, string> = {
   "Carretera cortada": "route coupée", "Carril izquierdo cerrado": "voie de gauche fermée", "Carril central cortado": "voie centrale coupée",
   "Ramal cortado": "bretelle coupée", "Desvío del tráfico": "déviation", "Afección en la calzada": "gêne sur la chaussée",
-  "Baipás": "circulation basculée sur une chaussée", "Meteorológicas": "météo", "Obras": "travaux", "OBRAS": "travaux",
+  "Baipás": "circulation basculée sur une chaussée", "Corte carril móvil": "voie coupée par un chantier mobile", "Meteorológicas": "météo", "Obras": "travaux", "OBRAS": "travaux",
   "NIEVE EN CALZADA": "neige sur la chaussée",
 };
 
@@ -77,7 +78,7 @@ export const frRoutes = {
     france: "Au clic : AlpiSafe lit le fichier national de Bison Futé sans recevoir ton point, et ton navigateur envoie à l’IGN un rectangle d’environ 60 km autour du départ, arrondi à environ 1 km.",
     bolzano: "Au clic, ton navigateur lit les annonces de toute la province de Bolzano chez Open Data Hub : aucun point ne part.",
     navarre: "AlpiSafe lit par son serveur le fichier de toute la Navarre : aucun point ne part.",
-    osm: "Au clic, un point arrondi à environ 1 km part au serveur d’AlpiSafe, qui interroge OpenStreetMap (Overpass) autour.",
+    osm: "Pour les restrictions déclarées dans OpenStreetMap, AlpiSafe charge un fichier préparé à l’avance et cherche sur ton appareil : aucun point ne part.",
   },
   outside: "AlpiSafe ne lit aucune source routière pour ce secteur. Ça ne dit rien sur les routes.",
   search: "Chercher les événements routiers",
@@ -111,23 +112,27 @@ export const frRoutes = {
   },
   navarre: {
     title: "Incidents publiés par la Navarre",
-    stamp: (updated: string | null, read: string) => `${updated ? `Heure écrite dans le fichier : ${updated} (fuseau non précisé).` : "Heure du fichier illisible."} Lu par AlpiSafe le ${read}. Textes de l’émetteur, en espagnol.`,
+    stamp: (updated: string | null, read: string) => `${updated ? `Date et heure écrites dans le fichier : ${updated} (fuseau non précisé).` : "Heure du fichier illisible."} Lu par AlpiSafe le ${read}. Textes de l’émetteur, en espagnol. Lis-les : une « route coupée » peut ne viser que certains véhicules.`,
+    old: "Fichier ancien (plus d’un jour) : la situation a pu changer.",
     term: (value: string) => (SPANISH[value] ? `${value} (${SPANISH[value]})` : value),
-    none: "Rien de publié ici dans ce fichier.",
-    limit: "Une route absente de ce fichier n’est pas dite ouverte.",
+    none: `Rien de publié dans ce fichier à moins de ${RADIUS_KM} km du départ.`,
+    limit: "Ça ne veut pas dire que la route est ouverte.",
     failed: "La Navarre n’a pas répondu.",
     credit: "Fuente de los datos: Gobierno de Navarra. Positions converties, valeurs traduites et tri par AlpiSafe.",
     licence: "https://creativecommons.org/licenses/by/4.0/deed.fr",
   },
   osm: {
     title: "Restrictions saisonnières déclarées (OpenStreetMap)",
-    only: `Restrictions saisonnières que des contributeurs d’OpenStreetMap déclarent à moins de ${RADIUS_KM} km du départ, à vol d’oiseau (rayon choisi par AlpiSafe). Pas l’état des routes.`,
+    only: `Restrictions saisonnières que des contributeurs d’OpenStreetMap déclarent à moins de ${RADIUS_KM} km du départ, à vol d’oiseau (rayon choisi par AlpiSafe). Ce n’est pas ton trajet : une route listée peut ne pas te concerner, et la tienne peut fermer plus loin. Pas l’état des routes.`,
+    notYourRoute: "Ce n’est pas ton trajet : une route listée peut ne pas te concerner, et la tienne peut fermer plus loin.",
+    nearby: "Mention relevée sur une route à moins de 1,5 km du col.",
     search: "Chercher les restrictions déclarées",
-    intro: (date: string | null) => `Déclaré dans OpenStreetMap, pas l’état du jour. ${date ? `Base du ${date}.` : "Date de la base non donnée."}`,
-    none: "Aucune restriction saisonnière trouvée ici. Ça ne veut pas dire que la route est ouverte.",
-    limit: "Une route sans mention peut fermer l’hiver : le Port de Larrau n’en porte pas, alors que la Navarre le dit coupé chaque hiver. Les mois sont saisis par des contributeurs : ce ne sont ni des dates de fermeture ni des dates de réouverture.",
-    failed: "OpenStreetMap n’a pas répondu.",
-    busy: "OpenStreetMap (Overpass) est saturé. Réessaie dans un moment.",
+    intro: (date: string | null) => `Saisi par des contributeurs d’OpenStreetMap, parfois depuis longtemps. Pas l’état du jour. ${date ? `Copie de la base du ${date}.` : "Date de la base non donnée."}`,
+    old: "Ce fichier a plus de 12 mois : les déclarations ont pu changer.",
+    none: `Aucune restriction saisonnière trouvée dans OpenStreetMap à moins de ${RADIUS_KM} km du départ. Ça ne veut pas dire que la route est ouverte.`,
+    frenchSide: "Le côté français n’est pas repris ici : voir les fermetures de l’IGN.",
+    limit: "Une route sans mention peut fermer l’hiver : le 28/12/2026, le Port de Larrau (D26, NA-2011) n’en portait aucune dans OpenStreetMap, alors que la Navarre l’annonçait coupé, comme chaque hiver. Les mois et les jours sont saisis par des contributeurs : ce ne sont pas des dates de fermeture ni de réouverture. Une mention peut ne valoir que pour un tronçon. Les horaires et les fermetures de nuit ne sont pas repris. Les pistes et les voies de desserte ne sont pas cherchées. Une barrière peut être fermée après une chute de neige, même hors des mois indiqués.",
+    failed: "Le fichier des restrictions déclarées n’a pas chargé.",
     credit: "© les contributeurs d’OpenStreetMap, ODbL.",
     declaration,
   },
@@ -153,7 +158,6 @@ export const frRoutes = {
     empty: "Ça ne veut pas dire que la route est ouverte",
     navarreLines: (count: number) => `Navarre : ${count === 0 ? "rien de publié à moins de 30 km" : `${count} ${count === 1 ? "incident" : "incidents"}`}`,
     declared: (count: number) => `OpenStreetMap : ${count === 0 ? "aucune restriction saisonnière trouvée" : `${count} ${count === 1 ? "restriction saisonnière déclarée" : "restrictions saisonnières déclarées"}`}`,
-    busy: "OpenStreetMap : saturé",
     bison: "Bison Futé",
     bolzano: "Province de Bolzano",
     navarre: "Navarre",

@@ -5,7 +5,7 @@ const TITLE = "Routes et cols";
 const block = (page: Page) => page.getByRole("region", { name: TITLE, exact: true });
 const asked = (page: Page) => {
   const urls: string[] = [];
-  page.on("request", (request) => { if (/\/api\/routes\/|\/api\/osm\?kind=cols|\/wfs\/ows|opendatahub/.test(request.url())) urls.push(request.url()); });
+  page.on("request", (request) => { if (/\/api\/routes\/|\/api\/osm|\/data\/cols\/|\/wfs\/ows|opendatahub/.test(request.url())) urls.push(request.url()); });
   return urls;
 };
 
@@ -75,8 +75,7 @@ test("Bison Futé en panne : dit, jamais lu comme « rien de publié »", async 
   await search(page);
   await expect(block(page)).toContainText("Bison Futé n’a pas répondu.");
   await expect(block(page)).not.toContainText("Rien de publié");
-  // La trace fictive est à moins de 30 km de l’Italie : OpenStreetMap est aussi lu.
-  await expect(block(page).getByRole("status")).toContainText("Bison Futé : pas de réponse. IGN : 1 fermeture saisonnière. OpenStreetMap : aucune restriction");
+  await expect(block(page).getByRole("status")).toHaveText("Bison Futé : pas de réponse. IGN : 1 fermeture saisonnière.");
 });
 
 test("départ dans le Haut-Adige : seules les annonces de la province sont demandées ; panne dite", async ({ page, network }) => {
@@ -90,7 +89,7 @@ test("départ dans le Haut-Adige : seules les annonces de la province sont deman
   await expect(list).toContainText("Fermeture hivernale");
   await expect(list.getByText("Passo fittizio: CHIUSURA INVERNALE.")).toHaveAttribute("lang", "it");
   await expect(list).toContainText("Province autonome de Bolzano");
-  expect(urls.map((url) => (url.includes("opendatahub") ? "annonces" : new URL(url).pathname)).sort()).toEqual(["/api/osm", "annonces"]);
+  expect(urls.map((url) => (url.includes("opendatahub") ? "annonces" : new URL(url).pathname)).sort()).toEqual(["/data/cols/cols-osm.json", "annonces"]);
   await expect(block(page).getByRole("link", { name: "Circulation dans la province de Bolzano" })).toHaveAttribute("href", "https://traffico.provincia.bz.it/");
 
   network.down.add("roads-bolzano");
@@ -118,22 +117,18 @@ test("départ en Suisse : col déclaré fermé par OpenStreetMap, source brute, 
   const furka = list.getByRole("listitem").filter({ hasText: "Furkapass, 2429 m" });
   await expect(furka).toContainText("Accès interdit d’octobre à mai");
   await expect(furka).toContainText("access:conditional = no @ (Oct-May)");
-  await expect(block(page)).toContainText("Déclaré dans OpenStreetMap, pas l’état du jour. Base du 27 décembre 2026.");
-  await expect(block(page)).toContainText("le Port de Larrau n’en porte pas");
+  await expect(block(page)).toContainText("Saisi par des contributeurs d’OpenStreetMap, parfois depuis longtemps. Pas l’état du jour. Copie de la base du 27 décembre 2026.");
+  await expect(block(page)).toContainText("le Port de Larrau (D26, NA-2011) n’en portait aucune");
   await expect(block(page).getByRole("link", { name: "Cols suisses (TCS)" })).toBeVisible();
   expect(urls).toHaveLength(1);
-  expect(urls[0]).toContain("/api/osm?kind=cols&lat=46.57&lng=8.42");
+  expect(urls[0]).toMatch(/\/data\/cols\/cols-osm\.json$/);
 });
 
-test("OpenStreetMap coupé ou saturé : dit, jamais lu comme « rien trouvé »", async ({ page, network }) => {
+test("fichier des restrictions non chargé : dit, jamais lu comme « rien trouvé »", async ({ page, network }) => {
   await load(page, "Furka fictive", 46.57, 8.42);
-  network.down.add("osm-busy");
+  network.down.add("cols-file");
   await declare(page);
-  await expect(block(page)).toContainText("OpenStreetMap (Overpass) est saturé.");
-  network.down.delete("osm-busy");
-  network.down.add("osm");
-  await declare(page);
-  await expect(block(page)).toContainText("OpenStreetMap n’a pas répondu.");
+  await expect(block(page)).toContainText("Le fichier des restrictions déclarées n’a pas chargé.");
   await expect(block(page)).not.toContainText("Aucune restriction saisonnière trouvée");
 });
 

@@ -84,6 +84,14 @@ const BOLZANO = { south: 45.95, north: 47.37, west: 9.99, east: 12.87 };
 /** La Navarre, élargie d'environ le rayon de recherche. */
 const NAVARRE = { south: 41.63, north: 43.59, west: -2.87, east: -0.35 };
 
+/** Sud, ouest, nord, est : les carreaux du fichier des cols (Alpes hors de France, Pyrénées espagnoles, Andorre), 2 km de recouvrement. */
+export const COLS_TILES: [number, number, number, number][] = [
+  [43.78, 6.48, 45.22, 8.32],
+  [45.18, 5.98, 46.52, 8.02], [45.18, 7.98, 46.52, 10.02], [45.18, 9.98, 46.52, 12.02], [45.18, 11.98, 46.52, 14.02], [45.18, 13.98, 46.52, 15.02],
+  [46.48, 5.98, 48.02, 8.02], [46.48, 7.98, 48.02, 10.02], [46.48, 9.98, 48.02, 12.02], [46.48, 11.98, 48.02, 14.02], [46.48, 13.98, 48.02, 16.52],
+  [41.88, -2.02, 43.37, 0.52], [41.88, 0.48, 43.37, 3.32],
+];
+
 export type Sectors = { france: boolean; bolzano: boolean; navarre: boolean; osm: boolean };
 
 /** Sources à interroger : la France si le point ou son voisinage y touche, pour ne pas perdre l'autre côté d'un col frontière. */
@@ -92,6 +100,7 @@ export function sectorsFor({ lat, lng }: LatLng): Sectors {
   const dLng = dLat / Math.cos((lat * Math.PI) / 180);
   const around = [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((x) => isInIgnCoverage(lng + x * dLng, lat + y * dLat)));
   const within = (box: typeof BOLZANO) => lat >= box.south && lat <= box.north && lng >= box.west && lng <= box.east;
-  // OpenStreetMap n'est lu que si le rayon déborde de la France ; ses réponses côté français sont ensuite écartées.
-  return { france: around.includes(true), bolzano: within(BOLZANO), navarre: within(NAVARRE), osm: around.includes(false) };
+  // Restrictions d'OpenStreetMap : dans l'emprise du fichier, quand le rayon déborde de la France (le côté français en est écarté).
+  const inFile = COLS_TILES.some(([south, west, north, east]) => lat >= south && lat <= north && lng >= west && lng <= east);
+  return { france: around.includes(true), bolzano: within(BOLZANO), navarre: within(NAVARRE), osm: inFile && around.includes(false) };
 }

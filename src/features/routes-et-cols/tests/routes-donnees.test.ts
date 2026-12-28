@@ -44,7 +44,7 @@ describe("relais Bison Futé", () => {
 });
 
 describe("lecture des sources", () => {
-  const providers = { bison: { enabled: true, url: "x" }, ign: { enabled: true, url: "https://wfs.example/wfs" }, bolzano: { enabled: true, url: "https://open.example/v1/Announcement" }, osm: { enabled: false } };
+  const providers = { bison: { enabled: true, url: "x" }, ign: { enabled: true, url: "https://wfs.example/wfs" }, bolzano: { enabled: true, url: "https://open.example/v1/Announcement" } };
   const reply = (url: string) => {
     if (url.startsWith("/api/routes/bison")) return Response.json({ status: "ok", publishedAt: NOW, events: [] });
     if (url.startsWith("https://wfs.example")) return new Response("panne", { status: 500 });
@@ -73,18 +73,18 @@ describe("lecture des sources", () => {
     expect(answer.ign).toEqual({ status: "failed" });
   });
 
-  it("hors de France, ne demande que la province de Bolzano", async () => {
+  it("hors de France, ne demande que la province de Bolzano et le fichier du site", async () => {
     const urls: string[] = [];
     const roads = createRoads({ providers, now: () => NOW, fetcher: async (url) => { urls.push(url); return reply(url); } });
     const answer = await roads.find({ lat: 46.5, lng: 11.35 });
-    expect(urls).toHaveLength(1);
+    expect(urls.map((url) => url.split("?")[0]).sort()).toEqual(["/data/cols/cols-osm.json", "https://open.example/v1/Announcement"]);
     expect(answer).toMatchObject({ bison: null, ign: null, bolzano: { status: "ok" } });
   });
 
   it("une source coupée n'est pas appelée", async () => {
     const fetcher = vi.fn(async (url: string) => reply(url));
     const off = { enabled: false, url: "" };
-    const roads = createRoads({ providers: { bison: off, ign: off, bolzano: off, osm: off }, fetcher });
+    const roads = createRoads({ providers: { bison: off, ign: off, bolzano: off }, fetcher });
     expect(await roads.find({ lat: 45.0458, lng: 6.405 })).toEqual({ bison: null, ign: null, bolzano: null, navarre: null, osm: null });
     expect(fetcher).not.toHaveBeenCalled();
   });
