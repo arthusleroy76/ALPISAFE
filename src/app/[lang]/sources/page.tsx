@@ -13,6 +13,8 @@ import { frSkitour } from "@/shared/i18n/fr-skitour";
 import { fr } from "@/shared/i18n/fr";
 import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
 import { webcamsConfigured } from "@/features/webcams/donnees/webcams-server";
+import { SourceHealth } from "@/features/sante-des-sources/composants/SourceHealth";
+import { sourceHealthTexts } from "@/shared/i18n/fr-sante-sources";
 import { ainevaAvailable, aranAvailable, bulletinAvailable, euregioAvailable, providers } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
@@ -92,6 +94,16 @@ const COVERED_AVALANCHE = [
   ainevaAvailable && "du Piémont, de la Vallée d’Aoste, de Lombardie, de Vénétie, du Frioul et des Marches", aranAvailable && "du Val d’Aran",
 ].filter(Boolean);
 
+/** Sources lues sans relais : allumées ou éteintes, AlpiSafe n'en sait pas plus. */
+const BROWSER_ENABLED = {
+  "open-meteo": providers.weather.enabled,
+  dwd: providers.dwdWms.enabled,
+  eumetsat: providers.eumetview.enabled,
+  gibs: providers.gibs.enabled,
+  rainviewer: providers.rainviewer.enabled,
+  meteoswiss: providers.meteoSwiss.enabled,
+};
+
 export default function SourcesPage() {
   return (
     <>
@@ -103,6 +115,7 @@ export default function SourcesPage() {
           { id: "tableau", label: "Les sources" },
           { id: "cotation", label: "Échelles de cotation" },
           { id: "part", label: "Ce qui part, et quand" },
+          { id: "etat", label: sourceHealthTexts.summaryLabel },
           { id: "garanties", label: "Ce qu’elles ne garantissent pas" },
           { id: "branche", label: "Pas encore branché" },
         ]}
@@ -208,6 +221,12 @@ export default function SourcesPage() {
             <p>Le serveur d’AlpiSafe lit les bulletins chez avalanche.report, au plus une fois toutes les dix minutes, et les transmet à ta demande. Ton point ne part nulle part : sa zone est cherchée sur ton appareil. Le <a href="https://avalanche.report" rel="noopener">bulletin officiel</a> fait foi ; un bulletin expiré n’est pas affiché. <More label="Bulletin de l’Euregio">AlpiSafe retire le balisage du texte. Les zones viennent des contours des micro-régions (licence CC0, <a href="https://gitlab.com/eaws/eaws-regions" rel="noopener">EAWS</a>, simplifiés dans le code d’AlpiSafe).</More></p>
           </>
         )}
+        </section>
+        <section aria-labelledby="etat">
+        <h2 id="etat">{sourceHealthTexts.title}</h2>
+        <p>{sourceHealthTexts.intro}</p>
+        <p className="hint">{sourceHealthTexts.scope}</p>
+        <SourceHealth labels={{ button: sourceHealthTexts.button, loading: sourceHealthTexts.loading, failed: sourceHealthTexts.failed }} browserEnabled={BROWSER_ENABLED} />
         </section>
         <section aria-labelledby="garanties">
         <h2 id="garanties">Ce que ces données ne garantissent pas</h2>
