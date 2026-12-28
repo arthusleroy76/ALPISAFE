@@ -90,15 +90,16 @@ export default function IncidentsLayer({ api, view, onStatus, panelOpen, onBubbl
   // Relancé à chaque déplacement : une région en échec est alors redemandée, une région lue ne l’est plus.
   useEffect(() => {
     const missing = (wanted ? (wanted.split(",") as IncidentRegion[]) : []).filter((region) => !asked.current.has(region));
-    if (missing.length === 0) return;
-    for (const region of missing) asked.current.add(region);
-    void fetchIncidents(missing).then((reading) => {
-      setFailed((now) => mergeFailed(now, missing, reading.failed));
-      for (const region of reading.failed) asked.current.delete(region);
-      // Rien de lu : les repères en place ne sont pas recréés.
-      const added = kept(missing, reading);
-      if (Object.keys(added).length > 0) setRead((now) => ({ ...now, ...added }));
-    });
+    // Une lecture par région : une région lente ne cache ni les points ni l’échec des autres.
+    for (const region of missing) {
+      asked.current.add(region);
+      void fetchIncidents([region]).then((reading) => {
+        setFailed((now) => mergeFailed(now, [region], reading.failed));
+        if (reading.failed.length > 0) asked.current.delete(region);
+        // Rien de lu : les repères en place ne sont pas recréés.
+        else setRead((now) => ({ ...now, ...kept([region], reading) }));
+      });
+    }
   }, [wanted, view.lng, view.lat, view.zoom]);
 
   useEffect(() => {
