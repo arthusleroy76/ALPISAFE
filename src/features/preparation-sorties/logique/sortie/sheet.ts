@@ -110,7 +110,7 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
     table(null, [
       ["Source", t.sources[origin.source]],
       ["Itinéraire", origin.name],
-      ["Date de la source", `${modified}${isOld(origin.modified, thisYear) ? ` (${t.old})` : ""}${origin.source === "ch" || origin.source === "osm-way" ? `. ${t.notSurvey}` : ""}`],
+      ["Date de la source", `${modified}${isOld(origin.modified, thisYear) ? ` (${t.old})` : ""}${origin.modified && (origin.source === "ch" || origin.source === "osm-way") ? `. ${t.notSurvey}` : ""}`],
       ["Copié dans AlpiSafe le", day(origin.copied)],
       ["Cotations de la source", origin.grades.length ? origin.grades.map((g) => t.grade(g.value, g.scale)).join(" ; ") : t.ungraded],
       ["Attribution", t.attribution[origin.source]],

@@ -162,7 +162,7 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
     <p className="hint">
       {modified ? t.modified[details.source](modified) : t.noDate}
       {isOld(details.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}
-      {(details.source === "ch" || details.source === "osm-way") && <>. {t.notSurvey}</>}
+      {modified && (details.source === "ch" || details.source === "osm-way") && <>. {t.notSurvey}</>}
     </p>
   );
   return (

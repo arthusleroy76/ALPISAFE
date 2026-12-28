@@ -28,7 +28,7 @@ export function RouteOriginNotice({ origin }: { origin: RouteOrigin }) {
       <p className="hint">
         {modified ? t.modified[origin.source](modified) : t.noDate}
         {isOld(origin.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}
-        {(origin.source === "ch" || origin.source === "osm-way") && <>. {t.notSurvey}</>}
+        {modified && (origin.source === "ch" || origin.source === "osm-way") && <>. {t.notSurvey}</>}
       </p>
       {origin.cut && <p className="notice">{t.cut}</p>}
       {origin.gaps && <p className="notice">{t.gaps}</p>}
