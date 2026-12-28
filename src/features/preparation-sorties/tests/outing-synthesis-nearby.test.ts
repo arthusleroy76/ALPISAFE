@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { parkingsRubric, roadsRubric, zonesRubric } from "@/features/preparation-sorties/logique/sortie/nearby";
 import { buildSynthesis } from "@/features/preparation-sorties/logique/sortie/synthesis";
 import type { Roads } from "@/features/routes-et-cols/donnees/roads";
+import type { ZoneSearch } from "@/features/zones-protegees/composants/useZones";
 import type { ZoneAnswer } from "@/features/zones-protegees/donnees/zones";
 import { SOURCE_IDS } from "@/features/zones-protegees/logique/zones";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
+import { findAreas } from "@/features/preparation-sorties/donnees/elsewhere-contour";
 
 const at = Date.parse("2026-12-28T13:02:00Z");
 const start = { lat: 45, lng: 6 };
@@ -174,5 +176,49 @@ describe("ce qu'AlpiSafe ne sait pas sur l'accès", () => {
       "Les zones protégées hors des couches lues.",
     ]) expect(unknown).toContain(line);
     expect(unknown.join(" ")).not.toContain("pas encore branchée");
+  });
+});
+
+describe("zones, Pyrénées espagnoles", () => {
+  const found = (segments: { points: { lat: number; lon: number }[] }[], spain: "ok" | "failed"): ZoneSearch => ({
+    step: "found", segments, askedAt: at,
+    answer: Object.fromEntries(SOURCE_IDS.map((id) => [id, { status: id === "es-enp" ? spain : id === "fr-mnhn" ? "ok" : "outside", zones: [], hidden: false }])) as unknown as ZoneAnswer,
+  });
+  const rubricFor = (points: Array<[number, number]>, areas: string[], spain: "ok" | "failed" = "ok") => {
+    const segments = [{ points: points.map(([lon, lat]) => ({ lon, lat })) }];
+    return zonesRubric(found(segments, spain), segments, [areas]);
+  };
+
+  it("point au Pays basque ou en La Rioja près de la Navarre : jamais une réponse complète", async () => {
+    for (const [lon, lat] of [[-1.8, 43.27], [-2.43, 42.48]]) {
+      const areas = (await findAreas([{ lat, lng: lon }]))![0];
+      expect(rubricFor([[lon, lat], [lon + 0.002, lat + 0.002]], areas).state, `${lon} ${lat} ${areas}`).toBe("partial");
+    }
+  });
+
+  it("Navarre loin de ses voisines non lues : couverte", async () => {
+    const areas = (await findAreas([{ lat: 42.8, lng: -1.6 }]))![0];
+    expect(rubricFor([[-1.6, 42.8], [-1.598, 42.802]], areas).state).toBe("answered");
+  });
+
+  it("trace de la France à l’Aragon : couverte, puis partielle si le fichier d’Espagne ne répond pas", () => {
+    const points: Array<[number, number]> = [[0, 42.75], [0, 42.65]];
+    expect(rubricFor(points, ["france", "espagne", "aragon"]).state).toBe("answered");
+    expect(rubricFor(points, ["france", "espagne", "aragon"], "failed").state).toBe("partial");
+  });
+
+  it("trace qui passe sous le 42e parallèle ou dépasse au nord : partielle", () => {
+    expect(rubricFor([[0, 42.05], [0, 41.95]], ["espagne", "aragon"]).state).toBe("partial");
+    expect(rubricFor([[0, 43.6], [0, 42.65]], ["france", "espagne", "aragon"]).state).toBe("partial");
+  });
+
+  it("trace dans les Pyrénées d’Aragon : couverte", () => {
+    expect(rubricFor([[0, 42.65], [0.02, 42.67]], ["espagne", "aragon"]).state).toBe("answered");
+  });
+
+  it("trace espagnole hors des Pyrénées ou hors des trois communautés : partielle, l’Espagne n’est pas dite lue", () => {
+    expect(rubricFor([[0, 42.65], [0.2, 41.6]], ["espagne", "aragon"]).state).toBe("partial");
+    expect(rubricFor([[-2, 43.1], [-1.9, 43.15]], ["espagne"]).state).toBe("partial");
+    expect(rubricFor([[0, 42.65], [0.2, 41.6]], ["espagne", "aragon"]).summary).toMatch(/Pyrénées espagnoles/);
   });
 });

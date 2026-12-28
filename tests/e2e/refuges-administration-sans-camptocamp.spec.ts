@@ -40,10 +40,11 @@ type Fake = {
   /** Ce que la base rend pour un refuge : publié en cours ou à venir, et propositions en attente. */
   declared: Record<string, unknown>[];
   pending: Record<string, unknown>[]; outdated: Record<string, unknown>[]; habilitations: Record<string, unknown>[]; journal: Record<string, unknown>[];
+  requests: Record<string, unknown>[];
 };
 
 const fake = (over: Partial<Fake> = {}): Fake => ({
-  admin: true, calls: [], errors: {}, down: new Set(), gates: {}, published: null, points: POINTS, moved: {}, catalogueDown: false, declared: [], pending: [], outdated: [], habilitations: [], journal: [], ...over,
+  admin: true, calls: [], errors: {}, down: new Set(), gates: {}, published: null, points: POINTS, moved: {}, catalogueDown: false, declared: [], pending: [], outdated: [], habilitations: [], journal: [], requests: [], ...over,
 });
 
 const json = async (route: Route, status: number, body: unknown) => {
@@ -79,6 +80,8 @@ async function mock(page: Page, db: Fake) {
       const before = (args.p_avant as number | null) ?? Infinity;
       return json(route, 200, db.journal.filter((row) => (row.id as number) < before && (!args.p_structure || row.structure === args.p_structure)).slice(0, 50));
     }
+    if (name === "refuge_admin_demandes") return json(route, 200, db.requests);
+    if (name === "refuge_admin_traiter_demande") db.requests = db.requests.filter((row) => row.id !== args.p_demande);
     if (name === "refuge_admin_decider") db.pending = db.pending.filter((row) => row.id !== args.p_declaration);
     if (name === "refuge_retirer_declaration") {
       db.outdated = db.outdated.filter((row) => row.id !== args.p_declaration);
@@ -153,8 +156,8 @@ test("onglets au clavier", async ({ page }) => {
   await expect(page.getByRole("tabpanel")).toContainText("Aucune proposition à valider.");
   await page.getByRole("tab", { name: "À valider" }).focus();
   await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Habilitations" })).toBeFocused();
-  await expect(page.getByRole("tab", { name: "Habilitations" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Demandes" })).toBeFocused();
+  await expect(page.getByRole("tab", { name: "Demandes" })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await expect(page.getByRole("tab", { name: "Journal" })).toBeFocused();
@@ -198,6 +201,168 @@ test("à valider : « plus récente » dite, aucun succès annoncé", async ({ p
   await expect(panel.getByRole("status")).toContainText("Une déclaration plus récente existe déjà pour ce champ.");
   await expect(panel).not.toContainText("Proposition acceptée");
   await expect(panel.getByRole("article")).toHaveCount(1);
+});
+
+const request = (over: Record<string, unknown> = {}) => ({
+  id: "q1", adresse: GARDIENNE, structure: LAC, role: "gardien", message: "Je garde ce refuge fictif l’été.", demandee_le: day(-3),
+  role_actuel: null, publication_directe_actuelle: null, expire_le_actuel: null, ...over,
+});
+
+test("demandes : accepter après un résumé, sans publication directe par défaut", async ({ page }) => {
+  const db = fake({ requests: [request(), request({ id: "q2", structure: COL, message: null, demandee_le: day(-1) })] });
+  const panel = await open(page, db, "Demandes");
+  await expect(panel).toContainText("Le message ne prouve rien");
+  await expect(panel).toContainText("contact public officiel");
+  await expect(panel).toContainText("Aucun e-mail n’est envoyé");
+  const items = panel.getByRole("article");
+  await expect(items).toHaveCount(2);
+  const first = items.first();
+  for (const text of ["Refuge fictif du Lac", /2.100 m · FR · Massif fictif/, GARDIENNE, "Gardien", "affirmé par la personne", "Je garde ce refuge fictif l’été."]) {
+    await expect(first).toContainText(text);
+  }
+  await expect(first).not.toContainText("Rôle actuel");
+  await expect(items.nth(1)).toContainText("Aucun message.");
+  await expect(first.getByLabel("Publication directe")).not.toBeChecked();
+  await noViolation(page);
+  const accept = first.getByRole("button", { name: "Accepter" });
+  await accept.click();
+  const summary = first.getByRole("group", { name: "Résumé avant d’accepter" });
+  await expect(summary.getByRole("heading")).toBeFocused();
+  for (const text of [GARDIENNE, "Gardien", "Refuge fictif du Lac", "Publication directe : non", "sans date de fin"]) await expect(summary).toContainText(text);
+  expect(adminCalls(db, "refuge_admin_traiter_demande")).toEqual([]);
+  await noViolation(page);
+  await summary.getByRole("button", { name: "Modifier" }).click();
+  await expect(accept).toBeFocused();
+  await accept.click();
+  await summary.getByRole("button", { name: "Confirmer l’acceptation" }).click();
+  await expect(panel.getByRole("status")).toContainText("Demande acceptée");
+  await expect(panel.getByRole("status")).toBeFocused();
+  await expect(items).toHaveCount(1);
+  expect(adminCalls(db, "refuge_admin_traiter_demande").map((call) => call.args)).toEqual([
+    { p_demande: "q1", p_accepter: true, p_publication_directe: false, p_expire_le: null, p_motif: null },
+  ]);
+});
+
+test("demandes : publication directe, fin et motif choisis ; le rôle remplacé est dit", async ({ page }) => {
+  const db = fake({ requests: [request({ role: "gestionnaire", role_actuel: "gardien", publication_directe_actuelle: true })] });
+  const panel = await open(page, db, "Demandes");
+  const item = panel.getByRole("article");
+  await expect(item).toContainText("En place : Gardien. Publication directe : oui. Jusqu’au retrait, sans date de fin. Accepter remplace tout par les choix faits ici.");
+  const direct = item.getByLabel("Publication directe");
+  const mark = () => direct.evaluate((box) => getComputedStyle(box, "::after").content);
+  expect(await mark()).toBe("none");
+  await direct.check();
+  expect(await mark()).not.toBe("none");
+  await item.getByLabel("Fin (facultative)").fill(day(-3));
+  await item.getByRole("button", { name: "Accepter" }).click();
+  await expect(panel.getByRole("status")).toContainText("La fin ne peut pas être passée.");
+  await item.getByLabel("Fin (facultative)").fill(day(30));
+  await expect(item).toContainText("La personne le lit, et il reste au journal.");
+  await item.getByLabel("Motif (facultatif)").fill("Lien fictif vérifié.");
+  await item.getByRole("button", { name: "Accepter" }).click();
+  await expect(item).toContainText("Remplace : Gardien. Publication directe : oui. Jusqu’au retrait, sans date de fin.");
+  await item.getByRole("button", { name: "Confirmer l’acceptation" }).click();
+  await expect(panel.getByRole("status")).toContainText("Demande acceptée");
+  expect(adminCalls(db, "refuge_admin_traiter_demande")[0].args).toEqual(
+    { p_demande: "q1", p_accepter: true, p_publication_directe: true, p_expire_le: day(30), p_motif: "Lien fictif vérifié." });
+});
+
+test("demandes : refuser en un geste, au clavier, avec un motif contrôlé", async ({ page }) => {
+  const db = fake({ requests: [request()] });
+  const panel = await open(page, db, "Demandes");
+  const item = panel.getByRole("article");
+  await item.getByLabel("Publication directe").check();
+  await item.getByLabel("Motif (facultatif)").fill("voir www.exemple.test");
+  await item.getByRole("button", { name: "Refuser" }).press("Enter");
+  await expect(panel.getByRole("status")).toContainText("Motif refusé");
+  expect(adminCalls(db, "refuge_admin_traiter_demande")).toEqual([]);
+  await item.getByLabel("Motif (facultatif)").fill("Lien non vérifié.");
+  await item.getByRole("button", { name: "Refuser" }).press("Enter");
+  await expect(panel.getByRole("status")).toContainText("Demande refusée : Refuge fictif du Lac");
+  await expect(panel.getByRole("status")).toBeFocused();
+  await expect(panel).toContainText("Aucune demande en attente.");
+  expect(adminCalls(db, "refuge_admin_traiter_demande")[0].args).toEqual(
+    { p_demande: "q1", p_accepter: false, p_publication_directe: false, p_expire_le: null, p_motif: "Lien non vérifié." });
+});
+
+test("demandes : déjà traitée ou compte introuvable, aucun succès annoncé et la liste relue", async ({ page }) => {
+  const db = fake({ requests: [request()], errors: { refuge_admin_traiter_demande: "demande_introuvable" } });
+  const panel = await open(page, db, "Demandes");
+  await panel.getByRole("button", { name: "Refuser" }).click();
+  await expect(panel.getByRole("status")).toContainText("Cette demande n’est plus en attente.");
+  await expect(panel).not.toContainText("Demande refusée :");
+  await expect.poll(() => adminCalls(db, "refuge_admin_demandes").length).toBe(2);
+  db.errors.refuge_admin_traiter_demande = "compte_introuvable";
+  await panel.getByRole("button", { name: "Accepter" }).click();
+  await panel.getByRole("button", { name: "Confirmer l’acceptation" }).click();
+  await expect(panel.getByRole("status")).toContainText("L’adresse de ce compte n’est pas confirmée, ou deux comptes l’emploient. La demande reste en attente.");
+  await expect(panel).not.toContainText("Demande acceptée");
+  db.errors.refuge_admin_traiter_demande = "deja_habilite";
+  await panel.getByRole("button", { name: "Confirmer l’acceptation" }).click();
+  await expect(panel.getByRole("status")).toContainText("a été accordée depuis la demande. La demande reste en attente");
+});
+
+test("demandes : le rôle demandé est déjà tenu : dit, et « Accepter » ne part pas", async ({ page }) => {
+  const db = fake({ requests: [request({ role_actuel: "gardien" })] });
+  const item = (await open(page, db, "Demandes")).getByRole("article");
+  await expect(item).toContainText("A déjà ce rôle : Gardien. Publication directe : non.");
+  await expect(item).not.toContainText("Accepter remplace");
+  await expect(item.getByRole("button", { name: "Accepter" })).toBeDisabled();
+  await expect(item.getByRole("button", { name: "Refuser" })).toBeEnabled();
+});
+
+test("demandes : pendant l'envoi, le résumé reste et dit « Envoi… »", async ({ page }) => {
+  const db = fake({ requests: [request()] });
+  const panel = await open(page, db, "Demandes");
+  await panel.getByRole("button", { name: "Accepter" }).click();
+  const release = hold(db, "refuge_admin_traiter_demande");
+  await panel.getByRole("button", { name: "Confirmer l’acceptation" }).press("Enter");
+  const summary = panel.getByRole("group", { name: "Résumé avant d’accepter" });
+  await expect(summary.getByRole("button", { name: t.grants.sending })).toBeDisabled();
+  await expect(summary.getByRole("heading")).toBeFocused();
+  release();
+  await expect(panel.getByRole("status")).toContainText("Demande acceptée");
+  await expect(panel).toContainText("Aucune demande en attente.");
+});
+
+test("demandes : sans catalogue, « Accepter » attend et dit pourquoi", async ({ page }) => {
+  const db = fake({ requests: [request()], catalogueDown: true });
+  const panel = await open(page, db, "Demandes");
+  const item = panel.getByRole("article");
+  await expect(item).toContainText("Catalogue non lu : accepter attend le catalogue.");
+  await expect(item.getByRole("button", { name: "Accepter" })).toBeDisabled();
+  await expect(item.getByRole("button", { name: "Refuser" })).toBeEnabled();
+});
+
+test("demandes : 360 px sans défilement de côté, cibles de 44 px, thème sombre", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.setViewportSize({ width: 360, height: 800 });
+  const db = fake({ requests: [request({ adresse: "une.adresse.fictive.vraiment.tres.longue@exemple.test", role_actuel: "gestionnaire" })] });
+  const panel = await open(page, db, "Demandes");
+  await expect(panel.getByRole("article")).toBeVisible();
+  for (const target of await panel.locator("button, input:not([type=checkbox]), .radm-check").all()) {
+    expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await noViolation(page);
+});
+
+test("journal : les quatre actions des demandes, avec le rôle, le compte visé et le motif", async ({ page }) => {
+  const role = { champ: null, valeur: "gardien" };
+  const db = fake({ journal: [
+    line(4, { action: "demande_refusee", ...role, detail: { demande: "q1", motif: "Lien non vérifié." }, acteur_adresse: ADMIN, cible_adresse: GARDIENNE }),
+    line(3, { action: "demande_acceptee", ...role, acteur_adresse: ADMIN, cible_adresse: GARDIENNE }),
+    line(2, { action: "demande_annulee", ...role }),
+    line(1, { action: "demande_ajoutee", ...role }),
+  ] });
+  const panel = await open(page, db, "Journal");
+  const items = panel.getByRole("article");
+  for (const [rank, text] of ["Demande de rattachement refusée", "Demande de rattachement acceptée", "Demande de rattachement annulée", "Demande de rattachement envoyée"].entries()) {
+    await expect(items.nth(rank)).toContainText(text);
+    await expect(items.nth(rank)).toContainText("Rôle : Gardien");
+  }
+  await expect(items.first()).toContainText("Lien non vérifié.");
+  await expect(items.first()).toContainText(GARDIENNE);
 });
 
 test("panne : dite, puis « Réessayer »", async ({ page }) => {

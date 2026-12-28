@@ -5,10 +5,20 @@
 import { OLD_AFTER_YEARS } from "@/features/preparation-sorties/logique/sortie/rating";
 import { haversineM } from "@/shared/trace/stats";
 import type { RouteSummary } from "./c2c";
+import { setOf } from "./official-sets";
+import { fr } from "@/shared/i18n/fr";
+import type { RouteSource } from "@/shared/validation/links";
 import { distanceToBboxM } from "@/shared/geo/geo";
 import { isDay } from "@/shared/validation/read";
 
 export { ROUTES_WARNING, routeWarning } from "./warning";
+
+/** Sources dont la date est celle d’une fiche ou d’une couche, pas d’un passage sur place. */
+export const isDatedLayer = (source: string) => source === "ch" || source === "off" || source === "osm-way";
+
+/** La date d'une source, avec son sens : pour un sentier officiel, fiche, jeu entier ou couche. */
+export const modifiedLabel = (source: RouteSource, id: number, date: string): string =>
+  source === "off" ? (setOf(id)?.dated(date) ?? fr.routes.modified.off(date)) : fr.routes.modified[source](date);
 
 /** Itinéraires gardés par source et par recherche. */
 export const MAX_PER_SOURCE = 50;
@@ -16,7 +26,7 @@ export const MAX_PER_SOURCE = 50;
 export type NearRoute = RouteSummary & { distanceM: number };
 
 function distance(route: RouteSummary, center: { lat: number; lng: number }): number {
-  if (route.source === "osm" || route.source === "osm-way") return route.bbox ? distanceToBboxM(center, route.bbox) : Number.POSITIVE_INFINITY;
+  if (route.source === "osm" || route.source === "osm-way" || (route.source === "off" && route.bbox)) return route.bbox ? distanceToBboxM(center, route.bbox) : Number.POSITIVE_INFINITY;
   return route.at ? haversineM({ lat: center.lat, lon: center.lng }, route.at) : Number.POSITIVE_INFINITY;
 }
 

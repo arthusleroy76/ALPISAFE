@@ -59,6 +59,23 @@ test("la liste des massifs va jusqu'aux Pyrénées et à la Corse, sans l'Andorr
   expect(asked(network)).toEqual([]);
 });
 
+test("un massif choisi avant l'arrivée des scripts de la page est gardé", async ({ page, network }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  // « commit » : la page n'a pas fini de charger tant que ses scripts sont retenus.
+  await page.goto("/fr/meteo/avalanche", { waitUntil: "commit" });
+  await page.getByLabel("Ou un massif").selectOption({ label: "Luchonnais" });
+  release();
+
+  await expect(page.getByRole("heading", { name: "Luchonnais" })).toBeVisible();
+  await expect(massif(page)).toHaveValue("68");
+  expect(asked(network)).toEqual([]);
+});
+
 test("un massif choisi à la main reste, même quand on change de source puis qu'on revient", async ({ page, network }) => {
   await placeAt(page, "Pic Fictif des Pyrénées", 42.897, 0.065);
   await expect(massif(page)).toHaveValue("66");

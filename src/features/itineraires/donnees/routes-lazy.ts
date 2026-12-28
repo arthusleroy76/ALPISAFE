@@ -16,9 +16,9 @@ export function lazyRoutes(load: () => Promise<{ createRoutes: typeof createRout
     }));
   const failed = { status: "failed" as const };
   return {
-    async list(center, activity) {
+    async list(center, activity, onMore) {
       try {
-        return await (await client()).list(center, activity);
+        return await (await client()).list(center, activity, onMore);
       } catch {
         return { routes: [], missing: [], busy: [], asked: [], copies: 0, swissCut: 0, waysCut: false, unloaded: true, askedAt: Date.now() };
       }

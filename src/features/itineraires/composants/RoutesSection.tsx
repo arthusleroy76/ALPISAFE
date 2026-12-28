@@ -1,5 +1,6 @@
 "use client";
 
+import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { Icon } from "@/ui/composants/Icon";
 import { More } from "@/ui/composants/More";
 import dynamic from "next/dynamic";
@@ -12,7 +13,9 @@ import { lengthOf, MAX_COMPARED, MIN_COMPARED, routeKey } from "@/features/itine
 import { outingsUrlOf, pageUrlOf, SKITOUR_OUTINGS_URL } from "@/shared/validation/links";
 import { osmSearches } from "@/features/itineraires/logique/osm";
 import { skitourOn } from "@/features/itineraires/logique/skitour";
-import { isOld, routeWarning, sourceDay, MAX_PER_SOURCE } from "@/features/itineraires/logique/routes";
+import { isOld, routeWarning, sourceDay, MAX_PER_SOURCE, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
+import { officialCredits } from "@/features/itineraires/logique/official-sets";
+import { PublicCredits } from "./PublicCredits";
 import { entersSwitzerland } from "@/features/itineraires/logique/closures";
 import type { Closures } from "./useClosures";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
@@ -77,8 +80,14 @@ function LengthFact({ details }: { details: Loaded }) {
   );
 }
 
+/** Un sentier public montre sa date dès la liste, avec son sens. */
+const listDate = (route: RouteSummary) => {
+  const day = route.source === "off" ? sourceDay(route.modified ?? null) : null;
+  return day ? modifiedLabel("off", route.id, day) : "";
+};
+
 function Source({ route }: { route: RouteSummary }) {
-  return <span className="pill">{t.sources[route.source]}</span>;
+  return <span className="pill">{route.publisher ?? t.sources[route.source]}</span>;
 }
 
 /** Une ligne par fait, pictogramme et texte : l'information ne tient jamais au seul dessin. */
@@ -159,11 +168,14 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
   const inSwitzerland = providers.routes.ch.enabled && !!details && details.segments.length > 0 && entersSwitzerland(details.segments);
   // La date dit quand la fiche a été modifiée chez sa source : ni la date d'une sortie, ni la fraîcheur des conditions.
   const dated = details && (
+    <>
     <p className="hint">
-      {modified ? t.modified[details.source](modified) : t.noDate}
+      {modified ? modifiedLabel(details.source, details.id, modified) : t.noDate}
       {isOld(details.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}
-      {modified && (details.source === "ch" || details.source === "osm-way") && <>. {t.notSurvey}</>}
+      {modified && isDatedLayer(details.source) && <>. {t.notSurvey}</>}
     </p>
+    {details.note && <p className="hint">{details.note}</p>}
+    </>
   );
   return (
     <article className="hut stack route-sheet" aria-labelledby="route-title" data-trace={details ? (traced ? "contributeurs" : "aucun") : undefined}>
@@ -185,6 +197,7 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
           {dated}
           {details.cut && <p className="notice">{t.cut}</p>}
           {details.gaps && <p className="notice">{t.gaps}</p>}
+          {trackOrderNotice(details.source, details.unordered) && <p className="notice notice-warn">{trackOrderNotice(details.source, details.unordered)}</p>}
           <Actions details={details} {...actions} />
         </>
       )}
@@ -212,6 +225,13 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
           </div>
         </>
       )}
+      {details?.advice && (
+        <section aria-labelledby="route-advice" className="stack">
+          <h4 id="route-advice">{frTraces.adviceTitle}</h4>
+          <p>{details.advice}</p>
+          <p className="hint">{frTraces.adviceNote}</p>
+        </section>
+      )}
       {details?.prep && <RoutePrep prep={details.prep} />}
       {details && inSwitzerland && (
         <section aria-labelledby="route-closures" className="stack">
@@ -226,9 +246,10 @@ function Sheet({ open, closures, backLabel, onBack, onRetry, onImport, ...action
       </ul>
       {details && (
         <p className="hint">
-          <a href={details.source === "c2c" ? details.licence.attributionUrl : details.pageUrl} target="_blank" rel="noopener">{t.attribution[details.source]}</a>
+          <a href={details.source === "c2c" ? details.licence.attributionUrl : details.pageUrl} target="_blank" rel="noopener">{details.source === "off" ? details.licence.name : t.attribution[details.source]}</a>
         </p>
       )}
+      {details?.source === "off" && <p className="hint"><a href={details.licence.url} target="_blank" rel="noopener">{t.licenceTextOfficial}</a></p>}
       {details?.source === "ch" && <p className="hint"><a href={details.licence.url} target="_blank" rel="noopener">{t.licenceTextSwiss}</a></p>}
       {details?.source === "c2c" && (
         <p className="hint">
@@ -261,7 +282,8 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
   const chosen = routes.choice && routes.choice.from === activity ? routes.choice.value : activity;
   const enabled = enabledSources();
   /** Sources qui ont répondu, pour la phrase de liste vide. */
-  const searched = search.step === "found" ? search.answer.asked.map((source) => frTraces.searched[source]).join(", ") : "";
+  const silent = search.step === "found" ? [...(search.answer.pending ?? []), ...(search.answer.officialFailed ?? [])] : [];
+  const searched = search.step === "found" ? [...search.answer.asked.map((source) => frTraces.searched[source]), ...(search.answer.officialAsked ?? []).filter((name) => !silent.includes(name))].join(", ") : "";
   const refreshing = search.step === "found" && !!search.refreshing;
   const all = search.step === "found" ? search.answer.routes : [];
   const filtered = applyFilters(all, routes.filters);
@@ -275,7 +297,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
   }, [open]);
   // Une nouvelle liste : sur la feuille du téléphone, juste de quoi montrer le premier résultat sans défiler à la main.
   useEffect(() => {
-    if (search.step !== "found" || search.refreshing) return;
+    if (search.step !== "found" || search.refreshing || search.answer.late) return;
     list.current?.querySelector<HTMLElement>("button")?.scrollIntoView({ block: "nearest" });
   }, [search]);
   const { chosen: picked, comparing } = routes;
@@ -304,7 +326,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
       {open ? <h2 id="routes-title" className="sr-only">{t.title}</h2> : (
         <>
           <h2 id="routes-title">{t.zoneTitle}</h2>
-          <p className="hint">{enabled.includes("ch") ? frTraces.lead : t.lead} <More>{t.sent(enabled.filter((source) => source !== "ch").map((source) => t.sources[source]).join(" et "), enabled.includes("c2c"))}{enabled.includes("ch") && ` ${frTraces.sentSwiss}`}</More></p>
+          <p className="hint">{enabled.includes("ch") ? frTraces.lead : t.lead} <More>{t.sent(enabled.filter((source) => source !== "ch").map((source) => t.sources[source]).join(" et "), enabled.includes("c2c"))}{enabled.includes("ch") && ` ${frTraces.sentSwiss}`}{(providers.routes.paca?.enabled || providers.routes.hg?.enabled) && ` ${frTraces.sentOfficial({ paca: !!providers.routes.paca?.enabled, hg: !!providers.routes.hg?.enabled })}`}</More></p>
           <div className="results-filter">
             <div className="field">
               <label>
@@ -332,10 +354,11 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
           )}
           {search.answer.missing.map((source) => <p key={source} role="alert" className="notice">{t.missing[source]}</p>)}
           {search.answer.busy.map((source) => <p key={source} role="alert" className="notice">{t.busy[source]}</p>)}
+          {search.answer.notes?.map((note) => <p key={note} role="alert" className="notice">{note}</p>)}
           {search.answer.copies > 0 && <p className="hint">{t.copies(search.answer.copies)}</p>}
           {search.answer.swissCut > 0 && <p className="hint">{frTraces.swissCut(MAX_PER_SOURCE, search.answer.swissCut)}</p>}
           {search.answer.waysCut && <p className="hint">{t.waysCut}</p>}
-          {search.answer.busy.length > 0 && (
+          {(search.answer.busy.length > 0 || !!search.answer.officialFailed?.length) && (
             <div className="hut-actions">
               <button type="button" className="button" disabled={refreshing} onClick={() => void routes.refresh()}>{t.retry}</button>
             </div>
@@ -343,8 +366,10 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
         </>
       )}
       <p role="status" className="hint">
+        {search.step === "found" && !open && search.answer.pending?.map((source) => `${t.pendingSource(source)} `)}
+        {search.step === "found" && !open && !!search.answer.late && `${t.lateAdded(search.answer.late)} `}
         {(search.step === "asking" || refreshing) && t.asking}
-        {search.step === "found" && !open && !refreshing && frTraces.found(all.length, search.area.center, searched, all.filter((route) => route.source === "ch").length)}
+        {search.step === "found" && !open && !refreshing && frTraces.found(all.length, search.area.center, searched, all.filter((route) => !Number.isFinite(route.distanceM)).length)}
         {search.step === "found" && !open && !refreshing && filtered.active.length > 0 && (
           <> {filtered.shown.length ? t.filters.count(filtered.shown.length, all.length) : t.filters.none(all.length)}</>
         )}
@@ -398,16 +423,17 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
                     <button type="button" className="route-row" data-route={`${route.source}-${route.id}`} onClick={() => void routes.show(route)}>
                       <strong className="route-name"><Icon name={activityIconOf(route.activities)} size={18} /> {route.name}</strong>
                       <span>
-                        <Source route={route} />{route.activities.length > 0 && ` · ${activitiesOf(route)}`} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : route.source === "ch" ? frTraces.inArea : t.noPosition}
+                        <Source route={route} />{route.activities.length > 0 && ` · ${activitiesOf(route)}`} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : route.source === "ch" || route.source === "off" ? frTraces.inArea : t.noPosition}
                         {!route.hasGeometry && <> · <span className="pill">{t.noTrace}</span></>}
                       </span>
-                      <span>{[gradesOf(route, true), heights].filter(Boolean).join(" · ")}</span>
+                      <span>{[gradesOf(route, true), heights, listDate(route)].filter(Boolean).join(" · ")}</span>
                     </button>
                   </li>
                 );
               })}
             </ul>
           )}
+          {!open && <PublicCredits credits={officialCredits(filtered.shown)} />}
           {!open && picked.length > 0 && (
             // Hors du bloc ci-dessus : collés en bas du panneau (le haut est pris par la poignée sur téléphone), ils restent à portée pendant qu'on coche dans la liste.
             <div className="hut-actions route-go">

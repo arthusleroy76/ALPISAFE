@@ -43,6 +43,16 @@ export function allerAScenarios() {
     await expect(box(page)).toHaveCount(0);
   });
 
+  test("« woum » puis Entrée mène au carnet d’observations", async ({ page }) => {
+    await visit(page);
+    await opener(page).click();
+    await field(page).fill("woum");
+    await expect(options(page)).toHaveText(["Carnet d’observations"]);
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/fr\/observation$/);
+    await expect(box(page)).toHaveCount(0);
+  });
+
   test("Ctrl+K ouvre, les flèches choisissent, un massif s’ouvre", async ({ page }) => {
     await visit(page);
     await page.keyboard.press("Control+k");

@@ -49,6 +49,10 @@ export const declarationErrors: Record<Exclude<DeclarationOutcome, "ok">, string
   "compte-introuvable": "Aucun compte confirmé à cette adresse. La personne doit d’abord créer le sien.",
   perimee: "La période est passée.",
   "plus-recente": "Une déclaration plus récente existe déjà pour ce champ.",
+  "demande-en-cours": "Une demande est déjà en attente pour ce refuge.",
+  "deja-habilite": "Ce compte a déjà ce rôle sur ce refuge.",
+  "trop-demandes": "Trop de demandes : 5 en attente au plus, 10 sur 24 heures.",
+  "demande-introuvable": "Cette demande n’est plus en attente.",
 };
 
 /** « 1er février 2027 » : l'année toujours, une période peut finir dans dix-huit mois. */

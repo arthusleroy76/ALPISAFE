@@ -1,5 +1,8 @@
 "use client";
 
+import { PublicCredits } from "@/features/itineraires/composants/PublicCredits";
+import { officialCredits } from "@/features/itineraires/logique/official-sets";
+import { modifiedLabel, sourceDay } from "@/features/itineraires/logique/routes";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
@@ -38,8 +41,8 @@ const ZONE_SHOWN = 12;
 const RESUME_SHOWN = 3;
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
 /** Les sources réellement demandées, qu'elles aient répondu ou non. */
-const sourceNames = ({ asked, missing, busy }: RoutesList) =>
-  (["c2c", "osm", "ch"] as const).filter((source) => [...asked, ...missing, ...busy].includes(source)).map((source) => fr.routes.sources[source]).join(", ").replace(/, ([^,]*)$/, " et $1");
+const sourceNames = ({ asked, missing, busy, officialAsked = [] }: RoutesList) =>
+  (["c2c", "osm", "ch"] as const).filter((source) => [...asked, ...missing, ...busy].includes(source)).map((source): string => fr.routes.sources[source]).concat(officialAsked).join(", ").replace(/, ([^,]*)$/, " et $1");
 
 function Resume({ current }: { current: string | null }) {
   const { outings, status } = useSavedOutings();
@@ -216,7 +219,7 @@ function Body({ head }: { head: ReactNode }) {
         <section className="prep-zone-results" aria-labelledby="prep-zone">
           <h2 id="prep-zone" className="prep-kicker">{t.zoneTitle}</h2>
           <p role="status" className="hint">
-            {search.step === "asking" ? t.zoneAsking : !search.answer.unloaded && !search.answer.routes.length && !search.answer.missing.length && !search.answer.busy.length ? t.zoneNone : ""}
+            {search.step === "asking" ? t.zoneAsking : search.answer.pending?.length ? search.answer.pending.map((source) => fr.routes.pendingSource(source)).join(" ") : search.answer.late ? fr.routes.lateAdded(search.answer.late) : !search.answer.unloaded && !search.answer.routes.length && !search.answer.missing.length && !search.answer.busy.length && !search.answer.notes?.length ? t.zoneNone : ""}
           </p>
           {search.step === "found" && (
             <>
@@ -234,7 +237,7 @@ function Body({ head }: { head: ReactNode }) {
                   <li key={`${found.source}-${found.id}`}>
                     <button type="button" onClick={() => void pickRoute(found)}>
                       <strong>{found.name}</strong>
-                      <span>{fr.routes.sources[found.source]} · {found.hasGeometry ? t.withTrack : t.withoutTrack}</span>
+                      <span>{[found.publisher ?? fr.routes.sources[found.source], found.hasGeometry ? t.withTrack : t.withoutTrack, found.source === "off" && found.modified ? modifiedLabel("off", found.id, sourceDay(found.modified)!) : ""].filter(Boolean).join(" · ")}</span>
                     </button>
                     {found.source === "c2c" && (
                       <a className="prep-fiche" href={pageUrlOf(found.source, found.id)} target="_blank" rel="noopener" aria-label={`${t.zoneSheet} : ${found.name}`}>{t.zoneSheet}</a>
@@ -244,8 +247,15 @@ function Body({ head }: { head: ReactNode }) {
               </ul>
               {search.answer.routes.length > zone.length && <p className="hint">{t.zoneCut(zone.length, search.answer.routes.length)}</p>}
               {search.answer.swissCut > 0 && <p className="hint">{t.swissCut(search.answer.swissCut, MAX_PER_SOURCE)}</p>}
+              {(search.answer.busy.length > 0 || !!search.answer.officialFailed?.length) && (
+                <div className="hut-actions">
+                  <button type="button" className="button button-quiet" disabled={search.refreshing} onClick={() => void routes.refresh()}>{fr.routes.retry}</button>
+                </div>
+              )}
+              {search.answer.notes?.map((note) => <p key={note} role="alert" className="notice notice-warn">{note}</p>)}
               {search.answer.copies > 0 && <p className="hint">{fr.routes.copies(search.answer.copies)}</p>}
               {search.answer.waysCut && <p className="hint">{fr.routes.waysCut}</p>}
+              <PublicCredits credits={officialCredits(zone)} />
               {zone.length > 0 && <p className="hint">{fr.routes.credit([...new Set(zone.map((found) => found.source))])}</p>}
             </>
           )}
@@ -292,7 +302,7 @@ function Body({ head }: { head: ReactNode }) {
             <RouteRatings outing={outing} />
           </>
         )}
-        {ROUTES_ENABLED && <p className="hint">{t.sent({ c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled, ch: providers.routes.ch.enabled })}</p>}
+        {ROUTES_ENABLED && <p className="hint">{t.sent({ c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled, paca: providers.routes.paca?.enabled, hg: providers.routes.hg?.enabled, ch: providers.routes.ch.enabled })}</p>}
         <div ref={searchBox} className="prep-lieu-search" hidden={!searching}>
           <h2 className="sr-only">{t.searchTitle}</h2>
           <TraceSearch
