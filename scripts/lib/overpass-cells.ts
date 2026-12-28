@@ -77,7 +77,8 @@ async function readBox(key: string, bbox: Bbox, depth: number, options: Options)
     for (let round = 0; round < ROUNDS && !tooHeavy; round++) {
       if (round) await sleep(ROUND_PAUSE_MS * round);
       const lastResort = round === ROUNDS - 1 || depth === MAX_DEPTH;
-      for (const [rank, instance] of (lastResort ? [...instances, last] : instances).entries()) {
+      let judged = false;
+      for (const instance of lastResort ? [...instances, last] : instances) {
         const started = Date.now();
         const { status, data } = await ask(instance, query(bbox));
         const answer = status === 200 ? read(data) : null;
@@ -90,8 +91,11 @@ async function readBox(key: string, bbox: Bbox, depth: number, options: Options)
           await sleep(PAUSE_MS);
           return [saved];
         }
-        // Seule la première instance dit si la demande est trop lourde : un secours saturé ne le dit pas.
-        if (!stale && rank === 0 && (status === null || status === 504 || status === 200)) tooHeavy = depth < MAX_DEPTH;
+        // Seule la première instance qui n'est pas en retard dit si la demande est trop lourde : un secours saturé ne le dit pas.
+        if (!stale) {
+          if (!judged && (status === null || status === 504 || status === 200)) tooHeavy = depth < MAX_DEPTH;
+          judged = true;
+        }
         await sleep(status === 429 || status === 504 ? REFUSED_PAUSE_MS : PAUSE_MS);
       }
     }

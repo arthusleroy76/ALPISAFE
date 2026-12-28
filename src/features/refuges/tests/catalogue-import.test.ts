@@ -105,7 +105,13 @@ describe("réponse plus ancienne que le catalogue publié", () => {
     expect(store.get("N45E006-0")).toMatchObject({ instance: "deux" });
   });
 
-  it.each([["case", "N45E006"], ["quart", "N45E006-2"]])("%s du cache trop ancien : l'import s'arrête et dit quoi faire", async (_, old) => {
+  it("première instance en retard : la suivante dit si la demande est trop lourde", async () => {
+    const answer = (instance: string, box: number[]) => (instance === "un" ? dated("2026-12-19") : whole(box) ? { status: 504 } : dated("2026-12-21"));
+    const { result } = run(answer, undefined, limit);
+    expect((await result)?.map((part) => part.instance)).toEqual(["deux", "deux", "deux", "deux"]);
+  });
+
+  it.each([["case", "N45E006"],["quart", "N45E006-2"]])("%s du cache trop ancien : l'import s'arrête et dit quoi faire", async (_, old) => {
     const saved = (day: string) => ({ collectedOn: day, instance: "un", data: { elements: [], day } });
     const store = new Map<string, unknown>(old === "N45E006" ? [[old, saved("2026-12-19")]] : [["N45E006", { split: true }],
       ...[0, 1, 2, 3].map((n): [string, unknown] => [`N45E006-${n}`, saved(n === 2 ? "2026-12-19" : "2026-12-21")])]);
