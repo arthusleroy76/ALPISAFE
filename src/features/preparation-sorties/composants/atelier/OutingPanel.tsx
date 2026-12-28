@@ -25,6 +25,7 @@ import { SaveSection } from "./SaveSection";
 import { ScheduleSection } from "./ScheduleSection";
 import { StepBar } from "./StepBar";
 import { SynthesisSection, useSynthesis, type SynthesisSources } from "@/features/preparation-sorties/composants/relecture/SynthesisSection";
+import type { SynthesisNearby } from "@/features/preparation-sorties/composants/relecture/SynthesisRubrics";
 import type { AspectsUnderTrack } from "@/features/preparation-sorties/donnees/track-aspects";
 import { TurnaroundSection } from "./TurnaroundSection";
 import { useGlaciers } from "@/features/climat-glaciers/useGlaciers";
@@ -35,7 +36,7 @@ import { HutsSection } from "./HutsSection";
 import { StagesSection } from "./StagesSection";
 import { VariantSection } from "./VariantSection";
 
-export function OutingPanel({ track, outing, cursor, openError, onCursor, onImport, onVariant, onSwap, onOpen, conditions, synthesisSources = null }: {
+export function OutingPanel({ track, outing, cursor, openError, onCursor, onImport, onVariant, onSwap, onOpen, conditions, synthesisSources = null, nearby }: {
   track: LoadedTrack | null;
   outing: Outing;
   cursor: number | null;
@@ -49,6 +50,8 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
   conditions?: ReactNode;
   /** Les demandes déjà faites ailleurs (météo, bulletins, webcams) : la synthèse les rassemble, sans en lancer d'autres. */
   synthesisSources?: SynthesisSources | null;
+  /** Recherches d'accès, de routes et de zones de la carte, reprises dans la synthèse. */
+  nearby: SynthesisNearby;
 }) {
   const { step } = outing;
   // Seulement à l'étape Fiche : ailleurs, rien n'est demandé.
@@ -108,7 +111,7 @@ export function OutingPanel({ track, outing, cursor, openError, onCursor, onImpo
         {track.demo && <p className="notice notice-warn">{fr.demoNotice}</p>}
         <StepBar step={step} gaps={gaps} onStep={goTo} />
         {synthesis && (
-          <SynthesisSection track={track} synthesis={synthesis} sources={synthesisSources} onAspects={(result) => setAspectsFound({ gpx: track.gpx, result })} />
+          <SynthesisSection track={track} synthesis={synthesis} sources={synthesisSources} nearby={nearby} onAspects={(result) => setAspectsFound({ gpx: track.gpx, result })} />
         )}
         {here.length > 0 && (
           <div className="step-gaps" data-testid="step-gaps">

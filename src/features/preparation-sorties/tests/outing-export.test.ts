@@ -1,3 +1,4 @@
+import { buildSynthesis } from "@/features/preparation-sorties/logique/sortie/synthesis";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
@@ -106,6 +107,22 @@ const input: SheetInput = {
 };
 /** Le texte tel qu'il se lit, sans les balises. */
 const read = (html: string) => html.replace(/<style[\s\S]*?<\/style>/, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+
+describe("fiche avec la synthèse : ce qu'elle ne reprend pas", () => {
+  const synthesis = buildSynthesis({
+    gpx: climb, now: 0, available: { weather: false, webcams: false }, weather: null,
+    avalanche: { entries: [], withoutBulletin: [], unreachable: [], frenchMassifMissing: false }, aspects: { status: "unknown" },
+    huts: [], webcams: { step: "not-loaded" }, toVerify: [],
+  });
+  const sentence = "Parkings, transports, routes et zones protégées ne sont pas repris sur cette fiche : vérifie-les avant de partir.";
+
+  it("le dit une fois, près de la note de la synthèse ; rien sans synthèse", () => {
+    const text = read(buildSheet({ ...input, synthesis }));
+    expect(text.split(sentence)).toHaveLength(2);
+    expect(text.indexOf(sentence) - text.indexOf("redemande les infos le jour du départ")).toBeLessThan(100);
+    expect(read(buildSheet(input))).not.toContain(sentence);
+  });
+});
 
 describe("fiche de préparation", () => {
   it("écrit « Faite », jamais « Reportée », pour une sortie faite", () => {

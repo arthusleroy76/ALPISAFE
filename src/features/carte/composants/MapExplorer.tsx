@@ -588,7 +588,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
     }
   };
   const flyFromPanel = (center: [number, number], zoom: number) => {
-    flushSync(() => setSheet("peek"));
+    // Depuis la synthèse, la carte peut être masquée. La hauteur du panneau est retenue pour y revenir.
+    flushSync(() => {
+      seeMapOnPhone();
+      if (size === "hidden") setMapChoice("side");
+    });
     reframe();
     api.current?.flyTo(center, zoom);
   };
@@ -932,9 +936,10 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       {isOpen("roads") && <RoutesSection roads={roadEvents} point={start} />}
     </Fold>
   );
+  const unmarkZone = parked?.kind === "zone" ? () => setParked(null) : undefined;
   const zonesBlock = onTrace && track && (
     <Fold key="zones" title="Zones protégées" open={isOpen("zones")} onToggle={() => toggleFold("zones")}>
-      {isOpen("zones") && <ZonesSection zones={zones} segments={track.gpx.segments} onShow={showZone} onUnmark={parked?.kind === "zone" ? () => setParked(null) : undefined} />}
+      {isOpen("zones") && <ZonesSection zones={zones} segments={track.gpx.segments} onShow={showZone} onUnmark={unmarkZone} />}
     </Fold>
   );
   const closuresBlock = onTrace && track && swissTrack && (
@@ -1073,6 +1078,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
               track={track} outing={outing} cursor={cursor} openError={openError} onCursor={setCursor} onImport={() => openTab("trace")}
               onVariant={(file) => void onVariant(file)} onSwap={swapWithVariant} onOpen={(saved) => void openSaved(saved)} conditions={providers.weather.enabled ? weatherPanel : undefined}
               synthesisSources={{ weather, avalanche, euregio, french: braAvailable ? french : null, webcams: webcamsAvailable ? webcams : null, passage }}
+              nearby={{ parkings: providers.routes.osm.enabled ? startParkings : null, roads: roadEvents, zones, isOpen, toggle: toggleFold, onShowParking: showParking, onShowZone: showZone, onUnmarkParking: unmarkParking, onUnmarkZone: unmarkZone }}
             />
           )}
           {tab === "meteo" && weatherPanel}
