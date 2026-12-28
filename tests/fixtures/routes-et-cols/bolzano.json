@@ -1,0 +1,211 @@
+{
+ "TotalResults": 5,
+ "TotalPages": 1,
+ "Items": [
+  {
+   "Id": "urn:announcements:provincebz:11027dce-6578-52f2-9182-ca5a5e6e8abf",
+   "Active": true,
+   "Detail": {
+    "de": {
+     "Title": "Berg und Passstraße Sperre und Schließung",
+     "BaseText": "Ab der Timmelsbrücke (km 18,500) WINTERSPERRE.",
+     "Language": null
+    },
+    "it": {
+     "Title": "Passo e Montagna Chiusura o Blocco",
+     "BaseText": "Dal Ponte Timmels Brücke in poi (km 18,500) CHIUSURA INVERNALE.",
+     "Language": null
+    }
+   },
+   "Geo": {
+    "position": {
+     "Default": true,
+     "Gpstype": null,
+     "Altitude": null,
+     "Geometry": "POINT (11.113355 46.882505)",
+     "Latitude": 46.8825050937863,
+     "Longitude": 11.1133554166593,
+     "AltitudeUnitofMeasure": null
+    }
+   },
+   "TagIds": [
+    "announcement:traffic-event",
+    "traffic-event:mountain-pass",
+    "traffic-event:closure"
+   ],
+   "StartTime": "2025-04-23T22:00:00Z",
+   "EndTime": null,
+   "LastChange": "2026-11-26T09:40:00.3598326+00:00",
+   "LicenseInfo": {
+    "Author": null,
+    "License": "CC0",
+    "ClosedData": false,
+    "LicenseHolder": null
+   }
+  },
+  {
+   "Id": "urn:announcements:provincebz:5d1260a1-e7c5-58c9-85ee-8a3d7cb1d62c",
+   "Active": true,
+   "Detail": {
+    "de": {
+     "Title": "Aktuelle Lage Wetterbedingte Behinderung",
+     "BaseText": "Achten Sie auf schneebedeckte und rutschige Fahrbahnen und fahren Sie nur mit Winterausrüstung. Der Jaufenpass hat NACHTSPERRE von 18:00 bis 08:00 Uhr. WINTERSPERRE: Stilfser Joch, Timmelsjoch, Penser Joch und Staller Sattel. Das Würzjoch ist nur vom Gadertal aus erreichbar.\n",
+     "Language": null
+    },
+    "it": {
+     "Title": "Situazione Attuale Condizioni Meteo Avverse",
+     "BaseText": "Prestate attenzione a corsie innevate e scivolose e guidate solo con attrezzatura invernale. Il Passo Giovo ha CHIUSURA NOTTURNA dalle ore 18:00 alle ore 08:00. CHIUSURA INVERNALE: Passo dello Stelvio, Passo Rombo, Passo Pennes e Passo Stalle. Il Passo delle Erbe è raggiungibile solo dalla Val Badia.\n",
+     "Language": null
+    }
+   },
+   "Geo": {
+    "position": {
+     "Default": true,
+     "Gpstype": null,
+     "Altitude": null,
+     "Geometry": "POINT (11.106292 46.895411)",
+     "Latitude": 46.8954113189797,
+     "Longitude": 11.1062922404848,
+     "AltitudeUnitofMeasure": null
+    }
+   },
+   "TagIds": [
+    "announcement:traffic-event",
+    "traffic-event:current",
+    "traffic-event:weather-related"
+   ],
+   "StartTime": "2026-11-05T23:00:00Z",
+   "EndTime": null,
+   "LastChange": "2026-12-27T19:10:00.4244234+00:00",
+   "LicenseInfo": {
+    "Author": null,
+    "License": "CC0",
+    "ClosedData": false,
+    "LicenseHolder": null
+   }
+  },
+  {
+   "Id": "urn:announcements:provincebz:d66192a6-6328-5c70-ad68-a5056e557288",
+   "Active": true,
+   "Detail": {
+    "de": {
+     "Title": "Berg und Passstraße Straßenzustand (Frei/Kettenpflicht)",
+     "BaseText": "Keine Beschränkungen.",
+     "Language": null
+    },
+    "it": {
+     "Title": "Passo e Montagna Condizione Strade (Libere/Catene)",
+     "BaseText": "Nessuna limitazione.",
+     "Language": null
+    }
+   },
+   "Geo": {
+    "position": {
+     "Default": true,
+     "Gpstype": null,
+     "Altitude": null,
+     "Geometry": "POINT (11.605041 46.406908)",
+     "Latitude": 46.4069079032631,
+     "Longitude": 11.6050406694387,
+     "AltitudeUnitofMeasure": null
+    }
+   },
+   "TagIds": [
+    "announcement:traffic-event",
+    "traffic-event:mountain-pass",
+    "traffic-event:road-condition"
+   ],
+   "StartTime": "2023-07-26T22:00:00Z",
+   "EndTime": null,
+   "LastChange": "2026-05-26T08:50:00.5094957+00:00",
+   "LicenseInfo": {
+    "Author": null,
+    "License": "CC0",
+    "ClosedData": false,
+    "LicenseHolder": null
+   }
+  },
+  {
+   "Id": "urn:announcements:provincebz:d223ab6b-c2f1-5c34-b789-ad9890fc6c2a",
+   "Active": true,
+   "Detail": {
+    "de": {
+     "Title": "Aktuelle Lage Unfall",
+     "BaseText": "Zwischen Stenk und Rauth Behinderungen nach einem Unfall.",
+     "Language": null
+    },
+    "it": {
+     "Title": "Situazione Attuale Incidente",
+     "BaseText": "Tra Stenk e Novale rallentamenti dopo un incidente.",
+     "Language": null
+    }
+   },
+   "Geo": {
+    "position": {
+     "Default": true,
+     "Gpstype": null,
+     "Altitude": null,
+     "Geometry": "POINT (11.477492 46.402630)",
+     "Latitude": 46.4026299873487,
+     "Longitude": 11.4774915134821,
+     "AltitudeUnitofMeasure": null
+    }
+   },
+   "TagIds": [
+    "announcement:traffic-event",
+    "traffic-event:current",
+    "traffic-event:accident"
+   ],
+   "StartTime": "2026-12-26T23:00:00Z",
+   "EndTime": "2026-12-27T16:20:00.2Z",
+   "LastChange": "2026-12-27T16:20:00.4498861+00:00",
+   "LicenseInfo": {
+    "Author": null,
+    "License": "CC0",
+    "ClosedData": false,
+    "LicenseHolder": null
+   }
+  },
+  {
+   "Id": "urn:announcements:provincebz:e91b83c3-e391-5703-be57-ca917ed5e726",
+   "Active": true,
+   "Detail": {
+    "de": {
+     "Title": "Berg und Passstraße Sperre und Schließung",
+     "BaseText": "Ab der Schmiedbrücke bis zur Abzweigung Würzjoch in der Örtlichkeit Gunggan WINTERSPERRE.",
+     "Language": null
+    },
+    "it": {
+     "Title": "Passo e Montagna Chiusura o Blocco",
+     "BaseText": "Dal ponte \"Schmiedbrücke\" fino al bivio strada Passo delle Erbe nella località Gunggan CHIUSURA INVERNALE.",
+     "Language": null
+    }
+   },
+   "Geo": {
+    "position": {
+     "Default": true,
+     "Gpstype": null,
+     "Altitude": null,
+     "Geometry": "POINT (11.785540 46.721468)",
+     "Latitude": 46.7214684812436,
+     "Longitude": 11.785540463878,
+     "AltitudeUnitofMeasure": null
+    }
+   },
+   "TagIds": [
+    "announcement:traffic-event",
+    "traffic-event:mountain-pass",
+    "traffic-event:closure"
+   ],
+   "StartTime": "2026-11-23T23:00:00Z",
+   "EndTime": "2027-05-01T00:00:00Z",
+   "LastChange": "2026-11-24T12:20:00.6149417+00:00",
+   "LicenseInfo": {
+    "Author": null,
+    "License": "CC0",
+    "ClosedData": false,
+    "LicenseHolder": null
+   }
+  }
+ ]
+}

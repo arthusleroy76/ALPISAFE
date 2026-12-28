@@ -416,6 +416,19 @@ Règles retenues :
 
 Reste avant l'ouverture publique : demander à VD, NW, OW et SG leurs conditions si leurs zones doivent apparaître ; vérifier le volume de demandes au regard de l'usage raisonnable.
 
+## Routes et cols : événements officiels (branchés le 28/12/2026)
+
+| Source | Ce qui est repris | Licence lue et adresse | Coût | Qui l'appelle |
+|---|---|---|---|---|
+| Bison Futé, événements du réseau national non concédé (DATEX II), `https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/Evenementiel-DIR/grt/RRN/content.xml` | Nature, route, lieu, texte, validité, date de version, émetteur, coordonnées | Licence Ouverte 2.0 : `https://www.bison-fute.gouv.fr/donnees-sur-la-circulation-du,langen.html` et `https://www.data.gouv.fr/datasets/62558686864eeafd3af07eac` (lues le 28/12/2026) | Gratuit, sans clé, aucun quota publié vu | Serveur d'AlpiSafe (pas de CORS), une lecture par quart d'heure et par instance ; aucun point envoyé |
+| IGN BD TOPO, `troncon_de_route`, attribut `periode_de_fermeture` (WFS `https://data.geopf.fr/wfs/ows`) | Numéro de route, période, date de modification du tronçon | Licence Ouverte 2.0 : `https://www.data.gouv.fr/datasets/bd-topo-r` (lue le 28/12/2026) | Gratuit, sans clé ; en-têtes vus : 1 requête par seconde | Navigateur : rectangle de 30 km autour du départ, arrondi à 0,01° |
+| Annonces routières de la province de Bolzano, `https://tourism.api.opendatahub.com/v1/Announcement` | Texte italien ou allemand, étiquettes, dates, position | CC0 écrite sur chaque annonce (`LicenseInfo.License`, lue le 28/12/2026) ; aussi sur la fiche provinciale `https://geonetwork1.civis.bz.it/geonetwork/srv/api/records/assapcbz:Traffic:TrafficReport` | Gratuit, sans clé ; en-tête anonyme `x-rate-limit-limit: 10` | Navigateur, filtré sur les dates ; aucun point envoyé |
+
+- **Doute à lever (Bison Futé)** : la fiche data.gouv met tout le fichier sous Licence Ouverte 2.0, mais la page de Bison Futé ne nomme que les données de l'État sur le réseau national non concédé. Le fichier contient aussi des routes départementales (le 28/12/2026 : fermetures de l'Iseran, du Mont-Cenis, du Petit-Saint-Bernard, de la Croix de Fer, de la Madeleine et du Cormet de Roselend, venues du PC Osiris de Chambéry). Elles sont gardées ; question à poser : `demandes-en-attente.md` 4.16.
+- Une fermeture de la BD TOPO n'est pas l'état du jour ; un attribut vide ne dit rien (D918 au Tourmalet : vide). Les mentions « été, péage » sont écartées.
+- Attribution affichée sous chaque liste. Limites d'usage du WFS et d'Open Data Hub : conditions générales non lues, à relire avant l'ouverture publique.
+- Non branchés, liens au mieux (`centralisation-sources.md`) : Catalogne (licence non lue), DGT (licence non lue), Suisse (clé à créer, conditions OFROU non lues), Autriche (compte ASFINAG, contrat EVIS), sites des départements (propriétaires, reprise interdite sans accord). Liens posés : Bison Futé, Savoie, Haute-Savoie, Isère et, en Suisse, les cols du TCS.
+
 ## Parkings OpenStreetMap par Overpass (branchés le 22/12/2026)
 - Pages lues le 22/12/2026 (skill `verifier-une-source`) : `https://www.openstreetmap.org/copyright` (ODbL, créditer OpenStreetMap et ses contributeurs, dire la licence) ; `https://dev.overpass-api.de/overpass-doc/en/preface/commons.html` (repère d'environ 10 000 requêtes et 1 Go par jour ; une application grand public adossée aux instances publiques est rangée parmi les usages problématiques) ; `https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dparking` (sens de `access`, `fee`, `capacity` ; la page ne dit rien de `maxheight` ni `ele`, recopiés tels quels).
 - Mode retenu : **reprendre** (ODbL), avec attribution, date de l'objet et lien vers lui. Coût nul, aucune clé, aucun ajout à la CSP.

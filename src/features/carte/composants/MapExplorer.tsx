@@ -47,6 +47,7 @@ import { AspectsKey } from "./AspectsLegend";
 import { DrawPanel } from "@/features/preparation-sorties/composants/trace/DrawPanel";
 import { useSki } from "@/features/domaines-skiables/composants/useSki";
 import { useParkings } from "@/features/parkings/composants/useParkings";
+import { useRoads } from "@/features/routes-et-cols/composants/useRoads";
 import { useZones } from "@/features/zones-protegees/composants/useZones";
 import type { TouchedZone } from "@/features/zones-protegees/logique/zones";
 import { trackStart, type Parking } from "@/features/parkings/logique/parkings";
@@ -100,6 +101,7 @@ const FIRST_GESTURES = ["pointerdown", "keydown", "wheel", "touchstart"] as cons
 const loading = () => <p role="status" className="hint">Chargement…</p>;
 const IncidentsLayer = dynamic(() => import("@/features/meteo-avalanches/avalanches/composants/IncidentsLayer"), { loading: () => null });
 const ParkingsSection = dynamic(() => import("@/features/parkings/composants/ParkingsSection"), { loading });
+const RoutesSection = dynamic(() => import("@/features/routes-et-cols/composants/RoutesSection"), { loading });
 const ZonesSection = dynamic(() => import("@/features/zones-protegees/composants/ZonesSection"), { loading });
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
@@ -217,6 +219,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   const [observedOn, setObservedOn] = useState(false);
   const [observedStatus, setObservedStatus] = useState("");
   const zones = useZones();
+  const roadEvents = useRoads();
   /** Parking pointé sur la carte, à côté du repère d'un lieu. Il appartient à la trace à l'écran quand il est posé. */
   const [parked, setParked] = useState<{ lng: number; lat: number; name: string; kind: "parking" | "zone"; track: LoadedTrack | null } | null>(null);
   if (parked && parked.track !== track) setParked(null);
@@ -917,6 +920,11 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       {isOpen("parkings-start") && <ParkingsSection parkings={startParkings} origin="start" point={start} onShow={showParking} onUnmark={unmarkParking} />}
     </Fold>
   );
+  const roadsBlock = onTrace && start && (
+    <Fold key="roads" title="Routes et cols" open={isOpen("roads")} onToggle={() => toggleFold("roads")}>
+      {isOpen("roads") && <RoutesSection roads={roadEvents} point={start} />}
+    </Fold>
+  );
   const zonesBlock = onTrace && track && (
     <Fold key="zones" title="Zones protégées" open={isOpen("zones")} onToggle={() => toggleFold("zones")}>
       {isOpen("zones") && <ZonesSection zones={zones} segments={track.gpx.segments} onShow={showZone} onUnmark={parked?.kind === "zone" ? () => setParked(null) : undefined} />}
@@ -1039,7 +1047,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         <div role="tabpanel" id="panel-content" aria-labelledby={tab === "explorer" ? "explorer-title" : `tab-${railFor(tab, outing.step)}`} className="panel-content" onScroll={onPanelScroll}>
           {/* Les clés gardent chaque bloc monté quand le suivi passe en tête. */}
           <div className="stack trace-tab">
-            {tracking ? [liveBlock, shareBlock, !track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, footer] : [!track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, liveBlock, shareBlock, footer]}
+            {tracking ? [liveBlock, shareBlock, !track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, roadsBlock, zonesBlock, footer] : [!track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, roadsBlock, zonesBlock, liveBlock, shareBlock, footer]}
           </div>
           {tab === "trace" && draft && (
             <DrawPanel

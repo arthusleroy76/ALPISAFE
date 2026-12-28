@@ -210,7 +210,49 @@ function nivoBody() {
   return { status: "ok", posts: [post], receivedAt: Date.now() };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents">; unexpected: string[] };
+/** Événements routiers inventés autour du départ de la trace fictive, à la forme du relais d'AlpiSafe. */
+function bisonBody(down: Set<string>) {
+  const now = Date.now();
+  const age = down.has("bison-stale") ? 7 : down.has("bison-old") ? 3 : 0;
+  const event = (id: string, lat: number, extra: object) => ({
+    id, source: "bison", natures: ["closed"], road: "D000", place: "Commune fictive", text: "Route coupée, annonce fictive.", lang: "fr",
+    start: now - 86_400_000, end: null, endAt: null, periods: null, published: now - 3_600_000, emitter: "Direction fictive des routes",
+    points: [{ lat, lng: 6.405 }], ...extra,
+  });
+  const end = now + 90 * 86_400_000;
+  return {
+    status: "ok", publishedAt: now - age * 3_600_000 - 60_000,
+    events: down.has("roads-empty") ? [] : [
+      event("loin", 45.2, { road: "N000", natures: ["works"], text: "Travaux fictifs.", start: now + 5 * 86_400_000 }),
+      event("col", 45.05, { natures: ["winterClosed"], text: "Fermeture fictive du col.", end, endAt: end }),
+      event("fini", 45.05, { road: "D999", end: now - 1000, endAt: now - 1000 }),
+      event("ailleurs", 46.5, { road: "D888" }),
+    ],
+  };
+}
+
+/** Fermetures saisonnières inventées, à la forme du WFS de l'IGN. */
+function closuresBody(down: Set<string>) {
+  const feature = (cpx_numero: string, lat: number, periode_de_fermeture: string) => ({
+    type: "Feature", geometry: { type: "LineString", coordinates: [[6.405, lat, 2000]] }, properties: { cpx_numero, periode_de_fermeture, date_modification: "2025-12-07T15:00:00Z" },
+  });
+  const features = down.has("roads-empty") ? [] : [feature("D000", 45.08, '[{"cycle": "Hiver", "periode": "M12D1-M4D30"}]')];
+  return { type: "FeatureCollection", features, numberMatched: features.length, numberReturned: features.length };
+}
+
+/** Annonce inventée de la province de Bolzano, à la forme d'Open Data Hub. */
+function announcementsBody() {
+  return {
+    TotalPages: 1,
+    Items: [{
+      Id: "fictive", Active: true, TagIds: ["announcement:traffic-event", "traffic-event:closure"], StartTime: "2025-11-01T23:00:00Z", EndTime: null,
+      LastChange: "2026-11-26T09:40:00Z", LicenseInfo: { License: "CC0" }, Geo: { position: { Latitude: 46.52, Longitude: 11.36 } },
+      Detail: { it: { BaseText: "Passo fittizio: CHIUSURA INVERNALE." }, de: { BaseText: "Fiktiver Pass: WINTERSPERRE." } },
+    }],
+  };
+}
+
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs">; unexpected: string[] };
 
 /** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
 function meteoSwissCsv(url: URL) {
@@ -438,6 +480,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
         network.requests.push({ method: request.method(), url: request.url() });
         if (url.origin === new URL(baseURL!).origin) {
           // Les relais du serveur sont simulés ici : les parcours ne sollicitent jamais le SLF, Windy ni camptocamp.
+          if (url.pathname === "/api/routes/bison") {
+            return network.down.has("bison") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: bisonBody(network.down) });
+          }
           if (url.pathname === "/api/webcams") {
             return network.down.has("webcams") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: webcamsBody(network.down.has("webcams-empty")) });
           }
@@ -496,6 +541,10 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             return route.fulfill({ headers, json: { tilejson: "3.0.0", tiles: ["https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf"], maxzoom: 14, attribution: OPENFREEMAP_CREDIT } });
           }
           return route.fulfill({ headers, body: Buffer.alloc(0), contentType: "application/x-protobuf" });
+        }
+        if (url.hostname === "tourism.api.opendatahub.com") return route.fulfill({ headers, json: announcementsBody() });
+        if (url.hostname === "data.geopf.fr" && url.pathname === "/wfs/ows") {
+          return network.down.has("ign-wfs") ? route.fulfill({ headers, status: 500, body: "" }) : route.fulfill({ headers, json: closuresBody(network.down) });
         }
         const geocoding = url.hostname === "data.geopf.fr" && url.pathname.startsWith("/geocodage");
         if (geocoding || url.hostname === "photon.komoot.io") {

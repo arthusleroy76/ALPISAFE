@@ -436,8 +436,8 @@
 /* Refuges notés : une carte par refuge, le bouton « Retirer » dessous. */
 .places.kept li { display: grid; gap: .15rem; padding: .6rem 0; border-bottom: 1px solid var(--as-line); }
 /* Parkings trouvés : un bloc par parking, actions alignées sur le texte, trait entre deux parkings. */
-.parking-list { display: grid; list-style: none; padding: 0; border-top: 1px solid var(--as-accent); font-size: .9rem; }
-.parking-list li { display: grid; gap: .15rem; padding: .6rem 0; border-bottom: 1px solid var(--as-line); overflow-wrap: anywhere; }
+.parking-list, .road-list { display: grid; list-style: none; padding: 0; border-top: 1px solid var(--as-accent); font-size: .9rem; }
+.parking-list li, .road-list li { display: grid; gap: .15rem; padding: .6rem 0; border-bottom: 1px solid var(--as-line); overflow-wrap: anywhere; }
 .parking-list .row { align-items: center; gap: .25rem 1rem; }
 .parking-list .button-quiet { padding-inline: 0; }
 .places.kept .button { width: auto; justify-self: start; margin-top: .3rem; border: 0; }
