@@ -165,6 +165,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **« Relire » d'une sortie faite, corrigé le 27/12/2026** (lot 15, suite de la relecture ; même conception, « Relire une sortie faite ») : plus rien à compléter, à reprendre ni à donner, « Voir mes sorties » en action principale. Une sortie annulée ne change pas. **Reste** : validation de la personne à l'écran.
 
+**« Aller à » fait le 28/12/2026** (lot 24 du suivi ; conception `superpowers/specs/2026-12-28-aller-a-design.md`) : recherche dans l’en-tête (bouton, « / », Ctrl ou Cmd+K) vers les pages, les outils, les massifs et les sorties gardées. **Reste** : validation de la personne à l’écran ; essai sur de vrais téléphones (clavier virtuel, iOS) ; `/fr/preparer` n’a plus que 0,6 Ko de marge sous son plafond de JavaScript.
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 
