@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { addParticipant, PARTICIPANT_NAME_MAX, PARTICIPANTS_MAX, type Details } from "@/features/preparation-sorties/logique/sortie/details";
 import { describeProgress, keepChecks, PIECES, setState, type State } from "@/features/preparation-sorties/logique/sortie/party-check";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 
 export function PartySection({ details, onChange }: { details: Details; onChange: (details: Details) => void }) {
   const [name, setName] = useState("");
@@ -39,9 +39,9 @@ export function PartySection({ details, onChange }: { details: Details; onChange
               {PIECES.map((piece) => {
                 const state = details.checks[person]?.[piece.id] ?? null;
                 const choices: { value: State | null; label: string }[] = [
-                  { value: null, label: fr.party.notSet },
-                  { value: "declare", label: fr.party.declared },
-                  { value: "non-fait", label: fr.party.notDone },
+                  { value: null, label: frAtelier.party.notSet },
+                  { value: "declare", label: frAtelier.party.declared },
+                  { value: "non-fait", label: frAtelier.party.notDone },
                 ];
                 return (
                   <fieldset key={piece.id} className="party-check">
@@ -61,8 +61,8 @@ export function PartySection({ details, onChange }: { details: Details; onChange
           ))}
         </ul>
       )}
-      {details.participants.length > 0 && <p className="hint">{fr.party.declaration}</p>}
-      <p className="hint">{fr.details.party}</p>
+      {details.participants.length > 0 && <p className="hint">{frAtelier.party.declaration}</p>}
+      <p className="hint">{frAtelier.details.party}</p>
     </section>
   );
 }

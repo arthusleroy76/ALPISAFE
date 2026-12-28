@@ -5,12 +5,12 @@ import { Suspense, useEffect, useEffectEvent, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { PASSWORD_MIN_LENGTH, checkPassword, deleteAccountOutcome, emailMatches, resetPasswordOutcome, signInOutcome, signUpOutcome } from "@/features/comptes/logique/accounts";
-import { fr } from "@/shared/i18n/fr";
+import { frCompte } from "@/shared/i18n/fr-compte";
 import { gardienLink } from "@/shared/i18n/fr-refuges-gardien-lien";
 import { providers } from "@/shared/providers";
 import { createSupabaseBrowserClient } from "@/shared/supabase/supabase-browser";
 
-const t = fr.compte;
+const t = frCompte.compte;
 
 type Supabase = NonNullable<ReturnType<typeof createSupabaseBrowserClient>>;
 type TabId = "creer" | "connecter";

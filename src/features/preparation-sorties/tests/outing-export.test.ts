@@ -14,7 +14,7 @@ import { buildSheet, type SheetInput } from "@/features/preparation-sorties/logi
 import { EMPTY_PLAN_B } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import { ROUTES_WARNING } from "@/features/itineraires/logique/warning";
 import { buildProfile } from "@/shared/trace/profile";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 
 const fixture = (name: string) => parseGpx(readFileSync(`tests/fixtures/${name}`, "utf8"));
 const climb = fixture("montee-fictive.gpx");
@@ -395,8 +395,8 @@ describe("« À vérifier »", () => {
   });
   it("dit que l'altitude manque ou est partielle", () => {
     const entities = (text: string) => text.replace(/'/g, "&#39;");
-    expect(read(buildSheet({ ...input, gpx: { ...climb, warnings: [{ code: "no-elevation" as const }] } }))).toContain(entities(fr.gpxWarnings["no-elevation"]));
-    expect(read(buildSheet({ ...input, gpx: { ...climb, warnings: [{ code: "partial-elevation" as const }] } }))).toContain(entities(fr.gpxWarnings["partial-elevation"]));
+    expect(read(buildSheet({ ...input, gpx: { ...climb, warnings: [{ code: "no-elevation" as const }] } }))).toContain(entities(frAtelier.gpxWarnings["no-elevation"]));
+    expect(read(buildSheet({ ...input, gpx: { ...climb, warnings: [{ code: "partial-elevation" as const }] } }))).toContain(entities(frAtelier.gpxWarnings["partial-elevation"]));
   });
   it("dit la date de modification d'un itinéraire en ligne, ancienne ou non, ou son absence", () => {
     const licence = { name: "CC BY-SA", url: "https://creativecommons.org/licenses/by-sa/3.0/", attributionUrl: "https://www.camptocamp.org/routes/history/1/fr" };

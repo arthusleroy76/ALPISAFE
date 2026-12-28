@@ -5,7 +5,7 @@ import {
   addLine, BASES, COUNT_MAX, forgetGear, formatMass, GEAR_MAX, GRAMS_MAX, keepGear, LINES_MAX, lineWeight, NAME_MAX, packTotals, parseGear, parseGrams,
   removeLine, setCount, totalsText, type Basis, type Gear, type Line,
 } from "@/features/preparation-sorties/logique/sortie/pack";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 
 const KEY = "alpisafe.materiel";
@@ -99,7 +99,7 @@ export function PackSection({ lines, onChange }: { lines: Line[]; onChange: (lin
               <span>Poids d’un objet, en grammes</span>
               <input type="text" inputMode="numeric" value={grams} autoComplete="off" disabled={full} aria-invalid={!parsed.ok || undefined} aria-describedby={parsed.ok ? undefined : "pack-grams-error"} onChange={(event) => setGrams(event.target.value)} />
             </label>
-            {!parsed.ok && <p id="pack-grams-error" className="field-error">{fr.pack.badGrams.replace("50 000", GRAMS_MAX.toLocaleString("fr-FR"))}</p>}
+            {!parsed.ok && <p id="pack-grams-error" className="field-error">{frAtelier.pack.badGrams.replace("50 000", GRAMS_MAX.toLocaleString("fr-FR"))}</p>}
           </div>
           <div className="field">
             <label>
@@ -120,13 +120,13 @@ export function PackSection({ lines, onChange }: { lines: Line[]; onChange: (lin
           <button type="submit" className="button" disabled={full || !name.trim() || !parsed.ok || !Number.isInteger(number) || number < 1 || number > COUNT_MAX}>Ajouter au sac</button>
         </div>
       </form>
-      {full && <p className="hint">{fr.pack.full}</p>}
-      <p className="hint">{fr.pack.unknown}</p>
+      {full && <p className="hint">{frAtelier.pack.full}</p>}
+      <p className="hint">{frAtelier.pack.unknown}</p>
 
       <details className="method">
-        <summary>{fr.pack.gearTitle(gear.length)}</summary>
+        <summary>{frAtelier.pack.gearTitle(gear.length)}</summary>
         {gear.length === 0 ? (
-          <p className="hint">{fr.pack.noGear}</p>
+          <p className="hint">{frAtelier.pack.noGear}</p>
         ) : (
           <>
             <div className="field">
@@ -153,10 +153,10 @@ export function PackSection({ lines, onChange }: { lines: Line[]; onChange: (lin
             )}
           </>
         )}
-        {gear.length >= GEAR_MAX && <p className="hint">{fr.pack.gearFull}</p>}
-        <p className="hint">{fr.pack.gear}</p>
+        {gear.length >= GEAR_MAX && <p className="hint">{frAtelier.pack.gearFull}</p>}
+        <p className="hint">{frAtelier.pack.gear}</p>
       </details>
-      {notKept && <p role="alert" className="notice notice-warn">{fr.pack.notKept}</p>}
+      {notKept && <p role="alert" className="notice notice-warn">{frAtelier.pack.notKept}</p>}
     </section>
   );
 }

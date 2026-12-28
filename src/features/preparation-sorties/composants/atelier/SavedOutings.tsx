@@ -7,6 +7,7 @@ import { ACTIVITIES } from "@/features/preparation-sorties/logique/sortie/rating
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { prepHref } from "@/features/preparation-sorties/logique/parcours/prep";
 import { fr } from "@/shared/i18n/fr";
+import { frCompte } from "@/shared/i18n/fr-compte";
 import { deleteOuting, useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 import { AlertDetail } from "@/features/alertes/composants/AlertDetail";
 import { SAVED_PARAM } from "@/features/carte/logique/panel-tab";
@@ -95,8 +96,8 @@ export function SavedOutings({ onOpen, onDeleted, accountAction }: {
                 {outing.main && outing.status !== "annulee" && outing.status !== "faite" && <FollowButton outing={outing} />}
                 {!outing.main && follows[outing.id] && (
                   <>
-                    <button type="button" className="button button-quiet" onClick={() => stopFollow(outing.id)} aria-label={`${fr.alerts.unfollow} : ${outing.title}`}>{fr.alerts.unfollow}</button>
-                    <p className="hint">{fr.alerts.followedNoTrack}</p>
+                    <button type="button" className="button button-quiet" onClick={() => stopFollow(outing.id)} aria-label={`${frCompte.alerts.unfollow} : ${outing.title}`}>{frCompte.alerts.unfollow}</button>
+                    <p className="hint">{frCompte.alerts.followedNoTrack}</p>
                   </>
                 )}
               </div>

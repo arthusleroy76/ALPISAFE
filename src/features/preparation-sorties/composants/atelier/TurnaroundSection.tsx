@@ -3,7 +3,7 @@
 import type { RoadbookRow } from "@/features/preparation-sorties/logique/sortie/checkpoints";
 import { passageTime } from "@/features/preparation-sorties/logique/sortie/schedule";
 import { checkTurnaround, PLAN_B_NOTE_MAX, type PlanB } from "@/features/preparation-sorties/logique/sortie/turnaround";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 
 export function TurnaroundSection({ rows, start, planB, onChange }: {
   rows: RoadbookRow[];
@@ -36,8 +36,8 @@ export function TurnaroundSection({ rows, start, planB, onChange }: {
       </div>
       <div data-testid="turnaround" role="status" className="stack">
         {at && <p>Passage estimé vers <strong>{at.clock}</strong>{at.nextDays > 0 ? " (jour suivant)" : ""}.</p>}
-        {status === "late" && <p className="notice notice-warn">{fr.turnaround.late}</p>}
-        {status === "before-start" && <p className="notice notice-warn">{fr.turnaround.beforeStart}</p>}
+        {status === "late" && <p className="notice notice-warn">{frAtelier.turnaround.late}</p>}
+        {status === "before-start" && <p className="notice notice-warn">{frAtelier.turnaround.beforeStart}</p>}
       </div>
       <div className="field">
         <label>

@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { checkFollow } from "@/features/alertes/logique/changes";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { fr } from "@/shared/i18n/fr";
+import { frCompte } from "@/shared/i18n/fr-compte";
 import { panelHref, SAVED_PARAM } from "@/features/carte/logique/panel-tab";
 import { getFollows, setFollow, stopFollow, useFollows } from "@/features/alertes/donnees/follow-store";
 import { useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
 
-const t = fr.alerts;
+const t = frCompte.alerts;
 /** Au plus une comparaison par sortie toutes les 30 minutes : revenir sur l'onglet ne relance pas tout. */
 const CHECK_EVERY_MS = 30 * 60_000;
 

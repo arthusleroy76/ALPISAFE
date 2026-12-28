@@ -3,14 +3,14 @@
 import { useEffect, useId, useState } from "react";
 import { Icon } from "@/ui/composants/Icon";
 import { eumetviewAttributionText, WEATHER_LIMITS, type WeatherLayerDef } from "@/features/meteo-avalanches/meteo/logique/layers";
-import { fr } from "@/shared/i18n/fr";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 
 const day = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long" });
 const hour = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
 /** « 18 décembre à 11:00 », ou « 18 décembre, vers 11:00 » quand le service sert l'image la plus proche sans le dire. */
 export function timeLabel(time: number, approximate: boolean): string {
-  return approximate ? `${day.format(time)}, ${fr.weatherLayers.approx} ${hour.format(time)}` : `${day.format(time)} à ${hour.format(time)}`;
+  return approximate ? `${day.format(time)}, ${frExplorateur.weatherLayers.approx} ${hour.format(time)}` : `${day.format(time)} à ${hour.format(time)}`;
 }
 
 const utcDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
@@ -63,23 +63,23 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
   return (
     <div className="overlay weather-time-bar" data-layer={layer.id} role="group" aria-label="Barre de temps">
       <div className="weather-time-bar-controls">
-        <button type="button" onClick={() => onIndex(Math.max(0, index - 1))} disabled={index === 0} aria-label={fr.weatherLayers.previous}>«</button>
-        <button type="button" onClick={onTogglePlay} aria-pressed={playing}>{playing ? fr.weatherLayers.pause : fr.weatherLayers.play}</button>
-        <button type="button" onClick={() => onIndex(Math.min(last, index + 1))} disabled={index === last} aria-label={fr.weatherLayers.next}>»</button>
+        <button type="button" onClick={() => onIndex(Math.max(0, index - 1))} disabled={index === 0} aria-label={frExplorateur.weatherLayers.previous}>«</button>
+        <button type="button" onClick={onTogglePlay} aria-pressed={playing}>{playing ? frExplorateur.weatherLayers.pause : frExplorateur.weatherLayers.play}</button>
+        <button type="button" onClick={() => onIndex(Math.min(last, index + 1))} disabled={index === last} aria-label={frExplorateur.weatherLayers.next}>»</button>
         {/* Dans la rangée des commandes : une rangée de plus couperait le crédit sur un petit écran. */}
-        <button type="button" className="weather-time-bar-change" onClick={onChangeLayer} aria-label={fr.explore.changeLayer} title={fr.explore.changeLayer}><Icon name="layers" /></button>
+        <button type="button" className="weather-time-bar-change" onClick={onChangeLayer} aria-label={frExplorateur.explore.changeLayer} title={frExplorateur.explore.changeLayer}><Icon name="layers" /></button>
         <input
-          type="range" min={0} max={last} step={1} value={index} aria-label={daily ? fr.weatherLayers.dayCursor : fr.weatherLayers.cursor} aria-valuetext={label}
+          type="range" min={0} max={last} step={1} value={index} aria-label={daily ? frExplorateur.weatherLayers.dayCursor : frExplorateur.weatherLayers.cursor} aria-valuetext={label}
           onChange={(event) => onIndex(Number(event.target.value))}
         />
       </div>
       <p data-testid="weather-time-validity">
-        {label}{daily ? "" : " (heure de ton appareil)"} · {fr.weatherLayers.nature[layer.nature]}
+        {label}{daily ? "" : " (heure de ton appareil)"} · {frExplorateur.weatherLayers.nature[layer.nature]}
       </p>
       {/* Visible sans ouvrir la légende : une zone nuageuse est aussi transparente qu'un sol sans neige. */}
-      {daily && <p className="hint">{fr.weatherLayers.snowUnknown}</p>}
-      {serviceFailed && <p className="banner" data-testid="weather-service-error">{fr.weatherLayers.radarFailed}</p>}
-      {!serviceFailed && imageFailed && <p className="banner" data-testid="weather-image-error">{daily ? fr.weatherLayers.noImageDay : fr.weatherLayers.noImage}</p>}
+      {daily && <p className="hint">{frExplorateur.weatherLayers.snowUnknown}</p>}
+      {serviceFailed && <p className="banner" data-testid="weather-service-error">{frExplorateur.weatherLayers.radarFailed}</p>}
+      {!serviceFailed && imageFailed && <p className="banner" data-testid="weather-image-error">{daily ? frExplorateur.weatherLayers.noImageDay : frExplorateur.weatherLayers.noImage}</p>}
       <div className="weather-time-bar-foot">
         <p className="hint">
           <a href={layer.attributionUrl} target="_blank" rel="noopener">
@@ -91,15 +91,15 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
       <div id={moreId} className="weather-time-bar-more" hidden={!open}>
         {layer.source === "eumetsat"
           ? <p className="hint">{layer.mesh} · {WEATHER_LIMITS.satellite}</p>
-          : <p className="hint">{daily && current !== undefined ? `${fr.weatherLayers.snowSeen(dayLabel(current))} ` : ""}{layer.mesh} · {WEATHER_LIMITS[layer.nature]}</p>}
+          : <p className="hint">{daily && current !== undefined ? `${frExplorateur.weatherLayers.snowSeen(dayLabel(current))} ` : ""}{layer.mesh} · {WEATHER_LIMITS[layer.nature]}</p>}
         {layer.source === "dwd"
           ? legend && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={legend} alt={fr.weatherLayers.legendAlt(layer.label)} className="weather-legend-image" />
+              <img src={legend} alt={frExplorateur.weatherLayers.legendAlt(layer.label)} className="weather-legend-image" />
             )
-          : <p className="hint">{daily ? fr.weatherLayers.snowLegend : layer.source === "eumetsat" ? fr.weatherLayers.cloudsLegend : fr.weatherLayers.rainviewerLegend}</p>}
+          : <p className="hint">{daily ? frExplorateur.weatherLayers.snowLegend : layer.source === "eumetsat" ? frExplorateur.weatherLayers.cloudsLegend : frExplorateur.weatherLayers.rainviewerLegend}</p>}
         {layer.acknowledgement && <p className="hint">{layer.acknowledgement}</p>}
-        <p className="hint">{fr.weatherLayers.caution}</p>
+        <p className="hint">{frExplorateur.weatherLayers.caution}</p>
       </div>
     </div>
   );

@@ -8,10 +8,12 @@ import { panelHref } from "@/features/carte/logique/panel-tab";
 import { COMPARE_MODELS } from "@/features/meteo-avalanches/meteo/logique/compare";
 import { WEATHER_LIMITS } from "@/features/meteo-avalanches/meteo/logique/layers";
 import { fr } from "@/shared/i18n/fr";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
+import { frPages } from "@/shared/i18n/fr-pages-outils";
 import { providers } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
-const t = fr.outilMeteoPage;
+const t = frPages.outilMeteoPage;
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/outils/meteo-montagne",
@@ -99,7 +101,7 @@ export default function OutilMeteoPage() {
           <h2 id="confidentialite">{t.confidentialiteTitle}</h2>
           <ul>
             <li>{fr.weather.sent}</li>
-            <li>{fr.privacy} {fr.privacyMore}</li>
+            <li>{frExplorateur.privacy} {frExplorateur.privacyMore}</li>
           </ul>
         </section>
         <section aria-labelledby="sources">

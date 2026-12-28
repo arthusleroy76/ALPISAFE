@@ -6,7 +6,7 @@ import { AltitudeBand } from "./AltitudeBand";
 import { More } from "@/ui/composants/More";
 import { BRA_WORDS, braState, MASSIFS, OFFICIAL_BRA, type Bra, type BraLevel } from "@/features/meteo-avalanches/avalanches/logique/bra";
 import { compassOf } from "@/features/meteo-avalanches/avalanches/logique/common";
-import { fr } from "@/shared/i18n/fr";
+import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 import { BraSections, BraSituations } from "./BraDetails";
 import { OrientationRose } from "@/ui/composants/OrientationRose";
 import type { FrenchAvalanche } from "./useFrenchAvalanche";
@@ -46,7 +46,7 @@ function Valid({ bulletin }: { bulletin: Bra }) {
       {bulletin.warning && <p role="alert" className="notice notice-warn"><strong>Avis de Météo-France : {bulletin.warning}</strong></p>}
       {levels.map((level, i) => <LevelLine key={i} {...level} />)}
       {bulletin.summary && <p>{bulletin.summary}</p>}
-      <p className="notice notice-warn">{fr.avalancheFr.regional}</p>
+      <p className="notice notice-warn">{frAvalanche.avalancheFr.regional}</p>
       <OrientationRose orientations={compassOf(bulletin.aspects)} caption={`Pentes les plus dangereuses : ${bulletin.aspects.join(", ") || "non précisées"}${bulletin.aspectsNote ? ` (${bulletin.aspectsNote})` : ""}`} />
       {bulletin.text && <div className="stack"><h3>Départs spontanés et déclenchements</h3><Lines text={bulletin.text} /></div>}
       <BraSituations situations={bulletin.details?.situations ?? []} />
@@ -91,19 +91,19 @@ export function FrenchAvalancheSection({ french, readLabel = "Voir le bulletin d
           </select>
         </label>
         <small role="status" className="hint">
-          {hint === "proposed" ? fr.avalancheBulletin.proposed : hint === "outside" ? fr.avalancheBulletin.outside : massif === null ? fr.avalancheBulletin.pickMassif : ""}
+          {hint === "proposed" ? frAvalanche.avalancheBulletin.proposed : hint === "outside" ? frAvalanche.avalancheBulletin.outside : massif === null ? frAvalanche.avalancheBulletin.pickMassif : ""}
         </small>
       </div>
       {(!answer || state === "expire" || failed) && (
         <p>
-          <button type="button" className="button" disabled={massif === null || step === "asking"} onClick={() => void ask()}>{failed ? fr.avalancheBulletin.retry : readLabel}</button>{" "}
-          <More label="Ce qui part">{fr.avalancheFr.sent}</More>
+          <button type="button" className="button" disabled={massif === null || step === "asking"} onClick={() => void ask()}>{failed ? frAvalanche.avalancheBulletin.retry : readLabel}</button>{" "}
+          <More label="Ce qui part">{frAvalanche.avalancheFr.sent}</More>
         </p>
       )}
-      <p role="status" className="hint">{step === "asking" ? fr.avalancheFr.asking : ""}</p>
-      {failed && <p role="alert" className="notice notice-warn">{fr.avalancheFr.failed}</p>}
-      {answer?.status === "none" && <p role="status" className="notice notice-warn">{fr.avalancheFr.none}</p>}
-      {state === "expire" && <p role="status" className="notice notice-warn">{fr.avalancheFr.expired} Sa validité a pris fin le {moment(bulletin!.validTo)}.</p>}
+      <p role="status" className="hint">{step === "asking" ? frAvalanche.avalancheFr.asking : ""}</p>
+      {failed && <p role="alert" className="notice notice-warn">{frAvalanche.avalancheFr.failed}</p>}
+      {answer?.status === "none" && <p role="status" className="notice notice-warn">{frAvalanche.avalancheFr.none}</p>}
+      {state === "expire" && <p role="status" className="notice notice-warn">{frAvalanche.avalancheFr.expired} Sa validité a pris fin le {moment(bulletin!.validTo)}.</p>}
       {bulletin && state === "valable" && <Valid bulletin={bulletin} />}
       <p><a href={OFFICIAL_BRA} rel="noopener">Lire le bulletin officiel sur meteofrance.com</a></p>
       <p className="hint">

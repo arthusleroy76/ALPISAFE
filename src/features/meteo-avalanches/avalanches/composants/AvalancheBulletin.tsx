@@ -6,7 +6,7 @@ import { More } from "@/ui/composants/More";
 import { AINEVA_REGION_IDS, AINEVA_REGIONS, isAinevaRegion, OFFICIAL_AINEVA, OFFICIAL_ARAN, type AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
 import { EAWS_MEMBERS, type BulletinSource } from "@/features/meteo-avalanches/avalanches/logique/coverage";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
-import { fr } from "@/shared/i18n/fr";
+import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 import { italyAranTexts } from "@/shared/i18n/fr-avalanche-italie";
 import { providers } from "@/shared/providers";
 import { AvalancheSection, EUREGIO_SOURCE, SLF_SOURCE } from "./AvalancheSection";
@@ -29,7 +29,7 @@ function Unloaded({ region }: { region: AinevaRegion | null }) {
     </div>
   );
 }
-const texts = fr.avalancheBulletin;
+const texts = frAvalanche.avalancheBulletin;
 /** AINEVA se choisit région par région : chacune a son fichier. */
 type Choice = Exclude<BulletinSource, "aineva"> | AinevaRegion;
 const ORDER: Choice[] = ["slf", "euregio", "france", ...AINEVA_REGION_IDS, "aran"];
