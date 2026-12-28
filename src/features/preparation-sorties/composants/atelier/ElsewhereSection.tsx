@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { missingNeeds, type ElsewhereLink, type Need } from "@/features/preparation-sorties/logique/sortie/elsewhere";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
@@ -20,16 +20,12 @@ export function ElsewhereAt({ point, privacy = t.privacy }: { point: Point; priv
   const found = useElsewhere(opened ? point : null);
   const missing = found?.status === "ready" ? missingNeeds(found.groups) : [];
   return (
-    <details className="more" data-testid="elsewhere" onToggle={(event) => {
-      if (!event.currentTarget.open) return;
-      setOpened(true);
-      if (found?.status === "failed") found.retry();
-    }}>
+    <details className="more" data-testid="elsewhere" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
       <summary>{t.title}</summary>
       <div className="stack">
         <p className="hint">{t.intro}</p>
         <p className="hint">{privacy}</p>
-        <ElsewhereStatus found={found} />
+        <ElsewhereStatus found={found} allNeeds />
         <div>
           {found?.groups.map((group) => (
             <section key={group.need} aria-label={t.needs[group.need]}>
@@ -50,14 +46,27 @@ export function ElsewhereAt({ point, privacy = t.privacy }: { point: Point; priv
   );
 }
 
-/** Toujours montée, pour qu'un lecteur d'écran annonce le chargement, l'échec et la frontière. */
-export function ElsewhereStatus({ found, failed = t.failed }: { found: ReturnType<typeof useElsewhere>; failed?: string }) {
+/**
+ * Toujours montée, pour qu'un lecteur d'écran annonce le chargement, l'échec et la frontière.
+ * `allNeeds` : tous les besoins sont listés. Un seul besoin peut n'avoir de sites que d'un côté de la frontière.
+ */
+export function ElsewhereStatus({ found, failed = t.failed, allNeeds = false }: { found: ReturnType<typeof useElsewhere>; failed?: string; allNeeds?: boolean }) {
+  const status = useRef<HTMLDivElement>(null);
   return (
-    <div role="status">
-      {found?.status === "loading" && <p className="hint">{t.loading}</p>}
-      {found?.status === "failed" && <p className="notice notice-warn">{failed}</p>}
-      {found?.nearBorder && <p className="hint">{t.nearBorder}</p>}
-    </div>
+    <>
+      <div role="status" ref={status} tabIndex={-1}>
+        {found?.status === "loading" && <p className="hint">{t.loading}</p>}
+        {found?.status === "failed" && <p className="notice notice-warn">{failed}</p>}
+        {allNeeds && found?.nearBorder && <p className="hint">{t.nearBorder}</p>}
+      </div>
+      {found?.status === "failed" && (
+        <button type="button" className="button" onClick={() => {
+          // Le bouton part avec l'échec : le focus passe au message qui le remplace.
+          status.current?.focus();
+          found.retry();
+        }}>{t.retry}</button>
+      )}
+    </>
   );
 }
 

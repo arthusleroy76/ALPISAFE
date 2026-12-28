@@ -126,11 +126,7 @@ export function ForecastView() {
           <p className="hint">{fr.weather.sent}</p>
         </div>
       )}
-      <details className="prep-hourly" data-testid="weather-sites" onToggle={(event) => {
-        if (!event.currentTarget.open) return;
-        setSitesOpened(true);
-        if (found?.status === "failed") found.retry();
-      }}>
+      <details className="prep-hourly" data-testid="weather-sites" onToggle={(event) => event.currentTarget.open && setSitesOpened(true)}>
         <summary>{meteoTexts.otherSites}</summary>
         <div className="stack meteo-stories">
           <p className="hint">{elsewhereTexts.intro}</p>

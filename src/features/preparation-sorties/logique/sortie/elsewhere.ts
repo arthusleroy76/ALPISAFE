@@ -37,7 +37,7 @@ const ZONES = {
   suisse: { label: "Suisse", countries: ["suisse"] },
   italie: { label: "Italie", countries: ["italie"] },
   autriche: { label: "Autriche", countries: ["autriche"] },
-  espagne: { label: "Espagne (versant sud des Pyrénées)", countries: ["espagne"] },
+  espagne: { label: "Espagne (Pyrénées et Pays basque)", countries: ["espagne"] },
   "mont-blanc": { label: "Massif du Mont-Blanc", countries: ["france", "suisse", "italie"] },
   pyrenees: { label: "Pyrénées, deux versants", countries: ["france", "espagne"] },
   savoie: { label: "Savoie", countries: ["france"] },
@@ -148,7 +148,7 @@ const SITES = {
   hydrodaten: { need: "water", mode: "relie", url: "https://www.hydrodaten.admin.ch/fr", zone: "suisse" },
   gulliver: { need: "water", mode: "relie", url: "https://www.gulliver.it/", zone: "italie" },
   hydroTirol: { need: "water", mode: "relie", url: "https://hydro.tirol.gv.at/", zone: "tyrol" },
-  saihEbro: { need: "water", mode: "relie", url: "https://www.saihebro.com/", zone: "espagne" },
+  saihEbro: { need: "water", mode: "relie", url: "https://www.saihebro.com/", zone: ["navarre", "aragon", "catalogne"] },
   acaCatalunya: { need: "water", mode: "relie", url: "https://aca.gencat.cat/", zone: "catalogne" },
 
   camptocamp: { need: "stories", mode: "branche", url: "https://www.camptocamp.org/outings", at: c2cOutings },
@@ -268,7 +268,7 @@ export type Contour = { massif: boolean; areas: string[] };
 /** Les pays, au sens des sites : l'Andorre a les siens. */
 const STATES = ["france", "suisse", "italie", "autriche", "espagne", "andorre"];
 
-/** Le point est dans deux pays, ou à la limite : les sites des deux sont proposés. */
+/** Le point est à la limite de deux ou trois pays : les sites de chacun sont proposés. */
 export function nearBorder(contour: Contour | null): boolean {
   return (contour?.areas.filter((area) => STATES.includes(area)).length ?? 0) > 1;
 }

@@ -10,8 +10,9 @@ export const elsewhereTexts = {
   allSites: "Voir tous les sites",
   loading: "Chargement des limites qui choisissent les liens…",
   failed: "Les limites des zones ne se sont pas chargées : seuls les liens valables partout sont proposés.",
-  pastFailed: "Les limites des zones ne se sont pas chargées : les relevés d’avalanches passées ne peuvent pas être proposés. Referme puis rouvre ce bloc pour réessayer.",
-  nearBorder: "Près d’une frontière : les sites des deux pays sont proposés.",
+  pastFailed: "Les limites des zones ne se sont pas chargées : les relevés d’avalanches passées ne peuvent pas être proposés.",
+  retry: "Réessayer",
+  nearBorder: "Près d’une frontière : les sites des pays voisins sont proposés aussi.",
   missing: (needs: string) => `Aucun site de cette liste à ce point pour : ${needs}. Ça ne veut pas dire qu’il n’en existe pas.`,
   page: {
     title: "Sites de montagne pour préparer une sortie",

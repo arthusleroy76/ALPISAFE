@@ -87,7 +87,7 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | Arpa Veneto | Vénétie | Relié | non | https://www.arpa.veneto.it/ |
 | Météo de la province de Bolzano | Haut-Adige | Branché | non | https://meteo.provincia.bz.it/ |
 | Meteotrentino | Trentin | Branché | non | https://www.meteotrentino.it/ |
-| AEMET, météo de montagne | Espagne (versant sud des Pyrénées) | Relié | non | https://www.aemet.es/es/eltiempo/prediccion/montana |
+| AEMET, météo de montagne | Espagne (Pyrénées et Pays basque) | Relié | non | https://www.aemet.es/es/eltiempo/prediccion/montana |
 | Meteocat | Catalogne | Relié | non | https://www.meteo.cat/ |
 | Meteo.ad | Andorre | Relié | non | https://www.meteo.ad/ |
 
@@ -142,7 +142,7 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | hydrodaten.admin.ch | Suisse | Relié | non | https://www.hydrodaten.admin.ch/fr |
 | Gulliver | Italie | Relié | non | https://www.gulliver.it/ |
 | Hydro Online Tirol | Tyrol | Relié | non | https://hydro.tirol.gv.at/ |
-| SAIH Èbre | Espagne (versant sud des Pyrénées) | Relié | non | https://www.saihebro.com/ |
+| SAIH Èbre | Navarre, Aragon, Catalogne | Relié | non | https://www.saihebro.com/ |
 | Agence catalane de l’eau | Catalogne | Relié | non | https://aca.gencat.cat/ |
 
 ### Récits et itinéraires
@@ -188,7 +188,7 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | ASFINAG | Autriche | Relié | non | https://www.asfinag.at/ |
 | ÖAMTC, trafic | Autriche | Relié | non | https://www.oeamtc.at/verkehrsservice/ |
 | Land Tirol, circulation | Tyrol | Relié | non | https://www.tirol.gv.at/verkehr/ |
-| DGT, trafic | Espagne (versant sud des Pyrénées) | Relié | non | https://etraffic.dgt.es/etrafficWEB/ |
+| DGT, trafic | Espagne (Pyrénées et Pays basque) | Relié | non | https://etraffic.dgt.es/etrafficWEB/ |
 | Mobilitat Andorra | Andorre | Relié | non | https://www.mobilitat.ad/ |
 
 ### Transports en commun
@@ -211,7 +211,7 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | Arriva Italia | Italie | Relié | non | https://arriva.it/ |
 | ÖBB | Autriche | Relié | non | https://www.oebb.at/ |
 | VVT | Tyrol | Relié | non | https://www.vvt.at/ |
-| Renfe | Espagne (versant sud des Pyrénées) | Relié | non | https://www.renfe.com/es/es |
+| Renfe | Espagne (Pyrénées et Pays basque) | Relié | non | https://www.renfe.com/es/es |
 | Mou-te | Catalogne | Relié | non | https://mou-te.gencat.cat/ |
 
 ### Réglementation : faune, chasse, escalade
@@ -246,7 +246,7 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | map.geo.admin.ch | Suisse | Branché | oui (depuis la sortie) | https://map.geo.admin.ch/ |
 | Géoportail de la Vallée d’Aoste | Vallée d’Aoste | Relié | non | https://geoportale.regione.vda.it/ |
 | basemap.at | Autriche | Relié | non | https://basemap.at/ |
-| Iberpix (IGN espagnol) | Espagne (versant sud des Pyrénées) | Relié | non | https://www.ign.es/iberpix |
+| Iberpix (IGN espagnol) | Espagne (Pyrénées et Pays basque) | Relié | non | https://www.ign.es/iberpix |
 
 ### Refuges
 
@@ -261,4 +261,4 @@ La liste unique est `src/features/preparation-sorties/logique/sortie/elsewhere.t
 | Rifugi VdA | Vallée d’Aoste | Relié | non | https://rifugivda.it/ |
 | Rifugi di Lombardia | Lombardie | Relié | non | https://www.rifugi.lombardia.it/ |
 | FEEC, refuges | Catalogne | Relié | non | https://www.feec.cat/fem-muntanya/refugis/ |
-| Albergues y refugios | Espagne (versant sud des Pyrénées) | Relié | non | https://www.alberguesyrefugios.com/ |
+| Albergues y refugios | Espagne (Pyrénées et Pays basque) | Relié | non | https://www.alberguesyrefugios.com/ |

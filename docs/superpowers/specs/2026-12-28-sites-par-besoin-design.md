@@ -6,9 +6,9 @@ Une seule liste des sites utiles à la préparation d'une sortie, lue par le blo
 ## Registre (`logique/sortie/elsewhere.ts`)
 Chaque site : besoin, mode (`branche`, `recalcule`, `relie`), adresse, fonction `at` si le format avec point a été vu, zone ou zones. Les textes (nom, ce qu'on y trouve) sont dans `fr-elsewhere.ts`, écrits par AlpiSafe.
 
-Choix de la zone : une seule règle, le point est dans la zone ou à moins de 2 km de sa limite (`logique/sortie/zones-at.ts`). Les limites des pays, départements, régions et Länder viennent de Natural Earth 1:10m (domaine public), réduites par `scripts/limites-administratives.mjs`. Le contour des massifs de Météo-France dit où proposer le bulletin français ; parcs, Mont-Blanc, Pyrénées, Alpes françaises et Val d’Aran sont des boîtes. Sur une crête ou un col, les sites des deux pays sont proposés et l’écran le dit.
+Choix de la zone : une seule règle, le point est dans la zone ou à moins de 2 km de sa limite (`logique/sortie/zones-at.ts`). Les limites des pays, départements, régions et Länder viennent de Natural Earth 1:10m (domaine public), réduites par `scripts/limites-administratives.mjs`. Le contour des massifs de Météo-France dit où proposer le bulletin français ; parcs, Mont-Blanc, Pyrénées, Alpes françaises et Val d’Aran sont des boîtes. Sur une crête ou un col, les sites des pays voisins sont proposés, et le bloc qui liste tous les besoins le dit.
 
-Chargement : à l’ouverture du bloc (préparation et page météo), à l’affichage pour les retours et pour les avalanches passées ; le point reste sur l’appareil. Pendant le chargement et en cas d’échec, seuls les sites valables partout sont là et l’écran le dit ; rouvrir le bloc réessaie. Le bloc des avalanches passées reste en place tant que les limites ne sont pas lues.
+Chargement : à l’ouverture du bloc (préparation, page météo, avalanches passées), à l’affichage pour les retours ; le point reste sur l’appareil. Pendant le chargement et en cas d’échec, seuls les sites valables partout sont là et l’écran le dit ; un bouton « Réessayer » relance la lecture. Le bloc des avalanches passées reste en place partout : sans relevé pour le lieu, il le dit.
 
 ## Écrans
 - Bloc : replié ; chaque besoin est replié à son tour avec son nombre de sites ; lien « Voir tous les sites » (nouvel onglet, pour ne pas quitter la préparation).

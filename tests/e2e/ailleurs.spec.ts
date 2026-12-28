@@ -36,3 +36,19 @@ test("« Ailleurs pour ta sortie » : replié, des liens sortants, rien n'est en
   const results = await new AxeBuilder({ page }).include("[data-testid=elsewhere]").analyze();
   expect(results.violations).toEqual([]);
 });
+
+test("départ à moins de 2 km d'une frontière : les sites des deux pays, et l'écran le dit", async ({ page }) => {
+  await openMap(page);
+  const gpx = `<?xml version="1.0"?><gpx version="1.1" creator="test"><trk><name>Trace fictive</name><trkseg>${
+    [0, 1, 2, 3].map((i) => `<trkpt lat="${44.931 + i / 1000}" lon="6.723"><ele>${1850 + i * 30}</ele></trkpt>`).join("")
+  }</trkseg></trk></gpx>`;
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "frontiere-fictive.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(gpx) });
+  await page.getByRole("tab", { name: "Organisation" }).click();
+  await goToStep(page, "Conditions");
+  const block = page.getByTestId("elsewhere");
+  await block.locator("summary").first().click();
+  await expect(block.getByRole("status")).toHaveText("Près d’une frontière : les sites des pays voisins sont proposés aussi.");
+  await block.getByRole("region", { name: "Routes et cols" }).locator("summary").click();
+  await expect(block.getByRole("link", { name: "Bison Futé" })).toBeVisible();
+  await expect(block.getByRole("link", { name: "CCISS" })).toBeVisible();
+});

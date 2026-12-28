@@ -47,10 +47,10 @@ const AUSTRIA: Expected = {
   weather: "geosphere", snow: "synthesis", stories: "alpenvereinaktiv", roads: "asfinag oeamtc", transit: "oebb", rules: "hoheTauern", maps: "basemapAt", huts: "hutReservation",
 };
 const PYRENEES: Expected = { snow: "topopyreneesWinter", stories: "topopyrenees", huts: "pyreneesRefuges topopyreneesHuts" };
-const SPAIN: Expected = { weather: "aemetMontana", water: "saihEbro", roads: "dgtTraffic", transit: "renfe", maps: "iberpix", huts: "alberguesRefugios" };
-const NAVARRE: Expected = all(SPAIN, { snow: "aemetAvalanches" });
-const ARAGON: Expected = all(SPAIN, { snow: "aemetAvalanches", rules: "ordesa" });
-const CATALONIA: Expected = all(SPAIN, { weather: "meteocat", snow: "icgcBulletin", water: "acaCatalunya", transit: "mouTe", rules: "aiguestortes", huts: "feecRefugis" });
+const SPAIN: Expected = { weather: "aemetMontana", roads: "dgtTraffic", transit: "renfe", maps: "iberpix", huts: "alberguesRefugios" };
+const NAVARRE: Expected = all(SPAIN, { snow: "aemetAvalanches", water: "saihEbro" });
+const ARAGON: Expected = all(NAVARRE, { rules: "ordesa" });
+const CATALONIA: Expected = all(SPAIN, { weather: "meteocat", snow: "icgcBulletin", water: "acaCatalunya saihEbro", transit: "mouTe", rules: "aiguestortes", huts: "feecRefugis" });
 const ARAN: Expected = all(CATALONIA, PYRENEES, { snow: "lauegi" });
 const ANDORRA: Expected = { weather: "meteoAndorra", snow: "meteoAndorraSnow", roads: "mobilitatAndorra", rules: "andorraNature" };
 /** Alpes et Pyrénées françaises : les relevés de l’INRAE. */
@@ -78,6 +78,8 @@ const CASES: Array<[string, At, Expected]> = [
   ["Soldeu", [42.576, 1.667], all(ANDORRA, PYRENEES)],
   ["Arcalís, sur la crête de l’Ariège", [42.632, 1.485], all(ANDORRA, ARIEGE)],
   ["Pas de la Casa, à la frontière", [42.542, 1.733], all(ANDORRA, FRENCH_PYRENEES, { roads: "inforoute66" })],
+  ["Llívia, enclave espagnole en France", [42.4645, 1.9807], all(CATALONIA, FRENCH_PYRENEES, { roads: "inforoute66" })],
+  ["l’Aizkorri, au Pays basque espagnol", [42.95, -2.33], SPAIN],
   ["Orbaizeta, en Navarre", [42.99, -1.21], all(NAVARRE, PYRENEES)],
   ["les Pyrénées aragonaises", [42.6, 0.0], all(ARAGON, PYRENEES)],
   ["Urdos, au col du Somport", [42.8, -0.528], all(ATLANTIC, ARAGON, PARK)],
@@ -153,17 +155,21 @@ describe("liens propres au lieu, au complet", () => {
     expect(await near([45.8326, 6.8652])).toBe(true);
     expect(await near([42.8, -0.528])).toBe(true);
     expect(await near([44.931, 6.723])).toBe(true);
+    expect(await near([42.4645, 1.9807])).toBe(true);
     expect(await near([45.19, 5.72])).toBe(false);
   });
 
-  it("rend `null` quand le fichier des limites ne charge pas", async () => {
+  it.each([
+    "@/features/preparation-sorties/donnees/limites-administratives.json",
+    "@/features/meteo-avalanches/avalanches/donnees/bra-massifs.json",
+  ])("rend `null` quand %s ne charge pas", async (file) => {
     vi.resetModules();
-    vi.doMock("@/features/preparation-sorties/donnees/limites-administratives.json", () => {
+    vi.doMock(file, () => {
       throw new Error("réseau coupé");
     });
     const { findContour: broken } = await import("@/features/preparation-sorties/donnees/elsewhere-contour");
     expect(await broken({ lat: 45.45, lng: 6.75 })).toBeNull();
-    vi.doUnmock("@/features/preparation-sorties/donnees/limites-administratives.json");
+    vi.doUnmock(file);
     vi.resetModules();
   });
 

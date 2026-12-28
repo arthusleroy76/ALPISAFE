@@ -10,15 +10,14 @@ const URL_GEOJSON = `https://raw.githubusercontent.com/nvkelso/natural-earth-vec
 const ROUND = 1000;
 /** Écart toléré à la simplification : bien moins que les 2 km de marge appliqués à la lecture. */
 const TOLERANCE_KM = 0.1;
-/** Les îles plus petites que cela (diagonale) ne portent aucun site de montagne. */
-const SMALLEST_RING_KM = 8;
 /** Ouest, sud, est, nord : écarte l'outre-mer. */
 const EUROPE = [-6, 35, 19, 52];
 
 const country = (code) => (p) => p.adm0_a3 === code;
 const named = (code, name) => (p) => p.adm0_a3 === code && p.name === name;
 const region = (code, value) => (p) => p.adm0_a3 === code && p.region === value;
-const SPAIN = ["Foral de Navarra", "Aragón", "Cataluña"];
+/** Les Pyrénées et les montagnes basques ; le reste de l’Espagne n’a pas de site au registre. */
+const SPAIN = ["Foral de Navarra", "Aragón", "Cataluña", "País Vasco"];
 
 /** Les clés sont celles de `ZONES` dans le registre des sites. */
 const ZONES = {
@@ -61,7 +60,6 @@ const ZONES = {
 
 const [west, south, east, north] = EUROPE;
 const inEurope = (ring) => ring.some(([x, y]) => x >= west && x <= east && y >= south && y <= north);
-const km = ([ax, ay], [bx, by]) => Math.hypot((ax - bx) * 111.2 * Math.cos((ay / ROUND) * (Math.PI / 180)), (ay - by) * 111.2) / ROUND;
 
 function distanceToLine(point, from, to) {
   const scale = Math.cos((point[1] / ROUND) * (Math.PI / 180));
@@ -163,7 +161,6 @@ const arcs = [];
 const zones = Object.fromEntries(Object.keys(ZONES).map((id) => [id, []]));
 for (const { zones: owners, line } of chains) {
   const closed = line[0].join() === line.at(-1).join();
-  if (closed && Math.max(...line.map((point) => km(line[0], point))) < SMALLEST_RING_KM) continue;
   const half = Math.floor(line.length / 2);
   const kept = closed ? [...simplify(line.slice(0, half + 1)).slice(0, -1), ...simplify(line.slice(half))] : simplify(line);
   // Le premier sommet en absolu, les suivants en écarts : le fichier pèse moitié moins.

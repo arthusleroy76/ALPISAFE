@@ -508,7 +508,7 @@ Sans site d'information routière relié : Vosges, Jura, Massif central, Corse, 
 
 ### Limites administratives (Natural Earth)
 
-`LICENSE.md` du dépôt `nvkelso/natural-earth-vector` lu le 28/12/2026 (https://github.com/nvkelso/natural-earth-vector/blob/master/LICENSE.md) : « Everything here is public domain », aucune attribution exigée. La page des conditions de naturalearthdata.com a refusé la lecture automatique (HTTP 406), non contournée. Fichier réduit : 66 Ko, 23 Ko gzip, chargé à la demande. Limites : échelle 1:10 000 000, donc une zone est retenue jusqu’à 2 km au-delà de sa limite ; les parcs, le Mont-Blanc, les Pyrénées, les Alpes françaises et le Val d’Aran sont des boîtes.
+`LICENSE.md` du dépôt `nvkelso/natural-earth-vector` lu le 28/12/2026 (https://github.com/nvkelso/natural-earth-vector/blob/master/LICENSE.md) : « Everything here is public domain », aucune attribution exigée. La page des conditions de naturalearthdata.com a refusé la lecture automatique (HTTP 406), non contournée. Fichier réduit : 70 Ko, 25 Ko gzip, chargé à la demande. L’Espagne s’arrête à la Navarre, à l’Aragon, à la Catalogne et au Pays basque. Limites : échelle 1:10 000 000, donc une zone est retenue jusqu’à 2 km au-delà de sa limite ; les parcs, le Mont-Blanc, les Pyrénées, les Alpes françaises et le Val d’Aran sont des boîtes.
 
 ### Écartés
 

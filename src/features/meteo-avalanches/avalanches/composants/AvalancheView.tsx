@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import { AvalancheBulletin } from "./AvalancheBulletin";
 import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
@@ -29,14 +30,11 @@ function Bulletin({ place, braAvailable }: { place: MeteoPlace | null; braAvaila
 
 /** Relevés d'avalanches et d'accidents, chez leurs auteurs : aucune licence ne permet de les reprendre ici. */
 function PastAvalanches({ place }: { place: MeteoPlace }) {
-  const found = useElsewhere({ lat: place.lat, lng: place.lng });
+  const [opened, setOpened] = useState(false);
+  const found = useElsewhere(opened ? { lat: place.lat, lng: place.lng } : null);
   const links = found?.groups.find((group) => group.need === "past")?.links;
-  // Le bloc ne part qu'une fois les limites lues et aucun relevé trouvé : ni une panne ni un changement de lieu ne le retirent.
-  if (found?.status === "ready" && !links) return null;
   return (
-    <details className="prep-hourly" data-testid="past-avalanches" onToggle={(event) => {
-      if (event.currentTarget.open && found?.status === "failed") found.retry();
-    }}>
+    <details className="prep-hourly" data-testid="past-avalanches" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
       <summary>{elsewhereTexts.needs.past}</summary>
       <div className="stack meteo-stories">
         <ElsewhereStatus found={found} failed={elsewhereTexts.pastFailed} />
@@ -46,6 +44,7 @@ function PastAvalanches({ place }: { place: MeteoPlace }) {
             <ElsewhereLinks links={links} />
           </>
         )}
+        {found?.status === "ready" && !links && <p className="hint">{elsewhereTexts.missing(elsewhereTexts.needs.past)}</p>}
       </div>
     </details>
   );
