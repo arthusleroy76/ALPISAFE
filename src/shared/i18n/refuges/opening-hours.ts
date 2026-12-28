@@ -8,10 +8,11 @@ export type OpeningWords = typeof frHours;
 export const fill = (template: string, values: Record<string, string | number>) =>
   template.replace(/\{(\w+)\}/g, (slot, name: string) => String(values[name] ?? slot));
 
-export function writeOpeningHours(raw: string, { always, separator, hours: words }: OpeningWords, locale: RefugeLocale): string | null {
+/** Une phrase par règle ; `null` : le texte d'origine est à montrer tel quel. */
+export function openingLines(raw: string, { always, separator, hours: words }: OpeningWords, locale: RefugeLocale): string[] | null {
   const read = parseOpeningHours(raw);
   if (read === null) return null;
-  if (read === "always") return always;
+  if (read === "always") return [always];
   const tag = LOCALE_TAGS[locale];
   const french = locale === "fr";
   const list = (items: string[]) => new Intl.ListFormat(tag).format(items);
@@ -50,7 +51,7 @@ export function writeOpeningHours(raw: string, { always, separator, hours: words
   const clock = (value: string) => {
     if (!french) return value;
     const [hours, minutes] = value.split(":");
-    return `${Number(hours)} h${minutes === "00" ? "" : ` ${minutes}`}`;
+    return `${Number(hours)}\u00a0h${minutes === "00" ? "" : `\u00a0${minutes}`}`;
   };
   const time = (value: Time) => {
     if (value === "daylight") return words.daylight;
@@ -83,5 +84,8 @@ export function writeOpeningHours(raw: string, { always, separator, hours: words
     ];
     return parts.filter(Boolean).join(", ");
   };
-  return read.map(rule).join(separator);
+  return read.map(rule);
 }
+
+export const writeOpeningHours = (raw: string, words: OpeningWords, locale: RefugeLocale) =>
+  openingLines(raw, words, locale)?.join(words.separator) ?? null;

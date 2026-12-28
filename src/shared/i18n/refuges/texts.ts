@@ -4,7 +4,7 @@ import type { OfficialId, OfficialRecord } from "@/features/refuges/logique/cata
 import type { Category, Change, SourceId } from "@/features/refuges/logique/catalogue/structure";
 import type { RefugesWords } from "./fr";
 import { LOCALE_TAGS, type RefugeLocale } from "./locales";
-import { fill, writeOpeningHours } from "./opening-hours";
+import { fill, openingLines, writeOpeningHours } from "./opening-hours";
 
 const SOURCES: Record<SourceId, string> = { osm: "OpenStreetMap", "refuges.info": "refuges.info" };
 
@@ -92,6 +92,7 @@ export function refugesTexts(words: RefugesWords, locale: RefugeLocale) {
     },
     unknownFacts: (fields: ClaimField[]) => list(fields.map((field) => inline(words.facts[field as keyof typeof words.facts]))),
     valueOf,
+    openingLines: (raw: string) => openingLines(raw, words, locale) ?? [raw],
     contradiction: (values: string) => fill(page.contradiction, { values }),
     confirmedOn: (fields: ClaimField[], value: string) => {
       const names = new Set(fields.map(fieldName));

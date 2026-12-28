@@ -13,7 +13,8 @@ import { it as italian } from "@/shared/i18n/refuges/it";
 import { writeOpeningHours } from "@/shared/i18n/refuges/opening-hours";
 import { refugesTexts } from "@/shared/i18n/refuges/texts";
 
-const french = (raw: string) => writeOpeningHours(raw, fr, "fr");
+/** Espaces insécables ramenées à des espaces : un seul test les regarde. */
+const french = (raw: string) => writeOpeningHours(raw, fr, "fr")?.replaceAll("\u00a0", " ") ?? null;
 
 describe("horaires en phrases", () => {
   it.each([
@@ -78,6 +79,11 @@ describe("horaires en phrases", () => {
     expect(french(raw)).toBeNull();
   });
 
+  it("en français, ni l'heure ni les guillemets ne se coupent en fin de ligne", () => {
+    expect(writeOpeningHours("Sa 09:30-17:00 \"bar\"", fr, "fr"))
+      .toBe("samedi, de 9\u00a0h\u00a030 à 17\u00a0h, précision de la source : «\u00a0bar\u00a0»");
+  });
+
   it("les quatre autres langues, avec leurs mots", () => {
     const raw = "Jun-Sep Fr-Su 09:00-17:30; Mo off; PH, PH -1 day 15:00+";
     expect([writeOpeningHours(raw, en, "en"), writeOpeningHours(raw, italian, "it"), writeOpeningHours(raw, es, "es"), writeOpeningHours(raw, de, "de")]).toEqual([
@@ -114,7 +120,7 @@ describe("horaires en phrases", () => {
       openingHours: "Mo-Su 10:00-18:00", reservation: null, website: null, reservationUrl: null,
     };
     const html = renderToStaticMarkup(createElement(RefugeOpening, { opening: { step: "found", answer: { match: osm } } as OpenOpening, state: null }));
-    expect(html).toContain("tous les jours, de 10 h à 18 h");
+    expect(html).toContain("tous les jours, de 10\u00a0h à 18\u00a0h");
     expect(html).toContain("La source ne dit pas si cela concerne les nuits, le gardien ou seulement le service en journée.");
     expect(html).toContain("Mo-Su 10:00-18:00");
   });

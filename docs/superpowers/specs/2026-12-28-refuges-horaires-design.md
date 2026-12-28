@@ -48,6 +48,7 @@ L'horaire ne dit pas ce qu'il vise : des valeurs de journée sont parfois des he
 
 - `src/features/refuges/logique/opening-hours.ts` : lecture seule, sans langue. `opening.ts` garde le rapprochement des refuges.
 - `src/shared/i18n/refuges/` : une seule écriture pour les cinq langues, avec les mots de chaque langue ; jours, mois et listes par `Intl`. Le bloc « Ouverture déclarée » de Préparer s'en sert aussi et montre toujours le texte d'origine dessous.
+- Sur la fiche, une règle par ligne. En français, « 9 h 30 » et les guillemets ne se coupent pas en fin de ligne.
 - `history.ts` compare les horaires lus : une écriture différente de la même chose n'est pas une valeur remplacée. Dans une règle, ni l'ordre d'une liste, ni `Mo-Su` à côté de dates, d'heures ou d'un « fermé », ni le mot `open` ne comptent ; `Mo-Su 00:00-24:00` vaut `24/7`. L'ordre des règles ne compte pas entre de simples périodes ; il compte dès qu'une règle a des jours, des heures, un « fermé » ou un commentaire.
 
 Aucun changement de données : le catalogue publié garde le texte d'origine.

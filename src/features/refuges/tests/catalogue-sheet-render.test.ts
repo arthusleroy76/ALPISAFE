@@ -17,6 +17,12 @@ describe("fiche affichée", () => {
     expect(html).toContain("Valeurs reprises de la source, non vérifiées par AlpiSafe.");
   });
 
+  it("horaires : une règle par ligne ; un texte illisible reste entier", () => {
+    const hours = (value: string) => render(claim({ field: "periodeHabituelle", value, ...imported }));
+    expect(hours("Mo-Tu off; We-Su")).toContain("<div>lundi et mardi, fermé</div><div>du mercredi au dimanche</div><small>");
+    expect(hours("summer; 2028")).toContain("<div>summer; 2028</div><small>");
+  });
+
   it("services inconnus : tous nommés, sur une seule ligne, après les valeurs connues", () => {
     const html = render(claim({ field: "douche", value: "oui", ...imported }));
     expect(html).toContain("<dt>Inconnu</dt><dd>capacité, eau potable, toilettes, poêle ou cheminée, matelas, repas, électricité et accès en fauteuil</dd>");

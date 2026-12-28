@@ -21,6 +21,6 @@ export const frHours = {
     anyTime: "à toute heure",
     closed: "fermé",
     open: "ouvert",
-    quoted: "précision de la source : « {comment} »",
+    quoted: "précision de la source : «\u00a0{comment}\u00a0»",
   },
 };

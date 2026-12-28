@@ -64,6 +64,8 @@
 .sheet-facts dt { color: var(--as-ink-muted); }
 /* Passée à la ligne, une valeur longue reste calée à droite. */
 .sheet-facts dd { margin-left: auto; text-align: right; }
+/* Les règles d'un horaire, une par ligne : l'écart dit où chacune commence quand elle passe à la ligne. */
+.sheet-facts dd > div + div { margin-top: .3rem; }
 .sheet-facts small { display: block; font-size: .78rem; color: var(--as-ink-muted); }
 /* « Inconnu : … » et le site du refuge, sous les liens des sources, se lisent depuis la gauche. */
 .sheet-facts > .sheet-unknown, .sheet-block ul + .sheet-facts > div { display: block; }
