@@ -41,7 +41,7 @@ const SwissClosures = dynamic(() => import("./SwissClosures"), { loading: () => 
 
 const activitiesOf = (route: RouteSummary) => route.activities.map((a) => t.activities[a] ?? a.replaceAll("_", " ")).join(", ");
 /** Chaque cotation avec son échelle, telle que la source l'écrit ; jamais de note déduite. */
-const gradesOf = (route: RouteSummary) => (route.grades.length ? route.grades.map((g) => t.grade(g.value, g.scale)).join(" ; ") : t.ungraded);
+const gradesOf = (route: RouteSummary, short = false) => (route.grades.length ? route.grades.map((g) => (short ? frTraces.gradeShort : t.grade)(g.value, g.scale)).join(" ; ") : t.ungraded);
 const heightsOf = (route: RouteSummary, short = false) =>
   [
     route.heightDiffUp !== null && (short ? t.heightDiffShort : t.heightDiff)(formatElevation(route.heightDiffUp)),
@@ -54,7 +54,7 @@ const enabledSources = () => (["c2c", "osm", "ch"] as const).filter((source) => 
 /** Longueur de la liste : ce que la source annonce, ou ce qui se calcule sur le tracé reçu avec elle. */
 const listLength = (route: RouteSummary) => {
   if (!route.lengthM || !route.lengthFrom) return "";
-  return route.source === "osm-way" ? `${formatDistance(route.lengthM)}, ${routeFacts.oneWay}` : routeFacts.lengthShort(formatDistance(route.lengthM), route.lengthFrom);
+  return route.source === "osm-way" ? `${formatDistance(route.lengthM)} ${routeFacts.oneWayShort}` : routeFacts.lengthShort(formatDistance(route.lengthM), route.lengthFrom);
 };
 
 const computedShown = (details: Loaded) => {
@@ -96,7 +96,7 @@ function Facts({ route, details }: { route: RouteSummary; details: Loaded | null
         <li><Icon name="grade" size={18} /> {route.grades.length ? f.grade(gradesOf(route)) : f.ungraded}</li>
       </ul>
       {details && computedShown(details) && <p className="hint">{routeFacts.computedLimits}</p>}
-      {route.source === "osm-way" && route.grades.length > 0 && <p className="hint">{routeFacts.contributedGrade}</p>}
+      {route.source === "osm-way" && route.grades.length > 0 && <p className="hint">{t.contributedGrade}</p>}
       <OrientationRose orientations={route.orientations ?? []} />
     </>
   );
@@ -324,10 +324,16 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
       )}
       {search.step === "found" && !open && (
         <>
+          {search.answer.unloaded && (
+            <div role="alert" className="notice">
+              <p>{t.unloaded}</p>
+              <button type="button" className="button button-quiet" disabled={refreshing} onClick={() => void routes.refresh()}>{t.retry}</button>
+            </div>
+          )}
           {search.answer.missing.map((source) => <p key={source} role="alert" className="notice">{t.missing[source]}</p>)}
           {search.answer.busy.map((source) => <p key={source} role="alert" className="notice">{t.busy[source]}</p>)}
-          {search.answer.copies > 0 && <p className="hint">{frTraces.copies(search.answer.copies)}</p>}
-          {search.answer.swissCut > 0 && <p className="hint">{t.swissCut(MAX_PER_SOURCE, search.answer.swissCut)}</p>}
+          {search.answer.copies > 0 && <p className="hint">{t.copies(search.answer.copies)}</p>}
+          {search.answer.swissCut > 0 && <p className="hint">{frTraces.swissCut(MAX_PER_SOURCE, search.answer.swissCut)}</p>}
           {search.answer.waysCut && <p className="hint">{t.waysCut}</p>}
           {search.answer.busy.length > 0 && (
             <div className="hut-actions">
@@ -395,7 +401,7 @@ export function RoutesSection({ routes, closures, activity, onPreview, onLoad, o
                         <Source route={route} />{route.activities.length > 0 && ` · ${activitiesOf(route)}`} · {Number.isFinite(route.distanceM) ? t.distanceShort(formatDistance(route.distanceM)) : route.source === "ch" ? frTraces.inArea : t.noPosition}
                         {!route.hasGeometry && <> · <span className="pill">{t.noTrace}</span></>}
                       </span>
-                      <span>{[gradesOf(route), heights].filter(Boolean).join(" · ")}</span>
+                      <span>{[gradesOf(route, true), heights].filter(Boolean).join(" · ")}</span>
                     </button>
                   </li>
                 );

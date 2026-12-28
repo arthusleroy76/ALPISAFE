@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { ClosuresAnswer } from "@/features/itineraires/donnees/swiss";
 
 type Lines = Array<Array<{ lat: number; lon: number }>>;
-export type ClosureSearch = ClosuresAnswer | "asking";
+export type ClosureSearch = ClosuresAnswer | "asking" | { status: "unloaded" };
 
 /**
  * Rien ne part sans un geste. La réponse reste attachée au tracé demandé (`key`) et vit au-dessus des blocs :
@@ -22,7 +22,7 @@ export function useClosures() {
       answer = await createSwiss().closures(lines);
     } catch (error) {
       console.warn("Recherche de fermetures non chargée", error);
-      answer = { status: "failed" };
+      answer = { status: "unloaded" };
     }
     if (request === latest.current.get(key)) keep(key, answer);
   };

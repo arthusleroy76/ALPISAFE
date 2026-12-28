@@ -154,9 +154,9 @@ export default function RouteComparator({ routes, details, onBack }: {
             })}
             {row(t.rows.diffUp, (route) => (route.heightDiffUp === null ? t.missing : formatElevation(route.heightDiffUp)))}
             {row(t.rows.elevationMax, (route) => (route.elevationMax === null ? t.missing : formatElevation(route.elevationMax)))}
-            {fromSheet(t.rows.length, (sheet) => {
+            {fromSheet(t.rows.length, (sheet, route) => {
               const length = lengthOf(sheet as RouteDetails);
-              return length ? <>{formatDistance(length.meters)}<small>{t.lengthFrom[length.from]}{length.partial && ` ; ${t.lengthPartial}`}{length.computed && ` ; ${t.lengthComputed(formatDistance(length.computed.meters))}${length.computed.partial ? ` ; ${t.lengthPartial}` : ""}`}</small></> : t.missing;
+              return length ? <>{formatDistance(length.meters)}<small>{t.lengthFrom[length.from]}{length.partial && ` ; ${t.lengthPartial}`}{length.computed && ` ; ${t.lengthComputed(formatDistance(length.computed.meters))}${length.computed.partial ? ` ; ${t.lengthPartial}` : ""}`}{route.source === "osm-way" && ` ; ${routeFacts.oneWay}`}</small></> : t.missing;
             })}
             {fromSheet(t.rows.orientation, (sheet) => sheet.orientations?.map((o) => t.orientations[o] ?? o).join(", ") || t.missing)}
             {fromSheet(t.rows.modified, (sheet) => {
@@ -190,6 +190,7 @@ export default function RouteComparator({ routes, details, onBack }: {
           </tbody>
         </table>
       </div>
+      {routes.some((route) => route.source === "osm-way" && route.grades.length > 0) && <p className="hint">{fr.routes.contributedGrade}</p>}
       {routes.some((route) => {
         const sheet = sheets[routeKey(route)];
         const length = sheet ? lengthOf(sheet) : null;

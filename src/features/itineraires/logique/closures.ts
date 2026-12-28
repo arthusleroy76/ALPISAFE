@@ -2,8 +2,8 @@
  * Fermetures et déviations des chemins suisses signalées à Suisse Rando (`ch.astra.wanderland-sperrungen_umleitungen`).
  * Le texte est celui de la source, en entier. Une liste vide ne dit rien de l'état d'un chemin.
  */
-import { isInSwitzerland } from "@/features/carte/logique/basemap";
 import { isDay, number, object, text, type Position } from "@/shared/validation/read";
+import { SWISS_OUTLINE_STEPS } from "./swiss-outline";
 
 export const CLOSURES_LAYER = "ch.astra.wanderland-sperrungen_umleitungen";
 /** En deçà, le signalement est listé comme proche du tracé ; au-delà, il est seulement compté. */
@@ -95,21 +95,6 @@ export function periodState(duration: string, today: string): "ended" | "upcomin
   return today > to ? "ended" : today < from ? "upcoming" : null;
 }
 
-/** Rectangle du Liechtenstein, que le contour simplifié de la Suisse laisse en partie dehors. */
-const inLiechtenstein = (lat: number, lon: number) => lat >= 47.05 && lat <= 47.27 && lon >= 9.47 && lon <= 9.64;
-/** Pas d'échantillonnage d'un long segment, en degrés (quelques centaines de mètres). */
-const STEP = 0.005;
-
-/** Le tracé entre-t-il en Suisse ou au Liechtenstein ? Contour simplifié, précis à quelques kilomètres. */
-export function entersSwitzerland(lines: Position[][]): boolean {
-  const inside = (lat: number, lon: number) => isInSwitzerland(lon, lat) || inLiechtenstein(lat, lon);
-  return lines.some((line) => line.some((b, i) => {
-    const a = line[i - 1] ?? b;
-    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(b.lat - a.lat), Math.abs(b.lon - a.lon)) / STEP));
-    return Array.from({ length: steps }, (_, k) => (k + 1) / steps).some((t) => inside(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t));
-  }));
-}
-
 const METERS_PER_DEGREE = 111_320;
 type Segment = [Position, Position];
 
@@ -131,6 +116,35 @@ const close = (s: Segment, t: Segment, meters: number) =>
 /** Un point seul fait un segment de longueur nulle. */
 const segmentsOf = (lines: Position[][]): Segment[] =>
   lines.flatMap((line) => (line.length === 1 ? [[line[0], line[0]] as Segment] : line.slice(1).map((b, i) => [line[i], b] as Segment)));
+
+const OUTLINE: Position[] = SWISS_OUTLINE_STEPS.split(" ").reduce<Array<[number, number]>>((points, step) => {
+  const [lon, lat] = step.split(",").map(Number);
+  const [x, y] = points.at(-1) ?? [0, 0];
+  return [...points, [x + lon, y + lat]];
+}, []).map(([lon, lat]) => ({ lat: lat / 100, lon: lon / 100 }));
+const BORDER = segmentsOf([[...OUTLINE, OUTLINE[0]]]);
+
+/** Distance au contour sous laquelle le bloc est proposé : le proposer à tort est le moindre mal. */
+const BORDER_M = 4000;
+/** Plus large que `BORDER_M`, en degrés de longitude comme de latitude : sert à écarter sans calculer. */
+const BORDER_DEGREES = 0.06;
+
+const apart = ([a, b]: Segment, [c, d]: Segment, margin: number) =>
+  Math.min(a.lat, b.lat) - margin > Math.max(c.lat, d.lat) || Math.max(a.lat, b.lat) + margin < Math.min(c.lat, d.lat) ||
+  Math.min(a.lon, b.lon) - margin > Math.max(c.lon, d.lon) || Math.max(a.lon, b.lon) + margin < Math.min(c.lon, d.lon);
+
+function inOutline({ lat, lon }: Position): boolean {
+  return BORDER.reduce((inside, [a, b]) => (a.lat > lat !== b.lat > lat && lon < a.lon + ((lat - a.lat) / (b.lat - a.lat)) * (b.lon - a.lon) ? !inside : inside), false);
+}
+
+/**
+ * Le tracé entre-t-il en Suisse ou au Liechtenstein, ou passe-t-il à moins de 4 km ? Segments compris.
+ * Contour propre à cet usage (`swiss-outline.ts`), écarté de 1,5 km au plus de sa source.
+ */
+export function entersSwitzerland(lines: Position[][]): boolean {
+  if (lines.some((line) => line.some(inOutline))) return true;
+  return segmentsOf(lines).some((segment) => BORDER.some((edge) => !apart(segment, edge, BORDER_DEGREES) && close(segment, edge, BORDER_M)));
+}
 
 function touches(trace: Segment[], lines: Position[][], meters: number): boolean {
   const marks = segmentsOf(lines);

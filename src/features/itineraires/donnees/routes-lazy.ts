@@ -1,8 +1,7 @@
 /**
  * Le client des itinéraires, chargé à la première recherche ou fiche : « Préparer » ne le porte pas au chargement.
- * Un morceau qui ne se charge pas rend les sources manquantes, jamais une recherche bloquée.
+ * Un morceau qui ne se charge pas est dit, rien n’étant parti : jamais une source muette ni une recherche bloquée.
  */
-import { providers } from "@/shared/providers";
 import type { createRoutes } from "./routes";
 
 type Client = ReturnType<typeof createRoutes>;
@@ -21,8 +20,7 @@ export function lazyRoutes(load: () => Promise<{ createRoutes: typeof createRout
       try {
         return await (await client()).list(center, activity);
       } catch {
-        const missing = (["c2c", "osm", "ch"] as const).filter((source) => providers.routes[source].enabled);
-        return { routes: [], missing, busy: [], asked: [], copies: 0, swissCut: 0, waysCut: false, askedAt: Date.now() };
+        return { routes: [], missing: [], busy: [], asked: [], copies: 0, swissCut: 0, waysCut: false, unloaded: true, askedAt: Date.now() };
       }
     },
     search: (query, activity) => client().then((c) => c.search(query, activity), () => failed),

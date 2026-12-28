@@ -28,11 +28,10 @@ const WAYS_ASKED = 100;
 
 /**
  * Relations et chemins seuls, chacun son plafond. Un chemin recopié de camptocamp n'est masqué que si la liste
- * camptocamp est entière et porte au moins un itinéraire de la même activité : sinon la copie reste à montrer.
+ * camptocamp est entière (`cut` faux) et porte au moins un itinéraire de la même activité : sinon la copie reste à montrer.
  */
-export function splitOsm(routes: WaySummary[], c2c: RouteSummary[]) {
-  const whole = c2c.length < MAX_PER_SOURCE;
-  const shown = (route: WaySummary) => !(route.copiesC2c && whole && c2c.some((other) => other.activities.some((a) => route.activities.includes(a))));
+export function splitOsm(routes: WaySummary[], c2c: RouteSummary[], cut: boolean) {
+  const shown = (route: WaySummary) => !(route.copiesC2c && !cut && c2c.some((other) => other.activities.some((a) => route.activities.includes(a))));
   const own = routes.filter(shown);
   const ways = own.filter((route) => route.source === "osm-way");
   return {

@@ -1,7 +1,11 @@
 /** Corrections après relecture : fermetures, cotations, longueur, recherche, envois. */
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import SwissClosures from "@/features/itineraires/composants/SwissClosures";
 import { createRoutes } from "@/features/itineraires/donnees/routes";
+import { createC2cSource } from "@/features/itineraires/donnees/routes-server";
 import { lazyRoutes } from "@/features/itineraires/donnees/routes-lazy";
 import { createSwiss } from "@/features/itineraires/donnees/swiss";
 import { closuresNear, entersSwitzerland, parseClosures, periodState, type Closure } from "@/features/itineraires/logique/closures";
@@ -147,7 +151,6 @@ describe("D. recherche", () => {
     const list = async (c2c: RouteSummary[]) => createRoutes({ provider, fetcher: answering(c2c, [copy]) }).list(center, "");
     expect((await list([])).routes.map((r) => r.id)).toContain(5);
     expect((await list([c2cRoute(1, "rock_climbing")])).routes.map((r) => r.id)).toContain(5);
-    expect((await list(Array.from({ length: 50 }, (_, i) => c2cRoute(i + 10, "skitouring")))).routes.map((r) => r.id)).toContain(5);
     const hidden = await list([c2cRoute(1, "skitouring")]);
     expect(hidden.routes.map((r) => r.id)).not.toContain(5);
     expect(hidden.copies).toBe(1);
@@ -167,11 +170,8 @@ describe("D. recherche", () => {
     expect(sheet).toMatchObject({ status: "ok", route: { source: "osm-way", id: 7, pageUrl: "https://www.openstreetmap.org/way/7" } });
   });
 
-  it("un client qui ne se charge pas est une source manquante, pas une recherche bloquée", async () => {
+  it("un client qui ne se charge pas ne bloque ni la recherche ni la fiche", async () => {
     const client = lazyRoutes(() => Promise.reject(new Error("morceau absent")));
-    const list = await client.list(center, "");
-    expect(list.routes).toEqual([]);
-    expect(list.missing.length).toBeGreaterThan(0);
     expect(await client.search("x", "")).toEqual({ status: "failed" });
     expect(await client.details({ source: "c2c", id: 1 } as RouteSummary, { bbox: [6, 46, 7, 47] })).toEqual({ status: "failed" });
   });
@@ -191,5 +191,131 @@ describe("E. ce qui part, et ce que vaut le tracé", () => {
     expect(routeWarning("osm-way")).toContain("crevasses");
     expect(routeWarning("osm-way")).toContain("câbles");
     expect(routeWarning("c2c")).toContain("Tracé de contributeurs");
+  });
+});
+
+describe("seconde relecture : contour du pays", () => {
+  const short = (lat: number, lon: number) => [[at(lat, lon), at(lat + 0.0005, lon + 0.0005)]];
+  it.each<[string, number, number]>([
+    ["La Brévine", 46.981, 6.607], ["Les Verrières", 46.905, 6.48], ["Le Brassus", 46.584, 6.213], ["Vallorbe", 46.712, 6.374], ["Boncourt", 47.493, 7.015],
+    ["Grand-Saint-Bernard", 45.872, 7.17], ["Gondo", 46.196, 8.14], ["Simplon Dorf", 46.197, 8.056], ["Samnaun", 46.943, 10.36], ["Brusio", 46.256, 10.125],
+    ["Chiasso", 45.835, 9.025], ["Castasegna", 46.333, 9.518], ["Juf", 46.445, 9.58], ["Malbun", 47.102, 9.609],
+    ["signalement 2122694", 46.2174, 8.1006], ["signalement 2122543", 46.151, 8.0378], ["signalement 2122986", 46.1942, 8.1112], ["signalement 2122769", 46.2725, 10.104],
+  ])("%s : le bloc est proposé", (_, lat, lon) => {
+    expect(entersSwitzerland(short(lat, lon))).toBe(true);
+  });
+
+  it.each<[string, number, number]>([
+    ["Chamonix", 45.923, 6.869], ["Les Contamines", 45.821, 6.727], ["Annecy", 45.899, 6.129], ["Aoste", 45.737, 7.315], ["Innsbruck", 47.269, 11.404], ["Pontarlier", 46.906, 6.355],
+  ])("%s : pas de bloc", (_, lat, lon) => {
+    expect(entersSwitzerland(short(lat, lon))).toBe(false);
+  });
+
+  it("deux points éloignés dont le segment traverse la Suisse comptent, comme un tracé à moins de 4 km", () => {
+    expect(entersSwitzerland([[at(46.8, 4.5), at(46.8, 12)]])).toBe(true);
+    expect(entersSwitzerland([[at(48.2, 4.5), at(48.2, 12)]])).toBe(false);
+    // Au sud de Chiasso, en Italie : à 2 km puis à 8 km de la frontière.
+    expect(entersSwitzerland(short(45.8, 9.03))).toBe(true);
+    expect(entersSwitzerland(short(45.74, 9.03))).toBe(false);
+  });
+});
+
+const closed = (id: number, lines: Array<[number, number]>, label: string, title: string) => ({
+  featureId: id, geometry: { type: "LineString", coordinates: lines.map(([lat, lon]) => [lon, lat]) },
+  properties: { label, title_de: title, content_provider_fr: "Canton" },
+});
+
+describe("seconde relecture : exactitude et trous", () => {
+  it("un croisement pur, sommets du signalement à plus de 100 m de chaque côté, est proche", () => {
+    const closure = closureOf([45.998, 7.0375], [46.002, 7.0375]);
+    expect(closuresNear([closure], [[at(46, 7.0284), at(46, 7.0426)]]).near).toHaveLength(1);
+  });
+
+  it("le jour même du début ou de la fin, la période n'est dite ni terminée ni pas commencée", () => {
+    expect(periodState("01.01.2026 – 28.12.2026", "2026-12-28")).toBeNull();
+    expect(periodState("28.12.2026 – 30.06.2027", "2026-12-28")).toBeNull();
+  });
+
+  it("la déviation rejoint sa fermeture, pas une autre du même canton", () => {
+    const closures = parseClosures({ results: [
+      closed(1, [[46, 7], [46, 7.001]], "closed_way", "A"), closed(2, [[46.5, 7], [46.5, 7.001]], "closed_way", "B"), closed(3, [[46.51, 7], [46.51, 7.001]], "detour", "B"),
+    ] })!;
+    expect(closures.map((c) => [c.id, c.detour.length])).toEqual([[1, 0], [2, 1]]);
+  });
+
+  it("fermeture et déviation séparées par la limite d'une page n'en font qu'une", async () => {
+    const filler = Array.from({ length: 199 }, (_, i) => closed(100 + i, [[46.5, 7], [46.5, 7.001]], "closed_way", `f${i}`));
+    const pages = [[closed(1, [[46.5, 7], [46.5, 7.001]], "closed_way", "P"), ...filler], [closed(2, [[46.51, 7], [46.51, 7.001]], "detour", "P")]];
+    let page = 0;
+    const swiss = createSwiss({ provider: on("https://geo.test"), fetcher: () => Promise.resolve(Response.json({ results: pages[page++] })) });
+    const answer = await swiss.closures([[at(46.5, 7), at(46.51, 7.001)]]);
+    expect(answer.status === "ok" && answer.closures).toHaveLength(200);
+  });
+
+  it("ne masque pas la copie quand camptocamp a coupé sa réponse, même avec moins de 50 entrées gardées", async () => {
+    const copy = way(5, 46.5, { source: "camptocamp.org" });
+    const fetcher = (url: string) => Promise.resolve(Response.json(url.startsWith("/api/itineraires") ? { status: "ok", routes: [c2cRoute(1, "skitouring")], cut: true } : { status: "ok", data: { elements: [copy] } }));
+    const found = await createRoutes({ provider: { c2c: on("https://c"), osm: on("https://o"), ch: off }, fetcher }).list(center, "");
+    expect(found.routes.map((r) => r.id)).toContain(5);
+    expect(found.copies).toBe(0);
+  });
+
+  it("lit la coupe sur la réponse brute de camptocamp, et le relais la transmet", async () => {
+    const source = (total: number) => createC2cSource({ url: "https://c2c.test", userAgent: "t", fetcher: () => Promise.resolve(Response.json({ total, documents: [{}, {}] })) });
+    expect(await source(3).list([6, 45, 7, 46], "")).toMatchObject({ status: "ok", cut: true });
+    expect(await source(2).list([6, 45, 7, 46], "")).toEqual({ status: "ok", routes: [] });
+  });
+
+  it("dit la coupe quand la requête des chemins atteint son plafond, même après des copies masquées", async () => {
+    const ways = Array.from({ length: 100 }, (_, i) => way(i + 1, 46.5, i < 60 ? { source: "camptocamp.org" } : {}));
+    const found = await createRoutes({ provider: { c2c: on("https://c"), osm: on("https://o"), ch: off }, fetcher: answering([c2cRoute(1, "skitouring")], ways) }).list(center, "ski");
+    expect(found.copies).toBe(60);
+    expect(found.waysCut).toBe(true);
+  });
+
+  it("un module absent ne laisse rien partir et le dit, puis un nouvel essai charge le client une seule fois", async () => {
+    let loads = 0;
+    const fetcher = vi.fn<(url: string) => Promise<Response>>(answering([], []));
+    const client = lazyRoutes(async () => {
+      loads += 1;
+      if (loads === 1) throw new Error("morceau absent");
+      return { createRoutes: () => createRoutes({ provider: { c2c: on("https://c"), osm: off, ch: off }, fetcher }) };
+    });
+    expect(await client.list(center, "")).toMatchObject({ unloaded: true, missing: [], busy: [], asked: [], routes: [] });
+    expect((await client.list(center, "")).unloaded).toBeUndefined();
+    await client.list(center, "");
+    expect(loads).toBe(2);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("seconde relecture : ce que le bloc des fermetures écrit", () => {
+  const read = (closures: Closure[], more: Partial<{ truncated: boolean }> = {}) => ({ status: "ok" as const, closures, truncated: false, readAt: Date.parse("2026-12-28T12:00:00Z"), ...more });
+  const render = (answer: unknown, lines = [[at(46, 7), at(46, 7.001)]], partial = false) =>
+    renderToStaticMarkup(createElement(SwissClosures, { closures: { of: () => answer as never, find: async () => {} }, search: lines, lines, partial, title: "h3" })).replaceAll("&#x27;", "’");
+  const worded = (props: Record<string, string>, from: [number, number][] = [[46, 7], [46, 7.001]], label = "closed_way") =>
+    parseClosures({ results: [{ ...closed(1, from, label, "T"), properties: { label, title_de: "T", title_fr: "T", ...props } }] })!;
+
+  it("réponse vide, coupée, partielle", () => {
+    expect(render(read([]))).toContain("Aucun signalement reçu à moins de 100 m de la ligne");
+    expect(render(read([], { truncated: true }))).toContain("Aucun des signalements reçus");
+    expect(render(read([], { truncated: true }))).toContain("La liste reçue est coupée");
+    expect(render(read([]), undefined, true)).toContain("Seule la partie chargée de ce tracé a été comparée.");
+    expect(render(read([]))).not.toContain("Seule la partie chargée");
+    expect(render(read(worded({}, [[46.01, 7], [46.01, 7.001]])))).toContain("D’autres sont listés plus bas");
+  });
+
+  it("seule la déviation, état provisoire, périodes finie et à venir", () => {
+    expect(render(read(worded({}, undefined, "detour")))).toContain("Seule la déviation passe à moins de 100 m");
+    expect(render(read(worded({ state_validate_fr: "provisoire" })))).toContain("État indiqué par la source : provisoire.");
+    expect(render(read(worded({ state_validate_fr: "validé" })))).not.toContain("État indiqué");
+    expect(render(read(worded({ duration_fr: "01.01.2026 – 30.06.2026" })))).toContain("Période indiquée terminée");
+    expect(render(read(worded({ duration_fr: "01.03.2027 – 30.06.2027" })))).toContain("pas encore commencée");
+  });
+
+  it("un bloc qui n'a pas pu se charger ne dit pas que geo.admin.ch s'est tu", () => {
+    const text = render({ status: "unloaded" });
+    expect(text).toContain("rien n’a été envoyé");
+    expect(text).not.toContain("n’a pas répondu");
   });
 });

@@ -171,6 +171,13 @@ function wanted(document: Raw, searched: string[]): boolean {
 }
 
 /** `null` : réponse illisible, à ne pas confondre avec une zone sans itinéraire. */
+/** La réponse brute en porte moins que le total annoncé : des itinéraires manquent, avant même le tri d'AlpiSafe. */
+export function c2cListCut(json: unknown): boolean {
+  const { total, documents } = object(json);
+  const count = number(total);
+  return count !== null && Array.isArray(documents) && count > documents.length;
+}
+
 export function parseC2cList(json: unknown, activity: RouteActivity | ""): RouteSummary[] | null {
   const documents = object(json).documents;
   if (!Array.isArray(documents)) return null;

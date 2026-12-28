@@ -27,11 +27,11 @@ export const routeFacts = {
   lengthPartial: "tracé incomplet, la longueur réelle peut être plus grande",
   computed: (value: string) => `Calculée sur le tracé reçu : ${value}`,
   oneWay: "longueur de ce seul chemin, pas de la course entière",
+  oneWayShort: "pour ce seul chemin",
   /** Une fois par bloc qui montre une valeur calculée. */
   computedLimits: "Calculée à plat sur la ligne reçue : avec le relief et les lacets simplifiés, la distance réelle est souvent plus grande. Aller simple, boucle ou aller-retour : non précisé. Un tracé peut ne couvrir que la montée ; l’approche et le retour absents du tracé ne comptent pas.",
   /** Forme courte de la liste. */
   lengthShort: (value: string, from: "source" | "trace") => `${value} ${from === "trace" ? "sur le tracé" : "annoncés"}`,
-  contributedGrade: "Cotation saisie par un contributeur. Elle ne dit rien de la neige ni du danger d’avalanche.",
   rose: "Rose des orientations",
 } as const;
 

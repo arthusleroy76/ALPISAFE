@@ -35,7 +35,13 @@ export const frTraces = {
   sentSwiss: "En Suisse, au Liechtenstein et près d’eux, France comprise, le rectangle part aussi chez geo.admin.ch, directement depuis ton appareil.",
   /** Ce qui a été demandé à chaque source, pour la phrase de liste vide. */
   searched: { c2c: "camptocamp", osm: "OpenStreetMap", ch: "La Suisse à pied" },
-  copies: (count: number) => `${count} ${count > 1 ? "tracés OpenStreetMap recopiés de camptocamp sont masqués" : "tracé OpenStreetMap recopié de camptocamp est masqué"}.`,
+  /** Ligne de liste : la cotation d’OpenStreetMap sans sa correspondance, qui est dans la fiche. */
+  gradeShort: (value: string, scale: string) => {
+    if (scale === "piste:difficulty (OpenStreetMap)") return `${value} (OpenStreetMap)`;
+    if (scale === "via_ferrata_scale (OpenStreetMap)" && /^[0-6]$/.test(value)) return `${value} sur l’échelle OpenStreetMap 0 à 6`;
+    return `${value} · ${scale}`;
+  },
+  swissCut: (shown: number, total: number) => `La Suisse à pied : ${total} itinéraires dans la zone, seuls ${shown} sont dans la liste. Déplace la carte pour chercher ailleurs.`,
   inArea: "dans la zone cherchée",
   /** `searched` : les sources qui ont répondu ; vide quand aucune, les alertes le disent déjà. `official` : les itinéraires sans position, à la fin. */
   found: (count: number, center: { lat: number; lng: number }, searched: string, official = 0) => {

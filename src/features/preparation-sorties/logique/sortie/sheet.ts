@@ -117,6 +117,7 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
       ["Licence", origin.licence.url],
       ["Page d’origine", origin.pageUrl],
     ]),
+    origin.source === "osm-way" && origin.grades.length ? p(t.contributedGrade) : "",
     origin.cut ? p(t.cut, "warn") : "",
     origin.gaps ? p(t.gaps, "warn") : "",
   ].join("");

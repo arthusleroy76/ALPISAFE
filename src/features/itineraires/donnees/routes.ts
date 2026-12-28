@@ -5,8 +5,8 @@ import { routesNear, type NearRoute } from "@/features/itineraires/logique/route
 import { providers as configured, type Providers } from "@/shared/providers";
 
 type Source = "c2c" | "osm" | "ch";
-/** `copies` : tracés OpenStreetMap recopiés de camptocamp, masqués ; `swissCut` : la liste officielle dépasse le plafond ; `waysCut` : des chemins seuls manquent à la liste. */
-export type RoutesList = { routes: NearRoute[]; missing: Source[]; busy: Source[]; askedAt: number; asked: Source[]; copies: number; swissCut: number; waysCut: boolean };
+/** `copies` : tracés OpenStreetMap recopiés de camptocamp, masqués ; `swissCut` : la liste officielle dépasse le plafond ; `waysCut` : des chemins seuls manquent à la liste ; `unloaded` : la recherche n’a pas pu se charger, rien n’est parti. */
+export type RoutesList = { routes: NearRoute[]; missing: Source[]; busy: Source[]; askedAt: number; asked: Source[]; copies: number; swissCut: number; waysCut: boolean; unloaded?: true };
 export type RouteSheet = { status: "ok"; route: RouteDetails & { cut?: boolean; gaps?: boolean } } | { status: "failed" | "busy" };
 /** Itinéraires camptocamp cherchés par leur nom. */
 export type RouteNameSearch = { status: "ok"; routes: RouteSummary[] } | { status: "failed" | "busy" };
@@ -66,12 +66,6 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
   /** La Suisse à pied et les chemins seuls, chargés à la demande. */
   const traces = () => import("./traces");
   const swissOptions = { provider: provider.ch, fetcher, now, timeoutMs };
-  const readList = async (json: unknown) => {
-    const relations = parseOverpassList(json);
-    if (!relations || !(json as { elements: Array<{ type?: string }> }).elements.some((element) => element.type === "way")) return relations;
-    return (await traces()).withWays(relations, json);
-  };
-
   return {
     async list(center: { lat: number; lng: number }, activity: RouteActivity | ""): Promise<RoutesList> {
       const bbox = thousandth(areaAround(center).bbox);
@@ -80,17 +74,21 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
       if (provider.osm.enabled && osmSearches(activity)) wanted.push("osm");
       // Randonnée seulement : la couche ne porte ni cotation ni autre activité.
       if (provider.ch.enabled && (activity === "" || activity === "randonnee")) wanted.push("ch");
+      // Chargé avant tout envoi : s'il manque, rien ne part et aucune source n'est dite muette.
+      const readers = wanted.some((source) => source !== "c2c") ? await traces().catch(() => null) : undefined;
+      if (readers === null) return { routes: [], missing: [], busy: [], asked: [], copies: 0, swissCut: 0, waysCut: false, unloaded: true, askedAt: now() };
       const answers = await Promise.all(
         wanted.map(async (source) => {
-          if (source === "c2c") return relay(relayUrl({ bbox: bbox.join(","), activity }), (body) => (Array.isArray(body.routes) ? (body.routes as RouteSummary[]) : null));
+          if (source === "c2c") return relay(relayUrl({ bbox: bbox.join(","), activity }), (body) => (Array.isArray(body.routes) ? { routes: body.routes as RouteSummary[], cut: body.cut === true } : null));
           if (source === "ch") {
-            const answer = await traces().then((module) => module.swissList(swissOptions, bbox, known)).catch(() => ({ status: "failed" as const }));
+            const answer = await readers!.swissList(swissOptions, bbox, known).catch(() => ({ status: "failed" as const }));
             if (answer.status !== "ok") return answer;
             return { status: "ok" as const, value: answer.routes, outside: answer.outside };
           }
           const answer = await overpass({ kind: "routes", bbox: bbox.join(","), activity }, (json) => json);
           if (answer.status !== "ok") return answer;
-          const read = await readList(answer.value).catch(() => null);
+          const relations = parseOverpassList(answer.value);
+          const read = relations && readers!.withWays(relations, answer.value);
           return read ? { status: "ok" as const, value: read } : { status: "failed" as const };
         }),
       );
@@ -102,7 +100,7 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
       let swissCut = 0;
       let waysCut = false;
       const c2c = answers[wanted.indexOf("c2c")];
-      const c2cList = c2c?.status === "ok" ? (c2c.value as RouteSummary[]) : [];
+      const own = c2c?.status === "ok" ? (c2c.value as { routes: RouteSummary[]; cut: boolean }) : { routes: [], cut: false };
       for (const [index, source] of wanted.entries()) {
         const answer = answers[index];
         if (answer.status !== "ok") {
@@ -110,18 +108,16 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
           continue;
         }
         if ("outside" in answer && answer.outside) continue;
-        try {
-          if (source === "ch") swissCut = (await traces()).cutAt(answer.value);
-          if (source === "osm") {
-            const split = (await traces()).splitOsm(answer.value, c2cList);
-            copies = split.copies;
-            waysCut = split.waysCut;
-            lists.push(...split.lists);
-          } else lists.push(answer.value);
-          asked.push(source);
-        } catch (error) {
-          console.warn(`Liste ${source} non lue`, error);
-          missing.push(source);
+        asked.push(source);
+        if (source === "c2c") lists.push(own.routes);
+        else if (source === "ch") {
+          swissCut = readers!.cutAt(answer.value as RouteSummary[]);
+          lists.push(answer.value as RouteSummary[]);
+        } else {
+          const split = readers!.splitOsm(answer.value as RouteSummary[], own.routes, own.cut);
+          copies = split.copies;
+          waysCut = split.waysCut;
+          lists.push(...split.lists);
         }
       }
       return { routes: routesNear(lists, center), missing, busy, asked, copies, swissCut, waysCut, askedAt: now() };

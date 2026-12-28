@@ -37,21 +37,22 @@ export function createSwiss({ provider = configured.routes.ch, fetcher = fetch, 
     console.warn(`${what} : geo.admin.ch injoignable`, error);
     return { status: (error as { busy?: boolean }).busy ? ("busy" as const) : ("failed" as const) };
   };
-  /** `null` : une page illisible. */
+  /** Les pages réunies sont lues d'un bloc : deux objets d'un même signalement peuvent être sur deux pages. `null` : illisible. */
   const identify = async <T>(layer: string, box: Bounds, geometry: boolean, parse: (json: unknown) => T[] | null) => {
-    const items: T[] = [];
-    for (let page = 0; page < PAGES; page += 1) {
+    const results: unknown[] = [];
+    let truncated = true;
+    for (let page = 0; truncated && page < PAGES; page += 1) {
       const query = new URLSearchParams({
         geometry: box.join(","), geometryType: "esriGeometryEnvelope", layers: `all:${layer}`, sr: "4326", tolerance: "0",
         returnGeometry: String(geometry), geometryFormat: "geojson", lang: "fr", limit: String(PAGE), offset: String(page * PAGE),
       });
       const json = (await (await ask(`/identify?${query}`)).json()) as { results?: unknown[] };
-      const read = parse(json);
-      if (!read) return null;
-      items.push(...read);
-      if ((json.results?.length ?? 0) < PAGE) return { items, truncated: false };
+      if (!Array.isArray(json.results)) return null;
+      results.push(...json.results);
+      truncated = json.results.length >= PAGE;
     }
-    return { items, truncated: true };
+    const items = parse({ results });
+    return items && { items, truncated };
   };
 
   return {

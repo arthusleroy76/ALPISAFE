@@ -33,6 +33,7 @@ function OtherTrack({ text, gpx }: { text: string; gpx?: ParsedGpx | null }) {
     <section className="risk-ratings" aria-labelledby="prep-route-source">
       <h2 id="prep-route-source">{origin.source === "ch" ? t.relire.swissTitle : t.relire.osmTitle}</h2>
       {origin.grades.length > 0 && <p>{origin.grades.map((grade) => t.grade(grade.value, grade.scale)).join(" ; ")}</p>}
+      {origin.source === "osm-way" && origin.grades.length > 0 && <p className="hint">{t.contributedGrade}</p>}
       <p className="hint">{routeWarning(origin.source)}</p>
       <p className="hint">
         {modified.charAt(0).toUpperCase() + modified.slice(1)}

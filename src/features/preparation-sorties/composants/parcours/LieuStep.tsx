@@ -216,13 +216,19 @@ function Body({ head }: { head: ReactNode }) {
         <section className="prep-zone-results" aria-labelledby="prep-zone">
           <h2 id="prep-zone" className="prep-kicker">{t.zoneTitle}</h2>
           <p role="status" className="hint">
-            {search.step === "asking" ? t.zoneAsking : !search.answer.routes.length && !search.answer.missing.length && !search.answer.busy.length ? t.zoneNone : ""}
+            {search.step === "asking" ? t.zoneAsking : !search.answer.unloaded && !search.answer.routes.length && !search.answer.missing.length && !search.answer.busy.length ? t.zoneNone : ""}
           </p>
           {search.step === "found" && (
             <>
+              {search.answer.unloaded && (
+                <div role="alert" className="notice notice-warn">
+                  <p>{fr.routes.unloaded}</p>
+                  <button type="button" className="button button-quiet" onClick={() => void routes.refresh()}>{fr.routes.retry}</button>
+                </div>
+              )}
               {search.answer.missing.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.missing[source]}</p>)}
               {search.answer.busy.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.busy[source]}</p>)}
-              <p className="hint">{t.zoneAsked(sourceNames(search.answer), momentText(search.answer.askedAt))}</p>
+              {!search.answer.unloaded && <p className="hint">{t.zoneAsked(sourceNames(search.answer), momentText(search.answer.askedAt))}</p>}
               <ul className="prep-list">
                 {zone.map((found) => (
                   <li key={`${found.source}-${found.id}`}>
@@ -237,7 +243,8 @@ function Body({ head }: { head: ReactNode }) {
                 ))}
               </ul>
               {search.answer.routes.length > zone.length && <p className="hint">{t.zoneCut(zone.length, search.answer.routes.length)}</p>}
-              {search.answer.swissCut > 0 && <p className="hint">{fr.routes.swissCut(MAX_PER_SOURCE, search.answer.swissCut)}</p>}
+              {search.answer.swissCut > 0 && <p className="hint">{t.swissCut(search.answer.swissCut, MAX_PER_SOURCE)}</p>}
+              {search.answer.copies > 0 && <p className="hint">{fr.routes.copies(search.answer.copies)}</p>}
               {search.answer.waysCut && <p className="hint">{fr.routes.waysCut}</p>}
               {zone.length > 0 && <p className="hint">{fr.routes.credit([...new Set(zone.map((found) => found.source))])}</p>}
             </>
@@ -285,7 +292,7 @@ function Body({ head }: { head: ReactNode }) {
             <RouteRatings outing={outing} />
           </>
         )}
-        {ROUTES_ENABLED && (searching || !outing?.main) && <p className="hint">{t.sent(providers.routes.ch.enabled)}</p>}
+        {ROUTES_ENABLED && <p className="hint">{t.sent({ c2c: providers.routes.c2c.enabled, osm: providers.routes.osm.enabled, ch: providers.routes.ch.enabled })}</p>}
         <div ref={searchBox} className="prep-lieu-search" hidden={!searching}>
           <h2 className="sr-only">{t.searchTitle}</h2>
           <TraceSearch

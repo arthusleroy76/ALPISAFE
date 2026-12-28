@@ -58,7 +58,9 @@ export const fr = {
       zoneTitle: "Itinéraires de la zone",
       zoneAsking: "Recherche en cours…",
       /** Avant le geste : à qui part le rectangle. */
-      sent: (swiss: boolean) => `La recherche envoie un rectangle autour du point à camptocamp et OpenStreetMap, par notre serveur${swiss ? " ; près de la Suisse, France comprise, aussi à geo.admin.ch, depuis ton appareil" : ""}.`,
+      sent: ({ c2c, osm, ch }: { c2c: boolean; osm: boolean; ch: boolean }) =>
+        `Autour d’un point : un rectangle part à ${[c2c && "camptocamp", osm && "OpenStreetMap"].filter(Boolean).join(" et ")}, par notre serveur${ch ? " ; près de la Suisse, France comprise, aussi à geo.admin.ch, depuis ton appareil" : ""}. Par nom : le texte tapé part à l’IGN ou à Photon${c2c ? " et à camptocamp" : ""}.`,
+      swissCut: (total: number, received: number) => `La Suisse à pied : ${total} itinéraires dans la zone, ${received} reçus.`,
       zoneNone: "Aucun itinéraire renvoyé ici. Ça ne prouve pas qu’il n’y en a pas.",
       zoneAsked: (sources: string, moment: string) => `Demandé ${moment} · ${sources}.`,
       zoneCut: (shown: number, total: number) => `${shown} affichés sur ${total} reçus. Déplace la carte pour chercher ailleurs.`,
@@ -974,7 +976,9 @@ export const fr = {
     },
     /** Après la date d’un chemin seul ou officiel : une phrase à part, jamais collée à la date. */
     notSurvey: "Ce n’est pas la date d’un relevé sur le terrain.",
-    swissCut: (shown: number, total: number) => `La Suisse à pied : ${total} itinéraires dans la zone, seuls ${shown} sont dans la liste. Déplace la carte pour chercher ailleurs.`,
+    copies: (count: number) => `${count} ${count > 1 ? "tracés OpenStreetMap recopiés de camptocamp sont masqués" : "tracé OpenStreetMap recopié de camptocamp est masqué"}.`,
+    unloaded: "La recherche n’a pas pu se charger, rien n’a été envoyé.",
+    contributedGrade: "Cotation saisie par un contributeur. Elle ne dit rien de la neige ni du danger d’avalanche.",
     waysCut: "Via ferrata et traces de ski d’OpenStreetMap : il y en a plus que la liste n’en montre. Déplace la carte pour chercher ailleurs.",
     noDate: "Date de modification inconnue",
     old: "ancienne",

@@ -72,7 +72,8 @@ test("trace en Suisse, réseau coupé : l'échec est dit, jamais « aucune ferme
   await closuresToggle(page).click();
   await page.getByRole("button", { name: "Chercher les signalements" }).click();
   await expect(page.locator(".closures").getByRole("alert")).toContainText("les signalements n’ont pas été lus");
-  await expect(page.locator(".closures")).not.toContainText("Aucune fermeture");
+  await expect(page.locator(".closures").getByRole("status")).toHaveText("");
+  await expect(page.locator(".closures")).not.toContainText("Aucun signalement");
 });
 
 test("trace hors de Suisse : pas de bloc des fermetures", async ({ page }) => {
@@ -124,13 +125,32 @@ test("geo.admin.ch coupé : la liste dit ce qui manque et garde les autres sourc
   await expect(section(page).getByRole("list", { name: "Itinéraires trouvés" })).toContainText("GR 54");
 });
 
+test("zone chargée : copies masquées et coupes dites, dans l'Explorer et dans « Préparer »", async ({ page }) => {
+  await page.route("https://api3.geo.admin.ch/**", (route) => route.fulfill({ headers, json: { results: Array.from({ length: 60 }, (_, i) => ({ featureId: `${i + 1}.00`, properties: { chmobil_title: `Itinéraire inventé ${i + 1}` } })) } }));
+  const way = (id: number, source?: string) => ({ type: "way", id, tags: { "piste:type": "skitour", ...(source ? { source } : {}) }, geometry: [{ lat: 46.02, lon: 7.75 }, { lat: 46.021, lon: 7.75 }] });
+  await page.route("**/api/osm?**", (route) => route.fulfill({ json: { status: "ok", data: { elements: [...Array.from({ length: 60 }, (_, i) => way(i + 1)), way(999, "camptocamp.org")] } } }));
+  await openSwissTrack(page);
+  await searchZone(page);
+  await expect(section(page).getByText("il y en a plus que la liste n’en montre")).toBeVisible();
+  await expect(section(page).getByText("60 itinéraires dans la zone, seuls 50 sont dans la liste")).toBeVisible();
+  await expect(section(page).getByText("1 tracé OpenStreetMap recopié de camptocamp est masqué.")).toBeVisible();
+
+  await page.goto("/fr/preparer");
+  await expect(page.getByText("Autour d’un point : un rectangle part à")).toBeVisible();
+  await page.getByRole("button", { name: "Alpes valaisannes" }).click();
+  await page.getByRole("button", { name: /^Itinéraires autour de/ }).click();
+  await expect(page.getByText("60 itinéraires dans la zone, 50 reçus.")).toBeVisible();
+  await expect(page.getByText("il y en a plus que la liste n’en montre")).toBeVisible();
+  await expect(page.getByText("1 tracé OpenStreetMap recopié de camptocamp est masqué.")).toBeVisible();
+});
+
 test("filtre de longueur : les tracés mesurés sont filtrés, les autres comptés à part", async ({ page }) => {
   await page.route("**/api/osm?**", (route) => route.fulfill({ json: { status: "ok", data: JSON.parse(file("overpass-ways.json")) } }));
   await openMap(page);
   await searchZone(page);
   const list = section(page).getByRole("list", { name: "Itinéraires trouvés" });
   await expect(list).toContainText("Via Ferrata des Evettes");
-  await expect(list).toContainText("longueur de ce seul chemin, pas de la course entière");
+  await expect(list).toContainText("pour ce seul chemin");
   await expect(section(page).getByText("Calculée à plat sur la ligne reçue")).toBeVisible();
   await expect(section(page).getByText("1 tracé OpenStreetMap recopié de camptocamp est masqué.")).toBeVisible();
   await section(page).getByRole("button", { name: /Filtrer les résultats/ }).click();
