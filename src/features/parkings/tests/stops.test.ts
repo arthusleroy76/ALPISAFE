@@ -12,7 +12,7 @@ const node = (id: number, lat: number, tags: Record<string, string>, extra: obje
 const busStop = (id: number, lat: number, tags: Record<string, string> = {}) => node(id, lat, { highway: "bus_stop", ...tags });
 const line = (id: number, tags: Record<string, string>) => ({ type: "relation", id, tags: { type: "route", route: "bus", ...tags } });
 const member = (id: number, type = "node") => ({ type, id });
-const parse = (...elements: object[]) => parseStops({ elements }, from)!;
+const parse = (...elements: object[]) => parseStops({ elements }, from, "2026-12-28")!;
 
 describe("stopsQuery", () => {
   const query = stopsQuery({ lat: 45.0500049, lng: 6.4000051 });
@@ -144,7 +144,50 @@ describe("parseStops", () => {
   });
 
   it("rend null pour une réponse illisible", () => {
-    expect(parseStops({}, from)).toBeNull();
+    expect(parseStops({}, from, "2026-12-28")).toBeNull();
+  });
+});
+
+describe("fiches de ligne", () => {
+  const pages = (tags: Record<string, string>, today = "2026-12-28") =>
+    parseStops({ elements: [busStop(1, 45.05), line(100, { ref: "350", ...tags }), member(1)] }, from, today)![0].pages;
+
+  it("garde l'adresse url de la relation, à défaut son website", () => {
+    expect(pages({ url: "https://bus.example/lignes/350", website: "https://bus.example/autre" })).toEqual([{ line: "350", url: "https://bus.example/lignes/350" }]);
+    expect(pages({ website: "https://bus.example/350.pdf" })).toEqual([{ line: "350", url: "https://bus.example/350.pdf" }]);
+    expect(pages({ url: "https://bus.example/", website: "https://bus.example/?ligne=350" })).toEqual([{ line: "350", url: "https://bus.example/?ligne=350" }]);
+  });
+
+  it("écarte un domaine seul et ce qui n'est pas en http(s)", () => {
+    for (const url of ["https://bus.example", "https://bus.example/", "ftp://bus.example/350.pdf", "javascript:alert(1)", "www.bus.example/350"]) {
+      expect(pages({ url }), url).toEqual([]);
+    }
+  });
+
+  it("écarte un fichier d'une saison finie, garde la saison en cours et les dates", () => {
+    for (const name of ["skibus_2024_25.pdf", "BDO01_2025_2026.pdf", "hiver-2025-26.pdf", "hiver%202025-2026.pdf"]) {
+      expect(pages({ url: `https://bus.example/files/${name}` }), name).toEqual([]);
+    }
+    for (const name of ["hiver_2026_27.pdf", "plan-2025-12-01.pdf", "ligne-20-24.pdf"]) {
+      expect(pages({ url: `https://bus.example/files/${name}` }), name).toHaveLength(1);
+    }
+    // La même adresse, lue un an plus tôt : la saison courait encore.
+    expect(pages({ url: "https://bus.example/BDO01_2025_2026.pdf" }, "2026-03-01")).toHaveLength(1);
+  });
+
+  it("réunit les fiches des deux côtés d'une route, sans doublon", () => {
+    const [stop] = parse(
+      busStop(1, 45.0501, { name: "Mairie" }),
+      busStop(2, 45.0502, { name: "Mairie" }),
+      line(100, { ref: "1", url: "https://bus.example/1" }), member(1),
+      line(101, { ref: "1", url: "https://bus.example/1" }), member(2),
+      line(102, { ref: "2", url: "https://bus.example/2" }), member(2),
+    );
+    expect(stop.pages).toEqual([{ line: "1", url: "https://bus.example/1" }, { line: "2", url: "https://bus.example/2" }]);
+  });
+
+  it("dit la ligne, la source et la limite", () => {
+    expect(frStops.linePage.before("350") + frStops.linePage.after).toBe("Fiche de la ligne 350, déclarée dans OpenStreetMap : vérifie ses dates.");
   });
 });
 

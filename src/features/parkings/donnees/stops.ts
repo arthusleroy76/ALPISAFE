@@ -20,7 +20,7 @@ export function createStops({ provider = configured.routes.osm, fetcher = fetch,
       const response = await fetcher(address, { credentials: "same-origin", signal: AbortSignal.timeout(timeoutMs) });
       const body = object(await response.json().catch(() => null));
       if (body.status === "busy") return { status: "busy" };
-      const stops = body.status === "ok" ? parseStops(body.data, from) : null;
+      const stops = body.status === "ok" ? parseStops(body.data, from, new Date().toISOString().slice(0, 10)) : null;
       return stops ? { status: "ok", stops } : { status: "failed" };
     } catch (error) {
       console.warn("Relais OpenStreetMap injoignable (arrêts)", error);

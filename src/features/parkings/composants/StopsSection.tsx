@@ -1,6 +1,6 @@
 import { More } from "@/ui/composants/More";
 import type { LatLng } from "@/features/parkings/logique/parkings";
-import { listedStops, STOPS_SHOWN, type Stop } from "@/features/parkings/logique/stops";
+import { listedStops, STOPS_SHOWN, type LinePage, type Stop } from "@/features/parkings/logique/stops";
 import { sourceDay } from "@/features/itineraires/logique/routes";
 import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { formatDistance } from "@/shared/trace/format";
@@ -12,6 +12,16 @@ import type { Parkings } from "./useParkings";
 /** Au-delà, la réponse ne vaut plus pour le centre de la carte. */
 const MOVED_M = 500;
 
+/** Au-delà, les fiches se replient : une gare peut en porter des dizaines. */
+const PAGES_SHOWN = 3;
+
+function LinePages({ pages }: { pages: LinePage[] }) {
+  const items = pages.map(({ line, url }) => (
+    <p key={url} className="stop-links"><a href={url} target="_blank" rel="noopener noreferrer">{t.linePage.before(line)}</a>{t.linePage.after}</p>
+  ));
+  return pages.length > PAGES_SHOWN ? <details><summary>{t.linePages(pages.length)}</summary>{items}</details> : items;
+}
+
 function Item({ stop, origin }: { stop: Stop; origin: Origin }) {
   const modified = sourceDay(stop.modified);
   const lines = t.lines(stop.lines, stop.kind);
@@ -21,9 +31,10 @@ function Item({ stop, origin }: { stop: Stop; origin: Origin }) {
       <p>{[t.kind(stop.kind), lines].filter(Boolean).join(" · ")}</p>
       {stop.networks.length > 0 && <p>{t.networks(stop.networks)}</p>}
       {stop.operators.length > 0 && <p>{t.operators(stop.operators)}</p>}
+      <LinePages pages={stop.pages} />
       <p className="hint">{modified ? frParkings.modified(modified) : frParkings.noDate}</p>
       <div className="row stop-links">
-        {stop.website && <a href={stop.website} target="_blank" rel="noopener noreferrer">{t.site}</a>}
+        {stop.website && !stop.pages.some((page) => page.url === stop.website) && <a href={stop.website} target="_blank" rel="noopener noreferrer">{t.site}</a>}
         <a href={`https://www.openstreetmap.org/${stop.type}/${stop.id}`} target="_blank" rel="noopener noreferrer">{t.link}</a>
       </div>
     </li>

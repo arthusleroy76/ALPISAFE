@@ -41,6 +41,8 @@ export const frStops = {
   networks: (names: string[]) => `Réseau : ${names.join(", ")}`,
   operators: (names: string[]) => `Exploitant : ${names.join(", ")}`,
   site: "Site déclaré (arrêt ou ligne)",
+  linePage: { before: (line: string) => `Fiche de la ligne ${line}`, after: ", déclarée dans OpenStreetMap : vérifie ses dates." },
+  linePages: (n: number) => `Fiches des lignes (${n})`,
   link: "Voir ou corriger dans OpenStreetMap",
   limits: "OpenStreetMap déclare des arrêts, pas d’horaires : rien ne dit qu’un véhicule passe le jour de ta sortie. Une navette saisonnière ou un bus des neiges peut manquer, une remontée peut être fermée. Les lignes de train ne sont souvent pas rattachées à la gare dans OpenStreetMap. La distance est à vol d’oiseau : elle ne suit pas le chemin.",
 };
