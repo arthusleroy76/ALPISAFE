@@ -8,6 +8,7 @@ import { EAWS_MEMBERS, type BulletinSource } from "@/features/meteo-avalanches/a
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 import { italyAranTexts } from "@/shared/i18n/fr-avalanche-italie";
+import { useEarlyChoice } from "@/shared/hooks/useEarlyChoice";
 import { providers } from "@/shared/providers";
 import { AvalancheSection, EUREGIO_SOURCE, SLF_SOURCE } from "./AvalancheSection";
 import { FrenchAvalancheSection } from "./FrenchAvalancheSection";
@@ -50,6 +51,7 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
   titleClass?: string;
 }) {
   const [chosen, setChosen] = useState<Choice | null>(null);
+  const list = useEarlyChoice();
   const { coverage, search } = useCoverage(point);
   const italyAran = useItalyAranBulletins();
   const enabled: Record<BulletinSource, boolean> = {
@@ -70,7 +72,7 @@ export function AvalancheBulletin({ point, slf, euregio, french, readLabel, noPo
       <div className="field">
         <label>
           <span>{texts.sourceLabel}</span>
-          <select value={chosen ?? ""} onChange={(event) => setChosen((event.target.value || null) as Choice | null)}>
+          <select ref={list} value={chosen ?? ""} onChange={(event) => setChosen((event.target.value || null) as Choice | null)}>
             <option value="">{proposed ? texts.auto(nameOf(proposed)) : texts.autoNone}</option>
             {sources.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
           </select>

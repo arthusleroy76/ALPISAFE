@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useRef, useState, type Ref } from "react";
 import { flushSync } from "react-dom";
+import { useEarlyChoice } from "@/shared/hooks/useEarlyChoice";
 import { PLACE_SEARCH_ENABLED, PlaceSearch } from "@/shared/recherche-lieux/PlaceSearch";
 import { BRA_PLACES } from "@/features/meteo-avalanches/avalanches/donnees/bra-centres";
 import { MASSIFS } from "@/features/massifs/massifs";
@@ -26,14 +27,7 @@ export function PlacePicker({ place, onPick, titleRef }: { place: MeteoPlace | n
   const [changing, setChanging] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const fields = useRef<HTMLDivElement>(null);
-  const list = useRef<HTMLSelectElement>(null);
-  useEffect(() => {
-    // Choisi avant l'arrivée des scripts, un massif reste affiché dans la liste sans que React l'ait su : l'événement est rejoué.
-    // Après l'effet seulement : `onPick` rend tout de suite (flushSync), ce que React refuse pendant un effet.
-    queueMicrotask(() => {
-      if (list.current?.value) list.current.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-  }, []);
+  const list = useEarlyChoice();
   const toggleSearch = () => {
     flushSync(() => setChanging(!changing));
     // Le bouton reprend le focus explicitement : Safari ne le donne pas à un bouton cliqué.
