@@ -145,6 +145,7 @@ test.describe("chargement des limites", () => {
     await placeAt(page, "Pic Fictif de Savoie", 45.83, 6.86);
     await past(page).locator("summary").click();
     await expect(past(page).getByRole("status")).toContainText("Chargement des limites");
+    await page.getByRole("button", { name: "Changer de lieu" }).click();
     await searchPlace(page, "Pic Fictif du Valais", 46.02, 7.75);
     release();
     await expect(past(page)).toContainText("Aucun site de cette liste à ce point pour : Avalanches passées.");
