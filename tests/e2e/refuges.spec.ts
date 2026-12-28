@@ -56,7 +56,7 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   expect(await fontSize(heading)).toBeGreaterThan(await fontSize(sheet.getByText("12 places indiquées")));
   expect(await textLeft(sheet.getByRole("button", { name: "Revenir à la liste" }))).toBeCloseTo(await textLeft(heading), 0);
   const firstComment = sheet.getByRole("list", { name: "Commentaires de refuges.info" }).getByRole("listitem").first();
-  expect(await textLeft(firstComment.getByRole("link"))).toBeCloseTo(await textLeft(firstComment.getByText("Par Pseudo Inventé")), 0);
+  expect(await textLeft(firstComment.getByRole("link", { name: "Voir le message sur refuges.info" }))).toBeCloseTo(await textLeft(firstComment.getByText("Par Pseudo Inventé")), 0);
   // Le texte est montré tel quel : aucun balisage n'est interprété.
   await expect(sheet).toContainText("Par le sentier fictif <b>sans balisage</b>.");
   await expect(sheet).toContainText("Eau à moins de 100m");
