@@ -1,6 +1,7 @@
 /** Des réponses Overpass au catalogue : lecture, pays, massif, doublons, identifiants, index. Sans réseau. */
 import type { MassifContour } from "@/features/meteo-avalanches/avalanches/logique/massif-at";
 import { cellOf, ZONES } from "./cells";
+import { fitsNature, withoutIncoherentPlaces, type Claim } from "./claims";
 import { mergeDuplicates, refKeys, type Decision } from "./duplicates";
 import { massifName } from "./geography";
 import { NO_COUNTRY, readResponse, readStructure } from "./osm";
@@ -44,7 +45,14 @@ export function buildCatalogue({ read, unread, previous, previousMoved = {}, con
 
   const published = new Set(previous.flatMap(refKeys).filter((key) => key.startsWith("osm:")));
   const { structures: kept, toReview, merges, annexes, decisions: followed } = mergeDuplicates(candidates, published, decisions);
-  for (const structure of kept) structure.massif = massifName(structure, structure.countries, contours);
+  const incoherent: { structure: Structure; withheld: Claim[] }[] = [];
+  for (const structure of kept) {
+    structure.massif = massifName(structure, structure.countries, contours);
+    // Après la réunion des doublons : la nature est alors celle de la fiche publiée.
+    const { claims, withheld } = withoutIncoherentPlaces(structure.claims.filter((claim) => fitsNature(claim, structure.category)));
+    structure.claims = claims;
+    if (withheld.length) incoherent.push({ structure, withheld });
+  }
 
   const readCells = new Set(usable.map((entry) => entry.cell));
   const stillListed = [
@@ -90,6 +98,15 @@ export function buildCatalogue({ read, unread, previous, previousMoved = {}, con
       ...doubt, keptId: idByRef.get(refKeys(doubt.kept)[0])!, otherId: idByRef.get(refKeys(doubt.other)[0]) ?? null,
     })),
     merges,
+    /** Fiches dont les capacités lues dans OpenStreetMap se contredisent : les nombres retirés. */
+    withheld: incoherent.map(({ structure, withheld }) => {
+      const values = (field: Claim["field"]) => withheld.filter((claim) => claim.field === field).map((claim) => claim.value);
+      return {
+        id: idByRef.get(refKeys(structure)[0])!, name: structure.name,
+        refs: structure.references.filter((r) => r.source === "osm").map((r) => r.ref),
+        capacite: values("capacite"), capaciteHiver: values("capaciteHiver"),
+      };
+    }).sort((a, b) => a.id.localeCompare(b.id)),
     decisions: followed,
     changes,
   };

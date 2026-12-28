@@ -36,6 +36,15 @@ describe("points de la carte et de la recherche", () => {
     expect(onlyNo.winterRoom).toEqual([]);
   });
 
+  // Conception, « Espace hiver » : la balise donne un nombre de places, pas les mois d'ouverture du local.
+  it("local d'hiver : une capacité seule n'ouvre pas de ligne, et ne suit pas un « oui »", () => {
+    const yes = claim({ field: "espaceHiverExistant", value: "oui" });
+    const places = claim({ field: "capaciteHiver", value: "8" });
+    const [alone, both] = roundTrip(structure({ id: "a", lat: 45, claims: [places] }), structure({ id: "b", lat: 46, claims: [yes, places] }));
+    expect(alone.winterRoom).toEqual([]);
+    expect(both.winterRoom).toEqual([yes]);
+  });
+
   it("ne garde que les six états, datés ou déclarés", () => {
     const kept = [
       claim({ field: "ouverture", value: "ouvert" }),
