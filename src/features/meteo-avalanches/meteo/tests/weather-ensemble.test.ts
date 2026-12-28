@@ -159,12 +159,12 @@ describe("fetchEnsemble, la neige", () => {
   const point = { lat: 45.92, lng: 6.87 };
   const provider = { enabled: true, url: base };
   const outside = () => new Response(JSON.stringify({ reason: "No data is available for this location" }), { status: 400 });
-  const serve = (models: Record<string, () => Response>) => {
+  const serve = (models: Record<string, () => Response>, gusts: unknown = body()) => {
     const asked: string[] = [];
     const fetcher = async (url: string) => {
       if (url.endsWith("meta.json")) return new Response("{}");
       const params = new URL(url).searchParams;
-      if (params.get("hourly") !== "snowfall") return new Response(JSON.stringify(body()));
+      if (params.get("hourly") !== "snowfall") return new Response(JSON.stringify(gusts));
       asked.push(params.get("models")!);
       return (models[params.get("models")!] ?? outside)();
     };
@@ -193,6 +193,19 @@ describe("fetchEnsemble, la neige", () => {
     const result = await fetchEnsemble(point, { provider, fetcher });
     expect(asked).toEqual(SNOW_MODELS.map(({ id }) => id));
     expect(result).toMatchObject({ status: "ok", snow: { failed: false, days: { "2026-12-27": { model: "icon_eu" } } } });
+  });
+
+  it("saute un modèle qui n'atteint pas le premier jour manquant", async () => {
+    const three = (() => {
+      const base = body();
+      const time = Array.from({ length: 72 }, (_, i) => T0 + i * 3600);
+      const hourly = Object.fromEntries(Object.entries(base.hourly).map(([name, column]) => [name, name === "time" ? time : time.map((_, i) => (column as unknown[])[i % 48])]));
+      return { ...base, hourly };
+    })();
+    const { asked, fetcher } = serve({ meteoswiss_icon_ch1: ok(snow(2, [0, 0, 1])), meteoswiss_icon_ch2: ok(snow(2, [0, 0, 1])), icon_eu: ok(snow(3, [1, 1, 1])) }, three);
+    const result = await fetchEnsemble(point, { provider, fetcher });
+    expect(asked).toEqual(["meteoswiss_icon_ch1", "meteoswiss_icon_ch2", "icon_eu"]);
+    expect(result).toMatchObject({ snow: { days: { "2026-12-29": { model: "icon_eu" } } } });
   });
 
   it("une panne sur la neige garde les rafales, le dit, et n'insiste pas", async () => {

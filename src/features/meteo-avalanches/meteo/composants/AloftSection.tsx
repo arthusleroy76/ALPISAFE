@@ -2,7 +2,7 @@
 
 /** Nuages, orage et vent en altitude libre, pour le jour déjà choisi dans la prévision. Rien ne part avant le clic. */
 import { useRef, useState } from "react";
-import { ALOFT_MODELS, aroundTop, windLevels, type AloftHour, type AloftModelId, type LevelWind } from "@/features/meteo-avalanches/meteo/logique/aloft";
+import { ALOFT_MODELS, allUnderMesh, aroundTop, windLevels, type AloftHour, type AloftModelId, type LevelWind } from "@/features/meteo-avalanches/meteo/logique/aloft";
 import { compass, formatHour, formatMoment, formatWhole, isStale, roundPoint, type Day, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { fetchAloft, type AloftAnswer } from "@/features/meteo-avalanches/meteo/donnees/weather";
 import { aloftTexts as texts } from "@/shared/i18n/fr-aloft";
@@ -15,7 +15,7 @@ type Answer = Extract<AloftAnswer, { status: "ok" }>;
 const measure = (value: number | null | undefined, unit: string) => (value === null || value === undefined ? texts.missing : `${formatWhole(value)} ${unit}`);
 
 /** `winds` : les niveaux gardés pour cette heure ; vide sans vent à montrer. */
-function Cells({ hour, winds }: { hour: AloftHour | undefined; winds: LevelWind[] }) {
+function Cells({ hour, winds, underMesh }: { hour: AloftHour | undefined; winds: LevelWind[]; underMesh: boolean }) {
   const minutes = hour && hour.sunshine !== null ? hour.sunshine / 60 : null;
   return (
     <>
@@ -38,7 +38,7 @@ function Cells({ hour, winds }: { hour: AloftHour | undefined; winds: LevelWind[
             <small>{texts.towards} <span>{measure(height === null ? null : Math.round(height / 10) * 10, "m")}</span> : </small>
             <span>{measure(speed, "km/h")}</span> {texts.from} {compass(direction) ?? texts.missing}
           </span>
-        )) : texts.noWind}
+        )) : underMesh ? <small>{texts.underMesh}</small> : texts.noWind}
       </td>
     </>
   );
@@ -109,7 +109,8 @@ export function AloftSection({ point, day, timezone, now, top }: { point: Point;
               {day.hours.map((hour) => (
                 <tr key={hour.time}>
                   <th scope="row">{formatHour(hour.time, timezone)}</th>
-                  <Cells hour={byTime.get(hour.time)} winds={levels ? aroundTop(byTime.get(hour.time)?.winds ?? [], top.elevation!, answer.forecast.mesh) : []} />
+                  <Cells hour={byTime.get(hour.time)} winds={levels ? aroundTop(byTime.get(hour.time)?.winds ?? [], top.elevation!, answer.forecast.mesh) : []}
+                    underMesh={!!levels && allUnderMesh(byTime.get(hour.time)?.winds ?? [], answer.forecast.mesh)} />
                 </tr>
               ))}
             </tbody>

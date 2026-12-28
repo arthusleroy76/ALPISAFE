@@ -50,7 +50,7 @@ export const ensembleTexts = {
     `${cut === 1 ? "Sans le plus bas et le plus haut" : `Sans les ${cut} plus bas et les ${cut} plus hauts`} : de ${low} à ${high} cm.`,
   noSnow: (members: number, day: string) => `Aucun des ${members} scénarios ne donne de neige le ${day}. Ils peuvent se tromper ensemble.`,
   snowMesh: (elevation: string | null) => (elevation === null ? "Calculé pour une maille d’altitude inconnue." : `Calculé pour une maille à ${elevation} m.`),
-  snowLimits: "Ce n’est pas la hauteur au sol : le vent déplace la neige.",
+  snowLimits: "Ce n’est pas la hauteur au sol : le vent déplace la neige. Heure de calcul des scénarios de neige : non connue.",
   snowNone: "Neige fraîche : aucun scénario pour ce jour.",
   snowFailed: "Neige fraîche : les scénarios n’ont pas répondu pour ce jour.",
   warning: "Un écart entre scénarios n’est pas une probabilité vérifiée : les scénarios peuvent se tromper ensemble.",

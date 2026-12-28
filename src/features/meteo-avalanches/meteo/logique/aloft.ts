@@ -76,6 +76,12 @@ export function aroundTop(winds: LevelWind[], top: number, mesh: number | null):
   return above === -1 ? usable.slice(-1) : usable.slice(Math.max(above - 1, 0), above + 1);
 }
 
+/** Des niveaux sont servis, mais tous sous le relief moyen de la maille : la case vide doit le dire. */
+export function allUnderMesh(winds: LevelWind[], mesh: number | null): boolean {
+  const heights = winds.flatMap(({ height }) => (height === null ? [] : [height]));
+  return mesh !== null && heights.length > 0 && heights.every((height) => height < mesh);
+}
+
 /** `null` : le modèle ne donne pas cette valeur. Rien n'est complété. */
 export type AloftHour = {
   cloudLow: number | null; cloudMid: number | null; cloudHigh: number | null;

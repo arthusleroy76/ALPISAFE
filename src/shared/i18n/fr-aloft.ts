@@ -19,6 +19,7 @@ export const aloftTexts = {
   noElevation: "Altitude du point inconnue : pas de vent d’altitude.",
   from: "de",
   noWind: "—",
+  underMesh: "niveaux sous le relief de la maille",
   asking: "Demande en cours…",
   busy: "Trop de demandes pour le service météo gratuit. Attends un moment avant de recommencer.",
   outside: "Ce modèle ne couvre pas ce lieu : aucune valeur à afficher. Choisis un autre modèle.",

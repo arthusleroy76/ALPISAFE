@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ALOFT_MODELS, aloftUrls, aroundTop, highestElevation, parseAloft, windLevels } from "@/features/meteo-avalanches/meteo/logique/aloft";
+import { ALOFT_MODELS, allUnderMesh, aloftUrls, aroundTop, highestElevation, parseAloft, windLevels } from "@/features/meteo-avalanches/meteo/logique/aloft";
 import { fetchAloft } from "@/features/meteo-avalanches/meteo/donnees/weather";
 
 const POINT = { lat: 45.92, lng: 6.87 };
@@ -44,6 +44,15 @@ describe("les niveaux de pression autour du point haut", () => {
     const hour = [wind(850, 1500), wind(700, 3050), wind(600, null)];
     expect(levels(aroundTop(hour, 2500, 1700))).toEqual([700]);
     expect(levels(aroundTop(hour, 3500, null))).toEqual([700]);
+  });
+
+  it("dit quand aucun niveau n'est montré parce que tous sont sous le relief", () => {
+    const hour = [wind(850, 1500), wind(700, 3050)];
+    expect(allUnderMesh(hour, 3500)).toBe(true);
+    expect(allUnderMesh(hour, 2000)).toBe(false);
+    expect(allUnderMesh(hour, null)).toBe(false);
+    expect(allUnderMesh([wind(850, null)], 2000)).toBe(false);
+    expect(allUnderMesh([], 2000)).toBe(false);
   });
 
   it("lit le point haut de la trace, ou rien sans altitude", () => {

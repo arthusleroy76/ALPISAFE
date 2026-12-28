@@ -141,7 +141,10 @@ async function fetchSnow(get: (url: string) => Promise<Response>, base: string, 
   const days: SnowAnswer["days"] = {};
   try {
     for (const model of SNOW_MODELS) {
-      if (keys.every((key) => days[key])) break;
+      const first = keys.findIndex((key) => !days[key]);
+      if (first === -1) break;
+      // Portée trop courte pour le premier jour qui manque : la demande serait perdue.
+      if (first >= model.days) continue;
       const response = await get(snowUrl(base, point, model));
       const status = await refusal(response);
       if (status === "outside") continue;
