@@ -126,24 +126,24 @@ const BORDER = segmentsOf([[...OUTLINE, OUTLINE[0]]]);
 
 /** Distance au contour sous laquelle le bloc est proposé : le proposer à tort est le moindre mal. */
 const BORDER_M = 4000;
-/** Plus large que `BORDER_M`, en degrés de longitude comme de latitude : sert à écarter sans calculer. */
+/** Plus large que toute marge demandée (`BORDER_M` au plus), en degrés de longitude comme de latitude : sert à écarter sans calculer. */
 const BORDER_DEGREES = 0.06;
 
 const apart = ([a, b]: Segment, [c, d]: Segment, margin: number) =>
   Math.min(a.lat, b.lat) - margin > Math.max(c.lat, d.lat) || Math.max(a.lat, b.lat) + margin < Math.min(c.lat, d.lat) ||
   Math.min(a.lon, b.lon) - margin > Math.max(c.lon, d.lon) || Math.max(a.lon, b.lon) + margin < Math.min(c.lon, d.lon);
 
-export function inOutline({ lat, lon }: Position): boolean {
+function inOutline({ lat, lon }: Position): boolean {
   return BORDER.reduce((inside, [a, b]) => (a.lat > lat !== b.lat > lat && lon < a.lon + ((lat - a.lat) / (b.lat - a.lat)) * (b.lon - a.lon) ? !inside : inside), false);
 }
 
 /**
- * Le tracé entre-t-il en Suisse ou au Liechtenstein, ou passe-t-il à moins de 4 km ? Segments compris.
+ * Le tracé entre-t-il en Suisse ou au Liechtenstein, ou passe-t-il à moins de `meters` (4 km pour les fermetures) ? Segments compris.
  * Contour propre à cet usage (`swiss-outline.ts`), écarté de 1,5 km au plus de sa source.
  */
-export function entersSwitzerland(lines: Position[][]): boolean {
+export function entersSwitzerland(lines: Position[][], meters = BORDER_M): boolean {
   if (lines.some((line) => line.some(inOutline))) return true;
-  return segmentsOf(lines).some((segment) => BORDER.some((edge) => !apart(segment, edge, BORDER_DEGREES) && close(segment, edge, BORDER_M)));
+  return segmentsOf(lines).some((segment) => BORDER.some((edge) => !apart(segment, edge, BORDER_DEGREES) && close(segment, edge, meters)));
 }
 
 function touches(trace: Segment[], lines: Position[][], meters: number): boolean {

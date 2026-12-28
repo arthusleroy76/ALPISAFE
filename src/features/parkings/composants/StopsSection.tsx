@@ -12,10 +12,14 @@ import { haversineM } from "@/shared/trace/stats";
 import { frParkings, type Origin } from "@/shared/i18n/fr-parkings";
 import { frStops as t } from "@/shared/i18n/fr-arrets";
 import type { Parkings } from "./useParkings";
+import "./departures.css";
 
 /** Sans ce repli, un code introuvable (réseau coupé) ferait tomber tout le panneau. */
 const Missing = () => <p role="alert" className="notice">{t.departuresMissing}</p>;
-const Departures = dynamic(() => import("./Departures").catch(() => ({ default: Missing })));
+/** Sans `loading`, l'attente remonterait à la rubrique entière des parkings, qui disparaîtrait. */
+const Departures = dynamic(() => import("./Departures").catch(() => ({ default: Missing })), {
+  loading: () => <p role="status" className="hint">{t.departuresLoading}</p>,
+});
 
 /** Au-delà, la réponse ne vaut plus pour le centre de la carte. */
 const MOVED_M = 500;
@@ -24,9 +28,11 @@ const MOVED_M = 500;
 const PAGES_SHOWN = 3;
 
 function LinePages({ pages }: { pages: LinePage[] }) {
-  const items = pages.map(({ line, url }) => (
-    <p key={url} className="stop-links"><a href={url} target="_blank" rel="noopener noreferrer">{t.linePage.before(line)}</a>{t.linePage.after}</p>
-  ));
+  const items = pages.map(({ lines, url }) => {
+    const same = pages.filter((page) => page.lines.join() === lines.join());
+    const rank: [number, number] | undefined = same.length > 1 ? [same.findIndex((page) => page.url === url) + 1, same.length] : undefined;
+    return <p key={url} className="stop-links"><a href={url} target="_blank" rel="noopener noreferrer">{t.linePage.before(lines, rank)}</a>{t.linePage.after}</p>;
+  });
   return pages.length > PAGES_SHOWN ? <details><summary>{t.linePages(pages.length)}</summary>{items}</details> : items;
 }
 
@@ -48,7 +54,7 @@ function Item({ stop, origin, outingDate }: { stop: Stop; origin: Origin; outing
         <a href={`https://www.openstreetmap.org/${stop.type}/${stop.id}`} target="_blank" rel="noopener noreferrer">{t.link}</a>
       </div>
       {swiss && (
-        <button type="button" className="button button-quiet" aria-expanded={departures} aria-label={t.departuresFor(stop.name ?? t.unnamed)} onClick={() => setDepartures((open) => !open)}>
+        <button type="button" className="button button-quiet departure-toggle" aria-expanded={departures} aria-label={t.departuresFor(stop.name ?? t.unnamed)} onClick={() => setDepartures((open) => !open)}>
           {t.departures}
         </button>
       )}

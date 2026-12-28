@@ -322,3 +322,196 @@ test("arrêt suisse dans la synthèse de sortie : mêmes départs, au jour propo
   await expect(rubric).toContainText("Aucun départ renvoyé pour ce jour. Cela ne dit pas s’il en passe : vérifie auprès de l’exploitant.");
   expect(days[0]).toMatch(/^\d{4}-\d{2}-\d{2} 04:00$/);
 });
+
+type Board = (url: URL) => object | null;
+const horaire = "Arolla, poste";
+const row = (at: string, to: string, extra: object = {}) => ({ stop: { departure: `${at}:00+0100`, delay: null }, category: "B", number: "382", to, ...extra });
+const nextDayOf = (day: string) => new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
+
+/** `board` rend `null` pour un service en panne ; `hold` retient la première demande de tableau jusqu'à `release`. */
+async function swissService(page: Page, board: Board, { matched = true, hold = false } = {}) {
+  const sent: URL[] = [];
+  let release = () => {};
+  let waiting = hold ? new Promise<void>((done) => (release = done)) : null;
+  await page.route("https://transport.opendata.ch/**", async (route) => {
+    const url = new URL(route.request().url());
+    sent.push(url);
+    if (url.pathname.endsWith("/locations")) {
+      return route.fulfill({ json: { stations: matched ? [{ id: "1", name: horaire, icon: "bus", coordinate: { x: 46.0246, y: 7.4811 } }] : [] } });
+    }
+    if (waiting) {
+      const gate = waiting;
+      waiting = null;
+      await gate;
+    }
+    const answer = board(url);
+    return answer ? route.fulfill({ json: answer }) : route.fulfill({ status: 503, json: {} });
+  });
+  return { sent, release: () => release() };
+}
+async function openDepartures(page: Page) {
+  await openMap(page);
+  await openSearch(page, "Parkings");
+  const stops = section(page, "Transports en commun");
+  await stops.getByRole("button", { name: "Chercher les arrêts" }).click();
+  await stops.getByRole("button", { name: "Départs du jour : Arolla, poste" }).click();
+  return stops;
+}
+const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+
+for (const [label, late] of [["liste vide", { station: { name: horaire }, stationboard: [] }], ["échec", null]] as const) {
+  test(`départs : réponse en retard (${label}), rien sous un autre jour`, async ({ page }) => {
+    await swissStops(page);
+    const service = await swissService(page, (url) => {
+      const day = url.searchParams.get("datetime")!.slice(0, 10);
+      if (day === inDays(10)) return late;
+      return { station: { name: horaire }, stationboard: url.searchParams.get("type") ? [] : [row(`${day}T09:11`, "Les Haudères")] };
+    }, { hold: true });
+    const stops = await openDepartures(page);
+    const field = stops.getByLabel("Jour", { exact: true });
+    const ask = stops.getByRole("button", { name: /Demander les départs|Réessayer/ });
+    await field.fill(inDays(10));
+    await ask.click();
+    await expect.poll(() => service.sent.length).toBe(2);
+    await field.fill(inDays(20));
+    await ask.click();
+    await expect(stops.getByRole("list", { name: "Passages" })).toBeVisible();
+    service.release();
+    await page.waitForTimeout(1500);
+    await expect(stops.getByRole("list", { name: "Passages" })).toContainText("09:11");
+    await expect(stops).not.toContainText("Aucun départ renvoyé");
+    await expect(stops.getByRole("alert")).toHaveCount(0);
+
+    await field.fill(inDays(30));
+    await expect(stops.getByRole("list", { name: "Passages" })).toHaveCount(0);
+  });
+}
+
+test("départs : une date vide ou passée est refusée avec un message ; le bouton garde le focus", async ({ page }) => {
+  await swissStops(page);
+  const service = await swissService(page, () => ({ station: { name: horaire }, stationboard: [] }), { hold: true });
+  const stops = await openDepartures(page);
+  const field = stops.getByLabel("Jour", { exact: true });
+  const ask = stops.getByRole("button", { name: "Demander les départs" });
+  await expect(stops).toContainText("Journée comptée de 04:00 à 04:00 le lendemain, heure suisse.");
+  for (const value of [inDays(-3), ""]) {
+    await field.fill(value);
+    await expect(stops).toContainText("Choisis une date à partir du");
+    await ask.click({ force: true });
+    await expect(field).toHaveValue(value);
+  }
+  expect(service.sent).toEqual([]);
+  await field.fill(inDays(5));
+  await ask.focus();
+  await page.keyboard.press("Enter");
+  await expect(stops).toContainText("Demande à transport.opendata.ch");
+  await expect(ask).toBeFocused();
+  service.release();
+  // La réponse vide nomme son jour.
+  await expect(stops).toContainText("Aucun départ renvoyé pour ce jour");
+  await expect(stops).toContainText(/Passages du \S+ \d{1,2} \S+ \d{4}/);
+  await expect(ask).toBeFocused();
+  // Aligné à gauche, comme le reste de l'arrêt.
+  const toggle = (await stops.getByRole("button", { name: /Départs du jour/ }).boundingBox())!;
+  const item = (await stops.getByRole("list", { name: "Arrêts trouvés" }).locator(":scope > li").first().boundingBox())!;
+  expect(Math.abs(toggle.x - item.x)).toBeLessThan(2);
+});
+
+test("départs : le jour proposé suit la date de la sortie tant que la personne ne l'a pas changé", async ({ page }) => {
+  await swissStops(page);
+  const service = await swissService(page, () => ({ station: { name: horaire }, stationboard: [] }));
+  await openMap(page);
+  await importTrack(page, "montee-fictive.gpx");
+  await page.getByRole("tab", { name: "Organisation" }).click();
+  const synthesis = page.getByTestId("synthesis");
+  await synthesis.getByRole("button", { name: /^Synthèse de la sortie/ }).click();
+  const rubric = page.getByTestId("synthesis-parkings");
+  await rubric.getByRole("button", { name: /^Parkings et transports/ }).click();
+  await rubric.getByRole("button", { name: "Chercher les arrêts" }).click();
+  await rubric.getByRole("button", { name: "Départs du jour : Arolla, poste" }).click();
+  const field = rubric.getByLabel("Jour", { exact: true });
+  const date = page.getByLabel("Date de départ");
+  await date.fill(inDays(10));
+  await expect(field).toHaveValue(inDays(10));
+  await rubric.getByRole("button", { name: "Demander les départs" }).click();
+  await expect(rubric).toContainText("Aucun départ renvoyé");
+  expect(service.sent.at(-1)!.searchParams.get("datetime")).toBe(`${inDays(10)} 04:00`);
+  await date.fill(inDays(12));
+  await expect(field).toHaveValue(inDays(12));
+  await expect(rubric).not.toContainText("Aucun départ renvoyé");
+  await field.fill(inDays(3));
+  await date.fill(inDays(15));
+  await expect(field).toHaveValue(inDays(3));
+});
+
+test("départs : liste coupée, nuit suivante et passage supprimé se lisent", async ({ page }) => {
+  await swissStops(page);
+  await swissService(page, (url) => {
+    const from = url.searchParams.get("datetime")!.replace(" ", "T");
+    const day = from.slice(0, 10);
+    if (url.searchParams.get("type")) return { station: { name: horaire }, stationboard: [] };
+    // Un départ par minute à partir de 06:00, et un car de nuit.
+    const all = Array.from({ length: 400 }, (_, i) => row(`${day}T${String(6 + Math.floor(i / 60)).padStart(2, "0")}:${String(i % 60).padStart(2, "0")}`, `Terminus ${i}`, i === 0 ? { cancelled: true } : {}));
+    const night = row(`${nextDayOf(day)}T00:11`, "Sion");
+    return { station: { name: horaire }, stationboard: day === inDays(5) ? all.filter((r) => r.stop.departure >= from).slice(0, 101) : [all[0], night] };
+  });
+  const stops = await openDepartures(page);
+  const field = stops.getByLabel("Jour", { exact: true });
+  await field.fill(inDays(5));
+  await stops.getByRole("button", { name: "Demander les départs" }).click();
+  await expect(stops).toContainText("Liste coupée : à « Arolla, poste », des passages après 11:00 manquent.");
+  await field.fill(inDays(6));
+  await stops.getByRole("button", { name: "Demander les départs" }).click();
+  const passages = stops.getByRole("list", { name: "Passages" }).getByRole("listitem");
+  await expect(passages.first()).toContainText("supprimé");
+  await expect(passages.last()).toContainText("00:11 (nuit suivante)");
+});
+
+test("départs : aucun arrêt correspondant se dit, avec le jour ; en panne, le lien porte le nom", async ({ page }) => {
+  await swissStops(page);
+  await swissService(page, () => null, { matched: false });
+  const stops = await openDepartures(page);
+  await stops.getByRole("button", { name: "Demander les départs" }).click();
+  await expect(stops).toContainText("Aucun arrêt correspondant à moins de 50 m dans l’horaire suisse.");
+  await expect(stops).toContainText(/Passages du /);
+});
+
+test.describe("appareil réglé sur un autre fuseau", () => {
+  test.use({ timezoneId: "America/Montreal" });
+
+  test("à 00 h 30 en Suisse, le jour proposé est la veille et l'heure de la demande est suisse", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-01-16T23:30:00Z"));
+    await swissStops(page);
+    await swissService(page, () => ({ station: { name: horaire }, stationboard: [] }));
+    const stops = await openDepartures(page);
+    await expect(stops.getByLabel("Jour", { exact: true })).toHaveValue("2027-01-16");
+    await stops.getByRole("button", { name: "Demander les départs" }).click();
+    await expect(stops).toContainText("Demandé le 17/01 à 00 h 30.");
+  });
+});
+
+test.describe("code des départs en panne", () => {
+// Le service worker servirait le code depuis son cache, sans passer par la route coupée.
+test.use({ serviceWorkers: "block" });
+test("départs : pendant le chargement de leur code, la rubrique reste, et elle tient s'il échoue", async ({ page }) => {
+  await swissStops(page);
+  await openMap(page);
+  await openSearch(page, "Parkings");
+  const stops = section(page, "Transports en commun");
+  await stops.getByRole("button", { name: "Chercher les arrêts" }).click();
+  const list = stops.getByRole("list", { name: "Arrêts trouvés" });
+  await expect(list).toBeVisible();
+  let release = () => {};
+  const gate = new Promise<void>((done) => (release = done));
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await gate;
+    await route.abort();
+  });
+  await stops.getByRole("button", { name: "Départs du jour : Arolla, poste" }).click();
+  await expect(stops.getByRole("status").filter({ hasText: "Chargement" })).toBeVisible();
+  await expect(list).toBeVisible();
+  release();
+  await expect(stops.getByRole("alert")).toContainText("Ce bloc n’a pas pu être chargé");
+  await expect(list).toBeVisible();
+});
+});

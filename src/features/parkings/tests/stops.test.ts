@@ -153,9 +153,9 @@ describe("fiches de ligne", () => {
     parseStops({ elements: [busStop(1, 45.05), line(100, { ref: "350", ...tags }), member(1)] }, from, today)![0].pages;
 
   it("garde l'adresse url de la relation, à défaut son website", () => {
-    expect(pages({ url: "https://bus.example/lignes/350", website: "https://bus.example/autre" })).toEqual([{ line: "350", url: "https://bus.example/lignes/350" }]);
-    expect(pages({ website: "https://bus.example/350.pdf" })).toEqual([{ line: "350", url: "https://bus.example/350.pdf" }]);
-    expect(pages({ url: "https://bus.example/", website: "https://bus.example/?ligne=350" })).toEqual([{ line: "350", url: "https://bus.example/?ligne=350" }]);
+    expect(pages({ url: "https://bus.example/lignes/350", website: "https://bus.example/autre" })).toEqual([{ lines: ["350"], url: "https://bus.example/lignes/350" }]);
+    expect(pages({ website: "https://bus.example/350.pdf" })).toEqual([{ lines: ["350"], url: "https://bus.example/350.pdf" }]);
+    expect(pages({ url: "https://bus.example/", website: "https://bus.example/?ligne=350" })).toEqual([{ lines: ["350"], url: "https://bus.example/?ligne=350" }]);
   });
 
   it("écarte un domaine seul et ce qui n'est pas en http(s)", () => {
@@ -183,11 +183,29 @@ describe("fiches de ligne", () => {
       line(101, { ref: "1", url: "https://bus.example/1" }), member(2),
       line(102, { ref: "2", url: "https://bus.example/2" }), member(2),
     );
-    expect(stop.pages).toEqual([{ line: "1", url: "https://bus.example/1" }, { line: "2", url: "https://bus.example/2" }]);
+    expect(stop.pages).toEqual([{ lines: ["1"], url: "https://bus.example/1" }, { lines: ["2"], url: "https://bus.example/2" }]);
   });
 
-  it("dit la ligne, la source et la limite", () => {
-    expect(frStops.linePage.before("350") + frStops.linePage.after).toBe("Fiche de la ligne 350, déclarée dans OpenStreetMap : vérifie ses dates.");
+  it("nomme toutes les lignes d'une page partagée", () => {
+    const [stop] = parse(
+      busStop(1, 45.05),
+      line(100, { ref: "2", url: "https://bus.example/horaires" }), member(1),
+      line(101, { ref: "1", url: "https://bus.example/horaires" }), member(1),
+    );
+    expect(stop.pages).toEqual([{ lines: ["1", "2"], url: "https://bus.example/horaires" }]);
+  });
+
+  it("ne garde pas pour site un fichier d'une saison finie déclaré par une relation", () => {
+    const site = (website: string) => parse(busStop(1, 45.05), line(100, { ref: "1", website }), member(1))[0].website;
+    expect(site("https://bus.example/horaire_2024_25.pdf")).toBeNull();
+    expect(site("https://bus.example/horaire_2024_25.pdf; https://bus.example/")).toBe("https://bus.example/");
+  });
+
+  it("dit la ligne, la source et la limite, et distingue deux fiches d'une même ligne", () => {
+    const sentence = (lines: string[], rank?: [number, number]) => frStops.linePage.before(lines, rank) + frStops.linePage.after;
+    expect(sentence(["350"])).toBe("Fiche de la ligne 350, déclarée dans OpenStreetMap : vérifie ses dates.");
+    expect(sentence(["1", "2"])).toBe("Fiche des lignes 1, 2, déclarée dans OpenStreetMap : vérifie ses dates.");
+    expect(frStops.linePage.before(["350"], [2, 2])).toBe("Fiche de la ligne 350 (2 sur 2)");
   });
 });
 

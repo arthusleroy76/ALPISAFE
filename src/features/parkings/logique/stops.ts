@@ -16,7 +16,7 @@ const LINE_ROUTES = "bus|trolleybus|share_taxi|train|light_rail|tram|funicular|f
 
 export type StopKind = "station" | "halt" | "bus_station" | "lift" | "tram" | "ferry" | "bus";
 
-export type LinePage = { line: string; url: string };
+export type LinePage = { lines: string[]; url: string };
 
 export type Stop = LatLng & {
   /** Toutes les positions réunies sous cet arrêt (deux côtés d'une route), la plus proche d'abord. */
@@ -77,8 +77,9 @@ const KINDS: Array<[StopKind, (tags: Record<string, unknown>) => boolean]> = [
 
 const list = (value: unknown) => text(value).split(";").map((part) => part.trim()).filter(Boolean);
 const distinct = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
-/** Une clé peut porter plusieurs adresses (« a ; b ») : la première en http(s), clé par clé. */
-const webAddress = (...values: unknown[]) => values.flatMap(list).find((value) => /^https?:\/\/\S+$/i.test(value)) ?? null;
+/** Une clé peut porter plusieurs adresses (« a ; b ») : toutes celles en http(s), clé par clé. */
+const webAddresses = (...values: unknown[]) => values.flatMap(list).filter((value) => /^https?:\/\/\S+$/i.test(value));
+const webAddress = (...values: unknown[]) => webAddresses(...values)[0] ?? null;
 /** Saison écrite dans un nom de fichier : « 2024_25 », « 2025_2026 », « 2025-26 ». */
 const SEASON = /(?<!\d)20(\d\d)[-_](?:20)?(\d\d)(?!\d)/g;
 
@@ -87,6 +88,14 @@ function pastSeason(path: string, today: string) {
   const name = path.split("/").filter(Boolean).at(-1) ?? "";
   return [...name.replace(/%20/g, " ").matchAll(SEASON)].some(([, first, second]) => Number(second) === Number(first) + 1 && today > `20${second}-08-31`);
 }
+
+const staleFile = (value: string, today: string) => {
+  try {
+    return pastSeason(new URL(value).pathname, today);
+  } catch {
+    return true;
+  }
+};
 
 /** Une adresse réduite au domaine n'est pas la fiche d'une ligne : le site déclaré la couvre. */
 function linePage(value: string, today: string) {
@@ -131,9 +140,9 @@ function addLine(stop: Stop, tags: Record<string, unknown>, today: string) {
   if (label) stop.lines.push(label);
   stop.networks.push(...list(tags.network));
   stop.operators.push(...list(tags.operator));
-  stop.website ??= webAddress(tags["operator:website"], tags["network:website"], tags.website);
+  stop.website ??= webAddresses(tags["operator:website"], tags["network:website"], tags.website).find((value) => !staleFile(value, today)) ?? null;
   const url = [webAddress(tags.url), webAddress(tags.website)].find((value) => value !== null && linePage(value, today));
-  if (label && url) stop.pages.push({ line: label, url });
+  if (label && url) stop.pages.push({ lines: [label], url });
 }
 
 const sameStop = (kept: Stop, other: Stop) => {
@@ -142,8 +151,11 @@ const sameStop = (kept: Stop, other: Stop) => {
   return kept.name === other.name && kept.name !== null ? apart <= SAME_STOP_M : (kept.name === null || other.name === null) && apart <= SAME_PLATFORM_M;
 };
 
+/** Une page partagée nomme toutes ses lignes. */
 const byAddress = (pages: LinePage[]) =>
-  [...new Map(pages.map((page) => [page.url, page])).values()].sort((a, b) => a.line.localeCompare(b.line, "fr", { numeric: true }));
+  [...new Set(pages.map((page) => page.url))]
+    .map((url) => ({ url, lines: distinct(pages.filter((page) => page.url === url).flatMap((page) => page.lines)) }))
+    .sort((a, b) => a.lines[0].localeCompare(b.lines[0], "fr", { numeric: true }));
 
 /** `null` : réponse illisible, à ne pas confondre avec un secteur sans arrêt. `today` (AAAA-MM-JJ) écarte les fiches d'une saison finie. */
 export function parseStops(json: unknown, from: LatLng, today: string): Stop[] | null {

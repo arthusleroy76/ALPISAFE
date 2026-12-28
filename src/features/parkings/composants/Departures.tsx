@@ -1,13 +1,13 @@
 "use client";
 
 /** Départs suisses d'un arrêt. Chargé à l'appui sur « Départs du jour » ; rien ne part avant « Demander les départs ». */
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createDepartures, type Departures as Answer } from "@/features/parkings/donnees/departures";
-import { departureDay, swissToday, type Passage } from "@/features/parkings/logique/departures";
+import { departureDay, isDay, serviceToday, type Passage } from "@/features/parkings/logique/departures";
 import type { Stop } from "@/features/parkings/logique/stops";
 import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
+import { useNow } from "@/shared/hooks/useNow";
 import { frDepartures as t } from "@/shared/i18n/fr-departs";
-import "./departures.css";
 
 /** Une seule instance : les réponses restent en mémoire quand le bloc est refermé. */
 const find = createDepartures();
@@ -33,51 +33,79 @@ function Result({ answer }: { answer: Extract<Answer, { status: "ok" }> }) {
   return (
     <>
       <p className="hint">{t.stations(answer.stations)}</p>
+      {answer.cut.map(({ station, time, nextNight }) => <p key={station} className="notice">{t.cut(station, time, nextNight)}</p>)}
       {answer.passages.length === 0 ? <p role="status">{t.empty}</p> : (
-        <>
-          <p role="status">{t.heading(longDay(answer.day))}</p>
-          {answer.cut && <p className="notice">{t.cut}</p>}
-          <ul className="departure-list" aria-label={t.list}>
-            {answer.passages.map((passage) => (
-              <Row key={`${passage.at}-${passage.line}-${passage.to}-${passage.arrival}`} passage={passage} showStation={answer.stations.length > 1} />
-            ))}
-          </ul>
-        </>
+        <ul className="departure-list" aria-label={t.list}>
+          {answer.passages.map((passage) => (
+            <Row key={`${passage.at}-${passage.line}-${passage.to}-${passage.arrival}`} passage={passage} showStation={answer.stations.length > 1} />
+          ))}
+        </ul>
       )}
       <p className="hint">{t.planned}</p>
       <p className="hint">{t.booking}</p>
-      <p className="hint">{t.source(formatMoment(answer.askedAt / 1000, Intl.DateTimeFormat().resolvedOptions().timeZone))}</p>
+      <p className="hint">{t.source(formatMoment(answer.askedAt / 1000, "Europe/Zurich"))}</p>
     </>
   );
 }
 
+/** Sans nom, le lien mène à l'accueil des horaires et le dit. */
+function Elsewhere({ name }: { name: string | null | undefined }) {
+  return (
+    <p className="stop-links">
+      <a href={`https://search.ch/fahrplan/${encodeURIComponent(name ?? "")}`} target="_blank" rel="noopener noreferrer">{name ? t.elsewhere : t.elsewhereHome}</a>
+    </p>
+  );
+}
+
 export default function Departures({ stop, outingDate }: { stop: Stop; outingDate: string }) {
-  const [today] = useState(() => swissToday(Date.now()));
-  const [day, setDay] = useState(() => departureDay(outingDate, today));
-  const [shown, setShown] = useState<Answer | { status: "idle" | "asking" }>({ status: "idle" });
+  const today = serviceToday(useNow());
+  /** `null` tant que la personne n'a pas changé le jour : il suit alors la date de la sortie. */
+  const [chosen, setChosen] = useState<string | null>(null);
+  const day = chosen ?? departureDay(outingDate, today);
+  const valid = isDay(day) && day >= today;
+  /** Une réponse ne s'affiche que pour l'arrêt et le jour qu'elle a demandés. */
+  const wanted = `${stop.type}-${stop.id}|${day}`;
+  const [kept, setKept] = useState<{ for: string; answer: Answer | null } | null>(null);
+  const latest = useRef(0);
+  const current = kept?.for === wanted ? kept : null;
+  const asking = current !== null && current.answer === null;
+  const answer = current?.answer;
   const ask = async () => {
-    setShown({ status: "asking" });
-    setShown(await find(stop, day, today));
+    if (asking || !valid) return;
+    const request = (latest.current += 1);
+    setKept({ for: wanted, answer: null });
+    const found = await find(stop, day, serviceToday(Date.now()));
+    if (request === latest.current) setKept({ for: wanted, answer: found });
   };
   return (
     <div className="stack">
       <p className="hint">{t.sent}</p>
+      <div className="field">
+        <label>{t.day}<input type="date" min={today} value={day} aria-invalid={!valid} onChange={(event) => setChosen(event.target.value)} /></label>
+      </div>
+      {!valid && <p role="alert" className="field-error">{t.badDay(longDay(today))}</p>}
+      <p className="hint">{t.window}</p>
       <div className="row">
-        <label className="departure-day">{t.day} <input type="date" min={today} value={day} onChange={(event) => { setDay(event.target.value); setShown({ status: "idle" }); }} /></label>
-        <button type="button" className="button" disabled={shown.status === "asking"} onClick={() => void ask()}>
-          {shown.status === "failed" ? t.retry : t.ask}
+        {/* `aria-disabled` et non `disabled` : le bouton garde le focus pendant la demande. */}
+        <button type="button" className="button" aria-disabled={asking || !valid} onClick={() => void ask()}>
+          {answer?.status === "failed" ? t.retry : t.ask}
         </button>
       </div>
-      {shown.status === "asking" && <p role="status" className="hint">{t.asking}</p>}
-      {shown.status === "failed" && (
+      {asking && <p role="status" className="hint">{t.asking}</p>}
+      {answer && (
         <>
-          <p role="alert" className="notice">{t.failed}</p>
-          <p className="stop-links"><a href={`https://search.ch/fahrplan/${encodeURIComponent(stop.name ?? "")}`} target="_blank" rel="noopener noreferrer">{t.elsewhere}</a></p>
+          <p role="status">{t.heading(longDay(day))}</p>
+          {answer.status === "failed" && (
+            <>
+              <p role="alert" className="notice">{t.failed}</p>
+              <Elsewhere name={answer.stations?.[0] ?? stop.name} />
+            </>
+          )}
+          {answer.status === "unmatched" && <p role="status" className="notice">{t.unmatched}</p>}
+          {answer.status === "too-far" && <p role="status" className="notice">{t.tooFar}</p>}
+          {answer.status === "ok" && <Result answer={answer} />}
         </>
       )}
-      {shown.status === "unmatched" && <p role="status" className="notice">{t.unmatched}</p>}
-      {shown.status === "too-far" && <p role="status" className="notice">{t.tooFar}</p>}
-      {shown.status === "ok" && <Result answer={shown} />}
     </div>
   );
 }

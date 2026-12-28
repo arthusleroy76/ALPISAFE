@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDepartures } from "@/features/parkings/donnees/departures";
-import { departureDay, inSwitzerland, matchStations, MAX_PAGES, PAGE_SIZE, readBoard, tooFarAhead } from "@/features/parkings/logique/departures";
+import { departureDay, inSwitzerland, matchStations, MAX_PAGES, PAGE_SIZE, readBoard, serviceToday, tooFarAhead } from "@/features/parkings/logique/departures";
 import { parseStops, type Stop } from "@/features/parkings/logique/stops";
 import { frDepartures } from "@/shared/i18n/fr-departs";
 
@@ -57,6 +57,13 @@ describe("le bouton suisse", () => {
     // Chamonix, Aoste, Grenoble.
     for (const point of [{ lat: 45.9237, lng: 6.8694 }, { lat: 45.737, lng: 7.315 }, { lat: 45.19, lng: 5.72 }]) expect(inSwitzerland(point)).toBe(false);
   });
+
+  it("garde les arrêts de la frontière, à 2 km près du contour simplifié", () => {
+    // Chiasso gare, Gondo, Martina, hospice du Grand-Saint-Bernard, Campocologno.
+    for (const [lat, lng] of [[45.832, 9.031], [46.196, 8.14], [46.886, 10.464], [45.869, 7.17], [46.239, 10.144]]) {
+      expect(inSwitzerland({ lat, lng }), `${lat},${lng}`).toBe(true);
+    }
+  });
 });
 
 describe("appariement", () => {
@@ -69,6 +76,16 @@ describe("appariement", () => {
   it("tolère un type absent, écarte un résultat sans identifiant ou à plus de 50 m", () => {
     const json = { stations: [{ ...station("2", "Sans type"), icon: undefined }, station("3", "Type nul", 46.0246, 7.4811, null), { ...station("4", "Adresse"), id: null }, station("5", "Loin", 46.0252)] };
     expect(matchStations(json, { lat: 46.0246, lng: 7.4811 }, "bus")?.map((s) => s.id)).toEqual(["2", "3"]);
+  });
+
+  // Relevés du 28/12/2026 : nœuds OpenStreetMap `railway=station` + `station=funicular`, arrêts suisses classés « cableway ».
+  it("trouve la gare d'un funiculaire, classée « cableway » par le service", () => {
+    const sunnegga = { stations: [station("8530213", "Sunnegga", 46.0173, 7.769996, "cableway")] };
+    expect(matchStations(sunnegga, { lat: 46.0172947, lng: 7.7700623 }, "station")).toEqual([{ id: "8530213", name: "Sunnegga" }]);
+    const stoos = { stations: [station("8505090", "Schwyz Stoosbahn (Talstation)", 46.9912364, 8.6733895, "cableway")] };
+    expect(matchStations(stoos, { lat: 46.9912364, lng: 8.6733895 }, "halt")).toHaveLength(1);
+    expect(matchStations(stoos, { lat: 46.9912364, lng: 8.6733895 }, "lift")).toHaveLength(1);
+    expect(matchStations(stoos, { lat: 46.9912364, lng: 8.6733895 }, "bus")).toEqual([]);
   });
 
   it("rend null pour une réponse illisible", () => {
@@ -104,6 +121,31 @@ describe("date", () => {
   it("prend celle de la sortie, sinon aujourd'hui, jamais une date passée", () => {
     expect(departureDay("2027-01-16", TODAY)).toBe("2027-01-16");
     for (const outing of ["", "2026-12-01", "bientôt"]) expect(departureDay(outing, TODAY)).toBe(TODAY);
+  });
+
+  it("refuse une date vide ou passée, sans la remplacer ni rien demander", async () => {
+    const service = arolla([]);
+    for (const day of ["", "2026-12-27", "bientôt"]) expect(await service.find(stop(), day, TODAY), day).toEqual({ status: "bad-day" });
+    expect(service.asked).toHaveLength(0);
+  });
+
+  describe("sur un appareil réglé ailleurs qu'en Suisse", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("tient avant 04 h, heure suisse, la journée de la veille pour celle en cours", () => {
+      for (const zone of ["America/New_York", "Asia/Tokyo"]) {
+        vi.stubEnv("TZ", zone);
+        // 00 h 30, 03 h 59 puis 04 h 00 à Zurich, le 29/12.
+        expect(serviceToday(Date.parse("2026-12-28T23:30:00Z")), zone).toBe("2026-12-28");
+        expect(serviceToday(Date.parse("2026-12-29T02:59:00Z")), zone).toBe("2026-12-28");
+        expect(serviceToday(Date.parse("2026-12-29T03:00:00Z")), zone).toBe("2026-12-29");
+        // Heure d'été : 04 h à Zurich est à 02 h 00 UTC.
+        expect(serviceToday(Date.parse("2027-03-28T02:00:00Z")), zone).toBe("2027-03-28");
+        expect(serviceToday(Date.parse("2027-03-28T01:59:00Z")), zone).toBe("2027-03-27");
+      }
+    });
   });
 
   it("n'appelle pas le service au-delà de 80 jours", async () => {
@@ -149,10 +191,38 @@ describe("demandes au service", () => {
     expect(service.asked).toHaveLength(3);
   });
 
+  it("redemande le jour même après 2 minutes, et dès que le jour de la demande ou les positions changent", async () => {
+    let clock = Date.parse("2026-12-28T10:00:00Z");
+    let asked = 0;
+    const find = createDepartures({
+      provider, now: () => clock,
+      fetcher: async (address) => {
+        asked += 1;
+        return new Response(JSON.stringify(address.includes("/locations") ? { stations: [station("1", "Arolla, poste")] } : board("Arolla, poste", [])));
+      },
+    });
+    const count = async (at: Stop, day: string, today: string) => {
+      const before = asked;
+      await find(at, day, today);
+      return asked - before;
+    };
+    expect(await count(stop(), TODAY, TODAY)).toBe(3);
+    clock += 119_000;
+    expect(await count(stop(), TODAY, TODAY)).toBe(0);
+    clock += 2_000;
+    expect(await count(stop(), TODAY, TODAY)).toBe(3);
+    expect(await count(stop(), DAY, TODAY)).toBe(3);
+    clock += 600_000;
+    expect(await count(stop(), DAY, TODAY)).toBe(0);
+    expect(await count(stop(), DAY, "2026-12-29")).toBe(3);
+    const twoSides = stop({ positions: [{ lat: 46.0246, lng: 7.4811 }, { lat: 46.0247, lng: 7.4811 }] });
+    expect(await count(twoSides, DAY, "2026-12-29")).toBe(4);
+  });
+
   it("dit en échec une station nulle, un tableau absent, un service injoignable ou éteint", async () => {
     const matched = () => ({ stations: [station("1", "Arolla, poste")] });
     for (const answer of [{ station: null, stationboard: [] }, { station: { name: "Arolla, poste" } }]) {
-      expect(await fake(matched, () => answer).find(stop(), DAY, TODAY)).toEqual({ status: "failed" });
+      expect(await fake(matched, () => answer).find(stop(), DAY, TODAY)).toEqual({ status: "failed", stations: ["Arolla, poste"] });
     }
     expect(await createDepartures({ provider, fetcher: async () => { throw new TypeError("coupé"); } })(stop(), DAY, TODAY)).toEqual({ status: "failed" });
     expect(await createDepartures({ provider, fetcher: async () => new Response("{}", { status: 429 }) })(stop(), DAY, TODAY)).toEqual({ status: "failed" });
@@ -186,7 +256,7 @@ describe("liste coupée", () => {
     const service = many(150);
     const result = await found(service);
     expect(result.passages).toHaveLength(150);
-    expect(result.cut).toBe(false);
+    expect(result.cut).toEqual([]);
     expect(service.asked[2].searchParams.get("datetime")).toBe(at(PAGE_SIZE).replace("T", " "));
   });
 
@@ -194,15 +264,31 @@ describe("liste coupée", () => {
     for (const extra of [0, 1, 2]) {
       const service = many(500, extra);
       const result = await found(service);
-      expect(result.cut, `${extra}`).toBe(true);
+      expect(result.cut, `${extra}`).toEqual([{ station: "Sion", time: expect.stringMatching(/^\d{2}:\d{2}$/), nextNight: false }]);
       expect(service.asked.filter((url) => url.searchParams.get("id") && url.searchParams.get("type") !== "arrival")).toHaveLength(MAX_PAGES);
     }
+  });
+
+  it("dit quel arrêt est coupé et à partir de quelle heure, quand un autre va plus loin", async () => {
+    const service = fake(
+      () => ({ stations: [station("1", "A"), station("2", "B")] }),
+      (url) => {
+        const north = url.searchParams.get("id") === "2";
+        if (url.searchParams.get("type") === "arrival") return board(north ? "B" : "A", []);
+        if (north) return board("B", [{ at: `${DAY}T23:00` }]);
+        const from = url.searchParams.get("datetime")!.replace(" ", "T");
+        return board("A", Array.from({ length: 500 }, (_, i) => ({ at: at(i), number: String(i) })).filter((row) => row.at >= from).slice(0, 101));
+      },
+    );
+    const result = await found(service);
+    expect(result.cut).toEqual([{ station: "A", time: at(300).slice(11), nextNight: false }]);
+    expect(frDepartures.cut("A", "11:00", false)).toBe("Liste coupée : à « A », des passages après 11:00 manquent.");
   });
 
   it("ne tient pas pour coupée une page pleine qui sort de la journée", async () => {
     const rows = [...Array.from({ length: 99 }, (_, i) => ({ at: at(i), number: String(i) })), { at: "2027-01-17T05:00" }];
     const result = await found(arolla(rows));
-    expect(result.cut).toBe(false);
+    expect(result.cut).toEqual([]);
     expect(result.passages).toHaveLength(99);
   });
 });

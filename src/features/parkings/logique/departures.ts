@@ -2,7 +2,7 @@
  * Départs d'un arrêt suisse (transport.opendata.ch). Les heures sont lues telles que le service les écrit,
  * à l'heure suisse : aucune conversion, la nuit du changement d'heure comprise.
  */
-import { inOutline } from "@/features/itineraires/logique/closures";
+import { entersSwitzerland } from "@/features/itineraires/logique/closures";
 import type { LatLng } from "@/features/parkings/logique/parkings";
 import type { StopKind } from "@/features/parkings/logique/stops";
 import { number, object, text } from "@/shared/validation/read";
@@ -22,13 +22,16 @@ export type Station = { id: string; name: string };
 export type Call = { at: string; line: string; to: string; cancelled: boolean; delayMin: number | null };
 export type Passage = Call & { time: string; nextNight: boolean; arrival: boolean; station: string };
 
-/** Contour simplifié (1,4 km au plus d'écart) : près de la frontière, l'appariement à 50 m tranche. */
-export const inSwitzerland = ({ lat, lng }: LatLng) => inOutline({ lat, lon: lng });
+/** Le contour est simplifié (1,4 km au plus d'écart) : un arrêt à moins de 2 km garde son bouton. */
+const BORDER_MARGIN_M = 2000;
+/** Près de la frontière, c'est l'appariement à 50 m qui dit si l'arrêt est dans l'horaire suisse. */
+export const inSwitzerland = ({ lat, lng }: LatLng) => entersSwitzerland([[{ lat, lon: lng }]], BORDER_MARGIN_M);
 
 /** Valeurs de `icon` compatibles avec chaque type d'arrêt d'OpenStreetMap ; un `icon` absent est toléré. */
 const ICONS: Record<StopKind, string[]> = {
-  station: ["train"],
-  halt: ["train"],
+  // Le service classe des funiculaires « cableway » (Sunnegga, Stoos), dessinés comme des gares dans OpenStreetMap.
+  station: ["train", "cableway"],
+  halt: ["train", "cableway"],
   bus_station: ["bus", "tram"],
   bus: ["bus", "tram"],
   tram: ["tram", "bus"],
@@ -78,13 +81,17 @@ export function readBoard(json: unknown): { name: string; passages: Call[] } | n
 }
 
 const DAY_MS = 86_400_000;
-const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
-export const nextDay = (day: string) => new Date(Date.parse(day) + DAY_MS).toISOString().slice(0, 10);
+export const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+const shift = (day: string, days: number) => new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10);
+export const nextDay = (day: string) => shift(day, 1);
 
-/** La date de la sortie, sinon aujourd'hui : jamais une date passée. */
+/** Le jour proposé : la date de la sortie, sinon la journée en cours. */
 export const departureDay = (outingDate: string, today: string) => (isDay(outingDate) && outingDate >= today ? outingDate : today);
 
 export const tooFarAhead = (day: string, today: string) => (Date.parse(day) - Date.parse(today)) / DAY_MS > HORIZON_DAYS;
 
-/** La date du jour en Suisse. */
-export const swissToday = (now: number) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich" }).format(now);
+/** La journée en cours en Suisse : avant 04 h, c'est encore celle de la veille. */
+export function serviceToday(now: number) {
+  const [day, time] = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Zurich", dateStyle: "short", timeStyle: "short" }).format(now).split(" ");
+  return time < DAY_STARTS ? shift(day, -1) : day;
+}
