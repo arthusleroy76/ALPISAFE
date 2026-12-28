@@ -1,9 +1,8 @@
 /** Annonces de circulation de la province de Bolzano (Open Data Hub, CC0 écrite sur chaque annonce). */
 import { number, object, text } from "@/shared/validation/read";
-import { isOver, type NatureKey, type RoadEvent } from "@/features/routes-et-cols/logique/events";
+import { clip, isOver, type NatureKey, type RoadEvent } from "@/features/routes-et-cols/logique/events";
 
 const DAY_MS = 86_400_000;
-const TEXT_MAX = 400;
 const FIELDS = "Id,Active,Detail,Geo,TagIds,StartTime,EndTime,LastChange,LicenseInfo";
 
 /** Sans filtre de dates, la réponse rend des années d'historique marquées actives. La veille en marge : les fins à la journée. */
@@ -20,6 +19,11 @@ const BY_TAG: Array<[string, NatureKey]> = [
 /** Le type seul se trompe : des fermetures d'hiver sont codées en simple gêne ou en alternat. */
 const WINTER = /WINTERSPERRE|CHIUSURA INVERNALE/i;
 const NIGHT = /NACHTSPERRE|CHIUSURA NOTTURNA/i;
+/** Annonces qui ne parlent que de vélo : AlpiSafe ne les reprend pas, et l'écran le dit. */
+const CYCLING = [
+  /^\s*((il|i|la|le|sul|sulla|sui|lungo il|lungo la) )?(percors[oi] |pist[ae] |ret[ei] )?ciclabil/i,
+  /^\s*((die|der|das|den|auf der|auf dem|auf den|entlang der|entlang des) )?(übergemeindlichen )?rad(route|routen|weg|wege|wegenetz)\b/i,
+];
 /** Une annonce « aucune limitation » se lirait comme un feu vert. */
 const NOTHING = /^\s*(nessuna limitazione|keine beschränkungen)\.?\s*$/i;
 
@@ -27,7 +31,8 @@ function natures(tags: string[], both: string): NatureKey[] {
   const read: NatureKey[] = [];
   if (WINTER.test(both)) read.push("winterClosed");
   if (NIGHT.test(both)) read.push("nightClosed");
-  if (read.length) return read;
+  // Hors annonce de fermeture ou de col, ces mots viennent d'un bulletin qui passe plusieurs cols en revue.
+  if (read.length) return tags.some((tag) => tag === "traffic-event:closure" || tag === "traffic-event:mountain-pass") ? read : ["severalPasses"];
   const found = BY_TAG.find(([tag]) => tags.includes(`traffic-event:${tag}`));
   return [found ? found[1] : "other"];
 }
@@ -46,7 +51,7 @@ function readItem(raw: unknown): RoadEvent | null {
   const lat = number(position.Latitude);
   const lng = number(position.Longitude);
   const written = italian || german;
-  if (item.Active === false || object(item.LicenseInfo).License !== "CC0" || lat === null || lng === null || !written || NOTHING.test(written)) return null;
+  if (item.Active === false || object(item.LicenseInfo).License !== "CC0" || lat === null || lng === null || !written || NOTHING.test(written) || CYCLING.some((start) => start.test(written))) return null;
   const tags = Array.isArray(item.TagIds) ? item.TagIds.map(text) : [];
   const endAt = instant(item.EndTime);
   return {
@@ -55,7 +60,7 @@ function readItem(raw: unknown): RoadEvent | null {
     natures: natures(tags, `${italian} ${german}`),
     road: null,
     place: null,
-    text: written.replace(/\s+/g, " ").slice(0, TEXT_MAX),
+    text: [clip(written.replace(/\s+/g, " ").trim())],
     lang: italian ? "it" : "de",
     start: instant(item.StartTime),
     // Une fin à minuit UTC n'est qu'une date : la journée entière compte.
@@ -76,7 +81,7 @@ export function parseBolzano(json: unknown, now: number): RoadEvent[] | null {
   for (const raw of Items) {
     const event = readItem(raw);
     // La même annonce météo revient à plusieurs identifiants.
-    if (event && !isOver(event, now)) kept.set(`${event.text}|${event.points[0].lat},${event.points[0].lng}`, event);
+    if (event && !isOver(event, now)) kept.set(`${event.text}|${event.points[0].lat},${event.points[0].lng}|${event.start}|${event.end}`, event);
   }
   return [...kept.values()];
 }

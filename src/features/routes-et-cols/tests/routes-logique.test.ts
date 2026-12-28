@@ -11,6 +11,25 @@ const file = (name: string) => readFileSync(path.join(__dirname, "../../../../te
 const NOW = Date.parse("2026-12-28T03:00:00+01:00");
 const iseran = { lat: 45.42, lng: 7.03 };
 
+/** Enregistrement DATEX fabriqué, à la forme du fichier réel. */
+function record({ text = "Texte fictif.", lat = 45.42, end = "2027-05-28T10:00:00+02:00" as string | null, management = "" } = {}) {
+  return `<situationRecord xsi:type="ns2:ConstructionWorks"><validity><validityTimeSpecification><overallStartTime>2026-11-05T13:00:00+01:00</overallStartTime>${end ? `<overallEndTime>${end}</overallEndTime>` : ""}</validityTimeSpecification></validity><generalPublicComment><comment><values><value lang="fr">${text}</value></values></comment><commentType>description</commentType></generalPublicComment><groupOfLocations><tpegPointLocation><point><pointCoordinates><latitude>${lat}</latitude><longitude>7.03</longitude></pointCoordinates></point></tpegPointLocation></groupOfLocations>${management}</situationRecord>`;
+}
+const bison = (...records: string[]) => parseBisonFute(`<Envelope><Body><d2LogicalModel><payloadPublication><publicationTime>2026-12-28T02:00:00+01:00</publicationTime><situation id="S1">${records.join("")}</situation></payloadPublication></d2LogicalModel></Body></Envelope>`, NOW)!.events;
+const lifecycle = (tag: "end" | "cancel") => `<management><lifeCycleManagement><${tag}>true</${tag}></lifeCycleManagement></management>`;
+
+/** Annonce fabriquée, à la forme d'Open Data Hub. */
+function announcement({ id = "a", it = "Testo fittizio." as string | null, de = "Fiktiver Text." as string | null, tags = ["closure"], start = "2026-12-01T23:00:00Z", end = null as string | null, license = "CC0", active = true, lat = 46.5 } = {}) {
+  return {
+    Id: id, Active: active, TagIds: tags.map((tag) => `traffic-event:${tag}`), StartTime: start, EndTime: end, LastChange: "2026-12-20T09:00:00Z",
+    LicenseInfo: { License: license }, Geo: { position: { Latitude: lat, Longitude: 11.35 } }, Detail: { it: { BaseText: it }, de: { BaseText: de } },
+  };
+}
+const bolzano = (...items: object[]) => parseBolzano({ TotalPages: 1, Items: items }, NOW)!;
+
+const segment = (road: string, lat: number, date = "2025-01-01", periods = '[{"cycle": "Hiver"}]') =>
+  ({ geometry: { coordinates: [[7.03, lat]] }, properties: { cpx_numero: road, periode_de_fermeture: periods, date_modification: `${date}T00:00:00Z` } });
+
 describe("Bison Futé", () => {
   const read = parseBisonFute(file("bison-fute.xml"), NOW)!;
 
@@ -19,7 +38,7 @@ describe("Bison Futé", () => {
   });
 
   it("écarte les événements finis et réunit les enregistrements jumeaux d'une situation", () => {
-    expect(read.events.some((event) => event.text?.includes("Glandon"))).toBe(false);
+    expect(read.events.some((event) => event.text.join().includes("Glandon"))).toBe(false);
     const col = read.events.filter((event) => event.road === "D902");
     expect(col).toHaveLength(1);
     expect(col[0]).toMatchObject({
@@ -28,7 +47,7 @@ describe("Bison Futé", () => {
       published: expect.any(Number),
     });
     expect(col[0].place).toContain("Val-d'Isère");
-    expect(col[0].text).toContain("Fermeture du col de l'Iseran");
+    expect(col[0].text.join()).toContain("Fermeture du col de l'Iseran");
     expect(col[0].points[0]).toEqual({ lat: 45.420246, lng: 7.0285635 });
   });
 
@@ -42,7 +61,7 @@ describe("Bison Futé", () => {
   it("lit le texte d'une « mesure de circulation » qui coupe la route, et garde une fin absente", () => {
     const gorges = read.events.find((event) => event.road === "D1212" && event.natures.includes("closed"))!;
     expect(gorges.end).toBeNull();
-    expect(gorges.text).not.toContain("La mesure est obligatoire");
+    expect(gorges.text.join()).not.toContain("La mesure est obligatoire");
   });
 
   it("garde les créneaux écrits par l'émetteur", () => {
@@ -59,14 +78,14 @@ describe("Province de Bolzano", () => {
   const events = parseBolzano(JSON.parse(file("bolzano.json")), NOW)!;
 
   it("lit le texte, pas seulement le type, pour une fermeture d'hiver", () => {
-    const col = events.find((event) => event.text?.includes("Timmels"))!;
+    const col = events.find((event) => event.text.join().includes("Timmels"))!;
     expect(col).toMatchObject({ source: "bolzano", lang: "it", natures: ["winterClosed"], end: null, road: null });
     expect(col.points).toEqual([{ lat: 46.8825050937863, lng: 11.1133554166593 }]);
     expect(col.published).toBe(Date.parse("2026-11-26T09:40:00.3598326+00:00"));
   });
 
   it("ne relaie pas « aucune limitation » et écarte les annonces finies", () => {
-    expect(events.some((event) => event.text?.includes("Nessuna limitazione"))).toBe(false);
+    expect(events.some((event) => event.text.join().includes("Nessuna limitazione"))).toBe(false);
     expect(events.some((event) => event.natures.includes("accident"))).toBe(false);
   });
 
@@ -98,7 +117,42 @@ describe("fermetures saisonnières de la BD TOPO", () => {
   });
 
   it("écarte les mentions de péage, qui ne sont pas des fermetures", () => {
-    expect(JSON.stringify(closures.list)).not.toContain("péage");
+    const near = parseClosures(JSON.parse(file("ign-fermetures.json")), { lat: 45.38, lng: 7.09 })!;
+    expect(near.list).toEqual([]);
+    const both = parseClosures({ features: [segment("D1", 45.42, "2025-01-01", '[{"cycle": "été", "restriction": "péage"}, {"cycle": "Hiver"}]')] }, iseran)!;
+    expect(both.list.map((closure) => closure.periods)).toEqual([[{ cycle: "Hiver" }]]);
+  });
+
+  it("trie par distance et s'arrête au rayon", () => {
+    const list = parseClosures({ features: [segment("LOIN", 45.6), segment("HORS", 45.8), segment("PRES", 45.43)] }, iseran)!.list;
+    expect(list.map((closure) => closure.road)).toEqual(["PRES", "LOIN"]);
+  });
+
+  it("garde le tronçon le plus proche et la date la plus récente d'une route", () => {
+    for (const order of [[segment("D1", 45.6, "2026-09-18"), segment("D1", 45.42, "2023-08-26")], [segment("D1", 45.42, "2023-08-26"), segment("D1", 45.6, "2026-09-18")]]) {
+      const [only, ...others] = parseClosures({ features: order }, iseran)!.list;
+      expect(others).toEqual([]);
+      expect(only.distanceM).toBeLessThan(1);
+      expect(only.modified).toBe("2026-09-18");
+    }
+  });
+
+  it("garde le texte « activité » de l'IGN avec la période", () => {
+    const [only] = parseClosures({ features: [segment("D1", 45.42, "2025-01-01", '[{"cycle": "Hiver", "activite": "sauf riverains"}]')] }, iseran)!.list;
+    expect(frRoutes.period(only.periods[0])).toBe("hiver, dates non précisées (sauf riverains)");
+  });
+
+  it("écrit les codes en H et en J tels quels, sans perdre le cycle", () => {
+    expect(frRoutes.period({ cycle: "Hiver", periode: "H09h30-H18h30" })).toBe("hiver, H09h30-H18h30 (code de l’IGN)");
+    expect(frRoutes.period({ cycle: "haute saison été", periode: "J7H09h00-H18h00", debut: "M4D1", fin: "M9D15" })).toBe("haute saison été, J7H09h00-H18h00 (code de l’IGN), du 1er avril au 15 septembre");
+    expect(frRoutes.period({ periode: "J7H09h00-H18h00" })).toBe("J7H09h00-H18h00 (code de l’IGN)");
+  });
+
+  it("écrit les heures « de … à », les élisions, et jamais « undefined »", () => {
+    expect(frRoutes.period({ periode: "jours fériés", debut: "8h00", fin: "20h00" })).toBe("jours fériés, de 8h00 à 20h00");
+    expect(frRoutes.period({ cycle: "Hiver", periode: "M10-M5" })).toBe("hiver, d’octobre à mai");
+    expect(frRoutes.period({ periode: "M4-M8" })).toBe("période, d’avril à août");
+    expect(frRoutes.period({ periode: "M8-M10" })).toBe("période, d’août à octobre");
   });
 
   it("dit les périodes en français, sans inventer de date", () => {
@@ -122,6 +176,88 @@ describe("fermetures saisonnières de la BD TOPO", () => {
     expect(filter).toContain("periode_de_fermeture IS NOT NULL");
     expect(filter).toContain("nature LIKE 'Route%'");
     expect(filter).toContain("BBOX(geometrie,6.64,45.15,7.41,45.69,'CRS:84')");
+  });
+});
+
+describe("corrections après relecture", () => {
+  it("écarte un enregistrement que l'émetteur déclare terminé ou annulé, sans perdre ses voisins", () => {
+    expect(bison(record({ management: lifecycle("end"), end: null }))).toEqual([]);
+    expect(bison(record({ management: lifecycle("cancel") }))).toEqual([]);
+    const [kept] = bison(record({ text: "Fini.", management: lifecycle("end") }), record({ text: "Toujours là." }));
+    expect(kept.text).toEqual(["Toujours là."]);
+  });
+
+  it("garde chaque texte différent d'une situation, sans répéter un texte contenu dans un autre", () => {
+    const [event] = bison(record({ text: "Route fermée." }), record({ text: "Bretelle fermée." }), record({ text: "Route fermée. Déviation par la D1." }), record({ text: "Bretelle fermée." }));
+    expect(event.text).toEqual(["Route fermée. Déviation par la D1.", "Bretelle fermée."]);
+  });
+
+  it("réunit les points de jumeaux à deux endroits", () => {
+    const [event, ...others] = bison(record({ lat: 45.42 }), record({ lat: 45.5 }));
+    expect(others).toEqual([]);
+    expect(event.points.map((point) => point.lat)).toEqual([45.42, 45.5]);
+  });
+
+  it("garde 1 500 caractères, puis coupe au mot et le dit", () => {
+    const long = "mot ".repeat(500).trim();
+    for (const event of [bison(record({ text: long }))[0], bolzano(announcement({ it: long }))[0]]) {
+      expect(event.text[0].endsWith("mot… (texte coupé)")).toBe(true);
+      expect(event.text[0].length).toBeLessThanOrEqual(1520);
+    }
+    const whole = "a".repeat(1500);
+    expect(bison(record({ text: whole }))[0].text).toEqual([whole]);
+  });
+
+  it("ne dit « fermeture d'hiver ou de nuit » que d'une annonce de fermeture ou de col, sinon « plusieurs cols »", () => {
+    const both = "CHIUSURA NOTTURNA al Giovo. CHIUSURA INVERNALE allo Stelvio.";
+    expect(bolzano(announcement({ it: both, tags: ["closure"] }))[0].natures).toEqual(["winterClosed", "nightClosed"]);
+    expect(bolzano(announcement({ it: both, tags: ["mountain-pass"] }))[0].natures).toEqual(["winterClosed", "nightClosed"]);
+    const [bulletin] = bolzano(announcement({ it: both, tags: ["current", "weather-related"] }));
+    expect(bulletin.natures).toEqual(["severalPasses"]);
+    expect(bulletin.text).toEqual([both]);
+  });
+
+  it("lit la fermeture de nuit et l'allemand seul", () => {
+    const [night] = bolzano(announcement({ it: null, de: "Der Pass hat NACHTSPERRE." }));
+    expect(night).toMatchObject({ natures: ["nightClosed"], lang: "de", text: ["Der Pass hat NACHTSPERRE."] });
+    expect(bolzano(announcement({ it: null, de: "WINTERSPERRE." }))[0].natures).toEqual(["winterClosed"]);
+  });
+
+  it("écarte les annonces qui commencent par une piste cyclable, pas celles qui parlent d'abord d'une route", () => {
+    for (const it of ["Il percorso ciclabile nr. 1 è CHIUSO.", "Sul percorso ciclabile nr. 3 lavori.", "Sulla rete ciclabile sovracomunale niente servizio invernale.", "La pista ciclabile è chiusa."]) {
+      expect(bolzano(announcement({ it })), it).toEqual([]);
+    }
+    for (const de of ["Die Radroute Nr. 1 ist GESPERRT.", "Auf der Radroute Nr. 3 Arbeiten.", "Auf den übergemeindlichen Radrouten kein Winterdienst."]) {
+      expect(bolzano(announcement({ it: null, de })), de).toEqual([]);
+    }
+    expect(bolzano(announcement({ it: "La SS38 è chiusa, anche il percorso ciclabile." }))).toHaveLength(1);
+  });
+
+  it("n'écarte que les licences autres que CC0, les inactives et les vrais doublons", () => {
+    expect(bolzano(announcement({ license: "CC-BY" }))).toEqual([]);
+    expect(bolzano(announcement({ active: false }))).toEqual([]);
+    expect(bolzano(announcement({ id: "a" }), announcement({ id: "b" }))).toHaveLength(1);
+    const now = announcement({ id: "a", end: "2026-12-31T00:00:00Z" });
+    const later = announcement({ id: "b", start: "2027-01-09T23:00:00Z", end: "2027-01-20T00:00:00Z" });
+    expect(bolzano(now, later).map((event) => event.id)).toEqual(["a", "b"]);
+  });
+
+  it("renvoie en fin de liste une vieille annonce sans fin qui n'est pas une fermeture", () => {
+    const from = { lat: 46.5, lng: 11.35 };
+    const events = bolzano(
+      announcement({ id: "vieille", it: "Divieto ai rimorchi.", tags: ["mountain-pass"], start: "2011-10-16T22:00:00Z", lat: 46.5 }),
+      announcement({ id: "vieille-fermeture", it: "Strada chiusa.", start: "2011-10-16T22:00:00Z", lat: 46.55 }),
+      announcement({ id: "recente", it: "Lavori.", tags: ["road-work"], lat: 46.6 }),
+      announcement({ id: "vieille-bornee", it: "Lavori lunghi.", tags: ["road-work"], start: "2024-01-01T00:00:00Z", end: "2027-11-30T00:00:00Z", lat: 46.65 }),
+    );
+    expect(nearbyEvents(events, from, NOW).map((event) => event.id)).toEqual(["vieille-fermeture", "recente", "vieille-bornee", "vieille"]);
+  });
+
+  it("trie sur le point le plus proche de chaque événement", () => {
+    const events = [bison(record({ lat: 45.55 }))[0], { ...bison(record({ lat: 45.5 }))[0], id: "deux-points", points: [{ lat: 45.65, lng: 7.03 }, { lat: 45.43, lng: 7.03 }] }];
+    const near = nearbyEvents(events, iseran, NOW);
+    expect(near.map((event) => event.id)).toEqual(["deux-points", events[0].id]);
+    expect(near[0].distanceM).toBeLessThan(1500);
   });
 });
 

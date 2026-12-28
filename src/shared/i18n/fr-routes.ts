@@ -14,20 +14,28 @@ function date(value: string) {
   return day ? dayOfMonth(day, month) : MONTHS[month - 1];
 }
 
+const of = (word: string) => (/^[ao]/.test(word) ? `d’${word}` : `de ${word}`);
+
 function range(from: string, to: string) {
   const [start, end] = [date(from), date(to)];
-  if (MONTHS.includes(start)) return `de ${start} à ${end}`;
-  return /^\d/.test(start) ? `du ${start} au ${end}` : `de ${start} à ${end}`;
+  if (MONTHS.includes(start)) return `${of(start)} à ${end}`;
+  // « 1er avril » prend « du … au » ; une heure ou un jour de semaine, « de … à ».
+  return /^\d(?!\d?h)/.test(start) ? `du ${start} au ${end}` : `de ${start} à ${end}`;
 }
 
-function period({ cycle, periode, debut, fin }: Period) {
+/** Codes de jours et d'heures de l'IGN (« J6-J7 », « H09h30-H18h30 ») : repris tels quels, jamais interprétés. */
+function named({ cycle, periode, debut, fin }: Period) {
+  const dates = debut && fin ? range(debut, fin) : null;
+  if (periode && /^[HJ]\d/.test(periode)) return [cycle?.toLowerCase(), `${periode} (code de l’IGN)`, dates].filter(Boolean).join(", ");
   const coded = /^(M\d+D?\d*)-(M\d+D?\d*)$/.exec(periode ?? "");
   const name = (coded ? cycle : periode ?? cycle)?.toLowerCase();
-  if (coded) return `${name}, ${range(coded[1], coded[2])}`;
-  if (debut && fin) return `${name ?? "période"}, ${range(debut, fin)}`;
+  if (coded) return `${name ?? "période"}, ${range(coded[1], coded[2])}`;
+  if (dates) return `${name ?? "période"}, ${dates}`;
   if (name === "hiver") return "hiver, dates non précisées";
-  return /^J\d/.test(periode ?? "") ? `${cycle?.toLowerCase() ?? "période"}, ${periode} (code de l’IGN)` : name ?? "période non précisée";
+  return name ?? "période non précisée";
 }
+
+const period = (read: Period) => (read.activite ? `${named(read)} (${read.activite})` : named(read));
 
 const natures: Record<NatureKey, string> = {
   winterClosed: "Fermeture hivernale", closed: "Route fermée ou coupée", nightClosed: "Fermeture de nuit", laneClosed: "Voie fermée",
@@ -36,7 +44,7 @@ const natures: Record<NatureKey, string> = {
   works: "Travaux", stoppedVehicle: "Véhicule immobilisé", accident: "Accident", snowBlocked: "Neige sur la route, passage impossible",
   weather: "Conditions météo sur la route", rockfall: "Éboulement", subsidence: "Affaissement", surface: "Chaussée abîmée",
   obstacle: "Obstacle sur la route", animals: "Animaux sur la route", overtaking: "Interdiction de dépasser", event: "Manifestation",
-  pass: "Col ou route de montagne", roadState: "État de la route", restriction: "Restriction de circulation",
+  pass: "Col ou route de montagne", severalPasses: "État de plusieurs cols", roadState: "État de la route", restriction: "Restriction de circulation",
   hindrance: "Gêne à la circulation", other: "Mesure de circulation",
 };
 
@@ -61,7 +69,8 @@ export const frRoutes = {
   },
   bolzano: {
     title: "Annonces de la province de Bolzano",
-    note: "Textes de l’émetteur, en italien ou en allemand.",
+    note: "Textes de l’émetteur, en italien ou en allemand. Les annonces sur les pistes cyclables ne sont pas reprises.",
+    none: "Aucune annonce reprise ici. Ça ne veut pas dire que la route est ouverte.",
     failed: "Les annonces de la province de Bolzano n’ont pas répondu.",
     emitter: "Province autonome de Bolzano",
     credit: "Province autonome de Bolzano, par Open Data Hub, CC0.",
@@ -86,17 +95,30 @@ export const frRoutes = {
   until: (day: string) => `jusqu’au ${day}`,
   noEnd: "sans date de fin publiée",
   published: (at: string) => `Publié le ${at}`,
-  more: (count: number) => `Voir les ${count} autres, plus loin`,
+  changed: (at: string) => `Modifié le ${at}`,
+  more: (count: number) => (count === 1 ? "Voir l’autre, plus loin" : `Voir les ${count} autres, plus loin`),
+  summary: {
+    events: (source: string, count: number, one: string, many: string) => `${source} : ${count === 0 ? "rien de publié" : `${count} ${count === 1 ? one : many}`}`,
+    old: ", fichier ancien",
+    hidden: "Bison Futé : liste non affichée, fichier de plus de 6 h",
+    failed: (source: string) => `${source} : pas de réponse`,
+    closures: (count: number) => `IGN : ${count === 0 ? "aucune fermeture saisonnière notée" : `${count} ${count === 1 ? "fermeture saisonnière" : "fermetures saisonnières"}`}`,
+    bison: "Bison Futé",
+    bolzano: "Province de Bolzano",
+  },
   natures,
   period,
   always: "Une route de montagne peut fermer à tout moment, y compris pour des avalanches. Vérifie auprès de son gestionnaire.",
+  elsewhere: "Les routes de col dépendent souvent du département : cherche son site d’information routière.",
   links: {
-    france: [
-      { label: "Bison Futé", href: "https://www.bison-fute.gouv.fr/" },
-      { label: "Routes de Savoie", href: "https://www.savoie-route.fr/" },
-      { label: "Routes de Haute-Savoie", href: "https://www.inforoute74.fr/" },
-      { label: "Routes de l’Isère", href: "https://itinisere.fr/" },
-    ],
-    switzerland: [{ label: "Cols suisses (TCS)", href: "https://www.tcs.ch/fr/tools/inforoute-situation-trafic/cols-en-suisse.php" }],
+    france: { label: "Bison Futé", href: "https://www.bison-fute.gouv.fr/" },
+    departments: {
+      savoie: { label: "Routes de Savoie", href: "https://savoie-route.fr/" },
+      hauteSavoie: { label: "Routes de Haute-Savoie", href: "https://www.inforoute74.fr/" },
+      isere: { label: "Routes de l’Isère", href: "https://itinisere.fr/" },
+      hautesAlpes: { label: "Routes des Hautes-Alpes", href: "https://inforoute.hautes-alpes.fr/" },
+    },
+    bolzano: { label: "Circulation dans la province de Bolzano", href: "https://traffico.provincia.bz.it/" },
+    switzerland: { label: "Cols suisses (TCS)", href: "https://www.tcs.ch/fr/tools/inforoute-situation-trafic/cols-en-suisse.php" },
   },
 };

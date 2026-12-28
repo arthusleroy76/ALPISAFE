@@ -22,6 +22,16 @@ describe("relais Bison Futé", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
+  it("traite un appel qui lève (réseau, délai) comme un échec, à retenter après une minute", async () => {
+    let now = NOW;
+    const fetcher = vi.fn(async (): Promise<Response> => { throw new DOMException("trop long", "TimeoutError"); });
+    const relay = createBisonRelay({ url: "https://bison.example/content.xml", fetcher, now: () => now });
+    expect(await relay.read()).toEqual({ status: "failed" });
+    now += 61_000;
+    expect(await relay.read()).toEqual({ status: "failed" });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it("dit l'échec, et ne le garde qu'une minute", async () => {
     let now = NOW;
     const fetcher = vi.fn(async () => new Response("panne", { status: 503 }));
@@ -49,6 +59,16 @@ describe("lecture des sources", () => {
     expect(urls.some((url) => url.startsWith("https://open.example"))).toBe(false);
     expect(answer.bolzano).toBeNull();
     // La panne d'une source n'efface pas l'autre.
+    expect(answer.bison).toMatchObject({ status: "ok" });
+    expect(answer.ign).toEqual({ status: "failed" });
+  });
+
+  it("une requête qui lève (hors ligne, CORS, délai) n'efface pas les autres", async () => {
+    const roads = createRoads({ providers, now: () => NOW, fetcher: async (url) => {
+      if (url.startsWith("https://wfs.example")) throw new DOMException("trop long", "TimeoutError");
+      return reply(url);
+    } });
+    const answer = await roads.find({ lat: 45.0458, lng: 6.405 });
     expect(answer.bison).toMatchObject({ status: "ok" });
     expect(answer.ign).toEqual({ status: "failed" });
   });

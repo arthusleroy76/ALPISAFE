@@ -16,7 +16,7 @@ export type LatLng = { lat: number; lng: number };
 export type NatureKey =
   | "winterClosed" | "closed" | "laneClosed" | "alternating" | "contraflow" | "narrowed" | "weight" | "detour" | "entryClosed" | "exitClosed"
   | "speed" | "works" | "stoppedVehicle" | "accident" | "snowBlocked" | "weather" | "rockfall" | "subsidence" | "surface" | "obstacle"
-  | "animals" | "overtaking" | "event" | "pass" | "roadState" | "restriction" | "nightClosed" | "hindrance" | "other";
+  | "animals" | "overtaking" | "event" | "pass" | "roadState" | "restriction" | "nightClosed" | "severalPasses" | "hindrance" | "other";
 
 export type RoadEvent = {
   id: string;
@@ -24,8 +24,8 @@ export type RoadEvent = {
   natures: NatureKey[];
   road: string | null;
   place: string | null;
-  /** Texte de l'émetteur, dans sa langue. */
-  text: string | null;
+  /** Textes de l'émetteur, dans sa langue, un paragraphe chacun. */
+  text: string[];
   lang: "fr" | "it" | "de";
   start: number | null;
   /** Instant après lequel l'événement est fini ; `null` : aucune fin publiée. */
@@ -41,16 +41,32 @@ export type RoadEvent = {
 
 export type NearbyEvent = RoadEvent & { distanceM: number; planned: boolean };
 
+/** Au-delà, un texte d'émetteur est coupé au mot, et l'écran le dit. */
+const TEXT_MAX = 1500;
+
+export function clip(text: string) {
+  if (text.length <= TEXT_MAX) return text;
+  const head = text.slice(0, TEXT_MAX);
+  return `${head.slice(0, Math.max(head.lastIndexOf(" "), head.lastIndexOf("\n")) || TEXT_MAX).trimEnd()}… (texte coupé)`;
+}
+
 export const distanceM = (from: LatLng, to: LatLng) => haversineM({ lat: from.lat, lon: from.lng }, { lat: to.lat, lon: to.lng });
 
 export const isOver = (event: { end: number | null }, now: number) => event.end !== null && event.end <= now;
+
+const YEAR_MS = 365 * 86_400_000;
+const CLOSURES: NatureKey[] = ["closed", "winterClosed", "nightClosed"];
+
+/** Une restriction permanente de Bolzano, vieille d'années, ne doit pas passer devant ce qui vient d'arriver. */
+const isLongStanding = (event: RoadEvent, now: number) =>
+  event.source === "bolzano" && event.end === null && event.start !== null && event.start < now - YEAR_MS && !event.natures.some((nature) => CLOSURES.includes(nature));
 
 export function nearbyEvents(events: RoadEvent[], from: LatLng, now: number): NearbyEvent[] {
   return events
     .filter((event) => !isOver(event, now))
     .map((event) => ({ ...event, distanceM: Math.min(...event.points.map((point) => distanceM(from, point))), planned: event.start !== null && event.start > now }))
     .filter((event) => event.distanceM <= RADIUS_KM * 1000)
-    .sort((a, b) => a.distanceM - b.distanceM);
+    .sort((a, b) => Number(isLongStanding(a, now)) - Number(isLongStanding(b, now)) || a.distanceM - b.distanceM);
 }
 
 export function fileAge(publishedAt: number, now: number): "fresh" | "old" | "hidden" {

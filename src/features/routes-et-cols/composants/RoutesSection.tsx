@@ -9,6 +9,7 @@ import { sourceDay } from "@/features/itineraires/logique/routes";
 import { formatMoment } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { fileAge, nearbyEvents, sectorsFor, type LatLng, type NearbyEvent } from "@/features/routes-et-cols/logique/events";
 import type { Closure } from "@/features/routes-et-cols/logique/ign";
+import { departmentsNear } from "@/features/routes-et-cols/logique/departments";
 import type { Roads } from "@/features/routes-et-cols/donnees/roads";
 import { formatDistance } from "@/shared/trace/format";
 import { frRoutes as t } from "@/shared/i18n/fr-routes";
@@ -29,10 +30,13 @@ function Event({ event }: { event: NearbyEvent }) {
     <li>
       <p>{event.planned && <><strong>{t.planned}</strong> · </>}<strong>{event.natures.map((nature) => t.natures[nature]).join(" · ")}</strong></p>
       <p>{[event.road ?? t.unknownRoad, event.place, t.distance(formatDistance(event.distanceM))].filter(Boolean).join(" · ")}</p>
-      {event.text && <p lang={event.lang}>{event.text}</p>}
+      {event.text.map((paragraph) => <p key={paragraph} lang={event.lang}>{paragraph}</p>)}
       <p>{validity.charAt(0).toUpperCase() + validity.slice(1)}{event.periods ? ` · ${event.periods}` : ""}</p>
-      {event.natures.includes("winterClosed") && <p>{t.winter}</p>}
-      <p className="hint">{[event.published !== null && t.published(day.format(event.published)), event.emitter ?? t.bolzano.emitter].filter(Boolean).join(" · ")}</p>
+      {event.natures.includes("winterClosed") && event.endAt !== null && <p>{t.winter}</p>}
+      <p className="hint">{[
+        event.published !== null && (event.source === "bolzano" ? t.changed : t.published)(day.format(event.published)),
+        event.emitter ?? (event.source === "bolzano" ? t.bolzano.emitter : null),
+      ].filter(Boolean).join(" · ")}</p>
     </li>
   );
 }
@@ -53,7 +57,7 @@ function Capped({ label, items }: { label: string; items: ReactNode[] }) {
     <>
       <ul className="road-list" aria-label={label}>{items.slice(0, SHOWN)}</ul>
       {items.length > SHOWN && (
-        <details>
+        <details className="more">
           <summary>{t.more(items.length - SHOWN)}</summary>
           <ul className="road-list">{items.slice(SHOWN)}</ul>
         </details>
@@ -66,12 +70,30 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   return <section className="stack" aria-label={title}><h3>{title}</h3>{children}</section>;
 }
 
-const events = (label: string, list: NearbyEvent[]) =>
-  list.length === 0 ? <p>{t.none}</p> : <Capped label={label} items={list.map((event) => <Event key={event.id} event={event} />)} />;
+const events = (label: string, list: NearbyEvent[], none: string) =>
+  list.length === 0 ? <p>{none}</p> : <Capped label={label} items={list.map((event) => <Event key={event.id} event={event} />)} />;
 
-function Results({ roads, from, now }: { roads: Roads; from: LatLng; now: number }) {
-  const { bison, ign, bolzano } = roads;
-  const age = bison?.status === "ok" ? fileAge(bison.publishedAt, now) : null;
+/** Ce qui vaut maintenant autour du départ, source par source. */
+function read({ bison, ign, bolzano }: Roads, from: LatLng, now: number) {
+  return {
+    bison, ign, bolzano,
+    age: bison?.status === "ok" ? fileAge(bison.publishedAt, now) : null,
+    french: bison?.status === "ok" ? nearbyEvents(bison.events, from, now) : [],
+    italian: bolzano?.status === "ok" ? nearbyEvents(bolzano.events, from, now) : [],
+  };
+}
+
+/** Le résultat dit en une phrase, pour les lecteurs d'écran comme pour l'œil. */
+function summary({ bison, ign, bolzano, age, french, italian }: ReturnType<typeof read>) {
+  const s = t.summary;
+  return [
+    bison && (bison.status === "failed" ? s.failed(s.bison) : age === "hidden" ? s.hidden : s.events(s.bison, french.length, "événement", "événements") + (age === "old" ? s.old : "")),
+    bolzano && (bolzano.status === "failed" ? s.failed(s.bolzano) : s.events(s.bolzano, italian.length, "annonce", "annonces")),
+    ign && (ign.status === "failed" ? s.failed("IGN") : s.closures(ign.list.length)),
+  ].filter(Boolean).map((line) => `${line}.`).join(" ");
+}
+
+function Results({ bison, ign, bolzano, age, french, italian }: ReturnType<typeof read>) {
   return (
     <>
       {bison && (
@@ -80,7 +102,7 @@ function Results({ roads, from, now }: { roads: Roads; from: LatLng; now: number
             <>
               <p className="hint">{t.bison.from(moment(bison.publishedAt))}</p>
               {age === "old" && <p className="notice">{t.bison.old}</p>}
-              {age === "hidden" ? <p className="notice">{t.bison.hidden}</p> : events(t.bison.title, nearbyEvents(bison.events, from, now))}
+              {age === "hidden" ? <p className="notice">{t.bison.hidden}</p> : events(t.bison.title, french, t.none)}
               <p className="hint">{t.bison.credit}</p>
             </>
           )}
@@ -91,7 +113,7 @@ function Results({ roads, from, now }: { roads: Roads; from: LatLng; now: number
           {bolzano.status === "failed" ? <p role="alert" className="notice">{t.bolzano.failed}</p> : (
             <>
               <p className="hint">{t.bolzano.note}</p>
-              {events(t.bolzano.title, nearbyEvents(bolzano.events, from, now))}
+              {events(t.bolzano.title, italian, t.bolzano.none)}
               <p className="hint">{t.bolzano.credit}</p>
             </>
           )}
@@ -119,8 +141,15 @@ export default function RoutesSection({ roads, point }: { roads: RoadsNearby; po
   // Une réponse sur le départ d'une autre trace ne vaut plus.
   const shown = search.step !== "idle" && (search.from.lat !== point.lat || search.from.lng !== point.lng) ? { step: "idle" as const } : search;
   const sectors = sectorsFor(point);
-  const links = [...(sectors.france ? t.links.france : []), ...(isInSwitzerland(point.lng, point.lat) ? t.links.switzerland : [])];
+  const departments = sectors.france ? departmentsNear(point) : [];
+  const links = [
+    ...(sectors.france ? [t.links.france] : []),
+    ...departments.map((name) => t.links.departments[name]),
+    ...(sectors.bolzano ? [t.links.bolzano] : []),
+    ...(isInSwitzerland(point.lng, point.lat) ? [t.links.switzerland] : []),
+  ];
   const covered = sectors.france || sectors.bolzano;
+  const found = shown.step === "found" ? read(shown.roads, point, Math.max(now, shown.askedAt)) : null;
   return (
     <>
       {covered ? (
@@ -129,12 +158,14 @@ export default function RoutesSection({ roads, point }: { roads: RoadsNearby; po
           <button type="button" className="button" disabled={shown.step === "asking"} onClick={() => void find({ lat: point.lat, lng: point.lng })}>{t.search}</button>
         </>
       ) : <p>{t.outside}</p>}
-      {shown.step === "asking" && <p role="status" className="hint">{t.asking}</p>}
+      {/* Toujours là : un lecteur d'écran n'annonce que ce qui change dans une zone déjà présente. */}
+      <p role="status" className="hint">{shown.step === "asking" ? t.asking : found ? summary(found) : ""}</p>
       {shown.step === "failed" && <p role="alert" className="notice">{t.failed}</p>}
-      {shown.step === "found" && <Results roads={shown.roads} from={point} now={Math.max(now, shown.askedAt)} />}
+      {found && <Results {...found} />}
       <p className="hint">{t.always}</p>
+      {sectors.france && departments.length === 0 && <p className="hint">{t.elsewhere}</p>}
       {links.length > 0 && (
-        <p className="hint">{links.map((link) => <span key={link.href}><a href={link.href} target="_blank" rel="noopener">{link.label}</a> </span>)}</p>
+        <ul className="published">{links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener">{link.label}</a></li>)}</ul>
       )}
     </>
   );

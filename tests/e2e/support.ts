@@ -215,7 +215,7 @@ function bisonBody(down: Set<string>) {
   const now = Date.now();
   const age = down.has("bison-stale") ? 7 : down.has("bison-old") ? 3 : 0;
   const event = (id: string, lat: number, extra: object) => ({
-    id, source: "bison", natures: ["closed"], road: "D000", place: "Commune fictive", text: "Route coupée, annonce fictive.", lang: "fr",
+    id, source: "bison", natures: ["closed"], road: "D000", place: "Commune fictive", text: ["Route coupée, annonce fictive."], lang: "fr",
     start: now - 86_400_000, end: null, endAt: null, periods: null, published: now - 3_600_000, emitter: "Direction fictive des routes",
     points: [{ lat, lng: 6.405 }], ...extra,
   });
@@ -223,8 +223,8 @@ function bisonBody(down: Set<string>) {
   return {
     status: "ok", publishedAt: now - age * 3_600_000 - 60_000,
     events: down.has("roads-empty") ? [] : [
-      event("loin", 45.2, { road: "N000", natures: ["works"], text: "Travaux fictifs.", start: now + 5 * 86_400_000 }),
-      event("col", 45.05, { natures: ["winterClosed"], text: "Fermeture fictive du col.", end, endAt: end }),
+      event("loin", 45.2, { road: "N000", natures: ["works"], text: ["Travaux fictifs."], start: now + 5 * 86_400_000 }),
+      event("col", 45.05, { natures: ["winterClosed"], text: ["Fermeture fictive du col."], end, endAt: end }),
       event("fini", 45.05, { road: "D999", end: now - 1000, endAt: now - 1000 }),
       event("ailleurs", 46.5, { road: "D888" }),
     ],
@@ -252,7 +252,7 @@ function announcementsBody() {
   };
 }
 
-export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs">; unexpected: string[] };
+export type Network = { requests: Array<{ method: string; url: string }>; down: Set<"swisstopo" | "swiss-routes" | "ign" | "photo" | "traces" | "lidar" | "slopes" | "terrain" | "search" | "search-busy" | "search-pyrenees" | "weather" | "weather-busy" | "snow" | "avalanche" | "avalanche-expired" | "euregio" | "euregio-expired" | "refuges" | "refuges-empty" | "refuges-comments" | "refuges-closed" | "webcams" | "webcams-empty" | "c2c" | "osm" | "osm-busy" | "bra" | "bra-none" | "bra-expired" | "dwd" | "rainviewer" | "eumetsat" | "gibs" | "weather-outside" | "snow-fr" | "snow-at" | "geosphere" | "bolzano" | "piemonte" | "trentino" | "meteoswiss" | "incidents" | "bison" | "bison-old" | "bison-stale" | "roads-empty" | "ign-wfs" | "roads-bolzano">; unexpected: string[] };
 
 /** Fichier « t now » inventé d'une station de MétéoSuisse : une mesure il y a 20 min, heure en UTC, pluie non fournie. */
 function meteoSwissCsv(url: URL) {
@@ -542,7 +542,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           }
           return route.fulfill({ headers, body: Buffer.alloc(0), contentType: "application/x-protobuf" });
         }
-        if (url.hostname === "tourism.api.opendatahub.com") return route.fulfill({ headers, json: announcementsBody() });
+        if (url.hostname === "tourism.api.opendatahub.com") {
+          return network.down.has("roads-bolzano") ? route.fulfill({ headers, status: 500, body: "" }) : route.fulfill({ headers, json: announcementsBody() });
+        }
         if (url.hostname === "data.geopf.fr" && url.pathname === "/wfs/ows") {
           return network.down.has("ign-wfs") ? route.fulfill({ headers, status: 500, body: "" }) : route.fulfill({ headers, json: closuresBody(network.down) });
         }

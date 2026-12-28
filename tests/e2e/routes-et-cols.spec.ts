@@ -68,7 +68,16 @@ test("liste vide, source en panne, fichier ancien puis périmé", async ({ page,
   await expect(block(page).getByRole("link", { name: "Bison Futé" })).toHaveAttribute("href", "https://www.bison-fute.gouv.fr/");
 });
 
-test("départ dans le Haut-Adige : seules les annonces de la province sont demandées", async ({ page }) => {
+test("Bison Futé en panne : dit, jamais lu comme « rien de publié »", async ({ page, network }) => {
+  await openBlock(page);
+  network.down.add("bison");
+  await search(page);
+  await expect(block(page).getByRole("alert")).toContainText("Bison Futé n’a pas répondu.");
+  await expect(block(page)).not.toContainText("Rien de publié");
+  await expect(block(page).getByRole("status")).toHaveText("Bison Futé : pas de réponse. IGN : 1 fermeture saisonnière.");
+});
+
+test("départ dans le Haut-Adige : seules les annonces de la province sont demandées ; panne dite", async ({ page, network }) => {
   const urls = asked(page);
   await openMap(page);
   const gpx = `<?xml version="1.0"?><gpx version="1.1" creator="essai"><trk><name>Trace fictive</name><trkseg><trkpt lat="46.50" lon="11.35"/><trkpt lat="46.51" lon="11.36"/></trkseg></trk></gpx>`;
@@ -81,4 +90,10 @@ test("départ dans le Haut-Adige : seules les annonces de la province sont deman
   await expect(list).toContainText("Province autonome de Bolzano");
   expect(urls).toHaveLength(1);
   expect(urls[0]).toContain("opendatahub");
+  await expect(block(page).getByRole("link", { name: "Circulation dans la province de Bolzano" })).toHaveAttribute("href", "https://traffico.provincia.bz.it/");
+
+  network.down.add("roads-bolzano");
+  await search(page);
+  await expect(block(page).getByRole("alert")).toContainText("Les annonces de la province de Bolzano n’ont pas répondu.");
+  await expect(block(page)).not.toContainText("Aucune annonce reprise ici");
 });

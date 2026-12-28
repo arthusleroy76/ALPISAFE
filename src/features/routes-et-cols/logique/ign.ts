@@ -5,7 +5,7 @@
 import { number, object, text } from "@/shared/validation/read";
 import { distanceM, RADIUS_KM, type LatLng } from "@/features/routes-et-cols/logique/events";
 
-export type Period = { cycle?: string; periode?: string; debut?: string; fin?: string; restriction?: string };
+export type Period = { cycle?: string; periode?: string; debut?: string; fin?: string; activite?: string };
 export type Closure = { road: string | null; periods: Period[]; distanceM: number; modified: string | null };
 export type Closures = { list: Closure[]; truncated: boolean };
 
@@ -36,7 +36,7 @@ function periodsOf(value: unknown): Period[] {
   return read.flatMap((raw) => {
     const period = object(raw);
     if (text(period.restriction) === "péage") return [];
-    const kept = Object.fromEntries((["cycle", "periode", "debut", "fin"] as const).flatMap((key) => (text(period[key]) ? [[key, text(period[key])]] : [])));
+    const kept = Object.fromEntries((["cycle", "periode", "debut", "fin", "activite"] as const).flatMap((key) => (text(period[key]) ? [[key, text(period[key])]] : [])));
     return Object.keys(kept).length ? [kept as Period] : [];
   });
 }

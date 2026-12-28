@@ -1,11 +1,10 @@
 /** Bison Futé (DATEX II, Licence Ouverte 2.0) : réseau national non concédé, plus quelques routes départementales. */
 import { readXml, XmlError } from "@/shared/validation/light";
 import { object, text } from "@/shared/validation/read";
-import { isOver, type LatLng, type NatureKey, type RoadEvent } from "@/features/routes-et-cols/logique/events";
+import { clip, isOver, type LatLng, type NatureKey, type RoadEvent } from "@/features/routes-et-cols/logique/events";
 
 export type BisonFile = { publishedAt: number; events: RoadEvent[] };
 
-const TEXT_MAX = 400;
 /** Les jumeaux d'une fermeture diffèrent parfois de quelques minutes : le jour suffit à les réunir. */
 const dayOf = (time: number | null) => (time === null ? null : Math.floor(time / 86_400_000));
 const list = (value: unknown): unknown[] => (value === undefined ? [] : Array.isArray(value) ? value : [value]);
@@ -53,7 +52,7 @@ function comments(record: Record<string, unknown>) {
   const all = list(record.generalPublicComment).map((comment) => ({ kind: text(object(comment).commentType), value: said(object(comment).comment) }));
   const description = all.find((comment) => comment.kind === "description")?.value?.replace(/\s*La mesure est obligatoire\.?/gi, "").trim() || null;
   const located = all.find((comment) => comment.kind === "locationDescriptor" && /^(situé|Point particulier)/i.test(comment.value ?? ""))?.value ?? null;
-  return { description: description && description.slice(0, TEXT_MAX), located: located?.replace(/^Point particulier\s*:\s*/i, "") ?? null };
+  return { description, located: located?.replace(/^Point particulier\s*:\s*/i, "") ?? null };
 }
 
 /** Points du tronçon, commune et numéro de route, quelle que soit la forme de localisation. */
@@ -90,6 +89,9 @@ function periodsOf(specification: unknown) {
 
 function readRecord(raw: unknown, situation: string): RoadEvent | null {
   const record = object(raw);
+  // L'émetteur peut déclarer un événement terminé sans donner de date de fin.
+  const lifecycle = object(at(record, "management", "lifeCycleManagement"));
+  if (text(lifecycle.end) === "true" || text(lifecycle.cancel) === "true") return null;
   const specification = at(record, "validity", "validityTimeSpecification");
   const { points, town, road } = location(record.groupOfLocations);
   if (points.length === 0) return null;
@@ -102,7 +104,7 @@ function readRecord(raw: unknown, situation: string): RoadEvent | null {
     natures: [natureOf(record, description)],
     road,
     place: [town, located].filter(Boolean).join(" · ") || null,
-    text: description,
+    text: description ? [clip(description)] : [],
     lang: "fr",
     start,
     end,
@@ -114,10 +116,20 @@ function readRecord(raw: unknown, situation: string): RoadEvent | null {
   };
 }
 
+const flat = (value: string) => value.replace(/\s+/g, " ").toLowerCase();
+
+/** Chaque texte différent reste ; un texte contenu dans un autre ne se répète pas. */
+function addText(texts: string[], added: string) {
+  if (texts.some((paragraph) => flat(paragraph).includes(flat(added)))) return;
+  const shorter = texts.findIndex((paragraph) => flat(added).includes(flat(paragraph)));
+  if (shorter === -1) texts.push(added);
+  else texts[shorter] = added;
+}
+
 /** Les enregistrements jumeaux d'une situation (même route, mêmes jours) ne font qu'un événement. */
 function merge(into: RoadEvent, other: RoadEvent) {
   into.natures = [...new Set([...into.natures, ...other.natures])];
-  into.text ??= other.text;
+  for (const paragraph of other.text) addText(into.text, paragraph);
   into.place ??= other.place;
   into.periods ??= other.periods;
   into.points.push(...other.points);
