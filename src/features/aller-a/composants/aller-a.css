@@ -1,0 +1,29 @@
+/* « Aller à » : ces styles arrivent avec la fenêtre, préchargée au survol, au toucher ou au focus du bouton. L'allure est celle de la feuille de « Préparer ». */
+.aller-a { width: min(36rem, 100%); max-width: 100%; max-height: min(34rem, var(--aller-a-visible, 100dvh)); margin: 0 auto auto; padding: 0; border: 1px solid transparent; border-radius: 0 0 .75rem .75rem; background: var(--as-surface); color: var(--as-ink); overflow: hidden; }
+.aller-a::backdrop { background: rgb(0 0 0 / .5); }
+.aller-a[open] { display: flex; flex-direction: column; }
+/* Sur une hauteur très faible, la liste garde 6 rem et c’est tout le contenu qui défile. */
+.aller-a-inner { display: flex; flex-direction: column; min-height: 0; padding: .5rem var(--gutter) .5rem; overflow-y: auto; }
+.aller-a-inner > * { flex-shrink: 0; }
+.aller-a-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.aller-a-head h2 { font-size: 1.25rem; }
+.aller-a-head .button { padding-inline: 0; }
+/* Le champ a le focus dès l'ouverture : sans cet écart, son contour couvre le bas de l'étiquette. */
+.aller-a .field label { margin-bottom: .4rem; }
+/* Débordement repris en marge : le fond du choix courant n’est pas rogné. */
+.aller-a-inner > .aller-a-results { flex: 0 1 auto; min-height: 6rem; margin: .5rem -.6rem; padding-inline: .6rem; overflow-y: auto; overscroll-behavior: contain; }
+.aller-a-group { margin: .75rem 0 .15rem; font-size: .78rem; color: var(--as-ink-muted); }
+.aller-a-results [role="group"]:first-child .aller-a-group { margin-top: 0; }
+.aller-a-results [role="option"] { display: flex; align-items: center; min-height: 44px; margin-inline: -.6rem; padding: .35rem .6rem; border-radius: .5rem; color: var(--as-ink); text-decoration: none; overflow-wrap: anywhere; }
+/* Le choix courant se lit au ton et au trait, pas à la seule couleur. */
+.aller-a-results [role="option"][aria-selected="true"] { background: var(--as-surface-alt); text-decoration: underline; text-underline-offset: .25em; text-decoration-thickness: 2px; }
+.aller-a-empty { display: grid; justify-items: start; gap: .75rem; }
+.aller-a-slash { display: flex; align-items: center; gap: .6rem; min-height: 44px; font-size: .82rem; color: var(--as-ink-muted); }
+/* La marge haute sort de la hauteur disponible : le bas reste à l’écran, et au-dessus du clavier virtuel. */
+@media (min-width: 768px) { .aller-a { margin-top: 10dvh; max-height: min(34rem, calc(var(--aller-a-visible, 100dvh) - 10dvh)); border-radius: .75rem; } }
+/* Sans clavier physique, la touche « / » n'a rien à couper. */
+@media (hover: none) and (pointer: coarse) { .aller-a-slash { display: none; } }
+@media (forced-colors: active) {
+  .aller-a { border-color: CanvasText; }
+  .aller-a-results [role="option"][aria-selected="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
+}

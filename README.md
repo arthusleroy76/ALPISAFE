@@ -20,6 +20,7 @@ Next.js (App Router), TypeScript, Tailwind CSS, MapLibre, npm.
 | L'accueil et son relief 3D | [`src/features/accueil/`](src/features/accueil/), textes de la page dans [`src/app/[lang]/page.tsx`](<src/app/[lang]/page.tsx>) |
 | Les couleurs, polices et styles globaux | [`tokens.ts`](src/ui/styles/tokens.ts) et [`globals.css`](src/ui/styles/globals.css) |
 | L'en-tête, le menu, le pied de page | [`src/ui/layout/`](src/ui/layout/) (entrées du menu : `nav.ts`) |
+| « Aller à », la recherche de l’en-tête | [`src/features/aller-a/`](src/features/aller-a/) : index et recherche dans `logique/`, mots qui mènent aux pages dans [`fr-aller-a.ts`](src/shared/i18n/fr-aller-a.ts) |
 | Les boutons, icônes et éléments communs | [`src/ui/composants/`](src/ui/composants/) |
 | Les textes de l'interface | [`src/shared/i18n/`](src/shared/i18n/) |
 | Une source de données (adresse, coupure) | [`src/shared/providers/index.ts`](src/shared/providers/index.ts), puis [`docs/sources-et-licences.md`](docs/sources-et-licences.md) |
