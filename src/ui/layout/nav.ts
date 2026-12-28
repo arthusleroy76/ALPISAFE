@@ -26,7 +26,7 @@ const PAGES: Record<string, NavId> = { "/fr/marketplace": "marketplace", "/fr/re
 
 /** Entrée à signaler comme courante. Dans les outils de la carte, elle dépend de l'onglet du panneau. */
 export function currentNavId(pathname: string, panel: string | null): NavId | null {
-  if (pathname.startsWith("/fr/preparer")) return "preparer";
+  if (pathname.startsWith("/fr/preparer") || pathname === "/fr/sorties") return "preparer";
   if (pathname === "/fr/meteo" || pathname.startsWith("/fr/meteo/")) return "meteo";
   if (pathname === "/fr/carte") return "carte";
   if (pathname !== "/fr/carte/outils") return PAGES[pathname] ?? null;

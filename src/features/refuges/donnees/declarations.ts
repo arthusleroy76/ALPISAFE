@@ -32,11 +32,24 @@ async function call(name: string, args?: Record<string, unknown>): Promise<{ out
 const rows = (data: unknown): Record<string, unknown>[] => (Array.isArray(data) ? data.map(object) : []);
 const text = (value: unknown) => (typeof value === "string" ? value : null);
 
+/** La lecture publique prend 5 identifiants au plus. */
+export const READABLE_AT_ONCE = 5;
+
 /** Sans compte : déclarations publiées en cours et à venir de 5 refuges au plus. */
 export async function publicDeclarations(structures: string[]): Promise<{ outcome: DeclarationOutcome; declarations: Declaration[] }> {
   if (!providers.guardians.enabled || structures.length === 0) return { outcome: "ok", declarations: [] };
   const { outcome, data } = await call("refuge_declarations_publiques", { p_structures: structures });
   return { outcome, declarations: readDeclarations(data) };
+}
+
+/**
+ * Tout ce que publient les identifiants d'une même fiche. Jusqu'à 5, un seul appel les rend ensemble, de la dernière
+ * déclarée à la première ; au-delà, l'ordre ne se compare plus d'un appel à l'autre.
+ */
+export async function sheetDeclarations(ids: string[]): Promise<{ outcome: DeclarationOutcome; declarations: Declaration[] }> {
+  const chunks = Array.from({ length: Math.ceil(ids.length / READABLE_AT_ONCE) }, (_, i) => ids.slice(i * READABLE_AT_ONCE, (i + 1) * READABLE_AT_ONCE));
+  const answers = await Promise.all(chunks.map(publicDeclarations));
+  return { outcome: answers.find((answer) => answer.outcome !== "ok")?.outcome ?? "ok", declarations: answers.flatMap((answer) => answer.declarations) };
 }
 
 export type Habilitation = { id: string; structure: string; role: Role; directPublication: boolean; expiresOn: string | null };

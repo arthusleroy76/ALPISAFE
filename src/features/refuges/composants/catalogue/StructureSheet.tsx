@@ -82,7 +82,15 @@ function State({ row }: { row: Extract<SheetRow, { state: unknown }> }) {
   );
 }
 
-export function StructureSheet({ structure, today, heading }: { structure: Structure; today: string; heading: Ref<HTMLHeadingElement> }) {
+type Props = {
+  structure: Structure;
+  today: string;
+  heading: Ref<HTMLHeadingElement>;
+  /** Ce que le refuge a déclaré : à part, il ne change aucune valeur des autres blocs. */
+  declared?: ReactNode;
+};
+
+export function StructureSheet({ structure, today, heading, declared }: Props) {
   const { catalogueTexts: t, refugeLabels } = useTexts();
   const rows = sheet(structure, today);
   const get = <Id extends SheetRow["row"]>(id: Id) => rows.find((row) => row.row === id) as Extract<SheetRow, { row: Id }>;
@@ -99,6 +107,7 @@ export function StructureSheet({ structure, today, heading }: { structure: Struc
       <p>{[refugeLabels.altitude(place.altitude), place.massif, place.region && t.region(place.region), t.countries(place.countries)].filter(Boolean).join(" · ")}</p>
       <p className="hint">{t.coordinates(place.lat, place.lng)}</p>
 
+      {declared}
       <section className="sheet-block">
         <h3>{t.statesTitle}</h3>
         <div className="sheet-states">{states.map((row) => <State key={row.row} row={row} />)}</div>

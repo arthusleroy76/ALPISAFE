@@ -16,7 +16,7 @@ import { focusShown, Reasons } from "./Reasons";
 const t = fr.prepare.repli;
 
 /** Reporter et annuler, à la même hauteur que le reste. Aucune autre sortie n'est proposée ensuite. */
-function Outcome({ cancelled }: { cancelled: boolean }) {
+function Outcome({ closed }: { closed: boolean }) {
   const { update, now } = useParcours();
   const [asking, setAsking] = useState(false);
   const [date, setDate] = useState("");
@@ -32,7 +32,7 @@ function Outcome({ cancelled }: { cancelled: boolean }) {
     });
     focusShown(".prep-status, [data-focus=postpone]");
   };
-  if (cancelled) return null;
+  if (closed) return null;
   return (
     <div className="prep-outcome">
       {asking ? (
@@ -85,7 +85,7 @@ function Body() {
         </section>
       </div>
       {!triggers.trim() && !note.trim() && <p className="prep-nothing">{t.empty}</p>}
-      <Outcome cancelled={outing.status === "annulee"} />
+      <Outcome closed={outing.status === "annulee" || outing.status === "faite"} />
       <MiniMap step="repli" />
     </>
   );

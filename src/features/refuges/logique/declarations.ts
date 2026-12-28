@@ -38,16 +38,18 @@ export function choicesFor(field: DeclaredField): readonly string[] | null {
 
 /** Dates JJ/MM/AAAA, mises à part avant de chercher un numéro. */
 const DATE = /(?<![0-9])(?:0?[1-9]|[12][0-9]|3[01])([/.-])(?:0?[1-9]|1[0-2])\1(?:19|20)[0-9]{2}(?![0-9])/g;
-/** 9 chiffres ou plus, séparés seulement par des blancs ou . - / ( ) _. */
-const PHONE = /[0-9](?:[. /()_\t\n\r\u00a0\u2009\u202f\u2011\u2013-]*[0-9]){8}/;
-/** Domaine nu : un point collé devant une extension courante, en fin de mot. */
-const DOMAIN = /[a-z0-9àâäéèêëîïôöùûüçœæ-]\.(?:fr|com|org|net|ch|it|es|de|at|eu|info|io)(?![a-z0-9àâäéèêëîïôöùûüçœæ])/i;
+/** 9 chiffres ou plus, séparés seulement par des blancs, des tirets ou . / ( ) _ · • * |. Ni virgule ni deux-points : listes et heures passent. */
+const PHONE = /[0-9](?:[. /()_·•*|\t\n\r\u00a0\u2000-\u200b\u2010-\u2015\u202f\u2212-]*[0-9]){8}/;
+/** Domaine nu : un point collé devant une extension courante, en fin de mot. Celles qui sont aussi des mots n'y sont pas. */
+const DOMAIN = /[a-z0-9àâäéèêëîïôöùûüçœæ-]\.(?:fr|com|org|net|ch|it|es|de|at|eu|info|io|be|uk|lu|nl|app|biz|mobi|ovh|bzh|cat|cloud|online|shop|swiss|tirol)(?![a-z0-9àâäéèêëîïôöùûüçœæ])/i;
+/** Lien court ou de messagerie (« bit.ly/… », « wa.me/… ») : l'extension est un mot, seule la barre le trahit. */
+const SHORT_LINK = /[a-z0-9-]\.(?:me|ly|gl|gg|co|to|ee|am|in|gd|gy|link|page)\//i;
 
 /** Texte libre déjà rogné : 3 à 500 caractères, sans adresse e-mail, lien, domaine ni numéro de téléphone. */
 export function isAcceptableText(text: string): boolean {
   const length = [...text].length;
-  return length >= 3 && length <= 500 && !text.includes("@") && !text.includes("://") && !text.toLowerCase().includes("www.")
-    && !DOMAIN.test(text) && !PHONE.test(text.replace(DATE, "x"));
+  return length >= 3 && length <= 500 && !text.includes("@") && !text.toLowerCase().includes("http") && !text.includes("://") && !text.toLowerCase().includes("www.")
+    && !DOMAIN.test(text) && !SHORT_LINK.test(text) && !PHONE.test(text.replace(DATE, "x"));
 }
 
 export function allowedValue(field: DeclaredField, value: string): boolean {
@@ -126,9 +128,14 @@ export type DeclaredToday<T extends Declaration = Declaration> = { field: Declar
 
 const isClosure = (declaration: Declaration) => declaration.end !== null && isRestrictive(declaration.field, declaration.value);
 
+/** Dernier jour où la déclaration vaut sans nouvelle confirmation. */
+export function reconfirmAfter(declaration: Declaration): string {
+  const days = Math.min(declaration.validDays, DECLARED_DAYS[declaration.field]);
+  return new Date(Date.parse(declaration.confirmedOn) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
 function statusOn(declaration: Declaration, today: string): DeclaredStatus {
-  const limit = Math.min(declaration.validDays, DECLARED_DAYS[declaration.field]);
-  if (daysBetween(declaration.confirmedOn, today) <= limit) return "actuel";
+  if (today <= reconfirmAfter(declaration)) return "actuel";
   return isClosure(declaration) ? "annonce" : "a-actualiser";
 }
 
@@ -216,11 +223,13 @@ const RAISED = {
   plus_recente: "plus-recente",
 } as const;
 
-export type DeclarationOutcome = "ok" | "panne" | (typeof RAISED)[keyof typeof RAISED];
+export type DeclarationOutcome = "ok" | "panne" | "concurrence" | (typeof RAISED)[keyof typeof RAISED];
 
 export function declarationOutcome(error: DeclarationErrorLike): DeclarationOutcome {
   if (!error) return "ok";
   if (error.message && Object.hasOwn(RAISED, error.message)) return RAISED[error.message as keyof typeof RAISED];
+  // Index unique : une autre écriture est passée entre le contrôle et la nôtre.
+  if (error.code === "23505") return "concurrence";
   // Droit d'exécution refusé (rôle anon) ou jeton qui n'est plus valable.
   if (error.code === "42501" || error.code === "PGRST301" || error.code === "PGRST302") return "non-connecte";
   return "panne";

@@ -7,7 +7,7 @@ import { focusShown } from "./Reasons";
 
 const t = fr.prepare.status;
 
-/** Une sortie reportée ou annulée le dit en haut de chaque page. */
+/** Une sortie reportée, annulée ou faite le dit en haut de chaque page. */
 export function StatusBanner() {
   const { outing, update } = useParcours();
   const status = outing && outing.status !== "preparation" ? outing.status : null;
@@ -21,7 +21,7 @@ export function StatusBanner() {
       {status && (
         <>
           <p>{t[status]}</p>
-          <button type="button" className="button" onClick={takeUp}>{t.resume}</button>
+          <button type="button" className="button" onClick={takeUp}>{status === "faite" ? t.notDone : t.resume}</button>
         </>
       )}
     </div>

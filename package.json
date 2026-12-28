@@ -11,7 +11,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "essai-supabase:comptes": "node scripts/supabase-test/comptes.mjs",
+    "essai-supabase": "node scripts/supabase-test/essais.mjs",
+    "essai-supabase:menage": "node scripts/supabase-test/menage.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.0",

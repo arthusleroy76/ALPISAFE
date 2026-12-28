@@ -101,6 +101,7 @@ export const en: RefugesWords = {
     positionFailed: "Your position cannot be found right now. Try again, or move the map.",
     you: "Your position",
     inView: "{count} in the visible part of the map",
+    inViewFromCentre: "{count} in the visible part of the map, closest to its centre first",
     everywhere: "{count} in the whole catalogue",
     unknownAltitude: { one: "{count} left out because its altitude is not known.", other: "{count} left out because their altitude is not known." },
     empty: "Nothing in the catalogue matches this request here. That does not prove there is nothing on the ground.",

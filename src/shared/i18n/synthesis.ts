@@ -88,6 +88,9 @@ export const synthesisTexts = {
     note: "AlpiSafe ne recopie aucun récit et n’en donne pas la date : lis la date sur chaque récit, et méfie-toi d’un retour ancien.",
     noteSearch: "Cet itinéraire ne vient pas de camptocamp : la recherche est générique, vérifie qu’il s’agit bien de ton itinéraire.",
   },
+  offSnow: "Débits et repère de gel, à la demande",
+  offSnowLoading: "Chargement…",
+  offSnowNotLoaded: "Ce bloc n’a pas pu se charger. Enregistre ta préparation, retrouve du réseau, puis recharge la page.",
   unknownTitle: "Ce qu’AlpiSafe ne sait pas",
   unknown: [
     "L’état réel de l’itinéraire : neige, glace, passages, cheminement. Il vient des récits récents et des gardiens, pas d’un service officiel.",

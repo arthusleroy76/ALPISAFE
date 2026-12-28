@@ -14,8 +14,9 @@ import { HabilitationsPart } from "./HabilitationsPart";
 import { JournalPart } from "./JournalPart";
 import { OutdatedPart } from "./OutdatedPart";
 import { PendingPart } from "./PendingPart";
+import { PublishedPart } from "./PublishedPart";
 
-const PARTS = { valider: PendingPart, habilitations: HabilitationsPart, actualiser: OutdatedPart, journal: JournalPart };
+const PARTS = { valider: PendingPart, habilitations: HabilitationsPart, publiees: PublishedPart, actualiser: OutdatedPart, journal: JournalPart };
 type TabId = keyof typeof PARTS;
 const TABS = Object.keys(PARTS) as TabId[];
 
@@ -60,12 +61,13 @@ export function AdminRefuges({ notFoundScreen }: { notFoundScreen: ReactNode }) 
         account.current = user;
       });
       stop = () => data.subscription.unsubscribe();
-    });
+      // Bibliothèque non chargée : l'écran le dit déjà, et « Réessayer » relance aussi cette écoute.
+    }).catch(() => {});
     return () => {
       live = false;
       stop?.();
     };
-  }, []);
+  }, [attempt]);
 
   const lost = useCallback((outcome: DeclarationOutcome) => {
     if (outcome === "non-connecte") {

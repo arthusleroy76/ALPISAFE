@@ -65,8 +65,10 @@ export function OutingHeader({ track, outing, section }: { track: LoadedTrack; o
     <section className="outing-header" aria-label={fr.outingHeader.label} onKeyDown={(event) => { if (event.key === "Escape" && open) close(); }}>
       <div className="outing-header-top">
         <p className="outing-header-name">{name}</p>
-        {status !== "preparation" && <><span className="sr-only">, </span><span className="pill">{status === "annulee" ? fr.saved.statusCancelled : fr.saved.statusReported}</span></>}
-        <button ref={toggle} type="button" className="button" aria-expanded={open} aria-controls="outing-report" onClick={() => setOpen((now) => !now)}>{fr.outingHeader.openReport}</button>
+        {status !== "preparation" && <><span className="sr-only">, </span><span className="pill">{fr.saved.status[status]}</span></>}
+        {status !== "faite" && (
+          <button ref={toggle} type="button" className="button" aria-expanded={open} aria-controls="outing-report" onClick={() => setOpen((now) => !now)}>{fr.outingHeader.openReport}</button>
+        )}
       </div>
       <p className="outing-header-meta">
         <span>{area || `${fr.outingHeader.areaMissing}${start ? ` · ${fr.outingHeader.start(`${coordinates.format(start.lat)}, ${coordinates.format(start.lon)}`)}` : ""}`}</span>
@@ -75,7 +77,7 @@ export function OutingHeader({ track, outing, section }: { track: LoadedTrack; o
       </p>
       <div className="outing-header-actions">
         <button type="button" className="button button-primary" disabled={saving} onClick={() => void save()}>{fr.outingHeader.save}</button>
-        {status !== "preparation" && <button type="button" className="button" disabled={saving} onClick={() => void resume()}>{fr.outingHeader.resume}</button>}
+        {status !== "preparation" && <button type="button" className="button" disabled={saving} onClick={() => void resume()}>{status === "faite" ? fr.prepare.status.notDone : fr.outingHeader.resume}</button>}
         <p role="status" className="outing-header-state">{label}</p>
       </div>
       {failed && <p role="alert" className="notice notice-warn">{fr.outingHeader.failed}</p>}
@@ -86,7 +88,7 @@ export function OutingHeader({ track, outing, section }: { track: LoadedTrack; o
           {note.undo && <button type="button" className="button" disabled={saving} onClick={() => void restore(note.undo!)}>{fr.outingHeader.undo}</button>}
         </div>
       )}
-      {open && (
+      {open && status !== "faite" && (
         <div id="outing-report" role="group" aria-labelledby="outing-report-title" className="outing-report">
           <h2 id="outing-report-title">{fr.outingHeader.reportTitle}</h2>
           <p className="hint">{fr.outingHeader.reportNote}</p>

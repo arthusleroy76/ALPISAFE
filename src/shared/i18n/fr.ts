@@ -83,8 +83,7 @@ export const fr = {
       resumeTitle: "Reprendre",
       resume: "Reprendre",
       noDate: "sans date",
-      postponed: "reportée",
-      cancelled: "annulée",
+      allOutings: "Toutes mes sorties",
     },
     date: {
       legend: "Date",
@@ -150,7 +149,9 @@ export const fr = {
     status: {
       reportee: "Sortie reportée, sans nouvelle date.",
       annulee: "Sortie annulée. Tout ce qui est noté reste là.",
+      faite: "Sortie faite. Tout ce qui est noté reste là.",
       resume: "Reprendre cette sortie",
+      notDone: "Pas faite, finalement",
     },
     map: {
       label: "Petite carte du lieu",
@@ -275,6 +276,8 @@ export const fr = {
       confirm: "La suppression retire la sortie, sa trace et tes notes de cet appareil. Elle est définitive.",
       confirmYes: "Oui, supprimer",
       confirmNo: "Garder",
+      mine: "Voir mes sorties",
+      donePhrase: "Ce que tu as noté, et ce qu’AlpiSafe n’évalue pas.",
       removeFailed: "La suppression a échoué. La sortie est toujours là.",
       notesTitle: "Retours et notes",
       noNotes: "Aucun retour de terrain ni note. Cela ne dit rien de l’état du terrain.",
@@ -284,7 +287,9 @@ export const fr = {
       bulletin: {
         title: "Bulletin d’avalanche",
         none: "Aucun bulletin d’avalanche lu. Lis-le à l’étape Conditions.",
+        noneDone: "Aucun bulletin d’avalanche lu.",
         elsewhere: "Un bulletin lu pour un autre lieu n’est pas repris. Relis le bulletin à l’étape Conditions.",
+        elsewhereDone: "Un bulletin lu pour un autre lieu n’est pas repris.",
         services: { slf: "SLF, Suisse", euregio: "Euregio et Carinthie", france: "Météo-France" } as const,
         zones: { slf: "heure suisse", euregio: "heure d’Europe centrale", france: "heure de Paris" } as const,
         credits: {
@@ -293,8 +298,10 @@ export const fr = {
           france: "Source : Météo-France, Licence Ouverte 2.0.",
         },
         expired: (when: string) => `Ce bulletin a expiré le ${when} : AlpiSafe n’affiche plus son contenu. Relis le bulletin à l’étape Conditions.`,
+        expiredDone: (when: string) => `Ce bulletin a expiré le ${when} : AlpiSafe n’affiche plus son contenu.`,
         upcoming: "Ce bulletin n’est pas encore en vigueur : regarde ses dates.",
         notCovered: (day: string) => `Ce bulletin ne couvre pas le jour de ta sortie, le ${day}. Relis-le plus près du départ.`,
+        notCoveredDone: (day: string) => `Ce bulletin ne couvre pas le jour de ta sortie, le ${day}.`,
         massif: "Massif lu",
         zone: "Zone",
         noZone: "non nommée",
@@ -767,8 +774,7 @@ export const fr = {
     beforeStart: "Ta limite tombe avant l’heure de départ : vérifie les deux heures.",
   },
   saved: {
-    statusReported: "Reportée",
-    statusCancelled: "Annulée",
+    status: { reportee: "Reportée", annulee: "Annulée", faite: "Faite" },
     resumePrep: "Reprendre la préparation",
     noTrack: "sans tracé",
     done: "Sortie enregistrée sur cet appareil. Pense à enregistrer de nouveau après tes changements.",

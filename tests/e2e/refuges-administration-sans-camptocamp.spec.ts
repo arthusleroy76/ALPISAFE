@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import type { Locator, Page, Route } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { frAdministration as t } from "../../src/shared/i18n/fr-refuges-administration";
 import { declarationErrors } from "../../src/shared/i18n/fr-refuges-declarations";
@@ -37,11 +37,13 @@ type Fake = {
   admin: boolean; calls: Call[]; errors: Record<string, string>; down: Set<string>;
   /** Réponses retenues : le parcours les libère quand il veut. */
   gates: Record<string, Promise<void>>; published: Record<string, unknown>[] | null; points: typeof POINTS; moved: Record<string, string>; catalogueDown: boolean;
+  /** Ce que la base rend pour un refuge : publié en cours ou à venir, et propositions en attente. */
+  declared: Record<string, unknown>[];
   pending: Record<string, unknown>[]; outdated: Record<string, unknown>[]; habilitations: Record<string, unknown>[]; journal: Record<string, unknown>[];
 };
 
 const fake = (over: Partial<Fake> = {}): Fake => ({
-  admin: true, calls: [], errors: {}, down: new Set(), gates: {}, published: null, points: POINTS, moved: {}, catalogueDown: false, pending: [], outdated: [], habilitations: [], journal: [], ...over,
+  admin: true, calls: [], errors: {}, down: new Set(), gates: {}, published: null, points: POINTS, moved: {}, catalogueDown: false, declared: [], pending: [], outdated: [], habilitations: [], journal: [], ...over,
 });
 
 const json = async (route: Route, status: number, body: unknown) => {
@@ -67,6 +69,7 @@ async function mock(page: Page, db: Fake) {
     if (db.errors[name]) return json(route, 400, { code: "P0001", message: db.errors[name] });
     if (name === "refuge_mon_espace") return json(route, 200, { administrateur: db.admin, habilitations: [] });
     if (name === "refuge_admin_declarations") return json(route, 200, args.p_filtre === "perimees" ? db.outdated : db.pending);
+    if (name === "refuge_mes_declarations") return json(route, 200, db.declared.filter((row) => row.structure === args.p_structure));
     if (name === "refuge_declarations_publiques") {
       const [first] = args.p_structures as string[];
       return json(route, 200, db.published ?? [declaration({ structure: first, valeur: "oui", role: "gardien" })]);
@@ -77,7 +80,10 @@ async function mock(page: Page, db: Fake) {
       return json(route, 200, db.journal.filter((row) => (row.id as number) < before && (!args.p_structure || row.structure === args.p_structure)).slice(0, 50));
     }
     if (name === "refuge_admin_decider") db.pending = db.pending.filter((row) => row.id !== args.p_declaration);
-    if (name === "refuge_retirer_declaration") db.outdated = db.outdated.filter((row) => row.id !== args.p_declaration);
+    if (name === "refuge_retirer_declaration") {
+      db.outdated = db.outdated.filter((row) => row.id !== args.p_declaration);
+      db.declared = db.declared.filter((row) => row.id !== args.p_declaration);
+    }
     if (name === "refuge_admin_retirer") db.habilitations = db.habilitations.filter((row) => row.id !== args.p_habilitation);
     return json(route, 200, {});
   });
@@ -101,6 +107,9 @@ async function open(page: Page, db: Fake, tab?: string) {
   if (tab) await page.getByRole("tab", { name: tab }).click();
   return page.getByRole("tabpanel");
 }
+
+/** Le formulaire d'habilitation est replié tant qu'on ne l'ouvre pas. */
+const openGrant = (panel: Locator) => panel.getByRole("button", { name: t.grants.formTitle }).click();
 
 /** Retient les réponses d'une fonction jusqu'à `release()`. */
 function hold(db: Fake, name: string) {
@@ -205,7 +214,8 @@ test("panne : dite, puis « Réessayer »", async ({ page }) => {
 test("habilitations : plusieurs refuges accordés d'un coup, après un résumé", async ({ page }) => {
   const db = fake();
   const panel = await open(page, db, "Habilitations");
-  await expect(panel).toContainText("Aucune habilitation en cours.");
+  await expect(panel).toContainText("Aucune habilitation accordée.");
+  await openGrant(panel);
   const form = panel.getByRole("form", { name: "Accorder une habilitation" });
   await form.getByLabel("Adresse du compte").fill(GARDIENNE);
   await form.getByLabel("Rôle").selectOption("contributeur");
@@ -239,6 +249,7 @@ test("habilitations : plusieurs refuges accordés d'un coup, après un résumé"
 test("habilitations : compte introuvable, rien n'est annoncé", async ({ page }) => {
   const db = fake({ errors: { refuge_admin_accorder: "compte_introuvable" } });
   const panel = await open(page, db, "Habilitations");
+  await openGrant(panel);
   await panel.getByLabel("Adresse du compte").fill("personne@exemple.test");
   await panel.getByLabel("Ajouter un refuge").fill("lac");
   await panel.getByRole("button", { name: /^Ajouter Refuge fictif du Lac/ }).click();
@@ -379,6 +390,7 @@ test("homonymes : altitude, pays et massif départagent partout", async ({ page 
   await page.getByRole("tab", { name: "Habilitations" }).click();
   await expect(panel.getByRole("article").nth(0)).toContainText(/2.100 m · FR · Massif fictif/);
   await expect(panel.getByRole("article").nth(1)).toContainText(/3.010 m · FR · Massif fictif/);
+  await openGrant(panel);
   await panel.getByLabel("Adresse du compte").fill(GARDIENNE);
   await panel.getByLabel("Ajouter un refuge").fill("cabane");
   await panel.getByRole("button", { name: /^Ajouter Cabane fictive.*3.010/ }).click();
@@ -462,6 +474,7 @@ const catalogueOf = (names: string[]): typeof POINTS => ({
 test("recherche : le nom exact d'abord, « Voir plus » jusqu'au dernier, le choix annoncé", async ({ page }) => {
   const names = [...Array.from({ length: 20 }, (_, i) => `Chalet de la Pra ${i + 1}`), "Refuge de La Pra"];
   const panel = await open(page, fake({ points: catalogueOf(names) }), "Habilitations");
+  await openGrant(panel);
   await panel.getByLabel("Ajouter un refuge").fill("Refuge de La Pra");
   const results = panel.getByRole("button", { name: /^Ajouter / });
   await expect(results).toHaveCount(8);
@@ -480,6 +493,7 @@ test("recherche : le nom exact d'abord, « Voir plus » jusqu'au dernier, le cho
 
 test("homonymes de même altitude et massif : les coordonnées les départagent", async ({ page }) => {
   const panel = await open(page, fake({ points: catalogueOf(["Cabane jumelle", "Cabane jumelle"]) }), "Habilitations");
+  await openGrant(panel);
   await panel.getByLabel("Ajouter un refuge").fill("jumelle");
   await expect(panel.getByRole("button", { name: /^Ajouter .*45,000° N/ })).toHaveCount(1);
   await expect(panel.getByRole("button", { name: /^Ajouter .*45,010° N/ })).toHaveCount(1);
@@ -544,4 +558,235 @@ test("journal filtré : le titre départage ; fermeture ou non, « annonce daté
   await expect(panel.getByRole("article")).toContainText("Annonce datée");
   await page.getByRole("tab", { name: "Habilitations" }).click();
   await expect(panel).toContainText("Seules les 500 habilitations les plus récentes sont affichées et cherchées.");
+});
+
+/** Compte, refuge et dates d'une habilitation inventée, telle que la base la rend. */
+const habilitation = (over: Record<string, unknown> = {}) => ({
+  id: "h1", adresse: GARDIENNE, structure: LAC, role: "gardien", publication_directe: true, expire_le: null, accordee_le: day(-30), ...over,
+});
+const staleDeclaration = (over: Record<string, unknown> = {}) =>
+  declaration({ etat: "publiee", role: "gardien", debut: day(-40), declare_le: day(-40), confirme_le: day(-40), ...over });
+const frenchDay = (offset: number) =>
+  new Date(`${day(offset)}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).replace(/^1 /, "1er ");
+
+for (const [width, height] of [[375, 812], [1280, 800]]) {
+  test(`habilitations à ${width} px : la liste dans le premier écran, le formulaire replié`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const panel = await open(page, fake({ habilitations: [habilitation()] }), "Habilitations");
+    await expect(panel.getByRole("heading", { level: 2, name: t.grants.listTitle })).toBeVisible();
+    await expect(panel.getByRole("article").getByRole("heading")).toBeInViewport({ ratio: 1 });
+    await expect(panel.getByLabel("Adresse du compte")).toBeHidden();
+    const toggle = panel.getByRole("button", { name: t.grants.formTitle });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(panel.getByLabel("Adresse du compte")).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("habilitations à 375 px : une panne de lecture se dit dans le premier écran", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const panel = await open(page, fake({ down: new Set(["refuge_admin_habilitations"]) }), "Habilitations");
+  await expect(panel.getByText(t.readFailed)).toBeInViewport({ ratio: 1 });
+});
+
+test("habilitations : accordée, le formulaire se referme et la liste revient à l'écran", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const db = fake({ habilitations: [habilitation()] });
+  const panel = await open(page, db, "Habilitations");
+  await openGrant(panel);
+  await panel.getByLabel("Adresse du compte").fill(GARDIENNE);
+  await panel.getByLabel("Ajouter un refuge").fill("lac");
+  await panel.getByRole("button", { name: /^Ajouter Refuge fictif du Lac/ }).click();
+  await panel.getByRole("button", { name: "Vérifier avant d’accorder" }).click();
+  await panel.getByRole("button", { name: "Accorder", exact: true }).click();
+  await expect(panel.getByRole("status").filter({ hasText: "Habilitation accordée" })).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByLabel("Adresse du compte")).toBeHidden();
+  await expect(panel.getByRole("article").getByRole("heading")).toBeInViewport({ ratio: 1 });
+});
+
+test("habilitations : une habilitation expirée dit son dernier jour valable, sous un titre qui ne la dit pas en cours", async ({ page }) => {
+  const panel = await open(page, fake({ habilitations: [habilitation({ expire_le: day(-1) })] }), "Habilitations");
+  await expect(panel.getByRole("article")).toContainText(`Expirée : valait jusqu’au ${frenchDay(-1)} inclus.`);
+  await expect(panel.getByRole("article")).not.toContainText("depuis");
+  await expect(panel.getByRole("heading", { level: 2 }).last()).toHaveText("Habilitations accordées");
+});
+
+test("retrait d'une déclaration d'un compte supprimé : « compte » n'est dit qu'une fois", async ({ page }) => {
+  const panel = await open(page, fake({ outdated: [staleDeclaration({ adresse: null })] }), "À actualiser");
+  await panel.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Confirmer le retrait" })).toHaveAccessibleDescription(/^Compte supprimé, sur Refuge fictif du Lac/);
+});
+
+test("retrait à 375 px : la confirmation entière vient à l'écran", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const panel = await open(page, fake({ outdated: [staleDeclaration(), staleDeclaration({ id: "v2", structure: COL })] }), "À actualiser");
+  const withdraw = panel.getByRole("button", { name: "Retirer", exact: true }).first();
+  await withdraw.evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().top - 690));
+  await withdraw.click();
+  await expect(panel.getByRole("button", { name: "Confirmer le retrait" })).toBeInViewport({ ratio: 1 });
+  await expect(panel.getByRole("button", { name: "Annuler" })).toBeInViewport({ ratio: 1 });
+  // Le guillemet fermant ne passe pas seul à la ligne.
+  await expect(panel.locator(".radm-confirm .notice")).toHaveText(/champ «\u00a0Eau au refuge\u00a0»/);
+});
+
+test("« Annoncé ensuite » : chaque période dit qui l'a déclarée et quand", async ({ page }) => {
+  const published = [declaration({ valeur: "non", role: "gestionnaire", debut: day(20), fin: day(40), declare_le: day(-60), confirme_le: day(-50) })];
+  const panel = await open(page, fake({ pending: [declaration({})], published }));
+  await expect(panel.getByRole("article")).toContainText(t.pending.confirmed("Gestionnaire", frenchDay(-50)));
+});
+
+test("lecture du publié en panne : un seul message, avec « Réessayer »", async ({ page }) => {
+  const panel = await open(page, fake({ pending: [declaration({})], down: new Set(["refuge_declarations_publiques"]) }));
+  const item = panel.getByRole("article");
+  await expect(item).toContainText(t.pending.publishedFailed);
+  await expect(item.locator(".notice")).toHaveCount(1);
+  await expect(item.getByRole("button", { name: "Réessayer" })).toBeVisible();
+});
+
+test("faits à 375 px : l'adresse et « Publication directe » tiennent sur une ligne", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const oneLine = (element: Element) => element.getBoundingClientRect().height < 1.6 * parseFloat(getComputedStyle(element).lineHeight);
+  const panel = await open(page, fake({ pending: [declaration({})], habilitations: [habilitation()] }));
+  expect(await panel.locator("dd", { hasText: GARDIENNE }).evaluate(oneLine)).toBe(true);
+  await page.getByRole("tab", { name: "Habilitations" }).click();
+  expect(await panel.locator("dt", { hasText: t.grants.direct }).evaluate(oneLine)).toBe(true);
+});
+
+test("recherche : l'arrivée des résultats est annoncée", async ({ page }) => {
+  const panel = await open(page, fake(), "Journal");
+  const announced = panel.locator("[aria-live]").filter({ hasText: /lieux? trouvés?/ });
+  await panel.getByLabel("Filtrer par refuge").fill("fictif");
+  await expect(announced).toHaveText("1 lieu trouvé.");
+  await panel.getByLabel("Filtrer par refuge").fill("fi");
+  await expect(announced).toHaveText("2 lieux trouvés.");
+});
+
+const publishedDeclaration = (over: Record<string, unknown> = {}) => declaration({ etat: "publiee", role: "gardien", adresse: undefined, de_moi: false, ...over });
+async function choose(panel: Locator, query: string, name: RegExp) {
+  await panel.getByLabel("Chercher un refuge").fill(query);
+  await panel.getByRole("button", { name }).click();
+}
+const LAC_CHOICE = /^Voir Refuge fictif du Lac/;
+const COL_CHOICE = /^Voir Cabane fictive du Col/;
+
+test("publiées : une déclaration encore valable se retire, ancien identifiant et période à venir compris", async ({ page }) => {
+  const OLD = "r0000000000aa";
+  const db = fake({
+    moved: { [OLD]: LAC },
+    declared: [
+      publishedDeclaration({ id: "p1", valeur: "oui" }),
+      publishedDeclaration({ id: "p2", structure: OLD, champ: "ouverture", valeur: "ferme", debut: day(20), fin: day(30) }),
+      publishedDeclaration({ id: "p3", champ: "acces", valeur: "restreint", debut: day(-40), declare_le: day(-40), confirme_le: day(-40), validite_jours: 7 }),
+      declaration({ id: "p4", champ: "repas", valeur: "oui" }),
+      publishedDeclaration({ id: "p5", structure: COL }),
+    ],
+  });
+  const panel = await open(page, db, "Publiées");
+  expect(db.calls.filter((call) => call.name === "refuge_mes_declarations")).toEqual([]);
+  await choose(panel, "lac", LAC_CHOICE);
+  await expect(panel.getByRole("heading", { level: 2 })).toContainText("Refuge fictif du Lac");
+  const items = panel.getByRole("article");
+  await expect(items).toHaveCount(3);
+  const water = items.filter({ hasText: "Eau disponible" });
+  await expect(water).toContainText(`En cours. Confirmée le ${frenchDay(-2)}.`);
+  await expect(items.filter({ hasText: "Ouverture du refuge" })).toContainText("La période n’a pas commencé.");
+  await expect(items.filter({ hasText: "Accès" })).toContainText("Sa durée est passée.");
+  await noViolation(page);
+  await water.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(water.getByRole("button", { name: "Confirmer le retrait" })).toHaveAccessibleDescription(/Refuge fictif du Lac.*Eau au refuge.*disparaît de la fiche/);
+  const closing = items.filter({ hasText: "Ouverture du refuge" });
+  await closing.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(closing.getByRole("button", { name: "Confirmer le retrait" })).toHaveAccessibleDescription(new RegExp(`Ouverture du refuge.*, du ${frenchDay(20)} au ${frenchDay(30)}\\.`));
+  await water.getByRole("button", { name: "Annuler" }).click();
+  await expect(water.getByRole("button", { name: "Retirer", exact: true })).toBeFocused();
+  await water.getByRole("button", { name: "Retirer", exact: true }).click();
+  await water.getByRole("button", { name: "Confirmer le retrait" }).click();
+  await expect(panel.getByRole("status")).toContainText("Déclaration retirée : Refuge fictif du Lac");
+  await expect(panel.getByRole("status")).toBeFocused();
+  await expect(items).toHaveCount(2);
+  expect(db.calls.filter((call) => call.name === "refuge_retirer_declaration").map((call) => call.args)).toEqual([{ p_declaration: "p1" }]);
+});
+
+test("publiées : rien pour ce refuge, puis une panne avec « Réessayer »", async ({ page }) => {
+  const db = fake();
+  const panel = await open(page, db, "Publiées");
+  await choose(panel, "lac", LAC_CHOICE);
+  await expect(panel).toContainText("Rien de publié pour ce refuge, en cours ou à venir.");
+  db.down.add("refuge_mes_declarations");
+  await choose(panel, "col", COL_CHOICE);
+  await expect(panel).toContainText(t.readFailed);
+  await expect(panel).not.toContainText("Rien de publié");
+  db.down.clear();
+  db.declared = [publishedDeclaration({ structure: COL })];
+  await panel.getByRole("button", { name: "Réessayer" }).click();
+  await expect(panel.getByRole("article")).toHaveCount(1);
+});
+
+test("publiées : un autre refuge choisi avant la réponse du retrait, l'écran ne reste pas bloqué", async ({ page }) => {
+  const db = fake({ declared: [publishedDeclaration({ id: "p1" }), publishedDeclaration({ id: "p2", structure: COL })] });
+  const panel = await open(page, db, "Publiées");
+  await choose(panel, "lac", LAC_CHOICE);
+  await panel.getByRole("button", { name: "Retirer", exact: true }).click();
+  const release = hold(db, "refuge_retirer_declaration");
+  await panel.getByRole("button", { name: "Confirmer le retrait" }).click();
+  await choose(panel, "col", COL_CHOICE);
+  await expect(panel.getByRole("heading", { level: 2 })).toContainText("Cabane fictive du Col");
+  release();
+  await expect(panel.getByRole("status")).toContainText("Déclaration retirée : Refuge fictif du Lac");
+  await panel.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Confirmer le retrait" })).toBeEnabled();
+});
+
+test("publiées : un autre refuge choisi pendant la relecture qui suit, l'écran ne reste pas bloqué", async ({ page }) => {
+  const db = fake({ declared: [publishedDeclaration({ id: "p1" }), publishedDeclaration({ id: "p2", structure: COL })] });
+  const panel = await open(page, db, "Publiées");
+  await choose(panel, "lac", LAC_CHOICE);
+  await panel.getByRole("button", { name: "Retirer", exact: true }).click();
+  await panel.getByLabel("Chercher un refuge").fill("col");
+  const release = hold(db, "refuge_mes_declarations");
+  await panel.getByRole("button", { name: "Confirmer le retrait" }).click();
+  // Le retrait est écrit, la liste du Lac est en cours de relecture.
+  await expect(panel.getByRole("status")).toContainText("Déclaration retirée");
+  await panel.getByRole("button", { name: COL_CHOICE }).click();
+  release();
+  await expect(panel.getByRole("heading", { level: 2 })).toContainText("Cabane fictive du Col");
+  await panel.getByRole("button", { name: "Retirer", exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Confirmer le retrait" })).toBeEnabled();
+  await expect(page.getByRole("tab", { name: "Journal" })).not.toHaveAttribute("aria-disabled", "true");
+});
+
+test("publiées : droit d'administrateur retiré en cours d'usage, l'écran redevient introuvable", async ({ page }) => {
+  const db = fake({ errors: { refuge_mes_declarations: "refuge_non_habilite" } });
+  const panel = await open(page, db, "Publiées");
+  await choose(panel, "lac", LAC_CHOICE);
+  await expect(page.getByRole("heading", { level: 1, name: "Cette page n’est pas sur la carte." })).toBeVisible();
+});
+
+test("publiées à 375 px : les onglets tiennent, la confirmation entière vient à l'écran", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const db = fake({ declared: ["eau", "douche", "repas"].map((champ) => publishedDeclaration({ id: champ, champ, valeur: "oui" })) });
+  const panel = await open(page, db, "Publiées");
+  await choose(panel, "lac", LAC_CHOICE);
+  const withdraw = panel.getByRole("button", { name: "Retirer", exact: true }).first();
+  await withdraw.evaluate((button) => window.scrollBy(0, button.getBoundingClientRect().top - 690));
+  await withdraw.click();
+  for (const name of ["Confirmer le retrait", "Annuler"]) await expect(panel.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test("journal : une reconfirmation annulée dit de quel compte elle venait", async ({ page }) => {
+  const db = fake({ journal: [line(9, { action: "confirmation_retiree", acteur_adresse: ADMIN, cible_adresse: GARDIENNE })] });
+  const panel = await open(page, db, "Journal");
+  await expect(panel.getByRole("article")).toContainText("Reconfirmation annulée");
+  await expect(panel.getByRole("article")).toContainText(GARDIENNE);
+});
+
+test("deux écritures en même temps : dit comme tel, pas comme une panne", async ({ page }) => {
+  const db = fake({ pending: [declaration({})] });
+  const panel = await open(page, db);
+  await expect(panel.getByRole("button", { name: "Accepter" })).toBeEnabled();
+  await page.route(`${SUPABASE}/rest/v1/rpc/refuge_admin_decider`, (route) => json(route, 409, { code: "23505", message: "duplicate key value violates unique constraint" }));
+  await panel.getByRole("button", { name: "Accepter" }).click();
+  await expect(panel.getByRole("status")).toContainText("Une autre écriture est passée en même temps.");
 });

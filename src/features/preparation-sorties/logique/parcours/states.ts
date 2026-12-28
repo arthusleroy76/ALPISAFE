@@ -82,7 +82,7 @@ function detailFor(outing: SavedOuting, step: PrepStepId): string {
   const { when } = basisOf(outing);
   const written = stepContent(outing, step) !== null;
   switch (step) {
-    case "lieu": return prep.place ? `${prep.place.name} · ${dateTitle(when) || "date pas encore fixée"}` : "Aucun lieu choisi.";
+    case "lieu": return prep.place ? `${prep.place.name} · ${dateTitle(when || (outing.status === "faite" && outing.done?.on) || "") || "date pas encore fixée"}` : "Aucun lieu choisi.";
     case "meteo": {
       const { read } = prep.weather;
       if (read) return `Prévision lue pour le ${longDate(read.day)}.`;
@@ -92,16 +92,18 @@ function detailFor(outing: SavedOuting, step: PrepStepId): string {
     case "conditions": return written ? `${prep.terrain.length} ${prep.terrain.length > 1 ? "notes" : "note"}.` : "Aucune note de terrain.";
     case "organisation": return isHutFull(prep.night) ? hutFull(prep.night) : written ? "Organisation notée." : "Rien de noté pour l’organisation.";
     case "repli": return written ? "Repli noté." : "Aucun repli noté.";
-    case "relire": return "Ce qu’il reste à vérifier.";
+    case "relire": return outing.status === "faite" ? "Ce qui est noté." : "Ce qu’il reste à vérifier.";
   }
 }
 
 function stateOf(outing: SavedOuting, step: PrepStepId): StepState {
   const prep = outing.prep ?? EMPTY_PREP;
   const reasons = reasonsFor(outing, step);
+  // Une sortie faite ne demande plus rien : ni « À revoir », ni « À compléter ».
+  const done = outing.status === "faite";
   const as = (state: Exclude<PrepState, "verifiee">, detail = detailFor(outing, step)) => ({ state, word: WORDS[state], detail, reasons });
-  if (reasons.length) return as("a-revoir", reasons.join(" "));
-  const full = step === "organisation" && isHutFull(prep.night);
+  if (reasons.length && !done) return as("a-revoir", reasons.join(" "));
+  const full = !done && step === "organisation" && isHutFull(prep.night);
   if (step !== "relire" && !full && stepContent(outing, step) !== null) {
     const at = prep.checked[step];
     if (at === undefined || prep.checkedFor[step] !== stepSignature(outing, step)) return as("renseignee");
@@ -111,6 +113,7 @@ function stateOf(outing: SavedOuting, step: PrepStepId): StepState {
   if (full) return as("ouverte");
   // « Relire » ne se remplit pas : rien n'annonce une fin.
   if (step === "relire") return as("jamais");
+  if (done) return { state: "jamais", word: "Non noté", detail: "", reasons };
   return as(prep.later.includes(step) ? "plus-tard" : prep.visited.includes(step) ? "ouverte" : "jamais");
 }
 

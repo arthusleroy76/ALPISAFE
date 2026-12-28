@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { adminDeclarations, decideDeclaration, publicDeclarations } from "@/features/refuges/donnees/declarations";
+import { adminDeclarations, decideDeclaration, READABLE_AT_ONCE, sheetDeclarations } from "@/features/refuges/donnees/declarations";
 import { declaredToday, isAcceptableText, upcoming, type AdminDeclaration } from "@/features/refuges/logique/declarations";
+import { parisDay } from "@/features/refuges/logique/paris-day";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors, declaredDay, declaredFields, declaredPeriod, declaredRoles, declaredValue } from "@/shared/i18n/fr-refuges-declarations";
-import { Facts, ListState, parisToday, Place, useAnnounce, useLoad, type PartProps } from "./common";
+import { Facts, Failure, ListState, Place, useAnnounce, useLoad, type PartProps } from "./common";
 
 const waiting = () => adminDeclarations("en_attente");
 
@@ -84,9 +85,6 @@ function Proposal({ item, catalogue, lost, round, busy, onDecide }: Pick<PartPro
   );
 }
 
-/** La lecture publique prend 5 identifiants au plus. */
-const MERGEABLE = 5;
-
 /**
  * Ce que la fiche montre pour ce champ, par la lecture publique : un seul appel rend les lignes de tous les
  * identifiants de la dernière déclarée à la première, l'ordre qui départage. Au-delà de 5 identifiants, les appels
@@ -100,13 +98,7 @@ function Published({ item, ids, token, lost, onRead }: {
   onRead: (token: string) => void;
 }) {
   const key = ids.join(" ");
-  const load = useCallback(async () => {
-    const all = key.split(" ");
-    const chunks = Array.from({ length: Math.ceil(all.length / MERGEABLE) }, (_, i) => all.slice(i * MERGEABLE, (i + 1) * MERGEABLE));
-    const answers = await Promise.all(chunks.map(publicDeclarations));
-    const outcome = answers.find((answer) => answer.outcome !== "ok")?.outcome ?? "ok";
-    return { outcome, declarations: answers.flatMap((answer) => answer.declarations) };
-  }, [key]);
+  const load = useCallback(() => sheetDeclarations(key.split(" ")), [key]);
   const { data, failed, reload } = useLoad(load, lost);
 
   useEffect(() => {
@@ -114,17 +106,16 @@ function Published({ item, ids, token, lost, onRead }: {
   }, [data, token, onRead]);
 
   const { current, next } = useMemo(() => {
-    const today = parisToday();
+    const today = parisDay();
     const same = (data?.declarations ?? []).filter((d) => d.field === item.field);
-    const groups = ids.length > MERGEABLE ? same.map((d) => [d]) : [same];
+    const groups = ids.length > READABLE_AT_ONCE ? same.map((d) => [d]) : [same];
     return { current: groups.flatMap((group) => declaredToday(group, today)), next: upcoming(same, today) };
   }, [data, item.field, ids.length]);
 
   return (
     <div className="radm-published">
       <h3>{t.pending.today}</h3>
-      {failed && <p className="notice notice-warn">{t.pending.publishedFailed}</p>}
-      <ListState failed={failed} loading={!data && !failed} onRetry={reload} />
+      {failed ? <Failure text={t.pending.publishedFailed} onRetry={reload} /> : <ListState failed={null} loading={!data} onRetry={reload} />}
       {data && current.length === 0 && <p>{t.pending.nothing}</p>}
       {current.flatMap(({ status, declarations }, group) =>
         declarations.map((d, i) => (
@@ -138,7 +129,10 @@ function Published({ item, ids, token, lost, onRead }: {
         <>
           <h3>{t.pending.upcoming}</h3>
           {next.map((d, i) => (
-            <p key={i}><b>{declaredValue(d.field, d.value)}</b><span className="hint">{declaredPeriod(d.start, d.end)}</span></p>
+            <p key={i}>
+              <b>{declaredValue(d.field, d.value)}</b>
+              <span className="hint">{declaredPeriod(d.start, d.end)} · {t.pending.confirmed(declaredRoles[d.role], declaredDay(d.confirmedOn))}</span>
+            </p>
           ))}
         </>
       )}
