@@ -39,7 +39,7 @@ function OtherTrack({ text, gpx }: { text: string; gpx?: ParsedGpx | null }) {
         {modified.charAt(0).toUpperCase() + modified.slice(1)}
         {isOld(origin.modified, new Date().getFullYear()) && <> (<strong className="pill">{t.old}</strong>)</>}
         {copied && `, ${pictoTexts.copied(copied)}`}.
-        {(origin.source === "ch" || origin.source === "osm-way") && ` ${t.notSurvey}`}
+        {day && (origin.source === "ch" || origin.source === "osm-way") && ` ${t.notSurvey}`}
       </p>
       <Links source={origin.source} historyUrl={origin.licence.attributionUrl} pageUrl={origin.pageUrl} licenceUrl={origin.licence.url} />
     </section>

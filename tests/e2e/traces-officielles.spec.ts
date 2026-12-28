@@ -176,7 +176,11 @@ test("chemins OpenStreetMap cotés, côte à côte : ce seul chemin, échelle et
   await searchZone(page);
   const list = section(page).getByRole("list", { name: "Itinéraires trouvés" });
   await list.getByRole("button").filter({ hasText: "Sauce Myrtille" }).click();
-  const fact = section(page).getByRole("article").locator(".route-facts > span").first();
+  const card = section(page).getByRole("article");
+  // La réponse enregistrée n’a pas de date : rien n’est dit d’une date inconnue.
+  await expect(card).toContainText("Date de modification inconnue");
+  await expect(card).not.toContainText("la date d’un relevé");
+  const fact = card.locator(".route-facts > span").first();
   // Le pictogramme de l’activité est sur la ligne de son texte, pas seul au-dessus.
   const [icon, line] = [await fact.locator("svg").boundingBox(), await fact.boundingBox()];
   expect(line!.height).toBeLessThan(icon!.height * 2);
@@ -197,7 +201,7 @@ test("chemins OpenStreetMap cotés, côte à côte : ce seul chemin, échelle et
 });
 
 test("chemin OpenStreetMap coté joint à la préparation : « Relire » garde l’échelle et ses limites", async ({ page }) => {
-  const details = parseOverpassWay(ways(String(SKI_WAY)))!;
+  const details = { ...parseOverpassWay(ways(String(SKI_WAY)))!, modified: "2024-05-02" };
   await page.goto("/fr/preparer");
   await page.getByText("Importer un GPX").click();
   await page.getByLabel("Fichier .gpx").setInputFiles({ name: "openstreetmap-441792850.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(routeToGpx(details, "2026-12-28")) });
@@ -207,6 +211,7 @@ test("chemin OpenStreetMap coté joint à la préparation : « Relire » garde l
   await expect(block).toContainText(SKI_GRADE);
   await expect(block).toContainText(CONTRIBUTED);
   await expect(block).toContainText("À ski, cette ligne ne tient compte ni de la neige");
+  await expect(block).toContainText("Chemin modifié dans OpenStreetMap le 2 mai 2024");
   await expect(block).toContainText("Ce n’est pas la date d’un relevé sur le terrain.");
   await expect(block.getByRole("link", { name: "Voir le chemin sur OpenStreetMap (nouvel onglet)" })).toHaveAttribute("href", "https://www.openstreetmap.org/way/441792850");
 });
