@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildGpx } from "@/features/preparation-sorties/logique/sortie/export-gpx";
 import { parseGpx } from "@/shared/gpx/parse";
 import type { TrackSegment } from "@/shared/gpx/types";
-import { compareAltitudes, withFileAltitudes, withReliefAltitudes } from "@/shared/trace/compare-relief";
+import { dropReliefBlock, withReliefBlock } from "@/shared/gpx/relief-block";
+import { compareAltitudes } from "@/shared/trace/compare-relief";
 
 /** Points espacés d'environ 111 m vers le nord. */
 const segment = (eles: Array<number | null>, from = 45): TrackSegment => ({
@@ -43,10 +44,10 @@ describe("compareAltitudes", () => {
     expect(result.relief).toMatchObject({ climb: null, maxGap: null });
   });
 
-  it("laisse de côté, des deux côtés, les points sans altitude dans le fichier", () => {
-    const result = compareAltitudes([segment([1000, null, 1050, 1080])], [[1000, 1500, 1050, 1090]]);
-    expect(result).toMatchObject({ file: "partial", missingFile: 1, points: 4 });
-    expect(result.relief).toMatchObject({ climb: { file: { ascentM: 30 }, relief: { ascentM: 40 } } });
+  it("retire des deux côtés les points sans altitude, sans couper le calcul", () => {
+    const result = compareAltitudes([segment([1000, null, 1100, null, 1200, null, 1300])], [[1000, 1050, 1100, 1150, 1200, 1250, 1300]]);
+    expect(result).toMatchObject({ file: "partial", missingFile: 3, points: 7 });
+    expect(result.relief).toMatchObject({ climb: { file: { ascentM: 300 }, relief: { ascentM: 300 } } });
   });
 
   it("ne donne aucun chiffre de relief quand un seul point n'a pas été lu", () => {
@@ -56,42 +57,68 @@ describe("compareAltitudes", () => {
   });
 });
 
-describe("altitudes du relief dans le fichier de la sortie", () => {
-  const original = parseGpx(buildGpx({
-    name: "Col fictif",
-    gpx: { name: "Col fictif", segments: [segment([1000.4, null, 1050])], waypoints: [], warnings: [] },
-    checkpoints: [],
-  }));
-  const relief = withReliefAltitudes(original, [[990, 1010, 1060]]);
-  const text = buildGpx({ name: relief.name, gpx: relief, checkpoints: [] });
+/** Un fichier avec tout ce qu'AlpiSafe ne lit pas : rien de cela ne doit disparaître. */
+const ORIGINAL = `<?xml version="1.0"?><gpx version="1.1" creator="Montre fictive" xmlns="http://www.topografix.com/GPX/1/1" xmlns:x="x">
+<metadata><name>Col fictif</name><desc>Attention au pont</desc><author><name>Auteur fictif</name></author><copyright author="Auteur fictif"><license>https://creativecommons.org/licenses/by-sa/4.0/</license></copyright></metadata>
+<wpt lat="45.0" lon="6.0"><ele>1234.56</ele><name>Refuge fictif</name><desc>Note</desc><sym>Lodge</sym></wpt>
+<trk><trkseg>
+<trkpt lat="45.000" lon="6.0"><ele>1000.4</ele><extensions><x:hr>150</x:hr></extensions></trkpt>
+<trkpt lat="999" lon="6.0"><ele>5</ele></trkpt>
+<trkpt lat="45.001" lon="6.0"/>
+<trkpt lat="45.002" lon="6.0"><ele>1050</ele></trkpt>
+</trkseg></trk>
+</gpx>
+`;
+
+describe("altitudes du relief ajoutées au GPX de la sortie", () => {
+  const original = parseGpx(ORIGINAL);
+  const relief = [[990, 1010, 1060]];
+  const text = withReliefBlock(ORIGINAL, original.segments, relief);
   const read = parseGpx(text);
 
-  it("un fichier relu donne les altitudes du relief et garde celles du fichier", () => {
+  it("garde le texte d'origine et lit les altitudes du relief", () => {
+    expect(text.startsWith(ORIGINAL)).toBe(true);
     expect(read.altitudes).toBe("relief");
     expect(read.segments[0].points.map((p) => p.ele)).toEqual([990, 1010, 1060]);
     expect(read.segments[0].points.map((p) => p.fileEle)).toEqual([1000.4, null, 1050]);
-    expect(read.warnings.map((w) => w.code)).not.toContain("partial-elevation");
-    expect(text).toContain("modèle de relief");
+    expect(read.warnings.map((w) => w.code)).toEqual(["invalid-points-skipped", ...original.warnings.map((w) => w.code).filter((code) => code === "sparse-points")]);
   });
 
-  it("revient aux altitudes du fichier sans le réimporter", () => {
-    const back = parseGpx(buildGpx({ name: read.name, gpx: withFileAltitudes(read), checkpoints: [] }));
-    expect(back).toEqual(original);
+  it("revient au texte d'origine à l'octet près, même après plusieurs choix", () => {
+    expect(dropReliefBlock(text)).toBe(ORIGINAL);
+    expect(dropReliefBlock(withReliefBlock(text, read.segments, [[1, 2, 3]]))).toBe(ORIGINAL);
+    expect(dropReliefBlock(ORIGINAL)).toBe(ORIGINAL);
+  });
+
+  it("pèse quelques octets par point", () => {
+    const points = Array.from({ length: 19_000 }, (_, i) => `<trkpt lat="${45 + i / 1e5}" lon="6"><ele>${1000 + (i % 100)}.4</ele></trkpt>`).join("");
+    const big = `<gpx><trk><trkseg>${points}</trkseg></trk></gpx>`;
+    const gpx = parseGpx(big);
+    const added = withReliefBlock(big, gpx.segments, [gpx.segments[0].points.map((p) => Math.round(p.ele!) + 3)]).length - big.length;
+    expect(added).toBeLessThan(19_000 * 3);
+  });
+
+  it.each([
+    ["trop court", text.replace(/,[-0-9]+-->$/, "-->")],
+    ["illisible", text.replace(/,[-0-9]+-->$/, ",abc-->")],
+    ["absurde", text.replace(/,[-0-9]+-->$/, ",999999-->")],
+    ["venu d'un autre tracé", text.replace('lat="45.002"', 'lat="45.003"')],
+  ])("ignore un bloc %s : les altitudes du fichier servent", (_, broken) => {
+    expect(broken).not.toBe(text);
+    const gpx = parseGpx(broken);
+    expect(gpx.altitudes).toBeUndefined();
+    expect(gpx.segments[0].points.map((p) => p.ele)).toEqual([1000.4, null, 1050]);
   });
 
   it("compare toujours les altitudes du fichier après le choix du relief", () => {
-    const result = compareAltitudes(read.segments, [[990, 1010, 1060]]);
-    expect(result).toMatchObject({ file: "partial", missingFile: 1 });
+    expect(compareAltitudes(read.segments, relief)).toMatchObject({ file: "partial", missingFile: 1 });
   });
 
-  it("un second choix du relief ne perd pas les altitudes du fichier", () => {
-    const twice = withReliefAltitudes(read, [[991, 1011, 1061]]);
-    expect(twice.segments[0].points.map((p) => p.fileEle)).toEqual([1000.4, null, 1050]);
-  });
-
-  it("ignore ce repère dans un fichier qu'AlpiSafe n'a pas écrit", () => {
-    const other = parseGpx(text.replace('creator="AlpiSafe"', 'creator="autre"'));
-    expect(other.altitudes).toBeUndefined();
-    expect(other.segments[0].points[0]).not.toHaveProperty("fileEle");
+  it("l'export écrit les altitudes choisies, sans le bloc", () => {
+    const exported = buildGpx({ name: read.name, gpx: read, checkpoints: [] });
+    expect(exported).toContain("<ele>1010</ele>");
+    expect(exported).toContain("modèle de relief");
+    expect(exported).not.toContain("alpisafe-relief");
+    expect(parseGpx(exported).segments[0].points.map((p) => p.ele)).toEqual([990, 1010, 1060]);
   });
 });

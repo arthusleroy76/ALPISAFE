@@ -75,6 +75,8 @@ type Props = {
   reliefAltitudes?: boolean;
   /** Reçoit le GPX avec les altitudes choisies après comparaison ; absent sans relief. */
   onAltitudes?: (text: string) => void;
+  /** GPX de la variante : il compte dans la taille de la sortie. */
+  variantText?: string;
   /** Section des itinéraires en ligne, dans « Changer » avec une trace. */
   routes?: ReactNode;
   /** Croisement avec le bulletin d'avalanche, chargé à la demande. */
@@ -84,7 +86,7 @@ type Props = {
   onToggle: (key: string) => void;
 };
 
-export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecenter, onPrepare, onConditions, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, onAltitudes, routes, bulletin, isOpen, onToggle }: Props) {
+export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecenter, onPrepare, onConditions, onRemove, onDraw, onResume, onElevate, elevating, elevateError, elevated, reliefAltitudes, onAltitudes, variantText, routes, bulletin, isOpen, onToggle }: Props) {
   // La comparaison reste ouverte quand on change d'altitudes, pas quand on change de tracé.
   const traceKey = track && `${track.fileName} ${track.stats.pointCount} ${track.stats.distanceM}`;
   const [comparing, setComparing] = useState<string | null>(null);
@@ -111,13 +113,6 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
         <div className="stats-wide"><dt>Altitudes <small className="pill">{source}</small></dt><dd>{track.stats.minEleM === null ? "Absentes" : `${formatElevation(track.stats.minEleM)} à ${formatElevation(track.stats.maxEleM)}`}</dd></div>
       </dl>
       {content}
-      {comparable && (
-        <div className="stack">
-          <button type="button" className="button" aria-expanded={comparing === traceKey} onClick={() => setComparing(comparing === traceKey ? null : traceKey)}>{frExplorateur.compareRelief}</button>
-          {comparing === traceKey && reliefCode.status}
-          {reliefCode.module && <reliefCode.module.ReliefCompare key={traceKey} gpx={track.gpx} stats={track.stats} onApply={onAltitudes} />}
-        </div>
-      )}
     </Fold>
   );
 
@@ -176,6 +171,14 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
           {track.stats.elevation !== "absent"
             ? <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={usesRelief} detail={detail} />
             : detail(null)}
+          {/* Hors du pli : le profil qui apparaît ou disparaît le reconstruit, et le clavier perdrait le choix. */}
+          {comparable && isOpen("detail") && (
+            <div className="stack">
+              <button type="button" className="button" aria-expanded={comparing === traceKey} onClick={() => setComparing(comparing === traceKey ? null : traceKey)}>{frExplorateur.compareRelief}</button>
+              {comparing === traceKey && reliefCode.status}
+              {reliefCode.module && <reliefCode.module.ReliefCompare key={traceKey} gpx={track.gpx} stats={track.stats} text={track.text} variantText={variantText} onApply={onAltitudes} />}
+            </div>
+          )}
           {bulletin && (
             <Fold title={frAvalanche.bulletinCrossing.title} open={isOpen("bulletin")} onToggle={() => onToggle("bulletin")}>{bulletin}</Fold>
           )}

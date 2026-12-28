@@ -21,16 +21,9 @@ function point(name: string, at: { lat: number; lon: number; ele: number | null 
   return `<${name} lat="${at.lat}" lon="${at.lon}">${ele}${inner}</${name}>`;
 }
 
-/** L'altitude du fichier, à côté, quand celle du point vient du relief et en diffère. */
-function fileElevation({ ele, fileEle }: TrackPoint) {
-  if (fileEle === undefined || fileEle === ele) return "";
-  return `<extensions><alpisafe:file${fileEle === null ? "" : ` ele="${fileEle}"`}/></extensions>`;
-}
+const trackPoints = (name: string, points: TrackPoint[]) => points.map((p) => point(name, p, tag("time", p.time))).join("\n");
 
-const trackPoints = (name: string, points: TrackPoint[]) => points.map((p) => point(name, p, tag("time", p.time) + fileElevation(p))).join("\n");
-
-const RELIEF_NOTE = "Altitudes des points lues sur le modèle de relief, pas mesurées ; celles du fichier d’origine sont gardées à part.";
-const RELIEF_MARK = '<alpisafe:altitudes source="relief"/>';
+const RELIEF_NOTE = "Altitudes des points lues sur le modèle de relief, pas mesurées.";
 
 /** Les segments de même nom qui se suivent restent dans la même trace, coupures comprises. */
 function tracks(segments: TrackSegment[]) {
@@ -74,7 +67,7 @@ function originMetadata(name: string, origin: RouteOrigin, relief: boolean): str
     `<copyright ${attribute("author", credit)}><license>${escapeMarkup(origin.licence.url)}</license></copyright>`,
     `<link ${attribute("href", origin.pageUrl)}/>`,
     tag("time", `${origin.copied}T00:00:00Z`),
-    `<extensions><alpisafe:origin ${attributes}>${grades}${contributors}</alpisafe:origin>${relief ? RELIEF_MARK : ""}</extensions>`,
+    `<extensions><alpisafe:origin ${attributes}>${grades}${contributors}</alpisafe:origin></extensions>`,
     "</metadata>",
   ].join("");
 }
@@ -92,9 +85,9 @@ export function buildGpx({ name, gpx, checkpoints }: { name: string; gpx: Parsed
   const relief = gpx.altitudes === "relief";
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    `<gpx version="1.1" creator="AlpiSafe" xmlns="http://www.topografix.com/GPX/1/1"${gpx.origin || relief ? ` xmlns:alpisafe="${ORIGIN_NAMESPACE}"` : ""}>`,
+    `<gpx version="1.1" creator="AlpiSafe" xmlns="http://www.topografix.com/GPX/1/1"${gpx.origin ? ` xmlns:alpisafe="${ORIGIN_NAMESPACE}"` : ""}>`,
     gpx.origin ? originMetadata(name, gpx.origin, relief)
-      : `<metadata>${tag("name", name)}${relief ? `${tag("desc", RELIEF_NOTE)}<extensions>${RELIEF_MARK}</extensions>` : ""}</metadata>`,
+      : `<metadata>${tag("name", name)}${relief ? tag("desc", RELIEF_NOTE) : ""}</metadata>`,
     ...[...gpx.waypoints, ...added].map((w) => point("wpt", w, tag("name", w.name))),
     ...routes.map((s) => `<rte>${tag("name", s.name)}${tag("desc", ROUTE_NOTE)}\n${trackPoints("rtept", s.points)}\n</rte>`),
     ...tracks(gpx.segments.filter((s) => s.source === "track")),

@@ -58,7 +58,7 @@ test("le choix part avec la sortie enregistrée et dans l'export GPX", async ({ 
 
   const gpx = await download(page, "Télécharger le GPX");
   expect(gpx).toContain("<ele>1500</ele>");
-  expect(gpx).toContain('<alpisafe:file ele="1000"/>');
+  expect(gpx).not.toContain("<ele>1000</ele>");
   expect(await download(page, "Télécharger la fiche")).toContain("Altitudes lues sur le modèle de relief");
 
   await openMap(page);
@@ -97,4 +97,24 @@ test("un fichier sans altitude le dit, sans écart inventé", async ({ page }) =
   await expect(page.getByTestId("stat-high")).toContainText("1 500 m");
   await choice(page, "Celles du fichier").check();
   await expect(page.getByTestId("stat-high")).toContainText("Inconnu");
+});
+
+test("sur un fichier sans altitude, le clavier reste sur le choix", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "sans-altitude-fictif.gpx");
+  await compare(page);
+  await choice(page, "Celles du relief").focus();
+  await page.keyboard.press("Space");
+  await expect(page.getByTestId("stat-high")).toContainText("1 500 m");
+  await expect(choice(page, "Celles du relief")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.getByTestId("stat-high")).toContainText("Inconnu");
+  await expect(choice(page, "Celles du fichier")).toBeFocused();
+});
+
+test("une trace en plusieurs segments dit que les coupures ne sont pas comptées", async ({ page }) => {
+  await openMap(page);
+  await importTrack(page, "deux-segments-fictif.gpx");
+  await compare(page);
+  await expect(comparison(page)).toContainText("Les coupures entre segments ne sont pas comptées.");
 });

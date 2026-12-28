@@ -2,7 +2,7 @@
  * Les altitudes d'un fichier en face de celles du relief, aux mêmes points. Aucun seuil : les deux chiffres et
  * leurs écarts sont donnés tels quels, sans dire lequel a raison.
  */
-import type { ParsedGpx, TrackPoint, TrackSegment } from "@/shared/gpx/types";
+import type { TrackPoint, TrackSegment } from "@/shared/gpx/types";
 import { climbAlong, haversineM, type Climb } from "./stats";
 
 export type Spot = { meters: number; km: number };
@@ -29,8 +29,9 @@ export type Elevations = Array<Array<number | null>>;
 
 const fileEleOf = (point: TrackPoint) => (point.fileEle === undefined ? point.ele : point.fileEle);
 const lastClimb = (segments: TrackSegment[]): Climb => climbAlong(segments).at(-1) ?? { ascentM: 0, descentM: 0 };
-const withEle = (segments: TrackSegment[], ele: (segment: number, point: number) => number | null): TrackSegment[] =>
-  segments.map((segment, s) => ({ ...segment, points: segment.points.map((point, i) => ({ ...point, ele: ele(s, i) })) }));
+/** Les points sans altitude dans le fichier sont retirés, pas mis à vide : un trou remettrait le dénivelé à zéro. */
+const climbOfKept = (segments: TrackSegment[], ele: (point: TrackPoint, segment: number, index: number) => number | null) =>
+  lastClimb(segments.map((segment, s) => ({ ...segment, points: segment.points.flatMap((point, i) => (fileEleOf(point) === null ? [] : [{ ...point, ele: ele(point, s, i) }])) })));
 
 export function compareAltitudes(segments: TrackSegment[], relief: Elevations): AltitudeComparison {
   let distanceM = 0;
@@ -62,26 +63,13 @@ export function compareAltitudes(segments: TrackSegment[], relief: Elevations): 
   if (missingRelief > 0) return { ...base, relief: { status: "unread", missing: missingRelief } };
 
   const comparable = file === "partial" || file === "complete";
-  const both = (value: (point: TrackPoint, s: number, i: number) => number | null) =>
-    lastClimb(withEle(segments, (s, i) => (fileEleOf(segments[s].points[i]) === null ? null : value(segments[s].points[i], s, i))));
   return {
     ...base,
     relief: {
       status: "read",
-      climb: comparable ? { file: both(fileEleOf), relief: both((_, s, i) => relief[s][i]) } : null,
+      climb: comparable ? { file: climbOfKept(segments, fileEleOf), relief: climbOfKept(segments, (_, s, i) => relief[s][i]) } : null,
       maxGap: comparable ? maxGap : null,
-      all: lastClimb(withEle(segments, (s, i) => relief[s][i])),
+      all: lastClimb(segments.map((segment, s) => ({ ...segment, points: segment.points.map((point, i) => ({ ...point, ele: relief[s][i] })) }))),
     },
   };
-}
-
-export function withReliefAltitudes(gpx: ParsedGpx, relief: Elevations): ParsedGpx {
-  const segments = gpx.segments.map((segment, s) => ({ ...segment, points: segment.points.map((point, i) => ({ ...point, ele: relief[s][i], fileEle: fileEleOf(point) })) }));
-  return { ...gpx, segments, altitudes: "relief" };
-}
-
-export function withFileAltitudes({ altitudes, ...gpx }: ParsedGpx): ParsedGpx {
-  if (!altitudes) return gpx;
-  const segments = gpx.segments.map((segment) => ({ ...segment, points: segment.points.map(({ fileEle, ...point }) => ({ ...point, ele: fileEle === undefined ? point.ele : fileEle })) }));
-  return { ...gpx, segments };
 }

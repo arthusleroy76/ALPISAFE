@@ -2,19 +2,33 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { elevateLines, type LinesReliefResult } from "@/features/carte/relief/terrain-sampler";
-import { buildGpx } from "@/features/preparation-sorties/logique/sortie/export-gpx";
+import { ACCOUNT_OUTING_MAX_BYTES } from "@/features/comptes/logique/outings";
 import { GPX_LIMITS } from "@/shared/gpx/parse";
+import { dropReliefBlock, withReliefBlock } from "@/shared/gpx/relief-block";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { frRelief as t } from "@/shared/i18n/fr-relief";
 import { providers } from "@/shared/providers";
-import { compareAltitudes, withFileAltitudes, withReliefAltitudes } from "@/shared/trace/compare-relief";
+import { compareAltitudes } from "@/shared/trace/compare-relief";
 import type { TrackStats } from "@/shared/trace/stats";
 import { Segmented } from "@/ui/composants/Segmented";
 
 type Read = { result: LinesReliefResult; day: string };
 
+/** Ce que le reste d'une sortie (préparation, listes) pèse au plus dans les cas courants. */
+const OUTING_REST_BYTES = 50_000;
+const bytesOf = (text: string) => new TextEncoder().encode(text).length;
+
+type Props = {
+  gpx: ParsedGpx;
+  stats: TrackStats;
+  /** Le GPX gardé avec la sortie, et celui de sa variante. */
+  text: string;
+  variantText?: string;
+  onApply: (text: string) => void;
+};
+
 /** Chargé au premier clic sur « Comparer avec le relief ». `onApply` reçoit le GPX avec les altitudes choisies. */
-export function ReliefCompare({ gpx, stats, onApply }: { gpx: ParsedGpx; stats: TrackStats; onApply: (text: string) => void }) {
+export function ReliefCompare({ gpx, stats, text, variantText = "", onApply }: Props) {
   const [read, setRead] = useState<Read | null>(null);
   const [tooHeavy, setTooHeavy] = useState(false);
   // Les points ne changent pas quand on change d'altitudes : la lecture reste la même.
@@ -29,12 +43,15 @@ export function ReliefCompare({ gpx, stats, onApply }: { gpx: ParsedGpx; stats: 
   const relief = comparison?.relief.status === "read" ? comparison.relief : null;
   const usesRelief = gpx.altitudes === "relief";
 
+  const reliefText = elevations && relief ? withReliefBlock(text, gpx.segments, elevations) : null;
+  // La taille compte en JSON, comme dans le compte ; dite avant le choix.
+  const tooBigForAccount = bytesOf(JSON.stringify([reliefText ?? text, variantText])) + OUTING_REST_BYTES > ACCOUNT_OUTING_MAX_BYTES;
+
   const choose = (choice: "fichier" | "relief") => {
-    const next = choice === "fichier" ? withFileAltitudes(gpx) : withReliefAltitudes(gpx, elevations!);
-    const text = buildGpx({ name: next.name, gpx: next, checkpoints: [] });
-    const fits = new TextEncoder().encode(text).length <= GPX_LIMITS.maxBytes;
+    const next = choice === "fichier" ? dropReliefBlock(text) : reliefText!;
+    const fits = bytesOf(next) <= GPX_LIMITS.maxBytes;
     setTooHeavy(!fits);
-    if (fits) onApply(text);
+    if (fits) onApply(next);
   };
   const retry = (
     <button type="button" className="button" onClick={() => { setRead(null); load(); }}>{t.retry}</button>
@@ -64,7 +81,7 @@ export function ReliefCompare({ gpx, stats, onApply }: { gpx: ParsedGpx; stats: 
           {relief.maxGap && <p>{t.maxGap(relief.maxGap)}</p>}
         </>
       )}
-      {comparison?.interval && <p>{t.interval(comparison.interval)}</p>}
+      {comparison?.interval && <p>{t.interval(comparison.interval)}{gpx.segments.length > 1 && ` ${t.cuts}`}</p>}
       {relief && (
         <>
           {relief.climb && <p className="notice">{t.noRule}</p>}
@@ -75,6 +92,7 @@ export function ReliefCompare({ gpx, stats, onApply }: { gpx: ParsedGpx; stats: 
       )}
       {(relief || usesRelief) && (
         <>
+          {tooBigForAccount && <p className="notice notice-warn">{t.accountTooBig}</p>}
           <Segmented
             legend={t.choice} value={usesRelief ? "relief" : "fichier"} onChange={choose}
             options={[{ value: "fichier", label: t.fromFile }, { value: "relief", label: t.fromRelief, disabled: !relief && !usesRelief }]}
