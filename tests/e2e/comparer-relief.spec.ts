@@ -1,10 +1,14 @@
-import { expect, goToStep, importTrack, openMap, test } from "./support";
+import { expect, goToStep, importTrack, openFold, openMap, test } from "./support";
 
 type Page = import("@playwright/test").Page;
 
 const comparison = (page: Page) => page.getByRole("region", { name: "Comparaison avec le relief" });
 const choice = (page: Page, name: string) => comparison(page).getByRole("group", { name: "Altitudes utilisées par la sortie" }).getByRole("radio", { name });
-const compare = (page: Page) => page.getByRole("button", { name: "Comparer avec le relief" });
+/** Le bouton est rangé dans « Raideur et altitudes », qui reste ouvert ensuite. */
+async function compare(page: Page) {
+  await openFold(page, "Raideur et altitudes");
+  await page.getByRole("button", { name: "Comparer avec le relief" }).click();
+}
 
 async function download(page: Page, button: string) {
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button }).click()]);
@@ -20,9 +24,9 @@ test("comparer un tracé avec le relief, choisir ses altitudes et y revenir", as
   await expect(page.getByTestId("stat-ascent")).toContainText("600 m");
   expect(network.requests.filter((r) => r.url.includes("tiles.mapterhorn.com/12/"))).toEqual([]);
 
-  await compare(page).click();
+  await compare(page);
   const panel = comparison(page);
-  await expect(panel).toContainText(/Dénivelé positif : 600\sm dans ton fichier, 0\sm relu sur le relief\. Écart : − 600\sm \(− 100 %\)\./);
+  await expect(panel).toContainText(/Dénivelé positif : 600\sm dans ton fichier, 0\sm relu sur le relief\. Écart :\s−\s600\sm\s\(−\s100\s%\)\./);
   await expect(panel).toContainText(/Dénivelé négatif : 250\sm dans ton fichier, 0\sm relu/);
   await expect(panel).toContainText(/Plus grand écart d’altitude : 500\sm, au kilomètre 0,0\./);
   await expect(panel).toContainText(/Plus long intervalle sans point : 1\s001?\sm|Plus long intervalle sans point : 1,0\skm/);
@@ -45,7 +49,7 @@ test("comparer un tracé avec le relief, choisir ses altitudes et y revenir", as
 test("le choix part avec la sortie enregistrée et dans l'export GPX", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
-  await compare(page).click();
+  await compare(page);
   await choice(page, "Celles du relief").check();
   await page.getByRole("tab", { name: "Organisation" }).click();
   await goToStep(page, "Fiche");
@@ -62,7 +66,7 @@ test("le choix part avec la sortie enregistrée et dans l'export GPX", async ({ 
   await page.getByRole("button", { name: /^Ouvrir Fixture fictive/ }).click();
   await page.getByRole("tab", { name: "Sortie" }).click();
   await expect(page.getByTestId("stat-ascent")).toContainText("+ 0 m");
-  await compare(page).click();
+  await compare(page);
   await choice(page, "Celles du fichier").check();
   await expect(page.getByTestId("stat-ascent")).toContainText("600 m");
 });
@@ -71,7 +75,7 @@ test("relief injoignable : aucun chiffre de relief, les altitudes du fichier res
   await openMap(page);
   await importTrack(page, "montee-fictive.gpx");
   network.down.add("terrain");
-  await compare(page).click();
+  await compare(page);
   await expect(comparison(page).getByRole("alert")).toContainText("rien n’est comparé");
   await expect(comparison(page)).not.toContainText("relu sur le relief");
   await expect(comparison(page)).toContainText("Plus long intervalle sans point");
@@ -86,7 +90,7 @@ test("relief injoignable : aucun chiffre de relief, les altitudes du fichier res
 test("un fichier sans altitude le dit, sans écart inventé", async ({ page }) => {
   await openMap(page);
   await importTrack(page, "sans-altitude-fictif.gpx");
-  await compare(page).click();
+  await compare(page);
   await expect(comparison(page)).toContainText("Ton fichier n’a pas d’altitude : rien à comparer.");
   await expect(comparison(page)).not.toContainText("Écart :");
   await choice(page, "Celles du relief").check();

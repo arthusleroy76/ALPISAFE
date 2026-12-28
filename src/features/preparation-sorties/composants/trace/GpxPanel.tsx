@@ -111,6 +111,13 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
         <div className="stats-wide"><dt>Altitudes <small className="pill">{source}</small></dt><dd>{track.stats.minEleM === null ? "Absentes" : `${formatElevation(track.stats.minEleM)} à ${formatElevation(track.stats.maxEleM)}`}</dd></div>
       </dl>
       {content}
+      {comparable && (
+        <div className="stack">
+          <button type="button" className="button" aria-expanded={comparing === traceKey} onClick={() => setComparing(comparing === traceKey ? null : traceKey)}>{frExplorateur.compareRelief}</button>
+          {comparing === traceKey && reliefCode.status}
+          {reliefCode.module && <reliefCode.module.ReliefCompare key={traceKey} gpx={track.gpx} stats={track.stats} onApply={onAltitudes} />}
+        </div>
+      )}
     </Fold>
   );
 
@@ -169,13 +176,6 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
           {track.stats.elevation !== "absent"
             ? <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={usesRelief} detail={detail} />
             : detail(null)}
-          {comparable && (
-            <>
-              <button type="button" className="button" aria-expanded={comparing === traceKey} onClick={() => setComparing(comparing === traceKey ? null : traceKey)}>{frExplorateur.compareRelief}</button>
-              {comparing === traceKey && reliefCode.status}
-              {reliefCode.module && <reliefCode.module.ReliefCompare key={traceKey} gpx={track.gpx} stats={track.stats} onApply={onAltitudes} />}
-            </>
-          )}
           {bulletin && (
             <Fold title={frAvalanche.bulletinCrossing.title} open={isOpen("bulletin")} onToggle={() => onToggle("bulletin")}>{bulletin}</Fold>
           )}
