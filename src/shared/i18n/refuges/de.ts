@@ -69,6 +69,13 @@ export const de: RefugesWords = {
   altitude: "{metres} m",
   altitudeUnknown: "Höhe unbekannt",
   notRescue: "Eine Hütte oder ein Unterstand ist nie eine garantierte Notlösung: Beide können geschlossen, voll oder nicht erreichbar sein.",
+  booking: {
+    action: "Plätze ansehen und reservieren",
+    places: { refuge: "Reservierungsseite der Hütte", site: "Website der Hütte", bettencheck: "Bettencheck der Alpenvereine", refusonline: "refusonline", entrepyr: "Entrepyr" },
+    unknownPlaces: "AlpiSafe kennt die freien Plätze nicht.",
+    notListed: "Eine Hütte, die im Werkzeug fehlt, ist deshalb nicht voll.",
+    access: "Eine offene Hütte heißt nicht, dass der Zustieg begehbar ist.",
+  },
   credit: "© OpenStreetMap-Mitwirkende, ODbL.",
   creditDated: "© OpenStreetMap-Mitwirkende, ODbL, Daten vom {date}.",
   sheet: "Details ansehen",

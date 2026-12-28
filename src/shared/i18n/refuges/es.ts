@@ -69,6 +69,13 @@ export const es: RefugesWords = {
   altitude: "{metres} m",
   altitudeUnknown: "Altitud desconocida",
   notRescue: "Un refugio o un abrigo nunca es una solución de emergencia garantizada: puede estar cerrado, lleno o inaccesible.",
+  booking: {
+    action: "Ver plazas y reservar",
+    places: { refuge: "página de reservas del refugio", site: "web del refugio", bettencheck: "Bettencheck de los clubes alpinos", refusonline: "refusonline", entrepyr: "Entrepyr" },
+    unknownPlaces: "AlpiSafe no conoce las plazas libres.",
+    notListed: "Un refugio que no aparece en la herramienta no está por eso completo.",
+    access: "Un refugio abierto no hace transitable su acceso.",
+  },
   credit: "© colaboradores de OpenStreetMap, ODbL.",
   creditDated: "© colaboradores de OpenStreetMap, ODbL, datos del {date}.",
   sheet: "Ver la ficha",

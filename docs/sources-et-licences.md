@@ -388,6 +388,20 @@ Règles retenues :
 
 Avant l'ouverture publique : relancer l'import, vérifier que les licences n'ont pas changé.
 
+## Réserver un refuge : liens seulement (28/12/2026)
+
+Aucune place, aucun tarif et aucun numéro de refuge ne sont lus : AlpiSafe écrit un lien, la personne l’ouvre. Lire les disponibilités serait un contournement du système de réservation, écarté. Règle : `src/features/refuges/logique/booking.ts`.
+
+| Ordre | Lien | Quand | Lu le 28/12/2026 |
+|---|---|---|---|
+| 1 | Adresse de réservation propre au refuge (OpenStreetMap, `reservation:website`, ODbL) | Toujours, si elle est en `https` | 162 fiches, `hut-reservation.org` pour la plupart |
+| 2 | `reservation.html` du site `refuge….ffcam.fr` ou `chalet….ffcam.fr` | Refuge dont le catalogue porte ce site ; ni cabane, ni site de club | Page répondue pour les sites essayés ; les autres sous-domaines ne sont pas vérifiés un à un. `robots.txt` de `refugedesecrins.ffcam.fr` : `Disallow: /admin/`, `Crawl-delay: 30` |
+| 3 | [Bettencheck](https://caa.alpenverein.at/service/bettencheck.html) | Refuge en Autriche, Allemagne ou Suisse, ou tenu par l’Alpenverein Südtirol | [Présentation](https://www.alpenverein.de/artikel/huettentouren-planung-bettencheck_ab9568eb-135a-4bfb-a0ce-297c34b9186a) : seuls les refuges du système commun y sont. [Système](https://www.alpenverein.de/artikel/onlinereservierungssystem-der-alpenvereinshutten_c060cfdc-a751-43ae-adc2-0d3e3e640bda) : DAV, ÖAV, CAS et AVS, « über 500 Hütten » |
+| 3 | [refusonline](https://refusonline.com/) | Refuge des Pyrénées en Catalogne (Val d’Aran compris) | Centrale de réservation, 16 refuges listés sur l’accueil ; aucune condition sur les liens lue sur l’accueil |
+| 3 | [Entrepyr](https://entrepyr.eu/) | Autre refuge des Pyrénées | Accueil seulement : la liste des refuges couverts et les conditions n’ont pas été lues |
+
+Pas de lien quand la source dit qu’on ne réserve pas, pour un abri ou un bivouac sans adresse propre, ni pour les refuges d’Italie (hors AVS), de Slovénie et de France hors FFCAM et Pyrénées.
+
 ## Itinéraires en ligne : camptocamp et Overpass (branchés le 8/12/2026)
 - Lu et observé le 8/12/2026 :
   - l’API camptocamp **refuse une en-tête `Origin` étrangère** (essai : `localhost:3201 not allowed`) : elle passe donc par un relais du serveur d’AlpiSafe, qui ne transmet ni l’adresse ni la trace de la personne ;

@@ -262,6 +262,14 @@ for (const { id, name, modified, lines } of FIELDS) {
   });
 }
 
+test("fiche d'un refuge FFCAM : lien vers sa page de réservation, sans annoncer de places", async ({ page }) => {
+  await open(page, "/fr/refuges?fiche=r9f4459826fdb");
+  const sheet = page.getByRole("region", { name: "Voir la fiche" });
+  await expect(sheet.getByRole("link", { name: "Voir les places et réserver (site du refuge)" })).toHaveAttribute("href", "https://refugedesecrins.ffcam.fr/reservation.html");
+  await expect(sheet).toContainText("AlpiSafe ne connaît pas les places. Un refuge ouvert ne rend pas son accès praticable.");
+  await expect(sheet).not.toContainText("absent de l’outil");
+});
+
 test("organismes publics : leur fiche, leur date, et la seule case utile lue à l'ouverture", async ({ page }) => {
   const read: string[] = [];
   page.on("request", (request) => void (request.url().includes("/data/refuges-officiels/") && read.push(request.url().split("/").pop()!)));

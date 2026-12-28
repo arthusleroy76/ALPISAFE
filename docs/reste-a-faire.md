@@ -145,6 +145,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Refuges & Abris, horaires écrits en phrases (28/12/2026, branche `itineraires-refuges/horaires-lisibles`)** : les jours, heures, jours fériés et « fermé » d’`opening_hours` sont écrits en phrases dans les cinq langues, sur la fiche et dans « Ouverture déclarée » de Préparer, qui garde le texte d’origine dessous (conception `superpowers/specs/2026-12-28-refuges-horaires-design.md`). Sur les 625 fiches qui ont un horaire (444 valeurs différentes), 532 sont traduites (359 valeurs) et 93 laissées telles quelles (85 valeurs) : phrases libres du contributeur, semaines, années, replis. Aucune donnée ne change. Les traductions ont été relues côte à côte par des agents qui n’ont pas écrit le code ; leurs constats retenus changent l’écriture de 88 valeurs (90 fiches) et ajoutent sous la période ce que la source ne dit pas (nuits, gardien ou service en journée). **Reste** : faire relire les mots des quatre langues par une personne qui les parle.
 
+**Réserver un refuge : le bon lien par pays (28/12/2026, branche `itineraires/reserver-un-refuge`)** : « Voir les places et réserver » sur la fiche du catalogue, sur les refuges autour du tracé et sur la fiche de l’onglet Explorer. Liens seulement (détail et ordre dans `sources-et-licences.md`). **Reste** : essayer Bettencheck, Entrepyr et refusonline sur téléphone ; vérifier les sites FFCAM un à un ; les numéros de refuge des clubs (lettre 2.9) mèneraient droit à la fiche de chaque refuge ; faire relire les textes en, de, it, es.
+
 **Refuges & Abris, bilan du cahier des charges au 28/12/2026** : 7 806 lieux des Alpes et des Pyrénées, 1 566 liaisons avec quatre organismes publics.
 
 | Partie du cahier des charges | État |

@@ -58,6 +58,13 @@ export const fr = {
   altitude: "{metres} m",
   altitudeUnknown: "Altitude inconnue",
   notRescue: "Un refuge ou un abri n’est jamais une solution de secours garantie : il peut être fermé, plein ou inaccessible.",
+  booking: {
+    action: "Voir les places et réserver",
+    places: { refuge: "page de réservation du refuge", site: "site du refuge", bettencheck: "Bettencheck des clubs alpins", refusonline: "refusonline", entrepyr: "Entrepyr" },
+    unknownPlaces: "AlpiSafe ne connaît pas les places.",
+    notListed: "Un refuge absent de l’outil n’est pas complet pour autant.",
+    access: "Un refuge ouvert ne rend pas son accès praticable.",
+  },
   credit: "© les contributeurs d’OpenStreetMap, ODbL.",
   creditDated: "© les contributeurs d’OpenStreetMap, ODbL, données du {date}.",
   sheet: "Voir la fiche",

@@ -1003,6 +1003,19 @@ test("refuges autour de la trace : deux groupes, rayon au choix, choix pour la n
   await expect(page.getByRole("button", { name: "Choisir Cabane Inventée" })).toContainText("État indiqué : Fermée");
 });
 
+test("refuges autour de la trace : lien de réservation selon le pays, limites dites une fois", async ({ page }) => {
+  await catalogueWith(page, [
+    fiche("r1", "Hütte fictive", 45.9275, 6.8751, { countries: ["AT"] }),
+    fiche("r2", "Refuge sans lien", 45.9275, 6.8752),
+  ]);
+  await importTrack(page);
+  const block = around(page);
+  await expect(block.getByRole("link", { name: "Voir les places et réserver (Bettencheck des clubs alpins) : Hütte fictive" }))
+    .toHaveAttribute("href", "https://caa.alpenverein.at/service/bettencheck.html");
+  await expect(block.getByRole("link", { name: /réserver/ })).toHaveCount(1);
+  await expect(block.getByText("AlpiSafe ne connaît pas les places. Un refuge absent de l’outil n’est pas complet pour autant. Un refuge ouvert ne rend pas son accès praticable.")).toHaveCount(1);
+});
+
 test("plus de huit lieux : la suite s'affiche à la demande et prend le focus", async ({ page }) => {
   await catalogueWith(page, Array.from({ length: 10 }, (_, i) => fiche(`r${i}`, `Refuge fictif ${i}`, 45.921 + i / 1000, 6.875)));
   await importTrack(page);
