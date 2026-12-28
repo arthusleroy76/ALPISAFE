@@ -1,0 +1,69 @@
+# Refuges & Abris : l'historique des changements d'une fiche
+
+Lot du cahier des charges, sections 14 (« Enregistrer les changements ») et 18 (« Historique saisonnier »). Écrit le 28/12/2026.
+
+## But
+
+Chaque import remplace les informations d'une fiche. La valeur précédente disparaît du site, seul Git la garde. Ce lot enregistre, à chaque import, les valeurs que la source a remplacées, et les montre sur la fiche.
+
+Rien ne s'affiche à la livraison : le catalogue n'a été lu qu'une fois chez OpenStreetMap, le 25/12/2026. Sans ce lot, le prochain import effacerait les premières anciennes valeurs.
+
+## Ce qui est enregistré
+
+Un changement est gardé quand toutes ces conditions sont vraies, pour une fiche déjà publiée (même identifiant) :
+
+1. la fiche porte les mêmes objets OpenStreetMap avant et après ;
+2. la date de modification d'au moins un de ces objets a avancé ;
+3. un champ suivi avait au moins une valeur avant et en a au moins une après, et l'ensemble des valeurs diffère.
+
+La condition 2 écarte les changements qui viennent de nos règles de lecture. La condition 3 écarte les apparitions et les disparitions : une valeur qui n'est plus écrite n'est pas un « non », et elle peut avoir été retirée par une de nos règles (nature du lieu, nombres incohérents). La condition 1 écarte les doublons réunis ou séparés entre deux imports.
+
+**Champs suivis** : les six états, la période habituelle, l'existence et la capacité du local d'hiver, la capacité, les lits, l'eau, les services, la réservation possible et les champs lus en plus (cuisine, chiens, espèces, carte, nuitée, fermé à clé). Pas les sites ni l'exploitant : ce sont des liens et des noms, pas l'évolution du lieu.
+
+**Forme** : `Structure.history?: Change[]`, absent quand il est vide, donc les fichiers publiés ne changent pas à la livraison.
+
+```ts
+type Change = {
+  field: ClaimField; source: "osm";
+  /** Valeurs triées, telles qu'écrites dans les informations. */
+  from: string[]; to: string[];
+  /** Dates de modification de la source avant et après : le changement a eu lieu entre les deux. */
+  after: string | null; by: string;
+};
+```
+
+`after` est la plus récente des dates de modification des objets avant, `by` la plus récente après. Le plus récent d'abord, à dates égales dans l'ordre des champs. Rejouer le même import n'ajoute rien, puisque les dates n'ont pas avancé. Une fiche que la source ne donne plus, ou d'une case non lue, garde son historique.
+
+## Ce que l'historique ne sait pas
+
+- Une ouverture ou une fermeture du jour : aucune source lue ne la donne. Les saisons passées viendront des déclarations des gardiens (phase 3), gardées à part.
+- Une valeur remplacée deux fois entre deux imports : seules la première et la dernière sont vues.
+- L'historique d'une fiche réunie à une autre : celui de la fiche gardée reste, l'autre est perdu.
+- Un import qui change à la fois nos règles de lecture et les données : changer une règle se fait depuis le cache, avant l'import par le réseau. Règle à écrire dans le script.
+
+## Fiche
+
+Un bloc « Changements » après « Dernière confirmation », seulement s'il y a au moins un changement. Une ligne par changement : le champ, l'ancienne valeur et la nouvelle avec les mêmes mots que la fiche, puis la source et les deux dates. Une phrase sous le titre dit la limite : le changement est celui de la source, il peut corriger une erreur et ne dit pas que le lieu a changé.
+
+Mots à faire valider par l'expert montagne, dans les cinq langues, puis à faire relire comme les autres :
+
+| Clé | Français |
+|---|---|
+| titre | Changements |
+| limite | La source a remplacé une valeur. Ce peut être une correction : cela ne dit pas que le lieu a changé. |
+| valeurs | « Avant : 40 places. Ensuite : 52 places. » |
+| dates | « OpenStreetMap, entre le 3 août 2026 et le 12 janvier 2027 », ou « OpenStreetMap, au plus tard le 12 janvier 2027 » si la première date est inconnue |
+
+« Ensuite » et non « Maintenant » : la valeur a pu changer encore depuis, et elle peut être périmée.
+
+## Rapport d'import
+
+Une section « Changements enregistrés » : le nombre par champ, et la liste des changements de cet import (fiche, champ, avant, après), à relire avant de publier.
+
+## Vérifications attendues
+
+- Un test par condition et par exception ci-dessus, vu échouer avant le code.
+- Import relancé depuis le cache : aucun fichier de `public/data/refuges/` ne change.
+- Essai avec un second import fabriqué dans un test, de bout en bout : import, fichier de case, fiche.
+- Mêmes clés dans les cinq langues ; `points.json` ne porte pas l'historique.
+- Fiche regardée à 412, 768 et 1280 px, en clair et en sombre, avec un historique fabriqué.
