@@ -1,9 +1,11 @@
 "use client";
 
 /** Chargé seulement à l'ouverture d'une fiche : la carte n'en porte pas le poids avant. */
-import { readOpeningHours, type OsmHut } from "@/features/refuges/logique/opening";
+import type { OsmHut } from "@/features/refuges/logique/opening";
 import { sourceDay } from "@/features/itineraires/logique/routes";
 import { frOuverture } from "@/shared/i18n/fr-refuges-ouverture";
+import { frHours } from "@/shared/i18n/refuges/fr-hours";
+import { writeOpeningHours } from "@/shared/i18n/refuges/opening-hours";
 import type { OpenOpening } from "./useRefuges";
 
 const hostOf = (url: string) => new URL(url).hostname;
@@ -13,7 +15,7 @@ const SHUT = /détruit|fermé|inutilisable/i;
 
 function Declared({ osm, state }: { osm: OsmHut; state: string | null }) {
   const t = frOuverture.opening;
-  const read = osm.openingHours === null ? null : readOpeningHours(osm.openingHours);
+  const read = osm.openingHours === null ? null : writeOpeningHours(osm.openingHours, frHours, "fr");
   const modified = sourceDay(osm.modified);
   return (
     <>

@@ -26,7 +26,9 @@ Une valeur est une suite de règles, séparées par « ; ». Une virgule commenc
 
 - Espaces en trop autour des tirets et « : » après les mois : acceptés.
 - `00:00-24:00` à côté d'un mois ou d'un jour ne s'écrit pas : selon la spécification, un jour sans heure est un jour entier. Seul, il s'écrit comme `24/7`.
-- Les périodes déjà traduites avant ce lot gardent leur texte exact.
+- Les périodes déjà traduites avant ce lot gardent leur texte exact : une règle faite seulement de mois et de dates les énumère avec « ; ». Dès qu'elle a des jours, des heures, un « fermé » ou un commentaire, ses listes se disent avec « et ».
+- Un intervalle de deux jours qui se suivent (`Sa-Su`) s'écrit comme la liste (`Sa,Su`).
+- Hors français : « Friday – Sunday », heures « 09:00–17:30 », parties d'une règle séparées par des virgules.
 
 ## Ce qui reste tel quel
 
@@ -47,3 +49,5 @@ Aucun changement de données : le catalogue publié garde le texte d'origine.
 
 - Les 440 valeurs du catalogue relues une à une, texte d'origine et traduction côte à côte, par un relecteur qui n'a pas écrit le code.
 - Budget de poids des pages inchangé.
+
+Au 28/12/2026, sur les 625 fiches qui ont un horaire (444 valeurs différentes), 532 sont écrites en phrases (359 valeurs) et 93 restent telles quelles (85 valeurs).

@@ -125,7 +125,7 @@ describe("textes par langue", () => {
     expect(at("de").catalogueTexts.countries(["CH", "IT"])).toBe("Schweiz und Italien");
   });
 
-  it("horaires : mois écrits par Intl, sans préposition ; l'illisible reste tel quel", () => {
+  it("horaires : mois et jours écrits par Intl, sans préposition ; l'illisible reste tel quel", () => {
     const value = (locale: RefugeLocale, raw: string) => at(locale).catalogueTexts.valueOf(claim({ field: "periodeHabituelle", value: raw }));
     expect(value("en", "Jun 20-Sep 20")).toBe("20 June – 20 September");
     expect(value("en", "Jun-Sep")).toBe("June – September");
@@ -133,7 +133,8 @@ describe("textes par langue", () => {
     expect(value("en", "Jan-Mar, Jun-Sep")).toBe("January – March; June – September");
     expect(value("de", "Jun 1-Sep 30")).toBe("1. Juni – 30. September");
     expect(value("es", "24/7")).toBe(es.always);
-    expect(value("it", "Mo-Su 08:00-20:00")).toBe("Mo-Su 08:00-20:00");
+    expect(value("it", "Mo-Su 08:00-20:00")).toBe("tutti i giorni, 08:00–20:00");
+    expect(value("it", "Jun 30-15")).toBe("Jun 30-15");
   });
 
   it("nombres, dates et pluriels ; « 1er » en français seulement", () => {

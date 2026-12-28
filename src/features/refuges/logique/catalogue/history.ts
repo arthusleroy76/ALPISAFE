@@ -2,7 +2,7 @@
  * Les valeurs qu'OpenStreetMap a remplacées d'un import au suivant. Ni une apparition ni une disparition : une valeur
  * qui n'est plus écrite n'est pas un « non », et une de nos règles de lecture peut l'avoir retirée.
  */
-import { parseOpeningHours } from "@/features/refuges/logique/opening";
+import { parseOpeningHours, type Dates } from "@/features/refuges/logique/opening-hours";
 import { isDay } from "@/shared/validation/read";
 import { fitsNature, SERVICE_FIELDS, STATE_VALUES, type Claim, type ClaimField, type StateField } from "./claims";
 import type { Change, Structure } from "./structure";
@@ -16,12 +16,20 @@ const TRACKED: ClaimField[] = [
 const valuesOf = (claims: Claim[], field: ClaimField) =>
   [...new Set(claims.filter((claim) => claim.source === "osm" && claim.field === field && claim.value !== "inconnu").map((claim) => claim.value))].sort();
 
-/** Pour la période habituelle, les périodes lues ; le texte écrit quand elles ne sont pas lisibles. */
+const datesKey = ({ from, to }: Dates) => `${from.month}.${from.day}-${to?.month}.${to?.day}`;
+
+/**
+ * Pour la période habituelle, les règles lues ; le texte écrit quand elles ne sont pas lisibles. Entre de simples
+ * périodes l'ordre ne compte pas ; avec des jours, des heures, un « fermé » ou un commentaire, il compte.
+ */
 function meaningOf(field: ClaimField, value: string): string {
   const read = field === "periodeHabituelle" ? parseOpeningHours(value) : null;
   if (read === null) return value;
   if (read === "always") return "toujours";
-  return read.map(({ from, fromDay, to, toDay }) => `${from}.${fromDay}-${to}.${toDay}`).sort().join(";");
+  if (read.every((rule) => !rule.days.length && !rule.times.length && !rule.closed && rule.comment === null)) {
+    return read.flatMap((rule) => rule.dates.map(datesKey)).sort().join(";");
+  }
+  return JSON.stringify(read.map((rule) => ({ ...rule, dates: rule.dates.map(datesKey) })));
 }
 
 /** Vrai quand un ensemble contient l'autre : des valeurs ajoutées ou retirées, aucune remplacée. */
