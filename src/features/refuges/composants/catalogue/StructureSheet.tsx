@@ -97,12 +97,16 @@ function Changes({ changes }: { changes: Change[] }) {
       <h3>{t.changesTitle}</h3>
       <p className="hint">{t.changesLimit}</p>
       <dl className="sheet-facts">
-        {changes.map((change) => (
-          <div key={`${change.field}:${change.by}`}>
-            <dt>{t.fieldName(change.field)}</dt>
-            <dd>{t.changeValues(change)}<small>{t.changeDates(change)}</small></dd>
-          </div>
-        ))}
+        {changes.map((change) => {
+          // Deux valeurs : la source se contredit, aucune limite n'est à choisir.
+          const limit = change.to.length === 1 && t.limit(change.field, change.to[0]);
+          return (
+            <div key={`${change.field}:${change.by}`}>
+              <dt>{t.fieldName(change.field)}</dt>
+              <dd>{t.changeValues(change)}{limit && <small>{limit}</small>}<small>{t.changeDates(change)}</small></dd>
+            </div>
+          );
+        })}
       </dl>
     </section>
   );

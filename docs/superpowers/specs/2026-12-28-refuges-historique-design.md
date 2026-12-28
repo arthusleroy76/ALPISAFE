@@ -53,18 +53,18 @@ type Change = {
 
 ## Fiche
 
-Un bloc « Changements » après « Dernière confirmation », seulement s'il y a au moins un changement. Une ligne par changement : le champ, l'ancienne valeur et la nouvelle avec les mêmes mots que la fiche, puis la source et les deux dates. Une phrase sous le titre dit la limite : le changement est celui de la source, il peut corriger une erreur et ne dit pas que le lieu a changé.
+Un bloc « Valeurs remplacées dans la source » après « Dernière confirmation », seulement s'il y a au moins un changement. Une ligne par changement : le champ, l'ancienne valeur et la nouvelle avec les mêmes mots que la fiche, puis la source et les deux dates. Une phrase sous le titre dit la limite : il peut s'agir d'une correction, et cela ne dit ni que le lieu a changé, ni ce qu'il en est aujourd'hui. La valeur qui remplace garde la limite que la fiche écrit déjà sous elle (« Cela ne dit pas que le lieu est ouvert. »), sauf quand la source en donne deux.
 
-Mots à faire valider par l'expert montagne, dans les cinq langues, puis à faire relire comme les autres :
+Mots revus sur avis de l'expert montagne (28/12/2026), dans les cinq langues ; les quatre traductions restent à relire par des locuteurs :
 
 | Clé | Français |
 |---|---|
-| titre | Changements |
-| limite | La source a remplacé une valeur. Ce peut être une correction : cela ne dit pas que le lieu a changé. |
-| valeurs | « Avant : 40 places. Ensuite : 52 places. » |
-| dates | « OpenStreetMap, entre le 3 août 2026 et le 12 janvier 2027 », ou « OpenStreetMap, au plus tard le 12 janvier 2027 » si la première date est inconnue |
+| titre | Valeurs remplacées dans la source |
+| limite | Ce peut être une correction. Cela ne dit ni que le lieu a changé, ni ce qu’il en est aujourd’hui. |
+| valeurs | « Ancienne valeur : 40 places. Remplacée par : 52 places. » |
+| dates | « OpenStreetMap : remplacée entre le 3 août 2026 et le 12 janvier 2027 », ou « OpenStreetMap : remplacée au plus tard le 12 janvier 2027 » si la première date est inconnue |
 
-« Ensuite » et non « Maintenant » : la valeur a pu changer encore depuis, et elle peut être périmée.
+« Remplacée par » et non « Maintenant » : la phrase parle de la donnée, et la valeur a pu changer encore depuis. « Changements » seul se lirait « le lieu a changé ».
 
 ## Rapport d'import
 
