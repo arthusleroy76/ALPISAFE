@@ -13,6 +13,7 @@ import { openingQuery } from "@/features/refuges/logique/opening";
 import { parkingQuery } from "@/features/parkings/logique/parkings";
 import { stopsQuery } from "@/features/parkings/logique/stops";
 import { skiQuery } from "@/features/domaines-skiables/logique/areas";
+import { colsQuery } from "@/features/routes-et-cols/logique/osm-cols";
 import { providers } from "@/shared/providers";
 import { siteConfig } from "@/shared/seo/site";
 
@@ -21,16 +22,19 @@ export type OsmRequest =
   | { kind: "ski"; bbox: Bbox }
   | { kind: "parkings"; lat: number; lng: number }
   | { kind: "stops"; lat: number; lng: number }
-  | { kind: "refuge-opening"; lat: number; lng: number };
+  | { kind: "refuge-opening"; lat: number; lng: number }
+  | { kind: "cols"; lat: number; lng: number };
 export type OsmAnswer = { status: "ok"; data: unknown } | { status: "busy" } | { status: "failed" };
 
 /** Durée de garde des réponses réussies, en secondes : plus longue pour ce qui change peu. */
-export const KEEP_SECONDS: Record<OsmRequest["kind"], number> = { routes: 600, ski: 900, parkings: 900, stops: 900, "refuge-opening": 900 };
+export const KEEP_SECONDS: Record<OsmRequest["kind"], number> = { routes: 600, ski: 900, parkings: 900, stops: 900, "refuge-opening": 900, cols: 900 };
 const OVERLOADED = new Set([429, 502, 503, 504]);
 const RETRY_AFTER_MS = 2_000;
 /** Le tout reste sous `maxDuration` de la route, et sous l'attente du navigateur. */
 const TOTAL_MS = 40_000;
 const ATTEMPT_MS = 18_000;
+/** La recherche des cols rend environ 200 Ko dans les Alpes : 24 s mesurées le 28/12/2026. */
+const COLS_ATTEMPT_MS = 30_000;
 /** Une zone déjà dite vide par une instance ne justifie pas la même attente. */
 const CONFIRM_MS = 8_000;
 const MAX_KEPT = 300;
@@ -56,7 +60,7 @@ export function overpassRequest(asked: URLSearchParams): OsmRequest | null {
     if (!/^[1-9]\d{0,11}$/.test(id)) return null;
     return { kind, bbox, activity, id: Number(id), ...(asked.get("element") === "way" ? { way: true } : {}) };
   }
-  if (kind === "parkings" || kind === "stops" || kind === "refuge-opening") {
+  if (kind === "parkings" || kind === "stops" || kind === "refuge-opening" || kind === "cols") {
     const lat = coordinate(asked.get("lat"), 90);
     const lng = coordinate(asked.get("lng"), 180);
     return lat === null || lng === null ? null : { kind, lat, lng };
@@ -71,6 +75,7 @@ export function overpassQuery(request: OsmRequest): string {
     case "parkings": return parkingQuery(request);
     case "stops": return stopsQuery(request);
     case "refuge-opening": return openingQuery(request);
+    case "cols": return colsQuery(request);
   }
 }
 
@@ -129,7 +134,7 @@ export function createOsmSource({ url, fallbacks = [], userAgent, referer, fetch
       for (const instance of instances) {
         const left = deadline - now();
         if (left <= 0) break;
-        const got = await attempt(instance, request, Math.min(left, empty ? CONFIRM_MS : ATTEMPT_MS));
+        const got = await attempt(instance, request, Math.min(left, empty ? CONFIRM_MS : request.kind === "cols" ? COLS_ATTEMPT_MS : ATTEMPT_MS));
         if (got.status === "ok") return { status: "ok", data: got.data };
         if (got.status === "empty") {
           if (empty) return empty;

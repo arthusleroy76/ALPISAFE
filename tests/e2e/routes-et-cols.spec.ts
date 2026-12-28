@@ -5,7 +5,7 @@ const TITLE = "Routes et cols";
 const block = (page: Page) => page.getByRole("region", { name: TITLE, exact: true });
 const asked = (page: Page) => {
   const urls: string[] = [];
-  page.on("request", (request) => { if (/\/api\/routes\/|\/wfs\/ows|opendatahub/.test(request.url())) urls.push(request.url()); });
+  page.on("request", (request) => { if (/\/api\/routes\/|\/api\/osm\?kind=cols|\/wfs\/ows|opendatahub/.test(request.url())) urls.push(request.url()); });
   return urls;
 };
 
@@ -89,13 +89,62 @@ test("départ dans le Haut-Adige : seules les annonces de la province sont deman
   await expect(list).toContainText("Fermeture hivernale");
   await expect(list.getByText("Passo fittizio: CHIUSURA INVERNALE.")).toHaveAttribute("lang", "it");
   await expect(list).toContainText("Province autonome de Bolzano");
-  expect(urls).toHaveLength(1);
-  expect(urls[0]).toContain("opendatahub");
+  expect(urls.map((url) => (url.includes("opendatahub") ? "annonces" : new URL(url).pathname)).sort()).toEqual(["/api/osm", "annonces"]);
   await expect(block(page).getByRole("link", { name: "Circulation dans la province de Bolzano" })).toHaveAttribute("href", "https://traffico.provincia.bz.it/");
 
   network.down.add("roads-bolzano");
   await search(page);
   await expect(block(page)).toContainText("Les annonces de la province de Bolzano n’ont pas répondu.");
-  await expect(block(page).getByRole("status")).toHaveText("Province de Bolzano : pas de réponse.");
+  await expect(block(page).getByRole("status")).toContainText("Province de Bolzano : pas de réponse.");
   await expect(block(page)).not.toContainText("Aucune annonce reprise ici");
+});
+
+async function load(page: Page, name: string, lat: number, lng: number) {
+  await openMap(page);
+  const gpx = `<?xml version="1.0"?><gpx version="1.1" creator="essai"><trk><name>${name}</name><trkseg><trkpt lat="${lat}" lon="${lng}"/><trkpt lat="${lat + 0.01}" lon="${lng + 0.01}"/></trkseg></trk></gpx>`;
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "essai.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(gpx) });
+  await page.getByRole("button", { name: TITLE }).click();
+}
+const declared = "Restrictions saisonnières déclarées (OpenStreetMap)";
+const declare = (page: Page) => block(page).getByRole("button", { name: "Chercher les restrictions déclarées" }).click();
+
+test("départ en Suisse : col déclaré fermé par OpenStreetMap, source brute, limite dite", async ({ page }) => {
+  const urls = asked(page);
+  await load(page, "Furka fictive", 46.57, 8.42);
+  expect(urls).toEqual([]);
+  await declare(page);
+  const list = block(page).getByRole("list", { name: declared });
+  const furka = list.getByRole("listitem").filter({ hasText: "Furkapass, 2429 m" });
+  await expect(furka).toContainText("Accès interdit d’octobre à mai");
+  await expect(furka).toContainText("access:conditional = no @ (Oct-May)");
+  await expect(block(page)).toContainText("Déclaré dans OpenStreetMap, pas l’état du jour. Base du 27 décembre 2026.");
+  await expect(block(page)).toContainText("le Port de Larrau n’en porte pas");
+  await expect(block(page).getByRole("link", { name: "Cols suisses (TCS)" })).toBeVisible();
+  expect(urls).toHaveLength(1);
+  expect(urls[0]).toContain("/api/osm?kind=cols&lat=46.57&lng=8.42");
+});
+
+test("OpenStreetMap coupé ou saturé : dit, jamais lu comme « rien trouvé »", async ({ page, network }) => {
+  await load(page, "Furka fictive", 46.57, 8.42);
+  network.down.add("osm-busy");
+  await declare(page);
+  await expect(block(page)).toContainText("OpenStreetMap (Overpass) est saturé.");
+  network.down.delete("osm-busy");
+  network.down.add("osm");
+  await declare(page);
+  await expect(block(page)).toContainText("OpenStreetMap n’a pas répondu.");
+  await expect(block(page)).not.toContainText("Aucune restriction saisonnière trouvée");
+});
+
+test("départ en Navarre : incidents en espagnol, valeurs connues traduites ; source coupée", async ({ page, network }) => {
+  await load(page, "Irati fictive", 42.91, -1.09);
+  await search(page);
+  const list = block(page).getByRole("list", { name: "Incidents publiés par la Navarre" });
+  await expect(list).toContainText("Carretera cortada (route coupée)");
+  await expect(list.getByText("Port de Larrau", { exact: false })).toHaveAttribute("lang", "es");
+  await expect(block(page)).toContainText("Fuente de los datos: Gobierno de Navarra");
+  await expect(block(page)).toContainText("fuseau non précisé");
+  network.down.add("navarre");
+  await search(page);
+  await expect(block(page)).toContainText("La Navarre n’a pas répondu.");
 });

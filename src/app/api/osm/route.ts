@@ -10,7 +10,7 @@ const noStore = { "cache-control": "no-store" };
 /**
  * Overpass (OpenStreetMap), relayé par le serveur : les instances publiques ne répondent pas avec les en-têtes CORS quand elles saturent.
  * `?kind=routes&bbox=O,S,E,N&activity=<activité ou vide>[&id=<relation>]`, `?kind=ski&bbox=…`,
- * `?kind=parkings&lat=…&lng=…`, `?kind=stops&lat=…&lng=…`, `?kind=refuge-opening&lat=…&lng=…`. Jamais une requête Overpass libre.
+ * `?kind=cols&lat=…&lng=…`, `?kind=parkings&lat=…&lng=…`, `?kind=stops&lat=…&lng=…`, `?kind=refuge-opening&lat=…&lng=…`. Jamais une requête Overpass libre.
  */
 export async function GET(request: Request) {
   if (!providers.routes.osm.enabled) return Response.json({ status: "failed" }, { status: 404, headers: noStore });

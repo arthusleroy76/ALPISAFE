@@ -32,10 +32,10 @@ describe("parkings et transports", () => {
 });
 
 type Status = "ok" | "failed";
-const roads = (parts: Partial<Record<"bison" | "ign" | "bolzano", Status>>, { publishedAt = at - 600_000, truncated = false } = {}) => ({
+const roads = (parts: Partial<Record<"bison" | "ign" | "bolzano" | "navarre" | "osm", Status>>, { publishedAt = at - 600_000, truncated = false } = {}) => ({
   step: "found" as const, from: start, askedAt: at,
   roads: {
-    bison: null, ign: null, bolzano: null,
+    bison: null, ign: null, bolzano: null, navarre: null, osm: null,
     ...Object.fromEntries(Object.entries(parts).map(([id, status]) => [id, { status, publishedAt, events: [], list: [], truncated }])),
   } as unknown as Roads,
 });
@@ -83,8 +83,17 @@ describe("routes et cols", () => {
     expect(roadsRubric(roads(both), start, at, null).summary).toMatch(/^réponse partielle le /);
   });
 
-  it("secteur sans source routière : ni « pas demandé » ni réponse", () => {
-    expect(roadsRubric(idle, { lat: 48.2, lng: 16.4 }, at, null)).toEqual({ state: "no-source", summary: "aucune source lue pour ce secteur" });
+  it("Suisse et Navarre : lues sans jamais couvrir un pays, et la phrase nomme ce qui a été lu", () => {
+    const swiss = { lat: 46.57, lng: 8.42 };
+    const asked = { ...roads({ osm: "ok" }), from: swiss };
+    expect(roadsRubric({ step: "idle" }, swiss, at, null)).toEqual({ state: "not-asked", summary: "pas demandé" });
+    const read = roadsRubric(asked, swiss, at, ["suisse"]);
+    expect(read.state).toBe("partial");
+    expect(read.summary).toMatch(/^réponse le .+, restrictions déclarées dans OpenStreetMap seulement$/);
+
+    const navarre = { lat: 42.91, lng: -1.09 };
+    const both = { ...roads({ bison: "ok", ign: "ok", navarre: "ok", osm: "failed" }), from: navarre };
+    expect(roadsRubric(both, navarre, at, ["espagne"]).summary).toMatch(/France et Navarre seulement$/);
   });
 });
 
@@ -137,7 +146,7 @@ describe("ce qu'AlpiSafe ne sait pas sur l'accès", () => {
 
   it("reprend les phrases relues, hiver et zones compris", () => {
     for (const line of [
-      "Les routes : AlpiSafe ne connaît pas leur état, il reprend seulement des annonces publiées. Les fermetures du moment ne sont pas lues pour les autoroutes concédées, la plupart des routes départementales et communales, et hors de France et de la province de Bolzano.",
+      "Les routes : AlpiSafe ne connaît pas leur état, il reprend seulement des annonces publiées. Les fermetures du moment ne sont pas lues pour les autoroutes concédées, la plupart des routes départementales et communales, et hors de France, de la province de Bolzano et de la Navarre. Ailleurs, seules des restrictions saisonnières déclarées dans OpenStreetMap sont lues, et il en manque.",
       "Les accès fermés par décision locale (arrêté, ordonnance), les fermetures de sites d’escalade, les jours de chasse.",
       "Les transports et le stationnement : heures de passage, navettes saisonnières en service, places libres.",
       "La neige sur ton itinéraire : les mesures de stations proches, à demander dans la météo, ne sont pas reprises ici et ne disent pas ce qu’il y a sur tes pentes.",

@@ -299,9 +299,9 @@ describe("autour du départ", () => {
   });
 
   it("ne demande que les sources du secteur", () => {
-    expect(sectorsFor({ lat: 45.05, lng: 6.4 })).toEqual({ france: true, bolzano: false });
-    expect(sectorsFor({ lat: 46.5, lng: 11.35 })).toEqual({ france: false, bolzano: true });
-    expect(sectorsFor({ lat: 46.55, lng: 7.98 })).toEqual({ france: false, bolzano: false });
+    expect(sectorsFor({ lat: 45.05, lng: 6.4 })).toEqual({ france: true, bolzano: false, navarre: false, osm: true });
+    expect(sectorsFor({ lat: 46.5, lng: 11.35 })).toEqual({ france: false, bolzano: true, navarre: false, osm: true });
+    expect(sectorsFor({ lat: 46.55, lng: 7.98 })).toEqual({ france: false, bolzano: false, navarre: false, osm: true });
     // Près de la frontière, côté italien : les sources françaises restent demandées.
     expect(sectorsFor({ lat: 45.2, lng: 7.05 }).france).toBe(true);
   });

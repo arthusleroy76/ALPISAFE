@@ -44,7 +44,7 @@ describe("relais Bison Futé", () => {
 });
 
 describe("lecture des sources", () => {
-  const providers = { bison: { enabled: true, url: "x" }, ign: { enabled: true, url: "https://wfs.example/wfs" }, bolzano: { enabled: true, url: "https://open.example/v1/Announcement" } };
+  const providers = { bison: { enabled: true, url: "x" }, ign: { enabled: true, url: "https://wfs.example/wfs" }, bolzano: { enabled: true, url: "https://open.example/v1/Announcement" }, osm: { enabled: false } };
   const reply = (url: string) => {
     if (url.startsWith("/api/routes/bison")) return Response.json({ status: "ok", publishedAt: NOW, events: [] });
     if (url.startsWith("https://wfs.example")) return new Response("panne", { status: 500 });
@@ -84,8 +84,8 @@ describe("lecture des sources", () => {
   it("une source coupée n'est pas appelée", async () => {
     const fetcher = vi.fn(async (url: string) => reply(url));
     const off = { enabled: false, url: "" };
-    const roads = createRoads({ providers: { bison: off, ign: off, bolzano: off }, fetcher });
-    expect(await roads.find({ lat: 45.0458, lng: 6.405 })).toEqual({ bison: null, ign: null, bolzano: null });
+    const roads = createRoads({ providers: { bison: off, ign: off, bolzano: off, osm: off }, fetcher });
+    expect(await roads.find({ lat: 45.0458, lng: 6.405 })).toEqual({ bison: null, ign: null, bolzano: null, navarre: null, osm: null });
     expect(fetcher).not.toHaveBeenCalled();
   });
 });

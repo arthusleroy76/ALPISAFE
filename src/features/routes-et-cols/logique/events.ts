@@ -20,13 +20,15 @@ export type NatureKey =
 
 export type RoadEvent = {
   id: string;
-  source: "bison" | "bolzano";
+  source: "bison" | "bolzano" | "navarre";
   natures: NatureKey[];
   road: string | null;
   place: string | null;
   /** Textes de l'émetteur, dans sa langue, un paragraphe chacun. */
   text: string[];
-  lang: "fr" | "it" | "de";
+  lang: "fr" | "it" | "de" | "es";
+  /** Valeurs de liste fermée de l’émetteur, telles quelles : la traduction est faite à l’affichage. */
+  terms?: string[];
   start: number | null;
   /** Instant après lequel l'événement est fini ; `null` : aucune fin publiée. */
   end: number | null;
@@ -79,13 +81,17 @@ export function fileAge(publishedAt: number, now: number): "fresh" | "old" | "hi
 /** La province de Bolzano, élargie d'environ le rayon de recherche. */
 const BOLZANO = { south: 45.95, north: 47.37, west: 9.99, east: 12.87 };
 
-export type Sectors = { france: boolean; bolzano: boolean };
+/** La Navarre, élargie d'environ le rayon de recherche. */
+const NAVARRE = { south: 41.63, north: 43.59, west: -2.87, east: -0.35 };
+
+export type Sectors = { france: boolean; bolzano: boolean; navarre: boolean; osm: boolean };
 
 /** Sources à interroger : la France si le point ou son voisinage y touche, pour ne pas perdre l'autre côté d'un col frontière. */
 export function sectorsFor({ lat, lng }: LatLng): Sectors {
   const dLat = RADIUS_KM / 111;
   const dLng = dLat / Math.cos((lat * Math.PI) / 180);
-  const france = [-1, 0, 1].some((y) => [-1, 0, 1].some((x) => isInIgnCoverage(lng + x * dLng, lat + y * dLat)));
-  const bolzano = lat >= BOLZANO.south && lat <= BOLZANO.north && lng >= BOLZANO.west && lng <= BOLZANO.east;
-  return { france, bolzano };
+  const around = [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((x) => isInIgnCoverage(lng + x * dLng, lat + y * dLat)));
+  const within = (box: typeof BOLZANO) => lat >= box.south && lat <= box.north && lng >= box.west && lng <= box.east;
+  // OpenStreetMap n'est lu que si le rayon déborde de la France ; ses réponses côté français sont ensuite écartées.
+  return { france: around.includes(true), bolzano: within(BOLZANO), navarre: within(NAVARRE), osm: around.includes(false) };
 }
