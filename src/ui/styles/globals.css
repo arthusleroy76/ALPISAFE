@@ -1118,9 +1118,10 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 .meteo-direct .meteo-source { flex-wrap: nowrap; gap: .25rem; }
 .meteo-direct .meteo-source .segmented { flex-wrap: nowrap; }
 .meteo-direct .meteo-source .segmented span { padding-inline: .6rem; line-height: 1.2; white-space: normal; text-align: center; }
-.meteo-categories { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid transparent; border-radius: 75px; background: var(--as-surface-alt); }
+.meteo-categories { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border: 1px solid transparent; border-radius: 75px; background: var(--as-surface-alt); }
 .meteo-categories a { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 75px; color: var(--as-ink); text-decoration: none; }
 .meteo-categories a[aria-current="page"] { background: var(--as-ink); color: var(--as-surface); }
+@media (max-width: 420px) { .meteo-categories a { font-size: .875rem; } }
 .meteo-add, .meteo-stories { padding: 1rem; border: 1px solid transparent; border-radius: var(--prep-r-in); background: var(--as-surface-alt); --prep-field: var(--as-surface); }
 .meteo-add h2 { font-size: 1.15rem; font-weight: 500; }
 .meteo-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1.25rem; align-items: start; }
