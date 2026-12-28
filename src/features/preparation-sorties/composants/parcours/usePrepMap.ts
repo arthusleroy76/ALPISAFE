@@ -14,24 +14,28 @@ import { parsePreferences } from "@/shared/stockage/preferences";
 import { DEFAULT_LAYERS } from "@/features/carte/style/style";
 import { providers } from "@/shared/providers";
 import { useParcours } from "./PrepContext";
-import { useTrack } from "./useTrack";
+import { useTrackRead } from "./useTrack";
 
 const NONE: never[] = [];
+
+/** Repère posé à la demande (parking, arrêt), à côté de celui du lieu. */
+export type MapMark = { lat: number; lng: number; name: string };
 
 /** Le cadrage que la personne a laissé, partagé par la grande carte et les petites. `key` : le lieu et la trace cadrés. */
 export type Camera = MapView & { key: string };
 
 /**
  * Ce que toutes les cartes du parcours ont en commun : la trace jointe, le fond, et le même cadrage d'une page à
- * l'autre. Le site ne recadre que quand le lieu ou la trace changent. `left` : ce qu'un bandeau couvre à gauche.
+ * l'autre. Le site ne recadre que quand le lieu ou la trace changent, ou quand la personne demande à voir un repère.
+ * `left` : ce qu'un bandeau couvre à gauche.
  */
-export function usePrepMap(outing: SavedOuting | null, left = 0) {
+export function usePrepMap(outing: SavedOuting | null, left = 0, mark: MapMark | null = null) {
   const { cameraRef } = useParcours();
   const theme = useEffectiveTheme();
   const [prefs] = useStoredValue("alpisafe:carte", parsePreferences);
   const place = outing?.prep?.place ?? null;
   const main = outing?.main ?? null;
-  const track = useTrack(main?.text ?? null);
+  const { track, failed } = useTrackRead(main?.text ?? null);
   const key = place ? `${placeKey(place)}|${main?.fileName ?? ""}` : "";
   const [status, setStatus] = useState<MapStatus | "loading">("loading");
   const api = useRef<MapApi | null>(null);
@@ -71,6 +75,12 @@ export function usePrepMap(outing: SavedOuting | null, left = 0) {
     if (bounds) api.current?.fit(bounds);
     else api.current?.flyTo([lng, lat], zoom!);
   }, [status, key, main, track, lat, lng, zoom, left]);
+
+  // Après le cadrage, pour qu'une carte à peine ouverte finisse sur le repère demandé.
+  useEffect(() => {
+    if (status !== "ready" || !mark || (main && !track && !failed)) return;
+    api.current?.flyTo([mark.lng, mark.lat], 15);
+  }, [status, mark, main, track, failed]);
 
   const onApi = useCallback((next: MapApi | null) => {
     api.current = next;

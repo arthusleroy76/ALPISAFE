@@ -1,14 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useEffectEvent, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import type { PrepStepId } from "@/features/preparation-sorties/logique/parcours/prep";
 import { fr } from "@/shared/i18n/fr";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { useParcours } from "./PrepContext";
 import { useMedia } from "@/shared/hooks/useMedia";
-import { usePrepMap } from "./usePrepMap";
+import { usePrepMap, type MapMark } from "./usePrepMap";
 
 const t = fr.prepare.map;
 const MapCanvas = dynamic(() => import("@/features/carte/composants/MapCanvas"), { ssr: false, loading: () => <p className="map-loading">{fr.prepare.place.mapLoading}</p> });
@@ -32,12 +32,12 @@ function parseChoice(raw: string | null): Choice {
   }
 }
 
-function Shown({ outing }: { outing: SavedOuting }) {
-  const { onApi, status, setStatus, onView, initialView, styleInput, marked } = usePrepMap(outing);
+function Shown({ outing, mark }: { outing: SavedOuting; mark: MapMark | null }) {
+  const { onApi, status, setStatus, onView, initialView, styleInput, marked } = usePrepMap(outing, 0, mark);
   if (status === "no-webgl") return <p className="prep-map-fallback">{t.noWebgl}</p>;
   return (
     <MapCanvas
-      styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} parking={null} weatherPoint={null} huts={NONE} onHut={noop}
+      styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} parking={mark} weatherPoint={null} huts={NONE} onHut={noop}
       onApi={onApi} onStatus={setStatus} onView={onView} onTile={noop} onDataError={noop} onOverlayError={noop} onWeatherError={noop}
       onTrackPoint={noop} drawing={false} onPick={noop} compactCredit
     />
@@ -45,11 +45,23 @@ function Shown({ outing }: { outing: SavedOuting }) {
 }
 
 /** La carte hors de la page Lieu : petite, redimensionnable, masquable. Masquée, elle ne charge rien. */
-export function MiniMap({ step }: { step: PrepStepId }) {
+export function MiniMap({ step, mark = null, onUnmark }: { step: PrepStepId; mark?: MapMark | null; onUnmark?: () => void }) {
   const { outing } = useParcours();
   const wide = useMedia("(min-width: 1024px)");
   const [choice, setChoice] = useStoredValue("alpisafe:prep-carte", parseChoice);
   const drag = useRef<{ y: number; height: number } | null>(null);
+  const section = useRef<HTMLElement>(null);
+  const revealed = useRef<MapMark | null>(null);
+  /** Demander à voir un repère ouvre la carte masquée et l'amène à l'écran. */
+  const reveal = useEffectEvent(() => {
+    if (choice.open !== true) setChoice({ ...choice, open: true });
+    requestAnimationFrame(() => section.current?.scrollIntoView({ block: "nearest" }));
+  });
+  // Next garde la page d'une visite à l'autre et relance ses effets : on n'y amène l'écran qu'au geste.
+  useEffect(() => {
+    if (mark && revealed.current !== mark) reveal();
+    revealed.current = mark;
+  }, [mark]);
   if (!outing?.prep?.place) return null;
   const open = wide ? choice.open ?? (step === "conditions" || step === "organisation") : choice.open === true;
   const size = (height: number) => setChoice({ ...choice, height: clamp(height) });
@@ -70,8 +82,9 @@ export function MiniMap({ step }: { step: PrepStepId }) {
   };
 
   return (
-    <section className="prep-mini-map" aria-label={t.label} data-open={open || undefined}>
+    <section ref={section} className="prep-mini-map" aria-label={t.label} data-open={open || undefined}>
       <div className="prep-mini-bar">
+        {mark && onUnmark && <button type="button" className="prep-link" onClick={onUnmark}>{t.unmark}</button>}
         {open ? (
           <>
             <button type="button" className="prep-link" onClick={() => size(big ? USUAL : HIGH)}>{big ? t.shrink : t.grow}</button>
@@ -83,7 +96,7 @@ export function MiniMap({ step }: { step: PrepStepId }) {
       </div>
       {open && (
         <>
-          <div className="prep-map" style={{ height: choice.height }}><Shown outing={outing} /></div>
+          <div className="prep-map" style={{ height: choice.height }}><Shown outing={outing} mark={mark} /></div>
           <div
             className="prep-handle" role="separator" tabIndex={0} aria-orientation="horizontal" aria-label={t.resize}
             aria-valuemin={LOW} aria-valuemax={HIGH} aria-valuenow={choice.height} aria-valuetext={t.pixels(choice.height)}
