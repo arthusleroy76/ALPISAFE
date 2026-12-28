@@ -100,7 +100,7 @@
 /* Page des sites de montagne : le filtre par zone est lu par `:has`, sans JavaScript. */
 .sites-filter { max-width: 20rem; margin-block: 1.5rem 2.5rem; }
 .elsewhere-all { display: inline-flex; align-items: center; min-height: 44px; }
-.elsewhere-need h3 { display: inline; margin: 0; font: inherit; }
+.more.elsewhere-need h3 { display: inline; margin: 0; font: inherit; letter-spacing: normal; }
 .page-text .sites > section + section { margin-top: clamp(2.75rem, 5vw, 4rem); }
 .page-text .sites li { overflow-wrap: anywhere; }
 .sites-facts { display: block; font-size: .82rem; color: var(--as-ink-muted); }

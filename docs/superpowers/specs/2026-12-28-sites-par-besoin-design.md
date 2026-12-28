@@ -6,7 +6,9 @@ Une seule liste des sites utiles à la préparation d'une sortie, lue par le blo
 ## Registre (`logique/sortie/elsewhere.ts`)
 Chaque site : besoin, mode (`branche`, `recalcule`, `relie`), adresse, fonction `at` si le format avec point a été vu, zone ou zones. Les textes (nom, ce qu'on y trouve) sont dans `fr-elsewhere.ts`, écrits par AlpiSafe.
 
-Choix de la zone : l'Andorre (esquisse) passe d'abord, puis les contours déjà dans le dépôt (massifs du bulletin de Météo-France, micro-régions EAWS d'Italie, du Val d'Aran, du Tyrol, du Haut-Adige, du Trentin et de Carinthie), lus par `donnees/elsewhere-contour.ts` à l'ouverture, le point restant sur l'appareil. Là où les contours ne disent rien, des esquisses propres aux liens (registre) : pays, départements, Länder, régions italiennes dans les fonds de vallée. `coverage.ts` n'est pas changé : il sert au choix du bulletin. Si les contours ne chargent pas, l'écran le dit et ne garde que les sites valables partout. Un besoin sans site au point est nommé.
+Choix de la zone : une seule règle, le point est dans la zone ou à moins de 2 km de sa limite (`logique/sortie/zones-at.ts`). Les limites des pays, départements, régions et Länder viennent de Natural Earth 1:10m (domaine public), réduites par `scripts/limites-administratives.mjs`. Le contour des massifs de Météo-France dit où proposer le bulletin français ; parcs, Mont-Blanc, Pyrénées, Alpes françaises et Val d’Aran sont des boîtes. Sur une crête ou un col, les sites des deux pays sont proposés et l’écran le dit.
+
+Chargement : à l’ouverture du bloc (préparation et page météo), à l’affichage pour les retours et pour les avalanches passées ; le point reste sur l’appareil. Pendant le chargement et en cas d’échec, seuls les sites valables partout sont là et l’écran le dit ; rouvrir le bloc réessaie. Le bloc des avalanches passées reste en place tant que les limites ne sont pas lues.
 
 ## Écrans
 - Bloc : replié ; chaque besoin est replié à son tour avec son nombre de sites ; lien « Voir tous les sites » (nouvel onglet, pour ne pas quitter la préparation).

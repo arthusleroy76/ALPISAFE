@@ -1,6 +1,6 @@
 "use client";
 
-import { ElsewhereLinks } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
+import { ElsewhereLinks, ElsewhereStatus } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
 import { useElsewhere } from "@/features/preparation-sorties/composants/atelier/useElsewhere";
 import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 import { meteoTexts as t } from "@/shared/i18n/fr-meteo";
@@ -17,7 +17,7 @@ export function StoriesView() {
         <section className="stack meteo-stories" aria-label={elsewhereTexts.needs.stories}>
           <p className="hint">{elsewhereTexts.intro}</p>
           <p className="hint">{elsewhereTexts.privacyPlace}</p>
-          {found?.failed && <p className="notice notice-warn">{elsewhereTexts.failed}</p>}
+          <ElsewhereStatus found={found} />
           {links && <ElsewhereLinks links={links} />}
         </section>
       ) : <p className="prep-none">{t.noPlace} {t.storiesNone}</p>}

@@ -6,7 +6,7 @@ import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
 import { boxIncidentRegions } from "@/features/meteo-avalanches/avalanches/logique/incidents";
 import { providers } from "@/shared/providers";
-import { ElsewhereLinks } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
+import { ElsewhereLinks, ElsewhereStatus } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
 import { useElsewhere } from "@/features/preparation-sorties/composants/atelier/useElsewhere";
 import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 import { meteoTexts as t } from "@/shared/i18n/fr-meteo";
@@ -29,16 +29,26 @@ function Bulletin({ place, braAvailable }: { place: MeteoPlace | null; braAvaila
 
 /** Relevés d'avalanches et d'accidents, chez leurs auteurs : aucune licence ne permet de les reprendre ici. */
 function PastAvalanches({ place }: { place: MeteoPlace }) {
-  const links = useElsewhere({ lat: place.lat, lng: place.lng })?.groups.find((group) => group.need === "past")?.links;
-  return links ? (
-    <details className="prep-hourly" data-testid="past-avalanches">
+  const found = useElsewhere({ lat: place.lat, lng: place.lng });
+  const links = found?.groups.find((group) => group.need === "past")?.links;
+  // Le bloc ne part qu'une fois les limites lues et aucun relevé trouvé : ni une panne ni un changement de lieu ne le retirent.
+  if (found?.status === "ready" && !links) return null;
+  return (
+    <details className="prep-hourly" data-testid="past-avalanches" onToggle={(event) => {
+      if (event.currentTarget.open && found?.status === "failed") found.retry();
+    }}>
       <summary>{elsewhereTexts.needs.past}</summary>
       <div className="stack meteo-stories">
-        <p className="hint">{elsewhereTexts.pastLimit}</p>
-        <ElsewhereLinks links={links} />
+        <ElsewhereStatus found={found} failed={elsewhereTexts.pastFailed} />
+        {links && (
+          <>
+            <p className="hint">{elsewhereTexts.pastLimit}</p>
+            <ElsewhereLinks links={links} />
+          </>
+        )}
       </div>
     </details>
-  ) : null;
+  );
 }
 
 export function AvalancheView({ braAvailable }: { braAvailable: boolean }) {

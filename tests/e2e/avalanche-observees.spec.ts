@@ -100,9 +100,29 @@ test("région sans rien de publié (Trentin) : la phrase le dit sans conclure", 
 });
 
 test("hors des quatre régions (Mont-Blanc) : aucun bloc", async ({ page }) => {
-  await placeAt(page, "Pic Fictif de Savoie", 45.85, 6.85);
+  await placeAt(page, "Pic Fictif de Savoie", 45.83, 6.86);
   await expect(page.getByTestId("past-avalanches")).toBeVisible();
   await expect(block(page)).toHaveCount(0);
+});
+
+/** Seul le fichier des limites administratives porte cette clé suivie d'une liste d'arcs. */
+const BOUNDARIES = /pyrenees-atlantiques\\*":\[\d/;
+
+test.describe("limites en échec", () => {
+  // Sans cela, le service worker de l’application peut servir le fichier sans passer par la coupure.
+  test.use({ serviceWorkers: "block" });
+
+  test("le bloc des avalanches passées reste et le dit", async ({ page }) => {
+    await page.route("**/_next/static/**/*.js", async (route) => {
+      const response = await route.fetch();
+      if (BOUNDARIES.test(await response.text())) return route.abort();
+      return route.fulfill({ response });
+    });
+    await placeAt(page, "Pic Fictif de Savoie", 45.83, 6.86);
+    const past = page.getByTestId("past-avalanches");
+    await past.locator("summary").click();
+    await expect(past.getByRole("status")).toContainText("les relevés d’avalanches passées ne peuvent pas être proposés");
+  });
 });
 
 const TOGGLE = "Avalanches signalées (Euregio, Carinthie)";

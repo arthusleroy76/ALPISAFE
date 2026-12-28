@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { samePoint, type ShownForecast } from "@/features/meteo-avalanches/meteo/composants/useWeather";
 import { DayProfile } from "@/features/meteo-avalanches/meteo/composants/DayProfile";
 import { DaySlotsList } from "@/features/meteo-avalanches/meteo/composants/DaySlotsList";
-import { ElsewhereLinks } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
+import { ElsewhereLinks, ElsewhereStatus } from "@/features/preparation-sorties/composants/atelier/ElsewhereSection";
 import { useElsewhere } from "@/features/preparation-sorties/composants/atelier/useElsewhere";
 import { copyForDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
@@ -110,7 +110,8 @@ function DayView({ shown, place }: { shown: ShownForecast; place: MeteoPlace }) 
 
 export function ForecastView() {
   const { place, weather } = useMeteo();
-  const found = useElsewhere(place ? { lat: place.lat, lng: place.lng } : null);
+  const [sitesOpened, setSitesOpened] = useState(false);
+  const found = useElsewhere(place && sitesOpened ? { lat: place.lat, lng: place.lng } : null);
   if (!place) return <p className="prep-none">{meteoTexts.noPlace}</p>;
   const point = { lat: place.lat, lng: place.lng };
   const sites = found?.groups.find((group) => group.need === "weather")?.links ?? [];
@@ -125,12 +126,16 @@ export function ForecastView() {
           <p className="hint">{fr.weather.sent}</p>
         </div>
       )}
-      <details className="prep-hourly" data-testid="weather-sites">
+      <details className="prep-hourly" data-testid="weather-sites" onToggle={(event) => {
+        if (!event.currentTarget.open) return;
+        setSitesOpened(true);
+        if (found?.status === "failed") found.retry();
+      }}>
         <summary>{meteoTexts.otherSites}</summary>
         <div className="stack meteo-stories">
           <p className="hint">{elsewhereTexts.intro}</p>
           <p className="hint">{elsewhereTexts.privacyPlace}</p>
-          {found?.failed && <p className="notice notice-warn">{elsewhereTexts.failed}</p>}
+          <ElsewhereStatus found={found} />
           <ElsewhereLinks links={sites} />
         </div>
       </details>

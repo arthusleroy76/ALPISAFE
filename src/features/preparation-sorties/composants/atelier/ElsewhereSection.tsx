@@ -18,15 +18,18 @@ export function ElsewhereSection({ gpx }: { gpx: ParsedGpx }) {
 export function ElsewhereAt({ point, privacy = t.privacy }: { point: Point; privacy?: string }) {
   const [opened, setOpened] = useState(false);
   const found = useElsewhere(opened ? point : null);
-  const missing = found && !found.failed ? missingNeeds(found.groups) : [];
+  const missing = found?.status === "ready" ? missingNeeds(found.groups) : [];
   return (
-    <details className="more" data-testid="elsewhere" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
+    <details className="more" data-testid="elsewhere" onToggle={(event) => {
+      if (!event.currentTarget.open) return;
+      setOpened(true);
+      if (found?.status === "failed") found.retry();
+    }}>
       <summary>{t.title}</summary>
       <div className="stack">
         <p className="hint">{t.intro}</p>
         <p className="hint">{privacy}</p>
-        {!found && <p className="hint">{t.loading}</p>}
-        {found?.failed && <p className="notice notice-warn">{t.failed}</p>}
+        <ElsewhereStatus found={found} />
         <div>
           {found?.groups.map((group) => (
             <section key={group.need} aria-label={t.needs[group.need]}>
@@ -44,6 +47,17 @@ export function ElsewhereAt({ point, privacy = t.privacy }: { point: Point; priv
         </p>
       </div>
     </details>
+  );
+}
+
+/** Toujours montée, pour qu'un lecteur d'écran annonce le chargement, l'échec et la frontière. */
+export function ElsewhereStatus({ found, failed = t.failed }: { found: ReturnType<typeof useElsewhere>; failed?: string }) {
+  return (
+    <div role="status">
+      {found?.status === "loading" && <p className="hint">{t.loading}</p>}
+      {found?.status === "failed" && <p className="notice notice-warn">{failed}</p>}
+      {found?.nearBorder && <p className="hint">{t.nearBorder}</p>}
+    </div>
   );
 }
 

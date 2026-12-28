@@ -10,7 +10,7 @@ const OUTSIDE_ZONES = "hors des zones de bulletin";
 const BOXES: Array<[number, number, number, number]> = [[6.6, 42.6, 14, 46.7], [0.6, 42.5, 1.1, 42.9]];
 export const mayBeItalyOrAran = ({ lng, lat }: Point) => BOXES.some(([w, s, e, n]) => lng >= w && lng <= e && lat >= s && lat <= n);
 
-export const zoneAt = (file: unknown, point: Point) => Object.entries(parseContours(file)).find(([, polygons]) =>
+const zoneAt = (file: unknown, point: Point) => Object.entries(parseContours(file)).find(([, polygons]) =>
   polygons.some(([outline, ...holes]) => inside(outline, point) && !holes.some((hole) => inside(hole, point))))?.[0];
 
 /**

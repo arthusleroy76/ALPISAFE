@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { findContour } from "@/features/preparation-sorties/donnees/elsewhere-contour";
-import { elsewhere, missingNeeds, siteCatalog, type ElsewhereId, type Need } from "@/features/preparation-sorties/logique/sortie/elsewhere";
+import { elsewhere, missingNeeds, nearBorder, siteCatalog, type ElsewhereId, type Need } from "@/features/preparation-sorties/logique/sortie/elsewhere";
 import { elsewhereTexts } from "@/shared/i18n/fr-elsewhere";
 
 type At = [lat: number, lng: number];
@@ -24,7 +24,7 @@ async function localAt(at: At): Promise<Expected> {
 function all(...parts: Expected[]): Expected {
   const merged: Record<string, string[]> = {};
   for (const part of parts) for (const [need, ids] of Object.entries(part)) (merged[need] ??= []).push(...ids.split(" "));
-  return Object.fromEntries(Object.entries(merged).map(([need, ids]) => [need, ids.sort().join(" ")]));
+  return Object.fromEntries(Object.entries(merged).map(([need, ids]) => [need, [...new Set(ids)].sort().join(" ")]));
 }
 
 const FRANCE: Expected = {
@@ -48,49 +48,83 @@ const AUSTRIA: Expected = {
 };
 const PYRENEES: Expected = { snow: "topopyreneesWinter", stories: "topopyrenees", huts: "pyreneesRefuges topopyreneesHuts" };
 const SPAIN: Expected = { weather: "aemetMontana", water: "saihEbro", roads: "dgtTraffic", transit: "renfe", maps: "iberpix", huts: "alberguesRefugios" };
-const ARAN: Expected = all(SPAIN, PYRENEES, {
-  weather: "meteocat", snow: "icgcBulletin lauegi", water: "acaCatalunya", transit: "mouTe", rules: "aiguestortes", huts: "feecRefugis",
-});
-const ANDORRA: Expected = all(PYRENEES, { weather: "meteoAndorra", snow: "meteoAndorraSnow", roads: "mobilitatAndorra", rules: "andorraNature" });
+const NAVARRE: Expected = all(SPAIN, { snow: "aemetAvalanches" });
+const ARAGON: Expected = all(SPAIN, { snow: "aemetAvalanches", rules: "ordesa" });
+const CATALONIA: Expected = all(SPAIN, { weather: "meteocat", snow: "icgcBulletin", water: "acaCatalunya", transit: "mouTe", rules: "aiguestortes", huts: "feecRefugis" });
+const ARAN: Expected = all(CATALONIA, PYRENEES, { snow: "lauegi" });
+const ANDORRA: Expected = { weather: "meteoAndorra", snow: "meteoAndorraSnow", roads: "mobilitatAndorra", rules: "andorraNature" };
+/** Alpes et Pyrénées françaises : les relevés de l’INRAE. */
+const FRENCH_PYRENEES: Expected = all(FRANCE, BRA, PYRENEES, { past: "clpa epa", transit: "lio" });
+const ATLANTIC: Expected = all(FRANCE, BRA, PYRENEES, { past: "clpa epa", roads: "inforoute64" });
+const HIGH_PYRENEES: Expected = all(FRENCH_PYRENEES, { roads: "hautesPyreneesRoads" });
+const ARIEGE: Expected = all(FRENCH_PYRENEES, { roads: "inforoute09" });
+const MOUNTAINS: Expected = all(FRANCE, BRA, ALPS);
+const SAVOY: Expected = all(MOUNTAINS, { roads: "savoieRoute", transit: "altibus" });
+const UPPER_SAVOY: Expected = all(MOUNTAINS, { roads: "inforoute74", transit: "altibus" });
+const HIGH_ALPS: Expected = all(MOUNTAINS, { roads: "inforoute05", transit: "zou" });
+const PARK: Expected = { rules: "pyreneesPark" };
+const AT_EUREGIO: Expected = all(AUSTRIA, { snow: "avalancheReport", water: "hydroTirol", roads: "tirolRoads", transit: "vvt", rules: "bergweltTirol" });
+const SOUTH_TYROL: Expected = all(ITALY, { weather: "meteoBolzano", snow: "avalancheReport", stories: "sentres", roads: "verkehrBolzano", transit: "suedtirolmobil", rules: "altoAdigeAlpenverein" });
+const LOMBARDY: Expected = all(ITALY, { weather: "arpaLombardia", huts: "rifugiLombardia" });
+const VENETO: Expected = all(ITALY, { weather: "arpaVeneto", transit: "dolomitiBus" });
+const MONT_BLANC_WEATHER: Expected = { weather: "chamoniarde" };
 
 const CASES: Array<[string, At, Expected]> = [
   ["Vielha", [42.702, 0.795], ARAN],
   ["Baqueira", [42.699, 0.933], ARAN],
-  ["Bossòst", [42.787, 0.692], ARAN],
-  ["Soldeu", [42.576, 1.667], ANDORRA],
-  ["Arcalís", [42.632, 1.485], ANDORRA],
-  ["Pas de la Casa", [42.542, 1.733], ANDORRA],
-  ["Andorre-la-Vieille", [42.507, 1.522], ANDORRA],
-  ["Orbaizeta, en Navarre", [42.99, -1.21], all(SPAIN, PYRENEES, { snow: "aemetAvalanches" })],
-  ["les Pyrénées aragonaises", [42.6, 0.0], all(SPAIN, PYRENEES, { snow: "aemetAvalanches", rules: "ordesa" })],
-  ["les Pyrénées catalanes", [42.55, 1.0], all(SPAIN, PYRENEES, { weather: "meteocat", snow: "icgcBulletin", water: "acaCatalunya", transit: "mouTe", rules: "aiguestortes", huts: "feecRefugis" })],
-  ["les Pyrénées françaises", [42.9, -0.1372], all(FRANCE, BRA, PYRENEES, { past: "clpa epa", roads: "hautesPyreneesRoads", transit: "lio", rules: "pyreneesPark" })],
+  ["Bossòst, à 5 km de la France", [42.787, 0.692], ARAN],
+  ["Benasque, hors du Val d’Aran", [42.605, 0.523], all(ARAGON, PYRENEES)],
+  ["Sort, hors du Val d’Aran", [42.413, 1.13], all(CATALONIA, PYRENEES)],
+  ["Soldeu", [42.576, 1.667], all(ANDORRA, PYRENEES)],
+  ["Arcalís, sur la crête de l’Ariège", [42.632, 1.485], all(ANDORRA, ARIEGE)],
+  ["Pas de la Casa, à la frontière", [42.542, 1.733], all(ANDORRA, FRENCH_PYRENEES, { roads: "inforoute66" })],
+  ["Orbaizeta, en Navarre", [42.99, -1.21], all(NAVARRE, PYRENEES)],
+  ["les Pyrénées aragonaises", [42.6, 0.0], all(ARAGON, PYRENEES)],
+  ["Urdos, au col du Somport", [42.8, -0.528], all(ATLANTIC, ARAGON, PARK)],
+  ["Laruns, à 4 km de l’Espagne", [42.843, -0.438], all(ATLANTIC, PARK)],
+  ["Gourette", [42.958, -0.333], all(ATLANTIC, PARK)],
+  ["Larrau", [42.988, -1.0], all(ATLANTIC, NAVARRE)],
+  ["L’Hospitalet", [42.59, 1.8], all(ARIEGE, { roads: "inforoute66" })],
+  ["Ax", [42.72, 1.838], ARIEGE],
+  ["Luchon", [42.789, 0.593], all(FRENCH_PYRENEES, { roads: "inforoute31" })],
+  ["le Canigou", [42.519, 2.457], all(FRENCH_PYRENEES, { roads: "inforoute66" })],
+  ["le Vignemale", [42.774, -0.147], all(HIGH_PYRENEES, ARAGON, PARK)],
+  ["l’Aneto", [42.631, 0.657], all(ARAGON, PYRENEES)],
+  ["Briançon", [44.9, 6.643], all(HIGH_ALPS, { rules: "ecrinsRules" })],
+  ["Saint-Martin-Vésubie", [44.069, 7.255], all(FRANCE, BRA, { past: "clpa epa", weather: "meteoChamonix", snow: "synthesis", roads: "inforoutes06", transit: "zou", rules: "mercantourRules" })],
   ["Sestriere", [44.958, 6.879], PIEDMONT],
-  ["Bardonecchia", [45.078, 6.7], PIEDMONT],
   ["Suse", [45.137, 7.048], PIEDMONT],
+  ["Macugnaga", [45.969, 7.969], PIEDMONT],
   ["La Thuile", [45.715, 6.95], AOSTA],
   ["Aoste", [45.737, 7.32], AOSTA],
-  ["le versant français du mont Blanc", [45.85, 6.85], all(FRANCE, BRA, ALPS, { weather: "chamoniarde", roads: "inforoute74", transit: "altibus" })],
-  ["Courmayeur", [45.793, 6.97], all(AOSTA, { weather: "chamoniarde" })],
-  ["Trente", [46.07, 11.12], all(ITALY, { weather: "meteotrentino", snow: "avalancheReport", transit: "trentinoTrasporti" })],
-  ["Innsbruck", [47.268, 11.393], all(AUSTRIA, { snow: "avalancheReport", water: "hydroTirol", roads: "tirolRoads", transit: "vvt", rules: "bergweltTirol" })],
-  ["Livigno", [46.538, 10.136], all(ITALY, { weather: "arpaLombardia", huts: "rifugiLombardia" })],
-  ["Bolzano", [46.5, 11.35], all(ITALY, {
-    weather: "meteoBolzano", snow: "avalancheReport", stories: "sentres", roads: "verkehrBolzano", transit: "suedtirolmobil", rules: "altoAdigeAlpenverein",
-  })],
-  ["Samnaun", [46.944, 10.36], SWISS],
+  ["Courmayeur", [45.793, 6.97], all(AOSTA, MONT_BLANC_WEATHER)],
+  ["le mont Blanc", [45.8326, 6.8652], all(UPPER_SAVOY, AOSTA, MONT_BLANC_WEATHER)],
+  ["Chamonix", [45.923, 6.87], all(UPPER_SAVOY, MONT_BLANC_WEATHER)],
+  ["la cabane Solvay", [45.978, 7.664], all(SWISS, AOSTA)],
+  ["le Cervin", [45.9763, 7.6586], all(SWISS, AOSTA)],
+  ["Zermatt", [46.02, 7.749], SWISS],
   ["Verbier", [46.1, 7.23], SWISS],
-  ["l’Ötztal", [47.0, 11.0], all(AUSTRIA, { snow: "avalancheReport", water: "hydroTirol", roads: "tirolRoads", transit: "vvt", rules: "bergweltTirol" })],
+  ["Müstair", [46.622, 10.447], all(SWISS, SOUTH_TYROL)],
+  ["Samnaun, à 4 km de l’Autriche", [46.944, 10.36], SWISS],
+  ["Sondrio", [46.17, 9.871], LOMBARDY],
+  ["Tirano, à 3,5 km de la Suisse", [46.216, 10.168], LOMBARDY],
+  ["Livigno, à 6 km de la Suisse", [46.538, 10.135], LOMBARDY],
+  ["Cortina", [46.54, 12.136], VENETO],
+  ["Trente", [46.07, 11.12], all(ITALY, { weather: "meteotrentino", snow: "avalancheReport", transit: "trentinoTrasporti" })],
+  ["Bolzano", [46.5, 11.35], SOUTH_TYROL],
+  ["Innsbruck", [47.268, 11.393], AT_EUREGIO],
+  ["l’Ötztal", [47.0, 11.0], AT_EUREGIO],
   ["Salzbourg", [47.8, 13.04], all(AUSTRIA, { snow: "lwdSalzburg" })],
+  ["Schladming", [47.394, 13.687], all(AUSTRIA, { snow: "lwdSteiermark" })],
   ["Bregenz", [47.5, 9.75], all(AUSTRIA, { snow: "lwdVorarlberg" })],
   ["Linz", [48.3, 14.29], all(AUSTRIA, { snow: "lwdOberoesterreich" })],
-  ["Mariazell", [47.77, 15.32], all(AUSTRIA, { snow: "lwdSteiermark" })],
+  ["Mariazell", [47.773, 15.317], all(AUSTRIA, { snow: "lwdSteiermark" })],
   ["Lackenhof", [47.87, 15.15], all(AUSTRIA, { snow: "lwdNiederoesterreich" })],
   ["Villach", [46.6, 13.8], all(AUSTRIA, { snow: "lwdKaernten" })],
   ["le Triglav, en Slovénie", [46.38, 13.84], {}],
-  ["la Savoie", [45.45, 6.75], all(FRANCE, BRA, ALPS, { roads: "savoieRoute", transit: "altibus", rules: "vanoiseRules" })],
-  ["Grenoble", [45.19, 5.72], all(FRANCE, BRA, ALPS, { roads: "itinisere" })],
-  ["Die", [44.75, 5.37], all(FRANCE, BRA, ALPS)],
+  ["la Savoie", [45.45, 6.75], all(SAVOY, { rules: "vanoiseRules" })],
+  ["Grenoble", [45.19, 5.72], all(MOUNTAINS, { roads: "itinisere" })],
+  ["Die", [44.75, 5.37], MOUNTAINS],
   ["le Verdon", [43.75, 6.33], all(FRANCE, { roads: "inforoute04", transit: "zou" })],
   ["les Calanques", [43.21, 5.45], all(FRANCE, { transit: "zou" })],
   ["Nice", [43.7, 7.27], all(FRANCE, { roads: "inforoutes06", transit: "zou" })],
@@ -106,6 +140,31 @@ describe("liens propres au lieu, au complet", () => {
   it.each(CASES)("%s", async (_, at, expected) => {
     expect(await localAt(at)).toEqual(expected);
     expect((await linksAt(at)).map((link) => link.id)).toEqual(expect.arrayContaining(EVERYWHERE));
+  });
+
+  it("chaque site zoné apparaît dans au moins une liste attendue", () => {
+    const expected = new Set(CASES.flatMap(([, , lists]) => Object.values(lists).flatMap((ids) => ids.split(" "))));
+    const zoned = siteCatalog().flatMap((group) => group.sites.map((site) => site.id)).filter((id) => !EVERYWHERE.includes(id));
+    expect(zoned.filter((id) => !expected.has(id))).toEqual([]);
+  });
+
+  it("signale un point où deux pays se touchent", async () => {
+    const near = async ([lat, lng]: At) => nearBorder(await findContour({ lat, lng }));
+    expect(await near([45.8326, 6.8652])).toBe(true);
+    expect(await near([42.8, -0.528])).toBe(true);
+    expect(await near([44.931, 6.723])).toBe(true);
+    expect(await near([45.19, 5.72])).toBe(false);
+  });
+
+  it("rend `null` quand le fichier des limites ne charge pas", async () => {
+    vi.resetModules();
+    vi.doMock("@/features/preparation-sorties/donnees/limites-administratives.json", () => {
+      throw new Error("réseau coupé");
+    });
+    const { findContour: broken } = await import("@/features/preparation-sorties/donnees/elsewhere-contour");
+    expect(await broken({ lat: 45.45, lng: 6.75 })).toBeNull();
+    vi.doUnmock("@/features/preparation-sorties/donnees/limites-administratives.json");
+    vi.resetModules();
   });
 
   it("sans contours, ne garde que les sites valables partout", () => {
