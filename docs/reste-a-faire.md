@@ -168,6 +168,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **« Relire » d'une sortie faite, corrigé le 27/12/2026** (lot 15, suite de la relecture ; même conception, « Relire une sortie faite ») : plus rien à compléter, à reprendre ni à donner, « Voir mes sorties » en action principale. Une sortie annulée ne change pas. **Reste** : validation de la personne à l'écran.
 
+**Tous les sites, par besoin et par pays, faits le 28/12/2026** (lot 23, branche `sortie/sites-par-besoin`, pas en ligne ; conception `superpowers/specs/2026-12-28-sites-par-besoin-design.md`) : page `/fr/outils/sites-de-montagne` et bloc « Ailleurs pour ta sortie » par besoin. Reste : ouvrir à la main les sites refusés à la vérification automatique (CFF, Trenitalia, Hikr…), lire les conditions site par site, relire les descriptions en langue étrangère par quelqu'un qui connaît le terrain, revérifier les adresses de temps en temps (aucun contrôle automatique), trouver les sites routiers des départements sans lien (Vosges, Jura, Massif central, Corse, Drôme, Ain). Les zones viennent de Natural Earth 1:10m avec une marge de 2 km : près d'une limite, les sites des deux côtés sont proposés, et la donnée peut s'écarter du terrain. Parcs, massifs et Val d'Aran restent des boîtes.
+
 **« Aller à » fait le 28/12/2026** (lot 24 du suivi ; conception `superpowers/specs/2026-12-28-aller-a-design.md`) : recherche dans l’en-tête (bouton, « / », Ctrl ou Cmd+K) vers les pages, les outils, les massifs et les sorties gardées. **Reste** : validation de la personne à l’écran ; essai sur de vrais téléphones (clavier virtuel, iOS) ; `/fr/preparer` n’a plus que 0,8 Ko de marge sous son plafond de JavaScript.
 
 ## Ce qui attend une demande
