@@ -19,7 +19,11 @@ const LONG = "Passerelle fictive retirée au lieu-dit des Trois Cailloux Imagina
 
 test.use({ serviceWorkers: "block" });
 
-const day = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + offset * 86_400_000));
+/** Jours du calendrier de Paris, comptés à midi UTC : 90 fois 24 heures sautent un jour entre 23 h et minuit quand l'heure d'été arrive entre-temps. */
+const day = (offset = 0) => {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  return new Date(Date.parse(`${today}T12:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
+};
 
 const hut = (id: string, name: string): Structure => ({
   id, name, otherNames: [], category: "refuge", lat: 45.5, lng: 6.5, altitude: 2500, countries: ["FR"], region: null, massif: null,
