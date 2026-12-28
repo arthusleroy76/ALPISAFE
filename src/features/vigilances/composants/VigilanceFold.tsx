@@ -5,9 +5,11 @@ import { useState } from "react";
 import type { VigilanceResult } from "@/features/vigilances/donnees/vigilance";
 import type { LatLng } from "@/features/vigilances/logique/departments";
 import { providers } from "@/shared/providers";
-import { vigilanceHeading } from "@/shared/i18n/fr-vigilances-titre";
+import { vigilanceHeading, vigilanceNotLoaded } from "@/shared/i18n/fr-vigilances-titre";
 
-const Vigilances = dynamic(() => import("./Vigilances").then((module) => module.Vigilances));
+/** Sans ce repli, un code introuvable (réseau coupé) ferait tomber toute la page. */
+const Missing = () => <p role="alert" className="notice notice-warn">{vigilanceNotLoaded}</p>;
+const Vigilances = dynamic(() => import("./Vigilances").then((module) => module.Vigilances).catch(() => Missing));
 
 /** Bloc replié pour les pages météo : rien n'est chargé avant son ouverture. Une autre `key` pour un autre point. */
 export function VigilanceFold({ point }: { point: LatLng }) {

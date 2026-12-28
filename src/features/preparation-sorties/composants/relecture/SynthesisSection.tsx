@@ -24,6 +24,7 @@ import { providers, waterAvailable } from "@/shared/providers";
 import { askedPoint } from "@/features/webcams/logique/webcams";
 import { today } from "@/features/climat-glaciers/useGlaciers";
 import type { Outing } from "@/features/preparation-sorties/composants/atelier/useOuting";
+import { Vigilances } from "@/features/vigilances/composants/Vigilances";
 import type { VigilanceResult } from "@/features/vigilances/donnees/vigilance";
 import { hasStrong, lookedDays } from "@/features/vigilances/logique/warnings";
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
@@ -35,8 +36,6 @@ const OffSnowMissing = () => <p role="alert" className="notice">{synthesisTexts.
 const OffSnowConditions = dynamic(() => import("@/features/debits-et-glace/composants/OffSnowConditions").then((module) => module.OffSnowConditions).catch(() => OffSnowMissing), {
   loading: () => <p role="status" className="hint">{synthesisTexts.offSnowLoading}</p>,
 });
-
-const Vigilances = dynamic(() => import("@/features/vigilances/composants/Vigilances").then((module) => module.Vigilances));
 
 const sameCenter = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
   const [x, y] = [askedPoint(a.lat, a.lng), askedPoint(b.lat, b.lng)];

@@ -16,7 +16,7 @@ async function relay(page: Page, body: unknown, status = 200) {
   return asked;
 }
 
-async function open(page: Page) {
+async function open(page: Page, { fold = true } = {}) {
   await page.route((url) => url.hostname === "data.geopf.fr" && url.pathname.startsWith("/geocodage"), (route) => route.fulfill({
     headers: { "access-control-allow-origin": "*" },
     json: { type: "FeatureCollection", features: [{ type: "Feature", geometry: { type: "Point", coordinates: [6.87, 45.92] }, properties: { toponym: "Col Fictif", category: ["col"], city: ["Lieu fictif"], depcode: ["74"] } }] },
@@ -25,7 +25,7 @@ async function open(page: Page) {
   await page.getByRole("searchbox").fill("col fictif");
   await page.getByRole("searchbox").press("Enter");
   await page.getByRole("button", { name: /Col Fictif/ }).click();
-  await page.locator("summary", { hasText: "Vigilances" }).click();
+  if (fold) await page.locator("summary", { hasText: "Vigilances" }).click();
 }
 
 const ok = (warnings: unknown[]) => ({ status: "ok", warnings, updatedAt: Date.now(), readAt: Date.now() });
@@ -93,4 +93,12 @@ test("sortie de deux jours partant aujourd'hui : la vigilance orange de demain e
   const block = page.getByTestId("synthesis-vigilances");
   await expect(block).toContainText("Vigilance orange avalanches");
   await expect(block).not.toContainText("Aucune vigilance");
+});
+
+test("réseau coupé avant l'ouverture du bloc : la page reste, et le dit", async ({ page, context }) => {
+  await open(page, { fold: false });
+  await context.setOffline(true);
+  await page.locator("summary", { hasText: "Vigilances" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Vigilances non lues" })).toBeVisible();
+  await expect(page.locator("summary", { hasText: "Vigilances" })).toBeVisible();
 });
