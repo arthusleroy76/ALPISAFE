@@ -115,6 +115,8 @@ const BOUNDARIES = /pyrenees-atlantiques\\*":\[\d/;
 test.describe("chargement des limites", () => {
   // Sans cela, le service worker de l’application peut servir le fichier sans passer par la coupure.
   test.use({ serviceWorkers: "block" });
+  // Un fichier encore en route à la fin du test ne le fait pas échouer.
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
   const past = (page: Page) => page.getByTestId("past-avalanches");
 
   /** Fait passer le fichier des limites par `decide`, qui le coupe (`false`) ou le laisse venir. */
@@ -145,6 +147,7 @@ test.describe("chargement des limites", () => {
     await placeAt(page, "Pic Fictif de Savoie", 45.83, 6.86);
     await past(page).locator("summary").click();
     await expect(past(page).getByRole("status")).toContainText("Chargement des limites");
+    await page.getByRole("button", { name: "Changer de lieu" }).click();
     await searchPlace(page, "Pic Fictif du Valais", 46.02, 7.75);
     release();
     await expect(past(page)).toContainText("Aucun site de cette liste à ce point pour : Avalanches passées.");
