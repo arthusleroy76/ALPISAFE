@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { ACTIVITIES } from "@/features/preparation-sorties/logique/sortie/rating";
 import { areaAround, distanceToBboxM, toMercatorBbox, toWgs84, widen } from "@/shared/geo/geo";
 import { C2C_ACTIVITIES, ROUTE_ACTIVITIES, c2cHistoryUrl, c2cListUrl, c2cRouteUrl, c2cSearchUrl, parseC2cList, parseC2cRoute } from "@/features/itineraires/logique/c2c";
-import { routeToGpx } from "@/features/itineraires/logique/routes";
+import { routeToGpx } from "@/features/itineraires/logique/route-gpx";
 
 /** Réponses réelles de l'API camptocamp, enregistrées le 8 décembre 2026. */
 const fixture = (name: string): unknown => JSON.parse(readFileSync(`tests/fixtures/routes/${name}.json`, "utf8"));

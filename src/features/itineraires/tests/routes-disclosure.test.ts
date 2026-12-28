@@ -15,6 +15,8 @@ describe("page Sources : ce qui part quand on cherche un itinéraire", () => {
     expect(text.sent).toContain("30 demandes par minute");
     expect(text.sent).toContain("élargi de 2 km de chaque côté, soit environ 14 km de côté");
     expect(text.sent).toContain("Overpass");
+    // Overpass passe par le relais : l'adresse de la personne ne lui est pas donnée.
+    expect(text.sent).not.toContain("directement depuis ton appareil");
     expect(text.kept).toContain("cotations");
     expect(text.kept).toContain("camptocamp");
     expect(text.description).toBe("les itinéraires en ligne");
@@ -35,5 +37,14 @@ describe("page Sources : ce qui part quand on cherche un itinéraire", () => {
     expect(text.sent).not.toMatch(/camptocamp|30 demandes/);
     expect(text.kept).not.toMatch(/camptocamp|cotations/);
     expect(text.guarantee).toContain("tracé de contributeurs");
+  });
+
+  it("La Suisse à pied : le rectangle part de l'appareil, et les fermetures sont dites", () => {
+    const text = routesDisclosure({ c2c: true, osm: true, ch: true })!;
+    expect(text.sent).toContain("geo.admin.ch");
+    expect(text.sent).toContain("via ferrata");
+    expect(text.sent).toContain("fermetures");
+    for (const part of Object.values(text)) expect(part).not.toMatch(FORBIDDEN);
+    expect(routesDisclosure({ c2c: true, osm: true })!.sent).not.toContain("geo.admin.ch");
   });
 });

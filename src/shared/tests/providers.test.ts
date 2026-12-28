@@ -153,6 +153,7 @@ describe("comptes d'utilisateur", () => {
 describe("itinéraires en ligne", () => {
   it("passent par camptocamp et Overpass, chacun coupable ou remplaçable", () => {
     expect(createProviders({}).routes).toEqual({
+      ch: { enabled: true, url: "https://api3.geo.admin.ch/rest/services" },
       c2c: { enabled: true, url: "https://api.camptocamp.org" },
       osm: {
         enabled: true,

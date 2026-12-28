@@ -4,7 +4,7 @@ import { areaAround } from "@/shared/geo/geo";
 import { createRoutes } from "@/features/itineraires/donnees/routes";
 
 const fixture = (name: string) => JSON.parse(readFileSync(`tests/fixtures/routes/${name}`, "utf8"));
-const provider = { c2c: { enabled: true, url: "https://api.example.org" }, osm: { enabled: true, url: "https://overpass.example.org/api/interpreter" } };
+const provider = { c2c: { enabled: true, url: "https://api.example.org" }, osm: { enabled: true, url: "https://overpass.example.org/api/interpreter" }, ch: { enabled: false, url: "off" } };
 const center = { lat: 45.9, lng: 6.9 };
 const area = areaAround(center);
 
@@ -39,7 +39,7 @@ describe("client des itinéraires en ligne", () => {
     expect(list.routes.map((route) => route.id)).toEqual([11]);
   });
 
-  it("demande les circuits VTT à Overpass pour le VTT, et rien pour le ski", async () => {
+  it("demande les circuits VTT à Overpass pour le VTT, et rien pour l'alpinisme", async () => {
     const vtt = network(() => relay("ok", 200), overpassList);
     await createRoutes({ provider, fetcher: vtt.fetcher }).list(center, "vtt");
     expect(osmCalls(vtt.calls)).toHaveLength(1);
@@ -47,7 +47,7 @@ describe("client des itinéraires en ligne", () => {
     expect([asked.get("kind"), asked.get("activity")]).toEqual(["routes", "vtt"]);
     expect(new URL(c2cCalls(vtt.calls)[0].url, "https://alpisafe.test").searchParams.get("activity")).toBe("vtt");
     const ski = network(() => relay("ok", 200), overpassList);
-    await createRoutes({ provider, fetcher: ski.fetcher }).list(center, "ski");
+    await createRoutes({ provider, fetcher: ski.fetcher }).list(center, "alpinisme");
     expect(osmCalls(ski.calls)).toHaveLength(0);
   });
 
@@ -125,7 +125,7 @@ describe("client des itinéraires en ligne", () => {
     expect(list.missing).toEqual([]);
     expect(list.busy).toEqual([]);
     const off = network(() => relay("ok", 200), overpassList);
-    const none = await createRoutes({ provider: { c2c: { enabled: false, url: "" }, osm: { enabled: false, url: "" } }, fetcher: off.fetcher }).list(center, "");
+    const none = await createRoutes({ provider: { c2c: { enabled: false, url: "" }, osm: { enabled: false, url: "" }, ch: { enabled: false, url: "" } }, fetcher: off.fetcher }).list(center, "");
     expect(off.calls).toHaveLength(0);
     expect(none).toMatchObject({ routes: [], missing: [], busy: [] });
   });
