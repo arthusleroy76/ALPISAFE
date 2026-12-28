@@ -5,14 +5,14 @@ import { More } from "@/ui/composants/More";
 import type { BulletinSource } from "@/features/meteo-avalanches/avalanches/logique/crossing";
 import { MASSIFS } from "@/features/meteo-avalanches/avalanches/logique/bra";
 import { formatDistance } from "@/shared/trace/format";
-import { fr } from "@/shared/i18n/fr";
+import { frAvalanche } from "@/shared/i18n/fr-avalanche";
 import type { TrackCrossing } from "@/features/meteo-avalanches/avalanches/donnees/bulletin-crossing";
 import { loadFrenchSource, type FrenchSource } from "@/features/meteo-avalanches/avalanches/donnees/bra-crossing";
 import { providers } from "@/shared/providers";
 import type { LoadedTrack } from "@/features/preparation-sorties/composants/trace/GpxPanel";
 import type { Avalanche } from "./useAvalanche";
 
-const t = fr.bulletinCrossing;
+const t = frAvalanche.bulletinCrossing;
 const SOURCES = ["SLF (Suisse)", "Euregio (Tyrol, Haut-Adige, Trentin) et Carinthie", "Météo-France"] as const;
 const day = (value: number | null) => (value === null ? t.publishedUnknown : new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }).format(value));
 

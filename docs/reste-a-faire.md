@@ -87,6 +87,9 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 **Neige vue du satellite (27/12, branche `meteo/neige-satellite`, pas en ligne)** : indice NDSI VIIRS NOAA-20 de NASA GIBS dans « Météo animée », un jour à la fois de J-5 à J ; conception `superpowers/specs/2026-12-27-neige-satellite-design.md`.
 Reste : lire la politique de données d’earthdata.nasa.gov (403 le 27/12), décider de la couche de secours NOAA-21, citer la couche sur la page `/fr/outils/meteo-montagne`.
 
+**Santé des sources (27/12, branche `meteo/sante-des-sources`, pas en ligne)** : section « État des sources relayées » de `/fr/sources`, test à la demande par `/api/sources/etat` ; conception `superpowers/specs/2026-12-27-sante-des-sources-design.md`. Limites : état vu par un seul serveur, sans historique ; sources lues par le navigateur non vues ; relais des itinéraires, d’OpenStreetMap et des cours d’eau non testés.
+Reste : essai en ligne avec les clés Météo-France et Windy ; lire le quota du portail de Météo-France.
+
 **Stations de MétéoSuisse (25/12, branche `meteo/stations-meteosuisse`, pas en ligne)** : lot 1 de la proposition. Les deux stations les plus proches (40 km au plus) dans « Neige au sol et mesures de stations », au clic : air, vent, rafales, neige, et repliés humidité, précipitations, soleil. Conception : `superpowers/specs/2026-12-25-stations-meteosuisse-design.md`. **Reste** : essai sur un vrai téléphone et sur Safari ; les mesures ne sont visibles qu’après « Voir par étage d’altitude » ; prévision locale (lot 2) non faite.
 **Avalanches signalées aux services (27/12, branche `meteo/avalanches-observees`, pas en ligne)** : page Avalanche (bloc replié, 25 km) et couche de la carte, Euregio et Carinthie, via avalanche.report. Reste : surveiller les listes italiennes (vides au 27/12), photos et profils de neige non repris.
 

@@ -3,10 +3,10 @@
 import { useId } from "react";
 import { MASSIFS } from "@/features/meteo-avalanches/avalanches/logique/bra";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { fr } from "@/shared/i18n/fr";
+import { frCompte } from "@/shared/i18n/fr-compte";
 import { getFollows, setFollow, useFollows } from "@/features/alertes/donnees/follow-store";
 
-const t = fr.alerts;
+const t = frCompte.alerts;
 
 /** Le massif dont le niveau est suivi pour cette sortie : choisi, jamais déduit du point de départ. */
 export function FollowMassif({ outing }: { outing: SavedOuting }) {

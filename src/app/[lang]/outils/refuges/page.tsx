@@ -8,11 +8,13 @@ import { panelHref } from "@/features/carte/logique/panel-tab";
 import { HUTS_MAX } from "@/features/preparation-sorties/logique/sortie/huts";
 import { CENTER_RADIUS_M, HUT_COMMENTS_MAX, LIST_LIMIT, TRACK_MARGIN_M } from "@/features/refuges/logique/refuges";
 import { fr } from "@/shared/i18n/fr";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
+import { frPages } from "@/shared/i18n/fr-pages-outils";
 import { frOuverture } from "@/shared/i18n/fr-refuges-ouverture";
 import { providers } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
-const t = fr.outilRefugesPage;
+const t = frPages.outilRefugesPage;
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/outils/refuges",
@@ -68,7 +70,7 @@ export default function OutilRefugesPage() {
           <ul>
             <li>{fr.refuges.sent}</li>
             {opens && <li>{fr.refuges.sentOpening}</li>}
-            <li>{fr.privacy} {fr.privacyMore}</li>
+            <li>{frExplorateur.privacy} {frExplorateur.privacyMore}</li>
           </ul>
         </section>
         <section aria-labelledby="sources">

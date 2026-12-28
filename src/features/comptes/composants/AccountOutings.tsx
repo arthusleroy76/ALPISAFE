@@ -11,7 +11,7 @@ import {
 import { loadSupabaseBrowserClient } from "@/shared/supabase/supabase-browser-lazy";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import type { SaveSortieOutcome, SortieOutcome } from "@/features/comptes/logique/outings";
-import { fr } from "@/shared/i18n/fr";
+import { frCompte } from "@/shared/i18n/fr-compte";
 import { providers } from "@/shared/providers";
 import { when } from "@/features/preparation-sorties/composants/atelier/SavedOutings";
 
@@ -114,13 +114,13 @@ export function AccountOutingsProvider({ children }: { children: ReactNode }) {
 const useAccount = () => useContext(AccountContext);
 
 const SAVE_MESSAGES: Record<SaveSortieOutcome, string> = {
-  ok: fr.account.kept,
-  limite: fr.account.limitReached,
-  taille: fr.account.tooLarge,
-  refuse: fr.account.refused,
-  "acces-refuse": fr.account.accessDenied,
-  "non-connecte": fr.account.notConnected,
-  panne: fr.account.failure,
+  ok: frCompte.account.kept,
+  limite: frCompte.account.limitReached,
+  taille: frCompte.account.tooLarge,
+  refuse: frCompte.account.refused,
+  "acces-refuse": frCompte.account.accessDenied,
+  "non-connecte": frCompte.account.notConnected,
+  panne: frCompte.account.failure,
 };
 
 /** Bouton « Garder aussi dans mon compte » d'une sortie enregistrée sur l'appareil, avec confirmation du remplacement. */
@@ -135,8 +135,8 @@ export function KeepInAccountButton({ outing }: { outing: SavedOuting }) {
   if (account.listStatus === "error") {
     return (
       <>
-        <p role="alert" className="hint">{fr.account.listFailed}</p>
-        <button type="button" className="button button-quiet" onClick={() => void account.retry()}>{fr.account.retry}</button>
+        <p role="alert" className="hint">{frCompte.account.listFailed}</p>
+        <button type="button" className="button button-quiet" onClick={() => void account.retry()}>{frCompte.account.retry}</button>
       </>
     );
   }
@@ -152,7 +152,7 @@ export function KeepInAccountButton({ outing }: { outing: SavedOuting }) {
       setMessage(SAVE_MESSAGES[outcome]);
       setConfirming(false);
     } catch {
-      setMessage(fr.account.failure);
+      setMessage(frCompte.account.failure);
     } finally {
       setBusy(false);
     }
@@ -162,13 +162,13 @@ export function KeepInAccountButton({ outing }: { outing: SavedOuting }) {
     <>
       {confirming && existing ? (
         <>
-          <p role="alert">{fr.account.replaceConfirm(when.format(new Date(existing.savedAt)), when.format(new Date(outing.savedAt)))}</p>
-          <button type="button" className="button" disabled={busy} onClick={() => void keep()}>{fr.account.replaceConfirmButton}</button>
-          <button type="button" className="button button-quiet" disabled={busy} onClick={() => setConfirming(false)}>{fr.account.cancel}</button>
+          <p role="alert">{frCompte.account.replaceConfirm(when.format(new Date(existing.savedAt)), when.format(new Date(outing.savedAt)))}</p>
+          <button type="button" className="button" disabled={busy} onClick={() => void keep()}>{frCompte.account.replaceConfirmButton}</button>
+          <button type="button" className="button button-quiet" disabled={busy} onClick={() => setConfirming(false)}>{frCompte.account.cancel}</button>
         </>
       ) : (
         <button type="button" className="button button-quiet" disabled={busy || loading} onClick={() => (existing ? setConfirming(true) : void keep())}>
-          {busy ? fr.account.keeping : fr.account.keepButton}
+          {busy ? frCompte.account.keeping : frCompte.account.keepButton}
         </button>
       )}
       <p aria-live="polite" className="hint">{message}</p>
@@ -179,7 +179,7 @@ export function KeepInAccountButton({ outing }: { outing: SavedOuting }) {
 /** Phrase affichée une seule fois, seulement quand le bouton « Garder aussi dans mon compte » est proposé. */
 export function AccountHint() {
   const account = useAccount();
-  return account ? <p className="hint">{fr.account.where}</p> : null;
+  return account ? <p className="hint">{frCompte.account.where}</p> : null;
 }
 
 /** Bloc « Dans mon compte » : les sorties déjà gardées, à ouvrir ou à supprimer du compte. */
@@ -195,11 +195,11 @@ export function AccountOutingsList({ onOpen }: { onOpen: (outing: SavedOuting) =
     setError(null);
     try {
       const { outcome, outing } = await account.open(id);
-      if (outcome !== "ok") setError(fr.account.openFailed);
+      if (outcome !== "ok") setError(frCompte.account.openFailed);
       else if (outing) onOpen(outing);
-      else setError(fr.account.unopenable);
+      else setError(frCompte.account.unopenable);
     } catch {
-      setError(fr.account.openFailed);
+      setError(frCompte.account.openFailed);
     } finally {
       setBusyId(null);
     }
@@ -210,10 +210,10 @@ export function AccountOutingsList({ onOpen }: { onOpen: (outing: SavedOuting) =
     setError(null);
     try {
       const ok = await account.remove(id);
-      if (!ok) setError(fr.account.deleteFailed);
+      if (!ok) setError(frCompte.account.deleteFailed);
       setDoomed(null);
     } catch {
-      setError(fr.account.deleteFailed);
+      setError(frCompte.account.deleteFailed);
     } finally {
       setBusyId(null);
     }
@@ -221,22 +221,22 @@ export function AccountOutingsList({ onOpen }: { onOpen: (outing: SavedOuting) =
 
   return (
     <section aria-labelledby="account-outings-title" className="stack">
-      <h2 id="account-outings-title">{fr.account.title}</h2>
+      <h2 id="account-outings-title">{frCompte.account.title}</h2>
       {error && <p role="alert" className="notice notice-warn">{error}</p>}
-      <ul className="saved" aria-label={fr.account.title}>
+      <ul className="saved" aria-label={frCompte.account.title}>
         {account.outings.map((outing) => (
           <li key={outing.id}>
             <p><strong>{outing.title}</strong></p>
             <p className="hint">Enregistrée le {when.format(new Date(outing.savedAt))}</p>
             <div className="row">
-              <button type="button" className="button" disabled={busyId === outing.id} onClick={() => void open(outing.id)} aria-label={fr.account.open(outing.title)}>Ouvrir</button>
+              <button type="button" className="button" disabled={busyId === outing.id} onClick={() => void open(outing.id)} aria-label={frCompte.account.open(outing.title)}>Ouvrir</button>
               {doomed === outing.id ? (
                 <>
-                  <button type="button" className="button" disabled={busyId === outing.id} onClick={() => void remove(outing.id)}>{fr.account.removeConfirm}</button>
-                  <button type="button" className="button button-quiet" disabled={busyId === outing.id} onClick={() => setDoomed(null)}>{fr.account.cancel}</button>
+                  <button type="button" className="button" disabled={busyId === outing.id} onClick={() => void remove(outing.id)}>{frCompte.account.removeConfirm}</button>
+                  <button type="button" className="button button-quiet" disabled={busyId === outing.id} onClick={() => setDoomed(null)}>{frCompte.account.cancel}</button>
                 </>
               ) : (
-                <button type="button" className="button button-quiet" disabled={busyId === outing.id} onClick={() => setDoomed(outing.id)} aria-label={fr.account.remove(outing.title)}>Supprimer du compte</button>
+                <button type="button" className="button button-quiet" disabled={busyId === outing.id} onClick={() => setDoomed(outing.id)} aria-label={frCompte.account.remove(outing.title)}>Supprimer du compte</button>
               )}
             </div>
           </li>

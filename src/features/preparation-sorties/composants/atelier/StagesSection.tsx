@@ -4,7 +4,7 @@ import type { RoadbookRow } from "@/features/preparation-sorties/logique/sortie/
 import { buildStages, stageClock } from "@/features/preparation-sorties/logique/sortie/stages";
 import { formatDuration } from "@/features/preparation-sorties/logique/sortie/schedule";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
-import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 
 /** Où dormir, quand la sortie dure plusieurs jours : la trace est coupée à ces points et chaque journée est calculée. */
 export function StagesSection({ rows, days, nights, starts, onToggle, onStart }: {
@@ -21,13 +21,13 @@ export function StagesSection({ rows, days, nights, starts, onToggle, onStart }:
   const chosen = choices.filter((row) => nights.includes(row.key)).length;
   return (
     <section aria-labelledby="stages-title" className="stack">
-      <h2 id="stages-title">{fr.stages.title}</h2>
-      <p className="hint">{fr.stages.intro}</p>
+      <h2 id="stages-title">{frAtelier.stages.title}</h2>
+      <p className="hint">{frAtelier.stages.intro}</p>
       {choices.length === 0 ? (
-        <p className="hint">{fr.stages.noPoints}</p>
+        <p className="hint">{frAtelier.stages.noPoints}</p>
       ) : (
         <fieldset className="checks">
-          <legend>{fr.stages.nightsLegend(max)}</legend>
+          <legend>{frAtelier.stages.nightsLegend(max)}</legend>
           {choices.map((row) => {
             const on = nights.includes(row.key);
             return (
@@ -40,11 +40,11 @@ export function StagesSection({ rows, days, nights, starts, onToggle, onStart }:
               </label>
             );
           })}
-          {chosen >= max && <p className="hint">{fr.stages.full(max)}</p>}
+          {chosen >= max && <p className="hint">{frAtelier.stages.full(max)}</p>}
         </fieldset>
       )}
       <table className="forecast stages">
-        <caption>{fr.stages.caption}</caption>
+        <caption>{frAtelier.stages.caption}</caption>
         <thead>
           <tr><th scope="col">Jour</th><th scope="col">Trajet</th><th scope="col">Distance</th><th scope="col">Montée</th><th scope="col">Durée</th></tr>
         </thead>
@@ -76,8 +76,8 @@ export function StagesSection({ rows, days, nights, starts, onToggle, onStart }:
           );
         })}
       </ul>
-      {stages.length !== days && <p className="notice notice-warn">{fr.stages.mismatch(stages.length, days)}</p>}
-      <p className="hint">{fr.stages.note}</p>
+      {stages.length !== days && <p className="notice notice-warn">{frAtelier.stages.mismatch(stages.length, days)}</p>}
+      <p className="hint">{frAtelier.stages.note}</p>
     </section>
   );
 }

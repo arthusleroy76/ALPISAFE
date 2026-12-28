@@ -4,10 +4,10 @@ import type { FormEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { PASSWORD_MIN_LENGTH, checkPassword } from "@/features/comptes/logique/accounts";
-import { fr } from "@/shared/i18n/fr";
+import { frCompte } from "@/shared/i18n/fr-compte";
 import { createSupabaseBrowserClient } from "@/shared/supabase/supabase-browser";
 
-const t = fr.compte;
+const t = frCompte.compte;
 
 export function NouveauMotDePasseClient() {
   const supabase = useMemo(() => createSupabaseBrowserClient(), []);
