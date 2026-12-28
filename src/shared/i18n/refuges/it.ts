@@ -71,6 +71,7 @@ export const it: RefugesWords = {
   notRescue: "Un rifugio o un riparo non è mai una soluzione di emergenza garantita: può essere chiuso, pieno o irraggiungibile.",
   booking: {
     action: "Vedi i posti e prenota",
+    home: "Apri il sito del rifugio",
     places: { refuge: "pagina di prenotazione del rifugio", site: "sito del rifugio", bettencheck: "Bettencheck dei club alpini", refusonline: "refusonline", entrepyr: "Entrepyr" },
     unknownPlaces: "AlpiSafe non conosce i posti liberi.",
     notListed: "Un rifugio che manca nello strumento non è per questo completo.",

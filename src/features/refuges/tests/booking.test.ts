@@ -17,9 +17,14 @@ describe("lien de réservation d'un refuge", () => {
     expect(linkOf({ claims: [claim({ field: "siteReservation", value: "http://exemple.fr/resa" })] })).toBeNull();
   });
 
-  it("mène à la page de réservation d'un site FFCAM de refuge", () => {
+  it("mène à la page de réservation d'un site FFCAM dont la page a été vue répondre", () => {
     expect(linkOf({ claims: [site("https://refugedesecrins.ffcam.fr/home.html")] }))
       .toEqual({ tool: "site", url: "https://refugedesecrins.ffcam.fr/reservation.html" });
+  });
+
+  it("mène au site tel que le catalogue le donne quand sa page de réservation n'a pas été contrôlée", () => {
+    const home = "https://refugealbert1er.ffcam.fr/";
+    expect(linkOf({ claims: [site(home)] })).toEqual({ tool: "home", url: home });
   });
 
   it.each([

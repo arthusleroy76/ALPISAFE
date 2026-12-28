@@ -71,6 +71,7 @@ export const de: RefugesWords = {
   notRescue: "Eine Hütte oder ein Unterstand ist nie eine garantierte Notlösung: Beide können geschlossen, voll oder nicht erreichbar sein.",
   booking: {
     action: "Plätze ansehen und reservieren",
+    home: "Website der Hütte öffnen",
     places: { refuge: "Reservierungsseite der Hütte", site: "Website der Hütte", bettencheck: "Bettencheck der Alpenvereine", refusonline: "refusonline", entrepyr: "Entrepyr" },
     unknownPlaces: "AlpiSafe kennt die freien Plätze nicht.",
     notListed: "Eine Hütte, die im Werkzeug fehlt, ist deshalb nicht voll.",
