@@ -98,6 +98,13 @@ B et C restent visibles sur `/fr/design` pour mémoire.
 
 Atouts de A : contraste en plein soleil, carte calme qui laisse ressortir la trace, chiffres alignés.
 
+## « Aller à », la recherche de l’en-tête (28/12/2026, provisoire)
+Conception : `superpowers/specs/2026-12-28-aller-a-design.md`. **Pas encore validé par la personne.**
+- Bouton en pilule à trait fin, comme le bouton de thème : loupe seule, « Aller à » écrit à partir de 1100 px, 44 px.
+- Fenêtre : l’allure de la feuille de « Préparer » (surface, voile noir à 50 %, « Fermer » souligné), posée en haut pour rester au-dessus du clavier virtuel, angles de 0,75 rem.
+- Choix courant d’une liste : ton `surface-alt` et soulignement, jamais la couleur seule.
+- Avec « Compte » dans le menu, les liens se resserrent entre 768 et 1099 px et sous 375 px.
+
 ## Encore à valider
 Palette détaillée, icônes, logo (l'icône actuelle est provisoire), photos ou illustrations, densité, intensité des animations. Configurateur de `/fr/carte` (22/12/2026) : disposition 40/60, rail en quatre cases et casse normale des noms de case, à montrer à la personne.
 

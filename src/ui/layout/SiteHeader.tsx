@@ -1,3 +1,5 @@
+import { AllerAButton } from "@/features/aller-a/composants/AllerAButton";
+import { frAllerA } from "@/shared/i18n/fr-aller-a";
 import { infoNav, mainNav } from "@/ui/layout/nav";
 import { providers } from "@/shared/providers";
 import { NavLinks } from "./NavLinks";
@@ -15,6 +17,7 @@ export function SiteHeader() {
       <nav aria-label="Informations" className="nav-info">
         <NavLinks items={infoNav(providers.accounts.enabled)} />
       </nav>
+      <AllerAButton texts={frAllerA.shell} />
       <ThemeToggle />
       <NightMarker />
     </header>

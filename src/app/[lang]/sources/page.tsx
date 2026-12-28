@@ -13,6 +13,8 @@ import { frSkitour } from "@/shared/i18n/fr-skitour";
 import { fr } from "@/shared/i18n/fr";
 import { braConfigured } from "@/features/meteo-avalanches/avalanches/donnees/bra-server";
 import { webcamsConfigured } from "@/features/webcams/donnees/webcams-server";
+import { SourceHealth } from "@/features/sante-des-sources/composants/SourceHealth";
+import { sourceHealthTexts } from "@/shared/i18n/fr-sante-sources";
 import { ainevaAvailable, aranAvailable, bulletinAvailable, euregioAvailable, providers } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
@@ -69,7 +71,11 @@ const SOURCES = [
   ...(providers.hydroAt.enabled ? [{ name: "Pegel Aktuell, cours d’eau (Autriche)", use: "Débit ou niveau des stations proches d’un départ, à la demande. La source reçoit, par le serveur d’AlpiSafe, un rectangle autour d’un point arrondi à environ 1 km. Valeurs converties. Conditions lues le 28/12/2026", provider: "BMLUK et services hydrographiques des Länder, Datenquelle: ehyd.gv.at ; valeurs brutes", licence: "CC BY 4.0", href: "https://ehyd.gv.at" }] : []),
   ...(providers.bolzano.enabled ? [{ name: "Province de Bolzano, cours d’eau", use: "Débit et niveau à l’échelle des stations de rivière proches d’un départ, à la demande, sans coordonnées envoyées. Valeurs converties. Fiche lue le 27/12/2026", provider: "Province autonome de Bolzano, données ouvertes ; mesures brutes", licence: "CC0 1.0", href: "https://data.civis.bz.it/it/dataset/misure-meteo-e-idrografiche" }] : []),
   ...(providers.zones.ch.enabled ? [{ name: "Zones de tranquillité (Suisse)", use: "Zones que ta trace traverse ou touche, à la demande : nom, statut contraignant ou recommandé, règle et période telles que déclarées. Zones des cantons de Vaud, Nidwald, Obwald et Saint-Gall non détaillées (seul le contact avec ton tracé est signalé) ; saisie inégale d’un canton à l’autre", provider: "OFEV et cantons suisses, Liechtenstein, service geo.admin.ch interrogé depuis ton appareil", licence: "Gratuit à usage raisonnable, mention de la source (conditions de l’IFDG et de chaque canton)", href: "https://www.geodienste.ch/services/wildruhezonen" }] : []),
-  ...(providers.zones.fr.enabled ? [{ name: "Réserves et cœurs de parcs (France)", use: "Réserves naturelles nationales et de Corse, cœurs de parcs nationaux que ta trace traverse ou touche, à la demande : nom, type et lien. Ni règles, ni périodes, ni arrêtés de protection de biotope, ni réserves régionales", provider: "Muséum national d’Histoire naturelle, par API Carto de l’IGN interrogée depuis ton appareil", licence: "Licence Ouverte (Etalab), source à citer", href: "https://inpn.mnhn.fr/legal" }] : []),
+  ...(providers.zones.fr.enabled ? [{ name: "Réserves et cœurs de parcs (France)", use: "Réserves naturelles nationales et de Corse, cœurs de parcs nationaux que ta trace traverse ou touche, à la demande : nom, type et lien. Ni règles, ni périodes", provider: "Muséum national d’Histoire naturelle, par API Carto de l’IGN interrogée depuis ton appareil", licence: "Licence Ouverte (Etalab), source à citer", href: "https://inpn.mnhn.fr/legal" }] : []),
+  ...(providers.zones.frWfs.enabled ? [{ name: "Arrêtés de biotope et autres réserves (France)", use: "Arrêtés de protection de biotope, réserves naturelles régionales, réserves nationales de chasse et de faune sauvage et réserves biologiques que ta trace traverse ou touche, à la demande : nom, date du contour et fiche. Contours indicatifs, sans règle ni période", provider: "Muséum national d’Histoire naturelle (PatriNat), par la Géoplateforme de l’IGN interrogée depuis ton appareil", licence: "Licence Ouverte (Etalab), source à citer", href: "https://inpn.mnhn.fr/legal" }] : []),
+  ...(providers.zones.ch.enabled ? [{ name: "Districts francs (Suisse)", use: "Districts francs fédéraux que ta trace traverse ou touche, à la demande : nom, type de protection déclaré et fiche (révision 2023)", provider: "Office fédéral de l’environnement, service geo.admin.ch interrogé depuis ton appareil", licence: "Opendata BY, mention de la source", href: "https://www.geocat.ch/geonetwork/srv/api/records/200a2d0e-afe1-45d8-aeaf-ea3621cc6afe" }, { name: "Avis de tir (Suisse)", use: "Zones de danger des places de tir que ta trace traverse ou touche, à la demande : jours de tir annoncés, téléphone et bulletin officiel. Une place sans date n’est pas une place sans tir", provider: "Armée suisse, service geo.admin.ch interrogé depuis ton appareil", licence: "Opendata BY, mention de la source", href: "https://www.geocat.ch/geonetwork/srv/api/records/49b2cd7e-8513-4c8f-b3e6-ca8cd922b1cc" }] : []),
+  ...(providers.zones.vorarlberg.enabled ? [{ name: "Zones de tranquillité (Vorarlberg)", use: "Zones que ta trace traverse ou touche, à la demande : nom, période recopiée de la source, date et numéro de la décision. Couche demandée en entier par le serveur d’AlpiSafe, seuls les champs affichés sont transmis", provider: "Land Vorarlberg (VoGIS)", licence: "CC BY 4.0", href: "https://www.data.gv.at/katalog/datasets/05b8c3ca-5fe2-4f8d-9c8a-8b3a63ad2cbe" }] : []),
+  ...(providers.zones.bolzano.enabled ? [{ name: "Parcs (Tyrol du Sud)", use: "Parcs naturels et parc national que ta trace traverse ou touche, à la demande : nom et texte officiel. Ni zones de tranquillité ni périodes, contours sans date", provider: "Province autonome de Bolzano, service interrogé depuis ton appareil", licence: "CC0", href: "https://data.civis.bz.it/it/dataset/parchi-naturali-e-parco-nazionale" }] : []),
   ...(webcamsConfigured ? [{ name: "Windy Webcams", use: "Images d’aperçu de webcams autour d’un point, à la demande, avec leur date", provider: "Webcams provided by windy.com (Windyty, SE), images des propriétaires de webcams", licence: "Conditions de l’API Webcams, offre gratuite : mention imposée, publicité possible, aucune redistribution", href: "https://api.windy.com/webcams/terms" }] : []),
   { name: "Mapterhorn", use: "Relief 3D, ombrage, courbes de niveau, orientation des versants (calculée par AlpiSafe sur ce relief, pentes de 25° et plus), pentes de plus de 30° pour tout l’arc alpin (calculées de même, moins fines que celles de l’IGN), relief illustré de l’accueil", provider: "Modèles de terrain publics (Copernicus et services nationaux)", licence: "Licences des sources d’origine", href: "https://mapterhorn.com/attribution" },
   { name: "GLAMOS", use: "Contours des glaciers de Suisse en 1973 et 2023, simplifiés à 25 m, par-dessus la carte, au clic seulement", provider: "GLAMOS (2026). Swiss Glacier Inventory 2023, release 2026, doi:10.18750/inventory.2023.r2026 ; inventaire 1973 : Müller, Caflisch & Müller (1976), repris par GLAMOS", licence: "CC BY 4.0", href: "https://doi.glamos.ch" },
@@ -96,6 +102,16 @@ const COVERED_AVALANCHE = [
   ainevaAvailable && "du Piémont, de la Vallée d’Aoste, de Lombardie, de Vénétie, du Frioul et des Marches", aranAvailable && "du Val d’Aran",
 ].filter(Boolean);
 
+/** Sources lues sans relais : allumées ou éteintes, AlpiSafe n'en sait pas plus. */
+const BROWSER_ENABLED = {
+  "open-meteo": providers.weather.enabled,
+  dwd: providers.dwdWms.enabled,
+  eumetsat: providers.eumetview.enabled,
+  gibs: providers.gibs.enabled,
+  rainviewer: providers.rainviewer.enabled,
+  meteoswiss: providers.meteoSwiss.enabled,
+};
+
 export default function SourcesPage() {
   return (
     <>
@@ -107,6 +123,7 @@ export default function SourcesPage() {
           { id: "tableau", label: "Les sources" },
           { id: "cotation", label: "Échelles de cotation" },
           { id: "part", label: "Ce qui part, et quand" },
+          { id: "etat", label: sourceHealthTexts.summaryLabel },
           { id: "garanties", label: "Ce qu’elles ne garantissent pas" },
           { id: "branche", label: "Pas encore branché" },
         ]}
@@ -164,10 +181,10 @@ export default function SourcesPage() {
             <p>La demande passe par le serveur d’AlpiSafe : le service Overpass ne voit pas ton adresse de connexion, mais il peut garder la demande, donc le point ou le rectangle cherché, dans ses journaux (14 jours chez ovp.dresel.systems). Une erreur sur la carte ? <a href="https://www.openstreetmap.org/fixthemap" rel="noopener">Signale-la à OpenStreetMap</a>.</p>
           </>
         )}
-        {(providers.zones.ch.enabled || providers.zones.fr.enabled) && (
+        {Object.values(providers.zones).some((source) => source.enabled) && (
           <>
             <h2>Ce qui part quand tu cherches les zones protégées</h2>
-            <p>Rien ne part sans que tu lances la recherche. Le rectangle qui entoure ta trace, arrondi à environ 1 km, est envoyé à l’IGN (France) et à geo.admin.ch (Suisse), pas les points de ta trace. Si ta trace commence à ta porte, ce rectangle contient ton domicile.</p>
+            <p>Rien ne part sans que tu lances la recherche. Le rectangle qui entoure ta trace, arrondi à environ 1 km, est envoyé à l’IGN (couches françaises), à geo.admin.ch (couches suisses) et à la province de Bolzano (Tyrol du Sud), pas les points de ta trace. L’envoi suit des rectangles larges autour de chaque pays : une trace peut partir aussi vers le service d’un autre pays, même loin de sa frontière. L’IGN reçoit ainsi presque toutes les traces de Suisse, et geo.admin.ch celles du Vorarlberg. La couche du Vorarlberg, elle, est demandée entière par le serveur d’AlpiSafe : cette demande-là ne dit rien de ta trace. Si ta trace commence à ta porte, ce rectangle contient ton domicile.</p>
           </>
         )}
         {routes && (
@@ -212,6 +229,12 @@ export default function SourcesPage() {
             <p>Le serveur d’AlpiSafe lit les bulletins chez avalanche.report, au plus une fois toutes les dix minutes, et les transmet à ta demande. Ton point ne part nulle part : sa zone est cherchée sur ton appareil. Le <a href="https://avalanche.report" rel="noopener">bulletin officiel</a> fait foi ; un bulletin expiré n’est pas affiché. <More label="Bulletin de l’Euregio">AlpiSafe retire le balisage du texte. Les zones viennent des contours des micro-régions (licence CC0, <a href="https://gitlab.com/eaws/eaws-regions" rel="noopener">EAWS</a>, simplifiés dans le code d’AlpiSafe).</More></p>
           </>
         )}
+        </section>
+        <section aria-labelledby="etat">
+        <h2 id="etat">{sourceHealthTexts.title}</h2>
+        <p>{sourceHealthTexts.intro}</p>
+        <p className="hint">{sourceHealthTexts.scope}</p>
+        <SourceHealth labels={{ button: sourceHealthTexts.button, loading: sourceHealthTexts.loading, failed: sourceHealthTexts.failed }} browserEnabled={BROWSER_ENABLED} />
         </section>
         <section aria-labelledby="garanties">
         <h2 id="garanties">Ce que ces données ne garantissent pas</h2>
