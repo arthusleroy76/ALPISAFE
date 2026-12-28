@@ -20,17 +20,20 @@ export type RoutesDisclosure = {
   guarantee: string;
 };
 
-export function routesDisclosure({ c2c, osm }: { c2c: boolean; osm: boolean }): RoutesDisclosure | null {
-  if (!c2c && !osm) return null;
+export function routesDisclosure({ c2c, osm, ch = false }: { c2c: boolean; osm: boolean; ch?: boolean }): RoutesDisclosure | null {
+  if (!c2c && !osm && !ch) return null;
   const sent = [
     "Rien ne part sans que tu lances la recherche.",
     c2c
       ? `camptocamp reçoit, par le serveur d’AlpiSafe, un rectangle d’environ ${SIDE} de côté autour du centre de la carte, puis le numéro de chaque fiche que tu ouvres. Le serveur s’annonce comme tel, envoie 30 demandes par minute au plus et garde les réponses une heure.`
       : "",
     osm
-      ? `OpenStreetMap reçoit par Overpass, directement depuis ton appareil et avec l’adresse de connexion comme toute requête web, ${c2c ? "le même rectangle" : `un rectangle d’environ ${SIDE} de côté autour du centre de la carte`} quand l’activité est la randonnée ou n’est pas choisie ; pour chaque fiche de sentier que tu ouvres, son numéro et ce rectangle élargi de ${MARGIN} de chaque côté, soit environ ${WIDE_SIDE} de côté.`
+      ? `OpenStreetMap reçoit par Overpass, par le serveur d’AlpiSafe, ${c2c ? "le même rectangle" : `un rectangle d’environ ${SIDE} de côté autour du centre de la carte`} pour les sentiers balisés, les via ferrata et les traces de ski de randonnée, selon l’activité ; pour chaque fiche que tu ouvres, son numéro et ce rectangle élargi de ${MARGIN} de chaque côté, soit environ ${WIDE_SIDE} de côté.`
       : "",
-    "Ni ta trace ni ta position ne sont jointes.",
+    ch
+      ? "geo.admin.ch reçoit, directement depuis ton appareil et avec l’adresse de connexion comme toute requête web, le rectangle de la recherche quand il touche la Suisse, puis le numéro de l’itinéraire officiel que tu ouvres ; pour les fermetures et déviations, seulement au clic, le rectangle qui entoure l’itinéraire ou ta trace."
+      : "",
+    ch ? "Ni les points de ta trace ni ta position ne sont joints." : "Ni ta trace ni ta position ne sont jointes.",
   ].filter(Boolean).join(" ");
   const kept = c2c
     ? "AlpiSafe ne garde que le tracé et des faits courts (nom, cotations, dates, longueur, orientations) ; les descriptions, sorties et récits de camptocamp restent chez lui, en liens."

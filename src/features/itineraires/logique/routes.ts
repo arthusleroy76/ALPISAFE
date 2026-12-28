@@ -10,7 +10,7 @@ import type { RouteDetails, RouteSummary } from "./c2c";
 import { distanceToBboxM } from "@/shared/geo/geo";
 import { isDay } from "@/shared/validation/read";
 
-export { ROUTES_WARNING } from "./warning";
+export { ROUTES_WARNING, routeWarning } from "./warning";
 
 /** Itinéraires gardés par source et par recherche. */
 export const MAX_PER_SOURCE = 50;
@@ -18,7 +18,7 @@ export const MAX_PER_SOURCE = 50;
 export type NearRoute = RouteSummary & { distanceM: number };
 
 function distance(route: RouteSummary, center: { lat: number; lng: number }): number {
-  if (route.source === "osm") return route.bbox ? distanceToBboxM(center, route.bbox) : Number.POSITIVE_INFINITY;
+  if (route.source === "osm" || route.source === "osm-way") return route.bbox ? distanceToBboxM(center, route.bbox) : Number.POSITIVE_INFINITY;
   return route.at ? haversineM({ lat: center.lat, lon: center.lng }, route.at) : Number.POSITIVE_INFINITY;
 }
 

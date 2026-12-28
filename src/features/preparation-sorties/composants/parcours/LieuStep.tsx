@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { makeGpxWorker } from "@/shared/gpx/gpx-worker";
 import { TraceSearch } from "@/features/itineraires/composants/TraceSearch";
 import { usePlaceSearch } from "@/shared/recherche-lieux/usePlaceSearch";
+import type { RoutesList } from "@/features/itineraires/donnees/routes";
 import { useRoutes } from "@/features/itineraires/composants/useRoutes";
 import { MASSIFS, type Massif } from "@/features/massifs/massifs";
 import { readGpxOffThread } from "@/shared/gpx/off-thread";
@@ -16,7 +17,7 @@ import { basisOf, placeKey, PLACE_NAME_MAX, prepHref, type PrepPlace } from "@/f
 import { momentText, whenText } from "@/features/preparation-sorties/logique/parcours/states";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
-import { pageUrlOf } from "@/shared/validation/links";
+import { pageUrlOf, routeFileName } from "@/shared/validation/links";
 import { shortList } from "@/features/itineraires/logique/routes";
 import type { Place } from "@/shared/recherche-lieux/places";
 import { fr } from "@/shared/i18n/fr";
@@ -36,7 +37,9 @@ const t = fr.prepare.place;
 const ZONE_SHOWN = 12;
 const RESUME_SHOWN = 3;
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
-const ROUTE_SOURCES = (["c2c", "osm"] as const).filter((source) => providers.routes[source].enabled).map((source) => fr.routes.sources[source]).join(" et ");
+/** Les sources réellement demandées, qu'elles aient répondu ou non. */
+const sourceNames = ({ asked, missing, busy }: RoutesList) =>
+  (["c2c", "osm", "ch"] as const).filter((source) => [...asked, ...missing, ...busy].includes(source)).map((source) => fr.routes.sources[source]).join(", ").replace(/, ([^,]*)$/, " et $1");
 
 function Resume({ current }: { current: string | null }) {
   const { outings, status } = useSavedOutings();
@@ -171,7 +174,7 @@ function Body({ head }: { head: ReactNode }) {
       const [{ elevateLines }, { routeToGpx }] = await Promise.all([import("@/features/carte/relief/terrain-sampler"), import("@/features/itineraires/logique/routes")]);
       const relief = await elevateLines(details.segments, providers.terrain);
       const text = routeToGpx(details, localDay(new Date()), relief.status === "ok" || relief.status === "incomplete" ? relief.elevations : undefined);
-      if (stillWanted()) join({ fileName: `${details.source === "c2c" ? "camptocamp" : "openstreetmap"}-${details.id}.gpx`, text, demo: false }, next);
+      if (stillWanted()) join({ fileName: routeFileName(details.source, details.id), text, demo: false }, next);
     }
     setRoute("idle");
   };
@@ -219,7 +222,7 @@ function Body({ head }: { head: ReactNode }) {
             <>
               {search.answer.missing.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.missing[source]}</p>)}
               {search.answer.busy.map((source) => <p key={source} role="alert" className="notice notice-warn">{fr.routes.busy[source]}</p>)}
-              <p className="hint">{t.zoneAsked(ROUTE_SOURCES, momentText(search.answer.askedAt))}</p>
+              <p className="hint">{t.zoneAsked(sourceNames(search.answer), momentText(search.answer.askedAt))}</p>
               <ul className="prep-list">
                 {zone.map((found) => (
                   <li key={`${found.source}-${found.id}`}>

@@ -33,6 +33,9 @@ import { swapRatings } from "@/features/preparation-sorties/logique/sortie/ratin
 import { swapPlans } from "@/features/preparation-sorties/logique/sortie/swap";
 import type { RouteDetails, RouteSummary } from "@/features/itineraires/logique/c2c";
 import { routeToGpx } from "@/features/itineraires/logique/routes";
+import { routeFileName } from "@/shared/validation/links";
+import { frTraces } from "@/shared/i18n/fr-traces";
+import { COUNTRY_BOUNDS, overlaps, traceBounds } from "@/features/zones-protegees/logique/zones";
 import type { Place } from "@/shared/recherche-lieux/places";
 import { buildProfile } from "@/shared/trace/profile";
 import { computeStats, trackBounds } from "@/shared/trace/stats";
@@ -100,6 +103,7 @@ const FIRST_GESTURES = ["pointerdown", "keydown", "wheel", "touchstart"] as cons
 const loading = () => <p role="status" className="hint">Chargement…</p>;
 const IncidentsLayer = dynamic(() => import("@/features/meteo-avalanches/avalanches/composants/IncidentsLayer"), { loading: () => null });
 const ParkingsSection = dynamic(() => import("@/features/parkings/composants/ParkingsSection"), { loading });
+const SwissClosures = dynamic(() => import("@/features/itineraires/composants/SwissClosures"), { loading });
 const ZonesSection = dynamic(() => import("@/features/zones-protegees/composants/ZonesSection"), { loading });
 const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading: () => <p className="map-loading">Chargement de la carte…</p> });
 
@@ -134,7 +138,6 @@ const today = () => {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 };
-const routeFileName = (details: LoadedRoute) => `${details.source === "c2c" ? "camptocamp" : "openstreetmap"}-${details.id}.gpx`;
 /** Le GPX d'un itinéraire, avec les altitudes du relief quand elles se lisent ; sans altitude sinon. */
 async function routeGpx(details: LoadedRoute) {
   const relief = await elevateLines(details.segments, providers.terrain);
@@ -789,7 +792,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   };
   /** Comme l'import d'un fichier : la préparation repart de zéro. L'aperçu ne part qu'une fois la trace chargée. */
   const loadRoute = async (details: LoadedRoute) => {
-    if (await readTrack(() => routeGpx(details), routeFileName(details))) setRoutePreview(null);
+    if (await readTrack(() => routeGpx(details), routeFileName(details.source, details.id))) setRoutePreview(null);
   };
   /** Même GPX, posé en variante : la préparation en cours est gardée. */
   const addRouteVariant = async (details: LoadedRoute) => {
@@ -800,7 +803,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       const text = await routeGpx(details);
       // La trace a été retirée ou remplacée pendant la lecture du relief : il n'y a plus rien à côté de quoi la poser.
       if (!base || shownTrack.current !== base) return;
-      posed = await setVariantFromText(text, routeFileName(details));
+      posed = await setVariantFromText(text, routeFileName(details.source, details.id));
     } catch {
       outing.update({ variantError: fr.gpxUnreadable });
     } finally {
@@ -922,6 +925,13 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
       {isOpen("zones") && <ZonesSection zones={zones} segments={track.gpx.segments} onShow={showZone} onUnmark={parked?.kind === "zone" ? () => setParked(null) : undefined} />}
     </Fold>
   );
+  const swissBox = providers.routes.ch.enabled && track ? traceBounds(track.gpx.segments) : null;
+  // Seulement quand la trace touche le rectangle suisse : ailleurs, ni bloc ni mot de plus dans l'onglet.
+  const closuresBlock = onTrace && track && swissBox && overlaps(swissBox, COUNTRY_BOUNDS.ch) && (
+    <Fold key="closures" title={frTraces.closuresTitle} open={isOpen("closures")} onToggle={() => toggleFold("closures")}>
+      {isOpen("closures") && <SwissClosures key={track.fileName + track.stats.pointCount} lines={track.gpx.segments.map((segment) => segment.points)} />}
+    </Fold>
+  );
   const footer = onTrace && (track || !routes.open) && <TraceFooter key="footer" busy={busy} onDemo={track ? undefined : onDemo} onPlaces={() => openTab("explorer")} />;
 
   const layersShown = shownLayers({ layers: prefs.layers, slopesAvailable: providers.slopes.enabled, aspectsAvailable: providers.terrain.enabled, weatherLayer: weatherLayerId, pistes: ski.pistes.length > 0, photo: prefs.basemap === "photo" && (inSwitzerland ? providers.swissPhoto : providers.ignPhoto).enabled, swissPhoto: inSwitzerland });
@@ -1039,7 +1049,7 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
         <div role="tabpanel" id="panel-content" aria-labelledby={tab === "explorer" ? "explorer-title" : `tab-${railFor(tab, outing.step)}`} className="panel-content" onScroll={onPanelScroll}>
           {/* Les clés gardent chaque bloc monté quand le suivi passe en tête. */}
           <div className="stack trace-tab">
-            {tracking ? [liveBlock, shareBlock, !track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, footer] : [!track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, liveBlock, shareBlock, footer]}
+            {tracking ? [liveBlock, shareBlock, !track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, closuresBlock, footer] : [!track && searchBlock, routesBlock, startBlock, gpxPanel, parkingBlock, zonesBlock, closuresBlock, liveBlock, shareBlock, footer]}
           </div>
           {tab === "trace" && draft && (
             <DrawPanel

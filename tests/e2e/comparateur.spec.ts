@@ -50,9 +50,9 @@ test("de deux à quatre itinéraires, dans l'ordre des choix", async ({ page, ne
   await expect(line(page, "Dénivelé positif").nth(1)).toHaveText("1 450 m");
   await expect(line(page, "Dénivelé positif").nth(0)).toHaveText("non fourni");
   await expect(line(page, "Distance de l’itinéraire").nth(1)).toContainText("13");
-  await expect(line(page, "Distance de l’itinéraire").nth(1)).toContainText("écrite par la source");
-  // La partie du GR 54 reçue ne passe pas dans la zone cherchée : ni tracé, ni distance inventée.
-  await expect(line(page, "Distance de l’itinéraire").nth(0)).toHaveText("non fourni");
+  await expect(line(page, "Distance de l’itinéraire").nth(1)).toContainText("la source annonce 13");
+  // La partie du GR 54 reçue ne passe pas dans la zone cherchée : pas de tracé, seule la distance écrite dans la relation.
+  await expect(line(page, "Distance de l’itinéraire").nth(0)).toHaveText("186,0 kmannoncée par la source");
   await expect(line(page, "Fiche modifiée").nth(1)).toContainText("6 novembre 2020");
   await expect(line(page, "Retours récents").nth(0)).toHaveText("non fourni");
   await expect(line(page, "Retours récents").nth(1).getByRole("link", { name: /Sorties sur camptocamp/ })).toHaveAttribute("href", "https://www.camptocamp.org/outings?r=845733");
@@ -97,7 +97,7 @@ test("une fiche ou la prévision qui manque n'efface pas le reste", async ({ pag
   await expect(line(page, "Température").nth(1)).toHaveText("fiche non reçue");
   network.down.delete("osm");
   await section(page).getByRole("button", { name: "Redemander les fiches manquantes" }).click();
-  await expect(line(page, "Distance de l’itinéraire").nth(1)).toHaveText("non fourni");
+  await expect(line(page, "Distance de l’itinéraire").nth(1)).toContainText("annoncée par la source");
   await expect(section(page).getByRole("alert")).toHaveCount(0);
 });
 

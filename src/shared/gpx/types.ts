@@ -1,3 +1,5 @@
+import type { RouteSource } from "@/shared/validation/links";
+
 /** Un point lu dans un fichier GPX. Une altitude ou une heure absente reste `null` : rien n'est inventé. */
 export type TrackPoint = { lat: number; lon: number; ele: number | null; time: string | null };
 
@@ -20,7 +22,7 @@ export type GradeEntry = { scale: string; value: string };
 
 /** D'où vient un tracé copié depuis un site d'itinéraires, et ce qu'il faut garder pour le citer. */
 export type RouteOrigin = {
-  source: "c2c" | "osm";
+  source: RouteSource;
   id: number;
   name: string;
   pageUrl: string;

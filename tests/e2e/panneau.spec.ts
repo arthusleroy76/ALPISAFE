@@ -26,7 +26,7 @@ test("Sortie : l'essentiel en quelques lignes, les explications repliées", asyn
   // La liste de la zone n'existe qu'après la demande ; son avertissement est alors visible, ce qui part replié.
   await searchZone(page);
   const routes = region(page, "Itinéraires en ligne");
-  await expect(routes.getByText("Écrits par des contributeurs, non vérifiés par AlpiSafe.")).toBeVisible();
+  await expect(routes.getByText("Écrits par des contributeurs ou publiés par leur source, non vérifiés par AlpiSafe.")).toBeVisible();
   await folded(routes, "un rectangle autour du centre part chez camptocamp et OpenStreetMap");
 });
 

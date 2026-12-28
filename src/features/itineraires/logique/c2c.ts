@@ -7,7 +7,7 @@ import type { GradeEntry } from "@/shared/gpx/types";
 import { plainText } from "./c2c-text";
 import { ACTIVITIES, type ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
 import { toMercatorBbox, toWgs84, type Bbox } from "@/shared/geo/geo";
-import { isAttributionUrl, isLicenceUrl, LICENCE_URLS, outingsUrlOf } from "@/shared/validation/links";
+import { isAttributionUrl, isLicenceUrl, LICENCE_URLS, outingsUrlOf, type RouteSource } from "@/shared/validation/links";
 import { haversineM } from "@/shared/trace/stats";
 import { GAP_M } from "./osm";
 import { readOrientations, type Compass } from "@/shared/geo/orientations";
@@ -30,12 +30,15 @@ export const C2C_ACTIVITIES: Record<RouteActivity, string[]> = {
 
 export type RouteGrade = GradeEntry;
 export type RouteSummary = {
-  source: "c2c" | "osm"; id: number; name: string; activities: string[]; grades: RouteGrade[];
+  source: RouteSource; id: number; name: string; activities: string[]; grades: RouteGrade[];
   /** `null` : non renseigné. */
   heightDiffUp: number | null; elevationMax: number | null;
   hasGeometry: boolean; bbox: Bbox | null; at: Position | null;
   /** Orientations écrites par la source (camptocamp seulement) ; vide ou absent : non données. */
   orientations?: Compass[];
+  /** Longueur en mètres, et d'où elle vient : annoncée par la source, ou calculée sur le tracé reçu. Absente : inconnue. */
+  lengthM?: number | null;
+  lengthFrom?: "source" | "trace";
 };
 /** Ce qui sert à préparer, tel que la fiche l'écrit ; `null` ou vide : non renseigné. */
 export type RoutePrep = {
@@ -52,8 +55,6 @@ export type RouteDetails = RouteSummary & {
   prep?: RoutePrep;
   /** Jour de la dernière modification de la fiche, « AAAA-MM-JJ ». */
   modified: string | null;
-  /** Longueur écrite par la source, en mètres ; camptocamp seulement. */
-  lengthM?: number | null;
   pageUrl: string;
   licence: { name: string; url: string; attributionUrl: string };
   /** Contributeurs de la fiche chez camptocamp, à nommer (CC BY-SA) ; absent ou vide : non lus. */

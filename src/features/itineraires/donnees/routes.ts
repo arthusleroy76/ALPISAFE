@@ -4,8 +4,9 @@ import { osmSearches, parseOverpassList, parseOverpassRoute } from "@/features/i
 import { routesNear, type NearRoute } from "@/features/itineraires/logique/routes";
 import { providers as configured, type Providers } from "@/shared/providers";
 
-type Source = "c2c" | "osm";
-export type RoutesList = { routes: NearRoute[]; missing: Source[]; busy: Source[]; askedAt: number };
+type Source = "c2c" | "osm" | "ch";
+/** `copies` : tracés OpenStreetMap recopiés de camptocamp, écartés ; `swissCut` : la liste officielle dépasse le plafond. */
+export type RoutesList = { routes: NearRoute[]; missing: Source[]; busy: Source[]; askedAt: number; asked: Source[]; copies: number; swissCut: number };
 export type RouteSheet = { status: "ok"; route: RouteDetails & { cut?: boolean; gaps?: boolean } } | { status: "failed" | "busy" };
 /** Itinéraires camptocamp cherchés par leur nom. */
 export type RouteNameSearch = { status: "ok"; routes: RouteSummary[] } | { status: "failed" | "busy" };
@@ -41,7 +42,10 @@ export function createQueue() {
   };
 }
 
-/** Deux sources, toutes deux par un relais du serveur : camptocamp, et OpenStreetMap (Overpass). Gardé le temps de la page, sauf les échecs. */
+/**
+ * camptocamp et OpenStreetMap (Overpass) par un relais du serveur, La Suisse à pied directement chez geo.admin.ch.
+ * Gardé le temps de la page, sauf les échecs.
+ */
 export function createRoutes({ provider = configured.routes, fetcher = fetch, now = Date.now, timeoutMs }: Options = {}) {
   const known = new Map<string, unknown>();
   const ask = async <T>(url: string, limitMs: number, label: string, read: (response: Response) => Promise<Answer<T>>): Promise<Answer<T>> => {
@@ -72,6 +76,14 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
   const overpass = <T>(params: Record<string, string>, parse: (json: unknown) => T | null) =>
     relayed(`${OSM_RELAY}?${new URLSearchParams(params)}`, 60_000, "le relais OpenStreetMap", (body) => parse(body.data));
   const relayUrl = (params: Record<string, string>) => `${RELAY}?${new URLSearchParams(params)}`;
+  /** La Suisse à pied et les chemins seuls, chargés à la demande. */
+  const traces = () => import("./traces");
+  const swissOptions = { provider: provider.ch, fetcher, now, timeoutMs };
+  const readList = async (json: unknown) => {
+    const relations = parseOverpassList(json);
+    if (!relations || !(json as { elements: Array<{ type?: string }> }).elements.some((element) => element.type === "way")) return relations;
+    return (await traces()).withWays(relations, json);
+  };
 
   return {
     async list(center: { lat: number; lng: number }, activity: RouteActivity | ""): Promise<RoutesList> {
@@ -79,22 +91,48 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
       const wanted: Source[] = [];
       if (provider.c2c.enabled) wanted.push("c2c");
       if (provider.osm.enabled && osmSearches(activity)) wanted.push("osm");
+      // Randonnée seulement : la couche ne porte ni cotation ni autre activité.
+      if (provider.ch.enabled && (activity === "" || activity === "randonnee")) wanted.push("ch");
       const answers = await Promise.all(
-        wanted.map((source) =>
-          source === "c2c"
-            ? relay(relayUrl({ bbox: bbox.join(","), activity }), (body) => (Array.isArray(body.routes) ? (body.routes as RouteSummary[]) : null))
-            : overpass({ kind: "routes", bbox: bbox.join(","), activity }, parseOverpassList),
-        ),
+        wanted.map(async (source) => {
+          if (source === "c2c") return relay(relayUrl({ bbox: bbox.join(","), activity }), (body) => (Array.isArray(body.routes) ? (body.routes as RouteSummary[]) : null));
+          if (source === "ch") {
+            const answer = await (await traces()).swissList(swissOptions, bbox, known).catch(() => ({ status: "failed" as const }));
+            if (answer.status !== "ok") return answer;
+            return { status: "ok" as const, value: answer.routes, outside: answer.outside };
+          }
+          const answer = await overpass({ kind: "routes", bbox: bbox.join(","), activity }, (json) => json);
+          if (answer.status !== "ok") return answer;
+          const read = await readList(answer.value).catch(() => null);
+          return read ? { status: "ok" as const, value: read } : { status: "failed" as const };
+        }),
       );
       const lists: RouteSummary[][] = [];
       const missing: Source[] = [];
       const busy: Source[] = [];
-      wanted.forEach((source, index) => {
+      const asked: Source[] = [];
+      let copies = 0;
+      let swissCut = 0;
+      const c2cAnswered = answers[wanted.indexOf("c2c")]?.status === "ok";
+      for (const [index, source] of wanted.entries()) {
         const answer = answers[index];
-        if (answer.status === "ok") lists.push(answer.value);
-        else (answer.status === "busy" ? busy : missing).push(source);
-      });
-      return { routes: routesNear(lists, center), missing, busy, askedAt: now() };
+        if (answer.status !== "ok") {
+          (answer.status === "busy" ? busy : missing).push(source);
+          continue;
+        }
+        if ("outside" in answer && answer.outside) continue;
+        asked.push(source);
+        if (source === "c2c") lists.push(answer.value);
+        else if (source === "ch") {
+          swissCut = (await traces()).cutAt(answer.value);
+          lists.push(answer.value);
+        } else {
+          const split = (await traces()).splitOsm(answer.value, c2cAnswered);
+          copies = split.copies;
+          lists.push(...split.lists);
+        }
+      }
+      return { routes: routesNear(lists, center), missing, busy, asked, copies, swissCut, askedAt: now() };
     },
     /** Itinéraires camptocamp dont le nom correspond au texte, par le relais : jamais OpenStreetMap, jamais sans que la personne l'ait demandé. */
     async search(query: string, activity: RouteActivity | ""): Promise<RouteNameSearch> {
@@ -103,12 +141,22 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
       return answer.status === "ok" ? { status: "ok", routes: answer.value } : { status: answer.status };
     },
     async details(summary: RouteSummary, area: { bbox: Bbox }): Promise<RouteSheet> {
+      if (summary.source === "ch") {
+        try {
+          return await (await traces()).createSwiss(swissOptions).route(summary.id);
+        } catch (error) {
+          console.warn("La Suisse à pied injoignable", error);
+          return { status: "failed" };
+        }
+      }
       const answer =
         summary.source === "c2c"
           ? await relay(relayUrl({ id: String(summary.id) }), (body) => (body.route ? (body.route as RouteDetails) : null))
-          : await (() => {
+          : await (async () => {
               const bbox = thousandth(area.bbox);
-              return overpass({ kind: "routes", bbox: bbox.join(","), activity: "", id: String(summary.id) }, (json) => parseOverpassRoute(json, bbox));
+              const way = summary.source === "osm-way" ? await traces() : null;
+              const params = { kind: "routes", bbox: bbox.join(","), activity: "", id: String(summary.id), ...(way ? { element: "way" } : {}) };
+              return overpass(params, (json) => (way ? way.parseOverpassWay(json) : parseOverpassRoute(json, bbox)));
             })();
       return answer.status === "ok" ? { status: "ok", route: answer.value } : { status: answer.status };
     },

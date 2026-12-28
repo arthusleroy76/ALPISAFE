@@ -3,6 +3,7 @@
 import type { RouteSummary } from "@/features/itineraires/logique/c2c";
 import { filterOptions, NO_FILTERS, type Criterion, type Filtered, type Range, type RouteFilters } from "@/features/itineraires/logique/filters";
 import { fr } from "@/shared/i18n/fr";
+import { frTraces } from "@/shared/i18n/fr-traces";
 
 const t = fr.routes;
 const f = t.filters;
@@ -12,8 +13,8 @@ const toNumber = (text: string): number | null => {
   return value !== null && Number.isFinite(value) && value >= 0 ? value : null;
 };
 
-function Bounds({ minLabel, maxLabel, value, seen, onChange }: {
-  minLabel: string; maxLabel: string; value: Range; seen: { min: number; max: number } | null; onChange: (range: Range) => void;
+function Bounds({ minLabel, maxLabel, value, seen, onChange, step = 50 }: {
+  minLabel: string; maxLabel: string; value: Range; seen: { min: number; max: number } | null; onChange: (range: Range) => void; step?: number;
 }) {
   if (!seen) return null;
   return (
@@ -21,13 +22,13 @@ function Bounds({ minLabel, maxLabel, value, seen, onChange }: {
       <div className="field">
         <label>
           <span>{minLabel}</span>
-          <input type="number" inputMode="numeric" min={0} step={50} placeholder={String(seen.min)} value={value.min ?? ""} onChange={(event) => onChange({ ...value, min: toNumber(event.target.value) })} />
+          <input type="number" inputMode="decimal" min={0} step={step} placeholder={String(seen.min)} value={value.min ?? ""} onChange={(event) => onChange({ ...value, min: toNumber(event.target.value) })} />
         </label>
       </div>
       <div className="field">
         <label>
           <span>{maxLabel}</span>
-          <input type="number" inputMode="numeric" min={0} step={50} placeholder={String(seen.max)} value={value.max ?? ""} onChange={(event) => onChange({ ...value, max: toNumber(event.target.value) })} />
+          <input type="number" inputMode="decimal" min={0} step={step} placeholder={String(seen.max)} value={value.max ?? ""} onChange={(event) => onChange({ ...value, max: toNumber(event.target.value) })} />
         </label>
       </div>
     </>
@@ -41,8 +42,8 @@ export function RoutesFilters({ routes, filters, result, open, onToggle, onChang
   const options = filterOptions(routes);
   const set = (change: Partial<RouteFilters>) => onChange({ ...filters, ...change });
   const values = options.scales.find((item) => item.scale === filters.scale)?.values ?? [];
-  const lacks = (criterion: Criterion) => (criterion === "grade" ? f.lacks.grade(filters.scale) : f.lacks[criterion]);
-  const hasAny = options.activities.length > 0 || options.scales.length > 0 || options.diffUp || options.elevationMax;
+  const lacks = (criterion: Criterion) => (criterion === "grade" ? f.lacks.grade(filters.scale) : criterion === "length" ? frTraces.lackLength : f.lacks[criterion]);
+  const hasAny = options.activities.length > 0 || options.scales.length > 0 || options.diffUp || options.elevationMax || options.lengthKm;
   if (!hasAny) return null;
   return (
     <div className="route-filters">
@@ -100,6 +101,7 @@ export function RoutesFilters({ routes, filters, result, open, onToggle, onChang
           </>
         )}
         <Bounds minLabel={f.diffUpMin} maxLabel={f.diffUpMax} value={filters.diffUp} seen={options.diffUp} onChange={(diffUp) => set({ diffUp })} />
+        <Bounds minLabel={frTraces.lengthMin} maxLabel={frTraces.lengthMax} value={filters.lengthKm} seen={options.lengthKm} step={0.5} onChange={(lengthKm) => set({ lengthKm })} />
         <Bounds minLabel={f.elevationMin} maxLabel={f.elevationMax} value={filters.elevationMax} seen={options.elevationMax} onChange={(elevationMax) => set({ elevationMax })} />
       </div>
       {result.active.map((criterion) => {

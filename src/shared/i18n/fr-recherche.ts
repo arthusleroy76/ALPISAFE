@@ -22,6 +22,11 @@ export const routeFacts = {
   grade: (grades: string) => `Cotation ${grades}`,
   ungraded: "Non coté",
   list: "Faits de l’itinéraire",
+  length: (value: string, from: "source" | "trace") => (from === "trace" ? `Longueur ${value}, calculée sur le tracé reçu` : `Longueur ${value}, annoncée par la source`),
+  lengthPartial: "tracé incomplet, la longueur réelle peut être plus grande",
+  announced: (value: string) => `La source annonce ${value}`,
+  /** Forme courte de la liste. */
+  lengthShort: (value: string, from: "source" | "trace") => `${value} ${from === "trace" ? "sur le tracé" : "annoncés"}`,
   rose: "Rose des orientations",
 } as const;
 

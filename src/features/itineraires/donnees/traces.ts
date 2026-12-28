@@ -1,0 +1,36 @@
+/**
+ * La Suisse à pied et les chemins seuls d'OpenStreetMap, vus du client des itinéraires.
+ * Chargé à la demande : la page « Préparer » n'a pas la place de ce code.
+ */
+import { createSwiss, type SwissList } from "./swiss";
+import type { RouteSummary } from "@/features/itineraires/logique/c2c";
+import { parseOverpassWays, type WaySummary } from "@/features/itineraires/logique/osm-ways";
+import { MAX_PER_SOURCE } from "@/features/itineraires/logique/routes";
+import type { Bbox } from "@/shared/geo/geo";
+
+export { parseOverpassWay } from "@/features/itineraires/logique/osm-ways";
+export { createSwiss };
+
+/** Gardé le temps de la page, sauf les échecs. */
+export async function swissList(options: Parameters<typeof createSwiss>[0], bbox: Bbox, known: Map<string, unknown>): Promise<SwissList> {
+  const key = `ch ${bbox.join(",")}`;
+  const kept = known.get(key) as RouteSummary[] | undefined;
+  if (kept) return { status: "ok", routes: kept };
+  const answer = await createSwiss(options).list(bbox);
+  if (answer.status === "ok" && !answer.outside) known.set(key, answer.routes);
+  return answer;
+}
+
+export const withWays = (relations: RouteSummary[], json: unknown): RouteSummary[] => [...relations, ...parseOverpassWays(json)];
+
+/**
+ * Relations et chemins seuls, chacun son plafond. Un chemin recopié de camptocamp est écarté quand camptocamp
+ * a répondu ; sans sa réponse, la copie reste la seule trace à montrer.
+ */
+export function splitOsm(routes: WaySummary[], c2cAnswered: boolean) {
+  const own = routes.filter((route) => !(c2cAnswered && route.copiesC2c));
+  return { lists: [own.filter((route) => route.source === "osm"), own.filter((route) => route.source === "osm-way")], copies: routes.length - own.length };
+}
+
+/** Nombre d'itinéraires officiels de la zone quand la liste dépasse le plafond, sinon zéro. */
+export const cutAt = (routes: RouteSummary[]) => (routes.length > MAX_PER_SOURCE ? routes.length : 0);

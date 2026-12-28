@@ -4,7 +4,7 @@ import { synthesisTexts } from "@/shared/i18n/synthesis";
 import type { GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
 import { isOld, sourceDay } from "@/features/itineraires/logique/routes";
-import { ROUTES_WARNING } from "@/features/itineraires/logique/warning";
+import { routeWarning } from "@/features/itineraires/logique/warning";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { computeStats } from "@/shared/trace/stats";
 import type { Synthesis } from "./synthesis";
@@ -105,7 +105,7 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
   const day = (date: string) => sourceDay(date) ?? date;
   const modified = origin.modified ? t.modified[origin.source](day(origin.modified)) : t.noDate;
   return [
-    p(ROUTES_WARNING, "warn"),
+    p(routeWarning(origin.source), "warn"),
     table(null, [
       ["Source", t.sources[origin.source]],
       ["Itinéraire", origin.name],

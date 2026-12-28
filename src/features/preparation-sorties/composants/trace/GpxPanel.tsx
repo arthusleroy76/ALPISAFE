@@ -5,7 +5,7 @@ import { More } from "@/ui/composants/More";
 import type { ReactNode } from "react";
 import { Icon } from "@/ui/composants/Icon";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
-import { isOld, ROUTES_WARNING, sourceDay } from "@/features/itineraires/logique/routes";
+import { isOld, routeWarning, sourceDay } from "@/features/itineraires/logique/routes";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import type { ProfileSample } from "@/shared/trace/profile";
 import type { TrackStats } from "@/shared/trace/stats";
@@ -24,7 +24,7 @@ export function RouteOriginNotice({ origin }: { origin: RouteOrigin }) {
   const modified = sourceDay(origin.modified);
   return (
     <div className="stack" role="group" aria-label={t.originTitle}>
-      <p className="notice notice-warn">{ROUTES_WARNING}</p>
+      <p className="notice notice-warn">{routeWarning(origin.source)}</p>
       <p className="hint">
         {modified ? t.modified[origin.source](modified) : t.noDate}
         {isOld(origin.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}

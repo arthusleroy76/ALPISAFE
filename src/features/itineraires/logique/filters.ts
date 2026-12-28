@@ -6,7 +6,7 @@
 import type { RouteSummary } from "./c2c";
 
 export type Range = { min: number | null; max: number | null };
-export type Criterion = "activity" | "grade" | "diffUp" | "elevationMax";
+export type Criterion = "activity" | "grade" | "diffUp" | "elevationMax" | "length";
 
 export type RouteFilters = {
   /** Activité de la source (« skitouring »), `""` : aucune. */
@@ -17,13 +17,14 @@ export type RouteFilters = {
   gradeTo: string;
   diffUp: Range;
   elevationMax: Range;
+  lengthKm: Range;
   /** Critères pour lesquels les itinéraires sans la valeur restent affichés. */
   showMissing: Partial<Record<Criterion, boolean>>;
 };
 
 export const NO_RANGE: Range = { min: null, max: null };
-export const NO_FILTERS: RouteFilters = { activity: "", scale: "", gradeFrom: "", gradeTo: "", diffUp: NO_RANGE, elevationMax: NO_RANGE, showMissing: {} };
-const CRITERIA: Criterion[] = ["activity", "grade", "diffUp", "elevationMax"];
+export const NO_FILTERS: RouteFilters = { activity: "", scale: "", gradeFrom: "", gradeTo: "", diffUp: NO_RANGE, elevationMax: NO_RANGE, lengthKm: NO_RANGE, showMissing: {} };
+const CRITERIA: Criterion[] = ["activity", "grade", "diffUp", "elevationMax", "length"];
 
 const LETTERS = ["F", "PD", "AD", "D", "TD", "ED", "EX", "ABO"];
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII"];
@@ -54,7 +55,11 @@ export type FilterOptions = {
   scales: Array<{ scale: string; values: string[] }>;
   diffUp: { min: number; max: number } | null;
   elevationMax: { min: number; max: number } | null;
+  lengthKm: { min: number; max: number } | null;
 };
+
+/** En kilomètres, au dixième, comme à l'écran : la borne saisie et la valeur lue parlent de la même chose. */
+const km = (route: RouteSummary) => (route.lengthM ? Math.round(route.lengthM / 100) / 10 : null);
 
 const spread = (values: Array<number | null>): { min: number; max: number } | null => {
   const known = values.filter((v): v is number => v !== null);
@@ -72,6 +77,7 @@ export function filterOptions(routes: RouteSummary[]): FilterOptions {
       .map(([scale, values]) => ({ scale, values: [...values].sort((a, b) => compareGrades(scale, a, b)) })),
     diffUp: spread(routes.map((r) => r.heightDiffUp)),
     elevationMax: spread(routes.map((r) => r.elevationMax)),
+    lengthKm: spread(routes.map(km)),
   };
 }
 
@@ -94,13 +100,16 @@ function check(route: RouteSummary, criterion: Criterion, f: RouteFilters): Chec
       return inRange(route.heightDiffUp, f.diffUp);
     case "elevationMax":
       return inRange(route.elevationMax, f.elevationMax);
+    case "length":
+      return inRange(km(route), f.lengthKm);
   }
 }
 
+const bounded = (range: Range) => range.min !== null || range.max !== null;
+
 const isActive = (criterion: Criterion, f: RouteFilters): boolean =>
   criterion === "activity" ? f.activity !== "" : criterion === "grade" ? f.scale !== ""
-  : criterion === "diffUp" ? f.diffUp.min !== null || f.diffUp.max !== null
-  : f.elevationMax.min !== null || f.elevationMax.max !== null;
+  : bounded(criterion === "diffUp" ? f.diffUp : criterion === "length" ? f.lengthKm : f.elevationMax);
 
 export const activeCriteria = (f: RouteFilters): Criterion[] => CRITERIA.filter((c) => isActive(c, f));
 
