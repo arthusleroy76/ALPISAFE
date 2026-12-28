@@ -86,10 +86,12 @@ function read({ bison, ign, bolzano }: Roads, from: LatLng, now: number) {
 /** Le résultat dit en une phrase, pour les lecteurs d'écran comme pour l'œil. */
 function summary({ bison, ign, bolzano, age, french, italian }: ReturnType<typeof read>) {
   const s = t.summary;
+  const nothing = (bison?.status === "ok" && age !== "hidden" && french.length === 0) || (bolzano?.status === "ok" && italian.length === 0) || (ign?.status === "ok" && ign.list.length === 0);
   return [
-    bison && (bison.status === "failed" ? s.failed(s.bison) : age === "hidden" ? s.hidden : s.events(s.bison, french.length, "événement", "événements") + (age === "old" ? s.old : "")),
-    bolzano && (bolzano.status === "failed" ? s.failed(s.bolzano) : s.events(s.bolzano, italian.length, "annonce", "annonces")),
-    ign && (ign.status === "failed" ? s.failed("IGN") : s.closures(ign.list.length)),
+    bison && (bison.status === "failed" ? s.failed(s.bison) : age === "hidden" ? s.hidden : s.events(french.length) + (age === "old" ? s.old : "")),
+    bolzano && (bolzano.status === "failed" ? s.failed(s.bolzano) : s.announcements(italian.length)),
+    ign && (ign.status === "failed" ? s.failed(s.ign) : s.closures(ign.list.length)),
+    nothing && s.empty,
   ].filter(Boolean).map((line) => `${line}.`).join(" ");
 }
 
@@ -98,7 +100,7 @@ function Results({ bison, ign, bolzano, age, french, italian }: ReturnType<typeo
     <>
       {bison && (
         <Block title={t.bison.title}>
-          {bison.status === "failed" ? <p role="alert" className="notice">{t.bison.failed}</p> : (
+          {bison.status === "failed" ? <p className="notice">{t.bison.failed}</p> : (
             <>
               <p className="hint">{t.bison.from(moment(bison.publishedAt))}</p>
               {age === "old" && <p className="notice">{t.bison.old}</p>}
@@ -110,7 +112,7 @@ function Results({ bison, ign, bolzano, age, french, italian }: ReturnType<typeo
       )}
       {bolzano && (
         <Block title={t.bolzano.title}>
-          {bolzano.status === "failed" ? <p role="alert" className="notice">{t.bolzano.failed}</p> : (
+          {bolzano.status === "failed" ? <p className="notice">{t.bolzano.failed}</p> : (
             <>
               <p className="hint">{t.bolzano.note}</p>
               {events(t.bolzano.title, italian, t.bolzano.none)}
@@ -121,7 +123,7 @@ function Results({ bison, ign, bolzano, age, french, italian }: ReturnType<typeo
       )}
       {ign && (
         <Block title={t.ign.title}>
-          {ign.status === "failed" ? <p role="alert" className="notice">{t.ign.failed}</p> : (
+          {ign.status === "failed" ? <p className="notice">{t.ign.failed}</p> : (
             <>
               <p className="hint">{t.ign.intro}</p>
               {ign.truncated && <p className="notice">{t.ign.truncated}</p>}
@@ -163,7 +165,7 @@ export default function RoutesSection({ roads, point }: { roads: RoadsNearby; po
       {shown.step === "failed" && <p role="alert" className="notice">{t.failed}</p>}
       {found && <Results {...found} />}
       <p className="hint">{t.always}</p>
-      {sectors.france && departments.length === 0 && <p className="hint">{t.elsewhere}</p>}
+      {sectors.france && <p className="hint">{t.elsewhere}</p>}
       {links.length > 0 && (
         <ul className="published">{links.map((link) => <li key={link.href}><a href={link.href} target="_blank" rel="noopener">{link.label}</a></li>)}</ul>
       )}

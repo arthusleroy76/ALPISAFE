@@ -55,11 +55,13 @@ export const distanceM = (from: LatLng, to: LatLng) => haversineM({ lat: from.la
 export const isOver = (event: { end: number | null }, now: number) => event.end !== null && event.end <= now;
 
 const YEAR_MS = 365 * 86_400_000;
-const CLOSURES: NatureKey[] = ["closed", "winterClosed", "nightClosed"];
+const CLOSURES: NatureKey[] = ["closed", "winterClosed", "nightClosed", "severalPasses"];
+/** L'étiquette ne suffit pas : une fermeture est parfois publiée comme une gêne ou un simple col. */
+const CLOSED = /chius|gesperrt|sperre/i;
 
 /** Une restriction permanente de Bolzano, vieille d'années, ne doit pas passer devant ce qui vient d'arriver. */
 const isLongStanding = (event: RoadEvent, now: number) =>
-  event.source === "bolzano" && event.end === null && event.start !== null && event.start < now - YEAR_MS && !event.natures.some((nature) => CLOSURES.includes(nature));
+  event.source === "bolzano" && event.end === null && event.start !== null && event.start < now - YEAR_MS && !event.natures.some((nature) => CLOSURES.includes(nature)) && !event.text.some((paragraph) => CLOSED.test(paragraph));
 
 export function nearbyEvents(events: RoadEvent[], from: LatLng, now: number): NearbyEvent[] {
   return events

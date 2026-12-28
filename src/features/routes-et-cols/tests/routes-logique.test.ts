@@ -190,6 +190,10 @@ describe("corrections après relecture", () => {
   it("garde chaque texte différent d'une situation, sans répéter un texte contenu dans un autre", () => {
     const [event] = bison(record({ text: "Route fermée." }), record({ text: "Bretelle fermée." }), record({ text: "Route fermée. Déviation par la D1." }), record({ text: "Bretelle fermée." }));
     expect(event.text).toEqual(["Route fermée. Déviation par la D1.", "Bretelle fermée."]);
+    const parts = ["Déviation.", "Route coupée.", "Route coupée. Déviation."];
+    for (const order of [parts, [...parts].reverse()]) {
+      expect(bison(...order.map((text) => record({ text })))[0].text).toEqual(["Route coupée. Déviation."]);
+    }
   });
 
   it("réunit les points de jumeaux à deux endroits", () => {
@@ -199,11 +203,10 @@ describe("corrections après relecture", () => {
   });
 
   it("garde 1 500 caractères, puis coupe au mot et le dit", () => {
-    const long = "mot ".repeat(500).trim();
-    for (const event of [bison(record({ text: long }))[0], bolzano(announcement({ it: long }))[0]]) {
-      expect(event.text[0].endsWith("mot… (texte coupé)")).toBe(true);
-      expect(event.text[0].length).toBeLessThanOrEqual(1520);
-    }
+    // 1 500 tombe au milieu d'un mot de sept lettres.
+    const long = "chaînes ".repeat(300).trim();
+    const cut = `${"chaînes ".repeat(187).trim()}… (texte coupé)`;
+    for (const event of [bison(record({ text: long }))[0], bolzano(announcement({ it: long }))[0]]) expect(event.text).toEqual([cut]);
     const whole = "a".repeat(1500);
     expect(bison(record({ text: whole }))[0].text).toEqual([whole]);
   });
@@ -231,15 +234,16 @@ describe("corrections après relecture", () => {
       expect(bolzano(announcement({ it: null, de })), de).toEqual([]);
     }
     expect(bolzano(announcement({ it: "La SS38 è chiusa, anche il percorso ciclabile." }))).toHaveLength(1);
+    expect(bolzano(announcement({ it: null, de: "Die SS12 ist gesperrt, auch die Radroute." }))).toHaveLength(1);
   });
 
   it("n'écarte que les licences autres que CC0, les inactives et les vrais doublons", () => {
     expect(bolzano(announcement({ license: "CC-BY" }))).toEqual([]);
     expect(bolzano(announcement({ active: false }))).toEqual([]);
     expect(bolzano(announcement({ id: "a" }), announcement({ id: "b" }))).toHaveLength(1);
-    const now = announcement({ id: "a", end: "2026-12-31T00:00:00Z" });
-    const later = announcement({ id: "b", start: "2027-01-09T23:00:00Z", end: "2027-01-20T00:00:00Z" });
-    expect(bolzano(now, later).map((event) => event.id)).toEqual(["a", "b"]);
+    const end = "2027-01-20T00:00:00Z";
+    expect(bolzano(announcement({ id: "a", end: "2026-12-31T00:00:00Z" }), announcement({ id: "b", end }))).toHaveLength(2);
+    expect(bolzano(announcement({ id: "a", end }), announcement({ id: "b", end, start: "2027-01-09T23:00:00Z" }))).toHaveLength(2);
   });
 
   it("renvoie en fin de liste une vieille annonce sans fin qui n'est pas une fermeture", () => {
@@ -251,6 +255,20 @@ describe("corrections après relecture", () => {
       announcement({ id: "vieille-bornee", it: "Lavori lunghi.", tags: ["road-work"], start: "2024-01-01T00:00:00Z", end: "2027-11-30T00:00:00Z", lat: 46.65 }),
     );
     expect(nearbyEvents(events, from, NOW).map((event) => event.id)).toEqual(["vieille-fermeture", "recente", "vieille-bornee", "vieille"]);
+  });
+
+  it("ne relègue jamais une fermeture, même ancienne : hiver, nuit, bulletin de plusieurs cols, texte seul", () => {
+    const old = { start: "2025-03-11T00:00:00Z" };
+    const closures = bolzano(
+      announcement({ ...old, id: "hiver", it: "Passo: CHIUSURA INVERNALE.", tags: ["mountain-pass"], lat: 46.51 }),
+      announcement({ ...old, id: "nuit", it: "Passo: CHIUSURA NOTTURNA.", tags: ["mountain-pass"], lat: 46.52 }),
+      announcement({ ...old, id: "plusieurs", it: "CHIUSURA INVERNALE: due passi.", tags: ["hindrance"], lat: 46.53 }),
+      announcement({ ...old, id: "texte", it: "Passo chiuso al traffico.", tags: ["mountain-pass"], lat: 46.54 }),
+      announcement({ id: "recente", it: "Lavori.", tags: ["road-work"], lat: 46.6 }),
+    );
+    expect(nearbyEvents(closures, { lat: 46.5, lng: 11.35 }, NOW).map((event) => event.id)).toEqual(["hiver", "nuit", "plusieurs", "texte", "recente"]);
+    const french = { ...bison(record({ end: null }))[0], id: "francais", natures: ["restriction" as const], start: 0 };
+    expect(nearbyEvents([bison(record({ lat: 45.5 }))[0], french], iseran, NOW)[0].id).toBe("francais");
   });
 
   it("trie sur le point le plus proche de chaque événement", () => {

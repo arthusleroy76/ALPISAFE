@@ -121,9 +121,10 @@ const flat = (value: string) => value.replace(/\s+/g, " ").toLowerCase();
 /** Chaque texte différent reste ; un texte contenu dans un autre ne se répète pas. */
 function addText(texts: string[], added: string) {
   if (texts.some((paragraph) => flat(paragraph).includes(flat(added)))) return;
-  const shorter = texts.findIndex((paragraph) => flat(added).includes(flat(paragraph)));
-  if (shorter === -1) texts.push(added);
-  else texts[shorter] = added;
+  const first = texts.findIndex((paragraph) => flat(added).includes(flat(paragraph)));
+  const others = texts.filter((paragraph) => !flat(added).includes(flat(paragraph)));
+  others.splice(first === -1 ? others.length : first, 0, added);
+  texts.splice(0, texts.length, ...others);
 }
 
 /** Les enregistrements jumeaux d'une situation (même route, mêmes jours) ne font qu'un événement. */

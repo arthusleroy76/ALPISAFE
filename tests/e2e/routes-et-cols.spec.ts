@@ -57,7 +57,8 @@ test("liste vide, source en panne, fichier ancien puis périmé", async ({ page,
   network.down.add("ign-wfs");
   network.down.add("bison-old");
   await search(page);
-  await expect(block(page).getByRole("alert")).toContainText("L’IGN n’a pas répondu.");
+  await expect(block(page)).toContainText("L’IGN n’a pas répondu.");
+  await expect(block(page).getByRole("status")).toContainText("IGN : pas de réponse.");
   await expect(block(page)).toContainText("Fichier ancien (plus de 2 h)");
   await expect(block(page)).toContainText("Fermeture fictive du col.");
 
@@ -72,7 +73,7 @@ test("Bison Futé en panne : dit, jamais lu comme « rien de publié »", async 
   await openBlock(page);
   network.down.add("bison");
   await search(page);
-  await expect(block(page).getByRole("alert")).toContainText("Bison Futé n’a pas répondu.");
+  await expect(block(page)).toContainText("Bison Futé n’a pas répondu.");
   await expect(block(page)).not.toContainText("Rien de publié");
   await expect(block(page).getByRole("status")).toHaveText("Bison Futé : pas de réponse. IGN : 1 fermeture saisonnière.");
 });
@@ -94,6 +95,7 @@ test("départ dans le Haut-Adige : seules les annonces de la province sont deman
 
   network.down.add("roads-bolzano");
   await search(page);
-  await expect(block(page).getByRole("alert")).toContainText("Les annonces de la province de Bolzano n’ont pas répondu.");
+  await expect(block(page)).toContainText("Les annonces de la province de Bolzano n’ont pas répondu.");
+  await expect(block(page).getByRole("status")).toHaveText("Province de Bolzano : pas de réponse.");
   await expect(block(page)).not.toContainText("Aucune annonce reprise ici");
 });
