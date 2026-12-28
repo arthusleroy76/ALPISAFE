@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { destinations, outingDestinations } from "@/features/aller-a/logique/destinations";
 import { fold, search } from "@/features/aller-a/logique/search";
 
-const ON = { weather: true, catalogue: true, refuges: true, accounts: true, conditions: true, radar: true };
-const OFF = { weather: false, catalogue: false, refuges: false, accounts: false, conditions: false, radar: false };
+const ON = { weather: true, catalogue: true, refuges: true, accounts: true, conditions: true, radar: true, webcams: true };
+const OFF = { weather: false, catalogue: false, refuges: false, accounts: false, conditions: false, radar: false, webcams: false };
 const all = destinations(ON);
 const hrefs = (query: string, list = all) => search(list, query).flatMap((group) => group.items.map((item) => item.href));
 const first = (query: string) => hrefs(query)[0];
@@ -54,8 +54,11 @@ describe("recherche « Aller à »", () => {
     expect(hrefs("débit")).toContain("/fr/outils/debits-et-glace");
     expect(hrefs("sac")).toContain("/fr/outils/sac-et-checklist");
     expect(hrefs("checklist")).toContain("/fr/outils/sac-et-checklist");
-    // Les webcams et le radar sont sur la carte, pas sur la page Météo.
-    expect(hrefs("webcam")).toEqual(["/fr/carte/outils?onglet=explorer"]);
+    // Les webcams ont leur page dans Météo ; le radar reste une couche de la carte.
+    expect(hrefs("webcam")).toEqual(["/fr/meteo/webcams"]);
+    expect(hrefs("caméra")).toEqual(["/fr/meteo/webcams"]);
+    expect(hrefs("webcam", destinations({ ...ON, webcams: false }))).toEqual([]);
+    expect(hrefs("webcam", destinations({ ...ON, weather: false }))).toEqual([]);
     expect(hrefs("radar")).toEqual(["/fr/carte/outils?onglet=explorer"]);
     expect(hrefs("radar", destinations({ ...ON, radar: false }))).toEqual([]);
   });
@@ -86,7 +89,8 @@ describe("recherche « Aller à »", () => {
   });
 
   it.each([
-    ["weather", ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/outils/meteo-montagne"]],
+    ["weather", ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/meteo/webcams", "/fr/outils/meteo-montagne"]],
+    ["webcams", ["/fr/meteo/webcams"]],
     ["catalogue", ["/fr/refuges"]],
     ["refuges", ["/fr/outils/refuges"]],
     ["accounts", ["/fr/suivi", "/fr/compte"]],
@@ -104,7 +108,7 @@ describe("recherche « Aller à »", () => {
 
   it("oublie les destinations éteintes", () => {
     const off = destinations(OFF).map((item) => item.href);
-    for (const gone of ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/refuges", "/fr/outils/refuges", "/fr/outils/meteo-montagne", "/fr/outils/debits-et-glace", "/fr/compte", "/fr/suivi"]) expect(off).not.toContain(gone);
+    for (const gone of ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/meteo/webcams", "/fr/refuges", "/fr/outils/refuges", "/fr/outils/meteo-montagne", "/fr/outils/debits-et-glace", "/fr/compte", "/fr/suivi"]) expect(off).not.toContain(gone);
     expect(off).toContain("/fr/outils/gpx");
     expect(off).toContain("/fr/massifs/ecrins");
   });

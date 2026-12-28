@@ -28,6 +28,12 @@ describe("sitemap et robots", () => {
     expect(paths).not.toContain("https://exemple.test/fr/outils/meteo-montagne");
     expect(paths.filter((url) => url.includes("/fr/meteo"))).toEqual([]);
   });
+  it("liste la page des webcams seulement si la météo et les webcams sont allumées", () => {
+    const paths = (weather: boolean, webcams: boolean) => sitemapFor(site, weather, true, true, true, [], webcams).map((e) => e.url);
+    expect(paths(true, true)).toContain("https://exemple.test/fr/meteo/webcams");
+    expect(paths(true, false)).not.toContain("https://exemple.test/fr/meteo/webcams");
+    expect(paths(false, true)).not.toContain("https://exemple.test/fr/meteo/webcams");
+  });
   it("exclut la page débits et gel quand ni Hub'Eau ni la météo ne sont branchés", () => {
     expect(sitemapFor(site, true, true, false).map((e) => e.url)).not.toContain("https://exemple.test/fr/outils/debits-et-glace");
   });

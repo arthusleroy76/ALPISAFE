@@ -14,14 +14,14 @@ import "./aller-a.css";
 
 const t = frAllerA;
 
-const INDEX = destinations({
+const ENABLED = {
   weather: providers.weather.enabled,
   catalogue: providers.catalogue.enabled,
   refuges: providers.refuges.enabled,
   accounts: providers.accounts.enabled,
   conditions: providers.hubeau.enabled || providers.weather.enabled,
   radar: providers.rainviewer.enabled,
-});
+};
 
 /** La fenêtre suit le clavier virtuel, qui ne réduit pas la hauteur de la page. */
 function useVisibleHeight(box: React.RefObject<HTMLDialogElement | null>) {
@@ -35,7 +35,8 @@ function useVisibleHeight(box: React.RefObject<HTMLDialogElement | null>) {
   }, [box]);
 }
 
-export default function AllerAWindow({ onClose }: { onClose: () => void }) {
+/** `webcams` vient du serveur, qui seul sait si la clé de Windy existe. */
+export default function AllerAWindow({ onClose, webcams }: { onClose: () => void; webcams: boolean }) {
   const id = useId();
   const box = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -47,7 +48,8 @@ export default function AllerAWindow({ onClose }: { onClose: () => void }) {
   const [slash, setSlash] = useStoredValue(SLASH_KEY, parseSlash);
   // Une sortie illisible ou un stockage muet : la liste reste vide, le groupe n'apparaît pas.
   const { outings } = useSavedOutings();
-  const groups = useMemo(() => search([...INDEX, ...outingDestinations(outings)], query), [outings, query]);
+  const index = useMemo(() => destinations({ ...ENABLED, webcams }), [webcams]);
+  const groups = useMemo(() => search([...index, ...outingDestinations(outings)], query), [index, outings, query]);
   const items = groups.flatMap((group) => group.items);
   const current = Math.min(active, items.length - 1);
   const optionId = (index: number) => `${id}-option-${index}`;
