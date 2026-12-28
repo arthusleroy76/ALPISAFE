@@ -161,7 +161,7 @@ export default function RouteComparator({ routes, details, onBack }: {
               return length ? <>{formatDistance(length.meters)}<small>{t.lengthFrom[length.from]}{length.partial && ` ; ${t.lengthPartial}`}{length.computed && ` ; ${t.lengthComputed(formatDistance(length.computed.meters))}${length.computed.partial ? ` ; ${t.lengthPartial}` : ""}`}{route.source === "osm-way" && ` ; ${routeFacts.oneWay}`}</small></> : t.missing;
             })}
             {fromSheet(t.rows.orientation, (sheet) => sheet.orientations?.map((o) => t.orientations[o] ?? o).join(", ") || t.missing)}
-            {fromSheet(t.rows.modified, (sheet) => {
+            {fromSheet(routes.some((route) => route.source === "off") ? t.rows.sourceDate : t.rows.modified, (sheet) => {
               const day = sourceDay(sheet.modified);
               return day ? <>{sheet.source === "off" ? modifiedLabel("off", sheet.id, day) : day}{isOld(sheet.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}</> : t.missing;
             })}

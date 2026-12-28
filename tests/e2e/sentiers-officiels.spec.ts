@@ -39,7 +39,7 @@ test("un sentier officiel : éditeur, date de la fiche, conseil permanent, et at
   await expect(card).toContainText("Le balisage et l’état du sentier ne sont pas connus ici.");
   await expect(card).toContainText("Fiche datée du 12 novembre 2025");
   await expect(card).toContainText("Ce n’est pas la date d’un relevé sur le terrain.");
-  await expect(card).toContainText("Conseil permanent du parc");
+  await expect(card).toContainText("Recommandations du parc");
   await expect(card.getByRole("link", { name: /PNR Queyras \(Licence Ouverte 2\.0\)/ })).toBeVisible();
   expect((await card.innerText()).toLowerCase()).not.toContain("sûr");
   await settled(page);
@@ -54,6 +54,13 @@ test("source coupée : les autres réponses restent et l'absence est dite", asyn
   await official(page, true);
   await search(page);
   await expect(section(page).getByRole("alert").filter({ hasText: "Chemins des Parcs" })).toBeVisible();
+  await expect(section(page).getByRole("list", { name: "Itinéraires trouvés" }).getByRole("button").first()).toBeVisible();
+});
+
+test("source qui ne répond jamais : la liste des autres s'affiche et dit ce qu'elle attend", async ({ page }) => {
+  await page.route("**/api/itineraires/officiels?**", () => {});
+  await search(page);
+  await expect(section(page).getByText("Chemins des Parcs : réponse attendue…")).toBeVisible();
   await expect(section(page).getByRole("list", { name: "Itinéraires trouvés" }).getByRole("button").first()).toBeVisible();
 });
 
@@ -84,11 +91,11 @@ test("Préparer puis Relire : le tracé officiel garde son attribution et sa dat
   await page.getByRole("button", { name: /autour de Col Fictif/ }).click();
   const zone = page.getByRole("region", { name: "Itinéraires de la zone" });
   await zone.getByRole("button", { name: /Grand circuit de la mine/ }).click();
-  await expect(page.getByText("Tracé officiel, à vérifier").first()).toBeVisible();
+  await expect(page.getByText("Tracé publié par un organisme public, à vérifier").first()).toBeVisible();
   await expect(page.getByRole("link", { name: /PNR Queyras \(Licence Ouverte 2\.0\)/ }).first()).toBeVisible();
   // Par la barre d’étapes : un rechargement partirait avant l’enregistrement.
   await page.getByRole("navigation", { name: "Étapes de la préparation" }).getByRole("link", { name: /^Relire/ }).click();
-  const source = page.getByRole("region", { name: "Trace d’un sentier officiel" });
+  const source = page.getByRole("region", { name: "Trace d’un sentier publié par un organisme public" });
   await expect(source).toContainText("Fiche datée du 12 novembre 2025");
   await expect(source).toContainText("Ce n’est pas la date d’un relevé sur le terrain.");
   await expect(source.getByRole("link", { name: /PNR Queyras/ })).toBeVisible();

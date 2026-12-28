@@ -32,6 +32,7 @@ export const frComparateur = {
     length: "Distance de l’itinéraire",
     orientation: "Orientation",
     modified: "Fiche modifiée",
+    sourceDate: "Date chez la source",
     point: "Point haut lu sur le relief",
     temperature: "Température",
     gusts: "Rafales, au plus",

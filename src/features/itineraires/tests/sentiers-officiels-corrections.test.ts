@@ -132,7 +132,7 @@ describe("relais : un plafond par source", () => {
     expect((await createOfficialServer({ providers, fetcher: async () => json({}, 429) }).list("paca", box(0))).status).toBe("busy");
   });
   it("fiche d'un parc : le numéro et le parc lus dans la liste, avec le conseil", async () => {
-    const fetcher = vi.fn(async (...args: [string]) => json({ features: [paca.features[0]] }));
+    const fetcher = vi.fn<(url: string) => Promise<Response>>(async () => json({ features: [paca.features[0]] }));
     const id = parsePacaList(paca)![0].id;
     expect((await createOfficialServer({ providers, fetcher }).pacaRoute(id)).status).toBe("ok");
     const query = new URL(fetcher.mock.calls[0][0]).searchParams;
