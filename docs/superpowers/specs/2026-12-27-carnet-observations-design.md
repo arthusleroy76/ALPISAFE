@@ -6,7 +6,7 @@ Un carnet gardé sur l'appareil : sans compte, sans envoi, sans table Supabase. 
 
 - `/fr/observation` (`noindex`, hors sitemap) : le carnet et un formulaire en cinq écrans (quand et comment, où, ce que tu as observé, photos et mot, relire). La page s'ouvre hors ligne (service worker).
 - Chaque écran du formulaire rappelle que rien n'alerte personne et donne le 112.
-- Une entrée « Ajouter une observation » sur la page Avalanche, la page Météo, le panneau « Couches » de la carte et la synthèse de la sortie.
+- Une entrée « Ajouter une observation » sur la page Avalanche, la page Météo, le panneau « Couches » de la carte et la synthèse de la sortie. Le carnet se trouve aussi par « Aller à » (28/12/2026).
 - Des rappels du carnet : moins de 10 km du point (Avalanche ; Météo pour le vent, la visibilité et la neige fraîche), moins de 2 km de la trace et de 7 jours (synthèse), couche « Tes observations » éteinte par défaut (carte).
 - Le rappel n'est téléchargé que si le témoin `localStorage` `alpisafe:carnet` dit que le carnet n'est pas vide.
 
