@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode, type Ref } from "react";
 import { distinctValues, EXTRA_FIELDS, type Claim } from "@/features/refuges/logique/catalogue/claims";
 import { sheet, type Fact, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
-import type { Structure } from "@/features/refuges/logique/catalogue/structure";
+import type { Change, Structure } from "@/features/refuges/logique/catalogue/structure";
 import { httpsLink } from "@/features/refuges/logique/opening";
 import { OfficialSources } from "./OfficialSources";
 import { ShapeIcon } from "./ShapeIcon";
@@ -89,6 +89,25 @@ function State({ row }: { row: Extract<SheetRow, { state: unknown }> }) {
   );
 }
 
+/** Les valeurs remplacées par la source, avec les mots de la fiche. */
+function Changes({ changes }: { changes: Change[] }) {
+  const { catalogueTexts: t } = useTexts();
+  return (
+    <section className="sheet-block">
+      <h3>{t.changesTitle}</h3>
+      <p className="hint">{t.changesLimit}</p>
+      <dl className="sheet-facts">
+        {changes.map((change) => (
+          <div key={`${change.field}:${change.by}`}>
+            <dt>{t.fieldName(change.field)}</dt>
+            <dd>{t.changeValues(change)}<small>{t.changeDates(change)}</small></dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 type Props = {
   structure: Structure;
   today: string;
@@ -103,6 +122,7 @@ export function StructureSheet({ structure, today, heading, declared }: Props) {
   const get = <Id extends SheetRow["row"]>(id: Id) => rows.find((row) => row.row === id) as Extract<SheetRow, { row: Id }>;
   const [identity, place, services, confirmation, sources] =
     [get("identite"), get("lieu"), get("services"), get("confirmation"), get("sources")];
+  const history = rows.find((row) => row.row === "changements");
   const states = rows.filter((row): row is Extract<SheetRow, { state: unknown }> => "state" in row);
 
   return (
@@ -129,6 +149,7 @@ export function StructureSheet({ structure, today, heading, declared }: Props) {
         {confirmation.checks.length === 0 && <p>{t.neverConfirmed}</p>}
         {confirmation.checks.map(({ day, fields }) => <p key={day}>{t.confirmedOn(fields, day)}</p>)}
       </section>
+      {history && <Changes changes={history.changes} />}
       <OfficialSources key={structure.id} structure={structure} />
       <section className="sheet-block">
         <h3>{t.sources}</h3>

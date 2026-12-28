@@ -3,7 +3,8 @@
  * distance. Une structure que la source ne donne plus reste, marquée du jour où elle a disparu.
  */
 import { distanceM, refKey, refKeys, sameName } from "./duplicates";
-import type { Structure } from "./structure";
+import { changesBetween, newestFirst } from "./history";
+import type { Change, Structure } from "./structure";
 
 /** Objet redessiné : distance tolérée avec le même nom, et sans nom. */
 const MOVED_M = 150;
@@ -61,10 +62,18 @@ export function applyRegistry(
   const ids = new Set(previous.map((before) => before.id));
   const added: string[] = [];
   const returned: string[] = [];
+  /** Les changements notés par cet import, pour le rapport. */
+  const recorded: (Change & Pick<Structure, "id" | "name">)[] = [];
   const structures = current.map((now) => {
     const before = matched.get(now);
     if (before?.missingSince) returned.push(before.id);
-    if (before) return { ...(isRead(before) ? now : keeping(now, before)), id: before.id, missingSince: null };
+    if (before) {
+      // Comparé au candidat tel que lu : complété par `keeping`, il mêlerait valeurs relues et non relues.
+      const changes = changesBetween(before, now);
+      recorded.push(...changes.map((change) => ({ id: before.id, name: now.name, ...change })));
+      const history = newestFirst([...changes, ...(before.history ?? [])]);
+      return { ...(isRead(before) ? now : keeping(now, before)), id: before.id, missingSince: null, ...(history.length && { history }) };
+    }
     let id = newId(refKey(now.references[0]));
     for (let n = 2; ids.has(id); n++) id = newId(`${refKey(now.references[0])}#${n}`);
     ids.add(id);
@@ -83,7 +92,8 @@ export function applyRegistry(
       structures.push({ ...before, missingSince: before.missingSince ?? today });
     }
   }
-  return { structures, added, missing, returned, retired };
+  recorded.sort((a, b) => a.id.localeCompare(b.id));
+  return { structures, added, missing, returned, retired, recorded };
 }
 
 /**

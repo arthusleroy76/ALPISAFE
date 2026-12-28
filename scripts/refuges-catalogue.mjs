@@ -2,6 +2,8 @@
 // puis écrit `public/data/refuges/`, `docs/refuges/rapport-import.md` et `docs/refuges/a-relire.json`.
 // Usage : node scripts/refuges-catalogue.mjs        (reprend là où le cache de build/refuges-cache/ s'est arrêté)
 //         node scripts/refuges-catalogue.mjs --neuf (oublie le cache et relit tout : environ une demi-heure au moins)
+// Après un changement des règles de lecture, lancer d'abord sans --neuf (depuis le cache), puis seulement avec --neuf :
+// sinon l'historique des fiches prendrait l'effet de nos règles pour un changement de la source.
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -128,7 +130,7 @@ const readValues = READ_FIELDS.flatMap((field) => (NUMBERS.includes(field)
 const twoValues = READ_FIELDS.map((field) => [field, all.filter((s) => valuesOf(s, field).length > 1).length]).filter(([, count]) => count);
 const ko = (bytes) => `${(bytes / 1024).toFixed(0)} Ko`;
 const [biggestCell, biggest] = [...weights].sort((a, b) => b[1] - a[1])[0] ?? ["aucune", 0];
-const { added, missing: gone, returned, retired } = catalogue.changes;
+const { added, missing: gone, returned, retired, recorded } = catalogue.changes;
 const placesOf = (s, field) => s.claims.filter((claim) => claim.source === "osm" && claim.field === field).map((claim) => claim.value);
 const osmRefs = (s) => s.references.filter((r) => r.source === "osm").map((r) => r.ref);
 const equalPlaces = all.filter((s) => s.category === "refuge").flatMap((s) => {
@@ -232,6 +234,15 @@ ${table(["Motif", "Nombre"], tally(catalogue.rejected.map((r) => r.reason)))}
 
 ${previous.length ? `Ajouts : ${added.length}. Disparues de la source : ${gone.length}. Revenues : ${returned.length}. Fondues ou écartées : ${retired.length}.` : "Premier import : rien à comparer."}
 ${[["Disparues", gone], ["Fondues ou écartées", retired]].filter(([, ids]) => ids.length).map(([label, ids]) => `\n${label} : ${ids.join(", ")}.`).join("")}
+
+## Changements enregistrés
+
+${recorded.length ? `Valeurs que la source a remplacées depuis l'import précédent, à relire avant de publier. Un nouveau passage sur les mêmes données ne les redit pas ici ; elles restent sur les fiches.
+
+${table(["Champ", "Changements"], tally(recorded.map((change) => change.field)))}
+
+${table(["Fiche", "Champ", "Avant", "Après"], recorded.map((change) =>
+  [`${change.id} ${change.name ?? "sans nom"}`, change.field, change.from.join(" ; "), change.to.join(" ; ")].map((cell) => cell.replaceAll("|", "\\|"))))}` : "Aucun."}
 
 ## Poids
 

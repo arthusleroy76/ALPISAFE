@@ -32,12 +32,22 @@ type Change = {
 };
 ```
 
-`after` est la plus récente des dates de modification des objets avant, `by` la plus récente après. Le plus récent d'abord, à dates égales dans l'ordre des champs. Rejouer le même import n'ajoute rien, puisque les dates n'ont pas avancé. Une fiche que la source ne donne plus, ou d'une case non lue, garde son historique.
+`after` et `by` sont les bornes du changement (précisées ci-dessous). Le plus récent d'abord, à dates égales dans l'ordre des champs. Rejouer le même import n'ajoute rien, puisque les dates n'ont pas avancé. Une fiche que la source ne donne plus, ou d'une case non lue, garde son historique.
+
+## Règles précisées à l'écriture (28/12/2026)
+
+- Les objets sont comparés un à un par leur référence. Seuls ceux dont la date a avancé bornent le changement : `after` est la plus ancienne de leurs dates d'avant, `by` la plus récente de leurs dates d'après. Un objet resté tel quel, même plus récent, ne borne rien. Avec un seul objet, ce sont ses deux dates.
+- Une date absente ou mal formée ne permet pas de dire qu'elle a avancé. Si aucune date connue n'a avancé, rien n'est enregistré. Si une date a avancé mais qu'un autre objet de la fiche n'avait pas de date avant, `after` vaut `null` (« au plus tard le »), puisque le changement peut venir de cet objet.
+- La valeur `inconnu` compte comme une valeur absente.
+- Une valeur que la règle sur la nature du lieu ne laisserait plus publier (cuisine, nuitée gratuite, pas fermé à clé sur un refuge) ne fait pas à elle seule un changement, même à côté d'une autre valeur gardée.
+- Case non relue : la fiche d'avant est comparée à ce qui vient d'être lu, avant d'être complétée. Un objet resté dans la case non lue fait donc échouer la condition 1.
 
 ## Ce que l'historique ne sait pas
 
 - Une ouverture ou une fermeture du jour : aucune source lue ne la donne. Les saisons passées viendront des déclarations des gardiens (phase 3), gardées à part.
 - Une valeur remplacée deux fois entre deux imports : seules la première et la dernière sont vues.
+- Une seconde modification le même jour chez la source : la date, au jour près, n'a pas avancé.
+- La liste « Changements enregistrés » du rapport est celle du passage qui les a notés : relancer le script sur les mêmes données la vide, les fiches gardent leur historique.
 - L'historique d'une fiche réunie à une autre : celui de la fiche gardée reste, l'autre est perdu.
 - Un import qui change à la fois nos règles de lecture et les données : changer une règle se fait depuis le cache, avant l'import par le réseau. Règle à écrire dans le script.
 

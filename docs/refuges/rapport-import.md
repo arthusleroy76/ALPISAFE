@@ -217,6 +217,10 @@ Paires à relire (`a-relire.json`) : 0. Structures écartées du catalogue : 0. 
 Ajouts : 0. Disparues de la source : 0. Revenues : 0. Fondues ou écartées : 0.
 
 
+## Changements enregistrés
+
+Aucun.
+
 ## Poids
 
 48 fichiers de cases, 5567 Ko au total ; la plus grosse, N45E006, 332 Ko.
