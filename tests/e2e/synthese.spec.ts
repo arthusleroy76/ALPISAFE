@@ -34,7 +34,7 @@ test("sans trace, pas de synthèse ; avec une trace, rien n'est chargé ni envoy
   for (const id of ["weather", "avalanche", "webcams"]) await expect(line(page, id)).toContainText("Non chargé");
   await expect(line(page, "huts")).toContainText("Aucun refuge ajouté");
   await expect(synthesis(page).getByText("Rien ne part avant ton clic", { exact: false })).toBeVisible();
-  await expect(synthesis(page).getByText("hauteur de neige mesurée", { exact: false })).toBeVisible();
+  await expect(synthesis(page).getByText("La neige sur ton itinéraire", { exact: false })).toBeVisible();
   await expect(synthesis(page).getByText("À vérifier par toi")).toBeVisible();
   await page.waitForTimeout(600);
   expect(sentOut(network)).toEqual([]);
@@ -317,6 +317,7 @@ test("échec des sources : dit « échec », jamais une liste vide ni un compte"
   await searchParkings(rubric(page, "parkings"));
   await expect(head(page, "parkings", PARKINGS)).toContainText("Parkings : échec · Transports : pas demandé");
   await expect(toc(page).getByRole("button", { name: /^Routes/ })).toContainText("Échec");
+  await expect(toggle(page)).not.toContainText("toutes");
 });
 
 for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 900 }, { width: 412, height: 839 }]) {
@@ -351,9 +352,19 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 900 }, {
     await goToStep(page, "Équipe");
     await head(page, "parkings", PARKINGS).click();
     await searchParkings(rubric(page, "parkings"));
+    // Une hauteur différente de celle du départ (« full ») : le retour doit la retrouver, pas la valeur initiale.
+    const panelHeight = () => page.locator(".explorer").getAttribute("data-sheet");
+    if (size.width < 768) {
+      await page.getByRole("button", { name: "Réduire le panneau" }).click();
+      expect(await panelHeight()).toBe("half");
+    }
     await rubric(page, "parkings").getByRole("button", { name: /Voir Parking fictif du Pré sur la carte/ }).click();
     await expect(page.locator(".place-marker")).toBeInViewport();
-    if (size.width < 768) await page.getByRole("button", { name: "Revenir à la préparation" }).first().click();
+    if (size.width < 768) {
+      expect(await panelHeight()).toBe("peek");
+      await page.getByRole("button", { name: "Revenir à la préparation" }).first().click();
+      expect(await panelHeight()).toBe("half");
+    }
     await expect(toggle(page)).toHaveAttribute("aria-expanded", "true");
     await expect(rubric(page, "parkings").getByRole("list", { name: "Parkings trouvés" })).toBeVisible();
   });

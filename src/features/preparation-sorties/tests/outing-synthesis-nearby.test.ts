@@ -3,6 +3,8 @@ import { parkingsRubric, roadsRubric, zonesRubric } from "@/features/preparation
 import { buildSynthesis } from "@/features/preparation-sorties/logique/sortie/synthesis";
 import type { Roads } from "@/features/routes-et-cols/donnees/roads";
 import type { ZoneAnswer } from "@/features/zones-protegees/donnees/zones";
+import { SOURCE_IDS } from "@/features/zones-protegees/logique/zones";
+import { synthesisTexts } from "@/shared/i18n/synthesis";
 
 const at = Date.parse("2026-12-28T13:02:00Z");
 const start = { lat: 45, lng: 6 };
@@ -29,45 +31,100 @@ describe("parkings et transports", () => {
   });
 });
 
-const ok = { status: "ok" as const };
-const roads = (parts: Partial<Record<"bison" | "ign" | "bolzano", "ok" | "failed">>, publishedAt = at - 600_000) => ({
+type Status = "ok" | "failed";
+const roads = (parts: Partial<Record<"bison" | "ign" | "bolzano", Status>>, { publishedAt = at - 600_000, truncated = false } = {}) => ({
   step: "found" as const, from: start, askedAt: at,
-  roads: Object.fromEntries(Object.entries(parts).map(([id, status]) => [id, { status, publishedAt, events: [], list: [], truncated: false }])) as unknown as Roads,
+  roads: {
+    bison: null, ign: null, bolzano: null,
+    ...Object.fromEntries(Object.entries(parts).map(([id, status]) => [id, { status, publishedAt, events: [], list: [], truncated }])),
+  } as unknown as Roads,
 });
+const france = ["france"];
+const both = { bison: "ok", ign: "ok" } as const;
 
 describe("routes et cols", () => {
   it("heure, réponse partielle, échec : jamais un nombre d'événements", () => {
-    expect(roadsRubric(idle, start, at)).toEqual({ state: "not-asked", summary: "pas demandé" });
-    const answered = roadsRubric(roads({ bison: ok.status, ign: ok.status }), start, at);
+    expect(roadsRubric(idle, start, at, null)).toEqual({ state: "not-asked", summary: "pas demandé" });
+    const answered = roadsRubric(roads(both), start, at, france);
     expect(answered.state).toBe("answered");
     expect(answered.summary).toMatch(/^réponse le .+ à \d{2}:\d{2}$/);
-    expect(roadsRubric(roads({ bison: "ok", ign: "failed" }), start, at).state).toBe("partial");
-    expect(roadsRubric(roads({ bison: "failed", ign: "failed" }), start, at)).toEqual({ state: "failed", summary: "échec" });
+    expect(roadsRubric(roads({ bison: "ok", ign: "failed" }), start, at, france).state).toBe("partial");
+    expect(roadsRubric(roads({ bison: "failed", ign: "failed" }), start, at, france)).toEqual({ state: "failed", summary: "échec" });
   });
 
-  it("un fichier de Bison Futé de plus de 6 h, non affiché, ne compte pas comme une réponse", () => {
-    expect(roadsRubric(roads({ bison: "ok", ign: "ok" }, at - 7 * 3_600_000), start, at).state).toBe("partial");
+  it("une liste de l'IGN coupée est une réponse partielle", () => {
+    expect(roadsRubric(roads(both, { truncated: true }), start, at, france).state).toBe("partial");
+  });
+
+  it("fichier de Bison Futé de 2 à 6 h : dit ancien, même quand il vieillit après la réponse", () => {
+    const old = roadsRubric(roads(both, { publishedAt: at - 3 * 3_600_000 }), start, at, france);
+    expect(old.state).toBe("answered");
+    expect(old.summary).toMatch(/^réponse le .+, fichier ancien$/);
+    expect(roadsRubric(roads(both, { publishedAt: at - 3_600_000 }), start, at + 2 * 3_600_000, france).summary).toContain("fichier ancien");
+  });
+
+  it("plus de 6 h, à la demande ou depuis : la liste n'est plus affichée, la réponse est partielle", () => {
+    expect(roadsRubric(roads(both, { publishedAt: at - 7 * 3_600_000 }), start, at, france).state).toBe("partial");
+    expect(roadsRubric(roads(both, { publishedAt: at - 5 * 3_600_000 }), start, at + 2 * 3_600_000, france).state).toBe("partial");
+  });
+
+  it("une source du secteur coupée par configuration : partielle", () => {
+    expect(roadsRubric(roads({ ign: "ok" }), start, at, france).state).toBe("partial");
+    expect(roadsRubric(roads({}), start, at, france).state).toBe("no-source");
+  });
+
+  it("départ hors du territoire lu, ou à sa limite : dit ce qui a été lu", () => {
+    for (const areas of [["italie", "val-aoste"], ["france", "italie"]]) {
+      const read = roadsRubric(roads(both), start, at, areas);
+      expect(read.state).toBe("partial");
+      expect(read.summary).toMatch(/^réponse le .+, France seulement$/);
+    }
+    // Limites pas encore lues : on ne sait pas où est le départ.
+    expect(roadsRubric(roads(both), start, at, null).summary).toMatch(/^réponse partielle le /);
   });
 
   it("secteur sans source routière : ni « pas demandé » ni réponse", () => {
-    expect(roadsRubric(idle, { lat: 48.2, lng: 16.4 }, at)).toEqual({ state: "no-source", summary: "aucune source lue pour ce secteur" });
+    expect(roadsRubric(idle, { lat: 48.2, lng: 16.4 }, at, null)).toEqual({ state: "no-source", summary: "aucune source lue pour ce secteur" });
   });
 });
 
 describe("zones protégées", () => {
-  const segments = [{ points: [] }];
-  const zones = (...statuses: Array<"ok" | "failed" | "off" | "outside">) => ({
+  const segments = [{ points: [{ lat: 45, lon: 6 }, { lat: 45.01, lon: 6.01 }] }];
+  const zones = (statuses: Partial<Record<(typeof SOURCE_IDS)[number], "ok" | "failed" | "off">>, hidden = false) => ({
     step: "found" as const, segments, askedAt: at,
-    answer: Object.fromEntries(statuses.map((status, index) => [index, { status, zones: [], hidden: false }])) as unknown as ZoneAnswer,
+    answer: Object.fromEntries(SOURCE_IDS.map((id) => [id, { status: statuses[id] ?? "outside", zones: [], hidden: hidden && !!statuses[id] }])) as unknown as ZoneAnswer,
   });
+  const inFrance = [["france"], ["france"]];
 
   it("suit les couches lues, et ne vaut que pour le tracé demandé", () => {
-    expect(zonesRubric(idle, segments).state).toBe("not-asked");
-    expect(zonesRubric(zones("ok", "outside", "off"), segments).state).toBe("answered");
-    expect(zonesRubric(zones("ok", "failed"), segments).state).toBe("partial");
-    expect(zonesRubric(zones("failed", "outside"), segments).state).toBe("failed");
-    expect(zonesRubric(zones("outside", "off"), segments)).toEqual({ state: "no-source", summary: "aucune couche lue pour ce tracé" });
-    expect(zonesRubric(zones("ok"), [{ points: [] }]).state).toBe("not-asked");
+    expect(zonesRubric(idle, segments, null).state).toBe("not-asked");
+    expect(zonesRubric(zones({ "fr-mnhn": "ok" }), segments, inFrance).state).toBe("answered");
+    expect(zonesRubric(zones({ "fr-mnhn": "ok", "fr-apb": "failed" }), segments, inFrance).state).toBe("partial");
+    expect(zonesRubric(zones({ "fr-mnhn": "failed" }), segments, inFrance).state).toBe("failed");
+    expect(zonesRubric(zones({}), segments, inFrance)).toEqual({ state: "no-source", summary: "aucune couche lue pour ce tracé" });
+    expect(zonesRubric(zones({ "fr-mnhn": "ok" }), [{ points: [] }], inFrance).state).toBe("not-asked");
+  });
+
+  it("zone touchée mais non affichée : partielle", () => {
+    expect(zonesRubric(zones({ "fr-mnhn": "ok" }, true), segments, inFrance).state).toBe("partial");
+  });
+
+  it("couche coupée sur le secteur de la trace : partielle ; ailleurs, sans effet", () => {
+    expect(zonesRubric(zones({ "fr-mnhn": "ok", "fr-apb": "off" }), segments, inFrance).state).toBe("partial");
+    expect(zonesRubric(zones({ "fr-mnhn": "ok", "it-bolzano": "off" }), segments, inFrance).state).toBe("answered");
+  });
+
+  it("trace qui sort des territoires lus : dit ce qui a été lu", () => {
+    const read = zonesRubric(zones({ "fr-mnhn": "ok", "ch-tirs": "ok" }), segments, [["france"], ["italie"]]);
+    expect(read.state).toBe("partial");
+    expect(read.summary).toMatch(/, France et Suisse seulement$/);
+  });
+});
+
+describe("titre replié de la synthèse", () => {
+  it("ne parle que des infos rassemblées, jamais de « toutes les rubriques »", () => {
+    expect(synthesisTexts.summary(0, null)).toBe("infos à rassembler : demandées");
+    expect(synthesisTexts.summary(0, null)).not.toMatch(/toutes/);
   });
 });
 
@@ -76,10 +133,18 @@ describe("ce qu'AlpiSafe ne sait pas sur l'accès", () => {
     gpx: { name: null, segments: [], waypoints: [] } as never, now: at, available: { weather: false, webcams: false }, weather: null,
     avalanche: { entries: [], withoutBulletin: [], unreachable: [], frenchMassifMissing: false }, aspects: { status: "unknown" },
     huts: [], webcams: { step: "not-loaded" }, toVerify: [],
-  }).unknown.join(" ");
+  }).unknown;
 
-  it("reprend les limites des trois blocs, sans dire que parkings et fermetures sont inconnus en bloc", () => {
-    for (const words of [/départementales/, /sites d’escalade/, /arrêté communal ou préfectoral/, /horaires/, /places libres/]) expect(unknown).toMatch(words);
-    expect(unknown).not.toContain("L’accès et les routes : fermetures, parkings, navettes.");
+  it("reprend les phrases relues, hiver et zones compris", () => {
+    for (const line of [
+      "Les routes : AlpiSafe ne connaît pas leur état, il reprend seulement des annonces publiées. Les fermetures du moment ne sont pas lues pour les autoroutes concédées, la plupart des routes départementales et communales, et hors de France et de la province de Bolzano.",
+      "Les accès fermés par décision locale (arrêté, ordonnance), les fermetures de sites d’escalade, les jours de chasse.",
+      "Les transports et le stationnement : heures de passage, navettes saisonnières en service, places libres.",
+      "La neige sur ton itinéraire : les mesures de stations proches, à demander dans la météo, ne sont pas reprises ici et ne disent pas ce qu’il y a sur tes pentes.",
+      "L’accès au départ en hiver : neige ou verglas sur la route, fermeture préventive pour avalanche, parking déneigé ou non. Ça peut rallonger ta marche et changer ton horaire.",
+      "Les équipements d’hiver obligatoires pour ta voiture : la règle change selon le pays et la route, vérifie-la avant de partir.",
+      "Les zones protégées hors des couches lues.",
+    ]) expect(unknown).toContain(line);
+    expect(unknown.join(" ")).not.toContain("pas encore branchée");
   });
 });

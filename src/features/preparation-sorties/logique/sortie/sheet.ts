@@ -93,6 +93,7 @@ const synthesisHtml = ({ lines, unknown }: Synthesis) =>
   section(
     synthesisTexts.title,
     p(synthesisTexts.sheetNote, "small"),
+    p(synthesisTexts.sheetNoAccess, "small"),
     ...lines.map((line) => `<h3>${esc(line.title)} · ${esc(synthesisTexts.state[line.state])}</h3>${list(line.state === "not-loaded" ? [synthesisTexts.sheetNotLoaded] : line.facts)}${p(`${synthesisTexts.sheetSource} : ${line.source}${line.link ? ` · ${line.link.href}` : ""}`, "small")}`),
     `<h3>${esc(synthesisTexts.unknownTitle)}</h3>`,
     list(unknown),

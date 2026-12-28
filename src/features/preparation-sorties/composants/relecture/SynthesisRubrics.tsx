@@ -2,7 +2,8 @@
 
 /** Sommaire de la synthèse et rubriques à la demande : les blocs de l'onglet Sortie, avec les mêmes états. */
 import dynamic from "next/dynamic";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { findAreas } from "@/features/preparation-sorties/donnees/elsewhere-contour";
 import type { Parkings } from "@/features/parkings/composants/useParkings";
 import type { Parking, Start } from "@/features/parkings/logique/parkings";
 import type { RoadsNearby } from "@/features/routes-et-cols/composants/useRoads";
@@ -57,12 +58,34 @@ export function Disclosure({ id, title, summary, open, onToggle, testId, childre
 
 export type NearbyRubric = State & { key: "parkings" | "roads" | "zones"; content: () => ReactNode };
 
+/** Assez pour repérer un passage de frontière sans relire les limites à chacun des milliers de points d'une trace. */
+const SAMPLES = 30;
+
+/** Les zones administratives du départ puis de points répartis sur la trace, lues après une première recherche. */
+function useAreas(segments: LoadedTrack["gpx"]["segments"], wanted: boolean) {
+  const [read, setRead] = useState<{ segments: typeof segments; points: string[][] | null } | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    const points = segments.flatMap((segment) => segment.points);
+    if (points.length === 0) return;
+    const step = Math.ceil(points.length / SAMPLES);
+    const sampled = points.filter((_, index) => index % step === 0 || index === points.length - 1);
+    let live = true;
+    void findAreas(sampled.map(({ lat, lon }) => ({ lat, lng: lon }))).then((found) => live && setRead({ segments, points: found }));
+    return () => {
+      live = false;
+    };
+  }, [segments, wanted]);
+  return read?.segments === segments ? read.points : null;
+}
+
 /** Les rubriques que cette trace et les sources branchées permettent. */
 export function useNearbyRubrics(track: LoadedTrack, nearby: SynthesisNearby): NearbyRubric[] {
   const now = useNow();
   const first = track.gpx.segments[0]?.points[0];
   const start: Start | null = first ? { lat: first.lat, lng: first.lon, ele: first.ele } : null;
   const { parkings, roads, zones } = nearby;
+  const areas = useAreas(track.gpx.segments, roads.search.step === "found" || zones.search.step === "found");
   const rubrics: NearbyRubric[] = [];
   if (start && parkings) {
     rubrics.push({
@@ -70,9 +93,9 @@ export function useNearbyRubrics(track: LoadedTrack, nearby: SynthesisNearby): N
       content: () => <ParkingsSection parkings={parkings} origin="start" point={start} onShow={nearby.onShowParking} onUnmark={nearby.onUnmarkParking} />,
     });
   }
-  if (start) rubrics.push({ key: "roads", ...roadsRubric(roads.search, start, now), content: () => <RoutesSection roads={roads} point={start} /> });
+  if (start) rubrics.push({ key: "roads", ...roadsRubric(roads.search, start, now, areas?.[0] ?? null), content: () => <RoutesSection roads={roads} point={start} /> });
   rubrics.push({
-    key: "zones", ...zonesRubric(zones.search, track.gpx.segments),
+    key: "zones", ...zonesRubric(zones.search, track.gpx.segments, areas),
     content: () => <ZonesSection zones={zones} segments={track.gpx.segments} onShow={nearby.onShowZone} onUnmark={nearby.onUnmarkZone} />,
   });
   return rubrics;

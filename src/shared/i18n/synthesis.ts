@@ -13,7 +13,8 @@ export const synthesisTexts = {
       const hour = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(askedAt);
       parts.push(`dernière demande le ${day} à ${hour}`);
     }
-    return parts.length ? parts.join(" · ") : "toutes les rubriques ont une réponse";
+    // Les rubriques à la demande (accès, routes, zones) ne sont pas comptées : la phrase ne parle que des autres.
+    return parts.length ? parts.join(" · ") : "infos à rassembler : demandées";
   },
   gather: "Rassembler les infos",
   gathering: "Demande des infos…",
@@ -122,19 +123,27 @@ export const synthesisTexts = {
     },
     both: (parkings: string, stops: string) => `Parkings : ${parkings} · Transports : ${stops}`,
     noLayer: "aucune couche lue pour ce tracé",
+    oldFile: "fichier ancien",
+    territory: { france: "France", suisse: "Suisse", vorarlberg: "Vorarlberg", "sud-tyrol": "Tyrol du Sud" },
+    bolzanoRoads: "province de Bolzano",
+    only: (read: string[]) => `${new Intl.ListFormat("fr-FR").format(read)} seulement`,
   },
   unknownTitle: "Ce qu’AlpiSafe ne sait pas",
   unknown: [
     "L’état réel de l’itinéraire : neige, glace, passages, cheminement. Il vient des récits récents et des gardiens, pas d’un service officiel.",
-    "La hauteur de neige mesurée sur place : pas encore branchée dans AlpiSafe.",
+    "La neige sur ton itinéraire : les mesures de stations proches, à demander dans la météo, ne sont pas reprises ici et ne disent pas ce qu’il y a sur tes pentes.",
     "La disponibilité des refuges : ouverture, gardiennage, places.",
-    "Les routes : les fermetures du moment sur les autoroutes concédées, sur la plupart des routes départementales et communales, et hors de France et de la province de Bolzano.",
-    "Les accès fermés par arrêté communal ou préfectoral, les fermetures de sites d’escalade, les jours de chasse.",
-    "Les transports et le stationnement : horaires, navettes saisonnières, places libres.",
+    "Les routes : AlpiSafe ne connaît pas leur état, il reprend seulement des annonces publiées. Les fermetures du moment ne sont pas lues pour les autoroutes concédées, la plupart des routes départementales et communales, et hors de France et de la province de Bolzano.",
+    "L’accès au départ en hiver : neige ou verglas sur la route, fermeture préventive pour avalanche, parking déneigé ou non. Ça peut rallonger ta marche et changer ton horaire.",
+    "Les équipements d’hiver obligatoires pour ta voiture : la règle change selon le pays et la route, vérifie-la avant de partir.",
+    "Les accès fermés par décision locale (arrêté, ordonnance), les fermetures de sites d’escalade, les jours de chasse.",
+    "Les zones protégées hors des couches lues.",
+    "Les transports et le stationnement : heures de passage, navettes saisonnières en service, places libres.",
   ],
   verifyTitle: "À vérifier par toi",
   verifyNone: "Rien de manquant dans ta préparation. Cela ne dit rien du danger de ta sortie.",
   sheetNote: "Synthèse faite à partir de ce qui était chargé à l’écran à ce moment : redemande les infos le jour du départ.",
+  sheetNoAccess: "Parkings, transports, routes et zones protégées ne sont pas repris sur cette fiche : vérifie-les avant de partir.",
   sheetNotLoaded: "Non chargé au moment de la fiche.",
   sheetSource: "Source",
 } as const;

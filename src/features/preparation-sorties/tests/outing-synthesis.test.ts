@@ -206,7 +206,7 @@ describe("buildSynthesis", () => {
 
   it("ce qu'AlpiSafe ne sait pas et à vérifier par toi", () => {
     const result = buildSynthesis({ ...base, toVerify: ["Pas de cotation"] });
-    expect(result.unknown.join(" ")).toContain("hauteur de neige");
+    expect(result.unknown.join(" ")).toContain("La neige sur ton itinéraire");
     expect(result.toVerify).toEqual(["Pas de cotation"]);
   });
 });
