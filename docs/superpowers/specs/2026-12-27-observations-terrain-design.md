@@ -1,6 +1,6 @@
 # Observations de terrain entre partenaires de cordée (27/12/2026)
 
-**Conception seulement : aucun code, aucune migration.** Avis de `mountain-expert` du 27/12/2026 intégré. `moderation-policy.md` et `confidentialite-brouillon.md` restent des brouillons non relus par un juriste.
+**État au 28/12/2026 : le lot 1 (carnet sur l'appareil) est en ligne, PR 136.** Ce qui a été livré, avec les libellés et les durées retenus, est dans `2026-12-27-carnet-observations-design.md`, qui fait foi pour ce lot. Les lots 2 et 3 restent une conception : aucun code, aucune migration. Avis de `mountain-expert` du 27/12/2026 intégré. `moderation-policy.md` et `confidentialite-brouillon.md` restent des brouillons non relus par un juriste.
 
 ## Intention et limites
 La personne demande un système collaboratif d'observations (neige, avalanches, fissures, « woum », visibilité, vent, état de l'itinéraire), rapide sur téléphone, ouvert depuis la Météo, la page Avalanche, la synthèse de sortie et la carte. Pas de carte communautaire à part, pas de nouvel onglet.

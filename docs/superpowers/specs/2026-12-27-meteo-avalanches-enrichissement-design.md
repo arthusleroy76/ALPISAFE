@@ -2,6 +2,8 @@
 
 Réponse au prompt de la personne du 27/12/2026 (« évolution complète des outils météo et avalanches : recherche, collecte, intégration, intelligence artificielle »). La consigne première : enrichir les outils existants, jamais un second tableau de bord. Ce document dit ce qui existe, ce qui a été vérifié, ce qui part en lot, ce qui est écarté et pourquoi, et ce qui attend la personne.
 
+**État au 28/12/2026** : les lots A à G et le lot 1 des observations sont en ligne (tableau de la partie 4). La partie 1 décrit le site avant ces lots.
+
 Recherches détaillées, pages lues et dates : `2026-12-27-sources-avalanche-europe.md` et `2026-12-27-sources-meteo-modeles.md`. Conception des observations terrain : `2026-12-27-observations-terrain-design.md`.
 
 ## 1. Ce qui existe déjà (audit du 27/12/2026)
@@ -12,7 +14,7 @@ Recherches détaillées, pages lues et dates : `2026-12-27-sources-avalanche-eur
 
 **Écrans.** Onglet Météo et page `/fr/meteo` (prévision, comparateur, étages, altitude libre, neige au sol et mesures de stations, webcams), page `/fr/meteo/avalanche` (bulletin unique, croisement avec la trace, avalanches passées), couches météo de la carte, pages massifs, alertes locales (suivi gardé sur l'appareil), synthèse de la sortie.
 
-**Limites repérées.** Pas de bulletin pour l'Italie hors Euregio, l'Espagne, la Slovénie, la Bavière et l'Autriche hors Tyrol et Carinthie ; pas de station de mesure en Autriche ni en Italie ; aucune avalanche observée ; pas de neige vue du satellite ; comparateur limité à quatre modèles ; pas d'incertitude d'ensemble ; pas d'historique ; pas d'observation d'usager ; pas de page de santé des sources ; `docs/safety-policy.md` ne connaissait que quatre états de donnée.
+**Limites repérées le 27/12/2026, avant les lots.** Pas de bulletin pour l'Italie hors Euregio, l'Espagne, la Slovénie, la Bavière et l'Autriche hors Tyrol et Carinthie ; pas de station de mesure en Autriche ni en Italie ; aucune avalanche observée ; pas de neige vue du satellite ; comparateur limité à quatre modèles ; pas d'incertitude d'ensemble ; pas d'historique ; pas d'observation d'usager ; pas de page de santé des sources ; `docs/safety-policy.md` ne connaissait que quatre états de donnée.
 
 ## 2. Sources vérifiées le 27/12/2026 et décision
 
@@ -61,9 +63,24 @@ Chaque lot : une branche `meteo/<sujet>`, un agent, une PR, fusion sur l'accord 
 | G | `meteo/sante-des-sources` | Page `/fr/sources` enrichie d'un état par relais (dernière réponse, âge, statut, source éteinte ou non), sans stockage, hors index ; aide partagée `keep` pour les relais | rien |
 | H | observations terrain | Conception à part, lots après décision de la personne (Supabase Pro, DPA, modération) | la personne |
 
+**Ce qui est en ligne** (dates de fusion dans `main`, heure de Paris). La conception de chaque lot fait foi sur le détail et ses limites.
+
+| Lot | PR | En ligne le | Écart avec le tableau ci-dessus | Conception |
+|---|---|---|---|---|
+| A | 130 | 27/12/2026 | Extraits de la préparation, synthèse, croisement avec la trace et alertes ne lisent pas encore ces bulletins | `2026-12-27-bulletins-aineva-aran-design.md` |
+| B | 132 | 28/12/2026 | Livré dans la même PR que F | `2026-12-27-stations-tyrol-design.md` |
+| C | 133 | 28/12/2026 | Six jours (de J-5 à J), dans « Météo animée » | `2026-12-27-neige-satellite-design.md` |
+| D | 134 | 28/12/2026 | Aucun | `2026-12-27-avalanches-observees-design.md` |
+| E | 131 | 27/12/2026 | ICON-D2 ajouté ; modèles fins dans le comparateur seulement, pas dans l'altitude libre ; ensemble ICON-EU, 8 appels par clic | `2026-12-27-modeles-et-ensemble-design.md` |
+| F | 132 | 28/12/2026 | Aucun | `2026-12-27-stations-autriche-italie-design.md` |
+| G | 135 | 28/12/2026 | Aide partagée (`kept.ts`) utilisée par les relais des lots B et F ; les relais plus anciens gardent la leur | `2026-12-27-sante-des-sources-design.md` |
+| H, lot 1 | 136 | 28/12/2026 | Carnet gardé sur l'appareil, sans compte ni envoi ; lots 2 et 3 non commencés | `2026-12-27-carnet-observations-design.md` |
+
+Non vérifié pour l'ensemble : vrai téléphone, Safari, lecteur d'écran, état des sources avec les vraies clés.
+
 ## 5. Ce que « l'IA qui cherche en continu » veut dire ici
 
-AlpiSafe n'embarque aucun modèle de langage : un appel payant par visiteur contredirait le budget à zéro, et aucun mécanisme réel « n'apprend » dans le site. Ce qui existe et se répète : le cycle de recherche décrit dans la skill `verifier-une-source` (lire, remplir la grille, décider, écrire au registre), mené par un agent à chaque lot. Pour le rendre régulier, une tâche planifiée Claude (hebdomadaire) peut relire le registre, chercher les sources manquantes, tester les adresses et écrire une proposition datée dans `docs/superpowers/specs/` ; elle ne branche rien seule. Sa création est une décision de la personne. Comparer prévisions et mesures : possible sans stockage avec les stations déjà relayées et l'API Historical Forecast d'Open-Meteo ; à concevoir après le lot E, avec un écart affiché, jamais un classement des modèles.
+AlpiSafe n'embarque aucun modèle de langage : un appel payant par visiteur contredirait le budget à zéro, et aucun mécanisme réel « n'apprend » dans le site. Ce qui existe et se répète : le cycle de recherche décrit dans la skill `verifier-une-source` (lire, remplir la grille, décider, écrire au registre), mené par un agent à chaque lot. Pour le rendre régulier, une tâche planifiée Claude (hebdomadaire) peut relire le registre, chercher les sources manquantes, tester les adresses et écrire une proposition datée dans `docs/superpowers/specs/` ; elle ne branche rien seule. Sa création est une décision de la personne. Comparer prévisions et mesures : possible sans stockage avec les stations déjà relayées et l'API Historical Forecast d'Open-Meteo ; à concevoir maintenant que le lot E est en ligne, avec un écart affiché, jamais un classement des modèles.
 
 ## 6. Ce qui dépend de la personne
 
@@ -71,5 +88,5 @@ AlpiSafe n'embarque aucun modèle de langage : un appel payant par visiteur cont
 - Abonnement gratuit au « Package Observations » et à la Vigilance de Météo-France, sur le portail, avec le compte existant.
 - Clé AEMET par courriel, pour les Pyrénées espagnoles.
 - Lettres : Autriche hors Tyrol et Carinthie, Bavière, Aragon ; courriels : ARSO (Slovénie), ICGC (Catalogne).
-- Observations terrain : Supabase Pro, DPA, confidentialité relue, personne qui modère.
+- Observations terrain, lots 2 et 3 : Supabase Pro, DPA, confidentialité relue, personne qui modère.
 - Tâche planifiée de veille des sources : oui ou non.
