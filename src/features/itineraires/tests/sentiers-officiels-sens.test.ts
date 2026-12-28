@@ -27,7 +27,7 @@ describe("sens de parcours", () => {
       expect(text).toContain(said);
       expect(text).not.toContain(unsaid);
       const gpx = parseGpx(text);
-      const cautions = scheduleCautions(gpx, computeStats(gpx.segments), "randonnee", false);
+      const cautions = scheduleCautions(gpx, computeStats(gpx.segments), false);
       expect(cautions).toContain(said);
       expect(cautions).not.toContain(unsaid);
     }

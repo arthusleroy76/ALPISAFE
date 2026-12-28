@@ -622,8 +622,8 @@ export function MapExplorer({ intro, webcamsAvailable = false, braAvailable = fa
   };
   // Le point météo se choisit dans l'onglet Météo, ou dans l'étape Conditions de « Préparer » : nulle part ailleurs.
   const weatherShown = providers.weather.enabled && (tab === "meteo" || (tab === "sortie" && !!track && outing.step === "conditions"));
-  const { timing, checkpoints, details } = outing;
-  const passage = useMemo(() => (track ? passageOf(track.gpx.segments, { timing, checkpoints, details }) : null), [track, timing, checkpoints, details]);
+  const { timing, checkpoints, details, rating } = outing;
+  const passage = useMemo(() => (track ? passageOf(track.gpx.segments, { timing, checkpoints, details, rating }) : null), [track, timing, checkpoints, details, rating]);
   const now = useNow();
   const notices = weatherNotices({ step: weather.step, shown: weather.shown, point: weather.point, now, outingDate: details.date, passage });
   const noticesShown = notices.length > 0 && (desktop ? size === "large" : sheet === "peek" && reading);

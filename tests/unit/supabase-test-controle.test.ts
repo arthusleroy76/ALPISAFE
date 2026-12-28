@@ -28,11 +28,11 @@ const ETAT = `
   order by 1, 2`;
 
 describe("controle-apres-migration.sql", () => {
-  it("dit OK sur chaque ligne après les cinq migrations, bilan en dernier, sous la limite de 100 lignes", async () => {
+  it("dit OK sur chaque ligne après les six migrations, bilan en dernier, sous la limite de 100 lignes", async () => {
     const lignes = await controler(db);
     expect(lignes.filter((ligne) => ligne.resultat !== "OK")).toEqual([]);
     expect(lignes.at(-1)).toMatchObject({ controle: "Bilan", trouve: "0 à corriger, 0 à regarder" });
-    expect(lignes.filter((ligne) => ligne.controle.startsWith("Fonction public."))).toHaveLength(37);
+    expect(lignes.filter((ligne) => ligne.controle.startsWith("Fonction public."))).toHaveLength(42);
     expect(lignes.length).toBeLessThan(100);
   });
 
@@ -54,6 +54,9 @@ describe("controle-apres-migration.sql", () => {
     ["lecture d'une seule colonne donnée à anon", "grant select (acteur) on public.refuge_journal to anon", "Table refuge_journal : droits de anon"],
     ["politique ajoutée", "create policy ouverte on public.sorties for select using (true)", "Table sorties : politiques"],
     ["déclaration ouverte à anon", "grant execute on function public.refuge_declarer(text, text, text, date, date, integer) to anon", "Fonction public.refuge_declarer"],
+    ["message des demandes lisible", "grant select (message) on public.refuge_demandes to authenticated", "Table refuge_demandes : droits de authenticated"],
+    ["traitement d'une demande ouvert à anon", "grant execute on function public.refuge_admin_traiter_demande(uuid, boolean, boolean, date, text) to anon", "Fonction public.refuge_admin_traiter_demande"],
+    ["index des demandes en attente supprimé", "drop index public.refuge_demandes_attente_idx", "Index des 8 tables"],
     ["fonction sans chemin de recherche", "alter function public.voir_partage(text) reset search_path", "Fonction public.voir_partage"],
     ["fonction manquante", "drop function public.refuge_confirmer(uuid)", "Fonction public.refuge_confirmer"],
     ["déclencheur du journal retiré", "drop trigger refuge_journal_sans_vidage on public.refuge_journal", "Déclencheur refuge_journal_sans_vidage"],
@@ -65,13 +68,13 @@ describe("controle-apres-migration.sql", () => {
     ["vue ajoutée sur le journal", "create view public.v_journal as select * from public.refuge_journal", "Tables et vues hors migrations"],
     ["copie d'une table ouverte aux visiteurs", "create table public.copie as select * from public.refuge_habilitations", "Tables et vues hors migrations"],
     ["vue matérialisée ouverte sur une colonne", "create materialized view public.m as select 1 as a; revoke all on public.m from anon, authenticated; grant select (a) on public.m to anon", "Tables et vues hors migrations"],
-    ["index des habilitations supprimé", "drop index public.refuge_habilitations_active_idx", "Index des 7 tables"],
-    ["index de publication supprimé", "drop index public.refuge_declarations_publiee_idx", "Index des 7 tables"],
-    ["unicité du jeton retirée", "alter table public.partages drop constraint partages_jeton_empreinte_key", "Contraintes des 7 tables"],
-    ["suppression en cascade perdue", "alter table public.sorties drop constraint sorties_user_id_fkey", "Contraintes des 7 tables"],
-    ["vérification retirée", "alter table public.refuge_habilitations drop constraint refuge_habilitations_role_check", "Contraintes des 7 tables"],
-    ["colonne retirée", "alter table public.partages drop column mapshare_url", "Colonnes des 7 tables"],
-    ["valeur par défaut retirée", "alter table public.sorties alter column user_id drop default", "Colonnes des 7 tables"],
+    ["index des habilitations supprimé", "drop index public.refuge_habilitations_active_idx", "Index des 8 tables"],
+    ["index de publication supprimé", "drop index public.refuge_declarations_publiee_idx", "Index des 8 tables"],
+    ["unicité du jeton retirée", "alter table public.partages drop constraint partages_jeton_empreinte_key", "Contraintes des 8 tables"],
+    ["suppression en cascade perdue", "alter table public.sorties drop constraint sorties_user_id_fkey", "Contraintes des 8 tables"],
+    ["vérification retirée", "alter table public.refuge_habilitations drop constraint refuge_habilitations_role_check", "Contraintes des 8 tables"],
+    ["colonne retirée", "alter table public.partages drop column mapshare_url", "Colonnes des 8 tables"],
+    ["valeur par défaut retirée", "alter table public.sorties alter column user_id drop default", "Colonnes des 8 tables"],
     ["journal protégé contre le seul effacement", "create or replace trigger refuge_journal_lignes_figees before delete on public.refuge_journal for each row execute function public.refuge_journal_fige()", "Déclencheur refuge_journal_lignes_figees"],
     ["limite des sorties après effacement", "create or replace trigger sorties_limite_avant_insertion after delete on public.sorties for each row execute function public.sorties_verifier_limite()", "Déclencheur sorties_limite_avant_insertion"],
     ["déclencheur sous condition", "create or replace trigger sorties_limite_avant_insertion before insert on public.sorties for each row when (false) execute function public.sorties_verifier_limite()", "Déclencheur sorties_limite_avant_insertion"],

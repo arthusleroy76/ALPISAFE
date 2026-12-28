@@ -24,19 +24,40 @@ test("horaire estimé : durée, heure d'arrivée, pauses, vitesses et méthode a
   await page.getByLabel("Heure de départ").fill("07:00");
   await expect(page.getByTestId("schedule-arrival")).toContainText("10 h 00");
   await page.getByLabel("Pauses en tout (minutes)").fill("30");
-  await expect(page.getByTestId("schedule-duration")).toHaveText("3 h 30");
+  // Les pauses saisies sont à part : la marche ne bouge pas, l'arrivée si.
+  await expect(page.getByTestId("schedule-duration")).toHaveText("3 h");
+  await expect(page.getByTestId("schedule-parts")).toHaveText("Montée : 2 h 15. Descente : 45 min. Pauses saisies : 30 min.");
   await expect(page.getByTestId("schedule-arrival")).toContainText("10 h 30");
   await expect(page.getByText("Estimation, pas une promesse", { exact: false })).toBeVisible();
 
   await page.getByText("Méthode et vitesses").click();
   await expect(page.getByText("DIN 33466", { exact: false })).toBeVisible();
   await page.getByLabel("Montée (m/h)").fill("200");
-  await expect(page.getByTestId("schedule-duration")).toHaveText("4 h 30");
+  await expect(page.getByTestId("schedule-duration")).toHaveText("4 h");
   await page.getByLabel("Montée (m/h)").fill("5");
   await expect(page.getByText("Entre 50 et 1500", { exact: false })).toBeVisible();
   await expect(page.getByTestId("schedule-duration")).toHaveCount(0);
-  await page.getByRole("button", { name: "Revenir aux vitesses de départ" }).click();
-  await expect(page.getByTestId("schedule-duration")).toHaveText("3 h 30");
+  await page.getByRole("button", { name: "Revenir à la règle de l’activité" }).click();
+  await expect(page.getByTestId("schedule-duration")).toHaveText("3 h");
+});
+
+test("à ski, une fourchette, puis le coucher du soleil face à la durée la plus longue", async ({ page }) => {
+  await openOuting(page, "montee-fictive.gpx", "Objectif");
+  const details = page.getByRole("region", { name: "Ta sortie" });
+  await details.getByLabel("Activité").selectOption("ski");
+  await details.getByLabel("Date de départ").fill("2030-12-28");
+  await goToStep(page, "Itinéraire");
+  await expect(page.getByTestId("schedule-duration")).toHaveText(/^entre .+ et .+$/);
+  await expect(page.getByText("Descente comptée au tiers", { exact: false })).toBeVisible();
+  // La trace d'essai monte puis redescend : rien à dire sur le retour.
+  await expect(page.getByTestId("schedule-one-way")).toHaveCount(0);
+  const sun = page.getByTestId("daylight");
+  await expect(sun).toContainText(/Samedi 28 décembre, au point .+ : lever .+, coucher .+, fin du crépuscule civil/);
+  await expect(sun).toContainText("horizon plat");
+  await page.getByLabel("Heure de départ").fill("07:00");
+  await expect(sun.locator(".notice")).toHaveCount(0);
+  await page.getByLabel("Heure de départ").fill("16:00");
+  await expect(sun.locator(".notice")).toContainText("La durée la plus longue arrive après la fin du crépuscule civil");
 });
 
 test("sans altitude, aucun horaire n'est inventé", async ({ page }) => {
@@ -158,7 +179,7 @@ test("comparaison : critères visibles, ce qui manque, cotation de chaque trace,
   await expect(table.getByRole("row", { name: /^Montée/ }).getByRole("cell").nth(1)).toContainText("donnée indisponible");
   await expect(table).toContainText("La variante n’a pas d’altitude");
   await expect(table.getByRole("row", { name: /^Pente la plus forte/ })).toBeVisible();
-  await expect(table).toContainText("ne vaut pas pour l’alpinisme");
+  await expect(table).toContainText("Règle de marche seule");
   const unchecked = section.getByRole("group", { name: "Ce qu’AlpiSafe n’a vérifié pour aucune des deux" });
   await expect(unchecked.getByRole("listitem").filter({ hasText: "Fermetures officielles" })).toContainText("donnée indisponible");
   await expect(unchecked).toContainText("ne classe pas les deux traces");
@@ -317,7 +338,7 @@ test("enregistrer une sortie sur demande, la rouvrir après rechargement, puis l
   await page.getByRole("button", { name: "Ouvrir Sortie d’essai" }).click();
   await goToStep(page, "Itinéraire");
   await expect(page.getByLabel("Heure de départ")).toHaveValue("07:00");
-  await expect(page.getByTestId("schedule-duration")).toHaveText("3 h 30");
+  await expect(page.getByTestId("schedule-duration")).toHaveText("3 h");
   await expect(rows(page).filter({ hasText: "Lac fictif" })).toHaveCount(1);
   await expect(rows(page).filter({ hasText: "Col fictif" })).toHaveCount(1);
   await expect(page.getByLabel("Ton plan B")).toHaveValue("Retour par le même chemin");
@@ -372,14 +393,14 @@ test("ta sortie : activité, date, jours et participants, gardés avec elle", as
   await expect(details.getByText("Cette date est passée", { exact: false })).toBeVisible();
   await details.getByLabel("Date de départ").fill("2030-07-06");
 
-  // La règle d'horaire est celle de la randonnée : les autres activités sont prévenues.
+  // L'horaire suit l'activité de la sortie.
   await goToStep(page, "Itinéraire");
-  await expect(page.getByText("ne vaut pas pour", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("Règle de marche (Club alpin allemand).")).toBeVisible();
   await goToStep(page, "Objectif");
   await details.getByLabel("Activité").selectOption("ski");
   await expect(page.getByTestId("rating")).toContainText("Non coté");
   await goToStep(page, "Itinéraire");
-  await expect(page.getByText("elle ne vaut pas pour le ski de randonnée", { exact: false })).toBeVisible();
+  await expect(page.getByText("Règle : Club alpin allemand, hiver", { exact: false })).toBeVisible();
 
   await goToStep(page, "Équipe");
   const group = page.getByRole("region", { name: "Participants" });

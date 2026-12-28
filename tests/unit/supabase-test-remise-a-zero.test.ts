@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { controler, createMigratedDatabase } from "./supabase-test-base-pglite";
 
-const TABLES = ["sorties", "partages", "positions_partagees", "refuge_administrateurs", "refuge_habilitations", "refuge_declarations", "refuge_journal"];
+const TABLES = ["sorties", "partages", "positions_partagees", "refuge_administrateurs", "refuge_habilitations", "refuge_declarations", "refuge_journal", "refuge_demandes"];
 const MARQUER = "supabase/essais/marquer-projet-de-test.sql";
 const sql = (file: string) => readFileSync(file, "utf8");
 
@@ -27,19 +27,20 @@ beforeAll(async () => {
     insert into public.refuge_declarations (structure, champ, valeur, debut, validite_jours, role, etat)
       values ('r000000000001', 'eau', 'oui', current_date, 14, 'gardien', 'publiee');
     insert into public.refuge_journal (action, structure) values ('essai', 'r000000000001');
+    insert into public.refuge_demandes (user_id, structure, role) values ('00000000-0000-4000-8000-000000000001', 'r000000000001', 'gardien');
   `);
 }, 60_000);
 
 describe("remise-a-zero.sql", () => {
   it("refuse sans la marque et ne touche à rien", async () => {
     await expect(remettreAZero()).rejects.toThrow("Remise à zéro refusée");
-    expect(await compterTout()).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    expect(await compterTout()).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
   });
 
   it("refuse une marque qui ne porte pas le texte attendu", async () => {
     await db.exec("create function public.alpisafe_projet_de_test() returns text language sql as $$ select 'autre' $$");
     await expect(remettreAZero()).rejects.toThrow("Remise à zéro refusée");
-    expect(await compterTout()).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    expect(await compterTout()).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
   });
 
   it("la marque se rejoue et se lit sans compte comme avec", async () => {
@@ -53,9 +54,9 @@ describe("remise-a-zero.sql", () => {
     }
   });
 
-  it("avec la marque, vide les sept tables, garde les comptes et laisse le contrôle entièrement OK", async () => {
+  it("avec la marque, vide les huit tables, garde les comptes et laisse le contrôle entièrement OK", async () => {
     await remettreAZero();
-    expect(await compterTout()).toEqual([0, 0, 0, 0, 0, 0, 0]);
+    expect(await compterTout()).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
     expect(await compter("auth.users")).toBe(1);
     expect((await controler(db)).filter((ligne) => ligne.resultat !== "OK")).toEqual([]);
     await expect(db.exec("truncate public.refuge_journal")).rejects.toThrow("journal_en_ajout_seul");

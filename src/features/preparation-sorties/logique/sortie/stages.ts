@@ -1,6 +1,6 @@
-import type { Checkpoint, RoadbookRow } from "./checkpoints";
+import { between, type Checkpoint, type RoadbookRow } from "./checkpoints";
 import { DAYS_MAX } from "./details";
-import { passageTime } from "./schedule";
+import { passageRange, passageTime } from "./schedule";
 
 /** Une journée entre deux points : cumul de la feuille de route, jamais deviné quand une donnée manque. */
 export type Stage = {
@@ -10,7 +10,11 @@ export type Stage = {
   distanceM: number;
   ascentM: number | null;
   descentM: number | null;
+  /** La durée la plus longue, puis la plus courte. */
   minutes: number | null;
+  minutesLow: number | null;
+  /** Point de la trace où la journée finit. */
+  endIndex: number;
 };
 
 const gap = (now: number | null, before: number | null) => (now === null || before === null ? null : now - before);
@@ -29,7 +33,8 @@ export function buildStages(rows: RoadbookRow[], nights: string[]): Stage[] {
       distanceM: end.distanceM - start.distanceM,
       ascentM: gap(end.ascentM, start.ascentM),
       descentM: gap(end.descentM, start.descentM),
-      minutes: gap(end.minutes, start.minutes),
+      ...between(start.byRule, end.byRule),
+      endIndex: end.index,
     };
   });
 }
@@ -66,6 +71,6 @@ export function setStart(starts: string[], dayIndex: number, value: string): str
 /** Départ noté et arrivée qui en découle (à 5 minutes près) ; sans départ ou sans durée, rien n'est deviné. */
 export function stageClock(stage: Stage, start: string): { start: string | null; arrival: string | null; nextDay: boolean } {
   const from = CLOCK.test(start) ? passageTime(start, 0) : null;
-  const to = from && stage.minutes !== null ? passageTime(start, stage.minutes) : null;
-  return { start: from?.clock ?? null, arrival: to?.clock ?? null, nextDay: (to?.nextDays ?? 0) > 0 };
+  const to = from && stage.minutes !== null ? passageRange(start, stage.minutesLow ?? stage.minutes, stage.minutes) : null;
+  return { start: from?.clock ?? null, arrival: to?.text.replace(/^vers /, "") ?? null, nextDay: (to?.nextDays ?? 0) > 0 };
 }
