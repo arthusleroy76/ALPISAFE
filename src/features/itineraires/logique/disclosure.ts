@@ -20,8 +20,10 @@ export type RoutesDisclosure = {
   guarantee: string;
 };
 
-export function routesDisclosure({ c2c, osm, ch = false, official = false }: { c2c: boolean; osm: boolean; ch?: boolean; official?: boolean }): RoutesDisclosure | null {
-  if (!c2c && !osm && !ch && !official) return null;
+export function routesDisclosure({ c2c, osm, ch = false, official = {} }: { c2c: boolean; osm: boolean; ch?: boolean; official?: { paca?: boolean; hg?: boolean; nav?: boolean } }): RoutesDisclosure | null {
+  const { paca = false, hg = false, nav = false } = official;
+  const published = paca || hg || nav;
+  if (!c2c && !osm && !ch && !published) return null;
   const sent = [
     "Rien ne part sans que tu lances la recherche.",
     c2c
@@ -33,9 +35,10 @@ export function routesDisclosure({ c2c, osm, ch = false, official = false }: { c
     ch
       ? "geo.admin.ch reçoit, directement depuis ton appareil et avec l’adresse de connexion comme toute requête web, le rectangle de la recherche quand il est en Suisse, au Liechtenstein ou près d’eux, France comprise, puis le numéro de l’itinéraire officiel que tu ouvres ; pour les fermetures et déviations, seulement au clic, le rectangle qui entoure un itinéraire ou ta trace passant par ces deux pays."
       : "",
-    official
-      ? "Quand le rectangle touche un parc de montagne de la Région Sud ou la Haute-Garonne, il part, par le serveur d’AlpiSafe, chez DataSud ou chez le Département de la Haute-Garonne, puis le numéro ou le nom de la fiche que tu ouvres. Le GR 11 de Navarre est un fichier d’AlpiSafe : rien ne part chez son éditeur."
+    paca || hg
+      ? `Quand le rectangle cherché touche la zone de ${[paca && "Chemins des Parcs", hg && "la Haute-Garonne"].filter(Boolean).join(" ou de ")}, il part, par le serveur d’AlpiSafe, chez ${[paca && "DataSud", hg && "le Département de la Haute-Garonne"].filter(Boolean).join(" ou chez ")}, puis ${[paca && "le numéro", hg && "le nom"].filter(Boolean).join(" ou ")} de la fiche que tu ouvres.`
       : "",
+    nav ? "Le GR 11 de Navarre est un fichier d’AlpiSafe : rien ne part chez son éditeur." : "",
     ch ? "Ni les points de ta trace ni ta position ne sont joints." : "Ni ta trace ni ta position ne sont jointes.",
   ].filter(Boolean).join(" ");
   const kept = c2c
@@ -47,7 +50,7 @@ export function routesDisclosure({ c2c, osm, ch = false, official = false }: { c
     kept,
     guarantee: [
       c2c || osm ? `Un itinéraire en ligne ${[c2c ? "de camptocamp" : "", osm ? "d’OpenStreetMap" : ""].filter(Boolean).join(" ou ")} est un tracé de contributeurs, approximatif et non vérifié par AlpiSafe : il peut être ancien, faux, ou passer sur un terrain qui a changé.` : "",
-      official ? "Un sentier officiel est publié par un organisme public, non vérifié par AlpiSafe : sa date est celle de la fiche, et son balisage comme son état ne sont pas connus." : "",
+      published ? "Un sentier publié par un organisme public n’est pas vérifié par AlpiSafe. Sa date vient de la source : fiche, jeu entier ou couche. Son balisage et son état ne sont pas connus. Sous la neige ou la glace, c’est un autre terrain." : "",
       ch ? "Le tracé de La Suisse à pied est officiel, publié par l’OFROU, les cantons et SuisseMobile : non vérifié par AlpiSafe, il est mis à jour une fois par an." : "",
     ].filter(Boolean).join(" "),
   };

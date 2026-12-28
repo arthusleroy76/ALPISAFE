@@ -32,11 +32,11 @@ const odsql = (value: string) => `"${value.replaceAll("\\", "\\\\").replaceAll('
 
 export function createOfficialServer({ providers = configured.routes, fetcher = fetch, now = Date.now }: Options = {}) {
   const kept = new Map<string, { answer: Promise<Read<unknown>>; until: number }>();
-  let sent: number[] = [];
-  let running = 0;
+  /** Plafonds comptés à part : une source muette ne fait pas refuser l’autre. */
+  const limits = { paca: { sent: [] as number[], running: 0 }, hg: { sent: [] as number[], running: 0 } };
 
-  const ask = async <T>(url: string, label: string, parse: (json: unknown) => T | null): Promise<Read<T>> => {
-    running += 1;
+  const ask = async <T>(source: "paca" | "hg", url: string, label: string, parse: (json: unknown) => T | null): Promise<Read<T>> => {
+    limits[source].running += 1;
     try {
       const response = await fetcher(url, { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (response.status === 429) return { status: "busy" };
@@ -46,20 +46,21 @@ export function createOfficialServer({ providers = configured.routes, fetcher = 
     } catch (error) {
       console.warn(`${label} injoignable`, error instanceof Error ? error.name : "");
     } finally {
-      running -= 1;
+      limits[source].running -= 1;
     }
     return { status: "failed" };
   };
 
-  const read = <T>(url: string, label: string, parse: (json: unknown) => T | null): Promise<Read<T>> => {
+  const read = <T>(source: "paca" | "hg", url: string, label: string, parse: (json: unknown) => T | null): Promise<Read<T>> => {
     const time = now();
     for (const [known, entry] of kept) if (time >= entry.until) kept.delete(known);
     const known = kept.get(url);
     if (known) return known.answer as Promise<Read<T>>;
-    sent = sent.filter((at) => time - at < 60_000);
-    if (sent.length >= PER_MINUTE || running >= AT_ONCE) return Promise.resolve({ status: "busy" });
-    sent.push(time);
-    const entry = { answer: ask(url, label, parse), until: time + KEEP_MS };
+    const limit = limits[source];
+    limit.sent = limit.sent.filter((at) => time - at < 60_000);
+    if (limit.sent.length >= PER_MINUTE || limit.running >= AT_ONCE) return Promise.resolve({ status: "busy" });
+    limit.sent.push(time);
+    const entry = { answer: ask(source, url, label, parse), until: time + KEEP_MS };
     kept.set(url, entry);
     void entry.answer.then((answer) => { if (answer.status !== "ok" && kept.get(url) === entry) kept.delete(url); });
     return entry.answer;
@@ -72,38 +73,48 @@ export function createOfficialServer({ providers = configured.routes, fetcher = 
       cql_filter: `practice='À pied' AND (source IS NULL OR source='') AND ${filter}`,
     })}`;
 
+  const HG = "le PDIPR de la Haute-Garonne";
+  /** Date du jeu entier ; sans elle, les fiches restent lisibles et la disent inconnue. */
+  const hgDate = () =>
+    read("hg", providers.hg!.url, HG, (json) => String(object(object(object(json).metas).default).modified ?? "")).then((date) => (date.status === "ok" ? date.value : null));
+
   return {
     async list(source: "paca" | "hg", box: Bbox): Promise<OfficialList> {
       if (!providers[source]?.enabled) return { status: "failed" };
       const [west, south, east, north] = box;
-      const found =
-        source === "paca"
-          ? await read(pacaUrl(`name IN (${PACA_PARKS.map((park) => quoted(park.name)).join(",")}) AND BBOX(geometry,${box.join(",")},'EPSG:4326')`), "Chemins des Parcs", parsePacaList)
-          : await read(
-              `${providers.hg!.url}/records?${new URLSearchParams({
-                select: "count(*) as n", group_by: "nom_itineraire", limit: "100",
-                where: `intersects(geo_shape, geom'POLYGON((${west} ${south}, ${east} ${south}, ${east} ${north}, ${west} ${north}, ${west} ${south}))')`,
-              })}`,
-              "le PDIPR de la Haute-Garonne",
-              groupHgRecords,
-            );
-      return found.status === "ok" ? { status: "ok", routes: found.value } : found;
+      if (source === "paca") {
+        const found = await read("paca", pacaUrl(`name IN (${PACA_PARKS.map((park) => quoted(park.name)).join(",")}) AND BBOX(geometry,${box.join(",")},'EPSG:4326')`), "Chemins des Parcs", parsePacaList);
+        return found.status === "ok" ? { status: "ok", routes: found.value } : found;
+      }
+      const [date, found] = await Promise.all([
+        hgDate(),
+        read(
+          "hg",
+          `${providers.hg!.url}/records?${new URLSearchParams({
+            select: "count(*) as n", group_by: "nom_itineraire,type_itineraire", limit: "100",
+            where: `intersects(geo_shape, geom'POLYGON((${west} ${south}, ${east} ${south}, ${east} ${north}, ${west} ${north}, ${west} ${south}))')`,
+          })}`,
+          HG,
+          (json) => (groupHgRecords(json) ? (json as object) : null),
+        ),
+      ]);
+      if (found.status !== "ok") return found;
+      return { status: "ok", routes: groupHgRecords(found.value, date)! };
     },
     async pacaRoute(id: number): Promise<OfficialSheet> {
       const key = providers.paca?.enabled ? pacaKeyOf(id) : null;
       if (!key) return { status: "failed" };
-      const found = await read(pacaUrl(`id=${key.number} AND name=${quoted(key.park)}`), "Chemins des Parcs", parsePacaRoute);
+      const found = await read("paca", pacaUrl(`id=${key.number} AND name=${quoted(key.park)}`), "Chemins des Parcs", parsePacaRoute);
       return found.status === "ok" ? { status: "ok", route: found.value } : found;
     },
     async hgRoute(name: string): Promise<OfficialSheet> {
       if (!providers.hg?.enabled) return { status: "failed" };
-      // Sans la date du jeu, la fiche reste lisible : elle la dit inconnue.
       const [date, found] = await Promise.all([
-        read(providers.hg.url, "le PDIPR de la Haute-Garonne", (json) => String(object(object(object(json).metas).default).modified ?? "")),
-        read(`${providers.hg.url}/exports/geojson?${new URLSearchParams({ where: `nom_itineraire=${odsql(name)}` })}`, "le PDIPR de la Haute-Garonne", (json) => json as object),
+        hgDate(),
+        read("hg", `${providers.hg.url}/exports/geojson?${new URLSearchParams({ where: `nom_itineraire=${odsql(name)}` })}`, HG, (json) => json as object),
       ]);
       if (found.status !== "ok") return found;
-      const route = parseHgRoute(found.value, name, date.status === "ok" ? date.value : null);
+      const route = parseHgRoute(found.value, name, date);
       return route ? { status: "ok", route } : { status: "failed" };
     },
   };

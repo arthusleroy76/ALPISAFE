@@ -41,6 +41,8 @@ export type RouteSummary = {
   lengthFrom?: "source" | "trace";
   /** Sentier officiel : le nom court de son jeu. */
   publisher?: string;
+  /** Sentier officiel : la date que porte son jeu, dite dès la liste. */
+  modified?: string | null;
 };
 /** Ce qui sert à préparer, tel que la fiche l'écrit ; `null` ou vide : non renseigné. */
 export type RoutePrep = {
@@ -63,6 +65,8 @@ export type RouteDetails = RouteSummary & {
   authors?: string[];
   /** Sentier officiel : conseil permanent de l'éditeur, et précision sur la date. */
   advice?: string;
+  /** Morceaux dont la source ne donne pas l’ordre. */
+  unordered?: boolean;
   note?: string;
   links: Array<{ label: string; url: string }>;
   segments: Position[][];

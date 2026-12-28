@@ -4,7 +4,7 @@ import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
 import type { GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
-import { isOld, sourceDay, isDatedLayer } from "@/features/itineraires/logique/routes";
+import { isOld, sourceDay, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
 import { routeWarning } from "@/features/itineraires/logique/warning";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { computeStats } from "@/shared/trace/stats";
@@ -105,7 +105,7 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
   const t = fr.routes;
   // Comme dans l'application : « 6 novembre 2020 », sans jour de la semaine (ce n'est pas le jour de la sortie).
   const day = (date: string) => sourceDay(date) ?? date;
-  const modified = origin.modified ? t.modified[origin.source](day(origin.modified)) : t.noDate;
+  const modified = origin.modified ? modifiedLabel(origin.source, origin.id, day(origin.modified)) : t.noDate;
   return [
     p(routeWarning(origin.source), "warn"),
     table(null, [
@@ -122,6 +122,7 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
     origin.source === "osm-way" && origin.grades.length ? p(t.contributedGrade) : "",
     origin.cut ? p(t.cut, "warn") : "",
     origin.gaps ? p(t.gaps, "warn") : "",
+    origin.unordered ? p(fr.routes.unordered, "warn") : "",
   ].join("");
 };
 

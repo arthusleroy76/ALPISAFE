@@ -11,6 +11,7 @@ import { readStatus, type OutingStatus } from "@/features/preparation-sorties/lo
 import { fr } from "@/shared/i18n/fr";
 import { frProgramme as t } from "@/shared/i18n/fr-programme";
 import { historyUrlOf, isRouteSource, LICENCE_URLS, pageUrlOf, routeIdOf } from "@/shared/validation/links";
+import { setOf } from "@/features/itineraires/logique/official-sets";
 import { NUMBERS_READ_ON, RESCUE } from "./secours";
 
 const VERSION = 1;
@@ -31,7 +32,8 @@ export type Programme = {
   madeAt: number;
   title: string;
   status: OutingStatus;
-  place: { name: string; where: string; lat: number; lng: number; source: PrepPlace["source"]; id: number | null } | null;
+  /** `dated` : date de la source d’un sentier public ; absente des anciens liens. */
+  place: { name: string; where: string; lat: number; lng: number; source: PrepPlace["source"]; id: number | null; dated?: string } | null;
   date: string;
   period: Period | null;
   days: number;
@@ -75,7 +77,8 @@ function readPlace(value: unknown): Programme["place"] {
   const lng = within(data.lo, 180);
   if (!name || !source || lat === null || lng === null) return null;
   const id = isRouteSource(source) && Number.isInteger(data.i) && (data.i as number) > 0 ? (data.i as number) : null;
-  return { name, where: line(data.w, AREA_MAX), lat, lng, source, id };
+  const dated = source === "off" ? day(data.md) : "";
+  return { name, where: line(data.w, AREA_MAX), lat, lng, source, id, ...(dated && { dated }) };
 }
 
 function read(data: Node): Programme {
@@ -109,13 +112,19 @@ function pack(programme: Programme): Node {
   const { madeAt, title, status, place, date, period, days, start, back, contact, access, night, triggers, fallback, limit, limitAt, people, kit } = programme;
   const data: Node = {
     v: VERSION, at: madeAt, t: title, s: status === "preparation" ? "" : status,
-    p: place && { n: place.name, w: place.where, la: place.lat, lo: place.lng, s: place.source, ...(place.id !== null && { i: place.id }) },
+    p: place && { n: place.name, w: place.where, la: place.lat, lo: place.lng, s: place.source, ...(place.id !== null && { i: place.id }), ...(place.dated && { md: place.dated }) },
     d: date, r: period && [period.from, period.to], j: days > 1 ? days : "", h: start, rj: back.day, rh: back.time,
     c: (contact.name || contact.phone) && { n: contact.name, t: contact.phone },
     a: access, n: night && { h: night.hut, b: night.booking, ...(night.day && { d: night.day }) }, tr: triggers, rp: fallback, lim: limit, lp: limit && limitAt,
     g: people.length && people, m: kit.length && kit,
   };
   return Object.fromEntries(Object.entries(data).filter(([, value]) => value));
+}
+
+/** La date de la source, lue dans la trace jointe : seulement si c'est bien celle de ce sentier. */
+function datedOf(gpx: string, id: number | null): string | undefined {
+  const [, attributes = ""] = /<alpisafe:origin ([^>]*)>/.exec(gpx) ?? [];
+  return attributes.includes(` id="${id}"`) ? /\bmodified="(\d{4}-\d{2}-\d{2})"/.exec(attributes)?.[1] : undefined;
 }
 
 export function buildProgramme(outing: SavedOuting, { madeAt, back, contact, withPeople, withKit }: ShareChoices): Programme {
@@ -127,7 +136,7 @@ export function buildProgramme(outing: SavedOuting, { madeAt, back, contact, wit
   // Passe par la même lecture que le lien : l'aperçu et le destinataire voient la même chose.
   return read(pack({
     madeAt, title: outing.title, status: outing.status,
-    place: place && { name: place.name, where: place.where, lat: place.lat, lng: place.lng, source: place.source, id: isRouteSource(source) ? routeIdOf(source, place.url) : null },
+    place: place && { name: place.name, where: place.where, lat: place.lat, lng: place.lng, source: place.source, id: isRouteSource(source) ? routeIdOf(source, place.url) : null, dated: source === "off" ? datedOf(outing.main?.text ?? "", routeIdOf(source, place.url)) : undefined },
     date: details.date, period: prep?.period ?? null, days: days ?? 1,
     // Sur plusieurs jours, le départ noté pour le premier passe avant celui du parcours guidé.
     start: (days !== 1 && outing.dayStarts[0]) || outing.timing.start, back, contact,
@@ -230,11 +239,15 @@ export function placeCoordinates({ lat, lng, source }: NonNullable<Programme["pl
 }
 
 /** La source du lieu ; pour un itinéraire en ligne, son crédit et les adresses reconstruites depuis le numéro. */
-export function creditOf({ source, id }: NonNullable<Programme["place"]>): { text: string; links: { label: string; href: string }[] } {
+export function creditOf({ source, id, dated }: NonNullable<Programme["place"]>): { text: string; links: { label: string; href: string }[] } {
   if (!isRouteSource(source)) return { text: t.sources[source], links: [] };
-  // Sentiers officiels : la licence dépend du jeu, sa page la dit.
-  const licences = LICENCE_URLS[source] ? [{ label: t.licences[source], href: LICENCE_URLS[source] }] : [];
-  const text = fr.routes.attribution[source];
+  // Sentiers publics : éditeur, licence et sens de la date se lisent dans le numéro.
+  const set = source === "off" && id !== null ? setOf(id) : undefined;
+  const licenceUrl = set ? set.licence.url : LICENCE_URLS[source];
+  const licences = licenceUrl ? [{ label: t.licences[source], href: licenceUrl }] : [];
+  const text = set
+    ? [`${set.attribution(id!)} (${set.licence.name})`, ...(dated ? [set.dated(plainDay(dated))] : [])].join(". ") + "."
+    : fr.routes.attribution[source];
   if (id === null) return { text, links: licences };
   const authors = source === "c2c" ? [{ label: t.authors, href: historyUrlOf(source, id) }] : [];
   return { text, links: [...authors, { label: t.pages[source], href: pageUrlOf(source, id) }, ...licences] };

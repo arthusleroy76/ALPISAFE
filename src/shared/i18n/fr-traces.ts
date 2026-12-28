@@ -31,9 +31,10 @@ export const frClosures = {
 export const frTraces = {
   /** Remplace `fr.routes.lead` quand La Suisse à pied est branchée : tout ne vient pas de contributeurs. */
   lead: "Écrits par des contributeurs ou publiés par leur source, non vérifiés par AlpiSafe.",
-  adviceTitle: "Conseil permanent du parc",
-  adviceNote: "Texte écrit avec la fiche : ce n’est pas un état du moment.",
-  sentOfficial: "Dans les parcs de montagne de la Région Sud et en Haute-Garonne, le rectangle part aussi, par le serveur d’AlpiSafe, chez DataSud ou chez le Département.",
+  adviceTitle: "Recommandations du parc",
+  adviceNote: "Texte écrit avec la fiche. Il peut signaler une fermeture de saison. Il ne dit pas l’état du jour.",
+  sentOfficial: ({ paca, hg }: { paca: boolean; hg: boolean }) =>
+    `Quand le rectangle cherché touche la zone de ${[paca && "Chemins des Parcs", hg && "la Haute-Garonne"].filter(Boolean).join(" ou de ")}, il part aussi, par le serveur d’AlpiSafe, chez ${[paca && "DataSud", hg && "le Département de la Haute-Garonne"].filter(Boolean).join(" ou chez ")}.`,
   closuresTitle: "Fermetures et déviations (Suisse)",
   sentSwiss: "En Suisse, au Liechtenstein et près d’eux, France comprise, le rectangle part aussi chez geo.admin.ch, directement depuis ton appareil.",
   /** Ce qui a été demandé à chaque source, pour la phrase de liste vide. */
@@ -51,7 +52,7 @@ export const frTraces = {
     const where = `dans un rectangle de 10 km autour du centre ${[center.lat, center.lng].map((v) => v.toFixed(4).replace(".", ",")).join(", ")}`;
     if (!count) return searched ? `Aucun itinéraire renvoyé par ${searched} ${where}. Ça ne prouve pas qu’il n’y en a pas.` : "";
     const sorted = count > official ? (official ? ", du plus proche au plus loin pour ceux qui ont une position" : ", du plus proche au plus loin") : "";
-    const last = official ? ` Les itinéraires officiels sans position sont ${count > official ? "à la fin, " : ""}sans distance au centre.` : "";
+    const last = official ? ` Les itinéraires sans position sont ${count > official ? "à la fin, " : ""}sans distance au centre.` : "";
     return `${count} ${count > 1 ? "itinéraires" : "itinéraire"} dans un carré de 10 km autour du centre${sorted} : l’ordre ne dit rien de leur qualité.${last}`;
   },
   /** Complètent les textes de `fr.routes` pour les chemins seuls et La Suisse à pied. */

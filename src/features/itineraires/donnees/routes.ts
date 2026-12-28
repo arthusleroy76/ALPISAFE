@@ -7,7 +7,7 @@ import { providers as configured, type Providers } from "@/shared/providers";
 
 type Source = "c2c" | "osm" | "ch";
 /** `copies` : tracés OpenStreetMap recopiés de camptocamp, masqués ; `swissCut` : la liste officielle dépasse le plafond ; `waysCut` : des chemins seuls manquent à la liste ; `unloaded` : la recherche n’a pas pu se charger, rien n’est parti. */
-export type RoutesList = { routes: NearRoute[]; missing: Source[]; busy: Source[]; askedAt: number; asked: Source[]; copies: number; swissCut: number; waysCut: boolean; unloaded?: true; officialAsked?: string[]; notes?: string[] };
+export type RoutesList = { routes: NearRoute[]; missing: Source[]; busy: Source[]; askedAt: number; asked: Source[]; copies: number; swissCut: number; waysCut: boolean; unloaded?: true; officialAsked?: string[]; officialFailed?: string[]; pending?: string[]; late?: number; notes?: string[] };
 export type RouteSheet = { status: "ok"; route: RouteDetails & { cut?: boolean; gaps?: boolean } } | { status: "failed" | "busy" };
 /** Itinéraires camptocamp cherchés par leur nom. */
 export type RouteNameSearch = { status: "ok"; routes: RouteSummary[] } | { status: "failed" | "busy" };
@@ -22,8 +22,10 @@ type Answer<T> = { status: "ok"; value: T } | { status: "busy" | "failed" };
 
 const RELAY = "/api/itineraires/c2c";
 const OFFICIAL_RELAY = "/api/itineraires/officiels";
-/** Une source officielle lente ne retient pas la liste plus longtemps. */
+/** Délai d’une source officielle. */
 const OFFICIAL_LIMIT_MS = 25_000;
+/** Ce qu'on attend encore des sources officielles quand les autres ont répondu : au-delà, elles complètent la liste ensuite. */
+const OFFICIAL_GRACE_MS = 1_000;
 /** Overpass, par le relais du serveur : deux essais de 25 s au plus de son côté. */
 const OSM_RELAY = "/api/osm";
 /** Au millième de degré, vers l'extérieur : des recherches voisines tombent sur les mêmes réponses gardées. */
@@ -99,7 +101,7 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
   const traces = () => import("./traces");
   const swissOptions = { provider: provider.ch, fetcher, now, timeoutMs };
   return {
-    async list(center: { lat: number; lng: number }, activity: RouteActivity | ""): Promise<RoutesList> {
+    async list(center: { lat: number; lng: number }, activity: RouteActivity | "", onMore?: (next: RoutesList) => void): Promise<RoutesList> {
       const bbox = thousandth(areaAround(center).bbox);
       const wanted: Source[] = [];
       if (provider.c2c.enabled) wanted.push("c2c");
@@ -111,7 +113,8 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
       if (readers === null) return { routes: [], missing: [], busy: [], asked: [], copies: 0, swissCut: 0, waysCut: false, unloaded: true, askedAt: now() };
       // Randonnée seulement, et seulement les sources dont le territoire touche la zone.
       const officials = activity === "" || activity === "randonnee" ? officialTouched(bbox).filter((key) => provider[key]?.enabled) : [];
-      const officialAnswers = Promise.all(officials.map((key) => officialList(key, bbox)));
+      const settled = new Map<OfficialKey, Answer<RouteSummary[]>>();
+      const officialAnswers = officials.map((key) => officialList(key, bbox).then((answer) => { settled.set(key, answer); return answer; }));
       const answers = await Promise.all(
         wanted.map(async (source) => {
           if (source === "c2c") return relay(relayUrl({ bbox: bbox.join(","), activity }), (body) => (Array.isArray(body.routes) ? { routes: body.routes as RouteSummary[], cut: body.cut === true } : null));
@@ -155,19 +158,44 @@ export function createRoutes({ provider = configured.routes, fetcher = fetch, no
           lists.push(...split.lists);
         }
       }
-      const officialAsked: string[] = [];
+      let grace: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([Promise.all(officialAnswers), new Promise((done) => { grace = setTimeout(done, OFFICIAL_GRACE_MS); })]);
+      clearTimeout(grace);
+
       const notes: string[] = [];
-      for (const [index, answer] of (await officialAnswers).entries()) {
-        const { label } = OFFICIAL[officials[index]];
+      const officialFailed: string[] = [];
+      /** Ce qu'une réponse officielle apporte à la liste ; son échec ou sa coupe sont notés. */
+      const take = (key: OfficialKey, answer: Answer<RouteSummary[]>): RouteSummary[] => {
+        const { label } = OFFICIAL[key];
         if (answer.status !== "ok") {
+          officialFailed.push(label);
           notes.push(answer.status === "busy" ? `${label} : trop de demandes à la fois, ses itinéraires manquent à la liste. Réessaie dans un moment.` : `${label} : pas de réponse lisible, ses itinéraires manquent à la liste.`);
-          continue;
+          return [];
         }
-        officialAsked.push(label);
         if (answer.value.length > MAX_PER_SOURCE) notes.push(`${label} : ${answer.value.length} itinéraires dans la zone, seuls ${MAX_PER_SOURCE} sont dans la liste.`);
-        lists.push(answer.value);
+        return answer.value;
+      };
+      const slow = officials.filter((key) => !settled.has(key));
+      for (const key of officials) if (settled.has(key)) lists.push(take(key, settled.get(key)!));
+      const waiting = new Set(slow);
+      let routes = routesNear(lists, center);
+      let late = 0;
+      const state = (): RoutesList => ({
+        routes, missing, busy, asked, copies, swissCut, waysCut, askedAt: now(), notes: [...notes],
+        officialAsked: officials.map((key) => OFFICIAL[key].label), officialFailed: [...officialFailed], pending: [...waiting].map((key) => OFFICIAL[key].label), late,
+      });
+      const first = state();
+      // Les lignes déjà lues ne bougent pas : ce qui arrive ensuite s'ajoute à la fin.
+      for (const key of slow) {
+        void officialAnswers[officials.indexOf(key)].then((answer) => {
+          waiting.delete(key);
+          const added = routesNear([take(key, answer)], center);
+          routes = [...routes, ...added];
+          late += added.length;
+          onMore?.(state());
+        });
       }
-      return { routes: routesNear(lists, center), missing, busy, asked, copies, swissCut, waysCut, officialAsked, notes, askedAt: now() };
+      return first;
     },
     /** Itinéraires camptocamp dont le nom correspond au texte, par le relais : jamais OpenStreetMap, jamais sans que la personne l'ait demandé. */
     async search(query: string, activity: RouteActivity | ""): Promise<RouteNameSearch> {

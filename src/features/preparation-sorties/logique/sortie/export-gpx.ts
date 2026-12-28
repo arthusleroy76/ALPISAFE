@@ -1,4 +1,5 @@
 import { routeWarning } from "@/features/itineraires/logique/warning";
+import { modifiedLabel, sourceDay } from "@/features/itineraires/logique/routes";
 import type { ParsedGpx, RouteOrigin, TrackPoint, TrackSegment } from "@/shared/gpx/types";
 import { buildProfile } from "@/shared/trace/profile";
 import { escapeMarkup } from "./markup";
@@ -46,11 +47,13 @@ function originMetadata(name: string, origin: RouteOrigin): string {
     attribute("licenceUrl", origin.licence.url), attribute("attributionUrl", origin.licence.attributionUrl),
     ...(origin.modified ? [attribute("modified", origin.modified)] : []),
     attribute("copied", origin.copied), attribute("cut", origin.cut), attribute("gaps", origin.gaps),
+    ...(origin.unordered ? [attribute("unordered", true)] : []),
   ].join(" ");
   const authors = origin.authors ?? [];
   const contributors = authors.map((name) => `<alpisafe:contributor ${attribute("name", name)}/>`).join("");
   // camptocamp demande de nommer chaque contributeur ; sans les noms, la page qui les liste.
-  const credit = origin.source === "off" ? origin.licence.name : origin.source !== "c2c" ? CONTRIBUTORS[origin.source]
+  const day = sourceDay(origin.modified);
+  const credit = origin.source === "off" ? [origin.licence.name, ...(day ? [modifiedLabel("off", origin.id, day)] : [])].join(". ") : origin.source !== "c2c" ? CONTRIBUTORS[origin.source]
     : authors.length > 0 ? `${authors.join(", ")} (${CONTRIBUTORS.c2c})` : "contributeurs : voir la page camptocamp";
   const grades = origin.grades.map((g) => `<alpisafe:grade ${attribute("scale", g.scale)} ${attribute("value", g.value)}/>`).join("");
   return [

@@ -111,6 +111,7 @@ function readOrigin(root: Node): RouteOrigin | undefined {
   return {
     source, id, name, pageUrl, licence: { name: licenceName, url: licenceUrl, attributionUrl },
     modified, copied, grades, cut: cut === "true", gaps: gaps === "true",
+    ...(attr(node, "unordered") === "true" && { unordered: true }),
     ...(authors.length > 0 && { authors }),
   };
 }

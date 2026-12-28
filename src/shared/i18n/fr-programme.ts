@@ -31,7 +31,7 @@ export const frProgramme = {
   place: "Lieu",
   coordinates: (lat: number, lng: number) => `Repère : ${lat}, ${lng}`,
   massifCoordinates: (lat: number, lng: number) => `Centre approximatif du massif, pas un rendez-vous : ${lat}, ${lng}`,
-  sources: { alpisafe: "Massif : liste AlpiSafe", ign: "Lieu : IGN", osm: "Lieu : OpenStreetMap", c2c: "Lieu : camptocamp.org", "osm-way": "Lieu : OpenStreetMap", ch: "Lieu : La Suisse à pied", off: "Lieu : sentier officiel", gpx: "Lieu : trace importée par la personne", carte: "Lieu : point pris sur une carte" },
+  sources: { alpisafe: "Massif : liste AlpiSafe", ign: "Lieu : IGN", osm: "Lieu : OpenStreetMap", c2c: "Lieu : camptocamp.org", "osm-way": "Lieu : OpenStreetMap", ch: "Lieu : La Suisse à pied", off: "Lieu : sentier publié par un organisme public", gpx: "Lieu : trace importée par la personne", carte: "Lieu : point pris sur une carte" },
   authors: "Contributeurs",
   pages: { c2c: "Fiche sur camptocamp", osm: "Relation sur OpenStreetMap", "osm-way": "Chemin sur OpenStreetMap", ch: "Fiche sur map.geo.admin.ch", off: "Jeu chez son éditeur" },
   licences: { c2c: "Licence CC BY-SA", osm: "Licence ODbL", "osm-way": "Licence ODbL", ch: "Conditions swisstopo", off: "Licence du jeu" },

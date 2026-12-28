@@ -51,7 +51,7 @@ describe("page Sources : ce qui part quand on cherche un itinéraire", () => {
 
 describe("page Sources : sentiers officiels", () => {
   it("dit ce qui part chez DataSud et le Département, par le serveur, et que le GR 11 ne demande rien", () => {
-    const said = routesDisclosure({ c2c: false, osm: false, official: true })!;
+    const said = routesDisclosure({ c2c: false, osm: false, official: { paca: true, hg: true, nav: true } })!;
     expect(said.sent).toContain("DataSud");
     expect(said.sent).toContain("par le serveur d’AlpiSafe");
     expect(said.sent).toContain("GR 11");

@@ -39,7 +39,7 @@ describe("Chemins des Parcs", () => {
     const list = parsePacaList(paca)!;
     expect(list.map((r) => r.name)).toEqual(["SAINT-VÉRAN - Grand circuit de la mine", "MOLINES - La Gardiole de l'Alp"]);
     expect(list[0]).toMatchObject({ source: "off", lengthM: 15210.92, lengthFrom: "source", heightDiffUp: null, elevationMax: null, publisher: "Chemins des Parcs" });
-    expect(list[0].grades).toEqual([{ value: "Moyen", scale: "niveau indiqué par le parc" }]);
+    expect(list[0].grades).toEqual([{ value: "Moyen", scale: "niveau de randonnée selon le parc" }]);
     expect(list[0].bbox).not.toBeNull();
   });
   it("lit une fiche : date de la fiche, conseil nettoyé, attribution avec le parc", () => {
@@ -64,11 +64,16 @@ describe("Haute-Garonne", () => {
     expect(list[0]).toMatchObject({ source: "off", bbox: null, hasGeometry: true });
     expect(officialKeyOf(list[0].id)).toBe("hg");
   });
-  it("réunit les tronçons et retire la géométrie répétée", () => {
+  it("réunit les tronçons, les raccorde et retire la géométrie répétée", () => {
     const route = parseHgRoute(hgExport, "Le lac vert", "2026-12-27")!;
-    const parts = hgExport.features.reduce((sum: number, f: { geometry: { coordinates: unknown[] } }) => sum + f.geometry.coordinates.length, 0);
-    // Le dernier tronçon de la fixture répète le premier.
-    expect(route.segments).toHaveLength(parts - hgExport.features[0].geometry.coordinates.length);
+    const parts: unknown[][] = hgExport.features.flatMap((f: { geometry: { coordinates: unknown[][] } }) => f.geometry.coordinates);
+    // Le dernier tronçon de la fixture répète le premier ; les points communs des raccords ne sont comptés qu'une fois.
+    const distinct = new Set(parts.flat().map((p) => JSON.stringify(p)));
+    const kept = new Set(route.segments.flat().map((p) => JSON.stringify([p.lon, p.lat])));
+    expect([...kept].every((p) => distinct.has(p))).toBe(true);
+    // Seuls des bouts plus courts que la tolérance de raccord peuvent manquer.
+    expect(distinct.size - kept.size).toBeLessThanOrEqual(2);
+    expect(route.segments.length).toBeLessThan(parts.length - 1);
     expect(route.modified).toBe("2026-12-27");
     expect(route.note).toContain("jeu entier");
     expect(route.id).toBe(officialId("hg", "Le lac vert"));
@@ -120,7 +125,8 @@ describe("relais du serveur", () => {
     const server = createOfficialServer({ providers: paths, fetcher });
     expect((await server.list("hg", [0.5, 42.7, 0.6, 42.8])).status).toBe("failed");
     await server.list("hg", [0.5, 42.7, 0.6, 42.8]);
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    // La liste et la date du jeu, redemandées : aucun échec n'est gardé.
+    expect(fetcher).toHaveBeenCalledTimes(4);
   });
 });
 

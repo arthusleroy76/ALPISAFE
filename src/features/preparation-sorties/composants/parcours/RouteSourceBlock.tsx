@@ -1,8 +1,9 @@
 "use client";
 
+import { setOf } from "@/features/itineraires/logique/official-sets";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { historyUrlOf, isRouteSource, LICENCE_URLS, routeIdOf, type RouteSource } from "@/shared/validation/links";
-import { isOld, sourceDay, isDatedLayer } from "@/features/itineraires/logique/routes";
+import { isOld, sourceDay, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
 import { routeWarning } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { pictoTexts } from "@/shared/i18n/fr-pictos";
@@ -27,7 +28,7 @@ function OtherTrack({ text, gpx }: { text: string; gpx?: ParsedGpx | null }) {
   const origin = useTrack(text, gpx)?.origin;
   if (!origin || origin.source === "c2c") return null;
   const day = sourceDay(origin.modified);
-  const modified = day ? t.modified[origin.source](day) : t.noDate;
+  const modified = day ? modifiedLabel(origin.source, origin.id, day) : t.noDate;
   const copied = sourceDay(origin.copied);
   return (
     <section className="risk-ratings" aria-labelledby="prep-route-source">
@@ -35,6 +36,7 @@ function OtherTrack({ text, gpx }: { text: string; gpx?: ParsedGpx | null }) {
       {origin.grades.length > 0 && <p>{origin.grades.map((grade) => t.grade(grade.value, grade.scale)).join(" ; ")}</p>}
       {origin.source === "osm-way" && origin.grades.length > 0 && <p className="hint">{t.contributedGrade}</p>}
       <p className="hint">{routeWarning(origin.source)}</p>
+      {origin.source === "off" && setOf(origin.id)?.dateNote && <p className="hint">{setOf(origin.id).dateNote}</p>}
       <p className="hint">
         {modified.charAt(0).toUpperCase() + modified.slice(1)}
         {isOld(origin.modified, new Date().getFullYear()) && <> (<strong className="pill">{t.old}</strong>)</>}
