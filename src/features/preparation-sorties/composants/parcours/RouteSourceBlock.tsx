@@ -1,8 +1,10 @@
 "use client";
 
+import { trackOrderNotice } from "@/features/itineraires/logique/warning";
+import { setOf } from "@/features/itineraires/logique/official-sets";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { historyUrlOf, isRouteSource, LICENCE_URLS, routeIdOf, type RouteSource } from "@/shared/validation/links";
-import { isOld, sourceDay } from "@/features/itineraires/logique/routes";
+import { isOld, sourceDay, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
 import { routeWarning } from "@/features/itineraires/logique/warning";
 import { fr } from "@/shared/i18n/fr";
 import { pictoTexts } from "@/shared/i18n/fr-pictos";
@@ -10,14 +12,14 @@ import type { ParsedGpx } from "@/shared/gpx/types";
 import { useTrack } from "./useTrack";
 
 const t = fr.routes;
-const licenceText = { c2c: t.licenceText, osm: t.licenceTextOsm, "osm-way": t.licenceTextOsm, ch: t.licenceTextSwiss };
+const licenceText = { c2c: t.licenceText, osm: t.licenceTextOsm, "osm-way": t.licenceTextOsm, ch: t.licenceTextSwiss, off: t.licenceTextOfficial };
 
-function Links({ source, historyUrl, pageUrl, licenceUrl }: { source: RouteSource; historyUrl: string; pageUrl: string; licenceUrl: string }) {
+function Links({ source, historyUrl, pageUrl, licenceUrl, attribution = t.attribution[source] }: { source: RouteSource; historyUrl: string; pageUrl: string; licenceUrl: string; attribution?: string }) {
   return (
     <p className="hint prep-links">
-      <a href={historyUrl} target="_blank" rel="noopener">{t.attribution[source]}</a>
+      <a href={historyUrl} target="_blank" rel="noopener">{attribution}</a>
       <a href={pageUrl} target="_blank" rel="noopener">{t.page[source]}</a>
-      <a href={licenceUrl} target="_blank" rel="noopener">{licenceText[source]}</a>
+      {licenceUrl && <a href={licenceUrl} target="_blank" rel="noopener">{licenceText[source]}</a>}
     </p>
   );
 }
@@ -27,21 +29,23 @@ function OtherTrack({ text, gpx }: { text: string; gpx?: ParsedGpx | null }) {
   const origin = useTrack(text, gpx)?.origin;
   if (!origin || origin.source === "c2c") return null;
   const day = sourceDay(origin.modified);
-  const modified = day ? t.modified[origin.source](day) : t.noDate;
+  const modified = day ? modifiedLabel(origin.source, origin.id, day) : t.noDate;
   const copied = sourceDay(origin.copied);
   return (
     <section className="risk-ratings" aria-labelledby="prep-route-source">
-      <h2 id="prep-route-source">{origin.source === "ch" ? t.relire.swissTitle : t.relire.osmTitle}</h2>
+      <h2 id="prep-route-source">{origin.source === "off" ? t.relire.officialTitle : origin.source === "ch" ? t.relire.swissTitle : t.relire.osmTitle}</h2>
       {origin.grades.length > 0 && <p>{origin.grades.map((grade) => t.grade(grade.value, grade.scale)).join(" ; ")}</p>}
       {origin.source === "osm-way" && origin.grades.length > 0 && <p className="hint">{t.contributedGrade}</p>}
       <p className="hint">{routeWarning(origin.source)}</p>
+      {trackOrderNotice(origin.source, origin.unordered) && <p className="notice notice-warn">{trackOrderNotice(origin.source, origin.unordered)}</p>}
+      {origin.source === "off" && setOf(origin.id)?.dateNote && <p className="hint">{setOf(origin.id).dateNote}</p>}
       <p className="hint">
         {modified.charAt(0).toUpperCase() + modified.slice(1)}
         {isOld(origin.modified, new Date().getFullYear()) && <> (<strong className="pill">{t.old}</strong>)</>}
         {copied && `, ${pictoTexts.copied(copied)}`}.
-        {day && (origin.source === "ch" || origin.source === "osm-way") && ` ${t.notSurvey}`}
+        {day && isDatedLayer(origin.source) && ` ${t.notSurvey}`}
       </p>
-      <Links source={origin.source} historyUrl={origin.licence.attributionUrl} pageUrl={origin.pageUrl} licenceUrl={origin.licence.url} />
+      <Links source={origin.source} historyUrl={origin.licence.attributionUrl} pageUrl={origin.pageUrl} licenceUrl={origin.licence.url} attribution={origin.source === "off" ? origin.licence.name : undefined} />
     </section>
   );
 }

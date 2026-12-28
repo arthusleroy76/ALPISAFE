@@ -4,6 +4,7 @@ import type { RouteOrigin } from "@/shared/gpx/types";
 import { describeRating, type Rating } from "@/features/preparation-sorties/logique/sortie/rating";
 import { More } from "@/ui/composants/More";
 import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { GradeGauges } from "./GradeGauges";
 import { RatingFields } from "./RatingFields";
 
@@ -44,7 +45,7 @@ export function RatingSection({ rating, origin, onChange }: {
           <p>{scale.limits}</p>
           {scale.degrees.length > 0 && (
             <details>
-              <summary>{fr.rating.allDegrees}</summary>
+              <summary>{frAtelier.rating.allDegrees}</summary>
               <dl>
                 {scale.degrees.map((degree) => (
                   <div key={degree.code}><dt>{degree.code}</dt><dd>{degree.meaning}</dd></div>
@@ -52,11 +53,11 @@ export function RatingSection({ rating, origin, onChange }: {
               </dl>
             </details>
           )}
-          <a href={scale.url} target="_blank" rel="noreferrer">{fr.rating.read}</a>
-          <p className="hint">{fr.rating.summarised}</p>
+          <a href={scale.url} target="_blank" rel="noreferrer">{frAtelier.rating.read}</a>
+          <p className="hint">{frAtelier.rating.summarised}</p>
         </div>
       )}
-      <p className="hint">{fr.rating.unchecked} <More label="Cotation">{fr.rating.compareNote}</More></p>
+      <p className="hint">{frAtelier.rating.unchecked} <More label="Cotation">{frAtelier.rating.compareNote}</More></p>
     </section>
   );
 }

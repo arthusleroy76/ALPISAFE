@@ -8,4 +8,14 @@ const SWISS_WARNING =
 /** Via ferrata et ski de randonnée d'OpenStreetMap. */
 const WAY_WARNING =
   "Chemin dessiné par des contributeurs, non vérifié par AlpiSafe. À ski, cette ligne ne tient compte ni de la neige, ni des avalanches, ni des crevasses du jour. En via ferrata, elle ne dit rien de l'état des câbles et des échelons, ni de l'ouverture.";
-export const routeWarning = (source: string) => (source === "ch" ? SWISS_WARNING : source === "osm-way" ? WAY_WARNING : ROUTES_WARNING);
+const OFFICIAL_WARNING =
+  "Tracé publié par un organisme public, non vérifié par AlpiSafe. La date affichée vient de la source, pas d’un relevé sur le terrain. Le balisage et l’état du sentier ne sont pas connus ici. Sous la neige ou la glace, c’est un autre terrain, et les marques peuvent être cachées.";
+const PIECES_NOTICE =
+  "Tracé en plusieurs morceaux : la source ne donne ni leur ordre ni leur sens. Le profil, la montée, la descente, les heures de passage et le demi-tour calculés dessus peuvent être faux.";
+const DIRECTION_NOTICE = "La source ne dit pas le sens de parcours : vérifie-le avant de lire la montée, la descente et les heures.";
+/**
+ * Ce qu'on ne sait pas de l'ordre d'un tracé ; l'avertissement des morceaux suffit quand il est là. Aucun des jeux
+ * publics relayés ne dit que l'ordre de ses points est le sens de marche (métadonnées lues le 28/12/2026).
+ */
+export const trackOrderNotice = (source: string | undefined, unordered?: boolean) => (unordered ? PIECES_NOTICE : source === "off" ? DIRECTION_NOTICE : null);
+export const routeWarning = (source: string) => (source === "off" ? OFFICIAL_WARNING : source === "ch" ? SWISS_WARNING : source === "osm-way" ? WAY_WARNING : ROUTES_WARNING);

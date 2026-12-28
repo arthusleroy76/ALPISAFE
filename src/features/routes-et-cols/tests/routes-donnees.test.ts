@@ -73,11 +73,11 @@ describe("lecture des sources", () => {
     expect(answer.ign).toEqual({ status: "failed" });
   });
 
-  it("hors de France, ne demande que la province de Bolzano", async () => {
+  it("hors de France, ne demande que la province de Bolzano et le fichier du site", async () => {
     const urls: string[] = [];
     const roads = createRoads({ providers, now: () => NOW, fetcher: async (url) => { urls.push(url); return reply(url); } });
     const answer = await roads.find({ lat: 46.5, lng: 11.35 });
-    expect(urls).toHaveLength(1);
+    expect(urls.map((url) => url.split("?")[0]).sort()).toEqual(["/data/cols/cols-osm.json", "https://open.example/v1/Announcement"]);
     expect(answer).toMatchObject({ bison: null, ign: null, bolzano: { status: "ok" } });
   });
 
@@ -85,7 +85,7 @@ describe("lecture des sources", () => {
     const fetcher = vi.fn(async (url: string) => reply(url));
     const off = { enabled: false, url: "" };
     const roads = createRoads({ providers: { bison: off, ign: off, bolzano: off }, fetcher });
-    expect(await roads.find({ lat: 45.0458, lng: 6.405 })).toEqual({ bison: null, ign: null, bolzano: null });
+    expect(await roads.find({ lat: 45.19, lng: 5.72 })).toEqual({ bison: null, ign: null, bolzano: null, navarre: null, osm: null });
     expect(fetcher).not.toHaveBeenCalled();
   });
 });

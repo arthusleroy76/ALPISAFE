@@ -5,10 +5,12 @@ import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
 import { panelHref } from "@/features/carte/logique/panel-tab";
 import { fr } from "@/shared/i18n/fr";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
+import { frPages } from "@/shared/i18n/fr-pages-outils";
 import { providers } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
-const t = fr.outilGpxPage;
+const t = frPages.outilGpxPage;
 
 export const metadata: Metadata = pageMetadata({
   path: "/fr/outils/gpx",
@@ -18,7 +20,7 @@ export const metadata: Metadata = pageMetadata({
 
 export default function OutilGpxPage() {
   const lecture = [...t.lecture.slice(0, 4), ...(providers.weather.enabled ? [t.lectureWeather] : []), ...t.lecture.slice(4)];
-  const confidentialite = [fr.privacy, fr.privacyMore, ...t.confidentialite, ...(providers.weather.enabled ? [fr.weather.sent] : [])];
+  const confidentialite = [frExplorateur.privacy, frExplorateur.privacyMore, ...t.confidentialite, ...(providers.weather.enabled ? [fr.weather.sent] : [])];
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Lire une trace GPX", path: "/fr/outils/gpx" }])} />

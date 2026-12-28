@@ -1,19 +1,23 @@
 "use client";
 
+import { trackOrderNotice } from "@/features/itineraires/logique/warning";
 import { Fold } from "@/ui/composants/Fold";
 import { More } from "@/ui/composants/More";
 import type { ReactNode } from "react";
 import { Icon } from "@/ui/composants/Icon";
 import type { ParsedGpx, RouteOrigin } from "@/shared/gpx/types";
-import { isOld, routeWarning, sourceDay } from "@/features/itineraires/logique/routes";
+import { isOld, routeWarning, sourceDay, isDatedLayer, modifiedLabel } from "@/features/itineraires/logique/routes";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import type { ProfileSample } from "@/shared/trace/profile";
 import type { TrackStats } from "@/shared/trace/stats";
 import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frAvalanche } from "@/shared/i18n/fr-avalanche";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 import { ElevationProfile } from "./ElevationProfile";
 
 const t = fr.routes;
-const t2 = fr.traceStart;
+const t2 = frExplorateur.traceStart;
 
 /**
  * D'où vient un tracé d'itinéraire en ligne : l'avertissement, toujours là et jamais refermable,
@@ -26,14 +30,15 @@ export function RouteOriginNotice({ origin }: { origin: RouteOrigin }) {
     <div className="stack" role="group" aria-label={t.originTitle}>
       <p className="notice notice-warn">{routeWarning(origin.source)}</p>
       <p className="hint">
-        {modified ? t.modified[origin.source](modified) : t.noDate}
+        {modified ? modifiedLabel(origin.source, origin.id, modified) : t.noDate}
         {isOld(origin.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}
-        {modified && (origin.source === "ch" || origin.source === "osm-way") && <>. {t.notSurvey}</>}
+        {modified && isDatedLayer(origin.source) && <>. {t.notSurvey}</>}
       </p>
       {origin.cut && <p className="notice">{t.cut}</p>}
       {origin.gaps && <p className="notice">{t.gaps}</p>}
+      {trackOrderNotice(origin.source, origin.unordered) && <p className="notice">{trackOrderNotice(origin.source, origin.unordered)}</p>}
       <ul className="route-links">
-        <li><a href={origin.source === "c2c" ? origin.licence.attributionUrl : origin.pageUrl} target="_blank" rel="noopener">{t.attribution[origin.source]}</a></li>
+        <li><a href={origin.source === "c2c" ? origin.licence.attributionUrl : origin.pageUrl} target="_blank" rel="noopener">{origin.source === "off" ? origin.licence.name : t.attribution[origin.source]}</a></li>
         <li><a href={origin.pageUrl} target="_blank" rel="noopener">{t.page[origin.source]}</a></li>
       </ul>
     </div>
@@ -142,7 +147,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
             </div>
             {routes}
           </div>
-          {track.demo ? <p className="notice notice-warn">{fr.demoNotice}</p> : <p role="status" className="notice">{elevated ? fr.draw.elevated : onResume ? fr.draw.done : fr.imported}</p>}
+          {track.demo ? <p className="notice notice-warn">{frAtelier.demoNotice}</p> : <p role="status" className="notice">{elevated ? frExplorateur.draw.elevated : onResume ? frExplorateur.draw.done : frExplorateur.imported}</p>}
           {track.gpx.origin && <RouteOriginNotice origin={track.gpx.origin} />}
           <dl className="stats">
             <div><dt>Distance <small className="pill">calculée</small></dt><dd data-testid="stat-distance">{formatDistance(track.stats.distanceM)}</dd></div>
@@ -154,7 +159,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
             ? <ElevationProfile samples={track.samples} cursor={cursor} onCursor={onCursor} relief={elevated || reliefAltitudes} detail={detail} />
             : detail(null)}
           {bulletin && (
-            <Fold title={fr.bulletinCrossing.title} open={isOpen("bulletin")} onToggle={() => onToggle("bulletin")}>{bulletin}</Fold>
+            <Fold title={frAvalanche.bulletinCrossing.title} open={isOpen("bulletin")} onToggle={() => onToggle("bulletin")}>{bulletin}</Fold>
           )}
           <p className="hint">
             {track.stats.pointCount.toLocaleString("fr-FR")} points, {track.stats.segmentCount} segment{track.stats.segmentCount > 1 ? "s" : ""}.
@@ -163,7 +168,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
           {track.gpx.warnings.length > 0 && (
             <ul className="warnings" aria-label="À savoir sur ce fichier">
               {track.gpx.warnings.map((warning) => (
-                <li key={warning.code}>{fr.gpxWarnings[warning.code]}{warning.count ? ` (${warning.count})` : ""}</li>
+                <li key={warning.code}>{frAtelier.gpxWarnings[warning.code]}{warning.count ? ` (${warning.count})` : ""}</li>
               ))}
             </ul>
           )}
@@ -171,8 +176,8 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
           {onElevate && (
             <>
               {elevateError && <p role="alert" className="notice notice-warn">{elevateError}</p>}
-              <button type="button" className="button" onClick={onElevate} disabled={elevating}>{elevating ? fr.draw.elevating : fr.draw.elevate}</button>
-              <p className="hint">{fr.draw.elevateHint}</p>
+              <button type="button" className="button" onClick={onElevate} disabled={elevating}>{elevating ? frExplorateur.draw.elevating : frExplorateur.draw.elevate}</button>
+              <p className="hint">{frExplorateur.draw.elevateHint}</p>
             </>
           )}
           <div className="row">
@@ -193,9 +198,9 @@ export function TraceFooter({ busy, onDemo, onPlaces }: { busy: boolean; onDemo?
     <div className="stack">
       <div className="row">
         {onDemo && <button type="button" className="button" onClick={onDemo} disabled={busy}>Essayer avec une trace fictive</button>}
-        <button type="button" className="button button-quiet explore-link" onClick={onPlaces}>{fr.explore.openLong}</button>
+        <button type="button" className="button button-quiet explore-link" onClick={onPlaces}>{frExplorateur.explore.openLong}</button>
       </div>
-      {onDemo && <p className="hint">{fr.privacy} <More label="Ce qui part, et ce qui reste">{fr.privacyMore}</More></p>}
+      {onDemo && <p className="hint">{frExplorateur.privacy} <More label="Ce qui part, et ce qui reste">{frExplorateur.privacyMore}</More></p>}
     </div>
   );
 }

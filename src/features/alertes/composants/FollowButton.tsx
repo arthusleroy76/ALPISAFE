@@ -4,10 +4,10 @@ import { useState } from "react";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { FollowMassif } from "@/features/alertes/composants/FollowMassif";
 import { More } from "@/ui/composants/More";
-import { fr } from "@/shared/i18n/fr";
+import { frCompte } from "@/shared/i18n/fr-compte";
 import { getFollows, setFollow, stopFollow, useFollows } from "@/features/alertes/donnees/follow-store";
 
-const t = fr.alerts;
+const t = frCompte.alerts;
 
 /** « Suivre les changements » : la sortie gardée est comparée à chaque ouverture du site. Rien n'est demandé avant le clic. */
 export function FollowButton({ outing }: { outing: SavedOuting }) {

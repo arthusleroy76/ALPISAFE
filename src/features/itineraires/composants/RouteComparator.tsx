@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { daySummary, forecastDates, lengthOf, routeKey, type DaySummary, type Span } from "@/features/itineraires/logique/route-compare";
 import type { RouteDetails, RouteSummary } from "@/features/itineraires/logique/c2c";
 import { outingsUrlOf, pageUrlOf, SKITOUR_OUTINGS_URL } from "@/shared/validation/links";
-import { isOld, routeWarning, sourceDay } from "@/features/itineraires/logique/routes";
+import { isOld, routeWarning, sourceDay, modifiedLabel } from "@/features/itineraires/logique/routes";
+import { officialCredits } from "@/features/itineraires/logique/official-sets";
+import { PublicCredits } from "./PublicCredits";
 import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { formatAmount, formatMoment, formatWhole } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { fr } from "@/shared/i18n/fr";
@@ -146,7 +148,7 @@ export default function RouteComparator({ routes, details, onBack }: {
             </tr>
           </thead>
           <tbody>
-            {row(t.rows.source, (route) => fr.routes.sources[route.source])}
+            {row(t.rows.source, (route) => route.publisher ?? fr.routes.sources[route.source])}
             {row(t.rows.activity, (route) => route.activities.map((a) => fr.routes.activities[a] ?? a.replaceAll("_", " ")).join(", ") || t.missing)}
             {row(t.rows.grade, (route, sheet) => {
               const { grades } = sheet ?? route;
@@ -159,9 +161,9 @@ export default function RouteComparator({ routes, details, onBack }: {
               return length ? <>{formatDistance(length.meters)}<small>{t.lengthFrom[length.from]}{length.partial && ` ; ${t.lengthPartial}`}{length.computed && ` ; ${t.lengthComputed(formatDistance(length.computed.meters))}${length.computed.partial ? ` ; ${t.lengthPartial}` : ""}`}{route.source === "osm-way" && ` ; ${routeFacts.oneWay}`}</small></> : t.missing;
             })}
             {fromSheet(t.rows.orientation, (sheet) => sheet.orientations?.map((o) => t.orientations[o] ?? o).join(", ") || t.missing)}
-            {fromSheet(t.rows.modified, (sheet) => {
+            {fromSheet(routes.some((route) => route.source === "off") ? t.rows.sourceDate : t.rows.modified, (sheet) => {
               const day = sourceDay(sheet.modified);
-              return day ? <>{day}{isOld(sheet.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}</> : t.missing;
+              return day ? <>{sheet.source === "off" ? modifiedLabel("off", sheet.id, day) : day}{isOld(sheet.modified, thisYear) && <> (<strong className="pill">{t.old}</strong>)</>}</> : t.missing;
             })}
             {received && (
               <>
@@ -190,6 +192,7 @@ export default function RouteComparator({ routes, details, onBack }: {
           </tbody>
         </table>
       </div>
+      <PublicCredits credits={officialCredits(routes)} />
       {routes.some((route) => route.source === "osm-way" && route.grades.length > 0) && <p className="hint">{fr.routes.contributedGrade}</p>}
       {routes.some((route) => {
         const sheet = sheets[routeKey(route)];

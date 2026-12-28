@@ -28,6 +28,12 @@ describe("politique de sécurité du contenu (CSP)", () => {
     expect(off["connect-src"].join(" ")).not.toContain("data.geo.admin.ch");
   });
 
+  it("ouvre les départs suisses aux demandes, et les ferme quand la source est coupée", () => {
+    expect(policy["connect-src"]).toContain("https://transport.opendata.ch");
+    const off = directives(contentSecurityPolicy(createProviders({ NEXT_PUBLIC_TRANSPORT_CH_URL: "off" }), { dev: false }));
+    expect(off["connect-src"]).not.toContain("https://transport.opendata.ch");
+  });
+
   it("n'autorise eval qu'en développement", () => {
     expect(policy["script-src"]).not.toContain("'unsafe-eval'");
     expect(directives(contentSecurityPolicy(providers, { dev: true }))["script-src"]).toContain("'unsafe-eval'");

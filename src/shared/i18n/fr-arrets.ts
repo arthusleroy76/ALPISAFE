@@ -41,6 +41,17 @@ export const frStops = {
   networks: (names: string[]) => `Réseau : ${names.join(", ")}`,
   operators: (names: string[]) => `Exploitant : ${names.join(", ")}`,
   site: "Site déclaré (arrêt ou ligne)",
+  linePage: {
+    /** `rank` : [rang, total] quand plusieurs fiches portent les mêmes lignes. */
+    before: (lines: string[], rank?: [number, number]) =>
+      `${lines.length > 1 ? "Fiche des lignes" : "Fiche de la ligne"} ${lines.join(", ")}${rank ? ` (${rank[0]} sur ${rank[1]})` : ""}`,
+    after: ", déclarée dans OpenStreetMap : vérifie ses dates.",
+  },
+  linePages: (n: number) => `Fiches des lignes (${n})`,
+  departures: "Départs du jour",
+  departuresFor: (name: string) => `Départs du jour : ${name}`,
+  departuresLoading: "Chargement…",
+  departuresMissing: "Ce bloc n’a pas pu être chargé. Vérifie ta connexion, puis recharge la page.",
   link: "Voir ou corriger dans OpenStreetMap",
-  limits: "OpenStreetMap déclare des arrêts, pas d’horaires : rien ne dit qu’un véhicule passe le jour de ta sortie. Une navette saisonnière ou un bus des neiges peut manquer, une remontée peut être fermée. Les lignes de train ne sont souvent pas rattachées à la gare dans OpenStreetMap. La distance est à vol d’oiseau : elle ne suit pas le chemin.",
+  limits: "OpenStreetMap déclare des arrêts, pas d’horaires : rien ne dit qu’un véhicule passe le jour de ta sortie. Les départs ne sont affichés que pour la Suisse. Une navette saisonnière ou un bus des neiges peut manquer, une remontée peut être fermée. Les lignes de train ne sont souvent pas rattachées à la gare dans OpenStreetMap. La distance est à vol d’oiseau : elle ne suit pas le chemin.",
 };

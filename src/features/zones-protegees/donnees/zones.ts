@@ -1,5 +1,5 @@
 import { firstContact, type Segments } from "@/features/zones-protegees/logique/geometry";
-import { parseBolzano, parseDistricts, parseFrenchWfs, parseShooting, parseVorarlberg, type FrenchWfsLayer } from "@/features/zones-protegees/logique/layers";
+import { parseBolzano, parseDistricts, parseFrenchWfs, parseShooting, parseSpain, parseVorarlberg, type FrenchWfsLayer } from "@/features/zones-protegees/logique/layers";
 import {
   AREA_BOUNDS, SOURCE_IDS, areaOf, isPath, overlaps, parseFrench, parseSwiss, touched, traceBounds,
   type Bounds, type Candidate, type Candidates, type SourceId, type TouchedZone,
@@ -32,9 +32,9 @@ const FRENCH_LIMIT = 1000;
 const VORARLBERG_RELAY = "/api/zones/vorarlberg";
 
 export function createZones({ provider = configured.zones, fetcher = fetch, timeoutMs = 30_000 }: Options = {}) {
-  const json = async (url: string) => {
+  const json = async (url: string, cache: RequestCache = "no-store") => {
     // La Géoplateforme autorise 21 jours de cache : sans « no-store », une couche périmée reviendrait sans le dire.
-    const response = await fetcher(url, { credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+    const response = await fetcher(url, { credentials: "omit", cache, signal: AbortSignal.timeout(timeoutMs) });
     if (!response.ok) throw new Error(`Réponse ${response.status}`);
     return object(await response.json());
   };
@@ -92,6 +92,9 @@ export function createZones({ provider = configured.zones, fetcher = fetch, time
     return readable(Array.isArray(features) ? parseBolzano(features) : null);
   };
 
+  /** Fichier servi par AlpiSafe, revalidé à chaque demande : rien de la trace n'est envoyé. */
+  const spain = async () => readable(parseSpain(await json(provider.spain.url, "no-cache")));
+
   type Reader = (box: Bounds) => Promise<Candidates | null>;
   const swiss = (layer: string, parse: (results: unknown[]) => Candidates | null): Reader => async (box) => {
     const results = await swissResults(layer, box);
@@ -108,6 +111,7 @@ export function createZones({ provider = configured.zones, fetcher = fetch, time
     "ch-tirs": [provider.ch, swiss("ch.vbs.schiessanzeigen", (results) => readable(parseShooting(results)))],
     "at-vorarlberg": [provider.vorarlberg, vorarlberg],
     "it-bolzano": [provider.bolzano, bolzano],
+    "es-enp": [provider.spain, spain],
   };
 
   const without = (status: SourceAnswer["status"]): SourceAnswer => ({ status, zones: [], hidden: false });

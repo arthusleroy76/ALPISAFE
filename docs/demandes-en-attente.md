@@ -32,6 +32,11 @@ Toutes dans `demandes-autorisation.md`. À relire, compléter entre crochets, en
 | 2.9 | Clubs, gardiens et parcs (**aucune envoyée**, 25/12/2026) | Ouverture, gardiennage et local d'hiver des refuges ; licence des listes | dossier `partenaires/README.md`, avec l'ordre d'envoi |
 | 2.10 | Land Tirol (opendata@tirol.gv.at, **non envoyée**, 28/12/2026) | Courriel d'information sur l'adresse de l'application, demandé par les conditions du Land (https://www.tirol.gv.at/data/nutzungsbedingungen/) ; licence à confirmer : CC0 sur la fiche data.gv.at des zones de repos, CC BY 4.0 avec clauses ajoutées sur la page du Land. Vérifier au passage la mention demandée pour les stations du Tyrol, déjà branchées | Zones de repos et de protection du Tyrol dans « Zones protégées » |
 
+Lettres à rédiger (aucun brouillon, 28/12/2026) :
+
+- Land Salzbourg : licence et date du fichier des zones protégées (la fiche du jeu ne porte pas la licence, le fichier date du 06/03/2020), pour les zones protégées de Salzbourg.
+- Région de Vénétie : licence de la couche des parcs et réserves (la règle générale du géoportail ne la couvre pas et sa fiche répondait 500), pour les parcs de Vénétie.
+
 ## 3. Achats ou services à choisir avant l'ouverture publique
 
 Aucun achat ne se fait sans ton accord, montant compris.
@@ -60,6 +65,11 @@ Aucun achat ne se fait sans ton accord, montant compris.
 | 4.14 | Haut-Adige : confirmer par courriel à l'Ufficio Idrologia e dighe de la province de Bolzano que les services WFS du catasto (CC0, 1997 à 2023) peuvent être interrogés par une application publique. Facultatif tant que le Zenodo suffit |
 | 4.15 | Avalanche en France (24/12/2026) : ajouter ou non les stations automatiques heure par heure (proposition 4 de `avalanche-france-couverture.md`) ; les quatre autres sont choisies |
 | 4.16 | Routes et cols (28/12/2026) : écrire à Bison Futé (contact du site `bison-fute.gouv.fr`) : « Le fichier des évènements du réseau routier national non concédé contient aussi des fermetures de routes départementales de Savoie. La Licence Ouverte 2.0 annoncée les couvre-t-elle, et quelle mention citer ? » En attendant, elles sont affichées avec leur émetteur ; en cas de refus, les retirer du relais. Rien n'est envoyé |
+| 4.17 | Quatre liens de la page des sites (28/12/2026) à ouvrir une fois à la main, car la lecture automatique n'a pas pu les confirmer : https://www.openrunner.com/, https://www.vorarlberg.at/lawine, https://www.meteo.ad/estatneu et https://www.regione.vda.it/trasporti/. Un lien mort se retire dans le registre des sites |
+| 4.18 | Catalogne (28/12/2026) : ouvrir la page de licence donnée par la fiche des cars interurbains (`bca2-b4i3`) et confirmer que la « Llicència oberta d'ús d'informació - Catalunya » couvre ce jeu, usage commercial compris. En attendant, Mou-te reste un lien |
+| 4.19 | Espagne, incidents routiers de la DGT (28/12/2026) : la fiche du point d'accès national répondait 503, sa licence n'est pas lue. L'ouvrir et la noter dans `sources-et-licences.md` avant tout branchement. En attendant, la DGT reste un lien |
+| 4.20 | Navarre, incidents routiers (28/12/2026) : ouvrir dans un navigateur https://gobiernoabierto.navarra.es/es/aviso-legal et vérifier qu'aucune clause ne contredit la licence CC BY 4.0 annoncée sur la page du jeu (usage commercial, redistribution, mention à citer). La lecture directe a échoué : seule une copie d'Internet Archive du 10/05/2026 a été lue. En attendant, le site affiche les incidents avec « Fuente de los datos: Gobierno de Navarra » et la licence ; la source se coupe avec `NAVARRA_ROADS_URL=off` |
+| 4.21 | Horaires hors de Suisse (28/12/2026). Des fichiers GTFS ouverts existent pour Chamonix Mobilité et Zou! Proximité (Licence Ouverte 2.0) et pour le Tyrol du Sud (CC0 lu dans la métadonnée seulement, conditions à lire) : ils donneraient les départs près de ces vallées, sans envoyer de position à un tiers. Il faudrait une préparation chaque nuit par GitHub Actions et une publication par GitHub Pages : à activer dans les réglages du dépôt (« Pages », source « GitHub Actions ») après ton accord. À savoir : `static.data.gouv.fr/resources` et `www.data.gouv.fr/api/1/datasets/r/` sont interdits aux robots par leur `robots.txt`, l'automate ne peut pas les utiliser. Veux-tu ce lot ? |
 
 Réglé le 11/12/2026, à la question « Tu valides les couleurs des orientations et des pentes calculées (4.8, 4.9) ? », réponse « Oui, je valide » : orientations en bleus et verts d'eau (nord sombre, sud pâle) ; pentes calculées avec les classes et couleurs de l'IGN. Le 14/12, à la question « Tu gardes 25° pour les orientations et le zoom 12 pour les pentes calculées ? », réponse « Oui, garde-les » : seuils gardés.
 

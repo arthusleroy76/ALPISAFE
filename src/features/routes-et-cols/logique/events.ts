@@ -20,13 +20,15 @@ export type NatureKey =
 
 export type RoadEvent = {
   id: string;
-  source: "bison" | "bolzano";
+  source: "bison" | "bolzano" | "navarre";
   natures: NatureKey[];
   road: string | null;
   place: string | null;
   /** Textes de l'émetteur, dans sa langue, un paragraphe chacun. */
   text: string[];
-  lang: "fr" | "it" | "de";
+  lang: "fr" | "it" | "de" | "es";
+  /** Valeurs de liste fermée de l’émetteur, telles quelles : la traduction est faite à l’affichage. */
+  terms?: string[];
   start: number | null;
   /** Instant après lequel l'événement est fini ; `null` : aucune fin publiée. */
   end: number | null;
@@ -63,10 +65,14 @@ const CLOSED = /chius|gesperrt|sperre/i;
 const isLongStanding = (event: RoadEvent, now: number) =>
   event.source === "bolzano" && event.end === null && event.start !== null && event.start < now - YEAR_MS && !event.natures.some((nature) => CLOSURES.includes(nature)) && !event.text.some((paragraph) => CLOSED.test(paragraph));
 
+/** La Navarre date l'incident du jour, sans heure utile : il n'est « prévu » qu'à partir du lendemain, minuit à Madrid compris. */
+const DAY_ONLY_MARGIN_MS = 14 * 3_600_000;
+const isPlanned = (event: RoadEvent, now: number) => event.start !== null && event.start - (event.source === "navarre" ? DAY_ONLY_MARGIN_MS : 0) > now;
+
 export function nearbyEvents(events: RoadEvent[], from: LatLng, now: number): NearbyEvent[] {
   return events
     .filter((event) => !isOver(event, now))
-    .map((event) => ({ ...event, distanceM: Math.min(...event.points.map((point) => distanceM(from, point))), planned: event.start !== null && event.start > now }))
+    .map((event) => ({ ...event, distanceM: Math.min(...event.points.map((point) => distanceM(from, point))), planned: isPlanned(event, now) }))
     .filter((event) => event.distanceM <= RADIUS_KM * 1000)
     .sort((a, b) => Number(isLongStanding(a, now)) - Number(isLongStanding(b, now)) || a.distanceM - b.distanceM);
 }
@@ -79,13 +85,34 @@ export function fileAge(publishedAt: number, now: number): "fresh" | "old" | "hi
 /** La province de Bolzano, élargie d'environ le rayon de recherche. */
 const BOLZANO = { south: 45.95, north: 47.37, west: 9.99, east: 12.87 };
 
-export type Sectors = { france: boolean; bolzano: boolean };
+/** La Navarre, élargie d'environ le rayon de recherche. */
+const NAVARRE = { south: 41.63, north: 43.59, west: -2.87, east: -0.35 };
+
+/** Sud, ouest, nord, est : les carreaux du fichier des cols (Alpes hors de France, Pyrénées espagnoles, Andorre), 2 km de recouvrement. */
+export const COLS_TILES: [number, number, number, number][] = [
+  [43.78, 6.48, 45.22, 8.32],
+  [45.18, 5.98, 46.52, 8.02], [45.18, 7.98, 46.52, 10.02], [45.18, 9.98, 46.52, 12.02], [45.18, 11.98, 46.52, 14.02], [45.18, 13.98, 46.52, 15.02],
+  [46.48, 5.98, 48.02, 8.02], [46.48, 7.98, 48.02, 10.02], [46.48, 9.98, 48.02, 12.02], [46.48, 11.98, 48.02, 14.02], [46.48, 13.98, 48.02, 16.52],
+  [41.88, -2.02, 43.37, 0.52], [41.88, 0.48, 43.37, 3.32],
+];
+
+/** `osmPartial` : une partie du rayon, hors de France, sort de l'emprise du fichier. */
+export type Sectors = { france: boolean; bolzano: boolean; navarre: boolean; osm: boolean; osmPartial: boolean };
+
+const inTiles = ({ lat, lng }: LatLng) => COLS_TILES.some(([south, west, north, east]) => lat >= south && lat <= north && lng >= west && lng <= east);
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
+const BEARINGS = 16;
 
 /** Sources à interroger : la France si le point ou son voisinage y touche, pour ne pas perdre l'autre côté d'un col frontière. */
 export function sectorsFor({ lat, lng }: LatLng): Sectors {
   const dLat = RADIUS_KM / 111;
   const dLng = dLat / Math.cos((lat * Math.PI) / 180);
-  const france = [-1, 0, 1].some((y) => [-1, 0, 1].some((x) => isInIgnCoverage(lng + x * dLng, lat + y * dLat)));
-  const bolzano = lat >= BOLZANO.south && lat <= BOLZANO.north && lng >= BOLZANO.west && lng <= BOLZANO.east;
-  return { france, bolzano };
+  const around = [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((x) => isInIgnCoverage(lng + x * dLng, lat + y * dLat)));
+  const within = (box: typeof BOLZANO) => lat >= box.south && lat <= box.north && lng >= box.west && lng <= box.east;
+  // Restrictions d'OpenStreetMap : dès que le cercle touche un carreau et déborde de la France, dont le côté est écarté du fichier.
+  const touches = COLS_TILES.some(([south, west, north, east]) => distanceM({ lat, lng }, { lat: clamp(lat, south, north), lng: clamp(lng, west, east) }) <= RADIUS_KM * 1000);
+  const osm = touches && around.includes(false);
+  const ring = Array.from({ length: BEARINGS }, (_, i) => (2 * Math.PI * i) / BEARINGS).map((angle) => ({ lat: lat + dLat * Math.cos(angle), lng: lng + dLng * Math.sin(angle) }));
+  const osmPartial = osm && ring.some((point) => !inTiles(point) && !isInIgnCoverage(point.lng, point.lat));
+  return { france: around.includes(true), bolzano: within(BOLZANO), navarre: within(NAVARRE), osm, osmPartial };
 }

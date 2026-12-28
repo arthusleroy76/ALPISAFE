@@ -2,11 +2,11 @@
 
 import { useRef, useState } from "react";
 import { SHARE_DURATIONS, shareUrl } from "@/features/partage-gps/logique/share";
-import { fr } from "@/shared/i18n/fr";
+import { frSuivi } from "@/shared/i18n/fr-suivi";
 import { useLiveShare, type LiveShare, type ShareFormResult } from "./useLiveShare";
 import type { LiveTrack } from "./useLiveTrack";
 
-const t = fr.partage;
+const t = frSuivi.partage;
 
 const errorText = (result: Extract<ShareFormResult, { ok: false }>): string => {
   if (result.error === "invalid-link") return result.field === "livetrack" ? t.livetrackInvalid : t.mapshareInvalid;

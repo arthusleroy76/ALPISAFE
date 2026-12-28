@@ -1,0 +1,4 @@
+.departure-list { list-style: none; margin: 0; padding: 0; }
+/* La liste est dans un arrêt de `.parking-list`, dont les lignes sont des grilles : ici, une phrase par passage. */
+.departure-list li, .parking-list .departure-list li { display: block; padding-block: .35rem; font-variant-numeric: tabular-nums; }
+.parking-list .departure-toggle { justify-self: start; }

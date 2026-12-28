@@ -1,7 +1,7 @@
 import { WEATHER_LAYERS, type WeatherLayerId } from "@/features/meteo-avalanches/meteo/logique/layers";
 import type { LayerGroupId, LayerVisibility } from "@/features/carte/style/layers";
 import { providers } from "@/shared/providers";
-import { fr } from "@/shared/i18n/fr";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 import { swissTexts } from "@/shared/i18n/fr-swiss";
 
 export type ShownLayer = { id: LayerGroupId | "weather" | "pistes" | "photo"; label: string };
@@ -23,7 +23,7 @@ export function shownLayers({ layers, slopesAvailable, aspectsAvailable, weather
     aspectsAvailable && layers.aspects && { id: "aspects", label: "Orientation des versants (calculée)" },
     layers.glacierOutlines1973 && { id: "glacierOutlines1973", label: "Contours des glaciers en 1973 (Suisse)" },
     layers.glacierOutlines2023 && { id: "glacierOutlines2023", label: "Contours des glaciers en 2023 (Suisse)" },
-    pistes && { id: "pistes", label: fr.explore.skiPistes },
+    pistes && { id: "pistes", label: frExplorateur.explore.skiPistes },
   ];
   return added.filter((layer) => layer !== false);
 }

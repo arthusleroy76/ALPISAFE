@@ -43,9 +43,17 @@ export function useRoutes() {
     setComparing(false);
     setSearch({ step: "asking" });
     const area = areaAround(center);
-    const answer = await client.list(area.center, activity);
+    await ask(request, area, activity);
+  };
+  /** La liste dès les premières réponses ; les sources lentes la complètent ensuite. */
+  const ask = async (request: number, area: Area, activity: RouteActivity | "") => {
+    let more: RoutesList | null = null;
+    const answer = await client.list(area.center, activity, (next) => {
+      more = next;
+      if (request === latest.current.search) setSearch((shown) => (shown.step === "found" ? { ...shown, answer: next } : shown));
+    });
     if (request !== latest.current.search) return;
-    setSearch({ step: "found", area, activity, answer });
+    setSearch({ step: "found", area, activity, answer: more ?? answer });
   };
   /** Même zone, même activité : seules les sources qui ont manqué repartent (les autres sont gardées), la fiche ouverte reste. */
   const refresh = async () => {
@@ -53,9 +61,7 @@ export function useRoutes() {
     const request = (latest.current.search += 1);
     const { area, activity } = search;
     setSearch({ ...search, refreshing: true });
-    const answer = await client.list(area.center, activity);
-    if (request !== latest.current.search) return;
-    setSearch({ step: "found", area, activity, answer });
+    await ask(request, area, activity);
   };
   /** `null` : une autre fiche a été demandée ou celle-ci fermée entre-temps. */
   const openInArea = async (route: RouteSummary, area: Area): Promise<RouteSheet | null> => {

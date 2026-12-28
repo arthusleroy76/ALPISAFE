@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/shared/seo/JsonLd";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
-import { fr } from "@/shared/i18n/fr";
+import { frCompte } from "@/shared/i18n/fr-compte";
 import { providers } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 import { CompteClient } from "@/features/comptes/composants/CompteClient";
 
-const t = fr.compte;
+const t = frCompte.compte;
 
 export const metadata: Metadata = {
   ...pageMetadata({ path: "/fr/compte", title: t.title, description: t.lede }),

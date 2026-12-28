@@ -4,7 +4,7 @@ import { Icon } from "@/ui/composants/Icon";
 import { CHECKPOINT_NAME_MAX } from "@/features/preparation-sorties/logique/sortie/checkpoints";
 import { DRAFT_MAX, draftDistanceM, nameDraftPoint, removeDraftPoint, type DraftPoint } from "@/features/preparation-sorties/logique/sortie/draw";
 import { formatDistance } from "@/shared/trace/format";
-import { fr } from "@/shared/i18n/fr";
+import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 
 export function DrawPanel({ points, replaces, error, onChange, onAddCenter, onFinish, onCancel }: {
   points: DraftPoint[];
@@ -21,13 +21,13 @@ export function DrawPanel({ points, replaces, error, onChange, onAddCenter, onFi
     <section aria-labelledby="draw-title" className="stack">
       <h2 id="draw-title">Tracé en cours</h2>
       {error && <p role="alert" className="notice notice-warn">{error}</p>}
-      <p className="notice notice-warn">{fr.draw.straight}</p>
-      <p className="hint">{fr.draw.how}</p>
+      <p className="notice notice-warn">{frExplorateur.draw.straight}</p>
+      <p className="hint">{frExplorateur.draw.how}</p>
       <div className="row">
         <button type="button" className="button" onClick={onAddCenter} disabled={full}><Icon name="plus" /><span>Ajouter le centre de la carte</span></button>
         <button type="button" className="button" onClick={() => onChange(points.slice(0, -1))} disabled={!points.length}>Annuler le dernier point</button>
       </div>
-      {full && <p role="status" className="notice">{fr.draw.full(DRAFT_MAX)}</p>}
+      {full && <p role="status" className="notice">{frExplorateur.draw.full(DRAFT_MAX)}</p>}
       <p role="status" className="result">
         {points.length} {points.length > 1 ? "points" : "point"} · en lignes droites <strong data-testid="draft-distance">{formatDistance(draftDistanceM(points))}</strong>
       </p>
@@ -47,7 +47,7 @@ export function DrawPanel({ points, replaces, error, onChange, onAddCenter, onFi
           ))}
         </ol>
       )}
-      {replaces && <p className="hint">{fr.draw.replaces}</p>}
+      {replaces && <p className="hint">{frExplorateur.draw.replaces}</p>}
       <div className="row">
         <button type="button" className="button button-primary" onClick={onFinish} disabled={points.length < 2}>Terminer le tracé</button>
         <button type="button" className="button button-quiet" onClick={onCancel}>Abandonner</button>

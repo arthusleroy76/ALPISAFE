@@ -64,6 +64,8 @@ export type Providers = {
   ignRoads: { enabled: boolean; url: string };
   /** Annonces routières de la province de Bolzano, lues en entier par le navigateur : aucune coordonnée ne part. */
   bolzanoRoads: { enabled: boolean; url: string };
+  /** Départs suisses (transport.opendata.ch), lus par le navigateur au clic : la position d'un arrêt lui est envoyée. */
+  departures: { enabled: boolean; url: string };
   /** Itinéraires en ligne. camptocamp est relayé par le serveur d'AlpiSafe : le rectangle cherché lui est envoyé, seulement à la demande. */
   routes: {
     c2c: { enabled: boolean; url: string };
@@ -71,9 +73,13 @@ export type Providers = {
     osm: { enabled: boolean; url: string; fallbacks?: string[] };
     /** La Suisse à pied et les fermetures des chemins suisses (geo.admin.ch), lues par le navigateur. */
     ch: { enabled: boolean; url: string };
+    /** Sentiers officiels : Chemins des Parcs et Haute-Garonne lus par le serveur, GR 11 de Navarre en fichier du site. */
+    paca?: { enabled: boolean; url: string };
+    hg?: { enabled: boolean; url: string };
+    nav?: { enabled: boolean; url: string };
   };
   /** Zones protégées d'une trace : le rectangle qui l'entoure est envoyé à ces services, seulement à la demande. */
-  zones: Record<"ch" | "fr" | "frWfs" | "vorarlberg" | "bolzano", { enabled: boolean; url: string }>;
+  zones: Record<"ch" | "fr" | "frWfs" | "vorarlberg" | "bolzano" | "spain", { enabled: boolean; url: string }>;
   /** Recherche de lieux : le texte tapé est envoyé au service choisi, seulement à la demande. */
   search: Record<"ign" | "osm", { enabled: boolean; url: string }>;
   /** Couches météo animées du DWD (WMS) : éteintes par défaut, demandées seulement au choix d'une couche. */
@@ -144,8 +150,12 @@ const DEFAULT_FR_ZONES_WFS = "https://data.geopf.fr/wfs/ows";
 const DEFAULT_VORARLBERG_ZONES = "https://vogis.cnv.at/geoserver/ows";
 const DEFAULT_BOLZANO_ZONES = "https://geoservices1.civis.bz.it/geoserver/p_bz-TerritorialPlans/ows";
 
+const DEFAULT_TRANSPORT_CH = "https://transport.opendata.ch/v1";
+
 const DEFAULT_BISON_FUTE = "https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/Evenementiel-DIR/grt/RRN/content.xml";
 const DEFAULT_IGN_WFS = "https://data.geopf.fr/wfs/ows";
+/** Fichier préparé par `scripts/espaces-espagne.mjs`, servi par AlpiSafe. */
+const DEFAULT_SPAIN_ZONES = "/zones/pyrenees-espagne.json";
 const DEFAULT_BOLZANO_ROADS = "https://tourism.api.opendatahub.com/v1/Announcement";
 
 const DEFAULT_SLF_BULLETIN = "https://aws.slf.ch/api/bulletin/caaml/v5/fr/geojson";
@@ -287,10 +297,14 @@ export function createProviders(env: Record<string, string | undefined>): Provid
     bisonFute: service(env.NEXT_PUBLIC_BISON_FUTE_URL || DEFAULT_BISON_FUTE),
     ignRoads: service(env.NEXT_PUBLIC_IGN_WFS_URL || DEFAULT_IGN_WFS),
     bolzanoRoads: service(env.NEXT_PUBLIC_BOLZANO_ROADS_URL || DEFAULT_BOLZANO_ROADS),
+    departures: service(env.NEXT_PUBLIC_TRANSPORT_CH_URL || DEFAULT_TRANSPORT_CH),
     routes: {
       c2c: service(env.NEXT_PUBLIC_C2C_URL || DEFAULT_C2C),
       osm: chained(env.NEXT_PUBLIC_OVERPASS_URL || DEFAULT_OVERPASS),
       ch: service(env.NEXT_PUBLIC_SWISS_ROUTES_URL || DEFAULT_SWISS_ZONES),
+      paca: service(env.NEXT_PUBLIC_PACA_ROUTES_URL || "https://www.datasud.fr/geoserver/parcs-naturels-regionaux-de-provence-alpes-cote-dazur/ows"),
+      hg: service(env.NEXT_PUBLIC_HG_ROUTES_URL || "https://data.haute-garonne.fr/api/explore/v2.1/catalog/datasets/itineraires-promenades-randonnees-haute-garonne"),
+      nav: service(env.NEXT_PUBLIC_NAVARRE_ROUTES_URL || "/data/sentiers-officiels/navarre-gr11.json"),
     },
     zones: {
       ch: service(env.NEXT_PUBLIC_SWISS_ZONES_URL || DEFAULT_SWISS_ZONES),
@@ -298,6 +312,7 @@ export function createProviders(env: Record<string, string | undefined>): Provid
       frWfs: service(env.NEXT_PUBLIC_FR_ZONES_WFS_URL || DEFAULT_FR_ZONES_WFS),
       vorarlberg: service(env.NEXT_PUBLIC_VORARLBERG_ZONES_URL || DEFAULT_VORARLBERG_ZONES),
       bolzano: service(env.NEXT_PUBLIC_BOLZANO_ZONES_URL || DEFAULT_BOLZANO_ZONES),
+      spain: service(env.NEXT_PUBLIC_SPAIN_ZONES_URL || DEFAULT_SPAIN_ZONES),
     },
     search: {
       ign: service(env.NEXT_PUBLIC_IGN_SEARCH_URL || DEFAULT_IGN_SEARCH),
@@ -363,6 +378,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_BISON_FUTE_URL: process.env.NEXT_PUBLIC_BISON_FUTE_URL,
   NEXT_PUBLIC_IGN_WFS_URL: process.env.NEXT_PUBLIC_IGN_WFS_URL,
   NEXT_PUBLIC_BOLZANO_ROADS_URL: process.env.NEXT_PUBLIC_BOLZANO_ROADS_URL,
+  NEXT_PUBLIC_TRANSPORT_CH_URL: process.env.NEXT_PUBLIC_TRANSPORT_CH_URL,
   NEXT_PUBLIC_C2C_URL: process.env.NEXT_PUBLIC_C2C_URL,
   NEXT_PUBLIC_OVERPASS_URL: process.env.NEXT_PUBLIC_OVERPASS_URL,
   NEXT_PUBLIC_SWISS_ROUTES_URL: process.env.NEXT_PUBLIC_SWISS_ROUTES_URL,
@@ -376,6 +392,7 @@ export const providers = createProviders({
   NEXT_PUBLIC_FR_ZONES_WFS_URL: process.env.NEXT_PUBLIC_FR_ZONES_WFS_URL,
   NEXT_PUBLIC_VORARLBERG_ZONES_URL: process.env.NEXT_PUBLIC_VORARLBERG_ZONES_URL,
   NEXT_PUBLIC_BOLZANO_ZONES_URL: process.env.NEXT_PUBLIC_BOLZANO_ZONES_URL,
+  NEXT_PUBLIC_SPAIN_ZONES_URL: process.env.NEXT_PUBLIC_SPAIN_ZONES_URL,
 });
 
 /** Le bulletin se lit dans l'onglet Météo : sans lui, rien ne l'affiche. */
