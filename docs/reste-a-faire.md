@@ -190,6 +190,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Tous les sites, par besoin et par pays, faits le 28/12/2026** (lot 23, PR 147, en ligne le 28/12/2026 ; conception `superpowers/specs/2026-12-28-sites-par-besoin-design.md`) : page `/fr/outils/sites-de-montagne` et bloc « Ailleurs pour ta sortie » par besoin. Reste : ouvrir à la main les sites refusés à la vérification automatique (CFF, Trenitalia, Hikr…), lire les conditions site par site, relire les descriptions en langue étrangère par quelqu'un qui connaît le terrain, revérifier les adresses de temps en temps (aucun contrôle automatique), trouver les sites routiers des départements sans lien (Vosges, Jura, Massif central, Corse, Drôme, Ain). Les zones viennent de Natural Earth 1:10m avec une marge de 2 km : près d'une limite, les sites des deux côtés sont proposés, et la donnée peut s'écarter du terrain. Parcs, massifs et Val d'Aran restent des boîtes.
 
+**Horaire par activité, lot 36, fait le 28/12/2026** (fourchette à ski et en randonnée, règle de marche seule en alpinisme, escalade et via ferrata, lever, coucher et crépuscule face à l'arrivée ; conception `superpowers/specs/2026-12-28-horaire-par-activite-design.md`). **Reste** : validation à l'écran ; aucune durée pour les raquettes ni la cascade de glace (pas d'activité de ce nom) ; la marche d'approche depuis un parking reste comptée à pied ; « Relire » n'affiche ni horaire ni heures du soleil ; horizon réel (relief) non calculé.
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 

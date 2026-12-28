@@ -33,7 +33,8 @@ export function addCheckpoint(list: Checkpoint[], samples: ProfileSample[], inde
   return byPassage([...list, { id: `ajout-${number}`, index, name: clean, origin: "ajout" }]);
 }
 
-export type Leg = { distanceM: number; ascentM: number | null; descentM: number | null; minutes: number | null };
+/** `minutes` : la durée la plus longue ; `minutesLow` : la plus courte, égale quand la règle n'en donne qu'une. */
+export type Leg = { distanceM: number; ascentM: number | null; descentM: number | null; minutes: number | null; minutesLow: number | null };
 
 /** Une ligne de la feuille de route : valeurs cumulées depuis le départ, et l'étape qui y mène. */
 export type RoadbookRow = Leg & {
@@ -68,11 +69,12 @@ export function roadbook(segments: TrackSegment[], checkpoints: Checkpoint[], sc
       ascentM: known ? climbs[stop.index].ascentM : null,
       descentM: known ? climbs[stop.index].descentM : null,
       minutes: schedule ? schedule.minutesAt(stop.index) : null,
+      minutesLow: schedule ? schedule.lowMinutesAt(stop.index) : null,
     };
     const from = rows.at(-1);
     const since = (now: number | null, before: number | null) => (now === null || before === null ? null : now - before);
     const leg: Leg | null = from
-      ? { distanceM: here.distanceM - from.distanceM, ascentM: since(here.ascentM, from.ascentM), descentM: since(here.descentM, from.descentM), minutes: since(here.minutes, from.minutes) }
+      ? { distanceM: here.distanceM - from.distanceM, ascentM: since(here.ascentM, from.ascentM), descentM: since(here.descentM, from.descentM), minutes: since(here.minutes, from.minutes), minutesLow: since(here.minutesLow, from.minutesLow) }
       : null;
     rows.push({ ...stop, ...here, ele: samples[stop.index].ele, leg });
   }

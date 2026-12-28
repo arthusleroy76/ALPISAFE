@@ -3,7 +3,7 @@ import type { Checkpoint, RoadbookRow } from "@/features/preparation-sorties/log
 import { buildStages, readNights, readStarts, setStart, stageClock, toggleNight } from "@/features/preparation-sorties/logique/sortie/stages";
 
 const row = (key: string, name: string, index: number, distanceM: number, ascentM: number | null, descentM: number | null, minutes: number | null): RoadbookRow => ({
-  key, name, index, distanceM, ascentM, descentM, minutes, checkpoints: [], ele: null, leg: null,
+  key, name, index, distanceM, ascentM, descentM, minutes, minutesLow: minutes, checkpoints: [], ele: null, leg: null,
 });
 const rows = [
   row("depart", "Départ", 0, 0, 0, 0, 0),
@@ -14,13 +14,13 @@ const rows = [
 
 describe("étapes par jour", () => {
   it("sans nuit choisie, une seule étape du départ à l'arrivée", () => {
-    expect(buildStages(rows, [])).toEqual([{ day: 1, from: "Départ", to: "Arrivée", distanceM: 15000, ascentM: 1300, descentM: 1500, minutes: 480 }]);
+    expect(buildStages(rows, [])).toEqual([{ day: 1, from: "Départ", to: "Arrivée", distanceM: 15000, ascentM: 1300, descentM: 1500, minutes: 480, minutesLow: 480, endIndex: 30 }]);
   });
   it("coupe à chaque nuit, dans l'ordre du parcours et pas dans celui du choix", () => {
     expect(buildStages(rows, ["b", "a"])).toEqual([
-      { day: 1, from: "Départ", to: "Refuge A", distanceM: 6000, ascentM: 900, descentM: 100, minutes: 240 },
-      { day: 2, from: "Refuge A", to: "Col B", distanceM: 3000, ascentM: 300, descentM: 600, minutes: 90 },
-      { day: 3, from: "Col B", to: "Arrivée", distanceM: 6000, ascentM: 100, descentM: 800, minutes: 150 },
+      { day: 1, from: "Départ", to: "Refuge A", distanceM: 6000, ascentM: 900, descentM: 100, minutes: 240, minutesLow: 240, endIndex: 10 },
+      { day: 2, from: "Refuge A", to: "Col B", distanceM: 3000, ascentM: 300, descentM: 600, minutes: 90, minutesLow: 90, endIndex: 20 },
+      { day: 3, from: "Col B", to: "Arrivée", distanceM: 6000, ascentM: 100, descentM: 800, minutes: 150, minutesLow: 150, endIndex: 30 },
     ]);
   });
   it("écarte une nuit qui n'est plus un point de passage, et n'invente rien sans altitude ni horaire", () => {
@@ -43,9 +43,12 @@ describe("étapes par jour", () => {
 });
 
 describe("heure de départ de chaque jour", () => {
-  const stage = (minutes: number | null) => ({ day: 1, from: "A", to: "B", distanceM: 1000, ascentM: 0, descentM: 0, minutes });
+  const stage = (minutes: number | null, minutesLow = minutes) => ({ day: 1, from: "A", to: "B", distanceM: 1000, ascentM: 0, descentM: 0, minutes, minutesLow, endIndex: 1 });
   it("calcule l'arrivée depuis le départ noté, arrondie à cinq minutes", () => {
     expect(stageClock(stage(245), "07:30")).toEqual({ start: "7 h 30", arrival: "11 h 35", nextDay: false });
+  });
+  it("donne l'arrivée entre les deux durées quand la règle en a deux", () => {
+    expect(stageClock(stage(600, 480), "07:00")).toEqual({ start: "7 h 00", arrival: "entre 15 h 00 et 17 h 00", nextDay: false });
   });
   it("ne devine rien : sans départ ou sans durée, pas d'arrivée", () => {
     expect(stageClock(stage(245), "")).toEqual({ start: null, arrival: null, nextDay: false });

@@ -3,7 +3,8 @@
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { scheduleCautions } from "@/features/preparation-sorties/logique/sortie/cautions";
 import type { ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
-import { DEFAULT_TIMING, formatDuration, PACE_LIMITS, parseAmount, passageTime, PAUSE_LIMITS, type Estimate, type Pace, type Timing } from "@/features/preparation-sorties/logique/sortie/schedule";
+import { DEFAULT_TIMING, durationRange, formatDuration, PACE_LIMITS, parseAmount, passageRange, PAUSE_LIMITS, type Estimate, type Pace, type Timing } from "@/features/preparation-sorties/logique/sortie/schedule";
+import { PAUSES_NOTE, RULE_SOURCES, RULES_READ_ON, ruleLines } from "@/features/preparation-sorties/logique/sortie/schedule-rules";
 import type { TrackStats } from "@/shared/trace/stats";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 
@@ -12,6 +13,9 @@ const SPEEDS: Array<{ id: keyof Pace; label: string }> = [
   { id: "ascentMH", label: "Montée (m/h)" },
   { id: "descentMH", label: "Descente (m/h)" },
 ];
+
+/** « 2 h 35 » reste d'un bloc : la fourchette ne se coupe qu'entre ses mots. */
+const unbroken = (text: string) => text.replace(/(\d) (h|min)\b( (?=\d\d))?/g, (_, digit, unit, gap) => `${digit}\u00a0${unit}${gap ? "\u00a0" : ""}`);
 
 /** Champ numérique dont la saisie est gardée telle quelle ; hors bornes, il le dit. */
 function Amount({ label, value, limits, onChange }: { label: string; value: string; limits: [number, number]; onChange: (value: string) => void }) {
@@ -37,8 +41,9 @@ export function ScheduleSection({ gpx, stats, timing, estimate, activity, severa
   severalDays: boolean;
   onChange: (timing: Timing) => void;
 }) {
-  const arrival = estimate.status === "ok" && !severalDays ? passageTime(timing.start, estimate.schedule.totalMinutes) : null;
-  const cautions = scheduleCautions(gpx, stats, activity, severalDays);
+  const schedule = estimate.status === "ok" ? estimate.schedule : null;
+  const arrival = schedule && !severalDays ? passageRange(timing.start, schedule.lowTotalMinutes, schedule.totalMinutes) : null;
+  const cautions = scheduleCautions(gpx, stats, severalDays);
 
   if (estimate.status === "no-elevation") return <p className="notice notice-warn">{frAtelier.schedule.noElevation}</p>;
   return (
@@ -54,32 +59,37 @@ export function ScheduleSection({ gpx, stats, timing, estimate, activity, severa
           </div>
           <Amount label="Pauses en tout (minutes)" value={timing.pause} limits={PAUSE_LIMITS} onChange={(pause) => onChange({ ...timing, pause })} />
         </div>
-        {estimate.status === "ok" ? (
+        {schedule ? (
           <div className="result">
-            <p className="figure-label">Durée de la sortie <span className="pill">estimé</span></p>
-            <p className="figure"><strong data-testid="schedule-duration">{formatDuration(estimate.schedule.totalMinutes)}</strong></p>
-            {estimate.schedule.pauseMinutes > 0 && (
-              <p className="hint">{formatDuration(estimate.schedule.walkMinutes)} de marche et {formatDuration(estimate.schedule.pauseMinutes)} de pauses.</p>
-            )}
+            <p className="figure-label">Marche estimée <span className="pill">estimé</span></p>
+            <p className="figure"><strong data-testid="schedule-duration">{unbroken(durationRange(schedule.lowWalkMinutes, schedule.walkMinutes))}</strong></p>
+            <p className="hint">hors pauses et manipulations.</p>
+            <p data-testid="schedule-parts">
+              Montée : {durationRange(schedule.up.low, schedule.up.high)}. Descente : {durationRange(schedule.down.low, schedule.down.high)}. Pauses saisies : {schedule.pauseMinutes > 0 ? formatDuration(schedule.pauseMinutes) : "aucune"}.
+            </p>
             {arrival && (
-              <p data-testid="schedule-arrival">Arrivée estimée vers <strong>{arrival.clock}</strong>{arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}</p>
+              <p data-testid="schedule-arrival">Arrivée estimée <strong>{arrival.text}</strong>{arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}</p>
             )}
           </div>
         ) : (
           <p className="notice notice-warn">Corrige la saisie signalée pour revoir l’horaire.</p>
         )}
       </div>
+      <p className="hint">{PAUSES_NOTE}</p>
+      {schedule && ruleLines(schedule.rule, activity, timing.pace).map((line) => <p key={line} className="hint">{line}</p>)}
       {cautions.length > 0 && <ul className="warnings" aria-label="Limites de cet horaire">{cautions.map((text) => <li key={text}>{text}</li>)}</ul>}
       <p className="notice">{frAtelier.schedule.caution}</p>
       <details className="method">
         <summary>Méthode et vitesses</summary>
         <p>{frAtelier.schedule.method}</p>
+        <p className="hint">Règles lues le {RULES_READ_ON} : {RULE_SOURCES.map((source) => <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer">{source.label}{" "}</a>)}</p>
+        <p className="hint">Une vitesse changée remplace la règle de l’activité.</p>
         <div className="fields fields-3">
           {SPEEDS.map(({ id, label }) => (
             <Amount key={id} label={label} value={timing.pace[id]} limits={PACE_LIMITS[id]} onChange={(value) => onChange({ ...timing, pace: { ...timing.pace, [id]: value } })} />
           ))}
         </div>
-        <button type="button" className="button" onClick={() => onChange({ ...timing, pace: DEFAULT_TIMING.pace })}>Revenir aux vitesses de départ</button>
+        <button type="button" className="button" onClick={() => onChange({ ...timing, pace: DEFAULT_TIMING.pace })}>Revenir à la règle de l’activité</button>
       </details>
     </section>
   );

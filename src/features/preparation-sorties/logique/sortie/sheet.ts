@@ -23,7 +23,10 @@ import { ACTIVITIES, describeRating, type Rating } from "./rating";
 import { shadeOf, type Gauge } from "./scales";
 import { describeHut, type KeptHut } from "./huts";
 import { buildStages, stageClock } from "./stages";
-import { DEFAULT_PACE, estimate, formatDuration, passageTime, type Timing } from "./schedule";
+import { durationRange, estimate, formatDuration, passageRange, passageTime, type Timing } from "./schedule";
+import { PAUSES_NOTE, RULE_SOURCES, RULES_READ_ON, ruleLines } from "./schedule-rules";
+import { daylight, outingDays } from "./soleil";
+import { buildProfile } from "@/shared/trace/profile";
 import type { OutingStatus } from "./status";
 import { checkTurnaround, type PlanB } from "./turnaround";
 
@@ -131,13 +134,15 @@ const provenance = (origin: RouteOrigin, thisYear: number) => {
 export function buildSheet(input: SheetInput): string {
   const { gpx, timing, details, rating, planB, variant } = input;
   const stats = computeStats(gpx.segments);
-  const result = estimate(gpx.segments, timing);
+  const result = estimate(gpx.segments, timing, rating.activity);
   const severalDays = parseDays(details.days) !== 1;
   const start = severalDays ? "" : timing.start;
   const rows = roadbook(gpx.segments, input.checkpoints, result.status === "ok" ? result.schedule : null);
-  const clock = (minutes: number) => {
-    const at = passageTime(start, minutes);
-    return at ? `vers ${at.clock}${at.nextDays > 0 ? " (jour suivant)" : ""}` : minutes > 0 ? `après ${formatDuration(minutes)}` : "départ";
+  const clock = (low: number, high: number) => {
+    const at = passageRange(start, low, high);
+    if (at) return `${at.text}${at.nextDays > 0 ? " (jour suivant)" : ""}`;
+    if (high <= 0) return "départ";
+    return formatDuration(low) === formatDuration(high) ? `après ${formatDuration(high)}` : `${durationRange(low, high)} après le départ`;
   };
   const climb = (value: number | null) => (value === null ? "inconnue" : formatElevation(value));
 
@@ -190,27 +195,35 @@ export function buildSheet(input: SheetInput): string {
 
   let schedule: string;
   if (result.status === "ok") {
-    const { totalMinutes, pauseMinutes } = result.schedule;
-    const arrival = severalDays ? null : passageTime(timing.start, totalMinutes);
+    const { rule, up, down, lowWalkMinutes, walkMinutes, pauseMinutes, lowTotalMinutes, totalMinutes } = result.schedule;
+    const arrival = severalDays ? null : passageRange(timing.start, lowTotalMinutes, totalMinutes);
     const departure = start ? passageTime(start, 0) : null;
     schedule = [
-      p(`Durée estimée ${formatDuration(totalMinutes)}${pauseMinutes > 0 ? `, dont ${formatDuration(pauseMinutes)} de pauses` : ""}.`),
+      p(`Marche estimée : ${durationRange(lowWalkMinutes, walkMinutes)}, hors pauses et manipulations.`),
+      p(`Montée : ${durationRange(up.low, up.high)}. Descente : ${durationRange(down.low, down.high)}. Pauses saisies : ${pauseMinutes > 0 ? formatDuration(pauseMinutes) : "aucune"}.`),
       departure ? p(`Départ prévu à ${departure.clock}.`) : "",
-      arrival ? p(`Arrivée estimée vers ${arrival.clock}${arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}.`) : "",
+      arrival ? p(`Arrivée estimée ${arrival.text}${arrival.nextDays > 0 ? " (le lendemain ou plus tard)" : ""}.`) : "",
+      ...ruleLines(rule, rating.activity, timing.pace).map((line) => p(line)),
+      p(PAUSES_NOTE),
       // La provenance, plus haut sur la fiche, dit déjà le sens ou l’ordre inconnu.
-      list(scheduleCautions(gpx, stats, rating.activity, severalDays).filter((text) => text !== trackOrderNotice(gpx.origin?.source, gpx.origin?.unordered))),
+      list(scheduleCautions(gpx, stats, severalDays).filter((text) => text !== trackOrderNotice(gpx.origin?.source, gpx.origin?.unordered))),
       p(frAtelier.schedule.caution, "note"),
-      p(`${frAtelier.schedule.method} Vitesses utilisées : ${timing.pace.flatKmH} km/h à plat, ${timing.pace.ascentMH} m/h en montée, ${timing.pace.descentMH} m/h en descente (départ de la règle : ${DEFAULT_PACE.flatKmH}, ${DEFAULT_PACE.ascentMH} et ${DEFAULT_PACE.descentMH}).`, "small"),
+      p(`${frAtelier.schedule.method} Règles lues le ${RULES_READ_ON} : ${RULE_SOURCES.map((source) => `${source.label}, ${source.url}`).join(" ; ")}.`, "small"),
     ].join("");
   } else {
     schedule = p(result.status === "no-elevation" ? frAtelier.schedule.noElevation : fr.sheet.invalidTiming, "warn");
   }
+  const sun = daylight(
+    details.date,
+    outingDays({ samples: buildProfile(gpx.segments), rows, days: parseDays(details.days) ?? 1, nights: input.nights, starts: input.dayStarts, start, schedule: result.status === "ok" ? result.schedule : null }),
+  );
+  schedule += sun.missing ? p(sun.missing) : [list(sun.lines), ...sun.warnings.map((line) => p(line, "warn")), p(sun.note, "small")].join("");
 
   const stops = section(
     "Points de passage",
     table(
       ["Point", "Kilomètre", "Altitude", "Passage estimé"],
-      rows.map((row) => [row.name, (row.distanceM / 1000).toFixed(1).replace(".", ","), row.ele === null ? "absente" : formatElevation(row.ele), row.minutes === null ? "non estimé" : clock(row.minutes)]),
+      rows.map((row) => [row.name, (row.distanceM / 1000).toFixed(1).replace(".", ","), row.ele === null ? "absente" : formatElevation(row.ele), row.minutes === null ? "non estimé" : clock(row.minutesLow ?? row.minutes, row.minutes)]),
     ),
   );
 
@@ -220,7 +233,7 @@ export function buildSheet(input: SheetInput): string {
     "Plan B",
     turn ? p(`Point de demi-tour : ${turn.name}.`) : p("Aucun point de demi-tour choisi."),
     planB.limit ? p(`Heure limite à ce point : ${planB.limit.replace(":", " h ")}.`) : "",
-    status === "late" ? p(frAtelier.turnaround.late, "warn") : status === "before-start" ? p(frAtelier.turnaround.beforeStart, "warn") : "",
+    status === "late" ? p(frAtelier.turnaround.late, "warn") + p(frAtelier.turnaround.longest, "small") : status === "before-start" ? p(frAtelier.turnaround.beforeStart, "warn") : "",
     planB.note.trim() ? p(planB.note.trim(), "note") : "",
   );
 
@@ -285,7 +298,7 @@ export function buildSheet(input: SheetInput): string {
           .map((s) => {
             const clock = stageClock(s, input.dayStarts[s.day - 1] ?? "");
             const arrival = clock.arrival === null ? "non estimée" : `${clock.arrival}${clock.nextDay ? " (après minuit)" : ""}`;
-            return `<tr><td>${s.day}</td><td>${esc(s.from)}</td><td>${esc(s.to)}</td><td>${formatDistance(s.distanceM)}</td><td>${climb(s.ascentM)}</td><td>${climb(s.descentM)}</td><td>${s.minutes === null ? "non estimée" : formatDuration(s.minutes)}</td><td>${clock.start ?? "non noté"}</td><td>${arrival}</td></tr>`;
+            return `<tr><td>${s.day}</td><td>${esc(s.from)}</td><td>${esc(s.to)}</td><td>${formatDistance(s.distanceM)}</td><td>${climb(s.ascentM)}</td><td>${climb(s.descentM)}</td><td>${s.minutes === null ? "non estimée" : durationRange(s.minutesLow ?? s.minutes, s.minutes)}</td><td>${clock.start ?? "non noté"}</td><td>${arrival}</td></tr>`;
           })
           .join("")}</tbody></table>`,
         stages.length !== days ? p(frAtelier.stages.mismatch(stages.length, days), "warn") : "",

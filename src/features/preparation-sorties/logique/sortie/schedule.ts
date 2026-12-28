@@ -1,6 +1,7 @@
 import type { TrackSegment } from "@/shared/gpx/types";
 import { buildProfile, type ProfileSample } from "@/shared/trace/profile";
 import { climbAlong, type Climb } from "@/shared/trace/stats";
+import type { ActivityId } from "./rating";
 
 /** Vitesses de marche : à plat (km/h), en montée et en descente (mètres de dénivelé par heure). */
 export type Pace = { flatKmH: number; ascentMH: number; descentMH: number };
@@ -9,6 +10,12 @@ export type Pace = { flatKmH: number; ascentMH: number; descentMH: number };
 export const DEFAULT_PACE: Pace = { flatKmH: 4, ascentMH: 300, descentMH: 500 };
 export const PACE_LIMITS: Record<keyof Pace, [number, number]> = { flatKmH: [1, 8], ascentMH: [50, 1500], descentMH: [50, 2500] };
 export const PAUSE_LIMITS: [number, number] = [0, 720];
+
+/** Règle d'hiver du Club alpin allemand : « 300-400 Höhenmeter im Aufstieg und 4-5 Kilometer » par heure. */
+const WINTER_FAST: Pace = { flatKmH: 5, ascentMH: 400, descentMH: 500 };
+const WINTER_SLOW: Pace = { flatKmH: 4, ascentMH: 300, descentMH: 500 };
+/** swisstopo : 15 min par km, par 100 m de montée et par 200 m de descente, additionnées. */
+const SWISSTOPO: Pace = { flatKmH: 4, ascentMH: 400, descentMH: 800 };
 
 const STEP_MIN = 5;
 
@@ -23,13 +30,48 @@ export function walkingMinutes(distanceM: number, ascentM: number, descentM: num
   return Math.max(flat, vertical) + Math.min(flat, vertical) / 2;
 }
 
+/** `marche` : la règle de marche seule. `tes-vitesses` : des vitesses changées, qui passent avant toute règle. */
+export type Rule = "marche" | "randonnee" | "ski" | "tes-vitesses";
+export type Range = { low: number; high: number };
+
 export type Schedule = {
+  rule: Rule;
+  /** Durée la plus longue des deux quand la règle en donne deux : c'est elle que lit l'heure limite. */
   walkMinutes: number;
+  lowWalkMinutes: number;
+  /** Marche des montées et marche des descentes, sans les pauses. */
+  up: Range;
+  down: Range;
   pauseMinutes: number;
   totalMinutes: number;
+  lowTotalMinutes: number;
   /** Minutes écoulées depuis le départ au point d'indice donné, pauses réparties au prorata de la marche. */
   minutesAt: (index: number) => number;
+  lowMinutesAt: (index: number) => number;
 };
+
+export function ruleOf(activity: ActivityId | "", pace: Pace): Rule {
+  if (pace.flatKmH !== DEFAULT_PACE.flatKmH || pace.ascentMH !== DEFAULT_PACE.ascentMH || pace.descentMH !== DEFAULT_PACE.descentMH) return "tes-vitesses";
+  return activity === "ski" || activity === "randonnee" ? activity : "marche";
+}
+
+const between = (a: number, b: number): Range => ({ low: Math.min(a, b), high: Math.max(a, b) });
+const summed = (distanceM: number, climbM: number, climbMH: number) => (distanceM / 1000 / SWISSTOPO.flatKmH + climbM / climbMH) * 60;
+
+/** Temps de la montée et de la descente déjà parcourues, selon la règle. */
+function directions(rule: Rule, pace: Pace, upM: number, downM: number, { ascentM, descentM }: Climb): { up: Range; down: Range } {
+  if (rule === "ski") {
+    // La descente vaut le tiers du temps qu'il faudrait pour la remonter : sur un aller-retour, le tiers de la montée.
+    return {
+      up: between(walkingMinutes(upM, ascentM, 0, WINTER_FAST), walkingMinutes(upM, ascentM, 0, WINTER_SLOW)),
+      down: between(walkingMinutes(downM, descentM, 0, WINTER_FAST) / 3, walkingMinutes(downM, descentM, 0, WINTER_SLOW) / 3),
+    };
+  }
+  const up = walkingMinutes(upM, ascentM, 0, pace);
+  const down = walkingMinutes(downM, 0, descentM, pace);
+  if (rule !== "randonnee") return { up: between(up, up), down: between(down, down) };
+  return { up: between(up, summed(upM, ascentM, SWISSTOPO.ascentMH)), down: between(down, summed(downM, descentM, SWISSTOPO.descentMH)) };
+}
 
 type Slope = "up" | "down" | "flat";
 
@@ -58,20 +100,34 @@ function distanceByDirection(samples: ProfileSample[], climbs: Climb[]): Array<{
 }
 
 /** Horaire estimé le long de la trace, ou `null` quand le fichier n'a pas d'altitude. */
-export function buildSchedule(segments: TrackSegment[], pace: Pace, pauseMinutes: number): Schedule | null {
+export function buildSchedule(segments: TrackSegment[], pace: Pace, pauseMinutes: number, activity: ActivityId | "" = ""): Schedule | null {
   if (!segments.some((segment) => segment.points.some((point) => point.ele !== null))) return null;
   const samples = buildProfile(segments);
   const climbs = climbAlong(segments);
   const distances = distanceByDirection(samples, climbs);
-  const walkAt = (i: number) =>
-    walkingMinutes(distances[i].upM, climbs[i].ascentM, 0, pace) + walkingMinutes(distances[i].downM, 0, climbs[i].descentM, pace);
-  const walkMinutes = samples.length ? walkAt(samples.length - 1) : 0;
-  const stretch = walkMinutes > 0 ? 1 + pauseMinutes / walkMinutes : 1;
+  const rule = ruleOf(activity, pace);
+  const at = (i: number) => directions(rule, pace, distances[i].upM, distances[i].downM, climbs[i]);
+  const none = { up: between(0, 0), down: between(0, 0) };
+  const { up, down } = samples.length ? at(samples.length - 1) : none;
+  const walk = { low: up.low + down.low, high: up.high + down.high };
+  const along = (bound: keyof Range) => {
+    const stretch = walk[bound] > 0 ? 1 + pauseMinutes / walk[bound] : 1;
+    return (index: number) => {
+      const here = at(index);
+      return (here.up[bound] + here.down[bound]) * stretch;
+    };
+  };
   return {
-    walkMinutes,
+    rule,
+    walkMinutes: walk.high,
+    lowWalkMinutes: walk.low,
+    up,
+    down,
     pauseMinutes,
-    totalMinutes: walkMinutes + pauseMinutes,
-    minutesAt: (index) => walkAt(index) * stretch,
+    totalMinutes: walk.high + pauseMinutes,
+    lowTotalMinutes: walk.low + pauseMinutes,
+    minutesAt: along("high"),
+    lowMinutesAt: along("low"),
   };
 }
 
@@ -96,6 +152,20 @@ export function passageTime(start: string, minutes: number): { clock: string; ne
   return { clock: `${Math.floor(at / 60) % 24} h ${two(at % 60)}`, nextDays: Math.floor(at / 1440) };
 }
 
+/** « entre X et Y » ; « environ X » quand l'arrondi confond deux durées différentes. */
+export function durationRange(low: number, high: number): string {
+  const [a, b] = [formatDuration(low), formatDuration(high)];
+  return a !== b ? `entre ${a} et ${b}` : low === high ? b : `environ ${b}`;
+}
+
+/** Heure de passage entre les deux durées ; `nextDays` est celui de la plus longue. */
+export function passageRange(start: string, low: number, high: number): { text: string; nextDays: number } | null {
+  const [a, b] = [passageTime(start, low), passageTime(start, high)];
+  if (!a || !b) return null;
+  const same = a.clock === b.clock && a.nextDays === b.nextDays;
+  return { text: same ? `vers ${b.clock}` : `entre ${a.clock} et ${b.clock}`, nextDays: b.nextDays };
+}
+
 /** Nombre saisi (virgule acceptée) dans ses bornes, sinon `null` : on ne corrige rien en silence. */
 export function parseAmount(raw: string, [min, max]: [number, number]): number | null {
   const value = raw.trim() === "" ? Number.NaN : Number(raw.trim().replace(",", "."));
@@ -113,12 +183,12 @@ export const DEFAULT_TIMING: Timing = {
 
 export type Estimate = { status: "ok"; schedule: Schedule } | { status: "invalid" } | { status: "no-elevation" };
 
-export function estimate(segments: TrackSegment[], timing: Timing): Estimate {
+export function estimate(segments: TrackSegment[], timing: Timing, activity: ActivityId | "" = ""): Estimate {
   const flatKmH = parseAmount(timing.pace.flatKmH, PACE_LIMITS.flatKmH);
   const ascentMH = parseAmount(timing.pace.ascentMH, PACE_LIMITS.ascentMH);
   const descentMH = parseAmount(timing.pace.descentMH, PACE_LIMITS.descentMH);
   const pause = timing.pause.trim() === "" ? 0 : parseAmount(timing.pause, PAUSE_LIMITS);
   if (flatKmH === null || ascentMH === null || descentMH === null || pause === null) return { status: "invalid" };
-  const schedule = buildSchedule(segments, { flatKmH, ascentMH, descentMH }, pause);
+  const schedule = buildSchedule(segments, { flatKmH, ascentMH, descentMH }, pause, activity);
   return schedule ? { status: "ok", schedule } : { status: "no-elevation" };
 }
