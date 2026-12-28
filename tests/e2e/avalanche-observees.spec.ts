@@ -115,6 +115,8 @@ const BOUNDARIES = /pyrenees-atlantiques\\*":\[\d/;
 test.describe("chargement des limites", () => {
   // Sans cela, le service worker de l’application peut servir le fichier sans passer par la coupure.
   test.use({ serviceWorkers: "block" });
+  // Un fichier encore en route à la fin du test ne le fait pas échouer.
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
   const past = (page: Page) => page.getByTestId("past-avalanches");
 
   /** Fait passer le fichier des limites par `decide`, qui le coupe (`false`) ou le laisse venir. */
