@@ -3,7 +3,7 @@
  * instantanés. Fonctions pures, sans réseau ni stockage : le même calcul servira côté serveur quand les comptes
  * ouvriront (envoi par e-mail). Aucune conclusion sur la sortie, seulement ce que les sources publient.
  */
-import { compareDigests, DIGEST_LISTS, type Digest, type Field } from "@/features/alertes/logique/digest";
+import { compareDigests, DIGEST_LISTS, hasDegree, type Digest, type Field } from "@/features/alertes/logique/digest";
 import { groupByDay, type Forecast } from "@/features/meteo-avalanches/meteo/logique/forecast";
 
 /** Réglages, pas des verdicts : un écart plus petit n'est pas « sans importance », il n'est simplement pas signalé. */
@@ -78,10 +78,16 @@ export function detectChanges(previous: Observation, current: Observation, setti
   }
   for (const [source, now] of Object.entries(current.digests ?? {})) {
     const was = previous.digests?.[source];
-    if (!now || was === undefined) continue;
-    const { fields, rose } = was ? compareDigests(was, now) : { fields: ["paru" as const], rose: false };
-    // Le degré du jour de la sortie a déjà sa ligne.
-    const said = changes.some((change) => change.kind === "level" && change.source === source);
+    if (!now) continue;
+    if (was === undefined) {
+      // Suivi noté quand seule la date était comparée : une dernière fois « nouvelle publication ».
+      const date = previous.bulletins[source];
+      if (finite(date) && now.publishedAt !== null && date !== now.publishedAt) changes.push({ kind: "bulletin", source, publishedAt: now.publishedAt });
+      continue;
+    }
+    const { fields, rose } = was ? compareDigests(was, now) : { fields: ["paru" as const], rose: hasDegree(now) };
+    // Le degré du jour de la sortie a déjà sa ligne, sauf si elle dit une baisse quand le bulletin monte.
+    const said = changes.some((change) => change.kind === "level" && change.source === source && (change.after > change.before || !rose));
     const rest = said ? fields.filter((field) => field !== "degre" && field !== "sous-degre") : fields;
     if (rest.length) changes.push({ kind: "bulletin", source, publishedAt: now.publishedAt, fields: rest, rose });
   }
@@ -131,7 +137,8 @@ export function checkFollow(entry: FollowEntry, current: Observation, { today, n
     const same = republished(entry, current);
     return { ...entry, checkedAt: now, observation: merge(entry.observation, current), ...(same.length ? { same } : {}) };
   }
-  if (entry.lastAlertDay === today && !changes.some(rises)) return { ...entry, checkedAt: now };
+  // Un changement qui attend rend fausse la mention « republié, mêmes champs ».
+  if (entry.lastAlertDay === today && !changes.some(rises)) return { ...entry, checkedAt: now, same: [] };
   return { ...entry, checkedAt: now, observation: merge(entry.observation, current), same: [], lastAlertDay: today, alert: { day: today, at: now, changes } };
 }
 

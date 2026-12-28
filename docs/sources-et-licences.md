@@ -675,6 +675,8 @@ Méthode : skill `verifier-une-source`. Pages lues le 28/12/2026.
 
 Pour un point des Vosges, du Jura ou du Massif central, où Météo-France ne publie pas de bulletin d'estimation du risque d'avalanche, l'écran renvoie vers https://meteofrance.com/la-fabrique-prototypes/bulletin-securite-montagne (lu le 28/12/2026 : publié à 17 h pour le jour même et le lendemain, avertissements « coulée de neige » quand ils sont émis, service en cours d'essai). Lien sortant seulement : aucune donnée reprise, aucune requête.
 
+La frontière franco-suisse qui sépare, dans le Jura, le bulletin du SLF de ce texte vient des limites des départements 01, 39, 25, 90 et 68 (IGN, ADMIN EXPRESS COG CARTO, Licence Ouverte 2.0 écrite dans la fiche du jeu `IGNF_ADMIN-EXPRESS` de `https://data.geopf.fr/csw`, lue le 28/12/2026), 120 sommets copiés dans `avalanches/logique/coverage.ts`, simplifiés à environ 400 m.
+
 ## Vigilances officielles (branchées le 28/12/2026)
 
 | Source | Licence et attribution | Envoi et cache | Coupure |
@@ -685,4 +687,3 @@ Pour un point des Vosges, du Jura ou du Massif central, où Météo-France ne pu
 - **Gratuit, sans clé.** Aucun quota publié. Les flux Atom sont publics (`https://feeds.meteoalarm.org/`, `robots.txt` les autorise) ; l'API à jeton, réservée aux réutilisateurs approuvés, n'est pas utilisée, ni l'adresse JSON, non listée.
 - **France seulement.** Le flux français nomme des départements (NUTS 3), que les contours de l'IGN permettent de relier à un point. Les autres pays ne sont pas branchés : contours officiels de leurs zones non vérifiés.
 - **Niveau** : `awareness_level` de l'avis CAP, jamais le titre. Avis verts, expirés, annulés ou levés (`AllClear`) écartés.
-
