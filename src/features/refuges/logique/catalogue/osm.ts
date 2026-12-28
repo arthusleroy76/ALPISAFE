@@ -127,17 +127,22 @@ const SERVICES: { field: ServiceField; tags: [string, (value: string) => string 
   { field: "toilettes", tags: [["toilets", yesNo]] },
   { field: "chauffage", tags: [["fireplace", written(["yes", "stove"])], ["stove", written(["yes", "wood"])]], everyNo: true },
   { field: "matelas", tags: [["mattress", (value) => (count(value) ? "oui" : yesNo(value))]] },
-  { field: "repas", tags: [["food", written(["yes", "prepared_meals"])]] },
+  { field: "repas", tags: [["food", written(["yes", "prepared_meals"])], ["dinner", written(["yes"], [])]] },
   { field: "electricite", tags: [["power_supply", yesNo], ["electricity", written(["yes", "solar", "grid"], ["no", "none"])]] },
   { field: "fauteuil", tags: [["wheelchair", yesNo]] },
 ];
 
-function readService({ tags: keys, everyNo }: (typeof SERVICES)[number], tags: Raw): { key: string; value: string } | null {
+/** Une valeur lue, avec les balises dont elle dépend : elle n'est vérifiée que si toutes le sont. */
+type Stated = { keys: string[]; value: string };
+
+/** Une lecture par balise qui donne seule la valeur ; un « non » `everyNo` tient à toutes les balises ensemble. */
+function readService({ tags: keys, everyNo }: (typeof SERVICES)[number], tags: Raw): Stated[] {
   const read = keys.map(([key, value]) => ({ key, value: value(text(tags[key])) }));
-  const yes = read.find((entry) => entry.value === "oui");
-  if (yes) return { key: yes.key, value: "oui" };
-  const no = read.filter((entry) => entry.value === "non");
-  return no.length && (!everyNo || no.length === read.length) ? { key: no[0].key, value: "non" } : null;
+  const saying = (value: string) => read.filter((entry) => entry.value === value).map((entry) => entry.key);
+  const [yes, no] = [saying("oui"), saying("non")];
+  if (yes.length) return yes.map((key) => ({ keys: [key], value: "oui" }));
+  if (everyNo) return no.length === read.length ? [{ keys: no, value: "non" }] : [];
+  return no.map((key) => ({ keys: [key], value: "non" }));
 }
 
 const EMAIL = /[\w.+-]+@[\w-]+\.\w/;
@@ -154,19 +159,44 @@ function linkOf(value: string): string | null {
   return link && !EMAIL.test(link.replace(/%40/gi, "@")) ? link : null;
 }
 
-/** Champ, balises lues, lecture. La première balise donne aussi le `check_date:*` qui la confirme. */
+/** Champ, balises lues, lecture. La première valeur lue gagne. */
 const CLAIMS: [ClaimField, string[], (value: string) => string | null][] = [
   ["periodeHabituelle", ["opening_hours"], (value) => (hasContact(value) ? null : value)],
   ["espaceHiverExistant", ["winter_room"], yesNo],
   ["capacite", ["capacity"], count],
+  ["lits", ["beds"], count],
+  // Deux balises, deux lectures : des valeurs différentes restent toutes deux, des valeurs égales une seule.
+  ["capaciteHiver", ["capacity:winter_room"], count],
   ["capaciteHiver", ["winter_room:capacity"], count],
   ["eau", ["drinking_water"], yesNo],
-  ["reservation", ["reservation"], oneOf({ required: "obligatoire", recommended: "conseillee", no: "non-necessaire" })],
-  ["reservationPossible", ["reservation"], oneOf({ yes: "oui" })],
+  ["reservation", ["reservation"], oneOf({ required: "obligatoire", recommended: "conseillee" })],
+  ["reservationPossible", ["reservation"], oneOf({ yes: "oui", no: "non", members_only: "membres" })],
+  ["cuisine", ["kitchen"], yesNo],
+  ["chiens", ["dog"], oneOf({ yes: "admis", no: "non-admis", leashed: "laisse", on_request: "sur-demande" })],
+  ["especes", ["payment:cash"], oneOf({ yes: "acceptees", only: "uniquement" })],
+  ["nuitee", ["fee"], oneOf({ yes: "payante", no: "gratuite" })],
+  ["fermeACle", ["locked"], yesNo],
   ["exploitant", ["operator"], (value) => OPERATORS.find(([pattern]) => pattern.test(value))?.[1] ?? null],
   ["site", ["website", "contact:website"], linkOf],
   ["siteReservation", ["reservation:website", "website:reservation"], linkOf],
 ];
+
+const CARD_TAGS = ["payment:credit_cards", "payment:debit_cards", "payment:cards"] as const;
+
+/**
+ * « non » quand toute carte est refusée : `cards=no`, les deux cartes à `no`, ou espèces seulement. Les deux
+ * lectures peuvent être vraies à la fois : la fiche dit alors que la source se contredit.
+ */
+function readCard(tags: Raw): Stated[] {
+  const is = (key: string, value: string) => text(tags[key]) === value;
+  const [credit, debit, cards] = CARD_TAGS;
+  const no = [
+    ...(is(cards, "no") ? [[cards]] : []),
+    ...(is(credit, "no") && is(debit, "no") ? [[credit, debit]] : []),
+    ...(is("payment:cash", "only") ? [["payment:cash"]] : []),
+  ];
+  return [...CARD_TAGS.filter((key) => is(key, "yes")).map((key) => ({ keys: [key], value: "oui" })), ...no.map((keys) => ({ keys, value: "non" }))];
+}
 
 function namesOf(tags: Raw, main: string | null): OtherName[] {
   const names: OtherName[] = Object.keys(tags).flatMap((key) => {
@@ -198,21 +228,26 @@ export function readStructure({ element, countries, region }: Found, collectedOn
 
   const pastDay = (value: unknown) => (isDay(value) && value <= collectedOn ? value : null);
   const sourceDate = pastDay(text(element.timestamp).slice(0, 10));
-  const claim = (field: ClaimField, key: string, value: string): Claim => ({
+  const checkedOn = (key: string) => pastDay(text(tags[`check_date:${key}`]) || text(tags.check_date));
+  const claim = (field: ClaimField, { keys, value }: Stated): Claim => ({
     field, value, source: "osm", sourceDate, collectedOn,
-    confirmedOn: pastDay(text(tags[`check_date:${key.split(":")[0]}`]) || text(tags.check_date)),
+    // La plus ancienne des dates ; aucune si une des balises n'en a pas.
+    confirmedOn: keys.map(checkedOn).reduce((oldest, day) => (oldest && day ? (day < oldest ? day : oldest) : null)),
     author: null, level: "importe", validDays: null,
   });
-  const claims = [
+  const stated = [
     ...CLAIMS.flatMap(([field, keys, read]) => {
-      const value = keys.map((key) => text(tags[key])).map((raw) => (raw ? read(raw) : null)).find(Boolean);
-      return value ? [claim(field, keys[0], value)] : [];
+      const found = keys.map((key) => ({ key, value: text(tags[key]) ? read(text(tags[key])) : null })).find((entry) => entry.value);
+      return found?.value ? [claim(field, { keys: [found.key], value: found.value })] : [];
     }),
-    ...SERVICES.flatMap((service) => {
-      const found = readService(service, tags);
-      return found ? [claim(service.field, found.key, found.value)] : [];
-    }),
+    ...readCard(tags).map((reading) => claim("carte", reading)),
+    ...SERVICES.flatMap((service) => readService(service, tags).map((reading) => claim(service.field, reading))),
   ];
+  // Une même valeur lue plusieurs fois : une seule information, la confirmation la plus récente ; à égalité, la première.
+  const latest = (one: Claim) => stated
+    .filter((other) => other.field === one.field && other.value === one.value)
+    .reduce((kept, other) => ((other.confirmedOn ?? "") > (kept.confirmedOn ?? "") ? other : kept));
+  const claims = stated.filter((one) => one === latest(one));
 
   const ref = `${element.type}/${element.id}`;
   const references: Reference[] = [{ source: "osm", ref, url: `https://www.openstreetmap.org/${ref}`, sourceDate, collectedOn }];

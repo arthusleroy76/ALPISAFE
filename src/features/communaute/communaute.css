@@ -1,0 +1,43 @@
+/* Observations de terrain : des surfaces arrondies séparées par l'espace, sans filet ni cadre. */
+.obs-page { max-width: 40rem; margin: 0 auto; padding: clamp(1.25rem, 3vw, 2.25rem) var(--gutter) 4rem; display: grid; gap: 1rem; justify-items: stretch; }
+.obs-page h1 { font-size: clamp(1.8rem, 5vw, 2.8rem); font-weight: 400; line-height: 1.05; letter-spacing: -.03em; }
+.obs-form { display: grid; gap: .75rem; min-width: 0; }
+.obs-alert { padding: .5rem .9rem; border-radius: .75rem; background: var(--as-surface-alt); }
+.obs-alert a { display: inline-block; padding: .8rem .5rem; margin: -.8rem 0; font-weight: 600; }
+.obs-group { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: .5rem; }
+.obs-group legend { padding: 0; margin-bottom: .5rem; font-weight: 600; }
+.obs-form h2 { font-size: 1.4rem; font-weight: 500; }
+.obs-form form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+/* Une zone d'annonce vide reste lue par les lecteurs d'écran, sans laisser de blanc. */
+.obs-form div[role="alert"]:not(:has(p)), .obs-form [role="status"]:empty { position: absolute; }
+.obs-choices { display: grid; gap: .4rem; }
+/* Les choix passent à la ligne plutôt que de se tasser : rien ne déborde sur le voisin. */
+.obs-inline { display: flex; flex-wrap: wrap; }
+.obs-inline > label { flex: 1 0 auto; min-width: 5.5rem; max-width: 100%; }
+.obs-choices label, .obs-check { position: relative; display: flex; align-items: center; gap: .6rem; min-height: 46px; padding: .5rem .8rem; border: 1px solid transparent; border-radius: .9rem; background: var(--as-surface-alt); cursor: pointer; }
+.obs-choices input[type="radio"] { flex: none; width: 1.15rem; height: 1.15rem; accent-color: var(--as-accent); }
+.obs-choices label:has(input:checked), .obs-check:has(input:checked) { background: color-mix(in srgb, var(--as-ink) 14%, var(--as-surface-alt)); font-weight: 600; }
+.obs-choices label:has(input:focus-visible), .obs-check:has(input:focus-visible) { outline: 3px solid var(--as-accent); outline-offset: 2px; }
+.obs-choices p { padding: .4rem .8rem 0; }
+.obs-details { display: grid; gap: 1rem; padding: .5rem 0 0 .75rem; }
+.obs-steps { display: flex; gap: .75rem; }
+.obs-steps > .button { flex: 1; }
+.obs-map { position: relative; height: min(55vh, 26rem); border-radius: 1rem; overflow: hidden; }
+.obs-map .map-canvas { position: absolute; inset: 0; }
+.obs-zoom { position: absolute; top: .6rem; right: .6rem; display: grid; gap: .4rem; }
+.obs-zoom .map-control { min-width: 46px; min-height: 46px; padding: 0; }
+.obs-list, .obs-recalls { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.obs-card, .obs-recall { display: grid; gap: .5rem; padding: 1rem; border-radius: 1rem; background: var(--as-surface-alt); overflow-wrap: anywhere; }
+.obs-form .obs-card { margin: 0; }
+.obs-findings { margin: 0; padding-left: 1.1rem; list-style: disc; font-weight: 600; }
+.obs-note { white-space: pre-wrap; }
+.obs-photos { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.obs-photos li { display: grid; justify-items: start; }
+.obs-photo { width: 7.5rem; height: 7.5rem; object-fit: cover; border-radius: .75rem; }
+.obs-copy { width: 100%; }
+.obs-recalls ul { list-style: disc; padding-left: 1.1rem; margin: 0; }
+/* Repère du carnet : une cible de 46 px autour d'un disque neutre. La position vient de MapLibre. */
+.obs-pin { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; background: none; cursor: pointer; }
+.obs-pin::before { content: ""; grid-area: 1 / 1; width: 1.6rem; height: 1.6rem; box-sizing: border-box; border: 3px solid var(--as-ink); border-radius: 50%; background: var(--as-surface); }
+.obs-pin::after { content: ""; grid-area: 1 / 1; width: .5rem; height: .5rem; border-radius: 50%; background: var(--as-ink); }
+.obs-pin[data-old]::before { border-style: dashed; }

@@ -2,6 +2,8 @@
 // puis écrit `public/data/refuges/`, `docs/refuges/rapport-import.md` et `docs/refuges/a-relire.json`.
 // Usage : node scripts/refuges-catalogue.mjs        (reprend là où le cache de build/refuges-cache/ s'est arrêté)
 //         node scripts/refuges-catalogue.mjs --neuf (oublie le cache et relit tout : environ une demi-heure au moins)
+// Après un changement des règles de lecture, lancer d'abord sans --neuf (depuis le cache), puis seulement avec --neuf :
+// sinon l'historique des fiches prendrait l'effet de nos règles pour un changement de la source.
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -118,9 +120,23 @@ const all = catalogue.structures;
 const countries = Object.keys(catalogue.index.counts.byCountry).sort();
 const missing = (label, has, among = all) => [label, among.filter((s) => !has(s)).length, among.length];
 const claimed = (field) => (s) => s.claims.some((claim) => claim.field === field);
+// Lits et capacité d'hiver : des nombres, seules les fiches sont comptées.
+const NUMBERS = ["lits", "capaciteHiver"];
+const READ_FIELDS = [...NUMBERS, "cuisine", "chiens", "especes", "carte", "nuitee", "fermeACle", "reservationPossible"];
+const valuesOf = (s, field) => [...new Set(s.claims.filter((claim) => claim.field === field).map((claim) => claim.value))];
+const readValues = READ_FIELDS.flatMap((field) => (NUMBERS.includes(field)
+  ? [[field, "un nombre", all.filter(claimed(field)).length]]
+  : tally(all.flatMap((s) => valuesOf(s, field))).map(([value, count]) => [field, value, count])));
+const twoValues = READ_FIELDS.map((field) => [field, all.filter((s) => valuesOf(s, field).length > 1).length]).filter(([, count]) => count);
 const ko = (bytes) => `${(bytes / 1024).toFixed(0)} Ko`;
 const [biggestCell, biggest] = [...weights].sort((a, b) => b[1] - a[1])[0] ?? ["aucune", 0];
-const { added, missing: gone, returned, retired } = catalogue.changes;
+const { added, missing: gone, returned, retired, recorded } = catalogue.changes;
+const placesOf = (s, field) => s.claims.filter((claim) => claim.source === "osm" && claim.field === field).map((claim) => claim.value);
+const osmRefs = (s) => s.references.filter((r) => r.source === "osm").map((r) => r.ref);
+const equalPlaces = all.filter((s) => s.category === "refuge").flatMap((s) => {
+  const same = placesOf(s, "capaciteHiver").filter((value) => placesOf(s, "capacite").includes(value));
+  return same.length ? [[s.name ?? "sans nom", osmRefs(s).join(", "), same.join(", ")]] : [];
+}).sort((a, b) => a[0].localeCompare(b[0], "fr"));
 
 writeWhole("docs/refuges/rapport-import.md", `# Catalogue des refuges et abris : rapport d'import du ${today}
 
@@ -160,6 +176,27 @@ ${table(["Champ", "Manquant", "Sur"], [
   missing("check_date (aucune information confirmée)", (s) => s.claims.some((c) => c.confirmedOn)),
 ])}
 
+## Valeurs lues
+
+Fiches publiées portant chaque valeur. \`cuisine\`, \`nuitee=gratuite\` et \`fermeACle=non\` ne sont gardées que pour les cabanes, abris et bivouacs.
+
+${table(["Champ", "Valeur", "Fiches"], readValues)}
+
+Un champ qui porte deux valeurs différentes est compté dans chacune ; la fiche dit alors que la source se contredit.
+
+${table(["Champ à deux valeurs", "Fiches"], twoValues)}
+
+## Nombres retenus pour vérification
+
+Quand une capacité du local d'hiver lue dans OpenStreetMap dépasse la capacité lue dans OpenStreetMap pour la même fiche, aucun des deux nombres n'est publié : la source se contredit et rien ne dit lequel est faux. Le reste de la fiche est gardé.
+
+${catalogue.withheld.length ? table(["Fiche", "Objet OpenStreetMap", "Capacité", "Capacité du local d'hiver"], catalogue.withheld.map((entry) =>
+  [`${entry.id} ${entry.name ?? "sans nom"}`, entry.refs.join(", "), entry.capacite.join(", "), entry.capaciteHiver.join(", ")])) : "Aucune fiche."}
+
+Fiches de nature « refuge » dont la capacité du local d'hiver égale la capacité : ${equalPlaces.length}. Rien n'est retiré. Une telle égalité est plausible pour une cabane ouverte toute l'année sans gardien, à vérifier à la source pour un refuge gardé en saison.
+
+${table(["Nom", "Objet OpenStreetMap", "Nombre"], equalPlaces)}
+
 ## Doublons
 
 ${table(["Fusions automatiques", "Nombre"], tally(catalogue.merges.map((m) => m.reason)))}
@@ -197,6 +234,15 @@ ${table(["Motif", "Nombre"], tally(catalogue.rejected.map((r) => r.reason)))}
 
 ${previous.length ? `Ajouts : ${added.length}. Disparues de la source : ${gone.length}. Revenues : ${returned.length}. Fondues ou écartées : ${retired.length}.` : "Premier import : rien à comparer."}
 ${[["Disparues", gone], ["Fondues ou écartées", retired]].filter(([, ids]) => ids.length).map(([label, ids]) => `\n${label} : ${ids.join(", ")}.`).join("")}
+
+## Changements enregistrés
+
+${recorded.length ? `Valeurs que la source a remplacées depuis l'import précédent, à relire avant de publier. Un nouveau passage sur les mêmes données ne les redit pas ici ; elles restent sur les fiches.
+
+${table(["Champ", "Changements"], tally(recorded.map((change) => change.field)))}
+
+${table(["Fiche", "Champ", "Avant", "Après"], recorded.map((change) =>
+  [`${change.id} ${change.name ?? "sans nom"}`, change.field, change.from.join(" ; "), change.to.join(" ; ")].map((cell) => cell.replaceAll("|", "\\|"))))}` : "Aucun."}
 
 ## Poids
 

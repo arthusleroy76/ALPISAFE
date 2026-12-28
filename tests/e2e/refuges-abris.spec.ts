@@ -221,6 +221,47 @@ test("fiche en échec, puis « Réessayer »", async ({ page }) => {
   await expect(title(page, GOUTER.name)).toBeVisible();
 });
 
+/**
+ * Deux vraies fiches du catalogue publié, modifiées à la source le 19 avril et le 3 août 2026. L'horloge est fixée :
+ * sinon leurs valeurs dépasseraient leur durée de validité et le parcours changerait avec le temps.
+ */
+const FIELDS = [
+  {
+    id: "r19999f2d9de6", name: "Cabane de l'Essaure", modified: "19 avril 2026",
+    lines: [
+      ["Fermé à clé", "Non", "Cela ne dit pas que le lieu est ouvert."],
+      ["Réservation possible", "Non", null],
+      ["Nuitée", "Gratuite", "Une participation ou un don peut être demandé."],
+    ],
+  },
+  {
+    id: "r6ce9d3bc8055", name: "Tierberglihütte SAC", modified: "3 août 2026",
+    lines: [
+      ["Lits indiqués", "70", null],
+      ["Capacité du local d’hiver", "6 places", "Cela ne dit ni quand il est ouvert ni s’il y reste de la place."],
+      ["Repas", "Oui", "La source ne dit pas à quelles dates."],
+      ["Chiens", "Sur demande", "Cela ne dit rien des dortoirs ni des règles autour du lieu."],
+      ["Espèces", "Acceptées", null],
+      ["Carte bancaire", "Oui", null],
+      ["Nuitée", "Payante", null],
+    ],
+  },
+] as const;
+
+for (const { id, name, modified, lines } of FIELDS) {
+  test(`${name} : champs lus dans la source, avec source, date et ce qu'ils ne disent pas`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-09-01T12:00:00Z"));
+    await open(page, `/fr/refuges?fiche=${id}`);
+    await expect(title(page, name)).toBeVisible();
+    const sheet = page.getByRole("region", { name: "Voir la fiche" });
+    for (const [label, value, limit] of lines) {
+      const line = sheet.locator(".sheet-facts > div").filter({ has: page.locator("dt").getByText(label, { exact: true }) });
+      await expect(line.locator("dd"), label).toHaveText(`${value}OpenStreetMap, fiche modifiée le ${modified}${limit ?? ""}`);
+    }
+    await expect(sheet.locator(".sheet-unknown")).not.toContainText(/lits|cuisine|chiens|espèces|carte|nuitée|clé/);
+  });
+}
+
 test("organismes publics : leur fiche, leur date, et la seule case utile lue à l'ouverture", async ({ page }) => {
   const read: string[] = [];
   page.on("request", (request) => void (request.url().includes("/data/refuges-officiels/") && read.push(request.url().split("/").pop()!)));
