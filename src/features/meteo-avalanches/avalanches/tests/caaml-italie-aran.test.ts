@@ -40,4 +40,14 @@ describe("bulletins CAAML d'AINEVA et du Val d'Aran", () => {
     const [bulletin] = parseCaaml({ bulletins: [{ ...italie.bulletins[0], regions: [{ regionID: "ES-CT-L-01", name: "Nord d’Aran" }] }] }, contours)!;
     expect(bulletin.attribution).toEqual([{ name: "Lauegi, Conselh Generau d’Aran", url: "https://lauegi.report" }]);
   });
+
+  it("un message d'erreur du producteur n'est jamais affiché : la phrase le dit, le reste du bulletin reste", () => {
+    const bulletin = parseCaaml(italie, contours)![1];
+    const missing = "Texte non disponible en français : lis le bulletin officiel.";
+    expect(JSON.stringify(bulletin)).not.toMatch(/Error|joker|⚠/);
+    expect(bulletin.sections).toMatchObject([{ text: missing }, { text: missing }, { text: "Tendance fictive." }]);
+    expect(bulletin.problems[0].text).toBe(missing);
+    expect(bulletin.summary).toBe("Point fictif.");
+    expect(bulletin.ratings).toHaveLength(2);
+  });
 });

@@ -1,11 +1,10 @@
 "use client";
 
-import { fetchAinevaBulletin, fetchAranBulletin } from "@/features/meteo-avalanches/avalanches/donnees/avalanche";
 import { AINEVA_REGIONS, ARAN_SERVICE, OFFICIAL_AINEVA, OFFICIAL_ARAN, type AinevaRegion } from "@/features/meteo-avalanches/avalanches/logique/aineva";
 import type { Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { italyAranTexts as t } from "@/shared/i18n/fr-avalanche-italie";
 import { AvalancheSection, ccBy, type AvalancheSource } from "./AvalancheSection";
-import { useAvalanche } from "./useAvalanche";
+import type { Avalanche } from "./useAvalanche";
 
 const shared = { timezoneLabel: "heure d’Europe centrale", serviceLabel: t.service, publishedLabel: t.published, expiredSince: t.expiredSince };
 
@@ -38,9 +37,8 @@ const ARAN_SOURCE: AvalancheSource = {
   }),
 };
 
-/** À monter avec `key={region ?? "aran"}` : la réponse gardée ne vaut que pour sa source. `region` `null` : Val d'Aran. */
-export function ItalyAranSection({ region, point, readLabel }: { region: AinevaRegion | null; point: Point; readLabel?: string }) {
-  const avalanche = useAvalanche(region ? () => fetchAinevaBulletin(region) : fetchAranBulletin);
+/** `region` `null` : Val d'Aran. */
+export function ItalyAranSection({ region, avalanche, point, readLabel }: { region: AinevaRegion | null; avalanche: Avalanche; point: Point; readLabel?: string }) {
   const source = region ? ainevaSource(region) : ARAN_SOURCE;
   return <AvalancheSection avalanche={avalanche} point={point} source={readLabel ? { ...source, button: readLabel } : source} />;
 }
