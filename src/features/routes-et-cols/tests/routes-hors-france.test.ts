@@ -293,7 +293,7 @@ describe("ce que l'écran dit hors de France", () => {
     expect(html).toContain("28 Dec 2026 06:34");
     expect(html).toContain("fuseau non précisé");
     expect(html).toContain("Fuente de los datos: Gobierno de Navarra");
-    expect(html).toContain("Une route absente de cette liste n’est pas dite ouverte.");
+    expect(html).toContain("Une route absente de cette liste peut quand même être fermée.");
     expect(html).toContain("une « route coupée » peut ne viser que certains véhicules");
     expect(show({ navarre: { status: "ok", ...read, readAt: NOW }, osm: { status: "ok", list: [], dataDate: "2026-12-27T21:21:36Z" } }, larrau)).toContain("Ce n’est pas ton trajet");
     expect(html).not.toContain("plus d’un jour");

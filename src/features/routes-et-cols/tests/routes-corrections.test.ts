@@ -77,9 +77,9 @@ describe("Navarre", () => {
     expect(read.unlocated).toBe(2);
     expect(parseNavarre(csv())!.unlocated).toBe(0);
     const html = show({ navarre: navarre(read) }, larrau);
-    expect(html).toContain("2 annonces sans position ne sont pas affichées.");
+    expect(html).toContain("2 annonces sans position ne sont pas affichées : certaines peuvent être à moins de 30 km du départ.");
     expect(status(html)).toBe("Navarre : 1 incident, 2 annonces sans position.");
-    expect(show({ navarre: navarre({ ...read, unlocated: 1 }) }, larrau)).toContain("1 annonce sans position n’est pas affichée.");
+    expect(show({ navarre: navarre({ ...read, unlocated: 1 }) }, larrau)).toContain("1 annonce sans position n’est pas affichée : elle peut être à moins de 30 km du départ.");
     expect(show({ navarre: navarre(parseNavarre(csv())) }, larrau)).not.toContain("sans position");
   });
 
@@ -91,7 +91,7 @@ describe("Navarre", () => {
 
   it("« Ça » seulement quand la liste est vide ; sinon une phrase complète", () => {
     const listed = show({ navarre: navarre(parseNavarre(csv())) }, larrau);
-    expect(listed).toContain("Une route absente de cette liste n’est pas dite ouverte.");
+    expect(listed).toContain("Une route absente de cette liste peut quand même être fermée.");
     expect(listed).not.toContain(`>${open}<`);
     const none = show({ navarre: navarre({ updated: null, unlocated: 0, events: [] }) }, larrau);
     expect(none).toContain(`>${open}<`);

@@ -30,6 +30,7 @@ Une recherche Overpass autour d'un départ prenait 24 à 45 s dans les Alpes le 
 - La date de la base est affichée ; au-delà de 12 mois, le fichier est dit ancien.
 - Navarre : une ligne du fichier, un incident. Une ligne sans position lisible est comptée et dite à l'écran, et la rubrique reste partielle. Un incident daté du jour n'est jamais « Prévu ». Heure sans fuseau, affichée telle quelle ; au-delà d'un jour, « fichier ancien ».
 - Synthèse : ni la Navarre ni OpenStreetMap ne couvrent un pays ; la rubrique reste « partielle » hors des territoires couverts et nomme ce qui a été lu.
+- La phrase de synthèse sur les routes dit où les restrictions d’OpenStreetMap sont cherchées, que ce n’est pas l’état du jour, et hors de quels secteurs aucune source n’est lue ; elle ne promet rien pour un secteur dont la source serait coupée.
 - Jamais « ouvert », jamais de date de réouverture.
 - Textes : avis `mountain-expert` du 28/12/2026.
 

@@ -165,7 +165,7 @@ describe("ce qu'AlpiSafe ne sait pas sur l'accès", () => {
 
   it("reprend les phrases relues, hiver et zones compris", () => {
     for (const line of [
-      "Les routes : AlpiSafe ne connaît pas leur état, il reprend seulement des annonces publiées. Les fermetures du moment ne sont pas lues pour les autoroutes concédées, la plupart des routes départementales et communales, ni hors de France, de la province de Bolzano et de la Navarre. Dans les Alpes hors de France, les Pyrénées espagnoles et en Andorre, AlpiSafe cherche seulement, à ta demande, les restrictions saisonnières déclarées dans OpenStreetMap, et il en manque. Ailleurs, rien n’est lu.",
+      "Les routes : AlpiSafe ne connaît pas leur état, il reprend seulement des annonces publiées. Les fermetures du moment ne sont pas lues pour les autoroutes concédées, la plupart des routes départementales et communales, ni hors de France, de la province de Bolzano et de la Navarre. Dans les Alpes hors de France, les Pyrénées espagnoles et en Andorre, AlpiSafe cherche aussi, à ta demande, les restrictions saisonnières déclarées dans OpenStreetMap : ce n’est pas l’état du jour, et il en manque. Hors de ces massifs, de la France, de la province de Bolzano et de la Navarre, aucune source routière n’est lue.",
       "Les accès fermés par décision locale (arrêté, ordonnance), les fermetures de sites d’escalade, les jours de chasse.",
       "Les transports et le stationnement : heures de passage, navettes saisonnières en service, places libres.",
       "La neige sur ton itinéraire : les mesures de stations proches, à demander dans la météo, ne sont pas reprises ici et ne disent pas ce qu’il y a sur tes pentes.",
