@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildIcs, morningTime, type AgendaEvent } from "@/features/agenda/logique/ics";
+import { buildIcs, morningTime, type AgendaEvent, reminderProblem } from "@/features/agenda/logique/ics";
 
 const tz = process.env.TZ;
 beforeAll(() => { process.env.TZ = "Europe/Paris"; });
@@ -68,5 +68,28 @@ describe("heure proposée le matin", () => {
     expect(morningTime("07:00")).toBe("06:00");
     expect(morningTime("00:30")).toBe("23:30");
     expect(morningTime("")).toBe("");
+  });
+});
+
+describe("rappel avant de créer le fichier", () => {
+  const now = new Date(2027, 1, 13, 19, 0);
+  it("signale une heure vidée ou illisible", () => {
+    expect(reminderProblem("veille", "2027-02-14", "", "07:00", now)).toBe("vide");
+    expect(reminderProblem("matin", "2027-02-14", "25:00", "07:00", now)).toBe("vide");
+  });
+  it("signale un rappel déjà passé, à l'heure de l'appareil", () => {
+    expect(reminderProblem("veille", "2027-02-14", "18:00", "07:00", now)).toBe("passe");
+    expect(reminderProblem("veille", "2027-02-14", "20:00", "07:00", now)).toBeNull();
+    expect(reminderProblem("matin", "2027-02-14", "06:00", "07:00", now)).toBeNull();
+    expect(reminderProblem("matin", "2027-02-13", "06:00", "07:00", now)).toBe("passe");
+    // Départ à 0 h 30 : le rappel de 23 h 30 est celui de la veille au soir.
+    expect(reminderProblem("matin", "2027-02-14", "23:30", "00:30", now)).toBeNull();
+  });
+});
+
+describe("tabulation", () => {
+  it("devient une espace au lieu de coller les mots", () => {
+    const text = buildIcs({ uid: "a", title: "Col\tnord", day: "2027-02-14", days: 1, start: "", location: "", description: "", url: "", reminders: [] }, new Date(0));
+    expect(text).toContain("SUMMARY:Col nord");
   });
 });

@@ -18,7 +18,7 @@ export type AgendaEvent = {
 export type Reminder = { kind: "veille" | "matin"; time: string; title: string; text: string };
 
 const LINE_BYTES = 75;
-const CONTROLS = /[\u0000-\u0009\u000B-\u001F\u007F]/g;
+const CONTROLS = /[\u0000-\u0008\u000B-\u001F\u007F]/g;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export const isClock = (value: string) => CLOCK.test(value);
@@ -30,7 +30,7 @@ export function morningTime(start: string): string {
 }
 
 const escapeText = (value: string) =>
-  value.replace(/\r\n?/g, "\n").replace(CONTROLS, "").replace(/[\\;,]/g, "\\$&").replace(/\n/g, "\\n");
+  value.replace(/\r\n?/g, "\n").replace(/\t/g, " ").replace(CONTROLS, "").replace(/[\\;,]/g, "\\$&").replace(/\n/g, "\\n");
 
 /** Une suite commence par une espace, qui compte dans ses 75 octets (§ 3.1). */
 function fold(line: string): string {
@@ -77,11 +77,19 @@ function eventLines({ uid, title, description, url }: Pick<AgendaEvent, "uid" | 
   ];
 }
 
+/** Une heure du matin qui suit le départ est celle du soir d'avant : départ à 0 h 30, rappel à 23 h 30. */
+const reminderDay = (kind: Reminder["kind"], day: string, time: string, start: string) => (kind === "matin" && time < start ? day : addDays(day, -1));
+
+/** `vide` : pas d'heure lisible. `passe` : le moment est derrière, à l'heure de l'appareil. */
+export function reminderProblem(kind: Reminder["kind"], day: string, time: string, start: string, now: Date): "vide" | "passe" | null {
+  if (!isClock(time)) return "vide";
+  return new Date(`${reminderDay(kind, day, time, start)}T${time}:00`) <= now ? "passe" : null;
+}
+
 function reminderLines(event: AgendaEvent, now: Date, { kind, time, title, text }: Reminder): string[] {
   const { day, start, url } = event;
   if (!isClock(time) || (kind === "matin" && !isClock(start))) return [];
-  // Une heure du matin qui suit le départ est celle du soir d'avant : départ à 0 h 30, rappel à 23 h 30.
-  const at = floating(kind === "matin" && time < start ? day : addDays(day, -1), time);
+  const at = floating(reminderDay(kind, day, time, start), time);
   const description = [text, url].filter(Boolean).join("\n");
   const alarm = ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${escapeText(title)}`, "TRIGGER:PT0S", "END:VALARM"];
   return eventLines({ uid: `${event.uid}-${kind}`, title, description, url }, now, [`DTSTART:${at}`], alarm);

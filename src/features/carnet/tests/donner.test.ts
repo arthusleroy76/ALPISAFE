@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { readCopy } from "@/features/carnet/logique/copie";
 import { agendaOf, writeGiven } from "@/features/carnet/logique/donner";
+import { DEFAULT_TIMING } from "@/features/preparation-sorties/logique/sortie/schedule";
 import { EMPTY_PREP } from "@/features/preparation-sorties/logique/parcours/prep";
 import { parseGpx } from "@/shared/gpx/parse";
+import { frDonner } from "@/shared/i18n/fr-donner";
 import { PLACE, sortie } from "./sorties";
 
 const gpx = (label: string) => `<?xml version="1.0"?>
@@ -70,10 +72,52 @@ describe("donner une préparation", () => {
     const track = parseGpx(outing.main!.text);
     expect(track.segments[0].points).toEqual([{ lat: 45, lon: 6, ele: 1000, time: null }, { lat: 45.02, lon: 6.02, ele: 1800, time: null }]);
     expect(track.waypoints).toEqual([{ lat: 45.01, lon: 6.01, ele: 1500, name: "Refuge" }]);
-    expect(parseGpx(outing.variant!.text).name).toBe("Variante");
+    expect(parseGpx(outing.variant!.text).name).toBe("Pointe fictive");
   });
   it("refuse de donner une trace illisible plutôt que de la copier telle quelle", () => {
     expect(() => writeGiven({ ...full(), main: { fileName: "a.gpx", text: "PRIVE", demo: false } }, "neuf", now)).toThrow();
+  });
+  it("ne laisse passer aucun champ inconnu, à aucun niveau", () => {
+    const origin = full();
+    const spy = <T extends object>(value: T): T => ({ ...value, ajoutePlusTard: "PRIVE-inconnu" });
+    const outing = spy({
+      ...origin,
+      main: spy(origin.main!),
+      variant: spy({ ...origin.variant!, prep: spy({ ...origin.variant!.prep!, turn: spy(origin.variant!.prep!.turn) }) }),
+      timing: spy({ ...origin.timing, pace: spy(origin.timing.pace) }),
+      checkpoints: origin.checkpoints.map(spy),
+      planB: spy(origin.planB),
+      rating: spy(origin.rating),
+      details: spy(origin.details),
+      checklist: origin.checklist.map(spy),
+      pack: [spy({ name: "Gourde", weight: spy({ grams: 100, basis: "pesé" as never }), count: 1 })],
+      huts: [spy({ id: 1, name: "Refuge fictif", kind: "refuge", altitude: null, places: null, state: null, link: null, keptOn: "2027-02-12" })],
+      prep: spy({ ...origin.prep!, place: spy(PLACE), night: spy(origin.prep!.night) }),
+    });
+    const { text } = writeGiven(outing, "neuf", now);
+    expect(text).not.toContain("PRIVE");
+    expect(text).not.toContain("ajoutePlusTard");
+  });
+  it("n'emporte pas le jour où un refuge a été noté", () => {
+    const hut = { id: 1, name: "Refuge fictif", kind: "refuge", altitude: null, places: null, state: null, link: null, keptOn: "2027-02-12" };
+    expect(writeGiven({ ...full(), huts: [hut] }, "neuf", now).text).not.toContain("2027-02-12");
+  });
+  it("remplace le nom interne de la trace et de ses segments par le titre", () => {
+    const named = gpx("Sortie du 2025-06-01 avec PRIVE-ami").replace("<name>Montée</name>", "<name>PRIVE-segment</name>");
+    const place = { ...PLACE, kind: "gpx" as const, source: "gpx" as const, name: "PRIVE-trace" };
+    const read = readCopy(writeGiven({ ...full(), main: { fileName: "a.gpx", text: named, demo: false }, prep: { ...full().prep!, place } }, "neuf", now).text);
+    if (read.status !== "ok") throw new Error(read.status);
+    const [outing] = read.outings;
+    const track = parseGpx(outing.main!.text);
+    expect(track.name).toBe("Pointe fictive");
+    expect(track.segments.map((segment) => segment.name)).toEqual([null]);
+    expect(outing.prep!.place!.name).toBe("Pointe fictive");
+  });
+  it("rend les vitesses à la règle par défaut et garde les heures, que la phrase annonce", () => {
+    const own = { flatKmH: "5", ascentMH: "900", descentMH: "1500" };
+    const read = readCopy(writeGiven({ ...full(), timing: { start: "06:00", pause: "30", pace: own }, dayStarts: ["06:00"] }, "neuf", now).text);
+    expect(read).toMatchObject({ outings: [{ timing: { start: "06:00", pause: "30", pace: DEFAULT_TIMING.pace }, dayStarts: ["06:00"], planB: { limit: "11:30" } }] });
+    for (const word of ["heures de départ", "heure limite", "vitesses"]) expect(frDonner.holds).toContain(word);
   });
   it("laisse l'original intact", () => {
     const outing = full();

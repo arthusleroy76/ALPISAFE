@@ -18,3 +18,9 @@ RFC 5545, lu le 28/12/2026 (https://www.rfc-editor.org/rfc/rfc5545.txt) : pliage
 
 ## À l'écran
 C'est un rappel, pas une alerte : il ne sait pas si la météo ou le bulletin ont changé. Il ne suit pas un changement de date ou d'heure.
+
+## Relecture du 28/12/2026
+- Partage refusé par le navigateur (tout sauf un menu fermé) : le fichier est téléchargé.
+- La sortie donnée est construite par liste permise, champ par champ. Vitesses remises par défaut ; heures, pauses et heure limite gardées et annoncées. Refuges notés non donnés : leur fiche porte le jour de la copie.
+- Le nom interne du GPX, des segments et d'un lieu venu d'un GPX est remplacé par le titre. Les noms de points de passage restent.
+- Agenda : un rappel dont l'heure est passée n'est pas proposé ; heure vidée ou passée : le fichier n'est pas créé ; une tabulation devient une espace.

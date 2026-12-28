@@ -69,3 +69,25 @@ test("sur un programme reçu, l'agenda ne porte ni le lien du programme ni le co
   expect(text).toContain("SUMMARY:Sortie fictive");
   expect(text).not.toMatch(/Contact fictif|Prénom fictif|0600000000|\/fr\/programme|#/);
 });
+
+test("un rappel déjà passé n'est pas proposé, et c'est dit", async ({ page }) => {
+  await seed(page, [{ ...outing({ id: "a", title: "Sortie fictive", date: day(0) }), timing: { start: "00:05", pause: "0", pace: { flatKmH: "4", ascentMH: "300", descentMH: "500" } } }]);
+  await more(page, "Sortie fictive").click();
+  await page.getByText("Ajouter à mon agenda").click();
+  await expect(page.getByText("Le rappel de la veille est déjà passé : il n’est pas proposé.")).toBeVisible();
+  await expect(page.getByText("Le rappel du matin est déjà passé : il n’est pas proposé.")).toBeVisible();
+  await expect(page.getByLabel("Me le rappeler la veille")).toHaveCount(0);
+});
+
+test("une heure de rappel vidée bloque le fichier et le dit", async ({ page }) => {
+  await seed(page, [outing({ id: "a", title: "Sortie fictive", date: day(5) })]);
+  await more(page, "Sortie fictive").click();
+  await page.getByText("Ajouter à mon agenda").click();
+  await page.getByLabel("Me le rappeler la veille").check();
+  await page.getByLabel("Heure du rappel de la veille").fill("");
+  let downloads = 0;
+  page.on("download", () => { downloads += 1; });
+  await page.getByRole("button", { name: "Créer le fichier d’agenda" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Note une heure pour chaque rappel coché" })).toBeVisible();
+  expect(downloads).toBe(0);
+});
