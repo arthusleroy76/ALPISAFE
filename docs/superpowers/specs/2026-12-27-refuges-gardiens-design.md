@@ -113,7 +113,7 @@ Sans cette deuxième ligne, une fermeture annoncée se lirait « à actualiser �
 | `refuge_confirmer(p_declaration)` | habilité à publication directe | Remet la date de confirmation à maintenant |
 | `refuge_retirer_declaration(p_declaration)` | habilité à publication directe, auteur d'une proposition en attente, administrateur | Retire |
 | `refuge_admin_accorder(p_email, p_role, p_structures, p_publication_directe, p_expire_le)` | administrateur | Une habilitation par refuge, pour un compte existant à l'adresse confirmée |
-| `refuge_admin_retirer(p_habilitation, p_retirer_declarations)` | administrateur | Coupe l'accès aussitôt ; les propositions en attente sont retirées, les déclarations publiées aussi si on le demande |
+| `refuge_admin_retirer(p_habilitation, p_retirer_declarations)` | administrateur | Coupe l'accès aussitôt ; les propositions en attente sont retirées, les déclarations publiées aussi si on le demande, et avec elles ses reconfirmations des déclarations d'un autre |
 | `refuge_admin_habilitations()` | administrateur | Liste, avec l'adresse du compte |
 | `refuge_admin_decider(p_declaration, p_accepter, p_motif)` | administrateur | Publie (auteur encore habilité) ou refuse une proposition |
 | `refuge_admin_declarations(p_filtre)` | administrateur | `en_attente` et `perimees` de la plus ancienne à la plus récente, `toutes` à l'inverse |
@@ -131,7 +131,15 @@ Une habilitation retirée ou expirée ne donne plus rien, dès l'appel suivant :
 - « Plus récente » à l'acceptation : entre fermetures datées, à même début ; entre les autres valeurs, quel que soit le début. Jamais pour les deux champs de texte.
 - Une valeur restrictive sans fin n'est pas remplacée par une valeur contraire commencée avant elle (règle 2 ci-dessus).
 - Ordre des verrous : habilitation, compte, champs d'un refuge, déclarations.
+- À même début, une proposition plus ancienne est refusée comme « plus récente existe » même si l'autre est déjà finie : l'index unique la refuserait de toute façon.
 - Le réglage « Confirm email » de Supabase est indispensable : sans lui, une adresse non vérifiée passe pour confirmée.
+
+### Précisions des défauts mineurs (27/12/2026)
+
+- **Texte libre** : le filtre arrête les formes courantes, pas une adresse ou un numéro écrits en toutes lettres. Les extensions qui sont aussi des mots (« .me », « .co ») ne comptent que suivies d'une barre. La virgule et les deux-points ne séparent pas un numéro : listes de dates et heures passent. Ce que publie un contributeur reste relu par AlpiSafe. La règle est écrite deux fois, dans `declarations.ts` et dans `refuge_valeur_valide` ; un test compare les deux.
+- **Deux écritures en même temps** (code 23505) : l'écran demande de vérifier puis de recommencer, il ne parle plus de panne.
+- **Reconfirmations d'un compte retiré avec ses déclarations** : la déclaration d'un autre reste, sa date revient à la dernière reconfirmation encore valable lue au journal, sinon au jour de la déclaration. Une ligne `confirmation_retiree` le dit au journal, avec le compte visé.
+- **Fiches réunies** : l'espace gardien montre aussi ce que publie l'identifiant sur lequel le compte n'a pas de droit, sans geste, avec « Déclaré sous l'autre fiche de ce refuge ». L'ordre d'un même jour vient de la lecture publique commune ; au-delà de 5 identifiants, il ne se compare plus d'un appel à l'autre.
 
 ## Écrans
 

@@ -3,9 +3,10 @@
 import { useCallback, useState } from "react";
 import { ownDeclarations, withdrawDeclaration } from "@/features/refuges/donnees/declarations";
 import { declaredToday, type DeclarationOutcome, type OwnDeclaration } from "@/features/refuges/logique/declarations";
+import { parisDay } from "@/features/refuges/logique/paris-day";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors, declaredDay, declaredFields, declaredPeriod, declaredRoles, declaredValue } from "@/shared/i18n/fr-refuges-declarations";
-import { Facts, ListState, parisToday, Place, StructureSearch, useAnnounce, useLoad, Withdraw, type PartProps } from "./common";
+import { Facts, ListState, Place, StructureSearch, useAnnounce, useLoad, Withdraw, type PartProps } from "./common";
 
 const p = t.published;
 const o = t.outdated;
@@ -69,7 +70,7 @@ function Published({ catalogue, lost, sending, send, structure, say }: PartProps
 
 function Item({ item, place, busy, onWithdraw }: { item: OwnDeclaration; place: string; busy: boolean; onWithdraw: () => void }) {
   const title = `radm-published-${item.id}`;
-  const status = declaredToday([item], parisToday())[0]?.status;
+  const status = declaredToday([item], parisDay())[0]?.status;
   const said = { actuel: p.current, annonce: o.announced, "a-actualiser": o.stale };
   const field = declaredFields[item.field].label;
   return (

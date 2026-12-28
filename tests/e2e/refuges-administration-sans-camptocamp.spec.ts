@@ -774,3 +774,19 @@ test("publiées à 375 px : les onglets tiennent, la confirmation entière vient
   for (const name of ["Confirmer le retrait", "Annuler"]) await expect(panel.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 });
+
+test("journal : une reconfirmation annulée dit de quel compte elle venait", async ({ page }) => {
+  const db = fake({ journal: [line(9, { action: "confirmation_retiree", acteur_adresse: ADMIN, cible_adresse: GARDIENNE })] });
+  const panel = await open(page, db, "Journal");
+  await expect(panel.getByRole("article")).toContainText("Reconfirmation annulée");
+  await expect(panel.getByRole("article")).toContainText(GARDIENNE);
+});
+
+test("deux écritures en même temps : dit comme tel, pas comme une panne", async ({ page }) => {
+  const db = fake({ pending: [declaration({})] });
+  const panel = await open(page, db);
+  await expect(panel.getByRole("button", { name: "Accepter" })).toBeEnabled();
+  await page.route(`${SUPABASE}/rest/v1/rpc/refuge_admin_decider`, (route) => json(route, 409, { code: "23505", message: "duplicate key value violates unique constraint" }));
+  await panel.getByRole("button", { name: "Accepter" }).click();
+  await expect(panel.getByRole("status")).toContainText("Une autre écriture est passée en même temps.");
+});

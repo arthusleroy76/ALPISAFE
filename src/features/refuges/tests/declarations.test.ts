@@ -180,6 +180,7 @@ describe("lecture et erreurs", () => {
     expect(declarationOutcome({ code: "P0001", message: "refuge_trop" })).toBe("trop");
     expect(declarationOutcome({ code: "22023", message: "periode_invalide" })).toBe("periode");
     expect(declarationOutcome({ code: "P0001", message: "plus_recente" })).toBe("plus-recente");
+    expect(declarationOutcome({ code: "23505", message: "duplicate key value violates unique constraint" })).toBe("concurrence");
     expect(declarationOutcome({ message: "Failed to fetch" })).toBe("panne");
   });
 });

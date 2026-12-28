@@ -93,6 +93,10 @@ async function mock(page: Page, over: Partial<Base> = {}): Promise<Base> {
       await base.heldWrite;
       return refused();
     }
+    if (name === "refuge_declarations_publiques") {
+      return json(route, 200, base.rows.filter((r) => args.p_structures.includes(r.structure) && r.etat === "publiee")
+        .map((r) => Object.fromEntries(Object.entries(r).filter(([key]) => !["id", "etat", "de_moi"].includes(key)))));
+    }
     if (name === "refuge_mon_espace") await base.heldSpace;
     if (name === "refuge_mon_espace") return json(route, 200, { administrateur: false, habilitations: base.revoked ? [] : base.habilitations });
     const habilitated = (structure: string) => base.habilitations.some((h) => h.structure === structure);
@@ -148,7 +152,7 @@ async function open(page: Page, over: Partial<Base> = {}) {
 }
 
 const field = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
-const writes = (base: Base) => base.calls.filter((c) => !["refuge_mon_espace", "refuge_mes_declarations"].includes(c.name));
+const writes = (base: Base) => base.calls.filter((c) => !["refuge_mon_espace", "refuge_mes_declarations", "refuge_declarations_publiques"].includes(c.name));
 const press = (page: Page, group: string, name: string) => field(page, group).getByRole("button", { name, exact: true }).click();
 
 test("non connecté : un lien vers le compte, aucune demande à la base, page hors des moteurs", async ({ page }) => {
@@ -700,6 +704,136 @@ test("fiches réunies : un seul refuge, chaque geste sous son identifiant, le ne
   await press(page, "Ouverture du refuge", "Refuge fermé");
   await expect(field(page, "Ouverture du refuge")).toContainText("Déclaré");
   expect(writes(base).map((c) => c.args.p_declaration ?? c.args.p_structure)).toEqual(["vieux", FIRST]);
+});
+
+test("fiches réunies, un seul identifiant habilité : ce que l'autre publie se voit, sans geste, et pose la question", async ({ page }) => {
+  const base = await open(page, {
+    moved: { [OLD]: FIRST }, habilitations: [habilitation()],
+    rows: [row("ouverture", "ferme", { id: "ailleurs", structure: OLD, de_moi: false, fin: day(30) }), row("eau", "non", { id: "plus-tard", structure: OLD, de_moi: false, debut: day(5), fin: day(9) })],
+  });
+  const group = field(page, "Ouverture du refuge");
+  await expect(group.locator(".gardien-dit")).toHaveText("Refuge fermé");
+  await expect(group).toContainText("Déclaré sous l’autre fiche de ce refuge : tu ne peux pas la modifier d’ici.");
+  await expect(group.getByRole("button", { name: /Toujours vrai|^Retirer/ })).toHaveCount(0);
+  const coming = page.getByRole("group", { name: "À venir" });
+  await expect(coming).toContainText("Déclaré sous l’autre fiche de ce refuge");
+  await expect(coming.getByRole("button")).toHaveCount(0);
+  await press(page, "Ouverture du refuge", "Bâtiment ouvert au public");
+  const question = page.getByRole("group", { name: "Avant d’enregistrer" });
+  await expect(question).toContainText("Une fermeture court jusqu’au");
+  await expect(question).toContainText("sous l’autre fiche de ce refuge");
+  await expect(question).not.toContainText("Si tu");
+  await expect(question.getByRole("button", { name: /retirer/i })).toHaveCount(0);
+  await question.getByRole("button", { name: "Garder les deux et enregistrer" }).click();
+  await expect(group).toContainText("Déclaré : Bâtiment ouvert au public.");
+  expect(writes(base).map((c) => c.name)).toEqual(["refuge_declarer"]);
+});
+
+test("fiches réunies : une fermeture sous un identifiant sans publication directe dit pourquoi elle ne se retire pas", async ({ page }) => {
+  await open(page, {
+    moved: { [OLD]: FIRST }, habilitations: [habilitation(), habilitation(OLD, "gardien", false)],
+    rows: [row("ouverture", "ferme", { id: "ailleurs", structure: OLD, fin: day(30) })],
+  });
+  await press(page, "Ouverture du refuge", "Bâtiment ouvert au public");
+  const question = page.getByRole("group", { name: "Avant d’enregistrer" });
+  await expect(question).toContainText("Déclarée sous l’autre fiche de ce refuge, elle ne se retire pas d’ici");
+  await expect(question).not.toContainText("Si tu");
+});
+
+test("fiches réunies : deux fermetures, une seule se retire d'ici : chaque ligne dit laquelle", async ({ page }) => {
+  const base = await open(page, {
+    moved: { [OLD]: FIRST }, habilitations: [habilitation()],
+    rows: [row("ouverture", "ferme", { id: "ailleurs", structure: OLD, de_moi: false, fin: day(30) }), row("ouverture", "ferme", { id: "ici", debut: day(-1), fin: day(20) })],
+  });
+  await press(page, "Ouverture du refuge", "Bâtiment ouvert au public");
+  const lines = page.getByRole("group", { name: "Avant d’enregistrer" }).locator("p");
+  await expect(lines.filter({ hasText: declaredDay(day(30)) })).toContainText("elle ne se retire pas d’ici");
+  await expect(lines.filter({ hasText: declaredDay(day(20)) })).not.toContainText("ne se retire pas");
+  await page.getByRole("button", { name: "La retirer et enregistrer" }).click();
+  await expect(field(page, "Ouverture du refuge")).toContainText("Déclaré : Bâtiment ouvert au public.");
+  expect(writes(base).map((c) => c.args.p_declaration ?? c.name)).toEqual(["refuge_declarer", "ici"]);
+});
+
+test("catalogue arrivé pendant un envoi : la relecture garde ce que publie l'autre fiche", async ({ page }) => {
+  let release = () => {};
+  const base = await open(page, {
+    moved: { [OLD]: FIRST }, habilitations: [habilitation(OLD)], delay: 1500, catalogueHeld: new Promise<void>((resolve) => (release = resolve)),
+    rows: [row("ouverture", "ferme", { id: "ailleurs", structure: FIRST, de_moi: false, fin: day(30) })],
+  });
+  await press(page, "Gardiennage", "Période gardée");
+  await expect.poll(() => writes(base).length).toBe(1);
+  release();
+  await expect(field(page, "Ouverture du refuge").locator(".gardien-dit")).toHaveText("Refuge fermé");
+  await expect(field(page, "Gardiennage")).toContainText("Déclaré : Période gardée.");
+  await expect(field(page, "Ouverture du refuge").locator(".gardien-dit")).toHaveText("Refuge fermé");
+});
+
+test("fiches réunies : une absence du jour sous l'autre identifiant pose la question, sans retrait impossible", async ({ page }) => {
+  const base = await open(page, {
+    moved: { [OLD]: FIRST }, habilitations: [habilitation()],
+    rows: [row("presence", "absent", { id: "ailleurs", structure: OLD, de_moi: false, fin: day(), validite_jours: 1 })],
+  });
+  await expect(field(page, "Gardien sur place").locator(".gardien-dit")).toHaveText("Absent");
+  await press(page, "Gardien sur place", "Sur place");
+  await expect(page.getByRole("group", { name: "Avant d’enregistrer" })).toBeVisible();
+  expect(writes(base)).toEqual([]);
+});
+
+test("fiches réunies : à jour égal, la dernière déclarée l'emporte, quel que soit l'identifiant", async ({ page }) => {
+  await open(page, {
+    moved: { [OLD]: FIRST }, habilitations: [habilitation(OLD), habilitation()],
+    rows: [row("repas", "non", { id: "r2", structure: OLD }), row("repas", "oui", { id: "r1" })],
+  });
+  await fold(page, "Eau et services").click();
+  await expect(field(page, "Repas").locator(".gardien-dit")).toHaveText("Non");
+});
+
+test("bibliothèque des comptes non chargée : dit comme tel, jamais « connecte-toi », puis « Réessayer »", async ({ page }) => {
+  await mock(page);
+  await signIn(page);
+  let down = true;
+  let refusals = 0;
+  await page.route("**/_next/static/chunks/**", async (route) => {
+    const response = await route.fetch();
+    if (down && (await response.text()).includes("GoTrueClient")) {
+      refusals++;
+      return route.abort();
+    }
+    return route.fulfill({ response });
+  });
+  await page.goto("/fr/refuges/gardien");
+  const space = page.locator(".gardien");
+  await expect(space.getByRole("alert")).toContainText("Ta session n’a pas pu être vérifiée.");
+  await expect(space).not.toContainText("Connecte-toi");
+  const before = refusals;
+  await space.getByRole("button", { name: "Réessayer" }).click();
+  // Le chargeur redemande le fichier une fois de lui-même : l'essai n'a échoué qu'après deux refus.
+  await expect.poll(() => refusals).toBeGreaterThanOrEqual(before + 2);
+  await expect(space.getByRole("button", { name: "Réessayer" })).toBeFocused();
+  down = false;
+  await space.getByRole("button", { name: "Réessayer" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Refuge Fictif des Essais" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+test("« Gardien sur place » à une date future : la fin proposée suit le début, sauf si elle a été touchée", async ({ page }) => {
+  const base = await open(page);
+  await press(page, "Gardien sur place", "Avec des dates");
+  const form = page.getByRole("form", { name: "Gardien sur place" });
+  const until = form.getByLabel("Jusqu’au (facultatif)");
+  await expect(until).toHaveValue(day());
+  await form.getByLabel("À partir du").fill(day(-1));
+  await expect(until).toHaveValue(day());
+  await form.getByLabel("À partir du").fill(day(3));
+  await expect(until).toHaveValue(day(3));
+  await form.getByLabel("Sur place", { exact: true }).check();
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(field(page, "Gardien sur place")).toContainText("Déclaré : Sur place.");
+  expect(writes(base)[0].args).toMatchObject({ p_debut: day(3), p_fin: day(3) });
+  await press(page, "Gardien sur place", "Avec des dates");
+  await until.fill(day(6));
+  await form.getByLabel("À partir du").fill(day(4));
+  await expect(until).toHaveValue(day(6));
 });
 
 test("habilitation restée sur l'ancien identifiant : le nom de la fiche qui reste, déclaré sous l'ancien", async ({ page }) => {

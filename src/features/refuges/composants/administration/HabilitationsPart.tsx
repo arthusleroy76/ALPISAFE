@@ -4,9 +4,10 @@ import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { allHabilitations, grantHabilitations, revokeHabilitation, type AdminHabilitation } from "@/features/refuges/donnees/declarations";
 import { ROLES, type Role } from "@/features/refuges/logique/declarations";
+import { parisDay } from "@/features/refuges/logique/paris-day";
 import { frAdministration as t } from "@/shared/i18n/fr-refuges-administration";
 import { declarationErrors, declaredRoles } from "@/shared/i18n/fr-refuges-declarations";
-import { Facts, ListState, parisToday, Place, showConfirm, StructureSearch, useAnnounce, useLoad, type Catalogue, type PartProps } from "./common";
+import { Facts, ListState, Place, showConfirm, StructureSearch, useAnnounce, useLoad, type Catalogue, type PartProps } from "./common";
 
 const g = t.grants;
 
@@ -45,7 +46,7 @@ function GrantForm({ catalogue, sending, send, onReload }: PartProps & { onReloa
     event.preventDefault();
     if (structures.length === 0) return say(g.noStructure);
     if (structures.length > 50) return say(g.tooMany);
-    if (expiry && expiry < parisToday()) return say(g.expiryPast);
+    if (expiry && expiry < parisDay()) return say(g.expiryPast);
     say("");
     setReviewing(true);
   }
@@ -112,7 +113,7 @@ function GrantForm({ catalogue, sending, send, onReload }: PartProps & { onReloa
             <p className="hint">{role === "contributeur" ? g.contributor : g.directHelp}</p>
             <label className="radm-field">
               <span>{g.expiry}</span>
-              <input type="date" min={parisToday()} value={expiry} onChange={(e) => setExpiry(e.target.value)} />
+              <input type="date" min={parisDay()} value={expiry} onChange={(e) => setExpiry(e.target.value)} />
             </label>
             <button type="submit" className="button button-primary">{g.check}</button>
           </fieldset>
@@ -198,7 +199,7 @@ function Grant({ item, catalogue, busy, onRevoke }: {
     else if (cancelled.current) opener.current?.focus();
   }, [asking]);
 
-  const expired = item.expiresOn !== null && item.expiresOn < parisToday();
+  const expired = item.expiresOn !== null && item.expiresOn < parisDay();
   const title = `radm-grant-${item.id}`;
   return (
     <article aria-labelledby={title}>

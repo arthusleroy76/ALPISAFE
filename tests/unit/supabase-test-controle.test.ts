@@ -32,7 +32,7 @@ describe("controle-apres-migration.sql", () => {
     const lignes = await controler(db);
     expect(lignes.filter((ligne) => ligne.resultat !== "OK")).toEqual([]);
     expect(lignes.at(-1)).toMatchObject({ controle: "Bilan", trouve: "0 à corriger, 0 à regarder" });
-    expect(lignes.filter((ligne) => ligne.controle.startsWith("Fonction public."))).toHaveLength(36);
+    expect(lignes.filter((ligne) => ligne.controle.startsWith("Fonction public."))).toHaveLength(37);
     expect(lignes.length).toBeLessThan(100);
   });
 

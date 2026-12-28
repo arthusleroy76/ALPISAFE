@@ -185,6 +185,16 @@ Pas essayé ce jour-là : un lecteur d'écran (VoiceOver, TalkBack), le bloc « 
 
 Le projet de test est resté actif, « Confirm email » désactivé. Il occupe le second de tes deux projets gratuits. L'étape 13 reste à faire quand tu n'en as plus besoin.
 
+### Depuis : le fichier 5 a changé (28/12/2026)
+
+Les défauts mineurs relevés à la relecture des gardiens ont été corrigés dans le fichier 5 lui-même. Le projet de test porte encore la version du 27/12/2026. Tant que tu ne l'as pas recollé, le contrôle de l'étape 5 rend 83 lignes, dont une `À CORRIGER` : `Fonction public.refuge_reconfirmee_le(uuid,uuid)`, « fonction absente ».
+
+1. **Claude** : « copie le fichier 5 dans le presse-papiers ».
+2. **Toi** : **SQL Editor**, nouvelle requête vide, colle, clique **Run**.
+3. Relance le contrôle de l'étape 5 : 83 lignes, bilan `0 à corriger, 0 à regarder`.
+
+Essayé dans PGlite seulement, pas sur ton projet : le nouveau fichier collé sur l'ancien garde les déclarations, les habilitations et le journal. Un texte déjà publié que le nouveau filtre refuserait reste publié : le filtre ne juge que ce qui s'écrit ensuite.
+
 ## Ce que ces essais ne prouvent pas
 
 - Que le contrôle SQL et les essais scriptés voient chaque défaut d'un vrai projet Supabase : ils n'y ont tourné qu'une fois, le 27/12/2026. Avant, seulement dans PGlite (PostgreSQL 19 embarqué).
