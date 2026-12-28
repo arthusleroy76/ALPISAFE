@@ -686,7 +686,10 @@ export async function choose(page: Page, group: string, label: string) {
   await page.getByRole("group", { name: group }).getByRole("radio", { name: label }).check();
 }
 
-/** Carte petite (fenêtre, téléphone avec le panneau ouvert) : fond et 2D/3D sont dans le menu « Vue ». Sans effet sur une grande carte. */
+/**
+ * Carte petite (fenêtre, téléphone avec le panneau ouvert) : fond et 2D/3D sont dans le menu « Vue ». Sans effet sur une grande carte.
+ * Regarde l'écran tel qu'il est : après un geste qui change la taille de la carte (trace importée sur téléphone), attendre d'abord son effet.
+ */
 export async function openViewMenu(page: Page) {
   const button = page.getByRole("button", { name: "Fond de carte et vue 2D ou 3D" });
   if ((await button.count()) && (await button.getAttribute("aria-expanded")) === "false") await button.click();

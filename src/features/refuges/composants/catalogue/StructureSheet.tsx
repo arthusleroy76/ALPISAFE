@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode, type Ref } from "react";
-import { distinctValues, type Claim } from "@/features/refuges/logique/catalogue/claims";
+import { distinctValues, EXTRA_FIELDS, type Claim } from "@/features/refuges/logique/catalogue/claims";
 import { sheet, type Fact, type SheetRow } from "@/features/refuges/logique/catalogue/sheet";
-import type { Structure } from "@/features/refuges/logique/catalogue/structure";
+import type { Change, Structure } from "@/features/refuges/logique/catalogue/structure";
 import { httpsLink } from "@/features/refuges/logique/opening";
 import { OfficialSources } from "./OfficialSources";
 import { ShapeIcon } from "./ShapeIcon";
@@ -39,22 +39,29 @@ function factValue(t: Texts, fact: Fact): ReactNode {
   return <>{t.unknown}<small>{lastKnown(t, distinctValues(fact.claims))}</small></>;
 }
 
+const QUIET: readonly string[] = EXTRA_FIELDS;
+
 function Facts({ facts, all = false }: { facts: Fact[]; all?: boolean }) {
   const { catalogueTexts: t } = useTexts();
   const shown = facts.filter((fact) => fact.status !== "inconnu");
-  const unknown = all ? facts.filter((fact) => fact.status === "inconnu") : [];
+  const unknown = all ? facts.filter((fact) => fact.status === "inconnu" && !QUIET.includes(fact.field)) : [];
   if (!shown.length && !unknown.length) return null;
+  const noWinterRoom = facts.some((fact) => fact.field === "espaceHiverExistant" && fact.claims.some((claim) => claim.value === "non"));
   return (
     <dl className="sheet-facts">
-      {shown.map((fact) => (
-        <div key={fact.field}>
-          <dt>{t.facts[fact.field as keyof typeof t.facts]}</dt>
-          <dd>
-            {factValue(t, fact)}
-            {fact.field === "espaceHiverExistant" && fact.value === "oui" && <small>{t.winterExists}</small>}
-          </dd>
-        </div>
-      ))}
+      {shown.map((fact) => {
+        const limit = fact.value !== null && t.limit(fact.field, fact.value);
+        return (
+          <div key={fact.field}>
+            <dt>{t.facts[fact.field as keyof typeof t.facts]}</dt>
+            <dd>
+              {factValue(t, fact)}
+              {limit && <small>{limit}</small>}
+              {noWinterRoom && fact.field === "capaciteHiver" && <small>{t.winterRoomDenied}</small>}
+            </dd>
+          </div>
+        );
+      })}
       {unknown.length > 0 && (
         <div className="sheet-unknown">
           <dt>{t.unknown}</dt>
@@ -82,6 +89,30 @@ function State({ row }: { row: Extract<SheetRow, { state: unknown }> }) {
   );
 }
 
+/** Les valeurs remplacées par la source, avec les mots de la fiche. */
+function Changes({ changes }: { changes: Change[] }) {
+  const { catalogueTexts: t } = useTexts();
+  return (
+    <section className="sheet-block">
+      <h3>{t.changesTitle}</h3>
+      <p className="hint">{t.changesLimit}</p>
+      <dl className="sheet-facts">
+        {changes.map((change) => {
+          // Deux valeurs : la source se contredit, aucune limite n'est à choisir.
+          const limit = change.to.length === 1 && t.limit(change.field, change.to[0]);
+          const [from, to] = t.changeValues(change);
+          return (
+            <div key={`${change.field}:${change.by}:${change.to.join()}`}>
+              <dt>{t.fieldName(change.field)}</dt>
+              <dd>{from}<br />{to}{limit && <small>{limit}</small>}<small>{t.changeDates(change)}</small></dd>
+            </div>
+          );
+        })}
+      </dl>
+    </section>
+  );
+}
+
 type Props = {
   structure: Structure;
   today: string;
@@ -96,6 +127,7 @@ export function StructureSheet({ structure, today, heading, declared }: Props) {
   const get = <Id extends SheetRow["row"]>(id: Id) => rows.find((row) => row.row === id) as Extract<SheetRow, { row: Id }>;
   const [identity, place, services, confirmation, sources] =
     [get("identite"), get("lieu"), get("services"), get("confirmation"), get("sources")];
+  const history = rows.find((row) => row.row === "changements");
   const states = rows.filter((row): row is Extract<SheetRow, { state: unknown }> => "state" in row);
 
   return (
@@ -122,6 +154,7 @@ export function StructureSheet({ structure, today, heading, declared }: Props) {
         {confirmation.checks.length === 0 && <p>{t.neverConfirmed}</p>}
         {confirmation.checks.map(({ day, fields }) => <p key={day}>{t.confirmedOn(fields, day)}</p>)}
       </section>
+      {history && <Changes changes={history.changes} />}
       <OfficialSources key={structure.id} structure={structure} />
       <section className="sheet-block">
         <h3>{t.sources}</h3>

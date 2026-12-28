@@ -20,6 +20,7 @@ export const frAllerA = {
     "/fr/meteo/retours": { title: "Retours de sorties", words: ["conditions", "récit", "topo", "neige"] },
     "/fr/refuges": { title: "Refuges & Abris", words: ["cabane", "bivouac", "nuit", "gardien", "hébergement"] },
     "/fr/sorties": { title: "Mes sorties", words: ["carnet", "enregistrées", "historique"] },
+    "/fr/observation": { title: "Carnet d’observations", words: ["terrain", "neige", "avalanche", "fissure", "woum", "vent", "visibilité", "noter"] },
     "/fr/outils": { title: "Outils", words: ["liste"] },
     "/fr/massifs": { title: "Massifs des Alpes", words: ["carte", "bulletin"] },
     "/fr/climat/glaciers-suisses": { title: "Recul des glaciers suisses", words: ["climat", "GLAMOS", "glacier"] },

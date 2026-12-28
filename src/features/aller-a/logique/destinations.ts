@@ -29,6 +29,7 @@ export function destinations(enabled: Enabled): Destination[] {
     ...(catalogue ? [page("/fr/refuges", "pages", true)] : []),
     page("/fr/sorties", "pages", true),
     page("/fr/outils", "pages", true),
+    page("/fr/observation"),
     page("/fr/massifs"),
     page("/fr/climat/glaciers-suisses"),
     page("/fr/hors-ligne"),
