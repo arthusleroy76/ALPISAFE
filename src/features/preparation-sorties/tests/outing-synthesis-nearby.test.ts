@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { parkingsRubric, roadsRubric, zonesRubric } from "@/features/preparation-sorties/logique/sortie/nearby";
 import { buildSynthesis } from "@/features/preparation-sorties/logique/sortie/synthesis";
 import type { Roads } from "@/features/routes-et-cols/donnees/roads";
+import type { ZoneSearch } from "@/features/zones-protegees/composants/useZones";
 import type { ZoneAnswer } from "@/features/zones-protegees/donnees/zones";
 import { SOURCE_IDS } from "@/features/zones-protegees/logique/zones";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
@@ -146,5 +147,26 @@ describe("ce qu'AlpiSafe ne sait pas sur l'accès", () => {
       "Les zones protégées hors des couches lues.",
     ]) expect(unknown).toContain(line);
     expect(unknown.join(" ")).not.toContain("pas encore branchée");
+  });
+});
+
+describe("zones, Pyrénées espagnoles", () => {
+  const found = (segments: { points: { lat: number; lon: number }[] }[]): ZoneSearch => ({
+    step: "found", segments, askedAt: at,
+    answer: Object.fromEntries(SOURCE_IDS.map((id) => [id, { status: id === "es-enp" || id === "fr-mnhn" ? "ok" : "outside", zones: [], hidden: false }])) as unknown as ZoneAnswer,
+  });
+  const rubricFor = (points: Array<[number, number]>, areas: string[]) => {
+    const segments = [{ points: points.map(([lon, lat]) => ({ lon, lat })) }];
+    return zonesRubric(found(segments), segments, [areas]);
+  };
+
+  it("trace dans les Pyrénées d’Aragon : couverte", () => {
+    expect(rubricFor([[0, 42.65], [0.02, 42.67]], ["espagne", "aragon"]).state).toBe("answered");
+  });
+
+  it("trace espagnole hors des Pyrénées ou hors des trois communautés : partielle, l’Espagne n’est pas dite lue", () => {
+    expect(rubricFor([[0, 42.65], [0.2, 41.6]], ["espagne", "aragon"]).state).toBe("partial");
+    expect(rubricFor([[-2, 43.1], [-1.9, 43.15]], ["espagne"]).state).toBe("partial");
+    expect(rubricFor([[0, 42.65], [0.2, 41.6]], ["espagne", "aragon"]).summary).toMatch(/Pyrénées espagnoles/);
   });
 });

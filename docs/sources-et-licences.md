@@ -479,6 +479,22 @@ Pages lues et appels faits le 28/12/2026 :
 
 Non branchés : les espaces protégés du Vorarlberg (`vogis:schutzgebiete_naturschutz`, hors du lot, à ajouter avec sa propre lecture), les zones de tranquillité du Tyrol du Sud (aucun jeu ouvert lu), Tyrol (licence CC0 sur la fiche du jeu, CC BY 4.0 avec clauses sur la page du Land, qui demande aussi un courriel d'information : `demandes-en-attente.md` 2.10), Salzbourg (fichier du 06/03/2020, licence non portée par la fiche du jeu), Biodiv'Sports (aucune licence, lettre 9), étiquettes d'accès des falaises d'OpenStreetMap (presque toujours vides : le vide se lirait comme une permission).
 
+## Espaces protégés des Pyrénées espagnoles : MITECO et IDENA (branchés le 28/12/2026)
+
+| Source | Ce qui est repris | Licence lue et adresse | Coût | Qui l'appelle |
+|---|---|---|---|---|
+| MITECO, « Espacios Naturales Protegidos » 2025 (`Enp2025_geojson.zip`, 66 Mo), page `https://www.miteco.gob.es/es/biodiversidad/servicios/banco-datos-naturaleza/informacion-disponible/enp_descargas.html` | Parcs, réserves et monuments naturels de Navarre, d’Aragon et de Catalogne au nord du 42e parallèle : nom, appellation, contour | CC BY 4.0 sur la fiche de métadonnées du jeu (`https://idee.es/csw-codsi-idee/srv/api/records/cb550555-548b-450f-bee1-4435a4c40b6c`, lue le 28/12/2026 ; identifiant repris du lien « Metadatos » de la page de téléchargement, dont le serveur d’origine ne répondait pas) ; avis légal du portail (`https://www.miteco.gob.es/es/atencion-al-ciudadano/aviso-legal.html`, lu le 28/12/2026) | Gratuit, sans clé, aucun quota publié vu ; `Crawl-delay: 10` | Personne en ligne : fichier préparé une fois par `scripts/espaces-espagne.mjs`, servi par AlpiSafe |
+| IDENA (Gouvernement de Navarre), `IDENA:BIODIV_Pol_ReservasNat` | Le seul lien `URLDECLARA` vers le texte de déclaration et sa date `BEGINLIFE`, ajoutés à la ligne MITECO de même code (`IDEPES` = `SITE_CODE_`) | CC BY 4.0 (`https://geoportal.navarra.es/es/aviso-legal`, lu le 28/12/2026) | Gratuit, sans clé (`Fees: NONE`) | Personne en ligne : lu par le script |
+
+- Mention : « Ministerio para la Transición Ecológica y el Reto Demográfico », « SITNA – Gobierno de Navarra », CC BY 4.0, modifications dites (contour reprojeté et simplifié). Ne pas laisser croire que le ministère soutient AlpiSafe ; garder la date des données.
+- La fiche ajoute un avertissement, pas une restriction de reprise : « La información perimetral es a título informativo y a efectos estadísticos » (la délimitation officielle est celle du texte de déclaration). Il est repris à l’écran.
+- La fiche du service WMS du même jeu dit CC BY-SA 3.0 : AlpiSafe n’utilise pas ce service.
+- L’avis du portail interdit les mécanismes qui modifient l’accès au portail contre paiement ; à relire avant toute offre payante.
+- Le jeu mêle des relevés de dates différentes (Navarre : décembre 2017, revue en 2024 ; Aragon : décembre 2016, revue en 2024 ; Catalogne : décembre 2024). Il ne porte aucune règle d’accès ni lien vers un gestionnaire.
+- Simplification : Douglas-Peucker à 20 m dans l’EPSG:25830, puis reprojection, arrondi à 5 décimales.
+- Non repris : paysages protégés, zones périphériques de protection, enclaves naturelles, sites Natura 2000, plan PEIN, Pays basque, Andorre.
+- Non branchés au même lot : espaces protégés du Tyrol et de Salzbourg (confirmations que seule la personne peut demander, `demandes-en-attente.md` 2.10 et 2.11), parcs de Vénétie (licence de la couche non lue, 2.12).
+
 ## Parkings OpenStreetMap par Overpass (branchés le 22/12/2026)
 - Pages lues le 22/12/2026 (skill `verifier-une-source`) : `https://www.openstreetmap.org/copyright` (ODbL, créditer OpenStreetMap et ses contributeurs, dire la licence) ; `https://dev.overpass-api.de/overpass-doc/en/preface/commons.html` (repère d'environ 10 000 requêtes et 1 Go par jour ; une application grand public adossée aux instances publiques est rangée parmi les usages problématiques) ; `https://wiki.openstreetmap.org/wiki/Tag:amenity%3Dparking` (sens de `access`, `fee`, `capacity` ; la page ne dit rien de `maxheight` ni `ele`, recopiés tels quels).
 - Mode retenu : **reprendre** (ODbL), avec attribution, date de l'objet et lien vers lui. Coût nul, aucune clé, aucun ajout à la CSP.

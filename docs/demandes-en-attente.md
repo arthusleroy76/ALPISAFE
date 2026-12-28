@@ -31,6 +31,8 @@ Toutes dans `demandes-autorisation.md`. À relire, compléter entre crochets, en
 | 2.8 | SLF | Usage de l’API par un relais, mention, avertissement ; lien de retour (`pro.slf.ch/reply/public/#/`) | 8 (neuf) |
 | 2.9 | Clubs, gardiens et parcs (**aucune envoyée**, 25/12/2026) | Ouverture, gardiennage et local d'hiver des refuges ; licence des listes | dossier `partenaires/README.md`, avec l'ordre d'envoi |
 | 2.10 | Land Tirol (opendata@tirol.gv.at, **non envoyée**, 28/12/2026) | Courriel d'information sur l'adresse de l'application, demandé par les conditions du Land (https://www.tirol.gv.at/data/nutzungsbedingungen/) ; licence à confirmer : CC0 sur la fiche data.gv.at des zones de repos, CC BY 4.0 avec clauses ajoutées sur la page du Land. Vérifier au passage la mention demandée pour les stations du Tyrol, déjà branchées | Zones de repos et de protection du Tyrol dans « Zones protégées » |
+| 2.11 | Land Salzbourg (**non envoyée**, 28/12/2026) | Licence et date du fichier des zones protégées : la fiche du jeu ne porte pas la licence, le fichier date du 06/03/2020 | Zones protégées de Salzbourg |
+| 2.12 | Région de Vénétie (**non envoyée**, 28/12/2026) | Licence de la couche des parcs et réserves : la règle générale du géoportail ne la couvre pas et sa fiche répondait 500 | Parcs de Vénétie dans « Zones protégées » |
 
 ## 3. Achats ou services à choisir avant l'ouverture publique
 

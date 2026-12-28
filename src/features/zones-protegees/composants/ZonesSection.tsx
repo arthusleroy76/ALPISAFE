@@ -24,6 +24,7 @@ function Declared({ zone, given }: { zone: TouchedZone; given: boolean }) {
 
 function Details({ zone, name }: { zone: TouchedZone; name: string }) {
   const vorarlberg = zone.kind === "quietude-vorarlberg";
+  const spanish = zone.kind.startsWith("es-");
   return (
     <details>
       <summary aria-label={t.detailsLabel(name)}>{t.details}</summary>
@@ -31,7 +32,12 @@ function Details({ zone, name }: { zone: TouchedZone; name: string }) {
       {zone.note && <p>{vorarlberg ? t.decision(zone.note) : t.note(zone.note)}</p>}
       <p>{t.origin(zone.kind)}</p>
       {zone.kind !== "avis-tir" && <p>{t.date(zone.date)}</p>}
+      {zone.community && <p>{t.community(zone.community)}</p>}
+      {spanish && <p>{t.outline}</p>}
+      {zone.prepared && zone.tolerance !== undefined && <p>{t.simplified(zone.tolerance, zone.prepared)}</p>}
+      {zone.declared && <p>{t.declared(zone.declared)}</p>}
       {vorarlberg && <p><a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">{t.vorarlbergLicence}</a></p>}
+      {spanish && <p><a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">{t.spanishLicence}</a></p>}
     </details>
   );
 }
@@ -50,10 +56,11 @@ function Item({ zone, readAt, onShow }: { zone: TouchedZone; readAt: string; onS
           {zone.phone && <p>{t.phone} : <a className="zone-tel" href={`tel:${zone.phone.replace(/[^+\d]/g, "")}`}>{zone.phone}</a></p>}
         </>
       )}
+      {zone.kind.startsWith("es-") && <p>{t.noAccessRule}</p>}
       <Details zone={zone} name={name} />
       <div className="row">
         <button type="button" className="button button-quiet" onClick={() => onShow(zone)} aria-label={t.showLabel(name)}>{t.show}</button>
-        <a href={zone.link} target="_blank" rel="noopener">{t.link(zone.kind)}</a>
+        <a href={zone.link} target="_blank" rel="noopener">{t.link(zone.kind, !!zone.declared)}</a>
       </div>
     </li>
   );

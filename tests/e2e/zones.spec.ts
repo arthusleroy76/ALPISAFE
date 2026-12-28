@@ -205,3 +205,43 @@ test("au Vorarlberg : période recopiée, source, décision et licence", async (
   await expect(item.getByText("Décision du 12.02.2018")).toBeVisible();
   await expect(item.getByRole("link", { name: "Licence CC BY 4.0 (Vorarlberg)" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by/4.0/deed.fr");
 });
+
+const spanishFile = {
+  dataDate: "décembre 2025", prepared: "2026-12-28", tolerance: 20,
+  zones: [{ id: "ES-fictif", name: "Parc Fictif d’Aragon", designation: "Parque Nacional", community: "Aragón", geometry: square(0.0, 42.65) }],
+};
+
+async function loadSpanishTrace(page: Page, file: "served" | "missing") {
+  await services(page);
+  const headers = { "access-control-allow-origin": "*" };
+  for (const elsewhere of ["https://apicarto.ign.fr/**", "https://data.geopf.fr/wfs/**"]) {
+    await page.route(elsewhere, (route) => route.fulfill({ headers, json: { type: "FeatureCollection", features: [] } }));
+  }
+  await page.route("**/zones/pyrenees-espagne.json", (route) => (file === "served" ? route.fulfill({ json: spanishFile }) : route.fulfill({ status: 404, body: "" })));
+  await openMap(page);
+  const trace = GPX.replace('lat="46.00123" lon="6.90123"', 'lat="42.649" lon="-0.001"').replace('lat="46.04" lon="6.95"', 'lat="42.651" lon="0.001"');
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "ordesa.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(trace) });
+  await page.getByRole("button", { name: "Zones protégées" }).click();
+  const zones = page.getByRole("region", { name: "Zones protégées" });
+  await zones.getByRole("button", { name: "Chercher les zones" }).click();
+  return zones;
+}
+
+test("dans les Pyrénées espagnoles : appellation, aucune règle d’accès, tolérance, dates et licence", async ({ page }) => {
+  const zones = await loadSpanishTrace(page, "served");
+  const item = zones.getByRole("listitem").filter({ hasText: "Parc Fictif d’Aragon" });
+  await expect(item).toContainText("Parc (Espagne)");
+  await expect(item.getByText("Statut : Parque Nacional")).toBeVisible();
+  await expect(item.getByText(/Aucune règle d’accès dans ces données/)).toBeVisible();
+  await item.locator("summary").click();
+  await expect(item.getByText("Espaces déclarés jusqu’à décembre 2025")).toBeVisible();
+  await expect(item.getByText(/Contour simplifié à 20 m près.*Fichier préparé le 28\/12\/2026\./)).toBeVisible();
+  await expect(item.getByRole("link", { name: "Licence CC BY 4.0 (Espagne)" })).toBeVisible();
+  await expect(item.getByRole("link", { name: "Page du jeu de données" })).toHaveAttribute("href", /miteco\.gob\.es/);
+});
+
+test("fichier d’Espagne qui ne charge pas : dit, jamais « aucune zone »", async ({ page }) => {
+  const zones = await loadSpanishTrace(page, "missing");
+  await expect(zones.getByRole("alert")).toContainText("Sans réponse complète : parcs, réserves et monuments naturels (Pyrénées espagnoles).");
+  await expect(zones.getByRole("status")).not.toContainText("Pyrénées espagnoles");
+});
