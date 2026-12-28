@@ -5,7 +5,7 @@
 import { CLOSURES_LAYER, entersSwitzerland, parseClosures, type Closure } from "@/features/itineraires/logique/closures";
 import { parseSwissDate, parseSwissList, parseSwissRoute, SWISS_LAYER } from "@/features/itineraires/logique/swiss";
 import type { RouteDetails, RouteSummary } from "@/features/itineraires/logique/c2c";
-import { COUNTRY_BOUNDS, overlaps, traceBounds, type Bounds } from "@/features/zones-protegees/logique/zones";
+import { AREA_BOUNDS, overlaps, traceBounds, type Bounds } from "@/features/zones-protegees/logique/zones";
 import { providers as configured, type Providers } from "@/shared/providers";
 import { swissFeatureId } from "@/shared/validation/links";
 
@@ -57,7 +57,7 @@ export function createSwiss({ provider = configured.routes.ch, fetcher = fetch, 
 
   return {
     async list(box: Bounds): Promise<SwissList> {
-      if (!overlaps(box, COUNTRY_BOUNDS.ch)) return { status: "ok", routes: [], outside: true };
+      if (!overlaps(box, AREA_BOUNDS.ch)) return { status: "ok", routes: [], outside: true };
       try {
         const found = await identify(SWISS_LAYER, box, false, parseSwissList);
         if (!found) return { status: "failed" };
