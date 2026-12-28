@@ -4,7 +4,7 @@ Lot 25 du suivi du questionnaire. 72 % des répondants cherchent l'accès et le 
 
 ## Ce qui est montré
 
-- Dans le bloc des parkings (« Parkings et transports près du départ » avec une trace ; autour du centre de la carte le titre reste « Parkings »), une partie « Transports en commun » avec son propre bouton « Chercher les arrêts ». Rien ne part avant.
+- Dans le bloc des parkings (« Parkings et transports » avec une trace ; autour du centre de la carte le titre reste « Parkings »), une partie « Transports en commun » avec son propre bouton « Chercher les arrêts ». Rien ne part avant.
 - Types : gare, halte ferroviaire, gare routière, gare de remontée mécanique, arrêt de tram, embarcadère, arrêt de bus.
 - Par arrêt : nom ou « Arrêt sans nom », type, distance à vol d'oiseau, lignes rattachées, réseau, exploitant, site déclaré, date de l'objet, lien « Voir ou corriger dans OpenStreetMap ». Liens d'au moins 44 px de haut.
 - Sans ligne rattachée : un arrêt de bus, de tram ou une gare routière le dit (« Aucune ligne rattachée à cet arrêt dans OpenStreetMap ») ; une gare, une halte, une remontée ou un embarcadère ne dit rien, car les relations référencent souvent d'autres points (quais, points d'arrêt) et une remontée n'est pas une ligne au sens d'OpenStreetMap.
