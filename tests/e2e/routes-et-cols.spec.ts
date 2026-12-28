@@ -75,7 +75,8 @@ test("Bison Futé en panne : dit, jamais lu comme « rien de publié »", async 
   await search(page);
   await expect(block(page)).toContainText("Bison Futé n’a pas répondu.");
   await expect(block(page)).not.toContainText("Rien de publié");
-  await expect(block(page).getByRole("status")).toHaveText("Bison Futé : pas de réponse. IGN : 1 fermeture saisonnière.");
+  // La trace fictive est à moins de 30 km de l’Italie : OpenStreetMap est aussi lu.
+  await expect(block(page).getByRole("status")).toContainText("Bison Futé : pas de réponse. IGN : 1 fermeture saisonnière. OpenStreetMap : aucune restriction");
 });
 
 test("départ dans le Haut-Adige : seules les annonces de la province sont demandées ; panne dite", async ({ page, network }) => {

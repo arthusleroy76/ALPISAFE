@@ -47,7 +47,7 @@ describe("restrictions saisonnières d'OpenStreetMap", () => {
     const pass = read.list.find((entry) => entry.pass === "Furkapass")!;
     expect(pass).toMatchObject({ ele: "2429", roads: ["19 Furkastrasse"], declarations: [{ key: "access:conditional", value: "no @ (Oct-May)" }] });
     expect(pass.distanceM).toBeLessThan(1000);
-    expect(read.list.map((entry) => entry.pass)).toContain("Sustenpass");
+    expect(read.list.find((entry) => entry.pass === "Sustenpass")!.roads).toEqual(["11 Sustenstrasse"]);
     // Hors de tout col : la route, par son numéro ou son nom ; un horaire de navette n'est pas saisonnier.
     expect(read.list.some((entry) => entry.pass === null && entry.roads[0] === "561 Tremolastrasse")).toBe(true);
     expect(JSON.stringify(read.list)).not.toContain("09:50");

@@ -106,7 +106,9 @@ export function parseCols(json: unknown, from: LatLng): Cols | null {
     const distance = distanceM(from, point);
     const declared = unique([...own, ...members.flatMap((way) => way.declarations)], ({ key, value }) => `${key}=${value}`);
     if (!declared.length || distance > RADIUS_KM * 1000) return [];
-    const roads = [...new Set(members.flatMap((way) => way.road ?? []))];
+    const named = [...new Set(members.flatMap((way) => way.road ?? []))];
+    // « 11 » et « 11 Sustenstrasse » sont la même route.
+    const roads = named.filter((road) => !named.some((other) => other.startsWith(`${road} `)));
     return [{ id, point, pass, ele, roads, declarations: declared, distanceM: distance }];
   };
 
