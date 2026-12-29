@@ -33,6 +33,7 @@ export function destinations(enabled: Enabled): Destination[] {
     page("/fr/marketplace"),
     page("/fr/sources"),
     page("/fr/securite"),
+    page("/fr/comment-c-est-fait"),
     page("/fr/mentions-legales"),
     ...toolPages(enabled).map(({ path, label }): Destination => ({ group: "outils", href: path, title: label, words: t.pages[path]?.words ?? [] })),
     ...MASSIFS.map((massif): Destination => ({ group: "massifs", href: massifPagePath(massif), title: massif.name, words: [...t.massifWords, massif.countries] })),

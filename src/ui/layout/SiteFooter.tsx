@@ -14,6 +14,7 @@ export function SiteFooter({ className, prefetch }: {
     { href: "/fr/securite", label: "Sécurité et limites" },
     { href: "/fr/outils", label: "Tous les outils" },
     ...toolPages({ weather: providers.weather.enabled, refuges: providers.refuges.enabled, conditions: waterAvailable || providers.weather.enabled }).map(({ path, label }) => ({ href: path, label })),
+    { href: "/fr/comment-c-est-fait", label: "Comment c’est fait", prefetch: false },
     { href: "/fr/mentions-legales", label: "Mentions légales" },
   ];
   return (
@@ -33,8 +34,8 @@ export function SiteFooter({ className, prefetch }: {
         </nav>
         <nav aria-label="À propos">
           <ul>
-            {about.map(({ href, label }) => (
-              <li key={href}><Link href={href} prefetch={prefetch}>{label}</Link></li>
+            {about.map(({ href, label, ...own }) => (
+              <li key={href}><Link href={href} prefetch={"prefetch" in own ? own.prefetch : prefetch}>{label}</Link></li>
             ))}
           </ul>
         </nav>

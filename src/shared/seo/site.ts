@@ -23,7 +23,7 @@ export const siteConfig: SiteConfig = {
 export const SITE_NAME = "AlpiSafe";
 
 /** Seules les pages publiques, utiles et réellement indexables : c'est la liste du sitemap. */
-export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/preparer", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/meteo/webcams", "/fr/meteo/cartes", "/fr/refuges", "/fr/sources", "/fr/securite", "/fr/climat/glaciers-suisses", "/fr/outils", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges", "/fr/outils/sac-et-checklist", "/fr/outils/debits-et-glace", "/fr/outils/sites-de-montagne"] as const;
+export const PUBLIC_PATHS = ["/fr", "/fr/carte", "/fr/preparer", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/meteo/webcams", "/fr/meteo/cartes", "/fr/refuges", "/fr/sources", "/fr/securite", "/fr/comment-c-est-fait", "/fr/climat/glaciers-suisses", "/fr/outils", "/fr/outils/gpx", "/fr/outils/meteo-montagne", "/fr/outils/refuges", "/fr/outils/sac-et-checklist", "/fr/outils/debits-et-glace", "/fr/outils/sites-de-montagne"] as const;
 /** Chemins du sitemap qui n'existent que si la météo est branchée (`providers.weather.enabled`) : exclus sinon. */
 const WEATHER_PATHS: readonly string[] = ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/meteo/webcams", "/fr/meteo/cartes", "/fr/outils/meteo-montagne"];
 /** Demande aussi la clé des webcams, que seul le serveur connaît : `app/sitemap.ts` la dit. */

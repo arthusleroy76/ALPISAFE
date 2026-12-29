@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { JsonLd } from "@/shared/seo/JsonLd";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
 import { More } from "@/ui/composants/More";
 import { fr } from "@/shared/i18n/fr";
+import { frCommentCEstFait } from "@/shared/i18n/fr-comment-c-est-fait";
 import { bulletinAvailable, providers } from "@/shared/providers";
 import { breadcrumbJsonLd, pageMetadata } from "@/shared/seo/site";
 
@@ -41,6 +43,7 @@ export default function SafetyPage() {
           )}
           <li>{fr.emergency112}</li>
         </ul>
+        <p><Link href="/fr/comment-c-est-fait" prefetch={false}>{frCommentCEstFait.elsewhere}</Link></p>
         </section>
         <section aria-labelledby="trace">
         <h2 id="trace">Ta trace GPX</h2>

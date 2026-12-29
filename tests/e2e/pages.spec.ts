@@ -12,6 +12,7 @@ const PAGES = [
   { path: "/fr/meteo/cartes", title: "Radar de pluie et cartes météo en montagne · AlpiSafe", heading: "Cartes météo" },
   { path: "/fr/sources", title: "Sources et données de la carte · AlpiSafe", heading: "Sources et données" },
   { path: "/fr/securite", title: "Sécurité, limites et confidentialité · AlpiSafe", heading: "Sécurité et limites" },
+  { path: "/fr/comment-c-est-fait", title: "Comment c’est fait · AlpiSafe", heading: "Comment c’est fait" },
   { path: "/fr/refuges", title: "Refuges et abris des Alpes et des Pyrénées · AlpiSafe", heading: "Refuges & Abris" },
   { path: "/fr/marketplace", title: "Marketplace montagne : pas encore ouverte · AlpiSafe", heading: "Marketplace : pas encore ouverte" },
   { path: "/fr/massifs", title: "Massifs des Alpes : carte et bulletins officiels · AlpiSafe", heading: "Massifs des Alpes" },
@@ -122,3 +123,21 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
   });
 }
+
+test("comment c’est fait : lien du pied, liens voisins, courriel prérempli et 375 px", async ({ page }) => {
+  for (const from of ["/fr/sources", "/fr/securite"]) {
+    await page.goto(from);
+    await expect(page.getByRole("article").getByRole("link", { name: /Comment c’est fait/ })).toHaveAttribute("href", "/fr/comment-c-est-fait");
+  }
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.getByRole("navigation", { name: "À propos" }).getByRole("link", { name: "Comment c’est fait" }).click();
+  await expect(page).toHaveURL(/\/fr\/comment-c-est-fait$/);
+  await expect(page.getByText("AlpiSafe est créé par un particulier, avec des outils d’IA.")).toBeVisible();
+  const href = await page.getByRole("link", { name: "Écrire pour signaler une erreur" }).getAttribute("href");
+  const mail = new URL(href!);
+  expect(mail.protocol).toBe("mailto:");
+  expect(mail.pathname).toBe("arthusleroy76@gmail.com");
+  expect(mail.searchParams.get("subject")).toBe("AlpiSafe : une erreur à signaler");
+  for (const line of ["Page concernée", "Ce qui est faux", "Ce que dit la source", "Date à laquelle tu l’as vu"]) expect(mail.searchParams.get("body")).toContain(line);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
