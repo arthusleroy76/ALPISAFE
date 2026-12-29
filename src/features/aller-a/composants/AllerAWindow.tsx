@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { PANEL_PARAM, PANEL_SHOW_EVENT, panelHref, parsePanelTab } from "@/features/carte/logique/panel-tab";
 import { destinations, outingDestinations } from "@/features/aller-a/logique/destinations";
 import { search } from "@/features/aller-a/logique/search";
 import { reloadOutings, useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
@@ -14,14 +13,13 @@ import "./aller-a.css";
 
 const t = frAllerA;
 
-const INDEX = destinations({
+const ENABLED = {
   weather: providers.weather.enabled,
   catalogue: providers.catalogue.enabled,
   refuges: providers.refuges.enabled,
   accounts: providers.accounts.enabled,
   conditions: providers.hubeau.enabled || providers.weather.enabled,
-  radar: providers.rainviewer.enabled,
-});
+};
 
 /** La fenêtre suit le clavier virtuel, qui ne réduit pas la hauteur de la page. */
 function useVisibleHeight(box: React.RefObject<HTMLDialogElement | null>) {
@@ -35,7 +33,8 @@ function useVisibleHeight(box: React.RefObject<HTMLDialogElement | null>) {
   }, [box]);
 }
 
-export default function AllerAWindow({ onClose }: { onClose: () => void }) {
+/** `webcams` vient du serveur, qui seul sait si la clé de Windy existe. */
+export default function AllerAWindow({ onClose, webcams }: { onClose: () => void; webcams: boolean }) {
   const id = useId();
   const box = useRef<HTMLDialogElement>(null);
   const field = useRef<HTMLInputElement>(null);
@@ -47,7 +46,8 @@ export default function AllerAWindow({ onClose }: { onClose: () => void }) {
   const [slash, setSlash] = useStoredValue(SLASH_KEY, parseSlash);
   // Une sortie illisible ou un stockage muet : la liste reste vide, le groupe n'apparaît pas.
   const { outings } = useSavedOutings();
-  const groups = useMemo(() => search([...INDEX, ...outingDestinations(outings)], query), [outings, query]);
+  const index = useMemo(() => destinations({ ...ENABLED, webcams }), [webcams]);
+  const groups = useMemo(() => search([...index, ...outingDestinations(outings)], query), [index, outings, query]);
   const items = groups.flatMap((group) => group.items);
   const current = Math.min(active, items.length - 1);
   const optionId = (index: number) => `${id}-option-${index}`;
@@ -60,12 +60,6 @@ export default function AllerAWindow({ onClose }: { onClose: () => void }) {
   }, []);
 
   const close = () => box.current?.close();
-  /** La page et l’onglet déjà ouverts ne changent pas d’adresse : le panneau de la carte doit alors se montrer, comme avec le menu. */
-  const choose = (href: string) => {
-    close();
-    const panel = parsePanelTab(new URLSearchParams(location.search).get(PANEL_PARAM), providers.weather.enabled);
-    if (location.pathname === "/fr/carte/outils" && href === panelHref(panel)) window.dispatchEvent(new Event(PANEL_SHOW_EVENT));
-  };
 
   const move = (to: number) => {
     setActive(to);
@@ -139,7 +133,7 @@ export default function AllerAWindow({ onClose }: { onClose: () => void }) {
                       href={item.href}
                       prefetch={false}
                       onPointerMove={() => setActive(index)}
-                      onClick={() => choose(item.href)}
+                      onClick={close}
                     >
                       {item.title}
                     </Link>

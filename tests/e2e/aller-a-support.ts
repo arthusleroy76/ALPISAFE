@@ -183,13 +183,15 @@ export function allerAScenarios() {
     await expect(box(page)).toHaveCount(0);
   });
 
-  test("l’option de l’onglet déjà ouvert remontre le panneau de la carte", async ({ page }) => {
-    await visit(page, "/fr/carte/outils?onglet=explorer");
-    await page.evaluate(() => window.addEventListener("alpisafe:panneau", () => (document.body.dataset.panneau = "demande")));
+  test("l’ancienne carte n’est plus proposée : « raquettes » mène à la préparation, « parking » à rien", async ({ page }) => {
+    await visit(page);
     await opener(page).click();
     await field(page).fill("parking");
+    await expect(options(page)).toHaveCount(0);
+    await field(page).fill("raquettes");
+    await expect(options(page)).toHaveText(["Préparer une sortie"]);
     await page.keyboard.press("Enter");
-    await expect(page.locator("body")).toHaveAttribute("data-panneau", "demande");
+    await expect(page).toHaveURL(/\/fr\/preparer$/);
   });
 
   test("« / » et Ctrl+K ne s’ouvrent ni dans un champ, ni par-dessus une autre fenêtre", async ({ page }) => {
