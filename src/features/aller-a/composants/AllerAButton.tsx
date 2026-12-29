@@ -6,7 +6,7 @@ import { useStoredValue } from "@/shared/stockage/browser-store";
 import { Icon } from "@/ui/composants/Icon";
 import { parseSlash, SLASH_KEY } from "./preference";
 
-type Window = ComponentType<{ onClose: () => void }>;
+type Window = ComponentType<{ onClose: () => void; webcams: boolean }>;
 /** Les textes viennent de l’en-tête, rendu au serveur : le dictionnaire reste hors du paquet de chaque page. */
 type Texts = { button: string; loading: string; failed: string; retry: string; close: string };
 
@@ -23,7 +23,7 @@ const preload = () => void load().catch(() => {});
 
 const WRITING = 'textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type="button"], [type="checkbox"], [type="radio"], [type="range"], [type="submit"], [type="reset"], [type="file"])';
 
-export function AllerAButton({ texts }: { texts: Texts }) {
+export function AllerAButton({ texts, webcams }: { texts: Texts; webcams: boolean }) {
   const pathname = usePathname();
   const [openedOn, setOpenedOn] = useState<string | null>(null);
   // Une fonction comme état : `useState` l’appellerait, d’où l’objet autour.
@@ -89,7 +89,7 @@ export function AllerAButton({ texts }: { texts: Texts }) {
         <Icon name="search" />
         <span>{texts.button}</span>
       </button>
-      {open && arrived && <arrived.View onClose={close} />}
+      {open && arrived && <arrived.View onClose={close} webcams={webcams} />}
       {waiting && (
         <div className="aller-a-wait">
           <p key={String(failed)} role={failed ? "alert" : "status"}>{failed ? texts.failed : texts.loading}</p>

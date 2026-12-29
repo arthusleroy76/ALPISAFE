@@ -230,7 +230,7 @@ export default function SourcesPage() {
         {webcamsConfigured && (
           <>
             <h2>Ce qui part quand tu demandes des webcams</h2>
-            <p>Rien ne part sans que tu lances la recherche. Le centre de la carte, arrondi à environ 1 km, est transmis à Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit ton adresse de connexion. AlpiSafe ne garde pas les images ; une webcam n’est ni une observation du terrain ni un feu vert.</p>
+            <p>Rien ne part sans que tu lances la recherche. Le point demandé (centre de la carte, ou lieu choisi dans Météo), arrondi à environ 1 km, est transmis à Windy par le serveur d’AlpiSafe. Les images se chargent ensuite directement chez Windy, qui voit ton adresse de connexion. AlpiSafe ne garde pas les images ; une webcam n’est ni une observation du terrain ni un feu vert.</p>
           </>
         )}
         {braConfigured && (
