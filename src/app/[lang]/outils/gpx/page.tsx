@@ -3,7 +3,6 @@ import Link from "next/link";
 import { JsonLd } from "@/shared/seo/JsonLd";
 import { SiteFooter } from "@/ui/layout/SiteFooter";
 import { TextPage } from "@/ui/layout/TextPage";
-import { panelHref } from "@/features/carte/logique/panel-tab";
 import { fr } from "@/shared/i18n/fr";
 import { frExplorateur } from "@/shared/i18n/fr-explorateur";
 import { frPages } from "@/shared/i18n/fr-pages-outils";
@@ -15,12 +14,22 @@ const t = frPages.outilGpxPage;
 export const metadata: Metadata = pageMetadata({
   path: "/fr/outils/gpx",
   title: "Lire une trace GPX en montagne",
-  description: "Ce que lit l’import GPX d’AlpiSafe : profil synchronisé, distance et dénivelés, horaire estimé, météo aux heures de passage, formats et limites.",
+  description: "Ce que lit l’import GPX d’AlpiSafe : profil d’altitude lié à la carte, distance et dénivelés, ce qui reste sur ton appareil, formats et limites.",
 });
 
 export default function OutilGpxPage() {
-  const lecture = [...t.lecture.slice(0, 4), ...(providers.weather.enabled ? [t.lectureWeather] : []), ...t.lecture.slice(4)];
-  const confidentialite = [frExplorateur.privacy, frExplorateur.privacyMore, ...t.confidentialite, ...(providers.weather.enabled ? [fr.weather.sent] : [])];
+  const lecture = [
+    ...t.lecture,
+    ...(providers.catalogue.enabled ? [t.lectureHuts] : []),
+    ...(providers.weather.enabled ? [t.lectureWeather] : []),
+  ];
+  const confidentialite = [
+    frExplorateur.privacy,
+    frExplorateur.privacyMore,
+    ...t.confidentialite,
+    ...(providers.refuges.enabled ? [t.confidentialiteRefuges] : []),
+    ...(providers.weather.enabled ? [fr.weather.sent] : []),
+  ];
   return (
     <>
       <JsonLd data={breadcrumbJsonLd([{ name: "Accueil", path: "/fr" }, { name: "Outils", path: "/fr/outils" }, { name: "Lire une trace GPX", path: "/fr/outils/gpx" }])} />
@@ -30,7 +39,7 @@ export default function OutilGpxPage() {
         summary={[{ id: "lecture", label: "Ce qu’il lit" }, { id: "confidentialite", label: "Ce qui part, ce qui reste" }, { id: "limites", label: "Formats et limites" }]}
       >
         <p>
-          <Link href={panelHref("trace")} className="button button-primary">{t.cta}</Link>
+          <Link href="/fr/preparer" prefetch={false} className="button button-primary">{t.cta}</Link>
         </p>
         <section aria-labelledby="lecture">
           <h2 id="lecture">{t.lectureTitle}</h2>
@@ -56,8 +65,6 @@ export default function OutilGpxPage() {
             ))}
           </ul>
           <p>
-            <Link href={panelHref("trace")}>{t.carteLink}</Link>
-            {" · "}
             <Link href="/fr/sources">{t.sourcesLink}</Link>
             {" · "}
             <Link href="/fr/securite">{t.securiteLink}</Link>

@@ -8,6 +8,8 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 
 **29/12/2026, sortir de l'ancienne carte, lot 1 sur six** : « Aller à » ne mène plus à `/fr/carte/outils`, et `/fr/outils/refuges` mène à `/fr/refuges` et le décrit. Conception : `superpowers/specs/2026-12-29-sortir-de-l-ancienne-carte-design.md`. **Reste** : lots 2 à 6 ; les pages d'outils GPX, sac, météo et glaciers suisses ont encore des liens vers l'ancienne carte ; la note d'un refuge dans la sortie, les commentaires de refuges.info et la recherche le long de la trace n'y sont pas repris.
 
+**29/12/2026, sortir de l'ancienne carte, lot 2 sur six** : dans `/fr/preparer`, sous la trace jointe, distance, dénivelés, point haut, provenance des altitudes, avertissements et profil lié à la carte ; `/fr/outils/gpx` mène à Préparer et ne décrit que lui. **Reste** : lots 3 à 6 ; pas d'horaire estimé, de variante ni de comparaison au relief dans Préparer ; profil non essayé sur un vrai téléphone.
+
 ## 0. À traiter en premier (demande du 30/11 au soir, mot pour mot)
 « fait en sorte d’avoir les onglets important en haut genre meteo market place etc et continu la base du prompt dans un nouvel onglet et ferme les autres inutiles ». La marketplace n’est pas ouverte : ne construire aucun bouton factice.
 

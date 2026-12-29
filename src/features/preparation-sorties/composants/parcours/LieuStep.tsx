@@ -4,7 +4,7 @@ import { PublicCredits } from "@/features/itineraires/composants/PublicCredits";
 import { officialCredits } from "@/features/itineraires/logique/official-sets";
 import { modifiedLabel, sourceDay } from "@/features/itineraires/logique/routes";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { makeGpxWorker } from "@/shared/gpx/gpx-worker";
 import { TraceSearch } from "@/features/itineraires/composants/TraceSearch";
@@ -34,11 +34,16 @@ import { useChoosePlace, useParcours, useStepVisit } from "./PrepContext";
 import { RouteRatings } from "./RouteRatings";
 import { TrackStatus } from "./TrackStatus";
 import { SIDE_PANEL, useMedia } from "@/shared/hooks/useMedia";
-import { useTrack } from "./useTrack";
+import { useTrackRead } from "./useTrack";
+import { buildProfile, nearestSample, type ProfileSample } from "@/shared/trace/profile";
+import { deferred } from "@/ui/composants/deferred";
 
 const t = fr.prepare.place;
 const ZONE_SHOWN = 12;
 const RESUME_SHOWN = 3;
+/** Chiffres et profil de la trace : leur code n'arrive qu'avec elle. */
+const trackBlock = deferred(() => import("./TrackBlock"));
+const NO_SAMPLES: ProfileSample[] = [];
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
 /** Les sources réellement demandées, qu'elles aient répondu ou non. */
 const sourceNames = ({ asked, missing, busy, officialAsked = [] }: RoutesList) =>
@@ -100,7 +105,21 @@ function Body({ head }: { head: ReactNode }) {
     const frame = requestAnimationFrame(reopen);
     return () => cancelAnimationFrame(frame);
   }, []);
-  const track = useTrack(outing?.main?.text ?? null);
+  const { track, failed: unreadable } = useTrackRead(outing?.main?.text ?? null);
+  const blocks = trackBlock.use(!!track);
+  const samples = useMemo(() => (track ? buildProfile(track.segments) : NO_SAMPLES), [track]);
+  const profiled = useMemo(() => samples.some((sample) => sample.ele !== null), [samples]);
+  /** Le point choisi vaut pour la trace où il a été pris. */
+  const [picked, setPicked] = useState<{ samples: ProfileSample[]; index: number } | null>(null);
+  const cursor = picked?.samples === samples ? picked.index : null;
+  const setCursor = (index: number | null) => setPicked(index === null ? null : { samples, index });
+  const onTrackPoint = ({ lng, lat }: Spot) => {
+    const nearest = nearestSample(samples, lng, lat);
+    if (nearest) setCursor(nearest.index);
+  };
+  const profile = track && blocks.module && (
+    <blocks.module.TrackProfile gpx={track} samples={samples} cursor={cursor} onCursor={setCursor} />
+  );
   /** La réponse de recherche déjà utilisée : ses résultats se rangent jusqu'à la recherche suivante. */
   const [used, setUsed] = useState<object | null>(null);
   const [route, setRoute] = useState<"idle" | "asking" | "failed">("idle");
@@ -293,6 +312,10 @@ function Body({ head }: { head: ReactNode }) {
               <h2 id="prep-chosen" className="prep-place-name"><span>{t.chosen} : </span>{place.name}</h2>
               <p className="hint">{[place.where, t.source(t.sources[place.source])].filter(Boolean).join(" · ")}</p>
               <TrackStatus outing={outing} track={track} />
+              {unreadable && <p role="alert" className="notice notice-warn">{fr.gpxUnreadable}</p>}
+              {track && blocks.status}
+              {track && blocks.module && <blocks.module.TrackSummary gpx={track} main={outing.main} />}
+              {side && profile}
             </section>
             <LieuDate key={outing.id} outing={outing} />
             <div className="prep-links">
@@ -331,9 +354,13 @@ function Body({ head }: { head: ReactNode }) {
         {side && extra}
       </div>
 
-      <LieuMap outing={outing} touched={touched} onTouch={setTouched} onTake={takeSpot} onZone={ROUTES_ENABLED ? searchZone : null} />
+      <LieuMap
+        outing={outing} touched={touched} onTouch={setTouched} onTake={takeSpot} onZone={ROUTES_ENABLED ? searchZone : null}
+        cursor={cursor === null ? null : samples[cursor]} onTrackPoint={profiled ? onTrackPoint : null}
+      />
 
-      {!side && <div className="prep-below">{zoneResults}{extra}</div>}
+      {/* Sur téléphone, le profil suit la carte : le point choisi se voit sans que l'un masque l'autre. */}
+      {!side && <div className="prep-below">{profile}{zoneResults}{extra}</div>}
     </>
   );
 }
