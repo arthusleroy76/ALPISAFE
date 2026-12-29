@@ -207,6 +207,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Donner sa préparation, lot 44, fait le 28/12/2026** (« Donner la préparation » sur « Mes sorties » et « Relire » ; « Ajouter à mon agenda » aussi sur `/fr/programme` ; conception `superpowers/specs/2026-12-28-donner-sa-preparation-design.md`). **Reste** : essai sur de vrais téléphones (menu de partage, où arrive un `.json` reçu par messagerie, ouverture du `.ics` sur iPhone et Android, respect du rappel) ; ouverture du fichier d'un geste dans l'application installée non étudiée.
 
+**Parkings et transports dans Préparer, lot 3, fait le 29/12/2026** (étape Organisation, bloc replié sous « Accès » ; conception `superpowers/specs/2026-12-29-parkings-organisation-design.md`). **Reste** : validation à l'écran par la personne ; essai sur un vrai téléphone ; les réponses ne sont pas gardées avec la sortie ni reprises sur « Relire ».
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 
