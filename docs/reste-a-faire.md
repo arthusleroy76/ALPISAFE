@@ -16,6 +16,8 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 
 **29/12/2026, confidentialité de la trace, comptes allumés** : les pages d'outils GPX, météo et refuges et l'ancienne carte (bas de « Sortie », section « Variante ») disent que « Garder aussi dans mon compte » copie la sortie et sa trace chez Supabase ; comptes éteints, le texte ne change pas. **Reste, avant d'allumer les comptes** : `/fr/securite` dit encore « aucun serveur d’AlpiSafe ne la reçoit » et « Il n’y a ni compte » ; l'aide du groupe (`frAtelier.details.party`) dit que la liste des prénoms reste dans ce navigateur, alors qu'elle part avec la sortie copiée.
 
+**29/12/2026, sortir de l'ancienne carte, lot 7** : un refuge de refuges.info se note dans une sortie depuis `/fr/preparer`, étape Organisation (bloc « Refuges et abris notés », et « Noter dans ma sortie » à côté de « Choisir » pour la nuit) ; « Relire » les montre, en ligne, hors ligne et à l'impression ; deux écrans fusionnent la liste refuge par refuge. **Reste** : essai sur un vrai téléphone, Safari, Firefox et une vraie imprimante ; les lieux du catalogue n'ont pas le bouton (le champ exige un numéro refuges.info).
+
 ## 0. À traiter en premier (demande du 30/11 au soir, mot pour mot)
 « fait en sorte d’avoir les onglets important en haut genre meteo market place etc et continu la base du prompt dans un nouvel onglet et ferme les autres inutiles ». La marketplace n’est pas ouverte : ne construire aucun bouton factice.
 

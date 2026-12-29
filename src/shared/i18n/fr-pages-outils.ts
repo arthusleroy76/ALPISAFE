@@ -134,6 +134,7 @@ export const frPages = {
       "La fiche de chacun : altitude, coordonnées, ouverture, gardiennage, accès, services signalés, sources et leurs dates. Ce qui manque est dit inconnu.",
       "Pour réserver, des liens seulement, quand AlpiSafe en connaît un.",
       "Les fiches d’organismes publics, quand l’une est reliée au lieu.",
+      "Un refuge de refuges.info se note dans une sortie depuis « Préparer », à l’étape Organisation.",
     ],
     limitesTitle: "Ce que le catalogue ne dit pas",
     limites: [
