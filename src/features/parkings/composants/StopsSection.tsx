@@ -36,7 +36,7 @@ function LinePages({ pages }: { pages: LinePage[] }) {
   return pages.length > PAGES_SHOWN ? <details><summary>{t.linePages(pages.length)}</summary>{items}</details> : items;
 }
 
-function Item({ stop, origin, outingDate }: { stop: Stop; origin: Origin; outingDate: string }) {
+function Item({ stop, origin, outingDate, onShow }: { stop: Stop; origin: Origin; outingDate: string; onShow?: (stop: Stop) => void }) {
   const [departures, setDepartures] = useState(false);
   const swiss = providers.departures.enabled && inSwitzerland(stop);
   const modified = sourceDay(stop.modified);
@@ -50,6 +50,7 @@ function Item({ stop, origin, outingDate }: { stop: Stop; origin: Origin; outing
       <LinePages pages={stop.pages} />
       <p className="hint">{modified ? frParkings.modified(modified) : frParkings.noDate}</p>
       <div className="row stop-links">
+        {onShow && <button type="button" className="button button-quiet" onClick={() => onShow(stop)} aria-label={frParkings.showLabel(stop.name ?? t.unnamed)}>{frParkings.show}</button>}
         {stop.website && !stop.pages.some((page) => page.url === stop.website) && <a href={stop.website} target="_blank" rel="noopener noreferrer">{t.site}</a>}
         <a href={`https://www.openstreetmap.org/${stop.type}/${stop.id}`} target="_blank" rel="noopener noreferrer">{t.link}</a>
       </div>
@@ -63,10 +64,10 @@ function Item({ stop, origin, outingDate }: { stop: Stop; origin: Origin; outing
   );
 }
 
-export function StopsSection({ stops, origin, point, outingDate }: { stops: Parkings["stops"]; origin: Origin; point: LatLng; outingDate: string }) {
+export function StopsSection({ stops, origin, point, outingDate, onShow }: { stops: Parkings["stops"]; origin: Origin; point: LatLng; outingDate: string; onShow?: (stop: Stop) => void }) {
   const { search, find } = stops;
-  // Une réponse sur le départ d'une autre trace ne vaut plus ; autour du centre, elle reste.
-  const stale = origin === "start" && search.step !== "idle" && (search.from.lat !== point.lat || search.from.lng !== point.lng);
+  // Une réponse sur un autre point de départ ne vaut plus ; autour du centre, elle reste.
+  const stale = origin !== "center" && search.step !== "idle" && (search.from.lat !== point.lat || search.from.lng !== point.lng);
   const shown = stale ? { step: "idle" as const } : search;
   const movedM = origin === "center" && shown.step === "found" ? haversineM({ lat: shown.from.lat, lon: shown.from.lng }, { lat: point.lat, lon: point.lng }) : 0;
   return (
@@ -85,7 +86,7 @@ export function StopsSection({ stops, origin, point, outingDate }: { stops: Park
           <p role="status">{shown.list.stops.length === 0 ? t.none[origin] : t.found(shown.list.stops.length)}</p>
           {shown.list.stops.length > 0 && (
             <ul className="parking-list" aria-label={t.list}>
-              {listedStops(shown.list.stops).map((stop) => <Item key={`${stop.type}-${stop.id}`} stop={stop} origin={origin} outingDate={outingDate} />)}
+              {listedStops(shown.list.stops).map((stop) => <Item key={`${stop.type}-${stop.id}`} stop={stop} origin={origin} outingDate={outingDate} onShow={onShow} />)}
             </ul>
           )}
           {shown.list.stops.length > STOPS_SHOWN && <p className="hint">{t.more(STOPS_SHOWN, shown.list.stops.length)}</p>}
