@@ -208,6 +208,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Parkings et transports dans Préparer, lot 3, fait le 29/12/2026** (étape Organisation, bloc replié sous « Accès » ; conception `superpowers/specs/2026-12-29-parkings-organisation-design.md`). **Reste** : validation à l'écran par la personne ; essai sur un vrai téléphone ; les réponses ne sont pas gardées avec la sortie ni reprises sur « Relire ».
 
+**Sac, modèles et déclaration DVA dans Préparer, lot 6 (sac), fait le 29/12/2026** (étape Organisation, bloc « Matériel » replié ; conception `superpowers/specs/2026-12-29-sortir-de-l-ancienne-carte-design.md`). **Reste** : validation à l'écran par la personne ; essai sur un vrai téléphone ; « Relire » ne montre ni la checklist, ni le sac, ni les déclarations ; la fiche imprimable n'est atteinte depuis Préparer que par « Sorties hors ligne », pour une sortie avec trace ; Préparer n'a pas de choix d'activité ni de nombre de jours, donc les modèles n'y sont pas triés et le rappel part de la base commune.
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 

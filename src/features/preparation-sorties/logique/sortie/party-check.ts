@@ -30,6 +30,12 @@ export function keepChecks(checks: Checks, participants: string[]): Checks {
   return kept.length === names.length ? checks : Object.fromEntries(kept.map((name) => [name, checks[name]]));
 }
 
+/** La personne sort du groupe avec ce qu'elle avait déclaré : réajouter son prénom repart de « non renseigné ». */
+export function removePerson<T extends { participants: string[]; checks: Checks }>(details: T, name: string): T {
+  const participants = details.participants.filter((other) => other !== name);
+  return { ...details, participants, checks: keepChecks(details.checks, participants) };
+}
+
 export function readChecks(value: unknown, participants: string[]): Checks {
   const checks: Checks = {};
   for (const name of participants) {

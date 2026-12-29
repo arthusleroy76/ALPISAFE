@@ -1,0 +1,10 @@
+/* Le bloc « Matériel » ouvert : un seul bloc, des replis sans cadre ni filet. */
+.prep-kit > section { margin-block: .5rem; }
+.prep .prep-sub > summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; min-height: 48px; cursor: pointer; font-weight: 500; list-style: none; }
+.prep-sub > summary::-webkit-details-marker { display: none; }
+.prep-sub > summary::after { content: "+"; margin-left: auto; font-weight: 400; }
+.prep-sub[open] > summary::after { content: "−"; }
+.prep-sub[open] { padding-bottom: .75rem; }
+.prep-kit .checks label, .prep-kit .checklist li, .prep-kit .pack li, .prep-kit .party, .prep-kit .party li { border: 0; }
+.prep-kit .party { margin: 0; }
+.prep-kit .checklist, .prep-kit .pack { margin: 0; }

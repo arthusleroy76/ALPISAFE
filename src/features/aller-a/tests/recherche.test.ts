@@ -52,8 +52,6 @@ describe("recherche « Aller à »", () => {
     expect(hrefs("profil")).toContain("/fr/outils/gpx");
     expect(hrefs("refuge")).toContain("/fr/refuges");
     expect(hrefs("débit")).toContain("/fr/outils/debits-et-glace");
-    expect(hrefs("sac")).toContain("/fr/outils/sac-et-checklist");
-    expect(hrefs("checklist")).toContain("/fr/outils/sac-et-checklist");
     // Les webcams ont leur page dans Météo.
     expect(hrefs("webcam")).toEqual(["/fr/meteo/webcams"]);
     expect(hrefs("caméra")).toEqual(["/fr/meteo/webcams"]);
@@ -71,6 +69,10 @@ describe("recherche « Aller à »", () => {
 
   it.each(["pentes", "radar", "3D", "calques", "tracer", "dessiner"])("« %s » n'a pas encore d'écran : aucun résultat", (query) => {
     expect(hrefs(query)).toEqual([]);
+  });
+
+  it.each(["sac", "matériel", "checklist", "DVA"])("« %s » mène à la préparation et à la page de l'outil", (query) => {
+    expect(hrefs(query)).toEqual(expect.arrayContaining(["/fr/preparer", "/fr/outils/sac-et-checklist"]));
   });
 
   it("ne propose jamais l'ancienne carte", () => {

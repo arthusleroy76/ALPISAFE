@@ -19,11 +19,13 @@ const kept = (ticked: string[]) => {
   }
 };
 
-export function ReminderSection({ items, activity, date, onChange }: {
+export function ReminderSection({ items, activity, date, onChange, titled = true }: {
   items: Item[];
   activity: ActivityId | "";
   date: string;
   onChange: (items: Item[]) => void;
+  /** `false` : le titre est déjà celui du repli qui contient ce bloc. */
+  titled?: boolean;
 }) {
   const [ticked, setTicked] = useStoredValue(KEY, parseTicked);
   // Tant que la personne n'a rien choisi ici, l'activité et la saison suivent la sortie.
@@ -45,8 +47,8 @@ export function ReminderSection({ items, activity, date, onChange }: {
   };
 
   return (
-    <section aria-labelledby="reminder-title" className="stack">
-      <h2 id="reminder-title">{frAtelier.reminder.title}</h2>
+    <section aria-labelledby={titled ? "reminder-title" : undefined} aria-label={titled ? undefined : frAtelier.reminder.title} className="stack">
+      {titled && <h2 id="reminder-title">{frAtelier.reminder.title}</h2>}
       <div className="fields">
         <div className="field">
           <label>

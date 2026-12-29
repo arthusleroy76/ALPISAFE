@@ -22,23 +22,23 @@ test("les sections principales sont là", async ({ page }) => {
   await expect(page.locator("#sources")).toHaveText("Sources et licences");
 });
 
-test("le bouton ouvre « Préparer une sortie », utilisable sans trace", async ({ page }) => {
+test("un seul bouton ouvre « Préparer une sortie »", async ({ page }) => {
   await page.goto(PATH);
-  const links = page.getByRole("article").getByRole("link", { name: "Préparer une sortie" });
-  await expect(links).toHaveCount(2);
-  for (const link of await links.all()) await expect(link).toHaveAttribute("href", "/fr/preparer");
-  await links.first().click();
+  const link = page.getByRole("article").getByRole("link", { name: "Préparer une sortie" });
+  await expect(link).toHaveCount(1);
+  await expect(link).toHaveAttribute("href", "/fr/preparer");
+  await link.click();
   await expect(page).toHaveURL(/\/fr\/preparer$/);
   await expect(page.getByRole("heading", { name: "Où veux-tu aller ?" })).toBeVisible();
-  await expect(page.getByRole("searchbox")).toBeVisible();
 });
 
-test("la page dit ce qui demande une trace et y mène", async ({ page }) => {
+test("la page dit où se trouve chaque chose et ne renvoie plus à l'ancienne carte", async ({ page }) => {
   await page.goto(PATH);
   const article = page.getByRole("article");
-  await expect(article).toContainText("Sans trace, la liste du matériel se coche à l’étape Organisation.");
-  await expect(article).toContainText("demandent une trace");
-  await expect(article.getByRole("link", { name: "les outils de la carte" })).toHaveAttribute("href", "/fr/carte/outils?onglet=sortie");
+  await expect(article).toContainText("ouvre « Matériel » à l’étape Organisation");
+  await expect(article).toContainText("raquettes, cascade de glace");
+  await expect(article.locator('a[href^="/fr/carte/outils"]')).toHaveCount(0);
+  await expect(article.getByRole("link", { name: "Sorties hors ligne" })).toHaveAttribute("href", "/fr/hors-ligne");
 });
 
 test("les liens vers Sources, Sécurité et GPX sont présents", async ({ page }) => {

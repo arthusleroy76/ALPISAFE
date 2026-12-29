@@ -1,0 +1,56 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { ChecklistSection } from "@/features/preparation-sorties/composants/atelier/ChecklistSection";
+import { PackSection } from "@/features/preparation-sorties/composants/atelier/PackSection";
+import { PartySection } from "@/features/preparation-sorties/composants/atelier/PartySection";
+import { ReminderSection } from "@/features/preparation-sorties/composants/atelier/ReminderSection";
+import type { Item } from "@/features/preparation-sorties/logique/sortie/checklist";
+import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { fr } from "@/shared/i18n/fr";
+import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frSac } from "@/shared/i18n/fr-sac";
+import { useParcours } from "./PrepContext";
+import "./kit.css";
+
+const t = fr.prepare.organisation;
+
+function Fold({ title, count, children }: { title: string; count?: string; children: ReactNode }) {
+  return (
+    <details className="prep-sub">
+      <summary><span>{title}</span> {count && <span className="hint">{count}</span>}</summary>
+      {children}
+    </details>
+  );
+}
+
+/**
+ * Le contenu du bloc « Matériel » : les mêmes composants et les mêmes champs de la sortie que les outils de la carte,
+ * lus ensuite par la fiche. Les modèles, le matériel gardé et les cases du rappel restent ceux de l'appareil.
+ */
+export default function KitBody({ outing }: { outing: SavedOuting }) {
+  const { update } = useParcours();
+  const setChecklist = (checklist: Item[]) => update((now) => ({ ...now, checklist }));
+  const { participants } = outing.details;
+  return (
+    <>
+      <ChecklistSection
+        titled={false} addText={{ field: t.line, button: t.addLine }}
+        items={outing.checklist} activity={outing.rating.activity} days={outing.details.days} onChange={setChecklist}
+      />
+      <Fold title={frAtelier.reminder.title}>
+        <ReminderSection titled={false} items={outing.checklist} activity={outing.rating.activity} date={outing.details.date} onChange={setChecklist} />
+      </Fold>
+      <Fold title={frSac.pack} count={outing.pack.length ? frSac.lines(outing.pack.length) : undefined}>
+        <PackSection titled={false} lines={outing.pack} onChange={(pack) => update((now) => ({ ...now, pack }))} />
+      </Fold>
+      <Fold title={frSac.party}>
+        {participants.length ? (
+          <PartySection roster={false} details={outing.details} onChange={({ checks }) => update((now) => ({ ...now, details: { ...now.details, checks } }))} />
+        ) : (
+          <p className="hint">{frSac.noPerson}</p>
+        )}
+      </Fold>
+    </>
+  );
+}
