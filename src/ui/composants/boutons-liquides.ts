@@ -53,10 +53,11 @@ export function brancher(premier?: PointerEvent): () => void {
   const gouttes = new Map<HTMLElement, Etat>();
   let image = 0;
   let avant = 0;
-  adopter(CALQUES);
+  if (!adopter(CALQUES)) return () => {};
 
   const ranger = (bouton: HTMLElement) => {
     gouttes.delete(bouton);
+    tailles.unobserve(bouton);
     bouton.removeAttribute("data-liquide");
     for (const nom of VARIABLES) bouton.style.removeProperty(nom);
   };
@@ -114,6 +115,11 @@ export function brancher(premier?: PointerEvent): () => void {
   };
 
   const tailles = new ResizeObserver(reveiller);
+  // Le même bouton peut changer de rôle sous un pointeur immobile (« Continuer » d'une étape à l'autre).
+  const roles = new MutationObserver((changements) => {
+    for (const bouton of new Set(changements.map((c) => c.target as HTMLElement))) if (gouttes.has(bouton)) peindre(bouton);
+    reveiller();
+  });
   const lacher = () => {
     for (const e of gouttes.values()) e.tient = false;
     reveiller();
@@ -145,6 +151,7 @@ export function brancher(premier?: PointerEvent): () => void {
         vise.setAttribute("data-liquide", peindre(vise));
         dessiner(vise, e);
         tailles.observe(vise);
+        roles.observe(vise, { attributeFilter: ["class", "data-tone", "aria-pressed", "aria-disabled", "disabled"] });
       }
       Object.assign(e, { viseX: x, viseY: y, tient: true, agite: 1 });
     }
@@ -170,8 +177,9 @@ export function brancher(premier?: PointerEvent): () => void {
   if (premier) bouge(premier);
   return () => {
     cancelAnimationFrame(image);
-    tailles.disconnect();
     toutRanger();
+    tailles.disconnect();
+    roles.disconnect();
     ecoute.abort();
   };
 }

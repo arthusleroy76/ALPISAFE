@@ -101,10 +101,10 @@
 .button:has(input:focus-visible) { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .button:where(:not(.accueil *)):is(:disabled, [aria-disabled="true"], :has(input:disabled)) { border-color: transparent; background: var(--as-surface-alt); color: var(--as-ink-muted); cursor: not-allowed; }
 
-/* Forme liquide : ses calques sont dans `boutons-liquides.ts`, chargé au premier survol. */
-@media (prefers-reduced-motion: no-preference) {
-  :is(.button, .theme-toggle, .chip-button):where(:not(.accueil *)) { transition: color .8s var(--ease), scale .45s var(--rebond); }
-  :is(.button, .theme-toggle, .chip-button):where(:not(.accueil *, :disabled, [aria-disabled="true"], :has(input:disabled))):active { scale: .96; transition: scale .09s var(--ease); }
+/* Forme liquide : ses calques sont dans `boutons-liquides.ts`, chargé au premier survol. L'encre change d'un coup, comme le fond. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  :is(.button, .theme-toggle, .chip-button):where(:not(.accueil *)) { transition: scale .45s var(--rebond); }
+  :is(.button, .theme-toggle, .chip-button):where(:not(.accueil *, :disabled, [aria-disabled="true"], :has(input:disabled), :focus-visible)):active { scale: .96; transition: scale .09s var(--ease); }
 }
 @media (forced-colors: active) {
   .button:where(:not(.accueil *)) { border-color: ButtonBorder; }
@@ -705,7 +705,8 @@
 .weather-time-bar { left: calc(var(--panel-w) + .6rem); right: .6rem; bottom: 3.7rem; display: grid; gap: .3rem; padding: .5rem .7rem; border: 1px solid var(--as-accent); background: var(--as-surface); font-size: .82rem; }
 .weather-time-bar p { margin: 0; }
 .weather-time-bar-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.weather-time-bar-toggle { flex: none; }
+/* 44 px sous le doigt, sans épaissir la barre. */
+.weather-time-bar-toggle { flex: none; margin-block: -.25rem; }
 .weather-time-bar-more { display: grid; gap: .35rem; }
 .weather-time-bar-more[hidden] { display: none; }
 .weather-time-bar-controls { display: flex; align-items: center; gap: .5rem; position: sticky; top: -.5rem; z-index: 1; margin-top: -.5rem; padding-top: .5rem; background: var(--as-surface); }
@@ -1158,7 +1159,7 @@ ul.risk-signs-seen > li { display: inline-flex; align-items: center; padding: .3
 .incident-marker:focus-visible::before { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .map-bubble { position: absolute; z-index: 4; top: calc(var(--map-top) + 4.2rem); left: calc(var(--panel-w) + .6rem); width: min(20rem, calc(100% - var(--panel-w) - 4.6rem)); max-height: 45%; overflow: auto; padding: .75rem; background: var(--as-surface); color: var(--as-ink); box-shadow: 0 .3rem 1rem rgb(0 0 0 / .2); }
 /* « Fermer » reste en haut quand la bulle défile : sur téléphone il n’y a pas d’Échap. Le fond plein cache le texte qui passe autour. */
-.map-bubble > button:first-child { position: sticky; top: 0; z-index: 1; width: 100%; justify-content: flex-start; background: var(--as-surface); }
+.map-bubble > button:first-child { position: sticky; top: 0; z-index: 1; width: 100%; justify-content: flex-start; --bouton-fond: color-mix(in srgb, var(--teinte) var(--voile), var(--as-surface)); }
 .map-bubble > button:first-child::before { content: ""; position: absolute; inset: -.75rem; z-index: -1; background: var(--as-surface); }
 .map-bubble ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
 .map-bubble li { padding: .5rem .6rem; border-radius: .75rem; background: var(--as-surface-alt); }

@@ -282,4 +282,4 @@ Fait : sur « Mes sorties », les étapes à voir, l’âge de la prévision et 
 
 Fait : pilules liquides, trois tons, fusion des groupes à bascule, démonstration sur `/fr/design` (conception `docs/superpowers/specs/2026-12-29-boutons-liquides-design.md`).
 
-Reste : validation du rendu par la personne ; décision sur l'accueil ; essai sur Safari, Firefox et de vrais appareils. `/fr/preparer` dépasse encore son plafond de styles d'environ 250 octets : limiter la lecture de Tailwind aux fichiers `.tsx` (première ligne de `globals.css` : `@import "tailwindcss" source(none);` puis `@source "../../**/*.tsx";`) ramène la page à 36 050 octets, sous les 35 Ko.
+Reste : validation du rendu par la personne ; décision sur l'accueil ; essai sur Safari, Firefox et de vrais appareils.

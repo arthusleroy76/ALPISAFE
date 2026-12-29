@@ -71,9 +71,13 @@ export function Fusion() {
     });
   }, []);
 
+  const anime = !calme && !force;
   useLayoutEffect(() => {
     const groupe = repere.current?.parentElement;
-    if (!groupe) return;
+    // Le groupe est positionné avant la première mesure : sinon le pâté part d'ailleurs et arrive en glissant.
+    if (!groupe || !anime || !adopter(STYLES)) return;
+    groupe.setAttribute("data-fusion", "pret");
+    relire();
     const attributs = new MutationObserver(relire);
     attributs.observe(groupe, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-pressed", "aria-selected", "data-on"] });
     const tailles = new ResizeObserver(relire);
@@ -85,18 +89,14 @@ export function Fusion() {
       groupe.removeEventListener("change", relire);
       groupe.removeAttribute("data-fusion");
     };
-  }, [relire]);
+  }, [relire, anime]);
 
   // Un choix changé par le code (radio contrôlé) ne modifie aucun attribut : on relit à chaque rendu du parent.
   useEffect(() => relire());
-  const actif = !calme && !force && !!etat?.pates.length;
+  const actif = anime && !!etat?.pates.length;
   useLayoutEffect(() => {
     const groupe = repere.current?.parentElement;
-    if (!groupe) return;
-    if (actif) {
-      adopter(STYLES);
-      groupe.setAttribute("data-fusion", "on");
-    } else groupe.removeAttribute("data-fusion");
+    if (groupe?.hasAttribute("data-fusion")) groupe.setAttribute("data-fusion", actif ? "on" : "pret");
   }, [actif]);
 
   return (

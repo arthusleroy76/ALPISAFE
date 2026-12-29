@@ -176,6 +176,35 @@ test("la fusion pose un pâté par choix, suit un clic et soude les voisins", as
   await expect(filtres.locator(".fusion-traits b")).toHaveCount(0);
 });
 
+test("au chargement, le pâté est déjà sous le choix coché : il n'arrive pas en glissant", async ({ page }) => {
+  await page.addInitScript(() => {
+    const ecarts: number[] = [];
+    Object.assign(window, { ecarts });
+    const relever = () => {
+      const pate = document.querySelector(".segmented .fusion i")?.getBoundingClientRect();
+      const choix = document.querySelector(".segmented input:checked + span")?.getBoundingClientRect();
+      if (pate && choix) ecarts.push(Math.abs(pate.x - choix.x));
+    };
+    new MutationObserver(relever).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-fusion", "style"] });
+  });
+  await page.goto("/fr/meteo");
+  await expect(page.locator(".segmented").first()).toHaveAttribute("data-fusion", "on");
+  await page.waitForTimeout(300);
+  const ecarts = await page.evaluate(() => (window as unknown as { ecarts: number[] }).ecarts);
+  expect(ecarts.length).toBeGreaterThan(0);
+  expect(Math.max(...ecarts)).toBeLessThan(3);
+});
+
+test("un bouton qui change de rôle sous la souris prend aussitôt ses nouvelles couleurs", async ({ page }) => {
+  await ouvrir(page);
+  const bouton = demo(page).locator(".button:not(.button-primary, .button-quiet):enabled").first();
+  await survoler(page, bouton);
+  await repos(bouton).toMatchObject({ etat: "contour" });
+  await bouton.evaluate((el) => { el.classList.add("button-primary"); el.setAttribute("data-tone", "normal"); });
+  await repos(bouton).toMatchObject({ etat: "plein" });
+  expect(await bouton.evaluate((el) => el.style.getPropertyValue("--liquide-fond"))).toBe(rgb(PALETTE.light.tons.normal.fond));
+});
+
 test("en contraste forcé, aucun calque et le choix reste marqué", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await ouvrir(page);

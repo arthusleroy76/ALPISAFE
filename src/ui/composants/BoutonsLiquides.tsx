@@ -14,7 +14,7 @@ export function BoutonsLiquides() {
       attente.abort();
       void import("./boutons-liquides").then((module) => {
         if (!parti) debrancher = module.brancher(premier);
-      });
+      }).catch(() => {}); // Hors ligne : les boutons gardent leur survol simple.
     }, { signal: attente.signal, passive: true });
     return () => {
       parti = true;

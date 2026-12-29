@@ -41,7 +41,7 @@ export function OutingActions({ outing, today, actions, past = false, children }
     <>
       <div className="carnet-actions">
         {children}
-        <button ref={toggle} type="button" className="button button-quiet" aria-expanded={open} aria-controls={panel} aria-label={t.moreFor(title)}
+        <button ref={toggle} type="button" className="button button-quiet button-petit" aria-expanded={open} aria-controls={panel} aria-label={t.moreFor(title)}
           onClick={() => { setOpen(!open); setDoomed(false); setAsking(false); }}>{t.more}</button>
       </div>
       {/* Après « Plus », qui se range à côté du nom : le clavier suit l'ordre de l'écran. */}

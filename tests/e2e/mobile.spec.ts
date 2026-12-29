@@ -133,7 +133,7 @@ test("sur téléphone, un lieu trouvé reste visible au-dessus du panneau repli�
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.fill("col fictif");
   await field.press("Enter");
-  for (const target of [field, page.getByRole("search").getByRole("button", { name: "Chercher", exact: true }), page.locator(".search .segmented span").first()]) {
+  for (const target of [field, page.getByRole("search").getByRole("button", { name: "Chercher", exact: true }), page.locator(".search .segmented label > span").first()]) {
     expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
   await page.getByRole("button", { name: /Col Fictif/ }).tap();
