@@ -8,7 +8,7 @@ Le détail quotidien reste dans [`reste-a-faire.md`](../reste-a-faire.md), les d
 
 | # | Besoin | Module | Terminé quand |
 |---|---|---|---|
-| 1 | Quatre interrupteurs de fournisseurs sont lus par `createProviders` mais pas transmis à l’application (les trois des couches IGN le sont depuis le 25/12/2026) : `NEXT_PUBLIC_SLF_SNOW_URL`, `NEXT_PUBLIC_MF_NIVO_URL`, `NEXT_PUBLIC_SWISS_ZONES_URL`, `NEXT_PUBLIC_APICARTO_URL`. Les changer n'a donc pas d'effet dans l'application | `src/shared/providers/index.ts` | Un test échoue si une variable lue par `createProviders` manque dans l'objet `providers`, et chaque interrupteur coupe bien sa source |
+| 1 | (Corrigé le 28/12/2026) Sept interrupteurs de fournisseurs étaient lus par `createProviders` sans être transmis à l’application : `NEXT_PUBLIC_SLF_SNOW_URL`, `NEXT_PUBLIC_MF_NIVO_URL`, `NEXT_PUBLIC_SWISS_ZONES_URL`, `NEXT_PUBLIC_APICARTO_URL`, `NEXT_PUBLIC_PACA_ROUTES_URL`, `NEXT_PUBLIC_HG_ROUTES_URL`, `NEXT_PUBLIC_NAVARRE_ROUTES_URL` | `src/shared/providers/index.ts` | Fait : un test échoue si une variable lue manque dans l'objet `providers`, un autre coupe les sept sources |
 | 2 | Ces variables, ainsi que `NEXT_PUBLIC_C2C_URL`, `NEXT_PUBLIC_OVERPASS_URL`, `NEXT_PUBLIC_DWD_WMS_URL`, `NEXT_PUBLIC_RAINVIEWER_URL`, `NEXT_PUBLIC_HUBEAU_URL` et `NEXT_PUBLIC_SW`, manquent dans `.env.example` | `.env.example` | Chaque variable `NEXT_PUBLIC_*` lue par le code y figure, avec son effet |
 | 3 | (Suivi corrigé le 26/12/2026, reste `reste-a-faire.md`) Le suivi de l'enquête cite 51 réponses, l'analyse à jour en compte 53 | `docs/suivi-questionnaire.md`, `docs/reste-a-faire.md` | Les documents donnent le même nombre, ou disent à quelle date chacun correspond |
 
