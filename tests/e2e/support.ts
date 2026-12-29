@@ -579,6 +579,9 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (url.pathname === "/api/neige/ch") {
             return network.down.has("snow") ? route.fulfill({ status: 502, json: { status: "failed" } }) : route.fulfill({ json: snowBody(url) });
           }
+          if (url.pathname === "/api/vigilance/fr") {
+            return route.fulfill({ json: { status: "ok", warnings: [], updatedAt: Date.now(), readAt: Date.now() } });
+          }
           if (url.pathname === "/api/sources/etat") {
             return network.down.has("sources") ? route.fulfill({ status: 500, body: "" }) : route.fulfill({ json: healthBody(network.down) });
           }

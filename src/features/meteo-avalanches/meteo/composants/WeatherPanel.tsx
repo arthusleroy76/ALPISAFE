@@ -7,6 +7,7 @@ import type { TrackSegment } from "@/shared/gpx/types";
 import { More } from "@/ui/composants/More";
 import { fr } from "@/shared/i18n/fr";
 import { providers } from "@/shared/providers";
+import { VigilanceFold } from "@/features/vigilances/composants/VigilanceFold";
 import { AvalancheBulletin } from "@/features/meteo-avalanches/avalanches/composants/AvalancheBulletin";
 import type { FrenchAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useFrenchAvalanche";
 import type { Avalanche, ItalyAran } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
@@ -117,6 +118,7 @@ export function WeatherPanel({
       ))}
       <div className="stack" ref={bulletins} tabIndex={-1} id="weather-bulletins">
         <AvalancheBulletin point={point} slf={avalanche} euregio={euregio} italyAran={italyAran} french={french} />
+        {point && <VigilanceFold key={`${point.lat},${point.lng}`} point={point} />}
       </div>
     </div>
   );
