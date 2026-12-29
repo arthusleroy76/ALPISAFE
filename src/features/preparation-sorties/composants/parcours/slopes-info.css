@@ -1,0 +1,7 @@
+/* Chargé avec les textes des pentes, au premier allumage : /fr/preparer tient dans son budget de styles. */
+.prep-slopes-box .slopes-key, .prep-slopes-below .slopes-key { padding: 0; border: 0; }
+.prep-slopes-box .slopes-key ul { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
+.prep-slopes-nocolour:has(~ [open]) { display: none; }
+.prep-slopes-detail summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-size: .84rem; font-weight: 600; }
+.prep-slopes-detail h2 { font-size: .9rem; }
+.prep-slopes-below { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; min-width: 0; margin: .5rem; padding: .5rem; border: 1px solid transparent; border-radius: var(--prep-r); background: var(--as-surface); }

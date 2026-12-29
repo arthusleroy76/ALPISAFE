@@ -122,7 +122,8 @@ export function ConditionsTool() {
           {start ? (
             <>
               <p data-testid="chosen-start">{t.chosen(start.name, start.point.lat.toFixed(4), start.point.lng.toFixed(4))}</p>
-              <OffSnowConditions key={`${start.point.lat},${start.point.lng}`} point={start.point} elevation={elevation} />
+              <OffSnowConditions key={`${start.point.lat},${start.point.lng}`} point={start.point} elevation={elevation}
+                typedElevation={start.elevation === null || elevation !== Math.round(start.elevation)} />
             </>
           ) : (
             <p className="hint">{t.nothingChosen}</p>

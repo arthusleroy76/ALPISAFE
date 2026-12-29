@@ -30,7 +30,7 @@ async function keepOuting(page: Page) {
 }
 
 /** Les mêmes réponses que le faux réseau, avec un bulletin publié plus tard et des rafales plus fortes. */
-async function changeSources(page: Page, { bulletinHoursAgo, gusts }: { bulletinHoursAgo: number; gusts: number }) {
+async function changeSources(page: Page, { bulletinHoursAgo, gusts, level = 3 }: { bulletinHoursAgo: number; gusts: number; level?: 3 | 4 }) {
   // L'Euregio ne bouge pas : une même date de publication à chaque demande.
   await page.route("**/api/avalanche/euregio", (route) => route.fulfill({
     json: {
@@ -50,7 +50,7 @@ async function changeSources(page: Page, { bulletinHoursAgo, gusts }: { bulletin
         status: "ok", receivedAt: now,
         bulletins: [{
           id: "fictif", publishedAt: now - bulletinHoursAgo * hour, validFrom: now - bulletinHoursAgo * hour, validTo: now + 22 * hour, nextUpdate: now + 10 * hour,
-          regions: ["Région Fictive"], ratings: [{ level: 3, word: "marqué", subdivision: "−", period: "all_day" }], problems: [],
+          regions: ["Région Fictive"], ratings: [{ level, word: level === 3 ? "marqué" : "fort", subdivision: "−", period: "all_day" }], problems: [],
           rings: [[[[8.6, 45.0], [10.6, 45.0], [10.6, 47.0], [8.6, 47.0], [8.6, 45.0]]]],
         }],
       },
@@ -115,8 +115,16 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   await page.waitForTimeout(1500);
   await expect(alerts(page)).toHaveCount(0);
 
-  // Un bulletin plus récent et des rafales très différentes.
-  await changeSources(page, { bulletinHoursAgo: 0.5, gusts: 120 });
+  // Republié au même contenu : dit à côté de la sortie, sans alerte ni bandeau.
+  await changeSources(page, { bulletinHoursAgo: 1, gusts: 40 });
+  await makeDue(page);
+  await page.reload();
+  await page.getByRole("tab", { name: "Organisation" }).click();
+  await expect(page.getByTestId("follow-same")).toContainText("sont les mêmes que dans le précédent. Le texte peut avoir changé.");
+  await expect(banner(page)).toHaveCount(0);
+
+  // Un degré plus haut et des rafales très différentes.
+  await changeSources(page, { bulletinHoursAgo: 0.5, gusts: 120, level: 4 });
   await makeDue(page);
   const before = bulletinsAsked(network).length;
   await page.reload();
@@ -137,7 +145,7 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   await expect(explorer(page)).toHaveAttribute("data-map-status", "ready", { timeout: 30_000 });
   const region = alerts(page);
   await expect(region).toBeVisible();
-  await expect(region).toContainText(/Bulletin SLF : nouvelle publication le \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2}\. Relis-le\./);
+  await expect(region).toContainText(/Bulletin SLF le \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2} : degré différent\. Lis-le en entier\./);
   await expect(region).toContainText(/rafales maximales, de 40 km\/h à 120 km\/h \(source Open-Meteo, modèle DWD ICON, lue le \d{2}\/\d{2}\/\d{4} à \d{2} h \d{2}\)\. Relis-la\./);
   await expect(region).not.toContainText(/sûr|feu vert/i);
   // « depuis ta dernière visite » est dit une fois par sortie, pas à chaque ligne.
@@ -153,7 +161,7 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   // Au plus une alerte par jour : lue, puis un nouveau changement le même jour, pas de nouvelle alerte.
   await region.getByRole("button", { name: "Compris" }).click();
   await expect(alerts(page)).toHaveCount(0);
-  await changeSources(page, { bulletinHoursAgo: 0.1, gusts: 200 });
+  await changeSources(page, { bulletinHoursAgo: 0.1, gusts: 200, level: 4 });
   await makeDue(page);
   await page.reload();
   await page.waitForTimeout(1500);
@@ -188,7 +196,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
     await keepOuting(page);
     await page.getByRole("button", { name: "Suivre les changements : Sortie suivie fictive" }).click();
     await expect.poll(() => page.evaluate((key) => Object.values(JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, { observation: { forecast: object | null } }>)[0]?.observation.forecast !== null, KEY)).toBe(true);
-    await changeSources(page, { bulletinHoursAgo: 0.5, gusts: 120 });
+    await changeSources(page, { bulletinHoursAgo: 0.5, gusts: 120, level: 4 });
     await makeDue(page);
     await page.reload();
     await expect(banner(page)).toBeVisible();

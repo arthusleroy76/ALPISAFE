@@ -731,3 +731,8 @@ Méthode : skill `verifier-une-source`. Pages lues le 28/12/2026.
 - **Le code du service** (https://gitlab.com/opendata.ch/Transport, lu le même jour) autorise aujourd'hui `limit` jusqu'à 420 ; AlpiSafe reste à 100.
 - **Avant l'ouverture publique** : service associatif sans garantie ; prévoir de relire ses conditions et de vérifier que les courses sur réservation ne sont toujours pas signalées.
 
+## Bulletin Sécurité Montagne (Météo-France) : lien seul (28/12/2026)
+
+Pour un point des Vosges, du Jura ou du Massif central, où Météo-France ne publie pas de bulletin d'estimation du risque d'avalanche, l'écran renvoie vers https://meteofrance.com/la-fabrique-prototypes/bulletin-securite-montagne (lu le 28/12/2026 : publié à 17 h pour le jour même et le lendemain, avertissements « coulée de neige » quand ils sont émis, service en cours d'essai). Lien sortant seulement : aucune donnée reprise, aucune requête.
+
+La frontière franco-suisse qui sépare, dans le Jura, le bulletin du SLF de ce texte vient des limites des départements 01, 39, 25, 90 et 68 (IGN, ADMIN EXPRESS COG CARTO, Licence Ouverte 2.0 écrite dans la fiche du jeu `IGNF_ADMIN-EXPRESS` de `https://data.geopf.fr/csw`, lue le 28/12/2026), 120 sommets copiés dans `avalanches/logique/coverage.ts`, simplifiés à environ 400 m.

@@ -6,8 +6,16 @@ const t = frConditions.frost;
 const ZONE = "Europe/Paris";
 const temperature = (value: number | null) => (value === null ? t.missing : `${(Math.round(value) + 0).toLocaleString("fr-FR").replace("-", "−")} °C`);
 
+/** Le modèle peut retenir une autre altitude que celle demandée : c'est la sienne qui est dite. */
+function elevationLine(asked: number | null, used: number | null, typed: boolean) {
+  const metres = used ?? asked;
+  if (asked === null || metres === null) return t.modelElevation(used === null ? null : Math.round(used));
+  return (typed ? t.atTyped : t.atStart)(Math.round(metres));
+}
+
 /** Températures du modèle par tranche de 24 h, données telles quelles : aucun seuil, aucune conclusion sur la glace. */
-export function FrostResult({ series, askedAt, askedElevation }: { series: IceSeries; askedAt: number; askedElevation: number | null }) {
+/** `typed` : l'altitude a été saisie ; sinon c'est celle du départ. */
+export function FrostResult({ series, askedAt, askedElevation, typed = false }: { series: IceSeries; askedAt: number; askedElevation: number | null; typed?: boolean }) {
   const now = Math.floor(askedAt / 1000);
   const blocks = frostBlocks(series, now);
   const last3 = blocks.slice(-3);
@@ -16,7 +24,7 @@ export function FrostResult({ series, askedAt, askedElevation }: { series: IceSe
   const coldDays = blocks.filter((b) => b.max !== null && b.max < 0).length;
   return (
     <div className="stack" data-testid="frost-result">
-      <p className="hint">{t.elevation(askedElevation === null ? null : Math.round(askedElevation), series.elevation === null ? null : Math.round(series.elevation))}</p>
+      <p className="hint">{elevationLine(askedElevation, series.elevation, typed)}</p>
       <div className="table-scroll" tabIndex={0} aria-label={t.scrollLabel}>
         <table className="frost-table">
           <caption>{t.caption}</caption>

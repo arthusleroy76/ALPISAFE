@@ -323,3 +323,11 @@ test("captures de la page de compte", async ({ page }, testInfo) => {
     }
   }
 });
+
+test("outil GPX, comptes allumés : la copie volontaire dans le compte est dite, sans promettre que rien ne part", async ({ page }) => {
+  await page.goto("/fr/outils/gpx");
+  const section = page.locator("section", { has: page.locator("#confidentialite") });
+  await expect(section).toContainText("Garder aussi dans mon compte");
+  await expect(section).toContainText("Supabase");
+  await expect(section).not.toContainText("nulle part");
+});
