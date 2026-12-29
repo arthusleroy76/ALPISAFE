@@ -54,3 +54,17 @@ test("cocher 2023 charge le fichier, sans toucher à 1973 ; le texte de la carte
   await expect.poll(() => asked.length).toBe(1);
   await expect(page.getByRole("checkbox", { name: OUTLINE_1973 })).not.toBeChecked();
 });
+
+test("un fichier en panne laisse une trace dans la console, comme les autres sources", async ({ page }) => {
+  const warnings: string[] = [];
+  // L'erreur est passée telle quelle : son texte n'est lisible que sur l'objet.
+  page.on("console", async (message) => {
+    if (message.type() !== "warning") return;
+    for (const arg of message.args()) warnings.push(await arg.evaluate((value) => String((value as Error)?.message ?? value)).catch(() => ""));
+  });
+  await page.route("**/data/climat/suisse-1973.geojson", (route) => route.fulfill({ status: 500, body: "" }));
+  await openMap(page);
+  await openLayers(page, "Glaciers");
+  await page.getByRole("checkbox", { name: OUTLINE_1973 }).check();
+  await expect.poll(() => warnings.some((text) => text.includes("suisse-1973"))).toBe(true);
+});

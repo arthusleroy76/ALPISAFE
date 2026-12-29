@@ -6,7 +6,7 @@ const fineCalls = (network: Network) => network.requests.filter((r) => r.url.inc
 const fineToggle = (page: Page) => page.getByRole("checkbox", { name: "Modèles à maille fine (33 h à 5 jours selon le modèle)" });
 const compare = (page: Page) => page.getByRole("button", { name: "Comparer les modèles" });
 const table = (page: Page) => page.getByRole("table", { name: /Comparaison heure par heure/ });
-const scenarios = (page: Page) => page.getByRole("button", { name: "Voir l’écart entre les scénarios d’ICON-EU (DWD)" });
+const scenarios = (page: Page) => page.getByRole("button", { name: "Voir l’écart entre les scénarios" });
 
 /** Le fond de la colonne figée est celui sur lequel le tableau est posé : les autres colonnes passent dessous. */
 async function expectSameBackground(cell: Locator) {
@@ -94,13 +94,17 @@ test("écart entre scénarios : rien avant le clic, puis des intervalles datés,
   // Le titre replié le dit déjà à l'écran : celui-ci n'est là que pour le clavier et le lecteur d'écran.
   expect((await title.boundingBox())!.width).toBeLessThanOrEqual(1);
   await expect(section).toContainText("Prévu : de 20 à 59 km/h selon les 40 scénarios du modèle.");
-  expect(ensembleCalls(network).filter((r) => r.url.includes("/v1/ensemble"))).toHaveLength(1);
+  const asked = ensembleCalls(network).filter((r) => r.url.includes("/v1/ensemble")).map((r) => new URL(r.url).searchParams);
+  // Rafales et précipitations, puis la neige : CH1 sur deux jours, CH2 pour les jours suivants.
+  expect(asked.map((params) => params.get("models"))).toEqual(["icon_eu", "meteoswiss_icon_ch1", "meteoswiss_icon_ch2"]);
   const sent = new URL(ensembleCalls(network)[0].url).searchParams;
   expect([sent.get("models"), sent.get("hourly")]).toEqual(["icon_eu", "wind_gusts_10m,precipitation"]);
   for (const words of [
     "Rafales, la plus forte du jour", "Sans les 4 plus bas et les 4 plus hauts : de 24 à 55 km/h.",
     "Précipitations, cumul du jour", "Prévu : de 0 mm à 2,4 mm selon les 40 scénarios du modèle.",
-    "ils ne disent pas l’écart avec les autres modèles", "ni une crête ni un couloir",
+    "elle ne dit pas l’écart avec les autres", "ni une crête ni un couloir",
+    "Neige fraîche, cumul du", "cm selon les 11 scénarios du modèle ICON-CH1 (MétéoSuisse, maille de 1 km).", "Calculé pour une maille à 1 050 m.",
+    "de 0 à 24,0 cm selon les 21 scénarios du modèle ICON-CH2 (MétéoSuisse, maille de 2 km).",
     "Un écart entre scénarios n’est pas une probabilité vérifiée", "Dernier calcul", "Demandée le", "Weather data by Open-Meteo.com", "CC BY 4.0",
   ]) await expect(section).toContainText(words);
   await expect(section).not.toContainText(/%|sur 10|\bsûre?s?\b|feu vert|confiance/i);

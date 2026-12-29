@@ -35,3 +35,20 @@ L'ancienne carte (`/fr/carte/outils`) est sortie du menu. En y arrivant, la pers
 - Au clavier, flèches et Page haut/bas avancent ou reculent d'au moins un point, ici et dans l'ancienne carte. Sans point choisi, le relevé dit « Choisis un point du profil. ».
 - Tant que le code du profil n'est pas à l'écran, un appui sur la trace propose le lieu, comme ailleurs sur la carte. Son échec de chargement ne dit pas que recharger ferme la trace : elle est enregistrée.
 - Comptes allumés, `/fr/outils/gpx` dit que « Garder aussi dans mon compte » copie la sortie et sa trace chez Supabase, et ne reprend plus « AlpiSafe ne l'envoie nulle part ». **Reste** : les pages d'outils météo, sac et refuges, et le bas de l'ancienne carte, reprennent encore cette phrase.
+
+## Lot 6, première moitié : les contours dans la page Glaciers
+
+La page `/fr/climat/glaciers-suisses` porte sa propre carte. Le lien « Voir ces glaciers dans les outils de la carte » et son texte disparaissent.
+
+- Section « Contours de 1973 et de 2023 », au sommaire sous « La carte », avant le tableau. Rien de la carte (MapLibre, fond, 2,4 Mo de contours) ne part avant « Afficher la carte ».
+- Les deux années sont affichées ensemble, chacune avec sa case. La légende est écrite : 1973 vert tireté, 2023 cyan plein, comme dans `style.ts`. La glace d'OpenStreetMap est masquée : son contour tireté se confondrait avec celui de 1973.
+- Vue de départ sur le rectangle des deux fichiers. Dans le tableau, le nom d'un glacier cadre la carte sur l'emprise de ses contours de 1973 et de 2023 réunis (`glacierBounds`), et charge la carte si besoin. Sans JavaScript, le nom reste un simple texte.
+- Au doigt, un seul doigt fait défiler la page, deux déplacent la carte. À la molette, il faut Ctrl ou ⌘.
+- Choisir un glacier l'annonce (« Glacier choisi : … »), place le clavier sur le groupe « Carte des contours » et offre « Retour à sa ligne du tableau ».
+- Pannes écrites : fichier de contours (décocher puis recocher le redemande), fond ou relief (« Réessayer » recrée la carte), WebGL absent, code de la carte non chargé. Revenir sur la page oublie les pannes d'avant et redemande tout.
+- « Chargement des contours… » reste tant qu'un fichier affiché n'est pas arrivé. La page demande donc chaque fichier avant de poser sa couche, puis la carte le redemande et le navigateur le revalide. MapLibre redemande aussi un fichier déjà posé à chaque changement de style : au premier affichage, les deux couches sont posées ensemble.
+- « Réessayer » recrée la carte parce que `refreshTiles` de MapLibre 6.20 ne redemande pas une tuile vectorielle en échec (vu le 29/12/2026). Le même bouton de l'ancienne carte a sans doute ce défaut : à vérifier par `carte-trace`.
+- `MapCanvas` gagne deux options sans effet ailleurs : `onGlacierError` et `cooperativeGestures`. Sans `onGlacierError`, l'erreur reste écrite dans la console.
+
+L'ancienne carte et ses deux cases ne changent pas. Non fait : essai sur un vrai téléphone.
+

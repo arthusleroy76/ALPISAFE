@@ -60,14 +60,19 @@ function aloftBody(url: URL) {
   const column = (value: number, until = 168) => time.map((_, i) => (i < until ? value : null));
   return {
     ...body,
+    // Sans descente d'échelle, l'altitude rendue est celle de la maille.
+    ...(url.searchParams.get("elevation") === "nan" && { elevation: 1200 }),
     hourly_units: {
       time: "unixtime", cloud_cover_low: "%", cloud_cover_mid: "%", cloud_cover_high: "%", sunshine_duration: "s", precipitation_probability: "%",
-      snowfall_height: "m", cape: "J/kg", wind_speed_700hPa: "km/h", wind_direction_700hPa: "°", geopotential_height_700hPa: "m",
+      snowfall_height: "m", cape: "J/kg",
+      ...Object.fromEntries(asked.flatMap((name) => name.endsWith("hPa") ? [[name, name.startsWith("wind_speed") ? "km/h" : name.startsWith("wind_direction") ? "°" : "m"]] : [])),
     },
     hourly: Object.fromEntries(Object.entries({
       time, cloud_cover_low: column(low), cloud_cover_mid: column(45), cloud_cover_high: column(70), sunshine_duration: column(1800),
-      precipitation_probability: column(35), snowfall_height: column(2350, 134), cape: column(120), wind_speed_700hPa: column(38),
-      wind_direction_700hPa: column(315), geopotential_height_700hPa: column(3087),
+      precipitation_probability: column(35), snowfall_height: column(2350, 134), cape: column(120),
+      wind_speed_850hPa: column(12), wind_direction_850hPa: column(315), geopotential_height_850hPa: column(1508),
+      wind_speed_600hPa: column(71), wind_direction_600hPa: column(315), geopotential_height_600hPa: column(4278),
+      wind_speed_700hPa: column(38), wind_direction_700hPa: column(315), geopotential_height_700hPa: column(3087),
     }).filter(([name]) => name === "time" || asked.includes(name))),
   };
 }
@@ -128,6 +133,18 @@ function ensembleBody() {
     hourly[`precipitation${suffix}`] = time.map(() => (member < 20 ? 0 : 0.1));
   }
   return { latitude: 45.55, longitude: 6.55, timezone: "Europe/Paris", hourly_units: units, hourly };
+}
+
+/** Neige des scénarios, inventée : le membre n donne n mm (n/10 cm) par heure les heures paires. CH1 sur 2 jours, les autres sur 5. */
+function scenarioSnowBody(model: string) {
+  const [members, days, elevation] = model === "meteoswiss_icon_ch1" ? [11, 2, 1051] : [21, 5, 1381];
+  const start = Math.floor(Date.now() / 86_400_000) * 86_400 - 3600;
+  const time = Array.from({ length: days * 24 }, (_, i) => start + i * 3600);
+  const names = Array.from({ length: members }, (_, member) => (member ? `snowfall_member${String(member).padStart(2, "0")}` : "snowfall"));
+  return {
+    timezone: "Europe/Paris", elevation, hourly_units: Object.fromEntries(names.map((name) => [name, "cm"])),
+    hourly: { time, ...Object.fromEntries(names.map((name, member) => [name, time.map((_, i) => (i % 2 ? 0 : member / 10))])) },
+  };
 }
 
 /**
@@ -615,7 +632,8 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
             return route.fulfill({ headers, json: { last_run_initialisation_time: run, last_run_availability_time: run + 12_000 } });
           }
           if (network.down.has("weather-outside")) return route.fulfill({ headers, status: 400, json: { error: true, reason: "No data is available for this location" } });
-          return route.fulfill({ headers, json: ensembleBody() });
+          const snow = url.searchParams.get("hourly") === "snowfall";
+          return route.fulfill({ headers, json: snow ? scenarioSnowBody(url.searchParams.get("models")!) : ensembleBody() });
         }
         if (url.hostname === "api.open-meteo.com") {
           if (network.down.has("weather")) return route.abort();
@@ -627,7 +645,7 @@ export const test = base.extend<{ network: Network; csp: string[] }>({
           if (url.searchParams.has("past_days") && url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: pastBody(url) });
           // Étages d'altitude : plusieurs lieux, donc plusieurs latitudes séparées par une virgule.
           if (url.searchParams.get("latitude")?.includes(",")) return route.fulfill({ headers, json: levelsBody(url) });
-          if (url.searchParams.get("hourly")?.includes("cloud_cover_low")) {
+          if (/cloud_cover_low|hPa/.test(url.searchParams.get("hourly") ?? "")) {
             if (network.down.has("weather-outside")) return route.fulfill({ headers, status: 400, json: { error: true, reason: "No data is available for this location" } });
             return route.fulfill({ headers, json: aloftBody(url) });
           }

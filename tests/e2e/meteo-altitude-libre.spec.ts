@@ -3,6 +3,8 @@ import { expect, openMap, test, type Network } from "./support";
 
 const aloftRequests = (network: Network) =>
   network.requests.filter((r) => r.url.includes("api.open-meteo.com/v1/forecast") && new URL(r.url).searchParams.get("hourly")!.includes("cloud_cover_low"));
+const windRequests = (network: Network) =>
+  network.requests.filter((r) => r.url.includes("api.open-meteo.com/v1/forecast") && new URL(r.url).searchParams.get("hourly")!.startsWith("wind_speed_"));
 const aloftButton = (page: Page) => page.getByRole("button", { name: "Voir les nuages, l’orage et le vent en altitude" });
 const aloftTable = (page: Page) => page.getByRole("table", { name: /Nuages, pluie ou neige, soleil, orage et vent libre/ });
 
@@ -14,7 +16,7 @@ async function openBlock(page: Page) {
   await page.locator("summary", { hasText: "Nuages, orage et vent en altitude" }).click();
 }
 
-test("rien ne part avant le clic, puis une seule demande de dix variables et un tableau daté", async ({ page, network }) => {
+test("rien ne part avant le clic, puis le ciel et le vent en deux demandes et un tableau daté", async ({ page, network }) => {
   await openMap(page);
   await openBlock(page);
   const section = page.getByTestId("aloft");
@@ -26,8 +28,10 @@ test("rien ne part avant le clic, puis une seule demande de dix variables et un 
   await expect(aloftTable(page)).toBeVisible();
   expect(aloftRequests(network)).toHaveLength(1);
   const sent = new URL(aloftRequests(network)[0].url).searchParams;
-  expect(sent.get("hourly")!.split(",")).toHaveLength(10);
   expect(sent.get("models")).toBe("dwd_icon_seamless");
+  // Sans trace, l’altitude du point (3 135 m dans les données fictives) : trois niveaux demandés, deux montrés.
+  expect(windRequests(network).map((r) => new URL(r.url).searchParams.get("hourly")!.split(",").length)).toEqual([9]);
+  await expect(section).toContainText("Altitude du point choisi : 3 135 m.");
 
   const cells = aloftTable(page).locator("tbody tr").first().locator("td");
   await expect(cells).toHaveCount(4);
@@ -36,9 +40,10 @@ test("rien ne part avant le clic, puis une seule demande de dix variables et un 
   await expect(cells.nth(1)).toContainText("limite pluie-neige à 2 350 m");
   await expect(cells.nth(2)).toContainText("30 min");
   await expect(cells.nth(2)).toContainText("CAPE 120 J/kg");
-  await expect(cells.nth(3)).toContainText("NO 38 km/h");
-  await expect(cells.nth(3)).toContainText("vers 3 100 m");
-  for (const words of ["pas celui d’une crête", "pas une probabilité d’orage", "ne veut pas dire « pas d’orage »", "5 jours et demi", "Demandée le", "un modèle à la fois"]) {
+  await expect(cells.nth(3)).toContainText("vers 3 090 m : 38 km/h de NO");
+  await expect(cells.nth(3)).toContainText("vers 4 280 m : 71 km/h de NO");
+  await expect(cells.nth(3)).not.toContainText("1 510 m");
+  for (const words of ["Ce n’est pas le vent de l’arête", "pas une probabilité d’orage", "ne veut pas dire « pas d’orage »", "5 jours et demi", "Demandée le", "un modèle à la fois"]) {
     await expect(section).toContainText(words);
   }
   await expect(section).not.toContainText(/\bsûre?s?\b|feu vert|conditions idéales/i);
@@ -116,7 +121,7 @@ test("choix du modèle : un seul à la fois, demandé au clic, et ce qu'il ne do
   const cells = aloftTable(page).locator("tbody tr").first().locator("td");
   await expect(cells.nth(0)).toContainText("bas 30 %");
   await expect(cells.nth(1)).toContainText("limite pluie-neige : n. f.");
-  await expect(cells.nth(3)).toContainText("NO 38 km/h");
+  await expect(cells.nth(3)).toContainText("38 km/h de NO");
   expect(new URL(aloftRequests(network)[1].url).searchParams.get("models")).toBe("meteofrance_seamless");
 
   // Revenir au premier modèle remontre sa réponse, sans la redemander.
