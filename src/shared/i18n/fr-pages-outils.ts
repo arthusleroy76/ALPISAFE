@@ -198,7 +198,7 @@ export const frPages = {
     limitesNoList: "Le rappel d’AlpiSafe est écrit avec ses propres mots : ce n’est pas une liste complète. Celles du CAS et de la FFRandonnée ne sont reprises qu’en liens, sans leur accord écrit.",
     confidentialiteTitle: "Ce qui part de ton appareil",
     confidentialiteNothing: "Le sac, la checklist et les déclarations s’enregistrent avec ta sortie, les modèles et le matériel gardé dans ce navigateur. AlpiSafe ne les envoie pas tout seul.",
-    confidentialiteShare: "Ce qui peut partir, à ta demande : la checklist jointe à un programme partagé ; la checklist et le sac d’une préparation donnée ; la sortie entière si tu la gardes dans un compte.",
+    confidentialiteShare: "Ce qui peut partir, à ta demande : la checklist jointe à un programme partagé ; la checklist et le sac d’une préparation donnée ; la sortie, avec son sac, sa checklist et ses déclarations, si tu la gardes dans un compte.",
     confidentialiteCleanup: "Un nettoyage du navigateur peut tout effacer : sac, checklist, modèles et déclarations compris.",
     sourcesTitle: "Sources et licences",
     sources: "Aucune donnée extérieure : tout ce qui s’affiche vient de ta saisie. Les listes publiées restent chez leurs éditeurs.",

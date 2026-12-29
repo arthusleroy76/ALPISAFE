@@ -21,7 +21,7 @@ export function SiteFooter({ className, prefetch }: {
       <div>
         <p>
           <b>AlpiSafe</b>
-          Prototype gratuit, sans compte. Il aide à préparer une sortie : il ne remplace ni l’expérience, ni un guide, ni les bulletins officiels, ni tes décisions sur le terrain.
+          Prototype gratuit, {providers.accounts.enabled ? "compte facultatif" : "sans compte"}. Il aide à préparer une sortie : il ne remplace ni l’expérience, ni un guide, ni les bulletins officiels, ni tes décisions sur le terrain.
         </p>
         <nav aria-label="Pages du site">
           <ul>

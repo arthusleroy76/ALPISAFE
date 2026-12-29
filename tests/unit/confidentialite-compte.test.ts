@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import SafetyPage from "@/app/[lang]/securite/page";
 import { PartySection } from "@/features/preparation-sorties/composants/atelier/PartySection";
 import { EMPTY_DETAILS } from "@/features/preparation-sorties/logique/sortie/details";
+import { frCompte } from "@/shared/i18n/fr-compte";
+import { SiteFooter } from "@/ui/layout/SiteFooter";
 
 const accounts = vi.hoisted(() => ({ enabled: false, url: "", publicKey: "" }));
 vi.mock("@/shared/providers", async (importOriginal) => {
@@ -31,6 +33,13 @@ describe("page Sécurité, « Ta trace GPX »", () => {
     // Le proche à prévenir et les réponses du groupe restent sur l'appareil (`withoutPrivate`).
     expect(rendu).not.toContain("la sortie entière");
     expect(rendu).toContain("mesure d’audience");
+  });
+
+  it("comptes allumés : ce que le compte garde d'autre est dit", () => {
+    accounts.enabled = true;
+    const rendu = securite();
+    expect(rendu).toContain("ton adresse e-mail et les sorties que tu y copies");
+    expect(rendu).toContain("Ta position n’y part que si tu crées un lien de « Partage en direct ».");
   });
 
   it("comptes éteints : les phrases sur la copie et les comptes ne changent pas", () => {
@@ -61,4 +70,22 @@ describe("aide du groupe", () => {
   it("comptes éteints : le texte ne change pas", () => {
     expect(groupe()).toContain("Un prénom suffit. La liste reste dans ce navigateur, avec la sortie si tu l’enregistres. Le groupe ne change pas l’horaire estimé.");
   });
+});
+
+describe("pied de page", () => {
+  it("comptes allumés : ne dit plus « sans compte »", () => {
+    accounts.enabled = true;
+    const rendu = texte(SiteFooter, {});
+    expect(rendu).not.toContain("sans compte");
+    expect(rendu).toContain("Prototype gratuit, compte facultatif.");
+  });
+
+  it("comptes éteints : le texte ne change pas", () => {
+    expect(texte(SiteFooter, {})).toContain("Prototype gratuit, sans compte. Il aide à préparer une sortie");
+  });
+});
+
+it("la phrase du bouton « Garder aussi dans mon compte » dit ce qui reste sur l'appareil", () => {
+  expect(frCompte.account.where).not.toContain("toute la sortie");
+  expect(frCompte.account.where).toContain("Le prénom et le téléphone du proche à prévenir, et ce que chacun a déjà fait, restent sur cet appareil.");
 });
