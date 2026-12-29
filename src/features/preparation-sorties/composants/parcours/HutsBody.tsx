@@ -1,0 +1,43 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import type { HutArea } from "@/features/refuges/logique/refuges";
+import { KeptHutCredit, KeptHutList } from "@/features/preparation-sorties/composants/atelier/HutsSection";
+import { removeHut, type KeptHut } from "@/features/preparation-sorties/logique/sortie/huts";
+import { placeKey } from "@/features/preparation-sorties/logique/parcours/prep";
+import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { fr } from "@/shared/i18n/fr";
+import { HutSearch } from "./HutSearch";
+import { useParcours } from "./PrepContext";
+
+const t = fr.prepare.organisation;
+
+/** Le contenu du bloc « Refuges et abris notés ». Il se lit et se vide même quand refuges.info est coupé. */
+export default function HutsBody({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
+  const { update } = useParcours();
+  const [removed, setRemoved] = useState("");
+  const status = useRef<HTMLParagraphElement>(null);
+  const remove = (hut: KeptHut) => {
+    flushSync(() => {
+      update((now) => ({ ...now, huts: removeHut(now.huts, hut.id) }));
+      setRemoved(hut.name);
+    });
+    status.current?.focus();
+  };
+  return (
+    <>
+      <p ref={status} role="status" tabIndex={-1} className={removed ? "hint" : "sr-only"}>{removed ? t.removed(removed) : ""}</p>
+      {outing.huts.length ? (
+        <>
+          <p className="hint">{t.keptIntro}</p>
+          <KeptHutList huts={outing.huts} onRemove={remove} classes={{ list: "prep-list prep-keptlist", link: "prep-fiche", remove: "prep-keep" }} />
+          <KeptHutCredit />
+        </>
+      ) : (
+        <p className="hint">{t.keptNone}</p>
+      )}
+      <HutSearch key={`${placeKey(outing.prep!.place)}-${outing.main?.text.length ?? 0}`} area={area} />
+    </>
+  );
+}

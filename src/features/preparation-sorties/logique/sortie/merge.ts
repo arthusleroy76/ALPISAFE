@@ -6,6 +6,7 @@
 import { withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { EMPTY_PREP, PREP_STEPS, TERRAIN_MAX, type Prep } from "@/features/preparation-sorties/logique/parcours/prep";
 import { ITEMS_MAX } from "./checklist";
+import { HUTS_MAX } from "./huts";
 import { mergeChecks } from "./party-check";
 import { LINES_MAX } from "./pack";
 import { readSavedOuting, type SavedOuting } from "./saved";
@@ -90,6 +91,7 @@ export function mergeOutings(from: SavedOuting, wanted: SavedOuting, kept: Saved
     timing: pickFields(base.timing, mine.timing, stored.timing),
     checklist: mergeRows((row) => row.label.toLocaleLowerCase("fr"), base.checklist, mine.checklist, stored.checklist).slice(0, ITEMS_MAX),
     pack: mergeRows((line) => line.name.toLocaleLowerCase("fr"), base.pack, mine.pack, stored.pack).slice(0, LINES_MAX),
+    huts: mergeRows((hut) => String(hut.id), base.huts, mine.huts, stored.huts).slice(0, HUTS_MAX),
     prep: prep && { ...prep, period: dated.prep?.period ?? null },
   };
 

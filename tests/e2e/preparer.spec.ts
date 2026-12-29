@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, test, c2cTrace, osmTrace } from "./support";
+import { expect, test, c2cTrace, osmTrace, goToStep, openMap } from "./support";
 import { outing as carnetOuting, seed as seedCarnet } from "./carnet-support";
 
 const day = (offset: number) => {
@@ -325,6 +325,10 @@ const openStep = async (page: Page, name: "Météo" | "Conditions" | "Organisati
   await expect(title(page)).toHaveText({ Météo: "Quelle météo surveiller ?", Conditions: "Que sait-on des conditions ?", Organisation: "Comment s’organise la sortie ?", Repli: "Qu’est-ce qui ferait changer le plan ?", Relire: "Relire la préparation" }[name]);
 };
 const banner = (page: Page) => page.locator(".prep-status:visible");
+const hutsFold = (page: Page) => page.locator("details.prep-hutsnotes:visible");
+const openHuts = (page: Page) => hutsFold(page).locator("summary").click();
+const keptHuts = (page: Page) => hutsFold(page).getByRole("list", { name: "Refuges et abris notés" }).getByRole("listitem");
+const noteImaginary = (page: Page) => page.getByRole("button", { name: "Noter dans ma sortie : Gîte Imaginaire" });
 
 test("refuge complet : je change de lieu, groupe, date et notes restent, ce qui dépendait de l'ancien lieu est « À revoir »", async ({ page }) => {
   await chooseMassif(page);
@@ -1102,4 +1106,109 @@ test("sortie faite : Relire se lit au passé ; en préparation, rien ne change",
   await expect(page.getByRole("link", { name: "Reprendre : Météo" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Donner le programme" })).toBeVisible();
   await expect(page.getByText("ce qu’il reste à vérifier", { exact: false })).toBeVisible();
+});
+
+test("un refuge se note sans nuit prévue, se retrouve après rechargement avec son crédit, puis se retire", async ({ page, network }) => {
+  await chooseMassif(page);
+  await openStep(page, "Organisation");
+  const before = network.requests.filter(({ url }) => url.includes("refuges.info")).length;
+  await openHuts(page);
+  await expect(hutsFold(page)).toContainText("Aucun refuge noté.");
+  expect(network.requests.filter(({ url }) => url.includes("refuges.info"))).toHaveLength(before);
+  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await noteImaginary(page).click();
+  await expect(page.getByRole("status").filter({ hasText: "Noté dans ma sortie : Gîte Imaginaire." })).toHaveCount(1);
+  await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie");
+  await expect(noteImaginary(page)).toHaveCount(0);
+  await expect(hutsFold(page).locator("summary")).toContainText("1 noté");
+  await expect(page.getByText("Rien de noté.", { exact: false })).toHaveCount(0);
+  await expect(saved(page)).toBeVisible();
+
+  await page.reload();
+  await openHuts(page);
+  const hut = keptHuts(page);
+  await expect(hut).toHaveCount(1);
+  await expect(hut).toContainText("Gîte Imaginaire");
+  await expect(hut).toContainText(/Gîte d'étape · 2\s100\sm · 12 places indiquées · État inconnu : ni ouvert ni fermé/);
+  await expect(hut).toContainText(/copié le \d{1,2}(er)? \S+ \d{4}/);
+  await expect(hut.getByRole("link", { name: /Voir la fiche sur refuges\.info/ })).toHaveAttribute("href", "https://www.refuges.info/point/1/fictif/");
+  await expect(hutsFold(page)).toContainText("© Les contributeurs de Refuges.info");
+  await expect(hutsFold(page)).toContainText("un refuge noté ici n’est pas un refuge ouvert");
+  await expect(hutsFold(page).getByRole("link", { name: "CC BY-SA 2.0" })).toHaveAttribute("href", "https://creativecommons.org/licenses/by-sa/2.0/deed.fr");
+  expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze()).violations).toEqual([]);
+
+  await hut.getByRole("button", { name: "Retirer Gîte Imaginaire" }).click();
+  await expect(keptHuts(page)).toHaveCount(0);
+  await expect(page.locator(":focus")).toHaveText("Retiré de ta sortie : Gîte Imaginaire.");
+  await expect(page.locator(":focus")).toHaveRole("status");
+  await expect(hutsFold(page)).toContainText("Aucun refuge noté.");
+});
+
+test("noter depuis la recherche de la nuit ne change ni le refuge choisi ni la demande", async ({ page }) => {
+  await chooseMassif(page);
+  await setDay(page, day(2));
+  await openStep(page, "Organisation");
+  await page.getByRole("radio", { name: "Oui", exact: true }).check();
+  await page.getByLabel("Refuge", { exact: true }).fill("Un autre toit");
+  await page.getByRole("radio", { name: "Confirmée" }).check();
+  await page.getByRole("button", { name: "Chercher un refuge" }).click();
+  await noteImaginary(page).click();
+  await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie");
+  await expect(page.getByLabel("Refuge", { exact: true })).toHaveValue("Un autre toit");
+  await expect(page.getByRole("radio", { name: "Confirmée" })).toBeChecked();
+  await openHuts(page);
+  await expect(keptHuts(page)).toHaveCount(1);
+});
+
+test("Relire montre les refuges notés dans une partie à part, à l’écran et à l’impression", async ({ page }) => {
+  await chooseMassif(page);
+  await openStep(page, "Relire");
+  await expect(page.getByRole("region", { name: "Refuges et abris notés" })).toHaveCount(0);
+  await openStep(page, "Organisation");
+  await openHuts(page);
+  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await noteImaginary(page).click();
+  await openStep(page, "Relire");
+  const part = page.getByRole("region", { name: "Refuges et abris notés" });
+  await expect(part).toContainText("Gîte Imaginaire");
+  await expect(part).toContainText("copié le");
+  await expect(part).toContainText("© Les contributeurs de Refuges.info");
+  await expect(part).toContainText("n’est pas un refuge ouvert");
+  await expect(part.getByRole("button")).toHaveCount(0);
+  await expect(part.getByRole("link", { name: "Modifier les refuges notés" })).toHaveAttribute("href", /\/fr\/preparer\/organisation\?sortie=/);
+  await page.emulateMedia({ media: "print" });
+  await expect(part.getByText("Gîte Imaginaire").first()).toBeVisible();
+  await expect(part.getByRole("link", { name: "Modifier les refuges notés" })).toBeHidden();
+});
+
+test("refuges.info en panne : la recherche le dit, les refuges notés restent et se retirent", async ({ page, network }) => {
+  await chooseMassif(page);
+  await openStep(page, "Organisation");
+  await openHuts(page);
+  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await noteImaginary(page).click();
+  await expect(saved(page)).toBeVisible();
+  network.down.add("refuges");
+  await page.reload();
+  await openHuts(page);
+  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await expect(hutsFold(page).getByRole("alert")).toContainText("refuges.info ne répond pas");
+  await expect(keptHuts(page)).toContainText("Gîte Imaginaire");
+  await keptHuts(page).getByRole("button", { name: "Retirer Gîte Imaginaire" }).click();
+  await expect(keptHuts(page)).toHaveCount(0);
+});
+
+test("un refuge noté dans Préparer se lit dans l’ancienne carte", async ({ page }) => {
+  await importTrack(page);
+  await openHuts(page);
+  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await noteImaginary(page).click();
+  await expect(saved(page)).toBeVisible();
+  await openMap(page);
+  await page.getByRole("tab", { name: "Organisation" }).click();
+  await page.getByRole("button", { name: /^Ouvrir / }).click();
+  await goToStep(page, "Itinéraire");
+  const kept = page.getByRole("region", { name: "Refuges et abris notés" });
+  await expect(kept.getByRole("listitem")).toContainText("Gîte Imaginaire");
+  await expect(kept).toContainText("© Les contributeurs de Refuges.info");
 });

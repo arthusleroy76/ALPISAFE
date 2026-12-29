@@ -14,6 +14,8 @@ Fait : sprint 1 (carte 2D/3D, IGN et repli, GPX et profil, accueil, SEO techniqu
 
 **29/12/2026, lot 6, première moitié** : la page `/fr/climat/glaciers-suisses` montre les contours de 1973 et de 2023 sur sa propre carte, chargée à la demande, et ne renvoie plus à l’ancienne carte. **Reste** : essai sur un vrai téléphone et sur Safari et Firefox ; vérifier « Réessayer » de l’ancienne carte, qui ne redemande sans doute pas une tuile vectorielle en échec ; la seconde moitié du lot 6 (sac pesé, déclaration DVA).
 
+**29/12/2026, sortir de l'ancienne carte, lot 7** : un refuge de refuges.info se note dans une sortie depuis `/fr/preparer`, étape Organisation (bloc « Refuges et abris notés », et « Noter dans ma sortie » à côté de « Choisir » pour la nuit) ; « Relire » les montre, en ligne, hors ligne et à l'impression ; deux écrans fusionnent la liste refuge par refuge. **Reste** : essai sur un vrai téléphone, Safari, Firefox et une vraie imprimante ; les lieux du catalogue n'ont pas le bouton (le champ exige un numéro refuges.info).
+
 ## 0. À traiter en premier (demande du 30/11 au soir, mot pour mot)
 « fait en sorte d’avoir les onglets important en haut genre meteo market place etc et continu la base du prompt dans un nouvel onglet et ferme les autres inutiles ». La marketplace n’est pas ouverte : ne construire aucun bouton factice.
 
