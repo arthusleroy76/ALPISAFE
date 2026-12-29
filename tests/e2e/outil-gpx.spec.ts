@@ -20,11 +20,13 @@ test("les sections principales sont là", async ({ page }) => {
   await expect(page.locator("section", { has: page.locator("#limites") })).toContainText("10 Mo");
 });
 
-test("le bouton d'import mène à l'onglet Trace, qui propose d'importer une trace GPX", async ({ page }) => {
+test("un seul bouton d'import, qui mène à Préparer ; plus de chemin vers l'ancienne carte", async ({ page }) => {
   await page.goto(PATH);
+  await expect(page.locator('.page-text a[href="/fr/preparer"]')).toHaveCount(1);
+  await expect(page.locator('a[href^="/fr/carte/outils"]')).toHaveCount(0);
   await page.getByRole("link", { name: "Importer ma trace" }).click();
-  await expect(page).toHaveURL(/\/fr\/carte\/outils$/);
-  await expect(page.getByText("Importer un fichier GPX")).toBeVisible();
+  await expect(page).toHaveURL(/\/fr\/preparer$/);
+  await expect(page.getByText("Importer un GPX")).toBeVisible();
 });
 
 test("à 375 px de large, la page ne déborde pas", async ({ page }) => {

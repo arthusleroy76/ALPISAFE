@@ -14,7 +14,7 @@ export const frAllerA = {
   /** Titre affiché et mots qu'un pratiquant peut taper, par adresse. */
   pages: {
     "/fr/carte": { title: "Carte", words: ["lieu", "sommet", "relief", "plan"] },
-    "/fr/preparer": { title: "Préparer une sortie", words: ["itinéraires", "horaire", "demi-tour", "briefing", "fiche", "trace", "parcours", "ski de rando", "raquettes", "parkings", "transports", "bus", "gare", "sac", "matériel", "checklist", "DVA"] },
+    "/fr/preparer": { title: "Préparer une sortie", words: ["itinéraires", "horaire", "demi-tour", "briefing", "fiche", "trace", "profil", "dénivelé", "parcours", "ski de rando", "raquettes", "parkings", "transports", "bus", "gare", "sac", "matériel", "checklist", "DVA"] },
     "/fr/meteo": { title: "Météo", words: ["prévision", "neige", "vent", "isotherme", "nuages", "orage"] },
     "/fr/meteo/avalanche": { title: "Bulletin d’avalanche", words: ["BERA", "BRA", "SLF", "danger", "neige", "risque"] },
     "/fr/meteo/retours": { title: "Retours de sorties", words: ["conditions", "récit", "topo", "neige"] },

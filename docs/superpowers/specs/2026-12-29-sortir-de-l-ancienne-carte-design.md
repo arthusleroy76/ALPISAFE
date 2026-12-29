@@ -17,6 +17,25 @@ L'ancienne carte (`/fr/carte/outils`) est sortie du menu. En y arrivant, la pers
 - `/fr/outils/refuges` mène à `/fr/refuges` et décrit ce catalogue (OpenStreetMap, fiches d'organismes publics). La note dans la sortie, les commentaires de refuges.info, la recherche le long de la trace et la fiche imprimable n'existent que dans l'ancienne carte : ils sortent du texte.
 - Catalogue éteint (`NEXT_PUBLIC_CATALOGUE_ENABLED=false`) : la page garde l'ancien texte et ses liens vers l'ancienne carte, seule voie restante.
 
+## Lot 2
+
+- Sous la trace jointe, à l'étape Lieu et date : distance, montée, descente (calculées), point haut (« du fichier » ou « du relief »), nombre de points et de segments, seuil du dénivelé, avertissements du fichier. Une altitude absente s'écrit « Inconnue » et aucun profil n'est dessiné. Une trace gardée devenue illisible est dite.
+- Profil lié à la carte de la page : au doigt, à la souris et au clavier sur le profil, et par un appui sur la trace. Cet appui ne propose pas « Prendre ce point ». Sans altitude, l'appui sur la carte garde son comportement d'avant.
+- Ordinateur et tablette (768 px et plus) : le profil est dans le bandeau, sous les chiffres. Téléphone : il suit la carte, pour que le point choisi reste visible.
+- Le code des chiffres et du profil (`TrackBlock`) se charge quand une trace existe.
+- Les chiffres et les avertissements sont communs avec l'ancienne carte (`TrackFigures`), dont l'affichage ne change pas.
+- `/fr/outils/gpx` mène à `/fr/preparer` par un seul bouton et ne décrit que ce que fait Préparer. Variante, horaire estimé, météo aux heures de passage, « Ce qui a changé » près des glaciers et pente la plus forte sur 100 m sortent du texte.
+- « Aller à » : « profil » et « dénivelé » mènent aussi à `/fr/preparer`.
+- Hors lot : comparaison au relief, variante, croisement avec le bulletin, altitudes à ajouter sur un tracé sans altitude.
+
+### Corrections après relecture (29/12)
+
+- Un appui sur la trace retire « Prendre ce point » et son repère, posés par un appui hors trace.
+- Le profil n'est recalculé que si la trace ou la largeur change.
+- Au clavier, flèches et Page haut/bas avancent ou reculent d'au moins un point, ici et dans l'ancienne carte. Sans point choisi, le relevé dit « Choisis un point du profil. ».
+- Tant que le code du profil n'est pas à l'écran, un appui sur la trace propose le lieu, comme ailleurs sur la carte. Son échec de chargement ne dit pas que recharger ferme la trace : elle est enregistrée.
+- Comptes allumés, `/fr/outils/gpx` dit que « Garder aussi dans mon compte » copie la sortie et sa trace chez Supabase, et ne reprend plus « AlpiSafe ne l'envoie nulle part ». **Reste** : les pages d'outils météo, sac et refuges, et le bas de l'ancienne carte, reprennent encore cette phrase.
+
 ## Lot 6, sac
 
 Le bloc « Matériel » de l'étape Organisation reprend les composants de l'ancien atelier (`ChecklistSection`, `ReminderSection`, `PackSection`, `PartySection`). Il est replié, et son code arrive à part (`KitBody.tsx`), demandé dès l'ouverture de l'étape pour que le bloc s'ouvre encore si le réseau tombe ensuite. La déclaration se fait par prénom du « groupe » de l'étape : aucune seconde liste de personnes.
