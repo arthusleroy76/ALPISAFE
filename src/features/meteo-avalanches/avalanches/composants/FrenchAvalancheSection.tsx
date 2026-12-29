@@ -40,12 +40,12 @@ function Valid({ bulletin }: { bulletin: Bra }) {
   return (
     <>
       <dl className="forecast-facts">
-        <div><dt>Bulletin</dt><dd>BERA, bulletin d’estimation du risque d’avalanche</dd></div>
         {bulletin.publishedAt !== null && <div><dt>Diffusion</dt><dd>le {moment(bulletin.publishedAt)}, heure de Paris{bulletin.amended ? " (bulletin modifié)" : ""}</dd></div>}
         <div><dt>Validité</dt><dd>jusqu’au {moment(bulletin.validTo)}, heure de Paris</dd></div>
       </dl>
       {bulletin.warning && <p role="alert" className="notice notice-warn"><strong>Avis de Météo-France : {bulletin.warning}</strong></p>}
       {levels.map((level, i) => <LevelLine key={i} {...level} />)}
+      <p className="hint">BERA, bulletin d’estimation du risque d’avalanche</p>
       {bulletin.summary && <p>{bulletin.summary}</p>}
       <p className="notice notice-warn">{frAvalanche.avalancheFr.regional}</p>
       <OrientationRose orientations={compassOf(bulletin.aspects)} caption={`Pentes les plus dangereuses : ${bulletin.aspects.join(", ") || "non précisées"}${bulletin.aspectsNote ? ` (${bulletin.aspectsNote})` : ""}`} />

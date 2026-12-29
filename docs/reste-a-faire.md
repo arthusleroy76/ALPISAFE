@@ -202,7 +202,7 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Avalanche en France, état des lieux fait le 24/12/2026** (`avalanche-france-couverture.md`) : bulletin lu pour 35 massifs sur 36 (rien pour l'Andorre), champs du bulletin non affichés, sources vérifiées. **Reste** : le choix de la personne, puis un lot par branche ; les massifs des Pyrénées et de Corse absents de la liste « Ou un massif » ; l'Andorre à retirer ou à relier.
 
-**BERA nommé dans le bulletin français le 30/12/2026** (demande de la personne, branche `meteo/bera-indique`, pas en ligne) : « BERA, bulletin d'estimation du risque d'avalanche » en tête du bulletin, « Météo-France (BERA) » en source sur la page Avalanche, dans la préparation, la relecture et le carnet. La source ne change pas : c'était déjà le BERA, par l'API de Météo-France.
+**BERA nommé dans le bulletin français le 30/12/2026** (demande de la personne, branche `meteo/bera-indique`, pas en ligne) : « BERA, bulletin d'estimation du risque d'avalanche » sous les degrés, « Météo-France (BERA) » en source sur la page Avalanche, dans la préparation, la relecture et le carnet. La source ne change pas : c'était déjà le BERA, par l'API de Météo-France.
 
 **Avalanches passées faites le 26/12/2026** (proposition 5, PR 106, en ligne le 27/12/2026) : bloc replié sur la page Avalanche et groupe dans « Ailleurs pour ta sortie », des liens seulement : CLPA et EPA (INRAE, Alpes et Pyrénées), ANENA (France). **Reste** : vérifier que le tableau de la saison de l'ANENA passe à 2026-2027 ; une reprise des données demanderait un accord écrit.
 
