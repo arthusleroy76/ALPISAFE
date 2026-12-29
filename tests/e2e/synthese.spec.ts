@@ -409,7 +409,8 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 900 }, {
     await openPrepare(page);
     const items = toc(page).getByRole("button");
     await expect(items).toHaveText([/^Météo/, /^Avalanche/, /^Refuges/, /^Webcams/, /^Récits/, /^Neige/, /^Parkings/, /^Routes/, /^Zones/, /^Débits/, /^Inconnues/, /^À vérifier/]);
-    for (const item of await items.all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // 44 px au toucher. La mesure du navigateur peut rendre 43,99997 pour un bouton de 44 px pile.
+    for (const item of await items.all()) expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(43.99);
     expect((await toc(page).boundingBox())!.height).toBeLessThanOrEqual(260);
 
     for (const [entry, title] of [["Avalanche", "Bulletin d’avalanche"], ["Routes", ROADS], ["Débits", "Débits et repère de gel"], ["Zones", ZONES]]) {
