@@ -64,11 +64,11 @@ describe("recherche « Aller à »", () => {
     expect(hrefs("webcam", destinations({ ...ON, weather: false }))).toEqual([]);
   });
 
-  it.each(["itinéraire", "itinéraires", "ski", "ski de rando", "raquette", "raquettes"])("« %s » mène à la préparation, qui cherche les itinéraires", (query) => {
+  it.each(["itinéraire", "itinéraires", "ski", "ski de rando", "raquette", "raquettes", "pentes", "pente"])("« %s » mène à la préparation, qui cherche les itinéraires", (query) => {
     expect(hrefs(query)).toEqual(["/fr/preparer"]);
   });
 
-  it.each(["parking", "pentes", "radar", "3D", "calques", "tracer", "dessiner"])("« %s » n'a pas encore d'écran : aucun résultat", (query) => {
+  it.each(["parking", "radar", "3D", "calques", "tracer", "dessiner"])("« %s » n'a pas encore d'écran : aucun résultat", (query) => {
     expect(hrefs(query)).toEqual([]);
   });
 

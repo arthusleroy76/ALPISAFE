@@ -7,6 +7,8 @@ export const frExplorateur = {
     zoom: "Les pentes s’affichent à partir du zoom 10,5 : zoome pour les lire.",
     "outside-coverage": "Pentes : France seulement. Ici, l’absence de couleur ne veut rien dire.",
     incomplete: "Des images des pentes n’ont pas chargé : un vide ne veut rien dire. Vérifie ta connexion.",
+    computedZoom: (zoom: number) => `Pentes calculées : visibles à partir du zoom ${zoom}. Zoome pour les lire.`,
+    reload: "Recharger les pentes",
   },
   weatherLayers: {
     legend: "Météo animée",

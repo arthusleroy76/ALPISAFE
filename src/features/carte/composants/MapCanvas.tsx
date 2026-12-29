@@ -31,9 +31,9 @@ export type MapApi = {
   pin: (position: [number, number], element: HTMLElement) => () => void;
 };
 
-export type OverlayId = "slopes" | "ignTraces" | "ignRelief" | "swissRoutes";
+export type OverlayId = "slopes" | "computedSlopes" | "ignTraces" | "ignRelief" | "swissRoutes";
 
-const OVERLAY_SOURCES: Record<string, OverlayId> = { slopes: "slopes", "ign-traces": "ignTraces", "ign-relief": "ignRelief", "swiss-ski": "swissRoutes", "swiss-snowshoe": "swissRoutes" };
+const OVERLAY_SOURCES: Record<string, OverlayId> = { slopes: "slopes", "slopes-computed": "computedSlopes", "ign-traces": "ignTraces", "ign-relief": "ignRelief", "swiss-ski": "swissRoutes", "swiss-snowshoe": "swissRoutes" };
 
 export type MapStatus = "ready" | "no-webgl";
 export type MapView = { lng: number; lat: number; zoom: number; /** Partie visible [ouest, sud, est, nord], donnée par la carte. */ bounds?: [number, number, number, number] };
