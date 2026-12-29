@@ -50,6 +50,9 @@ describe("recherche « Aller à »", () => {
     expect(hrefs("neige")).toContain("/fr/meteo");
     expect(hrefs("gpx")).toContain("/fr/outils/gpx");
     expect(hrefs("profil")).toContain("/fr/outils/gpx");
+    expect(hrefs("profil")).toContain("/fr/preparer");
+    expect(hrefs("dénivelé")).toContain("/fr/outils/gpx");
+    expect(hrefs("dénivelé")).toContain("/fr/preparer");
     expect(hrefs("refuge")).toContain("/fr/refuges");
     expect(hrefs("débit")).toContain("/fr/outils/debits-et-glace");
     // Les webcams ont leur page dans Météo.

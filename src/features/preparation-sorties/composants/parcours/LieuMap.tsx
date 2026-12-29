@@ -25,12 +25,16 @@ export const written = ({ lat, lng }: Spot) => `${lat.toFixed(4)}, ${lng.toFixed
  * La carte de la page Lieu. Elle ne montre que la trace jointe, telle quelle : jamais de tracé inventé.
  * `onZone` : proposé après un déplacement fait par la personne, jamais après un cadrage du site.
  */
-export function LieuMap({ outing, touched, onTouch, onTake, onZone }: {
+export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTrackPoint }: {
   outing: SavedOuting | null;
   touched: Spot | null;
   onTouch: (spot: Spot | null) => void;
   onTake: (spot: Spot, zoom: number) => void;
   onZone: ((center: Spot) => void) | null;
+  /** Point du profil, montré sur la trace. */
+  cursor: { lon: number; lat: number } | null;
+  /** Absent sans profil : un appui sur la trace propose alors le lieu, comme ailleurs sur la carte. */
+  onTrackPoint: ((spot: Spot) => void) | null;
 }) {
   const side = useMedia(SIDE_PANEL);
   // Carte étroite : les sources se replient derrière « i » pour ne pas couvrir l'échelle.
@@ -52,6 +56,17 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone }: {
       setFrom(next);
     }
   };
+  /** La carte annonce un appui sur la trace avant l'appui sur le fond : celui-là ne propose pas un autre lieu. */
+  const onTrace = useRef<Spot | null>(null);
+  const report = (spot: Spot) => {
+    if (!onTrackPoint) return;
+    onTrace.current = spot;
+    onTrackPoint(spot);
+  };
+  const touch = (spot: Spot) => {
+    // Sur la trace, le point choisi avant hors d'elle s'efface.
+    onTouch(onTrace.current?.lng === spot.lng && onTrace.current.lat === spot.lat ? null : spot);
+  };
   const pending = useMemo(() => (touched ? { ...touched, name: written(touched) } : null), [touched]);
 
   return (
@@ -60,9 +75,9 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone }: {
         <p className="prep-map-fallback">{t.noWebgl}</p>
       ) : (
         <MapCanvas
-          styleInput={styleInput} initialView={initialView} rotation={false} cursor={null} place={marked} parking={pending} weatherPoint={null} huts={NONE} onHut={noop}
+          styleInput={styleInput} initialView={initialView} rotation={false} cursor={cursor} place={marked} parking={pending} weatherPoint={null} huts={NONE} onHut={noop}
           onApi={onApi} onStatus={setStatus} onView={moved} onTile={noop} onDataError={noop} onOverlayError={noop} onWeatherError={noop}
-          onTrackPoint={noop} drawing={false} onPick={onTouch} compactCredit={narrow}
+          onTrackPoint={report} drawing={false} onPick={touch} compactCredit={narrow}
         />
       )}
       {status === "ready" && (
