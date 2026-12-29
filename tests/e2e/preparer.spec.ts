@@ -1117,8 +1117,7 @@ test("un refuge se note sans nuit prévue, se retrouve après rechargement avec 
   expect(network.requests.filter(({ url }) => url.includes("refuges.info"))).toHaveLength(before);
   await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
   await noteImaginary(page).click();
-  await expect(page.getByRole("status").filter({ hasText: "Noté dans ma sortie : Gîte Imaginaire." })).toHaveCount(1);
-  await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie");
+  await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie : Gîte Imaginaire");
   await expect(noteImaginary(page)).toHaveCount(0);
   await expect(hutsFold(page).locator("summary")).toContainText("1 noté");
   await expect(page.getByText("Rien de noté.", { exact: false })).toHaveCount(0);
@@ -1142,6 +1141,11 @@ test("un refuge se note sans nuit prévue, se retrouve après rechargement avec 
   await expect(page.locator(":focus")).toHaveText("Retiré de ta sortie : Gîte Imaginaire.");
   await expect(page.locator(":focus")).toHaveRole("status");
   await expect(hutsFold(page)).toContainText("Aucun refuge noté.");
+
+  await hutsFold(page).getByRole("button", { name: "Chercher un refuge" }).click();
+  await noteImaginary(page).click();
+  await expect(keptHuts(page)).toHaveCount(1);
+  await expect(page.getByText("Retiré de ta sortie : Gîte Imaginaire.")).toHaveCount(0);
 });
 
 test("noter depuis la recherche de la nuit ne change ni le refuge choisi ni la demande", async ({ page }) => {
@@ -1153,7 +1157,7 @@ test("noter depuis la recherche de la nuit ne change ni le refuge choisi ni la d
   await page.getByRole("radio", { name: "Confirmée" }).check();
   await page.getByRole("button", { name: "Chercher un refuge" }).click();
   await noteImaginary(page).click();
-  await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie");
+  await expect(page.locator(":focus")).toHaveText("Noté dans ma sortie : Gîte Imaginaire");
   await expect(page.getByLabel("Refuge", { exact: true })).toHaveValue("Un autre toit");
   await expect(page.getByRole("radio", { name: "Confirmée" })).toBeChecked();
   await openHuts(page);

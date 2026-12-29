@@ -16,18 +16,20 @@ const t = fr.prepare.organisation;
 /** Le contenu du bloc « Refuges et abris notés ». Il se lit et se vide même quand refuges.info est coupé. */
 export default function HutsBody({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
   const { update } = useParcours();
-  const [removed, setRemoved] = useState("");
+  const [removed, setRemoved] = useState<KeptHut | null>(null);
   const status = useRef<HTMLParagraphElement>(null);
   const remove = (hut: KeptHut) => {
     flushSync(() => {
       update((now) => ({ ...now, huts: removeHut(now.huts, hut.id) }));
-      setRemoved(hut.name);
+      setRemoved(hut);
     });
     status.current?.focus();
   };
+  // Noté de nouveau depuis : la phrase ne vaut plus.
+  const gone = removed && !outing.huts.some((hut) => hut.id === removed.id) ? removed.name : "";
   return (
     <>
-      <p ref={status} role="status" tabIndex={-1} className={removed ? "hint" : "sr-only"}>{removed ? t.removed(removed) : ""}</p>
+      <p ref={status} role="status" tabIndex={-1} className={gone ? "hint" : "sr-only"}>{gone && t.removed(gone)}</p>
       {outing.huts.length ? (
         <>
           <p className="hint">{t.keptIntro}</p>

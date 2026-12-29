@@ -71,7 +71,9 @@ describe("refuges notés : le reste de la sortie", () => {
   });
   it("ne retirent pas la coche « J'ai vérifié » et ne changent pas la base", () => {
     const checked = checkStep(withContent(draft, "organisation", { prep: { access: "Car du matin" } }), "organisation", 1);
-    const noted = merge(noting(checked, 7), checked, checked);
+    // L’autre écran a changé le titre : la fusion à trois voies a vraiment lieu.
+    const noted = merge(noting(checked, 7), { ...checked, title: "Autre titre" }, checked);
+    expect([noted.title, ids(noted)]).toEqual(["Autre titre", [7]]);
     expect(prepStates(noted).organisation.state).toBe("verifiee");
     expect(noted.prep!.basis).toEqual(checked.prep!.basis);
   });

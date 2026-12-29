@@ -16,7 +16,7 @@
 
 /* Sur papier un lien ne se suit pas : l'adresse de la fiche et de la licence est écrite à côté. */
 @media print {
-  .prep-huts-edit { display: none; }
+  .prep-links.prep-huts-edit { display: none; }
   :is(.prep, .prep-relire) :is(.prep-keptlist a, .prep-keptcredit a)::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; }
   .prep-list.prep-keptlist { margin-inline: 0; }
   .prep-keptlist li { padding-inline: 0; break-inside: avoid; }

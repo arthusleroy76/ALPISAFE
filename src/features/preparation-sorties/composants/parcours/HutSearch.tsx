@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type MouseEvent } from "react";
+import { useId, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { useRefuges } from "@/features/refuges/composants/useRefuges";
 import type { HutArea, NearHut } from "@/features/refuges/logique/refuges";
@@ -24,7 +24,6 @@ const SHOWN = 8;
 export function HutSearch({ area, onPick }: { area: HutArea | null; onPick?: (name: string) => void }) {
   const { outing, update } = useParcours();
   const { search, find } = useRefuges();
-  const [noted, setNoted] = useState<NearHut | null>(null);
   const prefix = useId();
   if (!providers.refuges.enabled || !outing) return null;
   // Les distances se disent d'après la zone de la réponse, pas d'après celle de l'écran.
@@ -33,11 +32,8 @@ export function HutSearch({ area, onPick }: { area: HutArea | null; onPick?: (na
   const full = outing.huts.length >= HUTS_MAX;
   const note = (event: MouseEvent<HTMLButtonElement>, hut: NearHut) => {
     const row = event.currentTarget.closest("li");
-    flushSync(() => {
-      update((now) => ({ ...now, huts: keepHut(now.huts, hut, localDay(new Date())) }));
-      setNoted(hut);
-    });
-    // Le bouton actionné vient de disparaître.
+    flushSync(() => update((now) => ({ ...now, huts: keepHut(now.huts, hut, localDay(new Date())) })));
+    // Le bouton actionné vient de disparaître : la mention qui le remplace est lue avec le nom.
     row?.querySelector<HTMLElement>(".prep-noted")?.focus();
   };
   return (
@@ -67,7 +63,7 @@ export function HutSearch({ area, onPick }: { area: HutArea | null; onPick?: (na
                     </p>
                   )}
                   {isKept(hut) ? (
-                    <p className="hint prep-noted" tabIndex={-1}>{fr.refuges.kept}</p>
+                    <p className="hint prep-noted" tabIndex={-1}>{fr.refuges.kept}<span className="sr-only"> : {hut.name}</span></p>
                   ) : !full && (
                     <button type="button" className="prep-keep" onClick={(event) => note(event, hut)}>
                       {fr.refuges.keep}<span className="sr-only"> : {hut.name}</span>
@@ -77,7 +73,6 @@ export function HutSearch({ area, onPick }: { area: HutArea | null; onPick?: (na
               );
             })}
           </ul>
-          <p role="status" className="sr-only">{noted && isKept(noted) ? t.noted(noted.name) : ""}</p>
           {full && <p className="hint">{fr.refuges.keepFull}</p>}
           <p className="hint">{[t.source(momentText(search.answer.askedAt)), (search.answer.truncated || search.answer.huts.length > SHOWN) && t.truncated].filter(Boolean).join(" ")}</p>
         </>

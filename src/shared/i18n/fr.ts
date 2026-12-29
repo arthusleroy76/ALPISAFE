@@ -259,7 +259,6 @@ export const fr = {
       hutsCount: (n: number) => (n ? `${n} noté${n > 1 ? "s" : ""}` : "aucun"),
       keptIntro: "Faits copiés le jour où tu notes chaque refuge : ils peuvent avoir changé depuis.",
       keptNone: "Aucun refuge noté.",
-      noted: (name: string) => `Noté dans ma sortie : ${name}.`,
       removed: (name: string) => `Retiré de ta sortie : ${name}.`,
     },
     repli: {
