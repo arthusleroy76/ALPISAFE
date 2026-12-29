@@ -4,6 +4,7 @@ import {
   describeGlacierChanges,
   describeGlacierLine,
   distanceToGeometryM,
+  glacierBounds,
   glacierTable,
   matchGlaciers,
   parseGlacierData,
@@ -330,5 +331,20 @@ describe("table de la page « Glaciers suisses »", () => {
     const row = rows.find((row) => row.id === "MISSING")!;
     expect(row.name).toBe("MISSING");
     expect(row.surface).toEqual({ kind: "missing" });
+  });
+});
+
+describe("glacierBounds", () => {
+  const square = (lon: number, lat: number) => ({ type: "Polygon" as const, coordinates: [[[lon, lat], [lon + 0.01, lat], [lon + 0.01, lat + 0.02], [lon, lat]]] });
+
+  it("réunit l’emprise de 1973 et de 2023, pour voir le recul en entier", () => {
+    const data = { inventory: SWISS_INVENTORY, fronts: {}, old: [{ id: "A", geometry: square(7, 46) }], new: [{ id: "A", name: "A", areaKm2: 1, geometry: square(7.1, 46.1) }] };
+    const corners = glacierBounds(data).A.flat().map((value) => value.toFixed(2));
+    expect(corners).toEqual(["7.00", "46.00", "7.11", "46.12"]);
+  });
+
+  it("garde un glacier connu d’un seul inventaire, et rien pour un identifiant sans contour", () => {
+    const data = { inventory: SWISS_INVENTORY, fronts: {}, old: [{ id: "B", geometry: square(8, 46) }], new: [] };
+    expect(Object.keys(glacierBounds(data))).toEqual(["B"]);
   });
 });

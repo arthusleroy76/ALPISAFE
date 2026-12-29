@@ -16,3 +16,17 @@ L'ancienne carte (`/fr/carte/outils`) est sortie du menu. En y arrivant, la pers
 - « Aller à » ne propose plus « Outils de la carte » ni « Lieux et couches ». « Itinéraires », « ski », « ski de rando » et « raquettes » mènent à `/fr/preparer`. « Parking », « pentes », « radar », « 3D », « calques », « tracer » et « dessiner » ne donnent aucun résultat tant que leur écran n'existe pas (lots 3 à 5).
 - `/fr/outils/refuges` mène à `/fr/refuges` et décrit ce catalogue (OpenStreetMap, fiches d'organismes publics). La note dans la sortie, les commentaires de refuges.info, la recherche le long de la trace et la fiche imprimable n'existent que dans l'ancienne carte : ils sortent du texte.
 - Catalogue éteint (`NEXT_PUBLIC_CATALOGUE_ENABLED=false`) : la page garde l'ancien texte et ses liens vers l'ancienne carte, seule voie restante.
+
+## Lot 6, première moitié : les contours dans la page Glaciers
+
+La page `/fr/climat/glaciers-suisses` porte sa propre carte. Le lien « Voir ces glaciers dans les outils de la carte » et son texte disparaissent.
+
+- Section « Contours de 1973 et de 2023 », au sommaire sous « La carte », avant le tableau. Rien de la carte (MapLibre, fond, 2,4 Mo de contours) ne part avant « Afficher la carte ».
+- Les deux années sont affichées ensemble, chacune avec sa case. La légende est écrite : 1973 vert tireté, 2023 cyan plein, comme dans `style.ts`. La glace d'OpenStreetMap est masquée : son contour tireté se confondrait avec celui de 1973.
+- Vue de départ sur le rectangle des deux fichiers. Dans le tableau, le nom d'un glacier cadre la carte sur l'emprise de ses contours de 1973 et de 2023 réunis (`glacierBounds`), et charge la carte si besoin. Sans JavaScript, le nom reste un simple texte.
+- Au doigt, un seul doigt fait défiler la page, deux déplacent la carte. À la molette, il faut Ctrl ou ⌘.
+- Pannes écrites : fichier de contours (décocher puis recocher réessaie), fond ou relief, WebGL absent, code de la carte non chargé.
+- `MapCanvas` gagne deux options sans effet ailleurs : `onGlacierError` et `cooperativeGestures`.
+
+L'ancienne carte et ses deux cases ne changent pas. Non fait : indication de chargement des contours eux-mêmes, essai sur un vrai téléphone.
+
