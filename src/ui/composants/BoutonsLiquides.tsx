@@ -2,16 +2,23 @@
 
 import { useEffect } from "react";
 
-/** Charge la déformation des boutons après le premier rendu : rien n'en dépend pour s'en servir. */
+/** Charge la déformation des boutons au premier survol à la souris ou au stylet : rien au chargement, rien au doigt. */
 export function BoutonsLiquides() {
   useEffect(() => {
+    if (!window.matchMedia("(hover: hover)").matches) return;
     let debrancher: (() => void) | undefined;
     let parti = false;
-    void import("./boutons-liquides").then((module) => {
-      if (!parti) debrancher = module.brancher();
-    });
+    const attente = new AbortController();
+    document.addEventListener("pointerover", (premier) => {
+      if (premier.pointerType === "touch") return;
+      attente.abort();
+      void import("./boutons-liquides").then((module) => {
+        if (!parti) debrancher = module.brancher(premier);
+      });
+    }, { signal: attente.signal, passive: true });
     return () => {
       parti = true;
+      attente.abort();
       debrancher?.();
     };
   }, []);

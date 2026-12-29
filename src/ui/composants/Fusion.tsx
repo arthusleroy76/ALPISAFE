@@ -2,6 +2,21 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMediaQuery } from "@/shared/stockage/browser-store";
+import { adopter } from "@/ui/composants/adopter";
+
+/** Un seul choix : le bord avant part vite, le bord arrière suit. Plusieurs : le pâté enfle depuis zéro. */
+const STYLES = `
+.fusion { filter: url(#as-goutte); }
+[data-fusion] { position: relative; isolation: isolate; }
+[data-fusion="on"] :is([aria-pressed="true"], [aria-selected="true"], [data-on="true"]):not(i), [data-fusion="on"] label > input:checked + span { border-color: transparent; background: transparent; }
+[data-fusion="on"] :is(button, label > span) { transition: color .25s var(--ease) .08s; }
+.fusion i { position: absolute; border-radius: 75px; background: var(--as-accent); }
+.fusion-traits b { position: absolute; width: 1px; margin-left: -.5px; background: color-mix(in srgb, var(--as-accent-ink) 55%, transparent); }
+.fusion[data-sens="avant"] i { transition: left .6s var(--rebond), right .35s var(--rebond); }
+.fusion[data-sens="arriere"] i { transition: left .35s var(--rebond), right .6s var(--rebond); }
+.fusion[data-multiple] i { scale: 0; transition: scale .5s var(--rebond), left .5s var(--rebond), right .5s var(--rebond); }
+.fusion[data-multiple] i[data-choisi] { scale: 1; }
+`;
 
 const CHOIX = '[aria-pressed], [aria-selected], label, [data-on]';
 const CHOISI = '[aria-pressed="true"], [aria-selected="true"], label:has(input:checked), [data-on="true"]';
@@ -44,6 +59,7 @@ function mesurer(groupe: HTMLElement, avant: Etat | null): Etat {
  */
 export function Fusion() {
   const calme = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const force = useMediaQuery("(forced-colors: active)");
   const repere = useRef<HTMLSpanElement>(null);
   const [etat, setEtat] = useState<Etat | null>(null);
   const relire = useCallback(() => {
@@ -73,12 +89,14 @@ export function Fusion() {
 
   // Un choix changé par le code (radio contrôlé) ne modifie aucun attribut : on relit à chaque rendu du parent.
   useEffect(() => relire());
-  const actif = !calme && !!etat?.pates.length;
+  const actif = !calme && !force && !!etat?.pates.length;
   useLayoutEffect(() => {
     const groupe = repere.current?.parentElement;
     if (!groupe) return;
-    if (actif) groupe.setAttribute("data-fusion", "on");
-    else groupe.removeAttribute("data-fusion");
+    if (actif) {
+      adopter(STYLES);
+      groupe.setAttribute("data-fusion", "on");
+    } else groupe.removeAttribute("data-fusion");
   }, [actif]);
 
   return (

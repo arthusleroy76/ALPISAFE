@@ -521,11 +521,12 @@ test("configurateur au téléphone : la recherche d'abord, la fiche à la place 
 test("au toucher, un bouton s'écrase à l'appui et aucun survol ne reste collé", async ({ page }) => {
   await page.goto("/fr/carte/outils", { waitUntil: "networkidle" });
   const bouton = page.locator(".theme-toggle");
-  const forme = () => bouton.evaluate((el) => { const css = getComputedStyle(el); return [css.scale, css.borderTopLeftRadius, (el as HTMLElement).style.getPropertyValue("--px")]; });
+  const forme = () => bouton.evaluate((el) => [el.matches(":active"), Number(getComputedStyle(el).scale.replace("none", "1")) < .98, el.getAttribute("data-liquide"), getComputedStyle(el).borderTopLeftRadius]);
   const box = (await bouton.boundingBox())!;
   const doigt = await page.context().newCDPSession(page);
-  await doigt.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }] });
-  await expect.poll(forme).toEqual(["0.96", "75px", ""]);
-  await doigt.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await expect.poll(forme).toEqual(["none", "75px", ""]);
+  // Un appui tenu : `touchStart` seul ne passe pas par la reconnaissance de gestes, donc ne pose jamais `:active`.
+  const appui = doigt.send("Input.synthesizeTapGesture", { x: box.x + box.width / 2, y: box.y + box.height / 2, duration: 2000, gestureSourceType: "touch" });
+  await expect.poll(forme).toEqual([true, true, null, "75px"]);
+  await appui;
+  await expect.poll(forme).toEqual([false, false, null, "75px"]);
 });

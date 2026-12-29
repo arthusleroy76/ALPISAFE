@@ -7,14 +7,24 @@ const DESIGN = "/fr/design";
 const demo = (page: Page, mode: "light" | "dark" = "light") => page.locator(`[data-demo="${mode}"]`);
 const forme = (bouton: Locator) => bouton.evaluate((el) => {
   const css = getComputedStyle(el);
-  const rayons = [css.borderTopLeftRadius, css.borderTopRightRadius, css.borderBottomRightRadius, css.borderBottomLeftRadius];
-  return { rayons: rayons.join(" | "), filtre: getComputedStyle(el, "::before").filter, px: (el as HTMLElement).style.getPropertyValue("--px"), echelle: css.scale };
+  const calque = getComputedStyle(el, "::after");
+  return {
+    etat: el.getAttribute("data-liquide"), rayon: css.borderTopLeftRadius, fond: css.backgroundColor,
+    contour: calque.content === "none" ? "" : calque.clipPath,
+  };
 });
-const PILULE = "75px | 75px | 75px | 75px";
+const repos = (bouton: Locator) => expect.poll(() => forme(bouton));
 
-/** La page est prête quand le script différé des boutons répond au pointeur. */
+/** Le script n'arrive qu'au premier survol. */
 async function ouvrir(page: Page, adresse = DESIGN) {
   await page.goto(adresse, { waitUntil: "networkidle" });
+}
+
+async function survoler(page: Page, bouton: Locator, x = .8, y = .7) {
+  await bouton.scrollIntoViewIfNeeded();
+  const box = (await bouton.boundingBox())!;
+  await page.mouse.move(box.x + box.width * x, box.y + box.height * y, { steps: 4 });
+  return box;
 }
 
 for (const adresse of [DESIGN, "/fr/carte/outils"]) {
@@ -63,58 +73,75 @@ test("au clavier : un contour d'au moins 2 px sur une pilule régulière, même 
   await demo(page).locator(".button").first().focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");
+  await survoler(page, bouton);
   for (const cible of [page.locator(":focus-visible"), bouton]) {
     if (cible === bouton) await bouton.focus();
     await cible.hover();
-    await expect.poll(async () => (await forme(cible)).rayons).toBe(PILULE);
+    await repos(cible).toMatchObject({ etat: null, rayon: "75px", contour: "" });
     expect(await cible.evaluate((el) => parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThanOrEqual(2);
   }
 });
 
-test("sous la souris, la forme change, le script pose --px, et le bouton revient à la pilule en sortant", async ({ page }) => {
+test("sous la souris, un contour calculé remplace la pilule, puis elle revient", async ({ page }) => {
   await ouvrir(page);
-  for (const variante of [".button-primary", ".button-quiet", ".button:not(.button-primary, .button-quiet)", ".button-rond"]) {
+  for (const [variante, etat] of [[".button-primary", "plein"], [".button-quiet", "plein"], [".button:not(.button-primary, .button-quiet)", "contour"], [".button-rond:not(.button-primary)", "contour"]]) {
     const bouton = demo(page).locator(variante).first();
-    await bouton.scrollIntoViewIfNeeded();
-    const repos = await forme(bouton);
-    const box = (await bouton.boundingBox())!;
-    await page.mouse.move(box.x + box.width * .8, box.y + box.height * .7, { steps: 4 });
-    await expect.poll(async () => (await forme(bouton)).rayons, variante).not.toBe(repos.rayons);
-    await expect.poll(async () => (await forme(bouton)).px, variante).toMatch(/px$/);
-    if (variante === ".button-primary") {
-      await expect.poll(async () => (await forme(bouton)).filtre).toContain("#as-goutte");
-      // La goutte suit encore le pointeur un peu hors du bouton.
-      await page.mouse.move(box.x + box.width * .8, box.y + box.height + 12, { steps: 3 });
-      await expect.poll(() => bouton.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--tient"))).toBe("1");
-    }
+    const box = await survoler(page, bouton);
+    await repos(bouton).toMatchObject({ etat, fond: "rgba(0, 0, 0, 0)", contour: expect.stringMatching(/^path\(/) });
+    // La pointe suit encore le pointeur un peu hors du bouton.
+    const avant = (await forme(bouton)).contour;
+    await page.mouse.move(box.x + box.width * .5, box.y + box.height + 14, { steps: 3 });
+    await repos(bouton).not.toHaveProperty("contour", avant);
+    expect((await forme(bouton)).etat, variante).toBe(etat);
     await page.mouse.move(1, 1, { steps: 3 });
-    await expect.poll(async () => (await forme(bouton)).rayons, variante).toBe(repos.rayons);
-    if (variante === ".button-primary") await expect.poll(async () => (await forme(bouton)).filtre).toBe("none");
+    await repos(bouton).toMatchObject({ etat: null, contour: "" });
+    expect(await bouton.evaluate((el) => (el as HTMLElement).style.cssText), variante).toBe("");
   }
 });
 
-test("avec « réduire les animations », le survol ne change ni le rayon ni le filtre, et aucun groupe ne fusionne", async ({ page }) => {
+test("survoler un bouton près du bord ne crée aucun défilement", async ({ page }) => {
+  await ouvrir(page);
+  const bouton = demo(page).locator(".demo-ligne .button:enabled").first();
+  const debord = () => bouton.evaluate((el) => {
+    const boite = el.parentElement!;
+    boite.style.overflow = "auto";
+    boite.style.width = `${(el as HTMLElement).offsetWidth}px`;
+    return [boite.scrollWidth, boite.scrollHeight];
+  });
+  const avant = await debord();
+  await survoler(page, bouton);
+  await repos(bouton).toMatchObject({ etat: "contour" });
+  expect(await debord()).toEqual(avant);
+});
+
+test("avec « réduire les animations », le survol ne déforme rien, et aucun groupe ne fusionne", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await ouvrir(page);
   for (const variante of [".button-primary", ".button-quiet"]) {
     const bouton = demo(page).locator(variante).first();
-    const repos = await forme(bouton);
-    await bouton.hover();
+    const avant = await forme(bouton);
+    await survoler(page, bouton);
+    await survoler(page, bouton, .2, .3);
     await page.mouse.down();
-    expect(await forme(bouton), variante).toEqual(repos);
+    await page.waitForTimeout(300);
+    expect(await forme(bouton), variante).toEqual({ ...avant, fond: expect.any(String) });
     await page.mouse.up();
   }
-  await expect(page.locator("[data-fusion], .fusion i")).toHaveCount(0);
+  await expect(page.locator("[data-fusion], .fusion i, [data-liquide]")).toHaveCount(0);
 });
 
-test("aucun élément au filtre actif ne contient de texte", async ({ page }) => {
+test("aucun calque découpé ou filtré ne contient de texte", async ({ page }) => {
   await ouvrir(page);
-  await demo(page).locator(".button-primary").first().hover();
-  await expect.poll(async () => (await forme(demo(page).locator(".button-primary").first())).filtre).toContain("#as-goutte");
+  const bouton = demo(page).locator(".button-primary").first();
+  await survoler(page, bouton);
+  await repos(bouton).toMatchObject({ etat: "plein" });
   const fautifs = await page.evaluate(() => [...document.querySelectorAll("body *")].flatMap((el) => {
-    const propre = getComputedStyle(el).filter.includes("url(") && el.textContent?.trim();
-    const calque = getComputedStyle(el, "::before");
-    const pseudo = calque.filter.includes("url(") && !['""', "none"].includes(calque.content);
+    const css = getComputedStyle(el);
+    const propre = (css.filter.includes("url(") || css.clipPath.startsWith("path")) && el.textContent?.trim();
+    const pseudo = ["::before", "::after"].some((nom) => {
+      const calque = getComputedStyle(el, nom);
+      return (calque.filter.includes("url(") || calque.clipPath.startsWith("path")) && !['""', "none"].includes(calque.content);
+    });
     return propre || pseudo ? [el.outerHTML.slice(0, 80)] : [];
   }));
   expect(fautifs).toEqual([]);
@@ -132,7 +159,7 @@ test("la fusion pose un pâté par choix, suit un clic et soude les voisins", as
     return Math.abs(a!.x - b!.x) < 1.5 && Math.abs(a!.width - b!.width) < 1.5;
   };
   await expect.poll(() => sur("Liste")).toBe(true);
-  await groupe.getByText("Profil").click();
+  await groupe.getByRole("radio", { name: "Profil" }).check();
   await expect.poll(() => sur("Profil")).toBe(true);
   expect(await groupe.locator("input:checked + span").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
 
@@ -149,12 +176,14 @@ test("la fusion pose un pâté par choix, suit un clic et soude les voisins", as
   await expect(filtres.locator(".fusion-traits b")).toHaveCount(0);
 });
 
-test("en contraste forcé, les calques sont cachés et le choix reste marqué", async ({ page }) => {
+test("en contraste forcé, aucun calque et le choix reste marqué", async ({ page }) => {
   await page.emulateMedia({ forcedColors: "active" });
   await ouvrir(page);
-  await expect(page.locator(".fusion").first()).toBeHidden();
+  await expect(page.locator("[data-fusion], .fusion i")).toHaveCount(0);
   const bouton = demo(page).locator(".button-primary").first();
-  expect(await bouton.evaluate((el) => getComputedStyle(el, "::before").display)).toBe("none");
+  await survoler(page, bouton);
+  await page.waitForTimeout(300);
+  await expect(page.locator("[data-liquide]")).toHaveCount(0);
   const fond = (el: Element) => getComputedStyle(el).backgroundColor;
   expect(await demo(page).locator('.button[aria-pressed="true"]').first().evaluate(fond)).not.toBe(await bouton.evaluate(fond));
 });
@@ -174,5 +203,5 @@ test("l'accueil garde ses boutons, au repos comme au survol", async ({ page }) =
   await expect.poll(() => lire(bouton)).toEqual(avec("rgb(255, 255, 255)", "rgb(0, 0, 0)", "rgb(255, 255, 255)"));
   await simple.hover();
   await expect.poll(() => lire(simple)).toEqual(["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)", "rgb(255, 255, 255)", "1px", "75px", "0.8px", ...reste.slice(3)]);
-  expect(await simple.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--px"))).toBe("");
+  await expect(page.locator("[data-liquide]")).toHaveCount(0);
 });

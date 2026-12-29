@@ -270,7 +270,7 @@ test.describe("carte Glacier", () => {
   test("commandes posées sur la carte : rondes ou en pilule, trait fin, sans ombre portée", async ({ page }) => {
     await openMap(page);
     await openViewMenu(page);
-    for (const selector of [".overlay-camera button", ".overlay-panel-toggle", ".map-menu-button", ".map-menu .segmented", ".map-menu .segmented span", '[data-testid="active-basemap"]']) {
+    for (const selector of [".overlay-camera button", ".overlay-panel-toggle", ".map-menu-button", ".map-menu .segmented", ".map-menu .segmented label > span", '[data-testid="active-basemap"]']) {
       const css = await style(page, selector);
       expect(css.radius, selector).toBe("75px");
       expect(css.shadow, selector).toBe("none");
@@ -403,15 +403,15 @@ test.describe("mouvement Glacier", () => {
     expect(parseFloat((await shape(page)).duration)).toBeLessThan(0.01);
   });
 
-  test("les pilules se déforment au survol sans changer de largeur, sur la courbe de rebond", async ({ page }) => {
+  test("les pilules se déforment au survol sans changer de largeur, et rebondissent à l'appui", async ({ page }) => {
     await page.goto("/fr/carte/outils", { waitUntil: "networkidle" });
     const button = page.locator(".button:visible").first();
-    const css = () => button.evaluate((el) => { const s = getComputedStyle(el); return { spacing: parseFloat(s.letterSpacing) || 0, radius: s.borderTopLeftRadius, ease: s.transitionTimingFunction, width: el.getBoundingClientRect().width }; });
+    const css = () => button.evaluate((el) => { const s = getComputedStyle(el); return { spacing: parseFloat(s.letterSpacing) || 0, ease: s.transitionTimingFunction, width: el.getBoundingClientRect().width }; });
     const rest = await css();
     expect(rest.ease).toContain(GLACIER_EASE);
     expect(rest.ease).toContain("cubic-bezier(0.34, 1.56, 0.64, 1)");
     await button.hover();
-    await expect.poll(async () => (await css()).radius).not.toBe(rest.radius);
+    await expect(button).toHaveAttribute("data-liquide", /plein|contour/);
     const hovered = await css();
     expect([hovered.spacing, hovered.width]).toEqual([rest.spacing, rest.width]);
   });

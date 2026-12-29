@@ -34,7 +34,7 @@
 @media (prefers-reduced-motion: no-preference) { .site-header nav a::after { transition: transform .8s var(--ease); } }
 .site-header .nav-info a { color: var(--as-ink-muted); }
 .site-header .nav-info a:hover { color: var(--as-ink); }
-.theme-toggle { width: 44px; height: 44px; display: grid; place-content: center; flex: none; margin-left: .35rem; border: 1px solid color-mix(in srgb, var(--as-ink) 30%, transparent); border-radius: 75px; background: transparent; color: var(--as-ink); }
+.theme-toggle { position: relative; width: 44px; height: 44px; display: grid; place-content: center; flex: none; margin-left: .35rem; border: 1px solid color-mix(in srgb, var(--as-ink) 30%, transparent); border-radius: 75px; background: transparent; color: var(--as-ink); }
 @media (hover: hover) { .theme-toggle:hover { border-color: var(--as-accent); background: color-mix(in srgb, var(--as-ink) 7%, transparent); } }
 
 /* « Aller à » : le pictogramme seul, le mot à partir de 1100 px (lu à toutes les largeurs). La fenêtre a sa propre feuille. */
@@ -72,109 +72,47 @@
 @media (max-width: 767px) { .site-footer > div { grid-template-columns: 1fr 1fr; padding-block: 3rem; } .site-footer > div > :first-child, .site-footer > div > :last-child { grid-column: 1 / -1; } }
 
 /* Boutons et messages */
-/*
- * Boutons d'action (29/12/2026) : des bulles. Variantes et tons passent par `--bouton-fond`, `--bouton-encre`, `--bouton-trait` et
- * `--bouton-halo` : une fonctionnalité surcharge ces variables plutôt que les propriétés. `:where(:not(.accueil *))` : l'accueil
- * garde ses boutons, et la spécificité reste celle d'une classe. Contrastes : `toneCouples` dans `contrast.ts`.
- */
-.button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .5rem 1.4rem; border: 1px solid color-mix(in srgb, var(--as-ink) 60%, transparent); border-radius: 75px; background: var(--as-surface); color: var(--as-ink); font-weight: 500; text-decoration: none; cursor: pointer; }
-.button:where(:not(.accueil *)) { --bouton-fond: var(--as-surface); --bouton-encre: var(--as-ink); --bouton-trait: color-mix(in srgb, var(--as-ink) 60%, transparent); --bouton-halo: var(--as-ton-normal-fond); --halo-dedans: color-mix(in srgb, var(--bouton-halo) 45%, transparent); position: relative; z-index: 0; border-color: var(--bouton-trait); background: var(--bouton-fond); color: var(--bouton-encre); }
-.button-primary:where(:not(.accueil *)) { --bouton-fond: var(--as-cta); --bouton-encre: var(--as-cta-ink); --bouton-trait: var(--as-cta-line); }
-/* Discret : ni contour ni soulignement, un voile le désigne au doigt, où il n'y a pas de survol. */
-.button-quiet:where(:not(.accueil *)) { --bouton-fond: color-mix(in srgb, var(--as-ink) 7%, transparent); --bouton-trait: transparent; }
-.button-quiet:where(:not(.accueil *)):focus-visible { --bouton-fond: color-mix(in srgb, var(--as-ink) 14%, transparent); }
-/* Le voile demande une marge : elle l'emporte sur les anciens `padding-inline: 0` des textes soulignés. */
-.button.button-quiet:not(.accueil *) { padding-inline: .9rem; }
+/* Variables `--bouton-*` (dont `--bouton-halo`) à surcharger ; l'accueil garde ses boutons. Contrastes : `toneCouples`. */
+.button { --bouton-fond: var(--as-surface); --bouton-encre: var(--as-ink); --bouton-trait: color-mix(in srgb, var(--as-ink) 60%, transparent); display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 48px; padding: .5rem 1.4rem; border: 1px solid var(--bouton-trait); border-radius: 75px; background: var(--bouton-fond); color: var(--bouton-encre); font-weight: 500; text-decoration: none; cursor: pointer; }
+.button:where(:not(.accueil *)) { position: relative; z-index: 0; }
+.button-primary { --bouton-fond: var(--as-cta); --bouton-encre: var(--as-cta-ink); --bouton-trait: var(--as-cta-line); }
+.button-quiet { --teinte: var(--as-ink); --voile: 7%; --bouton-fond: color-mix(in srgb, var(--teinte) var(--voile), transparent); --bouton-trait: transparent; }
+.button.button-quiet:not(.accueil *) { max-width: 100%; padding-inline: .9rem; }
 [data-tone="danger"] { --ton-fond: var(--as-ton-danger-fond); --ton-encre: var(--as-ton-danger-encre); --ton-texte: var(--as-ton-danger-texte); --ton-halo: var(--as-ton-danger-halo); }
 [data-tone="valide"] { --ton-fond: var(--as-ton-valide-fond); --ton-encre: var(--as-ton-valide-encre); --ton-texte: var(--as-ton-valide-texte); --ton-halo: var(--as-ton-valide-halo); }
 [data-tone="normal"] { --ton-fond: var(--as-ton-normal-fond); --ton-encre: var(--as-ton-normal-encre); --ton-texte: var(--as-ton-normal-texte); --ton-halo: var(--as-ton-normal-halo); }
-.button[data-tone]:where(:not(.accueil *)) { --bouton-encre: var(--ton-texte); --bouton-trait: var(--ton-texte); --bouton-halo: var(--ton-fond); }
-.button-primary[data-tone]:where(:not(.accueil *)) { --bouton-fond: var(--ton-fond); --bouton-encre: var(--ton-encre); --bouton-trait: var(--ton-fond); --halo-dedans: var(--ton-halo); }
-.button-quiet[data-tone]:where(:not(.accueil *)) { --bouton-fond: color-mix(in srgb, var(--ton-texte) 7%, transparent); --bouton-trait: transparent; }
-.button-quiet[data-tone]:where(:not(.accueil *)):focus-visible { --bouton-fond: color-mix(in srgb, var(--ton-texte) 14%, transparent); }
+.button[data-tone] { --bouton-encre: var(--ton-texte); --bouton-trait: var(--ton-texte); }
+.button-primary[data-tone] { --bouton-fond: var(--ton-fond); --bouton-encre: var(--ton-encre); --bouton-trait: var(--ton-fond); }
+.button-quiet[data-tone] { --teinte: var(--ton-texte); --bouton-trait: transparent; }
+.button-quiet:focus-visible { --voile: 14%; }
 @media (hover: hover) {
-  .button:where(:not(.accueil *)):hover { --bouton-trait: var(--as-accent); }
-  .button-primary:where(:not(.accueil *)):hover { --bouton-trait: var(--as-cta-line); }
-  .button[data-tone]:where(:not(.accueil *)):hover { --bouton-trait: var(--ton-texte); }
-  .button-primary[data-tone]:where(:not(.accueil *)):hover { --bouton-trait: var(--ton-fond); }
-  .button-quiet:where(:not(.accueil *)):hover { --bouton-fond: color-mix(in srgb, var(--as-ink) 14%, transparent); --bouton-trait: transparent; }
-  .button-quiet[data-tone]:where(:not(.accueil *)):hover { --bouton-fond: color-mix(in srgb, var(--ton-texte) 14%, transparent); --bouton-trait: transparent; }
+  .button:hover { --bouton-trait: var(--as-accent); }
+  .button-primary:hover { --bouton-trait: var(--as-cta-line); }
+  .button[data-tone]:hover { --bouton-trait: var(--ton-texte); }
+  .button-primary[data-tone]:hover { --bouton-trait: var(--ton-fond); }
+  .button-quiet:hover, .button-quiet[data-tone]:hover { --voile: 14%; --bouton-trait: transparent; }
 }
-.button-grand:where(:not(.accueil *)) { min-height: 56px; padding: .65rem 2rem; font-size: 1.05rem; }
-.button-petit:where(:not(.accueil *)) { min-height: 44px; padding: .3rem 1rem; font-size: .875rem; }
-.button-rond:where(:not(.accueil *)) { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; }
+.button-grand { min-height: 56px; padding: .65rem 2rem; font-size: 1.05rem; }
+.button-petit { min-height: 44px; padding: .3rem 1rem; font-size: .875rem; }
+.button-rond { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; }
 .button-rond.button-quiet:not(.accueil *) { padding-inline: 0; }
-/* Choisi (bascule) : l'accent, comme les onglets ouverts. */
-.button[aria-pressed="true"]:where(:not(.accueil *)) { --bouton-fond: var(--as-accent); --bouton-encre: var(--as-accent-ink); --bouton-trait: var(--as-accent); }
+.button[aria-pressed="true"] { --bouton-fond: var(--as-accent); --bouton-encre: var(--as-accent-ink); --bouton-trait: var(--as-accent); }
 .button:has(input:focus-visible) { outline: 3px solid var(--as-accent); outline-offset: 2px; }
 .button:where(:not(.accueil *)):is(:disabled, [aria-disabled="true"], :has(input:disabled)) { border-color: transparent; background: var(--as-surface-alt); color: var(--as-ink-muted); cursor: not-allowed; }
 
-/*
- * Déformations. Le galet : quatre rayons inégaux qui suivent `--gx`/`--gy` (de -1 à 1, posés par `boutons-liquides.ts` ; sans
- * script, un galet fixe). La goutte : un calque `::before` plus large que le bouton, copie de la pilule et perle sous le
- * pointeur, soudées par le filtre `#as-goutte`. Aucun texte n'est jamais filtré.
- */
-@property --gx { syntax: "<number>"; inherits: true; initial-value: .4; }
-@property --gy { syntax: "<number>"; inherits: true; initial-value: -.3; }
-@property --px { syntax: "<length>"; inherits: true; initial-value: 0px; }
-@property --py { syntax: "<length>"; inherits: true; initial-value: 0px; }
-@property --perle { syntax: "<length>"; inherits: true; initial-value: 0px; }
+/* Forme liquide : ses calques sont dans `boutons-liquides.ts`, chargé au premier survol. */
 @media (prefers-reduced-motion: no-preference) {
-  :is(.button, .theme-toggle, .chip-button):where(:not(.accueil *)) { transition: background-color .8s var(--ease), border-color .8s var(--ease), color .8s var(--ease), border-radius .5s var(--rebond), scale .45s var(--rebond), --px .55s var(--rebond), --py .55s var(--rebond), --perle .55s var(--rebond); }
-  @media (hover: hover) {
-    :is(.button, .theme-toggle, .chip-button):where(:not(.accueil *, :disabled, [aria-disabled="true"], :has(input:disabled))):hover:not(:focus-visible) {
-      border-radius: calc(30px + var(--gx) * 14px) calc(30px - var(--gx) * 14px) calc(30px + var(--gy) * 12px) calc(30px - var(--gy) * 12px) / calc(24px + var(--gy) * 10px) calc(24px - var(--gx) * 10px) calc(24px - var(--gy) * 10px) calc(24px + var(--gx) * 10px);
-      transition: background-color .8s var(--ease), border-color .8s var(--ease), color .8s var(--ease), border-radius .15s linear, scale .45s var(--rebond), --px .1s linear, --py .1s linear, --perle .15s linear;
-    }
-    :is(.theme-toggle, .button-rond):where(:not(.accueil *, :disabled, [aria-disabled="true"])):hover:not(:focus-visible) {
-      border-radius: calc(50% + var(--gx) * 9%) calc(50% - var(--gx) * 9%) calc(50% + var(--gy) * 9%) calc(50% - var(--gy) * 9%) / calc(50% + var(--gy) * 9%) calc(50% - var(--gx) * 9%) calc(50% - var(--gy) * 9%) calc(50% + var(--gx) * 9%);
-    }
-  }
+  :is(.button, .theme-toggle, .chip-button):where(:not(.accueil *)) { transition: color .8s var(--ease), scale .45s var(--rebond); }
   :is(.button, .theme-toggle, .chip-button):where(:not(.accueil *, :disabled, [aria-disabled="true"], :has(input:disabled))):active { scale: .96; transition: scale .09s var(--ease); }
-
-  .button-primary:where(:not(.accueil *))::before {
-    --bord: 32px; content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--bord)); pointer-events: none;
-    background:
-      radial-gradient(circle var(--perle) at calc(var(--bord) + var(--px)) calc(var(--bord) + var(--py)), var(--bouton-fond) 98%, transparent 100%),
-      radial-gradient(circle calc(var(--bh, 0px) / 2) at calc(var(--bord) + var(--bh, 0px) / 2) 50%, var(--bouton-fond) 98%, transparent 100%),
-      radial-gradient(circle calc(var(--bh, 0px) / 2) at calc(100% - var(--bord) - var(--bh, 0px) / 2) 50%, var(--bouton-fond) 98%, transparent 100%),
-      linear-gradient(var(--bouton-fond), var(--bouton-fond)) 50% 50% / calc(var(--bw, 0px) - var(--bh, 0px)) var(--bh, 0px) no-repeat;
-    opacity: var(--tient, 0); filter: var(--goutte-filtre, none);
-    transition: opacity 0s linear var(--delai, .55s), filter 0s linear var(--delai, .55s); transition-behavior: allow-discrete;
-  }
-  /* Halo : une lueur sous le pointeur, dans la pilule et un peu autour. Jamais au repos. */
-  .button-primary:where(:not(.accueil *))::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle 4.5rem at var(--px) var(--py), var(--halo-dedans), transparent); box-shadow: 0 0 20px color-mix(in srgb, var(--bouton-halo) 45%, transparent); opacity: 0; transition: opacity .5s var(--ease); }
-  @media (hover: hover) { .button-primary:where(:not(.accueil *, :disabled, [aria-disabled="true"], :has(input:disabled))):hover::after { opacity: 1; } }
-  .button:where(:not(.accueil *)):is(:focus-visible, :disabled, [aria-disabled="true"])::before { display: none; }
 }
-/* Au clavier, une pilule régulière, toujours. */
-:is(.button, .theme-toggle, .chip-button):where(:not(.accueil *)):focus-visible { border-radius: 75px; outline: 3px solid var(--as-accent); outline-offset: 2px; }
 @media (forced-colors: active) {
   .button:where(:not(.accueil *)) { border-color: ButtonBorder; }
-  .button:where(:not(.accueil *))::before, .button:where(:not(.accueil *))::after { display: none; }
   .button[aria-pressed="true"]:where(:not(.accueil *)) { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
   .button:where(:not(.accueil *)):is(:disabled, [aria-disabled="true"], :has(input:disabled)) { border-color: GrayText; color: GrayText; }
 }
 
-/*
- * Fusion des groupes à bascule (`Fusion.tsx`) : un pâté par choix sous les libellés, soudé à ses voisins par le même filtre.
- * Sans script, en mouvement réduit ou en contraste forcé, chaque choix garde son fond plein.
- */
+/* Calques de `Fusion.tsx`, vides tant que rien ne fusionne ; le reste de leurs styles arrive avec lui. */
 .fusion, .fusion-traits { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.fusion { filter: url(#as-goutte); }
-[data-fusion] { position: relative; isolation: isolate; }
-[data-fusion="on"] :is([aria-pressed="true"], [aria-selected="true"], [data-on="true"]):not(i), [data-fusion="on"] label > input:checked + span { border-color: transparent; background: transparent; }
-[data-fusion="on"] :is(button, label > span) { transition: color .25s var(--ease) .08s; }
-.fusion i { position: absolute; border-radius: 75px; background: var(--as-accent); }
-.fusion-traits b { position: absolute; width: 1px; margin-left: -.5px; background: color-mix(in srgb, var(--as-accent-ink) 55%, transparent); }
-/* Un seul choix : le bord avant part vite, le bord arrière suit. */
-.fusion[data-sens="avant"] i { transition: left .6s var(--rebond), right .35s var(--rebond); }
-.fusion[data-sens="arriere"] i { transition: left .35s var(--rebond), right .6s var(--rebond); }
-/* Plusieurs choix : le pâté enfle depuis zéro. */
-.fusion[data-multiple] i { scale: 0; transition: scale .5s var(--rebond), left .5s var(--rebond), right .5s var(--rebond); }
-.fusion[data-multiple] i[data-choisi] { scale: 1; }
-@media (forced-colors: active) { .fusion, .fusion-traits { display: none; } }
-@media (prefers-reduced-motion: reduce) { .fusion, .fusion-traits { display: none; } }
 
 /* Un fond de ton, sans trait sur le côté ; le contour transparent reparaît en contraste forcé. */
 .notice { padding: .6rem .9rem; border: 1px solid transparent; border-radius: .75rem; background: var(--as-surface-alt); font-size: .92rem; }
@@ -562,7 +500,6 @@
 .swatch-area { flex: none; width: 1rem; height: 1rem; border: 1px solid var(--as-ink-muted); border-radius: 3px; }
 @media (forced-colors: active) { .swatch-area { forced-color-adjust: none; } }
 .search .segmented { box-shadow: none; }
-.search .segmented span { min-height: 44px; }
 .search-line { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
 .search-line .field { flex: 1 1 12rem; }
 /* Listes du panneau (Glacier) : une ligne par élément, pleine largeur, un trait fin dessous ; plus de cartes. */
@@ -745,17 +682,17 @@
 .overlay { position: absolute; z-index: 2; }
 .overlay-top { z-index: 3; inset: calc(var(--map-top) + .6rem) .6rem auto calc(var(--panel-w) + .6rem); display: flex; justify-content: space-between; align-items: flex-start; gap: .4rem; pointer-events: none; }
 .overlay-top > * { pointer-events: auto; }
-.segmented { display: inline-flex; gap: 2px; padding: 3px; background: var(--as-surface); border: 1px solid var(--as-accent); border-radius: 75px; }
+.segmented { display: inline-flex; gap: 2px; padding: 2px; background: var(--as-surface); border: 1px solid var(--as-accent); border-radius: 75px; }
 .segmented label { position: relative; }
 .segmented input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .segmented input:disabled { cursor: not-allowed; }
-.segmented span { display: flex; align-items: center; justify-content: center; min-width: 46px; min-height: 42px; padding: 0 .9rem; border-radius: 75px; font-weight: 500; font-size: .82rem; white-space: nowrap; }
+.segmented label > span { display: flex; align-items: center; justify-content: center; min-width: 46px; min-height: 44px; padding: 0 .9rem; border-radius: 75px; font-weight: 500; font-size: .82rem; white-space: nowrap; }
 .segmented input:checked + span { background: var(--as-accent); color: var(--as-accent-ink); }
 @media (forced-colors: active) { .segmented input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
 .segmented input:focus-visible + span { outline: 3px solid var(--as-accent); outline-offset: 1px; }
 .segmented input:disabled + span { opacity: .5; text-decoration: line-through; }
 /* Trois fonds et 2D/3D côte à côte : sous 360 px, les boutons se resserrent. */
-@media (max-width: 359px) { .overlay-top .segmented span { min-width: 44px; padding: 0 .3rem; font-size: .74rem; } }
+@media (max-width: 359px) { .overlay-top .segmented label > span { min-width: 44px; padding: 0 .3rem; font-size: .74rem; } }
 .overlay-status { top: calc(var(--map-top) + 4.2rem); left: calc(var(--panel-w) + .6rem); display: grid; justify-items: start; gap: .4rem; max-width: min(26rem, calc(100% - var(--panel-w) - 5rem)); pointer-events: none; }
 .overlay-status > * { pointer-events: auto; }
 .chip { padding: .25rem .75rem; border: 1px solid var(--as-accent); border-radius: 75px; background: var(--as-surface); font-size: .8rem; }
@@ -848,7 +785,7 @@
   .panel-intro { padding-block: .25rem .5rem; }
   .panel-intro h1 { font-size: 1.05rem; }
   .panel-intro p { display: none; }
-  .segmented span { padding: 0 .55rem; font-size: .82rem; }
+  .segmented label > span { padding: 0 .55rem; font-size: .82rem; }
   .overlay-camera { grid-auto-flow: column dense; grid-template-rows: repeat(3, 46px); direction: rtl; }
   .overlay-map-controls, .map-bar { display: none; }
   .panel[hidden] { display: block; }
@@ -1140,7 +1077,6 @@ input[type="checkbox"]:disabled { opacity: .45; cursor: not-allowed; }
 .result-rows .route-row, .result-rows button { gap: .15rem; }
 .result-rows span { overflow-wrap: anywhere; }
 .results-source { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
-.results-source .segmented span { min-height: 40px; }
 .results-filter { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
 .results-filter .field { flex: 1 1 12rem; max-width: 20rem; }
 .panel-content .stack > section.routes-section > h2:first-child { font-size: 1.05rem; font-weight: 500; letter-spacing: 0; }
