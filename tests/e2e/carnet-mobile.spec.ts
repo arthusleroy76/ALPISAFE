@@ -14,7 +14,10 @@ test("au doigt : cibles de 44 px, noms longs sans débordement, et une date pass
     expect(await overflow(), `${width} px`).toBeLessThanOrEqual(0);
   }
   await page.setViewportSize({ width: 412, height: 800 });
-  await page.getByRole("button", { name: "Plus : Course passée" }).tap();
+  const more = page.getByRole("button", { name: "Plus : Course passée" });
+  await more.tap();
+  // Le bouton s'écrase à l'appui : on mesure une fois qu'il a repris sa taille.
+  await expect.poll(() => more.evaluate((el) => el.getAnimations().length)).toBe(0);
   for (const target of await page.locator(".carnet").locator("button, a, summary, label.button").filter({ visible: true }).all()) {
     const box = (await target.boundingBox())!;
     expect(box.height, await target.innerText()).toBeGreaterThanOrEqual(44);

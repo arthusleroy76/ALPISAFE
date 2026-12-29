@@ -197,7 +197,9 @@ test("au chargement, le pâté est déjà sous le choix coché : il n'arrive pas
 
 test("un bouton qui change de rôle sous la souris prend aussitôt ses nouvelles couleurs", async ({ page }) => {
   await ouvrir(page);
-  const bouton = demo(page).locator(".button:not(.button-primary, .button-quiet):enabled").first();
+  // Par `id` : le bouton change de classe en cours de route.
+  await demo(page).locator(".button:not(.button-primary, .button-quiet):enabled").first().evaluate((el) => { el.id = "role"; });
+  const bouton = page.locator("#role");
   await survoler(page, bouton);
   await repos(bouton).toMatchObject({ etat: "contour" });
   await bouton.evaluate((el) => { el.classList.add("button-primary"); el.setAttribute("data-tone", "normal"); });
