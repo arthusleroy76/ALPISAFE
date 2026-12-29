@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { AvalancheBulletin } from "./AvalancheBulletin";
+import { VigilanceFold } from "@/features/vigilances/composants/VigilanceFold";
 import { ObservationEntry } from "@/features/communaute/composants/ObservationEntry";
 import { useAvalanche } from "./useAvalanche";
 import { useFrenchAvalanche } from "./useFrenchAvalanche";
@@ -56,6 +57,7 @@ export function AvalancheView({ braAvailable }: { braAvailable: boolean }) {
   return (
     <>
       <Bulletin key={place ? `${place.lat},${place.lng}` : ""} place={place} braAvailable={braAvailable} />
+      {place && <VigilanceFold key={`vigilances-${place.lat},${place.lng}`} point={place} />}
       {/* Le centre d'un massif n'est pas un lieu d'observation : il n'est pas proposé au formulaire. */}
       <ObservationEntry point={place?.kind === "massif" ? null : place} recall={place && { kind: "point", point: place }} />
       {place && providers.incidents.enabled && boxIncidentRegions(place).length > 0 && <ObservedAvalanches key={`${place.lat},${place.lng}`} point={place} />}
