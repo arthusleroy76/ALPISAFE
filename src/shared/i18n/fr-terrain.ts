@@ -31,6 +31,7 @@ export const frTerrain = {
   slopesFailed: "Pentes non lues : le relief n’a pas répondu.",
   slopesTooWide: "Pentes non lues : la trace couvre une zone trop étendue pour être lue d’un coup.",
   slopesSource: (stepM: number, pixelM: number) => `Modèle de terrain Mapterhorn, sans date publiée : un point tous les ${stepM} m, pixel d’environ ${pixelM} m. La pente est lue sur environ 30 m : un ressaut plus court est lissé, et un passage court et raide peut manquer.`,
+  slopesSourceShort: "Relief Mapterhorn, sans date publiée : un passage court et raide peut manquer.",
   credit: "Sources du relief (nouvel onglet)",
 
   glaciers: "Glaciers traversés",

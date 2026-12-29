@@ -12,14 +12,13 @@ export function isIncomplete({ slopes, glaciers, bulletin }: TrackTerrain, day: 
 function slopesText(slopes: TrackTerrain["slopes"]): string[] {
   if (slopes.status !== "ok") return [slopes.status === "too-wide" ? t.slopesTooWide : t.slopesFailed];
   const unread = slopes.unreadM > 0 ? [t.unread(formatDistance(slopes.unreadM))] : [];
-  const source = [t.slopesSource(slopes.stepM, slopes.resolutionM)];
-  if (!slopes.total) return [...unread, unread.length ? t.noneSteepRead(STEEP_SLOPE) : t.noneSteep(STEEP_SLOPE), ...source];
+  if (!slopes.total) return [...unread, unread.length ? t.noneSteepRead(STEEP_SLOPE) : t.noneSteep(STEEP_SLOPE), t.slopesSourceShort];
   return [
     ...unread,
     t.steepTotal(slopes.total, formatDistance(slopes.steepM), STEEP_SLOPE),
     t.review.steepest(Math.max(...slopes.portions.map((portion) => portion.maxSlope))),
     t.above,
-    ...source,
+    t.slopesSourceShort,
   ];
 }
 

@@ -10,10 +10,9 @@ const relief = (patch: Partial<TrackTerrain> = {}): TrackTerrain => ({
 });
 
 describe("résumé du terrain pour Relire, hors ligne et le papier", () => {
-  it("dit la source et la précision du modèle de pente, sans lui inventer de date", () => {
+  it("dit la source et la limite du modèle de pente, sans lui inventer de date", () => {
     const summary = terrainSummary(relief(), "");
-    expect(summary).toContain("Mapterhorn");
-    expect(summary).toContain("sans date publiée");
+    expect(summary).toContain("Relief Mapterhorn, sans date publiée : un passage court et raide peut manquer.");
   });
   it("dit la source et l'année du contour de glacier traversé", () => {
     const summary = terrainSummary(relief(), "");
