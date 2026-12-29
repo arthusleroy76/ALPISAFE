@@ -1,11 +1,12 @@
 /** « Relire » : ce qu'il reste à vérifier, ce que personne n'a évalué, ce qui est noté. Aucun verdict. Une sortie faite n'a plus rien à vérifier. */
 import { fr } from "@/shared/i18n/fr";
-import { facingReview, nothingNoted } from "@/features/preparation-sorties/logique/groupe/gaps";
+import { facingReview, kitReview, nothingNoted } from "@/features/preparation-sorties/logique/groupe/gaps";
 import { frGroupeRelire, GROUP_TITLE } from "@/shared/i18n/fr-groupe-relire";
 import { shownDangers } from "@/features/preparation-sorties/logique/dangers/shown";
 import { SIGN_LABELS } from "@/shared/i18n/fr-pictos";
 import { frTerrain } from "@/shared/i18n/fr-terrain";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
+import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { isStale } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { horaireLines } from "./horaire";
@@ -104,6 +105,8 @@ export function buildReview(outing: SavedOuting, now: Date, hours = true): Revie
     else if (!date) check("lieu", "date", "Date", `Jour pas encore choisi, ${whenText(when)}.`, "Compléter");
   }
 
+  if (!done && parseDays(outing.details.days) === null) check("lieu", "jours", "Nombre de jours", "Illisible : les calculs comptent un seul jour.", "Modifier");
+
   states.lieu.reasons.forEach((reason, i) => check("lieu", `trace-${i}`, "Lieu et date", reason, "Revoir"));
 
   const stale = states.meteo.reasons;
@@ -137,11 +140,14 @@ export function buildReview(outing: SavedOuting, now: Date, hours = true): Revie
   const group = !done && facingReview(outing);
   if (group) check("organisation", "groupe-course", GROUP_TITLE, group, "Compléter");
   else if (!done && nothingNoted(outing)) unknown("organisation", "groupe-course", GROUP_TITLE, frGroupeRelire.nothing);
+  const kit = !done && kitReview(outing);
+  if (kit) check("organisation", "materiel", frGroupeRelire.kit.title, kit, "Compléter");
 
   unknown("conditions", "avalanche", "Danger d’avalanche", `AlpiSafe ne l’évalue pas.${done ? "" : " Lis le bulletin d’avalanche en entier."}`);
   unknown("conditions", "terrain-reel", "État réel du terrain", "AlpiSafe ne le connaît pas.");
   if (!terrain.length) unknown("conditions", "sans-retour", "Retour de terrain", "L’absence de retour ne dit rien de l’état du terrain.");
   if (!outing.main) unknown("lieu", "sans-trace", "Pentes et horaire", "Sans tracé, ni pentes ni horaire.");
+  unknown("organisation", "materiel-reel", "Matériel", "AlpiSafe ne le vérifie pas.");
   if (range.status === "beyond" && !done) unknown("meteo", "portee", "Prévision", `La prévision porte sur 7 jours : reviens à partir du ${longDate(range.readableFrom!)}.`);
   if (range.status === "past") unknown("meteo", "portee", "Prévision", "Date passée : plus de prévision à lire.");
 

@@ -7,7 +7,7 @@ import { CHECKPOINT_NAME_MAX, type RoadbookRow } from "@/features/preparation-so
 import type { Checkpoint } from "@/features/preparation-sorties/logique/sortie/checkpoints";
 import type { PlanB } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import { number, record } from "@/features/meteo-avalanches/meteo/logique/forecast";
-import { NOTE_MAX, trackStamp, type Prep } from "./prep";
+import { EMPTY_PREP, NOTE_MAX, trackStamp, type Prep } from "./prep";
 
 export type Spot = { name: string; index: number; track: string; km: number };
 /** `limit` : l'heure au plus tard à ce point. Pour le point de demi-tour, c'est `planB.limit` qui vaut. */
@@ -42,7 +42,7 @@ type Held = { main: { text: string } | null; prep: Prep | null; planB: PlanB };
 
 const decisionsOf = (outing: Held) => readDecisions(outing.prep?.decisions);
 
-/** Sans préparation (sortie de la carte jamais ouverte dans le parcours), rien n'est écrit : en créer une la priverait de son lieu. */
+/** Sans préparation (sortie de la carte jamais ouverte dans le parcours), rien n'est écrit : seul un changement de demi-tour en crée une. */
 function withAll<T extends Held>(outing: T, decisions: Decisions): T {
   if (!outing.prep) return outing;
   const prep: Prep = { ...outing.prep, decisions };
@@ -81,6 +81,8 @@ export function setTurnaround<T extends Held>(outing: T, key: string, rows: Road
   let next = outing;
   let { limit } = outing.planB;
   if (previous && outing.main) {
+    // Une sortie jamais ouverte dans le parcours reçoit une préparation sans lieu : `openInPrep` le posera.
+    if (limit && !next.prep) next = { ...next, prep: EMPTY_PREP };
     const id = decisionId(track, previous.index);
     const stored = limit || decisionsOf(next)[id] ? withDecision(next, id, spotOf(track, previous), { limit }) : next;
     // Faute de pouvoir la ranger, l'heure reste à l'écran.

@@ -22,8 +22,8 @@ administratives (26 Ko compressées) ne sont pas préchargées : les zones recon
 Sans elles : 112, et l'écran dit que le pays n'est pas reconnu.
 
 ## Choix
-- Zones et marge de 2 km : `limites-administratives.json` (Natural Earth), déjà utilisé ailleurs. Liechtenstein, Allemagne,
-  Slovénie et Monaco n'y sont pas : hors de la marge d'un pays voisin, ils sont dits non reconnus.
+- Zones et marge de 2 km : `limites-administratives.json` (Natural Earth), déjà utilisé ailleurs. Allemagne,
+  Slovénie et Monaco n'y sont pas (Liechtenstein : voir plus bas) : hors de la marge d'un pays voisin, ils sont dits non reconnus.
 - « Arrivée estimée à la fin de la trace » : seulement sur une journée avec heure de départ et altitudes ; ce n'est pas un retour promis.
 - La décision ne ferme aucune ligne « à vérifier » et n'est pas jugée.
 
@@ -32,7 +32,7 @@ Safari, Firefox, imprimante réelle, appareil réel, menu de partage du téléph
 
 ## Corrections du 29/12/2026 (relecture et `docs/audit/2026-12-29-avis-expert-secours.md`)
 - « Partout : 112 » en tête ; un point hors des pays reconnus le dit même à côté d'un voisin reconnu. Le Liechtenstein
-  reste absent du fichier des limites : pas de contour tracé à la main, le 112 et « vérifie » en tiennent lieu.
+  est déduit, voir plus bas.
 - Retour dans le message : conditions de l'horaire (`returnHome`) : une journée, fin à 500 m et 100 m du départ, sans nuit prévue.
 - `PREP_EXPORT` (`logique/secours/contact.ts`) classe chaque champ de `Prep` : « part », « reste » ou « sans-proche ».
 - Un report ou une annulation retire « maintenue » et « à adapter » (`choice: null`) et garde « ce que je change ».
@@ -43,3 +43,9 @@ Safari, Firefox, imprimante réelle, appareil réel, menu de partage du téléph
 `/fr/hors-ligne` met en cache tout ce qu'elle importe. Trois choses qu'elle n'utilise pas en sont sorties, sans changer le texte de la fiche : la comparaison des contours de glaciers (`glacier-zones.ts` garde les inventaires et les réponses « hors zone » et « non lu »), la mise en page de la synthèse (`sheet-synthesis.ts`) et la palette (`tokens.ts`), dont la fiche recopie les sept crans, comparés par un test. Poids mesuré : 259 Ko pour un budget de 260, la marge est d'environ 1 Ko.
 
 Sur la feuille en lecture seule, les seuls liens sont les numéros en `tel:`. Les sources sont nommées en texte.
+
+## Suite (29/12/2026)
+
+**Liechtenstein** (`logique/secours/liechtenstein.ts`) : un point est dit au Liechtenstein s'il est dans le contour réuni Suisse et Liechtenstein (`swiss-outline.ts`, Natural Earth) et hors de la zone « suisse », marge de 2 km comprise. Le contour réuni s'écarte de sa source de moins de 2 km : ailleurs autour de la Suisse, rien ne passe (essai sur une grille d'environ 2 km). Numéro 144, déjà relevé sur bergrettung.li (`programme/logique/secours.ts`, avis de l'expert du 29/12) . La ligne ne porte que « 144 » depuis le 29/12 : elle part dans le message au proche, qui ne saurait pas quoi vérifier ; l'écran dit déjà que les limites sont simplifiées. Le 112 reste en tête. Malbun et Steg sont reconnus ; Vaduz, Schaan et la plaine du Rhin ne le sont pas. Aucun fichier ajouté, rien de tracé à la main.
+
+**Essai de poids instable** : le pied de page de `/fr/hors-ligne` préchargeait ses liens quand il passait à l'écran, ce qui arrive tant que les sorties ne sont pas lues. Reproduit avec une fenêtre de 3000 px de haut (préchargements de toutes les pages du pied), disparu avec `<SiteFooter prefetch={false} />`. Dix passages : 259 Ko à chaque fois.

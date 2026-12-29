@@ -71,7 +71,7 @@ describe("changer de lieu ou de date", () => {
 describe("contenu d'une étape", () => {
   it("pose la base au premier contenu seulement, et la retire quand l'étape est vidée", () => {
     const noted = withContent(draft(), "repli", { prep: { triggers: "Vent" } });
-    expect(noted.prep?.basis.repli).toEqual(basisOf(draft()));
+    expect(noted.prep?.basis.repli).toEqual({ ...basisOf(draft()), days: "1" });
     const moved = withContent(withPlace(noted, vanoise), "repli", { planB: { note: "Demi-tour au col" } });
     expect(moved.prep?.basis.repli?.placeName).toBe("Écrins");
     expect(moved.planB.note).toBe("Demi-tour au col");

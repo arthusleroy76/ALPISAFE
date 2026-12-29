@@ -5,7 +5,7 @@ import { rescueField, type Rescue } from "@/features/preparation-sorties/logique
 import { decisionField, type FinalDecision } from "./decision-lue";
 import { PIECES } from "@/features/preparation-sorties/logique/sortie/party-check";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { describeDate } from "@/features/preparation-sorties/logique/sortie/details";
+import { daysKey, describeDate } from "@/features/preparation-sorties/logique/sortie/details";
 import { isTimezone, number, record } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { ACTIVITIES, type ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
 import { pointKey, readBulletins, type Bulletins } from "./bulletin";
@@ -36,8 +36,8 @@ export type PrepPlace = {
 };
 export type Period = { from: string; to: string };
 /** Ce qui valait quand l'étape a été remplie : le lieu, et la date ou la période. */
-/** `track` : l'empreinte de la trace, gardée pour le repli seulement, dont les décisions désignent des endroits. */
-export type Basis = { place: string; placeName: string; when: string; track?: string };
+/** `track` et `days` : l'empreinte de la trace et le nombre de jours, gardés pour le repli, dont les limites dépendent. */
+export type Basis = { place: string; placeName: string; when: string; track?: string; days?: string };
 /** Signes d'avalanche dits vus par l'auteur d'un retour. Aucune valeur « rien vu » : une liste vide ne dit rien. */
 export const SIGNS = ["signe", "recente", "spontanee", "declenchement"] as const;
 export type Sign = (typeof SIGNS)[number];
@@ -231,9 +231,9 @@ function perStep<T>(value: unknown, read: (item: unknown) => T | null): Partial<
 }
 
 function readBasis(value: unknown): Basis | null {
-  const { place, placeName, when, track } = record(value) ?? {};
+  const { place, placeName, when, track, days } = record(value) ?? {};
   return typeof place === "string" && typeof placeName === "string" && typeof when === "string"
-    ? { place: place.slice(0, 40), placeName: placeName.slice(0, PLACE_NAME_MAX), when: when.slice(0, 21), ...(typeof track === "string" && { track: track.slice(0, 20) }) }
+    ? { place: place.slice(0, 40), placeName: placeName.slice(0, PLACE_NAME_MAX), when: when.slice(0, 21), ...(typeof track === "string" && { track: track.slice(0, 20) }), ...(typeof days === "string" && { days: days.slice(0, 4) }) }
     : null;
 }
 
@@ -328,8 +328,24 @@ export function stepSignature(outing: SavedOuting, step: PrepStepId): string {
   // Ajoutées seulement quand il y en a : sans déclaration, l'empreinte d'une coche déjà posée ne change pas.
   const { participants, checks } = outing.details;
   const declared = step === "organisation" ? participants.map((name) => PIECES.map((piece) => checks[name]?.[piece.id] ?? "")) : [];
-  const extra = [...(reads.length ? [reads] : []), ...(declared.flat().some(Boolean) ? [declared] : [])];
+  // Plusieurs jours changent le retour et l'organisation ; un seul jour n'ajoute rien, l'empreinte d'avant tient.
+  const several = step === "organisation" || step === "repli" ? daysKey(outing.details.days) : "1";
+  const extra = [...(reads.length ? [reads] : []), ...(declared.flat().some(Boolean) ? [declared] : []), ...(several === "1" ? [] : [several])];
   return fingerprint(JSON.stringify([place, when, stepContent(outing, step), ...extra]));
+}
+
+/** Ce qu'une coche garde. La marque « j » dit que le nombre de jours y est compté. */
+export const checkMark = (outing: SavedOuting, step: PrepStepId) => `${step === "conditions" ? "" : "j"}${stepSignature(outing, step)}`;
+
+/** À la lecture : une coche posée sans le nombre de jours vaut encore, pour les jours notés à ce moment. */
+export function upgradeChecks(outing: SavedOuting): SavedOuting {
+  if (!outing.prep) return outing;
+  const checkedFor = { ...outing.prep.checkedFor };
+  const before = { ...outing, details: { ...outing.details, days: "" } };
+  for (const step of ["organisation", "repli"] as const) {
+    if (checkedFor[step] === stepSignature(before, step)) checkedFor[step] = checkMark(outing, step);
+  }
+  return { ...outing, prep: { ...outing.prep, checkedFor } };
 }
 
 export const CHECKABLE: readonly PrepStepId[] = ["conditions", "organisation", "repli"];

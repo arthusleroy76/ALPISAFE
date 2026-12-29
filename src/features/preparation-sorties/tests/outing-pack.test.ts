@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  addLine, COUNT_MAX, forgetGear, formatMass, GEAR_MAX, keepGear, LINES_MAX, packTotals, parseGear, parseGrams, readLines, removeLine, setCount, totalsText, type Line,
-} from "@/features/preparation-sorties/logique/sortie/pack";
+import { addLine, COUNT_MAX, formatMass, LINES_MAX, packTotals, parseGrams, readLines, removeLine, setCount, totalsText, type Line } from "@/features/preparation-sorties/logique/sortie/pack";
+import { forgetGear, GEAR_MAX, keepGear, parseGear } from "@/features/preparation-sorties/logique/sortie/gear";
 
 const weighed = (name: string, grams: number, count = 1): Line => ({ name, weight: { grams, basis: "pese" }, count });
 const guessed = (name: string, grams: number, count = 1): Line => ({ name, weight: { grams, basis: "estime" }, count });

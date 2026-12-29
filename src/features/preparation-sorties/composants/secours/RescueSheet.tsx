@@ -4,7 +4,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { hasContact } from "@/features/preparation-sorties/logique/secours/contact";
-import { areaKey } from "@/features/preparation-sorties/logique/secours/area";
+import { zonesKept } from "@/features/preparation-sorties/logique/secours/area";
 import { callFacts, familyMessage, worryOf, worryText, type Fact } from "@/features/preparation-sorties/logique/secours/fiche";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { numbersFor } from "@/features/preparation-sorties/logique/secours/numbers";
@@ -65,7 +65,7 @@ function Source({ linked, href, children }: { linked: boolean; href: string; chi
 export function RescueSheet({ outing, at, linked, form }: { outing: SavedOuting; at: number; linked: boolean; form?: ReactNode }) {
   const rescue = outing.prep?.rescue;
   // Des zones lues pour une autre trace ou un autre lieu ne valent plus.
-  const zones = rescue?.area && rescue.area.key === areaKey(outing) ? rescue.area.zones : [];
+  const zones = zonesKept(outing);
   const numbers = numbersFor(zones);
   const contact = [rescue?.name.trim(), rescue?.phone.trim()].filter(Boolean).join(", ");
   const means = rescue?.means.map((id) => t.meansLabels[id]).join(", ");

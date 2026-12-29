@@ -107,4 +107,6 @@ test("la page hors ligne ne précharge aucune page du pied", async ({ page }) =>
   expect(prefetches).toEqual([]);
   const weight = await weigh(page);
   expect(weight.js, "JavaScript de /fr/hors-ligne, pied à l'écran (Ko compressés)").toBeLessThanOrEqual(BUDGET_KO["/fr/hors-ligne"].js);
+  await page.getByRole("navigation", { name: "À propos" }).getByRole("link", { name: "Sources et données" }).click();
+  await expect(page, "le lien mène toujours à sa page").toHaveURL(/\/fr\/sources$/);
 });

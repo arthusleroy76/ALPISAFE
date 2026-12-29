@@ -1,13 +1,13 @@
 /** L'horaire du parcours : les mêmes calculs que sur la carte, le trajet en plus, et les lignes de « Relire ». */
 import { parseDays } from "@/features/preparation-sorties/logique/sortie/details";
-import { roadbook, type RoadbookRow } from "@/features/preparation-sorties/logique/sortie/checkpoints";
+import { checkpointsFromFile, roadbook, type Checkpoint, type RoadbookRow } from "@/features/preparation-sorties/logique/sortie/checkpoints";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { estimate, parseAmount, passageRange, passageTime, type Estimate, type Schedule } from "@/features/preparation-sorties/logique/sortie/schedule";
 import { oneWayLine, ruleLines } from "@/features/preparation-sorties/logique/sortie/schedule-rules";
 import { checkTurnaround } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import { frHoraire as t } from "@/shared/i18n/fr-horaire";
 import { parseGpx } from "@/shared/gpx/parse";
-import type { ParsedGpx } from "@/shared/gpx/types";
+import type { ParsedGpx, Waypoint } from "@/shared/gpx/types";
 import { buildProfile, type ProfileSample } from "@/shared/trace/profile";
 import { haversineM } from "@/shared/trace/stats";
 import { readDecisions, viewDecisions, type Linked } from "./decisions";
@@ -79,10 +79,24 @@ export function endsNearStart({ samples }: Horaire): boolean {
   return haversineM(first, last) <= NEAR_M && Math.abs(last.ele - first.ele) <= NEAR_HEIGHT_M;
 }
 
+/** Les repères du fichier qui ne sont pas déjà des points de passage, comptés comme sur la carte. */
+export function fileCheckpoints(existing: Checkpoint[], samples: ProfileSample[], waypoints: Waypoint[]) {
+  const { checkpoints, tooFar } = checkpointsFromFile(samples, waypoints);
+  const added = checkpoints.filter((found) => !existing.some((point) => point.id === found.id || point.index === found.index));
+  return { added, near: checkpoints.length, tooFar };
+}
+
+/** Ajoute sans rien remplacer : les points posés et les décisions écrites restent. */
+export function withFileCheckpoints(outing: SavedOuting, samples: ProfileSample[], waypoints: Waypoint[]): SavedOuting {
+  const { added, tooFar } = fileCheckpoints(outing.checkpoints, samples, waypoints);
+  return { ...outing, checkpoints: [...outing.checkpoints, ...added].sort((a, b) => a.index - b.index), tooFar };
+}
+
 /** Ce que le retour à la maison peut compter, ou pourquoi il ne se calcule pas. */
-export function returnHome(found: Horaire, outing: Pick<SavedOuting, "prep">): { walk: Walk; why: null } | { walk: null; why: string } {
+export function returnHome(found: Horaire, outing: Pick<SavedOuting, "prep" | "details">): { walk: Walk; why: null } | { walk: null; why: string } {
   const { schedule, severalDays } = found;
-  const why = severalDays ? t.noBackDays
+  const why = parseDays(outing.details.days) === null ? t.unreadDays
+    : severalDays ? t.noBackDays
     : outing.prep?.night.planned ? t.noBackNight
     : !schedule ? t.noBack
     : !endsNearStart(found) ? t.noBackAway
@@ -137,7 +151,7 @@ export function horaireLines(outing: SavedOuting): HoraireLine[] {
     else if (!schedule) add("arrivee", t.arrival, t.invalid, true);
     else if (arrival) {
       const rule = ruleLines(schedule.rule, outing.rating.activity, outing.timing.pace)[0];
-      add("arrivee", t.arrival, [t.estimated(`${arrival.text}${arrival.nextDays ? t.laterDay : ""}`), oneWayLine(schedule), !endsNearStart(found) && t.endAway, outing.prep?.night.planned && t.night, rule].filter(Boolean).join(" "));
+      add("arrivee", t.arrival, [t.estimated(`${arrival.text}${arrival.nextDays ? t.laterDay : ""}`), oneWayLine(schedule), parseDays(outing.details.days) === null && t.unreadDays, !endsNearStart(found) && t.endAway, outing.prep?.night.planned && t.night, rule].filter(Boolean).join(" "));
       if (outing.details.date && clockChange(outing.details.date, start, schedule.totalMinutes)) add("heure", t.arrival, t.clockChange, true);
     }
   }

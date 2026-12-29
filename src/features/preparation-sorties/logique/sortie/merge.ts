@@ -7,7 +7,7 @@ import { dangerNotesField } from "@/features/preparation-sorties/logique/dangers
 import { withGroup, type Group } from "@/features/preparation-sorties/logique/groupe/group";
 import { withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { EMPTY_PREP, PREP_STEPS, TERRAIN_MAX, type Prep } from "@/features/preparation-sorties/logique/parcours/prep";
-import { ITEMS_MAX } from "./checklist";
+import { ITEMS_MAX, type Item } from "./checklist";
 import { rescueField } from "@/features/preparation-sorties/logique/secours/contact";
 import { mergeChecks } from "./party-check";
 import { LINES_MAX } from "./pack";
@@ -33,15 +33,23 @@ function pickFields<T extends object>(base: T, mine: T, stored: T): T {
   return Object.fromEntries(out.filter(([, value]) => value !== undefined)) as T;
 }
 
+/** La case et chaque porteur viennent de l'écran qui les a changés ; les porteurs suivent l'ordre du groupe. */
+const mergeItem = (participants: string[]) => (base: Item | undefined, mine: Item, stored: Item): Item => {
+  const holds = (item: Item | undefined, name: string) => !!item?.holders?.includes(name);
+  const holders = participants.filter((name) => pick(holds(base, name), holds(mine, name), holds(stored, name)));
+  const done = pick(base?.done ?? false, mine.done, stored.done);
+  return holders.length ? { label: mine.label, done, holders } : { label: mine.label, done };
+};
+
 /** Ligne à ligne. Ce qui était là et qu'un des deux côtés a retiré reste retiré. */
-function mergeRows<T>(key: (row: T) => string, base: T[], mine: T[], stored: T[]): T[] {
+function mergeRows<T>(key: (row: T) => string, base: T[], mine: T[], stored: T[], both = (b: T | undefined, m: T, s: T) => pick(b, m, s) as T): T[] {
   const index = (rows: T[]) => new Map(rows.map((row) => [key(row), row]));
   const [before, here, there] = [index(base), index(mine), index(stored)];
   return [...new Set([...there.keys(), ...here.keys()])].flatMap((id) => {
     const [b, m, s] = [before.get(id), here.get(id), there.get(id)];
     if (b !== undefined && (m === undefined || s === undefined)) return [];
     if (m === undefined) return [s!];
-    return [s === undefined ? m : pick(b, m, s)!];
+    return [s === undefined ? m : both(b, m, s)];
   });
 }
 
@@ -135,7 +143,7 @@ export function mergeOutings(from: SavedOuting, wanted: SavedOuting, kept: Saved
     details: { ...details, date: dated.details.date, checks: mergeChecks(base.details.checks, mine.details.checks, stored.details.checks, details.participants) },
     planB: pickFields(base.planB, mine.planB, stored.planB),
     timing: pickFields(base.timing, mine.timing, stored.timing),
-    checklist: mergeRows((row) => row.label.toLocaleLowerCase("fr"), base.checklist, mine.checklist, stored.checklist).slice(0, ITEMS_MAX),
+    checklist: mergeRows((row) => row.label.toLocaleLowerCase("fr"), base.checklist, mine.checklist, stored.checklist, mergeItem(details.participants)).slice(0, ITEMS_MAX),
     pack: mergeRows((line) => line.name.toLocaleLowerCase("fr"), base.pack, mine.pack, stored.pack).slice(0, LINES_MAX),
     prep: prep && { ...prep, period: dated.prep?.period ?? null },
   };

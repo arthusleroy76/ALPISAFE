@@ -170,7 +170,7 @@ Trois vagues : 64, 65 et 66 ensemble ; puis 67, 68 et 69 ; puis 70 et 71. Les lo
 
 ## Après travaux (29/12/2026)
 
-Lots 64 à 71 faits sur `sortie/preparation-complete`. Le lot 72 (communauté) attend l'ouverture des comptes. Du lot 68, « qui porte quoi », l'inventaire daté et les rappels de matériel ne sont pas faits : le sac et la checklist sont dans la PR 183.
+Lots 64 à 71 faits sur `sortie/preparation-complete`. Le lot 72 (communauté) attend l'ouverture des comptes. Le sac et la checklist viennent de la PR 183. Les compléments des lots 67 à 69 sont sur `sortie/suite-67-69` : nombre de jours et repères du GPX dans Préparer, qui porte quoi, matériel daté, rappel de matériel par activité (avec les glaciers lus sous la trace), numéro du Liechtenstein.
 
 **Contrôles.** Tests unitaires 4 216 réussis sur 4 216 ; types, ESLint et construction sans erreur. Suite Playwright complète : 1 428 réussis, 4 ignorés, 1 échec (styles de `/fr/preparer`, 36 Ko pour 35), corrigé ensuite ; les parcours touchés ont été rejoués, 105 sur 105. Aucun budget relevé.
 

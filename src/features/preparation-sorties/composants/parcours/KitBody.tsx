@@ -5,12 +5,15 @@ import { ChecklistSection } from "@/features/preparation-sorties/composants/atel
 import { PackSection } from "@/features/preparation-sorties/composants/atelier/PackSection";
 import { PartySection } from "@/features/preparation-sorties/composants/atelier/PartySection";
 import { ReminderSection } from "@/features/preparation-sorties/composants/atelier/ReminderSection";
+import { glacierCrossing, reliefFor } from "@/features/preparation-sorties/logique/dangers/shown";
 import { withContent } from "@/features/preparation-sorties/logique/parcours/draft";
-import type { Item } from "@/features/preparation-sorties/logique/sortie/checklist";
+import { setHolder, type Item } from "@/features/preparation-sorties/logique/sortie/checklist";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { fr } from "@/shared/i18n/fr";
-import { frAtelier } from "@/shared/i18n/fr-atelier";
+import { frRappel } from "@/shared/i18n/fr-rappel";
+import { frPorteurs } from "@/shared/i18n/fr-porteurs";
 import { frSac } from "@/shared/i18n/fr-sac";
+import { ByPerson, Holders } from "./Holders";
 import { useParcours } from "./PrepContext";
 import "./kit.css";
 
@@ -33,14 +36,21 @@ export default function KitBody({ outing }: { outing: SavedOuting }) {
   const { update } = useParcours();
   const setChecklist = (checklist: Item[]) => update((now) => (checklist === now.checklist ? now : { ...now, checklist }));
   const { participants } = outing.details;
+  const glacier = glacierCrossing(reliefFor(outing));
   return (
     <>
       <ChecklistSection
         titled={false} addText={{ field: t.line, button: t.addLine }}
         items={outing.checklist} activity={outing.rating.activity} days={outing.details.days} onChange={setChecklist}
+        under={participants.length ? (item) => <Holders item={item} participants={participants} onSet={(name, on) => setChecklist(setHolder(outing.checklist, item.label, name, on, participants))} /> : undefined}
       />
-      <Fold title={frAtelier.reminder.title}>
-        <ReminderSection titled={false} items={outing.checklist} activity={outing.rating.activity} date={outing.details.date || (outing.prep?.period?.from ?? "")} onChange={setChecklist} />
+      {participants.length > 0 && outing.checklist.length > 0 && (
+        <Fold title={frPorteurs.title}>
+          <ByPerson items={outing.checklist} participants={participants} />
+        </Fold>
+      )}
+      <Fold title={frRappel.title}>
+        <ReminderSection titled={false} glacier={glacier} outingKey={outing.id} items={outing.checklist} activity={outing.rating.activity} date={outing.details.date || (outing.prep?.period?.from ?? "")} onChange={setChecklist} />
       </Fold>
       <Fold title={frSac.pack} count={outing.pack.length ? frSac.lines(outing.pack.length) : undefined}>
         <PackSection titled={false} lines={outing.pack} onChange={(pack) => update((now) => ({ ...now, pack }))} />
