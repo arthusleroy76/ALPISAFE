@@ -1,10 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/ui/composants/Icon";
 import type { MapApi, MapView } from "@/features/carte/composants/MapCanvas";
-import { slopesLayer, slopesShown, type SlopesLayer } from "@/features/carte/logique/slopes-choice";
+import { slopesLayer, slopesShown } from "@/features/carte/logique/slopes-choice";
 import { framingChanged } from "@/features/carte/logique/zone";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { fr } from "@/shared/i18n/fr";
@@ -79,24 +79,52 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
   const available = slopesLayer(view, SOURCES);
   const layer = slopesOn ? available : null;
   const input = useMemo(() => (layer ? { ...styleInput, layers: { ...styleInput.layers, [layer]: true } } : styleInput), [styleInput, layer]);
-  /** L'échec ne vaut que pour la couche et la carte où il a eu lieu : toute nouvelle demande de tuiles l'efface. */
+  const source = layer === "slopes" ? "slopes" : layer ? "slopes-computed" : null;
+  /** L'échec ne vaut que pour la couche et le lieu où il a eu lieu : toute nouvelle demande de tuiles l'efface. */
   const [failed, setFailed] = useState(false);
-  const [asked, setAsked] = useState<{ layer: SlopesLayer | null; marked: typeof marked }>({ layer, marked });
-  if (asked.layer !== layer || asked.marked !== marked) {
-    setAsked({ layer, marked });
+  /** La source dont toutes les images sont arrivées, réussies ou non. */
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+  // Les coordonnées, pas l'objet : relire la sortie en refait un sans changer de lieu.
+  const where = marked ? `${marked.lng},${marked.lat}` : "";
+  const [asked, setAsked] = useState({ layer, where });
+  if (asked.layer !== layer || asked.where !== where) {
+    setAsked({ layer, where });
     setFailed(false);
+    setLoaded(null);
+    // Même couche, autre lieu : les images en échec ne repartiraient pas seules.
+    if (failed && asked.layer === layer) setRetry(retry + 1);
   }
+  useEffect(() => {
+    if (retry) api.current?.reload(["slopes", "slopes-computed"]);
+  }, [api, retry]);
   const mapApi = useCallback((next: MapApi | null) => {
     setFailed(false);
+    setLoaded(null);
     onApi(next);
   }, [onApi]);
   const notice = layer ? slopesShown({ layer, center: view, zoom: view.zoom, failed }) : null;
+  const ready = !!source && loaded === source;
   const info = slopesInfo.use(!!layer);
+  const toggle = useRef<HTMLButtonElement>(null);
   const reload = () => {
     setFailed(false);
-    api.current?.reload([layer === "slopes" ? "slopes" : "slopes-computed"]);
+    setLoaded(null);
+    api.current?.reload([source!]);
+    // « Recharger » s'efface : le clavier revient au bouton de la couche.
+    toggle.current?.focus();
   };
-  const detail = layer && info.module && <info.module.SlopesDetail layer={layer} notice={notice} />;
+  const detail = layer && info.module && <info.module.SlopesDetail layer={layer} notice={notice} ready={ready} />;
+  /** Sur téléphone, « Prendre ce point » prend la place en bas de la carte : la clé et le message passent dessous. */
+  const aside = !side && !!touched;
+  // La zone annoncée est toujours là : elle doit exister avant son texte.
+  const key = (
+    <>
+      <div role="status">{layer && info.module && <info.module.SlopesStatus layer={layer} notice={notice} loading={!ready} />}</div>
+      {layer && info.status}
+      {layer && info.module && <info.module.SlopesBrief layer={layer} notice={notice} onReload={reload} />}
+    </>
+  );
 
   return (
     <>
@@ -107,6 +135,7 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
         <MapCanvas
           styleInput={input} initialView={initialView} rotation={false} cursor={cursor} place={marked} parking={pending} weatherPoint={null} huts={NONE} onHut={noop}
           onApi={mapApi} onStatus={setStatus} onView={moved} onTile={noop} onDataError={noop} onOverlayError={(id) => id === layer && setFailed(true)} onWeatherError={noop}
+          watch={source} onWatch={(seen, loading) => setLoaded(loading ? null : seen)}
           onTrackPoint={report} drawing={false} onPick={touch} compactCredit={narrow}
         />
       )}
@@ -117,12 +146,11 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
             <button type="button" className="map-control" onClick={() => { own.current = false; api.current?.zoomBy(-1); }} aria-label={t.zoomOut}><Icon name="minus" /></button>
           </div>
           {available && (
-            <button type="button" className="map-control prep-slopes" aria-pressed={slopesOn} onClick={() => setSlopesOn((on) => !on)}><Icon name="layers" />{t.slopes}</button>
+            <button ref={toggle} type="button" className="map-control prep-slopes" aria-pressed={slopesOn} onClick={() => setSlopesOn((on) => !on)}><Icon name="layers" />{t.slopes}</button>
           )}
-          {layer && (
-            <div className="prep-slopes-box">
-              {info.status}
-              {info.module && <info.module.SlopesBrief layer={layer} notice={notice} onReload={reload} />}
+          {available && !aside && (
+            <div className="prep-slopes-box" data-on={layer ? "" : undefined}>
+              {key}
               {side && detail}
             </div>
           )}
@@ -139,7 +167,12 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
         </div>
       )}
     </div>
-    {!side && detail && <div className="prep-slopes-below">{detail}</div>}
+    {!side && layer && (aside || detail) && (
+      <div className="prep-slopes-below">
+        {aside && key}
+        {detail}
+      </div>
+    )}
     </>
   );
 }

@@ -6,6 +6,10 @@ const map = (page: Page) => page.locator(".prep-map");
 const button = (page: Page) => page.getByRole("button", { name: "Pentes", exact: true });
 const notice = (page: Page) => page.getByTestId("slopes-notice");
 const key = (page: Page) => page.getByTestId("slopes-key");
+const NO_COLOUR = "Sans couleur : moins de 30° sur le modèle, ou pas de donnée. Ce n’est pas une zone sans risque : une avalanche peut venir d’au-dessus ou être déclenchée depuis un replat.";
+const FRANCE = "Carte faite pour la France. Au-delà de la frontière, elle est grossière et des pentes raides peuvent rester sans couleur : n’y lis rien.";
+const loading = (page: Page) => map(page).getByText("Chargement des pentes…");
+const slopeTiles = (url: URL) => url.href.includes("SLOPES.MOUNTAIN");
 
 async function open(page: Page, massif?: string) {
   await page.goto("/fr/preparer");
@@ -48,9 +52,10 @@ test("en France, la carte de l'IGN, sa source et ses limites ; trop loin, elle d
   await open(page, "Écrins");
   await button(page).click();
   for (const words of ["30 à 35° jaune", "plus de 45° mauve", "pas un danger d’avalanche"]) await expect(key(page)).toContainText(words);
-  await expect(page.getByText("Sans couleur : moins de 30°, ou rien de calculé à cet endroit.").first()).toBeVisible();
+  await expect(page.getByText(NO_COLOUR).filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByText(FRANCE).filter({ visible: true })).toHaveCount(1);
   await page.getByText("Carte de l’IGN : source et limites").click();
-  await expect(page.getByRole("list", { name: "Ce que les pentes ne disent pas" })).toContainText("France seulement");
+  await expect(page.getByRole("list", { name: "Ce que les pentes ne disent pas" })).toContainText("Carte faite pour la France");
   await expect(page.getByText(/LiDAR HD/)).toBeVisible();
   await expect(map(page).locator(".maplibregl-ctrl-attrib")).toContainText("Pentes : © IGN");
 
@@ -73,9 +78,10 @@ test("hors de France, la pente calculée prend le relais et le dit", async ({ pa
   // Rien n'est colorié : « sans couleur : moins de 30° » se lirait à tort.
   await expect(page.getByText(/^Sans couleur : moins de 30°/).filter({ visible: true })).toHaveCount(0);
   await zoomUntilKey(page);
-  await expect(page.getByText("Sans couleur : moins de 30°, ou relief absent à cet endroit.").first()).toBeVisible();
+  await expect(page.getByText(NO_COLOUR).filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByText(FRANCE).filter({ visible: true })).toHaveCount(0);
   await expect(notice(page)).toHaveCount(0);
-  await expect(key(page)).toContainText("Pente calculée sur le relief");
+  await expect(key(page)).toContainText("Pente calculée par AlpiSafe sur le relief ; finesse variable selon la région.");
   await expect.poll(() => workers.length).toBeGreaterThan(before);
   expect(igns(network)).toEqual([]);
   await page.getByText("Pentes calculées : source et limites").click();
@@ -87,7 +93,7 @@ test("hors de France, la pente calculée prend le relais et le dit", async ({ pa
   await page.getByRole("button", { name: "Changer de lieu" }).click();
   await page.getByRole("button", { name: "Écrins", exact: true }).click();
   await expect(key(page)).toBeVisible();
-  await expect(key(page)).not.toContainText("Pente calculée");
+  await expect(key(page)).not.toContainText("Pente calculée par");
   await expect(page.getByText("Carte de l’IGN : source et limites")).toBeVisible();
 });
 
@@ -105,8 +111,14 @@ for (const [name, down, massif] of [["IGN", "slopes", "Écrins"], ["calculées",
     await expect(notice(page)).toContainText("un vide ne veut rien dire. Vérifie ta connexion.");
     await expect(page.getByText(/^Sans couleur : moins de 30°/).filter({ visible: true })).toHaveCount(0);
     network.down.delete(down);
+    const wanted = () => network.requests.filter((r) => r.url.includes(down === "slopes" ? "SLOPES.MOUNTAIN" : "tiles.mapterhorn.com")).length;
+    await page.waitForTimeout(1000);
+    const before = wanted();
     await page.getByRole("button", { name: "Recharger les pentes" }).click();
+    await expect.poll(wanted).toBeGreaterThan(before);
+    await expect(button(page)).toBeFocused();
     await expect(notice(page)).toHaveCount(0);
+    await expect(page.getByText(NO_COLOUR).filter({ visible: true })).toHaveCount(1);
     await page.waitForTimeout(1000);
     await expect(notice(page)).toHaveCount(0);
   });
@@ -162,3 +174,118 @@ test("à 768 px : la clé ne déborde pas de son bloc, à côté du bandeau", as
   const box = (await key(page).boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual((await button(page).boundingBox())!.x);
 });
+
+test("la date changée puis la sortie relue gardent le message de panne", async ({ page, network }) => {
+  network.down.add("slopes");
+  await open(page, "Écrins");
+  await button(page).click();
+  await expect(notice(page)).toContainText("n’ont pas chargé");
+  await page.getByRole("radio", { name: "Une date" }).check();
+  await page.getByLabel("Jour de la sortie").fill("2027-02-14");
+  await expect(page.getByText(/^Gardée sur cet appareil/).filter({ visible: true }).first()).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(notice(page)).toContainText("n’ont pas chargé");
+  // Retour sur l'onglet : la sortie est relue de l'appareil, avec les mêmes coordonnées dans un nouvel objet.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.waitForTimeout(1500);
+  await expect(notice(page)).toContainText("n’ont pas chargé");
+});
+
+test("tuiles lentes : « Chargement des pentes… » et rien sur l'absence de couleur avant qu'elles soient là", async ({ page, context }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await context.route(slopeTiles, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await open(page, "Écrins");
+  // La zone annoncée existe avant son texte.
+  await expect(map(page).locator(".prep-slopes-box [role=status]")).toHaveCount(1);
+  await button(page).click();
+  await expect(loading(page)).toBeVisible();
+  await expect(page.getByText(NO_COLOUR).filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByText(FRANCE).filter({ visible: true })).toHaveCount(1);
+  release();
+  await expect(loading(page)).toHaveCount(0);
+  await expect(page.getByText(NO_COLOUR).filter({ visible: true })).toHaveCount(1);
+});
+
+test("le calcul qui tombe est dit, et « Recharger » en relance un", async ({ page }) => {
+  await page.addInitScript(() => {
+    const Real = window.Worker;
+    let broken = true;
+    window.Worker = class extends Real {
+      constructor(url: string | URL, options?: WorkerOptions) {
+        super(url, options);
+        if (options?.name !== "relief-calcule" || !broken) return;
+        broken = false;
+        this.postMessage = () => void setTimeout(() => this.dispatchEvent(new Event("error")), 50);
+      }
+    };
+  });
+  await open(page, "Alpes valaisannes");
+  await button(page).click();
+  await expect(async () => {
+    if (!/n’ont pas chargé/.test((await notice(page).textContent({ timeout: 500 }).catch(() => "")) ?? "")) await map(page).getByRole("button", { name: "Zoomer", exact: true }).click();
+    await expect(notice(page)).toContainText("n’ont pas chargé", { timeout: 1500 });
+  }).toPass({ timeout: 30_000 });
+  await expect(loading(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Recharger les pentes" }).click();
+  await expect(notice(page)).toHaveCount(0);
+  await expect(page.getByText(NO_COLOUR).filter({ visible: true })).toHaveCount(1);
+});
+
+/** Un point du massif du Mont-Blanc, près de la frontière, pris par la trace jointe. */
+async function nearBorder(page: Page) {
+  await open(page);
+  await page.getByText("Importer un GPX").click();
+  await page.getByLabel("Fichier .gpx").setInputFiles({
+    name: "frontiere-fictive.gpx", mimeType: "application/gpx+xml",
+    buffer: Buffer.from(`<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="tests" xmlns="http://www.topografix.com/GPX/1/1"><trk><trkseg><trkpt lat="45.9240" lon="7.0250"/><trkpt lat="45.9260" lon="7.0350"/></trkseg></trk></gpx>`),
+  });
+  await expect(page.getByText(/Trace de ton fichier/)).toBeVisible();
+}
+
+test("à la frontière : pente calculée de près, carte de l'IGN entre les zooms 10,5 et 12", async ({ page }) => {
+  await nearBorder(page);
+  await button(page).click();
+  await expect(key(page)).toContainText("Pente calculée par AlpiSafe");
+  const igns = page.getByText("Carte de l’IGN : source et limites");
+  await expect(async () => {
+    if (!(await igns.count())) await map(page).getByRole("button", { name: "Dézoomer", exact: true }).click();
+    await expect(igns).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 30_000 });
+  await expect(key(page)).toBeVisible();
+  await expect(key(page)).not.toContainText("Pente calculée par");
+  await expect(page.getByText(FRANCE).filter({ visible: true })).toHaveCount(1);
+  // La carte ne bouge pas toute seule : la couche choisie reste.
+  await page.waitForTimeout(1500);
+  await expect(igns).toBeVisible();
+});
+
+for (const width of [360, 412]) {
+  test(`à ${width} px, après un appui sur la carte, « Recharger » et le message restent libres`, async ({ page, network }) => {
+    network.down.add("slopes");
+    await page.setViewportSize({ width, height: 640 });
+    await open(page, "Écrins");
+    await button(page).click();
+    await expect(notice(page)).toBeVisible();
+    await page.waitForTimeout(1500);
+    const area = (await map(page).boundingBox())!;
+    await map(page).locator(".map-canvas").click({ position: { x: area.width - 40, y: area.height - 60 } });
+    await expect(page.getByRole("button", { name: "Prendre ce point" })).toBeVisible();
+    const touched = (await page.locator(".prep-touched").boundingBox())!;
+    for (const part of [notice(page), page.getByRole("button", { name: "Recharger les pentes" })]) {
+      await part.evaluate((node) => node.scrollIntoView({ block: "center" }));
+      const box = (await part.boundingBox())!;
+      const prompt = (await page.locator(".prep-touched").boundingBox())!;
+      expect(box.y + box.height <= prompt.y || box.y >= prompt.y + prompt.height, "pas sous le point touché").toBe(true);
+      // Rien d'autre ne le couvre non plus : un appui au centre l'atteint.
+      expect(await part.evaluate((node) => {
+        const r = node.getBoundingClientRect();
+        return node.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      })).toBe(true);
+    }
+    expect(touched.height).toBeGreaterThan(0);
+  });
+}

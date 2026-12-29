@@ -9,6 +9,7 @@ export const frExplorateur = {
     incomplete: "Des images des pentes n’ont pas chargé : un vide ne veut rien dire. Vérifie ta connexion.",
     computedZoom: (zoom: number) => `Pentes calculées : visibles à partir du zoom ${zoom}. Zoome pour les lire.`,
     reload: "Recharger les pentes",
+    loading: "Chargement des pentes…",
   },
   weatherLayers: {
     legend: "Météo animée",

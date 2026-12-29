@@ -39,13 +39,16 @@ L'ancienne carte (`/fr/carte/outils`) est sortie du menu. En y arrivant, la pers
 ## Lot 5
 
 - Un bouton « Pentes » sur la carte de l'étape Lieu et date, éteint à l'arrivée : aucune image de pente ni calcul avant qu'on le touche. L'état reste tant que la page reste en mémoire ; il n'est pas enregistré.
-- Une seule couche à la fois, choisie d'après le centre de la carte (`carte/logique/slopes-choice.ts`). En France (contour simplifié, le même que pour le choix du fond) : la carte des pentes de l'IGN, dès le zoom 10,5. Ailleurs : la pente calculée sur le relief, dès le zoom 12. Source IGN ou relief coupée : l'autre est montrée. L'ancienne carte n'avait pas de règle : deux cases, l'IGN par-dessus quand les deux sont cochées.
-- À la frontière, le choix suit le centre : une partie de l'écran peut rester sans couleur côté étranger. « France seulement » est dans les limites de la légende.
+- Une seule couche à la fois, choisie sur la partie visible (coins et milieux des bords de l'écran ; le centre tant que la carte ne les a pas donnés), dans `carte/logique/slopes-choice.ts`. Tout en France (contour simplifié) : la carte des pentes de l'IGN, dès le zoom 10,5. Rien en France : la pente calculée sur le relief, dès le zoom 12. À cheval : la pente calculée au zoom 12 ou plus, l'IGN en dessous. Source IGN ou relief coupée : l'autre est montrée. L'ancienne carte n'avait pas de règle : deux cases, l'IGN par-dessus quand les deux sont cochées.
 - Pas de repli automatique sur le calcul quand une image de l'IGN échoue : la panne est dite avec « Recharger les pentes ». Une couche qui change seule de finesse serait moins lisible.
-- Sur la carte : le message (zoom, zone, image en échec) ou la clé en degrés. La phrase « Sans couleur : moins de 30°… » n'est affichée que quand les couleurs sont là. Source et limites dans un bloc repliable, avec les légendes de l'ancienne carte ; la ligne « quand la carte de l'IGN est aussi allumée » n'y est pas reprise.
-- Ordinateur et tablette : tout est sur la carte, à côté du bandeau. Téléphone : la clé sur la carte, le reste dessous.
-- L'échec d'une image est oublié quand la couche ou le lieu change et quand la carte est reconstruite (retour sur la page).
+- Sur la carte : le message (zoom, zone, image en échec), « Chargement des pentes… » tant que les images sont en route, puis la clé en degrés. La phrase « Sans couleur… » n'est affichée que quand les images sont là. Avec la couche IGN, « Carte faite pour la France… » est toujours affichée. Source et limites dans un bloc repliable.
+- Ordinateur et tablette : tout est sur la carte, à côté du bandeau. Téléphone : la clé sur la carte, les phrases longues dessous ; après un appui sur la carte (« Prendre ce point »), la clé et le message passent aussi dessous.
+- L'échec d'une image est oublié quand la couche change, quand les coordonnées du lieu changent (les images sont alors redemandées) et quand la carte est reconstruite. Relire la sortie ne l'efface pas.
+- « Recharger » rend le clavier au bouton « Pentes ».
+- Worker du calcul tombé : les tuiles en attente échouent, la panne est dite, la demande suivante relance un worker. Vaut aussi pour les orientations et l'ancienne carte.
 - Le code des légendes (`SlopesInfo`) se charge au premier allumage.
-- `MapCanvas` signale désormais aussi les échecs de la pente calculée ; l'ancienne carte n'affiche rien de plus.
+- `MapCanvas` signale désormais aussi les échecs de la pente calculée.
 
-À faire relire par `mountain-expert` (textes repris, non modifiés) : la légende de l'IGN « Sans couleur : moins de 30°, ou rien de calculé à cet endroit » ne dit pas « hors de France » ; « Une pente, pas un danger d'avalanche » ne dit pas sur la carte qu'une zone sans couleur n'est pas sans risque (la phrase est dans le bloc replié).
+### Textes, après avis de `mountain-expert` (29/12)
+
+Repris dans les deux légendes, donc aussi sur l'ancienne carte : phrase « Sans couleur… » commune aux deux couches, pentes au-dessus et en dessous de l'itinéraire, date du relevé ; avertissement hors de France pour l'IGN ; plus de comparaison « moins fine que la carte de l'IGN » (non établie en Suisse, relief à 0,5 m), y compris page Sources et panneau des couches. Sources de l'avis, telles que rapportées : aide-mémoire « Attention avalanches ! » (SLF, CAS, 8e édition, 2022) ; page d'attribution de Mapterhorn lue le 29/12/2026.

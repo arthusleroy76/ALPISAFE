@@ -63,6 +63,10 @@ type Props = {
   onDataError: () => void;
   /** Image d'une surcouche IGN en échec (hors 404, silencieux hors couverture) : sans effet sur la santé des fonds. */
   onOverlayError: (layer: OverlayId) => void;
+  /** Source dont la page suit le chargement (les pentes de « Préparer »), ou `null`. */
+  watch?: string | null;
+  /** `true` tant que la source suivie a des images en route ; un échec compte comme une fin. */
+  onWatch?: (source: string, loading: boolean) => void;
   /** Image météo en échec pour l'heure affichée : sans effet sur la santé du fond. */
   onWeatherError: () => void;
   onTrackPoint: (position: { lng: number; lat: number }) => void;
@@ -276,6 +280,18 @@ export default function MapCanvas(props: Props) {
       instance.remove();
     };
   }, []);
+
+  const watch = props.watch ?? null;
+  const onWatch = useEffectEvent((source: string, loading: boolean) => props.onWatch?.(source, loading));
+  // Au dessin suivant : la source demandée est dans le style, avec ses images demandées.
+  useEffect(() => {
+    const instance = map.current;
+    if (!instance || !watch) return;
+    const check = () => onWatch(watch, !(instance.getSource(watch) && instance.isSourceLoaded(watch)));
+    instance.on("render", check);
+    instance.triggerRepaint();
+    return () => void instance.off("render", check);
+  }, [watch]);
 
   // Les sources : dépliées sur une grande carte, derrière un bouton sur une petite (les mêmes mentions, jamais retirées).
   const compactCredit = props.compactCredit ?? false;
