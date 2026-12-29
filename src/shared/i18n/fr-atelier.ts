@@ -76,6 +76,8 @@ export const frAtelier = {
     season: "Saison du rappel",
     noActivity: "Base commune seulement",
     fromSortie: "Choisies d’après ta sortie, tu peux les changer.",
+    seasonFromDate: "Saison d’après la date de ta sortie.",
+    activityUnknown: "Activité non connue : choisis-la pour voir ses lignes.",
     noDate: "Sans date de sortie, la saison affichée est celle d’aujourd’hui : change-la si besoin.",
     count: (done: number, total: number) => `${done} sur ${total} ${done > 1 ? "cochées" : "cochée"} sur cet appareil.`,
     add: "Ajouter à ma checklist",

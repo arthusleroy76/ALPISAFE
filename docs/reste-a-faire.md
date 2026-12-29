@@ -220,6 +220,8 @@ Météo (Open-Meteo : **décidé le 30/11**, gratuit tant que le prototype reste
 
 **Horaire et points de décision, lot 67, écrit le 29/12/2026, corrigé après relecture et avis montagne** (étape Repli de `/fr/preparer` ; conception `superpowers/specs/2026-12-29-horaire-et-decisions-design.md`), pas en ligne. Reste : reprendre les repères du fichier GPX comme points de passage dans Préparer (intérêt : col, refuge ou sommet déjà nommés dans le fichier deviendraient des points de décision sans ressaisir leur kilomètre ; priorité moyenne ; la carte le fait déjà avec `checkpointsFromFile`) ; saisie du nombre de jours dans le parcours ; sur la carte, changer de point de demi-tour garde l'heure affichée sans la ranger avec l'ancien point ; seuils de 500 m et 100 m à confirmer par une personne formée ; essai sur de vrais appareils.
 
+**Sac, modèles et déclaration DVA dans Préparer, lot 6 (sac), fait le 29/12/2026** (étape Organisation, bloc « Matériel » replié ; conception `superpowers/specs/2026-12-29-sortir-de-l-ancienne-carte-design.md`). **Reste** : validation à l'écran par la personne ; essai sur un vrai téléphone ; « Relire » ne montre ni la checklist, ni le sac, ni les déclarations ; la fiche imprimable n'est atteinte depuis Préparer que par « Sorties hors ligne », pour une sortie avec trace ; Préparer n'a pas de choix d'activité ni de nombre de jours, donc les modèles n'y sont pas triés et le rappel part de la base commune.
+
 ## Ce qui attend une demande
 Liste complète, tenue à jour : `demandes-en-attente.md` (clés, comptes, lettres, achats, choix).
 

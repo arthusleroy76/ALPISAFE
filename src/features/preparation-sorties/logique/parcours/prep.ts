@@ -3,6 +3,7 @@ import { groupField, type Group } from "@/features/preparation-sorties/logique/g
 import { dangerNotesField, type DangerNotes } from "@/features/preparation-sorties/logique/dangers/notes";
 import { rescueField, type Rescue } from "@/features/preparation-sorties/logique/secours/contact";
 import { decisionField, type FinalDecision } from "./decision-lue";
+import { PIECES } from "@/features/preparation-sorties/logique/sortie/party-check";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { describeDate } from "@/features/preparation-sorties/logique/sortie/details";
 import { isTimezone, number, record } from "@/features/meteo-avalanches/meteo/logique/forecast";
@@ -324,7 +325,11 @@ export function trackStamp(text: string): string {
 export function stepSignature(outing: SavedOuting, step: PrepStepId): string {
   const { place, when } = basisOf(outing);
   const reads = step === "conditions" ? [...Object.values(outing.prep?.bulletins ?? {}), ...Object.values(outing.prep?.zones ?? {})].map((read) => (read as { readAt?: number }).readAt).sort() : [];
-  return fingerprint(JSON.stringify([place, when, stepContent(outing, step), ...(reads.length ? [reads] : [])]));
+  // Ajoutées seulement quand il y en a : sans déclaration, l'empreinte d'une coche déjà posée ne change pas.
+  const { participants, checks } = outing.details;
+  const declared = step === "organisation" ? participants.map((name) => PIECES.map((piece) => checks[name]?.[piece.id] ?? "")) : [];
+  const extra = [...(reads.length ? [reads] : []), ...(declared.flat().some(Boolean) ? [declared] : [])];
+  return fingerprint(JSON.stringify([place, when, stepContent(outing, step), ...extra]));
 }
 
 export const CHECKABLE: readonly PrepStepId[] = ["conditions", "organisation", "repli"];

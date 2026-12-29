@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { addReminder, parseTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS, reminderLines, seasonOfDate, toggleTicked, type ReminderActivity, type ReminderSeason } from "@/features/preparation-sorties/logique/sortie/reminder";
+import { addReminder, parseTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS, reminderHint, reminderLines, seasonOfDate, toggleTicked, type ReminderActivity, type ReminderSeason } from "@/features/preparation-sorties/logique/sortie/reminder";
 import type { Item } from "@/features/preparation-sorties/logique/sortie/checklist";
 import type { ActivityId } from "@/features/preparation-sorties/logique/sortie/rating";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
@@ -19,11 +19,13 @@ const kept = (ticked: string[]) => {
   }
 };
 
-export function ReminderSection({ items, activity, date, onChange }: {
+export function ReminderSection({ items, activity, date, onChange, titled = true }: {
   items: Item[];
   activity: ActivityId | "";
   date: string;
   onChange: (items: Item[]) => void;
+  /** `false` : le titre est déjà celui du repli qui contient ce bloc. */
+  titled?: boolean;
 }) {
   const [ticked, setTicked] = useStoredValue(KEY, parseTicked);
   // Tant que la personne n'a rien choisi ici, l'activité et la saison suivent la sortie.
@@ -36,7 +38,7 @@ export function ReminderSection({ items, activity, date, onChange }: {
   const season = seasonPick ?? derivedSeason ?? seasonOfDate(today()) ?? "ete-automne";
   const lines = reminderLines(chosenActivity, season);
   const done = lines.filter((line) => ticked.includes(line.id)).length;
-  const followsOuting = (activityPick === null && activity !== "") || (seasonPick === null && derivedSeason !== null);
+  const hint = reminderHint(chosenActivity, derivedSeason, seasonPick !== null, activityPick === null && activity !== "");
 
   const toggle = (id: string) => {
     const next = toggleTicked(ticked, id);
@@ -45,8 +47,8 @@ export function ReminderSection({ items, activity, date, onChange }: {
   };
 
   return (
-    <section aria-labelledby="reminder-title" className="stack">
-      <h2 id="reminder-title">{frAtelier.reminder.title}</h2>
+    <section aria-labelledby={titled ? "reminder-title" : undefined} aria-label={titled ? undefined : frAtelier.reminder.title} className="stack">
+      {titled && <h2 id="reminder-title">{frAtelier.reminder.title}</h2>}
       <div className="fields">
         <div className="field">
           <label>
@@ -66,9 +68,7 @@ export function ReminderSection({ items, activity, date, onChange }: {
           </label>
         </div>
       </div>
-      {derivedSeason === null && seasonPick === null
-        ? <p className="hint">{frAtelier.reminder.noDate}</p>
-        : followsOuting && <p className="hint">{frAtelier.reminder.fromSortie}</p>}
+      {hint && <p className="hint">{hint}</p>}
       <p className="hint">{frAtelier.reminder.note}</p>
       <div className="row">
         <button type="button" className="button" onClick={() => onChange(addReminder(items, lines))}>{frAtelier.reminder.add}</button>

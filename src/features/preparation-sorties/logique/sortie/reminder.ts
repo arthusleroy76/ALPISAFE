@@ -62,6 +62,15 @@ export function seasonOfDate(date: string): ReminderSeason | null {
   return month <= 2 || month === 12 ? "hiver" : month <= 5 ? "printemps" : "ete-automne";
 }
 
+/** D'où viennent la saison et l'activité affichées. Sans activité, rien ne doit laisser croire que la liste est adaptée. */
+export function reminderHint(activity: ReminderActivity | "", derivedSeason: ReminderSeason | null, seasonPicked: boolean, activityFromOuting = false): string {
+  const t = frAtelier.reminder;
+  const dated = derivedSeason !== null && !seasonPicked;
+  if (!activity) return dated ? `${t.seasonFromDate} ${t.activityUnknown}` : t.activityUnknown;
+  if (derivedSeason === null && !seasonPicked) return t.noDate;
+  return dated || activityFromOuting ? t.fromSortie : "";
+}
+
 export const toggleTicked = (ticked: string[], id: string) => (ticked.includes(id) ? ticked.filter((other) => other !== id) : [...ticked, id]);
 
 /** Identifiants cochés relus du stockage de l'appareil. */

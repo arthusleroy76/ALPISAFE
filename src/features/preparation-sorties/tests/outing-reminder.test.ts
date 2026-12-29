@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ACTIVITIES } from "@/features/preparation-sorties/logique/sortie/rating";
 import {
-  addReminder, parseTicked, reminderLines, seasonOfDate, showsAvalanche, toggleTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS,
+  addReminder, parseTicked, reminderHint, reminderLines, seasonOfDate, showsAvalanche, toggleTicked, REMINDER_ACTIVITIES, REMINDER_SEASONS,
 } from "@/features/preparation-sorties/logique/sortie/reminder";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 
@@ -115,5 +115,23 @@ describe("reprise dans la checklist de la sortie", () => {
     expect(next[0].done).toBe(true);
     expect(next).toContainEqual({ label: "Ma ligne", done: false });
     expect(next.length).toBe(lines.length + 1);
+  });
+});
+
+describe("ce que le rappel dit de ses choix", () => {
+  const unknown = "Activité non connue : choisis-la pour voir ses lignes.";
+
+  it("sans activité, ne dit que la saison vient de la sortie, et demande l’activité", () => {
+    expect(reminderHint("", "hiver", false)).toBe(`Saison d’après la date de ta sortie. ${unknown}`);
+    expect(reminderHint("", null, false)).toBe(unknown);
+    expect(reminderHint("", "hiver", true)).toBe(unknown);
+  });
+
+  it("avec une activité, garde les textes d’avant", () => {
+    expect(reminderHint("ski", "hiver", false)).toBe(frAtelier.reminder.fromSortie);
+    expect(reminderHint("ski", null, false)).toBe(frAtelier.reminder.noDate);
+    expect(reminderHint("ski", null, true)).toBe("");
+    expect(reminderHint("ski", "hiver", true)).toBe("");
+    expect(reminderHint("ski", "hiver", true, true)).toBe(frAtelier.reminder.fromSortie);
   });
 });
