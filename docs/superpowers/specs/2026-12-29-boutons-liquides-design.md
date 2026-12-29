@@ -12,6 +12,10 @@ Tous les boutons d'action deviennent des pilules liquides, jamais soulignées ni
 - **Styles à la demande** : les calques et la fusion des groupes à bascule sont posés par leur script (`adopter.ts`), pour ne pas peser sur la feuille commune.
 - **Couleurs** lues sur le bouton au moment du survol : une fonctionnalité qui surcharge le fond ou le trait est suivie.
 
+## Le « i » et « Aller à » (second lot, 29/12/2026)
+- **« i »** (`More.tsx`) : disque de 24 px dans une cible de 44 px. Écrasement à l'appui seulement. Le contour liquide est calculé sur la boîte du bouton, donc sur la cible invisible de 44 px, et sa pointe de plusieurs pixels recouvrirait le mot voisin.
+- **« Aller à »** (`AllerAButton.tsx`) : `button button-rond` partout, sauf sur l'accueil où il ne porte que `aller-a-open`. L'en-tête est hors de `.accueil` : sans cette distinction, l'exclusion de l'accueil ne l'atteindrait pas.
+
 ## Pourquoi pas un filtre ni des rayons
 La première ébauche déformait les quatre rayons et soudait une perle à la pilule par un filtre SVG. On voyait le bouton déformé sous la goutte, un disque collé et un halo coupé au bord. Le filtre ne sert plus qu'à la fusion des groupes à bascule.
 
@@ -23,4 +27,4 @@ La première ébauche déformait les quatre rayons et soudait une perle à la pi
 - Essais faits dans Chromium simulé, pas sur Safari, Firefox ni un vrai appareil.
 
 ## Aligner l'accueil
-L'accueil garde ses boutons (aimantés, interlettrage au survol). Pour l'aligner : retirer l'exclusion `.accueil` dans `boutons-liquides.ts` et `globals.css`, choisir entre aimant et contour liquide (les deux ensemble se gêneraient), vérifier les contrastes sur la scène 3D et remplacer le parcours « l'accueil garde ses boutons ». C'est à décider par la personne.
+L'accueil garde ses boutons (aimantés, interlettrage au survol). Pour l'aligner : retirer l'exclusion `.accueil` dans `boutons-liquides.ts` et `globals.css`, et celle d'« Aller à » dans `AllerAButton.tsx`, choisir entre aimant et contour liquide (les deux ensemble se gêneraient), vérifier les contrastes sur la scène 3D et remplacer le parcours « l'accueil garde ses boutons ». C'est à décider par la personne.

@@ -246,3 +246,132 @@ test("l'accueil garde ses boutons, au repos comme au survol", async ({ page }) =
   await expect.poll(() => lire(simple)).toEqual(["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)", "rgb(255, 255, 255)", "1px", "75px", "0.8px", ...reste.slice(3)]);
   await expect(page.locator("[data-liquide]")).toHaveCount(0);
 });
+
+/** Fond, encre et trait calculés, à côté de ceux que demandent les variables du système. */
+const couleurs = (bouton: Locator) => bouton.evaluate((el) => {
+  const lire = (n: Element) => { const css = getComputedStyle(n); return [css.backgroundColor, css.color, css.borderTopColor]; };
+  const temoin = document.createElement("i");
+  temoin.style.cssText = "border: 1px solid var(--bouton-trait, red); background: var(--bouton-fond, red); color: var(--bouton-encre, red)";
+  const disque = el.matches(".info-button") ? el.firstElementChild! : el;
+  disque.append(temoin);
+  const demande = lire(temoin);
+  temoin.remove();
+  return { rendu: lire(disque), demande };
+});
+const echelle = (cible: Locator) => cible.evaluate((el) => Number(getComputedStyle(el).scale.replace("none", "1")));
+const allerA = (page: Page) => page.getByRole("button", { name: "Aller à", exact: true });
+/** Le script chargé et le contour posé : la souris bouge jusque-là, car un mouvement fait pendant le chargement est perdu. */
+const deformer = (page: Page) => expect(async () => {
+  await survoler(page, allerA(page), .3);
+  await survoler(page, allerA(page), .7);
+  expect((await forme(allerA(page))).etat).toBe("contour");
+}).toPass();
+
+for (const [largeur, mot] of [[375, false], [1099, false], [1100, true]] as const) {
+  test(`« Aller à » à ${largeur} px : ${mot ? "une pilule avec son mot" : "un bouton rond"}, aux couleurs du système`, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 800 });
+    await ouvrir(page, "/fr/meteo");
+    const box = (await allerA(page).boundingBox())!;
+    expect(box.height).toBeCloseTo(44, 1);
+    if (mot) expect(box.width).toBeGreaterThan(80);
+    else expect(box.width).toBeCloseTo(44, 1);
+    expect((await allerA(page).locator("span").boundingBox())!.width > 1).toBe(mot);
+    const { rendu, demande } = await couleurs(allerA(page));
+    expect(rendu).toEqual(demande);
+  });
+}
+
+test("« Aller à » se déforme à la souris et s'écrase à l'appui, sauf avec « réduire les animations »", async ({ page }) => {
+  await ouvrir(page, "/fr/meteo");
+  await deformer(page);
+  await repos(allerA(page)).toMatchObject({ etat: "contour", contour: expect.stringMatching(/^path\(/) });
+  await page.mouse.down();
+  await expect.poll(() => echelle(allerA(page))).toBeCloseTo(.96, 2);
+  await page.mouse.move(1, 700);
+  await page.mouse.up();
+  await repos(allerA(page)).toMatchObject({ etat: null, contour: "" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await survoler(page, allerA(page));
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  expect(await echelle(allerA(page))).toBe(1);
+  await expect(page.locator("[data-liquide]")).toHaveCount(0);
+});
+
+test("sur l'accueil, « Aller à » garde son aspect et ne bouge pas", async ({ page }) => {
+  await openHome(page);
+  const lire = () => allerA(page).evaluate((el) => {
+    const css = getComputedStyle(el);
+    return [css.backgroundColor, css.color, css.borderTopColor, css.borderTopLeftRadius, css.fontWeight, css.fontSize, css.padding, css.height, css.scale, el.hasAttribute("data-liquide")];
+  });
+  // Relevé le 29/12/2026 avant que le bouton rejoigne le système.
+  const avec = (trait: string) => ["rgba(0, 0, 0, 0)", "rgb(245, 247, 244)", trait, "75px", "400", "14px", "0px 14.4px", "44px", "none", false];
+  await expect.poll(lire).toEqual(avec("color(srgb 0.960784 0.968628 0.956863 / 0.3)"));
+  await survoler(page, allerA(page));
+  await expect.poll(lire).toEqual(avec("rgb(255, 255, 255)"));
+  await page.mouse.down();
+  await page.waitForTimeout(300);
+  expect(await lire()).toEqual(avec("rgb(255, 255, 255)"));
+});
+
+test("revenir à l'accueil avec la souris sur « Aller à » n'y laisse aucun contour liquide", async ({ page }) => {
+  await openHome(page);
+  await page.locator(".nav-main").getByRole("link", { name: "Météo" }).click();
+  await expect(page).toHaveURL(/\/fr\/meteo$/);
+  await deformer(page);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/fr$/);
+  await expect(page.locator("[data-liquide]")).toHaveCount(0);
+  await survoler(page, allerA(page));
+  await page.waitForTimeout(300);
+  await expect(page.locator("[data-liquide]")).toHaveCount(0);
+});
+
+test.describe("le « i » d'information", () => {
+  const info = (page: Page) => page.locator(".meteo-source .info-button");
+  const disque = (page: Page) => info(page).locator("> span");
+
+  test("un petit disque aux couleurs du système, dans une cible de 44 px", async ({ page }) => {
+    await ouvrir(page, "/fr/meteo");
+    const cible = (await info(page).boundingBox())!;
+    expect(Math.min(cible.width, cible.height)).toBeGreaterThanOrEqual(43.9);
+    expect((await disque(page).boundingBox())!.width).toBeCloseTo(24, 0);
+    const ferme = await couleurs(info(page));
+    expect(ferme.rendu).toEqual(ferme.demande);
+    await info(page).click();
+    await expect(info(page)).toHaveAttribute("aria-expanded", "true");
+    const { accent, accentInk } = PALETTE.light;
+    await expect.poll(async () => (await couleurs(info(page))).rendu).toEqual([accent, accentInk, accent].map(rgb));
+    expect((await couleurs(info(page))).demande).toEqual([accent, accentInk, accent].map(rgb));
+  });
+
+  test("le disque s'écrase à l'appui, partout dans la cible, sans contour liquide", async ({ page }) => {
+    await ouvrir(page, "/fr/meteo");
+    // Le script est chargé : s'il n'y a pas de contour sur le « i », c'est voulu.
+    await deformer(page);
+    // Dans la cible de 44 px, mais hors du disque de 24 px.
+    await survoler(page, info(page), .12, .5);
+    await page.mouse.down();
+    await expect.poll(() => echelle(disque(page))).toBeLessThan(.95);
+    expect((await info(page).boundingBox())!.width).toBeGreaterThanOrEqual(43.9);
+    await expect(page.locator("[data-liquide]")).toHaveCount(0);
+    await page.mouse.up();
+    await expect.poll(() => echelle(disque(page))).toBe(1);
+  });
+
+  for (const mode of [{ reducedMotion: "reduce" }, { forcedColors: "active" }] as const) {
+    test(`${JSON.stringify(mode)} : rien ne s'écrase, l'état ouvert reste marqué`, async ({ page }) => {
+      await page.emulateMedia(mode);
+      await ouvrir(page, "/fr/meteo");
+      await survoler(page, info(page));
+      await page.mouse.down();
+      await page.waitForTimeout(300);
+      expect(await echelle(disque(page))).toBe(1);
+      await page.mouse.up();
+      await expect(info(page)).toHaveAttribute("aria-expanded", "true");
+      // Comparé au fond de la page : en contraste forcé, un disque de cette couleur ne se voit pas.
+      const fondDePage = await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor);
+      await expect.poll(async () => ["rgba(0, 0, 0, 0)", fondDePage].includes((await couleurs(info(page))).rendu[0])).toBe(false);
+    });
+  }
+});
