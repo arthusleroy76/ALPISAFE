@@ -8,7 +8,7 @@ import { trackKey } from "@/features/preparation-sorties/logique/parcours/terrai
 import { addItem, applyModel, ITEM_MAX, keepHolders, makeModel, readItems, setHolder, toggleItem, type Item } from "@/features/preparation-sorties/logique/sortie/checklist";
 import { kitReview } from "@/features/preparation-sorties/logique/groupe/gaps";
 import { mergeOutings } from "@/features/preparation-sorties/logique/sortie/merge";
-import { ageText, keepGear, parseGear, setGearDates } from "@/features/preparation-sorties/logique/sortie/pack";
+import { ageText, keepGear, parseGear, setGearDates } from "@/features/preparation-sorties/logique/sortie/gear";
 import { reminderLines, reminderNotes, REMINDER_ACTIVITIES, REMINDER_SEASONS } from "@/features/preparation-sorties/logique/sortie/reminder";
 import { readSavedOuting, type SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { sheetFromSaved } from "@/features/preparation-sorties/logique/sortie/sheet-from-saved";

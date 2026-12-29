@@ -1,10 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import {
-  addLine, ageText, BASES, COUNT_MAX, forgetGear, formatMass, GEAR_MAX, GRAMS_MAX, keepGear, LINES_MAX, lineWeight, NAME_MAX, packTotals, parseGear, parseGrams,
-  removeLine, setCount, setGearDates, totalsText, type Basis, type Gear, type Line,
-} from "@/features/preparation-sorties/logique/sortie/pack";
+import { addLine, BASES, COUNT_MAX, formatMass, GRAMS_MAX, LINES_MAX, lineWeight, NAME_MAX, packTotals, parseGrams, removeLine, setCount, totalsText, type Basis, type Line } from "@/features/preparation-sorties/logique/sortie/pack";
+import { ageText, forgetGear, GEAR_MAX, keepGear, parseGear, setGearDates, type Gear } from "@/features/preparation-sorties/logique/sortie/gear";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
 import { useStoredValue } from "@/shared/stockage/browser-store";
 import { today } from "@/features/climat-glaciers/useGlaciers";
