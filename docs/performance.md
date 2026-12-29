@@ -25,6 +25,8 @@ Le poids se mesure service worker bloqué : une réponse qu'il relaie est annonc
 
 Le 28/12/2026, les textes d'écrans absents du premier affichage sont sortis de `src/shared/i18n/fr.ts` (bulletins d'avalanche, carte complète, atelier de sortie, suivi GPS, compte et alertes, pages d'outils), qui passe de 114 à 54 Ko de source. Mesuré avant puis après, service worker bloqué : `/fr/carte` 529,9 puis 512,7 Ko, `/fr/preparer` 558,3 puis 541,1, `/fr/carte/outils` 593,2 puis 590,9, `/fr/hors-ligne` 242,2 puis 229,4, `/fr` 376,8 inchangé. Un texte ajouté à `fr.ts` pèse sur toutes les pages qui le chargent : un bloc qui ne s'ouvre qu'après un geste, ou sur une seule page, garde ses textes dans son propre `fr-*.ts`.
 
+Le 29/12/2026, `/fr/hors-ligne` pesait 236 ou 275 Ko selon les passages. Avant la lecture des sorties gardées dans IndexedDB, le premier lien du pied de page est à 968 px du haut ; une fois la liste affichée, à 1053 px. Next précharge les liens jusqu'à 200 px sous l'écran, donc jusqu'à 1000 px pour une fenêtre de 800 : `/fr/carte` et `/fr/sources` partaient quand la lecture finissait après la première observation. Le pied de cette page ne précharge plus rien (`<SiteFooter prefetch={false} />`), comme celui de `/fr/observation`, et le plafond de 260 Ko ne change pas.
+
 ## Mesure en conditions de téléphone
 
 `node scripts/mesure-performance.mjs [adresse] [mobile|ordinateur]`, sur un build lancé à part. Par défaut, les conditions sont celles d'un téléphone simulé : Pixel 7, réseau à 150 ms d'aller-retour et 1,6 Mb/s, processeur 4 fois plus lent.

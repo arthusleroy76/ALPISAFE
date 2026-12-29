@@ -17,7 +17,8 @@ const BUDGET_KO: Record<string, { js: number; css: number; font: number }> = {
   // La carte est l’écran de la première page du parcours : mesuré à 544 Ko de JavaScript et 33 Ko de styles le 23/12/2026.
   "/fr/preparer": { js: 560, css: 35, font: 64 },
   "/fr/refuges": { js: 560, css: 35, font: 64 },
-  // La page de repli, préchargée par le service worker : mesurée à 235 Ko de JavaScript le 25/12/2026, crédits des itinéraires compris.
+  // La page de repli, préchargée par le service worker, sans préchargement du pied de page : mesurée à 235 Ko de JavaScript
+  // le 25/12/2026, crédits des itinéraires compris.
   "/fr/hors-ligne": { js: 260, css: 35, font: 64 },
   // Le carnet d’observations, sans la carte (MapLibre n’arrive qu’au deuxième écran) ni préchargement du pied de page :
   // mesuré à 164 Ko de JavaScript le 27/12/2026.
@@ -89,4 +90,25 @@ test("l'accueil ne précharge pas la carte avant une intention de l'ouvrir", asy
   expect(prefetches, "aucun préchargement de la carte au chargement de l'accueil").toEqual([]);
   await page.getByRole("link", { name: /Ouvrir la carte/ }).hover();
   await expect.poll(() => prefetches.length, "la carte est préchargée au survol du lien").toBeGreaterThan(0);
+});
+
+/**
+ * Next précharge les liens jusqu'à 200 px sous l'écran. Avant la lecture des sorties gardées (IndexedDB), le pied de
+ * la page de repli est à 968 px du haut, puis à 1053 px une fois la liste affichée : à 800 px de haut, la limite est à
+ * 1000 px. Selon que la lecture finissait avant ou après la première observation, /fr/carte et /fr/sources partaient
+ * ou non, soit 236 ou 275 Ko. La fenêtre haute met tout le pied à l'écran : le résultat ne dépend plus de cette course.
+ */
+test("la page de repli ne précharge aucune page du pied, même affiché en entier", async ({ page }) => {
+  const prefetches: string[] = [];
+  page.on("request", (request) => {
+    if (request.headers()["next-router-prefetch"]) prefetches.push(new URL(request.url()).pathname);
+  });
+  await page.setViewportSize({ width: 1280, height: 1600 });
+  await page.goto("/fr/hors-ligne", { waitUntil: "load" });
+  const sources = page.getByRole("navigation", { name: "À propos" }).getByRole("link", { name: "Sources et données" });
+  await expect(sources).toBeInViewport();
+  await page.waitForTimeout(2500);
+  expect(prefetches, "aucun préchargement au chargement de la page de repli").toEqual([]);
+  await sources.click();
+  await expect(page, "le lien mène toujours à sa page").toHaveURL(/\/fr\/sources$/);
 });
