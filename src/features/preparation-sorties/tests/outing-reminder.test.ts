@@ -44,9 +44,9 @@ describe("rappel par activité et saison", () => {
     expect(showsAvalanche("randonnee", "ete-automne")).toBe(false);
     expect(showsAvalanche("escalade", "hiver")).toBe(false);
     expect(showsAvalanche("", "hiver")).toBe(false);
-    const line = reminderLines("ski", "hiver").find((l) => l.id === "avalanche");
+    const line = reminderLines("ski", "hiver").find((l) => l.id === "dva");
     expect(line?.label).toMatch(/savoir s’en servir/);
-    expect(ids("escalade", "hiver")).not.toContain("avalanche");
+    expect(ids("escalade", "hiver")).not.toContain("dva");
   });
 
   it("n'emploie jamais un mot de verdict", () => {

@@ -5,7 +5,8 @@
 import { parseDays } from "./details";
 import { ACTIVITIES, type ActivityId } from "./rating";
 
-export type Item = { label: string; done: boolean };
+/** `holders` : les personnes du groupe qui portent la ligne. Absent : personne de noté. */
+export type Item = { label: string; done: boolean; holders?: string[] };
 export const ITEM_MAX = 80;
 export const ITEMS_MAX = 100;
 
@@ -37,11 +38,26 @@ export const toggleItem = (items: Item[], label: string) => items.map((item) => 
 
 export const countDone = (items: Item[]) => items.filter((item) => item.done).length;
 
+const withHolders = ({ label, done }: Item, holders: string[]): Item => (holders.length ? { label, done, holders } : { label, done });
+
+/** Note ou retire une personne sur une ligne ; les porteurs suivent l'ordre du groupe. */
+export const setHolder = (items: Item[], label: string, name: string, on: boolean, participants: string[]): Item[] =>
+  items.map((item) => (item.label === label ? withHolders(item, participants.filter((other) => (other === name ? on : item.holders?.includes(other)))) : item));
+
+/** Un prénom sorti du groupe ne porte plus rien. Rend la même liste quand il n'y a rien à retirer. */
+export function keepHolders(items: Item[], participants: string[]): Item[] {
+  if (items.every((item) => item.holders?.every((name) => participants.includes(name)) ?? true)) return items;
+  return items.map((item) => (item.holders ? withHolders(item, item.holders.filter((name) => participants.includes(name))) : item));
+}
+
 export function readItems(value: unknown): Item[] {
   if (!Array.isArray(value)) return [];
   return value.reduce<Item[]>((items, entry) => {
-    const { label, done } = record(entry);
-    return typeof label === "string" ? addItem(items, label, done === true) : items;
+    const { label, done, holders } = record(entry);
+    if (typeof label !== "string") return items;
+    const next = addItem(items, label, done === true);
+    const names = Array.isArray(holders) ? [...new Set(holders.filter((name): name is string => typeof name === "string" && !!name))] : [];
+    return next === items || !names.length ? next : [...items, { ...next[items.length], holders: names }];
   }, []);
 }
 

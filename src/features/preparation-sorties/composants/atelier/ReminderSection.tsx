@@ -19,13 +19,15 @@ const kept = (ticked: string[]) => {
   }
 };
 
-export function ReminderSection({ items, activity, date, onChange, titled = true }: {
+export function ReminderSection({ items, activity, date, onChange, titled = true, glacier = false }: {
   items: Item[];
   activity: ActivityId | "";
   date: string;
   onChange: (items: Item[]) => void;
   /** `false` : le titre est déjà celui du repli qui contient ce bloc. */
   titled?: boolean;
+  /** Un glacier a été lu sous la trace. */
+  glacier?: boolean;
 }) {
   const [ticked, setTicked] = useStoredValue(KEY, parseTicked);
   // Tant que la personne n'a rien choisi ici, l'activité et la saison suivent la sortie.
@@ -36,7 +38,7 @@ export function ReminderSection({ items, activity, date, onChange, titled = true
   const chosenActivity = activityPick ?? activity;
   const derivedSeason = seasonOfDate(date);
   const season = seasonPick ?? derivedSeason ?? seasonOfDate(today()) ?? "ete-automne";
-  const lines = reminderLines(chosenActivity, season);
+  const lines = reminderLines(chosenActivity, season, glacier);
   const done = lines.filter((line) => ticked.includes(line.id)).length;
   const hint = reminderHint(chosenActivity, derivedSeason, seasonPick !== null, activityPick === null && activity !== "");
 
@@ -70,6 +72,7 @@ export function ReminderSection({ items, activity, date, onChange, titled = true
       </div>
       {hint && <p className="hint">{hint}</p>}
       <p className="hint">{frAtelier.reminder.note}</p>
+      {glacier && <p className="hint">{frAtelier.reminder.glacier}</p>}
       <div className="row">
         <button type="button" className="button" onClick={() => onChange(addReminder(items, lines))}>{frAtelier.reminder.add}</button>
       </div>
@@ -79,7 +82,7 @@ export function ReminderSection({ items, activity, date, onChange, titled = true
           <li key={line.id}>
             <label>
               <input type="checkbox" checked={ticked.includes(line.id)} onChange={() => toggle(line.id)} />
-              <span>{line.label}</span>
+              <span>{line.label}{line.scope && <small className="hint"> · {line.scope === "groupe" ? frAtelier.reminder.group : frAtelier.reminder.each}</small>}</span>
             </label>
           </li>
         ))}

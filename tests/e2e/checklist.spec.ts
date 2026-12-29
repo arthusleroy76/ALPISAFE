@@ -192,7 +192,7 @@ test("rappel par activité : suit la sortie, se change, garde les cases après r
 
   await reminder(page).getByLabel("Activité du rappel").selectOption("ski");
   await reminder(page).getByLabel("Saison du rappel").selectOption("hiver");
-  await expect(reminder(page).getByText("DVA, pelle et sonde, et savoir s’en servir")).toBeVisible();
+  await expect(reminder(page).getByText("DVA, et savoir s’en servir")).toBeVisible();
   await expect(reminder(page).getByText("Chaussons d’escalade")).toHaveCount(0);
   await reminder(page).getByRole("checkbox", { name: "Eau et en-cas" }).check();
   await expect(reminder(page).getByText(/^1 sur \d+ cochée sur cet appareil\.$/)).toBeVisible();

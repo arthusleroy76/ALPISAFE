@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   addItem, applyModel, countDone, describeModel, findModel, ITEM_MAX, ITEMS_MAX, makeModel, MODEL_NAME_MAX, MODELS_MAX, parseModels, publishedListsFor,
   removeModel, saveModel, SEASONS, sortModels, toggleItem, type Item, type Model, type Season,
@@ -20,7 +20,7 @@ const kept = (models: Model[]) => {
   }
 };
 
-export function ChecklistSection({ items, activity, days, onChange, titled = true, addText = { field: "Ajouter une ligne", button: "Ajouter" } }: {
+export function ChecklistSection({ items, activity, days, onChange, titled = true, addText = { field: "Ajouter une ligne", button: "Ajouter" }, under }: {
   items: Item[];
   activity: ActivityId | "";
   days: string;
@@ -28,6 +28,8 @@ export function ChecklistSection({ items, activity, days, onChange, titled = tru
   /** `false` : le titre est déjà celui du repli qui contient ce bloc. */
   titled?: boolean;
   addText?: { field: string; button: string };
+  /** Ce qui se note sous une ligne, hors de l'ancienne carte. */
+  under?: (item: Item) => ReactNode;
 }) {
   const [label, setLabel] = useState("");
   const [models, setModels] = useStoredValue(KEY, parseModels);
@@ -80,6 +82,7 @@ export function ChecklistSection({ items, activity, days, onChange, titled = tru
                 <span>{item.label}</span>
               </label>
               <button type="button" className="roadbook-remove" onClick={() => onChange(items.filter((other) => other !== item))} aria-label={`Retirer ${item.label}`}>Retirer</button>
+              {under?.(item)}
             </li>
           ))}
         </ul>

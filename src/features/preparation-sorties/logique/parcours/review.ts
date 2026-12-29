@@ -1,5 +1,7 @@
 /** « Relire » : ce qu'il reste à vérifier, ce que personne n'a évalué, ce qui est noté. Aucun verdict. Une sortie faite n'a plus rien à vérifier. */
 import { fr } from "@/shared/i18n/fr";
+import { kitReview } from "@/features/preparation-sorties/logique/sortie/kit-review";
+import { frPorteursRelire } from "@/shared/i18n/fr-porteurs-relire";
 import { facingReview, nothingNoted } from "@/features/preparation-sorties/logique/groupe/gaps";
 import { frGroupeRelire, GROUP_TITLE } from "@/shared/i18n/fr-groupe-relire";
 import { shownDangers } from "@/features/preparation-sorties/logique/dangers/shown";
@@ -137,6 +139,8 @@ export function buildReview(outing: SavedOuting, now: Date, hours = true): Revie
   const group = !done && facingReview(outing);
   if (group) check("organisation", "groupe-course", GROUP_TITLE, group, "Compléter");
   else if (!done && nothingNoted(outing)) unknown("organisation", "groupe-course", GROUP_TITLE, frGroupeRelire.nothing);
+  const kit = !done && kitReview(outing);
+  if (kit) check("organisation", "materiel", frPorteursRelire.title, kit, "Compléter");
 
   unknown("conditions", "avalanche", "Danger d’avalanche", `AlpiSafe ne l’évalue pas.${done ? "" : " Lis le bulletin d’avalanche en entier."}`);
   unknown("conditions", "terrain-reel", "État réel du terrain", "AlpiSafe ne le connaît pas.");
