@@ -17,6 +17,7 @@ export type KeptHut = {
 };
 
 export const HUTS_MAX = 20;
+export const HUTS_LICENCE = "https://creativecommons.org/licenses/by-sa/2.0/deed.fr";
 const TEXT_MAX = 200;
 
 type Source = Omit<KeptHut, "keptOn"> & Record<string, unknown>;
@@ -54,6 +55,10 @@ export function readHuts(value: unknown): KeptHut[] {
   }
   return list;
 }
+
+const keptDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+export const keptOnText = (hut: KeptHut) => fr.refuges.keptDay(keptDay.format(new Date(`${hut.keptOn}T00:00:00Z`)));
 
 /** Les faits, sans jamais dire « ouvert » : un état absent reste inconnu. */
 export function describeHut(hut: KeptHut): string {

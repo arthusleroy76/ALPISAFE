@@ -62,7 +62,7 @@ Pour chacun, un par un :
 
 ## 5. Contrôler
 
-Ce contrôle et les essais ont tourné une fois contre un vrai projet Supabase, le 27/12/2026, sans rien à corriger ([résultats](#premier-essai-le-27122026)). Avant, seulement dans PGlite, un PostgreSQL 19 embarqué dans le dépôt. Sur un nouveau projet, un écart reste possible.
+Ce contrôle et les essais ont tourné deux fois contre un vrai projet Supabase, le même, sans rien à corriger : le [27/12/2026](#premier-essai-le-27122026) et le [29/12/2026](#deuxième-essai-le-29122026). Le reste du temps, ils tournent dans PGlite, un PostgreSQL 19 embarqué dans le dépôt. Sur un nouveau projet, un écart reste possible.
 
 1. **Claude** : « copie `supabase/essais/controle-apres-migration.sql` ».
 2. **Toi** : colle-le dans le **SQL Editor** et clique **Run**. Ce fichier lit seulement, il ne change rien.
@@ -186,21 +186,22 @@ Pas essayé ce jour-là : un lecteur d'écran (VoiceOver, TalkBack), le bloc « 
 
 Le projet de test est resté actif, « Confirm email » désactivé. Il occupe le second de tes deux projets gratuits. L'étape 13 reste à faire quand tu n'en as plus besoin.
 
-### Depuis : le fichier 5 a changé (28/12/2026)
+## Deuxième essai, le 29/12/2026
 
-Les défauts mineurs relevés à la relecture des gardiens ont été corrigés dans le fichier 5 lui-même. Un fichier 6, les demandes de rattachement, s'ajoute ensuite. Le projet de test porte encore le 5 du 27/12/2026 et pas le 6. Tant que tu n'as pas collé les deux, le contrôle de l'étape 5 rend 92 lignes, avec un bilan `13 à corriger` : `Fonction public.refuge_reconfirmee_le(uuid,uuid)` pour le 5, douze lignes sur `refuge_demandes` et ses fonctions (table, `8 tables`) pour le 6. La remise à zéro et les essais scriptés demandent aussi le 6.
+Le 28/12/2026, le fichier 5 a été corrigé et le fichier 6, les demandes de rattachement, s'est ajouté. Tu as mis le même projet de test à jour, avec une session Claude.
 
-1. **Claude** : « copie le fichier 5 dans le presse-papiers ».
-2. **Toi** : **SQL Editor**, nouvelle requête vide, colle, clique **Run**.
-3. **Claude** : « copie le fichier 6 dans le presse-papiers ».
-4. **Toi** : nouvelle requête vide, colle, **Run**. Le 5 d'abord, le 6 ensuite.
-5. Relance le contrôle de l'étape 5 : 92 lignes, bilan `0 à corriger, 0 à regarder`.
+- **Base** : le nouveau fichier 5 collé par-dessus l'ancien, puis le fichier 6, sans erreur. Les quatre premiers n'avaient pas changé.
+- **Contrôle** : 92 lignes, bilan « 0 à corriger, 0 à regarder ».
+- **Essais** : `npm run essai-supabase -- --garder`, 20 réussis, 0 raté, avec les comptes fictifs du premier essai. Deux portent sur les demandes de rattachement : envoyer, voir, annuler, refuser avec un motif, accepter.
+- **Resté en base** : cinq habilitations, une déclaration publiée, une proposition et une demande en attente, sur les deux refuges fictifs, pour l'essai sur téléphone.
 
-Essayé dans PGlite seulement, pas sur ton projet : le nouveau 5 collé sur l'ancien, puis le 6, gardent les déclarations, les habilitations et le journal. Un texte déjà publié que le nouveau filtre refuserait reste publié : le filtre ne juge que ce qui s'écrit ensuite.
+Pas essayé ce jour-là : les écrans des demandes sur ce projet, le téléphone, deux administrateurs qui traitent la même demande en même temps.
+
+Que recoller le 5 puis le 6 garde les déclarations, les habilitations et le journal déjà en base n'est vérifié que dans PGlite. Un texte déjà publié que le nouveau filtre refuserait reste publié : le filtre ne juge que ce qui s'écrit ensuite.
 
 ## Ce que ces essais ne prouvent pas
 
-- Que le contrôle SQL et les essais scriptés voient chaque défaut d'un vrai projet Supabase : ils n'y ont tourné qu'une fois, le 27/12/2026. Avant, seulement dans PGlite (PostgreSQL 19 embarqué).
+- Que le contrôle SQL et les essais scriptés voient chaque défaut d'un vrai projet Supabase : ils n'ont tourné que deux fois, les 27 et 29/12/2026, sur le même projet.
 - Que le projet du site se comporte pareil : ses réglages, ses données et son historique diffèrent.
 - La tenue sous beaucoup de personnes en même temps. Deux envois lancés ensemble ne prouvent pas qu'ils se sont croisés dans la base.
 - Le CAPTCHA, un vrai service d'envoi d'e-mails, les sauvegardes, la pause d'un projet.

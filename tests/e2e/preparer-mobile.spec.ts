@@ -233,3 +233,29 @@ test("320 px : les refuges autour du tracé se lisent et se choisissent sans dé
   }
   expect(await overflow(page)).toBeLessThanOrEqual(0);
 });
+
+test("320 px : un refuge noté au nom long tient sans débordement", async ({ page }) => {
+  const nom = `Refuge-imaginaire-${"tres-long-".repeat(8)}du-col`;
+  await page.route("https://www.refuges.info/api/bbox**", (route) => route.fulfill({
+    headers: { "access-control-allow-origin": "*" },
+    json: { features: [{ type: "Feature", geometry: { type: "Point", coordinates: [6.83, 45.38] }, properties: { id: 1, nom, type: { valeur: "gîte d'étape" }, lien: "https://www.refuges.info/point/1/fictif/", coord: { alt: 2100 }, places: { valeur: 12 }, etat: { valeur: "" } } }] },
+  }));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/fr/preparer");
+  await page.getByRole("button", { name: "Vanoise", exact: true }).click();
+  await expect(page).toHaveURL(/sortie=/);
+  const saved = page.getByText(/Gardée sur cet appareil à/).filter({ visible: true });
+  await expect(saved).toBeVisible();
+  const id = new URL(page.url()).searchParams.get("sortie");
+  await page.goto(`/fr/preparer/organisation?sortie=${id}`);
+  const fold = page.locator("details.prep-hutsnotes");
+  await fold.locator("summary").click();
+  await fold.getByRole("button", { name: "Chercher un refuge" }).click();
+  await fold.getByRole("button", { name: /^Noter dans ma sortie/ }).click();
+  await expect(fold.getByRole("button", { name: /^Retirer/ })).toBeVisible();
+  await expect(saved).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+  await page.goto(`/fr/preparer/relire?sortie=${id}`);
+  await expect(page.getByRole("region", { name: "Refuges et abris notés" })).toBeVisible();
+  expect(await overflow(page)).toBeLessThanOrEqual(0);
+});

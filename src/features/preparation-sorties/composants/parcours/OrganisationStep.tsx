@@ -3,7 +3,6 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
-import { useRefuges } from "@/features/refuges/composants/useRefuges";
 import { Segmented } from "@/ui/composants/Segmented";
 import { LazyGroupBlock } from "@/features/preparation-sorties/composants/groupe/LazyGroupBlock";
 import { countDone } from "@/features/preparation-sorties/logique/sortie/checklist";
@@ -12,16 +11,15 @@ import { removePerson } from "@/features/preparation-sorties/logique/sortie/part
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
 import { chooseHut, settleHut, withContent } from "@/features/preparation-sorties/logique/parcours/draft";
 import { HUT_MAX, NOTE_MAX, placeKey, prepHref, stepContent, type Night } from "@/features/preparation-sorties/logique/parcours/prep";
-import { momentText } from "@/features/preparation-sorties/logique/parcours/states";
 import { searchArea } from "@/features/refuges/logique/catalogue/around";
 import { searchFrom, type SearchFrom } from "@/features/parkings/logique/search-point";
 import type { HutArea } from "@/features/refuges/logique/refuges";
 import { longDate } from "@/features/meteo-avalanches/meteo/logique/briefing";
 import { localDay } from "@/features/preparation-sorties/logique/parcours/weather-slots";
 import { fr } from "@/shared/i18n/fr";
-import { formatDistance, formatElevation } from "@/shared/trace/format";
 import { providers } from "@/shared/providers";
 import { Gate, NeedPlace } from "./Gate";
+import { HutSearch } from "./HutSearch";
 import { MiniMap } from "./MiniMap";
 import { useParcours, useStepVisit } from "./PrepContext";
 import { Reasons } from "./Reasons";
@@ -40,41 +38,12 @@ const loadKit = () => import("./KitBody");
 const KitBody = dynamic(() => loadKit().catch(() => ({ default: MissingBlock })), {
   loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
 });
+const loadHuts = () => import("./HutsBody");
+const HutsBody = dynamic(() => loadHuts().catch(() => ({ default: MissingBlock })), {
+  loading: () => <p role="status" className="hint">{fr.prepare.organisation.parkingsLoading}</p>,
+});
 const t = fr.prepare.organisation;
-const SHOWN = 8;
 const BOOKINGS = ["a-faire", "demandee", "confirmee", "complet"] as const;
-
-/** `area` à `null` : la trace jointe n'est pas encore lue. */
-function Huts({ area, onPick }: { area: HutArea | null; onPick: (name: string) => void }) {
-  const { search, find } = useRefuges();
-  if (!providers.refuges.enabled) return null;
-  // Les distances se disent d'après la zone de la réponse, pas d'après celle de l'écran.
-  const along = search.step === "found" && search.area.kind === "track";
-  return (
-    <div className="prep-huts">
-      <button type="button" className="button" disabled={!area || search.step === "asking"} onClick={() => area && void find(area)}>{t.find}</button>
-      <p role="status" className="hint">{search.step === "asking" ? t.finding : ""}</p>
-      {search.step === "failed" && <p role="alert" className="notice notice-warn">{t.failed}</p>}
-      {search.step === "found" && (
-        <>
-          {!search.answer.huts.length && <p className="hint">{t.none(along)}</p>}
-          <ul className="prep-list">
-            {search.answer.huts.slice(0, SHOWN).map((hut) => (
-              <li key={hut.id}>
-                <button type="button" aria-label={t.choose(hut.name)} aria-describedby={`refuge-${hut.id}`} onClick={() => onPick(hut.name.slice(0, HUT_MAX))}>
-                  <strong>{hut.name}</strong>
-                  <span id={`refuge-${hut.id}`}>{[hut.kind, hut.altitude !== null && formatElevation(hut.altitude), t.distance(hut.distanceM < 100 ? t.closer : formatDistance(hut.distanceM), along), hut.state && fr.refuges.state(hut.state)].filter(Boolean).join(" · ")}</span>
-                  <em aria-hidden="true">{t.around.choose}</em>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="hint">{[t.source(momentText(search.answer.askedAt)), (search.answer.truncated || search.answer.huts.length > SHOWN) && t.truncated].filter(Boolean).join(" ")}</p>
-        </>
-      )}
-    </div>
-  );
-}
 
 function Eve({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
   const { update } = useParcours();
@@ -98,7 +67,7 @@ function Eve({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
       {night.planned && (
         <div className="prep-night">
           <div className="field"><label>{t.hut}<input type="text" maxLength={HUT_MAX} value={night.hut} onChange={(event) => set({ hut: event.target.value })} onBlur={settle} /></label></div>
-          <Huts key={outing.main?.text.length ?? 0} area={area} onPick={(name) => update((now) => chooseHut(now, name))} />
+          <HutSearch key={outing.main?.text.length ?? 0} area={area} onPick={(name) => update((now) => chooseHut(now, name))} />
           <p className="prep-question" aria-hidden="true">{t.booking}</p>
           <Segmented<Night["booking"]> legend={t.booking} value={night.booking} options={BOOKINGS.map((value) => ({ value, label: t.bookings[value] }))} onChange={(booking) => set({ booking })} />
           <p role="status" className={dropped ? "hint" : "sr-only"}>{dropped ? t.renamed : ""}</p>
@@ -199,6 +168,17 @@ function Kit({ outing }: { outing: SavedOuting }) {
   );
 }
 
+function HutNotes({ outing, area }: { outing: SavedOuting; area: HutArea | null }) {
+  const [opened, setOpened] = useState(false);
+  useEffect(() => void loadHuts().catch(() => {}), []);
+  return (
+    <details className="prep-hutsnotes" onToggle={(event) => event.currentTarget.open && setOpened(true)}>
+      <summary><span>{fr.refuges.keptTitle}</span> <span className="hint">{t.hutsCount(outing.huts.length)}</span></summary>
+      {opened && <HutsBody outing={outing} area={area} />}
+    </details>
+  );
+}
+
 function Body() {
   useStepVisit("organisation");
   const { outing, update } = useParcours();
@@ -220,7 +200,7 @@ function Body() {
   return (
     <>
       <Reasons step="organisation" />
-      {stepContent(outing, "organisation") === null && !outing.checklist.length && !outing.pack.length && <p className="prep-nothing">{t.empty}</p>}
+      {stepContent(outing, "organisation") === null && !outing.checklist.length && !outing.pack.length && !outing.huts.length && <p className="prep-nothing">{t.empty}</p>}
       <div className="prep-route">
         <Line key={`${outing.id}-${placeKey(place)}`} outing={outing} area={searchArea(place, attached, segments)} nearby={nearby} />
         <MiniMap step="organisation" mark={mark} onUnmark={() => setMarked(null)} />
@@ -232,6 +212,7 @@ function Body() {
           onPick={outing.prep!.night.planned ? (name) => update((now) => chooseHut(now, name.slice(0, HUT_MAX))) : null}
         />
       )}
+      <HutNotes key={`huts-${outing.id}`} outing={outing} area={searchArea(place, attached, segments)} />
       <Kit key={outing.id} outing={outing} />
     </>
   );
