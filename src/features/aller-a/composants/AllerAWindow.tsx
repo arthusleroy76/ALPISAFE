@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { PANEL_PARAM, PANEL_SHOW_EVENT, panelHref, parsePanelTab } from "@/features/carte/logique/panel-tab";
 import { destinations, outingDestinations } from "@/features/aller-a/logique/destinations";
 import { search } from "@/features/aller-a/logique/search";
 import { reloadOutings, useSavedOutings } from "@/features/preparation-sorties/donnees/outing-store";
@@ -20,7 +19,6 @@ const ENABLED = {
   refuges: providers.refuges.enabled,
   accounts: providers.accounts.enabled,
   conditions: providers.hubeau.enabled || providers.weather.enabled,
-  radar: providers.rainviewer.enabled,
 };
 
 /** La fenêtre suit le clavier virtuel, qui ne réduit pas la hauteur de la page. */
@@ -62,12 +60,6 @@ export default function AllerAWindow({ onClose, webcams }: { onClose: () => void
   }, []);
 
   const close = () => box.current?.close();
-  /** La page et l’onglet déjà ouverts ne changent pas d’adresse : le panneau de la carte doit alors se montrer, comme avec le menu. */
-  const choose = (href: string) => {
-    close();
-    const panel = parsePanelTab(new URLSearchParams(location.search).get(PANEL_PARAM), providers.weather.enabled);
-    if (location.pathname === "/fr/carte/outils" && href === panelHref(panel)) window.dispatchEvent(new Event(PANEL_SHOW_EVENT));
-  };
 
   const move = (to: number) => {
     setActive(to);
@@ -141,7 +133,7 @@ export default function AllerAWindow({ onClose, webcams }: { onClose: () => void
                       href={item.href}
                       prefetch={false}
                       onPointerMove={() => setActive(index)}
-                      onClick={() => choose(item.href)}
+                      onClick={close}
                     >
                       {item.title}
                     </Link>
