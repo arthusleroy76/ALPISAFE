@@ -64,7 +64,8 @@ export function LieuMap({ outing, touched, onTouch, onTake, onZone, cursor, onTr
     onTrackPoint(spot);
   };
   const touch = (spot: Spot) => {
-    if (onTrace.current?.lng !== spot.lng || onTrace.current.lat !== spot.lat) onTouch(spot);
+    // Sur la trace, le point choisi avant hors d'elle s'efface.
+    onTouch(onTrace.current?.lng === spot.lng && onTrace.current.lat === spot.lat ? null : spot);
   };
   const pending = useMemo(() => (touched ? { ...touched, name: written(touched) } : null), [touched]);
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TrackPoint, TrackSegment } from "@/shared/gpx/types";
-import { buildProfile, decimate, indexAtDistance, nearestSample } from "@/shared/trace/profile";
+import { buildProfile, decimate, indexAtDistance, nearestSample, stepIndex } from "@/shared/trace/profile";
 import { haversineM } from "@/shared/trace/stats";
 
 const p = (lat: number, lon: number, ele: number | null = null): TrackPoint => ({ lat, lon, ele, time: null });
@@ -57,5 +57,36 @@ describe("decimate", () => {
     expect(kept.length).toBeLessThanOrEqual(420);
     expect(kept).toEqual([...new Set(kept)].sort((a, b) => a - b));
     expect(kept).toEqual(expect.arrayContaining([0, 777, 1999, 2000, 3234, 3999]));
+  });
+});
+
+describe("stepIndex (clavier sur le profil)", () => {
+  const sparse = buildProfile([seg(p(45, 6), p(45.01, 6), p(45.02, 6))]);
+  const total = sparse[2].d;
+
+  it("avance ou recule d’un point quand le pas demandé retombe sur le point courant", () => {
+    expect(stepIndex(sparse, 0, total / 100, 1)).toBe(1);
+    expect(stepIndex(sparse, 1, sparse[1].d + total / 10, 1)).toBe(2);
+    expect(stepIndex(sparse, 2, total - total / 100, -1)).toBe(1);
+  });
+  it("reste aux deux bouts", () => {
+    expect(stepIndex(sparse, 2, total, 1)).toBe(2);
+    expect(stepIndex(sparse, 0, 0, -1)).toBe(0);
+  });
+  it("garde le pas demandé quand il change de point", () => {
+    expect(stepIndex(sparse, 0, total, 1)).toBe(2);
+  });
+  it("sans point choisi, prend le point du pas demandé", () => {
+    expect(stepIndex(sparse, null, total / 100, 1)).toBe(0);
+  });
+  it("franchit une coupure, où deux points ont la même distance", () => {
+    const cut = buildProfile([seg(p(45, 6), p(45.01, 6)), seg(p(45.02, 6), p(45.03, 6))]);
+    let at = 0;
+    const seen = [at];
+    for (let i = 0; i < 3; i += 1) {
+      at = stepIndex(cut, at, cut[at].d + cut[3].d / 100, 1);
+      seen.push(at);
+    }
+    expect(seen).toEqual([0, 1, 2, 3]);
   });
 });

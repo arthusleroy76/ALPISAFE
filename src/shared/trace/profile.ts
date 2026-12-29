@@ -30,6 +30,16 @@ export function indexAtDistance(samples: ProfileSample[], d: number): number {
   return low;
 }
 
+/**
+ * Point choisi au clavier : celui de la distance demandée, mais au moins le suivant (`direction` à 1) ou le
+ * précédent (-1). Sur une trace peu dense, la distance demandée retombe sinon sur le point courant.
+ */
+export function stepIndex(samples: ProfileSample[], current: number | null, d: number, direction: 1 | -1): number {
+  const target = indexAtDistance(samples, d);
+  if (current === null || (target - current) * direction > 0) return target;
+  return Math.max(0, Math.min(samples.length - 1, current + direction));
+}
+
 export function nearestSample(samples: ProfileSample[], lon: number, lat: number): { index: number; distanceM: number } | null {
   // Comparaison en plan local (rapide), puis distance exacte pour le seul gagnant.
   const k = Math.cos((lat * Math.PI) / 180);

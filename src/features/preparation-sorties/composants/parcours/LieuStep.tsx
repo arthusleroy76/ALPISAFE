@@ -42,7 +42,7 @@ const t = fr.prepare.place;
 const ZONE_SHOWN = 12;
 const RESUME_SHOWN = 3;
 /** Chiffres et profil de la trace : leur code n'arrive qu'avec elle. */
-const trackBlock = deferred(() => import("./TrackBlock"));
+const trackBlock = deferred(() => import("./TrackBlock"), null);
 const NO_SAMPLES: ProfileSample[] = [];
 const ROUTES_ENABLED = providers.routes.c2c.enabled || providers.routes.osm.enabled;
 /** Les sources réellement demandées, qu'elles aient répondu ou non. */
@@ -112,7 +112,10 @@ function Body({ head }: { head: ReactNode }) {
   /** Le point choisi vaut pour la trace où il a été pris. */
   const [picked, setPicked] = useState<{ samples: ProfileSample[]; index: number } | null>(null);
   const cursor = picked?.samples === samples ? picked.index : null;
-  const setCursor = (index: number | null) => setPicked(index === null ? null : { samples, index });
+  const setCursor = (index: number | null) => setPicked((now) => {
+    if (index === null) return null;
+    return now?.samples === samples && now.index === index ? now : { samples, index };
+  });
   const onTrackPoint = ({ lng, lat }: Spot) => {
     const nearest = nearestSample(samples, lng, lat);
     if (nearest) setCursor(nearest.index);
@@ -356,7 +359,7 @@ function Body({ head }: { head: ReactNode }) {
 
       <LieuMap
         outing={outing} touched={touched} onTouch={setTouched} onTake={takeSpot} onZone={ROUTES_ENABLED ? searchZone : null}
-        cursor={cursor === null ? null : samples[cursor]} onTrackPoint={profiled ? onTrackPoint : null}
+        cursor={cursor === null ? null : samples[cursor]} onTrackPoint={profiled && profile ? onTrackPoint : null}
       />
 
       {/* Sur téléphone, le profil suit la carte : le point choisi se voit sans que l'un masque l'autre. */}

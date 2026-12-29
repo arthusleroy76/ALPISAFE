@@ -67,13 +67,63 @@ test("au clavier sur le profil, le point choisi apparaît sur la carte", async (
   await expect.poll(async () => (await page.screenshot({ clip })).equals(before)).toBe(true);
 });
 
-test("un appui sur la trace choisit le point du profil, sans proposer un autre lieu", async ({ page }) => {
+test("un clic sur la trace choisit le point du profil, sans proposer un autre lieu", async ({ page }) => {
   await join(page, "ligne-fictive.gpx");
   const { x, y } = await middleOfMap(page);
   await still(page, { x: x - 40, y: y - 40, width: 80, height: 80 });
   await page.mouse.click(x, y);
   await expect(readout(page)).toContainText(/altitude 1\s100\sm/);
   await expect(page.getByRole("button", { name: "Prendre ce point" })).toHaveCount(0);
+});
+
+test("hors de la trace, un autre lieu reste proposé ; un appui sur la trace le retire", async ({ page }) => {
+  await join(page, "ligne-fictive.gpx");
+  const { x, y } = await middleOfMap(page);
+  await still(page, { x: x - 40, y: y - 40, width: 80, height: 80 });
+  await page.mouse.click(x + 200, y);
+  const take = page.getByRole("button", { name: "Prendre ce point" });
+  await expect(take).toBeVisible();
+  await page.mouse.move(x, y);
+  await expect(take).toBeVisible();
+  await page.mouse.click(x, y);
+  await expect(take).toHaveCount(0);
+  await expect(page.getByText(/^Point touché/)).toHaveCount(0);
+});
+
+test("trace de trois points : les flèches et Page haut/bas passent d’un point à l’autre", async ({ page }) => {
+  await join(page, "ligne-fictive.gpx");
+  await slider(page).focus();
+  const press = async (key: string, altitude: RegExp) => {
+    await page.keyboard.press(key);
+    await expect(readout(page)).toContainText(altitude);
+  };
+  await press("Home", /altitude 1\s000\sm/);
+  await press("ArrowRight", /altitude 1\s100\sm/);
+  await press("PageUp", /altitude 1\s200\sm/);
+  await press("ArrowLeft", /altitude 1\s100\sm/);
+  await press("PageDown", /altitude 1\s000\sm/);
+});
+
+test.describe("code du profil introuvable", () => {
+  // Le service worker rendrait le morceau gardé : le refus de la route ne l'atteindrait pas.
+  test.use({ serviceWorkers: "block" });
+
+  test("tant que le profil n’est pas arrivé, un appui sur la trace propose le lieu ; recharger ne parle pas de trace perdue", async ({ page }) => {
+    await page.goto("/fr/preparer");
+    await expect(page.locator(".prep-map")).toHaveAttribute("data-status", "ready");
+    await page.route("**/_next/static/**/*.js", (route) => route.abort());
+    await page.getByText("Importer un GPX").click();
+    await page.getByLabel("Fichier .gpx").setInputFiles("tests/fixtures/ligne-fictive.gpx");
+    const failed = page.getByRole("alert").filter({ hasText: "pas pu se charger" });
+    await expect(failed).toBeVisible();
+    const { x, y } = await middleOfMap(page);
+    await still(page, { x: x - 40, y: y - 40, width: 80, height: 80 });
+    await page.mouse.click(x, y);
+    await expect(page.getByRole("button", { name: "Prendre ce point" })).toBeVisible();
+    await failed.getByRole("button", { name: "Réessayer" }).click();
+    await expect(page.getByRole("button", { name: "Recharger la page" })).toBeVisible();
+    await expect(page.getByText(/Recharger ferme la trace/)).toHaveCount(0);
+  });
 });
 
 test("sans altitude, rien n’est inventé et aucun profil n’est dessiné", async ({ page }) => {
@@ -107,6 +157,18 @@ test("la trace revient avec la sortie ; retirée, ses chiffres partent avec elle
 
 test.describe("sur téléphone", () => {
   test.use({ viewport: { width: 412, height: 839 }, hasTouch: true });
+
+  test("un appui au doigt sur la trace choisit le point du profil", async ({ page }) => {
+    await join(page, "ligne-fictive.gpx");
+    await expect(slider(page)).toBeVisible();
+    await page.locator(".prep-map").scrollIntoViewIfNeeded();
+    const { x, y } = await middleOfMap(page);
+    await still(page, { x: x - 40, y: y - 40, width: 80, height: 80 });
+    await expect(readout(page)).toHaveText("Choisis un point sur le profil.");
+    await page.touchscreen.tap(x, y);
+    await expect(readout(page)).toContainText(/altitude 1\s100\sm/);
+    await expect(page.getByRole("button", { name: "Prendre ce point" })).toHaveCount(0);
+  });
 
   test("le profil se tient sous la carte : les deux se voient ensemble, au doigt", async ({ page }) => {
     await join(page, "ligne-fictive.gpx");
