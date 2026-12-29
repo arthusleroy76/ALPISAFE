@@ -86,7 +86,7 @@ export function keepContact(incoming: SavedOuting, kept: SavedOuting | null | un
   const contact = hasContact(here.rescue) && !hasContact(incoming.prep?.rescue);
   if (!stays.length && !contact) return incoming;
   // Une version sans préparation est d'abord ouverte comme à l'écran, pour garder le départ de sa trace.
-  const next = incoming.prep ? incoming : openInPrep(incoming);
+  const next = openInPrep(incoming);
   const restored = { ...next, prep: { ...next.prep!, ...Object.fromEntries(stays.map((key) => [key, here[key]])) } };
   if (!contact) return restored;
   return setRescue(restored, { ...(restored.prep.rescue ?? here.rescue!), name: here.rescue!.name, phone: here.rescue!.phone });

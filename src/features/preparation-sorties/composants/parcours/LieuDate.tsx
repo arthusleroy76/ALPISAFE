@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { Segmented } from "@/ui/composants/Segmented";
 import type { SavedOuting } from "@/features/preparation-sorties/logique/sortie/saved";
-import { withWhen } from "@/features/preparation-sorties/logique/parcours/draft";
+import { withDays, withWhen } from "@/features/preparation-sorties/logique/parcours/draft";
 import { isDay } from "@/features/preparation-sorties/logique/parcours/prep";
+import { DAYS_MAX, parseDays } from "@/features/preparation-sorties/logique/sortie/details";
 import { fr } from "@/shared/i18n/fr";
 import { useParcours } from "./PrepContext";
 
@@ -15,7 +16,8 @@ const settled = (value: string) => value === "" || (isDay(value) && value >= "20
 
 export function LieuDate({ outing }: { outing: SavedOuting }) {
   const { update } = useParcours();
-  const { date } = outing.details;
+  const { date, days } = outing.details;
+  const wrongDays = parseDays(days) === null;
   const period = outing.prep?.period ?? null;
   const kept = date ? "day" : period ? "period" : "none";
   const written = `${date}|${period?.from ?? ""}|${period?.to ?? ""}`;
@@ -51,6 +53,13 @@ export function LieuDate({ outing }: { outing: SavedOuting }) {
           <div className="field"><label>{t.from}<input type="date" value={draft.from} onChange={(event) => typePeriod(event.target.value, draft.to)} /></label></div>
           <div className="field"><label>{t.to}<input type="date" value={draft.to} min={draft.from} onChange={(event) => typePeriod(draft.from, event.target.value)} /></label></div>
           {draft.from && draft.to && draft.from > draft.to && <p role="alert" className="field-error">{t.order}</p>}
+        </div>
+      )}
+      {/* Déjà noté, il reste visible sans jour choisi : il change l'horaire. */}
+      {((draft.mode === "day" && date) || days.trim()) && (
+        <div className="field">
+          <label>{t.days}<input type="text" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="1" value={days} aria-invalid={wrongDays} aria-describedby={wrongDays ? "prep-days-wrong" : undefined} onChange={(event) => update((now) => withDays(now, event.target.value))} /></label>
+          {wrongDays && <p id="prep-days-wrong" role="alert" className="field-error">{t.daysWrong(DAYS_MAX)}</p>}
         </div>
       )}
       {!date && !period && <p className="hint">{t.empty}</p>}
