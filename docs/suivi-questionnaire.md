@@ -72,7 +72,7 @@ Défauts connus, non corrigés :
 - aucun test du message « Vigicrues coupée » ;
 - un lien de réservation resterait affiché sur la fiche d'un refuge que le catalogue dirait fermé ; aucune fiche n'est dans ce cas le 28/12/2026 ;
 - l'export d'un GPX dont on a choisi le relief ne garde pas les altitudes d'origine ;
-- `/fr/carte/outils` pèse 598,9 Ko de JavaScript pour 600 permis (mesure du 29/12/2026) : le prochain lot qui ajoute du code à cette page devra d'abord l'alléger.
+- `/fr/carte/outils` pèse 600,2 Ko de JavaScript pour 600 permis (mesure du 29/12/2026, arrondie à 600 par le parcours) : le prochain lot qui ajoute du code à cette page devra d'abord l'alléger.
 
 ## Livrables de la mission
 
