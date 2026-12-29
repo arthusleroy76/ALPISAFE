@@ -238,9 +238,9 @@ Fait : fiche de secours et décision finale à l’étape Relire (conception `do
 
 Avis de l’expert montagne rendu et appliqué (`docs/audit/2026-12-29-avis-expert-secours.md`).
 
-Reste : exception à la règle 6 de la politique de sécurité à confirmer par la personne ; relecture des consignes par une personne formée ; essais sur vrai téléphone et vraie imprimante. Le Liechtenstein n’est pas dans le fichier des limites : la fiche y donne le 112 et demande de vérifier.
+Reste : exception à la règle 6 de la politique de sécurité à confirmer par la personne ; relecture des consignes par une personne formée ; essais sur vrai téléphone et vraie imprimante. Le Liechtenstein est nommé (144, avec un doute) à plus de 2 km de la Suisse ; plus près, Vaduz compris, la fiche reste sur la Suisse et le 112.
 
-**Poids de `/fr/hors-ligne`** : 259 Ko pour 260, sans marge. Le menu y précharge parfois la page Sources (28 Ko de plus), ce qui fait échouer un essai de mesure sur quelques-uns ; à régler dans le menu.
+**Poids de `/fr/hors-ligne`** : 259 Ko pour 260, marge d’environ 1 Ko. L’essai raté par moments venait du pied de page, qui préchargeait ses 16 liens quand il passait à l’écran : préchargement coupé sur cette page le 29/12, un parcours le vérifie.
 
 ## Lot 68 : le groupe face à la course (29/12/2026)
 

@@ -22,7 +22,7 @@ export function areaPoints({ prep, main }: SavedOuting): Point[] {
   }
 }
 
-const COUNTRIES = ["france", "suisse", "italie", "autriche", "andorre", "espagne"];
+const COUNTRIES = ["france", "suisse", "italie", "autriche", "andorre", "espagne", "liechtenstein"];
 export const UNKNOWN_ZONE = "inconnu";
 
 /** `perPoint` : les zones de chaque point. Un point hors des pays reconnus le dit au lieu de disparaître. */

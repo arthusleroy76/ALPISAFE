@@ -15,7 +15,7 @@ const sortie = () => ({
 
 const fiche = (page: Page) => page.getByRole("region", { name: "Fiche de secours" });
 const decision = (page: Page) => page.getByRole("region", { name: "Ta décision" });
-const kept = async (page: Page) => (await stored(page))[0] as unknown as { status: string; prep: { rescue?: { name: string; phone: string }; decision?: { choice: string; change: string } } };
+const kept = async (page: Page) => (await stored(page))[0] as unknown as { status: string; prep: { rescue?: { name: string; phone: string; worryAt: string; means: string[] }; decision?: { choice: string; change: string } } };
 const noContact = (text: string) => {
   expect(text).not.toContain(NAME);
   expect(text).not.toContain(PHONE);
@@ -37,7 +37,8 @@ async function note(page: Page) {
   await page.getByLabel("Numéro à prévenir en cas de retard").fill(PHONE);
   await page.getByLabel("Balise ou messager satellite").check();
   await page.getByLabel("Heure à laquelle il doit s’inquiéter").fill("18:00");
-  await expect.poll(async () => (await kept(page)).prep.rescue?.phone).toBe(PHONE);
+  // L'écriture est différée : attendre le dernier champ saisi, pas seulement le numéro, avant de quitter la page.
+  await expect.poll(async () => (await kept(page)).prep.rescue).toMatchObject({ phone: PHONE, means: ["balise"], worryAt: "18:00" });
 }
 
 test("la fiche de secours se saisit, se retrouve au rechargement et se lit sans réseau", async ({ page, context }) => {
