@@ -1,0 +1,8 @@
+/* Le terrain de la trace, à l'étape Conditions, chargé avec lui. */
+.prep-track-terrain { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; min-width: 0; margin-top: 2rem; }
+.prep-track-terrain > * { max-width: 48rem; }
+.prep-track-terrain h2 { font-size: 1.35rem; font-weight: 400; letter-spacing: -.03em; }
+.prep-track-terrain h3 { margin-top: .5rem; font-size: 1rem; font-weight: 600; }
+.prep-track-terrain ul { display: grid; gap: .35rem; margin: 0; padding-left: 1.1rem; }
+.prep-track-terrain details > ul { margin-top: .5rem; }
+.prep-track-terrain summary { min-height: 2.75rem; align-content: center; cursor: pointer; }

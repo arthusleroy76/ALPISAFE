@@ -4,7 +4,7 @@
  */
 import { fr } from "@/shared/i18n/fr";
 import { frAtelier } from "@/shared/i18n/fr-atelier";
-import { describeGlacierChanges, type GlacierChanges, type GlacierData, type InventoryId } from "@/features/climat-glaciers/glacier-changes";
+import { unreadChanges, type GlacierChanges, type InventoryId } from "@/features/climat-glaciers/glacier-zones";
 import type { ParsedGpx } from "@/shared/gpx/types";
 import { isOld, sourceDay, modifiedLabel } from "@/features/itineraires/logique/routes";
 import { parseDays, type Details } from "./details";
@@ -24,7 +24,7 @@ export function buildBriefing({
   details,
   planB,
   madeOn,
-  glaciers,
+  changes = unreadChanges(gpx),
 }: {
   gpx: ParsedGpx;
   rating: Rating;
@@ -32,12 +32,11 @@ export function buildBriefing({
   planB: PlanB;
   /** Jour de fabrication, « AAAA-MM-JJ ». */
   madeOn: string;
-  /** `null` quand les contours n'ont pas (encore) pu être lus, ou hors des zones de glaciers lues : le Briefing le dit, sans en inventer un. */
-  glaciers: GlacierData[] | null;
+  /** La comparaison faite par un écran qui lit les contours (`describeGlacierChanges`). Sans elle, la réponse est « non lu » ou « hors zone ». */
+  changes?: GlacierChanges;
 }): Briefing {
   const thisYear = Number(madeOn.slice(0, 4));
   const shown = describeRating(rating, thisYear);
-  const changes = describeGlacierChanges(gpx, glaciers);
 
   const toVerify: string[] = [];
   if (!rating.grade.trim()) toVerify.push(fr.sheet.verify.noRating);

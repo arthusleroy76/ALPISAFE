@@ -2,7 +2,7 @@ import { buildSynthesis } from "@/features/preparation-sorties/logique/sortie/sy
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ACTIVE_DIRECTION, getDirection } from "@/ui/styles/tokens";
-import { SWISS_INVENTORY, type GlacierData } from "@/features/climat-glaciers/glacier-changes";
+import { describeGlacierChanges, SWISS_INVENTORY, type GlacierData } from "@/features/climat-glaciers/glacier-changes";
 import { parseGpx } from "@/shared/gpx/parse";
 import type { RouteOrigin } from "@/shared/gpx/types";
 import { checkpointsFromFile } from "@/features/preparation-sorties/logique/sortie/checkpoints";
@@ -10,6 +10,7 @@ import { EMPTY_DETAILS } from "@/features/preparation-sorties/logique/sortie/det
 import { buildGpx, fileSlug } from "@/features/preparation-sorties/logique/sortie/export-gpx";
 import { EMPTY_RATING } from "@/features/preparation-sorties/logique/sortie/rating";
 import { DEFAULT_TIMING } from "@/features/preparation-sorties/logique/sortie/schedule";
+import { synthesisHtml } from "@/features/preparation-sorties/logique/sortie/sheet-synthesis";
 import { buildSheet, type SheetInput } from "@/features/preparation-sorties/logique/sortie/sheet";
 import { EMPTY_PLAN_B } from "@/features/preparation-sorties/logique/sortie/turnaround";
 import { ROUTES_WARNING } from "@/features/itineraires/logique/warning";
@@ -133,7 +134,7 @@ describe("fiche avec la synthèse : ce qu'elle ne reprend pas", () => {
   const sentence = "Parkings, transports, routes et zones protégées ne sont pas repris sur cette fiche : vérifie-les avant de partir.";
 
   it("le dit une fois, près de la note de la synthèse ; rien sans synthèse", () => {
-    const text = read(buildSheet({ ...input, synthesis }));
+    const text = read(buildSheet({ ...input, synthesisSection: synthesisHtml(synthesis) }));
     expect(text.split(sentence)).toHaveLength(2);
     expect(text.indexOf(sentence) - text.indexOf("redemande les infos le jour du départ")).toBeLessThan(100);
     expect(read(buildSheet(input))).not.toContain(sentence);
@@ -196,7 +197,7 @@ describe("fiche de préparation", () => {
     expect(text).toContain("Arrivée estimée vers 10 h 00");
     expect(text).toContain("Col fictif");
     expect(text).toContain("vers 9 h 15");
-    expect(text).toContain("L’horaire estimé atteint ou dépasse ta limite");
+    expect(text).toContain("La durée la plus longue de l’horaire estimé atteint ou dépasse ta limite");
     expect(text).toContain("Non coté");
     expect(text).toContain("Estimation, pas une promesse");
     expect(text).toContain("AlpiSafe n’a vérifié ni la météo, ni le bulletin d’avalanche");
@@ -375,17 +376,17 @@ describe("« Ce qui a changé »", () => {
     expect(text).toContain("AlpiSafe ne lit que les contours des glaciers de Suisse et du Haut-Adige");
   });
   it("dans le cadre suisse des glaciers sans fichiers lus, dit que les contours n'ont pas pu être lus", () => {
-    const text = read(buildSheet({ ...base, glaciers: null }));
+    const text = read(buildSheet({ ...base }));
     expect(text).toContain("Les contours n’ont pas pu être lus");
   });
   it("dans le cadre suisse des glaciers sans glacier à 2 km, le dit sans rien d'autre", () => {
     const glaciers: GlacierData = { inventory: SWISS_INVENTORY, old: [{ id: "Z9", geometry: faraway }], new: [], fronts: {} };
-    const text = read(buildSheet({ ...base, glaciers: [glaciers] }));
+    const text = read(buildSheet({ ...base, glacierChanges: describeGlacierChanges(base.gpx, [glaciers]) }));
     expect(text).toContain("Aucun glacier à 2 km ou moins");
   });
   it("donne la ligne d'un glacier apparié à 2 km ou moins, avec les phrases de source et de prudence", () => {
     const glaciers: GlacierData = { inventory: SWISS_INVENTORY, old: [{ id: "Z9", geometry: nearby }], new: [{ id: "Z9", name: "Glacier Fictif", areaKm2: 0.5, geometry: nearby }], fronts: {} };
-    const text = read(buildSheet({ ...base, glaciers: [glaciers] }));
+    const text = read(buildSheet({ ...base, glacierChanges: describeGlacierChanges(base.gpx, [glaciers]) }));
     expect(text).toMatch(/Glacier Fictif : 1973 \d,\d km², 2023 0,5 km²/);
     expect(text).toContain("GLAMOS");
     expect(text).toContain("Un contour ne dit rien du passage praticable aujourd’hui");

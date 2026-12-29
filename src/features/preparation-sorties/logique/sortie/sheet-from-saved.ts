@@ -12,7 +12,7 @@ function localDateOf(iso: string): string {
 
 /**
  * Rejoue la fiche d'une sortie gardée sur l'appareil, sans réseau : tout vient d'IndexedDB (`outing-store.ts`),
- * rien n'est demandé à un fournisseur. `glaciers` reste `null` : « Ce qui a changé » n'a jamais été calculé
+ * rien n'est demandé à un fournisseur. Sans `glacierChanges` : « Ce qui a changé » n'est pas calculé
  * hors ligne, il le dit déjà lui-même (voir `buildSheet`).
  */
 export function sheetFromSaved(outing: SavedOuting, { includeNames }: { includeNames: boolean }): SheetFromSaved {
@@ -40,7 +40,6 @@ export function sheetFromSaved(outing: SavedOuting, { includeNames }: { includeN
       huts: outing.huts,
       nights: outing.nights,
       dayStarts: outing.dayStarts,
-      glaciers: null,
     };
     return { status: "ok", html: buildSheet(input) };
   } catch {

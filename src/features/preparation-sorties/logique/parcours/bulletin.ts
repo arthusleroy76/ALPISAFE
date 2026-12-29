@@ -6,10 +6,10 @@ import type { Bra } from "@/features/meteo-avalanches/avalanches/logique/bra";
 import { ASPECTS, bulletinAt, bulletinState, LEVELS, PROBLEMS, type Bulletin, type Level } from "@/features/meteo-avalanches/avalanches/logique/common";
 import { number, record, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 
-export const BULLETIN_SERVICES = ["slf", "euregio", "france"] as const;
+export const BULLETIN_SERVICES = ["slf", "euregio", "france", "aineva", "aran"] as const;
 export type BulletinService = (typeof BULLETIN_SERVICES)[number];
 /** L'heure locale du massif, celle dans laquelle chaque service écrit. */
-export const BULLETIN_ZONES: Record<BulletinService, string> = { slf: "Europe/Zurich", euregio: "Europe/Rome", france: "Europe/Paris" };
+export const BULLETIN_ZONES: Record<BulletinService, string> = { slf: "Europe/Zurich", euregio: "Europe/Rome", france: "Europe/Paris", aineva: "Europe/Rome", aran: "Europe/Madrid" };
 
 const PERIODS = ["all_day", "earlier", "later"] as const;
 type Period = (typeof PERIODS)[number];
@@ -88,14 +88,18 @@ export function readBulletins(value: unknown): Bulletins {
 }
 
 /** `null` : aucun bulletin pour ce point, ou un bulletin expiré. Un extrait vide ressemblerait à une absence de danger. */
-export function extractAt(service: "slf" | "euregio", bulletins: Bulletin[], point: Point, now: number): BulletinExtract | null {
+export function extractAt(
+  service: Exclude<BulletinService, "france">, bulletins: Bulletin[], point: Point, now: number,
+  /** Les producteurs à citer, quand le bulletin ne les nomme pas lui-même (AINEVA). */
+  authors?: string[],
+): BulletinExtract | null {
   const bulletin = bulletinAt(bulletins, point);
   if (!bulletin || bulletinState(bulletin, now) === "expire") return null;
   return readExtract({
     ...bulletin,
     service,
     zone: bulletin.regions.join(", "),
-    authors: bulletin.attribution?.map(({ name }) => name),
+    authors: authors ?? bulletin.attribution?.map(({ name }) => name),
     place: pointKey(point),
     readAt: now,
     aspects: [],

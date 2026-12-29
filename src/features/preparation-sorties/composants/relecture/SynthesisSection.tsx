@@ -1,11 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { Disclosure, headingId, Toc, useNearbyRubrics, type SynthesisNearby } from "./SynthesisRubrics";
 import type { Passage } from "@/features/meteo-avalanches/meteo/composants/WeatherPanel";
-import type { Avalanche } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
+import type { Avalanche, ItalyAran } from "@/features/meteo-avalanches/avalanches/composants/useAvalanche";
 import type { FrenchAvalanche } from "@/features/meteo-avalanches/avalanches/composants/useFrenchAvalanche";
 import { ObservationEntry } from "@/features/communaute/composants/ObservationEntry";
 import { useNow } from "@/shared/hooks/useNow";
@@ -19,6 +19,7 @@ import { passageForecast } from "@/features/meteo-avalanches/meteo/logique/passa
 import { buildBriefing } from "@/features/preparation-sorties/logique/sortie/briefing";
 import { braEntry, buildSynthesis, eawsEntry, type AvalancheEntry, type Synthesis, type SynthesisInput, type WebcamsInput } from "@/features/preparation-sorties/logique/sortie/synthesis";
 import { synthesisTexts } from "@/shared/i18n/synthesis";
+import { askItalyAran, italyAranEntries } from "@/features/preparation-sorties/logique/sortie/synthesis-italy";
 import { aspectsUnderTrack, type AspectsUnderTrack } from "@/features/preparation-sorties/donnees/track-aspects";
 import { providers, waterAvailable } from "@/shared/providers";
 import { askedPoint } from "@/features/webcams/logique/webcams";
@@ -55,17 +56,39 @@ export type SynthesisSources = {
   weather: Weather;
   avalanche: Avalanche;
   euregio: Avalanche;
+  italyAran: ItalyAran;
   french: FrenchAvalanche | null;
   webcams: Webcams | null;
   passage: Passage | null;
 };
 
+const findItalyAran = async (at: { lat: number; lng: number }) => (await import("@/features/meteo-avalanches/avalanches/donnees/italy-aran-at")).findCoverage(at);
+
+/** Les zones gardées sous la trace. Leur lecteur n'est chargé que s'il y en a : la carte est à son plafond de poids. */
+type ZoneLines = SynthesisInput["avalanche"]["zones"];
+function useZoneSentences(track: LoadedTrack | null, outing: Outing, now: number): ZoneLines {
+  const [said, setSaid] = useState<{ prep: Outing["prep"]; track: LoadedTrack; lines: NonNullable<ZoneLines> } | null>(null);
+  const { prep, details } = outing;
+  useEffect(() => {
+    if (!track || !prep?.zones) return;
+    let live = true;
+    void import("@/features/preparation-sorties/logique/parcours/zones").then(
+      ({ keptZones, zoneSentence, zoneStanding }) => live && setSaid({ prep, track, lines: keptZones({ main: track, details, prep }).map((zone) => ({ text: zoneSentence(zone, details.date, now), standing: zoneStanding(zone, details.date, now) })) }),
+      () => live && setSaid({ prep, track, lines: [{ text: synthesisTexts.zonesNotLoaded, standing: "missing" }] }),
+    );
+    return () => { live = false; };
+  }, [track, prep, details, now]);
+  return said && said.prep === prep && said.track === track ? said.lines : undefined;
+}
+
 /** Ce que la synthèse sait, calculé depuis les demandes déjà reçues : la fiche imprimable le reprend tel quel. */
 export function useSynthesis(track: LoadedTrack | null, outing: Outing, sources: SynthesisSources | null, aspects: AspectsUnderTrack | null): Synthesis | null {
   const now = useNow();
-  const { weather, avalanche, euregio, french, webcams, passage } = sources ?? ({} as Partial<SynthesisSources>);
+  const { weather, avalanche, euregio, italyAran, french, webcams, passage } = sources ?? ({} as Partial<SynthesisSources>);
   const start = track?.gpx.segments[0]?.points[0];
   const here = useMemo(() => (start ? { lat: start.lat, lng: start.lon } : null), [start]);
+
+  const zones = useZoneSentences(track, outing, now);
 
   return useMemo(() => {
     if (!track) return null;
@@ -93,6 +116,12 @@ export function useSynthesis(track: LoadedTrack | null, outing: Outing, sources:
       if (found) entries.push(eawsEntry(found, name, Math.max(now, source.shown.receivedAt), zone));
       else withoutBulletin.push(name);
     }
+    if (italyAran && here) {
+      const found = italyAranEntries(italyAran, here, now);
+      entries.push(...found.entries);
+      withoutBulletin.push(...found.withoutBulletin);
+      unreachable.push(...found.unreachable);
+    }
     if (french?.answer) {
       if (french.answer.status === "ok" && french.answer.bulletin) entries.push(braEntry(french.answer.bulletin, Math.max(now, french.answer.receivedAt)));
       else if (french.answer.status === "failed") unreachable.push("Météo-France");
@@ -107,16 +136,19 @@ export function useSynthesis(track: LoadedTrack | null, outing: Outing, sources:
         ? { step: "found", count: search.webcams.length, total: search.total, receivedAt: search.receivedAt, latestImage: search.webcams.reduce<number | null>((latest, cam) => (cam.updatedAt !== null && (latest === null || cam.updatedAt > latest) ? cam.updatedAt : latest), null) }
         : search?.step === "failed" ? { step: "failed" } : search?.step === "busy" ? { step: "busy" } : search?.step === "outside" ? { step: "outside" } : { step: "not-loaded" };
 
-    const { toVerify } = buildBriefing({ gpx: track.gpx, rating: outing.rating, details: outing.details, planB: outing.planB, madeOn: today(), glaciers: null });
+    const { toVerify } = buildBriefing({ gpx: track.gpx, rating: outing.rating, details: outing.details, planB: outing.planB, madeOn: today() });
     return buildSynthesis({
       gpx: track.gpx, now,
       available: { weather: providers.weather.enabled && !!weather, webcams: !!webcams },
       weather: weatherInput,
-      avalanche: { entries, withoutBulletin, unreachable, frenchMassifMissing: !!french && french.massif === null },
+      avalanche: {
+        entries, withoutBulletin, unreachable, frenchMassifMissing: !!french && french.massif === null,
+        zones,
+      },
       aspects: aspects ?? { status: "unknown" },
       huts: outing.huts, webcams: webcamsInput, toVerify,
     });
-  }, [weather, avalanche, euregio, french, webcams, passage, track, outing.rating, outing.details, outing.planB, outing.huts, aspects, now, here]);
+  }, [weather, avalanche, euregio, italyAran, french, webcams, passage, track, outing.rating, outing.details, outing.planB, outing.huts, zones, aspects, now, here]);
 }
 
 /** Le bloc de tête de « Préparer » : ce qu'AlpiSafe sait de la sortie, source et date par ligne, et ce qu'il ne sait pas. */
@@ -155,6 +187,7 @@ export function SynthesisSection({ track, synthesis, sources, outing, nearby, on
         }
         if (providers.avalanche.enabled) asks.push(sources.avalanche.ask());
         if (providers.euregio.enabled) asks.push(sources.euregio.ask());
+        if (providers.aineva.enabled || providers.aran.enabled) asks.push(askItalyAran(at, sources.italyAran, findItalyAran, { aineva: providers.aineva.enabled, aran: providers.aran.enabled }));
         if (sources.french && sources.french.massif !== null) asks.push(sources.french.ask(moved ? at : undefined));
         if (sources.webcams) asks.push(sources.webcams.find(at));
       }

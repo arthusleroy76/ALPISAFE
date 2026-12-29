@@ -2,10 +2,12 @@ import { CHECKPOINT_NAME_MAX, type Checkpoint } from "./checkpoints";
 import { readItems, type Item } from "./checklist";
 import { readDetails, type Details } from "./details";
 import { readStatus, type OutingStatus } from "./status";
+import { withGroup } from "@/features/preparation-sorties/logique/groupe/group";
 import { readHuts, type KeptHut } from "./huts";
 import { readNights, readStarts } from "./stages";
 import { isDay, NOTE_MAX, readPrep, type Prep } from "@/features/preparation-sorties/logique/parcours/prep";
 import { readLines, type Line } from "./pack";
+import { readReport, type Report } from "./report";
 import { ACTIVITIES, EMPTY_RATING, GRADE_MAX, scaleOf, SOURCE_MAX, YEAR_MAX, type ActivityId, type Rating, type TrackRating } from "./rating";
 import { DEFAULT_TIMING, type Timing } from "./schedule";
 import type { TrackPrep } from "./swap";
@@ -14,8 +16,8 @@ import { EMPTY_PLAN_B, PLAN_B_NOTE_MAX, type PlanB } from "./turnaround";
 export const SAVED_VERSION = 1;
 export const TITLE_MAX = 120;
 
-/** Le jour où la course a été faite, et ce que la personne en retient. */
-export type Done = { on: string; note: string };
+/** Le jour où la course a été faite, ce que la personne en retient et, si elle l'écrit, son compte rendu. */
+export type Done = { on: string; note: string; report?: Report };
 
 /** Une sortie gardée sur l'appareil : ses fichiers GPX s'il y en a et ce que la personne a saisi. */
 export type SavedOuting = {
@@ -27,6 +29,8 @@ export type SavedOuting = {
   status: OutingStatus;
   /** `null` : jamais dite faite. La note reste quand la sortie ne l'est finalement pas. */
   done: Done | null;
+  /** La sortie faite dont celle-ci repart, pour rappeler ce qui en a été retenu. */
+  from?: string;
   /** `null` : brouillon du parcours « Préparer », sans tracé. */
   main: { fileName: string; text: string; demo: boolean } | null;
   /** `prep` et `demo` : présents quand la variante a déjà été le plan principal. `rating` : sa cotation. */
@@ -73,8 +77,9 @@ const readCount = (value: unknown) => (Number.isInteger(value) && (value as numb
 const readCheckpoints = (value: unknown) => (Array.isArray(value) ? value.flatMap(readCheckpoint) : []);
 
 function readDone(value: unknown): Done | null {
-  const { on, note } = node(value);
-  return isDay(on) ? { on, note: text(note, NOTE_MAX) } : null;
+  const { on, note, report } = node(value);
+  const found = readReport(report);
+  return isDay(on) ? { on, note: text(note, NOTE_MAX), ...(found && { report: found }) } : null;
 }
 
 function readTrackRating(value: unknown, activity: ActivityId | ""): TrackRating {
@@ -115,7 +120,7 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
   const status = readStatus(data.status);
   const checkpoints = readCheckpoints(data.checkpoints);
   const planB = data.planB && typeof data.planB === "object" ? node(data.planB) : null;
-  return {
+  const outing: SavedOuting = {
     version: SAVED_VERSION,
     id: data.id,
     savedAt: data.savedAt,
@@ -123,6 +128,7 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     // Faite sans jour lisible : la question est reposée à la personne.
     status: status === "faite" && !done ? "preparation" : status,
     done,
+    ...(isText(data.from) && data.from && { from: data.from }),
     main: track,
     variant: readVariant(data.variant, rating.activity),
     timing: readTiming(data.timing),
@@ -139,4 +145,6 @@ export function readSavedOuting(value: unknown): SavedOuting | null {
     dayStarts: readStarts(data.dayStarts),
     prep,
   };
+  // Des réponses sans prénom dans le groupe ne s'attachent à personne.
+  return withGroup(outing);
 }

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRefuges } from "@/features/refuges/composants/useRefuges";
 import { Segmented } from "@/ui/composants/Segmented";
+import { LazyGroupBlock } from "@/features/preparation-sorties/composants/groupe/LazyGroupBlock";
 import { countDone } from "@/features/preparation-sorties/logique/sortie/checklist";
 import { addParticipant, PARTICIPANT_NAME_MAX } from "@/features/preparation-sorties/logique/sortie/details";
 import { removePerson } from "@/features/preparation-sorties/logique/sortie/party-check";
@@ -26,6 +27,7 @@ import { useParcours, useStepVisit } from "./PrepContext";
 import { Reasons } from "./Reasons";
 import type { MapMark } from "./usePrepMap";
 import { useTrackRead } from "./useTrack";
+import "./nearby.css";
 
 /** À la demande : le catalogue ne pèse pas sur les autres étapes. */
 const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalogue/CorridorHuts"));
@@ -177,6 +179,7 @@ function Line({ outing, area, nearby }: { outing: SavedOuting; area: HutArea | n
           </ul>
         )}
         <AddLine label={t.person} button={t.addPerson} max={PARTICIPANT_NAME_MAX} onAdd={(name) => people((details) => ({ ...details, participants: addParticipant(details.participants, name) }))} />
+        <LazyGroupBlock outing={outing} />
       </li>
     </ol>
   );

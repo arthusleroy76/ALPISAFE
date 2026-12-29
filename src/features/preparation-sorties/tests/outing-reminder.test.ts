@@ -38,6 +38,9 @@ describe("rappel par activité et saison", () => {
     expect(showsAvalanche("ski", "ete-automne")).toBe(true);
     expect(showsAvalanche("randonnee", "hiver")).toBe(true);
     expect(showsAvalanche("alpinisme", "printemps")).toBe(true);
+    // Avis montagne du 28/12/2026 : le risque existe aussi l'été après le mauvais temps, et en randonnée au printemps.
+    expect(showsAvalanche("alpinisme", "ete-automne")).toBe(true);
+    expect(showsAvalanche("randonnee", "printemps")).toBe(true);
     expect(showsAvalanche("randonnee", "ete-automne")).toBe(false);
     expect(showsAvalanche("escalade", "hiver")).toBe(false);
     expect(showsAvalanche("", "hiver")).toBe(false);

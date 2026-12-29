@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { checkStep, uncheckStep } from "@/features/preparation-sorties/logique/parcours/draft";
@@ -11,10 +12,14 @@ import { ShareProgramme } from "@/features/programme/composants/ShareProgramme";
 import { Gate } from "@/features/preparation-sorties/composants/parcours/Gate";
 import { useParcours, useStepVisit } from "@/features/preparation-sorties/composants/parcours/PrepContext";
 import { reviewOf, ReviewSheet } from "./ReviewSheet";
+import { DecisionBlock } from "./DecisionBlock";
+import { LazyRescueForm } from "@/features/preparation-sorties/composants/secours/LazyRescueForm";
 import { RouteRatings } from "@/features/preparation-sorties/composants/parcours/RouteRatings";
 import { RouteSourceBlock } from "@/features/preparation-sorties/composants/parcours/RouteSourceBlock";
 
 const t = fr.prepare.review;
+/** Sans réseau, le morceau peut manquer : la relecture reste entière sans ce rappel. */
+const Recalled = dynamic(() => import("@/features/carnet/composants/Recalled").catch(() => ({ default: () => null })), { loading: () => null });
 
 function Remove() {
   const { remove } = useParcours();
@@ -55,6 +60,7 @@ function Body() {
   }
   return (
     <>
+      {outing.status !== "faite" && <Recalled outing={outing} />}
       <ReviewSheet
         outing={outing}
         review={review}
@@ -62,6 +68,9 @@ function Body() {
           id,
           rename: (title) => update((current) => ({ ...current, title })),
           check: (step, done) => update((current) => (done ? checkStep(current, step, Date.now()) : uncheckStep(current, step))),
+          rescueForm: <LazyRescueForm />,
+          // Une sortie faite ou annulée garde l'affichage habituel.
+          decision: outing.status !== "faite" && outing.status !== "annulee" && <DecisionBlock />,
         }}
       />
       <RouteRatings outing={outing} credit />
