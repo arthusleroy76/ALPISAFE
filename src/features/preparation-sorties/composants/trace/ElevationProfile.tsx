@@ -60,7 +60,7 @@ export function ElevationProfile({ samples, cursor, onCursor, relief = false, de
   };
   const readout = selected
     ? `${formatDistance(selected.d)} · ${selected.ele === null ? "altitude absente" : `altitude ${formatElevation(selected.ele)}`}${steepAtCursor ? ` · ${formatGradient(steepAtCursor.percent)}` : ""}`
-    : "Choisis un point sur le profil.";
+    : "Choisis un point du profil.";
   const rows = Array.from({ length: 13 }, (_, i) => samples[indexAtDistance(samples, (total * i) / 12)]);
 
   const legendAndTable = (

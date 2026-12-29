@@ -164,7 +164,7 @@ test.describe("sur téléphone", () => {
     await page.locator(".prep-map").scrollIntoViewIfNeeded();
     const { x, y } = await middleOfMap(page);
     await still(page, { x: x - 40, y: y - 40, width: 80, height: 80 });
-    await expect(readout(page)).toHaveText("Choisis un point sur le profil.");
+    await expect(readout(page)).toHaveText("Choisis un point du profil.");
     await page.touchscreen.tap(x, y);
     await expect(readout(page)).toContainText(/altitude 1\s100\sm/);
     await expect(page.getByRole("button", { name: "Prendre ce point" })).toHaveCount(0);
