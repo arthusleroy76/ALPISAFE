@@ -54,7 +54,7 @@ export function FrostResult({ series, askedAt, askedElevation, typed = false }: 
         </table>
       </div>
       <p>{t.summary72(below72, known72)}</p>
-      <p>{t.summaryDays(coldDays, knownDays)}</p>
+      <p>{knownDays === 0 ? t.summaryDaysUnknown : t.summaryDays(coldDays, knownDays)}</p>
       <p className="hint">{t.asked(formatMoment(now, ZONE))}</p>
     </div>
   );

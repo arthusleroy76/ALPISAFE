@@ -80,6 +80,7 @@ export const observedTexts = {
   none: (from: number) => `Rien de publié à moins de 25 km de ce point dans cette source depuis le ${since(from)}. ${nothingSaid}`,
   noneInRegion: (area: string, from: number) => `Rien de publié par le service (${area}) dans cette source depuis le ${since(from)}. ${nothingSaid}`,
   noneRecent: `Rien de publié ces 7 derniers jours à moins de 25 km dans cette source. ${nothingSaid}`,
+  dropped: (count: number) => `${count} signalement${count > 1 ? "s" : ""} sans position ou sans date lisible n${count > 1 ? "e sont" : "'est"} pas montré${count > 1 ? "s" : ""}.`,
   older: (count: number, from: number) => `Plus anciennes, depuis le ${since(from)} (${count})`,
   received: (at: number) => `Liste lue le ${day.format(at)} à ${hour.format(at)} (heure d’Europe centrale).`,
   source: "Source :",

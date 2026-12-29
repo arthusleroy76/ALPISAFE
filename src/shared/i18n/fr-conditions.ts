@@ -115,6 +115,7 @@ export const frConditions = {
     incomplete: "Valeurs manquantes dans cette tranche.",
     summary72: (below: number, known: number) => `Sur les 72 dernières heures du modèle : ${below} heures sous 0 °C sur ${known} heures connues.`,
     summaryDays: (days: number, total: number) => `Tranches de 24 h où le maximum du modèle reste sous 0 °C : ${days} sur ${total}.`,
+    summaryDaysUnknown: "Aucune tranche de 24 h n’a de maximum connu sur ces sept jours.",
     asked: (moment: string) => `Calculé le ${moment} (heure de Paris), modèle DWD ICON d’Open-Meteo, valeurs arrondies. Une maille de plusieurs kilomètres, pas une cascade ni un versant précis.`,
     limitsTitle: "Ce que ce repère ne dit pas",
     limits: [

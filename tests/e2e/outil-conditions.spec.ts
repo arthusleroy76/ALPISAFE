@@ -277,6 +277,24 @@ test("repère de gel : une tranche sans donnée ne compte ni comme froide ni dan
   await expect(result).toContainText("Tranches de 24 h où le maximum du modèle reste sous 0 °C : 0 sur 6.");
 });
 
+test("repère de gel : aucune tranche connue, le total ne s'écrit pas « 0 sur 0 »", async ({ page }) => {
+  await page.route("https://api.open-meteo.com/**", (route) => {
+    const url = new URL(route.request().url());
+    if (!url.searchParams.has("past_days")) return route.fallback();
+    const end = Math.floor(Date.now() / 3_600_000) * 3600 + 24 * 3600;
+    const times = Array.from({ length: 192 }, (_, i) => end - (192 - i) * 3600);
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { elevation: 2150, hourly_units: { time: "unixtime", temperature_2m: "°C" }, hourly: { time: times, temperature_2m: times.map(() => null) } },
+    });
+  });
+  await chooseStart(page);
+  await page.getByRole("button", { name: "Calculer le repère de gel" }).click();
+  const result = page.getByTestId("frost-result");
+  await expect(result).toContainText("Aucune tranche de 24 h n’a de maximum connu sur ces sept jours.");
+  await expect(result).not.toContainText("sur 0.");
+});
+
 test("repère de gel : service occupé ou en panne, aucun repère inventé", async ({ page, network }) => {
   await chooseStart(page);
   // La météo est une page du site : plus un onglet des outils de la carte.
@@ -375,6 +393,16 @@ test("en Autriche, une panne se dit avec la bonne préposition, et l'arrivée de
   await search(page);
   await expect(page.getByTestId("hydro-failed-at")).toContainText("Aucune réponse lisible du service hydrographique autrichien");
   await expect(page.getByTestId("hydro-section").getByRole("status")).toHaveText("Réponses affichées ci-dessous. Sans réponse : Autriche.");
+});
+
+test("en Suisse : la hauteur n'est jamais montrée, son absence ne redit pas la note du débit manquant", async ({ page }) => {
+  await relays(page, { ch: { json: abroad({}) } });
+  await chooseAbroad(page, 46.02, 7.75);
+  await search(page);
+  const swiss = page.getByTestId("hydro-list-ch");
+  await expect(swiss).toContainText("débit seul");
+  await expect(swiss).toContainText("3,58 m³/s");
+  await expect(swiss).not.toContainText("ne veut pas dire une eau basse");
 });
 
 test("en Suisse : débit seul, et pourquoi ; unité non établie : aucune valeur", async ({ page }) => {

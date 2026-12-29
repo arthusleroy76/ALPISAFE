@@ -37,7 +37,8 @@ export const frTerrain = {
   sourceName: { ign: "IGN, BD TOPO®", suisse: "GLAMOS, inventaire suisse", "haut-adige": "province de Bolzano, inventaire du Haut-Adige" },
   outline: (source: "ign" | "suisse" | "haut-adige", year: number | null) => {
     if (source === "ign") return `IGN, BD TOPO®, ${year ? `fiche modifiée en ${year}, ` : ""}année du relevé non publiée`;
-    return `${source === "suisse" ? `GLAMOS, relevé en ${year}` : "province de Bolzano, relevé en 2016 et 2017"}, contour simplifié à 25 m`;
+    if (source === "haut-adige") return "province de Bolzano, relevé en 2016 et 2017, contour simplifié à 25 m";
+    return `GLAMOS, ${year ? `relevé en ${year}` : "année du relevé inconnue"}, contour simplifié à 25 m`;
   },
   contour: (source: "ign" | "suisse" | "haut-adige") => (source === "ign" ? "un contour de glacier ou de névé" : "un contour de glacier"),
   crossed: (contour: string, name: string, outline: string, where: string, total: string) => `Ta trace traverse ${contour}${name ? `, ${name}` : ""} (${outline}) : ${where}, ${total} au total.`,

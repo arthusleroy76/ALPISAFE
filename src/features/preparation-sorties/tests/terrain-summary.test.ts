@@ -21,6 +21,6 @@ describe("résumé du terrain pour Relire, hors ligne et le papier", () => {
   });
   it("sans année gardée, ne l'invente pas", () => {
     const summary = terrainSummary(relief({ glaciers: { ...relief().glaciers, crossed: [{ fromM: 500, toM: 900, name: "Glacier Suisse", source: "suisse", year: null }] } }), "");
-    expect(summary).toContain("Glacier Suisse (GLAMOS, relevé en null, contour simplifié à 25 m)");
+    expect(summary).toContain("Glacier Suisse (GLAMOS, année du relevé inconnue, contour simplifié à 25 m)");
   });
 });

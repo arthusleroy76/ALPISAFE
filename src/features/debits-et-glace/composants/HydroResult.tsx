@@ -58,7 +58,8 @@ function CountryResult({ country, answer, nowSeconds }: CountryAnswer & { nowSec
     return <div className="stack" data-testid={`hydro-failed-${country}`}><p role="alert" className="notice notice-warn">{t.failed(from)}</p>{flowOnly}<OfficialSite country={country} /></div>;
   }
   const creditLink = country === "ch" || country === "at" ? t.creditLinks[country] : null;
-  const missingAbroad = country !== "fr" && answer.stations.some((station) => !station.height || !station.flow);
+  // En Suisse, la hauteur n'est jamais montrée (débit seul, déjà dit par `swissFlowOnly`) : seul un débit manquant compte ici.
+  const missingAbroad = country === "ch" ? answer.stations.some((station) => !station.flow) : country !== "fr" && answer.stations.some((station) => !station.height || !station.flow);
   return (
     <div className="stack" data-testid={`hydro-list-${country}`}>
       <h4>{t.listTitle(name)}</h4>
