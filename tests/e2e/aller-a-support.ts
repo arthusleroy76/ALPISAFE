@@ -183,10 +183,10 @@ export function allerAScenarios() {
     await expect(box(page)).toHaveCount(0);
   });
 
-  test("l’ancienne carte n’est plus proposée : « raquettes » mène à la préparation, « parking » à rien", async ({ page }) => {
+  test("l’ancienne carte n’est plus proposée : « raquettes » mène à la préparation, « pentes » à rien", async ({ page }) => {
     await visit(page);
     await opener(page).click();
-    await field(page).fill("parking");
+    await field(page).fill("pentes");
     await expect(options(page)).toHaveCount(0);
     await field(page).fill("raquettes");
     await expect(options(page)).toHaveText(["Préparer une sortie"]);
