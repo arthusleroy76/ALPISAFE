@@ -1,5 +1,30 @@
-import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createProviders } from "@/shared/providers";
+
+describe("réglages transmis au registre", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("transmet chaque réglage lu, sous son propre nom", () => {
+    const source = readFileSync("src/shared/providers/index.ts", "utf8");
+    const read = new Set([...source.matchAll(/(?<!process\.)\benv\.(NEXT_PUBLIC_\w+)/g)].map(([, name]) => name));
+    const passed = [...source.matchAll(/^ {2}(NEXT_PUBLIC_\w+): process\.env\.(NEXT_PUBLIC_\w+),$/gm)];
+    expect(passed.filter(([, name, from]) => name !== from)).toEqual([]);
+    expect(passed.map(([, name]) => name).sort()).toEqual([...read].sort());
+  });
+
+  it("coupe vraiment les stations de neige, les zones et les tracés officiels", async () => {
+    for (const name of ["SLF_SNOW", "MF_NIVO", "APICARTO", "SWISS_ZONES", "PACA_ROUTES", "HG_ROUTES", "NAVARRE_ROUTES"]) vi.stubEnv(`NEXT_PUBLIC_${name}_URL`, "off");
+    vi.resetModules();
+    const { providers } = await import("@/shared/providers");
+    const { snowStations, nivoFr, zones, routes } = providers;
+    expect([snowStations, nivoFr, zones.fr, zones.ch, routes.paca, routes.hg, routes.nav].map((source) => source?.enabled)).toEqual(Array(7).fill(false));
+    expect(routes.ch.enabled).toBe(true);
+  });
+});
 
 describe("createProviders", () => {
   it("fonctionne sans aucune clé, avec l'IGN ouvert et le relief par défaut", () => {

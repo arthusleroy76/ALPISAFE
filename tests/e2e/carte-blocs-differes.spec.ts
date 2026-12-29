@@ -16,20 +16,23 @@ const BLOCKS = {
   itineraires: { name: "Recherche dans la zone", open: searchZone, ready: "Activité" },
 };
 
+/** L’alerte du bloc, au premier comme au second échec. La recherche d’itinéraires, lancée réseau coupé, garde la sienne. */
+const NOT_LOADED = /Ce bloc n’a (toujours )?pas pu se charger/;
+
 for (const { name, open, ready } of Object.values(BLOCKS)) {
   test(`${name} : un morceau introuvable est dit, puis « Réessayer » l’affiche et y place le clavier`, async ({ page }) => {
     await openMap(page);
     await page.route("**/_next/static/**/*.js", (route) => route.abort());
     await open(page);
     const panel = page.getByRole("tabpanel");
-    await expect(panel.getByRole("alert").filter({ hasText: "n’a pas pu se charger" })).toBeVisible();
+    await expect(panel.getByRole("alert").filter({ hasText: NOT_LOADED })).toBeVisible();
     await panel.getByRole("button", { name: "Réessayer" }).click();
     // Second échec : on propose aussi de recharger, et le clavier reste sur la commande.
     await expect(panel.getByRole("button", { name: "Recharger la page" })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Réessayer" })).toBeFocused();
     await page.unroute("**/_next/static/**/*.js");
     await page.keyboard.press("Enter");
-    await expect(panel.getByRole("alert").filter({ hasText: "n’a pas pu se charger" })).toHaveCount(0);
+    await expect(panel.getByRole("alert").filter({ hasText: NOT_LOADED })).toHaveCount(0);
     await expect(panel.getByText(ready, { exact: false }).first()).toBeVisible();
     // Le clavier arrive sur le bloc affiché, pas en haut de la page.
     await expect(panel.locator(":focus")).toContainText(ready);
