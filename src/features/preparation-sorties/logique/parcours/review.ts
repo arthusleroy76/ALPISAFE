@@ -144,6 +144,7 @@ export function buildReview(outing: SavedOuting, now: Date, hours = true): Revie
   unknown("conditions", "terrain-reel", "État réel du terrain", "AlpiSafe ne le connaît pas.");
   if (!terrain.length) unknown("conditions", "sans-retour", "Retour de terrain", "L’absence de retour ne dit rien de l’état du terrain.");
   if (!outing.main) unknown("lieu", "sans-trace", "Pentes et horaire", "Sans tracé, ni pentes ni horaire.");
+  unknown("organisation", "materiel-reel", "Matériel", "AlpiSafe ne le vérifie pas.");
   if (range.status === "beyond" && !done) unknown("meteo", "portee", "Prévision", `La prévision porte sur 7 jours : reviens à partir du ${longDate(range.readableFrom!)}.`);
   if (range.status === "past") unknown("meteo", "portee", "Prévision", "Date passée : plus de prévision à lire.");
 

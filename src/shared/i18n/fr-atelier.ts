@@ -76,7 +76,7 @@ export const frAtelier = {
     gear: "Mon matériel garde les objets, leur poids et leurs dates, sans la quantité, dans ce navigateur : ni compte ni envoi. Rien n’y est mis sans ton geste.",
     since: "Mise en service",
     checked: "Vérifié par toi le",
-    maker: "AlpiSafe ne dit pas si un objet peut encore servir et ne fixe aucune durée de vie : lis la notice du fabricant.",
+    maker: "AlpiSafe ne dit pas si un objet peut encore servir et ne fixe aucune durée de vie : lis la notice du fabricant. La date de vérification est la tienne : elle ne dit rien de l’état aujourd’hui.",
     gearTitle: (kept: number) => `Mon matériel (${kept})`,
     noGear: "Aucun objet gardé sur cet appareil.",
     gearFull: "Plus de place dans ton matériel : oublie un objet, ou reprends un nom existant pour le remplacer.",

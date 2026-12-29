@@ -149,10 +149,12 @@ describe("numéros", () => {
   it.each([
     ["Malbun", { lat: 47.102, lng: 9.609 }],
     ["Steg", { lat: 47.113, lng: 9.573 }],
-  ])("%s : le Liechtenstein est nommé, avec son numéro et un doute", async (_, point) => {
-    const numbers = numbersFor(await located(point));
+  ])("%s : le Liechtenstein est nommé, avec son seul numéro, et le message au proche ne demande rien à vérifier", async (_, point) => {
+    const zones = await located(point);
+    expect(familyMessage(full, zones, new Date("2027-02-01T10:00:00Z"))).not.toContain("vérifie");
+    const numbers = numbersFor(zones);
     expect(numbers.rows[0]).toMatchObject({ country: "Partout", text: "112" });
-    expect(numbers.rows).toContainEqual(expect.objectContaining({ country: "Liechtenstein", numbers: ["144"], text: expect.stringContaining("vérifie") }));
+    expect(numbers.rows).toContainEqual(expect.objectContaining({ country: "Liechtenstein", numbers: ["144"], text: "144" }));
     expect(numbers.unknown).toBe(false);
   });
   it("Vaduz, à moins de 2 km de la Suisse : le Liechtenstein n'est pas affirmé", async () => {

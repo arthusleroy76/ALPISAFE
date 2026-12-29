@@ -36,7 +36,7 @@ export default function KitBody({ outing }: { outing: SavedOuting }) {
   const { update } = useParcours();
   const setChecklist = (checklist: Item[]) => update((now) => (checklist === now.checklist ? now : { ...now, checklist }));
   const { participants } = outing.details;
-  const glacier = glacierCrossing(reliefFor(outing)) === true;
+  const glacier = glacierCrossing(reliefFor(outing));
   return (
     <>
       <ChecklistSection
@@ -50,7 +50,7 @@ export default function KitBody({ outing }: { outing: SavedOuting }) {
         </Fold>
       )}
       <Fold title={frRappel.title}>
-        <ReminderSection titled={false} glacier={glacier} items={outing.checklist} activity={outing.rating.activity} date={outing.details.date || (outing.prep?.period?.from ?? "")} onChange={setChecklist} />
+        <ReminderSection titled={false} glacier={glacier} outingKey={outing.id} items={outing.checklist} activity={outing.rating.activity} date={outing.details.date || (outing.prep?.period?.from ?? "")} onChange={setChecklist} />
       </Fold>
       <Fold title={frSac.pack} count={outing.pack.length ? frSac.lines(outing.pack.length) : undefined}>
         <PackSection titled={false} lines={outing.pack} onChange={(pack) => update((now) => ({ ...now, pack }))} />
