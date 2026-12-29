@@ -95,7 +95,7 @@ function NoteForm({ note, onSave, onClose }: { note: TerrainNote; onSave: (note:
       )}
       <div className="row prep-wide">
         <button type="submit" className="button">{t.keep}</button>
-        <button type="button" className="prep-link" onClick={onClose}>{t.drop}</button>
+        <button type="button" className="button button-quiet button-petit" onClick={onClose}>{t.drop}</button>
       </div>
     </form>
   );
@@ -105,7 +105,7 @@ function Removed({ onRestore }: { onRestore: () => void }) {
   return (
     <p className="prep-links">
       <span>{t.removed}</span>
-      <button type="button" className="prep-link" autoFocus onClick={onRestore}>{t.restore}</button>
+      <button type="button" className="button button-quiet button-petit" autoFocus onClick={onRestore}>{t.restore}</button>
     </p>
   );
 }
@@ -120,8 +120,8 @@ function Note({ note, onEdit, onRemove }: { note: TerrainNote; onEdit: () => voi
         </ul>
       )}
       <p className="prep-links">
-        <button type="button" className="prep-link" data-focus={`edit-${note.id}`} aria-label={t.of(t.edit, note.text)} onClick={onEdit}>{t.edit}</button>
-        <button type="button" className="prep-link" aria-label={t.of(t.remove, note.text)} onClick={onRemove}>{t.remove}</button>
+        <button type="button" className="button button-quiet button-petit" data-focus={`edit-${note.id}`} aria-label={t.of(t.edit, note.text)} onClick={onEdit}>{t.edit}</button>
+        <button type="button" className="button button-quiet button-petit" aria-label={t.of(t.remove, note.text)} onClick={onRemove}>{t.remove}</button>
       </p>
     </>
   );

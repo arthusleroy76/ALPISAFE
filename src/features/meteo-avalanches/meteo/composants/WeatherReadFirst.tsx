@@ -137,7 +137,7 @@ export function WeatherReadFirst({ shown, hours, days, view, passage, outingDate
         </dl>
       </div>
       <p className="notice notice-warn">{fr.weather.limits}</p>
-      {onBulletins && <p><button type="button" className="wx-link" onClick={onBulletins}>{texts.avalancheLink}</button></p>}
+      {onBulletins && <p><button type="button" className="button button-quiet" onClick={onBulletins}>{texts.avalancheLink}</button></p>}
     </section>
   );
 }

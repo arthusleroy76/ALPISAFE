@@ -7,10 +7,9 @@
 .prep-hutsnotes[open] > summary::after { content: "−"; }
 .prep-hutsnotes > :not(summary) { margin-block: .3rem; }
 .prep-hut-row { display: grid; align-content: center; min-height: 56px; padding: .5rem .6rem; overflow-wrap: anywhere; }
-.prep-list button.prep-keep { display: inline-flex; width: auto; min-height: 44px; font-size: .82rem; text-decoration: underline; text-underline-offset: .2em; }
 .prep-noted { display: flex; align-items: center; min-height: 44px; padding-inline: .6rem; }
 .prep-keptlist li { display: grid; justify-items: start; padding: .5rem .6rem; overflow-wrap: anywhere; }
-.prep-list.prep-keptlist a.prep-fiche, .prep-list.prep-keptlist button.prep-keep { padding-inline: 0; white-space: normal; }
+.prep-list.prep-keptlist a.prep-fiche { padding-inline: 0; white-space: normal; }
 .prep-hutsnotes > .prep-huts { margin-top: 1rem; }
 .prep-huts-edit { font-size: .85rem; }
 

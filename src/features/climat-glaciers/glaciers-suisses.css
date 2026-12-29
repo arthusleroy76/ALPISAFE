@@ -13,8 +13,6 @@
 .glacier-carte .maplibregl-ctrl-attrib-button { position: relative; }
 .glacier-carte .maplibregl-ctrl-attrib-button::after { content: ""; position: absolute; inset: -10px; }
 .glacier-zoom { position: absolute; top: .6rem; right: .6rem; z-index: 2; display: grid; gap: .4rem; }
-.glacier-zoom .map-control { width: 44px; padding: 0; }
-.glacier-zoom .map-control svg { margin: 0; }
 /* Les deux traits tels que la carte les dessine (`style.ts`) : la forme double la couleur. */
 .glacier-legende { margin-bottom: 1rem; }
 .swatch-glacier-1973 { flex: none; border-top-color: #40c057; border-top-style: dashed; }

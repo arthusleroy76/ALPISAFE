@@ -56,7 +56,7 @@ export default async function MassifPage({ params }: PageProps<"/[lang]/massifs/
       >
         <section aria-labelledby="carte">
           <h2 id="carte">La carte</h2>
-          <p><Link className="button button-primary" href={massifMapHref(massif)}>Ouvrir la carte sur ce massif</Link></p>
+          <p><Link className="button button-primary" data-tone="normal" href={massifMapHref(massif)}>Ouvrir la carte sur ce massif</Link></p>
           <ul>
             <li>{coverage.ign ? "Fond Topo Alpes (OpenStreetMap), ou Plan IGN côté français si tu l’avais choisi." : "Fond Topo Alpes (OpenStreetMap) : le Plan IGN ne couvre que la France."}</li>
             <li>Une recherche de lieu : un col, un sommet, un refuge.</li>

@@ -41,7 +41,7 @@ export function OutingActions({ outing, today, actions, past = false, children }
     <>
       <div className="carnet-actions">
         {children}
-        <button ref={toggle} type="button" className="button button-quiet" aria-expanded={open} aria-controls={panel} aria-label={t.moreFor(title)}
+        <button ref={toggle} type="button" className="button button-quiet button-petit" aria-expanded={open} aria-controls={panel} aria-label={t.moreFor(title)}
           onClick={() => { setOpen(!open); setDoomed(false); setAsking(false); }}>{t.more}</button>
       </div>
       {/* Après « Plus », qui se range à côté du nom : le clavier suit l'ordre de l'écran. */}
@@ -57,7 +57,7 @@ export function OutingActions({ outing, today, actions, past = false, children }
         {doomed ? (
           <>
             <p id={warning} className="carnet-warning">{t.removeWarning}</p>
-            <button type="button" className="button" aria-describedby={warning} onClick={() => void actions.remove(outing)} aria-label={t.answer(t.confirmRemove, title)}>{t.confirmRemove}</button>
+            <button type="button" className="button button-primary" data-tone="danger" aria-describedby={warning} onClick={() => void actions.remove(outing)} aria-label={t.answer(t.confirmRemove, title)}>{t.confirmRemove}</button>
             {/* Le clavier attend sur la réponse qui ne supprime rien. */}
             <button type="button" className="button button-quiet" autoFocus aria-describedby={warning} onClick={() => back(() => setDoomed(false))}>{t.keep}</button>
           </>

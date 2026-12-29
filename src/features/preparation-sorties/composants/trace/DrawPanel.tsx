@@ -42,15 +42,15 @@ export function DrawPanel({ points, replaces, error, onChange, onAddCenter, onFi
                   <input type="text" value={point.name} maxLength={CHECKPOINT_NAME_MAX} autoComplete="off" placeholder="Nom, si c’est un point de passage" onChange={(event) => onChange(nameDraftPoint(points, i, event.target.value))} />
                 </label>
               </div>
-              <button type="button" className="roadbook-remove" onClick={() => onChange(removeDraftPoint(points, i))} aria-label={`Retirer le point ${i + 1}`}>Retirer</button>
+              <button type="button" className="button button-quiet button-petit" onClick={() => onChange(removeDraftPoint(points, i))} aria-label={`Retirer le point ${i + 1}`}>Retirer</button>
             </li>
           ))}
         </ol>
       )}
       {replaces && <p className="hint">{frExplorateur.draw.replaces}</p>}
       <div className="row">
-        <button type="button" className="button button-primary" onClick={onFinish} disabled={points.length < 2}>Terminer le tracé</button>
-        <button type="button" className="button button-quiet" onClick={onCancel}>Abandonner</button>
+        <button type="button" className="button button-primary" data-tone="normal" onClick={onFinish} disabled={points.length < 2}>Terminer le tracé</button>
+        <button type="button" className="button button-quiet" data-tone="danger" onClick={onCancel}>Abandonner</button>
       </div>
     </section>
   );

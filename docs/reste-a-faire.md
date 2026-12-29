@@ -277,3 +277,9 @@ Reste : la copie dans le compte emporte le compte rendu comme la note, à tranch
 ## Lot 71 : reste à voir (29/12/2026)
 
 Fait : sur « Mes sorties », les étapes à voir, l’âge de la prévision et des bulletins gardés et la décision notée (même conception que le lot 70). Reste : validation à l’écran par la personne.
+
+## Boutons liquides (29/12/2026)
+
+Fait : pilules liquides, trois tons, fusion des groupes à bascule, démonstration sur `/fr/design` (conception `docs/superpowers/specs/2026-12-29-boutons-liquides-design.md`).
+
+Reste : validation du rendu par la personne ; décision sur l'accueil ; essai sur Safari, Firefox et de vrais appareils.

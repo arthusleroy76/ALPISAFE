@@ -65,7 +65,7 @@ export function HutSearch({ area, onPick }: { area: HutArea | null; onPick?: (na
                   {isKept(hut) ? (
                     <p className="hint prep-noted" tabIndex={-1}>{fr.refuges.kept}<span className="sr-only"> : {hut.name}</span></p>
                   ) : !full && (
-                    <button type="button" className="prep-keep" onClick={(event) => note(event, hut)}>
+                    <button type="button" className="button button-quiet button-petit" onClick={(event) => note(event, hut)}>
                       {fr.refuges.keep}<span className="sr-only"> : {hut.name}</span>
                     </button>
                   )}

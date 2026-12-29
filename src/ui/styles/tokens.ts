@@ -12,7 +12,16 @@ export type MapColors = {
   labelHalo: string; shadow: string; highlight: string; sky: string; horizon: string;
 };
 
+export type Ton = "danger" | "valide" | "normal";
+/**
+ * Un ton de bouton : `fond` plein et `encre` posée dessus, `texte` lisible sur les fonds de page (contour, bouton discret),
+ * `halo` pour la lueur intérieure au survol.
+ */
+export type CouleursTon = { fond: string; encre: string; texte: string; halo: string };
+
 export type Palette = {
+  /** Tons des boutons d'action (29/12/2026) : danger (action destructrice), validé (action faite), normal (braise). */
+  tons: Record<Ton, CouleursTon>;
   bg: string; surface: string; surfaceAlt: string; ink: string; inkMuted: string; line: string;
   accent: string; accentInk: string; accentSoft: string;
   /** Icônes et grands éléments seulement : le contraste ne suffit pas à du petit texte. */
@@ -44,6 +53,18 @@ const GREYS_DARK = ["#828282", "#959595", "#a8a8a8", "#bbbbbb", "#cecece", "#e1e
 /** La même échelle dans toutes les directions : c'est une donnée, pas un habillage. */
 const DANGERS_LIGHT = ["#e8c000", "#c25400", "#c4161c", "#5c060a"] as const;
 const DANGERS_DARK = ["#ffd93b", "#ff9431", "#ff5a4d", "#a80f1a"] as const;
+
+/** Les mêmes dans toutes les directions. Aucune valeur n'est une teinte de l'échelle d'avalanche (test). */
+const TONS_LIGHT: Record<Ton, CouleursTon> = {
+  danger: { fond: "#b3261e", encre: "#ffffff", texte: "#8c1710", halo: "#8c1710" },
+  valide: { fond: "#1f6b3a", encre: "#ffffff", texte: "#14532b", halo: "#14532b" },
+  normal: { fond: "#cc6437", encre: "#0b0b0b", texte: "#7a3410", halo: "#e08055" },
+};
+const TONS_DARK: Record<Ton, CouleursTon> = {
+  danger: { fond: "#f0665e", encre: "#0b0b0b", texte: "#ffaca6", halo: "#ff8a83" },
+  valide: { fond: "#4fb072", encre: "#0b0b0b", texte: "#8edca8", halo: "#74c992" },
+  normal: { fond: "#cc6437", encre: "#0b0b0b", texte: "#f7b090", halo: "#e58a62" },
+};
 
 /**
  * Nappe : un fond décoratif, une fois par page, jamais derrière une donnée ni dans une commande. Canaux RVB séparés par
@@ -80,7 +101,7 @@ const HOME_LIGHT: Palette = {
   info: "#1b4a86", warn: "#a63a00", danger: "#94161a",
   thread: "#c8102e",
   trace: "#86176f", traceCasing: "#ffffff",
-  grades: GRADES_LIGHT, dangers: DANGERS_LIGHT,
+  grades: GRADES_LIGHT, dangers: DANGERS_LIGHT, tons: TONS_LIGHT,
   map: {
     land: "#eeede6", wood: "#cddcc4", scrub: "#dde4ce", rock: "#d9d6cd", glacier: "#e6f2f7", glacierLine: "#7fb2cc", water: "#aed3e6", waterLine: "#4d93b8",
     park: "#6f9c78", building: "#c9c3b6", road: "#ffffff", roadCasing: "#8f8a7d", path: "#4a3b2a", aerialway: "#3d4448", boundary: "#8a7f8f",
@@ -93,7 +114,7 @@ const HOME_DARK: Palette = {
   info: "#93bff2", warn: "#ee6018", danger: "#ff8f8a",
   thread: "#ff4d5a",
   trace: "#ff8fe6", traceCasing: "#12171a",
-  grades: GRADES_DARK, dangers: DANGERS_DARK,
+  grades: GRADES_DARK, dangers: DANGERS_DARK, tons: TONS_DARK,
   map: {
     land: "#241b15", wood: "#1f2a22", scrub: "#26291e", rock: "#2f2a25", glacier: "#26383f", glacierLine: "#5b93ab", water: "#17384a", waterLine: "#3f7f9f",
     park: "#4f7d5a", building: "#3a312a", road: "#6a6059", roadCasing: "#1f1712", path: "#e0c9a0", aerialway: "#c3cccf", boundary: "#8c7f96",
@@ -107,7 +128,7 @@ const EMBER = "#cc6437";
 const releve: Direction = {
   id: "releve",
   name: "Braise",
-  summary: "Noir profond et anthracite la nuit, blanc et os le jour, une seule teinte : un orange braise sur les icônes et les traits fins, jamais en aplat ni en petit texte. Les autres couleurs restent à l'information : danger, alertes, trace, eau. Choix de la personne le 26/12/2026 ; l'accueil garde le « Glacier » noir et blanc.",
+  summary: "Noir profond et anthracite la nuit, blanc et os le jour, une seule teinte : un orange braise sur les icônes, les traits fins et le bouton de ton normal (29/12/2026), jamais en petit texte. Les autres couleurs restent à l'information : danger, alertes, trace, eau. Choix de la personne le 26/12/2026 ; l'accueil garde le « Glacier » noir et blanc.",
   fonts: {
     display: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
     text: '"Inter Variable", "Helvetica Neue", Arial, sans-serif',
@@ -122,7 +143,7 @@ const releve: Direction = {
     info: "#1b4a86", warn: "#a63a00", danger: "#94161a",
     thread: "#c8102e",
     trace: "#86176f", traceCasing: "#ffffff",
-    grades: GREYS_LIGHT, dangers: DANGERS_LIGHT,
+    grades: GREYS_LIGHT, dangers: DANGERS_LIGHT, tons: TONS_LIGHT,
     map: {
       land: "#edebe7", wood: "#cddcc4", scrub: "#dde4ce", rock: "#dfddd9", glacier: "#e6f2f7", glacierLine: "#7fb2cc", water: "#aed3e6", waterLine: "#4d93b8",
       park: "#6f9c78", building: "#cecece", road: "#ffffff", roadCasing: "#8a8a8a", path: "#3a3a3a", aerialway: "#3d4448", boundary: "#8a7f8f",
@@ -135,7 +156,7 @@ const releve: Direction = {
     info: "#93bff2", warn: "#ff9850", danger: "#ff8f8a",
     thread: "#ff4d5a",
     trace: "#ff8fe6", traceCasing: "#12171a",
-    grades: GREYS_DARK, dangers: DANGERS_DARK,
+    grades: GREYS_DARK, dangers: DANGERS_DARK, tons: TONS_DARK,
     map: {
       land: "#1c1c1c", wood: "#1f2a22", scrub: "#26291e", rock: "#2a2a2a", glacier: "#26383f", glacierLine: "#5b93ab", water: "#17384a", waterLine: "#3f7f9f",
       park: "#4f7d5a", building: "#333333", road: "#616161", roadCasing: "#161616", path: "#cccccc", aerialway: "#c3cccf", boundary: "#8c7f96",
@@ -161,7 +182,7 @@ const membrane: Direction = {
     info: "#17498c", warn: "#764b00", danger: "#93141c",
     thread: "#d3121f",
     trace: "#a80c53", traceCasing: "#ffffff",
-    grades: GRADES_LIGHT, dangers: DANGERS_LIGHT,
+    grades: GRADES_LIGHT, dangers: DANGERS_LIGHT, tons: TONS_LIGHT,
     map: {
       land: "#eef0f2", wood: "#d3dfd6", scrub: "#e0e6df", rock: "#d8dadd", glacier: "#e8f1fa", glacierLine: "#7ea6d0", water: "#b3d0ee", waterLine: "#4579b0",
       park: "#6d927c", building: "#c6cad0", road: "#ffffff", roadCasing: "#80868f", path: "#23282f", aerialway: "#1c37bd", boundary: "#7d7a96",
@@ -174,7 +195,7 @@ const membrane: Direction = {
     info: "#93bcf5", warn: "#f2c266", danger: "#ffa4a0",
     thread: "#ff4a52",
     trace: "#ff7fb2", traceCasing: "#0b0d10",
-    grades: GRADES_DARK, dangers: DANGERS_DARK,
+    grades: GRADES_DARK, dangers: DANGERS_DARK, tons: TONS_DARK,
     map: {
       land: "#16181c", wood: "#18241f", scrub: "#1c2420", rock: "#25272c", glacier: "#202e42", glacierLine: "#5782b4", water: "#142c4a", waterLine: "#3a6ea8",
       park: "#47705a", building: "#2f333a", road: "#555c68", roadCasing: "#090a0c", path: "#e2e6ec", aerialway: "#a3b5ff", boundary: "#827d9e",
@@ -200,7 +221,7 @@ const cairn: Direction = {
     info: "#1e4a78", warn: "#6f4700", danger: "#8c1717",
     thread: "#c4141c",
     trace: "#74228a", traceCasing: "#ffffff",
-    grades: GRADES_LIGHT, dangers: DANGERS_LIGHT,
+    grades: GRADES_LIGHT, dangers: DANGERS_LIGHT, tons: TONS_LIGHT,
     map: {
       land: "#f0e8d8", wood: "#cfd6b2", scrub: "#e0dfc0", rock: "#ddd1bd", glacier: "#e4eff0", glacierLine: "#86afb6", water: "#b4d2d6", waterLine: "#4f8a95",
       park: "#768a57", building: "#cbbba3", road: "#fffaf0", roadCasing: "#8f7d63", path: "#5a3d22", aerialway: "#453c30", boundary: "#8d7590",
@@ -213,7 +234,7 @@ const cairn: Direction = {
     info: "#9cc4ea", warn: "#efc471", danger: "#ffa89c",
     thread: "#ff5148",
     trace: "#e59bf5", traceCasing: "#1e1a14",
-    grades: GRADES_DARK, dangers: DANGERS_DARK,
+    grades: GRADES_DARK, dangers: DANGERS_DARK, tons: TONS_DARK,
     map: {
       land: "#1f1b15", wood: "#222819", scrub: "#28291c", rock: "#2f2a22", glacier: "#243336", glacierLine: "#548088", water: "#16343a", waterLine: "#3c737e",
       park: "#5f7345", building: "#3a3228", road: "#675b48", roadCasing: "#14110d", path: "#e3caa4", aerialway: "#d3c8b4", boundary: "#8f7a94",
@@ -231,6 +252,7 @@ function paletteEntries(p: Palette): Array<[string, string]> {
     ["bg", p.bg], ["surface", p.surface], ["surface-alt", p.surfaceAlt], ["ink", p.ink], ["ink-muted", p.inkMuted], ["line", p.line],
     ["accent", p.accent], ["accent-ink", p.accentInk], ["accent-soft", p.accentSoft], ["icon", p.icon], ["cta", p.cta], ["cta-ink", p.ctaInk], ["cta-line", p.ctaLine], ["info", p.info], ["warn", p.warn], ["danger", p.danger],
     ["trace", p.trace], ["trace-casing", p.traceCasing], ["thread", p.thread], ...p.grades.map((color, i): [string, string] => [`grade-${i + 1}`, color]), ...p.dangers.map((color, i): [string, string] => [`danger-${i + 2}`, color]), ["map-ink", p.map.ink], ["map-land", p.map.land], ["map-contour", p.map.contour], ["map-contour-strong", p.map.contourStrong], ["map-glacier", p.map.glacier], ["map-sky", p.map.sky], ["map-horizon", p.map.horizon],
+    ...Object.entries(p.tons).flatMap(([ton, couleurs]) => Object.entries(couleurs).map(([role, color]): [string, string] => [`ton-${ton}-${role}`, color])),
   ];
 }
 

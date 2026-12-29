@@ -54,3 +54,13 @@
 .swatches li { display: grid; grid-template-columns: 1.75rem auto; column-gap: .5rem; align-items: center; font-size: .75rem; }
 .swatches span { grid-row: span 2; width: 1.75rem; height: 1.75rem; border: 1px solid var(--as-ink-muted); border-radius: var(--as-radius); }
 .swatches small { color: var(--as-ink-muted); font-family: var(--as-font-data); }
+
+/* Boutons : les deux thèmes côte à côte, l'un sous l'autre sur petit écran. */
+.demo > p { color: var(--as-ink-muted); max-width: 46rem; }
+.demo-themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 34rem), 1fr)); gap: 1rem; margin-top: 1rem; }
+.demo-boutons { display: grid; gap: 1.5rem; align-content: start; min-width: 0; padding: 1.5rem; background: var(--as-bg); color: var(--as-ink); border: 1px solid var(--as-line); }
+.demo-boutons h3, .demo-boutons h4 { margin: 0; }
+.demo-bloc { display: grid; gap: 1rem; }
+.demo-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.demo-groupes { display: grid; justify-items: start; gap: 1.25rem; }
+.demo-filtres { display: flex; flex-wrap: wrap; gap: .5rem; }

@@ -158,7 +158,7 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
                 {fileInput}
               </label>
               <button type="button" className="button" onClick={onDraw}>{t2.draw}</button>
-              <button type="button" className="button button-quiet" onClick={onRemove}>{t2.remove}</button>
+              <button type="button" className="button button-quiet" data-tone="danger" onClick={onRemove}>{t2.remove}</button>
             </div>
             {routes}
           </div>
@@ -190,8 +190,8 @@ export function GpxPanel({ track, error, busy, cursor, onCursor, onFile, onRecen
           )}
           <div className="row">
             {onConditions
-              ? <button type="button" className="button button-primary" onClick={onConditions}><span>{t2.conditions}</span></button>
-              : <button type="button" className="button button-primary" onClick={onPrepare}><span>Préparer la sortie</span></button>}
+              ? <button type="button" className="button button-primary" data-tone="normal" onClick={onConditions}><span>{t2.conditions}</span></button>
+              : <button type="button" className="button button-primary" data-tone="normal" onClick={onPrepare}><span>Préparer la sortie</span></button>}
             <button type="button" className="button" onClick={onRecenter}><Icon name="target" /><span>Recentrer sur la trace</span></button>
           </div>
         </>

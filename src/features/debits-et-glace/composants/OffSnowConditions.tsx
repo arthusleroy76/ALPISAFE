@@ -94,7 +94,7 @@ export function OffSnowConditions({ point, elevation, typedElevation, outing }: 
           )}
           <h4>{t.hydro.limitsTitle}</h4>
           <ul className="limits">{t.hydro.limits.map((line) => <li key={line}>{line}</li>)}</ul>
-          <p><a className="button button-quiet water-site" href="https://www.vigicrues.gouv.fr" target="_blank" rel="noopener noreferrer">{t.hydro.vigilanceLink}</a></p>
+          <p><a className="button button-quiet" href="https://www.vigicrues.gouv.fr" target="_blank" rel="noopener noreferrer">{t.hydro.vigilanceLink}</a></p>
         </section>
       )}
       {providers.weather.enabled && (

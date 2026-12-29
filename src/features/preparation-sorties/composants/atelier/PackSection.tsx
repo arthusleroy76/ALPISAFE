@@ -79,7 +79,7 @@ export function PackSection({ lines, onChange, titled = true }: { lines: Line[];
               </label>
               <div className="row">
                 <button type="button" className="button button-quiet" onClick={() => store(keepGear(gear, line))} aria-label={`Garder ${line.name} dans mon matériel`}>Garder</button>
-                <button type="button" className="roadbook-remove" onClick={() => onChange(removeLine(lines, line.name))} aria-label={`Retirer ${line.name}`}>Retirer</button>
+                <button type="button" className="button button-quiet button-petit" onClick={() => onChange(removeLine(lines, line.name))} aria-label={`Retirer ${line.name}`}>Retirer</button>
               </div>
             </li>
           ))}
@@ -160,7 +160,7 @@ export function PackSection({ lines, onChange, titled = true }: { lines: Line[];
                 <button type="button" className="button" disabled={full} onClick={() => onChange(addLine(lines, { name: known.name, grams: known.weight?.grams ?? null, basis: known.weight?.basis ?? "pese", count: 1 }))}>Ajouter au sac</button>
                 {doomed ? (
                   <>
-                    <button type="button" className="button" onClick={() => { store(forgetGear(gear, known.name)); setChosen(""); }}>Confirmer l’oubli</button>
+                    <button type="button" className="button button-primary" data-tone="danger" onClick={() => { store(forgetGear(gear, known.name)); setChosen(""); }}>Confirmer l’oubli</button>
                     <button type="button" className="button button-quiet" onClick={() => setDoomed(false)}>Annuler</button>
                   </>
                 ) : (

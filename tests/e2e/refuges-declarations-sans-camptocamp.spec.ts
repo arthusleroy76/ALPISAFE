@@ -135,18 +135,13 @@ test("téléphone, deuxième échec : « Réessayer » reste l'action, « Rechar
   await block(page).getByRole("button", { name: "Réessayer" }).click();
   const reload = block(page).getByRole("button", { name: "Recharger la page" });
   await expect(reload).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
-  await expect(reload).toHaveCSS("text-decoration-line", "underline");
+  await expect(reload).toHaveCSS("text-decoration-line", "none");
   await expect(block(page).getByRole("button", { name: "Réessayer" })).toHaveCSS("text-decoration-line", "none");
   const text = (await block(page).getByRole("status").boundingBox())!;
-  const link = await reload.evaluate((button) => {
-    const range = document.createRange();
-    range.selectNodeContents(button);
-    return range.getBoundingClientRect().left;
-  });
   // Sur la ligne de « Réessayer » ou, à la ligne, au bord du texte.
   const retry = (await block(page).getByRole("button", { name: "Réessayer" }).boundingBox())!;
   const box = (await reload.boundingBox())!;
-  if (box.y > retry.y + 1) expect(Math.abs(link - text.x)).toBeLessThan(2);
+  if (box.y > retry.y + 1) expect(Math.abs(box.x - text.x)).toBeLessThan(2);
 });
 
 /** Le paquet du bloc, reconnu à la fonction qu'il appelle. Rend de quoi relâcher les paquets encore en route à la fin du parcours. */

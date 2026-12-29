@@ -425,10 +425,10 @@ function Gestes({ item, describedBy, sending, onWithdraw, children }: GestesProp
         <>
           {/* « Annuler » prend la place de « Retirer » : un double toucher ne retire rien. */}
           <button ref={cancel} type="button" className="button button-quiet" onClick={() => { cancelled.current = true; setAsking(false); }}>{t.cancel}</button>
-          <button type="button" className="button" aria-describedby={describedBy} disabled={sending} onClick={() => onWithdraw(item)}>{t.withdrawConfirm}</button>
+          <button type="button" className="button button-primary" data-tone="danger" aria-describedby={describedBy} disabled={sending} onClick={() => onWithdraw(item)}>{t.withdrawConfirm}</button>
         </>
       ) : (
-        <button ref={withdraw} type="button" className="button button-quiet" aria-describedby={describedBy} disabled={sending}
+        <button ref={withdraw} type="button" className="button button-quiet" data-tone={needsConfirmation(item) ? undefined : "danger"} aria-describedby={describedBy} disabled={sending}
           onClick={() => (needsConfirmation(item) ? setAsking(true) : onWithdraw(item))}>{t.withdraw}</button>
       )}
     </div>
@@ -481,7 +481,7 @@ function ConflictQuestion({ conflict, today, direct, canPublish, sending, onSave
       </div>
       <div className="gardien-gestes">
         {direct && removable.length > 0 && (
-          <button type="button" className="button" disabled={sending} onClick={() => onSave(removable)}>{(replaced.length ? t.withdrawOthers : t.withdrawAndSave)(removable.length > 1)}</button>
+          <button type="button" className="button" data-tone="danger" disabled={sending} onClick={() => onSave(removable)}>{(replaced.length ? t.withdrawOthers : t.withdrawAndSave)(removable.length > 1)}</button>
         )}
         <button type="button" className="button" disabled={sending} onClick={() => onSave([])}>
           {!direct ? t.proposeAnyway : replaced.length ? t.replaceAndSave : t.keepBoth}

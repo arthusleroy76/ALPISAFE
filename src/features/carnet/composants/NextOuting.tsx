@@ -37,7 +37,7 @@ export function NextOuting({ outing, today, actions }: { outing: SavedOuting; to
         <AlertDetail entry={entry} onOpen={() => router.push(resume)} onDismiss={() => setFollow(outing.id, { ...entry, alert: null })} onStop={() => stopFollow(outing.id)} />
       )}
       <OutingActions outing={outing} today={today} actions={actions}>
-        <Link className="button button-primary" href={resume} prefetch={false}>{t.resume}</Link>
+        <Link className="button button-primary" data-tone="normal" href={resume} prefetch={false}>{t.resume}</Link>
         {LINKS.map((step) => <Link key={step} className="button button-quiet" href={prepHref(step, outing.id)} prefetch={false}>{t.links[step]}</Link>)}
       </OutingActions>
     </section>

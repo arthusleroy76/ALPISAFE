@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { Fusion } from "@/ui/composants/Fusion";
 
 type Option<T extends string> = { value: T; label: string; disabled?: boolean; title?: string };
 
@@ -15,6 +16,7 @@ export function Segmented<T extends string>({ legend, value, options, onChange }
   return (
     <fieldset className="segmented">
       <legend className="sr-only">{legend}</legend>
+      <Fusion />
       {options.map((option) => (
         <label key={option.value} title={option.title}>
           <input type="radio" name={name} value={option.value} checked={value === option.value} disabled={option.disabled} onChange={() => onChange(option.value)} />

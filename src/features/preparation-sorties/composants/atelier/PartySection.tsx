@@ -44,7 +44,7 @@ export function PartySection({ details, onChange, roster = true }: Props) {
                   <strong>{person}</strong>
                   <p className="hint">{describeProgress(details.checks[person])}</p>
                 </div>
-                {roster && <button type="button" className="roadbook-remove" onClick={() => onChange(removePerson(details, person))} aria-label={`Retirer ${person}`}>Retirer</button>}
+                {roster && <button type="button" className="button button-quiet button-petit" onClick={() => onChange(removePerson(details, person))} aria-label={`Retirer ${person}`}>Retirer</button>}
               </div>
               {PIECES.map((piece) => {
                 const state = details.checks[person]?.[piece.id] ?? null;

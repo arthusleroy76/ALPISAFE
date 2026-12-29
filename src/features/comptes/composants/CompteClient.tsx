@@ -8,6 +8,7 @@ import { PASSWORD_MIN_LENGTH, checkPassword, deleteAccountOutcome, emailMatches,
 import { frCompte } from "@/shared/i18n/fr-compte";
 import { gardienLink } from "@/shared/i18n/fr-refuges-gardien-lien";
 import { providers } from "@/shared/providers";
+import { Fusion } from "@/ui/composants/Fusion";
 import { createSupabaseBrowserClient } from "@/shared/supabase/supabase-browser";
 
 const t = frCompte.compte;
@@ -73,7 +74,7 @@ function SignUpForm({ supabase }: { supabase: Supabase }) {
       <Field label={t.emailLabel}><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <Field label={t.passwordLabel}><input type="password" autoComplete="new-password" required minLength={PASSWORD_MIN_LENGTH} aria-describedby="compte-mdp-aide" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
       <p className="hint" id="compte-mdp-aide">{t.passwordHint}</p>
-      <button type="submit" className="button button-primary" disabled={sending}>{sending ? t.signUpSending : t.signUpSubmit}</button>
+      <button type="submit" className="button button-primary" data-tone="normal" disabled={sending}>{sending ? t.signUpSending : t.signUpSubmit}</button>
       <Message text={message} />
     </form>
   );
@@ -120,7 +121,7 @@ function SignInForm({ supabase }: { supabase: Supabase }) {
       <form className="compte-form" onSubmit={onSubmit} aria-label={t.tabSignIn}>
         <Field label={t.emailLabel}><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label={t.passwordLabel}><input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-        <button type="submit" className="button button-primary" disabled={sending}>{sending ? t.signInSending : t.signInSubmit}</button>
+        <button type="submit" className="button button-primary" data-tone="normal" disabled={sending}>{sending ? t.signInSending : t.signInSubmit}</button>
         <Message text={message} />
       </form>
       <button type="button" className="button button-quiet compte-forgot" aria-expanded={forgot} onClick={() => setForgot((open) => !open)}>{t.forgotLink}</button>
@@ -181,7 +182,7 @@ function DeleteAccountSection({ supabase, email, onDeleted }: { supabase: Supaba
       <p className="compte-warning">{t.deleteWarning}</p>
       <Field label={t.deleteConfirmLabel}><input type="email" autoComplete="off" required value={typed} onChange={(e) => setTyped(e.target.value)} /></Field>
       <Field label={t.deletePasswordLabel}><input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-      <button type="submit" className="button compte-delete" disabled={!confirmed || password === "" || sending}>{sending ? t.deleteSending : t.deleteSubmit}</button>
+      <button type="submit" className="button button-primary" data-tone="danger" disabled={!confirmed || password === "" || sending}>{sending ? t.deleteSending : t.deleteSubmit}</button>
       <Message text={message} />
     </form>
   );
@@ -237,6 +238,7 @@ export function CompteClient() {
         <>
           {deadLink && <p className="notice notice-warn" aria-live="polite">{t.linkDead}</p>}
           <div role="tablist" aria-label={t.title} className="compte-tabs">
+            <Fusion />
             {TABS.map((item) => (
               <button
                 key={item.id} type="button" role="tab" id={`compte-tab-${item.id}`} aria-selected={tab === item.id} aria-controls="compte-panel" tabIndex={tab === item.id ? 0 : -1}

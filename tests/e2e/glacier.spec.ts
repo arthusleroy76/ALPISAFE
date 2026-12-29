@@ -270,7 +270,7 @@ test.describe("carte Glacier", () => {
   test("commandes posées sur la carte : rondes ou en pilule, trait fin, sans ombre portée", async ({ page }) => {
     await openMap(page);
     await openViewMenu(page);
-    for (const selector of [".overlay-camera button", ".overlay-panel-toggle", ".map-menu-button", ".map-menu .segmented", ".map-menu .segmented span", '[data-testid="active-basemap"]']) {
+    for (const selector of [".overlay-camera button", ".overlay-panel-toggle", ".map-menu-button", ".map-menu .segmented", ".map-menu .segmented label > span", '[data-testid="active-basemap"]']) {
       const css = await style(page, selector);
       expect(css.radius, selector).toBe("75px");
       expect(css.shadow, selector).toBe("none");
@@ -403,19 +403,19 @@ test.describe("mouvement Glacier", () => {
     expect(parseFloat((await shape(page)).duration)).toBeLessThan(0.01);
   });
 
-  test("les pilules ouvrent leur interlettrage au survol, sur la courbe Glacier, sans saut ni rebond", async ({ page }) => {
-    await page.goto("/fr/carte/outils");
+  test("les pilules se déforment au survol sans changer de largeur, et rebondissent à l'appui", async ({ page }) => {
+    await page.goto("/fr/carte/outils", { waitUntil: "networkidle" });
     const button = page.locator(".button:visible").first();
-    const css = () => button.evaluate((el) => { const s = getComputedStyle(el); return { spacing: parseFloat(s.letterSpacing) || 0, ease: s.transitionTimingFunction, translate: s.translate, scale: s.scale }; });
+    const css = () => button.evaluate((el) => { const s = getComputedStyle(el); return { spacing: parseFloat(s.letterSpacing) || 0, ease: s.transitionTimingFunction, width: el.getBoundingClientRect().width }; });
     const rest = await css();
-    expect(rest.ease).toContain(GLACIER_EASE);
+    expect(rest.ease).toContain("cubic-bezier(0.34, 1.56, 0.64, 1)");
     await button.hover();
-    await expect.poll(async () => (await css()).spacing).toBeGreaterThan(rest.spacing);
+    await expect(button).toHaveAttribute("data-liquide", /plein|contour/);
     const hovered = await css();
-    expect([hovered.translate, hovered.scale]).toEqual(["none", "none"]);
+    expect([hovered.spacing, hovered.width]).toEqual([rest.spacing, rest.width]);
   });
 
-  test("plus de ressort ni de rebond : aucune courbe des feuilles de style ne déborde de sa cible", async ({ page }) => {
+  test("un seul rebond, `--rebond`, réservé aux formes : aucune autre courbe ne déborde de sa cible", async ({ page }) => {
     await page.goto("/fr/carte/outils");
     const curves = await page.evaluate(() => {
       const texts: string[] = [];
@@ -424,7 +424,8 @@ test.describe("mouvement Glacier", () => {
       return [...new Set(texts.join(" ").match(/cubic-bezier\([^)]*\)/g) ?? [])];
     });
     const overshoot = curves.filter((c) => c.slice(13, -1).split(",").map(Number).some((v, i) => i % 2 === 1 && (v > 1 || v < 0)));
-    expect(overshoot).toEqual([]);
+    // `var(--rebond)` reste tel quel dans les règles : seule sa déclaration porte la courbe.
+    expect(overshoot.map((c) => c.slice(13, -1).split(",").map(Number))).toEqual([[.34, 1.56, .64, 1]]);
   });
 });
 

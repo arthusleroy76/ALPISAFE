@@ -5,6 +5,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { panelSizeScript } from "@/features/carte/logique/panel-size";
 import { siteConfig } from "@/shared/seo/site";
+import { BoutonsLiquides } from "@/ui/composants/BoutonsLiquides";
 import { themeScript } from "@/ui/styles/theme-script";
 import { ACTIVE_DIRECTION, getDirection, nightCss, themeCss } from "@/ui/styles/tokens";
 import "@/ui/styles/globals.css";
@@ -35,6 +36,14 @@ export function RootDocument({ lang, skip, children }: { lang: string; skip: str
       <body>
         <a href="#contenu" className="skip-link">{skip}</a>
         {children}
+        {/* Le filtre des boutons (`#as-goutte`) : flou puis seuil sur l'alpha, le bord d'une grande forme ne bouge pas. */}
+        <svg width="0" height="0" aria-hidden="true" focusable="false" style={{ position: "absolute" }}>
+          <filter id="as-goutte" x="-20%" y="-50%" width="140%" height="200%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur stdDeviation="6" />
+            <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -9" />
+          </filter>
+        </svg>
+        <BoutonsLiquides />
       </body>
     </html>
   );

@@ -232,7 +232,7 @@ export function AccountOutingsList({ onOpen }: { onOpen: (outing: SavedOuting) =
               <button type="button" className="button" disabled={busyId === outing.id} onClick={() => void open(outing.id)} aria-label={frCompte.account.open(outing.title)}>Ouvrir</button>
               {doomed === outing.id ? (
                 <>
-                  <button type="button" className="button" disabled={busyId === outing.id} onClick={() => void remove(outing.id)}>{frCompte.account.removeConfirm}</button>
+                  <button type="button" className="button button-primary" data-tone="danger" disabled={busyId === outing.id} onClick={() => void remove(outing.id)}>{frCompte.account.removeConfirm}</button>
                   <button type="button" className="button button-quiet" disabled={busyId === outing.id} onClick={() => setDoomed(null)}>{frCompte.account.cancel}</button>
                 </>
               ) : (

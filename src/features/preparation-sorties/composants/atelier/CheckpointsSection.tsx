@@ -52,9 +52,13 @@ export function CheckpointsSection({ samples, rows, tooFar, start, cursor, onCur
             {row.leg && (
               <p className="hint">Étape : {[formatDistance(row.leg.distanceM), climb(row.leg.ascentM, row.leg.descentM), row.leg.minutes === null ? null : durationRange(row.leg.minutesLow ?? row.leg.minutes, row.leg.minutes)].filter(Boolean).join(" · ")}</p>
             )}
-            {row.checkpoints.map((point) => (
-              <button key={point.id} type="button" className="roadbook-remove" onClick={() => onRemove(point.id)} aria-label={`Retirer ${point.name}`}>Retirer{row.checkpoints.length > 1 ? ` « ${point.name} »` : ""}</button>
-            ))}
+            {row.checkpoints.length > 0 && (
+              <div className="row">
+                {row.checkpoints.map((point) => (
+                  <button key={point.id} type="button" className="button button-quiet button-petit" onClick={() => onRemove(point.id)} aria-label={`Retirer ${point.name}`}>Retirer{row.checkpoints.length > 1 ? ` « ${point.name} »` : ""}</button>
+                ))}
+              </div>
+            )}
           </li>
         ))}
       </ol>

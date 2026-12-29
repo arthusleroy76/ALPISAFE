@@ -133,7 +133,7 @@ test("sur téléphone, un lieu trouvé reste visible au-dessus du panneau repli�
   const field = page.getByRole("searchbox", { name: /Nom d’un sommet/ });
   await field.fill("col fictif");
   await field.press("Enter");
-  for (const target of [field, page.getByRole("search").getByRole("button", { name: "Chercher", exact: true }), page.locator(".search .segmented span").first()]) {
+  for (const target of [field, page.getByRole("search").getByRole("button", { name: "Chercher", exact: true }), page.locator(".search .segmented label > span").first()]) {
     expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
   await page.getByRole("button", { name: /Col Fictif/ }).tap();
@@ -516,4 +516,37 @@ test("configurateur au téléphone : la recherche d'abord, la fiche à la place 
   await expect(bar).toHaveValue("face");
   await expect(row).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("au toucher, un bouton s'écrase à l'appui et aucun survol ne reste collé", async ({ page }) => {
+  // Écouteur posé avant le chargement : Chromium n'envoie un toucher à la page que dans les zones qu'il sait déjà écoutées.
+  await page.addInitScript(() => {
+    const vu = { pointeur: "", ecrase: false, liquide: false };
+    Object.assign(window, { vu });
+    window.addEventListener("pointerdown", (event) => { vu.pointeur = event.pointerType; }, true);
+  });
+  await page.goto("/fr/design", { waitUntil: "networkidle" });
+  const bouton = page.locator(".theme-toggle");
+  const box = (await bouton.boundingBox())!;
+  // Relevé à chaque image dans la page : une lecture depuis le test peut manquer l'appui.
+  await bouton.evaluate((el) => {
+    const { vu } = window as unknown as { vu: { ecrase: boolean; liquide: boolean } };
+    const noter = () => {
+      vu.ecrase ||= el.matches(":active") && Number(getComputedStyle(el).scale.replace("none", "1")) < .98;
+      vu.liquide ||= el.hasAttribute("data-liquide");
+      requestAnimationFrame(noter);
+    };
+    noter();
+  });
+  const vu = () => page.evaluate(() => (window as unknown as { vu: object }).vu);
+  // Appui tenu au doigt, comme le mode téléphone des outils de Chromium. Sous Linux, `Input.synthesizeTapGesture` ne pose jamais `:active`, même sur un bouton nu.
+  const doigt = await page.context().newCDPSession(page);
+  await doigt.send("Emulation.setEmitTouchEventsForMouse", { enabled: true, configuration: "mobile" });
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2, button: "left", clickCount: 1 } as const;
+  // Sans attendre la réponse : converti en toucher, l'événement de souris n'en reçoit pas toujours.
+  void doigt.send("Input.dispatchMouseEvent", { type: "mousePressed", buttons: 1, ...point }).catch(() => {});
+  await expect.poll(vu).toEqual({ pointeur: "touch", ecrase: true, liquide: false });
+  void doigt.send("Input.dispatchMouseEvent", { type: "mouseReleased", buttons: 0, ...point }).catch(() => {});
+  await expect.poll(() => bouton.evaluate((el) => [el.matches(":active"), getComputedStyle(el).scale, getComputedStyle(el).borderTopLeftRadius])).toEqual([false, "none", "75px"]);
+  expect(await vu()).toEqual({ pointeur: "touch", ecrase: true, liquide: false });
 });

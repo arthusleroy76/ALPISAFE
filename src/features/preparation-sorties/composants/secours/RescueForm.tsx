@@ -35,7 +35,7 @@ export default function RescueForm() {
   const rescue = outing.prep?.rescue ?? EMPTY_RESCUE;
   const set = (patch: Partial<Rescue>) => update((now) => withRescue(now, patch));
   if (outing.status === "faite" || outing.status === "annulee") {
-    return <p className="prep-print"><button type="button" className="button" onClick={() => set({ name: "", phone: "" })}>{t.erase}</button></p>;
+    return <p className="prep-print"><button type="button" className="button" data-tone="danger" onClick={() => set({ name: "", phone: "" })}>{t.erase}</button></p>;
   }
   return (
     <fieldset className="prep-rescue-form prep-print">

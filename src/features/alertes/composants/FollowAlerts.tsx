@@ -69,7 +69,7 @@ export default function FollowAlerts() {
     >
       <p>{t.bannerCount(alerts.length)}<span className="follow-banner-tail">{t.bannerTail}</span></p>
       <Link href={`${panelHref("sortie")}&${SAVED_PARAM}=${encodeURIComponent(alerts[0][0])}`} className="button">{t.bannerView}</Link>
-      <button type="button" className="button button-quiet" onClick={() => setClosed(true)} aria-label={t.bannerClose}>×</button>
+      <button type="button" className="button button-quiet button-rond" onClick={() => setClosed(true)} aria-label={t.bannerClose}>×</button>
     </div>
   );
 }

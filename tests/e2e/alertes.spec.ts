@@ -96,7 +96,8 @@ test("suivre une sortie, voir ce qui a changé, puis l'arrêter en un clic", asy
   await keepOuting(page);
   // Une seule action principale par sortie : « Ouvrir ». Suivre est une action discrète.
   const follow = page.getByRole("button", { name: "Suivre les changements : Sortie suivie fictive" });
-  expect(await follow.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  await expect(follow).toHaveClass(/button-quiet/);
+  expect(await follow.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe("rgba(0, 0, 0, 0)");
   await follow.click();
   await expect(page.getByTestId("follow-hint")).toContainText("Rien ne tourne quand le site est fermé");
   await expect(page.getByRole("button", { name: "Ne plus suivre : Sortie suivie fictive" })).toBeVisible();

@@ -54,9 +54,9 @@ test("la fiche : texte des contributeurs, date, lien, et le repère sur la carte
   await expect(sheet).toContainText("Commune fictive");
   const heading = sheet.getByRole("heading", { level: 3 });
   expect(await fontSize(heading)).toBeGreaterThan(await fontSize(sheet.getByText("12 places indiquées")));
-  expect(await textLeft(sheet.getByRole("button", { name: "Revenir à la liste" }))).toBeCloseTo(await textLeft(heading), 0);
+  expect((await sheet.getByRole("button", { name: "Revenir à la liste" }).boundingBox())!.x).toBeCloseTo(await textLeft(heading), 0);
   const firstComment = sheet.getByRole("list", { name: "Commentaires de refuges.info" }).getByRole("listitem").first();
-  expect(await textLeft(firstComment.getByRole("link", { name: "Voir le message sur refuges.info" }))).toBeCloseTo(await textLeft(firstComment.getByText("Par Pseudo Inventé")), 0);
+  expect((await firstComment.getByRole("link", { name: "Voir le message sur refuges.info" }).boundingBox())!.x).toBeCloseTo(await textLeft(firstComment.getByText("Par Pseudo Inventé")), 0);
   // Le texte est montré tel quel : aucun balisage n'est interprété.
   await expect(sheet).toContainText("Par le sentier fictif <b>sans balisage</b>.");
   await expect(sheet).toContainText("Eau à moins de 100m");
@@ -126,7 +126,7 @@ test("camptocamp : rien avant son bouton, fiche à la demande, inconnu dit non r
   await expect(sheet).toContainText("Contributeurs : Autrice Inventée.");
   const heading = sheet.getByRole("heading", { level: 4 });
   expect(await fontSize(heading)).toBeGreaterThan(await fontSize(sheet.getByText("Refuge · 2 100 m")));
-  expect(await textLeft(sheet.getByRole("button", { name: "Revenir à la liste camptocamp" }))).toBeCloseTo(await textLeft(heading), 0);
+  expect((await sheet.getByRole("button", { name: "Revenir à la liste camptocamp" }).boundingBox())!.x).toBeCloseTo(await textLeft(heading), 0);
   await expect(sheet.getByRole("link", { name: /Voir ou corriger sur camptocamp/ })).toHaveAttribute("href", "https://www.camptocamp.org/waypoints/301");
   expect(relay()).toHaveLength(2);
   expect(network.unexpected).toEqual([]);
@@ -287,8 +287,8 @@ test("noter un refuge dans la sortie : sans trace rien à noter, avec une trace 
   await expect(kept.getByRole("listitem")).toContainText("Gîte Imaginaire");
   await expect(kept.getByRole("listitem")).toContainText("copié le");
   await expect(kept).toContainText("n’est pas un refuge ouvert");
-  // Sous « Retirer », pas de trait : arrondi par le bouton, il dessinait un arc sous le mot.
-  await expect(kept.getByRole("button", { name: "Retirer Gîte Imaginaire" })).toHaveCSS("border-bottom-width", "0px");
+  // « Retirer » est discret : un voile, aucun trait visible.
+  await expect(kept.getByRole("button", { name: "Retirer Gîte Imaginaire" })).toHaveCSS("border-bottom-color", "rgba(0, 0, 0, 0)");
 
   await goToStep(page, "Fiche");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Télécharger la fiche" }).click()]);

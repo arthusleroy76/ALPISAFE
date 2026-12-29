@@ -113,7 +113,7 @@ function Request({ item, catalogue, busy, sending, onDecide }: {
           {inPlace && !held && <p>{r.replaces(inPlace)}</p>}
           {reason.trim() && <p>{r.reason(reason.trim())}</p>}
           <div className="radm-actions">
-            <button type="button" className="button button-primary" disabled={busy || held} onClick={() => { summary.current?.focus(); onDecide(item, true, decision(true)); }}>{sending ? t.grants.sending : r.confirm}</button>
+            <button type="button" className="button button-primary" data-tone="valide" disabled={busy || held} onClick={() => { summary.current?.focus(); onDecide(item, true, decision(true)); }}>{sending ? t.grants.sending : r.confirm}</button>
             <button type="button" className="button" disabled={busy} onClick={() => { edited.current = true; setReviewing(false); }}>{t.grants.edit}</button>
           </div>
         </div>

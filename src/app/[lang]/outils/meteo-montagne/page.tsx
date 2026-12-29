@@ -42,7 +42,7 @@ export default function OutilMeteoPage() {
         ]}
       >
         <p>
-          <Link href="/fr/meteo" className="button button-primary">{t.cta}</Link>
+          <Link href="/fr/meteo" className="button button-primary" data-tone="normal">{t.cta}</Link>
         </p>
         <section aria-labelledby="fait">
           <h2 id="fait">{t.faitTitle}</h2>

@@ -49,7 +49,7 @@ export function PlacePicker({ place, onPick, titleRef }: { place: MeteoPlace | n
       {place && (
         <div className="meteo-chosen">
           <h2 ref={titleRef} tabIndex={-1}>{t.place(place.name)}</h2>
-          <button ref={toggle} type="button" className="prep-link" onClick={toggleSearch}>{changing ? t.cancelChange : t.changePlace}</button>
+          <button ref={toggle} type="button" className="button button-quiet button-petit" onClick={toggleSearch}>{changing ? t.cancelChange : t.changePlace}</button>
         </div>
       )}
       {(!place || changing) && (

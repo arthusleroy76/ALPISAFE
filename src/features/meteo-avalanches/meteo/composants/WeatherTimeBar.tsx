@@ -65,11 +65,11 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
   return (
     <div className="overlay weather-time-bar" data-layer={layer.id} role="group" aria-label="Barre de temps">
       <div className="weather-time-bar-controls">
-        <button type="button" onClick={() => onIndex(Math.max(0, index - 1))} disabled={index === 0} aria-label={frExplorateur.weatherLayers.previous}>«</button>
-        <button type="button" onClick={onTogglePlay} aria-pressed={playing}>{playing ? frExplorateur.weatherLayers.pause : frExplorateur.weatherLayers.play}</button>
-        <button type="button" onClick={() => onIndex(Math.min(last, index + 1))} disabled={index === last} aria-label={frExplorateur.weatherLayers.next}>»</button>
+        <button type="button" className="button button-rond" onClick={() => onIndex(Math.max(0, index - 1))} disabled={index === 0} aria-label={frExplorateur.weatherLayers.previous}>«</button>
+        <button type="button" className="button button-petit" onClick={onTogglePlay} aria-pressed={playing}>{playing ? frExplorateur.weatherLayers.pause : frExplorateur.weatherLayers.play}</button>
+        <button type="button" className="button button-rond" onClick={() => onIndex(Math.min(last, index + 1))} disabled={index === last} aria-label={frExplorateur.weatherLayers.next}>»</button>
         {/* Dans la rangée des commandes : une rangée de plus couperait le crédit sur un petit écran. */}
-        {onChangeLayer && <button type="button" className="weather-time-bar-change" onClick={onChangeLayer} aria-label={frExplorateur.explore.changeLayer} title={frExplorateur.explore.changeLayer}><Icon name="layers" /></button>}
+        {onChangeLayer && <button type="button" className="button button-rond weather-time-bar-change" onClick={onChangeLayer} aria-label={frExplorateur.explore.changeLayer} title={frExplorateur.explore.changeLayer}><Icon name="layers" /></button>}
         <input
           type="range" min={0} max={last} step={1} value={index} aria-label={daily ? frExplorateur.weatherLayers.dayCursor : frExplorateur.weatherLayers.cursor} aria-valuetext={label}
           onChange={(event) => onIndex(Number(event.target.value))}
@@ -88,7 +88,7 @@ export function WeatherTimeBar({ layer, times, index, playing, imageFailed, serv
             {layer.source === "eumetsat" ? eumetviewAttributionText(current === undefined ? undefined : new Date(current).toISOString()) : layer.attributionText}
           </a>
         </p>
-        <button type="button" className="weather-time-bar-toggle" aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((now) => !now)}>Légende</button>
+        <button type="button" className="button button-petit weather-time-bar-toggle" aria-expanded={open} aria-controls={moreId} onClick={() => setOpen((now) => !now)}>Légende</button>
       </div>
       <div id={moreId} className="weather-time-bar-more" hidden={!open}>
         {layer.source === "eumetsat"

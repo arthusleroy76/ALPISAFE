@@ -1430,8 +1430,7 @@ test.describe("au téléphone, 375 px", () => {
     for (const name of ["Toujours vrai", "Avec des dates"]) {
       const link = field(page, "Gardiennage").getByRole("button", { name, exact: true });
       expect((await link.boundingBox())!.x, name).toBeCloseTo(left, 0);
-      // Sans marge intérieure, un contour en pastille mordrait sur la première lettre.
-      await expect(link).toHaveCSS("border-radius", "4px");
+      await expect(link).toHaveCSS("text-decoration-line", "none");
     }
     expect((await page.getByRole("button", { name: "Tous mes refuges" }).boundingBox())!.x).toBeCloseTo(left, 0);
     await field(page, "Gardiennage").getByRole("button", { name: "Retirer", exact: true }).click();

@@ -25,7 +25,6 @@
 .obs-map { position: relative; height: min(55vh, 26rem); border-radius: 1rem; overflow: hidden; }
 .obs-map .map-canvas { position: absolute; inset: 0; }
 .obs-zoom { position: absolute; top: .6rem; right: .6rem; display: grid; gap: .4rem; }
-.obs-zoom .map-control { min-width: 46px; min-height: 46px; padding: 0; }
 .obs-list, .obs-recalls { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
 .obs-card, .obs-recall { display: grid; gap: .5rem; padding: 1rem; border-radius: 1rem; background: var(--as-surface-alt); overflow-wrap: anywhere; }
 .obs-form .obs-card { margin: 0; }

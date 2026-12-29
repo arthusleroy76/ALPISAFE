@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastRatio } from "@/ui/styles/contrast";
+import { contrastRatio, toneCouples } from "@/ui/styles/contrast";
 import * as tokens from "@/ui/styles/tokens";
 import { ACTIVE_DIRECTION, NAPPE, NAPPE_ACCUEIL, directions, nightCss, nightPalette, styleVars, themeCss } from "@/ui/styles/tokens";
 
@@ -186,5 +186,26 @@ describe("directions visuelles", () => {
     const vars = styleVars(directions[1], "dark");
     expect(vars["--as-bg"]).toBe(directions[1].dark.bg);
     expect(vars["--as-font-display"]).toContain("Barlow Condensed");
+  });
+
+  it.each(themes)("%s : les trois tons de bouton se lisent, à plat, en voile et sous le halo", (_name, p) => {
+    for (const { nom, avant, fond, mini } of toneCouples(p)) expect(contrastRatio(avant, fond), nom).toBeGreaterThanOrEqual(mini);
+  });
+
+  it.each(themes)("%s : un ton de bouton n'est jamais une teinte de l'échelle d'avalanche ; le vert est vert, le rouge est rouge", (_name, p) => {
+    for (const ton of ["danger", "valide", "normal"] as const) {
+      for (const color of Object.values(p.tons[ton])) expect(p.dangers).not.toContain(color);
+      for (const key of ["fond", "texte"] as const) {
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(p.tons[ton][key].slice(i, i + 2), 16));
+        if (ton === "valide") expect(Math.min(g - r, g - b), key).toBeGreaterThan(0);
+        else expect(Math.min(r - g, r - b), key).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("expose les tons de bouton en variables", () => {
+    for (const ton of ["danger", "valide", "normal"]) {
+      for (const key of ["fond", "encre", "texte", "halo"]) expect(themeCss(ACTIVE_DIRECTION)).toContain(`--as-ton-${ton}-${key}:`);
+    }
   });
 });
