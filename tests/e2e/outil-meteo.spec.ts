@@ -28,6 +28,13 @@ test("le bouton mène à la page Météo", async ({ page }) => {
   await expect(page).toHaveURL(/\/fr\/meteo$/);
 });
 
+test("les cartes animées et le radar mènent à leur page Météo", async ({ page }) => {
+  await page.goto(PATH);
+  await page.getByRole("article").getByRole("link", { name: "cartes météo" }).click();
+  await expect(page).toHaveURL(/\/fr\/meteo\/cartes$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Cartes météo" })).toBeVisible();
+});
+
 test("les liens vers Sources, Sécurité et GPX sont présents", async ({ page }) => {
   await page.goto(PATH);
   const article = page.getByRole("article");

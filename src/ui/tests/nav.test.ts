@@ -45,7 +45,7 @@ describe("onglets du haut", () => {
     expect(currentNavId("/fr/carte/outils", "couches")).toBe("carte");
     expect(currentNavId("/fr/carte/outils", null)).toBe("carte");
     expect(currentNavId("/fr/carte", "meteo")).toBe("carte");
-    for (const path of ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/meteo/webcams"]) expect(currentNavId(path, null)).toBe("meteo");
+    for (const path of ["/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/meteo/webcams", "/fr/meteo/cartes"]) expect(currentNavId(path, null)).toBe("meteo");
     expect(currentNavId("/fr/meteorites", null)).toBeNull();
     expect(currentNavId("/fr/preparer", null)).toBe("preparer");
     expect(currentNavId("/fr/preparer/meteo", null)).toBe("preparer");

@@ -1,9 +1,9 @@
 "use client";
 
-/** Écart entre les scénarios d'ICON-EU, jour par jour. Rien ne part avant le clic ; aucune probabilité n'est affichée. */
+/** Écart entre les scénarios, jour par jour. Rien ne part avant le clic ; aucune probabilité n'est affichée. */
 import { useEffect, useId, useRef, useState } from "react";
 import { fetchEnsemble, type EnsembleAnswer } from "@/features/meteo-avalanches/meteo/donnees/weather";
-import type { Range } from "@/features/meteo-avalanches/meteo/logique/ensemble";
+import { SNOW_MODELS, type Range } from "@/features/meteo-avalanches/meteo/logique/ensemble";
 import { formatAmount, formatMoment, formatWhole, roundPoint, type Point } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { ensembleTexts as texts } from "@/shared/i18n/fr-ensemble";
 import { providers } from "@/shared/providers";
@@ -13,6 +13,8 @@ type Answer = Extract<EnsembleAnswer, { status: "ok" }>;
 
 const gustSpan = (low: number, high: number) => `de ${formatWhole(low)} à ${formatWhole(high)} km/h`;
 const amountSpan = (low: number, high: number) => `de ${formatAmount(low, "mm")} à ${formatAmount(high, "mm")}`;
+/** Sans unité : la phrase la porte une fois. */
+const centimetres = (value: number) => formatAmount(value, "cm").replace(" cm", "");
 
 /** Les extrêmes d'abord : la ligne resserrée ne doit jamais passer pour l'étendue de tous les scénarios. */
 function Lines({ range, title, members, span }: { range: Range; title: string; members: number; span: typeof gustSpan }) {
@@ -21,6 +23,21 @@ function Lines({ range, title, members, span }: { range: Range; title: string; m
       <span>{title}</span>
       <span>{texts.extremes(span(range.min, range.max), members)}</span>
       {range.trimmed && <span>{texts.trimmed(range.trimmed.cut, span(range.trimmed.low, range.trimmed.high))}</span>}
+    </>
+  );
+}
+
+function SnowLines({ snow, day, label }: { snow: Answer["snow"]; day: string; label: string }) {
+  const found = snow.days[day];
+  if (!found) return <span>{snow.failed ? texts.snowFailed : texts.snowNone}</span>;
+  const { range, members } = found;
+  const model = SNOW_MODELS.find(({ id }) => id === found.model)!.name;
+  const elevation = found.elevation === null ? null : formatWhole(Math.round(found.elevation / 10) * 10);
+  return (
+    <>
+      <span>{range.max === 0 ? texts.noSnow(members, label) : texts.snow(label, centimetres(range.min), centimetres(range.max), members, model)}</span>
+      {range.max > 0 && range.trimmed && <span>{texts.snowTrimmed(range.trimmed.cut, centimetres(range.trimmed.low), centimetres(range.trimmed.high))}</span>}
+      <span>{texts.snowMesh(elevation)}</span>
     </>
   );
 }
@@ -71,10 +88,11 @@ export function EnsembleRange({ point }: { point: Point }) {
                 {day.gusts && <Lines range={day.gusts} title={texts.gusts} members={members} span={gustSpan} />}
                 {day.precipitation && <Lines range={day.precipitation} title={texts.precipitation} members={members} span={amountSpan} />}
                 {!day.gusts && !day.precipitation && <span>{texts.noDay}</span>}
+                <SnowLines snow={answer.snow} day={day.key} label={day.label} />
               </li>
             ))}
           </ul>
-          <p className="hint">{texts.limits}</p>
+          <p className="hint">{texts.limits} {texts.snowLimits}</p>
           <p className="hint">{texts.method}</p>
           <p className="hint">{texts.model}. {texts.run(answer.run ? moment(answer.run.initialised) : texts.unknownRun)}. {texts.asked(moment(answer.askedAt / 1000))}.</p>
           <p className="hint">

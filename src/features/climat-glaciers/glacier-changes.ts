@@ -4,6 +4,7 @@
  * Aucune tendance ni cause n'est calculée ici, seulement un écart chiffré entre deux dates.
  */
 import type { ParsedGpx } from "@/shared/gpx/types";
+import type { Bounds } from "@/shared/trace/stats";
 
 export type GlacierGeometry = { type: "Polygon"; coordinates: number[][][] } | { type: "MultiPolygon"; coordinates: number[][][][] };
 
@@ -170,6 +171,17 @@ function geometryBbox(geometry: GlacierGeometry): Bbox {
     }
   }
   return { minLon, maxLon, minLat, maxLat };
+}
+
+/** Emprise de chaque glacier, 1973 et 2023 réunis : sur la carte, le cadrage montre aussi ce qui a disparu. */
+export function glacierBounds(data: GlacierData): Record<string, Bounds> {
+  const bounds: Record<string, Bounds> = {};
+  for (const { id, geometry } of [...data.old, ...data.new]) {
+    const { minLon, minLat, maxLon, maxLat } = geometryBbox(geometry);
+    const [[west, south], [east, north]] = bounds[id] ?? [[minLon, minLat], [maxLon, maxLat]];
+    bounds[id] = [[Math.min(west, minLon), Math.min(south, minLat)], [Math.max(east, maxLon), Math.max(north, maxLat)]];
+  }
+  return bounds;
 }
 
 /** Marge large (en degrés) couvrant le rayon de recherche, pour écarter vite les glaciers trop loin. */

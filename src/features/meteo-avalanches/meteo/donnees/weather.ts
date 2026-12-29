@@ -1,6 +1,6 @@
-import { aloftUrl, parseAloft, type AloftForecast, type AloftModelId } from "@/features/meteo-avalanches/meteo/logique/aloft";
+import { aloftUrls, parseAloft, type AloftForecast, type AloftModelId, type Levels } from "@/features/meteo-avalanches/meteo/logique/aloft";
 import { compareMetaUrl, compareUrl, GROUP_MODELS, parseComparison, type CompareGroup, type CompareModelId, type Comparison, type ModelInfo, type ModelKey } from "@/features/meteo-avalanches/meteo/logique/compare";
-import { ensembleMetaUrl, ensembleUrl, parseEnsemble, type Ensemble } from "@/features/meteo-avalanches/meteo/logique/ensemble";
+import { ensembleMetaUrl, ensembleUrl, parseEnsemble, parseSnow, SNOW_MODELS, snowUrl, type Ensemble, type Range } from "@/features/meteo-avalanches/meteo/logique/ensemble";
 import { levelsUrl, parseLevels, type Level, type LevelsForecast } from "@/features/meteo-avalanches/meteo/logique/levels";
 import { forecastUrl, metaUrl, MODELS, parseForecast, parseRun, type Forecast, type ModelId, type Point, type Run } from "@/features/meteo-avalanches/meteo/logique/forecast";
 import { providers as configured, type Providers } from "@/shared/providers";
@@ -14,7 +14,11 @@ export type ComparisonAnswer<Id extends ModelKey = CompareModelId> =
   | { status: "busy" }
   | { status: "failed" };
 
-export type EnsembleAnswer = { status: "ok"; ensemble: Ensemble; run: Run | null; askedAt: number } | { status: "busy" } | { status: "outside" } | { status: "failed" };
+export type SnowDay = { model: (typeof SNOW_MODELS)[number]["id"]; elevation: number | null; members: number; range: Range };
+/** `failed` : un service n'a pas répondu ; les jours déjà lus restent, aucun autre modèle n'est essayé. */
+export type SnowAnswer = { days: Record<string, SnowDay>; failed: boolean };
+
+export type EnsembleAnswer = { status: "ok"; ensemble: Ensemble; snow: SnowAnswer; run: Run | null; askedAt: number } | { status: "busy" } | { status: "outside" } | { status: "failed" };
 
 export type LevelsAnswer = { status: "ok"; forecast: LevelsForecast; askedAt: number } | { status: "busy" } | { status: "failed" };
 
@@ -105,21 +109,55 @@ export async function fetchLevels(levels: Level[], options: Options = {}): Promi
   }
 }
 
-/** Un seul modèle par demande. `outside` : le modèle ne couvre pas ce lieu, ce n'est pas une panne. */
-export async function fetchAloft(point: Point, model: AloftModelId, options: Options = {}): Promise<AloftAnswer> {
+/** 429 : service saturé ; 400 « No data is available » : lieu hors du modèle, pas une panne. */
+async function refusal(response: Response): Promise<"busy" | "outside" | "failed" | null> {
+  if (response.ok) return null;
+  if (response.status === 429) return "busy";
+  return response.status === 400 && /no data is available/i.test(await response.text()) ? "outside" : "failed";
+}
+
+/** Un seul modèle par demande : le ciel, puis le vent aux niveaux de pression quand le modèle les sert. */
+export async function fetchAloft(point: Point, model: AloftModelId, levels: Levels, options: Options = {}): Promise<AloftAnswer> {
   const { provider = configured.weather, fetcher = fetch, timeoutMs = 10_000, now = Date.now } = options;
   if (!provider.enabled) return { status: "failed" };
   const get = guarded(fetcher, timeoutMs);
   try {
-    const response = await get(aloftUrl(provider.url, point, model));
-    if (response.status === 429) return { status: "busy" };
-    if (response.status === 400) return { status: /no data is available/i.test(await response.text()) ? "outside" : "failed" };
-    if (!response.ok) return { status: "failed" };
-    const forecast = parseAloft(await response.json());
+    const responses = await Promise.all(aloftUrls(provider.url, point, model, levels).map(get));
+    for (const response of responses) {
+      const status = await refusal(response);
+      if (status) return { status };
+    }
+    const [sky, wind = null] = await Promise.all(responses.map((response) => response.json()));
+    const forecast = parseAloft(sky, wind, levels);
     return forecast ? { status: "ok", forecast, askedAt: now() } : { status: "failed" };
   } catch (error) {
     console.warn("Prévision en altitude libre impossible", error);
     return { status: "failed" };
+  }
+}
+
+/** Jour par jour, le modèle le plus fin qui répond. Le suivant n'est demandé que s'il manque encore des jours. */
+async function fetchSnow(get: (url: string) => Promise<Response>, base: string, point: Point, keys: string[]): Promise<SnowAnswer> {
+  const days: SnowAnswer["days"] = {};
+  try {
+    for (const model of SNOW_MODELS) {
+      const first = keys.findIndex((key) => !days[key]);
+      if (first === -1) break;
+      // Portée trop courte pour le premier jour qui manque : la demande serait perdue.
+      if (first >= model.days) continue;
+      const response = await get(snowUrl(base, point, model));
+      const status = await refusal(response);
+      if (status === "outside") continue;
+      if (status) return { days, failed: true };
+      const snow = parseSnow(await response.json());
+      for (const key of keys) {
+        if (!days[key] && snow?.days[key]) days[key] = { model: model.id, elevation: snow.elevation, members: snow.members, range: snow.days[key] };
+      }
+    }
+    return { days, failed: false };
+  } catch (error) {
+    console.warn("Neige des scénarios impossible à lire", error);
+    return { days, failed: true };
   }
 }
 
@@ -130,13 +168,13 @@ export async function fetchEnsemble(point: Point, options: Omit<Options, "provid
   const get = guarded(fetcher, timeoutMs);
   try {
     const response = await get(ensembleUrl(provider.url, point));
-    if (response.status === 429) return { status: "busy" };
-    if (response.status === 400) return { status: /no data is available/i.test(await response.text()) ? "outside" : "failed" };
-    if (!response.ok) return { status: "failed" };
+    const status = await refusal(response);
+    if (status) return { status };
     const ensemble = parseEnsemble(await response.json());
     if (!ensemble) return { status: "failed" };
     const askedAt = now();
-    return { status: "ok", ensemble, run: await fetchRun(get, ensembleMetaUrl(provider.url)), askedAt };
+    const snow = await fetchSnow(get, provider.url, point, ensemble.days.map((day) => day.key));
+    return { status: "ok", ensemble, snow, run: await fetchRun(get, ensembleMetaUrl(provider.url)), askedAt };
   } catch (error) {
     console.warn("Écart entre scénarios impossible à lire", error);
     return { status: "failed" };
