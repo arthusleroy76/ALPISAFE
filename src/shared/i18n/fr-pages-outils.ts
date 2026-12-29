@@ -89,8 +89,8 @@ export const frPages = {
     lede: "Ce que la météo d’AlpiSafe fait déjà : une prévision à la demande, jamais un feu vert pour la sortie.",
     cta: "Ouvrir la météo",
     faitTitle: "Ce que fait la météo d’AlpiSafe",
-    coucheIntro: "Les cartes animées, le radar et le satellite sont ailleurs :",
-    coucheLink: "outils de la carte",
+    coucheIntro: "Les cartes animées, le radar et le satellite ont leur page :",
+    coucheLink: "cartes météo",
     fait: [
       "La prévision heure par heure d’un lieu ou d’un massif choisi, à la demande.",
       "La comparaison de quatre modèles sur ce même lieu.",
