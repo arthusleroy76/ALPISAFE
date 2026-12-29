@@ -39,6 +39,7 @@ describe("ce qui est dit de l'envoi de la trace", () => {
     expect(rendu).not.toContain("Ton fichier reste sur ton appareil.");
     expect(rendu).toContain("« Garder aussi dans mon compte »");
     expect(rendu).toContain("Supabase");
+    expect(rendu).not.toContain("la sortie entière");
     expect(rendu).toContain("La carte, elle, demande aux fournisseurs les images de la zone affichée.");
   });
 
@@ -59,7 +60,8 @@ describe("ce qui est dit de l'envoi de la trace", () => {
   it.each([true, false])("page sac et checklist (comptes : %s) : la copie dans un compte est citée, sans promettre que rien ne part", (enabled) => {
     accounts.enabled = enabled;
     const rendu = texte(OutilSacPage, {});
-    expect(rendu).toContain("la sortie entière si tu la gardes dans un compte");
+    expect(rendu).toContain("la sortie, avec son sac, sa checklist et ses déclarations, si tu la gardes dans un compte");
+    expect(rendu).not.toContain("la sortie entière");
     expect(rendu).not.toContain("nulle part");
   });
 });
