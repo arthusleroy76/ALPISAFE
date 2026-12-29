@@ -27,6 +27,7 @@ import { useParcours, useStepVisit } from "./PrepContext";
 import { Reasons } from "./Reasons";
 import type { MapMark } from "./usePrepMap";
 import { useTrackRead } from "./useTrack";
+import "./nearby.css";
 
 /** À la demande : le catalogue ne pèse pas sur les autres étapes. */
 const CorridorHuts = dynamic(() => import("@/features/refuges/composants/catalogue/CorridorHuts"));
