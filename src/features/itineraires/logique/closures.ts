@@ -133,7 +133,8 @@ const apart = ([a, b]: Segment, [c, d]: Segment, margin: number) =>
   Math.min(a.lat, b.lat) - margin > Math.max(c.lat, d.lat) || Math.max(a.lat, b.lat) + margin < Math.min(c.lat, d.lat) ||
   Math.min(a.lon, b.lon) - margin > Math.max(c.lon, d.lon) || Math.max(a.lon, b.lon) + margin < Math.min(c.lon, d.lon);
 
-function inOutline({ lat, lon }: Position): boolean {
+/** Dans le contour réuni de la Suisse et du Liechtenstein, sans marge. */
+export function inSwissOutline({ lat, lon }: Position): boolean {
   return BORDER.reduce((inside, [a, b]) => (a.lat > lat !== b.lat > lat && lon < a.lon + ((lat - a.lat) / (b.lat - a.lat)) * (b.lon - a.lon) ? !inside : inside), false);
 }
 
@@ -142,7 +143,7 @@ function inOutline({ lat, lon }: Position): boolean {
  * Contour propre à cet usage (`swiss-outline.ts`), écarté de 1,5 km au plus de sa source.
  */
 export function entersSwitzerland(lines: Position[][], meters = BORDER_M): boolean {
-  if (lines.some((line) => line.some(inOutline))) return true;
+  if (lines.some((line) => line.some(inSwissOutline))) return true;
   return segmentsOf(lines).some((segment) => BORDER.some((edge) => !apart(segment, edge, BORDER_DEGREES) && close(segment, edge, meters)));
 }
 
