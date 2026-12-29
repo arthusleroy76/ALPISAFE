@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { fetchRainviewer, type RainviewerAnswer } from "@/features/meteo-avalanches/meteo/donnees/rainviewer";
 import { layerStart, layerTiles, layerTimes } from "@/features/meteo-avalanches/meteo/logique/layer-state";
 import { dwdLegendUrl, eumetviewAttributionText, eumetviewRefresh, RAINVIEWER_MAXZOOM, weatherLayerById, type WeatherLayerId } from "@/features/meteo-avalanches/meteo/logique/layers";
@@ -8,6 +8,8 @@ import { providers } from "@/shared/providers";
 
 /** Les images satellite se renouvellent toutes les 30 min : un contrôle toutes les 10 min suffit. */
 const CLOUDS_REFRESH_MS = 10 * 60_000;
+/** RainViewer publie une image toutes les 10 min et retire les plus anciennes. */
+const RADAR_STALE_MS = 10 * 60_000;
 
 /** Météo animée : éteinte par défaut, une couche à la fois. Rien ne part vers un fournisseur d'images avant ce choix. */
 export function useWeatherLayers() {
@@ -16,6 +18,7 @@ export function useWeatherLayers() {
   const [playing, setPlaying] = useState(false);
   const [imageFailed, setImageFailed] = useState(false);
   const [radar, setRadar] = useState<RainviewerAnswer | null>(null);
+  const radarAt = useRef(0);
   // Les heures partent de celle du choix de la couche, jamais du rendu du serveur.
   const [frameTimes, setFrameTimes] = useState<string[]>([]);
 
@@ -31,8 +34,8 @@ export function useWeatherLayers() {
     setFrame(start.index);
     setPlaying(false);
     setImageFailed(false);
-    // Un service en panne est redemandé au prochain choix du radar.
-    if (radar?.status === "failed") setRadar(null);
+    // Une panne ou une liste ancienne est redemandée au prochain choix du radar.
+    if (next === "radar" && (radar?.status === "failed" || Date.now() - radarAt.current > RADAR_STALE_MS)) setRadar(null);
   };
 
   // Page laissée ouverte : les heures des nuages se recalculent toutes les 10 min et au retour sur l'onglet, jamais pendant la lecture.
@@ -61,7 +64,9 @@ export function useWeatherLayers() {
     if (id !== "radar" || radar) return;
     let cancelled = false;
     void fetchRainviewer().then((answer) => {
-      if (!cancelled) setRadar(answer);
+      if (cancelled) return;
+      radarAt.current = Date.now();
+      setRadar(answer);
     });
     return () => {
       cancelled = true;
@@ -84,6 +89,8 @@ export function useWeatherLayers() {
     setSeenTiles(tiles);
     setImageFailed(false);
   }
+  // Next met la page de côté sans la démonter : l'échec ne l'y suit pas.
+  useEffect(() => () => setImageFailed(false), []);
 
   /** Ce qu'il faut à `WeatherTimeBar`, ou rien tant qu'aucune couche n'est choisie. */
   const bar = def && {

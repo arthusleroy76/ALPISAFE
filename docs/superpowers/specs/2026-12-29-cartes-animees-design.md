@@ -19,4 +19,4 @@ Le radar, le satellite et les prévisions animées n'existaient que dans `/fr/ca
 
 ## Non fait
 
-« Aller à » (autre lot). Essai sur de vrais appareils.
+Essai sur de vrais appareils.

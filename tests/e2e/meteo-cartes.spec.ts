@@ -107,15 +107,16 @@ test("neige vue du satellite : un jour, pas une heure", async ({ page, network }
 test("radar en panne : dit à l'écran, rien à la place, une autre couche reste possible, et le radar se redemande", async ({ page, network }) => {
   network.down.add("rainviewer");
   await open(page);
-  await choice(page).selectOption({ label: "Radar de pluie"   network.down.delete("rainviewer");
   await choice(page).selectOption({ label: "Radar de pluie" });
-  await expect(page.getByTestId("weather-service-error")).toHaveCount(0);
-  await expect(page.getByTestId("weather-time-validity")).not.toContainText("heure inconnue");
-});
   await expect(page.getByTestId("weather-service-error")).toContainText("RainViewer ne répond pas");
   await choice(page).selectOption({ label: "Pluie prévue" });
   await expect(page.getByTestId("weather-service-error")).toHaveCount(0);
   await expect.poll(() => sent(network, "maps.dwd.de").length).toBeGreaterThan(0);
+
+  network.down.delete("rainviewer");
+  await choice(page).selectOption({ label: "Radar de pluie" });
+  await expect(bar(page).getByRole("slider")).toBeVisible();
+  await expect(page.getByTestId("weather-service-error")).toHaveCount(0);
 });
 
 test("image du DWD en échec : « Pas d’image pour cette heure »", async ({ page, network }) => {
