@@ -1,4 +1,5 @@
 import { AllerAButton } from "@/features/aller-a/composants/AllerAButton";
+import { webcamsConfigured } from "@/features/webcams/donnees/webcams-server";
 import { frAllerA } from "@/shared/i18n/fr-aller-a";
 import { infoNav, mainNav } from "@/ui/layout/nav";
 import { providers } from "@/shared/providers";
@@ -17,7 +18,7 @@ export function SiteHeader() {
       <nav aria-label="Informations" className="nav-info">
         <NavLinks items={infoNav(providers.accounts.enabled)} />
       </nav>
-      <AllerAButton texts={frAllerA.shell} />
+      <AllerAButton texts={frAllerA.shell} webcams={webcamsConfigured} />
       <ThemeToggle />
       <NightMarker />
     </header>

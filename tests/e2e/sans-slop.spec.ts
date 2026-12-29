@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, importTrack, openMap, test } from "./support";
 
 /** Signes d'un site écrit par une machine, retirés le 23/12/2026 à la demande de la personne. */
-const PAGES = ["/fr", "/fr/securite", "/fr/sources", "/fr/outils", "/fr/outils/sites-de-montagne", "/fr/massifs", "/fr/massifs/ecrins", "/fr/preparer", "/fr/carte", "/fr/carte/outils?panneau=sortie", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours"];
+const PAGES = ["/fr", "/fr/securite", "/fr/sources", "/fr/outils", "/fr/outils/sites-de-montagne", "/fr/massifs", "/fr/massifs/ecrins", "/fr/preparer", "/fr/carte", "/fr/carte/outils?panneau=sortie", "/fr/meteo", "/fr/meteo/avalanche", "/fr/meteo/retours", "/fr/meteo/webcams"];
 
 const signs = (page: Page) =>
   page.evaluate(() => {
