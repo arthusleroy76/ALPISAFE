@@ -57,7 +57,7 @@ test("en France, la carte de l'IGN, sa source et ses limites ; trop loin, elle d
   await page.getByText("Carte de l’IGN : source et limites").click();
   await expect(page.getByRole("list", { name: "Ce que les pentes ne disent pas" })).toContainText("Carte faite pour la France");
   await expect(page.getByText(/LiDAR HD/)).toBeVisible();
-  await expect(map(page).locator(".maplibregl-ctrl-attrib")).toContainText("Pentes : © IGN");
+  await expect(map(page).locator(".maplibregl-ctrl-attrib")).toContainText("Pentes : © IGN – Carte des pentes");
 
   await expect(async () => {
     if (!(await notice(page).count())) await map(page).getByRole("button", { name: "Dézoomer", exact: true }).click();

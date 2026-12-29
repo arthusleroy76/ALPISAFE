@@ -188,7 +188,7 @@ test("sur téléphone, la clé des pentes tient sur la carte sans recouvrir les 
     for (const basemap of ["IGN topo", "Topo Alpes"]) {
       await choose(page, "Fond de carte", basemap);
       await closeViewMenu(page);
-      await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("Pentes : © IGN");
+      await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("Pentes : © IGN – Carte des pentes");
       if (basemap === "Topo Alpes") await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("OpenMapTiles");
       await expect
         .poll(() => overlaps(page, ['[data-testid="slopes-key"]', ".overlay-camera", ".maplibregl-ctrl-attrib", ".maplibregl-ctrl-scale", ...(size === "peek" ? ['[data-testid="map-center"]'] : []), ".sheet-handle"]), { message: `${size} ${basemap}` })

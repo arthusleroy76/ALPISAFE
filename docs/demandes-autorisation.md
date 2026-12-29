@@ -151,7 +151,7 @@ Bien à vous,
 
 ## 4. IGN : licence de la carte des pentes
 
-Brouillon préparé le 10/12/2026, **envoyé par la personne le 14/12/2026**, réponse attendue. Contexte : aucune fiche ni licence propre à la couche « Carte des pentes » (`GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN`) ; l'usage repose sur la clause des CGU de cartes.gouv.fr (Licence Ouverte par défaut). Adresse : formulaire de contact de cartes.gouv.fr ou de geoservices.ign.fr, à choisir toi-même.
+Brouillon préparé le 10/12/2026, **envoyé par la personne le 14/12/2026**, **réponse reçue** (transmise le 29/12/2026) : produits IGN gratuits pour tous usages, même payants, sauf SCAN 25, SCAN 100 et SCAN OACI, avec la mention « ©IGN – nom du produit ». La réponse ne cite pas cette couche et ne donne pas sa date : ces deux points restent à demander. Détail dans `sources-et-licences.md`. Contexte : aucune fiche ni licence propre à la couche « Carte des pentes » (`GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN`) ; l'usage repose sur la clause des CGU de cartes.gouv.fr (Licence Ouverte par défaut). Adresse : formulaire de contact de cartes.gouv.fr ou de geoservices.ign.fr, à choisir toi-même.
 
 **À :** [contact Géoplateforme / cartes.gouv.fr]
 **Objet :** Licence applicable à la couche WMTS « Carte des pentes » (GEOGRAPHICALGRIDSYSTEMS.SLOPES.MOUNTAIN)

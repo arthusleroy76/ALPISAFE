@@ -53,8 +53,8 @@ describe("createProviders", () => {
     expect(slopes.tiles).toContain("TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=image/png");
     expect(slopes.maxzoom).toBe(16);
     expect(slopes.bounds).toEqual(createProviders({}).ign.bounds);
-    // Courte : sur téléphone, les sources doivent tenir en deux lignes.
-    expect(slopes.attribution.replace(/<[^>]+>/g, "")).toBe("Pentes : © IGN");
+    // L'IGN demande « ©IGN – nom du produit ».
+    expect(slopes.attribution.replace(/<[^>]+>/g, "")).toBe("Pentes : © IGN – Carte des pentes");
     const cut = createProviders({ NEXT_PUBLIC_IGN_SLOPES_ENABLED: "false" });
     expect(cut.slopes.enabled).toBe(false);
     expect(cut.ign.enabled).toBe(true);

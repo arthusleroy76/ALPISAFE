@@ -60,7 +60,7 @@ test("allumée en France : légende écrite, limites, sur les deux fonds, choix 
     await choose(page, BASEMAP, basemap);
     await expect(page.getByRole("checkbox", { name: SLOPES })).toBeChecked();
     await expect(key).toBeVisible();
-    await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("Pentes : © IGN");
+    await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("Pentes : © IGN – Carte des pentes");
   }
   await expect(page.locator(".explorer")).not.toContainText(/\bsûre?s?\b|feu vert/i);
 
